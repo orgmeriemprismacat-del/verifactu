@@ -113,7 +113,7 @@ try {
             echo json_encode(['link_required'=>true],JSON_THROW_ON_ERROR);
             exit;
         }
-        if ($review && $new && ($result['review']['preview_only']??false)===true) {
+        if ($review && ($result['review']['preview_only']??false)===true) {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(array_intersect_key($result['review'],array_flip(['preview_only','remaining','beneficiary'])),JSON_THROW_ON_ERROR);
             exit;
@@ -153,13 +153,20 @@ try {
             echo json_encode(['status'=>$result['status'],'case_id'=>$result['case_id']],JSON_THROW_ON_ERROR);
             exit;
         }
-        if (($cmd['action']??null)==='recover_projection') {
+        if (in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)) {
             if (!$recover || count($cmd)!==3 || !is_string($cmd['case_id']??null)
                 || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['case_id'])
                 || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295) {
                 throw new RuntimeException('Unavailable',403);
             }
+            $gap=$cmd['action']==='recover_unlinked_registration';
+            if ($gap) $cmd['name']=$name;
             $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
+            if ($gap && ($result['status']??null)==='NO_UNLINKED_REGISTRATION') {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['status'=>'NO_UNLINKED_REGISTRATION'],JSON_THROW_ON_ERROR);
+                exit;
+            }
             if (($result['status']??null)!=='ACKNOWLEDGED') throw new RuntimeException('Projection unconfirmed',503);
             http_response_code(204);
             exit;

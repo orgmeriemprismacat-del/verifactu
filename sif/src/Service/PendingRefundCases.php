@@ -1679,6 +1679,59 @@ final class PendingRefundCases
         return $candidates;
     }
 
+    /** Recover exactly one already committed, unlinked UC028 return from
+     * the live case/version. No registration ID or amount from the browser.
+     * The owner supplies a continuous lease on the original baseline before
+     * the canonical settlement/PREPARE; no UC028 registration is executed. */
+    public function reconcileCurrentUnlinkedRegistration(string $id,int $version,array $identity,
+        string $name,array $config,\Closure $beforeSettlement):?string
+    {
+        $this->transactionRequired();
+        $actor=$identity['actor_id']??null;
+        self::requireValid(is_string($actor) && trim($actor)!=='' && trim($name)!==''
+            && $version>0 && $version<=4294967295);
+        $candidates=$this->unlinkedRegistrationCandidates($id,$actor);
+        $row=$this->query('SELECT c.version,c.state FROM pending_refund_case c
+            JOIN pending_refund_access a ON a.case_id=c.case_id
+            WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE',[$id,$actor])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid(is_array($row) && (int)$row['version']===$version
+            && in_array($row['state'],['AUTHORIZED','IN_PROGRESS','PARTIAL'],true));
+        $registration=self::uniqueUnlinkedRegistration($candidates);
+        if ($registration===null) return null;
+        $baseline=$this->unlinkedSettlementBaseline($id,$registration,$config);
+        self::requireValid($beforeSettlement($baseline)===true);
+        $this->transactionRequired();
+        return $this->reconcileUnlinkedRegistration($id,$registration,$identity,$name,$config);
+    }
+
+    /** DISTINCT removes repeated snapshots, never competing registrations. */
+    public static function uniqueUnlinkedRegistration(array $candidates):?string
+    {
+        self::requireValid(array_is_list($candidates) && count($candidates)<=1);
+        if ($candidates===[]) return null;
+        self::requireValid(is_string($candidates[0]) && preg_match('/^[a-f0-9]{64}$/D',$candidates[0])===1);
+        return $candidates[0];
+    }
+
+    private function unlinkedSettlementBaseline(string $caseId,string $registration,array $config):array
+    {
+        $this->transactionRequired();
+        // Settlement and PREPARE are an atomic commit. An orphaned projection
+        // journal on an unlinked registration is an integrity incident, not
+        // permission to reconstruct the missing settlement on top of it.
+        $orphan=$this->query("SELECT 1 FROM sif_audit_event
+            WHERE RESOURCE_TYPE='TRANSITIONAL_FUND_PROJECTION'
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.refund_case_id'))=?
+            LIMIT 1 FOR UPDATE NOWAIT",[$registration])->fetchColumn();
+        self::requireValid($orphan===false);
+        $workflow=new RefundRegistrationWorkflow($this->db,$config);
+        $handoff=$workflow->verifiedTransitionalSettlementHandoff($registration);
+        self::requireValid(($handoff['pending_case_id']??null)===$caseId
+            && ($handoff['plan']['case_id']??null)===$registration
+            && is_array($handoff['baseline']??null) && $handoff['baseline']!==[]);
+        return $handoff['baseline'];
+    }
+
     /** Server-only recovery of a previously committed UC028 effect whose
      * FAC044 settlement was interrupted. Expected registration comes from
      * the original durable operation, never from a browser or new approval.
@@ -2101,7 +2154,8 @@ final class PendingRefundCases
      * Match only a completed UC028 journal entry. The browser never supplies a
      * registration ID, operator identity, payment, allocation or remaining balance.
      */
-    public function matchReceipt(string $actor, string $name, array $cmd, array $config, bool $apply, array $identity=[]): array
+    public function matchReceipt(string $actor, string $name, array $cmd, array $config, bool $apply, array $identity=[],
+        ?\Closure $beforeUnlinkedSettlement=null): array
     {
         // Lock ACL, enrollment and case before resolving the exact receipt.
         // A committed replay may legitimately have an older version or zero remaining reserve.
@@ -2141,6 +2195,11 @@ final class PendingRefundCases
         // but unlinked registration is handled by the existing link-only flow.
         self::requireValid(($cmd['action']??null)!=='confirm_registration');
         self::assertOpenReceiptContext($row,$cmd);
+        if ($apply) {
+            self::requireValid($beforeUnlinkedSettlement!==null
+                && $beforeUnlinkedSettlement($this->unlinkedSettlementBaseline($id,$registration,$config))===true);
+            $this->transactionRequired();
+        }
         $operation=$this->reconcile($id,$registration,$actor,$name,$config,$apply,$identity);
         self::requireValid($apply===($operation!==null));
         $result=['remaining'=>(int)$row['authorized_cents']-(int)$row['confirmed_cents']-$cmd['cents'],

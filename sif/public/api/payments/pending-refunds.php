@@ -50,10 +50,11 @@ try {
         exit;
     }
     $registration=in_array($cmd['action']??null,['preview_registration','confirm_registration'],true);
-    $recover=($cmd['action']??null)==='recover_projection';
+    $recover=in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true);
+    $link=($cmd['action']??null)==='link_receipt';
     $direct=($cmd['action']??null)==='create_direct_request';
     $owner=null;
-    if (!$registration && !$recover && !$direct && ($db->beginTransaction()!==true || !$db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && ($db->beginTransaction()!==true || !$db->inTransaction())) {
         throw new RuntimeException('FAC044 transaction start uncertain');
     }
     $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
@@ -74,7 +75,7 @@ try {
         }
         // Load the deployment-owned fence only for paths that can use it.
         // Enabled but not provisioned fails closed, before monetary mutation.
-        if ($registration || $recover || $cmd['action']==='link_receipt') {
+        if ($registration || $recover || $link) {
             $owner=PendingRefundRuntimeOwner::load($base);
         }
         if ($direct) {
@@ -91,8 +92,18 @@ try {
             }
         } elseif ($recover) {
             if ($owner===null) throw new DomainException();
-            [$caseId,$version]=PendingRefundRuntimeOwner::recoveryCommand($cmd);
-            $result=$owner->recover($db,$config,$identity,$caseId,$version);
+            if ($cmd['action']==='recover_unlinked_registration') {
+                $name=$cmd['name']??null;
+                if (!is_string($name) || count($cmd)!==4) throw new DomainException();
+                unset($cmd['name']);
+                $result=$owner->recoverUnlinked($db,$config,$identity,$name,$cmd);
+            } else {
+                [$caseId,$version]=PendingRefundRuntimeOwner::recoveryCommand($cmd);
+                $result=$owner->recover($db,$config,$identity,$caseId,$version);
+            }
+        } elseif ($link) {
+            if ($owner===null) throw new DomainException();
+            $result=$owner->linkReceipt($db,$config,$identity,$cmd);
         } elseif ($registration) {
             if (getenv('SIF_PENDING_REFUNDS_REGISTER_DEV')!=='1') throw new DomainException();
             if ($owner!==null) {
@@ -106,7 +117,11 @@ try {
         } elseif ($cmd['action']==='receipt_part') {
             $result=['ok'=>true,'part'=>$service->receiptPart($actor,$cmd['case_id'],$cmd['version'],$cmd['offset'],$config)];
         } else {
-            $result=['ok'=>true,'review'=>$service->matchReceipt($actor,$cmd['name'],$cmd,$config,$cmd['action']==='link_receipt',PendingRefundRuntimeOwner::economicIdentity($identity))];
+            $result=['ok'=>true,'review'=>$service->matchReceipt($actor,$cmd['name'],$cmd,$config,false,PendingRefundRuntimeOwner::economicIdentity($identity))];
+            // Consultation can verify an existing receipt with the owner OFF,
+            // but must not issue an actionable link approval without it.
+            if (getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
+                $result['review']['preview_only']=true;
         }
     } elseif ($write) {
         $service->transition($actor,$cmd['name'],$cmd['case_id'],$cmd['version'],$cmd['action'],$cmd['reason'],$cmd['selected']??[]);
@@ -114,17 +129,8 @@ try {
     } else {
         $result=['ok'=>true]+$service->page($actor,$cmd['after']??'',($cmd['view']??'')==='summary');
     }
-    if (!$registration && !$recover && !$direct && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
         throw new RuntimeException('FAC044 commit uncertain; reconcile original action');
-    }
-    if (($cmd['action']??null)==='link_receipt' && $owner!==null) {
-        // Settlement and PREPARE are already committed. A failure is an
-        // uncertain projection, not permission to repeat the original REFUND.
-        try {
-            $owner->recover($db,$config,$identity,$cmd['case_id'],null,$result['review']['projection_operation']);
-        } catch (Throwable $e) {
-            throw new RuntimeException('FAC044 settled return requires projection recovery',0,$e);
-        }
     }
     // Never expose internal operation/registration discovery in history recovery.
     if (isset($result['review'])) {

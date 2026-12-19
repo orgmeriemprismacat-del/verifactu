@@ -272,14 +272,14 @@ function bindReceipt(c) {
             if(initial && review.link_required===true){
                 $('receiptMode').value='link';
                 $('receiptMode').onchange();
-                msg.textContent='Aquest expedient té un retorn registrat al SIF pendent de vincular. Comprova el justificant d’aquell retorn abans de continuar.';
+                msg.textContent=$('recoverGap')?'Aquest expedient té un retorn registrat al SIF pendent de vincular. Recupera’l des de l’historial sense repetir el retorn.':'Aquest expedient té un retorn registrat al SIF pendent de vincular. Comprova el justificant d’aquell retorn abans de continuar.';
                 return;
             }
-            if(initial && !applying && review.preview_only===true){
+            if(!applying && review.preview_only===true){
                 if(review.remaining!==c.due-cents || typeof review.beneficiary!=='string') throw Error();
                 previewOnly=true;
                 msg.textContent='Justificant verificat · '+review.beneficiary+' · '+eur(cents)+
-                    '. El registre està pendent de la comprovació conjunta amb WEB. La reserva es manté i no s’ha registrat cap retorn.';
+                    (initial?'. El registre està pendent de la comprovació conjunta amb WEB. La reserva es manté i no s’ha registrat cap retorn.':'. La vinculació està pendent de la comprovació conjunta amb WEB. La reserva es manté; no s’ha registrat cap retorn nou.');
                 submit.textContent='Només consulta';
                 return;
             }
@@ -504,6 +504,11 @@ function openCase(c) {
         ['PENDING','REVIEW'].includes(h.projection_status) && Number.isSafeInteger(h.version) &&
         h.version>0 && h.version<=4294967295
         ? '<button data-recover="'+h.version+'">Recuperar projecció WEB</button>':'';
+    const recoverGap=editable && $('inbox').dataset.recovery==='1' && c.manage===true &&
+        !staleCases.has(c.case_id) && ['AUTHORIZED','IN_PROGRESS','PARTIAL'].includes(c.state) &&
+        Number.isSafeInteger(c.version) && c.version>0 && c.version<=4294967295
+        ? '<div class="line"><button id="recoverGap">Recuperar retorn pendent de vincular</button>'+
+          '<p class="hint" id="gapStatus" role="status">Comprova si el SIF ja va registrar el retorn. No es farà cap devolució nova.</p></div>':'';
     const log=c.history.map(h=>'<div class="line"><small>'+esc(h.date)+' · '+esc(h.actor)+'</small>'+esc(h.event)+
         (projectionLabels[h.projection_status]?'<small>'+projectionLabels[h.projection_status]+'</small>':'')+proof(h)+recovery(h)+'</div>').join('');
     $('detail').innerHTML=`<nav id="tabs"><button>${glyph.Wallet}${canSettle(c)?'Vincular devolució':'Expedient'}</button>
@@ -516,7 +521,7 @@ function openCase(c) {
         ${c.g<4&&c.g!==2&&c.undecided>0?'<p class="hint">'+eur(c.undecided)+' addicionals reservats per decidir. No són un retorn autoritzat.</p>':''}
         <div data-panel><div id="workflow"></div>${c.state==='COMPLETED'&&c.g!==4?'<p class="hint">No hi ha cap import pendent de retornar. L’expedient es tancarà quan totes les projeccions WEB estiguin confirmades. No registris un altre retorn.</p>':''}${c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'?'<p class="hint">El tram autoritzat ja està acreditat. Cal confirmar la projecció WEB abans de decidir sobre la resta reservada.</p>':''}${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel circuit habitual de canvi de curs; no es pot tancar des d’aquesta pantalla.</p>':''}${facts(c)}${payment(c)}</div>
         <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div>${c.fiscal_status==='PENDING_REVIEW'?'<p class="hint">Cal revisar els documents al circuit fiscal autoritzat. Aquesta pantalla no emet rectificatives.</p>':''}<table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
-        <div data-panel hidden>${log||'Sense anotacions visibles'}</div></div>
+        <div data-panel hidden>${recoverGap}${log||'Sense anotacions visibles'}</div></div>
         <footer id="bar">No es poden registrar moviments bancaris des d’aquesta pantalla.${canSettle(c)?'<button id="reviewReturn" class="primary right" disabled>Comprovar el justificant</button>':''}</footer>`;
     $('inside').querySelectorAll('[data-proof]').forEach(button=>button.onclick=async()=>{
         button.disabled=true;
@@ -539,6 +544,26 @@ function openCase(c) {
             button.textContent='Justificant no disponible · Torna-ho a provar';
         } finally { button.disabled=false; }
     });
+    if($('recoverGap')) $('recoverGap').onclick=async()=>{
+        const request=beginCaseRequest(c);
+        if(!request) return;
+        const status=$('gapStatus');
+        try {
+            const response=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
+                headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
+                body:JSON.stringify({action:'recover_unlinked_registration',case_id:c.case_id,version:c.version})});
+            if(response.status===204){location.reload();return;}
+            if(response.status===200 && (await response.json()).status==='NO_UNLINKED_REGISTRATION'){
+                status.textContent='No consta cap registre UC028 pendent de vincular. Consulta l’historial i actualitza abans de continuar.';
+            }else throw Error();
+        } catch {
+            status.textContent='Recuperació no confirmada. Actualitza i consulta l’historial. No repeteixis el retorn.';
+        } finally {
+            // An uncertain ACK or even a negative check is not authorization
+            // to register a fresh refund. Reload the case before another action.
+            endCaseRequest(request,false);
+        }
+    };
     $('inside').querySelectorAll('[data-recover]').forEach(button=>button.onclick=async()=>{
         const request=beginCaseRequest(c);
         if(!request) return;

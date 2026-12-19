@@ -245,4 +245,44 @@ const closureTest=async()=>{
 
  document.title='PASS FAC044 closure';
 };
-console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>const DIRECT_REVIEW_MODE='+JSON.stringify(directReviewMode)+';('+(closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));
+const gapMode=process.env.FAC044_GAP_FIXTURE==='1';
+const gapTest=async()=>{
+ const el=id=>document.getElementById(id);
+ function check(ok){if(!ok)throw Error('FAC044 gap assertion failed');}
+ el('q').value='DEV-001';el('q').oninput();el('rows').querySelector('button').click();
+ // A receipt can be reviewed if the owner is OFF, but must not receive a
+ // confirmation ticket or make a claim about a new return.
+ el('returnDay').value='2026-12-10';el('returnRef').value='R-12';
+ el('drop').ondrop({preventDefault(){},dataTransfer:{files:[new File(['proof'],'proof.pdf',{type:'application/pdf'})]}});
+ window.fetch=async()=>({ok:true,json:async()=>({preview_only:true,remaining:0,beneficiary:'Prova'})});
+ await el('reviewReturn').onclick();
+ check(el('reviewReturn').disabled&&el('proofStatus').textContent.includes('vinculació està pendent'));
+ el('tabs').children[2].click();
+ const gap=el('recoverGap');
+ check(Boolean(gap)===(el('inbox').dataset.recovery==='1'));
+ if(!gap){document.title='PASS FAC044 gap OFF';return;}
+ let sent,done;
+ window.fetch=(url,options)=>{sent=options;return new Promise(resolve=>done=resolve);};
+ const pending=gap.onclick();
+ check(gap.disabled&&el('close').disabled&&el('tabs').children[0].disabled);
+ const payload=JSON.parse(sent.body);
+ check(payload.action==='recover_unlinked_registration'&&payload.case_id==='11111111-1111-4111-8111-111111111111'&&payload.version===1);
+ check(Object.keys(payload).length===3&&sent.headers['X-CSRF-Token']==='a'.repeat(64));
+ done({status:200,json:async()=>({status:'NO_UNLINKED_REGISTRATION'})});
+ await pending;
+ check(gap.disabled&&!el('close').disabled&&el('gapStatus').textContent.includes('No consta cap registre UC028'));
+ el('modal').close();await new Promise(resolve=>setTimeout(resolve,80));
+ el('rows').querySelector('button').click();el('tabs').children[2].click();
+ check(!el('recoverGap')&&(!el('reviewReturn')||el('reviewReturn').disabled));
+ el('modal').close();await new Promise(resolve=>setTimeout(resolve,80));
+ el('q').value='DEV-005';el('q').oninput();el('rows').querySelector('button').click();
+ el('tabs').children[2].click();
+ window.fetch=async()=>({status:503});
+ await el('recoverGap').onclick();
+ check(el('recoverGap').disabled&&el('gapStatus').textContent.includes('No repeteixis el retorn'));
+ el('modal').close();await new Promise(resolve=>setTimeout(resolve,80));
+ el('q').value='DEV-003';el('q').oninput();el('rows').querySelector('button').click();
+ el('tabs').children[2].click();check(!el('recoverGap'));
+ document.title='PASS FAC044 gap recovery';
+};
+console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>const DIRECT_REVIEW_MODE='+JSON.stringify(directReviewMode)+';('+(gapMode?gapTest:closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));

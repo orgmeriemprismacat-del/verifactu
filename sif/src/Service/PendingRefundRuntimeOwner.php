@@ -57,7 +57,7 @@ final class PendingRefundRuntimeOwner
      * registration, payment or operator accepted from the browser. */
     public static function recoveryCommand(array $cmd): array
     {
-        if (count($cmd)!==3 || ($cmd['action']??null)!=='recover_projection'
+        if (count($cmd)!==3 || !in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)
             || !is_string($cmd['case_id']??null)
             || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['case_id'])!==1
             || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295) {
@@ -106,7 +106,7 @@ final class PendingRefundRuntimeOwner
             && $this->fence->held($sif,$web,$scope)===true;
     }
 
-    private function openPair(PDO $original): array
+    private function openPair(PDO $original,?string $previousWebSession=null): array
     {
         self::strict($original);
         $sif=ConnectionFactory::make($this->base);
@@ -116,7 +116,8 @@ final class PendingRefundRuntimeOwner
         $now=PendingRefundRegistration::devSessionIdentity($sif,$web);
         // Original SIF connection is still open; IDs are local to its server.
         if ($sif===$original || $web===$original
-            || (string)RefundRegistrationSql::column($original,'SELECT CONNECTION_ID()')===$now[0]) {
+            || (string)RefundRegistrationSql::column($original,'SELECT CONNECTION_ID()')===$now[0]
+            || ($previousWebSession!==null && $previousWebSession===$now[1])) {
             throw new \LogicException('FAC044 recovery connection reused');
         }
         return [$sif,$web];
@@ -255,14 +256,125 @@ final class PendingRefundRuntimeOwner
         });
     }
 
+    /** Both the existing receipt-link command and gap reconciliation use
+     * the same owner. No extra registration, balance or bank command. */
+    public function linkReceipt(PDO $sif,array $config,array $identity,array $cmd):array
+    {
+        $result=$this->settleExisting($sif,$config,$identity,$cmd['case_id'],
+            static fn(PendingRefundCases $queue,array $economic,\Closure $before):array=>
+                $queue->matchReceipt($economic['actor_id'],$cmd['name'],$cmd,$config,true,$economic,$before));
+        if ($result===null) throw new \LogicException('Committed receipt required');
+        return ['ok'=>true,'review'=>$result];
+    }
+
+    public function recoverUnlinked(PDO $sif,array $config,array $identity,string $name,array $cmd):array
+    {
+        if (($cmd['action']??null)!=='recover_unlinked_registration' || trim($name)==='' || mb_strlen($name)>200)
+            throw new \DomainException('Original case required');
+        [$caseId,$version]=self::recoveryCommand($cmd);
+        $result=$this->settleExisting($sif,$config,$identity,$caseId,
+            static function(PendingRefundCases $queue,array $economic,\Closure $before)use($caseId,$version,$name,$config):?array {
+                $op=$queue->reconcileCurrentUnlinkedRegistration($caseId,$version,$economic,$name,$config,$before);
+                return $op===null?null:['projection_operation'=>$op];
+            });
+        return ['ok'=>true,'status'=>$result===null?'NO_UNLINKED_REGISTRATION':'ACKNOWLEDGED'];
+    }
+
+    /** Bind the original stored UC028 baseline to live, locked WEB rows.
+     * A new lease is for reconciliation of an existing durable effect, not
+     * evidence that the historical lease was continuous. If WEB differs,
+     * even if already reduced, a missing PREPARE is an integrity incident. */
+    public static function assertGapBaseline(array $baseline,array $rows):void
+    {
+        if ($baseline===[] || array_keys($baseline)!==array_keys($rows))
+            throw new \DomainException('FAC044 original recovery scope differs');
+        foreach ($baseline as $id=>$scope) {
+            $row=$rows[$id];
+            if (!is_int($id) || $id<1 || !is_array($scope) || count($scope)!==2
+                || !is_int($scope['idpag']??null) || $scope['idpag']<1
+                || !is_int($scope['before_cents']??null) || $scope['before_cents']<0
+                || ($row['enrollment_id']??null)!==$id
+                || ($row['idpag']??null)!==$scope['idpag']
+                || ($row['payment_cents']??null)!==$scope['before_cents'])
+                throw new \DomainException('FAC044 original WEB baseline changed');
+        }
+    }
+
+    /** Commit settlement + PREPARE with the real channel lease held, then
+     * recover the exact committed operation on different strict sessions.
+     * No retry or release of the original reserve on an uncertain outcome. */
+    private function settleExisting(PDO $sif,array $config,array $identity,string $caseId,\Closure $settle):?array
+    {
+        $economic=self::economicIdentity($identity);
+        $policy=$config['refund_registration']??[];
+        $allowed=array_map('strtoupper',array_filter($policy['write_roles']??[],'is_string'));
+        if (getenv('SIF_ENV')!=='development'
+            || getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            || ($policy['enabled']??null)!==true || ($policy['transitional_only']??null)!==true
+            || !array_intersect($allowed,$economic['roles']))
+            throw new \DomainException('FAC044 reconciliation unavailable');
+        self::strict($sif);
+        $web=$this->fence->openWeb(false);
+        self::strict($web);
+        $session=PendingRefundRegistration::devSessionIdentity($sif,$web);
+        $attempted=false;$scope=null;$result=null;
+        try {
+            if (!$sif->beginTransaction() || !$web->beginTransaction()
+                || !$sif->inTransaction() || !$web->inTransaction())
+                throw new \RuntimeException('FAC044 reconciliation transaction unavailable');
+            $read=static function(array $baseline)use($sif,$web,$session):void {
+                if (!$sif->inTransaction() || !$web->inTransaction())
+                    throw new \RuntimeException('FAC044 reconciliation transaction lost');
+                PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
+                $rows=[];
+                foreach ($baseline as $enrollment=>$row)
+                    $rows[$enrollment]=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$enrollment);
+                self::assertGapBaseline($baseline,$rows);
+            };
+            $before=function(array $baseline)use($sif,$web,&$attempted,&$scope,$read):bool {
+                $read($baseline);
+                $scope=$baseline;
+                if (!$this->acquire($sif,$web,$scope,$attempted)) return false;
+                $read($scope);
+                return $this->fence->held($sif,$web,$scope)===true;
+            };
+            $result=$settle(new PendingRefundCases($sif),$economic,$before);
+            if ($result===null) {
+                if ($attempted) throw new \LogicException('Unexpected empty settlement after acquiring lease');
+                return null; // Finally rolls back; absence is never authorization to refund.
+            }
+            $operation=$result['projection_operation']??null;
+            if (!is_string($operation) || !preg_match('/^[a-f0-9]{64}$/D',$operation))
+                throw new \RuntimeException('FAC044 original projection not prepared');
+            if ($attempted) {
+                if ($scope===null) throw new \RuntimeException('FAC044 original recovery scope missing');
+                $read($scope);
+                if (!$this->fence->held($sif,$web,$scope))
+                    throw new \RuntimeException('FAC044 reconciliation lease lost');
+            }
+            if (!$sif->inTransaction() || !$web->inTransaction() || !$sif->commit() || $sif->inTransaction())
+                throw new \RuntimeException('FAC044 settlement commit uncertain; review original return');
+            PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
+            if (!$web->inTransaction() || ($attempted && !$this->fence->held($sif,$web,$scope)))
+                throw new \RuntimeException('FAC044 settlement committed; projection requires recovery');
+        } finally {
+            $this->finish($sif,$web,$attempted);
+        }
+        $this->recover($sif,$config,$identity,$caseId,null,$operation,$session[1]);
+        return $result;
+    }
+
     /** Postcommit handoff, or manual recovery for the exact historical event.
      * No new registration, settlement or payment. */
     public function recover(PDO $original,array $config,array $identity,string $caseId,
-        ?int $version,?string $operation=null): array
+        ?int $version,?string $operation=null,?string $previousWebSession=null): array
     {
         $identity=self::economicIdentity($identity);
         if (($version===null)===($operation===null)) throw new \LogicException('One recovery identity required');
-        [$sif,$web]=$this->openPair($original);
+        [$sif,$web]=$this->openPair($original,$previousWebSession);
         $attempted=false;$scope=null;
         $fence=function(PDO $s,PDO $w,array $manifest) use(&$attempted,&$scope):bool {
             $scope=$manifest;
