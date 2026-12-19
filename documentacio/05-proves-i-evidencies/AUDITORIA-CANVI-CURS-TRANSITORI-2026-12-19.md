@@ -234,3 +234,20 @@ Cap merge, desplegament, migració executada en entorn real, ni activació de fl
 - El lector canònic WEB exigia origen C i matrícula destí ja creada fins i tot per obtenir el hash que havia de signar-se abans de l'execució. `IntranetCourseChangeNoticeData::originalDigest` calcula ara, dins una transacció de lectura DEV del responsable independent, l'empremta de les dades reals d'origen i l'edició destí de la petició persistent (sense assignar IDPAG, event, contactes nous ni generar enviaments). Rellegida i recomposició exacta del hash de la petició persistent.
 - Mateixa funció comuna de fets reals per a l'aprovació i l'enviament; l'enviament encara exigeix origen C, destí real i coincidència de dades personals i IDPAG. L'aprovació no s'infereix ni se signa des del lector. El driver pagat comprova el hash signat abans del CAS NEW, i el propietari el revalida després dels locks WEB i registre però abans de la transferència. Sense release privada íntegra o dades coherents no hi ha efecte nou; no es relaxa la recuperació original.
 - Manifest de release regenerat únicament pel hash del lector modificat; Template.php i la resta de plantilles i fitxers originals intactes. Nova prova candidata amb PDO de fixtures (sense BD ni SMTP): digest previ sense destí igual al de l'enviament després de tancament, no enviar abans del tancament, canvis de correu o petició i transacció absent rebutjats. Acoblat el lector existent als transports pagat i unpaid; cap enviament natural DEV ni credencials noves. 16 fitxers canònics staged localment PASS, 85 particions Node PASS, sintaxi JS PASS. PHP/BD/SMTP real NV. NO GO.
+
+### Addenda: contractes propietaris expressament autoritzats
+
+| Cas | Contracte candidat | Límit efectiu |
+| --- | --- | --- |
+| Factura prèvia, mateix import o destí superior, cobrament confirmat parcial/total | UC071, aprovació original i manifest de lots, dos documents emesos existents, writer #1986, segell i PREPARE en la mateixa transacció | No crea ni rectifica documents; requereix àmbit fiscal independent; QA PHP/MySQL pendent |
+| Factura prèvia, destí inferior amb excedent/reserva o import superior a línia de destí | REVIEW abans de l'escriptura | Encara necessita decisió propietària fiscal i reserva conjunta |
+| CUR-010 directe, reserva tota o parcial, destí staged i import seleccionat no superior al preu | API privada FAC044: exactitud de reserva, lots i roots, CAS atòmic, writer #1986, PREPARE, historial amb actor i digest, sense devolució fictícia | Sense entrada pública CUR-010 ni tancament acadèmic/ACK de massiu connectat; requereix aprovació signada, titularitat, revocació WITHDRAWAL i prova dels canals |
+| CUR-010 amb reserva aliena, selecció superior, autorització existent o versió antiga | REVIEW i cap efecte; no reutilitza cas aliè | No implica que tots els productors CUR-010 estiguin implementats |
+| Error dins el moviment de reserva | Savepoint únic cobreix consum, moviment, PREPARE i actualització de cas; comprovació residual per lot | Proves transaccionals de fallada i recuperació real pendents |
+| Despeses de gestió / rectificació nova / retenció addicional | REVIEW | No s'ha definit cap política fiscal nova |
+
+Prova local: `node intranet/tests/course-change-v9-partition.cjs` PASS 85.
+`sif/tests/course-change-owner-contracts-no-db.php` prepara proves
+de selecció parcial/total, reserva aliena, postcondició, àmbit signat i
+rebuig d'excedent; PHP CLI no disponible en aquesta sessió, no executat.
+Sense desplegament, migracions, flags ni consulta Actions.

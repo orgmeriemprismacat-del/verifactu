@@ -4608,3 +4608,10 @@ Acord de Meriem per aplicar el modal v9 a INTRA DEV amb la classe Template.php o
 ### DEC-INTRA-2008-20261213 · Baixa transitòria, AL-012
 
 ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contracte, alternatives i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-BAIXA-TRANSITORIA-2008-2026-11-28.md). Conservar per defecte i també el romanent de retorn parcial. La casella d’alumne no anul·la avisos interns ni tutoria. Reutilitzar Template.php i la signatura comuna. Implementació de previsualització en branca, sense execució ni desplegament. PENDENT VALIDACIÓ FISCAL.
+
+---
+
+## 2026-12-19 · DEC-INTRA-CANVI-OWNER-CONTRACTS-20261219 — Contractes propietaris UC071/FAC044
+
+**ACORDADA expressament per Meriem:** ampliació tècnica mínima dels serveis propietaris #1986 i V5 per a l'àmbit fiscal explícit i consum atòmic de la reserva pròpia de canvi procedent d'anul·lació. Mantenir IDPAG, titularitat, lots arrel, traçabilitat i absència de saldo o consentiment addicional. No autoritza cap nova regla fiscal ni desplegament. [Decisió](DEC-INTRA-CANVI-OWNER-CONTRACTS-20261219.md) · [PR #2205](https://github.com/orgmeriemprismacat-del/verifactu/pull/2205). Candidata parcial; PHP/MySQL/HTTP NV, NO GO.
+

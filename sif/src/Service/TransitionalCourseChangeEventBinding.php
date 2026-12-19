@@ -249,7 +249,9 @@ final class TransitionalCourseChangeEventBinding
     private static function assertFiscalEnvelope(array $a):void
     {
         if (($a['approved']??null)!==true||($a['fiscal_resolved']??null)!==true
-            ||($a['requires_invoice_scope']??null)!==false||($a['fiscal_action']??null)!=='NONE'
+            ||!is_bool($a['requires_invoice_scope']??null)||($a['fiscal_action']??null)!=='NONE'
+            ||($a['requires_invoice_scope']&&!is_array($a['invoice_scope_proposal']??null))
+            ||(!$a['requires_invoice_scope']&&array_key_exists('invoice_scope_proposal',$a))
             ||!is_string($a['fiscal_evidence_ref']??null)||trim($a['fiscal_evidence_ref'])===''
             ||strlen($a['fiscal_evidence_ref'])>160||!is_string($a['actor_role']??null)
             ||trim($a['actor_role'])===''||strlen($a['actor_role'])>100)

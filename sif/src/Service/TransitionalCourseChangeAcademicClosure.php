@@ -236,6 +236,7 @@ final class TransitionalCourseChangeAcademicClosure
             'source_idpag'=>$a['baseline'][$origin]['idpag'],
             'paid_cents'=>$a['amounts']['paid']??null,'destination_price_cents'=>$a['amounts']['price']??null,
         ];
+        if (($a['requires_invoice_scope']??null)===true) $expected['requires_invoice_scope']=true;
         if (array_key_exists('source_fraction_sha256',$a)) {
             if (!is_string($a['source_fraction_sha256'])||!preg_match('/^[a-f0-9]{64}$/D',$a['source_fraction_sha256']))
                 throw new \DomainException('REVIEW: invalid original fraction history reference');

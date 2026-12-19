@@ -24,7 +24,7 @@ final class IntranetPaidCourseChangePreparation
             ||($a['origin']??null)!==$id||($a['actor']??null)!==$actor
             ||($a['origin_kind']??null)!=='COURSE_CHANGE'
             ||($a['approved']??null)!==true||($a['fiscal_resolved']??null)!==true
-            ||($a['requires_invoice_scope']??null)!==false||($a['fiscal_action']??null)!=='NONE'
+            ||!is_bool($a['requires_invoice_scope']??null)||($a['fiscal_action']??null)!=='NONE'
             ||($a['target_edition']??null)!==$edition)
             throw new DomainException('REVIEW: independent preparation approval required');
         foreach (['operation_key','approval_ref','fiscal_evidence_ref'] as $k) {
@@ -44,6 +44,7 @@ final class IntranetPaidCourseChangePreparation
             'fiscal_evidence_ref'=>$a['fiscal_evidence_ref'],'source_edition'=>$a['source_edition'],
             'target_edition'=>$edition,'source_idpag'=>$a['source_idpag'],'paid_cents'=>$a['paid_cents'],
             'source_price_cents'=>$a['source_price_cents'],'destination_price_cents'=>$a['destination_price_cents']];
+        if ($a['requires_invoice_scope']) $scope['requires_invoice_scope']=true;
         // Optional independent attestation of the immutable original legacy
         // fraction history. Never include the raw text in a public receipt.
         if (array_key_exists('source_fraction_sha256',$a)) {

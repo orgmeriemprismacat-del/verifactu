@@ -43,7 +43,7 @@ final class TransitionalEnrollmentFundTransferGuard
         $repo = new EnrollmentFundMovementRepository(new UuidGenerator());
         // Match the batch path: lock the shared anchor before the child namespace.
         $existing = $repo->findByIdempotencyKey($db, $payload['idempotency_key'], true);
-        if ($this->existingBatchKeys($db,self::batchPrefix($payload['idempotency_key']))!==[]) {
+        if (self::existingBatchKeys($db,self::batchPrefix($payload['idempotency_key']))!==[]) {
             throw new \DomainException('REVIEW: operation key already used by batch');
         }
 
@@ -211,7 +211,7 @@ final class TransitionalEnrollmentFundTransferGuard
         // First child uses the original key, so competing manifests and the
         // single-transfer path contend on the existing unique DB identity.
         $anchor=$repo->findByIdempotencyKey($db,$payload['idempotency_key'],true);
-        $prior=$this->existingBatchKeys($db,$prefix);
+        $prior=self::existingBatchKeys($db,$prefix);
         $keys=array_map('strval',array_keys($children));
         $expectedManifest=$children[$payload['idempotency_key']]['input']['correlation_id'];
         if ($anchor!==null) {
@@ -270,7 +270,7 @@ final class TransitionalEnrollmentFundTransferGuard
                 $this->assertPersistedPlan($db,(string)$result['uuid_movement'],$child['parts']);
                 $results[]=$result+['receipt_root'=>$child['root']];
             }
-            $complete=$this->existingBatchKeys($db,$prefix);
+            $complete=self::existingBatchKeys($db,$prefix);
             $complete[]=$payload['idempotency_key'];
             sort($complete,SORT_STRING);
             if ($complete!==$keys) throw new \DomainException('REVIEW: batch key set differs');
@@ -339,12 +339,101 @@ final class TransitionalEnrollmentFundTransferGuard
         }
     }
 
+    /** Explicit scoped contract. Only the original UC071 event, independent
+     * signed fiscal scope, typed ownership evidence and actual issued documents
+     * can authorize a NEW effect. No fiscal writer or generic API change. */
+    public function transferScopedBatchAndPrepareProjectionInTransaction(PDO $db,PDO $web,array $approval,
+        array $baseline,array $audit,callable $commercialEvidence,array $context,bool $replay=false):array
+    {
+        if (getenv('SIF_ENV')!=='development'||!$db->inTransaction()||!$web->inTransaction()||$db===$web)
+            throw new \LogicException('Owning scoped DEV transactions required');
+        $event=$approval['event'];$actor=$approval['actor'];$origin=$approval['origin'];$destination=$approval['destination'];
+        $p=TransitionalCourseChangeFunds::approvedPartition($approval,$event,$actor,$origin,$destination);
+        $proposal=$p['invoice_scope_proposal']??null;
+        if (!is_array($proposal)||$p['reserve_parts']!==[]||$baseline!==$p['baseline']||($audit['actor_id']??null)!==$actor)
+            throw new \DomainException('REVIEW: missing scoped course change plan');
+        $payload=(new EnrollmentFundTransferPayloadBuilder())->build($p['input']);
+        $contract=TransitionalEnrollmentInvoiceScopePlan::writerContract($proposal,$payload);
+        $key=$payload['idempotency_key'];
+        $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
+        TransitionalCourseChangeEventBinding::assertLocked($db,$approval,$event,$actor,$origin,$destination,
+            $context['academic_handoff']??false,$context['academic_ack']??false);
+        $projector=new TransitionalEnrollmentPaymentProjection();
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        $anchor=$repo->findByIdempotencyKey($db,$key,true);
+        $prior=self::existingBatchKeys($db,self::batchPrefix($key));
+        $seal=TransitionalEnrollmentInvoiceScopeJournal::load($db,$key,true);
+        $digest=TransitionalCourseChangeEventBinding::digest($approval);
+        if ($replay) {
+            if ($anchor===null||$seal===null||$seal['manifest']['proposal']!==$proposal
+                ||$seal['manifest']['payload']!==$payload||$seal['manifest']['decision_event_uuid']!==$event
+                ||$seal['manifest']['decision_sha256']!==$digest)
+                throw new \DomainException('REVIEW: original scoped transfer evidence missing');
+            $v=self::verifyDurableScopedBatchInTransaction($db,$key);
+            $plan=$projector->prepareTransfer($db,$v['movement_uuids'],$baseline,$audit,true);
+            return ['idempotency_reused'=>true,'projection'=>$plan];
+        }
+        if ($anchor!==null||$prior!==[]||$seal!==null)
+            throw new \DomainException('REVIEW: do not repeat scoped transfer');
+        $captured=$projector->capturePreEffectBaseline($db,$web,$ids);
+        if ($captured!=$baseline) throw new \DomainException('REVIEW: changed scoped WEB baseline');
+        $queue=new PendingRefundCases($db);
+        if ($queue->reservations($destination)!==[]) throw new \DomainException('REVIEW: destination has a reservation');
+        $queue->assertAvailableDebit($origin,$p['parts'],function(PDO $locked,int $id)use($commercialEvidence,$destination,$payload,$context,$p,$proposal):array {
+            $source=$this->snapshot->read($locked,$id,$commercialEvidence,$destination,'COURSE_CHANGE');
+            self::assertCourseChangeBinding($source,$payload,$context);
+            $m=$proposal['manifest'];
+            $actual=TransitionalEnrollmentInvoiceScopePlan::prepare($id,$destination,$m['source_invoice'],$m['destination_invoice'],
+                $payload['idempotency_key'],$m['amount_cents'],$p['parts'],$source['receipt_attributions_by_lot']);
+            if ($actual!==$proposal) throw new \DomainException('REVIEW: actual invoice receipt scope changed');
+            return $source;
+        });
+        self::assertIssuedInvoicePair($db,$proposal,$approval['amounts']['price']);
+        $sp='fund1986_scope_'.bin2hex(random_bytes(8));self::sql($db,'SAVEPOINT '.$sp);
+        try {
+            foreach ($contract['children'] as $childKey=>$child) {
+                $result=$this->writer->transferScopedChildInTransaction($db,$proposal,$payload,(string)$childKey,$approval);
+                if (($result['idempotency_reused']??null)!==false)
+                    throw new \DomainException('REVIEW: unexpected scoped child replay');
+            }
+            $verified=self::verifyScopedBatchInTransaction($db,$proposal,$payload);
+            $candidate=TransitionalEnrollmentInvoiceScopeJournal::auditCandidate($proposal,$payload,$verified,$event,$digest);
+            $auditId=(new \Prisma\Sif\Repository\SifAuditEventRepository())->append($db,$candidate+$audit);
+            $seal=TransitionalEnrollmentInvoiceScopeJournal::load($db,$key,true);
+            if ($seal===null||$seal['event_uuid']!==$auditId||$seal['manifest']['movement_uuids']!==$verified['movement_uuids'])
+                throw new \DomainException('REVIEW: scoped seal postcondition failed');
+            $plan=$projector->prepareTransfer($db,$verified['movement_uuids'],$baseline,$audit);
+            self::sql($db,'RELEASE SAVEPOINT '.$sp);
+            return ['idempotency_reused'=>false,'projection'=>$plan,'audit_event_uuid'=>$auditId];
+        } catch (\Throwable $e) { self::abortSavepoint($db,$sp,$e); }
+    }
+
+    /** Existing issued SIF documents with exact enrollment lines, not newly
+     * inferred/issued invoices. The signed scope remains the fiscal owner's
+     * authorization; this check does not decide a rectification. */
+    private static function assertIssuedInvoicePair(PDO $db,array $proposal,int $price):void
+    {
+        $m=$proposal['manifest'];$repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        foreach (['source_invoice'=>'source_enrollment_id','destination_invoice'=>'target_enrollment_id'] as $field=>$id) {
+            $q=$db->prepare('SELECT ESTAT_FACTURA,NUM_VISIBLE,DATA_EMISSIO FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
+            if (!$q->execute([$m[$field]])) throw new \RuntimeException('Invoice scope unavailable');
+            $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows)!==1||!in_array($rows[0]['ESTAT_FACTURA'],$field==='source_invoice'?['ISSUED','RECTIFIED']:['ISSUED'],true)
+                ||trim((string)$rows[0]['NUM_VISIBLE'])===''||trim((string)$rows[0]['DATA_EMISSIO'])==='')
+                throw new \DomainException('REVIEW: issued invoice scope required');
+            $line=$repo->findNetInvoiceLineForInscription($db,$m[$field],$m[$id]);
+            if ((int)($line['ID']??0)<1||($field==='destination_invoice'&&self::cents($line['TOTAL']??'')!==$price))
+                throw new \DomainException('REVIEW: destination invoice line differs from approved price');
+        }
+    }
+
     /** Read-only candidate recovery for a scoped batch. The caller supplies
      * the original durable proposal and normalized payload (not browser data).
      * Locks FLOW before movements. No writer, repair, commit or WEB projection.
      * Successful verification remains REVIEW, not authorization or ACK.
      */
-    public function verifyScopedBatchInTransaction(PDO $db,array $proposal,array $payload):array
+    public static function verifyScopedBatchInTransaction(PDO $db,array $proposal,array $payload):array
     {
         if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
             throw new \LogicException('Owning SIF transaction required for scoped verification');
@@ -357,7 +446,7 @@ final class TransitionalEnrollmentFundTransferGuard
         // Lock anchor first, including absent anchor. Do not select only the
         // expected keys: a stray child under the namespace is a conflict.
         $anchor=$repo->findByIdempotencyKey($db,$key,true);
-        $actual=$this->existingBatchKeys($db,$prefix);
+        $actual=self::existingBatchKeys($db,$prefix);
         if ($anchor===null) throw new \DomainException('REVIEW: missing scoped batch anchor');
         $actual[]=$anchor['IDEMPOTENCY_KEY'];
         $expected=array_map('strval',array_keys($children));
@@ -392,12 +481,12 @@ final class TransitionalEnrollmentFundTransferGuard
      * Never regenerate the manifest from residuals or append a missing seal.
      * The decision reference is not independently authorized by this reader.
      */
-    public function verifyDurableScopedBatchInTransaction(PDO $db,string $operationKey):array
+    public static function verifyDurableScopedBatchInTransaction(PDO $db,string $operationKey):array
     {
         $initial=TransitionalEnrollmentInvoiceScopeJournal::load($db,$operationKey,false);
         if ($initial===null) throw new \DomainException('REVIEW: missing original scope audit event');
         $body=$initial['manifest'];
-        $verified=$this->verifyScopedBatchInTransaction($db,$body['proposal'],$body['payload']);
+        $verified=self::verifyScopedBatchInTransaction($db,$body['proposal'],$body['payload']);
         $locked=TransitionalEnrollmentInvoiceScopeJournal::load($db,$operationKey,true);
         if ($locked!==$initial||$verified['movement_uuids']!==$body['movement_uuids']
             ||$verified['scope_manifest_sha256']!==$body['proposal']['manifest_sha256'])
@@ -454,7 +543,7 @@ final class TransitionalEnrollmentFundTransferGuard
         return 'FUND|1986|BATCH|'.hash('sha256',strtolower($key)).'|';
     }
 
-    private function existingBatchKeys(PDO $db,string $prefix):array
+    private static function existingBatchKeys(PDO $db,string $prefix):array
     {
         $q=$db->prepare('SELECT IDEMPOTENCY_KEY FROM enrollment_fund_movement
             WHERE IDEMPOTENCY_KEY LIKE ? ORDER BY IDEMPOTENCY_KEY LIMIT 101 FOR UPDATE');
