@@ -1876,6 +1876,33 @@ final class PendingRefundCases
             $identity,$config,$allChannelFence);
     }
 
+    /** Reenter from the original trusted UC028 confirmation identity, even
+     * if the response and settlement event version were lost. No new REFUND
+     * or settlement is issued here. The owner must close the original locked
+     * registration scope only after PREPARE and provide fresh sessions.
+     * An unlinked receipt or missing PREPARE remains in explicit review.
+     */
+    public static function recoverRegistration(PDO $sif,PDO $web,string $caseId,string $registration,
+        array $identity,array $config,\Closure $allChannelFence,?string $expectedOperation=null): array
+    {
+        $owner=self::freshRecoveryOwner($sif,$web,$config);
+        $actor=$identity['actor_id']??null;
+        self::requireValid(is_string($actor) && trim($actor)!==''
+            && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$caseId)===1
+            && preg_match('/^[a-f0-9]{64}$/D',$registration)===1);
+        $queue=new self($sif);
+        $state=$queue->projectionForRegistration($registration,false);
+        $plan=$state['plan'];
+        $operation=$plan['operation'];
+        self::requireValid($expectedOperation===null || $expectedOperation===$operation);
+        // Recheck the exact settlement and live case grant before handing
+        // off to the shared recovery; no latest-event or residual lookup.
+        $payment=$queue->projectionRecoveryPayment($caseId,$actor,$plan,false);
+        self::settlementAudit($identity,$config,$actor,$payment);
+        PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$owner);
+        return self::recoverCommittedProjection($sif,$web,$caseId,$operation,$identity,$config,$allChannelFence);
+    }
+
     /** Validate the private recovery owner's two connections before lookup. */
     private static function freshRecoveryOwner(PDO $sif,PDO $web,array $config):array
     {

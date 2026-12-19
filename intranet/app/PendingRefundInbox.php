@@ -16,6 +16,9 @@ final class PendingRefundInbox
             if (getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
                 require_once __DIR__.'/IntranetRbacAuthorization.php';
                 IntranetRbacAuthorization::withConnection(static function ($acl) use ($actor) {
+                    // Match the legacy VIEW + EDIT rule; neither permission
+                    // alone may issue the signed FAC044 write assertion.
+                    $acl->assertUsernameRoute($actor,self::PAGE,'READ');
                     $acl->assertUsernameRoute($actor,self::PAGE,'WRITE');
                 });
                 return true;
