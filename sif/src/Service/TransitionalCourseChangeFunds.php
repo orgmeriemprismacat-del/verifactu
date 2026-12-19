@@ -180,10 +180,30 @@ final class TransitionalCourseChangeFunds
                     throw new \DomainException('REVIEW: scoped receipt partition leaves an unapproved residual');
             }
             $p['invoice_scope_proposal']=$proposal;
-        } elseif (array_key_exists('invoice_scope_proposal',$a)) {
+            $p['invoice_destination_coverage']=self::invoiceCoverage($a,$p);
+        } elseif (array_key_exists('invoice_scope_proposal',$a)||array_key_exists('invoice_coverage_mode',$a)) {
             throw new \DomainException('REVIEW: unexpected invoice scope');
         }
         return $p;
+    }
+
+    /** For an already issued replacement of receipts invoiced on payment,
+     * V9 distinguishes the amount paid from the commercial course price.
+     * Default existing approvals continue requiring full-price coverage.
+     * An explicit independently signed RECEIVED_ONLY mode may cover just
+     * the transferred receipt; the rest is not considered already invoiced.
+     * The owner checks actual invoice flags/lines before any movement.
+     */
+    public static function invoiceCoverage(array $approval,array $partition):array
+    {
+        $mode=array_key_exists('invoice_coverage_mode',$approval)?$approval['invoice_coverage_mode']:'FULL_OBLIGATION';
+        $price=$approval['amounts']['price']??null;$m=$partition['invoice_scope_proposal']['manifest']??[];
+        $transferred=$m['amount_cents']??null;$reserve=$partition['reserve_parts']??null;
+        if (!is_string($mode)||!in_array($mode,['FULL_OBLIGATION','RECEIVED_ONLY'],true)
+            ||!is_int($price)||!is_int($transferred)||$price<=0||$transferred<=0||$transferred>$price
+            ||!is_array($reserve)||($mode==='RECEIVED_ONLY'&&($transferred>=$price||$reserve!==[])))
+            throw new \DomainException('REVIEW: invalid original invoice coverage');
+        return ['mode'=>$mode,'destination_line_cents'=>$mode==='RECEIVED_ONLY'?$transferred:$price];
     }
 
     /** Compare both allocations against the same locked gross lot set.

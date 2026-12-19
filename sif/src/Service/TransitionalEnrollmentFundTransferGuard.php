@@ -395,7 +395,7 @@ final class TransitionalEnrollmentFundTransferGuard
             TransitionalCourseChangeFunds::assertScopedSurplusAttribution($p,$source);
             return $source;
         });
-        self::assertIssuedInvoicePair($db,$proposal,$approval['amounts']['price']);
+        self::assertIssuedInvoicePair($db,$proposal,$p['invoice_destination_coverage']);
         $sp='fund1986_scope_'.bin2hex(random_bytes(8));self::sql($db,'SAVEPOINT '.$sp);
         try {
             foreach ($contract['children'] as $childKey=>$child) {
@@ -422,19 +422,35 @@ final class TransitionalEnrollmentFundTransferGuard
     /** Existing issued SIF documents with exact enrollment lines, not newly
      * inferred/issued invoices. The signed scope remains the fiscal owner's
      * authorization; this check does not decide a rectification. */
-    private static function assertIssuedInvoicePair(PDO $db,array $proposal,int $price):void
+    private static function assertIssuedInvoicePair(PDO $db,array $proposal,array $coverage):void
     {
         $m=$proposal['manifest'];$repo=new EnrollmentFundMovementRepository(new UuidGenerator());
         foreach (['source_invoice'=>'source_enrollment_id','destination_invoice'=>'target_enrollment_id'] as $field=>$id) {
-            $q=$db->prepare('SELECT ESTAT_FACTURA,NUM_VISIBLE,DATA_EMISSIO FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
+            $q=$db->prepare('SELECT ESTAT_FACTURA,NUM_VISIBLE,DATA_EMISSIO,EMESA_ABANS_COBRAMENT,TIPUS_FACTURA,TIPUS_SERIE
+                FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
             if (!$q->execute([$m[$field]])) throw new \RuntimeException('Invoice scope unavailable');
             $rows=$q->fetchAll(PDO::FETCH_ASSOC);
             if (count($rows)!==1||!in_array($rows[0]['ESTAT_FACTURA'],$field==='source_invoice'?['ISSUED','RECTIFIED']:['ISSUED'],true)
                 ||trim((string)$rows[0]['NUM_VISIBLE'])===''||trim((string)$rows[0]['DATA_EMISSIO'])==='')
                 throw new \DomainException('REVIEW: issued invoice scope required');
+            if ($coverage['mode']==='RECEIVED_ONLY') {
+                // Receipt-only replacement may never be used to shorten a
+                // full prior-invoice obligation. Both already issued F1
+                // documents must actually be on-receipt invoices.
+                if (!in_array($rows[0]['EMESA_ABANS_COBRAMENT'],[0,'0'],true)
+                    ||$rows[0]['TIPUS_FACTURA']!=='F1'||$rows[0]['TIPUS_SERIE']!=='A')
+                    throw new \DomainException('REVIEW: receipt-only invoice coverage differs from fiscal evidence');
+                if ($field==='destination_invoice') {
+                    $q=$db->prepare('SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
+                        WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE');
+                    if (!$q->execute([$m[$field]])||$q->fetchColumn()!==false)
+                        throw new \DomainException('REVIEW: replacement receipt invoice is rectified');
+                }
+            }
             $line=$repo->findNetInvoiceLineForInscription($db,$m[$field],$m[$id]);
-            if ((int)($line['ID']??0)<1||($field==='destination_invoice'&&self::cents($line['TOTAL']??'')!==$price))
-                throw new \DomainException('REVIEW: destination invoice line differs from approved price');
+            if ((int)($line['ID']??0)<1||($field==='destination_invoice'
+                &&self::cents($line['TOTAL']??'')!==$coverage['destination_line_cents']))
+                throw new \DomainException('REVIEW: destination invoice line differs from approved coverage');
         }
     }
 

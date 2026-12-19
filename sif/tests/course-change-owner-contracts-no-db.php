@@ -55,6 +55,15 @@ $a=['event'=>$event,'actor'=>'secretaria','origin'=>11,'destination'=>12,'origin
         12=>['idpag'=>102,'before_cents'=>0]],'operation_key'=>$key,'uuid_operation'=>$operation];
 $run=static fn(array $p):array=>Funds::approvedPartition($p,$event,'secretaria',11,12);
 $check($run($a)['invoice_scope_proposal']===$proposal);
+$check($run($a)['invoice_destination_coverage']===['mode'=>'FULL_OBLIGATION','destination_line_cents'=>5000]);
+$receiptOnly=array_replace($a,['invoice_coverage_mode'=>'RECEIVED_ONLY']);
+$check($run($receiptOnly)['invoice_destination_coverage']===['mode'=>'RECEIVED_ONLY','destination_line_cents'=>3000]);
+$reject(fn()=>$run(array_replace($a,['invoice_coverage_mode'=>null])));
+$reject(fn()=>$run(array_replace($a,['invoice_coverage_mode'=>'UNKNOWN'])));
+$reject(fn()=>$run(array_replace($receiptOnly,['requires_invoice_scope'=>false])));
+$reject(fn()=>Funds::invoiceCoverage(array_replace($receiptOnly,['amounts'=>['price'=>3000]]),$run($a)));
+$reject(fn()=>Funds::invoiceCoverage($receiptOnly,array_replace($run($a),['reserve_parts'=>[$lot2=>1]])));
+$reject(fn()=>Funds::invoiceCoverage($receiptOnly,[]));
 $reject(fn()=>$run(array_replace($a,['requires_invoice_scope'=>false])));
 $reject(fn()=>$run(array_replace($a,['roots'=>[$lot=>$lot2]])));
 $reject(fn()=>$run(array_replace($a,['fiscal_action'=>'RECTIFY'])));
