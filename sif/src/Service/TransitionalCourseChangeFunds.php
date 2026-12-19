@@ -75,8 +75,25 @@ final class TransitionalCourseChangeFunds
      */
     public static function approvedPartition(array $a,string $event,string $actor,int $origin,int $destination): array
     {
+        if (($a['event']??null)!==$event || !self::uuid($event)) {
+            throw new \DomainException('REVIEW: missing approved course change event');
+        }
+        return self::partition($a,$actor,$origin,$destination);
+    }
+
+    /** Pure preflight, before an event exists. Does not authorize a writer. */
+    public static function unregisteredPartition(array $a,string $actor,int $origin,int $destination):array
+    {
+        if (array_key_exists('event',$a)) {
+            throw new \DomainException('REVIEW: event must be assigned by repository');
+        }
+        return self::partition($a,$actor,$origin,$destination);
+    }
+
+    private static function partition(array $a,string $actor,int $origin,int $destination):array
+    {
         if ($origin<1 || $destination<1 || $origin===$destination || trim($actor)===''
-            || ($a['event']??null)!==$event || !self::uuid($event) || ($a['actor']??null)!==$actor
+            || ($a['actor']??null)!==$actor
             || ($a['origin']??null)!==$origin || ($a['destination']??null)!==$destination
             || ($a['origin_kind']??null)!=='COURSE_CHANGE'
             || ($a['approved']??null)!==true || ($a['fiscal_resolved']??null)!==true

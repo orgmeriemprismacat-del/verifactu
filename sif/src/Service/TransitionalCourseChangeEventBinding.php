@@ -37,6 +37,20 @@ final class TransitionalCourseChangeEventBinding
         unset($item);
     }
 
+    /** Same deterministic validation at the driver and the actual event
+     * boundary. No event ID, locks, writes or authority to make effects. */
+    public static function preflight(array $approval,string $actor,int $origin,int $destination):array
+    {
+        $p=TransitionalCourseChangeFunds::unregisteredPartition($approval,$actor,$origin,$destination);
+        self::assertFiscalEnvelope($approval);
+        self::course($approval['source_edition']??null);
+        self::course($approval['target_edition']??null);
+        if ($approval['source_edition']===$approval['target_edition'])
+            throw new \DomainException('REVIEW: identical course edition');
+        self::digest($approval);
+        return $p;
+    }
+
     /** First registration only, after the trusted owner stages a destination
      * and records the independently approved no-scope/no-fiscal-effect plan.
      * An already registered event can be reread with assertLocked; do not
@@ -46,17 +60,9 @@ final class TransitionalCourseChangeEventBinding
         int $origin,int $destination):array
     {
         self::locked($sif,$web);
-        if (array_key_exists('event',$approval) || !is_string($approval['uuid_operation']??null))
-            throw new \DomainException('REVIEW: event must be assigned by repository');
-        // Validate the exact monetary partition before persisting its digest.
-        // uuid_operation is the independent operation identity, not UUID_EVENT.
-        $validation=$approval+['event'=>$approval['uuid_operation']];
-        $p=TransitionalCourseChangeFunds::approvedPartition($validation,$validation['event'],$actor,$origin,$destination);
-        self::assertFiscalEnvelope($approval);
-        $sourceCourse=self::course($approval['source_edition']??null);
-        $targetCourse=self::course($approval['target_edition']??null);
-        if ($approval['source_edition']===$approval['target_edition'])
-            throw new \DomainException('REVIEW: identical course edition');
+        $p=self::preflight($approval,$actor,$origin,$destination);
+        $sourceCourse=self::course($approval['source_edition']);
+        $targetCourse=self::course($approval['target_edition']);
         $repo=new CourseChangeRepository(new UuidGenerator());
         SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$destination]);
         $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);

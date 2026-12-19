@@ -174,7 +174,13 @@ final class TransitionalCourseChangeDriver
                 // Reject already known invalid signed intent before consuming
                 // the one-shot NEW marker; owner repeats under its full locks.
                 self::check($pair['sif']->beginTransaction()&&$pair['web']->beginTransaction());
-                try { $read($pair['sif'],$pair['web'],$key,$actor); }
+                try {
+                    $approval=$read($pair['sif'],$pair['web'],$key,$actor);
+                    $partition=TransitionalCourseChangeEventBinding::preflight($approval,$actor,$origin,$dest);
+                    $reviewed=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
+                    self::check(array_sum($partition['parts'])===$reviewed['destination_paid']
+                        &&array_sum($partition['reserve_parts'])===$reviewed['reserved_at_origin']);
+                }
                 finally {
                     if ($pair['web']->inTransaction()) self::check($pair['web']->rollBack());
                     if ($pair['sif']->inTransaction()) self::check($pair['sif']->rollBack());
