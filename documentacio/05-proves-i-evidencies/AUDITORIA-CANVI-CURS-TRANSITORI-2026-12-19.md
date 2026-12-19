@@ -251,3 +251,28 @@ Prova local: `node intranet/tests/course-change-v9-partition.cjs` PASS 85.
 de selecció parcial/total, reserva aliena, postcondició, àmbit signat i
 rebuig d'excedent; PHP CLI no disponible en aquesta sessió, no executat.
 Sense desplegament, migracions, flags ni consulta Actions.
+
+### Revalidació del contracte d'execució i recuperació
+
+Defecte reproduït per lectura de codi: l'evidència comercial protegia el preu
+vigent de l'origen (correcte fora del canvi) mentre el guard de dèbit exigia
+import alliberat; en inscripcions pagades fins al preu això bloquejava també
+el canvi autoritzat. A més, la reserva ordinària excedent cridava
+`reserveDirect` amb snapshot **sense destí**, incompatible amb l'evidència de
+titularitat vinculada al canvi. Correcció: excepció única del reemplaçament
+de l'obligació dins de l'esdeveniment UC071 original, exactament delimitada
+per l'autorització, destí staged a zero, preu protegit verificat i fences;
+el receptor FAC044 usa el snapshot típic de canvi amb el mateix destí i
+context. Cap disponibilitat general, ni alteració de l'obligació WEB.
+
+El contracte privat `recoverMassCancellationProjection` verifica l'ACL,
+versió original, aprovació independent, event FAC044, manifest de fills i
+CONSUMES, PREPARE i reserva residual abans de delegar al projector d'imports
+absoluts compartit. Si ja hi ha ACK, no executa un segon moviment. Una
+absència o ambigüitat exigeix REVIEW, no un NEW. Continua pendent la
+composició amb la confirmació real CUR-010, alta acadèmica, Moodle i avisos
+en el flux massiu; requereix prova real de tots els canals.
+
+La prova sense DB afegeix sis condicions de protecció del reemplaçament
+(vigent, sense evidència, context absent, decisió falsa, destí pagat, retenció
+d'anul·lació). PHP CLI no disponible: no executada. Node PASS 85.

@@ -247,30 +247,8 @@ final class PendingRefundCases
             $this->transactionRequired();
             self::requireValid(is_array($result)&&($result['idempotency_reused']??null)===false
                 &&is_array($result['projection']??null));
-            $projection=$result['projection'];$effects=[];
-            // Verify every new canonical child and raw CONSUMES under the same
-            // locks. A callback returning an unrelated projection is rejected.
-            foreach ($children as $key=>$child) {
-                $m=$repo->findByIdempotencyKey($this->db,(string)$key,true);
-                self::requireValid(is_array($m)&&$m['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'
-                    &&$m['CORRELATION_ID']===$child['input']['correlation_id']
-                    &&$m['UUID_OPERATION']===$uuidOperation&&(int)$m['ID_INSC_ORIGEN']===$origin
-                    &&(int)$m['ID_INSC_DESTI']===$destination&&$m['IMPORT']===$child['input']['amount']
-                    &&$m['SOURCE_UUID_FACTURA']===null&&$m['DESTINATION_UUID_FACTURA']===null
-                    &&$m['UUID_PAYMENT']===null&&$m['UUID_CREDIT']===null&&$m['CURRENCY']==='EUR');
-                $move=$m['UUID_MOVEMENT'];
-                self::requireValid($this->query("SELECT UUID_MOVEMENT FROM enrollment_fund_movement
-                    WHERE MOVEMENT_TYPE='REVERSAL' AND REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE",[$move])->fetchColumn()===false);
-                $consumed=[];
-                foreach ($this->query("SELECT UUID_SOURCE_MOVEMENT,IMPORT FROM enrollment_fund_movement_provenance
-                    WHERE UUID_MOVEMENT=? AND RELATION_TYPE='CONSUMES' ORDER BY ID FOR UPDATE",[$move]) as $edge) {
-                    $lot=$edge['UUID_SOURCE_MOVEMENT'];self::requireValid(!isset($consumed[$lot]));
-                    self::requireValid(is_string($edge['IMPORT'])&&preg_match('/^([0-9]{1,10})\.([0-9]{2})$/D',$edge['IMPORT'],$amount)===1);
-                    $consumed[$lot]=(int)$amount[1]*100+(int)$amount[2];
-                }
-                TransitionalEnrollmentFundTransferGuard::assertSamePlan($child['parts'],$consumed);
-                $effects[]=['movement_uuid'=>$move,'origin'=>$origin,'destination'=>$destination,'cents'=>array_sum($consumed)];
-            }
+            $projection=$result['projection'];
+            $effects=$this->lockedCourseTransferEffects($payload,$children);
             $expected=TransitionalEnrollmentPaymentProjection::plan('TRANSFER',$effects,$baseline);
             $journal=$projector->load($this->db,$expected['operation'],true);
             self::requireValid($projection===$expected&&$journal!==null&&$journal['plan']===$expected&&!$journal['acknowledged']);
@@ -298,7 +276,7 @@ final class PendingRefundCases
             $proof=['schema'=>'FAC044_COURSE_TRANSFER_V1','cancellation_event'=>$cancellationEvent,
                 'operation_key'=>$operationKey,'uuid_operation'=>$uuidOperation,'approval_sha256'=>$approvalDigest,
                 'origin'=>$origin,'destination'=>$destination,'requested_before_cents'=>$case['requested_cents'],
-                'baseline'=>$baseline,'roots'=>$roots,
+                'baseline'=>$baseline,'roots'=>$roots,'gross_before'=>$gross,'held_before'=>$held,
                 'own_before'=>$own,'selected'=>$partition['selected_by_lot'],'own_after'=>$actualOwn,
                 'projection'=>$expected['operation'],'projection_sha256'=>$expected['sha256']];
             $this->event($id,$version+1,$actor,$name,'course_transfer','Traspàs a un altre curs',$proof);
@@ -316,6 +294,105 @@ final class PendingRefundCases
             }
             throw $e;
         }
+    }
+
+    /** Verify the exact canonical movement set and raw CONSUMES. No
+     * historical transfer is inferred from current residuals. */
+    private function lockedCourseTransferEffects(array $payload,array $children):array
+    {
+        $this->transactionRequired();
+        $origin=$payload['id_insc_origin'];$destination=$payload['id_insc_destination'];
+        $uuidOperation=$payload['uuid_operation'];$operationKey=$payload['idempotency_key'];
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());$effects=[];
+        $prefix='FUND|1986|BATCH|'.hash('sha256',strtolower($operationKey)).'|';
+        $actualKeys=$this->query('SELECT IDEMPOTENCY_KEY FROM enrollment_fund_movement WHERE IDEMPOTENCY_KEY=?
+            OR IDEMPOTENCY_KEY LIKE ? ORDER BY IDEMPOTENCY_KEY LIMIT 257 FOR UPDATE',[$operationKey,$prefix.'%'])->fetchAll(PDO::FETCH_COLUMN);
+        $expectedKeys=array_map('strval',array_keys($children));
+        sort($actualKeys,SORT_STRING);sort($expectedKeys,SORT_STRING);
+        self::requireValid($actualKeys===$expectedKeys);
+        foreach ($children as $key=>$child) {
+            $m=$repo->findByIdempotencyKey($this->db,(string)$key,true);
+            self::requireValid(is_array($m)&&$m['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'
+                &&$m['CORRELATION_ID']===$child['input']['correlation_id']
+                &&$m['UUID_OPERATION']===$uuidOperation&&(int)$m['ID_INSC_ORIGEN']===$origin
+                &&(int)$m['ID_INSC_DESTI']===$destination&&$m['IMPORT']===$child['input']['amount']
+                &&$m['SOURCE_UUID_FACTURA']===null&&$m['DESTINATION_UUID_FACTURA']===null
+                &&$m['UUID_PAYMENT']===null&&$m['UUID_CREDIT']===null&&$m['CURRENCY']==='EUR');
+            $move=$m['UUID_MOVEMENT'];
+            self::requireValid($this->query("SELECT UUID_MOVEMENT FROM enrollment_fund_movement
+                WHERE MOVEMENT_TYPE='REVERSAL' AND REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE",[$move])->fetchColumn()===false);
+            $consumed=[];
+            foreach ($this->query("SELECT UUID_SOURCE_MOVEMENT,IMPORT FROM enrollment_fund_movement_provenance
+                WHERE UUID_MOVEMENT=? AND RELATION_TYPE='CONSUMES' ORDER BY ID FOR UPDATE",[$move]) as $edge) {
+                $lot=$edge['UUID_SOURCE_MOVEMENT'];self::requireValid(!isset($consumed[$lot]));
+                self::requireValid(is_string($edge['IMPORT'])&&preg_match('/^([0-9]{1,10})\.([0-9]{2})$/D',$edge['IMPORT'],$amount)===1);
+                $consumed[$lot]=(int)$amount[1]*100+(int)$amount[2];
+            }
+            TransitionalEnrollmentFundTransferGuard::assertSamePlan($child['parts'],$consumed);
+            $effects[]=['movement_uuid'=>$move,'origin'=>$origin,'destination'=>$destination,'cents'=>array_sum($consumed)];
+        }
+        return $effects;
+    }
+
+    /** Read-only recovery from the original case version, signature digest
+     * and operation anchor. No second reservation use, effect or PREPARE. */
+    public function inspectOwnCourseCancellationTransfer(string $edition,int $origin,string $cancellationEvent,
+        int $version,string $actor,int $destination,string $operationKey,string $uuidOperation,
+        string $approvalDigest,string $caseId,array $selected,array $expectedBaseline):array
+    {
+        $this->transactionRequired();
+        self::requireValid(getenv('SIF_ENV')==='development'&&$origin>0&&$destination>0&&$origin!==$destination
+            &&$version>0&&preg_match('/^cc2007:[a-f0-9]{48}$/D',$operationKey)===1);
+        SensitiveDiscountPaymentFence::lockAndAssertIds($this->db,[$origin,$destination]);
+        $originKey=hash('sha256',TransitionalMassCancellationFundPlan::originKey($edition,$origin,$cancellationEvent),true);
+        $row=$this->query('SELECT c.* FROM pending_refund_case c JOIN pending_refund_access a ON a.case_id=c.case_id
+            WHERE c.case_id=? AND c.origin_key=? AND a.actor_id=? AND a.can_decide=1 FOR UPDATE',
+            [$caseId,$originKey,$actor])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid(is_array($row)&&self::persistedCents($row['version'])>$version);
+        $event=$this->query("SELECT actor_id,action_name,allocation_json FROM pending_refund_event
+            WHERE case_id=? AND version=? FOR UPDATE",[$caseId,$version+1])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid(is_array($event)&&$event['actor_id']===$actor&&$event['action_name']==='course_transfer');
+        $proof=json_decode($event['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+        self::requireValid(is_array($proof)&&($proof['schema']??null)==='FAC044_COURSE_TRANSFER_V1'
+            &&($proof['cancellation_event']??null)===$cancellationEvent&&($proof['operation_key']??null)===$operationKey
+            &&($proof['uuid_operation']??null)===$uuidOperation&&($proof['approval_sha256']??null)===$approvalDigest
+            &&($proof['origin']??null)===$origin&&($proof['destination']??null)===$destination
+            &&is_array($proof['baseline']??null)&&is_array($proof['roots']??null)&&is_array($proof['selected']??null)
+            &&is_array($proof['own_before']??null)&&is_array($proof['own_after']??null)
+            &&is_array($proof['held_before']??null)&&is_array($proof['gross_before']??null));
+        ksort($selected,SORT_STRING);ksort($proof['selected'],SORT_STRING);
+        self::requireValid($proof['selected']===$selected
+            &&TransitionalCourseChangeEventBinding::digest(['baseline'=>$proof['baseline']])
+                ===TransitionalCourseChangeEventBinding::digest(['baseline'=>$expectedBaseline]));
+        $partition=self::courseTransferPartition(['state'=>'DECISION_REQUIRED','authorized_cents'=>0,'confirmed_cents'=>0,
+            'requested_cents'=>$proof['requested_before_cents'],'reserved_cents'=>$proof['requested_before_cents']],
+            $proof['gross_before'],$proof['held_before'],$proof['own_before'],$selected);
+        ksort($proof['own_after'],SORT_STRING);
+        self::requireValid($partition['pending_by_lot']===$proof['own_after']);
+        $total=$partition['selected_cents'];
+        $payload=(new EnrollmentFundTransferPayloadBuilder())->build([
+            'idempotency_key'=>$operationKey,'uuid_operation'=>$uuidOperation,'source_enrollment_id'=>$origin,
+            'target_enrollment_id'=>$destination,'amount'=>intdiv($total,100).'.'.str_pad((string)($total%100),2,'0',STR_PAD_LEFT)]);
+        $children=TransitionalEnrollmentFundTransferGuard::batchChildren($payload,$selected,$proof['roots']);
+        $plan=TransitionalEnrollmentPaymentProjection::plan('TRANSFER',$this->lockedCourseTransferEffects($payload,$children),
+            $expectedBaseline);
+        $journal=(new TransitionalEnrollmentPaymentProjection())->load($this->db,$plan['operation'],true);
+        self::requireValid($journal!==null&&$journal['plan']===$plan&&($proof['projection']??null)===$plan['operation']
+            &&($proof['projection_sha256']??null)===$plan['sha256']);
+        if (!$journal['acknowledged']) {
+            $own=[];
+            foreach ($this->query('SELECT lot_uuid,reserved_cents FROM pending_refund_lot
+                WHERE case_id=? AND enrollment_id=? AND reserved_cents>0 ORDER BY lot_uuid FOR UPDATE',[$caseId,$origin]) as $lot)
+                $own[$lot['lot_uuid']]=self::persistedCents($lot['reserved_cents']);
+            self::requireValid($this->reservations($destination)===[]&&$own===$proof['own_after']
+                &&self::persistedCents($row['reserved_cents'])===$partition['pending_cents']
+                &&self::persistedCents($row['authorized_cents'])===0&&self::persistedCents($row['confirmed_cents'])===0);
+            TransitionalMassCancellationFundPlan::assertTransferReservationPostcondition($proof['gross_before'],$proof['held_before'],
+                $proof['own_before'],$selected,(new TransitionalEnrollmentFundSnapshot())->lockedGrossLotResidual($this->db,$origin),
+                $this->reservations($origin),$own);
+        }
+        return ['status'=>$journal['acknowledged']?'MONETARY_ACKNOWLEDGED':'PROJECTION_PENDING',
+            'projection'=>$plan,'case_id'=>$caseId,'case_version'=>$version+1,'remaining_reserved_cents'=>$partition['pending_cents']];
     }
 
     /** Pure validation for the exact positive own-reservation slice. */

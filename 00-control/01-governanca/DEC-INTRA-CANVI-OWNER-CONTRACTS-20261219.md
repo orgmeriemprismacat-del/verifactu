@@ -33,3 +33,10 @@ PR [#2205](https://github.com/orgmeriemprismacat-del/verifactu/pull/2205).
 Codi candidat transitori DEV; aplicació parcial, no verificació MySQL/HTTP,
 no desplegament, no activació, no migració executada. La confirmació global
 continua NO GO fins que les dependències pendents es provin de punta a punta.
+
+**Aclariment d'implementació:** l'excepció d'import protegit és estrictament
+interna al reemplaçament de l'obligació antiga pel canvi original verificat.
+No modifica proteccions de baixes o d'altres operacions, ni crea diners
+disponibles. L'excedent que es queda a l'origen es reserva amb el mateix
+context de destí. La recuperació llegeix l'esdeveniment FAC044 i els
+moviments originals abans del projector; no repeteix el dèbit.

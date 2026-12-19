@@ -3,12 +3,13 @@ declare(strict_types=1);
 
 use Prisma\Sif\Service\PendingRefundCases as Cases;
 use Prisma\Sif\Service\TransitionalCourseChangeFunds as Funds;
+use Prisma\Sif\Service\TransitionalEnrollmentCommercialEvidence as Evidence;
 use Prisma\Sif\Service\TransitionalEnrollmentInvoiceScopePlan as Scope;
 use Prisma\Sif\Service\TransitionalMassCancellationFundPlan as Mass;
 
 foreach (['PendingRefundCases','PendingRefundCourseChange','TransitionalCourseChangeFunds',
     'TransitionalEnrollmentFundTransferGuard','TransitionalEnrollmentInvoiceScopePlan',
-    'EnrollmentFundTransferPayloadBuilder','TransitionalMassCancellationFundPlan'] as $name)
+    'EnrollmentFundTransferPayloadBuilder','TransitionalMassCancellationFundPlan','TransitionalEnrollmentCommercialEvidence'] as $name)
     require_once __DIR__.'/../src/Service/'.$name.'.php';
 
 $lot='11111111-1111-4111-8111-111111111111';
@@ -61,4 +62,18 @@ $bad=$a;$bad['invoice_scope_proposal']['manifest']['destination_invoice']=$from;
 $reject(fn()=>$run($bad));
 $bad=$a;$bad['amounts']['price']=2500;$bad['amounts']['due']=-500;$bad['amounts']['treatment']='reserva';
 $reject(fn()=>$run($bad));
+// Only the specifically bound, independently verified replacement
+// earmarks active protection for the atomic course operation.
+$source=['enrollment_id'=>11,'idpag'=>101,'state'=>'1','price_cents'=>5000,'payment_cents'=>3000];
+$target=['enrollment_id'=>12,'idpag'=>102,'state'=>'0','price_cents'=>7000,'payment_cents'=>0];
+$decision=['operation'=>'COURSE_CHANGE','authorized'=>true,'authorization_ref'=>'uc071:'.str_repeat('a',64),
+    'uuid_event'=>$event,'uuid_operation'=>$operation,'source_enrollment_id'=>11,'source_idpag'=>101,
+    'destination_enrollment_id'=>12,'destination_idpag'=>102,'replace_original_obligation'=>true];
+$expected=['uuid_event'=>$event,'uuid_operation'=>$operation,'replace_original_obligation'=>true];
+$check(Evidence::operationProtectedAmount(5000,$source,$target,$decision,$expected)===0);
+$check(Evidence::operationProtectedAmount(null,$source,$target,$decision,$expected)===null);
+$check(Evidence::operationProtectedAmount(5000,$source,$target,$decision,[])===5000);
+$check(Evidence::operationProtectedAmount(5000,$source,$target,array_replace($decision,['replace_original_obligation'=>false]),$expected)===5000);
+$check(Evidence::operationProtectedAmount(5000,$source,array_replace($target,['payment_cents'=>1]),$decision,$expected)===5000);
+$check(Evidence::operationProtectedAmount(1500,array_replace($source,['state'=>'X']),$target,$decision,$expected)===1500);
 echo "PASS $n owner contract assertions\n";

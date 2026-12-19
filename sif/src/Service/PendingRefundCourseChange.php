@@ -110,8 +110,25 @@ final class PendingRefundCourseChange
         $queue=new PendingRefundCases($this->db);
         if ($queue->reservations($approval['origin'])!==[])
             throw new \DomainException('REVIEW: existing source reservation');
-        $id=$queue->reserveDirect($command['case_id'],$command['origin_key'],$actor,$command['actor_name'],
-            $command['display'],$command['lots'],$command['grants'],$command['decision'],$commercialEvidence);
+        // reserveDirect's generic snapshot has no destination; it cannot
+        // prove the replacing course's typed ownership or operation-specific
+        // release of the source obligation. Use the existing owner reserve
+        // with that exact destination/event bound snapshot instead.
+        $destination=$approval['destination'];$origin=$approval['origin'];
+        $payload=(new EnrollmentFundTransferPayloadBuilder())->build(
+            TransitionalCourseChangeFunds::approvedPartition($approval,$event,$actor,$origin,$destination)['input']);
+        $context=['uuid_event'=>$event,'uuid_operation'=>$approval['uuid_operation'],
+            'authorization_ref'=>'uc071:'.TransitionalCourseChangeEventBinding::digest($approval),
+            'source_enrollment_id'=>$origin,'destination_enrollment_id'=>$destination,
+            'source_idpag'=>$approval['baseline'][$origin]['idpag'],'destination_idpag'=>$approval['baseline'][$destination]['idpag']];
+        $id=$queue->reserve($command['case_id'],$command['origin_key'],$actor,$command['actor_name'],
+            $command['display'],$command['lots'],$command['grants'],$command['decision'],
+            static function(PDO $db,int $enrollment)use($commercialEvidence,$origin,$destination,$payload,$context):array {
+                if ($enrollment!==$origin) throw new \DomainException('REVIEW: surplus origin differs');
+                $source=(new TransitionalEnrollmentFundSnapshot())->read($db,$enrollment,$commercialEvidence,$destination,'COURSE_CHANGE');
+                TransitionalEnrollmentFundTransferGuard::assertCourseChangeBinding($source,$payload,$context);
+                return $source;
+            });
         $current=$queue->reservations($approval['origin']);ksort($current,SORT_STRING);
         $expected=array_map(static fn(array $part):int=>$part['cents'],$command['lots']);
         if (!$this->db->inTransaction() || $id!==$command['case_id'] || $current!==$expected)

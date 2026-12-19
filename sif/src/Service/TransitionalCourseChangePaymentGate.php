@@ -17,7 +17,9 @@ final class TransitionalCourseChangePaymentGate
     /** Use the independent receipt ownership contract from #2179.
      * Do not substitute payer profile, DNI, OTP or the preview for ownership.
      * The protection provider belongs to the independently approved obligation
-     * owner; this adapter cannot release the old commercial obligation.
+     * owner. No generic release; only the exact independently bound
+     * replacing course event may earmark the verified obligation inside
+     * its own atomic transfer/reservation, as a private operation scope.
      */
     public static function commercialEvidence(PDO $web,array $providers,?\Closure $authorizedCourseChange=null, ?array $courseChangeContext=null, ?\Closure $reviewScope=null):TransitionalEnrollmentCommercialEvidence
     {
