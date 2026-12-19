@@ -258,7 +258,7 @@ function processCourseNotification(
     }
     $mailPresenter = new \Prisma\Sif\Service\CoursePaymentMailPresentation();
     $mailPayload = $mailWeb instanceof \PDO
-        ? $mailPresenter->enrich($sifDb, $mailWeb, $mailPayload, $deliveryEnv)
+        ? $mailPresenter->enrich($sifDb, $mailWeb, $mailPayload, $deliveryEnv, hash('sha256',strtolower(trim($recipient['email']))))
         : \Prisma\Sif\Service\CoursePaymentMailPresentation::withoutWeb($mailPayload);
 
     // Prevalidate DEV delivery BEFORE claiming the outbox row; otherwise
@@ -340,6 +340,22 @@ function processCourseNotification(
         throw new RuntimeException('COURSE_PAYMENT_FISCAL_PDF_ATTACH_FAILED');
     }
 
+    // Match the payer administration/worker lock order. In DEV, when a
+    // checkout link is included, do not release these locks until SMTP has
+    // accepted or the attempt has been left in review.
+    $invitationLocks=[];
+    try {
+        if ($deliveryEnv==='development' && isset($mailPayload['payment_continue_url'])) {
+            $id=$payload['inscription_id']??null;
+            if (!is_int($id)||$id<1) throw SifException::conflict('Missing invitation scope');
+            foreach (['prisma:payment-otp:'.$id,'sif:uc014:course:'.$id] as $lock) {
+                $stmt=$sifDb->prepare('SELECT GET_LOCK(?,3)');
+                if (!$stmt||!$stmt->execute([$lock])||(int)$stmt->fetchColumn()!==1) {
+                    throw SifException::unavailable('Payment invitation busy');
+                }
+                $invitationLocks[]=$lock;
+            }
+        }
     // From this boundary onward, a failure stops the batch conservatively.
     $claimAttempted = true;
     $claim = $delivery->claim($sifDb, $uuid, 'SMTP');
@@ -399,7 +415,8 @@ function processCourseNotification(
         );
         $latestMailPayload = $mailWeb instanceof \PDO
             ? $mailPresenter->enrich(
-                $sifDb, $mailWeb, $latestMailPayload, $deliveryEnv
+                $sifDb, $mailWeb, $latestMailPayload, $deliveryEnv,
+                hash('sha256',strtolower(trim($latestRecipient['email'])))
             )
             : \Prisma\Sif\Service\CoursePaymentMailPresentation::withoutWeb($latestMailPayload);
         // Each valid AES link has a fresh random IV: verify the *scope*,
@@ -407,6 +424,13 @@ function processCourseNotification(
         // A newly paid/revoked source cannot receive a stale checkout link.
         $preparedUrl = isset($mailPayload['payment_continue_url']);
         $recheckedUrl = isset($latestMailPayload['payment_continue_url']);
+        $beforeLink=$mailPayload['payment_continue_url']??'';
+        $afterLink=$latestMailPayload['payment_continue_url']??'';
+        // Unlike a random-IV legacy locator, cp2 binds the exact journal version.
+        if ((str_contains($beforeLink,'/#cp2.') || str_contains($afterLink,'/#cp2.'))
+            && !hash_equals($beforeLink,$afterLink)) {
+            throw SifException::conflict('Payer invitation version changed before SMTP');
+        }
         unset($latestMailPayload['payment_continue_url'], $mailPayload['payment_continue_url']);
         if ($latestMailPayload !== $mailPayload || $preparedUrl !== $recheckedUrl) {
             throw SifException::conflict('Course payment email evidence or continuation eligibility changed before SMTP');
@@ -498,6 +522,14 @@ function processCourseNotification(
         // the operational summary. False includes paid/revoked/unavailable.
         'installment_link_included' => $preparedUrl,
     ]];
+    } finally {
+        foreach (array_reverse($invitationLocks) as $lock) {
+            $stmt=$sifDb->prepare('SELECT RELEASE_LOCK(?)');
+            if (!$stmt||!$stmt->execute([$lock])) {
+                throw new RuntimeException('Invitation lock release unavailable');
+            }
+        }
+    }
 }
 
 function pendingCourseNotifications(\PDO $db): array

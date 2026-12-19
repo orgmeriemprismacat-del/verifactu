@@ -124,6 +124,7 @@ final class IntranetPayerV2
         };
         $scope=hash('sha256',json_encode([$actor,$id,$dni,$row],JSON_THROW_ON_ERROR));
         if ($op==='confirm') {
+            if (getenv('INTRA_PAYER_V2_WRITE_DEV')!=='1') throw new RuntimeException('Gestor en mode de consulta.',503);
             $saved=$_SESSION['payer_v2'][$id]??null;
             if (!$saved || $saved['expires']<time() || !hash_equals($scope,$saved['scope'])
                 || !is_string($in['ticket']??null) || !hash_equals($saved['ticket'],$in['ticket'])) {
