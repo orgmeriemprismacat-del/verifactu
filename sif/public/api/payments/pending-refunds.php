@@ -47,6 +47,17 @@ try {
         http_response_code(403);
         exit;
     }
+    if (in_array($cmd['action']??null,['transfer_preview','transfer_confirm'],true)) {
+        if (getenv('SIF_TRANSITIONAL_RESERVED_TRANSFER_DEV')!=='1'
+            ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1'
+            ||!in_array('FAC044_TRANSFER',$identity['roles'],true)) throw new DomainException();
+        $file=dirname(__DIR__,3).'/private/reserved-transfer.php';
+        if (!is_file($file)||is_link($file)) throw new RuntimeException();
+        $private=require $file;
+        $result=\Prisma\Sif\Service\ReservedTransferWorkflow::run($db,$base,$identity,$cmd,$private);
+        JsonResponse::send(['ok'=>true,'transfer'=>$result],200);
+        return;
+    }
     $registration=in_array($cmd['action']??null,['preview_registration','confirm_registration'],true);
     if (!$registration && ($db->beginTransaction()!==true || !$db->inTransaction())) {
         throw new RuntimeException('FAC044 transaction start uncertain');

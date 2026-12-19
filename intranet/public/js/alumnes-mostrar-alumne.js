@@ -183,6 +183,7 @@
     function renderRefunds() {
         var root = $('#resultats-cerca');
         root.find('.v3-refund-badge').remove();
+        $('.v3-money').trigger('refundSummaryUpdated');
         var panels = $('.v3-refund-panel').empty();
         if (!refundSummary) {
             if ($('meta[name="prisma-refund-summary"]').length) panels.text('Consultant els expedients de devolució…');
@@ -264,6 +265,102 @@
     }
 
     // One Bootstrap shell, two views. The existing scoped reader must succeed first.
+    function reservedTransfer(view, id, back) {
+        if (!$('meta[name="prisma-transfer-reserved"]').length) return;
+        var version = navigationVersion, student = currentDni;
+        var box = $('<section class="border rounded p-3 my-3"></section>').appendTo(view);
+        var cases = $('<select class="form-select mb-2" aria-label="Expedient de devolució"></select>');
+        var target = $('<select class="form-select mb-2" aria-label="Matrícula de destí"><option value="">Selecciona la matrícula de destí</option></select>');
+        var seen = new Set(), busy = false, token = '', finished = false;
+        $('#resultats-cerca .cns-academic-enrollment').each(function () {
+            var match = /^info-academic-([1-9][0-9]{0,9})$/.exec(this.id);
+            if (!match || match[1] === id || Number(match[1]) > 2147483647 || seen.has(match[1])) return;
+            seen.add(match[1]);
+            var caption = $(this).closest('tr').children('td').slice(0, 4).map(function () {
+                return $(this).text().trim();
+            }).get().filter(Boolean).join(' · ');
+            target.append($('<option></option>').val(match[1]).text('Matrícula ' + match[1] + ' · ' + caption));
+        });
+        var review = $('<button type="button" class="btn btn-outline-primary" disabled>Revisa el traspàs</button>');
+        var confirm = $('<button type="button" class="btn btn-primary" hidden>Confirma el traspàs</button>');
+        var feedback = $('<p role="status" class="my-2"></p>');
+        box.append('<h3 class="h6">Traspassa diners reservats</h3>', cases, target, feedback, review, confirm);
+        function current() {
+            return view[0].isConnected && academicEnrollmentId === id && navigationVersion === version && currentDni === student;
+        }
+        function reset() {
+            token = '';
+            feedback.empty();
+            confirm.prop('hidden', true);
+            review.prop('hidden', false).prop('disabled', !cases.val() || !target.val() || busy || finished);
+        }
+        function refresh() {
+            if (!current() || busy || finished) return;
+            cases.empty().append('<option value="">Selecciona l’expedient</option>');
+            var items = refundSummary && refundSummary.items;
+            if (Array.isArray(items)) items.forEach(function (item) {
+                if (String(item.id) === id && item.open && item.pending_decision > 0 && item.reserved > 0 &&
+                    !item.confirmed && !item.authorized && item.case_id) {
+                    cases.append($('<option></option>').val(item.case_id).text(item.reference + ' · ' + euros(item.reserved) + ' reservats'));
+                }
+            });
+            box.prop('hidden', cases.children().length < 2);
+            reset();
+            if (!seen.size) feedback.text('No hi ha altres matrícules visibles en aquesta fitxa.');
+        }
+        function euros(n) { return (n / 100).toFixed(2).replace('.', ',') + ' €'; }
+        function submit(commit) {
+            if (!current() || busy || finished || !target.val() || !cases.val() || commit !== Boolean(token)) return;
+            busy = true;
+            var destination = Number(target.val());
+            var command = commit ? {action:'transfer_confirm', token:token} :
+                {action:'transfer_preview', origin:Number(id), destination:destination, case_id:cases.val()};
+            back.add(cases).add(target).add(review).add(confirm).prop('disabled', true);
+            feedback.text(commit ? 'Confirmant el traspàs…' : 'Comprovant titularitat, reserva i destí…');
+            function failed() {
+                if (!current()) return;
+                finished = commit;
+                reset();
+                feedback.text(commit ? 'Resultat pendent de verificar. Consulta l’historial de l’expedient abans de tornar a tramitar-lo.' :
+                    'No s’ha pogut validar el traspàs. Revisa l’expedient, els permisos i la matrícula de destí.');
+            }
+            $.ajax({url:'/ajax/alumnes/traspasDiners.php', method:'POST', dataType:'json',
+                contentType:'application/json; charset=utf-8', data:JSON.stringify(command),
+                headers:{'X-CSRF-Token':$('meta[name="csrf-token-alumnes-lifecycle"]').attr('content') || ''}
+            }).done(function (response) {
+                if (!current()) return;
+                var r = response && response.transfer;
+                if (!r || response.ok !== true || !Number.isSafeInteger(r.amount) || r.amount < 1 ||
+                    !Number.isSafeInteger(r.remaining) || r.remaining < 0) return failed();
+                if (commit) {
+                    if (r.status !== 'PROJECTION_PENDING' && r.status !== 'ACKNOWLEDGED') return failed();
+                    finished = true;
+                    confirm.prop('hidden', true);
+                    feedback.text('Traspàs registrat de ' + euros(r.amount) + '. ' +
+                        (r.status === 'ACKNOWLEDGED' ? 'Projecció WEB confirmada.' : 'Pendent de confirmació WEB. No repeteixis el traspàs.'));
+                    loadRefunds();
+                    return;
+                }
+                if (r.status !== 'PREVIEW' || r.origin !== Number(id) || r.destination !== destination ||
+                    typeof r.token !== 'string' || !/^[a-f0-9]{64}$/.test(r.token)) return failed();
+                token = r.token;
+                feedback.text('Traspassar ' + euros(r.amount) + ' de la matrícula ' + id + ' a la ' + destination +
+                    '. Quedaran ' + euros(r.remaining) + ' reservats a l’origen.');
+                review.prop('hidden', true);
+                confirm.prop('hidden', false);
+            }).fail(failed).always(function () {
+                busy = false;
+                back.prop('disabled', false);
+                cases.add(target).add(review).add(confirm).prop('disabled', finished);
+            });
+        }
+        cases.add(target).on('change', reset);
+        review.on('click', function () { submit(false); });
+        confirm.on('click', function () { submit(true); });
+        view.on('refundSummaryUpdated', refresh);
+        refresh();
+    }
+
     function moneyView(body, nav, payment, direct) {
         if (!payment.find('#prisma-payment-field-pagament').length) return;
         var id = academicEnrollmentId;
@@ -292,6 +389,7 @@
                 payment.find('.alert-warning, a[href^="/alumnes/factura/"]').not('.v3-proposal *').clone(),
                 $('<h3 class="h6 mt-3">Moviments entre inscripcions · SIF</h3>'), status);
             body.append(view).scrollTop(0);
+            if (!editing) reservedTransfer(view, id, back);
             back.trigger('focus');
             back.on('click', function () {
                 if (direct) { closeAcademicDetail(); return; }
