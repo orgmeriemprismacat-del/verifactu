@@ -37,9 +37,10 @@ $deny=static function(Closure $f):void {
     throw new RuntimeException('Expected review');
 };
 $log=[];$fail=false;$payCalls=0;
-$send=static function($key,$manifest,$job)use(&$log,&$fail,$check) {
+$send=static function($key,$manifest,$job,$recipient)use(&$log,&$fail,$check,$v) {
     $log[]=$key;
-    $check(!$job['preview'] && strlen($manifest)===64 && str_ends_with($key,':'.$job['role']));
+    $check(!$job['preview'] && strlen($manifest)===64 && str_ends_with($key,':'.$job['role'])
+        && $recipient===$v['recipients'][$job['role']]);
     return $fail?null:'receipt-'.$key;
 };
 $pay=static function(...$args)use($check,&$payCalls) {
@@ -62,6 +63,13 @@ $check(CanviCursMail::authorizedDataDigest(array_replace($v,['fields'=>array_rev
 $deny(fn()=>$run($event,['destination_idpag'=>101]));
 $deny(fn()=>$run($event,[],fn()=>'https://intranet-dev.prisma.cat/private'));
 $check(!$log && $run($event)['count']===5 && $run($event)['reused']===5 && count($log)===5);
+$scope=IntranetCourseChangeNotice::scopeDigest($event,$c['approval_sha256'],$c['projection_sha256'],$c['notice_data_sha256']);
+$check($db->query('SELECT scope_sha256 FROM intra_course_change_notice_2007')->fetchColumn()===$scope);
+$db->exec("UPDATE intra_course_change_notice_2007 SET scope_sha256=NULL");
+$deny(fn()=>$run($event));
+$restore=$db->prepare('UPDATE intra_course_change_notice_2007 SET scope_sha256=? WHERE event_id=?');
+$restore->execute([$scope,$event]);
+$check(count($log)===5);
 $deny(fn()=>$run($event,['send_student'=>false]));
 $deny(fn()=>$run($event,['recipients'=>['tutor-origen'=>'other@example.org']+$v['recipients']]));
 $skip=['send_student'=>false]+$v;
@@ -77,8 +85,6 @@ $proof=static fn($key,$manifest)=>compact('key','manifest')+['accepted'=>true,'r
 $deny(fn()=>$run($next,[],null,fn($key,$manifest)=>['key'=>'different']+$proof($key,$manifest)));
 $check(count($log)===8 && $run($next,[],null,$proof)['reused']===1 && count($log)===12);
 $check(count(array_unique($log))===12 && $run($next)['reused']===5);
-$db->exec("UPDATE intra_course_change_notice_2007 SET scope_sha256=NULL WHERE event_id='$event'");
-$deny(fn()=>$run($event));
 $raw=json_encode($db->query('SELECT * FROM intra_course_change_notice_2007')->fetchAll());
 $check(!str_contains($raw,'example.org')&&!str_contains($raw,'token=')&&!str_contains($raw,'Laia'));
 echo "PASS notice journal\n";

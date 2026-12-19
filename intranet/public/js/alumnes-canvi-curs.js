@@ -510,7 +510,7 @@
                     const feedback=E('p','cc-status');feedback.setAttribute('role','status');
                     const target={year:String(t.year),month:t.month,course:t.course};
                     review.append(E('p','','La confirmació desa la sol·licitud. Els efectes econòmics i acadèmics requereixen comprovacions del servidor.'));
-                    const confirm=button(review,'Confirma la sol·licitud de canvi',()=>submitCommand('confirm',{target,draft:d},confirm,feedback),true);
+                    const confirm=button(review,'Confirma el canvi',()=>submitCommand('confirm',{target,draft:d},confirm,feedback),true);
                     review.append(feedback);
                 } else button(review,'Confirma el canvi · Pendent de validació',null,true).disabled=true;
                 editor.hidden=true;review.hidden=false;body.scrollTop=0;

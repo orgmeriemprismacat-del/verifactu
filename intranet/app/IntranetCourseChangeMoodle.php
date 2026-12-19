@@ -63,23 +63,35 @@ final class IntranetCourseChangeMoodle
         return $r;
     }
 
+    private function noAccess(mysqli $db,string $room,string $user):bool
+    {
+        $row=$db->execute_query("SELECT EXISTS(SELECT 1 FROM mdl_course c JOIN mdl_enrol e ON e.courseid=c.id
+            JOIN mdl_user_enrolments ue ON ue.enrolid=e.id JOIN mdl_user u ON u.id=ue.userid
+            WHERE BINARY c.shortname=BINARY ? AND BINARY u.username=BINARY ?)
+            OR EXISTS(SELECT 1 FROM mdl_course c JOIN mdl_context ctx ON ctx.contextlevel=50 AND ctx.instanceid=c.id
+            JOIN mdl_role_assignments ra ON ra.contextid=ctx.id JOIN mdl_user u ON u.id=ra.userid
+            WHERE BINARY c.shortname=BINARY ? AND BINARY u.username=BINARY ?)",[$room,$user,$room,$user])->fetch_row();
+        return count($row)===1&&(int)$row[0]===0;
+    }
+
     public function plan(array $source): array
     {
         $plan = [];
         foreach (self::classrooms($source) as $room) {
+            $matches=[];
             foreach (['CURRENT','OLD'] as $campus) {
                 $db = $this->connect($campus);
                 try {
                     $match = $this->lookup($db, $room, $source['usuari'], false);
-                    if ($match !== null) {
-                        $plan[] = [$campus, $room, $match];
-                        continue 2;
-                    }
+                    if ($match !== null) $matches[]=[$campus,$room,$match];
+                    elseif (!$this->noAccess($db,$room,$source['usuari']))
+                        throw new RuntimeException('Rol Moodle sense matrícula inequívoca',409);
                 } finally {
                     $db->close();
                 }
             }
-            throw new RuntimeException('Sense matrícula Moodle inequívoca', 409);
+            if (count($matches)!==1) throw new RuntimeException('Sense matrícula Moodle inequívoca',409);
+            $plan[]=$matches[0];
         }
         return $plan;
     }
@@ -110,13 +122,20 @@ final class IntranetCourseChangeMoodle
                 throw new RuntimeException('Matrícula Moodle no admissible',409);
             $seen[$entry[1]]=true;
         }
+        foreach ($plan as [$campus,$room,$expected]) {
+            $other=$this->connect($campus==='CURRENT'?'OLD':'CURRENT');
+            try {
+                if ($this->lookup($other,$room,$user,false)!==null||!$this->noAccess($other,$room,$user))
+                    throw new RuntimeException('Accés Moodle ambigu entre campus',409);
+            } finally { $other->close(); }
+        }
         if (!$acknowledged) $this->finish($plan,$user);
         $confirmed=[];
         foreach ($plan as [$campus,$room,$expected]) {
             $db=$this->connect($campus);
             try {
                 if (!$db->begin_transaction()) throw new RuntimeException('Lectura Moodle no disponible',409);
-                if ($this->lookup($db,$room,$user,true)!==null)
+                if ($this->lookup($db,$room,$user,true)!==null||!$this->noAccess($db,$room,$user))
                     throw new RuntimeException('Accés Moodle encara present',409);
                 $left=$db->execute_query('SELECT
                     EXISTS(SELECT 1 FROM mdl_user_enrolments WHERE id=?) OR
@@ -148,7 +167,7 @@ final class IntranetCourseChangeMoodle
                         EXISTS(SELECT 1 FROM mdl_user_enrolments WHERE id=?) OR
                         EXISTS(SELECT 1 FROM mdl_role_assignments WHERE id=?)',
                         [$expected['membership'], $expected['assignment']])->fetch_row();
-                    if ((int) $left[0] !== 0) throw new RuntimeException('Baixa Moodle parcial', 409);
+                    if ((int) $left[0] !== 0||!$this->noAccess($db,$room,$user)) throw new RuntimeException('Baixa Moodle parcial', 409);
                 } else {
                     ksort($current);
                     ksort($expected);

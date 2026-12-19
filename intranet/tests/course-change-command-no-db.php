@@ -20,6 +20,11 @@ $check(Command::input($b)===$clean);
 foreach (['reason'=>'Altres','price'=>5900,'skip'=>true,'version'=>str_repeat('b',64)] as $k=>$v) {
     $b=$input;$b['draft'][$k]=$v;$check(Command::hash($b,'secretaria',11,101)!==$hash);
 }
+$check(Command::nextPreparationPhase(null,'PAID_PREPARED'));
+$check(Command::nextPreparationPhase('PAID_PREPARED','PAID_PAY_BLOCKED'));
+foreach ([[null,null],[null,'UNPAID_MOODLE_ACKNOWLEDGED'],['PAID_PREPARED','PAID_PREPARED'],
+    ['PAID_PAY_BLOCKED','PAID_DESTINATION_STAGED'],['PAID_PAY_BLOCKED','PAID_PREPARED'],
+    ['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED']] as $pair) $check(!Command::nextPreparationPhase(...$pair));
 $check(Command::hash($input,'other',11,101)!==$hash);
 $check(Command::hash($input,'secretaria',12,101)!==$hash);
 $check(Command::hash($input,'secretaria',11,102)!==$hash);

@@ -233,8 +233,17 @@ final class IntranetCourseChangeCommand
             $db->execute_query('SELECT RELEASE_LOCK(?)',[$cancel])->free();
             if ($request!==null&&$action!=='status') {
                 try {
-                    self::advance($db,$request,$dni);
+                    // Advance the three original paid preparation checkpoints
+                    // in the same confirmation when all real proofs exist.
+                    // Stop on absent/unchanged proof or an unexpected phase;
+                    // never retry an uncertain commit or replay unpaid notices.
                     $job=self::one($db,'SELECT phase,paid_preparation FROM intra_course_change_2007 WHERE source_id=?',[$id]);
+                    for ($step=0;$step<3;++$step) {
+                        $before=$job['phase']??null;
+                        self::advance($db,$request,$dni);
+                        $job=self::one($db,'SELECT phase,paid_preparation FROM intra_course_change_2007 WHERE source_id=?',[$id]);
+                        if (!self::nextPreparationPhase($before,$job['phase']??null)) break;
+                    }
                     if ($job!==null&&$job['paid_preparation']!==null&&in_array($job['phase'],
                         ['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
                         &&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')) {
@@ -269,6 +278,13 @@ final class IntranetCourseChangeCommand
             try {foreach (array_reverse($locks) as $lock) $db->execute_query('SELECT RELEASE_LOCK(?)',[$lock])->free();}
             finally {$web->desconectarBD();}
         }
+    }
+
+    /** Only an observed forward checkpoint permits another local call. */
+    public static function nextPreparationPhase(?string $before,?string $after):bool
+    {
+        return ($before===null&&$after==='PAID_PREPARED')
+            ||($before==='PAID_PREPARED'&&$after==='PAID_PAY_BLOCKED');
     }
 
     /**

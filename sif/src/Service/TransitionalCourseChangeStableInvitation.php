@@ -60,15 +60,31 @@ final class TransitionalCourseChangeStableInvitation
         $dir=dirname(__DIR__,2).'/private/course-change-invitations';
         $base=$dir.'/'.hash('sha256',$context['event']);clearstatcache(true);
         self::check(realpath($dir)===$dir&&is_dir($dir)&&!is_link($dir)&&(fileperms($dir)&0077)===0);
-        // Provision this stable per-event lock alongside the approved notice;
-        // never allow an untrusted path or auto-create a world-readable file.
-        self::check(is_file($base.'.lock')&&!is_link($base.'.lock')&&(fileperms($base.'.lock')&0077)===0);
-        $lock=@fopen($base.'.lock','r+b');self::check($lock!==false);
+        // A private pre-provisioned directory is enough. Create a stable
+        // per-event lock with exclusive creation, never a world-readable
+        // handle or a replaced lock on concurrent first delivery.
+        $path=$base.'.lock';
+        $old=umask(0077);
+        try {
+            $lock=@fopen($path,'x+b');
+        } finally {umask($old);}
+        if ($lock===false) {
+            clearstatcache(true,$path);
+            self::check(is_file($path)&&!is_link($path)&&(fileperms($path)&0077)===0);
+            $lock=@fopen($path,'r+b');
+        }
+        self::check($lock!==false);
         $scope=TransitionalCourseChangeEventBinding::digest(['schema'=>'UC071_NOTICE_INVITATION_V1',
             'request'=>$request,'approval'=>$context['approval_sha256'],'projection'=>$context['projection_sha256'],
             'notice'=>$context['notice_data_sha256']]);
         try {
             self::check(flock($lock,LOCK_EX|LOCK_NB));clearstatcache(true);
+            $actual=fstat($lock);$named=lstat($path);
+            self::check(is_array($actual)&&is_array($named)&&!is_link($path)
+                &&($actual['mode']&0170000)===0100000&&($actual['mode']&0077)===0
+                &&$actual['dev']===$named['dev']&&$actual['ino']===$named['ino']&&$actual['nlink']===1);
+            // The lock identity must survive a crash before any URL is sent.
+            self::syncDirectory($dir);
             $file=$base.'.sealed';
             if (is_file($file)) {
                 self::check(!is_link($file)&&(fileperms($file)&0077)===0);
@@ -84,7 +100,9 @@ final class TransitionalCourseChangeStableInvitation
             self::check(is_string($url)&&self::validUrl($url)&&$verifyCurrent($url)===true);
             $sealed=self::seal($scope,$url,$key);
             $tmp=$base.'.'.bin2hex(random_bytes(16)).'.tmp';
-            $f=@fopen($tmp,'xb');self::check($f!==false);
+            $old=umask(0077);
+            try {$f=@fopen($tmp,'xb');} finally {umask($old);}
+            self::check($f!==false);
             try {
                 self::check(chmod($tmp,0600)&&fwrite($f,$sealed)===strlen($sealed)&&fflush($f)
                     &&function_exists('fsync')&&fsync($f));

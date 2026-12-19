@@ -50,7 +50,7 @@ final class IntranetCourseChangeNotice
         ksort($c);
         $manifest=hash('sha256',json_encode([$c,$v['kind'],$v['send_student'],$jobs,$bindings],JSON_THROW_ON_ERROR));
         $scope=self::scopeDigest($event,$c['approval_sha256'],$c['projection_sha256'],$c['notice_data_sha256']);
-        return self::dispatch($db,$event,$scope,$manifest,$jobs,$transport,$lookupReceipt);
+        return self::dispatch($db,$event,$scope,$manifest,$jobs,$bindings,$transport,$lookupReceipt);
     }
 
     /** Bind the receipt to the exact original independent approval and projection. */
@@ -88,9 +88,9 @@ final class IntranetCourseChangeNotice
 
     /** CAS claims are durable before the call. A crash or uncertain receipt
      * leaves IN_FLIGHT and must be reconciled, never retried automatically. */
-    private static function dispatch(PDO $db,string $event,string $scope,string $manifest,array $jobs,Closure $send,?Closure $lookupReceipt):array
+    private static function dispatch(PDO $db,string $event,string $scope,string $manifest,array $jobs,array $bindings,Closure $send,?Closure $lookupReceipt):array
     {
-        self::check(!$db->inTransaction());
+        self::check(!$db->inTransaction()&&array_keys($bindings)===array_keys($jobs));
         $progress=array_fill_keys(array_keys($jobs),'PENDING');
         $insert=$db->prepare('INSERT INTO intra_course_change_notice_2007(event_id,scope_sha256,manifest,revision,progress) VALUES (?,?,?,0,?)');
         try { $insert->execute([$event,$scope,$manifest,json_encode($progress,JSON_THROW_ON_ERROR)]); }
@@ -134,11 +134,14 @@ final class IntranetCourseChangeNotice
             $save();
             ++$accepted;
         }
-        CanviCursMail::encuar($jobs,static function($id,$job)use(&$stored,$manifest,$send,$save):bool {
+        CanviCursMail::encuar($jobs,static function($id,$job)use(&$stored,$manifest,$bindings,$send,$save):bool {
             if ($stored[$id]!=='PENDING') return true;
             $stored[$id]='IN_FLIGHT';
             $save();
-            $receipt=$send($id,$manifest,$job); // QA sink only. Never route to the natural address.
+            // The authorized natural recipient is provided as a binding, not
+            // a routing override. The DEV transport must use its QA sink.
+            // Never persist the recipient in the journal.
+            $receipt=$send($id,$manifest,$job,$bindings[$id]);
             self::check(is_string($receipt) && trim($receipt)!=='');
             $stored[$id]=hash('sha256',$receipt);
             $save();

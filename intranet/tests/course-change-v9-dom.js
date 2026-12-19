@@ -40,6 +40,26 @@
     assert(!review.hidden&&!review.textContent.includes('Moodle')&&review.textContent.includes('AD')&&!review.textContent.includes('AC ·'),'minimal review and race');
     assert(review.querySelector('iframe[sandbox]')&&review.querySelector('button[disabled]'),'isolated mail and gate');
     assert(!review.textContent.includes('Consta l’acord de conservació'),'no consent requirement in review');
+    // Real confirm command is wired only when the server says the gate is enabled.
+    // Preview cannot execute the operation; duplicate clicks are suppressed.
+    const activePanel=document.createElement('main');let confirmed=[];
+    const confirmCommand=(action,payload)=>({done(fn){confirmed.push({action,payload,fn});return this;},fail(){return this;}});
+    window.PrismaCourseChange.mount(activePanel,{source,catalog,confirmation:{enabled:true,status:'NONE',can_resume:false}},
+        ()=>true,request,()=>{},confirmCommand);
+    const [ay,am,ac,ak]=activePanel.querySelectorAll('select');
+    change(ay,'2027');change(am,'02');change(ac,'AD');pending.shift()();change(ak,'4');
+    const activeBtn=t=>Array.from(activePanel.querySelectorAll('button')).find(b=>b.textContent===t);
+    activeBtn('Previsualitza el canvi').click();pending.shift()();
+    const confirm=activeBtn('Confirma el canvi');
+    assert(confirm&&!confirm.disabled,'confirmation enabled when server authorizes');
+    confirm.click();confirm.click();
+    assert(confirmed.length===1&&confirmed[0].action==='confirm'&&confirmed[0].payload.target.course==='AD'
+        &&confirmed[0].payload.draft.price===8000,'one exact reviewed command');
+    assert(!Object.prototype.hasOwnProperty.call(confirmed[0].payload.draft,'consent'),'no consent on confirmation');
+    confirmed[0].fn({ok:true,enabled:true,status:'AWAITING_EVIDENCE',can_resume:true});
+    assert(activePanel.querySelector('.cc-to').hidden&&activePanel.textContent.includes('Sol·licitud confirmada'),
+        'confirmation is not reported as completed');
+
     btn('Tornar a editar').click();
     const [price,,why]=body.querySelectorAll('.cc-paper details input');
     input(price,'10');assert(go.disabled,'missing justification');
