@@ -59,8 +59,8 @@ final class RefundRegistrationPendingReservation
         $authorized = self::integer($case['authorized_cents']);
         $confirmed = self::integer($case['confirmed_cents']);
         $reserved = self::integer($case['reserved_cents']);
-        self::require($authorized >= $confirmed && $authorized - $confirmed === $reserved
-            && RefundRegistrationSourceResolver::cents($plan['amount']) <= $reserved);
+        self::require($authorized >= $confirmed && $authorized - $confirmed <= $reserved
+            && RefundRegistrationSourceResolver::cents($plan['amount']) <= $authorized - $confirmed);
         $lots = RefundRegistrationSql::rows($db, 'SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
             WHERE case_id=? ORDER BY enrollment_id,lot_uuid FOR UPDATE', [$id]);
         $caps = []; $sum = 0; $lockedIds = [];
@@ -75,6 +75,11 @@ final class RefundRegistrationPendingReservation
             $sum += $cents;
         }
         self::require(count($lockedIds) === count($ids) && $sum === $reserved);
+        try {
+            $caps=PendingRefundCases::authorizedCaps($db,$case,$caps);
+        } catch (\DomainException|\JsonException $e) {
+            throw SifException::conflict('Refund requires the exact authorized pending refund and reserved lots');
+        }
         return ['case_id' => $id, 'version' => self::integer($case['version']), 'caps' => $caps];
     }
 

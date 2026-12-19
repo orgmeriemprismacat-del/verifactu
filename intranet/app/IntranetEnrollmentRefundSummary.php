@@ -8,6 +8,7 @@ final class IntranetEnrollmentRefundSummary
         'AUTHORIZED' => 'Pendent de retornar', 'IN_PROGRESS' => 'En tramitació',
         'PARTIAL' => 'Retorn parcial', 'DECISION_REQUIRED' => 'Pendent de decidir',
         'REQUESTED' => 'Pendent d’autorització', 'REVIEW' => 'Incidència',
+        'FISCAL_REVIEW' => 'Revisió fiscal pendent',
         'COMPLETED' => 'Retorn completat', 'CANCELLED' => 'Tancat sense nou retorn',
     ];
 
@@ -84,6 +85,12 @@ final class IntranetEnrollmentRefundSummary
             if ($state==='AUTHORIZED' && $authorized>0 && $authorized<$requested) {
                 $label='Retorn parcial autoritzat';
             }
+            $pendingDecision=match($state) {
+                'REQUESTED'=>$requested,
+                'DECISION_REQUIRED'=>$reserved,
+                'AUTHORIZED','IN_PROGRESS','PARTIAL','REVIEW'=>max(0,$reserved-($authorized-$confirmed))?:null,
+                default=>null,
+            };
             foreach ($links as $id) {
                 if (!is_int($id) || $id <= 0) throw new UnexpectedValueException();
                 if (!isset($ids[$id])) continue;
@@ -94,7 +101,7 @@ final class IntranetEnrollmentRefundSummary
                     'open' => !in_array($state, ['COMPLETED','CANCELLED'], true),
                     // Only the canonical case amounts, never an available balance or a new obligation.
                     'requested' => $individual ? $requested : null,
-                    'pending_decision' => $individual && $state === 'DECISION_REQUIRED' ? $reserved : null,
+                    'pending_decision' => $individual ? $pendingDecision : null,
                     'pending_return' => $individual ? $authorized - $confirmed : null,
                     'reserved' => $individual ? $reserved : null,
                     'authorized' => $individual ? $authorized : null,
