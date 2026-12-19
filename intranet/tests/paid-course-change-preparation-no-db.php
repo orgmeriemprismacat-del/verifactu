@@ -71,4 +71,17 @@ $check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'0'],5000,5000))
 $check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'1'],3000,5000));
 $check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'3','FRACCIO'=>'0'],3000,5000));
 $check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'1'],3000,5000));
+$history=['FRACCIONAT'=>'1','FRACCIO'=>"(30 € 01/12/2026)\n(20 € 15/12/2026)"];
+$hash=Prep::sourceFractionDigest($history);
+$check(is_string($hash)&&strlen($hash)===64);
+$check(Prep::sourceFractionTerms($history,3000,5000,$hash));
+$check(Prep::sourceFractionTerms($history,5000,5000,$hash));
+$check(!Prep::sourceFractionTerms($history,5000,5000));
+$check(!Prep::sourceFractionTerms($history,5000,5000,str_repeat('0',64)));
+$check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'changed'],5000,5000,$hash));
+$check(!Prep::sourceFractionTerms($history,0,5000,$hash));
+$check(Prep::sourceFractionDigest(['FRACCIONAT'=>'1','FRACCIO'=>"bad\0"])===null);
+$expanded=Prep::scope($a+['source_fraction_sha256'=>$hash],'secretaria',11,$edition);
+$check($expanded['source_fraction_sha256']===$hash&&Prep::digest($expanded)!==Prep::digest($scope));
+$reject(fn()=>Prep::scope($a+['source_fraction_sha256'=>'bad'],'secretaria',11,$edition));
 echo "PASS $n paid preparation assertions\n";

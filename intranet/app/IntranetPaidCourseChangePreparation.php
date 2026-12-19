@@ -39,11 +39,19 @@ final class IntranetPaidCourseChangePreparation
         if ($a['source_idpag']>2147483647||!self::edition($edition)
             ||!self::edition($a['source_edition']??null)||$a['source_edition']===$edition)
             throw new DomainException('REVIEW: invalid preparation edition');
-        return ['schema'=>'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>$id,'actor'=>$actor,
+        $scope=['schema'=>'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>$id,'actor'=>$actor,
             'operation_key'=>$a['operation_key'],'approval_ref'=>$a['approval_ref'],
             'fiscal_evidence_ref'=>$a['fiscal_evidence_ref'],'source_edition'=>$a['source_edition'],
             'target_edition'=>$edition,'source_idpag'=>$a['source_idpag'],'paid_cents'=>$a['paid_cents'],
             'source_price_cents'=>$a['source_price_cents'],'destination_price_cents'=>$a['destination_price_cents']];
+        // Optional independent attestation of the immutable original legacy
+        // fraction history. Never include the raw text in a public receipt.
+        if (array_key_exists('source_fraction_sha256',$a)) {
+            if (!is_string($a['source_fraction_sha256'])||!preg_match('/^[a-f0-9]{64}$/D',$a['source_fraction_sha256']))
+                throw new DomainException('REVIEW: invalid original fraction history reference');
+            $scope['source_fraction_sha256']=$a['source_fraction_sha256'];
+        }
+        return $scope;
     }
 
     private static function edition(mixed $v):bool
@@ -256,7 +264,7 @@ final class IntranetPaidCourseChangePreparation
                     $reused=$job['phase']==='PAID_DESTINATION_STAGED';
                     if (!$reused) {
                         $terms=self::one($db,'SELECT FRACCIONAT,FRACCIO FROM inscripcions WHERE ID=? FOR UPDATE',[$id]);
-                        if (!$terms||!self::sourceFractionTerms($terms,$scope['paid_cents'],$scope['source_price_cents']))
+                        if (!$terms||!self::sourceFractionTerms($terms,$scope['paid_cents'],$scope['source_price_cents'],$scope['source_fraction_sha256']??null))
                             throw new DomainException('REVIEW: fractional destination terms need independent approval');
                         $notes=$approval['destination_notes']??null;
                         if (!is_string($notes)||mb_strlen($notes,'UTF-8')>1500||preg_match('/[<>\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\[SIF_/i',$notes))
@@ -375,6 +383,8 @@ final class IntranetPaidCourseChangePreparation
             ||!in_array((string)$row['CERTIFICAT'],['','0'],true)
             ||!in_array((string)$row['PERENNE'],['0','1'],true))
             throw new DomainException('REVIEW: source scope changed or unsupported');
+        if (!self::sourceFractionTerms($row,$scope['paid_cents'],$scope['source_price_cents'],$scope['source_fraction_sha256']??null))
+            throw new DomainException('REVIEW: original fractional terms not attested');
         if (self::one($db,'SELECT ID FROM inscripcions WHERE IDPAG=? AND ID<>? LIMIT 1 FOR UPDATE',[$scope['source_idpag'],$id])
             ||self::one($db,'SELECT ID FROM regal WHERE USAT=? LIMIT 1 FOR UPDATE',[$id])
             ||self::one($db,'SELECT ID FROM inscripcions WHERE BINARY DNI=BINARY ? AND ANY=? AND MES=? AND CURS=? AND ID<>? LIMIT 1 FOR UPDATE',
@@ -416,16 +426,38 @@ final class IntranetPaidCourseChangePreparation
             throw new DomainException('REVIEW: staged destination identity changed');
     }
 
-    /** Legacy FRACCIONAT=1 denotes a partially satisfied enrollment.
-     * Permit the plain flag for a verified partial collection, not a stored
-     * historical payment method or an invoice/fraction schedule. Independent
-     * fiscal and receipt ownership approval are still required by UC071. */
-    public static function sourceFractionTerms(array $row,int $paid,int $price):bool
+    /** Legacy FRACCIO contains historical notes, including payment/date
+     * entries appended by the original collection writer. It is not a ledger
+     * or a fiscal allocation. Preserve it in the source row; attest exactly
+     * the bytes, not a parsed/summed amount. No new payer consent. */
+    public static function sourceFractionDigest(array $row):?string
     {
-        if (!array_key_exists('FRACCIONAT',$row)||!array_key_exists('FRACCIO',$row)
-            ||!in_array((string)$row['FRACCIO'],['','0'],true)) return false;
-        return in_array((string)$row['FRACCIONAT'],['','0'],true)
-            ||((string)$row['FRACCIONAT']==='1'&&$paid>0&&$paid<$price);
+        if (!array_key_exists('FRACCIONAT',$row)||!array_key_exists('FRACCIO',$row)) return null;
+        $flag=$row['FRACCIONAT'];$history=$row['FRACCIO'];
+        if ((!is_string($flag)&&!is_int($flag)&&$flag!==null)
+            ||(!is_string($history)&&!is_int($history)&&$history!==null)) return null;
+        $flag=(string)$flag;$history=(string)$history;
+        if (!in_array($flag,['','0','1'],true)||strlen($history)>8192
+            ||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\p{Cs}/u',$history)!==0) return null;
+        return hash('sha256',json_encode(['UC071_SOURCE_FRACTION_V1',$flag,$history],
+            JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+    }
+
+    /** Existing empty-history cases still work. A historical schedule or a
+     * completed source with FRACCIONAT=1 needs an independently signed hash
+     * on BOTH the WEB preparation and original SIF approval. Never copy
+     * FRACCIO to the destination or infer payment/coverage from this text. */
+    public static function sourceFractionTerms(array $row,int $paid,int $price,?string $approvedHash=null):bool
+    {
+        $digest=self::sourceFractionDigest($row);
+        if ($digest===null||$paid<=0||$price<=0) return false;
+        $flag=(string)$row['FRACCIONAT'];$history=(string)$row['FRACCIO'];
+        if ($approvedHash!==null) {
+            return hash_equals($digest,$approvedHash)
+                &&($flag==='1'||in_array($history,['','0'],true));
+        }
+        return in_array($history,['','0'],true)
+            &&(in_array($flag,['','0'],true)||($flag==='1'&&$paid<$price));
     }
 
     private static function cents(mixed $raw):int

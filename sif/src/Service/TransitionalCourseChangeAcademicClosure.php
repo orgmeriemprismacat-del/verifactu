@@ -100,6 +100,40 @@ final class TransitionalCourseChangeAcademicClosure
         return array_replace($verified,['status'=>$saved['phase'],'web_close_reused'=>$replay]);
     }
 
+    /** Legacy FRACCIO contains historical notes, including payment/date
+     * entries appended by the original collection writer. It is not a ledger
+     * or a fiscal allocation. Preserve it in the source row; attest exactly
+     * the bytes, not a parsed/summed amount. No new payer consent. */
+    public static function sourceFractionDigest(array $row):?string
+    {
+        if (!array_key_exists('FRACCIONAT',$row)||!array_key_exists('FRACCIO',$row)) return null;
+        $flag=$row['FRACCIONAT'];$history=$row['FRACCIO'];
+        if ((!is_string($flag)&&!is_int($flag)&&$flag!==null)
+            ||(!is_string($history)&&!is_int($history)&&$history!==null)) return null;
+        $flag=(string)$flag;$history=(string)$history;
+        if (!in_array($flag,['','0','1'],true)||strlen($history)>8192
+            ||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\p{Cs}/u',$history)!==0) return null;
+        return hash('sha256',json_encode(['UC071_SOURCE_FRACTION_V1',$flag,$history],
+            JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+    }
+
+    /** Existing empty-history cases still work. A historical schedule or a
+     * completed source with FRACCIONAT=1 needs an independently signed hash
+     * on BOTH the WEB preparation and original SIF approval. Never copy
+     * FRACCIO to the destination or infer payment/coverage from this text. */
+    public static function sourceFractionTerms(array $row,int $paid,int $price,?string $approvedHash=null):bool
+    {
+        $digest=self::sourceFractionDigest($row);
+        if ($digest===null||$paid<=0||$price<=0) return false;
+        $flag=(string)$row['FRACCIONAT'];$history=(string)$row['FRACCIO'];
+        if ($approvedHash!==null) {
+            return hash_equals($digest,$approvedHash)
+                &&($flag==='1'||in_array($history,['','0'],true));
+        }
+        return in_array($history,['','0'],true)
+            &&(in_array($flag,['','0'],true)||($flag==='1'&&$paid<$price));
+    }
+
     /** Exact commercial flag from the committed, verified destination
      * projection. The original course used 1 only when paid > 0 and due > 0.
      * Retained surplus is not a new payment or a wallet. */
@@ -202,6 +236,11 @@ final class TransitionalCourseChangeAcademicClosure
             'source_idpag'=>$a['baseline'][$origin]['idpag'],
             'paid_cents'=>$a['amounts']['paid']??null,'destination_price_cents'=>$a['amounts']['price']??null,
         ];
+        if (array_key_exists('source_fraction_sha256',$a)) {
+            if (!is_string($a['source_fraction_sha256'])||!preg_match('/^[a-f0-9]{64}$/D',$a['source_fraction_sha256']))
+                throw new \DomainException('REVIEW: invalid original fraction history reference');
+            $expected['source_fraction_sha256']=$a['source_fraction_sha256'];
+        }
         if (!is_array($prepared)||count($prepared)!==2||!is_array($scope)
             ||count($scope)!==count($expected)+2
             ||($prepared['reserved_idpag']??null)!==$a['baseline'][$dest]['idpag']

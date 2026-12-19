@@ -186,10 +186,12 @@ final class TransitionalCourseChangeEventBinding
                 throw new \DomainException('REVIEW: course edition or student changed');
             if ($id===$origin) {
                 TransitionalCourseChangeAcademicClosure::assertSource($approval,$rows[0],$closedOrigin);
-                if ($beforeEffect&&(!in_array((string)$rows[0]['FRACCIO'],['','0'],true)
-                    ||(!in_array((string)$rows[0]['FRACCIONAT'],['','0'],true)
-                        &&!((string)$rows[0]['FRACCIONAT']==='1'&&$row['payment_cents']>0
-                            &&$row['payment_cents']<$row['price_cents']))))
+                // Recheck the same signed source history as WEB staging.
+                // The original approved paid amount is used, not a later
+                // projected PAGAMENT. History never authorizes a receipt.
+                if (($beforeEffect||array_key_exists('source_fraction_sha256',$approval))
+                    &&!TransitionalCourseChangeAcademicClosure::sourceFractionTerms($rows[0],
+                        $approval['amounts']['paid'],$scope['source_price_cents'],$scope['source_fraction_sha256']??null))
                     throw new \DomainException('REVIEW: unsupported original fractional terms');
             } else {
                 // Before any economic effect the staging row has no payment

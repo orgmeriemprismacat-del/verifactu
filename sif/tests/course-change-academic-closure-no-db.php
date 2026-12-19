@@ -87,4 +87,21 @@ foreach ([[6000,3000,'1'],[6000,5999,'1'],[6000,6000,'0'],[4000,5000,'0']] as [$
     $check();
 }
 foreach ([[0,100],[100,0],[100,-1]] as $v) $reject(fn()=>Closure::fractionFlag(...$v));
+require_once dirname(__DIR__,2).'/intranet/app/IntranetPaidCourseChangePreparation.php';
+$history=['FRACCIONAT'=>'1','FRACCIO'=>"(30 € 01/12/2026)\n(20 € 15/12/2026)"];
+$hash=Closure::sourceFractionDigest($history);
+if ($hash!==IntranetPaidCourseChangePreparation::sourceFractionDigest($history)
+    ||!Closure::sourceFractionTerms($history,5000,5000,$hash)
+    ||Closure::sourceFractionTerms($history,5000,5000)
+    ||Closure::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'changed'],5000,5000,$hash))
+    throw new RuntimeException('Fraction history contract differs');$check();
+$expanded=$a+['source_fraction_sha256'=>$hash];$j=$job;$p=$prep;
+$p['scope']['source_fraction_sha256']=$hash;
+$j['paid_preparation']=json_encode($p,JSON_THROW_ON_ERROR);
+$j['request_hash']=Binding::digest($p['scope']);
+$expanded['academic']['preparation_request_hash']=$j['request_hash'];
+Closure::assertJob($expanded,$j);$check();
+$reject(fn()=>Closure::assertJob($a,$j)); // unsigned extra history
+$bad=$expanded;$bad['source_fraction_sha256']=str_repeat('0',64);
+$reject(fn()=>Closure::assertJob($bad,$j));
 echo "PASS $n academic closure assertions\n";
