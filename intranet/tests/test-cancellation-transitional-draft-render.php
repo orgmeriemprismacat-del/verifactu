@@ -41,6 +41,11 @@ foreach ([15=>true,16=>false] as $days=>$expected) {
     check(IntranetCancellationModal::tutorDue('1','2026-01-01',$now->modify("+$days days"))===$expected,'Tutor deadline');
     check(!IntranetCancellationModal::tutorDue('0','2026-01-01',$now),'Pending access');
 }
+$partial=$fixture;
+$partial['projection']['PAGAMENT']='30.00';
+$partialHtml=IntranetEnrollmentAcademicReader::renderCancellationContext(123,$partial,'','');
+check(str_contains($partialHtml,'deute pendent de 60,00 €'),'Pending amount is explicit, not cancelled');
+check(str_contains($partialHtml,'data-refund-limit'),'Partial amount guidance');
 foreach (['0.00',null,'invalid'] as $amount) {
     $f=$fixture;
     $f['projection']['PAGAMENT']=$amount;
@@ -59,3 +64,4 @@ foreach (['X', 'C', '', 'UNKNOWN'] as $state) {
 }
 if (($argv[1] ?? "") === "--html") { echo $html; return; }
 echo "OK: transitional cancellation draft renderer\n";
+

@@ -237,9 +237,15 @@ namespace {
         INSERT INTO inscripcions VALUES(5,12,'90.00','90.00','1','I',1,NULL,0,0,0,NULL)");
     $owner=str_repeat('c',64);
     $approved+=['actor_id'=>'qa','approved'=>true,'idpag'=>12,'state'=>'1','price_cents'=>9000,'owner_key'=>$owner];
-    $intent=$approved['decision']+['notes'=>'Acord QA amb referència de prova','mail'=>['author'=>'QA'],'notices'=>['tutor_hash'=>null]];
+    $d=$approved['decision'];
+    $intent=['reason'=>$d['reason'],'notes'=>'Acord QA amb referència de prova','skip'=>$d['skip'],
+        'choice'=>$d['choice'],'paid'=>$d['paid'],'refund'=>$d['refund'],'keep'=>$d['keep'],'hold'=>$d['hold'],
+        'notices'=>['tutor_hash'=>null],'mail'=>['student_hash'=>str_repeat('c',64),'author'=>'QA','department'=>'Secretaria',
+            'course'=>['TITOL'=>'Prova','DATAI'=>'2026-01-08'],'more'=>false]];
+    $digest=hash('sha256',json_encode($intent,JSON_THROW_ON_ERROR));
+    $approved['decision']['input_hash']=$digest;
     $web->prepare("INSERT INTO intra_course_cancellation_2008 VALUES('qa',?,?,?,?,5,'REVIEW')")
-        ->execute([$case['REQUEST_ID'],str_repeat('a',64),str_repeat('b',64),json_encode($intent)]);
+        ->execute([$case['REQUEST_ID'],$digest,str_repeat('b',64),json_encode($intent)]);
     $apply=fn(array $approval,int $protected=9000)=>$execution->applyTransitional($case['REQUEST_ID'],'qa','QA',$web,5,
         fn()=>$approval,
         fn()=>['approved'=>true,'basis'=>'VERIFIED_ACTIVE_OBLIGATION','protected_cents'=>$protected,
@@ -256,7 +262,7 @@ namespace {
     $approved['release']=['approved'=>true,'basis'=>'APPROVED_CANCELLATION_RELEASE',
         'evidence_ref'=>'approval:2008','obligation_ref'=>'quote','released_cents'=>9000,'protected_cents'=>0,
         'payment_cents'=>9000,'price_cents'=>9000,'state'=>'1','idpag'=>12,'actor_id'=>'qa',
-        'enrollment_id'=>5,'request_id'=>$case['REQUEST_ID'],'input_hash'=>str_repeat('a',64),
+        'enrollment_id'=>5,'request_id'=>$case['REQUEST_ID'],'input_hash'=>$digest,
         'source_hash'=>str_repeat('b',64),'snapshot_hash'=>$hash,
         'uuid_original'=>$approved['fiscal']['uuid_original'],'uuid_rectifying_invoice'=>'R',
         'classification_event_uuid'=>'approved'];
@@ -353,7 +359,7 @@ namespace {
         $next['decision']=compact('choice','refund','keep','hold')+$approved['decision'];
         $next['parts']=$keep===9000?[]:[$lot=>9000];
         $next['grants'][0]['decide']=$choice==='REVIEW';
-        $nextIntent=compact('choice','refund','keep','hold')+$intent;
+        $nextIntent=array_replace($intent,compact('choice','refund','keep','hold'));
         $digest=hash('sha256',json_encode($nextIntent));
         $next['decision']['input_hash']=$next['release']['input_hash']=$digest;
         $web->prepare('UPDATE intra_course_cancellation_2008 SET input_hash=?,decision_json=?')

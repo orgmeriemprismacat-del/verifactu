@@ -63,6 +63,40 @@ final class IntranetCancellationCommand
             'hold'=>$choice==='REVIEW'?$paid:0];
     }
 
+    /** MySQL JSON may reorder keys. Restore the original #2008 serialization
+     * before checking the persisted digest; never hash MySQL's JSON text. */
+    public static function restoreIntent(array $stored,string $digest): array
+    {
+        $order=static function(array $input,array $keys): array {
+            self::ensure(count($input)===count($keys) && !array_diff($keys,array_keys($input)),
+                'La preparació desada és incompleta. Cal conciliar-la.');
+            $out=[];
+            foreach ($keys as $key) $out[$key]=$input[$key];
+            return $out;
+        };
+        $keys=['reason','notes','skip','choice','paid','refund','keep','hold'];
+        $hasMail=array_key_exists('mail',$stored) || array_key_exists('notices',$stored);
+        $intent=$order($stored,$hasMail?array_merge($keys,['notices','mail']):$keys);
+        if ($hasMail) {
+            self::ensure(is_array($intent['notices']) && is_array($intent['mail']));
+            $intent['notices']=$order($intent['notices'],['tutor_hash']);
+            $intent['mail']=$order($intent['mail'],['student_hash','author','department','course','more']);
+            self::ensure(is_array($intent['mail']['course']));
+            $course=$intent['mail']['course'];
+            $intent['mail']['course']=$order($course,array_key_exists('TUTOR_NOM',$course)
+                ? ['TITOL','DATAI','TUTOR_NOM']:['TITOL','DATAI']);
+        }
+        self::ensure(hash_equals($digest,self::fingerprint($intent)),
+            'La preparació desada no coincideix amb la seva traça. Cal conciliar-la.');
+        return $intent;
+    }
+
+    /** Only the normalized operator fields may leave the WEB journal. */
+    private static function publicDraft(array $intent): array
+    {
+        return array_intersect_key($intent,array_flip(['reason','notes','skip','choice','paid','refund','keep','hold']));
+    }
+
     public static function automatic(array $row,array $snapshot,array $intent): bool
     {
         return $intent['choice']==='NO_PAYMENT' && $intent['paid']===0
@@ -229,6 +263,8 @@ final class IntranetCancellationCommand
     public static function run(Usuari $user,int $id,string $dni,string $action,array $payload): array
     {
         if (!self::enabled()) throw new RuntimeException('Baixa no habilitada',503);
+        self::ensure(in_array($action,['prepare','resume','confirm'],true)
+            && ($action!=='resume' || $payload===[]),'Acció de baixa no vàlida.');
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
         $db=EnrollmentCancellationRuntime::webForCancellation();
         $lock='intra-cancel-2008:'.$id;
@@ -260,6 +296,9 @@ final class IntranetCancellationCommand
             self::ensure(($recovery && $row['state']==='X') || (in_array($row['state'],['0','1'],true)
                 && (!$job || $hash===$job['source_hash'])),'La matrícula ha canviat. Cal conciliar-la.');
             if ($action==='prepare') {
+                // Reject edits before touching a journal whose confirmation may have committed.
+                self::ensure(!$job || in_array($job['phase'],['PREPARING','READY','REVIEW'],true),
+                    'Recupera la mateixa baixa iniciada.');
                 self::ensure(array_key_exists('expectedPaid',$payload) && $payload['expectedPaid']===$paid,
                     'El pagament ha canviat. Torna a obrir la matrícula.');
                 unset($payload['expectedPaid']);
@@ -293,6 +332,8 @@ final class IntranetCancellationCommand
                 $request=$job['request_id'];
                 $intent=json_decode($job['decision_json'],true,16,JSON_THROW_ON_ERROR);
                 $digest=$job['input_hash'];
+                self::ensure(is_array($intent));
+                $intent=self::restoreIntent($intent,$digest);
             }
             $ticket=hash('sha256',$request.$digest.($job['source_hash']??$hash));
             $phase=$job['phase']??'PREPARING';
@@ -313,7 +354,7 @@ final class IntranetCancellationCommand
             }
             if ($action==='resume') {
                 self::ensure($paid===$intent['paid']);
-                return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>array_diff_key($intent,['notices'=>true,'mail'=>true])];
+                return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>self::publicDraft($intent)];
             }
             $client=new SifInternalApiClient();
             $links=new SifPaymentLinkAdminService($client);
@@ -375,7 +416,7 @@ final class IntranetCancellationCommand
                 }
                 $review=$phase==='REVIEW'?self::review($row,$snapshot,$intent):null;
                 self::phase($db,$request,$phase);
-                return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'review'=>$review,'invoices'=>$snapshot['related_invoice_count']??null,
+                return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>self::publicDraft($intent),'review'=>$review,'invoices'=>$snapshot['related_invoice_count']??null,
                     'prior_invoice'=>$snapshot['invoice_before_payment_detected']??null];
             }
             self::ensure($action==='confirm' && array_keys($payload)===['ticket'] && $payload['ticket']===$ticket
@@ -422,3 +463,4 @@ final class IntranetCancellationCommand
         }
     }
 }
+

@@ -12,7 +12,7 @@ w.confirm=()=>{throw new Error('Legacy confirmation must not be used');};
 w.PrismaBaixa.init(w.document,(action,payload)=>{
     calls.push({action,payload});
     return {
-        done(cb){cb(review || (action==='confirm'?{phase:'COMPLETE'}:{phase:'READY',ticket:'session-ticket'}));return this;},
+        done(cb){cb(review || (action==='confirm'?{phase:'COMPLETE'}:{phase:'READY',ticket:'session-ticket',draft:{reason:payload.reason,notes:payload.notes,skip:payload.skip,paid:0,choice:'NO_PAYMENT',refund:0}}));return this;},
         fail(){return this;},always(cb){cb();}
     };
 });
@@ -41,6 +41,8 @@ edit(get('#prisma-cancellation-observations'),'Observacions');
 assert(get('[data-confirm]').hidden);
 get('[data-prepare]').click();
 get('[data-confirm]').click();
+assert(get('[aria-label="Confirmació de baixa"]').textContent.includes('Motiu nou'));
+assert(get('[aria-label="Confirmació de baixa"]').textContent.includes('Observacions'));
 assert.equal(calls.at(-1).action,'prepare');
 get('[data-accept-context]').click();
 assert.equal(calls.at(-1).payload.ticket,'session-ticket');
@@ -133,3 +135,31 @@ for (const [choice,refund,expected] of [
     host.remove();
 }
 console.log('OK server decision messages and confirmation guards');
+
+
+// A confirmation can commit before the transport response fails. Only resume
+// the existing ticket; never allow a new preparation while the result is uncertain.
+const failed=originalPanel.cloneNode(true);
+delete failed.dataset.ready;
+const recoveryHost=w.document.createElement('div'); recoveryHost.append(failed); w.document.body.append(recoveryHost);
+const recoveryCalls=[];
+const recoveryDraft={reason:'Motiu',notes:'',skip:true,paid:0,refund:0,choice:'NO_PAYMENT'};
+w.PrismaBaixa.init(recoveryHost,(action,payload)=>{
+    recoveryCalls.push({action,payload});
+    const response=action==='prepare'?{phase:'READY',ticket:'same',draft:recoveryDraft}
+        : {phase:'BLOCKING_PAY',ticket:'same',draft:recoveryDraft};
+    return {done(cb){if(action!=='confirm') cb(response); return this;},
+        fail(cb){if(action==='confirm') cb({});return this;},always(cb){cb();}};
+});
+failed.querySelector('#prisma-cancellation-reason').value='Motiu';
+failed.querySelector('[data-prepare]').click();
+failed.querySelector('[data-confirm]').click();
+failed.querySelector('[data-accept-context]').click();
+assert(failed.querySelector('[data-prepare]').hidden);
+assert(failed.querySelector('fieldset').disabled);
+assert(failed.querySelector('[data-confirm]').hidden);
+failed.querySelector('[data-resume]').click();
+assert.equal(recoveryCalls.at(-1).action,'resume');
+assert(!failed.querySelector('[data-confirm]').hidden);
+assert.match(failed.querySelector('[data-confirm]').textContent,/mateixa baixa/);
+console.log('OK ambiguous confirmation recovery DOM');

@@ -36,6 +36,29 @@ final class EnrollmentCancellationWebApproval
         }
     }
 
+    /** Verify the #2008 WEB journal's original key order, not MySQL's
+     * normalized JSON representation. The approval hash must cover the
+     * actual notes, mail preferences and chosen amounts being consumed. */
+    public static function matchesIntentDigest(array $intent,string $digest): bool
+    {
+        $ordered=static function(array $input,array $keys): ?array {
+            if (count($input)!==count($keys) || array_diff($keys,array_keys($input))) return null;
+            $out=[];
+            foreach ($keys as $key) $out[$key]=$input[$key];
+            return $out;
+        };
+        $canonical=$ordered($intent,['reason','notes','skip','choice','paid','refund','keep','hold','notices','mail']);
+        if (!$canonical || !is_array($canonical['notices']) || !is_array($canonical['mail'])) return false;
+        $canonical['notices']=$ordered($canonical['notices'],['tutor_hash']);
+        $canonical['mail']=$ordered($canonical['mail'],['student_hash','author','department','course','more']);
+        if (!$canonical['notices'] || !$canonical['mail'] || !is_array($canonical['mail']['course'])) return false;
+        $course=$canonical['mail']['course'];
+        $canonical['mail']['course']=$ordered($course,array_key_exists('TUTOR_NOM',$course)
+            ? ['TITOL','DATAI','TUTOR_NOM']:['TITOL','DATAI']);
+        if (!$canonical['mail']['course']) return false;
+        return hash_equals($digest,hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR)));
+    }
+
     public function read(PDO $sif,string $request,int $id,string $actor): array
     {
         $this->guard($sif);
@@ -58,6 +81,9 @@ final class EnrollmentCancellationWebApproval
         $row=$rows[0];
         $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($this->web,$id);
         $intent=json_decode($row['decision_json'],true,16,JSON_THROW_ON_ERROR);
+        if (!is_array($intent) || !self::matchesIntentDigest($intent,$row['input_hash'])) {
+            throw new DomainException('Cancellation intent does not match the persisted digest');
+        }
         // A saved proposal is not proof of consent. Require a recorded agreement
         // before any new authorization that retains funds, including old drafts.
         if (in_array($intent['choice']??null,['KEEP','REFUND_PARTIAL'],true)

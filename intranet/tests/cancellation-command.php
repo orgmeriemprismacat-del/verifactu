@@ -109,3 +109,23 @@ foreach (['input_hash'=>'changed','source_hash'=>'changed','skip'=>false,'keep'=
 }
 verify2008(!IntranetCancellationCommand::approved(['transitional_current'=>false]+$case,$job,$intent));
 echo "OK approved decision binding\n";
+
+
+// MySQL JSON canonical ordering differs from the original application digest.
+$canonical=$partial+['notices'=>['tutor_hash'=>null],'mail'=>[
+    'student_hash'=>str_repeat('c',64),'author'=>'QA','department'=>'Secretaria',
+    'course'=>['TITOL'=>'Prova','DATAI'=>'2026-01-08'],'more'=>false]];
+$hash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR));
+$sort=static function(array $a) use (&$sort): array {
+    ksort($a); foreach ($a as &$v) if (is_array($v)) $v=$sort($v); return $a;
+};
+verify2008(IntranetCancellationCommand::restoreIntent($sort($canonical),$hash)===$canonical);
+verify2008(IntranetCancellationCommand::restoreIntent($sort($zero),hash('sha256',json_encode($zero,JSON_THROW_ON_ERROR)))===$zero);
+foreach ([['reason'=>'Different'],['refund'=>4000],['notes'=>''],['unknown'=>true],['mail'=>[]]] as $change) {
+    try { IntranetCancellationCommand::restoreIntent($change+$canonical,$hash); }
+    catch (RuntimeException $error) { verify2008($error->getCode()===409); continue; }
+    throw new RuntimeException('Invalid journal permitted');
+}
+$public=new ReflectionMethod(IntranetCancellationCommand::class,'publicDraft');
+verify2008($public->invoke(null,$canonical)===$partial);
+echo "OK normalized journal and safe draft projection\n";
