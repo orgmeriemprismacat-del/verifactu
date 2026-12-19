@@ -85,7 +85,7 @@ final class IntranetCourseChangePreparationEvidence
                 &&is_string($record['signature']??null));
             $read=static fn():array=>self::verify($request,$record['json'],$record['signature'],$pem,time());
             $read();
-            return $operation($read);
+            return $operation($read,$record);
         } finally { fclose($lock); }
     }
 }

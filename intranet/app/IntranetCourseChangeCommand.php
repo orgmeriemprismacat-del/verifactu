@@ -240,7 +240,7 @@ final class IntranetCourseChangeCommand
                     $job=self::one($db,'SELECT phase,paid_preparation FROM intra_course_change_2007 WHERE source_id=?',[$id]);
                     for ($step=0;$step<3;++$step) {
                         $before=$job['phase']??null;
-                        self::advance($db,$request,$dni);
+                        self::advance($db,$request,$dni,$sessionUser);
                         $job=self::one($db,'SELECT phase,paid_preparation FROM intra_course_change_2007 WHERE source_id=?',[$id]);
                         if (!self::nextPreparationPhase($before,$job['phase']??null)) break;
                     }
@@ -313,7 +313,7 @@ final class IntranetCourseChangeCommand
      * returning true. Absence of provider or evidence leaves the confirmed
      * intent pending. The private SIF worker consumes the same journal/key.
      */
-    private static function advance(mysqli $db,array $request,string $dni):void
+    private static function advance(mysqli $db,array $request,string $dni,Usuari $user):void
     {
         $path=dirname(__DIR__).'/private/course-change-runtime.php';
         if (!is_file($path)) return;
@@ -329,10 +329,15 @@ final class IntranetCourseChangeCommand
         if (($amounts['paid']??null)===0) {
             if (($job['phase']??null)==='COMPLETE') return;
             if (($job['phase']??null)==='UNPAID_MOODLE_ACKNOWLEDGED') {
-                foreach (['unpaidFence','openUnpaidNoticeWeb','unpaidResolvePay','unpaidTransport'] as $name)
+                foreach (['unpaidFence','openUnpaidNoticeWeb','unpaidTransport'] as $name)
                     if (!(($providers[$name]??null) instanceof Closure)) return;
                 $called=false;$result=null;
-                $out=$providers['unpaidFence']($request,function()use($request,$providers,$id,$dni,$input,$d,&$called,&$result):array {
+                $connection=(string)(self::one($db,'SELECT CONNECTION_ID() AS id',[])['id']??'');
+                self::check(preg_match('/^[1-9][0-9]{0,19}$/D',$connection)===1);
+                require_once __DIR__.'/SifInternalApiClient.php';
+                require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
+                $roles=IntranetPaymentLinkAuthorization::signedRolesFor($user);
+                $out=$providers['unpaidFence']($request,function()use($request,$providers,$id,$dni,$input,$d,$roles,$connection,&$called,&$result):array {
                     self::check(!$called);$called=true;
                     // Reconcile the existing Moodle ACK without deleting again.
                     require_once __DIR__.'/IntranetEqualPriceCourseChange.php';
@@ -342,9 +347,16 @@ final class IntranetCourseChangeCommand
                     $db=$providers['openUnpaidNoticeWeb']();
                     self::check($db instanceof PDO);
                     return $result=IntranetCourseChangePreparationEvidence::withApproval($request,
-                        static fn(Closure $read):array=>IntranetCourseChangeUnpaidCompletion::finish($db,$request,$read,
+                        static fn(Closure $read,array $record):array=>IntranetCourseChangeUnpaidCompletion::finish($db,$request,$read,
                             static fn(array $context,array $original):array=>IntranetCourseChangeNoticeData::read($db,$context,$original),
-                            $providers['unpaidResolvePay'],$providers['unpaidTransport'],
+                            static function(string $event,int $destination,int $idpag,string $email,int $due)use($request,$read,$record,$roles,$connection):string {
+                                $read(); // same publisher lock, current independent signature
+                                return (new SifInternalApiClient())->unpaidTransitionalCourseChangeInvitation(
+                                    $request['actor'],$roles,['origin'=>(int)$request['source_id'],'operation_key'=>$request['operation_key'],
+                                    'input_hash'=>$request['input_hash'],'command_connection'=>$connection,'approval'=>$record,
+                                    'payment'=>['event'=>$event,'destination'=>$destination,'idpag'=>$idpag,'due_cents'=>$due,
+                                        'recipient_sha256'=>hash('sha256',strtolower(trim($email)))]]);
+                            },$providers['unpaidTransport'],
                             $providers['unpaidLookupReceipt']??null));
                 });
                 self::check($called&&$result!==null&&$out===$result);

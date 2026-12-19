@@ -955,6 +955,29 @@ class SifInternalApiClient
             ['origin'=>$origin,'operation_key'=>$key,'input_hash'=>$inputHash]);
     }
 
+    /** Private UC071 notice capability; never expose its result to a browser. */
+    public function unpaidTransitionalCourseChangeInvitation(string $actorId,array $roles,array $payload):string
+    {
+        $base=trim((string)(getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')?:''));
+        $path='/api/course-changes/transitional-unpaid-invitation.php';
+        if (getenv('SIF_ENV')!=='development'||parse_url($base,PHP_URL_SCHEME)!=='https'
+            ||parse_url($base,PHP_URL_HOST)!=='pay-dev.prisma.cat'
+            ||!in_array(parse_url($base,PHP_URL_PORT),[null,443],true)
+            ||parse_url($base,PHP_URL_PATH)!=='/api/course-changes/transitional-advance.php'
+            ||parse_url($base,PHP_URL_USER)!==null||parse_url($base,PHP_URL_PASS)!==null
+            ||parse_url($base,PHP_URL_QUERY)!==null||parse_url($base,PHP_URL_FRAGMENT)!==null)
+            throw new RuntimeException('Invalid private unpaid invitation route');
+        $reply=$this->requestTo('https://pay-dev.prisma.cat'.$path,$path,$actorId,$roles,$payload);
+        $url=$reply['url']??null;
+        if (($reply['_http_status']??null)!==200||($reply['ok']??null)!==true
+            ||($reply['status']??null)!=='INVITATION_VERIFIED'||!is_string($url)
+            ||!str_starts_with($url,'https://pay-dev.prisma.cat/pagament/#')
+            ||strlen($url)<=strlen('https://pay-dev.prisma.cat/pagament/#')||strlen($url)>4096
+            ||preg_match('/[\x00-\x20\\\\]/',$url))
+            throw new RuntimeException('Private unpaid invitation unavailable');
+        return $url;
+    }
+
     public function confirmCourseChange(string $actorId, array $roles, array $payload): array
     {
         return $this->manageCourseChange($actorId, $roles, 'confirm', $payload);

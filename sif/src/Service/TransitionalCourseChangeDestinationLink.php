@@ -21,7 +21,15 @@ final class TransitionalCourseChangeDestinationLink
         if (!is_string($context['event']??null)||preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$context['event'])!==1)
             throw new \DomainException('REVIEW: invalid destination notice event');
         $due=$context['price_cents']+$context['fee_cents']-$context['destination_paid_cents'];
-        if (($context['schema']??null)!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1'
+        $schema=$context['schema']??null;
+        $unpaid=$schema==='UC071_UNPAID_NOTICE_CONTEXT_V1';
+        if ($unpaid) {
+            foreach (['fee_cents','original_paid_cents','destination_paid_cents','reserved_at_origin_cents','refund_cents'] as $k)
+                if (($context[$k]??null)!==0) throw new \DomainException('REVIEW: invalid unpaid notice');
+            if (($context['treatment']??null)!==''||!array_key_exists('surplus_case_id',$context)||$context['surplus_case_id']!==null)
+                throw new \DomainException('REVIEW: invalid unpaid treatment');
+        }
+        if ((!$unpaid&&$schema!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1')
             ||!is_int($context['destination']??null)||$context['destination']<1
             ||!is_int($context['destination_idpag']??null)||$context['destination_idpag']<1
             ||$context['destination']===($context['origin']??null)
@@ -45,6 +53,22 @@ final class TransitionalCourseChangeDestinationLink
     }
 
     public static function issueLocked(PDO $sif,PDO $web,array $context,array $request,array $config):string
+    {
+        if (($context['schema']??null)!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1')
+            throw new \DomainException('REVIEW: paid notice owner required');
+        return self::issueVerified($sif,$web,$context,$request,$config);
+    }
+
+    /** Only the unpaid owner may call, after verifying the signed original,
+     * committed academic/Moodle journal and the locked zero-fund evidence. */
+    public static function issueUnpaidLocked(PDO $sif,PDO $web,array $context,array $request,array $config):string
+    {
+        if (($context['schema']??null)!=='UC071_UNPAID_NOTICE_CONTEXT_V1')
+            throw new \DomainException('REVIEW: unpaid notice owner required');
+        return self::issueVerified($sif,$web,$context,$request,$config);
+    }
+
+    private static function issueVerified(PDO $sif,PDO $web,array $context,array $request,array $config):string
     {
         self::assertScope($context,$request);
         if (getenv('SIF_ENV')!=='development'||$sif===$web||!$sif->inTransaction()||!$web->inTransaction()
