@@ -8,6 +8,7 @@ use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PendingRefundCases;
 use Prisma\Sif\Service\RefundRegistrationWorkflow;
 use Prisma\Sif\Service\RefundRegistrationConfiguration;
+use Prisma\Sif\Service\PendingRefundRuntimeOwner;
 
 require dirname(__DIR__,3).'/src/autoload.php';
 header('Cache-Control: no-store');
@@ -43,16 +44,20 @@ try {
     $service=new PendingRefundCases($db);
     $write=($cmd['action']??null)!=='list';
     if (!in_array($write?'FAC044_WRITE':'FAC044_READ',$identity['roles'],true)
-        || ($write && getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1')) {
+        || ($write && (!in_array('FAC044_READ',$identity['roles'],true)
+            || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'))) {
         http_response_code(403);
         exit;
     }
     $registration=in_array($cmd['action']??null,['preview_registration','confirm_registration'],true);
-    if (!$registration && ($db->beginTransaction()!==true || !$db->inTransaction())) {
+    $recover=($cmd['action']??null)==='recover_projection';
+    $direct=($cmd['action']??null)==='create_direct_request';
+    $owner=null;
+    if (!$registration && !$recover && !$direct && ($db->beginTransaction()!==true || !$db->inTransaction())) {
         throw new RuntimeException('FAC044 transaction start uncertain');
     }
     $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
-    if ($receipt || $registration) {
+    if ($receipt || $registration || $recover || $direct) {
         $config=RefundRegistrationConfiguration::fromEnvironment($base);
         $policy=$config['refund_registration']??[];
         $allowed=array_map('strtoupper',$policy['write_roles']??[]);
@@ -67,15 +72,34 @@ try {
             || !array_intersect($roles,$allowed)) {
             throw new DomainException();
         }
-        if ($registration) {
+        // Load the deployment-owned fence only for paths that can use it.
+        // Enabled but not provisioned fails closed, before monetary mutation.
+        if ($registration || $recover || $direct || $cmd['action']==='link_receipt') {
+            $owner=PendingRefundRuntimeOwner::load($base);
+        }
+        if ($direct) {
+            if ($owner===null || getenv('SIF_PENDING_REFUNDS_DIRECT_INTAKE_DEV')!=='1'
+                || count($cmd)!==3 || !is_string($cmd['request_id']??null) || !is_string($cmd['name']??null)
+                || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200) throw new DomainException();
+            $result=$owner->directRequest($db,$identity,$cmd['name'],$cmd['request_id']);
+        } elseif ($recover) {
+            if ($owner===null) throw new DomainException();
+            [$caseId,$version]=PendingRefundRuntimeOwner::recoveryCommand($cmd);
+            $result=$owner->recover($db,$config,$identity,$caseId,$version);
+        } elseif ($registration) {
             if (getenv('SIF_PENDING_REFUNDS_REGISTER_DEV')!=='1') throw new DomainException();
-            $identity['roles']=array_values($roles);
-            $bridge=new \Prisma\Sif\Service\PendingRefundRegistration($db,$config);
-            $result=['ok'=>true,'review'=>$bridge->handle($identity,$cmd)];
+            if ($owner!==null) {
+                $result=['ok'=>true,'review'=>$owner->registration($db,$config,$identity,$cmd)];
+            } else {
+                if ($cmd['action']==='confirm_registration') throw new DomainException();
+                $identity['roles']=array_values($roles);
+                $bridge=new \Prisma\Sif\Service\PendingRefundRegistration($db,$config);
+                $result=['ok'=>true,'review'=>$bridge->handle($identity,$cmd)];
+            }
         } elseif ($cmd['action']==='receipt_part') {
             $result=['ok'=>true,'part'=>$service->receiptPart($actor,$cmd['case_id'],$cmd['version'],$cmd['offset'],$config)];
         } else {
-            $result=['ok'=>true,'review'=>$service->matchReceipt($actor,$cmd['name'],$cmd,$config,$cmd['action']==='link_receipt',$identity)];
+            $result=['ok'=>true,'review'=>$service->matchReceipt($actor,$cmd['name'],$cmd,$config,$cmd['action']==='link_receipt',PendingRefundRuntimeOwner::economicIdentity($identity))];
         }
     } elseif ($write) {
         $service->transition($actor,$cmd['name'],$cmd['case_id'],$cmd['version'],$cmd['action'],$cmd['reason'],$cmd['selected']??[]);
@@ -83,11 +107,19 @@ try {
     } else {
         $result=['ok'=>true]+$service->page($actor,$cmd['after']??'',($cmd['view']??'')==='summary');
     }
-    if (!$registration && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
         throw new RuntimeException('FAC044 commit uncertain; reconcile original action');
     }
-    // The operation ID is only for a trusted post-commit orchestrator with
-    // fresh WEB/SIF sessions and the shared fence. V5 receives no new fields.
+    if (($cmd['action']??null)==='link_receipt' && $owner!==null) {
+        // Settlement and PREPARE are already committed. A failure is an
+        // uncertain projection, not permission to repeat the original REFUND.
+        try {
+            $owner->recover($db,$config,$identity,$cmd['case_id'],null,$result['review']['projection_operation']);
+        } catch (Throwable $e) {
+            throw new RuntimeException('FAC044 settled return requires projection recovery',0,$e);
+        }
+    }
+    // Never expose internal operation/registration discovery in history recovery.
     if (isset($result['review'])) {
         $result['review']=\Prisma\Sif\Service\PendingRefundRegistration::receiptResponse($result['review']);
     }

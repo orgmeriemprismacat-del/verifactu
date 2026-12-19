@@ -813,6 +813,15 @@ final class PendingRefundCases
         }
         self::requireValid(is_array($approved));
         $request=PendingRefundDirectRequest::normalize($approved,$enrollment,$payment,$actor);
+        // Optional audit-only binding from the trusted signed intake. Never
+        // alter the canonical origin/input hash or issue a second reservation
+        // just because the publisher renewed the same evidence.
+        $attestation=$approved['_source_attestation']??null;
+        if ($attestation!==null) {
+            self::requireValid(is_array($attestation) && count($attestation)===2
+                && CourseReceiptOwnershipJournal::sha($attestation['request_sha256']??null)
+                && CourseReceiptOwnershipJournal::sha($attestation['ownership_sha256']??null));
+        }
         $reader=new TransitionalEnrollmentFundSnapshot();
         $snapshot=function(PDO $db,int $id) use($reader,$evidence,$request,$enrollment,$payment,$checkpoint):array {
             self::requireValid($id===$enrollment);
@@ -843,7 +852,7 @@ final class PendingRefundCases
         // Same immutable origin irrespective of how #2006 invoked it
         // (contextual consultation or verified payment request).
         $id=$this->reserveInternal($request['case_id'],$request['origin_key'],$actor,$name,
-            $request['display'],$request['lots'],$request['grants'],true,$snapshot,null,$request['evidence']);
+            $request['display'],$request['lots'],$request['grants'],true,$snapshot,null,$request['evidence'],$attestation);
         $checkpoint();
         return $id;
     }
@@ -869,7 +878,7 @@ final class PendingRefundCases
     }
 
     private function reserveInternal(string $id,string $originKey,string $actor,string $name,
-        array $display,array $lots,array $grants,bool $decision,callable $snapshot,?int $fiscalEnrollment,?array $directEvidence):string
+        array $display,array $lots,array $grants,bool $decision,callable $snapshot,?int $fiscalEnrollment,?array $directEvidence,?array $directAttestation=null):string
     {
         $this->transactionRequired();
         self::requireValid(str_starts_with($originKey,'DIRECT_REFUND:')===($directEvidence!==null));
@@ -970,8 +979,10 @@ final class PendingRefundCases
             $this->query('INSERT INTO pending_refund_access(case_id,actor_id,can_manage,can_decide) VALUES(?,?,?,?)',
                 [$id,$grant['actor_id'],(int)($grant['manage']===true),(int)($grant['decide']===true)]);
         }
+        $eventEvidence=$directEvidence??[];
+        if ($directAttestation!==null) $eventEvidence['source_attestation']=$directAttestation;
         $this->event($id,1,$actor,$name,$fiscalOnly?'fiscal_review':($decision?'decision':'authorized'),
-            $directEvidence!==null?$display['reason']:'',$directEvidence??[]);
+            $directEvidence!==null?$display['reason']:'',$eventEvidence);
         return $id;
     }
 

@@ -1,0 +1,84 @@
+<?php
+declare(strict_types=1);
+
+use Prisma\Sif\Service\PendingRefundRuntimeOwner as Owner;
+use Prisma\Sif\Service\PendingRefundRuntimeFence;
+require dirname(__DIR__).'/src/autoload.php';
+
+function check(bool $ok):void { if (!$ok) throw new Exception('FAC044 runtime assertion failed'); }
+function rejects(Closure $work):void {
+    try { $work(); } catch (DomainException|LogicException|RuntimeException $e) { return; }
+    throw new Exception('Unsafe FAC044 runtime request accepted');
+}
+$cmd=['action'=>'recover_projection','case_id'=>'11111111-1111-4111-8111-111111111111','version'=>2];
+check(Owner::recoveryCommand($cmd)===[$cmd['case_id'],2]);
+foreach (['operation','registration','cents','actor_id','digest'] as $extra) rejects(fn()=>Owner::recoveryCommand($cmd+[$extra=>'untrusted']));
+foreach ([0,-1,'2',4294967296,true] as $n) rejects(fn()=>Owner::recoveryCommand(array_replace($cmd,['version'=>$n])));
+rejects(fn()=>Owner::recoveryCommand(array_replace($cmd,['case_id'=>'bad'])));
+foreach ([[],['FAC044_READ'],['FAC044_WRITE'],['SECRETARIA']] as $roles)
+    rejects(fn()=>Owner::assertRouteGrant(['roles'=>$roles]));
+$identity=['actor_id'=>'current','roles'=>['FAC044_WRITE','SECRETARIA','FAC044_READ'],'effective_role'=>'FAC044_WRITE'];
+check(Owner::economicIdentity($identity)===['actor_id'=>'current','roles'=>['SECRETARIA']]);
+putenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV=0');
+check(Owner::load([])===null);
+putenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV=1');
+putenv('SIF_ENV=production');
+rejects(fn()=>Owner::load([]));
+putenv('SIF_ENV=development');
+if (!is_file(dirname(__DIR__).'/private/config/fac044-projection-owner.php'))
+    rejects(fn()=>Owner::load([])); // No private owner in test checkout.
+
+final class Fac044RuntimePdo extends PDO {
+    public bool $active=false;
+    public bool $rollbackOk=true;
+    public function __construct() {}
+    public function inTransaction():bool { return $this->active; }
+    public function rollBack():bool {
+        if (!$this->rollbackOk) return false;
+        $this->active=false; return true;
+    }
+}
+final class Fac044RuntimeFence implements PendingRefundRuntimeFence {
+    public int $acquisitions=0;
+    public int $releases=0;
+    public bool $grant=true;
+    public bool $live=true;
+    public bool $releaseOk=true;
+    public function openWeb(bool $projectionWriter):PDO { throw new LogicException('Not a real database'); }
+    public function acquire(PDO $sif,PDO $web,array $scope):bool { ++$this->acquisitions; return $this->grant; }
+    public function held(PDO $sif,PDO $web,array $scope):bool { return $this->live; }
+    public function release(PDO $sif,PDO $web):bool {
+        check(!$sif->inTransaction()&&!$web->inTransaction());
+        ++$this->releases;
+        return $this->releaseOk;
+    }
+}
+// Test orchestration without any physical DB, real channel lease or effects.
+$f=new Fac044RuntimeFence();$s=new Fac044RuntimePdo();$w=new Fac044RuntimePdo();
+$ref=new ReflectionClass(Owner::class);$owner=$ref->newInstanceWithoutConstructor();
+$ref->getConstructor()->invoke($owner,$f,[]);
+$acquire=Closure::bind(function(bool &$attempted) use($s,$w) {
+    return $this->acquire($s,$w,[12=>['idpag'=>13,'before_cents'=>10000]],$attempted);
+},$owner,Owner::class);
+$finish=Closure::bind(function(bool &$attempted) use($s,$w) {
+    return $this->finish($s,$w,$attempted);
+},$owner,Owner::class);
+$attempted=false;$s->active=$w->active=true;
+check($acquire($attempted) && $attempted);
+rejects(function()use($acquire,&$attempted){$acquire($attempted);});
+check($finish($attempted) && !$attempted && $f->acquisitions===1 && $f->releases===1);
+check($finish($attempted) && $f->releases===1);
+$f->live=false;
+check(!$acquire($attempted) && $attempted);
+check($finish($attempted) && $f->releases===2);
+$f->live=true;$f->grant=false;
+check(!$acquire($attempted) && $attempted);
+$f->releaseOk=false;
+rejects(function()use($finish,&$attempted){$finish($attempted);});
+check(!$attempted && $f->releases===3);
+$f->grant=$f->releaseOk=true;
+check($acquire($attempted));
+$s->active=true;$s->rollbackOk=false;
+rejects(function()use($finish,&$attempted){$finish($attempted);});
+check($attempted && $f->releases===3); // Never release while txn remains.
+echo "PASS FAC044 runtime owner gate, route grant, exact event and lease cleanup (synthetic)\n";

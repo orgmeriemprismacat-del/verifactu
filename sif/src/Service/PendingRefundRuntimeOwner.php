@@ -1,0 +1,259 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Database\ConnectionFactory;
+
+/** HTTP composition for FAC044; UC028 and the shared projector remain the
+ * only monetary effect / WEB projection writers. No fallback fence. */
+final class PendingRefundRuntimeOwner
+{
+    private function __construct(private PendingRefundRuntimeFence $fence,private array $base) {}
+
+    /** Fixed deployment-owned private PHP contract; never a request path or
+     * a file staged by the evidence intake. Disabled and missing are distinct. */
+    public static function load(array $base): ?self
+    {
+        if (getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1') return null;
+        if (getenv('SIF_ENV')!=='development') throw new \LogicException('DEV owner only');
+        $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/config');
+        $path=$directory.'/fac044-projection-owner.php';
+        if (!is_file($path) || is_link($path) || (fileperms($path)&0022)!==0
+            || is_writable($directory) || is_writable($path)) {
+            throw new \RuntimeException('FAC044 shared owner not provisioned');
+        }
+        // This is trusted deployment PHP, not evidence data. The directory
+        // and file must be kept read-only to the application runtime account.
+        $fence=(static fn(string $path)=>require $path)($path);
+        if (!$fence instanceof PendingRefundRuntimeFence) {
+            throw new \RuntimeException('FAC044 shared fence contract missing');
+        }
+        return new self($fence,$base);
+    }
+
+    /** All mutations/recovery require current signed INTRA route assertions. */
+    public static function assertRouteGrant(array $identity): void
+    {
+        $roles=$identity['roles']??[];
+        if (!is_array($roles) || !in_array('FAC044_READ',$roles,true)
+            || !in_array('FAC044_WRITE',$roles,true)) {
+            throw new \DomainException('FAC044 route grant missing');
+        }
+    }
+
+    /** Route assertions are not economic roles. Never propagate them as
+     * an effective UC028 or settlement audit role. */
+    public static function economicIdentity(array $identity): array
+    {
+        self::assertRouteGrant($identity);
+        $identity['roles']=array_values(array_diff($identity['roles'],['FAC044_READ','FAC044_WRITE']));
+        unset($identity['effective_role']);
+        return $identity;
+    }
+
+    /** Strict opaque history event selector; no amount, digest, manifest,
+     * registration, payment or operator accepted from the browser. */
+    public static function recoveryCommand(array $cmd): array
+    {
+        if (count($cmd)!==3 || ($cmd['action']??null)!=='recover_projection'
+            || !is_string($cmd['case_id']??null)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['case_id'])!==1
+            || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295) {
+            throw new \DomainException('Original settlement event required');
+        }
+        return [$cmd['case_id'],$cmd['version']];
+    }
+
+    private static function strict(PDO $db): void
+    {
+        if ($db->inTransaction() || $db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || !in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)) {
+            throw new \LogicException('Fresh strict FAC044 connection required');
+        }
+    }
+
+    /** Rollback is only for a remaining transaction, never undo a durable
+     * UC028/PREPARE. Attempt both cleanups even on failure. */
+    private function finish(PDO $sif,PDO $web,bool &$leaseAttempted): bool
+    {
+        $error=null;
+        foreach ([$sif,$web] as $db) {
+            try {
+                if ($db->inTransaction() && ($db->rollBack()!==true || $db->inTransaction())) {
+                    throw new \RuntimeException('FAC044 transaction cleanup uncertain');
+                }
+            } catch (\Throwable $e) { $error??=$e; }
+        }
+        if ($leaseAttempted && $error===null) {
+            $leaseAttempted=false; // Never repeat an uncertain release.
+            try {
+                if ($this->fence->release($sif,$web)!==true) {
+                    throw new \RuntimeException('FAC044 lease release uncertain');
+                }
+            } catch (\Throwable $e) { $error??=$e; }
+        }
+        if ($error!==null) throw new \RuntimeException('FAC044 cleanup uncertain; review original return',0,$error);
+        return true;
+    }
+
+    private function acquire(PDO $sif,PDO $web,array $scope,bool &$attempted): bool
+    {
+        if ($attempted) throw new \LogicException('FAC044 lease must not be reacquired');
+        $attempted=true;
+        return $this->fence->acquire($sif,$web,$scope)===true
+            && $this->fence->held($sif,$web,$scope)===true;
+    }
+
+    private function openPair(PDO $original): array
+    {
+        self::strict($original);
+        $sif=ConnectionFactory::make($this->base);
+        $web=$this->fence->openWeb(true);
+        self::strict($sif);
+        self::strict($web);
+        $now=PendingRefundRegistration::devSessionIdentity($sif,$web);
+        // Original SIF connection is still open; IDs are local to its server.
+        if ($sif===$original || $web===$original
+            || (string)RefundRegistrationSql::column($original,'SELECT CONNECTION_ID()')===$now[0]) {
+            throw new \LogicException('FAC044 recovery connection reused');
+        }
+        return [$sif,$web];
+    }
+
+    /** Called after HMAC, route and economic-role verification. The existing
+     * canonical bridge validates the case ACL and exact UC028 approval. */
+    public function registration(PDO $sif,array $config,array $identity,array $cmd): array
+    {
+        $identity=self::economicIdentity($identity);
+        self::strict($sif);
+        $web=$this->fence->openWeb(false);
+        self::strict($web);
+        PendingRefundRegistration::devSessionIdentity($sif,$web);
+        $attempted=false;$freshAttempted=false;$freshScope=null;$fresh=null;$closed=false;
+        $acquire=function(PDO $s,PDO $w,array $scope) use(&$attempted):bool {
+            return $this->acquire($s,$w,$scope,$attempted);
+        };
+        $held=fn(PDO $s,PDO $w,array $scope):bool=>$this->fence->held($s,$w,$scope)===true;
+        $finish=function(PDO $s,PDO $w) use($sif,$web,&$attempted,&$closed):bool {
+            if ($s!==$sif || $w!==$web || $s->inTransaction()) {
+                throw new \RuntimeException('Original FAC044 scope not committed');
+            }
+            $closed=true;
+            return $this->finish($s,$w,$attempted);
+        };
+        try {
+            if (!$web->beginTransaction() || !$web->inTransaction()) {
+                throw new \RuntimeException('FAC044 baseline transaction unavailable');
+            }
+            if (($cmd['action']??null)==='preview_registration') {
+                return PendingRefundRegistration::handleWithFencedBaseline($sif,$web,$config,$identity,$cmd,$acquire,$held);
+            }
+            try {
+                $result=PendingRefundRegistration::confirmAndRecover($sif,$web,$config,$identity,$cmd,$acquire,$held,$finish,
+                function() use($sif,&$fresh):array {
+                    return $fresh=$this->openPair($sif);
+                },
+                function(PDO $s,PDO $w,array $manifest) use(&$freshAttempted,&$freshScope):bool {
+                    $freshScope=$manifest;
+                    return $this->acquire($s,$w,$manifest,$freshAttempted);
+                });
+                if ($freshAttempted && ($freshScope===null || $fresh===null
+                    || !$this->fence->held($fresh[0],$fresh[1],$freshScope))) {
+                    throw new \RuntimeException('FAC044 recovery lease lost after ACK');
+                }
+                return $result;
+            } catch (\Throwable $e) {
+                // A CONFIRM may have committed UC028 or PREPARE already.
+                throw new \RuntimeException('FAC044 confirmation requires original-return review',0,$e);
+            }
+        } finally {
+            try {
+                if (!$closed) $this->finish($sif,$web,$attempted);
+            } finally {
+                if ($fresh!==null) $this->finish($fresh[0],$fresh[1],$freshAttempted);
+            }
+        }
+    }
+
+    /** Incorporate an already-approved direct request. The browser only
+     * supplies its opaque ID. No new economic approval or money movement. */
+    public function directRequest(PDO $sif,array $identity,string $name,string $id):array
+    {
+        $identity=self::economicIdentity($identity);
+        $actor=$identity['actor_id']??'';
+        self::strict($sif);
+        return PendingRefundApprovedIntake::withCurrent($id,$actor,function(PendingRefundApprovedIntake $intake,
+            \Closure $checkpoint) use($sif,$actor,$name):array {
+            $a=$intake->request();
+            $web=$this->fence->openWeb(false);
+            self::strict($web);
+            $session=PendingRefundRegistration::devSessionIdentity($sif,$web);
+            $attempted=false;$scope=null;
+            try {
+                if (!$web->beginTransaction() || !$sif->beginTransaction()
+                    || !$web->inTransaction() || !$sif->inTransaction()) {
+                    throw new \RuntimeException('FAC044 intake transaction unavailable');
+                }
+                CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+                (new PendingRefundCases($sif))->reserveApprovedDirectRequest($web,$a['enrollment_id'],$a['uuid_payment'],
+                    $actor,$name,function(PDO $s, PDO $w,int $enrollment,string $payment,string $operator)
+                        use($intake,$checkpoint,&$scope,&$attempted,$sif,$web):array {
+                        if ($s!==$sif || $w!==$web || $operator!==$intake->request()['actor_id']
+                            || $enrollment!==$intake->request()['enrollment_id'] || $payment!==$intake->request()['uuid_payment'])
+                            throw new \LogicException('FAC044 intake scope changed');
+                        $checkpoint();
+                        // The canonical receiver already owns FLOW.
+                        $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($w,$enrollment);
+                        $intake->assertSource($row);
+                        $scope=[$enrollment=>['idpag'=>$row['idpag'],'before_cents'=>$row['payment_cents']]];
+                        if (!$this->acquire($s,$w,$scope,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
+                        return $intake->request();
+                    },$intake->protection(...),$intake->receipt(...));
+                $checkpoint();
+                PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
+                if ($scope===null || !$sif->inTransaction() || !$web->inTransaction()
+                    || !$this->fence->held($sif,$web,$scope)) throw new \RuntimeException('FAC044 intake lease lost');
+                if (!$sif->commit() || $sif->inTransaction()) throw new \RuntimeException('FAC044 intake commit uncertain');
+                try {
+                    $checkpoint();
+                    PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
+                } catch (\Throwable $e) {
+                    throw new \RuntimeException('FAC044 intake committed; review original request',0,$e);
+                }
+                if (!$web->inTransaction() || !$this->fence->held($sif,$web,$scope))
+                    throw new \RuntimeException('FAC044 intake lease lost after commit');
+                return ['ok'=>true];
+            } finally {
+                $this->finish($sif,$web,$attempted);
+            }
+        });
+    }
+
+    /** Postcommit handoff, or manual recovery for the exact historical event.
+     * No new registration, settlement or payment. */
+    public function recover(PDO $original,array $config,array $identity,string $caseId,
+        ?int $version,?string $operation=null): array
+    {
+        $identity=self::economicIdentity($identity);
+        if (($version===null)===($operation===null)) throw new \LogicException('One recovery identity required');
+        [$sif,$web]=$this->openPair($original);
+        $attempted=false;$scope=null;
+        $fence=function(PDO $s,PDO $w,array $manifest) use(&$attempted,&$scope):bool {
+            $scope=$manifest;
+            return $this->acquire($s,$w,$manifest,$attempted);
+        };
+        try {
+            $result=$version!==null
+                ? PendingRefundCases::recoverSettlement($sif,$web,$caseId,$version,$identity,$config,$fence)
+                : PendingRefundCases::recoverCommittedProjection($sif,$web,$caseId,$operation,$identity,$config,$fence);
+            if ($attempted && ($scope===null || !$this->fence->held($sif,$web,$scope)))
+                throw new \RuntimeException('FAC044 recovery lease lost after ACK');
+            if (($result['status']??null)!=='ACKNOWLEDGED') throw new \RuntimeException('Original projection not confirmed');
+            return ['ok'=>true,'status'=>'ACKNOWLEDGED'];
+        } finally {
+            $this->finish($sif,$web,$attempted);
+        }
+    }
+}

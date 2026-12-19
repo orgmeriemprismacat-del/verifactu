@@ -22,6 +22,8 @@ html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-
 html=html.replace(/data-invoices="[^"]*"/,'data-invoices="1"').replace(/data-csrf="[^"]*"/,'data-csrf="'+'a'.repeat(64)+'"');
 html=html.replace(/data-intake="[^"]*"/,'data-intake="1"');
 html=html.replace(/data-register="[^"]*"/,'data-register="1"');
+html=html.replace(/data-direct="[^"]*"/,'data-direct="'+(process.env.FAC044_RECOVERY_FIXTURE==='1'?'1':'0')+'"');
+html=html.replace(/data-recovery="[^"]*"/,'data-recovery="'+(process.env.FAC044_RECOVERY_FIXTURE==='1'?'1':'0')+'"');
 html=html.replace(/data-reconcile="[^"]*"/,'data-reconcile="1"');
 const test=async()=>{
  const el=id=>document.getElementById(id);
@@ -192,6 +194,18 @@ const test=async()=>{
 const closureTest=async()=>{
  const el=id=>document.getElementById(id);
  function check(ok){if(!ok)throw Error('FAC044 closure assertion failed');}
+ const intake=document.querySelector('input[aria-label="Identificador de la petició acreditada"]');
+ check(Boolean(intake)===(el('inbox').dataset.direct==='1'));
+ if(intake){
+   const submit=intake.closest('details').querySelector('button');
+   intake.value='invalid';intake.oninput();check(submit.disabled);
+   intake.value='11111111-1111-4111-8111-111111111111';intake.oninput();check(!submit.disabled);
+   let sent;window.fetch=async(url,options)=>{sent=options;return {status:409};};
+   await submit.onclick();check(submit.disabled&&intake.disabled);
+   check(sent.body===JSON.stringify({action:'create_direct_request',request_id:intake.value}));
+   check(sent.headers['X-CSRF-Token']==='a'.repeat(64));
+   check(intake.closest('details').textContent.includes('ja existeix un expedient'));
+ }
  check(el('rows').children.length===3);
  check(el('cards').children[0].textContent.includes('0,00'));
  for (const i of [0,1,2]) {
@@ -202,6 +216,17 @@ const closureTest=async()=>{
    check(!el('value')&&!el('reviewReturn')&&!document.querySelector('[data-command]'));
    check(el('inside').textContent.includes(i===1?'Projecció WEB pendent de confirmació':'Projecció WEB pendent de revisió'));
    el('tabs').children[2].click();check(document.querySelector('[data-proof]'));
+   const recovery=document.querySelector('[data-recover]');
+   check(Boolean(recovery)===(i!==0 && document.getElementById('inbox').dataset.recovery==='1'));
+   if (recovery && i===1) {
+     let sent;
+     window.fetch=async (url,options)=>{sent=options;return {status:503};};
+     await recovery.onclick();
+     check(sent.body===JSON.stringify({action:'recover_projection',case_id:'C1',version:2}));
+     check(sent.headers['X-CSRF-Token']==='a'.repeat(64));
+     check(recovery.disabled && recovery.textContent.includes('no confirmada'));
+     check(!el('value')&&!el('reviewReturn'));
+   }
    el('modal').close();await new Promise(resolve=>setTimeout(resolve,80));
  }
  el('q').value='';el('q').oninput();
@@ -209,6 +234,8 @@ const closureTest=async()=>{
  check(el('rows').children.length===1 && el('rows').textContent.includes('CLOSURE-3'));
  el('rows').querySelector('button').click();
  check(el('inside').textContent.includes('completat i conciliat')&&!el('value')&&!el('reviewReturn'));
+ el('tabs').children[2].click();check(!document.querySelector('[data-recover]'));
+
  document.title='PASS FAC044 closure';
 };
 console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>('+(closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));

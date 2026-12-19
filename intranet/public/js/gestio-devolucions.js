@@ -163,9 +163,10 @@ function draw() {
 // Guard the entire modal, not only the active panel: a delayed response must
 // never update a different case opened via Escape, close or a notification.
 let activeRequest=null;
+let directIntakeBusy=false;
 const staleCases=new Set();
 function beginCaseRequest(c) {
-    if(activeRequest!==null||staleCases.has(c.case_id)) return null;
+    if(directIntakeBusy||activeRequest!==null||staleCases.has(c.case_id)) return null;
     const controls=Array.from($('modal').querySelectorAll('input, button, select, textarea'))
         .filter(el=>!el.disabled);
     controls.forEach(el=>el.disabled=true);
@@ -488,7 +489,7 @@ function bindWorkflow(c) {
     }
 }
 function openCase(c) {
-    if(activeRequest!==null) return;
+    if(directIntakeBusy||activeRequest!==null) return;
     $('title').textContent=c.reference+' · '+c.student;
     const entries=$('inbox').dataset.invoices==='1' && Array.isArray(c.enrollment_ids)
         ? c.enrollment_ids.filter(id=>Number.isSafeInteger(id)&&id>0&&id<=2147483647)
@@ -498,8 +499,13 @@ function openCase(c) {
     const proof=h=>editable && $('inbox').dataset.reconcile==='1' && c.manage===true &&
         ['PARTIAL','COMPLETED'].includes(h.action) && Number.isSafeInteger(h.version)
         ? '<button data-proof="'+h.version+'">Descarregar justificant</button>':'';
+    const recovery=h=>editable && $('inbox').dataset.recovery==='1' && c.manage===true &&
+        !staleCases.has(c.case_id) && ['PARTIAL','COMPLETED'].includes(h.action) &&
+        ['PENDING','REVIEW'].includes(h.projection_status) && Number.isSafeInteger(h.version) &&
+        h.version>0 && h.version<=4294967295
+        ? '<button data-recover="'+h.version+'">Recuperar projecció WEB</button>':'';
     const log=c.history.map(h=>'<div class="line"><small>'+esc(h.date)+' · '+esc(h.actor)+'</small>'+esc(h.event)+
-        (projectionLabels[h.projection_status]?'<small>'+projectionLabels[h.projection_status]+'</small>':'')+proof(h)+'</div>').join('');
+        (projectionLabels[h.projection_status]?'<small>'+projectionLabels[h.projection_status]+'</small>':'')+proof(h)+recovery(h)+'</div>').join('');
     $('detail').innerHTML=`<nav id="tabs"><button>${glyph.Wallet}${canSettle(c)?'Vincular devolució':'Expedient'}</button>
         <button>${glyph.ReceiptText}Factures relacionades</button><button>${glyph.History}Historial</button></nav>
         <div id="inside"><div class="row"><h2>${esc(c.course)}</h2>${badge(c)}
@@ -532,6 +538,23 @@ function openCase(c) {
         } catch {
             button.textContent='Justificant no disponible · Torna-ho a provar';
         } finally { button.disabled=false; }
+    });
+    $('inside').querySelectorAll('[data-recover]').forEach(button=>button.onclick=async()=>{
+        const request=beginCaseRequest(c);
+        if(!request) return;
+        try {
+            const response=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
+                headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
+                body:JSON.stringify({action:'recover_projection',case_id:c.case_id,version:Number(button.dataset.recover)})});
+            if(response.status!==204) throw Error();
+            location.reload();
+        } catch {
+            button.textContent='Projecció no confirmada · Actualitza i revisa aquest retorn';
+        } finally {
+            // Whether ACK succeeded or the response was lost, reload before
+            // another action. Never offer a second monetary return.
+            endCaseRequest(request,false);
+        }
     });
     const tabs=$('tabs').querySelectorAll('button');
     tabs.forEach((button,i)=>button.onclick=()=>{
@@ -568,6 +591,32 @@ $('q').oninput=draw;
 $('sort').onchange=$('originFilter').onchange=draw;
 draw();
 $('status').textContent=editable?'Mode transitori · Accions segons els permisos de cada expedient.':'Mode transitori · Només consulta.';
+if(editable && $('inbox').dataset.direct==='1'){
+    const box=document.createElement('details');
+    box.className='panel';
+    box.innerHTML='<summary>Incorporar petició acreditada</summary>'+
+        '<p>Per a un excés o pagament duplicat ja acreditat. Si el cobrament té un expedient, cal revisar-lo; no se’n crearà un segon.</p>'+
+        '<label>Identificador de la petició<input type="text" maxlength="36" autocomplete="off" aria-label="Identificador de la petició acreditada"></label>'+
+        '<button type="button" disabled>Incorporar a devolucions</button><p class="hint" role="status"></p>';
+    $('inbox').before(box);
+    const input=box.querySelector('input'),submit=box.querySelector('button'),status=box.querySelector('p[role]');
+    const valid=()=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(input.value.trim());
+    input.oninput=()=>{submit.disabled=!valid();};
+    submit.onclick=async()=>{
+        if(!valid()||submit.disabled||directIntakeBusy||activeRequest!==null||$('modal').open)return;
+        directIntakeBusy=true;
+        submit.disabled=input.disabled=true;
+        try{
+            const res=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
+                headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
+                body:JSON.stringify({action:'create_direct_request',request_id:input.value.trim()})});
+            if(res.status!==204)throw Error();
+            location.reload();
+        }catch{
+            status.textContent='Petició no confirmada. Actualitza la pàgina i revisa si ja existeix un expedient del cobrament. No repeteixis la petició amb un altre identificador.';
+        }finally{directIntakeBusy=false;}
+    };
+}
 if(editable && $('inbox').dataset.intake==='1'){
     const box=document.createElement('details');
     box.className='panel';

@@ -46,6 +46,8 @@ try {
     $write=PendingRefundInbox::writable($actor,$roles);
     $reconcile=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
         && getenv('SIF_REFUND_REGISTRATION_UI_ENABLED')==='1';
+    $direct=$reconcile && getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1';
+    $recover=$reconcile && getenv('INTRA_PENDING_REFUNDS_RECOVERY_DEV')==='1';
     $register=$reconcile && getenv('INTRA_PENDING_REFUNDS_REGISTER_DEV')==='1';
     $intake=$write && RefundRegistrationClient::canImportEvidence($actor);
     $csrf='';
@@ -105,7 +107,7 @@ try {
                 throw new RuntimeException('Review required',409);
             }
         }
-        $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_WRITE']),$command);
+        $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$command);
         if ($new && ($result['review']['link_required']??false)===true) {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['link_required'=>true],JSON_THROW_ON_ERROR);
@@ -137,6 +139,26 @@ try {
             http_response_code(204);
             exit;
         }
+        if (($cmd['action']??null)==='create_direct_request') {
+            if (!$direct || count($cmd)!==2 || !is_string($cmd['request_id']??null)
+                || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['request_id']))
+                throw new RuntimeException('Unavailable',403);
+            PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),
+                ['action'=>'create_direct_request','request_id'=>$cmd['request_id'],'name'=>$name]);
+            http_response_code(204);
+            exit;
+        }
+        if (($cmd['action']??null)==='recover_projection') {
+            if (!$recover || count($cmd)!==3 || !is_string($cmd['case_id']??null)
+                || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['case_id'])
+                || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295) {
+                throw new RuntimeException('Unavailable',403);
+            }
+            $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
+            if (($result['status']??null)!=='ACKNOWLEDGED') throw new RuntimeException('Projection unconfirmed',503);
+            http_response_code(204);
+            exit;
+        }
         if (($cmd['action']??null)==='download_receipt') {
             if (!$reconcile || !is_string($cmd['case_id']??null) || !is_int($cmd['version']??null)) {
                 throw new RuntimeException('Unavailable',403);
@@ -152,7 +174,7 @@ try {
             || !is_int($cmd['version']??null) || !is_string($cmd['case_id']??null) || !is_string($cmd['reason']??null)) {
             throw new RuntimeException('Invalid command',409);
         }
-        PendingRefundInbox::dispatch($actor,['FAC044_WRITE'],['name'=>$name,'case_id'=>$cmd['case_id'],
+        PendingRefundInbox::dispatch($actor,['FAC044_READ','FAC044_WRITE'],['name'=>$name,'case_id'=>$cmd['case_id'],
             'version'=>$cmd['version'],'action'=>$cmd['action'],'reason'=>$cmd['reason'],'selected'=>$cmd['selected']??[]]);
         http_response_code(204);
         exit;
@@ -176,7 +198,7 @@ try {
 <main><header><div><small>PrisMa　 /　 Intranet DEV　 /　 Gestió</small><h1>Gestió de devolucions</h1></div>
 <a href="/">Tornar a la intranet</a></header>
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.</p>
-<div id="inbox" data-intake="<?= (int)$intake ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
+<div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-direct="<?= (int)$direct ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="cards" id="cards"></div>
 <div class="layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>
