@@ -53,6 +53,7 @@ final class TransitionalCourseChangeDriver
             &&$p['due']===$p['price']+$p['fee']-$p['paid']
             &&($a['notice_data_sha256']??null)!==null);
         TransitionalCourseChangeAcademicClosure::assertStageProof($a,$job);
+        TransitionalCourseChangeApprovedEvidence::assertEnvelope($a,$i['draft']['expected'][2]);
     }
 
     /** Pure decision tested independently of transport. A missing event after
@@ -77,7 +78,7 @@ final class TransitionalCourseChangeDriver
     /** The only public execution entry requires the private, current, signed
      * original plan. No caller can substitute an unsigned approval closure. */
     public function advanceSigned(PDO $journal,int $origin,\Closure $openSessions,
-        array $evidenceProviders,array $audit,\Closure $channelProof,\Closure $finishMoodle,
+        array $audit,\Closure $channelProof,\Closure $finishMoodle,
         \Closure $deliverNotice,array $payConfig=[]):array
     {
         self::check(getenv('SIF_ENV')==='development'&&$origin>0&&!$journal->inTransaction()
@@ -86,8 +87,11 @@ final class TransitionalCourseChangeDriver
         $r=self::one($journal,'SELECT operation_key,actor FROM intra_course_change_request_2007 WHERE source_id=?',[$origin]);
         self::check($r!==null&&is_string($r['operation_key'])&&is_string($r['actor'])&&($audit['actor_id']??null)===$r['actor']);
         return TransitionalCourseChangeOriginalApproval::withCurrent($r['operation_key'],$r['actor'],
-            fn(\Closure $read):array=>$this->advance($journal,$origin,$openSessions,$read,
-                $evidenceProviders,$audit,$channelProof,$finishMoodle,$deliverNotice,$payConfig));
+            function(\Closure $read)use($journal,$origin,$openSessions,$r,$audit,$channelProof,$finishMoodle,$deliverNotice,$payConfig):array {
+                $providers=TransitionalCourseChangeApprovedEvidence::providers($read,$r['operation_key'],$r['actor']);
+                return $this->advance($journal,$origin,$openSessions,$read,
+                    $providers,$audit,$channelProof,$finishMoodle,$deliverNotice,$payConfig);
+            });
     }
 
     /**

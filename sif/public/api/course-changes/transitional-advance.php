@@ -74,8 +74,7 @@ try {
         JsonResponse::send(['ok'=>false,'status'=>'AWAITING_EVIDENCE'],409);return;
     }
     $providers=require $path;
-    if (!is_array($providers)||!is_array($providers['evidenceProviders']??null))
-        throw new LogicException('Worker evidence unavailable');
+    if (!is_array($providers)) throw new LogicException('Worker dependencies unavailable');
     foreach (['channelProof','finishMoodle','deliverNotice'] as $name)
         if (!(($providers[$name]??null) instanceof Closure)) throw new LogicException('Worker dependency unavailable');
     $open=static fn():array=>['sif'=>ConnectionFactory::make($config),'web'=>$openWeb()];
@@ -84,7 +83,7 @@ try {
             new EnrollmentFundTransferPayloadBuilder()),new TransitionalEnrollmentFundSnapshot());
     $driver=new TransitionalCourseChangeDriver(new TransitionalCourseChangeOwner(new TransitionalCourseChangeFunds($guard)));
     $audit=(new PaymentAuditContextFactory())->build($config,$actor,[], 'REALLOCATE','INTRANET','UC071_COURSE_CHANGE_TRANSITIONAL');
-    $result=$driver->advanceSigned($journal,$p['origin'],$open,$providers['evidenceProviders'],$audit,
+    $result=$driver->advanceSigned($journal,$p['origin'],$open,$audit,
         $providers['channelProof'],$providers['finishMoodle'],$providers['deliverNotice'],(array)($providers['payConfig']??$config));
     // Do not return private approvals, lots, contact, notices or capabilities.
     JsonResponse::send(['ok'=>true,'status'=>(string)($result['status']??'REVIEW')],200);
