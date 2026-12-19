@@ -40,6 +40,10 @@ else {
 		<meta name="csrf-token-alumne-consulta" content="<?php echo htmlspecialchars($csrfConsultaAlumne, ENT_QUOTES, 'UTF-8'); ?>">
 <?php if (getenv('INTRA_PENDING_REFUNDS_DEV') === '1' && is_file(dirname(__DIR__).'/PendingRefundInbox.php')): ?>
         <meta name="prisma-refund-summary" content="1">
+<?php if (getenv('SIF_ENV')==='development' && getenv('INTRA_RESERVED_TRANSFER_DEV')==='1'
+    && getenv('INTRA_PENDING_REFUNDS_WRITE_DEV')==='1'): ?>
+        <meta name="prisma-transfer-reserved" content="1">
+<?php endif; ?>
 <?php endif; ?>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <meta name="csrf-token-uc116-discount-summary" content="<?php echo htmlspecialchars($csrfUc116DiscountSummary, ENT_QUOTES, 'UTF-8'); ?>">
@@ -153,7 +157,7 @@ else {
         <script src="/js/alumnes-canvi-curs.js?ver=9.4"></script>
         <script src="/js/consulta-pagament-v3.js?ver=3.7-2006"></script>
         <script src="/js/gestio-pagador-v2.js?ver=2.5-2179"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-2179-2112-2113-20261219"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-2210-20261220"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1"></script>
@@ -183,3 +187,4 @@ else {
 	</body>
 </html>
 <?php } ?>
+

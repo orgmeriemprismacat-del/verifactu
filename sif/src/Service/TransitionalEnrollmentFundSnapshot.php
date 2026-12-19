@@ -346,6 +346,18 @@ final class TransitionalEnrollmentFundSnapshot
             'movement_diagnostic'=>self::movementDiagnostic($credits,$debits,$types,$ledger)];
     }
 
+    /** Postcondition only: monetary movements have already changed but WEB
+     * has not been projected yet. Re-read persisted residuals under FLOW;
+     * this is neither ownership evidence nor available-to-spend money. */
+    public function lockedResidualForTransferPostcondition(PDO $db,int $enrollment):array
+    {
+        if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION||$enrollment<1)
+            throw new \LogicException('Locked transfer residual required');
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$enrollment]);
+        $view=$this->reconcileEnrollment($db,new EnrollmentFundMovementRepository(new UuidGenerator()),$enrollment);
+        return ['ledger_cents'=>$view['ledger'],'lots'=>$view['lots']];
+    }
+
     /** Separate the reconciled ledger categories; an exit is not proof of
      * an external refund, nor can a fiscal document create a monetary exit.
      * Called only after residualLots verifies exact consumption provenance.
@@ -711,3 +723,4 @@ final class TransitionalEnrollmentFundSnapshot
         return $q->fetchAll(PDO::FETCH_ASSOC);
     }
 }
+

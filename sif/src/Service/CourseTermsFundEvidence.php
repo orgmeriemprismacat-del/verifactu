@@ -150,7 +150,7 @@ final class CourseTermsFundEvidence
      * certificate, not a declared payer. The separate private revalidator must
      * confirm the original evidence is still current and uses a canonical
      * owner reference (no alias inference). No default approval.
-     * Direct individual roots only; transferred or historical roots REVIEW.
+     * Direct individual roots only. The optional accounting source requires independent approval for bank and migration records.
      */
     public static function verifiedReceiptReader(\Closure $approvalCurrent,bool $includePrivate=false):\Closure
     {
@@ -163,6 +163,13 @@ final class CourseTermsFundEvidence
                 || !is_string($root['uuid_payment']??null)
                 || !is_int($root['remaining_cents']??null)||$root['remaining_cents']<=0) return [];
             try {
+                if (getenv('SIF_ACCOUNTING_RECEIPT_OWNERS_DEV')==='1') {
+                    $accounting=AccountingReceiptOwnership::read($sif,$web,$lot,$root,$source,$approvalCurrent);
+                    if ($accounting!==null) {
+                        if (!$includePrivate) unset($accounting['_private_receipt']);
+                        return $accounting;
+                    }
+                }
                 $read=(new LateDiscountVerifiedReceiptPayerReader())
                     ->inspect($sif,$root['uuid_payment'],$source['enrollment_id'],true);
                 $owner=$read['economic_owner']??null;

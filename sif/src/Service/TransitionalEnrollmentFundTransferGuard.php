@@ -33,6 +33,9 @@ final class TransitionalEnrollmentFundTransferGuard
             throw new \DomainException('REVIEW: invoice scoped transfer not supported here');
         }
         $payload = (new EnrollmentFundTransferPayloadBuilder())->build($input);
+        if (str_starts_with(strtoupper($payload['idempotency_key']),'FAC044|TRANSFER|')) throw new \DomainException('REVIEW: reserved transfer requires FAC044 owner');
+        if (str_starts_with(strtoupper($payload['idempotency_key']),'UC006|MULTISCOPE|'))
+            throw new \DomainException('REVIEW: multi-invoice writer not authorized');
         $expected = self::normalizeParts($parts);
         if (self::total($expected) !== self::cents($payload['amount'])) {
             throw new \DomainException('REVIEW: transfer differs from approved lot plan');
@@ -190,6 +193,12 @@ final class TransitionalEnrollmentFundTransferGuard
     public function transferBatchInTransaction(PDO $db, array $input, array $parts,
         array $rootsByLot, callable $commercialEvidence, ?array $courseChangeContext = null): array
     {
+        return $this->transferBatchInternal($db,$input,$parts,$rootsByLot,$commercialEvidence,$courseChangeContext,null);
+    }
+
+    private function transferBatchInternal(PDO $db,array $input,array $parts,array $rootsByLot,
+        callable $commercialEvidence,?array $courseChangeContext,?array $ownContext):array
+    {
         if (!$db->inTransaction() || $db->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
             || !class_exists(PendingRefundCases::class)) {
             throw new \LogicException('Transitional batch dependencies unavailable');
@@ -198,6 +207,11 @@ final class TransitionalEnrollmentFundTransferGuard
             throw new \DomainException('REVIEW: invoice scoped batch not supported');
         }
         $payload=(new EnrollmentFundTransferPayloadBuilder())->build($input);
+        if (str_starts_with(strtoupper($payload['idempotency_key']),'FAC044|TRANSFER|')!==($ownContext!==null)
+            ||($ownContext!==null&&$courseChangeContext!==null))
+            throw new \DomainException('REVIEW: reserved transfer requires the FAC044 owner');
+        if (str_starts_with(strtoupper($payload['idempotency_key']),'UC006|MULTISCOPE|'))
+            throw new \DomainException('REVIEW: multi-invoice writer not authorized');
         $expected=self::normalizeParts($parts);
         if (self::total($expected)!==self::cents($payload['amount'])) {
             throw new \DomainException('REVIEW: batch total differs from approved plan');
@@ -227,12 +241,14 @@ final class TransitionalEnrollmentFundTransferGuard
             throw new \DomainException('REVIEW: partial or changed batch identity');
         }
         if ($replay) {
+            if ($ownContext!==null) throw new \DomainException('REVIEW: use the original FAC044 transfer event');
             $this->assertReplayAuthorization($db,$anchor,$payload,$expected,$rootsByLot,$courseChangeContext);
         }
+        $reservationBefore=null;
         if (!$replay) {
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$origin,$destination]);
-            (new PendingRefundCases($db))->assertAvailableDebit($origin,$expected,
-                function(PDO $lockedDb,int $id) use ($commercialEvidence,$destination,$expected,$rootsByLot,$payload,$courseChangeContext):array {
+            $queue=new PendingRefundCases($db);
+            $read=function(PDO $lockedDb,int $id) use ($commercialEvidence,$destination,$expected,$rootsByLot,$payload,$courseChangeContext):array {
                     $view=$this->snapshot->read($lockedDb,$id,$commercialEvidence,$destination,
                         $courseChangeContext===null?'CONSENT_BOUND':'COURSE_CHANGE');
                     self::assertCourseChangeBinding($view, $payload, $courseChangeContext);
@@ -242,7 +258,19 @@ final class TransitionalEnrollmentFundTransferGuard
                         }
                     }
                     return $view;
-                });
+                };
+            if ($ownContext===null) $queue->assertAvailableDebit($origin,$expected,$read);
+            else {
+                if ($queue->lockedOwnTransferReservation($ownContext['case_id'],$ownContext['version'],
+                    $ownContext['actor_id'],$origin)!==$ownContext)
+                    throw new \DomainException('REVIEW: changed FAC044 reservation');
+                $held=$queue->reservations($origin);$source=$read($db,$origin);
+                $availability=PendingRefundCases::availabilityForLots($source,$held);
+                if ($availability['status']!=='CALCULATED') throw new \DomainException('REVIEW: unreconciled reserved money');
+                TransitionalMassCancellationFundPlan::reservationPartition($source['eligible_lots'],$held,
+                    $ownContext['own'],$expected,'TRANSFER',false);
+                $reservationBefore=['gross'=>$source['eligible_lots'],'held'=>$held];
+            }
         }
 
         $savepoint='fund1986_batch_'.bin2hex(random_bytes(8));
@@ -277,10 +305,108 @@ final class TransitionalEnrollmentFundTransferGuard
             if ($replay) self::sql($db,'ROLLBACK TO SAVEPOINT '.$savepoint);
             self::sql($db,'RELEASE SAVEPOINT '.$savepoint);
             return ['movements'=>$results,'amount'=>$payload['amount'],
-                'idempotency_reused'=>$replay,'correlation_id'=>$payload['correlation_id']];
+                'idempotency_reused'=>$replay,'correlation_id'=>$payload['correlation_id']]+($reservationBefore!==null?['reservation_before'=>$reservationBefore]:[]);
         } catch (\Throwable $e) {
             self::abortSavepoint($db, $savepoint, $e);
         }
+    }
+
+    /** Private owner entry for an ordinary, consent-bound reserved transfer.
+     * No HTTP input selects the authorization or all-channel fence provider.
+     * A separate fiscal authority must explicitly approve the unscoped effect.
+     * The same SIF savepoint encloses exact movements, PREPARE and FAC044 CAS. */
+    public function transferReservedBatchAndPrepareProjectionInTransaction(PDO $db,PDO $web,
+        array $input,array $parts,array $rootsByLot,TransitionalEnrollmentCommercialEvidence $commercialEvidence,
+        string $caseId,int $version,string $actor,string $actorName,string $approvalRef,array $audit,
+        \Closure $readAuthorization,\Closure $allChannelFence):array
+    {
+        if (getenv('SIF_TRANSITIONAL_RESERVED_TRANSFER_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
+            ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1')
+            throw new \LogicException('Reserved transfer disabled');
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($db,$web);
+        $commercialEvidence->assertBoundWeb($web);
+        if (!TransitionalReservedTransferDecision::uuid($caseId)||$version<1||$version>=4294967295
+            ||trim($actor)===''||trim($actorName)===''||trim($approvalRef)===''||strlen($approvalRef)>160
+            ||($audit['actor_id']??null)!==$actor
+            ||array_key_exists('source_invoice',$input)||array_key_exists('destination_invoice',$input))
+            throw new \DomainException('REVIEW: invalid reserved transfer approval');
+        // Case and version determine the one durable command. No client key
+        // may alias a generic transfer, or a retry with a different case.
+        $key='FAC044|TRANSFER|'.$caseId.'|'.$version;
+        if (isset($input['idempotency_key'])&&$input['idempotency_key']!==$key)
+            throw new \DomainException('REVIEW: wrong reserved transfer key');
+        $input['idempotency_key']=$key;
+        $payload=(new EnrollmentFundTransferPayloadBuilder())->build($input);
+        $parts=self::normalizeParts($parts);ksort($rootsByLot,SORT_STRING);
+        $children=self::batchChildren($payload,$parts,$rootsByLot);
+        $origin=$payload['id_insc_origin'];$destination=$payload['id_insc_destination'];
+        $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
+        $command=['case_id'=>$caseId,'version'=>$version,'actor_id'=>$actor,'approval_ref'=>$approvalRef,
+            'payload'=>$payload,'parts'=>$parts,'roots'=>$rootsByLot];
+        $commandHash=hash('sha256',json_encode($command,JSON_THROW_ON_ERROR));
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
+        $queue=new PendingRefundCases($db);$projection=new TransitionalEnrollmentPaymentProjection();
+        $old=$queue->ownTransferReplay($caseId,$version,$actor,$commandHash);
+        if ($old!==null) {
+            // Replay verifies the original children under FLOW, never invokes
+            // receipt/protection callbacks or reconstructs current availability.
+            $event=$old['event'];$moves=[];$repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+            $keys=$this->existingBatchKeys($db,self::batchPrefix($key));$keys[]=$key;sort($keys,SORT_STRING);
+            $expectedKeys=array_keys($children);sort($expectedKeys,SORT_STRING);
+            if ($keys!==$expectedKeys) throw new \DomainException('REVIEW: changed reserved transfer child set');
+            foreach ($children as $childKey=>$child) {
+                $row=$repo->findByIdempotencyKey($db,(string)$childKey,true);
+                if ($row===null||($row['CORRELATION_ID']??null)!==$child['input']['correlation_id']
+                    ||(int)$row['ID_INSC_ORIGEN']!==$origin||(int)$row['ID_INSC_DESTI']!==$destination
+                    ||self::cents($row['IMPORT'])!==self::cents($child['input']['amount'])
+                    ||($row['CURRENCY']??null)!=='EUR'||(int)($row['ORDRE']??0)!==$child['input']['order']
+                    ||($row['UUID_OPERATION']??null)!==$child['input']['uuid_operation']
+                    ||($row['NOTES']??null)!==$child['input']['notes'])
+                    throw new \DomainException('REVIEW: changed reserved transfer movement');
+                $this->assertPersistedPlan($db,(string)$row['UUID_MOVEMENT'],$child['parts']);
+                $moves[]=$row['UUID_MOVEMENT'];
+            }
+            sort($moves,SORT_STRING);
+            if ($moves!==$event['projection']['movements']||$event['selected']!==$parts
+                ||$event['origin']!==$origin||$event['destination']!==$destination||$event['approval_ref']!==$approvalRef)
+                throw new \DomainException('REVIEW: original reservation disposition changed');
+            return ['status'=>$old['acknowledged']?'ACKNOWLEDGED':'PROJECTION_PENDING','idempotency_reused'=>true,
+                'case_id'=>$caseId,'event_version'=>$version+1,'projection'=>$event['projection'],
+                'remaining_by_lot'=>$event['remaining']];
+        }
+        $savepoint='fund1986_reserved_'.bin2hex(random_bytes(8));self::sql($db,'SAVEPOINT '.$savepoint);
+        try {
+            $projection->assertNoPending($db,$ids);
+            $scope=$queue->lockedOwnTransferReservation($caseId,$version,$actor,$origin);
+            $baseline=$projection->capturePreEffectBaseline($db,$web,$ids);
+            $authorizationScope=$command+['baseline'=>$baseline,'own_reservation'=>$scope['own']];
+            $authorizationHash=hash('sha256',json_encode($authorizationScope,JSON_THROW_ON_ERROR));
+            // These are mandatory independent readers; not labels accepted from
+            // the UI. Consent remains in the typed commercial evidence below.
+            $proof=$readAuthorization($db,$web,$authorizationScope);
+            if (!is_array($proof)||($proof['approved']??null)!==true||($proof['scope_sha256']??null)!==$authorizationHash
+                ||($proof['approval_ref']??null)!==$approvalRef||($proof['fiscal_resolved']??null)!==true
+                ||($proof['requires_invoice_scope']??null)!==false||$allChannelFence($db,$web,$authorizationScope)!==true)
+                throw new \DomainException('REVIEW: missing reserved transfer fiscal/operative authority');
+            CourseReceiptOwnershipJournal::assertEvidenceConnections($db,$web);
+            if ($queue->lockedOwnTransferReservation($caseId,$version,$actor,$origin)!==$scope
+                ||$projection->capturePreEffectBaseline($db,$web,$ids)!==$baseline)
+                throw new \DomainException('REVIEW: reserved transfer baseline changed');
+            $result=$this->transferBatchInternal($db,$input,$parts,$rootsByLot,$commercialEvidence,null,$scope);
+            $plan=$projection->prepareTransfer($db,array_column($result['movements'],'uuid_movement'),$baseline,$audit,false);
+            $event=TransitionalReservedTransferDecision::allocation($caseId,$version,$actor,$commandHash,$approvalRef,
+                $origin,$destination,$scope['own'],$parts,$plan);
+            $queue->consumeOwnTransferReservation($scope,$event,$result['reservation_before']['gross'],
+                $result['reservation_before']['held'],$actorName);
+            if ($allChannelFence($db,$web,$authorizationScope)!==true)
+                throw new \DomainException('REVIEW: continuous reserved transfer fence lost');
+            CourseReceiptOwnershipJournal::assertEvidenceConnections($db,$web);
+            self::sql($db,'RELEASE SAVEPOINT '.$savepoint);
+            unset($result['reservation_before']);
+            return $result+['status'=>'PROJECTION_PENDING','case_id'=>$caseId,'event_version'=>$version+1,
+                'projection'=>$plan,'remaining_by_lot'=>$event['remaining']];
+        } catch (\Throwable $e) { self::abortSavepoint($db,$savepoint,$e); }
     }
 
     /** Candidate only: the monetary write and projection intent share the
@@ -406,6 +532,47 @@ final class TransitionalEnrollmentFundTransferGuard
             'audit_event_uuid'=>$initial['event_uuid'],'manifest_sha256'=>$initial['sha256']];
     }
 
+    /** Locked multi-scope read. The original complete manifest must come
+     * from the private fiscal operation owner, never from current residuals.
+     * All pair journals must bind the same original fiscal decision reference
+     * and digest; this proves persistence, NOT the validity of that decision.
+     * No partial/extra group, reversal, new writer or projection is allowed. */
+    public function verifyDurableMultiScopedBatchInTransaction(PDO $db,array $original,
+        string $decisionEvent,string $decisionDigest):array
+    {
+        if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning SIF transaction required for multi-scope verification');
+        $contracts=TransitionalEnrollmentMultiInvoiceScopePlan::contracts($original);
+        $manifest=$original['manifest'];$payload=$manifest['payload'];
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$payload['id_insc_origin'],$payload['id_insc_destination']]);
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        if ($repo->findByIdempotencyKey($db,$payload['idempotency_key'],true)!==null)
+            throw new \DomainException('REVIEW: multi-scope parent collided with direct movement');
+        $prefix=TransitionalEnrollmentMultiInvoiceScopePlan::prefix($payload['idempotency_key']);
+        $groupKeys=$this->existingBatchKeys($db,$prefix);$expected=array_keys($contracts);sort($expected,SORT_STRING);
+        if ($groupKeys!==$expected) throw new \DomainException('REVIEW: incomplete or extra invoice scope groups');
+        $seen=[];$moves=[];$journals=[];
+        foreach ($manifest['groups'] as $key=>$group) {
+            $verified=$this->verifyDurableScopedBatchInTransaction($db,$key);
+            $state=TransitionalEnrollmentInvoiceScopeJournal::load($db,$key,true);
+            $body=$state['manifest']??null;
+            if (!is_array($body)||$body['proposal']!==$group['proposal']||$body['payload']!==$group['payload']
+                ||$body['decision_event_uuid']!==$decisionEvent||$body['decision_sha256']!==$decisionDigest
+                ||$verified['audit_event_uuid']!==$state['event_uuid']||$verified['manifest_sha256']!==$state['sha256']
+                ||$verified['movement_uuids']!==$body['movement_uuids'])
+                throw new \DomainException('REVIEW: original multi-scope group/fiscal decision differs');
+            foreach ($verified['movement_uuids'] as $move) {
+                if (isset($seen[$move])) throw new \DomainException('REVIEW: repeated multi-scope movement');
+                $seen[$move]=true;$moves[]=$move;
+            }
+            $journals[$key]=$state['event_uuid'];
+        }
+        if ($this->existingBatchKeys($db,$prefix)!==$groupKeys||!$db->inTransaction())
+            throw new \DomainException('REVIEW: multi-scope membership changed');
+        return ['status'=>'REVIEW','executable'=>false,'movement_uuids'=>$moves,'group_events'=>$journals,
+            'manifest_sha256'=>$original['sha256']];
+    }
+
     /** Deterministic manifest: changed roots, parts or payload cannot reuse a batch key. */
     public static function batchChildren(array $payload,array $parts,array $rootsByLot):array
     {
@@ -450,6 +617,11 @@ final class TransitionalEnrollmentFundTransferGuard
     {
         if (str_starts_with(strtoupper($key),'FUND|1986|BATCH|')) {
             throw new \DomainException('REVIEW: reserved batch child key namespace');
+        }
+        if (str_starts_with(strtoupper($key),'FAC044|TRANSFER|')) {
+            if (preg_match('/^FAC044\|TRANSFER\|[a-f0-9-]{36}\|[1-9][0-9]{0,9}$/D',$key)!==1)
+                throw new \DomainException('REVIEW: invalid FAC044 anchor key');
+            return $key.'|CHILD|';
         }
         return 'FUND|1986|BATCH|'.hash('sha256',strtolower($key)).'|';
     }
@@ -587,3 +759,4 @@ final class TransitionalEnrollmentFundTransferGuard
         }
     }
 }
+
