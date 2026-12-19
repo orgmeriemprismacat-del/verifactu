@@ -162,13 +162,10 @@ final class IntranetCourseChangeUnpaidCompletion
             self::check(self::context($db,$request,$readApproval(),true)===$c);
             $r=self::one($db,'SELECT scope_sha256,manifest,revision,progress FROM intra_course_change_notice_2007
                 WHERE event_id=? FOR UPDATE',[$event]);
-            $progress=json_decode((string)$r['progress'],true,16,JSON_THROW_ON_ERROR);
-            self::check($r['scope_sha256']===$scope&&$r['manifest']===$result['manifest']&&is_array($progress)
-                &&count($progress)===$result['count']&&(int)$r['revision']===2*count($progress));
-            foreach ($progress as $key=>$receipt)
-                self::check(str_starts_with($key,$event.':')&&self::sha($receipt));
-            $ack=['event'=>$event,'scope_sha256'=>$scope,'manifest'=>$r['manifest'],
-                'receipt_sha256'=>self::digest($progress),'count'=>count($progress)];
+            $proof=IntranetCourseChangeNotice::terminalReceipt($event,$scope,['event_id'=>$event]+$r);
+            self::check($proof['manifest']===$result['manifest']&&$proof['count']===$result['count']
+                &&$proof['transport_status']===$result['status']);
+            $ack=$proof;
             $q=$db->prepare("UPDATE intra_course_change_2007 SET phase='COMPLETE',unpaid_notice_ack=?
                 WHERE source_id=? AND target_id=? AND phase='UNPAID_MOODLE_ACKNOWLEDGED' AND unpaid_notice_ack IS NULL");
             self::check($q->execute([json_encode($ack,JSON_THROW_ON_ERROR),$c['origin'],$c['destination']])&&$q->rowCount()===1);
@@ -184,13 +181,8 @@ final class IntranetCourseChangeUnpaidCompletion
     public static function terminalProof(array $ack,array $receipt):bool
     {
         try {
-            $p=json_decode((string)$receipt['progress'],true,16,JSON_THROW_ON_ERROR);
-            return is_array($p)&&($ack['event']??null)===($receipt['event_id']??null)
-                &&self::sha($ack['scope_sha256']??null)&&($receipt['scope_sha256']??null)===$ack['scope_sha256']
-                &&self::sha($ack['manifest']??null)&&($receipt['manifest']??null)===$ack['manifest']
-                &&($ack['count']??null)===count($p)&&(int)$receipt['revision']===2*count($p)
-                &&($ack['receipt_sha256']??null)===self::digest($p)
-                &&count(array_filter($p,static fn($r)=>self::sha($r)))===count($p);
+            $proof=IntranetCourseChangeNotice::terminalReceipt($ack['event'],$ack['scope_sha256'],$receipt);
+            return self::digest($proof)===self::digest($ack);
         } catch (Throwable) {return false;}
     }
 }

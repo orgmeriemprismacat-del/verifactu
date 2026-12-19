@@ -7,6 +7,7 @@ require_once __DIR__.'/IntranetCourseChangeReview.php';
 require_once __DIR__.'/IntranetPaidCourseChangePreparation.php';
 require_once __DIR__.'/IntranetCourseChangePreparationEvidence.php';
 require_once __DIR__.'/IntranetCourseChangeUnpaidCompletion.php';
+require_once __DIR__.'/IntranetCourseChangePaidTerminal.php';
 
 /** #2007 operator intent, not an authorization to move money. The private
  * runtime must supply actual independent approvals and durable channel fences.
@@ -103,9 +104,9 @@ final class IntranetCourseChangeCommand
     {
         if ($request===null) return ['enabled'=>true,'status'=>'NONE','can_resume'=>false];
         self::check((int)$request['source_id']===(int)$source['ID']&&(int)$request['source_idpag']===(int)$source['IDPAG']);
-        $job=self::one($db,'SELECT phase,target_id,actor,old_idpag,new_idpag,paid_preparation,paid_stage,request_hash,unpaid_notice_ack FROM intra_course_change_2007 WHERE source_id=?',
+        $job=self::one($db,'SELECT phase,target_id,actor,old_idpag,new_idpag,paid_preparation,paid_stage,paid_academic,paid_moodle,paid_notice_ack,request_hash,unpaid_notice_ack FROM intra_course_change_2007 WHERE source_id=?',
             [(int)$source['ID']]);
-        $phase='AWAITING_EVIDENCE';$target=null;
+        $phase='AWAITING_EVIDENCE';$target=null;$terminalReview=false;
         if ($job===null&&(!in_array($source['state'],['0','1'],true)||IntranetCourseChangeProgress::cancellation($db,(int)$source['ID'])!==null))
             $phase='REVIEW';
         if ($job!==null) {
@@ -114,6 +115,20 @@ final class IntranetCourseChangeCommand
                 $prep=json_decode((string)$job['paid_preparation'],true,16,JSON_THROW_ON_ERROR);
                 self::check(($prep['scope']['operation_key']??null)===$request['operation_key']);
                 $phase=$job['phase'];
+                if ($phase==='COMPLETE') {
+                    $terminalReview=true;
+                    // A legacy COMPLETE label alone is not terminal evidence.
+                    $phase='REVIEW';
+                    if ($job['paid_notice_ack']!==null) {
+                        $ack=json_decode((string)$job['paid_notice_ack'],true,16,JSON_THROW_ON_ERROR);
+                        if (is_array($ack)&&is_string($ack['event']??null)) {
+                            $receipt=self::one($db,'SELECT event_id,scope_sha256,manifest,revision,progress
+                                FROM intra_course_change_notice_2007 WHERE event_id=?',[$ack['event']]);
+                            if ($receipt!==null&&IntranetCourseChangePaidTerminal::verified($request,$job,$ack,$receipt))
+                                $phase='COMPLETE';
+                        }
+                    }
+                }
             } else {
                 $stored=self::input(json_decode($request['reviewed_input'],true,16,JSON_THROW_ON_ERROR));
                 $d=$stored['draft'];$t=$stored['target'];ksort($t);
@@ -144,7 +159,7 @@ final class IntranetCourseChangeCommand
             if (in_array($job['phase'],['MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true))
                 self::check($source['state']==='C');
         }
-        return ['enabled'=>true,'status'=>$phase,'can_resume'=>$request['actor']===$actor&&$phase!=='COMPLETE',
+        return ['enabled'=>true,'status'=>$phase,'can_resume'=>$request['actor']===$actor&&$phase!=='COMPLETE'&&!$terminalReview,
             'target_id'=>$target];
     }
 

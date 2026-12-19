@@ -61,6 +61,31 @@ final class IntranetCourseChangeNotice
         return hash('sha256',json_encode(['UC071_NOTICE_SCOPE_V1',$event,$approval,$projection,$notice],JSON_THROW_ON_ERROR));
     }
 
+    /** Same exact batch vocabulary as the UC071 SIF terminal. A partial batch
+     * is not a completed change, even if all its individual receipts match. */
+    public static function terminalReceipt(string $event,string $scope,array $row):array
+    {
+        $sha=static fn($v):bool=>is_string($v)&&preg_match('/^[a-f0-9]{64}$/D',$v)===1;
+        self::check(preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$event)===1
+            &&($row['event_id']??null)===$event&&$sha($scope)&&($row['scope_sha256']??null)===$scope
+            &&$sha($row['manifest']??null));
+        $progress=json_decode((string)($row['progress']??''),true,8,JSON_THROW_ON_ERROR);
+        self::check(is_array($progress)&&(string)($row['revision']??'')===(string)(2*count($progress)));
+        $tutor=['tutor-origen','resguard-tutor'];$student=['alumne','inscripcions','resguard-alumne'];
+        $keys=array_keys($progress);sort($keys,SORT_STRING);$valid=false;
+        foreach ([[],$tutor,$student,[...$tutor,...$student]] as $roles) {
+            $candidate=array_map(static fn(string $role):string=>$event.':'.$role,$roles);
+            sort($candidate,SORT_STRING);
+            if ($keys===$candidate) $valid=true;
+        }
+        self::check($valid);
+        foreach ($progress as $receipt) self::check($sha($receipt));
+        ksort($progress,SORT_STRING);
+        return ['event'=>$event,'scope_sha256'=>$scope,'manifest'=>$row['manifest'],
+            'receipts_sha256'=>hash('sha256',json_encode($progress,JSON_THROW_ON_ERROR)),
+            'count'=>count($progress),'transport_status'=>$progress?'TRANSPORT_ACCEPTED':'NO_NOTICES'];
+    }
+
     /** CAS claims are durable before the call. A crash or uncertain receipt
      * leaves IN_FLIGHT and must be reconciled, never retried automatically. */
     private static function dispatch(PDO $db,string $event,string $scope,string $manifest,array $jobs,Closure $send,?Closure $lookupReceipt):array

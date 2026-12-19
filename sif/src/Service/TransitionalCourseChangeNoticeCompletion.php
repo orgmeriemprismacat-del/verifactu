@@ -23,8 +23,8 @@ final class TransitionalCourseChangeNoticeCompletion
             throw new \LogicException('Owning DEV transactions required');
         $schema=$web->query("SELECT COUNT(*) FROM information_schema.tables
             WHERE table_schema=DATABASE() AND DATABASE()='web_dev' AND ENGINE='InnoDB'
-            AND table_name IN ('inscripcions','intra_course_change_2007','intra_course_change_notice_2007')")->fetchColumn();
-        if ((int)$schema!==3) throw new \LogicException('Transactional WEB terminal schema required');
+            AND table_name IN ('inscripcions','intra_course_change_2007','intra_course_change_notice_2007','intra_course_change_request_2007')")->fetchColumn();
+        if ((int)$schema!==4) throw new \LogicException('Transactional WEB terminal schema required');
         $event=$a['event'];$actor=$a['actor'];$origin=$a['origin'];$destination=$a['destination'];
         $repo=new CourseChangeRepository(new UuidGenerator());
         $row=$repo->findByUuid($sif,$event,true);
@@ -94,16 +94,34 @@ final class TransitionalCourseChangeNoticeCompletion
             return ['status'=>'NOTICE_ACKNOWLEDGED','event'=>$event,'target_id'=>$destination,'web_commit_required'=>false];
         }
         self::assertTerminal($phases[4],$details,$actor);
+        // Save the non-PII causal proof with the final WEB CAS. This is
+        // performed only after the committed SIF terminal has been reread.
+        $request=self::one($web,'SELECT operation_key,input_hash,actor,source_idpag
+            FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$origin]);
+        if ($request['operation_key']!==$a['operation_key']||$request['actor']!==$actor
+            ||$request['input_hash']!==$a['request_input_hash']
+            ||(int)$request['source_idpag']!==$a['baseline'][$origin]['idpag'])
+            throw new DomainException('REVIEW: terminal request changed');
+        $ack=['schema'=>'UC071_PAID_TERMINAL_WEB_V1','event'=>$event,
+            'operation_key'=>$request['operation_key'],'request_input_hash'=>$request['input_hash'],'actor'=>$actor,
+            'origin'=>$origin,'destination'=>$destination,'origin_idpag'=>$a['baseline'][$origin]['idpag'],
+            'destination_idpag'=>$a['baseline'][$destination]['idpag'],
+            'projection_sha256'=>$economic['projection_sha256'],'notice_data_sha256'=>$a['notice_data_sha256'],
+            'proof'=>$details];
         if ($job['phase']!=='COMPLETE') {
-            $q=$web->prepare("UPDATE intra_course_change_2007 SET phase='COMPLETE'
-                WHERE source_id=? AND target_id=? AND request_hash=? AND phase='PAID_MOODLE_ACKNOWLEDGED'");
-            if (!$q->execute([$origin,$destination,$job['request_hash']])||$q->rowCount()!==1)
-                throw new \DomainException('REVIEW: terminal WEB CAS failed');
-            $saved=self::one($web,'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE',[$origin]);
-            if ($saved['phase']!=='COMPLETE') throw new \DomainException('REVIEW: terminal WEB readback absent');
-            TransitionalCourseChangeAcademicClosure::assertJob($a,$saved,true);
-            TransitionalCourseChangeMoodleCheckpoint::assertStored($saved,$moodle,true);
+            $q=$web->prepare("UPDATE intra_course_change_2007 SET phase='COMPLETE',paid_notice_ack=?
+                WHERE source_id=? AND target_id=? AND request_hash=? AND phase='PAID_MOODLE_ACKNOWLEDGED'
+                AND paid_notice_ack IS NULL");
+            if (!$q->execute([json_encode($ack,JSON_THROW_ON_ERROR),$origin,$destination,$job['request_hash']])||$q->rowCount()!==1)
+                throw new DomainException('REVIEW: terminal WEB CAS failed');
         }
+        $saved=self::one($web,'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE',[$origin]);
+        $savedAck=json_decode((string)($saved['paid_notice_ack']??''),true,16,JSON_THROW_ON_ERROR);
+        if ($saved['phase']!=='COMPLETE'||!is_array($savedAck)
+            ||TransitionalCourseChangeAcademicClosure::digest($savedAck)!==TransitionalCourseChangeAcademicClosure::digest($ack))
+            throw new DomainException('REVIEW: terminal WEB readback absent');
+        TransitionalCourseChangeAcademicClosure::assertJob($a,$saved,true);
+        TransitionalCourseChangeMoodleCheckpoint::assertStored($saved,$moodle,true);
         return ['status'=>'COMPLETE','event'=>$event,'target_id'=>$destination,'web_commit_required'=>true];
     }
 

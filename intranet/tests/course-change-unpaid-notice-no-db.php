@@ -17,16 +17,21 @@ foreach (['schema'=>'UC071_TRANSITIONAL_NOTICE_CONTEXT_V1','original_paid_cents'
     try{CanviCursMail::confirmedAmounts($b);}catch(DomainException){$ok=true;}
     if(!$ok)throw new RuntimeException('Unsafe unpaid context');
 }
-$progress=[$event.':alumne'=>str_repeat('c',64)];
+$progress=[];
+foreach (['alumne','inscripcions','resguard-alumne'] as $role)
+    $progress[$event.':'.$role]=hash('sha256',$role);
 $receipt=['event_id'=>$event,'scope_sha256'=>str_repeat('d',64),'manifest'=>str_repeat('e',64),
-    'revision'=>2,'progress'=>json_encode($progress,JSON_THROW_ON_ERROR)];
-$ack=['event'=>$event,'scope_sha256'=>$receipt['scope_sha256'],'manifest'=>$receipt['manifest'],
-    'count'=>1,'receipt_sha256'=>hash('sha256',json_encode($progress,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))];
+    'revision'=>6,'progress'=>json_encode($progress,JSON_THROW_ON_ERROR)];
+$ack=IntranetCourseChangeNotice::terminalReceipt($event,$receipt['scope_sha256'],$receipt);
 if (!Completion::terminalProof($ack,$receipt)) throw new RuntimeException('Receipt rejected');
 foreach (['revision'=>1,'progress'=>json_encode([$event.':alumne'=>'IN_FLIGHT']),'manifest'=>str_repeat('f',64)] as $k=>$v) {
     $b=$receipt;$b[$k]=$v;
     if (Completion::terminalProof($ack,$b)) throw new RuntimeException('Unverified receipt accepted');
 }
+$partial=[$event.':alumne'=>str_repeat('c',64)];
+$b=$receipt;$b['revision']=2;$b['progress']=json_encode($partial,JSON_THROW_ON_ERROR);
+$forged=$ack;$forged['count']=1;$forged['receipts_sha256']=hash('sha256',json_encode($partial,JSON_THROW_ON_ERROR));
+if (Completion::terminalProof($forged,$b)) throw new RuntimeException('Partial batch accepted');
 Completion::assertMoodle(['source_state'=>'0','source_perenne'=>'0'],[],[]);
 $ok=false;try{Completion::assertMoodle(['source_state'=>'1','source_perenne'=>'0'],[],[]);}catch(DomainException){$ok=true;}
 if(!$ok)throw new RuntimeException('Missing original classroom accepted');

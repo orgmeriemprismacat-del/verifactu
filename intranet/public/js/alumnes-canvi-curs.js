@@ -240,7 +240,9 @@
             if(withdrawn) from.append(E('p','alert alert-warning',quote?
                 'Inscripció donada de baixa. Comparació de tarifes sense reactivar-la ni repetir la baixa. Cal verificar l’origen i autoritzar el traspàs a Gestió de devolucions.':
                 'Inscripció donada de baixa sense expedient individual verificable per preparar el canvi.'));
-            if(s.change_progress) from.append(E('p','alert alert-warning',states[s.change_progress]||states.REVIEW));
+            // The new request projection revalidates terminal receipts. Do not
+            // display a conflicting legacy COMPLETE phase beside that result.
+            if(s.change_progress&&!hasRequest()) from.append(E('p','alert alert-warning',states[s.change_progress]||states.REVIEW));
             if(hasRequest()) {
                 const state=confirmation.status;
                 const line=E('p',state==='COMPLETE'?'alert alert-success':'alert alert-info',
