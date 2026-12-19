@@ -17,4 +17,11 @@ $onlyMail=['old_price'=>8000,'old_partial'=>true]+$cmd;
 if (str_contains(IntranetCourseTermsHistory::item('',$onlyMail,$result,'SENT','same'),'Motiu')) {
     throw new RuntimeException('Mail alone is not a price change');
 }
+$reminder=['reminder'=>true,'send'=>true]+$onlyMail;
+$html=IntranetCourseTermsHistory::item('2026-12-19',$reminder,$result,'SENT','same','Gestor <script>');
+if (!str_contains($html,'Recordatori de pagament') || !str_contains($html,'Gestor &lt;script&gt;')
+    || str_contains($html,'Motiu') || str_contains($html,'<script>')) {
+    throw new RuntimeException('Reminder and actor projection');
+}
 echo "Terms history OK\n";
+

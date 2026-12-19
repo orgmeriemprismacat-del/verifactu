@@ -83,11 +83,20 @@ function exercise() {
         var view = $('.v3-money');
         check(view.length === 1 && view.text().includes('Expedient compartit') &&
             view.text().includes('10,00 €') && !view.text().includes('OTHER'), 'scope');
-        pending.shift().d.resolve({ok:true, person:{anchor_enrollment_id:42}, fund_movements:[{ID_INSC_ORIGEN:43,ID_INSC_DESTI:44,IMPORT:'OTHER'}]});
-        check(!view.text().includes('OTHER'), 'movements');
+        var historyRead=pending.shift();
+        check(historyRead.opts.url.endsWith('economic_history') &&
+            JSON.parse(historyRead.opts.data).id==='42' && JSON.parse(historyRead.opts.data).dni==='TEST','scoped history');
+        historyRead.d.resolve({ok:true,id:42,coverage:'SELECTED_DOCUMENTS_AND_MOVEMENTS',
+            documents:[{reference:'DOC <img>',date:'2026-12-19',scope:'document',pending:'12,30'}],
+            movements:[{origin:42,destination:44,amount:'1,10',currency:'EUR'}],
+            payments:[{type:'CHARGE',state:'CONFIRMED',transaction_amount:'1,10',allocations:[{invoice:'DOC',amount:'1,10'}]}],
+            actions:[],fund_movements:[{IMPORT:'OTHER'}]});
+        check(!view.text().includes('OTHER') && view.text().includes('12,30 €') &&
+            view.text().includes('Import de la transacció completa') && !view.find('img').length,'scoped movements and escaping');
         view.find('button').first().click();
         check(!$('.v3-money').length && $('#prisma-personal-pag_observacions').val()==='Acord' &&
-            price.find('textarea').val()==='Descompte' && price.find('input').val()==='80', 'draft');
+            price.find('textarea').val()==='Descompte' && price.find('input').val()==='80' &&
+            $('#prisma-academic-payment .v3-economic-history').text().includes('12,30 €') && !pending.length, 'draft and same history panel');
         $('.v3-refund-panel button').click();
         pending.shift().d.resolve({enabled:false});
         check(!$('.v3-refund-badge').length && !$('.v3-refund-panel').text(), 'permission lost');
@@ -148,7 +157,7 @@ function exercise() {
         document.title = 'PASS V3 DOM';
     } catch (e) { document.title = 'FAIL ' + e.message + ' ' + e.stack; }
 }
-console.log(`<!doctype html><meta charset="utf-8"><meta name="prisma-refund-summary" content="1">
+console.log(`<!doctype html><meta charset="utf-8"><meta name="prisma-refund-summary" content="1"><meta name="prisma-economic-history" content="1">
 <div id="resultats-cerca"><div id="dades-personals"><div><p class="titol-apartat">Dades personals
 <button class="prisma-edit-general">Edita</button></p><button id="mostra-tots-registres">Tots</button></div><div class="apartat">Dades</div></div>
 <div id="observacions-generals"><p class="titol-apartat">Observacions generals <button class="afegir-observacio">+</button></p><div>Cap observació</div></div>

@@ -66,7 +66,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['search', 'personal_fields', 'refund_summary', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            dataType: ['search', 'personal_fields', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -310,6 +310,118 @@
         }
     }
 
+    // Server-projected history. Never associate by IDPAG, sum payments or
+    // use an invoice remainder as enrollment debt in the browser.
+    function economicHistoryPanel(payment) {
+        var id = academicEnrollmentId, student = currentDni, version = academicDetailVersion;
+        var panel = $('<section class="v3-economic-history w-100 text-start my-3"></section>').appendTo(payment);
+        var title = $('<h3 class="h6 mb-1">Pagaments i historial de gestions SIF</h3>').appendTo(panel);
+        var status = $('<p class="small mb-2" role="status"></p>').appendTo(panel);
+        var content = $('<div class="v3-history-content"></div>').appendTo(panel);
+        var button = $('<button type="button" class="btn btn-outline-primary btn-sm">Consulta les gestions SIF</button>').insertAfter(title);
+        var loaded = false, busy = false;
+        function current() {
+            return academicDetailActive && version === academicDetailVersion && academicEnrollmentId === id &&
+                currentDni === student && panel[0].isConnected;
+        }
+        function text(value) { return typeof value === 'string' ? value : ''; }
+        function amount(value, currency) {
+            return typeof value === 'string' && /^-?[0-9]{1,12}(?:,[0-9]{1,2})?$/.test(value) ?
+                value + (currency === 'EUR' ? ' €' : currency ? ' ' + currency : '') : 'Import no acreditat';
+        }
+        function section(label) {
+            var box = $('<div class="v3-history-section"></div>').appendTo(content);
+            box.append($('<h4 class="h6"></h4>').text(label));
+            return $('<ul class="mb-1"></ul>').appendTo(box);
+        }
+        function render(result) {
+            // Validate envelope and row shape; missing/incompatible data is not zero.
+            if (!result || result.ok !== true || result.id !== Number(id) ||
+                result.coverage !== 'SELECTED_DOCUMENTS_AND_MOVEMENTS' ||
+                !['documents','movements','payments','actions'].every(function (key) {
+                    return Array.isArray(result[key]) && result[key].every(function (row) {
+                        return row && typeof row === 'object' && !Array.isArray(row);
+                    });
+                }) || !result.payments.every(function (row) {
+                    return Array.isArray(row.allocations) && row.allocations.every(function (a) {
+                        return a && typeof a === 'object' && !Array.isArray(a);
+                    });
+                })) return false;
+            content.empty();
+            var docs = section('Factures vinculades');
+            result.documents.forEach(function (row) {
+                var state = row.scope === 'document' ?
+                    'Pendent documental SIF: ' + amount(row.pending,'EUR') + ' (no és el deute de la matrícula)' :
+                    row.scope === 'review' ? 'Import en revisió; no acreditat' : 'Import no atribuïble individualment';
+                docs.append($('<li></li>').text([text(row.date),text(row.reference),text(row.state),
+                    text(row.payment_state),state].filter(Boolean).join(' · ')));
+            });
+            if (!result.documents.length) docs.append('<li>No consten documents vinculats a la resposta.</li>');
+            var payments = section('Pagaments i devolucions relacionats');
+            result.payments.forEach(function (row) {
+                var item = $('<li></li>').text([text(row.date),text(row.type),text(row.method),
+                    Number.isSafeInteger(row.idpag) ? 'IDPAG ' + row.idpag : '',text(row.state),
+                    'Import de la transacció completa: ' + amount(row.transaction_amount,'EUR')].filter(Boolean).join(' · '));
+                if (row.allocations.length) {
+                    var allocations = $('<ul></ul>').appendTo(item);
+                    row.allocations.forEach(function (a) {
+                        allocations.append($('<li></li>').text(['Assignació a factura ' + text(a.invoice),
+                            text(a.type),amount(a.amount,'EUR')].filter(Boolean).join(' · ')));
+                    });
+                }
+                payments.append(item);
+            });
+            if (!result.payments.length) payments.append('<li>No consten transaccions vinculades a la resposta.</li>');
+            var moves = section('Moviments entre inscripcions');
+            result.movements.forEach(function (row) {
+                var route = [row.origin,row.destination].map(function (v) {
+                    return Number.isSafeInteger(v) ? String(v) : '—';
+                }).join(' → ');
+                moves.append($('<li></li>').text([text(row.date),text(row.type),route,
+                    amount(row.amount,text(row.currency)),row.linked_reversal === true ? 'Reversió vinculada' : ''].filter(Boolean).join(' · ')));
+            });
+            if (!result.movements.length) moves.append('<li>No consten moviments vinculats a la resposta.</li>');
+            var actions = section('Accions i registres de revisió retornats');
+            result.actions.forEach(function (row) {
+                actions.append($('<li></li>').text([text(row.date),text(row.kind),text(row.action),
+                    text(row.state)].filter(Boolean).join(' · ')));
+            });
+            if (!result.actions.length) actions.append('<li>No consten registres vinculats a la resposta.</li>');
+            status.text('Imports de documents, transaccions i moviments, no d’un saldo ni d’un deute global. L’absència de registres no acredita absència de cobraments o incidències.');
+            return true;
+        }
+        function load() {
+            if (busy || !current() || !button.length) return;
+            loaded = false;
+            busy = true;
+            button.prop('disabled', true);
+            content.empty();
+            status.text('Consultant els pagaments i gestions de la matrícula…');
+            var req = read('economic_history',{id:id,dni:student});
+            economicRequest = req;
+            function unavailable() {
+                if (current() && economicRequest === req) status.text('No s’ha pogut acreditar l’historial SIF. Torna-ho a provar.');
+            }
+            req.done(function (result) {
+                if (!current() || economicRequest !== req) return;
+                loaded = render(result);
+                if (!loaded) unavailable();
+            }).fail(function (_, reason) {
+                if (reason !== 'abort') unavailable();
+            }).always(function () {
+                if (economicRequest === req) economicRequest = null;
+                busy = false;
+                if (current()) button.prop('disabled',false).text('Actualitza les gestions SIF');
+            });
+        }
+        if (!$('meta[name="prisma-economic-history"]').length) {
+            button.remove();
+            button = $();
+            status.text('Consulta de moviments SIF no habilitada en aquest entorn.');
+        } else button.on('click',load);
+        return {panel:panel, load:function () { if (!loaded) load(); }};
+    }
+
     // One Bootstrap shell, two views. The existing scoped reader must succeed first.
     function moneyView(body, nav, payment, direct) {
         if (!payment.find('#prisma-payment-field-pagament').length) {
@@ -317,7 +429,8 @@
             renderRefunds();
             return;
         }
-        var id = academicEnrollmentId, version = academicDetailVersion;
+        var id = academicEnrollmentId;
+        var history = economicHistoryPanel(payment);
         var opener = $('<button type="button" class="btn btn-outline-success v3-wallet">Gestió de diners</button>');
         payment.children('.titol-apartat').after(opener);
         payment.children('.titol-apartat').after('<div class="v3-refund-panel w-100 text-start small" role="status"></div>');
@@ -331,7 +444,6 @@
             var top = body.scrollTop();
             var focus = payment.find(':focus').first();
             var view = $('<section class="v3-money"></section>');
-            var status = $('<p role="status">Consultant els moviments…</p>');
             var back = $('<button type="button" class="btn btn-outline-primary"></button>')
                 .text(direct ? 'Tornar a Consulta alumne' : 'Tornar a Pagament');
             nav.add(payment).addClass('v3-off');
@@ -341,63 +453,19 @@
                 $('<p class="small"></p>').text('Consulta de la matrícula ' + id + '. Els imports WEB no acrediten disponibilitat. L’absència d’avisos no descarta reserves.'),
                 editing ? $('<p class="small">Edició pendent a Pagament. Els imports mostrats són els desats.</p>') : '',
                 payment.find('.alert-warning, a[href^="/alumnes/factura/"]').not('.v3-proposal *').clone(),
-                $('<h3 class="h6 mt-3">Moviments entre inscripcions · SIF</h3>'), status);
+                history.panel);
             body.append(view).scrollTop(0);
             back.trigger('focus');
             back.on('click', function () {
                 if (direct) { closeAcademicDetail(); return; }
-                cancelPending(economicRequest);
-                economicRequest = null;
+                payment.append(history.panel);
                 view.remove();
                 nav.add(payment).removeClass('v3-off');
                 $('#prisma-academic-title').text('Informació de la matrícula');
                 (focus.length ? focus : opener).trigger('focus');
                 body.scrollTop(top);
             });
-            var unavailable = 'No s’han pogut consultar els moviments d’aquesta matrícula.';
-            economicRequest = $.ajax({
-                url: '/ajax/alumnes/sifSituacioEconomica.php', method: 'POST',
-                dataType: 'json', contentType: 'application/json; charset=utf-8',
-                headers: {'X-CSRF-Token': $('meta[name="csrf-token-alumnes-lifecycle"]').attr('content') || ''},
-                data: JSON.stringify({id_insc: Number(id)})
-            }).done(function (result) {
-                if (!view[0].isConnected || version !== academicDetailVersion || academicEnrollmentId !== id) return;
-                if (!result || result.ok !== true || result.resolution === 'FEATURE_DISABLED' || !result.person || String(result.person.anchor_enrollment_id) !== id || !Array.isArray(result.fund_movements)) {
-                    status.text(unavailable);
-                    return;
-                }
-                var list = $('<ul></ul>');
-                var transactions = new Set();
-                result.fund_movements.forEach(function (row) {
-                    if (!row || (String(row.ID_INSC_ORIGEN) !== id && String(row.ID_INSC_DESTI) !== id)) return;
-                    if (typeof row.UUID_PAYMENT === 'string') transactions.add(row.UUID_PAYMENT);
-                    list.append($('<li></li>').text([row.CREATED_AT, row.MOVEMENT_TYPE, row.ID_INSC_ORIGEN + ' → ' + row.ID_INSC_DESTI, row.IMPORT].join(' · ')));
-                });
-                status.text(list.children().length ? '' : 'Cap moviment relacionat a la resposta del SIF.');
-                view.append(list);
-                // Payment amounts are the whole transaction, not its selected
-                // enrollment allocation. Link only by an explicit returned movement UUID.
-                view.append($('<h3 class="h6 mt-3"></h3>').text('Cobraments i devolucions relacionats'));
-                var payments = $('<ul></ul>');
-                if (Array.isArray(result.payments)) result.payments.forEach(function (row) {
-                    if (!row || !transactions.has(row.UUID_PAYMENT)) return;
-                    payments.append($('<li></li>').text([row.DATA_MOVIMENT, row.TIPUS_MOVIMENT,
-                        row.METODE, row.IDPAG != null ? 'IDPAG ' + row.IDPAG : '',
-                        row.IMPORT != null ? row.IMPORT + ' €' : 'Import no disponible', row.ESTAT].filter(Boolean).join(' · ')));
-                });
-                view.append(payments.children().length ? payments :
-                    $('<p class="small"></p>').text('No consten transaccions vinculades als moviments retornats. Això no acredita absència de cobraments.'));
-                if (payments.children().length) view.append($('<p class="small text-muted"></p>')
-                    .text('Import de la transacció completa; no s’atribueix automàticament a aquesta matrícula.'));
-                // The aggregate is returned for the authorized person scope,
-                // including shared documents. Never treat it as enrollment debt.
-                if (result.summary && result.summary.invoice_outstanding_total != null) {
-                    view.append($('<p class="small"></p>').text('Pendent de factures del conjunt SIF autoritzat · ' +
-                        result.summary.invoice_outstanding_total + ' € (no és el deute de la matrícula).'));
-                }
-            }).fail(function (_, reason) {
-                if (reason !== 'abort' && view[0].isConnected && version === academicDetailVersion) status.text(unavailable);
-            });
+            history.load();
         });
         if (direct) opener.trigger('click');
     }

@@ -9,9 +9,9 @@ const page = read('app/pages/alumnes-mostrar-alumne.php');
 const academic = read('app/IntranetEnrollmentAcademicReader.php');
 const payments = read('app/IntranetEnrollmentPaymentReader.php');
 new Function(js);
-assert(page.includes('alumnes-mostrar-alumne.css?ver=qa-20261219-03'));
+assert(page.includes('alumnes-mostrar-alumne.css?ver=qa-20261219-04'));
 for (const name of ['consulta-pagament-v3.js', 'alumnes-mostrar-alumne.js'])
-    assert(page.includes(name + '?ver=qa-20261219-03'));
+    assert(page.includes(name + '?ver=qa-20261219-04'));
 for (const id of ['prisma-academic-course','prisma-academic-enrollment','DATA INSC','GENERAT','CERTIFICAT'])
     assert(academic.includes(id) && (id === 'CERTIFICAT' || js.includes(id)));
 for (const key of ['A_PAGAR','PAGAMENT','FRACCIONAT'])
@@ -19,7 +19,8 @@ for (const key of ['A_PAGAR','PAGAMENT','FRACCIONAT'])
 for (const hook of ['#mostra-cerca-avancada','#eliminar-filtres','#mostra-tots-registres','.prisma-enrollment-kind','.cns-factura','.cns-certificat','prisma:alumne:loaded','personal_save'])
     assert(js.includes(hook));
 const presentation = js.slice(js.indexOf('function decorateStudent'), js.indexOf('function enableVisibleEditors'));
-assert(presentation.includes('result.fund_movements'));
+assert(presentation.includes('result.movements') && presentation.includes("read('economic_history',{id:id,dni:student})"));
+assert(!presentation.includes('invoice_outstanding_total') && !presentation.includes('result.fund_movements'));
 assert(!/\bwrite\(|credit_balance|registerPayment|issueInvoice/.test(presentation));
 assert(css.includes('.v3-off') && css.includes('.v3-rows[hidden]'));
 console.log('Consulta alumne V3: static contracts OK');

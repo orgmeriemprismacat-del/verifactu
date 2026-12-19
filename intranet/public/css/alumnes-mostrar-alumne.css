@@ -391,3 +391,13 @@
 }
 #prisma-modal-academic-enrollment .payer-v2-link button { white-space:normal; }
 #prisma-modal-academic-enrollment .payer-v2-link a { overflow-wrap:anywhere; margin:.25rem 0 .5rem; }
+
+/* Scoped history: one panel moves between payment and money views. */
+#prisma-modal-academic-enrollment .v3-economic-history {
+    border:1px solid #dae6ee; border-radius:.5rem; padding:.75rem;
+    overflow-wrap:anywhere; min-width:0;
+}
+#prisma-modal-academic-enrollment .v3-history-section { margin-top:.75rem; }
+#prisma-modal-academic-enrollment .v3-history-section ul { padding-left:1.4rem; }
+#prisma-modal-academic-enrollment .v3-history-section li { margin-bottom:.25rem; }
+#prisma-modal-academic-enrollment .v3-economic-history button { margin:.25rem 0 .5rem; white-space:normal; }

@@ -62,7 +62,7 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'refund_summary', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context'];
     $postActions = ['add_note', 'hide_note', 'personal_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
@@ -80,6 +80,13 @@ try {
         // Read-only POST: CSRF yes, but do NOT require WRITE authorization.
         require_once $root . '/app/IntranetMutationCsrf.php';
         IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
+    }
+    if ($action === 'economic_history') {
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['id','dni'])) throw new RuntimeException('Consulta invàlida',422);
+        require_once $root.'/app/IntranetEnrollmentEconomicHistory.php';
+        $renderJson(IntranetEnrollmentEconomicHistory::read($user,$positiveId($input['id']),$studentId($input['dni'])));
+        return;
     }
     if ($action === 'refund_summary') {
         $input = $body(1000);
@@ -489,3 +496,4 @@ try {
         . ' class=' . get_class($error) . ' status=' . $status);
     $fail($status, $status >= 500 ? 'Consulta d’alumne temporalment no disponible' : $error->getMessage());
 }
+
