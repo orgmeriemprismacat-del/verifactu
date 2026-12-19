@@ -7,22 +7,22 @@ final class IntranetEnrollmentKindReader
     private const MAX_MEMBERS = 500;
     public const ROOT_SQL = 'SELECT ID, DNI, NOM, COGNOMS, ANY, MES, CURS, Grup, TIPUS_INSC, IDPAG,
         `INSC CURS` AS ESTAT, LEFT(OBSERVACIONS, 2000) AS MARKERS
-        FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
+        FROM inscripcions WHERE ID = ? AND BINARY DNI = BINARY ? LIMIT 2';
     public const MEMBERS_SQL = 'SELECT m.ID, m.DNI, m.NOM, m.COGNOMS, m.CORREU, m.ANY, m.MES, m.CURS,
         m.Grup, m.TIPUS_INSC, m.IDPAG, m.`INSC CURS` AS ESTAT, LEFT(m.OBSERVACIONS, 2000) AS MARKERS,
         c.NOM_CURS AS TITOL, c.HORES
         FROM inscripcions i INNER JOIN inscripcions m ON m.IDPAG = i.IDPAG
         LEFT JOIN curs c ON c.ID_CURS = CONCAT(m.ANY, m.CURS, m.MES)
-        WHERE i.ID = ? AND i.DNI = ? AND i.IDPAG = ? AND i.TIPUS_INSC = ? AND i.IDPAG > 0
+        WHERE i.ID = ? AND BINARY i.DNI = BINARY ? AND i.IDPAG = ? AND i.TIPUS_INSC = ? AND i.IDPAG > 0
         ORDER BY m.ID LIMIT 501';
     public const RESPONSIBLE_SQL = 'SELECT r.NOM, r.COGNOMS, r.DNI, r.CORREU
         FROM inscripcions i INNER JOIN respGrups r ON r.IDPAG = i.IDPAG
-        WHERE i.ID = ? AND i.DNI = ? AND i.IDPAG = ? AND i.TIPUS_INSC = \'G\' AND i.IDPAG > 0 LIMIT 2';
+        WHERE i.ID = ? AND BINARY i.DNI = BINARY ? AND i.IDPAG = ? AND i.TIPUS_INSC = \'G\' AND i.IDPAG > 0 LIMIT 2';
     public const GIFT_SQL = 'SELECT r.ID AS GIFT_ID, r.ORIGEN, r.DESTI, r.NOM_CURS, r.CCURS,
         CASE WHEN CHAR_LENGTH(r.CODI) >= 8 THEN RIGHT(r.CODI, 4) ELSE NULL END AS CODE_SUFFIX,
         SHA2(CAST(r.CODI AS BINARY), 256) AS CODE_SNAPSHOT
         FROM inscripcions i INNER JOIN regal r ON r.USAT = i.ID
-        WHERE i.ID = ? AND i.DNI = ? AND i.TIPUS_INSC IN (\'I\', \'R\') LIMIT 2';
+        WHERE i.ID = ? AND BINARY i.DNI = BINARY ? AND i.TIPUS_INSC IN (\'I\', \'R\') LIMIT 2';
 
     private static function rows(LegacyConnexioWeb $db, string $sql, string $types, array $params): array
     {
@@ -91,6 +91,8 @@ final class IntranetEnrollmentKindReader
             if ($id === (string) $root['ID']) {
                 if ((string) ($m['DNI'] ?? '') !== (string) ($root['DNI'] ?? '')
                     || self::edition($m) !== self::edition($root)
+                    || (string)($m['Grup'] ?? '') !== (string)($root['Grup'] ?? '')
+                    || (string)($m['MARKERS'] ?? '') !== (string)($root['MARKERS'] ?? '')
                     || (string) ($m['ESTAT'] ?? '') !== (string) ($root['ESTAT'] ?? '')) self::conflict();
                 $rootFound = true;
             }
@@ -99,6 +101,9 @@ final class IntranetEnrollmentKindReader
                 if ((string) ($m['DNI'] ?? '') !== (string) ($root['DNI'] ?? '')) self::conflict();
                 // Technical marker corroborates membership, not authorization.
                 preg_match_all('/(?:^|\s)PACK\|([1-9][0-9]*)(?=\s|$)/', (string) ($m['MARKERS'] ?? ''), $matches);
+                // Missing markers are common in legacy rows; do not treat them
+                // as explicit commercial provenance. A partial set is only
+                // an administrative association, not a reconciled purchase.
                 foreach ($matches[1] as $packId) $packIds[$packId] = true;
                 if (count($packIds) > 1) self::conflict();
             } else {
@@ -262,7 +267,7 @@ final class IntranetEnrollmentKindReader
                         $m['TITOL'] ?? 'Nom del curs no disponible', self::state($m['ESTAT'] ?? '')]);
                 }
                 $html .= self::table('Cursos relacionats amb el pack', ['Any', 'Mes', 'Curs', 'Aula', 'Nom curs', 'Estat'], $courses);
-                $html .= '<p class="small text-muted">Inscripcions associades, inclòs l’històric; no és el catàleg actual del pack.</p>';
+                $html .= '<p class="small text-muted">Inscripcions WEB associades per IDPAG, inclòs l’històric; no és el catàleg actual del pack ni acredita l’atribució dels cobraments.</p>';
             }
         } elseif ($kind === 'G') {
             $html .= self::table('Dades de la persona responsable', ['Nom', 'Cognoms', 'DNI', 'Correu'],
@@ -271,14 +276,23 @@ final class IntranetEnrollmentKindReader
             $html .= self::table('Dades del curs', ['Any', 'Mes', 'Curs', 'Nom curs', 'Hores'],
                 [array_merge(self::edition($course), [$course['TITOL'] ?? 'Nom del curs no disponible', $course['HORES'] ?? ''])]);
             $active = [];
+            $historical = [];
             foreach ($members as $m) {
-                if (in_array((string) ($m['ESTAT'] ?? ''), ['0', '1', 'M'], true)) $active[] = self::person($m);
+                $state = (string)($m['ESTAT'] ?? '');
+                if (in_array($state, ['0','1','M'], true)) $active[] = self::person($m);
+                else $historical[self::state($state)] = ($historical[self::state($state)] ?? 0)+1;
             }
             $html .= self::table('Alumnes del grup', ['Nom', 'Cognoms', 'DNI', 'Correu'], $active);
             $html .= '<p class="small text-muted">Participants amb estat actiu segons el WEB (0, 1, M). Les baixes i els canvis no s’inclouen.</p>';
+            if ($historical !== []) {
+                $states = [];
+                foreach ($historical as $label=>$total) $states[] = [$label,$total];
+                $html .= self::table('Històric del grup (sense dades personals)', ['Estat','Inscripcions'], $states);
+            }
+            $html .= '<p class="small text-muted">La relació administrativa WEB no acredita titularitat ni repartiment dels cobraments.</p>';
         } else {
             throw new RuntimeException('Tipus d’inscripció no disponible', 409);
         }
-        return $html . '<p class="small text-muted border rounded p-2 w-100">Informació no econòmica del WEB. Les observacions de pagament i la informació fiscal estan pendents d’adaptació al nou circuit.</p></div>';
+        return $html . '<p class="small text-muted border rounded p-2 w-100">Informació administrativa. Consulta els pagaments i documents de la matrícula a l’apartat Pagament; aquest resum no acredita imports ni titularitat.</p></div>';
     }
 }

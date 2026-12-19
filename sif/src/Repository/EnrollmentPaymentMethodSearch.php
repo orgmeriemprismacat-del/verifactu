@@ -210,15 +210,47 @@ final class EnrollmentPaymentMethodSearch
             WHERE " . $methodPredicate . $confirmed . "
               AND m.ID_INSC_DESTI>0
               AND m.MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION')
-              AND NOT EXISTS (SELECT 1 FROM payment_allocation a
+              AND (NOT EXISTS (SELECT 1 FROM payment_allocation a
                 WHERE a.UUID_PAYMENT=p.UUID_PAYMENT AND a.UUID_FACTURA=m.UUID_FACTURA
-                  AND a.IMPORT_ASSIGNAT>0)" . $lotScope . ' LIMIT 1';
+                  AND a.IMPORT_ASSIGNAT>0)
+                OR m.IMPORT<=0 OR COALESCE(m.ID_INSC_ORIGEN,0)<>0
+                OR (p.TIPUS_MOVIMENT='CHARGE' AND m.MOVEMENT_TYPE<>'EXTERNAL_ALLOCATION')
+                OR (p.TIPUS_MOVIMENT='COMPENSATION' AND m.MOVEMENT_TYPE<>'COMPENSATION_ALLOCATION')
+                OR NOT EXISTS (SELECT 1 FROM factura_linia fl
+                    WHERE fl.ID=m.ID_FACTURA_LINIA AND fl.UUID_FACTURA=m.UUID_FACTURA
+                      AND ((fl.SOURCE_TYPE='INSCRIPCIO' AND fl.SOURCE_ID=m.ID_INSC_DESTI)
+                        OR EXISTS (SELECT 1 FROM fact_rels lr WHERE lr.UUID_FACTURA=m.UUID_FACTURA
+                            AND lr.ID_FACTURA_LINIA=fl.ID AND lr.SOURCE_TYPE='INSCRIPCIO'
+                            AND lr.SOURCE_ID=m.ID_INSC_DESTI))))" . $lotScope . ' LIMIT 1';
         if (self::rows($sif,$orphanSql,$orphanParams)!==[])
-            throw new \DomainException('Orphan enrollment payment attribution');
+            throw new \DomainException('Invalid or orphan enrollment payment attribution');
 
+        // IDPAG is solely a diagnostic clue: positive invoice allocations
+        // without complete destination-specific funding evidence (including
+        // commercial PACK/GRUP-only documents) must not disappear as no match.
         $missing=" FROM payment_transaction p WHERE " . $methodPredicate . $confirmed . "
-            AND p.IDPAG>0 AND NOT EXISTS (SELECT 1 FROM payment_allocation a
-                WHERE a.UUID_PAYMENT=p.UUID_PAYMENT AND a.IMPORT_ASSIGNAT>0)";
+            AND p.IDPAG>0 AND (
+                COALESCE((SELECT SUM(a.IMPORT_ASSIGNAT) FROM payment_allocation a
+                    WHERE a.UUID_PAYMENT=p.UUID_PAYMENT),0)<>p.IMPORT
+                OR EXISTS (SELECT 1 FROM payment_allocation a
+                    WHERE a.UUID_PAYMENT=p.UUID_PAYMENT AND a.IMPORT_ASSIGNAT<=0)
+                OR EXISTS (SELECT 1 FROM payment_allocation a
+                    WHERE a.UUID_PAYMENT=p.UUID_PAYMENT AND a.IMPORT_ASSIGNAT>0
+                    AND COALESCE((SELECT SUM(m.IMPORT) FROM enrollment_fund_movement m
+                        WHERE m.UUID_PAYMENT=p.UUID_PAYMENT AND m.UUID_FACTURA=a.UUID_FACTURA
+                          AND m.ID_INSC_DESTI>0 AND m.IMPORT>0
+                          AND COALESCE(m.ID_INSC_ORIGEN,0)=0
+                          AND ((p.TIPUS_MOVIMENT='CHARGE' AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION')
+                            OR (p.TIPUS_MOVIMENT='COMPENSATION' AND m.MOVEMENT_TYPE='COMPENSATION_ALLOCATION'))
+                          AND EXISTS (SELECT 1 FROM factura_linia fl
+                            WHERE fl.ID=m.ID_FACTURA_LINIA AND fl.UUID_FACTURA=m.UUID_FACTURA
+                              AND ((fl.SOURCE_TYPE='INSCRIPCIO' AND fl.SOURCE_ID=m.ID_INSC_DESTI)
+                                OR EXISTS (SELECT 1 FROM fact_rels lr WHERE lr.UUID_FACTURA=m.UUID_FACTURA
+                                  AND lr.ID_FACTURA_LINIA=fl.ID AND lr.SOURCE_TYPE='INSCRIPCIO'
+                                  AND lr.SOURCE_ID=m.ID_INSC_DESTI)))),0)
+                        <> (SELECT SUM(a2.IMPORT_ASSIGNAT) FROM payment_allocation a2
+                            WHERE a2.UUID_PAYMENT=p.UUID_PAYMENT AND a2.UUID_FACTURA=a.UUID_FACTURA))
+            )";
         if ($scope!==null) {
             $groups=self::rows($web,'SELECT DISTINCT IDPAG AS group_id FROM inscripcions
                 WHERE IDPAG>0 AND ID IN (' . self::marks(count($scope)) . ')',$scope);
@@ -226,7 +258,7 @@ final class EnrollmentPaymentMethodSearch
             foreach ($groups as $group) $ids[]=self::positiveId($group['group_id']??null);
             if ($ids!==[] && self::rows($sif,'SELECT 1 AS unresolved' . $missing
                 . ' AND p.IDPAG IN (' . self::marks(count($ids)) . ') LIMIT 1',[...$params,...$ids])!==[])
-                throw new \DomainException('Confirmed receipt without invoice allocation requires reconciliation');
+                throw new \DomainException('Confirmed receipt without attributable allocation requires reconciliation');
             return;
         }
 
@@ -242,7 +274,7 @@ final class EnrollmentPaymentMethodSearch
             if ($ids===[]) break;
             if (self::rows($web,'SELECT 1 AS unresolved FROM inscripcions
                 WHERE IDPAG IN (' . self::marks(count($ids)) . ') LIMIT 1',$ids)!==[])
-                throw new \DomainException('Confirmed receipt without invoice allocation requires reconciliation');
+                throw new \DomainException('Confirmed receipt without attributable allocation requires reconciliation');
             $next=max($ids);
             if ($next<=$cursor) throw new \RuntimeException('Invalid unresolved receipt cursor');
             $cursor=$next;
@@ -440,7 +472,8 @@ final class EnrollmentPaymentMethodSearch
                 }
                 // Absence of SIF identity is not sufficient. Require
                 // original matching WEB links and no VeriFactu/unknown state.
-                if ((int)$row['links'] < 1 || (int)$row['links'] !== (int)$row['old_links']) {
+                if ((int)$row['group_enrollments'] !== 1 || (int)$row['links'] < 1
+                    || (int)$row['links'] !== (int)$row['old_links']) {
                     throw new \DomainException('Unresolved original WEB payment evidence');
                 }
                 $matches[self::positiveId($row['enrollment_id'])] = true;

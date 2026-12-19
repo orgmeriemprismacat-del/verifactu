@@ -66,7 +66,7 @@ $check(IntranetAcademicCertificateService::appendJournal('', 'PAPER', $day) ===
 $check(IntranetAcademicCertificateService::appendJournal('19/11/2026 (D)', 'APROFITAMENT', $day) ===
     '19/11/2026 (D) - 20/11/2026 (A)', 'append without losing original audit');
 $check(IntranetAcademicCertificateService::appendJournal(' 19/11/2026 (D) ', 'INSCRIT', $day) ===
-    '19/11/2026 (D) - 20/11/2026 (I)', 'trim legacy note before appending');
+    ' 19/11/2026 (D)  - 20/11/2026 (I)', 'preserve legacy note bytes before appending');
 $check(mb_strlen(IntranetAcademicCertificateService::appendJournal(
     str_repeat('x', 133), 'PAPER', $day
 ), 'UTF-8') === 150, 'allow exactly max 150 characters from the WEB schema');
@@ -82,4 +82,8 @@ try {
 } catch (RuntimeException $error) {
     $check($error->getCode() === 422, 'no OBS CERT journal for envelope');
 }
+$check(!IntranetAcademicCertificateService::eligible(array_replace($row,['apagar'=>null]), 'PAPER'), 'unknown amount is not zero');
+$check(IntranetAcademicCertificateService::sameCertificateContext($row + ['observacio_certificat'=>'old'], $row + ['observacio_certificat'=>'new']), 'concurrent journal append does not invalidate identity');
+$check(!IntranetAcademicCertificateService::sameCertificateContext($row, array_replace($row,['dni'=>'12345678Z'])), 'changed identity invalidates rendered certificate');
+$check(!IntranetAcademicCertificateService::sameCertificateContext($row, array_replace($row,['certificat'=>'NO APROVAT'])), 'changed certificate result invalidates rendered certificate');
 echo 'ACADEMIC CERTIFICATE PURE: ' . $checks . ' PASS / 0 FAIL (no BD, PDF, hosting)' . PHP_EOL;

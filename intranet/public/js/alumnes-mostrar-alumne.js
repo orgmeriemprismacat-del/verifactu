@@ -582,6 +582,19 @@
             mountReminder(body.find('#prisma-academic-payment'));
         }
         $('#dades-personals .editar-apartat').remove();
+        if (canEdit) {
+            [['#dades-personals','general'],['#prisma-academic-enrollment','enrollment']].forEach(function (item) {
+                var section=$(item[0]);
+                if (section.length && !section.find('.prisma-identity-preview-open').length) {
+                    section.append($('<button type="button" class="btn btn-outline-secondary btn-sm prisma-identity-preview-open"></button>')
+                        .attr('data-scope',item[1])
+                        .prop('disabled',!$('meta[name="prisma-identity-preview"]').length)
+                        .text($('meta[name="prisma-identity-preview"]').length
+                            ? 'Revisa DNI i correu acadèmic' : 'Edició de DNI i correu pendent de coordinació PAY'));
+                }
+            });
+        }
+        $('.prisma-identity-preview-open').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('.prisma-course-change-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('.prisma-cancellation-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
@@ -609,7 +622,7 @@
     var refreshOnClose = false;
     var economicRequest = null;
     function mutationBusy() {
-        return personalSaveInFlight || noteMutationInFlight || modalMutationInFlight;
+        return personalSaveInFlight || noteMutationInFlight || modalMutationInFlight || certificateDownloadInFlight === true;
     }
     function navigationAllowed() {
         if (personalEditor && personalEditor.termsUncertain) {
@@ -650,9 +663,9 @@
         personalReadRequest = null;
         if (previous) {
             previous.section.find('.prisma-personal-original').removeClass('prisma-personal-original').show();
-            previous.section.find('.prisma-personal-control, .v3-proposal, #prisma-personal-editor-actions').remove();
+            previous.section.find('.prisma-personal-control, .v3-proposal, #prisma-personal-editor-actions, .prisma-identity-preview-editor').remove();
         }
-        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').toggle(canEdit && !personalSaveInFlight);
+        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open, .prisma-identity-preview-open').toggle(canEdit && !personalSaveInFlight);
     }
     function mountTerms(context, fields) {
         var section = context.section;
@@ -771,9 +784,85 @@
                 academicEnrollmentId === context.id && academicDetailVersion === context.academicVersion));
     }
     function personalStatus(message, error) {
+        if(personalEditor && personalEditor.identityPreview) {
+            personalEditor.section.find('.prisma-identity-preview-editor [role="status"]').text(message).toggleClass('text-danger',!!error);
+            return;
+        }
         $('#prisma-personal-editor-status').text(message).toggleClass('text-danger', !!error);
     }
+    function startIdentityPreview(scope) {
+        if (!canEdit || !currentDni || personalEditor || mutationBusy() ||
+            !$('meta[name="prisma-identity-preview"]').length ||
+            ['general','enrollment'].indexOf(scope) === -1) return;
+        if (String($('#consulta-alumne-note-text').val() || '').trim()) {
+            notice('Acaba l’observació general abans de continuar.',true); return;
+        }
+        if (scope === 'general') expandProfileSection('dades-personals');
+        var id = scope === 'general' ? String($('#dades-personals #id-cercat').text() || '').trim() : academicEnrollmentId;
+        if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id)>2147483647 ||
+            (scope === 'enrollment' && !academicDetailActive)) return;
+        var section=$(scope==='general'?'#dades-personals':'#prisma-academic-enrollment');
+        var context={scope:scope,id:id,dni:currentDni,navigation:navigationVersion,
+            academicVersion:academicDetailVersion,section:section,identityPreview:true,fields:[]};
+        personalEditor=context;
+        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open, .prisma-identity-preview-open').hide();
+        var panel=$('<section class="prisma-identity-preview-editor border rounded w-100 p-3 text-start"></section>');
+        var status=$('<p role="status" aria-live="polite"></p>').text('Carregant la identitat acadèmica…');
+        var form=$('<div></div>');
+        var cancel=$('<button type="button" class="btn btn-secondary btn-sm"></button>').text('Tanca la revisió');
+        panel.append($('<h3 class="h6"></h3>').text('Revisió de la identitat acadèmica'),
+            $('<p class="small"></p>').text('Previsualització sense desament. No modifica el contacte PAY, les factures o les altres matrícules.'),
+            status,form,cancel);
+        section.append(panel);
+        cancel.on('click',function(){ if(personalContextCurrent(context)) clearPersonalEditor(); });
+        function current(){return personalContextCurrent(context);}
+        function report(message){if(current())status.text(message);}
+        personalReadRequest=read('identity_fields',{scope:scope,id:id,dni:context.dni})
+            .done(function(result){
+                if (!current()) return;
+                if (!result || result.ok!==true || result.id!==id || result.scope!==scope ||
+                    result.can_save!==false || !result.current || !result.limits ||
+                    typeof result.current.dni!=='string' || (result.current.correu!==null && typeof result.current.correu!=='string')) {
+                    report('No es pot acreditar la identitat de la matrícula.'); return;
+                }
+                var expected=result.current;
+                function field(label,value,max,disabled){
+                    var wrap=$('<label class="d-block mb-2"></label>').text(label);
+                    var control=$('<input type="text" class="form-control" autocomplete="off">')
+                        .val(value===null?'':value).attr('maxlength',max).prop('disabled',disabled);
+                    wrap.append(control);form.append(wrap);return control;
+                }
+                var dniInput=field('DNI / document acadèmic',expected.dni,result.limits.dni,result.document_editable!==true);
+                var emailInput=field('Correu acadèmic',expected.correu,result.limits.correu,false);
+                var reason=field('Motiu de la correcció', '',255,false);
+                var check=$('<button type="button" class="btn btn-outline-primary btn-sm mb-3"></button>').text('Comprova la proposta');
+                form.append(check);
+                report('El desament està bloquejat fins que es pugui coordinar la identitat WEB/SIF i els accessos PAY.');
+                check.on('click',function(){
+                    if(!current()||check.prop('disabled'))return;
+                    var email=String(emailInput.val()||'');
+                    var proposal={dni:String(dniInput.val()||''),correu:email===''&&expected.correu===null?null:email};
+                    check.prop('disabled',true);form.find('input').prop('readonly',true);
+                    report('Comprovant la proposta al servidor…');
+                    personalReadRequest=read('identity_preview',{scope:scope,id:id,dni:context.dni,expected:expected,proposed:proposal,reason:String(reason.val()||'')})
+                        .done(function(reply){
+                            if(!current())return;
+                            if(!reply||reply.ok!==true||reply.id!==id||reply.scope!==scope||reply.can_save!==false||!Array.isArray(reply.blockers)){
+                                report('No s’ha pogut verificar la proposta.');return;
+                            }
+                            var labels={DOCUMENT_DESTI_EXISTENT:'El document ja consta en una altra matrícula.',
+                                HISTORIC_IDENTITAT_COMPARTIT:'Hi ha altres matrícules amb el document actual.',
+                                TIPUS_REQUEREIX_CONCILIACIO:'El tipus de matrícula requereix conciliació.',
+                                IDPAG_COMPARTIT_O_INCONSISTENT:'IDPAG compartit o inconsistent.',
+                                PAY_I_AUDITORIA_PENDENTS:'Coordinació PAY i auditoria durable pendents.'};
+                            report('Proposta revisada. No s’ha desat cap canvi. '+reply.blockers.map(function(b){return labels[b]||'Revisió addicional necessària.';}).join(' '));
+                        }).fail(function(xhr,state){if(state!=='abort')report(errorMessage(xhr,'No s’ha pogut revisar la identitat.'));})
+                        .always(function(){if(current()){check.prop('disabled',false);form.find('input').prop('readonly',false);}});
+                });
+            }).fail(function(xhr,state){if(state!=='abort')report(errorMessage(xhr,'No es pot consultar la identitat.'));});
+    }
     function startPersonalEdit(scope) {
+        if (mutationBusy()) return;
         if (scope !== 'payment' && (noteMutationInFlight || String($('#consulta-alumne-note-text').val() || '').trim())) {
             notice('Acaba l’observació general abans de modificar la fitxa.', true);
             return;
@@ -918,6 +1007,14 @@
         }
     }
     function openAcademicDetail(id, kindOnly, initial, receipt, cancellationOnly) {
+        function showKindNavigation(body) {
+            if (!kindOnly) return;
+            body.append($('<button type="button" class="btn btn-outline-primary mt-2"></button>')
+                .text('Consulta la matrícula seleccionada').on('click',function(){
+                    if(academicDetailActive && version===academicDetailVersion && navigation===navigationVersion && currentDni===dni)
+                        openAcademicDetail(id,false,'payment');
+                }));
+        }
         function showReceipt(body) {
             if (!receipt) return;
             $('<p role="status" class="alert"></p>').addClass(receipt.review ? 'alert-warning' : 'alert-success')
@@ -972,6 +1069,7 @@
                 if (!academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
                 $body.html(html);
+                showKindNavigation($body);
                 if (!kindOnly && !cancellationOnly) academicTabs($body, initial);
                 showReceipt($body);
                 // #2007: the original row can hide the change icon after withdrawal.
@@ -1014,8 +1112,8 @@
                         $kind.attr('data-gift-original-individual', $kind.hasClass('lightBlue') ? '1' : '0');
                         var giftTitle = verifiedGift ? 'Inscripció REGAL verificada al SIF'
                             : 'Inscripció REGAL amb vincle WEB verificat (sense dret SIF localitzat)';
-                        $kind.removeClass('lightBlue').addClass('lightGreen')
-                            .attr('title', giftTitle)
+                        if (verifiedGift) $kind.removeClass('lightBlue').addClass('lightGreen');
+                        $kind.attr('title', giftTitle)
                             .attr('aria-label', giftTitle + ': consulta la informació');
                         $kind.find('i').removeClass('material-icons').addClass('fas fa-gift').text('');
                     }
@@ -1025,6 +1123,12 @@
                 if (status === 'abort' || !academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
                 $body.text(errorMessage(xhr, 'No s’ha pogut carregar la informació de la matrícula.'));
+                $body.append($('<button type="button" class="btn btn-outline-primary mt-3"></button>')
+                    .text('Torna-ho a provar').on('click',function(){
+                        if(academicDetailActive && version===academicDetailVersion && navigation===navigationVersion && currentDni===dni)
+                            openAcademicDetail(id,kindOnly,initial,receipt,cancellationOnly);
+                    }));
+                showKindNavigation($body);
                 showReceipt($body);
             });
     }
@@ -1216,6 +1320,8 @@
         certificatePreviewVersion += 1;
         cancelPending(certificatePreviewRequest);
         certificate = null;
+        var certModal=certificateModal();
+        if(certModal.length && window.bootstrap && window.bootstrap.Modal) window.bootstrap.Modal.getOrCreateInstance(certModal[0]).hide();
         $('#resultats-cerca').empty().hide();
     }
     function showStudent(dni, expectedVersion, successMessage, resume) {
@@ -1361,11 +1467,13 @@
             .text(message || '').toggleClass('text-danger', !!error);
     }
     function certificateFormat(type) {
-        if (!certificate) return;
+        if (!certificate || certificateDownloadInFlight) return;
         if (!['DIGITAL', 'PAPER', 'SOBRE', 'INSCRIT'].includes(type)) return;
         if (certificate.kind === 'INSCRIT' && type !== 'INSCRIT') return;
         if (certificate.kind !== 'INSCRIT' && type === 'INSCRIT') return;
         certificate.type = type;
+        certificate.ready = false;
+        syncCertificateDownload();
         certificateModal().find('.boto-certificat')
             .toggleClass('marcat', false)
             .filter('[data-tipus="' + type + '"]').addClass('marcat');
@@ -1381,12 +1489,17 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            data: JSON.stringify({id_insc: String(certificate.id), tipus: type}),
+            data: JSON.stringify({id_insc: String(certificate.id), tipus: type, dni: certificate.dni}),
             dataType: 'html',
             cache: false
         }).done(function (html) {
             if (current !== certificatePreviewVersion || !certificate ||
-                certificate.type !== type) return;
+                certificate.type !== type || certificate.dni !== currentDni || certificate.navigation !== navigationVersion) return;
+            if (typeof html !== 'string' || !html.trim()) {
+                certificateStatus('No s’ha rebut una previsualització vàlida.',true); return;
+            }
+            certificate.ready = true;
+            syncCertificateDownload();
             certificateModal().find('#prisma-certificate-preview').html(html);
             certificateStatus('', false);
         }).fail(function (xhr, state) {
@@ -1394,7 +1507,14 @@
             certificateStatus(errorMessage(xhr, 'No s’ha pogut previsualitzar aquest certificat.'), true);
         });
     }
+    function syncCertificateDownload() {
+        var enabled=!!certificate && certificate.ready && canEdit && !certificateDownloadInFlight;
+        certificateModal().find('.download-certificat').toggle(canEdit)
+            .toggleClass('disabled',!enabled).attr('aria-disabled',enabled?'false':'true');
+        certificateModal().find('.boto-certificat').prop('disabled',certificateDownloadInFlight);
+    }
     function openCertificate(id, kind) {
+        if (!currentDni || mutationBusy()) return;
         if (kind === 'INSCRIT' && !canEdit) {
             notice('No tens permisos per consultar el certificat d’inscripció.', true);
             return;
@@ -1405,7 +1525,7 @@
             return;
         }
         certificateInstanceVersion += 1;
-        certificate = {id: id, type: '', kind: kind};
+        certificate = {id: id, type: '', kind: kind, dni:currentDni, navigation:navigationVersion, ready:false};
         var options = kind === 'INSCRIT'
             ? [['INSCRIT', 'Cursant el curs']]
             : [['DIGITAL', 'Digital'], ['PAPER', 'Paper'], ['SOBRE', 'Sobre']];
@@ -1420,9 +1540,7 @@
         $content.append('<p id="prisma-certificate-status" class="small text-center" role="status" aria-live="polite"></p>');
         $content.append('<div id="prisma-certificate-preview" aria-label="Previsualització del certificat acadèmic"></div>');
         $modal.find('.modal-body').empty().append($content);
-        $modal.find('.download-certificat').toggle(canEdit)
-            .toggleClass('disabled', certificateDownloadInFlight)
-            .attr('aria-disabled', certificateDownloadInFlight ? 'true' : 'false');
+        syncCertificateDownload();
         window.bootstrap.Modal.getOrCreateInstance($modal[0]).show();
         certificateFormat(options[0][0]);
     }
@@ -1430,7 +1548,7 @@
         // The browser can re-open the modal while an earlier PDF request is
         // unresolved. Never issue overlapping POSTs from this client.
         if (certificateDownloadInFlight) return;
-        if (!certificate || !canEdit) {
+        if (!certificate || !canEdit || !certificate.ready || certificate.dni!==currentDni || certificate.navigation!==navigationVersion) {
             certificateStatus('No tens permisos per descarregar el certificat.', true);
             return;
         }
@@ -1442,7 +1560,7 @@
         if (!type) return;
         certificateDownloadInFlight = true;
         var $link = certificateModal().find('.download-certificat');
-        $link.addClass('disabled').attr('aria-disabled', 'true');
+        syncCertificateDownload();
         function updateCurrentCertificateStatus(message, error) {
             // Never show A's download status in B's certificate modal.
             if (version === certificateInstanceVersion && certificate === context
@@ -1461,7 +1579,7 @@
                     'X-CSRF-Token': csrf,
                     'Content-Type': 'application/json; charset=utf-8'
                 },
-                body: JSON.stringify({id_insc: String(id), tipus: type})
+                body: JSON.stringify({id_insc: String(id), tipus: type, dni:context.dni})
             });
         }).then(function (response) {
             if (!response.ok || !String(response.headers.get('Content-Type') || '')
@@ -1472,9 +1590,11 @@
             }
             return response.blob();
         }).then(function (blob) {
-            if (!blob || blob.size < 5 || blob.type !== 'application/pdf') {
+            if (!blob || blob.size < 5 || blob.size > 5 * 1024 * 1024 || blob.type !== 'application/pdf') {
                 throw new Error('La resposta no és un document PDF.');
             }
+            if (version !== certificateInstanceVersion || certificate !== context ||
+                formatVersion !== certificatePreviewVersion || context.dni !== currentDni || context.navigation !== navigationVersion) return;
             var url = window.URL.createObjectURL(blob);
             var a = document.createElement('a');
             a.href = url;
@@ -1484,15 +1604,23 @@
             a.remove();
             window.setTimeout(function () { window.URL.revokeObjectURL(url); }, 15000);
             updateCurrentCertificateStatus('S’ha iniciat la descàrrega del certificat.', false);
+            context.refreshJournal = true;
         }).catch(function (error) {
-            updateCurrentCertificateStatus(error && error.message
-                ? error.message : 'No s’ha pogut descarregar el certificat.', true);
+            // A transport failure may happen after OBS CERT has been written.
+            // Re-read the selected format/journal before permitting another PDF.
+            context.ready=false;
+            updateCurrentCertificateStatus((error && error.message
+                ? error.message : 'No s’ha pogut descarregar el certificat.') +
+                ' Torna a seleccionar el format per consultar les observacions abans de repetir la descàrrega.', true);
         }).finally(function () {
             certificateDownloadInFlight = false;
             // Re-enable the currently shown modal, which may not be the one
             // that started this request. Never re-enable a removed element.
-            certificateModal().find('.download-certificat')
-                .removeClass('disabled').removeAttr('aria-disabled');
+            syncCertificateDownload();
+            if (certificate===context && context.refreshJournal && context.dni===currentDni && context.navigation===navigationVersion) {
+                context.refreshJournal=false;
+                certificateFormat(type);
+            }
         });
     }
 
@@ -1608,6 +1736,7 @@
         $(document).on('click', '.prisma-edit-enrollment', function () {
             startPersonalEdit('enrollment');
         });
+        $(document).on('click', '.prisma-identity-preview-open', function () { startIdentityPreview(String($(this).attr('data-scope')||'')); });
         $(document).on('click', '.prisma-edit-payment', function () {
             startPersonalEdit('payment');
         });
@@ -1694,6 +1823,9 @@
             event.preventDefault();
             if ($(this).hasClass('disabled')) return;
             downloadCertificate();
+        });
+        $('.mainpanel').on('hide.bs.modal', '#modalConsultaCertificat', function (event) {
+            if(certificateDownloadInFlight){event.preventDefault();certificateStatus('Espera que acabi la generació del PDF.',false);}
         });
         $('.mainpanel').on('hidden.bs.modal', '#modalConsultaCertificat', function () {
             certificateInstanceVersion += 1;

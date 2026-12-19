@@ -401,3 +401,9 @@
 #prisma-modal-academic-enrollment .v3-history-section ul { padding-left:1.4rem; }
 #prisma-modal-academic-enrollment .v3-history-section li { margin-bottom:.25rem; }
 #prisma-modal-academic-enrollment .v3-economic-history button { margin:.25rem 0 .5rem; white-space:normal; }
+
+/* Consultation-only certificate history and identity preflight. */
+.prisma-certificate-journal, .prisma-identity-preview-editor { background:#f6fafb; color:#243f50; overflow-wrap:anywhere; }
+.prisma-identity-preview-editor label { font-weight:600; }
+.prisma-identity-preview-editor input { font-weight:400; margin-top:.25rem; }
+.prisma-identity-preview-open { margin:.5rem 0; }

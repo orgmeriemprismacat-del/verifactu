@@ -12,7 +12,9 @@ const values = new Map();
 const handlers = new Map();
 const pending = [];
 const navigations = [];
-const document = {};
+const document = {body:{appendChild(){}},createElement(){return {click(){filesDownloaded++;},remove(){}};}};
+let filesDownloaded=0;
+
 const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '', assign: url => navigations.push(url) }, bootstrap: { Modal: {getOrCreateInstance: () => ({ show() {}, hide() {} })} }, scrollTo() {}, confirm: () => true };
 const history = {
     replaceState(_state, _title, url) {
@@ -425,13 +427,13 @@ assert.equal(digitalPreview.options.url, '/ajax/alumnes/certificat.php?action=pr
 assert.equal(digitalPreview.options.method, 'POST');
 assert.equal(digitalPreview.options.headers['X-CSRF-Token'], 'a'.repeat(64));
 assert.deepEqual(JSON.parse(digitalPreview.options.data),
-    {id_insc: '3000037', tipus: 'DIGITAL'});
+    {id_insc: '3000037', tipus: 'DIGITAL', dni: 'DNI-Z'});
 click('#modalConsultaCertificat .boto-certificat', {dataTipus: 'PAPER'});
 const paperPreview = pending.at(-1);
 assert.equal(digitalPreview.aborted, true, 'switching format aborts old preview');
 assert.equal(paperPreview.options.url, '/ajax/alumnes/certificat.php?action=preview');
 assert.deepEqual(JSON.parse(paperPreview.options.data),
-    {id_insc: '3000037', tipus: 'PAPER'});
+    {id_insc: '3000037', tipus: 'PAPER', dni: 'DNI-Z'});
 paperPreview.resolve('<div>PAPER PREVIEW</div>');
 const beforeInscrit = pending.length;
 click(certSelector, 'certificat-3000040');
@@ -445,10 +447,17 @@ assert.equal(beforeInscrit + 2, pending.length);
 (async () => {
     const downloads = [];
     const getStatus = () => values.get('#modalConsultaCertificat #prisma-certificate-status:text') || '';
+    window.URL={createObjectURL:()=> 'blob:synthetic',revokeObjectURL(){}};
+    window.setTimeout=()=>0;
     window.fetch = (url, options) => new Promise((resolve, reject) => {
         downloads.push({url, options, resolve, reject});
     });
     const downloadButton = '#modalConsultaCertificat .download-certificat';
+    // No PDF or OBS CERT mutation before a current successful preview.
+    click(downloadButton);
+    await Promise.resolve();
+    assert.equal(downloads.length,0,'download unavailable while preview is pending');
+    pending.at(-1).resolve('<div>READY DIGITAL</div>');
     click(downloadButton);
     click(downloadButton);
     await Promise.resolve();
@@ -457,39 +466,46 @@ assert.equal(beforeInscrit + 2, pending.length);
     assert.equal(downloads[0].options.method, 'POST');
     assert.equal(downloads[0].options.headers['X-CSRF-Token'], 'a'.repeat(64));
     assert.deepEqual(JSON.parse(downloads[0].options.body),
-        {id_insc: '3000037', tipus: 'DIGITAL'});
-
+        {id_insc: '3000037', tipus: 'DIGITAL', dni: 'DNI-Z'});
+    const beforeBlockedNavigation=pending.length;
     click('#modalConsultaCertificat .boto-certificat', {dataTipus: 'PAPER'});
-    pending.at(-1).resolve('<div>PAPER</div>');
-    assert.equal(getStatus(), '', 'new format preview status is reset');
-    click('#modalConsultaCertificat .boto-certificat', {dataTipus: 'DIGITAL'});
-    pending.at(-1).resolve('<div>NEW DIGITAL PREVIEW</div>');
-    assert.equal(getStatus(), '', 'format changed back before old download finishes');
-    click(downloadButton);
-    await Promise.resolve();
-    assert.equal(downloads.length, 1, 'changing format cannot overlap PDF downloads');
-
-    downloads[0].reject(new Error('Old digital request failed'));
-    for (let i = 0; i < 12; ++i) await Promise.resolve();
-    assert.equal(getStatus(), '', 'old PDF error cannot overwrite a newly selected same-type preview');
-
-    click(downloadButton);
-    await Promise.resolve();
-    assert.equal(downloads.length, 2, 'PDF button re-enabled after previous request finishes');
-    assert.deepEqual(JSON.parse(downloads[1].options.body),
-        {id_insc: '3000037', tipus: 'DIGITAL'});
-
     click(certSelector, 'certificat-3000042');
-    pending.at(-1).resolve('<div>NEW CERTIFICATE</div>');
-    assert.equal(getStatus(), '', 'new certificate has no old status');
-    downloads[1].reject(new Error('Old paper request failed'));
-    for (let i = 0; i < 12; ++i) await Promise.resolve();
-    assert.equal(getStatus(), '', 'old PDF error cannot leak into another certificate');
+    click('#eliminar-filtres');
+    assert.equal(pending.length,beforeBlockedNavigation,'format and student navigation blocked during audited PDF');
+    click(downloadButton);
+    await Promise.resolve();
+    assert.equal(downloads.length,1);
+    downloads[0].reject(new Error('Digital request failed'));
+    for (let i=0;i<12;++i) await Promise.resolve();
+    assert.match(getStatus(),/Digital request failed.*observacions/,'current request error and journal recheck remain visible');
+    click(downloadButton);
+    await Promise.resolve();
+    assert.equal(downloads.length,1,'no repeat after uncertain response before fresh journal read');
+    click('#modalConsultaCertificat .boto-certificat', {dataTipus: 'PAPER'});
+    const switched=pending.at(-1);
+    assert.deepEqual(JSON.parse(switched.options.data),{id_insc:'3000037',tipus:'PAPER',dni:'DNI-Z'});
+    click(downloadButton);
+    await Promise.resolve();
+    assert.equal(downloads.length,1,'new format must also finish preview');
+    switched.resolve('<div>NEW PAPER</div>');
+    click(downloadButton);
+    await Promise.resolve();
+    assert.equal(downloads.length,2,'PDF enabled only after new preview success');
+    downloads[1].resolve({ok:true,headers:{get:()=> 'application/pdf'},blob:()=>Promise.resolve({size:100,type:'application/pdf'})});
+    for(let i=0;i<24;++i) await Promise.resolve();
+    assert.equal(filesDownloaded,1,'one PDF download after a valid response');
+    const refreshedJournal=pending.at(-1);
+    assert.equal(refreshedJournal.name,'preview','successful PDF reloads the same certification journal');
+    assert.deepEqual(JSON.parse(refreshedJournal.options.data),{id_insc:'3000037',tipus:'PAPER',dni:'DNI-Z'});
+    refreshedJournal.resolve('<div>UPDATED OBS CERT</div>');
+    click(certSelector,'certificat-3000042');
+    const newCertificate=pending.at(-1);
+    newCertificate.resolve('<div>NEW CERTIFICATE</div>');
+    assert.equal(getStatus(),'','new certificate has no old status');
 
     // A search/navigation invalidates an old preview even when no hidden.bs
     // modal event was triggered before the student DOM was replaced.
     const obsoletePreview = pending.at(-1);
-    click('#eliminar-filtres');
     assert.equal(obsoletePreview.aborted, false, 'already completed previews are not aborted');
     click(certSelector, 'certificat-3000043');
     const activePreview = pending.at(-1);

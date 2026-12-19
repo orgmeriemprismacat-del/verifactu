@@ -18,6 +18,13 @@ final class IntranetAcademicCertificateService
         'SOBRE' => '',
     ];
 
+    // Exact server-side snapshot, including NULL distinctly, of the primary
+    // academic identity, edition and eligibility fields used by the template.
+    private const CONTEXT_SQL = "SHA2(CAST(JSON_ARRAY(HEX(i.DNI),HEX(i.NOM),HEX(i.COGNOMS),"
+        . "HEX(i.ADRECA),HEX(i.Codi_Postal),HEX(i.Poblacio),i.ANY,i.MES,i.CURS,i.Grup,"
+        . "HEX(c.NOM_CURS),c.HORES,c.DATAI,c.DATAF,HEX(i.CERTIFICAT),i.GENERAT,"
+        . "i.A_PAGAR,i.PAGAMENT,i.`INSC CURS`,c.ESTAT) AS CHAR),256)";
+
     public static function id(mixed $value): int
     {
         if (!is_string($value) || preg_match('/^[1-9][0-9]{0,9}$/D', $value) !== 1
@@ -36,33 +43,35 @@ final class IntranetAcademicCertificateService
     }
 
     /** One fresh academic read; journal updates use MyISAM-safe compare-and-swap. */
-    private static function enrollment(LegacyConnexioWeb $db, int $id): array
+    private static function enrollment(LegacyConnexioWeb $db, int $id, string $dni): array
     {
         $sql = 'SELECT i.DNI, i.`INSC CURS`, i.CERTIFICAT, i.GENERAT, '
             . 'i.A_PAGAR, i.PAGAMENT, i.`OBS CERT`, c.ESTAT, '
             . '(c.DATAI > CURRENT_DATE) AS futur, '
             . '(c.DATAI <= CURRENT_DATE AND c.DATAF >= CURRENT_DATE) AS actiu, '
-            . '(c.DATAF <= CURRENT_DATE) AS acabat '
+            . '(c.DATAF <= CURRENT_DATE) AS acabat, '
+            . self::CONTEXT_SQL . ' AS identity_snapshot '
             . 'FROM inscripcions i INNER JOIN curs c '
             . 'ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS '
-            . 'WHERE i.ID=? LIMIT 2';
+            . 'WHERE i.ID=? AND BINARY i.DNI=BINARY ? LIMIT 2';
         $stmt = $db->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura acadèmica no disponible', 503);
         try {
-            $stmt->bind_param('i', $id);
+            $stmt->bind_param('is', $id, $dni);
             if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) {
                 throw new RuntimeException('Matrícula acadèmica no trobada o ambigua', 404);
             }
-            $stmt->bind_result($dni, $inscrit, $certificat, $generat, $apagar, $pagament,
-                $obsCert, $estat, $futur, $actiu, $acabat);
-            if ($stmt->fetch() !== true) throw new RuntimeException('Lectura acadèmica incompleta', 503);
+            $stmt->bind_result($storedDni, $inscrit, $certificat, $generat, $apagar, $pagament,
+                $obsCert, $estat, $futur, $actiu, $acabat, $snapshot);
+            if ($stmt->fetch() !== true || $storedDni !== $dni || !is_string($snapshot) || preg_match('/^[a-f0-9]{64}$/D',$snapshot)!==1) throw new RuntimeException('Lectura acadèmica incompleta', 503);
             return [
-                'dni' => (string) $dni,
+                'dni' => (string) $storedDni,
+                'identity_snapshot' => (string) $snapshot,
                 'inscrit' => (string) $inscrit,
                 'certificat' => trim((string) $certificat),
                 'generat' => (int) $generat,
-                'apagar' => (float) $apagar,
-                'pagament' => (float) $pagament,
+                'apagar' => $apagar === null ? null : (float) $apagar,
+                'pagament' => $pagament === null ? null : (float) $pagament,
                 'observacio_certificat' => $obsCert === null ? null : (string) $obsCert,
                 'estat' => (string) $estat,
                 'futur' => (int) $futur === 1,
@@ -84,26 +93,28 @@ final class IntranetAcademicCertificateService
     {
         if (!isset(self::TYPES[$type]) || ($row['dni'] ?? '') === '') return false;
         $inscrit = (string) ($row['inscrit'] ?? '');
-        $apagar = (float) ($row['apagar'] ?? 0);
-        $pagat = (float) ($row['pagament'] ?? 0);
+        if (!is_numeric($row['apagar'] ?? null) || !is_numeric($row['pagament'] ?? null)) return false;
+        $apagar = (float) $row['apagar'];
+        $pagat = (float) $row['pagament'];
         if ($type === 'INSCRIT') {
             return in_array($inscrit, ['0', '1'], true)
                 && (!empty($row['futur']) || !empty($row['actiu']))
-                && ($apagar - $pagat <= 0.00001 || $pagat > 0);
+                && ($apagar <= $pagat || $pagat > 0);
         }
         $resultat = mb_strtolower(trim((string) ($row['certificat'] ?? '')), 'UTF-8');
         return $inscrit === '1' && !empty($row['acabat'])
             && $resultat !== '' && $resultat !== 'no aprovat'
             && (string) ($row['estat'] ?? '') !== 'P'
-            && ($apagar - $pagat <= 0.00001);
+            && ($apagar <= $pagat);
     }
 
-    public static function assertEligible(int $id, string $type): array
+    public static function assertEligible(int $id, string $type, string $dni): array
     {
         $db = new LegacyConnexioWeb();
         $db->connectarBD();
         try {
-            $row = self::enrollment($db, $id);
+            if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) throw new RuntimeException('Lectura acadèmica no disponible',503);
+            $row = self::enrollment($db, $id, $dni);
             if (!self::eligible($row, $type)) {
                 throw new RuntimeException('Aquest certificat no està disponible per a la matrícula', 403);
             }
@@ -113,16 +124,34 @@ final class IntranetAcademicCertificateService
         }
     }
 
-    public static function preview(Intranet $intranet, int $id, string $type): string
+    public static function sameCertificateContext(array $expected, array $current): bool
     {
-        self::assertEligible($id, $type);
+        unset($expected['observacio_certificat'], $current['observacio_certificat']);
+        return $expected === $current;
+    }
+
+    private static function assertSameContext(array $expected, array $current): void
+    {
+        if (!self::sameCertificateContext($expected, $current)) {
+            throw new RuntimeException('Les dades del certificat han canviat. Torna a consultar la matrícula.', 409);
+        }
+    }
+
+    public static function preview(Intranet $intranet, int $id, string $type, string $dni): string
+    {
+        $expected = self::assertEligible($id, $type, $dni);
         // False preserves the legacy on-screen layout and causes no writes.
         $html = $intranet->generaCertificat($id, $type, false);
         if (!is_string($html) || trim($html) === '' || strlen($html) > 300000) {
             throw new RuntimeException('Previsualització del certificat no disponible', 503);
         }
         require_once __DIR__ . '/IntranetStudentConsultationAccess.php';
-        return IntranetStudentConsultationAccess::readOnlyHtml($html, 'certificate');
+        $current = self::assertEligible($id, $type, $dni);
+        self::assertSameContext($expected, $current);
+        $journal = htmlspecialchars((string)($current['observacio_certificat'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return '<section class="prisma-certificate-journal border rounded p-2 mb-3"><strong>Observacions de certificació</strong>'
+            . '<p class="mb-0">' . ($journal === '' ? 'No consten anotacions.' : $journal)
+            . '</p></section>' . IntranetStudentConsultationAccess::readOnlyHtml($html, 'certificate');
     }
 
     /** @return non-empty-string */
@@ -275,9 +304,9 @@ final class IntranetAcademicCertificateService
     }
 
     /** @return non-empty-string PDF bytes, without publicly stored documents. */
-    public static function pdf(Intranet $intranet, int $id, string $type): string
+    public static function pdf(Intranet $intranet, int $id, string $type, string $dni, array $expected): string
     {
-        self::assertEligible($id, $type);
+        self::assertSameContext($expected, self::assertEligible($id, $type, $dni));
         self::requireDompdf();
         $cache = self::privateCacheDirectory();
         // The optional fourth parameter preserves the original *print* HTML,
@@ -312,6 +341,7 @@ final class IntranetAcademicCertificateService
             || strlen($bytes) > 5 * 1024 * 1024) {
             throw new RuntimeException('No s’ha generat un PDF vàlid', 503);
         }
+        self::assertSameContext($expected, self::assertEligible($id, $type, $dni));
         return $bytes;
     }
 
@@ -326,7 +356,7 @@ final class IntranetAcademicCertificateService
             throw new RuntimeException('Tipus de certificat invàlid', 422);
         }
         $note = $date->format('d/m/Y') . ' (' . $suffix . ')';
-        $before = trim((string) $original);
+        $before = (string) $original;
         $after = $before === '' ? $note : $before . ' - ' . $note;
         // web_dev.inscripcions.`OBS CERT` is VARCHAR(150)
         // (web/database/bootstrap/web_dev_2026-10-10.sql).
@@ -342,12 +372,12 @@ final class IntranetAcademicCertificateService
      * BEGIN / FOR UPDATE are not effective on these tables. Use one atomic
      * compare-and-swap UPDATE with the academic eligibility predicate.
      */
-    public static function recordDownload(int $id, string $type): void
+    public static function recordDownload(int $id, string $type, string $dni, array $expected): void
     {
         if ($type === 'SOBRE') {
             // Legacy envelope never writes OBS CERT; verify that its
             // academic recipient remains eligible at delivery time.
-            self::assertEligible($id, $type);
+            self::assertSameContext($expected, self::assertEligible($id, $type, $dni));
             return;
         }
         $suffix = self::TYPES[$type] ?? null;
@@ -373,18 +403,22 @@ final class IntranetAcademicCertificateService
         $updateSql = 'UPDATE inscripcions AS i INNER JOIN curs AS c '
             . 'ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS '
             . 'SET i.`OBS CERT` = ? '
-            . 'WHERE i.ID = ? AND (i.`OBS CERT` <=> ?) AND '
+            . 'WHERE i.ID = ? AND BINARY i.DNI=BINARY ? AND (BINARY CONVERT(i.`OBS CERT` USING utf8mb4) <=> BINARY ?) AND '
+            . self::CONTEXT_SQL . '=? AND '
             . $eligibilitySql;
         $db = new LegacyConnexioWeb();
         $db->connectarBD();
         try {
+            if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) throw new RuntimeException('Registre acadèmic no disponible',503);
             // Three attempts permit an independent concurrent certificate
             // download to append its journal entry without losing history.
             for ($attempt = 1; $attempt <= 3; ++$attempt) {
-                $row = self::enrollment($db, $id);
+                $row = self::enrollment($db, $id, $dni);
                 if (!self::eligible($row, $type)) {
                     throw new RuntimeException('El certificat ja no està disponible', 409);
                 }
+                self::assertSameContext($expected, $row);
+                $identitySnapshot = $row['identity_snapshot'];
                 $original = $row['observacio_certificat'];
                 $date = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
                 $after = self::appendJournal($original, $type, $date);
@@ -394,7 +428,7 @@ final class IntranetAcademicCertificateService
                 }
                 try {
                     // <=> compares NULL safely without losing legacy state.
-                    $stmt->bind_param('sis', $after, $id, $original);
+                    $stmt->bind_param('sisss', $after, $id, $dni, $original, $identitySnapshot);
                     if (!$stmt->execute()) {
                         throw new RuntimeException('No es pot registrar el certificat', 503);
                     }

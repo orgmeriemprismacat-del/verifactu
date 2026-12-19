@@ -62,7 +62,7 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context'];
     $postActions = ['add_note', 'hide_note', 'personal_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
@@ -80,6 +80,23 @@ try {
         // Read-only POST: CSRF yes, but do NOT require WRITE authorization.
         require_once $root . '/app/IntranetMutationCsrf.php';
         IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
+    }
+    if ($action === 'identity_fields' || $action === 'identity_preview') {
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        require_once $root.'/app/IntranetStudentIdentityEditor.php';
+        $input = $body(5000);
+        $preview = $action === 'identity_preview';
+        if (!$hasExactFields($input, $preview ? ['scope','id','dni','expected','proposed','reason'] : ['scope','id','dni'])
+            || !is_string($input['scope']) || ($preview && (!is_array($input['expected'])
+                || !is_array($input['proposed']) || !is_string($input['reason'])))) {
+            throw new RuntimeException('Camps d’identitat invàlids',422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        $renderJson($preview
+            ? IntranetStudentIdentityEditor::preview($input['scope'],$id,$dni,$input['expected'],$input['proposed'],$input['reason'])
+            : IntranetStudentIdentityEditor::snapshot($input['scope'],$id,$dni));
+        return;
     }
     if ($action === 'economic_history') {
         $input = $body(1000);
