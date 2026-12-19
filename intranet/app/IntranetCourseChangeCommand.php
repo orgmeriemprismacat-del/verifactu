@@ -426,17 +426,18 @@ final class IntranetCourseChangeCommand
                 self::check($called&&$result!==null&&$out===$result);
                 return;
             }
-            // Unpaid only with the original automatic tariff and zero fee.
+            // Unpaid: original verified tariff or explicit reviewed adjustment; zero fee.
             // No direct execution until the independent all-channel wrapper exists.
             if (!(($providers['unpaidFence']??null) instanceof Closure)
                 || !(($providers['unpaidGuard']??null) instanceof Closure)) return;
-            self::check($amounts['fee']===0&&$amounts['adjustment']===0&&$d['kind']!==4);
+            self::check($amounts['fee']===0&&$amounts['price']>0&&$d['kind']!==4);
             $called=false;$result=null;
             $out=$providers['unpaidFence']($request,function()use($id,$dni,$input,$d,$request,$providers,&$called,&$result):array {
                 self::check(!$called);$called=true;
                 $guard=function(mysqli $db,array $context,string $actor,int $kind)use($request,$d,$providers):bool {
                     return $actor===$request['actor']&&$kind===$d['kind']
-                        &&($context['commercial_preview']['target_price_cents']??null)===$d['price']
+                        &&($context['commercial_preview']['target_price_cents']??null)===$d['expected'][0]
+                        &&($context['confirmed_execution_price_cents']??null)===$d['price']
                         &&($context['commercial_preview']['origin_price_cents']??null)===$d['expected'][2]
                         &&$providers['unpaidGuard']($db,$context,$request)===true;
                 };

@@ -309,3 +309,10 @@ Validació: `node --check` JS i test DOM PASS sintaxi; 85 particions Node PASS. 
 - **No connectat encara als controls PAY**: s'ha demanat confirmació sobre l'ampliació mínima transversal a aquests consumidors, atesa la restricció de treball exclusiu dins propietaris del canvi. Cap canvi al motor de diners, cap relaxació de regles de cobrament existents. No es declara que el pendent sigui cobrable. La fiscalitat de nova emissió/rectificació segueix PENDENT VALIDACIÓ FISCAL.
 
 Evidència: 85 particions Node PASS. Tests de progressió i lector de cobrament candidats afegits; PHP CLI i DB NV. No desplegament, migracions, flags ni merge.
+
+
+### 20/12/2026 — Ajust manual justificat en matrícula sense cap cobrament
+
+Incoherència V9: la previsualització accepta l'ajust d'A pagar dins la tarifa ordinària amb motiu, però l'executor sense pagament exigia adjustment=0 i comparava el preu revisat amb la tarifa automàtica. Ara el propietari de l'executor torna a llegir la sol·licitud original sota lock en cada fase; valida hash, actor, IDPAG, mateix destí i motiu, recalcula la partició V9 amb la tarifa real, exigeix coincidència de tots els imports i zero cobraments, zero despeses i preu positiu. Envia tarifa original i preu proposat amb motiu a la previsualització SIF existent; exigeix prova MANUAL i motiu/importe originals, cap factura ni efecte econòmic previ. El snapshot incorpora l'input_hash i preu ajustat quan és manual; automàtics mantenen exactament l'empremta prèvia. Alta WEB amb el preu revisat; guarda l'origen, IDPAG i contracte de correus/PAY existents. No es substitueix ni omet l'unpaidGuard independent.
+
+Casos candidats: ajust a la baixa / a l'alça dins tarifa estàndard / automàtic, rebuig de tarifa canviada, hash/partició modificats, despeses o prova SIF manual absent. Node 85 PASS, assercions PHP afegides però no executades (PHP CLI NV), prova MySQL/HTTP/PAY final NV. No altera motor compartit ni política fiscal. El camí amb despeses de gestió i nova factura encara PENDENT VALIDACIÓ FISCAL.

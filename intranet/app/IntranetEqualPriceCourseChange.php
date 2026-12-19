@@ -48,14 +48,50 @@ final class IntranetEqualPriceCourseChange
         }
     }
 
-    private static function previewInput(array $context): array
+    private static function previewInput(array $context,?array $confirmed=null): array
     {
         $p=$context['commercial_preview'];
         $decimal=static fn(int $amount):string => sprintf('%d.%02d',intdiv($amount,100),$amount%100);
         $target=$decimal($p['target_price_cents']);
-        return ['source_enrollment_id'=>$context['source']['id'], 'source_course'=>(string) $context['source']['course'],
+        $input=['source_enrollment_id'=>$context['source']['id'], 'source_course'=>(string) $context['source']['course'],
             'target_course'=>$context['target']['course'], 'original_amount'=>$decimal($p['origin_price_cents']),
             'standard_target_amount'=>$target,'proposed_target_amount'=>$target,'management_fee'=>'0.00','paid_amount'=>'0.00'];
+        if ($confirmed!==null&&$confirmed['amounts']['adjustment']!==0) {
+            $input['proposed_target_amount']=$decimal($confirmed['amounts']['price']);
+            $input['manual_price_reason']=trim($confirmed['draft']['why']);
+        }
+        return $input;
+    }
+
+    /** Retain the original tariff and the explicit operator adjustment.
+     * Recompute from the locked current edition and immutable request; a
+     * manual price is not a new tax or fee decision. No previous invoice or
+     * money exists on this narrowly verified unpaid path.
+     */
+    public static function confirmedPrice(array $context,array $intent,string $actor,int $origin,int $idpag,
+        int $kind,string $reason,string $notes):array
+    {
+        require_once __DIR__.'/IntranetCourseChangeCommand.php';
+        require_once __DIR__.'/IntranetCourseChangePreview.php';
+        $input=IntranetCourseChangeCommand::input(json_decode((string)($intent['reviewed_input']??''),true,16,JSON_THROW_ON_ERROR));
+        $draft=$input['draft'];$target=$context['target'];
+        if (($intent['actor']??null)!==$actor||(int)($intent['source_idpag']??0)!==$idpag
+            ||!is_string($intent['operation_key']??null)||!preg_match('/^cc2007:[a-f0-9]{48}$/D',$intent['operation_key'])
+            ||!is_string($intent['input_hash']??null)
+            ||!hash_equals($intent['input_hash'],IntranetCourseChangeCommand::hash($input,$actor,$origin,$idpag))
+            ||$draft['kind']!==$kind||$draft['reason']!==$reason||$draft['notes']!==$notes
+            ||$input['target']!==['year'=>(int)$target['year'],'month'=>$target['month'],'course'=>$target['course']])
+            throw new RuntimeException('La sol·licitud no coincideix',409);
+        $d=$draft;unset($d['version']);
+        $amounts=IntranetCourseChangePreview::amounts($context['commercial_preview'],$d);
+        $saved=json_decode((string)($intent['reviewed_amounts']??''),true,16,JSON_THROW_ON_ERROR);
+        ksort($amounts,SORT_STRING);
+        if (!is_array($saved)) throw new RuntimeException('Imports originals no verificables',409);
+        ksort($saved,SORT_STRING);
+        if ($saved!==$amounts||$amounts['paid']!==0||$amounts['fee']!==0||$amounts['price']<=0
+            ||$amounts['due']!==$amounts['price']||$kind===4)
+            throw new RuntimeException('Imports originals no verificables',409);
+        return ['draft'=>$draft,'amounts'=>$amounts];
     }
 
     /** Target-only preflight. Never return an IDPAG, URL, actor or SIF payload. */
@@ -128,7 +164,10 @@ final class IntranetEqualPriceCourseChange
             || ($preview['source_funds']['ledger_available'] ?? null) !== '0.00'
             || ($preview['source_funds']['confirmed'] ?? null) !== true
             || ($preview['source_funds']['provenance'] ?? null) !== 'NO_FUNDS_REQUIRED'
-            || ($preview['successive_change']['is_successive'] ?? null) !== false) {
+            || ($preview['successive_change']['is_successive'] ?? null) !== false
+            || (isset($input['manual_price_reason'])&&(($impact['pricing_mode']??null)!=='MANUAL'
+                ||($impact['standard_target_amount']??null)!==$input['standard_target_amount']
+                ||($impact['manual_price_reason']??null)!==$input['manual_price_reason']))) {
             throw new RuntimeException('Revisió SIF necessària', 409);
         }
     }
@@ -278,14 +317,23 @@ final class IntranetEqualPriceCourseChange
                         [$dni,...$edition])) {
                     throw new RuntimeException('Matrícula amb antecedents o destí duplicat', 409);
                 }
-                $input = self::previewInput($context);
+                $intent=self::one($db,'SELECT operation_key,input_hash,actor,source_idpag,reviewed_input,reviewed_amounts
+                    FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$id]);
+                if ($intent===null) throw new RuntimeException('Falta la sol·licitud original confirmada',409);
+                $confirmed=self::confirmedPrice($context,$intent,$actor,$id,$old,$kind,$reason,$notes);
+                $a=$confirmed['amounts'];
+                $input = self::previewInput($context,$confirmed);
                 $decimal = $input['original_amount'];
                 $destinationDecimal=$input['proposed_target_amount'];
                 self::verifyCollections($user,$actor,$id,$dni);
                 self::verifySif($client->previewCourseChange($actor, $roles, $input), $id,$input);
+                $context['confirmed_execution_price_cents']=$a['price'];
                 if ($guard($db, $context, $actor, $kind) !== true) throw new RuntimeException('Canvi no autoritzat', 409);
-                $snapshot = hash('sha256', json_encode([$row, $context['commercial_preview'], $t,
-                    $context['source']['legacy_projection']], JSON_THROW_ON_ERROR));
+                $snapshotBody=[$row,$context['commercial_preview'],$t,$context['source']['legacy_projection']];
+                // Preserve the historic snapshot contract for automatic
+                // prices. Bind manual adjustments to their original request.
+                if ($a['adjustment']!==0) $snapshotBody[]=['input_hash'=>$intent['input_hash'],'price_cents'=>$a['price']];
+                $snapshot=hash('sha256',json_encode($snapshotBody,JSON_THROW_ON_ERROR));
                 if (!$job) {
                     $pay = $client->previewOriginalCoursePaymentLink($actor, $roles, $id, $old);
                     if (($pay['_http_status'] ?? null) !== 200 || ($pay['ok'] ?? null) !== true
@@ -297,15 +345,6 @@ final class IntranetEqualPriceCourseChange
                     self::assertNoSharedAccess($db,$row,$plan);
                     $new = $web->reserveIdPag();
                     if ($new === $old) throw new RuntimeException('IDPAG repetit', 409);
-                    $intent=self::one($db,'SELECT operation_key,input_hash,actor,source_idpag,reviewed_input,reviewed_amounts
-                        FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$id]);
-                    if (!$intent||$intent['actor']!==$actor||(int)$intent['source_idpag']!==$old)
-                        throw new RuntimeException('Falta la sol·licitud original confirmada',409);
-                    $d=json_decode($intent['reviewed_input'],true,16,JSON_THROW_ON_ERROR)['draft'];
-                    $a=json_decode($intent['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
-                    if ($d['kind']!==$kind||$d['reason']!==$reason||$d['notes']!==$notes||$a['paid']!==0
-                        ||$a['fee']!==0||$a['price']!==$context['commercial_preview']['target_price_cents'])
-                        throw new RuntimeException('La sol·licitud no coincideix',409);
                     $notice=['schema'=>'UC071_UNPAID_WEB_V1','operation_key'=>$intent['operation_key'],
                         'input_hash'=>$intent['input_hash'],'source_state'=>$row['state'],'source_perenne'=>(string)$row['PERENNE'],'origin'=>$id,
                         'origin_idpag'=>$old,'destination_idpag'=>$new,'price'=>$a['price'],
