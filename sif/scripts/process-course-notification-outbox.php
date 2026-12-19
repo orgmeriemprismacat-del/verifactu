@@ -524,9 +524,14 @@ function processCourseNotification(
     ]];
     } finally {
         foreach (array_reverse($invitationLocks) as $lock) {
-            $stmt=$sifDb->prepare('SELECT RELEASE_LOCK(?)');
-            if (!$stmt||!$stmt->execute([$lock])) {
-                throw new RuntimeException('Invitation lock release unavailable');
+            try {
+                $stmt=$sifDb->prepare('SELECT RELEASE_LOCK(?)');
+                if (!$stmt||!$stmt->execute([$lock])||(int)$stmt->fetchColumn()!==1) {
+                    throw new RuntimeException('Invitation lock release unavailable');
+                }
+            } catch (\Throwable) {
+                // Still attempt every release; never misreport accepted SMTP.
+                error_log('COURSE_NOTIFICATION_INVITATION_LOCK_RELEASE_UNAVAILABLE');
             }
         }
     }

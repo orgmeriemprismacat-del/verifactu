@@ -9,10 +9,13 @@ final class CoursePayerInvitation
 {
     public static function enabled(): bool
     {
-        return CoursePayerV2::enabled() && getenv('SIF_PAYER_V2_INVITATION_DEV')==='1'
-            && getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')==='1'
-            && getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')==='1'
-            && class_exists(CoursePaymentContinuationLink::class);
+        if (!CoursePayerV2::enabled() || getenv('SIF_PAYER_V2_INVITATION_DEV')!=='1'
+            || getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
+            || getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1'
+            || !class_exists(CoursePaymentContinuationLink::class)) return false;
+        try { PaymentAccessOtpService::assertEnabled(); }
+        catch (\RuntimeException) { return false; }
+        return true;
     }
 
     public static function eligible(array $row,array $job,array $profile): bool
