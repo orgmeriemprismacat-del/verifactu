@@ -69,6 +69,19 @@ try {
             $notice['status']='RESOLVED';
             $notice['title']=$kind==='PARTIAL'?'Retorn parcial registrat':'Retorn complet registrat';
             $notice['message']='Justificant verificat. Consulta la confirmació WEB i el tancament de l’expedient a Gestió de devolucions.';
+        } elseif (in_array($kind,['decision','authorized','fiscal_review'],true)) {
+            $notice['code']='REFUND_CASE';
+            $notice['severity']='LOW';
+            $notice['title']='Nou expedient de devolució';
+            $notice['message']='Consulta l’expedient i els permisos vigents. No implica que s’hagi fet cap devolució.';
+        } elseif ($kind==='resolve') {
+            $notice['code']='REFUND_RESOLUTION';
+            $notice['severity']='LOW';
+            $notice['status']='RESOLVED';
+            $notice['title']='Resolució d’una incidència';
+            $notice['message']='S’ha registrat la resolució. Consulta l’estat actual a Gestió de devolucions.';
+        } elseif ($kind!=='incident') {
+            throw new DomainException('Unknown FAC044 notice kind');
         }
         NotificacionsService::normalize($notice);
         if ($apply) {

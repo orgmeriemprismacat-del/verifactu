@@ -143,9 +143,14 @@ try {
             if (!$direct || count($cmd)!==2 || !is_string($cmd['request_id']??null)
                 || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['request_id']))
                 throw new RuntimeException('Unavailable',403);
-            PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),
+            $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),
                 ['action'=>'create_direct_request','request_id'=>$cmd['request_id'],'name'=>$name]);
-            http_response_code(204);
+            if (!in_array($result['status']??null,['REVIEW_EXISTING','INCORPORATED'],true)
+                || !is_string($result['case_id']??null)
+                || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$result['case_id']))
+                throw new RuntimeException('Invalid intake result',503);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['status'=>$result['status'],'case_id'=>$result['case_id']],JSON_THROW_ON_ERROR);
             exit;
         }
         if (($cmd['action']??null)==='recover_projection') {

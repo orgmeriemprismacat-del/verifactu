@@ -191,6 +191,7 @@ const test=async()=>{
  check(el('modal').open && el('title').textContent.includes('DEV-001'));
  document.title='PASS FAC-044';console.error(document.title);
 };
+const directReviewMode=process.env.FAC044_DIRECT_REVIEW_FIXTURE==='1';
 const closureTest=async()=>{
  const el=id=>document.getElementById(id);
  function check(ok){if(!ok)throw Error('FAC044 closure assertion failed');}
@@ -200,11 +201,17 @@ const closureTest=async()=>{
    const submit=intake.closest('details').querySelector('button');
    intake.value='invalid';intake.oninput();check(submit.disabled);
    intake.value='11111111-1111-4111-8111-111111111111';intake.oninput();check(!submit.disabled);
-   let sent;window.fetch=async(url,options)=>{sent=options;return {status:409};};
+   let sent;window.fetch=async(url,options)=>{sent=options;return DIRECT_REVIEW_MODE
+       ? {status:200,json:async()=>({status:'REVIEW_EXISTING',case_id:'11111111-1111-4111-8111-111111111111'})}
+       : {status:409};};
    await submit.onclick();check(submit.disabled&&intake.disabled);
    check(sent.body===JSON.stringify({action:'create_direct_request',request_id:intake.value}));
    check(sent.headers['X-CSRF-Token']==='a'.repeat(64));
-   check(intake.closest('details').textContent.includes('ja existeix un expedient'));
+   if(DIRECT_REVIEW_MODE){
+     const link=intake.closest('details').querySelector('a');
+     check(link&&link.getAttribute('href')==='/gestio/devolucions/#cas/11111111-1111-4111-8111-111111111111');
+     check(intake.closest('details').textContent.includes('ja té expedient'));
+   }else check(intake.closest('details').textContent.includes('ja existeix un expedient'));
  }
  check(el('rows').children.length===3);
  check(el('cards').children[0].textContent.includes('0,00'));
@@ -238,4 +245,4 @@ const closureTest=async()=>{
 
  document.title='PASS FAC044 closure';
 };
-console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>('+(closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));
+console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>const DIRECT_REVIEW_MODE='+JSON.stringify(directReviewMode)+';('+(closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));

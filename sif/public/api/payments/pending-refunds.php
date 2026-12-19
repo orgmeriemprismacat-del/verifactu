@@ -74,14 +74,21 @@ try {
         }
         // Load the deployment-owned fence only for paths that can use it.
         // Enabled but not provisioned fails closed, before monetary mutation.
-        if ($registration || $recover || $direct || $cmd['action']==='link_receipt') {
+        if ($registration || $recover || $cmd['action']==='link_receipt') {
             $owner=PendingRefundRuntimeOwner::load($base);
         }
         if ($direct) {
-            if ($owner===null || getenv('SIF_PENDING_REFUNDS_DIRECT_INTAKE_DEV')!=='1'
+            if (getenv('SIF_PENDING_REFUNDS_DIRECT_INTAKE_DEV')!=='1'
                 || count($cmd)!==3 || !is_string($cmd['request_id']??null) || !is_string($cmd['name']??null)
                 || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200) throw new DomainException();
-            $result=$owner->directRequest($db,$identity,$cmd['name'],$cmd['request_id']);
+            $result=PendingRefundRuntimeOwner::reviewDirectRequest($db,$identity,$cmd['request_id']);
+            if ($result===null) {
+                $owner=PendingRefundRuntimeOwner::load($base);
+                if ($owner===null) throw new DomainException();
+                // The canonical receiver rechecks the exact source and
+                // original-case uniqueness inside its own FLOW transaction.
+                $result=$owner->directRequest($db,$identity,$cmd['name'],$cmd['request_id']);
+            }
         } elseif ($recover) {
             if ($owner===null) throw new DomainException();
             [$caseId,$version]=PendingRefundRuntimeOwner::recoveryCommand($cmd);

@@ -39,8 +39,9 @@ final class PendingRefundInboxSync
             JOIN pending_refund_case c ON c.case_id=o.CORRELATION_ID
             WHERE o.TEMPLATE_VERSION=? AND o.STATUS='PENDING'
             AND (o.NEXT_ATTEMPT_AT IS NULL OR o.NEXT_ATTEMPT_AT<=CURRENT_TIMESTAMP(6))
-            AND ((o.TEMPLATE_CODE=? AND c.state='REVIEW' AND c.version=JSON_EXTRACT(o.PAYLOAD_JSON,'$.version')) OR o.TEMPLATE_CODE=?)
-            ORDER BY o.ID LIMIT 25",[PendingRefundIncidentNotice::VERSION,PendingRefundIncidentNotice::INTERNAL,PendingRefundIncidentNotice::MANAGEMENT_INTERNAL]);
+            AND ((o.TEMPLATE_CODE=? AND c.state='REVIEW' AND c.version=JSON_EXTRACT(o.PAYLOAD_JSON,'$.version')) OR o.TEMPLATE_CODE IN (?,?,?))
+            ORDER BY o.ID LIMIT 25",[PendingRefundIncidentNotice::VERSION,PendingRefundIncidentNotice::INTERNAL,PendingRefundIncidentNotice::MANAGEMENT_INTERNAL,
+                PendingRefundIncidentNotice::CASE_INTERNAL,PendingRefundIncidentNotice::RESOLUTION_INTERNAL]);
         $events=[];
         foreach ($rows as $row) {
             [$event]=PendingRefundIncidentNotice::source($db,$row,true);

@@ -96,7 +96,8 @@ final class PendingRefundApprovedIntake
         clearstatcache(true,$lockPath);
         self::guard(!is_link($lockPath) && is_file($lockPath));
         $before=lstat($lockPath);
-        self::guard(is_array($before) && ($before['mode']&0077)===0);
+        self::guard(is_array($before) && ($before['mode']&0170000)===0100000
+            && ($before['mode']&0077)===0 && ($before['nlink']??null)===1);
         $lock=@fopen($lockPath,'rb');
         self::guard($lock!==false);
         try {

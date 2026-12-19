@@ -78,6 +78,37 @@ check($intake->receipt($s,$w,array_reverse($receipt,true)));
 check(!$intake->receipt($s,$w,array_replace($receipt,['remaining_cents'=>9999])));
 check(!$intake->receipt($s,$w,array_replace($receipt,['current_idpag'=>74])));
 check(!$intake->receipt($s,$w,$receipt+['unverified'=>true]));
+// Private custody: initial publish, exact retry, renewal CAS and permanent withdrawal.
+putenv('SIF_PENDING_REFUNDS_DIRECT_PUBLISH_DEV=1');
+$dir=sys_get_temp_dir().'/fac044-intake-'.bin2hex(random_bytes(8));
+check(mkdir($dir,0700));
+$publish=new Prisma\Sif\Service\PendingRefundIntakePublisher($dir);
+$bytes=json_encode($valid,JSON_THROW_ON_ERROR);
+$digest=hash('sha256',$bytes);
+try {
+    $first=$publish->publish($id,$actor,$bytes);
+    check($first===['status'=>'PUBLISHED','sha256'=>$digest,'reused'=>false]);
+    check($publish->publish($id,$actor,$bytes)['reused']===true);
+    $renewal=$pair(array_replace($request,['expires'=>$now+301]),[$lot=>$receipt]);
+    $renewed=json_encode($renewal,JSON_THROW_ON_ERROR);
+    $newDigest=hash('sha256',$renewed);
+    reject(fn()=>$publish->publish($id,$actor,$renewed));
+    reject(fn()=>$publish->publish($id,$actor,$renewed,str_repeat('0',64)));
+    check($publish->publish($id,$actor,$renewed,$digest)['sha256']===$newDigest);
+    $changed=$pair(array_replace($request,['approval'=>array_replace($approval,['intent'=>'DECIDE_LATER'])]),[$lot=>$receipt]);
+    reject(fn()=>$publish->publish($id,$actor,json_encode($changed,JSON_THROW_ON_ERROR),$newDigest));
+    reject(fn()=>$publish->withdraw($id,$digest));
+    check($publish->withdraw($id,$newDigest)['reused']===false);
+    check($publish->withdraw($id,$newDigest)['reused']===true);
+    reject(fn()=>$publish->publish($id,$actor,$bytes,hash_file('sha256',$dir.'/'.$id.'.json')));
+    check(is_file($dir.'/'.$id.'.lock'));
+    putenv('SIF_PENDING_REFUNDS_DIRECT_PUBLISH_DEV=0');
+    reject(fn()=>$publish->publish($id,$actor,$bytes));
+} finally {
+    foreach (glob($dir.'/*') as $path) unlink($path);
+    rmdir($dir);
+}
+echo "PASS FAC044 private custody publication and revocation\n";
 putenv('SIF_ENV=production');
 reject(fn()=>Intake::fromPair($valid,$id,$actor));
 echo "PASS FAC044 independent signed direct intake (ephemeral keys and synthetic scope)\n";

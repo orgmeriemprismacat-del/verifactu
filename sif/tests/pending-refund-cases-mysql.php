@@ -292,6 +292,8 @@ try {
     expect044($cap['caps']===[10001234=>[$lot=>3500]]);
     $q->transition($actor,'Fixture',$id,2,'incident','test');
     $q->transition($actor,'Fixture',$id,3,'resolve','test');
+    $stmt->execute([$id]);
+    expect044((int)$stmt->fetchColumn()===6);
     expect044($q->inbox($actor)[0]['state']==='IN_PROGRESS' && $q->reservations(10001234)===[$lot=>10000]);
     // Synthetic partial already returned, no real payment or WEB write.
     // The existing fixture-only guard stands in for independent protection.
@@ -370,7 +372,7 @@ try {
     expect044($q->reservations(10001234)[$lot]===10000);
     $stmt=$db->prepare('SELECT COUNT(*) FROM notification_outbox WHERE CORRELATION_ID=?');
     $stmt->execute([$id]);
-    expect044((int)$stmt->fetchColumn()===4);
+    expect044((int)$stmt->fetchColumn()===5);
     $q->transition($actor,'Fixture',$id,3,'resolve','test');
     expect044($q->inbox($actor)[0]['state']==='IN_PROGRESS');
     // Persistence and exact replay of the new receiver with synthetic source

@@ -778,6 +778,39 @@ final class PendingRefundCases
         };
     }
 
+    /** Locate the original case for an independently approved direct
+     * request before reserving. All physical roots of the CHARGE are inspected,
+     * including spent roots. A foreign or ambiguous case never discloses an ID.
+     * This is a read-only review link, not an authorization or reopening. */
+    public function existingDirectReceiptCase(array $approved,string $actor):?string
+    {
+        $this->transactionRequired();
+        self::requireValid(getenv('SIF_ENV')==='development'
+            && getenv('SIF_PENDING_REFUNDS_DEV')==='1'
+            && getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1'
+            && is_int($approved['enrollment_id']??null) && is_string($approved['uuid_payment']??null));
+        $enrollment=$approved['enrollment_id'];$payment=$approved['uuid_payment'];
+        $request=PendingRefundDirectRequest::normalize($approved,$enrollment,$payment,$actor);
+        (new Locks())->lockInscription($this->db,$enrollment);
+        $rows=(new EnrollmentFundMovementRepository(new UuidGenerator()))
+            ->findExternalAllocationsForPayment($this->db,$payment,true);
+        $roots=PendingRefundDirectRequest::originalLotIds($request,$rows);
+        $marks=implode(',',array_fill(0,count($roots),'?'));
+        $priorCases=$this->query("SELECT DISTINCT case_id FROM pending_refund_lot
+            WHERE enrollment_id=? AND lot_uuid IN ($marks) LIMIT 2 FOR UPDATE",
+            array_merge([$enrollment],$roots))->fetchAll(PDO::FETCH_COLUMN);
+        // No reserved_cents predicate: a closed case still occupies this origin.
+        self::requireValid(count($priorCases)<=1);
+        if ($priorCases===[]) return null;
+        $id=$priorCases[0];
+        self::requireValid(is_string($id) && CourseReceiptOwnershipJournal::uuid($id));
+        $visible=$this->query('SELECT c.case_id FROM pending_refund_case c
+            JOIN pending_refund_access a ON a.case_id=c.case_id
+            WHERE c.case_id=? AND a.actor_id=? FOR UPDATE',[$id,$actor])->fetchColumn();
+        self::requireValid($visible===$id);
+        return $id;
+    }
+
     /** Private receiver for an independently verified excess/duplicate request.
      * The owner re-reads the same canonical request from its durable source
      * under FLOW, supplies #2179 receipt/protection evidence and owns both DEV
@@ -991,9 +1024,12 @@ final class PendingRefundCases
         $this->query('INSERT INTO pending_refund_event(case_id,version,actor_id,actor_name,action_name,reason,allocation_json)
             VALUES(?,?,?,?,?,?,?)',[$id,$version,$actor,$name,$action,$reason,$allocation===[]?null:json_encode($allocation,JSON_THROW_ON_ERROR)]);
         $paid=in_array($action,['PARTIAL','COMPLETED'],true);
-        if ($action==='incident' || $paid) {
-            $targets=$paid?self::MANAGEMENT_TARGETS:self::INCIDENT_TARGETS;
-            $prefix=$paid?'REFUND_MANAGEMENT_':'REFUND_INCIDENT_';
+        $initial=$version===1 && in_array($action,['decision','authorized','fiscal_review'],true);
+        $resolution=$version>=2 && $action==='resolve';
+        if ($action==='incident' || $paid || $initial || $resolution) {
+            $targets=($initial || $resolution)?['intranet'=>self::INCIDENT_TARGETS['intranet']]
+                :($paid?self::MANAGEMENT_TARGETS:self::INCIDENT_TARGETS);
+            $prefix=$initial?'REFUND_CASE_':($resolution?'REFUND_RESOLUTION_':($paid?'REFUND_MANAGEMENT_':'REFUND_INCIDENT_'));
             // The sender must re-read the event and check current grants. Do not copy
             // the subject, reason, student or operator into a transport payload.
             $outbox = new NotificationOutboxRepository(new UuidGenerator());

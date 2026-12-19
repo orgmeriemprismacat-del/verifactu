@@ -610,8 +610,20 @@ if(editable && $('inbox').dataset.direct==='1'){
             const res=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
                 headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
                 body:JSON.stringify({action:'create_direct_request',request_id:input.value.trim()})});
-            if(res.status!==204)throw Error();
-            location.reload();
+            if(res.status!==200)throw Error();
+            const result=await res.json();
+            if(!['REVIEW_EXISTING','INCORPORATED'].includes(result.status)||
+                !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(result.case_id))throw Error();
+            status.textContent=result.status==='REVIEW_EXISTING'
+                ?'El cobrament ja té expedient. Consulta’l abans de prendre una nova decisió.'
+                :'Petició incorporada. Pendent de decisió econòmica.';
+            const link=document.createElement('a');
+            link.href='/gestio/devolucions/#cas/'+result.case_id;
+            link.textContent='Obrir expedient';
+            // Explicit navigation avoids making a hash-changing action look
+            // like a new refund or opening another modal during the request.
+            link.onclick=(e)=>{e.preventDefault();history.replaceState(null,'',link.href);location.reload();};
+            status.append(' ',link);
         }catch{
             status.textContent='Petició no confirmada. Actualitza la pàgina i revisa si ja existeix un expedient del cobrament. No repeteixis la petició amb un altre identificador.';
         }finally{directIntakeBusy=false;}

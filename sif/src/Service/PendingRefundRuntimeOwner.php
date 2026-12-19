@@ -177,6 +177,30 @@ final class PendingRefundRuntimeOwner
         }
     }
 
+    /** Existing-case review can proceed without a WEB writer/fence because
+     * it has no financial effect. Keep the approved source lease and the
+     * FLOW/ACL locks through lookup. New reservations still need the owner. */
+    public static function reviewDirectRequest(PDO $sif,array $identity,string $id):?array
+    {
+        $identity=self::economicIdentity($identity);
+        self::strict($sif);
+        return PendingRefundApprovedIntake::withCurrent($id,$identity['actor_id'],
+            static function(PendingRefundApprovedIntake $intake,\Closure $checkpoint)use($sif,$identity):?array {
+                if (!$sif->beginTransaction() || !$sif->inTransaction())
+                    throw new \RuntimeException('FAC044 review transaction unavailable');
+                try {
+                    CourseReceiptOwnershipJournal::assertEvidenceSifConnection($sif);
+                    $case=(new PendingRefundCases($sif))->existingDirectReceiptCase($intake->request(),$identity['actor_id']);
+                    $checkpoint();
+                    CourseReceiptOwnershipJournal::assertEvidenceSifConnection($sif);
+                    return $case===null?null:['ok'=>true,'status'=>'REVIEW_EXISTING','case_id'=>$case];
+                } finally {
+                    if (!$sif->inTransaction() || !$sif->rollBack() || $sif->inTransaction())
+                        throw new \RuntimeException('FAC044 review cleanup uncertain');
+                }
+            });
+    }
+
     /** Incorporate an already-approved direct request. The browser only
      * supplies its opaque ID. No new economic approval or money movement. */
     public function directRequest(PDO $sif,array $identity,string $name,string $id):array
@@ -197,7 +221,7 @@ final class PendingRefundRuntimeOwner
                     throw new \RuntimeException('FAC044 intake transaction unavailable');
                 }
                 CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
-                (new PendingRefundCases($sif))->reserveApprovedDirectRequest($web,$a['enrollment_id'],$a['uuid_payment'],
+                $caseId=(new PendingRefundCases($sif))->reserveApprovedDirectRequest($web,$a['enrollment_id'],$a['uuid_payment'],
                     $actor,$name,function(PDO $s, PDO $w,int $enrollment,string $payment,string $operator)
                         use($intake,$checkpoint,&$scope,&$attempted,$sif,$web):array {
                         if ($s!==$sif || $w!==$web || $operator!==$intake->request()['actor_id']
@@ -224,7 +248,7 @@ final class PendingRefundRuntimeOwner
                 }
                 if (!$web->inTransaction() || !$this->fence->held($sif,$web,$scope))
                     throw new \RuntimeException('FAC044 intake lease lost after commit');
-                return ['ok'=>true];
+                return ['ok'=>true,'status'=>'INCORPORATED','case_id'=>$caseId];
             } finally {
                 $this->finish($sif,$web,$attempted);
             }
