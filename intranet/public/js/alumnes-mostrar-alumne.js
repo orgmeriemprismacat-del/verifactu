@@ -819,10 +819,10 @@
         var form=$('<div></div>');
         var cancel=$('<button type="button" class="btn btn-secondary btn-sm"></button>').text('Tanca la revisió');
         panel.append($('<h3 class="h6"></h3>').text('Revisió de la identitat acadèmica'),
-            $('<p class="small"></p>').text('Previsualització sense desament. No modifica el contacte PAY, les factures o les altres matrícules.'),
+            $('<p class="small"></p>').text('El servidor revisa si es pot corregir aquesta matrícula. No modifica el pagador PAY, les factures o les altres matrícules.'),
             status,form,cancel);
         section.append(panel);
-        cancel.on('click',function(){ if(personalContextCurrent(context)) clearPersonalEditor(); });
+        cancel.on('click',function(){ if(personalContextCurrent(context)&&!personalSaveInFlight) clearPersonalEditor(); });
         function current(){return personalContextCurrent(context);}
         function report(message){if(current())status.text(message);}
         personalReadRequest=read('identity_fields',{scope:scope,id:id,dni:context.dni})
@@ -844,19 +844,40 @@
                 var emailInput=field('Correu acadèmic',expected.correu,result.limits.correu,false);
                 var reason=field('Motiu de la correcció', '',255,false);
                 var check=$('<button type="button" class="btn btn-outline-primary btn-sm mb-3"></button>').text('Comprova la proposta');
-                form.append(check);
-                report('El desament està bloquejat fins que es pugui coordinar la identitat WEB/SIF i els accessos PAY.');
+                var save=$('<button type="button" class="btn btn-primary btn-sm mb-3 ms-2"></button>').text('Desa la correcció').hide();
+                var reviewed=$('<p class="small"></p>').hide();
+                var approved=null;
+                form.append(check,save,reviewed);
+                function invalidateReview(){
+                    approved=null;save.hide();reviewed.hide().empty();
+                }
+                form.find('input').on('input',invalidateReview);
+                report('Comprova la proposta per saber si aquesta matrícula admet el desament.');
                 check.on('click',function(){
-                    if(!current()||check.prop('disabled'))return;
+                    if(!current()||check.prop('disabled')||personalSaveInFlight||context.conflict)return;
+                    invalidateReview();
                     var email=String(emailInput.val()||'');
                     var proposal={dni:String(dniInput.val()||''),correu:email===''&&expected.correu===null?null:email};
+                    var command={scope:scope,id:id,dni:context.dni,expected:expected,proposed:proposal,reason:String(reason.val()||'')};
                     check.prop('disabled',true);form.find('input').prop('readonly',true);
                     report('Comprovant la proposta al servidor…');
-                    personalReadRequest=read('identity_preview',{scope:scope,id:id,dni:context.dni,expected:expected,proposed:proposal,reason:String(reason.val()||'')})
+                    personalReadRequest=read('identity_preview',command)
                         .done(function(reply){
                             if(!current())return;
-                            if(!reply||reply.ok!==true||reply.id!==id||reply.scope!==scope||reply.can_save!==false||!Array.isArray(reply.blockers)){
+                            if(!reply||reply.ok!==true||reply.id!==id||reply.scope!==scope||typeof reply.can_save!=='boolean'||!Array.isArray(reply.blockers)){
                                 report('No s’ha pogut verificar la proposta.');return;
+                            }
+                            if(reply.can_save===true){
+                                if(reply.blockers.length||typeof reply.ticket!=='string'||!reply.proposed||
+                                    typeof reply.proposed.dni!=='string'||
+                                    (reply.proposed.correu!==null&&typeof reply.proposed.correu!=='string')){
+                                    report('La confirmació del servidor és incompleta.');return;
+                                }
+                                approved={command:$.extend({},command,{ticket:reply.ticket}),current:reply.proposed};
+                                reviewed.text('Document: '+reply.proposed.dni+' · Correu: '+(reply.proposed.correu||'—')).show();
+                                save.show();
+                                report('Proposta validada pel servidor. Confirma la correcció; caduca en cinc minuts.');
+                                return;
                             }
                             var labels={DOCUMENT_DESTI_EXISTENT:'El document ja consta en una altra matrícula.',
                                 HISTORIC_IDENTITAT_COMPARTIT:'Hi ha altres matrícules amb el document actual.',
@@ -865,7 +886,38 @@
                                 PAY_I_AUDITORIA_PENDENTS:'Coordinació PAY i auditoria durable pendents.'};
                             report('Proposta revisada. No s’ha desat cap canvi. '+reply.blockers.map(function(b){return labels[b]||'Revisió addicional necessària.';}).join(' '));
                         }).fail(function(xhr,state){if(state!=='abort')report(errorMessage(xhr,'No s’ha pogut revisar la identitat.'));})
-                        .always(function(){if(current()){check.prop('disabled',false);form.find('input').prop('readonly',false);}});
+                        .always(function(){if(current()&&!personalSaveInFlight){check.prop('disabled',false);form.find('input').prop('readonly',false);}});
+                });
+                save.on('click',function(){
+                    if(!current()||!approved||personalSaveInFlight||context.conflict)return;
+                    if(!window.confirm('Confirma que vols corregir només aquesta matrícula amb els valors revisats.'))return;
+                    var operation=approved;
+                    // Do not resend a mutation if the transport result is uncertain.
+                    invalidateReview();personalSaveInFlight=true;
+                    form.find('input').prop('readonly',true);check.add(save).add(cancel).prop('disabled',true);
+                    report('Desant i verificant la correcció…');
+                    write('identity_save',operation.command).done(function(reply){
+                        if(!current())return;
+                        if(!reply||reply.ok!==true||reply.saved!==true||reply.id!==id||reply.scope!==scope||
+                            !reply.current||reply.current.dni!==operation.current.dni||reply.current.correu!==operation.current.correu){
+                            context.conflict=true;
+                            report('Resultat no confirmat. Tanca la revisió i torna a cercar els documents antic i corregit.');
+                            return;
+                        }
+                        clearPersonalEditor();
+                        // Reload from the authoritative server under the new DNI.
+                        // Never patch the previous student, list or PAY HTML locally.
+                        showStudent(reply.current.dni,undefined,'Identitat acadèmica corregida.',
+                            scope==='enrollment'?{id:id,tab:'identity'}:null);
+                    }).fail(function(xhr){
+                        if(!current())return;
+                        context.conflict=true;
+                        report(errorMessage(xhr,'Resultat no confirmat.')+' Tanca la revisió i torna a cercar abans de repetir el canvi.');
+                    }).always(function(){
+                        personalSaveInFlight=false;
+                        if(current()){cancel.prop('disabled',false);check.prop('disabled',!!context.conflict);}
+                        enableVisibleEditors();
+                    });
                 });
             }).fail(function(xhr,state){if(state!=='abort')report(errorMessage(xhr,'No es pot consultar la identitat.'));});
     }
@@ -1373,7 +1425,7 @@
                 notice(successMessage || '', false);
                 enableVisibleEditors();
                 $(document).trigger('prisma:alumne:loaded', [selectedDni]);
-                if (sameStudent && resume && $('#resultats-cerca').find('.cns-academic-enrollment').filter(function () {
+                if (successMessage && resume && $('#resultats-cerca').find('.cns-academic-enrollment').filter(function () {
                     return this.id === 'info-academic-' + resume.id;
                 }).length) openAcademicDetail(resume.id, false, resume.tab);
                 if (window.location.hash !== '#/' + encodeURIComponent(selectedDni)) {

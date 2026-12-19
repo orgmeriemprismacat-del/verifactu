@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 /**
- * #2023 candidate identity editor: read-only snapshot and change preview.
- * Never writes WEB, SIF, Moodle or an audit claim of a completed change.
+ * #2023 identity editor: read-only snapshot and change preview.
+ * The separately gated writer revalidates the scope in its own transaction.
  * Separate from the bounded personal editor and the fiscal recipient.
  */
 final class IntranetStudentIdentityEditor
@@ -189,11 +189,21 @@ final class IntranetStudentIdentityEditor
         });
     }
 
-    public static function preview(string $scope, int $id, string $dni, array $expected, array $proposed, string $reason): array
+    public static function assertReason(string $reason): void
     {
         if (strlen($reason)>1020 || preg_match('//u',$reason)!==1 || preg_match_all('/./us',$reason)>255
             || preg_match('/[\x00-\x1f\x7f]/',$reason)===1 || trim($reason)==='') {
             throw new RuntimeException('Cal indicar un motiu breu del canvi',422);
+        }
+    }
+
+    public static function preview(string $scope, int $id, string $dni, array $expected, array $proposed, string $reason, string $actor = ''): array
+    {
+        self::assertReason($reason);
+        require_once __DIR__.'/IntranetStudentIdentityWriter.php';
+        if (IntranetStudentIdentityWriter::enabled()) {
+            return ['ok'=>true,'id'=>(string)$id,'scope'=>$scope]
+                + IntranetStudentIdentityWriter::run($scope,$id,$dni,$expected,$proposed,$reason,$actor);
         }
         return self::withSnapshot($scope,$id,$dni,static function(mysqli $db,array $row,array $caps) use ($scope,$id,$expected,$proposed):array {
             $change=self::validate($row,$expected,$proposed,$caps);

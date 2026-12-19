@@ -1,0 +1,267 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * #2023 first transactional candidate. Only isolated, not-yet-associated
+ * zero-IDPAG registrations. Positive IDPAG, fiscal, commercial, Moodle and
+ * historical identities must use a later, separately approved coordinator.
+ *
+ * One dedicated, non-persistent MySQL connection across the three DEV schemas.
+ * Never grant writes on SIF/INTRA or reuse shared legacy writer credentials.
+ */
+final class IntranetStudentIdentityWriter
+{
+    public static function enabled(): bool
+    {
+        return getenv('SIF_ENV') === 'development'
+            && getenv('INTRA_ACADEMIC_IDENTITY_PREVIEW_ENABLED') === '1'
+            && getenv('INTRA_ACADEMIC_IDENTITY_WRITE_CANDIDATE_ENABLED') === '1'
+            && getenv('SIF_PAYMENT_ACADEMIC_REVISION_ENABLED') === '1';
+    }
+
+    private static function secret(): string
+    {
+        $key = getenv('INTRA_ACADEMIC_IDENTITY_AUDIT_KEY');
+        if (!is_string($key) || strlen($key) < 32) {
+            throw new RuntimeException('Auditoria d’identitat no disponible', 503);
+        }
+        return $key;
+    }
+
+    private static function db(): PDO
+    {
+        if (!self::enabled()) throw new RuntimeException('Desament d’identitat no disponible', 503);
+        self::secret();
+        $dsn = getenv('INTRA_ACADEMIC_IDENTITY_DEV_DSN');
+        $user = getenv('INTRA_ACADEMIC_IDENTITY_DEV_USER');
+        $pass = getenv('INTRA_ACADEMIC_IDENTITY_DEV_PASSWORD');
+        if (!is_string($dsn) || !str_starts_with($dsn, 'mysql:')
+            || !is_string($user) || $user === '' || !is_string($pass) || $pass === '') {
+            throw new RuntimeException('Connexió dedicada d’identitat no disponible', 503);
+        }
+        $db = new PDO($dsn, $user, $pass, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::ATTR_PERSISTENT => false,
+            PDO::ATTR_TIMEOUT => 3,
+            PDO::ATTR_STRINGIFY_FETCHES => true,
+        ]);
+        if ($db->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
+            throw new RuntimeException('Esquema d’identitat no disponible', 503);
+        }
+        $db->exec('SET NAMES utf8mb4');
+        $db->exec('SET SESSION innodb_lock_wait_timeout=3');
+        $db->exec('SET SESSION lock_wait_timeout=3');
+        return $db;
+    }
+
+    private static function query(PDO $db, string $sql, array $params = []): PDOStatement
+    {
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt;
+    }
+
+    /** Exact zero, including usual DECIMAL representation; NULL is unknown. */
+    private static function zero(mixed $value): bool
+    {
+        return is_string($value) && preg_match('/^0(?:[.]0{1,2})?$/D', $value) === 1;
+    }
+
+    private static function blank(mixed $value): bool
+    {
+        return $value === null || (is_string($value) && trim($value) === '');
+    }
+
+    /** Server-side precondition only; never recompute a course price. */
+    public static function eligible(array $row): bool
+    {
+        foreach (['IDPAG','A_PAGAR','PAGAMENT','usuari','TIPUS_DESC','GENERAT',
+            'FRACCIONAT','INSC_MAILING','enviat_correu_confirmacio','correu_pendent_inici',
+            'correu_pendent_inici_gen','correu_curs_superat','correu_info_certificat'] as $column) {
+            if (!self::zero($row[$column] ?? null)) return false;
+        }
+        foreach (['DATA PAG','DATA_BAIXA','data_reclamacio'] as $column) {
+            if (!array_key_exists($column, $row) || $row[$column] !== null) return false;
+        }
+        foreach (['CERTIFICAT','OBS CERT','OBSERVACIONS','COMENTARIS','FRACCIO',
+            'pag_observacions','reclamat','forma_pagament','MOTIU_BAIXA','QUI_BAIXA'] as $column) {
+            if (!array_key_exists($column, $row) || !self::blank($row[$column])) return false;
+        }
+        return ($row['TIPUS_INSC'] ?? null) === 'I' && ($row['INSC CURS'] ?? null) === '0'
+            && ($row['PERENNE'] ?? null) === 'X'
+            && array_key_exists('FACTURA_RELACIONADA', $row)
+            && ($row['FACTURA_RELACIONADA'] === null || self::zero($row['FACTURA_RELACIONADA']));
+    }
+
+    private static function revision(array $row): string
+    {
+        $value = $row['ACADEMIC_IDENTITY_REVISION'] ?? null;
+        if (!is_string($value) || preg_match('/^[1-9][0-9]{0,19}$/D', $value) !== 1) {
+            throw new RuntimeException('Revisió d’identitat no disponible', 503);
+        }
+        return $value;
+    }
+
+    private static function assertInnoDb(PDO $db, string $schema, string $table): void
+    {
+        // Constants only. Retain metadata locks for the current transaction.
+        $db->query("SELECT 1 FROM `$schema`.`$table` LIMIT 0");
+        $engine = self::query($db, 'SELECT ENGINE FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA=? AND TABLE_NAME=?', [$schema,$table])->fetchColumn();
+        if ($engine !== 'InnoDB') throw new RuntimeException('Autoritat transaccional d’identitat no disponible', 503);
+    }
+
+    /** Check known reference families on the same connection/transaction.
+     * Unknown physical schema is an error, never a successful empty read. */
+    private static function assertNoReferences(PDO $db, int $id, array $row, array $change): void
+    {
+        $docs = [$row['DNI'], $change['dni']];
+        $emails = [$row['CORREU'], $change['correu']];
+        $checks = [
+            ['web_dev','inscripcions','ID<>? AND (DNI IN (?,?) OR (CORREU<>\'\' AND CORREU IN (?,?)))',
+                [$id,...$docs,...$emails]],
+            ['web_dev','aobservacions','dni IN (?,?)',$docs],
+            ['web_dev','inscripcions_reptes','DNI IN (?,?) OR CORREU IN (?,?)',[...$docs,...$emails]],
+            ['web_dev','promocions','DNI IN (?,?)',$docs],
+            ['web_dev','factures','cif IN (?,?)',$docs],
+            ['web_dev','respGrups','DNI IN (?,?) OR CORREU IN (?,?)',[...$docs,...$emails]],
+            ['web_dev','regal','USAT=? OR NIFC IN (?,?) OR MAILC IN (?,?)',[$id,...$docs,...$emails]],
+            ['web_dev','recent_titulat','ID_INSC=?',[$id]],
+            ['web_dev','intra_course_terms','enrollment_id=?',[$id]],
+            ['sif_dev','payment_access_contact','ID_INSC=?',[$id]],
+            ['sif_dev','payment_access_challenge','ID_INSC=?',[$id]],
+            ['sif_dev','payment_access_audit','ID_INSC=?',[$id]],
+            ['sif_dev','course_payer_event','enrollment_id=?',[$id]],
+            ['sif_dev','course_payer_v2','enrollment_id=?',[$id]],
+            ['sif_dev','enrollment_payment_flow_lock','SOURCE_ID=?',[(string)$id]],
+            ['sif_dev','payment_link_source_block','SOURCE_TYPE IN (\'CURS\',\'TALLER\') AND SOURCE_ID=?',[(string)$id]],
+            ['sif_dev','redsys_payment_intent','SOURCE_TYPE IN (\'CURS\',\'TALLER\') AND SOURCE_ID=?',[(string)$id]],
+            ['sif_dev','fact_rels','SOURCE_TYPE IN (\'INSCRIPCIO\',\'ENROLLMENT\') AND SOURCE_ID=?',[(string)$id]],
+            ['sif_dev','factura_linia','SOURCE_TYPE IN (\'INSCRIPCIO\',\'ENROLLMENT\') AND SOURCE_ID=?',[(string)$id]],
+            ['sif_dev','commercial_operation','SOURCE_ID=?',[(string)$id]],
+            ['sif_dev','course_change_event','SOURCE_ENROLLMENT_ID=? OR TARGET_ENROLLMENT_ID=?',[$id,$id]],
+            ['intra_dev','uc130_membership','source_system=\'WEB\' AND enrollment_id=?',[$id]],
+        ];
+        foreach ($checks as [$schema,$table,$where,$args]) {
+            self::assertInnoDb($db,$schema,$table);
+            if (self::query($db,"SELECT 1 FROM `$schema`.`$table` WHERE $where LIMIT 1 FOR SHARE",$args)->fetchColumn() !== false) {
+                throw new RuntimeException('Hi ha relacions d’identitat, de pagament o històriques que requereixen conciliació.',409);
+            }
+        }
+    }
+
+    /** Actor and reason are bound to the reviewed, normalized values and
+     * exact expected revision. No PII is carried in the opaque ticket itself. */
+    private static function digest(string $domain, array $values): string
+    {
+        return hash_hmac('sha256', $domain.'|'.json_encode($values, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), self::secret());
+    }
+
+    private static function ticket(string $revision, int $expires, array $command): string
+    {
+        return $revision.':'.$expires.':'.self::digest('academic-identity-preview-v1', [$revision,$expires,$command]);
+    }
+
+    public static function ticketMatches(string $ticket, string $revision, array $command, int $now): bool
+    {
+        if (preg_match('/^([1-9][0-9]{0,19}):([1-9][0-9]{9}):[a-f0-9]{64}$/D', $ticket, $parts) !== 1
+            || $parts[1] !== $revision || (int)$parts[2] < $now || (int)$parts[2] > $now+300) return false;
+        return hash_equals(self::ticket($revision,(int)$parts[2],$command),$ticket);
+    }
+
+    /** Preview and write repeat the same locked server checks. No external
+     * operation or economic engine is called inside this transaction. */
+    public static function run(string $scope, int $id, string $dni, array $expected, array $proposed,
+        string $reason, string $actor, ?string $ticket = null): array
+    {
+        IntranetStudentIdentityEditor::assertReason($reason);
+        if (!in_array($scope,['general','enrollment'],true) || $id<1 || $actor==='' || strlen($actor)>150) {
+            throw new RuntimeException('Àmbit o actor d’identitat invàlid',422);
+        }
+        $db = self::db();
+        $locks = [];
+        try {
+            // Canonical order: UC130 admission, OTP, course; never wait on
+            // these locks holding a WEB row lock or a SIF transaction.
+            foreach (['uc130:admission:'.substr(hash('sha256','sif_dev'),0,32),
+                'prisma:payment-otp:'.$id, 'sif:uc014:course:'.$id] as $lock) {
+                if ((int)self::query($db,'SELECT GET_LOCK(?,3)',[$lock])->fetchColumn() !== 1) {
+                    throw new RuntimeException('Hi ha una operació en curs. Torna a revisar la fitxa.',409);
+                }
+                $locks[] = $lock;
+            }
+            $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+            $db->beginTransaction();
+            self::assertInnoDb($db,'web_dev','inscripcions');
+            self::assertInnoDb($db,'web_dev','academic_identity_correction_audit');
+            $rows = self::query($db,'SELECT * FROM inscripcions WHERE ID=? FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows)!==1 || $rows[0]['DNI']!==$dni || !self::eligible($rows[0])) {
+                throw new RuntimeException('Aquesta matrícula requereix conciliació d’identitat o PAY.',409);
+            }
+            $row = $rows[0];
+            $revision = self::revision($row);
+            $anchor = self::query($db,IntranetStudentIdentityEditor::snapshotSql($scope),[$id,$dni])->fetchAll(PDO::FETCH_ASSOC);
+            if (count($anchor)!==1) throw new RuntimeException('La fitxa general ha canviat.',409);
+            $columns = self::query($db,"SELECT COLUMN_NAME, CHARACTER_MAXIMUM_LENGTH
+                FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'
+                AND COLUMN_NAME IN ('DNI','CORREU','TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT')")->fetchAll(PDO::FETCH_ASSOC);
+            $caps = [];
+            foreach ($columns as $col) $caps[$col['COLUMN_NAME']] = (int)$col['CHARACTER_MAXIMUM_LENGTH'];
+            if (count($caps)!==4 || $caps['DNI']<1 || $caps['CORREU']<1) {
+                throw new RuntimeException('Esquema documental pendent de validació',503);
+            }
+            $change = IntranetStudentIdentityEditor::validate($row,$expected,$proposed,$caps);
+            self::assertNoReferences($db,$id,$row,$change);
+            $command = [$scope,$id,$actor,$expected['dni'],$expected['correu'],
+                $change['dni'],$change['correu'],$reason];
+            if ($ticket===null) {
+                $issued = self::ticket($revision,time()+300,$command);
+                $db->rollBack(); // a preview never creates a durable change
+                return ['can_save'=>true,'ticket'=>$issued,'proposed'=>$change,'blockers'=>[]];
+            }
+            if (!self::ticketMatches($ticket,$revision,$command,time())) {
+                throw new RuntimeException('La proposta ha caducat o les dades han canviat. Torna-la a revisar.',409);
+            }
+            // Only identity columns. The reviewed WEB trigger increments the
+            // revision; a missing/incorrect trigger causes full rollback.
+            $updated = self::query($db,'UPDATE inscripcions SET DNI=?, CORREU=?
+                WHERE ID=? AND BINARY DNI=BINARY ? AND (BINARY CORREU <=> BINARY ?)
+                AND ACADEMIC_IDENTITY_REVISION=? AND IDPAG=0',
+                [$change['dni'],$change['correu'],$id,$expected['dni'],$expected['correu'],$revision]);
+            if ($updated->rowCount()!==1) throw new RuntimeException('La matrícula ha canviat.',409);
+            $after = self::query($db,'SELECT i.*,
+                ACADEMIC_IDENTITY_REVISION = CAST(? AS UNSIGNED)+1 AS REVISION_OK
+                FROM inscripcions i WHERE ID=? FOR UPDATE',[$revision,$id])->fetch(PDO::FETCH_ASSOC);
+            if (!is_array($after) || $after['DNI']!==$change['dni'] || $after['CORREU']!==$change['correu']
+                || $after['IDPAG']!=='0' || (int)$after['REVISION_OK']!==1) {
+                throw new RuntimeException('No es pot verificar el canvi d’identitat.',503);
+            }
+            // Detect any unexpected side effect of a WEB trigger on fields,
+            // including economic, academic and fiscal metadata. Only the two
+            // identity columns, monotonic revision and auto-timestamp may differ.
+            foreach ($row as $column=>$beforeValue) {
+                if (in_array(strtoupper($column),['DNI','CORREU','ACADEMIC_IDENTITY_REVISION','ANTIBUG'],true)) continue;
+                if (!array_key_exists($column,$after) || $after[$column]!==$beforeValue) {
+                    throw new RuntimeException('S’han detectat altres canvis en la matrícula.',503);
+                }
+            }
+            $newRevision = self::revision($after);
+            self::query($db,'INSERT INTO academic_identity_correction_audit
+                (ENROLLMENT_ID, SCOPE_NAME, ACTOR_ID, REVISION_BEFORE, REVISION_AFTER,
+                 BEFORE_HMAC, AFTER_HMAC, CHANGE_REASON)
+                VALUES (?,?,?,?,?,?,?,?)',
+                [$id,$scope,$actor,$revision,$newRevision,
+                    self::digest('academic-before-v1',[$id,$revision,$expected['dni'],$expected['correu']]),
+                    self::digest('academic-after-v1',[$id,$newRevision,$change['dni'],$change['correu']]),$reason]);
+            if (!$db->commit()) throw new RuntimeException('Resultat d’identitat no confirmat.',503);
+            return ['saved'=>true,'id'=>(string)$id,'scope'=>$scope,'current'=>$change];
+        } finally {
+            if ($db->inTransaction()) $db->rollBack();
+            foreach (array_reverse($locks) as $lock) {
+                try { self::query($db,'SELECT RELEASE_LOCK(?)',[$lock]); }
+                catch (Throwable $ignored) { /* non-persistent connection is closed */ }
+            }
+        }
+    }
+}

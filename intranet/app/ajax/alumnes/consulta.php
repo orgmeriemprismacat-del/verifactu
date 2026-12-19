@@ -63,7 +63,7 @@ try {
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
     $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context'];
-    $postActions = ['add_note', 'hide_note', 'personal_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command'];
+    $postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -81,20 +81,30 @@ try {
         require_once $root . '/app/IntranetMutationCsrf.php';
         IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
     }
-    if ($action === 'identity_fields' || $action === 'identity_preview') {
+    if ($action === 'identity_fields' || $action === 'identity_preview' || $action === 'identity_save') {
         IntranetStudentConsultationAccess::requireEditPermission($user);
         require_once $root.'/app/IntranetStudentIdentityEditor.php';
         $input = $body(5000);
+        $save = $action === 'identity_save';
         $preview = $action === 'identity_preview';
-        if (!$hasExactFields($input, $preview ? ['scope','id','dni','expected','proposed','reason'] : ['scope','id','dni'])
-            || !is_string($input['scope']) || ($preview && (!is_array($input['expected'])
-                || !is_array($input['proposed']) || !is_string($input['reason'])))) {
+        $fields = $save || $preview ? ['scope','id','dni','expected','proposed','reason'] : ['scope','id','dni'];
+        if ($save) $fields[] = 'ticket';
+        if (!$hasExactFields($input, $fields)
+            || !is_string($input['scope']) || (($preview || $save) && (!is_array($input['expected'])
+                || !is_array($input['proposed']) || !is_string($input['reason'])))
+            || ($save && (!is_string($input['ticket']) || strlen($input['ticket'])>110))) {
             throw new RuntimeException('Camps d’identitat invàlids',422);
         }
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
+        if ($save) {
+            require_once $root.'/app/IntranetStudentIdentityWriter.php';
+            $renderJson(['ok'=>true]+IntranetStudentIdentityWriter::run(
+                $input['scope'],$id,$dni,$input['expected'],$input['proposed'],$input['reason'],$actor,$input['ticket']));
+            return;
+        }
         $renderJson($preview
-            ? IntranetStudentIdentityEditor::preview($input['scope'],$id,$dni,$input['expected'],$input['proposed'],$input['reason'])
+            ? IntranetStudentIdentityEditor::preview($input['scope'],$id,$dni,$input['expected'],$input['proposed'],$input['reason'],$actor)
             : IntranetStudentIdentityEditor::snapshot($input['scope'],$id,$dni));
         return;
     }
