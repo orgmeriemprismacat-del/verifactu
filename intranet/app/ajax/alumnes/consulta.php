@@ -63,7 +63,7 @@ try {
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
     $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'refund_summary', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context'];
-    $postActions = ['add_note', 'hide_note', 'personal_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command'];
+    $postActions = ['add_note', 'hide_note', 'personal_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'course_change_command'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -119,6 +119,15 @@ try {
             $result=(new SifInternalApiClient())->courseTerms($signedActor,$roles,$id,$dni,
                 $input['command'],$input['ticket']??null);
             $renderJson(['ok'=>true,'result'=>$result]);
+            return;
+        }
+        if ($action==='course_change_command') {
+            if (!$hasExactFields($input,['id','dni','action','payload'])
+                || !in_array($input['action'],['confirm','resume','status'],true)
+                || !is_array($input['payload'])) throw new RuntimeException('Ordre de canvi invàlida',422);
+            require_once $root.'/app/IntranetCourseChangeCommand.php';
+            $renderJson(IntranetCourseChangeCommand::run($user,$actor,$positiveId($input['id']),$studentId($input['dni']),
+                $input['action'],$input['payload']));
             return;
         }
         if ($action === 'cancellation_command') {
@@ -373,53 +382,10 @@ try {
         }
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
-        require_once $root . '/app/IntranetTransitionalCourseChangeReader.php';
-        $result = IntranetTransitionalCourseChangeReader::read($id, $dni, $input['target'] ?? null);
-        require_once $root . '/app/IntranetCourseChangeEconomicEvidence.php';
-        $result['source']['economic_evidence'] = IntranetCourseChangeEconomicEvidence::read($user, $id, $dni);
-        require_once $root . '/app/IntranetCourseChangeRefunds.php';
-        $webPaid=$result['source']['legacy_projection']['pagament'];
-        if (is_string($webPaid) && preg_match('/^0+(?:[.]0+)?$/D',$webPaid)) {
-            $result['source']['charge_check']=IntranetCourseChangeEconomicEvidence::direct($user,$id);
-        }
-        require_once $root . '/app/IntranetCourseChangeTerms.php';
-        IntranetCourseChangeTerms::attach($user,$result['source'],$dni);
-        $cases = IntranetCourseChangeRefunds::read($user,$actor,$dni,$id);
-        $result['source']['refunds'] = $cases;
-        $result['source']['refund_review'] = IntranetCourseChangeRefunds::needsReview($cases);
-        // X is never an ordinary change source. Allow only an indicative tariff
-        // comparison; #2181 must attest origin, authorization and exact lots.
-        if ($result['source']['state']==='X') {
-            $result['source']['withdrawn_quote']=IntranetCourseChangeRefunds::withdrawnQuote($result['source'],$cases);
-            if ($preview) throw new RuntimeException('Cal autoritzar el traspàs de la baixa des de Gestió de devolucions',409);
-            if (isset($result['commercial_preview'])) {
-                $p=$result['commercial_preview'];
-                $result['commercial_preview']=$result['source']['withdrawn_quote']!==null && ($p['status']??null)==='ESTIMATE_ONLY'
-                    ? ['status'=>'WITHDRAWN_QUOTE_ONLY']+array_intersect_key($p,array_flip(['rule','standard_cents','target_price_cents','origin_price_cents','price_difference_cents']))
-                    : ['status'=>'REVIEW'];
-            }
-        }
-        if ($action !== 'course_change_context') {
-            $result['review_version'] = IntranetCourseChangeRefunds::revision($result);
-        }
-        if ($preview) {
-            if (in_array($result['source']['charge_check']??null,['DIRECT_CHARGE','ATTRIBUTED_PAYMENT'],true)
-                || ($result['source']['payment_attribution']??null)==='REVIEW') {
-                throw new RuntimeException('Cal conciliar el cobrament del SIF amb la inscripció',409);
-            }
-            $version = $input['draft']['version'] ?? null;
-            if (!is_string($version) || !hash_equals($result['review_version'],$version)
-                || $result['source']['refund_review']) {
-                throw new RuntimeException('Cal actualitzar la matrícula i revisar les devolucions',409);
-            }
-            unset($input['draft']['version']);
-            require_once $root . '/app/IntranetCourseChangePreview.php';
-            $result['review'] = IntranetCourseChangePreview::make($result, $input['draft'], $dni);
-        }
-        if ($action === 'course_change_target' || $preview) {
-            require_once $root . '/app/IntranetEqualPriceCourseChange.php';
-            $result['equal_price_review'] = IntranetEqualPriceCourseChange::inspect($user, $result, $dni);
-        }
+        require_once $root . '/app/IntranetCourseChangeReview.php';
+        require_once $root . '/app/IntranetCourseChangeCommand.php';
+        $result=IntranetCourseChangeReview::read($user,$actor,$id,$dni,$input['target']??null,$input['draft']??null);
+        $result['confirmation']=IntranetCourseChangeCommand::projection($actor,$id,$dni);
         $renderJson($result);
         return;
     }

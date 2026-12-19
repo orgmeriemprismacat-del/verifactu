@@ -14,7 +14,33 @@ $case = [
         'target_price_cents'=>6000,'origin_price_cents'=>6000,'projected_difference_without_fee_cents'=>6000,
     ],
 ];
-foreach ([0,1,2,3] as $kind) IntranetEqualPriceCourseChange::check($case, $kind);
+foreach ([0,1,2,3] as $kind) {
+    foreach ([4000,6000,8000] as $price) {
+        $test=array_replace_recursive($case,['commercial_preview'=>[
+            'target_price_cents'=>$price,'price_difference_cents'=>$price-6000,
+            'projected_difference_without_fee_cents'=>$price]]);
+        IntranetEqualPriceCourseChange::check($test,$kind);
+    }
+}
+$input=['source_course'=>'A','target_course'=>'B','original_amount'=>'60.00','proposed_target_amount'=>'80.00'];
+$proof=['_http_status'=>200,'ok'=>true,'can_confirm'=>true,'source_enrollment_id'=>7,
+    'source_course'=>'A','target_course'=>'B','invoice_resolution'=>'NONE',
+    'invoices'=>[],'invoice_before_payment'=>[],'source_funds'=>['ledger_available'=>'0.00','confirmed'=>true,'provenance'=>'NO_FUNDS_REQUIRED'],
+    'successive_change'=>['is_successive'=>false],
+    'impact'=>['original_amount'=>'60.00','effective_target_amount'=>'80.00','target_total'=>'80.00',
+        'amount_due'=>'80.00','management_fee'=>'0.00','paid_amount'=>'0.00','funds_to_reallocate'=>'0.00',
+        'fiscal_decision'=>'NONE','fiscal_action'=>'NONE','invoice_issued'=>false]];
+IntranetEqualPriceCourseChange::verifySif($proof,7,$input);
+foreach ([
+    ['can_confirm'=>false],['source_course'=>'WRONG'],['invoices'=>[['number'=>'F1']]],
+    ['impact'=>['effective_target_amount'=>'60.00']],['impact'=>['paid_amount'=>'0.01']],
+    ['impact'=>['fiscal_decision'=>'RECTIFY_DIFFERENCE']],['impact'=>['funds_to_reallocate'=>'0.01']],
+    ['source_funds'=>['confirmed'=>false]],['successive_change'=>['is_successive'=>true]],
+] as $patch) {
+    try { IntranetEqualPriceCourseChange::verifySif(array_replace_recursive($proof,$patch),7,$input); }
+    catch (RuntimeException $error) { if ($error->getCode()===409) continue; throw $error; }
+    throw new RuntimeException('Unexpected SIF acceptance');
+}
 foreach ([
     [[],4],
     [['source'=>['state'=>'C']],1],
@@ -37,6 +63,43 @@ foreach ([
     }
     throw new RuntimeException('Unexpected acceptance');
 }
+// Zero-paid changes may apply a justified commercial adjustment, without
+// a receipt, management fee or new fiscal document. Re-read the same request.
+require_once __DIR__.'/../app/IntranetCourseChangeCommand.php';
+require_once __DIR__.'/../app/IntranetCourseChangePreview.php';
+$context=$case;
+$context['target']=['year'=>2027,'month'=>'01','course'=>'B'];
+$context['commercial_preview']['standard_cents']=8000;
+$draft=['version'=>str_repeat('a',64),'kind'=>1,'reason'=>'Canvi','notes'=>'Test','skip'=>false,
+    'price'=>5000,'fee'=>0,'why'=>'Ajust comercial autoritzat','choice'=>'NONE','partial'=>0,'expected'=>[6000,0,6000],'paid'=>0];
+$make=static function(array $d)use($context):array {
+    $in=['target'=>$context['target'],'draft'=>$d];
+    $without=$d;unset($without['version']);
+    return ['actor'=>'secretaria','source_idpag'=>'101','operation_key'=>'cc2007:'.str_repeat('b',48),
+        'input_hash'=>IntranetCourseChangeCommand::hash($in,'secretaria',7,101),
+        'reviewed_input'=>json_encode($in,JSON_THROW_ON_ERROR),'reviewed_amounts'=>json_encode(
+            IntranetCourseChangePreview::amounts($context['commercial_preview'],$without),JSON_THROW_ON_ERROR)];
+};
+foreach ([5000,6000,7000] as $manual) {
+    $d=array_replace($draft,['price'=>$manual]);$intent=$make($d);
+    $p=IntranetEqualPriceCourseChange::confirmedPrice($context,$intent,'secretaria',7,101,1,'Canvi','Test');
+    if ($p['amounts']['price']!==$manual||$p['amounts']['adjustment']!==6000-$manual||$p['amounts']['paid']!==0)
+        throw new RuntimeException('Manual price not preserved');
+}
+$intent=$make($draft);$changed=$context;$changed['commercial_preview']['target_price_cents']=6001;
+$unbound=$intent;$unbound['input_hash']=str_repeat('c',64);
+$altered=$intent;$altered['reviewed_amounts']=json_encode(array_replace(json_decode($intent['reviewed_amounts'],true),['price'=>4999]),JSON_THROW_ON_ERROR);
+foreach ([[$changed,$intent],[$context,$unbound],[$context,$altered],[$context,$make(array_replace($draft,['fee'=>100]))]] as [$c,$i]) {
+    try {IntranetEqualPriceCourseChange::confirmedPrice($c,$i,'secretaria',7,101,1,'Canvi','Test');}
+    catch (RuntimeException $error) {if (in_array($error->getCode(),[409,422],true)) continue;throw $error;}
+    throw new RuntimeException('Unsafe adjusted price accepted');
+}
+$manualInput=$input+['standard_target_amount'=>'60.00','manual_price_reason'=>'Ajust comercial autoritzat'];
+$manualProof=array_replace_recursive($proof,['impact'=>['pricing_mode'=>'MANUAL','standard_target_amount'=>'60.00',
+    'manual_price_reason'=>'Ajust comercial autoritzat']]);
+IntranetEqualPriceCourseChange::verifySif($manualProof,7,$manualInput);
+try {IntranetEqualPriceCourseChange::verifySif($proof,7,$manualInput);throw new LogicException('Missing manual proof accepted');}
+catch (RuntimeException $error) {if ($error->getCode()!==409) throw $error;}
 $row = ['ANY'=>2027,'CURS'=>'ABC','MES'=>'04','Grup'=>'B','usuari'=>'fixture','PERENNE'=>'0'];
 foreach ([['0','0',[]],['1','0',['2027ABC04B']],['1','1',['2027ABC04B','ABC']]] as [$state,$open,$expected]) {
     $row['state'] = $state;

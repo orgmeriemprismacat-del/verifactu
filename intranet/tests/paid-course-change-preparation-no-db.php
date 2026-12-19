@@ -46,4 +46,42 @@ $b=$job;$c=$scope;$c['target_edition']=[2027,'02','B'];
 $b['paid_preparation']=json_encode(['reserved_idpag'=>102,'scope'=>$c],JSON_THROW_ON_ERROR);$reject(fn()=>Prep::assertPrepared($b,$scope,$snapshot));
 $b=$job;$b['new_idpag']='103';$reject(fn()=>Prep::assertPrepared($b,$scope,$snapshot));
 $b=$job;$b['paid_preparation']=json_encode(['reserved_idpag'=>103,'scope'=>$scope],JSON_THROW_ON_ERROR);$reject(fn()=>Prep::assertPrepared($b,$scope,$snapshot));
+// A reservation is not a capability: only PAY-blocked can stage.
+$blocked=$job;$blocked['phase']='PAID_PAY_BLOCKED';
+$reservation=Prep::stageReservation($scope,$blocked);
+$lease=['reservation'=>$reservation,'evidence_ref'=>'independent-fence-1','source_revoked'=>true,
+    'reserved_idpag_fenced'=>true,'all_writers_excluded'=>true,'hold_until_ack'=>true];
+$proof=Prep::stageProof($reservation,$lease,12);
+$check($proof['destination_idpag']===102&&$proof['destination']===12
+    &&$proof['reservation_sha256']===Prep::digest($reservation));
+$reject(fn()=>Prep::stageReservation($scope,$job));
+foreach (['source_revoked','reserved_idpag_fenced','all_writers_excluded','hold_until_ack'] as $k) {
+    $b=$lease;$b[$k]=false;$reject(fn()=>Prep::stageProof($reservation,$b,12));
+}
+$b=$lease;$b['reservation']['reserved_idpag']=103;$reject(fn()=>Prep::stageProof($reservation,$b,12));
+$b=$lease;$b['evidence_ref']='';$reject(fn()=>Prep::stageProof($reservation,$b,12));
+$reject(fn()=>Prep::stageProof($reservation,$lease,11));
+$staged=$blocked;$staged['phase']='PAID_DESTINATION_STAGED';$staged['target_id']='12';
+Prep::assertPrepared($staged,$scope,$snapshot,true);$check(true);
+$reject(fn()=>Prep::assertPrepared($staged,$scope,$snapshot));
+$check(Prep::stageReservation($scope,$staged)===$reservation);
+$check(Prep::sourceFractionTerms(['FRACCIONAT'=>'0','FRACCIO'=>'0'],3000,5000));
+$check(Prep::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'0'],3000,5000));
+$check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'0'],5000,5000));
+$check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'1'],3000,5000));
+$check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'3','FRACCIO'=>'0'],3000,5000));
+$check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'1'],3000,5000));
+$history=['FRACCIONAT'=>'1','FRACCIO'=>"(30 € 01/12/2026)\n(20 € 15/12/2026)"];
+$hash=Prep::sourceFractionDigest($history);
+$check(is_string($hash)&&strlen($hash)===64);
+$check(Prep::sourceFractionTerms($history,3000,5000,$hash));
+$check(Prep::sourceFractionTerms($history,5000,5000,$hash));
+$check(!Prep::sourceFractionTerms($history,5000,5000));
+$check(!Prep::sourceFractionTerms($history,5000,5000,str_repeat('0',64)));
+$check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'changed'],5000,5000,$hash));
+$check(!Prep::sourceFractionTerms($history,0,5000,$hash));
+$check(Prep::sourceFractionDigest(['FRACCIONAT'=>'1','FRACCIO'=>"bad\0"])===null);
+$expanded=Prep::scope($a+['source_fraction_sha256'=>$hash],'secretaria',11,$edition);
+$check($expanded['source_fraction_sha256']===$hash&&Prep::digest($expanded)!==Prep::digest($scope));
+$reject(fn()=>Prep::scope($a+['source_fraction_sha256'=>'bad'],'secretaria',11,$edition));
 echo "PASS $n paid preparation assertions\n";

@@ -67,7 +67,13 @@ final class TransitionalEnrollmentCommercialEvidence
         if ($destination!==null&&count($ownerKeys)>1) {
             $verified=array_fill_keys(array_keys($roots),false);
         }
-        $result = ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,
+        // The original active obligation is still independently proven.
+        // Only the owner of the verified replacing event can earmark its
+        // paid cents for this exact transfer/reservation within its locks.
+        // This is NOT a general release or a balance, and read-only review,
+        // unrelated transfers and cancellation retention keep protection.
+        $operationProtected=self::operationProtectedAmount($protected,$source,$target,$decision,$this->courseChangeContext);
+        $result = ['web_cents'=>$source['payment_cents'],'protected_cents'=>$operationProtected,
             'verified_lots'=>$verified,'verified_destination_enrollment_id'=>$destination];
         // Additive internal attestation, not a new authorization source.
         // Never expose the raw provider decision or ownership proof.
@@ -90,6 +96,20 @@ final class TransitionalEnrollmentCommercialEvidence
             ];
         }
         return $result;
+    }
+
+    /** Narrow replacement contract used only by the owner after the original
+     * event, PAY block, independent obligation and exact stage all passed.
+     * Without every typed condition, retain the original protection. */
+    public static function operationProtectedAmount(?int $protected,array $source,?array $target,mixed $decision,mixed $expected):?int
+    {
+        if (!self::matchesCourseChangeAuthorization($source,$target,$decision)
+            ||!self::matchesCourseChangeEvent($expected,$decision)||($decision['replace_original_obligation']??null)!==true
+            ||($expected['replace_original_obligation']??null)!==true
+            ||!in_array($source['state']??null,['0','1'],true)||($target['state']??null)!=='0'
+            ||($target['payment_cents']??null)!==0||!is_int($source['price_cents']??null)||$source['price_cents']<=0
+            ||$protected!==$source['price_cents']) return $protected;
+        return 0;
     }
 
     /** The expected identities must come from the private operation owner. */

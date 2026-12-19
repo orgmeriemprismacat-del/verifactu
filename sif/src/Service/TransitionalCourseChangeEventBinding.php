@@ -37,6 +37,20 @@ final class TransitionalCourseChangeEventBinding
         unset($item);
     }
 
+    /** Same deterministic validation at the driver and the actual event
+     * boundary. No event ID, locks, writes or authority to make effects. */
+    public static function preflight(array $approval,string $actor,int $origin,int $destination):array
+    {
+        $p=TransitionalCourseChangeFunds::unregisteredPartition($approval,$actor,$origin,$destination);
+        self::assertFiscalEnvelope($approval);
+        self::course($approval['source_edition']??null);
+        self::course($approval['target_edition']??null);
+        if ($approval['source_edition']===$approval['target_edition'])
+            throw new \DomainException('REVIEW: identical course edition');
+        self::digest($approval);
+        return $p;
+    }
+
     /** First registration only, after the trusted owner stages a destination
      * and records the independently approved no-scope/no-fiscal-effect plan.
      * An already registered event can be reread with assertLocked; do not
@@ -46,17 +60,9 @@ final class TransitionalCourseChangeEventBinding
         int $origin,int $destination):array
     {
         self::locked($sif,$web);
-        if (array_key_exists('event',$approval) || !is_string($approval['uuid_operation']??null))
-            throw new \DomainException('REVIEW: event must be assigned by repository');
-        // Validate the exact monetary partition before persisting its digest.
-        // uuid_operation is the independent operation identity, not UUID_EVENT.
-        $validation=$approval+['event'=>$approval['uuid_operation']];
-        $p=TransitionalCourseChangeFunds::approvedPartition($validation,$validation['event'],$actor,$origin,$destination);
-        self::assertFiscalEnvelope($approval);
-        $sourceCourse=self::course($approval['source_edition']??null);
-        $targetCourse=self::course($approval['target_edition']??null);
-        if ($approval['source_edition']===$approval['target_edition'])
-            throw new \DomainException('REVIEW: identical course edition');
+        $p=self::preflight($approval,$actor,$origin,$destination);
+        $sourceCourse=self::course($approval['source_edition']);
+        $targetCourse=self::course($approval['target_edition']);
         $repo=new CourseChangeRepository(new UuidGenerator());
         SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$destination]);
         $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
@@ -114,23 +120,24 @@ final class TransitionalCourseChangeEventBinding
     }
 
     public static function assertLocked(PDO $sif,array $approval,string $event,string $actor,
-        int $origin,int $destination,bool $academicHandoff=false,bool $academicAck=false):void
+        int $origin,int $destination,bool $academicHandoff=false,bool $academicAck=false,bool $completed=false):void
     {
         if (getenv('SIF_ENV')!=='development'||!$sif->inTransaction()
             ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
             throw new \LogicException('Owning DEV event transaction required');
         $repo=new CourseChangeRepository(new UuidGenerator());
         $row=$repo->findByUuid($sif,$event,true);
-        self::assertRow($row,$approval,$event,$actor,$origin,$destination,$academicHandoff,$academicAck);
+        self::assertRow($row,$approval,$event,$actor,$origin,$destination,$academicHandoff,$academicAck,$completed);
         // No definitive planned effects may coexist with the transitional writer.
         if ($repo->movements($sif,$event)!==[]||$repo->fiscalEffect($sif,$event)!==null)
             throw new \DomainException('REVIEW: definitive economic plan present');
         $phases=$repo->phases($sif,$event);
         $expected=[['CONFIRMATION','SUCCEEDED',['approval_sha256'=>self::digest($approval)]],
             ['EVENT','COMMITTED',['target_enrollment_id'=>$destination]]];
-        $ack=$academicHandoff&&$academicAck&&$row['STATUS']==='COMMUNICATION_PENDING';
+        $terminal=$completed&&$row['STATUS']==='COMPLETED';
+        $ack=$academicHandoff&&$academicAck&&($row['STATUS']==='COMMUNICATION_PENDING'||$terminal);
         $academic=$academicHandoff&&($row['STATUS']==='ACADEMIC_PENDING'||$ack);
-        if (count($phases)!==count($expected)+($academic?1:0)+($ack?1:0))
+        if (count($phases)!==count($expected)+($academic?1:0)+($ack?1:0)+($terminal?1:0))
             throw new \DomainException('REVIEW: transitional event phase history differs');
         foreach ($expected as $i=>$phase) {
             $saved=$phases[$i];
@@ -164,6 +171,7 @@ final class TransitionalCourseChangeEventBinding
         $jobs=$q->fetchAll(PDO::FETCH_ASSOC);
         if (count($jobs)!==1) throw new \DomainException('REVIEW: original staged WEB preparation required');
         $scope=TransitionalCourseChangeAcademicClosure::assertJob($approval,$jobs[0]);
+        TransitionalCourseChangeAcademicClosure::assertStageProof($approval,$jobs[0]);
         if ($closedOrigin===($jobs[0]['phase']==='PAID_DESTINATION_STAGED'))
             throw new \DomainException('REVIEW: WEB preparation phase differs from academic state');
         foreach ($ids as $id) {
@@ -176,13 +184,31 @@ final class TransitionalCourseChangeEventBinding
                 || ($id===$destination && ($row['state']!=='0'||$row['price_cents']!==$approval['amounts']['price'])))
                 throw new \DomainException('REVIEW: staged WEB enrollment differs');
             $q=$web->prepare('SELECT ID,IDPAG,ANY,MES,CURS,DNI,Grup,usuari,PERENNE,`INSC CURS` AS state,
-                DATA_BAIXA,QUI_BAIXA,MOTIU_BAIXA,CERTIFICAT FROM inscripcions WHERE ID=? FOR UPDATE');
+                DATA_BAIXA,QUI_BAIXA,MOTIU_BAIXA,CERTIFICAT,FRACCIONAT,FRACCIO FROM inscripcions WHERE ID=? FOR UPDATE');
             if (!$q->execute([$id])) throw new \RuntimeException('Course edition unavailable');
             $rows=$q->fetchAll(PDO::FETCH_ASSOC);
             if (count($rows)!==1 || [(int)$rows[0]['ANY'],(string)$rows[0]['MES'],(string)$rows[0]['CURS']]!==$edition
                 || !is_string($rows[0]['DNI'])||trim($rows[0]['DNI'])==='')
                 throw new \DomainException('REVIEW: course edition or student changed');
-            if ($id===$origin) TransitionalCourseChangeAcademicClosure::assertSource($approval,$rows[0],$closedOrigin);
+            if ($id===$origin) {
+                TransitionalCourseChangeAcademicClosure::assertSource($approval,$rows[0],$closedOrigin);
+                // Recheck the same signed source history as WEB staging.
+                // The original approved paid amount is used, not a later
+                // projected PAGAMENT. History never authorizes a receipt.
+                if (($beforeEffect||array_key_exists('source_fraction_sha256',$approval))
+                    &&!TransitionalCourseChangeAcademicClosure::sourceFractionTerms($rows[0],
+                        $approval['amounts']['paid'],$scope['source_price_cents'],$scope['source_fraction_sha256']??null))
+                    throw new \DomainException('REVIEW: unsupported original fractional terms');
+            } else {
+                // Before any economic effect the staging row has no payment
+                // method or partial-payment flag. After WEB closure its flag
+                // matches the original approved money partition, not a new
+                // collection. No historical invoice/method is copied.
+                $expected=$closedOrigin?TransitionalCourseChangeAcademicClosure::fractionFlag(
+                    $approval['amounts']['price'],array_sum($approval['parts'])):'0';
+                if ((string)$rows[0]['FRACCIO']!=='0'||(string)$rows[0]['FRACCIONAT']!==$expected)
+                    throw new \DomainException('REVIEW: destination fractional terms changed');
+            }
             $documents[$id]=$rows[0]['DNI'];
         }
         if ($documents[$origin]!==$documents[$destination])
@@ -191,13 +217,14 @@ final class TransitionalCourseChangeEventBinding
     }
 
     public static function assertRow(?array $row,array $approval,string $event,string $actor,
-        int $origin,int $destination,bool $academicHandoff=false,bool $academicAck=false):void
+        int $origin,int $destination,bool $academicHandoff=false,bool $academicAck=false,bool $completed=false):void
     {
         self::assertFiscalEnvelope($approval);
         if ($row===null||($approval['event']??null)!==$event||($approval['actor']??null)!==$actor
             ||($approval['origin']??null)!==$origin||($approval['destination']??null)!==$destination
             ||($row['UUID_EVENT']??null)!==$event||($row['ACTOR_ID']??null)!==$actor
-            ||!in_array($row['STATUS']??null,$academicHandoff?($academicAck?['ACADEMIC_PENDING','COMMUNICATION_PENDING']:['ECONOMIC_PENDING','ACADEMIC_PENDING']):['ECONOMIC_PENDING'],true)
+            ||!in_array($row['STATUS']??null,$completed&&$academicHandoff&&$academicAck?['COMMUNICATION_PENDING','COMPLETED']:
+                ($academicHandoff?($academicAck?['ACADEMIC_PENDING','COMMUNICATION_PENDING']:['ECONOMIC_PENDING','ACADEMIC_PENDING']):['ECONOMIC_PENDING']),true)
             ||($row['ECONOMIC_ACTION']??null)!=='TRANSITIONAL_FUNDS'||($row['FISCAL_ACTION']??null)!=='NONE'
             ||(string)($row['SOURCE_ENROLLMENT_ID']??'')!==(string)$origin
             ||(string)($row['TARGET_ENROLLMENT_ID']??'')!==(string)$destination
@@ -222,7 +249,9 @@ final class TransitionalCourseChangeEventBinding
     private static function assertFiscalEnvelope(array $a):void
     {
         if (($a['approved']??null)!==true||($a['fiscal_resolved']??null)!==true
-            ||($a['requires_invoice_scope']??null)!==false||($a['fiscal_action']??null)!=='NONE'
+            ||!is_bool($a['requires_invoice_scope']??null)||($a['fiscal_action']??null)!=='NONE'
+            ||($a['requires_invoice_scope']&&!is_array($a['invoice_scope_proposal']??null))
+            ||(!$a['requires_invoice_scope']&&array_key_exists('invoice_scope_proposal',$a))
             ||!is_string($a['fiscal_evidence_ref']??null)||trim($a['fiscal_evidence_ref'])===''
             ||strlen($a['fiscal_evidence_ref'])>160||!is_string($a['actor_role']??null)
             ||trim($a['actor_role'])===''||strlen($a['actor_role'])>100)

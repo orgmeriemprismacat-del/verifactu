@@ -47,4 +47,29 @@ foreach (['approved'=>false,'fiscal_resolved'=>false,'requires_invoice_scope'=>t
 $b=$a;$b['amounts']['price']=4001;$reject($row,$b);
 $b=$a;$b['baseline'][12]['idpag']=103;$reject($row,$b);
 $b=$a;$b['amounts']['price']=40.0;$reject($row,$b);
+// The pure preflight used before the irreversible attempt marker must
+// have the same partition as the durable event path, without minting an ID.
+require_once __DIR__.'/../src/Service/PendingRefundCourseChange.php';
+require_once __DIR__.'/../src/Service/TransitionalCourseChangeFunds.php';
+$original=$a;
+unset($original['event'],$original['reserve_parts']);
+$original['origin_kind']='COURSE_CHANGE';
+$original['amounts']=['price'=>5000,'fee'=>0,'paid'=>5000,'due'=>0,'refund'=>0,'treatment'=>''];
+$original['parts']=[$op=>5000];$original['roots']=[$op=>$event];
+$plan=Binding::preflight($original,'secretaria',11,12);
+$check($plan===\Prisma\Sif\Service\TransitionalCourseChangeFunds::approvedPartition($original+['event'=>$event],$event,'secretaria',11,12));
+$preReject=static function(array $p)use($check):void {
+    try { Binding::preflight($p,'secretaria',11,12); }
+    catch (DomainException|JsonException) { $check(true);return; }
+    throw new RuntimeException('Unsafe preflight accepted');
+};
+foreach (['event'=>$event,'fiscal_action'=>'RECTIFY_AND_REISSUE','fiscal_evidence_ref'=>'','fiscal_resolved'=>false,'requires_invoice_scope'=>true,
+    'target_edition'=>$original['source_edition'],'source_edition'=>[2026,'','A'],
+    'uuid_operation'=>'invalid','actor_role'=>'','parts'=>[$op=>4999]] as $k=>$v) {
+    $b=$original;$b[$k]=$v;$preReject($b);
+}
+$b=$original;$b['event']=null;$preReject($b);
+$b=$original;$b['amounts']['fee']=100;$b['amounts']['due']=100;$preReject($b);
+$b=$original;$b['amounts']['due']=1;$preReject($b);
+$b=$original;$b['unexpected']=0.5;$preReject($b);
 echo "PASS $n durable course-change approval assertions\n";

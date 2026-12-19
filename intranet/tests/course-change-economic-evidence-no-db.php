@@ -52,3 +52,12 @@ checkCourseChangeEvidence($doc['pdf']===[1] && $doc['lines']===[['label'=>'Curs'
 $fixture['invoices'][0]['lines'][]=['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>8,'CONCEPTE'=>'other','TOTAL'=>'30.00'];
 $doc=$project($fixture)['rows'][0];
 checkCourseChangeEvidence(!$doc['exclusive'] && !$doc['pdf'] && count($doc['lines'])===1);
+
+// No document scope is not a payment assertion. Other enrollment documents
+// must not require a fictitious invoice to confirm a course-change intent.
+$empty=$fixture;
+$empty['fact_rels']=[];
+$empty['invoices']=[$fixture['invoices'][3]];
+checkCourseChangeEvidence($project($empty) === ['status'=>'NO_DOCUMENTS','incomplete'=>false,'rows'=>[]]);
+$empty['fact_rels']=[['UUID_FACTURA'=>'MISSING','SOURCE_TYPE'=>'ENROLLMENT','SOURCE_ID'=>'7']];
+checkCourseChangeEvidence($project($empty) === ['status'=>'REVIEW']);

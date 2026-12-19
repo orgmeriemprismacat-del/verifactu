@@ -66,4 +66,42 @@ $b=$job;$p=$prep;unset($p['scope']['approval_ref']);$b['paid_preparation']=json_
 $reject(fn()=>Closure::assertJob($a,$b));
 $b=$job;$p=$prep;$p['reserved_idpag']=103;$b['paid_preparation']=json_encode($p,JSON_THROW_ON_ERROR);
 $reject(fn()=>Closure::assertJob($a,$b));
+// Producer and consumer must bind the same original staging checkpoint.
+$reservation=['schema'=>'UC071_STAGE_RESERVATION_V1','operation_key'=>$a['operation_key'],
+    'origin'=>11,'actor'=>'secretaria','source_idpag'=>101,'reserved_idpag'=>102,
+    'request_hash'=>$job['request_hash'],'snapshot_hash'=>$job['snapshot_hash']];
+$proof=['schema'=>'UC071_STAGE_PROOF_V1','reservation_sha256'=>Binding::digest($reservation),
+    'evidence_ref'=>'independent-fence-1','destination'=>12,'destination_idpag'=>102];
+$reject(fn()=>Closure::assertStageProof($a,$job)); // no fabricated legacy proof
+$a['academic']['stage_sha256']=Binding::digest($proof);
+$job['paid_stage']=json_encode($proof,JSON_THROW_ON_ERROR);
+Closure::assertStageProof($a,$job);$check();
+foreach (['schema'=>'OTHER','destination'=>13,'destination_idpag'=>103,
+    'reservation_sha256'=>str_repeat('0',64),'evidence_ref'=>'other'] as $k=>$v) {
+    $b=$job;$p=$proof;$p[$k]=$v;$b['paid_stage']=json_encode($p,JSON_THROW_ON_ERROR);
+    $reject(fn()=>Closure::assertStageProof($a,$b));
+}
+$b=$a;$b['academic']['stage_sha256']=str_repeat('1',64);$reject(fn()=>Closure::assertStageProof($b,$job));
+foreach ([[6000,3000,'1'],[6000,5999,'1'],[6000,6000,'0'],[4000,5000,'0']] as [$price,$paid,$expected]) {
+    if (Closure::fractionFlag($price,$paid)!==$expected) throw new RuntimeException('Destination fraction flag differs');
+    $check();
+}
+foreach ([[0,100],[100,0],[100,-1]] as $v) $reject(fn()=>Closure::fractionFlag(...$v));
+require_once dirname(__DIR__,2).'/intranet/app/IntranetPaidCourseChangePreparation.php';
+$history=['FRACCIONAT'=>'1','FRACCIO'=>"(30 € 01/12/2026)\n(20 € 15/12/2026)"];
+$hash=Closure::sourceFractionDigest($history);
+if ($hash!==IntranetPaidCourseChangePreparation::sourceFractionDigest($history)
+    ||!Closure::sourceFractionTerms($history,5000,5000,$hash)
+    ||Closure::sourceFractionTerms($history,5000,5000)
+    ||Closure::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'changed'],5000,5000,$hash))
+    throw new RuntimeException('Fraction history contract differs');$check();
+$expanded=$a+['source_fraction_sha256'=>$hash];$j=$job;$p=$prep;
+$p['scope']['source_fraction_sha256']=$hash;
+$j['paid_preparation']=json_encode($p,JSON_THROW_ON_ERROR);
+$j['request_hash']=Binding::digest($p['scope']);
+$expanded['academic']['preparation_request_hash']=$j['request_hash'];
+Closure::assertJob($expanded,$j);$check();
+$reject(fn()=>Closure::assertJob($a,$j)); // unsigned extra history
+$bad=$expanded;$bad['source_fraction_sha256']=str_repeat('0',64);
+$reject(fn()=>Closure::assertJob($bad,$j));
 echo "PASS $n academic closure assertions\n";
