@@ -301,8 +301,10 @@ final class IntranetEnrollmentAcademicReader
         ];
         $values = [];
         foreach ($fields as $label => $key) {
-            $values[$label] = in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
-                ? self::date($e[$key] ?? '') : ($e[$key] ?? '');
+            $values[$label] = $key === 'GENERAT'
+                ? self::generatedLabel($e[$key] ?? null)
+                : (in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
+                    ? self::date($e[$key] ?? '') : ($e[$key] ?? ''));
         }
         $html .= self::section('prisma-academic-enrollment', 'Dades personals', $values,
             '<button type="button" class="btn btn-outline-primary prisma-edit-enrollment" style="display:none">'
@@ -314,6 +316,19 @@ final class IntranetEnrollmentAcademicReader
             ]);
         return $html . ($paymentHtml ?? ('<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
             . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>'));
+    }
+
+
+    /** Retain the stored value in view; do not guess the meaning of GENERAT=2. */
+    public static function generatedLabel(mixed $value): string
+    {
+        $raw = $value === null ? '' : (string) $value;
+        return match ($raw) {
+            '0' => '0 · No generat',
+            '1' => '1 · Generat',
+            '2' => '2 · Estat especial (significat pendent de validar al circuit original)',
+            default => $raw === '' ? 'Sense valor' : $raw . ' · Valor desconegut',
+        };
     }
 
     private static function renderCampus(array $campus): string
