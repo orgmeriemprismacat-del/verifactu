@@ -10,12 +10,18 @@ $rows = IntranetEnrollmentRefundSummary::project([
     ['dni'=>'OTHER'] + $case,
     ['enrollment_ids'=>[50]] + $case,
     ['enrollment_ids'=>[42,50], 'state'=>'REVIEW'] + $case,
-    ['state'=>'COMPLETED', 'confirmed_cents'=>1000, 'reserved_cents'=>0] + $case,
+    ['state'=>'COMPLETED', 'projection_status'=>'ACKNOWLEDGED', 'confirmed_cents'=>1000, 'reserved_cents'=>0] + $case,
 ], [42=>true], 'TEST');
 if (count($rows)!==3 || $rows[0]!==['case_id'=>null,'id'=>42,'reference'=>'DEV-1','label'=>'Pendent de retornar',
         'open'=>true,'requested'=>1000,'pending_decision'=>null,'pending_return'=>1000,'reserved'=>1000,'authorized'=>1000,'confirmed'=>0] || $rows[1]['reserved']!==null || !$rows[1]['open']
     || $rows[1]['requested']!==null || $rows[1]['pending_decision']!==null || $rows[1]['pending_return']!==null || $rows[1]['authorized']!==null || $rows[1]['confirmed']!==null || $rows[2]['confirmed']!==1000 || $rows[2]['open'] || str_contains(json_encode($rows, JSON_THROW_ON_ERROR),'PRIVATE')) {
     throw new RuntimeException('Scope or shared reservation error');
+}
+foreach ([null,'PENDING','REVIEW','UNKNOWN'] as $status) {
+    $completed=IntranetEnrollmentRefundSummary::project([['state'=>'COMPLETED','confirmed_cents'=>1000,
+        'reserved_cents'=>0,'projection_status'=>$status]+$case],[42=>true],'TEST')[0];
+    if (!$completed['open'] || $completed['pending_return']!==0 || $completed['reserved']!==0
+        || !str_contains($completed['label'],'Retorn registrat')) throw new RuntimeException('Premature operational closure');
 }
 $split=IntranetEnrollmentRefundSummary::project([['requested_cents'=>2000,'decision_lots'=>['PRIVATE']]+$case],[42=>true],'TEST');
 if ($split[0]['label']!=='Retorn parcial autoritzat' || isset($split[0]['decision_lots'])) {

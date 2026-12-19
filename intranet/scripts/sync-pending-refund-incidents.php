@@ -67,8 +67,8 @@ try {
             $notice['code']='REFUND_'.$kind;
             $notice['severity']='LOW';
             $notice['status']='RESOLVED';
-            $notice['title']=$kind==='PARTIAL'?'Devolució parcial registrada':'Devolució completada';
-            $notice['message']='Justificant verificat. Consulta els moviments a Gestió de devolucions.';
+            $notice['title']=$kind==='PARTIAL'?'Retorn parcial registrat':'Retorn complet registrat';
+            $notice['message']='Justificant verificat. Consulta la confirmació WEB i el tancament de l’expedient a Gestió de devolucions.';
         }
         NotificacionsService::normalize($notice);
         if ($apply) {

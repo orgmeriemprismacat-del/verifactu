@@ -20,9 +20,9 @@ foreach (['intranet','invalid'] as $target) {
     catch (DomainException) {}
 }
 echo "PASS FAC044 notice\n";
-foreach (['PARTIAL'=>'Devolució parcial','COMPLETED'=>'Devolució completada'] as $kind=>$subject) {
+foreach (['PARTIAL'=>'Retorn parcial registrat','COMPLETED'=>'Retorn complet registrat'] as $kind=>$subject) {
     $message=Notice::render($event+['action_name'=>$kind,'cents'=>3500],'resguard');
     if ($message['to']!=='resguard.gestio@formacio.prisma.cat' || !str_contains($message['subject'],$subject)
         || !str_contains($message['subject'],'35,00 €') || str_contains($message['html'],'<script>')
-        || str_contains($message['text'],'65,43 €')) throw new RuntimeException('Wrong management receipt');
+        || !str_contains($message['text'],'confirmació de la projecció WEB') || str_contains($message['text'],'65,43 €')) throw new RuntimeException('Wrong management receipt');
 }

@@ -11,6 +11,11 @@ const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'PARTIAL',histo
  {...item,case_id:'4',reference:'DEV-004',state:'REVIEW',authorized_cents:4000,reserved_cents:5500,dni:'4',course_code:'Z'},
  {...item,case_id:'5',reference:'DEV-005',dni:'5',course_code:'REG'},
  {...item,case_id:'6',reference:'DEV-006',dni:'6',course_code:'INC',origin:'Pagament duplicat'}];
+const closureMode=process.env.FAC044_CLOSURE_FIXTURE==='1';
+if (closureMode) cases.splice(0,cases.length,...[undefined,'PENDING','REVIEW','ACKNOWLEDGED'].map((projection_status,i)=>({
+    ...item,case_id:'C'+i,reference:'CLOSURE-'+i,projection_status,state:'COMPLETED',authorized_cents:10000,
+    confirmed_cents:10000,reserved_cents:0,history:[{action:'COMPLETED',version:2,date:'2026-12-10',actor:'Operador',event:'Retorn registrat',projection_status}]
+})));
 let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doctype html>')[1];
 html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
  .replace(/<script defer.*script>/,'').replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'));
@@ -184,4 +189,26 @@ const test=async()=>{
  check(el('modal').open && el('title').textContent.includes('DEV-001'));
  document.title='PASS FAC-044';console.error(document.title);
 };
-console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>('+test+')().catch(e=>console.error(e.message,e.stack))</script></body>'));
+const closureTest=async()=>{
+ const el=id=>document.getElementById(id);
+ function check(ok){if(!ok)throw Error('FAC044 closure assertion failed');}
+ check(el('rows').children.length===3);
+ check(el('cards').children[0].textContent.includes('0,00'));
+ for (const i of [0,1,2]) {
+   el('q').value='CLOSURE-'+i;el('q').oninput();
+   check(el('rows').children.length===1 && el('rows').textContent.includes('Retorn registrat'));
+   el('rows').querySelector('button').click();
+   check(el('inside').textContent.includes('No hi ha cap import pendent de retornar'));
+   check(!el('value')&&!el('reviewReturn')&&!document.querySelector('[data-command]'));
+   check(el('inside').textContent.includes(i===1?'Projecció WEB pendent de confirmació':'Projecció WEB pendent de revisió'));
+   el('tabs').children[2].click();check(document.querySelector('[data-proof]'));
+   el('modal').close();await new Promise(resolve=>setTimeout(resolve,80));
+ }
+ el('q').value='';el('q').oninput();
+ el('menu').querySelector('[data-page="4"]').click();
+ check(el('rows').children.length===1 && el('rows').textContent.includes('CLOSURE-3'));
+ el('rows').querySelector('button').click();
+ check(el('inside').textContent.includes('completat i conciliat')&&!el('value')&&!el('reviewReturn'));
+ document.title='PASS FAC044 closure';
+};
+console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>('+(closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));

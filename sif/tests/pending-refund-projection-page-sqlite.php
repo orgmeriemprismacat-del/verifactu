@@ -50,6 +50,9 @@ foreach ([2=>2000,3=>3000] as $version=>$cents) {
 $service=new PendingRefundCases($db);
 $check=static function(string $overall,string $first,string $second) use ($service):void {
     $case=$service->page('reader','')['cases'][0];
+    $summary=$service->page('reader','',true)['cases'][0];
+    if (($summary['projection_status']??null)!==$overall || count($summary)!==10 ||
+        isset($summary['history']) || isset($summary['charges'])) throw new RuntimeException('Unexpected minimal closure projection');
     $history=array_column($case['history'],null,'version');
     if ($case['state']!=='COMPLETED'||$case['confirmed_cents']!==5000||$case['projection_status']!==$overall
         ||$history[2]['projection_status']!==$first||$history[3]['projection_status']!==$second
@@ -70,6 +73,9 @@ foreach ($plans as $version=>$plan) {
 $check('ACKNOWLEDGED','ACKNOWLEDGED','ACKNOWLEDGED');
 $db->exec("UPDATE pending_refund_settlement SET cents=3001 WHERE version=3");
 $check('REVIEW','ACKNOWLEDGED','REVIEW');
-if ($service->page('unknown','')['cases']!==[]||
-    isset($service->page('reader','',true)['cases'][0]['projection_status'])) throw new RuntimeException('ACL or summary leak');
+$db->exec("UPDATE pending_refund_settlement SET cents=3000 WHERE version=3");
+$db->exec("INSERT INTO pending_refund_event VALUES ('$id',0,'PARTIAL',CURRENT_DATE,'Gestió','')");
+if ($service->page('reader','',true)['cases'][0]['projection_status']!=='REVIEW'
+    || $service->page('reader','')['cases'][0]['projection_status']!=='REVIEW') throw new RuntimeException('Missing historical settlement accepted');
+if ($service->page('unknown','')['cases']!==[]||$service->page('unknown','',true)['cases']!==[]) throw new RuntimeException('ACL or summary leak');
 echo "PASS SQLite FAC044 settlement projection status, causal ACK, partials and ACL\n";

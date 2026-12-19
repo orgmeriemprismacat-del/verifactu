@@ -1339,7 +1339,7 @@ final class PendingRefundCases
             // Caller owns the same physical CURS/WEB/SIF order as the funds reader.
             $ids=$this->lockEnrollments($caseId);
             self::requireValid($ids===[$enrollment]);
-            $row=$this->query('SELECT version,display_json,requested_cents,authorized_cents FROM pending_refund_case WHERE case_id=? FOR UPDATE',
+            $row=$this->query('SELECT version,display_json,requested_cents,authorized_cents,confirmed_cents,state,reserved_cents FROM pending_refund_case WHERE case_id=? FOR UPDATE',
                 [$caseId])->fetch(PDO::FETCH_ASSOC);
             self::requireValid($row!==false && self::persistedCents($row['version'])>=$eventVersion);
             $display=json_decode($row['display_json'],true,16,JSON_THROW_ON_ERROR);
@@ -1349,9 +1349,16 @@ final class PendingRefundCases
                 [$caseId])->fetchAll(PDO::FETCH_ASSOC);
             self::requireValid(count($events)===1 && self::persistedCents($events[0]['version'])===$eventVersion);
             $scope=self::decodeRetentionEvent($caseId,$events[0]);
+            $confirmed=self::persistedCents($row['confirmed_cents']);
+            $residual=$scope['action']==='retain' && $confirmed>0;
+            if ($residual) {
+                self::requireValid($row['state']==='COMPLETED' && self::persistedCents($row['reserved_cents'])===0
+                    && self::persistedCents($row['authorized_cents'])===$confirmed
+                    && $this->caseProjection($caseId,(int)$row['version'],$confirmed,true)[0]==='ACKNOWLEDGED');
+            }
             self::requireValid($scope['enrollment_id']===$enrollment
-                && array_sum($scope['before'])===self::persistedCents($row['requested_cents'])
-                && array_sum($scope['after'])===self::persistedCents($row['authorized_cents']));
+                && array_sum($scope['before'])===self::persistedCents($row['requested_cents'])-($residual?$confirmed:0)
+                && array_sum($scope['after'])===self::persistedCents($row['authorized_cents'])-($residual?$confirmed:0));
             return $scope;
         } finally {
             CourseReceiptOwnershipJournal::assertEvidenceConnections($this->db,$web);
@@ -1421,7 +1428,9 @@ final class PendingRefundCases
         $amount = (int)$r['requested_cents'];
         $authorized = (int)$r['authorized_cents'];
         Policy::project($r['state'],$amount,$authorized,$confirmed,$reserved);
-        $state = self::next($r['state'],$action,$confirmed);
+        $residualRetention=$action==='retain' && $confirmed>0 && $r['state']==='DECISION_REQUIRED'
+            && $retentionGuard!==null && ($courseCancellation || ($display['origin']??null)==='Baixa');
+        $state = $residualRetention?'COMPLETED':self::next($r['state'],$action,$confirmed);
         if ($action==='resolve') {
             $last = $this->query('SELECT action_name FROM pending_refund_event WHERE case_id=? AND version=?',[$id,$version])->fetchColumn();
             self::requireValid($last==='incident');
@@ -1451,6 +1460,7 @@ final class PendingRefundCases
             if ($confirmed>0) {
                 // A subsequent decision is legal only after the previous
                 // tranche was fully settled and its projection acknowledged.
+                self::requireValid($this->caseProjection($id,$version,$confirmed,true)[0]==='ACKNOWLEDGED');
                 $held=[];
                 foreach ($locked as $i=>$lot) $held[(int)$lot['enrollment_id']][$lot['lot_uuid']]=$caps[$i];
                 self::authorizedCaps($this->db,$r,$held);
@@ -1487,6 +1497,9 @@ final class PendingRefundCases
                 $enrollment=(int)$lockedIds[0];
                 foreach ($locked as $i=>$lot) {
                     self::requireValid((int)$lot['enrollment_id']===$enrollment && !isset($before[$lot['lot_uuid']]));
+                    // An earlier settled lot may now be exhausted. Keep its
+                    // immutable row, but do not claim a new protection of zero.
+                    if ($residualRetention && $caps[$i]===0) continue;
                     $before[$lot['lot_uuid']]=$caps[$i];$after[$lot['lot_uuid']]=$target[$i];
                 }
                 ksort($before,SORT_STRING);ksort($after,SORT_STRING);
@@ -2189,6 +2202,11 @@ final class PendingRefundCases
         self::requireValid(count($summary)===9 && is_array($summary['enrollment_ids'])
             && array_is_list($summary['enrollment_ids']) && $summary['enrollment_ids']!==[]);
         foreach ($summary['enrollment_ids'] as $id) self::requireValid(is_int($id) && $id>0);
+        // Status only: never disclose a journal, operation ID or settlement identity.
+        if ($summary['confirmed_cents']>0) {
+            $status=$case['projection_status']??null;
+            $summary['projection_status']=in_array($status,['ACKNOWLEDGED','PENDING','REVIEW'],true)?$status:'REVIEW';
+        }
         return $summary;
     }
 
@@ -2199,18 +2217,45 @@ final class PendingRefundCases
      * or inconsistent journal must never be shown as an acknowledged WEB
      * projection. Do not expose the registration or operation identity.
      */
-    private function settlementProjectionStatus(string $caseId,array $row): string
+    private function settlementProjectionStatus(string $caseId,array $row,bool $locked=false): string
     {
         try {
             $registration=$row['registration_id'];
-            $state=$this->projectionForRegistration($registration,false);
-            $case=(new RefundRegistrationJournal())->load($this->db,$registration,false);
+            $state=$this->projectionForRegistration($registration,$locked);
+            $case=(new RefundRegistrationJournal())->load($this->db,$registration,$locked);
             self::requireValid($case!==null
                 && self::assertProjectionRecoveryBinding($caseId,$state['plan'],$row,$case)===$row['uuid_payment']);
             return $state['acknowledged']?'ACKNOWLEDGED':'PENDING';
         } catch (\DomainException|\JsonException|\Prisma\Sif\Exception\SifException $e) {
             return 'REVIEW';
         }
+    }
+
+    /** Exact per-event status. Locked mode is used only after FLOW/case
+     * locking to prevent a later economic decision on a missing ACK. */
+    private function caseProjection(string $caseId,int $version,int $confirmed,bool $locked):array
+    {
+        if ($locked) $this->transactionRequired();
+        self::requireValid($confirmed>0);
+        $projections=[];
+        $settlements=$this->query("SELECT s.case_id,s.registration_id,s.uuid_payment,s.cents,s.version,e.action_name
+            FROM pending_refund_settlement s JOIN pending_refund_event e
+                ON e.case_id=s.case_id AND e.version=s.version
+            WHERE s.case_id=? AND s.version<=? ORDER BY s.version".($locked?' FOR UPDATE':''),[$caseId,$version]);
+        $settledCents=0;
+        foreach ($settlements as $settlement) {
+            $v=(int)$settlement['version'];
+            $settledCents+=self::persistedCents($settlement['cents']);
+            $projections[$v]=isset($projections[$v])?'REVIEW':$this->settlementProjectionStatus($caseId,$settlement,$locked);
+        }
+        // A missing settlement for any historical return must not
+        // be concealed by a matching total from the remaining rows.
+        $eventVersions=array_map('intval',$this->query("SELECT version FROM pending_refund_event WHERE case_id=? AND version<=?
+            AND action_name IN ('PARTIAL','COMPLETED') ORDER BY version".($locked?' FOR UPDATE':''),[$caseId,$version])->fetchAll(PDO::FETCH_COLUMN));
+        $status=$settledCents!==$confirmed||$eventVersions!==array_keys($projections)
+            ||in_array('REVIEW',$projections,true)
+            ?'REVIEW':(in_array('PENDING',$projections,true)?'PENDING':'ACKNOWLEDGED');
+        return [$status,$projections];
     }
 
     public function page(string $actor,string $after,bool $summary=false): array
@@ -2223,11 +2268,18 @@ final class PendingRefundCases
         if ($more) array_pop($rows);
         $bytes=0;
         $out=[];
-        $labels = self::EVENTS + ['PARTIAL'=>'Retorn parcial','COMPLETED'=>'Retorn completat','decision'=>'Decisió pendent','authorized'=>'Retorn autoritzat'];
+        $labels = self::EVENTS + ['PARTIAL'=>'Retorn parcial registrat','COMPLETED'=>'Retorn complet registrat','decision'=>'Decisió pendent','authorized'=>'Retorn autoritzat'];
         foreach ($rows as $r) {
             $c=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
             foreach (['case_id','state'] as $key) $c[$key]=$r[$key];
             foreach (['version','age_days','requested_cents','authorized_cents','confirmed_cents','reserved_cents'] as $key) $c[$key]=(int)$r[$key];
+            // The persisted economic state is independent of WEB acknowledgement.
+            // Recompute from the canonical journals even for the minimal read projection.
+            unset($c['projection_status']);
+            $projections=[];
+            if ($c['confirmed_cents']>0) {
+                [$c['projection_status'],$projections]=$this->caseProjection($r['case_id'],$c['version'],$c['confirmed_cents'],false);
+            }
             if ($summary) {
                 $c=self::enrollmentSummary($c);
             } else {
@@ -2244,28 +2296,18 @@ final class PendingRefundCases
                     }
                 }
                 $c['can_resolve']=false;
-                // A bank return and a completed SIF settlement do not imply
-                // that the post-commit WEB projection has been acknowledged.
-                // Each partial is anchored to its own settlement event.
-                $projections=[];
-                $settledCents=0;
-                if ($c['confirmed_cents']>0) {
-                    $settlements=$this->query("SELECT s.case_id,s.registration_id,s.uuid_payment,s.cents,s.version,e.action_name
-                        FROM pending_refund_settlement s JOIN pending_refund_event e
-                            ON e.case_id=s.case_id AND e.version=s.version
-                        WHERE s.case_id=? AND s.version<=? ORDER BY s.version",[$r['case_id'],$r['version']]);
-                    foreach ($settlements as $settlement) {
-                        $settledCents+=self::persistedCents($settlement['cents']);
-                        $projections[(int)$settlement['version']]=$this->settlementProjectionStatus($r['case_id'],$settlement);
-                    }
-                    $c['projection_status']=$settledCents!==$c['confirmed_cents']||in_array('REVIEW',$projections,true)
-                        ?'REVIEW':(in_array('PENDING',$projections,true)?'PENDING':'ACKNOWLEDGED');
-                }
                 $events=$this->query('SELECT * FROM pending_refund_event WHERE case_id=? AND version<=? ORDER BY version DESC',[$r['case_id'],$r['version']]);
                 foreach ($events as $e) {
                     if ((int)$e['version']===$c['version'] && $e['action_name']==='incident') $c['can_resolve']=true;
                     $entry=['action'=>$e['action_name'],'version'=>(int)$e['version'],'date'=>$e['created_at'],'actor'=>$e['actor_name'],
                         'event'=>$labels[$e['action_name']].($e['reason']===''?'':' · '.$e['reason'])];
+                    if ($e['action_name']==='retain' && is_string($e['allocation_json']??null)) {
+                        $proof=json_decode($e['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+                        if (($proof['schema']??null)==='FAC044_RETAIN_V1') {
+                            $scope=self::decodeRetentionEvent($r['case_id'],$e);
+                            $entry['event'].=' · Conservat a origen: '.RefundRegistrationSourceResolver::amount($scope['retained_cents']).' EUR';
+                        }
+                    }
                     if ($e['action_name']==='authorize_partial') {
                         $proof=json_decode($e['allocation_json'],true,16,JSON_THROW_ON_ERROR);
                         Policy::partialAuthorizationSelection($proof);

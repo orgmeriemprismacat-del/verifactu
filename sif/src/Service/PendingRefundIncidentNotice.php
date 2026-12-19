@@ -80,11 +80,11 @@ final class PendingRefundIncidentNotice
         if ($paid) {
             $student=trim((string)$data['student']);
             if ($student==='' || preg_match('/[[:cntrl:]]/',$student) || $cents<1) throw new \DomainException();
-            $kind=$event['action_name']==='PARTIAL'?'Devolució parcial':'Devolució completada';
+            $kind=$event['action_name']==='PARTIAL'?'Retorn parcial registrat':'Retorn complet registrat';
             $subject="PrisMa · $kind · $student · $amount";
             $text="Hola,\n\n$kind\nExpedient: $ref\nAlumne: $student\nCurs: ".$data['course']
                 ."\nImport d’aquest retorn: $amount\nRegistrat per: ".$event['actor_name']
-                ."\nDetall: ".$event['reason']."\n\nConsulta l’expedient a la intranet.\n";
+                ."\nDetall: ".$event['reason']."\n\nConsulta la confirmació de la projecció WEB i el tancament de l’expedient a Gestió de devolucions.\n";
         }
         $html='<html lang="ca"><body><p>'.nl2br(htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'))
             .'</p><p><a href="'.$url.'">Consultar l’expedient</a></p><p>PrisMa</p></body></html>';

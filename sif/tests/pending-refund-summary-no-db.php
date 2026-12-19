@@ -8,7 +8,7 @@ $case=['case_id'=>'11111111-1111-4111-8111-111111111111','reference'=>'DEV-1','s
     'confirmed_cents'=>3500,'reserved_cents'=>6500];
 $view=PendingRefundCases::enrollmentSummary($case+['notes'=>'private','charges'=>[1],'payer'=>'private',
     'beneficiary'=>'private','history'=>[2],'manage'=>true,'invoices'=>[3],'student'=>'private']);
-if ($case!==$view) throw new RuntimeException('Unexpected summary fields');
+if ($case+['projection_status'=>'REVIEW']!==$view) throw new RuntimeException('Unexpected summary fields');
 foreach ([[],['7'],[0]] as $ids) {
     try { PendingRefundCases::enrollmentSummary(['enrollment_ids'=>$ids]+$case); }
     catch (DomainException) { continue; }

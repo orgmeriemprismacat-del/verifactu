@@ -293,6 +293,43 @@ try {
     $q->transition($actor,'Fixture',$id,2,'incident','test');
     $q->transition($actor,'Fixture',$id,3,'resolve','test');
     expect044($q->inbox($actor)[0]['state']==='IN_PROGRESS' && $q->reservations(10001234)===[$lot=>10000]);
+    // Synthetic partial already returned, no real payment or WEB write.
+    // The existing fixture-only guard stands in for independent protection.
+    // Test actual settlement history, fence and residual CAS with MySQL.
+    $db->exec('ROLLBACK TO SAVEPOINT before_pending_partial');
+    $q->transition($actor,'Fixture',$id,1,'authorize_partial','test',[3500]);
+    $registration=str_repeat('d',64);
+    $payment='cae00008-1234-4234-8234-012345678901';
+    $db->prepare("UPDATE pending_refund_case SET state='DECISION_REQUIRED',confirmed_cents=3500,reserved_cents=6500,version=3 WHERE case_id=?")->execute([$id]);
+    $db->prepare('UPDATE pending_refund_lot SET reserved_cents=6500 WHERE case_id=?')->execute([$id]);
+    $db->prepare("INSERT INTO pending_refund_event(case_id,version,action_name,actor_id,actor_name,reason)
+        VALUES(?,3,'PARTIAL',?,'Fixture','Synthetic return')")->execute([$id,$actor]);
+    $db->prepare('INSERT INTO pending_refund_settlement(case_id,version,registration_id,uuid_payment,cents)
+        VALUES(?,3,?,?,3500)')->execute([$id,$registration,$payment]);
+    $regCase=['case_id'=>$registration,'state'=>'COMPLETED','input'=>['decision_ref'=>'FAC044:'.$id],
+        'reservation_proof'=>['case_id'=>$id,'version'=>2],'result'=>['uuid_payment'=>$payment],'evidence'=>['amount'=>'35.00']];
+    (new \Prisma\Sif\Service\RefundRegistrationJournal())->append($db,$regCase,'COMPLETED',[
+        'request_id'=>(new UuidGenerator())->generate(),'source_environment'=>'TEST','source_channel'=>'CLI','actor_type'=>'SYSTEM',
+        'before_hash'=>null,'after_hash'=>null]);
+    $residualPlan=TransitionalEnrollmentPaymentProjection::plan('REFUND',
+        [['movement_uuid'=>'cae00009-1234-4234-8234-012345678901','origin'=>10001234,'destination'=>null,'cents'=>3500]],
+        [10001234=>['idpag'=>10001235,'before_cents'=>10000]],$registration);
+    $residualEnvelope=array_replace($envelope,['correlation_id'=>$residualPlan['operation'],'after_hash'=>$residualPlan['sha256'],'changeset'=>$residualPlan]);
+    $reason='Acord acreditat: fixture · Justificació: conservar romanent';
+    reject044(fn()=>$fixtureTransition($actor,'Fixture',$id,3,'retain',$reason)); // no PREPARE
+    expect044($q->reservations(10001234)===[$lot=>6500]);
+    $residualPrepare=$audit->append($db,$residualEnvelope+['action'=>'FUND_PROJECTION_PREPARED','result'=>'PENDING']);
+    reject044(fn()=>$fixtureTransition($actor,'Fixture',$id,3,'retain',$reason)); // no ACK
+    $audit->append($db,$residualEnvelope+['action'=>'FUND_PROJECTION_ACK','result'=>'APPLIED','causation_id'=>$residualPrepare]);
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,3,'retain',$reason)); // no real protection
+    expect044($q->reservations(10001234)===[$lot=>6500]);
+    $fixtureTransition($actor,'Fixture',$id,3,'retain',$reason);
+    $final=$q->inbox($actor)[0];
+    expect044($final['state']==='COMPLETED' && $final['confirmed_cents']===3500
+        && $final['authorized_cents']===3500 && $final['reserved_cents']===0 && $final['projection_status']==='ACKNOWLEDGED'
+        && $q->reservations(10001234)===[]);
+    $q->transition($actor,'Fixture',$id,3,'retain',$reason); // exact replay only
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,4,'authorize','test'));
     $db->exec('ROLLBACK TO SAVEPOINT before_pending_partial');
     $db->exec('RELEASE SAVEPOINT before_pending_partial');
     $db->exec('SAVEPOINT before_split');
