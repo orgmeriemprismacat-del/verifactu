@@ -1,26 +1,63 @@
 /* #2179 · Only authenticated server projections. Never build a PAY URL here. */
 (function (root) {
     'use strict';
+    function validContext(data) {
+        return !!data && data.ok === true && typeof data.payer === 'string' && typeof data.email === 'string' &&
+            typeof data.course === 'string' && Number.isSafeInteger(data.paid) && data.paid >= 0 &&
+            Number.isSafeInteger(data.pending) && data.pending > 0 && typeof data.version === 'string' &&
+            /^[a-f0-9]{64}$/.test(data.version);
+    }
+    function confirmed(reply, expectedSend) {
+        return !!reply && reply.ok === true && reply.saved === true &&
+            typeof reply.queued === 'boolean' && reply.queued === expectedSend;
+    }
+    function uncertainResult(previous, status) {
+        return previous || ![401,403,409,422].includes(status);
+    }
     function mount($, body, payment, api) {
         const open = payment.find('.payer-v2-open');
         if (open.length !== 1) return;
         const summary = payment.find('.payer-v2-summary');
+        function pending(value) {
+            payment.add(body.find('.v3-money')).find('.v3-pending-value').text(value == null ? 'No acreditat' : eur(value));
+            payment.add(body.find('.v3-money')).find('.v3-pending-source').text(value == null ? 'Sense import verificat' : 'Context del pagador · servidor');
+        }
         const live = () => api.current() && body[0].isConnected && open[0].isConnected;
         const eur = n => (n / 100).toLocaleString('ca-ES', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €';
         const button = (label, fn, primary) => $('<button type="button" class="btn"></button>')
             .addClass(primary ? 'btn-primary' : 'btn-outline-primary').text(label).on('click', fn);
         const line = (box, label, value) => $('<div class="mb-2"></div>').append(
             $('<small class="d-block text-muted"></small>').text(label), $('<strong></strong>').text(value)).appendTo(box);
-        let context;
+        function showHistory(target, events) {
+            if (!events || !Array.isArray(events.history) || !events.history.length) return;
+            const history=$('<details class="my-2 w-100"><summary>Historial de responsabilitat i enllaços</summary></details>').appendTo(target);
+            const labels={ASSIGN:'Assumpció',REPLACE:'Substitució',RELEASE:'Retirada',ROTATE:'Enllaç renovat',REVOKE:'Enllaç revocat'};
+            events.history.forEach(e=>{
+                if (!e || typeof e.created_at!=='string' || typeof e.actor!=='string' || typeof e.reason!=='string') return;
+                const raw=e.pending_cents;
+                const amount=(typeof raw==='number' || typeof raw==='string' && /^[0-9]+$/.test(raw))
+                    && Number.isSafeInteger(Number(raw)) && Number(raw)>=0 ? eur(Number(raw)) : 'Import no disponible';
+                line(history,e.created_at+' · '+e.actor,(labels[e.operation]||'Canvi')+' · '+amount+' · '+e.reason);
+            });
+        }
+        let context, loading = false;
         function load(show) {
+            if (loading) return;
+            loading = true;
+            context = null;
+            summary.text('Consultant el pagador…');
+            pending(null);
             open.prop('disabled', true);
+            function unavailable() {
+                if (live()) summary.text('No s’ha pogut consultar el pagador. Torna-ho a provar.');
+            }
             api.post({op:'open'}).done(data => {
-                if (!live() || !data.ok) return;
+                if (!live()) return;
+                if (!validContext(data)) return unavailable();
                 context = data;
                 summary.text('Pagador autoritzat · ' + data.payer + (data.email ? ' · ' + data.email : '') +
                     (data.profile && data.profile.invoice ? ' · Facturació · ' + data.profile.company : ''));
-                if (Number.isSafeInteger(data.pending) && data.pending >= 0)
-                    summary.append($('<span class="d-block"></span>').text('Import pendent segons el context del pagador · '+eur(data.pending)));
+                pending(data.pending);
                 if (data.events && data.events.debt) summary.append($('<span class="d-block"></span>').text('Pendent a càrrec de '+data.events.debt.company));
                 if (data.events && data.events.link) summary.append($('<span class="d-block"></span>').text(data.events.link==='REVOKE'?'Enllaç revocat':'Enllaç amb control de versió'));
                 const delivery=data.delivery||{};
@@ -28,9 +65,10 @@
                 [['Directori',delivery.directory_state],[Number(delivery.qa)===1?'Correu de prova':'Correu',delivery.mail_state]].forEach(([label,state])=>{
                     if (Object.hasOwnProperty.call(states,state)) summary.append($('<span class="d-block"></span>').text(label+' · '+states[state]));
                 });
+                showHistory(summary,data.events);
                 if (show && api.canOpen()) editor();
-            }).fail(() => { if (live()) summary.text('No s’ha pogut consultar el pagador.'); })
-              .always(() => { if (live()) open.prop('disabled',false); });
+            }).fail(unavailable)
+              .always(() => { loading=false; if (live()) open.prop('disabled',false); });
         }
         open.on('click', () => {
             if (!api.canOpen()) return summary.text('Guarda o cancel·la l’edició abans de continuar.');
@@ -46,10 +84,11 @@
             let dirty=false, busy=false, uncertain=false, sequence=0, items=[], revision='', entity='', responsible='';
             const valid = () => live() && view[0].isConnected;
             function close() {
-                if (busy || (dirty && !root.confirm('Descartar la proposta de pagador?'))) return;
+                if (busy || uncertain || (dirty && !root.confirm('Descartar la proposta de pagador?'))) return;
                 view.remove(); original.removeClass('v3-off'); body.scrollTop(scroll); open.trigger('focus');
             }
-            title.append($('<h2 class="h5"></h2>').text('Gestionar pagador'),button('← Tornar a Pagament',close));
+            const back=button('← Tornar a Pagament',close);
+            title.append($('<h2 class="h5"></h2>').text('Gestionar pagador'),back);
             const nav=$('<nav class="v3-tabs"></nav>').appendTo(view);
             const status=$('<p role="status" class="small my-2"></p>').appendTo(view);
             const form=$('<div class="row g-3"></div>').appendTo(view);
@@ -75,7 +114,18 @@
             const query=$('<input type="search" class="form-control" placeholder="Nom o NIF" aria-label="Nom o NIF">');
             const results=$('<select class="form-select mt-2" aria-label="Entitat"></select>');
             const people=$('<select class="form-select mb-2" aria-label="Responsable"></select>');
-            function request(data,done) {
+            function markUncertain() {
+                uncertain=true;
+                status.text('Resultat incert. Recupera la mateixa operació o torna a consultar sense reenviar.');
+                if (!foot.find('.payer-reconcile').length) {
+                    foot.append(button('Consulta novament sense reenviar',()=>{
+                        if (busy || !root.confirm('Revisa el pagador i l’estat del correu sense repetir l’operació?')) return;
+                        view.remove();
+                        api.refresh(false,true);
+                    }).addClass('payer-reconcile'));
+                }
+            }
+            function request(data,done,expectedSend) {
                 if (busy) return;
                 busy=true;
                 const current=++sequence;
@@ -84,15 +134,15 @@
                 api.post(data).done(res=>{
                     if (!valid() || current!==sequence) return;
                     status.empty();
-                    if (res.ok) done(res);
+                    if (data.op==='confirm' && !confirmed(res,expectedSend)) return markUncertain();
+                    if (res && res.ok===true) done(res);
                     else status.text('Resposta no confirmada.');
                 }).fail(xhr=>{
                     if (!valid()) return;
-                    if (data.op==='confirm' && (uncertain || ![403,409,422].includes(xhr.status))) {
-                        uncertain=true;
-                        status.text('Resultat incert. Recupera la mateixa operació abans de fer un altre canvi.');
+                    if (data.op==='confirm' && uncertainResult(uncertain,xhr && xhr.status)) {
+                        markUncertain();
                     } else {
-                        const message = xhr.responseJSON && xhr.responseJSON.message;
+                        const message = xhr && xhr.responseJSON && xhr.responseJSON.message;
                         const legacyMandate = ['Mandate required', 'Mandate scope mismatch'].includes(message);
                         status.text(legacyMandate ? 'No s’ha pogut validar l’autorització per a aquesta operació. Cal revisar-la abans de continuar.' : (message || 'Operació no disponible.'));
                         if (data.op==='confirm') foot.find('.payer-confirm').remove();
@@ -103,7 +153,8 @@
                     controls.prop('disabled',false);
                     if (uncertain) {
                         nav.find('button').prop('disabled',true);
-                        foot.find('button').not('.payer-confirm').prop('disabled',true);
+                        back.prop('disabled',true);
+                        foot.find('button').not('.payer-confirm,.payer-reconcile').prop('disabled',true);
                         foot.find('.payer-confirm').text('Recuperar la mateixa operació');
                     }
                 });
@@ -142,11 +193,7 @@
                 flags.release.on('change',()=>{if(flags.release.prop('checked')) flags.debt.prop('checked',false);});
                 flags.debt.on('change',()=>{if(flags.debt.prop('checked')) flags.release.prop('checked',false);});
             }
-            if (events.history && events.history.length) {
-                const history=$('<details class="my-2"><summary>Historial de responsabilitat i enllaços</summary></details>').appendTo(left);
-                const labels={ASSIGN:'Assumpció',REPLACE:'Substitució',RELEASE:'Retirada',ROTATE:'Enllaç renovat',REVOKE:'Enllaç revocat'};
-                events.history.forEach(e=>line(history,e.created_at+' · '+e.actor,(labels[e.operation]||'Canvi')+' · '+eur(Number(e.pending_cents))+' · '+e.reason));
-            }
+            showHistory(left,events);
             option('invoice','Facturar a nom de l’entitat',true);
             option('rotate','Generar un enllaç nou i invalidar l’anterior',true);
             fields([['reason','Motiu del canvi · Ús intern',12]]);
@@ -214,7 +261,11 @@
                 if (data.sync && data.entity && !revision) return status.text('Torna a cercar l’entitat abans de modificar el directori.');
                 if (n===3&&!data.reason) return status.text('Indica el motiu del canvi.');
                 request({op:'preview',data,revision,version:context.version},res=>{
-                    if (res.version!==context.version || res.pending!==context.pending || res.paid!==context.paid) {
+                    if (!validContext(res) || !res.draft || typeof res.draft.email!=='string' ||
+                        typeof res.draft.rotate!=='boolean' || typeof res.draft.send!=='boolean' || res.draft.send!==send ||
+                        (send || n===1) && (!res.mail || typeof res.mail.subject!=='string' || typeof res.mail.text!=='string') ||
+                        (res.ticket!=null && (typeof res.ticket!=='string' || !/^[a-f0-9]{32}$/.test(res.ticket))) ||
+                        res.version!==context.version || res.pending!==context.pending || res.paid!==context.paid) {
                         return status.text('La matrícula ha canviat. Torna a obrir la fitxa.');
                     }
                     show(n);
@@ -237,15 +288,15 @@
                         preview.append(impact.clone());
                         line(preview,'Motiu intern',res.reason);
                         line(preview,'Enllaç',p.rotate?'Invalidar l’anterior i generar-ne un de nou':(send?'Enviar una invitació sense invalidar els enllaços anteriors':'Mantenir l’enllaç'));
-                        if(!res.ticket) {
+                        if(!res.ticket || res.blocked || (Array.isArray(res.missing) && res.missing.length)) {
                             const names={release:'retirada de l’assumpció',renew:'cal renovar l’enllaç protegit',send_rotated:'enviament de l’enllaç renovat',create:'alta d’entitat',sync:'directori compartit',send:'enviament de correu',debt:'assumpció del pendent',rotate:'renovació de l’enllaç'};
-                            const missing=(res.missing||[]).map(k=>names[k]).filter(Boolean);
+                            const missing=(Array.isArray(res.missing)?res.missing:[]).map(k=>names[k]).filter(Boolean);
                             status.text(missing.length?'Simulació. Connexions pendents de '+missing.join(', ')+'.':'Simulació. Confirmació no habilitada en aquest entorn.');
                         }
                         else foot.append(button(send?'Confirmar i enviar':'Confirmar el canvi',()=>{
                             request({op:'confirm',ticket:res.ticket},reply=>{
-                                if(reply.saved===true) { dirty=false; view.remove(); api.refresh(reply.queued); }
-                            });
+                                dirty=false; view.remove(); api.refresh(reply.queued,false);
+                            },send);
                         },true).addClass('payer-confirm'));
                     }
                     if(res.blocked) status.text('Factura prèvia. Cal revisar la cobertura fiscal abans de confirmar.');
@@ -253,10 +304,10 @@
             }
             nav.append(button('Pagador i facturació',()=>show(0)),button('Correu al responsable',()=>draft(1,false)),
                 button('Vista PAY',()=>draft(2,false)));
-            view.on('payer:closing',e=>{if(busy || (dirty&&!root.confirm('Descartar la proposta de pagador?'))) e.preventDefault();});
+            view.on('payer:closing',e=>{if(busy || uncertain || (dirty&&!root.confirm('Descartar la proposta de pagador?'))) e.preventDefault();});
             show(0);
         }
     }
-    root.PrismaPayerV2={mount};
+    root.PrismaPayerV2={mount,validContext,confirmed,uncertainResult};
 }(window));
 

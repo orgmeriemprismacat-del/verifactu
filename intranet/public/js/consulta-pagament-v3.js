@@ -8,6 +8,14 @@
     function euro(value) {
         return Number.isSafeInteger(value) ? (value / 100).toLocaleString('ca-ES', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €' : 'No disponible';
     }
+    // A standalone reminder uses the same server command, with the original
+    // terms unchanged. PAY alone verifies eligibility, amount and recipient.
+    function reminderCommand(price, paid, mode) {
+        var oldPrice = cents(price), oldPaid = cents(paid);
+        if (oldPrice === null || oldPaid === null || String(mode).trim() !== 'Sí') return null;
+        return {old_price:oldPrice,old_paid:oldPaid,old_partial:true,price:String(price).trim(),
+            partial:true,reason:'',reminder:true,send:true,above_accepted:false};
+    }
     function mount($, section, connect) {
         var data = section.find('.v3-preview-source');
         if (data.length !== 1 || !section.find('.prisma-edit-payment').length) return;
@@ -43,5 +51,5 @@
                     partial:partial.prop('checked'),reason:reason.val().trim(),reminder:remind.prop('checked')};
             }});
     }
-    root.PrismaPaymentPreview = {mount: mount, cents: cents, euro: euro};
+    root.PrismaPaymentPreview = {mount: mount, cents: cents, euro: euro, reminderCommand: reminderCommand};
 }(window));

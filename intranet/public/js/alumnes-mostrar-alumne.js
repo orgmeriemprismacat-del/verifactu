@@ -133,7 +133,41 @@
         return data.op === 'confirm' ? trackModalMutation(req) : req;
     }
 
+    // The title retains its existing edit/add controls. Only the original
+    // content is folded, never the navigation or a draft editor.
+    function decorateProfileSections() {
+        [['dades-personals', 'Dades personals', '.apartat'],
+            ['observacions-generals', 'Observacions generals', 'div']].forEach(function (spec) {
+            var section = $('#resultats-cerca').find('#' + spec[0]);
+            var title = section.find('.titol-apartat').first();
+            var content = section.children(spec[2]).first();
+            if (section.length !== 1 || title.length !== 1 || content.length !== 1 ||
+                title.find('.v3-profile-fold').length || (spec[0] === 'dades-personals' && !content.hasClass('apartat'))) return;
+            var target = 'v3-profile-' + spec[0];
+            content.attr('id', target).addClass('v3-profile-content');
+            var button = $('<button type="button" class="v3-fold v3-profile-fold" aria-expanded="true"></button>')
+                .attr('aria-controls', target).text(spec[1]);
+            title.contents().filter(function () { return this.nodeType === 3; }).remove();
+            title.prepend(button);
+            button.on('click', function () {
+                var expanded = button.attr('aria-expanded') === 'true';
+                if (expanded && ((spec[0] === 'dades-personals' && personalEditor && personalEditor.scope === 'general') ||
+                    (spec[0] === 'observacions-generals' && ($('#consulta-alumne-note-editor').length || noteMutationInFlight)))) {
+                    notice('Desa o cancel·la l’edició abans de plegar aquest apartat.', true);
+                    return;
+                }
+                button.attr('aria-expanded', String(!expanded));
+                content.prop('hidden', expanded);
+            });
+        });
+    }
+    function expandProfileSection(id) {
+        var button = $('#resultats-cerca #' + id + ' .v3-profile-fold[aria-expanded="false"]');
+        if (button.length) button.trigger('click');
+    }
+
     function decorateStudent() {
+        decorateProfileSections();
         var root = $('#resultats-cerca');
         var all = root.find('#tots-cursos table').first().children('tbody').children('tr').length;
         if (all) root.find('#mostra-tots-registres').attr({'data-v3-count':all,'aria-controls':'tots-cursos','aria-expanded':'false'}).text('Mostra tots els registres (' + all + ')');
@@ -169,7 +203,7 @@
                 if (info.length && /^info-academic-[1-9][0-9]{0,9}$/.test(info.attr('id'))) {
                     $('<button type="button" class="btn material-icons v3-wallet p-0 ms-2" title="Gestió de diners · Consulta" aria-label="Gestió de diners">account_balance_wallet</button>')
                         .insertAfter(info).on('click', function () {
-                            if (Number(enrollmentId) <= 2147483647) openAcademicDetail(enrollmentId, false, 'money');
+                            if (Number(enrollmentId) <= 2147483647 && navigationAllowed()) openAcademicDetail(enrollmentId, false, 'money');
                         });
                 }
                 cells.last().addClass('v3-actions').find('[title]').each(function () {
@@ -264,11 +298,16 @@
 
     function paymentSummary(body) {
         var summary = $('<div class="v3-summary"></div>');
-        [['A pagar', 'a_pagar'], ['Pagament WEB', 'pagament'], ['Fraccionat', 'fraccionat']].forEach(function (item) {
+        [['A pagar', 'a_pagar'], ['Pagament WEB', 'pagament']].forEach(function (item) {
             var value = body.find('#prisma-payment-field-' + item[1]);
             if (value.length) summary.append($('<div></div>').text(item[0]).append($('<strong></strong>').text(value.text())));
         });
-        if (summary.children().length === 3) body.find('#prisma-academic-payment > .titol-apartat').after(summary);
+        if (summary.children().length === 2) {
+            summary.append($('<div class="v3-pending"></div>').text('Pendent de la matrícula')
+                .append($('<strong class="v3-pending-value"></strong>').text('No acreditat'),
+                    $('<small class="v3-pending-source"></small>').text('Sense import verificat')));
+            body.find('#prisma-academic-payment > .titol-apartat').after(summary);
+        }
     }
 
     // One Bootstrap shell, two views. The existing scoped reader must succeed first.
@@ -284,7 +323,7 @@
         payment.children('.titol-apartat').after('<div class="v3-refund-panel w-100 text-start small" role="status"></div>');
         renderRefunds();
         opener.on('click', function () {
-            var editing = personalEditor && personalEditor.scope === 'payment' && personalContextCurrent(personalEditor);
+            var editing = personalEditor && personalEditor.scope === 'payment' && !personalEditor.reminderOnly && !personalEditor.termsUncertain && personalContextCurrent(personalEditor);
             if ((personalEditor && !editing) || personalSaveInFlight || body.find('.v3-money').length) {
                 personalStatus('Desa o cancel·la l’edició abans de continuar.', true);
                 return;
@@ -409,6 +448,41 @@
         select(initial === 'identity' ? 1 : initial === 'enrollment' ? 2 : initial ? 3 : 0);
         moneyView(body, nav, payment, initial === 'money');
         mountPayer(body, payment);
+        mountReminder(payment);
+    }
+
+    function mountReminder(payment) {
+        if (payment.find('.v3-reminder-open').length || payment.find('.v3-preview-source[data-terms="1"]').length !== 1 ||
+            payment.find('#prisma-payment-field-fraccionat').text().trim() !== 'Sí') return;
+        $('<button type="button" class="btn btn-outline-primary v3-reminder-open mb-2" style="display:none"></button>')
+            .text('Recorda les dates de pagament').on('click', startReminder)
+            .insertAfter(payment.find('.prisma-edit-payment'));
+        payment.find('.v3-reminder-open').toggle(canEdit && !personalEditor && !mutationBusy());
+    }
+    function startReminder() {
+        var section = academicModal().find('#prisma-academic-payment');
+        if (!canEdit || !currentDni || !academicDetailActive || personalEditor || mutationBusy() ||
+            academicModal().find('.payer-v2,.v3-money').length || !window.PrismaPaymentPreview ||
+            section.find('.v3-preview-source[data-terms="1"]').length !== 1) return;
+        var command = window.PrismaPaymentPreview.reminderCommand(
+            section.find('#prisma-payment-field-a_pagar').text(),
+            section.find('#prisma-payment-field-pagament').text(),
+            section.find('#prisma-payment-field-fraccionat').text());
+        if (!command) return notice('No es poden verificar les condicions registrades. Revisa la matrícula.', true);
+        var context = {scope:'payment', id:academicEnrollmentId, dni:currentDni, navigation:navigationVersion,
+            academicVersion:academicDetailVersion, section:section, fields:[], reminderOnly:true};
+        personalEditor = context;
+        section.append('<div id="prisma-personal-editor-actions" class="w-100 p-2 text-start">' +
+            '<p id="prisma-personal-editor-status" role="status" class="small"></p>' +
+            '<button id="prisma-personal-cancel" type="button" class="btn btn-secondary">Cancel·la</button></div>');
+        var block = $('<div class="v3-proposal w-100 border rounded p-3 my-2 text-start"></div>')
+            .insertBefore(section.find('#prisma-personal-editor-actions'));
+        block.append('<h3 class="h6">Recordatori de pagament</h3>' +
+            '<p class="small">Es revisarà l’acord de fraccionament desat i el destinatari amb PAY. Aquesta acció no modifica el preu ni el fraccionament.</p>');
+        mountTerms(context,{block:block, mode:'Sí', euro:window.PrismaPaymentPreview.euro,
+            cents:window.PrismaPaymentPreview.cents, command:function () { return $.extend({}, command); }});
+        enableVisibleEditors();
+        block.find('.v3-terms button').first().trigger('focus');
     }
 
     function mountPayer(body, payment) {
@@ -421,10 +495,11 @@
                     academicEnrollmentId===enrollmentId && student===currentDni && canEdit; },
                 canOpen:function () { return !personalEditor && !mutationBusy() && !body.find('.payer-v2,.v3-money').length; },
                 post:function (data) { return payerRequest(data,enrollmentId,student); },
-                refresh:function (queued) {
+                refresh:function (queued, review) {
                     refreshOnClose = true;
                     reloadRefunds();
-                    openAcademicDetail(enrollmentId,false,'payment',
+                    openAcademicDetail(enrollmentId,false,'payment',review ?
+                        {text:'Resultat del pagador sense confirmar. Revisa el pagador i l’estat del correu abans de repetir cap acció.',review:true}:
                         {text:queued?'Pagador actualitzat. Correu en cua.':'Pagador actualitzat.',review:false});
                 }
             });
@@ -436,9 +511,10 @@
         if (academicDetailActive && academicEnrollmentId) {
             var body = academicModal().find('.modal-body');
             mountPayer(body, body.find('#prisma-academic-payment'));
+            mountReminder(body.find('#prisma-academic-payment'));
         }
         $('#dades-personals .editar-apartat').remove();
-        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment').toggle(canEdit && !personalEditor && !personalSaveInFlight);
+        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('.prisma-course-change-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('.prisma-cancellation-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio').toggle(canEdit);
@@ -468,6 +544,10 @@
         return personalSaveInFlight || noteMutationInFlight || modalMutationInFlight;
     }
     function navigationAllowed() {
+        if (personalEditor && personalEditor.termsUncertain) {
+            personalStatus('Resultat sense confirmar. Recupera la mateixa operació o cancel·la per tornar a consultar.', true);
+            return false;
+        }
         if (mutationBusy()) {
             notice('Hi ha una operació en curs. Espera la resposta abans de canviar de fitxa.', true);
             return false;
@@ -504,7 +584,7 @@
             previous.section.find('.prisma-personal-original').removeClass('prisma-personal-original').show();
             previous.section.find('.prisma-personal-control, .v3-proposal, #prisma-personal-editor-actions').remove();
         }
-        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment').toggle(canEdit && !personalSaveInFlight);
+        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').toggle(canEdit && !personalSaveInFlight);
     }
     function mountTerms(context, fields) {
         var section = context.section;
@@ -517,8 +597,12 @@
         var check = $('<button type="button" class="btn btn-outline-primary">Revisa amb PAY</button>');
         var confirm = $('<button type="button" class="btn btn-primary ms-2"></button>').hide();
         var status = $('<p role="status" style="white-space:pre-wrap"></p>');
-        panel.append($('<label class="d-block"></label>').append(above,' Accepto superar la tarifa vigent'),
-            $('<label class="d-block"></label>').append(send,' Envia l’acord desat a l’alumne'),status,check,confirm);
+        if (context.reminderOnly) {
+            send.prop('checked', true);
+            check.text('Previsualitza amb PAY');
+        } else panel.append($('<label class="d-block"></label>').append(above,' Accepto superar la tarifa vigent'),
+            $('<label class="d-block"></label>').append(send,' Envia l’acord desat a l’alumne'));
+        panel.append(status,check,confirm);
         var proposal = null, uncertain = false, frozen = null;
         function reset() {
             if (uncertain) return;
@@ -545,6 +629,7 @@
                 var command = fields.command();
                 command.above_accepted = above.prop('checked');
                 command.send = send.prop('checked');
+                if (context.reminderOnly) command.reminder = true;
                 var amount = fields.cents(command.price);
                 if (amount === null) return status.text('Revisa el format del preu.');
                 if (!command.send) command.reminder = false;
@@ -564,6 +649,7 @@
                     return;
                 }
                 uncertain = commit;
+                context.termsUncertain = uncertain;
                 if (uncertain && !frozen) frozen = controls;
                 if (commit) confirm.text('Recupera amb la mateixa clau');
                 status.text(commit ? 'Resultat sense confirmar. Reintenta la mateixa operació o torna a consultar la matrícula.' :
@@ -583,21 +669,21 @@
                     clearPersonalEditor();
                     refreshOnClose = true;
                     reloadRefunds();
-                    var receipt = {text:'Condicions desades.' + states[r.mail_state], review:r.mail_state === 'REVIEW'};
+                    var receipt = {text:(context.reminderOnly ? 'Recordatori registrat.' : 'Condicions desades.') + states[r.mail_state], review:r.mail_state === 'REVIEW'};
                     notice(receipt.text, receipt.review);
                     openAcademicDetail(context.id, false, 'payment', receipt);
                     return;
                 }
                 if (typeof r.ticket !== 'string' || !r.ticket || !Number.isSafeInteger(r.price) ||
                     r.price !== fields.cents(payload.command.price) || !Number.isSafeInteger(r.pending) ||
-                    r.pending < 0 || r.partial !== payload.command.partial || !Number.isSafeInteger(r.tariff) ||
+                    r.pending < 0 || (payload.command.send && r.pending === 0) || r.partial !== payload.command.partial || !Number.isSafeInteger(r.tariff) ||
                     (payload.command.send && (typeof r.message !== 'string' || !r.message.trim() ||
                         typeof r.recipient !== 'string' || !r.recipient.trim()))) return failure();
                 proposal = $.extend({}, payload, {ticket:r.ticket});
                 status.text('Tarifa ' + fields.euro(r.tariff) + ' · Nou preu ' + fields.euro(r.price) +
                     ' · Pendent ' + fields.euro(r.pending) + (r.partial ? ' · Fraccionat' : ' · Pagament únic') +
                     (payload.command.send ? '\n' + r.recipient + '\n' + r.message : ''));
-                confirm.text(payload.command.send ? 'Desa i envia' : 'Desa les condicions').show();
+                confirm.text(context.reminderOnly ? 'Confirma l’enviament' : payload.command.send ? 'Desa i envia' : 'Desa les condicions').show();
             }).fail(failure).always(function () {
                 personalSaveInFlight = false;
                 if (personalContextCurrent(context)) {
@@ -625,6 +711,7 @@
             return;
         }
         if (!canEdit || !currentDni || personalEditor || personalSaveInFlight) return;
+        if (scope === 'general') expandProfileSection('dades-personals');
         var id = scope === 'general' ? String($('#dades-personals #id-cercat').text() || '').trim() : academicEnrollmentId;
         if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > 2147483647 ||
             (scope !== 'general' && !academicDetailActive)) {
@@ -636,7 +723,7 @@
         var context = {scope: scope, id: id, dni: currentDni, navigation: navigationVersion,
             academicVersion: academicDetailVersion, section: section, fields: []};
         personalEditor = context;
-        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment').hide();
+        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').hide();
         section.append('<div id="prisma-personal-editor-actions" class="w-100 p-2 text-start">'
             + (scope === 'payment' ? '<p class="small text-muted mb-2">Edita les observacions i les dades de reclamació de la matrícula seleccionada. La modalitat de pagament i l’històric de fraccions estan protegits, igual que els imports, la data de pagament i les factures.</p>' : '<p class="small text-muted mb-2">Només es modifica aquesta matrícula. DNI i correu es mantenen en consulta; no es modifiquen factures ni pagaments.</p>')
             + '<p id="prisma-personal-editor-status" role="status" aria-live="polite" class="small mb-2"></p>'
@@ -1173,6 +1260,7 @@
         notesRequest = read('notes', { dni: dni }).done(function (html) {
             if (version !== navigationVersion || currentDni !== dni) return;
             $('#observacions-generals').html(html);
+            decorateProfileSections();
             enableVisibleEditors();
         }).fail(function (xhr, status) {
             if (status === 'abort' || version !== navigationVersion) return;
@@ -1181,6 +1269,7 @@
     }
     function createNoteEditor() {
         if (!canEdit || $('#consulta-alumne-note-editor').length) return;
+        expandProfileSection('observacions-generals');
         var $editor = $('<div id="consulta-alumne-note-editor" class="w-100 my-2 p-2 border rounded"></div>');
         $editor.append($('<label class="d-block" for="consulta-alumne-note-text"></label>').text('Nova observació general'));
         $editor.append('<textarea class="form-control mb-2" id="consulta-alumne-note-text" maxlength="1500" rows="3"></textarea>');
@@ -1456,7 +1545,17 @@
         });
         $(document).on('click', '#prisma-personal-save', savePersonalEdit);
         $(document).on('click', '#prisma-personal-cancel', function () {
-            if (!personalSaveInFlight) clearPersonalEditor();
+            if (personalSaveInFlight) return;
+            if (personalEditor && personalEditor.termsUncertain) {
+                if (!window.confirm('Torna a consultar sense reenviar? El resultat encara no s’ha confirmat.')) return;
+                var id = personalEditor.id;
+                clearPersonalEditor();
+                refreshOnClose = true;
+                reloadRefunds();
+                openAcademicDetail(id,false,'payment',{text:'Resultat sense confirmar. Revisa les gestions i el correu abans de repetir l’operació.',review:true});
+                return;
+            }
+            clearPersonalEditor();
         });
         $('.mainpanel').on('click', '#resultats-cerca .cns-academic-enrollment', function () {
             if (!navigationAllowed()) return;
@@ -1470,7 +1569,7 @@
         $(document).on('hide.bs.modal', '#prisma-modal-academic-enrollment', function (event) {
             // An internal post-success refresh already invalidated the modal.
             // User dismissal while an active operation is unresolved must wait.
-            if (academicDetailActive && mutationBusy()) {
+            if (academicDetailActive && (mutationBusy() || (personalEditor && personalEditor.termsUncertain))) {
                 event.preventDefault();
                 return;
             }

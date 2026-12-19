@@ -365,3 +365,22 @@
     #prisma-modal-academic-enrollment .modal-dialog { margin:.5rem; }
     #resultats-cerca .v3-actions button { min-height:32px; min-width:32px; }
 }
+
+/* V12 continuation: compact personal sections and server-only outstanding card. */
+#resultats-cerca .v3-profile-content[hidden] { display:none !important; }
+#resultats-cerca #dades-personals > div:first-child {
+    flex-wrap:wrap; gap:.5rem; justify-content:space-between !important;
+}
+#resultats-cerca #dades-personals #mostra-tots-registres { position:static !important; }
+#resultats-cerca #dades-personals .titol-apartat,
+#resultats-cerca #observacions-generals > .titol-apartat {
+    display:flex; align-items:center; gap:.5rem; min-width:0;
+}
+#resultats-cerca .v3-profile-fold { width:auto; flex:1; min-width:0; }
+#resultats-cerca .v3-profile-fold::after { margin-left:.5rem; }
+#prisma-modal-academic-enrollment .v3-summary div:nth-child(2) {
+    background:#edf4fa; color:inherit; /* WEB projection is not a confirmed payment */
+}
+#prisma-modal-academic-enrollment .v3-summary .v3-pending { background:#e5f1fc; color:#195589; }
+#prisma-modal-academic-enrollment .v3-summary small { display:block; font-size:.75rem; }
+#prisma-modal-academic-enrollment .v3-reminder-open { white-space:normal; }

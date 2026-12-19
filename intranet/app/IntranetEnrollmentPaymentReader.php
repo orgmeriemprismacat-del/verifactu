@@ -276,12 +276,16 @@ final class IntranetEnrollmentPaymentReader
             // Prefill only; the destination checks its own permission, OTP
             // policy, signed request and CSRF before any contact mutation.
             $html .= '<p><a class="btn btn-outline-primary" href="/alumnes-autoritzar-pagador.php?id_insc='
-                . $id . '" target="_blank" rel="noopener noreferrer">Consultar o gestionar el pagador autoritzat (OTP)</a></p>';
+                . $id . '" target="_blank" rel="noopener noreferrer">Accés PAY · Gestionar OTP i pagador autoritzat</a></p>';
         }
-        $html .= '<p class="small mb-2"><strong>Recorda les dates de pagament:</strong> enviament encara no habilitat en aquest modal.</p>'
-            . '<p class="small mb-0" role="status">Només es poden editar les observacions, el text i la data de reclamació amb permís. '
-            . 'Imports, data de pagament, fraccionament, desar i enviar, recordatoris, enllaços i cobrament '
-            . 'continuen bloquejats fins a l’acceptació del circuit transitori.</p></div></section>';
+        $termsEntry = $preview !== '' && getenv('INTRA_COURSE_TERMS_DEV') === '1' && ($row['TIPUS_INSC'] ?? null) === 'I';
+        $html .= '<p class="small mb-2">' . ($termsEntry
+            ? 'Les condicions de pagament i els recordatoris requereixen una previsualització i confirmació amb PAY.'
+            : 'Revisió de condicions de pagament i recordatoris no habilitada per a aquesta matrícula.')
+            . '</p><p class="small mb-0" role="status">Les entrades disponibles depenen dels permisos i del circuit transitori. '
+            . 'No es pot registrar un cobrament, modificar la data de pagament ni generar un enllaç PAY directe des d’aquesta consulta.'
+            . '</p></div></section>';
         return $html;
     }
 }
+

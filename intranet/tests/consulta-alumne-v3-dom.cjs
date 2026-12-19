@@ -21,9 +21,17 @@ function exercise() {
         academicEnrollmentId = '42';
         academicDetailActive = canEdit = true;
         decorateStudent();
-        $('.v3-fold').click();
+        $('.v3-group .v3-fold').click();
         check($('.v3-rows').prop('hidden'), 'fold');
-        $('.v3-fold').click();
+        $('.v3-group .v3-fold').click();
+        $('#dades-personals .v3-profile-fold').click();
+        check($('#dades-personals .apartat').prop('hidden') &&
+            !$('#mostra-tots-registres').prop('hidden') && $('.prisma-edit-general').length===1, 'profile fold preserves actions');
+        $('#dades-personals .v3-profile-fold').click();
+        $('#observacions-generals .v3-profile-fold').click();
+        check($('#observacions-generals .v3-profile-content').prop('hidden') &&
+            $('.afegir-observacio').length===1, 'notes fold preserves action');
+        $('#observacions-generals .v3-profile-fold').click();
         loadRefunds();
         academicTabs(body);
         check($('.v3-tabs button').length === 4, 'tabs');
@@ -40,6 +48,27 @@ function exercise() {
         check(detail.includes('Autoritzat 15,00 €') && detail.includes('Retorn confirmat 5,00 €') &&
             detail.includes('Import reservat 10,00 €') && detail.includes('Pendent de retornar 10,00 €') &&
             detail.includes('historial') && !detail.includes('789,00') && !detail.includes('777,00'), 'split case amounts');
+        check($('.v3-pending-value').text()==='No acreditat', 'no amount without authoritative payer read');
+        $('#prisma-payment-field-pagament').text('80'); // synthetic saved WEB projection for the reminder scenario
+        $('.v3-reminder-open').click();
+        check(personalEditor && personalEditor.reminderOnly && !$('.prisma-personal-control').length, 'standalone reminder without editing');
+        $('.v3-terms button').first().click();
+        var reminderPreview=pending.shift();
+        var reminder=JSON.parse(reminderPreview.opts.data).command;
+        check(reminderPreview.opts.url.endsWith('terms_preview') && reminder.price==='90' &&
+            reminder.old_price===9000 && reminder.old_paid===8000 && reminder.partial && reminder.send && reminder.reminder &&
+            reminder.reason==='', 'unchanged terms, PAY decides reminder eligibility');
+        reminderPreview.d.resolve({ok:true,result:{ticket:'reminder.55.signature',price:9000,pending:1000,partial:true,tariff:9000,
+            message:'Recordatori <img>',recipient:'test@example.org'}});
+        check($('.v3-terms').text().includes('Recordatori <img>') && !$('.v3-terms img').length, 'server reminder preview escaped');
+        $('.v3-terms button').eq(1).click();
+        var reminderConfirm=pending.shift();
+        check(reminderConfirm.opts.url.endsWith('terms_confirm') && JSON.parse(reminderConfirm.opts.data).ticket==='reminder.55.signature',
+            'confirmation uses server ticket');
+        reminderConfirm.d.reject({status:409});
+        check(!pending.length, 'conflicting reminder does not write again');
+        clearPersonalEditor();
+        $('#prisma-payment-field-pagament').text('90');
         startPersonalEdit('payment');
         pending.shift().d.resolve({ok:true,id:'42',scope:'payment',fields:[
             {key:'pag_observacions',label:'Obs',value:'',editable:true,max:500,multiline:true}
@@ -120,7 +149,10 @@ function exercise() {
     } catch (e) { document.title = 'FAIL ' + e.message + ' ' + e.stack; }
 }
 console.log(`<!doctype html><meta charset="utf-8"><meta name="prisma-refund-summary" content="1">
-<div id="resultats-cerca"><div class="regCursos" id="actius"><p class="titol-apartat">Actives</p>
+<div id="resultats-cerca"><div id="dades-personals"><div><p class="titol-apartat">Dades personals
+<button class="prisma-edit-general">Edita</button></p><button id="mostra-tots-registres">Tots</button></div><div class="apartat">Dades</div></div>
+<div id="observacions-generals"><p class="titol-apartat">Observacions generals <button class="afegir-observacio">+</button></p><div>Cap observació</div></div>
+<div class="regCursos" id="actius"><p class="titol-apartat">Actives</p>
 <table><tbody><tr><td></td><td></td><td></td><td></td><td><span>INSCRIT</span></td><td></td>
 <td><button class="cns-academic-enrollment" id="info-academic-42"></button></td></tr></tbody></table></div></div>
 <div id="prisma-modal-academic-enrollment"><h2 id="prisma-academic-title"></h2><div class="modal-body">
