@@ -537,6 +537,13 @@
         }
         check.on('click',function () { request(false); });
         confirm.on('click',function () { request(true); });
+        if (typeof fields.enableReminder === 'function') {
+            fields.enableReminder(function () {
+                if (!personalContextCurrent(context) || personalSaveInFlight || uncertain || context.conflict) return;
+                send.prop('checked', true).trigger('change');
+                request(false);
+            });
+        }
     }
     function personalContextCurrent(context) {
         return personalEditor === context && currentDni === context.dni &&
