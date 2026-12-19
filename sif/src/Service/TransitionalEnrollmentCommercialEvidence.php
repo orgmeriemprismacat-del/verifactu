@@ -24,6 +24,14 @@ final class TransitionalEnrollmentCommercialEvidence
             throw new \LogicException('Read-only evidence cannot carry execution authorization');
     }
 
+    /** The private operation owner must use the exact WEB PDO on which
+     * it captured the before/after projection, not a second transaction. */
+    public function assertBoundWeb(PDO $web):void
+    {
+        if ($this->web!==$web || !$web->inTransaction())
+            throw new \LogicException('Commercial evidence WEB connection differs from operation owner');
+    }
+
     /** Exact callback contract already consumed by #2181 and #2182. */
     public function __invoke(PDO $sif,int $enrollment,array $roots,?int $destination=null):array
     {
@@ -274,3 +282,4 @@ final class TransitionalEnrollmentCommercialEvidence
         return (int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
     }
 }
+

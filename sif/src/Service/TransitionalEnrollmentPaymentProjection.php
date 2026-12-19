@@ -392,10 +392,10 @@ final class TransitionalEnrollmentPaymentProjection
         }
     }
 
-    private function effects(PDO $db,string $kind,array $moves,?array $refund):array
+    private function effects(PDO $db,string $kind,array $moves,?array $refund,?array $recoveryPlan=null):array
     {
         if ($moves===[]||count($moves)>256) throw new \DomainException('REVIEW: invalid movement set');
-        $out=[];
+        $out=[];$reservedKeys=[];
         foreach ($moves as $uuid) {
             if (!self::uuid($uuid)) throw new \DomainException('REVIEW: invalid movement UUID');
             $rows=self::rows($db,"SELECT m.* FROM enrollment_fund_movement m WHERE m.UUID_MOVEMENT=?
@@ -409,7 +409,16 @@ final class TransitionalEnrollmentPaymentProjection
                     ||$m['SOURCE_UUID_FACTURA']!==null||$m['DESTINATION_UUID_FACTURA']!==null))
                 ||($kind==='REFUND'&&($m['UUID_PAYMENT']!==($refund['uuid_payment']??null)||$m['ID_INSC_DESTI']!==null)))
                 throw new \DomainException('REVIEW: incompatible projection movement');
+            $key=(string)($m['IDEMPOTENCY_KEY']??'');
+            if ($kind==='TRANSFER'&&str_starts_with(strtoupper($key),'FAC044|TRANSFER|')) {
+                $reservedKeys[]=explode('|CHILD|',$key,2)[0];
+            }
             $out[]=['movement_uuid'=>$uuid,'origin'=>$o,'destination'=>$kind==='TRANSFER'?(int)$m['ID_INSC_DESTI']:null,'cents'=>$n];
+        }
+        if ($recoveryPlan!==null&&$reservedKeys!==[]) {
+            $reservedKeys=array_values(array_unique($reservedKeys));
+            if (count($reservedKeys)!==1) throw new \DomainException('REVIEW: ambiguous reserved transfer owner');
+            (new PendingRefundCases($db))->assertReservedTransferProjection($reservedKeys[0],$recoveryPlan);
         }
         if ($kind==='REFUND') self::assertRefundEffectScope($refund??[],$out);
         return $out;
@@ -596,7 +605,7 @@ final class TransitionalEnrollmentPaymentProjection
                 if ($verifiedIds!==$p['movements'])
                     throw new \DomainException('REVIEW: settled movement set changed');
             }
-            if (self::plan($p['kind'],$this->effects($sif,$p['kind'],$p['movements'],$proof),
+            if (self::plan($p['kind'],$this->effects($sif,$p['kind'],$p['movements'],$proof,$p),
                 $base,$p['refund_case_id'])!==$p)
                 throw new \DomainException('REVIEW: persisted monetary effect changed');
             $this->assertLedger($sif,$p);
@@ -896,3 +905,4 @@ final class TransitionalEnrollmentPaymentProjection
     }
     private static function money(int $v):string {return intdiv($v,100).'.'.str_pad((string)($v%100),2,'0',STR_PAD_LEFT);}
 }
+

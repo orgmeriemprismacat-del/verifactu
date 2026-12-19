@@ -1024,6 +1024,12 @@ final class EnrollmentFundMovementRepository
             }
         }
 
+        // A public/legacy transfer cannot claim a FAC044 command identity.
+        // Exact plans are supplied only by the internal locked owner.
+        if (str_starts_with(strtoupper($normalized['idempotency_key']),'FAC044|TRANSFER|') && $exactParts===null) {
+            throw SifException::conflict('Reserved transfer requires FAC044 owner');
+        }
+
         $existing = $this->findByIdempotencyKey(
             $db,
             $normalized['idempotency_key'],
@@ -1187,6 +1193,12 @@ final class EnrollmentFundMovementRepository
             throw SifException::conflict(
                 'Only INTERNAL_TRANSFER movements can be reversed by this service'
             );
+        }
+
+        // Reversing a reserved transfer would require an atomic inverse
+        // FAC044 decision and projection; the legacy reversal cannot do that.
+        if (str_starts_with(strtoupper((string)$original['IDEMPOTENCY_KEY']),'FAC044|TRANSFER|')) {
+            throw SifException::conflict('Reserved transfer reversal requires FAC044 reconciliation');
         }
 
         $normalized['amount'] = $this->money($original['IMPORT']);

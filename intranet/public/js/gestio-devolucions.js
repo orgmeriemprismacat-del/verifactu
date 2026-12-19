@@ -82,10 +82,10 @@ function project(c) {
     for (const f of c.invoices) check(typeof f.number==='string' && typeof f.type==='string' && Number.isSafeInteger(f.cents));
     for (const h of c.history) check([h.date,h.actor,h.event].every(v=>typeof v==='string'));
     for (const p of c.charges) check([p.reference,p.method,p.owner].every(v=>typeof v==='string') && Number.isSafeInteger(p.cents) && p.cents>0);
-    const {requested_cents:r,authorized_cents:a,confirmed_cents:f,reserved_cents:b}=c;
-    check([r,a,f,b,c.age_days].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=999999999999));
+    const {requested_cents:r,authorized_cents:a,confirmed_cents:f,reserved_cents:b,transferred_cents:t=0}=c;
+    check([r,a,f,b,t,c.age_days].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=999999999999));
     const g=groups.get(c.state), due=a-f;
-    check(r>=a && due>=0);
+    check(r>=a+t && due>=0 && (!t || b<=r-t-f));
     check(({AUTHORIZED:due>0&&!f&&b>=due&&b<=r,IN_PROGRESS:due>0&&!f&&b>=due&&b<=r,
         PARTIAL:f>0&&due>0&&b>=due&&b<=r-f,REQUESTED:r>0&&!a&&!b,DECISION_REQUIRED:!due&&b>0&&(!f||b<=r-f),
         FISCAL_REVIEW:!r&&!a&&!f&&!b,REVIEW:b>=due&&(r>0||b>0),COMPLETED:a>0&&!due&&!b,CANCELLED:!a&&!f&&!b})[c.state]);
@@ -95,7 +95,7 @@ function project(c) {
     const value = g===2 ? undecided : g===4 ? f : g===5 ? r : due;
     const search = [c.student,c.course,c.course_code,c.dni,c.reference,c.cancelled_edition||'',
         ...c.invoices.map(i=>i.number),...c.charges.map(p=>p.reference)].map(norm);
-    return {...c,g,due,value,undecided,search};
+    return {...c,transferred_cents:t,g,due,value,undecided,search};
 }
 const source = JSON.parse($('cases').textContent);
 if (!Array.isArray(source)) return;
@@ -108,7 +108,7 @@ const amountFor = (c,i) => i===2 ? c.undecided : i===7 ? c.due : i===6 ? c.due+c
 const sum = (list,i) => list.reduce((n,c)=>n+amountFor(c,i),0);
 // A new economic decision after a settled tranche requires the shared WEB ACK.
 const canDecide = c => c.decide===true && c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING' &&
-    (c.confirmed_cents===0 || c.projection_status==='ACKNOWLEDGED');
+    ((c.confirmed_cents===0 && !c.transferred_cents) || c.projection_status==='ACKNOWLEDGED');
 function choice(i,card) {
     const list=group(i);
     const value=eur(sum(list,i));
@@ -118,7 +118,7 @@ function choice(i,card) {
         (card?'<b>'+value+'</b><small>'+list.length+' expedients · '+(i===7?'Inclou tramitació i incidències':'Inclou reserves per decidir')+'</small>':'<small>'+value+'</small>')+
         '</div>'+(card?'':'<b>'+list.length+'</b>')+'</button>';
 }
-const badge = c => '<span class="tag state'+c.g+'">'+(c.resolution==='CHANGE_PENDING'?'Canvi de curs pendent':names[c.state])+'</span>';
+const badge = c => '<span class="tag state'+c.g+'">'+(c.resolution==='CHANGE_PENDING'?'Canvi de curs pendent':c.resolution==='TRANSFERRED'?'Diners traspassats':names[c.state])+'</span>';
 function draw() {
     $('cards').innerHTML=choice(7,true)+choice(2,true);
     $('menu').innerHTML=[6,0,1,2,3,4,5].map(i=>(i===4?'<hr>':'')+choice(i,false)).join('');
@@ -374,17 +374,18 @@ function facts(c){
     const who=action=>c.history.find(h=>h.action===action)?.actor;
     const parts=[
         ['Edició anul·lada',c.cancelled_edition],['Data de baixa',c.cancellation_date],
-        ['Resolució econòmica',c.state==='COMPLETED'?'Retorn autoritzat completat':c.state==='PARTIAL'?'Retorn parcial acreditat; resta pendent':c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0?'Retorn autoritzat acreditat; resta pendent de decidir':c.state==='FISCAL_REVIEW'?'Sense import a retornar':({CHANGE_PENDING:'Canvi pendent de confirmar i conciliar',RETAINED:'Diners conservats',PARTIAL_REFUND_AUTHORIZED:'Devolució parcial autoritzada',REFUND_AUTHORIZED:'Devolució autoritzada'})[c.resolution]||(c.origin==='Anul·lació de curs'?'Pendent de decidir':null)],
+        ['Resolució econòmica',c.state==='COMPLETED'?'Retorn autoritzat completat':c.state==='PARTIAL'?'Retorn parcial acreditat; resta pendent':c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0?'Retorn autoritzat acreditat; resta pendent de decidir':c.state==='FISCAL_REVIEW'?'Sense import a retornar':({CHANGE_PENDING:'Canvi pendent de confirmar i conciliar',RETAINED:'Diners conservats',TRANSFERRED:'Diners traspassats',PARTIAL_REFUND_AUTHORIZED:'Devolució parcial autoritzada',REFUND_AUTHORIZED:'Devolució autoritzada'})[c.resolution]||(c.origin==='Anul·lació de curs'?'Pendent de decidir':null)],
         ['Estat fiscal',({PENDING_REVIEW:'Pendent de revisió fiscal',NOT_REQUIRED:'Sense revisió necessària segons la font acreditada'})[c.fiscal_status]],
         ['Convocatòria',c.session_label],['Sol·licitat per',c.requester||who('decision')],
         ['Autoritzat per',c.history.find(h=>['authorize','authorize_partial','authorized','split'].includes(h.action))?.actor],
         ['Registrat per',who('COMPLETED')||who('PARTIAL')],
         ['Projecció WEB',projectionLabels[c.projection_status]],
+        ['Traspassat a una altra matrícula',c.transferred_cents>0?eur(c.transferred_cents):null],
         ['Pagador',c.payer],['Beneficiari',c.beneficiary],
         ['Motiu original',c.reason],['Observacions',c.notes],
         ['Conservat a origen',Number.isSafeInteger(c.kept_at_origin_cents)&&c.kept_at_origin_cents>0?
-            eur(c.kept_at_origin_cents):c.authorized_cents>0&&c.requested_cents>c.authorized_cents&&who('split')?
-            eur(c.requested_cents-c.authorized_cents):null]
+            eur(c.kept_at_origin_cents):c.authorized_cents>0&&c.requested_cents-c.transferred_cents>c.authorized_cents&&who('split')?
+            eur(c.requested_cents-c.transferred_cents-c.authorized_cents):null]
     ];
     return '<div class="pair">'+parts.filter(([,v])=>v).map(([k,v])=>'<div class="line"><small>'+k+'</small>'+esc(v)+'</div>').join('')+'</div>';
 }
@@ -504,7 +505,7 @@ function openCase(c) {
         <div><small>Retornat</small><b>${eur(c.confirmed_cents)}</b></div>
         <div><small>${c.resolution==='CHANGE_PENDING'?'Reservat per al canvi':c.g===2?'Per decidir':c.g===5?'Import resolt':'Per retornar'}</small><b>${eur(c.g===2||c.g===5?c.value:c.due)}</b></div></div>
         ${c.g<4&&c.g!==2&&c.undecided>0?'<p class="hint">'+eur(c.undecided)+' addicionals reservats per decidir. No són un retorn autoritzat.</p>':''}
-        <div data-panel><div id="workflow"></div>${c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'?'<p class="hint">El tram autoritzat ja està acreditat. Cal confirmar la projecció WEB abans de decidir sobre la resta reservada.</p>':''}${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel circuit habitual de canvi de curs; no es pot tancar des d’aquesta pantalla.</p>':''}${facts(c)}${payment(c)}</div>
+        <div data-panel><div id="workflow"></div>${c.state==='DECISION_REQUIRED'&&(c.confirmed_cents>0||c.transferred_cents>0)&&c.projection_status!=='ACKNOWLEDGED'?'<p class="hint">Hi ha una disposició econòmica acreditada. Cal confirmar la projecció WEB abans de decidir sobre la resta reservada.</p>':''}${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel circuit habitual de canvi de curs; no es pot tancar des d’aquesta pantalla.</p>':''}${facts(c)}${payment(c)}</div>
         <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div>${c.fiscal_status==='PENDING_REVIEW'?'<p class="hint">Cal revisar els documents al circuit fiscal autoritzat. Aquesta pantalla no emet rectificatives.</p>':''}<table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
         <div data-panel hidden>${log||'Sense anotacions visibles'}</div></div>
         <footer id="bar">No es poden registrar moviments bancaris des d’aquesta pantalla.${c.g<2?'<button id="reviewReturn" class="primary right" disabled>Comprovar el justificant</button>':''}</footer>`;
