@@ -38,7 +38,9 @@ try {
     catch (JsonException $error) { throw new RuntimeException('JSON invàlid', 422, $error); }
     // JSON object key order is not meaningful; require the three exact keys
     // without accepting missing or additional fields.
-    if (!is_array($data) || array_is_list($data) || count($data) !== 3
+    $revisionRequired=$action==='download' && IntranetAcademicIdentityProjection::readable();
+    if (!is_array($data) || array_is_list($data) || count($data) !== ($revisionRequired?4:3)
+        || ($revisionRequired && (!isset($data['projection_revision']) || !is_int($data['projection_revision']) || $data['projection_revision']<0))
         || !array_key_exists('id_insc', $data) || !array_key_exists('tipus', $data) || !array_key_exists('dni', $data)) {
         throw new RuntimeException('Camps de certificat invàlids', 422);
     }
@@ -68,6 +70,8 @@ try {
     // Render fully before changing the academic record. No path is ever
     // returned to the browser and no legacy GET unlink/temporary file exists.
     $expected = IntranetAcademicCertificateService::assertEligible($id, $type, $dni);
+    if ($revisionRequired && ($expected['projection_revision']??null)!==$data['projection_revision'])
+        throw new RuntimeException('La identitat acadèmica ha canviat. Torna a previsualitzar el certificat.',409);
     $bytes = IntranetAcademicCertificateService::pdf($intranet, $id, $type, $dni, $expected);
     IntranetAcademicCertificateService::recordDownload($id, $type, $dni, $expected);
     header('Content-Type: application/pdf');

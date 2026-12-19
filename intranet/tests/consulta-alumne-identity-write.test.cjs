@@ -23,7 +23,7 @@ assert(w.includes('REVISION_OK')&&w.indexOf('INSERT INTO academic_identity_corre
 assert(w.includes('if ($db->inTransaction()) $db->rollBack()')&&w.includes('hash_hmac')&&w.includes('hash_equals'));
 assert(e.includes("'personal_save', 'identity_save'")&&e.indexOf('IntranetStudentConsultationAccess::open($write)')<e.indexOf('IntranetStudentIdentityWriter::run('));
 assert(e.includes("if ($save) $fields[] = 'ticket'")&&e.includes('$actor,$input[\'ticket\']'));
-assert(ui.includes('invalidateReview();personalSaveInFlight=true')&&ui.includes("write('identity_save',operation.command)")&&ui.includes('showStudent(reply.current.dni'));
+assert(ui.includes('invalidateReview();personalSaveInFlight=true')&&ui.includes("write(actionPrefix+'save',operation.command)")&&ui.includes('showStudent(projection?context.dni:reply.current.dni'));
 assert(ui.includes('form.find(\'input\').on(\'input\',invalidateReview)')&&ui.includes('context.conflict=true'));
 assert(otp.includes("getenv('SIF_ENV') === 'development'")&&otp.includes("SIF_PAYMENT_ACADEMIC_REVISION_ENABLED"));
 assert((otp.match(/!self::academicRevisionMatches\(\$fresh, \$contact\)/g)||[]).length===3);

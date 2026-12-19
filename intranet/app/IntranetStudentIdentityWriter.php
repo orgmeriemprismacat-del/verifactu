@@ -14,6 +14,7 @@ final class IntranetStudentIdentityWriter
     public static function enabled(): bool
     {
         return getenv('SIF_ENV') === 'development'
+            && getenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED') !== '1'
             && getenv('INTRA_ACADEMIC_IDENTITY_PREVIEW_ENABLED') === '1'
             && getenv('INTRA_ACADEMIC_IDENTITY_WRITE_CANDIDATE_ENABLED') === '1'
             && getenv('SIF_PAYMENT_ACADEMIC_REVISION_ENABLED') === '1';
@@ -58,7 +59,7 @@ final class IntranetStudentIdentityWriter
 
     /** A DSN named web_dev is not sufficient: the dedicated writer must
      * point at the same primary as the existing WEB reader and INTRA ACL. */
-    private static function assertConfiguredAuthority(PDO $db): void
+    public static function assertConfiguredAuthority(PDO $db): void
     {
         $primary = $db->query('SELECT @@server_uuid AS server_uuid, @@GLOBAL.read_only AS read_only,
             @@GLOBAL.super_read_only AS super_read_only')->fetch(PDO::FETCH_ASSOC);
@@ -351,7 +352,7 @@ final class IntranetStudentIdentityWriter
         try {
             // Canonical order: UC130 admission, OTP, course; never wait on
             // these locks holding a WEB row lock or a SIF transaction.
-            foreach (['uc130:admission:'.substr(hash('sha256','sif_dev'),0,32),
+            foreach (['prisma:academic-identity-projection','uc130:admission:'.substr(hash('sha256','sif_dev'),0,32),
                 'prisma:payment-otp:'.$id, 'sif:uc014:course:'.$id] as $lock) {
                 if ((int)self::query($db,'SELECT GET_LOCK(?,3)',[$lock])->fetchColumn() !== 1) {
                     throw new RuntimeException('Hi ha una operació en curs. Torna a revisar la fitxa.',409);

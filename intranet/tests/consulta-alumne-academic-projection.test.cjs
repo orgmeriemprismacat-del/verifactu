@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const p=read('app/IntranetAcademicIdentityProjection.php'), a=read('app/ajax/alumnes/consulta.php'), j=read('public/js/alumnes-mostrar-alumne.js'), c=read('app/IntranetAcademicCertificateService.php'), endpoint=read('app/ajax/alumnes/certificat.php');
+assert(p.includes("getenv('SIF_ENV')==='development'")&&p.includes('PROJECTION_READ_ENABLED')&&p.includes('PROJECTION_WRITE_ENABLED'));
+assert(!/\b(?:UPDATE|DELETE FROM)\s+(?:inscripcions|academic_identity_projection_history)\b/i.test(p));
+assert(p.includes('INSERT INTO')&&p.includes('HISTORICAL_IDPAG')&&p.includes('hash_equals')&&p.includes('FOR SHARE'));
+assert(p.includes('ANCHOR_SHA256')&&p.includes('n.REVISION>p.REVISION')&&p.includes('BINARY p.HISTORICAL_DNI<>BINARY ?'));
+assert(a.includes("'identity_projection_save'")&&a.includes('requireEditPermission($user)')&&a.includes('searchAliases($field,$value)'));
+assert(j.includes('showStudent(projection?context.dni:reply.current.dni')&&j.includes('reply.historical_dni!==context.dni'));
+assert(c.includes('academicTemplate($html,$type,$expected)')&&c.includes('MAX(p.REVISION)')&&c.includes('GET_LOCK'));
+assert(endpoint.includes("($expected['projection_revision']??null)!==$data['projection_revision']"));
+console.log('Academic projection separation, scope and certificate contract: PASS');

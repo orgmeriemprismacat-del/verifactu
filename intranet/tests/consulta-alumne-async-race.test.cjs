@@ -61,7 +61,7 @@ function $(key) {
     }
     const name = key === document ? 'document' : String(key);
     const element = {
-        length: values.get(name + ':length') ?? (/payer-v2|v3-preview-source|prisma-refund-summary|tots-cursos table|v3-tabs button|cns-academic-enrollment|regCursos|prisma-academic-course/.test(name) ? 0 : 1),
+        length: values.get(name + ':length') ?? (/payer-v2|prisma-identity-projection|v3-preview-source|prisma-refund-summary|tots-cursos table|v3-tabs button|cns-academic-enrollment|regCursos|prisma-academic-course/.test(name) ? 0 : 1),
         on(event, selector, handler) {
             if (typeof selector === 'function') { handler = selector; selector = ''; }
             handlers.set(name + ':' + event + ':' + selector, handler);

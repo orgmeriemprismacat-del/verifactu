@@ -13,7 +13,7 @@ assert(identity.includes("getenv('INTRA_ACADEMIC_IDENTITY_PREVIEW_ENABLED') !== 
 assert(identity.includes("BINARY i.DNI=BINARY ?") && identity.includes("newer.ID IS NULL"));
 assert(identity.includes("'can_save'=>false") && !/\b(?:UPDATE|INSERT INTO|DELETE FROM)\b/.test(identity));
 assert(endpoint.includes("'identity_save'") && endpoint.includes("IntranetStudentConsultationAccess::requireEditPermission($user)"));
-assert(js.includes("read('identity_preview'") && js.includes("result.can_save!==false") && js.includes("reply.can_save===true") && js.includes("write('identity_save'"));
+assert(js.includes("read(actionPrefix+'preview'") && js.includes("result.can_save!==false") && js.includes("reply.can_save===true") && js.includes("write(actionPrefix+'save'"));
 assert(js.includes("personalContextCurrent(context)") && js.includes("cancelPending(personalReadRequest)"));
 assert(kind.includes("BINARY DNI = BINARY ?") && kind.includes("r.USAT = i.ID"));
 assert(kind.includes("Històric del grup (sense dades personals)") && kind.includes("self::validateMembers($root, $members)"));

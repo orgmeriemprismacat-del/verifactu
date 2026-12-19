@@ -1,0 +1,254 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__.'/IntranetStudentIdentityEditor.php';
+require_once __DIR__.'/IntranetStudentIdentityWriter.php';
+
+/** #2023: academic-only append journal. The historical WEB row is never modified. */
+final class IntranetAcademicIdentityProjection
+{
+    public const TABLE = 'academic_identity_projection_history';
+    public const LOCK = 'prisma:academic-identity-projection';
+    public const ANCHOR = "SHA2(CAST(JSON_ARRAY(CAST(i.ID AS CHAR),HEX(i.DNI),HEX(i.CORREU),
+        HEX(i.TIPUS_DOCUMENT),HEX(i.PAIS_EMISSOR_DOCUMENT),CAST(i.DATA_INSC AS CHAR),
+        CAST(i.IDPAG AS CHAR)) AS CHAR),256)";
+    private const SOURCE = 'i.ID,i.DNI,i.CORREU,i.TIPUS_DOCUMENT,i.PAIS_EMISSOR_DOCUMENT,i.IDPAG,';
+    private const CURRENT = 'NOT EXISTS (SELECT 1 FROM academic_identity_projection_history n
+        WHERE n.ENROLLMENT_ID=p.ENROLLMENT_ID AND n.REVISION>p.REVISION)';
+
+    public static function readable(): bool
+    {
+        return getenv('SIF_ENV')==='development' && getenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED')==='1';
+    }
+
+    public static function writable(): bool
+    {
+        return self::readable() && getenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_WRITE_ENABLED')==='1';
+    }
+
+    private static function conflict(): never
+    {
+        throw new RuntimeException('Les referències històriques han canviat o són ambigües. Cal revisar la matrícula.',409);
+    }
+
+    private static function selectSource(): string
+    {
+        return self::SOURCE.self::ANCHOR.' AS ANCHOR_SHA256';
+    }
+
+    private static function current(array $source, ?array $history): array
+    {
+        if ($history!==null) {
+            if ($source['DNI']!==$history['HISTORICAL_DNI']
+                || $source['IDPAG']!==$history['HISTORICAL_IDPAG']
+                || $source['CORREU']!==$history['HISTORICAL_EMAIL']
+                || !is_string($source['ANCHOR_SHA256'])
+                || !hash_equals($source['ANCHOR_SHA256'],$history['ANCHOR_SHA256'])) self::conflict();
+            return ['dni'=>$history['ACADEMIC_DNI'],'correu'=>$history['ACADEMIC_EMAIL'],
+                'document_type'=>$history['DOCUMENT_TYPE'],'issuer_country'=>$history['ISSUER_COUNTRY']];
+        }
+        return ['dni'=>$source['DNI'],'correu'=>$source['CORREU'],
+            'document_type'=>$source['TIPUS_DOCUMENT'],'issuer_country'=>$source['PAIS_EMISSOR_DOCUMENT']];
+    }
+
+    public static function validate(array $current,array $expected,array $proposed): array
+    {
+        $keys=['dni','correu','document_type','issuer_country'];
+        foreach ([$expected,$proposed] as $input) {
+            if (count($input)!==4 || array_diff($keys,array_keys($input)) || !is_string($input['dni']))
+                throw new RuntimeException('Camps acadèmics invàlids',422);
+            foreach (array_slice($keys,1) as $key) {
+                if ($input[$key]!==null && !is_string($input[$key])) throw new RuntimeException('Camp acadèmic invàlid',422);
+            }
+        }
+        foreach ($keys as $key) if ($current[$key]!==$expected[$key]) self::conflict();
+        $change=$current;
+        if ($proposed['dni']!==$current['dni'] || $proposed['document_type']!==$current['document_type']
+            || $proposed['issuer_country']!==$current['issuer_country']) {
+            $change['document_type']=strtoupper(trim((string)$proposed['document_type']));
+            $change['issuer_country']=strtoupper(trim((string)$proposed['issuer_country']));
+            $change['dni']=IntranetStudentIdentityEditor::document($proposed['dni'],$change['document_type'],$change['issuer_country'],30);
+        }
+        if ($proposed['correu']!==$current['correu']) {
+            $change['correu']=IntranetStudentIdentityEditor::email((string)$proposed['correu'],254);
+        }
+        if ($change===$current) throw new RuntimeException('No hi ha canvis per revisar',422);
+        return $change;
+    }
+
+    private static function read(callable $work): mixed
+    {
+        require_once __DIR__.'/LegacyConnexioWeb.php';
+        $legacy=new LegacyConnexioWeb();
+        $legacy->connectarBD();
+        try {
+            $db=$legacy->connexio;
+            if (!$db instanceof mysqli || !$db->set_charset('utf8mb4')) throw new RuntimeException('Lectura acadèmica no disponible',503);
+            $result=$db->query('SELECT DATABASE() AS db');
+            if (!$result instanceof mysqli_result) throw new RuntimeException('Lectura acadèmica no disponible',503);
+            try { $schema=$result->fetch_assoc(); } finally { $result->free(); }
+            if (($schema['db']??null)!=='web_dev') throw new RuntimeException('Esquema acadèmic no disponible',503);
+            return $work($db);
+        } finally { if ($legacy->connexio instanceof mysqli) $legacy->desconectarBD(); }
+    }
+
+    private static function rows(mysqli $db,string $sql,string $types,array $args): array
+    {
+        return IntranetStudentIdentityEditor::rows($db,$sql,$types,$args);
+    }
+
+    /** Single-statement read of source and latest correction; no independent identity lookup. */
+    private static function projectedSql(): string
+    {
+        return 'SELECT '.self::selectSource().', p.REVISION,p.HISTORICAL_DNI,p.HISTORICAL_EMAIL,p.HISTORICAL_IDPAG,
+            p.ANCHOR_SHA256 AS JOURNAL_ANCHOR,p.ACADEMIC_DNI,p.ACADEMIC_EMAIL,p.DOCUMENT_TYPE,p.ISSUER_COUNTRY
+            FROM inscripcions i LEFT JOIN '.self::TABLE.' p ON p.ENROLLMENT_ID=i.ID AND '.self::CURRENT;
+    }
+
+    private static function effective(array $row): array
+    {
+        $history=$row['REVISION']===null?null:array_replace($row,['ANCHOR_SHA256'=>$row['JOURNAL_ANCHOR']]);
+        return ['revision'=>(int)($row['REVISION']??0),'historical_dni'=>$row['DNI'],
+            'historical_email'=>$row['CORREU'],'id'=>(string)$row['ID'],'current'=>self::current($row,$history)];
+    }
+
+    public static function enrollment(int $id,string $dni): array
+    {
+        return self::read(static function(mysqli $db) use($id,$dni):array {
+            $rows=self::rows($db,self::projectedSql().' WHERE i.ID=? AND BINARY i.DNI=BINARY ?','is',[$id,$dni]);
+            if (count($rows)!==1) self::conflict();
+            return self::effective($rows[0]);
+        });
+    }
+
+    public static function snapshot(string $scope,int $id,string $dni): array
+    {
+        if (!self::writable()) throw new RuntimeException('Correcció acadèmica no disponible',503);
+        if (!in_array($scope,['general','enrollment'],true)) throw new RuntimeException('Àmbit invàlid',422);
+        $row=self::enrollment($id,$dni);
+        if ($scope==='general') self::read(static function(mysqli $db) use($dni,$id):void {
+            $latest=self::rows($db,'SELECT ID FROM inscripcions WHERE DNI=? ORDER BY DATA_INSC DESC,ID DESC LIMIT 1','s',[$dni]);
+            if (($latest[0]['ID']??null)!==(string)$id) self::conflict();
+        });
+        return $row+['ok'=>true,'scope'=>$scope,'mode'=>'ACADEMIC_PROJECTION','can_save'=>false,
+            'limits'=>['dni'=>30,'correu'=>254],'document_editable'=>true];
+    }
+
+    public static function searchAliases(string $field,string $value): array
+    {
+        if (!self::readable() || !in_array($field,['dni','email'],true)) return [];
+        return self::read(static function(mysqli $db) use($field,$value):array {
+            $column=$field==='dni'?'ACADEMIC_DNI':'ACADEMIC_EMAIL';
+            $rows=self::rows($db,self::projectedSql()." WHERE p.$column LIKE ? LIMIT 2001",'s',['%'.$value.'%']);
+            if (count($rows)>2000) throw new RuntimeException('Acota la cerca de correccions acadèmiques',413);
+            $ids=[];
+            foreach ($rows as $row) {
+                $effective=self::effective($row);
+                $ids[]=$effective['historical_dni'];
+            }
+            return array_values(array_unique($ids));
+        });
+    }
+
+    private static function query(PDO $db,string $sql,array $args=[]): PDOStatement
+    {
+        $stmt=$db->prepare($sql); $stmt->execute($args); return $stmt;
+    }
+
+    private static function writer(): PDO
+    {
+        if (!self::writable()) throw new RuntimeException('Correcció acadèmica no disponible',503);
+        $dsn=getenv('INTRA_ACADEMIC_PROJECTION_DEV_DSN');
+        $user=getenv('INTRA_ACADEMIC_PROJECTION_DEV_USER');
+        $password=getenv('INTRA_ACADEMIC_PROJECTION_DEV_PASSWORD');
+        if (!is_string($dsn)||!str_starts_with($dsn,'mysql:')||!is_string($user)||$user===''||!is_string($password)||$password==='')
+            throw new RuntimeException('Connexió acadèmica dedicada no disponible',503);
+        $db=new PDO($dsn,$user,$password,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_PERSISTENT=>false,PDO::ATTR_STRINGIFY_FETCHES=>true,PDO::ATTR_TIMEOUT=>3]);
+        if ($db->query('SELECT DATABASE()')->fetchColumn()!=='web_dev') throw new RuntimeException('Esquema acadèmic no disponible',503);
+        IntranetStudentIdentityWriter::assertConfiguredAuthority($db);
+        $db->exec('SET NAMES utf8mb4');
+        $db->exec('SET SESSION innodb_lock_wait_timeout=3');
+        $db->exec('SET SESSION lock_wait_timeout=3');
+        return $db;
+    }
+
+    public static function ticket(array $command,int $expires,string $key): string
+    {
+        return $expires.'.'.hash_hmac('sha256',json_encode(['academic-projection-v1',$expires,$command],JSON_THROW_ON_ERROR),$key);
+    }
+
+    public static function matches(string $ticket,array $command,int $now,string $key): bool
+    {
+        if (preg_match('/^([0-9]{10})\.[a-f0-9]{64}$/D',$ticket,$match)!==1) return false;
+        $expires=(int)$match[1];
+        return $expires>=$now && $expires<=$now+300 && hash_equals(self::ticket($command,$expires,$key),$ticket);
+    }
+
+    public static function run(string $scope,int $id,string $dni,array $expected,array $proposed,string $reason,string $actor,?string $ticket=null): array
+    {
+        IntranetStudentIdentityEditor::assertReason($reason);
+        if (!in_array($scope,['general','enrollment'],true)||$id<1||$actor===''||strlen($actor)>150)
+            throw new RuntimeException('Àmbit acadèmic invàlid',422);
+        $key=getenv('INTRA_ACADEMIC_PROJECTION_AUDIT_KEY');
+        if (!is_string($key)||strlen($key)<32) throw new RuntimeException('Auditoria acadèmica no disponible',503);
+        $db=self::writer();
+        if ((int)self::query($db,'SELECT GET_LOCK(?,3)',[self::LOCK])->fetchColumn()!==1) self::conflict();
+        try {
+            $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+            $db->beginTransaction();
+            foreach (['inscripcions',self::TABLE] as $table) {
+                $db->query("SELECT 1 FROM `$table` LIMIT 0");
+                if (self::query($db,'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$table])->fetchColumn()!=='InnoDB')
+                    throw new RuntimeException('Autoritat transaccional acadèmica no disponible',503);
+            }
+            $source=self::query($db,'SELECT '.self::selectSource().' FROM inscripcions i WHERE i.ID=? FOR SHARE',[$id])->fetch(PDO::FETCH_ASSOC);
+            if (!is_array($source)||$source['DNI']!==$dni||!is_string($source['ANCHOR_SHA256'])) self::conflict();
+            // The general profile edits exactly the latest enrollment, never its entire group.
+            if ($scope==='general' && self::query($db,'SELECT ID FROM inscripcions WHERE DNI=? ORDER BY DATA_INSC DESC,ID DESC LIMIT 1 FOR SHARE',[$dni])->fetchColumn()!==(string)$id) self::conflict();
+            if (self::query($db,'SELECT ID FROM inscripcions WHERE DNI=? AND BINARY DNI<>BINARY ? LIMIT 1 FOR SHARE',[$dni,$dni])->fetchColumn()!==false) self::conflict();
+            $history=self::query($db,'SELECT * FROM '.self::TABLE.' WHERE ENROLLMENT_ID=? ORDER BY REVISION DESC LIMIT 1 FOR SHARE',[$id])->fetch(PDO::FETCH_ASSOC)?:null;
+            $current=self::current($source,$history);
+            $change=self::validate($current,$expected,$proposed);
+            // Never unify another legacy group or usurp an academic alias.
+            if (self::query($db,'SELECT ID FROM inscripcions WHERE DNI=? AND BINARY DNI<>BINARY ? LIMIT 1 FOR SHARE',[$change['dni'],$dni])->fetchColumn()!==false
+                || self::query($db,'SELECT p.ENROLLMENT_ID FROM '.self::TABLE.' p WHERE p.ACADEMIC_DNI=? AND BINARY p.HISTORICAL_DNI<>BINARY ? AND '.self::CURRENT.' LIMIT 1 FOR SHARE',[$change['dni'],$dni])->fetchColumn()!==false) self::conflict();
+            $revision=(int)($history['REVISION']??0);
+            if ($revision>=2147483647) self::conflict();
+            $command=[$scope,$id,$dni,$source['ANCHOR_SHA256'],$revision,$actor,$current,$change,$reason];
+            $response=['ok'=>true,'id'=>(string)$id,'scope'=>$scope,'mode'=>'ACADEMIC_PROJECTION','historical_dni'=>$dni];
+            if ($ticket===null) {
+                $db->rollBack();
+                return $response+['can_save'=>true,'ticket'=>self::ticket($command,time()+300,$key),'proposed'=>$change,'blockers'=>[]];
+            }
+            if (!self::matches($ticket,$command,time(),$key)) self::conflict();
+            $insert=self::query($db,'INSERT INTO '.self::TABLE.' (ENROLLMENT_ID,REVISION,ANCHOR_SHA256,HISTORICAL_DNI,HISTORICAL_EMAIL,HISTORICAL_IDPAG,
+                ACADEMIC_DNI,ACADEMIC_EMAIL,DOCUMENT_TYPE,ISSUER_COUNTRY,SCOPE_NAME,ACTOR_ID,CHANGE_REASON)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',[$id,$revision+1,$source['ANCHOR_SHA256'],$dni,$source['CORREU'],$source['IDPAG'],
+                $change['dni'],$change['correu'],$change['document_type'],$change['issuer_country'],$scope,$actor,$reason]);
+            if ($insert->rowCount()!==1||!$db->commit()) throw new RuntimeException('Resultat acadèmic no confirmat',503);
+            return $response+['saved'=>true,'current'=>$change,'revision'=>$revision+1];
+        } finally {
+            if ($db->inTransaction()) $db->rollBack();
+            try { self::query($db,'SELECT RELEASE_LOCK(?)',[self::LOCK]); } catch (Throwable $ignored) {}
+        }
+    }
+
+    /** Keep historical navigation identifiers and financial HTML intact. */
+    public static function summary(array $data): string
+    {
+        if (!$data['revision']) return '';
+        $e=static fn($value):string=>htmlspecialchars((string)($value??'—'),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        return '<section class="prisma-academic-identity-summary border rounded p-2 mb-2 w-100"><strong>Identitat acadèmica corregida · matrícula '
+            .$e($data['id']).'</strong><p class="mb-1">DNI acadèmic: '.$e($data['current']['dni']).' · Correu acadèmic: '.$e($data['current']['correu'])
+            .'</p><p class="small mb-0">Referència històrica preservada: '.$e($data['historical_dni']).' · '.$e($data['historical_email']).'</p></section>';
+    }
+
+    public static function profileSummaries(string $dni): string
+    {
+        return self::read(static function(mysqli $db) use($dni):string {
+            $rows=self::rows($db,self::projectedSql().' WHERE BINARY i.DNI=BINARY ? AND p.REVISION IS NOT NULL ORDER BY i.DATA_INSC DESC,i.ID DESC','s',[$dni]);
+            return implode('',array_map(static fn(array $row):string=>self::summary(self::effective($row)),$rows));
+        });
+    }
+}

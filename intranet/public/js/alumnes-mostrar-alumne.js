@@ -74,7 +74,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['search', 'personal_fields', 'identity_fields', 'identity_preview', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            dataType: ['search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -583,6 +583,13 @@
     }
 
     function enableVisibleEditors() {
+        if ($('meta[name="prisma-identity-projection-read"]').length) {
+            $('#dades-personals .apartat').first().append($('#resultats-cerca').children('.prisma-academic-identity-summary'));
+            if (academicDetailActive) {
+                var academicSection=academicModal().find('#prisma-academic-enrollment');
+                academicSection.append(academicModal().find('.prisma-academic-identity-summary'));
+            }
+        }
         // New bounded editor only; legacy write buttons stay stripped.
         if (academicDetailActive && academicEnrollmentId) {
             var body = academicModal().find('.modal-body');
@@ -593,16 +600,18 @@
         if (canEdit) {
             [['#dades-personals','general'],['#prisma-academic-enrollment','enrollment']].forEach(function (item) {
                 var section=$(item[0]);
-                if (section.length && !section.find('.prisma-identity-preview-open').length) {
-                    section.append($('<button type="button" class="btn btn-outline-secondary btn-sm prisma-identity-preview-open"></button>')
-                        .attr('data-scope',item[1])
-                        .prop('disabled',!$('meta[name="prisma-identity-preview"]').length)
-                        .text($('meta[name="prisma-identity-preview"]').length
-                            ? 'Revisa DNI i correu acadèmic' : 'Edició de DNI i correu pendent de coordinació PAY'));
+                if (section.length && !section.find('.prisma-identity-preview-open, .prisma-identity-projection-open').length) {
+                    var projectionRead=$('meta[name="prisma-identity-projection-read"]').length;
+                    var enabled=projectionRead?$('meta[name="prisma-identity-projection"]').length:$('meta[name="prisma-identity-preview"]').length;
+                    section.append($('<button type="button" class="btn btn-outline-secondary btn-sm"></button>')
+                        .addClass(projectionRead?'prisma-identity-projection-open':'prisma-identity-preview-open')
+                        .attr('data-scope',item[1]).prop('disabled',!enabled)
+                        .text(projectionRead?(enabled?'Corregeix identitat acadèmica (històric preservat)':'Correcció acadèmica no disponible'):
+                            (enabled?'Revisa DNI i correu acadèmic':'Edició de DNI i correu pendent de coordinació PAY')));
                 }
             });
         }
-        $('.prisma-identity-preview-open').toggle(canEdit && !personalEditor && !personalSaveInFlight);
+        $('.prisma-identity-preview-open, .prisma-identity-projection-open').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('.prisma-course-change-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('.prisma-cancellation-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
@@ -673,7 +682,7 @@
             previous.section.find('.prisma-personal-original').removeClass('prisma-personal-original').show();
             previous.section.find('.prisma-personal-control, .v3-proposal, #prisma-personal-editor-actions, .prisma-identity-preview-editor').remove();
         }
-        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open, .prisma-identity-preview-open').toggle(canEdit && !personalSaveInFlight);
+        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open, .prisma-identity-preview-open, .prisma-identity-projection-open').toggle(canEdit && !personalSaveInFlight);
     }
     function mountTerms(context, fields) {
         var section = context.section;
@@ -798,9 +807,10 @@
         }
         $('#prisma-personal-editor-status').text(message).toggleClass('text-danger', !!error);
     }
-    function startIdentityPreview(scope) {
+    function startIdentityPreview(scope, projection) {
+        var actionPrefix=projection?'identity_projection_':'identity_';
         if (!canEdit || !currentDni || personalEditor || mutationBusy() ||
-            !$('meta[name="prisma-identity-preview"]').length ||
+            !$(projection?'meta[name="prisma-identity-projection"]':'meta[name="prisma-identity-preview"]').length ||
             ['general','enrollment'].indexOf(scope) === -1) return;
         if (String($('#consulta-alumne-note-text').val() || '').trim()) {
             notice('Acaba l’observació general abans de continuar.',true); return;
@@ -813,23 +823,23 @@
         var context={scope:scope,id:id,dni:currentDni,navigation:navigationVersion,
             academicVersion:academicDetailVersion,section:section,identityPreview:true,fields:[]};
         personalEditor=context;
-        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open, .prisma-identity-preview-open').hide();
+        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open, .prisma-identity-preview-open, .prisma-identity-projection-open').hide();
         var panel=$('<section class="prisma-identity-preview-editor border rounded w-100 p-3 text-start"></section>');
         var status=$('<p role="status" aria-live="polite"></p>').text('Carregant la identitat acadèmica…');
         var form=$('<div></div>');
         var cancel=$('<button type="button" class="btn btn-secondary btn-sm"></button>').text('Tanca la revisió');
         panel.append($('<h3 class="h6"></h3>').text('Revisió de la identitat acadèmica'),
-            $('<p class="small"></p>').text('El servidor revisa si es pot corregir aquesta matrícula. No modifica el pagador PAY, les factures o les altres matrícules.'),
+            $('<p class="small"></p>').text(projection?'Correcció acadèmica només per a aquesta matrícula. Es conserven el DNI fiscal, el correu històric, el pagador i l’IDPAG; no modifica PAY.':'El servidor revisa si es pot corregir aquesta matrícula. No modifica el pagador PAY, les factures o les altres matrícules.'),
             status,form,cancel);
         section.append(panel);
         cancel.on('click',function(){ if(personalContextCurrent(context)&&!personalSaveInFlight) clearPersonalEditor(); });
         function current(){return personalContextCurrent(context);}
         function report(message){if(current())status.text(message);}
-        personalReadRequest=read('identity_fields',{scope:scope,id:id,dni:context.dni})
+        personalReadRequest=read(actionPrefix+'fields',{scope:scope,id:id,dni:context.dni})
             .done(function(result){
                 if (!current()) return;
                 if (!result || result.ok!==true || result.id!==id || result.scope!==scope ||
-                    result.can_save!==false || !result.current || !result.limits ||
+                    (projection&&(result.mode!=='ACADEMIC_PROJECTION'||result.historical_dni!==context.dni)) || result.can_save!==false || !result.current || !result.limits ||
                     typeof result.current.dni!=='string' || (result.current.correu!==null && typeof result.current.correu!=='string')) {
                     report('No es pot acreditar la identitat de la matrícula.'); return;
                 }
@@ -842,6 +852,11 @@
                 }
                 var dniInput=field('DNI / document acadèmic',expected.dni,result.limits.dni,result.document_editable!==true);
                 var emailInput=field('Correu acadèmic',expected.correu,result.limits.correu,false);
+                var typeInput, countryInput;
+                if(projection){
+                    typeInput=field('Tipus (DNI, NIE, PASSAPORT, DOC_ID_ESTRANGER, ALTRE_ACREDITATIU)',expected.document_type,32,false);
+                    countryInput=field('País emissor (codi de dues lletres)',expected.issuer_country,2,false);
+                }
                 var reason=field('Motiu de la correcció', '',255,false);
                 var check=$('<button type="button" class="btn btn-outline-primary btn-sm mb-3"></button>').text('Comprova la proposta');
                 var save=$('<button type="button" class="btn btn-primary btn-sm mb-3 ms-2"></button>').text('Desa la correcció').hide();
@@ -858,13 +873,17 @@
                     invalidateReview();
                     var email=String(emailInput.val()||'');
                     var proposal={dni:String(dniInput.val()||''),correu:email===''&&expected.correu===null?null:email};
+                    if(projection){
+                        proposal.document_type=String(typeInput.val()||'') || (expected.document_type===''?'':null);
+                        proposal.issuer_country=String(countryInput.val()||'') || (expected.issuer_country===''?'':null);
+                    }
                     var command={scope:scope,id:id,dni:context.dni,expected:expected,proposed:proposal,reason:String(reason.val()||'')};
                     check.prop('disabled',true);form.find('input').prop('readonly',true);
                     report('Comprovant la proposta al servidor…');
-                    personalReadRequest=read('identity_preview',command)
+                    personalReadRequest=read(actionPrefix+'preview',command)
                         .done(function(reply){
                             if(!current())return;
-                            if(!reply||reply.ok!==true||reply.id!==id||reply.scope!==scope||typeof reply.can_save!=='boolean'||!Array.isArray(reply.blockers)){
+                            if(!reply||reply.ok!==true||reply.id!==id||reply.scope!==scope||(projection&&(reply.mode!=='ACADEMIC_PROJECTION'||reply.historical_dni!==context.dni))||typeof reply.can_save!=='boolean'||!Array.isArray(reply.blockers)){
                                 report('No s’ha pogut verificar la proposta.');return;
                             }
                             if(reply.can_save===true){
@@ -904,10 +923,10 @@
                     invalidateReview();personalSaveInFlight=true;
                     form.find('input').prop('readonly',true);check.add(save).add(cancel).prop('disabled',true);
                     report('Desant i verificant la correcció…');
-                    write('identity_save',operation.command).done(function(reply){
+                    write(actionPrefix+'save',operation.command).done(function(reply){
                         if(!current())return;
                         if(!reply||reply.ok!==true||reply.saved!==true||reply.id!==id||reply.scope!==scope||
-                            !reply.current||reply.current.dni!==operation.current.dni||reply.current.correu!==operation.current.correu){
+                            (projection&&(reply.mode!=='ACADEMIC_PROJECTION'||reply.historical_dni!==context.dni||!reply.current||reply.current.document_type!==operation.current.document_type||reply.current.issuer_country!==operation.current.issuer_country))||!reply.current||reply.current.dni!==operation.current.dni||reply.current.correu!==operation.current.correu){
                             context.conflict=true;
                             report('Resultat no confirmat. Tanca la revisió i torna a cercar els documents antic i corregit.');
                             return;
@@ -915,7 +934,7 @@
                         clearPersonalEditor();
                         // Reload from the authoritative server under the new DNI.
                         // Never patch the previous student, list or PAY HTML locally.
-                        showStudent(reply.current.dni,undefined,'Identitat acadèmica corregida.',
+                        showStudent(projection?context.dni:reply.current.dni,undefined,projection?'Identitat acadèmica corregida. Referències històriques preservades.':'Identitat acadèmica corregida.',
                             scope==='enrollment'?{id:id,tab:'identity'}:null);
                     }).fail(function(xhr){
                         if(!current())return;
@@ -1571,9 +1590,16 @@
             if (typeof html !== 'string' || !html.trim()) {
                 certificateStatus('No s’ha rebut una previsualització vàlida.',true); return;
             }
+            certificateModal().find('#prisma-certificate-preview').html(html);
+            if ($('meta[name="prisma-identity-projection-read"]').length) {
+                var revision=certificateModal().find('.prisma-certificate-journal').attr('data-academic-revision');
+                if (!/^(0|[1-9][0-9]{0,9})$/.test(String(revision)) || Number(revision)>2147483647) {
+                    certificateStatus('No es pot verificar la revisió acadèmica del certificat.',true);return;
+                }
+                certificate.projectionRevision=Number(revision);
+            }
             certificate.ready = true;
             syncCertificateDownload();
-            certificateModal().find('#prisma-certificate-preview').html(html);
             certificateStatus('', false);
         }).fail(function (xhr, state) {
             if (current !== certificatePreviewVersion || state === 'abort') return;
@@ -1652,7 +1678,8 @@
                     'X-CSRF-Token': csrf,
                     'Content-Type': 'application/json; charset=utf-8'
                 },
-                body: JSON.stringify({id_insc: String(id), tipus: type, dni:context.dni})
+                body: JSON.stringify($.extend({id_insc: String(id), tipus: type, dni:context.dni},
+                    context.projectionRevision===undefined?{}:{projection_revision:context.projectionRevision}))
             });
         }).then(function (response) {
             if (!response.ok || !String(response.headers.get('Content-Type') || '')
@@ -1809,7 +1836,7 @@
         $(document).on('click', '.prisma-edit-enrollment', function () {
             startPersonalEdit('enrollment');
         });
-        $(document).on('click', '.prisma-identity-preview-open', function () { startIdentityPreview(String($(this).attr('data-scope')||'')); });
+        $(document).on('click', '.prisma-identity-preview-open, .prisma-identity-projection-open', function () { startIdentityPreview(String($(this).attr('data-scope')||''), $(this).hasClass('prisma-identity-projection-open')); });
         $(document).on('click', '.prisma-edit-payment', function () {
             startPersonalEdit('payment');
         });

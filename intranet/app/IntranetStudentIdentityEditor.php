@@ -102,7 +102,7 @@ final class IntranetStudentIdentityEditor
         return ['dni'=>$dni, 'correu'=>$email];
     }
 
-    private static function rows(mysqli $db, string $sql, string $types, array $params): array
+    public static function rows(mysqli $db, string $sql, string $types, array $params): array
     {
         $stmt = $db->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Consulta d’identitat no disponible', 503);

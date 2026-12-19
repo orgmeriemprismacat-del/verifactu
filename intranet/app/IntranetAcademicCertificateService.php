@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__.'/IntranetAcademicIdentityProjection.php';
+
 /**
  * Academic certificates from the original Intranet.php template.
  * This service never calls the legacy disk writer or exposes a file path.
@@ -44,6 +46,17 @@ final class IntranetAcademicCertificateService
 
     /** One fresh academic read; journal updates use MyISAM-safe compare-and-swap. */
     private static function enrollment(LegacyConnexioWeb $db, int $id, string $dni): array
+    {
+        $row=self::legacyEnrollment($db,$id,$dni);
+        if (IntranetAcademicIdentityProjection::readable()) {
+            $academic=IntranetAcademicIdentityProjection::enrollment($id,$dni);
+            $row['projection_revision']=$academic['revision'];
+            $row['academic_dni']=$academic['current']['dni'];
+        }
+        return $row;
+    }
+
+    private static function legacyEnrollment(LegacyConnexioWeb $db, int $id, string $dni): array
     {
         $sql = 'SELECT i.DNI, i.`INSC CURS`, i.CERTIFICAT, i.GENERAT, '
             . 'i.A_PAGAR, i.PAGAMENT, i.`OBS CERT`, c.ESTAT, '
@@ -137,6 +150,19 @@ final class IntranetAcademicCertificateService
         }
     }
 
+    /** Original template, exact single documentary slot; no fiscal or journal mutation. */
+    public static function academicTemplate(string $html,string $type,array $expected): string
+    {
+        if ($type==='SOBRE'||!isset($expected['academic_dni'])||$expected['academic_dni']===$expected['dni']) return $html;
+        $escape=static fn(string $v):string=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $prefix=', amb DNI <strong>';
+        $before=$prefix.$escape($expected['dni']).'</strong>';
+        $after=$prefix.$escape($expected['academic_dni']).'</strong>';
+        $html=str_replace($before,$after,$html,$count);
+        if ($count!==1) throw new RuntimeException('Camp documental del certificat no verificat',503);
+        return $html;
+    }
+
     public static function preview(Intranet $intranet, int $id, string $type, string $dni): string
     {
         $expected = self::assertEligible($id, $type, $dni);
@@ -148,8 +174,9 @@ final class IntranetAcademicCertificateService
         require_once __DIR__ . '/IntranetStudentConsultationAccess.php';
         $current = self::assertEligible($id, $type, $dni);
         self::assertSameContext($expected, $current);
+        $html=self::academicTemplate($html,$type,$expected);
         $journal = htmlspecialchars((string)($current['observacio_certificat'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        return '<section class="prisma-certificate-journal border rounded p-2 mb-3"><strong>Observacions de certificació</strong>'
+        return '<section class="prisma-certificate-journal border rounded p-2 mb-3" data-academic-revision="'.(int)($current['projection_revision']??0).'"><strong>Observacions de certificació</strong>'
             . '<p class="mb-0">' . ($journal === '' ? 'No consten anotacions.' : $journal)
             . '</p></section>' . IntranetStudentConsultationAccess::readOnlyHtml($html, 'certificate');
     }
@@ -315,6 +342,7 @@ final class IntranetAcademicCertificateService
         if (!is_string($html) || strlen($html) < 100 || strlen($html) > 300000) {
             throw new RuntimeException('Plantilla del certificat no disponible', 503);
         }
+        $html=self::academicTemplate($html,$type,$expected);
         $trustedBackgroundUri = null;
         if (str_contains($html, self::BACKGROUND_URL)) {
             $trustedBackgroundUri = self::backgroundImage();
@@ -406,10 +434,19 @@ final class IntranetAcademicCertificateService
             . 'WHERE i.ID = ? AND BINARY i.DNI=BINARY ? AND (BINARY CONVERT(i.`OBS CERT` USING utf8mb4) <=> BINARY ?) AND '
             . self::CONTEXT_SQL . '=? AND '
             . $eligibilitySql;
+        if (isset($expected['projection_revision'])) {
+            $updateSql .= ' AND COALESCE((SELECT MAX(p.REVISION) FROM academic_identity_projection_history p WHERE p.ENROLLMENT_ID=i.ID),0)=?';
+        }
         $db = new LegacyConnexioWeb();
         $db->connectarBD();
         try {
             if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) throw new RuntimeException('Registre acadèmic no disponible',503);
+            if (isset($expected['projection_revision'])) {
+                $lock=$db->connexio->query("SELECT GET_LOCK('prisma:academic-identity-projection',3) AS acquired");
+                if (!$lock instanceof mysqli_result) throw new RuntimeException('Registre acadèmic no disponible',503);
+                try { $acquired=$lock->fetch_assoc(); } finally { $lock->free(); }
+                if ((int)($acquired['acquired']??0)!==1) throw new RuntimeException('Hi ha una correcció acadèmica en curs',409);
+            }
             // Three attempts permit an independent concurrent certificate
             // download to append its journal entry without losing history.
             for ($attempt = 1; $attempt <= 3; ++$attempt) {
@@ -428,7 +465,10 @@ final class IntranetAcademicCertificateService
                 }
                 try {
                     // <=> compares NULL safely without losing legacy state.
-                    $stmt->bind_param('sisss', $after, $id, $dni, $original, $identitySnapshot);
+                    if (isset($expected['projection_revision'])) {
+                        $revision=$expected['projection_revision'];
+                        $stmt->bind_param('sisssi', $after, $id, $dni, $original, $identitySnapshot,$revision);
+                    } else $stmt->bind_param('sisss', $after, $id, $dni, $original, $identitySnapshot);
                     if (!$stmt->execute()) {
                         throw new RuntimeException('No es pot registrar el certificat', 503);
                     }
@@ -441,7 +481,10 @@ final class IntranetAcademicCertificateService
             }
             throw new RuntimeException('El registre del certificat ha canviat; torna a provar', 409);
         } finally {
-            if ($db->connexio instanceof mysqli) $db->desconectarBD();
+            if ($db->connexio instanceof mysqli) {
+                if (isset($expected['projection_revision'])) { try { $db->connexio->query("SELECT RELEASE_LOCK('prisma:academic-identity-projection')"); } catch (Throwable $ignored) {} }
+                $db->desconectarBD();
+            }
         }
     }
 

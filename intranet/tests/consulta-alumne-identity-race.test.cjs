@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const source=fs.readFileSync(path.join(__dirname,'../public/js/alumnes-mostrar-alumne.js'),'utf8');
 const editor=source.slice(source.indexOf('    function startIdentityPreview('),source.indexOf('    function startPersonalEdit('));
 const old={dni:'12345678Z',correu:'old@example.test'}, future={dni:'00000000T',correu:'new@example.test'};
-function fixture(){
+function fixture(projection=false){
     const made=[],requests=[],refreshes=[],selectors=new Map();
     class Element{
         constructor(key){this.key=key;this.length=1;this.props={};this.handlers={};this.children=[];this.visible=true;this.value='';made.push(this);}
@@ -44,16 +44,19 @@ function fixture(){
         clearPersonalEditor(){ctx.personalEditor=null;},errorMessage:(_,fallback)=>fallback,enableVisibleEditors(){},
         read:defer,write:defer,showStudent(...args){refreshes.push(args);}};
     vm.runInNewContext(editor,ctx);
-    ctx.startIdentityPreview('general');
-    assert.equal(requests[0].action,'identity_fields');
-    const result={ok:true,id:'17',scope:'general',can_save:false,current:old,limits:{dni:10,correu:80},document_editable:true};
+    const current=projection?{...old,document_type:'DNI',issuer_country:'ES'}:old;
+    const target=projection?{...future,document_type:'DNI',issuer_country:'ES'}:future;
+    const meta=projection?{mode:'ACADEMIC_PROJECTION',historical_dni:old.dni}:{};
+    ctx.startIdentityPreview('general',projection);
+    assert.equal(requests[0].action,projection?'identity_projection_fields':'identity_fields');
+    const result={...meta,ok:true,id:'17',scope:'general',can_save:false,current,limits:{dni:10,correu:80},document_editable:true};
     requests[0].resolve(result);
     const inputs=made.filter(e=>e.key.startsWith('<input'));
     const control=text=>made.find(e=>e.key.startsWith('<button')&&e.value===text);
     const check=control('Comprova la proposta'),save=control('Desa la correcció'),cancel=control('Tanca la revisió');
-    inputs[0].val(future.dni);inputs[1].val(future.correu);inputs[2].val('correcció');
+    inputs[0].val(future.dni);inputs[1].val(future.correu);inputs[projection?4:2].val('correcció');
     let preview=()=>{check.click();return requests.at(-1);};
-    const reply={ok:true,id:'17',scope:'general',can_save:true,blockers:[],proposed:future,ticket:'opaque'};
+    const reply={...meta,ok:true,id:'17',scope:'general',can_save:true,blockers:[],proposed:target,ticket:'opaque'};
     return {ctx,requests,refreshes,check,save,cancel,inputs,preview,reply,status:made.find(e=>e.key.includes('role="status"'))};
 }
 {
@@ -92,3 +95,24 @@ function fixture(){
     assert.match(f.status.value,/tornar a verificar l’accés PAY/);
 }
 console.log('Identity UI: blocked preview, invalidated review, stale AJAX, single submit, reload/new DNI, uncertain result PASS');
+
+{
+    const f=fixture(true);
+    const preview=f.preview();
+    assert.equal(preview.action,'identity_projection_preview');
+    assert.equal(preview.command.proposed.document_type,'DNI');
+    preview.resolve(f.reply);
+    f.save.click();
+    const save=f.requests.at(-1);
+    assert.equal(save.action,'identity_projection_save');
+    save.resolve({ok:true,saved:true,id:'17',scope:'general',mode:'ACADEMIC_PROJECTION',
+        historical_dni:old.dni,current:f.reply.proposed});
+    assert.equal(f.refreshes[0][0],old.dni,'projection never routes financial reads by corrected DNI');
+}
+{
+    const f=fixture(true);
+    const preview=f.preview();
+    f.ctx.navigationVersion++;
+    preview.resolve(f.reply);
+    assert.equal(f.save.visible,false,'stale academic projection cannot enable save');
+}
