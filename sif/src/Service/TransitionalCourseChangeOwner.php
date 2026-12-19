@@ -78,6 +78,12 @@ final class TransitionalCourseChangeOwner
                     $registration=TransitionalCourseChangeEventBinding::record($db,$web,$a,$actor,$origin,$destination);
                     if ($registration['reused']!==false) throw new \DomainException('REVIEW: unexpected event reuse');
                     $event=$registration['event'];
+                    // Repeat the actual recipient-data preflight under the
+                    // owner's locks. A changed scope rolls back this event
+                    // before any transfer or reservation is committed.
+                    TransitionalCourseChangePaidNoticeRuntime::assertOriginalDigest($web,[
+                        'source_id'=>$origin,'source_idpag'=>$a['baseline'][$origin]['idpag'],
+                        'actor'=>$actor,'operation_key'=>$key,'input_hash'=>$a['request_input_hash']??null],$a);
                 } else {
                     $event=$existing['UUID_EVENT'];
                 }

@@ -6,8 +6,8 @@ namespace Prisma\Sif\Service;
 use PDO;
 
 /** Private DEV composition of the original Intranet notice data and HTML
- * with the SIF Secretaria SMTP profile. Only the UC071 driver calls this,
- * after an independently approved and committed COMMUNICATION_CONTEXT. */
+ * with the SIF Secretaria SMTP profile. The UC071 driver and owner check
+ * actual notice data before new effects; delivery requires committed COMMUNICATION_CONTEXT. */
 final class TransitionalCourseChangePaidNoticeRuntime
 {
     private static function check(bool $valid):void
@@ -52,19 +52,9 @@ final class TransitionalCourseChangePaidNoticeRuntime
         self::check($q->execute(['intra-cc-command-2007:'.$origin])&&(string)$q->fetchColumn()===$connection);
     }
 
-    public static function deliver(PDO $journal,PDO $db,array $context,array $request,\Closure $resolvePay):array
+    /** Verify original sources equally before any new debit and at delivery. */
+    private static function loadRelease():string
     {
-        self::check(getenv('SIF_ENV')==='development'
-            &&($context['schema']??null)==='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1'
-            &&is_int($context['origin']??null)&&$context['origin']>0
-            &&$context['origin']===(int)$request['source_id']
-            &&($request['operation_key']??null)!==null&&($request['actor']??null)!==null
-            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
-            &&in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true));
-        $connection=(string)$journal->query('SELECT CONNECTION_ID()')->fetchColumn();
-        self::check(preg_match('/^[1-9][0-9]{0,19}$/D',$connection)===1);
-        $lock=static fn()=>self::assertLock($journal,$db,$context['origin'],$connection);
-        $lock();
         $root=dirname(__DIR__,2);$dir=$root.'/private/course-change-notice-release';
         $raw=file_get_contents($root.'/config/course-change-notice-release.json');
         self::check(is_string($raw));
@@ -80,6 +70,36 @@ final class TransitionalCourseChangePaidNoticeRuntime
         require_once $dir.'/app/IntranetCourseChangeNotice.php';
         require_once $dir.'/app/IntranetCourseChangeNoticeData.php';
         require_once $dir.'/app/IntranetCourseChangeSmtp.php';
+        return $root;
+    }
+
+    /** Read original decision-time digest under the preflight transaction.
+     * The same reader runs after academic closure and verifies actual rows.
+     * No mail, PAY, journal or write is reachable from this method. */
+    public static function assertOriginalDigest(PDO $db,array $request,array $approval):void
+    {
+        self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
+            &&is_string($approval['notice_data_sha256']??null)
+            &&preg_match('/^[a-f0-9]{64}$/D',$approval['notice_data_sha256'])===1);
+        self::loadRelease();
+        self::check(hash_equals($approval['notice_data_sha256'],
+            \IntranetCourseChangeNoticeData::originalDigest($db,$request)));
+    }
+
+    public static function deliver(PDO $journal,PDO $db,array $context,array $request,\Closure $resolvePay):array
+    {
+        self::check(getenv('SIF_ENV')==='development'
+            &&($context['schema']??null)==='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1'
+            &&is_int($context['origin']??null)&&$context['origin']>0
+            &&$context['origin']===(int)$request['source_id']
+            &&($request['operation_key']??null)!==null&&($request['actor']??null)!==null
+            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true));
+        $connection=(string)$journal->query('SELECT CONNECTION_ID()')->fetchColumn();
+        self::check(preg_match('/^[1-9][0-9]{0,19}$/D',$connection)===1);
+        $lock=static fn()=>self::assertLock($journal,$db,$context['origin'],$connection);
+        $lock();
+        $root=self::loadRelease();
         $smtp=null;
         $openSmtp=static function()use(&$smtp,$db,$root):\IntranetCourseChangeSmtp {
             return $smtp??=\IntranetCourseChangeSmtp::openForSif($db,$root.'/private/course-change-smtp');

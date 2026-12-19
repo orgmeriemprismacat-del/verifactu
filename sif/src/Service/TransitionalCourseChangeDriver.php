@@ -180,6 +180,7 @@ final class TransitionalCourseChangeDriver
                     $reviewed=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
                     self::check(array_sum($partition['parts'])===$reviewed['destination_paid']
                         &&array_sum($partition['reserve_parts'])===$reviewed['reserved_at_origin']);
+                    TransitionalCourseChangePaidNoticeRuntime::assertOriginalDigest($pair['web'],$request,$approval);
                 }
                 finally {
                     if ($pair['web']->inTransaction()) self::check($pair['web']->rollBack());

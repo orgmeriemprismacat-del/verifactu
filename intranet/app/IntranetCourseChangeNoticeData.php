@@ -58,38 +58,93 @@ final class IntranetCourseChangeNoticeData
         return $r;
     }
 
-    /** Read current WEB facts against the persisted original command. Use the
-     * original decision time (WEB DATETIME, Madrid), never time of a replay.
-     * This method can also be used by the independent approver to compute the
-     * digest, without granting approval or sending anything. */
-    public static function snapshot(PDO $db,array $context,array $request):array
+    private const ENROLLMENT_SQL='SELECT ID,IDPAG,DNI,NOM,COGNOMS,CORREU,TELEFON,ANY,MES,CURS,Grup,`INSC CURS` AS state
+            FROM inscripcions WHERE ID=?';
+
+    private static function dev(PDO $db):void
     {
         self::check(getenv('SIF_ENV')==='development'
             &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
             &&$db->query("SELECT DATABASE()='web_dev'")->fetchColumn()==1);
-        $origin=$context['origin'];$destination=$context['destination'];
+    }
+
+    private static function originalRequest(PDO $db,array $request,int $origin,int $idpag):array
+    {
+        self::check($origin>0&&$idpag>0&&(int)($request['source_id']??0)===$origin
+            &&(int)($request['source_idpag']??0)===$idpag);
         $fresh=self::one($db,'SELECT source_idpag,operation_key,input_hash,reviewed_input,actor,created_at
             FROM intra_course_change_request_2007 WHERE source_id=?',[$origin]);
-        self::check((int)$fresh['source_idpag']===$context['origin_idpag']
+        self::check((int)$fresh['source_idpag']===$idpag
             &&$fresh['operation_key']===$request['operation_key']&&$fresh['input_hash']===$request['input_hash']
             &&$fresh['actor']===$request['actor']);
         $input=json_decode((string)$fresh['reviewed_input'],true,16,JSON_THROW_ON_ERROR);
-        $d=$input['draft'];
+        self::check(is_array($input)&&is_array($input['target']??null)&&is_array($input['draft']??null));
+        $d=$input['draft'];$t=$input['target'];
         self::check(is_bool($d['skip']??null)&&is_int($d['kind']??null)&&in_array($d['kind'],[0,1,2,3,4],true)
-            &&in_array($context['source_state'],['0','1'],true));
-        $sql='SELECT ID,IDPAG,DNI,NOM,COGNOMS,CORREU,TELEFON,ANY,MES,CURS,Grup,`INSC CURS` AS state
-            FROM inscripcions WHERE ID=?';
-        $o=self::one($db,$sql,[$origin]);$t=self::one($db,$sql,[$destination]);
+            &&is_int($t['year']??null)&&is_string($t['month']??null)&&is_string($t['course']??null));
+        // Same immutable input identity used by the command and SIF driver.
+        ksort($d,SORT_STRING);
+        $input=['target'=>['year'=>$t['year'],'month'=>$t['month'],'course'=>$t['course']],'draft'=>$d];
+        $hash=hash('sha256',json_encode(['UC071_REQUEST_V1',$fresh['actor'],$origin,$idpag,$input],
+            JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+        self::check(hash_equals($fresh['input_hash'],$hash));
+        return [$fresh,$input];
+    }
+
+    private static function edition(array $row):array
+    {
+        return [(int)$row['ANY'],(string)$row['MES'],(string)$row['CURS']];
+    }
+
+    private static function targetEdition(array $input):array
+    {
+        return [$input['target']['year'],$input['target']['month'],$input['target']['course']];
+    }
+
+    /** Independent approver can calculate the notice digest BEFORE UC071
+     * registers an event, closes the original or creates a destination.
+     * The owner will compare it against real committed rows after closure.
+     * No generated identity, approval, personal data or send is returned.
+     * Caller owns a consistent read transaction on WEB DEV. */
+    public static function originalDigest(PDO $db,array $request):string
+    {
+        self::dev($db);
+        self::check($db->inTransaction());
+        $origin=(int)($request['source_id']??0);$idpag=(int)($request['source_idpag']??0);
+        [$fresh,$input]=self::originalRequest($db,$request,$origin,$idpag);
+        $o=self::one($db,self::ENROLLMENT_SQL,[$origin]);
+        self::check((int)$o['ID']===$origin&&(int)$o['IDPAG']===$idpag
+            &&in_array($o['state'],['0','1'],true));
+        return CanviCursMail::authorizedDataDigest(self::facts($db,$fresh,$input,$o,$o['state']));
+    }
+
+    /** Delivery always requires the real, closed origin and actual committed
+     * destination. Approvers use originalDigest, never a fake closed row. */
+    public static function snapshot(PDO $db,array $context,array $request):array
+    {
+        self::dev($db);
+        $origin=$context['origin'];$destination=$context['destination'];
+        [$fresh,$input]=self::originalRequest($db,$request,$origin,$context['origin_idpag']);
+        self::check(in_array($context['source_state'],['0','1'],true));
+        $o=self::one($db,self::ENROLLMENT_SQL,[$origin]);$t=self::one($db,self::ENROLLMENT_SQL,[$destination]);
         self::check($origin!==$destination&&$o['state']==='C'&&in_array($t['state'],['0','1'],true)
             &&(int)$o['IDPAG']===$context['origin_idpag']&&(int)$t['IDPAG']===$context['destination_idpag']
-            &&$o['DNI']===$t['DNI']&&trim((string)$t['DNI'])!==''
-            &&[(int)$t['ANY'],(string)$t['MES'],(string)$t['CURS']]===[$input['target']['year'],$input['target']['month'],$input['target']['course']]);
+            &&$o['DNI']===$t['DNI']&&self::edition($t)===self::targetEdition($input));
         foreach (['NOM','COGNOMS','CORREU','TELEFON'] as $k) self::check($o[$k]===$t[$k]);
-        self::check(trim((string)$t['NOM'].' '.(string)$t['COGNOMS'])!=='');
-        $edition=static fn(array $r):array=>[(int)$r['ANY'],(string)$r['MES'],(string)$r['CURS']];
+        return array_intersect_key($context,array_flip(['event','approval_sha256','projection_sha256','origin','destination','origin_idpag','destination_idpag']))
+            +self::facts($db,$fresh,$input,$o,$context['source_state']);
+    }
+
+    /** Exactly the same original facts and timestamp for approval/delivery.
+     * The delivery snapshot first proves the destination retained the person. */
+    private static function facts(PDO $db,array $fresh,array $input,array $o,string $sourceState):array
+    {
+        self::check(trim((string)$o['DNI'])!==''&&trim((string)$o['NOM'].' '.(string)$o['COGNOMS'])!==''
+            &&self::edition($o)!==self::targetEdition($input));
+        $d=$input['draft'];
         $course='SELECT NOM_CURS AS title,DATAI AS start,DATAF AS end,CURS AS course,MES AS month
             FROM curs WHERE ANY=? AND MES=? AND CURS=? LIMIT 2';
-        $source=self::one($db,$course,$edition($o));$target=self::one($db,$course,$edition($t));
+        $source=self::one($db,$course,self::edition($o));$target=self::one($db,$course,self::targetEdition($input));
         self::check(trim((string)$source['title'])!==''&&trim((string)$target['title'])!=='');
         $end=self::date(substr((string)$source['end'],0,10),'Y-m-d');
         $at=self::date((string)$fresh['created_at'],'Y-m-d H:i:s');
@@ -98,19 +153,18 @@ final class IntranetCourseChangeNoticeData
             JOIN rel_cuho r ON r.id_cuho=a.ID_CUHO JOIN honoraris h ON h.ID=r.id_hono
             LEFT JOIN personal p ON p.DNI=h.DNI_TUTOR
             WHERE c.ANY=? AND c.MES=? AND c.CURS=? AND a.AULA=? AND h.PERFIL='tutor' LIMIT 2",
-            [...$edition($o),(string)$o['Grup']]);
+            [...self::edition($o),(string)$o['Grup']]);
         $tutor=null;$tutorEmail=null;
         if (count($tutors)===1&&$tutors[0]['DNI_TUTOR']!=='GENERIC') {
             $r=$tutors[0];
             $tutor=trim((string)$r['NOM'].' '.(string)$r['COGNOMS']);
             $tutorEmail=trim((string)$r['MAIL_PRISMA']);
         }
-        if (CanviCursMail::avisTutor($context['source_state'],$end,$at))
+        if (CanviCursMail::avisTutor($sourceState,$end,$at))
             self::check(is_string($tutor)&&$tutor!==''&&trim((string)$o['Grup'])!=='');
-        $fields=IntranetCourseChangePreview::noticeFields($t,$source,$target,(string)$o['Grup'],$tutor);
-        $recipients=self::recipients($context['source_state'],$end,$at,!$d['skip'],$fields['CORREU'],$tutorEmail);
-        return array_intersect_key($context,array_flip(['event','approval_sha256','projection_sha256','origin','destination','origin_idpag','destination_idpag']))
-            +['kind'=>$d['kind'],'send_student'=>!$d['skip'],'fields'=>$fields,'recipients'=>$recipients,'end'=>$end,'at'=>$at];
+        $fields=IntranetCourseChangePreview::noticeFields($o,$source,$target,(string)$o['Grup'],$tutor);
+        $recipients=self::recipients($sourceState,$end,$at,!$d['skip'],$fields['CORREU'],$tutorEmail);
+        return ['kind'=>$d['kind'],'send_student'=>!$d['skip'],'fields'=>$fields,'recipients'=>$recipients,'end'=>$end,'at'=>$at];
     }
 
     public static function read(PDO $db,array $context,array $request):array
