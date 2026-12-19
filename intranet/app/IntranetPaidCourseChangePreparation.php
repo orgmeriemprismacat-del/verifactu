@@ -256,8 +256,7 @@ final class IntranetPaidCourseChangePreparation
                     $reused=$job['phase']==='PAID_DESTINATION_STAGED';
                     if (!$reused) {
                         $terms=self::one($db,'SELECT FRACCIONAT,FRACCIO FROM inscripcions WHERE ID=? FOR UPDATE',[$id]);
-                        if (!$terms||!in_array((string)$terms['FRACCIONAT'],['','0'],true)
-                            ||!in_array((string)$terms['FRACCIO'],['','0'],true))
+                        if (!$terms||!self::sourceFractionTerms($terms,$scope['paid_cents'],$scope['source_price_cents']))
                             throw new DomainException('REVIEW: fractional destination terms need independent approval');
                         $notes=$approval['destination_notes']??null;
                         if (!is_string($notes)||mb_strlen($notes,'UTF-8')>1500||preg_match('/[<>\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\[SIF_/i',$notes))
@@ -405,15 +404,28 @@ final class IntranetPaidCourseChangePreparation
     {
         $dest=(int)$job['target_id'];
         $r=self::one($db, "SELECT ID,IDPAG,DNI,ANY,MES,CURS,A_PAGAR,PAGAMENT,`INSC CURS` AS state,
-            TIPUS_INSC,FACTURA_RELACIONADA,DATA_BAIXA,`DATA PAG` AS paid_at,PERENNE
+            TIPUS_INSC,FACTURA_RELACIONADA,DATA_BAIXA,`DATA PAG` AS paid_at,PERENNE,FRACCIONAT,FRACCIO
             FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE", [(int)$job['new_idpag']]);
         if ($r===null||(int)$r['ID']!==$dest||$r['DNI']!==$dni
             ||[(int)$r['ANY'],(string)$r['MES'],(string)$r['CURS']]!==$scope['target_edition']
             ||self::cents($r['PAGAMENT'])!==0||self::cents($r['A_PAGAR'])!==$scope['destination_price_cents']
             ||$r['state']!=='0'||$r['TIPUS_INSC']!=='I'||$r['DATA_BAIXA']!==null||$r['paid_at']!==null
             ||!in_array((string)$r['FACTURA_RELACIONADA'],['','0'],true)||(string)$r['PERENNE']!=='0'
+            ||(string)$r['FRACCIONAT']!=='0'||(string)$r['FRACCIO']!=='0'
             ||IntranetCourseChangeProgress::cancellation($db,$dest)!==null)
             throw new DomainException('REVIEW: staged destination identity changed');
+    }
+
+    /** Legacy FRACCIONAT=1 denotes a partially satisfied enrollment.
+     * Permit the plain flag for a verified partial collection, not a stored
+     * historical payment method or an invoice/fraction schedule. Independent
+     * fiscal and receipt ownership approval are still required by UC071. */
+    public static function sourceFractionTerms(array $row,int $paid,int $price):bool
+    {
+        if (!array_key_exists('FRACCIONAT',$row)||!array_key_exists('FRACCIO',$row)
+            ||!in_array((string)$row['FRACCIO'],['','0'],true)) return false;
+        return in_array((string)$row['FRACCIONAT'],['','0'],true)
+            ||((string)$row['FRACCIONAT']==='1'&&$paid>0&&$paid<$price);
     }
 
     private static function cents(mixed $raw):int

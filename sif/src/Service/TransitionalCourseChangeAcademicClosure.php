@@ -64,6 +64,9 @@ final class TransitionalCourseChangeAcademicClosure
                 AND table_name IN ('inscripcions','intra_course_change_2007','intra_course_cancellation_2008')")->fetchColumn();
             if ((int)$engines!==3) throw new \LogicException('Transactional WEB closure schema required');
             $academic=$approval['academic'];
+            // Legacy commercial status only, after the shared projector ACK.
+            // Never copy the origin method, invoice, or collection date.
+            self::destinationFractionation($web,$approval,$verified['projection'],false);
             // Keep PAGAMENT, invoice attribution, original price and payment
             // dates untouched. FAC044 retains any residual pending return.
             $q=$web->prepare("UPDATE inscripcions SET \x60INSC CURS\x60='C',PERENNE='X',
@@ -87,6 +90,7 @@ final class TransitionalCourseChangeAcademicClosure
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows)!==1) throw new \DomainException('REVIEW: WEB close readback absent');
         self::assertSource($approval,$rows[0],true);
+        self::destinationFractionation($web,$approval,$verified['projection'],true);
         if ($saved['phase']==='PAID_MOODLE_ACKNOWLEDGED') {
             $plan=json_decode((string)$saved['moodle_plan'],true,16,JSON_THROW_ON_ERROR);
             $receipt=TransitionalCourseChangeMoodleCheckpoint::receipt($plan);
@@ -94,6 +98,51 @@ final class TransitionalCourseChangeAcademicClosure
                 TransitionalCourseChangeMoodleCheckpoint::checkpoint($approval,$proof,$plan,$receipt));
         }
         return array_replace($verified,['status'=>$saved['phase'],'web_close_reused'=>$replay]);
+    }
+
+    /** Exact commercial flag from the committed, verified destination
+     * projection. The original course used 1 only when paid > 0 and due > 0.
+     * Retained surplus is not a new payment or a wallet. */
+    public static function fractionFlag(int $price,int $paid):string
+    {
+        if ($price<=0||$paid<=0||$price>999999999999||$paid>999999999999)
+            throw new \DomainException('REVIEW: invalid destination fraction amounts');
+        return $paid<$price?'1':'0';
+    }
+
+    private static function cents(mixed $value):int
+    {
+        if ((!is_string($value)&&!is_int($value))
+            ||preg_match('/^(0|[1-9][0-9]{0,9})(?:\.([0-9]{1,2}))?$/D',(string)$value,$m)!==1)
+            throw new \DomainException('REVIEW: invalid WEB destination amount');
+        return (int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
+    }
+
+    private static function destinationFractionation(PDO $web,array $a,array $projection,bool $replay):void
+    {
+        $dest=$a['destination'];$idpag=$a['baseline'][$dest]['idpag'];$price=$a['amounts']['price'];
+        $matches=array_values(array_filter($projection['rows']??[],
+            static fn(array $r):bool=>($r['enrollment_id']??null)===$dest));
+        if (count($matches)!==1||($matches[0]['idpag']??null)!==$idpag
+            ||($matches[0]['before_cents']??null)!==0||!is_int($matches[0]['after_cents']??null)
+            ||$matches[0]['after_cents']!==array_sum($a['parts']))
+            throw new \DomainException('REVIEW: destination fraction projection differs');
+        $paid=$matches[0]['after_cents'];$flag=self::fractionFlag($price,$paid);
+        $q=$web->prepare("SELECT ID,IDPAG,A_PAGAR,PAGAMENT,FRACCIONAT,FRACCIO,\x60INSC CURS\x60 AS state
+            FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE");
+        if (!$q->execute([$idpag])) throw new \RuntimeException('Destination fraction read unavailable');
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);$row=$rows[0]??[];
+        if (count($rows)!==1||(string)$row['ID']!==(string)$dest||(string)$row['IDPAG']!==(string)$idpag
+            ||self::cents($row['A_PAGAR'])!==$price||self::cents($row['PAGAMENT'])!==$paid
+            ||$row['state']!=='0'||(string)$row['FRACCIO']!=='0'
+            ||(string)$row['FRACCIONAT']!==($replay?$flag:'0'))
+            throw new \DomainException('REVIEW: destination fraction scope differs');
+        if (!$replay&&$flag==='1') {
+            $update=$web->prepare("UPDATE inscripcions SET FRACCIONAT=1
+                WHERE ID=? AND IDPAG=? AND FRACCIONAT=0 AND FRACCIO=0 AND \x60INSC CURS\x60='0'");
+            if (!$update->execute([$dest,$idpag])||$update->rowCount()!==1)
+                throw new \DomainException('REVIEW: destination fraction CAS failed');
+        }
     }
 
     private static function job(PDO $web,array $a):array

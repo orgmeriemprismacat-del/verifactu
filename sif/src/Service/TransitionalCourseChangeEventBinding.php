@@ -178,13 +178,29 @@ final class TransitionalCourseChangeEventBinding
                 || ($id===$destination && ($row['state']!=='0'||$row['price_cents']!==$approval['amounts']['price'])))
                 throw new \DomainException('REVIEW: staged WEB enrollment differs');
             $q=$web->prepare('SELECT ID,IDPAG,ANY,MES,CURS,DNI,Grup,usuari,PERENNE,`INSC CURS` AS state,
-                DATA_BAIXA,QUI_BAIXA,MOTIU_BAIXA,CERTIFICAT FROM inscripcions WHERE ID=? FOR UPDATE');
+                DATA_BAIXA,QUI_BAIXA,MOTIU_BAIXA,CERTIFICAT,FRACCIONAT,FRACCIO FROM inscripcions WHERE ID=? FOR UPDATE');
             if (!$q->execute([$id])) throw new \RuntimeException('Course edition unavailable');
             $rows=$q->fetchAll(PDO::FETCH_ASSOC);
             if (count($rows)!==1 || [(int)$rows[0]['ANY'],(string)$rows[0]['MES'],(string)$rows[0]['CURS']]!==$edition
                 || !is_string($rows[0]['DNI'])||trim($rows[0]['DNI'])==='')
                 throw new \DomainException('REVIEW: course edition or student changed');
-            if ($id===$origin) TransitionalCourseChangeAcademicClosure::assertSource($approval,$rows[0],$closedOrigin);
+            if ($id===$origin) {
+                TransitionalCourseChangeAcademicClosure::assertSource($approval,$rows[0],$closedOrigin);
+                if ($beforeEffect&&(!in_array((string)$rows[0]['FRACCIO'],['','0'],true)
+                    ||(!in_array((string)$rows[0]['FRACCIONAT'],['','0'],true)
+                        &&!((string)$rows[0]['FRACCIONAT']==='1'&&$row['payment_cents']>0
+                            &&$row['payment_cents']<$row['price_cents']))))
+                    throw new \DomainException('REVIEW: unsupported original fractional terms');
+            } else {
+                // Before any economic effect the staging row has no payment
+                // method or partial-payment flag. After WEB closure its flag
+                // matches the original approved money partition, not a new
+                // collection. No historical invoice/method is copied.
+                $expected=$closedOrigin?TransitionalCourseChangeAcademicClosure::fractionFlag(
+                    $approval['amounts']['price'],array_sum($approval['parts'])):'0';
+                if ((string)$rows[0]['FRACCIO']!=='0'||(string)$rows[0]['FRACCIONAT']!==$expected)
+                    throw new \DomainException('REVIEW: destination fractional terms changed');
+            }
             $documents[$id]=$rows[0]['DNI'];
         }
         if ($documents[$origin]!==$documents[$destination])

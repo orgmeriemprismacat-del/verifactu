@@ -82,4 +82,9 @@ foreach (['schema'=>'OTHER','destination'=>13,'destination_idpag'=>103,
     $reject(fn()=>Closure::assertStageProof($a,$b));
 }
 $b=$a;$b['academic']['stage_sha256']=str_repeat('1',64);$reject(fn()=>Closure::assertStageProof($b,$job));
+foreach ([[6000,3000,'1'],[6000,5999,'1'],[6000,6000,'0'],[4000,5000,'0']] as [$price,$paid,$expected]) {
+    if (Closure::fractionFlag($price,$paid)!==$expected) throw new RuntimeException('Destination fraction flag differs');
+    $check();
+}
+foreach ([[0,100],[100,0],[100,-1]] as $v) $reject(fn()=>Closure::fractionFlag(...$v));
 echo "PASS $n academic closure assertions\n";

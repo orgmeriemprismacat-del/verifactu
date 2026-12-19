@@ -65,4 +65,10 @@ $staged=$blocked;$staged['phase']='PAID_DESTINATION_STAGED';$staged['target_id']
 Prep::assertPrepared($staged,$scope,$snapshot,true);$check(true);
 $reject(fn()=>Prep::assertPrepared($staged,$scope,$snapshot));
 $check(Prep::stageReservation($scope,$staged)===$reservation);
+$check(Prep::sourceFractionTerms(['FRACCIONAT'=>'0','FRACCIO'=>'0'],3000,5000));
+$check(Prep::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'0'],3000,5000));
+$check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'0'],5000,5000));
+$check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'1'],3000,5000));
+$check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'3','FRACCIO'=>'0'],3000,5000));
+$check(!Prep::sourceFractionTerms(['FRACCIONAT'=>'1'],3000,5000));
 echo "PASS $n paid preparation assertions\n";
