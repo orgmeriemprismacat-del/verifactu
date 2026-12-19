@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Service\ReservedTransferProjection;
 use Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection;
 use Prisma\Sif\Service\TransitionalProjectionRecoveryQueue;
 
@@ -64,32 +65,34 @@ try {
 }
 $failed=false;$report=[];
 foreach ($page['operations'] as $operation) {
-    $sif=null;$web=null;
     try {
-        // Each candidate gets fresh connections. Never reuse an uncertain
-        // session after a lost COMMIT, ACK or advisory-lock response.
-        $sif=ConnectionFactory::make($config);
-        projectionDevDatabase($sif,'sif_dev');
-        $projector=new TransitionalEnrollmentPaymentProjection();
-        $state=$projector->load($sif,$operation,false);
-        if ($state===null) throw new DomainException('Missing projection journal');
-        if ($state['acknowledged']) {
-            $report[]=['operation'=>$operation,'status'=>'ACKNOWLEDGED','reused'=>true];
-            continue;
-        }
-        if (!$apply) {
-            $report[]=['operation'=>$operation,'status'=>'PENDING','kind'=>$state['plan']['kind']];
-            continue;
-        }
-        $web=ConnectionFactory::make(['db'=>$private['web_db']]);
-        projectionDevDatabase($web,'web_dev');
-        $result=$projector->recover($sif,$web,$operation,[
-            'request_id'=>(new UuidGenerator())->generate(),
-            'source_environment'=>'DEVELOPMENT','source_channel'=>'SIF','actor_type'=>'SYSTEM',
-            'actor_id'=>'TRANSITIONAL_PROJECTION_RECOVERY','reason_code'=>'FUND1986_WEB_ACK',
-        ],$private['all_channel_fence'],$private['refund_config']??null);
-        if (($result['status']??null)!=='ACKNOWLEDGED' || ($result['operation']??null)!==$operation) {
-            throw new DomainException('Unexpected recovery acknowledgement');
+        // Scope connections to one attempt so retries never reuse an
+        // uncertain COMMIT, ACK or advisory-lock session.
+        $attempt = static function (string $operation) use ($config, $private, $apply): array {
+            $sif = ConnectionFactory::make($config);
+            projectionDevDatabase($sif, 'sif_dev');
+            $projector = new TransitionalEnrollmentPaymentProjection();
+            $state = $projector->load($sif, $operation, false);
+            if ($state === null) {
+                throw new DomainException('Missing projection journal');
+            }
+            if ($state['acknowledged']) {
+                return ['operation'=>$operation,'status'=>'ACKNOWLEDGED','reused'=>true];
+            }
+            if (!$apply) {
+                return ['operation'=>$operation,'status'=>'PENDING','kind'=>$state['plan']['kind']];
+            }
+            $web = ConnectionFactory::make(['db'=>$private['web_db']]);
+            projectionDevDatabase($web, 'web_dev');
+            return $projector->recover($sif, $web, $operation, [
+                'request_id'=>(new UuidGenerator())->generate(),
+                'source_environment'=>'DEVELOPMENT','source_channel'=>'SIF','actor_type'=>'SYSTEM',
+                'actor_id'=>'TRANSITIONAL_PROJECTION_RECOVERY','reason_code'=>'FUND1986_WEB_ACK',
+            ], $private['all_channel_fence'], $private['refund_config'] ?? null);
+        };
+        $result = $apply ? ReservedTransferProjection::retry($operation, $attempt) : $attempt($operation);
+        if ($result === null) {
+            throw new DomainException('Projection acknowledgement unavailable');
         }
         $report[]=$result;
     } catch (Throwable $e) {
@@ -97,8 +100,6 @@ foreach ($page['operations'] as $operation) {
         // Never repeat the original monetary operation or claim ACK on error.
         // Read it again on a subsequent invocation using the SAME operation.
         $report[]=['operation'=>$operation,'status'=>'REVIEW_OR_RETRY_SAME_INTENT'];
-    } finally {
-        $web=null;$sif=null;
     }
 }
 echo json_encode(['ok'=>!$failed,'apply'=>$apply,'next_cursor'=>$page['next_cursor'],'results'=>$report],

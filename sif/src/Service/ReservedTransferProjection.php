@@ -55,13 +55,14 @@ final class ReservedTransferProjection
 
     /** Four attempts at most. Only transport, deadlock and ambiguous commit
      * failures can be retried. A business REVIEW needs operator attention. */
-    public static function retry(string $operation,\Closure $freshAttempt):bool
+    public static function retry(string $operation,\Closure $freshAttempt):?array
     {
         if (!TransitionalProjectionRecoveryQueue::operation($operation)) throw new \DomainException();
         for ($i=0;$i<4;$i++) {
             try {
                 $result=$freshAttempt($operation);
-                return ($result['operation']??null)===$operation && ($result['status']??null)==='ACKNOWLEDGED';
+                return ($result['operation']??null)===$operation && ($result['status']??null)==='ACKNOWLEDGED'
+                    ? $result : null;
             } catch (\PDOException $failure) {
                 if (!in_array((int)($failure->errorInfo[1]??0),[1205,1213,2006,2013],true)
                     && !str_starts_with((string)$failure->getCode(),'08')) throw $failure;
@@ -72,6 +73,6 @@ final class ReservedTransferProjection
             unset($failure);
             if ($i<3) usleep(25000*(1<<$i));
         }
-        return false;
+        return null;
     }
 }

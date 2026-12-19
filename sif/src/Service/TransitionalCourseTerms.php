@@ -83,7 +83,11 @@ final class TransitionalCourseTerms
         if ((int)self::query($sif,'SELECT GET_LOCK(?, 8)',[$name])->fetchColumn()!==1) throw new \RuntimeException('Busy');
         try {
             if (!$sif->beginTransaction()) throw new \RuntimeException('SIF unavailable');
-            $this->locks->lockInscription($sif,$id);
+            if (SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()) {
+                (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif, [$id]);
+            } else {
+                $this->locks->lockInscription($sif, $id);
+            }
             if (!$web->beginTransaction()) throw new \RuntimeException('WEB unavailable');
             CourseTermsStorage::check($web);
             if ($preview) {
@@ -159,3 +163,4 @@ final class TransitionalCourseTerms
         }
     }
 }
+

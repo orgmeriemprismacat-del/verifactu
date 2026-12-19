@@ -59,7 +59,7 @@ final class SensitiveDiscountPaymentFence
 
     /** Candidate opt-in for the actual PAY/SIF ingress paths. This is not a
      * proof that WEB/INTRANET direct writers participate in the same fence. */
-    private static function transitionalProjectionFenceEnabled():bool
+    public static function transitionalProjectionFenceEnabled():bool
     {
         return getenv('SIF_ENV')==='development'
             && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1';

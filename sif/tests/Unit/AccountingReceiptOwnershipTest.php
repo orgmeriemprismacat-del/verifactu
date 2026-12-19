@@ -66,14 +66,15 @@ final class AccountingReceiptOwnershipTest
     public function testRecoveryRetriesOnlySameOperationAndRequiresExactAck():void
     {
         $op=str_repeat('a',64);$calls=[];
-        Assert::same(true,Recovery::retry($op,static function($id) use (&$calls) {
+        $ack=['status'=>'ACKNOWLEDGED','operation'=>$op,'reused'=>true];
+        Assert::same($ack,Recovery::retry($op,static function($id) use (&$calls,$ack) {
             $calls[]=$id;
             if (count($calls)<4) throw new \RuntimeException('Projection outcome requires reconciliation; recover same durable intent');
-            return ['status'=>'ACKNOWLEDGED','operation'=>$id];
+            return $ack;
         }));
         Assert::same(array_fill(0,4,$op),$calls);
-        Assert::same(false,Recovery::retry($op,fn()=>['status'=>'ACKNOWLEDGED','operation'=>str_repeat('b',64)]));
-        Assert::same(false,Recovery::retry($op,fn()=>['status'=>'PENDING','operation'=>$op]));
+        Assert::same(null,Recovery::retry($op,fn()=>['status'=>'ACKNOWLEDGED','operation'=>str_repeat('b',64)]));
+        Assert::same(null,Recovery::retry($op,fn()=>['status'=>'PENDING','operation'=>$op]));
     }
     public function testReviewDoesNotRepeatAndPrivateOperationIsNeverPublished():void
     {
@@ -84,5 +85,19 @@ final class AccountingReceiptOwnershipTest
         } catch (\DomainException) {Assert::same(1,$calls);}
         Assert::same(['status'=>'PROJECTION_PENDING'],Recovery::afterCommit(['env'=>'test'],
             ['operation'=>$op,'status'=>'PROJECTION_PENDING']));
+    }
+
+    public function testRecoveryLeavesOperationPendingAfterRepeatedDeadlocks(): void
+    {
+        $operation = str_repeat('a', 64);
+        $attempts = [];
+        $result = Recovery::retry($operation, static function (string $id) use (&$attempts): array {
+            $attempts[] = $id;
+            $deadlock = new \PDOException('Deadlock');
+            $deadlock->errorInfo = ['40001', 1213];
+            throw $deadlock;
+        });
+        Assert::same(null, $result);
+        Assert::same(array_fill(0, 4, $operation), $attempts);
     }
 }
