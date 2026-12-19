@@ -18,7 +18,7 @@ $db=new class('sqlite::memory:') extends PDO {
     }
 };
 $db->exec('CREATE TABLE notification_outbox(UUID_NOTIFICATION, IDEMPOTENCY_KEY UNIQUE, TEMPLATE_CODE, TEMPLATE_VERSION,
-                    RECIPIENT_TYPE, RECIPIENT_HASH, PAYLOAD_JSON, UUID_FACTURA, UUID_PAYMENT, STATUS, CORRELATION_ID)');
+                    RECIPIENT_TYPE, RECIPIENT_HASH, PAYLOAD_JSON, UUID_FACTURA, UUID_PAYMENT, STATUS, CORRELATION_ID, CANCEL_REASON)');
 $db->exec('CREATE TABLE enrollment_cancellation_case(REQUEST_ID UNIQUE,ENROLLMENT_ID,STATE,ACTOR_ID,SNAPSHOT_JSON,DECISION_JSON,RESULT_JSON,COMPLETED_AT)');
 $uuid=new UuidGenerator();
 $service=new EnrollmentCancellationFinalizeService($db,new EnrollmentCancellationCaseRepository($uuid),

@@ -506,18 +506,29 @@ final class PaymentAccessOtpService
         if ($sending->rowCount() !== 1) {
             throw new \RuntimeException('PAYMENT_OTP_CHALLENGE_REVOKED', 409);
         }
-        // Cross-database authorization might change after the last SELECT:
-        // verification always rechecks the current contact and fails closed.
+        // Recheck immediately before transport. SMTP cannot recall an accepted message;
+        // the final state transition and verification must therefore fail closed.
         try {
             // SMTP prerequisites were resolved before writing the challenge.
             $this->diagnosticStage = 'SMTP_SNAPSHOT';
             // Store the real SMTP destination separately from the intended
             // authorized contact. DEV must never silently appear delivered to
             // the real student's/centre's mailbox.
-            $this->sif->prepare(
+            $snapshot = $this->sif->prepare(
                 "UPDATE payment_access_challenge SET SMTP_DESTINATION_EMAIL=?
                  WHERE UUID_CHALLENGE=? AND STATUS='SENDING'"
-            )->execute([$actualDestination, $uuid]);
+            );
+            $snapshot->execute([$actualDestination, $uuid]);
+            if ($snapshot->rowCount() !== 1) {
+                throw new \RuntimeException('PAYMENT_OTP_CHALLENGE_REVOKED', 409);
+            }
+            $fresh = $this->contact($claims);
+            if ($fresh['source'] !== $contact['source']
+                || $fresh['uuid'] !== $contact['uuid']
+                || $fresh['email_hash'] !== $contact['email_hash']
+                || ($fresh['invitation_seq']??null) !== ($contact['invitation_seq']??null)) {
+                throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED', 403);
+            }
             $this->diagnosticStage = 'SMTP_SEND';
             $ref = $transport->send([
                 'to' => $contact['email'], 'to_name' => $contact['name'],
@@ -530,14 +541,32 @@ final class PaymentAccessOtpService
                 'attachments' => [], 'archive_payment_copy' => false,
             ], 'PAYMENT-OTP|' . $uuid);
             $this->diagnosticStage = 'SMTP_EVIDENCE';
-            $this->sif->prepare(
+            $this->sif->beginTransaction();
+            $accepted = $this->sif->prepare(
                 "UPDATE payment_access_challenge
                  SET STATUS='SENT', SMTP_ACCEPTED_AT=?, PROVIDER_REF=?
                  WHERE UUID_CHALLENGE=? AND STATUS='SENDING'"
-            )->execute([self::timestamp(time()), $ref, $uuid]);
+            );
+            $accepted->execute([self::timestamp(time()), $ref, $uuid]);
+            if ($accepted->rowCount() !== 1) {
+                throw new \RuntimeException('PAYMENT_OTP_CHALLENGE_REVOKED', 409);
+            }
             self::record($this->sif, 'OTP_SMTP_ACCEPTED', $claims,
                 $contact['uuid'] ?: null, $uuid, $contact['email_hash'], 'SMTP');
+            $this->sif->commit();
         } catch (\Throwable $error) {
+            if ($this->sif->inTransaction()) $this->sif->rollBack();
+            if ($this->diagnosticStage === 'SMTP_SNAPSHOT') {
+                $this->sif->prepare(
+                    "UPDATE payment_access_challenge SET STATUS='INVALIDATED', INVALIDATED_AT=?
+                     WHERE UUID_CHALLENGE=? AND STATUS='SENDING'"
+                )->execute([self::timestamp(time()), $uuid]);
+                throw $error;
+            }
+            if ($error instanceof \RuntimeException
+                && $error->getMessage() === 'PAYMENT_OTP_CHALLENGE_REVOKED') {
+                throw $error;
+            }
             // Unknown SMTP acceptance is NOT proof of delivery, nor a safe replay.
             $uncertain = $this->sif->prepare(
                 "UPDATE payment_access_challenge SET STATUS='UNCERTAIN',

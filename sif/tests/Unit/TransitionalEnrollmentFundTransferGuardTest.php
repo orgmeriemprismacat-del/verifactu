@@ -195,4 +195,30 @@ final class TransitionalEnrollmentFundTransferGuardTest
             Assert::same(true,$failed);
         }
     }
+
+    public function testReviewOwnershipCannotAuthorizeTransfer(): void
+    {
+        $context=['uuid_event'=>self::A,'uuid_operation'=>self::B,'authorization_ref'=>self::A,
+            'source_enrollment_id'=>1,'destination_enrollment_id'=>2,
+            'source_idpag'=>10,'destination_idpag'=>20];
+        $payload=['id_insc_origin'=>1,'id_insc_destination'=>2,'uuid_operation'=>self::B];
+        $authorization=$context+['operation'=>'COURSE_CHANGE'];
+        foreach ([true,false,null,1,'true'] as $marker) {
+            foreach ([null,$context] as $expected) {
+                foreach ([[],['course_change_authorization'=>$authorization]] as $extra) {
+                    $view=['ownership_review_only'=>$marker,'owner_verified'=>true,
+                        'receipts_verified'=>true]+$extra;
+                    $failed=false;
+                    try { Guard::assertCourseChangeBinding($view,$payload,$expected); }
+                    catch (\DomainException $e) {
+                        $failed=str_contains($e->getMessage(),'read-only ownership');
+                    }
+                    Assert::same(true,$failed);
+                }
+            }
+        }
+        Guard::assertCourseChangeBinding(['course_change_authorization'=>$authorization],$payload,$context);
+        Guard::assertCourseChangeBinding(['owner_verified'=>true],$payload,null);
+        Assert::same(true,true);
+    }
 }

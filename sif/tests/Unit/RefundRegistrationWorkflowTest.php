@@ -826,15 +826,39 @@ final class RefundRegistrationWorkflowTest
         $f->db->rollBack();
     }
 
-    public function testIndirectWorkflowRollsBackAtRealSharedCompatibilityGateWithoutCommittingJournal(): void
+    public function testIndirectWorkflowCommitsOnlyProvenExitAndReplaysWithoutDuplication(): void
     {
+        $f = $this->transferFixture(); $p = $this->preview($f);
+        $this->assertCompatibleIndirectExit($f, $p);
         $f = $this->transferFixture(); $p = $this->preview($f); $before = $this->money($f->db);
-        $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
-        Assert::stringContainsString('dependency PR #903', $error->getMessage());
-        Assert::same($before, $this->money($f->db)); Assert::same(1, count($f->db->state['sif_audit']));
-        Assert::same([], $f->db->state['operational']); Assert::same([], $f->db->state['notices']);
-        Assert::same('REJECTED', end($f->db->state['audit_events'])['RESULT']);
+        $f->db->failure = 'operational';
+        Assert::throws(\RuntimeException::class, fn () => $this->confirm($f, $p));
+        Assert::same($before, $this->money($f->db));
         Assert::same('PREVIEWED', $this->command($f, ['action' => 'refund_status', 'case_id' => $p['case_id']])['state']);
+    }
+
+    /** The shared #903 consumer now accepts a completed, proven UC028 indirect exit. */
+    private function assertCompatibleIndirectExit(\stdClass $f, array $p): void
+    {
+        $before = $this->money($f->db);
+        $funds = $f->db->state['funds'];
+        $edges = $f->db->state['provenance'];
+        $result = $this->confirm($f, $p);
+        Assert::same('COMPLETED', $result['state']);
+        $after = $this->money($f->db);
+        Assert::same($before[0]+1, $after[0]);
+        Assert::same($before[1]+1, $after[1]);
+        Assert::same($before[2]+1, $after[2]);
+        Assert::same($before[3]+1, $after[3]);
+        foreach ($funds as $id=>$row) Assert::same($row, $f->db->state['funds'][$id]);
+        Assert::same($edges, array_slice($f->db->state['provenance'], 0, count($edges)));
+        $new = array_values(array_diff_key($f->db->state['funds'], $funds));
+        Assert::same('REFUND_EXIT', $new[0]['MOVEMENT_TYPE']);
+        Assert::same($result['uuid_payment'], $new[0]['UUID_PAYMENT']);
+        Assert::same($f->evidence['amount'], $new[0]['IMPORT']);
+        Assert::same($result['uuid_payment'], $this->confirm($f, $p)['uuid_payment']);
+        Assert::same($after, $this->money($f->db));
+        Assert::same(1, $f->db->paymentInsertAttempts);
     }
 
     public function testMissingTransferScopesReversedAncestorsAndCyclesAreRejected(): void
@@ -888,10 +912,10 @@ final class RefundRegistrationWorkflowTest
 
     public function testAppliedCreditBridgeUsesCanonicalReceiptIdentityAndPreservesAncestorDebit(): void
     {
-        $f = $this->appliedCreditFixture(); $p = $this->preview($f); $before = $this->money($f->db);
-        $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
-        Assert::stringContainsString('dependency PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+        $f = $this->appliedCreditFixture(); $p = $this->preview($f);
+        $this->assertCompatibleIndirectExit($f, $p);
         Assert::same('30.00', $f->db->state['credits'][RefundWorkflowPdo::CREDIT]['IMPORT_DISPONIBLE']);
+        $f = $this->appliedCreditFixture();
         $f->db->state['payments'][$f->compensation]['PROVIDER_REF'] = RefundWorkflowPdo::CREDIT;
         Assert::same('PREVIEWED', $this->preview($f)['state']); // Historical canonical identity is still accepted.
     }
@@ -1018,7 +1042,7 @@ final class RefundRegistrationWorkflowTest
         Assert::same(1, $f->db->paymentInsertAttempts);
     }
 
-    public function testCanonicalCourseChangeUnscopedTransferHasVirtualScopeAndRealSharedRollback(): void
+    public function testCanonicalCourseChangeUnscopedTransferHasVirtualScopeAndCompatibleReplay(): void
     {
         foreach (['TRANSFER', 'NONE'] as $kind) {
             $f = $this->courseChangeFixture($kind); $uuid = $f->courseTransfer['uuid_movement'];
@@ -1030,11 +1054,10 @@ final class RefundRegistrationWorkflowTest
             Assert::same($f->evidence['allocations'][0]['uuid_factura'], $binding['destination_invoice']);
             Assert::same([['uuid_source_movement' => $uuid, 'amount' => '10.00']], $lineage['selection']);
             Assert::same($raw, $f->db->state['funds'][$uuid]); $f->db->rollBack();
-            $before = $this->money($f->db); $p = $this->preview($f);
-            $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
-            Assert::stringContainsString('PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+            $p = $this->preview($f);
+            $this->assertCompatibleIndirectExit($f, $p);
             Assert::same($raw, $f->db->state['funds'][$uuid]);
-            Assert::same('PREVIEWED', $this->command($f, ['action' => 'refund_status', 'case_id' => $p['case_id']])['state']);
+            Assert::same('COMPLETED', $this->command($f, ['action' => 'refund_status', 'case_id' => $p['case_id']])['state']);
         }
     }
 
@@ -1065,9 +1088,8 @@ final class RefundRegistrationWorkflowTest
         $f->db->beginTransaction(); $snapshot = $sources->resolve($f->db, $f->evidence); $f->db->rollBack();
         Assert::same([$plan['parts'][0]['credit_ownership_bindings']], array_values($snapshot['credit_ownership_bindings']));
         Assert::same($originalEvidence, $f->evidence);
-        $before = $this->money($f->db); $p = $this->preview($f);
-        $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
-        Assert::stringContainsString('PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+        $p = $this->preview($f);
+        $this->assertCompatibleIndirectExit($f, $p);
         Assert::same('30.00', $f->db->state['credits'][$f->courseCredit['uuid_credit']]['IMPORT_DISPONIBLE']);
     }
 
@@ -1183,7 +1205,7 @@ final class RefundRegistrationWorkflowTest
         Assert::same($r['uuid_payment'], $this->confirm($f, $p)['uuid_payment']); Assert::same(1, $f->db->paymentInsertAttempts);
     }
 
-    public function testCanonicalCancellationTransferUsesUniqueTargetAndRealSharedRollback(): void
+    public function testCanonicalCancellationTransferUsesUniqueTargetAndCompatibleReplay(): void
     {
         $f = $this->cancellationFixture('TRANSFER'); $uuid = $f->cancellationTransfer['uuid_movement'];
         $raw = $f->db->state['funds'][$uuid]; Assert::same(null, $raw['SOURCE_UUID_FACTURA']); Assert::same(null, $raw['DESTINATION_UUID_FACTURA']);
@@ -1191,9 +1213,8 @@ final class RefundRegistrationWorkflowTest
         $proof = (new RefundRegistrationMonetaryLineage($f->db, $f->evidence['allocations'][0]))->availableSources();
         Assert::same(RefundWorkflowPdo::INVOICE_TWO, $proof['lineage']['cancellation_bindings']['transfer:' . $uuid]['destination_invoice']);
         Assert::same([['uuid_source_movement' => $uuid, 'amount' => '10.00']], $proof['selection']); $f->db->rollBack();
-        $before = $this->money($f->db); $p = $this->preview($f);
-        $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
-        Assert::stringContainsString('PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+        $p = $this->preview($f);
+        $this->assertCompatibleIndirectExit($f, $p);
         Assert::same($raw, $f->db->state['funds'][$uuid]);
     }
 
@@ -1221,9 +1242,8 @@ final class RefundRegistrationWorkflowTest
 
     public function testCancellationAppliedCreditRequiresExplicitOwnershipAndRealSharedCompatibility(): void
     {
-        $f = $this->cancellationAppliedFixture(); $before = $this->money($f->db); $p = $this->preview($f);
-        $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
-        Assert::stringContainsString('PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+        $f = $this->cancellationAppliedFixture(); $p = $this->preview($f);
+        $this->assertCompatibleIndirectExit($f, $p);
         Assert::same('80.00', $f->db->state['credits'][$f->cancellationCredit['uuid_credit']]['IMPORT_DISPONIBLE']);
         $f = $this->cancellationAppliedFixture(); unset($f->evidence['allocations'][0]['credit_ownership_bindings']);
         Assert::throws(SifException::class, fn () => $this->preview($f), 409); Assert::same(0, $f->db->paymentInsertAttempts);

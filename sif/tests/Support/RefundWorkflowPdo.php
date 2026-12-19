@@ -371,7 +371,8 @@ final class RefundWorkflowPdo extends \PDO
                 + ['ID' => count($this->state['credits']) + 1, 'ESTAT' => 'ACTIVE'];
             return [];
         }
-        if (str_starts_with($sql, "SELECT o.* FROM commercial_operation o WHERE o.SOURCE_TYPE = 'INSCRIPCIO' AND (JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema')) = 'UC020B_WEB_PENDING_V1'")) {
+        if (str_starts_with($sql, "SELECT o.* FROM commercial_operation o WHERE o.SOURCE_TYPE = 'INSCRIPCIO' AND (JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema'))")
+            && (str_contains($sql, "= 'UC020B_WEB_PENDING_V1'") || str_contains($sql, "IN ('UC020B_WEB_PENDING_V1','UC020B_LEGACY_PENDING_V1')"))) {
             // Synthetic producer fixtures have no documentary-discount operation or pending fence.
             return [];
         }

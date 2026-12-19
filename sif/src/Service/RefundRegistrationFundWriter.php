@@ -83,7 +83,8 @@ final class RefundRegistrationFundWriter
         }
         try {
             // Real shared replay proves that subsequent canonical consumers can understand this exit.
-            // Main currently rejects indirect exits: propagate that boundary inside the workflow transaction.
+            // The shared consumer accepts indirect exits only with completed durable UC028 proof.
+            // Propagate any remaining incompatibility inside the workflow transaction.
             (new EnrollmentFundMovementRepository(new UuidGenerator()))->insertOrReuseRefundExit($db, [
                 'idempotency_key' => $row['IDEMPOTENCY_KEY'], 'order' => (int) $row['ORDRE'],
                 'uuid_payment' => $uuidPayment, 'uuid_factura' => $part['uuid_factura'],
