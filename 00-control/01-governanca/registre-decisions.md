@@ -74,6 +74,8 @@ Si es decideix retornar 35 € d'una reserva de 100 €, s'autoritzen 35 € i e
 
 Implementació candidata mitjançant l'esdeveniment immutable FAC044_PARTIAL_AUTH_V1, el límit exacte UC028 per lot i les guardes existents FLOW/versió/ACL/projecció. Sense nou esquema de BD, saldos, canvis d'IDPAG o titularitat, motors propietaris, activacions, merge ni desplegament. Validació d'entorn pendent; vegeu [dossier](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
 
+**Integració de codi autoritzada expressament per Meriem el 19/12/2026** («fes-la i integra-la amb el main»), després de demanar completar la validació pendent. S'autoritza la fusió de la PR #2203 a main, no l'activació, el desplegament, l'ús de dades o retorns reals ni un canvi de política fiscal. Validació local ampliada: 19/19 fitxers de proves PHP 8.5.13 WASM (inclòs PDO SQLite), lint 13 fitxers, 2/2 fixtures en Chromium real 158, Node i SQL SQLite PASS. MySQL 8.4.13 inicialitzat en entorn temporal aïllat, però el sòcol del servidor no es pot obrir en aquest executor (Operation not permitted); no s'ha executat la prova MySQL ni un E2E bancari. **GO per integrar codi amb gates existents; NO GO operatiu**, mantenint les dependències i pendents del dossier. L'autorització no equival a acceptació QA ni producció.
+
 ---
 
 ## 2026-12-12 · DEC-INTRA-2178-V5-2026-12-12-01 · Gestió de devolucions
