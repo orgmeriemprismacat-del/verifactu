@@ -31,7 +31,7 @@ final class PendingRefundRegistration
             || getenv('SIF_PENDING_REFUNDS_REGISTER_DEV')!=='1'
             || ($config['refund_registration']['enabled']??null)!==true
             || ($config['refund_registration']['transitional_only']??null)!==true
-            || ($cmd['action']??null)!=='confirm_registration'
+            || !self::supportsFencedAction($cmd['action']??null)
             || $sif===$web || $sif->inTransaction() || !$web->inTransaction()
             || $sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
             || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -70,6 +70,12 @@ final class PendingRefundRegistration
             },
             static fn()=>self::assertFencedSessionIdentity($sif,$web,$owner)
         );
+    }
+
+    /** Both steps of the same private UC028 workflow require the owner. */
+    public static function supportsFencedAction(mixed $action):bool
+    {
+        return in_array($action,['preview_registration','confirm_registration'],true);
     }
 
     /** Always recheck, including on failure. Never let a failing final
@@ -315,6 +321,20 @@ final class PendingRefundRegistration
         }
     }
 
+    /** A private confirmation ticket must be obtainable through the very
+     * same fenced entry as confirmation. Check the real baseline under the
+     * FLOW and WEB locks; UC028 captures it again before writing the REFUND.
+     * Never turn this preflight into effect proof. HTTP remains preview-only.
+     */
+    private function preflightFencedPreview(array $proof,\Closure $checkpoint):void
+    {
+        if ($this->projectionBaseline===null) return;
+        $plan=(new RefundRegistrationSourceResolver())->plan($proof);
+        RefundRegistrationProjectionBaseline::normalize(
+            $this->projectionBaseline->capture($this->db,$plan['parts']),$plan['parts']);
+        $checkpoint();
+    }
+
     private function process(array $identity,array $cmd,\Closure $checkpoint): array
     {
         $cases=new PendingRefundCases($this->db);
@@ -386,6 +406,7 @@ final class PendingRefundRegistration
         $proof=(new RefundRegistrationEvidenceSource($this->config))->load($proposal['input']['evidence_id']);
         if (!hash_equals($proposal['evidence_hash'],$journal->hash($proof))) throw new \DomainException();
         PendingRefundCases::verifyReceiptFields($proof,$cmd);
+        if ($preview) $this->preflightFencedPreview($proof,$checkpoint);
         self::commit($this->db);
         if ($preview) {
             // The public bridge lacks the shared owner. Preserve verification

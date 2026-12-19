@@ -38,6 +38,11 @@ const test=async()=>{
  check(!el('inbox').hidden && el('rows').children.length===6 && !el('rows').querySelector('.link b'));
  check(el('cards').children[0].textContent.includes('405,00') && el('cards').children[1].textContent.includes('115,00'));
  check(Array.from(el('originFilter').options).some(option=>option.value==='Pagament duplicat'));
+ el('originFilter').value='Pagament duplicat';el('originFilter').onchange();
+ check(el('rows').children.length===1 && el('rows').textContent.includes('DEV-006'));
+ el('q').value='DEV-001';el('q').oninput();check(!el('rows').querySelector('.link'));
+ el('q').value='';el('originFilter').value='';el('originFilter').onchange();
+ check(el('rows').children.length===6);
  el('q').value='cur101 DEV-001';el('q').oninput();check(el('rows').children.length===1);
  for(const term of ['12.345.678-Z','cur101']){
    el('q').value=term;el('q').oninput();check(el('rows').children.length===1);

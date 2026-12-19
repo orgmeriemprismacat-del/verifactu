@@ -6,6 +6,7 @@ namespace Prisma\Sif\Service;
 use PDO;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Domain\PendingRefundCasePolicy as Policy;
 use Prisma\Sif\Domain\TransitionalEnrollmentFundAvailability as Availability;
 use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository as Locks;
@@ -777,6 +778,76 @@ final class PendingRefundCases
         };
     }
 
+    /** Private receiver for an independently verified excess/duplicate request.
+     * The owner re-reads the same canonical request from its durable source
+     * under FLOW, supplies #2179 receipt/protection evidence and owns both DEV
+     * sessions/transactions. Neither the browser nor FAC044 infers an excess
+     * or duplicate. All such requests begin pending a financial decision.
+     * On any exception the owner must roll back the entire SIF transaction.
+     */
+    public function reserveApprovedDirectRequest(PDO $web,int $enrollment,string $payment,
+        string $actor,string $name,\Closure $readApproved,\Closure $protection,
+        \Closure $receiptApproval):string
+    {
+        $this->transactionRequired();
+        self::requireValid(getenv('SIF_ENV')==='development'
+            && getenv('SIF_PENDING_REFUNDS_DEV')==='1' && getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1'
+            && $web->inTransaction() && $enrollment>0 && $enrollment<=2147483647
+            && in_array($this->db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
+            && in_array($web->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
+            && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$payment)===1
+            && trim($actor)!=='' && trim($name)!=='');
+        $owner=PendingRefundRegistration::devSessionIdentity($this->db,$web);
+        $evidence=$this->receiptCommercialEvidence($web,$protection,$receiptApproval);
+        $checkpoint=function() use($web,$owner):void {
+            $this->transactionRequired();
+            self::requireValid($web->inTransaction());
+            PendingRefundRegistration::assertDevSessionIdentity($this->db,$web,$owner);
+        };
+        (new Locks())->lockInscription($this->db,$enrollment);
+        $checkpoint();
+        try {
+            $approved=$readApproved($this->db,$web,$enrollment,$payment,$actor);
+        } finally {
+            $checkpoint();
+        }
+        self::requireValid(is_array($approved));
+        $request=PendingRefundDirectRequest::normalize($approved,$enrollment,$payment,$actor);
+        $reader=new TransitionalEnrollmentFundSnapshot();
+        $snapshot=function(PDO $db,int $id) use($reader,$evidence,$request,$enrollment,$payment,$checkpoint):array {
+            self::requireValid($id===$enrollment);
+            try {
+                $source=$reader->read($db,$id,$evidence);
+                $inventory=$request['evidence']['kind']==='DUPLICATE'?$reader->inspectInvoiceReceipts($db,$id):[];
+                PendingRefundDirectRequest::assertSources($request,$source,$inventory);
+                // Review any prior case on this receipt, including closed
+                // cases or a different original lot of the same CHARGE.
+                // This executes only for a new origin, not for exact replay.
+                $rows=(new EnrollmentFundMovementRepository(new UuidGenerator()))
+                    ->findExternalAllocationsForPayment($db,$payment,true);
+                $roots=PendingRefundDirectRequest::originalLotIds($request,$rows);
+                $marks=implode(',',array_fill(0,count($roots),'?'));
+                $existing=$this->query("SELECT case_id FROM pending_refund_lot
+                    WHERE enrollment_id=? AND lot_uuid IN ($marks) LIMIT 1 FOR UPDATE",
+                    array_merge([$enrollment],$roots))->fetchColumn();
+                if ($existing!==false) {
+                    // Do not leak an existing case identifier from a receipt
+                    // lookup; the contextual view enforces its own case ACL.
+                    throw new \DomainException('Existing FAC044 receipt case requires review');
+                }
+                return $source;
+            } finally {
+                $checkpoint();
+            }
+        };
+        // Same immutable origin irrespective of how #2006 invoked it
+        // (contextual consultation or verified payment request).
+        $id=$this->reserveInternal($request['case_id'],$request['origin_key'],$actor,$name,
+            $request['display'],$request['lots'],$request['grants'],true,$snapshot,null,$request['evidence']);
+        $checkpoint();
+        return $id;
+    }
+
     /** Entry point for direct confirmed charges. Only the commercial evidence comes from the producer. */
     public function reserveDirect(string $id,string $originKey,string $actor,string $name,
         array $display,array $lots,array $grants,bool $decision,callable $commercialEvidence): string
@@ -794,7 +865,14 @@ final class PendingRefundCases
     public function reserve(string $id, string $originKey, string $actor, string $name,
         array $display, array $lots, array $grants, bool $decision, callable $snapshot, ?int $fiscalEnrollment=null): string
     {
+        return $this->reserveInternal($id,$originKey,$actor,$name,$display,$lots,$grants,$decision,$snapshot,$fiscalEnrollment,null);
+    }
+
+    private function reserveInternal(string $id,string $originKey,string $actor,string $name,
+        array $display,array $lots,array $grants,bool $decision,callable $snapshot,?int $fiscalEnrollment,?array $directEvidence):string
+    {
         $this->transactionRequired();
+        self::requireValid(str_starts_with($originKey,'DIRECT_REFUND:')===($directEvidence!==null));
         $fiscalOnly=$fiscalEnrollment!==null;
         self::requireValid($originKey !== '' && $actor !== '' && trim($name) !== '' && $grants !== []
             && ($fiscalOnly ? ($fiscalEnrollment>0 && $lots===[] && $decision
@@ -843,7 +921,10 @@ final class PendingRefundCases
             'authorized_cents'=>$authorized,'confirmed_cents'=>0,'reserved_cents'=>$amount]]);
         if (!$fiscalOnly && !class_exists(Availability::class)) throw new \LogicException('Missing #2182 availability policy');
         $key = hash('sha256', $originKey, true);
-        $hash = hash('sha256', json_encode([$actor,$display,$lots,$decision], JSON_THROW_ON_ERROR), true);
+        $input=[$actor,$display,$lots,$decision];
+        // Preserve the historical hashes for all existing owner producers.
+        if ($directEvidence!==null) $input[]=[$directEvidence,$grants];
+        $hash=hash('sha256',json_encode($input,JSON_THROW_ON_ERROR),true);
         ksort($byEnrollment, SORT_NUMERIC);
         foreach (array_keys($byEnrollment) as $enrollment) (new Locks())->lockInscription($this->db, $enrollment);
         // The lower-level legacy producer must not bypass an existing
@@ -854,7 +935,17 @@ final class PendingRefundCases
         }
         $old = $this->query('SELECT case_id,input_hash FROM pending_refund_case WHERE origin_key=? FOR UPDATE', [$key])->fetch(PDO::FETCH_ASSOC);
         if ($old) {
+            if ($directEvidence!==null && !hash_equals($old['input_hash'],$hash)) {
+                throw new \DomainException('Existing FAC044 direct request requires review');
+            }
             self::requireValid(hash_equals($old['input_hash'], $hash));
+            if ($directEvidence!==null) {
+                // An authenticated request from another entry does not
+                // restore a subsequently revoked live FAC044 grant.
+                self::requireValid($this->query('SELECT actor_id FROM pending_refund_access
+                    WHERE case_id=? AND actor_id=? AND can_manage=1 FOR UPDATE',
+                    [$old['case_id'],$actor])->fetchColumn()===$actor);
+            }
             return $old['case_id'];
         }
         // New monetary holds must not be based on a WEB projection still
@@ -879,7 +970,8 @@ final class PendingRefundCases
             $this->query('INSERT INTO pending_refund_access(case_id,actor_id,can_manage,can_decide) VALUES(?,?,?,?)',
                 [$id,$grant['actor_id'],(int)($grant['manage']===true),(int)($grant['decide']===true)]);
         }
-        $this->event($id,1,$actor,$name,$fiscalOnly?'fiscal_review':($decision?'decision':'authorized'),'');
+        $this->event($id,1,$actor,$name,$fiscalOnly?'fiscal_review':($decision?'decision':'authorized'),
+            $directEvidence!==null?$display['reason']:'',$directEvidence??[]);
         return $id;
     }
 
