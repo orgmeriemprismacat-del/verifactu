@@ -7,6 +7,7 @@ require_once __DIR__.'/IntranetCourseChangeReview.php';
 require_once __DIR__.'/IntranetPaidCourseChangePreparation.php';
 require_once __DIR__.'/IntranetCourseChangePreparationEvidence.php';
 require_once __DIR__.'/IntranetCourseChangeUnpaidCompletion.php';
+require_once __DIR__.'/IntranetCourseChangeUnpaidNoticeRuntime.php';
 require_once __DIR__.'/IntranetCourseChangeNoticeData.php';
 require_once __DIR__.'/IntranetCourseChangeSmtp.php';
 require_once __DIR__.'/IntranetCourseChangePaidTerminal.php';
@@ -241,7 +242,7 @@ final class IntranetCourseChangeCommand
                     $job=self::one($db,'SELECT phase,paid_preparation FROM intra_course_change_2007 WHERE source_id=?',[$id]);
                     for ($step=0;$step<3;++$step) {
                         $before=$job['phase']??null;
-                        self::advance($db,$request,$dni,$sessionUser);
+                        self::advance($web,$request,$dni,$sessionUser);
                         $job=self::one($db,'SELECT phase,paid_preparation FROM intra_course_change_2007 WHERE source_id=?',[$id]);
                         if (!self::nextPreparationPhase($before,$job['phase']??null)) break;
                     }
@@ -314,8 +315,9 @@ final class IntranetCourseChangeCommand
      * returning true. Absence of provider or evidence leaves the confirmed
      * intent pending. The private SIF worker consumes the same journal/key.
      */
-    private static function advance(mysqli $db,array $request,string $dni,Usuari $user):void
+    private static function advance(LegacyConnexioWeb $web,array $request,string $dni,Usuari $user):void
     {
+        $db=$web->connexio;
         $path=dirname(__DIR__).'/private/course-change-runtime.php';
         if (!is_file($path)) return;
         self::check(realpath($path)===$path&&!is_link($path));
@@ -330,15 +332,16 @@ final class IntranetCourseChangeCommand
         if (($amounts['paid']??null)===0) {
             if (($job['phase']??null)==='COMPLETE') return;
             if (($job['phase']??null)==='UNPAID_MOODLE_ACKNOWLEDGED') {
-                foreach (['unpaidFence','openUnpaidNoticeWeb'] as $name)
-                    if (!(($providers[$name]??null) instanceof Closure)) return;
+                if (!(($providers['unpaidFence']??null) instanceof Closure)) return;
                 $called=false;$result=null;
-                $connection=(string)(self::one($db,'SELECT CONNECTION_ID() AS id',[])['id']??'');
-                self::check(preg_match('/^[1-9][0-9]{0,19}$/D',$connection)===1);
+                $identity=self::one($db,'SELECT CONNECTION_ID() AS id,@@server_uuid AS server',[]);
+                $connection=(string)($identity['id']??'');$server=(string)($identity['server']??'');
+                self::check(preg_match('/^[1-9][0-9]{0,19}$/D',$connection)===1
+                    &&preg_match('/^[a-f0-9-]{36}$/Di',$server)===1);
                 require_once __DIR__.'/SifInternalApiClient.php';
                 require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
                 $roles=IntranetPaymentLinkAuthorization::signedRolesFor($user);
-                $out=$providers['unpaidFence']($request,function()use($request,$providers,$id,$dni,$input,$d,$roles,$connection,$user,&$called,&$result):array {
+                $out=$providers['unpaidFence']($request,function()use($request,$id,$dni,$input,$d,$roles,$connection,$server,$web,$user,&$called,&$result):array {
                     self::check(!$called);$called=true;
                     // Only re-read Moodle if a notice batch still needs delivery.
                     // A terminal receipt already proves the original ACK scope.
@@ -348,21 +351,27 @@ final class IntranetCourseChangeCommand
                             static fn():bool=>false);
                         return ($academic['status']??null)==='UNPAID_MOODLE_ACKNOWLEDGED';
                     };
-                    $db=$providers['openUnpaidNoticeWeb']();
-                    self::check($db instanceof PDO);
+                    $db=IntranetCourseChangeUnpaidNoticeRuntime::open($web,$id,$server,$connection);
+                    $lock=static fn()=>IntranetCourseChangeUnpaidNoticeRuntime::assertLock($db,$id,$server,$connection);
                     $smtp=null;
-                    $openSmtp=static function()use(&$smtp,$db,$user):IntranetCourseChangeSmtp {
+                    $openSmtp=static function()use(&$smtp,$db,$user,$lock):IntranetCourseChangeSmtp {
+                        $lock();
                         return $smtp??=IntranetCourseChangeSmtp::open($db,$user);
                     };
                     return $result=IntranetCourseChangePreparationEvidence::withApproval($request,
-                        static fn(Closure $read,array $record):array=>IntranetCourseChangeUnpaidCompletion::finish($db,$request,$read,
-                            static function(array $context,array $original)use($db,$openSmtp):array {
+                        static fn(Closure $read,array $record):array=>IntranetCourseChangeUnpaidCompletion::finish($db,$request,
+                            static function()use($db,$id,$server,$connection,$read):array {
+                                IntranetCourseChangeUnpaidNoticeRuntime::assertOwner($db,$id,$server,$connection);
+                                return $read();
+                            },
+                            static function(array $context,array $original)use($db,$openSmtp,$lock):array {
+                                $lock();
                                 $fields=IntranetCourseChangeNoticeData::read($db,$context,$original);
                                 if ($fields['recipients']!==[]) $openSmtp()->assertRecipients($fields['recipients']);
                                 return $fields;
                             },
-                            static function(string $event,int $destination,int $idpag,string $email,int $due)use($request,$read,$record,$roles,$connection):string {
-                                $read(); // same publisher lock, current independent signature
+                            static function(string $event,int $destination,int $idpag,string $email,int $due)use($request,$read,$record,$roles,$connection,$lock):string {
+                                $lock();$read(); // same publisher lock, current independent signature
                                 return (new SifInternalApiClient())->unpaidTransitionalCourseChangeInvitation(
                                     $request['actor'],$roles,['origin'=>(int)$request['source_id'],'operation_key'=>$request['operation_key'],
                                     'input_hash'=>$request['input_hash'],'command_connection'=>$connection,'approval'=>$record,

@@ -168,6 +168,12 @@ final class TransitionalCourseChangeDriver
             if ($mode==='RECOVER') return $this->owner->resumeCommitted($key,$actor,$origin,$dest,$open,
                 $read,$evidenceProviders,$audit,$channelProof,$finishMoodle);
             if ($mode==='NOTICE') {
+                // Transport has already accepted the batch. Do not replay financial
+                // projections or issue PAY again just because a later payment arrived.
+                $notice=self::one($journal,'SELECT event_id,scope_sha256,manifest,revision,progress
+                    FROM intra_course_change_notice_2007 WHERE event_id=?',[$event['UUID_EVENT']]);
+                if (TransitionalCourseChangeNoticeCompletion::acceptedCandidate($event['UUID_EVENT'],$notice))
+                    return $this->owner->completeCommunications($key,$actor,$origin,$dest,$open,$read,$audit);
                 // A fresh committed ACK replay, no token returned to HTTP.
                 $context=$this->owner->run($pair['sif'],$pair['web'],'COMMUNICATION_CONTEXT',$key,$actor,$origin,$dest,
                     $read,$evidenceProviders,$audit,$channelProof,$finishMoodle);

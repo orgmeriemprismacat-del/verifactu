@@ -6,7 +6,8 @@ declare(strict_types=1);
  * discarded send()'s outcome. Never send to natural recipients in DEV. */
 final class IntranetCourseChangeSmtp
 {
-    private function __construct(private array $profile,private string $qa,private string $dir,private string $signature) {}
+    private function __construct(private array $profile,private string $qa,private string $dir,private string $signature,
+        private ?Closure $canonicalTransport=null) {}
 
     private static function check(bool $valid):void
     {
@@ -48,6 +49,37 @@ final class IntranetCourseChangeSmtp
             htmlspecialchars($department,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'))->get();
         self::check(is_string($signature)&&trim($signature)!=='');
         return new self([$username,$password,$name],$qa,$dir,$signature);
+    }
+
+    /** Paid UC071 runs in the SIF owner process, without an Intranet session.
+     * Reuse the canonical SIF QA SMTP transport and the original Secretaria
+     * profile/signature. Do not copy or load the legacy PHPMailer installation.
+     * The profile's office name is the signer when no live secretary exists. */
+    public static function openForSif(PDO $web,string $receiptDir):self
+    {
+        self::check(getenv('SIF_ENV')==='development'&&!$web->inTransaction()
+            &&$web->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&$web->query("SELECT DATABASE()='web_dev'")->fetchColumn()==1);
+        $qa=\Prisma\Sif\Service\CoursePaymentLegacySmtpProfile::deliveryDestination('development','');
+        self::check(filter_var($qa,FILTER_VALIDATE_EMAIL)!==false
+            &&!in_array($qa,['inscripcions@formacio.prisma.cat','resguard.secretaria@formacio.prisma.cat','resguard.gestio@prisma.cat'],true));
+        clearstatcache(true);
+        self::check(realpath($receiptDir)===$receiptDir&&is_dir($receiptDir)&&!is_link($receiptDir)&&(fileperms($receiptDir)&0077)===0);
+        $profile=(new \Prisma\Sif\Service\DiscountSecretaryLegacySmtpProfile())->resolve($web,'development');
+        $profile['env']='development';$profile['dev_test_recipient']=$qa;
+        $mail=new \Prisma\Sif\Service\NotificationPhpMailerTransport($profile);
+        require_once __DIR__.'/Text.php';
+        require_once __DIR__.'/MailSMTPComvive.php';
+        $name=trim((string)$profile['from_name']);
+        self::check($name!=='');
+        $signature=MailSMTPComvive::signatura(htmlspecialchars($name,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),'Secretaria')->get();
+        self::check(is_string($signature)&&trim($signature)!=='');
+        $deliver=static function(string $key,string $manifest,array $job,string $natural,string $signature)use($mail):string {
+            return $mail->send(['to'=>$natural,'subject'=>'[UC071] '.$job['subject'],'html'=>$job['html'].$signature,
+                'text'=>$job['text'],'attachments'=>[],'archive_payment_copy'=>false],
+                'UC071|'.hash('sha256',$key.':'.$manifest));
+        };
+        return new self([],$qa,$receiptDir,$signature,$deliver);
     }
 
     /** Check all natural bindings before the outbox claims any delivery. */
@@ -144,6 +176,13 @@ final class IntranetCourseChangeSmtp
             // Persist a claim before SMTP. A crash here produces manual review,
             // not a second message, and never an invented success receipt.
             $this->save($file,$base+['status'=>'IN_FLIGHT']);
+            if ($this->canonicalTransport!==null) {
+                $ref=($this->canonicalTransport)($key,$manifest,$job,$natural,$this->signature);
+                self::check(is_string($ref)&&trim($ref)!==''&&strlen($ref)<=120&&strpbrk($ref,"\r\n\0")===false);
+                $receipt=hash('sha256','UC071_SIF_SMTP_ACCEPTED_V1:'.$ref.':'.$scope);
+                $this->save($file,$base+['status'=>'ACCEPTED','receipt'=>$receipt]);
+                return $receipt;
+            }
             [$username,$password,$name]=$this->profile;
             $mail=new PHPMailer(true);
             $mail->isSMTP();$mail->CharSet='UTF-8';$mail->SMTPDebug=0;$mail->Host='prisma.cat';

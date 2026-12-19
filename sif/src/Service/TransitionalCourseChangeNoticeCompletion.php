@@ -84,6 +84,17 @@ final class TransitionalCourseChangeNoticeCompletion
         $notice=self::one($web,'SELECT event_id,scope_sha256,manifest,revision,progress
             FROM intra_course_change_notice_2007 WHERE event_id=? FOR UPDATE',[$event]);
         $proof=self::receipt($event,$scope,$notice);
+        $request=self::one($web,'SELECT operation_key,input_hash,actor,source_idpag,reviewed_input
+            FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$origin]);
+        if ($request['operation_key']!==$a['operation_key']||$request['actor']!==$actor
+            ||$request['input_hash']!==$a['request_input_hash']
+            ||(int)$request['source_idpag']!==$a['baseline'][$origin]['idpag'])
+            throw new \DomainException('REVIEW: terminal request changed');
+        $draft=json_decode((string)$request['reviewed_input'],true,16,JSON_THROW_ON_ERROR)['draft']??null;
+        if (!is_array($draft)||!is_bool($draft['skip']??null))
+            throw new \DomainException('REVIEW: original notice selection absent');
+        self::assertSelection($event,$a['academic']['source_state'],$draft['skip'],
+            json_decode((string)$notice['progress'],true,8,JSON_THROW_ON_ERROR));
         $details=$proof+['academic_ack_sha256'=>TransitionalCourseChangeAcademicClosure::digest($academic)];
         if (!$terminal) {
             $repo->appendPhase($sif,$event,'COMMUNICATIONS','COMPLETED',$details,$actor);
@@ -96,12 +107,6 @@ final class TransitionalCourseChangeNoticeCompletion
         self::assertTerminal($phases[4],$details,$actor);
         // Save the non-PII causal proof with the final WEB CAS. This is
         // performed only after the committed SIF terminal has been reread.
-        $request=self::one($web,'SELECT operation_key,input_hash,actor,source_idpag
-            FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$origin]);
-        if ($request['operation_key']!==$a['operation_key']||$request['actor']!==$actor
-            ||$request['input_hash']!==$a['request_input_hash']
-            ||(int)$request['source_idpag']!==$a['baseline'][$origin]['idpag'])
-            throw new DomainException('REVIEW: terminal request changed');
         $ack=['schema'=>'UC071_PAID_TERMINAL_WEB_V1','event'=>$event,
             'operation_key'=>$request['operation_key'],'request_input_hash'=>$request['input_hash'],'actor'=>$actor,
             'origin'=>$origin,'destination'=>$destination,'origin_idpag'=>$a['baseline'][$origin]['idpag'],
@@ -160,6 +165,24 @@ final class TransitionalCourseChangeNoticeCompletion
         return ['event'=>$event,'scope_sha256'=>$scope,'manifest'=>$row['manifest'],
             'receipts_sha256'=>hash('sha256',json_encode($progress,JSON_THROW_ON_ERROR)),
             'count'=>count($progress),'transport_status'=>$progress?'TRANSPORT_ACCEPTED':'NO_NOTICES'];
+    }
+
+    /** Routing hint only: completeCommunications repeats every proof under locks. */
+    public static function acceptedCandidate(string $event,?array $row):bool
+    {
+        if ($row===null||!self::sha($row['scope_sha256']??null)) return false;
+        try { self::receipt($event,$row['scope_sha256'],$row);return true; }
+        catch (\DomainException|\JsonException) { return false; }
+    }
+
+    public static function assertSelection(string $event,string $state,bool $skip,array $progress):void
+    {
+        $student=array_map(static fn(string $role):string=>$event.':'.$role,['alumne','inscripcions','resguard-alumne']);
+        $tutor=array_map(static fn(string $role):string=>$event.':'.$role,['tutor-origen','resguard-tutor']);
+        $keys=array_keys($progress);
+        if (!in_array($state,['0','1'],true)||count(array_intersect($student,$keys))!==($skip?0:3)
+            ||($state==='0'&&array_intersect($tutor,$keys)))
+            throw new \DomainException('REVIEW: original notice selection changed');
     }
 
     public static function assertTerminal(array $phase,array $details,string $actor):void

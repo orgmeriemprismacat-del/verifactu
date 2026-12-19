@@ -18,6 +18,7 @@ use Prisma\Sif\Service\TransitionalCourseChangeFunds;
 use Prisma\Sif\Service\TransitionalCourseChangeOwner;
 use Prisma\Sif\Service\TransitionalCourseChangeDriver;
 use Prisma\Sif\Service\TransitionalCourseChangeMoodleRuntime;
+use Prisma\Sif\Service\TransitionalCourseChangePaidNoticeRuntime;
 use Prisma\Sif\Service\PaymentAuditContextFactory;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -76,8 +77,9 @@ try {
     }
     $providers=require $path;
     if (!is_array($providers)) throw new LogicException('Worker dependencies unavailable');
-    foreach (['channelProof','deliverNotice'] as $name)
-        if (!(($providers[$name]??null) instanceof Closure)) throw new LogicException('Worker dependency unavailable');
+    if (!(($providers['channelProof']??null) instanceof Closure)) throw new LogicException('Worker dependency unavailable');
+    $deliverNotice=static fn(array $context,array $request,Closure $resolvePay):array=>
+        TransitionalCourseChangePaidNoticeRuntime::deliver($journal,$openWeb(),$context,$request,$resolvePay);
     $open=static fn():array=>['sif'=>ConnectionFactory::make($config),'web'=>$openWeb()];
     $guard=new TransitionalEnrollmentFundTransferGuard(
         new EnrollmentFundTransferService(new TransactionRunner($auth),new EnrollmentFundMovementRepository(new UuidGenerator()),
@@ -85,7 +87,7 @@ try {
     $driver=new TransitionalCourseChangeDriver(new TransitionalCourseChangeOwner(new TransitionalCourseChangeFunds($guard)));
     $audit=(new PaymentAuditContextFactory())->build($config,$actor,[], 'REALLOCATE','INTRANET','UC071_COURSE_CHANGE_TRANSITIONAL');
     $result=$driver->advanceSigned($journal,$p['origin'],$open,$audit,
-        $providers['channelProof'],TransitionalCourseChangeMoodleRuntime::finish(...),$providers['deliverNotice'],(array)($providers['payConfig']??$config));
+        $providers['channelProof'],TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config));
     // Do not return private approvals, lots, contact, notices or capabilities.
     JsonResponse::send(['ok'=>true,'status'=>(string)($result['status']??'REVIEW')],200);
 } catch (Throwable $e) {
