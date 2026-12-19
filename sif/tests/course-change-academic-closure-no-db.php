@@ -66,4 +66,20 @@ $b=$job;$p=$prep;unset($p['scope']['approval_ref']);$b['paid_preparation']=json_
 $reject(fn()=>Closure::assertJob($a,$b));
 $b=$job;$p=$prep;$p['reserved_idpag']=103;$b['paid_preparation']=json_encode($p,JSON_THROW_ON_ERROR);
 $reject(fn()=>Closure::assertJob($a,$b));
+// Producer and consumer must bind the same original staging checkpoint.
+$reservation=['schema'=>'UC071_STAGE_RESERVATION_V1','operation_key'=>$a['operation_key'],
+    'origin'=>11,'actor'=>'secretaria','source_idpag'=>101,'reserved_idpag'=>102,
+    'request_hash'=>$job['request_hash'],'snapshot_hash'=>$job['snapshot_hash']];
+$proof=['schema'=>'UC071_STAGE_PROOF_V1','reservation_sha256'=>Binding::digest($reservation),
+    'evidence_ref'=>'independent-fence-1','destination'=>12,'destination_idpag'=>102];
+$reject(fn()=>Closure::assertStageProof($a,$job)); // no fabricated legacy proof
+$a['academic']['stage_sha256']=Binding::digest($proof);
+$job['paid_stage']=json_encode($proof,JSON_THROW_ON_ERROR);
+Closure::assertStageProof($a,$job);$check();
+foreach (['schema'=>'OTHER','destination'=>13,'destination_idpag'=>103,
+    'reservation_sha256'=>str_repeat('0',64),'evidence_ref'=>'other'] as $k=>$v) {
+    $b=$job;$p=$proof;$p[$k]=$v;$b['paid_stage']=json_encode($p,JSON_THROW_ON_ERROR);
+    $reject(fn()=>Closure::assertStageProof($a,$b));
+}
+$b=$a;$b['academic']['stage_sha256']=str_repeat('1',64);$reject(fn()=>Closure::assertStageProof($b,$job));
 echo "PASS $n academic closure assertions\n";

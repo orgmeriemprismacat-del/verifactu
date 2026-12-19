@@ -42,6 +42,7 @@ final class TransitionalCourseChangeNoticeCompletion
         if (!in_array($job['phase']??null,$terminal?['PAID_MOODLE_ACKNOWLEDGED','COMPLETE']:['PAID_MOODLE_ACKNOWLEDGED'],true))
             throw new \DomainException('REVIEW: committed WEB/Moodle ACK required');
         TransitionalCourseChangeAcademicClosure::assertJob($a,$job,$terminal);
+        TransitionalCourseChangeAcademicClosure::assertStageProof($a,$job);
         $plan=json_decode((string)$job['moodle_plan'],true,16,JSON_THROW_ON_ERROR);
         $closure=json_decode((string)$job['paid_academic'],true,16,JSON_THROW_ON_ERROR);
         $expectedClosure=['event'=>$event,'origin'=>$origin,'destination'=>$destination,

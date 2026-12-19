@@ -46,4 +46,23 @@ $b=$job;$c=$scope;$c['target_edition']=[2027,'02','B'];
 $b['paid_preparation']=json_encode(['reserved_idpag'=>102,'scope'=>$c],JSON_THROW_ON_ERROR);$reject(fn()=>Prep::assertPrepared($b,$scope,$snapshot));
 $b=$job;$b['new_idpag']='103';$reject(fn()=>Prep::assertPrepared($b,$scope,$snapshot));
 $b=$job;$b['paid_preparation']=json_encode(['reserved_idpag'=>103,'scope'=>$scope],JSON_THROW_ON_ERROR);$reject(fn()=>Prep::assertPrepared($b,$scope,$snapshot));
+// A reservation is not a capability: only PAY-blocked can stage.
+$blocked=$job;$blocked['phase']='PAID_PAY_BLOCKED';
+$reservation=Prep::stageReservation($scope,$blocked);
+$lease=['reservation'=>$reservation,'evidence_ref'=>'independent-fence-1','source_revoked'=>true,
+    'reserved_idpag_fenced'=>true,'all_writers_excluded'=>true,'hold_until_ack'=>true];
+$proof=Prep::stageProof($reservation,$lease,12);
+$check($proof['destination_idpag']===102&&$proof['destination']===12
+    &&$proof['reservation_sha256']===Prep::digest($reservation));
+$reject(fn()=>Prep::stageReservation($scope,$job));
+foreach (['source_revoked','reserved_idpag_fenced','all_writers_excluded','hold_until_ack'] as $k) {
+    $b=$lease;$b[$k]=false;$reject(fn()=>Prep::stageProof($reservation,$b,12));
+}
+$b=$lease;$b['reservation']['reserved_idpag']=103;$reject(fn()=>Prep::stageProof($reservation,$b,12));
+$b=$lease;$b['evidence_ref']='';$reject(fn()=>Prep::stageProof($reservation,$b,12));
+$reject(fn()=>Prep::stageProof($reservation,$lease,11));
+$staged=$blocked;$staged['phase']='PAID_DESTINATION_STAGED';$staged['target_id']='12';
+Prep::assertPrepared($staged,$scope,$snapshot,true);$check(true);
+$reject(fn()=>Prep::assertPrepared($staged,$scope,$snapshot));
+$check(Prep::stageReservation($scope,$staged)===$reservation);
 echo "PASS $n paid preparation assertions\n";

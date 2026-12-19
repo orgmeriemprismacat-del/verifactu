@@ -165,6 +165,7 @@ final class TransitionalCourseChangeEventBinding
         $jobs=$q->fetchAll(PDO::FETCH_ASSOC);
         if (count($jobs)!==1) throw new \DomainException('REVIEW: original staged WEB preparation required');
         $scope=TransitionalCourseChangeAcademicClosure::assertJob($approval,$jobs[0]);
+        TransitionalCourseChangeAcademicClosure::assertStageProof($approval,$jobs[0]);
         if ($closedOrigin===($jobs[0]['phase']==='PAID_DESTINATION_STAGED'))
             throw new \DomainException('REVIEW: WEB preparation phase differs from academic state');
         foreach ($ids as $id) {

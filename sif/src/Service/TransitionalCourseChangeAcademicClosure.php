@@ -178,6 +178,29 @@ final class TransitionalCourseChangeAcademicClosure
         return $scope;
     }
 
+    /** New staged rows require positive original fence evidence. Legacy
+     * checkpoints without proof are REVIEW rather than implicitly trusted.
+     * The owner also independently checks live all-channel exclusion.
+     */
+    public static function assertStageProof(array $a,array $job):void
+    {
+        $scope=self::preparedScope($a,$job);
+        $reservation=['schema'=>'UC071_STAGE_RESERVATION_V1','operation_key'=>$scope['operation_key'],
+            'origin'=>$a['origin'],'actor'=>$a['actor'],'source_idpag'=>$a['baseline'][$a['origin']]['idpag'],
+            'reserved_idpag'=>$a['baseline'][$a['destination']]['idpag'],'request_hash'=>$job['request_hash'],
+            'snapshot_hash'=>$job['snapshot_hash']];
+        $proof=json_decode((string)($job['paid_stage']??''),true,16,JSON_THROW_ON_ERROR);
+        if (!is_array($proof)||count($proof)!==5||($proof['schema']??null)!=='UC071_STAGE_PROOF_V1'
+            ||($proof['reservation_sha256']??null)!==TransitionalCourseChangeEventBinding::digest($reservation)
+            ||($proof['destination']??null)!==$a['destination']
+            ||($proof['destination_idpag']??null)!==$reservation['reserved_idpag']
+            ||!is_string($proof['evidence_ref']??null)||trim($proof['evidence_ref'])!==$proof['evidence_ref']
+            ||$proof['evidence_ref']===''||strlen($proof['evidence_ref'])>160
+            ||preg_match('/[\x00-\x1f\x7f]/',$proof['evidence_ref'])
+            ||($a['academic']['stage_sha256']??null)!==TransitionalCourseChangeEventBinding::digest($proof))
+            throw new \DomainException('REVIEW: original fenced staging proof differs');
+    }
+
     public static function sourceIdentity(array $row):string
     {
         return self::digest(['id'=>(int)$row['ID'],'idpag'=>(int)$row['IDPAG'],

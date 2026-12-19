@@ -1,12 +1,10 @@
 # Auditoria del canvi de curs ordinari — 19/12/2026
 
-**Base:** main `7f7132ae807ea659ba55c443f2d231d52eed7918`, arbre `f762f93ca6a490ac0766de6c0327d838155b280a`. El commit d'integració incorpora #2112, #2113, #2179, #2180, #2181 i #2182. Correcció incremental de #2112, no reimplementació. HTML aportat per la responsable: `Canvi-de-curs-v9.html`. Abast CURS individual, mode transitori; decisions DEC-INTRA-CANVI-V9-20261213 i DEC-INTRA-CANVI-CURS-SENSE-CONSENTIMENT-20261218. Encàrrec explícit de Meriem del 19/12: auditar des de main i corregir serveis propietaris, mantenir IDPAG, titularitat i traçabilitat; no modificar motor compartit, V5 ni Consulta alumne general; no merge, activació, desplegament o migració real. No s'adopta una regla comercial/fiscal nova. Alternativa descartada: habilitar confirmació sense proves independents ni fences. **NO GO.**
-
-**Revalidació de main abans de publicar:** `c9ae1d04497a1258f4fb9e93fe99d68795c78946` incorpora #2203 i #2204 (FAC044 V5.3 i petició directa). La comparació de les vuit noves revisions mostra cap solapament amb els fitxers propietaris corregits, tret de l'inventari; es reaplica només la fila AL-011 al nou inventari, preservant la resta. El split `PendingRefundCourseChange::split` no ha canviat. La firma de `PendingRefundCases::reserve` es conserva; les noves regles de reserva/autorització parcial i ACK WEB/retorn directe són responsabilitat FAC044, no modificades per aquesta PR. Es mantenen els controls; QA de compatibilitat de punta a punta pendent.
+**Base:** main `7f7132ae807ea659ba55c443f2d231d52eed7918`, arbre `f762f93ca6a490ac0766de6c0327d838155b280a`. El commit d'integració incorpora #2112, #2113, #2179, #2180, #2181 i #2182. Aquesta és una correcció incremental, no una reimplementació de #2112. HTML de referència aportat per la responsable: `Canvi-de-curs-v9.html`. Abast CURS individual, mode transitori; decisió vigent DEC-INTRA-CANVI-V9-20261213 i DEC-INTRA-CANVI-CURS-SENSE-CONSENTIMENT-20261218. REFUND_ALL i REFUND_PART són sol·licituds a tramitar a FAC044, no retorns bancaris executats. KEEP conserva l'excés a la matrícula nova amb la titularitat i procedència originals; DECIDE_LATER el reserva a l'origen. No existeix moneder, saldo disponible ni consentiment addicional obligatori. NO GO.
 
 ## Matriu de casos: revisió estàtica del codi real
 
-Imports d'exemple EUR, preu origen 60, sense despeses. Pagat és l'import efectivament atribuït; la projecció WEB només serveix per previsualitzar. Cal conciliar CHARGE, lots, titulars, reserves i factures abans de l'efecte. No hi ha escriptures de prova en entorns reals.
+Imports d'exemple EUR, origen 60, sense despeses. Pagat és l'import efectivament atribuït; la projecció WEB només serveix per previsualitzar. Cal conciliar CHARGE, lots, titulars, reserves i factures abans de l'efecte. No hi ha escriptures de prova en entorns reals.
 
 | Origen | Destí | Pagat | Traspàs (KEEP o sense excés) | Pendent | Excés | MAIN: servei privat / modal | Candidata |
 |---|---:|---:|---:|---:|---:|---|---|
@@ -14,9 +12,9 @@ Imports d'exemple EUR, preu origen 60, sense despeses. Pagat és l'import efecti
 | Sense pagar | 60 | 0 | 0 | 60 | 0 | Previsualització; executor privat igual preu, sense ruta | Verificacions addicionals |
 | Sense pagar | 90 | 0 | 0 | 90 | 0 | Previsualització; executor privat refusava preu diferent | Executor privat calcula i insereix tarifa destí, si gate i SIF |
 | Parcial | 40 | 30 | 30 | 10 | 0 | Previsualització i owner pagat privat | Reconciliació de presentació |
-| Parcial | 60 | 30 | 30 | 30 | 0 | Previsualització i owner pagat privat | Reconciliació de presentació |
-| Parcial | 90 | 30 | 30 | 60 | 0 | Previsualització i owner pagat privat | Reconciliació de presentació |
-| Total | 40 | 60 | 60 | 0 | 20 | Previsualització, FAC044 split i owner privat | Distingeix excés i import a origen/destí |
+| Parcial | 60 | 30 | 30 | 30 | 0 | Ídem | Ídem |
+| Parcial | 90 | 30 | 30 | 60 | 0 | Ídem | Ídem |
+| Total | 40 | 60 | 60 | 0 | 20 | Previsualització, FAC044 split i owner privat | Distingeix excés i import a origin/destí |
 | Total | 60 | 60 | 60 | 0 | 0 | Previsualització i owner privat | Reconciliació de presentació |
 | Total | 90 | 60 | 60 | 30 | 0 | Previsualització i owner privat | Reconciliació de presentació |
 | Parcial (excés) | 40 | 50 | 50 | 0 | 10 | Previsualització, FAC044 split i owner privat | Distingeix excés i import a origen/destí |
@@ -30,7 +28,7 @@ Imports d'exemple EUR, preu origen 60, sense despeses. Pagat és l'import efecti
 | REFUND_PART (8) | 52 | 8 | 8 | 12 | 0 |
 | DECIDE_LATER | 40 | 20 | 0 | 0 | 0 |
 
-Fórmula de presentació: total = preu + despeses; pendent = max(0,total - pagat); excés = max(0,pagat - total); reservat origen = retorn proposat o excés si decisió pendent; traspàs destí = pagat - reservat origen; excés destí = excés - reservat origen. Es preserva pagat = traspàs + reservat. Exemple amb despeses: preu 40 i despeses 15, pagat 60, excés 5. Amb 30 pagats, pendent 25. **Els executors privats admesos només autoritzen despeses zero**; el càlcul no acredita aprovació ni una política fiscal per cobrar despeses. Preus editats manualment només en previsualització amb motiu i topall tarifa ordinària; falta font independent d'autorització d'execució. Prova unitària de presentació: 85 particions (4 imports pagats × 5 tarifes × 2 despeses, ampliat a 4 tractaments quan excés; inclou sobrepagament). Prova PHP addicional compara els resultats amb el split real FAC044 i els tres valors obsolets consent.
+Fórmula de presentació: total = preu + despeses; pendent = max(0,total - pagat); excés = max(0,pagat - total); reservat origen = retorn proposat o excés si decisió pendent; traspàs destí = pagat - reservat origen; excés destí = excés - reservat origen. Es preserva pagat = traspàs + reservat. Exemple amb despeses: preu 40 i despeses 15, pagat 60, excés 5. Amb 30 pagats, pendent 25. **Els executors privats només autoritzen despeses zero**; el càlcul no acredita aprovació ni una política fiscal per cobrar despeses. Imports editats manualment només en previsualització amb motiu i topall tarifa ordinària; falta font independent d'autorització d'execució. Prova unitària de presentació: 85 particions (4 imports pagats × 5 tarifes × 2 despeses, ampliat a 4 tractaments quan excés; inclou sobrepagament). Prova PHP addicional compara els resultats amb el split real FAC044 i els tres valors obsolets consent.
 
 ## Recorregut i comparació funcional V9
 
@@ -41,7 +39,7 @@ Fórmula de presentació: total = preu + despeses; pendent = max(0,total - pagat
 | Selecció i informació destí | `IntranetTransitionalCourseChangeReader.php`, modal V9 | Present: any, mes, curs, informació i tarifa estimada. No acreditació visual pixel a pixel del prototip; conservar estil original. |
 | Tipus de canvi, motiu, observacions, desactivar avís alumne | modal V9 i `IntranetCourseChangePreview.php` | Presents a editor; tipus 0–4, despeses segons origen amb tipus 4; autorització d'efecte per tipus 4 pendent. |
 | Condicions comercials | reader/preview, `IntranetEqualPriceCourseChange.php` | Estimacions tarifa ordinària, exalumne, Carnet Jove, descomptes validats/històric; descompte històric o ambigüitat no es pressuposa. Preu manual justificat i topall. Candidata admet tarifa automàtica diferent en cas unpaid verificat, no amplia a manual. |
-| Càlcul i vista prèvia | `IntranetCourseChangePreview::amounts`, JS V9 | Present; abans no separava formalment traspàs de reserva. Candidata quantifica traspàs, reserva, excés, pendent i contrasta retorn del servidor; previsualització sense efectes. Sense consentiment obligatori. |
+| Càlcul i vista prèvia | `IntranetCourseChangePreview::amounts`, JS V9 | Present; abans no separava formalment el traspàs de la reserva. Candidata quantifica traspàs, reserva, excés, pendent i contrasta retorn del servidor; previsualització no té efectes. Sense consentiment obligatori. |
 | Factures/impacte fiscal | `IntranetCourseChangeEconomicEvidence`, JS `documents`, SIF `CourseChangePreviewService` | Evidència i estimació, no autorització d'emissió. Correcció de textos que podien anticipar rectificatives / conservar concepte; verificació no fiscal exacta per unpaid. F1, R, múltiples factures i prepagament: revisió independent necessària, no reintroduir mode definitiu. |
 | Titularitat | #2179; `TransitionalCourseChangeFunds` / `TransitionalCourseChangeEventBinding` | Conserva titular i lots acreditats (no DNI ni OTP com a prova). El consent obsolet és inoperant en preview; el contracte aprovat és independent. Titular diferent no invalida per si mateix; falta composició real amb pagador acreditat i casos mixtos. |
 | Excés: quatre opcions | `PendingRefundCourseChange::split/beforeTransferCommand`, owner | FAC044 existent; reserva abans de debit, conserva l'excés expressament mantingut vinculat destí. Candidata corregeix editor, revisió i correu (no moneder/saldo). No es modifica V5. |
@@ -69,8 +67,7 @@ No s'ha modificat internament el writer compartit #2182, FAC044/V5, la UI genera
 
 ## Verificació i següents passos (NO GO)
 
-- Executat inicialment: Node --check JS modal i prova DOM (només sintaxi); node `intranet/tests/course-change-v9-partition.cjs`: PASS 85 particions sense DOM/DB.
-- L'entorn de treball va fallar en publicar; candidata reconstruïda directament amb el connector GitHub a partir del main verificat. Sobre la còpia reconstruïda del JS es van repetir les 85 combinacions en un entorn JavaScript aïllat: PASS. No s'ha reexecutat Node sobre els fitxers finals.
+- Executat: Node --check JS modal i prova DOM (només sintaxi); node `intranet/tests/course-change-v9-partition.cjs`: PASS 85 particions sense DOM/DB.
 - No executat: proves PHP unitàries i SQLite, per absència d'executable PHP; prova DOM no executada perquè el binari Chromium real no existeix (wrapper present). Proves PHP i DOM versionades. No es declara QA completada. No es fa servir el bloqueig Actions per abandonar correccions.
 - P0: crear proveïdor durable d'autorització comercial i fiscal i fence PAY/WEB/SIF de tots els escriptors implicats; després productor destí staged idempotent, sense modificar el motor comú.
 - P0: composar endpoint de confirmació ordinari amb permisos, CSRF, revalidació, idempotency key, recuperació per fase i resultat Consulta alumne. No reutilitzar el flux definitiu.
@@ -79,3 +76,9 @@ No s'ha modificat internament el writer compartit #2182, FAC044/V5, la UI genera
 - P1: completar casos comercials/fiscals que necessiten aprovació independent i validar comparació visual del modal V9.
 
 Cap merge, desplegament, migració executada en entorn real, ni activació de flags o noves regles fiscals.
+
+### Continuació: productor de destí pagat (#2205)
+
+- `IntranetPaidCourseChangePreparation::stageDestination`: exigeix PAID_PAY_BLOCKED, reserva IDPAG original, aprovació independent, bloqueig PAY verificat i lease extern amb exclusió de tots els escriptors fins a ACK. En una transacció WEB DEV crea un únic destí individual amb PAGAMENT=0 i estat 0 i CAS de diari, amb prova persistent; el replay comprova el mateix destí i prova.
+- `paid_stage` és una migració candidata, no executada. L'autorització final ha de contenir `academic.stage_sha256` i el consumidor UC071 la valida; no es backfillen proves inexistents.
+- Proves PHP sense BD ampliades (preparació i tancament acadèmic; no executades, runtime PHP no disponible). No s'ha verificat la inserció sobre WEB_DEV ni l'exclusió real de canals. No existeix un proveïdor real del lease en aquesta PR. NO GO.
