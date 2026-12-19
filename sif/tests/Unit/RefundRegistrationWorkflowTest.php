@@ -10,6 +10,8 @@ use Prisma\Sif\Service\RefundRegistrationJournal;
 use Prisma\Sif\Service\RefundRegistrationRequest;
 use Prisma\Sif\Service\RefundRegistrationSourceResolver;
 use Prisma\Sif\Service\RefundRegistrationWorkflow;
+use Prisma\Sif\Service\RefundRegistrationNotificationService;
+use Prisma\Sif\Service\RefundRegistrationReceiptClaim;
 use Prisma\Sif\Service\RefundRegistrationMonetaryLineage;
 use Prisma\Sif\Service\RefundRegistrationFundWriter;
 use Prisma\Sif\Domain\CreditCompensationReceiptIdentity;
@@ -56,6 +58,426 @@ final class RefundRegistrationWorkflowTest
             $terminal = json_decode($events[$i + 1]['CHANGESET_JSON'], true);
             Assert::same($events[$i]['UUID_EVENT'], $terminal['_uc086']['request_event_uuid']);
         }
+    }
+
+    public function testTransitionalScopeRegistersDirectRefundOnlyOnce(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $p = $this->preview($f);
+        $first = $this->confirm($f, $p);
+        $again = $this->confirm($f, $p);
+        Assert::same('COMPLETED', $first['state']);
+        Assert::same($first['uuid_payment'], $again['uuid_payment']);
+        Assert::same(1, $f->db->paymentInsertAttempts);
+        Assert::same([], $f->db->state['credits']);
+    }
+
+    public function testTransitionalNoticeHandoffNeverQueuesBeneficiaryEvenOnReplayOrModeChange(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $p = $this->preview($f);
+        $first = $this->confirm($f, $p);
+        Assert::same('INTERNAL_HANDOFF', $first['notification']['state']);
+        Assert::same([], $f->db->state['notices']);
+        $before = $this->money($f->db);
+        $f->config['refund_registration']['transitional_only'] = false;
+        $replay = $this->confirm($f, $p);
+        $notice = $this->command($f, ['action' => 'queue_refund_notice', 'case_id' => $p['case_id']]);
+        Assert::same('INTERNAL_HANDOFF', $replay['notification']['state']);
+        Assert::same('INTERNAL_HANDOFF', $notice['notification']['state']);
+        Assert::same($first['uuid_payment'], $replay['uuid_payment']);
+        Assert::same($before, $this->money($f->db));
+        Assert::same([], $f->db->state['notices']);
+        $case = (new RefundRegistrationJournal())->load($f->db, $p['case_id'], false);
+        Assert::throws(SifException::class, fn () => (new RefundRegistrationNotificationService($f->config))->plan($f->db, $case), 409);
+    }
+
+    public function testTransitionalMissingOriginalChargeFailsWithoutInventingMoney(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        unset($f->db->state['payments'][RefundWorkflowPdo::CHARGE]);
+        $before = $this->money($f->db);
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
+    public function testTransitionalScopeRejectsCreditAndUnspecifiedManualMethod(): void
+    {
+        $f = $this->creditFixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $before = $this->money($f->db);
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
+
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $f->evidence['method'] = 'MANUAL';
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
+    public function testTransitionalScopeRevalidatesPreviouslyPreviewedCredit(): void
+    {
+        $f = $this->creditFixture();
+        $p = $this->preview($f);
+        $f->config['refund_registration']['transitional_only'] = true;
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
+
+    public function testTransitionalProjectionPlanUsesCommittedMovementsAndIsStableOnReplay(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $preview = $this->preview($f);
+        $workflow = new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice);
+        $f->db->beginTransaction();
+        try {
+            Assert::throws(SifException::class, fn () => $workflow->verifiedTransitionalProjectionPlan($preview['case_id']), 409);
+        } finally {
+            $f->db->rollBack();
+        }
+        $confirmed = $this->confirm($f, $preview);
+        $before = $this->money($f->db);
+        $f->db->beginTransaction();
+        try {
+            $first = $workflow->verifiedTransitionalProjectionPlan($preview['case_id']);
+            Assert::same($first, $workflow->verifiedTransitionalProjectionPlan($preview['case_id']));
+            Assert::same($confirmed['uuid_payment'], $first['uuid_payment']);
+            Assert::same(6000, $first['refund_cents']);
+            Assert::same([28, 29], array_column($first['enrollments'], 'enrollment_id'));
+            Assert::same([4000, 2000], array_column($first['enrollments'], 'refund_cents'));
+            Assert::same([1, 1], array_map(static fn ($row) => count($row['movement_uuids']), $first['enrollments']));
+            Assert::same($before, $this->money($f->db));
+        } finally {
+            $f->db->rollBack();
+        }
+        Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
+
+    public function testSettledProjectionHandoffReadsOnlyOriginalJournalBaseline(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $preview = $this->preview($f);
+        $confirmed = $this->confirm($f, $preview);
+        $workflow = new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice);
+        $rows = [28 => ['idpag' => 1028, 'before_cents' => 10000],
+            29 => ['idpag' => 1029, 'before_cents' => 6000]];
+        // Synthetic journal fixture only: capture is a separate, real WEB
+        // transaction integration test; no production backfill is permitted.
+        $this->mutateLatestCase($f->db, static function (&$case) use ($rows): void {
+            $case['projection_baseline'] = $rows;
+        });
+        $before = $this->money($f->db);
+        $f->db->beginTransaction();
+        try {
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']), 409);
+            $handoff = $workflow->verifiedTransitionalSettlementHandoff($preview['case_id']);
+            Assert::same($rows, $handoff['baseline']);
+            Assert::same(RefundWorkflowPdo::PENDING_CASE, $handoff['pending_case_id']);
+            Assert::same(1, $handoff['reservation_version']);
+            Assert::same(6000, $handoff['plan']['refund_cents']);
+            Assert::same([28, 29], array_keys($handoff['reserved_selection']));
+            $f->db->state['pending_settlements'][$preview['case_id']] = [
+                'case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $confirmed['uuid_payment'], 'cents' => 6000, 'version' => 2, 'action_name' => 'COMPLETED'];
+            Assert::same($rows, $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']));
+            $f->db->state['pending_settlements'][$preview['case_id']]['version'] = 1;
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']), 409);
+            $f->db->state['pending_settlements'][$preview['case_id']]['version'] = 3;
+            $f->db->state['pending_settlements'][$preview['case_id']]['action_name'] = 'INCIDENT';
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']), 409);
+            $f->db->state['pending_settlements'][$preview['case_id']]['action_name'] = 'COMPLETED';
+            Assert::same($rows, $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']));
+            $this->mutateLatestCase($f->db, static function (&$case): void {
+                $case['projection_baseline'][29]['idpag'] = 1028;
+            });
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']), 409);
+            Assert::same($before, $this->money($f->db));
+        } finally {
+            $f->db->rollBack();
+        }
+        Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
+    public function testTransitionalRegistrationRequiresAuthorizedExactReservedLots(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $before = $this->money($f->db);
+        $raw = $this->previewInput($f);
+        $raw['decision_ref'] = 'DEC-UNBOUND';
+        Assert::throws(SifException::class, fn () => $this->command($f, $raw), 409);
+        $f->db->state['pending_case']['state'] = 'DECISION_REQUIRED';
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        $f->db->state['pending_case']['state'] = 'AUTHORIZED';
+        $f->db->state['pending_lots'][0]['reserved_cents'] = 1000;
+        $f->db->state['pending_lots'][1]['reserved_cents'] = 2000;
+        $f->db->state['pending_lots'][2]['reserved_cents'] = 3000;
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
+
+    public function testTransitionalRegistrationSelectsReservedLotInsteadOfFirstFifoLot(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $f->db->state['pending_lots'][0]['reserved_cents'] = 0;
+        $f->db->state['pending_lots'][1]['reserved_cents'] = 4000;
+        $result = $this->confirm($f, $this->preview($f));
+        Assert::same('COMPLETED', $result['state']);
+        $edges = $f->db->state['provenance'];
+        Assert::same(false, in_array(RefundWorkflowPdo::SOURCE_ONE, array_column($edges, 'UUID_SOURCE_MOVEMENT'), true));
+        Assert::same(true, in_array(RefundWorkflowPdo::SOURCE_TWO, array_column($edges, 'UUID_SOURCE_MOVEMENT'), true));
+        Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
+    public function testTransitionalReceiptCannotBeReboundToAnotherPendingCase(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $first = $this->preview($f);
+        $other = array_replace($this->previewInput($f), [
+            'decision_ref' => 'FAC044:99999999-9999-4999-8999-999999999999',
+        ]);
+        Assert::throws(SifException::class, fn () => $this->command($f, $other), 409);
+        Assert::same(0, $f->db->paymentInsertAttempts);
+        Assert::same('COMPLETED', $this->confirm($f, $first)['state']);
+        Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
+    public function testCommittedReservationProofSurvivesReconciliationAndRejectsChangedLots(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $p = $this->preview($f);
+        $r = $this->confirm($f, $p);
+        $before = $this->money($f->db);
+        $workflow = new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice);
+        // FAC044 may consume/release the live reserve after registration.
+        $f->db->state['pending_settlements'][$p['case_id']] = [
+            'case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $r['uuid_payment'], 'cents' => 6000, 'version' => 2, 'action_name' => 'COMPLETED'];
+        $f->db->state['pending_case']['version'] = 2;
+        foreach ($f->db->state['pending_lots'] as &$lot) $lot['reserved_cents'] = 0;
+        unset($lot);
+        Assert::same($r['uuid_payment'], $this->confirm($f, $p)['uuid_payment']);
+        $f->db->beginTransaction();
+        try {
+            Assert::same(6000, $workflow->verifiedSettledTransitionalProjectionPlan($p['case_id'])['refund_cents']);
+            $this->mutateLatestCase($f->db, static function (&$case): void {
+                $case['reservation_proof']['selection'][28] = ['99999999-9999-4999-8999-999999999999' => 4000];
+            });
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionPlan($p['case_id']), 409);
+        } finally {
+            $f->db->rollBack();
+        }
+        // Repeat outside the read transaction to exercise the ordinary ACK recovery.
+        $this->mutateLatestCase($f->db, static function (&$case): void {
+            $case['reservation_proof']['case_id'] = '99999999-9999-4999-8999-999999999999';
+        });
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(1, $f->db->paymentInsertAttempts);
+        Assert::same([], $f->db->state['notices']);
+    }
+
+    public function testNewFac044ConfirmationRequiresBaselineButCompletedReplayDoesNot(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $f->withoutProjectionBaseline = true;
+        $p = $this->preview($f);
+        $before = $this->money($f->db);
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 503);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
+        $f->withoutProjectionBaseline = false;
+        $r = $this->confirm($f, $p);
+        $f->withoutProjectionBaseline = true;
+        Assert::same($r['uuid_payment'], $this->confirm($f, $p)['uuid_payment']);
+        Assert::same(1, $f->db->paymentInsertAttempts);
+        Assert::same([], $f->db->state['notices']);
+    }
+
+    public function testTransitionalRegistrationRevalidatesReservationVersionBeforeWrite(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $preview = $this->preview($f);
+        $f->db->state['pending_case']['version'] = 2;
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $preview), 409);
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
+
+    public function testTransitionalRegistrationBlocksAnotherReceiptUntilFirstIsLinked(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $first = $this->confirm($f, $this->preview($f));
+        $workflow = new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice);
+        $f->db->beginTransaction();
+        try {
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionPlan($first['case_id']), 409);
+        } finally {
+            $f->db->rollBack();
+        }
+        // A distinct independently attested receipt must not spend an
+        // authorization whose earlier confirmed movement has no settlement.
+        $f->evidence['external_refund_id'] = 'SECOND-RETURN';
+        $f->evidence['reference'] = 'SECOND-REFERENCE';
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        Assert::same(1, $f->db->paymentInsertAttempts);
+        $f->db->state['pending_settlements'][$first['case_id']] = [
+            'case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $first['uuid_payment'], 'cents' => 6000, 'version' => 2, 'action_name' => 'COMPLETED'];
+        $f->db->beginTransaction();
+        try {
+            $plan = $workflow->verifiedSettledTransitionalProjectionPlan($first['case_id']);
+            Assert::same(RefundWorkflowPdo::PENDING_CASE, $plan['pending_case_id']);
+            Assert::same(6000, $plan['refund_cents']);
+            // Old completed refunds remain readable but cannot reconstruct a pre-return baseline.
+            $this->mutateLatestCase($f->db, static function (&$case): void { unset($case['projection_baseline']); });
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionBaseline($first['case_id']), 409);
+            $f->db->state['pending_settlements'][$first['case_id']]['cents'] = 5999;
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionPlan($first['case_id']), 409);
+        } finally {
+            $f->db->rollBack();
+        }
+        Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
+
+    public function testSuccessivePartialReturnsRequireExactPriorSettlementAndDoNotRepeatMoney(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $firstEvidence = $f->evidence;
+        $firstEvidence['amount'] = '20.00';
+        $firstEvidence['allocations'] = [array_replace($firstEvidence['allocations'][0], ['amount' => '20.00'])];
+        $f->evidence = $firstEvidence;
+        $p1 = $this->preview($f);
+        $r1 = $this->confirm($f, $p1);
+        Assert::same('INTERNAL_HANDOFF', $r1['notification']['state']);
+
+        $secondEvidence = $firstEvidence;
+        $secondEvidence['external_refund_id'] = 'SECOND-PARTIAL-RETURN';
+        $secondEvidence['reference'] = 'SECOND-PARTIAL-REFERENCE';
+        $secondEvidence['source_evidence_sha256'] = str_repeat('d', 64);
+        $secondEvidence['evidence_id'] = str_repeat('b', 64);
+        $f->db->state['imported_refund_evidence'][$secondEvidence['source_evidence_sha256']] =
+            [['RESOURCE_ID' => $secondEvidence['evidence_id']]];
+        $f->evidence = $secondEvidence;
+
+        // Simulate FAC044's separately owned reconciliation; no production
+        // settlement writer is added to UC028.
+        $f->db->state['pending_case'] = array_replace($f->db->state['pending_case'], [
+            'state' => 'PARTIAL', 'version' => 2, 'confirmed_cents' => 2000, 'reserved_cents' => 4000]);
+        $f->db->state['pending_lots'][0]['reserved_cents'] = 0;
+        $settlement = ['case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $r1['uuid_payment'], 'cents' => 2000, 'version' => 2, 'action_name' => 'PARTIAL'];
+        $before = $this->money($f->db);
+        foreach ([
+            ['case_id' => 'another-case'],
+            ['uuid_payment' => RefundWorkflowPdo::CHARGE],
+            ['cents' => 1999],
+            ['version' => 1],
+            ['action_name' => 'INCIDENT'],
+        ] as $wrong) {
+            $f->db->state['pending_settlements'][$p1['case_id']] = array_replace($settlement, $wrong);
+            Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+            Assert::same($before, $this->money($f->db));
+        }
+        $f->db->state['pending_settlements'][$p1['case_id']] = $settlement;
+        $p2 = $this->preview($f);
+        $r2 = $this->confirm($f, $p2);
+        Assert::same('COMPLETED', $r2['state']);
+        Assert::same(false, $r1['uuid_payment'] === $r2['uuid_payment']);
+        Assert::same(2, $f->db->paymentInsertAttempts);
+        $after = $this->money($f->db);
+        Assert::same($r2['uuid_payment'], $this->confirm($f, $p2)['uuid_payment']);
+        $f->evidence = $firstEvidence;
+        Assert::same($r1['uuid_payment'], $this->confirm($f, $p1)['uuid_payment']);
+        Assert::same($after, $this->money($f->db));
+        Assert::same([], $f->db->state['notices']);
+    }
+
+    public function testNewTransitionalConfirmCannotRunWhileReceiptIntakeOwnsLock(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $preview = $this->preview($f);
+        $name = RefundRegistrationReceiptClaim::lockName('TEST', $f->evidence['source_evidence_sha256']);
+        $f->db->refuseLock = $name;
+        $before = $this->money($f->db);
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $preview), 409);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
+        $f->db->refuseLock = null;
+        $result = $this->confirm($f, $preview);
+        Assert::same('COMPLETED', $result['state']);
+        Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
+    public function testNewFac044RefundCannotBypassBoundaryAfterModeChange(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $input = $this->previewInput($f);
+        $preview = $this->preview($f);
+        $f->config['refund_registration']['transitional_only'] = false;
+        $before = $this->money($f->db);
+        Assert::throws(SifException::class, fn () => $this->command($f, $input), 403);
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $preview), 403);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
+    public function testDirectTransitionalPreviewAndConfirmRequireUniqueCommittedIntake(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $digest = $f->evidence['source_evidence_sha256'];
+        $id = $f->evidence['evidence_id'];
+        unset($f->db->state['imported_refund_evidence'][$digest]);
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        $f->db->state['imported_refund_evidence'][$digest] = [['RESOURCE_ID' => str_repeat('b', 64)]];
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        $f->db->state['imported_refund_evidence'][$digest] = [['RESOURCE_ID' => $id]];
+        $preview = $this->preview($f);
+        $f->db->state['imported_refund_evidence'][$digest][] = ['RESOURCE_ID' => str_repeat('b', 64)];
+        $before = $this->money($f->db);
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $preview), 409);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
+    public function testContextualPreviewResolvesOnlyUniqueImportedVerifiedReceipt(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $digest = $f->evidence['source_evidence_sha256'];
+        unset($f->db->state['imported_refund_evidence'][$digest]);
+        $command = ['action' => 'preview_pending_refund', 'pending_case_id' => RefundWorkflowPdo::PENDING_CASE,
+            'source_sha256' => $digest];
+        Assert::throws(SifException::class, fn () => $this->command($f, $command), 409);
+        $f->db->state['imported_refund_evidence'][$digest] = [
+            ['RESOURCE_ID' => $f->evidence['evidence_id']], ['RESOURCE_ID' => str_repeat('b', 64)]];
+        Assert::throws(SifException::class, fn () => $this->command($f, $command), 409);
+        $f->db->state['imported_refund_evidence'][$digest] = [['RESOURCE_ID' => $f->evidence['evidence_id']]];
+        Assert::throws(SifException::class, fn () => $this->command($f, $command + ['amount' => '60.00']), 422);
+        $preview = $this->command($f, $command);
+        Assert::same('PREVIEWED', $preview['state']);
+        Assert::same('FAC044:' . RefundWorkflowPdo::PENDING_CASE, $preview['proposal']['decision_ref']);
+        Assert::same('60.00', $preview['proposal']['amount']);
+        Assert::same(0, $f->db->paymentInsertAttempts);
     }
 
     public function testMultipleEnrollmentsOfOneInvoiceAreAggregatedExactly(): void
@@ -404,15 +826,39 @@ final class RefundRegistrationWorkflowTest
         $f->db->rollBack();
     }
 
-    public function testIndirectWorkflowRollsBackAtRealSharedCompatibilityGateWithoutCommittingJournal(): void
+    public function testIndirectWorkflowCommitsOnlyProvenExitAndReplaysWithoutDuplication(): void
     {
+        $f = $this->transferFixture(); $p = $this->preview($f);
+        $this->assertCompatibleIndirectExit($f, $p);
         $f = $this->transferFixture(); $p = $this->preview($f); $before = $this->money($f->db);
-        $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
-        Assert::stringContainsString('dependency PR #903', $error->getMessage());
-        Assert::same($before, $this->money($f->db)); Assert::same(1, count($f->db->state['sif_audit']));
-        Assert::same([], $f->db->state['operational']); Assert::same([], $f->db->state['notices']);
-        Assert::same('REJECTED', end($f->db->state['audit_events'])['RESULT']);
+        $f->db->failure = 'operational';
+        Assert::throws(\RuntimeException::class, fn () => $this->confirm($f, $p));
+        Assert::same($before, $this->money($f->db));
         Assert::same('PREVIEWED', $this->command($f, ['action' => 'refund_status', 'case_id' => $p['case_id']])['state']);
+    }
+
+    /** The shared #903 consumer now accepts a completed, proven UC028 indirect exit. */
+    private function assertCompatibleIndirectExit(\stdClass $f, array $p): void
+    {
+        $before = $this->money($f->db);
+        $funds = $f->db->state['funds'];
+        $edges = $f->db->state['provenance'];
+        $result = $this->confirm($f, $p);
+        Assert::same('COMPLETED', $result['state']);
+        $after = $this->money($f->db);
+        Assert::same($before[0]+1, $after[0]);
+        Assert::same($before[1]+1, $after[1]);
+        Assert::same($before[2]+1, $after[2]);
+        Assert::same($before[3]+1, $after[3]);
+        foreach ($funds as $id=>$row) Assert::same($row, $f->db->state['funds'][$id]);
+        Assert::same($edges, array_slice($f->db->state['provenance'], 0, count($edges)));
+        $new = array_values(array_diff_key($f->db->state['funds'], $funds));
+        Assert::same('REFUND_EXIT', $new[0]['MOVEMENT_TYPE']);
+        Assert::same($result['uuid_payment'], $new[0]['UUID_PAYMENT']);
+        Assert::same($f->evidence['amount'], $new[0]['IMPORT']);
+        Assert::same($result['uuid_payment'], $this->confirm($f, $p)['uuid_payment']);
+        Assert::same($after, $this->money($f->db));
+        Assert::same(1, $f->db->paymentInsertAttempts);
     }
 
     public function testMissingTransferScopesReversedAncestorsAndCyclesAreRejected(): void
@@ -466,10 +912,10 @@ final class RefundRegistrationWorkflowTest
 
     public function testAppliedCreditBridgeUsesCanonicalReceiptIdentityAndPreservesAncestorDebit(): void
     {
-        $f = $this->appliedCreditFixture(); $p = $this->preview($f); $before = $this->money($f->db);
-        $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
-        Assert::stringContainsString('dependency PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+        $f = $this->appliedCreditFixture(); $p = $this->preview($f);
+        $this->assertCompatibleIndirectExit($f, $p);
         Assert::same('30.00', $f->db->state['credits'][RefundWorkflowPdo::CREDIT]['IMPORT_DISPONIBLE']);
+        $f = $this->appliedCreditFixture();
         $f->db->state['payments'][$f->compensation]['PROVIDER_REF'] = RefundWorkflowPdo::CREDIT;
         Assert::same('PREVIEWED', $this->preview($f)['state']); // Historical canonical identity is still accepted.
     }
@@ -596,7 +1042,7 @@ final class RefundRegistrationWorkflowTest
         Assert::same(1, $f->db->paymentInsertAttempts);
     }
 
-    public function testCanonicalCourseChangeUnscopedTransferHasVirtualScopeAndRealSharedRollback(): void
+    public function testCanonicalCourseChangeUnscopedTransferHasVirtualScopeAndCompatibleReplay(): void
     {
         foreach (['TRANSFER', 'NONE'] as $kind) {
             $f = $this->courseChangeFixture($kind); $uuid = $f->courseTransfer['uuid_movement'];
@@ -608,11 +1054,10 @@ final class RefundRegistrationWorkflowTest
             Assert::same($f->evidence['allocations'][0]['uuid_factura'], $binding['destination_invoice']);
             Assert::same([['uuid_source_movement' => $uuid, 'amount' => '10.00']], $lineage['selection']);
             Assert::same($raw, $f->db->state['funds'][$uuid]); $f->db->rollBack();
-            $before = $this->money($f->db); $p = $this->preview($f);
-            $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
-            Assert::stringContainsString('PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+            $p = $this->preview($f);
+            $this->assertCompatibleIndirectExit($f, $p);
             Assert::same($raw, $f->db->state['funds'][$uuid]);
-            Assert::same('PREVIEWED', $this->command($f, ['action' => 'refund_status', 'case_id' => $p['case_id']])['state']);
+            Assert::same('COMPLETED', $this->command($f, ['action' => 'refund_status', 'case_id' => $p['case_id']])['state']);
         }
     }
 
@@ -643,9 +1088,8 @@ final class RefundRegistrationWorkflowTest
         $f->db->beginTransaction(); $snapshot = $sources->resolve($f->db, $f->evidence); $f->db->rollBack();
         Assert::same([$plan['parts'][0]['credit_ownership_bindings']], array_values($snapshot['credit_ownership_bindings']));
         Assert::same($originalEvidence, $f->evidence);
-        $before = $this->money($f->db); $p = $this->preview($f);
-        $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
-        Assert::stringContainsString('PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+        $p = $this->preview($f);
+        $this->assertCompatibleIndirectExit($f, $p);
         Assert::same('30.00', $f->db->state['credits'][$f->courseCredit['uuid_credit']]['IMPORT_DISPONIBLE']);
     }
 
@@ -761,7 +1205,7 @@ final class RefundRegistrationWorkflowTest
         Assert::same($r['uuid_payment'], $this->confirm($f, $p)['uuid_payment']); Assert::same(1, $f->db->paymentInsertAttempts);
     }
 
-    public function testCanonicalCancellationTransferUsesUniqueTargetAndRealSharedRollback(): void
+    public function testCanonicalCancellationTransferUsesUniqueTargetAndCompatibleReplay(): void
     {
         $f = $this->cancellationFixture('TRANSFER'); $uuid = $f->cancellationTransfer['uuid_movement'];
         $raw = $f->db->state['funds'][$uuid]; Assert::same(null, $raw['SOURCE_UUID_FACTURA']); Assert::same(null, $raw['DESTINATION_UUID_FACTURA']);
@@ -769,9 +1213,8 @@ final class RefundRegistrationWorkflowTest
         $proof = (new RefundRegistrationMonetaryLineage($f->db, $f->evidence['allocations'][0]))->availableSources();
         Assert::same(RefundWorkflowPdo::INVOICE_TWO, $proof['lineage']['cancellation_bindings']['transfer:' . $uuid]['destination_invoice']);
         Assert::same([['uuid_source_movement' => $uuid, 'amount' => '10.00']], $proof['selection']); $f->db->rollBack();
-        $before = $this->money($f->db); $p = $this->preview($f);
-        $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
-        Assert::stringContainsString('PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+        $p = $this->preview($f);
+        $this->assertCompatibleIndirectExit($f, $p);
         Assert::same($raw, $f->db->state['funds'][$uuid]);
     }
 
@@ -799,9 +1242,8 @@ final class RefundRegistrationWorkflowTest
 
     public function testCancellationAppliedCreditRequiresExplicitOwnershipAndRealSharedCompatibility(): void
     {
-        $f = $this->cancellationAppliedFixture(); $before = $this->money($f->db); $p = $this->preview($f);
-        $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
-        Assert::stringContainsString('PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+        $f = $this->cancellationAppliedFixture(); $p = $this->preview($f);
+        $this->assertCompatibleIndirectExit($f, $p);
         Assert::same('80.00', $f->db->state['credits'][$f->cancellationCredit['uuid_credit']]['IMPORT_DISPONIBLE']);
         $f = $this->cancellationAppliedFixture(); unset($f->evidence['allocations'][0]['credit_ownership_bindings']);
         Assert::throws(SifException::class, fn () => $this->preview($f), 409); Assert::same(0, $f->db->paymentInsertAttempts);
@@ -1082,6 +1524,7 @@ final class RefundRegistrationWorkflowTest
             'allocations' => [$part, array_replace($part, ['uuid_factura' => RefundWorkflowPdo::INVOICE_TWO, 'source_enrollment_id' => 29,
                 'amount' => '20.00', 'origin_payment_uuids' => [RefundWorkflowPdo::CHARGE_TWO]])],
             'notification' => null, 'evidence_id' => str_repeat('a', 64)];
+        $f->db->state['imported_refund_evidence'][$f->evidence['source_evidence_sha256']] = [['RESOURCE_ID' => $f->evidence['evidence_id']]];
         $f->readEvidence = static function ($id) use ($f): array {
             ++$f->evidenceReads;
             if ($f->evidenceUnavailable) throw SifException::unavailable('synthetic evidence unavailable');
@@ -1117,9 +1560,24 @@ final class RefundRegistrationWorkflowTest
     private function command(\stdClass $f, array $input): array
     {
         $actor = $f->actor + ['request_id' => 'request-' . bin2hex(random_bytes(8))];
-        return (new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice))->run($actor, $input);
+        // Synthetic provider only: no WEB database or all-channel fence is
+        // exercised by this suite. Production uses the concrete shared reader.
+        $provider = ($f->withoutProjectionBaseline ?? false) ? null :
+            new class implements \Prisma\Sif\Service\RefundRegistrationBaselineProvider {
+                public function capture(\PDO $sif, array $parts): array
+                {
+                    Assert::same(true, $sif->inTransaction());
+                    $rows = [];
+                    foreach ($parts as $part) {
+                        $id = $part['source_enrollment_id'];
+                        $rows[$id] = ['idpag' => 1000 + $id, 'before_cents' => 10000000];
+                    }
+                    return $rows;
+                }
+            };
+        return (new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice, $provider))->run($actor, $input);
     }
-    private function previewInput(\stdClass $f): array { return ['action' => 'preview_refund', 'evidence_id' => $f->evidence['evidence_id'], 'reason_code' => 'VERIFIED_RETURN', 'reason' => 'Independent settled refund verified', 'decision_ref' => 'DEC-UC028/28']; }
+    private function previewInput(\stdClass $f): array { return ['action' => 'preview_refund', 'evidence_id' => $f->evidence['evidence_id'], 'reason_code' => 'VERIFIED_RETURN', 'reason' => 'Independent settled refund verified', 'decision_ref' => ($f->config['refund_registration']['transitional_only'] ?? false) ? 'FAC044:' . RefundWorkflowPdo::PENDING_CASE : 'DEC-UC028/28']; }
     private function preview(\stdClass $f): array { return $this->command($f, $this->previewInput($f)); }
     private function confirm(\stdClass $f, array $p): array { return $this->command($f, ['action' => 'confirm_refund', 'case_id' => $p['case_id'], 'preview_hash' => $p['preview_hash']]); }
     private function money(RefundWorkflowPdo $db): array { return [count($db->state['payments']), count($db->state['allocations']), count($db->state['funds']), count($db->state['provenance'])]; }

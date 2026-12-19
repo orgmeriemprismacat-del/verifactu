@@ -8,7 +8,15 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\RefundRegistrationEvidenceVerifier as Verifier;
 use Prisma\Sif\Service\RefundRegistrationEvidenceSource as Source;
 use Prisma\Sif\Service\RefundRegistrationConfiguration;
+use Prisma\Sif\Service\RefundRegistrationEvidenceIntake;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\RefundWorkflowPdo;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
+use Prisma\Sif\Service\PaymentActionGateway;
+use Prisma\Sif\Service\PaymentAuditContextFactory;
+use Prisma\Sif\Service\RefundRegistrationReceiptClaim;
 
 final class RefundRegistrationEvidenceTest
 {
@@ -396,6 +404,96 @@ final class RefundRegistrationEvidenceTest
             [, $document, $proof] = $this->fixture();
             Assert::throws(SifException::class, fn () => (new Verifier($config))->verify($document, $proof), 503);
         } finally { $previous === false ? putenv($name) : putenv($name . '=' . $previous); }
+    }
+
+    public function testStagedIntakeRequiresDevModeExactActorAndWriteRole(): void
+    {
+        [$config] = $this->fixture();
+        $p = &$config['refund_registration'];
+        $p['transitional_only'] = true;
+        $p['evidence_http_import_enabled'] = true;
+        $p['evidence_http_import_actor'] = 'gestio-test';
+        $p['write_roles'] = ['ACCOUNTING'];
+        $actor = ['actor_id' => 'gestio-test', 'roles' => ['ACCOUNTING']];
+        Assert::same('ACCOUNTING', (new RefundRegistrationEvidenceIntake($config))->authorizeHttp($actor));
+        foreach ([['actor_id' => 'other'], ['roles' => ['AUDITOR']]] as $change) {
+            Assert::throws(SifException::class, fn () => (new RefundRegistrationEvidenceIntake($config))->authorizeHttp(array_replace($actor, $change)), 403);
+        }
+        foreach (['evidence_http_import_enabled', 'evidence_import_enabled', 'transitional_only'] as $gate) {
+            $off = $config; $off['refund_registration'][$gate] = false;
+            Assert::throws(SifException::class, fn () => (new RefundRegistrationEvidenceIntake($off))->authorizeHttp($actor), 403);
+        }
+        $config['env'] = 'production';
+        Assert::throws(SifException::class, fn () => (new RefundRegistrationEvidenceIntake($config))->authorizeHttp($actor), 403);
+    }
+
+    public function testStagedIntakeVerifiesPrivateEnvelopeBeforeCustodyAndRejectsTampering(): void
+    {
+        [$config, $document, $proof] = $this->fixture();
+        $this->privateDirectory(function (string $stage) use ($config, $document, $proof): void {
+            $this->privateDirectory(function (string $custody) use ($config, $document, $proof, $stage): void {
+                $config['refund_registration']['evidence_staging_dir'] = $stage;
+                $config['refund_registration']['private_evidence_dir'] = $custody;
+                $intake = new RefundRegistrationEvidenceIntake($config);
+                $id = Verifier::documentId($document);
+                $input = ['evidence_id' => $id];
+                file_put_contents($stage . '/' . $id . '.json', Verifier::canonicalJson($document));
+                file_put_contents($stage . '/' . $id . '.source', $proof);
+                chmod($stage . '/' . $id . '.json', 0600);
+                chmod($stage . '/' . $id . '.source', 0600);
+                clearstatcache();
+                [$read, $bytes] = $intake->readStaged($input);
+                Assert::same($id, Verifier::documentId($read));
+                Assert::same($proof, $bytes);
+                Assert::same([], glob($custody . '/*'));
+                Assert::throws(SifException::class, fn () => $intake->readStaged(['evidence_id' => '../private']), 422);
+                Assert::throws(SifException::class, fn () => $intake->readStaged($input + ['amount' => '1.00']), 422);
+                file_put_contents($stage . '/' . $id . '.source', $proof . 'changed');
+                clearstatcache();
+                Assert::throws(SifException::class, fn () => $intake->readStaged($input), 409);
+                Assert::same([], glob($custody . '/*'));
+                $config['refund_registration']['evidence_staging_dir'] = $custody;
+                Assert::throws(SifException::class, fn () => (new RefundRegistrationEvidenceIntake($config))->readStaged($input), 503);
+            });
+        });
+    }
+
+    public function testTransitionalIntakeSerializesReplayAndRejectsAnotherSignedEnvelopeForSameBytes(): void
+    {
+        [$config, $document, $proof, $secret] = $this->fixture();
+        $config['refund_registration']['transitional_only'] = true;
+        $this->privateDirectory(function (string $dir) use ($config, $document, $proof, $secret): void {
+            $config['refund_registration']['private_evidence_dir'] = $dir;
+            $db = new RefundWorkflowPdo();
+            $gateway = new PaymentActionGateway($db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator()));
+            $intake = new RefundRegistrationEvidenceIntake($config);
+            $run = static function (array $doc) use ($config, $db, $gateway, $intake, $proof): array {
+                $audit = (new PaymentAuditContextFactory())->forCli($config, 'test-intake', 'RECONCILE', 'UC028_EVIDENCE_INTAKE');
+                return $intake->run($db, $gateway, $audit, static fn () => [$doc, $proof]);
+            };
+            $before = $db->summary();
+            $name = RefundRegistrationReceiptClaim::lockName('TEST', hash('sha256', $proof));
+            Assert::same(true, strlen($name) <= 64);
+            Assert::same(false, $name === RefundRegistrationReceiptClaim::lockName('DEVELOPMENT', hash('sha256', $proof)));
+            $db->refuseLock = $name;
+            Assert::throws(SifException::class, fn () => $run($document), 409);
+            Assert::same([], glob($dir . '/*'));
+            $db->refuseLock = null;
+            $db->loseCommitAck = true;
+            Assert::throws(\RuntimeException::class, fn () => $run($document));
+            Assert::same(1, count($db->state['sif_audit']));
+            $first = $run($document);
+            Assert::same($first, $run($document));
+            Assert::same(1, count($db->state['sif_audit']));
+            $changed = $document;
+            $changed['reference'] = 'SECOND-SIGNED-REFERENCE';
+            $changed = $this->sign($changed, $secret);
+            Assert::throws(SifException::class, fn () => $run($changed), 409);
+            Assert::same(1, count($db->state['sif_audit']));
+            Assert::same(2, count(glob($dir . '/*')));
+            Assert::same($before, $db->summary());
+            Assert::same(['release', $name], $db->lockCalls[array_key_last($db->lockCalls)]);
+        });
     }
 
     private function fixture(): array

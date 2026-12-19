@@ -236,6 +236,8 @@
         parent.append(wrapper);
     }
 
+    // The existing UC042 read gate and authenticated PDF handler also serve #2007.
+    if (window.PrismaCourseChange) window.PrismaCourseChange.pdf = downloadDocument;
     function downloadDocument(documentId) {
         if (typeof mostrarModalLoading === 'function') {
             mostrarModalLoading();

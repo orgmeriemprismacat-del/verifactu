@@ -10,11 +10,11 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
-use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Service\PaymentAuditContextFactory;
 use Prisma\Sif\Service\RefundRegistrationConfiguration;
 use Prisma\Sif\Service\RefundRegistrationEvidenceSource;
+use Prisma\Sif\Service\RefundRegistrationEvidenceIntake;
 use Prisma\Sif\Service\RefundRegistrationEvidenceVerifier;
 
 if (count($argv) !== 4 || !in_array($argv[1], ['--check', '--import'], true)) {
@@ -46,19 +46,8 @@ try {
     }
     $db = ConnectionFactory::make($config);
     $audit = (new PaymentAuditContextFactory())->forCli($config, $actor, 'RECONCILE', 'UC028_EVIDENCE_INTAKE');
-    $result = (new PaymentActionGateway($db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())))
-        ->run($audit, static function (\PDO $tx) use ($config, $read, $audit): array {
-            [$document, $source] = $read();
-            $result = (new RefundRegistrationEvidenceSource($config))->import($document, $source);
-            (new SifAuditEventRepository())->append($tx, array_replace($audit, [
-                'action' => 'REFUND_EVIDENCE_IMPORTED', 'result' => 'SUCCEEDED',
-                'resource_type' => 'REFUND_EVIDENCE', 'resource_id' => $result['evidence_id'],
-                'changeset' => ['version' => RefundRegistrationEvidenceVerifier::VERSION,
-                    'evidence_id' => $result['evidence_id'], 'source_sha256' => hash('sha256', $source),
-                    'key_id' => $document['key_id'], 'creates_payment' => false],
-            ]));
-            return $result;
-        });
+    $gateway = new PaymentActionGateway($db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator()));
+    $result = (new RefundRegistrationEvidenceIntake($config))->run($db, $gateway, $audit, $read);
     echo json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
 } catch (SifException $error) {
     fwrite(STDERR, json_encode(['ok' => false, 'error' => $error->getMessage(), 'code' => $error->getCode()], JSON_THROW_ON_ERROR) . PHP_EOL);
