@@ -339,11 +339,14 @@ final class IntranetCourseChangeCommand
                 $roles=IntranetPaymentLinkAuthorization::signedRolesFor($user);
                 $out=$providers['unpaidFence']($request,function()use($request,$providers,$id,$dni,$input,$d,$roles,$connection,&$called,&$result):array {
                     self::check(!$called);$called=true;
-                    // Reconcile the existing Moodle ACK without deleting again.
-                    require_once __DIR__.'/IntranetEqualPriceCourseChange.php';
-                    $academic=(new IntranetEqualPriceCourseChange())->execute($id,$dni,$input['target'],$d['kind'],$d['reason'],$d['notes'],
-                        static fn():bool=>false);
-                    self::check(($academic['status']??null)==='UNPAID_MOODLE_ACKNOWLEDGED');
+                    // Only re-read Moodle if a notice batch still needs delivery.
+                    // A terminal receipt already proves the original ACK scope.
+                    $recheck=static function()use($id,$dni,$input,$d):bool {
+                        require_once __DIR__.'/IntranetEqualPriceCourseChange.php';
+                        $academic=(new IntranetEqualPriceCourseChange())->execute($id,$dni,$input['target'],$d['kind'],$d['reason'],$d['notes'],
+                            static fn():bool=>false);
+                        return ($academic['status']??null)==='UNPAID_MOODLE_ACKNOWLEDGED';
+                    };
                     $db=$providers['openUnpaidNoticeWeb']();
                     self::check($db instanceof PDO);
                     return $result=IntranetCourseChangePreparationEvidence::withApproval($request,
@@ -357,7 +360,7 @@ final class IntranetCourseChangeCommand
                                     'payment'=>['event'=>$event,'destination'=>$destination,'idpag'=>$idpag,'due_cents'=>$due,
                                         'recipient_sha256'=>hash('sha256',strtolower(trim($email)))]]);
                             },$providers['unpaidTransport'],
-                            $providers['unpaidLookupReceipt']??null));
+                            $providers['unpaidLookupReceipt']??null,$recheck));
                 });
                 self::check($called&&$result!==null&&$out===$result);
                 return;

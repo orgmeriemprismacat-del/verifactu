@@ -35,4 +35,11 @@ if (Completion::terminalProof($forged,$b)) throw new RuntimeException('Partial b
 Completion::assertMoodle(['source_state'=>'0','source_perenne'=>'0'],[],[]);
 $ok=false;try{Completion::assertMoodle(['source_state'=>'1','source_perenne'=>'0'],[],[]);}catch(DomainException){$ok=true;}
 if(!$ok)throw new RuntimeException('Missing original classroom accepted');
+Completion::assertTerminalSelection($event,'0',false,$progress);
+Completion::assertTerminalSelection($event,'0',true,[]);
+foreach ([['0',false,[]],['0',true,$progress],['0',true,[$event.':tutor-origen'=>str_repeat('a',64)]]]
+    as [$state,$skip,$batch]) {
+    $ok=false;try{Completion::assertTerminalSelection($event,$state,$skip,$batch);}catch(DomainException){$ok=true;}
+    if(!$ok)throw new RuntimeException('Receipt selection differs from original intent');
+}
 echo "PASS unpaid notice scope and terminal proof\n";
