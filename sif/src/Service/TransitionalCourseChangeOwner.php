@@ -32,7 +32,7 @@ final class TransitionalCourseChangeOwner
         if ($contextOnly) $mode='ACK_ACADEMIC';
         $locks=self::lockPlan($origin,$destination);
         if (getenv('SIF_ENV')!=='development'||$sif===$web||$sif->inTransaction()||$web->inTransaction()
-            ||!in_array($mode,['NEW','RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC'],true)||trim($key)!==$key||$key===''||strlen($key)>160
+            ||!in_array($mode,['NEW','RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC','COMPLETE_NOTICE'],true)||trim($key)!==$key||$key===''||strlen($key)>160
             ||trim($actor)===''||($audit['actor_id']??null)!==$actor
             ||(in_array($mode,['FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC'],true)!==($finishMoodle!==null)))
             throw new \LogicException('Invalid private course-change owner scope');
@@ -80,6 +80,18 @@ final class TransitionalCourseChangeOwner
                     $event=$registration['event'];
                 } else {
                     $event=$existing['UUID_EVENT'];
+                }
+                if ($mode==='COMPLETE_NOTICE') {
+                    // Terminal mode cannot reach a monetary writer, channel proof or transport.
+                    TransitionalCourseChangeFunds::approvedPartition($a+['event'=>$event],$event,$actor,$origin,$destination);
+                    $result=TransitionalCourseChangeNoticeCompletion::advance($db,$web,$a+['event'=>$event]);
+                    self::assertSessions($db,$web,$sessions,$held);
+                    if ($result['web_commit_required']) {
+                        // SIF terminal already committed on entry.
+                        if (!$web->commit()||$web->inTransaction()) throw new \RuntimeException('WEB terminal commit uncertain');
+                    }
+                    unset($result['web_commit_required']);
+                    return $result;
                 }
                 if ($resume) {
                     $phase=TransitionalCourseChangeAcademicClosure::lockedPhase($web,$a+['event'=>$event]);
@@ -227,6 +239,27 @@ final class TransitionalCourseChangeOwner
             $open,$readOriginal,$evidenceProviders,$audit,$channelProof);
     }
 
+    /** First commit SIF terminal; only a fresh owner session may close WEB. */
+    public function completeCommunications(string $key,string $actor,int $origin,int $destination,
+        \Closure $openSessions,\Closure $readOriginal,array $audit):array
+    {
+        $open=self::freshSessionFactory($openSessions);
+        $never=static function():never { throw new \LogicException('Terminal mode cannot authorize a channel effect'); };
+        $pair=$open();
+        $result=$this->run($pair['sif'],$pair['web'],'COMPLETE_NOTICE',$key,$actor,$origin,$destination,
+            $readOriginal,[],$audit,$never);
+        if (($result['status']??null)==='COMPLETE') return $result;
+        if (($result['status']??null)!=='NOTICE_ACKNOWLEDGED')
+            throw new \DomainException('REVIEW: unexpected notice terminal state');
+        $pair=$open();
+        $after=$this->run($pair['sif'],$pair['web'],'COMPLETE_NOTICE',$key,$actor,$origin,$destination,
+            $readOriginal,[],$audit,$never);
+        if (($after['status']??null)!=='COMPLETE'||($after['event']??null)!==$result['event']
+            ||($after['target_id']??null)!==$destination)
+            throw new \DomainException('REVIEW: original notice terminal state changed');
+        return $after;
+    }
+
     public static function needsProjection(array $checkpoint):bool
     {
         $status=$checkpoint['status']??null;
@@ -327,7 +360,7 @@ final class TransitionalCourseChangeOwner
 
     public static function assertDisposition(string $mode,bool $event,bool $anchor):void
     {
-        if (($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC'],true)&&$event&&$anchor)) return;
+        if (($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC','COMPLETE_NOTICE'],true)&&$event&&$anchor)) return;
         throw new \DomainException('REVIEW: inconsistent or already used course-change identity; reconcile before retry');
     }
 

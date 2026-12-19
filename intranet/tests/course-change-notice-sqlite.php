@@ -16,7 +16,7 @@ final class NoticeTestConnection extends PDO
 }
 putenv('SIF_ENV=development');
 $db=new NoticeTestConnection('sqlite::memory:');
-$db->exec('CREATE TABLE intra_course_change_notice_2007(event_id TEXT PRIMARY KEY,manifest TEXT,revision INTEGER,progress TEXT)');
+$db->exec('CREATE TABLE intra_course_change_notice_2007(event_id TEXT PRIMARY KEY,scope_sha256 TEXT,manifest TEXT,revision INTEGER,progress TEXT)');
 $event='11111111-1111-4111-8111-111111111111';
 $c=['schema'=>'UC071_TRANSITIONAL_NOTICE_CONTEXT_V1','origin'=>11,'destination'=>12,
     'origin_idpag'=>101,'destination_idpag'=>102,'approval_sha256'=>str_repeat('a',64),
@@ -77,6 +77,8 @@ $proof=static fn($key,$manifest)=>compact('key','manifest')+['accepted'=>true,'r
 $deny(fn()=>$run($next,[],null,fn($key,$manifest)=>['key'=>'different']+$proof($key,$manifest)));
 $check(count($log)===8 && $run($next,[],null,$proof)['reused']===1 && count($log)===12);
 $check(count(array_unique($log))===12 && $run($next)['reused']===5);
+$db->exec("UPDATE intra_course_change_notice_2007 SET scope_sha256=NULL WHERE event_id='$event'");
+$deny(fn()=>$run($event));
 $raw=json_encode($db->query('SELECT * FROM intra_course_change_notice_2007')->fetchAll());
 $check(!str_contains($raw,'example.org')&&!str_contains($raw,'token=')&&!str_contains($raw,'Laia'));
 echo "PASS notice journal\n";

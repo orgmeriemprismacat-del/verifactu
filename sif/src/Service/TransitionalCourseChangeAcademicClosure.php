@@ -107,7 +107,7 @@ final class TransitionalCourseChangeAcademicClosure
         return $rows[0];
     }
 
-    public static function assertJob(array $a,array $job):array
+    public static function assertJob(array $a,array $job,bool $completed=false):array
     {
         $academic=$a['academic']??null;
         $origin=$a['origin'];$dest=$a['destination'];
@@ -118,7 +118,7 @@ final class TransitionalCourseChangeAcademicClosure
             ||!self::sha($academic['source_identity_sha256']??null)
             ||!self::sha($academic['moodle_plan_sha256']??null)
             ||!self::sha($academic['preparation_request_hash']??null)||!self::sha($academic['preparation_snapshot_hash']??null)
-            ||!in_array($job['phase']??null,['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
+            ||!in_array($job['phase']??null,$completed?['PAID_MOODLE_ACKNOWLEDGED','COMPLETE']:['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
             ||(string)($job['source_id']??'')!==(string)$origin||(string)($job['target_id']??'')!==(string)$dest
             ||($job['actor']??null)!==$a['actor']
             ||(string)($job['old_idpag']??'')!==(string)$a['baseline'][$origin]['idpag']

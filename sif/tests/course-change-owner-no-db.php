@@ -7,9 +7,9 @@ $check=static function(bool $ok) use (&$n):void {
     if (!$ok) throw new RuntimeException('Assertion '.($n+1));
     ++$n;
 };
-foreach (['NEW','RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC','OTHER'] as $mode) {
+foreach (['NEW','RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC','COMPLETE_NOTICE','OTHER'] as $mode) {
     foreach ([false,true] as $event) foreach ([false,true] as $anchor) {
-        $expected=($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC'],true)&&$event&&$anchor);
+        $expected=($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC','COMPLETE_NOTICE'],true)&&$event&&$anchor);
         try { Owner::assertDisposition($mode,$event,$anchor);$accepted=true; }
         catch (DomainException) { $accepted=false; }
         $check($accepted===$expected);

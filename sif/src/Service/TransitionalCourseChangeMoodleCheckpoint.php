@@ -129,10 +129,10 @@ final class TransitionalCourseChangeMoodleCheckpoint
             'rooms'=>count($receipt)];
     }
 
-    public static function assertStored(array $job,array $proof):void
+    public static function assertStored(array $job,array $proof,bool $completed=false):void
     {
         $stored=json_decode((string)($job['paid_moodle']??''),true,16,JSON_THROW_ON_ERROR);
-        if (($job['phase']??null)!=='PAID_MOODLE_ACKNOWLEDGED'||!is_array($stored)
+        if (!in_array($job['phase']??null,$completed?['PAID_MOODLE_ACKNOWLEDGED','COMPLETE']:['PAID_MOODLE_ACKNOWLEDGED'],true)||!is_array($stored)
             ||TransitionalCourseChangeAcademicClosure::digest($stored)!==TransitionalCourseChangeAcademicClosure::digest($proof))
             throw new \DomainException('REVIEW: original Moodle checkpoint changed');
     }
