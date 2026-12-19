@@ -25,10 +25,13 @@ $pending=$row;$pending['IDPAG']='1234';$pending['A_PAGAR']='37.50';$pending['env
 checkIdentity(!IntranetStudentIdentityWriter::eligible($pending),'positive IDPAG without cutover proof');
 checkIdentity(IntranetStudentIdentityWriter::eligible($pending,true),'ordinary unpaid positive IDPAG');
 foreach (['PAGAMENT'=>'0.01','TIPUS_DESC'=>'4','TIPUS_INSC'=>'P','usuari'=>'12',
-    'FACTURA_RELACIONADA'=>'42','INSC CURS'=>'1','IDPAG'=>'-1','A_PAGAR'=>'-3.00'] as $k=>$v) {
+    'FACTURA_RELACIONADA'=>'42','INSC CURS'=>'C','IDPAG'=>'-1','A_PAGAR'=>'-3.00'] as $k=>$v) {
     $changed=$pending;$changed[$k]=$v;
     checkIdentity(!IntranetStudentIdentityWriter::eligible($changed,true),'positive rejects '.$k);
 }
+$activePending=$pending;$activePending['INSC CURS']='1';
+checkIdentity(IntranetStudentIdentityWriter::eligible($activePending,true),'active ordinary unpaid positive IDPAG');
+checkIdentity(!IntranetStudentIdentityWriter::eligible($activePending,false),'no cutover means no active pending edit');
 $missing=$row;unset($missing['CERTIFICAT']);
 checkIdentity(!IntranetStudentIdentityWriter::eligible($missing),'missing column is not empty');
 $old=getenv('INTRA_ACADEMIC_IDENTITY_AUDIT_KEY');
@@ -36,7 +39,7 @@ putenv('INTRA_ACADEMIC_IDENTITY_AUDIT_KEY='.str_repeat('k',32));
 try {
     $ticketMaker=new ReflectionMethod(IntranetStudentIdentityWriter::class,'ticket');
     $now=1797000000;
-    $command=['general',17,'test-actor','12345678Z','old@example.test','00000000T','new@example.test','Correcció'];
+    $command=['general',17,'1234','test-actor','12345678Z','old@example.test','00000000T','new@example.test','Correcció','AUTHORIZED',str_repeat('f',64)];
     $token=$ticketMaker->invoke(null,'5',$now+60,$command);
     checkIdentity(IntranetStudentIdentityWriter::ticketMatches($token,'5',$command,$now),'valid ticket');
     checkIdentity(!IntranetStudentIdentityWriter::ticketMatches($token,'6',$command,$now),'stale revision');

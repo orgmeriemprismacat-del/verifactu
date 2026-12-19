@@ -54,7 +54,7 @@ function fixture(){
     inputs[0].val(future.dni);inputs[1].val(future.correu);inputs[2].val('correcció');
     let preview=()=>{check.click();return requests.at(-1);};
     const reply={ok:true,id:'17',scope:'general',can_save:true,blockers:[],proposed:future,ticket:'opaque'};
-    return {ctx,requests,refreshes,check,save,cancel,inputs,preview,reply};
+    return {ctx,requests,refreshes,check,save,cancel,inputs,preview,reply,status:made.find(e=>e.key.includes('role="status"'))};
 }
 {
     const f=fixture();
@@ -82,5 +82,13 @@ function fixture(){
     const f=fixture();f.preview().resolve(f.reply);f.save.click();
     f.requests.at(-1).resolve({ok:true,saved:true,id:'18',scope:'general',current:future});
     assert(f.ctx.personalEditor.conflict);assert.equal(f.refreshes.length,0);
+}
+{
+    const f=fixture();f.preview().resolve({...f.reply,pay_contact:'AUTHORIZED',requires_pay_otp:true});
+    assert.match(f.status.value,/contacte pagador autoritzat no canvia/);
+    f.preview().resolve({...f.reply,pay_contact:'REVOKED',requires_pay_otp:false});
+    assert.match(f.status.value,/continua revocat/);
+    f.preview().resolve({...f.reply,pay_contact:'ACADEMIC',requires_pay_otp:true});
+    assert.match(f.status.value,/tornar a verificar l’accés PAY/);
 }
 console.log('Identity UI: blocked preview, invalidated review, stale AJAX, single submit, reload/new DNI, uncertain result PASS');

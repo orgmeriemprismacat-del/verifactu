@@ -49,10 +49,40 @@ final class IntranetStudentIdentityWriter
         if ($db->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
             throw new RuntimeException('Esquema d’identitat no disponible', 503);
         }
+        self::assertConfiguredAuthority($db);
         $db->exec('SET NAMES utf8mb4');
         $db->exec('SET SESSION innodb_lock_wait_timeout=3');
         $db->exec('SET SESSION lock_wait_timeout=3');
         return $db;
+    }
+
+    /** A DSN named web_dev is not sufficient: the dedicated writer must
+     * point at the same primary as the existing WEB reader and INTRA ACL. */
+    private static function assertConfiguredAuthority(PDO $db): void
+    {
+        $primary = $db->query('SELECT @@server_uuid AS server_uuid, @@GLOBAL.read_only AS read_only,
+            @@GLOBAL.super_read_only AS super_read_only')->fetch(PDO::FETCH_ASSOC);
+        $uuid = $primary['server_uuid'] ?? null;
+        if (!is_string($uuid) || preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iD',$uuid)!==1
+            || (string)($primary['read_only']??'1')!=='0' || (string)($primary['super_read_only']??'1')!=='0') {
+            throw new RuntimeException('Autoritat d’identitat no disponible',503);
+        }
+        require_once __DIR__.'/LegacyConnexioWeb.php';
+        require_once __DIR__.'/ConnexioIntranet.php';
+        foreach ([[new LegacyConnexioWeb(),'web_dev'],[new ConnexioIntranet(),'intra_dev']] as [$reader,$schema]) {
+            try {
+                $reader->connectarBD();
+                if (!$reader->connexio instanceof mysqli) throw new RuntimeException('Autoritat de lectura no disponible',503);
+                $result=$reader->connexio->query('SELECT DATABASE() AS db, @@server_uuid AS server_uuid');
+                if (!$result instanceof mysqli_result) throw new RuntimeException('Autoritat de lectura no disponible',503);
+                try { $actual=$result->fetch_assoc(); } finally { $result->free(); }
+                if (($actual['db']??null)!==$schema || ($actual['server_uuid']??null)!==$uuid) {
+                    throw new RuntimeException('Les connexions d’identitat no comparteixen autoritat',503);
+                }
+            } finally {
+                if ($reader->connexio instanceof mysqli) $reader->desconectarBD();
+            }
+        }
     }
 
     private static function query(PDO $db, string $sql, array $params = []): PDOStatement
@@ -99,7 +129,7 @@ final class IntranetStudentIdentityWriter
             'pag_observacions','reclamat','forma_pagament','MOTIU_BAIXA','QUI_BAIXA'] as $column) {
             if (!array_key_exists($column, $row) || !self::blank($row[$column])) return false;
         }
-        return ($row['TIPUS_INSC'] ?? null) === 'I' && ($row['INSC CURS'] ?? null) === '0'
+        return ($row['TIPUS_INSC'] ?? null) === 'I' && in_array($row['INSC CURS']??null,$idpag==='0'?['0']:['0','1'],true)
             && ($row['PERENNE'] ?? null) === 'X'
             && array_key_exists('FACTURA_RELACIONADA', $row)
             && ($row['FACTURA_RELACIONADA'] === null || self::zero($row['FACTURA_RELACIONADA']));
@@ -132,7 +162,7 @@ final class IntranetStudentIdentityWriter
             && filter_var(getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')?:'0',FILTER_VALIDATE_BOOLEAN);
     }
 
-    private static function assertNoReferences(PDO $db, int $id, array $row, array $change): void
+    private static function assertNoReferences(PDO $db, int $id, array $row, array $change): array
     {
         $docs = [$row['DNI'], $change['dni']];
         $emails = [$row['CORREU'], $change['correu']];
@@ -150,9 +180,6 @@ final class IntranetStudentIdentityWriter
             ['web_dev','regal','USAT=? OR NIFC IN (?,?) OR MAILC IN (?,?)',[$id,...$docs,...$emails]],
             ['web_dev','recent_titulat','ID_INSC=?',[$id]],
             ['web_dev','intra_course_terms','enrollment_id=?',[$id]],
-            ['sif_dev','course_payer_event','enrollment_id=?',[$id]],
-            ['sif_dev','course_payer_v2','enrollment_id=?',[$id]],
-            ['sif_dev','enrollment_payment_flow_lock','SOURCE_ID=?',[(string)$id]],
             ['sif_dev','enrollment_fund_movement','ID_INSC_ORIGEN=? OR ID_INSC_DESTI=?',[$id,$id]],
             ['sif_dev','credit_balance','(HOLDER_TYPE IN (\'INSCRIPCIO\',\'ENROLLMENT\') AND HOLDER_ID=?)
                 OR (SOURCE_TYPE IN (\'INSCRIPCIO\',\'ENROLLMENT\') AND SOURCE_ID=?)',[(string)$id,(string)$id]],
@@ -178,8 +205,6 @@ final class IntranetStudentIdentityWriter
             $checks[]=['web_dev','respGrups','IDPAG=?',[$idpag]];
             $checks[]=['sif_dev','redsys_payment_intent','IDPAG=?',[$idpag]];
             $checks[]=['sif_dev','payment_transaction','IDPAG=?',[$idpag]];
-            $checks[]=['sif_dev','course_payer_event','idpag=?',[$idpag]];
-            $checks[]=['sif_dev','course_payer_v2','idpag=?',[$idpag]];
             $checks[]=['sif_dev','payment_link_source_block','IDPAG=?',[$idpag]];
             // Prior OTP and separately appointed contacts are not financial
             // allocations. Keep them intact, admit only exact CURS scope.
@@ -196,12 +221,101 @@ final class IntranetStudentIdentityWriter
                 $checks[]=['sif_dev',$table,'ID_INSC=?',[$id]];
             }
         }
+        // A coordination row is a persistent sentinel, NOT evidence of a
+        // payment. Take a shared locking read of the canonical PK (or gap)
+        // so an owner acquiring it FOR UPDATE must wait. Never insert it or
+        // consider its presence proof of a historical financial operation.
+        self::assertInnoDb($db,'sif_dev','enrollment_payment_flow_lock');
+        self::query($db,"SELECT SOURCE_ID FROM sif_dev.enrollment_payment_flow_lock
+            WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? FOR SHARE",[(string)$id])->fetchAll(PDO::FETCH_COLUMN);
         foreach ($checks as [$schema,$table,$where,$args]) {
             self::assertInnoDb($db,$schema,$table);
             if (self::query($db,"SELECT 1 FROM `$schema`.`$table` WHERE $where LIMIT 1 FOR SHARE",$args)->fetchColumn() !== false) {
                 throw new RuntimeException('Hi ha relacions d’identitat, de pagament o històriques que requereixen conciliació.',409);
             }
         }
+        // Preserve the academic / authorized payer split. Read and lock
+        // journals in the same RR transaction as the enrollment. No V2 job
+        // is resumed or edited; every applicable result is bound into the
+        // preview ticket so a payer change between review and save conflicts.
+        foreach (['course_payer_event','course_payer_v2','payment_access_contact'] as $table) {
+            self::assertInnoDb($db,'sif_dev',$table);
+        }
+        $where=$idpag==='0'?'enrollment_id=?':'(enrollment_id=? OR idpag=?)';
+        $args=$idpag==='0'?[$id]:[$id,$idpag];
+        $events=self::query($db,"SELECT seq,enrollment_id,idpag,kind,operation,authorization_uuid,request_key,entity_json,evidence_ref,pending_cents,actor,reason
+            FROM sif_dev.course_payer_event WHERE $where ORDER BY seq LIMIT 101 FOR SHARE",$args)->fetchAll(PDO::FETCH_ASSOC);
+        $jobs=self::query($db,"SELECT enrollment_id,idpag,authorization_uuid,request_key,profile_json,debt_cents,mail_state,directory_state,
+            digest,pending_cents,SHA2(CAST(mail_json AS BINARY),256) AS mail_fingerprint
+            FROM sif_dev.course_payer_v2 WHERE $where ORDER BY request_key LIMIT 101 FOR SHARE",$args)->fetchAll(PDO::FETCH_ASSOC);
+        $contacts=$idpag==='0'?[]:self::query($db,"SELECT SOURCE_TYPE,ID_INSC,IDPAG,UUID_AUTHORIZATION,STATUS,PAYER_EMAIL,EMAIL_SHA256,
+            PAYER_NAME,AUTHORIZED_BY,CREATED_AT,REVOKED_AT,REVOKED_BY
+            FROM sif_dev.payment_access_contact WHERE ID_INSC=? OR IDPAG=? ORDER BY UUID_AUTHORIZATION LIMIT 101 FOR SHARE",
+            [$id,$idpag])->fetchAll(PDO::FETCH_ASSOC);
+        return self::reviewPayerScope($id,$idpag,$documentChange,$contacts,$events,$jobs);
+    }
+
+    /** Explicit access-only profile, not a financial ownership decision.
+     * For DNI changes no V2 or LINK history is admitted. For academic email
+     * only, terminal V2 access and an independently authorized, unchanged
+     * recipient can coexist with the correction. Pending/unknown work,
+     * an assumption, fiscal proposal or inconsistent history is a conflict. */
+    public static function reviewPayerScope(int $id,string $idpag,bool $documentChange,array $contacts,array $events,array $jobs): array
+    {
+        $reject=static function(): never {
+            throw new RuntimeException('El pagador, l’enllaç o una gestió PAY requereixen conciliació abans de corregir la identitat.',409);
+        };
+        if (count($contacts)>100||count($events)>100||count($jobs)>100
+            || ($idpag==='0'&&($contacts!==[]||$events!==[]||$jobs!==[]))) $reject();
+        $active=null;$known=[];$jobMap=[];
+        foreach ($contacts as $c) {
+            $uuid=$c['UUID_AUTHORIZATION']??null;$email=$c['PAYER_EMAIL']??null;
+            if (($c['SOURCE_TYPE']??null)!=='CURS'||(string)($c['ID_INSC']??'')!==(string)$id
+                || (string)($c['IDPAG']??'')!==$idpag||!is_string($uuid)
+                || preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)!==1
+                || isset($known[$uuid])||!is_string($email)||!filter_var($email,FILTER_VALIDATE_EMAIL)
+                || ($c['EMAIL_SHA256']??null)!==hash('sha256',strtolower(trim($email)))
+                || !in_array($c['STATUS']??null,['ACTIVE','REVOKED'],true)) $reject();
+            $known[$uuid]=$c;
+            if ($c['STATUS']==='ACTIVE') { if ($active!==null) $reject(); $active=$uuid; }
+        }
+        if (($events!==[]||$jobs!==[])&&($documentChange||$active===null)) $reject();
+        foreach ($jobs as $j) {
+            $uuid=$j['authorization_uuid']??null;$key=$j['request_key']??null;
+            $profile=is_string($j['profile_json']??null)?json_decode($j['profile_json'],true,8):null;
+            if ((string)($j['enrollment_id']??'')!==(string)$id||(string)($j['idpag']??'')!==$idpag
+                || !is_string($uuid)||!isset($known[$uuid])||!is_string($key)||isset($jobMap[$key])
+                || preg_match('/^[a-f0-9]{32}$/D',$key)!==1
+                || !array_key_exists('debt_cents',$j)||$j['debt_cents']!==null
+                || !in_array($j['mail_state']??null,['NONE','SENT'],true)
+                || !in_array($j['directory_state']??null,['NONE','DONE'],true)
+                || !is_array($profile)||($profile['debt']??null)!==false||($profile['invoice']??null)!==false
+                || ($profile['release']??false)!==false||!is_string($profile['email']??null)
+                || !is_bool($profile['send']??null)||!is_bool($profile['sync']??null)||!is_bool($profile['rotate']??null)
+                || $j['mail_state']!==($profile['send']?'SENT':'NONE')
+                || $j['directory_state']!==($profile['sync']?'DONE':'NONE')
+                || hash('sha256',strtolower(trim($profile['email'])))!==$known[$uuid]['EMAIL_SHA256']) $reject();
+            $j['_rotate']=$profile['rotate'];$jobMap[$key]=$j;
+        }
+        $last=null;$rotated=[];
+        foreach ($events as $e) {
+            $uuid=$e['authorization_uuid']??null;$key=$e['request_key']??null;
+            if ((string)($e['enrollment_id']??'')!==(string)$id||(string)($e['idpag']??'')!==$idpag
+                || ($e['kind']??null)!=='LINK'||!in_array($e['operation']??null,['ROTATE','REVOKE'],true)
+                || !is_string($uuid)||!isset($known[$uuid])||!array_key_exists('entity_json',$e)||$e['entity_json']!==null
+                || !array_key_exists('evidence_ref',$e)||$e['evidence_ref']!==null) $reject();
+            if ($e['operation']==='ROTATE') {
+                if (!is_string($key)||!isset($jobMap[$key])||isset($rotated[$key])
+                    || $jobMap[$key]['authorization_uuid']!==$uuid||$jobMap[$key]['_rotate']!==true) $reject();
+                $rotated[$key]=true;
+            }
+            $last=$e;
+        }
+        foreach ($jobMap as $key=>$j) if ($j['_rotate']!==isset($rotated[$key])) $reject();
+        if ($last!==null&&($last['operation']!=='ROTATE'||$last['authorization_uuid']!==$active)) $reject();
+        if ($jobs!==[]&&!in_array($active,array_column($jobs,'authorization_uuid'),true)) $reject();
+        $mode=$idpag==='0'?'NONE':($active!==null?'AUTHORIZED':($contacts===[]?'ACADEMIC':'REVOKED'));
+        return ['mode'=>$mode,'fingerprint'=>hash('sha256',json_encode([$contacts,$events,$jobs],JSON_THROW_ON_ERROR))];
     }
 
     /** Actor and reason are bound to the reviewed, normalized values and
@@ -273,14 +387,15 @@ final class IntranetStudentIdentityWriter
                 throw new RuntimeException('Esquema documental pendent de validació',503);
             }
             $change = IntranetStudentIdentityEditor::validate($row,$expected,$proposed,$caps);
-            self::assertNoReferences($db,$id,$row,$change);
+            $payer=self::assertNoReferences($db,$id,$row,$change);
             $command = [$scope,$id,$row['IDPAG'],$actor,$expected['dni'],$expected['correu'],
-                $change['dni'],$change['correu'],$reason];
+                $change['dni'],$change['correu'],$reason,$payer['mode'],$payer['fingerprint']];
             if ($ticket===null) {
                 $issued = self::ticket($revision,time()+300,$command);
                 $db->rollBack(); // a preview never creates a durable change
                 return ['can_save'=>true,'ticket'=>$issued,'proposed'=>$change,'blockers'=>[],
-                    'requires_pay_otp'=>$row['IDPAG']!=='0'];
+                    'requires_pay_otp'=>in_array($payer['mode'],['ACADEMIC','AUTHORIZED'],true),
+                    'pay_contact'=>$payer['mode']];
             }
             if (!self::ticketMatches($ticket,$revision,$command,time())) {
                 throw new RuntimeException('La proposta ha caducat o les dades han canviat. Torna-la a revisar.',409);

@@ -1,0 +1,22 @@
+'use strict';
+// Static protection against scope expansion without a locked server decision.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const w=fs.readFileSync(path.join(__dirname,'../app/IntranetStudentIdentityWriter.php'),'utf8');
+const ui=fs.readFileSync(path.join(__dirname,'../public/js/alumnes-mostrar-alumne.js'),'utf8');
+assert(w.indexOf('self::assertConfiguredAuthority($db);')<w.indexOf('$db->beginTransaction()'));
+assert(w.includes('@@server_uuid')&&w.includes('@@GLOBAL.super_read_only')&&w.includes("[new LegacyConnexioWeb(),'web_dev'],[new ConnexioIntranet(),'intra_dev']"));
+assert(w.includes("($actual['server_uuid']??null)!==$uuid"));
+assert(!w.includes("['sif_dev','enrollment_payment_flow_lock','SOURCE_ID=?'"));
+assert(w.includes("WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? FOR SHARE"));
+assert(w.includes("$idpag==='0'?['0']:['0','1']"));
+assert(w.includes("($events!==[]||$jobs!==[])&&($documentChange||$active===null)"));
+assert(w.includes("['NONE','SENT']")&&w.includes("['NONE','DONE']"));
+assert(w.includes("$j['debt_cents']!==null")&&w.includes("($profile['invoice']??null)!==false")&&w.includes("($profile['debt']??null)!==false"));
+assert(w.includes("($e['kind']??null)!=='LINK'")&&w.includes("$last['authorization_uuid']!==$active"));
+assert(w.includes("$reason,$payer['mode'],$payer['fingerprint']")&&w.includes("'pay_contact'=>$payer['mode']"));
+assert(w.includes('WHERE $where ORDER BY seq LIMIT 101 FOR SHARE')&&w.includes('WHERE $where ORDER BY request_key LIMIT 101 FOR SHARE'));
+assert(w.includes("WHERE ID_INSC=? OR IDPAG=? ORDER BY UUID_AUTHORIZATION LIMIT 101 FOR SHARE"));
+assert(w.includes('payment_transaction')&&w.includes('redsys_payment_intent')&&w.includes('factura_linia')&&w.includes('uc130_membership'));
+assert(!/\b(?:UPDATE|INSERT INTO|DELETE FROM)\s+(?:`?sif_dev|`?intra_dev)/i.test(w));
+assert(ui.includes('El contacte pagador autoritzat no canvia')&&ui.includes('L’accés PAY continua revocat'));
+console.log('Identity payer scope: exact authority, persistent lock, access-only terminal history, ticket fingerprint and preserved contact PASS');

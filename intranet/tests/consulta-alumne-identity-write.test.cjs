@@ -17,7 +17,7 @@ assert(w.includes("AND IDPAG=?")&&w.includes('BINARY DNI=BINARY ?')&&w.includes(
 assert((w.match(/UPDATE inscripcions SET/g)||[]).length===1&&w.includes('UPDATE inscripcions SET DNI=?, CORREU=?'));
 assert(w.includes('FOR SHARE')&&w.includes("!== 'InnoDB'")&&w.includes("'intra_dev','uc130_membership'"));
 for(const name of ['payment_access_contact','payment_access_audit','payment_access_challenge','course_payer_event','course_payer_v2','fact_rels','factura_linia','commercial_operation','course_change_event','enrollment_payment_flow_lock','recent_titulat','regal','promocions','aobservacions'])assert(w.includes(name));
-assert(w.indexOf('self::assertNoReferences($db,$id,$row,$change)')<w.indexOf('UPDATE inscripcions SET'));
+assert(w.indexOf('$payer=self::assertNoReferences($db,$id,$row,$change)')<w.indexOf('UPDATE inscripcions SET'));
 assert(w.indexOf('self::ticketMatches($ticket,$revision,$command,time())')<w.indexOf('UPDATE inscripcions SET'));
 assert(w.includes('REVISION_OK')&&w.indexOf('INSERT INTO academic_identity_correction_audit')<w.indexOf('$db->commit()'));
 assert(w.includes('if ($db->inTransaction()) $db->rollBack()')&&w.includes('hash_hmac')&&w.includes('hash_equals'));

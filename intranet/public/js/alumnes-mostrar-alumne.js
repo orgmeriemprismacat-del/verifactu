@@ -876,8 +876,15 @@
                                 approved={command:$.extend({},command,{ticket:reply.ticket}),current:reply.proposed};
                                 reviewed.text('Document: '+reply.proposed.dni+' · Correu: '+(reply.proposed.correu||'—')).show();
                                 save.show();
+                                var payContactText={
+                                    AUTHORIZED:' El contacte pagador autoritzat no canvia. Haurà de tornar a verificar-se a PAY.',
+                                    ACADEMIC:' Caldrà tornar a verificar l’accés PAY i revisar les dades fiscals.',
+                                    REVOKED:' L’accés PAY continua revocat; la correcció no el reactiva.',
+                                    NONE:''
+                                };
                                 report('Proposta validada pel servidor. Confirma la correcció; caduca en cinc minuts.'
-                                    +(reply.requires_pay_otp===true?' Caldrà tornar a verificar l’accés PAY i revisar les dades fiscals.':''));
+                                    +(Object.prototype.hasOwnProperty.call(payContactText,reply.pay_contact)
+                                        ?payContactText[reply.pay_contact]:(reply.requires_pay_otp===true?payContactText.ACADEMIC:'')));
                                 return;
                             }
                             var labels={DOCUMENT_DESTI_EXISTENT:'El document ja consta en una altra matrícula.',
