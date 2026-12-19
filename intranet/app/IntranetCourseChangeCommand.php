@@ -8,6 +8,7 @@ require_once __DIR__.'/IntranetPaidCourseChangePreparation.php';
 require_once __DIR__.'/IntranetCourseChangePreparationEvidence.php';
 require_once __DIR__.'/IntranetCourseChangeUnpaidCompletion.php';
 require_once __DIR__.'/IntranetCourseChangeNoticeData.php';
+require_once __DIR__.'/IntranetCourseChangeSmtp.php';
 require_once __DIR__.'/IntranetCourseChangePaidTerminal.php';
 
 /** #2007 operator intent, not an authorization to move money. The private
@@ -329,7 +330,7 @@ final class IntranetCourseChangeCommand
         if (($amounts['paid']??null)===0) {
             if (($job['phase']??null)==='COMPLETE') return;
             if (($job['phase']??null)==='UNPAID_MOODLE_ACKNOWLEDGED') {
-                foreach (['unpaidFence','openUnpaidNoticeWeb','unpaidTransport'] as $name)
+                foreach (['unpaidFence','openUnpaidNoticeWeb'] as $name)
                     if (!(($providers[$name]??null) instanceof Closure)) return;
                 $called=false;$result=null;
                 $connection=(string)(self::one($db,'SELECT CONNECTION_ID() AS id',[])['id']??'');
@@ -337,7 +338,7 @@ final class IntranetCourseChangeCommand
                 require_once __DIR__.'/SifInternalApiClient.php';
                 require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
                 $roles=IntranetPaymentLinkAuthorization::signedRolesFor($user);
-                $out=$providers['unpaidFence']($request,function()use($request,$providers,$id,$dni,$input,$d,$roles,$connection,&$called,&$result):array {
+                $out=$providers['unpaidFence']($request,function()use($request,$providers,$id,$dni,$input,$d,$roles,$connection,$user,&$called,&$result):array {
                     self::check(!$called);$called=true;
                     // Only re-read Moodle if a notice batch still needs delivery.
                     // A terminal receipt already proves the original ACK scope.
@@ -349,9 +350,17 @@ final class IntranetCourseChangeCommand
                     };
                     $db=$providers['openUnpaidNoticeWeb']();
                     self::check($db instanceof PDO);
+                    $smtp=null;
+                    $openSmtp=static function()use(&$smtp,$db,$user):IntranetCourseChangeSmtp {
+                        return $smtp??=IntranetCourseChangeSmtp::open($db,$user);
+                    };
                     return $result=IntranetCourseChangePreparationEvidence::withApproval($request,
                         static fn(Closure $read,array $record):array=>IntranetCourseChangeUnpaidCompletion::finish($db,$request,$read,
-                            static fn(array $context,array $original):array=>IntranetCourseChangeNoticeData::read($db,$context,$original),
+                            static function(array $context,array $original)use($db,$openSmtp):array {
+                                $fields=IntranetCourseChangeNoticeData::read($db,$context,$original);
+                                if ($fields['recipients']!==[]) $openSmtp()->assertRecipients($fields['recipients']);
+                                return $fields;
+                            },
                             static function(string $event,int $destination,int $idpag,string $email,int $due)use($request,$read,$record,$roles,$connection):string {
                                 $read(); // same publisher lock, current independent signature
                                 return (new SifInternalApiClient())->unpaidTransitionalCourseChangeInvitation(
@@ -359,8 +368,8 @@ final class IntranetCourseChangeCommand
                                     'input_hash'=>$request['input_hash'],'command_connection'=>$connection,'approval'=>$record,
                                     'payment'=>['event'=>$event,'destination'=>$destination,'idpag'=>$idpag,'due_cents'=>$due,
                                         'recipient_sha256'=>hash('sha256',strtolower(trim($email)))]]);
-                            },$providers['unpaidTransport'],
-                            $providers['unpaidLookupReceipt']??null,$recheck));
+                            },static fn(string $id,string $manifest,array $job,string $natural):string=>$openSmtp()->send($id,$manifest,$job,$natural),
+                            static fn(string $id,string $manifest):array=>$openSmtp()->lookup($id,$manifest),$recheck));
                 });
                 self::check($called&&$result!==null&&$out===$result);
                 return;
