@@ -86,10 +86,10 @@ function project(c) {
     check([r,a,f,b,c.age_days].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=999999999999));
     const g=groups.get(c.state), due=a-f;
     check(r>=a && due>=0);
-    check(({AUTHORIZED:due>0&&!f&&b===due,IN_PROGRESS:due>0&&!f&&b===due,
-        PARTIAL:f>0&&due>0&&b===due,REQUESTED:r>0&&!a&&!b,DECISION_REQUIRED:!a&&b>0,
+    check(({AUTHORIZED:due>0&&!f&&b>=due&&b<=r,IN_PROGRESS:due>0&&!f&&b>=due&&b<=r,
+        PARTIAL:f>0&&due>0&&b>=due&&b<=r-f,REQUESTED:r>0&&!a&&!b,DECISION_REQUIRED:!due&&b>0&&(!f||b<=r-f),
         FISCAL_REVIEW:!r&&!a&&!f&&!b,REVIEW:b>=due&&(r>0||b>0),COMPLETED:a>0&&!due&&!b,CANCELLED:!a&&!f&&!b})[c.state]);
-    // REVIEW may contain a hold greater than the authorized obligation.
+    // A partial authorization or a review may hold more than the authorized obligation.
     // Never count the same cents in both indicators.
     const undecided = c.state==='REQUESTED' ? r : b-due;
     const value = g===2 ? undecided : g===4 ? f : g===5 ? r : due;
@@ -103,7 +103,7 @@ let cases;
 try { cases=source.map(project); } catch { return; }
 let page=6, offset=0, lastFilter=null;
 const group = i => cases.filter(c=>i===6 ? c.g<4 : i===7 ? [0,1,3].includes(c.g)&&c.due>0 :
-    i===2 ? c.g===2 || (c.g===3 && c.undecided>0) : c.g===i);
+    i===2 ? c.g===2 || (c.g<4 && c.undecided>0) : c.g===i);
 const amountFor = (c,i) => i===2 ? c.undecided : i===7 ? c.due : i===6 ? c.due+c.undecided : c.value;
 const sum = (list,i) => list.reduce((n,c)=>n+amountFor(c,i),0);
 function choice(i,card) {
@@ -133,7 +133,7 @@ function draw() {
     $('rows').innerHTML=list.slice(offset,offset+size).map(c=>`<tr data-row="${cases.indexOf(c)}"><td><button class="link">${esc(c.student)}</button>
         <small>${esc(c.course_code)} · ${esc(c.course)}</small><small>${esc(c.reference)} · ${esc(c.origin)}</small></td>
         <td>${badge(c)}${c.confirmed_cents>0&&c.g!==4?'<small>'+eur(c.confirmed_cents)+' retornats</small>':''}
-        ${c.g===3&&c.undecided>0?'<small>'+eur(c.undecided)+' reservats per decidir</small>':''}
+        ${c.g<4&&c.g!==2&&c.undecided>0?'<small>'+eur(c.undecided)+' reservats per decidir</small>':''}
         ${c.fiscal_status==='PENDING_REVIEW'?'<small>Revisió fiscal pendent</small>':''}
         ${projectionLabels[c.projection_status]&&c.projection_status!=='ACKNOWLEDGED'?'<small>'+projectionLabels[c.projection_status]+'</small>':''}</td>
         <td>${c.age_days} ${c.age_days===1?'dia':'dies'}</td><td><b>${eur(amountFor(c,page))}</b>　›</td></tr>`).join('');
@@ -181,7 +181,8 @@ const canLink=c=>editable && !staleCases.has(c.case_id) && $('inbox').dataset.re
 function payment(c) {
     const charges=c.charges.map(p=>'<div class="line">'+esc(p.method)+' · '+esc(p.reference)+(p.date?' · '+esc(p.date):'')+' · '+esc(p.owner)+' · '+eur(p.cents)+'</div>').join('');
     const context='<h3>Cobrament original</h3>'+(charges||'Atribució pendent de revisió')+
-        '<div class="hint">Import reservat · '+eur(c.reserved_cents)+'</div>';
+        '<div class="hint">Import reservat · '+eur(c.reserved_cents)+'</div>'+
+        (c.undecided>0&&c.state!=='REQUESTED'?'<div class="hint">Pendent de decidir · '+eur(c.undecided)+' (es manté reservat)</div>':'');
     if (c.g>=2 || !charges) return context;
     return `<div class="cols"><div><div class="panel"><h3>${glyph.Wallet}Import retornat</h3>
         <div class="choose"><button id="total">Total pendent</button><button id="partial">Parcial</button></div>
@@ -358,8 +359,8 @@ function splitDecision(panel,c,submit) {
         const total=selected.reduce((a,b)=>a+b,0);
         const valid=selected.every((v,i)=>v>=0&&v<=lots[i].cents)&&total>0&&total<c.reserved_cents;
         if(submit) submit.disabled=!valid;
-        $('splitInfo').textContent=valid?'A retornar · '+eur(total)+' · A conservar · '+
-            eur(c.reserved_cents-total)+' a les inscripcions d’origen.':'Introdueix un import parcial dins dels límits de cada cobrament.';
+        $('splitInfo').textContent=valid?'A autoritzar per retornar · '+eur(total)+' · Pendent de decidir · '+
+            eur(c.reserved_cents-total)+' (continua reservat en aquest expedient).':'Introdueix un import parcial dins dels límits de cada cobrament.';
         return valid?selected:null;
     }
     inputs.forEach(input=>input.oninput=update);
@@ -370,10 +371,10 @@ function facts(c){
     const who=action=>c.history.find(h=>h.action===action)?.actor;
     const parts=[
         ['Edició anul·lada',c.cancelled_edition],['Data de baixa',c.cancellation_date],
-        ['Resolució econòmica',c.state==='COMPLETED'?'Retorn autoritzat completat':c.state==='PARTIAL'?'Retorn parcial acreditat; resta pendent':c.state==='FISCAL_REVIEW'?'Sense import a retornar':({CHANGE_PENDING:'Canvi pendent de confirmar i conciliar',RETAINED:'Diners conservats',PARTIAL_REFUND_AUTHORIZED:'Devolució parcial autoritzada',REFUND_AUTHORIZED:'Devolució autoritzada'})[c.resolution]||(c.origin==='Anul·lació de curs'?'Pendent de decidir':null)],
+        ['Resolució econòmica',c.state==='COMPLETED'?'Retorn autoritzat completat':c.state==='PARTIAL'?'Retorn parcial acreditat; resta pendent':c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0?'Retorn autoritzat acreditat; resta pendent de decidir':c.state==='FISCAL_REVIEW'?'Sense import a retornar':({CHANGE_PENDING:'Canvi pendent de confirmar i conciliar',RETAINED:'Diners conservats',PARTIAL_REFUND_AUTHORIZED:'Devolució parcial autoritzada',REFUND_AUTHORIZED:'Devolució autoritzada'})[c.resolution]||(c.origin==='Anul·lació de curs'?'Pendent de decidir':null)],
         ['Estat fiscal',({PENDING_REVIEW:'Pendent de revisió fiscal',NOT_REQUIRED:'Sense revisió necessària segons la font acreditada'})[c.fiscal_status]],
         ['Convocatòria',c.session_label],['Sol·licitat per',c.requester||who('decision')],
-        ['Autoritzat per',who('authorize')||who('authorized')||who('split')],
+        ['Autoritzat per',c.history.find(h=>['authorize','authorize_partial','authorized','split'].includes(h.action))?.actor],
         ['Registrat per',who('COMPLETED')||who('PARTIAL')],
         ['Projecció WEB',projectionLabels[c.projection_status]],
         ['Pagador',c.payer],['Beneficiari',c.beneficiary],
@@ -394,11 +395,12 @@ function bindWorkflow(c) {
         if (c.state==='REVIEW' && c.can_resolve===true) commands.push(['resolve','Resoldre la incidència']);
     }
     if (c.decide===true && c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING') {
-        commands.push(['retain',c.retention_preview_only?'Consultar la conservació dels diners':'Conservar els diners'],['authorize','Autoritzar el retorn pendent']);
-        if(c.origin==='Anul·lació de curs') commands.push(['change_pending','Marcar canvi de curs pendent']);
+        if(c.confirmed_cents===0||c.retention_preview_only) commands.push(['retain',c.retention_preview_only?'Consultar la conservació dels diners':'Conservar els diners']);
+        commands.push(['authorize','Autoritzar el retorn pendent']);
+        if(c.origin==='Anul·lació de curs'&&c.confirmed_cents===0) commands.push(['change_pending','Marcar canvi de curs pendent']);
     }
-    if(c.decide && c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING' && c.decision_lots?.length>0 && c.decision_lots.length<=100)
-        commands.push(['split',c.retention_preview_only?'Calcular una devolució parcial':'Autoritzar una devolució parcial']);
+    if(c.decide && c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING' && c.reserved_cents>1 && c.decision_lots?.length>0 && c.decision_lots.length<=100)
+        commands.push(['authorize_partial','Autoritzar una devolució parcial']);
     if(c.manage && c.g<3 && c.state!=='REQUESTED') commands.push(['note','Afegir observació']);
     if (!commands.length) return;
     const options=document.createElement('div');
@@ -412,13 +414,11 @@ function bindWorkflow(c) {
         if(action==='incident') button.className='red';
         options.append(button);
         button.onclick=()=>{
-            if(c.retention_preview_only && ['retain','split'].includes(action)){
+            if(c.retention_preview_only && action==='retain'){
                 options.hidden=true;
                 panel.innerHTML='<div class="hint">Només simulació. Els '+eur(c.reserved_cents)+
                     ' continuen reservats fins que es verifiqui l’import que cal conservar a origen.</div>'+
-                    (action==='split'?'<div id="allocation"></div><p id="splitInfo" class="hint" role="status"></p>':'')+
                     '<button id="backCase">Tornar</button>';
-                if(action==='split') splitDecision(panel,c,null);
                 $('backCase').onclick=()=>{panel.textContent='';options.hidden=false;};
                 return;
             }
@@ -427,22 +427,22 @@ function bindWorkflow(c) {
                 resolve:'La reserva continua vigent. Comprova que el retorn no s’hagi fet abans de tornar-lo a tramitar.',
                 retain:'Es tancarà la decisió i s’alliberarà la reserva. Els diners quedaran a la inscripció.',
                 authorize:'S’autoritzarà el retorn de '+eur(c.reserved_cents)+'. No es farà cap moviment bancari.',
-                split:'La resta es conservarà a origen. Aquesta decisió no executa cap retorn.',
+                authorize_partial:'Només s’autoritzarà l’import indicat. La resta seguirà reservada i pendent de decidir en aquest expedient. No es farà cap moviment bancari. Quan s’acrediti el retorn autoritzat, es podrà decidir sobre la resta.',
                 change_pending:'Es mantindrà l’expedient obert i la reserva intacta. El canvi s’ha de confirmar i conciliar al circuit habitual.',
                 note:'L’observació es desarà a l’historial intern.',
                 start:'El retorn quedarà en tramitació i l’import continuarà reservat.'
             };
-            const needsAgreement=['Anul·lació de curs','Baixa'].includes(c.origin)&&['retain','split'].includes(action);
+            const needsAgreement=['Anul·lació de curs','Baixa'].includes(c.origin)&&action==='retain';
             panel.innerHTML='<div class="hint">'+messages[action]+'</div>'+
                 (needsAgreement?'<label>Referència de l’acord acreditat<input id="agreement" maxlength="160" required></label>':'')+
-                (action==='split'?'<div id="allocation"></div><p id="splitInfo" class="hint" role="status"></p>':'')+
+                (action==='authorize_partial'?'<div id="allocation"></div><p id="splitInfo" class="hint" role="status"></p>':'')+
                 (action==='incident'?'<label>Motiu<select id="issueKind"><option value="">Selecciona el motiu</option><option>Redsys</option><option>Transferència</option><option>Titularitat</option><option>Altres</option></select></label>':'')+
                 (action==='start'?'':'<label>Explica el motiu<textarea maxlength="900" id="reason"></textarea></label>')+
                 '<div class="row"><button id="submitCase" class="primary">Confirmar</button><button id="backCase">Cancel·lar</button></div><p role="alert" id="feedback"></p>';
             options.hidden=true;
             $('backCase').onclick=()=>{panel.textContent='';options.hidden=false;};
             const submit=$('submitCase'), feedback=$('feedback');
-            const split=action==='split'?splitDecision(panel,c,submit):null;
+            const split=action==='authorize_partial'?splitDecision(panel,c,submit):null;
             if(split) $('reason').maxLength=850;
             submit.onclick=async()=>{
                 const selected=split?split():[];
@@ -500,7 +500,7 @@ function openCase(c) {
         <div class="box stats"><div><small>Import del cas</small><b>${eur(c.requested_cents)}</b></div>
         <div><small>Retornat</small><b>${eur(c.confirmed_cents)}</b></div>
         <div><small>${c.resolution==='CHANGE_PENDING'?'Reservat per al canvi':c.g===2?'Per decidir':c.g===5?'Import resolt':'Per retornar'}</small><b>${eur(c.g===2||c.g===5?c.value:c.due)}</b></div></div>
-        ${c.g===3&&c.undecided>0?'<p class="hint">'+eur(c.undecided)+' addicionals reservats per decidir. No són un retorn autoritzat.</p>':''}
+        ${c.g<4&&c.g!==2&&c.undecided>0?'<p class="hint">'+eur(c.undecided)+' addicionals reservats per decidir. No són un retorn autoritzat.</p>':''}
         <div data-panel><div id="workflow"></div>${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel circuit habitual de canvi de curs; no es pot tancar des d’aquesta pantalla.</p>':''}${facts(c)}${payment(c)}</div>
         <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div>${c.fiscal_status==='PENDING_REVIEW'?'<p class="hint">Cal revisar els documents al circuit fiscal autoritzat. Aquesta pantalla no emet rectificatives.</p>':''}<table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
         <div data-panel hidden>${log||'Sense anotacions visibles'}</div></div>

@@ -73,7 +73,7 @@ final class PendingRefundIncidentNotice
         $url='https://intranet-dev.prisma.cat/gestio/devolucions/#cas/'.rawurlencode($event['case_id']);
         $text="Hola,\n\nS’ha comunicat una incidència en una devolució pendent.\n\n"
             ."Expedient: $ref\nAlumne: ".$data['student']."\nCurs: ".$data['course']
-            ."\nImport pendent: $amount\nComunicada per: ".$event['actor_name']
+            ."\nImport reservat: $amount\nComunicada per: ".$event['actor_name']
             ."\nData: ".$event['created_at']."\n\nMotiu i observacions\n".$event['reason']
             ."\n\nL’import continua reservat. Consulta l’expedient a la intranet.\n";
         $subject='PrisMa · Incidència en una devolució · '.$ref;

@@ -268,6 +268,33 @@ try {
     $db->exec('ROLLBACK TO SAVEPOINT unlinked_discovery_fixture');
     $db->exec('RELEASE SAVEPOINT unlinked_discovery_fixture');
     expect044($q->unlinkedRegistrationCandidates($id,$actor)===[]);
+    // V5.3 decision: no release, no new payment, exact authorization caps.
+    $db->exec('SAVEPOINT before_pending_partial');
+    reject044(fn()=>$q->transition($actor.'-other','Fixture',$id,1,'authorize_partial','test',[3500]));
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'authorize_partial','test',[10000]));
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'authorize_partial','test',[0]));
+    $q->transition($actor,'Fixture',$id,1,'authorize_partial','test',[3500]);
+    $q->transition($actor,'Fixture',$id,1,'authorize_partial','test',[3500]); // exact committed replay
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'authorize_partial','test',[3501]));
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,2,'authorize','test'));
+    $mixed=$q->inbox($actor)[0];
+    expect044($mixed['state']==='AUTHORIZED' && $mixed['authorized_cents']===3500
+        && $mixed['reserved_cents']===10000 && $mixed['confirmed_cents']===0
+        && count($mixed['history'])===2 && $mixed['history'][0]['action']==='authorize_partial');
+    expect044($q->reservations(10001234)===[$lot=>10000]);
+    $snapshotFull=fn()=>['ledger_cents'=>10000,'web_cents'=>10000,'protected_cents'=>0,
+        'receipts_verified'=>true,'owner_verified'=>true,'eligible_lots'=>[$lot=>10000]];
+    $view=$q->lockedAvailability(10001234,$snapshotFull);
+    expect044($view['available_cents']===0);
+    reject044(fn()=>$q->assertAvailableDebit(10001234,[$lot=>1],$snapshotFull));
+    $cap=\Prisma\Sif\Service\RefundRegistrationPendingReservation::lock($db,'FAC044:'.$id,$actor,
+        ['amount'=>'35.00','parts'=>[['source_enrollment_id'=>10001234]]]);
+    expect044($cap['caps']===[10001234=>[$lot=>3500]]);
+    $q->transition($actor,'Fixture',$id,2,'incident','test');
+    $q->transition($actor,'Fixture',$id,3,'resolve','test');
+    expect044($q->inbox($actor)[0]['state']==='IN_PROGRESS' && $q->reservations(10001234)===[$lot=>10000]);
+    $db->exec('ROLLBACK TO SAVEPOINT before_pending_partial');
+    $db->exec('RELEASE SAVEPOINT before_pending_partial');
     $db->exec('SAVEPOINT before_split');
     reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'split','test',[3500]));
     reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3500]));

@@ -29,6 +29,13 @@ $partial=IntranetEnrollmentRefundSummary::project([['state'=>'PARTIAL','confirme
 if ($partial['pending_return']!==600 || $partial['pending_decision']!==null || $partial['confirmed']!==400) {
     throw new RuntimeException('Partial return projection');
 }
+$mixed=IntranetEnrollmentRefundSummary::project([['authorized_cents'=>350]+$case],[42=>true],'TEST')[0];
+if ($mixed['pending_return']!==350 || $mixed['pending_decision']!==650 || $mixed['reserved']!==1000)
+    throw new RuntimeException('Partial authorization released undecided money');
+$reopened=IntranetEnrollmentRefundSummary::project([['state'=>'DECISION_REQUIRED','authorized_cents'=>350,
+    'confirmed_cents'=>350,'reserved_cents'=>650]+$case],[42=>true],'TEST')[0];
+if (!$reopened['open'] || $reopened['pending_decision']!==650 || $reopened['pending_return']!==0 || $reopened['confirmed']!==350)
+    throw new RuntimeException('Remaining decision lost after settlement');
 $fiscal=IntranetEnrollmentRefundSummary::project([['state'=>'FISCAL_REVIEW','requested_cents'=>0,
     'authorized_cents'=>0,'confirmed_cents'=>0,'reserved_cents'=>0]+$case],[42=>true],'TEST')[0];
 if (!$fiscal['open'] || $fiscal['label']!=='Revisió fiscal pendent' || $fiscal['pending_return']!==0

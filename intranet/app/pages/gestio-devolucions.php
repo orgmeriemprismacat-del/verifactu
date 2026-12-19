@@ -148,7 +148,7 @@ try {
             echo $bytes;
             exit;
         }
-        if (!is_array($cmd) || !in_array($cmd['action']??null,['start','incident','resolve','authorize','retain','split','note','change_pending'],true)
+        if (!is_array($cmd) || !in_array($cmd['action']??null,['start','incident','resolve','authorize','authorize_partial','retain','split','note','change_pending'],true)
             || !is_int($cmd['version']??null) || !is_string($cmd['case_id']??null) || !is_string($cmd['reason']??null)) {
             throw new RuntimeException('Invalid command',409);
         }

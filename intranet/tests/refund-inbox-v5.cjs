@@ -150,28 +150,25 @@ const test=async()=>{
  await new Promise(resolve=>setTimeout(resolve,80));
  el('menu').querySelector('[data-page="2"]').click();
  el('rows').querySelector('button').click();
- document.querySelector('[data-command=split]').click();
- if(el('submitCase')){
- check(el('submitCase').disabled);
+ document.querySelector('[data-command=authorize_partial]').click();
+ check(el('submitCase').disabled && !el('agreement'));
  el('allocation0').value='61';el('allocation0').oninput();check(el('submitCase').disabled);
- el('allocation0').value='35';el('allocation0').oninput();check(el('splitInfo').textContent.includes('65,00'));
- sent=null;el('submitCase').click();check(!sent);
- el('reason').value='Retorn acordat';await el('submitCase').onclick();
- check(!sent && el('agreement'));
- el('agreement').value='FIXTURE-A-1';await el('submitCase').onclick();
- check(JSON.parse(sent.body).selected.join(',')==='3500,0'
-   && JSON.parse(sent.body).reason==='Acord acreditat: FIXTURE-A-1 · Justificació: Retorn acordat');
- }else{
- check(!el('submitCase') && !el('agreement'));
- el('allocation0').value='61';el('allocation0').oninput();check(el('splitInfo').textContent.includes('límits'));
- el('allocation0').value='35';el('allocation0').oninput();check(el('splitInfo').textContent.includes('65,00'));
+ el('allocation0').value='35';el('allocation0').oninput();
+ check(el('splitInfo').textContent.includes('65,00') && el('splitInfo').textContent.includes('continua reservat'));
  el('backCase').click();
  document.querySelector('[data-command=retain]').click();
- check(!el('submitCase') && el('workflow').textContent.includes('continuen reservats'));
+ if(!el('agreement'))check(!el('submitCase') && el('workflow').textContent.includes('continuen reservats'));
  el('backCase').click();
  document.querySelector('[data-command=authorize]').click();
  check(el('submitCase') && el('reason'));
- }
+ el('backCase').click();
+ document.querySelector('[data-command=authorize_partial]').click();
+ el('allocation0').value='35';el('allocation0').oninput();
+ sent=null;el('submitCase').click();check(!sent);
+ el('reason').value='Retorn acordat';await el('submitCase').onclick();
+ check(JSON.parse(sent.body).action==='authorize_partial'
+   && JSON.parse(sent.body).selected.join(',')==='3500,0'
+   && JSON.parse(sent.body).reason==='Retorn acordat');
  el('modal').close();
  await new Promise(resolve=>setTimeout(resolve,80));
  location.hash='#cas/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

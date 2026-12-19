@@ -13,6 +13,13 @@ foreach ([
     ['REVIEW','resolve',0,'IN_PROGRESS'],
     ['DECISION_REQUIRED','retain',0,'CANCELLED'],
     ['DECISION_REQUIRED','authorize',0,'AUTHORIZED'],
+    ['DECISION_REQUIRED','authorize_partial',0,'AUTHORIZED'],
+    ['DECISION_REQUIRED','authorize_partial',3500,'PARTIAL'],
+    ['DECISION_REQUIRED','authorize',3500,'PARTIAL'],
+    ['DECISION_REQUIRED','retain',3500,null],
+    ['DECISION_REQUIRED','change_pending',3500,null],
+    ['DECISION_REQUIRED','split',3500,null],
+    ['AUTHORIZED','authorize_partial',0,null],
     ['DECISION_REQUIRED','change_pending',0,'DECISION_REQUIRED'],
     ['FISCAL_REVIEW','authorize',0,null],
     ['FISCAL_REVIEW','retain',0,null],
@@ -50,3 +57,12 @@ if (PendingRefundCases::validCourseCancellationDisplay(['cancellation_date'=>'20
 if (!PendingRefundCases::hasAgreementReference('Acord acreditat: A-1 · Justificació: acceptació documentada')
     || PendingRefundCases::hasAgreementReference('Acord acreditat:  · Justificació: motiu')
     || PendingRefundCases::hasAgreementReference('Acord acreditat: A-1 · Justificació: ')) throw new RuntimeException('Agreement reference and reason required');
+
+// Receipt ceiling must be the current authorization, not the held amount.
+$row=['state'=>'AUTHORIZED','version'=>2,'authorized_cents'=>3500,'confirmed_cents'=>0,'reserved_cents'=>10000];
+PendingRefundCases::assertOpenReceiptContext($row,['version'=>2,'cents'=>3500]);
+foreach ([['version'=>2,'cents'=>3501],['version'=>2,'cents'=>10000],['version'=>1,'cents'=>3500]] as $cmd) {
+    try { PendingRefundCases::assertOpenReceiptContext($row,$cmd); }
+    catch (DomainException) { continue; }
+    throw new RuntimeException('Invalid receipt admitted');
+}

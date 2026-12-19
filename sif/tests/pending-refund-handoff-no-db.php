@@ -39,6 +39,7 @@ $bad=[
     [$handoff,6,[$events[1]]],
     [$handoff,6,[['version'=>6,'action_name'=>'note'],$events[1]]],
     [$handoff,5,[['version'=>5,'action_name'=>'split']]],
+    [$handoff,5,[['version'=>5,'action_name'=>'authorize_partial']]],
     [$handoff,5,[['version'=>5,'action_name'=>'PARTIAL']]],
     [['reserved_selection'=>[124=>[$lot=>3500]]]+$handoff,4,[]],
     [['reserved_selection'=>[123=>[$lot=>3499]]]+$handoff,4,[]],
@@ -55,7 +56,7 @@ echo "PASS FAC044 immutable settlement handoff\n";
 
 
 // Replay only the original approval, including after a full settlement or later partial.
-$open=['version'=>'4','state'=>'AUTHORIZED','reserved_cents'=>'3500'];
+$open=['version'=>'4','state'=>'AUTHORIZED','authorized_cents'=>'3500','confirmed_cents'=>'0','reserved_cents'=>'10000'];
 Cases::assertOpenReceiptContext($open,['version'=>4,'cents'=>3500]);
 foreach ([['version'=>3,'cents'=>3500],['version'=>4,'cents'=>3501],['version'=>4,'cents'=>0]] as $command) {
     try { Cases::assertOpenReceiptContext($open,$command); }

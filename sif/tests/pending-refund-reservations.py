@@ -76,3 +76,40 @@ assert db.execute("SELECT reserved_cents FROM pending_refund_lot WHERE case_id='
 db.commit()
 assert db.execute("SELECT state,authorized_cents,reserved_cents,version FROM pending_refund_case WHERE case_id='D'").fetchone()==('AUTHORIZED',600,600,2)
 print('PASS FAC044 decision CAS, foreign lot and rollback')
+
+# V5.3: exercise only SQL persistence and authorization-event selection.
+# Synthetic events do not attest a UC028 return or WEB ACK.
+import json
+latest = "SELECT action_name,allocation_json" + source.split(
+    '$q=$db->prepare("SELECT action_name,allocation_json', 1)[1].split('");', 1)[0].removesuffix(' FOR UPDATE')
+db.executescript("""
+CREATE TABLE pending_refund_event(case_id,version,action_name,allocation_json,PRIMARY KEY(case_id,version));
+INSERT INTO pending_refund_case VALUES ('E','DECISION_REQUIRED',0,10000,1,0,'{}');
+INSERT INTO pending_refund_lot VALUES ('E',3,'a',6000),('E',3,'b',4000);
+INSERT INTO pending_refund_event VALUES ('E',1,'decision',NULL);
+""")
+proof = dict(schema='FAC044_PARTIAL_AUTH_V1', authorized_cents=3500, undecided_cents=6500,
+             lots=[dict(enrollment_id=3, lot_uuid='a', before_cents=6000, authorized_cents=3500, undecided_cents=2500),
+                   dict(enrollment_id=3, lot_uuid='b', before_cents=4000, authorized_cents=0, undecided_cents=4000)])
+db.execute('BEGIN')
+assert db.execute(decision_cas,('AUTHORIZED',3500,10000,'{}','E',1,'DECISION_REQUIRED',0,0,10000)).rowcount==1
+db.execute("INSERT INTO pending_refund_event VALUES ('E',2,'authorize_partial',?)",(json.dumps(proof),))
+assert db.execute(held,(3,)).fetchall()==[('a',6000),('b',4000)]
+assert json.loads(db.execute(latest,('E',2)).fetchone()[1])==proof
+db.rollback()
+assert db.execute(latest,('E',2)).fetchone() is None
+assert db.execute(held,(3,)).fetchall()==[('a',6000),('b',4000)]
+assert db.execute(decision_cas,('AUTHORIZED',3500,10000,'{}','E',1,'DECISION_REQUIRED',0,0,10000)).rowcount==1
+db.execute("INSERT INTO pending_refund_event VALUES ('E',2,'authorize_partial',?)",(json.dumps(proof),))
+assert db.execute(reduce,(2500,'E',3,'a',6000)).rowcount==1
+assert db.execute(case_cas,('DECISION_REQUIRED',3500,6500,3,'E',2,10000,0)).rowcount==1
+db.execute("INSERT INTO pending_refund_event VALUES ('E',3,'PARTIAL',NULL)")
+assert db.execute(held,(3,)).fetchall()==[('a',2500),('b',4000)]
+assert json.loads(db.execute(latest,('E',3)).fetchone()[1])==proof
+assert db.execute(decision_cas,('PARTIAL',10000,6500,'{}','E',3,'DECISION_REQUIRED',3500,3500,6500)).rowcount==1
+db.execute("INSERT INTO pending_refund_event VALUES ('E',4,'authorize',NULL)")
+assert db.execute(latest,('E',4)).fetchone()==('authorize',None)
+assert json.loads(db.execute(latest,('E',3)).fetchone()[1])==proof
+assert db.execute(held,(3,)).fetchall()==[('a',2500),('b',4000)]
+db.rollback()
+print('PASS FAC044 V5.3 hold, settlement CAS, next authorization and immutable event selector (SQL only)')

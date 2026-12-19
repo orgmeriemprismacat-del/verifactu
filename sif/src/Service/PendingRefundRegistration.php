@@ -391,11 +391,11 @@ final class PendingRefundRegistration
             // The public bridge lacks the shared owner. Preserve verification
             // and existing-receipt recovery without issuing a confirmation ticket.
             if ($this->projectionBaseline===null) {
-                return ['preview_only'=>true,'remaining'=>(int)$row['reserved_cents']-$cmd['cents'],
+                return ['preview_only'=>true,'remaining'=>(int)$row['authorized_cents']-(int)$row['confirmed_cents']-$cmd['cents'],
                     'beneficiary'=>$proof['beneficiary']['name']];
             }
             return ['registration'=>$cmd['registration'],'preview_hash'=>$cmd['preview_hash'],
-                'remaining'=>(int)$row['reserved_cents']-$cmd['cents'],'beneficiary'=>$proof['beneficiary']['name']];
+                'remaining'=>(int)$row['authorized_cents']-(int)$row['confirmed_cents']-$cmd['cents'],'beneficiary'=>$proof['beneficiary']['name']];
         }
         $checkpoint();
         $result=$workflow->run($identity,['action'=>'confirm_refund','case_id'=>$cmd['registration'],

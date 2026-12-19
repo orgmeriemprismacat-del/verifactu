@@ -88,7 +88,7 @@ final class IntranetEnrollmentRefundSummary
             $pendingDecision=match($state) {
                 'REQUESTED'=>$requested,
                 'DECISION_REQUIRED'=>$reserved,
-                'REVIEW'=>max(0,$reserved-($authorized-$confirmed))?:null,
+                'AUTHORIZED','IN_PROGRESS','PARTIAL','REVIEW'=>max(0,$reserved-($authorized-$confirmed))?:null,
                 default=>null,
             };
             foreach ($links as $id) {
