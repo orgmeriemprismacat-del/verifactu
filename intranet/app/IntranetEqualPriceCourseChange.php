@@ -217,7 +217,7 @@ final class IntranetEqualPriceCourseChange
                     WHERE target_id=? AND phase<>'COMPLETE' FOR UPDATE", [$id])) {
                     throw new RuntimeException('Falta completar el canvi anterior',409);
                 }
-                if ($job && (!in_array($job['phase'],['PAY_PENDING','MOODLE_PENDING','COMPLETE'],true)
+                if ($job && (!in_array($job['phase'],['PAY_PENDING','MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true)
                     || (int)$job['old_idpag']!==(int)$row['IDPAG'] || (int)$job['new_idpag']<1
                     || (int)$job['new_idpag']===(int)$job['old_idpag'] || $job['actor']!==$actor
                     || (($job['phase']==='PAY_PENDING')!==($job['target_id']===null)))) {
@@ -243,12 +243,23 @@ final class IntranetEqualPriceCourseChange
                         self::excludeCancellation($db,$dest,$locks);
                         $plan=json_decode($job['moodle_plan'],true,16,JSON_THROW_ON_ERROR);
                         self::assertNoSharedAccess($db,$row,$plan);
-                        $moodle->finishVerified($plan,(string)$row['usuari'],false);
-                        self::change($db, "UPDATE intra_course_change_2007 SET phase='COMPLETE'
-                            WHERE source_id=? AND phase='MOODLE_PENDING'", [$id]);
+                        $receipt=$moodle->finishVerified($plan,(string)$row['usuari'],false);
+                        self::change($db, "UPDATE intra_course_change_2007 SET phase='UNPAID_MOODLE_ACKNOWLEDGED',unpaid_moodle=?
+                            WHERE source_id=? AND phase='MOODLE_PENDING' AND unpaid_moodle IS NULL",
+                            [json_encode($receipt,JSON_THROW_ON_ERROR),$id]);
+                        $job['phase']='UNPAID_MOODLE_ACKNOWLEDGED';
+                    } elseif ($job['phase']==='UNPAID_MOODLE_ACKNOWLEDGED') {
+                        // Only read back original removed assignments. No second
+                        // deletion, and no completion without communication evidence.
+                        self::excludeCancellation($db,$dest,$locks);
+                        $plan=json_decode($job['moodle_plan'],true,16,JSON_THROW_ON_ERROR);
+                        self::assertNoSharedAccess($db,$row,$plan);
+                        $receipt=$moodle->finishVerified($plan,(string)$row['usuari'],true);
+                        if (!is_array($receipt)||$receipt!=json_decode((string)$job['unpaid_moodle'],true,16,JSON_THROW_ON_ERROR))
+                            throw new RuntimeException('Acusament Moodle no conciliat',409);
                     }
-                    $db->commit();
-                    return ['status'=>'COMPLETE', 'target_id'=>$dest,
+                    if (!$db->commit()) throw new RuntimeException('Cal conciliar el tancament WEB',409);
+                    return ['status'=>$job['phase'], 'target_id'=>$dest,
                         'secretary_access'=>in_array($current['state'], ['0','1'], true) && (int) $current['pending'] === 1
                             ? '/enllac-pagament-curs.php?idInsc=' . $dest : null];
                 }

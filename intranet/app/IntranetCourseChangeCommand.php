@@ -121,7 +121,7 @@ final class IntranetCourseChangeCommand
                 self::check(hash_equals($expected,$job['request_hash']));
                 // Older unpaid executor does not acknowledge communication. Never
                 // present that checkpoint as a fully completed new request.
-                $phase=$job['phase']==='COMPLETE'?'UNPAID_NOTICE_PENDING':$job['phase'];
+                $phase=in_array($job['phase'],['COMPLETE','UNPAID_MOODLE_ACKNOWLEDGED'],true)?'UNPAID_NOTICE_PENDING':$job['phase'];
             }
             $target=$job['target_id']===null?null:(int)$job['target_id'];
             if ($target!==null) {
@@ -131,7 +131,7 @@ final class IntranetCourseChangeCommand
                     &&$target!==(int)$source['ID']);
                 if ($job['paid_preparation']!==null) self::check($job['paid_stage']!==null);
             }
-            if (in_array($job['phase'],['MOODLE_PENDING','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true))
+            if (in_array($job['phase'],['MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true))
                 self::check($source['state']==='C');
         }
         return ['enabled'=>true,'status'=>$phase,'can_resume'=>$request['actor']===$actor&&$phase!=='COMPLETE',
@@ -207,7 +207,29 @@ final class IntranetCourseChangeCommand
             $cancel=array_pop($locks);
             $db->execute_query('SELECT RELEASE_LOCK(?)',[$cancel])->free();
             if ($request!==null&&$action!=='status') {
-                try { self::advance($db,$request,$dni); }
+                try {
+                    self::advance($db,$request,$dni);
+                    $job=self::one($db,'SELECT phase,paid_preparation FROM intra_course_change_2007 WHERE source_id=?',[$id]);
+                    if ($job!==null&&$job['paid_preparation']!==null&&in_array($job['phase'],
+                        ['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
+                        &&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')) {
+                        // SIF driver owns the same command lock on a dedicated
+                        // WEB connection. Release before RPC; never hold across it.
+                        $commandLock=array_pop($locks);
+                        $released=self::one($db,'SELECT RELEASE_LOCK(?) AS ok',[$commandLock]);
+                        self::check((int)($released['ok']??0)===1);
+                        require_once __DIR__.'/SifInternalApiClient.php';
+                        require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
+                        $roles=IntranetPaymentLinkAuthorization::signedRolesFor($sessionUser);
+                        $reply=(new SifInternalApiClient())->advanceTransitionalCourseChange($actor,$roles,$id,
+                            $request['operation_key'],$request['input_hash']);
+                        if (($reply['_http_status']??null)!==200||($reply['ok']??null)!==true) {
+                            if (($reply['status']??null)==='AWAITING_EVIDENCE')
+                                return ['ok'=>true,'enabled'=>true,'status'=>'AWAITING_EVIDENCE','can_resume'=>true];
+                            throw new DomainException('REVIEW: SIF owner result requires reconciliation');
+                        }
+                    }
+                }
                 catch (Throwable $e) {
                     // Preserve the request and original checkpoints on any uncertainty.
                     error_log('INTRA_COURSE_CHANGE_ADVANCE '.get_class($e));
@@ -243,7 +265,7 @@ final class IntranetCourseChangeCommand
             &&is_array($amounts)&&count($amounts)===count(self::AMOUNTS));
         $job=self::one($db,'SELECT phase FROM intra_course_change_2007 WHERE source_id=?',[$id]);
         if (($amounts['paid']??null)===0) {
-            if (($job['phase']??null)==='COMPLETE') return;
+            if (in_array($job['phase']??null,['COMPLETE','UNPAID_MOODLE_ACKNOWLEDGED'],true)) return;
             // Unpaid only with the original automatic tariff and zero fee.
             // No direct execution until the independent all-channel wrapper exists.
             if (!(($providers['unpaidFence']??null) instanceof Closure)

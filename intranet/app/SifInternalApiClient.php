@@ -940,6 +940,21 @@ class SifInternalApiClient
         );
     }
 
+    /** Dedicated transitional UC071 driver. No definitive command or credit fallback. */
+    public function advanceTransitionalCourseChange(string $actorId,array $roles,int $origin,string $key,string $inputHash):array
+    {
+        $url=trim((string)(getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')?:''));
+        if (getenv('SIF_ENV')!=='development'||$url==='') throw new RuntimeException('Transitional course change API unavailable');
+        $this->assertSecureUrl($url);
+        if (parse_url($url,PHP_URL_SCHEME)!=='https'
+            ||parse_url($url,PHP_URL_PATH)!=='/api/course-changes/transitional-advance.php'
+            ||parse_url($url,PHP_URL_USER)!==null||parse_url($url,PHP_URL_PASS)!==null
+            ||parse_url($url,PHP_URL_QUERY)!==null||parse_url($url,PHP_URL_FRAGMENT)!==null)
+            throw new RuntimeException('Invalid transitional course change route');
+        return $this->requestTo($url,'/api/course-changes/transitional-advance.php',$actorId,$roles,
+            ['origin'=>$origin,'operation_key'=>$key,'input_hash'=>$inputHash]);
+    }
+
     public function confirmCourseChange(string $actorId, array $roles, array $payload): array
     {
         return $this->manageCourseChange($actorId, $roles, 'confirm', $payload);

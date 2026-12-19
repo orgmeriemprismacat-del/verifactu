@@ -228,6 +228,7 @@
                 PAID_DESTINATION_STAGED:'Destí preparat i protegit. Cal completar i conciliar el canvi econòmic abans de finalitzar-lo.',
                 PAID_MOODLE_PENDING:'Tancament acadèmic WEB registrat. Pendent confirmar Moodle. No repeteixis el canvi.',
                 PAID_MOODLE_ACKNOWLEDGED:'Baixa de les aules originals confirmada. Pendent tancament UC071 i comunicacions.' ,
+                UNPAID_MOODLE_ACKNOWLEDGED:'Canvi acadèmic verificat. Comunicacions pendents; no repeteixis el canvi.',
                 MOODLE_PENDING:'El trasllat ja consta a la intranet. Falta confirmar la baixa a Moodle. No repeteixis el canvi.',
                 COMPLETE:'Canvi completat. Consulta la nova inscripció.',
                 REVIEW:'El registre del canvi és inconsistent. Cal revisar-lo abans de continuar.',

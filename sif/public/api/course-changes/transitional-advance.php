@@ -1,0 +1,94 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__,3).'/src/autoload.php';
+
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Http\JsonResponse;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\EnrollmentFundTransferPayloadBuilder;
+use Prisma\Sif\Service\EnrollmentFundTransferService;
+use Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot;
+use Prisma\Sif\Service\TransitionalEnrollmentFundTransferGuard;
+use Prisma\Sif\Service\TransitionalCourseChangeFunds;
+use Prisma\Sif\Service\TransitionalCourseChangeOwner;
+use Prisma\Sif\Service\TransitionalCourseChangeDriver;
+use Prisma\Sif\Service\PaymentAuditContextFactory;
+
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+
+if (($_SERVER['REQUEST_METHOD']??'')!=='POST') {
+    JsonResponse::send(['ok'=>false,'error'=>'Method not allowed'],405);return;
+}
+try {
+    $root=dirname(__DIR__,3);$config=require $root.'/config/sif.php';
+    // Never fall through to the definitive/credit course-change endpoint.
+    if (getenv('SIF_ENV')!=='development'||getenv('SIF_TRANSITIONAL_COURSE_CHANGE_2007_DEV')!=='1') {
+        JsonResponse::send(['ok'=>false,'error'=>'Not available'],404);return;
+    }
+    $raw=file_get_contents('php://input',false,null,0,4097);
+    if (!is_string($raw)||strlen($raw)>4096) throw new DomainException('Invalid input');
+    $auth=ConnectionFactory::make($config);$internal=$config['internal_api']??[];
+    if ($auth->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev') throw new LogicException('DEV required');
+    $actor=(new InternalApiAuthenticator($auth,new InternalApiRequestRepository(),
+        (string)($internal['key_id']??''),(string)($internal['secret']??''),
+        (int)($internal['max_clock_skew_seconds']??300)))
+        ->authenticate($_SERVER,$raw,'POST','/api/course-changes/transitional-advance.php');
+    $allowed=array_map(static fn($v)=>strtoupper(trim((string)$v)),(array)($config['course_change']['write_roles']??[]));
+    if ($allowed===[]||array_intersect($actor['roles']??[],$allowed)===[]) {
+        JsonResponse::send(['ok'=>false,'error'=>'Forbidden'],403);return;
+    }
+    $p=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
+    if (!is_array($p)||count($p)!==3||!is_int($p['origin']??null)||$p['origin']<1||$p['origin']>2147483647
+        ||!is_string($p['operation_key']??null)||!preg_match('/^cc2007:[a-f0-9]{48}$/D',$p['operation_key'])
+        ||!is_string($p['input_hash']??null)||!preg_match('/^[a-f0-9]{64}$/D',$p['input_hash']))
+        throw new DomainException('Invalid original request identity');
+    // The common SIF legacy account is readonly. No fallback to it, UC019
+    // credentials, or other writer accounts. Dedicated DEV course-change
+    // credentials must be provisioned with the reviewed minimum grants.
+    $webConfig=['db'=>['dsn'=>getenv('SIF_UC071_WEB_WRITE_DSN'),'user'=>getenv('SIF_UC071_WEB_WRITE_USER'),
+        'password'=>getenv('SIF_UC071_WEB_WRITE_PASSWORD')]];
+    foreach ($webConfig['db'] as $value)
+        if (!is_string($value)||$value==='') throw new LogicException('Dedicated WEB DEV writer unavailable');
+    $openWeb=static fn():PDO=>ConnectionFactory::make($webConfig);
+    $journal=$openWeb();
+    if ($journal->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+        throw new LogicException('WEB DEV required');
+    $q=$journal->prepare('SELECT operation_key,input_hash,actor FROM intra_course_change_request_2007 WHERE source_id=?');
+    if (!$q->execute([$p['origin']])) throw new RuntimeException('Request unavailable');
+    $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+    if (count($rows)!==1||!hash_equals($rows[0]['operation_key'],$p['operation_key'])
+        ||!hash_equals($rows[0]['input_hash'],$p['input_hash'])||$rows[0]['actor']!==$actor['actor_id'])
+        throw new DomainException('Original request unavailable');
+
+    // Deployment-specific actual evidence and transports. No dummy fallback,
+    // unsigned browser parameters, production DB, or general engine edits.
+    $path=$root.'/private/course-change-worker.php';
+    if (!is_file($path)||is_link($path)||realpath($path)!==$path) {
+        JsonResponse::send(['ok'=>false,'status'=>'AWAITING_EVIDENCE'],409);return;
+    }
+    $providers=require $path;
+    if (!is_array($providers)||!is_array($providers['evidenceProviders']??null))
+        throw new LogicException('Worker evidence unavailable');
+    foreach (['channelProof','finishMoodle','deliverNotice'] as $name)
+        if (!(($providers[$name]??null) instanceof Closure)) throw new LogicException('Worker dependency unavailable');
+    $open=static fn():array=>['sif'=>ConnectionFactory::make($config),'web'=>$openWeb()];
+    $guard=new TransitionalEnrollmentFundTransferGuard(
+        new EnrollmentFundTransferService(new TransactionRunner($auth),new EnrollmentFundMovementRepository(new UuidGenerator()),
+            new EnrollmentFundTransferPayloadBuilder()),new TransitionalEnrollmentFundSnapshot());
+    $driver=new TransitionalCourseChangeDriver(new TransitionalCourseChangeOwner(new TransitionalCourseChangeFunds($guard)));
+    $audit=(new PaymentAuditContextFactory())->build($config,$actor,[], 'REALLOCATE','INTRANET','UC071_COURSE_CHANGE_TRANSITIONAL');
+    $result=$driver->advanceSigned($journal,$p['origin'],$open,$providers['evidenceProviders'],$audit,
+        $providers['channelProof'],$providers['finishMoodle'],$providers['deliverNotice'],(array)($providers['payConfig']??$config));
+    // Do not return private approvals, lots, contact, notices or capabilities.
+    JsonResponse::send(['ok'=>true,'status'=>(string)($result['status']??'REVIEW')],200);
+} catch (Throwable $e) {
+    error_log('TRANSITIONAL_COURSE_CHANGE_ADVANCE '.get_class($e));
+    JsonResponse::send(['ok'=>false,'status'=>'REVIEW'],409);
+}
