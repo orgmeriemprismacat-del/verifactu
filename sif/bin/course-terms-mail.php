@@ -1,0 +1,19 @@
+<?php
+declare(strict_types=1);
+
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Service\{LockedCourseTermsAuthority,CourseTermsMailWorker};
+
+if (PHP_SAPI!=='cli' || getenv('SIF_ENV')!=='development' || getenv('SIF_COURSE_TERMS_MAIL_DEV')!=='1'
+    || getenv('SIF_COURSE_TERMS_DEV')!=='1') exit(1);
+require dirname(__DIR__).'/src/autoload.php';
+try {
+    $config=require dirname(__DIR__).'/config/sif.php';
+    if ($config['env']!=='development') exit(1);
+    $terms=require dirname(__DIR__).'/config/course-terms.php';
+    $worker=new CourseTermsMailWorker(new LockedCourseTermsAuthority($terms['funds'],$terms['pay']),$terms['deliver']);
+    echo $worker->next(ConnectionFactory::make($config),ConnectionFactory::makeLegacy($config)),PHP_EOL;
+} catch (Throwable $e) {
+    error_log('COURSE_TERMS_MAIL '.get_class($e));
+    exit(1);
+}

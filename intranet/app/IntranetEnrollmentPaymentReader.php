@@ -53,8 +53,18 @@ final class IntranetEnrollmentPaymentReader
                     if (!$stmt->bind_result(...$bindings) || $stmt->fetch() !== true || $stmt->errno !== 0) {
                         throw new RuntimeException('WEB payment read incomplete');
                     }
+                    if ($evidence['review'] === []) {
+                        $row['PREVIEW'] = self::previewSource($web, $id, $dni);
+                        if (getenv('INTRA_COURSE_TERMS_DEV')==='1' && $row['TIPUS_INSC']==='I') {
+                            try {
+                                IntranetStudentConsultationAccess::requireEditPermission($user);
+                                require_once __DIR__.'/IntranetCourseTermsHistory.php';
+                                $history=IntranetCourseTermsHistory::read($web,$id,$dni);
+                            } catch (Throwable) { $history=''; }
+                        }
+                    }
                     return self::render($row, $evidence, $id, $invoiceEntry,
-                        self::canOpenPayerManagement($row, $user));
+                        self::canOpenPayerManagement($row, $user), $history ?? '');
                 } finally {
                     $stmt->close();
                 }
@@ -66,6 +76,46 @@ final class IntranetEnrollmentPaymentReader
             // payment data, no exception messages, identifiers or links.
             error_log('INTRA_DEV_ENROLLMENT_PAYMENT_READ_UNAVAILABLE class=' . get_class($error));
             return self::unavailable();
+        }
+    }
+
+    /** Optional reference tariff. Missing or ambiguous data must not disable the existing editor. */
+    private static function previewSource(LegacyConnexioWeb $web, int $id, string $dni): ?array
+    {
+        $sql = 'SELECT c.NOM_CURS, i.`INSC CURS`, p.IMPORT
+                FROM inscripcions i INNER JOIN curs c
+                  ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
+                LEFT JOIN preu p ON p.ID=c.ID_PREU AND p.DATAI <= CURRENT_TIMESTAMP
+                  AND (p.DATAF IS NULL OR p.DATAF >= CURRENT_TIMESTAMP)
+                WHERE i.ID=? AND i.DNI=? LIMIT 2';
+        try {
+            $stmt = $web->prepare($sql);
+            if (!$stmt instanceof mysqli_stmt) return null;
+            try {
+                if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()
+                    || $stmt->num_rows !== 1 || !$stmt->bind_result($title, $state, $tariff)
+                    || $stmt->fetch() !== true || $stmt->errno !== 0) return null;
+                return ['course' => $title, 'active' => (string) $state === '1', 'tariff' => $tariff];
+            } finally {
+                $stmt->close();
+            }
+        } catch (Throwable $error) {
+            error_log('INTRA_DEV_OPTIONAL_TARIFF_UNAVAILABLE class=' . get_class($error));
+            return null;
+        }
+    }
+
+    /** Administrative edit cannot bypass the SIF FULL-scope read boundary. */
+    public static function assertMetadataEditAccess(int $id, Usuari $user): void
+    {
+        require_once __DIR__ . '/SifInternalApiClient.php';
+        [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
+        $client = new SifInternalApiClient();
+        $evidence = self::methodEvidence($id,
+            static fn (string $method): array =>
+                $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id]));
+        if ($evidence['review'] !== []) {
+            throw new RuntimeException('Atribució econòmica pendent de revisar. Edició no disponible.', 409);
         }
     }
 
@@ -124,13 +174,24 @@ final class IntranetEnrollmentPaymentReader
             . 'No es pot confirmar l’estat del pagament.</p></section>';
     }
 
+    /** Display the exact WEB preference, never infer it from payment amounts or history. */
+    public static function installmentPreference(mixed $value): string
+    {
+        return match ($value) {
+            0, '0' => 'No',
+            1, '1' => 'Sí',
+            null, '' => 'No consta',
+            default => 'Valor històric no vàlid: ' . (string) $value,
+        };
+    }
+
     public static function render(array $row, array $evidence, int $id, bool $invoiceEntry = false,
-        bool $payerEntry = false): string
+        bool $payerEntry = false, string $history = ''): string
     {
         $labels = [
-            'A_PAGAR' => 'A PAGAR', 'PAGAMENT' => 'PAGAT', 'DATA_PAG' => 'DATA PAGAMENT',
+            'A_PAGAR' => 'A PAGAR', 'PAGAMENT' => 'PAGAMENT', 'DATA_PAG' => 'DATA PAGAMENT',
             'IDPAG' => 'IDPAG', 'PAG_OBSERVACIONS' => 'OBS. PAGAMENT',
-            'FRACCIONAT' => 'FRACCIONAT', 'FRACCIO' => 'COM HA FRACCIONAT',
+            'FRACCIONAT' => 'FRACCIONAT', 'FRACCIO' => 'COM HA FRACCIONAT (HISTÒRIC)',
             'FACTURA_RELACIONADA' => 'REFERÈNCIA FACTURA WEB',
             'DATA_RECLAMACIO' => 'DATA RECLAMACIÓ', 'RECLAMAT' => 'RECLAMAT',
         ];
@@ -142,8 +203,17 @@ final class IntranetEnrollmentPaymentReader
             || array_intersect($names, $review) !== [] || $id < 1 || $id > 2147483647) {
             return self::unavailable();
         }
+        $source = $row['PREVIEW'] ?? null;
+        $preview = $review === [] && is_array($source) && $source['active']
+            ? '<span hidden class="v3-preview-source" data-active="1" data-terms="' . (
+                getenv('INTRA_COURSE_TERMS_DEV')==='1' && ($row['TIPUS_INSC']??null)==='I' ? '1' : '0'
+            ) . '" data-course="' . self::escape($source['course'])
+                . '" data-tariff="' . self::escape($source['tariff']) . '"></span>'
+            : '';
         $html = '<section id="prisma-academic-payment" class="d-flex flex-column align-items-center my-2">'
             . '<p class="titol-apartat">Dades pagament</p>'
+            . $preview
+            . ($review === [] ? '<button type="button" class="btn btn-outline-primary prisma-edit-payment mb-2" style="display:none">Edita observacions i reclamacions</button>' : '')
             . '<p class="small text-muted text-start w-100">Projecció WEB de la matrícula seleccionada. '
             . 'Els imports, la data i la referència històrica no acrediten per si sols el saldo, '
             . 'un cobrament confirmat ni una factura emesa al SIF.</p>'
@@ -152,12 +222,21 @@ final class IntranetEnrollmentPaymentReader
             $html .= '<div class="col-12 col-md-6">';
             foreach ($column as $field => $label) {
                 if (!array_key_exists($field, $row)) return self::unavailable();
-                $value = $row[$field];
+                $value = $field === 'FRACCIONAT' ? self::installmentPreference($row[$field]) : $row[$field];
                 // Preserve zeros, historical amounts and long notes; never
                 // calculate monetary state from these projected fields.
                 $html .= '<div class="form-group field-wrap mb-2 p-1 w-100"><p class="small text-muted mb-0">'
-                    . self::escape($label) . '</p><p class="form-control no-edit mb-0 text-break" style="white-space:pre-wrap">'
-                    . self::escape($value) . '</p></div>';
+                    . self::escape($label) . '</p><p id="prisma-payment-field-' . strtolower($field)
+                    . '" class="form-control no-edit mb-0 text-break" style="white-space:pre-wrap">'
+                    . self::escape($value) . '</p>';
+                if ($field === 'FRACCIONAT') {
+                    $html .= '<p class="small text-muted mb-0">Modalitat registrada a WEB. '
+                        . 'Canviar-la afecta els imports que PAY pot acceptar; no és una dada administrativa.</p>';
+                } elseif ($field === 'FRACCIO') {
+                    $html .= '<p class="small text-muted mb-0">Text històric conservat, no acredita cobraments ni defineix un calendari nou. '
+                        . 'Els moviments confirmats es consulten al SIF.</p>';
+                }
+                $html .= '</div>';
             }
             $html .= '</div>';
         }
@@ -171,6 +250,7 @@ final class IntranetEnrollmentPaymentReader
             $html .= '<p class="alert alert-warning" role="status">Atribució pendent de conciliar: '
                 . self::escape(implode(' · ', $review)) . '. No es pot garantir el resultat d’aquests mètodes.</p>';
         }
+        if ($review===[]) $html.=$history;
         if ($invoiceEntry) {
             // Same canonical enrollment fragment as the existing row action.
             // The UC007 destination independently rechecks ACL and resolves
@@ -181,12 +261,20 @@ final class IntranetEnrollmentPaymentReader
             $html .= '<p class="small text-muted">Consulta directa de factures no habilitada.</p>';
         }
         if ($payerEntry && ($row['TIPUS_INSC'] ?? null) === 'I') {
+            if ($review===[] && getenv('INTRA_PAYER_V2_DEV')==='1' && getenv('SIF_ENV')==='development'
+                && ($source['active']??false)===true) {
+                $html.='<div class="w-100 mb-2 d-flex align-items-center justify-content-between flex-wrap gap-2">'
+                    .'<span class="payer-v2-summary small"></span>'
+                    .'<button type="button" class="btn btn-primary payer-v2-open">Gestionar pagador</button></div>';
+            }
             // Prefill only; the destination checks its own permission, OTP
             // policy, signed request and CSRF before any contact mutation.
             $html .= '<p><a class="btn btn-outline-primary" href="/alumnes-autoritzar-pagador.php?id_insc='
                 . $id . '" target="_blank" rel="noopener noreferrer">Consultar o gestionar el pagador autoritzat (OTP)</a></p>';
         }
-        $html .= '<p class="small mb-0" role="status">Edició, desar i enviar, recordatoris, enllaços i cobrament '
+        $html .= '<p class="small mb-2"><strong>Recorda les dates de pagament:</strong> enviament encara no habilitat en aquest modal.</p>'
+            . '<p class="small mb-0" role="status">Només es poden editar les observacions, el text i la data de reclamació amb permís. '
+            . 'Imports, data de pagament, fraccionament, desar i enviar, recordatoris, enllaços i cobrament '
             . 'continuen bloquejats fins a l’acceptació del circuit transitori.</p></div></section>';
         return $html;
     }

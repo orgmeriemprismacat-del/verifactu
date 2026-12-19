@@ -1,0 +1,157 @@
+// node intranet/tests/payer-v2-dom.cjs path/to/jquery.min.js > fixture.html
+const read=p=>require('fs').readFileSync(p,'utf8');
+console.log(`<!doctype html><meta charset="utf-8"><main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>
+<script>${read(process.argv[2])}</script><script>${read(__dirname+'/../public/js/gestio-pagador-v2.js')}</script>
+<script>
+try {
+let confirmed=0,stale=true;
+const check=(v,m)=>{if(!v)throw Error(m)};
+const press=t=>$('button').filter(function(){return $(this).text()===t}).click();
+const item={revision:'version-A',company:'Escola',entity:'3',responsible:'7',name:'Joana',surname:'Pou',email:'j@example.org',nif:'TEST'};
+PrismaPayerV2.mount($,$('main'),$('article'),{
+ current:()=>true,canOpen:()=>true,refresh:()=>confirmed++,
+ post:x=>{
+ const r={ok:true,qa:true,events:{debt:{company:'Centre inicial'},link:'ROTATE',history:[{operation:'ASSIGN',actor:'Secretaria',created_at:'AVUI',reason:'<img src=x>',pending_cents:900}]},delivery:{qa:1,directory_state:'DONE',mail_state:'REVIEW'},course:'Curs',payer:'Alumne',version:'',paid:100,pending:900};
+ if(x.op==='search') r.entities=[item];
+ if(x.op==='preview'){
+ check(x.revision==='version-A','directory revision');
+ check(x.data.entity==='3'&&!x.data.sync&&x.data.email==='j@example.org','directory');
+ if(stale) r.pending=800;
+ Object.assign(r,{draft:x.data,mail:{text:'<img src=x>',subject:'Prova'},ticket:'k'});
+ }
+ if(x.op==='confirm'){check(x.ticket==='k','ticket'); r.saved=true;}
+ return $.Deferred().resolve(r).promise();
+ }});
+check($('.payer-v2-summary').text().includes('Directori · actualitzat')&&$('.payer-v2-summary').text().includes('Correu de prova · cal revisar'),'delivery');
+press('Open');
+check($('details').text().includes('Assumpció')&&!$('img').length,'history');
+const release=$('label:contains("Retirar") input'),debt=$('label:contains("Assignar") input');
+check(!debt.prop('checked'),'no implicit reassignment');
+release.click();check(!debt.prop('checked')&&release.prop('checked'),'release');
+debt.click();check(!release.prop('checked')&&debt.prop('checked'),'replace'); $('input[type=search]').val('Es');press('Cercar');$('select').first().val('3').change();
+$('input[type=text]').last().val('intern').trigger('input');
+press('Guardar i enviar');check(!$('.payer-confirm').length&&$('[role=status]').text().includes('ha canviat'),'stale balance');
+stale=false;
+press('Correu al responsable');check($('.payer-v2').text().includes('bústia de proves'),'DEV routing');check(!$('img').length&&$('main').text().includes('<img src=x>'),'escape');
+press('Vista PAY');check($('.payer-v2 .border').last().text().includes('TEST')&&!$('.payer-v2 .border').last().text().includes('intern'),'PAY');
+press('Tornar al formulari');press('Guardar i enviar');check(!confirmed,'early write');press('Confirmar i enviar');
+check(confirmed===1,'confirm');
+// Separate fixture: asynchronous open responses must not leak across enrollment navigation.
+let active=true, requests=[], refreshes=0;
+const fixture=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+PrismaPayerV2.mount($,fixture,fixture.find('article'),{
+ current:()=>active,canOpen:()=>true,refresh:()=>refreshes++,
+ post:x=>{const d=$.Deferred();requests.push({x,d});return d.promise();}
+});
+const old=requests.shift();
+check(old.x.op==='open','initial asynchronous read');
+active=false;
+old.d.resolve({ok:true,payer:'STALE-ENROLLMENT',course:'Old',paid:0,pending:100});
+check(!fixture.text().includes('STALE-ENROLLMENT')&&!fixture.find('.payer-v2').length&&!refreshes,'stale enrollment read ignored');
+fixture.remove();
+// Permission may disappear while an open request is pending.
+let allowed=true;
+const restricted=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+PrismaPayerV2.mount($,restricted,restricted.find('article'),{
+ current:()=>true,canOpen:()=>allowed,refresh:()=>refreshes++,
+ post:x=>{const d=$.Deferred();requests.push({x,d});return d.promise();}
+});
+const projection={ok:true,payer:'Alumne',course:'Curs',paid:0,pending:100,version:'v1'};
+requests.shift().d.resolve(projection);
+restricted.find('.payer-v2-open').click();
+allowed=false;
+requests.shift().d.resolve(projection);
+check(!restricted.find('.payer-v2').length&&!refreshes,'permission lost during open');
+restricted.remove();
+// Confirmation concurrency and uncertain transport recovery.
+const concurrent=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let confirmationCalls=[], recoveryRefresh=0;
+const base={ok:true,payer:'Alumne',course:'Curs',paid:100,pending:900,version:'v2'};
+PrismaPayerV2.mount($,concurrent,concurrent.find('article'),{
+ current:()=>true,canOpen:()=>true,refresh:()=>recoveryRefresh++,
+ post:x=>{
+ if(x.op==='confirm'){const d=$.Deferred();confirmationCalls.push({x,d});return d.promise();}
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'stable-ticket',reason:x.data.reason})).promise();
+ return $.Deferred().resolve(base).promise();
+ }});
+concurrent.find('.payer-v2-open').click();
+concurrent.find('input[type=text]').last().val('Prova concurrència').trigger('input');
+concurrent.find('button').filter(function(){return $(this).text()==='Guardar'}).click();
+const confirmButton=concurrent.find('.payer-confirm');
+check(confirmButton.length===1,'confirmation available');
+confirmButton.click();
+confirmButton.triggerHandler('click');
+check(confirmationCalls.length===1&&!recoveryRefresh,'duplicate confirmation suppressed');
+confirmationCalls[0].d.reject({status:503});
+check(confirmButton.text()==='Recuperar la mateixa operació','uncertain recovery offered');
+check(concurrent.find('.v3-tabs button').filter(':enabled').length===0,'new proposal blocked during uncertainty');
+confirmButton.click();
+check(confirmationCalls.length===2&&JSON.stringify(confirmationCalls[0].x)===JSON.stringify(confirmationCalls[1].x),'recovery reuses exact confirmation');
+confirmationCalls[1].d.resolve({ok:true,saved:true});
+check(recoveryRefresh===1&&!concurrent.find('.payer-v2').length,'single refresh after recovery');
+concurrent.remove();
+// Legacy mandate errors remain failures, with localized authorization feedback.
+for (const message of ['Mandate required','Mandate scope mismatch','Payer authorization changed']) {
+ const panel=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+ let writes=0, refreshCount=0;
+ PrismaPayerV2.mount($,panel,panel.find('article'),{
+  current:()=>true,canOpen:()=>true,refresh:()=>refreshCount++,
+  post:x=>{
+   if(x.op==='confirm'){writes++;return $.Deferred().reject({status:409,responseJSON:{message}}).promise();}
+   if(x.op==='preview'){
+    check(!Object.keys(x.data).some(k=>/mandate|consent/i.test(k)),'no mandatory mandate payload');
+    return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'authorization-ticket',reason:x.data.reason})).promise();
+   }
+   return $.Deferred().resolve(base).promise();
+  }
+ });
+ panel.find('.payer-v2-open').click();
+ panel.find('input[type=text]').last().val('Prova autorització').trigger('input');
+ panel.find('button').filter(function(){return $(this).text()==='Guardar'}).click();
+ panel.find('.payer-confirm').click();
+ const feedback=panel.find('[role=status]').text();
+ check(feedback===(message.startsWith('Mandate')?'No s’ha pogut validar l’autorització per a aquesta operació. Cal revisar-la abans de continuar.':message),'authorization feedback');
+ check(writes===1&&!refreshCount&&!panel.find('.payer-confirm').length&&panel.find('.payer-v2').length===1,'rejected authorization never saved');
+ panel.remove();
+}
+// A confirmation already sent for the previous enrollment must not refresh the new one.
+const navigating=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let enrollmentCurrent=true, lateRefresh=0, lateCalls=[];
+PrismaPayerV2.mount($,navigating,navigating.find('article'),{
+ current:()=>enrollmentCurrent,canOpen:()=>true,refresh:()=>lateRefresh++,
+ post:x=>{
+ if(x.op==='confirm'){const d=$.Deferred();lateCalls.push({x,d});return d.promise();}
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'navigation-ticket',reason:x.data.reason})).promise();
+ return $.Deferred().resolve(base).promise();
+ }});
+navigating.find('.payer-v2-open').click();
+navigating.find('input[type=text]').last().val('Prova canvi matrícula').trigger('input');
+navigating.find('button').filter(function(){return $(this).text()==='Guardar'}).click();
+navigating.find('.payer-confirm').click();
+check(lateCalls.length===1,'confirmation started before navigation');
+enrollmentCurrent=false;
+lateCalls[0].d.resolve({ok:true,saved:true});
+check(lateRefresh===0,'late confirmation ignored');
+navigating.remove();
+// A detached or obsolete editor must not initiate a new confirmation.
+const obsolete=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let obsoleteCurrent=true, obsoleteWrites=0;
+PrismaPayerV2.mount($,obsolete,obsolete.find('article'),{
+ current:()=>obsoleteCurrent,canOpen:()=>true,refresh:()=>{},
+ post:x=>{
+ if(x.op==='confirm'){obsoleteWrites++;return $.Deferred().resolve({ok:true,saved:true}).promise();}
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'obsolete-ticket',reason:x.data.reason})).promise();
+ return $.Deferred().resolve(base).promise();
+ }});
+obsolete.find('.payer-v2-open').click();
+obsolete.find('input[type=text]').last().val('Prova context obsolet').trigger('input');
+obsolete.find('button').filter(function(){return $(this).text()==='Guardar'}).click();
+const obsoleteConfirm=obsolete.find('.payer-confirm');
+check(obsoleteConfirm.length===1,'obsolete fixture prepared');
+obsoleteCurrent=false;
+obsoleteConfirm.triggerHandler('click');
+check(obsoleteWrites===0,'obsolete context must not send confirmation');
+obsolete.remove();
+document.title='PASS payer V2 DOM';
+} catch(e){document.title='FAIL '+e.message}
+</script>`);

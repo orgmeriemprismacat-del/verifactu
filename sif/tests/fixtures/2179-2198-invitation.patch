@@ -1,0 +1,13 @@
+--- a/sif/src/Service/HistoricalPaymentAccess.php
++++ b/sif/src/Service/HistoricalPaymentAccess.php
+@@ -232,7 +232,9 @@
+             throw new RuntimeException('HISTORICAL_NOTICE_SCOPE_CHANGED', 409);
+         }
+         if ($source === 'CURS') {
+-            (new PaymentAccessOtpService($this->sif, $this->web, $this->config))->assertInvitationContact($id, $idpag);
++            $currentUrl = (new PaymentAccessOtpService($this->sif, $this->web, $this->config))
++                ->noticeInvitation($id, $idpag, hash('sha256', strtolower(trim($email))));
++            if ($currentUrl !== null) return $currentUrl;
+         } else {
+             GroupedPaymentAccessOtpService::assertEnabled();
+             if ($source === 'GRUP') {

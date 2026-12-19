@@ -1239,6 +1239,22 @@ class SifInternalApiClient
         return $this->requestTo($this->url, $this->signedPath, $actorId, $roles, $payload);
     }
 
+    public function courseTerms(string $actor, array $roles, int $id, string $dni, array $command, ?string $ticket): array
+    {
+        $host='https://pay-dev.prisma.cat';
+        $path='/api/students/course-terms.php';
+        if (getenv('SIF_ENV')!=='development' || getenv('INTRA_COURSE_TERMS_DEV')!=='1'
+            || $this->studentEconomicsUrl!==$host.'/api/students/economics.php') {
+            throw new RuntimeException('Operació no disponible',503);
+        }
+        $reply=$this->requestTo($host.$path,$path,$actor,$roles,compact('id','dni','command','ticket'));
+        $status=$reply['_http_status']??null;
+        if ($status!==200 || ($reply['ok']??null)!==true || !is_array($reply['result']??null)) {
+            throw new RuntimeException('Cal revisar les condicions de pagament.',in_array($status,[403,409,422],true)?$status:503);
+        }
+        return $reply['result'];
+    }
+
     private function requestTo(string $url, string $signedPath, string $actorId, array $roles, array $payload): array
     {
         $actorId = trim($actorId);
@@ -1447,4 +1463,3 @@ class SifInternalApiClient
         );
     }
 }
-
