@@ -11,7 +11,7 @@ use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 /** Verified UC028 route only. The generic direct-refund ownership guard stays unchanged. */
 final class RefundRegistrationFundWriter
 {
-    public function persist(PDO $db, array $part, string $uuidPayment, string $caseId, int $order): array
+    public function persist(PDO $db, array $part, string $uuidPayment, string $caseId, int $order, ?array $reservedCaps = null): array
     {
         if (!$db->inTransaction()) throw new \LogicException('Refund fund writer requires its payment transaction');
         $key = 'UC028|REFUND_EXIT|' . hash('sha256', $caseId . '|' . $part['uuid_factura'] . '|' . $part['source_enrollment_id']);
@@ -34,7 +34,7 @@ final class RefundRegistrationFundWriter
             || $amount > RefundRegistrationSourceResolver::cents($funds->availableAmountForInscription($db, $part['source_enrollment_id'], true))) {
             throw SifException::conflict('Refund exceeds confirmed payment or remaining enrollment funds');
         }
-        $plan = (new RefundRegistrationMonetaryLineage($db, $part, $uuidPayment))->availableSources();
+        $plan = (new RefundRegistrationMonetaryLineage($db, $part, $uuidPayment))->availableSources($reservedCaps);
         $uuid = (new UuidGenerator())->generate();
         RefundRegistrationSql::execute($db, 'INSERT INTO enrollment_fund_movement (
             UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,

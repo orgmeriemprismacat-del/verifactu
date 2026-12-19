@@ -1,0 +1,155 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/Template.php';
+require_once __DIR__.'/Text.php';
+require_once __DIR__.'/MailSMTPComvive.php';
+
+final class IntranetCancellationModal
+{
+    private static function h(mixed $v): string
+    {
+        return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    public static function cents(mixed $v): ?int
+    {
+        if (!preg_match('/^([0-9]{1,10})(?:[.,]([0-9]{1,2})0*)?$/D', trim((string)$v), $m)) return null;
+        return (int)$m[1]*100 + (int)str_pad($m[2] ?? '', 2, '0');
+    }
+
+    private static function money(?int $n): string
+    {
+        return $n === null ? '—' : number_format($n/100, 2, ',', '.').' €';
+    }
+
+    public static function day(string $raw): ?DateTimeImmutable
+    {
+        $day = DateTimeImmutable::createFromFormat('!Y-m-d', substr($raw,0,10), new DateTimeZone('Europe/Madrid'));
+        return $day && $day->format('Y-m-d') === substr($raw,0,10) && $day->format('Y') !== '0000' ? $day : null;
+    }
+
+    public static function tutorDue(string $state, string $end, DateTimeImmutable $now): bool
+    {
+        $date = self::day($end);
+        return $state === '1' && $date && $now < $date->modify('+16 days');
+    }
+
+    private static function mailFields(array $e, ?int $paid): array
+    {
+        $c = $e['course'] ?? [];
+        $start = self::day((string)($c['DATAI'] ?? ''));
+        if (!$start || empty($c['TITOL'])) throw new RuntimeException('Cal verificar l’edició.');
+        $months = ['de gener','de febrer','de març','d’abril','de maig','de juny','de juliol','d’agost','de setembre','d’octubre','de novembre','de desembre'];
+        $day = (int)$start->format('j');
+        $fields = array_map([self::class,'h'], [
+            '[NOM_ALUMNE]'=>$e['NOM'] ?? '', '[COG_ALUMNE]'=>$e['COGNOMS'] ?? '',
+            '[CORREU_ALUMNE]'=>$e['CORREU'] ?? '', '[TITOL]'=>$c['TITOL'],
+            '[AULA]'=>$e['Grup'] ?? '', '[NOM_TUTOR]'=>$c['TUTOR_NOM'] ?? '',
+            '[PRONOM]'=>in_array($day,[1,8,11],true)?'l’':'el ',
+            '[DATAI]'=>$day.' '.$months[(int)$start->format('n')-1].' de '.$start->format('Y'),
+            '[PAY_ALUMNE]'=>self::money($paid),
+        ]);
+        $signature = !empty($e['author']) ? MailSMTPComvive::signatura(self::h($e['author']),self::h($e['department'] ?? ''))->get() : '';
+        return [$fields,$signature];
+    }
+
+    /** Same private Template.php and signature for preview and the trusted QA consumer. */
+    public static function message(array $e, ?int $paid, string $choice, ?int $refund, bool $tutor): array
+    {
+        [$fields,$signature]=self::mailFields($e,$paid);
+        $templates=new Template();
+        $subject=strtr($templates->getTemplate_Secretaria_BaixaCurs_Assumpte($tutor),
+            ['[NOM_COMPLET]'=>trim(($e['NOM']??'').' '.($e['COGNOMS']??''))]);
+        if ($tutor) {
+            $body=$templates->getTemplate_Secretaria_BaixaCurs_Tutor();
+            unset($fields['[CORREU_ALUMNE]'],$fields['[PAY_ALUMNE]']);
+        } else {
+            $body=$templates->getTemplate_Secretaria_BaixaCurs_Alumne($choice,$e['more']??false);
+            $fields['[RETORN]']=$refund===null?'<span data-refund></span>':self::money($refund);
+            $fields['[CONSERVAT]']=$refund===null && $choice!=='KEEP'?'<span data-rest></span>':self::money($paid-($refund??0));
+        }
+        if (trim($subject)==='' || preg_match('/[\x00-\x1f\x7f]/',$subject) || trim($body)==='') throw new RuntimeException('Missatge no vàlid');
+        return ['subject'=>$subject,'body'=>strtr($body,$fields),'signature'=>$signature];
+    }
+
+    private static function previews(array $e, ?int $paid, array $choices): string
+    {
+        [$fields,$signature]=self::mailFields($e,$paid);
+        $out = '';
+        if ($paid !== null) {
+            $out .= '<details data-student><summary>Previsualitza el correu a l’alumne/a</summary>';
+            foreach ($choices as $key=>$label) {
+                $mail=self::message($e,$paid,$key,null,false);
+                $out .= '<article hidden data-mail="'.$key.'"><b>'.self::h($mail['subject']).'</b>'.$mail['body'].'</article>';
+            }
+            $out .= $signature.'</details>';
+        }
+        $c=$e["course"]??[];
+        $end = (string)($c['DATAF'] ?? '');
+        if (($e['INSCRIT'] ?? '') == '1' && (!self::day($end) || (self::tutorDue('1',$end,new DateTimeImmutable()) && empty($c['TUTOR_NOM'])))) {
+            return $out.'<p>Cal verificar la tutoria i la data de fi.</p>';
+        }
+        if (self::tutorDue((string)$e['INSCRIT'],$end,new DateTimeImmutable())) {
+            $mail=self::message($e,$paid,'',null,true);
+            $out .= '<p class="alert alert-info mt-2">En confirmar, s’avisarà el tutor/a '
+                .self::h(trim($c['TUTOR_NOM'].' '.($c['TUTOR_COG'] ?? ''))).' (aula '.$fields['[AULA]'].'), amb còpia a Resguard.</p>'
+                .'<details><summary>Previsualitza el correu al tutor/a</summary><b>'.self::h($mail['subject']).'</b>'.$mail['body'].$signature.'</details>';
+        }
+        return $out;
+    }
+
+    public static function render(bool $active, array $e): string
+    {
+        $p = $e['projection'] ?? [];
+        $paid = self::cents($p['PAGAMENT'] ?? null);
+        $price = self::cents($p['A_PAGAR'] ?? null);
+        $due = $paid === null || $price === null ? null : max(0,$price-$paid);
+        $choices = $paid === null ? [] : ($paid === 0 ? ['NO_PAYMENT'=>'Sense pagament'] : [
+            'KEEP'=>'Conservar els diners a la inscripció (amb acord)','REFUND_TOTAL'=>'Autoritzar devolució total',
+            'REFUND_PARTIAL'=>'Autoritzar devolució parcial','REVIEW'=>'Decidir més endavant']);
+        $metrics = ['Any'=>$e['ANY'] ?? '', 'Mes'=>$e['MES'] ?? '', 'Curs'=>$e['CURS'] ?? '',
+            'A pagar'=>self::money($price),'Pagat'=>self::money($paid),'Pendent'=>self::money($due)];
+        $out = '<section class="pr-baixa" data-paid="'.($paid ?? '').'"><h3>'.self::h($e['course']['TITOL'] ?? $e['CURS'] ?? '').'</h3>'
+            .'<p>'.self::h(trim(($e['NOM'] ?? '').' '.($e['COGNOMS'] ?? ''))).' · Aula '.self::h($e['Grup'] ?? '').'</p><div class="pr-metrics">';
+        foreach ($metrics as $label=>$value) {
+            $out .= '<div><small>'.$label.'</small><b class="'.($label==='Pagat' && $paid?'text-danger':'').'">'.self::h($value).'</b></div>';
+        }
+        $out .= '</div><p class="small">Projecció WEB · Imports pendents de conciliació.</p>';
+        if (!empty($p['FACTURA_RELACIONADA'])) {
+            $out .= '<p>Referència WEB · '.self::h($p['FACTURA_RELACIONADA']).'. Cal verificar la cobertura al SIF. La preparació no emet cap rectificativa.</p>';
+        }
+        if ($due) $out .= '<p>Cal revisar el deute, les fraccions i els enllaços de pagament.</p>';
+        if (!empty($e['OBSERVACIONS'])) $out .= '<details><summary>Observacions actuals</summary>'.self::h($e['OBSERVACIONS']).'</details>';
+        $out .= '<fieldset'.($active?'':' disabled').'><legend>Dades de la baixa</legend>
+            <label for="prisma-cancellation-reason">Motiu de baixa *</label>
+            <textarea required maxlength="80" id="prisma-cancellation-reason" class="form-control" rows="2"></textarea>';
+        if ($paid) {
+            $out .= '<fieldset><legend>Tractament econòmic</legend><div class="pr-options">';
+            foreach ($choices as $key=>$label) {
+                $out .= '<label><input type="radio" name="prisma-baixa" value="'.$key.'"'.($key==='KEEP'?' checked':'').'> '.$label.'</label>';
+            }
+            $out .= '</div></fieldset><label hidden data-partial>Import a retornar (€)
+                <input id="prisma-cancellation-partial" inputmode="decimal" maxlength="13" class="form-control" disabled></label>';
+        } else {
+            $out .= $paid === 0 ? '<p>Sense pagament a WEB. No es prepara cap devolució.</p>' : '<p>Pagament no verificat. Tractament econòmic no disponible.</p>';
+        }
+        $out .= '<p role="status" data-info></p><label for="prisma-cancellation-observations">Observacions internes</label>
+            <textarea id="prisma-cancellation-observations" class="form-control" rows="2" maxlength="1500" aria-describedby="prisma-cancellation-agreement"></textarea>
+            <p id="prisma-cancellation-agreement" class="small" hidden>Si es conserven diners, indica l’acord, les condicions i la referència de l’evidència. Les observacions no substitueixen la validació autoritzada de Gestió ni la revisió fiscal.</p>
+            <label><input type="checkbox" id="prisma-cancellation-notify"> No enviar correu a l’alumne/a</label>
+            <p class="small">Es mantenen els avisos a Resguard i Inscripcions.</p></fieldset>';
+        if ($active) {
+            try { $out .= self::previews($e,$paid,$choices); }
+            catch (Throwable $error) { $out .= '<p>Previsualització no disponible.</p>'; }
+        }
+        if (class_exists(IntranetCancellationCommand::class,false) && IntranetCancellationCommand::enabled()
+            && $paid !== null && ($active || ($e['INSCRIT']??'')==='X')) {
+            return $out.'<div data-commands class="mt-3">'
+                .($active?'<button type="button" class="btn btn-info" data-prepare>Desa i comprova la baixa</button> ':'')
+                .'<button type="button" class="btn btn-outline-secondary" data-resume>Recupera la preparació</button>
+                <div data-result role="status" class="mt-2">Desar la preparació no tramita la baixa ni reserva diners.</div>
+                <button type="button" hidden class="btn btn-primary" data-confirm>Confirma la baixa</button></div></section>';
+        }
+        return $out.'<p class="small mt-3">Mode transitori · Esborrany local. En tancar es perd. No es registra cap baixa ni s’envien correus.</p></section>';
+    }
+}

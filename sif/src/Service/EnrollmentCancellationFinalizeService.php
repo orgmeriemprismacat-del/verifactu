@@ -145,19 +145,33 @@ final class EnrollmentCancellationFinalizeService
      * persisted. If the outbox write fails, a retry starts from
      * ACADEMIC_APPLIED and never repeats Moodle or any economic/fiscal effect.
      */
-    public function communicate(string $requestId, string $actorId, bool $suppressStudentNotification): array
+    public function communicate(string $requestId, string $actorId, bool $suppressStudentNotification, ?array $notices = null): array
     {
         if ($this->db->inTransaction()) { throw new \LogicException('Cancellation finalization owns its transaction'); }
-        return (new TransactionRunner($this->db))->run(fn (): array => $this->communicateLocked($requestId, $actorId, $suppressStudentNotification));
+        return (new TransactionRunner($this->db))->run(fn (): array => $this->communicateLocked($requestId, $actorId, $suppressStudentNotification, $notices));
     }
 
     private function communicateLocked(
         string $requestId,
         string $actorId,
-        bool $suppressStudentNotification
+        bool $suppressStudentNotification,
+        ?array $notices
     ): array {
         $case = $this->caseForActor($requestId, $actorId);
         $state = (string) $case['STATE'];
+
+        // A transitional cancellation keeps the original student notification
+        // preference on replay. A different checkbox value is not a new order.
+        if (in_array($state, ['COMMUNICATION_QUEUED', 'COMPLETED'], true)) {
+            $saved = $this->decode((string) ($case['RESULT_JSON'] ?? '{}'))['communication'] ?? null;
+            if ($notices !== null || isset($saved['internal'])) {
+                if (!is_array($saved) || !isset($saved['internal'])
+                    || ($saved['status'] ?? null) === null
+                    || (($saved['status'] === 'SUPPRESSED') !== $suppressStudentNotification)) {
+                    throw SifException::conflict('Cancellation student notification preference cannot change after queuing');
+                }
+            }
+        }
 
         if ($state === 'COMPLETED') {
             return [
@@ -197,7 +211,33 @@ final class EnrollmentCancellationFinalizeService
         $notification = $result['communication'] ?? null;
 
         if ($state === 'ACADEMIC_APPLIED') {
+            $decision = $this->decode((string)($case['DECISION_JSON'] ?? '{}'));
+            $binding = [];
+            if (($decision['mode'] ?? null) === 'INTRA_2008') {
+                $choice = $decision['economic_action'] ?? '';
+                if (getenv('SIF_ENV') !== 'development' || getenv('SIF_CANCELLATION_2008_PAID') !== '1'
+                    || $notices === null || ($decision['skip'] ?? null) !== $suppressStudentNotification
+                    || ($decision['tutor_hash'] ?? null) !== $notices['tutor_hash']
+                    || ($decision['fiscal_action'] ?? null) !== 'RECTIFICATION_COMPLETED'
+                    || !in_array($choice,['KEEP','REFUND_TOTAL','REFUND_PARTIAL','REVIEW'],true)
+                    || !array_key_exists('reservation_id',$result)
+                    || $result['reservation_id'] !== ($choice==='KEEP' ? null : $case['UUID_CASE'])
+                    || ($result['refund_confirmed'] ?? null) !== false) {
+                    throw SifException::conflict('Invalid approved notification plan');
+                }
+                // Opaque binding only. No amounts, decision or WEB notes in tutor payloads.
+                $binding=['plan_hash'=>hash('sha256',json_encode([$requestId,$decision['input_hash'],$choice,
+                    $decision['paid'],$decision['refund'],$decision['keep'],$decision['hold'],
+                    $suppressStudentNotification,$notices['tutor_hash']],JSON_THROW_ON_ERROR))];
+            }
             if ($suppressStudentNotification) {
+                // Do not report suppression if a student message already
+                // exists. Leave it for reconciliation, never enqueue or delete it.
+                if ($notices !== null && $this->outbox->findByIdempotencyKey(
+                    $this->db, 'NOTIFY|ENROLLMENT_CANCELLATION|' . $requestId
+                ) !== null) {
+                    throw SifException::conflict('Existing cancellation student notification requires reconciliation');
+                }
                 $notification = [
                     'status' => 'SUPPRESSED',
                     'idempotency_reused' => false,
@@ -224,7 +264,7 @@ final class EnrollmentCancellationFinalizeService
                         'recipient_hash' => $recipientHash,
                         'correlation_id' =>
                             'CANCELLATION|' . $requestId,
-                        'payload' => [
+                        'payload' => $binding + [
                             'enrollment_id' =>
                                 (int) $case['ENROLLMENT_ID'],
                             'request_id' => $requestId,
@@ -248,6 +288,36 @@ final class EnrollmentCancellationFinalizeService
                         ],
                     ]
                 );
+            }
+
+            // Never route the student's financial text or operator notes to a tutor.
+            if ($notices !== null) {
+                $snapshot = $this->decode((string) $case['SNAPSHOT_JSON']);
+                if (getenv('SIF_ENV') !== 'development' || (!$binding && (
+                    ($snapshot['related_invoice_count'] ?? null) !== 0 || ($snapshot['available_funds'] ?? null) !== '0.00'))) {
+                    throw SifException::conflict('Unexpected cancellation notification scope');
+                }
+                $archive = hash('sha256','resguard.secretaria@prisma.cat');
+                $targets = [
+                    'RESGUARD'=>['SECRETARIA',$archive,'ALUMNE'],
+                    'INSCRIPCIONS'=>['SECRETARIA',hash('sha256','inscripcions@prisma.cat'),'ALUMNE'],
+                ];
+                if ($notices['tutor_hash'] !== null) {
+                    $targets['TUTOR']=['TUTOR',$notices['tutor_hash'],'TUTOR'];
+                    $targets['RESGUARD_TUTOR']=['SECRETARIA',$archive,'TUTOR'];
+                }
+                foreach ($targets as $key=>[$type,$hash,$template]) {
+                    $notification['internal'][$key]=$this->outbox->enqueue($this->db,[
+                        'idempotency_key'=>'NOTIFY|ENROLLMENT_CANCELLATION|'.$requestId.'|'.$key,
+                        'template_code'=>'INTRA_BAIXA_'.$template,
+                        'template_version'=>'v1',
+                        'recipient_type'=>$type,
+                        'recipient_hash'=>$hash,
+                        'correlation_id'=>'CANCELLATION|'.$requestId,
+                        'payload'=>$binding+['enrollment_id'=>(int)$case['ENROLLMENT_ID'],'request_id'=>$requestId,
+                            'destination'=>$key,'environment'=>'development'],
+                    ]);
+                }
             }
 
             $case = $this->cases->markCommunicationQueued(

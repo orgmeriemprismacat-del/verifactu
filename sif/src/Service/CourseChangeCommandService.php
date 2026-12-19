@@ -246,6 +246,9 @@ final class CourseChangeCommandService
             if ($event === null) {
                 throw SifException::notFound('Course change event not found');
             }
+            if (CourseChangeRepository::isTransitional($event)) {
+                throw SifException::conflict('Use the transitional course-change fiscal owner');
+            }
             $currentStatus = strtoupper((string) $event['STATUS']);
             if ($currentStatus !== 'FISCAL_PENDING') {
                 $effect = $this->events->fiscalEffect(
@@ -559,6 +562,9 @@ final class CourseChangeCommandService
                 );
             }
 
+            if (CourseChangeRepository::isTransitional($current)) {
+                throw SifException::conflict('Use the transitional course-change academic owner');
+            }
             $currentStatus = strtoupper((string) $current['STATUS']);
             $storedTarget = (int) (
                 $current['TARGET_ENROLLMENT_ID'] ?? 0

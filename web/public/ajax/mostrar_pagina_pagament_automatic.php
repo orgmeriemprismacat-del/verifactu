@@ -21,11 +21,15 @@ try {
 	$accessToken = PayBrowserAccess::token('mostrar_pagina_pagament_automatic.php');
 	// Do not permit a manually replayed old cookie to bypass the recovery screen.
 	if (getenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED') === '1'
+		&& !preg_match('/^cp2[.]([1-9][0-9]{0,9})[.][0-9a-f]{64}$/D', $accessToken)
 		&& !str_starts_with($accessToken, 'v1.') && !UsocPaymentHandoffToken::matches($accessToken)) {
 		http_response_code(403);
 		exit('Cal recuperar l’accés des de l’enllaç original de pagament.');
 	}
-	if (str_starts_with($accessToken, 'v1.')) {
+	if (preg_match('/^cp2[.]([1-9][0-9]{0,9})[.][0-9a-f]{64}$/D',$accessToken,$payerParts)) {
+        if (!isset($GLOBALS['prisma_payer_admit'])) throw new RuntimeException('PAYMENT_LINK_REVOKED',403);
+        $originalIdPag=(int)$payerParts[1];
+    } elseif (str_starts_with($accessToken, 'v1.')) {
 		// UC106 portal: reuse UC014's signed, expiring CURS handoff.
 		// The issuer checked the logged-in student; PAY rechecks durable identity.
 		require_once PrismaWebLayout::path('CourseCheckoutToken.php');
@@ -97,7 +101,10 @@ try {
 	// A denied USOC enrollment may only enter through the actor-bound,
 	// encrypted usoc2 secretary handoff. V1 portal and legacy tokens must
 	// never be promoted into an alternative course-payment bypass.
-	if (!UsocPaymentHandoffToken::matches($accessToken)) {
+	if (isset($GLOBALS['prisma_payer_admit'])) {
+        ($GLOBALS['prisma_payer_admit'])((int)$originalIdPag,$accessToken);
+    }
+    if (!UsocPaymentHandoffToken::matches($accessToken)) {
 		$denied = $connexio->prepare(
 			'SELECT ID,TIPUS_DESC,A_PAGAR FROM inscripcions WHERE IDPAG = ? '
 			. 'AND VALID_DESC = 2 AND TIPUS_DESC IN (0, 1) LIMIT 2'

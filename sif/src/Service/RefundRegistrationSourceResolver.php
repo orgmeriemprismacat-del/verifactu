@@ -103,7 +103,7 @@ final class RefundRegistrationSourceResolver
         return ['parts' => $parts, 'allocations' => $allocations, 'amount' => self::amount($total)];
     }
 
-    public function resolve(PDO $db, array $evidence): array
+    public function resolve(PDO $db, array $evidence, ?array $reservationCaps = null): array
     {
         self::transaction($db);
         $plan = $this->plan($evidence);
@@ -121,7 +121,7 @@ final class RefundRegistrationSourceResolver
             }
             $enrollment = $part['source_enrollment_id'];
             $snapshot['lineage'][$part['uuid_factura'] . '|' . $enrollment] =
-                (new RefundRegistrationMonetaryLineage($db, $part))->availableSources();
+                (new RefundRegistrationMonetaryLineage($db, $part))->availableSources($reservationCaps === null ? null : ($reservationCaps[$enrollment] ?? []));
             $directByEnrollment[$enrollment] = ($directByEnrollment[$enrollment] ?? 0) + self::cents($part['amount']);
         }
         foreach ($directByEnrollment as $enrollment => $requested) {

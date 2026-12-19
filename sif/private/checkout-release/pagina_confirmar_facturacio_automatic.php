@@ -273,6 +273,15 @@ try {
                 'email' => (string) $verified['email'],
             ];
         }
+        if ($otpEnabled && ($verified['kind']??null)==='PAGADOR_AUTORITZAT'
+            && isset($verified['entity_billing'])) {
+            if (($verified['payer_enrollment']??null)!==(int)$approved['enrollment_id']
+                || ($verified['payer_order']??null)!==(int)$approved['idpag']
+                || ($verified['source']??null)!=='PAY_ACCESS_EMAIL_VERIFIED') {
+                throw new RuntimeException('PAYMENT_OTP_VERIFICATION_REQUIRED');
+            }
+            $billing=$verified['entity_billing'];
+        }
         // UC-087: the academic student document is only an EDITABLE
         // suggestion if the fiscal recipient is the student. Do not silently
         // represent a declared passport as AEAT NIF merely because the
@@ -291,6 +300,10 @@ try {
                 $billing['id_country'] = $studentDocument['country'];
             }
         }
+    }
+    if ($otpEnabled && ($GLOBALS['prisma_payment_verified_payer']['kind']??null)==='PAGADOR_AUTORITZAT') {
+        if (trim((string)($student['name']??''))!=='') throw new RuntimeException('PAYMENT_OTP_VERIFICATION_REQUIRED');
+        $student=['name'=>'','document'=>'','email'=>''];
     }
 } catch (Throwable $error) {
     if ($db !== null) {

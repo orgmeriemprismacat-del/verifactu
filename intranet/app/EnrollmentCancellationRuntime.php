@@ -8,6 +8,12 @@ require_once __DIR__ . '/UsocMoodleCourseWithdrawal.php';
 /** Explicit, pinned accounts; no includes of legacy credential files. */
 final class EnrollmentCancellationRuntime
 {
+    public static function webForCancellation(): PDO
+    {
+        if (getenv('SIF_ENV') !== 'development') throw new RuntimeException('Només DEV',503);
+        return self::connection('WEB');
+    }
+
     public static function academic(): EnrollmentCancellationAcademicService
     {
         $withdrawal = null;

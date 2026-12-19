@@ -46,6 +46,40 @@
 
 ---
 
+## DEC-INTRA-2179-DEUTE-SIMPLE-20261218 · Assumpció administrativa del pendent · 18/12/2026
+
+**Encàrrec de Meriem:** «Simplificar l'assumpció del deute» (#2179), després de demanar no afegir processos d'acreditació innecessaris. **Implementació candidata de la simplificació:** el registre intern del pendent CURS reutilitza l'autorització de Secretaria del circuit de pagador existent i el contacte actiu associat a la matrícula, IDPAG, actor i UUID. El proveïdor de mandat addicional deixa de ser imprescindible en el camí natiu; si una composició privada el configura explícitament, es conserva la validació. Es manté un únic writer, selecció expressa, import pendent conciliat, motiu, historial ASSIGN/REPLACE/RELEASE, locks, idempotència i exclusió de canvis sobre cobraments previs, titularitat de lots o factures. No fabricar evidence_ref: el registre administratiu referencia l'UUID del contacte i el request. No es decideix aquí la titularitat d'un rebut ni l'exigibilitat jurídica del deute; la qualificació fiscal i la verificació dels fons es mantenen independents. **SUPERADA PARCIALMENT** la dependència tècnica de mandat obligatori de DEC-INTRA-2179-PENDENT-ENLLAC-20261218 en el camí administratiu natiu. Alternativa descartada: un nou proveïdor obligatori per registrar el pendent. Mode transitori DEV, DRAFT / NO GO. Proves de regressió preparades; PHP/MySQL/HTTP reals pendents. Sense activació, merge o desplegament.
+
+---
+
+## 2026-12-18 · DEC-INTRA-CANVI-CURS-SENSE-CONSENTIMENT-20261218 — Titularitat sense consentiment addicional del pagador
+
+**ACORDADA expressament per Meriem:** Secretaria ha de poder gestionar el canvi de curs independentment de qui hagi pagat, sense exigir consentiment addicional del pagador. Es conserva la titularitat econòmica del pagador efectivament acreditat per CHARGE i lot, els imports, reserves pròpies i alienes, romanents, traçabilitat, concurrència, idempotència i autorització de Secretaria. No inferir el titular de DNI, OTP, factura o perfil declarat, ni autoritzar devolucions o canvis de titularitat indiscriminats. **SUPERADA PARCIALMENT** la precondició de consentiment específic de destí dels contractes anteriors, només en canvi de curs; no s'elimina el journal ni els controls de la resta de circuits. Alternativa descartada: condicionar el canvi a consentiment del pagador o fabricar-ne una prova. [Aprovació #2179](https://github.com/orgmeriemprismacat-del/verifactu/pull/2179#issuecomment-7826628887) · [#2112](https://github.com/orgmeriemprismacat-del/verifactu/pull/2112#issuecomment-7826629920) · [#2182](https://github.com/orgmeriemprismacat-del/verifactu/pull/2182#issuecomment-7826629412). Mode transitori DEV, DRAFT / NO GO. L'adaptació de #2179 és candidata; l'adopció per #2112, la revalidació i el writer de #2182 i QA integrada continuen pendents. Sense activació, merge, desplegament ni qualificació fiscal nova.
+
+---
+
+## DEC-INTRA-2179-PENDENT-ENLLAC-20261218 · CURS individual · 18/12/2026
+
+Meriem aprova expressament a la conversa de #2179 implementar dins la mateixa PR l’assumpció del deute i la revocació de l’enllaç, en mode transitori, amb Template.php original i sense duplicar altres fronts. Complementa DEC-INTRA-2179-PAGADOR-V2-20261214. Es vol que l’entitat assumeixi només el pendent i que es pugui retirar l’accés anterior conservant IDPAG. Alternatives descartades: alterar cobraments previs, regenerar només el xifrat de la mateixa invitació o obrir una segona PR. Abast de desenvolupament DEV sense activació. El mandat independent i les regles d’acreditació segueixen pendents de validació. No s’aproven permisos nous ni efectes fiscals. Traça al dossier INTRA-DEV-2006-V3-2026-12-12.
+
+## DEC-INTRA-2179-PAGADOR-V2-20261214 · Gestor de pagador · 14/12/2026
+
+Meriem aprova a la conversa de la PR #2179 aplicar Consulta-alumne-Pagador-v2.html en mode transitori. Per conservar el context de la matrícula i evitar exposar les dades fiscals de l’alumne, s’integra a Informació > Pagament en lloc d’una pantalla separada. Es distingeixen accés OTP, assumpció del pendent i proposta de facturació. Les dades recuperades són editables per matrícula. Modificar el directori requereix selecció expressa i autorització independent. Correu amb Template.php original. Es conserven historial, revocació, cobraments i factures emeses. Abast DEV CURS individual. Sense autorització de desplegament ni activació. Vegeu el dossier INTRA-DEV-2006-V3-2026-12-12.
+
+## 2026-12-12 · DEC-INTRA-2178-V5-2026-12-12-01 · Gestió de devolucions
+
+ACORDADA expressament per Meriem. FAC-044, mode transitori [#2177](https://github.com/orgmeriemprismacat-del/verifactu/issues/2177), [#2178](https://github.com/orgmeriemprismacat-del/verifactu/issues/2178), [PR #2181](https://github.com/orgmeriemprismacat-del/verifactu/pull/2181). V5 manté indicadors, llistat i menú lateral V3 per veure la càrrega de Gestió mentre es filtra, amb blau, icones i pestanyes de Consulta alumne V4. Alternatives descartades: grups desplegables V4 i aparença V3. Modal ampli, factures planes, historial, parcial/total, Redsys/transferència i justificant per moviment. Cap autorització d'activar operativa, permisos o fiscalitat. [Abast i comprovació](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
+---
+
+## DEC-INTRA-2006-V3-20261212-01 · Consulta alumne DEV · 12/12/2026
+
+Aprovació expressa de Meriem a la conversa de #2179 sobre Consulta-alumne-DEV-v3.html. Combinar A/B/C per reduir la càrrega visual. Mantenir la cerca original simple i avançada, targetes plegables amb recompte per secció, accions compactes amb color, quatre pestanyes i Gestió de diners contextual. Es descarten el filtre local substitutiu, la barra duplicada de comptadors i els botons grans repetits. Conservar les funcions i permisos reals de la branca #1956, sense publicar les dades de mostra.
+
+Implementació parcial a #2179 sobre d8ff9e21. No es canvien els agrupaments WEB ni s'infereix un import disponible. Gestió de diners consulta moviments relacionats quan ho permet el SIF. #2177 continua vigent. Sense activacions, AEAT, nous saldos, compensacions ni efectes econòmics. #1986, #2178 i UC028 continuen sent responsables de la disponibilitat, reserves i retorns. Les escriptures d'identitat (#2023), matrícula (#2024), canvi de preu i fraccionament (#2006) requereixen els circuits específics. CERTIFICAT i GENERAT preserven el valor WEB. No interpretar GENERAT=2 com a equivalent d'1 per a tots els usos.
+
+Prova estàtica amb node intranet/tests/consulta-alumne-v3.cjs. Pendent acceptació DEV amb rols de lectura i escriptura, llistes de diversos alumnes, canvi de matrícula durant peticions, edició i conflictes, quatre tipus, Moodle, certificat, factures, OTP, SIF OFF/403 i moviments per origen/destí. Sense merge ni desplegament.
+
 ## 2026-11-21 (abast aclarit el 2026-11-22) · DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01 — Desactivar l'autocompletat només als formularis WEB d'inscripció i facturació
 
 **ACORDADA AMB ACLARIMENT EXPRESSAMENT APROVAT PER LA RESPONSABLE (22/11/2026):** aplicar `autocomplete="off"` a tots els camps editables dels formularis WEB de CURS, PACK, GRUP i facturació, inclosos els carregats per AJAX. **INTRANET QUEDA EXCLOSA**: hi emplena les dades l'equip i es manté el seu comportament d'autocompletat sense canvis. No esborra preemplenament del servidor ni impedeix tècnicament tots els autocompletats del navegador; no toca copiar/enganxar, Redsys ni regles fiscals. **Codi WEB en branca; validació navegadors/HTTP, merge i desplegament pendents.** [Decisió i prova](DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01.md).
@@ -55,6 +89,21 @@
 ## 2026-11-20 · DEC-WEB-CONFIRMACIO-CORREU-SENSE-ENGANXAR-2026-11-20-01 — Reentrada manual del correu de confirmació
 
 **ACORDADA expressament per la responsable:** impedir enganxar en el camp de confirmació de correu a les inscripcions normal, PACK i GRUP i a la confirmació de facturació pública. A facturació, incorporar camp absent, reentrada obligatòria i comprovació de coincidència al servidor. GRUP no preomple el camp. El correu principal i els pagaments no canvien. **INTRANET exclosa expressament, inclosa la facturació manual: sense bloqueig d'enganxar, ni ara ni en formularis futurs.** **Implementada en branca; QA real, FTP i desplegament pendents.** [Decisió](DEC-WEB-CONFIRMACIO-CORREU-SENSE-ENGANXAR-2026-11-20-01.md).
+
+---
+
+## 2026-11-20 · DEC-INTRA-DEV-CERTIFICATS-ACADEMICS-2026-11-20-01 — Recuperar certificats acadèmics amb descàrrega segura a INTRA DEV
+
+**ACORDADA expressament per la responsable:** recuperar la previsualització i descàrrega de certificats a Consulta alumne, conservant el generador i les plantilles originals, el control acadèmic i l'anotació `OBS CERT` després d'una descàrrega correcta. Nou endpoint privat GET de previsualització i POST de PDF amb sessió, ACL, CSRF i comprovació d'elegibilitat, PDF generat en memòria sense escriure ni esborrar fitxers públics. Dompdf 3.1.0 i fons acadèmic originals es promocionen al canal DEV, fora del DocumentRoot en el cas de les llibreries. **Implementat a la PR #1956, prova estàtica de contracte PASS; lint PHP, MySQL, PDF real, HTML visual i FTP pendents. No es fusiona ni desplega.** [Decisió detallada](DEC-INTRA-DEV-CERTIFICATS-ACADEMICS-2026-11-20-01.md).
+
+
+**Actualització d'implementació (23/11/2026):** la previsualització GET esmentada a l'acord històric s'ha substituït per **POST de només lectura amb sessió, permís READ, origen i CSRF**, per no incloure l'ID de matrícula a la URL. La descàrrega és POST amb permís WRITE i l'anotació `OBS CERT` es manté després de renderitzar el PDF. El llistat d'alumnes evita reutilitzar noms de files anteriors en DNI inexistents. PR #1956 encara **Draft, sense QA PHP/HTTP/MySQL/PDF real ni desplegament**.
+
+---
+
+## 2026-11-20 · DEC-INTRA-DEV-CONSULTA-ALUMNE-DETALL-2026-11-20-01 — Ocultar detall i edició d’alumne pendents; reutilitzar generació de certificats
+
+**ACORDADA per la responsable:** a Consulta alumne DEV, mantenir cerca, llistat i dades personals de lectura, però ocultar la informació detallada de matrícula i l'edició personal fins a reconciliació. Retirar també les accions HTTP corresponents (`enrollment` i `contact`), no només els botons. Canvi de curs i baixa continuen deshabilitats; els camps econòmics no s'editen des d'aquí. El generador de certificats és acadèmic i reutilitzable: cal adaptar-ne només el lliurament i la gestió segura de temporals, no reescriure plantilles ni integrar-lo al SIF. **Implementat en branca, prova estàtica 34 PASS; PHP/HTTP/MySQL/FTP i desplegament pendents.** [Decisió i traçabilitat](DEC-INTRA-DEV-CONSULTA-ALUMNE-DETALL-2026-11-20-01.md).
 
 ---
 
@@ -4522,3 +4571,12 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-14 · DEC-INTRA-CUR011-IMPORT-2026-12-14-01 · Recuperació de duplicats a main
 
 **ACORDADA expressament per Meriem:** importar el necessari a main i adaptar-ho al nou entorn. Abast de consulta original CUR-011 en DEV, sense canvi de regles fiscals, permisos o desplegament. Solució tècnica i límits: [dossier CUR-011](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DUPLICATS-CUR011-2026-12-14.md); [inventari](../03-inventaris/inventari-funcional-intranet.md). Les ampliacions funcionals i criteris dubtosos no es consideren aprovats.
+
+## 2026-12-13 · DEC-INTRA-CANVI-V9-20261213 · #2007 · PR #2112
+
+Acord de Meriem per aplicar el modal v9 a INTRA DEV amb la classe Template.php original i sense duplicar #2113, #2179 ni #2181. Es manté #2177. [Abast, motiu, alternatives, dependències i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-ALUMNE-CANVI-TRANSITORI-2007.md). Revisió en branca, confirmació no habilitada. PENDENT VALIDACIÓ FISCAL i d’entorn. Cap desplegament ni activació.
+
+
+### DEC-INTRA-2008-20261213 · Baixa transitòria, AL-012
+
+ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contracte, alternatives i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-BAIXA-TRANSITORIA-2008-2026-11-28.md). Conservar per defecte i també el romanent de retorn parcial. La casella d’alumne no anul·la avisos interns ni tutoria. Reutilitzar Template.php i la signatura comuna. Implementació de previsualització en branca, sense execució ni desplegament. PENDENT VALIDACIÓ FISCAL.
