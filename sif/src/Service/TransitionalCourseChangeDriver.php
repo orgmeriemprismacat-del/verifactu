@@ -77,6 +77,24 @@ final class TransitionalCourseChangeDriver
         return $hasChannelProof?$mode:'AWAITING_EVIDENCE';
     }
 
+    /** Only monotonic, positively acknowledged stages may drive another
+     * independent owner call. A timeout, exception, unknown or unchanged
+     * checkpoint is never an automatic retry of any economic effect.
+     */
+    public static function canContinue(?array $previous,array $current):bool
+    {
+        $rank=['PROJECTION_PENDING'=>1,'MONETARY_ACKNOWLEDGED'=>2,'ACADEMIC_PENDING'=>3,
+            'PAID_MOODLE_PENDING'=>4,'PAID_MOODLE_ACKNOWLEDGED'=>5,'COMMUNICATION_PENDING'=>6];
+        $status=$current['status']??null;$event=$current['event']??null;
+        if (!is_string($status)||!isset($rank[$status])
+            ||!is_string($event)||preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$event)!==1)
+            return false;
+        if ($previous===null) return true;
+        $before=$previous['status']??null;
+        return ($previous['event']??null)===$event&&is_string($before)&&isset($rank[$before])
+            &&$rank[$status]>$rank[$before];
+    }
+
     private static function one(PDO $db,string $sql,array $args):?array
     {
         $q=$db->prepare($sql);self::check($q->execute($args));
@@ -98,8 +116,31 @@ final class TransitionalCourseChangeDriver
         return TransitionalCourseChangeOriginalApproval::withCurrent($r['operation_key'],$r['actor'],
             function(\Closure $read)use($journal,$origin,$openSessions,$r,$audit,$channelProof,$finishMoodle,$deliverNotice,$payConfig):array {
                 $providers=TransitionalCourseChangeApprovedEvidence::providers($read,$r['operation_key'],$r['actor']);
-                return $this->advance($journal,$origin,$openSessions,$read,
-                    $providers,$audit,$channelProof,$finishMoodle,$deliverNotice,$payConfig);
+                // The original confirmation can finish all available
+                // checkpoints; it must not require six manual clicks just
+                // because each checkpoint has a separate durable commit.
+                // Keep the original publisher lease across the progression,
+                // reopen the dedicated sessions per stage, and stop early
+                // to leave time for the signed HTTP response. Existing
+                // resume remains the only recovery after any exception.
+                $seen=new \WeakMap();$seen[$journal]=true;
+                $open=static function()use($openSessions,$seen):array {
+                    $pair=$openSessions();
+                    foreach (['sif','web'] as $side) {
+                        $db=$pair[$side]??null;
+                        self::check($db instanceof PDO&&!isset($seen[$db]));
+                        $seen[$db]=true;
+                    }
+                    return $pair;
+                };
+                $started=hrtime(true);$previous=null;
+                for ($step=0;$step<7;++$step) {
+                    $out=$this->advance($journal,$origin,$open,$read,
+                        $providers,$audit,$channelProof,$finishMoodle,$deliverNotice,$payConfig);
+                    if (!self::canContinue($previous,$out)||hrtime(true)-$started>=3000000000) return $out;
+                    $previous=$out;
+                }
+                return $out;
             });
     }
 

@@ -26,6 +26,22 @@ $check(Driver::nextMode(true,'COMPLETED','COMPLETE')==='TERMINAL');
 foreach ([[true,null,'PAID_DESTINATION_STAGED'],[false,'ECONOMIC_PENDING','PAID_DESTINATION_STAGED'],
     [false,null,'PAID_PAY_BLOCKED'],[true,'COMMUNICATION_PENDING','PAID_DESTINATION_STAGED'],
     [true,'COMPLETED','PAID_MOODLE_PENDING'],[true,'UNKNOWN','PAID_DESTINATION_STAGED']] as $v) $reject(fn()=>Driver::nextMode(...$v));
+// Positively committed status, same event, bounded monotonic progression.
+$event='11111111-1111-4111-8111-111111111111';
+$previous=null;
+foreach (['PROJECTION_PENDING','MONETARY_ACKNOWLEDGED','ACADEMIC_PENDING','PAID_MOODLE_PENDING',
+    'PAID_MOODLE_ACKNOWLEDGED','COMMUNICATION_PENDING'] as $status) {
+    $out=['status'=>$status,'event'=>$event];
+    $check(Driver::canContinue($previous,$out));
+    $check(!Driver::canContinue($out,$out));
+    $previous=$out;
+}
+foreach (['COMPLETE','AWAITING_EVIDENCE','REVIEW','UNKNOWN'] as $status)
+    $check(!Driver::canContinue($previous,['status'=>$status,'event'=>$event]));
+$check(!Driver::canContinue($previous,['status'=>'MONETARY_ACKNOWLEDGED','event'=>$event]));
+$check(!Driver::canContinue(null,['status'=>'PROJECTION_PENDING','event'=>'fabricated']));
+$check(!Driver::canContinue(['status'=>'PROJECTION_PENDING','event'=>$event],
+    ['status'=>'ACADEMIC_PENDING','event'=>'22222222-2222-4222-8222-222222222222']));
 $keys=[];
 foreach (['COMMERCIAL','OWNERSHIP'] as $role) {
     $k=openssl_pkey_new(['private_key_type'=>OPENSSL_KEYTYPE_RSA,'private_key_bits'=>2048]);
