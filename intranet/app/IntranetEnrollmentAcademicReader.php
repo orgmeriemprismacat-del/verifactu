@@ -9,12 +9,15 @@ require_once __DIR__ . '/IntranetEnrollmentCourseNavigation.php';
  */
 final class IntranetEnrollmentAcademicReader
 {
-    /** SQL columns and predicates follow the original enrollment information. */
-    public const ENROLLMENT_SQL = 'SELECT ANY, MES, CURS, Grup, NOM, COGNOMS, DNI, CORREU,
+    /** Shared column list and exact selector; cancellation's SQL stays identical. */
+    private const ENROLLMENT_FIELDS = 'ANY, MES, CURS, Grup, NOM, COGNOMS, DNI, CORREU,
         TELEFON, ADRECA, Codi_Postal, Poblacio, PERFIL, Titulacio, DATA_INSC,
         `INSC CURS` AS INSCRIT, PERENNE, INSC_MAILING, CERTIFICAT,
         `OBS CERT` AS OBS_CERT, GENERAT, OBSERVACIONS, COMENTARIS, DATA_BAIXA,
-        MOTIU_BAIXA, QUI_BAIXA, USUARI AS MOODLE_USERNAME FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
+        MOTIU_BAIXA, QUI_BAIXA, USUARI AS MOODLE_USERNAME';
+    private const ENROLLMENT_SCOPE = ' FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
+    public const ENROLLMENT_SQL = 'SELECT ' . self::ENROLLMENT_FIELDS . self::ENROLLMENT_SCOPE;
+    public const INFORMATION_ENROLLMENT_SQL = 'SELECT ID, TIPUS_INSC, ' . self::ENROLLMENT_FIELDS . self::ENROLLMENT_SCOPE;
 
     public const OTHER_ACTIVE_SQL = "SELECT 1 AS FOUND FROM inscripcions i
                     JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
@@ -29,8 +32,19 @@ final class IntranetEnrollmentAcademicReader
         INNER JOIN rel_cuho r ON a.ID_CUHO = r.id_cuho
         INNER JOIN honoraris h ON h.ID = r.id_hono INNER JOIN personal p ON h.DNI_TUTOR = p.DNI
         WHERE c.ID_CURS = ? AND a.AULA = ? AND h.PERFIL = \'tutor\'';
-    private const JOURNAL_SQL = 'SELECT TITOL, HORES, DATAI, DATAF, GTAF, CURS_ESCOLAR
-        FROM jornades WHERE ANY = ? AND MES = ? AND CODI_CURS = ? AND ESTAT = 1';
+    // Consulta informació identifies the edition independently of tutor assignment.
+    // The original INNER JOIN to honoraris is retained above for cancellation.
+    public const INFORMATION_COURSE_SQL = 'SELECT c.NOM_CURS AS TITOL, c.HORES, c.DATAI, c.DATAF,
+        a.GTAF_AULA AS GTAF, c.CURS_ESCOLAR, c.ESTAT, a.ID_CUHO, a.AULA AS AULA_MATCH
+        FROM curs c LEFT JOIN aula a ON c.ID_AULA = a.ID_AULA AND a.AULA = ?
+        WHERE c.ID_CURS = ? AND c.ANY = ? AND c.MES = ? AND c.CURS = ? LIMIT 2';
+    public const INFORMATION_TUTOR_SQL = 'SELECT DISTINCT p.NOM AS TUTOR_NOM, p.COGNOMS AS TUTOR_COG
+        FROM rel_cuho r INNER JOIN honoraris h ON h.ID = r.id_hono
+        INNER JOIN personal p ON h.DNI_TUTOR = p.DNI
+        WHERE r.id_cuho = ? AND h.PERFIL = \'tutor\'
+        ORDER BY p.NOM, p.COGNOMS';
+    public const INFORMATION_JOURNAL_SQL = 'SELECT TITOL, HORES, DATAI, DATAF, GTAF, CURS_ESCOLAR, ESTAT
+        FROM jornades WHERE ANY = ? AND MES = ? AND CODI_CURS = ? LIMIT 2';
     private const PROFILE_SQL = 'SELECT NCURT FROM perfils p INNER JOIN perfils_list l ON p.ID_PERFIL = l.ID
         WHERE codi = ? AND curs_escolar = ? AND codi_gtaf = ?';
     private const COUNT_SQL = 'SELECT COUNT(*) AS TOTAL FROM inscripcions
@@ -79,17 +93,31 @@ final class IntranetEnrollmentAcademicReader
         $web = new LegacyConnexioWeb();
         $web->connectarBD();
         try {
-            $enrollments = self::rows($web, self::ENROLLMENT_SQL, 'is', [$id, $dni]);
+            $enrollments = self::rows($web, self::INFORMATION_ENROLLMENT_SQL, 'is', [$id, $dni]);
             if (count($enrollments) !== 1) throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
             $e = $enrollments[0];
             $code = $e['ANY'] . $e['CURS'] . $e['MES'];
-            $courses = self::rows($web, self::COURSE_SQL, 'ss', [$code, $e['Grup']]);
+            $courses = self::rows($web, self::INFORMATION_COURSE_SQL, 'ssiss',
+                [$e['Grup'], $code, (int) $e['ANY'], $e['MES'], $e['CURS']]);
+            $source = 'CURS';
+            // A missing tutor is not a missing course. A duplicate edition is
+            // ambiguous, not a reason to silently choose a journal or first row.
             if ($courses === []) {
-                $courses = self::rows($web, self::JOURNAL_SQL, 'iss', [(int) $e['ANY'], $e['MES'], $e['CURS']]);
+                $source = 'JORNADA';
+                $courses = self::rows($web, self::INFORMATION_JOURNAL_SQL, 'iss',
+                    [(int) $e['ANY'], $e['MES'], $e['CURS']]);
             }
-            // Never fabricate a title if a historical course has no matching record.
-            $course = $courses[0] ?? [];
-            $profiles = $course === [] ? [] : self::rows($web, self::PROFILE_SQL, 'sss',
+            $course = count($courses) === 1 ? $courses[0] : [];
+            if ($course !== []) {
+                $course['SOURCE'] = $source;
+                if ($source === 'CURS' && $course['AULA_MATCH'] !== null) {
+                    $course['TUTORS'] = self::rows($web, self::INFORMATION_TUTOR_SQL, 'i',
+                        [(int) $course['ID_CUHO']]);
+                }
+            } elseif (count($courses) > 1) {
+                $course['LOOKUP_AMBIGUOUS'] = true;
+            }
+            $profiles = !isset($course['TITOL']) ? [] : self::rows($web, self::PROFILE_SQL, 'sss',
                 [$e['CURS'], $course['CURS_ESCOLAR'], $course['GTAF']]);
             $counts = self::rows($web, self::COUNT_SQL, 'isss', [(int) $e['ANY'], $e['MES'], $e['CURS'], $e['Grup']]);
             $campus = self::readCampus($code . $e['Grup'], $e['MOODLE_USERNAME'] ?? null);
@@ -274,7 +302,70 @@ final class IntranetEnrollmentAcademicReader
         return $m[3] . '/' . $m[2] . '/' . $m[1] . $m[4];
     }
 
-    /** Original sections, with read-only Moodle navigation and no edit controls. */
+    /**
+     * Textual projections only: never replace stored codes or infer certificate
+     * eligibility, payment authority or effective Moodle enrollment from them.
+     * Sources: original/intranet/Intranet.php (__inscripcio table, certificate
+     * update, aula oberta upload, mailing acknowledgement, change/cancellation)
+     * and WEB bootstrap DDL. Keep unknown historical values visible.
+     */
+    private static function codeLabel(mixed $value, array $labels): string
+    {
+        if ($value === null || $value === '') return 'No consta';
+        $code = (string) $value;
+        return ($labels[$code] ?? 'Valor original no interpretat') . ' (' . $code . ')';
+    }
+
+    private static function enrollmentValue(string $key, mixed $value): mixed
+    {
+        return match ($key) {
+            'DATA_INSC', 'DATA_BAIXA' => self::date($value),
+            'INSCRIT' => self::codeLabel($value, [
+                '0' => 'No inscrit', '1' => 'Inscrit', 'X' => 'Baixa',
+                'C' => 'Canvi de curs', 'D' => 'Duplicat', 'M' => 'Morós',
+            ]),
+            'TIPUS_INSC' => self::codeLabel($value, [
+                'I' => 'Individual', 'G' => 'Grup', 'P' => 'Pack', 'R' => 'Regal',
+            ]),
+            'PERENNE' => self::codeLabel($value, [
+                '0' => 'Sense alta registrada; pendent de pujada si està inscrit',
+                '1' => 'Alta a l’aula oberta registrada',
+                'X' => 'Sense alta registrada (valor per defecte o baixa/canvi)',
+            ]),
+            'INSC_MAILING' => self::codeLabel($value, [
+                '0' => 'No consta inscripció al mailing', '1' => 'Inscrit al mailing',
+            ]),
+            'GENERAT' => self::codeLabel($value, [
+                '0' => 'Sense marca de generació',
+                '1' => 'Marca de certificat registrada; criteri original de curs realitzat',
+                '2' => 'Marca històrica: restringeix canvi i baixa; significat exacte no acreditat',
+            ]),
+            'CERTIFICAT', 'OBS_CERT' => $value === null || $value === '' ? 'No consta' : $value,
+            // The original modal converted these two persisted markers to <br>.
+            // Decode for presentation only, then escape as plain text in section().
+            'OBSERVACIONS' => str_replace(['/n', '/r'], "\n", (string) ($value ?? '')),
+            default => $value ?? '',
+        };
+    }
+
+    private static function courseState(array $course): string
+    {
+        if (($course['LOOKUP_AMBIGUOUS'] ?? false) === true) return 'Edició ambigua; cal revisar les dades WEB';
+        if (!isset($course['TITOL'])) return 'Edició no localitzada';
+        if (($course['SOURCE'] ?? '') === 'CURS') {
+            // curs.ESTAT comment in the WEB bootstrap schema.
+            return self::codeLabel($course['ESTAT'] ?? null, [
+                '0' => 'Anul·lat', '1' => 'Actiu', 'T' => 'Tancat', 'P' => 'Pendent', 'I' => 'Intensiu',
+            ]);
+        }
+        // jornades.ESTAT has no documented equivalence with curs.ESTAT.
+        if (($course['SOURCE'] ?? '') === 'JORNADA') {
+            return self::codeLabel($course['ESTAT'] ?? null, ['1' => 'Jornada (valor inclòs a la consulta original)']);
+        }
+        return 'No consta';
+    }
+
+    /** Original sections, read-only status fields and Moodle navigation. */
     public static function render(array $e, array $course, array $profiles, mixed $count, array $campus = [], ?string $paymentHtml = null): string
     {
         $title = $course['TITOL'] ?? 'Informació del curs no disponible';
@@ -282,18 +373,27 @@ final class IntranetEnrollmentAcademicReader
         $profile = implode(' | ', array_map(static fn (array $p): string => (string) ($p['NCURT'] ?? ''), $profiles));
         $gtaf = implode(' · ', array_filter([(string) ($course['GTAF'] ?? ''),
             (string) ($course['CURS_ESCOLAR'] ?? ''), $profile], static fn ($v) => $v !== ''));
+        $tutor = trim(($course['TUTOR_NOM'] ?? '') . ' ' . ($course['TUTOR_COG'] ?? ''));
+        if (isset($course['TUTORS'])) {
+            $names = array_map(static fn (array $t): string => trim(($t['TUTOR_NOM'] ?? '') . ' ' . ($t['TUTOR_COG'] ?? '')), $course['TUTORS']);
+            $tutor = implode(' / ', array_unique(array_filter($names, static fn (string $name): bool => $name !== '')));
+        }
         $html = self::section('prisma-academic-course', 'Dades del curs «' . $title . '»', [
             'CODI CURS' => $code, 'HORES' => $course['HORES'] ?? '',
             'DATES' => trim(self::date($course['DATAI'] ?? '') . ' - ' . self::date($course['DATAF'] ?? ''), ' -'),
-            'GTAF' => $gtaf, 'TUTOR' => trim(($course['TUTOR_NOM'] ?? '') . ' ' . ($course['TUTOR_COG'] ?? '')),
-            'INSCRIPCIONS' => $count,
+            'GTAF' => $gtaf, 'TUTOR' => $tutor !== '' ? $tutor : 'No consta',
+            'INSCRIPCIONS' => $count, 'ESTAT DEL CURS (WEB)' => self::courseState($course),
+            'AULA DE LA MATRÍCULA' => $e['Grup'] ?? '',
+            'AULA A L’EDICIÓ' => ($course['SOURCE'] ?? '') === 'CURS'
+                ? ($course['AULA_MATCH'] ?? 'No localitzada al registre del curs') : 'No consta',
             'ESTAT TEMPORAL DEL CURS' => IntranetEnrollmentCourseNavigation::timing($course['DATAI'] ?? null, $course['DATAF'] ?? null),
         ], self::renderCampus($campus));
         $fields = [
             'NOM' => 'NOM', 'COGNOMS' => 'COGNOMS', 'DNI' => 'DNI', 'E-MAIL' => 'CORREU',
             'TELÈFON' => 'TELEFON', 'ADREÇA' => 'ADRECA', 'CODI POSTAL' => 'Codi_Postal',
             'POBLACIÓ' => 'Poblacio', 'TREBALLA A' => 'PERFIL', 'TITULACIÓ' => 'Titulacio',
-            'DATA INSC' => 'DATA_INSC', 'INSCRIPCIÓ' => 'INSCRIT', 'AULA OBERTA' => 'PERENNE',
+            'DATA INSC' => 'DATA_INSC', 'ID INSCRIPCIÓ' => 'ID',
+            'INSCRIPCIÓ' => 'INSCRIT', 'TIPUS INSCRIPCIÓ' => 'TIPUS_INSC', 'AULA OBERTA' => 'PERENNE',
             'INSC MAILING' => 'INSC_MAILING', 'CERTIFICAT' => 'CERTIFICAT',
             'OBS. CERTIFICAT' => 'OBS_CERT', 'GENERAT' => 'GENERAT', 'OBSERVACIONS' => 'OBSERVACIONS',
             'COMENTARIS' => 'COMENTARIS', 'BAIXA [DATA]' => 'DATA_BAIXA', 'BAIXA [MOTIU]' => 'MOTIU_BAIXA',
@@ -301,8 +401,17 @@ final class IntranetEnrollmentAcademicReader
         ];
         $values = [];
         foreach ($fields as $label => $key) {
-            $values[$label] = in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
-                ? self::date($e[$key] ?? '') : ($e[$key] ?? '');
+            $values[$label] = self::enrollmentValue($key, $e[$key] ?? null);
+        }
+        $status = (string) ($e['INSCRIT'] ?? '');
+        if ($status === 'C' || $status === 'X') {
+            $values['CONTEXT DE LA MATRÍCULA'] = $status === 'C'
+                ? 'Matrícula d’origen del canvi. Les dades mostren aquesta inscripció, no la de destí.'
+                : 'Baixa registrada a WEB. Les dades corresponen a la matrícula donada de baixa.';
+            if (self::date($e['DATA_BAIXA'] ?? null) === '') {
+                $values['CONTEXT DE LA MATRÍCULA'] .= ' No consta la data de baixa/canvi.';
+            }
+            $values['CONTEXT DE LA MATRÍCULA'] .= ' Aquest estat no acredita la conciliació PAY/SIF ni l’estat efectiu al Moodle.';
         }
         $html .= self::section('prisma-academic-enrollment', 'Dades personals', $values,
             '<button type="button" class="btn btn-outline-primary prisma-edit-enrollment" style="display:none">'
@@ -319,7 +428,8 @@ final class IntranetEnrollmentAcademicReader
     private static function renderCampus(array $campus): string
     {
         $html = '<div class="w-100 d-flex flex-column align-items-center gap-2 my-2">'
-            . '<p class="small text-muted mb-0">Accessos al curs</p>'
+            . '<p class="small text-muted mb-0">Seguiment acadèmic al Moodle</p>'
+            . '<p class="small text-muted mb-0">Els accessos són de consulta; no acrediten una matrícula activa ni l’alta efectiva al campus.</p>'
             . '<div class="d-flex flex-wrap justify-content-center gap-2">';
         foreach (IntranetEnrollmentCourseNavigation::links($campus) as $link) {
             $label = self::escape($link['label']);
