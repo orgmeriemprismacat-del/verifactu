@@ -7,6 +7,14 @@ $check = static function (bool $ok, string $why) use (&$checks): void {
     if (!$ok) throw new RuntimeException($why);
     ++$checks;
 };
+foreach (['0' => 'No generat', '1' => 'Generat', '2' => 'Estat especial'] as $raw => $label) {
+    $text = IntranetEnrollmentAcademicReader::generatedLabel((string) $raw);
+    $check(str_contains($text, $label), 'GENERAT textual label ' . $raw);
+}
+$check(IntranetEnrollmentAcademicReader::generatedLabel('') === 'Sense valor', 'Missing GENERAT is explicit');
+$check(str_contains(IntranetEnrollmentAcademicReader::generatedLabel('9'), 'Valor desconegut'), 'Unknown GENERAT is not guessed');
+$eGenerated = ['GENERAT' => 2];
+$check(str_contains(IntranetEnrollmentAcademicReader::generatedLabel($eGenerated['GENERAT']), '2 · Estat especial'), 'GENERAT 2 retains its source code');
 $sql = IntranetEnrollmentAcademicReader::ENROLLMENT_SQL;
 $check(str_contains($sql, 'WHERE ID = ? AND DNI = ? LIMIT 2'), 'Bound student and enrollment');
 $check(!preg_match('/\b(A_PAGAR|PAGAMENT|IDPAG|FACTURA_RELACIONADA|forma_pagament)\b/i', $sql), 'No economic fields');
