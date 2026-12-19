@@ -124,8 +124,8 @@ final class IntranetPaidCourseChangePreparation
             $db->set_charset('utf8mb4');
             $schema=self::one($db,"SELECT COUNT(*) AS n FROM information_schema.tables
                 WHERE table_schema=DATABASE() AND DATABASE()='web_dev' AND ENGINE='InnoDB'
-                AND table_name IN ('inscripcions','curs','intra_course_change_2007','regal')",[]);
-            if ((int)($schema['n']??0)!==4) throw new LogicException('Transactional WEB preparation schema required');
+                AND table_name IN ('inscripcions','curs','intra_course_change_2007','regal','intra_course_cancellation_2008')",[]);
+            if ((int)($schema['n']??0)!==5) throw new LogicException('Transactional WEB preparation schema required');
             $strict=self::one($db,"SELECT (FIND_IN_SET('STRICT_ALL_TABLES',@@SESSION.sql_mode)
                 OR FIND_IN_SET('STRICT_TRANS_TABLES',@@SESSION.sql_mode)) AS ok",[]);
             if ((int)($strict['ok']??0)!==1) throw new LogicException('Strict WEB SQL mode required');

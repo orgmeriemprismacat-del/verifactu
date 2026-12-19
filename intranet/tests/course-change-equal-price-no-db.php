@@ -14,7 +14,32 @@ $case = [
         'target_price_cents'=>6000,'origin_price_cents'=>6000,'projected_difference_without_fee_cents'=>6000,
     ],
 ];
-foreach ([0,1,2,3] as $kind) IntranetEqualPriceCourseChange::check($case, $kind);
+foreach ([0,1,2,3] as $kind) {
+    foreach ([4000,6000,8000] as $price) {
+        IntranetEqualPriceCourseChange::check(array_replace_recursive($case,['commercial_preview'=>[
+            'target_price_cents'=>$price,'price_difference_cents'=>$price-6000,
+            'projected_difference_without_fee_cents'=>$price]]),$kind);
+    }
+}
+$input=['source_course'=>'A','target_course'=>'B','original_amount'=>'60.00','proposed_target_amount'=>'80.00'];
+$proof=['_http_status'=>200,'ok'=>true,'can_confirm'=>true,'source_enrollment_id'=>7,
+    'source_course'=>'A','target_course'=>'B','invoice_resolution'=>'NONE',
+    'invoices'=>[],'invoice_before_payment'=>[],'source_funds'=>['ledger_available'=>'0.00','confirmed'=>true,'provenance'=>'NO_FUNDS_REQUIRED'],
+    'successive_change'=>['is_successive'=>false],
+    'impact'=>['original_amount'=>'60.00','effective_target_amount'=>'80.00','target_total'=>'80.00',
+        'amount_due'=>'80.00','management_fee'=>'0.00','paid_amount'=>'0.00','funds_to_reallocate'=>'0.00',
+        'fiscal_decision'=>'NONE','fiscal_action'=>'NONE','invoice_issued'=>false]];
+IntranetEqualPriceCourseChange::verifySif($proof,7,$input);
+foreach ([
+    ['can_confirm'=>false],['source_course'=>'WRONG'],['invoices'=>[['number'=>'F1']]],
+    ['impact'=>['effective_target_amount'=>'60.00']],['impact'=>['paid_amount'=>'0.01']],
+    ['impact'=>['fiscal_decision'=>'RECTIFY_DIFFERENCE']],['impact'=>['funds_to_reallocate'=>'0.01']],
+    ['source_funds'=>['confirmed'=>false]],['successive_change'=>['is_successive'=>true]],
+] as $patch) {
+    try { IntranetEqualPriceCourseChange::verifySif(array_replace_recursive($proof,$patch),7,$input); }
+    catch (RuntimeException $error) { if ($error->getCode()===409) continue; throw $error; }
+    throw new RuntimeException('Unexpected SIF acceptance');
+}
 foreach ([
     [[],4],
     [['source'=>['state'=>'C']],1],

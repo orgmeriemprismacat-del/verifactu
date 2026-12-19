@@ -23,8 +23,13 @@ final class IntranetCourseChangePreview
         }
         self::check(trim($d['reason'])!=='' && in_array($d['kind'],[0,1,2,3,4],true)
             && is_bool($d['skip']));
-        $auto=$p['target_price_cents'];
-        $paid=$auto-$p['projected_difference_without_fee_cents'];
+        $auto=$p['target_price_cents']??null;
+        $origin=$p['origin_price_cents']??null;
+        $difference=$p['projected_difference_without_fee_cents']??null;
+        self::check(is_int($auto) && $auto>=0 && $auto<=9999999999
+            && is_int($origin) && $origin>=0 && $origin<=9999999999
+            && is_int($difference) && $difference<=$auto && $difference>=$auto-9999999999);
+        $paid=$auto-$difference;
         $fee=$d['kind']===4 ? $p['origin_management_fee_cents'] : 0;
         self::check(is_int($fee) && $d['expected']===[$auto,$fee,$p['origin_price_cents']] && $paid===$d['paid']);
         $fee=$d['fee']??$fee;
@@ -33,7 +38,9 @@ final class IntranetCourseChangePreview
         if ($price!==$auto) self::check(trim($d['why'])!=='' && is_int($p['standard_cents']??null)
             && $price<=$p['standard_cents']);
         $due=$price+$fee-$paid;
+        self::check(in_array($d['choice'],['KEEP','REFUND_ALL','REFUND_PART','DECIDE_LATER','NONE'],true));
         $choice=$due<0 ? $d['choice'] : 'NONE';
+        self::check($choice==='REFUND_PART' || $d['partial']===0);
         $treatment=match($choice) {
             'NONE'=>'','KEEP'=>'reserva','REFUND_ALL'=>'devolucio-total','REFUND_PART'=>'devolucio-parcial',
             'DECIDE_LATER'=>'decisio-pendent',default=>throw new RuntimeException('Tractament invàlid',422)
@@ -43,7 +50,16 @@ final class IntranetCourseChangePreview
         // does not transfer its ownership. Execution must validate funds separately.
         $refund=$choice==='REFUND_ALL'?-$due:($choice==='REFUND_PART'?$d['partial']:0);
         if ($choice==='REFUND_PART') self::check($refund>0 && $refund<-$due);
-        return compact('price','fee','paid','due','refund','treatment')+['adjustment'=>$auto-$price];
+        // Same partition as FAC044, exclusively a presentation estimate.
+        // Reserved returns stay at the original enrollment; retained excess
+        // follows the original receipt to the destination, never to a wallet.
+        $excess=max(0,-$due);
+        $reserved_at_origin=$choice==='DECIDE_LATER'?$excess:$refund;
+        $destination_paid=$paid-$reserved_at_origin;
+        $kept_at_destination=$excess-$reserved_at_origin;
+        $pending=max(0,$due);
+        return compact('price','fee','paid','due','refund','treatment','destination_paid',
+            'reserved_at_origin','kept_at_destination','pending','excess')+['adjustment'=>$auto-$price];
     }
 
     private static function date(string $value): DateTimeImmutable
@@ -106,7 +122,7 @@ final class IntranetCourseChangePreview
                 'ARTICLE'=>in_array($start->format('j'),['1','11'],true)?'l’':'el ',
                 'DATES_ORIGEN'=>self::dates($a),'DATES_DESTI'=>self::dates($t),'CODI'=>$t['course'],'MES'=>$t['month']];
             $jobs=CanviCursMail::preparar('preview',$fields,$state,$end,$now,!$skip,$d['kind'],$out['price'],
-                $out['fee'],$out['paid'],$out['treatment'],$out['refund'],null);
+                $out['fee'],$out['paid'],$out['treatment'],$out['refund'],null,$out['destination_paid']);
             foreach ($jobs as $job) {
                 if (in_array($job['role'],['alumne','tutor-origen'],true)) {
                     $out['mail'][]=array_intersect_key($job,array_flip(['role','subject','html']));

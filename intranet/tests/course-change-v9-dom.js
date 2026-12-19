@@ -20,7 +20,7 @@
             for (const field of ['consent','destination_consent','destination_consent_service','CourseDestinationConsent']) {
                 assert(!Object.prototype.hasOwnProperty.call(draft,field),'no consent payload: '+field);
             }
-            response.review={...draft,notice:[],due:6500,adjustment:0,refund:0,mail:[{role:'tutor-origen',subject:'Tutor',html:'<p>Text</p>'}]};
+            response.review={...draft,notice:[],due:6500,adjustment:0,refund:0,excess:0,pending:6500,destination_paid:3000,reserved_at_origin:0,kept_at_destination:0,mail:[{role:'tutor-origen',subject:'Tutor',html:'<p>Text</p>'}]};
         }
         return {done(fn){pending.push(()=>fn(response));return this;},fail(){return this;}};
     }
@@ -67,10 +67,10 @@
     source.economic_evidence.rows=['A','B'].map(number=>({...f,number,total:'15',lines:[{label:'EE',amount:'15'}],allocations:[{type:'CHARGE',amount:'15'}]}));
     change(course,'AC');pending.shift()();change(kind,'1');
     assert(body.textContent.includes('Canvi a fraccionat')&&!body.querySelector('img'),'safe terms');
-    assert(body.textContent.includes('2 factures cobrades')&&body.textContent.includes('Es mantenen les factures'),'two fractions');
+    assert(body.textContent.includes('2 factures cobrades')&&body.textContent.includes('Cal verificar que el concepte'),'two fractions');
     source.economic_evidence.rows[1].allocations[0].amount='14';
     change(course,'AD');pending.shift()();change(kind,'1');
-    assert(!body.textContent.includes('Es mantenen les factures'),'unreconciled fraction');
+    assert(!body.textContent.includes('Cal verificar que el concepte'),'unreconciled fraction');
     for (const phase of ['CANCELLATION','CANCELLED','PAY_PENDING','MOODLE_PENDING','COMPLETE','REVIEW','UNAVAILABLE']) {
         const panel=document.createElement('main');
         const record={...source,refund_review:false,change_progress:phase};

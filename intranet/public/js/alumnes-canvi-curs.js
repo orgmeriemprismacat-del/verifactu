@@ -10,6 +10,17 @@
         const match = /^(-?)([0-9]{1,8})(?:[.,]([0-9]{1,2})0*)?$/.exec(String(value).trim());
         return match ? (match[1] ? -1 : 1)*(Number(match[2])*100+Number((match[3]||'').padEnd(2,'0'))) : null;
     };
+    // Estimate only; the review must agree with the independently recomputed server response.
+    function partition(paid,total,choice,partial) {
+        if (![paid,total].every(Number.isSafeInteger)||paid<0||total<0) return null;
+        const due=total-paid, excess=Math.max(0,-due);
+        const refund=excess>0?(choice==='REFUND_ALL'?excess:choice==='REFUND_PART'?partial:0):0;
+        const reserved=excess>0&&choice==='DECIDE_LATER'?excess:refund;
+        if(!Number.isSafeInteger(reserved)||reserved<0||reserved>excess||
+            (choice==='REFUND_PART'&&excess>0&&!(refund>0&&refund<excess))) return null;
+        return {paid,due,excess,refund,destination_paid:paid-reserved,
+            reserved_at_origin:reserved,kept_at_destination:excess-reserved,pending:Math.max(0,due)};
+    }
     const date = v => v ? String(v).slice(0,10).split('-').reverse().join('/') : '—';
     const dates = r => date(r.start)+' – '+date(r.end);
     const edition = r => [r.course, months[Number(r.month)-1]||r.month,r.year].join(' · ');
@@ -101,7 +112,7 @@
             }
             if(billed!==paid||paid>old) return review;
             const summary=numbers.size+' factures cobrades per un total de '+money(billed)+'. ';
-            return {text:summary+(total===old?'Es mantenen les factures. No se n’emetrà cap de nova.':
+            return {text:summary+(total===old?'Cal verificar que el concepte i l’edició facturats continuen sent aplicables.':
                 'Cal revisar les línies de cada fracció amb el SIF abans de rectificar.')};
         }
         const f=ev.rows[0], amount=cents(f.total);
@@ -113,10 +124,10 @@
         if(f.historical!==false&&f.historical!==0) return review;
         if(typeof f.before_payment!=='boolean') return review;
         if(f.before_payment?amount!==old:amount!==paid) return review;
-        if(total===old) return {text:'Es mantindrà la factura '+f.number+'.'};
+        if(total===old) return {text:'Cal verificar si es manté la factura '+f.number+' en canviar el concepte o l’edició.'};
         const target=f.before_payment?total:Math.min(paid,total);
-        return {text:'En confirmar el canvi, es rectificaran '+money(amount)+' de la factura '+f.number+
-            (target?' i s’emetrà una factura de '+money(target):'')+'.',amount,target};
+        return {text:'Simulació pendent de revisió fiscal: possible rectificació de '+money(amount)+' de la factura '+f.number+
+            (target?' i nova factura de '+money(target):'')+'.',amount,target};
     }
     function documents(parent,s,t,p,d,a,preflight) {
         const ev=s.economic_evidence;
@@ -143,7 +154,7 @@
         });
         if(!plan.amount) return;
         const f=ev.rows[0];
-        sheet('cc-rect','Rectificativa · '+f.number,f.lines.map(l=>({label:l.label,amount:-cents(l.amount)})),-plan.amount);
+        sheet('cc-rect','Rectificativa orientativa · '+f.number,f.lines.map(l=>({label:l.label,amount:-cents(l.amount)})),-plan.amount);
         if(!plan.target) return;
         const split=plan.target<a.price+a.fee;
         const lines=[{label:t.title+(split?' · Part facturada':''),amount:plan.target}];
@@ -155,8 +166,8 @@
             if(a.adjustment>0) lines.push({label:'Descompte · '+d.why,amount:-a.adjustment});
             if(a.fee) lines.push({label:'Despeses de gestió',amount:a.fee});
         }
-        sheet('cc-to','Nova factura de destí',lines,plan.target);
-        if(split) list.append(E('p','','Els '+money(a.due)+' pendents es facturaran quan es cobrin.'));
+        sheet('cc-to','Nova factura de destí (orientativa)',lines,plan.target);
+        if(split) list.append(E('p','','Els '+money(a.due)+' pendents de cobrament · cal verificar la facturació.'));
     }
     function mount(body,data,current,read,legacy) {
         const catalog=data.catalog;
@@ -361,7 +372,17 @@
             excess.hidden=due>=0; partial.parentElement.hidden=!part;
             const n=part&&due<0?cents(partial.value):0;
             const validPartial=!part||due>=0||(n>0&&n< -due);
-            extraText.textContent=part&&validPartial&&due<0?'Es conservaran '+money(-due-n)+'.':'';
+            const split=partition(paid,total,choice.value,n);
+            extraText.textContent=due>=0?'':!split?'Revisa l’import de la devolució parcial.':({
+                KEEP:'Es mantindrà l’excés de '+money(split.kept_at_destination)+' vinculat a la nova inscripció.',
+                REFUND_ALL:'Es proposarà tramitar '+money(split.refund)+' a Gestió de devolucions.',
+                REFUND_PART:'Es proposarà retornar '+money(split.refund)+' i conservar '+money(split.kept_at_destination)+' a la nova inscripció.',
+                DECIDE_LATER:'Quedaran '+money(split.reserved_at_origin)+' reservats a l’origen per decidir-ne el tractament.'
+            })[choice.value]||'Tria el tractament de l’excés.';
+            if(split&&paid>0) {
+                row(figures,'Traspàs previst al destí',money(split.destination_paid));
+                if(split.reserved_at_origin>0) row(figures,'Import que quedaria a l’origen',money(split.reserved_at_origin));
+            }
             const draft={version:snapshot,kind:Number(kind.value),reason:reason.value.trim(),notes:notes.value.trim(),skip:skip.checked,
                 price:value,fee:cost,why:changed?why.value.trim():'',choice:choice.value,partial:n,
                 expected:[auto,defaultFee,p.origin_price_cents],paid};
@@ -375,7 +396,7 @@
             row(tutor,'Origen',s.original_context.tutor||'Pendent d’assignar');
             row(tutor,'Destí',t.tutor||'Pendent d’assignar');
             row(pay,'Origen',preflight==='PAY_OPEN'?'Enllaç actiu · Bloqueig previst':'Accés pendent de verificació');
-            row(pay,'Destí',due<=0?'Sense cobrament pendent':money(due)+(skip.checked?' · Sense correu':' · Targeta i transferència al correu'));
+            row(pay,'Destí',due<=0?'Sense cobrament pendent':money(due)+(skip.checked?' · Sense correu':' · Avís i enllaç PAY previstos, pendents de verificació'));
             if(changed && !why.value.trim() && !adjust.open) adjust.open=true;
             const error=s.original_context.legacy_debtor_alert?'Cal regularitzar el deute.':!draft.reason?'Indica el motiu del canvi.':
                 changed&&!draft.why?'Justifica l’ajust d’A pagar.':!validPartial?'Revisa el retorn parcial.':
@@ -398,6 +419,13 @@
             preparing=true; go.disabled=true; msg.textContent='Verificant les dades…';
             request(d,r=>{
                 const a=r.review;
+                const expected=a&&partition(a.paid,a.price+a.fee,d.choice,d.partial);
+                if(!expected||a.paid!==d.paid||a.price!==d.price||a.fee!==d.fee||
+                    Object.keys(expected).some(k=>a[k]!==expected[k])) {
+                    calculate();
+                    msg.textContent='La distribució prevista dels imports no coincideix. Torna a consultar el destí.';
+                    return;
+                }
                 refreshSource(r.source); p=r.commercial_preview; t=r.target; preflight=r.equal_price_review;
                 calculate(); review.textContent='';
                 const c=s.original_context;
@@ -408,12 +436,19 @@
                 compare('Convocatòria',edition(s)+' · '+dates(c),edition(t)+' · '+dates(t));
                 compare('A pagar',money(p.origin_price_cents),money(a.price)+' · '+(a.adjustment?'Ajust manual · '+d.why:rules[p.rule]));
                 if(a.fee) {compare('Despeses',money(0),money(a.fee));compare('Total',money(p.origin_price_cents),money(a.price+a.fee));}
-                compare('Pagat',money(a.paid),money(a.paid));
-                compare('Pendent',money(p.origin_price_cents-a.paid),(a.due<0?'Excés · ':'')+money(Math.abs(a.due)));
+                compare('Pagat (projecció WEB)',money(a.paid),money(a.destination_paid)+' · Traspàs previst');
+                const originalDue=p.origin_price_cents-a.paid;
+                compare('Pendent / excés',(originalDue<0?'Excés · ':'Pendent · ')+money(Math.abs(originalDue)),
+                    a.pending>0?'Pendent · '+money(a.pending):a.kept_at_destination>0?'Excés vinculat · '+money(a.kept_at_destination):'Pendent · '+money(0));
+                if(a.reserved_at_origin>0) compare('Import reservat per tramitar',money(a.reserved_at_origin),money(0));
                 if(a.due<0 && !Array.isArray(s.refunds)) review.append(E('p','alert alert-warning','Devolucions sense verificar. Aquest esborrany no acredita cap reserva ni sol·licitud.'));
                 row(review,kinds[d.kind],d.reason);
                 if(d.notes)row(review,'Observacions',d.notes);
-                if(a.due<0)row(review,choice.selectedOptions[0].textContent,a.refund?'Retorn · '+money(a.refund)+' · Resta · '+money(-a.due-a.refund):money(-a.due));
+                if(a.due<0) {
+                    if(a.refund>0) row(review,'Devolució a tramitar (no efectuada)',money(a.refund));
+                    if(a.kept_at_destination>0) row(review,'Excés vinculat al destí',money(a.kept_at_destination));
+                    if(a.reserved_at_origin>a.refund) row(review,'Pendent de decisió a l’origen',money(a.reserved_at_origin-a.refund));
+                }
                 documents(review,s,t,p,d,a,preflight);
                 const mails=block(review,'cc-paper','Previsualització dels correus');
                 if(d.skip)mails.append(E('p','','Alumne · Enviament desactivat'));

@@ -13,7 +13,7 @@ require_once __DIR__ . '/IntranetCourseChangeTerms.php';
 require_once __DIR__ . '/SifInternalApiClient.php';
 
 /**
- * Private #2007 executor. No public registration while the joint authorization
+ * Private #2007 unpaid executor (historical class name retained). No public registration while the joint authorization
  * (purchase scope and concurrent SIF operations) is not wired.
  * The server guard must maintain exclusion through the WEB commit.
  */
@@ -35,8 +35,11 @@ final class IntranetEqualPriceCourseChange
             '5','6','7','8' => 'VALIDATED_DISCOUNT', default => null,
         };
         if (!isset(self::TYPES[$kind]) || ($p['status'] ?? '') !== 'ESTIMATE_ONLY'
-            || $rule === null || $p['rule'] !== $rule || $p['price_difference_cents'] !== 0
-            || $p['target_price_cents'] <= 0 || $p['target_price_cents'] !== $p['origin_price_cents']
+            || $rule === null || $p['rule'] !== $rule
+            || !is_int($p['target_price_cents']??null) || !is_int($p['origin_price_cents']??null)
+            || $p['target_price_cents']<=0 || $p['origin_price_cents']<=0
+            || $p['target_price_cents']>9999999999 || $p['origin_price_cents']>9999999999
+            || ($p['price_difference_cents']??null)!==$p['target_price_cents']-$p['origin_price_cents']
             || $p['projected_difference_without_fee_cents'] !== $p['target_price_cents']
             || $s['kind'] !== 'I' || $s['shared_idpag'] || !$s['idpag_present'] || $s['gift_relation']
             || $w['split'] !== false || $s['original_context']['certificate_present']
@@ -47,11 +50,12 @@ final class IntranetEqualPriceCourseChange
 
     private static function previewInput(array $context): array
     {
-        $amount = $context['commercial_preview']['target_price_cents'];
-        $decimal = sprintf('%d.%02d', intdiv($amount,100), $amount % 100);
+        $p=$context['commercial_preview'];
+        $decimal=static fn(int $amount):string => sprintf('%d.%02d',intdiv($amount,100),$amount%100);
+        $target=$decimal($p['target_price_cents']);
         return ['source_enrollment_id'=>$context['source']['id'], 'source_course'=>(string) $context['source']['course'],
-            'target_course'=>$context['target']['course'], 'original_amount'=>$decimal, 'standard_target_amount'=>$decimal,
-            'proposed_target_amount'=>$decimal, 'management_fee'=>'0.00', 'paid_amount'=>'0.00'];
+            'target_course'=>$context['target']['course'], 'original_amount'=>$decimal($p['origin_price_cents']),
+            'standard_target_amount'=>$target,'proposed_target_amount'=>$target,'management_fee'=>'0.00','paid_amount'=>'0.00'];
     }
 
     /** Target-only preflight. Never return an IDPAG, URL, actor or SIF payload. */
@@ -61,13 +65,14 @@ final class IntranetEqualPriceCourseChange
             // No fee case. The real choice is rechecked on execution.
             self::check($context, 0);
             if (($context['source']['charge_check']??null)!=='NO_DIRECT_MATCH'
-                || !in_array($context['source']['payment_attribution']??null,[null,'NO_MATCH'],true)
+                || ($context['source']['payment_attribution']??null)!=='NO_MATCH'
                 || ($context['source']['refund_review']??true)) return 'REVIEW';
             $id = $context['source']['id'];
             [$actor] = SifAuthenticatedActor::fromUser($user);
             $roles = IntranetPaymentLinkAuthorization::signedRolesFor($user);
             $client = new SifInternalApiClient();
-            self::verifySif($client->previewCourseChange($actor, $roles, self::previewInput($context)), $id);
+            $input=self::previewInput($context);
+            self::verifySif($client->previewCourseChange($actor, $roles, $input), $id,$input);
             $web = new LegacyConnexioWeb();
             $web->connectarBD();
             try {
@@ -94,16 +99,30 @@ final class IntranetEqualPriceCourseChange
     {
         $cases=IntranetCourseChangeRefunds::read($user,$actor,$dni,$id);
         if ($cases===null || IntranetCourseChangeRefunds::needsReview($cases)
-            || !in_array(IntranetCourseChangeTerms::evidence($user,$id),[null,'NO_MATCH'],true)
+            || IntranetCourseChangeTerms::evidence($user,$id)!=='NO_MATCH'
             || IntranetCourseChangeEconomicEvidence::direct($user,$id)!=='NO_DIRECT_MATCH') {
             throw new RuntimeException('Cal verificar cobraments i devolucions',409);
         }
     }
 
-    private static function verifySif(array $preview, int $id): void
+    public static function verifySif(array $preview,int $id,array $input):void
     {
+        $impact=$preview['impact']??[];
         if (($preview['_http_status'] ?? null) !== 200 || ($preview['ok'] ?? null) !== true
             || ($preview['source_enrollment_id'] ?? null) !== $id
+            || ($preview['can_confirm']??null)!==true
+            || ($preview['source_course']??null)!==$input['source_course']
+            || ($preview['target_course']??null)!==$input['target_course']
+            || ($impact['original_amount']??null)!==$input['original_amount']
+            || ($impact['effective_target_amount']??null)!==$input['proposed_target_amount']
+            || ($impact['target_total']??null)!==$input['proposed_target_amount']
+            || ($impact['amount_due']??null)!==$input['proposed_target_amount']
+            || ($impact['management_fee']??null)!=='0.00'
+            || ($impact['paid_amount']??null)!=='0.00'
+            || ($impact['funds_to_reallocate']??null)!=='0.00'
+            || ($impact['fiscal_decision']??null)!=='NONE'
+            || ($impact['fiscal_action']??null)!=='NONE'
+            || ($impact['invoice_issued']??null)!==false
             || ($preview['invoice_resolution'] ?? null) !== 'NONE'
             || ($preview['invoices'] ?? null) !== [] || ($preview['invoice_before_payment'] ?? null) !== []
             || ($preview['source_funds']['ledger_available'] ?? null) !== '0.00'
@@ -142,6 +161,23 @@ final class IntranetEqualPriceCourseChange
         }
     }
 
+    /** A room may still be necessary for a different enrollment. */
+    private static function assertNoSharedAccess(mysqli $db,array $source,array $plan):void
+    {
+        foreach ($plan as $entry) {
+            $sql="SELECT ID FROM inscripcions WHERE ID<>? AND BINARY usuari=BINARY ? AND CURS=?
+                AND `INSC CURS` IN ('0','1','M')";
+            $args=[(int)$source['ID'],(string)$source['usuari'],(string)$source['CURS']];
+            if ($entry[1]===(string)$source['CURS']) $sql.=" AND PERENNE='1'";
+            else {
+                $sql.=' AND ANY=? AND MES=? AND Grup=?';
+                array_push($args,$source['ANY'],$source['MES'],$source['Grup']);
+            }
+            if (self::one($db,$sql.' LIMIT 1 FOR UPDATE',$args))
+                throw new RuntimeException('Una altra inscripció necessita l’accés Moodle',409);
+        }
+    }
+
     public function execute(int $id, string $dni, array $target, int $kind, string $reason,
         string $notes, Closure $guard): array
     {
@@ -165,8 +201,8 @@ final class IntranetEqualPriceCourseChange
             $db->set_charset('utf8mb4');
             $tables = $db->query("SELECT COUNT(*) FROM information_schema.tables
                 WHERE table_schema=DATABASE() AND DATABASE()='web_dev' AND ENGINE='InnoDB'
-                AND table_name IN ('inscripcions','curs','intra_course_change_2007')")->fetch_row();
-            if ((int) $tables[0] !== 3) throw new RuntimeException('Esquema WEB no disponible', 503);
+                AND table_name IN ('inscripcions','curs','intra_course_change_2007','intra_course_cancellation_2008')")->fetch_row();
+            if ((int) $tables[0] !== 4) throw new RuntimeException('Esquema WEB no disponible', 503);
             self::excludeCancellation($db,$id,$locks);
             // Split durable intent, WEB transition and postcommit Moodle acknowledgement.
             for ($step = 0; $step < 3; ++$step) {
@@ -205,7 +241,9 @@ final class IntranetEqualPriceCourseChange
                     if ($job['phase'] === 'MOODLE_PENDING') {
                         if (!in_array($current['state'],['0','1'],true)) throw new RuntimeException('Destí inactiu',409);
                         self::excludeCancellation($db,$dest,$locks);
-                        $moodle->finish(json_decode($job['moodle_plan'], true, 16, JSON_THROW_ON_ERROR), (string) $row['usuari']);
+                        $plan=json_decode($job['moodle_plan'],true,16,JSON_THROW_ON_ERROR);
+                        self::assertNoSharedAccess($db,$row,$plan);
+                        $moodle->finishVerified($plan,(string)$row['usuari'],false);
                         self::change($db, "UPDATE intra_course_change_2007 SET phase='COMPLETE'
                             WHERE source_id=? AND phase='MOODLE_PENDING'", [$id]);
                     }
@@ -231,8 +269,9 @@ final class IntranetEqualPriceCourseChange
                 }
                 $input = self::previewInput($context);
                 $decimal = $input['original_amount'];
+                $destinationDecimal=$input['proposed_target_amount'];
                 self::verifyCollections($user,$actor,$id,$dni);
-                self::verifySif($client->previewCourseChange($actor, $roles, $input), $id);
+                self::verifySif($client->previewCourseChange($actor, $roles, $input), $id,$input);
                 if ($guard($db, $context, $actor, $kind) !== true) throw new RuntimeException('Canvi no autoritzat', 409);
                 $snapshot = hash('sha256', json_encode([$row, $context['commercial_preview'], $t,
                     $context['source']['legacy_projection']], JSON_THROW_ON_ERROR));
@@ -244,6 +283,7 @@ final class IntranetEqualPriceCourseChange
                         throw new RuntimeException('Enllaç bloquejat o no verificable', 409);
                     }
                     $plan = $moodle->plan($row);
+                    self::assertNoSharedAccess($db,$row,$plan);
                     $new = $web->reserveIdPag();
                     if ($new === $old) throw new RuntimeException('IDPAG repetit', 409);
                     self::change($db, "INSERT INTO intra_course_change_2007
@@ -263,7 +303,7 @@ final class IntranetEqualPriceCourseChange
                 if (($blocked['_http_status'] ?? null) !== 200 || ($blocked['ok'] ?? null) !== true
                     || ($blocked['blocked'] ?? null) !== true) throw new RuntimeException('Revisar bloqueig PAY', 409);
                 self::verifyCollections($user,$actor,$id,$dni);
-                self::verifySif($client->previewCourseChange($actor, $roles, $input), $id);
+                self::verifySif($client->previewCourseChange($actor, $roles, $input), $id,$input);
                 $label = self::TYPES[$kind] . ' · ' . $reason;
                 $origin = $row['ANY'] . $row['CURS'] . $row['MES'] . $row['Grup'];
                 self::change($db, "INSERT INTO inscripcions
@@ -272,13 +312,17 @@ final class IntranetEqualPriceCourseChange
                      `INSC CURS`,TIPUS_INSC,OBSERVACIONS,COMENTARIS,pag_observacions,FRACCIONAT,
                      usuari,INSC_MAILING,CONEGUT,IDPAG,TIPUS_DESC,VALID_DESC)
                     SELECT ?,?,?,NOW(),NOM,COGNOMS,CORREU,DNI,ADRECA,Codi_Postal,Poblacio,PERFIL,
-                     Titulacio,TELEFON,A_PAGAR,FRACCIO,0,NULL,FACTURA_RELACIONADA,
+                     Titulacio,TELEFON,?,FRACCIO,0,NULL,FACTURA_RELACIONADA,
                      '0',TIPUS_INSC,CONCAT_WS(' ',OBSERVACIONS,?),COMENTARIS,pag_observacions,0,
                      usuari,INSC_MAILING,CONEGUT,?,TIPUS_DESC,VALID_DESC
                     FROM inscripcions WHERE ID=? AND IDPAG=? AND PAGAMENT=0 AND A_PAGAR=?",
-                    [...$edition,"(Ve de $origin). $label $notes",$new,$id,$old,$decimal]);
+                    [...$edition,$destinationDecimal,"(Ve de $origin). $label $notes",$new,$id,$old,$decimal]);
                 $dest = (int) $db->insert_id;
                 if ($dest <= 0 || $dest === $id) throw new RuntimeException('Destí no verificat', 409);
+                $saved=self::one($db,'SELECT ID,DNI,IDPAG,A_PAGAR,PAGAMENT FROM inscripcions WHERE ID=? FOR UPDATE',[$dest]);
+                if (!$saved||$saved['DNI']!==$dni||(int)$saved['IDPAG']!==$new
+                    ||(string)$saved['A_PAGAR']!==$destinationDecimal||(string)$saved['PAGAMENT']!=='0.00')
+                    throw new RuntimeException('Import de destí no acreditat',409);
                 self::change($db, "UPDATE inscripcions SET `INSC CURS`='C', PERENNE='X',
                     DATA_BAIXA=NOW(), QUI_BAIXA=?, MOTIU_BAIXA=CONCAT_WS(' ',MOTIU_BAIXA,?)
                     WHERE ID=? AND IDPAG=? AND PAGAMENT=0 AND `INSC CURS` IN ('0','1')",
