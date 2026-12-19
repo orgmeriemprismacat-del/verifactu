@@ -1,0 +1,65 @@
+// Test the actual FAC044 workflow functions and command payload with a minimal
+// in-memory element adapter. A full browser fixture is a separate check.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=fs.readFileSync(__dirname+'/../public/js/gestio-devolucions.js','utf8');
+const item={case_id:'11111111-1111-4111-8111-111111111111',version:3,
+    state:'DECISION_REQUIRED',origin:'Anul·lació de curs',g:2,manage:true,decide:true,
+    confirmed_cents:0,reserved_cents:6500,authorized_cents:0};
+let nodes,requests;
+class Element {
+    constructor(){this.children=[];this.dataset={};this.value='';this.disabled=false;}
+    append(...children){this.children.push(...children);}
+    set innerHTML(html){
+        this.html=html;
+        for(const m of html.matchAll(/id="([^"]+)"/g))nodes[m[1]]=new Element();
+    }
+}
+const reset=()=>{nodes={workflow:new Element()};requests=[];};
+const context={
+    document:{getElementById:id=>nodes[id],createElement:()=>new Element()},
+    editable:true,staleCases:new Set(),token:'test',
+    eur:v=>String(v),beginCaseRequest:()=>({}),endCaseRequest:()=>{},
+    fetch:async(url,params)=>{requests.push({url,params});return {status:409};},
+};
+const code='const $=id=>document.getElementById(id);'+
+    source.slice(source.indexOf('const canDecide ='),source.indexOf('function choice('))+
+    source.slice(source.indexOf('const changeOptionLabel ='),source.indexOf('const canSettle='))+
+    source.slice(source.indexOf('function bindWorkflow('),source.indexOf('function openCase('))+
+    ';globalThis.run=bindWorkflow;globalThis.label=changeOptionLabel;';
+vm.runInNewContext(code,context);
+const buttons=()=>nodes.workflow.children[0]?.children??[];
+const command=name=>buttons().find(b=>b.dataset.command===name);
+(async()=>{
+ reset();context.run(item);
+ assert.ok(command('authorize')&&command('change_pending'));
+ command('change_pending').onclick();
+ assert.equal(nodes.submitCase.disabled,true);
+ await nodes.submitCase.onclick();assert.equal(requests.length,0);
+ nodes.changeDiscount.value='25';nodes.changeDiscount.onchange();
+ assert.equal(nodes.submitCase.disabled,false);
+ assert.match(nodes.changeInfo.textContent,/no PACK ni GRUP/);
+ await nodes.submitCase.onclick();
+ assert.deepEqual(JSON.parse(requests[0].params.body),{
+    case_id:item.case_id,version:3,action:'change_pending',selected:[],reason:'',change_discount_percent:25});
+ assert.equal(requests[0].params.headers['X-CSRF-Token'],'test');
+ const pending={...item,resolution:'CHANGE_PENDING',version:4,change_discount_percent:25};
+ reset();context.run(pending);
+ assert.deepEqual(buttons().map(b=>b.dataset.command),['change_pending','note']);
+ assert.match(context.label(pending),/25%/);
+ command('change_pending').onclick();
+ assert.equal(nodes.changeDiscount.value,'25');
+ nodes.changeDiscount.value='0';nodes.changeDiscount.onchange();
+ await nodes.submitCase.onclick();
+ assert.equal(JSON.parse(requests[0].params.body).change_discount_percent,0);
+ assert.equal(JSON.parse(requests[0].params.body).version,4);
+ reset();context.run({...pending,change_discount_percent:undefined});
+ command('change_pending').onclick();assert.equal(nodes.submitCase.disabled,true);
+ assert.match(context.label({...pending,change_discount_percent:undefined}),/no registrada/);
+ reset();context.run({...pending,decide:false});assert.equal(command('change_pending'),undefined);
+ reset();context.run({...item,origin:'Baixa'});assert.equal(command('change_pending'),undefined);
+ reset();context.run({...item,confirmed_cents:3500,projection_status:'ACKNOWLEDGED'});
+ assert.equal(command('change_pending'),undefined);
+ console.log('PASS FAC044 V5.3 explicit option, typed payload, pending edit, legacy choice and ACL');
+})().catch(e=>{console.error(e);process.exitCode=1;});

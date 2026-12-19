@@ -151,6 +151,32 @@ try {
         fn()=>['ledger_cents'=>10000,'web_cents'=>10000,'protected_cents'=>0,
             'receipts_verified'=>true,'owner_verified'=>true,'eligible_lots'=>[$lot=>10000]])===$id);
     reject044($massNoCase);
+    // Option handoff uses exactly the same case/version and original lots.
+    // No destination, transfer, discount calculation or new funds is created.
+    $db->exec('SAVEPOINT change_option_fixture');
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'change_pending',''));
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'change_pending','',[],'25'));
+    reject044(fn()=>$q->transition($actor.'-other','Other',$id,1,'change_pending','',[],25));
+    $q->transition($actor,'Fixture',$id,1,'change_pending','',[],25);
+    $q->transition($actor,'Fixture',$id,1,'change_pending','',[],25);
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'change_pending','',[],0));
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,2,'authorize','test'));
+    expect044($q->reservations(10001234)===[$lot=>10000]);
+    $readChange=static function(int $version) use($q,$edition,$linkEvent,$actor):array {
+        $env=getenv('SIF_ENV');putenv('SIF_ENV=development');
+        try {return $q->lockedCourseCancellation($edition,10001234,$linkEvent,$version,$actor);}
+        finally {putenv($env===false?'SIF_ENV':'SIF_ENV='.$env);}
+    };
+    expect044($readChange(2)['change_discount_percent']===25);
+    $q->transition($actor,'Fixture',$id,2,'change_pending','',[],0);
+    reject044(fn()=>$readChange(2));
+    $current=$readChange(3);
+    expect044($current['change_discount_percent']===0 && $current['own']===[$lot=>10000]
+        && $current['case']['authorized_cents']===0 && $current['case']['confirmed_cents']===0);
+    $q->transition($actor,'Fixture',$id,3,'note','Current agreement');
+    expect044($readChange(4)['change_discount_percent']===0 && $q->reservations(10001234)===[$lot=>10000]);
+    $db->exec('ROLLBACK TO SAVEPOINT change_option_fixture');
+    $db->exec('RELEASE SAVEPOINT change_option_fixture');
     $fixtureTransition($actor,'Fixture',$id,1,'retain','Acord acreditat: fixture · Justificació: test');
     expect044($q->reservations(10001234)===[]);
     reject044($massNoCase);

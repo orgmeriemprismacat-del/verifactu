@@ -143,6 +143,13 @@ final class PendingRefundCases
         $lots=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
             WHERE case_id=? ORDER BY enrollment_id,lot_uuid FOR UPDATE',[$row['case_id']])->fetchAll(PDO::FETCH_ASSOC);
         $result=self::courseCancellationHandoff($row,$lots,$edition,$enrollment,$event,$version);
+        if (array_key_exists('change_discount_percent',$result)) {
+            $allocation=$this->query("SELECT allocation_json FROM pending_refund_event
+                WHERE case_id=? AND action_name='change_pending' AND version<=? ORDER BY version DESC LIMIT 1 FOR UPDATE",
+                [$row['case_id'],$version])->fetchColumn();
+            self::requireValid(is_string($allocation)
+                && self::pendingChangeDiscount(json_decode($allocation,true,8,JSON_THROW_ON_ERROR))===$result['change_discount_percent']);
+        }
         $this->transactionRequired();
         return $result;
     }
@@ -183,10 +190,18 @@ final class PendingRefundCases
         }
         self::requireValid($total===$reserved);
         ksort($own,SORT_STRING);
-        return ['case'=>['case_id'=>$id,'origin_key'=>$key,'enrollment_id'=>$enrollment,
+        $result=['case'=>['case_id'=>$id,'origin_key'=>$key,'enrollment_id'=>$enrollment,
             'version'=>$version,'state'=>'DECISION_REQUIRED','requested_cents'=>$requested,
             'authorized_cents'=>$authorized,'confirmed_cents'=>$confirmed,'reserved_cents'=>$reserved],
             'own'=>$own];
+        // An older pending change without an explicit option is not a normal
+        // change by default. The new course-change owner must obtain its option.
+        if (array_key_exists('change_discount_percent',$display)) {
+            self::requireValid(($display['resolution']??null)==='CHANGE_PENDING');
+            self::pendingChangeAllocation($display['change_discount_percent']);
+            $result['change_discount_percent']=$display['change_discount_percent'];
+        }
+        return $result;
     }
 
     private static function persistedCents(mixed $value): int
@@ -1182,9 +1197,26 @@ final class PendingRefundCases
     /** Existing HTTP/legacy entry: no independent protection provider.
      * Exact committed replays remain available, new reserve releases fail closed.
      */
-    public function transition(string $actor,string $name,string $id,int $version,string $action,string $reason,array $selected=[]): void
+    public function transition(string $actor,string $name,string $id,int $version,string $action,string $reason,array $selected=[],
+        mixed $changeDiscount=null): void
     {
-        $this->transitionInternal($actor,$name,$id,$version,$action,$reason,$selected,null);
+        $this->transitionInternal($actor,$name,$id,$version,$action,$reason,$selected,null,$changeDiscount);
+    }
+
+    /** FAC044 records the agreement only. No price calculation, destination
+     * eligibility, consent, fiscal decision or execution is implied. */
+    public static function pendingChangeAllocation(mixed $discount): array
+    {
+        self::requireValid(in_array($discount,[0,25],true));
+        return ['schema'=>'FAC044_CHANGE_OPTION_V1','discount_percent'=>$discount];
+    }
+
+    /** Decode independently of JSON object key order, without type coercion. */
+    public static function pendingChangeDiscount(mixed $allocation): int
+    {
+        self::requireValid(is_array($allocation) && count($allocation)===2
+            && ($allocation['schema']??null)==='FAC044_CHANGE_OPTION_V1');
+        return self::pendingChangeAllocation($allocation['discount_percent']??null)['discount_percent'];
     }
 
     /** Private server-owner entry, not an HTTP action. Protection must be
@@ -1413,12 +1445,14 @@ final class PendingRefundCases
     }
 
     private function transitionInternal(string $actor,string $name,string $id,int $version,string $action,
-        string $reason,array $selected,?\Closure $retentionGuard):void
+        string $reason,array $selected,?\Closure $retentionGuard,mixed $changeDiscount=null):void
     {
         $this->transactionRequired();
         $reason = trim($reason);
         self::requireValid(isset(self::EVENTS[$action]) && $version>0 && trim($name)!==''
-            && mb_strlen($reason)<=1000 && ($action==='start'||$reason!==''));
+            && mb_strlen($reason)<=1000 && (in_array($action,['start','change_pending'],true)||$reason!==''));
+        self::requireValid($action==='change_pending'||$changeDiscount===null);
+        $changeAllocation=$action==='change_pending'?self::pendingChangeAllocation($changeDiscount):null;
         $decision=in_array($action,['retain','authorize','authorize_partial','split','change_pending'],true);
         $lockedIds=($decision||$action==='resolve')?$this->lockEnrollments($id):[];
         $r = $this->query('SELECT c.*,a.can_manage,a.can_decide FROM pending_refund_case c
@@ -1442,7 +1476,9 @@ final class PendingRefundCases
                 [$id,$version+1])->fetch(PDO::FETCH_ASSOC);
             self::requireValid($prior && $prior['actor_id']===$actor && $prior['action_name']===$action && $prior['reason']===$reason
                 && ($action!=='authorize_partial' || Policy::partialAuthorizationSelection(json_decode($prior['allocation_json'],true,16,JSON_THROW_ON_ERROR))===$selected)
-                && ($action!=='split' || self::splitReplaySelection(json_decode($prior['allocation_json'],true,16,JSON_THROW_ON_ERROR))===$selected));
+                && ($action!=='split' || self::splitReplaySelection(json_decode($prior['allocation_json'],true,16,JSON_THROW_ON_ERROR))===$selected)
+                && ($action!=='change_pending' || (is_string($prior['allocation_json'])
+                    && self::pendingChangeDiscount(json_decode($prior['allocation_json'],true,8,JSON_THROW_ON_ERROR))===$changeDiscount)));
             if (in_array($action,['retain','split'],true) && is_string($prior['allocation_json'])) {
                 $allocation=json_decode($prior['allocation_json'],true,16,JSON_THROW_ON_ERROR);
                 if (in_array($allocation['schema']??null,['FAC044_RETAIN_V1','FAC044_SPLIT_V2'],true)) {
@@ -1455,12 +1491,13 @@ final class PendingRefundCases
         $courseCancellation=($display['origin']??null)==='Anul·lació de curs';
         $changePending=($display['resolution']??null)==='CHANGE_PENDING';
         if ($action==='change_pending') {
-            self::requireValid($courseCancellation && $r['state']==='DECISION_REQUIRED' && !$changePending);
+            self::requireValid($courseCancellation && $r['state']==='DECISION_REQUIRED');
+            $display['change_discount_percent']=$changeDiscount;
         }
-        // While a change is pending, no competing disposition or release is allowed.
-        // Reopening also requires operator verification in the normal change circuit;
-        // until a verified executor is integrated, do not expose reopening via HTTP.
-        if ($changePending) self::requireValid($action==='note');
+        // The authorized operator may update the agreed OPTION under the same
+        // FLOW/version checks. Still no competing disposition, reopening,
+        // reservation release or course execution from FAC044.
+        if ($changePending) self::requireValid(in_array($action,['note','change_pending'],true));
         if (($courseCancellation || ($display['origin']??null)==='Baixa') && in_array($action,['retain','split'],true)) {
             self::requireValid(self::hasAgreementReference($agreementReason));
         }
@@ -1493,7 +1530,7 @@ final class PendingRefundCases
             }
         }
         $expectedLots=null;
-        $eventAllocation=$selected;
+        $eventAllocation=$changeAllocation??$selected;
         if ($decision) {
             // Share the projector's durable fence (including UC028's
             // committed-before-settlement gap). Never bypass it by releasing
@@ -2413,6 +2450,10 @@ final class PendingRefundCases
                             $scope=self::decodeRetentionEvent($r['case_id'],$e);
                             $entry['event'].=' · Conservat a origen: '.RefundRegistrationSourceResolver::amount($scope['retained_cents']).' EUR';
                         }
+                    }
+                    if ($e['action_name']==='change_pending' && is_string($e['allocation_json']??null)) {
+                        $option=json_decode($e['allocation_json'],true,8,JSON_THROW_ON_ERROR);
+                        $entry['event'].=self::pendingChangeDiscount($option)===25?' · Oferta exclusiva (25%)':' · Normal';
                     }
                     if ($e['action_name']==='authorize_partial') {
                         $proof=json_decode($e['allocation_json'],true,16,JSON_THROW_ON_ERROR);

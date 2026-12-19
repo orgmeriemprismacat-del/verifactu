@@ -124,7 +124,8 @@ try {
                 $result['review']['preview_only']=true;
         }
     } elseif ($write) {
-        $service->transition($actor,$cmd['name'],$cmd['case_id'],$cmd['version'],$cmd['action'],$cmd['reason'],$cmd['selected']??[]);
+        $service->transition($actor,$cmd['name'],$cmd['case_id'],$cmd['version'],$cmd['action'],$cmd['reason'],$cmd['selected']??[],
+            $cmd['change_discount_percent']??null);
         $result=['ok'=>true];
     } else {
         $result=['ok'=>true]+$service->page($actor,$cmd['after']??'',($cmd['view']??'')==='summary');

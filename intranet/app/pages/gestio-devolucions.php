@@ -186,8 +186,17 @@ try {
             || !is_int($cmd['version']??null) || !is_string($cmd['case_id']??null) || !is_string($cmd['reason']??null)) {
             throw new RuntimeException('Invalid command',409);
         }
-        PendingRefundInbox::dispatch($actor,['FAC044_READ','FAC044_WRITE'],['name'=>$name,'case_id'=>$cmd['case_id'],
-            'version'=>$cmd['version'],'action'=>$cmd['action'],'reason'=>$cmd['reason'],'selected'=>$cmd['selected']??[]]);
+        $command=['name'=>$name,'case_id'=>$cmd['case_id'],'version'=>$cmd['version'],
+            'action'=>$cmd['action'],'reason'=>$cmd['reason'],'selected'=>$cmd['selected']??[]];
+        if ($cmd['action']==='change_pending') {
+            if (!in_array($cmd['change_discount_percent']??null,[0,25],true)) {
+                throw new RuntimeException('Invalid change option',409);
+            }
+            $command['change_discount_percent']=$cmd['change_discount_percent'];
+        } elseif (array_key_exists('change_discount_percent',$cmd)) {
+            throw new RuntimeException('Unexpected change option',409);
+        }
+        PendingRefundInbox::dispatch($actor,['FAC044_READ','FAC044_WRITE'],$command);
         http_response_code(204);
         exit;
     }
