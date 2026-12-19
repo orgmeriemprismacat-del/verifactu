@@ -57,6 +57,14 @@ final class SensitiveDiscountPaymentFence
         self::lockAndAssertIds($db,$ids);
     }
 
+    /** Candidate opt-in for the actual PAY/SIF ingress paths. This is not a
+     * proof that WEB/INTRANET direct writers participate in the same fence. */
+    private static function transitionalProjectionFenceEnabled():bool
+    {
+        return getenv('SIF_ENV')==='development'
+            && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1';
+    }
+
     /** All bank entrypoints, including internal callers and group/pack snapshots. */
     public static function beforeIntent(\PDO $db,array $input):void
     {
@@ -65,6 +73,12 @@ final class SensitiveDiscountPaymentFence
         $relations=$input['snapshot']['invoice_payload']['relations']??[];
         foreach(is_array($relations)?$relations:[] as $r){
             if(is_array($r)&&strtoupper((string)($r['source_type']??''))==='INSCRIPCIO')$ids[]=self::id($r['source_id']??null);
+        }
+        if(self::transitionalProjectionFenceEnabled()){
+            $lines=$input['snapshot']['invoice_payload']['lines']??[];
+            foreach(is_array($lines)?$lines:[] as $line){
+                if(is_array($line)&&strtoupper((string)($line['source_type']??''))==='INSCRIPCIO')$ids[]=self::id($line['source_id']??null);
+            }
         }
         self::lockRelevant($db,$ids,$input['idpag']??null);
     }
@@ -80,6 +94,12 @@ final class SensitiveDiscountPaymentFence
         if($invoices!==[]){
             $rows=self::rows($db,"SELECT DISTINCT SOURCE_ID FROM fact_rels WHERE SOURCE_TYPE='INSCRIPCIO' AND RELATION_TYPE='ORIGIN' AND UUID_FACTURA IN (".implode(',',array_fill(0,count($invoices),'?')).')',$invoices);
             foreach($rows as $r)$ids[]=self::id($r['SOURCE_ID']??null);
+            if(self::transitionalProjectionFenceEnabled()){
+                // Invoice lines are also authoritative enrollment scope. Do not
+                // rely exclusively on a summary relation for PACK/GRUP or historical invoices.
+                $lineRows=self::rows($db,"SELECT DISTINCT SOURCE_ID FROM factura_linia WHERE SOURCE_TYPE='INSCRIPCIO' AND UUID_FACTURA IN (".implode(',',array_fill(0,count($invoices),'?')).')',$invoices);
+                foreach($lineRows as $r)$ids[]=self::id($r['SOURCE_ID']??null);
+            }
         }
         foreach((array)($payload['enrollment_allocations']??[]) as $allocation){
             if(is_array($allocation)&&isset($allocation['enrollment_id']))$ids[]=self::id($allocation['enrollment_id']);
@@ -116,6 +136,16 @@ final class SensitiveDiscountPaymentFence
         // locks. An unrelated payment does not create documentary lock rows.
         $rows=self::rows($db,'SELECT o.* FROM commercial_operation o WHERE '.self::ORIGIN.' AND ('.implode(' OR ',$conditions).')',$args);
         $scopes=[];foreach($rows as $row)$scopes[]=self::id($row['SOURCE_ID']??null);
+        if(self::transitionalProjectionFenceEnabled()){
+            // Before the new receipt/intent or any post-persist replay callback,
+            // lock EVERY explicitly attributed enrollment, not only those with
+            // documentary discount cases. The projector takes FLOW in the same
+            // numeric order and checks PREPARE/ACK, including UC028's gap.
+            // Merge first; locking either subset first reverses lock ordering.
+            $scopes=array_values(array_unique(array_merge($scopes,$ids)));
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,$scopes);
+            return;
+        }
         self::lockAndAssertIds($db,$scopes);
     }
 
