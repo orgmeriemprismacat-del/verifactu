@@ -106,7 +106,9 @@ function exercise() {
         check(personalSaveInFlight, 'retry in progress');
         window.bootstrap = {Modal:{getOrCreateInstance:function () { return {show:function () {}}; }}};
         retry.d.resolve({ok:true,result:{request:'test',price:10000,partial:true,queued:true,mail_state:'SENT'}});
-        check(!personalEditor && pending.length===1 && pending[0].opts.url.endsWith('enrollment_academic'), 'reload after recovery');
+        check(!personalEditor && pending.length===2 && pending[0].opts.url.endsWith('refund_summary') &&
+            pending[1].opts.url.endsWith('enrollment_academic'), 'reload refunds and detail after recovery');
+        pending.shift().d.resolve({enabled:true,items:[]});
         pending.shift().d.reject({status:503});
         check(body.text().includes('acceptat pel transport') && !body.text().includes('en cua'), 'receipt survives reload failure');
         loadRefunds();
