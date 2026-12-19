@@ -153,15 +153,16 @@ try {
                 IntranetStudentPersonalEditor::snapshot('payment', $id, $dni);
                 IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id, $user);
             }
+            $result = ['ok' => true];
             if ($input['scope']==='payment' && (getenv('INTRA_PAYMENT_AUDIT_DEV')==='1'
                 || getenv('INTRA_COURSE_TERMS_DEV')==='1')) {
                 require_once $root.'/app/IntranetPaymentNoteAudit.php';
                 IntranetPaymentNoteAudit::save($actor,$id,$dni,$input['changes']);
             } else {
                 require_once $root . '/app/IntranetStudentEditAudit.php';
-                IntranetStudentEditAudit::save($actor, $input['scope'], $id, $dni, $input['changes']);
+                $result += IntranetStudentEditAudit::save($actor, $input['scope'], $id, $dni, $input['changes']);
             }
-            $renderJson(['ok' => true]);
+            $renderJson($result);
             return;
         }
         if ($action === 'add_note') {

@@ -342,7 +342,7 @@ final class IntranetEnrollmentAcademicReader
             . '<i class="material-icons" aria-hidden="true">edit</i> Edita les dades personals</button>'
             . (array_key_exists('OBSERVACIONS_HUMANES',$e)
                 ? '<p class="small text-muted">Les observacions humanes es desen separadament. Els registres originals amb marcadors tècnics es conserven íntegres.</p>' : ''), [
-                'NOM' => 'nom', 'COGNOMS' => 'cognoms', 'TELÈFON' => 'telefon',
+                'NOM' => 'nom', 'COGNOMS' => 'cognoms', 'DNI' => 'dni', 'E-MAIL' => 'correu', 'TELÈFON' => 'telefon',
                 'ADREÇA' => 'adreca', 'CODI POSTAL' => 'cp', 'POBLACIÓ' => 'poblacio',
                 'TREBALLA A' => 'perfil', 'TITULACIÓ' => 'titulacio',
                 'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris',

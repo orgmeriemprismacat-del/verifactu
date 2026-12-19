@@ -16,6 +16,7 @@ $reject = static function (string $scope, array $changes) use ($plan, $check): v
 $check(array_keys(IntranetStudentPersonalEditor::fields('general')) === [
     'nom','cognoms','telefon','adreca','cp','poblacio','perfil','titulacio'
 ], 'General fields and separate names');
+putenv('INTRA_STUDENT_IDENTITY_DEV=0');
 putenv('INTRA_STUDENT_HUMAN_NOTES_DEV=0');
 $check(count(IntranetStudentPersonalEditor::fields('enrollment')) === 10, 'Enrollment has two extra note fields');
 $p = $plan('general', ['nom'=>['old'=>'Maria','value'=>'Mària'], 'cognoms'=>['old'=>'Soler','value'=>'Soler']]);
@@ -108,4 +109,20 @@ $check(str_contains($p['sql'],'OBSERVACIONS_HUMANES')&&!str_contains($p['sql'],'
 $reject('enrollment',['observacions'=>['old'=>'CURS REGAL','value'=>'Nota']]);
 $reject('general',['observacions_humanes'=>['old'=>null,'value'=>'Nota']]);
 putenv('INTRA_STUDENT_HUMAN_NOTES_DEV=0');
+putenv('SIF_ENV=development');
+putenv('INTRA_STUDENT_IDENTITY_DEV=1');
+$identity = $plan('enrollment', [
+    'dni'=>['old'=>'TEST-1','value'=>'12345678z'],
+    'correu'=>['old'=>null,'value'=>'persona@example.test'],
+]);
+$check($identity['params'] === ['12345678Z','12345678Z','persona@example.test',42,'TEST-1','TEST-1',null,'12345678Z'],
+    'DNI normalization and CAS binding order');
+$check(str_contains($identity['sql'],'linked.ID IS NULL') && str_contains($identity['sql'],'i.IDPAG')
+    && str_contains($identity['sql'],'i.USUARI') && str_contains($identity['sql'],'aobservacions'),
+    'Identity joins and eligibility are part of the same UPDATE');
+$reject('enrollment',['dni'=>['old'=>'TEST-1','value'=>'12345678A']]);
+$reject('enrollment',['correu'=>['old'=>null,'value'=>'not-an-address']]);
+$reject('general',['dni'=>['old'=>'TEST-1','value'=>'12345678Z']]);
+putenv('INTRA_STUDENT_IDENTITY_DEV=0');
+$reject('enrollment',['dni'=>['old'=>'TEST-1','value'=>'12345678Z']]);
 echo 'STUDENT_PERSONAL_EDITOR: ' . $checks . ' PASS (validation and SQL plan; no DB)' . PHP_EOL;

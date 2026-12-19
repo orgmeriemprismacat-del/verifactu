@@ -54,7 +54,7 @@ final class IntranetStudentEditAudit
     }
 
     /** Same WEB connection for the durable intent, exact CAS and result. */
-    public static function save(string $actor,string $scope,int $id,string $dni,array $changes): void
+    public static function save(string $actor,string $scope,int $id,string $dni,array $changes): array
     {
         if (getenv('SIF_ENV')!=='development') throw new RuntimeException('Auditoria no disponible',503);
         ksort($changes);
@@ -106,7 +106,8 @@ final class IntranetStudentEditAudit
                     throw new RuntimeException('Resultat d’auditoria no verificat',503);
                 }
             } finally { $stmt->close(); }
-            if ($outcome==='CONFLICT') throw new RuntimeException('Les dades han canviat. Torna a obrir l’edició.',409);
+            if ($outcome==='CONFLICT') throw new RuntimeException('Les dades han canviat o la matrícula necessita una revisió específica. Torna a obrir l’edició.',409);
+            return isset($plan['audit']['dni']) ? ['dni'=>$plan['audit']['dni']['value']] : [];
         } finally {
             if ($db->connexio instanceof mysqli) $db->desconectarBD();
         }
