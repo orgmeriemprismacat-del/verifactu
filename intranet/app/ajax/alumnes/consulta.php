@@ -459,9 +459,18 @@ try {
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetEnrollmentAcademicReader.php';
         require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
+        $canViewCourse = false;
+        if (getenv('INTRA_COURSE_DETAIL_DEV') === '1') {
+            try {
+                LegacyInvoiceReadAuthorization::assertCanView($user, '/curs/mostrar-curs/');
+                $canViewCourse = true;
+            } catch (RuntimeException $error) {
+                if ($error->getCode() !== 403) throw $error;
+            }
+        }
         echo IntranetEnrollmentAcademicReader::read($id, $dni,
             static fn (int $enrollment, string $document): string =>
-                IntranetEnrollmentPaymentReader::read($enrollment, $document, $user));
+                IntranetEnrollmentPaymentReader::read($enrollment, $document, $user), $canViewCourse);
         if (getenv('INTRA_CANCELLATION_2008_DEV')==='1') {
             require_once $root.'/app/IntranetCancellationCommand.php';
             if (IntranetCancellationCommand::recoverable($id,$actor)) {

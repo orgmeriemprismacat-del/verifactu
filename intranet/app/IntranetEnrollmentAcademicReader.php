@@ -74,7 +74,7 @@ final class IntranetEnrollmentAcademicReader
         }
     }
 
-    public static function read(int $id, string $dni, ?callable $payment = null): string
+    public static function read(int $id, string $dni, ?callable $payment = null, bool $canViewCourse = false): string
     {
         $web = new LegacyConnexioWeb();
         $web->connectarBD();
@@ -93,6 +93,15 @@ final class IntranetEnrollmentAcademicReader
                 [$e['CURS'], $course['CURS_ESCOLAR'], $course['GTAF']]);
             $counts = self::rows($web, self::COUNT_SQL, 'isss', [(int) $e['ANY'], $e['MES'], $e['CURS'], $e['Grup']]);
             $campus = self::readCampus($code . $e['Grup'], $e['MOODLE_USERNAME'] ?? null);
+            if ($canViewCourse && IntranetEnrollmentCourseNavigation::courseCode($code . $e['Grup']) !== null) {
+                require_once __DIR__.'/IntranetCourseDetailReader.php';
+                try {
+                    IntranetCourseDetailReader::read($web, $code . $e['Grup']);
+                    $campus['intranet_code'] = $code . $e['Grup'];
+                } catch (RuntimeException $error) {
+                    if ($error->getCode() !== 404) throw $error;
+                }
+            }
             return self::render($e, $course, $profiles, $counts[0]['TOTAL'] ?? null, $campus,
                 $payment === null ? null : $payment($id, $dni));
         } finally {
@@ -356,7 +365,10 @@ final class IntranetEnrollmentAcademicReader
         } elseif (($campus['status'] ?? '') !== 'ready') {
             $html .= '<p class="small text-muted mb-0">Curs no localitzat al Moodle actual.</p>';
         }
-        return $html . '<p class="small text-muted mb-0">Consulta de dades del curs a la intranet: pendent de migració de la pantalla a DEV.</p></div>';
+        if (IntranetEnrollmentCourseNavigation::courseCode($campus['intranet_code'] ?? null) === null) {
+            $html .= '<p class="small text-muted mb-0">Consulta de dades del curs a la intranet no disponible per a aquesta matrícula o permisos.</p>';
+        }
+        return $html . '</div>';
     }
 
     private static function section(string $id, string $title, array $fields, string $extraHtml = '', array $fieldIds = []): string

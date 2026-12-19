@@ -49,11 +49,15 @@ $check(substr_count($available, '<a class="btn btn-outline-primary"') === 4, 'Fo
 $check(str_contains($available, 'mode=grade&amp;id=42&amp;user=77'), 'Grade link HTML escaped');
 $check(str_contains($available, 'outline/user.php?id=77&amp;course=42&amp;mode=complete'), 'Participation link');
 $check(!str_contains($available, 'intranet.prisma.cat'), 'No production intranet link');
-$check(substr_count($available, ' disabled aria-disabled="true"') === 1, 'Course detail pending migration');
+$check(substr_count($available, ' disabled aria-disabled="true"') === 1, 'No course link without verified context');
 $courseOnly = IntranetEnrollmentAcademicReader::render($e, $course, [], 12,
     ['status' => 'course', 'course_id' => '42']);
 $check(substr_count($courseOnly, '<a class="btn btn-outline-primary"') === 2, 'Course links do not depend on student Moodle lookup');
 $check(!str_contains($courseOnly, 'mode=grade'), 'No grade link without resolved user');
 $unavailable = IntranetEnrollmentAcademicReader::render($e, $course, [], 12, ['status' => 'unavailable']);
 $check(str_contains($unavailable, 'No s’ha pogut consultar el Moodle') && str_contains($unavailable, 'Dades personals'), 'Campus error does not hide enrollment');
+$five = IntranetEnrollmentAcademicReader::render($e,$course,[],12,
+    ['status'=>'ready','course_id'=>'42','user_id'=>'77','intranet_code'=>'2026C0111A']);
+$check(substr_count($five,'<a class="btn btn-outline-primary"')===5 &&
+    str_contains($five,'href="/curs/mostrar-curs/#/2026C0111A"'),'Five links only with authorized course code');
 echo 'ENROLLMENT_ACADEMIC_READ: ' . $checks . ' PASS (rendering and SQL contract; no DB)' . PHP_EOL;
