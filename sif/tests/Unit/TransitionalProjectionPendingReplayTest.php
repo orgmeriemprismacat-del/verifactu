@@ -113,6 +113,23 @@ final class TransitionalProjectionPendingReplayTest
         }
     }
 
+    public function testFenceLossAfterCasRollsBackBeforeAck():void
+    {
+        [$op,$journal,$rows,$movement]=self::fixture();
+        $sif=new PendingReplayPdo(12,$journal,[],$movement);$web=new PendingReplayPdo(34,[],$rows);
+        $calls=0;
+        $fence=static function()use(&$calls):bool{return ++$calls===1;};
+        Assert::throws(\DomainException::class,fn()=>(new Projection())->recover($sif,$web,$op,self::audit(),$fence));
+        Assert::same(2,$calls);
+        Assert::same(2,$web->updates);
+        Assert::same(0,$web->commits);
+        Assert::same($rows,$web->web);
+        Assert::same(0,$sif->appends);
+        Assert::same($journal,$sif->journal);
+        Assert::same(1,$sif->rollbacks);
+        Assert::same(1,$web->rollbacks);
+    }
+
     public function testSecondWebUpdateFailureRollsBackFirstUpdate():void
     {
         foreach (['zero_rows','exception','changed_idpag'] as $mode) {

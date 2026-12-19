@@ -60,6 +60,7 @@ final class ReservedTransferWorkflow
             ||array_diff(['FAC044_WRITE','FAC044_TRANSFER'],$identity['roles'])
             ||!array_intersect(array_diff($identity['roles'],['FAC044_WRITE','FAC044_TRANSFER']),$private['roles']??[]))
             throw new \DomainException();
+        if (($private['signed_approval']??false)===true) $private=SignedReservedTransferApproval::providers($private);
         foreach (['selection','authorization','all_channel_fence'] as $name)
             if (!($private[$name]??null) instanceof \Closure) throw new \LogicException('Missing private transfer reader');
         $web=ConnectionFactory::makeLegacy(['legacy_db'=>$private['web_db']]);
@@ -123,7 +124,7 @@ final class ReservedTransferWorkflow
                 $guard=new TransitionalEnrollmentFundTransferGuard($writer,$snapshot);
                 $result=$guard->transferReservedBatchAndPrepareProjectionInTransaction($db,$web,$plan['input'],$a['parts'],
                     $a['roots'],$evidence,$scope['case_id'],$version,$actor,$actor,$a['approval_ref'],$audit,$private['authorization'],$fence);
-                return ['status'=>$result['status'],'amount'=>$preview['amount'],'remaining'=>$preview['remaining']];
+                return ['status'=>$result['status'],'operation'=>$result['projection']['operation'],'amount'=>$preview['amount'],'remaining'=>$preview['remaining']];
             };
             if ($cmd['action']==='transfer_preview') {
                 if (!$db->beginTransaction()) throw new \RuntimeException();
@@ -131,7 +132,7 @@ final class ReservedTransferWorkflow
                 if (!$db->rollBack()) throw new \RuntimeException();
                 return $result;
             }
-            return (new TransactionRunner($db))->run($run);
+            $committed=(new TransactionRunner($db))->run($run);
         } catch (\Throwable $e) { $failure=$e;throw $e; }
         finally {
             $bad=false;
@@ -147,5 +148,6 @@ final class ReservedTransferWorkflow
             }
             if ($bad) throw new \RuntimeException('Check original FAC044 case before retry',0,$failure);
         }
+        return ReservedTransferProjection::afterCommit($base,$committed);
     }
 }

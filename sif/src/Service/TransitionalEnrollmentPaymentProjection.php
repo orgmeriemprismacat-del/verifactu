@@ -534,7 +534,7 @@ final class TransitionalEnrollmentPaymentProjection
     }
 
     /**
-     * Candidate WEB writer, NOT wired. Requires a server-owned all-channel
+     * WEB recovery writer. Requires a server-owned all-channel
      * fence and revalidation of fiscal and monetary provenance. Until every
      * writer honors pending intents, the callback must not return true.
      */
@@ -629,6 +629,11 @@ final class TransitionalEnrollmentPaymentProjection
                         ||$q->rowCount()!==1) throw new \DomainException('REVIEW: WEB CAS failed');
                 }
             }
+            // Both the fresh application and a recovered WEB commit require
+            // the same continuous authority until the last locked readback.
+            if ($allChannelFence($sif,$web,$p)!==true || !$sif->inTransaction() || !$web->inTransaction()
+                || $this->load($sif,$operation)!==$state)
+                throw new \DomainException('REVIEW: projection fence or journal changed before WEB commit');
             // Validate the entire target after every CAS, not one row at a
             // time: a later write can invalidate an earlier postcondition.
             foreach ($p['rows'] as $row) {
