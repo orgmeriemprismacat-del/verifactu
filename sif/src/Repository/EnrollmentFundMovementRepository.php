@@ -1026,8 +1026,13 @@ final class EnrollmentFundMovementRepository
 
         // A public/legacy transfer cannot claim a FAC044 command identity.
         // Exact plans are supplied only by the internal locked owner.
-        if (str_starts_with(strtoupper($normalized['idempotency_key']),'FAC044|TRANSFER|') && $exactParts===null) {
+        if ((str_starts_with(strtoupper($normalized['idempotency_key']),'FAC044|TRANSFER|')
+            ||str_starts_with(strtoupper($normalized['idempotency_key']),'UC006|MULTISCOPE|')) && $exactParts===null) {
             throw SifException::conflict('Reserved transfer requires FAC044 owner');
+        }
+
+        if (str_starts_with(strtoupper($normalized['idempotency_key']),'UC006|MULTISCOPE|')) {
+            throw SifException::conflict('Multi-invoice transfer writer not authorized');
         }
 
         $existing = $this->findByIdempotencyKey(

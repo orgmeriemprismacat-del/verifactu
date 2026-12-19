@@ -34,6 +34,8 @@ final class TransitionalEnrollmentFundTransferGuard
         }
         $payload = (new EnrollmentFundTransferPayloadBuilder())->build($input);
         if (str_starts_with(strtoupper($payload['idempotency_key']),'FAC044|TRANSFER|')) throw new \DomainException('REVIEW: reserved transfer requires FAC044 owner');
+        if (str_starts_with(strtoupper($payload['idempotency_key']),'UC006|MULTISCOPE|'))
+            throw new \DomainException('REVIEW: multi-invoice writer not authorized');
         $expected = self::normalizeParts($parts);
         if (self::total($expected) !== self::cents($payload['amount'])) {
             throw new \DomainException('REVIEW: transfer differs from approved lot plan');
@@ -208,6 +210,8 @@ final class TransitionalEnrollmentFundTransferGuard
         if (str_starts_with(strtoupper($payload['idempotency_key']),'FAC044|TRANSFER|')!==($ownContext!==null)
             ||($ownContext!==null&&$courseChangeContext!==null))
             throw new \DomainException('REVIEW: reserved transfer requires the FAC044 owner');
+        if (str_starts_with(strtoupper($payload['idempotency_key']),'UC006|MULTISCOPE|'))
+            throw new \DomainException('REVIEW: multi-invoice writer not authorized');
         $expected=self::normalizeParts($parts);
         if (self::total($expected)!==self::cents($payload['amount'])) {
             throw new \DomainException('REVIEW: batch total differs from approved plan');
@@ -526,6 +530,47 @@ final class TransitionalEnrollmentFundTransferGuard
             throw new \DomainException('REVIEW: scope audit or persisted movement set changed');
         return ['status'=>'REVIEW','executable'=>false,'movement_uuids'=>$verified['movement_uuids'],
             'audit_event_uuid'=>$initial['event_uuid'],'manifest_sha256'=>$initial['sha256']];
+    }
+
+    /** Locked multi-scope read. The original complete manifest must come
+     * from the private fiscal operation owner, never from current residuals.
+     * All pair journals must bind the same original fiscal decision reference
+     * and digest; this proves persistence, NOT the validity of that decision.
+     * No partial/extra group, reversal, new writer or projection is allowed. */
+    public function verifyDurableMultiScopedBatchInTransaction(PDO $db,array $original,
+        string $decisionEvent,string $decisionDigest):array
+    {
+        if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning SIF transaction required for multi-scope verification');
+        $contracts=TransitionalEnrollmentMultiInvoiceScopePlan::contracts($original);
+        $manifest=$original['manifest'];$payload=$manifest['payload'];
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$payload['id_insc_origin'],$payload['id_insc_destination']]);
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        if ($repo->findByIdempotencyKey($db,$payload['idempotency_key'],true)!==null)
+            throw new \DomainException('REVIEW: multi-scope parent collided with direct movement');
+        $prefix=TransitionalEnrollmentMultiInvoiceScopePlan::prefix($payload['idempotency_key']);
+        $groupKeys=$this->existingBatchKeys($db,$prefix);$expected=array_keys($contracts);sort($expected,SORT_STRING);
+        if ($groupKeys!==$expected) throw new \DomainException('REVIEW: incomplete or extra invoice scope groups');
+        $seen=[];$moves=[];$journals=[];
+        foreach ($manifest['groups'] as $key=>$group) {
+            $verified=$this->verifyDurableScopedBatchInTransaction($db,$key);
+            $state=TransitionalEnrollmentInvoiceScopeJournal::load($db,$key,true);
+            $body=$state['manifest']??null;
+            if (!is_array($body)||$body['proposal']!==$group['proposal']||$body['payload']!==$group['payload']
+                ||$body['decision_event_uuid']!==$decisionEvent||$body['decision_sha256']!==$decisionDigest
+                ||$verified['audit_event_uuid']!==$state['event_uuid']||$verified['manifest_sha256']!==$state['sha256']
+                ||$verified['movement_uuids']!==$body['movement_uuids'])
+                throw new \DomainException('REVIEW: original multi-scope group/fiscal decision differs');
+            foreach ($verified['movement_uuids'] as $move) {
+                if (isset($seen[$move])) throw new \DomainException('REVIEW: repeated multi-scope movement');
+                $seen[$move]=true;$moves[]=$move;
+            }
+            $journals[$key]=$state['event_uuid'];
+        }
+        if ($this->existingBatchKeys($db,$prefix)!==$groupKeys||!$db->inTransaction())
+            throw new \DomainException('REVIEW: multi-scope membership changed');
+        return ['status'=>'REVIEW','executable'=>false,'movement_uuids'=>$moves,'group_events'=>$journals,
+            'manifest_sha256'=>$original['sha256']];
     }
 
     /** Deterministic manifest: changed roots, parts or payload cannot reuse a batch key. */
