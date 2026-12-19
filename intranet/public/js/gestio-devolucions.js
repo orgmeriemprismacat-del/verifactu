@@ -106,6 +106,9 @@ const group = i => cases.filter(c=>i===6 ? c.g<4 : i===7 ? [0,1,3].includes(c.g)
     i===2 ? c.g===2 || (c.g<4 && c.undecided>0) : c.g===i);
 const amountFor = (c,i) => i===2 ? c.undecided : i===7 ? c.due : i===6 ? c.due+c.undecided : c.value;
 const sum = (list,i) => list.reduce((n,c)=>n+amountFor(c,i),0);
+// A new economic decision after a settled tranche requires the shared WEB ACK.
+const canDecide = c => c.decide===true && c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING' &&
+    (c.confirmed_cents===0 || c.projection_status==='ACKNOWLEDGED');
 function choice(i,card) {
     const list=group(i);
     const value=eur(sum(list,i));
@@ -394,12 +397,12 @@ function bindWorkflow(c) {
         if (c.g<2) commands.push(['incident','Indicar un problema']);
         if (c.state==='REVIEW' && c.can_resolve===true) commands.push(['resolve','Resoldre la incidència']);
     }
-    if (c.decide===true && c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING') {
+    if (canDecide(c)) {
         if(c.confirmed_cents===0||c.retention_preview_only) commands.push(['retain',c.retention_preview_only?'Consultar la conservació dels diners':'Conservar els diners']);
         commands.push(['authorize','Autoritzar el retorn pendent']);
         if(c.origin==='Anul·lació de curs'&&c.confirmed_cents===0) commands.push(['change_pending','Marcar canvi de curs pendent']);
     }
-    if(c.decide && c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING' && c.reserved_cents>1 && c.decision_lots?.length>0 && c.decision_lots.length<=100)
+    if(canDecide(c) && c.reserved_cents>1 && c.decision_lots?.length>0 && c.decision_lots.length<=100)
         commands.push(['authorize_partial','Autoritzar una devolució parcial']);
     if(c.manage && c.g<3 && c.state!=='REQUESTED') commands.push(['note','Afegir observació']);
     if (!commands.length) return;
@@ -501,7 +504,7 @@ function openCase(c) {
         <div><small>Retornat</small><b>${eur(c.confirmed_cents)}</b></div>
         <div><small>${c.resolution==='CHANGE_PENDING'?'Reservat per al canvi':c.g===2?'Per decidir':c.g===5?'Import resolt':'Per retornar'}</small><b>${eur(c.g===2||c.g===5?c.value:c.due)}</b></div></div>
         ${c.g<4&&c.g!==2&&c.undecided>0?'<p class="hint">'+eur(c.undecided)+' addicionals reservats per decidir. No són un retorn autoritzat.</p>':''}
-        <div data-panel><div id="workflow"></div>${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel circuit habitual de canvi de curs; no es pot tancar des d’aquesta pantalla.</p>':''}${facts(c)}${payment(c)}</div>
+        <div data-panel><div id="workflow"></div>${c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'?'<p class="hint">El tram autoritzat ja està acreditat. Cal confirmar la projecció WEB abans de decidir sobre la resta reservada.</p>':''}${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel circuit habitual de canvi de curs; no es pot tancar des d’aquesta pantalla.</p>':''}${facts(c)}${payment(c)}</div>
         <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div>${c.fiscal_status==='PENDING_REVIEW'?'<p class="hint">Cal revisar els documents al circuit fiscal autoritzat. Aquesta pantalla no emet rectificatives.</p>':''}<table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
         <div data-panel hidden>${log||'Sense anotacions visibles'}</div></div>
         <footer id="bar">No es poden registrar moviments bancaris des d’aquesta pantalla.${c.g<2?'<button id="reviewReturn" class="primary right" disabled>Comprovar el justificant</button>':''}</footer>`;

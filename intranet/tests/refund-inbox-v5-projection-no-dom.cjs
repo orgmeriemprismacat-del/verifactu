@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(__dirname+'/../public/js/gestio-devolucions.js','utf8');
 const item={case_id:'1',reference:'DEV-001',student:'Alumna',dni:'12345678Z',course:'Curs',course_code:'CUR-101',
- origin:'Baixa',age_days:3,requested_cents:10000,authorized_cents:4000,confirmed_cents:1000,reserved_cents:5500,state:'REVIEW',
+ origin:'Baixa',age_days:3,decide:true,requested_cents:10000,authorized_cents:4000,confirmed_cents:1000,reserved_cents:5500,state:'REVIEW',
  invoices:[],history:[],charges:[{reference:'TPV-91',method:'Redsys',owner:'Titular',cents:10000}]};
 const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'DECISION_REQUIRED',authorized_cents:0,confirmed_cents:0,reserved_cents:10000},
  {...item,case_id:'3',reference:'DEV-003',state:'COMPLETED',authorized_cents:10000,confirmed_cents:10000,reserved_cents:0},
@@ -29,6 +29,12 @@ assert.ok(group(2).includes(cases[5])&&group(7).includes(cases[5]));
 assert.equal(cases[6].due,0);
 assert.equal(cases[6].undecided,6500);
 assert.ok(group(2).includes(cases[6])&&!group(7).includes(cases[6]));
+assert.equal(canDecide(cases[1]),true);
+assert.equal(canDecide(cases[6]),false);
+assert.equal(canDecide({...cases[6],projection_status:'PENDING'}),false);
+assert.equal(canDecide({...cases[6],projection_status:'REVIEW'}),false);
+assert.equal(canDecide({...cases[6],projection_status:'ACKNOWLEDGED'}),true);
+assert.equal(canDecide({...cases[6],projection_status:'ACKNOWLEDGED',decide:false}),false);
 assert.ok(cases[0].search.includes('tpv91'));
 const first=beginCaseRequest(cases[0]);
 assert.ok(controls.every(el=>el.disabled)&&close.disabled&&tab.disabled);
