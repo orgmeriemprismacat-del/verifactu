@@ -118,11 +118,15 @@ $identity = $plan('enrollment', [
 $check($identity['params'] === ['12345678Z','12345678Z','persona@example.test',42,'TEST-1','TEST-1',null,'12345678Z'],
     'DNI normalization and CAS binding order');
 $check(str_contains($identity['sql'],'linked.ID IS NULL') && str_contains($identity['sql'],'i.IDPAG')
-    && str_contains($identity['sql'],'i.USUARI') && str_contains($identity['sql'],'aobservacions'),
+    && !str_contains($identity['sql'],'i.USUARI') && str_contains($identity['sql'],'aobservacions'),
     'Identity joins and eligibility are part of the same UPDATE');
 $reject('enrollment',['dni'=>['old'=>'TEST-1','value'=>'12345678A']]);
 $reject('enrollment',['correu'=>['old'=>null,'value'=>'not-an-address']]);
-$reject('general',['dni'=>['old'=>'TEST-1','value'=>'12345678Z']]);
+$general = $plan('general', ['dni'=>['old'=>'TEST-1','value'=>'12345678Z']]);
+$check(str_contains($general['sql'],'newer.ID IS NULL') && str_contains($general['sql'],'linked.ID IS NULL'),
+    'General profile requires latest enrollment and rejects duplicate documents');
+$check(substr_count(file_get_contents(dirname(__DIR__).'/app/IntranetStudentPersonalEditor.php'),
+    'private static function supported(')===1, 'Editor has one implementation');
 putenv('INTRA_STUDENT_IDENTITY_DEV=0');
 $reject('enrollment',['dni'=>['old'=>'TEST-1','value'=>'12345678Z']]);
 echo 'STUDENT_PERSONAL_EDITOR: ' . $checks . ' PASS (validation and SQL plan; no DB)' . PHP_EOL;
