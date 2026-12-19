@@ -78,7 +78,7 @@ final class TransitionalCourseChangeDriver
      * original plan. No caller can substitute an unsigned approval closure. */
     public function advanceSigned(PDO $journal,int $origin,\Closure $openSessions,
         array $evidenceProviders,array $audit,\Closure $channelProof,\Closure $finishMoodle,
-        \Closure $deliverNotice):array
+        \Closure $deliverNotice,array $payConfig=[]):array
     {
         self::check(getenv('SIF_ENV')==='development'&&$origin>0&&!$journal->inTransaction()
             &&$journal->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
@@ -87,7 +87,7 @@ final class TransitionalCourseChangeDriver
         self::check($r!==null&&is_string($r['operation_key'])&&is_string($r['actor'])&&($audit['actor_id']??null)===$r['actor']);
         return TransitionalCourseChangeOriginalApproval::withCurrent($r['operation_key'],$r['actor'],
             fn(\Closure $read):array=>$this->advance($journal,$origin,$openSessions,$read,
-                $evidenceProviders,$audit,$channelProof,$finishMoodle,$deliverNotice));
+                $evidenceProviders,$audit,$channelProof,$finishMoodle,$deliverNotice,$payConfig));
     }
 
     /**
@@ -98,7 +98,7 @@ final class TransitionalCourseChangeDriver
      */
     private function advance(PDO $journal,int $origin,\Closure $openSessions,\Closure $readOriginal,
         array $evidenceProviders,array $audit,\Closure $channelProof,\Closure $finishMoodle,
-        \Closure $deliverNotice):array
+        \Closure $deliverNotice,array $payConfig=[]):array
     {
         self::check(getenv('SIF_ENV')==='development'&&$origin>0&&!$journal->inTransaction()
             &&$journal->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
@@ -145,6 +145,15 @@ final class TransitionalCourseChangeDriver
             $event=(new CourseChangeRepository(new UuidGenerator()))->findByIdempotencyKey($pair['sif'],$key);
             $mode=self::nextMode($request['sif_attempted_at']!==null,$event['STATUS']??null,$job['phase']);
             if ($mode==='NEW') {
+                // Reject already known invalid signed intent before consuming
+                // the one-shot NEW marker; owner repeats under its full locks.
+                self::check($pair['sif']->beginTransaction()&&$pair['web']->beginTransaction());
+                try { $read($pair['sif'],$pair['web'],$key,$actor); }
+                finally {
+                    if ($pair['web']->inTransaction()) self::check($pair['web']->rollBack());
+                    if ($pair['sif']->inTransaction()) self::check($pair['sif']->rollBack());
+                }
+                $pair=$open();
                 $q=$journal->prepare('UPDATE intra_course_change_request_2007 SET sif_attempted_at=NOW()
                     WHERE source_id=? AND operation_key=? AND input_hash=? AND sif_attempted_at IS NULL');
                 self::check($q->execute([$origin,$key,$request['input_hash']])&&$q->rowCount()===1);
@@ -162,7 +171,22 @@ final class TransitionalCourseChangeDriver
                     &&($context['notice_context']['event']??null)===$event['UUID_EVENT']);
                 // The private adapter must reconcile recipient, PAY and receipt.
                 // Its failure leaves communication pending. No new monetary request.
-                $deliverNotice($context['notice_context'],$request);
+                $c=$context['notice_context'];
+                $resolvePay=function(string $event,int $destination,int $idpag,string $email,int $due)use(
+                    $open,$c,$key,$actor,$origin,$dest,$read,$evidenceProviders,$audit,$channelProof,$finishMoodle,$payConfig):string {
+                    self::check($event===$c['event']&&$destination===$dest&&$idpag===$c['destination_idpag']
+                        &&$due===$c['price_cents']+$c['fee_cents']-$c['destination_paid_cents']&&$due>0
+                        &&filter_var($email,FILTER_VALIDATE_EMAIL)!==false);
+                    $p=$open();
+                    $payment=['event'=>$event,'destination'=>$dest,'idpag'=>$idpag,'due_cents'=>$due,
+                        'recipient_sha256'=>hash('sha256',strtolower(trim($email)))];
+                    $r=$this->owner->run($p['sif'],$p['web'],'COMMUNICATION_CONTEXT',$key,$actor,$origin,$dest,
+                        $read,$evidenceProviders,$audit,$channelProof,$finishMoodle,$payment,$payConfig);
+                    self::check(($r['status']??null)==='COMMUNICATION_PENDING'
+                        &&($r['notice_context']??null)===$c&&is_string($r['payment_url']??null));
+                    return $r['payment_url'];
+                };
+                $deliverNotice($c,$request,$resolvePay);
             }
             return $this->owner->completeCommunications($key,$actor,$origin,$dest,$open,$read,$audit);
         } finally {

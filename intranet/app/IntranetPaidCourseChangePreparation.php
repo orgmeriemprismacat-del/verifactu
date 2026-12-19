@@ -267,11 +267,11 @@ final class IntranetPaidCourseChangePreparation
                         // Existing individual data is copied with its original discount classification.
                         self::write($db,"INSERT INTO inscripcions
                             (ANY,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,ADRECA,Codi_Postal,Poblacio,PERFIL,
-                             Titulacio,TELEFON,A_PAGAR,FRACCIO,PAGAMENT,`DATA PAG`,FACTURA_RELACIONADA,
+                             Titulacio,TELEFON,A_PAGAR,FRACCIO,PAGAMENT,`DATA PAG`,
                              `INSC CURS`,TIPUS_INSC,OBSERVACIONS,COMENTARIS,pag_observacions,FRACCIONAT,
                              usuari,INSC_MAILING,CONEGUT,IDPAG,TIPUS_DESC,VALID_DESC,PERENNE)
                             SELECT ?,?,?,NOW(),NOM,COGNOMS,CORREU,DNI,ADRECA,Codi_Postal,Poblacio,PERFIL,
-                             Titulacio,TELEFON,?,0,0,NULL,NULL,'0',TIPUS_INSC,
+                             Titulacio,TELEFON,?,0,0,NULL,'0',TIPUS_INSC,
                              CONCAT_WS(' ',OBSERVACIONS,?),COMENTARIS,pag_observacions,0,
                              usuari,INSC_MAILING,CONEGUT,?,TIPUS_DESC,VALID_DESC,'0'
                             FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? AND IDPAG=? AND PAGAMENT=?",
@@ -389,6 +389,15 @@ final class IntranetPaidCourseChangePreparation
         // writes here. Bind the exact original plan and academic row into
         // the durable preparation; a subsequent change requires REVIEW.
         $plan=(new IntranetCourseChangeMoodle())->plan($row);
+        foreach ($plan as $entry) {
+            $sql="SELECT ID FROM inscripcions WHERE ID<>? AND BINARY usuari=BINARY ? AND CURS=?
+                AND `INSC CURS` IN ('0','1','M')";
+            $args=[$id,(string)$row['usuari'],(string)$row['CURS']];
+            if ($entry[1]===(string)$row['CURS']) $sql.=" AND PERENNE='1'";
+            else {$sql.=' AND ANY=? AND MES=? AND Grup=?';array_push($args,$row['ANY'],$row['MES'],$row['Grup']);}
+            if (self::one($db,$sql.' LIMIT 1 FOR UPDATE',$args))
+                throw new DomainException('REVIEW: another enrollment may need original Moodle access');
+        }
         return [hash('sha256',json_encode([$row,$target,$plan],JSON_THROW_ON_ERROR)),$plan];
     }
 

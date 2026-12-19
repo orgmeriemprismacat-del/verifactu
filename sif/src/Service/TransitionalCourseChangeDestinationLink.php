@@ -79,14 +79,24 @@ final class TransitionalCourseChangeDestinationLink
             throw new \DomainException('REVIEW: destination payment or recipient changed');
         // The authorized OTP contact must match the academic addressee; a third
         // party's invitation must follow its separate payer communication flow.
-        $url=(new PaymentAccessOtpService($sif,$web,$config))->noticeInvitation($id,$idpag,$request['recipient_sha256']);
-        if ($url===null) {
-            $url=(new CoursePaymentContinuationLink())->bookmarkableInvitationUrl($web,$idpag,'development');
-        }
-        if (!is_string($url)||!str_starts_with($url,'https://pay-dev.prisma.cat/pagament/#')
-            ||strlen($url)<=strlen('https://pay-dev.prisma.cat/pagament/#')
-            ||preg_match('/[\x00-\x20\\\\]/',$url))
-            throw new \RuntimeException('Destination invitation unavailable',503);
-        return $url;
+        $current=(new PaymentAccessOtpService($sif,$web,$config))->noticeInvitation($id,$idpag,$request['recipient_sha256']);
+        $issue=static function()use($current,$web,$idpag):string {
+            $url=$current??(new CoursePaymentContinuationLink())->bookmarkableInvitationUrl($web,$idpag,'development');
+            if (!is_string($url)) throw new \RuntimeException('Destination invitation unavailable',503);
+            return $url;
+        };
+        $verify=static function(string $url)use($current,$web,$sif,$config,$id,$idpag):bool {
+            // Current rotated invitation must byte-match. Legacy replay must
+            // still decode under the canonical active key and exact identity.
+            if ($current!==null) return hash_equals($current,$url);
+            $frag=parse_url($url,PHP_URL_FRAGMENT);
+            if (!is_string($frag)) return false;
+            $token=rawurldecode($frag);
+            if (!HistoricalPaymentAccess::legacyShape($token)) return false;
+            HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__,2).'/public');
+            $scope=(new HistoricalPaymentAccess($web,$sif,$config))->resolve('pagament',$token);
+            return ($scope['source']??null)==='CURS'&&($scope['id_insc']??null)===$id&&($scope['idpag']??null)===$idpag;
+        };
+        return TransitionalCourseChangeStableInvitation::resolve($context,$request,$issue,$verify);
     }
 }
