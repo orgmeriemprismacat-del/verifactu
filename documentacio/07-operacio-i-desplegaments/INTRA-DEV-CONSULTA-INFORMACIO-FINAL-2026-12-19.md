@@ -32,7 +32,7 @@
 
 ## Proves
 
-- **PASS 18/18** `python intranet/tests/test-consulta-informacio-academic-sql.py`: SQL exacta extreta del lector candidat, SQLite en memòria sintètica, curs sense tutor, múltiples tutors, aula absent/duplicada, edició exacta, jornada històrica i ambigua. No és MySQL ni prova del controlador PHP.
+- **PASS 31/31** `python intranet/tests/test-consulta-informacio-academic-sql.py`: SQL exacta extreta del lector candidat, SQLite en memòria sintètica, curs sense tutor, múltiples tutors, aula absent/duplicada, edició exacta, jornada històrica i ambigua, origen de canvi/destí/baixa seleccionats per ID+DNI, dates i observacions originals, IDPAG separat i intacte. No és MySQL ni prova del controlador PHP.
 - **PREPARADA, NO EXECUTADA** `php intranet/tests/test-consulta-informacio-detail.php` (render, estats, codis desconeguts, dates, baixa/canvi, escapament, tutor i camps). L'executor no disposa de PHP; tampoc s'han pogut executar els runners PHP existents d'acadèmic, certificats, navegació i baixa. Pendent PHP lint i proves HTTP/BD/DOM amb permisos i dades sintètiques en entorn autoritzat.
 - **FAIL preexistent reproduït sobre QA i candidat**, no causat pel lector: `node intranet/tests/consulta-alumne-async-race.test.cjs` (mock jQuery no té children a decorateStudent, línia 137 JS); `node intranet/tests/consulta-alumne-v3.cjs` (espera asset 3.7-2006, QA porta qa-2179-2112-2113-20261219). Proposta per al responsable dels tests compartits: ampliar mock children/length per al nou render i alinear el test de versió amb la pàgina QA; reexecutar després sense afeblir les assercions de seguretat.
 - GitHub Actions no utilitzat. Sense migracions, flags, desplegament, main, ni BD/PAY/Moodle/SMTP real.
