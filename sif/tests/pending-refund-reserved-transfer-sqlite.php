@@ -76,6 +76,10 @@ $plan=Projection::plan('TRANSFER',$effects,$baseline);
 $proof=Proof::allocation($id,2,42,44,$operation,$parts,$roots,$baseline,$plan);
 check($proof['transferred_cents']===6500 && Proof::decode(array_reverse($proof,true))===$proof);
 reject(fn()=>Proof::decode($proof+['event'=>'extra']));
+check($proof['schema']==='FAC044_COURSE_CANCELLATION_TRANSFER_V1');
+// #2210 owns a different selected/remaining allocation protocol. Never
+// silently interpret that schema as this full-residual/ACK contract.
+reject(fn()=>Proof::decode(array_replace($proof,['schema'=>'FAC044_RESERVED_TRANSFER_V1'])));
 reject(fn()=>Proof::allocation($id,2,42,44,$operation,[$lotA=>4000],[$lotA=>$lotA],$baseline,$plan));
 reject(fn()=>Proof::allocation($id,2,42,44,$operation,$parts,$roots,[42=>['idpag'=>71,'before_cents'=>10000],44=>$baseline[44]],$plan));
 $scope=['case_id'=>$id,'case_version'=>2,'parts'=>$parts,'change_discount_percent'=>25];

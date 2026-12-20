@@ -1193,10 +1193,9 @@ final class PendingRefundCases
         $rows=(new EnrollmentFundMovementRepository(new UuidGenerator()))
             ->findExternalAllocationsForPayment($this->db,$payment,true);
         $roots=PendingRefundDirectRequest::originalLotIds($request,$rows);
-        $marks=implode(',',array_fill(0,count($roots),'?'));
-        $priorCases=$this->query("SELECT DISTINCT case_id FROM pending_refund_lot
-            WHERE enrollment_id=? AND lot_uuid IN ($marks) LIMIT 2 FOR UPDATE",
-            array_merge([$enrollment],$roots))->fetchAll(PDO::FETCH_COLUMN);
+        $priorCases=$this->originalReceiptCases($enrollment,$roots);
+        $occupied=$this->occupiedDirectReceipt($enrollment,$payment);
+        if ($occupied!==null && !in_array($occupied,$priorCases,true)) $priorCases[]=$occupied;
         // No reserved_cents predicate: a closed case still occupies this origin.
         self::requireValid(count($priorCases)<=1);
         if ($priorCases===[]) return null;
@@ -1267,11 +1266,7 @@ final class PendingRefundCases
                 $rows=(new EnrollmentFundMovementRepository(new UuidGenerator()))
                     ->findExternalAllocationsForPayment($db,$payment,true);
                 $roots=PendingRefundDirectRequest::originalLotIds($request,$rows);
-                $marks=implode(',',array_fill(0,count($roots),'?'));
-                $existing=$this->query("SELECT case_id FROM pending_refund_lot
-                    WHERE enrollment_id=? AND lot_uuid IN ($marks) LIMIT 1 FOR UPDATE",
-                    array_merge([$enrollment],$roots))->fetchColumn();
-                if ($existing!==false) {
+                if ($this->originalReceiptCases($enrollment,$roots)!==[]) {
                     // Do not leak an existing case identifier from a receipt
                     // lookup; the contextual view enforces its own case ACL.
                     throw new \DomainException('Existing FAC044 receipt case requires review');
@@ -1289,13 +1284,96 @@ final class PendingRefundCases
         return $id;
     }
 
+    /** Shared occupied-origin selector. The caller owns the enrollment FLOW
+     * lock and has re-read the physical allocation roots, including spent
+     * roots. Never return case IDs directly to a producer or browser. */
+    private function originalReceiptCases(int $enrollment,array $roots):array
+    {
+        $this->transactionRequired();
+        self::requireValid($enrollment>0 && $roots!==[] && count($roots)<=200);
+        $marks=implode(',',array_fill(0,count($roots),'?'));
+        return $this->query("SELECT DISTINCT case_id FROM pending_refund_lot
+            WHERE enrollment_id=? AND lot_uuid IN ($marks) LIMIT 2 FOR UPDATE",
+            array_merge([$enrollment],$roots))->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /** The immutable direct origin survives closed cases and missing lot rows.
+     * Called only with the original enrollment FLOW lock held. */
+    private function occupiedDirectReceipt(int $enrollment,string $payment):?string
+    {
+        $this->transactionRequired();
+        $key=hash('sha256',PendingRefundDirectRequest::originKey($enrollment,$payment),true);
+        $id=$this->query('SELECT case_id FROM pending_refund_case WHERE origin_key=? FOR UPDATE',
+            [$key])->fetchColumn();
+        if ($id===false) return null;
+        self::requireValid(is_string($id) && CourseReceiptOwnershipJournal::uuid($id));
+        return $id;
+    }
+
+    /** The inverse of the direct-intake duplicate check: a new BAIXA, CANVI
+     * or ANUL_CURS disposition must not open a second case when an original
+     * direct-request case already occupies this CHARGE and enrollment.
+     * The caller holds FLOW and supplies the canonical snapshot, never a
+     * display reference or browser fields. Match the durable DIRECT_REFUND
+     * key even if all its lots are spent. Do not change the existing
+     * relationship between independently approved non-direct producer cases
+     * or infer consent across different enrollments. */
+    private function assertNewProducerReceiptCase(int $enrollment,array $parts,array $source):void
+    {
+        $this->transactionRequired();
+        self::requireValid($enrollment>0 && $parts!==[]
+            && ($source['receipts_verified']??null)===true
+            && ($source['owner_verified']??null)===true
+            && is_array($source['receipt_attributions_by_lot']??null));
+        $byPayment=[];
+        foreach ($parts as $lot=>$part) {
+            $root=$source['receipt_attributions_by_lot'][$lot]??null;
+            self::requireValid(is_array($root)
+                && CourseReceiptOwnershipJournal::uuid($lot) && is_int($part) && $part>0
+                && CourseReceiptOwnershipJournal::uuid($root['uuid_payment']??null)
+                && CourseReceiptOwnershipJournal::uuid($root['root_movement_uuid']??null)
+                && is_int($root['root_enrollment_id']??null) && $root['root_enrollment_id']>0
+                && is_int($root['remaining_cents']??null) && $root['remaining_cents']>=$part);
+            if (isset($root['incoming_transfer_uuid'])) {
+                self::requireValid($root['incoming_transfer_uuid']===$lot
+                    && $root['root_movement_uuid']!==$lot);
+                // The original case still occupies this origin if money
+                // returned to it. A different destination is not the same
+                // obligation and keeps the separate transfer policy.
+                if ($root['root_enrollment_id']!==$enrollment) continue;
+            } else {
+                self::requireValid($root['root_enrollment_id']===$enrollment && $root['root_movement_uuid']===$lot);
+            }
+            $byPayment[$root['uuid_payment']]=true;
+        }
+        ksort($byPayment,SORT_STRING);
+        foreach (array_keys($byPayment) as $payment) {
+            if ($this->occupiedDirectReceipt($enrollment,$payment)!==null) {
+                // No ID, grant, reopening or amount is returned. The
+                // originating operator must review the original case.
+                throw new \DomainException('Existing FAC044 receipt case requires review');
+            }
+        }
+        $this->transactionRequired();
+    }
+
     /** Entry point for direct confirmed charges. Only the commercial evidence comes from the producer. */
     public function reserveDirect(string $id,string $originKey,string $actor,string $name,
         array $display,array $lots,array $grants,bool $decision,callable $commercialEvidence): string
     {
         $reader=new TransitionalEnrollmentFundSnapshot();
         return $this->reserve($id,$originKey,$actor,$name,$display,$lots,$grants,$decision,
-            static fn(PDO $db,int $enrollment): array=>$reader->read($db,$enrollment,$commercialEvidence));
+            function(PDO $db,int $enrollment) use($reader,$commercialEvidence,$lots):array {
+                $source=$reader->read($db,$enrollment,$commercialEvidence);
+                $parts=[];
+                foreach ($lots as $lot=>$part) {
+                    if ($part['enrollment_id']===$enrollment) $parts[$lot]=$part['cents'];
+                }
+                $this->assertNewProducerReceiptCase($enrollment,$parts,$source);
+                // reserveInternal invokes this only for a new origin. Exact
+                // committed replays return before the canonical snapshot.
+                return $source;
+            });
     }
 
     /**

@@ -6,6 +6,9 @@ namespace Prisma\Sif\Service;
 use PDO;
 
 /** Proof of a RESERVED transfer, not transfer or refund authority.
+ * Specific to the complete own-hold disposition for course cancellation.
+ * The consent-bound selection/partial disposition in #2210 is a separate
+ * event contract (FAC044_RESERVED_TRANSFER_V1), never decoded here.
  * Reuses the existing exact movement provenance and canonical WEB journal.
  * No money or academic writes in this class.
  */
@@ -58,7 +61,7 @@ final class PendingRefundReservedTransferProof
                 && $row['after_cents']===$row['before_cents']+($id===$origin?-$sum:$sum));
         }
         ksort($baseline,SORT_NUMERIC);
-        return ['schema'=>'FAC044_RESERVED_TRANSFER_V1','case_id'=>$caseId,'case_version'=>$version,
+        return ['schema'=>'FAC044_COURSE_CANCELLATION_TRANSFER_V1','case_id'=>$caseId,'case_version'=>$version,
             'origin'=>$origin,'destination'=>$destination,'uuid_operation'=>$uuidOperation,
             'parts'=>$parts,'roots'=>$roots,'baseline'=>$baseline,'projection'=>$plan,'transferred_cents'=>$sum];
     }
@@ -66,7 +69,7 @@ final class PendingRefundReservedTransferProof
     /** Verify a stored event anchor without depending on JSON object ordering. */
     public static function decode(array $proof):array
     {
-        self::check(($proof['schema']??null)==='FAC044_RESERVED_TRANSFER_V1'
+        self::check(($proof['schema']??null)==='FAC044_COURSE_CANCELLATION_TRANSFER_V1'
             && is_string($proof['case_id']??null) && is_int($proof['case_version']??null)
             && is_int($proof['origin']??null) && is_int($proof['destination']??null)
             && is_string($proof['uuid_operation']??null) && is_array($proof['parts']??null)
