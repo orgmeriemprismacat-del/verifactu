@@ -149,13 +149,14 @@ final class IntranetPayerV2
             // proposal expired. Absence of a receipt is NOT permission to write.
             $result=$send(['action'=>'READ_RECEIPT','command'=>['id_insc'=>$id]+$saved['command']]);
             if (($result['found']??null)===false) {
-                if ($saved['expires']<time() || !hash_equals($scope,$saved['scope']) || $pending===0)
+                if ($saved['expires']<time() || !hash_equals($scope,$saved['scope'])
+                    || ($pending===0 && $saved['command']['action']!=='WITHDRAW_ACCESS'))
                     throw new RuntimeException('Revisa de nou la proposta.',409);
                 IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
                 $result=$send($saved['command']);
             } elseif (($result['found']??null)!==true) throw new RuntimeException('Falta el resguard.',503);
             if (($result['payer_receipt']??null)!==$saved['ticket']) throw new RuntimeException('Falta el resguard.',503);
-            return ['saved'=>true,'queued'=>$saved['command']['profile']['send'],'receipt'=>$saved['ticket']];
+            return ['saved'=>true,'queued'=>$saved['command']['profile']['send']??false,'receipt'=>$saved['ticket']];
         }
         IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
         $current=$send(['action'=>'READ','payer_v2'=>true]);
@@ -188,10 +189,25 @@ final class IntranetPayerV2
         $debtStatus=self::debtStatus($events,$pending);
         $summary=['events'=>$events,'debt_status'=>$debtStatus,'qa'=>$qa,'course'=>$row['NOM_CURS'],'paid'=>$paid,'pending'=>$pending,
             'contact_history'=>$current['history']??[],'receipts'=>$current['receipts']??[],
+            'withdrawals'=>$current['withdrawals']??[],'withdrawal_available'=>$version!==''
+                && ($current['withdrawal_ready']??false)===true && getenv('INTRA_PAYER_V2_WRITE_DEV')==='1',
             'idpag'=>(int)$row['IDPAG'],'link_available'=>$linkAvailable,'link_current'=>$linkCurrent,
-            'payer'=>$active[0]['PAYER_NAME']??'Alumne/a','email'=>$active[0]['PAYER_EMAIL']??'',
+            'contact_active'=>$version!=='','payer'=>$active[0]['PAYER_NAME']??'Alumne/a','email'=>$active[0]['PAYER_EMAIL']??'',
             'delivery'=>$current['delivery']??[],'profile'=>$current['payer_profile']??null,'version'=>$previewVersion];
         if ($op==='open') return $summary;
+        if ($op==='withdraw_preview') {
+            if (($in['version']??null)!==$previewVersion || !$summary['withdrawal_available']
+                || !is_string($in['reason']??null)) throw new RuntimeException('Torna a consultar el pagador.',409);
+            $reason=trim($in['reason']);
+            if ($reason==='' || strlen($reason)>255 || preg_match('/[[:cntrl:]<>]/u',$reason)!==0)
+                throw new RuntimeException('Indica un motiu vàlid.',422);
+            $ticket=bin2hex(random_bytes(16));
+            $command=['action'=>'WITHDRAW_ACCESS','expected'=>$version,'order'=>(int)$row['IDPAG'],
+                'scope_dni'=>hash('sha256',$dni),'request'=>$ticket,'reason'=>$reason];
+            $_SESSION['payer_v2'][$id]=['ticket'=>$ticket,'actor'=>$actor,'scope'=>$scope,
+                'expires'=>time()+300,'command'=>$command];
+            return $summary+['ticket'=>$ticket,'reason'=>$reason];
+        }
         if ($pending===0) throw new RuntimeException('No hi ha cap import pendent. L’historial es conserva.',409);
         if ($op==='link') {
             if (count($in)!==4 || !is_string($in['version']??null)

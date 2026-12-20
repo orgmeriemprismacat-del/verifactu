@@ -133,12 +133,13 @@ final class CoursePayerEvents
     }
 
     /** The existing OTP administration can revoke or replace the contact independently. */
-    public static function revoke(PDO $db,int $id,int $order,string $actor,string $reason):void
+    public static function revoke(PDO $db,int $id,int $order,string $actor,string $reason,?string $request=null):void
     {
         $r=self::latest($db,$order,'LINK');
-        if (!$r || $r['operation']==='REVOKE') return;
+        if (!$r) return;
         if ((int)$r['enrollment_id']!==$id) throw SifException::conflict('Payer scope changed');
-        self::append($db,['id_insc'=>$id,'order'=>$order,'request'=>bin2hex(random_bytes(16)),
+        if ($r['operation']==='REVOKE') return;
+        self::append($db,['id_insc'=>$id,'order'=>$order,'request'=>$request??bin2hex(random_bytes(16)),
             'reason'=>$reason,'pending'=>(int)$r['pending_cents']],$actor,$r['authorization_uuid'],'LINK','REVOKE',null,null);
     }
 

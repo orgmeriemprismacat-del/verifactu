@@ -178,6 +178,33 @@ PrismaPayerV2.mount($,paidPanel,paidPanel.find('article'),{
 paidPanel.find('.payer-v2-open').click();
 check(!paidPanel.find('.payer-v2').length&&paidPanel.text().includes('Sense pendent')&&paidPanel.text().includes('Resguard '+ticket)&&paidPanel.text().includes('Contacte anterior'),'paid history retained');
 paidPanel.remove();
+// Withdrawal remains usable at zero pending; no parallel editor or write before preview.
+const withdrawPanel=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let withdrawRefresh=0, withdrawAttempts=0;
+const withdrawalProjection=Object.assign({},paid,{payer:'Centre',email:'p@example.org',withdrawal_available:true});
+PrismaPayerV2.mount($,withdrawPanel,withdrawPanel.find('article'),{
+ current:()=>true,canOpen:()=>true,refresh:(queued)=>{check(!queued,'no mail');withdrawRefresh++;},
+ post:x=>{
+  const d=$.Deferred();
+  if(x.op==='open') return d.resolve(withdrawalProjection).promise();
+  if(x.op==='withdraw_preview'){check(x.reason==='Motiu intern'&&x.version===version,'withdrawal preview scope');
+    return d.resolve(Object.assign({},withdrawalProjection,{ticket,reason:x.reason})).promise();}
+  check(x.op==='confirm'&&x.ticket===ticket,'same withdrawal ticket');
+  withdrawAttempts++;
+  return withdrawAttempts===1?d.reject({status:503}).promise():d.resolve({ok:true,saved:true,queued:false,receipt:ticket}).promise();
+ }
+});
+const wpress=t=>withdrawPanel.find('button').filter(function(){return $(this).text()===t}).click();
+wpress('Retirar l’accés OTP del pagador');
+withdrawPanel.find('textarea').val('Motiu intern');
+wpress('Revisar retirada');
+check(!withdrawAttempts&&!withdrawRefresh,'preview only');
+wpress('Open');check(!withdrawPanel.find('.payer-v2').length,'no parallel editor');
+wpress('Confirmar retirada de l’accés');
+check(withdrawAttempts===1&&!withdrawRefresh,'uncertain withdrawal');
+wpress('Recuperar la mateixa retirada');
+check(withdrawAttempts===2&&withdrawRefresh===1,'same receipt recovery');
+withdrawPanel.remove();
 document.title='PASS payer V2 DOM';
 } catch(e){document.title='FAIL '+e.message}
 </script>`);

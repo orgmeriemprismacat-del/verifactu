@@ -49,7 +49,7 @@
                 line(history,e.created_at+' · '+e.actor,(labels[e.operation]||'Canvi')+company+' · '+amount+' · '+e.reason+receipt);
             });
         }
-        let context, loading = false;
+        let context, loading = false, withdrawalBusy=()=>false;
         function invitation(data) {
             if (data.link_available !== true) return;
             const box=$('<div class="payer-v2-link my-2" role="group" aria-label="Enllaç PAY"></div>');
@@ -83,10 +83,71 @@
             summary.append(box);
         }
 
+        function withdrawal(data) {
+            if (data.withdrawal_available !== true) return;
+            const box=$('<div class="payer-v2-withdrawal my-2" role="group" aria-label="Retirar accés OTP"></div>').appendTo(summary);
+            const status=$('<div role="status" class="mt-2"></div>');
+            const reason=$('<textarea class="form-control my-2" maxlength="255" aria-label="Motiu de la retirada"></textarea>');
+            let ticket=null, busy=false, uncertain=false;
+            const current=()=>live() && context===data && box[0].isConnected && api.canOpen();
+            const start=button('Retirar l’accés OTP del pagador',()=>{
+                if (!current() || busy) return;
+                start.hide();
+                form.show();
+                reason.trigger('focus');
+            });
+            const cancel=button('Cancel·lar',()=>{
+                if (busy||uncertain) return;
+                form.hide(); start.show(); reason.val(''); status.empty(); ticket=null;
+                check.show(); submit.hide(); reason.prop('disabled',false);
+            });
+            const submit=button('Confirmar retirada de l’accés',()=>{
+                if (!current() || busy || !ticket) return;
+                busy=true; submit.prop('disabled',true); cancel.prop('disabled',true);
+                api.post({op:'confirm',ticket}).done(reply=>{
+                    if (!current()) return;
+                    if (!confirmed(reply,false)||reply.receipt!==ticket) return failed();
+                    ticket=null; api.refresh(false,false);
+                }).fail(xhr=>{
+                    if (!current()) return;
+                    if (uncertainResult(uncertain,xhr && xhr.status)) failed();
+                    else { ticket=null; submit.hide(); check.show(); reason.prop('disabled',false);
+                        status.text('Retirada no confirmada. Torna a consultar el pagador.'); }
+                }).always(()=>{
+                    busy=false;
+                    if (current()) { submit.prop('disabled',false); cancel.prop('disabled',uncertain); }
+                });
+            },true).hide();
+            function failed() {
+                uncertain=true;
+                submit.text('Recuperar la mateixa retirada');
+                status.text('Resultat incert. Recupera el mateix resguard sense repetir la retirada.');
+            }
+            const check=button('Revisar retirada',()=>{
+                if (!current() || busy || !reason.val().trim()) return status.text('Indica el motiu de la retirada.');
+                busy=true; check.prop('disabled',true); cancel.prop('disabled',true); reason.prop('disabled',true);
+                api.post({op:'withdraw_preview',version:data.version,reason:reason.val().trim()}).done(reply=>{
+                    if (!current()) return;
+                    if (!validContext(reply)||reply.withdrawal_available!==true||reply.version!==data.version
+                        ||typeof reply.ticket!=='string'||!/^[a-f0-9]{32}$/.test(reply.ticket)
+                        ||reply.reason!==reason.val().trim()) return status.text('La proposta ha canviat. Torna a consultar.');
+                    ticket=reply.ticket;
+                    status.text('Es retirarà l’accés OTP de '+data.payer+' ('+data.email+'). Es mantindran el deute, els cobraments i les factures. Si l’enllaç estava renovat, també quedarà revocat; no es generarà cap enllaç nou automàticament.');
+                    check.hide(); submit.show();
+                }).fail(()=>{if(current()) status.text('No s’ha pogut preparar la retirada.');})
+                  .always(()=>{busy=false;if(current()){check.prop('disabled',false);cancel.prop('disabled',false);reason.prop('disabled',!!ticket);}});
+            });
+            // Keep the main editor from overwriting the same session ticket.
+            const form=$('<div class="border rounded p-2 mt-2"></div>').append(reason,check,submit,cancel,status).hide();
+            box.append(start,form);
+            return ()=>busy || !!ticket || uncertain;
+        }
+
         function load(show) {
             if (loading) return;
             loading = true;
             context = null;
+            withdrawalBusy=()=>false;
             summary.text('Consultant el pagador…');
             pending(null);
             open.prop('disabled', true);
@@ -109,6 +170,7 @@
                 } else if (data.debt_status==='UNASSIGNED') {
                     summary.append($('<span class="d-block"></span>').text('Sense assumpció del pendent registrada'));
                 }
+                if (data.contact_active===false && data.events && data.events.link==='REVOKE') summary.append($('<span class="d-block"></span>').text('Sense accés autoritzat vigent; cal gestionar un nou enllaç si correspon.'));
                 if (data.events && data.events.link) summary.append($('<span class="d-block"></span>').text(
                     data.events.link==='REVOKE'?'Enllaç revocat':data.link_current===true?'Enllaç amb control de versió':'Enllaç anterior no vigent'));
                 const delivery=data.delivery||{};
@@ -135,13 +197,22 @@
                         line(receipts,r.created_at+' · '+r.actor,'Resguard '+r.request_key+snapshot+mail+dir);
                     });
                 }
+                if (Array.isArray(data.withdrawals) && data.withdrawals.length) {
+                    const history=$('<details class="my-2 w-100"><summary>Resguards de retirada d’accés</summary></details>').appendTo(summary);
+                    data.withdrawals.forEach(r=>{
+                        if (!r||typeof r.request_key!=='string'||!/^[a-f0-9]{32}$/.test(r.request_key)) return;
+                        line(history,r.created_at+' · '+r.actor,'Resguard '+r.request_key+' · '+r.reason);
+                    });
+                }
                 invitation(data);
+                withdrawalBusy=withdrawal(data)||(()=>false);
                 if (show && api.canOpen() && data.pending>0) editor();
-                else if (show && data.pending===0) summary.append($('<span class="d-block"></span>').text('Sense import pendent. Historial disponible; no es fan canvis.'));
+                else if (show && data.pending===0) summary.append($('<span class="d-block"></span>').text('Sense import pendent. Historial disponible; només es pot retirar l’accés OTP.'));
             }).fail(unavailable)
               .always(() => { loading=false; if (live()) open.prop('disabled',false); });
         }
         open.on('click', () => {
+            if (withdrawalBusy()) return;
             if (!api.canOpen()) return summary.text('Guarda o cancel·la l’edició abans de continuar.');
             load(true);
         });
@@ -266,7 +337,7 @@
                 flags.release.on('change',()=>{if(flags.release.prop('checked')) flags.debt.prop('checked',false);});
                 flags.debt.on('change',()=>{if(flags.debt.prop('checked')) flags.release.prop('checked',false);});
             }
-            left.append('<p class="small">Retirar l’assumpció no revoca per si sol l’accés OTP. Per retornar l’accés a l’alumne, utilitza la gestió de contactes autoritzats.</p>');
+            left.append('<p class="small">Retirar l’assumpció no revoca per si sol l’accés OTP. Per retornar l’accés a l’alumne, utilitza «Retirar l’accés OTP del pagador» a Pagament.</p>');
             showHistory(left,events);
             option('invoice','Facturar a nom de l’entitat',false);
             option('rotate','Generar un enllaç nou i invalidar l’anterior',true);
