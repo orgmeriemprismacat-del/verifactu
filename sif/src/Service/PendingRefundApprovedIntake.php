@@ -186,6 +186,24 @@ final class PendingRefundApprovedIntake
         return $this->protection;
     }
 
+    /** Receipt-only dispatcher for direct FAC044 intake. Existing Redsys
+     * scopes retain the canonical #2179 reader; only exact independently
+     * signed bank scopes enter the locked bank reader. No destination consent.
+     */
+    public function ownership(PDO $sif,PDO $web,string $lot,array $root,array $source,?array $target):array
+    {
+        $this->assertSource($source);
+        if ($target!==null) return [];
+        $signed=$this->receipts[$lot]??null;
+        if (!is_array($signed)) return [];
+        if (($signed['schema']??null)===PendingRefundBankReceiptEvidence::SCHEMA)
+            return PendingRefundBankReceiptEvidence::read($sif,$web,$lot,$root,$source,$signed);
+        if (array_key_exists('schema',$signed)) return [];
+        $reader=CourseTermsFundEvidence::verifiedReceiptReader($this->receipt(...),false);
+        // Same opaque canonical proof as the existing receipt-only adapter.
+        return $reader($sif,$web,$lot,$root,$source);
+    }
+
     /** Revalidate the exact current canonical #2179 proof, not a certificate
      * number or the beneficiary name alone. The shared reader validates live
      * certificate lifecycle, allocations and all invoice/IDPAG provenance. */

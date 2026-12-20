@@ -267,7 +267,7 @@ final class PendingRefundCases
      * do not need a new receipt read. The callback never changes transactions.
      */
     public function receiptCommercialEvidence(PDO $web,\Closure $protection,
-        \Closure $receiptApproval): \Closure
+        \Closure $receiptApproval,?PendingRefundApprovedIntake $intake=null): \Closure
     {
         $this->transactionRequired();
         if (getenv('SIF_ENV')!=='development' || $web===$this->db
@@ -276,17 +276,21 @@ final class PendingRefundCases
         }
         $sif=$this->db;
         return static function(PDO $db,int $enrollment,array $roots,?int $destination=null)
-            use($sif,$web,$protection,$receiptApproval):array {
+            use($sif,$web,$protection,$receiptApproval,$intake):array {
             if ($db!==$sif || !$sif->inTransaction() || !$web->inTransaction()
                 || $destination!==null || $enrollment<=0
                 || !is_callable([CourseTermsFundEvidence::class,'commercialEvidence'])) {
                 throw new \LogicException('FAC044 receipt-only evidence unavailable or outside scope');
             }
-            $reader=CourseTermsFundEvidence::commercialEvidence($web,[
+            $providers=$intake===null?[
                 'protection'=>$protection,
                 'ownership_receipt_only'=>true,
                 'ownership_receipt_approval'=>$receiptApproval,
-            ]);
+            ]:[
+                'protection'=>$intake->protection(...),
+                'ownership'=>$intake->ownership(...),
+            ];
+            $reader=CourseTermsFundEvidence::commercialEvidence($web,$providers);
             $result=$reader($db,$enrollment,$roots,null);
             if (!$sif->inTransaction() || !$web->inTransaction()) {
                 throw new \LogicException('FAC044 evidence owner lost transaction');
@@ -835,7 +839,7 @@ final class PendingRefundCases
      */
     public function reserveApprovedDirectRequest(PDO $web,int $enrollment,string $payment,
         string $actor,string $name,\Closure $readApproved,\Closure $protection,
-        \Closure $receiptApproval):string
+        \Closure $receiptApproval,?PendingRefundApprovedIntake $intake=null):string
     {
         $this->transactionRequired();
         self::requireValid(getenv('SIF_ENV')==='development'
@@ -846,7 +850,7 @@ final class PendingRefundCases
             && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$payment)===1
             && trim($actor)!=='' && trim($name)!=='');
         $owner=PendingRefundRegistration::devSessionIdentity($this->db,$web);
-        $evidence=$this->receiptCommercialEvidence($web,$protection,$receiptApproval);
+        $evidence=$this->receiptCommercialEvidence($web,$protection,$receiptApproval,$intake);
         $checkpoint=function() use($web,$owner):void {
             $this->transactionRequired();
             self::requireValid($web->inTransaction());
@@ -860,6 +864,7 @@ final class PendingRefundCases
             $checkpoint();
         }
         self::requireValid(is_array($approved));
+        if ($intake!==null) self::requireValid($approved===$intake->request());
         $request=PendingRefundDirectRequest::normalize($approved,$enrollment,$payment,$actor);
         // Optional audit-only binding from the trusted signed intake. Never
         // alter the canonical origin/input hash or issue a second reservation

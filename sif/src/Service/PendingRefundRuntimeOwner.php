@@ -303,7 +303,7 @@ final class PendingRefundRuntimeOwner
                         $scope=[$enrollment=>['idpag'=>$row['idpag'],'before_cents'=>$row['payment_cents']]];
                         if (!$this->acquire($s,$w,$scope,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
                         return $intake->request();
-                    },$intake->protection(...),$intake->receipt(...));
+                    },$intake->protection(...),$intake->receipt(...),$intake);
                 $checkpoint();
                 PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
                 if ($scope===null || !$sif->inTransaction() || !$web->inTransaction()
