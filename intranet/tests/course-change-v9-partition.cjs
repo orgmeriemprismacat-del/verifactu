@@ -7,7 +7,7 @@ const source=fs.readFileSync(path.join(__dirname,'../public/js/alumnes-canvi-cur
 const anchor='root.PrismaCourseChange={mount};';
 assert.equal(source.split(anchor).length,2);
 const scope={window:{}};
-vm.runInNewContext(source.replace(anchor,'root.PrismaCourseChange={mount,partition};'),scope);
+vm.runInNewContext(source.replace(anchor,'root.PrismaCourseChange={mount,partition,feePlan};'),scope);
 const partition=scope.window.PrismaCourseChange.partition;
 let n=0;
 for (const paid of [0,3000,6000,8000]) {
@@ -34,3 +34,31 @@ for (const paid of [0,3000,6000,8000]) {
     }
 }
 console.log('PASS '+n+' private UI estimate partitions (no DOM/DB)');
+
+const feePlan=scope.window.PrismaCourseChange.feePlan;
+let fees=0;
+for(const prior of [0,1500,2500]) {
+    for(const increment of [0,1000,1500]) {
+        const plan=feePlan(prior,increment);
+        assert.equal(plan.fee_prior,prior);
+        assert.equal(plan.fee_increment,increment);
+        assert.equal(plan.fee,prior+increment);
+        for(const price of [8000,10000,13000]) {
+            for(const paid of [0,6000,11500,12500]) {
+                const due=price+prior+increment-paid;
+                const actual=partition(paid,price+plan.fee,due<0?'REFUND_ALL':'NONE',0);
+                assert.equal(actual.due,due);
+                assert.equal(actual.pending,Math.max(0,due));
+                assert.equal(actual.refund,Math.max(0,-due));
+                assert.equal(actual.destination_paid+actual.reserved_at_origin,paid);
+                fees++;
+            }
+        }
+    }
+}
+for(const [prior,increment] of [[-1,0],[1500,-1],[0,null],[1.5,0],[9999999999,1]]) {
+    assert.equal(feePlan(prior,increment),null);
+}
+assert.equal(partition(11500,10000+feePlan(1500,1000).fee,'NONE',0).pending,1000);
+assert.equal(partition(11500,10000+feePlan(1500,0).fee,'NONE',0).pending,0);
+console.log('PASS '+fees+' successive-change fee estimates (no DOM/DB)');

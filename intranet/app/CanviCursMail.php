@@ -35,9 +35,11 @@ final class CanviCursMail
     public static function preparar(
         string $canvi, array $d, string $estat, DateTimeImmutable $fi, DateTimeImmutable $ara,
         bool $enviarAlumne, int $tipus, int $preu, int $despeses, int $pagat,
-        string $tractament, int $retorn, ?callable $pay, ?int $pagatDesti = null
+        string $tractament, int $retorn, ?callable $pay, ?int $pagatDesti = null, int $despesesAnteriors = 0
     ): array {
-        if (trim($canvi)==='' || min($preu,$despeses,$pagat,$retorn)<0) throw new InvalidArgumentException('Dades');
+        if (trim($canvi)==='' || min($preu,$despeses,$pagat,$retorn,$despesesAnteriors)<0
+            ||$despesesAnteriors>$despeses) throw new InvalidArgumentException('Dades');
+        $novesDespeses=$despeses-$despesesAnteriors;
         $total = $preu + $despeses;
         $pendent = $total - $pagat;
         // Preview keeps the historical estimate. A confirmed ordinary change
@@ -63,12 +65,17 @@ final class CanviCursMail
         }
         if (!$enviarAlumne) return $jobs;
         if (!filter_var($d['CORREU'] ?? '', FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('CORREU');
-        foreach (['TOTAL'=>$total,'PAGAT'=>$displayPaid,'DESPESES'=>$despeses,'PENDENT'=>$pendent,
+        foreach (['TOTAL'=>$total,'PAGAT'=>$displayPaid,'DESPESES'=>$novesDespeses,'PENDENT'=>$pendent,
                   'EXCES'=>-$pendent,'RETORN'=>$retorn,'RESTA'=>-$pendent-$retorn] as $k=>$n) {
             $d[$k] = intdiv($n,100).','.sprintf('%02d',abs($n%100)).' €';
         }
-        $terms = $despeses ? self::omplir($templates->getTemplate_Secretaria_CanviCurs_Condicions('despeses'),$d) :
+        $terms = $novesDespeses ? self::omplir($templates->getTemplate_Secretaria_CanviCurs_Condicions('despeses'),$d) :
             (($pagat || !$preu) && in_array($tipus,[1,2,3],true) ? self::omplir($templates->getTemplate_Secretaria_CanviCurs_Condicions($tipus===1?'primer-canvi':'darrer-canvi'),$d) : '');
+        if ($despesesAnteriors>0) {
+            // Previous fees are included in TOTAL, not an additional charge.
+            $terms.='<p>El total inclou '.intdiv($despesesAnteriors,100).','.sprintf('%02d',$despesesAnteriors%100).
+                ' € de despeses de gestió de canvis anteriors.</p>';
+        }
         $payment = $pagat && $pendent ? self::omplir($templates->getTemplate_Secretaria_CanviCurs_Pagament('resum-pagat'),$d) : '';
         $url = null;
         if ($pendent > 0) {

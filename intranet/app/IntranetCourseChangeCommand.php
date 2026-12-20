@@ -98,6 +98,24 @@ final class IntranetCourseChangeCommand
             JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
     }
 
+    /** Store the new fee separately from its verified carried component.
+     * Preserve the old twelve-field contract byte-for-byte for zero fees. */
+    public static function recordAmounts(array $a):array
+    {
+        $base=array_intersect_key($a,array_flip(self::AMOUNTS));
+        self::check(count($base)===count(self::AMOUNTS)&&is_int($base['fee'])&&$base['fee']>=0);
+        if ($base['fee']!==0) {
+            require_once __DIR__.'/IntranetCourseChangeFeeHistory.php';
+            self::check(is_int($a['fee_prior']??null)&&is_int($a['fee_increment']??null));
+            $parts=IntranetCourseChangeFeeHistory::breakdown($a['fee_prior'],$a['fee_increment']);
+            self::check($parts['fee']===$base['fee']);
+            $base+=array_intersect_key($parts,array_flip(['fee_prior','fee_increment']));
+        } else {
+            self::check(!array_key_exists('fee_prior',$a)&&!array_key_exists('fee_increment',$a));
+        }
+        return $base;
+    }
+
     private static function existing(mysqli $db,int $id,bool $lock=false):?array
     {
         return self::one($db,'SELECT * FROM '.self::TABLE.' WHERE source_id=?'.($lock?' FOR UPDATE':''),[$id]);
@@ -253,14 +271,20 @@ final class IntranetCourseChangeCommand
                     &&($s['change_progress']??null)===null&&!$s['refund_review']
                     &&$s['kind']==='I'&&!$s['shared_idpag']&&!$s['gift_relation']
                     &&self::canConfirmEvidence($review));
-                $amounts=array_intersect_key($a,array_flip(self::AMOUNTS));
-                self::check(count($amounts)===count(self::AMOUNTS));
+                $amounts=self::recordAmounts($a);
                 $db->query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$db->begin_transaction();
                 $current=self::source($db,$id,$dni,true);
                 self::check($current===$source&&self::existing($db,$id,true)===null
                     &&IntranetCourseChangeProgress::cancellation($db,$id)===null
                     &&self::one($db,"SELECT source_id FROM intra_course_change_2007
                         WHERE source_id=? OR (target_id=? AND phase<>'COMPLETE') LIMIT 1 FOR UPDATE",[$id,$id])===null);
+                // Re-read the completed fee chain under the original WEB lock.
+                // Neither a client subtotal nor the unlocked preview can replace it.
+                require_once __DIR__.'/IntranetCourseChangeFeeHistory.php';
+                $history=IntranetCourseChangeFeeHistory::read($db,$id,$dni,$input['draft']['expected'][2],true);
+                self::check($history['cents']===($amounts['fee_prior']??0)
+                    &&($history['cents']===0||$history['digest']===($review['commercial_preview']['origin_fee_history_sha256']??null)),
+                    'Les despeses anteriors han canviat. Revisa la sol·licitud.');
                 $key='cc2007:'.bin2hex(random_bytes(24));
                 $hash=self::hash($input,$actor,$id,(int)$source['IDPAG']);
                 self::check($db->execute_query('INSERT INTO '.self::TABLE.'
@@ -370,7 +394,7 @@ final class IntranetCourseChangeCommand
         $amounts=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
         $id=(int)$request['source_id'];$actor=$request['actor'];$key=$request['operation_key'];$d=$input['draft'];
         self::check(hash_equals($request['input_hash'],self::hash($input,$actor,$id,(int)$request['source_idpag']))
-            &&is_array($amounts)&&count($amounts)===count(self::AMOUNTS));
+            &&is_array($amounts)&&count($amounts)===count(self::recordAmounts($amounts)));
         $job=self::one($db,'SELECT phase FROM intra_course_change_2007 WHERE source_id=?',[$id]);
         if (($amounts['paid']??null)===0) {
             if (($job['phase']??null)==='COMPLETE') return;

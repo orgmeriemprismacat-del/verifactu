@@ -20,7 +20,7 @@
             for (const field of ['consent','destination_consent','destination_consent_service','CourseDestinationConsent']) {
                 assert(!Object.prototype.hasOwnProperty.call(draft,field),'no consent payload: '+field);
             }
-            response.review={...draft,notice:[],due:6500,adjustment:0,refund:0,excess:0,pending:6500,destination_paid:3000,reserved_at_origin:0,kept_at_destination:0,mail:[{role:'tutor-origen',subject:'Tutor',html:'<p>Text</p>'}]};
+            response.review={...draft,fee_prior:0,fee_increment:1500,notice:[],due:6500,adjustment:0,refund:0,excess:0,pending:6500,destination_paid:3000,reserved_at_origin:0,kept_at_destination:0,mail:[{role:'tutor-origen',subject:'Tutor',html:'<p>Text</p>'}]};
         }
         return {done(fn){pending.push(()=>fn(response));return this;},fail(){return this;}};
     }

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/CanviCursMail.php';
+require_once __DIR__.'/IntranetCourseChangeFeeHistory.php';
 
 /** #2007. No writes, tokens or outgoing messages. Never used to authorize execution. */
 final class IntranetCourseChangePreview
@@ -30,11 +31,21 @@ final class IntranetCourseChangePreview
             && is_int($origin) && $origin>=0 && $origin<=9999999999
             && is_int($difference) && $difference<=$auto && $difference>=$auto-9999999999);
         $paid=$auto-$difference;
-        $fee=$d['kind']===4 ? $p['origin_management_fee_cents'] : 0;
-        self::check(is_int($fee) && $d['expected']===[$auto,$fee,$origin] && $paid===$d['paid']);
-        $fee=$d['fee']??$fee;
+        $prior=$p['origin_accumulated_fee_cents']??0;
+        $increment=$d['kind']===4 ? ($p['origin_management_fee_cents']??null) : 0;
+        self::check(is_int($prior)&&$prior>=0&&$prior<=$origin&&is_int($increment)&&$increment>=0
+            &&$prior+$increment<=IntranetCourseChangeFeeHistory::MAX_CENTS
+            &&($prior===0||(is_string($p['origin_fee_history_sha256']??null)
+                &&preg_match('/^[a-f0-9]{64}$/D',$p['origin_fee_history_sha256'])===1
+                &&($p['origin_course_price_cents']??null)===$origin-$prior))
+            &&$d['expected']===[$auto,$prior+$increment,$origin] && $paid===$d['paid']);
+        // The submitted fee is the accumulated total, not a new surcharge.
+        // The existing draft contract is preserved; prior fees cannot be edited away.
+        $fee=$d['fee']??($prior+$increment);
         $price=$d['price']??$auto;
         foreach ([$price,$fee,$d['partial']] as $v) self::check(is_int($v) && $v>=0 && $v<=9999999999);
+        self::check($fee>=$prior&&$price+$fee<=IntranetCourseChangeFeeHistory::MAX_CENTS);
+        $feeParts=IntranetCourseChangeFeeHistory::breakdown($prior,$fee-$prior);
         if ($price!==$auto) self::check(trim($d['why'])!=='' && is_int($p['standard_cents']??null)
             && $price<=$p['standard_cents']);
         $due=$price+$fee-$paid;
@@ -60,7 +71,8 @@ final class IntranetCourseChangePreview
         $kept_at_destination=$excess-$reserved_at_origin;
         $pending=max(0,$due);
         return compact('price','fee','paid','due','refund','treatment','destination_paid',
-            'reserved_at_origin','kept_at_destination','pending','excess')+['adjustment'=>$auto-$price];
+            'reserved_at_origin','kept_at_destination','pending','excess')+['adjustment'=>$auto-$price]
+            +($fee===0?[]:$feeParts);
     }
 
     private static function date(string $value): DateTimeImmutable
@@ -133,7 +145,7 @@ final class IntranetCourseChangePreview
             $fields=self::noticeFields(['NOM'=>$name,'COGNOMS'=>$surname,'CORREU'=>$email,
                 'TELEFON'=>$phone,'DNI'=>$dni],$a,$t,$s['group'],$a['tutor']??null);
             $jobs=CanviCursMail::preparar('preview',$fields,$state,$end,$now,!$skip,$d['kind'],$out['price'],
-                $out['fee'],$out['paid'],$out['treatment'],$out['refund'],null,$out['destination_paid']);
+                $out['fee'],$out['paid'],$out['treatment'],$out['refund'],null,$out['destination_paid'],$out['fee_prior']??0);
             foreach ($jobs as $job) {
                 if (in_array($job['role'],['alumne','tutor-origen'],true)) {
                     $out['mail'][]=array_intersect_key($job,array_flip(['role','subject','html']));
