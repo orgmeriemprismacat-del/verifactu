@@ -84,4 +84,17 @@ $check(Prep::sourceFractionDigest(['FRACCIONAT'=>'1','FRACCIO'=>"bad\0"])===null
 $expanded=Prep::scope($a+['source_fraction_sha256'=>$hash],'secretaria',11,$edition);
 $check($expanded['source_fraction_sha256']===$hash&&Prep::digest($expanded)!==Prep::digest($scope));
 $reject(fn()=>Prep::scope($a+['source_fraction_sha256'=>'bad'],'secretaria',11,$edition));
+
+$planned=array_replace($a,['fiscal_plan'=>'MANUAL_REPLACEMENT','fiscal_resolved'=>false,'requires_invoice_scope'=>true]);
+$manual=Prep::scope($planned,'secretaria',11,$edition);
+$check($manual['fiscal_plan']==='MANUAL_REPLACEMENT'&&$manual['requires_invoice_scope']===true);
+$check(Prep::digest($manual)!==Prep::digest($scope));
+foreach (['fiscal_resolved'=>true,'requires_invoice_scope'=>false,'fiscal_plan'=>'UNKNOWN',
+    'manual_fiscal_resolution'=>[],'fiscal_action'=>'RECTIFY_AND_REISSUE'] as $k=>$v) {
+    $b=$planned;$b[$k]=$v;$reject(fn()=>Prep::scope($b,'secretaria',11,$edition));
+}
+$manualJob=$job;$manualJob['request_hash']=Prep::digest($manual);
+$manualJob['paid_preparation']=json_encode(['reserved_idpag'=>102,'scope'=>$manual],JSON_THROW_ON_ERROR);
+Prep::assertPrepared($manualJob,$manual,$snapshot);$check(true);
+$reject(fn()=>Prep::assertPrepared($manualJob,$scope,$snapshot));
 echo "PASS $n paid preparation assertions\n";

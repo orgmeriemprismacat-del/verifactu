@@ -104,4 +104,17 @@ Closure::assertJob($expanded,$j);$check();
 $reject(fn()=>Closure::assertJob($a,$j)); // unsigned extra history
 $bad=$expanded;$bad['source_fraction_sha256']=str_repeat('0',64);
 $reject(fn()=>Closure::assertJob($bad,$j));
+
+$manualApproval=$a+['fiscal_plan'=>'MANUAL_REPLACEMENT','fiscal_resolved'=>true,'requires_invoice_scope'=>true];
+$manualPrep=$prep;
+$manualPrep['scope']['requires_invoice_scope']=true;$manualPrep['scope']['fiscal_plan']='MANUAL_REPLACEMENT';
+$manualJob=$job;$manualJob['paid_preparation']=json_encode($manualPrep,JSON_THROW_ON_ERROR);
+$manualJob['request_hash']=Binding::digest($manualPrep['scope']);
+$manualApproval['academic']['preparation_request_hash']=$manualJob['request_hash'];
+Closure::assertJob($manualApproval,$manualJob);$check();
+$reject(fn()=>Closure::assertJob(array_replace($manualApproval,['fiscal_resolved'=>false]),$manualJob));
+$reject(fn()=>Closure::assertJob(array_replace($manualApproval,['requires_invoice_scope'=>false]),$manualJob));
+$missing=$manualApproval;unset($missing['fiscal_plan']);
+$reject(fn()=>Closure::assertJob($missing,$manualJob));
+$reject(fn()=>Closure::assertJob($manualApproval,$job));
 echo "PASS $n academic closure assertions\n";

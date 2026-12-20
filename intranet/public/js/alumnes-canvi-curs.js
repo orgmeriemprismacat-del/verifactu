@@ -294,7 +294,10 @@
             if(s.change_progress&&!hasRequest()) from.append(E('p','alert alert-warning',states[s.change_progress]||states.REVIEW));
             if(hasRequest()) {
                 const state=confirmation.status;
-                const line=E('p','alert alert-info',requestStates[state]||states[state]||states.REVIEW);
+                const manual=state==='PAID_DESTINATION_STAGED'&&confirmation.manual_fiscal_review===true;
+                const line=E('p','alert alert-info',manual
+                    ? 'Destí preparat i protegit. Cal verificar la rectificativa i la factura de destí pel circuit fiscal controlat abans de traspassar els diners.'
+                    : requestStates[state]||states[state]||states.REVIEW);
                 from.append(line);
                 if(command&&confirmation.can_resume===true&&state!=='COMPLETE') {
                     const status=E('p','cc-status');status.setAttribute('role','status');

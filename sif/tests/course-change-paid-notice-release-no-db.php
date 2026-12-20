@@ -18,6 +18,14 @@ try {
     };
     $bad=$manifest;unset($bad['files']['app/Template.php']);
     $reject(fn()=>Runtime::verifyRelease($dir,$bad));
+    $bad=$manifest;unset($bad['files']['app/IntranetCourseChangeFeeHistory.php']);
+    $reject(fn()=>Runtime::verifyRelease($dir,$bad));
+    // The dependency of Preview must actually exist in the private tree.
+    unlink($dir.'/app/IntranetCourseChangeFeeHistory.php');
+    $reject(fn()=>Runtime::verifyRelease($dir,$manifest));
+    copy(dirname(__DIR__,2).'/intranet/app/IntranetCourseChangeFeeHistory.php',$dir.'/app/IntranetCourseChangeFeeHistory.php');
+    chmod($dir.'/app/IntranetCourseChangeFeeHistory.php',0600);
+    Runtime::verifyRelease($dir,$manifest);
     file_put_contents($dir.'/app/Template.php','modified');
     $reject(fn()=>Runtime::verifyRelease($dir,$manifest));
     echo "PASS UC071 paid notice exact private release\n";

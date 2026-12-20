@@ -13,7 +13,7 @@ if (!dest || process.argv.length !== 3 || fs.existsSync(dest)) throw Error('New 
 if (dest.startsWith(root + path.sep) || dest === root) throw Error('Stage outside the repository');
 if (manifest.schema !== 'UC071_PAID_NOTICE_RELEASE_V1') throw Error('Invalid manifest');
 const files = Object.entries(manifest.files);
-if (files.length !== 16) throw Error('Unexpected assembly');
+if (files.length !== 17) throw Error('Unexpected assembly');
 const checked = files.map(([rel, expected]) => {
   if (!/^(app|templates\/secretaria\/canvi-curs)\/[a-zA-Z0-9_-]+\.php$/.test(rel) || !/^[a-f0-9]{64}$/.test(expected))
     throw Error('Unexpected path or checksum');

@@ -237,6 +237,12 @@ final class TransitionalCourseChangeAcademicClosure
             'paid_cents'=>$a['amounts']['paid']??null,'destination_price_cents'=>$a['amounts']['price']??null,
         ];
         if (($a['requires_invoice_scope']??null)===true) $expected['requires_invoice_scope']=true;
+        if (array_key_exists('fiscal_plan',$a)) {
+            if ($a['fiscal_plan']!=='MANUAL_REPLACEMENT'||($a['requires_invoice_scope']??null)!==true
+                ||($a['fiscal_resolved']??null)!==true)
+                throw new \DomainException('REVIEW: manual fiscal preparation has not been resolved');
+            $expected['fiscal_plan']='MANUAL_REPLACEMENT';
+        }
         if (array_key_exists('source_fraction_sha256',$a)) {
             if (!is_string($a['source_fraction_sha256'])||!preg_match('/^[a-f0-9]{64}$/D',$a['source_fraction_sha256']))
                 throw new \DomainException('REVIEW: invalid original fraction history reference');

@@ -1,10 +1,11 @@
 {
   "schema": "UC071_PAID_NOTICE_RELEASE_V1",
   "files": {
-    "app/CanviCursMail.php": "3f1eb489a0bca09e0b9f04dc40e1f1a2f75bf1da639c1fb5310efdf3960ff08a",
+    "app/CanviCursMail.php": "e37d26758299f1cb28f71fa2e215887d25c089aa429b75e2e857770c0533eba5",
+    "app/IntranetCourseChangeFeeHistory.php": "98aa2f341fcbacbda05250e9bfc934b53e94792f6627def26bb3064832d9fc26",
     "app/IntranetCourseChangeNotice.php": "71e334286b8bfe6a62af2c99e8dd1663de8489897c716ffb8a74df2923a9b3fe",
     "app/IntranetCourseChangeNoticeData.php": "af33133810c4ba7515a1e44dec5079557705dd2182244d00e57fd49ca525bf31",
-    "app/IntranetCourseChangePreview.php": "d09d93111851c2fb13c8a1f7126846ac1afc19d1b9719426b07dcee51b58c7df",
+    "app/IntranetCourseChangePreview.php": "768453eef613a5736d17805c21e82708d6aa31d45ce277f2a00f5e9f73370a13",
     "app/IntranetCourseChangeSmtp.php": "1985ba289ba53ac87a297fdcaea1481ce0265a3d4d02bd5b5a4cf5dd0b70855a",
     "app/IntranetPrivateTemplatePath.php": "f2b521b4c67408c187e2672846a3a7bb374618c4f469a722f3ac9811dc8efbd1",
     "app/MailSMTPComvive.php": "4c7a50f79a2f351559cfe681280f25a6847094ecc0185b6b9f0579474e3f42a2",

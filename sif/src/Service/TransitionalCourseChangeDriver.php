@@ -221,6 +221,13 @@ final class TransitionalCourseChangeDriver
                     $reviewed=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
                     self::check(array_sum($partition['parts'])===$reviewed['destination_paid']
                         &&array_sum($partition['reserve_parts'])===$reviewed['reserved_at_origin']);
+                    // Verify committed manual documents before the one-shot
+                    // attempt marker. Missing fiscal evidence remains a
+                    // recoverable preparation, never a spent debit attempt.
+                    if ($approval['requires_invoice_scope']) {
+                        $scope=TransitionalCourseChangeAcademicClosure::preparedScope($approval,$job);
+                        TransitionalCourseChangeFiscalResolution::assertLocked($pair['sif'],$approval,$partition,$scope['source_price_cents']);
+                    }
                     TransitionalCourseChangePaidNoticeRuntime::assertOriginalDigest($pair['web'],$request,$approval);
                 }
                 finally {

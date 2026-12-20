@@ -21,7 +21,7 @@ final class TransitionalCourseChangePaidNoticeRuntime
     public static function verifyRelease(string $dir,array $manifest):void
     {
         $expected=[
-            'app/CanviCursMail.php','app/IntranetCourseChangeNotice.php','app/IntranetCourseChangeNoticeData.php',
+            'app/CanviCursMail.php','app/IntranetCourseChangeFeeHistory.php','app/IntranetCourseChangeNotice.php','app/IntranetCourseChangeNoticeData.php',
             'app/IntranetCourseChangePreview.php','app/IntranetCourseChangeSmtp.php','app/IntranetPrivateTemplatePath.php',
             'app/MailSMTPComvive.php','app/Template.php','app/Text.php',
             'templates/secretaria/canvi-curs/alumne.php','templates/secretaria/canvi-curs/assumpte-alumne.php',
@@ -60,7 +60,7 @@ final class TransitionalCourseChangePaidNoticeRuntime
         self::check(is_string($raw));
         self::verifyRelease($dir,json_decode($raw,true,8,JSON_THROW_ON_ERROR));
         // Prevent accidental reuse of a different includes tree in this process.
-        foreach (['CanviCursMail','IntranetCourseChangeNotice','IntranetCourseChangeNoticeData',
+        foreach (['CanviCursMail','IntranetCourseChangeFeeHistory','IntranetCourseChangeNotice','IntranetCourseChangeNoticeData',
             'IntranetCourseChangePreview','IntranetCourseChangeSmtp','IntranetPrivateTemplatePath',
             'MailSMTPComvive','Template','Text'] as $class)
             if (class_exists($class,false)) {

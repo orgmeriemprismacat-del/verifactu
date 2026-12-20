@@ -127,7 +127,7 @@ final class IntranetCourseChangeCommand
         self::check((int)$request['source_id']===(int)$source['ID']&&(int)$request['source_idpag']===(int)$source['IDPAG']);
         $job=self::one($db,'SELECT phase,target_id,actor,old_idpag,new_idpag,paid_preparation,paid_stage,paid_academic,paid_moodle,paid_notice_ack,request_hash,unpaid_notice_ack FROM intra_course_change_2007 WHERE source_id=?',
             [(int)$source['ID']]);
-        $phase='AWAITING_EVIDENCE';$target=null;$terminalReview=false;
+        $phase='AWAITING_EVIDENCE';$target=null;$terminalReview=false;$manualFiscal=false;
         if ($job===null&&(!in_array($source['state'],['0','1'],true)||IntranetCourseChangeProgress::cancellation($db,(int)$source['ID'])!==null))
             $phase='REVIEW';
         if ($job!==null) {
@@ -136,6 +136,11 @@ final class IntranetCourseChangeCommand
                 $prep=json_decode((string)$job['paid_preparation'],true,16,JSON_THROW_ON_ERROR);
                 self::check(($prep['scope']['operation_key']??null)===$request['operation_key']);
                 $phase=$job['phase'];
+                // Staging is not fiscal completion. Do not expose private
+                // document identifiers, signatures or fiscal snapshots.
+                $manualFiscal=$phase==='PAID_DESTINATION_STAGED'
+                    &&($prep['scope']['fiscal_plan']??null)==='MANUAL_REPLACEMENT'
+                    &&array_key_exists('sif_attempted_at',$request)&&$request['sif_attempted_at']===null;
                 if ($phase==='COMPLETE') {
                     $terminalReview=true;
                     // A legacy COMPLETE label alone is not terminal evidence.
@@ -196,7 +201,7 @@ final class IntranetCourseChangeCommand
                 (int)$request['source_idpag'],$target,(int)$job['new_idpag']);
         }
         return ['enabled'=>true,'status'=>$phase,'can_resume'=>$request['actor']===$actor&&$phase!=='COMPLETE'&&!$terminalReview,
-            'target_id'=>$target,'result'=>$result];
+            'target_id'=>$target,'result'=>$result,'manual_fiscal_review'=>$manualFiscal];
     }
 
     /** Current WEB amounts are informational, after terminal proof only.
@@ -328,7 +333,8 @@ final class IntranetCourseChangeCommand
                             $request['operation_key'],$request['input_hash']);
                         if (($reply['_http_status']??null)!==200||($reply['ok']??null)!==true) {
                             if (($reply['status']??null)==='AWAITING_EVIDENCE')
-                                return ['ok'=>true,'enabled'=>true,'status'=>'AWAITING_EVIDENCE','can_resume'=>true];
+                                return ['ok'=>true]+self::publicState($db,self::source($db,$id,$dni),
+                                    self::existing($db,$id),$actor);
                             throw new DomainException('REVIEW: SIF owner result requires reconciliation');
                         }
                     }

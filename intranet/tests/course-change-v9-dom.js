@@ -116,6 +116,14 @@
     assert(commands.length===1&&commands[0].action==='resume'&&Object.keys(commands[0].payload).length===0,'recover original without posted money');
     commands[0].fn({ok:true,enabled:true,status:'PAID_DESTINATION_STAGED',can_resume:true,target_id:12});
     assert(pendingPanel.textContent.includes('Destí preparat')&&pendingPanel.querySelector('.cc-to').hidden,'staged is not completed');
+    // A fiscal plan can stage an actual fenced destination, but never
+    // present it as a transferred payment or a completed course change.
+    const manualPanel=document.createElement('main');
+    window.PrismaCourseChange.mount(manualPanel,{source:{...source,change_progress:null},catalog,
+        confirmation:{enabled:true,status:'PAID_DESTINATION_STAGED',can_resume:true,target_id:12,manual_fiscal_review:true}},
+        ()=>true,request,()=>{},cmd);
+    assert(manualPanel.textContent.includes('circuit fiscal controlat')&&manualPanel.querySelector('.cc-to').hidden,
+        'manual fiscal resolution still pending before transfer');
     const donePanel=document.createElement('main');body.append(donePanel);
     let reloads=0;
     window.PrismaCourseChange.mount(donePanel,{source,catalog,confirmation:{enabled:true,status:'COMPLETE',

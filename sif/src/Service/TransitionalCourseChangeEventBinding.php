@@ -7,6 +7,8 @@ use PDO;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\CourseChangeRepository;
 
+require_once __DIR__.'/TransitionalCourseChangeFiscalResolution.php';
+
 /**
  * #2007 reuses the UC071 event and enrollment mutex, not the definitive
  * economic planner. Only an independently authorized, private server owner
@@ -82,6 +84,16 @@ final class TransitionalCourseChangeEventBinding
         }
         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
         self::assertWebIdentity($sif,$web,$approval,$origin,$destination,true);
+        // All scoped replacements must be backed by committed manual
+        // UC074/UC005 evidence, not merely two issued invoice UUIDs.
+        if ($approval['requires_invoice_scope']) {
+            $job=$web->prepare('SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE');
+            if (!$job->execute([$origin])) throw new \RuntimeException('Prepared fiscal scope unavailable');
+            $rows=$job->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows)!==1) throw new \DomainException('REVIEW: original fiscal preparation required');
+            $scope=TransitionalCourseChangeAcademicClosure::preparedScope($approval,$rows[0]);
+            TransitionalCourseChangeFiscalResolution::assertLocked($sif,$approval,$p,$scope['source_price_cents']);
+        }
         self::locked($sif,$web);
         $parent=$repo->latestForEnrollment($sif,$origin);
         $sp='course2007_event_'.bin2hex(random_bytes(8));
@@ -89,6 +101,10 @@ final class TransitionalCourseChangeEventBinding
         try {
             $decision=['mode'=>'TRANSITIONAL_2007','approval_sha256'=>$digest,'target_enrollment_id'=>$destination,
                 'uuid_operation'=>$approval['uuid_operation'],'fiscal_action'=>'NONE'];
+            // Keep the manual effect's actual immutable references in the
+            // transitional decision, not a second definitive fiscal effect.
+            $manual=TransitionalCourseChangeFiscalResolution::envelope($approval);
+            if ($manual!==null) $decision['manual_fiscal_resolution']=$manual;
             $created=$repo->createOrReuse($sif,[
                 'idempotency_key'=>$key,'source_enrollment_id'=>$origin,'parent_uuid_event'=>$parent['UUID_EVENT']??null,
                 'source_course'=>$sourceCourse,'target_course'=>$targetCourse,'preview_fingerprint'=>$digest,
@@ -242,6 +258,11 @@ final class TransitionalCourseChangeEventBinding
             ||($decision['fiscal_action']??null)!=='NONE'
             ||($row['PREVIEW_FINGERPRINT']??null)!==$digest)
             throw new \DomainException('REVIEW: durable course change approval changed');
+        $manual=TransitionalCourseChangeFiscalResolution::envelope($approval);
+        $stored=$decision['manual_fiscal_resolution']??null;
+        if (is_array($stored)) ksort($stored,SORT_STRING);
+        if ($stored!==$manual||($manual===null&&array_key_exists('manual_fiscal_resolution',$decision)))
+            throw new \DomainException('REVIEW: durable manual fiscal references differ');
     }
 
     /** Only an already independently approved no-effect decision enters this
@@ -256,6 +277,7 @@ final class TransitionalCourseChangeEventBinding
             ||strlen($a['fiscal_evidence_ref'])>160||!is_string($a['actor_role']??null)
             ||trim($a['actor_role'])===''||strlen($a['actor_role'])>100)
             throw new \DomainException('REVIEW: independent fiscal evidence required');
+        TransitionalCourseChangeFiscalResolution::envelope($a);
     }
 
     private static function course(mixed $edition):string

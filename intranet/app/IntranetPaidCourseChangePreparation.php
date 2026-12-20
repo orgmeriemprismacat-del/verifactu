@@ -20,10 +20,18 @@ final class IntranetPaidCourseChangePreparation
      */
     public static function scope(array $a,string $actor,int $id,array $edition):array
     {
+        // A signed manual replacement plan can reserve/stage a fenced
+        // destination before the fiscal operator has its enrollment ID.
+        // This is NOT a resolved fiscal decision or authority to debit.
+        $manual=array_key_exists('fiscal_plan',$a);
+        $fiscalReady=$manual
+            ? $a['fiscal_plan']==='MANUAL_REPLACEMENT'&&($a['fiscal_resolved']??null)===false
+                &&($a['requires_invoice_scope']??null)===true&&!array_key_exists('manual_fiscal_resolution',$a)
+            : ($a['fiscal_resolved']??null)===true&&!array_key_exists('manual_fiscal_resolution',$a);
         if ($id<1||$id>2147483647||trim($actor)===''||strlen($actor)>100
             ||($a['origin']??null)!==$id||($a['actor']??null)!==$actor
             ||($a['origin_kind']??null)!=='COURSE_CHANGE'
-            ||($a['approved']??null)!==true||($a['fiscal_resolved']??null)!==true
+            ||($a['approved']??null)!==true||!$fiscalReady
             ||!is_bool($a['requires_invoice_scope']??null)||($a['fiscal_action']??null)!=='NONE'
             ||($a['target_edition']??null)!==$edition)
             throw new DomainException('REVIEW: independent preparation approval required');
@@ -45,6 +53,7 @@ final class IntranetPaidCourseChangePreparation
             'target_edition'=>$edition,'source_idpag'=>$a['source_idpag'],'paid_cents'=>$a['paid_cents'],
             'source_price_cents'=>$a['source_price_cents'],'destination_price_cents'=>$a['destination_price_cents']];
         if ($a['requires_invoice_scope']) $scope['requires_invoice_scope']=true;
+        if ($manual) $scope['fiscal_plan']='MANUAL_REPLACEMENT';
         // Optional independent attestation of the immutable original legacy
         // fraction history. Never include the raw text in a public receipt.
         if (array_key_exists('source_fraction_sha256',$a)) {
