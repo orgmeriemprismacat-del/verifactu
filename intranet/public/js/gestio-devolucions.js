@@ -130,7 +130,8 @@ function choice(i,card) {
 }
 const changeOptionLabel = c => c.change_discount_percent===25?'Oferta exclusiva (25%)':
     c.change_discount_percent===0?'Canvi normal':'Opció encara no registrada';
-const canSettle=c=>c.state!=='COMPLETED' && c.g<2 && c.due>0;
+const canSettle=c=>c.state!=='COMPLETED' && c.g<2 && c.due>0 &&
+    (c.confirmed_cents===0 || c.projection_status==='ACKNOWLEDGED');
 const badge = c => '<span class="tag state'+c.g+'">'+(c.resolution==='CHANGE_PENDING'?'Canvi de curs pendent':c.resolution==='TRANSFER_PROJECTION_PENDING'?'Traspàs pendent de tancar':c.resolution==='TRANSFERRED'?(c.transfer_projection_status==='ACKNOWLEDGED'?'Traspàs conciliat':'Traspàs pendent de revisar'):c.state==='COMPLETED'&&c.g!==4?'Retorn registrat':names[c.state])+'</span>';
 function draw() {
     $('cards').innerHTML=choice(7,true)+choice(2,true);
@@ -200,7 +201,9 @@ function payment(c) {
     const context='<h3>Cobrament original</h3>'+(charges||'Atribució pendent de revisió')+
         '<div class="hint">Import reservat · '+eur(c.reserved_cents)+'</div>'+
         (c.undecided>0&&c.state!=='REQUESTED'?'<div class="hint">Pendent de decidir · '+eur(c.undecided)+' (es manté reservat)</div>':'');
-    if (!canSettle(c) || !charges) return context;
+    if (!canSettle(c) || !charges) return context+
+        (c.state==='PARTIAL' && c.projection_status!=='ACKNOWLEDGED'
+            ?'<p class="hint">Cal confirmar la projecció WEB del retorn anterior des de l’historial abans de vincular o registrar el següent.</p>':'');
     return `<div class="cols"><div><div class="panel"><h3>${glyph.Wallet}Import retornat</h3>
         <div class="choose"><button id="total">Total pendent</button><button id="partial">Parcial</button></div>
         <div class="pair"><label>Import (€)<input id="value" inputmode="decimal"></label>

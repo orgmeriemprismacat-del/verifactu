@@ -31,6 +31,10 @@ for (const c of cases.slice(7)) {
  assert.equal(c.g,c.projection_status==='PENDING'?1:3);
 }
 assert.equal(canSettle(cases[5]),true);
+for (const status of [undefined,'PENDING','REVIEW','UNKNOWN','ACKNOWLEDGED']) {
+    const partial={...cases[5],state:'PARTIAL',confirmed_cents:1000,projection_status:status,due:2500,g:1};
+    assert.equal(canSettle(partial),status==='ACKNOWLEDGED');
+}
 assert.equal(canSettle(cases[2]),false);
 assert.equal(cases[0].undecided,2500);
 assert.equal(cases[5].due,3500);

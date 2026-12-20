@@ -91,8 +91,10 @@ try {
                 $notice['code']='REFUND_'.$kind;
                 $notice['severity']='LOW';
                 $notice['status']='RESOLVED';
-                $notice['title']=$kind==='PARTIAL'?'Retorn parcial registrat':'Retorn complet registrat';
-                $notice['message']='Justificant verificat. Consulta la confirmació WEB i el tancament de l’expedient a Gestió de devolucions.';
+                $notice['title']=$kind==='PARTIAL'?'Retorn parcial conciliat':'Retorn complet conciliat';
+                $notice['message']=$kind==='PARTIAL'
+                    ?'Justificant verificat i projecció WEB confirmada per a aquest retorn. Consulta la resta de l’expedient a Gestió de devolucions.'
+                    :'Justificant verificat i totes les projeccions WEB confirmades. Consulta l’expedient a Gestió de devolucions.';
             } elseif (in_array($kind,['decision','authorized','fiscal_review'],true)) {
                 $notice['code']='REFUND_CASE';
                 $notice['severity']='LOW';

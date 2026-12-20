@@ -69,7 +69,12 @@ final class PendingRefundInboxSync
             if ($id<=$last || $id>$through) throw new \RuntimeException('FAC044 invalid outbox ordering');
             $last=$id;
             try {
-                [$event]=PendingRefundIncidentNotice::source($db,$row,true);
+                $source=PendingRefundIncidentNotice::source($db,$row,true,true);
+                // Ordinary PREPARE without ACK is not an invalid envelope.
+                // Keep it pending for a subsequent sweep, without starving
+                // later rows or marking delivery before confirmation.
+                if ($source===null) continue;
+                [$event]=$source;
                 $accounts=self::accounts($db,$event['case_id']);
                 $events[]=['uuid'=>$row['UUID_NOTIFICATION'],'case_id'=>$event['case_id'],
                     'kind'=>$event['action_name'],'occurred_at'=>$event['created_at'],'accounts'=>$accounts,'binding'=>self::binding($row,$accounts)];

@@ -2241,6 +2241,9 @@ final class PendingRefundCases
             return null;
         }
         self::requireValid(in_array($r['state'],['AUTHORIZED','IN_PROGRESS','PARTIAL'],true));
+        // The current UC028 gap can be recovered, but a different, earlier
+        // FAC044 settlement must already have its own canonical WEB ACK.
+        $this->assertPriorSettlementAcknowledged($id,$r);
         // All new settlements (normal confirmation, explicit receipt link,
         // and private recovery) use the same unique current UC028 gap check.
         // A linked replay above does not depend on other pending returns.
@@ -2658,8 +2661,25 @@ final class PendingRefundCases
             JOIN pending_refund_access a ON a.case_id=c.case_id
             WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE',[$id,$actor])->fetch(PDO::FETCH_ASSOC);
         self::requireValid((bool)$row);
-        if ($requireOpen) self::assertOpenReceiptContext($row,$cmd);
+        if ($requireOpen) {
+            self::assertOpenReceiptContext($row,$cmd);
+            $this->assertPriorSettlementAcknowledged($id,$row);
+        }
         return $row;
+    }
+
+    /** Caller owns FLOW and the live case row, after ACL and version checks.
+     * Do not gate exact linked replays or recovery of the previous projection.
+     * The current unlinked UC028 effect is not included in confirmed_cents. */
+    public function assertPriorSettlementAcknowledged(string $id,array $lockedCase):void
+    {
+        $this->transactionRequired();
+        $confirmed=self::persistedCents($lockedCase['confirmed_cents']??null);
+        $version=self::persistedCents($lockedCase['version']??null);
+        self::requireValid($version>0);
+        if ($confirmed>0) {
+            self::requireValid($this->caseProjection($id,$version,$confirmed,true)[0]==='ACKNOWLEDGED');
+        }
     }
 
     /** New financial actions always retain the original optimistic concurrency check. */
@@ -2773,6 +2793,29 @@ final class PendingRefundCases
         } catch (\DomainException|\JsonException|\Prisma\Sif\Exception\SifException $e) {
             return 'REVIEW';
         }
+    }
+
+    /** Private notice reader: only a durable ACK of the exact UC028
+     * settlement qualifies. A final-return notice also requires every earlier
+     * settlement's ACK and the complete case total. No ACL or money change;
+     * callers must validate the envelope and current recipient grants. */
+    public function settlementNoticeStatus(string $caseId,int $version,string $action):string
+    {
+        self::requireValid(!$this->db->inTransaction() && $version>=2
+            && in_array($action,['PARTIAL','COMPLETED'],true));
+        $rows=$this->query("SELECT s.case_id,s.registration_id,s.uuid_payment,s.cents,s.version,e.action_name
+            FROM pending_refund_settlement s JOIN pending_refund_event e
+                ON e.case_id=s.case_id AND e.version=s.version
+            WHERE s.case_id=? AND s.version=? AND e.action_name=?",[$caseId,$version,$action])->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1) return 'REVIEW';
+        if ($action==='PARTIAL') return $this->settlementProjectionStatus($caseId,$rows[0]);
+        $case=$this->query("SELECT state,version,authorized_cents,confirmed_cents,reserved_cents
+            FROM pending_refund_case WHERE case_id=?",[$caseId])->fetch(PDO::FETCH_ASSOC);
+        if (!$case || $case['state']!=='COMPLETED' || self::persistedCents($case['version'])<$version
+            || self::persistedCents($case['reserved_cents'])!==0
+            || self::persistedCents($case['authorized_cents'])!==self::persistedCents($case['confirmed_cents'])
+            || self::persistedCents($case['confirmed_cents'])===0) return 'REVIEW';
+        return $this->caseProjection($caseId,(int)$case['version'],(int)$case['confirmed_cents'],false)[0];
     }
 
     /** Exact per-event status. Locked mode is used only after FLOW/case

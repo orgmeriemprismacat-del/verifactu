@@ -16,7 +16,7 @@ final class PendingRefundIncidentNotice
     public const TRANSFER_INTERNAL = 'REFUND_TRANSFER_INTRA';
     public const VERSION = 'FAC044-v1';
 
-    public static function source(\PDO $db, array $row, bool $internal): array
+    public static function source(\PDO $db, array $row, bool $internal, bool $deferPending=false): ?array
     {
         $p=json_decode($row['PAYLOAD_JSON'],true,8,JSON_THROW_ON_ERROR);
         $id=$p['case_id']??null;
@@ -58,6 +58,14 @@ final class PendingRefundIncidentNotice
                AND EXISTS (SELECT 1 FROM pending_refund_access a WHERE a.case_id=e.case_id
                    AND a.actor_id=e.actor_id AND a.can_manage=1)",[$id,$version]));
         if (!$event) throw new \DomainException('Incident no longer current');
+        if ($paid && $internal) {
+            // Keep the original outbox UUID and exact idempotency key. The
+            // registered-return email remains separate; the internal notice
+            // is delivered only when the original WEB projection is confirmed.
+            $projection=(new PendingRefundCases($db))->settlementNoticeStatus($id,$version,$event['action_name']);
+            if ($projection==='PENDING' && $deferPending) return null;
+            if ($projection!=='ACKNOWLEDGED') throw new \DomainException('Refund projection not acknowledged');
+        }
         return [$event,$target];
     }
 

@@ -37,7 +37,7 @@ if (!str_contains($page,"\$direct=\$write && getenv('INTRA_PENDING_REFUNDS_DIREC
     throw new RuntimeException('FAC044 direct intake must use the existing route ACL');
 }
 $api=file_get_contents(dirname(__DIR__,2).'/sif/public/api/payments/pending-refunds.php');
-$direct=explode('} elseif ($receipt || $registration || $recover)',explode('} elseif ($direct) {',$api,2)[1],2)[0];
+$direct=explode('} elseif ($transferRecovery)',explode('} elseif ($direct) {',$api,2)[1],2)[0];
 if (str_contains($direct,'write_roles') || str_contains($direct,'RECONCILE_DEV')
     || !str_contains($direct,'DIRECT_INTAKE_DEV') || !str_contains($direct,'previewDirectRequest')
     || !str_contains($api,"!in_array('FAC044_READ',\$identity['roles'],true)")

@@ -474,6 +474,7 @@ final class PendingRefundRegistration
             }
         }
         PendingRefundCases::assertOpenReceiptContext($row,$cmd);
+        $cases->assertPriorSettlementAcknowledged($cmd['case_id'],$row);
         // If a previous commit lost its response, use the existing link-only path first.
         if ($cases->unlinkedRegistrationCandidates($cmd['case_id'],$actor)!==[]) {
             self::rollback($this->db);
