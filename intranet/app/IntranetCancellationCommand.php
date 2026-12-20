@@ -407,7 +407,7 @@ final class IntranetCancellationCommand
                 if (($case['decision']['mode']??null)==='INTRA_2008') {
                     self::ensure(($status['_http_status']??null)===200 && ($status['ok']??false)===true && self::approved($case,$job,$intent)
                         && ($recovery || ($case['state']??null)==='ECONOMIC_FISCAL_APPLIED')
-                        && $paid===$intent['paid'] && empty($row['FRACCIONAT']) && empty($row['FRACCIO']),
+                        && $paid===$intent['paid'],
                         'La decisió o la reserva ha canviat. Cal conciliar-la abans de continuar.');
                     $approved=true;
                     if (!$recovery && $phase==='REVIEW') $phase='APPROVED';

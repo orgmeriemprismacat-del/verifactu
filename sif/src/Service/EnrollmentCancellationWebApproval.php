@@ -88,8 +88,7 @@ final class EnrollmentCancellationWebApproval
             AND i.TIPUS_INSC='I' AND i.`INSC CURS` IN ('0','1')
             AND COALESCE(i.GENERAT,'') NOT IN ('1','2')
             AND COALESCE(CAST(i.DATA_BAIXA AS CHAR),'') IN ('','0000-00-00','0000-00-00 00:00:00') AND i.TIPUS_DESC<>4
-            AND COALESCE(i.USOC_PAYMENT_MODEL,'')='' AND COALESCE(i.FRACCIONAT,0)=0
-            AND COALESCE(i.FRACCIO,0)=0 AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=i.ID)
+            AND COALESCE(i.USOC_PAYMENT_MODEL,'')='' AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=i.ID)
             LIMIT 2 FOR UPDATE");
         $stmt->execute([$id,$request]);
         $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -100,6 +99,8 @@ final class EnrollmentCancellationWebApproval
         if (!hash_equals($row['source_hash'],self::lockedSourceDigest($this->web,$id))) {
             throw new DomainException('Cancellation source changed since preparation');
         }
+        // FRACCIONAT/FRACCIO are covered by source_hash, not fiscal evidence.
+        // A reconciled partial payment must not be excluded on those flags alone.
         $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($this->web,$id);
         $intent=json_decode($row['decision_json'],true,16,JSON_THROW_ON_ERROR);
         if (!is_array($intent) || !self::matchesIntentDigest($intent,$row['input_hash'])) {

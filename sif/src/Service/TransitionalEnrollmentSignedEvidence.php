@@ -107,18 +107,8 @@ final class TransitionalEnrollmentSignedEvidence
             && $enrollment > 0 && $request !== '' && $actor !== '');
         if ($signedApproval) self::guard(getenv('SIF_CANCELLATION_2008_SIGNED_APPROVAL') === '1' && $currentAuthority !== null);
         $dir = dirname(__DIR__, 2).'/private/cancellation-evidence';
-        $base = $dir.'/'.hash('sha256', $request);
-        clearstatcache(true);
-        self::guard(realpath($dir) === $dir && is_file($base.'.lock') && !is_link($base.'.lock'));
-        $lock = @fopen($base.'.lock', 'rb');
-        self::guard($lock !== false);
-        try {
-            self::guard(flock($lock, LOCK_SH | LOCK_NB));
-            clearstatcache(true);
-            $path = $base.'.json';
-            self::guard(is_file($path) && !is_link($path));
-            $raw = @file_get_contents($path, false, null, 0, 6291457);
-            self::guard(is_string($raw) && strlen($raw) <= 6291456);
+        return (new EnrollmentCancellationEvidenceCustody($dir))->consume($request,
+            static function (string $raw) use ($expected,$executor,$request,$actor,$actorName,$web,$enrollment,$approval,$signedApproval,$currentAuthority): array {
             $pair = json_decode($raw, true, 4);
             self::guard(is_array($pair) && count($pair) === ($signedApproval ? 6 : 4));
             foreach (['quote','quote_signature','owners','owners_signature'] as $field) {
@@ -146,9 +136,7 @@ final class TransitionalEnrollmentSignedEvidence
                     self::guard($currentAuthority($approved['plan']) === true);
                     return $approved['plan'];
                 }, $approved['expires']);
-        } finally {
-            fclose($lock);
-        }
+            });
     }
 
     /** A separate authorization authority approves the exact persisted plan.

@@ -216,7 +216,9 @@ final class EnrollmentCancellationExecutionService
 
     /**
      * Trusted DEV approval coordinator only, never route HTTP decision fields here.
-     * Narrow case: one fully paid invoice, fully reversed by differences.
+     * Narrow case: one exclusive original, fully reversed by differences.
+     * For partial payment the original can cover the received fraction or
+     * the entire original obligation. Both require the explicit full release.
      * The owner supplies a locked causal approval, persists the result with it
      * and rolls back on any exception. No academic ACK or monetary movement.
      */
@@ -237,6 +239,8 @@ final class EnrollmentCancellationExecutionService
         $root = $live['fiscal_roots'][0] ?? [];
         $decision = $approval['decision'] ?? [];
         $fiscal = $approval['fiscal'] ?? [];
+        $paid=$decision['paid']??null;
+        $price=$approval['price_cents']??null;
         if (!hash_equals((string)$case['SNAPSHOT_HASH'], $this->hash($live))
             || ($live['enrollment_id'] ?? null) !== $id
             || ($live['fund_source'] ?? null) !== 'ENROLLMENT_FUND_LEDGER'
@@ -244,10 +248,11 @@ final class EnrollmentCancellationExecutionService
             || ($live['invoice_count'] ?? null) !== 1 || ($live['related_invoice_count'] ?? null) !== 2
             || ($live['fiscal_status'] ?? null) !== 'RECTIFICATION_PRESENT'
             || ($root['enrollment_attribution'] ?? null) !== 'EXCLUSIVE_OR_SINGLE_ENROLLMENT'
-            || ($decision['paid'] ?? 0) <= 0
-            || $this->cents($live['available_funds'] ?? '') !== $decision['paid']
-            || $this->cents($root['total'] ?? '') !== $decision['paid']
-            || $this->cents($root['net_paid'] ?? '') !== $decision['paid']
+            || !is_int($paid) || $paid<=0 || !is_int($price) || $price<$paid
+            || $this->cents($live['available_funds'] ?? '') !== $paid
+            || $this->cents($live['net_paid_allocated'] ?? '') !== $paid
+            || !in_array($this->cents($root['total'] ?? ''),[$paid,$price],true)
+            || $this->cents($root['net_paid'] ?? '') !== $paid
             || ($fiscal['fiscal_action'] ?? null) !== 'RECTIFICATION_COMPLETED'
             || empty($fiscal['classification_event_uuid']) || empty($fiscal['uuid_rectifying_invoice'])
             || ($fiscal['request_id'] ?? null) !== $requestId

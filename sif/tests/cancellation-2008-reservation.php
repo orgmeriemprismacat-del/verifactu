@@ -174,7 +174,7 @@ namespace {
             $allowed=$event==='approved' && $total==='-90.00';
             try {
                 $reserved=(new ReflectionMethod($execution,'reserveTransitionalInTransaction'))->invoke($execution,$case['REQUEST_ID'],'qa','QA',
-                    fn()=>['decision'=>['snapshot_hash'=>$hash]+$base,
+                    fn()=>['price_cents'=>9000,'decision'=>['snapshot_hash'=>$hash]+$base,
                         'fiscal'=>['fiscal_action'=>'RECTIFICATION_COMPLETED','request_id'=>$case['REQUEST_ID'],
                             'uuid_original'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','uuid_rectifying_invoice'=>'R','classification_event_uuid'=>$event==='missing'?'missing':'approved'],
                         'parts'=>[$lot=>3000],'grants'=>[['actor_id'=>'qa','manage'=>true,'decide'=>false]],
@@ -392,4 +392,51 @@ namespace {
         checkReservation($web->query('SELECT A_PAGAR,PAGAMENT,`INSC CURS` FROM inscripcions')->fetch(PDO::FETCH_NUM)===$sourceAfter);
     }
     echo "OK all four approved choices, active price and payment unchanged\n";
+    // Actual partial payment: the receipt is 90 EUR against a price of
+    // 120 EUR. The independent approval explicitly releases the whole
+    // obligation. Exercise both invoice-on-receipt and invoice-before-payment,
+    // as approved by DEC-FRAC; never invent a rectification or derive debt.
+    $web->exec("UPDATE inscripcions SET A_PAGAR='120.00',FRACCIONAT=1,FRACCIO='90 ara, 30 pendents'");
+    $nextIntent=array_replace($intent,['choice'=>'REFUND_PARTIAL','refund'=>3000,'keep'=>6000,'hold'=>0]);
+    $digest=hash('sha256',json_encode($nextIntent,JSON_THROW_ON_ERROR));
+    $web->beginTransaction();
+    $partialSource=Service\EnrollmentCancellationWebApproval::lockedSourceDigest($web,5);
+    $web->rollBack();
+    $web->prepare('UPDATE intra_course_cancellation_2008 SET input_hash=?,source_hash=?,decision_json=?')
+        ->execute([$digest,$partialSource,json_encode($nextIntent)]);
+    foreach (['90.00'=>true,'120.00'=>true,'100.00'=>false] as $original=>$supported) {
+        $db->exec("DELETE FROM enrollment_cancellation_event; DELETE FROM operational_event;
+            DELETE FROM pending_refund_event; DELETE FROM pending_refund_access;
+            DELETE FROM pending_refund_lot; DELETE FROM pending_refund_case;
+            DELETE FROM enrollment_cancellation_case_revision;
+            UPDATE enrollment_cancellation_case SET STATE='DECISION_REQUIRED',
+            DECISION_JSON=NULL,RESULT_JSON=NULL,DECISION_HASH=NULL");
+        $invoices->original=$original;
+        $invoices->total='-'.$original;
+        $live=$snapshots->resolve(5);
+        $hash=hash('sha256',json_encode($live,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION));
+        $db->prepare('UPDATE enrollment_cancellation_case SET SNAPSHOT_HASH=?')->execute([$hash]);
+        $next=$approved;
+        $next['price_cents']=12000;
+        $next['decision']=array_replace($next['decision'],['choice'=>'REFUND_PARTIAL','refund'=>3000,'keep'=>6000,'hold'=>0,
+            'input_hash'=>$digest,'source_hash'=>$partialSource,'snapshot_hash'=>$hash]);
+        $next['release']=array_replace($next['release'],['input_hash'=>$digest,'source_hash'=>$partialSource,
+            'snapshot_hash'=>$hash,'released_cents'=>12000,'price_cents'=>12000]);
+        $next['parts']=[$lot=>3000];
+        $bad=$next;
+        $bad['release']['released_cents']=9000;
+        try { $apply($bad,12000); throw new RuntimeException('Partial debt inferred as released'); } catch (DomainException) {}
+        try {
+            $result=$apply($next,12000);
+            checkReservation($supported && !$result['reused']);
+            checkReservation($apply($next,12000)['reused']);
+            checkReservation((int)$db->query('SELECT reserved_cents FROM pending_refund_case')->fetchColumn()===3000);
+        } catch (SifException $err) {
+            if ($supported) throw $err;
+            checkReservation((int)$db->query('SELECT COUNT(*) FROM pending_refund_case')->fetchColumn()===0);
+        }
+        checkReservation($web->query('SELECT A_PAGAR,PAGAMENT,`INSC CURS` FROM inscripcions')->fetch(PDO::FETCH_NUM)===['120.00','90.00','1']);
+    }
+    echo "OK partial payment, approved full release, reconciled fiscal coverage and unchanged WEB\n";
+
 }
