@@ -4619,3 +4619,8 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 
 **ACORDADA expressament per Meriem:** ampliació tècnica mínima dels serveis propietaris #1986 i V5 per a l'àmbit fiscal explícit i consum atòmic de la reserva pròpia de canvi procedent d'anul·lació. Mantenir IDPAG, titularitat, lots arrel, traçabilitat i absència de saldo o consentiment addicional. No autoritza cap nova regla fiscal ni desplegament. [Decisió](DEC-INTRA-CANVI-OWNER-CONTRACTS-20261219.md) · [PR #2205](https://github.com/orgmeriemprismacat-del/verifactu/pull/2205). Candidata parcial; PHP/MySQL/HTTP NV, NO GO.
 
+
+
+## 2026-12-20 · DEC-INTRA-CANVI-PAY-20261220 — Reconeixement del traspàs UC071 en PAY
+
+**ACORDADA expressament per Meriem** («si fes si es el que tocaria»): connectar prova propietària del canvi transitori als controls PAY/Redsys, cobertura prèvia, fraccions i projecció WEB, sense alterar motor de diners, V5, IDPAG, titularitat ni crear saldos. Un rebut original de 80 € en un destí de 100 € deixa 20 € pendents, no 100 €. Únic reconeixement de l'àmbit verificat, cap nova regla fiscal ni claim fictici. [Decisió](DEC-INTRA-CANVI-PAY-20261220.md) · [PR #2205](https://github.com/orgmeriemprismacat-del/verifactu/pull/2205). Candidata DEV DRAFT, PHP/MySQL/HTTP NV, no merge/desplegament/flags.

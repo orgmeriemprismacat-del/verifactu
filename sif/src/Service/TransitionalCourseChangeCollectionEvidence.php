@@ -16,6 +16,200 @@ use Prisma\Sif\Repository\CourseChangeRepository;
  */
 final class TransitionalCourseChangeCollectionEvidence
 {
+    /** Only the existing DEV gate enables this consumer. No flags are added. */
+    public static function enabled():bool
+    {
+        return getenv('SIF_ENV')==='development'
+            &&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_2007_DEV')==='1';
+    }
+
+    /** At checkout/atomic issuance the caller already owns the SIF tx.
+     * Callback preflight owns the existing named settlement mutex, but not
+     * yet the actual write tx; use a short read transaction for its proof.
+     * Never commit or roll back a caller-owned transaction.
+     */
+    public static function forCollection(PDO $db,int $destination,int $idpag):?array
+    {
+        if (!self::enabled()) return null;
+        if ($db->inTransaction()) return self::locked($db,$destination,$idpag);
+        if (!$db->beginTransaction()) throw new \RuntimeException('Course collection read transaction unavailable');
+        try {
+            $proof=self::locked($db,$destination,$idpag);
+            if (!$db->commit()) throw new \RuntimeException('Course collection read commit unavailable');
+            return $proof;
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+    }
+
+    /** Invoke only in DEV during post-commit WEB sync. When the flag has
+     * been disabled after a bank order, do not overwrite a UC071 destination
+     * from the new IDPAG's receipts alone. Other courses stay on old path.
+     */
+    public static function forProjection(PDO $db,int $destination,int $idpag):?array
+    {
+        if (getenv('SIF_ENV')!=='development') return null;
+        $rows=self::rows($db,"SELECT m.UUID_MOVEMENT FROM enrollment_fund_movement m
+            WHERE m.ID_INSC_DESTI=? AND m.MOVEMENT_TYPE='INTERNAL_TRANSFER'
+              AND (m.IDEMPOTENCY_KEY LIKE 'cc2007:%' OR EXISTS (
+                SELECT 1 FROM course_change_event e
+                WHERE e.TARGET_ENROLLMENT_ID=m.ID_INSC_DESTI AND e.IDEMPOTENCY_KEY LIKE 'cc2007:%'))
+            LIMIT 1",[$destination]);
+        if ($rows===[]) return null;
+        if (!self::enabled()) throw new \DomainException('REVIEW: course collection projection gate disabled');
+        $proof=self::forCollection($db,$destination,$idpag);
+        if ($proof===null) throw new \DomainException('REVIEW: course collection projection evidence disappeared');
+        return $proof;
+    }
+
+    /** Callback checks exactly the same direct payment attribution as
+     * checkout, with a durable frozen obligation and no opening money.
+     * The caller still owns the original settlement mutex. This read may
+     * start a short transaction, but can never alter an existing one.
+     */
+    public static function assertConfirmed(PDO $db,array $proof,int $confirmed,int $contract):void
+    {
+        $owned=!$db->inTransaction();
+        if ($owned&&!$db->beginTransaction()) throw new \RuntimeException('Course callback read unavailable');
+        try {
+            $checked=(new RedsysCourseSifBalanceGuard())->reconcile(
+                $db,$proof['destination'],$proof['idpag'],$confirmed,$contract,null,false);
+            if (($checked['paid_cents']??null)!==$confirmed||($checked['historical_opening_unmigrated']??null)!==false)
+                throw new \DomainException('REVIEW: callback receipt evidence differs');
+            if ($owned&&!$db->commit()) throw new \RuntimeException('Course callback read commit unavailable');
+        } catch (\Throwable $e) {
+            if ($owned&&$db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+    }
+
+    /** Post-commit projection uses the same canonical checkout validation,
+     * not the old IDPAG-only sum (which would erase the transferred money).
+     * Caller holds the settlement mutex and a locked WEB destination row.
+     * No write to the ledger or fiscal coverage; the existing sync owns WEB.
+     */
+    public static function projectedPaid(PDO $db,int $destination,int $idpag,mixed $contract,
+        mixed $webPaid,?string $uc130Order):?int
+    {
+        if (getenv('SIF_ENV')!=='development') return null;
+        if ($db->inTransaction()) throw new \LogicException('Fresh course collection projection required');
+        if (!$db->beginTransaction()) throw new \RuntimeException('Course projection read unavailable');
+        try {
+            $proof=self::forProjection($db,$destination,$idpag);
+            $total=null;
+            if ($proof!==null) {
+                if ($uc130Order!==null) throw new \DomainException('REVIEW: incompatible UC130 and UC071 projection');
+                $contractCents=self::cents($contract);$webCents=self::cents($webPaid);
+                $q=$db->prepare("SELECT COALESCE(SUM(IMPORT),0) FROM payment_transaction
+                    WHERE IDPAG=? AND ESTAT='CONFIRMED' AND TIPUS_MOVIMENT='CHARGE'");
+                if (!$q||!$q->execute([$idpag])) throw new \RuntimeException('Course direct receipt total unavailable');
+                $total=$proof['already_paid_cents']+self::cents($q->fetchColumn());
+                // Existing guard checks actual allocations, confirmed orders,
+                // immutable course lock and zero unreconciled opening amount.
+                $checked=(new RedsysCourseSifBalanceGuard())->reconcile(
+                    $db,$destination,$idpag,$total,$contractCents,null,false);
+                if (($checked['paid_cents']??null)!==$total||($checked['historical_opening_unmigrated']??null)!==false
+                    ||$webCents<$proof['already_paid_cents']||$webCents>$total)
+                    throw new \DomainException('REVIEW: changed course destination payment projection');
+            }
+            if (!$db->commit()) throw new \RuntimeException('Course projection read commit unavailable');
+            return $total;
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+    }
+
+    /** Before redirecting to Redsys, mirror the atomic UC023 historical
+     * coverage requirement for a new fraction. Only the precisely proven,
+     * already-issued receipt invoice can supplement the append-only ledger.
+     * All other rows must have their existing real claim.
+     */
+    public static function assertFractionHistory(PDO $db,array $proof,array $invoices):void
+    {
+        $claims=self::rows($db,"SELECT UUID_FACTURA,COVERED_AMOUNT,BILLING_NIF_CIF
+            FROM commercial_course_invoice_coverage WHERE SOURCE_TYPE='CURS' AND SOURCE_ID=?",
+            [(string)$proof['destination']]);
+        $map=[];
+        foreach ($claims as $row) {
+            $uuid=$row['UUID_FACTURA']??null;
+            if (!self::uuid($uuid)||isset($map[$uuid])||!isset($invoices[$uuid])
+                ||self::cents($row['COVERED_AMOUNT']??null)!==self::cents($invoices[$uuid]['TOTAL']??null)
+                ||trim((string)($row['BILLING_NIF_CIF']??''))===''
+                ||trim((string)$row['BILLING_NIF_CIF'])!==trim((string)($invoices[$uuid]['BILLING_NIF_CIF']??'')))
+                throw new \DomainException('REVIEW: course invoice coverage history differs');
+            $map[$uuid]=true;
+        }
+        foreach ($invoices as $uuid=>$invoice) {
+            if (!isset($map[$uuid])&&!self::receiptOnlyExistingCoverage($proof,$invoice))
+                throw new \DomainException('REVIEW: missing historic course invoice coverage');
+        }
+        $operations=self::rows($db,"SELECT UUID_FACTURA,CURRENCY FROM commercial_operation
+            WHERE (SOURCE_TYPE='CURS' AND SOURCE_ID=?)
+              OR (SOURCE_TYPE='CURS_PAYMENT' AND SOURCE_ID LIKE ?)",
+            [(string)$proof['destination'],'ID_INSC:'.$proof['destination'].'|IDPAG:%']);
+        foreach ($operations as $operation) {
+            $invoice=trim((string)($operation['UUID_FACTURA']??''));
+            if (($operation['CURRENCY']??null)!=='EUR'||($invoice!==''&&!isset($invoices[$invoice])))
+                throw new \DomainException('REVIEW: course commercial invoice history differs');
+        }
+    }
+
+    /** Input rows are the usual locked checkout/callback movement query.
+     * Remove only the exact independently proven children; the existing
+     * charge/compensation guards still inspect every remaining row.
+     * With no proof the old rejection of transfers remains unchanged.
+     */
+    public static function partitionMovements(array $rows,?array $proof):array
+    {
+        if ($proof===null) return ['direct'=>$rows,'transferred_cents'=>0];
+        $direct=[];$seen=[];$cents=0;
+        foreach ($rows as $row) {
+            if (($row['MOVEMENT_TYPE']??null)!=='INTERNAL_TRANSFER') {
+                $direct[]=$row;continue;
+            }
+            $uuid=$row['UUID_MOVEMENT']??null;
+            if (!self::uuid($uuid)||isset($seen[$uuid])||!in_array($uuid,$proof['movement_uuids'],true)
+                ||(string)($row['ID_INSC_DESTI']??'')!==(string)$proof['destination'])
+                throw new \DomainException('REVIEW: collection transfer differs from locked proof');
+            $seen[$uuid]=true;$cents+=self::cents($row['IMPORT']??null);
+        }
+        $ids=array_keys($seen);sort($ids,SORT_STRING);
+        if ($ids!==$proof['movement_uuids']||$cents!==$proof['already_paid_cents'])
+            throw new \DomainException('REVIEW: incomplete collection transfer');
+        return ['direct'=>$direct,'transferred_cents'=>$cents];
+    }
+
+    /** The transfer already paid this exact existing invoice, never a new
+     * payment_allocation. Retain the direct receipt total from the owner.
+     */
+    public static function invoicePaid(?array $proof,string $invoice,int $direct,int $coverage):int
+    {
+        if ($proof===null||$invoice!==$proof['invoice_uuid']) return $direct;
+        $total=$direct+$proof['already_paid_cents'];
+        if ($direct<0||$total>$coverage)
+            throw new \DomainException('REVIEW: course change invoice paid amount exceeds coverage');
+        return $total;
+    }
+
+    /** One independently approved pre-existing, receipt-only F1 may not
+     * have a UC023 claim. Recognize it as existing coverage, never insert a
+     * historic claim. No other invoice is exempted from UC023's ledger.
+     * This is ONLY relevant when a later confirmed receipt needs a new F1.
+     */
+    public static function receiptOnlyExistingCoverage(?array $proof,array $invoice):bool
+    {
+        return $proof!==null&&($invoice['UUID_FACTURA']??null)===$proof['invoice_uuid']
+            &&($invoice['TIPUS_SERIE']??null)==='A'&&($invoice['TIPUS_FACTURA']??null)==='F1'
+            &&($invoice['ESTAT_FACTURA']??null)==='ISSUED'
+            &&in_array($invoice['EMESA_ABANS_COBRAMENT']??null,[0,'0'],true)
+            &&(int)($invoice['ISSUE_ORDER']??0)>0
+            &&(int)($invoice['HAS_OTHER_RELATIONS']??1)===0
+            &&(int)($invoice['HAS_RECTIFICATION']??1)===0
+            &&self::cents($invoice['TOTAL']??null)===$proof['already_paid_cents'];
+    }
+
     /** Null only for an enrollment with no incoming TRANSFER. An ambiguous,
      * unscoped, reversed or incompletely acknowledged transfer is REVIEW.
      * The caller owns the DEV CURS checkout/settlement lock and transaction.
@@ -48,6 +242,22 @@ final class TransitionalCourseChangeCollectionEvidence
         // locks and checks every child, CONSUMES edge, reversal and seal.
         $batch=TransitionalEnrollmentFundTransferGuard::verifyDurableScopedBatchInTransaction($db,$key);
         $seal=TransitionalEnrollmentInvoiceScopeJournal::load($db,$key,true);
+        // The original root payments remain assigned to their original
+        // invoice. Do not count them again from a direct allocation on the
+        // target invoice if an independent fiscal action also moved one.
+        $manifest=$seal['manifest']['proposal']['manifest']??null;
+        $payments=[];
+        foreach (($manifest['lots']??[]) as $lot) {
+            $payment=$lot['uuid_payment']??null;
+            if (!self::uuid($payment)) throw new \DomainException('REVIEW: missing original receipt identity');
+            $payments[$payment]=true;
+        }
+        if ($payments===[]||count($payments)>100||!self::uuid($manifest['destination_invoice']??null))
+            throw new \DomainException('REVIEW: missing original receipt scope');
+        $duplicate=self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation
+            WHERE UUID_FACTURA=? AND UUID_PAYMENT IN ('.implode(',',array_fill(0,count($payments),'?')).')
+            LIMIT 1 FOR UPDATE',[$manifest['destination_invoice'],...array_keys($payments)]);
+        if ($duplicate!==[]) throw new \DomainException('REVIEW: original receipt also directly allocated to destination');
         $repo=new CourseChangeRepository(new UuidGenerator());
         $event=$repo->findByUuid($db,$candidate['UUID_EVENT'],true);
         if ($event===null||$seal===null||$event['IDEMPOTENCY_KEY']!==$key)

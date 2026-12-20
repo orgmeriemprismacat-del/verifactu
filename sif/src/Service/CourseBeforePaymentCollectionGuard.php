@@ -27,7 +27,8 @@ final class CourseBeforePaymentCollectionGuard
         int $contractCents,
         int $paidCents,
         int $requestedCents,
-        array $confirmedBilling
+        array $confirmedBilling,
+        ?int $idpag = null
     ): ?string {
         $claims = (new InvoiceBeforePaymentCoverageRepository())->findClaims($db, [[
             'source_type' => 'INSCRIPCIO',
@@ -164,6 +165,12 @@ final class CourseBeforePaymentCollectionGuard
             }
             $allocated += $this->cents($allocation['IMPORT_ASSIGNAT']);
         }
+        $courseChange = $idpag === null ? null
+            : TransitionalCourseChangeCollectionEvidence::forCollection($db, $idInsc, $idpag);
+        if ($courseChange !== null && $courseChange['invoice_uuid'] !== $uuid) {
+            throw SifException::conflict('UC071 transfer belongs to a different invoice.');
+        }
+        $allocated = TransitionalCourseChangeCollectionEvidence::invoicePaid($courseChange, $uuid, $allocated, $contractCents);
         if ($allocated !== $paidCents || $allocated + $requestedCents > $contractCents) {
             throw SifException::conflict('Course prior invoice does not match reconciled SIF funds');
         }

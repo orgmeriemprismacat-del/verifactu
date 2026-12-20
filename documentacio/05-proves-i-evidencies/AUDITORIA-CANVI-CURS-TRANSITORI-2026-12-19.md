@@ -322,3 +322,19 @@ Casos candidats: ajust a la baixa / a l'alça dins tarifa estàndard / automàti
 V9 distingeix la factura prèvia pel total del curs de la factura emesa en cobrar una fracció. El propietari del canvi signat manté FULL_OBLIGATION per defecte. El mode explícit RECEIVED_ONLY, inclòs en les dues aprovacions independents, només és admissible per una transferència positiva inferior al preu del destí, sense excedent/reserva; el preu comercial no canvia. Abans d'escriure, la verificació propietària comprova les dues factures F1/A emeses, EMESA_ABANS_COBRAMENT=0, destí no rectificat i línia neta del destí exactament igual a diners traspassats. Cap factura nova, rectificació o document d'ajust es genera. Els diners no es compten una segona vegada com a pagament. Si cal una altra resolució fiscal, REVIEW. La connexió al càlcul PAY i la cobertura de futures fraccions encara no són operatives; no s'ha modificat el circuit compartit. PENDENT VALIDACIÓ FISCAL per nova emissió/rectificació/despeses.
 
 Assercions candidates de mode per defecte, mode explícit, incoherència, mode nul, total complet, reserva i prova absent. Node 85 PASS, sintaxi JS PASS; PHP CLI i QA real NV. Sense desplegament, migracions, flags ni merge.
+
+### 20/12/2026 — Connectors PAY/Redsys i projecció WEB (DEC-INTRA-CANVI-PAY-20261220)
+
+Aprovació expressa de Meriem. No existeix saldo disponible: 80 € traspassats verificats + 20 € nou rebut confirmat = 100 € pagats al destí, sense un altre CHARGE dels 80 ni alterar l'IDPAG/titularitat del rebut original. El lector UC071 ja preparat és consumit pels guards UC014, UC004, planner de cobrament, settlement signat, repositori de cobertura UC023 dins de la transacció fiscal i sincronització WEB. Només amb gate DEV preexistent i prova exacta, un rebut original no pot comptar també com a assignació directa a la factura destí. Destí amb compensació/reversió, sense prova/ACK/segell o UC130 no passa. Els casos no UC071 mantenen el circuit anterior. Si es desactiva el gate després d'una ordre, el projector DEV detecta UC071 i rebutja sobreescriure el PAGAMENT només amb el rebut nou. No es modifica el motor compartit ni FAC044.
+
+| Cas | Resultat de la candidata | Prova |
+| --- | --- | --- |
+| F1 prèvia 100 €, traspàs 80 €, cobrament 20 € | 20 a F1 existent, 100 pagats al destí | Fixture PHP NV |
+| F1 prèvia 100 €, traspàs 80 €, fraccions 10+10 | mateixa F1, 90 i després 100 pagats | Fixture PHP NV |
+| F1 de cobrament 80 €, traspàs 80 €, cobrament 20 € | només 20 de nova cobertura via política UC023 existent | Fixture PHP NV |
+| F1 de cobrament 80 €, 10+10 posteriors | F1 separades de 10, cobertura total 100 | Fixture PHP NV |
+| Import demanat superior a 20 €, preu total ja pagat, rebut original duplicat, segell/ACK invàlid, factura distinta | REVIEW, cap nou cobrament autoritzat | Fixtures PHP NV |
+| Traspàs no scoped, massiu CUR-010, fiscalitat no resolta, despeses | REVIEW/pendent operatiu | No es dona per acabat |
+| Ruta habitual sense UC071 | mateix càlcul i propietaris | Regresió PHP NC; no operativa verificada |
+
+Per emetre nova F1, el repositori UC023 verifica totes les factures prèvies: només el document F1/A de cobrament exactament igual al traspàs i emès/segellat es pot reconèixer en lectura quan no tingui claim; no crea cap assignació ni claim retroactiu. La resta de claims i relacions han d'estar conciliats. El planner ho comprova abans del banc i l'emissor torna a verificar dins el mateix tx. La decisió no resol rectificatives/emissió prèvia del canvi ni despeses; PENDENT VALIDACIÓ FISCAL. Node 85 PASS, sintaxi JS PASS. PHP CLI absent; fixtures PHP i integració MySQL/Redsys/HTTP NV. No desplegament, migracions, flags ni merge. DRAFT / NO GO.

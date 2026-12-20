@@ -472,7 +472,8 @@ final class RedsysCoursePaymentIntentService
                 $totalCents,
                 (int) $balance['paid_cents'],
                 $requestedCents,
-                is_array($context['confirmed_billing'] ?? null) ? $context['confirmed_billing'] : []
+                is_array($context['confirmed_billing'] ?? null) ? $context['confirmed_billing'] : [],
+                $idpag
             );
 
             // DEC-UC014: for ONE course enrollment, an existing F1 is not
