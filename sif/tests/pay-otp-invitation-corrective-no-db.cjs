@@ -78,3 +78,46 @@ test('PAY-only course intent validates signed internal identity before bank serv
   assert.match(billing,/paymentAccessProof\(\$approved\)/);
   assert.match(billing,/\['payment_access'=>\$access\]/);
 });
+test('grouped invitation generations are checked before grant or bank owner and rotate under the same lock', () => {
+  const policy=read('sif/src/Service/GroupedPaymentInvitationPolicy.php');
+  ordered(policy,'function command(', 'self::withLock(', 'self::current(', '$expected !== $current', 'beginTransaction()', 'INSERT INTO payment_access_audit', 'UPDATE payment_access_challenge', '$sif->commit()');
+  assert.match(policy,/self::version\(\$event\) !== \$version/);
+  assert.match(policy,/GROUPED_INVITATION_REISSUE_REQUIRED/);
+  const contact=read('sif/src/Service/GroupedPaymentAccessIdentity.php');
+  ordered(contact,'GroupedPaymentInvitationPolicy::current(', 'GroupedPaymentInvitationPolicy::assertGeneration(', 'GroupedPaymentInvitationPolicy::assertNotExpired(', "'|invitation:'");
+  const otp=read('sif/src/Service/GroupedPaymentAccessOtpService.php');
+  const proof=otp.slice(otp.indexOf('public static function withCheckoutProof('));
+  ordered(proof,'verified_until','uc130:admission:', 'GroupedPaymentInvitationPolicy::withLock(', '->contact(', 'hash_equals(', 'return $operation();');
+  for (const [file,call] of [['group-intent.php','->create($sifDb'],['intents/create.php','RedsysPackPaymentIntentService($service))->create(']]) {
+    ordered(read('sif/public/api/redsys/'+file),'->authenticate(', 'GroupedPaymentAccessOtpService::withCheckoutProof(',call);
+  }
+  ordered(read('sif/src/Http/RecipientScopedCheckoutEndpoint.php'),"unset($payload['payment_access'])", 'GroupedPaymentAccessOtpService::withCheckoutProof(', 'Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag(', '->create($db');
+});
+test('versioned PAY tokens and billing evidence use matching private release code', () => {
+  const manifest=JSON.parse(read(priv+'release-manifest.json'));
+  for(const name of ['PackCheckoutToken.php','GroupCheckoutToken.php',
+    'inc/GroupedPaymentAccessToken.php','inc/GroupBillingConfirmation.php','inc/PackBillingConfirmation.php','inc/RecipientScopedBillingConfirmation.php',
+    'inc/TallerLegacyAmountGuard.php','inc/SifRedsysGroupIntentClient.php','inc/SifRecipientPaymentIntentClient.php']) {
+    assert.equal(read(priv+name),read('web/app/'+name),name);
+    assert.equal(manifest.files.find(x=>x.path===name).sha256,crypto.createHash('sha256').update(fs.readFileSync(path.join(root,priv+name))).digest('hex'),name);
+  }
+  const entry=read('sif/public/pay-web.php');
+  ordered(entry,'// Gate the existing renderer','PayBrowserAccess::token(', 'GroupedPaymentAccessToken::decodeNative(', '->verifiedPayer($short)', 'require $file;');
+  assert.match(read('sif/src/Service/HistoricalPaymentAccess.php'),/GroupedPaymentAccessToken::encodeCanonical/);
+  const access=read('sif/public/api/payment-access/grouped-invitation.php');
+  ordered(access,'load-runtime-secrets.php','->authenticate(', 'INTRANET_PAYMENT_LINK_REVOCATION_GRANTED', "in_array('PAYMENT_CHANNEL'", 'GroupedPaymentInvitationPolicy::command(');
+  for(const name of ['PackBillingConfirmation.php','GroupBillingConfirmation.php','RecipientScopedBillingConfirmation.php'])
+    assert.match(read('web/app/inc/'+name),/grouped_payment_access/);
+});
+test('historical key recovery requires explicit retained keys and a unique match', () => {
+  const c=read('sif/src/Service/HistoricalPaymentAccess.php');
+  ordered(c,'function retiredKeyFingerprints(', 'function recoveryKeys(', 'SIF_HISTORICAL_RETIRED_KEY_SHA256_ALLOWLIST','DATAF<CURRENT_TIMESTAMP','SHA2(VALOR,256)', 'function recoverLocator(', 'count($matches)!==1');
+  ordered(c,'$recoveryKeys = $this->recoveryKeys($keys)', 'self::recoverLocator($recoveryKeys','return $this->resolveEnrollment($route,$idpag,$key,null)');
+});
+test('TALLER DEV uses its own OTP gate and strict scope, without a shared bank cutover', () => {
+  const pay=read('sif/public/pay-web.php');
+  const block=pay.slice(pay.indexOf('// TALLER legacy bank endpoint'),pay.indexOf('// REGAL buyer access'));
+  ordered(block,"getenv('SIF_ENV') === 'development'", 'SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED', 'SIF_PAYMENT_LINK_REVOCATION_ENABLED','->verifiedPayer(', "$_POST['idPag']", "$verified['idpag']");
+  assert.match(read('web/app/inc/TallerLegacyAmountGuard.php'),/TIPUS_INSC='T'/);
+  assert.match(read('web/app/inc/TallerLegacyAmountGuard.php'),/NOT EXISTS.*sibling.IDPAG/);
+});

@@ -44,6 +44,11 @@ final class RedsysDeniedPaymentRetryLink
                 throw SifException::conflict('Original payer invitation superseded');
             return CoursePaymentContinuationLink::nativeUrl((int) $idpag, (string)getenv('SIF_ENV'));
         }
+        // A bank refusal is not authorization to reissue a superseded
+        // group invitation to its historical mail recipient. Secretary READ/
+        // ROTATE is the only issuer of a new positive generation.
+        $contact = GroupedPaymentAccessIdentity::contact($sif,$web,[
+            'source'=>$type,'idpag'=>(int)$idpag,'version'=>0]);
         foreach (['inc/GroupedPaymentAccessToken.php', 'inc/GroupedPaymentTokenPolicy.php'] as $file) {
             CoursePaymentContinuationLink::loadPrivateCodec($file);
         }

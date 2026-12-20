@@ -202,7 +202,8 @@ final class HistoricalPaymentAccessController
             }
             $fresh = $service->resolve($old['prefix'], $old['token']);
             if ($fresh['source'] !== $scope['source'] || $fresh['idpag'] !== $scope['idpag']
-                || ($fresh['id_insc'] ?? null) !== ($scope['id_insc'] ?? null))
+                || ($fresh['id_insc'] ?? null) !== ($scope['id_insc'] ?? null)
+                || ($fresh['version']??0) !== ($scope['version']??0))
                 throw new RuntimeException('HISTORICAL_SCOPE_CHANGED');
             $canonical = $service->canonical($fresh); // Revalidates current OTP grant.
             $prefix = $canonical['prefix'];

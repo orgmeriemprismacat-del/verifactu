@@ -459,7 +459,60 @@ final class GroupedPaymentAccessOtpService
             'email' => $contact['email'], 'kind' => $contact['kind'],
             'source_type' => $claims['source'], 'idpag' => $claims['idpag'],
             'source' => 'PAY_ACCESS_EMAIL_VERIFIED',
+            'grouped_payment_access' => self::checkoutProof($claims['source'], $claims['idpag'], $contact,
+                min($state['verified_until'], $claims['expires_at'])),
         ];
+    }
+
+    /** Proof is produced by PAY, never by browser POST. */
+    public static function checkoutProof(string $source, int $idpag, array $contact, int $until): array
+    {
+        return ['source'=>$source,'idpag'=>$idpag,'version'=>$contact['version'],
+            'scope_sha256'=>$contact['scope_hash'],'verified_until'=>$until];
+    }
+
+    /** Serialize with revocation and retain existing UC130 admission ordering. */
+    public static function withCheckoutProof(PDO $sif, PDO $web, string $source, int $idpag,
+        mixed $proof, callable $operation): mixed
+    {
+        if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED')!=='1') return $operation();
+        if (!self::enabled()) throw SifException::unavailable('Grouped payment access is unavailable');
+        if (!is_array($proof) || count($proof)!==5 || ($proof['source']??null)!==$source
+            || ($proof['idpag']??null)!==$idpag || !is_int($proof['version']??null) || $proof['version']<0
+            || !is_string($proof['scope_sha256']??null) || !preg_match('/^[a-f0-9]{64}$/D',$proof['scope_sha256'])
+            || !is_int($proof['verified_until']??null) || $proof['verified_until']<=time()
+            || $proof['verified_until']>time()+1800) {
+            throw SifException::conflict('Grouped payment access verification is stale');
+        }
+        // Assert environment/database before taking the payment lock.
+        $service = new self($sif,$web,[]);
+        if (getenv('SIF_ENV')==='development'
+            && ($sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+              || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'))
+            throw SifException::unavailable('Grouped payment access database mismatch');
+        $admission = null;
+        if (getenv('SIF_ENV')==='development' && getenv('PRISMA_UC130_ENABLED')==='1') {
+            $name='uc130:admission:'.substr(hash('sha256','sif_dev'),0,32);
+            $q=$sif->prepare('SELECT GET_LOCK(?,3)');
+            if (!$q->execute([$name]) || (int)$q->fetchColumn()!==1)
+                throw SifException::conflict('Grouped payment access scope is busy');
+            $admission=$name; $q->closeCursor();
+        }
+        try {
+            return GroupedPaymentInvitationPolicy::withLock($sif,$source,$idpag,
+                static function () use ($service,$source,$idpag,$proof,$operation) {
+                    $contact=$service->contact(['source'=>$source,'idpag'=>$idpag,'version'=>$proof['version']]);
+                    if (!hash_equals($contact['scope_hash'],$proof['scope_sha256'])
+                        || $proof['verified_until']<=time())
+                        throw SifException::conflict('Grouped payment access verification is stale');
+                    return $operation();
+                });
+        } finally {
+            if ($admission!==null) {
+                try { $sif->prepare('SELECT RELEASE_LOCK(?)')->execute([$admission]); }
+                catch (\Throwable) { error_log('Grouped access admission cleanup unavailable'); }
+            }
+        }
     }
 
     public function status(string $token): array

@@ -10,19 +10,42 @@ final class GroupedPaymentAccessToken
     const CLOCK_SKEW_SECONDS = 120;
 
     const NATIVE_PREFIX = 'gp3.';
+    const VERSIONED_PREFIX = 'gp4.';
+
+    public static function isNative(string $token): bool
+    {
+        return str_starts_with($token,self::NATIVE_PREFIX) || str_starts_with($token,self::VERSIONED_PREFIX);
+    }
 
     /** New invitations use the product's strong checkout secret, not the
      * historical keyEncriptar. Keep gp2 decoding intact for issued links. */
-    public static function encodeNative(int $idpag, string $source, DateTimeImmutable $expiresAt, ?DateTimeImmutable $now = null): string
+    public static function encodeNative(int $idpag, string $source, DateTimeImmutable $expiresAt, ?DateTimeImmutable $now = null, int $version = 0): string
     {
-        $key = self::nativeKey($source);
+        if ($version < 0) throw new RuntimeException('GROUPED_NATIVE_INVITATION_INVALID');
+        $key = self::nativeKey($source,$version);
         $inner = self::encode($idpag, $key, $expiresAt, $now);
-        return self::NATIVE_PREFIX . $source . '.' . substr($inner, strlen(self::PREFIX));
+        return ($version === 0 ? self::NATIVE_PREFIX . $source : self::VERSIONED_PREFIX . $source . '.' . $version)
+            . '.' . substr($inner, strlen(self::PREFIX));
+    }
+
+    /** Private browser transport: retain the legacy renderer's gp3 selector,
+     * but authenticate the positive generation with the distinct gp4 key. */
+    public static function encodeCanonical(int $idpag,string $source,DateTimeImmutable $expiresAt,
+        DateTimeImmutable $now,int $version=0): string
+    {
+        $token=self::encodeNative($idpag,$source,$expiresAt,$now,$version);
+        return $version===0 ? $token : self::NATIVE_PREFIX.substr($token,strlen(self::VERSIONED_PREFIX));
     }
 
     /** @return array{idpag:int,source:string} */
     public static function decodeNative(string $token, ?DateTimeImmutable $now = null): array
     {
+        if (strlen($token) <= 2048 && preg_match('/^(?:gp3|gp4)[.](PACK|GRUP)[.]([1-9][0-9]*)[.]([A-Za-z0-9_-]+)$/D',$token,$v)
+            && (string)(int)$v[2] === $v[2]) {
+            $version = (int)$v[2];
+            return ['idpag'=>self::decode(self::PREFIX.$v[3],self::nativeKey($v[1],$version),$now),
+                'source'=>$v[1],'version'=>$version];
+        }
         if (strlen($token) > 2048 || !preg_match('/^gp3[.](PACK|GRUP)[.]([A-Za-z0-9_-]+)$/D', $token, $m)) {
             throw new RuntimeException('GROUPED_NATIVE_INVITATION_INVALID');
         }
@@ -44,7 +67,7 @@ final class GroupedPaymentAccessToken
         };
     }
 
-    private static function nativeKey(string $source): string
+    private static function nativeKey(string $source, int $version = 0): string
     {
         $secret = match ($source) {
             'PACK' => (string) getenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET'),
@@ -54,7 +77,7 @@ final class GroupedPaymentAccessToken
         if (!self::nativeEnabled($source) || strlen($secret) < 32 || str_contains($secret, '<') || str_contains($secret, '>')) {
             throw new RuntimeException('GROUPED_NATIVE_INVITATION_UNAVAILABLE');
         }
-        return hash_hmac('sha256', 'GROUPED_INVITATION_V3|' . getenv('SIF_ENV') . '|' . $source, $secret, true);
+        return hash_hmac('sha256', ($version===0?'GROUPED_INVITATION_V3|':'GROUPED_INVITATION_V4|') . getenv('SIF_ENV') . '|' . $source . ($version===0?'':'|'.$version), $secret, true);
     }
 
     public static function encode($idPag, $keyEncr, DateTimeImmutable $expiresAt, ?DateTimeImmutable $now = null)

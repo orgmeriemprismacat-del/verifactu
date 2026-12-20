@@ -54,6 +54,8 @@ final class SifRedsysGroupIntentClient
         if ($billingConfirmation !== null) {
             $request['billing_confirmation'] = $billingConfirmation;
         }
+        $access=$GLOBALS['prisma_payment_verified_payer']['grouped_payment_access']??null;
+        if ($access!==null) $request['payment_access']=$access;
         $body = json_encode($request, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($body === false) {
             throw new RuntimeException('Could not encode SIF group intent request');

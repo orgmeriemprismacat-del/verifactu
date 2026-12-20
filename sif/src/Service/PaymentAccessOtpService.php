@@ -211,7 +211,7 @@ final class PaymentAccessOtpService
         $rows = $read->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows) !== 1
             || !in_array((string) $rows[0]['INSC CURS'], ['0', '1', 'M'], true)
-            || in_array((string)($rows[0]['TIPUS_INSC'] ?? ''), ['P','G'], true)) {
+            || !in_array((string)($rows[0]['TIPUS_INSC'] ?? ''), ['','I','R','T'], true)) {
             throw new \RuntimeException('PAYMENT_OTP_SCOPE_NOT_PAYABLE', 403);
         }
         // IDPAG may not ambiguously identify two CURS/PACK/GRUP enrollments.
@@ -809,7 +809,7 @@ final class PaymentAccessOtpService
         return $extra+[
             'name' => $contact['name'], 'document' => $contact['document'],
             'email' => $contact['email'], 'kind' => $contact['kind'],
-            'source_type' => $claims['source'],
+            'source_type' => $claims['source'], 'idpag'=>$claims['idpag'],
             'source' => 'PAY_ACCESS_EMAIL_VERIFIED',
         ];
     }

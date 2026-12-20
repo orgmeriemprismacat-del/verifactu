@@ -42,7 +42,8 @@ final class TallerLegacyAmountGuard
         $stmt = $connection->prepare(
             "SELECT CURS, A_PAGAR, PAGAMENT, FRACCIONAT, VALID_DESC
              FROM inscripcions
-             WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')
+             WHERE IDPAG=? AND TIPUS_INSC='T' AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')
+             AND NOT EXISTS (SELECT 1 FROM inscripcions sibling WHERE sibling.IDPAG=inscripcions.IDPAG AND sibling.ID<>inscripcions.ID)
              LIMIT 2"
         );
         if (!$stmt) {

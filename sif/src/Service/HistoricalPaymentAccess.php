@@ -27,13 +27,16 @@ final class HistoricalPaymentAccess
 
     public static function nativeShape(string $route, string $token): bool
     {
+        if ($route === 'pagaments') return strlen($token)<=2048
+            && preg_match('/^(?:gp3[.](?:PACK|GRUP)|(?:gp3|gp4)[.](?:PACK|GRUP)[.][1-9][0-9]*)[.][A-Za-z0-9_-]+$/D',$token)===1;
         return $route === 'pagament' && strlen($token) <= 256
             && preg_match('/^(?:ci2|ti2)[.][1-9][0-9]*[.][a-f0-9]{64}$/D', $token) === 1;
     }
 
     public static function candidateShape(string $route, string $token): bool
     {
-        return self::nativeShape($route, $token) || self::legacyShape($token);
+        return self::nativeShape($route, $token) || self::legacyShape($token)
+            || ($route==='pagaments' && strlen($token)<=2048 && preg_match('/^gp2[.][A-Za-z0-9_-]+$/D',$token)===1);
     }
 
     public static function candidateEnabled(string $route, string $token): bool
@@ -107,7 +110,7 @@ final class HistoricalPaymentAccess
                 || getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') !== '1')
                 throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED');
         } elseif ($source === 'TALLER') {
-            if (!$native || getenv('SIF_ENV') !== 'development'
+            if (getenv('SIF_ENV') !== 'development'
                 || getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') !== '1')
                 throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED');
         } elseif (in_array($source, ['PACK', 'GRUP'], true)) {
@@ -149,7 +152,60 @@ final class HistoricalPaymentAccess
 
     public function __construct(private PDO $web, private PDO $sif, private array $config) {}
 
-    /** Active unique key only. Rotated/absent keys require separately approved recovery. */
+    /**
+     * Old keys are recovery-only. An empty allowlist does not enable retired
+     * secrets; a configured fingerprint must map to a retained WEB params row.
+     * Never copy a key into config, a token, audit or a response.
+     */
+    public static function retiredKeyFingerprints(string $raw): array
+    {
+        if (trim($raw)==='') return [];
+        $entries=array_map('trim',explode(',',$raw));
+        if (count($entries)>64) throw new RuntimeException('HISTORICAL_KEY_ALLOWLIST_INVALID');
+        foreach ($entries as $entry) {
+            if (!preg_match('/^[a-f0-9]{64}$/D',$entry))
+                throw new RuntimeException('HISTORICAL_KEY_ALLOWLIST_INVALID');
+        }
+        return array_values(array_unique($entries));
+    }
+
+    private function recoveryKeys(array $active): array
+    {
+        if (count($active)>1 || ($active!==[] && (!is_string($active[0]) || $active[0]==='')))
+            throw new RuntimeException('HISTORICAL_KEY_UNAVAILABLE');
+        $keys=[];
+        foreach ($active as $key) $keys[hash('sha256',$key)]=$key;
+        $allowed=self::retiredKeyFingerprints((string)getenv('SIF_HISTORICAL_RETIRED_KEY_SHA256_ALLOWLIST'));
+        if ($allowed!==[]) {
+            $marks=implode(',',array_fill(0,count($allowed),'?'));
+            $q=$this->web->prepare("SELECT DISTINCT BINARY VALOR AS VALOR FROM params
+                WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP AND DATAF<CURRENT_TIMESTAMP
+                  AND SHA2(VALOR,256) IN ($marks) LIMIT 65");
+            $q->execute(array_merge(['keyEncriptar'],$allowed));
+            $rows=$q->fetchAll(PDO::FETCH_COLUMN);
+            if (count($rows)>64) throw new RuntimeException('HISTORICAL_KEY_UNAVAILABLE');
+            foreach ($rows as $key) {
+                if (!is_string($key)||$key===''||!in_array(hash('sha256',$key),$allowed,true))
+                    throw new RuntimeException('HISTORICAL_KEY_UNAVAILABLE');
+                $keys[hash('sha256',$key)]=$key;
+            }
+        }
+        if ($keys===[]) throw new RuntimeException('HISTORICAL_KEY_UNAVAILABLE');
+        return array_values($keys);
+    }
+
+    /** Require exactly one cryptographic match; the resulting ID is still only a locator. */
+    public static function recoverLocator(array $keys, callable $decode): mixed
+    {
+        $matches=[];
+        foreach ($keys as $key) {
+            try { $matches[]=$decode($key); }
+            catch (RuntimeException|\InvalidArgumentException) { /* generic denial below */ }
+        }
+        if (count($matches)!==1) throw new RuntimeException('HISTORICAL_KEY_OR_TOKEN_INVALID');
+        return $matches[0];
+    }
+
     public function resolve(string $route, string $legacyToken): array
     {
         $native = self::nativeShape($route, $legacyToken);
@@ -157,6 +213,10 @@ final class HistoricalPaymentAccess
             throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         // A modern invitation must not depend on the rotating legacy CBC key.
         if ($native) {
+            if ($route === 'pagaments') {
+                $group = \GroupedPaymentAccessToken::decodeNative($legacyToken);
+                return $this->resolveEnrollment($route,$group['idpag'],'',$group['source'],$group['version']??0);
+            }
             $source = str_starts_with($legacyToken, 'ti2.') ? 'TALLER' : 'CURS';
             self::assertCanonicalGates($source, true);
             return $this->resolveEnrollment($route, \CourseCheckoutToken::verifyInvitation($legacyToken, $source), '', $source);
@@ -165,12 +225,13 @@ final class HistoricalPaymentAccess
             AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2");
         $q->execute(['keyEncriptar']);
         $keys = $q->fetchAll(PDO::FETCH_COLUMN);
-        if (count($keys) !== 1 || !is_string($keys[0]) || $keys[0] === '')
-            throw new RuntimeException('HISTORICAL_KEY_UNAVAILABLE');
-        $key = $keys[0];
+        $recoveryKeys = $this->recoveryKeys($keys);
+        $key = $keys[0] ?? '';
         if ($route === 'regal/pagament') {
             self::assertCanonicalGates('REGAL');
-            $code = \GiftLegacyLinkToken::verify($legacyToken, $key, 'payment');
+            // Gift canonical URL still relies on the ACTIVE gift key.
+            if ($key==='') throw new RuntimeException('HISTORICAL_KEY_UNAVAILABLE');
+            $code = self::recoverLocator($recoveryKeys,static fn($candidate) => \GiftLegacyLinkToken::verify($legacyToken,$candidate,'payment'));
             $q = $this->web->prepare('SELECT ID,CODI FROM regal WHERE CODI=? LIMIT 2');
             $q->execute([$code]);
             $rows = $q->fetchAll(PDO::FETCH_ASSOC);
@@ -182,15 +243,20 @@ final class HistoricalPaymentAccess
             return ['source' => 'REGAL', 'idpag' => $giftId, 'gift_code' => $code,
                 'key' => $key, 'token' => \GiftCheckoutToken::issue($giftId)];
         }
-        return $this->resolveEnrollment($route, \LegacyPaymentToken::decode($legacyToken, $key), $key, null);
+        $idpag = self::recoverLocator($recoveryKeys,static fn($candidate) =>
+            $route==='pagaments' && str_starts_with($legacyToken,'gp2.')
+            ? \GroupedPaymentAccessToken::decode($legacyToken,$candidate)
+            : \LegacyPaymentToken::decode($legacyToken,$candidate));
+        return $this->resolveEnrollment($route,$idpag,$key,null);
     }
 
-    private function resolveEnrollment(string $route, int $idpag, string $key, ?string $nativeSource): array
+    private function resolveEnrollment(string $route, int $idpag, string $key, ?string $nativeSource, int $version = 0): array
     {
         $q = $this->web->prepare('SELECT ID,TIPUS_INSC, `INSC CURS`, A_PAGAR, PAGAMENT FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001');
         $q->execute([$idpag]);
         $rows = $q->fetchAll(PDO::FETCH_ASSOC);
-        $scope = self::scope($rows, $route, $nativeSource === 'TALLER');
+        $scope = self::scope($rows, $route, $nativeSource === 'TALLER'
+            || ($nativeSource === null && getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') === '1'));
         if ($nativeSource !== null && $scope['source'] !== $nativeSource) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         self::assertCanonicalGates($scope['source'], $nativeSource !== null);
         self::assertPending($rows);
@@ -201,13 +267,18 @@ final class HistoricalPaymentAccess
             if (CoursePayerEvents::latest($this->sif, $idpag, 'LINK') !== null)
                 throw new RuntimeException('HISTORICAL_INVITATION_SUPERSEDED');
         }
+        if (in_array($scope['source'],['PACK','GRUP'],true)) {
+            GroupedPaymentAccessIdentity::contact($this->sif,$this->web,[
+                'source'=>$scope['source'],'idpag'=>$idpag,'version'=>$version]);
+            $scope['version'] = $version;
+        }
         $scope['idpag'] = $idpag;
         $scope['key'] = $key;
         // These short-lived internal tokens are never returned to the unverified browser.
         $scope['token'] = match ($scope['source']) {
             'CURS', 'TALLER' => \CourseCheckoutToken::issue($idpag, $scope['id_insc']),
-            'PACK' => \PackCheckoutToken::issue($idpag),
-            'GRUP' => \GroupCheckoutToken::issue($idpag),
+            'PACK' => \PackCheckoutToken::issue($idpag,$version),
+            'GRUP' => \GroupCheckoutToken::issue($idpag,$version),
         };
         return $scope;
     }
@@ -231,7 +302,7 @@ final class HistoricalPaymentAccess
                 $scope['gift_code'], $scope['key'], 'payment')];
         }
         $now = new \DateTimeImmutable('now');
-        return ['prefix' => 'pagaments', 'token' => \GroupedPaymentAccessToken::encodeNative(
-            $scope['idpag'], $scope['source'], $now->modify('+30 minutes'), $now)];
+        return ['prefix' => 'pagaments', 'token' => \GroupedPaymentAccessToken::encodeCanonical(
+            $scope['idpag'], $scope['source'], $now->modify('+30 minutes'), $now, $scope['version']??0)];
     }
 }
