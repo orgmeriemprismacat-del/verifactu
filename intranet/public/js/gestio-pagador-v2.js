@@ -4,7 +4,7 @@
     function validContext(data) {
         return !!data && data.ok === true && typeof data.payer === 'string' && typeof data.email === 'string' &&
             typeof data.course === 'string' && Number.isSafeInteger(data.paid) && data.paid >= 0 &&
-            Number.isSafeInteger(data.pending) && data.pending > 0 && typeof data.version === 'string' &&
+            Number.isSafeInteger(data.pending) && (data.pending > 0 || data.pending === 0 && ['UNASSIGNED','SETTLED','REVIEW'].includes(data.debt_status)) && typeof data.version === 'string' &&
             /^[a-f0-9]{64}$/.test(data.version);
     }
     function validInvitation(reply, context) {
@@ -27,7 +27,7 @@
         const summary = payment.find('.payer-v2-summary');
         function pending(value) {
             payment.add(body.find('.v3-money')).find('.v3-pending-value').text(value == null ? 'No acreditat' : eur(value));
-            payment.add(body.find('.v3-money')).find('.v3-pending-source').text(value == null ? 'Sense import verificat' : 'Context del pagador · servidor');
+            payment.add(body.find('.v3-money')).find('.v3-pending-source').text(value == null ? 'Sense import verificat' : 'Pendent segons WEB · es concilia en confirmar');
         }
         const live = () => api.current() && body[0].isConnected && open[0].isConnected;
         const eur = n => (n / 100).toLocaleString('ca-ES', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €';
@@ -44,10 +44,12 @@
                 const raw=e.pending_cents;
                 const amount=(typeof raw==='number' || typeof raw==='string' && /^[0-9]+$/.test(raw))
                     && Number.isSafeInteger(Number(raw)) && Number(raw)>=0 ? eur(Number(raw)) : 'Import no disponible';
-                line(history,e.created_at+' · '+e.actor,(labels[e.operation]||'Canvi')+' · '+amount+' · '+e.reason);
+                const company=e.entity && typeof e.entity.company==='string' ? ' · '+e.entity.company : '';
+                const receipt=typeof e.request_key==='string' && /^[a-f0-9]{32}$/.test(e.request_key) ? ' · Resguard '+e.request_key : '';
+                line(history,e.created_at+' · '+e.actor,(labels[e.operation]||'Canvi')+company+' · '+amount+' · '+e.reason+receipt);
             });
         }
-        let context, loading = false;
+        let context, loading = false, withdrawalBusy=()=>false;
         function invitation(data) {
             if (data.link_available !== true) return;
             const box=$('<div class="payer-v2-link my-2" role="group" aria-label="Enllaç PAY"></div>');
@@ -81,10 +83,71 @@
             summary.append(box);
         }
 
+        function withdrawal(data) {
+            if (data.withdrawal_available !== true) return;
+            const box=$('<div class="payer-v2-withdrawal my-2" role="group" aria-label="Retirar accés OTP"></div>').appendTo(summary);
+            const status=$('<div role="status" class="mt-2"></div>');
+            const reason=$('<textarea class="form-control my-2" maxlength="255" aria-label="Motiu de la retirada"></textarea>');
+            let ticket=null, busy=false, uncertain=false;
+            const current=()=>live() && context===data && box[0].isConnected && api.canOpen();
+            const start=button('Retirar l’accés OTP del pagador',()=>{
+                if (!current() || busy) return;
+                start.hide();
+                form.show();
+                reason.trigger('focus');
+            });
+            const cancel=button('Cancel·lar',()=>{
+                if (busy||uncertain) return;
+                form.hide(); start.show(); reason.val(''); status.empty(); ticket=null;
+                check.show(); submit.hide(); reason.prop('disabled',false);
+            });
+            const submit=button('Confirmar retirada de l’accés',()=>{
+                if (!current() || busy || !ticket) return;
+                busy=true; submit.prop('disabled',true); cancel.prop('disabled',true);
+                api.post({op:'confirm',ticket}).done(reply=>{
+                    if (!current()) return;
+                    if (!confirmed(reply,false)||reply.receipt!==ticket) return failed();
+                    ticket=null; api.refresh(false,false);
+                }).fail(xhr=>{
+                    if (!current()) return;
+                    if (uncertainResult(uncertain,xhr && xhr.status)) failed();
+                    else { ticket=null; submit.hide(); check.show(); reason.prop('disabled',false);
+                        status.text('Retirada no confirmada. Torna a consultar el pagador.'); }
+                }).always(()=>{
+                    busy=false;
+                    if (current()) { submit.prop('disabled',false); cancel.prop('disabled',uncertain); }
+                });
+            },true).hide();
+            function failed() {
+                uncertain=true;
+                submit.text('Recuperar la mateixa retirada');
+                status.text('Resultat incert. Recupera el mateix resguard sense repetir la retirada.');
+            }
+            const check=button('Revisar retirada',()=>{
+                if (!current() || busy || !reason.val().trim()) return status.text('Indica el motiu de la retirada.');
+                busy=true; check.prop('disabled',true); cancel.prop('disabled',true); reason.prop('disabled',true);
+                api.post({op:'withdraw_preview',version:data.version,reason:reason.val().trim()}).done(reply=>{
+                    if (!current()) return;
+                    if (!validContext(reply)||reply.withdrawal_available!==true||reply.version!==data.version
+                        ||typeof reply.ticket!=='string'||!/^[a-f0-9]{32}$/.test(reply.ticket)
+                        ||reply.reason!==reason.val().trim()) return status.text('La proposta ha canviat. Torna a consultar.');
+                    ticket=reply.ticket;
+                    status.text('Es retirarà l’accés OTP de '+data.payer+' ('+data.email+'). Es mantindran el deute, els cobraments i les factures. Si l’enllaç estava renovat, també quedarà revocat; no es generarà cap enllaç nou automàticament.');
+                    check.hide(); submit.show();
+                }).fail(()=>{if(current()) status.text('No s’ha pogut preparar la retirada.');})
+                  .always(()=>{busy=false;if(current()){check.prop('disabled',false);cancel.prop('disabled',false);reason.prop('disabled',!!ticket);}});
+            });
+            // Keep the main editor from overwriting the same session ticket.
+            const form=$('<div class="border rounded p-2 mt-2"></div>').append(reason,check,submit,cancel,status).hide();
+            box.append(start,form);
+            return ()=>busy || !!ticket || uncertain;
+        }
+
         function load(show) {
             if (loading) return;
             loading = true;
             context = null;
+            withdrawalBusy=()=>false;
             summary.text('Consultant el pagador…');
             pending(null);
             open.prop('disabled', true);
@@ -95,23 +158,61 @@
                 if (!live()) return;
                 if (!validContext(data)) return unavailable();
                 context = data;
-                summary.text('Pagador autoritzat · ' + data.payer + (data.email ? ' · ' + data.email : '') +
+                summary.text('Accés de pagament · ' + data.payer + (data.email ? ' · ' + data.email : '') +
                     (data.profile && data.profile.invoice ? ' · Facturació · ' + data.profile.company : ''));
                 pending(data.pending);
-                if (data.events && data.events.debt) summary.append($('<span class="d-block"></span>').text('Pendent a càrrec de '+data.events.debt.company));
-                if (data.events && data.events.link) summary.append($('<span class="d-block"></span>').text(data.events.link==='REVOKE'?'Enllaç revocat':'Enllaç amb control de versió'));
+                if (data.events && data.events.debt) {
+                    const company=data.events.debt.company;
+                    const label=data.debt_status==='SETTLED'?'Sense pendent · assumpció anterior: '+company:
+                        data.debt_status==='ASSIGNED'?'Responsable registrat del pendent: '+company:
+                        'Assumpció anterior: '+company+' · cal revisar el pendent';
+                    summary.append($('<span class="d-block"></span>').text(label));
+                } else if (data.debt_status==='UNASSIGNED') {
+                    summary.append($('<span class="d-block"></span>').text('Sense assumpció del pendent registrada'));
+                }
+                if (data.contact_active===false && data.events && data.events.link==='REVOKE') summary.append($('<span class="d-block"></span>').text('Sense accés autoritzat vigent; cal gestionar un nou enllaç si correspon.'));
+                if (data.events && data.events.link) summary.append($('<span class="d-block"></span>').text(
+                    data.events.link==='REVOKE'?'Enllaç revocat':data.link_current===true?'Enllaç amb control de versió':'Enllaç anterior no vigent'));
                 const delivery=data.delivery||{};
                 const states={PENDING:'en cua',REVIEW:'cal revisar',DONE:'actualitzat',SENT:'acceptat pel transport'};
                 [['Directori',delivery.directory_state],[Number(delivery.qa)===1?'Correu de prova':'Correu',delivery.mail_state]].forEach(([label,state])=>{
                     if (Object.hasOwnProperty.call(states,state)) summary.append($('<span class="d-block"></span>').text(label+' · '+states[state]));
                 });
                 showHistory(summary,data.events);
+                if (Array.isArray(data.contact_history) && data.contact_history.length) {
+                    const history=$('<details class="my-2 w-100"><summary>Historial d’accés OTP</summary></details>').appendTo(summary);
+                    data.contact_history.forEach(c=>{
+                        if (!c || typeof c.PAYER_NAME!=='string') return;
+                        line(history,c.CREATED_AT||'',c.PAYER_NAME+' · '+(c.PAYER_EMAIL||'')+' · '+(c.STATUS==='ACTIVE'?'Actiu':'Revocat')+' · '+(c.CHANGE_REASON||''));
+                    });
+                }
+                if (Array.isArray(data.receipts) && data.receipts.length) {
+                    const receipts=$('<details class="my-2 w-100"><summary>Resguards administratius del gestor</summary></details>').appendTo(summary);
+                    data.receipts.forEach(r=>{
+                        if (!r || typeof r.request_key!=='string' || !/^[a-f0-9]{32}$/.test(r.request_key)) return;
+                        const amount=Number(r.pending_cents);
+                        const snapshot=Number.isSafeInteger(amount)&&amount>0?' · Pendent en registrar: '+eur(amount):'';
+                        const mail=Object.hasOwnProperty.call(states,r.mail_state)?' · Correu: '+states[r.mail_state]:'';
+                        const dir=Object.hasOwnProperty.call(states,r.directory_state)?' · Directori: '+states[r.directory_state]:'';
+                        line(receipts,r.created_at+' · '+r.actor,'Resguard '+r.request_key+snapshot+mail+dir);
+                    });
+                }
+                if (Array.isArray(data.withdrawals) && data.withdrawals.length) {
+                    const history=$('<details class="my-2 w-100"><summary>Resguards de retirada d’accés</summary></details>').appendTo(summary);
+                    data.withdrawals.forEach(r=>{
+                        if (!r||typeof r.request_key!=='string'||!/^[a-f0-9]{32}$/.test(r.request_key)) return;
+                        line(history,r.created_at+' · '+r.actor,'Resguard '+r.request_key+' · '+r.reason);
+                    });
+                }
                 invitation(data);
-                if (show && api.canOpen()) editor();
+                withdrawalBusy=withdrawal(data)||(()=>false);
+                if (show && api.canOpen() && data.pending>0) editor();
+                else if (show && data.pending===0) summary.append($('<span class="d-block"></span>').text('Sense import pendent. Historial disponible; només es pot retirar l’accés OTP.'));
             }).fail(unavailable)
               .always(() => { loading=false; if (live()) open.prop('disabled',false); });
         }
         open.on('click', () => {
+            if (withdrawalBusy()) return;
             if (!api.canOpen()) return summary.text('Guarda o cancel·la l’edició abans de continuar.');
             load(true);
         });
@@ -168,7 +269,7 @@
                 }
             }
             function request(data,done,expectedSend) {
-                if (busy) return;
+                if (busy || !valid()) return;
                 busy=true;
                 const current=++sequence;
                 const controls=view.find(':enabled').prop('disabled',true);
@@ -176,7 +277,7 @@
                 api.post(data).done(res=>{
                     if (!valid() || current!==sequence) return;
                     status.empty();
-                    if (data.op==='confirm' && !confirmed(res,expectedSend)) return markUncertain();
+                    if (data.op==='confirm' && (!confirmed(res,expectedSend) || res.receipt!==data.ticket)) return markUncertain();
                     if (res && res.ok===true) done(res);
                     else status.text('Resposta no confirmada.');
                 }).fail(xhr=>{
@@ -227,16 +328,18 @@
             option('sync','Actualitzar també el directori compartit',false);
             heading('Abast del canvi');
             left.append('<p class="small">El responsable rebrà el codi OTP. Es conserven els pagaments i les factures emeses.</p>');
-            option('debt','Assignar a l’entitat els '+eur(context.pending)+' pendents',true);
+            option('debt','Assignar a l’entitat els '+eur(context.pending)+' pendents',false);
             const events=context.events||{};
             if (events.debt) {
-                line(left,'Responsable actual del pendent',events.debt.company);
+                line(left,'Responsable registrat del pendent',events.debt.company);
+                if (context.debt_status==='REVIEW') left.append('<p class="small">El pendent ha variat respecte de l’assumpció registrada. Cal revisar-lo.</p>');
                 option('release','Retirar l’assumpció del pendent sense canviar els cobraments',false);
                 flags.release.on('change',()=>{if(flags.release.prop('checked')) flags.debt.prop('checked',false);});
                 flags.debt.on('change',()=>{if(flags.debt.prop('checked')) flags.release.prop('checked',false);});
             }
+            left.append('<p class="small">Retirar l’assumpció no revoca per si sol l’accés OTP. Per retornar l’accés a l’alumne, utilitza «Retirar l’accés OTP del pagador» a Pagament.</p>');
             showHistory(left,events);
-            option('invoice','Facturar a nom de l’entitat',true);
+            option('invoice','Facturar a nom de l’entitat',false);
             option('rotate','Generar un enllaç nou i invalidar l’anterior',true);
             fields([['reason','Motiu del canvi · Ús intern',12]]);
             function populate(p) {
@@ -246,6 +349,7 @@
                 if (responsible) people.append(new Option(p.name+' '+p.surname+' · '+p.email,'current'));
                 people.append(new Option('Nou responsable','new'));
                 flags.sync.prop('checked',false);
+                flags.invoice.prop('checked',false);
             }
             results.on('change',()=>{
                 const group=items.filter(x=>x.entity===results.val());
@@ -272,19 +376,21 @@
                 const p=values(false);
                 impact.empty();
                 line(impact,'Matrícula',context.course);
-                line(impact,'Ja cobrat',eur(context.paid));
+                line(impact,'Ja cobrat · es conserva la titularitat original',eur(context.paid));
                 line(impact,'Pendent',eur(context.pending));
                 line(impact,'Pagador actual',context.payer);
                 line(impact,'Nou accés OTP',p.email||'Per completar');
                 line(impact,'Responsable del pendent',p.release?'Retirar l’assumpció':p.debt?p.company||'Per completar':'Sense canvi');
-                line(impact,'Facturació',p.invoice?p.company||'Per completar':'Sense canvi');
+                line(impact,'Proposta fiscal futura',p.invoice?p.company||'Per completar':'No proposar dades fiscals de l’entitat');
                 impact.append($('<p class="small mb-0"></p>').text(p.sync?'Canvi també al directori compartit.':'Només aquesta matrícula.'));
             }
             function changed(){dirty=true;status.empty();update();}
             form.on('input change','input:not([type=search])',changed);
             populate(initial);
-            if (context.profile) ['invoice','debt'].forEach(k=>flags[k].prop('checked',!!initial[k]));
-            if (events.debt) flags.debt.prop('checked',false);
+            // Debt is never carried into a new request implicitly. Preserve the
+            // existing fiscal proposal for the same profile, not a new entity.
+            flags.debt.prop('checked',false);
+            if (context.profile && initial.invoice===true) flags.invoice.prop('checked',true);
             if (events.link) {
                 flags.rotate.prop('checked',true).prop('disabled',true);
                 left.append('<p class="small">El canvi de pagador invalidarà l’accés anterior i generarà una nova versió.</p>');
@@ -331,7 +437,7 @@
                         line(preview,'Motiu intern',res.reason);
                         line(preview,'Enllaç',p.rotate?'Invalidar l’anterior i generar-ne un de nou':(send?'Enviar una invitació sense invalidar els enllaços anteriors':'Mantenir l’enllaç'));
                         if(!res.ticket || res.blocked || (Array.isArray(res.missing) && res.missing.length)) {
-                            const names={release:'retirada de l’assumpció',renew:'cal renovar l’enllaç protegit',send_rotated:'enviament de l’enllaç renovat',create:'alta d’entitat',sync:'directori compartit',send:'enviament de correu',debt:'assumpció del pendent',rotate:'renovació de l’enllaç'};
+                            const names={debt_review:'revisió del pendent registrat',release:'retirada de l’assumpció',renew:'cal renovar l’enllaç protegit',send_rotated:'enviament de l’enllaç renovat',create:'alta d’entitat',sync:'directori compartit',send:'enviament de correu',debt:'assumpció del pendent',rotate:'renovació de l’enllaç'};
                             const missing=(Array.isArray(res.missing)?res.missing:[]).map(k=>names[k]).filter(Boolean);
                             status.text(missing.length?'Simulació. Connexions pendents de '+missing.join(', ')+'.':'Simulació. Confirmació no habilitada en aquest entorn.');
                         }

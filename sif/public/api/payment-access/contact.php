@@ -10,6 +10,7 @@ use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentAccessOtpService;
 use Prisma\Sif\Service\CoursePayerV2;
 use Prisma\Sif\Service\CoursePayerEvents;
+use Prisma\Sif\Service\CoursePayerWithdrawal;
 
 require dirname(__DIR__, 3) . '/src/autoload.php';
 header('Cache-Control: private, no-store, max-age=0');
@@ -42,11 +43,41 @@ try {
 
     $command = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
     if (!is_array($command)
-        || !in_array($command['action'] ?? null, ['READ', 'SET', 'REVOKE'], true)
+        || !in_array($command['action'] ?? null, ['READ', 'SET', 'REVOKE', 'READ_RECEIPT', 'WITHDRAW_ACCESS'], true)
         || !is_int($command['id_insc'] ?? null) || $command['id_insc'] <= 0) {
         throw SifException::validation('Invalid payer contact scope');
     }
     $id = $command['id_insc'];
+    $action = $command['action'];
+    if ($action==='READ_RECEIPT') {
+        $original=$command['command']??null;
+        if (count($command)!==3 || !CoursePayerV2::enabled() || !is_array($original)
+            || ($original['id_insc']??null)!==$id
+            || !in_array($original['action']??null,['SET','WITHDRAW_ACCESS'],true)
+            || ($original['action']==='SET' && !is_array($original['profile']??null))) throw SifException::validation('Invalid receipt scope');
+        $found=$original['action']==='WITHDRAW_ACCESS'
+            ? CoursePayerWithdrawal::hasReceipt($db,$original,(string)$actor['actor_id'])
+            : CoursePayerV2::hasReceipt($db,$original,(string)$actor['actor_id']);
+        JsonResponse::send(['ok'=>true,'result'=>['found'=>$found,'payer_receipt'=>$found?$original['request']:null]]);
+        return;
+    }
+    $managed=array_key_exists('profile',$command);
+    $withdraw=$action==='WITHDRAW_ACCESS';
+    if ($withdraw) {
+        if (!CoursePayerV2::enabled()) throw SifException::unavailable('Payer V2 unavailable');
+        if (CoursePayerWithdrawal::hasReceipt($db,$command,(string)$actor['actor_id'])) {
+            JsonResponse::send(['ok'=>true,'result'=>['payer_receipt'=>$command['request']]]);
+            return;
+        }
+        if (!CoursePayerWithdrawal::enabled()) throw SifException::unavailable('Payer withdrawal disabled');
+    }
+    // Exact replay is read-only and actor-bound. In particular a subsequent
+    // payment, contact change or disabled write provider cannot undo a receipt.
+    if ($managed && $action==='SET' && CoursePayerV2::enabled()
+        && CoursePayerV2::hasReceipt($db,$command,(string)$actor['actor_id'])) {
+        JsonResponse::send(['ok'=>true,'result'=>['payer_receipt'=>$command['request']]]);
+        return;
+    }
     $legacy = ConnectionFactory::makeLegacy($config);
     $stmt = $legacy->prepare(
         "SELECT IDPAG, TIPUS_INSC, `INSC CURS`
@@ -68,13 +99,11 @@ try {
     }
     $statement = $db->prepare(
         "SELECT UUID_AUTHORIZATION, PAYER_NAME, PAYER_EMAIL, STATUS, AUTHORIZED_BY,
-                CHANGE_REASON, CREATED_AT, REVOKED_AT, REVOKED_BY
+                CHANGE_REASON, CREATED_AT, REVOKED_AT, REVOKED_BY, IDPAG
          FROM payment_access_contact WHERE SOURCE_TYPE='CURS' AND ID_INSC=?
          ORDER BY CREATED_AT DESC, UUID_AUTHORIZATION DESC LIMIT 30"
     );
 
-    $action = $command['action'];
-    $managed=array_key_exists('profile',$command);
     if ($managed && ($action!=='SET' || !CoursePayerV2::ready())) throw SifException::unavailable('Payer V2 unavailable');
     if (!$managed && strlen($raw)>4096) throw SifException::validation('Invalid contact command');
     if ($action !== 'READ') {
@@ -108,49 +137,63 @@ try {
         $courseLock='sif:uc014:course:'.$id;
         $owned=false;
         try {
-            if ($managed) {
+            if ($managed || $withdraw) {
                 $lock->execute([$courseLock]);
                 $owned=(int)$lock->fetchColumn()===1;
                 if (!$owned) throw SifException::conflict('Payment in progress');
                 if (!$legacy->beginTransaction()) throw SifException::unavailable('WEB lock unavailable');
             }
             if (!$db->beginTransaction()) throw SifException::unavailable('Contact transaction failed');
-            if ($managed && !CoursePayerV2::prepare($db,$legacy,$command,(string)$actor['actor_id'],$idpag)) {
+            if (($managed && !CoursePayerV2::prepare($db,$legacy,$command,(string)$actor['actor_id'],$idpag))
+                || ($withdraw && !CoursePayerWithdrawal::prepare($db,$legacy,$command,(string)$actor['actor_id']))) {
                 $db->rollBack();
                 JsonResponse::send(['ok'=>true,'result'=>['payer_receipt'=>$command['request']]]);
                 return;
             }
-            $db->prepare(
+            // The managed writer uses the same transaction for the contact,
+            // OTP challenges, debt/link events and idempotent receipt.
+            $revoked=$db->prepare(
                 "UPDATE payment_access_contact SET STATUS='REVOKED',
                    REVOKED_AT=UTC_TIMESTAMP(6), REVOKED_BY=?
-                 WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND STATUS='ACTIVE'"
-            )->execute([(string) $actor['actor_id'], $id]);
-            $db->prepare(
+                 WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND STATUS='ACTIVE'".
+                ($withdraw?' AND IDPAG=? AND UUID_AUTHORIZATION=?':'')
+            );
+            $revocationArgs=[(string)$actor['actor_id'],$id];
+            if ($withdraw) array_push($revocationArgs,$command['order'],$command['expected']);
+            if (!$revoked||!$revoked->execute($revocationArgs)||($withdraw&&$revoked->rowCount()!==1))
+                throw SifException::unavailable('Contact revocation failed');
+            $invalidated=$db->prepare(
                 "UPDATE payment_access_challenge
                  SET STATUS='INVALIDATED', INVALIDATED_AT=UTC_TIMESTAMP(6)
                  WHERE SOURCE_TYPE='CURS' AND ID_INSC=?
                    AND STATUS IN ('PREPARING','SENDING','SENT')"
-            )->execute([$id]);
-            $uuid = null;
+            );
+            if (!$invalidated||!$invalidated->execute([$id])) throw SifException::unavailable('Challenge invalidation failed');
+            $uuid = $withdraw ? $command['expected'] : null;
             if ($action === 'SET') {
                 $uuid = (new UuidGenerator())->generate();
-                $db->prepare(
+                $insert=$db->prepare(
                     "INSERT INTO payment_access_contact
                      (UUID_AUTHORIZATION,SOURCE_TYPE,ID_INSC,IDPAG,PAYER_NAME,PAYER_EMAIL,
                       EMAIL_SHA256,AUTHORIZED_BY,CHANGE_REASON,STATUS)
                      VALUES (?, 'CURS', ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')"
-                )->execute([$uuid, $id, $idpag, $payerName, $email,
-                    hash('sha256', $email), (string) $actor['actor_id'], $reason]);
+                );
+                if (!$insert||!$insert->execute([$uuid, $id, $idpag, $payerName, $email,
+                    hash('sha256', $email), (string) $actor['actor_id'], $reason])||$insert->rowCount()!==1)
+                    throw SifException::unavailable('Contact insertion failed');
             }
-            $db->prepare(
+            $audit=$db->prepare(
                 'INSERT INTO payment_access_audit
                  (EVENT_CODE,SOURCE_TYPE,ID_INSC,IDPAG,UUID_AUTHORIZATION,ACTOR_TYPE,ACTOR_ID,RECIPIENT_SHA256)
                  VALUES (?, \'CURS\', ?, ?, ?, \'SECRETARIA\', ?, ?)'
-            )->execute([$action === 'SET' ? 'CONTACT_CHANGED' : 'CONTACT_REVOKED',
+            );
+            if (!$audit||!$audit->execute([$action === 'SET' ? 'CONTACT_CHANGED' : 'CONTACT_REVOKED',
                 $id, $idpag, $uuid, (string) $actor['actor_id'],
-                $email === null ? null : hash('sha256', $email)]);
+                $email === null ? null : hash('sha256', $email)])||$audit->rowCount()!==1)
+                throw SifException::unavailable('Contact audit failed');
             if ($managed) CoursePayerV2::record($db,$command,(string)$actor['actor_id'],$uuid);
-            if (!$managed && CoursePayerEvents::enabled()) {
+            if ($withdraw) CoursePayerWithdrawal::record($db,$command,(string)$actor['actor_id']);
+            if (!$managed && !$withdraw && CoursePayerEvents::enabled()) {
                 CoursePayerEvents::revoke($db,$id,$idpag,(string)$actor['actor_id'],$reason);
             }
             if (!$db->commit()) throw SifException::unavailable('Unknown payer outcome');
@@ -159,29 +202,50 @@ try {
             throw $error;
         } finally {
             try {
-                if ($managed && $legacy->inTransaction()) $legacy->rollBack();
+                if (($managed || $withdraw) && $legacy->inTransaction()) $legacy->rollBack();
             } finally {
-                if ($owned) $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$courseLock]);
-                $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+                try { if ($owned) $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$courseLock]); }
+                finally { $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]); }
             }
         }
     }
-    if ($managed) {
+    if ($managed || $withdraw) {
         JsonResponse::send(['ok'=>true,'result'=>['payer_receipt'=>$command['request']]]);
         return;
     }
-    $statement->execute([$id]);
-    $contactHistory = $statement->fetchAll(PDO::FETCH_ASSOC);
-    $extra=[];
-    if ($action==='READ' && ($command['payer_v2']??null)===true && CoursePayerV2::enabled()) {
-        $extra=['events'=>CoursePayerEvents::summary($db,$id,$idpag),'payer_v2_ready'=>CoursePayerV2::ready(),'capabilities'=>CoursePayerV2::capabilities()];
-        foreach ($contactHistory as $contact) {
-            if ($contact['STATUS']==='ACTIVE') {
-                $extra['delivery']=CoursePayerV2::deliveryState($db,$id,$idpag,$contact['UUID_AUTHORIZATION']);
-                $extra['payer_profile']=CoursePayerV2::profile($db,$id,$idpag,$contact['UUID_AUTHORIZATION']);
+    $v2read=$action==='READ' && ($command['payer_v2']??null)===true && CoursePayerV2::enabled();
+    $readLock='prisma:payment-otp:'.$id;
+    $readOwned=false;
+    try {
+        if ($v2read) {
+            $lock=$db->prepare('SELECT GET_LOCK(?, 3)');
+            if (!$lock||!$lock->execute([$readLock])||(int)$lock->fetchColumn()!==1)
+                throw SifException::conflict('Contact update is busy');
+            $readOwned=true;
+        }
+        if (!$statement->execute([$id])) throw SifException::unavailable('Contact history unavailable');
+        $contactHistory = $statement->fetchAll(PDO::FETCH_ASSOC);
+        $extra=[];
+        if ($v2read) {
+            $extra=['events'=>CoursePayerEvents::summary($db,$id,$idpag),'receipts'=>CoursePayerV2::receiptHistory($db,$id,$idpag),
+                'payer_v2_ready'=>CoursePayerV2::ready(),'capabilities'=>CoursePayerV2::capabilities()];
+            $withdrawalStorage=CoursePayerWithdrawal::available($db);
+            $extra['withdrawal_ready']=$withdrawalStorage && CoursePayerWithdrawal::enabled();
+            if ($withdrawalStorage) $extra['withdrawals']=CoursePayerWithdrawal::history($db,$id,$idpag);
+            foreach ($contactHistory as $contact) {
+                if ($contact['STATUS']==='ACTIVE') {
+                    if ((int)$contact['IDPAG']!==$idpag || isset($extra['delivery']))
+                        throw SifException::conflict('Payer scope changed');
+                    $extra['delivery']=CoursePayerV2::deliveryState($db,$id,$idpag,$contact['UUID_AUTHORIZATION']);
+                    $extra['payer_profile']=CoursePayerV2::profile($db,$id,$idpag,$contact['UUID_AUTHORIZATION']);
+                }
             }
         }
+    } finally {
+        if ($readOwned) $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$readLock]);
     }
+    if (!$v2read) foreach ($contactHistory as &$contact) { unset($contact['IDPAG']); }
+    unset($contact);
     // Each code request freezes the *actual planned recipient*; later contact
     // changes never rewrite old snapshots. SMTP_ACCEPTED is not inbox delivery.
     $deliveries = $db->prepare(
