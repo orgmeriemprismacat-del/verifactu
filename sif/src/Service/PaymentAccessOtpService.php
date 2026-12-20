@@ -198,9 +198,14 @@ final class PaymentAccessOtpService
                 'email_hash'=>hash('sha256',$email)];
         }
 
+        $fields = 'ID, IDPAG, NOM, COGNOMS, DNI, CORREU, `INSC CURS`, TIPUS_INSC, A_PAGAR, PAGAMENT';
+        if (getenv('SIF_ENV') === 'development') {
+            // DEV can have either schema. Read the epoch together with the recipient
+            // and enforce it even after disabling the identity writer.
+            $fields = '*';
+        }
         $read = $this->legacy->prepare(
-            "SELECT ID, IDPAG, NOM, COGNOMS, DNI, CORREU, `INSC CURS`, TIPUS_INSC, A_PAGAR, PAGAMENT
-             FROM inscripcions WHERE ID = ? AND IDPAG = ? LIMIT 2"
+            "SELECT $fields FROM inscripcions WHERE ID = ? AND IDPAG = ? LIMIT 2"
         );
         $read->execute([$claims['id_insc'], $claims['idpag']]);
         $rows = $read->fetchAll(PDO::FETCH_ASSOC);
@@ -244,7 +249,19 @@ final class PaymentAccessOtpService
         if (count($overrides) > 1) {
             throw new \RuntimeException('PAYMENT_OTP_CONTACT_AMBIGUOUS', 409);
         }
+        if (!array_key_exists('PAY_IDENTITY_EPOCH', $insc)
+            && getenv('SIF_ENV') === 'development'
+            && getenv('INTRA_STUDENT_LINKED_IDENTITY_DEV') === '1') {
+            throw new \RuntimeException('PAYMENT_OTP_IDENTITY_SCHEMA_UNAVAILABLE', 503);
+        }
+        $epoch = (string) ($insc['PAY_IDENTITY_EPOCH'] ?? '0');
+        if (!preg_match('/^(0|[1-9][0-9]*)$/D', $epoch)) {
+            throw new \RuntimeException('PAYMENT_OTP_IDENTITY_SCHEMA_UNAVAILABLE', 503);
+        }
         if ($overrides === []) {
+            if ($epoch !== '0') {
+                throw new \RuntimeException('PAYMENT_OTP_CONTACT_REAUTHORIZATION_REQUIRED', 403);
+            }
             // A revoked/moved Secretary authorization must not silently
             // restore the academic email. Check ALL previous contacts for
             // this source/IDPAG, even if their ID_INSC is inconsistent.
@@ -280,7 +297,7 @@ final class PaymentAccessOtpService
         return [
             'source' => $source, 'uuid' => $uuid, 'kind' => $kind, 'name' => $name,
             'email' => $email, 'email_hash' => hash('sha256', $email),
-            'document' => $document, 'invitation_seq' => $version,
+            'document' => $document, 'invitation_seq' => $version, 'identity_epoch' => $epoch,
         ];
     }
 
@@ -415,6 +432,7 @@ final class PaymentAccessOtpService
             'idpag' => $claims['idpag'], 'id_insc' => $claims['id_insc'],
             'source' => $claims['source'],
             'invitation_seq' => $contact['invitation_seq']??null,
+            'identity_epoch' => $contact['identity_epoch']??'0',
         ];
         session_write_close();
         $this->diagnosticStage = 'RATE_AND_CHALLENGE';
@@ -432,6 +450,7 @@ final class PaymentAccessOtpService
             if ($fresh['source'] !== $contact['source']
                 || $fresh['uuid'] !== $contact['uuid']
                 || $fresh['email_hash'] !== $contact['email_hash']
+                || ($fresh['identity_epoch']??'0') !== ($contact['identity_epoch']??'0')
                 || ($fresh['invitation_seq']??null) !== ($contact['invitation_seq']??null)) {
                 throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED',403);
             }
@@ -487,6 +506,7 @@ final class PaymentAccessOtpService
             if ($fresh['source'] !== $contact['source']
                 || $fresh['uuid'] !== $contact['uuid']
                 || $fresh['email_hash'] !== $contact['email_hash']
+                || ($fresh['identity_epoch']??'0') !== ($contact['identity_epoch']??'0')
                 || ($fresh['invitation_seq']??null) !== ($contact['invitation_seq']??null)) {
                 throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED',403);
             }
@@ -526,6 +546,7 @@ final class PaymentAccessOtpService
             if ($fresh['source'] !== $contact['source']
                 || $fresh['uuid'] !== $contact['uuid']
                 || $fresh['email_hash'] !== $contact['email_hash']
+                || ($fresh['identity_epoch']??'0') !== ($contact['identity_epoch']??'0')
                 || ($fresh['invitation_seq']??null) !== ($contact['invitation_seq']??null)) {
                 throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED', 403);
             }
@@ -611,6 +632,7 @@ final class PaymentAccessOtpService
                 || ($current['idpag'] ?? null) !== $claims['idpag']
                 || ($current['id_insc'] ?? null) !== $claims['id_insc']
                 || ($current['source'] ?? 'CURS') !== $claims['source']
+                || ($current['identity_epoch']??'0') !== ($contact['identity_epoch']??'0')
                 || ($current['invitation_seq']??null)!==($contact['invitation_seq']??null)) {
                 session_write_close();
                 throw new \RuntimeException('PAYMENT_OTP_SESSION_REQUIRED', 403);
@@ -644,7 +666,8 @@ final class PaymentAccessOtpService
                 throw new \RuntimeException('PAYMENT_OTP_CODE_EXPIRED', 403);
             }
             $contact = $this->contact($claims);
-            if ($contact['source'] !== $claims['source'] || ($current['invitation_seq']??null)!==($contact['invitation_seq']??null)) {
+            if ($contact['source'] !== $claims['source'] || ($current['identity_epoch']??'0') !== ($contact['identity_epoch']??'0')
+                || ($current['invitation_seq']??null)!==($contact['invitation_seq']??null)) {
                 throw new \RuntimeException('PAYMENT_OTP_SCOPE_CHANGED', 403);
             }
             if ((string) ($row['UUID_AUTHORIZATION'] ?? '') !== $contact['uuid']
@@ -691,6 +714,7 @@ final class PaymentAccessOtpService
                 'source' => $claims['source'],
                 'contact_uuid' => $contact['uuid'],
                 'invitation_seq' => $contact['invitation_seq']??null,
+                'identity_epoch' => $contact['identity_epoch']??'0',
                 'email_hash' => $contact['email_hash'],
                 'verified_until' => min(time() + self::GRANT_TTL, $claims['expires_at']),
             ];
@@ -712,6 +736,7 @@ final class PaymentAccessOtpService
             && ($state['idpag'] ?? null) === $claims['idpag']
             && ($state['id_insc'] ?? null) === $claims['id_insc']
             && ($state['source'] ?? 'CURS') === $claims['source']
+            && ($state['identity_epoch']??'0') === ($contact['identity_epoch']??'0')
             && ($state['invitation_seq']??null)===($contact['invitation_seq']??null)
             && is_string($state['contact_uuid'] ?? null)
             && hash_equals($state['contact_uuid'], $contact['uuid'])

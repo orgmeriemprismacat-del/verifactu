@@ -63,12 +63,29 @@ final class IntranetStudentPersonalEditor
         return $value;
     }
 
-    private static function identitySafe(): string
+    private static function linkedIdentityEnabled(): bool
     {
-        return "(i.TIPUS_INSC='I' AND i.`INSC CURS` IN ('0','1') AND i.GENERAT=0
-            AND TRIM(COALESCE(i.IDPAG,'')) IN ('','0')
+        foreach (['INTRA_STUDENT_LINKED_IDENTITY_DEV', 'SIF_PAYMENT_ACCESS_OTP_ENABLED',
+            'SIF_PAYMENT_LINK_REVOCATION_ENABLED', 'SIF_REDSYS_COURSE_CUTOVER_ENABLED',
+            'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED'] as $flag) {
+            if (getenv($flag) !== '1') return false;
+        }
+        return self::identityEnabled();
+    }
+
+    private static function identitySafe(string $uniqueOrder): string
+    {
+        $unlinked = "(TRIM(COALESCE(i.IDPAG,'')) IN ('','0')
             AND TRIM(COALESCE(i.PAGAMENT,'')) REGEXP '^$|^0+([.]0+)?$'
-            AND TRIM(COALESCE(i.FACTURA_RELACIONADA,'')) IN ('','0')
+            AND TRIM(COALESCE(i.FACTURA_RELACIONADA,'')) IN ('','0'))";
+        $paymentScope = $unlinked;
+        if (self::linkedIdentityEnabled()) {
+            $paymentScope = "($unlinked OR (i.IDPAG>0 AND $uniqueOrder
+                AND TRIM(COALESCE(i.TIPUS_DESC,'')) NOT IN ('0','4','5','6','7','8')
+                AND TRIM(COALESCE(i.USOC_PAYMENT_MODEL,''))=''))";
+        }
+        return "(i.TIPUS_INSC='I' AND i.`INSC CURS` IN ('0','1') AND i.GENERAT=0
+            AND $paymentScope
             AND TRIM(COALESCE(i.`OBS CERT`,''))=''
             AND TRIM(COALESCE(i.CERTIFICAT,''))=''
             AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=i.ID))";
@@ -160,7 +177,8 @@ final class IntranetStudentPersonalEditor
         $columns = array_map(static fn (array $f): string => 'i.' . chr(96) . $f[0] . chr(96), self::fields($scope));
         if ($scope === 'payment') $columns[] = 'CASE WHEN '.self::paymentAgreementSafe().' THEN 1 ELSE 0 END';
         if (isset(self::fields($scope)['dni'])) {
-            $columns[] = 'CASE WHEN '.self::identitySafe().' THEN 1 ELSE 0 END';
+            $columns[] = 'CASE WHEN '.self::identitySafe('NOT EXISTS (SELECT 1 FROM inscripcions sibling_pay
+                WHERE sibling_pay.IDPAG=i.IDPAG AND sibling_pay.ID<>i.ID)').' THEN 1 ELSE 0 END';
             $columns[] = 'CASE WHEN NOT EXISTS (SELECT 1 FROM inscripcions sibling WHERE sibling.DNI=i.DNI AND sibling.ID<>i.ID)
                 AND NOT EXISTS (SELECT 1 FROM aobservacions note WHERE note.dni=i.DNI) THEN 1 ELSE 0 END';
         }
@@ -200,7 +218,12 @@ final class IntranetStudentPersonalEditor
         $join = $scope === 'general' ? self::latestJoin() : '';
         $joinParams = [];
         if (isset($audit['dni']) || isset($audit['correu'])) {
-            $conditions[] = self::identitySafe();
+            if (self::linkedIdentityEnabled()) {
+                $join .= ' LEFT JOIN inscripcions sibling_pay ON sibling_pay.IDPAG=i.IDPAG AND sibling_pay.ID<>i.ID';
+                // Commit the academic correction and invalidate OTP in the same WEB update.
+                $sets[] = 'i.PAY_IDENTITY_EPOCH = i.PAY_IDENTITY_EPOCH + CASE WHEN i.IDPAG>0 THEN 1 ELSE 0 END';
+            }
+            $conditions[] = self::identitySafe('sibling_pay.ID IS NULL');
         }
         if (isset($audit['dni'])) {
             $join .= ' LEFT JOIN inscripcions linked ON linked.ID<>i.ID AND (linked.DNI=i.DNI OR linked.DNI=?)';
@@ -213,7 +236,7 @@ final class IntranetStudentPersonalEditor
             . ' SET ' . implode(', ', $sets) . ' WHERE i.ID = ? AND BINARY i.DNI = BINARY ?'
             . ($scope === 'general' ? ' AND newer.ID IS NULL' : '')
             . ' AND ' . implode(' AND ', $conditions);
-        return ['sql' => $sql, 'types' => str_repeat('s', count($joinParams) + count($sets)) . 'is' . str_repeat('s', count($oldValues)),
+        return ['sql' => $sql, 'types' => str_repeat('s', count($joinParams) + count($newValues)) . 'is' . str_repeat('s', count($oldValues)),
             'params' => array_merge($joinParams, $newValues, [$id, $dni], $oldValues), 'audit'=>$audit];
     }
 

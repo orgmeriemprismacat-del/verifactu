@@ -127,6 +127,17 @@ $check(str_contains($general['sql'],'newer.ID IS NULL') && str_contains($general
     'General profile requires latest enrollment and rejects duplicate documents');
 $check(substr_count(file_get_contents(dirname(__DIR__).'/app/IntranetStudentPersonalEditor.php'),
     'private static function supported(')===1, 'Editor has one implementation');
+foreach (['INTRA_STUDENT_LINKED_IDENTITY_DEV', 'SIF_PAYMENT_ACCESS_OTP_ENABLED',
+    'SIF_PAYMENT_LINK_REVOCATION_ENABLED','SIF_REDSYS_COURSE_CUTOVER_ENABLED',
+    'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED'] as $flag) putenv($flag.'=1');
+$linked = $plan('enrollment',['correu'=>['old'=>null,'value'=>'persona@example.test']]);
+$check(str_contains($linked['sql'],'sibling_pay.ID IS NULL')
+    && str_contains($linked['sql'],'i.PAY_IDENTITY_EPOCH = i.PAY_IDENTITY_EPOCH + CASE')
+    && $linked['types']==='siss' && $linked['params']===['persona@example.test',42,'TEST-1',null],
+    'Linked identity update binds the existing order and changes the epoch in the same statement');
+putenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0');
+$check(!str_contains($plan('enrollment',['correu'=>['old'=>null,'value'=>'persona@example.test']])['sql'],
+    'PAY_IDENTITY_EPOCH'), 'Linked edits require confirmed legacy drain');
 putenv('INTRA_STUDENT_IDENTITY_DEV=0');
 $reject('enrollment',['dni'=>['old'=>'TEST-1','value'=>'12345678Z']]);
 echo 'STUDENT_PERSONAL_EDITOR: ' . $checks . ' PASS (validation and SQL plan; no DB)' . PHP_EOL;

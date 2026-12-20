@@ -573,7 +573,7 @@
         personalEditor = context;
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment').hide();
         section.append('<div id="prisma-personal-editor-actions" class="w-100 p-2 text-start">'
-            + (scope === 'payment' ? '<p class="small text-muted mb-2">Edita les observacions i les dades de reclamació de la matrícula seleccionada. La modalitat de pagament i l’històric de fraccions estan protegits, igual que els imports, la data de pagament i les factures.</p>' : '<p class="small text-muted mb-2">Els canvis s’apliquen a la matrícula seleccionada. El DNI i el correu acadèmic es poden corregir en matrícules individuals sense vincles de pagament ni certificats.</p>')
+            + (scope === 'payment' ? '<p class="small text-muted mb-2">Edita les observacions i les dades de reclamació de la matrícula seleccionada. La modalitat de pagament i l’històric de fraccions estan protegits, igual que els imports, la data de pagament i les factures.</p>' : '<p class="small text-muted mb-2">Els canvis s’apliquen a la matrícula seleccionada. En les matrícules vinculades a PAY, corregir el DNI o el correu acadèmic invalida les verificacions OTP anteriors.</p>')
             + '<p id="prisma-personal-editor-status" role="status" aria-live="polite" class="small mb-2"></p>'
             + '<button id="prisma-personal-save" type="button" class="btn btn-primary me-2" disabled>Desa</button>'
             + '<button id="prisma-personal-cancel" type="button" class="btn btn-secondary">Cancel·la</button></div>');

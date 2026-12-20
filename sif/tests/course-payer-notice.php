@@ -48,6 +48,18 @@ $web->exec("CREATE TABLE inscripcions(ID INTEGER,IDPAG INTEGER,TIPUS_INSC,`INSC 
 $otp=new PaymentAccessOtpService($db,$web,[]);
 $student=fn()=>$otp->noticeInvitation(8,9,hash('sha256','student@example.org'));
 noticeCheck($student()===null);
+$web->exec('ALTER TABLE inscripcions ADD COLUMN PAY_IDENTITY_EPOCH INTEGER NOT NULL DEFAULT 0');
+$web->exec('UPDATE inscripcions SET PAY_IDENTITY_EPOCH=1 WHERE ID=8');
+noticeRejected($student,'PAYMENT_OTP_CONTACT_REAUTHORIZATION_REQUIRED');
+$match = new ReflectionMethod(PaymentAccessOtpService::class, 'grantMatches');
+$claims = ['source'=>'CURS', 'id_insc'=>8, 'idpag'=>9];
+$grant = $claims + ['verified_until'=>time()+60, 'contact_uuid'=>'auth1',
+    'email_hash'=>hash('sha256','payer@example.org')];
+$contact = ['uuid'=>'auth1', 'email_hash'=>$grant['email_hash']];
+noticeCheck($match->invoke($otp,$grant,$claims,$contact)===true);
+noticeCheck($match->invoke($otp,$grant,$claims,$contact+['identity_epoch'=>'1'])===false);
+noticeCheck($match->invoke($otp,$grant+['identity_epoch'=>'1'],$claims,$contact+['identity_epoch'=>'1'])===true);
+noticeCheck($match->invoke($otp,$grant+['identity_epoch'=>'1'],$claims,$contact+['identity_epoch'=>'2'])===false);
 $db->prepare("INSERT INTO payment_access_contact VALUES('CURS',8,9,'ACTIVE','auth1','Centre','payer@example.org',?)")
    ->execute([hash('sha256','payer@example.org')]);
 noticeRejected($student,'PAYMENT_NOTICE_RECIPIENT_CHANGED');
