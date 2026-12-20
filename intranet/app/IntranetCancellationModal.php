@@ -105,8 +105,8 @@ final class IntranetCancellationModal
         $price = self::cents($p['A_PAGAR'] ?? null);
         $due = $paid === null || $price === null ? null : max(0,$price-$paid);
         $choices = $paid === null ? [] : ($paid === 0 ? ['NO_PAYMENT'=>'Sense pagament'] : [
-            'KEEP'=>'Conservar els diners a la inscripció (amb acord)','REFUND_TOTAL'=>'Autoritzar devolució total',
-            'REFUND_PARTIAL'=>'Autoritzar devolució parcial','REVIEW'=>'Decidir més endavant']);
+            'KEEP'=>'Conservar els diners a la inscripció (amb acord)','REFUND_TOTAL'=>'Sol·licitar devolució total',
+            'REFUND_PARTIAL'=>'Sol·licitar devolució parcial','REVIEW'=>'Decidir més endavant']);
         $metrics = ['Any'=>$e['ANY'] ?? '', 'Mes'=>$e['MES'] ?? '', 'Curs'=>$e['CURS'] ?? '',
             'A pagar'=>self::money($price),'Pagat'=>self::money($paid),'Pendent'=>self::money($due)];
         $out = '<section class="pr-baixa" data-paid="'.($paid ?? '').'"><h3>'.self::h($e['course']['TITOL'] ?? $e['CURS'] ?? '').'</h3>'
@@ -118,7 +118,7 @@ final class IntranetCancellationModal
         if (!empty($p['FACTURA_RELACIONADA'])) {
             $out .= '<p>Referència WEB · '.self::h($p['FACTURA_RELACIONADA']).'. Cal verificar la cobertura al SIF. La preparació no emet cap rectificativa.</p>';
         }
-        if ($due) $out .= '<p>Cal revisar el deute pendent de '.self::money($due).', les fraccions i els enllaços de pagament. La baixa no l’anul·la automàticament.</p>';
+        if ($due) $out .= '<p>Pendent segons WEB: '.self::money($due).'. Cal verificar el deute exigible, les fraccions i els enllaços de pagament. La baixa no extingeix deutes acreditats.</p>';
         if (!empty($e['OBSERVACIONS'])) $out .= '<details><summary>Observacions actuals</summary>'.self::h($e['OBSERVACIONS']).'</details>';
         $out .= '<fieldset'.($active?'':' disabled').'><legend>Dades de la baixa</legend>
             <label for="prisma-cancellation-reason">Motiu de baixa *</label>
@@ -135,7 +135,7 @@ final class IntranetCancellationModal
         }
         $out .= '<p role="status" data-info></p><p data-refund-limit class="small" hidden></p><label for="prisma-cancellation-observations">Observacions internes</label>
             <textarea id="prisma-cancellation-observations" class="form-control" rows="2" maxlength="1500" aria-describedby="prisma-cancellation-agreement"></textarea>
-            <p id="prisma-cancellation-agreement" class="small" hidden>Si es conserven diners, indica l’acord, les condicions i la referència de l’evidència. Les observacions no substitueixen la validació autoritzada de Gestió ni la revisió fiscal.</p>
+            <p id="prisma-cancellation-agreement" class="small" hidden>Si es conserven diners, indica l’acord, les condicions i la referència de l’evidència. Les observacions no substitueixen l’autorització econòmica segons els permisos de l’apartat ni la revisió fiscal.</p>
             <label><input type="checkbox" id="prisma-cancellation-notify"> No enviar correu a l’alumne/a</label>
             <p class="small">Es mantenen els avisos a Resguard i Inscripcions. L’avís a tutoria segueix les condicions habituals.</p></fieldset>';
         if ($active) {

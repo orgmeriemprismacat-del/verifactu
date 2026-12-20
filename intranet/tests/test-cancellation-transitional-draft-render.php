@@ -44,7 +44,10 @@ foreach ([15=>true,16=>false] as $days=>$expected) {
 $partial=$fixture;
 $partial['projection']['PAGAMENT']='30.00';
 $partialHtml=IntranetEnrollmentAcademicReader::renderCancellationContext(123,$partial,'','');
-check(str_contains($partialHtml,'deute pendent de 60,00 €'),'Pending amount is explicit, not cancelled');
+check(str_contains($partialHtml,'Pendent segons WEB: 60,00 €'),'WEB difference displayed without asserting debt');
+check(str_contains($partialHtml,'verificar el deute exigible') && str_contains($partialHtml,'no extingeix deutes acreditats'),'Debt requires independent evidence');
+check(!str_contains($partialHtml,'Autoritzar devolució') && str_contains($partialHtml,'Sol·licitar devolució total') && str_contains($partialHtml,'Sol·licitar devolució parcial'),'Draft is not economic authorization');
+check(str_contains($partialHtml,'permisos de l’apartat'),'No department-based authorization claim');
 check(str_contains($partialHtml,'data-refund-limit'),'Partial amount guidance');
 foreach (['0.00',null,'invalid'] as $amount) {
     $f=$fixture;
