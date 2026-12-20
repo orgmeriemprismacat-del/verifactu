@@ -31,6 +31,9 @@ $db->beginTransaction();
 payerDenied(fn()=>Events::debt($db,$cmd,'other-actor','auth1'));
 payerDenied(fn()=>Events::debt($db,$cmd,'actor','wrong-auth'));
 payerDenied(fn()=>Events::debt($db,['id_insc'=>99]+$cmd,'actor','auth1'));
+$db->exec("INSERT INTO payment_access_contact VALUES('CURS',8,99,'ACTIVE','other','other')");
+payerDenied(fn()=>Events::debt($db,$cmd,'actor','auth1'));
+$db->exec("DELETE FROM payment_access_contact WHERE UUID_AUTHORIZATION='other'");
 payerAssert(Events::latest($db,9,'DEBT')===null);
 Events::debt($db,$cmd,'actor','auth1');
 payerAssert(Events::latest($db,9,'DEBT')['evidence_ref']===null);
@@ -48,6 +51,8 @@ payerDenied(fn()=>Events::admit($db,10,$first));
 $db->beginTransaction();
 $cmd['request']=str_repeat('b',32);
 $cmd['profile']['company']='Second';
+$cmd['pending']=5000;
+$cmd['paid']=5000;
 $db->exec("UPDATE payment_access_contact SET UUID_AUTHORIZATION='auth2'");
 Events::debt($db,$cmd,'actor','auth2',$ok);
 Events::rotate($db,$cmd,'actor','auth2');
@@ -94,7 +99,21 @@ try { $check->invoke($otp,$claims,'auth2'); throw new LogicException('Expired in
 catch (RuntimeException $error) { payerAssert($error->getCode()===403); }
 Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,9,$third);
 $check->invoke($otp,$claims,'auth2');
+$summary=Events::summary($db,8,9);
+payerAssert($summary['debt']['company']==='Second' && $summary['debt_pending_cents']===5000);
+$debts=array_values(array_filter($summary['history'],static fn($r)=>$r['kind']==='DEBT'));
+payerAssert($debts[0]['entity']['company']==='Second' && $debts[1]['entity']['company']==='Centre');
+payerAssert($debts[0]['request_key']===str_repeat('b',32) && !isset($debts[0]['evidence_ref']));
+$db->beginTransaction();
+payerDenied(fn()=>Events::debt($db,['pending'=>6000,'request'=>str_repeat('e',32)]+$cmd,'actor','auth2'));
+$db->rollBack();
+// A failed replacement with an explicit optional mandate is atomic.
+$db->beginTransaction();
+$db->exec("UPDATE payment_access_contact SET UUID_AUTHORIZATION='auth3'");
+payerDenied(fn()=>Events::debt($db,['request'=>str_repeat('e',32)]+$cmd,'actor','auth3',static fn()=>[]));
+$db->rollBack();
 payerAssert(Events::summary($db,8,9)['debt']['company']==='Second');
+payerAssert(Events::admit($db,9,$third)==='auth2');
 $db->beginTransaction();
 $cmd['profile']['release']=true;
 $cmd['profile']['debt']=false;
@@ -104,7 +123,7 @@ Events::revoke($db,8,9,'actor','reason');
 $db->commit();
 payerDenied(fn()=>Events::admit($db,9,$third));
 $state=Events::summary($db,8,9);
-payerAssert($state['debt']===null && array_column($state['history'],'operation')===['REVOKE','RELEASE','ROTATE','ROTATE','REPLACE','ROTATE','ASSIGN']);
+payerAssert($state['debt']===null && $state['history'][1]['entity']['company']==='Second' && array_column($state['history'],'operation')===['REVOKE','RELEASE','ROTATE','ROTATE','REPLACE','ROTATE','ASSIGN']);
 // Disabling rotation must not resurrect a revoked link.
 putenv('SIF_PAYER_ROTATE_DEV=0');
 try {
@@ -124,6 +143,8 @@ putenv('SIF_PAYER_EVENTS_DEV=0');
 try {
     payerAssert(!Events::enabled() && Events::enforce($db));
     payerAssert(Events::latest($db,9,'LINK')['operation']==='REVOKE');
+    payerAssert(Events::latest($db,9,'DEBT')['operation']==='RELEASE');
+    payerAssert(Events::summary($db,8,9)['history'][1]['operation']==='RELEASE');
     payerDenied(fn()=>Events::admit($db,9,$third));
     payerDenied(fn()=>Events::admit($db,9,'legacy'));
     payerDenied(fn()=>$check->invoke($otp,$claims,'auth2'));
@@ -131,4 +152,16 @@ try {
 } finally {
     putenv('SIF_PAYER_EVENTS_DEV=1');
 }
+// A new scope can be assigned without an extra mandate; OTP revocation
+// must not implicitly release that responsibility.
+$db->exec("INSERT INTO payment_access_contact VALUES('CURS',18,19,'ACTIVE','auth19','actor')");
+$other=['id_insc'=>18,'order'=>19,'request'=>str_repeat('f',32),'profile'=>['entity'=>'5','company'=>'Centre','nif'=>'TEST','debt'=>true]]+$cmd;
+$db->beginTransaction();
+Events::debt($db,$other,'actor','auth19');
+Events::rotate($db,$other,'actor','auth19');
+Events::revoke($db,18,19,'actor','OTP withdrawn');
+$db->commit();
+payerAssert(Events::summary($db,18,19)['debt']['company']==='Centre');
+payerAssert(Events::summary($db,18,19)['link']==='REVOKE');
+payerAssert(Events::summary($db,8,9)['debt']===null);
 echo "PASS administrative debt without extra mandate, optional mandate, rotation, scope, rollback and revocation\n";

@@ -31,30 +31,55 @@ final class CoursePayerEvents
 
     public static function latest(PDO $db,int $order,string $kind): ?array
     {
-        if (!self::enabled() && ($kind!=='LINK'||!self::enforce($db))) return null;
+        if (!self::enabled() && !self::enforce($db)) return null;
         return self::query($db,'SELECT * FROM course_payer_event WHERE idpag=? AND kind=? ORDER BY seq DESC LIMIT 1',
             [$order,$kind])->fetch(PDO::FETCH_ASSOC)?:null;
     }
 
     public static function summary(PDO $db,int $id,int $order): array
     {
-        if (!self::enabled()) return [];
-        $out=['history'=>[],'debt'=>null,'link'=>null];
+        if (!self::enabled() && !self::enforce($db)) return [];
+        $out=['history'=>[],'debt'=>null,'link'=>null,'link_authorization_uuid'=>null,'debt_pending_cents'=>null];
         foreach (['DEBT','LINK'] as $kind) {
             $r=self::latest($db,$order,$kind);
             if (!$r) continue;
             if ((int)$r['enrollment_id']!==$id) throw SifException::conflict('Payer scope changed');
-            if ($kind==='LINK') $out['link']=$r['operation'];
-            elseif ($r['operation']!=='RELEASE') $out['debt']=json_decode($r['entity_json'],true,5,JSON_THROW_ON_ERROR);
+            if ($kind==='LINK') {
+                $out['link']=$r['operation'];
+                $out['link_authorization_uuid']=$r['authorization_uuid'];
+            }
+            elseif ($r['operation']!=='RELEASE') {
+                $out['debt']=self::entity($r);
+                $out['debt_pending_cents']=(int)$r['pending_cents'];
+            }
         }
-        $out['history']=self::query($db,'SELECT operation,created_at,actor,reason,pending_cents FROM course_payer_event
-            WHERE enrollment_id=? AND idpag=? ORDER BY seq DESC LIMIT 20',[$id,$order])->fetchAll(PDO::FETCH_ASSOC);
+        $rows=self::query($db,'SELECT seq,kind,operation,created_at,actor,reason,pending_cents,request_key,entity_json
+            FROM course_payer_event WHERE enrollment_id=? AND idpag=? ORDER BY seq DESC LIMIT 20',[$id,$order])->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as $r) {
+            $r['entity']=$r['kind']==='DEBT'?self::entity($r):null;
+            unset($r['entity_json']);
+            $out['history'][]=$r;
+        }
         return $out;
+    }
+
+    private static function entity(array $row):array
+    {
+        $entity=json_decode($row['entity_json'],true,5,JSON_THROW_ON_ERROR);
+        if (!is_array($entity)||!is_string($entity['company']??null)||trim($entity['company'])===''
+            ||!is_string($entity['nif']??null)||trim($entity['nif'])===''
+            ||!is_string($entity['entity']??null)) throw SifException::conflict('Invalid debt journal');
+        return array_intersect_key($entity,array_flip(['entity','company','nif']));
     }
 
     private static function append(PDO $db,array $cmd,string $actor,string $uuid,string $kind,string $op,?array $entity,?string $ref):void
     {
-        if (!self::enabled()||!$db->inTransaction()||trim($actor)===''||trim($cmd['reason'])===''||$cmd['pending']<=0)
+        if (!self::enabled()||!$db->inTransaction()||trim($actor)===''||trim($uuid)===''
+            ||!is_string($cmd['reason']??null)||trim($cmd['reason'])===''||strlen($cmd['reason'])>255
+            ||!is_int($cmd['pending']??null)||$cmd['pending']<=0
+            ||!is_int($cmd['id_insc']??null)||$cmd['id_insc']<=0
+            ||!is_int($cmd['order']??null)||$cmd['order']<=0
+            ||!is_string($cmd['request']??null)||!preg_match('/^[a-f0-9]{32}$/D',$cmd['request']))
             throw SifException::conflict('Invalid payer operation');
         self::query($db,'INSERT INTO course_payer_event
             (enrollment_id,idpag,kind,operation,authorization_uuid,request_key,actor,reason,pending_cents,entity_json,evidence_ref)
@@ -64,7 +89,8 @@ final class CoursePayerEvents
 
     public static function debt(PDO $db,array $cmd,string $actor,string $uuid,?\Closure $mandate=null):string
     {
-        if (!self::enabled()||!$db->inTransaction()) throw SifException::conflict('Invalid payer operation');
+        if (!self::enabled()||!$db->inTransaction()||!is_bool($cmd['profile']['debt']??null)
+            ||!is_bool($cmd['profile']['release']??false)) throw SifException::conflict('Invalid payer operation');
         $old=self::latest($db,$cmd['order'],'DEBT');
         $active=$old && $old['operation']!=='RELEASE';
         $release=($cmd['profile']['release']??false)===true;
@@ -72,17 +98,18 @@ final class CoursePayerEvents
             || $release===$cmd['profile']['debt']) throw SifException::conflict('Review responsibility');
         $op=$release?'RELEASE':($active?'REPLACE':'ASSIGN');
         if ($active && $cmd['pending']>(int)$old['pending_cents']) throw SifException::conflict('Review changed debt');
-        $entity=$release?json_decode($old['entity_json'],true,5,JSON_THROW_ON_ERROR):
+        $entity=$release?self::entity($old):
             array_intersect_key($cmd['profile'],array_flip(['entity','company','nif']));
         $cmd['profile']=$entity+['debt'=>true];
         $scope=CoursePayerAssignment::scope($cmd,$actor,$uuid)+['operation'=>$op,'previous'=>(int)($old['seq']??0)];
         // Administrative assignment of the unpaid remainder, not ownership of
         // earlier receipts. The contact must have been authorized by the same
         // Secretariat actor within the managed payment-access transaction.
-        $contacts=self::query($db,"SELECT UUID_AUTHORIZATION FROM payment_access_contact
-            WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND IDPAG=? AND STATUS='ACTIVE' AND AUTHORIZED_BY=?",
-            [$cmd['id_insc'],$cmd['order'],$actor])->fetchAll(PDO::FETCH_COLUMN);
-        if ($contacts!==[$uuid]) throw SifException::conflict('Payer authorization changed');
+        $contacts=self::query($db,"SELECT UUID_AUTHORIZATION,IDPAG,AUTHORIZED_BY FROM payment_access_contact
+            WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND STATUS='ACTIVE'",
+            [$cmd['id_insc']])->fetchAll(PDO::FETCH_ASSOC);
+        if (count($contacts)!==1 || $contacts[0]['UUID_AUTHORIZATION']!==$uuid
+            || (int)$contacts[0]['IDPAG']!==$cmd['order'] || $contacts[0]['AUTHORIZED_BY']!==$actor) throw SifException::conflict('Payer authorization changed');
         $ref=null;
         if ($mandate!==null) {
             // Preserve explicit private compositions; a second mandate is no

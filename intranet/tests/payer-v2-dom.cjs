@@ -7,19 +7,20 @@ try {
 let confirmed=0,stale=true;
 const check=(v,m)=>{if(!v)throw Error(m)};
 const press=t=>$('button').filter(function(){return $(this).text()===t}).click();
+const ticket='a'.repeat(32), version='b'.repeat(64);
 const item={revision:'version-A',company:'Escola',entity:'3',responsible:'7',name:'Joana',surname:'Pou',email:'j@example.org',nif:'TEST'};
 PrismaPayerV2.mount($,$('main'),$('article'),{
  current:()=>true,canOpen:()=>true,refresh:()=>confirmed++,
  post:x=>{
- const r={ok:true,qa:true,events:{debt:{company:'Centre inicial'},link:'ROTATE',history:[{operation:'ASSIGN',actor:'Secretaria',created_at:'AVUI',reason:'<img src=x>',pending_cents:900}]},delivery:{qa:1,directory_state:'DONE',mail_state:'REVIEW'},course:'Curs',payer:'Alumne',version:'',paid:100,pending:900};
+ const r={ok:true,qa:true,events:{debt:{company:'Centre inicial'},debt_pending_cents:900,link:'ROTATE',history:[{operation:'ASSIGN',actor:'Secretaria',created_at:'AVUI',reason:'<img src=x>',pending_cents:900,entity:{company:'Centre inicial'},request_key:ticket}]},delivery:{qa:1,directory_state:'DONE',mail_state:'REVIEW'},course:'Curs',payer:'Alumne',email:'',version,paid:100,pending:900,debt_status:'ASSIGNED'};
  if(x.op==='search') r.entities=[item];
  if(x.op==='preview'){
  check(x.revision==='version-A','directory revision');
  check(x.data.entity==='3'&&!x.data.sync&&x.data.email==='j@example.org','directory');
  if(stale) r.pending=800;
- Object.assign(r,{draft:x.data,mail:{text:'<img src=x>',subject:'Prova'},ticket:'k'});
+ Object.assign(r,{draft:x.data,mail:{text:'<img src=x>',subject:'Prova'},ticket});
  }
- if(x.op==='confirm'){check(x.ticket==='k','ticket'); r.saved=true;}
+ if(x.op==='confirm'){check(x.ticket===ticket,'ticket'); Object.assign(r,{saved:true,queued:true,receipt:ticket});}
  return $.Deferred().resolve(r).promise();
  }});
 check($('.payer-v2-summary').text().includes('Directori · actualitzat')&&$('.payer-v2-summary').text().includes('Correu de prova · cal revisar'),'delivery');
@@ -27,9 +28,10 @@ press('Open');
 check($('details').text().includes('Assumpció')&&!$('img').length,'history');
 const release=$('label:contains("Retirar") input'),debt=$('label:contains("Assignar") input');
 check(!debt.prop('checked'),'no implicit reassignment');
+check(!$('label:contains("Facturar") input').prop('checked'),'no implicit fiscal proposal');
 release.click();check(!debt.prop('checked')&&release.prop('checked'),'release');
 debt.click();check(!release.prop('checked')&&debt.prop('checked'),'replace'); $('input[type=search]').val('Es');press('Cercar');$('select').first().val('3').change();
-$('input[type=text]').last().val('intern').trigger('input');
+$('input[type=text]').last().val('intern').trigger('input'); $('label:contains("Facturar") input').prop('checked',true).trigger('change');
 press('Guardar i enviar');check(!$('.payer-confirm').length&&$('[role=status]').text().includes('ha canviat'),'stale balance');
 stale=false;
 press('Correu al responsable');check($('.payer-v2').text().includes('bústia de proves'),'DEV routing');check(!$('img').length&&$('main').text().includes('<img src=x>'),'escape');
@@ -56,7 +58,7 @@ PrismaPayerV2.mount($,restricted,restricted.find('article'),{
  current:()=>true,canOpen:()=>allowed,refresh:()=>refreshes++,
  post:x=>{const d=$.Deferred();requests.push({x,d});return d.promise();}
 });
-const projection={ok:true,payer:'Alumne',course:'Curs',paid:0,pending:100,version:'v1'};
+const projection={ok:true,payer:'Alumne',course:'Curs',paid:0,pending:100,email:'',version};
 requests.shift().d.resolve(projection);
 restricted.find('.payer-v2-open').click();
 allowed=false;
@@ -66,12 +68,12 @@ restricted.remove();
 // Confirmation concurrency and uncertain transport recovery.
 const concurrent=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
 let confirmationCalls=[], recoveryRefresh=0;
-const base={ok:true,payer:'Alumne',course:'Curs',paid:100,pending:900,version:'v2'};
+const base={ok:true,payer:'Alumne',course:'Curs',paid:100,pending:900,email:'',version};
 PrismaPayerV2.mount($,concurrent,concurrent.find('article'),{
  current:()=>true,canOpen:()=>true,refresh:()=>recoveryRefresh++,
  post:x=>{
  if(x.op==='confirm'){const d=$.Deferred();confirmationCalls.push({x,d});return d.promise();}
- if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'stable-ticket',reason:x.data.reason})).promise();
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket,reason:x.data.reason})).promise();
  return $.Deferred().resolve(base).promise();
  }});
 concurrent.find('.payer-v2-open').click();
@@ -87,7 +89,7 @@ check(confirmButton.text()==='Recuperar la mateixa operació','uncertain recover
 check(concurrent.find('.v3-tabs button').filter(':enabled').length===0,'new proposal blocked during uncertainty');
 confirmButton.click();
 check(confirmationCalls.length===2&&JSON.stringify(confirmationCalls[0].x)===JSON.stringify(confirmationCalls[1].x),'recovery reuses exact confirmation');
-confirmationCalls[1].d.resolve({ok:true,saved:true});
+confirmationCalls[1].d.resolve({ok:true,saved:true,queued:false,receipt:ticket});
 check(recoveryRefresh===1&&!concurrent.find('.payer-v2').length,'single refresh after recovery');
 concurrent.remove();
 // Legacy mandate errors remain failures, with localized authorization feedback.
@@ -100,7 +102,7 @@ for (const message of ['Mandate required','Mandate scope mismatch','Payer author
    if(x.op==='confirm'){writes++;return $.Deferred().reject({status:409,responseJSON:{message}}).promise();}
    if(x.op==='preview'){
     check(!Object.keys(x.data).some(k=>/mandate|consent/i.test(k)),'no mandatory mandate payload');
-    return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'authorization-ticket',reason:x.data.reason})).promise();
+    return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket,reason:x.data.reason})).promise();
    }
    return $.Deferred().resolve(base).promise();
   }
@@ -121,7 +123,7 @@ PrismaPayerV2.mount($,navigating,navigating.find('article'),{
  current:()=>enrollmentCurrent,canOpen:()=>true,refresh:()=>lateRefresh++,
  post:x=>{
  if(x.op==='confirm'){const d=$.Deferred();lateCalls.push({x,d});return d.promise();}
- if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'navigation-ticket',reason:x.data.reason})).promise();
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket,reason:x.data.reason})).promise();
  return $.Deferred().resolve(base).promise();
  }});
 navigating.find('.payer-v2-open').click();
@@ -130,7 +132,7 @@ navigating.find('button').filter(function(){return $(this).text()==='Guardar'}).
 navigating.find('.payer-confirm').click();
 check(lateCalls.length===1,'confirmation started before navigation');
 enrollmentCurrent=false;
-lateCalls[0].d.resolve({ok:true,saved:true});
+lateCalls[0].d.resolve({ok:true,saved:true,queued:false,receipt:ticket});
 check(lateRefresh===0,'late confirmation ignored');
 navigating.remove();
 // A detached or obsolete editor must not initiate a new confirmation.
@@ -139,8 +141,8 @@ let obsoleteCurrent=true, obsoleteWrites=0;
 PrismaPayerV2.mount($,obsolete,obsolete.find('article'),{
  current:()=>obsoleteCurrent,canOpen:()=>true,refresh:()=>{},
  post:x=>{
- if(x.op==='confirm'){obsoleteWrites++;return $.Deferred().resolve({ok:true,saved:true}).promise();}
- if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'obsolete-ticket',reason:x.data.reason})).promise();
+ if(x.op==='confirm'){obsoleteWrites++;return $.Deferred().resolve({ok:true,saved:true,queued:false,receipt:ticket}).promise();}
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket,reason:x.data.reason})).promise();
  return $.Deferred().resolve(base).promise();
  }});
 obsolete.find('.payer-v2-open').click();
@@ -152,6 +154,30 @@ obsoleteCurrent=false;
 obsoleteConfirm.triggerHandler('click');
 check(obsoleteWrites===0,'obsolete context must not send confirmation');
 obsolete.remove();
+// The exact receipt is mandatory, even if a transport says saved=true.
+const receiptPanel=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let receiptRefresh=0;
+PrismaPayerV2.mount($,receiptPanel,receiptPanel.find('article'),{
+ current:()=>true,canOpen:()=>true,refresh:()=>receiptRefresh++,
+ post:x=>$.Deferred().resolve(x.op==='confirm'?{ok:true,saved:true,queued:false,receipt:'c'.repeat(32)}:
+ x.op==='preview'?Object.assign({},base,{draft:x.data,ticket}):base).promise()
+});
+receiptPanel.find('.payer-v2-open').click();
+receiptPanel.find('input[type=text]').last().val('Resguard').trigger('input');
+receiptPanel.find('button').filter(function(){return $(this).text()==='Guardar'}).click();
+receiptPanel.find('.payer-confirm').click();
+check(!receiptRefresh&&receiptPanel.find('.payer-confirm').text()==='Recuperar la mateixa operació','mismatched receipt rejected');
+receiptPanel.remove();
+const paidPanel=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+const paid=Object.assign({},base,{pending:0,paid:1000,debt_status:'SETTLED',
+ events:{debt:{company:'Centre'},history:[{created_at:'avui',actor:'Secretaria',reason:'motiu',operation:'ASSIGN',pending_cents:900,entity:{company:'Centre'},request_key:ticket}]},
+ contact_history:[{PAYER_NAME:'Contacte anterior',PAYER_EMAIL:'a@example.org',STATUS:'REVOKED'}]});
+PrismaPayerV2.mount($,paidPanel,paidPanel.find('article'),{
+ current:()=>true,canOpen:()=>true,refresh:()=>{},post:x=>{check(x.op==='open','paid is read only');return $.Deferred().resolve(paid).promise();}
+});
+paidPanel.find('.payer-v2-open').click();
+check(!paidPanel.find('.payer-v2').length&&paidPanel.text().includes('Sense pendent')&&paidPanel.text().includes('Resguard '+ticket)&&paidPanel.text().includes('Contacte anterior'),'paid history retained');
+paidPanel.remove();
 document.title='PASS payer V2 DOM';
 } catch(e){document.title='FAIL '+e.message}
 </script>`);

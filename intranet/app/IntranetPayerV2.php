@@ -65,6 +65,16 @@ final class IntranetPayerV2
         return (int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
     }
 
+    /** The journal amount is historical; the current remainder is read from WEB
+     * and will be reconciled in SIF before confirming an operation. */
+    public static function debtStatus(array $events,int $pending):string
+    {
+        if (empty($events['debt'])) return 'UNASSIGNED';
+        $assigned=$events['debt_pending_cents']??null;
+        if (!is_int($assigned)||$assigned<=0||$pending>$assigned||$pending<0) return 'REVIEW';
+        return $pending===0?'SETTLED':'ASSIGNED';
+    }
+
     public static function clean(array $data): array
     {
         $out=[];
@@ -86,6 +96,7 @@ final class IntranetPayerV2
         foreach (['entity','responsible'] as $key) {
             if ($out[$key]!=='' && !preg_match('/^[1-9][0-9]{0,9}$/D',$out[$key])) throw new RuntimeException('Selecció invàlida.',422);
         }
+        $out['email']=strtolower($out['email']);
         $required=['company','name','surname','email'];
         if ($out['invoice']||$out['sync']) array_push($required,'nif','address','zip','city','province','country');
         foreach ($required as $key) if ($out[$key]==='') throw new RuntimeException('Completa les dades obligatòries.',422);
@@ -107,18 +118,20 @@ final class IntranetPayerV2
         if (count($rows)!==1 || (int)$rows[0]['IDPAG']<=0) throw new RuntimeException('Matrícula no disponible.',409);
         $row=$rows[0];
         $paid=self::cents($row['PAGAMENT']);
-        $pending=self::cents($row['A_PAGAR'])-$paid;
-        if ($pending<=0) throw new RuntimeException('No hi ha cap import pendent.',409);
-        IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+        $pending=max(0,self::cents($row['A_PAGAR'])-$paid);
         [$actor]=SifAuthenticatedActor::fromUser($user);
         $roles=IntranetPaymentLinkAuthorization::signedRolesFor($user);
         $op=$in['op']??'';
-        if ($op==='search' && is_string($in['query']??null)) return ['entities'=>self::directory(trim($in['query']))];
+        if ($op==='search' && is_string($in['query']??null)) {
+            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+            if ($pending===0) throw new RuntimeException('No hi ha cap import pendent.',409);
+            return ['entities'=>self::directory(trim($in['query']))];
+        }
         $client=new SifInternalApiClient();
         $send=static function(array $command) use ($client,$actor,$roles,$id): array {
             $res=$client->managePaymentAccessContact($actor,$roles,['id_insc'=>$id]+$command);
             if (($res['_http_status']??0)!==200 || ($res['ok']??false)!==true || !is_array($res['result']??null)) {
-                throw new RuntimeException(in_array($command['action'],['READ','READ_LINK'],true)
+                throw new RuntimeException(in_array($command['action'],['READ','READ_LINK','READ_RECEIPT'],true)
                     ? 'No s’ha pogut acreditar la consulta. Revisa la matrícula i el pagador.'
                     : 'No s’ha confirmat el canvi. Revisa la matrícula i el pagador.',($res['_http_status']??0)===409?409:503);
             }
@@ -127,15 +140,27 @@ final class IntranetPayerV2
         $scope=hash('sha256',json_encode([$actor,$id,$dni,$row],JSON_THROW_ON_ERROR));
         if ($op==='confirm') {
             $saved=$_SESSION['payer_v2'][$id]??null;
-            if (!$saved || $saved['expires']<time() || !hash_equals($scope,$saved['scope'])
+            if (!$saved || ($saved['actor']??null)!==$actor
+                || ($saved['command']['scope_dni']??null)!==hash('sha256',$dni)
                 || !is_string($in['ticket']??null) || !hash_equals($saved['ticket'],$in['ticket'])) {
                 throw new RuntimeException('Revisa de nou la proposta.',409);
             }
-            $result=$send($saved['command']);
+            // Receipt-only recovery is safe even if WEB changed or the
+            // proposal expired. Absence of a receipt is NOT permission to write.
+            $result=$send(['action'=>'READ_RECEIPT','command'=>['id_insc'=>$id]+$saved['command']]);
+            if (($result['found']??null)===false) {
+                if ($saved['expires']<time() || !hash_equals($scope,$saved['scope']) || $pending===0)
+                    throw new RuntimeException('Revisa de nou la proposta.',409);
+                IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+                $result=$send($saved['command']);
+            } elseif (($result['found']??null)!==true) throw new RuntimeException('Falta el resguard.',503);
             if (($result['payer_receipt']??null)!==$saved['ticket']) throw new RuntimeException('Falta el resguard.',503);
-            return ['saved'=>true,'queued'=>$saved['command']['profile']['send']];
+            return ['saved'=>true,'queued'=>$saved['command']['profile']['send'],'receipt'=>$saved['ticket']];
         }
+        IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
         $current=$send(['action'=>'READ','payer_v2'=>true]);
+        if (!is_array($current['events']??null)||!is_array($current['capabilities']??null))
+            throw new RuntimeException('Gestor no disponible.',503);
         if ((int)$current['idpag']!==(int)$row['IDPAG']) throw new RuntimeException('Ha canviat la matrícula.',409);
         $active=array_values(array_filter($current['history'],static fn($r)=>$r['STATUS']==='ACTIVE'));
         if (count($active)>1) throw new RuntimeException('Pagador ambigu.',409);
@@ -147,7 +172,9 @@ final class IntranetPayerV2
         $delivery=$current['delivery']??[];
         // A hint for the button, not an authorization. The signed SIF read
         // rechecks the exact contact, native version and checkout under locks.
-        $linkAvailable=!$qa && ($current['events']['link']??null)==='ROTATE'
+        $linkCurrent=($current['events']['link']??null)==='ROTATE' && $version!==''
+            && ($current['events']['link_authorization_uuid']??null)===$version;
+        $linkAvailable=$pending>0 && !$qa && $linkCurrent
             && ($current['payer_v2_ready']??false)===true
             && ($current['capabilities']['send_rotated']??false)===true
             && ($delivery['mail_state']??null)==='SENT'
@@ -157,11 +184,15 @@ final class IntranetPayerV2
             && ($current['payer_profile']['send']??null)===true
             && ($current['payer_profile']['rotate']??null)===true
             && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$version)===1;
-        $summary=['events'=>$current['events']??[],'qa'=>$qa,'course'=>$row['NOM_CURS'],'paid'=>$paid,'pending'=>$pending,
-            'idpag'=>(int)$row['IDPAG'],'link_available'=>$linkAvailable,
+        $events=$current['events']??[];
+        $debtStatus=self::debtStatus($events,$pending);
+        $summary=['events'=>$events,'debt_status'=>$debtStatus,'qa'=>$qa,'course'=>$row['NOM_CURS'],'paid'=>$paid,'pending'=>$pending,
+            'contact_history'=>$current['history']??[],'receipts'=>$current['receipts']??[],
+            'idpag'=>(int)$row['IDPAG'],'link_available'=>$linkAvailable,'link_current'=>$linkCurrent,
             'payer'=>$active[0]['PAYER_NAME']??'Alumne/a','email'=>$active[0]['PAYER_EMAIL']??'',
             'delivery'=>$current['delivery']??[],'profile'=>$current['payer_profile']??null,'version'=>$previewVersion];
         if ($op==='open') return $summary;
+        if ($pending===0) throw new RuntimeException('No hi ha cap import pendent. L’historial es conserva.',409);
         if ($op==='link') {
             if (count($in)!==4 || !is_string($in['version']??null)
                 || !hash_equals($previewVersion,$in['version']) || !$linkAvailable) {
@@ -201,14 +232,15 @@ final class IntranetPayerV2
         foreach (['sync','send','debt','rotate'] as $flag) {
             if ($data[$flag] && ($current['capabilities'][$flag]??null)!==true) $missing[]=$flag;
         }
-        if ($data['release'] && (empty($current['events']['debt']) || empty($current['capabilities']['release']))) $missing[]='release';
+        if ($data['release'] && (empty($events['debt']) || empty($current['capabilities']['release']))) $missing[]='release';
+        if (($data['debt']||$data['release']) && $debtStatus==='REVIEW') $missing[]='debt_review';
         if (!$data['rotate'] && !empty($current['events']['link'])) $missing[]='renew';
         if ($data['rotate'] && $data['send'] && ($current['capabilities']['send_rotated']??false)!==true
             && !in_array('rotate',$missing,true)) $missing[]='send_rotated';
         if ($data['sync'] && $data['entity']==='' && ($current['capabilities']['create']??null)!==true) $missing[]='create';
         if ($missing===[] && !$blocked && $reason!=='' && getenv('INTRA_PAYER_V2_WRITE_DEV')==='1'
             && ($current['payer_v2_ready']??false)===true) {
-            $_SESSION['payer_v2'][$id]=['ticket'=>$ticket,'scope'=>$scope,'expires'=>time()+300,'command'=>$command];
+            $_SESSION['payer_v2'][$id]=['ticket'=>$ticket,'actor'=>$actor,'scope'=>$scope,'expires'=>time()+300,'command'=>$command];
         }
         return $summary+['draft'=>$data,'mail'=>$mail,'ticket'=>$_SESSION['payer_v2'][$id]['ticket']??null,
             'blocked'=>$blocked,'reason'=>$reason,'missing'=>$missing];
