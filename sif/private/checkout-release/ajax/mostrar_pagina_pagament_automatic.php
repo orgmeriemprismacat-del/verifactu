@@ -21,6 +21,13 @@ try {
 	// USOC secretary handoff is still owned by #1004; do not enable it here.
 	$stage = 'TOKEN_AND_ENROLLMENT_ACCESS';
 	$accessToken = PayBrowserAccess::token('mostrar_pagina_pagament_automatic.php');
+	// Do not permit a manually replayed old cookie to bypass the recovery screen.
+	if (getenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED') === '1'
+		&& !preg_match('/^cp2[.]([1-9][0-9]{0,9})[.][0-9a-f]{64}$/D', $accessToken)
+		&& !str_starts_with($accessToken, 'v1.') && !UsocPaymentHandoffToken::matches($accessToken)) {
+		http_response_code(403);
+		exit('Cal recuperar l’accés des de l’enllaç original de pagament.');
+	}
 	if (preg_match('/^cp2[.]([1-9][0-9]{0,9})[.][0-9a-f]{64}$/D',$accessToken,$payerParts)) {
         if (!isset($GLOBALS['prisma_payer_admit'])) throw new RuntimeException('PAYMENT_LINK_REVOKED',403);
         $originalIdPag=(int)$payerParts[1];
@@ -30,8 +37,12 @@ try {
 		require_once PrismaWebLayout::path('CourseCheckoutToken.php');
 		$courseAccess = CourseCheckoutToken::verify($accessToken);
 		$idpagClaim = (string) $courseAccess['idpag'];
-		$stmt = $connexio->prepare("SELECT ID FROM inscripcions WHERE IDPAG = ?
-			AND (TIPUS_INSC IS NULL OR TIPUS_INSC IN ('', 'I', 'R'))
+		$tallerAccess = getenv('SIF_ENV') === 'development'
+            && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+            && getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') === '1'
+            ? ", 'T'" : '';
+        $stmt = $connexio->prepare("SELECT ID FROM inscripcions WHERE IDPAG = ?
+			AND (TIPUS_INSC IS NULL OR TIPUS_INSC IN ('', 'I', 'R'{$tallerAccess}))
 			AND `INSC CURS` IN ('0', '1', 'M')
 			AND (TIPUS_DESC IS NULL OR TIPUS_DESC <> 4 OR VALID_DESC = 1)
 			LIMIT 2");

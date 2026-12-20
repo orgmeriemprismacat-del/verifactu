@@ -9,6 +9,54 @@ final class GroupedPaymentAccessToken
     const MAX_LIFETIME_SECONDS = 30 * 86400;
     const CLOCK_SKEW_SECONDS = 120;
 
+    const NATIVE_PREFIX = 'gp3.';
+
+    /** New invitations use the product's strong checkout secret, not the
+     * historical keyEncriptar. Keep gp2 decoding intact for issued links. */
+    public static function encodeNative(int $idpag, string $source, DateTimeImmutable $expiresAt, ?DateTimeImmutable $now = null): string
+    {
+        $key = self::nativeKey($source);
+        $inner = self::encode($idpag, $key, $expiresAt, $now);
+        return self::NATIVE_PREFIX . $source . '.' . substr($inner, strlen(self::PREFIX));
+    }
+
+    /** @return array{idpag:int,source:string} */
+    public static function decodeNative(string $token, ?DateTimeImmutable $now = null): array
+    {
+        if (strlen($token) > 2048 || !preg_match('/^gp3[.](PACK|GRUP)[.]([A-Za-z0-9_-]+)$/D', $token, $m)) {
+            throw new RuntimeException('GROUPED_NATIVE_INVITATION_INVALID');
+        }
+        return ['idpag' => self::decode(self::PREFIX . $m[2], self::nativeKey($m[1]), $now), 'source' => $m[1]];
+    }
+
+    public static function nativeEnabled(string $source): bool
+    {
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
+            || getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') !== '1'
+            || getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
+            || getenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED') !== '1') return false;
+        return match ($source) {
+            'PACK' => getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') === '1',
+            'GRUP' => getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') === '1'
+                && getenv('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED') === '1',
+            default => false,
+        };
+    }
+
+    private static function nativeKey(string $source): string
+    {
+        $secret = match ($source) {
+            'PACK' => (string) getenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET'),
+            'GRUP' => (string) getenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET'),
+            default => '',
+        };
+        if (!self::nativeEnabled($source) || strlen($secret) < 32 || str_contains($secret, '<') || str_contains($secret, '>')) {
+            throw new RuntimeException('GROUPED_NATIVE_INVITATION_UNAVAILABLE');
+        }
+        return hash_hmac('sha256', 'GROUPED_INVITATION_V3|' . getenv('SIF_ENV') . '|' . $source, $secret, true);
+    }
+
     public static function encode($idPag, $keyEncr, DateTimeImmutable $expiresAt, ?DateTimeImmutable $now = null)
     {
         $idPag = filter_var(

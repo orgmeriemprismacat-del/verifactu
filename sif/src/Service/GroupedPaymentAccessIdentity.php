@@ -45,7 +45,11 @@ final class GroupedPaymentAccessIdentity
         if (!in_array($source, ['PACK','GRUP'], true) || !is_int($idpag) || $idpag < 1) {
             throw new \RuntimeException('PAYMENT_OTP_SCOPE_INVALID', 403);
         }
-        if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1') {
+        if ($source === 'GRUP') {
+            (new GroupSchoolPayerTakeoverGuard())->assertOriginalGroupCheckoutAllowed($sif, $idpag);
+        }
+        if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1'
+            || in_array(getenv('SIF_ENV'), ['development', 'test'], true)) {
             $block = $sif->prepare(
                 'SELECT ID FROM payment_link_source_block WHERE SOURCE_TYPE=? AND SOURCE_ID=? AND IDPAG=? LIMIT 1'
             );
@@ -83,6 +87,7 @@ final class GroupedPaymentAccessIdentity
             }
         }
         if (count($active) < $minMembers) throw new \RuntimeException('PAYMENT_OTP_SCOPE_NOT_PAYABLE', 403);
+        HistoricalPaymentAccess::assertPending($active);
         $anchor = (int)$active[0]['ID'];
         $baseHash = hash('sha256', $source . '|' . $idpag . '|'
             . json_encode($members, JSON_THROW_ON_ERROR));

@@ -38,7 +38,9 @@ final class HistoricalPaymentAccessController
     {
         $host = ['development' => 'pay-dev.prisma.cat', 'preproduction' => 'pay-pre.prisma.cat'][(string) getenv('SIF_ENV')] ?? '';
         return $host !== '' && ($_SERVER['HTTP_HOST'] ?? '') === $host
-            && ($_SERVER['HTTP_ORIGIN'] ?? '') === 'https://' . $host;
+            && (($_SERVER['HTTP_ORIGIN'] ?? '') === 'https://' . $host
+                || ($host === 'pay-dev.prisma.cat' && ($_SERVER['HTTP_ORIGIN'] ?? '') === 'null'
+                    && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin'));
     }
 
     public static function candidate(array $route, string $method, ?string $postToken = null): ?array
@@ -46,7 +48,7 @@ final class HistoricalPaymentAccessController
         $prefix = self::ROUTES[$route['file'] ?? ''] ?? null;
         if ($prefix === null || !in_array($method, ['GET','HEAD','POST'], true)) return null;
         $token = $method === 'POST' ? $postToken : ($route['key'] ?? null);
-        if (!is_string($token) || !HistoricalPaymentAccess::legacyShape($token)) return null;
+        if (!is_string($token) || !HistoricalPaymentAccess::candidateShape($prefix, $token)) return null;
         return ['prefix' => $prefix, 'token' => $token];
     }
 
@@ -73,7 +75,7 @@ final class HistoricalPaymentAccessController
             || !in_array($parts[0], array_values(self::ROUTES), true)
             || !preg_match('/^[0-9]{1,12}$/D', $parts[1])
             || (int)$parts[1] <= $now || (int)$parts[1] > $now + self::TTL
-            || !HistoricalPaymentAccess::legacyShape($parts[2])
+            || !HistoricalPaymentAccess::candidateShape($parts[0], $parts[2])
             || !hash_equals(self::mac($view, implode(':', array_slice($parts, 0, 3))), $parts[3])) {
             throw new RuntimeException('HISTORICAL_VIEW_INVALID');
         }
@@ -82,16 +84,18 @@ final class HistoricalPaymentAccessController
 
     private static function read(string $view): array
     {
-        if (!HistoricalPaymentAccess::enabled()) throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED');
         $cookie = $_COOKIE[self::cookieName($view)] ?? null;
         if (!is_string($cookie)) throw new RuntimeException('HISTORICAL_VIEW_INVALID');
-        return self::parseCookie($view, $cookie, time());
+        $candidate = self::parseCookie($view, $cookie, time());
+        if (!HistoricalPaymentAccess::candidateEnabled($candidate['prefix'], $candidate['token']))
+            throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED');
+        return $candidate;
     }
 
     public static function start(array $candidate, string $method, string $uri): void
     {
         try {
-            if (!HistoricalPaymentAccess::enabled()) { http_response_code(503); return; }
+            if (!HistoricalPaymentAccess::candidateEnabled($candidate['prefix'], $candidate['token'])) { http_response_code(503); return; }
             if ($method === 'HEAD') { http_response_code(200); return; }
             if (($method === 'POST' && !self::sameOrigin())
                 || (string)(parse_url($uri, PHP_URL_QUERY) ?? '') !== '') {

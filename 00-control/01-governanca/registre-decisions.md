@@ -1,3 +1,9 @@
+## 2026-12-20 · DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 — Nous enllaços PAY i recuperació OTP sense any
+
+**ACORDADA expressament per Meriem:** nova emissió amb el circuit nou, recuperar IDPAG d'URL antigues quan procedeixi, revalidar i redirigir sense nova matrícula; mode transitori, sense gestor del pagador ni motor compartit de diners, sense Actions. Candidata: ci2 CURS, gp3 PACK/GRUP, ti2 TALLER amb gate DEV existent; claus separades, OTP, revocació i prova d'accés PAY abans del servei Redsys CURS. **SUPERADA PARCIALMENT** DEC-WEB-PAY-HASH-DIRECTE-2026-11-05-01 pel format V1/gp2 de nova emissió en circuit transitori; es conserva la ruta directa agrupada. [Decisió i límits](DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01.md). Sense merge ni desplegament; QA PHP/MySQL/HTTP/SMTP/Redsys pendent.
+
+---
+
 ## 2026-12-11 · DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01 — Validació local sense dependència de GitHub Actions
 
 **ACORDADA expressament per Meriem:** no consultar Actions ni usar-ne els resultats com a criteri de validació o bloqueig; prioritzar proves locals i revisió, mantenir QA d'entorn i activació separades. No es modifiquen workflows/proteccions. [Decisió](DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01.md).

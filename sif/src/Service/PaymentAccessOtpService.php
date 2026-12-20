@@ -29,7 +29,8 @@ final class PaymentAccessOtpService
     public function __construct(
         private PDO $sif,
         private PDO $legacy,
-        private array $config
+        private array $config,
+        private bool $unversionedInvitation = false
     ) {
         if (getenv('SIF_ENV') === 'preproduction'
             && ($sif->query('SELECT DATABASE()')->fetchColumn() !== 'sif_pre'
@@ -220,6 +221,7 @@ final class PaymentAccessOtpService
             throw new \RuntimeException('PAYMENT_OTP_SCOPE_AMBIGUOUS', 409);
         }
         $insc = $rows[0];
+        HistoricalPaymentAccess::assertPending([$insc]);
         $source = ($insc['TIPUS_INSC'] ?? null) === 'T' ? 'TALLER' : 'CURS';
         $academicRevision = null;
         if ($source === 'CURS' && $revisionEnabled) {
@@ -232,7 +234,9 @@ final class PaymentAccessOtpService
             || getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') !== '1')) {
             throw new \RuntimeException('PAYMENT_OTP_TALLER_NOT_AVAILABLE', 403);
         }
-        if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1') {
+        if ($source === 'CURS') {
+            (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($this->sif, $claims['id_insc'], $claims['idpag']);
+        } elseif (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1') {
             $blocked = $this->sif->prepare(
                 'SELECT ID FROM payment_link_source_block
                  WHERE SOURCE_TYPE=? AND SOURCE_ID=? AND IDPAG=? LIMIT 1'
@@ -332,6 +336,9 @@ final class PaymentAccessOtpService
         if (getenv('SIF_ENV')!=='development') return null;
         $r=CoursePayerEvents::current($this->sif,$claims['idpag']);
         if (!$r) return null;
+        if ($this->unversionedInvitation) {
+            throw new \RuntimeException('PAYMENT_OTP_LINK_REVOKED', 403);
+        }
         $owned=session_status()!==PHP_SESSION_ACTIVE;
         if ($owned) self::openSession();
         try {
@@ -418,31 +425,6 @@ final class PaymentAccessOtpService
         );
         $this->diagnosticStage = 'SMTP_TRANSPORT';
         $transport = new NotificationPhpMailerTransport($smtp);
-        $this->diagnosticStage = 'SESSION';
-        self::openSession();
-        $current = $_SESSION[self::SESSION_KEY] ?? [];
-        if (!is_array($current) || !isset($current['binding'])
-            || !is_string($current['binding'])) {
-            $current = ['binding' => bin2hex(random_bytes(32))];
-        }
-        // An already verified session does not need to send another code.
-        if ($this->grantMatches($current, $claims, $contact)) {
-            session_write_close();
-            return ['ok' => true, 'already_verified' => true];
-        }
-        $binding = $current['binding'];
-        $bindingHash = hash('sha256', $binding);
-        $uuid = self::uuid();
-        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $otpHash = self::otpMac($uuid, $otp, $contact);
-        $_SESSION[self::SESSION_KEY] = [
-            'binding' => $binding, 'challenge' => $uuid,
-            'idpag' => $claims['idpag'], 'id_insc' => $claims['id_insc'],
-            'source' => $claims['source'],
-            'invitation_seq' => $contact['invitation_seq']??null,
-            'academic_revision' => $contact['academic_revision']??null,
-        ];
-        session_write_close();
         $this->diagnosticStage = 'RATE_AND_CHALLENGE';
         // Serialize one request per enrollment, including retries from multiple browsers.
         $lockName = self::enrollmentLockName($claims);
@@ -462,6 +444,23 @@ final class PaymentAccessOtpService
                 || !self::academicRevisionMatches($fresh, $contact)) {
                 throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED',403);
             }
+            $this->diagnosticStage = 'SESSION';
+            self::openSession();
+            $current = $_SESSION[self::SESSION_KEY] ?? [];
+            if (!is_array($current) || !isset($current['binding'])
+                || !is_string($current['binding'])) {
+                $current = ['binding' => bin2hex(random_bytes(32))];
+            }
+            // An already verified session does not need to send another code.
+            if ($this->grantMatches($current, $claims, $contact)) {
+                session_write_close();
+                return ['ok' => true, 'already_verified' => true];
+            }
+            $binding = $current['binding'];
+            $bindingHash = hash('sha256', $binding);
+            $uuid = self::uuid();
+            $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            $otpHash = self::otpMac($uuid, $otp, $contact);
             $now = time();
             $this->sif->beginTransaction();
             try {
@@ -499,12 +498,23 @@ final class PaymentAccessOtpService
                 self::record($this->sif, 'OTP_REQUESTED', $claims, $contact['uuid'] ?: null,
                     $uuid, $contact['email_hash'], 'BROWSER');
                 $this->sif->commit();
+                $_SESSION[self::SESSION_KEY] = [
+                    'binding' => $binding, 'challenge' => $uuid,
+                    'idpag' => $claims['idpag'], 'id_insc' => $claims['id_insc'],
+                    'source' => $claims['source'],
+                    'invitation_seq' => $contact['invitation_seq']??null,
+                    'academic_revision' => $contact['academic_revision']??null,
+                ];
             } catch (\Throwable $error) {
                 if ($this->sif->inTransaction()) $this->sif->rollBack();
                 throw $error;
             }
         } finally {
-            $this->sif->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+            try {
+                if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+            } finally {
+                $this->sif->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+            }
         }
         // A contact can be revoked between queueing and SMTP. A revoked or
         // superseded challenge must not be sent even when PHP still holds its code.
@@ -723,7 +733,9 @@ final class PaymentAccessOtpService
                 $contact['uuid'] ?: null, (string) $row['UUID_CHALLENGE'],
                 $contact['email_hash'], 'BROWSER');
             $this->sif->commit();
-            session_regenerate_id(true);
+            if (!session_regenerate_id(true)) {
+                throw new \RuntimeException('PAYMENT_OTP_SESSION_UNAVAILABLE', 503);
+            }
             $_SESSION[self::SESSION_KEY] = [
                 'binding' => $current['binding'],
                 'idpag' => $claims['idpag'],
@@ -783,6 +795,13 @@ final class PaymentAccessOtpService
                 $extra['payer_order']=$claims['idpag'];
             }
         }
+        if ($claims['source'] === 'CURS') {
+            $extra['payment_access'] = self::checkoutProof(
+                $claims['id_insc'], $claims['idpag'], $contact['uuid'],
+                $contact['invitation_seq'], $contact['email_hash'],
+                min($state['verified_until'], $claims['expires_at'])
+            );
+        }
         if ($claims['source']==='CURS' && AcademicIdentityCheckoutFence::enabled()) {
             $extra['academic_identity']=AcademicIdentityCheckoutFence::proof(
                 $claims['id_insc'],$claims['idpag'],$contact['academic_revision']??null);
@@ -793,6 +812,69 @@ final class PaymentAccessOtpService
             'source_type' => $claims['source'],
             'source' => 'PAY_ACCESS_EMAIL_VERIFIED',
         ];
+    }
+
+    /** Server-only evidence carried in the authenticated PAY→SIF request. */
+    public static function checkoutProof(int $id, int $idpag, string $uuid, ?int $seq, string $hash, int $until): array
+    {
+        return ['enrollment_id'=>$id, 'idpag'=>$idpag, 'authorization_uuid'=>$uuid,
+            'invitation_seq'=>$seq, 'recipient_sha256'=>$hash, 'verified_until'=>$until];
+    }
+
+    /**
+     * Revalidate the exact verified contact under the same lock as contact
+     * administration, before the PAY-only Redsys owner can stage an intent.
+     * Ordering follows academic/UC130 admission -> OTP -> CURS owner.
+     * No shared payment, amount, invoice or payer mutation is done here.
+     */
+    public function withCheckoutProof(int $idpag, mixed $proof, callable $operation): mixed
+    {
+        if (!self::enabled()) return $operation();
+        if (!is_array($proof) || count($proof) !== 6
+            || !is_int($proof['enrollment_id'] ?? null) || $proof['enrollment_id'] < 1
+            || ($proof['idpag'] ?? null) !== $idpag
+            || !is_string($proof['authorization_uuid'] ?? null)
+            || !array_key_exists('invitation_seq', $proof)
+            || ($proof['invitation_seq'] !== null && !is_int($proof['invitation_seq']))
+            || !is_string($proof['recipient_sha256'] ?? null)
+            || !preg_match('/^[a-f0-9]{64}$/D', $proof['recipient_sha256'])
+            || !is_int($proof['verified_until'] ?? null) || $proof['verified_until'] <= time()
+            || $proof['verified_until'] > time() + 1800) {
+            throw SifException::conflict('Payment access verification is stale');
+        }
+        $id = $proof['enrollment_id'];
+        $locks = [];
+        $names = [];
+        if (getenv('SIF_ENV') === 'development'
+            && (getenv('PRISMA_UC130_ENABLED') === '1' || AcademicIdentityCheckoutFence::enabled())) {
+            $names[] = 'uc130:admission:' . substr(hash('sha256','sif_dev'),0,32);
+        }
+        $names[] = 'prisma:payment-otp:' . $id;
+        try {
+            foreach ($names as $name) {
+                $q = $this->sif->prepare('SELECT GET_LOCK(?,3)');
+                if (!$q->execute([$name]) || (int)$q->fetchColumn() !== 1)
+                    throw SifException::conflict('Payment access scope is busy');
+                $locks[] = $name;
+                $q->closeCursor();
+            }
+            $contact = $this->contact(['id_insc'=>$id, 'idpag'=>$idpag, 'source'=>'CURS'], false);
+            $event = getenv('SIF_ENV') === 'development' ? CoursePayerEvents::current($this->sif,$idpag) : null;
+            if ($contact['source'] !== 'CURS'
+                || !hash_equals($contact['uuid'], $proof['authorization_uuid'])
+                || !hash_equals($contact['email_hash'], $proof['recipient_sha256'])
+                || ($event ? (int)$event['seq'] : null) !== $proof['invitation_seq']
+                || ($event && ((int)$event['enrollment_id'] !== $id || $event['authorization_uuid'] !== $contact['uuid']))
+                || $proof['verified_until'] <= time()) {
+                throw SifException::conflict('Payment access verification is stale');
+            }
+            return $operation();
+        } finally {
+            foreach (array_reverse($locks) as $name) {
+                try { $this->sif->prepare('SELECT RELEASE_LOCK(?)')->execute([$name]); }
+                catch (\Throwable) { error_log('PAY access lock cleanup unavailable'); }
+            }
+        }
     }
 
     public function status(string $token): array

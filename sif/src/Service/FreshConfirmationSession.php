@@ -272,7 +272,11 @@ final class FreshConfirmationSession
         $academic = $source==='CURS' && AcademicIdentityCheckoutFence::enabled()
             ? ['academic_identity'=>AcademicIdentityCheckoutFence::proof(
                 $state['id_insc'],$idpag,$payer['academic_revision']??null)] : [];
-        return $academic+[
+        $access = $source === 'CURS' ? ['payment_access'=>PaymentAccessOtpService::checkoutProof(
+            $state['id_insc'], $idpag, '', null, hash('sha256', $payer['email']),
+            min($state['valid_until'], $claims['expires_at'])
+        )] : [];
+        return $academic+$access+[
             'name'=>$payer['name'], 'document'=>$payer['document'],
             'email'=>$payer['email'], 'kind'=>$payer['kind'],
             'source_type'=>$source, 'idpag'=>$idpag,

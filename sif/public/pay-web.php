@@ -186,12 +186,14 @@ if ($route['status'] === 200
     && \Prisma\Sif\Http\HistoricalPaymentAccessController::renderIfHistorical($route, $historicalMethod)) {
     exit;
 }
-if ($historicalConfigured && $route['status'] === 200) {
+if ($route['status'] === 200) {
     $historicalPost = $_POST['accessToken'] ?? null;
     $historicalCandidate = \Prisma\Sif\Http\HistoricalPaymentAccessController::candidate(
         $route, $historicalMethod, is_string($historicalPost) ? $historicalPost : null
     );
-    if ($historicalCandidate !== null) {
+    if ($historicalCandidate !== null
+        && ($historicalConfigured || \Prisma\Sif\Service\HistoricalPaymentAccess::nativeShape(
+            $historicalCandidate['prefix'], $historicalCandidate['token']))) {
         \Prisma\Sif\Http\HistoricalPaymentAccessController::start($historicalCandidate, $historicalMethod, $historicalUri);
         exit;
     }

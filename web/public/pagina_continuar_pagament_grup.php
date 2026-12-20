@@ -78,7 +78,11 @@ try {
 
     // The original checkout will validate OTP (when enabled), fiscal recipient,
     // due amount and Redsys intent in its own guarded flow.
-    if (GroupedPaymentTokenPolicy::cutoverEnabled()) {
+    if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+        $paymentToken = GroupedPaymentAccessToken::encodeNative(
+            (int) $idPag, 'GRUP', GroupedPaymentTokenPolicy::expiryFromEnvironment()
+        );
+    } elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
         $paymentToken = GroupedPaymentAccessToken::encode(
             $idPag, $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
         );
