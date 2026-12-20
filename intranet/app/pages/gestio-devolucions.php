@@ -50,6 +50,8 @@ try {
     // Creating a pending case is not registering an effective UC028 return.
     $direct=$write && getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1';
     $recover=$reconcile && getenv('INTRA_PENDING_REFUNDS_RECOVERY_DEV')==='1';
+    $transferRecovery=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
+        && getenv('INTRA_PENDING_REFUNDS_RECOVERY_DEV')==='1';
     $register=$reconcile && getenv('INTRA_PENDING_REFUNDS_REGISTER_DEV')==='1';
     $intake=$write && RefundRegistrationClient::canImportEvidence($actor);
     $csrf='';
@@ -169,15 +171,16 @@ try {
             echo json_encode(['status'=>$result['status'],'case_id'=>$result['case_id']],JSON_THROW_ON_ERROR);
             exit;
         }
-        if (in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)) {
-            if (!$recover || count($cmd)!==3 || !is_string($cmd['case_id']??null)
+        if (in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration','recover_transfer_projection'],true)) {
+            $transfer=$cmd['action']==='recover_transfer_projection';
+            if (!($transfer?$transferRecovery:$recover) || count($cmd)!==3 || !is_string($cmd['case_id']??null)
                 || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['case_id'])
                 || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295) {
                 throw new RuntimeException('Unavailable',403);
             }
             $gap=$cmd['action']==='recover_unlinked_registration';
             if ($gap) $cmd['name']=$name;
-            $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
+            $result=PendingRefundInbox::dispatch($actor,$transfer?['FAC044_READ','FAC044_WRITE']:array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
             if ($gap && ($result['status']??null)==='NO_UNLINKED_REGISTRATION') {
                 header('Content-Type: application/json; charset=utf-8');
                 echo json_encode(['status'=>'NO_UNLINKED_REGISTRATION'],JSON_THROW_ON_ERROR);
@@ -253,7 +256,7 @@ try {
 <main><header><div><small>PrisMa　 /　 Intranet DEV　 /　 Gestió</small><h1>Gestió de devolucions</h1></div>
 <a href="/">Tornar a la intranet</a></header>
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.</p>
-<div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-direct="<?= (int)$direct ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
+<div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-direct="<?= (int)$direct ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="cards" id="cards"></div>
 <div class="layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>

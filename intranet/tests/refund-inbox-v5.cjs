@@ -29,6 +29,19 @@ if (retentionMode) {
     {...base,case_id:'RET-4',reference:'RETENTION-4',state:'COMPLETED',reserved_cents:0,
         resolution:'RETAINED',retained_decision_cents:6500,history:[{action:'retain',actor:'Gestió',event:'Conservat a origen: 65 EUR',date:'2026-12-20'}]});
 }
+const transferMode=process.env.FAC044_TRANSFER_FIXTURE==='1';
+if (transferMode) {
+ const base={...item,case_id:'11111111-1111-4111-8111-111111111111',reference:'TRANSFER-0',
+    origin:'Anul·lació de curs',version:3,state:'REVIEW',confirmed_cents:3500,authorized_cents:3500,
+    reserved_cents:0,projection_status:'ACKNOWLEDGED',resolution:'TRANSFER_PROJECTION_PENDING',
+    transferred_cents:6500,transfer_projection_status:'PENDING',destination_enrollment_id:1235,
+    history:[{action:'transfer_pending',version:3,date:'2026-12-20',actor:'Gestió',event:'Traspàs registrat',transfer_projection_status:'PENDING'}]};
+ const variant=(n,status,patch={})=>({...base,...patch,reference:'TRANSFER-'+n,
+    case_id:'11111111-1111-4111-8111-11111111111'+(n+1),transfer_projection_status:status,
+    history:[{...base.history[0],transfer_projection_status:status}]});
+ cases.splice(0,cases.length,base,variant(1,'PENDING',{manage:false}),variant(2,'REVIEW'),
+    variant(3,'ACKNOWLEDGED'),variant(4,'ACKNOWLEDGED',{resolution:'TRANSFERRED',state:'COMPLETED',version:4}));
+}
 let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doctype html>')[1];
 html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
  .replace(/<script defer.*script>/,'').replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'));
@@ -37,6 +50,7 @@ html=html.replace(/data-intake="[^"]*"/,'data-intake="1"');
 html=html.replace(/data-register="[^"]*"/,'data-register="1"');
 html=html.replace(/data-direct="[^"]*"/,'data-direct="'+(process.env.FAC044_RECOVERY_FIXTURE==='1'||process.env.FAC044_DIRECT_CREATE_FIXTURE==='1'?'1':'0')+'"');
 html=html.replace(/data-recovery="[^"]*"/,'data-recovery="'+(process.env.FAC044_RECOVERY_FIXTURE==='1'?'1':'0')+'"');
+html=html.replace(/data-transfer-recovery="[^"]*"/,'data-transfer-recovery="'+(transferMode?'1':'0')+'"');
 html=html.replace(/data-reconcile="[^"]*"/,'data-reconcile="'+(process.env.FAC044_DIRECT_CREATE_FIXTURE==='1'?'0':'1')+'"');
 const test=async()=>{
  const el=id=>document.getElementById(id);
@@ -359,4 +373,27 @@ const retentionTest=async()=>{
  check(sent.length===1);
  document.title='PASS FAC044 protected retention';
 };
-console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>const DIRECT_REVIEW_MODE='+JSON.stringify(directReviewMode)+';const DIRECT_CREATE_MODE='+JSON.stringify(directCreateMode)+';('+(retentionMode?retentionTest:gapMode?gapTest:closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));
+const transferTest=async()=>{
+ const el=id=>document.getElementById(id);
+ function check(ok){if(!ok)throw Error('FAC044 transfer DOM assertion failed');}
+ const open=n=>{el('q').value='TRANSFER-'+n;el('q').oninput();check(el('rows').children.length===1);el('rows').querySelector('button').click();};
+ const close=async()=>{el('modal').close();await new Promise(r=>setTimeout(r,80));};
+ let sent;
+ window.fetch=async (url,options)=>{sent=options;return {status:503};};
+ open(0);
+ check(el('inside').textContent.includes('Traspàs registrat sense nou retorn')&&!el('value')&&!el('reviewReturn'));
+ check(!document.querySelector('[data-command="confirm_transfer"]'));
+ el('tabs').children[2].click();
+ const recover=document.querySelector('[data-transfer="1"]');check(recover&&!recover.disabled);
+ await recover.onclick();
+ check(sent.body===JSON.stringify({action:'recover_transfer_projection',case_id:'11111111-1111-4111-8111-111111111111',version:3}));
+ check(sent.headers['X-CSRF-Token']==='a'.repeat(64)&&recover.disabled&&recover.textContent.includes('aquest traspàs'));
+ await close();
+ for(const n of [1,2]){open(n);el('tabs').children[2].click();check(!document.querySelector('[data-transfer="1"]'));await close();}
+ open(3);check(document.querySelector('[data-command="confirm_transfer"]'));
+ el('tabs').children[2].click();check(!document.querySelector('[data-transfer="1"]'));await close();
+ el('menu').querySelector('[data-page="4"]').click();open(4);
+ check(el('inside').textContent.includes('Traspàs conciliat')&&!document.querySelector('[data-command="confirm_transfer"]'));
+ document.title='PASS FAC044 reserved transfer recovery DOM';
+};
+console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>const DIRECT_REVIEW_MODE='+JSON.stringify(directReviewMode)+';const DIRECT_CREATE_MODE='+JSON.stringify(directCreateMode)+';('+(transferMode?transferTest:retentionMode?retentionTest:gapMode?gapTest:closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));

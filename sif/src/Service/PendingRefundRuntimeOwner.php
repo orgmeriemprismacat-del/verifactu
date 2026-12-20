@@ -88,7 +88,7 @@ final class PendingRefundRuntimeOwner
      * registration, payment or operator accepted from the browser. */
     public static function recoveryCommand(array $cmd): array
     {
-        if (count($cmd)!==3 || !in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)
+        if (count($cmd)!==3 || !in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration','recover_transfer_projection'],true)
             || !is_string($cmd['case_id']??null)
             || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['case_id'])!==1
             || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295) {
@@ -556,6 +556,30 @@ final class PendingRefundRuntimeOwner
         }
         $this->recover($sif,$config,$identity,$caseId,null,$operation,$session[1]);
         return $result;
+    }
+
+    /** Recover the original reserved-transfer journal, independently of UC028.
+     * The same provisioned all-channel owner and fresh sessions are mandatory. */
+    public function recoverTransfer(PDO $original,array $identity,array $cmd):array
+    {
+        self::assertRouteGrant($identity);
+        if (($cmd['action']??null)!=='recover_transfer_projection'
+            || getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1') throw new \DomainException('Transfer recovery unavailable');
+        [$caseId,$version]=self::recoveryCommand($cmd);
+        [$sif,$web]=$this->openPair($original);
+        $attempted=false;$scope=null;
+        try {
+            $result=PendingRefundCases::recoverReservedTransfer($sif,$web,$caseId,$version,$identity,$this->base,
+                function(PDO $s,PDO $w,array $manifest)use(&$attempted,&$scope):bool {
+                    $scope=$manifest;
+                    return $this->acquire($s,$w,$manifest,$attempted);
+                });
+            if ($attempted && ($scope===null || !$this->fence->held($sif,$web,$scope)))
+                throw new \RuntimeException('FAC044 transfer recovery lease lost after ACK');
+            return ['ok'=>true]+$result;
+        } finally {
+            $this->finish($sif,$web,$attempted);
+        }
     }
 
     /** Postcommit handoff, or manual recovery for the exact historical event.

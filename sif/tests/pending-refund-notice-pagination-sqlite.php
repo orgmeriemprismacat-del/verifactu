@@ -46,6 +46,20 @@ $next=$run(['action'=>'notice_list','after_id'=>25,'through_id'=>27]);
 checkNoticePage(count($next['events'])===2 && $next['review_count']===0 && $next['next_after']===null);
 checkNoticePage($next['events'][0]['accounts']===['authorized'] && count($next['events'][0])===6);
 checkNoticePage((int)$db->query("SELECT COUNT(*) FROM notification_outbox WHERE STATUS='PENDING'")->fetchColumn()===27);
+$id=sprintf('11111111-1111-4111-8111-%012d',27);
+foreach (['transfer_pending','transfer_confirmed'] as $i=>$action) {
+    $version=3+$i;$outbox=28+$i;
+    $db->prepare('INSERT INTO pending_refund_event VALUES(?,?,CURRENT_TIMESTAMP,?)')->execute([$id,$version,$action]);
+    $db->prepare("INSERT INTO notification_outbox VALUES(?,?,'REFUND_OPERATOR',?,?,?,?,?,?, 'PENDING',NULL)")
+        ->execute([$outbox,sprintf('22222222-2222-4222-8222-%012d',$outbox),
+            hash('sha256','FAC044_AUTHORIZED_OPERATORS'),hash('sha256',"FAC044|$id|$version|intranet"),
+            Notice::VERSION,Notice::TRANSFER_INTERNAL,$id,json_encode(['case_id'=>$id,'version'=>$version,'target'=>'intranet'],JSON_THROW_ON_ERROR)]);
+}
+$transfers=$run(['action'=>'notice_list','after_id'=>27,'through_id'=>29]);
+checkNoticePage(array_column($transfers['events'],'kind')===['transfer_pending','transfer_confirmed']
+    && $transfers['events'][0]['accounts']===['authorized'] && count($transfers['events'][0])===6
+    && $transfers['next_after']===null && $transfers['review_count']===0);
+
 foreach ([
     ['action'=>'notice_list','after_id'=>0,'through_id'=>27],
     ['action'=>'notice_list','after_id'=>25,'through_id'=>25],

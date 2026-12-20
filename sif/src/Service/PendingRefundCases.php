@@ -377,6 +377,106 @@ final class PendingRefundCases
         return $proof;
     }
 
+    /** Resolve exactly the original transfer event under the case grant.
+     * This is a private server lookup, never an externally supplied plan.
+     * The shared projector takes both FLOW locks before locked revalidation.
+     */
+    public function transferRecoveryContext(string $actor,string $id,int $version,bool $locked):array
+    {
+        if ($locked) $this->transactionRequired();
+        self::requireValid(trim($actor)!=='' && CourseReceiptOwnershipJournal::uuid($id)
+            && $version>1 && $version<=4294967295);
+        $row=$this->query('SELECT c.* FROM pending_refund_case c JOIN pending_refund_access a
+            ON a.case_id=c.case_id WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1'
+            .($locked?' FOR UPDATE':''),[$id,$actor])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid($row!==false);
+        $current=self::persistedCents($row['version']);
+        self::requireValid(in_array($current,[$version,$version+1],true));
+        $proof=$this->reservedTransferProof($id,$current,$locked);
+        self::requireValid($proof['case_version']+1===$version);
+        if ($locked) self::requireValid($this->lockEnrollments($id)===[$proof['origin']]);
+        else {
+            $origins=$this->query('SELECT DISTINCT enrollment_id FROM pending_refund_lot WHERE case_id=? ORDER BY enrollment_id',[$id])
+                ->fetchAll(PDO::FETCH_COLUMN);
+            self::requireValid(array_map('intval',$origins)===[$proof['origin']]);
+        }
+        $display=json_decode($row['display_json'],true,16,JSON_THROW_ON_ERROR);
+        $confirmed=self::persistedCents($row['confirmed_cents']);
+        $authorized=self::persistedCents($row['authorized_cents']);
+        $requested=self::persistedCents($row['requested_cents']);
+        self::requireValid($confirmed===$authorized && $requested-$confirmed===$proof['transferred_cents']
+            && self::persistedCents($row['reserved_cents'])===0
+            && ($display['enrollment_ids']??null)===[$proof['origin']]
+            && ($display['destination_enrollment_id']??null)===$proof['destination']
+            && ($display['transferred_cents']??null)===$proof['transferred_cents']
+            && $this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? AND reserved_cents<>0 LIMIT 1'
+                .($locked?' FOR UPDATE':''),[$id])->fetchColumn()===false);
+        if ($confirmed>0) self::requireValid($this->caseProjection($id,$current,$confirmed,$locked)[0]==='ACKNOWLEDGED');
+        $status=PendingRefundReservedTransferProof::verify($this->db,$proof,$locked);
+        if ($current===$version) {
+            self::requireValid($row['state']==='REVIEW' && ($display['resolution']??null)==='TRANSFER_PROJECTION_PENDING');
+        } else {
+            self::requireValid($status==='ACKNOWLEDGED' && $row['state']===($confirmed>0?'COMPLETED':'CANCELLED')
+                && ($display['resolution']??null)==='TRANSFERRED'
+                && $this->query("SELECT action_name FROM pending_refund_event WHERE case_id=? AND version=?"
+                    .($locked?' FOR UPDATE':''),[$id,$current])->fetchColumn()==='transfer_confirmed');
+        }
+        return ['proof'=>$proof,'status'=>$status];
+    }
+
+    /** Re-enter the existing TRANSFER PREPARE -> WEB -> ACK. No monetary
+     * writer, fiscal effect, academic change, or UC028 registration here.
+     * The route/case grants are not UC028 roles and never authorize a refund.
+     */
+    public static function recoverReservedTransfer(PDO $sif,PDO $web,string $caseId,int $version,
+        array $identity,array $config,\Closure $allChannelFence):array
+    {
+        PendingRefundRuntimeOwner::assertRouteGrant($identity);
+        if (getenv('SIF_ENV')!=='development'
+            || getenv('SIF_PENDING_REFUNDS_DEV')!=='1' || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1' || getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1'
+            || $sif===$web || $sif->inTransaction() || $web->inTransaction()
+            || $sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || !in_array($sif->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
+            || !in_array($web->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)) {
+            throw new \LogicException('Fresh enabled DEV transfer recovery required');
+        }
+        $session=PendingRefundRegistration::devSessionIdentity($sif,$web);
+        $actor=$identity['actor_id']??null;
+        self::requireValid(is_string($actor) && trim($actor)!=='');
+        $queue=new self($sif);
+        $context=$queue->transferRecoveryContext($actor,$caseId,$version,false);
+        $proof=$context['proof'];$plan=$proof['projection'];$operation=$plan['operation'];
+        // Signed route grant is recorded as such; must not be used as an
+        // economic UC028 role. No receipt/payment identity is invented.
+        $identity['effective_role']='FAC044_WRITE';
+        $audit=(new PaymentAuditContextFactory())->build($config,$identity,[],
+            'RECOVER_TRANSFER','INTRANET','FAC044_RESERVED_TRANSFER');
+        PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
+        $result=(new TransitionalEnrollmentPaymentProjection())->recover($sif,$web,$operation,$audit,
+            static function(PDO $s,PDO $w,array $lockedPlan)use
+                ($sif,$web,$queue,$actor,$caseId,$version,$proof,$plan,$session,$allChannelFence):bool {
+                if ($s!==$sif || $w!==$web || !$s->inTransaction() || !$w->inTransaction() || $lockedPlan!==$plan)
+                    return false;
+                PendingRefundRegistration::assertDevSessionIdentity($s,$w,$session);
+                if ($queue->transferRecoveryContext($actor,$caseId,$version,true)!==['proof'=>$proof,'status'=>'PENDING'])
+                    return false;
+                if ($allChannelFence($s,$w,$lockedPlan)!==true || !$s->inTransaction() || !$w->inTransaction())
+                    return false;
+                PendingRefundRegistration::assertDevSessionIdentity($s,$w,$session);
+                $matches=$queue->transferRecoveryContext($actor,$caseId,$version,true)===['proof'=>$proof,'status'=>'PENDING'];
+                PendingRefundRegistration::assertDevSessionIdentity($s,$w,$session);
+                return $matches && $s->inTransaction() && $w->inTransaction();
+            });
+        self::requireValid(($result['status']??null)==='ACKNOWLEDGED' && ($result['operation']??null)===$operation
+            && is_bool($result['reused']??null) && !$sif->inTransaction() && !$web->inTransaction());
+        PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
+        self::requireValid($queue->transferRecoveryContext($actor,$caseId,$version,false)===['proof'=>$proof,'status'=>'ACKNOWLEDGED']);
+        PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
+        return ['status'=>'ACKNOWLEDGED']; // Never expose internal operation/lot IDs.
+    }
+
     /** Mechanical closure of the ORIGINAL transfer after canonical ACK.
      * No amount, destination, projection key, fiscal effect, or new debit
      * is accepted from a browser. Apartats i rols and case manage ACL apply.
@@ -1325,10 +1425,11 @@ final class PendingRefundCases
         $paid=in_array($action,['PARTIAL','COMPLETED'],true);
         $initial=$version===1 && in_array($action,['decision','authorized','fiscal_review'],true);
         $resolution=$version>=2 && $action==='resolve';
-        if ($action==='incident' || $paid || $initial || $resolution) {
-            $targets=($initial || $resolution)?['intranet'=>self::INCIDENT_TARGETS['intranet']]
+        $transfer=$version>=2 && in_array($action,['transfer_pending','transfer_confirmed'],true);
+        if ($action==='incident' || $paid || $initial || $resolution || $transfer) {
+            $targets=($initial || $resolution || $transfer)?['intranet'=>self::INCIDENT_TARGETS['intranet']]
                 :($paid?self::MANAGEMENT_TARGETS:self::INCIDENT_TARGETS);
-            $prefix=$initial?'REFUND_CASE_':($resolution?'REFUND_RESOLUTION_':($paid?'REFUND_MANAGEMENT_':'REFUND_INCIDENT_'));
+            $prefix=$transfer?'REFUND_TRANSFER_':($initial?'REFUND_CASE_':($resolution?'REFUND_RESOLUTION_':($paid?'REFUND_MANAGEMENT_':'REFUND_INCIDENT_')));
             // The sender must re-read the event and check current grants. Do not copy
             // the subject, reason, student or operator into a transport payload.
             $outbox = new NotificationOutboxRepository(new UuidGenerator());
@@ -2775,6 +2876,9 @@ final class PendingRefundCases
                         Policy::partialAuthorizationSelection($proof);
                         $entry['event'].=' · Retorn: '.RefundRegistrationSourceResolver::amount($proof['authorized_cents'])
                             .' EUR · Pendent de decidir: '.RefundRegistrationSourceResolver::amount($proof['undecided_cents']).' EUR';
+                    }
+                    if ($e['action_name']==='transfer_pending') {
+                        $entry['transfer_projection_status']=$c['transfer_projection_status']??'REVIEW';
                     }
                     if (in_array($e['action_name'],['PARTIAL','COMPLETED'],true)) {
                         $entry['projection_status']=$projections[(int)$e['version']]??'REVIEW';

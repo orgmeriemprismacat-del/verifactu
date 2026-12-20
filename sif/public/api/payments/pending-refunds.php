@@ -50,7 +50,8 @@ try {
         exit;
     }
     $registration=in_array($cmd['action']??null,['preview_registration','confirm_registration'],true);
-    $recover=in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true);
+    $transferRecovery=($cmd['action']??null)==='recover_transfer_projection';
+    $recover=in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)||$transferRecovery;
     $link=($cmd['action']??null)==='link_receipt';
     $direct=in_array($cmd['action']??null,['preview_direct_request','create_direct_request'],true);
     $protectedRetention=($cmd['action']??null)==='retain_protected';
@@ -81,6 +82,11 @@ try {
                 $result=$owner->directRequest($db,$identity,$cmd['name'],$cmd['request_id']);
             }
         }
+    } elseif ($transferRecovery) {
+        if (getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1') throw new DomainException();
+        $owner=PendingRefundRuntimeOwner::load($base);
+        if ($owner===null) throw new DomainException();
+        $result=$owner->recoverTransfer($db,$identity,$cmd);
     } elseif ($receipt || $registration || $recover) {
         $config=RefundRegistrationConfiguration::fromEnvironment($base);
         $policy=$config['refund_registration']??[];

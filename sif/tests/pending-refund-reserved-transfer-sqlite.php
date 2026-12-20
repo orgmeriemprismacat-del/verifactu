@@ -10,8 +10,34 @@ if (!in_array('sqlite',PDO::getAvailableDrivers(),true)) exit(77);
 // Real FAC044 proof/closure SQL; synthetic movements and projection
 // audit rows, SQLite lock grammar only. Not a real transfer or MySQL QA.
 final class ReservedTransferFixture extends PDO {
+    private bool $mysqlMetadata=false;
+    private array $locks=[];
+    // Synthetic session metadata and named locks only; SQL and commits use actual PDO SQLite.
+    public function emulateMysql(string $database,int $session):void {
+        $this->mysqlMetadata=true;
+        @$this->sqliteCreateFunction('DATABASE',static fn()=>$database,0);
+        @$this->sqliteCreateFunction('CONNECTION_ID',static fn()=>$session,0);
+        @$this->sqliteCreateFunction('JSON_UNQUOTE',static fn($value)=>$value,1);
+        @$this->sqliteCreateFunction('IS_USED_LOCK',fn($key)=>isset($this->locks[$key])?$session:null,1);
+        @$this->sqliteCreateFunction('GET_LOCK',function($key,$seconds){
+            if (isset($this->locks[$key])) return 0;
+            $this->locks[$key]=true;return 1;
+        },2);
+        @$this->sqliteCreateFunction('RELEASE_LOCK',function($key){
+            if (!isset($this->locks[$key])) return 0;
+            unset($this->locks[$key]);return 1;
+        },1);
+    }
+    public function locksEmpty():bool {return $this->locks===[];}
+    public function getAttribute(int $attribute):mixed {
+        if ($this->mysqlMetadata && $attribute===PDO::ATTR_DRIVER_NAME) return 'mysql';
+        if ($this->mysqlMetadata && $attribute===PDO::ATTR_PERSISTENT) return false;
+        return parent::getAttribute($attribute);
+    }
     public function prepare(string $sql,array $options=[]):PDOStatement|false {
-        return parent::prepare(str_replace(['INSERT IGNORE',' FOR UPDATE'],['INSERT OR IGNORE',''],$sql),$options);
+        if ($this->mysqlMetadata && str_contains($sql,'information_schema.TABLES'))
+            $sql="SELECT 'InnoDB' AS ENGINE";
+        return parent::prepare(str_replace(['INSERT IGNORE',' FOR UPDATE NOWAIT',' FOR UPDATE'],['INSERT OR IGNORE','',''],$sql),$options);
     }
 }
 function check(bool $valid):void {if (!$valid) throw new RuntimeException('Unexpected FAC044 transfer result');}
@@ -27,6 +53,9 @@ $db->exec('CREATE TABLE pending_refund_case(case_id TEXT PRIMARY KEY,version INT
     requested_cents INTEGER,authorized_cents INTEGER,confirmed_cents INTEGER,reserved_cents INTEGER,created_at TEXT)');
 $db->exec('CREATE TABLE pending_refund_access(case_id TEXT,actor_id TEXT,can_manage INTEGER,can_decide INTEGER)');
 $db->exec('CREATE TABLE pending_refund_lot(case_id TEXT,enrollment_id INTEGER,lot_uuid TEXT,reserved_cents INTEGER)');
+$db->exec('CREATE TABLE notification_outbox(UUID_NOTIFICATION TEXT PRIMARY KEY,IDEMPOTENCY_KEY TEXT UNIQUE,
+    TEMPLATE_CODE TEXT,TEMPLATE_VERSION TEXT,RECIPIENT_TYPE TEXT,RECIPIENT_HASH TEXT,PAYLOAD_JSON TEXT,
+    UUID_FACTURA TEXT,UUID_PAYMENT TEXT,STATUS TEXT,CORRELATION_ID TEXT,CANCEL_REASON TEXT)');
 $db->exec('CREATE TABLE pending_refund_event(case_id TEXT,version INTEGER,actor_id TEXT,actor_name TEXT,
     action_name TEXT,reason TEXT,allocation_json TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(case_id,version))');
 $db->exec('CREATE TABLE enrollment_fund_movement(UUID_MOVEMENT TEXT PRIMARY KEY,MOVEMENT_TYPE TEXT,UUID_OPERATION TEXT,
@@ -71,8 +100,6 @@ $db->prepare("INSERT INTO pending_refund_case VALUES(?,3,?,'REVIEW',6500,0,0,0,C
 $db->prepare('INSERT INTO pending_refund_access VALUES (?,\'editor\',1,1),(?,\'readonly\',0,0)')->execute([$id,$id]);
 $lots=$db->prepare('INSERT INTO pending_refund_lot VALUES (?,42,?,0)');
 foreach (array_keys($parts) as $lot) $lots->execute([$id,$lot]);
-$db->prepare("INSERT INTO pending_refund_event(case_id,version,actor_id,actor_name,action_name,reason,allocation_json)
-    VALUES(?,3,'editor','Gestió','transfer_pending','Traspàs registrat',?)")->execute([$id,json_encode($proof,JSON_THROW_ON_ERROR)]);
 $journal=$db->prepare("INSERT INTO sif_audit_event(UUID_EVENT,RESOURCE_TYPE,RESOURCE_ID,CORRELATION_ID,ACTION,RESULT,
     CAUSATION_ID,BEFORE_HASH,AFTER_HASH,CHANGESET_JSON) VALUES(?,'TRANSITIONAL_FUND_PROJECTION',?,?,?,?,?,NULL,?,?)");
 $prepared=[];$acks=[];
@@ -87,16 +114,30 @@ $add=static function(int $id,bool $ack)use($journal,$prepared,$acks,$plan):void 
 };
 $service=new Cases($db);
 $db->beginTransaction();
+// Exercise the real event/outbox write with synthetic already-recorded effect.
+(new ReflectionMethod(Cases::class,'event'))->invoke($service,$id,3,'editor','Gestió',
+    'transfer_pending','Traspàs registrat',$proof);
+
 $finish=fn(string $who='editor',int $version=3,string $reason='ACK verificat')=>
     $service->finalizeReservedTransfer($who,'Gestió',$id,$version,$reason);
 reject(fn()=>Proof::verify($db,$proof)); // No PREPARE.
 reject($finish);
+$discover=fn(string $who='editor',int $version=3,bool $locked=true)=>
+    $service->transferRecoveryContext($who,$id,$version,$locked);
+reject($discover);
 $add(42,false);$add(44,false);
 check(Proof::verify($db,$proof)==='PENDING');
+check($discover()===['proof'=>$proof,'status'=>'PENDING']);
+check($discover('editor',3,false)===$discover());
+foreach (['readonly','absent'] as $who) reject(fn()=>$discover($who));
+foreach ([1,2,4,5] as $v) reject(fn()=>$discover('editor',$v));
+
 check($service->page('editor','')['cases'][0]['transfer_projection_status']==='PENDING');
+check($service->page('editor','')['cases'][0]['history'][0]['transfer_projection_status']==='PENDING');
 reject($finish);
-$add(42,true);reject(fn()=>Proof::verify($db,$proof));reject($finish);
+$add(42,true);reject(fn()=>Proof::verify($db,$proof));reject($finish);reject($discover);
 $add(44,true);check(Proof::verify($db,$proof)==='ACKNOWLEDGED');
+check($discover()===['proof'=>$proof,'status'=>'ACKNOWLEDGED']);
 reject(fn()=>$finish('readonly'));reject(fn()=>$finish('absent'));
 reject(fn()=>$finish('editor',2));
 foreach ([
@@ -107,10 +148,29 @@ foreach ([
     "INSERT INTO enrollment_fund_movement VALUES('$id','REVERSAL',NULL,'EUR',44,42,'40.00',NULL,NULL,'$moveA')",
     "UPDATE sif_audit_event SET CAUSATION_ID='$id' WHERE UUID_EVENT='{$acks[42]}'",
 ] as $change) {
-    $db->exec('SAVEPOINT mutation');$db->exec($change);reject($finish);
+    $db->exec('SAVEPOINT mutation');$db->exec($change);reject($finish);reject($discover);
+    $db->exec('ROLLBACK TO mutation');$db->exec('RELEASE mutation');
+}
+foreach ([
+    "UPDATE pending_refund_case SET reserved_cents=1 WHERE case_id='$id'",
+    "UPDATE pending_refund_lot SET reserved_cents=1 WHERE case_id='$id'",
+    "UPDATE pending_refund_case SET state='CANCELLED' WHERE case_id='$id'",
+    "UPDATE pending_refund_access SET can_manage=0 WHERE case_id='$id' AND actor_id='editor'",
+] as $change) {
+    $db->exec('SAVEPOINT mutation');$db->exec($change);reject($discover);
     $db->exec('ROLLBACK TO mutation');$db->exec('RELEASE mutation');
 }
 $finish();$finish();reject(fn()=>$finish('editor',3,'Changed reason'));
+check($discover()===['proof'=>$proof,'status'=>'ACKNOWLEDGED']);
+reject(fn()=>$discover('editor',4));
+$notices=$db->query('SELECT * FROM notification_outbox ORDER BY rowid')->fetchAll(PDO::FETCH_ASSOC);
+check(count($notices)===2);
+foreach (['transfer_pending','transfer_confirmed'] as $i=>$action) {
+    check($notices[$i]['TEMPLATE_CODE']==='REFUND_TRANSFER_INTRA' && $notices[$i]['STATUS']==='PENDING');
+    [$notice,$target]=\Prisma\Sif\Service\PendingRefundIncidentNotice::source($db,$notices[$i],true);
+    check($target==='intranet' && $notice['action_name']===$action && $notice['version']===$i+3);
+}
+
 $closed=$service->page('editor','')['cases'][0];
 check($closed['state']==='CANCELLED' && $closed['resolution']==='TRANSFERRED'
     && $closed['confirmed_cents']===0 && $closed['reserved_cents']===0 && $closed['transfer_projection_status']==='ACKNOWLEDGED'
@@ -118,4 +178,65 @@ check($closed['state']==='CANCELLED' && $closed['resolution']==='TRANSFERRED'
 check($service->page('absent','')['cases']===[]);
 check(!str_contains(json_encode($closed,JSON_THROW_ON_ERROR),$plan['operation']));
 $db->rollBack();
-echo "PASS FAC044 reserved transfer exact provenance, independent execution scope, PREPARE/ACK, ACL and idempotent closure (SQLite fixture)\n";
+// Execute the actual shared projector's two-transaction WEB CAS and causal ACK
+// through the new FAC044 recovery entry point. The starting transfers and
+// receipts are synthetic persisted effects; no money writer is invoked.
+$db->emulateMysql('sif_dev',101);
+$web=new ReservedTransferFixture('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$web->emulateMysql('web_dev',202);
+$web->exec('CREATE TABLE inscripcions(ID INTEGER PRIMARY KEY,IDPAG INTEGER,TIPUS_INSC TEXT,PAGAMENT TEXT,
+    A_PAGAR TEXT,`INSC CURS` TEXT,`DATA PAG` TEXT)');
+$web->exec("INSERT INTO inscripcions VALUES(42,73,'I','100.00','100.00','X','2026-12-01'),(44,74,'I','0.00','65.00','0',NULL)");
+$db->exec('CREATE TABLE commercial_operation(UUID_OPERATION TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,PRICE_SNAPSHOT_JSON TEXT)');
+$db->exec('CREATE TABLE discount_validation(UUID_OPERATION TEXT,DISCOUNT_TYPE TEXT)');
+$db->exec('ALTER TABLE enrollment_fund_movement ADD COLUMN ID INTEGER');
+$db->exec('UPDATE enrollment_fund_movement SET ID=rowid');
+$charge=$db->prepare("INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,MOVEMENT_TYPE,CURRENCY,ID_INSC_DESTI,IMPORT,ID)
+    VALUES(?,'EXTERNAL_ALLOCATION','EUR',42,?,?)");
+$charge->execute([$lotA,'40.00',3]);$charge->execute([$lotB,'60.00',4]);
+foreach (['REQUEST_ID','SOURCE_ENVIRONMENT','SOURCE_CHANNEL','ACTOR_TYPE','ACTOR_ID','ACTOR_ROLE','REASON_CODE','ERROR_CODE','OCCURRED_AT'] as $col)
+    $db->exec("ALTER TABLE sif_audit_event ADD COLUMN $col TEXT");
+$db->beginTransaction();
+(new ReflectionMethod(Cases::class,'event'))->invoke($service,$id,3,'editor','Gestió','transfer_pending','Traspàs registrat',$proof);
+$add(42,false);$add(44,false);$db->commit();
+putenv('SIF_PENDING_REFUNDS_RECONCILE_DEV=1');putenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV=1');
+$identity=['actor_id'=>'editor','roles'=>['FAC044_READ','FAC044_WRITE'],'request_id'=>'test-recover-transfer'];
+$gateCalls=0;
+$gate=static function(PDO $s,PDO $w,array $scope)use(&$gateCalls,$db,$web,$plan):bool {
+    ++$gateCalls;
+    check($s===$db && $w===$web && $s->inTransaction() && $w->inTransaction() && $scope===$plan);
+    return true; // Fixture only; no real cross-channel guarantee.
+};
+$recover=static fn(array $actor,Closure $fence,int $v=3)=>Cases::recoverReservedTransfer($db,$web,$id,$v,$actor,[], $fence);
+$balances=static fn()=>array_column($web->query('SELECT PAGAMENT FROM inscripcions ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC),'PAGAMENT');
+$ackCount=static fn()=>(int)$db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='FUND_PROJECTION_ACK'")->fetchColumn();
+reject(fn()=>$recover(array_replace($identity,['actor_id'=>'readonly']),$gate));
+reject(fn()=>$recover($identity,static fn()=>false));
+check($gateCalls===0 && $balances()===['100.00','0.00'] && $ackCount()===0 && $db->locksEmpty());
+reject(fn()=>$recover($identity,static function()use($db):bool {
+    $db->exec("UPDATE pending_refund_access SET can_manage=0 WHERE actor_id='editor'");return true;
+}));
+check($balances()===['100.00','0.00'] && $ackCount()===0 && $db->locksEmpty());
+$web->exec("UPDATE inscripcions SET PAGAMENT='35.00' WHERE ID=42");
+reject(fn()=>$recover($identity,$gate));
+check($balances()===['35.00','0.00'] && $ackCount()===0 && $db->locksEmpty());
+$web->exec("UPDATE inscripcions SET PAGAMENT='100.00' WHERE ID=42");
+// Deliberately fail the SIF ACK after WEB commit. Recovery must not attempt
+// another transfer or subtract 65 EUR a second time.
+$db->exec("CREATE TRIGGER fail_ack BEFORE INSERT ON sif_audit_event WHEN NEW.ACTION='FUND_PROJECTION_ACK'
+    BEGIN SELECT RAISE(ABORT,'fixture ACK failure'); END");
+$failed=false;
+try {$recover($identity,$gate);} catch (RuntimeException) {$failed=true;}
+check($failed && $balances()===['35.00','65.00'] && $ackCount()===0 && $db->locksEmpty()
+    && !$db->inTransaction() && !$web->inTransaction());
+$db->exec('DROP TRIGGER fail_ack');
+check($recover($identity,$gate)===['status'=>'ACKNOWLEDGED']);
+check($balances()===['35.00','65.00'] && $ackCount()===2 && $db->locksEmpty());
+$priorCalls=$gateCalls;
+check($recover($identity,$gate)===['status'=>'ACKNOWLEDGED'] && $gateCalls===$priorCalls);
+check((int)$db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn()===4);
+$db->beginTransaction();$finish();$db->commit();
+check($recover($identity,$gate)===['status'=>'ACKNOWLEDGED'] && $gateCalls===$priorCalls);
+reject(fn()=>$recover($identity,$gate,4));
+check($ackCount()===2 && (int)$db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn()===2);
+echo "PASS FAC044 reserved transfer exact provenance, ACL, two-PDO recovery, WEB commit/ACK retry, notices and idempotent closure (SQLite fixture)\n";

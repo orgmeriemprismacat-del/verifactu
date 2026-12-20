@@ -12,6 +12,11 @@ function rejects(Closure $work):void {
 }
 $cmd=['action'=>'recover_projection','case_id'=>'11111111-1111-4111-8111-111111111111','version'=>2];
 check(Owner::recoveryCommand($cmd)===[$cmd['case_id'],2]);
+$transfer=array_replace($cmd,['action'=>'recover_transfer_projection']);
+check(Owner::recoveryCommand($transfer)===[$cmd['case_id'],2]);
+foreach (['operation','destination','cents','plan','actor_id'] as $field)
+    rejects(fn()=>Owner::recoveryCommand($transfer+[$field=>'untrusted']));
+
 foreach (['operation','registration','cents','actor_id','digest'] as $extra) rejects(fn()=>Owner::recoveryCommand($cmd+[$extra=>'untrusted']));
 foreach ([0,-1,'2',4294967296,true] as $n) rejects(fn()=>Owner::recoveryCommand(array_replace($cmd,['version'=>$n])));
 rejects(fn()=>Owner::recoveryCommand(array_replace($cmd,['case_id'=>'bad'])));
