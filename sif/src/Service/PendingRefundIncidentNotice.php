@@ -11,6 +11,8 @@ final class PendingRefundIncidentNotice
     public const MANAGEMENT_INTERNAL='REFUND_MANAGEMENT_INTRA';
     public const TEMPLATE = 'REFUND_INCIDENT_EMAIL';
     public const INTERNAL = 'REFUND_INCIDENT_INTRA';
+    public const CASE_INTERNAL = 'REFUND_CASE_INTRA';
+    public const RESOLUTION_INTERNAL = 'REFUND_RESOLUTION_INTRA';
     public const VERSION = 'FAC044-v1';
 
     public static function source(\PDO $db, array $row, bool $internal): array
@@ -20,18 +22,25 @@ final class PendingRefundIncidentNotice
         $version=$p['version']??null;
         $target=$p['target']??null;
         $paid=$row['TEMPLATE_CODE']===($internal?self::MANAGEMENT_INTERNAL:self::MANAGEMENT);
+        $initial=$internal && $row['TEMPLATE_CODE']===self::CASE_INTERNAL;
+        $resolution=$internal && $row['TEMPLATE_CODE']===self::RESOLUTION_INTERNAL;
         $targets=$paid?PendingRefundCases::MANAGEMENT_TARGETS:PendingRefundCases::INCIDENT_TARGETS;
-        if (!is_array($p) || count($p)!==3 || !is_string($id) || !is_int($version) || $version<2
+        if (!is_array($p) || count($p)!==3 || !is_string($id) || !is_int($version) || ($initial?$version!==1:$version<2)
             || !is_string($target) || !isset($targets[$target])
             || ($target==='intranet')!==$internal
-            || (!$paid && $row['TEMPLATE_CODE']!==($internal?self::INTERNAL:self::TEMPLATE))
+            || (!$paid && !$initial && !$resolution && $row['TEMPLATE_CODE']!==($internal?self::INTERNAL:self::TEMPLATE))
             || $row['TEMPLATE_VERSION']!==self::VERSION || $row['RECIPIENT_TYPE']!=='REFUND_OPERATOR'
             || $row['CORRELATION_ID']!==$id || isset($row['UUID_PAYMENT']) || isset($row['UUID_FACTURA'])
             || !hash_equals(hash('sha256',"FAC044|$id|$version|$target"),$row['IDEMPOTENCY_KEY'])
             || !hash_equals(hash('sha256',$targets[$target]),$row['RECIPIENT_HASH'])) {
             throw new \DomainException('Invalid incident envelope');
         }
-        $event=$paid?RefundRegistrationSql::one($db,
+        $event=($initial || $resolution)?RefundRegistrationSql::one($db,
+            "SELECT e.case_id,e.version,e.created_at,e.action_name
+             FROM pending_refund_event e JOIN pending_refund_case c ON e.case_id=c.case_id
+             WHERE e.case_id=? AND e.version=? AND ".($initial
+                ?"e.action_name IN ('decision','authorized','fiscal_review')":"e.action_name='resolve'"),[$id,$version])
+            :($paid?RefundRegistrationSql::one($db,
             "SELECT e.case_id,e.version,e.created_at,e.actor_name,e.reason,e.action_name,c.display_json,s.cents
              FROM pending_refund_event e JOIN pending_refund_case c ON e.case_id=c.case_id
              JOIN pending_refund_settlement s ON s.case_id=e.case_id AND s.version=e.version
@@ -44,7 +53,7 @@ final class PendingRefundIncidentNotice
              WHERE e.case_id=? AND e.version=? AND e.action_name='incident'
                AND c.version=e.version AND c.state='REVIEW'
                AND EXISTS (SELECT 1 FROM pending_refund_access a WHERE a.case_id=e.case_id
-                   AND a.actor_id=e.actor_id AND a.can_manage=1)",[$id,$version]);
+                   AND a.actor_id=e.actor_id AND a.can_manage=1)",[$id,$version]));
         if (!$event) throw new \DomainException('Incident no longer current');
         return [$event,$target];
     }
@@ -80,11 +89,11 @@ final class PendingRefundIncidentNotice
         if ($paid) {
             $student=trim((string)$data['student']);
             if ($student==='' || preg_match('/[[:cntrl:]]/',$student) || $cents<1) throw new \DomainException();
-            $kind=$event['action_name']==='PARTIAL'?'Devolució parcial':'Devolució completada';
+            $kind=$event['action_name']==='PARTIAL'?'Retorn parcial registrat':'Retorn complet registrat';
             $subject="PrisMa · $kind · $student · $amount";
             $text="Hola,\n\n$kind\nExpedient: $ref\nAlumne: $student\nCurs: ".$data['course']
                 ."\nImport d’aquest retorn: $amount\nRegistrat per: ".$event['actor_name']
-                ."\nDetall: ".$event['reason']."\n\nConsulta l’expedient a la intranet.\n";
+                ."\nDetall: ".$event['reason']."\n\nConsulta la confirmació de la projecció WEB i el tancament de l’expedient a Gestió de devolucions.\n";
         }
         $html='<html lang="ca"><body><p>'.nl2br(htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'))
             .'</p><p><a href="'.$url.'">Consultar l’expedient</a></p><p>PrisMa</p></body></html>';

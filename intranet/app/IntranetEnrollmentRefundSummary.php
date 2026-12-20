@@ -82,6 +82,11 @@ final class IntranetEnrollmentRefundSummary
                 || $requested>999999999999 || $reserved>999999999999) throw new UnexpectedValueException();
             $individual=count($links)===1;
             $label=self::STATES[$state];
+            $projection=$case['projection_status']??null;
+            $awaitingAck=$state==='COMPLETED' && $projection!=='ACKNOWLEDGED';
+            if ($awaitingAck) {
+                $label=$projection==='PENDING'?'Retorn registrat · Projecció WEB pendent':'Retorn registrat · Revisió WEB pendent';
+            }
             if ($state==='AUTHORIZED' && $authorized>0 && $authorized<$requested) {
                 $label='Retorn parcial autoritzat';
             }
@@ -98,7 +103,7 @@ final class IntranetEnrollmentRefundSummary
                 $items[] = [
                     'case_id' => is_string($uuid) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $uuid) ? $uuid : null,
                     'id' => $id, 'reference' => $case['reference'], 'label' => $label,
-                    'open' => !in_array($state, ['COMPLETED','CANCELLED'], true),
+                    'open' => $awaitingAck || !in_array($state, ['COMPLETED','CANCELLED'], true),
                     // Only the canonical case amounts, never an available balance or a new obligation.
                     'requested' => $individual ? $requested : null,
                     'pending_decision' => $individual ? $pendingDecision : null,

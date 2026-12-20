@@ -5,23 +5,33 @@ const item={case_id:'1',reference:'DEV-001',student:'Alumna',dni:'12345678Z',cou
  origin:'Baixa',age_days:3,decide:true,requested_cents:10000,authorized_cents:4000,confirmed_cents:1000,reserved_cents:5500,state:'REVIEW',
  invoices:[],history:[],charges:[{reference:'TPV-91',method:'Redsys',owner:'Titular',cents:10000}]};
 const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'DECISION_REQUIRED',authorized_cents:0,confirmed_cents:0,reserved_cents:10000},
- {...item,case_id:'3',reference:'DEV-003',state:'COMPLETED',authorized_cents:10000,confirmed_cents:10000,reserved_cents:0},
+ {...item,case_id:'3',reference:'DEV-003',state:'COMPLETED',projection_status:'ACKNOWLEDGED',authorized_cents:10000,confirmed_cents:10000,reserved_cents:0},
  {...item,case_id:'4',reference:'DEV-004',state:'REQUESTED',authorized_cents:0,confirmed_cents:0,reserved_cents:0},
  {...item,case_id:'5',reference:'DEV-005',state:'FISCAL_REVIEW',requested_cents:0,authorized_cents:0,confirmed_cents:0,reserved_cents:0},
  {...item,case_id:'6',state:'AUTHORIZED',authorized_cents:3500,confirmed_cents:0,reserved_cents:10000},
- {...item,case_id:'7',state:'DECISION_REQUIRED',authorized_cents:3500,confirmed_cents:3500,reserved_cents:6500}];
+ {...item,case_id:'7',state:'DECISION_REQUIRED',authorized_cents:3500,confirmed_cents:3500,reserved_cents:6500},
+ ...[undefined,'PENDING','REVIEW','UNKNOWN'].map((projection_status,i)=>({...item,case_id:'C'+i,state:'COMPLETED',
+    projection_status,authorized_cents:10000,confirmed_cents:10000,reserved_cents:0}))];
 const controls=[{disabled:false},{disabled:true},{disabled:false}];
 const close={disabled:false},tab={disabled:false};
 const dom={cases:{textContent:JSON.stringify(cases)},modal:{querySelectorAll:()=>[...controls,close,tab]},close,tabs:{querySelectorAll:()=>[tab]}};
 const context={document:{getElementById:id=>dom[id]},assert,controls,close,tab};
 const select=source.slice(source.indexOf("const $ ="),source.indexOf('function choice('));
+const canSettle=source.slice(source.indexOf('const canSettle='),source.indexOf('const badge ='));
 const guard=source.slice(source.indexOf('let activeRequest=null;'),source.indexOf('const canLink='));
-vm.runInNewContext("(()=>{"+select+guard+`
+vm.runInNewContext("(()=>{" +select+canSettle+guard+`
 assert.equal(sum(group(7),7),6500);
 assert.equal(sum(group(2),2),35500);
 assert.equal(sum(group(6),6),42000);
-assert.equal(group(6).length,6);
+assert.equal(group(6).length,10);
 assert.equal(sum(group(4),4),10000);
+for (const c of cases.slice(7)) {
+ assert.ok(group(6).includes(c)&&!group(4).includes(c)&&!group(7).includes(c));
+ assert.equal(c.due,0); assert.equal(c.undecided,0); assert.equal(canSettle(c),false);
+ assert.equal(c.g,c.projection_status==='PENDING'?1:3);
+}
+assert.equal(canSettle(cases[5]),true);
+assert.equal(canSettle(cases[2]),false);
 assert.equal(cases[0].undecided,2500);
 assert.equal(cases[5].due,3500);
 assert.equal(cases[5].undecided,6500);

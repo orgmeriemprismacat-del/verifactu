@@ -27,7 +27,29 @@ foreach ([$row,['display_json'=>json_encode($display+['resolution'=>'CHANGE_PEND
     if ($read($r,$lots)!==$expected) throw new RuntimeException('Handoff changed or leaked display data');
     ++$count;
 }
+foreach ([0,25] as $discount) {
+    $explicit=['display_json'=>json_encode($display+['resolution'=>'CHANGE_PENDING',
+        'change_discount_percent'=>$discount],JSON_THROW_ON_ERROR)]+$row;
+    if ($read($explicit,$lots)!==($expected+['change_discount_percent'=>$discount])
+        || Cases::pendingChangeDiscount(['discount_percent'=>$discount,'schema'=>'FAC044_CHANGE_OPTION_V1'])!==$discount)
+        throw new RuntimeException('Pending change option not preserved exactly');
+    ++$count;
+}
+foreach ([null,'25',25.0,1,-1,50,false,true,[]] as $invalid) {
+    try { Cases::pendingChangeAllocation($invalid); }
+    catch (DomainException) { ++$count; continue; }
+    throw new RuntimeException('Invalid pending change option accepted');
+}
+foreach ([['schema'=>'other','discount_percent'=>25],
+    ['schema'=>'FAC044_CHANGE_OPTION_V1','discount_percent'=>25,'destination'=>13],
+    ['schema'=>'FAC044_CHANGE_OPTION_V1','discount_percent'=>'25']] as $invalid) {
+    try { Cases::pendingChangeDiscount($invalid); }
+    catch (DomainException) { ++$count; continue; }
+    throw new RuntimeException('Invalid pending change event accepted');
+}
 foreach ([
+    [['display_json'=>json_encode($display+['change_discount_percent'=>25])]+$row,$lots,3],
+    [['display_json'=>json_encode($display+['resolution'=>'CHANGE_PENDING','change_discount_percent'=>'25'])]+$row,$lots,3],
     [['origin_key'=>str_repeat('x',32)]+$row,$lots,3],
     [$row,$lots,2],
     [['version'=>'03']+$row,$lots,3],

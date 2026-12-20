@@ -44,8 +44,11 @@ try {
     require_once dirname(__DIR__).'/Uc007InvoiceEntryPageTag.php';
     $invoiceEntry=Uc007InvoiceEntryPageTag::render()!=='';
     $write=PendingRefundInbox::writable($actor,$roles);
+    $retention=$write && getenv('INTRA_PENDING_REFUNDS_RETENTION_DEV')==='1';
     $reconcile=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
         && getenv('SIF_REFUND_REGISTRATION_UI_ENABLED')==='1';
+    $direct=$reconcile && getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1';
+    $recover=$reconcile && getenv('INTRA_PENDING_REFUNDS_RECOVERY_DEV')==='1';
     $register=$reconcile && getenv('INTRA_PENDING_REFUNDS_REGISTER_DEV')==='1';
     $intake=$write && RefundRegistrationClient::canImportEvidence($actor);
     $csrf='';
@@ -105,13 +108,13 @@ try {
                 throw new RuntimeException('Review required',409);
             }
         }
-        $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_WRITE']),$command);
+        $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$command);
         if ($new && ($result['review']['link_required']??false)===true) {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['link_required'=>true],JSON_THROW_ON_ERROR);
             exit;
         }
-        if ($review && $new && ($result['review']['preview_only']??false)===true) {
+        if ($review && ($result['review']['preview_only']??false)===true) {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(array_intersect_key($result['review'],array_flip(['preview_only','remaining','beneficiary'])),JSON_THROW_ON_ERROR);
             exit;
@@ -137,6 +140,38 @@ try {
             http_response_code(204);
             exit;
         }
+        if (($cmd['action']??null)==='create_direct_request') {
+            if (!$direct || count($cmd)!==2 || !is_string($cmd['request_id']??null)
+                || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['request_id']))
+                throw new RuntimeException('Unavailable',403);
+            $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),
+                ['action'=>'create_direct_request','request_id'=>$cmd['request_id'],'name'=>$name]);
+            if (!in_array($result['status']??null,['REVIEW_EXISTING','INCORPORATED'],true)
+                || !is_string($result['case_id']??null)
+                || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$result['case_id']))
+                throw new RuntimeException('Invalid intake result',503);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['status'=>$result['status'],'case_id'=>$result['case_id']],JSON_THROW_ON_ERROR);
+            exit;
+        }
+        if (in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)) {
+            if (!$recover || count($cmd)!==3 || !is_string($cmd['case_id']??null)
+                || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['case_id'])
+                || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295) {
+                throw new RuntimeException('Unavailable',403);
+            }
+            $gap=$cmd['action']==='recover_unlinked_registration';
+            if ($gap) $cmd['name']=$name;
+            $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
+            if ($gap && ($result['status']??null)==='NO_UNLINKED_REGISTRATION') {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['status'=>'NO_UNLINKED_REGISTRATION'],JSON_THROW_ON_ERROR);
+                exit;
+            }
+            if (($result['status']??null)!=='ACKNOWLEDGED') throw new RuntimeException('Projection unconfirmed',503);
+            http_response_code(204);
+            exit;
+        }
         if (($cmd['action']??null)==='download_receipt') {
             if (!$reconcile || !is_string($cmd['case_id']??null) || !is_int($cmd['version']??null)) {
                 throw new RuntimeException('Unavailable',403);
@@ -148,17 +183,44 @@ try {
             echo $bytes;
             exit;
         }
+        if (($cmd['action']??null)==='retain_protected') {
+            if (!$retention || count($cmd)!==5
+                || !is_string($cmd['case_id']??null) || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$cmd['case_id'])
+                || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295
+                || !is_string($cmd['reason']??null) || trim($cmd['reason'])==='' || mb_strlen($cmd['reason'])>850
+                || ($cmd['selected']??null)!==[]) throw new RuntimeException('Retention unavailable',403);
+            $result=PendingRefundInbox::dispatch($actor,['FAC044_READ','FAC044_WRITE'],
+                ['name'=>$name,'case_id'=>$cmd['case_id'],'version'=>$cmd['version'],
+                    'action'=>'retain_protected','reason'=>$cmd['reason'],'selected'=>[]]);
+            if (!in_array($result['status']??null,['RETAINED','REUSED'],true))
+                throw new RuntimeException('Retention unconfirmed',503);
+            http_response_code(204);
+            exit;
+        }
         if (!is_array($cmd) || !in_array($cmd['action']??null,['start','incident','resolve','authorize','authorize_partial','retain','split','note','change_pending'],true)
             || !is_int($cmd['version']??null) || !is_string($cmd['case_id']??null) || !is_string($cmd['reason']??null)) {
             throw new RuntimeException('Invalid command',409);
         }
-        PendingRefundInbox::dispatch($actor,['FAC044_WRITE'],['name'=>$name,'case_id'=>$cmd['case_id'],
-            'version'=>$cmd['version'],'action'=>$cmd['action'],'reason'=>$cmd['reason'],'selected'=>$cmd['selected']??[]]);
+        $command=['name'=>$name,'case_id'=>$cmd['case_id'],'version'=>$cmd['version'],
+            'action'=>$cmd['action'],'reason'=>$cmd['reason'],'selected'=>$cmd['selected']??[]];
+        if ($cmd['action']==='change_pending') {
+            if (!in_array($cmd['change_discount_percent']??null,[0,25],true)) {
+                throw new RuntimeException('Invalid change option',409);
+            }
+            $command['change_discount_percent']=$cmd['change_discount_percent'];
+        } elseif (array_key_exists('change_discount_percent',$cmd)) {
+            throw new RuntimeException('Unexpected change option',409);
+        }
+        PendingRefundInbox::dispatch($actor,['FAC044_READ','FAC044_WRITE'],$command);
         http_response_code(204);
         exit;
     }
     $cases=PendingRefundInbox::dispatch($actor,['FAC044_READ'],['action'=>'list','view'=>'detail'])['cases']??null;
     if (!is_array($cases)||!array_is_list($cases)) throw new RuntimeException();
+    if (!$retention) {
+        foreach ($cases as &$case) $case['retention_preview_only']=true;
+        unset($case);
+    }
     $payload=json_encode($cases,JSON_THROW_ON_ERROR|JSON_HEX_TAG|JSON_HEX_AMP);
 } catch (Throwable $e) {
     http_response_code(in_array($e->getCode(),[403,409],true)?$e->getCode():503);
@@ -176,7 +238,7 @@ try {
 <main><header><div><small>PrisMa　 /　 Intranet DEV　 /　 Gestió</small><h1>Gestió de devolucions</h1></div>
 <a href="/">Tornar a la intranet</a></header>
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.</p>
-<div id="inbox" data-intake="<?= (int)$intake ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
+<div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-direct="<?= (int)$direct ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="cards" id="cards"></div>
 <div class="layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>

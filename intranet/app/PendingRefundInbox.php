@@ -43,7 +43,7 @@ final class PendingRefundInbox
 
     public static function receipt(string $actor,array $roles,string $id,int $version): array
     {
-        return self::assemble(static fn(int $offset)=>self::dispatch($actor,array_merge($roles,['FAC044_WRITE']),
+        return self::assemble(static fn(int $offset)=>self::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),
             ['action'=>'receipt_part','case_id'=>$id,'version'=>$version,'offset'=>$offset])['part']);
     }
 
