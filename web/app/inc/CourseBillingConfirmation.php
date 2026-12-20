@@ -278,7 +278,8 @@ final class CourseBillingConfirmation
         if (!$valid) {
             throw new RuntimeException('BILLING_CONFIRMATION_REQUIRED');
         }
-        return [
+        $proof=self::academicProof($approved);
+        return ($proof===null?[]:['academic_identity'=>$proof])+[
             'billing' => self::normalize($confirmed['billing']),
             'payer' => self::payer($confirmed['payer']),
             'confirmed_at' => (string) $confirmed['confirmed_at'],
@@ -434,6 +435,20 @@ final class CourseBillingConfirmation
         return ['name' => $name, 'document' => $document, 'source' => $source];
     }
 
+    /** Only the PAY front controller's verified identity, never POST. */
+    private static function academicProof(array $approved): ?array
+    {
+        if (getenv('SIF_ENV')!=='development' || getenv('SIF_PAYMENT_ACADEMIC_REVISION_ENABLED')!=='1') return null;
+        $proof=$GLOBALS['prisma_payment_verified_payer']['academic_identity']??null;
+        if (!is_array($proof) || count($proof)!==3
+            || ($proof['enrollment_id']??null)!==(int)$approved['enrollment_id']
+            || ($proof['idpag']??null)!==(int)$approved['idpag']
+            || !is_string($proof['revision']??null) || preg_match('/^[1-9][0-9]{0,19}$/D',$proof['revision'])!==1) {
+            throw new RuntimeException('BILLING_CONFIRMATION_IDENTITY_MISMATCH');
+        }
+        return $proof;
+    }
+
     private static function key(array $approved, string $token): string
     {
         $parts = [
@@ -453,6 +468,8 @@ final class CourseBillingConfirmation
             }
             $parts[] = $identity;
         }
+        $proof=self::academicProof($approved);
+        if ($proof!==null) $parts[]='academic-revision:'.$proof['revision'];
         return hash('sha256', implode('|', $parts));
     }
 

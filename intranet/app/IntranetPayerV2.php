@@ -118,7 +118,9 @@ final class IntranetPayerV2
         $send=static function(array $command) use ($client,$actor,$roles,$id): array {
             $res=$client->managePaymentAccessContact($actor,$roles,['id_insc'=>$id]+$command);
             if (($res['_http_status']??0)!==200 || ($res['ok']??false)!==true || !is_array($res['result']??null)) {
-                throw new RuntimeException('No s’ha confirmat el canvi. Revisa la matrícula i el pagador.',($res['_http_status']??0)===409?409:503);
+                throw new RuntimeException(in_array($command['action'],['READ','READ_LINK'],true)
+                    ? 'No s’ha pogut acreditar la consulta. Revisa la matrícula i el pagador.'
+                    : 'No s’ha confirmat el canvi. Revisa la matrícula i el pagador.',($res['_http_status']??0)===409?409:503);
             }
             return $res['result'];
         };
@@ -142,10 +144,44 @@ final class IntranetPayerV2
         unset($current['payer_profile']['revision']);
         $qa=($current['capabilities']['qa']??false)===true;
         $previewVersion=hash('sha256',json_encode([$scope,$version,$qa],JSON_THROW_ON_ERROR));
+        $delivery=$current['delivery']??[];
+        // A hint for the button, not an authorization. The signed SIF read
+        // rechecks the exact contact, native version and checkout under locks.
+        $linkAvailable=!$qa && ($current['events']['link']??null)==='ROTATE'
+            && ($current['payer_v2_ready']??false)===true
+            && ($current['capabilities']['send_rotated']??false)===true
+            && ($delivery['mail_state']??null)==='SENT'
+            && in_array($delivery['directory_state']??null,['NONE','DONE'],true)
+            && in_array($delivery['qa']??null,[0,'0',false],true)
+            && is_array($current['payer_profile']??null)
+            && ($current['payer_profile']['send']??null)===true
+            && ($current['payer_profile']['rotate']??null)===true
+            && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$version)===1;
         $summary=['events'=>$current['events']??[],'qa'=>$qa,'course'=>$row['NOM_CURS'],'paid'=>$paid,'pending'=>$pending,
+            'idpag'=>(int)$row['IDPAG'],'link_available'=>$linkAvailable,
             'payer'=>$active[0]['PAYER_NAME']??'Alumne/a','email'=>$active[0]['PAYER_EMAIL']??'',
             'delivery'=>$current['delivery']??[],'profile'=>$current['payer_profile']??null,'version'=>$previewVersion];
         if ($op==='open') return $summary;
+        if ($op==='link') {
+            if (count($in)!==4 || !is_string($in['version']??null)
+                || !hash_equals($previewVersion,$in['version']) || !$linkAvailable) {
+                throw new RuntimeException('No es pot acreditar l’enllaç vigent. Torna a consultar el pagador.',409);
+            }
+            $order=(int)$row['IDPAG'];
+            $res=$client->readCurrentCoursePayerInvitation($actor,$roles,
+                ['action'=>'READ_LINK','id_insc'=>$id,'idpag'=>$order,'expected'=>$version,'scope_dni'=>hash('sha256',$dni)]);
+            if (($res['_http_status']??0)!==200 || ($res['ok']??false)!==true || !is_array($res['result']??null)) {
+                throw new RuntimeException('No s’ha pogut acreditar l’enllaç vigent.',($res['_http_status']??0)===409?409:503);
+            }
+            $result=$res['result'];
+            $url=$result['url']??null;
+            if (($result['id_insc']??null)!==$id || ($result['idpag']??null)!==$order || !is_string($url)
+                || !preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#cp2[.]'.$order.'[.][a-f0-9]{64}$~D',$url)) {
+                throw new RuntimeException('No s’ha pogut acreditar l’enllaç PAY.',503);
+            }
+            return ['url'=>$url,'version'=>$previewVersion,'idpag'=>$order];
+        }
+
         if ($op!=='preview'||!is_array($in['data']??null)) throw new RuntimeException('Operació invàlida.',422);
         if (($in['version']??null)!==$previewVersion) throw new RuntimeException('Han canviat la matrícula, el pagador o l’enviament. Torna a obrir la fitxa.',409);
         $data=self::bindDirectory(self::clean($in['data']),$in['revision']??null);
@@ -178,3 +214,4 @@ final class IntranetPayerV2
             'blocked'=>$blocked,'reason'=>$reason,'missing'=>$missing];
     }
 }
+

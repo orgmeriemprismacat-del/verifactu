@@ -6,10 +6,18 @@
     var endpoint = window.location.origin + '/ajax/alumnes/sifSituacioEconomica.php';
     var documentEndpoint = window.location.origin + '/ajax/alumnes/sifDocument.php';
 
+    var version = 0, pendingRead = null;
+    function invalidate() {
+        version += 1;
+        if (pendingRead && pendingRead.readyState !== 4) pendingRead.abort();
+        pendingRead = null;
+        removePanel();
+    }
+    $(document).on('prisma:alumne:invalidated', invalidate);
     $(document).on('prisma:alumne:loaded', function () {
+        invalidate();
         var idInsc = firstEnrollmentIdFromDom();
         if (!idInsc) {
-            removePanel();
             renderUnavailable('No s’ha pogut determinar una inscripció d’ancoratge per consultar el SIF.');
             return;
         }
@@ -34,11 +42,10 @@
 
     function firstEnrollmentIdFromDom() {
         var result = 0;
-        $('#resultats-cerca .tipus').each(function () {
-            var parts = String($(this).attr('id') || '').split('-');
-            var candidate = parseInt(parts[1], 10);
-            if (Number.isInteger(candidate) && candidate > 0) {
-                result = candidate;
+        $('#resultats-cerca .cns-academic-enrollment').each(function () {
+            var match = /^info-academic-([1-9][0-9]{0,9})$/.exec(String(this.id || ''));
+            if (match && Number(match[1]) <= 2147483647) {
+                result = Number(match[1]);
                 return false;
             }
         });
@@ -46,8 +53,9 @@
     }
 
     function loadEconomicPosition(idInsc) {
-        removePanel();
-        $.ajax({
+        var requestVersion = version;
+        renderUnavailable('Consultant la situació econòmica de l’alumne…');
+        pendingRead = $.ajax({
             url: endpoint,
             method: 'POST',
             contentType: 'application/json; charset=utf-8',
@@ -55,6 +63,7 @@
             data: JSON.stringify({ id_insc: idInsc }),
             headers: { 'X-CSRF-Token': $('meta[name="csrf-token-alumnes-lifecycle"]').attr('content') || '' }
         }).done(function (response) {
+            if (requestVersion !== version) return;
             if (response && response.resolution === 'FEATURE_DISABLED') {
                 renderUnavailable(
                     'La lectura econòmica SIF està desactivada en aquest entorn. ' +
@@ -62,12 +71,15 @@
                 );
                 return;
             }
-            if (!response || response.ok !== true) {
+            if (!response || response.ok !== true || response.read_only !== true ||
+                !response.person || Number(response.person.anchor_enrollment_id) !== idInsc) {
                 renderUnavailable('No s’ha pogut carregar la situació econòmica SIF.');
                 return;
             }
+            removePanel();
             render(response);
-        }).fail(function (jqXHR) {
+        }).fail(function (jqXHR, reason) {
+            if (requestVersion !== version || reason === 'abort') return;
             if (jqXHR.status === 401 || jqXHR.status === 403) {
                 renderUnavailable('No tens autorització per consultar la situació econòmica SIF.');
                 return;
@@ -83,7 +95,7 @@
             .addClass('card mt-4 mb-4 border-0 shadow-sm');
 
         var header = $('<div>').addClass('card-header d-flex justify-content-between align-items-center');
-        header.append($('<strong>').text('Situació econòmica SIF'));
+        header.append($('<strong>').text('Situació econòmica SIF · conjunt de matrícules autoritzat'));
         header.append($('<span>').addClass('badge bg-success').text('Només lectura · font canònica'));
         panel.append(header);
 
@@ -91,8 +103,8 @@
         body.append(summaryCards(summary));
         body.append(
             $('<div>').addClass('alert alert-secondary mt-3').text(
-                'La consulta agrega factures, cobraments, assignacions, moviments entre inscripcions i saldo. '
-                + 'Els camps econòmics llegats no són l’autoritat canònica ni s’han d’editar directament.'
+                'Imports del conjunt retornat pel SIF, no atribuïbles automàticament a la matrícula seleccionada. '
+                + 'Els pendents de factura no equivalen a tot el deute de matrícula. No es mostra disponibilitat de diners.'
             )
         );
 
@@ -102,7 +114,6 @@
         appendPayments(body, response.payments || []);
         appendAllocations(body, response.payment_allocations || []);
         appendFundMovements(body, response.fund_movements || []);
-        appendCredits(body, response.credit_balances || []);
         appendPendingReview(body, response.pending_review || {});
 
         panel.append(body);
@@ -114,8 +125,6 @@
         [
             ['Cobrament confirmat', summary.confirmed_charge_total],
             ['Pendent de factures', summary.invoice_outstanding_total],
-            ['Saldo disponible', summary.active_credit],
-            ['Fons d’inscripcions', summary.enrollment_fund_available],
             ['Compensacions', summary.compensation_total],
             ['Devolucions', summary.refund_total]
         ].forEach(function (item) {
@@ -283,6 +292,7 @@
                 date: row.DATA_MOVIMENT || '',
                 type: row.TIPUS_MOVIMENT || '',
                 method: row.METODE || '',
+                idpag: row.IDPAG || '',
                 amount: money(row.IMPORT),
                 state: row.ESTAT || ''
             };
@@ -290,6 +300,7 @@
             ['date', 'Data'],
             ['type', 'Moviment'],
             ['method', 'Mètode'],
+            ['idpag', 'IDPAG'],
             ['amount', 'Import'],
             ['state', 'Estat']
         ]);
@@ -330,28 +341,11 @@
         ]);
     }
 
-    function appendCredits(parent, rows) {
-        appendTable(parent, 'Saldo', rows.map(function (row) {
-            return {
-                state: row.ESTAT || '',
-                original: money(row.IMPORT_ORIGINAL),
-                available: money(row.IMPORT_DISPONIBLE),
-                review: row.REVIEW_AFTER || ''
-            };
-        }), [
-            ['state', 'Estat'],
-            ['original', 'Original'],
-            ['available', 'Disponible'],
-            ['review', 'Revisió']
-        ]);
-    }
-
     function appendPendingReview(parent, pending) {
         var rows = [
             { type: 'Pagaments pendents', count: count(pending.payment_transactions) },
             { type: 'Accions de pagament', count: count(pending.payment_actions) },
             { type: 'Reconciliacions', count: count(pending.reconciliation_items) },
-            { type: 'Saldos en revisió', count: count(pending.credit_balances) },
             { type: 'Integritat del ledger', count: count(pending.ledger_integrity) }
         ].filter(function (row) { return row.count > 0; });
         appendTable(parent, 'Pendent / revisió', rows, [
@@ -437,3 +431,4 @@
         window.alert(message);
     }
 }(window, window.jQuery));
+

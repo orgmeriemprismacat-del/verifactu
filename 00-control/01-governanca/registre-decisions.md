@@ -4612,3 +4612,12 @@ Acord de Meriem per aplicar el modal v9 a INTRA DEV amb la classe Template.php o
 ### DEC-INTRA-2008-20261213 · Baixa transitòria, AL-012
 
 ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contracte, alternatives i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-BAIXA-TRANSITORIA-2008-2026-11-28.md). Conservar per defecte i també el romanent de retorn parcial. La casella d’alumne no anul·la avisos interns ni tutoria. Reutilitzar Template.php i la signatura comuna. Implementació de previsualització en branca, sense execució ni desplegament. PENDENT VALIDACIÓ FISCAL.
+
+
+## 2026-12-20 · DEC-INTRA-2023-IDENTITAT-ACADEMICA-HISTORICA-2026-12-20-01 — Correcció acadèmica de matrícules amb històric
+
+**ACORDADA expressament** per Meriem («confirmo aquest criteri i  acaba amb la implementacio»). Circuit separat per matrícula amb identitat acadèmica corregida i referències econòmiques i fiscals originals immutables. [Contracte, límits i proves](DEC-INTRA-2023-IDENTITAT-ACADEMICA-HISTORICA-2026-12-20-01.md). PR #2206; pendent validació PHP/MySQL/DEV; no desplegament ni activació.
+
+## 2026-12-20 · DEC-INTRA-CONSULTA-2206-INTEGRACIO-2026-12-20-01 — Integració de Consulta alumne a main
+
+**ACORDADA expressament** per Meriem («revisa perque es pugui utilitzar i integra-la amb el main»). Supera només el bloqueig de merge de la PR #2206. Compatible amb font WEB MyISAM/InnoDB sense convertir taules, context de certificat complet i relectura segura; conciliació de main #2178. [Contracte, proves i límits](DEC-INTRA-CONSULTA-2206-INTEGRACIO-2026-12-20-01.md). Sense autoritzar DDL, activació o desplegament.

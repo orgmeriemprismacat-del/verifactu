@@ -1,4 +1,4 @@
-/* #2006. Local, ephemeral previews. No network, persistence or payment commands. */
+/* #2006. Draft inputs only. Amounts, eligibility, recipient and message come from PAY. */
 (function (root) {
     'use strict';
     function cents(input) {
@@ -6,92 +6,50 @@
         return match ? Number(match[1]) * 100 + Number(((match[2] || '') + '00').slice(0, 2)) : null;
     }
     function euro(value) {
-        return Math.floor(value / 100) + ',' + ('0' + value % 100).slice(-2) + ' €';
+        return Number.isSafeInteger(value) ? (value / 100).toLocaleString('ca-ES', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €' : 'No disponible';
     }
-    function scenario(price, paid, tariff) {
-        var amount = cents(price), payment = cents(paid), base = cents(tariff);
-        if (amount === null || payment === null) return null;
-        return {difference: amount - payment, above: base === null ? null : Math.max(0, amount - base)};
-    }
-    function letter(course, agreement, reminder, pending) {
-        if (!course.trim() || !agreement.trim() || !Number.isSafeInteger(pending) || pending <= 0) return '';
-        var paragraphs = ['Benvolgut/da,', 'Et confirmem que hem anotat a la teva inscripció al curs ' +
-            course + ' la forma de fraccionar el pagament que ens has comentat.', '«' + agreement.trim() + '»',
-            'Quan rebem cada pagament t’enviarem un missatge de confirmació al teu correu electrònic.'];
-        if (reminder) paragraphs.push('Et recordem que cal efectuar un primer pagament abans de l’inici del curs i que després de la finalització encara disposaràs d’uns dies per acabar de pagar els ' + euro(pending) + '.');
-        return paragraphs.concat(['Atentament,', 'Secretaria de PrisMa']).join('\n\n');
+    // A standalone reminder uses the same server command, with the original
+    // terms unchanged. PAY alone verifies eligibility, amount and recipient.
+    function reminderCommand(price, paid, mode) {
+        var oldPrice = cents(price), oldPaid = cents(paid);
+        if (oldPrice === null || oldPaid === null || String(mode).trim() !== 'Sí') return null;
+        return {old_price:oldPrice,old_paid:oldPaid,old_partial:true,price:String(price).trim(),
+            partial:true,reason:'',reminder:true,send:true,above_accepted:false};
     }
     function mount($, section, connect) {
         var data = section.find('.v3-preview-source');
         if (data.length !== 1 || !section.find('.prisma-edit-payment').length) return;
         function field(key) { return section.find('#prisma-payment-field-' + key).text().trim(); }
-        var tariff = data.attr('data-tariff'), course = data.attr('data-course') || '';
-        var current = scenario(field('a_pagar'), field('pagament'), tariff);
-        if (!current) return;
         var editor = section.find('#prisma-personal-editor-actions');
         var block = $('<div class="v3-proposal w-100 border rounded p-3 my-2 text-start"></div>').insertBefore(editor);
-        $('<h3 class="h6">Previsualització de pagament</h3>').appendTo(block);
-        $('<p class="small"></p>').text(data.attr('data-terms') === '1' ?
-            'Desa les observacions per separat. Revisa amb PAY el preu i la modalitat abans de confirmar-los.' :
-            'Només es desen les observacions i la reclamació. Les simulacions no modifiquen PAY ni envien correus.').appendTo(block);
-        var price = $('<details><summary>Simular un canvi de preu</summary></details>').appendTo(block);
-        $('<p class="my-2"></p>').text(current.above === null ? 'Tarifa del curs no verificada.' :
-            'Tarifa vigent del curs · ' + euro(cents(tariff))).appendTo(price);
+        $('<h3 class="h6">Condicions de pagament i recordatori</h3>').appendTo(block);
+        if (data.attr('data-terms') !== '1' || !connect) {
+            block.append($('<p class="small mb-0"></p>').text('La revisió amb PAY i l’enviament no estan habilitats. Només es poden desar les dades administratives.'));
+            return;
+        }
+        var price = $('<details open><summary>Modificar preu</summary></details>').appendTo(block);
+        var tariff = data.attr('data-tariff');
+        $('<p class="my-2"></p>').text('Tarifa WEB de referència · ' + (tariff ? tariff + ' €' : 'No disponible')).appendTo(price);
         var amount = $('<input class="form-control" inputmode="decimal" maxlength="13">').val(field('a_pagar'));
         var reason = $('<textarea class="form-control" rows="2" maxlength="500"></textarea>');
         price.append($('<label class="d-block">Nou import a pagar (€)</label>').append(amount),
-            $('<label class="d-block mt-2">Motiu del canvi (obligatori)</label>').append(reason));
-        var warning = $('<p class="alert alert-warning my-2"></p>').appendTo(price);
-        var output = $('<p role="status" class="my-2"></p>').appendTo(price);
-        var review = $('<button type="button" class="btn btn-outline-success">Obre Gestió de diners</button>')
-            .appendTo(price).on('click', function () {
-                section.children('.v3-wallet').trigger('click');
-            });
-        function update() {
-            var next = scenario(amount.val(), field('pagament'), tariff);
-            review.toggle(!!next && next.difference < 0 && !!reason.val().trim() && section.children('.v3-wallet').length === 1);
-            warning.toggle(!!next && next.above > 0).text(next && next.above > 0 ?
-                'El nou import supera la tarifa del curs en ' + euro(next.above) + '.' : '');
-            if (!next) return output.text('Escriu un import positiu o zero, amb un màxim de dos decimals.');
-            if (!reason.val().trim()) return output.text('Indica el motiu per veure el resultat.');
-            output.text(next.difference < 0 ? 'Excés previst de ' + euro(-next.difference) +
-                '. Es conserva el pagament. Cal comprovar les reserves abans d’utilitzar-lo.' :
-                'Diferència prevista respecte del pagament WEB · ' + euro(next.difference));
-        }
-        amount.add(reason).on('input', update);
-        update();
-        var obs = section.find('#prisma-personal-pag_observacions');
-        if (!course || data.attr('data-active') !== '1') return;
-        if ((!obs.length || current.difference <= 0) && data.attr('data-terms') !== '1') return;
-        var mail = $('<details class="mt-3"><summary>Fraccionament i correu a l’alumne</summary></details>').appendTo(block);
+            $('<label class="d-block mt-2">Motiu del canvi</label>').append(reason));
+        $('<p class="small"></p>').text('PAY revisarà l’import, el pendent i les condicions. No es calcula cap diferència al navegador.').appendTo(price);
+        $('<button type="button" class="btn btn-outline-success">Obre Gestió de diners</button>').appendTo(price).on('click', function () {
+            section.children('.v3-wallet').trigger('click');
+        });
+        var mail = $('<details open class="mt-3"><summary>Fraccionament i correu a l’alumne</summary></details>').appendTo(block);
         var partial = $('<input type="checkbox">').prop('checked', field('fraccionat') === 'Sí');
         var remind = $('<input type="checkbox">');
-        mail.append($('<label class="d-block mt-2"></label>').append(partial, ' Simular el pagament fraccionat'),
-            $('<label class="d-flex align-items-center font-weight-bold px-3 py-2 mb-0 border rounded"></label>').append(remind,
-                $('<span class="material-icons mx-1" aria-hidden="true">block</span>'), ' Recorda les dates de pagament'));
-        $('<button type="button" class="btn btn-light" disabled aria-label="Enviament del recordatori desactivat" title="Enviament desactivat en mode transitori"><span class="material-icons" aria-hidden="true">send</span></button>').appendTo(mail);
-        $('<p class="small text-muted">Només previsualització del recordatori. Aquest control no envia correus.</p>').appendTo(mail);
-        var notice = $('<p class="small mt-2"></p>').appendTo(mail);
-        var text = $('<div class="border rounded p-3" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>').appendTo(mail);
-        function render() {
-            var enabled = partial.prop('checked');
-            remind.prop('disabled', !enabled);
-            var message = enabled ? letter(course, obs.val() || '', remind.prop('checked'), current.difference) : '';
-            notice.text(!enabled ? 'Pagament únic. Es manté l’històric de fraccions.' : !message ?
-                'Escriu l’acord a Observacions de pagament.' :
-                'Esborrany amb el preu actual i imports WEB. Comprova l’import pendent abans de comunicar-lo.');
-            text.text(message).toggle(!!message);
-        }
-        partial.add(remind).on('change', render);
-        obs.on('input', render);
-        render();
-        if (connect) connect({block:block, tariff:cents(tariff), mode:field('fraccionat'), euro:euro, cents:cents,
+        mail.append($('<label class="d-block mt-2"></label>').append(partial, ' Pagament fraccionat'),
+            $('<label class="d-flex align-items-center gap-2"></label>').append(remind, ' Recorda les dates de pagament'));
+        $('<p class="small"></p>').text('El text i el destinatari es previsualitzen amb PAY abans de confirmar l’enviament.').appendTo(mail);
+        connect({block:block, mode:field('fraccionat'), euro:euro, cents:cents,
             command:function () {
                 return {old_price:cents(field('a_pagar')),old_paid:cents(field('pagament')),
                     old_partial:field('fraccionat') === 'Sí',price:amount.val().trim(),
                     partial:partial.prop('checked'),reason:reason.val().trim(),reminder:remind.prop('checked')};
             }});
-
     }
-    root.PrismaPaymentPreview = {mount: mount, cents: cents, scenario: scenario, letter: letter};
+    root.PrismaPaymentPreview = {mount: mount, cents: cents, euro: euro, reminderCommand: reminderCommand};
 }(window));

@@ -310,7 +310,7 @@ final class IntranetEnrollmentAcademicReader
                 'NOM' => 'nom', 'COGNOMS' => 'cognoms', 'TELÈFON' => 'telefon',
                 'ADREÇA' => 'adreca', 'CODI POSTAL' => 'cp', 'POBLACIÓ' => 'poblacio',
                 'TREBALLA A' => 'perfil', 'TITULACIÓ' => 'titulacio',
-                'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris',
+                'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris', 'OBS. CERTIFICAT' => 'obs_cert',
             ]);
         return $html . ($paymentHtml ?? ('<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
             . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>'));
@@ -363,3 +363,4 @@ final class IntranetEnrollmentAcademicReader
         return $html . '</div>' . $extraHtml . '</section>';
     }
 }
+

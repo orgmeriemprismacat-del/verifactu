@@ -1,0 +1,324 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Repository;
+
+use PDO;
+
+/**
+ * #2031: administrative family evidence, not a financial allocation.
+ * Only immutable commercial lines + matching frozen WEB snapshots and completed
+ * canonical course-change edges may extend a PACK/GRUP across editions/types.
+ * Never returns documents, contact details, amounts, tokens or operation UUIDs.
+ */
+final class EnrollmentFamilyHistoryEvidenceReader
+{
+    private const MAX_MEMBERS = 500;
+    private const MAX_INTENTS = 100;
+    private const FIELDS = ['ID','DNI','IDPAG','TIPUS_INSC','ANY','MES','CURS','Grup','ESTAT','MARKERS'];
+
+    private static function rows(PDO $db, string $sql, array $params): array
+    {
+        $stmt = $db->prepare($sql);
+        if (!$stmt instanceof \PDOStatement || !$stmt->execute($params)) {
+            throw new \RuntimeException('Family evidence query unavailable');
+        }
+        try {
+            $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if ($stmt->errorCode() !== '00000') throw new \RuntimeException('Incomplete family evidence');
+            return $result;
+        } finally { $stmt->closeCursor(); }
+    }
+
+    private static function id(mixed $raw): int
+    {
+        if ((!is_int($raw) && !is_string($raw)) || preg_match('/^[1-9][0-9]{0,9}$/D', (string)$raw) !== 1
+            || (int)$raw > 2147483647) throw new \DomainException('Invalid family identifier');
+        return (int)$raw;
+    }
+
+    /** Same ordered, byte-exact scope encoding as the INTRA reader. */
+    public static function fingerprint(array $rows): string
+    {
+        $tuples = [];
+        foreach ($rows as $row) {
+            $id = self::id($row['ID'] ?? null);
+            if (isset($tuples[$id])) throw new \DomainException('Duplicate family member');
+            $tuple = [];
+            foreach (self::FIELDS as $field) {
+                if (!array_key_exists($field,$row)) throw new \DomainException('Incomplete family row');
+                $tuple[] = $row[$field] === null ? null : (string)$row[$field];
+            }
+            $tuples[$id] = $tuple;
+        }
+        ksort($tuples,SORT_NUMERIC);
+        return hash('sha256',json_encode(array_values($tuples),JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
+    private static function webRows(PDO $web, int $id): array
+    {
+        return self::rows($web, 'SELECT m.ID,m.DNI,m.IDPAG,m.TIPUS_INSC,m.ANY,m.MES,m.CURS,m.Grup,
+            m.`INSC CURS` AS ESTAT,LEFT(m.OBSERVACIONS,2000) AS MARKERS FROM inscripcions i JOIN inscripcions m ON m.IDPAG=i.IDPAG
+            WHERE i.ID=? AND i.IDPAG>0 AND i.TIPUS_INSC IN (\'P\',\'G\') ORDER BY m.ID LIMIT 501', [$id]);
+    }
+
+    private static function edition(array $row): array
+    {
+        return [(string)($row['ANY']??''),(string)($row['MES']??''),(string)($row['CURS']??'')];
+    }
+
+    private static function byId(array $rows): array
+    {
+        if ($rows === [] || count($rows)>self::MAX_MEMBERS) throw new \DomainException('Family scope unavailable');
+        $map=[];
+        foreach ($rows as $row) {
+            $id=self::id($row['ID']??null);
+            if (isset($map[$id]) || !is_string($row['DNI']??null) || trim($row['DNI'])===''
+                || !in_array((string)($row['ESTAT']??''),['0','1','M','X','C','D'],true)) {
+                throw new \DomainException('Invalid family row');
+            }
+            $map[$id]=$row;
+        }
+        return $map;
+    }
+
+    /**
+     * Every current WEB member must be a frozen original or reachable by a
+     * unique, completed, same-person change from one. No guessed edges, forks,
+     * cycles, unrelated rows, or cross-IDPAG transfers are accepted.
+     *
+     * @return list<array{id:int,origin:int}>
+     */
+    public static function resolve(array $rows, array $originalIds, array $events, int $idpag, string $kind): array
+    {
+        $members=self::byId($rows);
+        if (!in_array($kind,['P','G'],true) || $originalIds===[]) throw new \DomainException('Missing family origin');
+        $originals=[];
+        $first=null;
+        foreach ($originalIds as $raw) {
+            $id=self::id($raw);
+            if (!isset($members[$id]) || isset($originals[$id]) || $members[$id]['TIPUS_INSC']!==$kind)
+                throw new \DomainException('Invalid original member');
+            $first??=$members[$id];
+            if (($kind==='G' && self::edition($members[$id])!==self::edition($first))
+                || ($kind==='P' && $members[$id]['DNI']!==$first['DNI'])) {
+                throw new \DomainException('Contradictory purchase scope');
+            }
+            $originals[$id]=true;
+        }
+        $parents=$children=[];
+        foreach ($events as $event) {
+            $from=self::id($event['SOURCE_ENROLLMENT_ID']??null);
+            $to=self::id($event['TARGET_ENROLLMENT_ID']??null);
+            if (!isset($members[$from],$members[$to]) || $from===$to
+                || isset($children[$from]) || isset($parents[$to]) || isset($originals[$to])
+                || ($event['STATUS']??null)!=='COMPLETED' || empty($event['ACADEMIC_COMPLETED_AT'])
+                || (string)$members[$from]['ESTAT']!=='C'
+                || $members[$from]['DNI']!==$members[$to]['DNI']) {
+                throw new \DomainException('Unverified course-change edge');
+            }
+            $parents[$to]=$from;
+            $children[$from]=$to;
+        }
+        $result=[];
+        foreach ($members as $id=>$row) {
+            if (self::id($row['IDPAG']??null)!==$idpag
+                || !in_array($row['TIPUS_INSC'],[$kind,'I'],true)
+                || ($kind==='P' && $row['DNI']!==$first['DNI'])) {
+                throw new \DomainException('Mixed family scope');
+            }
+            $cursor=$id;
+            $seen=[];
+            while (!isset($originals[$cursor])) {
+                if (isset($seen[$cursor]) || !isset($parents[$cursor])) throw new \DomainException('Unrelated or cyclic member');
+                $seen[$cursor]=true;
+                $cursor=$parents[$cursor];
+            }
+            if ((string)$row['ESTAT']==='C' && !isset($children[$id]))
+                throw new \DomainException('Missing successor of changed enrollment');
+            $result[]=['id'=>$id,'origin'=>$cursor];
+        }
+        usort($result,static fn(array $a,array $b):int=>$a['id']<=>$b['id']);
+        return $result;
+    }
+
+    /** Exact canonical commercial line source, not a receipt or inferred payment. */
+    public static function lineIds(array $lines, array $members, int $idpag, ?int $pack): array
+    {
+        $ids=[]; $uuids=[];
+        foreach ($lines as $line) {
+            $data=json_decode((string)($line['SNAPSHOT_JSON']??''),true,512,JSON_THROW_ON_ERROR);
+            $id=self::id($data['source_id']??null);
+            $uuid=(string)($line['UUID_LINE']??'');
+            if ($uuid==='' || isset($uuids[$uuid]) || isset($ids[$id])
+                || ($line['LINE_TYPE']??null)!=='PRODUCT' || ($line['PRODUCT_TYPE']??null)!=='CURS'
+                || ($data['source_type']??null)!=='INSCRIPCIO' || self::id($data['idpag']??null)!==$idpag
+                || ($pack!==null && self::id($data['pack_id']??null)!==$pack) || !isset($members[$id])) {
+                throw new \DomainException('Invalid commercial line scope');
+            }
+            $m=$members[$id];
+            $edition=(string)$m['ANY'].'/'.str_pad((string)$m['MES'],2,'0',STR_PAD_LEFT);
+            if ((string)$line['PRODUCT_CODE']!==(string)$m['CURS'] || (string)$line['PRODUCT_EDITION']!==$edition)
+                throw new \DomainException('Original edition no longer matches commercial line');
+            $ids[$id]=$uuid;
+            $uuids[$uuid]=true;
+        }
+        if ($ids===[] || count($ids)>self::MAX_MEMBERS) throw new \DomainException('Missing commercial lines');
+        return $ids;
+    }
+
+    private static function readCanonical(PDO $web, PDO $sif, array $members, int $idpag, string $kind): array
+    {
+        // Look up BOTH types to detect IDPAG reuse/collision, not just the type
+        // selected by the browser. The source contracts are those of
+        // GroupInvoiceCommercialStager and PackPaymentCommercialStager.
+        $prefix='IDPAG:'.$idpag;
+        $operations=self::rows($sif,"SELECT UUID_OPERATION,SOURCE_TYPE,SOURCE_ID,OPERATION_TYPE,STATUS
+            FROM commercial_operation WHERE (SOURCE_TYPE='GRUP_INVOICE' AND SOURCE_ID=?)
+              OR (SOURCE_TYPE='PACK_PAYMENT' AND SOURCE_ID LIKE CONCAT(?, '|PACK:%')) LIMIT 2",[$prefix,$prefix]);
+        if ($operations===[]) {
+            // Distinguish a genuinely unregistered legacy group from an
+            // incomplete/conflicting SIF family. A bank snapshot without the
+            // commercial origin must never authorize the legacy fallback.
+            $intents=self::rows($sif,"SELECT UUID_INTENT FROM redsys_payment_intent
+                WHERE IDPAG=? AND SOURCE_TYPE IN ('PACK','GRUP') LIMIT 1",[$idpag]);
+            if ($intents!==[]) throw new \DomainException('Missing commercial origin');
+            return ['state'=>'NO_CANONICAL'];
+        }
+        if (count($operations)!==1) throw new \DomainException('No unique commercial family');
+        $op=$operations[0]; $pack=null;
+        if ($kind==='G') {
+            if ($op['SOURCE_TYPE']!=='GRUP_INVOICE' || $op['OPERATION_TYPE']!=='GROUP_INVOICE'
+                || $op['SOURCE_ID']!==$prefix) throw new \DomainException('Wrong group origin');
+        } else {
+            if ($op['SOURCE_TYPE']!=='PACK_PAYMENT' || $op['OPERATION_TYPE']!=='PACK_PAYMENT'
+                || preg_match('/^'.preg_quote($prefix,'/').'\|PACK:([1-9][0-9]{0,9})$/D',(string)$op['SOURCE_ID'],$m)!==1)
+                throw new \DomainException('Wrong pack origin');
+            $pack=self::id($m[1]);
+        }
+        if (!in_array($op['STATUS'],['READY_FOR_INVOICE','READY_FOR_PAYMENT','PAID','INVOICED','COMPLETED'],true))
+            throw new \DomainException('Commercial family not confirmed');
+        $uuid=(string)$op['UUID_OPERATION'];
+        $lines=self::rows($sif,'SELECT UUID_LINE,LINE_TYPE,PRODUCT_TYPE,PRODUCT_CODE,PRODUCT_EDITION,PARTICIPANT_PARTY_KEY,SNAPSHOT_JSON
+            FROM commercial_operation_line WHERE UUID_OPERATION=? ORDER BY ORDRE LIMIT 501',[$uuid]);
+        $ids=self::lineIds($lines,$members,$idpag,$pack);
+
+        $responsibleDni=null;
+        if ($kind==='G') {
+            // GRUP also supports manual/transfer receipts: its canonical
+            // participants are separate from the fiscal recipient. Check each
+            // exact line's participant and the original responsible party.
+            $parties=self::rows($sif,"SELECT PARTY_KEY,PARTY_ROLE,NIF_CIF,PRODUCT_CODE,PRODUCT_EDITION,SNAPSHOT_JSON
+                FROM commercial_operation_party WHERE UUID_OPERATION=? AND
+                (PARTY_ROLE='PARTICIPANT' OR (PARTY_ROLE='PAYER' AND PARTY_KEY=?)) LIMIT 502",
+                [$uuid,'group-responsible-idpag:'.$idpag]);
+            if (count($parties)!==count($ids)+1) throw new \DomainException('Incomplete group participants');
+            $participantKeys=[];
+            foreach ($parties as $party) {
+                $snapshot=json_decode((string)$party['SNAPSHOT_JSON'],true,512,JSON_THROW_ON_ERROR);
+                if ($party['PARTY_ROLE']==='PAYER') {
+                    if ($responsibleDni!==null || $party['PARTY_KEY']!=='group-responsible-idpag:'.$idpag
+                        || ($snapshot['source']??null)!=='legacy_respGrups'
+                        || self::id($snapshot['idpag']??null)!==$idpag
+                        || !is_string($party['NIF_CIF']) || trim($party['NIF_CIF'])==='') {
+                        throw new \DomainException('Invalid canonical group responsible');
+                    }
+                    $responsibleDni=$party['NIF_CIF'];
+                    continue;
+                }
+                $id=self::id($snapshot['source_id']??null);
+                $key='legacy-inscription:'.$id;
+                if (($snapshot['source']??null)!=='legacy_inscripcions' || !isset($ids[$id])
+                    || isset($participantKeys[$key]) || $party['PARTY_KEY']!==$key
+                    || $party['NIF_CIF']!==trim($members[$id]['DNI'])) {
+                    throw new \DomainException('Invalid canonical group participant');
+                }
+                $participantKeys[$key]=$ids[$id];
+            }
+            if ($responsibleDni===null || count($participantKeys)!==count($ids))
+                throw new \DomainException('Missing canonical group responsible');
+            foreach ($lines as $line) {
+                if (($participantKeys[$line['PARTICIPANT_PARTY_KEY']]??null)!==$line['UUID_LINE'])
+                    throw new \DomainException('Group participant does not own commercial line');
+            }
+        }
+        // PACK's commercial party can be a third-party payer. Its frozen
+        // enrollment snapshot is mandatory. For GRUP it corroborates the
+        // separate commercial participants, when bank intents exist.
+        $intents=self::rows($sif,"SELECT SOURCE_TYPE,SOURCE_ID,SNAPSHOT_JSON FROM redsys_payment_intent
+            WHERE IDPAG=? AND SOURCE_TYPE IN ('PACK','GRUP') ORDER BY UUID_INTENT LIMIT 101",[$idpag]);
+        if (($kind==='P' && $intents===[]) || count($intents)>self::MAX_INTENTS)
+            throw new \DomainException('Missing bounded original snapshot');
+        foreach ($intents as $intent) {
+            $s=json_decode((string)$intent['SNAPSHOT_JSON'],true,512,JSON_THROW_ON_ERROR);
+            if ($intent['SOURCE_TYPE']!==($kind==='G'?'GRUP':'PACK')
+                || ($kind==='G' && preg_match('/^'.preg_quote($prefix,'/').'\|PAID_BEFORE:[0-9]+$/D',(string)$intent['SOURCE_ID'])!==1)
+                || ($kind==='P' && self::id($intent['SOURCE_ID'])!==$pack)
+                || ($s['operation']['uuid']??null)!==$uuid || self::id($s['payment']['idpag']??null)!==$idpag
+                || !is_array($s['items']??null) || count($s['items'])!==count($ids)) {
+                throw new \DomainException('Conflicting frozen purchase');
+            }
+            $seen=[];
+            foreach ($s['items'] as $item) {
+                $row=$item['inscription']??[];
+                $id=self::id($row['ID']??null);
+                if (!isset($ids[$id]) || isset($seen[$id]) || ($item['operation_line_uuid']??null)!==$ids[$id]
+                    || self::id($row['IDPAG']??null)!==$idpag || ($row['TIPUS_INSC']??null)!==$kind
+                    || ($row['DNI']??null)!==$members[$id]['DNI'] || self::edition($row)!==self::edition($members[$id])) {
+                    throw new \DomainException('Frozen purchase member mismatch');
+                }
+                $seen[$id]=true;
+            }
+            if ($kind==='G') {
+                $dni=$s['responsible']['DNI']??null;
+                if (!is_string($dni) || trim($dni)==='' || ($responsibleDni!==null && $responsibleDni!==$dni))
+                    throw new \DomainException('Conflicting group responsible');
+                $responsibleDni=$dni;
+            }
+        }
+        $contactFingerprint=null;
+        if ($kind==='G') {
+            $contact=self::rows($web,'SELECT NOM,COGNOMS,DNI,CORREU FROM respGrups WHERE IDPAG=? LIMIT 2',[$idpag]);
+            if (count($contact)!==1 || $contact[0]['DNI']!==$responsibleDni)
+                throw new \DomainException('Group responsible changed');
+            $contactFingerprint=hash('sha256',json_encode(array_values($contact[0]),JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+        } else {
+            // A conflicting PACK marker must not be overridden by a matching
+            // IDPAG or a valid change event.
+            foreach ($members as $member) {
+                preg_match_all('/(?:^|\s)PACK\|([1-9][0-9]*)(?=\s|$)/',(string)$member['MARKERS'],$matches);
+                foreach ($matches[1] as $marker) if (self::id($marker)!==$pack)
+                    throw new \DomainException('Conflicting pack marker');
+            }
+        }
+
+        $keys=array_keys($members); $marks=implode(',',array_fill(0,count($keys),'?'));
+        $events=self::rows($sif,"SELECT SOURCE_ENROLLMENT_ID,TARGET_ENROLLMENT_ID,STATUS,ACADEMIC_COMPLETED_AT
+            FROM course_change_event WHERE SOURCE_ENROLLMENT_ID IN ($marks) OR TARGET_ENROLLMENT_ID IN ($marks)
+            ORDER BY UUID_EVENT LIMIT 1001",[...$keys,...$keys]);
+        if (count($events)>1000) throw new \DomainException('Course change scope too large');
+        return ['state'=>'VERIFIED','origins'=>self::resolve(array_values($members),array_keys($ids),$events,$idpag,$kind),
+            'contact_fingerprint'=>$contactFingerprint];
+    }
+
+    public function read(PDO $web, PDO $sif, int $id): array
+    {
+        $rows=self::webRows($web,$id);
+        try {
+            $members=self::byId($rows);
+            $root=$members[$id]??null;
+            if ($root===null || !in_array($root['TIPUS_INSC'],['G','P'],true)) throw new \DomainException('Unknown root');
+            $idpag=self::id($root['IDPAG']);
+            $canonical=self::readCanonical($web,$sif,$members,$idpag,$root['TIPUS_INSC']);
+            // Observe repeatable evidence without promising a cross-DB lock.
+            if (self::webRows($web,$id)!==$rows
+                || self::readCanonical($web,$sif,$members,$idpag,$root['TIPUS_INSC'])!==$canonical
+                || self::webRows($web,$id)!==$rows) throw new \DomainException('Family changed during read');
+            if ($canonical['state']==='NO_CANONICAL') return ['state'=>'NO_CANONICAL','fingerprint'=>self::fingerprint($rows)];
+            return ['state'=>'VERIFIED','fingerprint'=>self::fingerprint($rows),'origins'=>$canonical['origins'],
+                'contact_fingerprint'=>$canonical['contact_fingerprint']];
+        } catch (\DomainException | \JsonException $error) {
+            return ['state'=>'REVIEW'];
+        }
+    }
+}

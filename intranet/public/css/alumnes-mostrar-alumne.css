@@ -343,3 +343,67 @@
     .v3-tabs button,.v3-summary div { padding:.4rem; font-size:.83rem; }
     .v3-summary strong { font-size:.9rem; }
 }
+
+/* V12: compact actions and resilient dialog sizing; only within Consulta alumne. */
+#resultats-cerca .v3-actions .prisma-course-change-context { color:#6b429b !important; }
+#resultats-cerca .v3-actions .prisma-cancellation-context { color:#a52b32 !important; }
+#resultats-cerca .v3-actions button:focus-visible,
+#prisma-modal-academic-enrollment button:focus-visible {
+    outline:2px solid #195589; outline-offset:2px;
+}
+#resultats-cerca .v3-actions button:disabled { opacity:.4; cursor:not-allowed; }
+#prisma-modal-academic-enrollment .modal-header { border-bottom:1px solid #dae6ee !important; }
+#prisma-modal-academic-enrollment .v3-money {
+    width:100%; min-width:0; text-align:left; overflow-wrap:anywhere;
+}
+#prisma-modal-academic-enrollment .v3-refund-panel:not(:empty) {
+    border:1px solid #dae6ee; border-radius:.5rem; padding:.75rem; margin:.75rem 0;
+}
+#prisma-modal-academic-enrollment .v3-money ul { padding-left:1.5rem; }
+#prisma-modal-academic-enrollment .v3-summary strong { overflow-wrap:anywhere; }
+@media(max-width:640px) {
+    #prisma-modal-academic-enrollment .modal-dialog { margin:.5rem; }
+    #resultats-cerca .v3-actions button { min-height:32px; min-width:32px; }
+}
+
+/* V12 continuation: compact personal sections and server-only outstanding card. */
+#resultats-cerca .v3-profile-content[hidden] { display:none !important; }
+#resultats-cerca #dades-personals > div:first-child {
+    flex-wrap:wrap; gap:.5rem; justify-content:space-between !important;
+}
+#resultats-cerca #dades-personals #mostra-tots-registres { position:static !important; }
+#resultats-cerca #dades-personals .titol-apartat,
+#resultats-cerca #observacions-generals > .titol-apartat {
+    display:flex; align-items:center; gap:.5rem; min-width:0;
+}
+#resultats-cerca .v3-profile-fold { width:auto; flex:1; min-width:0; }
+#resultats-cerca .v3-profile-fold::after { margin-left:.5rem; }
+#prisma-modal-academic-enrollment .v3-summary div:nth-child(2) {
+    background:#edf4fa; color:inherit; /* WEB projection is not a confirmed payment */
+}
+#prisma-modal-academic-enrollment .v3-summary .v3-pending { background:#e5f1fc; color:#195589; }
+#prisma-modal-academic-enrollment .v3-summary small { display:block; font-size:.75rem; }
+#prisma-modal-academic-enrollment .v3-reminder-open { white-space:normal; }
+
+/* A scoped PAY invitation can contain a long fragment; never widen the modal. */
+#prisma-modal-academic-enrollment .payer-v2-summary {
+    min-width:0; max-width:100%; overflow-wrap:anywhere; text-align:left;
+}
+#prisma-modal-academic-enrollment .payer-v2-link button { white-space:normal; }
+#prisma-modal-academic-enrollment .payer-v2-link a { overflow-wrap:anywhere; margin:.25rem 0 .5rem; }
+
+/* Scoped history: one panel moves between payment and money views. */
+#prisma-modal-academic-enrollment .v3-economic-history {
+    border:1px solid #dae6ee; border-radius:.5rem; padding:.75rem;
+    overflow-wrap:anywhere; min-width:0;
+}
+#prisma-modal-academic-enrollment .v3-history-section { margin-top:.75rem; }
+#prisma-modal-academic-enrollment .v3-history-section ul { padding-left:1.4rem; }
+#prisma-modal-academic-enrollment .v3-history-section li { margin-bottom:.25rem; }
+#prisma-modal-academic-enrollment .v3-economic-history button { margin:.25rem 0 .5rem; white-space:normal; }
+
+/* Consultation-only certificate history and identity preflight. */
+.prisma-certificate-journal, .prisma-identity-preview-editor { background:#f6fafb; color:#243f50; overflow-wrap:anywhere; }
+.prisma-identity-preview-editor label { font-weight:600; }
+.prisma-identity-preview-editor input { font-weight:400; margin-top:.25rem; }
+.prisma-identity-preview-open { margin:.5rem 0; }

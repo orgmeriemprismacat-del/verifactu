@@ -136,6 +136,37 @@ try {
         return;
     }
 
+    // #2031: only administrative purchase/academic lineage from canonical SIF
+    // records. No amount, fiscal recipient or entitlement is returned.
+    if (($payload['action'] ?? null) === 'enrollment_family_history') {
+        if (($config['env'] ?? null) !== 'development') {
+            throw SifException::forbidden('Family history evidence is DEV only');
+        }
+        $queryConfig = $config['student_economics'] ?? [];
+        $resolved = (new InternalStudentEconomicScopeResolver(
+            (array) ($queryConfig['full_read_roles'] ?? []),
+            (array) ($queryConfig['minimal_read_roles'] ?? [])
+        ))->resolve($actor);
+        if (($resolved['student_economic_scope']['projection'] ?? null) !== 'FULL') {
+            throw SifException::forbidden('Full student economic read scope required');
+        }
+        if (count($payload)!==2 || !is_int($payload['id_insc']??null)
+            || $payload['id_insc']<=0 || $payload['id_insc']>2147483647) {
+            throw SifException::validation('Invalid family history scope');
+        }
+        try {
+            $evidence=(new \Prisma\Sif\Repository\EnrollmentFamilyHistoryEvidenceReader())->read(
+                ConnectionFactory::makeLegacy($config),$sifDb,$payload['id_insc']);
+        } catch (\Throwable $error) {
+            error_log('SIF_ENROLLMENT_FAMILY_HISTORY_FAIL class='.get_class($error));
+            JsonResponse::send(['ok'=>false,'error'=>'Family history evidence unavailable'],503);
+            return;
+        }
+        JsonResponse::send(['ok'=>true,'coverage'=>'ENROLLMENT_FAMILY_HISTORY',
+            'id_insc'=>$payload['id_insc']]+$evidence);
+        return;
+    }
+
     if (($payload['action'] ?? null) === 'gift_redemption_evidence') {
         if (($config['env'] ?? null) !== 'development') {
             throw SifException::forbidden('Gift redemption evidence is DEV only');

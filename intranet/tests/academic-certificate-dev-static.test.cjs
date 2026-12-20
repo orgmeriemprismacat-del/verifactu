@@ -42,13 +42,13 @@ check(controller.includes("if ($method !== 'POST')") && controller.includes("hea
 check(controller.includes("IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE"), 'Read-only preview also requires CSRF');
 check(controller.includes("if ($action === 'preview' && $type === 'INSCRIT')"), 'Enrollment letter preview retains WRITE permission');
 check(!controller.includes("$_GET['id_insc']") && !controller.includes("$_GET['tipus']"), 'No enrollment identifier in certificate URL');
-check(controller.includes("array_is_list($data)") && controller.includes("array_key_exists('id_insc', $data)") && controller.includes("array_key_exists('tipus', $data)"), 'JSON certificate payload keys validated independently of order');
+check(controller.includes("array_is_list($data)") && controller.includes("array_key_exists('id_insc', $data)") && controller.includes("array_key_exists('tipus', $data)") && controller.includes("array_key_exists('dni', $data)"), 'JSON certificate payload keys validated independently of order');
 check(!controller.includes('unlink(') && !controller.includes('file_put_contents('), 'no legacy temp writer');
 check(!service.includes('unlink(') && !service.includes('file_put_contents('), 'service never stores PDF');
 check(service.includes("self::eligible($row, $type)"), 'fresh academic eligibility');
 check(service.includes("FROM inscripcions i INNER JOIN curs c"), 'original academic source');
 check(!service.includes("INNER JOIN aula a"), 'do not silently exclude valid group enrollments from original certificate query');
-check(service.includes("OBS CERT") && service.includes("<=> ?"), "null-safe atomic academic audit compare-and-swap");
+check(service.includes("OBS CERT") && service.includes("<=> BINARY ?"), "null-safe atomic academic audit compare-and-swap");
 check(service.includes('UPDATE inscripcions AS i INNER JOIN curs AS c'), 'eligibility rechecked in same atomic UPDATE');
 check(service.includes('affected_rows === 1') && service.includes('$attempt <= 3'), 'three retries on competing journal update');
 check(!service.includes('begin_transaction()') && !service.includes('->rollback()'), 'MyISAM-compatible audit: no ineffective transaction');
@@ -58,7 +58,7 @@ check(enrollmentSql.includes('ENGINE=MyISAM'), 'original WEB enrollment storage 
 check(courseSql.includes('ENGINE=MyISAM'), 'original WEB course storage engine is MyISAM');
 check(service.includes("mb_strlen($after, 'UTF-8') > 150"), 'historical WEB OBS CERT varchar 150 bound');
 check(service.includes('Europe/Madrid') && service.includes('OBS CERT'), 'original academic annotation');
-check(service.includes("if ($type === 'SOBRE') {") && service.includes("self::assertEligible($id, $type);"), 'envelope rechecked, does not write OBS CERT');
+check(service.includes("if ($type === 'SOBRE') {") && service.includes("self::assertEligible($id, $type, $dni)"), 'envelope rechecked, does not write OBS CERT');
 check(service.includes('isRemoteEnabled') && service.includes('false'), 'no remote PDF resources');
 check(service.includes('isPhpEnabled') && service.includes('isJavascriptEnabled'), 'PDF script disabling');
 check(service.includes('privateCacheDirectory()'), 'private temp');
@@ -89,6 +89,9 @@ check(css.includes('/img/fons_certificat_prisma_sense_adreca.jpg'), 'local previ
 check(fs.existsSync(asset) && fs.statSync(asset).size > 100000, 'original certificate background copied');
 check(fs.existsSync(installed) && fs.existsSync(license), 'private vendored Dompdf with license');
 check(js.includes("certificateFormat('") || js.includes('certificateFormat(options[0][0])'), 'format selection');
+check(service.includes('WHERE i.ID=? AND BINARY i.DNI=BINARY ?') && service.includes('BINARY i.DNI=BINARY ? AND (BINARY CONVERT'), 'certificate preview and journal scoped by DNI');
+check(service.includes('self::assertSameContext($expected, $row)') && service.includes('self::CONTEXT_SQL'), 'recheck server certificate context before journal CAS');
+check(js.includes('!certificate.ready') && js.includes('certificate.ready = true') && js.includes('context.refreshJournal'), 'PDF requires fresh preview and refreshes the journal');
 check(js.includes('window.fetch') && js.includes("'X-CSRF-Token': csrf"), 'CSRF POST download');
 check(js.includes('var certificateDownloadInFlight = false;') &&
     js.includes('if (certificateDownloadInFlight) return;') &&
@@ -101,12 +104,12 @@ check(js.includes('var formatVersion = certificatePreviewVersion;') &&
 check(js.includes('cancelPending(certificatePreviewRequest)') &&
     js.includes('certificate = null;'), 'Navigation invalidates stale academic previews');
 check(js.includes("url: '/ajax/alumnes/certificat.php?action=preview'") &&
-    js.includes("data: JSON.stringify({id_insc: String(certificate.id), tipus: type})"),
+    js.includes("data: JSON.stringify({id_insc: String(certificate.id), tipus: type, dni: certificate.dni})"),
     'CSRF read-only certificate preview carries enrollment ID in POST body');
-check(js.includes("id_insc: String(id), tipus: type"), 'only validated enrollment/type inputs');
+check(js.includes("id_insc: String(id), tipus: type, dni:context.dni"), 'only validated enrollment/type/DNI inputs');
 check(js.includes("URL.createObjectURL(blob)") && js.includes("URL.revokeObjectURL(url)"), 'memory only browser download');
 check(js.includes("modalConsultaCertificat") && !js.includes("mostrarCertificat.php"), 'original modal, not old GET writer');
-check(page.includes('ver=2.13-dev-consulta-tipus-20261128'), 'cache-busted JS');
+check(page.includes('ver=qa-20261220-11'), 'cache-busted JS');
 check(!controller.includes('SIF_INTERNAL') && !service.includes('SIF_INTERNAL'), 'academic only, no fiscal writes');
 new Function(js);
 console.log('ACADEMIC CERTIFICATE STATIC: ' + passed + ' PASS / 0 FAIL (no HTTP/DB/actual PDF)');
