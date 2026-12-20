@@ -97,3 +97,11 @@ L’ordre interna de condicions de curs d’INTRANET comprova les projeccions pe
 El recuperador CLI aplica el mateix límit de quatre intents que la recuperació després del commit. Reobre les connexions SIF i WEB per a cada intent transitori i reutilitza exclusivament la mateixa identitat. Si l’ACK ja s’ha confirmat, conserva la resposta de reutilització del diari. Davant una revisió de negoci o l’esgotament dels reintents, l’operació continua disponible per a reconciliació. El mode de consulta conserva el comportament anterior.
 
 Validació local amb PHP WASM i SQLite. Pendent validar el bloqueig entre processos i connexions MySQL i l’adopció dels escriptors WEB directes, així com proveïdors reals i validació fiscal multiàmbit.
+
+### Increment 7. Consulta de l’ACK després de confirmar el traspàs
+
+La mateixa vista de Gestió de diners permet comprovar l’ACK quan la projecció WEB queda pendent o es perd la resposta de confirmació. INTRANET conserva durant 30 minuts el darrer testimoni de confirmació consumit a la sessió. La confirmació queda consumida abans de la petició remota. La consulta té una acció pròpia que només llegeix dades.
+
+SIF comprova el permís vigent de decisió, l’actor original, la versió, el destí i l’empremta de la proposta registrada dins l’esdeveniment immutable de traspàs. L’ACK es confirma només si coincideix el pla complet del diari. El camp additiu de l’esdeveniment es valida amb el seu hash i permet continuar llegint els esdeveniments antics. Aquests esdeveniments es poden consultar des de l’historial, però la consulta per testimoni requereix l’empremta que es desa a partir d’aquest increment. Coordinar l’actualització dels lectors i escriptors del JSON a SIF abans d’activar el flux.
+
+Validació local de l’estat pendent, ACK complet, actor aliè, permís revocat i proposta divergent amb PHP i SQLite. La prova Node simula la consulta repetida i la confirmació completa. Pendents la sessió i el pont HTTP reals amb MySQL, els proveïdors reals de titularitat i autorització, el bloqueig dels escriptors WEB directes i la validació fiscal dels traspassos multiàmbit.

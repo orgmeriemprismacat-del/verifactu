@@ -47,7 +47,7 @@ try {
         http_response_code(403);
         exit;
     }
-    if (in_array($cmd['action']??null,['transfer_preview','transfer_confirm'],true)) {
+    if (in_array($cmd['action']??null,['transfer_preview','transfer_confirm','transfer_status'],true)) {
         if (getenv('SIF_TRANSITIONAL_RESERVED_TRANSFER_DEV')!=='1'
             ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1'
             ||!in_array('FAC044_TRANSFER',$identity['roles'],true)) throw new DomainException();

@@ -48,4 +48,16 @@ assert.equal(requests.length,3);assert.deepEqual(requests[2].data,{action:'trans
 requests[2].success({ok:true,transfer:{status:'PROJECTION_PENDING',amount:2250,remaining:750}});
 requests[2].finish();assert.equal(ctx.refreshed,true);assert.match(find('role="status"').message,/Pendent de confirmació WEB/);
 review.handlers.click();assert.equal(requests.length,3);
-console.log('PASS wallet preview, reset, double click, confirmation, pending ACK');
+const check=find('Comprova la confirmació WEB');
+assert.equal(check.hidden,false);
+check.handlers.click();check.handlers.click();
+assert.equal(requests.length,4);assert.deepEqual(requests[3].data,{action:'transfer_status',token});
+requests[3].success({ok:true,transfer:{status:'UNVERIFIED'}});
+requests[3].finish();
+assert.match(find('role="status"').message,/Encara no s’ha pogut verificar/);
+check.handlers.click();
+requests[4].success({ok:true,transfer:{status:'ACKNOWLEDGED',amount:2250,remaining:750}});
+requests[4].finish();
+assert.equal(check.hidden,true);
+assert.match(find('role="status"').message,/Projecció WEB confirmada/);
+console.log('PASS wallet preview, reset, double click, confirmation, pending and verified ACK');

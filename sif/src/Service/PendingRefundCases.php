@@ -191,6 +191,27 @@ final class PendingRefundCases
         return ['event'=>$event,'acknowledged'=>$state['acknowledged']];
     }
 
+    /** Status only. No monetary writer or recovery is called by this reader. */
+    public function ownTransferStatus(array $command,string $actor):array
+    {
+        $row=$this->query("SELECT e.actor_id,e.allocation_json
+            FROM pending_refund_event e
+            JOIN pending_refund_access a ON a.case_id=e.case_id
+            WHERE e.case_id=? AND e.version=? AND e.action_name='transfer_reserved'
+              AND a.actor_id=? AND a.can_decide=1",
+            [$command['case_id'],$command['version']+1,$actor])->fetch(PDO::FETCH_ASSOC);
+        if (!$row || $row['actor_id']!==$actor) return ['status'=>'UNVERIFIED'];
+        $event=TransitionalReservedTransferDecision::decode(json_decode($row['allocation_json'],true,32,JSON_THROW_ON_ERROR));
+        if ($event['case_id']!==$command['case_id'] || $event['prior_version']!==$command['version']
+            || $event['actor_id']!==$actor || $event['origin']!==$command['origin']
+            || $event['destination']!==$command['destination']
+            || !hash_equals($event['preview_sha256']??'', $command['digest'])) return ['status'=>'UNVERIFIED'];
+        $state=(new TransitionalEnrollmentPaymentProjection())->load($this->db,$event['projection']['operation'],false);
+        self::requireValid($state!==null && $state['plan']===$event['projection']);
+        return ['status'=>$state['acknowledged']?'ACKNOWLEDGED':'PROJECTION_PENDING',
+            'amount'=>$event['transferred_cents'],'remaining'=>array_sum($event['remaining'])];
+    }
+
     /** Recovery-only binding to the original durable FAC044 decision.
      * The worker may project but never reauthorize, reserve or move money. */
     public function assertReservedTransferProjection(string $key,array $plan):void

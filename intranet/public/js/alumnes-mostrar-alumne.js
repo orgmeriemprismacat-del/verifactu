@@ -271,7 +271,7 @@
         var box = $('<section class="border rounded p-3 my-3"></section>').appendTo(view);
         var cases = $('<select class="form-select mb-2" aria-label="Expedient de devolució"></select>');
         var target = $('<select class="form-select mb-2" aria-label="Matrícula de destí"><option value="">Selecciona la matrícula de destí</option></select>');
-        var seen = new Set(), busy = false, token = '', finished = false;
+        var seen = new Set(), busy = false, token = '', receipt = '', finished = false;
         $('#resultats-cerca .cns-academic-enrollment').each(function () {
             var match = /^info-academic-([1-9][0-9]{0,9})$/.exec(this.id);
             if (!match || match[1] === id || Number(match[1]) > 2147483647 || seen.has(match[1])) return;
@@ -283,8 +283,9 @@
         });
         var review = $('<button type="button" class="btn btn-outline-primary" disabled>Revisa el traspàs</button>');
         var confirm = $('<button type="button" class="btn btn-primary" hidden>Confirma el traspàs</button>');
+        var check = $('<button type="button" class="btn btn-outline-primary" hidden>Comprova la confirmació WEB</button>');
         var feedback = $('<p role="status" class="my-2"></p>');
-        box.append('<h3 class="h6">Traspassa diners reservats</h3>', cases, target, feedback, review, confirm);
+        box.append('<h3 class="h6">Traspassa diners reservats</h3>', cases, target, feedback, review, confirm, check);
         function current() {
             return view[0].isConnected && academicEnrollmentId === id && navigationVersion === version && currentDni === student;
         }
@@ -309,38 +310,65 @@
             if (!seen.size) feedback.text('No hi ha altres matrícules visibles en aquesta fitxa.');
         }
         function euros(n) { return (n / 100).toFixed(2).replace('.', ',') + ' €'; }
+        function request(command) {
+            return $.ajax({url:'/ajax/alumnes/traspasDiners.php', method:'POST', dataType:'json',
+                contentType:'application/json; charset=utf-8', data:JSON.stringify(command),
+                headers:{'X-CSRF-Token':$('meta[name="csrf-token-alumnes-lifecycle"]').attr('content') || ''}
+            });
+        }
+        function showResult(response) {
+            var r = response && response.transfer;
+            if (!r || response.ok !== true || !Number.isSafeInteger(r.amount) || r.amount < 1 ||
+                !Number.isSafeInteger(r.remaining) || r.remaining < 0 ||
+                (r.status !== 'PROJECTION_PENDING' && r.status !== 'ACKNOWLEDGED')) return false;
+            finished = true;
+            confirm.prop('hidden', true);
+            check.prop('hidden', r.status === 'ACKNOWLEDGED');
+            feedback.text('Traspàs registrat de ' + euros(r.amount) + '. ' +
+                (r.status === 'ACKNOWLEDGED' ? 'Projecció WEB confirmada.' : 'Pendent de confirmació WEB. No repeteixis el traspàs.'));
+            loadRefunds();
+            return true;
+        }
+        check.on('click', function () {
+            if (!current() || busy || !receipt) return;
+            busy = true;
+            check.prop('disabled', true);
+            function unverified() {
+                if (current()) feedback.text('Encara no s’ha pogut verificar el resultat. Pots tornar a comprovar-lo o consultar l’historial de l’expedient.');
+            }
+            request({action:'transfer_status', token:receipt}).done(function (response) {
+                if (current() && !showResult(response)) unverified();
+            }).fail(unverified).always(function () {
+                busy = false;
+                check.prop('disabled', false);
+            });
+        });
         function submit(commit) {
             if (!current() || busy || finished || !target.val() || !cases.val() || commit !== Boolean(token)) return;
             busy = true;
             var destination = Number(target.val());
             var command = commit ? {action:'transfer_confirm', token:token} :
                 {action:'transfer_preview', origin:Number(id), destination:destination, case_id:cases.val()};
+            if (commit) receipt = token;
             back.add(cases).add(target).add(review).add(confirm).prop('disabled', true);
             feedback.text(commit ? 'Confirmant el traspàs…' : 'Comprovant titularitat, reserva i destí…');
             function failed() {
                 if (!current()) return;
                 finished = commit;
                 reset();
+                if (commit) check.prop('hidden', false);
                 feedback.text(commit ? 'Resultat pendent de verificar. Consulta l’historial de l’expedient abans de tornar a tramitar-lo.' :
                     'No s’ha pogut validar el traspàs. Revisa l’expedient, els permisos i la matrícula de destí.');
             }
-            $.ajax({url:'/ajax/alumnes/traspasDiners.php', method:'POST', dataType:'json',
-                contentType:'application/json; charset=utf-8', data:JSON.stringify(command),
-                headers:{'X-CSRF-Token':$('meta[name="csrf-token-alumnes-lifecycle"]').attr('content') || ''}
-            }).done(function (response) {
+            request(command).done(function (response) {
                 if (!current()) return;
+                if (commit) {
+                    if (!showResult(response)) failed();
+                    return;
+                }
                 var r = response && response.transfer;
                 if (!r || response.ok !== true || !Number.isSafeInteger(r.amount) || r.amount < 1 ||
                     !Number.isSafeInteger(r.remaining) || r.remaining < 0) return failed();
-                if (commit) {
-                    if (r.status !== 'PROJECTION_PENDING' && r.status !== 'ACKNOWLEDGED') return failed();
-                    finished = true;
-                    confirm.prop('hidden', true);
-                    feedback.text('Traspàs registrat de ' + euros(r.amount) + '. ' +
-                        (r.status === 'ACKNOWLEDGED' ? 'Projecció WEB confirmada.' : 'Pendent de confirmació WEB. No repeteixis el traspàs.'));
-                    loadRefunds();
-                    return;
-                }
                 if (r.status !== 'PREVIEW' || r.origin !== Number(id) || r.destination !== destination ||
                     typeof r.token !== 'string' || !/^[a-f0-9]{64}$/.test(r.token)) return failed();
                 token = r.token;

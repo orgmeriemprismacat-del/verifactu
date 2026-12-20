@@ -16,12 +16,12 @@ final class TransitionalReservedTransferDecisionTest
     private const C='00000000-0000-4000-8000-000000000004';
     private const MOVE='00000000-0000-4000-8000-000000000005';
 
-    private static function event(array $selected=[self::A=>2000],int $amount=2000,int $destination=18):array
+    private static function event(array $selected=[self::A=>2000],int $amount=2000,int $destination=18,?string $digest=null):array
     {
         $p=Projection::plan('TRANSFER',[['movement_uuid'=>self::MOVE,'origin'=>17,'destination'=>$destination,'cents'=>$amount]],
             [17=>['idpag'=>11,'before_cents'=>10000],$destination=>['idpag'=>12,'before_cents'=>0]]);
         return Decision::allocation(self::CASE_ID,2,'actor',str_repeat('a',64),'approved:1',17,18,
-            [self::A=>3000,self::B=>1000],$selected,$p);
+            [self::A=>3000,self::B=>1000],$selected,$p,$digest);
     }
 
     public function testPartialTransferPreservesExactOutstandingLots():void
@@ -110,7 +110,8 @@ final class TransitionalReservedTransferDecisionTest
                     UUID_SOURCE_MOVEMENT TEXT,IMPORT TEXT,RELATION_TYPE TEXT);
                 CREATE TABLE sif_audit_event(ID INTEGER PRIMARY KEY,UUID_EVENT TEXT,RESOURCE_TYPE TEXT,RESOURCE_ID TEXT,
                     CORRELATION_ID TEXT,ACTION TEXT,RESULT TEXT,CAUSATION_ID TEXT,BEFORE_HASH TEXT,AFTER_HASH TEXT,CHANGESET_JSON TEXT)");
-            $event=self::event();$plan=$event['projection'];$foreign=self::C;
+            $digest=str_repeat('c',64);
+            $event=self::event(digest:$digest);$plan=$event['projection'];$foreign=self::C;
             $db->prepare("INSERT INTO pending_refund_case VALUES(?,2,'DECISION_REQUIRED',4000,0,0,4000,?)")
                 ->execute([self::CASE_ID,json_encode(['enrollment_ids'=>[17],'resolution'=>'DECISION_PENDING'],JSON_THROW_ON_ERROR)]);
             $db->prepare("INSERT INTO pending_refund_access VALUES(?,'actor',1)")->execute([self::CASE_ID]);
@@ -145,6 +146,22 @@ final class TransitionalReservedTransferDecisionTest
             Assert::same(['event'=>$event,'acknowledged'=>false],$replay);
             Assert::throws(\DomainException::class,fn()=>$queue->ownTransferReplay(self::CASE_ID,2,'actor',str_repeat('b',64)));
             $queue->assertReservedTransferProjection($key,$plan);
+            $command=['case_id'=>self::CASE_ID,'version'=>2,'origin'=>17,'destination'=>18,'digest'=>$digest];
+            $pending=['status'=>'PROJECTION_PENDING','amount'=>2000,'remaining'=>2000];
+            Assert::same($pending,$queue->ownTransferStatus($command,'actor'));
+            Assert::same(['status'=>'UNVERIFIED'],$queue->ownTransferStatus($command,'stranger'));
+            foreach (['version'=>1,'destination'=>19,'digest'=>str_repeat('d',64)] as $field=>$value) {
+                Assert::same(['status'=>'UNVERIFIED'],$queue->ownTransferStatus(array_replace($command,[$field=>$value]),'actor'));
+            }
+            $db->exec("UPDATE pending_refund_access SET can_decide=0");
+            Assert::same(['status'=>'UNVERIFIED'],$queue->ownTransferStatus($command,'actor'));
+            $db->exec("UPDATE pending_refund_access SET can_decide=1");
+            foreach ($plan['rows'] as $i=>$row) $db->prepare("INSERT INTO sif_audit_event
+                (UUID_EVENT,RESOURCE_TYPE,RESOURCE_ID,CORRELATION_ID,ACTION,RESULT,CAUSATION_ID,AFTER_HASH,CHANGESET_JSON)
+                VALUES(?,'TRANSITIONAL_FUND_PROJECTION',?,?,'FUND_PROJECTION_ACK','APPLIED',?,?,?)")
+                ->execute([sprintf('00000000-0000-4000-8000-%012d',90+$i),(string)$row['enrollment_id'],$plan['operation'],
+                    sprintf('00000000-0000-4000-8000-%012d',80+$i),$plan['sha256'],json_encode($plan,JSON_THROW_ON_ERROR)]);
+            Assert::same(array_replace($pending,['status'=>'ACKNOWLEDGED']),$queue->ownTransferStatus($command,'actor'));
             $db->exec("UPDATE enrollment_fund_movement_provenance SET IMPORT='19.99'");
             Assert::throws(\DomainException::class,fn()=>$queue->assertReservedTransferProjection($key,$plan));
             $db->rollBack();

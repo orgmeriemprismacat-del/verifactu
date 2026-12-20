@@ -22,11 +22,13 @@ final class TransitionalReservedTransferDecision
     }
 
     public static function allocation(string $caseId,int $version,string $actor,string $commandHash,
-        string $approvalRef,int $origin,int $destination,array $before,array $selected,array $plan):array
+        string $approvalRef,int $origin,int $destination,array $before,array $selected,array $plan,
+        ?string $previewDigest=null):array
     {
         if (!self::uuid($caseId)||$version<1||$version>=4294967295||trim($actor)===''
             ||!self::sha($commandHash)||trim($approvalRef)===''||strlen($approvalRef)>160
-            ||$origin<1||$destination<1||$origin===$destination)
+            ||$origin<1||$destination<1||$origin===$destination
+            ||($previewDigest!==null&&!self::sha($previewDigest)))
             throw new \DomainException('Invalid reserved transfer identity');
         $before=self::map($before);$selected=self::map($selected);
         $partition=TransitionalMassCancellationFundPlan::reservationPartition($before,$before,$before,$selected,'TRANSFER',false);
@@ -41,6 +43,7 @@ final class TransitionalReservedTransferDecision
             'actor_id'=>$actor,'command_sha256'=>$commandHash,'approval_ref'=>$approvalRef,
             'origin'=>$origin,'destination'=>$destination,'before'=>$before,'selected'=>$selected,
             'remaining'=>$partition['pending_by_lot'],'transferred_cents'=>$n,'projection'=>$plan];
+        if ($previewDigest!==null) $event['preview_sha256']=$previewDigest;
         return $event+['sha256'=>hash('sha256',json_encode($event,JSON_THROW_ON_ERROR))];
     }
 
@@ -50,7 +53,8 @@ final class TransitionalReservedTransferDecision
         try {
             $canonical=self::allocation(($event['case_id']??null),($event['prior_version']??null),($event['actor_id']??null),
                 ($event['command_sha256']??null),($event['approval_ref']??null),($event['origin']??null),($event['destination']??null),
-                ($event['before']??null),($event['selected']??null),($event['projection']??null));
+                ($event['before']??null),($event['selected']??null),($event['projection']??null),
+                ($event['preview_sha256']??null));
         } catch (\TypeError|\ErrorException $e) { throw new \DomainException('Malformed reserved transfer event',0,$e); }
         $actual=$event;$expected=$canonical;
         // Both maps are independently normalized; reject extra or altered fields.

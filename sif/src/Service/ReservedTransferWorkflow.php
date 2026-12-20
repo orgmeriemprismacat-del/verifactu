@@ -14,14 +14,14 @@ final class ReservedTransferWorkflow
 {
     public static function validate(array $c):void
     {
-        $confirm=($c['action']??null)==='transfer_confirm';
+        $confirm=in_array($c['action']??null,['transfer_confirm','transfer_status'],true);
         $fields=['action','origin','destination','case_id'];
         if ($confirm) array_push($fields,'version','digest');
         if ((!$confirm&&($c['action']??null)!=='transfer_preview')||count($c)!==count($fields)
             ||array_diff($fields,array_keys($c))||!TransitionalReservedTransferDecision::uuid($c['case_id'])
             ||!is_int($c['origin'])||!is_int($c['destination'])||min($c['origin'],$c['destination'])<1
             ||max($c['origin'],$c['destination'])>2147483647||$c['origin']===$c['destination']
-            ||($confirm&&(!is_int($c['version'])||$c['version']<1||!is_string($c['digest'])
+            ||($confirm&&(!is_int($c['version'])||$c['version']<1||$c['version']>=4294967295||!is_string($c['digest'])
                 ||!preg_match('/^[a-f0-9]{64}$/D',$c['digest'])))) throw new \DomainException();
     }
 
@@ -60,6 +60,9 @@ final class ReservedTransferWorkflow
             ||array_diff(['FAC044_WRITE','FAC044_TRANSFER'],$identity['roles'])
             ||!array_intersect(array_diff($identity['roles'],['FAC044_WRITE','FAC044_TRANSFER']),$private['roles']??[]))
             throw new \DomainException();
+        if ($cmd['action']==='transfer_status') {
+            return (new PendingRefundCases($db))->ownTransferStatus($cmd,$identity['actor_id']);
+        }
         if (($private['signed_approval']??false)===true) $private=SignedReservedTransferApproval::providers($private);
         foreach (['selection','authorization','all_channel_fence'] as $name)
             if (!($private[$name]??null) instanceof \Closure) throw new \LogicException('Missing private transfer reader');

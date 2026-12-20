@@ -396,7 +396,7 @@ final class TransitionalEnrollmentFundTransferGuard
             $result=$this->transferBatchInternal($db,$input,$parts,$rootsByLot,$commercialEvidence,null,$scope);
             $plan=$projection->prepareTransfer($db,array_column($result['movements'],'uuid_movement'),$baseline,$audit,false);
             $event=TransitionalReservedTransferDecision::allocation($caseId,$version,$actor,$commandHash,$approvalRef,
-                $origin,$destination,$scope['own'],$parts,$plan);
+                $origin,$destination,$scope['own'],$parts,$plan,$authorizationHash);
             $queue->consumeOwnTransferReservation($scope,$event,$result['reservation_before']['gross'],
                 $result['reservation_before']['held'],$actorName);
             if ($allChannelFence($db,$web,$authorizationScope)!==true)
