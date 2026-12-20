@@ -162,10 +162,21 @@ try {
         $response=cancellationCaseResponse($case);
         if (($response['decision']['mode']??null)==='INTRA_2008' && getenv('SIF_ENV')==='development'
             && getenv('SIF_CANCELLATION_2008_PAID')==='1') {
-            $response['transitional_current']=(new \Prisma\Sif\Database\TransactionRunner($db))->run(
-                static function () use ($db,$cases,$case,$snapshots): bool {
+            // The economic proof is immutable; live reservation amounts can
+            // legitimately change in V5 after academic ACK. Only the final
+            // communication retry may rely on the committed audit trace.
+            $acknowledged=in_array($response['state'],['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true);
+            if ($acknowledged) $response['transitional_current']=false;
+            $field=$acknowledged?'transitional_acknowledged':'transitional_current';
+            $response[$field]=(new \Prisma\Sif\Database\TransactionRunner($db))->run(
+                static function () use ($db,$cases,$case,$snapshots,$acknowledged,$response): bool {
                     $locked=$cases->findByRequestId($db,$case['REQUEST_ID'],true);
                     if ($locked!==$case) return false;
+                    if ($acknowledged) {
+                        return \Prisma\Sif\Service\EnrollmentCancellationReservation::traceMatches(
+                            $db,$locked,$response['decision'],$response['result']
+                        );
+                    }
                     return \Prisma\Sif\Service\EnrollmentCancellationReservation::current(
                         $db,$locked,$snapshots->resolve((int)$locked['ENROLLMENT_ID'])
                     );

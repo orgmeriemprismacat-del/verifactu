@@ -145,7 +145,8 @@
                     }
                     restore(reply.draft);
                 }
-                const retry = ['BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW'].includes(reply.phase);
+                const finalizing = reply.phase === 'FINALIZING';
+                const retry = ['BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING'].includes(reply.phase);
                 const done = reply.phase === 'COMPLETE';
                 const ready = reply.phase === 'READY' || reply.phase === 'APPROVED';
                 if (retry || done || reply.phase==='APPROVED') {
@@ -153,7 +154,7 @@
                     if (prepare) prepare.hidden = true;
                 }
                 const economic = decisionMessage(reply.draft);
-                if ((ready || retry) && reply.ticket && reply.draft && (reply.phase !== 'APPROVED' || economic)) {
+                if ((ready || retry) && reply.ticket && (reply.draft || finalizing) && (reply.phase !== 'APPROVED' || economic)) {
                     ticket = reply.ticket;
                     context = {phase:reply.phase,draft:reply.draft || null,retry};
                     confirm.hidden = false;
@@ -165,6 +166,7 @@
                     REVIEW:'Preparació desada. Cal revisar l’economia o la facturació. No s’ha tramitat la baixa ni reservat diners.',
                     COMPLETE:'Baixa acadèmica registrada. Això no confirma cap retorn ni traspàs. Consulta l’expedient econòmic i les factures relacionades, si escau, per comprovar-ne els estats independents.',
                     PREPARING:'Esborrany recuperat. Torna a comprovar la baixa.',
+                    FINALIZING:'Baixa acadèmica i accés confirmats. Continua només per completar el registre dels avisos; no es tornarà a gestionar cap import.',
                     MOODLE_REVIEW:'Baixa WEB registrada. Recupera la preparació per reintentar la retirada de Moodle.'
                 };
                 result.textContent = (messages[reply.phase] || 'Operació iniciada. Continua la mateixa baixa.')
@@ -208,6 +210,7 @@
             let message = retry
                 ? 'Es reprendrà la mateixa operació, sense iniciar una baixa nova.'
                 : 'Es tramitarà la baixa acadèmica i el bloqueig de l’enllaç PAY.';
+            if (phase === 'FINALIZING') message = 'Només es completarà el registre dels avisos de la baixa ja confirmada. No es repetirà la baixa, la retirada de Moodle ni cap moviment econòmic.';
             if (phase === 'MOODLE_REVIEW') message += ' La baixa WEB ja està registrada; cal completar la retirada de Moodle.';
             if (phase === 'READY') message += ' Sense cobrament ni factura al SIF.';
             if (draft) {

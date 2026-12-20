@@ -172,10 +172,10 @@ final class IntranetCancellationCommand
             'refund'=>$intent['refund'],'keep'=>$intent['keep'],'hold'=>$intent['hold']];
     }
 
-    public static function approved(array $case,array $job,array $intent): bool
+    public static function approved(array $case,array $job,array $intent,bool $academicOnly=false): bool
     {
         $decision=$case['decision']??[];
-        if (getenv('INTRA_CANCELLATION_2008_PAID')!=='1' || ($case['transitional_current']??false)!==true
+        if (getenv('INTRA_CANCELLATION_2008_PAID')!=='1' || ($case[$academicOnly?'transitional_acknowledged':'transitional_current']??false)!==true
             || ($case['request_id']??null)!==$job['request_id'] || ($case['enrollment_id']??null)!==(int)$job['enrollment_id']
             || ($decision['mode']??null)!=='INTRA_2008' || ($decision['economic_action']??null)!==$intent['choice']
             || ($decision['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'
@@ -187,6 +187,36 @@ final class IntranetCancellationCommand
             if (!array_key_exists($field,$decision) || $decision[$field]!==$intent[$field]) return false;
         }
         return true;
+    }
+
+    /**
+     * Once WEB, PAY and Moodle have been acknowledged by SIF, V5 may settle
+     * the reserved funds before the notification ACK. Recover only the
+     * notification phase; never re-run the economic or academic effects.
+     */
+    public static function acknowledged(array $case,array $job,array $row,array $intent,string $actor): bool
+    {
+        if (!in_array($job['phase']??null,['ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true)
+            || ($row['state']??null)!=='X' || ($row['PERENNE']??null)!=='X'
+            || ($row['MOTIU_BAIXA']??null)!==$intent['reason']
+            || !in_array($case['state']??null,['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true)
+            || !self::approved($case,$job,$intent,true)) return false;
+        $academic=$case['result']['academic']??[];
+        if (!in_array($academic['moodle_status']??null,['REVOKED','NOT_ENROLLED','NOT_APPLICABLE'],true)
+            || !in_array($academic['legacy_status']??null,['CANCELLED','ALREADY_CANCELLED'],true)
+            || !is_string($academic['uuid_academic_event']??null) || $academic['uuid_academic_event']==='') return false;
+        $identity=[];
+        foreach (['ID','ANY','MES','CURS','Grup','usuari','CORREU'] as $field) {
+            if (!array_key_exists($field,$row)) return false;
+            $identity[$field]=$row[$field];
+        }
+        if ($intent['notes']!=='') $identity['notes']=$intent['notes'];
+        $identity['original_idpag']=(int)$row['IDPAG'];
+        $key=self::fingerprint([$job['request_id'],$actor,$intent['reason'],$identity]);
+        return ($row['QUI_BAIXA']??null)===$actor
+            && is_string($row['OBSERVACIONS']??null)
+            && substr_count($row['OBSERVACIONS'],'[SIF_UC006:')===1
+            && preg_match('/\\[SIF_UC006:'.preg_quote($key,'/').':[01][01]\\]/',$row['OBSERVACIONS'])===1;
     }
 
     private static function one(PDO $db,string $sql,array $args): ?array
@@ -276,6 +306,38 @@ final class IntranetCancellationCommand
             self::ensure(!$job || $job['actor']===$actor,'Un altre operador ja està gestionant la baixa.');
             if ($job && $job['phase']==='COMPLETE' && $row['state']==='X') return ['ok'=>true,'phase'=>'COMPLETE'];
             $recovery=$job && in_array($job['phase'],['ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true);
+            // The final notification is independent of later V5 settlement.
+            // Read the original marker separately (do not change SOURCE's hash).
+            if ($recovery && $row['state']==='X' && $action!=='prepare'
+                && getenv('INTRA_CANCELLATION_2008_PAID')==='1') {
+                $saved=json_decode($job['decision_json'],true,16,JSON_THROW_ON_ERROR);
+                self::ensure(is_array($saved));
+                $intent=self::restoreIntent($saved,$job['input_hash']);
+                if ($intent['paid']>0) {
+                    $client=new SifInternalApiClient();
+                    $status=$client->manageEnrollmentCancellation($actor,$roles,
+                        ['action'=>'status','request_id'=>$job['request_id'],'id_insc'=>$id]);
+                    $case=$status['case']??[];
+                    if (in_array($case['state']??null,['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true)) {
+                        $marker=self::one($db,'SELECT OBSERVACIONS,QUI_BAIXA FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ?',[$id,$dni]);
+                        self::ensure(($status['_http_status']??null)===200 && ($status['ok']??false)===true
+                            && $marker!==null && self::acknowledged($case,$job,$row+$marker,$intent,$actor),
+                            'La baixa acadèmica acreditada no coincideix amb la traça WEB.');
+                        $ticket=hash('sha256',$job['request_id'].$job['input_hash'].$job['source_hash'].'|COMMUNICATION');
+                        if ($action==='resume') return ['ok'=>true,'phase'=>'FINALIZING','ticket'=>$ticket];
+                        self::ensure(array_keys($payload)===['ticket'] && is_string($payload['ticket']) && hash_equals($ticket,$payload['ticket']));
+                        if ($case['state']!=='COMPLETED') {
+                            $reply=$client->manageEnrollmentCancellation($actor,$roles,['action'=>'communicate',
+                                'request_id'=>$job['request_id'],'id_insc'=>$id,
+                                'suppress_student_notification'=>$intent['skip'],'intra_2008'=>$intent['notices']]);
+                            self::ensure(($reply['_http_status']??null)===200 && ($reply['ok']??false)===true
+                                && ($reply['request_id']??null)===$job['request_id'] && ($reply['state']??null)==='COMPLETED');
+                        }
+                        self::phase($db,$job['request_id'],'COMPLETE');
+                        return ['ok'=>true,'phase'=>'COMPLETE'];
+                    }
+                }
+            }
             $projection=null;
             IntranetEnrollmentPaymentReader::read($id,$dni,$user,static function(array $p) use (&$projection):void {
                 $projection=$p;

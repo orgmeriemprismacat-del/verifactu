@@ -143,7 +143,7 @@ final class IntranetCancellationModal
             catch (Throwable $error) { $out .= '<p>Previsualització no disponible.</p>'; }
         }
         if (class_exists(IntranetCancellationCommand::class,false) && IntranetCancellationCommand::enabled()
-            && $paid !== null && ($active || ($e['INSCRIT']??'')==='X')) {
+            && (($active && $paid !== null) || ($e['INSCRIT']??'')==='X')) {
             return $out.'<div data-commands class="mt-3">'
                 .($active?'<button type="button" class="btn btn-info" data-prepare>Desa i comprova la baixa</button> ':'')
                 .'<button type="button" class="btn btn-outline-secondary" data-resume>Recupera la preparació</button>

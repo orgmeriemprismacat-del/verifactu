@@ -129,3 +129,25 @@ foreach ([['reason'=>'Different'],['refund'=>4000],['notes'=>''],['unknown'=>tru
 $public=new ReflectionMethod(IntranetCancellationCommand::class,'publicDraft');
 verify2008($public->invoke(null,$canonical)===$partial);
 echo "OK normalized journal and safe draft projection\n";
+
+// A settled V5 refund must not prevent the notification-only recovery
+// of an already acknowledged academic cancellation.
+$job['phase']='BLOCKING_PAY';
+$rowAck=['ID'=>5,'ANY'=>'2026','MES'=>'12','CURS'=>'EE','Grup'=>'A','usuari'=>'fixture','CORREU'=>'test@example.org',
+    'state'=>'X','PERENNE'=>'X','MOTIU_BAIXA'=>$intent['reason'],'QUI_BAIXA'=>'operator','IDPAG'=>91,'PAGAMENT'=>'60.00'];
+$identity=array_intersect_key($rowAck,array_flip(['ID','ANY','MES','CURS','Grup','usuari','CORREU']));
+$identity['notes']=$intent['notes'];
+$identity['original_idpag']=91;
+$rowAck['OBSERVACIONS']='[SIF_UC006:'.hash('sha256',json_encode([$job['request_id'],'operator',$intent['reason'],$identity],JSON_THROW_ON_ERROR)).':10]';
+$caseAck=['state'=>'ACADEMIC_APPLIED','transitional_current'=>false,'transitional_acknowledged'=>true,
+    'result'=>['academic'=>['moodle_status'=>'REVOKED','legacy_status'=>'CANCELLED','uuid_academic_event'=>'ack']]]+$case;
+verify2008(IntranetCancellationCommand::acknowledged($caseAck,$job,$rowAck,$intent,'operator'));
+verify2008(!IntranetCancellationCommand::approved($caseAck,$job,$intent));
+foreach (['IDPAG'=>92,'CORREU'=>'other@example.org','state'=>'1','PERENNE'=>'1','OBSERVACIONS'=>'','QUI_BAIXA'=>'other'] as $key=>$value) {
+    verify2008(!IntranetCancellationCommand::acknowledged($caseAck,$job,[$key=>$value]+$rowAck,$intent,'operator'));
+}
+foreach (['ECONOMIC_FISCAL_APPLIED','ACADEMIC_REVIEW_REQUIRED','DECISION_REQUIRED'] as $state) {
+    verify2008(!IntranetCancellationCommand::acknowledged(['state'=>$state]+$caseAck,$job,$rowAck,$intent,'operator'));
+}
+verify2008(!IntranetCancellationCommand::acknowledged(['transitional_acknowledged'=>false]+$caseAck,$job,$rowAck,$intent,'operator'));
+echo "OK notification-only recovery after V5 settlement\n";

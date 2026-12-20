@@ -163,3 +163,25 @@ assert.equal(recoveryCalls.at(-1).action,'resume');
 assert(!failed.querySelector('[data-confirm]').hidden);
 assert.match(failed.querySelector('[data-confirm]').textContent,/mateixa baixa/);
 console.log('OK ambiguous confirmation recovery DOM');
+
+// Once academic ACK is durable, the original paid amount may no longer
+// match WEB. A notification-only ticket does not need a new money draft.
+const finish=originalPanel.cloneNode(true);
+delete finish.dataset.ready;
+const finishHost=w.document.createElement('div'); finishHost.append(finish); w.document.body.append(finishHost);
+const finishCalls=[];
+w.PrismaBaixa.init(finishHost,(action,payload)=>{
+    finishCalls.push({action,payload});
+    return {done(cb){cb(action==='resume'?{phase:'FINALIZING',ticket:'notify-only'}:{phase:'COMPLETE'});return this;},
+        fail(){return this;},always(cb){cb();}};
+});
+finish.querySelector('[data-resume]').click();
+assert(finish.querySelector('[data-prepare]').hidden);
+assert(!finish.querySelector('[data-confirm]').hidden);
+finish.querySelector('[data-confirm]').click();
+assert.match(finish.querySelector('[aria-label="Confirmació de baixa"]').textContent,/Només es completarà el registre dels avisos/);
+finish.querySelector('[data-accept-context]').click();
+assert.equal(finishCalls.at(-1).action,'confirm');
+assert.equal(finishCalls.at(-1).payload.ticket,'notify-only');
+assert.match(finish.querySelector('[data-result]').textContent,/Baixa acadèmica registrada/);
+console.log('OK notification-only recovery DOM');

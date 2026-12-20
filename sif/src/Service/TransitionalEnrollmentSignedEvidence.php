@@ -101,11 +101,11 @@ final class TransitionalEnrollmentSignedEvidence
      */
     private static function dispatch(?self $expected,
         EnrollmentCancellationExecutionService $executor, string $request, string $actor,
-        string $actorName, PDO $web, int $enrollment, ?\Closure $approval, bool $signedApproval = false
+        string $actorName, PDO $web, int $enrollment, ?\Closure $approval, bool $signedApproval = false, ?\Closure $currentAuthority = null
     ): array {
         self::guard(getenv('SIF_ENV') === 'development' && getenv('SIF_CANCELLATION_2008_PAID') === '1'
             && $enrollment > 0 && $request !== '' && $actor !== '');
-        if ($signedApproval) self::guard(getenv('SIF_CANCELLATION_2008_SIGNED_APPROVAL') === '1');
+        if ($signedApproval) self::guard(getenv('SIF_CANCELLATION_2008_SIGNED_APPROVAL') === '1' && $currentAuthority !== null);
         $dir = dirname(__DIR__, 2).'/private/cancellation-evidence';
         $base = $dir.'/'.hash('sha256', $request);
         clearstatcache(true);
@@ -138,11 +138,12 @@ final class TransitionalEnrollmentSignedEvidence
                 && is_string($pair['approval'] ?? null) && is_string($pair['approval_signature'] ?? null));
             $approved = $current->readApproval($pair['approval'], $pair['approval_signature']);
             return $current->executeLocked($executor, $request, $actor, $approved['actor_name'], $web, $enrollment,
-                static function (PDO $sif, string $id, int $number, string $operator) use ($approved): array {
+                static function (PDO $sif, string $id, int $number, string $operator) use ($approved,$currentAuthority): array {
                     self::guard(time() < $approved['expires']
                         && $id === $approved['plan']['decision']['request_id']
                         && $number === $approved['plan']['decision']['enrollment_id']
                         && $operator === $approved['plan']['actor_id']);
+                    self::guard($currentAuthority($approved['plan']) === true);
                     return $approved['plan'];
                 }, $approved['expires']);
         } finally {
@@ -188,9 +189,9 @@ final class TransitionalEnrollmentSignedEvidence
     /** Operational DEV entry: no untrusted callback or actor name argument. */
     public static function applyCurrentApprovedCancellation(
         EnrollmentCancellationExecutionService $executor, string $request, string $actor,
-        PDO $web, int $enrollment
+        PDO $web, int $enrollment, \Closure $currentAuthority
     ): array {
-        return self::dispatch(null, $executor, $request, $actor, '', $web, $enrollment, null, true);
+        return self::dispatch(null, $executor, $request, $actor, '', $web, $enrollment, null, true, $currentAuthority);
     }
 
     public static function applyCurrentCancellation(

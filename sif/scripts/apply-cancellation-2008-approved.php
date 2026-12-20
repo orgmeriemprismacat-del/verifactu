@@ -8,6 +8,7 @@ use Prisma\Sif\Repository\{CreditBalanceRepository,EnrollmentCancellationCaseRep
     InvoiceReadRepository,ManualPaymentInvoiceRepository,OperationalEventRepository,PaymentRepository};
 use Prisma\Sif\Service\{CreditBalancePayloadBuilder,CreditBalanceService,EnrollmentCancellationDecisionValidator,
     EnrollmentCancellationExecutionService,EnrollmentCancellationFundReconciliationService,EnrollmentCancellationSnapshotService,
+    EnrollmentCancellationRouteAuthority,
     ManualRefundPayloadBuilder,ManualRefundService,PaymentPayloadValidator,PaymentService,PayloadIdempotencyValidator,
     TransitionalEnrollmentSignedEvidence};
 
@@ -33,6 +34,10 @@ try {
     // Match the WEB cancellation journal's native PDO and UTC projection.
     $web->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
     $web->exec("SET time_zone='+00:00'");
+    // Current role/route authority, independent read-only INTRA account.
+    $intra = ConnectionFactory::makeLegacyIntranet($config);
+    if ($intra === $db || $intra === $web) exit(2);
+    $authority = new EnrollmentCancellationRouteAuthority($intra);
     $uuid = new UuidGenerator();
     $tx = new TransactionRunner($db);
     $cases = new EnrollmentCancellationCaseRepository($uuid);
@@ -48,7 +53,7 @@ try {
         new EnrollmentCancellationDecisionValidator(),new EnrollmentCancellationSnapshotService($db,$invoices,$funds),
         new EnrollmentCancellationFundReconciliationService($db,$invoices,$funds),$refunds,$credits,
         new FiscalCorrectionDecisionRepository(),new OperationalEventRepository($uuid),new EnrollmentCancellationEventRepository($uuid));
-    $result = TransitionalEnrollmentSignedEvidence::applyCurrentApprovedCancellation($executor,$argv[1],$argv[2],$web,(int)$argv[3]);
+    $result = TransitionalEnrollmentSignedEvidence::applyCurrentApprovedCancellation($executor,$argv[1],$argv[2],$web,(int)$argv[3],$authority(...));
     // No names, receipt proofs, grants or personal information in cron output.
     echo json_encode(['state'=>$result['state'],'reservation_id'=>$result['reservation_id'],'reused'=>$result['reused']],
         JSON_THROW_ON_ERROR).PHP_EOL;
