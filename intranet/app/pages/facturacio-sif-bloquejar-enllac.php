@@ -93,6 +93,51 @@ try {
     </div>
   </div>
 
+  <section id="payment-link-grouped" class="card card-blau mt-5 w-100 payment-link-section"
+    data-api="/ajax/facturacio/sifBloquejarEnllacPagament.php" data-csrf="<?= $csrf ?>"
+    aria-labelledby="grouped-invitation-title">
+    <div class="d-flex flex-column justify-content-center align-items-center w-100 text-center border-bottom card-header">
+      <h2 id="grouped-invitation-title" class="title font-weight-bold text-center py-3 mb-0">ENLLAÇOS DE PAGAMENT PACK I GRUP</h2>
+    </div>
+    <div class="card-body px-2 px-md-4 py-3 w-100">
+      <p class="payment-link-description">Consulta l’estat de l’enllaç, substitueix-lo per un de nou o revoca’l.
+        No es modifica el pagador, el deute, les factures ni els cobraments. El nou enllaç exigeix verificar el codi OTP.</p>
+      <form id="grouped-invitation-form" autocomplete="off">
+        <div class="apartat payment-link-fields d-flex flex-column justify-content-center align-items-center w-100 my-2">
+          <div class="form-group field-wrap position-relative mb-0 p-1 w-100">
+            <label for="grouped-source">TIPUS DE PAGAMENT</label>
+            <select id="grouped-source" class="form-control" required>
+              <option value="PACK">PACK</option><option value="GRUP">GRUP</option>
+            </select>
+          </div>
+          <div class="form-group field-wrap position-relative mb-0 p-1 w-100">
+            <label for="grouped-idpag">IDPAG DEL PACK O GRUP</label>
+            <input id="grouped-idpag" class="form-control" type="text" inputmode="numeric" pattern="[1-9][0-9]*" maxlength="19" required>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 my-3 payment-link-actions">
+          <button id="grouped-read" class="boto-blau px-4 py-2" type="submit">Consultar l’enllaç vigent</button>
+        </div>
+        <p id="grouped-status" class="payment-link-status" role="status" aria-live="polite"></p>
+        <label class="label lightBlue confirm payment-link-confirm mx-auto">
+          <input id="grouped-confirm" type="checkbox" disabled>
+          <span>Confirmo que vull substituir o revocar la invitació d’aquest IDPAG. Els accessos anteriors deixaran de ser vàlids.</span>
+        </label>
+        <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 my-3 payment-link-actions">
+          <button id="grouped-rotate" class="boto-blau px-4 py-2" type="button" disabled>Generar nou enllaç</button>
+          <button id="grouped-revoke" class="boto-blau px-4 py-2" type="button" disabled>Revocar enllaç</button>
+        </div>
+        <div id="grouped-link-area" hidden>
+          <div class="form-group field-wrap position-relative mb-0 p-1 w-100">
+            <label for="grouped-url">ENLLAÇ VIGENT (NO S’ENVIA AUTOMÀTICAMENT)</label>
+            <input id="grouped-url" class="form-control" type="text" readonly autocomplete="off">
+          </div>
+          <button id="grouped-copy" class="boto-blau px-4 py-2" type="button">Copiar l’enllaç</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
   <section class="card card-blau mt-5 w-100 payment-link-section" aria-labelledby="debt-original-title">
     <div class="d-flex flex-column justify-content-center align-items-center w-100 text-center border-bottom card-header">
       <h2 id="debt-original-title" class="title font-weight-bold text-center py-3 mb-0">

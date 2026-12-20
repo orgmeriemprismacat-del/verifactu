@@ -34,7 +34,7 @@ final class CourseCheckoutToken
     public static function issueInvitation(int $idpag, string $source = 'CURS'): string
     {
         if ($idpag < 1) throw new RuntimeException('COURSE_INVITATION_IDENTITY_INVALID');
-        $prefix = match ($source) { 'CURS' => 'ci2', 'TALLER' => 'ti2', default => throw new RuntimeException('COURSE_INVITATION_IDENTITY_INVALID') };
+        $prefix = match ($source) { 'CURS' => 'ci2', default => throw new RuntimeException('COURSE_INVITATION_IDENTITY_INVALID') };
         if (!self::invitationEnabled($source)) throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
         $payload = $prefix . '.' . $idpag;
         return $payload . '.' . self::invitationMac($payload);
@@ -42,7 +42,7 @@ final class CourseCheckoutToken
 
     public static function verifyInvitation(string $token, string $source = 'CURS'): int
     {
-        $prefix = match ($source) { 'CURS' => 'ci2', 'TALLER' => 'ti2', default => throw new RuntimeException('COURSE_INVITATION_INVALID') };
+        $prefix = match ($source) { 'CURS' => 'ci2', default => throw new RuntimeException('COURSE_INVITATION_INVALID') };
         if (!self::invitationEnabled($source) || strlen($token) > 256 || !preg_match('/^' . $prefix . '[.]([1-9][0-9]*)[.]([a-f0-9]{64})$/D', $token, $m)
             || ($id = self::positiveCanonicalInt($m[1])) === null
             || !hash_equals(self::invitationMac($prefix . '.' . $m[1]), $m[2])) {
@@ -70,9 +70,6 @@ final class CourseCheckoutToken
         return match ($source) {
             'CURS' => getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') === '1'
                 && getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') === '1',
-            // Existing separate DEV-only TALLER access; no bank cutover.
-            'TALLER' => getenv('SIF_ENV') === 'development'
-                && getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') === '1',
             default => false,
         };
     }

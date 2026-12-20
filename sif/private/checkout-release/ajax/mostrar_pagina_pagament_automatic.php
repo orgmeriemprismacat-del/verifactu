@@ -37,12 +37,8 @@ try {
 		require_once PrismaWebLayout::path('CourseCheckoutToken.php');
 		$courseAccess = CourseCheckoutToken::verify($accessToken);
 		$idpagClaim = (string) $courseAccess['idpag'];
-		$tallerAccess = getenv('SIF_ENV') === 'development'
-            && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
-            && getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') === '1'
-            ? ", 'T'" : '';
         $stmt = $connexio->prepare("SELECT ID FROM inscripcions WHERE IDPAG = ?
-			AND (TIPUS_INSC IS NULL OR TIPUS_INSC IN ('', 'I', 'R'{$tallerAccess}))
+			AND (TIPUS_INSC IS NULL OR TIPUS_INSC IN ('', 'I', 'R'))
 			AND `INSC CURS` IN ('0', '1', 'M')
 			AND (TIPUS_DESC IS NULL OR TIPUS_DESC <> 4 OR VALID_DESC = 1)
 			LIMIT 2");

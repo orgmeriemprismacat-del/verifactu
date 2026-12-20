@@ -30,7 +30,7 @@ foreach ([
     'SIF_PAYMENT_LINK_REVOCATION_ENABLED=1', 'SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED=1',
     'SIF_REDSYS_COURSE_CUTOVER_ENABLED=1', 'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1',
     'SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED=1', 'SIF_REDSYS_GROUP_CUTOVER_ENABLED=1',
-    'SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED=1', 'SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED=1',
+    'SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED=1',
     'UC014_COURSE_CHECKOUT_HMAC_SECRET=' . str_repeat('c', 32),
     'SIF_UC015_PACK_CHECKOUT_HMAC_SECRET=' . str_repeat('p', 32),
     'SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET=' . str_repeat('g', 32),
@@ -40,15 +40,12 @@ foreach ([
 
 $id = 123456;
 $course = CourseCheckoutToken::issueInvitation($id);
-$taller = CourseCheckoutToken::issueInvitation($id, 'TALLER');
 check(CourseCheckoutToken::verifyInvitation($course) === $id);
-check(CourseCheckoutToken::verifyInvitation($taller, 'TALLER') === $id);
-check($course !== $taller);
-denied(fn() => CourseCheckoutToken::verifyInvitation($taller));
 denied(fn() => CourseCheckoutToken::verifyInvitation(str_replace((string)$id, '123457', $course)));
 denied(fn() => CourseCheckoutToken::verifyInvitation(substr($course, 0, -1) . ($course[-1] === 'a' ? 'b' : 'a')));
 check(Access::candidateEnabled('pagament', $course));
-check(Access::candidateShape('pagament', $taller));
+denied(fn()=>CourseCheckoutToken::issueInvitation($id,'TALLER'));
+check(!Access::nativeShape('pagament', str_replace('ci2.', 'ti2.', $course)));
 check(!Access::candidateShape('pagaments', $course));
 check(!Access::enabled());
 $view = str_repeat('a', 16);
@@ -95,7 +92,6 @@ $legacyGroup = GroupedPaymentAccessToken::encode($id, str_repeat('k', 32), $expi
 check(GroupedPaymentAccessToken::decode($legacyGroup, str_repeat('k', 32), $now) === $id);
 putenv('SIF_ENV=preproduction');
 denied(fn() => CourseCheckoutToken::verifyInvitation($course));
-denied(fn() => CourseCheckoutToken::verifyInvitation($taller,'TALLER'));
 denied(fn()=>CourseCheckoutToken::issueInvitation($id,'TALLER'));
 putenv('SIF_ENV=production');
 denied(fn() => CourseCheckoutToken::issueInvitation($id));
@@ -125,7 +121,6 @@ denied(fn() => Access::assertPending([array_replace($pending, ['A_PAGAR'=>'100.0
 denied(fn() => Access::assertPending([array_replace($pending, ['INSC CURS'=>'B'])]));
 $workshop = array_replace($pending, ['TIPUS_INSC'=>'T']);
 denied(fn() => Access::scope([$workshop], 'pagament'));
-check(Access::scope([$workshop], 'pagament', true) === ['source'=>'TALLER','id_insc'=>10]);
 denied(fn() => Access::scope([$pending, array_replace($pending,['ID'=>20,'TIPUS_INSC'=>'P'])], 'pagament'));
 $contact=['uuid'=>'','id_insc'=>10,'email_hash'=>str_repeat('a',64)];
 Invitation::assertGeneration(null,0,$contact); check(true);
@@ -136,6 +131,15 @@ Invitation::assertGeneration($event,42,$contact); check(true);
 denied(fn()=>Invitation::assertGeneration($event,0,$contact));
 denied(fn()=>Invitation::assertGeneration($event,42,array_replace($contact,['email_hash'=>str_repeat('b',64)])));
 denied(fn()=>Invitation::assertGeneration(array_replace($event,['EVENT_CODE'=>'PAY_INVITATION_REVOKED']),42,$contact));
+$issued=time(); $expires=$issued+600;
+$frozen=array_replace($event,['EVENT_CODE'=>Invitation::rotationCode($issued,$expires),'issued_epoch'=>$issued]);
+check(Invitation::expiry($frozen)===$expires);
+Invitation::assertNotExpired($frozen); check(true);
+denied(fn()=>Invitation::assertNotExpired($event));
+$expired=array_replace($event,['EVENT_CODE'=>Invitation::rotationCode($issued-900,$issued-300),'issued_epoch'=>$issued-900]);
+denied(fn()=>Invitation::assertNotExpired($expired));
+denied(fn()=>Invitation::rotationCode($issued,$issued+10));
+denied(fn()=>Invitation::rotationCode($issued,$issued+31*86400));
 check(Access::retiredKeyFingerprints('')===[]);
 check(Access::retiredKeyFingerprints(str_repeat('a',64).','.str_repeat('a',64))===[str_repeat('a',64)]);
 denied(fn()=>Access::retiredKeyFingerprints('not-a-fingerprint'));

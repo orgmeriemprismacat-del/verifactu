@@ -304,9 +304,7 @@ if (getenv('SIF_ENV') === 'development'
     && getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') === '1'
     && ($route['file'] ?? '') === 'pagina_efectuar_pagament_taller_automatic.php') {
     try {
-        if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
-            || getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') !== '1'
-            || getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1') {
+        if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1') {
             throw new RuntimeException('TALLER_ACCESS_CODE_PARENT_DISABLED', 503);
         }
         $token = $_POST['checkout_token'] ?? null;
@@ -328,8 +326,6 @@ if (getenv('SIF_ENV') === 'development'
             ))->verifiedPayer($token);
         }
         if (($verified['source_type'] ?? null) !== 'TALLER'
-            || (!is_string($_POST['idPag']??null) && !is_int($_POST['idPag']??null))
-            || (string)$_POST['idPag'] !== (string)($verified['idpag']??'')
             || ($verified['kind'] ?? null) !== 'ALUMNE'
             || !is_string($verified['name'] ?? null)
             || !is_string($verified['document'] ?? null)

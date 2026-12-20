@@ -37,17 +37,19 @@ try {
         || !is_int($c['idpag']??null)||$c['idpag']<1
         || !in_array($c['action']??null,['READ','ROTATE','REVOKE'],true)
         || ($c['action']!=='READ'&&(!is_int($c['expected_version']??null)||$c['expected_version']<0))
-        || (array_key_exists('expected_version',$c)&&!is_int($c['expected_version']))) {
+        || ($c['action']==='READ'&&array_key_exists('expected_version',$c))) {
         throw SifException::validation('Invalid invitation command');
     }
     $result=GroupedPaymentInvitationPolicy::command($db,ConnectionFactory::makeLegacy($config),
         $c['source'],$c['idpag'],$c['action'],$c['expected_version']??null,(string)($actor['actor_id']??''));
     JsonResponse::send(['ok'=>true,'result'=>$result]);
+} catch (\JsonException $e) {
+    JsonResponse::send(['ok'=>false,'error'=>'Invalid invitation command'],422);
 } catch (\Throwable $e) {
     // An authenticated actor gets an actionable status, never SQL or a token
     // from an exception. READ recovers version/URL after uncertain delivery.
     $status=(int)$e->getCode();
-    if (!in_array($status,[400,403,409,422,503],true)) $status=503;
+    if (!in_array($status,[400,401,403,409,422,429,503],true)) $status=503;
     JsonResponse::send(['ok'=>false,'error'=>$status===409?'Invitation scope or version has changed':
         ($status===403?'Access denied':'Invitation unavailable')],$status);
 }

@@ -1,5 +1,7 @@
 # DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01
 
+**Actualització 21/12/2026 — SUPERADA PARCIALMENT** per [DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01](DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01.md): TALLER queda ajornat, es retira ti2 i es conserva el circuit original. La interfície agrupada FAC-021 i l'expiració immutable s'incorporen a la candidata. Les referències a TALLER i absència d'UI que segueixen són l'històric del 20/12, no el contracte vigent.
+
 **Data:** 20/12/2026. **Estat:** instrucció funcional expressa de Meriem; implementació tècnica candidata en branca, QA i desplegament pendents.
 
 ## Decisió i abast

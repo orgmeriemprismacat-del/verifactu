@@ -31,8 +31,8 @@ test('the private release has exact hashes for touched readers and issuers', () 
     ['inc/CourseBillingConfirmation.php','web/app/inc/CourseBillingConfirmation.php'],
     ['pagina_continuar_pagament_grup.php','web/public/pagina_continuar_pagament_grup.php']]) assert.equal(read(priv+a),read(b),a);
 });
-test('new course and workshop links use the signed invitation under approved gates', () => {
-  for (const base of ['web/public/',priv]) for (const p of ['enviarInscripcio.php','enviarInscripcioAfiliat.php','enviarInscripcioTaller.php']) {
+test('new course links use the signed invitation under approved gates', () => {
+  for (const base of ['web/public/',priv]) for (const p of ['enviarInscripcio.php','enviarInscripcioAfiliat.php']) {
     const code = read(base+'ajax/'+p);
     ordered(code, 'CourseCheckoutToken::invitationEnabled','CourseCheckoutToken::issueInvitation','openssl_cipher_iv_length');
     assert.match(code, /PrismaPayUrls::url\('\/pagament\/#'/);
@@ -80,7 +80,7 @@ test('PAY-only course intent validates signed internal identity before bank serv
 });
 test('grouped invitation generations are checked before grant or bank owner and rotate under the same lock', () => {
   const policy=read('sif/src/Service/GroupedPaymentInvitationPolicy.php');
-  ordered(policy,'function command(', 'self::withLock(', 'self::current(', '$expected !== $current', 'beginTransaction()', 'INSERT INTO payment_access_audit', 'UPDATE payment_access_challenge', '$sif->commit()');
+  ordered(policy,'function command(', 'self::withLock(', 'self::current(', '$expected!==$current', 'beginTransaction()', 'INSERT INTO payment_access_audit', 'UPDATE payment_access_challenge', '$sif->commit()');
   assert.match(policy,/self::version\(\$event\) !== \$version/);
   assert.match(policy,/GROUPED_INVITATION_REISSUE_REQUIRED/);
   const contact=read('sif/src/Service/GroupedPaymentAccessIdentity.php');
@@ -114,10 +114,15 @@ test('historical key recovery requires explicit retained keys and a unique match
   ordered(c,'function retiredKeyFingerprints(', 'function recoveryKeys(', 'SIF_HISTORICAL_RETIRED_KEY_SHA256_ALLOWLIST','DATAF<CURRENT_TIMESTAMP','SHA2(VALOR,256)', 'function recoverLocator(', 'count($matches)!==1');
   ordered(c,'$recoveryKeys = $this->recoveryKeys($keys)', 'self::recoverLocator($recoveryKeys','return $this->resolveEnrollment($route,$idpag,$key,null)');
 });
-test('TALLER DEV uses its own OTP gate and strict scope, without a shared bank cutover', () => {
-  const pay=read('sif/public/pay-web.php');
-  const block=pay.slice(pay.indexOf('// TALLER legacy bank endpoint'),pay.indexOf('// REGAL buyer access'));
-  ordered(block,"getenv('SIF_ENV') === 'development'", 'SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED', 'SIF_PAYMENT_LINK_REVOCATION_ENABLED','->verifiedPayer(', "$_POST['idPag']", "$verified['idpag']");
-  assert.match(read('web/app/inc/TallerLegacyAmountGuard.php'),/TIPUS_INSC='T'/);
-  assert.match(read('web/app/inc/TallerLegacyAmountGuard.php'),/NOT EXISTS.*sibling.IDPAG/);
+test('TALLER is postponed and is not part of the new invitation resolver', () => {
+  const access=read('sif/src/Service/HistoricalPaymentAccess.php');
+  assert.doesNotMatch(access,/TALLER|ti2/);
+  assert.doesNotMatch(read('web/app/CourseCheckoutToken.php'),/TALLER|ti2/);
+});
+test('grouped policy freezes expiry and fences scope and repeated revocation before writing', () => {
+  const policy=read('sif/src/Service/GroupedPaymentInvitationPolicy.php');
+  const command=policy.slice(policy.indexOf('public static function command('));
+  ordered(command,'SELECT ID,TIPUS_INSC', 'self::current(', '$expected!==$current', "($event['EVENT_CODE']??null)===self::REVOKED", 'self::rotationCode(', 'beginTransaction()', 'FROM_UNIXTIME(?)', 'UPDATE payment_access_challenge', 'if (!$sif->commit())', '$sif->rollBack()');
+  ordered(policy,'function expiry(', 'if ($code===self::ROTATED) return null;', 'function assertNotExpired(', '$expiry<=time()');
+  assert.match(policy,/self::expiry\(\$event\)/);
 });

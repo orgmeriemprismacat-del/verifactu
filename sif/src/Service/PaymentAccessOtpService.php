@@ -221,8 +221,8 @@ final class PaymentAccessOtpService
             throw new \RuntimeException('PAYMENT_OTP_SCOPE_AMBIGUOUS', 409);
         }
         $insc = $rows[0];
-        HistoricalPaymentAccess::assertPending([$insc]);
         $source = ($insc['TIPUS_INSC'] ?? null) === 'T' ? 'TALLER' : 'CURS';
+        if ($source === 'CURS') HistoricalPaymentAccess::assertPending([$insc]);
         $academicRevision = null;
         if ($source === 'CURS' && $revisionEnabled) {
             $academicRevision = (string) ($insc['ACADEMIC_IDENTITY_REVISION'] ?? '');

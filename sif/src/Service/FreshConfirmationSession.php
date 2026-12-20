@@ -309,7 +309,7 @@ final class FreshConfirmationSession
             return;
         }
         $stmt = $this->legacy->prepare(
-            "SELECT IDPAG,TIPUS_INSC,`INSC CURS`,A_PAGAR,PAGAMENT
+            "SELECT IDPAG,TIPUS_INSC,`INSC CURS`
              FROM inscripcions WHERE ID=? AND IDPAG=? LIMIT 2"
         );
         $stmt->execute([$claims['id_insc'], $claims['idpag']]);
@@ -320,16 +320,6 @@ final class FreshConfirmationSession
             || ($type === null && !in_array((string)$rows[0]['TIPUS_INSC'], ['','I','R'], true))
             || !in_array((string)$rows[0]['INSC CURS'], ['0','1','M'], true)) {
             throw new RuntimeException('FRESH_CONFIRMATION_ENROLLMENT_NOT_PAYABLE', 403);
-        }
-        if ($claims['source']==='TALLER') {
-            HistoricalPaymentAccess::assertPending($rows);
-            $count=$this->legacy->prepare('SELECT COUNT(*) FROM inscripcions WHERE IDPAG=?');
-            $count->execute([$claims['idpag']]);
-            if ((int)$count->fetchColumn()!==1)
-                throw new RuntimeException('FRESH_CONFIRMATION_ENROLLMENT_NOT_PAYABLE',403);
-            $block=$this->sif->prepare('SELECT ID FROM payment_link_source_block WHERE SOURCE_TYPE=? AND SOURCE_ID=? AND IDPAG=? LIMIT 1');
-            $block->execute(['TALLER',(string)$claims['id_insc'],$claims['idpag']]);
-            if ($block->fetchColumn()!==false) throw new RuntimeException('PAYMENT_OTP_LINK_REVOKED',403);
         }
     }
 

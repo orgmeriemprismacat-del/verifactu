@@ -57,3 +57,24 @@ Preparat però no executat: `php sif/tests/Unit/PayOtpInvitationCorrectiveTest.p
 No activar `SIF_HISTORICAL_RETIRED_KEY_SHA256_ALLOWLIST` fins a validar quines claus conservades són recuperables i han estat autoritzades. No es poden inventar claus inexistents. No es consulta ni modifica GitHub Actions.
 
 **Límit de publicació:** les dues classes de representació heretades de TALLER i GRUP contenen contingut sensible preexistent i no s'han republicat. El SHA de totes quatre còpies WEB/PAY és idèntic al de la branca anterior. El productor PACK/GRUP propaga la versió verificada amb el token sense modificar el renderer ni els seus dos lectors AJAX originals: la frontera PAY verifica OTP abans d'incloure'ls i la cookie canònica usa el selector privat gp3 amb versió autenticada gp4. No s'amplia el renderer de TALLER a PRE; és un pendent real de completitud que cal resoldre en una revisió segura d'aquell codi. La nova URL TALLER es manté limitada a DEV.
+
+## Continuació del 21/12/2026 — abast vigent #2214
+
+La responsable ajorna TALLER. Aquesta secció **preval** sobre les propostes ti2/TALLER i l'absència d'UI de les iteracions anteriors. Es preserven els quatre fitxers dedicats TALLER a main i el bloc bancari existent; es retira TALLER del resolver nou i de l'emissor. No es reclamen proves ni paritat del circuit TALLER. [Decisió](../../../00-control/01-governanca/DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01.md).
+
+FAC-021: pantalla existent de Secretaria, PACK/GRUP + IDPAG; READ consulta, ROTATE genera gp4 amb caducitat fixada al journal, REVOKE invalida la generació. Confirmació explícita per escrit, ACL/CSRF existents, HMAC a PAY-DEV, versionat decimal exacte (inclòs > 2^53), CAS i no exposició de dades fiscals. Copia manual, no SMTP automàtic. El READ posterior a error recupera estat de la generació, no garanteix el mateix token xifrat byte a byte. El TTL modificat no allarga la generació; una entrada provisional bare requereix reissió.
+
+**Executat localment (sense Actions):**
+- 11/11 Node contractes i manifest: `node --test sif/tests/pay-otp-invitation-corrective-no-db.cjs`.
+- 6/6 Node comportament JS amb DOM i HTTP simulats: `node --test intranet/tests/grouped-payment-invitation-admin-no-db.cjs`.
+- `node --check intranet/public/js/sif-payment-link-admin.js`.
+
+**Preparat, NO executat (PHP no disponible):** `php sif/tests/Unit/PayOtpInvitationCorrectiveTest.php`, `php sif/tests/Unit/GroupedPaymentInvitationCommandTest.php` (PDO guionitzat: scope, busy, CAS, rollback, expiració, revocació repetida i deute zero), `php intranet/tests/test-grouped-payment-invitation-admin.php` (contracte servidor). No confondre PDO simulat amb proves concurrents MySQL.
+
+**QA d'entorn abans de considerar GO:** dues connexions MySQL amb mateix IDPAG i expected_version, un ROTATE únic, segon 409; GET_LOCK ocupat i alliberament; revocació o canvi de destinatari entre OTP, factura i intent; fallada d'UPDATE i rollback, resposta incerta i READ; expiració canviant TTL i reinici del navegador; accés sense ACL, CSRF incorrecte, HMAC replay, origen incorrecte; IDPAG amb membres d'altre producte; passarel·la Redsys sandbox amb dos intents simultanis, una sola ordre efectiva, callbacks repetits i conciliació de pagament parcial/denegat. Sense PHP, MySQL, navegador autenticat, SMTP ni Redsys reals. No es desplega ni s'activen flags. Cap modificació del gestor del pagador o motor compartit, ni migració nova.
+
+### Bloqueig de publicació de metadades canòniques (21/12)
+
+El connector ha rebutjat la republicació dels documents agregats (registre general de decisions i inventari general d'intranet) i del manifest privat complet per contingut aliè a l'abast. No es modifica el seu contingut remot ni es reintenta la publicació d'aquests agregats. La decisió monogràfica i aquest informe queden versionats. Complement de l'inventari: **AL-020** emissió ci2 i recuperació IDPAG sense any; **FAC-021** secció PACK/GRUP a la ruta existent DEV, ACL Secretaria/CSRF/HMAC/CAS, JS simulat PASS; DEV/PRE/PROD i QA PHP/HTTP/MySQL NV.
+
+El manifest local sincronitzat dona 17/17; reproduint el manifest remot sense el delta dona **15/17 PASS i 2 FAIL de SHA**. No s'ha publicat el manifest complet. El [delta mínim dels quatre SHA afectats](2026-12-21-pay-manifest-delta.json) identifica les substitucions exactes pendents. Un mantenidor autoritzat ha d'actualitzar només aquestes quatre entrades després de verificar el blob esperat, repetir la suite i registrar l'actualització dels dos documents agregats. **NO-GO explícit per fusionar o desplegar** mentre falti sincronitzar el manifest o validar el circuit en PHP/MySQL/Redsys. No es relaxen les comprovacions de SHA.

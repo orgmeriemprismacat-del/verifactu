@@ -30,7 +30,7 @@ final class HistoricalPaymentAccess
         if ($route === 'pagaments') return strlen($token)<=2048
             && preg_match('/^(?:gp3[.](?:PACK|GRUP)|(?:gp3|gp4)[.](?:PACK|GRUP)[.][1-9][0-9]*)[.][A-Za-z0-9_-]+$/D',$token)===1;
         return $route === 'pagament' && strlen($token) <= 256
-            && preg_match('/^(?:ci2|ti2)[.][1-9][0-9]*[.][a-f0-9]{64}$/D', $token) === 1;
+            && preg_match('/^ci2[.][1-9][0-9]*[.][a-f0-9]{64}$/D', $token) === 1;
     }
 
     public static function candidateShape(string $route, string $token): bool
@@ -69,7 +69,7 @@ final class HistoricalPaymentAccess
     }
 
     /** All IDPAG members, not just active ones, must have an unambiguous product. */
-    public static function scope(array $rows, string $route, bool $nativeTaller = false): array
+    public static function scope(array $rows, string $route): array
     {
         if ($rows === [] || count($rows) > 2000) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         $types = [];
@@ -81,7 +81,6 @@ final class HistoricalPaymentAccess
             $seen[$id] = true;
             $type = match ((string) ($row['TIPUS_INSC'] ?? '')) {
                 '', 'I', 'R' => 'CURS', 'P' => 'PACK', 'G' => 'GRUP',
-                'T' => $nativeTaller ? 'TALLER' : throw new RuntimeException('HISTORICAL_SCOPE_INVALID'),
                 default => throw new RuntimeException('HISTORICAL_SCOPE_INVALID'),
             };
             $types[$type] = true;
@@ -89,7 +88,7 @@ final class HistoricalPaymentAccess
         }
         if (count($types) !== 1) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         $source = array_key_first($types);
-        if (in_array($source, ['CURS', 'TALLER'], true)) {
+        if ($source === 'CURS') {
             if ($route !== 'pagament' || count($rows) !== 1 || $active !== 1)
                 throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
             return ['source' => $source, 'id_insc' => self::positiveInt($rows[0]['ID'])];
@@ -108,10 +107,6 @@ final class HistoricalPaymentAccess
         if ($source === 'CURS') {
             if (getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') !== '1'
                 || getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') !== '1')
-                throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED');
-        } elseif ($source === 'TALLER') {
-            if (getenv('SIF_ENV') !== 'development'
-                || getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') !== '1')
                 throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED');
         } elseif (in_array($source, ['PACK', 'GRUP'], true)) {
             if (!GroupedPaymentAccessOtpService::enabled()
@@ -217,7 +212,7 @@ final class HistoricalPaymentAccess
                 $group = \GroupedPaymentAccessToken::decodeNative($legacyToken);
                 return $this->resolveEnrollment($route,$group['idpag'],'',$group['source'],$group['version']??0);
             }
-            $source = str_starts_with($legacyToken, 'ti2.') ? 'TALLER' : 'CURS';
+            $source = 'CURS';
             self::assertCanonicalGates($source, true);
             return $this->resolveEnrollment($route, \CourseCheckoutToken::verifyInvitation($legacyToken, $source), '', $source);
         }
@@ -255,8 +250,7 @@ final class HistoricalPaymentAccess
         $q = $this->web->prepare('SELECT ID,TIPUS_INSC, `INSC CURS`, A_PAGAR, PAGAMENT FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001');
         $q->execute([$idpag]);
         $rows = $q->fetchAll(PDO::FETCH_ASSOC);
-        $scope = self::scope($rows, $route, $nativeSource === 'TALLER'
-            || ($nativeSource === null && getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') === '1'));
+        $scope = self::scope($rows, $route);
         if ($nativeSource !== null && $scope['source'] !== $nativeSource) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         self::assertCanonicalGates($scope['source'], $nativeSource !== null);
         self::assertPending($rows);
@@ -276,7 +270,7 @@ final class HistoricalPaymentAccess
         $scope['key'] = $key;
         // These short-lived internal tokens are never returned to the unverified browser.
         $scope['token'] = match ($scope['source']) {
-            'CURS', 'TALLER' => \CourseCheckoutToken::issue($idpag, $scope['id_insc']),
+            'CURS' => \CourseCheckoutToken::issue($idpag, $scope['id_insc']),
             'PACK' => \PackCheckoutToken::issue($idpag,$version),
             'GRUP' => \GroupCheckoutToken::issue($idpag,$version),
         };
@@ -285,7 +279,7 @@ final class HistoricalPaymentAccess
 
     public function otp(array $scope): PaymentAccessOtpService|GroupedPaymentAccessOtpService
     {
-        return in_array($scope['source'], ['CURS', 'TALLER', 'REGAL'], true)
+        return in_array($scope['source'], ['CURS', 'REGAL'], true)
             ? new PaymentAccessOtpService($this->sif, $this->web, $this->config, $scope['source'] === 'CURS')
             : new GroupedPaymentAccessOtpService($this->sif, $this->web, $this->config);
     }
@@ -294,7 +288,7 @@ final class HistoricalPaymentAccess
     public function canonical(array $scope): array
     {
         $this->otp($scope)->verifiedPayer($scope['token']);
-        if (in_array($scope['source'], ['CURS', 'TALLER'], true)) {
+        if ($scope['source'] === 'CURS') {
             return ['prefix' => 'pagament', 'token' => $scope['token']];
         }
         if ($scope['source'] === 'REGAL') {
