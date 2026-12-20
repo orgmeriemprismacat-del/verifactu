@@ -178,11 +178,15 @@ final class IntranetCancellationCommand
         if (getenv('INTRA_CANCELLATION_2008_PAID')!=='1' || ($case[$academicOnly?'transitional_acknowledged':'transitional_current']??false)!==true
             || ($case['request_id']??null)!==$job['request_id'] || ($case['enrollment_id']??null)!==(int)$job['enrollment_id']
             || ($decision['mode']??null)!=='INTRA_2008' || ($decision['economic_action']??null)!==$intent['choice']
-            || ($decision['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'
+            || (($intent['paid']??null)===0
+                ? (($intent['choice']??null)!=='NO_PAYMENT' || ($decision['obligation_disposition']??null)!=='UNCHANGED'
+                    || !in_array($decision['fiscal_action']??null,['NO_FISCAL_EFFECT','RECTIFICATION_COMPLETED'],true)
+                    || !array_key_exists('reservation_id',$case['result']??[]) || $case['result']['reservation_id']!==null)
+                : ($decision['fiscal_action']??null)!=='RECTIFICATION_COMPLETED')
             || ($decision['administrative_reason']??null)!==$intent['reason']
             || ($decision['tutor_hash']??null)!==($intent['notices']['tutor_hash']??null)
             || ($decision['input_hash']??null)!==$job['input_hash'] || ($decision['source_hash']??null)!==$job['source_hash']
-            || !isset($intent['mail'],$intent['notices']) || $intent['paid']<=0) return false;
+            || !isset($intent['mail'],$intent['notices']) || !is_int($intent['paid']) || $intent['paid']<0) return false;
         foreach (['paid','refund','hold','keep','skip'] as $field) {
             if (!array_key_exists($field,$decision) || $decision[$field]!==$intent[$field]) return false;
         }
@@ -204,9 +208,10 @@ final class IntranetCancellationCommand
             || (int)($row['ID']??0)!==(int)$job['enrollment_id']
             || !isset($intent['mail'],$intent['notices'])
             || !IntranetCancellationModal::day((string)($row['DATA_BAIXA']??''))
-            || (($intent['paid']??null)===0
+            || (($intent['paid']??null)===0 && ($case['decision']['mode']??null)!=='INTRA_2008'
                 ? !self::zeroDecisionCurrent($case,$job,$row,$intent)
                 : !self::approved($case,$job,$intent,true))) return false;
+        if ($intent['paid']===0 && IntranetCancellationModal::cents($row['PAGAMENT']??null)!==0) return false;
         // An ordinary NO_PAYMENT replay must also carry its committed
         // economic audit identity; do not infer completion from X alone.
         if ($intent['paid']===0 && (!is_string($case['result']['uuid_operational_event']??null)
@@ -389,7 +394,7 @@ final class IntranetCancellationCommand
                 } else {
                     $request=$job['request_id'];
                     if ($digest!==$job['input_hash']) {
-                        if ($paid>0 && $job['phase']==='REVIEW') {
+                        if ($job['phase']==='REVIEW') {
                             $status=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
                                 ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
                             self::ensure(($status['_http_status']??null)===200 && ($status['ok']??false)===true && ($status['case']['request_id']??null)===$request
@@ -411,7 +416,8 @@ final class IntranetCancellationCommand
             $ticket=hash('sha256',$request.$digest.($job['source_hash']??$hash));
             $phase=$job['phase']??'PREPARING';
             $approved=false;
-            if ($job && $paid>0 && $action!=='prepare' && getenv('INTRA_CANCELLATION_2008_PAID')==='1') {
+            if ($job && $action!=='prepare' && getenv('INTRA_CANCELLATION_2008_PAID')==='1'
+                && ($paid>0 || $job['phase']==='REVIEW' || $recovery)) {
                 $status=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
                     ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
                 $case=$status['case']??[];

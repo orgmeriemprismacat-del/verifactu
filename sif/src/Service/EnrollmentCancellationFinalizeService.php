@@ -218,10 +218,15 @@ final class EnrollmentCancellationFinalizeService
                 if (getenv('SIF_ENV') !== 'development' || getenv('SIF_CANCELLATION_2008_PAID') !== '1'
                     || $notices === null || ($decision['skip'] ?? null) !== $suppressStudentNotification
                     || ($decision['tutor_hash'] ?? null) !== $notices['tutor_hash']
-                    || ($decision['fiscal_action'] ?? null) !== 'RECTIFICATION_COMPLETED'
-                    || !in_array($choice,['KEEP','REFUND_TOTAL','REFUND_PARTIAL','REVIEW'],true)
+                    || ($choice==='NO_PAYMENT'
+                        ? (($decision['obligation_disposition']??null)!=='UNCHANGED'
+                            || ($decision['paid']??null)!==0 || ($decision['refund']??null)!==0
+                            || ($decision['keep']??null)!==0 || ($decision['hold']??null)!==0
+                            || !in_array($decision['fiscal_action']??null,['NO_FISCAL_EFFECT','RECTIFICATION_COMPLETED'],true))
+                        : (($decision['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'
+                            || !in_array($choice,['KEEP','REFUND_TOTAL','REFUND_PARTIAL','REVIEW'],true)))
                     || !array_key_exists('reservation_id',$result)
-                    || $result['reservation_id'] !== ($choice==='KEEP' ? null : $case['UUID_CASE'])
+                    || $result['reservation_id'] !== (in_array($choice,['KEEP','NO_PAYMENT'],true) ? null : $case['UUID_CASE'])
                     || ($result['refund_confirmed'] ?? null) !== false) {
                     throw SifException::conflict('Invalid approved notification plan');
                 }

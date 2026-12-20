@@ -11,19 +11,24 @@ namespace Prisma\Sif\Repository {
         public string $total='-90.00';
         public string $original='90.00';
         public bool $multiple=false;
+        public bool $unpaid=false;
+        public bool $rectified=true;
         public const SECOND='ffffffff-ffff-4fff-9fff-ffffffffffff';
         public function search(): array {
+            if ($this->unpaid && !$this->rectified) return [['UUID_FACTURA'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','TOTAL'=>$this->original]];
             if ($this->multiple) return [
                 ['UUID_FACTURA'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','TOTAL'=>'50.00'],['UUID_FACTURA'=>'R','TOTAL'=>'-50.00'],
                 ['UUID_FACTURA'=>self::SECOND,'TOTAL'=>'40.00'],['UUID_FACTURA'=>'R2','TOTAL'=>'-40.00']];
             return [['UUID_FACTURA'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','TOTAL'=>$this->original],['UUID_FACTURA'=>'R','TOTAL'=>$this->total]];
         }
         public function findRectifications(): array {
+            if ($this->unpaid && !$this->rectified) return [];
             $rows=[['UUID_FACTURA_RECTIFICADA'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','UUID_FACTURA_RECTIFICATIVA'=>'R','MODE_RECTIFICACIO'=>'DIFERENCIES']];
             if ($this->multiple) $rows[]=['UUID_FACTURA_RECTIFICADA'=>self::SECOND,'UUID_FACTURA_RECTIFICATIVA'=>'R2','MODE_RECTIFICACIO'=>'DIFERENCIES'];
             return $rows;
         }
         public function findPayments(\PDO $db,string $id): array {
+            if ($this->unpaid) return [];
             $amount=$id==='ffffffff-ffff-4fff-8fff-ffffffffffff'?($this->multiple?'50.00':'90.00')
                 :($this->multiple && $id===self::SECOND?'40.00':null);
             return $amount!==null?[['ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE','IMPORT_ASSIGNAT'=>$amount]]:[];
@@ -32,6 +37,10 @@ namespace Prisma\Sif\Repository {
     }
     final class FiscalCorrectionDecisionRepository {
         public function findApprovedByUuid(\PDO $db,string $event): ?array {
+            if ($event==='no-effect') return ['ACTION'=>'FISCAL_CORRECTION_CLASSIFIED','RESULT'=>'SUCCEEDED',
+                'RESOURCE_TYPE'=>'FACTURA','RESOURCE_ID'=>'ffffffff-ffff-4fff-8fff-ffffffffffff',
+                'CHANGESET_JSON'=>json_encode(['source_fingerprint'=>'test','classification'=>[
+                    'decision'=>'NO_FISCAL_EFFECT','source_uc'=>'UC-74','reason_code'=>'test','policy_version'=>'1']])];
             return !in_array($event,['approved','approved-2'],true)?null:['ACTION'=>'FISCAL_CORRECTION_CLASSIFIED','RESULT'=>'SUCCEEDED',
                 'RESOURCE_TYPE'=>'FACTURA','RESOURCE_ID'=>$event==='approved'?'ffffffff-ffff-4fff-8fff-ffffffffffff':InvoiceReadRepository::SECOND,'CHANGESET_JSON'=>json_encode([
                     'source_fingerprint'=>'test','classification'=>['decision'=>'RECTIFICATION','source_uc'=>'UC-74',
@@ -518,5 +527,59 @@ namespace {
     $db->rollBack();
     checkReservation($web->query('SELECT A_PAGAR,PAGAMENT,`INSC CURS` FROM inscripcions')->fetch(PDO::FETCH_NUM)===['120.00','90.00','1']);
     echo "OK multi-invoice fractional cancellation, causal coverage, exact lots, idempotency and audit\n";
+
+    // An invoice issued before any receipt has a different decision from
+    // paid cancellation. No debt release, owner grant, or V5 reservation.
+    $invoices->multiple=false;
+    $invoices->unpaid=true;
+    $invoices->original='120.00';$invoices->total='-120.00';
+    $db->exec("DELETE FROM enrollment_fund_movement;
+        CREATE TABLE payment_allocation(UUID_FACTURA,UUID_PAYMENT)");
+    $web->exec("UPDATE inscripcions SET PAGAMENT='0.00',FRACCIONAT=0,FRACCIO=0");
+    $nextIntent=array_replace($intent,['choice'=>'NO_PAYMENT','paid'=>0,'refund'=>0,'keep'=>0,'hold'=>0]);
+    $digest=hash('sha256',json_encode($nextIntent,JSON_THROW_ON_ERROR));
+    $web->beginTransaction();
+    $source=Service\EnrollmentCancellationWebApproval::lockedSourceDigest($web,5);
+    $web->rollBack();
+    $web->prepare('UPDATE intra_course_cancellation_2008 SET input_hash=?,source_hash=?,decision_json=?')
+        ->execute([$digest,$source,json_encode($nextIntent)]);
+    foreach ([false,true] as $rectified) {
+        $db->exec("DELETE FROM enrollment_cancellation_event; DELETE FROM operational_event;
+            DELETE FROM pending_refund_event; DELETE FROM pending_refund_access;
+            DELETE FROM pending_refund_lot; DELETE FROM pending_refund_case;
+            DELETE FROM enrollment_cancellation_case_revision;
+            UPDATE enrollment_cancellation_case SET STATE='DECISION_REQUIRED',
+            DECISION_JSON=NULL,RESULT_JSON=NULL,DECISION_HASH=NULL");
+        $invoices->rectified=$rectified;
+        $live=$snapshots->resolve(5);
+        $hash=hash('sha256',json_encode($live,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION));
+        $db->prepare('UPDATE enrollment_cancellation_case SET SNAPSHOT_HASH=?')->execute([$hash]);
+        $zero=$approved;
+        unset($zero['release'],$zero['owner_key']);
+        $zero['price_cents']=12000;$zero['no_funds_ref']='accounting-zero';
+        $zero['parts']=[];$zero['grants']=[];
+        $zero['decision']=array_replace($zero['decision'],['choice'=>'NO_PAYMENT','paid'=>0,'refund'=>0,'keep'=>0,'hold'=>0,
+            'input_hash'=>$digest,'source_hash'=>$source,'snapshot_hash'=>$hash]);
+        $zero['fiscal']['fiscal_action']=$rectified?'RECTIFICATION_COMPLETED':'NO_FISCAL_EFFECT';
+        $zero['fiscal']['uuid_rectifying_invoice']=$rectified?'R':null;
+        $zero['fiscal']['classification_event_uuid']=$rectified?'approved':'no-effect';
+        $bad=$zero;unset($bad['no_funds_ref']);
+        try { $apply($bad,12000); throw new RuntimeException('Missing zero attestation accepted'); } catch (DomainException) {}
+        $bad=$zero;$bad['fiscal']['classification_event_uuid']='missing';
+        try { $apply($bad,12000); throw new RuntimeException('Missing fiscal classification accepted'); } catch (SifException) {}
+        $db->exec("INSERT INTO payment_allocation VALUES ('ffffffff-ffff-4fff-8fff-ffffffffffff','prior')");
+        try { $apply($zero,12000); throw new RuntimeException('Net zero mistaken for no receipt'); } catch (SifException) {}
+        $db->exec("DELETE FROM payment_allocation");
+        $result=$apply($zero,12000);
+        checkReservation(!$result['reused'] && $result['reservation_id']===null && $apply($zero,12000)['reused']);
+        checkReservation((int)$db->query('SELECT COUNT(*) FROM pending_refund_case')->fetchColumn()===0);
+        $saved=$db->query('SELECT * FROM enrollment_cancellation_case')->fetch(PDO::FETCH_ASSOC);
+        checkReservation(json_decode($saved['DECISION_JSON'],true)['obligation_disposition']==='UNCHANGED');
+        $db->beginTransaction();
+        checkReservation(EnrollmentCancellationReservation::current($db,$saved,$live));
+        $db->rollBack();
+        checkReservation($web->query('SELECT A_PAGAR,PAGAMENT,`INSC CURS` FROM inscripcions')->fetch(PDO::FETCH_NUM)===['120.00','0.00','1']);
+    }
+    echo "OK approved unpaid invoice, no fiscal effect or full rectification, unchanged obligation and replay\n";
 
 }

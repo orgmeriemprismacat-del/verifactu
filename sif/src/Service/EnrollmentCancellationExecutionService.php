@@ -180,8 +180,14 @@ final class EnrollmentCancellationExecutionService
                 'classification_event_uuid'=>$fiscal['classification_event_uuid'],
                 'uuid_original'=>$fiscal['uuid_original'],'uuid_rectifying_invoice'=>$fiscal['uuid_rectifying_invoice'],
             ];
-            $coverage=self::approvedFiscalCoverage($fiscal,$approval['release']??[]);
-            if (count($coverage)>1) $decision['fiscal_coverage']=$coverage;
+            if ($input['paid']===0) {
+                self::unpaidFiscalIdentity($fiscal);
+                $decision['obligation_disposition']='UNCHANGED';
+                $decision['price_cents']=$approval['price_cents'];
+            } else {
+                $coverage=self::approvedFiscalCoverage($fiscal,$approval['release']??[]);
+                if (count($coverage)>1) $decision['fiscal_coverage']=$coverage;
+            }
             if ($case['STATE'] !== 'DECISION_REQUIRED') {
                 $stored = $this->decode((string)($case['DECISION_JSON'] ?? ''));
                 $result = $this->decode((string)($case['RESULT_JSON'] ?? ''));
@@ -190,7 +196,7 @@ final class EnrollmentCancellationExecutionService
                     || !hash_equals((string)$case['DECISION_HASH'], $this->hash($decision))
                     || !EnrollmentCancellationReservation::traceMatches($this->db,$case,$decision,$result)
                     || $stored != $decision || !array_key_exists('reservation_id', $result)
-                    || $result['reservation_id'] !== ($decision['economic_action']==='KEEP' ? null : $case['UUID_CASE'])) {
+                    || $result['reservation_id'] !== (in_array($decision['economic_action'],['KEEP','NO_PAYMENT'],true) ? null : $case['UUID_CASE'])) {
                     throw SifException::conflict('Cancellation already has a different decision');
                 }
                 return ['state'=>$case['STATE'],'reservation_id'=>$result['reservation_id'],'reused'=>true];
@@ -276,6 +282,21 @@ final class EnrollmentCancellationExecutionService
         $fiscal = $approval['fiscal'] ?? [];
         $paid=$decision['paid']??null;
         $price=$approval['price_cents']??null;
+        if ($paid===0) {
+            if (!hash_equals((string)$case['SNAPSHOT_HASH'],$this->hash($live))
+                || ($decision['choice']??null)!=='NO_PAYMENT' || ($decision['refund']??null)!==0
+                || ($decision['keep']??null)!==0 || ($decision['hold']??null)!==0
+                || ($approval['parts']??null)!==[] || ($approval['grants']??null)!==[]
+                || ($fiscal['request_id']??null)!==$requestId || !is_int($price) || $price<0
+                || !EnrollmentCancellationReservation::unpaidScope($this->db,$live,$id,$fiscal,$price)) {
+                throw SifException::conflict('Unpaid fiscal cancellation requires reconciliation');
+            }
+            self::unpaidFiscalIdentity($fiscal);
+            $this->assertFiscalEvidence($live,$fiscal);
+            return (new EnrollmentCancellationReservation($this->db,$this->cases))->reserveApproved(
+                $requestId,$actorId,$actorName,$decision,$approval['display'],[],[],
+                static function (): array { throw new \LogicException('Unpaid cancellation cannot consume receipts'); });
+        }
         $coverage=self::approvedFiscalCoverage($fiscal,$approval['release']??[]);
         if (!hash_equals((string)$case['SNAPSHOT_HASH'], $this->hash($live))
             || ($live['enrollment_id'] ?? null) !== $id
@@ -375,6 +396,20 @@ final class EnrollmentCancellationExecutionService
             $requestId, $actorId, $actorName, $decision, $approval['display'],
             $approval['parts'], $approval['grants'], $directEvidence
         );
+    }
+
+    private static function unpaidFiscalIdentity(array $fiscal): void
+    {
+        if (array_key_exists('coverage',$fiscal) || !is_string($fiscal['uuid_original']??null)
+            || trim($fiscal['uuid_original'])==='' || !is_string($fiscal['classification_event_uuid']??null)
+            || trim($fiscal['classification_event_uuid'])===''
+            || !array_key_exists('uuid_rectifying_invoice',$fiscal)
+            || !in_array($fiscal['fiscal_action']??null,['NO_FISCAL_EFFECT','RECTIFICATION_COMPLETED'],true)
+            || ($fiscal['fiscal_action']==='NO_FISCAL_EFFECT'
+                ? $fiscal['uuid_rectifying_invoice']!==null
+                : (!is_string($fiscal['uuid_rectifying_invoice']) || trim($fiscal['uuid_rectifying_invoice'])===''))) {
+            throw SifException::conflict('Missing unpaid fiscal classification');
+        }
     }
 
     private function executeCommand(

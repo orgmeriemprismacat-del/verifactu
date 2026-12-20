@@ -56,6 +56,15 @@ try {
     putenv('SIF_DEV_ENROLLMENT_APPROVAL_PUBLIC_KEY='.$public['OWNERSHIP']);
     rejected(fn()=>$e->readApproval($a,$as));
     putenv('SIF_DEV_ENROLLMENT_APPROVAL_PUBLIC_KEY='.$public['APPROVAL']);
+    $zc=array_replace($context,['payment_cents'=>0]);
+    [$zq,$zqs]=$sign('OBLIGATION',$zc,['fixture'=>'zero quote']);
+    [$zo,$zos]=$sign('OWNERSHIP',$zc,['no_funds'=>true,'evidence_ref'=>'accounting-zero']);
+    $ze=TransitionalEnrollmentSignedEvidence::forCancellation($zq,$zqs,$zo,$zos);
+    $zp=$plan;$zp['decision']['paid']=0;$zp['no_funds_ref']='accounting-zero';
+    $zproof=['actor_name'=>'Fixture operator','evidence_pair_sha256'=>hash('sha256',$zq."\0".$zo),'plan'=>$zp];
+    expect($ze->readApproval(...$sign('APPROVAL',$zc,$zproof))['plan']===$zp);
+    $zp['no_funds_ref']='different';
+    rejected(fn()=>$ze->readApproval(...$sign('APPROVAL',$zc,array_replace($zproof,['plan'=>$zp]))));
     putenv('SIF_CANCELLATION_2008_PAID=1');
     putenv('SIF_CANCELLATION_2008_SIGNED_APPROVAL=1');
     $dir=sys_get_temp_dir().'/cancel-custody-'.bin2hex(random_bytes(16));

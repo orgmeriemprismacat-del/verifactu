@@ -22,4 +22,7 @@ for(const [raw,expected] of [['1',100],['30,00',3000],['0.01',1],['89.99',8999],
 for(const [choice,refund,valid] of [['KEEP',0,true],['REFUND_TOTAL',9000,true],['REFUND_PARTIAL',3000,true],['REVIEW',0,true],['REFUND_PARTIAL',9000,false],['REFUND_TOTAL',3000,false],['KEEP',100,false],['UNKNOWN',0,false]]) {
     assert.equal(Boolean(decisionMessage({choice,paid:9000,refund})),valid); count++;
 }
+assert.match(decisionMessage({choice:'NO_PAYMENT',paid:0,refund:0}),/no extingeix el deute/); count++;
+assert.equal(decisionMessage({choice:'NO_PAYMENT',paid:0,refund:1}),null); count++;
+assert.equal(decisionMessage({choice:'REFUND_TOTAL',paid:0,refund:0}),null); count++;
 console.log('PASS '+count+' pure JS checks');

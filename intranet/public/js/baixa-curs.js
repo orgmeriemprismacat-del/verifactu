@@ -37,7 +37,9 @@
         if (list.childElementCount) result.append(list);
     }
     function decisionMessage(draft) {
-        if (!draft || !Number.isSafeInteger(draft.paid) || draft.paid <= 0) return null;
+        if (!draft || !Number.isSafeInteger(draft.paid) || draft.paid < 0) return null;
+        if (draft.paid===0) return draft.choice==='NO_PAYMENT' && draft.refund===0
+            ? 'Sense cobrament ni devolució. La baixa no extingeix el deute acreditat.' : null;
         const {paid,refund,choice} = draft;
         if (choice === 'KEEP' && refund === 0) return 'Es conservaran '+euro(paid)+' a la inscripció original.';
         if (choice === 'REVIEW' && refund === 0) return 'Import pendent de decisió: '+euro(paid)+'.';

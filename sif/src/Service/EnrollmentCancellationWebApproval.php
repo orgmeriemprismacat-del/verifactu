@@ -122,7 +122,7 @@ final class EnrollmentCancellationWebApproval
             || ($d['input_hash']??null)!==$row['input_hash'] || ($d['source_hash']??null)!==$row['source_hash']
             || !isset($intent['mail'],$intent['notices']) || !array_key_exists('tutor_hash',$intent['notices'])
             || ($d['tutor_hash']??null)!==$intent['notices']['tutor_hash']
-            || !preg_match('/^[a-f0-9]{64}$/D',$a['owner_key']??'')) {
+            || ($source['payment_cents']>0 && !preg_match('/^[a-f0-9]{64}$/D',$a['owner_key']??''))) {
             throw new DomainException('Approval does not match WEB');
         }
         foreach (['choice','paid','refund','keep','hold','reason','skip'] as $field) {
@@ -152,6 +152,32 @@ final class EnrollmentCancellationWebApproval
             'uuid_original'=>$fiscal['uuid_original']??null,
             'uuid_rectifying_invoice'=>$fiscal['uuid_rectifying_invoice']??null,
             'classification_event_uuid'=>$fiscal['classification_event_uuid']??null];
+        if ($source['payment_cents']===0) {
+            // No money to release: keep the original obligation and require a
+            // separately authenticated absence-of-funds attestation.
+            $ref=$a['no_funds_ref']??null;
+            $prior=$this->web->prepare("SELECT `DATA PAG` FROM inscripcions WHERE ID=? FOR UPDATE");
+            $prior->execute([$id]);
+            if ($d['choice']!=='NO_PAYMENT' || $d['refund']!==0 || $d['keep']!==0 || $d['hold']!==0
+                || ($a['parts']??null)!==[] || $a['grants']!==[] || ($a['owner_key']??null)!==null
+                || $release!==null || !is_string($ref) || trim($ref)==='' || strlen($ref)>160
+                || !in_array((string)$prior->fetchColumn(),['','0000-00-00','0000-00-00 00:00:00'],true)
+                || ($fiscal['request_id']??null)!==$request
+                || !in_array($fiscal['fiscal_action']??null,['NO_FISCAL_EFFECT','RECTIFICATION_COMPLETED'],true)) {
+                throw new DomainException('Invalid unpaid cancellation approval');
+            }
+            $quote=($this->obligation)($sif,$this->web,$source);
+            $this->guard($sif);
+            $protected=TransitionalEnrollmentCommercialEvidence::protectedAmount($source,$quote);
+            if ($protected===null) throw new DomainException('Unverified original obligation');
+            $a['owner_key']=null;
+            // Historical field name; this digest explicitly records NO_RELEASE.
+            $a['release_hash']=hash('sha256',json_encode(['NO_RELEASE',$context,$source,
+                $quote['evidence_ref'],$protected,$ref],JSON_THROW_ON_ERROR));
+            $this->source=$source;
+            $this->plan=$a;
+            return $a;
+        }
         if (!is_array($release) || ($fiscal['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'
             || ($fiscal['request_id']??null)!==$request) throw new DomainException('Missing fiscal release');
         $quote=($this->obligation)($sif,$this->web,$source);

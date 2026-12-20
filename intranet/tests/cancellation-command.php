@@ -174,3 +174,19 @@ foreach (['return_amount'=>'1.00','administrative_reason'=>'Other','requires_rev
 verify2008(!IntranetCancellationCommand::acknowledged(['result'=>['academic'=>$caseAck['result']['academic']]]+$zeroCase,$job,$zeroRow,$zeroIntent,'operator'));
 verify2008(!IntranetCancellationCommand::acknowledged($caseAck,$job,$rowAck,$intent,'operator'));
 echo "OK zero-payment notification-only recovery and no paid gate bypass\n";
+
+putenv('INTRA_CANCELLATION_2008_PAID=1');
+$unpaidDecision=array_replace($decision,['economic_action'=>'NO_PAYMENT','paid'=>0,'refund'=>0,'keep'=>0,'hold'=>0,
+    'obligation_disposition'=>'UNCHANGED','fiscal_action'=>'NO_FISCAL_EFFECT']);
+$unpaidCase=array_replace($case,['decision'=>$unpaidDecision,'result'=>['reservation_id'=>null]]);
+verify2008(IntranetCancellationCommand::approved($unpaidCase,$job,$zeroIntent));
+verify2008(IntranetCancellationCommand::approved(['decision'=>['fiscal_action'=>'RECTIFICATION_COMPLETED']+$unpaidDecision]+$unpaidCase,$job,$zeroIntent));
+verify2008(!IntranetCancellationCommand::approved(['decision'=>['obligation_disposition'=>'RELEASED']+$unpaidDecision]+$unpaidCase,$job,$zeroIntent));
+verify2008(!IntranetCancellationCommand::approved(['result'=>['reservation_id'=>'invalid']]+$unpaidCase,$job,$zeroIntent));
+$unpaidAck=array_replace($unpaidCase,['state'=>'ACADEMIC_APPLIED','transitional_current'=>false,'transitional_acknowledged'=>true,
+    'result'=>['reservation_id'=>null,'uuid_operational_event'=>'economic-ack','academic'=>$caseAck['result']['academic']]]);
+verify2008(IntranetCancellationCommand::acknowledged($unpaidAck,$job,$zeroRow,$zeroIntent,'operator'));
+verify2008(!IntranetCancellationCommand::acknowledged($unpaidAck,$job,['PAGAMENT'=>'1.00']+$zeroRow,$zeroIntent,'operator'));
+putenv('INTRA_CANCELLATION_2008_PAID=0');
+verify2008(!IntranetCancellationCommand::approved($unpaidCase,$job,$zeroIntent));
+echo "OK approved unpaid invoice handoff and recovery\n";

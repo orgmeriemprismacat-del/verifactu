@@ -171,6 +171,11 @@ final class TransitionalEnrollmentSignedEvidence
             self::guard(($plan[$field] ?? null) === $context[$field]);
         }
         self::guard(($plan['decision']['paid'] ?? null) === $context['payment_cents']);
+        if ($context['payment_cents']===0) {
+            self::guard(count($this->lots)===2 && ($this->lots['no_funds']??null)===true
+                && is_string($this->lots['evidence_ref']??null) && trim($this->lots['evidence_ref'])!==''
+                && ($plan['no_funds_ref']??null)===$this->lots['evidence_ref']);
+        }
         return ['plan'=>$plan, 'actor_name'=>$name, 'expires'=>$data['expires']];
     }
 
@@ -208,6 +213,10 @@ final class TransitionalEnrollmentSignedEvidence
             function (PDO $sif, string $id, int $number, string $operator) use ($approval, $approvalExpires): array {
                 self::guard($approvalExpires === null || time() < $approvalExpires);
                 $plan = $approval($sif, $id, $number, $operator);
+                if ($this->context['payment_cents']===0) self::guard($approvalExpires!==null
+                    && count($this->lots)===2 && ($this->lots['no_funds']??null)===true
+                    && is_string($this->lots['evidence_ref']??null)
+                    && ($plan['no_funds_ref']??null)===$this->lots['evidence_ref']);
                 foreach (['input_hash','source_hash','snapshot_hash'] as $field) {
                     self::guard(($plan['decision'][$field] ?? null) === $this->context[$field]);
                 }
