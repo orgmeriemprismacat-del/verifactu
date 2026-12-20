@@ -11,6 +11,7 @@ header('X-Content-Type-Options: nosniff');
 
 $root = dirname(__DIR__, 3);
 require_once $root . '/app/IntranetStudentConsultationAccess.php';
+require_once $root . '/app/IntranetAcademicIdentityProjection.php';
 
 $renderJson = static function (array $payload, int $status = 200): void {
     http_response_code($status);
@@ -62,8 +63,8 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'refund_summary', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context'];
-    $postActions = ['add_note', 'hide_note', 'personal_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'course_change_command'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context'];
+    $postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'course_change_command'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -80,6 +81,47 @@ try {
         // Read-only POST: CSRF yes, but do NOT require WRITE authorization.
         require_once $root . '/app/IntranetMutationCsrf.php';
         IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
+    }
+    if (in_array($action, ['identity_fields','identity_preview','identity_save','identity_projection_fields','identity_projection_preview','identity_projection_save'],true)) {
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        require_once $root.'/app/IntranetStudentIdentityEditor.php';
+        $input = $body(5000);
+        $projection = str_starts_with($action,'identity_projection_');
+        $save = in_array($action,['identity_save','identity_projection_save'],true);
+        $preview = in_array($action,['identity_preview','identity_projection_preview'],true);
+        $fields = $save || $preview ? ['scope','id','dni','expected','proposed','reason'] : ['scope','id','dni'];
+        if ($save) $fields[] = 'ticket';
+        if (!$hasExactFields($input, $fields)
+            || !is_string($input['scope']) || (($preview || $save) && (!is_array($input['expected'])
+                || !is_array($input['proposed']) || !is_string($input['reason'])))
+            || ($save && (!is_string($input['ticket']) || strlen($input['ticket'])>110))) {
+            throw new RuntimeException('Camps d’identitat invàlids',422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        if ($projection) {
+            $renderJson($save || $preview ? IntranetAcademicIdentityProjection::run($input['scope'],$id,$dni,$input['expected'],$input['proposed'],$input['reason'],$actor,$save?$input['ticket']:null)
+                : IntranetAcademicIdentityProjection::snapshot($input['scope'],$id,$dni));
+            return;
+        }
+        if (IntranetAcademicIdentityProjection::readable()) throw new RuntimeException('Utilitza la correcció acadèmica separada.',409);
+        if ($save) {
+            require_once $root.'/app/IntranetStudentIdentityWriter.php';
+            $renderJson(['ok'=>true]+IntranetStudentIdentityWriter::run(
+                $input['scope'],$id,$dni,$input['expected'],$input['proposed'],$input['reason'],$actor,$input['ticket']));
+            return;
+        }
+        $renderJson($preview
+            ? IntranetStudentIdentityEditor::preview($input['scope'],$id,$dni,$input['expected'],$input['proposed'],$input['reason'],$actor)
+            : IntranetStudentIdentityEditor::snapshot($input['scope'],$id,$dni));
+        return;
+    }
+    if ($action === 'economic_history') {
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['id','dni'])) throw new RuntimeException('Consulta invàlida',422);
+        require_once $root.'/app/IntranetEnrollmentEconomicHistory.php';
+        $renderJson(IntranetEnrollmentEconomicHistory::read($user,$positiveId($input['id']),$studentId($input['dni'])));
+        return;
     }
     if ($action === 'refund_summary') {
         $input = $body(1000);
@@ -288,6 +330,7 @@ try {
             $values = array_values(array_unique(array_filter(
                 explode('|', $intranet->searUserByParam($sqlKey, $value)),
                 static fn (string $item): bool => $item !== '')));
+            $values = array_values(array_unique(array_merge($values,IntranetAcademicIdentityProjection::searchAliases($field,$value))));
             $ids = $ids === null ? $values : array_values(array_intersect($ids,$values));
             if ($ids === []) break;
         }
@@ -324,6 +367,7 @@ try {
             json_encode($ids, JSON_THROW_ON_ERROR), $order, $asc
         );
         echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'list');
+        if (IntranetAcademicIdentityProjection::readable()) echo '<p class="small text-muted">El DNI del llistat és la referència històrica. Consulta la identitat acadèmica corregida a la fitxa.</p>';
         return;
     }
     if ($action === 'student') {
@@ -334,7 +378,15 @@ try {
         $dni = $studentId($input['dni']);
         $label = $readString($input['cercaPer'], 400);
         $html = $intranet->mostrarInformacioUsuari_Alumnes($dni, $label);
-        echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
+        $html = IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
+        if (IntranetAcademicIdentityProjection::readable()) {
+            try { $html .= IntranetAcademicIdentityProjection::profileSummaries($dni); }
+            catch (Throwable $error) {
+                error_log('INTRA_ACADEMIC_PROJECTION_PROFILE_UNAVAILABLE class='.get_class($error));
+                $html .= IntranetAcademicIdentityProjection::summaryUnavailable();
+            }
+        }
+        echo $html;
         return;
     }
     if ($action === 'personal_fields') {
@@ -367,6 +419,10 @@ try {
             require_once $root . '/app/SifInternalApiClient.php';
             [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
             return (new SifInternalApiClient())->readGiftRedemptionEvidence($actorId, $roles, $enrollment, $gift);
+        }, static function (int $enrollment) use ($user, $root): array {
+            require_once $root . '/app/SifInternalApiClient.php';
+            [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
+            return (new SifInternalApiClient())->readEnrollmentFamilyHistory($actorId,$roles,$enrollment);
         });
         return;
     }
@@ -425,9 +481,17 @@ try {
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetEnrollmentAcademicReader.php';
         require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
-        echo IntranetEnrollmentAcademicReader::read($id, $dni,
+        $html = IntranetEnrollmentAcademicReader::read($id, $dni,
             static fn (int $enrollment, string $document): string =>
                 IntranetEnrollmentPaymentReader::read($enrollment, $document, $user));
+        if (IntranetAcademicIdentityProjection::readable()) {
+            try { $html .= IntranetAcademicIdentityProjection::summary(IntranetAcademicIdentityProjection::enrollment($id,$dni)); }
+            catch (Throwable $error) {
+                error_log('INTRA_ACADEMIC_PROJECTION_ENROLLMENT_UNAVAILABLE class='.get_class($error));
+                $html .= IntranetAcademicIdentityProjection::summaryUnavailable();
+            }
+        }
+        echo $html;
         if (getenv('INTRA_CANCELLATION_2008_DEV')==='1') {
             require_once $root.'/app/IntranetCancellationCommand.php';
             if (IntranetCancellationCommand::recoverable($id,$actor)) {
@@ -455,3 +519,4 @@ try {
         . ' class=' . get_class($error) . ' status=' . $status);
     $fail($status, $status >= 500 ? 'Consulta d’alumne temporalment no disponible' : $error->getMessage());
 }
+
