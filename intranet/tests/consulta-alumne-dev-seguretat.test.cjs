@@ -33,7 +33,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261220-10"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261220-11"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');

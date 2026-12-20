@@ -39,8 +39,9 @@ try {
     // JSON object key order is not meaningful; require the three exact keys
     // without accepting missing or additional fields.
     $revisionRequired=$action==='download' && IntranetAcademicIdentityProjection::readable();
-    if (!is_array($data) || array_is_list($data) || count($data) !== ($revisionRequired?4:3)
-        || ($revisionRequired && (!isset($data['projection_revision']) || !is_int($data['projection_revision']) || $data['projection_revision']<0))
+    if (!is_array($data) || array_is_list($data) || count($data) !== ($revisionRequired?5:3)
+        || ($revisionRequired && (!isset($data['projection_revision']) || !is_int($data['projection_revision']) || $data['projection_revision']<0
+            || !is_string($data['projection_context']??null) || preg_match('/^[a-f0-9]{64}$/D',$data['projection_context'])!==1))
         || !array_key_exists('id_insc', $data) || !array_key_exists('tipus', $data) || !array_key_exists('dni', $data)) {
         throw new RuntimeException('Camps de certificat invàlids', 422);
     }
@@ -70,7 +71,8 @@ try {
     // Render fully before changing the academic record. No path is ever
     // returned to the browser and no legacy GET unlink/temporary file exists.
     $expected = IntranetAcademicCertificateService::assertEligible($id, $type, $dni);
-    if ($revisionRequired && ($expected['projection_revision']??null)!==$data['projection_revision'])
+    if ($revisionRequired && (($expected['projection_revision']??null)!==$data['projection_revision']
+        || !hash_equals(IntranetAcademicCertificateService::previewContext($id,$type,$expected),$data['projection_context'])))
         throw new RuntimeException('La identitat acadèmica ha canviat. Torna a previsualitzar el certificat.',409);
     $bytes = IntranetAcademicCertificateService::pdf($intranet, $id, $type, $dni, $expected);
     IntranetAcademicCertificateService::recordDownload($id, $type, $dni, $expected);

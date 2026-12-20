@@ -22,4 +22,13 @@ rejects(fn()=>IntranetAcademicCertificateService::academicTemplate('<p>unexpecte
 check(!IntranetAcademicIdentityProjection::matches($ticket,array_replace($command,[3=>2]),$now,$key),'stale revision');
 check(!IntranetAcademicIdentityProjection::matches($ticket,$command,$now+301,$key),'expired');
 check(IntranetAcademicCertificateService::academicTemplate('amb <strong>nom</strong>, amb DNI <strong>12345678Z</strong>,','DIGITAL',['dni'=>$before['dni'],'academic_dni'=>$after['dni']])==='amb <strong>nom</strong>, amb DNI <strong>00000000T</strong>,','document only');
+$legacySql=IntranetAcademicIdentityProjection::sourceColumns([]);
+check(str_contains($legacySql['select'],'NULL AS TIPUS_DOCUMENT')&&str_contains($legacySql['select'],'NULL AS PAIS_EMISSOR_DOCUMENT'),'legacy source without UC087 columns');
+$modernSql=IntranetAcademicIdentityProjection::sourceColumns(['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT']);
+check(str_contains($modernSql['anchor'],'HEX(i.TIPUS_DOCUMENT)')&&str_contains($modernSql['anchor'],'HEX(i.PAIS_EMISSOR_DOCUMENT)'),'modern source classification anchored');
+$ctx=['dni'=>$before['dni'],'academic_dni'=>$after['dni'],'projection_revision'=>1,'projection_anchor'=>str_repeat('a',64),'observacio_certificat'=>'old'];
+$token=IntranetAcademicCertificateService::previewContext(17,'DIGITAL',$ctx);
+check($token===IntranetAcademicCertificateService::previewContext(17,'DIGITAL',array_replace($ctx,['observacio_certificat'=>'new'])),'journal not part of reviewed context');
+check($token!==IntranetAcademicCertificateService::previewContext(17,'PAPER',$ctx),'format bound to preview');
+check($token!==IntranetAcademicCertificateService::previewContext(17,'DIGITAL',array_replace($ctx,['projection_anchor'=>str_repeat('b',64)])),'historical anchor bound to preview');
 echo "Academic projection validation and certificate: PASS\n";

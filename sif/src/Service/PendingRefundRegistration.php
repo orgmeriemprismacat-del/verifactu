@@ -19,10 +19,14 @@ final class PendingRefundRegistration
      * WEB session. The owner must independently enforce the all-channel
      * fence across UC028 COMMIT and FAC044 settlement/PREPARE, and release
      * its read-only WEB transaction before using fresh sessions for recover.
+     * The separate held check must attest the original continuous lease for
+     * the exact baseline scope, NOT acquire a new lease after losing it.
+     * The authenticated owner must also enforce current INTRA apartats/rols
+     * WRITE + READ and the economic case ACL; those are not a channel fence.
      * This method neither creates credentials nor claims that fence exists.
      */
     public static function handleWithFencedBaseline(PDO $sif,PDO $web,array $config,
-        array $identity,array $cmd,\Closure $allChannelFence): array
+        array $identity,array $cmd,\Closure $allChannelFence,\Closure $assertChannelFenceHeld): array
     {
         if (getenv('SIF_ENV')!=='development'
             || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
@@ -45,30 +49,66 @@ final class PendingRefundRegistration
             throw new \LogicException('Missing shared UC028 projection dependencies');
         }
         $owner=self::fencedSessionIdentity($sif,$web);
-        $guardedFence=static function(PDO $s,PDO $w,array $rows) use($sif,$web,$owner,$allChannelFence):bool {
-            if ($s!==$sif || $w!==$web || !$s->inTransaction() || !$w->inTransaction()) {
-                throw new \LogicException('Refund baseline owner changed');
+        $scope=null;
+        $ownerCheckpoint=static function() use($sif,$web,$owner,&$scope,$assertChannelFenceHeld):void {
+            self::assertChannelFenceCheckpoint($sif,$web,$owner,$scope,$assertChannelFenceHeld);
+        };
+        $guardedFence=static function(PDO $s,PDO $w,array $rows) use
+            ($sif,$web,$allChannelFence,$ownerCheckpoint,&$scope):bool {
+            if ($s!==$sif || $w!==$web || !$s->inTransaction() || !$w->inTransaction()
+                || $rows===[] || ($scope!==null && $scope!==$rows)) {
+                throw new \LogicException('Refund baseline owner or scope changed');
             }
-            self::assertFencedSessionIdentity($s,$w,$owner);
+            $ownerCheckpoint();
             return self::withOwnerRecheck(
-                static fn()=>$allChannelFence($s,$w,$rows)===true,
-                static function() use($s,$w,$owner):void {
-                    self::assertFencedSessionIdentity($s,$w,$owner);
+                static function() use($s,$w,$rows,$allChannelFence,&$scope):bool {
+                    if ($scope===null) {
+                        if ($allChannelFence($s,$w,$rows)!==true) return false;
+                        $scope=$rows;
+                    }
+                    return true;
+                },
+                static function() use($s,$ownerCheckpoint):void {
+                    $ownerCheckpoint();
                     if (!$s->inTransaction()) throw new \LogicException('Refund baseline SIF transaction lost');
                 }
             );
         };
         $bridge=new self($sif,$config,new RefundRegistrationProjectionBaseline($web,$guardedFence));
         return self::withOwnerRecheck(
-            static function() use($bridge,$identity,$cmd,$sif,$web,$owner):array {
-                $result=$bridge->handleInternal($identity,$cmd,
-                    static fn()=>self::assertFencedSessionIdentity($sif,$web,$owner));
+            static function() use($bridge,$identity,$cmd,$sif,$ownerCheckpoint):array {
+                $result=$bridge->handleInternal($identity,$cmd,$ownerCheckpoint);
                 if ($sif->inTransaction()) {
                     throw new \RuntimeException('Review original refund outcome; SIF transaction remains');
                 }
                 return $result;
             },
-            static fn()=>self::assertFencedSessionIdentity($sif,$web,$owner)
+            $ownerCheckpoint
+        );
+    }
+
+    /** Keep checking the same fence after UC028 COMMIT and before/after
+     * settlement PREPARE. A completed or link-only replay may have no capture
+     * and cannot create a fresh monetary effect through this boundary.
+     */
+    private static function assertChannelFenceCheckpoint(PDO $sif,PDO $web,array $owner,
+        ?array $scope,\Closure $assertHeld):void
+    {
+        self::assertFencedSessionIdentity($sif,$web,$owner);
+        if ($scope===null) return;
+        $sifActive=$sif->inTransaction();
+        self::withOwnerRecheck(
+            static function() use($sif,$web,$scope,$assertHeld):void {
+                if ($assertHeld($sif,$web,$scope)!==true) {
+                    throw new \RuntimeException('FAC044 original channel fence lost; reconcile original receipt');
+                }
+            },
+            static function() use($sif,$web,$owner,$sifActive):void {
+                self::assertFencedSessionIdentity($sif,$web,$owner);
+                if ($sif->inTransaction()!==$sifActive) {
+                    throw new \LogicException('Refund owner SIF transaction changed at fence checkpoint');
+                }
+            }
         );
     }
 

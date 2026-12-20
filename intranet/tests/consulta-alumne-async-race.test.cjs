@@ -105,6 +105,7 @@ function $(key) {
         prop() { return element; },
         attr(attribute) {
             if (attribute === "data-gift-original-title") return "";
+            if (attribute === 'data-academic-revision' || attribute === 'data-academic-context') return values.get(name+':'+attribute);
             if (name === 'meta[name="csrf-token-alumne-consulta"]' && attribute === 'content')
                 return 'a'.repeat(64);
             return element;
@@ -503,6 +504,27 @@ assert.equal(beforeInscrit + 2, pending.length);
     newCertificate.resolve('<div>NEW CERTIFICATE</div>');
     assert.equal(getStatus(),'','new certificate has no old status');
 
+    // When the projection read gate is present a preview must provide both
+    // authoritative revision and exact context before the download can run.
+    values.set('meta[name="prisma-identity-projection-read"]:length',1);
+    const journalKey='#modalConsultaCertificat .prisma-certificate-journal';
+    click('#modalConsultaCertificat .boto-certificat', {dataTipus:'PAPER'});
+    pending.at(-1).resolve('<div>INCOMPLETE PROJECTION PREVIEW</div>');
+    click(downloadButton); await Promise.resolve();
+    assert.equal(downloads.length,2,'missing projection context cannot download');
+    click('#modalConsultaCertificat .boto-certificat', {dataTipus:'DIGITAL'});
+    values.set(journalKey+':data-academic-revision','7');
+    values.set(journalKey+':data-academic-context','b'.repeat(64));
+    pending.at(-1).resolve('<div>VERIFIED PROJECTION PREVIEW</div>');
+    click(downloadButton); await Promise.resolve();
+    assert.equal(downloads.length,3,'verified academic revision allows download');
+    assert.deepEqual(JSON.parse(downloads[2].options.body),{id_insc:'3000042',tipus:'DIGITAL',dni:'DNI-Z',
+        projection_revision:7,projection_context:'b'.repeat(64)});
+    downloads[2].reject(new Error('Projection changed'));
+    for(let i=0;i<24;++i) await Promise.resolve();
+    values.set('meta[name="prisma-identity-projection-read"]:length',0);
+    pending.at(-1).resolve('<div>JOURNAL RECHECK</div>');
+    
     // A search/navigation invalidates an old preview even when no hidden.bs
     // modal event was triggered before the student DOM was replaced.
     const obsoletePreview = pending.at(-1);

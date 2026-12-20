@@ -1592,11 +1592,14 @@
             }
             certificateModal().find('#prisma-certificate-preview').html(html);
             if ($('meta[name="prisma-identity-projection-read"]').length) {
-                var revision=certificateModal().find('.prisma-certificate-journal').attr('data-academic-revision');
-                if (!/^(0|[1-9][0-9]{0,9})$/.test(String(revision)) || Number(revision)>2147483647) {
+                var journal=certificateModal().find('.prisma-certificate-journal');
+                var revision=journal.attr('data-academic-revision');
+                var projectionContext=journal.attr('data-academic-context');
+                if (!/^(0|[1-9][0-9]{0,9})$/.test(String(revision)) || Number(revision)>2147483647 || !/^[a-f0-9]{64}$/.test(String(projectionContext))) {
                     certificateStatus('No es pot verificar la revisió acadèmica del certificat.',true);return;
                 }
                 certificate.projectionRevision=Number(revision);
+                certificate.projectionContext=projectionContext;
             }
             certificate.ready = true;
             syncCertificateDownload();
@@ -1679,7 +1682,7 @@
                     'Content-Type': 'application/json; charset=utf-8'
                 },
                 body: JSON.stringify($.extend({id_insc: String(id), tipus: type, dni:context.dni},
-                    context.projectionRevision===undefined?{}:{projection_revision:context.projectionRevision}))
+                    context.projectionRevision===undefined?{}:{projection_revision:context.projectionRevision,projection_context:context.projectionContext}))
             });
         }).then(function (response) {
             if (!response.ok || !String(response.headers.get('Content-Type') || '')

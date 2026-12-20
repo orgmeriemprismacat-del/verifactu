@@ -16,3 +16,6 @@ Per a matrícules pagades, facturades o amb vincles econòmics històrics, habil
 
 ## Validació pendent
 Executar PHP, MySQL amb usuaris mínims, concurrència real entre revisió/certificat/operació WEB, verificació de dades històriques intactes, ACL, certificat PDF de cada format, visual HTML de referència, regressió amb gates apagats. No desplegar ni activar flags, no aplicar SQL, no fer merge. Proves de codi i simulacions locals no equivalen a homologació DEV.
+
+### Actualització 20/12/2026 — compatibilitat de la font legacy i integració
+[DEC-INTRA-CONSULTA-2206-INTEGRACIO-2026-12-20-01](DEC-INTRA-CONSULTA-2206-INTEGRACIO-2026-12-20-01.md) supera parcialment el prerequisit InnoDB per a `inscripcions` (no per al journal). Amb MyISAM, LOCK TABLES a WEB DEV per al compte dedicat: només READ de la font i WRITE del journal amb SELECT/INSERT, cap permís DML sobre la font. Si la classificació no existeix, queda NULL; cap ALTER de la font. S'afegeixen readback, CAS d'àncora i empremta de la preview de certificat. Sense execució DDL ni flags. Pendent validar en MySQL real.

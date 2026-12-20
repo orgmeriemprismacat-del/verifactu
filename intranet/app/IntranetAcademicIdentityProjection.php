@@ -12,7 +12,9 @@ final class IntranetAcademicIdentityProjection
     public const ANCHOR = "SHA2(CAST(JSON_ARRAY(CAST(i.ID AS CHAR),HEX(i.DNI),HEX(i.CORREU),
         HEX(i.TIPUS_DOCUMENT),HEX(i.PAIS_EMISSOR_DOCUMENT),CAST(i.DATA_INSC AS CHAR),
         CAST(i.IDPAG AS CHAR)) AS CHAR),256)";
-    private const SOURCE = 'i.ID,i.DNI,i.CORREU,i.TIPUS_DOCUMENT,i.PAIS_EMISSOR_DOCUMENT,i.IDPAG,';
+    private const COLUMN_SQL = "SELECT COLUMN_NAME FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'
+        AND COLUMN_NAME IN ('TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT')";
     private const CURRENT = 'NOT EXISTS (SELECT 1 FROM academic_identity_projection_history n
         WHERE n.ENROLLMENT_ID=p.ENROLLMENT_ID AND n.REVISION>p.REVISION)';
 
@@ -31,9 +33,26 @@ final class IntranetAcademicIdentityProjection
         throw new RuntimeException('Les referències històriques han canviat o són ambigües. Cal revisar la matrícula.',409);
     }
 
-    private static function selectSource(): string
+    /** The original bootstrap predates UC087 classification columns.
+     * Missing columns are genuinely unknown, not a guessed type or country.
+     * Only these two fixed identifier names may be interpolated. */
+    public static function sourceColumns(array $columns): array
     {
-        return self::SOURCE.self::ANCHOR.' AS ANCHOR_SHA256';
+        $type=in_array('TIPUS_DOCUMENT',$columns,true)?'i.TIPUS_DOCUMENT':'NULL';
+        $country=in_array('PAIS_EMISSOR_DOCUMENT',$columns,true)?'i.PAIS_EMISSOR_DOCUMENT':'NULL';
+        $anchor=str_replace(['i.TIPUS_DOCUMENT','i.PAIS_EMISSOR_DOCUMENT'],[$type,$country],self::ANCHOR);
+        return ['select'=>'i.ID,i.DNI,i.CORREU,'.$type.' AS TIPUS_DOCUMENT,'.$country.' AS PAIS_EMISSOR_DOCUMENT,i.IDPAG,'.$anchor.' AS ANCHOR_SHA256',
+            'anchor'=>$anchor];
+    }
+
+    private static function mysqliSource(mysqli $db): array
+    {
+        return self::sourceColumns(array_column(self::rows($db,self::COLUMN_SQL,'',[]),'COLUMN_NAME'));
+    }
+
+    public static function sourceAnchorSql(mysqli $db): string
+    {
+        return self::mysqliSource($db)['anchor'];
     }
 
     private static function current(array $source, ?array $history): array
@@ -98,9 +117,9 @@ final class IntranetAcademicIdentityProjection
     }
 
     /** Single-statement read of source and latest correction; no independent identity lookup. */
-    private static function projectedSql(): string
+    private static function projectedSql(mysqli $db): string
     {
-        return 'SELECT '.self::selectSource().', p.REVISION,p.HISTORICAL_DNI,p.HISTORICAL_EMAIL,p.HISTORICAL_IDPAG,
+        return 'SELECT '.self::mysqliSource($db)['select'].', p.REVISION,p.HISTORICAL_DNI,p.HISTORICAL_EMAIL,p.HISTORICAL_IDPAG,
             p.ANCHOR_SHA256 AS JOURNAL_ANCHOR,p.ACADEMIC_DNI,p.ACADEMIC_EMAIL,p.DOCUMENT_TYPE,p.ISSUER_COUNTRY
             FROM inscripcions i LEFT JOIN '.self::TABLE.' p ON p.ENROLLMENT_ID=i.ID AND '.self::CURRENT;
     }
@@ -109,13 +128,13 @@ final class IntranetAcademicIdentityProjection
     {
         $history=$row['REVISION']===null?null:array_replace($row,['ANCHOR_SHA256'=>$row['JOURNAL_ANCHOR']]);
         return ['revision'=>(int)($row['REVISION']??0),'historical_dni'=>$row['DNI'],
-            'historical_email'=>$row['CORREU'],'id'=>(string)$row['ID'],'current'=>self::current($row,$history)];
+            'historical_email'=>$row['CORREU'],'anchor'=>$row['ANCHOR_SHA256'],'id'=>(string)$row['ID'],'current'=>self::current($row,$history)];
     }
 
     public static function enrollment(int $id,string $dni): array
     {
         return self::read(static function(mysqli $db) use($id,$dni):array {
-            $rows=self::rows($db,self::projectedSql().' WHERE i.ID=? AND BINARY i.DNI=BINARY ?','is',[$id,$dni]);
+            $rows=self::rows($db,self::projectedSql($db).' WHERE i.ID=? AND BINARY i.DNI=BINARY ?','is',[$id,$dni]);
             if (count($rows)!==1) self::conflict();
             return self::effective($rows[0]);
         });
@@ -138,8 +157,8 @@ final class IntranetAcademicIdentityProjection
     {
         if (!self::readable() || !in_array($field,['dni','email'],true)) return [];
         return self::read(static function(mysqli $db) use($field,$value):array {
-            $column=$field==='dni'?'ACADEMIC_DNI':'ACADEMIC_EMAIL';
-            $rows=self::rows($db,self::projectedSql()." WHERE p.$column LIKE ? LIMIT 2001",'s',['%'.$value.'%']);
+            $column=$field==='dni'?'p.ACADEMIC_DNI':'p.ACADEMIC_EMAIL COLLATE utf8mb4_unicode_ci';
+            $rows=self::rows($db,self::projectedSql($db)." WHERE $column LIKE ? LIMIT 2001",'s',['%'.$value.'%']);
             if (count($rows)>2000) throw new RuntimeException('Acota la cerca de correccions acadèmiques',413);
             $ids=[];
             foreach ($rows as $row) {
@@ -168,6 +187,7 @@ final class IntranetAcademicIdentityProjection
         if ($db->query('SELECT DATABASE()')->fetchColumn()!=='web_dev') throw new RuntimeException('Esquema acadèmic no disponible',503);
         IntranetStudentIdentityWriter::assertConfiguredAuthority($db);
         $db->exec('SET NAMES utf8mb4');
+        $db->exec("SET SESSION sql_mode=CONCAT_WS(',',NULLIF(@@SESSION.sql_mode,''),'STRICT_ALL_TABLES')");
         $db->exec('SET SESSION innodb_lock_wait_timeout=3');
         $db->exec('SET SESSION lock_wait_timeout=3');
         return $db;
@@ -194,31 +214,53 @@ final class IntranetAcademicIdentityProjection
         if (!is_string($key)||strlen($key)<32) throw new RuntimeException('Auditoria acadèmica no disponible',503);
         $db=self::writer();
         if ((int)self::query($db,'SELECT GET_LOCK(?,3)',[self::LOCK])->fetchColumn()!==1) self::conflict();
+        $tableLocked=false;
+        $manualTransaction=false;
         try {
-            $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-            $db->beginTransaction();
+            $engines=[];
             foreach (['inscripcions',self::TABLE] as $table) {
-                $db->query("SELECT 1 FROM `$table` LIMIT 0");
-                if (self::query($db,'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$table])->fetchColumn()!=='InnoDB')
-                    throw new RuntimeException('Autoritat transaccional acadèmica no disponible',503);
+                $engines[$table]=self::query($db,'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$table])->fetchColumn();
             }
-            $source=self::query($db,'SELECT '.self::selectSource().' FROM inscripcions i WHERE i.ID=? FOR SHARE',[$id])->fetch(PDO::FETCH_ASSOC);
+            if ($engines[self::TABLE]!=='InnoDB'||!in_array($engines['inscripcions'],['InnoDB','MyISAM'],true))
+                throw new RuntimeException('Autoritat transaccional acadèmica no disponible',503);
+            $sourceSql=self::sourceColumns(self::query($db,self::COLUMN_SQL)->fetchAll(PDO::FETCH_COLUMN))['select'];
+            $share=' FOR SHARE';
+            if ($engines['inscripcions']==='MyISAM') {
+                // In the legacy schema FOR SHARE is not a transaction fence.
+                // Keep a physical READ lock on WEB, and lock only the new
+                // journal for its append. Explicit aliases match every query.
+                // No legacy UPDATE, table conversion or economic write.
+                $db->exec('SET autocommit=0');
+                $manualTransaction=true;
+                $db->exec('LOCK TABLES inscripcions AS i READ, '.self::TABLE.' WRITE, '.self::TABLE.' AS p WRITE, '.self::TABLE.' AS n WRITE');
+                $tableLocked=true;
+                $share='';
+            } else {
+                $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+                $db->beginTransaction();
+                foreach (['inscripcions',self::TABLE] as $table) {
+                    $db->query("SELECT 1 FROM `$table` LIMIT 0");
+                    if (self::query($db,'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$table])->fetchColumn()!=='InnoDB')
+                        throw new RuntimeException('Autoritat transaccional acadèmica no disponible',503);
+                }
+            }
+            $source=self::query($db,'SELECT '.$sourceSql.' FROM inscripcions i WHERE i.ID=?'.$share,[$id])->fetch(PDO::FETCH_ASSOC);
             if (!is_array($source)||$source['DNI']!==$dni||!is_string($source['ANCHOR_SHA256'])) self::conflict();
             // The general profile edits exactly the latest enrollment, never its entire group.
-            if ($scope==='general' && self::query($db,'SELECT ID FROM inscripcions WHERE DNI=? ORDER BY DATA_INSC DESC,ID DESC LIMIT 1 FOR SHARE',[$dni])->fetchColumn()!==(string)$id) self::conflict();
-            if (self::query($db,'SELECT ID FROM inscripcions WHERE DNI=? AND BINARY DNI<>BINARY ? LIMIT 1 FOR SHARE',[$dni,$dni])->fetchColumn()!==false) self::conflict();
-            $history=self::query($db,'SELECT * FROM '.self::TABLE.' WHERE ENROLLMENT_ID=? ORDER BY REVISION DESC LIMIT 1 FOR SHARE',[$id])->fetch(PDO::FETCH_ASSOC)?:null;
+            if ($scope==='general' && self::query($db,'SELECT i.ID FROM inscripcions i WHERE i.DNI=? ORDER BY i.DATA_INSC DESC,i.ID DESC LIMIT 1'.$share,[$dni])->fetchColumn()!==(string)$id) self::conflict();
+            if (self::query($db,'SELECT i.ID FROM inscripcions i WHERE i.DNI=? AND BINARY i.DNI<>BINARY ? LIMIT 1'.$share,[$dni,$dni])->fetchColumn()!==false) self::conflict();
+            $history=self::query($db,'SELECT p.* FROM '.self::TABLE.' p WHERE p.ENROLLMENT_ID=? ORDER BY p.REVISION DESC LIMIT 1'.$share,[$id])->fetch(PDO::FETCH_ASSOC)?:null;
             $current=self::current($source,$history);
             $change=self::validate($current,$expected,$proposed);
             // Never unify another legacy group or usurp an academic alias.
-            if (self::query($db,'SELECT ID FROM inscripcions WHERE DNI=? AND BINARY DNI<>BINARY ? LIMIT 1 FOR SHARE',[$change['dni'],$dni])->fetchColumn()!==false
-                || self::query($db,'SELECT p.ENROLLMENT_ID FROM '.self::TABLE.' p WHERE p.ACADEMIC_DNI=? AND BINARY p.HISTORICAL_DNI<>BINARY ? AND '.self::CURRENT.' LIMIT 1 FOR SHARE',[$change['dni'],$dni])->fetchColumn()!==false) self::conflict();
+            if (self::query($db,'SELECT i.ID FROM inscripcions i WHERE i.DNI=? AND BINARY i.DNI<>BINARY ? LIMIT 1'.$share,[$change['dni'],$dni])->fetchColumn()!==false
+                || self::query($db,'SELECT p.ENROLLMENT_ID FROM '.self::TABLE.' p WHERE p.ACADEMIC_DNI=? AND BINARY p.HISTORICAL_DNI<>BINARY ? AND '.self::CURRENT.' LIMIT 1'.$share,[$change['dni'],$dni])->fetchColumn()!==false) self::conflict();
             $revision=(int)($history['REVISION']??0);
             if ($revision>=2147483647) self::conflict();
             $command=[$scope,$id,$dni,$source['ANCHOR_SHA256'],$revision,$actor,$current,$change,$reason];
             $response=['ok'=>true,'id'=>(string)$id,'scope'=>$scope,'mode'=>'ACADEMIC_PROJECTION','historical_dni'=>$dni];
             if ($ticket===null) {
-                $db->rollBack();
+                // Finally rolls back either lock mode; preview never inserts.
                 return $response+['can_save'=>true,'ticket'=>self::ticket($command,time()+300,$key),'proposed'=>$change,'blockers'=>[]];
             }
             if (!self::matches($ticket,$command,time(),$key)) self::conflict();
@@ -226,10 +268,23 @@ final class IntranetAcademicIdentityProjection
                 ACADEMIC_DNI,ACADEMIC_EMAIL,DOCUMENT_TYPE,ISSUER_COUNTRY,SCOPE_NAME,ACTOR_ID,CHANGE_REASON)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',[$id,$revision+1,$source['ANCHOR_SHA256'],$dni,$source['CORREU'],$source['IDPAG'],
                 $change['dni'],$change['correu'],$change['document_type'],$change['issuer_country'],$scope,$actor,$reason]);
-            if ($insert->rowCount()!==1||!$db->commit()) throw new RuntimeException('Resultat acadèmic no confirmat',503);
+            if ($insert->rowCount()!==1) throw new RuntimeException('Resultat acadèmic no confirmat',503);
+            $after=self::query($db,'SELECT p.* FROM '.self::TABLE.' p WHERE p.ENROLLMENT_ID=? AND p.REVISION=?'.$share,[$id,$revision+1])->fetch(PDO::FETCH_ASSOC);
+            if (!is_array($after)||self::current($source,$after)!==$change||$after['ACTOR_ID']!==$actor
+                ||$after['SCOPE_NAME']!==$scope||$after['CHANGE_REASON']!==$reason)
+                throw new RuntimeException('No es pot verificar l’auditoria acadèmica',503);
+            if ($manualTransaction) {
+                $db->exec('COMMIT');
+                $manualTransaction=false;
+            } elseif (!$db->commit()) throw new RuntimeException('Resultat acadèmic no confirmat',503);
             return $response+['saved'=>true,'current'=>$change,'revision'=>$revision+1];
         } finally {
-            if ($db->inTransaction()) $db->rollBack();
+            // Non-persistent connection is abandoned even if cleanup fails.
+            // UNLOCK TABLES may implicitly commit: never issue it after a
+            // failed rollback. A failed cleanup closes the dedicated session.
+            if ($manualTransaction) $db->exec('ROLLBACK');
+            elseif ($db->inTransaction()) $db->rollBack();
+            if ($tableLocked) $db->exec('UNLOCK TABLES');
             try { self::query($db,'SELECT RELEASE_LOCK(?)',[self::LOCK]); } catch (Throwable $ignored) {}
         }
     }
@@ -244,10 +299,15 @@ final class IntranetAcademicIdentityProjection
             .'</p><p class="small mb-0">Referència històrica preservada: '.$e($data['historical_dni']).' · '.$e($data['historical_email']).'</p></section>';
     }
 
+    public static function summaryUnavailable(): string
+    {
+        return '<section class="prisma-academic-identity-summary alert alert-warning w-100" role="status">No s’ha pogut verificar la identitat acadèmica corregida. Es mostren les referències històriques. Revisa la incidència abans d’emetre certificats.</section>';
+    }
+
     public static function profileSummaries(string $dni): string
     {
         return self::read(static function(mysqli $db) use($dni):string {
-            $rows=self::rows($db,self::projectedSql().' WHERE BINARY i.DNI=BINARY ? AND p.REVISION IS NOT NULL ORDER BY i.DATA_INSC DESC,i.ID DESC','s',[$dni]);
+            $rows=self::rows($db,self::projectedSql($db).' WHERE BINARY i.DNI=BINARY ? AND p.REVISION IS NOT NULL ORDER BY i.DATA_INSC DESC,i.ID DESC','s',[$dni]);
             return implode('',array_map(static fn(array $row):string=>self::summary(self::effective($row)),$rows));
         });
     }

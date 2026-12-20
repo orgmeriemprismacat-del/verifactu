@@ -10,4 +10,10 @@ assert(a.includes("'identity_projection_save'")&&a.includes('requireEditPermissi
 assert(j.includes('showStudent(projection?context.dni:reply.current.dni')&&j.includes('reply.historical_dni!==context.dni'));
 assert(c.includes('academicTemplate($html,$type,$expected)')&&c.includes('MAX(p.REVISION)')&&c.includes('GET_LOCK'));
 assert(endpoint.includes("($expected['projection_revision']??null)!==$data['projection_revision']"));
+assert(p.includes("['InnoDB','MyISAM']")&&p.includes('LOCK TABLES inscripcions AS i READ')&&p.includes('UNLOCK TABLES'));
+assert(p.includes("SET autocommit=0")&&p.includes("exec('ROLLBACK')")&&p.includes("exec('COMMIT')"));
+assert(p.includes("?'i.TIPUS_DOCUMENT':'NULL'")&&p.includes("?'i.PAIS_EMISSOR_DOCUMENT':'NULL'"));
+assert(p.includes('SELECT p.* FROM')&&p.includes("self::current($source,$after)!==$change"));
+assert(a.includes('summaryUnavailable()')&&c.includes('sourceAnchorSql($db->connexio)')&&c.includes('projection_anchor'));
+assert(endpoint.includes('previewContext($id,$type,$expected)')&&j.includes('projection_context:context.projectionContext'));
 console.log('Academic projection separation, scope and certificate contract: PASS');

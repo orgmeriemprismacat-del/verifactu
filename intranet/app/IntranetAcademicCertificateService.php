@@ -51,6 +51,7 @@ final class IntranetAcademicCertificateService
         if (IntranetAcademicIdentityProjection::readable()) {
             $academic=IntranetAcademicIdentityProjection::enrollment($id,$dni);
             $row['projection_revision']=$academic['revision'];
+            $row['projection_anchor']=$academic['anchor'];
             $row['academic_dni']=$academic['current']['dni'];
         }
         return $row;
@@ -163,6 +164,13 @@ final class IntranetAcademicCertificateService
         return $html;
     }
 
+    /** Fingerprint of the reviewed academic context, not an authorization. */
+    public static function previewContext(int $id,string $type,array $expected): string
+    {
+        unset($expected['observacio_certificat']);
+        return hash('sha256',json_encode([$id,$type,$expected],JSON_THROW_ON_ERROR));
+    }
+
     public static function preview(Intranet $intranet, int $id, string $type, string $dni): string
     {
         $expected = self::assertEligible($id, $type, $dni);
@@ -176,7 +184,7 @@ final class IntranetAcademicCertificateService
         self::assertSameContext($expected, $current);
         $html=self::academicTemplate($html,$type,$expected);
         $journal = htmlspecialchars((string)($current['observacio_certificat'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        return '<section class="prisma-certificate-journal border rounded p-2 mb-3" data-academic-revision="'.(int)($current['projection_revision']??0).'"><strong>Observacions de certificació</strong>'
+        return '<section class="prisma-certificate-journal border rounded p-2 mb-3" data-academic-revision="'.(int)($current['projection_revision']??0).'" data-academic-context="'.self::previewContext($id,$type,$current).'"><strong>Observacions de certificació</strong>'
             . '<p class="mb-0">' . ($journal === '' ? 'No consten anotacions.' : $journal)
             . '</p></section>' . IntranetStudentConsultationAccess::readOnlyHtml($html, 'certificate');
     }
@@ -446,6 +454,7 @@ final class IntranetAcademicCertificateService
                 if (!$lock instanceof mysqli_result) throw new RuntimeException('Registre acadèmic no disponible',503);
                 try { $acquired=$lock->fetch_assoc(); } finally { $lock->free(); }
                 if ((int)($acquired['acquired']??0)!==1) throw new RuntimeException('Hi ha una correcció acadèmica en curs',409);
+                $updateSql .= ' AND '.IntranetAcademicIdentityProjection::sourceAnchorSql($db->connexio).'=?';
             }
             // Three attempts permit an independent concurrent certificate
             // download to append its journal entry without losing history.
@@ -467,7 +476,8 @@ final class IntranetAcademicCertificateService
                     // <=> compares NULL safely without losing legacy state.
                     if (isset($expected['projection_revision'])) {
                         $revision=$expected['projection_revision'];
-                        $stmt->bind_param('sisssi', $after, $id, $dni, $original, $identitySnapshot,$revision);
+                        $anchor=$expected['projection_anchor'];
+                        $stmt->bind_param('sisssis', $after, $id, $dni, $original, $identitySnapshot,$revision,$anchor);
                     } else $stmt->bind_param('sisss', $after, $id, $dni, $original, $identitySnapshot);
                     if (!$stmt->execute()) {
                         throw new RuntimeException('No es pot registrar el certificat', 503);

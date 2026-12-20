@@ -370,7 +370,13 @@ try {
         $label = $readString($input['cercaPer'], 400);
         $html = $intranet->mostrarInformacioUsuari_Alumnes($dni, $label);
         $html = IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
-        if (IntranetAcademicIdentityProjection::readable()) $html .= IntranetAcademicIdentityProjection::profileSummaries($dni);
+        if (IntranetAcademicIdentityProjection::readable()) {
+            try { $html .= IntranetAcademicIdentityProjection::profileSummaries($dni); }
+            catch (Throwable $error) {
+                error_log('INTRA_ACADEMIC_PROJECTION_PROFILE_UNAVAILABLE class='.get_class($error));
+                $html .= IntranetAcademicIdentityProjection::summaryUnavailable();
+            }
+        }
         echo $html;
         return;
     }
@@ -512,7 +518,13 @@ try {
         $html = IntranetEnrollmentAcademicReader::read($id, $dni,
             static fn (int $enrollment, string $document): string =>
                 IntranetEnrollmentPaymentReader::read($enrollment, $document, $user));
-        if (IntranetAcademicIdentityProjection::readable()) $html .= IntranetAcademicIdentityProjection::summary(IntranetAcademicIdentityProjection::enrollment($id,$dni));
+        if (IntranetAcademicIdentityProjection::readable()) {
+            try { $html .= IntranetAcademicIdentityProjection::summary(IntranetAcademicIdentityProjection::enrollment($id,$dni)); }
+            catch (Throwable $error) {
+                error_log('INTRA_ACADEMIC_PROJECTION_ENROLLMENT_UNAVAILABLE class='.get_class($error));
+                $html .= IntranetAcademicIdentityProjection::summaryUnavailable();
+            }
+        }
         echo $html;
         if (getenv('INTRA_CANCELLATION_2008_DEV')==='1') {
             require_once $root.'/app/IntranetCancellationCommand.php';

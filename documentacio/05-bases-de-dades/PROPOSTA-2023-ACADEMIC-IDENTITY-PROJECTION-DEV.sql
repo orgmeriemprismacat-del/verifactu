@@ -1,6 +1,17 @@
 -- PROPOSTA MANUAL; NO EXECUTAR automàticament ni en entorns reals.
 -- MySQL 8.0.22+, WEB DEV únicament. SELECT inscripcions + SELECT/INSERT
 -- a la nova taula per l'usuari dedicat; cap UPDATE/DELETE ni privilegis SIF/INTRA.
+-- Amb inscripcions MyISAM cal també LOCK TABLES a WEB DEV per protegir la
+-- lectura de la font i l'append durant el breu bloqueig, NO ALTER ENGINE.
+-- DBA: revisar grants efectius (incloent rols) i ús exclusiu del compte dedicat.
+-- Preflight de lectura (executar separat abans de preparar la taula):
+-- SELECT DATABASE(), @@server_uuid, @@GLOBAL.read_only, @@GLOBAL.super_read_only;
+-- SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
+--   WHERE TABLE_SCHEMA='web_dev' AND TABLE_NAME IN ('inscripcions','academic_identity_projection_history');
+-- SELECT COLUMN_NAME, CHARACTER_MAXIMUM_LENGTH, COLLATION_NAME FROM information_schema.COLUMNS
+--   WHERE TABLE_SCHEMA='web_dev' AND TABLE_NAME='inscripcions'
+--   AND COLUMN_NAME IN ('DNI','CORREU','TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','ID','DATA_INSC','IDPAG');
+-- Classificació absent: NULL, corregible només amb tipus/país verificats pel gestor.
 CREATE TABLE web_dev.academic_identity_projection_history (
     ENROLLMENT_ID INT NOT NULL,
     REVISION INT UNSIGNED NOT NULL,
