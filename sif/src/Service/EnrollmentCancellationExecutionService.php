@@ -187,6 +187,8 @@ final class EnrollmentCancellationExecutionService
             } else {
                 $coverage=self::paidFiscalCoverage($fiscal,$approval['release']??[]);
                 if (count($coverage)>1) $decision['fiscal_coverage']=$coverage;
+                $amounts=self::approvedRectificationAmounts($fiscal,$approval['release']??[],$coverage);
+                if ($amounts!==[]) $decision['rectification_amounts']=$amounts;
                 if (($approval['protected_cents']??0)>0) {
                     $decision['obligation_disposition']='RETAINED';
                     $decision['price_cents']=$approval['price_cents'];
@@ -214,6 +216,7 @@ final class EnrollmentCancellationExecutionService
                 'fiscal'=>['status'=>'RESOLVED','action'=>$decision['fiscal_action'],
                     'uuid_rectifying_invoice'=>$decision['uuid_rectifying_invoice']]];
             if (isset($decision['fiscal_coverage'])) $result['fiscal']['coverage']=$decision['fiscal_coverage'];
+            if (isset($decision['rectification_amounts'])) $result['fiscal']['rectification_amounts']=$decision['rectification_amounts'];
             $result=$this->recordTransitionalEvents($case,$decision,$result);
             if (!EnrollmentCancellationReservation::traceMatches($this->db,$case,$decision,$result)) {
                 throw SifException::conflict('Cancellation audit could not be verified');
@@ -276,8 +279,38 @@ final class EnrollmentCancellationExecutionService
     }
 
     /**
+     * Explicit fiscal amounts for reconciled individual rectifications by
+     * differences. The independently signed plan binds amounts per original
+     * and the exact existing fiscal cause, not the requested refund amount.
+     * Missing extension retains the previous full-rectification requirement.
+     */
+    public static function approvedRectificationAmounts(array $fiscal,array $release,array $coverage): array
+    {
+        if (!array_key_exists('rectification_amounts',$fiscal)) {
+            if (array_key_exists('rectification_amounts_hash',$release))
+                throw SifException::conflict('Unexpected cancellation rectification amounts');
+            return [];
+        }
+        $amounts=$fiscal['rectification_amounts'];
+        if (($fiscal['fiscal_action']??null)!=='RECTIFICATION_COMPLETED' || !is_array($amounts)
+            || !array_is_list($amounts) || count($amounts)!==count($coverage))
+            throw SifException::conflict('Incomplete approved rectification amounts');
+        foreach ($amounts as $entry) {
+            if (!is_array($entry) || !array_is_list($entry) || count($entry)!==2
+                || !is_string($entry[0]) || !is_int($entry[1]) || $entry[1]<=0 || $entry[1]>999999999999)
+                throw SifException::conflict('Invalid approved rectification amount');
+        }
+        usort($amounts,static fn(array $a,array $b):int=>strcmp($a[0],$b[0]));
+        if (array_column($amounts,0)!==array_column($coverage,0)
+            || ($release['rectification_amounts_hash']??null)!==hash('sha256',json_encode($amounts,JSON_THROW_ON_ERROR)))
+            throw SifException::conflict('Rectification amount approval does not match fiscal coverage');
+        return $amounts;
+    }
+
+    /**
      * Trusted DEV approval coordinator only, never route HTTP decision fields here.
-     * Each rectified exclusive original must be fully reversed by differences.
+     * Each exclusive original requires a linked rectification by differences
+     * for the whole original or explicitly approved exact fiscal amount.
      * For partial payment the originals can cover the received fractions or
      * the entire original obligation. Retention/release is independently approved.
      * The owner supplies a locked causal approval, persists the result with it
@@ -318,6 +351,7 @@ final class EnrollmentCancellationExecutionService
         }
         $coverage=self::paidFiscalCoverage($fiscal,$approval['release']??[]);
         $noEffect=($fiscal['fiscal_action']??null)==='NO_FISCAL_EFFECT';
+        $amounts=array_column(self::approvedRectificationAmounts($fiscal,$approval['release']??[],$coverage),1,0);
         $protected=$approval['protected_cents']??0;
         if (!is_int($protected) || $protected<0 || ($noEffect && ($protected!==$price
             || ($decision['choice']??null)!=='KEEP')))
@@ -359,6 +393,11 @@ final class EnrollmentCancellationExecutionService
             $relation=$root['rectifications'][0]??[];
             $total=$this->cents($root['total']??'');
             $net=$this->cents($root['net_paid']??'');
+            $expectedRectification=$amounts[$original]??$total;
+            $actualRectification=$rectification['total']??null;
+            $exactRectification=$noEffect || ($expectedRectification<=$total
+                && is_string($actualRectification) && str_starts_with($actualRectification,'-')
+                && $this->cents(substr($actualRectification,1))===$expectedRectification);
             if ($total<=0 || $net>$total || ($docs[$original]??null)!==$root
                 || ($root['fiscal_role']??null)!=='ROOT'
                 || ($root['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
@@ -368,7 +407,7 @@ final class EnrollmentCancellationExecutionService
                 || ($relation['UUID_FACTURA_RECTIFICADA']??null)!==$original
                 || ($relation['UUID_FACTURA_RECTIFICATIVA']??null)!==$rectifying
                 || ($rectification['fiscal_role']??null)!=='RECTIFICATIVE'
-                || ($rectification['total']??null)!=='-'.$root['total']
+                || !$exactRectification
                 || ($rectification['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
                 || ($rectification['net_paid']??null)!=='0.00'
                 || count($rectification['rectifies']??[])!==1
@@ -426,7 +465,8 @@ final class EnrollmentCancellationExecutionService
 
     private static function unpaidFiscalIdentity(array $fiscal): void
     {
-        if (array_key_exists('coverage',$fiscal) || !is_string($fiscal['uuid_original']??null)
+        if (array_key_exists('coverage',$fiscal) || array_key_exists('rectification_amounts',$fiscal)
+            || !is_string($fiscal['uuid_original']??null)
             || trim($fiscal['uuid_original'])==='' || !is_string($fiscal['classification_event_uuid']??null)
             || trim($fiscal['classification_event_uuid'])===''
             || !array_key_exists('uuid_rectifying_invoice',$fiscal)

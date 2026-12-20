@@ -228,12 +228,14 @@ final class EnrollmentCancellationWebApproval
             || ($fiscal['fiscal_action']==='NO_FISCAL_EFFECT' && $d['choice']!=='KEEP'))
             throw new DomainException('Unverified cancellation disposition or protected funds');
         $coverage=EnrollmentCancellationExecutionService::paidFiscalCoverage($fiscal,$release);
+        $amounts=EnrollmentCancellationExecutionService::approvedRectificationAmounts($fiscal,$release,$coverage);
         // Override any caller-supplied convenience field with the verified amount.
         $a['protected_cents']=$protected;
         $releaseTrace=[$context,$source,$release['obligation_ref'],
             $release['evidence_ref'],$release['released_cents'],$protected];
         if (count($coverage)>1) $releaseTrace[]=$release['fiscal_coverage_hash'];
         if ($protected>0) $releaseTrace[]=$release['basis'];
+        if ($amounts!==[]) $releaseTrace[]=$release['rectification_amounts_hash'];
         $a['release_hash']=hash('sha256',json_encode($releaseTrace,JSON_THROW_ON_ERROR));
         $a['release_context']=$context;
         $this->source=$source;

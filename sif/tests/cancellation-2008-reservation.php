@@ -609,6 +609,63 @@ namespace {
     }
     echo "OK explicit retained obligation, partial returns within protection, KEEP without fiscal effect and replay\\n";
 
+    // A partial fiscal correction is neither a refund amount nor a new rule:
+    // the existing classification, actual linked document and explicit signed
+    // fiscal amount have to agree even if the approved refund differs.
+    $invoices->rectified=true;
+    $invoices->original='120.00';$invoices->total='-30.00';
+    $db->exec("DELETE FROM enrollment_cancellation_event; DELETE FROM operational_event;
+        DELETE FROM pending_refund_event; DELETE FROM pending_refund_access;
+        DELETE FROM pending_refund_lot; DELETE FROM pending_refund_case;
+        DELETE FROM enrollment_cancellation_case_revision;
+        UPDATE enrollment_cancellation_case SET STATE='DECISION_REQUIRED',
+        DECISION_JSON=NULL,RESULT_JSON=NULL,DECISION_HASH=NULL");
+    $live=$snapshots->resolve(5);
+    $hash=hash('sha256',json_encode($live,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION));
+    $db->prepare('UPDATE enrollment_cancellation_case SET SNAPSHOT_HASH=?')->execute([$hash]);
+    $nextIntent=array_replace($intent,['choice'=>'REFUND_PARTIAL','refund'=>2000,'keep'=>7000,'hold'=>0]);
+    $digest=hash('sha256',json_encode($nextIntent,JSON_THROW_ON_ERROR));
+    $web->prepare('UPDATE intra_course_cancellation_2008 SET input_hash=?,decision_json=?')
+        ->execute([$digest,json_encode($nextIntent)]);
+    $partialFiscal=$approved;
+    $partialFiscal['price_cents']=12000;
+    $partialFiscal['decision']=array_replace($approved['decision'],['choice'=>'REFUND_PARTIAL','refund'=>2000,'keep'=>7000,'hold'=>0,
+        'snapshot_hash'=>$hash,'source_hash'=>$partialSource,'input_hash'=>$digest]);
+    $partialFiscal['parts']=[$lot=>2000];
+    $partialFiscal['release']=array_replace($approved['release'],['price_cents'=>12000,'released_cents'=>12000,
+        'snapshot_hash'=>$hash,'source_hash'=>$partialSource,'input_hash'=>$digest]);
+    try { $apply($partialFiscal,12000); throw new RuntimeException('Partial fiscal correction inferred'); }
+    catch (SifException) {}
+    $amounts=[[$approved['fiscal']['uuid_original'],3000]];
+    $partialFiscal['fiscal']['rectification_amounts']=$amounts;
+    $partialFiscal['release']['rectification_amounts_hash']=hash('sha256',json_encode($amounts,JSON_THROW_ON_ERROR));
+    $bad=$partialFiscal;
+    $bad['release']['rectification_amounts_hash']=str_repeat('f',64);
+    try { $apply($bad,12000); throw new RuntimeException('Wrong fiscal amount digest accepted'); }
+    catch (SifException) {}
+    foreach ([[['other',3000]],[[$amounts[0][0],2000]],[[$amounts[0][0],13000]],
+        [[$amounts[0][0],0]],[$amounts[0],$amounts[0]]] as $wrong) {
+        $bad=$partialFiscal;
+        $bad['fiscal']['rectification_amounts']=$wrong;
+        $bad['release']['rectification_amounts_hash']=hash('sha256',json_encode($wrong,JSON_THROW_ON_ERROR));
+        try { $apply($bad,12000); throw new RuntimeException('Wrong fiscal amount accepted'); }
+        catch (SifException) {}
+        checkReservation((int)$db->query('SELECT COUNT(*) FROM pending_refund_case')->fetchColumn()===0);
+    }
+    $result=$apply($partialFiscal,12000);
+    checkReservation(!$result['reused'] && $apply($partialFiscal,12000)['reused']);
+    checkReservation((int)$db->query('SELECT reserved_cents FROM pending_refund_case')->fetchColumn()===2000);
+    $saved=$db->query('SELECT * FROM enrollment_cancellation_case')->fetch(PDO::FETCH_ASSOC);
+    checkReservation(json_decode($saved['DECISION_JSON'],true)['rectification_amounts']===$amounts);
+    checkReservation(json_decode($saved['RESULT_JSON'],true)['fiscal']['rectification_amounts']===$amounts);
+    $audit=json_decode($db->query('SELECT AFTER_SNAPSHOT_JSON FROM operational_event')->fetchColumn(),true);
+    checkReservation($audit['rectification_amounts']===$amounts);
+    $db->beginTransaction();
+    checkReservation(EnrollmentCancellationReservation::current($db,$saved,$live));
+    $db->rollBack();
+    checkReservation($web->query('SELECT A_PAGAR,PAGAMENT,`INSC CURS` FROM inscripcions')->fetch(PDO::FETCH_NUM)===['120.00','90.00','1']);
+    echo "OK explicit partial fiscal amount independent of refund and immutable trace\\n";
+
     // An invoice issued before any receipt has a different decision from
     // paid cancellation. No debt release, owner grant, or V5 reservation.
     $invoices->multiple=false;

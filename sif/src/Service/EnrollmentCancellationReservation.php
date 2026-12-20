@@ -35,6 +35,7 @@ final class EnrollmentCancellationReservation
         // Additive trace for reconciled multi-invoice cases. Keep single-root
         // hashes unchanged and ensure each approved document is in the event.
         if (isset($decision['fiscal_coverage'])) $snapshot['fiscal_coverage']=$decision['fiscal_coverage'];
+        if (isset($decision['rectification_amounts'])) $snapshot['rectification_amounts']=$decision['rectification_amounts'];
         if (($decision['economic_action']??null)==='NO_PAYMENT' || ($decision['obligation_disposition']??null)==='RETAINED') {
             $snapshot['obligation_disposition']=$decision['obligation_disposition'];
             $snapshot['price_cents']=$decision['price_cents'];
@@ -48,7 +49,8 @@ final class EnrollmentCancellationReservation
     {
         if (!$db->inTransaction() || empty($result['uuid_operational_event']) || empty($result['uuid_cancellation'])
             || !array_key_exists('reservation_id',$result) || ($result['refund_confirmed']??null)!==false
-            || ($decision['fiscal_coverage']??null)!==($result['fiscal']['coverage']??null)) return false;
+            || ($decision['fiscal_coverage']??null)!==($result['fiscal']['coverage']??null)
+            || ($decision['rectification_amounts']??null)!==($result['fiscal']['rectification_amounts']??null)) return false;
         $q=$db->prepare("SELECT o.BEFORE_HASH,o.BEFORE_SNAPSHOT_JSON,o.AFTER_HASH,o.AFTER_SNAPSHOT_JSON,c.UUID_CANCELLATION
             FROM operational_event o JOIN enrollment_cancellation_event c
               ON c.UUID_OPERATIONAL_EVENT=o.UUID_OPERATIONAL_EVENT
