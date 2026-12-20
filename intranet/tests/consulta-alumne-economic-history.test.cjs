@@ -1,0 +1,75 @@
+'use strict';
+// Exercise the production history-panel callbacks against synthetic Deferreds.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const source=read('public/js/alumnes-mostrar-alumne.js');
+const slice=source.slice(source.indexOf('    function economicHistoryPanel('),source.indexOf('    // One Bootstrap shell, two views.'));
+assert(slice.length>100);
+const made=[], requests=[];
+let flag=true;
+function node(key) {
+    const n={key,value:'',length:1,0:{isConnected:true},children:[],handlers:{},disabled:false,
+        appendTo(parent){parent.append(this);return this;},insertAfter(parent){parent.append(this);return this;},
+        append(...items){items.forEach(i=>this.children.push(i));return this;},
+        empty(){this.children=[];this.value='';return this;},
+        text(v){if(v===undefined)return this.value;this.value=v;return this;},
+        prop(k,v){if(k==='disabled')this.disabled=v;return this;},on(k,fn){this.handlers[k]=fn;return this;},
+        remove(){this[0].isConnected=false;return this;}};
+    made.push(n);return n;
+}
+function $(key='') {
+    if(key===''||key.startsWith('meta')) return {length:key&&flag?1:0};
+    return node(key);
+}
+const c=vm.createContext({$,academicEnrollmentId:'42',currentDni:'TEST',academicDetailVersion:1,academicDetailActive:true,
+    economicRequest:null,read(action,data){
+        const r={action,data,done(f){this.success=f;return this;},fail(f){this.failure=f;return this;},always(f){this.final=f;return this;},
+            resolve(x){this.success(x);this.final();},reject(){this.failure({},'error');this.final();}};
+        requests.push(r);return r;
+    }});
+vm.runInContext(slice,c);
+const valid={ok:true,id:42,coverage:'SELECTED_DOCUMENTS_AND_MOVEMENTS',
+    documents:[{reference:'DOC <img>',scope:'document',pending:'5,00'}],
+    movements:[{origin:42,destination:44,amount:'12,30',currency:'EUR'}],
+    payments:[{type:'CHARGE',state:'CONFIRMED',transaction_amount:'100,25',allocations:[{invoice:'DOC',amount:'17,30'}]}],
+    actions:[{kind:'Acció de pagament',action:'REFUND',state:'REQUESTED'}],
+    fund_balances:[{IMPORT_DISPONIBLE:'OTHER'}]};
+const panel=c.economicHistoryPanel(node('payment'));
+assert.equal(requests.length,0,'explicit load');
+const button=made.find(n=>n.key.includes('Consulta les gestions SIF'));
+panel.load();panel.load();
+assert.equal(requests.length,1);assert.equal(button.disabled,true);
+assert.equal(requests[0].action,'economic_history');assert.deepEqual(JSON.parse(JSON.stringify(requests[0].data)),{id:'42',dni:'TEST'});
+requests[0].resolve(valid);
+const content=made.find(n=>n.key.includes('v3-history-content'));
+function flatten(n){return typeof n==='string'?n:[n.value,...n.children.map(flatten)].join(' ');}
+assert.match(flatten(content),/Pendent documental SIF: 5,00 €/);
+assert.match(flatten(content),/Import de la transacció completa: 100,25 €/);
+assert.match(flatten(content),/Assignació a factura DOC · 17,30 €/);
+assert(!flatten(content).includes('OTHER'));
+assert.equal(button.disabled,false);
+panel.load();assert.equal(requests.length,1,'same panel reused when navigating');
+button.handlers.click();assert.equal(requests.length,2);
+assert.equal(flatten(content),'','old data cleared on re-read');
+requests[1].resolve({...valid,id:43});
+assert.equal(flatten(content),'','wrong scope must not render');
+button.handlers.click();requests[2].reject();assert.equal(button.disabled,false,'retry after error');
+button.handlers.click();c.academicEnrollmentId='43';c.academicDetailVersion++;
+requests[3].resolve(valid);assert.equal(flatten(content),'','late response cannot render');
+c.academicEnrollmentId='42';c.currentDni='OTHER';
+const p2=c.economicHistoryPanel(node('new-payment'));p2.load();
+c.currentDni='TEST';requests[4].resolve(valid);
+assert.equal(made.filter(n=>n.key.includes('v3-history-content')).at(-1).children.length,0,'changed DNI');
+flag=false;c.academicDetailVersion++;
+const p3=c.economicHistoryPanel(node('flags-off'));p3.load();assert.equal(requests.length,5,'flags off: no request');
+const api=read('app/ajax/alumnes/consulta.php'),server=read('app/IntranetEnrollmentEconomicHistory.php');
+assert(api.includes("'refund_summary', 'economic_history', 'course_change_context'"));
+assert(api.includes("$hasExactFields($input, ['id','dni'])"));
+assert(api.includes('IntranetEnrollmentEconomicHistory::read($user,$positiveId'));
+assert(server.includes("'projection']??null)!=='FULL'")&&server.includes("['DNI']??null)!==$dni"));
+assert(server.includes('SIF_UC042_ECONOMIC_UI_ENABLED')&&server.includes('SIF_STUDENT_ECONOMIC_READ_ENABLED'));
+assert(server.includes('pay-dev.prisma.cat') && server.includes('WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2'));
+assert.equal((server.match(/self::assertEnrollment\(\$id,\$dni\);/g)||[]).length,2,'scope rechecked before and after signed read');
+assert(!/\b(?:INSERT INTO|UPDATE |DELETE FROM|fund_balances|credit_balances|active_credit|invoice_outstanding_total)/.test(server));
+assert(source.includes('payment.append(history.panel)')&&source.includes('history.load()'));
+console.log('Consulta alumne economic history: UI race, retry, scope and static boundary PASS');

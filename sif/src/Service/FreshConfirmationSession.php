@@ -191,6 +191,16 @@ final class FreshConfirmationSession
             || !preg_match('/^[a-f0-9]{64}$/D', $state['proof'])) {
             return ['status' => 'session_required'];
         }
+        if ($source==='CURS' && AcademicIdentityCheckoutFence::enabled()) {
+            try {
+                $config=require dirname(__DIR__,2).'/config/sif.php';
+                $web=\Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+                $q=$web->prepare('SELECT ACADEMIC_IDENTITY_REVISION FROM inscripcions WHERE ID=? AND IDPAG=? LIMIT 2');
+                $q->execute([$idInsc,$idpag]);
+                $revisions=$q->fetchAll(PDO::FETCH_COLUMN);
+                if (count($revisions)!==1 || (string)$revisions[0]!=='1') return ['status'=>'session_required'];
+            } catch (\Throwable) { return ['status'=>'unavailable']; }
+        }
         return ['status' => 'ready', 'proof' => $state['proof'], 'valid_until' => $state['valid_until']];
     }
 
@@ -259,7 +269,10 @@ final class FreshConfirmationSession
         if (!hash_equals($state['scope_hash'], $payer['scope_hash'])) {
             throw new RuntimeException('FRESH_CONFIRMATION_CONTEXT_CHANGED', 403);
         }
-        return [
+        $academic = $source==='CURS' && AcademicIdentityCheckoutFence::enabled()
+            ? ['academic_identity'=>AcademicIdentityCheckoutFence::proof(
+                $state['id_insc'],$idpag,$payer['academic_revision']??null)] : [];
+        return $academic+[
             'name'=>$payer['name'], 'document'=>$payer['document'],
             'email'=>$payer['email'], 'kind'=>$payer['kind'],
             'source_type'=>$source, 'idpag'=>$idpag,
@@ -349,13 +362,22 @@ final class FreshConfirmationSession
             }
             return $contact;
         }
-        $sql = "SELECT ID,NOM,COGNOMS,DNI,CORREU,IDPAG
-                FROM inscripcions WHERE ID=? AND IDPAG=? LIMIT 2";
+        $revisionEnabled=$source==='CURS' && AcademicIdentityCheckoutFence::enabled();
+        $sql = "SELECT ID,NOM,COGNOMS,DNI,CORREU,IDPAG"
+                .($revisionEnabled?',ACADEMIC_IDENTITY_REVISION':'')
+                ." FROM inscripcions WHERE ID=? AND IDPAG=? LIMIT 2";
         $stmt = $this->legacy->prepare($sql);
         $stmt->execute([$idInsc, $idpag]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows) !== 1) throw new RuntimeException('FRESH_CONFIRMATION_PAYER_NOT_FOUND',403);
-        $r=$rows[0];$email=strtolower(trim((string)$r['CORREU']));
+        $r=$rows[0];
+        // Fresh signup is not a re-verification of a corrected academic
+        // identity. Never redeem or reuse an old fresh capability after
+        // any correction (including A->B->A); use the current email OTP.
+        if ($revisionEnabled && (string)($r['ACADEMIC_IDENTITY_REVISION']??'')!=='1') {
+            throw new RuntimeException('FRESH_CONFIRMATION_CONTEXT_CHANGED',403);
+        }
+        $email=strtolower(trim((string)$r['CORREU']));
         $name=trim((string)$r['NOM'].' '.(string)$r['COGNOMS']);
         $document=trim((string)$r['DNI']);
         if ($name==='' || $document==='' || !filter_var($email,FILTER_VALIDATE_EMAIL)) {
@@ -379,6 +401,7 @@ final class FreshConfirmationSession
         return [
             'name'=>$name,'document'=>$document,'email'=>$email,'kind'=>'ALUMNE',
             'scope_hash'=>hash('sha256', implode('|',[$idInsc,$idpag,$name,$document,$email])),
+            'academic_revision'=>$revisionEnabled?(string)$r['ACADEMIC_IDENTITY_REVISION']:null,
         ];
     }
 }

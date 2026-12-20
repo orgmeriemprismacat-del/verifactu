@@ -1379,7 +1379,7 @@
     },
     {
       "path": "inc/CourseBillingConfirmation.php",
-      "sha256": "f83fb5f9579b1e3c127a3c3e961fd6dd2670e61eeb432a89deeeac739ebfbd61"
+      "sha256": "8bcb8deef90727c8beb2b55e26b0b7bc0a8d7f470f116ff596fc397b8a107fe1"
     },
     {
       "path": "inc/CoursePromotionClaimFingerprint.php",
