@@ -185,3 +185,26 @@ assert.equal(finishCalls.at(-1).action,'confirm');
 assert.equal(finishCalls.at(-1).payload.ticket,'notify-only');
 assert.match(finish.querySelector('[data-result]').textContent,/Baixa acadèmica registrada/);
 console.log('OK notification-only recovery DOM');
+
+// A reopened modal restores the persisted fiscal review as historical context,
+ // never as a new authorization or confirmation ticket.
+const stored=originalPanel.cloneNode(true);
+delete stored.dataset.ready;
+const storedHost=w.document.createElement('div'); storedHost.append(stored); w.document.body.append(storedHost);
+w.PrismaBaixa.init(storedHost,(action,payload)=>({
+    done(cb){
+        assert.equal(action,'resume');
+        cb({phase:'REVIEW',ticket:'not-confirmable',draft:recoveryDraft,review_stored:true,
+            prior_invoice:true,invoices:1,review:{documents:[{role:'ROOT',number:'F-1',total:'90.00'}],
+                issues:['CLASSIFY'],refund:0,keep:0,hold:0}});
+        return this;
+    },fail(){return this;},always(cb){cb();}
+}));
+stored.querySelector('[data-resume]').click();
+const storedResult=stored.querySelector('[data-result]');
+assert.match(storedResult.textContent,/última comprovació desada/);
+assert.match(storedResult.textContent,/F-1/);
+assert.match(storedResult.textContent,/rectificativa/);
+assert(stored.querySelector('[data-confirm]').hidden);
+assert(!stored.querySelector('[data-prepare]').hidden);
+console.log('OK persisted review resume DOM');

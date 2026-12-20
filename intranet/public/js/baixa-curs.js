@@ -172,7 +172,10 @@
                 result.textContent = (messages[reply.phase] || 'Operació iniciada. Continua la mateixa baixa.')
                     + (reply.prior_invoice ? ' Hi ha factura prèvia al cobrament.' : '')
                     + (Number.isInteger(reply.invoices) ? ' Factures relacionades al SIF · '+reply.invoices : '');
-                if (reply.phase==='REVIEW' && reply.review) showReview(result,reply.review);
+                if (reply.phase==='REVIEW' && reply.review) {
+                    if (reply.review_stored === true) result.append(' Dades de l’última comprovació desada; torna a comprovar-les abans de tramitar la baixa.');
+                    showReview(result,reply.review);
+                }
                 else if (reply.phase==='REVIEW' && action==='resume') result.append(' Torna a comprovar la baixa per actualitzar les dades del SIF.');
             }).fail(xhr => {
                 // A failed confirmation may already have committed. Require recovery, not a new edit.

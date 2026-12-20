@@ -200,7 +200,17 @@ final class IntranetCancellationCommand
             || ($row['state']??null)!=='X' || ($row['PERENNE']??null)!=='X'
             || ($row['MOTIU_BAIXA']??null)!==$intent['reason']
             || !in_array($case['state']??null,['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true)
-            || !self::approved($case,$job,$intent,true)) return false;
+            || ($job['actor']??null)!==$actor
+            || (int)($row['ID']??0)!==(int)$job['enrollment_id']
+            || !isset($intent['mail'],$intent['notices'])
+            || !IntranetCancellationModal::day((string)($row['DATA_BAIXA']??''))
+            || (($intent['paid']??null)===0
+                ? !self::zeroDecisionCurrent($case,$job,$row,$intent)
+                : !self::approved($case,$job,$intent,true))) return false;
+        // An ordinary NO_PAYMENT replay must also carry its committed
+        // economic audit identity; do not infer completion from X alone.
+        if ($intent['paid']===0 && (!is_string($case['result']['uuid_operational_event']??null)
+            || $case['result']['uuid_operational_event']==='')) return false;
         $academic=$case['result']['academic']??[];
         if (!in_array($academic['moodle_status']??null,['REVOKED','NOT_ENROLLED','NOT_APPLICABLE'],true)
             || !in_array($academic['legacy_status']??null,['CANCELLED','ALREADY_CANCELLED'],true)
@@ -306,14 +316,15 @@ final class IntranetCancellationCommand
             self::ensure(!$job || $job['actor']===$actor,'Un altre operador ja està gestionant la baixa.');
             if ($job && $job['phase']==='COMPLETE' && $row['state']==='X') return ['ok'=>true,'phase'=>'COMPLETE'];
             $recovery=$job && in_array($job['phase'],['ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true);
-            // The final notification is independent of later V5 settlement.
-            // Read the original marker separately (do not change SOURCE's hash).
-            if ($recovery && $row['state']==='X' && $action!=='prepare'
-                && getenv('INTRA_CANCELLATION_2008_PAID')==='1') {
+            // Once the academic ACK is durable, recover notifications without
+            // consulting a potentially unavailable payment projection. Paid
+            // cases still require the existing gate and immutable V5 trace;
+            // zero cases recheck the original no-payment evidence.
+            if ($recovery && $row['state']==='X' && $action!=='prepare') {
                 $saved=json_decode($job['decision_json'],true,16,JSON_THROW_ON_ERROR);
                 self::ensure(is_array($saved));
                 $intent=self::restoreIntent($saved,$job['input_hash']);
-                if ($intent['paid']>0) {
+                if ($intent['paid']===0 || getenv('INTRA_CANCELLATION_2008_PAID')==='1') {
                     $client=new SifInternalApiClient();
                     $status=$client->manageEnrollmentCancellation($actor,$roles,
                         ['action'=>'status','request_id'=>$job['request_id'],'id_insc'=>$id]);
@@ -416,7 +427,25 @@ final class IntranetCancellationCommand
             }
             if ($action==='resume') {
                 self::ensure($paid===$intent['paid']);
-                return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>self::publicDraft($intent)];
+                $response=['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>self::publicDraft($intent)];
+                if ($phase==='REVIEW') {
+                    // Show the last persisted review, even on a newly opened
+                    // modal. Status is read-only: do not refresh its revision,
+                    // reserve funds or imply that the evidence is current.
+                    if (!isset($status)) $status=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                        ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
+                    $case=$status['case']??[];
+                    if (($status['_http_status']??null)===200 && ($status['ok']??false)===true
+                        && ($case['request_id']??null)===$request && ($case['enrollment_id']??null)===$id
+                        && ($case['state']??null)==='DECISION_REQUIRED' && is_array($case['snapshot']??null)) {
+                        $snapshot=$case['snapshot'];
+                        $response['review']=self::review($row,$snapshot,$intent);
+                        $response['invoices']=$snapshot['related_invoice_count']??null;
+                        $response['prior_invoice']=$snapshot['invoice_before_payment_detected']??null;
+                        $response['review_stored']=true;
+                    }
+                }
+                return $response;
             }
             $client=new SifInternalApiClient();
             $links=new SifPaymentLinkAdminService($client);
