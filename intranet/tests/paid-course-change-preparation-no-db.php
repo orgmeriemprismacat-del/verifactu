@@ -106,4 +106,14 @@ foreach (['paid_cents'=>4999,'fee_prior_cents'=>-1,'fee_increment_cents'=>4500] 
     $bad=$feePrep;$bad[$k]=$v;$reject(fn()=>Prep::scope($bad,'secretaria',11,$edition));
 }
 $bad=$feePrep;unset($bad['fee_increment_cents']);$reject(fn()=>Prep::scope($bad,'secretaria',11,$edition));
+// Paid 30, new price 50 + fee 5: preparation may stage the 55
+// obligation without any execution. The final owner still requires signed
+// fee collection and real UC004 proof before transferring the money.
+$partPrep=array_replace($feePrep,['paid_cents'=>3000,'destination_price_cents'=>5500,
+    'fee_prior_cents'=>0,'fee_increment_cents'=>500]);
+$partScope=Prep::scope($partPrep,'secretaria',11,$edition);
+$check($partScope['paid_cents']===3000&&$partScope['destination_price_cents']===5500);
+$reject(fn()=>Prep::scope(array_replace($partPrep,['paid_cents'=>499]),'secretaria',11,$edition));
+$nextPrep=array_replace($feePrep,['destination_price_cents'=>6000]);
+$check(Prep::scope($nextPrep,'secretaria',11,$edition)['destination_price_cents']===6000);
 echo "PASS $n paid preparation assertions\n";

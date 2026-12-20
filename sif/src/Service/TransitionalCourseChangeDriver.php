@@ -50,7 +50,8 @@ final class TransitionalCourseChangeDriver
         $fees=TransitionalCourseChangeFiscalResolution::feePlan($a);
         if ($fees!==null) self::check(($p['fee_prior']??null)===$fees['prior']
             &&($p['fee_increment']??null)===$fees['increment']
-            &&$p['destination_paid']===$fees['total']&&$p['reserved_at_origin']===$p['paid']-$fees['total']);
+            &&$p['destination_paid']===min($p['paid'],$fees['total'])
+            &&$p['reserved_at_origin']===max(0,$p['paid']-$fees['total']));
         else self::check($p['fee']===0&&!array_key_exists('fee_prior',$p)&&!array_key_exists('fee_increment',$p));
         self::check($p['paid']>0&&$p['price']>0
             &&$p['paid']===$i['draft']['paid']&&$p['price']===$i['draft']['price']&&$p['fee']===$i['draft']['fee']

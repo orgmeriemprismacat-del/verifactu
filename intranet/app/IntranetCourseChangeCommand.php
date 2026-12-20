@@ -513,18 +513,19 @@ final class IntranetCourseChangeCommand
         };
         if ($needed===null) return;
         foreach ($needed as $name) if (!(($providers[$name]??null) instanceof Closure)) return;
-        // Fully funded fee-bearing replacements can stage and reach the
-        // existing transfer owner only after independent fiscal resolution.
-        // No fee-bearing balance due or excess carried to destination.
+        // Fee-bearing replacements require independent fiscal resolution.
+        // A remaining course debt is allowed only after the signed fiscal
+        // owner certifies complete coverage of the fees from the transfer.
         // An entire excess can stay at origin for the existing refund owner.
-        $fee=$amounts['fee'];$total=$amounts['price']+$fee;$surplus=$amounts['paid']-$total;
+        $fee=$amounts['fee'];$total=$amounts['price']+$fee;
+        $due=$total-$amounts['paid'];$surplus=max(0,-$due);
         $dispositionMatches=$surplus===0
             ?($amounts['refund']===0&&$amounts['treatment']==='')
             :(($amounts['treatment']==='decisio-pendent'&&$amounts['refund']===0)
                 ||($amounts['treatment']==='devolucio-total'&&$amounts['refund']===$surplus));
         self::check(is_int($amounts['paid'])&&$amounts['paid']>0&&$amounts['price']>0
-            &&($fee===0||($surplus>=0&&$amounts['due']===-$surplus
-                &&$amounts['destination_paid']===$total&&$amounts['reserved_at_origin']===$surplus
+            &&($fee===0||($amounts['paid']>=$fee&&$amounts['due']===$due
+                &&$amounts['destination_paid']===min($total,$amounts['paid'])&&$amounts['reserved_at_origin']===$surplus
                 &&$dispositionMatches)));
         $edition=[$input['target']['year'],$input['target']['month'],$input['target']['course']];
         // An unpublished preparation is useful only with authentic evidence;

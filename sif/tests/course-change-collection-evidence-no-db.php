@@ -94,11 +94,69 @@ foreach (['UUID_FACTURA'=>$source,'TIPUS_SERIE'=>'R','TIPUS_FACTURA'=>'R1','ESTA
 }
 $check(!Evidence::receiptOnlyExistingCoverage(null,$row));
 
+// Independently signed UC071 fee coverage on one real prior F1.
+$feeEvent=$e;$decision=json_decode($e['DECISION_JSON'],true,16,JSON_THROW_ON_ERROR);
+$decision['management_fee_breakdown']=['price'=>10000,'prior'=>0,'increment'=>1500,'total'=>11500];
+$decision['manual_fiscal_resolution']=['schema'=>'UC071_MANUAL_FISCAL_RESOLUTION_V1',
+    'source_fee_line_id'=>null,'destination_fee_line_id'=>22,'fee_transfer_cents'=>1500];
+$feeEvent['DECISION_JSON']=json_encode($decision,JSON_THROW_ON_ERROR);
+$feeProof=Evidence::validate(12,102,$feeEvent,$phases,$seal,$batch,$journal,$rows);
+$check($feeProof['already_paid_cents']===8000&&$feeProof['fee_collection']===['price'=>10000,
+    'fee'=>1500,'total'=>11500,'fee_line_id'=>22]);
+$feeProof['fee_collection']['course_line_id']=21;
+$feeProof['fee_collection']['direct_by_payment']=[];
+$feeLines=[
+    ['ID'=>21,'CONCEPTE'=>'Curs de formació','TOTAL'=>'100.00','DESC_IMPORT'=>'0.00','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'12'],
+    ['ID'=>22,'CONCEPTE'=>'Despeses de gestió','TOTAL'=>'15.00','DESC_IMPORT'=>'0.00','SOURCE_TYPE'=>null,'SOURCE_ID'=>null]];
+$check(Evidence::collectibleFeeLine($feeProof,$target,12,11500,$feeLines)===21);
+$check(Evidence::collectibleFeeLine($result,$target,12,11500,$feeLines)===null);
+$reject(fn()=>Evidence::collectibleFeeLine($feeProof,$source,12,11500,$feeLines));
+$reject(fn()=>Evidence::collectibleFeeLine($feeProof,$target,13,11500,$feeLines));
+$reject(fn()=>Evidence::collectibleFeeLine($feeProof,$target,12,11499,$feeLines));
+$bad=$feeLines;$bad[1]['SOURCE_ID']='12';$bad[1]['SOURCE_TYPE']='INSCRIPCIO';
+$reject(fn()=>Evidence::collectibleFeeLine($feeProof,$target,12,11500,$bad));
+$bad=$feeLines;$bad[0]['ID']=23;$reject(fn()=>Evidence::collectibleFeeLine($feeProof,$target,12,11500,$bad));
+$check(Evidence::invoicePaid($feeProof,$target,0,11500)===8000);
+$check(Evidence::invoicePaid($feeProof,$target,3500,11500)===11500);
+$reject(fn()=>Evidence::invoicePaid($feeProof,$target,3501,11500));
+$reject(fn()=>Evidence::invoicePaid($feeProof,$target,0,11501));
+$reject(fn()=>Evidence::invoicePaid($feeProof,$source,0,11500));
+$bad=$decision;unset($bad['manual_fiscal_resolution']['fee_transfer_cents']);
+$reject(fn()=>Evidence::validate(12,102,array_replace($feeEvent,['DECISION_JSON'=>json_encode($bad)]),$phases,$seal,$batch,$journal,$rows));
+$allocation=static fn(string $id,string $amount):array=>['UUID_PAYMENT'=>$id,'IMPORT_ASSIGNAT'=>$amount,
+    'IDPAG'=>'102','TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED'];
+$secondPayment='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+// A new payment, then idempotent retry; first 20, then 15 exactly.
+$receipt1=$allocation($charge,'20.00');$receipt2=$allocation($secondPayment,'15.00');
+Evidence::assertFeeReceipt($feeProof,$charge,2000,[$receipt1]);$check(true);
+$withDirect=[...$rows,$withCharge[1]+['UUID_PAYMENT'=>$charge,'UUID_FACTURA'=>$target,'ID_FACTURA_LINIA'=>21]];
+$feeProof['fee_collection']['direct_by_payment']=Evidence::feeDirectMovements($feeProof,$withDirect);
+$check($feeProof['fee_collection']['direct_by_payment']===[$charge=>2000]);
+Evidence::assertFeeReceipt($feeProof,$charge,2000,[$receipt1]);$check(true);
+Evidence::assertFeeReceipt($feeProof,$secondPayment,1500,[$receipt1,$receipt2]);$check(true);
+$reject(fn()=>Evidence::assertFeeReceipt($feeProof,$secondPayment,1501,[$receipt1,$allocation($secondPayment,'15.01')]));
+$reject(fn()=>Evidence::assertFeeReceipt($feeProof,$secondPayment,1500,[$receipt2]));
+$reject(fn()=>Evidence::assertFeeReceipt($feeProof,$charge,1999,[$receipt1]));
+foreach (['IDPAG'=>'101','TIPUS_MOVIMENT'=>'REFUND','ESTAT'=>'REVERSED','IMPORT_ASSIGNAT'=>'14.99'] as $k=>$v)
+    $reject(fn()=>Evidence::assertFeeReceipt($feeProof,$secondPayment,1500,[$receipt1,array_replace($receipt2,[$k=>$v])]));
+$bad=$withDirect;$bad[1]['ID_FACTURA_LINIA']=22;
+$reject(fn()=>Evidence::feeDirectMovements($feeProof,$bad));
+$bad=$withDirect;$bad[1]['UUID_FACTURA']=$source;
+$reject(fn()=>Evidence::feeDirectMovements($feeProof,$bad));
+
 $policy=new \Prisma\Sif\Service\ConfirmedReceiptInvoiceRoutingPolicy();
 $coverage=static fn(string $id,int $order,int $total,int $direct,?array $proof):array=>[
     'uuid_factura'=>$id,'issue_order'=>$order,
     'covered_amount'=>number_format($total/100,2,'.',''),
     'allocated_before'=>number_format(Evidence::invoicePaid($proof,$id,$direct,$total)/100,2,'.','')];
+// Fully invoiced 115 includes a covered 15 fee; only the 35 course
+// remainder can be collected on the original invoice, in one or two payments.
+$feePlan=$policy->plan('115.00','80.00','35.00',[$coverage($target,1,11500,0,$feeProof)],102,'FEE-35');
+$check($feePlan['new_invoice_amount']===null&&$feePlan['invoice_allocations']===[['uuid_factura'=>$target,'amount'=>'35.00']]);
+$feePart=$policy->plan('115.00','80.00','20.00',[$coverage($target,1,11500,0,$feeProof)],102,'FEE-20');
+$check($feePart['new_invoice_amount']===null&&$feePart['invoice_allocations'][0]['amount']==='20.00');
+$feePart=$policy->plan('115.00','100.00','15.00',[$coverage($target,1,11500,2000,$feeProof)],102,'FEE-15');
+$check($feePart['new_invoice_amount']===null&&$feePart['invoice_allocations'][0]['amount']==='15.00');
 // Full prior F1: collect 20 on it. No F1 for the transfer or the difference.
 $full=$policy->plan('100.00','80.00','20.00',[$coverage($target,1,10000,0,$result)],102,'20-A');
 $check($full['new_invoice_amount']===null&&$full['invoice_allocations']===[['uuid_factura'=>$target,'amount'=>'20.00']]);

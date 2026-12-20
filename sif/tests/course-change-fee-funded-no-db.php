@@ -72,4 +72,29 @@ foreach (['TOTAL'=>'9.99','CONCEPTE'=>'Altres serveis','SOURCE_ID'=>'99','DESC_I
 }
 $bad=$lines(9000,1000);$bad[0]['SOURCE_ID']='99';$reject(fn()=>Fiscal::assertFeeLines($bad,12,9000,1000,22));
 $bad=$lines(9000,1000);$bad[]=$bad[1];$reject(fn()=>Fiscal::assertFeeLines($bad,12,9000,1000,22));
-echo "PASS $n fully funded course-change fee assertions (no DB)\n";
+// First change: 80 paid -> course 100 + 15 fee, debt 35. The signed
+// allocation attests that the transfer covers the fee; it does not create
+// a receipt. The F1 prior obligation must cover the entire 115.
+$d=$a;$d['amounts']=['price'=>10000,'fee'=>1500,'fee_prior'=>0,'fee_increment'=>1500,
+    'paid'=>8000,'due'=>3500,'refund'=>0,'treatment'=>''];
+$d['baseline'][11]['before_cents']=8000;$d['parts'][$lot]=8000;
+$d['manual_fiscal_resolution']['fee_transfer_cents']=1500;$d=$scope($d);
+$result=$run($d);
+$check($result['input']['amount']==='80.00'&&$result['reserve_parts']===[]
+    &&$result['invoice_destination_coverage']===['mode'=>'FULL_OBLIGATION','destination_line_cents'=>11500]);
+$check(Fiscal::assertFeeLines($lines(10000,1500),12,10000,1500,22,true)===21);
+$linkedFee=$lines(10000,1500);$linkedFee[1]['SOURCE_TYPE']='INSCRIPCIO';$linkedFee[1]['SOURCE_ID']='12';
+$reject(fn()=>Fiscal::assertFeeLines($linkedFee,12,10000,1500,22,true));
+foreach ([null,1499,1501,'1500'] as $wrong) {
+    $bad=$d;$bad['manual_fiscal_resolution']['fee_transfer_cents']=$wrong;$reject(fn()=>$run($bad));
+}
+$bad=$d;unset($bad['manual_fiscal_resolution']['fee_transfer_cents']);$reject(fn()=>$run($bad));
+$bad=$d;$bad['amounts']['paid']=1499;$bad['amounts']['due']=10001;
+$bad['baseline'][11]['before_cents']=1499;$bad['parts'][$lot]=1499;$bad=$scope($bad);
+$reject(fn()=>$run($bad));
+$bad=$a;$bad['manual_fiscal_resolution']['fee_transfer_cents']=1000;$reject(fn()=>$run($bad));
+// Successive change after the earlier obligation was fully paid.
+$next=$b;$next['amounts']['price']=10000;$next['amounts']['due']=2000;
+$next['manual_fiscal_resolution']['fee_transfer_cents']=2000;$next=$scope($next);
+$check($run($next)['invoice_destination_coverage']['destination_line_cents']===12000);
+echo "PASS $n fully and partially funded course-change fee assertions (no DB)\n";

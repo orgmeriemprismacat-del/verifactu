@@ -38,4 +38,13 @@ $refund=array_replace($fee,['original_paid_cents'=>6000,'reserved_at_origin_cent
 $check(CanviCursMail::confirmedAmounts($refund)['fee_prior']===500);
 foreach (['fee_increment_cents'=>499,'fee_prior_cents'=>-1,'original_paid_cents'=>4999,
     'destination_paid_cents'=>4999] as $k=>$v) $reject(array_replace($fee,[$k=>$v]));
+// Same partition as the linked payment invitation: no fake payment of
+// the debt. The context carries the independent fee attestation.
+$partial=array_replace($fee,['original_paid_cents'=>3000,'destination_paid_cents'=>3000,'fee_transfer_cents'=>1000]);
+$check(CanviCursMail::confirmedAmounts($partial)===['price'=>4000,'fee'=>1000,'paid'=>3000,
+    'destination_paid'=>3000,'treatment'=>'','refund'=>0,'fee_prior'=>500]);
+$bad=$partial;unset($bad['fee_transfer_cents']);$reject($bad);
+$reject(array_replace($partial,['fee_transfer_cents'=>999]));
+$reject(array_replace($partial,['original_paid_cents'=>999,'destination_paid_cents'=>999]));
+$reject(array_replace($fee,['fee_transfer_cents'=>1000]));
 echo "PASS $n confirmed course-change notice assertions\n";

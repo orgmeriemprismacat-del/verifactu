@@ -186,8 +186,13 @@ final class TransitionalCourseChangeCollectionEvidence
      */
     public static function invoicePaid(?array $proof,string $invoice,int $direct,int $coverage):int
     {
-        if ($proof===null||$invoice!==$proof['invoice_uuid']) return $direct;
+        if ($proof===null||$invoice!==$proof['invoice_uuid']) {
+            if (isset($proof['fee_collection'])) throw new \DomainException('REVIEW: additional fee invoice coverage');
+            return $direct;
+        }
         $total=$direct+$proof['already_paid_cents'];
+        if (isset($proof['fee_collection'])&&$coverage!==$proof['fee_collection']['total'])
+            throw new \DomainException('REVIEW: fee-bearing invoice coverage changed');
         if ($direct<0||$total>$coverage)
             throw new \DomainException('REVIEW: course change invoice paid amount exceeds coverage');
         return $total;
@@ -275,10 +280,18 @@ final class TransitionalCourseChangeCollectionEvidence
         // is not a collectible ordinary course under this deliberately narrow
         // handoff. New independent CHARGE receipts retain their own payment.
         $rows=self::rows($db,'SELECT UUID_MOVEMENT,MOVEMENT_TYPE,ID_INSC_ORIGEN,ID_INSC_DESTI,IMPORT,
-            SOURCE_UUID_FACTURA,DESTINATION_UUID_FACTURA FROM enrollment_fund_movement
+            UUID_FACTURA,ID_FACTURA_LINIA,UUID_PAYMENT,SOURCE_UUID_FACTURA,DESTINATION_UUID_FACTURA FROM enrollment_fund_movement
             WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? ORDER BY UUID_MOVEMENT LIMIT 1001 FOR UPDATE',
             [$destination,$destination]);
-        return self::validate($destination,$idpag,$event,$phases,$seal,$batch,$journal,$rows);
+        $proof=self::validate($destination,$idpag,$event,$phases,$seal,$batch,$journal,$rows);
+        if (isset($proof['fee_collection'])) {
+            $f=$proof['fee_collection'];
+            $anchor=TransitionalCourseChangeFiscalResolution::assertCollectibleFeeInvoice($db,$proof['invoice_uuid'],
+                $destination,$f['price'],$f['fee'],$f['fee_line_id']);
+            $proof['fee_collection']['course_line_id']=$anchor;
+            $proof['fee_collection']['direct_by_payment']=self::feeDirectMovements($proof,$rows);
+        }
+        return $proof;
     }
 
     /** Pure validation of canonical locked rows. The caller must obtain
@@ -368,8 +381,123 @@ final class TransitionalCourseChangeCollectionEvidence
         }
         if (array_diff($moves,array_keys($seen))!==[]||$total!==$p['amount_cents'])
             throw new \DomainException('REVIEW: incomplete original transfer');
-        return ['event'=>$eventId,'idpag'=>$indexed[$destination]['idpag'],'destination'=>$destination,
+        $proof=['event'=>$eventId,'idpag'=>$indexed[$destination]['idpag'],'destination'=>$destination,
             'already_paid_cents'=>$total,'invoice_uuid'=>$p['destination_invoice'],'movement_uuids'=>$moves];
+        $fees=$decision['management_fee_breakdown']??null;
+        $manual=$decision['manual_fiscal_resolution']??null;
+        if ($fees!==null) {
+            if (!is_array($fees)||count($fees)!==4||!is_int($fees['price']??null)||$fees['price']<=0
+                ||!is_int($fees['prior']??null)||$fees['prior']<0||!is_int($fees['increment']??null)||$fees['increment']<0
+                ||$fees['prior']+$fees['increment']<=0||($fees['total']??null)!==$fees['price']+$fees['prior']+$fees['increment']
+                ||$fees['total']>9999999999||!is_array($manual)
+                ||($manual['schema']??null)!=='UC071_MANUAL_FISCAL_RESOLUTION_V1')
+                throw new \DomainException('REVIEW: invalid durable fee breakdown');
+            if ($total<$fees['total']) {
+                $fee=$fees['prior']+$fees['increment'];
+                if (($manual['fee_transfer_cents']??null)!==$fee||$total<$fee
+                    ||!is_int($manual['destination_fee_line_id']??null)||$manual['destination_fee_line_id']<=0)
+                    throw new \DomainException('REVIEW: missing signed coverage of management fees');
+                $proof['fee_collection']=['price'=>$fees['price'],'fee'=>$fee,'total'=>$fees['total'],
+                    'fee_line_id'=>$manual['destination_fee_line_id']];
+            } elseif (array_key_exists('fee_transfer_cents',$manual)) {
+                throw new \DomainException('REVIEW: unexpected fee collection attestation');
+            }
+        } elseif (is_array($manual)&&array_key_exists('fee_transfer_cents',$manual)) {
+            throw new \DomainException('REVIEW: fee collection has no commercial breakdown');
+        }
+        return $proof;
+    }
+
+    /** Shared *read-only* exception used only by the existing CURS PAY
+     * preflight, routing planner and allocation validation. Never change
+     * normal invoice-line or discount rules. Only a locked UC071 proof
+     * with one linked course line and one unlinked, fully funded fee qualifies.
+     */
+    public static function collectibleFeeLine(?array $proof,string $invoice,int $destination,int $total,array $lines):?int
+    {
+        if (!isset($proof['fee_collection'])) return null;
+        $f=$proof['fee_collection'];
+        if ($proof['destination']!==$destination||$proof['invoice_uuid']!==$invoice||$f['total']!==$total)
+            throw new \DomainException('REVIEW: fee invoice differs from original course change');
+        $anchor=TransitionalCourseChangeFiscalResolution::assertFeeLines($lines,$destination,
+            $f['price'],$f['fee'],$f['fee_line_id'],true);
+        if (($f['course_line_id']??null)!==$anchor)
+            throw new \DomainException('REVIEW: course allocation anchor changed');
+        return $anchor;
+    }
+
+    /** There can be no direct receipt against the fee line, foreign document
+     * or another enrollment. Each confirmed new payment keeps its IDPAG
+     * and actual course line; the transfer itself remains invoice-scoped.
+     */
+    public static function feeDirectMovements(array $proof,array $rows):array
+    {
+        $map=[];$total=0;$f=$proof['fee_collection'];
+        foreach ($rows as $row) {
+            if (($row['MOVEMENT_TYPE']??null)!=='EXTERNAL_ALLOCATION') continue;
+            $payment=$row['UUID_PAYMENT']??null;
+            $cents=self::cents($row['IMPORT']??null);
+            if (!self::uuid($payment)||isset($map[$payment])||$cents<=0
+                ||($row['UUID_FACTURA']??null)!==$proof['invoice_uuid']
+                ||(string)($row['ID_FACTURA_LINIA']??'')!==(string)$f['course_line_id'])
+                throw new \DomainException('REVIEW: new receipt has an unrelated fiscal line');
+            $map[$payment]=$cents;$total+=$cents;
+        }
+        self::invoicePaid($proof,$proof['invoice_uuid'],$total,$f['total']);
+        ksort($map,SORT_STRING);
+        return $map;
+    }
+
+    /** The existing PAY owner has already locked this real payment and
+     * assigned it to the invoice, inside its original settlement tx. Check
+     * the entire direct receipt map against the previous ledger + this one
+     * exact payment (or its existing replay). No writer or new allocation.
+     */
+    public static function assertFeeReceiptLocked(PDO $db,array $proof,string $payment,int $amount):void
+    {
+        if (!$db->inTransaction()) throw new \LogicException('Owning receipt transaction required');
+        self::assertFeeReceipt($proof,$payment,$amount,self::feeInvoiceAllocations($db,$proof));
+    }
+
+    public static function assertFeeReceipt(array $proof,string $payment,int $amount,array $rows):void
+    {
+        $expected=$proof['fee_collection']['direct_by_payment'];
+        if (!self::uuid($payment)||$amount<=0||isset($expected[$payment])&&$expected[$payment]!==$amount)
+            throw new \DomainException('REVIEW: receipt replay differs from course amount');
+        $expected[$payment]=$amount;
+        self::assertFeeAllocationMap($proof,$expected,$rows);
+    }
+
+    /** At preflight and routing, prove that all PREVIOUS direct receipts
+     * match the invoice allocations one-to-one, not just their sum.
+     * The settlement callback repeats this after registering the new receipt.
+     */
+    public static function assertFeeExistingReceipts(PDO $db,array $proof):void
+    {
+        self::assertFeeAllocationMap($proof,$proof['fee_collection']['direct_by_payment'],self::feeInvoiceAllocations($db,$proof));
+    }
+
+    private static function feeInvoiceAllocations(PDO $db,array $proof):array
+    {
+        return self::rows($db,'SELECT pa.UUID_PAYMENT,pa.IMPORT_ASSIGNAT,p.IDPAG,p.ESTAT,p.TIPUS_MOVIMENT
+            FROM payment_allocation pa JOIN payment_transaction p ON p.UUID_PAYMENT=pa.UUID_PAYMENT
+            WHERE pa.UUID_FACTURA=? ORDER BY pa.UUID_PAYMENT FOR UPDATE',[$proof['invoice_uuid']]);
+    }
+
+    private static function assertFeeAllocationMap(array $proof,array $expected,array $rows):void
+    {
+        $f=$proof['fee_collection'];$actual=[];
+        foreach ($rows as $row) {
+            $id=$row['UUID_PAYMENT']??null;
+            $cents=self::cents($row['IMPORT_ASSIGNAT']??null);
+            if (!self::uuid($id)||$cents<=0||($row['ESTAT']??null)!=='CONFIRMED'
+                ||($row['TIPUS_MOVIMENT']??null)!=='CHARGE'||(string)($row['IDPAG']??'')!==(string)$proof['idpag'])
+                throw new \DomainException('REVIEW: fee invoice contains unverified money');
+            $actual[$id]=($actual[$id]??0)+$cents;
+        }
+        ksort($expected,SORT_STRING);ksort($actual,SORT_STRING);
+        if ($actual!==$expected) throw new \DomainException('REVIEW: direct course receipts differ from invoice allocations');
+        self::invoicePaid($proof,$proof['invoice_uuid'],array_sum($actual),$f['total']);
     }
 
     private static function rows(PDO $db,string $sql,array $args):array

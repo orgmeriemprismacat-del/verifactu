@@ -60,5 +60,15 @@ $bad=$args;$bad[12]['CHANGESET_JSON']=$json(['classification'=>$decision+['decis
     'correction_fingerprint'=>str_repeat('c',64),'source_fingerprint'=>$sf,'source_fingerprints'=>[$from=>$sf]]]);$reject($bad);
 $bad=$full;$bad[4]['TOTAL']='-30.00';$reject($bad); // do not confuse cash with invoice coverage
 $bad=$full;$bad[5]['EMESA_ABANS_COBRAMENT']=0;$reject($bad);
+// Full prior replacement 50 = course 45 + fee 5, paid 30. The
+// independently attested fee coverage is required; the outstanding
+// course debt is then collected on the issued F1, not a new invoice.
+$fee=$full;$fee[0]['amounts']=['price'=>4500,'fee'=>500,'fee_prior'=>0,'fee_increment'=>500,
+    'paid'=>3000,'due'=>2000,'refund'=>0,'treatment'=>''];
+$fee[0]['manual_fiscal_resolution']+=['source_fee_line_id'=>null,'destination_fee_line_id'=>22,'fee_transfer_cents'=>500];
+$ok($fee);
+$bad=$fee;$bad[5]['EMESA_ABANS_COBRAMENT']=0;$reject($bad);
+$bad=$fee;$bad[0]['manual_fiscal_resolution']['fee_transfer_cents']=499;$reject($bad);
+$bad=$fee;unset($bad[0]['manual_fiscal_resolution']['fee_transfer_cents']);$reject($bad);
 if (Fiscal::envelope(['requires_invoice_scope'=>false])!==null) throw new RuntimeException('Unscoped regression');
 echo "PASS $n manual fiscal resolution assertions (no DB)\n";

@@ -197,8 +197,11 @@ final class CanviCursMail
         $prior=$c['fee_prior_cents']??0;$increment=$c['fee_increment_cents']??0;
         $feesValid=$fee===0
             ?!array_key_exists('fee_prior_cents',$c)&&!array_key_exists('fee_increment_cents',$c)
+                &&!array_key_exists('fee_transfer_cents',$c)
             :(!$unpaid&&is_int($prior)&&$prior>=0&&is_int($increment)&&$increment>=0
-                &&$prior+$increment===$fee&&$surplus>=0&&$destination_paid===$price+$fee&&$reserved===$surplus);
+                &&$prior+$increment===$fee&&$paid>=$fee
+                &&$destination_paid===min($paid,$price+$fee)&&$reserved===max(0,$surplus)
+                &&($surplus<0?($c['fee_transfer_cents']??null)===$fee:!array_key_exists('fee_transfer_cents',$c)));
         $valid=match($treatment) {
             ''=>$surplus<=0&&$refund===0&&$reserved===0,
             'reserva'=>$surplus>0&&$refund===0&&$reserved===0,
