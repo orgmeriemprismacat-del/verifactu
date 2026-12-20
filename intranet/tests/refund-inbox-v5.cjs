@@ -16,6 +16,19 @@ if (closureMode) cases.splice(0,cases.length,...[undefined,'PENDING','REVIEW','A
     ...item,case_id:'C'+i,reference:'CLOSURE-'+i,projection_status,state:'COMPLETED',authorized_cents:10000,
     confirmed_cents:10000,reserved_cents:0,history:[{action:'COMPLETED',version:2,date:'2026-12-10',actor:'Operador',event:'Retorn registrat',projection_status}]
 })));
+const retentionMode=process.env.FAC044_RETENTION_FIXTURE==='1';
+if (retentionMode) {
+ const base={...item,case_id:'RET-0',reference:'RETENTION-0',state:'DECISION_REQUIRED',version:7,
+    confirmed_cents:3500,authorized_cents:3500,reserved_cents:6500,projection_status:'ACKNOWLEDGED',
+    resolution:'DECISION_PENDING',kept_at_origin_cents:0,retention_preview_only:false,
+    decision_lots:[{enrollment:1234,short:'a',cents:4000},{enrollment:1234,short:'b',cents:2500}]};
+ cases.splice(0,cases.length,base,
+    {...base,case_id:'RET-1',reference:'RETENTION-1',retention_preview_only:true},
+    {...base,case_id:'RET-2',reference:'RETENTION-2',projection_status:'REVIEW'},
+    {...base,case_id:'RET-3',reference:'RETENTION-3',decide:false},
+    {...base,case_id:'RET-4',reference:'RETENTION-4',state:'COMPLETED',reserved_cents:0,
+        resolution:'RETAINED',retained_decision_cents:6500,history:[{action:'retain',actor:'Gestió',event:'Conservat a origen: 65 EUR',date:'2026-12-20'}]});
+}
 let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doctype html>')[1];
 html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
  .replace(/<script defer.*script>/,'').replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'));
@@ -285,4 +298,35 @@ const gapTest=async()=>{
  el('tabs').children[2].click();check(!el('recoverGap'));
  document.title='PASS FAC044 gap recovery';
 };
-console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>const DIRECT_REVIEW_MODE='+JSON.stringify(directReviewMode)+';('+(gapMode?gapTest:closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));
+const retentionTest=async()=>{
+ const el=id=>document.getElementById(id);
+ function check(ok){if(!ok)throw Error('FAC044 retention DOM assertion failed');}
+ const open=n=>{el('q').value='RETENTION-'+n;el('q').oninput();check(el('rows').children.length===1);el('rows').querySelector('button').click();};
+ const close=async()=>{el('modal').close();await new Promise(r=>setTimeout(r,80));};
+ const retain=()=>el('workflow').querySelector('[data-command=retain]');
+ open(0);
+ check(el('inside').textContent.includes('65,00')&&retain()?.textContent==='Conservar els diners');
+ retain().click();check(el('agreement')&&el('submitCase'));
+ let sent=[],done;
+ window.fetch=(url,options)=>{sent.push({url,options});return new Promise(resolve=>done=resolve);};
+ await el('submitCase').onclick();check(sent.length===0);
+ el('agreement').value='RET-1';await el('submitCase').onclick();check(sent.length===0);
+ el('reason').value='Acord acreditat';
+ const pending=el('submitCase').onclick();
+ check(el('submitCase').disabled&&el('close').disabled&&el('tabs').children[2].disabled);
+ await el('submitCase').onclick();check(sent.length===1);
+ const cmd=JSON.parse(sent[0].options.body);
+ check(cmd.action==='retain_protected'&&cmd.case_id==='RET-0'&&cmd.version===7
+    &&cmd.selected.length===0&&Object.keys(cmd).length===5&&cmd.reason.includes('RET-1')
+    &&sent[0].options.headers['X-CSRF-Token']==='a'.repeat(64));
+ done({status:409});await pending;
+ check(el('submitCase').disabled&&!el('close').disabled&&el('feedback').textContent.includes('Actualitza'));
+ await close();open(0);check(!retain());await close();
+ open(1);check(retain()?.textContent.startsWith('Consultar'));
+ retain().click();check(!el('submitCase')&&el('workflow').textContent.includes('continuen reservats'));await close();
+ for(const n of [2,3]){open(n);check(!retain());await close();}
+ el('menu').querySelector('[data-page="4"]').click();open(4);check(!retain()&&el('inside').textContent.includes('Conservat per acord')&&el('inside').textContent.includes('65,00'));
+ check(sent.length===1);
+ document.title='PASS FAC044 protected retention';
+};
+console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>const DIRECT_REVIEW_MODE='+JSON.stringify(directReviewMode)+';('+(retentionMode?retentionTest:gapMode?gapTest:closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));

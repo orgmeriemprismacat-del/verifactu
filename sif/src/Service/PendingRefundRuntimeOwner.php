@@ -308,7 +308,7 @@ final class PendingRefundRuntimeOwner
         $web=$this->fence->openWeb(false);
         self::strict($web);
         $session=PendingRefundRegistration::devSessionIdentity($sif,$web);
-        $attempted=false;$baseline=null;$decision=null;$source=null;$proof=null;
+        $attempted=false;$baseline=null;$decision=null;$source=null;$proof=null;$receipts=[];
         // These checkpoints work on the same pair/lease; never renew it.
         $held=function()use($sif,$web,$session,&$attempted,&$baseline):void {
             PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
@@ -339,12 +339,14 @@ final class PendingRefundRuntimeOwner
                     $held();
                     return $proof;
                 },
-                function(PDO $s,PDO $w,array $scope)use($sif,$web,$held):bool {
-                    if ($s!==$sif || $w!==$web || !$s->inTransaction() || !$w->inTransaction())
+                function(PDO $s,PDO $w,array $scope)use($sif,$web,$held,&$receipts):bool {
+                    if ($s!==$sif || $w!==$web || !$s->inTransaction() || !$w->inTransaction()
+                        || !is_string($scope['lot_uuid']??null) || isset($receipts[$scope['lot_uuid']]))
                         throw new \LogicException('FAC044 receipt scope changed');
                     $held();
                     $approved=$this->fence->retentionReceiptApproval($s,$w,$scope);
                     $held();
+                    if ($approved) $receipts[$scope['lot_uuid']]=$scope;
                     return $approved;
                 },true);
             // An exact protected historical replay performed no guarded disposition.
@@ -352,17 +354,45 @@ final class PendingRefundRuntimeOwner
             if (!$attempted) return ['ok'=>true,'status'=>'REUSED'];
             if ($proof===null || $decision===null || $source===null || !$sif->inTransaction())
                 throw new \RuntimeException('FAC044 retention decision missing');
-            $held();
-            $current=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$decision['enrollment_id']);
-            if ($current!==$source || $this->fence->retentionProtection($sif,$web,$current,$decision)!==$proof)
-                throw new \DomainException('FAC044 retention protection changed');
-            $held();
+            $this->assertRetentionStillProtected($sif,$web,$source,$decision,$proof,$receipts,$held);
             if (!$sif->inTransaction() || !$sif->commit() || $sif->inTransaction())
                 throw new \RuntimeException('FAC044 retention commit uncertain; review original case');
             $held();
             return ['ok'=>true,'status'=>'RETAINED'];
         } finally {
             $this->finish($sif,$web,$attempted);
+        }
+    }
+
+    /** Recheck not only the retained amount but also every independently
+     * approved receipt after the guarded transition, before the owning COMMIT.
+     * An approval (e.g. managed payer mandate) may have expired/revoked during
+     * the decision even when the protection amount is unchanged. All scopes
+     * are the exact ones returned by the locked canonical receipt reader. */
+    private function assertRetentionStillProtected(PDO $sif,PDO $web,array $source,array $decision,array $proof,
+        array $receipts,\Closure $held):void
+    {
+        $checkpoint=static function()use($sif,$web,$held):void {
+            if (!$sif->inTransaction() || !$web->inTransaction())
+                throw new \LogicException('FAC044 retention transaction lost');
+            $held();
+        };
+        $before=$decision['before'];
+        if (!$this->fence instanceof PendingRefundRetentionEvidenceProvider || $receipts===[]
+            || array_diff_key($before,$receipts)!==[] || array_diff_key($receipts,$before)!==[])
+            throw new \DomainException('FAC044 retention receipt scope incomplete');
+        $checkpoint();
+        $current=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$decision['enrollment_id']);
+        if ($current!==$source || $this->fence->retentionProtection($sif,$web,$current,$decision)!==$proof)
+            throw new \DomainException('FAC044 retention protection changed');
+        $checkpoint();
+        foreach ($receipts as $lot=>$receipt) {
+            if (($receipt['lot_uuid']??null)!==$lot || ($receipt['current_enrollment_id']??null)!==$decision['enrollment_id']
+                || ($receipt['current_idpag']??null)!==$current['idpag']
+                || ($receipt['remaining_cents']??null)!==$before[$lot]
+                || !$this->fence->retentionReceiptApproval($sif,$web,$receipt))
+                throw new \DomainException('FAC044 retention receipt approval changed');
+            $checkpoint();
         }
     }
 

@@ -22,6 +22,8 @@ interface PendingRefundRetentionEvidenceProvider extends PendingRefundRuntimeFen
     /** Canonical #1986 protection proof for the exact locked source and case decision. */
     public function retentionProtection(PDO $sif,PDO $web,array $source,array $scope):array;
 
-    /** Canonical #2179 live approval of the exact receipt-only scope. */
+    /** Canonical #2179 live approval of the exact receipt-only scope.
+     * Called again for EVERY affected lot just before the SIF COMMIT; do
+     * not reuse a cached approval or infer it from the FAC044 event. */
     public function retentionReceiptApproval(PDO $sif,PDO $web,array $receiptScope):bool;
 }

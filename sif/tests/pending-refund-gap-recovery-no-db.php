@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 use Prisma\Sif\Service\PendingRefundCases as Cases;
 use Prisma\Sif\Service\PendingRefundRuntimeOwner as Owner;
-use Prisma\Sif\Service\PendingRefundRuntimeFence;
+use Prisma\Sif\Service\PendingRefundRetentionEvidenceProvider;
 require dirname(__DIR__).'/src/autoload.php';
 
 function checkGap(bool $ok):void { if (!$ok) throw new Exception('FAC044 gap assertion failed'); }
@@ -71,10 +71,13 @@ final class GapPdo extends PDO {
         });
     }
 }
-final class GapFence implements PendingRefundRuntimeFence {
+final class GapFence implements PendingRefundRetentionEvidenceProvider {
     public int $acquireCount=0,$releaseCount=0,$openCount=0;
     public bool $grant=true,$live=true;
-    public ?Closure $onAcquire=null;
+    public ?Closure $onAcquire=null,$onReceipt=null;
+    public array $retentionProof=[];
+    public bool $receiptApproved=true;
+    public int $receiptChecks=0;
     public function __construct(public GapPdo $web){}
     public function openWeb(bool $writer):PDO {
         checkGap(!$writer);++$this->openCount;return $this->web;
@@ -86,6 +89,15 @@ final class GapFence implements PendingRefundRuntimeFence {
         return $this->grant;
     }
     public function held(PDO $sif,PDO $web,array $scope):bool{return $this->live;}
+    public function retentionProtection(PDO $sif,PDO $web,array $source,array $scope):array {
+        checkGap($sif->inTransaction()&&$web->inTransaction());
+        return $this->retentionProof;
+    }
+    public function retentionReceiptApproval(PDO $sif,PDO $web,array $receiptScope):bool {
+        checkGap($sif->inTransaction()&&$web->inTransaction());++$this->receiptChecks;
+        if ($this->onReceipt!==null) ($this->onReceipt)();
+        return $this->receiptApproved;
+    }
     public function release(PDO $sif,PDO $web):bool {
         checkGap(!$sif->inTransaction()&&!$web->inTransaction());
         ++$this->releaseCount;return true;
@@ -128,3 +140,35 @@ $s->commitOk=true;$s->afterCommit=static function()use($f):void{$f->live=false;}
 rejectGap(fn()=>$invoke($apply));
 checkGap($s->commits===1 && $f->releaseCount===5 && !$s->active && !$w->active);
 echo "PASS FAC044 gap recovery commands, original baseline, rollback and lost-ACK boundary (synthetic)\n";
+
+// Check the actual pre-COMMIT retention revalidation with two exact receipt
+// scopes. This is a PDO/provider double: no real money, approval or MySQL.
+$f->live=true;$s->afterCommit=null;$w->payment='65.00';$s->active=$w->active=true;
+$source=['enrollment_id'=>42,'idpag'=>73,'state'=>'X','payment_cents'=>6500,'price_cents'=>10000];
+$lotA='22222222-2222-4222-8222-222222222222';$lotB='33333333-3333-4333-8333-333333333333';
+$before=[$lotA=>4000,$lotB=>2500];
+$decision=Cases::retentionScope($id,3,'current','retain','Acord acreditat: RET-1 · Justificació: acord',42,
+    $before,[$lotA=>0,$lotB=>0]);
+$proof=['basis'=>'VERIFIED_RETENTION_DECISION','approved'=>true,'evidence_ref'=>'RET-1',
+    'retention_scope_hash'=>$decision['scope_hash'],'protected_cents'=>6500];
+$f->retentionProof=$proof;
+$receipts=[];
+foreach ($before as $lot=>$n) $receipts[$lot]=['lot_uuid'=>$lot,'current_enrollment_id'=>42,'current_idpag'=>73,'remaining_cents'=>$n];
+$recheck=new ReflectionMethod(Owner::class,'assertRetentionStillProtected');
+$held=static function()use($f):void {if (!$f->live) throw new RuntimeException('Lease lost');};
+$verify=fn(array $candidate)=>$recheck->invoke($owner,$s,$w,$source,$decision,$proof,$candidate,$held);
+$verify($receipts);checkGap($f->receiptChecks===2 && $s->commits===1);
+foreach ([[],[$lotA=>$receipts[$lotA]],$receipts+['other'=>$receipts[$lotA]],
+    array_replace($receipts,[$lotB=>array_replace($receipts[$lotB],['remaining_cents'=>2499])]),
+    array_replace($receipts,[$lotB=>array_replace($receipts[$lotB],['current_idpag'=>74])])] as $bad)
+    rejectGap(fn()=>$verify($bad));
+$f->receiptApproved=false;rejectGap(fn()=>$verify($receipts));$f->receiptApproved=true;
+$f->retentionProof=array_replace($proof,['protected_cents'=>6499]);
+rejectGap(fn()=>$verify($receipts));$f->retentionProof=$proof;
+$w->payment='64.99';rejectGap(fn()=>$verify($receipts));$w->payment='65.00';
+$f->onReceipt=static function()use($f):void {$f->live=false;};
+rejectGap(fn()=>$verify($receipts));$f->onReceipt=null;$f->live=true;
+$f->onReceipt=static function()use($s):void {$s->active=false;};
+rejectGap(fn()=>$verify($receipts));$f->onReceipt=null;
+checkGap($s->commits===1);$w->rollBack();
+echo "PASS FAC044 protected remainder pre-COMMIT receipt revocation, exact lot coverage, baseline and lost lease (synthetic)\n";
