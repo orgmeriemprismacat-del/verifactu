@@ -120,7 +120,8 @@ final class TransitionalCourseChangeAcademicAck
             'source_state'=>$a['academic']['source_state'],'price_cents'=>$amounts['price'],
             'fee_cents'=>$amounts['fee'],'original_paid_cents'=>$amounts['paid'],
             'destination_paid_cents'=>$paid,'reserved_at_origin_cents'=>$reserved,
-            'refund_cents'=>$amounts['refund'],'treatment'=>$amounts['treatment'],'surplus_case_id'=>$case];
+             'refund_cents'=>$amounts['refund'],'treatment'=>$amounts['treatment'],'surplus_case_id'=>$case]
+            +($amounts['fee']===0?[]:['fee_prior_cents'=>$amounts['fee_prior'],'fee_increment_cents'=>$amounts['fee_increment']]);
     }
 
     public static function assertPhase(array $phase,array $details,string $actor):void

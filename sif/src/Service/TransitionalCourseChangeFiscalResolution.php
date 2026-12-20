@@ -5,6 +5,8 @@ namespace Prisma\Sif\Service;
 
 use PDO;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Domain\UuidGenerator;
 
 /**
  * #2007/#2177: confirm a manual fiscal replacement that has already been
@@ -39,11 +41,48 @@ final class TransitionalCourseChangeFiscalResolution
         return $negative?-$n:$n;
     }
 
+    /** Fee-bearing documents can currently use the existing invoice-level
+     * transfer only when it fully funds the new obligation. This does not
+     * allocate a new receipt to a fee line or assume a fraction allocation.
+     * An excess must be entirely reserved by the existing FAC044 owner;
+     * never carry more than the issued obligation or invent an allocation. */
+    public static function feePlan(array $a):?array
+    {
+        $n=$a['amounts']??[];
+        $fee=$n['fee']??0;
+        self::check(is_int($fee)&&$fee>=0);
+        if ($fee===0) {
+            self::check(!array_key_exists('fee_prior',$n)&&!array_key_exists('fee_increment',$n));
+            return null;
+        }
+        $price=$n['price']??null;$prior=$n['fee_prior']??null;$increment=$n['fee_increment']??null;
+        $paid=$n['paid']??null;$reserve=$a['reserve_parts']??[];
+        self::check(is_int($price)&&$price>0&&$price<=9999999999&&is_int($prior)&&$prior>=0&&$prior<=9999999999
+            &&is_int($increment)&&$increment>=0&&$increment<=9999999999&&$prior+$increment===$fee
+            &&$price+$fee<=9999999999&&is_int($paid)&&$paid>=$price+$fee&&$paid<=9999999999
+            &&($n['due']??null)===$price+$fee-$paid
+            &&is_array($reserve)&&count($reserve)<=256
+            &&($a['requires_invoice_scope']??null)===true
+            &&($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT'
+            &&($a['invoice_coverage_mode']??'FULL_OBLIGATION')==='FULL_OBLIGATION');
+        $surplus=$paid-$price-$fee;$held=0;
+        foreach ($reserve as $cents) {
+            self::check(is_int($cents)&&$cents>0&&$cents<=$surplus-$held);
+            $held+=$cents;
+        }
+        self::check($held===$surplus&&($surplus===0
+            ?(($n['refund']??null)===0&&($n['treatment']??null)==='')
+            :((($n['treatment']??null)==='decisio-pendent'&&($n['refund']??null)===0)
+                ||(($n['treatment']??null)==='devolucio-total'&&($n['refund']??null)===$surplus))));
+        return ['price'=>$price,'prior'=>$prior,'increment'=>$increment,'total'=>$price+$fee];
+    }
+
     /** The reference in the staged preparation is stable; the immutable
      * post-stage document identifiers are added to both final signatures.
      * Unscoped approvals cannot smuggle a replacement proof. */
     public static function envelope(array $a):?array
     {
+        $fees=self::feePlan($a);
         $scope=$a['requires_invoice_scope']??null;
         $planned=array_key_exists('fiscal_plan',$a);
         $provided=array_key_exists('manual_fiscal_resolution',$a);
@@ -55,13 +94,21 @@ final class TransitionalCourseChangeFiscalResolution
             &&($a['fiscal_resolved']??null)===true&&($a['fiscal_action']??null)==='NONE');
         $p=$a['manual_fiscal_resolution']??null;
         $m=$a['invoice_scope_proposal']['manifest']??null;
-        self::check(is_array($p)&&count($p)===5&&is_array($m)
+        self::check(is_array($p)&&count($p)===($fees===null?5:7)&&is_array($m)
             &&($p['schema']??null)==='UC071_MANUAL_FISCAL_RESOLUTION_V1');
         foreach (['classification_event_uuid','rectification_invoice_uuid','rectification_audit_event_uuid',
             'rectification_operational_event_uuid'] as $k) self::check(self::uuid($p[$k]??null));
         self::check(self::uuid($m['source_invoice']??null)&&self::uuid($m['destination_invoice']??null)
             &&count(array_unique([$m['source_invoice'],$m['destination_invoice'],$p['rectification_invoice_uuid']]))===3
             &&$p['classification_event_uuid']!==$p['rectification_audit_event_uuid']);
+        if ($fees!==null) {
+            // These are actual issued fiscal line IDs, independently signed.
+            // Null is valid only when there was no carried fee on the source.
+            self::check(array_key_exists('source_fee_line_id',$p)
+                &&($fees['prior']===0?$p['source_fee_line_id']===null:
+                    (is_int($p['source_fee_line_id'])&&$p['source_fee_line_id']>0))
+                &&is_int($p['destination_fee_line_id']??null)&&$p['destination_fee_line_id']>0);
+        } else self::check(!array_key_exists('source_fee_line_id',$p)&&!array_key_exists('destination_fee_line_id',$p));
         // Stable key order for persistence and retries (MySQL JSON may reorder).
         ksort($p,SORT_STRING);
         return $p;
@@ -168,6 +215,65 @@ final class TransitionalCourseChangeFiscalResolution
             &&($after['mode']??null)==='DIFERENCIES'&&self::cents($after['total']??null)===-$original);
     }
 
+    /** Exact commercial components of an already issued F1. The fiscal
+     * issuer, not this verifier, chooses the VAT regime/classification.
+     * No line is inserted or rewritten and no bank receipt is allocated. */
+    public static function assertFeeLines(array $lines,int $enrollment,int $course,int $fee,int $feeLine):void
+    {
+        self::check(count($lines)===2&&$course>0&&$fee>0&&$feeLine>0);
+        $seen=[];$courseFound=false;$feeFound=false;
+        foreach ($lines as $l) {
+            $id=(int)($l['ID']??0);
+            $source=(string)($l['SOURCE_TYPE']??'');
+            $sourceId=(string)($l['SOURCE_ID']??'');
+            $same=$source==='INSCRIPCIO'&&$sourceId===(string)$enrollment;
+            $concept=trim((string)($l['CONCEPTE']??''));
+            self::check($id>0&&!isset($seen[$id])&&self::cents($l['DESC_IMPORT']??null)===0);
+            $seen[$id]=true;
+            if ($id===$feeLine) {
+                self::check(!$feeFound&&($same||($source===''&&$sourceId===''))
+                    &&preg_match('/^despeses\s+(?:de\s+)?gesti[oó](?:\s+(?:de\s+)?canvis?\s+de\s+curs)?(?:\s+(?:acumulades|\(acumulades\)))?$/iuD',$concept)===1
+                    &&self::cents($l['TOTAL']??null)===$fee);
+                $feeFound=true;
+            } else {
+                self::check(!$courseFound&&$same&&$concept!==''
+                    &&preg_match('/^despeses\s+(?:de\s+)?gesti[oó]/iu',$concept)===0
+                    &&self::cents($l['TOTAL']??null)===$course);
+                $courseFound=true;
+            }
+        }
+        self::check($courseFound&&$feeFound);
+    }
+
+    /** UC071-only read adapter; the generic fiscal/monetary line reader is
+     * unchanged. Its single-line rule remains in place for non-fee invoices.
+     * Called with the invoice and enrollments locked by the owner. */
+    public static function assertFeePairLocked(PDO $db,array $a,int $originalPrice):void
+    {
+        $fees=self::feePlan($a);
+        if ($fees===null) return;
+        $proof=self::envelope($a);
+        self::check($db->inTransaction()&&getenv('SIF_ENV')==='development'
+            &&$proof!==null&&$originalPrice>$fees['prior']);
+        $m=$a['invoice_scope_proposal']['manifest'];
+        $read=static fn(string $id):array=>self::rows($db,
+            'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
+             FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$id]);
+        if ($fees['prior']>0) {
+            // A carried fee was paid with the previous complete transfer.
+            // Never reconstruct its breakdown from current tariffs.
+            self::check(($a['amounts']['paid']??null)===$originalPrice);
+            self::assertFeeLines($read($m['source_invoice']),$m['source_enrollment_id'],
+                $originalPrice-$fees['prior'],$fees['prior'],$proof['source_fee_line_id']);
+        } else {
+            $line=(new EnrollmentFundMovementRepository(new UuidGenerator()))
+                ->findNetInvoiceLineForInscription($db,$m['source_invoice'],$m['source_enrollment_id']);
+            self::check((int)($line['ID']??0)>0);
+        }
+        self::assertFeeLines($read($m['destination_invoice']),$m['target_enrollment_id'],
+            $fees['price'],$fees['prior']+$fees['increment'],$proof['destination_fee_line_id']);
+    }
+
     private static function exclusive(array $relations,int $id):bool
     {
         return count($relations)===1&&($relations[0]['SOURCE_TYPE']??null)==='INSCRIPCIO'
@@ -226,6 +332,7 @@ final class TransitionalCourseChangeFiscalResolution
         self::verify($a,$partition,$originalPrice,$invoices[$source],$invoices[$rect],$invoices[$dest],
             $relations($source),$relations($dest),$corrected($source),$sources,$corrected($dest),
             $classification,$audit($p['rectification_audit_event_uuid']),$op,$allocations);
+        self::assertFeePairLocked($db,$a,$originalPrice);
         // Use the canonical UC074 source fingerprint reader, not another
         // locally invented invoice identity. The issued source must still
         // be identical to what UC005 actually corrected.

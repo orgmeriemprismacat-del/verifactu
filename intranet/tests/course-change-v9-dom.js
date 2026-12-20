@@ -133,6 +133,15 @@
         ()=>true,request,()=>{},cmd,()=>{++reloads;});
     assert(donePanel.textContent.includes('Resultat actual a la intranet (WEB)')&&donePanel.textContent.includes('Pendent al destí'),
         'terminal result uses actual current WEB amounts');
+    const feeDone=document.createElement('div');document.body.append(feeDone);
+    window.PrismaCourseChange.mount(feeDone,{source,catalog,confirmation:{enabled:true,status:'COMPLETE',
+        can_resume:false,target_id:12,result:{origin_id:7,origin_paid_cents:0,destination_id:12,
+            destination_course:'AC',destination_year:2027,destination_month:'02',destination_state:'0',
+            destination_price_cents:10000,destination_paid_cents:10000,destination_pending_cents:0,destination_excess_cents:0,
+            course_price_cents:8000,fee_prior_cents:1000,fee_increment_cents:1000}}},
+        ()=>true,request,()=>{},cmd,()=>{});
+    assert(feeDone.textContent.includes('Despeses de gestió anteriors')&&feeDone.textContent.includes('Noves despeses de gestió')
+        &&feeDone.textContent.includes('Despeses de gestió acumulades'),'terminal fee breakdown');
     assert(!donePanel.textContent.includes('Inscripció d’origen')&&donePanel.querySelector('.cc-to').hidden,
         'terminal result does not display stale preview');
     const refresh=[...donePanel.querySelectorAll('button')].find(x=>x.textContent==='Actualitza Consulta alumne');

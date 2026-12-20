@@ -53,6 +53,15 @@ final class IntranetPaidCourseChangePreparation
             'target_edition'=>$edition,'source_idpag'=>$a['source_idpag'],'paid_cents'=>$a['paid_cents'],
             'source_price_cents'=>$a['source_price_cents'],'destination_price_cents'=>$a['destination_price_cents']];
         if ($a['requires_invoice_scope']) $scope['requires_invoice_scope']=true;
+        $hasFees=array_key_exists('fee_prior_cents',$a)||array_key_exists('fee_increment_cents',$a);
+        if ($hasFees) {
+            $prior=$a['fee_prior_cents']??null;$increment=$a['fee_increment_cents']??null;
+            if (!$manual||!is_int($prior)||$prior<0||!is_int($increment)||$increment<0
+                ||$prior+$increment<=0||$prior+$increment>=$a['destination_price_cents']
+                ||$prior>=$a['source_price_cents']||$a['paid_cents']<$a['destination_price_cents'])
+                throw new DomainException('REVIEW: fully funded, separately documented fees required');
+            $scope['fee_prior_cents']=$prior;$scope['fee_increment_cents']=$increment;
+        }
         if ($manual) $scope['fiscal_plan']='MANUAL_REPLACEMENT';
         // Optional independent attestation of the immutable original legacy
         // fraction history. Never include the raw text in a public receipt.
@@ -393,6 +402,14 @@ final class IntranetPaidCourseChangePreparation
             ||!in_array((string)$row['CERTIFICAT'],['','0'],true)
             ||!in_array((string)$row['PERENNE'],['0','1'],true))
             throw new DomainException('REVIEW: source scope changed or unsupported');
+        // A carried fee must still be the same immutable completed chain
+        // when preparing/staging, not merely when the modal was confirmed.
+        if (array_key_exists('fee_prior_cents',$scope)) {
+            require_once __DIR__.'/IntranetCourseChangeFeeHistory.php';
+            $history=IntranetCourseChangeFeeHistory::read($db,$id,$dni,$scope['source_price_cents'],true);
+            if ($history['cents']!==$scope['fee_prior_cents'])
+                throw new DomainException('REVIEW: previous management fees changed');
+        }
         if (!self::sourceFractionTerms($row,$scope['paid_cents'],$scope['source_price_cents'],$scope['source_fraction_sha256']??null))
             throw new DomainException('REVIEW: original fractional terms not attested');
         if (self::one($db,'SELECT ID FROM inscripcions WHERE IDPAG=? AND ID<>? LIMIT 1 FOR UPDATE',[$scope['source_idpag'],$id])

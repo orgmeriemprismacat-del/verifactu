@@ -5,6 +5,8 @@ namespace Prisma\Sif\Service;
 
 use PDO;
 
+require_once __DIR__.'/TransitionalCourseChangeFiscalResolution.php';
+
 /**
  * #2007 private consumer of FAC044 and #1986. No route, new ledger,
  * fiscal writer or WEB money update. Only the trusted course-change owner
@@ -110,9 +112,11 @@ final class TransitionalCourseChangeFunds
         $amounts=$a['amounts'];
         // FAC044 owns the split; legacy consent is not a monetary input.
         $split=PendingRefundCourseChange::split($amounts);
-        // Management fees require their own authorized allocation and scope.
-        if ($amounts['fee']!==0 || $amounts['paid']<=0 || $amounts['price']<=0) {
-            throw new \DomainException('REVIEW: fee or unsupported amount');
+        // Only a fully funded, independently resolved fee-bearing replacement
+        // may use the existing invoice-level transfer (no new receipt).
+        TransitionalCourseChangeFiscalResolution::feePlan($a);
+        if ($amounts['paid']<=0 || $amounts['price']<=0) {
+            throw new \DomainException('REVIEW: unsupported amount');
         }
         $parts=$a['parts']; $roots=$a['roots']; $baseline=$a['baseline'];
         $reserve=array_key_exists('reserve_parts',$a)?$a['reserve_parts']:[];
@@ -161,7 +165,7 @@ final class TransitionalCourseChangeFunds
             // The scope is part of BOTH independent SIF signatures and the
             // event digest, not a document identifier supplied by the UI.
             $proposal=$a['invoice_scope_proposal']??null;
-            if (!is_array($proposal)||$total>$amounts['price']||($a['fiscal_action']??null)!=='NONE')
+            if (!is_array($proposal)||$total>$amounts['price']+$amounts['fee']||($a['fiscal_action']??null)!=='NONE')
                 throw new \DomainException('REVIEW: missing resolved invoice scope or excess beyond issued destination price');
             $contract=TransitionalEnrollmentInvoiceScopePlan::writerContract($proposal,
                 (new EnrollmentFundTransferPayloadBuilder())->build($p['input']));
@@ -197,7 +201,10 @@ final class TransitionalCourseChangeFunds
     public static function invoiceCoverage(array $approval,array $partition):array
     {
         $mode=array_key_exists('invoice_coverage_mode',$approval)?$approval['invoice_coverage_mode']:'FULL_OBLIGATION';
-        $price=$approval['amounts']['price']??null;$m=$partition['invoice_scope_proposal']['manifest']??[];
+        $price=$approval['amounts']['price']??null;
+        $feePlan=TransitionalCourseChangeFiscalResolution::feePlan($approval);
+        if ($feePlan!==null) $price=$feePlan['total'];
+        $m=$partition['invoice_scope_proposal']['manifest']??[];
         $transferred=$m['amount_cents']??null;$reserve=$partition['reserve_parts']??null;
         if (!is_string($mode)||!in_array($mode,['FULL_OBLIGATION','RECEIVED_ONLY'],true)
             ||!is_int($price)||!is_int($transferred)||$price<=0||$transferred<=0||$transferred>$price

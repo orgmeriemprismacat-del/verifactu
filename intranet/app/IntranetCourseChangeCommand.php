@@ -197,8 +197,16 @@ final class IntranetCourseChangeCommand
                     d.ANY AS destination_year,d.MES AS destination_month,d.CURS AS destination_course
                 FROM inscripcions o JOIN inscripcions d ON d.ID=? AND BINARY d.DNI=BINARY o.DNI
                 WHERE o.ID=? AND BINARY o.DNI=BINARY ?',[$target,(int)$source['ID'],$source['DNI']]);
-            if ($current!==null) $result=self::completionProjection($current,(int)$source['ID'],
-                (int)$request['source_idpag'],$target,(int)$job['new_idpag']);
+            if ($current!==null) {
+                $result=self::completionProjection($current,(int)$source['ID'],
+                    (int)$request['source_idpag'],$target,(int)$job['new_idpag']);
+                if ($result!==null&&$job['paid_preparation']!==null) {
+                    $stored=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
+                    self::check(is_array($prep['scope']??null)&&hash_equals($job['request_hash'],
+                        IntranetPaidCourseChangePreparation::digest($prep['scope'])));
+                    $result+=self::completionFees($result,$stored,$prep['scope']);
+                }
+            }
         }
         return ['enabled'=>true,'status'=>$phase,'can_resume'=>$request['actor']===$actor&&$phase!=='COMPLETE'&&!$terminalReview,
             'target_id'=>$target,'result'=>$result,'manual_fiscal_review'=>$manualFiscal];
@@ -230,6 +238,22 @@ final class IntranetCourseChangeCommand
             'destination_paid_cents'=>$amount['destination_paid'],
             'destination_pending_cents'=>max(0,$amount['destination_price']-$amount['destination_paid']),
             'destination_excess_cents'=>max(0,$amount['destination_paid']-$amount['destination_price'])];
+    }
+
+    /** Only after terminal evidence: the independent preparation recorded
+     * the same fee components as the immutable operator intent. If a later
+     * WEB price differs, leave today's total as-is rather than relabel it. */
+    public static function completionFees(array $result,array $reviewed,array $scope):array
+    {
+        $fee=$reviewed['fee']??0;
+        if ($fee===0) return [];
+        $a=self::recordAmounts($reviewed);
+        self::check(($scope['fee_prior_cents']??null)===$a['fee_prior']
+            &&($scope['fee_increment_cents']??null)===$a['fee_increment']
+            &&($scope['destination_price_cents']??null)===$a['price']+$fee);
+        if (($result['destination_price_cents']??null)!==$a['price']+$fee) return [];
+        return ['course_price_cents'=>$a['price'],'fee_prior_cents'=>$a['fee_prior'],
+            'fee_increment_cents'=>$a['fee_increment']];
     }
 
     public static function projection(string $actor,int $id,string $dni):array
@@ -392,10 +416,12 @@ final class IntranetCourseChangeCommand
     {
         $db=$web->connexio;
         $path=dirname(__DIR__).'/private/course-change-runtime.php';
-        if (!is_file($path)) return;
-        self::check(realpath($path)===$path&&!is_link($path));
-        $providers=require $path;
-        self::check(is_array($providers));
+        $providers=[];
+        if (file_exists($path)||is_link($path)) {
+            self::check(is_file($path)&&realpath($path)===$path&&!is_link($path));
+            $providers=require $path;
+            self::check(is_array($providers));
+        }
         $input=self::input(json_decode((string)$request['reviewed_input'],true,16,JSON_THROW_ON_ERROR));
         $amounts=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
         $id=(int)$request['source_id'];$actor=$request['actor'];$key=$request['operation_key'];$d=$input['draft'];
@@ -477,13 +503,33 @@ final class IntranetCourseChangeCommand
             self::check($called&&$result!==null&&$out===$result);
             return;
         }
-        foreach (['sourceFence','stageFence','assertLease'] as $name)
-            if (!(($providers[$name]??null) instanceof Closure)) return;
-        self::check(is_int($amounts['paid'])&&$amounts['paid']>0&&$amounts['fee']===0
-            &&$amounts['price']>0&&$d['kind']!==4);
-        $edition=[$input['target']['year'],$input['target']['month'],$input['target']['course']];
+        // Reserving an unpublished IDPAG requires independent preparation
+        // approval, but not a fence for an effect that is not performed yet.
+        // Each effect still requires its own live all-channel provider.
         $phase=$job['phase']??null;
-        if ($phase!==null&&!in_array($phase,['PAID_PREPARED','PAID_PAY_BLOCKED'],true)) return;
+        $needed=match($phase) {
+            null=>[], 'PAID_PREPARED'=>['sourceFence','stageFence','assertLease'],
+            'PAID_PAY_BLOCKED'=>['stageFence','assertLease'], default=>null,
+        };
+        if ($needed===null) return;
+        foreach ($needed as $name) if (!(($providers[$name]??null) instanceof Closure)) return;
+        // Fully funded fee-bearing replacements can stage and reach the
+        // existing transfer owner only after independent fiscal resolution.
+        // No fee-bearing balance due or excess carried to destination.
+        // An entire excess can stay at origin for the existing refund owner.
+        $fee=$amounts['fee'];$total=$amounts['price']+$fee;$surplus=$amounts['paid']-$total;
+        $dispositionMatches=$surplus===0
+            ?($amounts['refund']===0&&$amounts['treatment']==='')
+            :(($amounts['treatment']==='decisio-pendent'&&$amounts['refund']===0)
+                ||($amounts['treatment']==='devolucio-total'&&$amounts['refund']===$surplus));
+        self::check(is_int($amounts['paid'])&&$amounts['paid']>0&&$amounts['price']>0
+            &&($fee===0||($surplus>=0&&$amounts['due']===-$surplus
+                &&$amounts['destination_paid']===$total&&$amounts['reserved_at_origin']===$surplus
+                &&$dispositionMatches)));
+        $edition=[$input['target']['year'],$input['target']['month'],$input['target']['course']];
+        // An unpublished preparation is useful only with authentic evidence;
+        // no provider may substitute for it.
+        if ($phase===null&&!is_file(dirname(__DIR__).'/private/course-change-evidence/'.hash('sha256',$key).'.json')) return;
         IntranetCourseChangePreparationEvidence::withApproval($request,
             function(Closure $read)use($providers,$request,$key,$actor,$id,$edition,$amounts,$d,$dni,$phase):void {
                 $approval=function(mysqli $web,int $origin,string $who,array $target)use($read,$request,$key,$actor,$id,$edition,$amounts,$d):array {
@@ -493,8 +539,13 @@ final class IntranetCourseChangeCommand
                         &&($a['source_idpag']??null)===(int)$request['source_idpag']
                         &&($a['paid_cents']??null)===$amounts['paid']
                         &&($a['source_price_cents']??null)===$d['expected'][2]
-                        &&($a['destination_price_cents']??null)===$amounts['price']
+                        &&($a['destination_price_cents']??null)===$amounts['price']+$amounts['fee']
                         &&($a['destination_notes']??null)===$d['notes']);
+                    if ($amounts['fee']>0) {
+                        self::check(($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT'
+                            &&($a['fee_prior_cents']??null)===$amounts['fee_prior']
+                            &&($a['fee_increment_cents']??null)===$amounts['fee_increment']);
+                    } else self::check(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a));
                     return $a;
                 };
                 $prep=new IntranetPaidCourseChangePreparation();

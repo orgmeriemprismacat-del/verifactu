@@ -117,4 +117,15 @@ $reject(fn()=>Closure::assertJob(array_replace($manualApproval,['requires_invoic
 $missing=$manualApproval;unset($missing['fiscal_plan']);
 $reject(fn()=>Closure::assertJob($missing,$manualJob));
 $reject(fn()=>Closure::assertJob($manualApproval,$job));
+$feeApproval=$manualApproval;
+$feeApproval['amounts']=['paid'=>5000,'price'=>4000,'fee'=>1000,'fee_prior'=>500,
+    'fee_increment'=>500,'due'=>0,'refund'=>0,'treatment'=>''];
+$feePrep=$manualPrep;$feePrep['scope']['destination_price_cents']=5000;
+$feePrep['scope']['fee_prior_cents']=500;$feePrep['scope']['fee_increment_cents']=500;
+$feeJob=$manualJob;$feeJob['paid_preparation']=json_encode($feePrep,JSON_THROW_ON_ERROR);
+$feeJob['request_hash']=Binding::digest($feePrep['scope']);
+$feeApproval['academic']['preparation_request_hash']=$feeJob['request_hash'];
+if (Closure::assertJob($feeApproval,$feeJob)!==$feePrep['scope']) throw new RuntimeException('Fee scope differs');
+$check();$reject(fn()=>Closure::assertJob($feeApproval,$manualJob));
+$bad=$feeApproval;$bad['amounts']['fee_prior']=499;$reject(fn()=>Closure::assertJob($bad,$feeJob));
 echo "PASS $n academic closure assertions\n";

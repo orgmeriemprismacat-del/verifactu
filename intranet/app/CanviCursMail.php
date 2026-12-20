@@ -165,7 +165,7 @@ final class CanviCursMail
                 throw new DomainException('REVIEW: missing approved recipient');
         }
         return self::preparar($context['event'],$v['fields'],$context['source_state'],$end,$at,$v['send_student'],
-            $v['kind'],$a['price'],$a['fee'],$a['paid'],$a['treatment'],$a['refund'],$pay,$a['destination_paid']);
+            $v['kind'],$a['price'],$a['fee'],$a['paid'],$a['treatment'],$a['refund'],$pay,$a['destination_paid'],$a['fee_prior']??0);
     }
 
     /** Validate the non-PII handoff without inferring authorization from it. */
@@ -193,7 +193,12 @@ final class CanviCursMail
         }
         $price=$c['price_cents'];$fee=$c['fee_cents'];$paid=$c['original_paid_cents'];
         $destination_paid=$c['destination_paid_cents'];$reserved=$c['reserved_at_origin_cents'];
-        $refund=$c['refund_cents'];$treatment=$c['treatment']??null;$surplus=$paid-$price;
+        $refund=$c['refund_cents'];$treatment=$c['treatment']??null;$surplus=$paid-$price-$fee;
+        $prior=$c['fee_prior_cents']??0;$increment=$c['fee_increment_cents']??0;
+        $feesValid=$fee===0
+            ?!array_key_exists('fee_prior_cents',$c)&&!array_key_exists('fee_increment_cents',$c)
+            :(!$unpaid&&is_int($prior)&&$prior>=0&&is_int($increment)&&$increment>=0
+                &&$prior+$increment===$fee&&$surplus>=0&&$destination_paid===$price+$fee&&$reserved===$surplus);
         $valid=match($treatment) {
             ''=>$surplus<=0&&$refund===0&&$reserved===0,
             'reserva'=>$surplus>0&&$refund===0&&$reserved===0,
@@ -203,11 +208,11 @@ final class CanviCursMail
             default=>false,
         };
         $case=$c['surplus_case_id']??null;
-        if (!$valid||$fee!==0||$price<=0||($unpaid?($paid!==0||$destination_paid!==0||$reserved!==0||$refund!==0||$treatment!==''):($paid<=0||$destination_paid<=0))
+        if (!$valid||!$feesValid||$price<=0||($unpaid?($paid!==0||$destination_paid!==0||$reserved!==0||$refund!==0||$treatment!==''):($paid<=0||$destination_paid<=0))
             ||$destination_paid+$reserved!==$paid||!array_key_exists('surplus_case_id',$c)
             ||($reserved===0?$case!==null:(!is_string($case)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$case))))
             throw new DomainException('REVIEW: notice payment partition differs');
-        return compact('price','fee','paid','destination_paid','treatment','refund');
+        return compact('price','fee','paid','destination_paid','treatment','refund')+($fee===0?[]:['fee_prior'=>$prior]);
     }
 
     public static function encuar(array $jobs, callable $queue): void

@@ -395,7 +395,8 @@ final class TransitionalEnrollmentFundTransferGuard
             TransitionalCourseChangeFunds::assertScopedSurplusAttribution($p,$source);
             return $source;
         });
-        self::assertIssuedInvoicePair($db,$proposal,$p['invoice_destination_coverage']);
+        self::assertIssuedInvoicePair($db,$proposal,$p['invoice_destination_coverage'],$approval,
+            TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$origin)['price_cents']);
         $sp='fund1986_scope_'.bin2hex(random_bytes(8));self::sql($db,'SAVEPOINT '.$sp);
         try {
             foreach ($contract['children'] as $childKey=>$child) {
@@ -422,9 +423,11 @@ final class TransitionalEnrollmentFundTransferGuard
     /** Existing issued SIF documents with exact enrollment lines, not newly
      * inferred/issued invoices. The signed scope remains the fiscal owner's
      * authorization; this check does not decide a rectification. */
-    private static function assertIssuedInvoicePair(PDO $db,array $proposal,array $coverage):void
+    private static function assertIssuedInvoicePair(PDO $db,array $proposal,array $coverage,array $approval,int $originalPrice):void
     {
         $m=$proposal['manifest'];$repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        $fees=TransitionalCourseChangeFiscalResolution::feePlan($approval);
+        TransitionalCourseChangeFiscalResolution::assertFeePairLocked($db,$approval,$originalPrice);
         foreach (['source_invoice'=>'source_enrollment_id','destination_invoice'=>'target_enrollment_id'] as $field=>$id) {
             $q=$db->prepare('SELECT ESTAT_FACTURA,NUM_VISIBLE,DATA_EMISSIO,EMESA_ABANS_COBRAMENT,TIPUS_FACTURA,TIPUS_SERIE
                 FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
@@ -447,6 +450,9 @@ final class TransitionalEnrollmentFundTransferGuard
                         throw new \DomainException('REVIEW: replacement receipt invoice is rectified');
                 }
             }
+            // The UC071-only reader above verified the two exact issued
+            // components when fees exist. No shared repository rule changes.
+            if ($fees!==null&&($field==='destination_invoice'||$fees['prior']>0)) continue;
             $line=$repo->findNetInvoiceLineForInscription($db,$m[$field],$m[$id]);
             if ((int)($line['ID']??0)<1||($field==='destination_invoice'
                 &&self::cents($line['TOTAL']??'')!==$coverage['destination_line_cents']))

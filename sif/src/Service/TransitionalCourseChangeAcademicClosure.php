@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use PDO;
+
+require_once __DIR__.'/TransitionalCourseChangeFiscalResolution.php';
 use Prisma\Sif\Repository\CourseChangeRepository;
 use Prisma\Sif\Domain\UuidGenerator;
 
@@ -154,7 +156,7 @@ final class TransitionalCourseChangeAcademicClosure
 
     private static function destinationFractionation(PDO $web,array $a,array $projection,bool $replay):void
     {
-        $dest=$a['destination'];$idpag=$a['baseline'][$dest]['idpag'];$price=$a['amounts']['price'];
+        $dest=$a['destination'];$idpag=$a['baseline'][$dest]['idpag'];$price=$a['amounts']['price']+($a['amounts']['fee']??0);
         $matches=array_values(array_filter($projection['rows']??[],
             static fn(array $r):bool=>($r['enrollment_id']??null)===$dest));
         if (count($matches)!==1||($matches[0]['idpag']??null)!==$idpag
@@ -234,7 +236,8 @@ final class TransitionalCourseChangeAcademicClosure
             'operation_key'=>$a['operation_key'],'fiscal_evidence_ref'=>$a['fiscal_evidence_ref']??null,
             'source_edition'=>$a['source_edition'],'target_edition'=>$a['target_edition'],
             'source_idpag'=>$a['baseline'][$origin]['idpag'],
-            'paid_cents'=>$a['amounts']['paid']??null,'destination_price_cents'=>$a['amounts']['price']??null,
+             'paid_cents'=>$a['amounts']['paid']??null,'destination_price_cents'=>is_int($a['amounts']['price']??null)
+                ?$a['amounts']['price']+($a['amounts']['fee']??0):null,
         ];
         if (($a['requires_invoice_scope']??null)===true) $expected['requires_invoice_scope']=true;
         if (array_key_exists('fiscal_plan',$a)) {
@@ -242,6 +245,10 @@ final class TransitionalCourseChangeAcademicClosure
                 ||($a['fiscal_resolved']??null)!==true)
                 throw new \DomainException('REVIEW: manual fiscal preparation has not been resolved');
             $expected['fiscal_plan']='MANUAL_REPLACEMENT';
+        }
+        $fees=TransitionalCourseChangeFiscalResolution::feePlan($a);
+        if ($fees!==null) {
+            $expected['fee_prior_cents']=$fees['prior'];$expected['fee_increment_cents']=$fees['increment'];
         }
         if (array_key_exists('source_fraction_sha256',$a)) {
             if (!is_string($a['source_fraction_sha256'])||!preg_match('/^[a-f0-9]{64}$/D',$a['source_fraction_sha256']))

@@ -68,4 +68,12 @@ $after['destination_paid']='110.00';
 $check(Command::completionProjection($after,11,101,12,102)['destination_excess_cents']===1000);
 foreach (['origin_state'=>'1','destination_idpag'=>'999','destination_price'=>'100.001','destination_paid'=>'-1.00'] as $k=>$v)
     $check(Command::completionProjection(array_replace($completed,[$k=>$v]),11,101,12,102)===null);
+$reviewed=['price'=>8000,'fee'=>2000,'fee_prior'=>1000,'fee_increment'=>1000,
+    'paid'=>10000,'due'=>0,'refund'=>0,'treatment'=>'','destination_paid'=>10000,
+    'reserved_at_origin'=>0,'kept_at_destination'=>0,'pending'=>0,'excess'=>0,'adjustment'=>0];
+$scope=['fee_prior_cents'=>1000,'fee_increment_cents'=>1000,'destination_price_cents'=>10000];
+$check(Command::completionFees($result,$reviewed,$scope)===['course_price_cents'=>8000,
+    'fee_prior_cents'=>1000,'fee_increment_cents'=>1000]);
+$check(Command::completionFees(array_replace($result,['destination_price_cents'=>11000]),$reviewed,$scope)===[]);
+$bad=$scope;$bad['fee_increment_cents']=999;$reject(fn()=>Command::completionFees($result,$reviewed,$bad));
 echo "PASS $n command and preparation evidence assertions\n";

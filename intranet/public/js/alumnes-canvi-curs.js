@@ -255,6 +255,14 @@
                         ['A pagar al destí',money(state.destination_price_cents),'price'],
                         ['Pagat al destí',money(state.destination_paid_cents),'paid'],
                         ['Pendent al destí',money(state.destination_pending_cents),'due']]);
+                    if([state.course_price_cents,state.fee_prior_cents,state.fee_increment_cents].every(Number.isSafeInteger)
+                       &&state.fee_prior_cents>=0&&state.fee_increment_cents>=0&&state.fee_prior_cents+state.fee_increment_cents>0
+                       &&state.course_price_cents+state.fee_prior_cents+state.fee_increment_cents===state.destination_price_cents) {
+                        row(outcome,'Preu del curs',money(state.course_price_cents));
+                        row(outcome,'Despeses de gestió anteriors',money(state.fee_prior_cents));
+                        row(outcome,'Noves despeses de gestió',money(state.fee_increment_cents));
+                        row(outcome,'Despeses de gestió acumulades',money(state.fee_prior_cents+state.fee_increment_cents));
+                    }
                     if(state.destination_excess_cents>0)row(outcome,'Excés vinculat al destí',money(state.destination_excess_cents));
                     if(state.origin_paid_cents>0)outcome.append(E('p','','Consulta Gestió de devolucions per verificar l’estat de qualsevol devolució vinculada a l’origen.'));
                 } else from.append(E('p','','No s’han pogut recuperar els imports WEB actuals. Actualitza Consulta alumne.'));

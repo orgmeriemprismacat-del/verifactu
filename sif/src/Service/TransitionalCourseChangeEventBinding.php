@@ -105,6 +105,8 @@ final class TransitionalCourseChangeEventBinding
             // transitional decision, not a second definitive fiscal effect.
             $manual=TransitionalCourseChangeFiscalResolution::envelope($approval);
             if ($manual!==null) $decision['manual_fiscal_resolution']=$manual;
+            $fees=TransitionalCourseChangeFiscalResolution::feePlan($approval);
+            if ($fees!==null) $decision['management_fee_breakdown']=$fees;
             $created=$repo->createOrReuse($sif,[
                 'idempotency_key'=>$key,'source_enrollment_id'=>$origin,'parent_uuid_event'=>$parent['UUID_EVENT']??null,
                 'source_course'=>$sourceCourse,'target_course'=>$targetCourse,'preview_fingerprint'=>$digest,
@@ -197,7 +199,7 @@ final class TransitionalCourseChangeEventBinding
                 || ($beforeEffect && $row['payment_cents']!==$approval['baseline'][$id]['before_cents'])
                 || ($id===$origin && ($row['price_cents']!==$scope['source_price_cents']
                     || !in_array($row['state'],$closedOrigin?['C']:['0','1'],true)))
-                || ($id===$destination && ($row['state']!=='0'||$row['price_cents']!==$approval['amounts']['price'])))
+                || ($id===$destination && ($row['state']!=='0'||$row['price_cents']!==($approval['amounts']['price']+($approval['amounts']['fee']??0)))))
                 throw new \DomainException('REVIEW: staged WEB enrollment differs');
             $q=$web->prepare('SELECT ID,IDPAG,ANY,MES,CURS,DNI,Grup,usuari,PERENNE,`INSC CURS` AS state,
                 DATA_BAIXA,QUI_BAIXA,MOTIU_BAIXA,CERTIFICAT,FRACCIONAT,FRACCIO FROM inscripcions WHERE ID=? FOR UPDATE');
@@ -221,7 +223,7 @@ final class TransitionalCourseChangeEventBinding
                 // matches the original approved money partition, not a new
                 // collection. No historical invoice/method is copied.
                 $expected=$closedOrigin?TransitionalCourseChangeAcademicClosure::fractionFlag(
-                    $approval['amounts']['price'],array_sum($approval['parts'])):'0';
+                    $approval['amounts']['price']+($approval['amounts']['fee']??0),array_sum($approval['parts'])):'0';
                 if ((string)$rows[0]['FRACCIO']!=='0'||(string)$rows[0]['FRACCIONAT']!==$expected)
                     throw new \DomainException('REVIEW: destination fractional terms changed');
             }
@@ -263,6 +265,12 @@ final class TransitionalCourseChangeEventBinding
         if (is_array($stored)) ksort($stored,SORT_STRING);
         if ($stored!==$manual||($manual===null&&array_key_exists('manual_fiscal_resolution',$decision)))
             throw new \DomainException('REVIEW: durable manual fiscal references differ');
+        $fees=TransitionalCourseChangeFiscalResolution::feePlan($approval);
+        $storedFees=$decision['management_fee_breakdown']??null;
+        if ($fees!==null) ksort($fees,SORT_STRING);
+        if (is_array($storedFees)) ksort($storedFees,SORT_STRING);
+        if ($storedFees!==$fees||($fees===null&&array_key_exists('management_fee_breakdown',$decision)))
+            throw new \DomainException('REVIEW: durable management fee breakdown differs');
     }
 
     /** Only an already independently approved no-effect decision enters this

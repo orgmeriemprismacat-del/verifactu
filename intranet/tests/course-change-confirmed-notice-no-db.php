@@ -28,4 +28,14 @@ foreach (['schema'=>'PREVIEW','event'=>'bad','source_state'=>'C','approval_sha25
 $v=$c;unset($v['surplus_case_id']);$reject($v);
 $v=array_replace($c,['treatment'=>'','original_paid_cents'=>3000,'destination_paid_cents'=>3000,
     'reserved_at_origin_cents'=>0,'refund_cents'=>0]);$reject($v);
+$fee=array_replace($c,['price_cents'=>4000,'fee_cents'=>1000,
+    'fee_prior_cents'=>500,'fee_increment_cents'=>500,'destination_paid_cents'=>5000,
+    'reserved_at_origin_cents'=>0,'refund_cents'=>0,'treatment'=>'','surplus_case_id'=>null]);
+$check(CanviCursMail::confirmedAmounts($fee)===['price'=>4000,'fee'=>1000,'paid'=>5000,
+    'destination_paid'=>5000,'treatment'=>'','refund'=>0,'fee_prior'=>500]);
+$refund=array_replace($fee,['original_paid_cents'=>6000,'reserved_at_origin_cents'=>1000,
+    'refund_cents'=>1000,'treatment'=>'devolucio-total','surplus_case_id'=>$case]);
+$check(CanviCursMail::confirmedAmounts($refund)['fee_prior']===500);
+foreach (['fee_increment_cents'=>499,'fee_prior_cents'=>-1,'original_paid_cents'=>4999,
+    'destination_paid_cents'=>4999] as $k=>$v) $reject(array_replace($fee,[$k=>$v]));
 echo "PASS $n confirmed course-change notice assertions\n";

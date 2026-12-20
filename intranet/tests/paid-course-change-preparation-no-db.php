@@ -97,4 +97,13 @@ $manualJob=$job;$manualJob['request_hash']=Prep::digest($manual);
 $manualJob['paid_preparation']=json_encode(['reserved_idpag'=>102,'scope'=>$manual],JSON_THROW_ON_ERROR);
 Prep::assertPrepared($manualJob,$manual,$snapshot);$check(true);
 $reject(fn()=>Prep::assertPrepared($manualJob,$scope,$snapshot));
+$feePrep=array_replace($planned,['source_price_cents'=>5000,'paid_cents'=>5000,
+    'destination_price_cents'=>5000,'fee_prior_cents'=>500,'fee_increment_cents'=>500]);
+$feeScope=Prep::scope($feePrep,'secretaria',11,$edition);
+$check($feeScope['fee_prior_cents']===500&&$feeScope['fee_increment_cents']===500
+    &&$feeScope['destination_price_cents']===5000);
+foreach (['paid_cents'=>4999,'fee_prior_cents'=>-1,'fee_increment_cents'=>4500] as $k=>$v) {
+    $bad=$feePrep;$bad[$k]=$v;$reject(fn()=>Prep::scope($bad,'secretaria',11,$edition));
+}
+$bad=$feePrep;unset($bad['fee_increment_cents']);$reject(fn()=>Prep::scope($bad,'secretaria',11,$edition));
 echo "PASS $n paid preparation assertions\n";
