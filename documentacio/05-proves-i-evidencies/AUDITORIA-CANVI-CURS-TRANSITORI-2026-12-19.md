@@ -342,3 +342,20 @@ Per emetre nova F1, el repositori UC023 verifica totes les factures prèvies: no
 ### Reconciliació amb main avançat durant la sessió — 23f7541f
 
 MAIN incorpora #2206 i les decisions d'identitat acadèmica/Consulta alumne. Es preserven íntegrament les aportacions noves en els sis fitxers coincidents, mitjançant reconciliació de contingut amb tres versions, sense merge ni force-push. Úniques diferències de codi respecte a MAIN en aquests fitxers: clients i acció privada UC071 (inclosa en el router juntament amb totes les noves accions d'identitat), delegació al lector propi, callback del modal dedicat i IDPAG de cobertura UC071. Inventari: noves files i AL-020 de MAIN intactes, addenda pròpia #2205. Node sintaxi de JS general reconciliat PASS; PHP i integració UI/HTTP NV. Cap modificació de les funcions generals d'identitat/Consulta alumne de #2206.
+
+### 20/12/2026 — Delimitació funcional: anul·lacions, despeses i fiscalitat V9
+
+Aclariment de Meriem: l'anul·lació massiva de cursos correspon a Estat de cursos (CUR-010), no a Consulta alumne / UC071. La cancel·lació del curs, l'execució massiva, l'alta de reserves i els avisos d'anul·lació no són requisits de finalització del canvi ordinari. Si després Secretaria decideix canviar una matrícula ja anul·lada, és un handoff explícit des de l'expedient X i la seva pròpia reserva FAC044, mantenint titularitat i traçabilitat; no és un saldo disponible ni una segona anul·lació. Cap implementació nova de CUR-010 dins aquesta PR.
+
+Despeses de gestió: la tarifa original es determina per les hores del curs d'origen i la fila vigent de `params` (`PARAM='despeses-gestio'`, `TIPUS=hores`, `DATAI/DATAF`); `IntranetTransitionalCourseChangePricing` ja ho respecta. V9 i `IntranetCourseChangePreview::amounts` separen preu, despesa i diferència i admeten ajust manual. Cal mantenir la tarifa actualitzable i l'import aplicat històric, separat del preu i vinculat al canvi. Exemple: preu 10000, despesa 1500, pagat 8000, pendent 3500 cèntims. No modificar retrospectivament despeses anteriors. No activar el cas traient simplement el guard fee=0: `IntranetCourseChangeCommand`, `IntranetEqualPriceCourseChange`, `TransitionalCourseChangeFunds` i la preparació/tancament actuals encara no admeten l'efecte complet amb fee. WEB A_PAGAR històric agrega l'import; aquesta projecció sola no acredita una despesa ni el seu tractament fiscal. Cal persistir la composició i reutilitzar els propietaris de factures i cobertura sense convertir el recàrrec en un altre cobrament o saldo. Pendent concretar si «incrementar» significa només actualitzar tarifa/ajust manual o també acumular despeses de canvis successius.
+
+| Cas V9 | Efecte previst | Estat candidat |
+| --- | --- | --- |
+| Sense factura ni cobrament | Cap document nou pel canvi; facturar el cobrament futur quan pertoqui | Subset sense despesa implementat, QA NV |
+| Mateix import i concepte vàlid | Conservar document | Àmbit verificat, QA NV |
+| Factura prèvia 10000, destí 12000 | Rectificar -10000 i emetre document per 12000 | Nova emissió/rectificació no connectada |
+| Cobertura de cobrament 6000, nou import 12000 | Rectificar la cobertura afectada; nova cobertura de diners aplicats, facturar pendent conforme es cobri | Reutilització de documents ja emesos i cobrament posterior candidat; nova rectificació no connectada |
+| Document històric amb curs/edició afectats | Rectificar i reemetre si el concepte anterior ja no és vàlid | No connectat |
+| Total igual però composició de preu/despesa/descompte diferent | Verificar documents i conceptes, no assumir que coincideixen pel total | REVIEW |
+
+Aquestes són les regles del prototip V9, no una política fiscal nova. No canviar el criteri fiscal vigent de les despeses sense contracte autoritzat del propietari; l'antic constructor de factura amb una sola línia no acredita una línia separada. No modificar internament el motor de diners, FAC044/V5, ni Consulta alumne general. Aquest annex és només aclariment d'abast i diagnòstic, no acredita implementació de les despeses ni de nova emissió. DRAFT / NO GO, sense flags, desplegament, migracions o merge.
