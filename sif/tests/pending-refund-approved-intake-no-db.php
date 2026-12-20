@@ -57,6 +57,33 @@ $intake->assertSource($source);
 reject(fn()=>$intake->assertSource(array_replace($source,['price_cents'=>6501])));
 reject(fn()=>$intake->assertSource(array_replace($source,['idpag'=>74])));
 reject(fn()=>Intake::fromPair($valid,$id,'different'));
+// V1 is still bound to the named actor. V2 facts may be used by one of
+// the current route editors with a signed economic manage concession.
+reject(fn()=>Intake::forPublication($valid,$id,null));
+$sharedApproval=$approval;
+unset($sharedApproval['actor_id']);
+$sharedApproval['grants'][]=['actor_id'=>'second','manage'=>true,'decide'=>true];
+$sharedApproval['grants'][]=['actor_id'=>'decider','manage'=>false,'decide'=>true];
+$sharedRequest=array_replace($request,['schema'=>'FAC044_DIRECT_SOURCE_V2','approval'=>$sharedApproval]);
+$shared=$pair($sharedRequest,[$lot=>$receipt]);
+$firstActor=Intake::fromPair($shared,$id,$actor)->request();
+$secondActor=Intake::fromPair($shared,$id,'second')->request();
+check($firstActor['actor_id']===$actor && $secondActor['actor_id']==='second');
+check($firstActor['_source_attestation']===$secondActor['_source_attestation']);
+$normal=Prisma\Sif\Service\PendingRefundDirectRequest::normalize(...);
+check($normal($firstActor,42,$pay,$actor)===$normal($secondActor,42,$pay,'second'));
+check(Intake::forPublication($shared,$id,null)->request()['actor_id']===$actor);
+reject(fn()=>Intake::fromPair($shared,$id,'decider'));
+reject(fn()=>Intake::fromPair($shared,$id,'different'));
+reject(fn()=>Intake::fromPair($shared,$id,''));
+reject(fn()=>Intake::fromPair($pair(array_replace($sharedRequest,
+    ['approval'=>$sharedApproval+['actor_id'=>$actor]]),[$lot=>$receipt]),$id,$actor));
+reject(fn()=>Intake::fromPair($pair(array_replace($sharedRequest,
+    ['schema'=>'UNSUPPORTED']),[$lot=>$receipt]),$id,$actor));
+reject(fn()=>Intake::forPublication($pair(array_replace($sharedRequest,
+    ['approval'=>array_replace($sharedApproval,['grants'=>[['actor_id'=>'decider','manage'=>false,'decide'=>true]]])]),
+    [$lot=>$receipt]),$id,null));
+
 reject(fn()=>Intake::fromPair($valid,$lot,$actor));
 reject(fn()=>Intake::fromPair(array_replace($valid,['request'=>$valid['request'].' ']),$id,$actor));
 reject(fn()=>Intake::fromPair($pair($request,[$lot=>$receipt],['request_sha256'=>str_repeat('a',64)]),$id,$actor));
@@ -95,6 +122,7 @@ try {
     reject(fn()=>$publish->publish($id,$actor,$renewed));
     reject(fn()=>$publish->publish($id,$actor,$renewed,str_repeat('0',64)));
     check($publish->publish($id,$actor,$renewed,$digest)['sha256']===$newDigest);
+    reject(fn()=>$publish->publish($id,null,json_encode($shared,JSON_THROW_ON_ERROR),$newDigest));
     $changed=$pair(array_replace($request,['approval'=>array_replace($approval,['intent'=>'DECIDE_LATER'])]),[$lot=>$receipt]);
     reject(fn()=>$publish->publish($id,$actor,json_encode($changed,JSON_THROW_ON_ERROR),$newDigest));
     reject(fn()=>$publish->withdraw($id,$digest));
@@ -102,6 +130,18 @@ try {
     check($publish->withdraw($id,$newDigest)['reused']===true);
     reject(fn()=>$publish->publish($id,$actor,$bytes,hash_file('sha256',$dir.'/'.$id.'.json')));
     check(is_file($dir.'/'.$id.'.lock'));
+    // A brand new source can be published without preassigning a person,
+    // and renewal cannot change the approved evidence/grant contract.
+    $sharedId='66666666-6666-4666-8666-666666666666';
+    $fresh=array_replace($sharedRequest,['approval'=>array_replace($sharedApproval,['request_id'=>$sharedId])]);
+    $sharedBytes=json_encode($pair($fresh,[$lot=>$receipt]),JSON_THROW_ON_ERROR);
+    $sharedDigest=$publish->publish($sharedId,null,$sharedBytes)['sha256'];
+    check($publish->publish($sharedId,null,$sharedBytes)['reused']===true);
+    $renewedShared=json_encode($pair(array_replace($fresh,['expires'=>$now+302]),[$lot=>$receipt]),JSON_THROW_ON_ERROR);
+    check(!$publish->publish($sharedId,null,$renewedShared,$sharedDigest)['reused']);
+    $changedGrant=array_replace($fresh,['approval'=>array_replace($fresh['approval'],['grants'=>[$sharedApproval['grants'][0]]])]);
+    reject(fn()=>$publish->publish($sharedId,null,json_encode($pair($changedGrant,[$lot=>$receipt]),JSON_THROW_ON_ERROR),
+        hash('sha256',$renewedShared)));
     putenv('SIF_PENDING_REFUNDS_DIRECT_PUBLISH_DEV=0');
     reject(fn()=>$publish->publish($id,$actor,$bytes));
 } finally {

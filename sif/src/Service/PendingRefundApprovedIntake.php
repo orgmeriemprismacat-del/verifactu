@@ -6,9 +6,10 @@ namespace Prisma\Sif\Service;
 use PDO;
 
 /** Direct FAC044 intake from two independent source attestations.
- * The request publisher is responsible for current human approval via
- * Apartats i rols. The two keys attest commercial facts and receipt
- * provenance; they do not represent two human approvals or assign roles.
+ * The two keys attest commercial facts and receipt provenance; they do
+ * not represent two human approvals or assign route permissions. The
+ * current operator is authenticated and authorized via Apartats i rols.
+ * V1 remains actor-bound; V2 is a shared source for authorized case editors.
  * No document/upload field from INTRA can supply either attestation.
  */
 final class PendingRefundApprovedIntake
@@ -48,8 +49,21 @@ final class PendingRefundApprovedIntake
     /** Exact payload scope, independent signature and distinct keys. */
     public static function fromPair(array $pair,string $id,string $actor):self
     {
+        self::guard(trim($actor)!=='');
+        return self::parse($pair,$id,$actor);
+    }
+
+    /** Technical publication can validate an unassigned V2 source without
+     * appointing an operator. This is not a route or approval assertion. */
+    public static function forPublication(array $pair,string $id,?string $actor):self
+    {
+        return self::parse($pair,$id,$actor);
+    }
+
+    private static function parse(array $pair,string $id,?string $actor):self
+    {
         self::guard(getenv('SIF_ENV')==='development' && extension_loaded('openssl')
-            && CourseReceiptOwnershipJournal::uuid($id) && trim($actor)!=='' && count($pair)===4);
+            && CourseReceiptOwnershipJournal::uuid($id) && count($pair)===4);
         foreach (['request','request_signature','ownership','ownership_signature'] as $field)
             self::guard(is_string($pair[$field]??null));
         [$commercial,$n]=self::key('REQUEST');
@@ -61,9 +75,32 @@ final class PendingRefundApprovedIntake
         $proof=$request['protection']??null;$receipts=$ownership['receipts']??null;
         self::guard(is_array($a) && is_array($source) && is_array($proof) && is_array($receipts)
             && count($receipts)>0 && count($receipts)<=200
-            && ($a['request_id']??null)===$id && ($a['actor_id']??null)===$actor
+            && ($a['request_id']??null)===$id
             && ($ownership['request_sha256']??null)===hash('sha256',$pair['request'])
             && is_int($a['enrollment_id']??null) && is_string($a['uuid_payment']??null));
+        $schema=$request['schema']??'FAC044_DIRECT_SOURCE_V1';
+        self::guard(in_array($schema,['FAC044_DIRECT_SOURCE_V1','FAC044_DIRECT_SOURCE_V2'],true));
+        if ($schema==='FAC044_DIRECT_SOURCE_V2') {
+            // The evidence owner attests the facts and finite economic grant
+            // set. The sole human operator is selected by the current signed
+            // route identity, never from the browser or a preassigned signer.
+            self::guard(!array_key_exists('actor_id',$a) && is_array($a['grants']??null));
+            if ($actor===null) {
+                foreach ($a['grants'] as $grant) {
+                    if (is_array($grant) && ($grant['manage']??null)===true
+                        && is_string($grant['actor_id']??null) && trim($grant['actor_id'])!=='') {
+                        $actor=$grant['actor_id'];break;
+                    }
+                }
+            }
+            self::guard(is_string($actor) && trim($actor)!=='');
+            $a['actor_id']=$actor;
+        } else {
+            // No reinterpretation of older actor-specific signatures.
+            self::guard(is_string($actor) && trim($actor)!=='' && ($a['actor_id']??null)===$actor);
+        }
+        // Includes exact manage concession for this actor; route READ+WRITE
+        // is separately verified by the authenticated runtime on each action.
         PendingRefundDirectRequest::normalize($a,$a['enrollment_id'],$a['uuid_payment'],$actor);
         self::guard(($source['enrollment_id']??null)===$a['enrollment_id']
             && is_int($source['idpag']??null) && $source['idpag']>0

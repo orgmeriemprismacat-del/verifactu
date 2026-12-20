@@ -47,7 +47,8 @@ try {
     $retention=$write && getenv('INTRA_PENDING_REFUNDS_RETENTION_DEV')==='1';
     $reconcile=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
         && getenv('SIF_REFUND_REGISTRATION_UI_ENABLED')==='1';
-    $direct=$reconcile && getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1';
+    // Creating a pending case is not registering an effective UC028 return.
+    $direct=$write && getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1';
     $recover=$reconcile && getenv('INTRA_PENDING_REFUNDS_RECOVERY_DEV')==='1';
     $register=$reconcile && getenv('INTRA_PENDING_REFUNDS_REGISTER_DEV')==='1';
     $intake=$write && RefundRegistrationClient::canImportEvidence($actor);
@@ -140,13 +141,27 @@ try {
             http_response_code(204);
             exit;
         }
-        if (($cmd['action']??null)==='create_direct_request') {
+        if (in_array($cmd['action']??null,['preview_direct_request','create_direct_request'],true)) {
             if (!$direct || count($cmd)!==2 || !is_string($cmd['request_id']??null)
                 || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['request_id']))
                 throw new RuntimeException('Unavailable',403);
             $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),
-                ['action'=>'create_direct_request','request_id'=>$cmd['request_id'],'name'=>$name]);
+                ['action'=>$cmd['action'],'request_id'=>$cmd['request_id'],'name'=>$name]);
+            if ($cmd['action']==='preview_direct_request' && ($result['status']??null)==='READY_FOR_REVIEW') {
+                $preview=$result['preview']??null;
+                if (!is_array($preview) || !in_array($preview['kind']??null,['EXCESS','DUPLICATE'],true)
+                    || !is_int($preview['cents']??null) || $preview['cents']<1 || $preview['cents']>999999999999
+                    || !is_string($preview['student']??null) || !is_string($preview['course']??null)
+                    || !is_string($preview['payment']??null)
+                    || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$preview['payment']))
+                    throw new RuntimeException('Invalid intake preview',503);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['status'=>'READY_FOR_REVIEW','preview'=>array_intersect_key($preview,
+                    array_flip(['kind','cents','student','course','payment']))],JSON_THROW_ON_ERROR);
+                exit;
+            }
             if (!in_array($result['status']??null,['REVIEW_EXISTING','INCORPORATED'],true)
+                || ($cmd['action']==='preview_direct_request' && $result['status']!=='REVIEW_EXISTING')
                 || !is_string($result['case_id']??null)
                 || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$result['case_id']))
                 throw new RuntimeException('Invalid intake result',503);

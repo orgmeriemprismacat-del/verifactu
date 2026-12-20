@@ -35,9 +35,9 @@ html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-
 html=html.replace(/data-invoices="[^"]*"/,'data-invoices="1"').replace(/data-csrf="[^"]*"/,'data-csrf="'+'a'.repeat(64)+'"');
 html=html.replace(/data-intake="[^"]*"/,'data-intake="1"');
 html=html.replace(/data-register="[^"]*"/,'data-register="1"');
-html=html.replace(/data-direct="[^"]*"/,'data-direct="'+(process.env.FAC044_RECOVERY_FIXTURE==='1'?'1':'0')+'"');
+html=html.replace(/data-direct="[^"]*"/,'data-direct="'+(process.env.FAC044_RECOVERY_FIXTURE==='1'||process.env.FAC044_DIRECT_CREATE_FIXTURE==='1'?'1':'0')+'"');
 html=html.replace(/data-recovery="[^"]*"/,'data-recovery="'+(process.env.FAC044_RECOVERY_FIXTURE==='1'?'1':'0')+'"');
-html=html.replace(/data-reconcile="[^"]*"/,'data-reconcile="1"');
+html=html.replace(/data-reconcile="[^"]*"/,'data-reconcile="'+(process.env.FAC044_DIRECT_CREATE_FIXTURE==='1'?'0':'1')+'"');
 const test=async()=>{
  const el=id=>document.getElementById(id);
  function check(ok){if(!ok)throw Error('FAC-044 assertion failed');}
@@ -205,6 +205,7 @@ const test=async()=>{
  document.title='PASS FAC-044';console.error(document.title);
 };
 const directReviewMode=process.env.FAC044_DIRECT_REVIEW_FIXTURE==='1';
+const directCreateMode=process.env.FAC044_DIRECT_CREATE_FIXTURE==='1';
 const closureTest=async()=>{
  const el=id=>document.getElementById(id);
  function check(ok){if(!ok)throw Error('FAC044 closure assertion failed');}
@@ -214,17 +215,46 @@ const closureTest=async()=>{
    const submit=intake.closest('details').querySelector('button');
    intake.value='invalid';intake.oninput();check(submit.disabled);
    intake.value='11111111-1111-4111-8111-111111111111';intake.oninput();check(!submit.disabled);
-   let sent;window.fetch=async(url,options)=>{sent=options;return DIRECT_REVIEW_MODE
+   let sent;const commands=[];
+   window.fetch=async(url,options)=>{
+     sent=options;commands.push(JSON.parse(options.body));
+     return DIRECT_REVIEW_MODE
        ? {status:200,json:async()=>({status:'REVIEW_EXISTING',case_id:'11111111-1111-4111-8111-111111111111'})}
-       : {status:409};};
-   await submit.onclick();check(submit.disabled&&intake.disabled);
-   check(sent.body===JSON.stringify({action:'create_direct_request',request_id:intake.value}));
+       : commands.at(-1).action==='preview_direct_request'
+         ? {status:200,json:async()=>({status:'READY_FOR_REVIEW',preview:{kind:'EXCESS',cents:3500,
+             student:'<b>Alumna</b>',course:'Curs',payment:'22222222-2222-4222-8222-222222222222'}})}
+         : DIRECT_CREATE_MODE
+           ? {status:200,json:async()=>({status:'INCORPORATED',case_id:'11111111-1111-4111-8111-111111111111'})}
+           : {status:409};
+   };
+   await submit.onclick();
+   check(sent.body===JSON.stringify({action:'preview_direct_request',request_id:intake.value}));
    check(sent.headers['X-CSRF-Token']==='a'.repeat(64));
    if(DIRECT_REVIEW_MODE){
+     check(submit.disabled&&intake.disabled&&commands.length===1);
      const link=intake.closest('details').querySelector('a');
      check(link&&link.getAttribute('href')==='/gestio/devolucions/#cas/11111111-1111-4111-8111-111111111111');
      check(intake.closest('details').textContent.includes('ja té expedient'));
-   }else check(intake.closest('details').textContent.includes('ja existeix un expedient'));
+   }else{
+     check(!submit.disabled&&!intake.disabled&&submit.textContent==='Incorporar a devolucions');
+     check(intake.closest('details').textContent.includes('<b>Alumna</b>')&&!intake.closest('details').querySelector('b'));
+     check(intake.closest('details').textContent.includes('35,00'));
+     // Editing the ID after review invalidates it, including returning to
+     // the original ID. No implicit create on a different request.
+     intake.value='33333333-3333-4333-8333-333333333333';intake.oninput();
+     check(submit.textContent==='Revisar petició');
+     await submit.onclick();
+     check(commands.at(-1).action==='preview_direct_request');
+     await submit.onclick();
+     check(commands.at(-1).action==='create_direct_request'&&commands.length===3);
+     check(sent.body===JSON.stringify({action:'create_direct_request',request_id:intake.value}));
+     check(submit.disabled&&intake.disabled);
+     if(DIRECT_CREATE_MODE){
+       check(el('inbox').dataset.reconcile==='0');
+       check(intake.closest('details').textContent.includes('Petició incorporada'));
+       check(intake.closest('details').querySelector('a').getAttribute('href')==='/gestio/devolucions/#cas/11111111-1111-4111-8111-111111111111');
+     }else check(intake.closest('details').textContent.includes('ja existeix un expedient'));
+   }
  }
  check(el('rows').children.length===3);
  check(el('cards').children[0].textContent.includes('0,00'));
@@ -235,7 +265,7 @@ const closureTest=async()=>{
    check(el('inside').textContent.includes('No hi ha cap import pendent de retornar'));
    check(!el('value')&&!el('reviewReturn')&&!document.querySelector('[data-command]'));
    check(el('inside').textContent.includes(i===1?'Projecció WEB pendent de confirmació':'Projecció WEB pendent de revisió'));
-   el('tabs').children[2].click();check(document.querySelector('[data-proof]'));
+   el('tabs').children[2].click();check(Boolean(document.querySelector('[data-proof]'))===(el('inbox').dataset.reconcile==='1'));
    const recovery=document.querySelector('[data-recover]');
    check(Boolean(recovery)===(i!==0 && document.getElementById('inbox').dataset.recovery==='1'));
    if (recovery && i===1) {
@@ -329,4 +359,4 @@ const retentionTest=async()=>{
  check(sent.length===1);
  document.title='PASS FAC044 protected retention';
 };
-console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>const DIRECT_REVIEW_MODE='+JSON.stringify(directReviewMode)+';('+(retentionMode?retentionTest:gapMode?gapTest:closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));
+console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>const DIRECT_REVIEW_MODE='+JSON.stringify(directReviewMode)+';const DIRECT_CREATE_MODE='+JSON.stringify(directCreateMode)+';('+(retentionMode?retentionTest:gapMode?gapTest:closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));

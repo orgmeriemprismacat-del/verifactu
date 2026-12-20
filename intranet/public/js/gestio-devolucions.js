@@ -658,37 +658,59 @@ if(editable && $('inbox').dataset.direct==='1'){
     const box=document.createElement('details');
     box.className='panel';
     box.innerHTML='<summary>Incorporar petició acreditada</summary>'+
-        '<p>Per a un excés o pagament duplicat ja acreditat. Si el cobrament té un expedient, cal revisar-lo; no se’n crearà un segon.</p>'+
+        '<p>Per a un excés o pagament duplicat ja acreditat. Si el cobrament té un expedient, se’n revisarà l’original.</p>'+
         '<label>Identificador de la petició<input type="text" maxlength="36" autocomplete="off" aria-label="Identificador de la petició acreditada"></label>'+
-        '<button type="button" disabled>Incorporar a devolucions</button><p class="hint" role="status"></p>';
+        '<button type="button" disabled>Revisar petició</button><p class="hint" role="status"></p>';
     $('inbox').before(box);
     const input=box.querySelector('input'),submit=box.querySelector('button'),status=box.querySelector('p[role]');
-    const valid=()=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(input.value.trim());
-    input.oninput=()=>{submit.disabled=!valid();};
+    const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+    const valid=()=>uuid.test(input.value.trim());
+    let reviewed=null;
+    input.oninput=()=>{
+        // A different request always needs its own review, not another
+        // human approver. Nothing from this display authorizes a return.
+        reviewed=null;status.textContent='';
+        submit.textContent='Revisar petició';submit.disabled=!valid();
+    };
     submit.onclick=async()=>{
         if(!valid()||submit.disabled||directIntakeBusy||activeRequest!==null||$('modal').open)return;
+        const id=input.value.trim(),incorporate=reviewed===id;
         directIntakeBusy=true;
         submit.disabled=input.disabled=true;
         try{
             const res=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
                 headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
-                body:JSON.stringify({action:'create_direct_request',request_id:input.value.trim()})});
+                body:JSON.stringify({action:incorporate?'create_direct_request':'preview_direct_request',request_id:id})});
             if(res.status!==200)throw Error();
             const result=await res.json();
+            if(!incorporate && result.status==='READY_FOR_REVIEW'){
+                const p=result.preview;
+                if(!p||!['EXCESS','DUPLICATE'].includes(p.kind)||!Number.isSafeInteger(p.cents)||p.cents<1||
+                    typeof p.student!=='string'||typeof p.course!=='string'||!uuid.test(p.payment))throw Error();
+                status.textContent=(p.kind==='EXCESS'?'Excés':'Pagament duplicat')+' · '+p.student+' · '+p.course+
+                    ' · '+eur(p.cents)+
+                    ' · Cobrament original: '+p.payment+'. Incorporar la petició no executa cap retorn.';
+                reviewed=id;
+                submit.textContent='Incorporar a devolucions';
+                submit.disabled=input.disabled=false;
+                return;
+            }
             if(!['REVIEW_EXISTING','INCORPORATED'].includes(result.status)||
-                !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(result.case_id))throw Error();
+                (!incorporate&&result.status==='INCORPORATED')||!uuid.test(result.case_id))throw Error();
             status.textContent=result.status==='REVIEW_EXISTING'
                 ?'El cobrament ja té expedient. Consulta’l abans de prendre una nova decisió.'
                 :'Petició incorporada. Pendent de decisió econòmica.';
             const link=document.createElement('a');
             link.href='/gestio/devolucions/#cas/'+result.case_id;
             link.textContent='Obrir expedient';
-            // Explicit navigation avoids making a hash-changing action look
-            // like a new refund or opening another modal during the request.
             link.onclick=(e)=>{e.preventDefault();history.replaceState(null,'',link.href);location.reload();};
             status.append(' ',link);
         }catch{
-            status.textContent='Petició no confirmada. Actualitza la pàgina i revisa si ja existeix un expedient del cobrament. No repeteixis la petició amb un altre identificador.';
+            reviewed=null;
+            status.textContent=incorporate
+                ?'Petició no confirmada. Actualitza la pàgina i revisa si ja existeix un expedient del cobrament. No repeteixis la petició amb un altre identificador.'
+                :'No s’ha pogut revisar la petició. Comprova l’identificador o la vigència de l’acreditació.';
+            if(!incorporate){input.disabled=false;submit.disabled=!valid();}
         }finally{directIntakeBusy=false;}
     };
 }

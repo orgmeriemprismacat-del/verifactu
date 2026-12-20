@@ -214,18 +214,45 @@ final class PendingRefundRuntimeOwner
      * FLOW/ACL locks through lookup. New reservations still need the owner. */
     public static function reviewDirectRequest(PDO $sif,array $identity,string $id):?array
     {
+        return self::inspectDirectRequest($sif,$identity,$id,false);
+    }
+
+    /** Preview the independently attested facts for the current authorized
+     * operator, or the original already-visible case. Not a monetary approval. */
+    public static function previewDirectRequest(PDO $sif,array $identity,string $id):array
+    {
+        return self::inspectDirectRequest($sif,$identity,$id,true)
+            ?? throw new \LogicException('FAC044 preview unavailable');
+    }
+
+    private static function inspectDirectRequest(PDO $sif,array $identity,string $id,bool $preview):?array
+    {
         $identity=self::economicIdentity($identity);
         self::strict($sif);
         return PendingRefundApprovedIntake::withCurrent($id,$identity['actor_id'],
-            static function(PendingRefundApprovedIntake $intake,\Closure $checkpoint)use($sif,$identity):?array {
+            static function(PendingRefundApprovedIntake $intake,\Closure $checkpoint)use($sif,$identity,$preview):?array {
                 if (!$sif->beginTransaction() || !$sif->inTransaction())
                     throw new \RuntimeException('FAC044 review transaction unavailable');
                 try {
                     CourseReceiptOwnershipJournal::assertEvidenceSifConnection($sif);
-                    $case=(new PendingRefundCases($sif))->existingDirectReceiptCase($intake->request(),$identity['actor_id']);
+                    $request=$intake->request();
+                    $case=(new PendingRefundCases($sif))->existingDirectReceiptCase($request,$identity['actor_id']);
+                    if ($case!==null) {
+                        $result=['ok'=>true,'status'=>'REVIEW_EXISTING','case_id'=>$case];
+                    } elseif ($preview) {
+                        $display=$request['display'];
+                        foreach (['student','course'] as $field) {
+                            if (!is_string($display[$field]??null) || trim($display[$field])===''
+                                || mb_strlen($display[$field])>1000) throw new \DomainException('FAC044 preview incomplete');
+                        }
+                        $result=['ok'=>true,'status'=>'READY_FOR_REVIEW','preview'=>[
+                            'kind'=>$request['kind'],'cents'=>$request['requested_cents'],
+                            'student'=>$display['student'],'course'=>$display['course'],
+                            'payment'=>$request['uuid_payment']]];
+                    } else $result=null;
                     $checkpoint();
                     CourseReceiptOwnershipJournal::assertEvidenceSifConnection($sif);
-                    return $case===null?null:['ok'=>true,'status'=>'REVIEW_EXISTING','case_id'=>$case];
+                    return $result;
                 } finally {
                     if (!$sif->inTransaction() || !$sif->rollBack() || $sif->inTransaction())
                         throw new \RuntimeException('FAC044 review cleanup uncertain');
@@ -253,7 +280,17 @@ final class PendingRefundRuntimeOwner
                     throw new \RuntimeException('FAC044 intake transaction unavailable');
                 }
                 CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
-                $caseId=(new PendingRefundCases($sif))->reserveApprovedDirectRequest($web,$a['enrollment_id'],$a['uuid_payment'],
+                $cases=new PendingRefundCases($sif);
+                // Between the preliminary review and this transaction,
+                // another authorized editor may have created the case. Recheck
+                // under FLOW here and hold it through reservation/commit.
+                $prior=$cases->existingDirectReceiptCase($a,$actor);
+                $checkpoint();
+                if ($prior!==null) {
+                    PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
+                    return ['ok'=>true,'status'=>'REVIEW_EXISTING','case_id'=>$prior];
+                }
+                $caseId=$cases->reserveApprovedDirectRequest($web,$a['enrollment_id'],$a['uuid_payment'],
                     $actor,$name,function(PDO $s, PDO $w,int $enrollment,string $payment,string $operator)
                         use($intake,$checkpoint,&$scope,&$attempted,$sif,$web):array {
                         if ($s!==$sif || $w!==$web || $operator!==$intake->request()['actor_id']

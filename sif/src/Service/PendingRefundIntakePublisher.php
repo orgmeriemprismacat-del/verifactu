@@ -32,12 +32,12 @@ final class PendingRefundIntakePublisher
      * A renewed pair must preserve the identical approved input; the caller
      * must explicitly bind replacement to the previously published digest.
      * No withdrawn UUID can be reactivated. */
-    public function publish(string $id,string $actor,string $json,?string $expected=null):array
+    public function publish(string $id,?string $actor,string $json,?string $expected=null):array
     {
         $this->guard($id);
         $pair=self::decodePair($json);
-        $proof=PendingRefundApprovedIntake::fromPair($pair,$id,$actor);
-        return $this->exclusive($id,function(string $path) use($id,$actor,$json,$pair,$proof,$expected):array {
+        $proof=PendingRefundApprovedIntake::forPublication($pair,$id,$actor);
+        return $this->exclusive($id,function(string $path) use($id,$json,$pair,$proof,$expected):array {
             $proof->assertCurrent();
             $old=$this->current($path);
             $digest=hash('sha256',$json);
@@ -52,7 +52,8 @@ final class PendingRefundIntakePublisher
                 // used to authorize the new one. The new pair is verified.
                 $before=json_decode($oldPair['request'],true,16,JSON_THROW_ON_ERROR);
                 $after=json_decode($pair['request'],true,16,JSON_THROW_ON_ERROR);
-                if (($before['approval']??null)!==($after['approval']??null)
+                if (($before['schema']??'FAC044_DIRECT_SOURCE_V1')!==($after['schema']??'FAC044_DIRECT_SOURCE_V1')
+                    || ($before['approval']??null)!==($after['approval']??null)
                     || ($before['source']??null)!==($after['source']??null)
                     || ($before['protection']??null)!==($after['protection']??null)) {
                     throw new \DomainException('FAC044 changed approval requires a new request and original case review');
