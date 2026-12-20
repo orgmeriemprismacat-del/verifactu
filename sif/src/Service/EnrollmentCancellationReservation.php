@@ -23,7 +23,7 @@ final class EnrollmentCancellationReservation
 
     public static function auditSnapshot(array $decision,array $result): array
     {
-        return [
+        $snapshot=[
             'mode'=>$decision['mode'],'choice'=>$decision['economic_action'],
             'refund_requested_cents'=>$decision['refund'],'kept_cents'=>$decision['keep'],
             'held_cents'=>$decision['hold'],'refund_confirmed'=>$result['refund_confirmed'],
@@ -32,13 +32,18 @@ final class EnrollmentCancellationReservation
             'parts_hash'=>$decision['parts_hash'],'classification_event_uuid'=>$decision['classification_event_uuid'],
             'uuid_rectifying_invoice'=>$decision['uuid_rectifying_invoice'],
         ];
+        // Additive trace for reconciled multi-invoice cases. Keep single-root
+        // hashes unchanged and ensure each approved document is in the event.
+        if (isset($decision['fiscal_coverage'])) $snapshot['fiscal_coverage']=$decision['fiscal_coverage'];
+        return $snapshot;
     }
 
     /** Verify the committed pair before replay or academic handoff. */
     public static function traceMatches(PDO $db,array $case,array $decision,array $result): bool
     {
         if (!$db->inTransaction() || empty($result['uuid_operational_event']) || empty($result['uuid_cancellation'])
-            || !array_key_exists('reservation_id',$result) || ($result['refund_confirmed']??null)!==false) return false;
+            || !array_key_exists('reservation_id',$result) || ($result['refund_confirmed']??null)!==false
+            || ($decision['fiscal_coverage']??null)!==($result['fiscal']['coverage']??null)) return false;
         $q=$db->prepare("SELECT o.BEFORE_HASH,o.BEFORE_SNAPSHOT_JSON,o.AFTER_HASH,o.AFTER_SNAPSHOT_JSON,c.UUID_CANCELLATION
             FROM operational_event o JOIN enrollment_cancellation_event c
               ON c.UUID_OPERATIONAL_EVENT=o.UUID_OPERATIONAL_EVENT

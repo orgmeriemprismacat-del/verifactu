@@ -158,8 +158,11 @@ final class EnrollmentCancellationWebApproval
         $this->guard($sif);
         $protected=TransitionalEnrollmentCommercialEvidence::cancellationProtection($source,$quote,$release,$context);
         if ($protected!==0) throw new DomainException('Unverified cancellation release');
-        $a['release_hash']=hash('sha256',json_encode([$context,$source,$release['obligation_ref'],
-            $release['evidence_ref'],$release['released_cents'],$protected],JSON_THROW_ON_ERROR));
+        $coverage=EnrollmentCancellationExecutionService::approvedFiscalCoverage($fiscal,$release);
+        $releaseTrace=[$context,$source,$release['obligation_ref'],
+            $release['evidence_ref'],$release['released_cents'],$protected];
+        if (count($coverage)>1) $releaseTrace[]=$release['fiscal_coverage_hash'];
+        $a['release_hash']=hash('sha256',json_encode($releaseTrace,JSON_THROW_ON_ERROR));
         $a['release_context']=$context;
         $this->source=$source;
         $this->plan=$a;
