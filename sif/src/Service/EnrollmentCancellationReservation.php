@@ -35,9 +35,10 @@ final class EnrollmentCancellationReservation
         // Additive trace for reconciled multi-invoice cases. Keep single-root
         // hashes unchanged and ensure each approved document is in the event.
         if (isset($decision['fiscal_coverage'])) $snapshot['fiscal_coverage']=$decision['fiscal_coverage'];
-        if (($decision['economic_action']??null)==='NO_PAYMENT') {
+        if (($decision['economic_action']??null)==='NO_PAYMENT' || ($decision['obligation_disposition']??null)==='RETAINED') {
             $snapshot['obligation_disposition']=$decision['obligation_disposition'];
             $snapshot['price_cents']=$decision['price_cents'];
+            if (isset($decision['protected_cents'])) $snapshot['protected_cents']=$decision['protected_cents'];
         }
         return $snapshot;
     }
@@ -183,7 +184,7 @@ final class EnrollmentCancellationReservation
      */
     public function reserveApproved(
         string $request, string $actor, string $actorName, array $approved,
-        array $display, array $parts, array $grants, callable $commercialEvidence
+        array $display, array $parts, array $grants, callable $commercialEvidence, int $protectedCents=0
     ): ?string {
         if (getenv('SIF_ENV') !== 'development' || !$this->db->inTransaction()
             || !is_callable([PendingRefundCases::class, 'cancellationDecision'])
@@ -210,7 +211,9 @@ final class EnrollmentCancellationReservation
         $paid = $approved['paid'];
         $refund = $approved['refund'];
         $review = PendingRefundCases::cancellationDecision($choice, $paid, $refund);
-        if (($paid === 0 && $choice !== 'NO_PAYMENT')
+        if ($protectedCents<0 || ($paid===0 && $protectedCents!==0)
+            || $approved['keep']<min($paid,$protectedCents)
+            || ($paid === 0 && $choice !== 'NO_PAYMENT')
             || $approved['hold'] !== ($review ? $paid : 0)
             || $approved['keep'] !== ($review ? 0 : $paid - $refund)) {
             throw new \DomainException('Cancellation remainder mismatch');
@@ -241,8 +244,9 @@ final class EnrollmentCancellationReservation
             $view = $queue->lockedAvailability($id, static fn(PDO $db, int $enrollment): array =>
                 $reader->read($db, $enrollment, $commercialEvidence));
             if ($view['status'] !== 'CALCULATED' || $view['held_cents'] !== $paid
-                || $view['protected_cents'] !== 0 || $view['reserved_cents'] !== $refund + $approved['hold']
-                || $view['available_cents'] !== $approved['keep']
+                || $view['protected_cents'] !== min($paid,$protectedCents)
+                || $view['reserved_cents'] !== $refund + $approved['hold']
+                || $view['available_cents'] !== $approved['keep']-min($paid,$protectedCents)
                 || $reservation !== ($review === null ? null : $uuid)) {
                 throw new \DomainException('Cancellation funds require reconciliation');
             }

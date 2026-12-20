@@ -77,6 +77,47 @@ final class EnrollmentCancellationWebApproval
         return hash('sha256',json_encode($rows[0],JSON_THROW_ON_ERROR));
     }
 
+    /**
+     * An independently approved retained obligation is not a full release.
+     * Use #2182 for the original quote and its existing full release contract.
+     * The additional disposition is private to cancellation and must say
+     * precisely how much remains protected; never derive it from WEB debt.
+     */
+    public static function approvedProtection(array $source,array $quote,array $release,array $context,string $action): ?int
+    {
+        if (($release['basis']??null)==='APPROVED_CANCELLATION_RELEASE') {
+            return $action==='RECTIFICATION_COMPLETED'
+                ? TransitionalEnrollmentCommercialEvidence::cancellationProtection($source,$quote,$release,$context)
+                : null;
+        }
+        $price=TransitionalEnrollmentCommercialEvidence::protectedAmount($source,$quote);
+        $protected=$release['protected_cents']??null;
+        $released=$release['released_cents']??null;
+        $ref=$release['evidence_ref']??null;
+        if ($price===null || !in_array($source['state']??null,['0','1'],true)
+            || !is_int($source['payment_cents']??null) || $source['payment_cents']<=0 || $source['payment_cents']>$price
+            || ($release['basis']??null)!=='APPROVED_CANCELLATION_RETENTION'
+            || ($release['approved']??null)!==true || !is_string($ref) || trim($ref)==='' || strlen($ref)>160
+            || $ref===$quote['evidence_ref'] || ($release['obligation_ref']??null)!==$quote['evidence_ref']
+            || !is_int($protected) || $protected<=0 || $protected>$price
+            || !is_int($released) || $released!==$price-$protected
+            || !in_array($action,['RECTIFICATION_COMPLETED','NO_FISCAL_EFFECT'],true)
+            || ($action==='NO_FISCAL_EFFECT' && ($released!==0 || !array_key_exists('uuid_rectifying_invoice',$context) || $context['uuid_rectifying_invoice']!==null))) return null;
+        foreach (['enrollment_id','idpag','state','price_cents','payment_cents'] as $key) {
+            if (($release[$key]??null)!==$source[$key]) return null;
+        }
+        foreach (['request_id','actor_id','input_hash','source_hash','snapshot_hash',
+            'uuid_original','uuid_rectifying_invoice','classification_event_uuid'] as $key) {
+            $value=$context[$key]??null;
+            if (!array_key_exists($key,$release) || $release[$key]!==$value) return null;
+            if ($key==='uuid_rectifying_invoice' && $action==='NO_FISCAL_EFFECT') continue;
+            if (!is_string($value) || trim($value)==='' || strlen($value)>160) return null;
+        }
+        foreach (['input_hash','source_hash','snapshot_hash'] as $key)
+            if (preg_match('/^[a-f0-9]{64}$/D',$context[$key])!==1) return null;
+        return $protected;
+    }
+
     public function read(PDO $sif,string $request,int $id,string $actor): array
     {
         $this->guard($sif);
@@ -178,16 +219,21 @@ final class EnrollmentCancellationWebApproval
             $this->plan=$a;
             return $a;
         }
-        if (!is_array($release) || ($fiscal['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'
-            || ($fiscal['request_id']??null)!==$request) throw new DomainException('Missing fiscal release');
+        if (!is_array($release) || !in_array($fiscal['fiscal_action']??null,['RECTIFICATION_COMPLETED','NO_FISCAL_EFFECT'],true)
+            || ($fiscal['request_id']??null)!==$request) throw new DomainException('Missing fiscal disposition');
         $quote=($this->obligation)($sif,$this->web,$source);
         $this->guard($sif);
-        $protected=TransitionalEnrollmentCommercialEvidence::cancellationProtection($source,$quote,$release,$context);
-        if ($protected!==0) throw new DomainException('Unverified cancellation release');
-        $coverage=EnrollmentCancellationExecutionService::approvedFiscalCoverage($fiscal,$release);
+        $protected=self::approvedProtection($source,$quote,$release,$context,$fiscal['fiscal_action']);
+        if ($protected===null || ($protected>0 && $d['keep']<min($protected,$d['paid']))
+            || ($fiscal['fiscal_action']==='NO_FISCAL_EFFECT' && $d['choice']!=='KEEP'))
+            throw new DomainException('Unverified cancellation disposition or protected funds');
+        $coverage=EnrollmentCancellationExecutionService::paidFiscalCoverage($fiscal,$release);
+        // Override any caller-supplied convenience field with the verified amount.
+        $a['protected_cents']=$protected;
         $releaseTrace=[$context,$source,$release['obligation_ref'],
             $release['evidence_ref'],$release['released_cents'],$protected];
         if (count($coverage)>1) $releaseTrace[]=$release['fiscal_coverage_hash'];
+        if ($protected>0) $releaseTrace[]=$release['basis'];
         $a['release_hash']=hash('sha256',json_encode($releaseTrace,JSON_THROW_ON_ERROR));
         $a['release_context']=$context;
         $this->source=$source;
@@ -203,9 +249,10 @@ final class EnrollmentCancellationWebApproval
             throw new DomainException('Missing cancellation receipt scope');
         }
         $proof=($this->obligation)($sif,$this->web,$source);
-        $protected=TransitionalEnrollmentCommercialEvidence::cancellationProtection(
-            $source,$proof,$this->plan['release'],$this->plan['release_context']);
-        if ($protected===null) throw new DomainException('Unknown obligation');
+        $protected=self::approvedProtection($source,$proof,$this->plan['release'],
+            $this->plan['release_context'],$this->plan['fiscal']['fiscal_action']);
+        if ($protected===null || $protected!==$this->plan['protected_cents'])
+            throw new DomainException('Unknown or changed obligation');
         $verified=[];
         foreach ($roots as $lot=>$root) {
             $receipt=($this->ownership)($sif,$this->web,$lot,$root,$source,null);

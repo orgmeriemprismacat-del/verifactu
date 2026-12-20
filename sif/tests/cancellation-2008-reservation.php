@@ -15,14 +15,14 @@ namespace Prisma\Sif\Repository {
         public bool $rectified=true;
         public const SECOND='ffffffff-ffff-4fff-9fff-ffffffffffff';
         public function search(): array {
-            if ($this->unpaid && !$this->rectified) return [['UUID_FACTURA'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','TOTAL'=>$this->original]];
+            if (!$this->rectified) return [['UUID_FACTURA'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','TOTAL'=>$this->original]];
             if ($this->multiple) return [
                 ['UUID_FACTURA'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','TOTAL'=>'50.00'],['UUID_FACTURA'=>'R','TOTAL'=>'-50.00'],
                 ['UUID_FACTURA'=>self::SECOND,'TOTAL'=>'40.00'],['UUID_FACTURA'=>'R2','TOTAL'=>'-40.00']];
             return [['UUID_FACTURA'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','TOTAL'=>$this->original],['UUID_FACTURA'=>'R','TOTAL'=>$this->total]];
         }
         public function findRectifications(): array {
-            if ($this->unpaid && !$this->rectified) return [];
+            if (!$this->rectified) return [];
             $rows=[['UUID_FACTURA_RECTIFICADA'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','UUID_FACTURA_RECTIFICATIVA'=>'R','MODE_RECTIFICACIO'=>'DIFERENCIES']];
             if ($this->multiple) $rows[]=['UUID_FACTURA_RECTIFICADA'=>self::SECOND,'UUID_FACTURA_RECTIFICATIVA'=>'R2','MODE_RECTIFICACIO'=>'DIFERENCIES'];
             return $rows;
@@ -527,6 +527,87 @@ namespace {
     $db->rollBack();
     checkReservation($web->query('SELECT A_PAGAR,PAGAMENT,`INSC CURS` FROM inscripcions')->fetch(PDO::FETCH_NUM)===['120.00','90.00','1']);
     echo "OK multi-invoice fractional cancellation, causal coverage, exact lots, idempotency and audit\n";
+
+    // The independently approved retained obligation may be greater than
+    // the receipts. No balance is exported, no WEB price or payment changed.
+    // The original fiscal cause still needs a separate approved classification.
+    $invoices->multiple=false;
+    Service\TransitionalEnrollmentFundSnapshot::$multiple=false;
+    $invoices->original='120.00';$invoices->total='-120.00';
+    foreach ([
+        ['REFUND_PARTIAL',3000,6000,0,5000,true],
+        ['REFUND_PARTIAL',3000,6000,0,7000,false],
+        ['KEEP',0,9000,0,12000,true],
+        ['REFUND_TOTAL',9000,0,0,1000,false],
+        ['REVIEW',0,0,9000,1000,false],
+    ] as [$choice,$refund,$keep,$hold,$retain,$supported]) {
+        $db->exec("DELETE FROM enrollment_cancellation_event; DELETE FROM operational_event;
+            DELETE FROM pending_refund_event; DELETE FROM pending_refund_access;
+            DELETE FROM pending_refund_lot; DELETE FROM pending_refund_case;
+            DELETE FROM enrollment_cancellation_case_revision;
+            UPDATE enrollment_cancellation_case SET STATE='DECISION_REQUIRED',
+            DECISION_JSON=NULL,RESULT_JSON=NULL,DECISION_HASH=NULL");
+        // KEEP without a rectification is admitted only by a real NO_FISCAL_EFFECT
+        // classification and preservation of the entire verified original obligation.
+        $noEffect=$choice==='KEEP';
+        $invoices->rectified=!$noEffect;
+        $live=$snapshots->resolve(5);
+        $hash=hash('sha256',json_encode($live,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION));
+        $db->prepare('UPDATE enrollment_cancellation_case SET SNAPSHOT_HASH=?')->execute([$hash]);
+        $nextIntent=array_replace($intent,compact('choice','refund','keep','hold'));
+        $digest=hash('sha256',json_encode($nextIntent,JSON_THROW_ON_ERROR));
+        $web->prepare('UPDATE intra_course_cancellation_2008 SET input_hash=?,decision_json=?')
+            ->execute([$digest,json_encode($nextIntent)]);
+        $retention=$approved;
+        $retention['price_cents']=12000;
+        $retention['decision']=array_replace($approved['decision'],compact('choice','refund','keep','hold')+[
+            'snapshot_hash'=>$hash,'source_hash'=>$partialSource,'input_hash'=>$digest]);
+        $retention['fiscal']=array_replace($approved['fiscal'],[
+            'fiscal_action'=>$noEffect?'NO_FISCAL_EFFECT':'RECTIFICATION_COMPLETED',
+            'uuid_rectifying_invoice'=>$noEffect?null:'R','classification_event_uuid'=>$noEffect?'no-effect':'approved']);
+        $retention['parts']=$refund+$hold>0?[$lot=>$refund+$hold]:[];
+        $retention['grants'][0]['decide']=$choice==='REVIEW';
+        $retention['release']=array_replace($approved['release'],[
+            'basis'=>'APPROVED_CANCELLATION_RETENTION','released_cents'=>12000-$retain,'protected_cents'=>$retain,
+            'price_cents'=>12000,'snapshot_hash'=>$hash,'source_hash'=>$partialSource,'input_hash'=>$digest,
+            'uuid_rectifying_invoice'=>$retention['fiscal']['uuid_rectifying_invoice'],
+            'classification_event_uuid'=>$retention['fiscal']['classification_event_uuid']]);
+        // Tampering with the exact approval or with the independently
+        // verified quote cannot release a protected amount.
+        foreach (['released_cents'=>12000,'obligation_ref'=>'other','source_hash'=>str_repeat('e',64),
+            'approved'=>false,'protected_cents'=>0] as $field=>$value) {
+            $bad=$retention;$bad['release'][$field]=$value;
+            try { $apply($bad,12000); throw new RuntimeException('Invalid retained obligation accepted'); }
+            catch (DomainException|SifException) {}
+            checkReservation((int)$db->query('SELECT COUNT(*) FROM pending_refund_case')->fetchColumn()===0);
+        }
+        if ($noEffect) {
+            $bad=$retention;
+            $bad['fiscal']['classification_event_uuid']=$bad['release']['classification_event_uuid']='approved';
+            try { $apply($bad,12000); throw new RuntimeException('Wrong fiscal classification accepted'); }
+            catch (SifException) {}
+        }
+        try {
+            $result=$apply($retention,12000);
+            checkReservation($supported && !$result['reused'] && $apply($retention,12000)['reused']);
+            checkReservation($result['reservation_id']===($refund?$case['UUID_CASE']:null));
+            checkReservation((int)$db->query('SELECT COUNT(*) FROM pending_refund_case')->fetchColumn()===($refund?1:0));
+            $saved=$db->query('SELECT * FROM enrollment_cancellation_case')->fetch(PDO::FETCH_ASSOC);
+            $decision=json_decode($saved['DECISION_JSON'],true);
+            checkReservation($decision['obligation_disposition']==='RETAINED' && $decision['protected_cents']===$retain);
+            $audit=json_decode($db->query('SELECT AFTER_SNAPSHOT_JSON FROM operational_event')->fetchColumn(),true);
+            checkReservation($audit['protected_cents']===$retain);
+            $db->beginTransaction();
+            checkReservation(EnrollmentCancellationReservation::current($db,$saved,$live));
+            $db->rollBack();
+        } catch (DomainException|SifException $err) {
+            if ($supported) throw $err;
+            checkReservation((int)$db->query('SELECT COUNT(*) FROM pending_refund_case')->fetchColumn()===0);
+            checkReservation((int)$db->query('SELECT COUNT(*) FROM operational_event')->fetchColumn()===0);
+        }
+        checkReservation($web->query('SELECT A_PAGAR,PAGAMENT,`INSC CURS` FROM inscripcions')->fetch(PDO::FETCH_NUM)===['120.00','90.00','1']);
+    }
+    echo "OK explicit retained obligation, partial returns within protection, KEEP without fiscal effect and replay\\n";
 
     // An invoice issued before any receipt has a different decision from
     // paid cancellation. No debt release, owner grant, or V5 reservation.

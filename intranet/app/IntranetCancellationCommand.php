@@ -182,7 +182,15 @@ final class IntranetCancellationCommand
                 ? (($intent['choice']??null)!=='NO_PAYMENT' || ($decision['obligation_disposition']??null)!=='UNCHANGED'
                     || !in_array($decision['fiscal_action']??null,['NO_FISCAL_EFFECT','RECTIFICATION_COMPLETED'],true)
                     || !array_key_exists('reservation_id',$case['result']??[]) || $case['result']['reservation_id']!==null)
-                : ($decision['fiscal_action']??null)!=='RECTIFICATION_COMPLETED')
+                : (($decision['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'
+                    && !(($decision['fiscal_action']??null)==='NO_FISCAL_EFFECT'
+                        && ($intent['choice']??null)==='KEEP'
+                        && ($decision['obligation_disposition']??null)==='RETAINED'
+                        && is_int($decision['protected_cents']??null)
+                        && $decision['protected_cents']>0
+                        && $decision['protected_cents']===($decision['price_cents']??null)
+                        && array_key_exists('reservation_id',$case['result']??[])
+                        && $case['result']['reservation_id']===null)))
             || ($decision['administrative_reason']??null)!==$intent['reason']
             || ($decision['tutor_hash']??null)!==($intent['notices']['tutor_hash']??null)
             || ($decision['input_hash']??null)!==$job['input_hash'] || ($decision['source_hash']??null)!==$job['source_hash']

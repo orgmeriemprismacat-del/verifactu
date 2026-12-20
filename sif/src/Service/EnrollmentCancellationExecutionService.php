@@ -185,8 +185,13 @@ final class EnrollmentCancellationExecutionService
                 $decision['obligation_disposition']='UNCHANGED';
                 $decision['price_cents']=$approval['price_cents'];
             } else {
-                $coverage=self::approvedFiscalCoverage($fiscal,$approval['release']??[]);
+                $coverage=self::paidFiscalCoverage($fiscal,$approval['release']??[]);
                 if (count($coverage)>1) $decision['fiscal_coverage']=$coverage;
+                if (($approval['protected_cents']??0)>0) {
+                    $decision['obligation_disposition']='RETAINED';
+                    $decision['price_cents']=$approval['price_cents'];
+                    $decision['protected_cents']=$approval['protected_cents'];
+                }
             }
             if ($case['STATE'] !== 'DECISION_REQUIRED') {
                 $stored = $this->decode((string)($case['DECISION_JSON'] ?? ''));
@@ -256,11 +261,25 @@ final class EnrollmentCancellationExecutionService
         return $entries;
     }
 
+    /** No fiscal effect is only consumed for an explicit KEEP of all
+     * receipts with the entire verified original obligation protected.
+     * No inference of fiscal treatment from the economic choice. */
+    public static function paidFiscalCoverage(array $fiscal,array $release): array
+    {
+        if (($fiscal['fiscal_action']??null)==='NO_FISCAL_EFFECT') {
+            self::unpaidFiscalIdentity($fiscal);
+            if (array_key_exists('fiscal_coverage_hash',$release))
+                throw SifException::conflict('Unexpected fiscal coverage');
+            return [[$fiscal['uuid_original'],null,$fiscal['classification_event_uuid']]];
+        }
+        return self::approvedFiscalCoverage($fiscal,$release);
+    }
+
     /**
      * Trusted DEV approval coordinator only, never route HTTP decision fields here.
-     * Each exclusive original must be fully reversed by differences.
+     * Each rectified exclusive original must be fully reversed by differences.
      * For partial payment the originals can cover the received fractions or
-     * the entire original obligation. Both require the explicit full release.
+     * the entire original obligation. Retention/release is independently approved.
      * The owner supplies a locked causal approval, persists the result with it
      * and rolls back on any exception. No academic ACK or monetary movement.
      */
@@ -297,18 +316,24 @@ final class EnrollmentCancellationExecutionService
                 $requestId,$actorId,$actorName,$decision,$approval['display'],[],[],
                 static function (): array { throw new \LogicException('Unpaid cancellation cannot consume receipts'); });
         }
-        $coverage=self::approvedFiscalCoverage($fiscal,$approval['release']??[]);
+        $coverage=self::paidFiscalCoverage($fiscal,$approval['release']??[]);
+        $noEffect=($fiscal['fiscal_action']??null)==='NO_FISCAL_EFFECT';
+        $protected=$approval['protected_cents']??0;
+        if (!is_int($protected) || $protected<0 || ($noEffect && ($protected!==$price
+            || ($decision['choice']??null)!=='KEEP')))
+            throw SifException::conflict('Unverified cancellation obligation');
+        $docCount=count($coverage)*($noEffect?1:2);
         if (!hash_equals((string)$case['SNAPSHOT_HASH'], $this->hash($live))
             || ($live['enrollment_id'] ?? null) !== $id
             || ($live['fund_source'] ?? null) !== 'ENROLLMENT_FUND_LEDGER'
             || ($live['fund_attribution_review_required'] ?? null) !== false
             || ($live['invoice_count'] ?? null) !== count($coverage)
-            || ($live['related_invoice_count'] ?? null) !== count($coverage)*2
-            || ($live['fiscal_status'] ?? null) !== 'RECTIFICATION_PRESENT'
+            || ($live['related_invoice_count'] ?? null) !== $docCount
+            || ($live['fiscal_status'] ?? null) !== ($noEffect?'REVIEW_REQUIRED':'RECTIFICATION_PRESENT')
             || !is_int($paid) || $paid<=0 || !is_int($price) || $price<$paid
             || $this->cents($live['available_funds'] ?? '') !== $paid
             || $this->cents($live['net_paid_allocated'] ?? '') !== $paid
-            || ($fiscal['fiscal_action'] ?? null) !== 'RECTIFICATION_COMPLETED'
+            || !in_array($fiscal['fiscal_action']??null,['RECTIFICATION_COMPLETED','NO_FISCAL_EFFECT'],true)
             || ($fiscal['request_id'] ?? null) !== $requestId) {
             throw SifException::conflict('Transitional cancellation requires fiscal and fund reconciliation');
         }
@@ -324,20 +349,21 @@ final class EnrollmentCancellationExecutionService
             if ($uuid==='' || isset($docs[$uuid])) throw SifException::conflict('Ambiguous cancellation fiscal document');
             $docs[$uuid]=$doc;
         }
-        if (count($roots)!==count($coverage) || count($docs)!==count($coverage)*2)
+        if (count($roots)!==count($coverage) || count($docs)!==$docCount)
             throw SifException::conflict('Incomplete cancellation fiscal coverage');
         $totals=[];$documented=0;$allocated=0;
         foreach ($coverage as $entry) {
             [$original,$rectifying,$event]=$entry;
             $root=$roots[$original]??[];
-            $rectification=$docs[$rectifying]??[];
+            $rectification=$noEffect?[]:($docs[$rectifying]??[]);
             $relation=$root['rectifications'][0]??[];
             $total=$this->cents($root['total']??'');
             $net=$this->cents($root['net_paid']??'');
             if ($total<=0 || $net>$total || ($docs[$original]??null)!==$root
                 || ($root['fiscal_role']??null)!=='ROOT'
                 || ($root['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
-                || count($root['rectifications']??[])!==1
+                || !empty($root['rectifies'])
+                || ($noEffect ? !empty($root['rectifications']) : (count($root['rectifications']??[])!==1
                 || ($relation['MODE_RECTIFICACIO']??null)!=='DIFERENCIES'
                 || ($relation['UUID_FACTURA_RECTIFICADA']??null)!==$original
                 || ($relation['UUID_FACTURA_RECTIFICATIVA']??null)!==$rectifying
@@ -347,13 +373,13 @@ final class EnrollmentCancellationExecutionService
                 || ($rectification['net_paid']??null)!=='0.00'
                 || count($rectification['rectifies']??[])!==1
                 || ($rectification['rectifies'][0]['UUID_FACTURA_RECTIFICADA']??null)!==$original
-                || !empty($rectification['rectifications'])) {
-                throw SifException::conflict('Cancellation rectification coverage requires review');
+                || !empty($rectification['rectifications'])))) {
+                throw SifException::conflict('Cancellation fiscal coverage requires review');
             }
             // The invoice-level summary counts distinct enrollment lines.
             // A mixed document can still contain unrelated or unattributed
             // lines; its entire total is not an exclusive cancellation root.
-            foreach ([$original,$rectifying] as $document) {
+            foreach ($noEffect?[$original]:[$original,$rectifying] as $document) {
                 $lines=$this->db->prepare('SELECT SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? FOR UPDATE');
                 $lines->execute([$document]);
                 $rows=$lines->fetchAll(\PDO::FETCH_ASSOC);
@@ -368,7 +394,7 @@ final class EnrollmentCancellationExecutionService
             // Each original has its own existing UC-074 classification and
             // linked rectification. Never classify or emit documents here.
             $this->assertFiscalEvidence(['invoice_count'=>1,'fiscal_roots'=>[$root]],
-                ['fiscal_action'=>'RECTIFICATION_COMPLETED','uuid_original'=>$original,
+                ['fiscal_action'=>$fiscal['fiscal_action'],'uuid_original'=>$original,
                     'uuid_rectifying_invoice'=>$rectifying,'classification_event_uuid'=>$event]);
         }
         if ($allocated!==$paid || !in_array($documented,[$paid,$price],true))
@@ -394,7 +420,7 @@ final class EnrollmentCancellationExecutionService
         };
         return (new EnrollmentCancellationReservation($this->db, $this->cases))->reserveApproved(
             $requestId, $actorId, $actorName, $decision, $approval['display'],
-            $approval['parts'], $approval['grants'], $directEvidence
+            $approval['parts'], $approval['grants'], $directEvidence, $protected
         );
     }
 

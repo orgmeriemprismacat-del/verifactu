@@ -108,6 +108,17 @@ foreach (['input_hash'=>'changed','source_hash'=>'changed','skip'=>false,'keep'=
     verify2008(!IntranetCancellationCommand::approved(['decision'=>[$key=>$value]+$decision]+$case,$job,$intent));
 }
 verify2008(!IntranetCancellationCommand::approved(['transitional_current'=>false]+$case,$job,$intent));
+$retainedIntent=array_replace($intent,['choice'=>'KEEP','refund'=>0,'keep'=>9000]);
+$retainedDecision=array_replace($decision,['economic_action'=>'KEEP','refund'=>0,'keep'=>9000,
+    'fiscal_action'=>'NO_FISCAL_EFFECT','obligation_disposition'=>'RETAINED','price_cents'=>12000,'protected_cents'=>12000]);
+$retainedCase=array_replace($case,['decision'=>$retainedDecision,'result'=>['reservation_id'=>null]]);
+verify2008(IntranetCancellationCommand::approved($retainedCase,$job,$retainedIntent));
+foreach (['protected_cents'=>0,'obligation_disposition'=>'UNCHANGED','price_cents'=>9000] as $field=>$value) {
+    verify2008(!IntranetCancellationCommand::approved(array_replace($retainedCase,
+        ['decision'=>[$field=>$value]+$retainedDecision]),$job,$retainedIntent));
+}
+verify2008(!IntranetCancellationCommand::approved(array_replace($retainedCase,
+    ['result'=>['reservation_id'=>'unexpected']]),$job,$retainedIntent));
 echo "OK approved decision binding\n";
 
 
