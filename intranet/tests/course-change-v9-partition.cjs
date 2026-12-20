@@ -7,7 +7,7 @@ const source=fs.readFileSync(path.join(__dirname,'../public/js/alumnes-canvi-cur
 const anchor='root.PrismaCourseChange={mount};';
 assert.equal(source.split(anchor).length,2);
 const scope={window:{}};
-vm.runInNewContext(source.replace(anchor,'root.PrismaCourseChange={mount,partition,feePlan};'),scope);
+vm.runInNewContext(source.replace(anchor,'root.PrismaCourseChange={mount,partition,feePlan,adjustmentFlags,fiscalPlan};'),scope);
 const partition=scope.window.PrismaCourseChange.partition;
 let n=0;
 for (const paid of [0,3000,6000,8000]) {
@@ -62,3 +62,16 @@ for(const [prior,increment] of [[-1,0],[1500,-1],[0,null],[1.5,0],[9999999999,1]
 assert.equal(partition(11500,10000+feePlan(1500,1000).fee,'NONE',0).pending,1000);
 assert.equal(partition(11500,10000+feePlan(1500,0).fee,'NONE',0).pending,0);
 console.log('PASS '+fees+' successive-change fee estimates (no DOM/DB)');
+
+const {adjustmentFlags,fiscalPlan}=scope.window.PrismaCourseChange;
+for (const [price,fee,why,expected] of [
+    [10000,2500,'',true],[10000,3000,'',false],[10000,1500,' ',false],
+    [10000,1500,'Excepció',true],[10000,3000,'Ajust',true],
+    [9900,2500,'',false],[9900,3000,'Justificació conjunta',true]
+]) assert.equal(adjustmentFlags(price,10000,fee,2500,why).valid,expected);
+const commercial={origin_price_cents:11500,origin_accumulated_fee_cents:1500};
+assert.match(fiscalPlan({status:'NO_DOCUMENTS',incomplete:false,rows:[]},commercial,
+    {price:9000,fee:2500,paid:0},'PAY_OPEN').text,/Sense factura prèvia/);
+assert.match(fiscalPlan({rows:[{}]},commercial,{price:9000,fee:2500,paid:0},'REVIEW').text,/desglossament/);
+assert.doesNotMatch(fiscalPlan({rows:[{}]},commercial,{price:10000,fee:1500,paid:0},'REVIEW').text,/desglossament/);
+console.log('PASS 7 adjustment and 3 fiscal-preview checks');

@@ -61,7 +61,11 @@
         'confirmation is not reported as completed');
 
     btn('Tornar a editar').click();
-    const [price,,why]=body.querySelectorAll('.cc-paper details input');
+    const [price,fee,why]=body.querySelectorAll('.cc-paper details input');
+    input(fee,'20');assert(go.disabled&&!why.parentElement.hidden,'fee-only increase requires justification');
+    input(why,'Despeses excepcionals');assert(!go.disabled,'fee-only adjustment justified');
+    input(why,'');input(fee,'0');assert(go.disabled,'fee waiver requires justification');
+    input(fee,'');assert(!go.disabled,'original fee requires no additional reason');
     input(price,'10');assert(go.disabled,'missing justification');
     input(why,'Justificació');assert(!go.disabled,'justified without payer consent');
     assert(!body.textContent.includes('Consta l’acord de conservació'),'no consent checkbox');

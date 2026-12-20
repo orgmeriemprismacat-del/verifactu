@@ -100,6 +100,11 @@
             ['Observacions',e.observations],['Motiu',e.reason,'wide']]));
     }
     // Forecast only when one invoice covers this enrollment alone and its payments reconcile.
+    function adjustmentFlags(price,auto,fee,defaultFee,why) {
+        const priceChanged=price!==auto, feeChanged=fee!==defaultFee;
+        const required=priceChanged||feeChanged;
+        return {priceChanged,feeChanged,required,valid:!required||why.trim()!==''};
+    }
     function fiscal(ev,old,total,paid,preflight) {
         const review={text:'Cal contrastar les factures i els cobraments amb el SIF.'};
         if(preflight==='PAY_OPEN' && !paid && ev?.status==='NO_DOCUMENTS' && ev.incomplete===false) return {text:'Sense factura prèvia segons PAY. Es facturarà quan es cobri.'};
@@ -136,12 +141,19 @@
         return {text:'Simulació pendent de revisió fiscal: possible rectificació de '+money(amount)+' de la factura '+f.number+
             (target?' i nova factura de '+money(target):'')+'.',amount,target};
     }
+    function fiscalPlan(ev,p,a,preflight) {
+        // No document means no rectification, even when the new surcharge
+        // offsets a reduction in course price. With an actual document, an
+        // equal total is not evidence that the components are unchanged.
+        if (ev?.rows?.length && a.price+a.fee===p.origin_price_cents &&
+            a.fee!==(p.origin_accumulated_fee_cents??0))
+            return {text:'Revisa els conceptes de la factura. El total coincideix però ha canviat el desglossament de les despeses.'};
+        return fiscal(ev,p.origin_price_cents,a.price+a.fee,a.paid,preflight);
+    }
     function documents(parent,s,t,p,d,a,preflight) {
         const ev=s.economic_evidence;
         const box=block(parent,'cc-paper','Facturació i cobraments');
-        const plan=(a.price+a.fee===p.origin_price_cents && a.fee>0)
-            ? {text:'Revisa els conceptes de la factura. El total coincideix però inclou despeses.'}
-            : fiscal(ev,p.origin_price_cents,a.price+a.fee,a.paid,preflight);
+        const plan=fiscalPlan(ev,p,a,preflight);
         row(box,'Cobrament',a.paid?money(a.paid)+' ja pagats · WEB':'Sense pagament registrat a WEB');
         row(box,'Factura',plan.text);
         if(!ev||!ev.rows||!ev.rows.length) return;
@@ -176,7 +188,8 @@
             if(a.fee&&!a.fee_prior&&!a.fee_increment) lines.push({label:'Despeses de gestió',amount:a.fee});
         }
         sheet('cc-to','Nova factura de destí (orientativa)',lines,plan.target);
-        if(split) list.append(E('p','','Els '+money(a.due)+' pendents de cobrament · cal verificar la facturació.'));
+        if(split) list.append(E('p','','Els '+money(a.due)+' pendents de cobrament · cal verificar la facturació.'+
+            (a.fee?' Despeses de gestió totals: '+money(a.fee)+'; cal verificar-ne l’atribució a les fraccions.':'')));
     }
     function mount(body,data,current,read,legacy,command,reload) {
         const catalog=data.catalog;
@@ -323,7 +336,7 @@
         const amount=block(editor,'cc-paper','Import de la nova inscripció');
         const tariff=E('b'); amount.append(tariff);
         const adjust=fold(amount,'Ajustar imports'), inputs=block(adjust,'cc-two');
-        const price=field(inputs,'A pagar (€)'),fee=field(inputs,'Noves despeses (€)'),why=field(adjust,'Motiu de l’ajust d’A pagar');
+        const price=field(inputs,'A pagar (€)'),fee=field(inputs,'Noves despeses (€)'),why=field(adjust,'Motiu de l’ajust de preu o despeses');
         why.maxLength=180;
         button(adjust,'Recuperar càlcul',()=>{resetPrices();calculate();});
         const figures=block(amount,''), excess=block(amount,'cc-extra');
@@ -445,9 +458,9 @@
             const value=price.value.trim()?cents(price.value):auto;
             const parts=feePlan(previousFee,fee.value.trim()?cents(fee.value):defaultIncrement);
             const cost=parts?parts.fee:null;
-            const changed=value!==auto;
-            why.required=changed; why.parentElement.hidden=!changed;
-            if(value===null||cost===null||value<0||cost<0||value+cost>9999999999||(changed&&(p.standard_cents==null||value>p.standard_cents))) {
+            const edits=adjustmentFlags(value,auto,cost,defaults.fee,why.value);
+            why.required=edits.required; why.parentElement.hidden=!edits.required;
+            if(value===null||cost===null||value<0||cost<0||value+cost>9999999999||(edits.priceChanged&&(p.standard_cents==null||value>p.standard_cents))) {
                 msg.textContent='Revisa els imports i la tarifa ordinària.';return;
             }
             const total=value+cost, due=total-paid, delta=total-p.origin_price_cents;
@@ -458,7 +471,8 @@
                 row(figures,'Despeses de canvis anteriors',money(parts.fee_prior));
                 row(figures,'Noves despeses',money(parts.fee_increment));
             }
-            if(changed)row(figures,'Ajust · '+why.value.trim(),money(value-auto));
+            if(edits.priceChanged)row(figures,'Ajust del preu · '+why.value.trim(),money(value-auto));
+            if(edits.feeChanged)row(figures,'Ajust de noves despeses · '+why.value.trim(),money(cost-defaults.fee));
             if(due<0 && !Array.isArray(s.refunds)) figures.append(E('p','alert alert-warning','No s’han pogut contrastar les devolucions. Excés orientatiu, pendent de conciliació.'));
             const part=choice.value==='REFUND_PART';
             excess.hidden=due>=0; partial.parentElement.hidden=!part;
@@ -476,7 +490,7 @@
                 if(split.reserved_at_origin>0) row(figures,'Import que quedaria a l’origen',money(split.reserved_at_origin));
             }
             const draft={version:snapshot,kind:Number(kind.value),reason:reason.value.trim(),notes:notes.value.trim(),skip:skip.checked,
-                price:value,fee:cost,why:changed?why.value.trim():'',choice:choice.value,partial:n,
+                price:value,fee:cost,why:edits.required?why.value.trim():'',choice:choice.value,partial:n,
                 expected:[auto,defaults.fee,p.origin_price_cents],paid};
             documents(bills,s,t,p,draft,{price:value,...parts,paid,due,adjustment:auto-value},preflight);
             effects.append(E('h3','','Efectes del canvi'));
@@ -489,9 +503,9 @@
             row(tutor,'Destí',t.tutor||'Pendent d’assignar');
             row(pay,'Origen',preflight==='PAY_OPEN'?'Enllaç actiu · Bloqueig previst':'Accés pendent de verificació');
             row(pay,'Destí',due<=0?'Sense cobrament pendent':money(due)+(skip.checked?' · Sense correu':' · Avís i enllaç PAY previstos, pendents de verificació'));
-            if(changed && !why.value.trim() && !adjust.open) adjust.open=true;
+            if(edits.required && !edits.valid && !adjust.open) adjust.open=true;
             const error=s.original_context.legacy_debtor_alert?'Cal regularitzar el deute.':!draft.reason?'Indica el motiu del canvi.':
-                changed&&!draft.why?'Justifica l’ajust d’A pagar.':!validPartial?'Revisa el retorn parcial.':
+                !edits.valid?'Justifica l’ajust de preu o despeses.':!validPartial?'Revisa el retorn parcial.':
                 due<0&&!choice.value?'Tria el tractament de l’excés.':'';
             msg.textContent=error;
             go.disabled=!!error||preparing;
@@ -530,9 +544,12 @@
                 compare('Curs',c.title||s.course,t.title);
                 compare('Convocatòria',edition(s)+' · '+dates(c),edition(t)+' · '+dates(t));
                 compare('A pagar',money(p.origin_course_price_cents??p.origin_price_cents),money(a.price)+' · '+(a.adjustment?'Ajust manual · '+d.why:rules[p.rule]));
-                if(a.fee) {
+                const edits=adjustmentFlags(a.price,p.target_price_cents,a.fee,d.expected[1],d.why);
+                if(a.fee||edits.feeChanged) {
                     compare('Despeses de gestió',money(a.fee_prior??0),money(a.fee));
-                    if(a.fee_prior) compare('Noves despeses',money(0),money(a.fee_increment));
+                    if(a.fee_prior||edits.feeChanged) compare('Noves despeses',money(0),money(a.fee_increment??0));
+                    if(edits.feeChanged) compare('Ajust de noves despeses',money(d.expected[1]-(a.fee_prior??0)),
+                        money(a.fee_increment??0)+' · '+d.why);
                     compare('Total',money(p.origin_price_cents),money(a.price+a.fee));
                 }
                 compare('Pagat (projecció WEB)',money(a.paid),money(a.destination_paid)+' · Traspàs previst');

@@ -77,8 +77,17 @@ $unpaid=$read(['paid'=>0],['projected_difference_without_fee_cents'=>10000]);
 check($unpaid['pending']===12500,'No payment');
 $lower=$read(['price'=>8000,'why'=>'Preu menor','choice'=>'REFUND_ALL']);
 check($lower['refund']===1000&&$lower['destination_paid']===10500,'Lower course refunds only real excess');
-$custom=$read(['fee'=>3000]);
+$custom=$read(['fee'=>3000,'why'=>'Ajust de despesa']);
 check($custom['fee_increment']===1500&&$custom['due']===1500,'Manual increment');
+$waived=$read(['fee'=>1500,'why'=>'Excepció comercial']);
+check($waived['fee_prior']===1500&&$waived['fee_increment']===0&&$waived['due']===0,'Waive only the new fee');
+foreach ([3000,1500] as $manual) {
+    reject(fn()=>$read(['fee'=>$manual]),'Manual fee requires reason');
+    reject(fn()=>$read(['fee'=>$manual,'why'=>'  ']),'Whitespace does not justify manual fee');
+}
+$freeManual=$read(['kind'=>1,'expected'=>[10000,1500,11500],'fee'=>1700,'why'=>'Excepció']);
+check($freeManual['fee_increment']===200,'Manual surcharge justified');
+reject(fn()=>$read(['kind'=>1,'expected'=>[10000,1500,11500],'fee'=>1700]),'Manual fee even on optional type');
 foreach ([['fee'=>1499],['expected'=>[10000,1000,11500]],['fee'=>9999999999]] as $invalid)
     reject(fn()=>$read($invalid),'Cannot erase or overflow accumulated fee');
 reject(fn()=>$read([],['origin_fee_history_sha256'=>'invalid']),'Missing prior digest');

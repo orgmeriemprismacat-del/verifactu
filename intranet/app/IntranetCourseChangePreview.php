@@ -46,7 +46,11 @@ final class IntranetCourseChangePreview
         foreach ([$price,$fee,$d['partial']] as $v) self::check(is_int($v) && $v>=0 && $v<=9999999999);
         self::check($fee>=$prior&&$price+$fee<=IntranetCourseChangeFeeHistory::MAX_CENTS);
         $feeParts=IntranetCourseChangeFeeHistory::breakdown($prior,$fee-$prior);
-        if ($price!==$auto) self::check(trim($d['why'])!=='' && is_int($p['standard_cents']??null)
+        // A manual surcharge (including a waiver) needs the same durable
+        // commercial justification as a manual course price. Never erase
+        // historical fees or require any additional payer consent.
+        if ($price!==$auto||$fee!==$prior+$increment) self::check(trim($d['why'])!=='');
+        if ($price!==$auto) self::check(is_int($p['standard_cents']??null)
             && $price<=$p['standard_cents']);
         $due=$price+$fee-$paid;
         self::check(in_array($d['choice'],['KEEP','REFUND_ALL','REFUND_PART','DECIDE_LATER','NONE'],true));
