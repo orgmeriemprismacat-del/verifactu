@@ -27,6 +27,50 @@ final class CancellationQaWorker
         return $rows[0];
     }
 
+    /**
+     * Bounded, deterministic discovery for the private QA scheduler. It
+     * only selects due #2008 notices with a completed canonical cancellation.
+     * Each row still passes processOne and its existing delivery claim/recheck.
+     */
+    public function processPending(PDO $db, int $limit = 20): array
+    {
+        if (getenv('SIF_ENV') !== 'development' || getenv('INTRA_CANCELLATION_2008_QA') !== '1'
+            || $db->inTransaction() || $limit < 1 || $limit > 50) {
+            throw new \LogicException('DEV QA batch only');
+        }
+        // Never consume a mixed or unrestricted outbox. The request ID and
+        // template are independently rechecked by the existing composer.
+        $q = $db->prepare("SELECT o.UUID_NOTIFICATION FROM notification_outbox o
+            JOIN enrollment_cancellation_case c ON c.CORRELATION_ID=o.CORRELATION_ID AND c.STATE='COMPLETED'
+            WHERE o.UUID_FACTURA IS NULL AND o.UUID_PAYMENT IS NULL
+              AND o.STATUS='PENDING' AND o.TEMPLATE_VERSION='v1'
+              AND o.TEMPLATE_CODE IN ('ENROLLMENT_CANCELLATION_RESULT','INTRA_BAIXA_ALUMNE','INTRA_BAIXA_TUTOR')
+              AND o.IDEMPOTENCY_KEY LIKE 'NOTIFY|ENROLLMENT_CANCELLATION|CANCEL-%'
+              AND (o.NEXT_ATTEMPT_AT IS NULL OR o.NEXT_ATTEMPT_AT<=?)
+            ORDER BY o.NEXT_ATTEMPT_AT,o.UUID_NOTIFICATION LIMIT ".$limit);
+        $q->execute([(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s')]);
+        $rows = $q->fetchAll(PDO::FETCH_COLUMN);
+        if (!is_array($rows) || count($rows)>$limit || count(array_unique($rows))!==count($rows)) {
+            throw new \RuntimeException('Cancellation batch selection ambiguous');
+        }
+        $counts = [];
+        foreach ($rows as $uuid) {
+            try {
+                if (!is_string($uuid) || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)) {
+                    throw new \RuntimeException('Invalid cancellation notification identity');
+                }
+                $status = $this->processOne($db,$uuid);
+                if (!in_array($status,['READY','SENT','NOT_DUE','FAILED_PRE_SEND','AMBIGUOUS_REVIEW'],true)) {
+                    $status='REVIEW_REQUIRED';
+                }
+            } catch (\Throwable) {
+                $status='REVIEW_REQUIRED';
+            }
+            $counts[$status]=($counts[$status]??0)+1;
+        }
+        return ['selected'=>count($rows),'counts'=>$counts];
+    }
+
     public function processOne(PDO $db,string $uuid): string
     {
         if (getenv('SIF_ENV')!=='development' || getenv('INTRA_CANCELLATION_2008_QA')!=='1'

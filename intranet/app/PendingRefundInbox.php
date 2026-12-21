@@ -41,6 +41,21 @@ final class PendingRefundInbox
         } catch (Throwable) { return false; }
     }
 
+    /** Server-only CUR010 handoff after its owner persisted the original
+     * manifest and UC006 ACK. No amounts, lots, evidence or grants from HTTP.
+     * The application owner must also enforce its own CUR010 permissions. */
+    public static function reconcileCourseCancellationChild(string $actor,array $roles,string $name,
+        string $event,string $edition,int $enrollment):array
+    {
+        if (!self::writable($actor,$roles) || trim($name)==='' || $enrollment<1
+            || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$event)
+            || !preg_match('/^20[0-9]{2}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',$edition))
+            throw new RuntimeException('CUR010 FAC044 handoff unavailable',403);
+        return self::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),
+            ['action'=>'reconcile_course_cancellation_child','event_id'=>$event,'edition'=>$edition,
+                'enrollment_id'=>$enrollment,'name'=>$name]);
+    }
+
     public static function receipt(string $actor,array $roles,string $id,int $version): array
     {
         return self::assemble(static fn(int $offset)=>self::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),

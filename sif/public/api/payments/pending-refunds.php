@@ -55,12 +55,18 @@ try {
     $link=($cmd['action']??null)==='link_receipt';
     $direct=in_array($cmd['action']??null,['preview_direct_request','create_direct_request','list_direct_requests'],true);
     $protectedRetention=($cmd['action']??null)==='retain_protected';
+    $courseCancellation=($cmd['action']??null)==='reconcile_course_cancellation_child';
     $owner=null;
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && ($db->beginTransaction()!==true || !$db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && ($db->beginTransaction()!==true || !$db->inTransaction())) {
         throw new RuntimeException('FAC044 transaction start uncertain');
     }
     $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
-    if ($protectedRetention) {
+    if ($courseCancellation) {
+        $owner=PendingRefundRuntimeOwner::load($base);
+        if ($owner===null) throw new DomainException();
+        $result=$owner->reconcileCourseCancellationChild($db,$identity,$cmd,
+            RefundRegistrationConfiguration::fromEnvironment($base));
+    } elseif ($protectedRetention) {
         if (getenv('SIF_PENDING_REFUNDS_RETENTION_DEV')!=='1') throw new DomainException();
         $owner=PendingRefundRuntimeOwner::load($base);
         if ($owner===null) throw new DomainException();
@@ -164,7 +170,7 @@ try {
             unset($case);
         }
     }
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
         throw new RuntimeException('FAC044 commit uncertain; reconcile original action');
     }
     // Never expose internal operation/registration discovery in history recovery.

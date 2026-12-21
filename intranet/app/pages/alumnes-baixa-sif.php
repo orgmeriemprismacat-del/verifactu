@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/app/LegacyInvoiceReadContext.php';
 require_once dirname(__DIR__, 2) . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once dirname(__DIR__, 2) . '/app/EnrollmentCancellationRuntime.php';
 header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
@@ -10,6 +11,15 @@ try {
     if (getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED') !== '1') { throw new RuntimeException('El circuit de baixa no està habilitat', 503); }
     [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/');
     LegacyInvoiceMutationAuthorization::assertCanEdit($user, $intranet, '/alumnes/mostrar-alumne/');
+    if (EnrollmentCancellationRuntime::transitionalEnabled()) {
+        http_response_code(409);
+        header('Content-Type: text/html; charset=utf-8');
+        echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><title>Baixa de curs · PrisMa</title></head>'
+            . '<body><main><h1>Baixa de curs</h1><p>El circuit de baixa transitori es gestiona des de la matrícula de l’alumne. '
+            . 'Si hi ha una baixa iniciada, recupera la mateixa preparació.</p>'
+            . '<p><a href="/alumnes/mostrar-alumne/">Obrir Consulta alumne</a></p></main></body></html>';
+        return;
+    }
     $_SESSION['csrf_alumnes_lifecycle'] ??= bin2hex(random_bytes(32));
     $token = $_SESSION['csrf_alumnes_lifecycle'];
     $id = filter_var($_GET['id_insc'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;

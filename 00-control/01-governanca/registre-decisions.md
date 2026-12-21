@@ -1,3 +1,13 @@
+## 2026-12-21 · DEC-CUR010-INTEGRACIO-2026-12-21-01 — Integració de lectura i interfície CUR-010/CUR-002
+
+**ACORDADA expressament per Meriem:** conciliar la branca CUR-010 amb main i fusionar si és coherent; mode transitori, escriptures bloquejades, sense activació ni desplegament. 402/18 commits divergents, conciliació 3-way, blocatge del mutador legacy i proves PHP 8.5 WASM/Node locals. GO de codi, NO GO operatiu; QA real NV. [Decisió](DEC-CUR010-INTEGRACIO-2026-12-21-01.md).
+
+## 2026-12-15 · DEC-INTRA-ARQUITECTURA-COMUNA-2026-12-15-01 — Arquitectura comuna i modularització
+
+**ACORDADA expressament per Meriem el 15/12:** conservar shell, sessió, ACL, Intranet.php i mostrarMain.php en allowlist, permetent serveis especialitzats; sense duplicar regles ni reactivar mutacions legacy. Document original de #2196 incorporat selectivament amb la integració CUR-010. [Decisió](DEC-INTRA-ARQUITECTURA-COMUNA-2026-12-15-01.md).
+
+---
+
 ## 2026-12-21 · Reconciliació PR #1954 amb main — mode transitori
 
 **Encàrrec explícit de Meriem (21/12/2026):** reconciliar amb el main actual i continuar el desenvolupament transitori, sense activar Passar pagaments. [Acta tècnica, proves i pendents](../../documentacio/04-casos-us/FACTURA-MANUAL/2026-12-21-reconciliacio-main-mode-transitori.md). Es conserven les decisions vigents, els 503 i els gates; la reconciliació no implica autorització de desplegament ni qualificació fiscal.
@@ -5,6 +15,7 @@
 ## 2026-12-21 · DEC-INTRA-FACTURA-MANUAL-2026-12-21-02 — Revisió factura manual i paritat visual
 
 **ACORD FUNCIONAL DE MERIEM (21/12/2026); IMPLEMENTACIÓ PARCIAL EN PR #1954, SENSE ACTIVACIÓ.** Vegeu [decisió i límits de l'increment](DEC-INTRA-FACTURA-MANUAL-2026-12-21-02.md): tres situacions de cobrament, selector i bloqueig de duplicitats, aparença comuna d'Intranet i visualització Concepte | Import. La consulta és de només lectura; cap resta esdevé disponibilitat sense acreditació autoritativa. Prova PHP i reconciliació amb main pendents.
+
 ## 2026-12-21 · DEC-PAY-INTEGRACIO-2214-2026-12-21-02 — Integració de la PR #2214 amb QA real pendent
 
 ## 2026-12-21 · DEC-UC004-INTEGRACIO-2026-12-21-01 — Consolidació prèvia a la revisió funcional
@@ -132,6 +143,10 @@ Abast inicial: recepció privada FAC044 per CHARGE directe EUR, atribució indiv
 
 **DOCUMENTAT/IMPLEMENTAT en candidata correctiva:** `PendingRefundApprovedIntake`, `PendingRefundIntakePublisher`, `PendingRefundRuntimeOwner`, ruta INTRA/PAY FAC044 i JS, proves de signatures/ACL/custòdia, selectors de cas original i DOM; [dossier i evidència](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md). No s'autoritza cap flag nou/activació, DDL, desplegament o operativa real. Productor de proves #2179/#2006, propietari transversal #2182/#1986 i QA efectiva continuen pendents; l'aprovació individual no els substitueix.
 
+## 2026-12-21 · DEC-INTRA-FAC044-PRODUCTORS-2026-12-21-03 — Límit de responsabilitat FAC044
+
+**ACORDADA expressament per Meriem** («els tres primers punts depenen d’aquet xat oi? doncs acaba-les d’imlementar. El quart punt no es responsabilitat d’aquest apartat sino de canvi de curs i baixes no?»), en continuació de DEC-INTRA-FAC044-CONNEXIONS-2026-12-21-02 i DEC-INTRA-FAC044-ACREDITACIO-2026-12-20-01. Abast: completar emissors tècnics de les fonts exactes, productor de reduccions amb obligació ja aplicada i receptor econòmic CUR010; canvi de curs, baixa individual i traspàs són dels seus propietaris. El journal/executor acadèmic i el lease de tots els escriptors no es repliquen a FAC044. Motiu: separar incorporació d'expedient de l'execució acadèmica, fiscal o moviment de diners. Alternativa descartada: fusionar motors d'altres branques, signar fonts cegues, modificar WEB per forçar un excés o presentar un callback/journal incert com a fet acreditat. Es manté una persona amb Apartats i rols, fonts tècniques independents, IDPAG, titularitat i reserva original. PENDENT VALIDACIÓ FISCAL; integració de codi amb controls OFF, sense QA física, deploy o activació. Vegeu [dossier FAC044](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
 ## 2026-12-21 · DEC-INTRA-FAC044-CONNEXIONS-2026-12-21-02 — Conciliació selectiva dels productors
 
 **ACORDADA expressament per Meriem:** «integra el que esta pendent ... fes les connexions ... fes la conciliacio». La validació d'entorn la farà quan el conjunt estigui a DEV. Abast: integrar els increments revisats en codi amb controls OFF, sense duplicar #2181 ni els motors propietaris. Conservar les decisions FAC044 V5.3, DIRECT-ORIGIN i ACREDITACIO-2026-12-20-01: un operador de Gestió o Secretaria autoritzat per Apartats i rols i concessió pertinent, dues fonts factuals independents, mateix IDPAG/lots/procedència, cap saldo o aprovació inferida. Alternativa descartada: fusionar branques actives indiscriminadament, fabricar certificats o afirmar que un lock local és un fence de tots els canals.
@@ -145,6 +160,20 @@ Abast inicial: recepció privada FAC044 per CHARGE directe EUR, atribució indiv
 **Abast de codi:** alta i revisió per una persona amb Apartats i rols i concessió econòmica; cua d'acreditacions signades, prevenció d'expedient duplicat per cobrament original, prova bancària acreditada, reserva de romanent, receptor privat de traspàs íntegre per anul·lació, recuperació i tancament amb ACK verificat, avisos i projecció contextual separada del retorn efectiu. Preserva els acords DEC-INTRA-FAC044-DIRECT-ORIGIN-2026-12-19-01, DEC-INTRA-FAC044-ACREDITACIO-2026-12-20-01, DEC-INTRA-FAC044-V53-2026-12-19-01 i DEC-INTRA-FAC044-TANCAMENT-2026-12-19-01. No autoritza altres fusions (#2181 continua draft), canvi de fiscalitat, permisos nous, saldos, DDL, efectes bancaris, desplegament o activació de flags.
 
 **GO integració, NO GO operatiu.** Revisió del HEAD de codi i 37 blobs idèntics a la còpia provada. Main contrastat a `c3a5ba845474540c33c52481f5a01efd99478ddf`: sis commits nous PAY, solapament només al registre i inventari (fusió 3-way verificada, sense pèrdua de decisions ni files). **Reexecució abans de fusionar:** 31 scripts PHP WASM (inclòs PDO SQLite i projecció contextual), 3 Node no-DOM, 3 Python/SQLite i 3 fixtures DOM jsdom PASS, sense GitHub Actions. Continuen pendents emissors/proves reals, productors #2006/#2179 i #2188/#2193, conciliació de #2210/#2211/#2205, fence de tots els escriptors i verificació física MySQL/HTTP/WEB/Redsys/banc i avisos. Aquesta aprovació no acredita un retorn efectiu ni acceptació DEV/PRE/PROD. [Dossier i gates](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
+**Reiteració del criteri de persona única:** DEC-INTRA-FAC044-ACREDITACIO-2026-12-20-01 resol el pendent del 19/12; la concreció següent aplica el mateix criteri al propietari de baixa #2008, sense substituir el contracte ni les concessions FAC044.
+
+## 2026-12-21 · DEC-INTRA-FAC044-ACREDITACIO-INDISTINTA-2026-12-21-01 — Acreditació indistinta per Gestió o Secretaria
+
+**ACORDADA expressament per Meriem el 21/12/2026:** «poden fer-ho indestindivament com altres apartats. revisa com es fa altres aparats el tema de permisos». Complementa DEC-INTRA-FAC044-ACREDITACIO-2026-12-19-01, DEC-INTRA-2008-20261213 i #2177/#2178/#2179. Es descarta l'exigència d'una acreditació conjunta o una llista de departaments/ID de rol al codi. Una sola persona de Gestió **o** Secretaria, amb els permisos efectivament configurats, pot acreditar. No és una concessió automàtica per nom del departament ni una obligació de dues persones.
+
+**Regla:** mantenir la intersecció de rols vigents de `usuaris.ROLS` amb `rols.ID` i `apartats.ROLS_VISUALITZAR` + `ROLS_EDITAR` de la URL canònica de l'acció. En #2008 és `/alumnes/mostrar-alumne/`; en FAC044 és `/gestio/devolucions/`, amb concessions econòmiques del cas vigents i evidència independent. Els rols poden coincidir o complementar-se per READ/WRITE; només READ, només WRITE, rol desconegut o permís retirat no són suficients. No es canvien assignacions, gates, ni el mode RBAC existent.
+
+**Implementació a #2211 (només propietari #2008):** l'actor original de la baixa es manté per identitat, journal, reintents i auditoria. El pla d'acreditació signat identifica una sola persona real a `accredited_by`; pot coincidir amb l'actor original o ser una altra persona amb la mateixa ACL de la baixa. Revalidar actor, acreditador i qualsevol concessió FAC044 a `intra_dev` abans d'aplicar. No confondre l'acreditació humana amb les tres proves criptogràfiques independents ja requerides; aquestes i la classificació fiscal continuen intactes. L'acreditador queda a la decisió i traça durables; no es pot substituir en un reintent com si fos la mateixa decisió. Un pla anterior sense identificació no es converteix en acreditació vàlida: REVIEW i regeneració controlada, no signar dades fictícies. El dossier privat de context és només lectura i continua sense autoritzar.
+
+**Contrast de fonts:** `original/intranet/Usuari.php::tePermisVisualitzacio`, `original/intranet/Intranet.php::consultaRolsEdiicio`, `intranet/app/IntranetStudentConsultationAccess.php`, `intranet/app/PendingRefundInbox.php::writable`, `intranet/app/IntranetPaymentLinkAuthorization.php`, `sif/src/Service/PaymentLinkIntranetAcl.php`, `intranet/app/NotificationAudienceResolver.php`. Mateix patró que Anul·lar enllaços, Notificacions i Devolucions. 
+
+**DOCUMENTAT/IMPLEMENTAT en branca #2211**, proves de ruta, signatures i persistència preparades; QA PHP/MySQL/HTTP i productor independent efectiu pendents. PENDENT VALIDACIÓ FISCAL. Sense concessions, canvis d'IDPAG, saldo disponible, merge, flags o desplegament. [Dossier #2008](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-BAIXA-TRANSITORIA-2008-2026-11-28.md).
 
 ## 2026-12-19 · DEC-INTRA-FAC044-V53-2026-12-19-01 — Autorització parcial sense alliberar el romanent
 
@@ -4719,3 +4748,10 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 ## 2026-12-20 · DEC-INTRA-CONSULTA-2206-INTEGRACIO-2026-12-20-01 — Integració de Consulta alumne a main
 
 **ACORDADA expressament** per Meriem («revisa perque es pugui utilitzar i integra-la amb el main»). Supera només el bloqueig de merge de la PR #2206. Compatible amb font WEB MyISAM/InnoDB sense convertir taules, context de certificat complet i relectura segura; conciliació de main #2178. [Contracte, proves i límits](DEC-INTRA-CONSULTA-2206-INTEGRACIO-2026-12-20-01.md). Sense autoritzar DDL, activació o desplegament.
+
+
+## 2026-12-21 · DEC-INTRA-BAIXES-INTEGRACIO-2211-2026-12-21-01 — Integració de la PR de baixes transitòries
+
+**ACORDADA expressament per Meriem el 21/12/2026:** «les proves les farem despres quan etigui tot pujat. per ara integra la pr». Autoritza la integració de la [PR #2211](https://github.com/orgmeriemprismacat-del/verifactu/pull/2211) a main, HEAD de codi `d310490925d705a2249acf760a1ad8ac4102ea9b`, i supera la prohibició anterior de merge exclusivament en aquest abast. Motiu: consolidar el circuit de baixa abans de les proves conjuntes. Alternativa descartada: mantenir-lo obert a l'espera de les proves d'entorn. No autoritza activar flags, desplegar, executar DDL, moure diners ni emetre documents o avisos reals. IDPAG, mode transitori, absència de saldos disponibles i decisions fiscals/concessions existents preservats.
+
+**Conciliació de fonts:** main entrat `91d4d40ad3831fe9d799f6446397e84f2873d6fa` (71 commits des de la base original `10a4802b6bc063ffb198e9cda31eddd5d6757362`): solapament al registre, inventari i plantilla DEV; s'afegeixen les decisions i la fila AL-012 sense perdre els canvis de main, es preserven també els exemples OFF del fence de projecció de #2210. Es mantenen els propietaris FAC044/V5 i motor monetari de main; les signatures de reserveCancellation, lockedAvailability, cancellationDecision, devSessionIdentity i manageEnrollmentCancellation contrastades. [Dossier](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-BAIXA-TRANSITORIA-2008-2026-11-28.md). **GO integració del codi per decisió expressa; NO GO operatiu.** Proves efectives PHP/MySQL/HTTP/Moodle/SMTP ajornades a la càrrega conjunta, productor/autoritats i classificació fiscal pendents d'acceptació. No s'han consultat Actions ni atribuït PASS addicionals. PENDENT VALIDACIÓ FISCAL.

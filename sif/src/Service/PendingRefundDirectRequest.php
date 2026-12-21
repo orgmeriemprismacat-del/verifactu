@@ -47,9 +47,12 @@ final class PendingRefundDirectRequest
             && ($a['actor_id']??null)===$actor && self::uuid($a['case_id']??null)
             && self::uuid($event) && self::uuid($invoice) && is_int($line) && $line>0
             && is_int($requested) && is_int($eligible) && $requested>0 && $requested<=$eligible
-            && $eligible<=999999999999 && in_array($type,['EXCESS','DUPLICATE'],true)
+            && $eligible<=999999999999 && in_array($type,['EXCESS','DUPLICATE','PRICE_REDUCTION'],true)
             && in_array($intent,['RETURN_REQUESTED','DECIDE_LATER'],true)
-            && ($type==='EXCESS' ? $other===null : (self::uuid($other) && $other!==$payment))
+            && ($type!=='DUPLICATE' ? $other===null : (self::uuid($other) && $other!==$payment))
+            && ($type==='PRICE_REDUCTION' ? is_string($a['reduction_ref']??null)
+                && preg_match('/^uc090-reduction-v1:[a-f0-9]{64}$/D',$a['reduction_ref'])===1
+                : !array_key_exists('reduction_ref',$a))
             && is_array($a['display']??null) && is_string($a['display']['reason']??null)
             && trim($a['display']['reason'])!=='' && !empty($a['display']['charges'])
             && is_array($a['lots']??null)
@@ -75,7 +78,7 @@ final class PendingRefundDirectRequest
         self::requireValid(($grants[$actor]['manage']??false)===true);
         ksort($grants,SORT_STRING);
         $display=$a['display'];
-        $display['origin']=$type==='EXCESS'?'Excés':'Pagament duplicat';
+        $display['origin']=match($type) {'EXCESS'=>'Excés','DUPLICATE'=>'Pagament duplicat','PRICE_REDUCTION'=>'Reducció de preu'};
         unset($display['kept_at_origin_cents'],$display['destination_enrollment_id'],$display['net_coverage_cents']);
         // Exact durable input, including grants, independent request and both
         // physical receipts if duplicate. Not derived from display/beneficiary.
@@ -83,6 +86,7 @@ final class PendingRefundDirectRequest
             'case_id'=>$a['case_id'],'enrollment_id'=>$enrollment,'uuid_payment'=>$payment,
             'uuid_factura'=>$invoice,'line_id'=>$line,'duplicate_of'=>$other,
             'eligible_cents'=>$eligible,'requested_cents'=>$requested];
+        if ($type==='PRICE_REDUCTION') $evidence['reduction_ref']=$a['reduction_ref'];
         return ['origin_key'=>self::originKey($enrollment,$payment),'case_id'=>$a['case_id'],
             'display'=>$display,'lots'=>$lots,'grants'=>array_values($grants),'evidence'=>$evidence];
     }

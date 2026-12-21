@@ -41,6 +41,14 @@ foreach ([15=>true,16=>false] as $days=>$expected) {
     check(IntranetCancellationModal::tutorDue('1','2026-01-01',$now->modify("+$days days"))===$expected,'Tutor deadline');
     check(!IntranetCancellationModal::tutorDue('0','2026-01-01',$now),'Pending access');
 }
+$partial=$fixture;
+$partial['projection']['PAGAMENT']='30.00';
+$partialHtml=IntranetEnrollmentAcademicReader::renderCancellationContext(123,$partial,'','');
+check(str_contains($partialHtml,'Pendent segons WEB: 60,00 €'),'WEB difference displayed without asserting debt');
+check(str_contains($partialHtml,'verificar el deute exigible') && str_contains($partialHtml,'no extingeix deutes acreditats'),'Debt requires independent evidence');
+check(!str_contains($partialHtml,'Autoritzar devolució') && str_contains($partialHtml,'Sol·licitar devolució total') && str_contains($partialHtml,'Sol·licitar devolució parcial'),'Draft is not economic authorization');
+check(str_contains($partialHtml,'permisos de l’apartat'),'No department-based authorization claim');
+check(str_contains($partialHtml,'data-refund-limit'),'Partial amount guidance');
 foreach (['0.00',null,'invalid'] as $amount) {
     $f=$fixture;
     $f['projection']['PAGAMENT']=$amount;
@@ -59,3 +67,4 @@ foreach (['X', 'C', '', 'UNKNOWN'] as $state) {
 }
 if (($argv[1] ?? "") === "--html") { echo $html; return; }
 echo "OK: transitional cancellation draft renderer\n";
+

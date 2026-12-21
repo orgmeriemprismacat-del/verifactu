@@ -1,0 +1,131 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use DomainException;
+
+/** Live read-only bridge to the existing Apartats i Rols authorization.
+ * A signed cancellation plan attests evidence, not current user permissions.
+ * This reader is specific to the private #2008 execution entry. It does not
+ * create grants, infer departments or replace the FAC044 case permissions.
+ */
+final class EnrollmentCancellationRouteAuthority
+{
+    private const CANCEL='/alumnes/mostrar-alumne/';
+    private const REFUNDS='/gestio/devolucions/';
+
+    public function __construct(private PDO $intra)
+    {
+        if (getenv('SIF_ENV')!=='development' || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')
+            || $intra->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+            || $intra->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || $intra->inTransaction() || $intra->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev') {
+            throw new DomainException('Cancellation INTRA permission source unavailable');
+        }
+    }
+
+    private function one(string $sql,string $key): array
+    {
+        $q=$this->intra->prepare($sql);
+        $q->execute([$key]);
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1) throw new DomainException('Cancellation permission source absent or ambiguous');
+        return $rows[0];
+    }
+
+    /** Same pipe-separated role catalog and READ + WRITE policy as the
+     * existing INTRA payment-link and FAC044 route readers. */
+    public static function allows(string $roles,string $view,string $edit,array $catalog): bool
+    {
+        $ids=static function(string $value): array {
+            return array_values(array_filter(array_map('trim',explode('|',$value)),
+                static fn(string $id): bool => preg_match('/^[1-9][0-9]{0,9}$/D',$id)===1 && (float)$id<=2147483647));
+        };
+        $current=array_intersect($ids($roles),array_map('strval',$catalog));
+        return array_intersect($current,$ids($view))!==[] && array_intersect($current,$ids($edit))!==[];
+    }
+
+    public static function validActor(mixed $actor): bool
+    {
+        return is_string($actor) && $actor!=='' && trim($actor)===$actor && strlen($actor)<=120
+            && !preg_match('/[\\x00-\\x1f\\x7f]/',$actor);
+    }
+
+    private function assertRoute(string $actor,string $route,array $catalog): void
+    {
+        if (!self::validActor($actor))
+            throw new DomainException('Invalid cancellation permission identity');
+        $user=$this->one('SELECT ROLS FROM usuaris WHERE BINARY USUARI=BINARY ? LIMIT 2',$actor);
+        $acl=$this->one('SELECT ROLS_VISUALITZAR,ROLS_EDITAR FROM apartats WHERE BINARY URL=BINARY ? LIMIT 2',$route);
+        if (!self::allows((string)$user['ROLS'],(string)$acl['ROLS_VISUALITZAR'],(string)$acl['ROLS_EDITAR'],$catalog))
+            throw new DomainException('Cancellation route permission denied');
+    }
+
+    private function catalog(): array
+    {
+        // The normalized reader is currently confined to the authorized test
+        // lab. Never fall back to legacy if that mode is selected.
+        if (getenv('SIF_ENV')!=='development' || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')
+            || $this->intra->inTransaction()) {
+            throw new DomainException('Cancellation INTRA permission source unavailable');
+        }
+        return $this->intra->query('SELECT ID FROM rols')->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /** Display identity from the same authoritative INTRA user, not CLI input. */
+    public function actorName(string $actor): string
+    {
+        $this->assertRoute($actor,self::CANCEL,$this->catalog());
+        $row=$this->one('SELECT NOM,COGNOMS FROM usuaris WHERE BINARY USUARI=BINARY ? LIMIT 2',$actor);
+        $name=trim((string)$row['NOM'].' '.(string)$row['COGNOMS']);
+        if ($name==='' || strlen($name)>160 || preg_match('/[\\x00-\\x1f\\x7f]/',$name))
+            throw new DomainException('Cancellation operator name unavailable');
+        return $name;
+    }
+
+    /** Preview/context is not an approval and must not invent an accreditor. */
+    public function canPrepare(string $actor): bool
+    {
+        $this->assertRoute($actor,self::CANCEL,$this->catalog());
+        return true;
+    }
+
+    /**
+     * DEC-INTRA-FAC044-ACREDITACIO-INDISTINTA-2026-12-21-01:
+     * exactly one actual accreditor with the same route permission as any
+     * other editor; no department name, fixed role ID or second signature.
+     * The case actor and any FAC044 grantees remain independently authorized.
+     * Pure route calculation, not an authorization or grant.
+     */
+    public static function requiredRoutes(array $plan): ?array
+    {
+        $actor=$plan['actor_id']??null;
+        $accreditor=$plan['accredited_by']??null;
+        $grants=$plan['grants']??null;
+        if (!self::validActor($actor) || !self::validActor($accreditor)
+            || !is_array($grants) || !array_is_list($grants) || count($grants)>200) return null;
+        $routes=[[$actor,self::CANCEL]];
+        if ($actor!==$accreditor) $routes[]=[$accreditor,self::CANCEL];
+        $seen=[];
+        foreach ($grants as $grant) {
+            if (!is_array($grant)) return null;
+            $id=$grant['actor_id']??null;
+            if (!self::validActor($id) || isset($seen[$id]) || !is_bool($grant['manage']??null)
+                || !is_bool($grant['decide']??null) || (!$grant['manage'] && !$grant['decide'])) return null;
+            $routes[]=[$id,self::REFUNDS];
+            $seen[$id]=true;
+        }
+        return $routes;
+    }
+
+    public function __invoke(array $plan): bool
+    {
+        $routes=self::requiredRoutes($plan);
+        if ($routes===null) return false;
+        $catalog=$this->catalog();
+        foreach ($routes as [$actor,$route]) $this->assertRoute($actor,$route,$catalog);
+        return true;
+    }
+}

@@ -368,6 +368,48 @@ final class PendingRefundRuntimeOwner
         });
     }
 
+    /** Private owner-to-owner CUR010 reconciliation, no academic execution.
+     * The same provisioned all-channel fence and FAC044 ACL own the commit. */
+    public function reconcileCourseCancellationChild(PDO $sif,array $identity,array $cmd,?array $refundConfig=null):array
+    {
+        $identity=self::economicIdentity($identity);
+        $actor=$identity['actor_id']??null;
+        $event=$cmd['event_id']??null;$edition=$cmd['edition']??null;$enrollment=$cmd['enrollment_id']??null;
+        if (getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            || !$this->fence instanceof PendingRefundCourseCancellationHandoffProvider
+            || count($cmd)!==5 || ($cmd['action']??null)!=='reconcile_course_cancellation_child'
+            || !CourseReceiptOwnershipJournal::uuid($event)|| !is_string($edition)
+            || !preg_match('/^20[0-9]{2}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',$edition)
+            || !is_int($enrollment)||$enrollment<1 || $enrollment>2147483647
+            || !is_string($actor)||trim($actor)==='' || !is_string($cmd['name']??null)
+            || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200)
+            throw new \DomainException('CUR010 shared handoff unavailable');
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $session=PendingRefundRegistration::devSessionIdentity($sif,$web);
+        $attempted=false;
+        try {
+            if (!$web->beginTransaction() || !$sif->beginTransaction()) throw new \RuntimeException('CUR010 transaction unavailable');
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,[$enrollment]);
+            $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$enrollment);
+            $scope=[$enrollment=>['idpag'=>$source['idpag'],'before_cents'=>$source['payment_cents']]];
+            if (!$this->acquire($sif,$web,$scope,$attempted)) throw new \DomainException('CUR010 shared fence unavailable');
+            $case=(new CourseCancellationPendingDecision($sif))->executeCommittedChild(
+                $web,$event,$edition,$enrollment,$actor,$cmd['name'],
+                fn(PDO $s,PDO $w,string $e,string $edition,int $id):array=>
+                    $this->fence->readCommittedCourseCancellation($s,$w,$e,$edition,$id,$actor),
+                fn(PDO $s,PDO $w,array $row):array=>$this->fence->courseCancellationProtection($s,$w,$row,$event,$actor),
+                fn(PDO $s,PDO $w,array $proof):bool=>$this->fence->courseCancellationReceiptApproval($s,$w,$proof,$event,$actor),
+                fn(PDO $s,PDO $w,array $locked):bool=>$locked===$scope && $this->fence->held($s,$w,$locked),
+                $refundConfig);
+            PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
+            if (!$this->fence->held($sif,$web,$scope)) throw new \RuntimeException('CUR010 lease lost before commit');
+            if (!$sif->commit() || $sif->inTransaction()) throw new \RuntimeException('CUR010 commit uncertain; recover original');
+            if (!$web->inTransaction() || !$this->fence->held($sif,$web,$scope))
+                throw new \RuntimeException('CUR010 lease lost after commit; recover original');
+            return ['ok'=>true,'status'=>$case===null?'NO_CASE_VERIFIED':'CASE_RECONCILED','case_id'=>$case];
+        } finally { $this->finish($sif,$web,$attempted); }
+    }
+
     /** Explicit non-bank disposition of an existing hold. The browser
      * selects an already accredited agreement; the original owner reads
      * persistent protection and receipt proof under the same channel lease.

@@ -47,4 +47,13 @@ if (str_contains($direct,'write_roles') || str_contains($direct,'RECONCILE_DEV')
     || !str_contains($api,"getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'")) {
     throw new RuntimeException('FAC044 direct route authorization/regression');
 }
+// CUR010 handoff is an authenticated owner-to-owner path, not a browser action.
+if (!str_contains($source,'function reconcileCourseCancellationChild')
+    || !str_contains($source,'!self::writable($actor,$roles)')
+    || str_contains($page,'reconcile_course_cancellation_child')
+    || !str_contains($api,"'reconcile_course_cancellation_child'")
+    || !str_contains($api,'->reconcileCourseCancellationChild(')
+    || substr_count($api,'!$courseCancellation &&')!==2) {
+    throw new RuntimeException('CUR010 owner boundary or transaction ownership broken');
+}
 echo "PASS FAC044 route ACL policy (no DB)\n";

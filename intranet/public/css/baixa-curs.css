@@ -16,3 +16,7 @@
 .pr-baixa details{margin:8px 0;padding:10px;border:1px solid #dce7ef;border-radius:6px;overflow-wrap:anywhere}
 .pr-baixa summary{color:#145680;font-weight:600;cursor:pointer}
 @media(max-width:720px){.pr-baixa .pr-metrics{grid-template-columns:repeat(3,1fr)}.pr-baixa .pr-options{grid-template-columns:1fr}}
+.pr-baixa [data-student] article{background:#fff;border:1px solid #d6e4ec;border-radius:6px;margin-top:8px;padding:14px;line-height:1.55;overflow-wrap:anywhere}
+.pr-baixa [data-refund-limit]{color:#536e7c;margin-top:4px}
+.pr-baixa [aria-label="Confirmació de baixa"] p{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:410px){.pr-baixa .pr-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

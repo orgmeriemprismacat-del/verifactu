@@ -23,7 +23,7 @@ final class EnrollmentCancellationReservation
 
     public static function auditSnapshot(array $decision,array $result): array
     {
-        return [
+        $snapshot=[
             'mode'=>$decision['mode'],'choice'=>$decision['economic_action'],
             'refund_requested_cents'=>$decision['refund'],'kept_cents'=>$decision['keep'],
             'held_cents'=>$decision['hold'],'refund_confirmed'=>$result['refund_confirmed'],
@@ -32,13 +32,26 @@ final class EnrollmentCancellationReservation
             'parts_hash'=>$decision['parts_hash'],'classification_event_uuid'=>$decision['classification_event_uuid'],
             'uuid_rectifying_invoice'=>$decision['uuid_rectifying_invoice'],
         ];
+        // Additive trace for reconciled multi-invoice cases. Keep single-root
+        // hashes unchanged and ensure each approved document is in the event.
+        if (isset($decision['accredited_by'])) $snapshot['accredited_by']=$decision['accredited_by'];
+        if (isset($decision['fiscal_coverage'])) $snapshot['fiscal_coverage']=$decision['fiscal_coverage'];
+        if (isset($decision['rectification_amounts'])) $snapshot['rectification_amounts']=$decision['rectification_amounts'];
+        if (($decision['economic_action']??null)==='NO_PAYMENT' || ($decision['obligation_disposition']??null)==='RETAINED') {
+            $snapshot['obligation_disposition']=$decision['obligation_disposition'];
+            $snapshot['price_cents']=$decision['price_cents'];
+            if (isset($decision['protected_cents'])) $snapshot['protected_cents']=$decision['protected_cents'];
+        }
+        return $snapshot;
     }
 
     /** Verify the committed pair before replay or academic handoff. */
     public static function traceMatches(PDO $db,array $case,array $decision,array $result): bool
     {
         if (!$db->inTransaction() || empty($result['uuid_operational_event']) || empty($result['uuid_cancellation'])
-            || !array_key_exists('reservation_id',$result) || ($result['refund_confirmed']??null)!==false) return false;
+            || !array_key_exists('reservation_id',$result) || ($result['refund_confirmed']??null)!==false
+            || ($decision['fiscal_coverage']??null)!==($result['fiscal']['coverage']??null)
+            || ($decision['rectification_amounts']??null)!==($result['fiscal']['rectification_amounts']??null)) return false;
         $q=$db->prepare("SELECT o.BEFORE_HASH,o.BEFORE_SNAPSHOT_JSON,o.AFTER_HASH,o.AFTER_SNAPSHOT_JSON,c.UUID_CANCELLATION
             FROM operational_event o JOIN enrollment_cancellation_event c
               ON c.UUID_OPERATIONAL_EVENT=o.UUID_OPERATIONAL_EVENT
@@ -47,11 +60,11 @@ final class EnrollmentCancellationReservation
               AND o.UUID_FACTURA=? AND o.UUID_PAYMENT IS NULL AND o.STATUS='COMPLETED'
               AND o.FISCAL_IMPACT=c.FISCAL_DECISION AND o.ECONOMIC_IMPACT=c.ECONOMIC_DECISION
               AND c.ENROLLMENT_ID=? AND c.ECONOMIC_DECISION=? AND c.FISCAL_DECISION=?
-              AND c.UUID_RECTIFYING_INVOICE=? AND c.UUID_REFUND_PAYMENT IS NULL AND c.UUID_CREDIT IS NULL
+              AND (c.UUID_RECTIFYING_INVOICE=? OR (c.UUID_RECTIFYING_INVOICE IS NULL AND ? IS NULL)) AND c.UUID_REFUND_PAYMENT IS NULL AND c.UUID_CREDIT IS NULL
               AND c.RETURN_AMOUNT=0 AND c.CREDIT_AMOUNT=0 LIMIT 2 FOR UPDATE");
         $q->execute([$result['uuid_operational_event'],$case['ENROLLMENT_ID'],$case['ACTOR_ID'],
             'CANCELLATION|'.$case['REQUEST_ID'],$decision['uuid_original'],$case['ENROLLMENT_ID'],
-            $decision['economic_action'],$decision['fiscal_action'],$decision['uuid_rectifying_invoice']]);
+            $decision['economic_action'],$decision['fiscal_action'],$decision['uuid_rectifying_invoice'],$decision['uuid_rectifying_invoice']]);
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows)!==1 || $rows[0]['UUID_CANCELLATION']!==$result['uuid_cancellation']) return false;
         foreach (['BEFORE'=>self::auditSource($case,$decision),'AFTER'=>self::auditSnapshot($decision,$result)] as $stage=>$expected) {
@@ -62,6 +75,63 @@ final class EnrollmentCancellationReservation
             }
             $hash=hash('sha256',json_encode($expected,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
             if (!hash_equals($hash,(string)$rows[0][$stage.'_HASH'])) return false;
+        }
+        return true;
+    }
+
+    /** A zero net is not proof of no payment: reject any allocation history,
+     * fund-ledger movement, mixed source or unreconciled fiscal family.
+     * This is a read-only cancellation check, not a debt calculation. */
+    public static function unpaidScope(PDO $db,array $live,int $id,array $fiscal,mixed $price): bool
+    {
+        if (!$db->inTransaction() || !is_int($price) || $price<0
+            || ($live['enrollment_id']??null)!==$id
+            || ($live['invoice_count']??null)!==1
+            || ($live['invoice_before_payment_detected']??null)!==true
+            || ($live['fund_source']??null)!=='SIF_PAYMENT_ALLOCATION_FALLBACK'
+            || ($live['fund_attribution_review_required']??null)!==false
+            || ($live['net_paid_allocated']??null)!=='0.00' || ($live['available_funds']??null)!=='0.00') return false;
+        $root=$live['fiscal_roots'][0]??[];
+        $original=$fiscal['uuid_original']??null;
+        $rectifying=$fiscal['uuid_rectifying_invoice']??null;
+        $action=$fiscal['fiscal_action']??null;
+        if (!is_string($original) || $original==='' || ($root['uuid_factura']??null)!==$original
+            || ($root['fiscal_role']??null)!=='ROOT'
+            || ($root['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
+            || ($root['net_paid']??null)!=='0.00' || !empty($root['rectifies'])
+            || !preg_match('/^([0-9]{1,10})\.([0-9]{2})$/D',$root['total']??'',$m)) return false;
+        $total=(int)$m[1]*100+(int)$m[2];
+        if ($total<=0 || $total>$price) return false;
+        $docs=$live['invoices']??[];
+        if ($action==='NO_FISCAL_EFFECT') {
+            if ($rectifying!==null || ($live['related_invoice_count']??null)!==1
+                || count($docs)!==1 || $docs[0]!==$root || !empty($root['rectifications'])) return false;
+        } elseif ($action==='RECTIFICATION_COMPLETED') {
+            if (!is_string($rectifying) || $rectifying==='' || $rectifying===$original
+                || ($live['related_invoice_count']??null)!==2 || count($docs)!==2
+                || count($root['rectifications']??[])!==1) return false;
+            $link=$root['rectifications'][0];
+            if (($link['UUID_FACTURA_RECTIFICADA']??null)!==$original
+                || ($link['UUID_FACTURA_RECTIFICATIVA']??null)!==$rectifying
+                || ($link['MODE_RECTIFICACIO']??null)!=='DIFERENCIES') return false;
+            $indexed=array_column($docs,null,'uuid_factura');
+            $r=$indexed[$rectifying]??[];
+            if (($indexed[$original]??null)!==$root || ($r['fiscal_role']??null)!=='RECTIFICATIVE'
+                || ($r['total']??null)!=='-'.$root['total']
+                || ($r['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
+                || ($r['net_paid']??null)!=='0.00' || !empty($r['rectifications'])
+                || ($r['rectifies']??null)!==[$link]) return false;
+        } else return false;
+        foreach ($docs as $doc) {
+            $uuid=$doc['uuid_factura'];
+            $q=$db->prepare('SELECT SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? FOR UPDATE');
+            $q->execute([$uuid]);
+            $lines=$q->fetchAll(PDO::FETCH_ASSOC);
+            if (!$lines) return false;
+            foreach ($lines as $line) if ($line['SOURCE_TYPE']!=='INSCRIPCIO' || (string)$line['SOURCE_ID']!==(string)$id) return false;
+            $q=$db->prepare('SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE');
+            $q->execute([$uuid]);
+            if ($q->fetchColumn()!==false) return false;
         }
         return true;
     }
@@ -88,6 +158,13 @@ final class EnrollmentCancellationReservation
             WHERE c.origin_key=? OR c.case_id=? ORDER BY l.lot_uuid FOR UPDATE');
         $q->execute([hash('sha256','BAIXA:'.$id.':'.$uuid,true),$uuid]);
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if ($decision['economic_action']==='NO_PAYMENT') {
+            return $held===[] && $rows===[] && $result['reservation_id']===null
+                && ($decision['obligation_disposition']??null)==='UNCHANGED'
+                && ($decision['paid']??null)===0 && ($decision['refund']??null)===0
+                && ($decision['keep']??null)===0 && ($decision['hold']??null)===0
+                && self::unpaidScope($db,$live,$id,$decision,$decision['price_cents']??null);
+        }
         if ($decision['economic_action']==='KEEP') return $held===[] && $rows===[] && $result['reservation_id']===null;
         $parts=[];
         $amount=$decision['refund']+$decision['hold'];
@@ -110,7 +187,7 @@ final class EnrollmentCancellationReservation
      */
     public function reserveApproved(
         string $request, string $actor, string $actorName, array $approved,
-        array $display, array $parts, array $grants, callable $commercialEvidence
+        array $display, array $parts, array $grants, callable $commercialEvidence, int $protectedCents=0
     ): ?string {
         if (getenv('SIF_ENV') !== 'development' || !$this->db->inTransaction()
             || !is_callable([PendingRefundCases::class, 'cancellationDecision'])
@@ -137,7 +214,9 @@ final class EnrollmentCancellationReservation
         $paid = $approved['paid'];
         $refund = $approved['refund'];
         $review = PendingRefundCases::cancellationDecision($choice, $paid, $refund);
-        if (($paid === 0 && $choice !== 'NO_PAYMENT')
+        if ($protectedCents<0 || ($paid===0 && $protectedCents!==0)
+            || $approved['keep']<min($paid,$protectedCents)
+            || ($paid === 0 && $choice !== 'NO_PAYMENT')
             || $approved['hold'] !== ($review ? $paid : 0)
             || $approved['keep'] !== ($review ? 0 : $paid - $refund)) {
             throw new \DomainException('Cancellation remainder mismatch');
@@ -168,8 +247,9 @@ final class EnrollmentCancellationReservation
             $view = $queue->lockedAvailability($id, static fn(PDO $db, int $enrollment): array =>
                 $reader->read($db, $enrollment, $commercialEvidence));
             if ($view['status'] !== 'CALCULATED' || $view['held_cents'] !== $paid
-                || $view['protected_cents'] !== 0 || $view['reserved_cents'] !== $refund + $approved['hold']
-                || $view['available_cents'] !== $approved['keep']
+                || $view['protected_cents'] !== min($paid,$protectedCents)
+                || $view['reserved_cents'] !== $refund + $approved['hold']
+                || $view['available_cents'] !== $approved['keep']-min($paid,$protectedCents)
                 || $reservation !== ($review === null ? null : $uuid)) {
                 throw new \DomainException('Cancellation funds require reconciliation');
             }

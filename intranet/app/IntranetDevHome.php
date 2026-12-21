@@ -70,6 +70,8 @@ final class IntranetDevHome
                 ? '/notificacions/' : null;
         }
         // Existing apartats.URL; the endpoint still rechecks session and business roles.
+        if ($a['URL'] === '/curs/mostrar-curs/') return '/curs/mostrar-curs/';
+        if ($a['URL'] === '/cursos/previ-inici-cursos/estat-cursos/') return '/cursos/previ-inici-cursos/estat-cursos/';
         if ($a['URL'] === '/cursos/previ-inici-cursos/duplicats/') return '/cursos/previ-inici-cursos/duplicats/';
         if ($a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';
         if ($a['URL'] === '/dades/historic/validacio-descomptes/') return '/dades/historic/validacio-descomptes/';
@@ -288,6 +290,8 @@ final class IntranetDevHome
                 '/cursos/ultimes-tasques/fer-informes-educacio/' => 'Fer informes Educació',
                 '/cursos/fi-cursos/curs-superat-no-superat/' => 'Curs superat / no superat',
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
+                '/curs/mostrar-curs/' => 'Consulta del curs',
+                '/cursos/previ-inici-cursos/estat-cursos/' => 'Estat dels cursos',
                 '/cursos/previ-inici-cursos/duplicats/' => 'Duplicats',
                 '/facturacio/factures/crear-factura-manual/' => 'Crear factura manual',
                 '/alumnes/validar-descomptes/' => 'Validar descomptes',

@@ -2,6 +2,9 @@
 declare(strict_types=1);
 use Prisma\Sif\Service\PendingRefundIntakePreparation as Producer;
 use Prisma\Sif\Service\PendingRefundApprovedIntake;
+use Prisma\Sif\Service\PendingRefundIntakeSourceIssuer as Issuer;
+use Prisma\Sif\Service\PendingRefundPriceReductionSource as Reduction;
+use Prisma\Sif\Service\PendingRefundDirectRequest;
 require dirname(__DIR__).'/src/autoload.php';
 function check(bool $ok):void { if (!$ok) throw new RuntimeException('Unexpected unsigned draft'); }
 function reject(callable $fn):void { try {$fn();} catch (DomainException $e) {return;} throw new RuntimeException('Unsafe draft accepted'); }
@@ -53,18 +56,64 @@ check($a['approval']['kind']==='EXCESS' && $a['approval']['eligible_cents']===10
 $splitRow=array_replace($row,['price_cents'=>20000]);$splitProtection=array_replace($protection,['protected_cents'=>20000]);
 $splitSource=array_replace($source,['protected_cents'=>20000]);
 reject(fn()=>Producer::documents($decision,$splitRow,$splitProtection,$splitSource,[], $inv,$scopes,$now));
-// Actual signed consumer contract, using only ephemeral fixture keys.
-foreach (['REQUEST'=>'request','OWNERSHIP'=>'ownership'] as $purpose=>$field) {
+// Production signer logic, using ephemeral fixture keys and the exact
+// pure draft reproduced from the canonical fixture (no live MySQL).
+$keys=[];
+foreach (['REQUEST','OWNERSHIP'] as $purpose) {
     $options=['private_key_bits'=>2048,'private_key_type'=>OPENSSL_KEYTYPE_RSA];
     if (getenv('FAC044_TEST_OPENSSL_CONFIG')) $options['config']=getenv('FAC044_TEST_OPENSSL_CONFIG');
-    $key=openssl_pkey_new($options);
-    check($key!==false);
-    putenv('SIF_FAC044_DIRECT_'.$purpose.'_PUBLIC_KEY_B64='.base64_encode(openssl_pkey_get_details($key)['key']));
-    check(openssl_sign("SIF/DEV/FAC044/DIRECT/1/$purpose\n".$pair[$field],$signature,$key,OPENSSL_ALGO_SHA256));
-    $pair[$field.'_signature']=base64_encode($signature);
+    $keys[$purpose]=openssl_pkey_new($options);check($keys[$purpose]!==false);
+    putenv('SIF_FAC044_DIRECT_'.$purpose.'_PUBLIC_KEY_B64='.base64_encode(openssl_pkey_get_details($keys[$purpose])['key']));
 }
+[$input,$inputProof,$issued]=Issuer::inputs($pair);
+check($input===$decision && $inputProof===$protection && $issued===$now);
+$fresh=$build($input,[$l=>6500]);
+$requestSha=hash('sha256',$pair['request']);$ownershipSha=hash('sha256',$pair['ownership']);
+reject(fn()=>Issuer::signReviewed($pair,$fresh,'REQUEST',$ownershipSha,$keys['REQUEST']));
+reject(fn()=>Issuer::signReviewed($pair,$fresh,'REQUEST',$requestSha,$keys['OWNERSHIP']));
+reject(fn()=>Issuer::signReviewed($pair,$build($input,[]),'REQUEST',$requestSha,$keys['REQUEST']));
+$pair=Issuer::signReviewed($pair,$fresh,'REQUEST',$requestSha,$keys['REQUEST']);
+check(is_string($pair['request_signature']) && $pair['ownership_signature']===null);
+reject(fn()=>PendingRefundApprovedIntake::forPublication($pair,$r,null));
+check(Issuer::signReviewed($pair,$fresh,'REQUEST',$requestSha,$keys['REQUEST'])===$pair);
+$bad=$pair;$bad['request_signature']='invalid';
+reject(fn()=>Issuer::signReviewed($bad,$fresh,'OWNERSHIP',$ownershipSha,$keys['OWNERSHIP']));
+$pair=Issuer::signReviewed($pair,$fresh,'OWNERSHIP',$ownershipSha,$keys['OWNERSHIP']);
 $approved=PendingRefundApprovedIntake::fromPair($pair,$r,'editor');
 check($approved->request()['requested_cents']===3500 && $approved->request()['duplicate_of']===$q);
 $bad=$pair;$bad['request'].=' ';reject(fn()=>PendingRefundApprovedIntake::fromPair($bad,$r,'editor'));
 reject(fn()=>PendingRefundApprovedIntake::fromPair($pair,$r,'foreign'));
-echo "PASS FAC044 unsigned producer and independent signed consumer\n";
+
+// Actual single-line UC090 committed new price, independently signed
+// request, cap lower than overall apparent availability.
+$ref=['intake_request_id'=>$r,'approval_id'=>'UC090-approval','source_ref'=>'UC090-source'];
+$grant=['status'=>'COMMERCIAL_APPROVAL_RECORDED_FISCAL_REVIEW','approval_id'=>$ref['approval_id'],
+    'source_ref'=>$ref['source_ref'],'id_insc'=>17,'idpag'=>30,'uuid_payment'=>$p,
+    'line_ref'=>'UC090.LINIA.21','before_net_cents'=>13500,'after_net_cents'=>10000,
+    'candidate_reduction_cents'=>3500,'snapshot_fingerprint'=>str_repeat('c',64),
+    'sif_coverage'=>['approval_id'=>$ref['approval_id'],'current_matches_recorded'=>true,
+        'invoice_uuids'=>[$i],'payment_uuids'=>[$p,$q],'coverage_fingerprint'=>str_repeat('d',64)],
+    'intake_binding'=>['status'=>'BOUND_PENDING_FISCAL','approval_id'=>$ref['approval_id'],
+        'intake_request_id'=>$r,'intake_source_hash'=>str_repeat('e',64)]];
+$reduced=Reduction::protection($row,$p,$ref,$grant);
+$reduction=$excess;$reduction['kind']='PRICE_REDUCTION';
+$buildReduction=fn($d,$p)=>Producer::documents($d,$row,$p,$source,[],$inv,$scopes,$now);
+$draft=$buildReduction($reduction,$reduced);
+$pair=$draft['pair'];$a=json_decode($pair['request'],true);
+check($a['approval']['eligible_cents']===3500 && $a['approval']['requested_cents']===3500);
+[$input,$inputProof,$issued]=Issuer::inputs($pair);check($input===$reduction && $inputProof===$ref);
+foreach ($keys as $purpose=>$key) {
+    $pair=Issuer::signReviewed($pair,$draft,$purpose,hash('sha256',$pair[strtolower($purpose)]),$key);
+}
+$approval=PendingRefundApprovedIntake::fromPair($pair,$r,'editor')->request();
+$normalized=PendingRefundDirectRequest::normalize($approval,17,$p,'editor');
+check($normalized['display']['origin']==='Reducció de preu' && $normalized['evidence']['reduction_ref']===$reduced['evidence_ref']);
+check($normalized['origin_key']===PendingRefundDirectRequest::originKey(17,$p));
+reject(fn()=>$buildReduction(array_replace($reduction,['lots'=>[$l=>3501]]),$reduced));
+reject(fn()=>$buildReduction($reduction,$protection));
+reject(fn()=>Reduction::protection(array_replace($row,['price_cents'=>13500]),$p,$ref,$grant)); // quote only
+reject(fn()=>Reduction::protection($row,$p,$ref,array_replace($grant,['idpag'=>31])));
+reject(fn()=>Reduction::protection($row,$p,$ref,array_replace($grant,['sif_coverage'=>array_replace($grant['sif_coverage'],['current_matches_recorded'=>false])])));
+reject(fn()=>$buildReduction($reduction,Reduction::protection($row,$p,$ref,array_replace($grant,['line_ref'=>'UC090.LINIA.22']))));
+reject(fn()=>Reduction::protection($row,$p,$ref,array_replace($grant,['line_ref'=>'UC090.FAMILY.21'])));
+echo "PASS FAC044 independent source issuer, exact original receipt and UC090 committed reduction cap\n";
