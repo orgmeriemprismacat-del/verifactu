@@ -17,27 +17,31 @@ final class GroupedPaymentAccessIdentity
     public static function claims(string $token): array
     {
         if (strlen($token) > 256 || !preg_match(
-            '/^(p1|g1)\.([1-9][0-9]*)\.([1-9][0-9]*)\.([A-Za-z0-9_-]{43})$/D',
+            '/^([pg][12])\.([1-9][0-9]*)\.([1-9][0-9]*)(?:\.([1-9][0-9]*))?\.([A-Za-z0-9_-]{43})$/D',
             $token, $m
         ) || (string)(int)$m[2] !== $m[2] || (string)(int)$m[3] !== $m[3]) {
             throw new \RuntimeException('PAYMENT_OTP_CHECKOUT_TOKEN_INVALID', 403);
         }
-        $source = $m[1] === 'p1' ? 'PACK' : 'GRUP';
+        $versioned = str_ends_with($m[1],'2');
+        if ($versioned !== ($m[4] !== '') || ($versioned && (string)(int)$m[4] !== $m[4]))
+            throw new \RuntimeException('PAYMENT_OTP_CHECKOUT_TOKEN_INVALID',403);
+        $version = $versioned ? (int)$m[4] : 0;
+        $source = str_starts_with($m[1],'p') ? 'PACK' : 'GRUP';
         $context = $source === 'PACK' ? 'UC015|PACK_CHECKOUT|' : 'UC014|GROUP_CHECKOUT|';
         $secret = $source === 'PACK'
             ? (string)getenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET')
             : (string)getenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');
         if (strlen($secret) < 32) throw new \RuntimeException('PAYMENT_OTP_SECRET_MISSING', 503);
-        $payload = $m[1] . '.' . $m[2] . '.' . $m[3];
+        $payload = $m[1] . '.' . $m[2] . '.' . $m[3] . ($versioned?'.'.$m[4]:'');
         $mac = rtrim(strtr(base64_encode(hash_hmac('sha256', $context . $payload, $secret, true)), '+/', '-_'), '=');
-        if (!hash_equals($mac, $m[4]) || (int)$m[3] <= time()
+        if (!hash_equals($mac, $m[5]) || (int)$m[3] <= time()
             || (int)$m[3] > time() + 1860) {
             throw new \RuntimeException('PAYMENT_OTP_CHECKOUT_TOKEN_INVALID', 403);
         }
-        return ['source' => $source, 'idpag' => (int)$m[2], 'expires_at' => (int)$m[3]];
+        return ['source' => $source, 'idpag' => (int)$m[2], 'expires_at' => (int)$m[3]] + ($versioned?['version'=>$version]:[]);
     }
 
-    public static function contact(PDO $sif, PDO $legacy, array $claims): array
+    public static function contact(PDO $sif, PDO $legacy, array $claims, bool $assertInvitation = true): array
     {
         $source = $claims['source'];
         $type = $source === 'PACK' ? 'P' : 'G';
@@ -45,7 +49,11 @@ final class GroupedPaymentAccessIdentity
         if (!in_array($source, ['PACK','GRUP'], true) || !is_int($idpag) || $idpag < 1) {
             throw new \RuntimeException('PAYMENT_OTP_SCOPE_INVALID', 403);
         }
-        if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1') {
+        if ($source === 'GRUP') {
+            (new GroupSchoolPayerTakeoverGuard())->assertOriginalGroupCheckoutAllowed($sif, $idpag);
+        }
+        if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1'
+            || in_array(getenv('SIF_ENV'), ['development', 'test'], true)) {
             $block = $sif->prepare(
                 'SELECT ID FROM payment_link_source_block WHERE SOURCE_TYPE=? AND SOURCE_ID=? AND IDPAG=? LIMIT 1'
             );
@@ -83,6 +91,7 @@ final class GroupedPaymentAccessIdentity
             }
         }
         if (count($active) < $minMembers) throw new \RuntimeException('PAYMENT_OTP_SCOPE_NOT_PAYABLE', 403);
+        HistoricalPaymentAccess::assertPending($active);
         $anchor = (int)$active[0]['ID'];
         $baseHash = hash('sha256', $source . '|' . $idpag . '|'
             . json_encode($members, JSON_THROW_ON_ERROR));
@@ -155,10 +164,18 @@ final class GroupedPaymentAccessIdentity
             || $document === '' || strlen($document) > 40) {
             throw new \RuntimeException('PAYMENT_OTP_RECIPIENT_UNAVAILABLE', 409);
         }
+        $version = $claims['version'] ?? 0;
+        if (!is_int($version) || $version < 0) throw new \RuntimeException('GROUPED_INVITATION_SCOPE_INVALID',403);
+        if ($assertInvitation) {
+            $event=GroupedPaymentInvitationPolicy::current($sif,$source,$idpag);
+            GroupedPaymentInvitationPolicy::assertGeneration($event,$version,
+                ['uuid'=>$uuid,'id_insc'=>$anchor,'email_hash'=>hash('sha256',$email)]);
+            GroupedPaymentInvitationPolicy::assertNotExpired($event);
+        }
         $scopeHash = hash('sha256', $baseHash . '|' . hash('sha256', $document)
-            . '|' . hash('sha256', $email) . '|' . $uuid);
+            . '|' . hash('sha256', $email) . '|' . $uuid . '|invitation:' . $version);
         return [
-            'id_insc' => $anchor, 'scope_hash' => $scopeHash, 'uuid' => $uuid,
+            'id_insc' => $anchor, 'scope_hash' => $scopeHash, 'uuid' => $uuid, 'version'=>$version,
             'kind' => $kind, 'name' => $name, 'email' => $email,
             'email_hash' => hash('sha256', $email), 'document' => $document,
         ];

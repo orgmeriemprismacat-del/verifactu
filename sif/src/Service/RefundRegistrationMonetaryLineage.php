@@ -57,7 +57,7 @@ final class RefundRegistrationMonetaryLineage
         return true;
     }
 
-    public function availableSources(): array
+    public function availableSources(?array $reservedCaps = null): array
     {
         $invoice = $this->part['uuid_factura']; $enrollment = $this->part['source_enrollment_id'];
         $rows = RefundRegistrationSql::rows($this->db, "SELECT m.* FROM enrollment_fund_movement m
@@ -68,6 +68,7 @@ final class RefundRegistrationMonetaryLineage
                 AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT) ORDER BY m.ID FOR UPDATE", [$enrollment, $invoice, $invoice]);
         $sources = []; $remaining = RefundRegistrationSourceResolver::cents($this->part['amount']); $selection = [];
         foreach ($rows as $row) {
+            if ($reservedCaps !== null && ($reservedCaps[$row['UUID_MOVEMENT']] ?? 0) <= 0) continue;
             // Owner-reserved UC090 funds cannot be reused for an unrelated
             // UC028 refund even when the family switch is later disabled.
             if (($row['MOVEMENT_TYPE'] ?? null) === 'EXTERNAL_ALLOCATION'
@@ -77,6 +78,7 @@ final class RefundRegistrationMonetaryLineage
                 continue;
             }
             $available = $this->remaining($row);
+            if ($reservedCaps !== null) $available = min($available, $reservedCaps[$row['UUID_MOVEMENT']]);
             if ($available === 0) continue;
             $candidate = new self($this->db, $this->part, $this->ignoreRefundPayment);
             if ($row['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER'

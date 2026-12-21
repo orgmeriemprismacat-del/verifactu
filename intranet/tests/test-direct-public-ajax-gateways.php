@@ -22,8 +22,8 @@ foreach ($iter as $file) {
         $problems[] = $rel;
     } else { ++$ok; }
 }
-if ($problems || $ok !== 87) {
+if ($problems || $ok !== 93) {
     fwrite(STDERR, 'GATEWAY_AUDIT_FAILED ' . json_encode(['passed' => $ok, 'bad' => $problems]) . "\n");
     exit(2);
 }
-echo "PASS 87 direct public AJAX gateways -> app/ajax\n";
+echo "PASS 93 direct public AJAX gateways -> app/ajax\n";

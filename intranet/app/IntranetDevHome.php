@@ -49,6 +49,9 @@ final class IntranetDevHome
 
     private static function link(array $a): ?string
     {
+        if ($a['URL'] === '/gestio/devolucions/') {
+            return getenv('INTRA_PENDING_REFUNDS_DEV') === '1' ? '/gestio/devolucions/' : null;
+        }
         if ($a['URL'] === '/home/') return self::BASE_PATH;
         if (IntranetAccessManagerRoute::isProtected((string)$a['URL'])) return IntranetAccessManagerRoute::CANONICAL;
         if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';

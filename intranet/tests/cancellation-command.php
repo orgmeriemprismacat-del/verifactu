@@ -1,0 +1,111 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../app/IntranetCancellationCommand.php';
+function verify2008(bool $ok): void {
+    if (!$ok) throw new RuntimeException('Unexpected command result');
+}
+function reject2008(array $payload,int $paid=9000): void {
+    try { IntranetCancellationCommand::normalize($payload,$paid); }
+    catch (RuntimeException $error) { verify2008($error->getCode()===409); return; }
+    throw new RuntimeException('Invalid request allowed');
+}
+$base=['reason'=>'Motiu','notes'=>'Test','skip'=>true,'partial'=>'','choice'=>'NO_PAYMENT'];
+$zero=IntranetCancellationCommand::normalize($base,0);
+reject2008($base);
+reject2008($base+['actor'=>'X'],0);
+foreach ([['reason'=>' '],['reason'=>str_repeat('à',81)],['skip'=>'false'],['notes'=>'[SIF_UC006:abc]'],['choice'=>'REFUND_TOTAL']] as $delta) {
+    reject2008($delta+$base,0);
+}
+foreach (['KEEP','REFUND_PARTIAL','REFUND_TOTAL','REVIEW'] as $choice) {
+    $in=['choice'=>$choice,'partial'=>$choice==='REFUND_PARTIAL'?'30,00':'']+$base;
+    $decision=IntranetCancellationCommand::normalize($in,9000);
+    verify2008($decision['refund']+$decision['keep']+$decision['hold']===9000);
+    if ($choice==='REFUND_PARTIAL') verify2008($decision['keep']===6000 && $decision['refund']===3000);
+    if ($choice==='REVIEW') verify2008($decision['hold']===9000);
+}
+foreach (['KEEP','REFUND_PARTIAL'] as $choice) {
+    $in=['choice'=>$choice,'partial'=>$choice==='REFUND_PARTIAL'?'30':'','notes'=>'  ']+$base;
+    reject2008($in);
+}
+foreach (['REFUND_TOTAL','REVIEW'] as $choice) {
+    verify2008(IntranetCancellationCommand::normalize(['choice'=>$choice,'notes'=>'']+$base,9000)['choice']===$choice);
+}
+foreach (['0','90.00','-1','1e1','10.123','100',''] as $v) reject2008(['choice'=>'REFUND_PARTIAL','partial'=>$v]+$base);
+$row=['ID'=>5,'PAGAMENT'=>'0.00','FACTURA_RELACIONADA'=>null,'FRACCIONAT'=>0,'FRACCIO'=>0,'paid_at'=>null];
+$snapshot=['enrollment_id'=>5,'invoice_count'=>0,'related_invoice_count'=>0,'fiscal_status'=>'NO_ISSUED_INVOICE',
+ 'fund_source'=>'SIF_PAYMENT_ALLOCATION_FALLBACK','fund_attribution_review_required'=>false,
+ 'invoice_before_payment_detected'=>false,'available_funds'=>'0.00','net_paid_allocated'=>'0.00'];
+verify2008(IntranetCancellationCommand::automatic($row,$snapshot,$zero));
+foreach (array_keys($snapshot) as $key) {
+    $changed=$snapshot; unset($changed[$key]);
+    verify2008(!IntranetCancellationCommand::automatic($row,$changed,$zero));
+}
+foreach (['PAGAMENT'=>'5.00','FRACCIONAT'=>1,'FACTURA_RELACIONADA'=>'F1','paid_at'=>'2026-01-02'] as $key=>$v) {
+    verify2008(!IntranetCancellationCommand::automatic([$key=>$v]+$row,$snapshot,$zero));
+}
+foreach (['invoice_before_payment_detected'=>true,'fund_attribution_review_required'=>true,'available_funds'=>'1.00','invoice_count'=>1] as $key=>$v) {
+    verify2008(!IntranetCancellationCommand::automatic($row,[$key=>$v]+$snapshot,$zero));
+}
+echo "OK cancellation decisions\n";
+
+$midnight=new DateTimeImmutable('2026-12-17 00:00:00',new DateTimeZone('Europe/Madrid'));
+verify2008(IntranetCancellationModal::tutorDue('1','2026-12-01',$midnight->modify('-1 second')));
+verify2008(!IntranetCancellationModal::tutorDue('1','2026-12-01',$midnight));
+$db=new PDO('sqlite::memory:');
+$notices=new ReflectionMethod(IntranetCancellationCommand::class,'notices');
+$read=static fn(string $state)=>$notices->invoke(null,$db,['state'=>$state,'ANY'=>'2026','CURS'=>'EE','MES'=>'12','Grup'=>'A']);
+verify2008($read('0')===['tutor_hash'=>null]);
+$db->exec("CREATE TABLE curs(ID_CURS,ID_AULA,DATAF);
+    CREATE TABLE aula(ID_AULA,AULA,ID_CUHO INTEGER);
+    INSERT INTO curs VALUES ('2026EE12',1,'2020-01-01');
+    INSERT INTO aula VALUES (1,'A',2)");
+verify2008($read('1')===['tutor_hash'=>null]);
+$db->exec("UPDATE curs SET DATAF='2099-12-01';
+    CREATE TABLE rel_cuho(id_cuho INTEGER,id_hono);
+    CREATE TABLE honoraris(ID,DNI_TUTOR,PERFIL);
+    CREATE TABLE personal(DNI,NOM,MAIL_PRISMA);
+    INSERT INTO honoraris VALUES(3,'T','tutor');
+    INSERT INTO rel_cuho VALUES(2,3)");
+foreach (['missing','unique','duplicate'] as $case) {
+    if ($case!=='missing') $db->exec("INSERT INTO personal VALUES('T','Tutoria',' Test@example.org ')");
+    try {
+        $result=$read('1');
+        verify2008($case==='unique' && $result===['tutor_hash'=>hash('sha256','test@example.org')]);
+    } catch (RuntimeException $error) {
+        verify2008($case!=='unique' && $error->getCode()===409);
+    }
+}
+echo "OK tutor eligibility and identity\n";
+
+$partial=IntranetCancellationCommand::normalize(['choice'=>'REFUND_PARTIAL','partial'=>'30']+$base,9000);
+$invoice=['fiscal_role'=>'ROOT','num_visible'=>'F-1','total'=>'90.00','billing_nif'=>'PRIVATE',
+    'billing_name'=>'Private name','uuid_factura'=>'PrivateUUID','enrollment_attribution'=>'EXCLUSIVE_OR_SINGLE_ENROLLMENT'];
+$credit=['fiscal_role'=>'RECTIFICATIVE','num_visible'=>'R-1','total'=>'-30.00']+$invoice;
+$live=['invoices'=>[$invoice,$credit],'invoice_count'=>1,'related_invoice_count'=>2,
+    'fund_source'=>'ENROLLMENT_FUND_LEDGER','available_funds'=>'90.00','fiscal_status'=>'RECTIFICATION_PRESENT']+$snapshot;
+$view=IntranetCancellationCommand::review($row,$live,$partial);
+verify2008($view['issues']===['RECTIFIED','APPROVAL'] && $view['refund']===3000 && $view['keep']===6000);
+verify2008($view['documents'][1]===['role'=>'RECTIFICATIVE','number'=>'R-1','total'=>'-30.00']);
+verify2008(stripos(json_encode($view),'private')===false);
+$before=IntranetCancellationCommand::review($row,['invoices'=>[$invoice],'invoice_count'=>1,
+    'related_invoice_count'=>1,'invoice_before_payment_detected'=>true]+$snapshot,$zero);
+verify2008($before['issues']===['CLASSIFY']);
+$bad=IntranetCancellationCommand::review($row,['invoices'=>[['enrollment_attribution'=>'REVIEW_REQUIRED']+$invoice],
+    'available_funds'=>'40.00','fund_attribution_review_required'=>true]+$live,$partial);
+verify2008(!array_diff(['INCOMPLETE','BALANCE','SHARED','OWNER'],$bad['issues']));
+echo "OK limited invoice and economic projection\n";
+
+putenv('INTRA_CANCELLATION_2008_PAID=1');
+$job=['request_id'=>'test','enrollment_id'=>5,'source_hash'=>str_repeat('a',64),'input_hash'=>str_repeat('b',64)];
+$intent=$partial+['notices'=>['tutor_hash'=>null],'mail'=>['author'=>'QA']];
+$decision=['mode'=>'INTRA_2008','economic_action'=>'REFUND_PARTIAL','fiscal_action'=>'RECTIFICATION_COMPLETED',
+    'administrative_reason'=>$intent['reason'],'source_hash'=>$job['source_hash'],'input_hash'=>$job['input_hash'],
+    'paid'=>9000,'refund'=>3000,'keep'=>6000,'hold'=>0,'skip'=>true,'tutor_hash'=>null];
+$case=['request_id'=>'test','enrollment_id'=>5,'transitional_current'=>true,'decision'=>$decision];
+verify2008(IntranetCancellationCommand::approved($case,$job,$intent));
+foreach (['input_hash'=>'changed','source_hash'=>'changed','skip'=>false,'keep'=>0,'paid'=>8900,
+    'tutor_hash'=>'changed','fiscal_action'=>'PENDING','economic_action'=>'KEEP'] as $key=>$value) {
+    verify2008(!IntranetCancellationCommand::approved(['decision'=>[$key=>$value]+$decision]+$case,$job,$intent));
+}
+verify2008(!IntranetCancellationCommand::approved(['transitional_current'=>false]+$case,$job,$intent));
+echo "OK approved decision binding\n";

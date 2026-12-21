@@ -1,0 +1,44 @@
+{
+  "uc": "UC-004",
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "commit_source": "2a02ac5b3145a28a805392592db2a459751e4bae",
+  "execution": {
+    "runtime": "PHP 8.4.24 CLI",
+    "runner": "sif/tests/run-uc004-selection-id-no-db.php",
+    "mode": "real exact-source runner in disposable directory, minimal local autoload fixture",
+    "method_count": 4,
+    "passed": 4,
+    "failed": 0,
+    "lint_pass": 5,
+    "sha_matches": 5,
+    "stdout": [
+      "PASS testPreservesNumericLegacyTextWithoutAliasing",
+      "PASS testRejectsMalformedAndOverflowedSelectionBeforeSql",
+      "PASS testRejectsAliasesAndRepeatedSourceIds",
+      "PASS testLegacyRowIdMustNotTruncateIntoAnotherInvoiceOrigin",
+      "4/4 PASS"
+    ]
+  },
+  "git_blobs": {
+    "sif/src/Repository/InvoiceBeforePaymentSelectionRepository.php": "e7486a269b5338dd2e999f02ff40f6e4c9f69bb4",
+    "sif/tests/Unit/InvoiceBeforePaymentSelectionRepositoryIdTest.php": "e8f4f29469361398251c998e18fac77813458026",
+    "sif/tests/run-uc004-selection-id-no-db.php": "42e75cbcc32995cd1bcbab34dbbc7787ac5c3ce5",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+  },
+  "test_scope": [
+    "positive numeric legacy IDs",
+    "bounded PHP_INT_MAX",
+    "duplicate aliases",
+    "noncanonical and overflow inputs",
+    "maximum 200 input IDs and rejection of 201",
+    "post-query source ID validation"
+  ],
+  "limits": [
+    "No full repository checkout (minimal test autoload fixture).",
+    "No MySQL, SQL query execution, HTTP/HMAC, concurrent workers, AEAT/PDF/QR/Redsys/SMTP or environment verification.",
+    "The full assembler monetary runner was not executed.",
+    "No deployment, migration, flags or merge."
+  ]
+}

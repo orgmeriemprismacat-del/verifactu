@@ -14,6 +14,22 @@ final class RefundRegistrationNotificationService
 {
     public const TEMPLATE = 'REFUND_REGISTERED';
     public const VERSION = 'UC028-v1';
+    public const INTERNAL_HANDOFF = 'INTERNAL_HANDOFF';
+
+    /** FAC044 remains internal-only even if the runtime restriction later changes. */
+    public static function internalOnly(array $config, array $case): bool
+    {
+        $decision = $case['input']['decision_ref'] ?? null;
+        return ($config['refund_registration']['transitional_only'] ?? false) === true
+            || (is_string($decision) && str_starts_with($decision, 'FAC044:'))
+            || ($case['notification']['state'] ?? null) === self::INTERNAL_HANDOFF;
+    }
+
+    public static function internalHandoff(): array
+    {
+        // Handoff is not evidence that the settlement or either notice was delivered.
+        return ['status' => self::INTERNAL_HANDOFF, 'state' => self::INTERNAL_HANDOFF];
+    }
 
     public function __construct(private array $config)
     {
@@ -54,6 +70,11 @@ final class RefundRegistrationNotificationService
     public function plan(\PDO $db, array $case, bool $forUpdate = false): ?array
     {
         if ($forUpdate && !$db->inTransaction()) throw new \LogicException('Refund notification lock requires a transaction');
+        if (self::internalOnly($this->config, $case)) {
+            // Also used by the sender's composer: a previously queued beneficiary
+            // notice cannot be delivered for a transitional case.
+            throw SifException::conflict('Beneficiary notices are not permitted for transitional refunds');
+        }
         $caseId = $case['case_id'] ?? null;
         $paymentId = $case['result']['uuid_payment'] ?? null;
         $evidence = $case['evidence'] ?? null;

@@ -95,9 +95,19 @@ if ($rawBody === false) {
         new UuidGenerator()
     );
 
-    $intent = $sourceType === 'PACK'
-        ? (new RedsysPackPaymentIntentService($service))->create($db, $payload)
-        : $service->create($db, $payload);
+    $access = $payload['payment_access'] ?? null;
+    unset($payload['payment_access']);
+    if ($sourceType === 'PACK' && in_array('PAYMENT_CHANNEL',$roles,true)
+        && getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED')==='1') {
+        $idpag=\Prisma\Sif\Service\RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag']??null);
+        $intent=\Prisma\Sif\Service\GroupedPaymentAccessOtpService::withCheckoutProof(
+            $db,ConnectionFactory::makeLegacy($config),'PACK',$idpag,$access,
+            static fn() => (new RedsysPackPaymentIntentService($service))->create($db,$payload));
+    } else {
+        $intent = $sourceType === 'PACK'
+            ? (new RedsysPackPaymentIntentService($service))->create($db, $payload)
+            : $service->create($db, $payload);
+    }
 
     JsonResponse::send([
         'ok' => true,

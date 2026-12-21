@@ -1,0 +1,556 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * DEV-only, allowlisted adapter of the original Consulta / Modifica alumne.
+ * It does not expose legacy GET writers or change/cancellation operations.
+ */
+header('Cache-Control: private, no-store, max-age=0');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+
+$root = dirname(__DIR__, 3);
+require_once $root . '/app/IntranetStudentConsultationAccess.php';
+require_once $root . '/app/IntranetAcademicIdentityProjection.php';
+
+$renderJson = static function (array $payload, int $status = 200): void {
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+};
+$fail = static function (int $status, string $message) use ($renderJson): void {
+    $renderJson(['ok' => false, 'message' => $message], $status);
+};
+$hasExactFields = static function (array $input, array $expected): bool {
+    // Strict allowlist without depending on JSON object insertion order.
+    return count($input) === count($expected)
+        && array_diff(array_keys($input), $expected) === [];
+};
+$positiveId = static function (mixed $raw): int {
+    if (!is_string($raw) || preg_match('/^[1-9][0-9]{0,9}$/D', $raw) !== 1
+        || (int) $raw > 2147483647) throw new RuntimeException('Identificador invàlid', 422);
+    return (int) $raw;
+};
+$readString = static function (mixed $value, int $max = 150): string {
+    if (!is_string($value) || strlen($value) > $max * 4
+        || mb_strlen($value, 'UTF-8') > $max
+        || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1) {
+        throw new RuntimeException('Camp de consulta invàlid', 422);
+    }
+    return trim($value);
+};
+$studentId = static function (mixed $value) use ($readString): string {
+    $value = $readString($value, 32);
+    if ($value === '' || preg_match('~^[a-z0-9./ -]{1,32}$~iD', $value) !== 1) {
+        throw new RuntimeException('Document identificatiu invàlid', 422);
+    }
+    return $value;
+};
+$body = static function (int $maxBytes = 16384): array {
+    if (preg_match('~^application/json(?:\\s*;\\s*charset=utf-8)?$~iD',
+        (string) ($_SERVER['CONTENT_TYPE'] ?? '')) !== 1) {
+        throw new RuntimeException('Cal JSON', 415);
+    }
+    $raw = file_get_contents('php://input', false, null, 0, $maxBytes + 1);
+    if (!is_string($raw) || strlen($raw) > $maxBytes) throw new RuntimeException('Petició massa gran', 413);
+    try { $data = json_decode($raw, true, 12, JSON_THROW_ON_ERROR); }
+    catch (JsonException $error) { throw new RuntimeException('JSON invàlid', 422, $error); }
+    if (!is_array($data) || array_is_list($data)) throw new RuntimeException('Objecte JSON requerit', 422);
+    return $data;
+};
+
+try {
+    $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
+    $action = $_GET['action'] ?? null;
+    $getActions = ['page'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context'];
+    $postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command'];
+    if (!is_string($action) || !in_array(
+        $action, array_merge($getActions, $postReadActions, $postActions), true
+    )) {
+        throw new RuntimeException('Operació desconeguda', 404);
+    }
+    if ($method !== 'GET' && $method !== 'POST') throw new RuntimeException('Mètode no permès', 405);
+    if (($method === 'GET' && !in_array($action, $getActions, true))
+        || ($method === 'POST' && !in_array($action, array_merge($postReadActions, $postActions), true))) {
+        throw new RuntimeException('Operació no admesa', 405);
+    }
+    $write = $method === 'POST' && in_array($action, $postActions, true);
+    [$user, $actor] = IntranetStudentConsultationAccess::open($write);
+    if ($method === 'POST' && in_array($action, $postReadActions, true)) {
+        // Read-only POST: CSRF yes, but do NOT require WRITE authorization.
+        require_once $root . '/app/IntranetMutationCsrf.php';
+        IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
+    }
+    if (in_array($action, ['identity_fields','identity_preview','identity_save','identity_projection_fields','identity_projection_preview','identity_projection_save'],true)) {
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        require_once $root.'/app/IntranetStudentIdentityEditor.php';
+        $input = $body(5000);
+        $projection = str_starts_with($action,'identity_projection_');
+        $save = in_array($action,['identity_save','identity_projection_save'],true);
+        $preview = in_array($action,['identity_preview','identity_projection_preview'],true);
+        $fields = $save || $preview ? ['scope','id','dni','expected','proposed','reason'] : ['scope','id','dni'];
+        if ($save) $fields[] = 'ticket';
+        if (!$hasExactFields($input, $fields)
+            || !is_string($input['scope']) || (($preview || $save) && (!is_array($input['expected'])
+                || !is_array($input['proposed']) || !is_string($input['reason'])))
+            || ($save && (!is_string($input['ticket']) || strlen($input['ticket'])>110))) {
+            throw new RuntimeException('Camps d’identitat invàlids',422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        if ($projection) {
+            $renderJson($save || $preview ? IntranetAcademicIdentityProjection::run($input['scope'],$id,$dni,$input['expected'],$input['proposed'],$input['reason'],$actor,$save?$input['ticket']:null)
+                : IntranetAcademicIdentityProjection::snapshot($input['scope'],$id,$dni));
+            return;
+        }
+        if (IntranetAcademicIdentityProjection::readable()) throw new RuntimeException('Utilitza la correcció acadèmica separada.',409);
+        if ($save) {
+            require_once $root.'/app/IntranetStudentIdentityWriter.php';
+            $renderJson(['ok'=>true]+IntranetStudentIdentityWriter::run(
+                $input['scope'],$id,$dni,$input['expected'],$input['proposed'],$input['reason'],$actor,$input['ticket']));
+            return;
+        }
+        $renderJson($preview
+            ? IntranetStudentIdentityEditor::preview($input['scope'],$id,$dni,$input['expected'],$input['proposed'],$input['reason'],$actor)
+            : IntranetStudentIdentityEditor::snapshot($input['scope'],$id,$dni));
+        return;
+    }
+    if ($action === 'economic_history') {
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['id','dni'])) throw new RuntimeException('Consulta invàlida',422);
+        require_once $root.'/app/IntranetEnrollmentEconomicHistory.php';
+        $renderJson(IntranetEnrollmentEconomicHistory::read($user,$positiveId($input['id']),$studentId($input['dni'])));
+        return;
+    }
+    if ($action === 'refund_summary') {
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['dni'])) throw new RuntimeException('Consulta invàlida', 422);
+        require_once $root . '/app/IntranetEnrollmentRefundSummary.php';
+        $renderJson(IntranetEnrollmentRefundSummary::read($user, $actor, $studentId($input['dni'])));
+        return;
+    }
+    require_once $root . '/app/Intranet.php';
+    require_once $root . '/app/Date.php';
+    require_once $root . '/app/ConnexioMoodle.php';
+    require_once $root . '/app/ConnexioMoodleAntic.php';
+    $intranet = new Intranet(serialize($user));
+    $intranet->setUrl(IntranetStudentConsultationAccess::ROUTE);
+    if ($write) {
+        $input = $body($action === 'personal_save' ? 100000 : 16384);
+        if ($action==='payer_v2') {
+            require_once $root.'/app/IntranetPayerV2.php';
+            $renderJson(['ok'=>true]+IntranetPayerV2::dispatch($user,$positiveId($input['id']??null),
+                $studentId($input['dni']??null),$input));
+            return;
+        }
+        if ($action === 'terms_preview' || $action === 'terms_confirm') {
+            if (getenv('INTRA_COURSE_TERMS_DEV')!=='1') throw new RuntimeException('No disponible',404);
+            $confirm=$action==='terms_confirm';
+            if (!$hasExactFields($input,$confirm?['id','dni','command','ticket']:['id','dni','command'])
+                || !is_array($input['command']) || ($confirm && !is_string($input['ticket']))) {
+                throw new RuntimeException('Proposta invàlida',422);
+            }
+            $id=$positiveId($input['id']);
+            $dni=$studentId($input['dni']);
+            require_once $root.'/app/IntranetStudentPersonalEditor.php';
+            require_once $root.'/app/IntranetEnrollmentPaymentReader.php';
+            IntranetStudentPersonalEditor::snapshot('payment',$id,$dni);
+            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+            [$signedActor,$roles]=SifAuthenticatedActor::fromUser($user);
+            $result=(new SifInternalApiClient())->courseTerms($signedActor,$roles,$id,$dni,
+                $input['command'],$input['ticket']??null);
+            $renderJson(['ok'=>true,'result'=>$result]);
+            return;
+        }
+        if ($action === 'cancellation_command') {
+            if (!$hasExactFields($input,['id','dni','action','payload'])
+                || !in_array($input['action'],['prepare','resume','confirm'],true)
+                || !is_array($input['payload']) || ($input['action']==='resume' && $input['payload']!==[])) {
+                throw new RuntimeException('Ordre de baixa invàlida',422);
+            }
+            require_once $root.'/app/IntranetCancellationCommand.php';
+            try {
+                $renderJson(IntranetCancellationCommand::run($user,$positiveId($input['id']),$studentId($input['dni']),
+                    $input['action'],$input['payload']));
+            } catch (Throwable $failure) {
+                error_log('INTRA_CANCELLATION_COMMAND '.get_class($failure).' '.(int)$failure->getCode());
+                $status=(int)$failure->getCode();
+                $fail(in_array($status,[403,409,422],true)?$status:503,
+                    'No s’ha pogut completar l’operació. Recupera la preparació i revisa la matrícula abans de reintentar.');
+            }
+            return;
+        }
+        if ($action === 'personal_save') {
+            if (!$hasExactFields($input, ['scope', 'id', 'dni', 'changes'])
+                || !is_string($input['scope']) || !is_array($input['changes'])) {
+                throw new RuntimeException('Camps d’edició invàlids', 422);
+            }
+            $id = $positiveId($input['id']);
+            $dni = $studentId($input['dni']);
+            require_once $root . '/app/IntranetStudentPersonalEditor.php';
+            if ($input['scope'] === 'payment') {
+                require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
+                // Recheck selected enrollment and economic scope on every write.
+                IntranetStudentPersonalEditor::snapshot('payment', $id, $dni);
+                IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id, $user);
+            }
+            if ($input['scope']==='payment' && (getenv('INTRA_PAYMENT_AUDIT_DEV')==='1'
+                || getenv('INTRA_COURSE_TERMS_DEV')==='1')) {
+                require_once $root.'/app/IntranetPaymentNoteAudit.php';
+                IntranetPaymentNoteAudit::save($actor,$id,$dni,$input['changes']);
+            } else {
+                IntranetStudentPersonalEditor::save($input['scope'], $id, $dni, $input['changes']);
+            }
+            $renderJson(['ok' => true]);
+            return;
+        }
+        if ($action === 'add_note') {
+            if (!$hasExactFields($input, ['dni', 'observacio'])) throw new RuntimeException('Camps no admesos', 422);
+            $dni = $studentId($input['dni']);
+            $note = $readString($input['observacio'], 1500);
+            if ($note === '') throw new RuntimeException('Escriu una observació', 422);
+            if (strpbrk($note, '<>') !== false) {
+                throw new RuntimeException('Caràcters no admesos en una observació', 422);
+            }
+            // Same legacy fields and journal date, now one checked MyISAM-safe
+            // INSERT SELECT: do not report success if the student disappeared.
+            $db = new LegacyConnexioWeb();
+            $db->connectarBD();
+            try {
+                $stmt = $db->prepare(
+                    'INSERT INTO aobservacions (dni, observacio, data, qui) '
+                    . 'SELECT DNI, ?, CURRENT_DATE, ? FROM inscripcions '
+                    . 'WHERE DNI = ? LIMIT 1'
+                );
+                if (!$stmt instanceof mysqli_stmt) {
+                    throw new RuntimeException('No es pot preparar l’observació', 503);
+                }
+                try {
+                    $stmt->bind_param('sss', $note, $actor, $dni);
+                    if (!$stmt->execute()) throw new RuntimeException('No es pot afegir l’observació', 503);
+                    if ($stmt->affected_rows !== 1) throw new RuntimeException('Alumne no trobat', 404);
+                } finally {
+                    $stmt->close();
+                }
+            } finally {
+                if ($db->connexio instanceof mysqli) $db->desconectarBD();
+            }
+            $renderJson(['ok' => true]);
+            return;
+        }
+        if ($action === 'hide_note') {
+            if (!$hasExactFields($input, ['id', 'dni'])) throw new RuntimeException('Camps no admesos', 422);
+            $id = $positiveId($input['id']);
+            $dni = $studentId($input['dni']);
+            // Atomic conditional update on the old MyISAM table. The same
+            // SQL statement checks note ID, exact DNI and current visibility,
+            // preventing a stale authorization check from hiding another note.
+            $db = new LegacyConnexioWeb();
+            $db->connectarBD();
+            try {
+                $stmt = $db->prepare(
+                    'UPDATE aobservacions SET VISIBLE = 0 '
+                    . 'WHERE ID = ? AND DNI = ? AND VISIBLE = 1'
+                );
+                if (!$stmt instanceof mysqli_stmt) {
+                    throw new RuntimeException('No es pot preparar l’ocultació', 503);
+                }
+                try {
+                    $stmt->bind_param('is', $id, $dni);
+                    if (!$stmt->execute()) throw new RuntimeException('No es pot ocultar l’observació', 503);
+                    if ($stmt->affected_rows !== 1) throw new RuntimeException('Observació no trobada', 404);
+                } finally {
+                    $stmt->close();
+                }
+            } finally {
+                if ($db->connexio instanceof mysqli) $db->desconectarBD();
+            }
+            $renderJson(['ok' => true]);
+            return;
+        }
+    }
+
+    header('Content-Type: text/html; charset=utf-8');
+    if ($action === 'page') {
+        $html = $intranet->mostrarPage($user);
+        echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'page');
+        return;
+    }
+    if ($action === 'search') {
+        header('Content-Type: application/json; charset=utf-8');
+        $input = $body(6000);
+        if (!$hasExactFields($input, ['filters'])) {
+            throw new RuntimeException('Filtres invàlids', 422);
+        }
+        $filters = $input['filters'];
+        if (!is_array($filters) || array_is_list($filters)) {
+            throw new RuntimeException('Filtres invàlids', 422);
+        }
+        // The original search predicates and their AND/intersection semantics.
+        // No new student-search SQL and no invoices or payment mutations.
+        $originalFilters = [
+            'dni' => 'buscaDNIDni', 'email' => 'buscaDNICorreu',
+            'nom' => 'buscaDNINom', 'cog' => 'buscaDNICog',
+            'tel' => 'buscaDNITel', 'any' => 'buscaDNIAny',
+            'mes' => 'buscaDNIMes', 'curs' => 'buscaDNICurs',
+            'inscrit' => 'buscaDNIInsc', 'cert' => 'buscaDNICert',
+            'poblacio' => 'buscaDNIPobl', 'perfil' => 'buscaDNIPerf',
+            'titol' => 'buscaDNITitol', 'com-ha-pagat' => 'buscaDNIComPag',
+            'obs-pag' => 'buscaDNIObsPag', 'reclamat' => 'buscaDNIRec',
+            'obs' => 'buscaDNIObs', 'comentaris' => 'buscaDNIComent',
+            'data-baixa' => 'buscaDNIDatBaix', 'perenne' => 'buscaDNIPerenne',
+        ];
+        if (array_diff(array_keys($filters), array_keys($originalFilters)) !== []) {
+            throw new RuntimeException('Filtre desconegut', 422);
+        }
+        // Validate every supplied filter, even if an earlier intersection
+        // would be empty. The result limit applies to the final intersection.
+        $activeFilters = [];
+        foreach ($originalFilters as $field => $sqlKey) {
+            if (!array_key_exists($field, $filters)) continue;
+            $value = $readString($filters[$field], 100);
+            if ($value !== '') $activeFilters[$field] = $value;
+        }
+        if ($activeFilters === []) throw new RuntimeException('Indica algun criteri de cerca', 422);
+        $ids = null;
+        $paymentMethod = $activeFilters['com-ha-pagat'] ?? null;
+        foreach ($activeFilters as $field => $value) {
+            if ($field === 'com-ha-pagat') continue;
+            $sqlKey = $originalFilters[$field];
+            $values = array_values(array_unique(array_filter(
+                explode('|', $intranet->searUserByParam($sqlKey, $value)),
+                static fn (string $item): bool => $item !== '')));
+            $values = array_values(array_unique(array_merge($values,IntranetAcademicIdentityProjection::searchAliases($field,$value))));
+            $ids = $ids === null ? $values : array_values(array_intersect($ids,$values));
+            if ($ids === []) break;
+        }
+        // Other predicates remain independent per DNI; payment is applied
+        // last solely to reduce the server-side candidate batch.
+        if ($paymentMethod !== null && $ids !== []) {
+            require_once $root . '/app/IntranetStudentPaymentMethodFilter.php';
+            $ids = IntranetStudentPaymentMethodFilter::read($user,$paymentMethod,$ids);
+        }
+        if (count($ids ?? []) > 2000) throw new RuntimeException('Acota la cerca a menys de 2.000 alumnes', 413);
+        $renderJson(['ok' => true, 'ids' => $ids ?? []]);
+        return;
+    }
+    if ($action === 'list') {
+        // Read-only POST avoids the Apache request-line limit for up to 2,000
+        // documents and keeps all searched DNI out of URL access logs.
+        $input = $body(85000);
+        if (!$hasExactFields($input, ['ids', 'orderBy', 'asc'])) {
+            throw new RuntimeException('Camps del llistat invàlids', 422);
+        }
+        $ids = $input['ids'];
+        if (!is_array($ids) || !array_is_list($ids)
+            || count($ids) < 1 || count($ids) > 2000) {
+            throw new RuntimeException('Llistat invàlid', 422);
+        }
+        foreach ($ids as $dni) $studentId($dni);
+        $order = $input['orderBy'];
+        $asc = $input['asc'];
+        if (!is_string($order) || !in_array($order, ['cog', 'nom', 'dni'], true)
+            || !is_int($asc) || !in_array($asc, [0, 1], true)) {
+            throw new RuntimeException('Ordre invàlid', 422);
+        }
+        $html = $intranet->mostrarTaulaUsuaris_Alumnes(
+            json_encode($ids, JSON_THROW_ON_ERROR), $order, $asc
+        );
+        echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'list');
+        if (IntranetAcademicIdentityProjection::readable()) echo '<p class="small text-muted">El DNI del llistat és la referència històrica. Consulta la identitat acadèmica corregida a la fitxa.</p>';
+        return;
+    }
+    if ($action === 'student') {
+        $input = $body(3000);
+        if (!$hasExactFields($input, ['dni', 'cercaPer'])) {
+            throw new RuntimeException('Camps de consulta d’alumne invàlids', 422);
+        }
+        $dni = $studentId($input['dni']);
+        $label = $readString($input['cercaPer'], 400);
+        $html = $intranet->mostrarInformacioUsuari_Alumnes($dni, $label);
+        $html = IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
+        if (IntranetAcademicIdentityProjection::readable()) {
+            try { $html .= IntranetAcademicIdentityProjection::profileSummaries($dni); }
+            catch (Throwable $error) {
+                error_log('INTRA_ACADEMIC_PROJECTION_PROFILE_UNAVAILABLE class='.get_class($error));
+                $html .= IntranetAcademicIdentityProjection::summaryUnavailable();
+            }
+        }
+        echo $html;
+        return;
+    }
+    if ($action === 'personal_fields') {
+        // This is the editor snapshot, not a public read of contact details.
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['scope', 'id', 'dni']) || !is_string($input['scope'])) {
+            throw new RuntimeException('Camps d’edició invàlids', 422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        require_once $root . '/app/IntranetStudentPersonalEditor.php';
+        $snapshot = IntranetStudentPersonalEditor::snapshot($input['scope'], $id, $dni);
+        if ($input['scope'] === 'payment') {
+            require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
+            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id, $user);
+        }
+        $renderJson($snapshot);
+        return;
+    }
+    if ($action === 'enrollment_kind') {
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['id', 'dni'])) {
+            throw new RuntimeException('Camps de matrícula invàlids', 422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        require_once $root . '/app/IntranetEnrollmentKindReader.php';
+        echo IntranetEnrollmentKindReader::read($id, $dni, static function (int $enrollment, ?int $gift) use ($user, $root): string {
+            require_once $root . '/app/SifInternalApiClient.php';
+            [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
+            return (new SifInternalApiClient())->readGiftRedemptionEvidence($actorId, $roles, $enrollment, $gift);
+        }, static function (int $enrollment) use ($user, $root): array {
+            require_once $root . '/app/SifInternalApiClient.php';
+            [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
+            return (new SifInternalApiClient())->readEnrollmentFamilyHistory($actorId,$roles,$enrollment);
+        });
+        return;
+    }
+    if (in_array($action, ['course_change_context','course_change_target','course_change_preview'], true)) {
+        // #2007: editor-only preparatory reads. No legacy mutation or SIF command.
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        $preview = $action === 'course_change_preview';
+        $input = $body($preview ? 16000 : 3000);
+        $expected = $preview ? ['id','dni','target','draft'] : ($action === 'course_change_target' ? ['id','dni','target'] : ['id','dni']);
+        if (!$hasExactFields($input, $expected)
+            || ($action !== 'course_change_context' && !is_array($input['target'])) || ($preview && !is_array($input['draft']))) {
+            throw new RuntimeException('Camps del canvi invàlids', 422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        require_once $root . '/app/IntranetTransitionalCourseChangeReader.php';
+        $result = IntranetTransitionalCourseChangeReader::read($id, $dni, $input['target'] ?? null);
+        require_once $root . '/app/IntranetCourseChangeEconomicEvidence.php';
+        $result['source']['economic_evidence'] = IntranetCourseChangeEconomicEvidence::read($user, $id, $dni);
+        require_once $root . '/app/IntranetCourseChangeRefunds.php';
+        $webPaid=$result['source']['legacy_projection']['pagament'];
+        if (is_string($webPaid) && preg_match('/^0+(?:[.]0+)?$/D',$webPaid)) {
+            $result['source']['charge_check']=IntranetCourseChangeEconomicEvidence::direct($user,$id);
+        }
+        require_once $root . '/app/IntranetCourseChangeTerms.php';
+        IntranetCourseChangeTerms::attach($user,$result['source'],$dni);
+        $cases = IntranetCourseChangeRefunds::read($user,$actor,$dni,$id);
+        $result['source']['refunds'] = $cases;
+        $result['source']['refund_review'] = IntranetCourseChangeRefunds::needsReview($cases);
+        // X is never an ordinary change source. Allow only an indicative tariff
+        // comparison; #2181 must attest origin, authorization and exact lots.
+        if ($result['source']['state']==='X') {
+            $result['source']['withdrawn_quote']=IntranetCourseChangeRefunds::withdrawnQuote($result['source'],$cases);
+            if ($preview) throw new RuntimeException('Cal autoritzar el traspàs de la baixa des de Gestió de devolucions',409);
+            if (isset($result['commercial_preview'])) {
+                $p=$result['commercial_preview'];
+                $result['commercial_preview']=$result['source']['withdrawn_quote']!==null && ($p['status']??null)==='ESTIMATE_ONLY'
+                    ? ['status'=>'WITHDRAWN_QUOTE_ONLY']+array_intersect_key($p,array_flip(['rule','standard_cents','target_price_cents','origin_price_cents','price_difference_cents']))
+                    : ['status'=>'REVIEW'];
+            }
+        }
+        if ($action !== 'course_change_context') {
+            $result['review_version'] = IntranetCourseChangeRefunds::revision($result);
+        }
+        if ($preview) {
+            if (in_array($result['source']['charge_check']??null,['DIRECT_CHARGE','ATTRIBUTED_PAYMENT'],true)
+                || ($result['source']['payment_attribution']??null)==='REVIEW') {
+                throw new RuntimeException('Cal conciliar el cobrament del SIF amb la inscripció',409);
+            }
+            $version = $input['draft']['version'] ?? null;
+            if (!is_string($version) || !hash_equals($result['review_version'],$version)
+                || $result['source']['refund_review']) {
+                throw new RuntimeException('Cal actualitzar la matrícula i revisar les devolucions',409);
+            }
+            unset($input['draft']['version']);
+            require_once $root . '/app/IntranetCourseChangePreview.php';
+            $result['review'] = IntranetCourseChangePreview::make($result, $input['draft'], $dni);
+        }
+        if ($action === 'course_change_target' || $preview) {
+            require_once $root . '/app/IntranetEqualPriceCourseChange.php';
+            $result['equal_price_review'] = IntranetEqualPriceCourseChange::inspect($user, $result, $dni);
+        }
+        $renderJson($result);
+        return;
+    }
+    if ($action === 'cancellation_context') {
+        // #2008: an editor-only read. The legacy cancellation mutation
+        // remains inaccessible; no new SIF case or payment side effects.
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['id', 'dni'])) {
+            throw new RuntimeException('Camps de matrícula invàlids', 422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        require_once $root . '/app/IntranetEnrollmentAcademicReader.php';
+        require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
+        require_once $root . '/app/SifPaymentLinkAdminService.php';
+        require_once $root.'/app/IntranetCancellationCommand.php';
+        echo IntranetEnrollmentAcademicReader::readCancellationContext($id, $dni,
+            static function (int $enrollment, string $document, callable $projection) use ($user): string {
+                return IntranetEnrollmentPaymentReader::read($enrollment, $document, $user, $projection);
+            },
+            static function (int $enrollment, int $idpag) use ($user): bool {
+                $result = (new SifPaymentLinkAdminService())->previewOriginalCourseLink($user, $enrollment, $idpag);
+                if (!is_bool($result['link_blocked'] ?? null)) {
+                    throw new RuntimeException('Estat del vincle no verificat', 409);
+                }
+                return $result['link_blocked'];
+            }, $user);
+        return;
+    }
+    if ($action === 'enrollment_academic') {
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['id', 'dni'])) {
+            throw new RuntimeException('Camps de matrícula invàlids', 422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        require_once $root . '/app/IntranetEnrollmentAcademicReader.php';
+        require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
+        $html = IntranetEnrollmentAcademicReader::read($id, $dni,
+            static fn (int $enrollment, string $document): string =>
+                IntranetEnrollmentPaymentReader::read($enrollment, $document, $user));
+        if (IntranetAcademicIdentityProjection::readable()) {
+            try { $html .= IntranetAcademicIdentityProjection::summary(IntranetAcademicIdentityProjection::enrollment($id,$dni)); }
+            catch (Throwable $error) {
+                error_log('INTRA_ACADEMIC_PROJECTION_ENROLLMENT_UNAVAILABLE class='.get_class($error));
+                $html .= IntranetAcademicIdentityProjection::summaryUnavailable();
+            }
+        }
+        echo $html;
+        if (getenv('INTRA_CANCELLATION_2008_DEV')==='1') {
+            require_once $root.'/app/IntranetCancellationCommand.php';
+            if (IntranetCancellationCommand::recoverable($id,$actor)) {
+                echo '<button type="button" class="btn btn-outline-primary" data-resume-baixa>Recupera la baixa pendent</button>';
+            }
+        }
+        return;
+    }
+    if ($action === 'notes') {
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['dni'])) {
+            throw new RuntimeException('Camps de consulta d’observacions invàlids', 422);
+        }
+        $dni = $studentId($input['dni']);
+        echo IntranetStudentConsultationAccess::readOnlyHtml(
+            $intranet->mostrarObservacionsGenerals_resultatCerca($dni), 'notes'
+        );
+        return;
+    }
+} catch (Throwable $error) {
+    $status = (int) $error->getCode();
+    if (!in_array($status, [401, 403, 404, 405, 409, 413, 415, 422, 503], true)) $status = 503;
+    error_log('INTRA_DEV_STUDENT_CONSULTATION_FAIL action='
+        . (is_string($action ?? null) ? preg_replace('/[^a-z_]/', '', $action) : 'unknown')
+        . ' class=' . get_class($error) . ' status=' . $status);
+    $fail($status, $status >= 500 ? 'Consulta d’alumne temporalment no disponible' : $error->getMessage());
+}
+

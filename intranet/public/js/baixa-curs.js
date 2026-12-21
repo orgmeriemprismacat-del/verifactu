@@ -1,0 +1,242 @@
+(function () {
+    'use strict';
+    function amount(raw, paid) {
+        const match = /^(\d{1,10})(?:[.,](\d{1,2}))?$/.exec(raw.trim());
+        if (!match) return null;
+        const cents = Number(match[1])*100 + Number((match[2] || '').padEnd(2, '0'));
+        return cents > 0 && cents < paid ? cents : null;
+    }
+    const euro = n => (n/100).toLocaleString('ca-ES', {minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+    function showReview(result, review) {
+        const labels = {
+            OWNER:'Cal verificar el titular dels diners.',
+            BALANCE:'El saldo del SIF no coincideix amb el pagament de WEB o no s’ha pogut verificar.',
+            LOTS:'Cal conciliar els cobraments amb els lots del SIF.',
+            INSTALMENTS:'Cal revisar les fraccions i el deute pendent.',
+            INCOMPLETE:'Cal contrastar les referències de WEB amb la documentació del SIF.',
+            SHARED:'Cal atribuir a la inscripció la seva part de la factura compartida.',
+            MULTIPLE:'Cal revisar cada factura original per separat.',
+            CLASSIFY:'Cal validar si correspon emetre una rectificativa.',
+            RECTIFIED:'Ja hi ha rectificatives. Cal comprovar quins imports cobreixen abans de generar-ne cap altra.',
+            APPROVAL:'Falta validar la decisió econòmica al SIF.'
+        };
+        const list = document.createElement('ul');
+        const add = text => {
+            const item = document.createElement('li');
+            item.textContent = text;
+            list.append(item);
+        };
+        const split = [['refund','a retornar'],['keep','a conservar'],['hold','pendents de decisió']]
+            .filter(([key]) => Number.isSafeInteger(review[key]) && review[key]>0)
+            .map(([key,label]) => euro(review[key])+' '+label);
+        if (split.length) add('Proposta · '+split.join(' · '));
+        for (const doc of review.documents) {
+            add((doc.role==='ROOT'?'Factura ':'Rectificativa ')+doc.number+' · '+euro(Math.round(Number(doc.total)*100)));
+        }
+        for (const issue of review.issues) if (Object.hasOwn(labels,issue)) add(labels[issue]);
+        if (list.childElementCount) result.append(list);
+    }
+    function decisionMessage(draft) {
+        if (!draft || !Number.isSafeInteger(draft.paid) || draft.paid <= 0) return null;
+        const {paid,refund,choice} = draft;
+        if (choice === 'KEEP' && refund === 0) return 'Es conservaran '+euro(paid)+' a la inscripció original.';
+        if (choice === 'REVIEW' && refund === 0) return 'Import pendent de decisió: '+euro(paid)+'.';
+        if (choice === 'REFUND_TOTAL' && refund === paid) return 'Devolució de '+euro(refund)+' pendent de retorn efectiu.';
+        if (choice === 'REFUND_PARTIAL' && Number.isSafeInteger(refund) && refund > 0 && refund < paid) return 'Devolució pendent de '+euro(refund)+'; romanent a origen: '+euro(paid-refund)+'.';
+        return null;
+    }
+    function connect(root, send, update) {
+        const get = selector => root.querySelector(selector);
+        const result = get('[data-result]');
+        if (!result || !send) return;
+        const reason = get('#prisma-cancellation-reason');
+        const notes = get('#prisma-cancellation-observations');
+        const skip = get('#prisma-cancellation-notify');
+        const partial = get('#prisma-cancellation-partial');
+        const confirm = get('[data-confirm]');
+        const prepare = get('[data-prepare]');
+        const fields = get('fieldset');
+        let ticket = null, busy = false, context = null;
+        const panel = document.createElement('section');
+        panel.className = 'border rounded p-3 mt-2';
+        panel.hidden = true;
+        panel.setAttribute('aria-label','Confirmació de baixa');
+        const heading = document.createElement('h3');
+        heading.className = 'h6';
+        const summary = document.createElement('p');
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'btn btn-outline-secondary me-2';
+        cancel.textContent = 'Cancel·la';
+        cancel.dataset.cancelContext = '';
+        const accept = document.createElement('button');
+        accept.type = 'button';
+        accept.className = 'btn btn-danger';
+        accept.dataset.acceptContext = '';
+        panel.append(heading,summary,cancel,accept);
+        confirm.after(panel);
+        function closeContext(focus = false) {
+            panel.hidden = true;
+            if (focus && !confirm.hidden) confirm.focus();
+        }
+        cancel.addEventListener('click',()=>closeContext(true));
+        panel.addEventListener('keydown',event=>{
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                closeContext(true);
+            }
+        });
+        accept.addEventListener('click',()=>{
+            if (!panel.hidden && ticket && context && !busy && root.isConnected) submit('confirm',{ticket});
+        });
+        function invalidate() {
+            closeContext();
+            context = null;
+            ticket = null;
+            confirm.hidden = true;
+            result.textContent = 'Canvis sense desar. Torna a comprovar la baixa.';
+        }
+        root.addEventListener('input',invalidate);
+        root.addEventListener('change',invalidate);
+        function restore(draft) {
+            reason.value = draft.reason;
+            notes.value = draft.notes;
+            skip.checked = draft.skip;
+            root.querySelectorAll('input[name=prisma-baixa]').forEach(el => el.checked = el.value === draft.choice);
+            if (partial) partial.value = draft.choice === 'REFUND_PARTIAL' ? (draft.refund/100).toFixed(2) : '';
+            update();
+        }
+        function submit(action,payload) {
+            if (busy) return;
+            closeContext();
+            context = null;
+            const request = send(action,payload);
+            if (!request) return;
+            busy = true;
+            const disabled = fields.disabled;
+            fields.disabled = true;
+            confirm.hidden = true;
+            ticket = null;
+            result.textContent = 'Comprovant la baixa…';
+            request.done(reply => {
+                if (reply.draft && reply.draft.paid !== Number(root.dataset.paid)) {
+                    result.textContent = 'Import modificat. Torna a obrir la inscripció.';
+                    return;
+                }
+                if (reply.draft) restore(reply.draft);
+                const retry = ['BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW'].includes(reply.phase);
+                const done = reply.phase === 'COMPLETE';
+                const ready = reply.phase === 'READY' || reply.phase === 'APPROVED';
+                if (retry || done || reply.phase==='APPROVED') {
+                    fields.dataset.locked = '1';
+                    if (prepare) prepare.hidden = true;
+                }
+                const economic = decisionMessage(reply.draft);
+                if ((ready || retry) && reply.ticket && (reply.phase !== 'APPROVED' || economic)) {
+                    ticket = reply.ticket;
+                    context = {phase:reply.phase,draft:reply.draft || null,retry};
+                    confirm.hidden = false;
+                    confirm.textContent = retry ? 'Continua la mateixa baixa' : 'Confirma la baixa';
+                }
+                const messages = {
+                    APPROVED:economic ? 'Decisió econòmica validada pel SIF. '+economic+' Confirmar tramitarà la baixa acadèmica i el bloqueig de PAY.' : 'Decisió econòmica incompleta o incoherent. Recupera la preparació abans de confirmar.',
+                    READY:'Sense cobrament ni factura al SIF. Comprova que no hi hagi cap deute exigible ni operació en curs. Confirmar bloquejarà l’enllaç PAY i tramitarà la baixa.',
+                    REVIEW:'Preparació desada. Cal revisar l’economia o la facturació. No s’ha tramitat la baixa ni reservat diners.',
+                    COMPLETE:'Baixa acadèmica registrada. Això no confirma cap retorn ni traspàs. Consulta l’expedient econòmic i les factures relacionades, si escau, per comprovar-ne els estats independents.',
+                    PREPARING:'Esborrany recuperat. Torna a comprovar la baixa.',
+                    MOODLE_REVIEW:'Baixa WEB registrada. Recupera la preparació per reintentar la retirada de Moodle.'
+                };
+                result.textContent = (messages[reply.phase] || 'Operació iniciada. Continua la mateixa baixa.')
+                    + (reply.prior_invoice ? ' Hi ha factura prèvia al cobrament.' : '')
+                    + (Number.isInteger(reply.invoices) ? ' Factures relacionades al SIF · '+reply.invoices : '');
+                if (reply.phase==='REVIEW' && reply.review) showReview(result,reply.review);
+                else if (reply.phase==='REVIEW' && action==='resume') result.append(' Torna a comprovar la baixa per actualitzar les dades del SIF.');
+            }).fail(xhr => {
+                result.textContent = xhr.responseJSON?.message || 'Resposta no confirmada. Recupera la preparació abans de repetir.';
+            }).always(() => {
+                busy = false;
+                fields.disabled = disabled || fields.dataset.locked === '1';
+                update();
+            });
+        }
+        if (prepare) prepare.addEventListener('click',() => {
+            if (!reason.value.trim()) { reason.focus(); result.textContent='Indica el motiu de baixa.'; return; }
+            if (partial && !partial.reportValidity()) return;
+            if (notes.required && !notes.value.trim()) {
+                notes.focus();
+                result.textContent='Documenta l’acord i les condicions per conservar els diners.';
+                return;
+            }
+            submit('prepare',{expectedPaid:Number(root.dataset.paid),reason:reason.value,notes:notes.value,skip:skip.checked,
+                choice:get('input[name=prisma-baixa]:checked')?.value || 'NO_PAYMENT',
+                partial:partial && !partial.disabled ? partial.value.trim() : ''});
+        });
+        get('[data-resume]').addEventListener('click',() => submit('resume',{}));
+        confirm.addEventListener('click',() => {
+            if (!ticket || !context || busy) return;
+            const {phase,draft,retry} = context;
+            heading.textContent = retry ? 'Continua la mateixa baixa' : 'Confirma la baixa de curs';
+            accept.textContent = heading.textContent;
+            let message = retry
+                ? 'Es reprendrà la mateixa operació, sense iniciar una baixa nova.'
+                : 'Es tramitarà la baixa acadèmica i el bloqueig de l’enllaç PAY.';
+            if (phase === 'MOODLE_REVIEW') message += ' La baixa WEB ja està registrada; cal completar la retirada de Moodle.';
+            if (phase === 'READY') message += ' Sense cobrament ni factura al SIF.';
+            if (draft) {
+                const economic = decisionMessage(draft);
+                if (economic) message += ' '+economic;
+                message += draft.skip ? ' No s’avisarà l’alumne; els avisos interns i de tutoria segueixen les seves regles.' : ' Es manté la notificació a l’alumne segons el circuit aplicable.';
+            }
+            summary.textContent = message;
+            panel.hidden = false;
+            cancel.focus();
+        });
+    }
+    function init(container, send) {
+        const root = container.querySelector('.pr-baixa');
+        if (!root || root.dataset.ready) return;
+        root.dataset.ready = '1';
+        const find = selector => root.querySelector(selector);
+        const paid = root.dataset.paid === '' ? null : Number(root.dataset.paid);
+        const input = find('#prisma-cancellation-partial');
+        const student = find('[data-student]');
+        function update() {
+            const key = paid ? find('input:checked[type=radio]').value : 'NO_PAYMENT';
+            const partial = key === 'REFUND_PARTIAL';
+            const keepsFunds = key === 'KEEP' || partial;
+            const notes = find('#prisma-cancellation-observations');
+            const agreement = find('#prisma-cancellation-agreement');
+            notes.required = keepsFunds;
+            if (agreement) agreement.hidden = !keepsFunds;
+            if (input) {
+                find('[data-partial]').hidden = !partial;
+                input.disabled = !partial;
+                if (!partial) input.value = '';
+            }
+            const value = partial ? amount(input.value,paid) : paid;
+            const invalid = partial && value === null;
+            const warning = invalid ? 'Indica un import superior a zero i inferior a '+euro(paid)+'.' : '';
+            if (input) input.setCustomValidity(warning);
+            let info = '';
+            if (key === 'KEEP') info = 'Proposta: conservar PAGAMENT a la inscripció original. Cal documentar l’acord i validar-lo abans de tramitar la baixa.';
+            if (key === 'REVIEW') info = 'Proposta: es tramitarà la baixa acadèmica i es bloquejaran els diners a Pendents de decidir fins a la resolució econòmica autoritzada.';
+            if (partial || key === 'REFUND_TOTAL') {
+                info = warning || 'En confirmar, la devolució de '+euro(value)+' quedarà preparada a Gestió de devolucions, pendent de retorn. '
+                    +(partial ? 'Es conservaran '+euro(paid-value)+' a la inscripció original. ' : '')
+                    +'PAGAMENT no es reduirà fins que el retorn sigui efectiu.';
+            }
+            find('[data-info]').textContent = info;
+            if (!student) return;
+            student.hidden = invalid || find('#prisma-cancellation-notify').checked;
+            student.querySelectorAll('[data-mail]').forEach(node => node.hidden = invalid || node.dataset.mail !== key);
+            student.querySelectorAll('[data-refund]').forEach(node => node.textContent = invalid ? '' : euro(value));
+            student.querySelectorAll('[data-rest]').forEach(node => node.textContent = invalid ? '' : euro(paid-value));
+        }
+        root.addEventListener('input',update);
+        root.addEventListener('change',update);
+        update();
+        connect(root,send,update);
+    }
+    window.PrismaBaixa = {init};
+})();

@@ -9,6 +9,9 @@ try {
         header('Allow: GET');
         throw new RuntimeException('COURSE_STATUS_METHOD_NOT_ALLOWED', 405);
     }
+    if (in_array($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '', ['cross-site', 'same-site'], true)) {
+        throw new RuntimeException('ORIGIN_NOT_ALLOWED', 403);
+    }
     $app = dirname(__DIR__, 2);
     require_once $app . '/IntranetRuntimeEnvironment.php';
     IntranetRuntimeEnvironment::load();

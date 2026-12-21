@@ -394,3 +394,155 @@
     }
   });
 })();
+
+// FAC-021: independent grouped invitation command; never alters CURS debt state.
+(() => {
+  const panel = document.getElementById('payment-link-grouped');
+  if (!panel) return;
+  const byId = id => document.getElementById(id);
+  const form = byId('grouped-invitation-form');
+  const source = byId('grouped-source');
+  const idpag = byId('grouped-idpag');
+  const read = byId('grouped-read');
+  const rotate = byId('grouped-rotate');
+  const revoke = byId('grouped-revoke');
+  const confirm = byId('grouped-confirm');
+  const status = byId('grouped-status');
+  const linkArea = byId('grouped-link-area');
+  const link = byId('grouped-url');
+  const copy = byId('grouped-copy');
+  const descriptions = {
+    INITIAL: 'No consta cap substitució d’aquesta invitació.',
+    ROTATED: 'Hi ha una invitació vigent.',
+    REVOKED: 'La invitació està revocada.',
+    STALE_CONTACT: 'El destinatari ha canviat. Cal una nova invitació.',
+    EXPIRED: 'La invitació ha caducat.',
+    UNAVAILABLE: 'Aquest pagament no admet ara una invitació nova.'
+  };
+  let snapshot = null;
+  let busy = false;
+  let revision = 0;
+  const scope = () => {
+    const value = idpag.value.trim();
+    if (!['PACK','GRUP'].includes(source.value) || !/^[1-9][0-9]{0,18}$/.test(value))
+      throw new Error('Indica un tipus i un IDPAG vàlids.');
+    return {source: source.value, idpag: value};
+  };
+  const same = (a,b) => a && b && a.source === b.source && a.idpag === b.idpag;
+  const message = (value,state='info') => {
+    status.textContent = value;
+    status.dataset.state = state;
+    status.setAttribute('role', state==='error'?'alert':'status');
+  };
+  const clearLink = () => { link.value=''; linkArea.hidden=true; };
+  const controls = () => {
+    read.disabled=busy;
+    source.disabled=busy;
+    idpag.disabled=busy;
+    confirm.disabled=busy || !snapshot || !(snapshot.can_rotate || snapshot.can_revoke);
+    rotate.disabled=busy || !snapshot || !confirm.checked || !snapshot.can_rotate;
+    revoke.disabled=busy || !snapshot || !confirm.checked || !snapshot.can_revoke;
+    copy.disabled=busy || !snapshot || !link.value;
+  };
+  const reset = () => {
+    revision++;
+    snapshot=null;
+    confirm.checked=false;
+    clearLink();
+    message('');
+    controls();
+  };
+  const show = result => {
+    snapshot=result;
+    confirm.checked=false;
+    clearLink();
+    let text=descriptions[result.status];
+    if (result.url) {
+      link.value=result.url;
+      linkArea.hidden=false;
+      const expiry=new Date(result.expires_at);
+      text += ' Caduca el ' + expiry.toLocaleString('ca-ES', {timeZone:'Europe/Madrid'}) + '.';
+    }
+    message(text,result.status==='ROTATED'||result.status==='REVOKED'?'success':'info');
+    controls();
+  };
+  const validate = (result,identity,command,expected) => {
+    if (!result || !same(result,identity) || !Object.hasOwn(descriptions,result.status)
+        || typeof result.version !== 'string' || !/^(0|[1-9][0-9]{0,18})$/.test(result.version)
+        || typeof result.can_rotate!=='boolean'||typeof result.can_revoke!=='boolean')
+      throw new Error('No s’ha pogut verificar l’estat retornat.');
+    if (command==='ROTATE' && BigInt(result.version)<=BigInt(expected))
+      throw new Error('El SIF no ha confirmat una nova versió.');
+    if (command==='REVOKE' && (result.status!=='REVOKED'||BigInt(result.version)<BigInt(expected)))
+      throw new Error('El SIF no ha confirmat la revocació.');
+    if (result.status==='ROTATED') {
+      const prefix='https://pay-dev.prisma.cat/pagaments/gp4.'+identity.source+'.'+result.version+'.';
+      if (typeof result.url!=='string'||!result.url.startsWith(prefix)
+          || !/^[A-Za-z0-9_-]+$/.test(result.url.slice(prefix.length))
+          || typeof result.expires_at!=='string'||!(Date.parse(result.expires_at)>Date.now()))
+        throw new Error('L’enllaç o la seva caducitat no són vàlids.');
+    } else if (result.url!==null||result.expires_at!==null) {
+      throw new Error('El SIF ha retornat una invitació inconsistent.');
+    }
+    return result;
+  };
+  const submit = async command => {
+    if (busy) return;
+    let identity;
+    try { identity=scope(); }
+    catch (error) { reset(); message(error.message,'error'); return; }
+    const original=snapshot;
+    if (command!=='READ' && (!same(original,identity)||!confirm.checked
+        || !(command==='ROTATE'?original.can_rotate:original.can_revoke))) {
+      reset(); message('Consulta i confirma la invitació abans de modificar-la.','error'); return;
+    }
+    const expected=original?.version;
+    reset(); busy=true; controls();
+    const epoch=revision;
+    message(command==='READ'?'Consultant l’estat…':'Confirmant l’operació…');
+    try {
+      const payload={action:'grouped_invitation',command,...identity,csrf_token:panel.dataset.csrf};
+      if (command!=='READ') Object.assign(payload,{expected_version:expected,confirmed:true});
+      const response=await fetch(panel.dataset.api,{
+        method:'POST',credentials:'same-origin',cache:'no-store',
+        headers:{'Content-Type':'application/json','Accept':'application/json',
+          'X-Requested-With':'XMLHttpRequest','X-CSRF-Token':panel.dataset.csrf},
+        body:JSON.stringify(payload)
+      });
+      if (epoch!==revision) return;
+      if (!response.ok) {
+        const error=response.status===409?'L’estat ha canviat o l’IDPAG no és vàlid. Torna a consultar-lo.'
+          : response.status===401||response.status===403?'Accés no autoritzat. Recarrega la pàgina i verifica els permisos.'
+          :'No s’ha pogut confirmar l’operació. Consulta l’estat abans de repetir-la.';
+        throw new Error(error);
+      }
+      const data=await response.json();
+      if (epoch!==revision) return;
+      if (!same(scope(),identity)||data?.ok!==true) throw new Error('No s’ha pogut verificar la resposta.');
+      show(validate(data.result,identity,command,expected));
+    } catch (error) {
+      if (epoch===revision) {
+        reset();
+        // Browser/network errors may contain internal paths; use a fixed message.
+        message(error instanceof Error && error.message.startsWith('L’estat ha canviat')?error.message:
+          'No s’ha pogut confirmar l’operació. Consulta l’estat abans de repetir-la.','error');
+      }
+    } finally { busy=false; controls(); }
+  };
+  form.addEventListener('submit', event => { event.preventDefault(); return submit('READ'); });
+  rotate.addEventListener('click', () => submit('ROTATE'));
+  revoke.addEventListener('click', () => submit('REVOKE'));
+  source.addEventListener('change',reset);
+  idpag.addEventListener('input',reset);
+  confirm.addEventListener('change',controls);
+  copy.addEventListener('click',async () => {
+    if (!snapshot||!link.value||!(Date.parse(snapshot.expires_at)>Date.now())) {
+      reset(); message('La invitació ha caducat o ha canviat. Consulta l’estat.','error'); return;
+    }
+    try { await navigator.clipboard.writeText(link.value); message('Enllaç copiat.','success'); }
+    catch (_) { link.focus(); link.select(); message('Selecciona i copia manualment l’enllaç.'); }
+  });
+  window.addEventListener('pagehide',reset);
+  window.addEventListener('pageshow', event => { if (event.persisted) reset(); });
+  controls();
+})();

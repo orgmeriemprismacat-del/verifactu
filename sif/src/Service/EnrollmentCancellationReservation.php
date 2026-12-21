@@ -1,0 +1,179 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Repository\EnrollmentCancellationCaseRepository;
+
+/**
+ * #2008 internal producer. Only the transaction owner may call this after
+ * approving the decision and resolving the fiscal effect. Never pass an HTTP
+ * payload, a WEB draft or an unverified list of lots as the approval.
+ */
+final class EnrollmentCancellationReservation
+{
+    public function __construct(private PDO $db, private EnrollmentCancellationCaseRepository $cases) {}
+
+    public static function auditSource(array $case,array $decision): array
+    {
+        return ['request_id'=>$case['REQUEST_ID'],'snapshot_hash'=>$case['SNAPSHOT_HASH'],
+            'source_hash'=>$decision['source_hash'],'paid_cents'=>$decision['paid']];
+    }
+
+    public static function auditSnapshot(array $decision,array $result): array
+    {
+        return [
+            'mode'=>$decision['mode'],'choice'=>$decision['economic_action'],
+            'refund_requested_cents'=>$decision['refund'],'kept_cents'=>$decision['keep'],
+            'held_cents'=>$decision['hold'],'refund_confirmed'=>$result['refund_confirmed'],
+            'reservation_id'=>$result['reservation_id'],'input_hash'=>$decision['input_hash'],
+            'release_hash'=>$decision['release_hash'],'authority_hash'=>$decision['authority_hash'],
+            'parts_hash'=>$decision['parts_hash'],'classification_event_uuid'=>$decision['classification_event_uuid'],
+            'uuid_rectifying_invoice'=>$decision['uuid_rectifying_invoice'],
+        ];
+    }
+
+    /** Verify the committed pair before replay or academic handoff. */
+    public static function traceMatches(PDO $db,array $case,array $decision,array $result): bool
+    {
+        if (!$db->inTransaction() || empty($result['uuid_operational_event']) || empty($result['uuid_cancellation'])
+            || !array_key_exists('reservation_id',$result) || ($result['refund_confirmed']??null)!==false) return false;
+        $q=$db->prepare("SELECT o.BEFORE_HASH,o.BEFORE_SNAPSHOT_JSON,o.AFTER_HASH,o.AFTER_SNAPSHOT_JSON,c.UUID_CANCELLATION
+            FROM operational_event o JOIN enrollment_cancellation_event c
+              ON c.UUID_OPERATIONAL_EVENT=o.UUID_OPERATIONAL_EVENT
+            WHERE o.UUID_OPERATIONAL_EVENT=? AND o.OPERATION_TYPE='ENROLLMENT_CANCELLATION'
+              AND o.SOURCE_TYPE='INSCRIPCIO' AND o.SOURCE_ID=? AND o.ACTOR_ID=? AND o.CORRELATION_ID=?
+              AND o.UUID_FACTURA=? AND o.UUID_PAYMENT IS NULL AND o.STATUS='COMPLETED'
+              AND o.FISCAL_IMPACT=c.FISCAL_DECISION AND o.ECONOMIC_IMPACT=c.ECONOMIC_DECISION
+              AND c.ENROLLMENT_ID=? AND c.ECONOMIC_DECISION=? AND c.FISCAL_DECISION=?
+              AND c.UUID_RECTIFYING_INVOICE=? AND c.UUID_REFUND_PAYMENT IS NULL AND c.UUID_CREDIT IS NULL
+              AND c.RETURN_AMOUNT=0 AND c.CREDIT_AMOUNT=0 LIMIT 2 FOR UPDATE");
+        $q->execute([$result['uuid_operational_event'],$case['ENROLLMENT_ID'],$case['ACTOR_ID'],
+            'CANCELLATION|'.$case['REQUEST_ID'],$decision['uuid_original'],$case['ENROLLMENT_ID'],
+            $decision['economic_action'],$decision['fiscal_action'],$decision['uuid_rectifying_invoice']]);
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1 || $rows[0]['UUID_CANCELLATION']!==$result['uuid_cancellation']) return false;
+        foreach (['BEFORE'=>self::auditSource($case,$decision),'AFTER'=>self::auditSnapshot($decision,$result)] as $stage=>$expected) {
+            $stored=json_decode($rows[0][$stage.'_SNAPSHOT_JSON'],true,16,JSON_THROW_ON_ERROR);
+            if (!is_array($stored) || count($expected)!==count($stored)) return false;
+            foreach ($expected as $key=>$value) {
+                if (!array_key_exists($key,$stored) || $stored[$key]!==$value) return false;
+            }
+            $hash=hash('sha256',json_encode($expected,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+            if (!hash_equals($hash,(string)$rows[0][$stage.'_HASH'])) return false;
+        }
+        return true;
+    }
+
+    /** Read-only recheck before WEB applies an approved decision. */
+    public static function current(PDO $db, array $case, array $live): bool
+    {
+        if (getenv('SIF_ENV')!=='development' || getenv('SIF_CANCELLATION_2008_PAID')!=='1'
+            || !class_exists(PendingRefundCases::class) || !class_exists(TransitionalEnrollmentFundSnapshot::class)) return false;
+        $decision=json_decode($case['DECISION_JSON'],true,16,JSON_THROW_ON_ERROR);
+        $result=json_decode($case['RESULT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $id=(int)$case['ENROLLMENT_ID'];
+        $uuid=$case['UUID_CASE'];
+        if (($decision['mode']??null)!=='INTRA_2008' || ($live['enrollment_id']??null)!==$id
+            || ($result['refund_confirmed']??null)!==false || !array_key_exists('reservation_id',$result)
+            || !hash_equals($case['SNAPSHOT_HASH'],hash('sha256',json_encode($live,JSON_UNESCAPED_UNICODE
+                |JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR)))) return false;
+        if (!$db->inTransaction()) throw new \LogicException('Reservation status requires transaction');
+        if (!self::traceMatches($db,$case,$decision,$result)) return false;
+        $held=(new PendingRefundCases($db))->reservations($id);
+        $q=$db->prepare('SELECT c.case_id,c.origin_key,c.state,c.authorized_cents,c.confirmed_cents,c.reserved_cents,
+            l.enrollment_id,l.lot_uuid,l.reserved_cents AS lot_cents
+            FROM pending_refund_case c LEFT JOIN pending_refund_lot l ON c.case_id=l.case_id
+            WHERE c.origin_key=? OR c.case_id=? ORDER BY l.lot_uuid FOR UPDATE');
+        $q->execute([hash('sha256','BAIXA:'.$id.':'.$uuid,true),$uuid]);
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if ($decision['economic_action']==='KEEP') return $held===[] && $rows===[] && $result['reservation_id']===null;
+        $parts=[];
+        $amount=$decision['refund']+$decision['hold'];
+        foreach ($rows as $row) {
+            if (!hash_equals(hash('sha256','BAIXA:'.$id.':'.$uuid,true),$row['origin_key'])
+                || $row['case_id']!==$uuid || (int)$row['enrollment_id']!==$id
+                || $row['state']!==($decision['hold']?'DECISION_REQUIRED':'AUTHORIZED')
+                || (int)$row['confirmed_cents']!==0 || (int)$row['authorized_cents']!==$decision['refund']
+                || (int)$row['reserved_cents']!==$amount || isset($parts[$row['lot_uuid']])) return false;
+            $parts[$row['lot_uuid']]=(int)$row['lot_cents'];
+        }
+        ksort($parts,SORT_STRING);
+        return $result['reservation_id']===$uuid && $parts!==[] && $parts===$held && array_sum($parts)===$amount
+            && hash_equals($decision['parts_hash'],hash('sha256',json_encode($parts,JSON_THROW_ON_ERROR)));
+    }
+
+    /** Join the SIF transaction. The caller must persist the returned id with
+     * the decision and roll back the whole transaction on any exception.
+     * $parts is the approved movement UUID => cents allocation, never FIFO.
+     */
+    public function reserveApproved(
+        string $request, string $actor, string $actorName, array $approved,
+        array $display, array $parts, array $grants, callable $commercialEvidence
+    ): ?string {
+        if (getenv('SIF_ENV') !== 'development' || !$this->db->inTransaction()
+            || !is_callable([PendingRefundCases::class, 'cancellationDecision'])
+            || !method_exists(PendingRefundCases::class, 'reserveCancellation')) {
+            throw new \LogicException('DEV transaction and pending refund service required');
+        }
+        $lockedCase = $this->cases->findByRequestId($this->db, $request, true);
+        $id = (int)($lockedCase['ENROLLMENT_ID'] ?? 0);
+        $uuid = $lockedCase['UUID_CASE'] ?? '';
+        if ($id < 1 || $actor === '' || ($lockedCase['ACTOR_ID'] ?? null) !== $actor
+            || !is_string($uuid) || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $uuid)
+            || ($lockedCase['REQUEST_ID'] ?? null) !== $request || !preg_match('/^CANCEL-[a-f0-9]{32}$/D', $request)
+            || ($approved['request_id'] ?? null) !== $request || ($approved['enrollment_id'] ?? null) !== $id
+            || ($lockedCase['STATE'] ?? null) !== 'DECISION_REQUIRED'
+            || empty($lockedCase['SNAPSHOT_HASH']) || ($approved['snapshot_hash'] ?? null) !== $lockedCase['SNAPSHOT_HASH']) {
+            throw new \DomainException('Cancellation approval does not match the locked case');
+        }
+        foreach (['paid','refund','hold','keep'] as $field) {
+            if (!is_int($approved[$field] ?? null) || $approved[$field] < 0) {
+                throw new \DomainException('Invalid cancellation amounts');
+            }
+        }
+        $choice = $approved['choice'] ?? '';
+        $paid = $approved['paid'];
+        $refund = $approved['refund'];
+        $review = PendingRefundCases::cancellationDecision($choice, $paid, $refund);
+        if (($paid === 0 && $choice !== 'NO_PAYMENT')
+            || $approved['hold'] !== ($review ? $paid : 0)
+            || $approved['keep'] !== ($review ? 0 : $paid - $refund)) {
+            throw new \DomainException('Cancellation remainder mismatch');
+        }
+        $lots = [];
+        ksort($parts, SORT_STRING);
+        foreach ($parts as $lot => $cents) {
+            $lots[$lot] = ['enrollment_id' => $id, 'cents' => $cents];
+        }
+        // Keep the origin stable across retries. The queue checks the original
+        // payload and locks the authoritative #2182 snapshot on first insert.
+        $display['reference'] = $request;
+        unset($display['notes']);
+        ksort($display, SORT_STRING);
+        $queue = new PendingRefundCases($this->db);
+        if ($paid > 0 && !class_exists(TransitionalEnrollmentFundSnapshot::class)) {
+            throw new \LogicException('Missing #2182 locked fund reader');
+        }
+        $reservation = $queue->reserveCancellation(
+            $uuid, $id, $choice, $paid, $refund, $uuid, $actor, $actorName,
+            $display, $lots, $grants, $commercialEvidence
+        );
+        if ($paid > 0) {
+            // Validate the whole split under the same lock, including KEEP (no
+            // queue insert) and replay. A valid refund lot alone proves nothing
+            // about the remaining funds. The transaction owner rolls back on conflict.
+            $reader = new TransitionalEnrollmentFundSnapshot();
+            $view = $queue->lockedAvailability($id, static fn(PDO $db, int $enrollment): array =>
+                $reader->read($db, $enrollment, $commercialEvidence));
+            if ($view['status'] !== 'CALCULATED' || $view['held_cents'] !== $paid
+                || $view['protected_cents'] !== 0 || $view['reserved_cents'] !== $refund + $approved['hold']
+                || $view['available_cents'] !== $approved['keep']
+                || $reservation !== ($review === null ? null : $uuid)) {
+                throw new \DomainException('Cancellation funds require reconciliation');
+            }
+        }
+        return $reservation;
+    }
+}

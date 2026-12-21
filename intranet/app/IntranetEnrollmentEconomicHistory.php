@@ -1,0 +1,249 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Selected-enrollment, read-only projection of the already authorized UC042
+ * response. No balance calculation, new allocation or payment decision.
+ */
+final class IntranetEnrollmentEconomicHistory
+{
+    public static function read(Usuari $user,int $id,string $dni): array
+    {
+        if (getenv('SIF_ENV')!=='development'
+            ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'
+            ||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1') {
+            throw new RuntimeException('Consulta de moviments SIF no habilitada.',503);
+        }
+        $url=parse_url(trim((string)getenv('SIF_STUDENT_ECONOMIC_API_URL')));
+        $path=(string)(getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH')?:'/api/students/economics.php');
+        if (!is_array($url)||($url['scheme']??null)!=='https'||($url['host']??null)!=='pay-dev.prisma.cat'
+            ||($url['path']??null)!=='/api/students/economics.php'||$path!=='/api/students/economics.php'
+            ||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])
+            ||(isset($url['port'])&&$url['port']!==443)) {
+            throw new RuntimeException('Transport de consulta SIF no disponible.',503);
+        }
+        self::assertEnrollment($id,$dni);
+        require_once __DIR__.'/SifAuthenticatedActor.php';
+        require_once __DIR__.'/SifInternalApiClient.php';
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+        $response=(new SifInternalApiClient())->viewStudentEconomics($actor,$roles,$id);
+        if (($response['_http_status']??null)!==200) {
+            $status=(int)($response['_http_status']??503);
+            throw new RuntimeException('No es pot consultar l’historial SIF.',in_array($status,[401,403,404,409],true)?$status:503);
+        }
+        $projection=self::project($response,$id,$dni);
+        self::assertEnrollment($id,$dni);
+        return $projection;
+    }
+
+    private static function assertEnrollment(int $id,string $dni): void
+    {
+        require_once __DIR__.'/LegacyConnexioWeb.php';
+        $web=new LegacyConnexioWeb();
+        $web->connectarBD();
+        try {
+            $stmt=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2');
+            if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Consulta WEB no disponible.',503);
+            try {
+                if (!$stmt->bind_param('is',$id,$dni)||!$stmt->execute()||!$stmt->store_result()) {
+                    throw new RuntimeException('Consulta WEB no disponible.',503);
+                }
+                if ($stmt->num_rows!==1) throw new RuntimeException('Ha canviat la matrícula o l’alumne.',409);
+            } finally { $stmt->close(); }
+        } finally {
+            if ($web->connexio instanceof mysqli) $web->desconectarBD();
+        }
+    }
+
+    private static function id(mixed $value): ?int
+    {
+        return (is_int($value)||is_string($value))
+            && preg_match('/^[1-9][0-9]{0,9}$/D',(string)$value)
+            && (float)$value<=2147483647 ? (int)$value : null;
+    }
+
+    private static function uuid(mixed $value): ?string
+    {
+        return is_string($value)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/Di',$value)
+            ? strtolower($value) : null;
+    }
+
+    private static function rows(mixed $rows): array
+    {
+        if (!is_array($rows)||!array_is_list($rows)) throw new UnexpectedValueException('Incomplete SIF history');
+        foreach ($rows as $row) if (!is_array($row)) throw new UnexpectedValueException('Invalid SIF history row');
+        return $rows;
+    }
+
+    private static function text(mixed $value): ?string
+    {
+        return is_string($value)&&strlen($value)<=300&&trim($value)!=='' ? $value : null;
+    }
+
+    /** Format only, never add/subtract monetary fields. JSON decimal strings preserve cents. */
+    private static function amount(mixed $value): ?string
+    {
+        if (!is_string($value)&&!is_int($value)) return null;
+        return preg_match('/^-?[0-9]{1,12}(?:[.][0-9]{1,2})?$/D',(string)$value)
+            ? str_replace('.',',',(string)$value) : null;
+    }
+
+    private static function source(array $row,int $id): bool
+    {
+        return is_string($row['SOURCE_TYPE']??null)
+            && in_array(strtoupper($row['SOURCE_TYPE']),['INSCRIPCIO','ENROLLMENT'],true)
+            && self::id($row['SOURCE_ID']??null)===$id;
+    }
+
+    public static function project(array $response,int $id,string $dni): array
+    {
+        if ($id<1||$dni===''||($response['ok']??null)!==true||($response['read_only']??null)!==true
+            ||($response['projection']??null)!=='FULL'
+            ||self::id($response['person']['anchor_enrollment_id']??null)!==$id
+            ||!is_array($response['person']['enrollment_ids']??null)
+            ||!in_array($id,$response['person']['enrollment_ids'],true)) {
+            throw new RuntimeException('Consulta econòmica no acreditada.',403);
+        }
+        $anchors=array_values(array_filter(self::rows($response['enrollments']??null),
+            static fn(array $r):bool=>self::id($r['ID']??null)===$id));
+        if (count($anchors)!==1||($anchors[0]['DNI']??null)!==$dni) {
+            throw new RuntimeException('Ha canviat la matrícula o l’alumne.',409);
+        }
+        $documents=[]; $exclusive=[]; $invoiceSeen=[];
+        foreach (self::rows($response['invoices']??null) as $view) {
+            $invoice=$view['invoice']??null;
+            $uuid=self::uuid($invoice['uuid_factura']??null);
+            if (($view['ok']??null)!==true||!$uuid||isset($invoiceSeen[$uuid])) {
+                throw new UnexpectedValueException('Invalid SIF document');
+            }
+            $invoiceSeen[$uuid]=true;
+            $lines=self::rows($view['lines']??null);
+            $rels=self::rows($view['relations']??null);
+            $resolved=self::rows($view['resolved_relations']??null);
+            $explicit=array_merge($lines,$rels);
+            $linked=false;
+            foreach (array_merge($explicit,$resolved) as $row) {
+                if (self::source($row,$id)) $linked=true;
+            }
+            if (!$linked) continue;
+            // Do not infer the student allocation from a document, order or
+            // common IDPAG. Only wholly scoped direct lines and relations may
+            // carry a DOCUMENT amount; a rectification is never an invoice debt.
+            $only=$lines!==[]&&$rels!==[];
+            foreach ($explicit as $row) if (!self::source($row,$id)) $only=false;
+            foreach ($resolved as $row) if (!self::source($row,$id)) $only=false;
+            $ordinary=($invoice['is_rectificative']??null)===false
+                &&($invoice['is_rectified_original']??null)===false
+                &&($invoice['is_historical']??null)===false
+                &&($invoice['estat_factura']??null)==='ISSUED';
+            if ($only&&$ordinary) $exclusive[$uuid]=true;
+            $documents[$uuid]=[
+                'reference'=>self::text($invoice['num_visible']??null)??'Factura SIF',
+                'date'=>self::text($invoice['data_emissio']??null),
+                'state'=>self::text($invoice['estat_factura']??null),
+                'payment_state'=>self::text($invoice['estat_cobrament']??null),
+                'scope'=>$only&&$ordinary?'document':'no_attribution',
+                'pending'=>null,
+            ];
+        }
+        $moves=[]; $moveIds=[]; $relatedPayments=[];
+        $rawMoves=self::rows($response['fund_movements']??null);
+        foreach ($rawMoves as $row) {
+            $uuid=self::uuid($row['UUID_MOVEMENT']??null);
+            if (!$uuid) throw new UnexpectedValueException('Invalid movement ID');
+            if (self::id($row['ID_INSC_ORIGEN']??null)===$id||self::id($row['ID_INSC_DESTI']??null)===$id) {
+                $moveIds[$uuid]=true;
+            }
+        }
+        foreach ($rawMoves as $row) {
+            $uuid=self::uuid($row['UUID_MOVEMENT']??null);
+            $reversal=self::uuid($row['REVERSES_UUID_MOVEMENT']??null);
+            $direct=isset($moveIds[$uuid]);
+            if (!$direct&&!isset($moveIds[$reversal??''])) continue;
+            if (isset($moves[$uuid])) throw new UnexpectedValueException('Duplicate movement');
+            $payment=self::uuid($row['UUID_PAYMENT']??null);
+            if ($payment) $relatedPayments[$payment]=true;
+            $moves[$uuid]=[
+                'date'=>self::text($row['CREATED_AT']??null),
+                'type'=>self::text($row['MOVEMENT_TYPE']??null),
+                'origin'=>self::id($row['ID_INSC_ORIGEN']??null),
+                'destination'=>self::id($row['ID_INSC_DESTI']??null),
+                'amount'=>self::amount($row['IMPORT']??null),
+                'currency'=>self::text($row['CURRENCY']??null),
+                'linked_reversal'=>!$direct,
+            ];
+        }
+        $allocations=[]; $paymentDocuments=[];
+        foreach (self::rows($response['payment_allocations']??null) as $row) {
+            $doc=self::uuid($row['UUID_FACTURA']??null);
+            $pay=self::uuid($row['UUID_PAYMENT']??null);
+            if (!$doc||!$pay) throw new UnexpectedValueException('Invalid allocation scope');
+            // No participation in the shared invoice implies an enrollment-
+            // specific payment. Display only allocations to exclusive documents.
+            if (!isset($exclusive[$doc])) continue;
+            $relatedPayments[$pay]=true;
+            $paymentDocuments[$pay][$doc]=true;
+            $allocations[$pay][]=[
+                'invoice'=>$documents[$doc]['reference'],
+                'amount'=>self::amount($row['IMPORT_ASSIGNAT']??null),
+                'type'=>self::text($row['TIPUS_ASSIGNACIO']??null),
+            ];
+        }
+        $payments=[]; $reviewDocs=[];
+        foreach (self::rows($response['payments']??null) as $row) {
+            $pay=self::uuid($row['UUID_PAYMENT']??null);
+            if (!$pay) throw new UnexpectedValueException('Invalid payment scope');
+            if (!isset($relatedPayments[$pay])) continue;
+            if (isset($payments[$pay])) throw new UnexpectedValueException('Duplicate payment');
+            $state=self::text($row['ESTAT']??null);
+            if ($state!=='CONFIRMED') foreach ($paymentDocuments[$pay]??[] as $doc=>$_) $reviewDocs[$doc]=true;
+            $payments[$pay]=[
+                'date'=>self::text($row['DATA_MOVIMENT']??null),
+                'type'=>self::text($row['TIPUS_MOVIMENT']??null),
+                'method'=>self::text($row['METODE']??null),
+                'state'=>$state,
+                'idpag'=>self::id($row['IDPAG']??null),
+                'transaction_amount'=>self::amount($row['IMPORT']??null),
+                'allocations'=>$allocations[$pay]??[],
+            ];
+        }
+        foreach ($paymentDocuments as $pay=>$docs) {
+            if (!isset($payments[$pay])) foreach ($docs as $doc=>$_) $reviewDocs[$doc]=true;
+        }
+        $actions=[]; $review=$response['pending_review']??null;
+        if (!is_array($review)) throw new UnexpectedValueException('Missing SIF review');
+        foreach (self::rows($review['payment_actions']??null) as $row) {
+            $pay=self::uuid($row['UUID_PAYMENT']??null);
+            if (!isset($relatedPayments[$pay??''])) continue;
+            foreach ($paymentDocuments[$pay]??[] as $doc=>$_) $reviewDocs[$doc]=true;
+            $actions[]=['kind'=>'Acció de pagament','date'=>self::text($row['OCCURRED_AT']??null),
+                'action'=>self::text($row['ACTION']??null),'state'=>self::text($row['RESULT']??null)];
+        }
+        foreach (self::rows($review['reconciliation_items']??null) as $row) {
+            $pay=self::uuid($row['UUID_PAYMENT']??null);
+            $doc=self::uuid($row['UUID_FACTURA']??null);
+            if (!isset($exclusive[$doc??''])&&!isset($relatedPayments[$pay??''])) continue;
+            if (isset($exclusive[$doc??''])) $reviewDocs[$doc]=true;
+            foreach ($paymentDocuments[$pay]??[] as $target=>$_) $reviewDocs[$target]=true;
+            $actions[]=['kind'=>'Conciliació','date'=>self::text($row['CREATED_AT']??null),
+                'action'=>self::text($row['ITEM_TYPE']??null),'state'=>self::text($row['RESOLUTION_STATUS']??null)];
+        }
+        $seen=[];
+        foreach (self::rows($response['invoice_outstanding']??null) as $row) {
+            $doc=self::uuid($row['uuid_factura']??null);
+            if (!$doc||isset($seen[$doc])) throw new UnexpectedValueException('Invalid outstanding document');
+            $seen[$doc]=true;
+            if (!isset($exclusive[$doc])) continue;
+            if (isset($reviewDocs[$doc])||!is_string($row['estat_cobrament']??null)
+                ||$row['estat_cobrament']!==$documents[$doc]['payment_state']) {
+                $documents[$doc]['scope']='review';
+                continue;
+            }
+            $amount=self::amount($row['outstanding']??null);
+            if ($amount!==null&&!str_starts_with($amount,'-')) $documents[$doc]['pending']=$amount;
+        }
+        return ['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_DOCUMENTS_AND_MOVEMENTS',
+            'documents'=>array_values($documents),'movements'=>array_values($moves),
+            'payments'=>array_values($payments),'actions'=>$actions];
+    }
+}

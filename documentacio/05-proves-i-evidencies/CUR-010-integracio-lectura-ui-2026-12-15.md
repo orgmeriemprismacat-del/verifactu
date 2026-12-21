@@ -41,3 +41,17 @@ PHP CLI 8.4.24, còpies locals dels fitxers GitHub verificades amb git hash-obje
 | ANUL·LAT #2193/#2188/#2195 | NO-GO | Clau comuna d'expedient/reserva #2181/#2182, seqüència reserva/baixa #2113, fiscal #2177, PAY/callbacks, projector, Moodle, recuperació i notificacions |
 
 No introduir journal ni DDL propis de CUR-010: la traça correspon als serveis compartits segons #2195. El confirm actual del gestor encara espera fingerprint; abans d'activar escriptures cal separar la confirmació funcional habitual i la revalidació interna de la previsualització visual opcional. No s'ha modificat aquest contracte perquè no s'han integrat executors. No merge a main, no merge de PR, no FTP, no Actions, no SMTP, no moviments ni AEAT.
+
+## 21/12/2026 — Conciliació amb main vigent (supera el no-merge del tall del 15/12)
+
+Autorització expressa DEC-CUR010-INTEGRACIO-2026-12-21-01. Main 5f778a38d5c65d3c91083eb7c7ab9a515e831b9d, QA 4b36a6f2296ac8c072359c68e488996d76c46533, ancestre 3860acf49451fcc1dcce4e624056d8f04dd1e237: 402/18 commits. Es recuperen els blobs exactes dels 41 fitxers de la candidata i versions corresponents a main/ancestre; SHA Git verificat. Tres vies dels vuit fitxers compartits: set sense conflicte, un conflicte documental CUR-010 reconciliat preservant #2188/FAC044, CUR-002 i resta d'inventari. 33 incorporacions absents a main. No substitució en bloc dels fitxers compartits. Es conserva el codi nou de main de totes les altres àrees.
+
+Garanties addicionals: mètode legacy desarCanvisEstatEnviarMsg_PreviIniciCursos retorna error 503 abans de les connexions o SMTP; adaptador històric de lectura només DEV; GET de resultats rebutja origen cross/same-site; títol d'error CUR-002. Preview no executable, confirm bloquejat, cap wiring de writer ni modificacions al SIF, PAY o WEB.
+
+**Provat en PHP WASM 8.5.13 (CLI), sense credencials ni BD:**
+- 32/32 fitxers PHP amb lint correcte.
+- 6/6 suites: test-course-status-no-db, test-course-status-ui-no-db, test-course-status-integrated-contract-no-db, test-course-status-preview-bridge-no-db, test-course-cancellation-preview-no-db i test-course-detail-no-db.
+- Contracte integrat ampliat: mètode legacy fail-closed, origen, 5 rutes públiques amb comprovació positiva i rebuig de PROD, ruta arbitrària, HTTP i DocumentRoot privat (25 asserts de frontera).
+- 2/2 JS amb node --check (Node 24.24.0).
+
+**Límits:** CLI WASM no és runtime PHP del hosting. No MySQL 8, ACL real, HTTP, navegador, SMTP ni proves end-to-end d'altres àrees. No es completen #2192/#2195/#2193/#2188/#2194; no hi ha fiscalitat nova ni activació. GO integració de codi; NO GO operatiu/FTP/desplegament. Les PR propietàries continuen obertes fins a conciliar els seus pendents.

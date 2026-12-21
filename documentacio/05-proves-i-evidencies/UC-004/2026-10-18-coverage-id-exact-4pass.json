@@ -1,0 +1,70 @@
+{
+  "uc": "UC-004",
+  "date": "2026-10-18",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "commit_tested": "88fe9aa61fb4dfcd3ee0c9b7a648056eaa13f961",
+  "test": "sif/tests/run-uc004-coverage-id-no-db.php",
+  "execution": {
+    "environment": "isolated disposable directory",
+    "runtime": "PHP 8.4.24 CLI",
+    "method_count": 4,
+    "passed": 4,
+    "failed": 0,
+    "php_lint_passed": 5,
+    "php_lint_failed": 0,
+    "git_blob_hashes_verified": 5,
+    "exact_source_files": [
+      [
+        "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php",
+        "1bab540cb66c38d4fca42a5b61d7918435b45346"
+      ],
+      [
+        "sif/tests/Unit/InvoiceBeforePaymentCoverageRepositoryIdTest.php",
+        "5461d62ce5da353286b53a1df7b9de8feac3e5f0"
+      ],
+      [
+        "sif/tests/run-uc004-coverage-id-no-db.php",
+        "fff33b14065d3474fade029b8cf16838aaa758fe"
+      ],
+      [
+        "sif/src/Exception/SifException.php",
+        "666b776e462322f5112b52908a178e9a026cc979"
+      ],
+      [
+        "sif/tests/Support/Assert.php",
+        "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+      ]
+    ],
+    "result_lines": [
+      "PASS testAcceptsExactInscriptionOriginsInOrder",
+      "PASS testRejectsOverflowAndCoerciveSourceIds",
+      "PASS testRejectsDuplicateNormalizedOrigins",
+      "PASS testPreservesNonOriginFilteringAndMissingOriginFailure",
+      "4/4 PASS"
+    ],
+    "autoload": "Minimal temporary PSR-4 autoload fixture (not source repository's autoload.php)",
+    "commands": [
+      "php -l <five exact source files>",
+      "php sif/tests/run-uc004-coverage-id-no-db.php"
+    ]
+  },
+  "nonexecuted": [
+    "MySQL claim and findClaims SQL",
+    "concurrency/locking",
+    "real HTTP,HMAC,permissions",
+    "InvoiceBeforePaymentServerPayloadAssemblerMoneyTest full runner",
+    "PDF/QR",
+    "Redsys",
+    "AEAT",
+    "SMTP",
+    "DEV/TEST/PRE/PROD"
+  ],
+  "prohibited_unchanged": [
+    "no deployment",
+    "no FTP",
+    "no DDL",
+    "no migrations",
+    "no flags",
+    "no merge"
+  ]
+}

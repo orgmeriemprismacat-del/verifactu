@@ -13,6 +13,7 @@ final class RefundWorkflowPdo extends \PDO
     public const INVOICE_TWO = '55555555-5555-4555-8555-555555555555';
     public const CHARGE_TWO = '66666666-6666-4666-8666-666666666666';
     public const SOURCE_THREE = '77777777-7777-4777-8777-777777777777';
+    public const PENDING_CASE = 'aaaaaaa1-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     public const CREDIT = '88888888-8888-4888-8888-888888888888';
     public array $state;
     public array $savepoints = [];
@@ -30,6 +31,7 @@ final class RefundWorkflowPdo extends \PDO
     public int $affectedRows = 0;
     public bool $loseCommitAck = false;
     public bool $refuseRelease = false;
+    public ?string $refuseLock = null;
     public array $lockCalls = [];
     private bool $active = false;
     private array $transactionStart = [];
@@ -71,7 +73,15 @@ final class RefundWorkflowPdo extends \PDO
             'ID' => 3, 'UUID_MOVEMENT' => self::SOURCE_THREE, 'IDEMPOTENCY_KEY' => 'SOURCE-3',
             'UUID_PAYMENT' => self::CHARGE_TWO, 'UUID_FACTURA' => self::INVOICE_TWO, 'ID_FACTURA_LINIA' => 29,
             'ID_INSC_DESTI' => 29, 'IMPORT' => '60.00']);
-        $this->state += ['sif_audit' => [], 'operational' => [], 'credits' => [], 'notices' => []];
+        $this->state += ['sif_audit' => [], 'operational' => [], 'credits' => [], 'notices' => [],
+            'pending_settlements' => [], 'imported_refund_evidence' => [],
+            'pending_case' => ['case_id' => self::PENDING_CASE, 'state' => 'AUTHORIZED', 'version' => 1,
+                'authorized_cents' => 6000, 'confirmed_cents' => 0, 'reserved_cents' => 6000],
+            'pending_lots' => [
+                ['enrollment_id' => 28, 'lot_uuid' => self::SOURCE_ONE, 'reserved_cents' => 2000],
+                ['enrollment_id' => 28, 'lot_uuid' => self::SOURCE_TWO, 'reserved_cents' => 2000],
+                ['enrollment_id' => 29, 'lot_uuid' => self::SOURCE_THREE, 'reserved_cents' => 2000],
+            ]];
     }
 
     public function beginTransaction(): bool
@@ -162,7 +172,51 @@ final class RefundWorkflowPdo extends \PDO
         }
         if ($sql === 'SELECT * FROM operational_event WHERE UUID_OPERATIONAL_EVENT = ? LIMIT 2 FOR UPDATE'
             || $sql === 'SELECT * FROM sif_audit_event WHERE UUID_EVENT = ? LIMIT 2 FOR UPDATE') return [];
-        if (str_starts_with($sql, 'SELECT GET_LOCK(')) { $this->lockCalls[] = ['acquire', $p[0]]; return [['locked' => 1]]; }
+        if (str_starts_with($sql, 'SELECT c.case_id FROM pending_refund_case c')) {
+            return $p === [self::PENDING_CASE, 'accounting-test'] ? [['case_id' => self::PENDING_CASE]] : [];
+        }
+        if (str_starts_with($sql, 'SELECT DISTINCT RESOURCE_ID FROM sif_audit_event')) {
+            $ids = array_column($this->state['imported_refund_evidence'][$p[1]] ?? [], 'RESOURCE_ID');
+            foreach ($this->state['sif_audit'] as $event) {
+                if ($event['RESOURCE_TYPE'] !== 'REFUND_EVIDENCE' || $event['ACTION'] !== 'REFUND_EVIDENCE_IMPORTED'
+                    || $event['RESULT'] !== 'SUCCEEDED' || $event['SOURCE_ENVIRONMENT'] !== $p[0]) continue;
+                $data = json_decode($event['CHANGESET_JSON'], true);
+                if (($data['source_sha256'] ?? null) === $p[1]) $ids[] = $event['RESOURCE_ID'];
+            }
+            return array_map(static fn ($id) => ['RESOURCE_ID' => $id], array_slice(array_values(array_unique($ids)), 0, 2));
+        }
+        if (str_starts_with($sql, 'SELECT e.RESOURCE_ID FROM sif_audit_event e')) {
+            foreach ($this->state['sif_audit'] as $event) {
+                if ($event['ACTION'] !== 'REFUND_REGISTRATION_COMPLETED') continue;
+                $case = json_decode($event['CHANGESET_JSON'], true)['case'];
+                if ($case['input']['decision_ref'] !== $p[0]) continue;
+                $settlement = $this->state['pending_settlements'][$event['RESOURCE_ID']] ?? null;
+                if ($settlement === null || ($settlement['case_id'] ?? null) !== $p[1]
+                    || ($settlement['uuid_payment'] ?? null) !== $case['result']['uuid_payment']
+                    || (string) ($settlement['cents'] ?? '') !== (string) \Prisma\Sif\Service\RefundRegistrationSourceResolver::cents($case['evidence']['amount'])
+                    || !in_array($settlement['action_name'] ?? null, ['PARTIAL','COMPLETED'], true)
+                    || (int) ($settlement['version'] ?? 0) <= ($case['reservation_proof']['version'] ?? 0)) {
+                    return [['RESOURCE_ID' => $event['RESOURCE_ID']]];
+                }
+            }
+            return [];
+        }
+        if (str_starts_with($sql, 'SELECT s.case_id,s.uuid_payment,s.cents,s.version,e.action_name FROM pending_refund_settlement')) {
+            $row = $this->state['pending_settlements'][$p[0]] ?? null;
+            return $row === null ? [] : [$row];
+        }
+        if (str_starts_with($sql, 'SELECT DISTINCT l.enrollment_id FROM pending_refund_lot l')) {
+            return $p === [self::PENDING_CASE, 'accounting-test'] ? [['enrollment_id' => 28], ['enrollment_id' => 29]] : [];
+        }
+        if (str_starts_with($sql, 'INSERT IGNORE INTO enrollment_payment_flow_lock')) return [];
+        if (str_starts_with($sql, 'SELECT SOURCE_ID FROM enrollment_payment_flow_lock')) return [['SOURCE_ID' => $p[1]]];
+        if (str_starts_with($sql, 'SELECT c.* FROM pending_refund_case c')) {
+            return $p === [self::PENDING_CASE, 'accounting-test'] ? [$this->state['pending_case']] : [];
+        }
+        if (str_starts_with($sql, 'SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot')) {
+            return $p === [self::PENDING_CASE] ? $this->state['pending_lots'] : [];
+        }
+        if (str_starts_with($sql, 'SELECT GET_LOCK(')) { $this->lockCalls[] = ['acquire', $p[0]]; return [['locked' => $this->refuseLock === $p[0] ? 0 : 1]]; }
         if (str_starts_with($sql, 'SELECT RELEASE_LOCK(')) { $this->lockCalls[] = ['release', $p[0]]; return [['released' => $this->refuseRelease ? 0 : 1]]; }
         if (str_starts_with($sql, 'INSERT INTO payment_action_event (')) {
             if ($this->failure === 'terminal' && $p[7] === 'SUCCEEDED' && $p[6] === 'LINK_REFUND') throw new \RuntimeException('injected refund terminal failure');
@@ -317,7 +371,8 @@ final class RefundWorkflowPdo extends \PDO
                 + ['ID' => count($this->state['credits']) + 1, 'ESTAT' => 'ACTIVE'];
             return [];
         }
-        if (str_starts_with($sql, "SELECT o.* FROM commercial_operation o WHERE o.SOURCE_TYPE = 'INSCRIPCIO' AND (JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema')) = 'UC020B_WEB_PENDING_V1'")) {
+        if (str_starts_with($sql, "SELECT o.* FROM commercial_operation o WHERE o.SOURCE_TYPE = 'INSCRIPCIO' AND (JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema'))")
+            && (str_contains($sql, "= 'UC020B_WEB_PENDING_V1'") || str_contains($sql, "IN ('UC020B_WEB_PENDING_V1','UC020B_LEGACY_PENDING_V1')"))) {
             // Synthetic producer fixtures have no documentary-discount operation or pending fence.
             return [];
         }

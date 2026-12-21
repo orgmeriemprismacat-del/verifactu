@@ -123,16 +123,21 @@ try {
     );
 
     $courseIntentPhase = 'CREATE_SIF_INTENT';
-    JsonResponse::send([
-        'ok' => true,
-        'intent' => $service->createForPayCheckout($sifDb, $legacyDb, [
-            'idpag' => $idpag,
-            'requested_amount' => $payload['requested_amount'] ?? null,
-            'terminal' => $payload['terminal'] ?? null,
-            'billing_confirmation' => $payload['billing_confirmation'] ?? null,
-            'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
-        ], (int) ($config['redsys']['course_intent_ttl_seconds'] ?? 1800)),
-    ]);
+    $createIntent = fn() => $service->createForPayCheckout($sifDb, $legacyDb, [
+        'idpag' => $idpag,
+        'requested_amount' => $payload['requested_amount'] ?? null,
+        'terminal' => $payload['terminal'] ?? null,
+        'billing_confirmation' => $payload['billing_confirmation'] ?? null,
+        'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
+    ], (int) ($config['redsys']['course_intent_ttl_seconds'] ?? 1800));
+    $intent=\Prisma\Sif\Service\AcademicIdentityCheckoutFence::withPayProof(
+        $sifDb,$legacyDb,$idpag,$payload['billing_confirmation']['academic_identity']??null,
+        fn() => \Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+            ? (new \Prisma\Sif\Service\PaymentAccessOtpService($sifDb,$legacyDb,$config))->withCheckoutProof(
+                $idpag,$payload['billing_confirmation']['payment_access']??null,$createIntent)
+            : $createIntent()
+    );
+    JsonResponse::send(['ok'=>true,'intent'=>$intent]);
 } catch (\Throwable $exception) {
     // Preserve deliberate authorization/validation conflicts but never leak
     // SQL, configuration, exception messages or hosting paths on 5xx.

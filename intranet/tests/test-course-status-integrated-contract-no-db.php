@@ -28,4 +28,27 @@ $endpoint=cur010File('app/ajax/cursos/buscarCursos.php');
 cur010Check(str_contains($endpoint,'CourseStatusReader::read') && str_contains($endpoint,'CourseStatusReader::render') && str_contains($endpoint,'LegacyInvoiceReadAuthorization::assertCanView'),'Read endpoint contract');
 cur010Check(str_contains(CourseStatusReader::sql(),'FROM regal g'),'REGAL guard preserved');
 cur010Check(is_file($root.'/public/ajax/cursos/buscarCursos.php'),'Public read gateway');
+// Direct historic adapter remains fail-closed before touching any credentials/SQL.
+cur010Check(preg_match('/function desarCanvisEstatEnviarMsg_PreviIniciCursos\([^)]*\)\s*\{\s*[^\n]*\n\s*throw new RuntimeException\(\x27COURSE_STATUS_EXECUTION_BLOCKED\x27, 503\);/', $intranet) === 1,'Legacy mutation hard fence');
+cur010Check(str_contains($endpoint, 'ORIGIN_NOT_ALLOWED'),'Cross-site read rejected');
+$boundary=cur010File('app/IntranetPublicBoundary.php');
+cur010Check(str_contains($boundary, '/cursos/previ-inici-cursos/estat-cursos/') && str_contains($boundary, '/curs/mostrar-curs/'),'Both exact page routes');
+// Exercise the actual public boundary, without bootstrapping controllers or a database.
+require_once $root.'/app/IntranetPublicBoundary.php';
+foreach ([
+    'cursos-previ-inici-cursos-estat-cursos.php'=>'/cursos/previ-inici-cursos/estat-cursos/',
+    'curs-mostrar-curs.php'=>'/curs/mostrar-curs/',
+    'ajax/cursos/buscarCursos.php'=>'/ajax/cursos/buscarCursos.php',
+    'ajax/cursos/mostrarInfoEdicioCurs.php'=>'/ajax/cursos/mostrarInfoEdicioCurs.php',
+    'ajax/cursos/desarCanvisEstatEnviarMsg.php'=>'/ajax/cursos/desarCanvisEstatEnviarMsg.php',
+] as $file=>$route) {
+    $gateway=$root.'/public/'.$file;
+    $request=['SCRIPT_FILENAME'=>$gateway,'DOCUMENT_ROOT'=>$root.'/public',
+        'HTTP_HOST'=>'intranet-dev.prisma.cat','REQUEST_URI'=>$route,'HTTPS'=>'on'];
+    cur010Check(IntranetPublicBoundary::inspect($request,$gateway)===null,'Exact DEV boundary '.$route);
+    cur010Check(IntranetPublicBoundary::inspect(array_replace($request,['HTTP_HOST'=>'intranet.prisma.cat']),$gateway)==='HOST_ONLY','PROD rejected');
+    cur010Check(IntranetPublicBoundary::inspect(array_replace($request,['REQUEST_URI'=>'/arbitrary/']),$gateway)==='PATH_ONLY','Arbitrary route rejected');
+    cur010Check(IntranetPublicBoundary::inspect(array_replace($request,['HTTPS'=>'off']),$gateway)==='HTTPS_REQUIRED','HTTPS required');
+    cur010Check(IntranetPublicBoundary::inspect(array_replace($request,['DOCUMENT_ROOT'=>$root]),$gateway)==='PRIVATE_DOCUMENT_ROOT','Private root rejected');
+}
 echo "CUR-010 integrated contract checks PASS\n";

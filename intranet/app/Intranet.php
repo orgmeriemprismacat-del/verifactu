@@ -174,7 +174,7 @@ class Intranet
 			"buscarInfoInscDni" 	=> "SELECT ID, NOM, COGNOMS, CORREU, DNI, ADRECA,
 											Codi_Postal, Poblacio, PERFIL, Titulacio,
 											TELEFON, ANY, MES, CURS, `INSC CURS`, A_PAGAR, IDPAG FROM inscripcions
-											WHERE DNI = ? ORDER BY DATA_INSC DESC LIMIT 1",
+											WHERE DNI = ? ORDER BY DATA_INSC DESC, ID DESC LIMIT 1",
 			"buscarInfoInscDniData" => "SELECT i.ID, NOM, COGNOMS, CORREU, DNI, TELEFON,
 											ADRECA, Codi_Postal, Poblacio, PERFIL, Titulacio,
 											i.ANY, i.MES, i.CURS, NOM_CURS, HORES, `INSC CURS`, A_PAGAR, IDPAG
@@ -5795,26 +5795,11 @@ class Intranet
 			$asc = 1;
 
 		$vectDni = json_decode($dnies);
-
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		for ($i = 0; $i<count($vectDni); $i++) {
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscaNomCogInscOrd"] ) ) {
-				$stmt->bind_param("s", $vectDni[$i]);
-				$stmt->execute();
-				$stmt->bind_result($nom, $cog);
-				$stmt->fetch();
-				$conWeb->closeStmt();
-			}
-			else {
-				throw new Exception('', 4012);
-			}
-
-			$resultats[$i][0] = $vectDni[$i];
-			$resultats[$i][1] = $nom;
-			$resultats[$i][2] = $cog;
+		if (!is_array($vectDni)) {
+			throw new RuntimeException('Llistat invàlid', 422);
 		}
+		require_once __DIR__ . '/IntranetStudentListReader.php';
+		$resultats = IntranetStudentListReader::read($vectDni);
 
 		function cmpDni($a, $b) {
 		    if ($a[0] == $b[0]) {
@@ -5840,8 +5825,6 @@ class Intranet
 		if ($orderby == 'cog') usort($resultats, "cmpCog");
 		else if ($orderby == 'nom') usort($resultats, "cmpNom");
 		else if ($orderby == 'dni') usort($resultats, "cmpDni");
-
-		$conWeb->desconectarBD();
 
 		$classCog = '';
 		$classNom = '';
@@ -6036,8 +6019,17 @@ class Intranet
 			$stmt->bind_param("s", $dni);
 			$stmt->execute();
 			$stmt->store_result();
+			if ($stmt->num_rows() !== 1) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new RuntimeException('Alumne no trobat', 404);
+			}
 			$stmt->bind_result($idInsc, $nom, $cognoms, $correu, $dni, $adreca, $cp, $poblacio, $perfil, $titulacio, $telefon, $any, $mes, $curs, $inscrit, $apagar, $idPag );
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new RuntimeException('No es pot recuperar la fitxa de l’alumne', 503);
+			}
 			$conWeb->closeStmt();
 		}
 		else {
@@ -6117,19 +6109,19 @@ class Intranet
 		$mostrar .= "<div class='apartat d-flex flex-column flex-md-row
 			align-items-center justify-content-center w-100 my-2'>
 			<div class='d-flex flex-column align-items-center justify-content-center w-100'>
-			".$this->__mostrarInput(1,"hide","ID", "active", "id-cercat", "no-edit", $idInsc)."
-			".$this->__mostrarInput(1,"","NOM", "active", "nom-cercat", "no-edit", $nom)."
-			".$this->__mostrarInput(1,"","COGNOMS", "active", "cognoms-cercat", "no-edit", $cognoms)."
-			".$this->__mostrarInput(1,"","DNI", "active", "dni-cercat", "no-edit", $dni)."
-			".$this->__mostrarInput(1,"","E-MAIL", "active", "email-cercat", "no-edit", $correu)."
-			".$this->__mostrarInput(1,"","TELÈFON", "active", "telefon-cercat", "no-edit", $telefon)."
+			".$this->__mostrarInput(1,"hide","ID", "active", "id-cercat", "no-edit", $this->__escapeHtmlValue($idInsc))."
+			".$this->__mostrarInput(1,"","NOM", "active", "nom-cercat", "no-edit", $this->__escapeHtmlValue($nom))."
+			".$this->__mostrarInput(1,"","COGNOMS", "active", "cognoms-cercat", "no-edit", $this->__escapeHtmlValue($cognoms))."
+			".$this->__mostrarInput(1,"","DNI", "active", "dni-cercat", "no-edit", $this->__escapeHtmlValue($dni))."
+			".$this->__mostrarInput(1,"","E-MAIL", "active", "email-cercat", "no-edit", $this->__escapeHtmlValue($correu))."
+			".$this->__mostrarInput(1,"","TELÈFON", "active", "telefon-cercat", "no-edit", $this->__escapeHtmlValue($telefon))."
 			</div>
 			<div class='d-flex flex-column align-items-center justify-content-center w-100'>
-			".$this->__mostrarInput(1,"","ADREÇA", "active", "adreca-cercat", "no-edit", $adreca)."
-			".$this->__mostrarInput(1,"","CODI POSTAL", "active", "codipostal-cercat", "no-edit", $cp)."
-			".$this->__mostrarInput(1,"","POBLACIÓ", "active", "poblacio-cercat", "no-edit", $poblacio)."
-			".$this->__mostrarInput(1,"","TREBALLA A", "active", "perfil-cercat", "no-edit", $perfil)."
-			".$this->__mostrarInput(1,"","TITULACIÓ", "active", "titulacio-cercat", "no-edit", $titulacio)."
+			".$this->__mostrarInput(1,"","ADREÇA", "active", "adreca-cercat", "no-edit", $this->__escapeHtmlValue($adreca))."
+			".$this->__mostrarInput(1,"","CODI POSTAL", "active", "codipostal-cercat", "no-edit", $this->__escapeHtmlValue($cp))."
+			".$this->__mostrarInput(1,"","POBLACIÓ", "active", "poblacio-cercat", "no-edit", $this->__escapeHtmlValue($poblacio))."
+			".$this->__mostrarInput(1,"","TREBALLA A", "active", "perfil-cercat", "no-edit", $this->__escapeHtmlValue($perfil))."
+			".$this->__mostrarInput(1,"","TITULACIÓ", "active", "titulacio-cercat", "no-edit", $this->__escapeHtmlValue($titulacio))."
 			</div>
 		</div>";
 		return $mostrar;
@@ -6750,7 +6742,7 @@ class Intranet
 			$iconTipus = "<i class='material-icons aria-hidden='true'>group</i>";
 		}
 
-		$labelTipus = "<label id='labelType-".$idCercat."-".$tipus."' class='label tipus ".$classTipus." d-flex
+		$labelTipus = "<label id='labelType-".$idCercat."-".$tipus."' data-enrollment-id='".(int) $id."' class='label tipus ".$classTipus." d-flex
 		justify-content-center align-items-center position-relative
 		font-weight-bold px-2 py-2 pointer'>".$iconTipus."</label>";
 
@@ -10472,7 +10464,7 @@ class Intranet
 	* Si $tipus = SOBRE, retorna un sobre amb les dades de l'alumne
 	* Si $descarrega = true, significa que s'ha de descarregar
 	*/
-	public function generaCertificat($idInsc, $tipus, $descarrega) {
+	public function generaCertificat($idInsc, $tipus, $descarrega, $returnPrintHtmlOnly = false) {
 		$mostrar = "";
 		$objTipus = new Text($tipus);
 		$objTipus->setMaj();
@@ -10642,9 +10634,9 @@ class Intranet
 					$textDatesIniciFi = $this->__mostrarDatesIniciFi($datai, $dataf);
 
 					$textSuperat = "<p style='margin-top: 15px;'>Que en/na <strong>
-					".$nom." ".$cognoms."</strong>, amb DNI <strong>".$dni."</strong>,
-					".$superat." curs <strong>".$nomCurs."</strong> de
-					<strong>".$hores." hores</strong> de durada".$apte.",
+					".$this->__escapeHtmlValue($nom)." ".$this->__escapeHtmlValue($cognoms)."</strong>, amb DNI <strong>".$this->__escapeHtmlValue($dni)."</strong>,
+					".$superat." curs <strong>".$this->__escapeHtmlValue($nomCurs)."</strong> de
+					<strong>".$this->__escapeHtmlValue($hores)." hores</strong> de durada".$apte.",
 					organitzat per l'<strong>Associació per al Desenvolupament Infantil i
 					Familiar PrisMa</strong>, que ".$haRealitzat." virtualment, ".$textDatesIniciFi.".</p>";
 
@@ -10659,7 +10651,7 @@ class Intranet
 					if ( $fiss != null && $fiss != '' ) {
 						$textCertFISS = "<p style='font-weight:bold; margin-top: 15px'>
 						Aquesta activitat ha rebut el reconeixement de formació d'interès
-						en serveis socials (codi FISS / ".$fiss.") que concedeix el
+						en serveis socials (codi FISS / ".$this->__escapeHtmlValue($fiss).") que concedeix el
 						Departament de Drets Socials i Inclusió de la Generalitat de Catalunya.</p>";
 					}
 					$textCertificat = $textCertFISS;
@@ -10673,9 +10665,9 @@ class Intranet
 							$cursEsc = $vectCursEscolar[0]."-".$vectCursEscolar[1];
 
 							$textCertGTAF = "<p style='font-weight:bold; margin-top: 15px'>
-							Aquesta activitat de formació (codi GTAF ".$gtaf." / ".$cursEsc.")
+							Aquesta activitat de formació (codi GTAF ".$this->__escapeHtmlValue($gtaf)." / ".$this->__escapeHtmlValue($cursEsc).")
 							ha estat reconeguda com a Formació Permanent del Professorat per
-							la resolució de ".$dataLlargaRes." del director general de
+							la resolució de ".$this->__escapeHtmlValue($dataLlargaRes)." del director general de
 							l'Educació Bàsica i el Batxillerat del Departament d'Educació
 							de la Generalitat de Catalunya.</p>";
 						}
@@ -10710,7 +10702,7 @@ class Intranet
 						".$segonTitolCertificat."
 						<hr style='border-color: #505050'>
 						<p style='text-align: center; margin: 15px 0; font-size: 1.3rem;
-						font-weight: bold; line-height:1.5 !important'>".$objNomCurs->get()."</p>
+						font-weight: bold; line-height:1.5 !important'>".$this->__escapeHtmlValue($objNomCurs->get())."</p>
 						<hr style='border-color: #505050'>
 						".$textFirma."
 						".$textSuperat."
@@ -10729,6 +10721,14 @@ class Intranet
 
 			if ( $descarrega ) {
 				$mostrar .= "</body></html>";
+				// Academic certificate adapter: preserve the legacy print template
+				// without mutating OBS CERT or writing a file to the CWD.
+				// The authenticated controller renders and audits the download.
+				if ( $returnPrintHtmlOnly === true ) {
+					$conWeb2->desconectarBD();
+					$conWeb->desconectarBD();
+					return $mostrar;
+				}
 
 				$fecha = new DateTime();
 				$tmp = $fecha->getTimestamp();
@@ -10804,9 +10804,9 @@ class Intranet
 
 					$mostrar .= "<div style=\"".$widthPantalla." font-family:Calibri,
 					Arial, Helvetica, sans-serif; \">
-						<p style='margin: 0'><strong>".$nomCognoms."</strong><br/>
-						".$adreca."<br/>
-						".$cp." ".$poblacio."</p>
+						<p style='margin: 0'><strong>".$this->__escapeHtmlValue($nomCognoms)."</strong><br/>
+						".$this->__escapeHtmlValue($adreca)."<br/>
+						".$this->__escapeHtmlValue($cp)." ".$this->__escapeHtmlValue($poblacio)."</p>
 					</div>";
 
 				}
@@ -10818,6 +10818,14 @@ class Intranet
 
 			if ( $descarrega ) {
 				$mostrar .= "</body></html>";
+				// Academic certificate adapter: preserve the legacy print template
+				// without mutating OBS CERT or writing a file to the CWD.
+				// The authenticated controller renders and audits the download.
+				if ( $returnPrintHtmlOnly === true ) {
+					$conWeb2->desconectarBD();
+					$conWeb->desconectarBD();
+					return $mostrar;
+				}
 
 				$fecha = new DateTime();
 				$tmp = $fecha->getTimestamp();
@@ -19632,6 +19640,9 @@ class Intranet
 	* @return Mostra els cursos disponibles a l'edició del mes $mes i de l'any $any ordenats per $oderby i en ascendent segons $asc
 	*/
 	public function mostrarCursos_PreviIniciCursos($any, $mes, $orderby, $asc) {
+		if (getenv('SIF_ENV') !== 'development') {
+			throw new RuntimeException('COURSE_STATUS_DEV_REQUIRED', 503);
+		}
 		require_once __DIR__ . '/CourseStatusReader.php';
 		require_once __DIR__ . '/ConnexioWeb.php';
 		[$year, $month, $order, $direction] = CourseStatusReader::filters($any, $mes, $orderby, $asc);
@@ -19657,6 +19668,9 @@ class Intranet
 	* S'enviarà un missatge a l'alumne en cas que estat == ANUL·LAT o en cas que estat == ACTIU.
 	*/
 	public function desarCanvisEstatEnviarMsg_PreviIniciCursos($any, $mes, $curs, $estatAnt, $estat) {
+		// CUR-010 transitional integration: legacy SQL and SMTP must never run.
+		throw new RuntimeException('COURSE_STATUS_EXECUTION_BLOCKED', 503);
+
 		// $mostrar = "hello:<br>
 		// <strong>ANY:</strong> ".$any." <br>
 		// <strong>MES:</strong> ".$mes." <br>

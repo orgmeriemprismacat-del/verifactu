@@ -7,6 +7,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Repository\EnrollmentDirectChargeMethodReader;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
@@ -36,7 +37,6 @@ if ($rawBody === false) {
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $sifDb = ConnectionFactory::make($config);
-    $legacyDb = ConnectionFactory::makeLegacy($config);
 
     $internalApi = $config['internal_api'] ?? [];
     $signedPath = (string) (
@@ -63,6 +63,141 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    // #2005: a deliberately narrow, DEV-only batch of positive evidence.
+    // Reuse the same signed path, replay protection and server-side economic
+    // role resolver. MINIMAL projections must not disclose payment methods.
+    if (($payload['action'] ?? null) === 'direct_charge_methods') {
+        if (($config['env'] ?? null) !== 'development') {
+            throw SifException::forbidden('Student charge method batch is DEV only');
+        }
+        $queryConfig = $config['student_economics'] ?? [];
+        $resolved = (new InternalStudentEconomicScopeResolver(
+            (array) ($queryConfig['full_read_roles'] ?? []),
+            (array) ($queryConfig['minimal_read_roles'] ?? [])
+        ))->resolve($actor);
+        if (($resolved['student_economic_scope']['projection'] ?? null) !== 'FULL') {
+            throw SifException::forbidden('Full student economic read scope required');
+        }
+        if (count($payload) !== 2 || !is_array($payload['enrollment_ids'] ?? null)
+            || $payload['enrollment_ids'] === []) {
+            throw SifException::validation('Invalid enrollment batch');
+        }
+        try {
+            EnrollmentDirectChargeMethodReader::plan($payload['enrollment_ids']);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation('Invalid enrollment batch');
+        }
+        try {
+            $rows = (new EnrollmentDirectChargeMethodReader())->read($sifDb, $payload['enrollment_ids']);
+        } catch (\Throwable $exception) {
+            error_log('SIF_STUDENT_DIRECT_CHARGE_METHOD_READ_FAIL class=' . get_class($exception));
+            JsonResponse::send(['ok' => false, 'error' => 'Charge method evidence unavailable'], 503);
+            return;
+        }
+        JsonResponse::send([
+            'ok' => true,
+            'coverage' => 'DIRECT_CONFIRMED_ONLY',
+            'rows' => $rows,
+        ]);
+        return;
+    }
+
+    if (($payload['action'] ?? null) === 'payment_method_search') {
+        if (($config['env'] ?? null) !== 'development') {
+            throw SifException::forbidden('Payment method search is DEV only');
+        }
+        $queryConfig = $config['student_economics'] ?? [];
+        (new InternalStudentEconomicScopeResolver(
+            (array) ($queryConfig['full_read_roles'] ?? []),
+            (array) ($queryConfig['minimal_read_roles'] ?? [])
+        ))->resolveFull($actor);
+        if (count($payload) !== 4 || !is_string($payload['method'] ?? null)
+            || !is_int($payload['after'] ?? null) || $payload['after'] < 0
+            || $payload['after'] > 2147483647 || !array_key_exists('enrollment_ids',$payload)
+            || ($payload['enrollment_ids'] !== null && !is_array($payload['enrollment_ids']))) {
+            throw SifException::validation('Invalid payment method search page');
+        }
+        try {
+            $page = (new \Prisma\Sif\Repository\EnrollmentPaymentMethodSearch())->read(
+                $sifDb,ConnectionFactory::makeLegacy($config),$payload['method'],
+                $payload['after'],$payload['enrollment_ids']);
+        } catch (\InvalidArgumentException $error) {
+            throw SifException::validation('Invalid payment method search page');
+        } catch (\DomainException $error) {
+            error_log('SIF_PAYMENT_METHOD_SEARCH_RECONCILIATION_REQUIRED');
+            JsonResponse::send(['ok'=>false,'error'=>'Payment method provenance requires reconciliation'],409);
+            return;
+        } catch (\Throwable $error) {
+            error_log('SIF_PAYMENT_METHOD_SEARCH_FAIL class=' . get_class($error));
+            JsonResponse::send(['ok'=>false,'error'=>'Payment method evidence unavailable'],503);
+            return;
+        }
+        JsonResponse::send(['ok'=>true,'coverage'=>'ATTRIBUTED_AND_VERIFIED_LEGACY']+$page);
+        return;
+    }
+
+    // #2031: only administrative purchase/academic lineage from canonical SIF
+    // records. No amount, fiscal recipient or entitlement is returned.
+    if (($payload['action'] ?? null) === 'enrollment_family_history') {
+        if (($config['env'] ?? null) !== 'development') {
+            throw SifException::forbidden('Family history evidence is DEV only');
+        }
+        $queryConfig = $config['student_economics'] ?? [];
+        $resolved = (new InternalStudentEconomicScopeResolver(
+            (array) ($queryConfig['full_read_roles'] ?? []),
+            (array) ($queryConfig['minimal_read_roles'] ?? [])
+        ))->resolve($actor);
+        if (($resolved['student_economic_scope']['projection'] ?? null) !== 'FULL') {
+            throw SifException::forbidden('Full student economic read scope required');
+        }
+        if (count($payload)!==2 || !is_int($payload['id_insc']??null)
+            || $payload['id_insc']<=0 || $payload['id_insc']>2147483647) {
+            throw SifException::validation('Invalid family history scope');
+        }
+        try {
+            $evidence=(new \Prisma\Sif\Repository\EnrollmentFamilyHistoryEvidenceReader())->read(
+                ConnectionFactory::makeLegacy($config),$sifDb,$payload['id_insc']);
+        } catch (\Throwable $error) {
+            error_log('SIF_ENROLLMENT_FAMILY_HISTORY_FAIL class='.get_class($error));
+            JsonResponse::send(['ok'=>false,'error'=>'Family history evidence unavailable'],503);
+            return;
+        }
+        JsonResponse::send(['ok'=>true,'coverage'=>'ENROLLMENT_FAMILY_HISTORY',
+            'id_insc'=>$payload['id_insc']]+$evidence);
+        return;
+    }
+
+    if (($payload['action'] ?? null) === 'gift_redemption_evidence') {
+        if (($config['env'] ?? null) !== 'development') {
+            throw SifException::forbidden('Gift redemption evidence is DEV only');
+        }
+        $queryConfig = $config['student_economics'] ?? [];
+        $resolved = (new InternalStudentEconomicScopeResolver(
+            (array) ($queryConfig['full_read_roles'] ?? []),
+            (array) ($queryConfig['minimal_read_roles'] ?? [])
+        ))->resolve($actor);
+        if (($resolved['student_economic_scope']['projection'] ?? null) !== 'FULL') {
+            throw SifException::forbidden('Full student economic read scope required');
+        }
+        if (count($payload) !== 3 || !is_int($payload['id_insc'] ?? null) || $payload['id_insc'] <= 0
+            || !array_key_exists('gift_id', $payload)
+            || ($payload['gift_id'] !== null && (!is_int($payload['gift_id']) || $payload['gift_id'] <= 0))) {
+            throw SifException::validation('Invalid gift evidence scope');
+        }
+        try {
+            $state = (new \Prisma\Sif\Repository\GiftRedemptionEvidenceReader())->read(
+                ConnectionFactory::makeLegacy($config), $sifDb, $payload['id_insc'], $payload['gift_id']);
+        } catch (\Throwable $error) {
+            error_log('SIF_GIFT_EVIDENCE_READ_FAIL class=' . get_class($error));
+            JsonResponse::send(['ok' => false, 'error' => 'Gift evidence unavailable'], 503);
+            return;
+        }
+        JsonResponse::send(['ok' => true, 'coverage' => 'GIFT_REDEMPTION_EVIDENCE',
+            'id_insc' => $payload['id_insc'], 'gift_id' => $payload['gift_id'], 'state' => $state]);
+        return;
+    }
+
+    $legacyDb = ConnectionFactory::makeLegacy($config);
     $idInsc = $payload['id_insc'] ?? null;
     if (!is_numeric($idInsc) || (int) $idInsc <= 0) {
         throw SifException::validation('Invalid enrollment id');
