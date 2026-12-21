@@ -118,6 +118,25 @@ try {
         $saved=(new ManualInvoiceEntityWriter())->save($writerDb,$input,$actorId);
         ManualInvoiceEntitySessionJournal::complete($_SESSION,$actorId,$input,$saved);
         $response=['ok'=>true]+$saved;
+    } elseif ($action==='LOOKUP_RECEIPT') {
+        if (array_keys($input)!==['action','command_id','entity_id','term']
+            || !is_string($input['command_id']) || !is_int($input['entity_id'])
+            || !is_string($input['term'])) {
+            throw new InvalidArgumentException('Cerca de cobrament no vàlida',422);
+        }
+        require_once $root.'/app/SifInternalApiClient.php';
+        $result=(new SifInternalApiClient())->manualInvoiceWorkspace(
+            (string)$identity['actor_id'],(array)$identity['roles'],$input
+        );
+        if (($result['_http_status']??null)!==200 || ($result['ok']??null)!==true
+            || ($result['status']??null)!=='RECEIPT_LOOKUP'
+            || ($result['no_fiscal_write']??null)!==true
+            || !is_array($result['receipt']??null)
+            || ($result['receipt']['eligible']??null)!==false
+            || ($result['receipt']['available']??null)!=='0.00') {
+            throw new RuntimeException('No s’ha pogut consultar el cobrament de manera segura',409);
+        }
+        $response=['ok'=>true,'status'=>'RECEIPT_LOOKUP','receipt'=>$result['receipt']];
     } elseif ($action==='PREVIEW_SIF') {
         if(array_keys($input)!==['action','command_id','draft']
             || !is_string($input['command_id'])
@@ -328,3 +347,4 @@ try {
         $db->desconectarBD();
     }
 }
+

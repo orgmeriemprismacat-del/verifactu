@@ -23,6 +23,7 @@
   let recoveringEntity = false;
   let preview = null;
   let busy = false;
+  let receiptLookupGeneration = 0;
   let issueCommand = null;
   let sifPreview = null;
   let issueDispatched = false;
@@ -47,6 +48,7 @@
   }
   function showStep(newStep) {
     if (newStep < 1 || newStep > 4) return;
+    if (newStep !== step) clearReceiptLookup();
     step = newStep;
     for (const panel of root.querySelectorAll('[data-step]')) {
       panel.hidden = Number(panel.dataset.step) !== newStep;
@@ -72,19 +74,66 @@
     document.getElementById('manual-amount-field').hidden=!bankMode;
     document.getElementById('manual-reference-field').hidden=mode==='NONE';
     document.getElementById('manual-reference-label').textContent=
-      existing?'UUID del cobrament ja registrat al SIF':'Referència de la transferència';
+      existing?'Referència bancària, DS_ORDER o UUID':'Referència de la transferència';
     const info=document.getElementById('manual-receipt-help');
     if(info) info.textContent=mode==='NONE'
       ? 'No s’introdueix cap cobrament. La factura quedarà pendent fins que es registri un pagament real.'
       : existing
         ? 'Aquest cobrament ja consta al SIF: cal conciliar-lo, sense registrar-lo de nou.'
         : 'Cal comprovar la transferència al banc abans d’emetre la factura.';
-    field('receipt_reference').maxLength=existing?36:120;
-    field('receipt_reference').placeholder=existing?'UUID_PAYMENT del SIF':'Referència bancària';
+    field('receipt_reference').maxLength=120;
+    document.getElementById('manual-receipt-lookup').hidden=!existing;
+    clearReceiptLookup();
+    field('receipt_reference').placeholder=existing?'Referència bancària, DS_ORDER, UUID…':'Referència bancària';
     if(clear || mode==='NONE') {
       field('receipt_reference').value='';
       field('receipt_date').value='';
       field('receipt_amount').value='0.00';
+    }
+  }
+  function clearReceiptLookup() {
+    receiptLookupGeneration++;
+    document.getElementById('manual-receipt-result').replaceChildren();
+  }
+  async function lookupReceipt() {
+    clearReceiptLookup();
+    const generation=receiptLookupGeneration;
+    const entity=selectedEntity;
+    const term=value('receipt_reference');
+    const box=document.getElementById('manual-receipt-result');
+    if (!Number.isInteger(entity) || entity<1 || !term) {
+      box.textContent='Selecciona una entitat guardada i introdueix una referència.';
+      return;
+    }
+    const current=()=>generation===receiptLookupGeneration && step===2
+      && value('receipt_mode')==='SIF_EXISTING' && selectedEntity===entity
+      && value('receipt_reference')===term;
+    box.textContent='Cercant…';
+    try {
+      const res=await callApi('LOOKUP_RECEIPT',{command_id:newCommandId(),entity_id:entity,term});
+      if (!current()) return;
+      const r=res.receipt;
+      box.replaceChildren();
+      if (!r || r.eligible!==false || r.available!=='0.00'
+          || !['FULLY_ALLOCATED','REVIEW_REQUIRED'].includes(r.position)) {
+        box.textContent='No s’ha localitzat cap cobrament consultable per a aquesta entitat. Cal revisar la conciliació.';
+        return;
+      }
+      box.appendChild(node('strong',r.position==='FULLY_ALLOCATED'
+        ? 'Cobrament ja assignat íntegrament' : 'Cobrament pendent de conciliació'));
+      box.appendChild(node('p','Import: '+r.total+' € · Assignat: '+r.assigned+' € · Disponible: 0,00 €'));
+      if (r.position==='REVIEW_REQUIRED') box.appendChild(node('p',
+        'Import no conciliat: '+r.unreconciled+' €. No es pot assignar sense acreditar-ne la procedència.'));
+      for (const invoice of r.invoices||[]) {
+        if (typeof invoice.uuid_factura!=='string'
+            || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(invoice.uuid_factura)) continue;
+        const link=node('a','Consultar factura '+invoice.number);
+        link.href='/alumnes/factura/?uuid_factura='+encodeURIComponent(invoice.uuid_factura);
+        box.appendChild(link);
+      }
+      box.appendChild(node('p','No es pot emetre una segona factura positiva amb aquest cobrament.'));
+    } catch (error) {
+      if (current()) box.textContent='No s’ha pogut consultar el cobrament. Torna-ho a provar.';
     }
   }
   function syncServiceDate() {
@@ -109,6 +158,10 @@
         return false;
       }
       const mode = value('receipt_mode');
+      if (mode==='SIF_EXISTING') {
+        alertMessage('Consulta el pagament existent. L’assignació requereix conciliació i acreditació del SIF; no es pot generar cap duplicat.');
+        return false;
+      }
       if ((mode === 'BANK_DECLARED' || mode === 'SIF_EXISTING')
           && !value('receipt_reference')) {
         alertMessage('Cal indicar la referència del moviment o del cobrament SIF.');
@@ -391,7 +444,6 @@
     fiscal.appendChild(node('strong','FACTURA','manual-pdf-pill'));
     fiscal.appendChild(node('b','Número pendent','manual-pdf-number'));
     fiscal.appendChild(node('span','Data d’emissió pendent'));
-    if(p.operation.date)fiscal.appendChild(node('span','Data del servei: '+p.operation.date));
     const qr=node('div',null,'manual-pdf-qr');
     qr.appendChild(node('strong','QR AEAT'));
     qr.appendChild(node('small','Es generarà en emetre'));
@@ -412,20 +464,19 @@
     paper.appendChild(cards);
     const section=node('div',null,'manual-pdf-section');
     section.appendChild(node('strong','DETALL DE LA FACTURA'));
-    section.appendChild(node('p',p.operation.reference||'—'));
     paper.appendChild(section);
     const table=node('table',null,'manual-preview-table');
     const thead=document.createElement('thead');
     const header=document.createElement('tr');
-    for(const t of ['Concepte','Quantitat','Preu unitari','IVA','Total'])
+    for(const t of ['Concepte','Import'])
       header.appendChild(node('th',t));
     thead.appendChild(header);table.appendChild(thead);
     const tbody=document.createElement('tbody');
     for(const line of p.lines) {
       const row=document.createElement('tr');
-      for(const item of [line.concept,line.quantity,line.unit_price+' €',
-        line.tax==='EXEMPT_E1'?'Exempt E1':line.tax.replace('IVA_','')+'%',
-        line.total+' €'])row.appendChild(node('td',item));
+      const concept=node('td',line.concept,'manual-pdf-concept');
+      if (line.detail) concept.appendChild(node('div',line.detail,'manual-pdf-detail'));
+      row.append(concept,node('td',line.base+' €','manual-pdf-amount'));
       tbody.appendChild(row);
     }
     table.appendChild(tbody);paper.appendChild(table);
@@ -798,6 +849,9 @@
   }
   document.getElementById('manual-add-line').addEventListener('click',addLine);
   field('receipt_mode').addEventListener('change',()=>syncReceiptFields(true));
+  field('receipt_reference').addEventListener('input',clearReceiptLookup);
+  document.getElementById('manual-find-receipt').addEventListener('click',lookupReceipt);
+
   field('service_completed').addEventListener('change',syncServiceDate);
   form.addEventListener('submit',e=>e.preventDefault());
   form.addEventListener('input',e=>{
@@ -811,3 +865,4 @@
   restoreCurrentManualInvoice();
   recoverEntityFromAudit();
 })();
+

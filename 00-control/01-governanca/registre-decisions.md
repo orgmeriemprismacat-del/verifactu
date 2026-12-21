@@ -1,3 +1,7 @@
+## 2026-12-21 · DEC-INTRA-FACTURA-MANUAL-2026-12-21-02 — Revisió factura manual i paritat visual
+
+**ACORD FUNCIONAL DE MERIEM (21/12/2026); IMPLEMENTACIÓ PARCIAL EN PR #1954, SENSE ACTIVACIÓ.** Vegeu [decisió i límits de l'increment](DEC-INTRA-FACTURA-MANUAL-2026-12-21-02.md): tres situacions de cobrament, selector i bloqueig de duplicitats, aparença comuna d'Intranet i visualització Concepte | Import. La consulta és de només lectura; cap resta esdevé disponibilitat sense acreditació autoritativa. Prova PHP i reconciliació amb main pendents.
+
 ## 2026-11-21 (abast aclarit el 2026-11-22) · DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01 — Desactivar l'autocompletat només als formularis WEB d'inscripció i facturació
 
 **ACORDADA AMB ACLARIMENT EXPRESSAMENT APROVAT PER LA RESPONSABLE (22/11/2026):** aplicar `autocomplete="off"` a tots els camps editables dels formularis WEB de CURS, PACK, GRUP i facturació, inclosos els carregats per AJAX. **INTRANET QUEDA EXCLOSA**: hi emplena les dades l'equip i es manté el seu comportament d'autocompletat sense canvis. No esborra preemplenament del servidor ni impedeix tècnicament tots els autocompletats del navegador; no toca copiar/enganxar, Redsys ni regles fiscals. **Codi WEB en branca; validació navegadors/HTTP, merge i desplegament pendents.** [Decisió i prova](DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01.md).

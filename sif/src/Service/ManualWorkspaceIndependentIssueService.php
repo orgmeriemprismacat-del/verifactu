@@ -45,12 +45,13 @@ final class ManualWorkspaceIndependentIssueService
         if (!is_array($request) || array_is_list($request)
             || !is_string($request['action']??null)
             || !is_string($request['command_id']??null)
-            || !in_array($request['action'],['PREVIEW','ISSUE','STATUS','SEND_OPTIONAL'],true)) {
+            || !in_array($request['action'],['PREVIEW','ISSUE','STATUS','SEND_OPTIONAL','LOOKUP_RECEIPT'],true)) {
             throw SifException::validation('Invalid SIF manual invoice command');
         }
         $action=$request['action'];
         $keys=match($action) {
             'PREVIEW'=>['action','command_id','draft'],
+            'LOOKUP_RECEIPT'=>['action','command_id','entity_id','term'],
             'ISSUE'=>['action','command_id','draft','expected_fingerprint',
                 'confirmed_fiscal_snapshot','bank_reviewed'],
             'STATUS'=>['action','command_id'],
@@ -64,6 +65,12 @@ final class ManualWorkspaceIndependentIssueService
             throw SifException::validation('Manual invoice command has missing or extra fields');
         }
         $commandId=strtolower($request['command_id']);
+        if ($action==='LOOKUP_RECEIPT') {
+            return ['ok'=>true,'status'=>'RECEIPT_LOOKUP','no_fiscal_write'=>true,
+                'receipt'=>(new ManualWorkspaceExistingReceiptReadModel())->lookup(
+                    $sif,$intranet,$request['entity_id'],$request['term']
+                )];
+        }
         if ($action==='SEND_OPTIONAL') {
             return $this->queueOptionalEmail(
                 $sif,$commandId,(string)$actor['actor_id'],(string)$request['destination']
@@ -676,3 +683,4 @@ final class ManualWorkspaceIndependentIssueService
             JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
     }
 }
+

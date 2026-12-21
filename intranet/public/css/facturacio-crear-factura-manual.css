@@ -106,3 +106,27 @@
   .manual-pdf-cards { grid-template-columns: 1fr; }
   .manual-paper { min-height: 500px; }
 }
+
+
+/* Shared PrisMa Intranet palette, separate from the corporate PDF. */
+.manual-invoice { color:#314761; font-family:"Open Sans",Arial,sans-serif; }
+.manual-invoice-heading h2,.manual-panel>h3,.manual-subsection>h4,
+.manual-subsection .manual-between>h4 { color:#20597e; }
+.manual-steps { border-color:#d6e0e9; border-radius:9px; background:#edf2f6; }
+.manual-steps span { color:#577085; border-color:#d6e0e9; }
+.manual-steps span[aria-current=step] { background:#186293; }
+.manual-panel { border-color:#d6e0e9; border-radius:9px; box-shadow:0 2px 4px #26405a08; }
+.manual-invoice label { color:#314761; }
+.manual-invoice input:not([type=checkbox]),.manual-invoice select { border-color:#ccd9e3; color:#314761; }
+.manual-button { background:#186293; border-color:#186293; }
+.manual-button:hover:not(:disabled) { background:#154f78; }
+.manual-outline { background:#fff; color:#186293; border-color:#c4d5e1; }
+.manual-outline:hover:not(:disabled) { background:#edf4fa; color:#154f78; }
+.manual-entity-item { border-color:#d6e0e9; background:#f7fafc; color:#20597e; }
+.manual-entity-item:hover { background:#edf4fa; }
+.manual-subsection { border-color:#d6e0e9; }
+.manual-final-grid div { border-color:#d6e0e9; background:#f7fafc; }
+.manual-receipt-result:not(:empty) { padding:12px; margin:10px 0; border:1px solid #d6e0e9; border-radius:8px; background:#f7fafc; }
+.manual-receipt-result a { display:block; color:#186293; margin:7px 0; }
+.manual-pdf-detail { white-space:pre-wrap; font-size:12px; margin-top:5px; }
+.manual-pdf-amount,.manual-preview-table th:last-child { text-align:right!important; font-variant-numeric:tabular-nums; white-space:nowrap; }

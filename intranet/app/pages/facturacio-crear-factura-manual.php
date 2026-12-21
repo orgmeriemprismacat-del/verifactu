@@ -117,9 +117,9 @@ try {
         <div class="manual-grid">
           <label>Estat del cobrament
             <select name="receipt_mode">
-              <option value="BANK_DECLARED">Transferència bancària rebuda (pendent de verificar)</option>
-              <option value="SIF_EXISTING">Cobrament ja existent al SIF (cal conciliar)</option>
-              <option value="NONE">Sense cobrar · factura pendent</option>
+              <option value="BANK_DECLARED">Registrar un pagament efectuat · transferència</option>
+              <option value="SIF_EXISTING">Associar un pagament existent</option>
+              <option value="NONE">Factura sense registrar cap cobrament</option>
             </select>
           </label>
         </div>
@@ -128,6 +128,10 @@ try {
           <label id="manual-reference-field"><span id="manual-reference-label">Referència de la transferència</span><input name="receipt_reference" maxlength="120"></label>
           <label id="manual-date-field">Data del cobrament <input name="receipt_date" type="date"></label>
           <label id="manual-amount-field">Import cobrat (€) <input name="receipt_amount" inputmode="decimal" value="0.00"></label>
+        </div>
+        <div id="manual-receipt-lookup" hidden>
+          <button type="button" class="manual-button manual-outline" id="manual-find-receipt">Cercar pagament al SIF</button>
+          <div id="manual-receipt-result" class="manual-receipt-result" role="status" aria-live="polite"></div>
         </div>
         <p class="manual-note" id="manual-receipt-help">Les transferències s’han de comprovar al banc abans d’emetre la factura.</p>
       </div>
@@ -219,3 +223,4 @@ try {
         : ($code===403 ? 'No tens permís per crear factures manuals.'
         : 'La pantalla de factura manual no està disponible.');
 }
+
