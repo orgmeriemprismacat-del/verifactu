@@ -237,6 +237,47 @@ final class CoursePaymentCommercialStager
         ];
     }
 
+    /**
+     * UC023 materializes the typed server preview using the SAME commercial
+     * repository, participant and product-line graph as UC014. Never update a
+     * prior operation/snapshot and never call attachIntent for manual money.
+     * Caller holds the workspace FLOW/guard and dispatch journal transaction.
+     */
+    public function stageManualFirst(\PDO $db,Uc023ManualCommercialSnapshotProducer $proposal,string $actor):array
+    {
+        if(!$db->inTransaction()||getenv('SIF_ENV')!=='development'
+            ||getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED')!=='1'
+            ||!ManualWorkspaceUc023Command::TERMINAL_RELEASED
+            ||!$proposal->needsInsert()||trim($actor)===''||strlen($actor)>120)
+            throw SifException::unavailable('UC023 manual commercial staging is disabled');
+        (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'development');
+        $op=$proposal->operation();$context=$proposal->context();$i=$context['inscription'];
+        $id=(int)$i['ID'];$idpag=(int)$i['IDPAG'];
+        (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$id]);
+        TransitionalProjectionIngress::assertNoForeignOwner($db,$id);
+        Uc023ManualCommercialSnapshotProducer::assertNoIntent($db,$id,$idpag,true);
+        if($this->operations->findByIdempotencyKey($db,$op['IDEMPOTENCY_KEY'],true)!==null
+            ||$this->operations->findByUuid($db,$op['UUID_OPERATION'],true)!==null)
+            throw SifException::conflict('UC023 operation already staged; recover original command');
+        CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits($db,$this->requiredString($i,'DNI','inscription.DNI'));
+        $this->operations->insert($db,[
+            'uuid_operation'=>$op['UUID_OPERATION'],'idempotency_key'=>$op['IDEMPOTENCY_KEY'],
+            'operation_type'=>$op['OPERATION_TYPE'],'source_channel'=>$op['SOURCE_CHANNEL'],
+            'source_type'=>$op['SOURCE_TYPE'],'source_id'=>$op['SOURCE_ID'],'product_type'=>$op['PRODUCT_TYPE'],
+            'product_code'=>$op['PRODUCT_CODE'],'product_edition'=>$op['PRODUCT_EDITION'],
+            'classification'=>$op['CLASSIFICATION'],'classification_reason'=>$op['CLASSIFICATION_REASON'],
+            'status'=>$op['STATUS'],'currency'=>$op['CURRENCY'],'gross_amount'=>$op['GROSS_AMOUNT'],
+            'discount_amount'=>$op['DISCOUNT_AMOUNT'],'net_amount'=>$op['NET_AMOUNT'],
+            'price_snapshot_json'=>$op['PRICE_SNAPSHOT_JSON'],'tax_snapshot_json'=>$op['TAX_SNAPSHOT_JSON'],
+            'capacity_snapshot_json'=>null,'expires_at'=>null,'created_by'=>$actor
+        ]);
+        $party=$this->participantPartyKey($i);
+        $this->ensureParticipant($db,$op['UUID_OPERATION'],$party,$i,$op['PRODUCT_CODE'],$op['PRODUCT_EDITION'],$op['NET_AMOUNT'],$id);
+        $line=$this->ensureLine($db,$op['UUID_OPERATION'],$party,$op['PRODUCT_CODE'],$op['PRODUCT_EDITION'],
+            trim($context['course']['NOM_CURS']),$op['NET_AMOUNT'],$op['PRICE_SNAPSHOT_JSON'],'uc023-manual-first-v1');
+        return ['uuid_operation'=>$op['UUID_OPERATION'],'uuid_operation_line'=>$line,'operation_created'=>true];
+    }
+
     public function attachIntent(
         \PDO $db,
         string $uuidOperation,
@@ -250,6 +291,7 @@ final class CoursePaymentCommercialStager
         $operation = $this->operations->findByUuid($db, $uuidOperation, true);
         if ($operation === null
             || (string) ($operation['SOURCE_TYPE'] ?? '') !== 'CURS_PAYMENT'
+            || (string) ($operation['SOURCE_CHANNEL'] ?? '') !== 'WEB'
             || !in_array((string) ($operation['STATUS'] ?? ''), [
                 'READY_FOR_PAYMENT', 'INTENT_CREATED',
             ], true)
@@ -336,7 +378,8 @@ final class CoursePaymentCommercialStager
         string $edition,
         string $courseTitle,
         string $amount,
-        string $priceSnapshot
+        string $priceSnapshot,
+        string $priceRuleVersion = 'legacy-pending-balance-v1'
     ): string {
         $existing = $this->lines->findByOperationAndOrder($db, $uuidOperation, 1, true);
         if ($existing !== null) {
@@ -359,7 +402,7 @@ final class CoursePaymentCommercialStager
                 || (string) ($existing['EXEMPTION_OR_NON_SUBJECT_REASON'] ?? '') !== 'E1'
                 || $this->canonicalJson((string) ($existing['SNAPSHOT_JSON'] ?? ''))
                     !== $this->canonicalJson($priceSnapshot)
-                || (string) $existing['PRICE_RULE_VERSION'] !== 'legacy-pending-balance-v1'
+                || (string) $existing['PRICE_RULE_VERSION'] !== $priceRuleVersion
             ) {
                 throw SifException::conflict(
                     'Course commercial line conflicts with the authoritative snapshot'
@@ -390,7 +433,7 @@ final class CoursePaymentCommercialStager
             'tax_rate' => '0.00',
             'tax_amount' => '0.00',
             'exemption_reason' => 'E1',
-            'price_rule_version' => 'legacy-pending-balance-v1',
+            'price_rule_version' => $priceRuleVersion,
             'snapshot_json' => $priceSnapshot,
             'status' => 'READY_FOR_PAYMENT',
         ]);
@@ -610,3 +653,4 @@ final class CoursePaymentCommercialStager
         return $value === '' ? null : $value;
     }
 }
+

@@ -30,12 +30,13 @@ use Prisma\Sif\Repository\PaymentRepository;
  */
 final class ManualFirstFractionCanonicalIssuer
 {
-    public function asCallback(): Closure
+    public function asCallback(?ManualWorkspaceUc023Guard $workspaceGuard=null): Closure
     {
-        return Closure::fromCallable([$this, 'issueInTransaction']);
+        return fn(PDO $db,array $payload,array $prepared):array=>
+            $this->issueInTransaction($db,$payload,$prepared,$workspaceGuard);
     }
 
-    public function issueInTransaction(PDO $db, array $payload, array $prepared): array
+    public function issueInTransaction(PDO $db, array $payload, array $prepared,?ManualWorkspaceUc023Guard $workspaceGuard=null): array
     {
         if (!$db->inTransaction()
             || getenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED') !== '1'
@@ -162,6 +163,31 @@ final class ManualFirstFractionCanonicalIssuer
             || ($frozenTax['fiscal_timing'] ?? null) !== 'ON_RECEIPT') {
             throw SifException::conflict('UC023 fiscal timing differs from locked SIF commercial operation');
         }
+        $frozenPrice=json_decode((string)($operation['PRICE_SNAPSHOT_JSON']??''),true);
+        if(($frozenPrice['schema']??null)===Uc023ManualCommercialSnapshotProducer::SCHEMA){
+            if($workspaceGuard===null||($frozenTax['schema']??null)!==Uc023ManualCommercialSnapshotProducer::TAX_POLICY
+                ||$provenance!=='HUMAN_BANK_REVIEW_CONFIRMED')
+                throw SifException::conflict('UC023 new commercial snapshot needs the original reviewed workspace command');
+            $workspaceGuard->assertFrozenOperation($operation);
+            // Bind persisted source to the same original command and review;
+            // other UC023 native callers cannot consume a manually staged row.
+            $audit=$db->prepare("SELECT e.CHANGESET_JSON FROM sif_audit_event e
+                JOIN manual_bank_human_review r ON r.COMMAND_ID=e.RESOURCE_ID
+                WHERE r.UUID_REVIEW=? AND r.UUID_OPERATION=? AND e.RESOURCE_TYPE='UC023_WORKSPACE_COMMAND'
+                    AND e.ACTION='DISPATCH' AND e.RESULT='REQUESTED' AND e.REASON_CODE='UC023_WORKSPACE_DISPATCH'
+                    AND BINARY e.ACTOR_ID=BINARY r.ACTOR_ID AND e.SOURCE_ENVIRONMENT='DEVELOPMENT'
+                    AND e.SOURCE_CHANNEL='INTRANET' LIMIT 2 FOR UPDATE");
+            if(!$audit||!$audit->execute([$external['evidence_id'],$operationId]))
+                throw SifException::unavailable('UC023 original source dispatch unavailable');
+            $rows=$audit->fetchAll(PDO::FETCH_ASSOC);
+            $dispatch=count($rows)===1?json_decode($rows[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR):null;
+            if(!is_array($dispatch)||($dispatch['commercial_snapshot_sha256']??null)!==
+                Uc023ManualCommercialSnapshotProducer::immutableDigest($operation)
+                ||($dispatch['receipt_reference_hash']??null)!==hash('sha256',$external['reference'])
+                ||($dispatch['uuid_operation']??null)!==$operationId)
+                throw SifException::conflict('UC023 original command and immutable commercial snapshot differ');
+        }
+        Uc023ManualCommercialSnapshotProducer::assertReceiptTiming($frozenTax,$external['movement_date']);
         $resolved = (new CourseCommercialReceiptScope())->resolve(
             $operation, $inscription, $idpag, (string) $payload['payment']['amount']
         );

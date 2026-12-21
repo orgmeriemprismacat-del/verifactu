@@ -32,7 +32,8 @@ final class Uc023FiscalApprovalProposal
     }
 
     public static function fromServerSources(
-        PDO $sif, PDO $web, PDO $intranet, array $request, array $actor
+        PDO $sif, PDO $web, PDO $intranet, array $request, array $actor,
+        ?Uc023ManualCommercialSnapshotProducer $producer = null
     ): self {
         $actorId = $actor['actor_id'] ?? null;
         $roles = $actor['roles'] ?? null;
@@ -53,17 +54,28 @@ final class Uc023FiscalApprovalProposal
         $idInsc = self::positive($request['id_insc'] ?? null);
         $idpag = self::positive($request['idpag'] ?? null);
         $amount = self::money($request['amount'] ?? null);
-        $scope = (new Uc023CommercialScopeReadModel())->resolveEnrollment(
-            $sif, $idInsc, $idpag, $amount
-        );
-        if (($scope['invoice_already_issued'] ?? null) !== false
-            || ($scope['payment_authorized'] ?? null) !== false
-            || ($scope['billing_snapshot_confirmed'] ?? null) !== false) {
-            throw SifException::conflict('UC023 fiscal approval is only for a first uncovered F1');
+        if ($producer !== null) {
+            // The typed producer alone may supply a not-yet-persisted
+            // operation to compare the PREVIEW. Confirm always resolves the
+            // immutable DB row via the standard path below.
+            $op=$producer->operation();
+            $resolved=(new CourseCommercialReceiptScope())->resolve($op,$idInsc,$idpag,$amount);
+            if(($resolved['source_id']??null)!==(string)$idInsc)
+                throw SifException::conflict('UC023 virtual commercial preview scope mismatch');
+            $scope=['uuid_operation'=>$op['UUID_OPERATION']];
+        } else {
+            $scope = (new Uc023CommercialScopeReadModel())->resolveEnrollment(
+                $sif, $idInsc, $idpag, $amount
+            );
+            if (($scope['invoice_already_issued'] ?? null) !== false
+                || ($scope['payment_authorized'] ?? null) !== false
+                || ($scope['billing_snapshot_confirmed'] ?? null) !== false) {
+                throw SifException::conflict('UC023 fiscal approval is only for a first uncovered F1');
+            }
+            $op = (new CommercialOperationRepository())->findByUuid(
+                $sif, $scope['uuid_operation'], $sif->inTransaction()
+            );
         }
-        $op = (new CommercialOperationRepository())->findByUuid(
-            $sif, $scope['uuid_operation'], $sif->inTransaction()
-        );
         if (!is_array($op) || ($op['SOURCE_TYPE'] ?? null) !== 'CURS_PAYMENT'
             || ($op['CURRENCY'] ?? null) !== 'EUR') {
             throw SifException::conflict('UC023 frozen course operation missing');

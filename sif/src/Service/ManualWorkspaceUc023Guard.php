@@ -16,7 +16,8 @@ use Prisma\Sif\Domain\PaymentStatusCalculator;
 final class ManualWorkspaceUc023Guard
 {
     public function __construct(private readonly PDO $web,private readonly array $scope,
-        private readonly array $collection,private readonly string $operation) {}
+        private readonly array $collection,private readonly string $operation,
+        private readonly ?Uc023ManualCommercialSnapshotProducer $producer=null) {}
 
     public function assertWeb():void
     {
@@ -37,7 +38,7 @@ final class ManualWorkspaceUc023Guard
     }
 
     /** Invoked by the canonical atomic owner BEFORE approval/evidence locks. */
-    public function beforeIssue(PDO $db,array $frozenScope,array $receipt):void
+    public function beforeIssue(PDO $db,array $frozenScope,array $receipt,bool $staging=false):void
     {
         if(!$db->inTransaction()||($frozenScope['uuid_operation']??null)!==$this->operation
             ||($frozenScope['inscription_id']??null)!==$this->scope['member_ids'][0]
@@ -52,6 +53,8 @@ final class ManualWorkspaceUc023Guard
         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$id]);
         TransitionalProjectionIngress::assertNoForeignOwner($db,$id);
         $this->assertWeb();
+        Uc023ManualCommercialSnapshotProducer::assertNoIntent($db,$id,$idpag,true);
+        $this->producer?->assertSourceUnchanged($db,$this->web);
         // Lock ALL existing fiscal/monetary origins, even orphaned legacy
         // line relations and unallocated receipts. First installment only.
         foreach([
@@ -66,7 +69,8 @@ final class ManualWorkspaceUc023Guard
         $ops=self::rows($db,"SELECT UUID_OPERATION,UUID_FACTURA,UUID_PAYMENT,UUID_INTENT FROM commercial_operation
             WHERE (SOURCE_TYPE='CURS_PAYMENT' AND SOURCE_ID LIKE CONCAT('ID_INSC:',?,'|IDPAG:%'))
                OR (SOURCE_TYPE='CURS' AND SOURCE_ID=?) LIMIT 2 FOR UPDATE",[(string)$id,(string)$id]);
-        if(count($ops)!==1||($ops[0]['UUID_OPERATION']??null)!==$this->operation)
+        if(!($staging&&$this->producer?->needsInsert()===true&&$ops===[])
+            &&(count($ops)!==1||($ops[0]['UUID_OPERATION']??null)!==$this->operation))
             throw SifException::conflict('UC023 ambiguous commercial origin');
         foreach(['UUID_FACTURA','UUID_PAYMENT','UUID_INTENT'] as $field)
             if(!in_array($ops[0][$field]??null,[null,''],true))
@@ -80,11 +84,18 @@ final class ManualWorkspaceUc023Guard
             throw SifException::conflict('UC023 receipt identity already registered');
     }
 
+    public function assertFrozenOperation(array $row):void
+    {
+        if($this->producer===null)throw SifException::conflict('UC023 new commercial source needs its original workspace guard');
+        $this->producer->assertPersisted($row);
+    }
+
     public function beforeCommit(PDO $db):void
     {
         if(!$db->inTransaction())throw SifException::conflict('UC023 transaction lost');
         TransitionalProjectionIngress::assertNoForeignOwner($db,$this->scope['member_ids'][0]);
         $this->assertWeb();
+        $this->producer?->assertSourceUnchanged($db,$this->web);
     }
 
     private static function rows(PDO $db,string $sql,array $args):array

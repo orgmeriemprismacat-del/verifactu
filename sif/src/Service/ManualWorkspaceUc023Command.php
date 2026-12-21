@@ -89,6 +89,13 @@ final class ManualWorkspaceUc023Command
     public function preview(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,
         int $anchor,array $collection,array $billing):array
     {
+        return $this->preparePreview($sif,$web,$intra,$config,$actor,$anchor,$collection,$billing)[0];
+    }
+
+    /** Private return also holds the typed proposal; never serialize it. */
+    private function preparePreview(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,
+        int $anchor,array $collection,array $billing,?string $proposedUuid=null):array
+    {
         self::authorize($sif,$config,$actor,false);
         if(getenv('SIF_UC023_FISCAL_APPROVAL_PREVIEW_ENABLED')!=='1'
             ||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
@@ -97,9 +104,10 @@ final class ManualWorkspaceUc023Command
         $collection=ManualLinkedSettlementPolicy::request($collection);
         $scope=self::firstScope((new ManualLinkedSettlementReader())->read($web,$sif,$anchor,$collection),$collection);
         $request=self::fiscalRequest($scope,$collection,$billing);
-        $proposal=Uc023FiscalApprovalProposal::fromServerSources($sif,$web,$intra,$request,$actor);
+        $producer=Uc023ManualCommercialSnapshotProducer::observe($sif,$web,$scope,$collection,$proposedUuid);
+        $proposal=Uc023FiscalApprovalProposal::fromServerSources($sif,$web,$intra,$request,$actor,$producer);
         $snapshot=$proposal->snapshot();
-        $op=(new CommercialOperationRepository())->findByUuid($sif,$snapshot['uuid_operation']);
+        $op=$producer?->operation()??(new CommercialOperationRepository())->findByUuid($sif,$snapshot['uuid_operation']);
         if(!is_array($op)||!in_array($op['UUID_INTENT']??null,[null,''],true)
             ||!in_array($op['UUID_PAYMENT']??null,[null,''],true)||!in_array($op['UUID_FACTURA']??null,[null,''],true))
             throw SifException::conflict('UC023 commercial operation has an existing payment/TPV attempt');
@@ -114,17 +122,18 @@ final class ManualWorkspaceUc023Command
             'reference'=>$collection['reference'],'movement_date'=>$collection['date'],
             'bank'=>$collection['bank'],'amount'=>$collection['amount']
         ]);
-        $fingerprint=hash('sha256',json_encode([$scope,$collection,$request,$proposal->fingerprint(),$draft],
+        $fingerprint=hash('sha256',json_encode([$scope,$collection,$request,$proposal->fingerprint(),$draft,$producer?->digest()],
             JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
         $command=(new UuidGenerator())->generate();
-        return ['ok'=>true,'status'=>'UC023_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
-            'creates_payment'=>false,'execution_available'=>self::TERMINAL_RELEASED&&self::enabled($config),'scope'=>$scope,'billing'=>$snapshot['billing'],
+        return [['ok'=>true,'status'=>'UC023_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
+            'creates_payment'=>false,'execution_available'=>self::TERMINAL_RELEASED&&self::enabled($config)
+                &&($producer===null||getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED')==='1'),'scope'=>$scope,'billing'=>$snapshot['billing'],
             'product'=>$snapshot['product'],'lines'=>$draft['lines'],'total'=>$draft['totals']['total'],
             'command_id'=>$command,'fingerprint'=>$fingerprint,
             'candidate'=>['action'=>'CONFIRM_WORKSPACE_FIRST_MANUAL','command_id'=>$command,'anchor'=>$anchor,
                 'collection'=>$collection,'billing'=>$billing,'fingerprint'=>$fingerprint,
                 'fiscal_fingerprint'=>$proposal->fingerprint(),'uuid_operation'=>$snapshot['uuid_operation']],
-        ];
+        ],$producer];
     }
 
     /** Terminal command, reachable only AFTER explicit release of the
@@ -145,7 +154,11 @@ final class ManualWorkspaceUc023Command
             ||self::rows($sif,'SELECT REQUEST_ID FROM uc023_fiscal_approval WHERE REQUEST_ID=? LIMIT 2',[$id])!==[]
             ||self::rows($sif,'SELECT COMMAND_ID FROM manual_bank_human_review WHERE COMMAND_ID=? LIMIT 2',[$id])!==[])
             throw SifException::conflict('UC023 original command already prepared; recover instead');
-        $fresh=$this->preview($sif,$web,$intra,$config,$actor,$command['anchor'],$command['collection'],$command['billing']);
+        if(!is_string($command['uuid_operation']??null))throw SifException::validation('UC023 commercial identity missing');
+        [$fresh,$producer]=$this->preparePreview($sif,$web,$intra,$config,$actor,$command['anchor'],
+            $command['collection'],$command['billing'],$command['uuid_operation']);
+        if($producer!==null&&getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED')!=='1')
+            throw SifException::unavailable('UC023 commercial snapshot writer disabled');
         foreach(['fingerprint','fiscal_fingerprint','uuid_operation'] as $key){
             $expected=$fresh['candidate'][$key];
             if(!is_string($command[$key])||!hash_equals($expected,$command[$key]))
@@ -153,12 +166,12 @@ final class ManualWorkspaceUc023Command
         }
         $scope=$fresh['scope'];$collection=$fresh['candidate']['collection'];
         $request=self::fiscalRequest($scope,$collection,$command['billing']);
-        $guard=new ManualWorkspaceUc023Guard($web,$scope,$collection,$command['uuid_operation']);
+        $guard=new ManualWorkspaceUc023Guard($web,$scope,$collection,$command['uuid_operation'],$producer);
         $guard->assertWeb();
         // Record the one-shot dispatch durably BEFORE any preparatory write.
         // A crash before fiscal approval must remain discoverable across
         // sessions, not disappear from the list of original commands.
-        $this->claimCommand($sif,$actor,$id,$scope,$collection,$command,$guard);
+        $this->claimCommand($sif,$actor,$id,$scope,$collection,$command,$guard,$producer);
         $approval=(new Uc023FiscalApprovalRecorder())->confirm($sif,$web,$intra,
             $request+['confirmed_fiscal_snapshot'=>true],$actor,$command['fiscal_fingerprint'],$id);
         if(($approval['status']??null)!=='FISCAL_APPROVAL_RECORDED'||($approval['uuid_operation']??null)!==$command['uuid_operation']
@@ -185,7 +198,7 @@ final class ManualWorkspaceUc023Command
     }
 
     private function claimCommand(PDO $db,array $actor,string $id,array $scope,array $collection,
-        array $command,ManualWorkspaceUc023Guard $guard):void
+        array $command,ManualWorkspaceUc023Guard $guard,?Uc023ManualCommercialSnapshotProducer $producer):void
     {
         if($db->inTransaction()||!$db->beginTransaction())throw SifException::unavailable('UC023 dispatch journal unavailable');
         $commitAttempted=false;
@@ -193,7 +206,7 @@ final class ManualWorkspaceUc023Command
             $guard->beforeIssue($db,['uuid_operation'=>$command['uuid_operation'],
                 'inscription_id'=>$scope['member_ids'][0],'idpag'=>$scope['idpag'],'contract_total'=>$scope['net']],[
                 'reference'=>$collection['reference'],'amount'=>$collection['amount'],
-                'bank'=>$collection['bank'],'movement_date'=>$collection['date']]);
+                'bank'=>$collection['bank'],'movement_date'=>$collection['date']],true);
             // Same FLOW lock serializes all proposed commands for this
             // enrollment; a different UUID must not bypass an unresolved one.
             $prior=self::rows($db,"SELECT UUID_EVENT FROM sif_audit_event
@@ -207,6 +220,11 @@ final class ManualWorkspaceUc023Command
                 explode(',',(string)getenv('SIF_INVOICE_ISSUE_WRITE_ROLES')))));
             $role=$roles[0]??null;
             if(!is_string($role))throw SifException::forbidden('UC023 original operator role unavailable');
+            if($producer?->needsInsert()===true){
+                $staged=(new CoursePaymentCommercialStager(new UuidGenerator()))->stageManualFirst($db,$producer,$actor['actor_id']);
+                if(($staged['uuid_operation']??null)!==$command['uuid_operation']||($staged['operation_created']??null)!==true)
+                    throw SifException::conflict('UC023 original commercial snapshot not staged');
+            }
             (new SifAuditEventRepository())->append($db,[
                 'request_id'=>$id,'correlation_id'=>$id,'action'=>'DISPATCH','result'=>'REQUESTED',
                 'resource_type'=>'UC023_WORKSPACE_COMMAND','resource_id'=>$id,
@@ -216,9 +234,11 @@ final class ManualWorkspaceUc023Command
                     'uuid_operation'=>$command['uuid_operation'],'inscription_id'=>$scope['member_ids'][0],
                     'idpag'=>$scope['idpag'],'amount'=>$collection['amount'],
                     'receipt_reference_hash'=>hash('sha256',$collection['reference']),
-                    'fiscal_fingerprint'=>$command['fiscal_fingerprint']
+                    'fiscal_fingerprint'=>$command['fiscal_fingerprint'],
+                    'commercial_snapshot_sha256'=>$producer?->digest()
                 ]
             ]);
+            $guard->beforeCommit($db);
             $commitAttempted=true;
             if(!$db->commit())throw SifException::unavailable('UC023 dispatch journal ACK uncertain');
         }catch(\Throwable $e){
@@ -249,6 +269,16 @@ final class ManualWorkspaceUc023Command
             ||!is_string($dispatch[0]['AFTER_HASH']??null)||!preg_match('/^[a-f0-9]{64}$/D',$dispatch[0]['AFTER_HASH'])
             ||!is_int($intent['inscription_id']??null)||!is_int($intent['idpag']??null))return $base;
         $base['preparation']='DISPATCH_RECORDED';
+        // Recovery validates the immutable commercial source independently
+        // of current WEB or writer flags. Old journals have no source digest.
+        if(($intent['commercial_snapshot_sha256']??null)!==null){
+            $op=(new CommercialOperationRepository())->findByUuid($db,$intent['uuid_operation']);
+            if(!is_array($op)||!is_string($intent['commercial_snapshot_sha256']))return $base;
+            try{
+                if(!hash_equals($intent['commercial_snapshot_sha256'],
+                    Uc023ManualCommercialSnapshotProducer::immutableDigest($op)))return $base;
+            }catch(SifException|\JsonException){return $base;}
+        }
         $approvals=self::rows($db,'SELECT UUID_OPERATION,ID_INSC,IDPAG,RECEIPT_AMOUNT,SNAPSHOT_HASH,
             SNAPSHOT_JSON,STATUS,ACTOR_ID FROM uc023_fiscal_approval WHERE REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ? LIMIT 2',[$id,$actor['actor_id']]);
         if(count($approvals)!==1)return $base;

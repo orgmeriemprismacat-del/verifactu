@@ -1,0 +1,318 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
+
+/**
+ * UC023 DEV-only, first ordinary CURS receipt. A typed, independently
+ * observed proposal, not a payment, invoice, bank verification or PAY intent.
+ * No database mutation until the workspace's original confirmed command
+ * owns FLOW, its dispatch journal and the canonical commercial stager.
+ */
+final class Uc023ManualCommercialSnapshotProducer
+{
+    public const SCHEMA='UC023_MANUAL_FIRST_V1';
+    public const TAX_POLICY='UC023_WEB_COURSE_RECEIPT_DAY_V1';
+
+    private function __construct(private readonly array $context,private readonly array $scope,
+        private readonly array $collection,private readonly array $operation,private readonly bool $insert) {}
+
+    public function operation():array { return $this->operation; }
+    public function context():array { return $this->context; }
+    public function needsInsert():bool { return $this->insert; }
+
+    /** Existing snapshots stay immutable. Only an unclaimed source can receive
+     * the first manually staged operation; no auto-retirement of TPV orders. */
+    public static function observe(PDO $sif,PDO $web,array $scope,array $collection,?string $uuid=null):?self
+    {
+        self::assertTarget($sif,$web);
+        $id=$scope['member_ids'][0];$idpag=$scope['idpag'];
+        self::assertNoIntent($sif,$id,$idpag,$sif->inTransaction());
+        $existing=self::rows($sif,"SELECT * FROM commercial_operation
+            WHERE (SOURCE_TYPE='CURS_PAYMENT' AND SOURCE_ID LIKE CONCAT('ID_INSC:',?,'|IDPAG:%'))
+              OR (SOURCE_TYPE='CURS' AND SOURCE_ID=?) LIMIT 2".($sif->inTransaction()?' FOR UPDATE':''),
+            [(string)$id,(string)$id]);
+        if(count($existing)>1)throw SifException::conflict('UC023 competing commercial history');
+        if($existing!==[]){
+            $row=$existing[0];$price=json_decode((string)($row['PRICE_SNAPSHOT_JSON']??''),true);
+            foreach(['UUID_FACTURA','UUID_PAYMENT','UUID_INTENT'] as $field)
+                if(!in_array($row[$field]??null,[null,''],true))
+                    throw SifException::conflict('UC023 prior fiscal/payment/TPV identity requires reconciliation');
+            // Preserve the established separately approved frozen source
+            // route. Incomplete legacy snapshots still fail its validation;
+            // this producer never edits or upgrades historic JSON.
+            if(($price['schema']??null)!==self::SCHEMA)return null;
+            if($uuid!==null&&($row['UUID_OPERATION']??null)!==$uuid)
+                throw SifException::conflict('UC023 original operation changed');
+            $uuid=$row['UUID_OPERATION'];
+        }
+        if(getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_READ_ENABLED')!=='1')
+            throw SifException::unavailable('UC023 manual commercial source is disabled');
+        $context=self::readContext($sif,$web,$scope);
+        $uuid??=(new UuidGenerator())->generate();
+        $row=self::build($context,$scope,$collection,$uuid);
+        $insert=$existing===[];
+        if(!$insert)self::assertSameOperation($existing[0],$row);
+        return new self($context,$scope,$collection,$row,$insert);
+    }
+
+    /** Verified WEB context; price source is explicit, never a current
+     * catalogue tariff or a browser-supplied gross/discount. */
+    private static function readContext(PDO $sif,PDO $web,array $scope):array
+    {
+        if($web->inTransaction())throw SifException::conflict('UC023 requires fresh WEB reads');
+        $id=$scope['member_ids'][0];$idpag=$scope['idpag'];
+        if(getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED')!=='1')
+            throw SifException::unavailable('UC023 frozen promotion reader must be enabled');
+        // Ensure the additive immutable snapshot schema exists. Its historical
+        // missing-table fallback is not negative evidence of a promotion.
+        $promo=self::rows($web,'SELECT IDPAG FROM course_enrollment_pricing_snapshot WHERE ID_INSC=? LIMIT 2',[$id]);
+        if(count($promo)>1||($promo!==[]&&(string)$promo[0]['IDPAG']!==(string)$idpag))
+            throw SifException::conflict('UC023 conflicting frozen promotion origin');
+        $context=(new LegacyCourseSnapshotRepository())->loadCourseContextByIdpag($web,$idpag);
+        $i=$context['inscription'];
+        $qualification=(new DiscountEvidenceCheckoutProvenanceGuard())->verify($sif,$web,$i);
+        // Keep private documentary evidence out of generic UC023. Neither
+        // a rejected case reclassified as 0 nor an approved private discount
+        // can become an unqualified ordinary price.
+        if(($qualification['provenance']??null)!=='NOT_DOCUMENTARY')
+            throw SifException::conflict('UC023 documentary discount requires its specialist route');
+        (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($sif,$id,$idpag);
+        if((string)($i['TIPUS_DESC']??'')==='4'){
+            $context['discount']=(new UsocCheckoutModelPolicy())->affiliateDiscount($context);
+        }
+        if($promo!==[]&&!isset($context['discount']))
+            throw SifException::conflict('UC023 frozen promotion was not recovered');
+        // Independent, exact ordinary scope + technical/legacy references.
+        $members=self::rows($web,'SELECT ID,IDPAG,TIPUS_INSC,`ANY`,MES,CURS,TIPUS_DESC,VALID_DESC,
+            CAST(A_PAGAR AS CHAR) AS NET,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA,
+            FRACCIONAT,`INSC CURS` AS ESTAT FROM inscripcions WHERE IDPAG=? LIMIT 2',[$idpag]);
+        $r=$members[0]??[];
+        if(count($members)!==1||(string)($r['ID']??'')!==(string)$id||($r['TIPUS_INSC']??null)!=='I'
+            ||!in_array((string)($r['ESTAT']??''),['0','1','M'],true)
+            ||!in_array(trim((string)($r['FACTURA_RELACIONADA']??'')),['','0'],true)
+            ||self::amount($r['NET']??null)!==$scope['net']||self::amount($r['PAID']??null)!=='0.00'
+            ||(string)($r['ESTAT']??'')!==(string)($i['INSC CURS']??'')
+            ||(string)($r['FACTURA_RELACIONADA']??'')!==(string)($i['FACTURA_RELACIONADA']??''))
+            throw SifException::conflict('UC023 current WEB enrollment no longer matches the original scope');
+        foreach(['ID','IDPAG','ANY','MES','CURS','TIPUS_DESC','VALID_DESC','FRACCIONAT'] as $field)
+            if(!array_key_exists($field,$i)||!array_key_exists($field,$r)||(string)$i[$field]!== (string)$r[$field])
+                throw SifException::conflict('UC023 WEB price/edition changed during the read');
+        $edition=self::rows($web,'SELECT NOM_CURS,DATAI,DATAF,HORES,ID_PREU FROM curs
+             WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2',[(int)$i['ANY'],(string)$i['MES'],(string)$i['CURS']]);
+        if(count($edition)!==1||$edition[0]!==$context['course'])
+            throw SifException::conflict('UC023 course edition missing, ambiguous or changed');
+        // Positive explicit legacy no-discount classification is only
+        // accepted when the promotion source was successfully read as absent.
+        $context['promotion_snapshot_present']=$promo!==[];
+        $context['qualification']='NOT_DOCUMENTARY';
+        return $context;
+    }
+
+    /** Pure versioned snapshot contract; server context only. */
+    public static function build(array $context,array $scope,array $collection,string $uuid):array
+    {
+        $collection=ManualLinkedSettlementPolicy::request($collection);
+        $i=$context['inscription']??[];$course=$context['course']??[];
+        $id=$scope['member_ids'][0]??null;$idpag=$scope['idpag']??null;
+        $amount=self::amount($collection['amount']??null);$net=self::amount($scope['net']??null);
+        if(!is_int($id)||$id<1||!is_int($idpag)||$idpag<1||($scope['kind']??null)!=='CURS'
+            ||(!is_array($scope['member_ids']??null)||count($scope['member_ids'])!==1)||($scope['paid']??null)!=='0.00'
+            ||(string)($i['ID']??'')!==(string)$id||(string)($i['IDPAG']??'')!==(string)$idpag
+            ||self::amount($i['A_PAGAR']??null)!==$net||self::amount($i['PAGAMENT']??null)!=='0.00'
+            ||!in_array((string)($i['INSC CURS']??''),['0','1','M'],true)
+            ||!in_array(trim((string)($i['FACTURA_RELACIONADA']??'')),['','0'],true)
+            ||($collection['mode']??null)!=='TRANSFER'||$amount==='0.00'
+            ||ManualLinkedSettlementPolicy::cents($amount)>ManualLinkedSettlementPolicy::cents($net)
+            ||!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$uuid))
+            throw SifException::conflict('UC023 no exact first course receipt source');
+        $fraction=(string)($i['FRACCIONAT']??'');
+        if(!in_array($fraction,['0','1'],true)||($fraction==='0'&&$amount!==$net)
+            ||((string)($i['TIPUS_DESC']??'')==='4'&&$amount!==$net))
+            throw SifException::conflict('UC023 partial receipt is not authorized by the enrollment');
+        $code=trim((string)($i['CURS']??''));$name=trim((string)($course['NOM_CURS']??''));
+        $year=(string)($i['ANY']??'');$month=(string)($i['MES']??'');
+        if($code===''||strlen($code)>80||$name===''||strlen($name)>160
+            ||preg_match('/[\x00-\x1f\x7f]/',$code.$name)||!preg_match('/^[0-9]{4}$/D',$year)
+            ||!preg_match('/^(?:0?[1-9]|1[0-2])$/D',$month))
+            throw SifException::conflict('UC023 ambiguous course edition');
+        $start=self::courseDay($course['DATAI']??null);$end=self::courseDay($course['DATAF']??null);
+        if($end<$start)throw SifException::conflict('UC023 invalid course date interval');
+        $receiptDay=self::courseDay($collection['date']??null);
+        if($receiptDay!==($collection['date']??null))throw SifException::validation('UC023 needs exact receipt day');
+        $price=self::price($context,$net);
+        $tax=['schema'=>self::TAX_POLICY,'iva_regim'=>'EXEMPT','exemption_reason'=>'E1',
+            'rate'=>'0.00','tax_amount'=>'0.00','legal_basis'=>'LIVA_20_UNO_9',
+            'fiscal_timing'=>'ON_RECEIPT','fiscal_classification'=>self::classification($start,$receiptDay),
+            'course_start_date'=>$start,'course_end_date'=>$end,'receipt_day'=>$receiptDay];
+        $source='ID_INSC:'.$id.'|IDPAG:'.$idpag.'|PAID_BEFORE:0';
+        // Hash current identity/product/approved discount source without
+        // embedding additional participant PII in commercial price JSON.
+        $identity=[];
+        foreach(['ID','IDPAG','ANY','MES','CURS','DATA_INSC','DNI','NOM','COGNOMS','CORREU',
+            'TIPUS_DESC','VALID_DESC','FRACCIONAT','FRACCIO','A_PAGAR','PAGAMENT','INSC CURS','FACTURA_RELACIONADA'] as $k)
+            $identity[$k]=$i[$k]??null;
+        $priceSnapshot=['schema'=>self::SCHEMA,'source'=>'legacy_pending_balance',
+            'contract_total'=>$net,'paid_before'=>'0.00','requested_amount'=>$amount,'fractional'=>$fraction==='1',
+            'contract_gross'=>$price['gross'],'contract_discount'=>$price['discount'],'discount_components'=>$price['components'],
+            'price_source'=>$price['source'],'source_sha256'=>self::digestValue([$identity,$course,$context['discount']??null,
+                $context['promotion_snapshot_present'],$context['qualification']])];
+        // Same commercial identity and receipt-net graph as UC014. Keep
+        // original full contract gross and reductions in the frozen snapshot;
+        // the canonical allocator produces the fiscal fraction's exact lines.
+        return ['UUID_OPERATION'=>$uuid,'IDEMPOTENCY_KEY'=>'UC014|CURS_PAYMENT|'.$source,
+            'OPERATION_TYPE'=>'COURSE_PAYMENT','SOURCE_CHANNEL'=>'INTRANET','SOURCE_TYPE'=>'CURS_PAYMENT','SOURCE_ID'=>$source,
+            'PRODUCT_TYPE'=>'CURS','PRODUCT_CODE'=>$code,'PRODUCT_EDITION'=>$year.'/'.str_pad($month,2,'0',STR_PAD_LEFT),
+            'CLASSIFICATION'=>'BILLABLE','CLASSIFICATION_REASON'=>$fraction==='1'?'INSTALLMENT_PAYMENT_DUE':'COURSE_PAYMENT_DUE',
+            'STATUS'=>'READY_FOR_PAYMENT','CURRENCY'=>'EUR','GROSS_AMOUNT'=>$amount,'DISCOUNT_AMOUNT'=>'0.00','NET_AMOUNT'=>$amount,
+            'PRICE_SNAPSHOT_JSON'=>self::json($priceSnapshot),'TAX_SNAPSHOT_JSON'=>self::json($tax),
+            'UUID_FACTURA'=>null,'UUID_PAYMENT'=>null,'UUID_INTENT'=>null];
+    }
+
+    private static function price(array $context,string $net):array
+    {
+        $i=$context['inscription'];$d=$context['discount']??null;$type=(string)($i['TIPUS_DESC']??'');
+        if(($context['qualification']??null)!=='NOT_DOCUMENTARY'||!is_bool($context['promotion_snapshot_present']??null))
+            throw SifException::conflict('UC023 original price qualification missing');
+        $valid=(string)($i['VALID_DESC']??'');
+        if(!in_array($valid,['0','1'],true)||(($d===null||$type==='4')&&$valid!=='1'))
+            throw SifException::conflict('UC023 discount decision not verified');
+        if($d===null){
+            // Explicit standard tariff (not a missing flag, denied or unknown
+            // reduced tariff) and successful negative promotion proof.
+            if($type!=='0'||$context['promotion_snapshot_present']!==false)
+                throw SifException::conflict('UC023 original base/discount evidence missing');
+            return ['gross'=>$net,'discount'=>'0.00','components'=>[],'source'=>'WEB_EXPLICIT_ORDINARY_NO_DISCOUNT'];
+        }
+        if(!is_array($d)||($type!=='0'&&$type!=='4'&&!preg_match('/^(?:1[1-9]|[2-9][0-9])$/D',$type)))
+            throw SifException::conflict('UC023 special discount requires its own commercial owner');
+        $gross=self::amount($d['base']??null);$discount=self::amount($d['amount']??null);
+        if(ManualLinkedSettlementPolicy::cents($gross)-ManualLinkedSettlementPolicy::cents($discount)!==ManualLinkedSettlementPolicy::cents($net)
+            ||$discount==='0.00')throw SifException::conflict('UC023 frozen discount does not reconcile');
+        $origin=$d['origin']??null;
+        $raw=$d['components']??[['origin'=>$origin,'amount'=>$discount]];
+        if(!is_array($raw)||!array_is_list($raw)||count($raw)<1||count($raw)>2)
+            throw SifException::conflict('UC023 discount components incomplete');
+        $labels=['PROMOCIO_TEMPORAL'=>'Descompte promocional temporal','CODI_PROMO'=>'Descompte promocional',
+            'TROBADES'=>'Descompte Trobades','AFILIACIO_USOC'=>'Descompte per afiliació USOC'];
+        $parts=[];$sum=0;$seen=[];
+        foreach($raw as $part){
+            if(!is_array($part))throw SifException::conflict('UC023 malformed discount component');
+            $o=$part['origin']??null;$a=self::amount($part['amount']??null);
+            if(!is_string($o)||!isset($labels[$o])||isset($seen[$o])||$a==='0.00'
+                ||($type==='4')!==($o==='AFILIACIO_USOC')
+                ||($type==='0'&&$o==='PROMOCIO_TEMPORAL'))
+                throw SifException::conflict('UC023 discount component origin invalid');
+            $seen[$o]=true;$sum+=ManualLinkedSettlementPolicy::cents($a);
+            $parts[]=['origin'=>$o,'amount'=>$a,'text'=>$labels[$o]];
+        }
+        if($sum!==ManualLinkedSettlementPolicy::cents($discount)
+            ||($type==='4'&&count($parts)!==1)
+            ||($type==='0'&&!$context['promotion_snapshot_present'])
+            ||($type!=='0'&&$type!=='4'&&(!isset($seen['PROMOCIO_TEMPORAL'])
+                ||($context['promotion_snapshot_present']&&!isset($seen['CODI_PROMO'])&&!isset($seen['TROBADES'])))))
+            throw SifException::conflict('UC023 discount provenance differs from contract');
+        return ['gross'=>$gross,'discount'=>$discount,'components'=>$parts,
+            'source'=>$type==='4'?'WEB_FROZEN_USOC_AFFILIATE':'WEB_FROZEN_PROMOTION'];
+    }
+
+    /** Match the existing UC014 strict before-start day boundary. POST_SERVICE
+     * is the existing non-advance route; do not infer actual service date. */
+    public static function classification(string $start,string $receiptDay):string
+    {
+        return self::courseDay($receiptDay)<self::courseDay($start)?'ADVANCE':'POST_SERVICE';
+    }
+
+    public static function assertReceiptTiming(array $tax,string $verifiedDate):void
+    {
+        if(($tax['schema']??null)!==self::TAX_POLICY)return; // historical frozen sources keep existing gate
+        $day=InvoiceOperationDate::fromVerifiedManualAdvance($verifiedDate);
+        if(($tax['receipt_day']??null)!==$day
+            ||($tax['fiscal_classification']??null)!==self::classification($tax['course_start_date']??'',$day))
+            throw SifException::conflict('UC023 bank evidence date differs from frozen course timing');
+    }
+
+    public function assertSourceUnchanged(PDO $sif,PDO $web):void
+    {
+        self::assertTarget($sif,$web);
+        if(getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_READ_ENABLED')!=='1'
+            ||getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED')!=='1')
+            throw SifException::unavailable('UC023 commercial source gate lost');
+        $fresh=self::build(self::readContext($sif,$web,$this->scope),$this->scope,$this->collection,$this->operation['UUID_OPERATION']);
+        self::assertSameOperation($fresh,$this->operation);
+    }
+
+    public function digest():string { return self::immutableDigest($this->operation); }
+
+    public static function immutableDigest(array $op):string
+    {
+        $fields=['UUID_OPERATION','IDEMPOTENCY_KEY','OPERATION_TYPE','SOURCE_CHANNEL','SOURCE_TYPE','SOURCE_ID',
+            'PRODUCT_TYPE','PRODUCT_CODE','PRODUCT_EDITION','CLASSIFICATION','CLASSIFICATION_REASON','CURRENCY',
+            'GROSS_AMOUNT','DISCOUNT_AMOUNT','NET_AMOUNT','PRICE_SNAPSHOT_JSON','TAX_SNAPSHOT_JSON'];
+        $stable=[];
+        foreach($fields as $key){
+            if(!is_string($op[$key]??null))throw SifException::conflict('UC023 commercial digest field missing');
+            $stable[$key]=in_array($key,['PRICE_SNAPSHOT_JSON','TAX_SNAPSHOT_JSON'],true)
+                ?json_decode($op[$key],true,32,JSON_THROW_ON_ERROR):$op[$key];
+        }
+        return self::digestValue($stable);
+    }
+
+    /** Issuer calls this under its locked original operation before fiscal
+     * numbering; it cannot switch to a different source after confirmation. */
+    public function assertPersisted(array $row):void
+    {self::assertSameOperation($row,$this->operation);}
+
+
+    /** Digest existing JSON semantically (MySQL may reorder object keys). */
+    private static function assertSameOperation(array $actual,array $expected):void
+    {
+        foreach($expected as $key=>$v){
+            if(in_array($key,['PRICE_SNAPSHOT_JSON','TAX_SNAPSHOT_JSON'],true)){
+                if(self::digestValue(json_decode((string)($actual[$key]??''),true,32,JSON_THROW_ON_ERROR))
+                    !==self::digestValue(json_decode($v,true,32,JSON_THROW_ON_ERROR)))
+                    throw SifException::conflict('UC023 immutable commercial snapshot changed');
+            }elseif(($actual[$key]??null)!==$v)throw SifException::conflict('UC023 immutable commercial identity changed');
+        }
+    }
+
+    public static function assertNoIntent(PDO $db,int $id,int $idpag,bool $locked):void
+    {
+        if(self::rows($db,"SELECT UUID_INTENT FROM redsys_payment_intent WHERE IDPAG=?
+            OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=?) LIMIT 1".($locked?' FOR UPDATE':''),
+            [$idpag,(string)$id])!==[])
+            throw SifException::conflict('UC023 existing TPV attempt requires canonical reconciliation, including retired attempts');
+    }
+
+    private static function assertTarget(PDO $sif,PDO $web):void
+    {
+        if(getenv('SIF_ENV')!=='development'||$sif===$web
+            ||$sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            throw SifException::unavailable('UC023 producer requires isolated DEV targets');
+    }
+    private static function courseDay(mixed $v):string
+    {
+        if(!is_string($v)||!preg_match('/^(\d{4}-\d{2}-\d{2})(?: [0-9]{2}:[0-9]{2}:[0-9]{2})?$/D',$v,$m))
+            throw SifException::conflict('UC023 reliable calendar date required');
+        $d=\DateTimeImmutable::createFromFormat('!Y-m-d',$m[1],new \DateTimeZone('Europe/Madrid'));
+        if(!$d||$d->format('Y-m-d')!==$m[1])throw SifException::conflict('UC023 invalid calendar date');
+        return $m[1];
+    }
+    private static function amount(mixed $v):string
+    {try{return ManualLinkedSettlementPolicy::money(ManualLinkedSettlementPolicy::cents($v));}
+        catch(\DomainException){throw SifException::conflict('UC023 requires exact authoritative money');}}
+    private static function json(array $v):string
+    {return json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);}
+    private static function canonical(array $v):array
+    {if(!array_is_list($v))ksort($v,SORT_STRING);foreach($v as $k=>$x)if(is_array($x))$v[$k]=self::canonical($x);return $v;}
+    private static function digestValue(mixed $v):string
+    {if(!is_array($v))throw SifException::conflict('UC023 invalid frozen JSON');return hash('sha256',self::json(self::canonical($v)));}
+    private static function rows(PDO $db,string $sql,array $args):array
+    {$s=$db->prepare($sql);if(!$s||!$s->execute($args))throw SifException::unavailable('UC023 source read unavailable');
+        try{return $s->fetchAll(PDO::FETCH_ASSOC);}finally{$s->closeCursor();}}
+}

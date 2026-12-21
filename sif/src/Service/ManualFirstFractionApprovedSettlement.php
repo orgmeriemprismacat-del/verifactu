@@ -48,7 +48,7 @@ final class ManualFirstFractionApprovedSettlement
         return (new ManualFirstFractionAtomicHandoff())->execute(
             $db, $gate, $sifFrozenScope, $confirmedReceiptIdentity,
             $sifApprovedFiscalSnapshot, $authenticatedInternalActor,
-            (new ManualFirstFractionCanonicalIssuer())->asCallback(), $workspaceGuard
+            (new ManualFirstFractionCanonicalIssuer())->asCallback($workspaceGuard), $workspaceGuard
         );
     }
 
