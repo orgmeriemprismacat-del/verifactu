@@ -137,6 +137,10 @@ foreach (['readonly','absent'] as $who) reject(fn()=>$discover($who));
 foreach ([1,2,4,5] as $v) reject(fn()=>$discover('editor',$v));
 
 check($service->page('editor','')['cases'][0]['transfer_projection_status']==='PENDING');
+$contextual=$service->page('editor','',true)['cases'][0];
+check($contextual['transfer_resolution']==='TRANSFER_PROJECTION_PENDING'
+    && $contextual['transferred_cents']===6500 && $contextual['transfer_projection_status']==='PENDING'
+    && !isset($contextual['history']) && !isset($contextual['destination_enrollment_id']));
 check($service->page('editor','')['cases'][0]['history'][0]['transfer_projection_status']==='PENDING');
 reject($finish);
 $add(42,true);reject(fn()=>Proof::verify($db,$proof));reject($finish);reject($discover);
@@ -179,7 +183,10 @@ $closed=$service->page('editor','')['cases'][0];
 check($closed['state']==='CANCELLED' && $closed['resolution']==='TRANSFERRED'
     && $closed['confirmed_cents']===0 && $closed['reserved_cents']===0 && $closed['transfer_projection_status']==='ACKNOWLEDGED'
     && count($closed['history'])===2 && $closed['version']===4);
-check($service->page('absent','')['cases']===[]);
+$contextual=$service->page('editor','',true)['cases'][0];
+check($contextual['state']==='CANCELLED' && $contextual['transfer_resolution']==='TRANSFERRED'
+    && $contextual['transferred_cents']===6500 && $contextual['transfer_projection_status']==='ACKNOWLEDGED');
+check($service->page('absent','')['cases']===[] && $service->page('absent','',true)['cases']===[]);
 check(!str_contains(json_encode($closed,JSON_THROW_ON_ERROR),$plan['operation']));
 $db->rollBack();
 // Execute the actual shared projector's two-transaction WEB CAS and causal ACK

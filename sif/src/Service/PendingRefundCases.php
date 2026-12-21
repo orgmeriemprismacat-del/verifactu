@@ -2846,8 +2846,15 @@ final class PendingRefundCases
             $summary['projection_status']=in_array($status,['ACKNOWLEDGED','PENDING','REVIEW'],true)?$status:'REVIEW';
         }
         if (in_array($case['resolution']??null,['TRANSFER_PROJECTION_PENDING','TRANSFERRED'],true)) {
-            $summary['transfer_projection_status']=$case['transfer_projection_status']??'REVIEW';
-            $summary['transferred_cents']=$case['transferred_cents']??0;
+            // Distinguish the full-residual course cancellation transfer
+            // from the ordinary #2210 partial own-hold disposition. No
+            // destination identity, movement or projection digest leaves PAY.
+            $summary['transfer_resolution']=$case['resolution'];
+            $status=$case['transfer_projection_status']??null;
+            $summary['transfer_projection_status']=in_array($status,['ACKNOWLEDGED','PENDING','REVIEW'],true)?$status:'REVIEW';
+            $n=$case['transferred_cents']??null;
+            $summary['transferred_cents']=is_int($n) && $n>0 && $n<=999999999999
+                && $summary['transfer_projection_status']!=='REVIEW'?$n:null;
         }
         return $summary;
     }
