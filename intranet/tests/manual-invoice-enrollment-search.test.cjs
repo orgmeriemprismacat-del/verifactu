@@ -48,6 +48,6 @@ assert.match(section,/readManualInvoiceOriginalPricing/);
 assert.match(section,/scope\['root_id'\]/);
 assert.match(js,/Conceptes de la compra original/);
 const manifest=JSON.parse(read('sif/config/pay-domain-deployment.json'));
-for(const p of ['src/Repository/ManualInvoiceOriginalPricingReader.php','src/Repository/EnrollmentFamilyHistoryEvidenceReader.php'])
+for(const p of ['src/Repository/ManualInvoiceOriginalPricingReader.php','src/Repository/EnrollmentFamilyHistoryEvidenceReader.php','src/Repository/EnrollmentDirectChargeMethodReader.php'])
     assert.equal(manifest.sifFiles.filter(v=>v===p).length,1);
 console.log('manual invoice original pricing boundary checks: PASS');

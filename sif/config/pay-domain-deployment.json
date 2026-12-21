@@ -531,6 +531,7 @@
     "src/Repository/LegacyGiftSnapshotRepository.php",
     "src/Repository/LegacyGroupSnapshotRepository.php",
     "src/Repository/LegacyPackSnapshotRepository.php",
+    "src/Repository/EnrollmentDirectChargeMethodReader.php",
     "src/Repository/EnrollmentFamilyHistoryEvidenceReader.php",
     "src/Repository/ManualInvoiceOriginalPricingReader.php",
     "src/Repository/LegacyPrismaStudentHistoryRepository.php",
