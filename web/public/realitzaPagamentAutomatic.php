@@ -10,15 +10,18 @@ $legacyDrainConfirmed = filter_var(
     FILTER_VALIDATE_BOOLEAN
 );
 
-if (!$courseCutoverEnabled && $legacyDrainConfirmed) {
-    http_response_code(503);
+require_once PrismaWebLayout::path('inc/TransitionalCourseLegacyGuard.php');
+$legacyCallbackStatus = TransitionalCourseLegacyGuard::callbackStatus(
+    $courseCutoverEnabled, $legacyDrainConfirmed
+);
+if ($legacyCallbackStatus !== null) {
+    http_response_code($legacyCallbackStatus);
     header('Content-Type: text/plain; charset=utf-8');
-    exit('Configuració de tall de pagament no vàlida.');
-}
-if ($courseCutoverEnabled && $legacyDrainConfirmed) {
-    http_response_code(410);
-    header('Content-Type: text/plain; charset=utf-8');
-    exit('Callback legacy de curs retirat. El pagament es processa pel SIF.');
+    // 503 is deliberately not a receipt ACK. The original bank order must
+    // be retained/reconciled, not reissued; no direct legacy SQL or SMTP.
+    exit($legacyCallbackStatus === 410
+        ? 'Callback legacy de curs retirat. El pagament es processa pel SIF.'
+        : 'Configuració de tall de pagament no vàlida.');
 }
 
 	require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');

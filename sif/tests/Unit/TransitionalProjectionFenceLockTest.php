@@ -121,11 +121,17 @@ final class ProjectionFenceLockPdo extends PDO
     }
 
     public function inTransaction():bool {return $this->active;}
-    public function getAttribute(int $attribute):mixed {return PDO::ERRMODE_EXCEPTION;}
+    public function getAttribute(int $attribute):mixed {
+        return $attribute===PDO::ATTR_DRIVER_NAME?'mysql':PDO::ERRMODE_EXCEPTION;
+    }
 
     public function prepare(string $query,array $options=[]):PDOStatement|false
     {
         return new ProjectionFenceLockStatement(function(array $args) use ($query):array {
+            // The common gate now verifies the same native CURS session.
+            if ($query==='SELECT DATABASE()') return [['value'=>'sif_dev']];
+            if ($query==='SELECT CONNECTION_ID()') return [['value'=>'17']];
+            if ($query==='SELECT IS_USED_LOCK(?)') return [['value'=>null]];
             if (str_contains($query,'FROM commercial_operation')) return [];
             if (str_contains($query,'FROM fact_rels')) return [];
             if (str_contains($query,'FROM factura_linia')) return [['SOURCE_ID'=>'18'],['SOURCE_ID'=>'17']];
@@ -156,6 +162,9 @@ final class ProjectionFenceLockStatement extends PDOStatement
     public function __construct(private \Closure $read) {}
     public function execute(?array $params=null):bool {$this->rows=($this->read)($params??[]);return true;}
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {return $this->rows;}
-    public function fetchColumn(int $column=0):mixed {return array_values($this->rows[0]??[])[$column]??false;}
+    public function fetchColumn(int $column=0):mixed {
+        $values=array_values($this->rows[0]??[]);
+        return array_key_exists($column,$values)?$values[$column]:false;
+    }
     public function errorCode():?string {return '00000';}
 }

@@ -32,6 +32,20 @@ final class LegacySyncService
             throw SifException::conflict('GROUP WEB projection requires fresh SIF and owned WEB transaction');
         }
         $ids = $this->enrollmentIds($relations);
+        TransitionalProjectionIngress::runOrdinaryScope(
+            $sifDb, $legacyDb, $ids,
+            function (\Closure $checkpoint) use ($sifDb,$legacyDb,$ids,$movementDate,$idpag,$uuidInvoice): array {
+                $this->assertInvoiceScope($sifDb,$uuidInvoice,$ids);
+                $this->syncGroupWhileHeld($sifDb,$legacyDb,$ids,$movementDate,$idpag,$uuidInvoice,$checkpoint);
+                return [];
+            }
+        );
+    }
+
+    private function syncGroupWhileHeld(
+        \PDO $sifDb, \PDO $legacyDb, array $ids, string $movementDate,
+        int $idpag, string $uuidInvoice, \Closure $checkpoint
+    ): void {
         if (!$legacyDb->beginTransaction()) {
             throw SifException::conflict('Could not start GROUP WEB projection transaction');
         }
@@ -101,11 +115,15 @@ final class LegacySyncService
                 throw SifException::conflict('GROUP WEB distribution failed to conserve SIF balance');
             }
             if ($this->toCents($net) === $groupTotal) {
-                $this->repository->activatePaidGroupMorosos($legacyDb, $idpag);
+                // Never activate a row outside the immutable locked invoice scope.
+                $this->repository->activatePaidGroupMorosos($legacyDb, $idpag,
+                    SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled() ? $ids : null);
             }
+            $checkpoint();
             if (!$legacyDb->commit()) {
                 throw SifException::conflict('GROUP WEB projection commit failed');
             }
+            $checkpoint();
         } catch (\Throwable $e) {
             if ($legacyDb->inTransaction()) {
                 $legacyDb->rollBack();
@@ -132,6 +150,20 @@ final class LegacySyncService
             throw SifException::conflict('PACK WEB projection requires fresh SIF and owned WEB transaction');
         }
         $ids = $this->enrollmentIds($relations);
+        TransitionalProjectionIngress::runOrdinaryScope(
+            $sifDb, $legacyDb, $ids,
+            function (\Closure $checkpoint) use ($sifDb,$legacyDb,$ids,$movementDate,$uuidInvoice,$uuidPayment): array {
+                $this->assertInvoiceScope($sifDb,$uuidInvoice,$ids);
+                $this->syncPackWhileHeld($sifDb,$legacyDb,$ids,$movementDate,$uuidInvoice,$uuidPayment,$checkpoint);
+                return [];
+            }
+        );
+    }
+
+    private function syncPackWhileHeld(
+        \PDO $sifDb, \PDO $legacyDb, array $ids, string $movementDate,
+        string $uuidInvoice, string $uuidPayment, \Closure $checkpoint
+    ): void {
         if (count($ids) < 2 || !$legacyDb->beginTransaction()) {
             throw SifException::conflict('PACK legacy projection needs two enrollments and a WEB transaction');
         }
@@ -164,15 +196,39 @@ final class LegacySyncService
                     );
                 }
             }
+            $checkpoint();
             if (!$legacyDb->commit()) {
                 throw SifException::conflict('PACK WEB projection commit failed');
             }
+            $checkpoint();
         } catch (\Throwable $e) {
             if ($legacyDb->inTransaction()) {
                 $legacyDb->rollBack();
             }
             throw $e;
         }
+    }
+
+    /** The worker's immutable invoice relation set must match the locked
+     * scope exactly. Include line sources (recipient/pack) as well as origins. */
+    private function assertInvoiceScope(\PDO $sifDb,string $invoice,array $ids):void
+    {
+        if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()) return;
+        $stmt=$sifDb->prepare("SELECT SOURCE_ID FROM fact_rels
+            WHERE UUID_FACTURA=? AND SOURCE_TYPE='INSCRIPCIO' AND RELATION_TYPE='ORIGIN'
+            UNION SELECT SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? AND SOURCE_TYPE='INSCRIPCIO'");
+        if (!$stmt || !$stmt->execute([$invoice,$invoice]))
+            throw SifException::unavailable('Legacy projection invoice scope unavailable');
+        $actual=[];
+        foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $raw) {
+            if ((!is_int($raw)&&!is_string($raw)) || !preg_match('/^[1-9][0-9]{0,9}$/D',(string)$raw)
+                || (int)$raw>2147483647)
+                throw SifException::conflict('Invalid immutable invoice enrollment source');
+            $actual[(int)$raw]=(int)$raw;
+        }
+        ksort($actual,SORT_NUMERIC);
+        if (array_values($actual)!==$ids)
+            throw SifException::conflict('Legacy projection scope differs from immutable invoice');
     }
 
     /** @return list<int> */
@@ -183,7 +239,12 @@ final class LegacySyncService
             if (!is_array($relation) || strtoupper(trim((string) ($relation['source_type'] ?? ''))) !== 'INSCRIPCIO') {
                 continue;
             }
-            $id = (int) ($relation['source_id'] ?? 0);
+            $raw=$relation['source_id']??null;
+            if (SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()
+                && ((!is_int($raw)&&!is_string($raw)) || !preg_match('/^[1-9][0-9]{0,9}$/D',(string)$raw)
+                    || (int)$raw>2147483647))
+                throw SifException::conflict('Invalid legacy enrollment relation');
+            $id = (int) ($raw ?? 0);
             if ($id <= 0 || isset($ids[$id])) {
                 throw SifException::conflict('Duplicate or invalid legacy enrollment relation');
             }

@@ -106,15 +106,25 @@ final class LegacySyncRepository
         ]);
     }
 
-    public function activatePaidGroupMorosos(\PDO $legacyDb, int $idpag): void
+    public function activatePaidGroupMorosos(\PDO $legacyDb, int $idpag, ?array $lockedIds=null): void
     {
-        $legacyDb->prepare(
+        // Old behavior when the common gate is OFF; otherwise narrow the
+        // legacy IDPAG-wide update to the exact admitted fiscal family.
+        $scope='';
+        if ($lockedIds!==null) {
+            if ($lockedIds===[] || !array_is_list($lockedIds))
+                throw new \LogicException('Empty GROUP projection scope');
+            $scope=' AND ID IN ('.implode(',',array_fill(0,count($lockedIds),'?')).')';
+        }
+        $stmt=$legacyDb->prepare(
             "UPDATE inscripcions
              SET `INSC CURS` = '1'
              WHERE IDPAG = ?
                AND TIPUS_INSC = 'G'
-               AND `INSC CURS` = 'M'"
-        )->execute([$idpag]);
+               AND `INSC CURS` = 'M'".$scope
+        );
+        if (!$stmt || !$stmt->execute(array_merge([$idpag],$lockedIds??[])))
+            throw \Prisma\Sif\Exception\SifException::unavailable('GROUP activation failed');
     }
 
     /** Lock the PACK WEB row before any SIF ledger read. */

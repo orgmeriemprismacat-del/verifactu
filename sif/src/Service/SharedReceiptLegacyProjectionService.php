@@ -86,6 +86,30 @@ final class SharedReceiptLegacyProjectionService
             ))) {
             throw SifException::conflict('Shared projection references another SIF commercial obligation');
         }
+        $targets = $this->loadTargets($sifDb, $uuidOperation, $operation);
+        // Even a scoped recipient projection reads the whole fiscal family's
+        // lots. Discover immutable scope first, then reread/verify under the
+        // common CURS/FLOW barrier before reading any monetary assignments.
+        return TransitionalProjectionIngress::runOrdinaryScope(
+            $sifDb, $legacyDb, array_keys($targets),
+            function (\Closure $checkpoint) use (
+                $sifDb, $legacyDb, $uuidOperation, $uuidPayment, $type, $idpag,
+                $movementDate, $operation, $targets, $selectedIds
+            ): array {
+                if (SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()
+                    && $this->loadTargets($sifDb, $uuidOperation, $operation) !== $targets) {
+                    throw SifException::conflict('Shared commercial projection scope changed after admission');
+                }
+                return $this->syncResolved(
+                    $sifDb, $legacyDb, $uuidOperation, $uuidPayment, $type,
+                    $idpag, $movementDate, $targets, $selectedIds, $checkpoint
+                );
+            }
+        );
+    }
+
+    private function loadTargets(\PDO $sifDb, string $uuidOperation, array $operation): array
+    {
         $lineStmt = $sifDb->prepare(
             'SELECT SNAPSHOT_JSON, NET_AMOUNT FROM commercial_operation_line
              WHERE UUID_OPERATION = ? ORDER BY ORDRE'
@@ -108,6 +132,14 @@ final class SharedReceiptLegacyProjectionService
         if ($targets === [] || $contract !== $this->cents($operation['NET_AMOUNT'])) {
             throw SifException::conflict('Shared projection commercial sum differs from its obligation');
         }
+        return $targets;
+    }
+
+    private function syncResolved(
+        \PDO $sifDb, \PDO $legacyDb, string $uuidOperation, string $uuidPayment,
+        string $type, int $idpag, string $movementDate, array $targets,
+        ?array $selectedIds, \Closure $checkpoint
+    ): array {
         // Reconcile ALL invoice allocations for this commercial obligation
         // against ALL original owner-verified enrollment fund lots. Merely
         // summing the lots is unsafe: a confirmed CHARGE may have no lots, or
@@ -220,8 +252,8 @@ final class SharedReceiptLegacyProjectionService
 
         ksort($targets, SORT_NUMERIC);
         $owns = !$legacyDb->inTransaction();
-        if ($owns) {
-            $legacyDb->beginTransaction();
+        if ($owns && !$legacyDb->beginTransaction()) {
+            throw SifException::unavailable('Shared legacy projection transaction unavailable');
         }
         try {
             $fullyPaid = true;
@@ -245,7 +277,7 @@ final class SharedReceiptLegacyProjectionService
                 // WEB inscripcions.`DATA PAG` is nullable DATETIME, not VARCHAR.
                 // Comparing it with an empty string causes MySQL 1525;
                 // retain the original date, or fill it on full settlement.
-                $legacyDb->prepare(
+                $update = $legacyDb->prepare(
                     "UPDATE inscripcions SET PAGAMENT = ?,
                        `DATA PAG` = CASE WHEN ? >= A_PAGAR
                             THEN COALESCE(`DATA PAG`, ?)
@@ -253,15 +285,20 @@ final class SharedReceiptLegacyProjectionService
                        `INSC CURS` = CASE WHEN ? >= A_PAGAR AND `INSC CURS` = 'M'
                             THEN '1' ELSE `INSC CURS` END
                      WHERE ID = ?"
-                )->execute([
+                );
+                if (!$update || !$update->execute([
                     $this->money($target['paid']),
                     $this->money($target['paid']), $movementDate,
                     $this->money($target['paid']), $id,
-                ]);
+                ])) {
+                    throw SifException::unavailable('Shared legacy projection write failed');
+                }
             }
-            if ($owns) {
-                $legacyDb->commit();
+            $checkpoint();
+            if ($owns && !$legacyDb->commit()) {
+                throw SifException::unavailable('Shared legacy projection commit uncertain');
             }
+            $checkpoint();
         } catch (\Throwable $e) {
             if ($owns && $legacyDb->inTransaction()) {
                 $legacyDb->rollBack();
