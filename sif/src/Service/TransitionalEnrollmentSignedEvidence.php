@@ -85,6 +85,19 @@ final class TransitionalEnrollmentSignedEvidence
             hash('sha256', $quoteJson."\0".$ownersJson));
     }
 
+    /** Read-only handoff to the cancellation approval producer. Both
+     * independent attestations have already been authenticated. No signing
+     * authority is conveyed by this method. */
+    public function approvalInputs(array $expected): array
+    {
+        self::guard(time() < $this->expires && count($expected) === count($this->context));
+        foreach ($this->context as $field => $value) {
+            self::guard(array_key_exists($field,$expected) && $expected[$field] === $value);
+        }
+        return ['quote'=>$this->quote,'owners'=>$this->lots,'expires'=>$this->expires,
+            'evidence_pair_sha256'=>$this->digest];
+    }
+
     private function checkSource(PDO $sif, PDO $web, array $source): void
     {
         self::guard(getenv('SIF_ENV') === 'development' && time() < $this->expires

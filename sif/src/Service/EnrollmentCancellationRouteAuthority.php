@@ -74,6 +74,17 @@ final class EnrollmentCancellationRouteAuthority
         return $this->intra->query('SELECT ID FROM rols')->fetchAll(PDO::FETCH_COLUMN);
     }
 
+    /** Display identity from the same authoritative INTRA user, not CLI input. */
+    public function actorName(string $actor): string
+    {
+        $this->assertRoute($actor,self::CANCEL,$this->catalog());
+        $row=$this->one('SELECT NOM,COGNOMS FROM usuaris WHERE BINARY USUARI=BINARY ? LIMIT 2',$actor);
+        $name=trim((string)$row['NOM'].' '.(string)$row['COGNOMS']);
+        if ($name==='' || strlen($name)>160 || preg_match('/[\\x00-\\x1f\\x7f]/',$name))
+            throw new DomainException('Cancellation operator name unavailable');
+        return $name;
+    }
+
     /** Preview/context is not an approval and must not invent an accreditor. */
     public function canPrepare(string $actor): bool
     {

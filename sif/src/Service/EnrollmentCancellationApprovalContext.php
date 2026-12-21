@@ -17,7 +17,7 @@ final class EnrollmentCancellationApprovalContext
     public function __construct(private EnrollmentCancellationCaseRepository $cases,
         private EnrollmentCancellationSnapshotService $snapshots) {}
 
-    public function prepare(PDO $sif,PDO $web,string $request,string $actor,int $id,\Closure $authority):array
+    public function prepare(PDO $sif,PDO $web,string $request,string $actor,int $id,\Closure $authority,?\Closure $compose=null):array
     {
         if (PHP_SAPI!=='cli' || getenv('SIF_ENV')!=='development'
             || getenv('SIF_CANCELLATION_2008_PAID')!=='1'
@@ -110,7 +110,12 @@ final class EnrollmentCancellationApprovalContext
                 throw new DomainException('Zero payment has ledger history');
             }
             $checkpoint();
-            return self::packet($request,$actor,$id,$draft,$snapshot,$snapshotHash,$candidates,$missing);
+            $packet=self::packet($request,$actor,$id,$draft,$snapshot,$snapshotHash,$candidates,$missing);
+            if ($compose===null) return $packet;
+            $result=$compose($sif,$web,$packet,$draft,$snapshot);
+            $checkpoint();
+            if (!is_array($result)) throw new DomainException('Invalid cancellation approval handoff');
+            return $result;
         } finally {
             $cleanup=null;
             foreach ([$sif,$web] as $db) {
