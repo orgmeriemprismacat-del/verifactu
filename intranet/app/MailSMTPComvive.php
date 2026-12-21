@@ -44,6 +44,28 @@ class MailSMTPComvive {
       $this->mailer->send();
    }
 
+   /** Prepare the existing signed HTML envelope without constructing PHPMailer,
+    * opening a connection, accessing credentials or sending a message. */
+   public static function prepareEnvelope(array $message): array {
+      require_once __DIR__.'/Text.php';
+      foreach (['recipient','from','reply_to'] as $field) {
+         if (!is_string($message[$field]??null) || !filter_var($message[$field],FILTER_VALIDATE_EMAIL))
+            throw new InvalidArgumentException('CUR010_MAIL_ADDRESS_REVIEW');
+      }
+      foreach (['recipient_name','from_name','reply_to_name','subject','signature_name','signature_department'] as $field) {
+         if (!is_string($message[$field]??null) || trim($message[$field])==='' ||
+             preg_match('/[\x00-\x1f\x7f]/',$message[$field]))
+            throw new InvalidArgumentException('CUR010_MAIL_HEADER_REVIEW');
+      }
+      if (!is_string($message['html']??null) || trim($message['html'])==='' ||
+          str_contains($message['html'],'[URL_PAGAMENT_CONFIRMADA]'))
+         throw new InvalidArgumentException('CUR010_MAIL_BODY_REVIEW');
+      $name=htmlspecialchars($message['signature_name'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+      $department=htmlspecialchars($message['signature_department'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+      $message['html'].=self::signatura($name,$department)->get();
+      return $message;
+   }
+
    // Shared by delivery and preview. Never construct a mailer to preview.
    public static function signatura($qui, $departament): Text {
       $depart = $qui."<br>".$departament."<br>

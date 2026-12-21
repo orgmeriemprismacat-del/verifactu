@@ -53,10 +53,16 @@ final class IntranetCourseStateManager
         $delivery=static function(PDO $db,array $command,array $notices)
             use($intranet,$operator,$readPayment,$resolvePaymentLink,$qaTransport):array {
             require_once __DIR__.'/Cur010ActivationNoticeSnapshot.php';
+            require_once __DIR__.'/MailSMTPComvive.php';
+            $prepare=static function(array $message) use($qaTransport):string {
+                $envelope=MailSMTPComvive::prepareEnvelope($message);
+                // No default SMTP transport, nor natural delivery in DEV.
+                return $qaTransport===null?'not_sent':$qaTransport($envelope);
+            };
             return Cur010ActivationNoticeSnapshot::deliverAfterCommit($db,$command,$notices,
                 $intranet,$operator,'development',$readPayment,
                 $resolvePaymentLink??static fn()=>throw new DomainException('CUR010_PAY_UNAVAILABLE'),
-                $qaTransport??static fn(array $message):string => 'not_sent');
+                $prepare);
         };
         return new self($web,$delivery,$assertReady,$cancellation);
     }
