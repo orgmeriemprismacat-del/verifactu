@@ -1,9 +1,11 @@
 <?php
 
-
+$condicioAsterisc = 0;
 if ( $pagament > 0 ) {
+   $condicioAsterisc = 1;
+
    $textPagat = "<li style='margin-top: 8px; line-height: 24px;' value=3>
-   <strong>Sol·licitar la devolució de l’import abonat</strong><br />
+   <strong>Sol·licitar la devolució de l’import abonat*</strong><br />
 
    Si no vas fer el pagament amb targeta, necessitarem que ens facilitis un
    número de compte per fer la devolució. Ens el pots enviar per correu electrònic a
@@ -12,7 +14,7 @@ if ( $pagament > 0 ) {
    b&eacute; trucant al 972 21 75 65.</li>";
 
    $textCanviCurs = "<li style='margin-top: 8px; line-height: 24px;'>
-      <strong>Canviar-te a un altre curs amb un 25% de descompte</strong><br />
+      <strong>Canviar-te a un altre curs amb un 25% de descompte*</strong><br />
       Si tries un altre curs que comenci també [DATAI], et farem un
       <strong>descompte especial del 25%</strong> sobre el preu del nou curs.
       Pots consultar l’oferta de cursos al nostre
@@ -32,6 +34,14 @@ else {
           color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>web</a>
           i contactar amb nosaltres per gestionar el canvi.
    </li>";
+}
+
+if ( $condicioAsterisc ) {
+  $textPagat .= "<p>
+     (*) L’aplicació d’aquestes opcions està subjecta a les condicions de la inscripció i del pagament efectuat.
+     En casos com inscripcions procedents d’un canvi anterior, cursos adquirits en un paquet, promocions no acumulables o
+     pagaments efectuats per empreses o entitats, revisarem el cas individualment abans de confirmar-ne la tramitació.
+  </p>";
 }
 
 if ( count($dates) > 0 ) {

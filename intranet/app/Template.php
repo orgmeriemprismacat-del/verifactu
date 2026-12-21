@@ -345,7 +345,7 @@ class Template
 	* @brief Missatge del text de maneres de pagar de la inscripció
 	* @return string del text de maneres de pagar de la inscripció
 	*/
-	public function getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar() {
+	public function getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar(bool $cardOnly = false) {
 		include (IntranetPrivateTemplatePath::resolve('templates/inscripcions/pagaments/missatgeTextManeresPagar.php'));
 		return $missatge;
 	}

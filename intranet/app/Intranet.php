@@ -20196,6 +20196,9 @@ class Intranet
 				$stmt->bind_result($idInsc, $nom, $cognoms, $dni, $correu, $telefon,
 				$certificat, $aPagar, $pagament, $factRel, $inscrit, $obs);
 				while ( $stmt->fetch() ) {
+					// Do not reuse the previous enrollment's invoice/payment method.
+					$formaPagamentFact = null;
+					$facturaPagamentTrobada = false;
 
 					/* ############## REVIEW Donar de baixa als alumnes a les inscripcions ############## */
 
@@ -20233,7 +20236,7 @@ class Intranet
 						$numFact, $dataFact, $dataPagFact, $generadaFact, $raoFact, $cifFact,
 						$adrecaFact, $cpFact, $pobleFact, $c1Fact, $c2Fact, $importFact,
 						$entitatFat, $formaPagamentFact, $cursFact, $horesFact, $obsFact, $efact);
-						$stmt2->fetch();
+						$facturaPagamentTrobada = ($stmt2->fetch() === true);
 					}
 					else {
 						throw new Exception('', 4354);
@@ -20243,7 +20246,7 @@ class Intranet
 					$objMes = new Date("01-".$mes."-2021");
 					$mesEdicioEscrit = $objMes->getNomMesArticle();
 
-					if ( $pagament > 0 ) {
+					if ( $pagament > 0 && $facturaPagamentTrobada && is_string($formaPagamentFact) && trim($formaPagamentFact) !== '' ) {
 						$metodePagament = " (";
 						$textFormaPag = new Text($formaPagamentFact);
 						$textFormaPag->setMaj();
@@ -20624,6 +20627,11 @@ class Intranet
 					$stmt->bind_result($idInsc, $nom, $cognoms, $dni, $correu, $telefon,
 					$certificat, $aPagar, $pagament, $idPag, $factRel, $inscrit, $obs, $tipusInsc);
 					while ( $stmt->fetch() ) {
+						// Payment communication state belongs to this enrollment only.
+						$metodePagament = $textPendentPagar1 = $textPendentPagar2 = '';
+						$urlPagament = $hashIdPag = '';
+						$formaPagamentFact = null;
+						$facturaPagamentTrobada = false;
 
 						echo "<strong style='color: #597bb8'>".$this->consultesBD_Web["buscarInscrCursByCursInsc"]."</strong><br>
 							<span style='color: #597bb8'>".$any."</span><br>
@@ -20641,7 +20649,7 @@ class Intranet
 							$numFact, $dataFact, $dataPagFact, $generadaFact, $raoFact, $cifFact,
 							$adrecaFact, $cpFact, $pobleFact, $c1Fact, $c2Fact, $importFact,
 							$entitatFat, $formaPagamentFact, $cursFact, $horesFact, $obsFact, $efact);
-							$stmt2->fetch();
+							$facturaPagamentTrobada = ($stmt2->fetch() === true);
 						}
 						else {
 							throw new Exception('', 4368);
@@ -20675,7 +20683,7 @@ class Intranet
 						// $objMes = new Date("01-".$mes."-2021");
 						// $mesEdicioEscrit = $objMes->getNomMesArticle();
 
-						if ( $pagament > 0 ) {
+						if ( $pagament > 0 && $facturaPagamentTrobada && is_string($formaPagamentFact) && trim($formaPagamentFact) !== '' ) {
 							$metodePagament = " (";
 							$textFormaPag = new Text($formaPagamentFact);
 							$textFormaPag->setMaj();
