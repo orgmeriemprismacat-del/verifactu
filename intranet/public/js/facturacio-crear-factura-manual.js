@@ -1007,6 +1007,57 @@
       btn.setAttribute('aria-pressed',String(selected));
     });
   }
+  const linkedHistory=document.getElementById('manual-linked-history');
+  const linkedRecover=document.getElementById('manual-linked-recover');
+  let linkedHistoryGeneration=0;
+  let linkedDispatching=false;
+  function validLinkedCommand(id){return typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id);}
+  function showLinkedResult(target,data){
+    target.replaceChildren();
+    if(data?.status==='COLLECTION_COMMITTED'&&data.can_repeat===false&&data.new_invoice===false
+        &&typeof data.uuid_factura==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(data.uuid_factura)){
+      target.append(node('h5','Cobrament registrat'),node('p','Import: '+data.amount+' € · Factura '+data.num_visible+' · '+data.payment_status),
+        node('p','S’ha imputat a la factura original. No s’ha emès cap factura nova.','manual-note'));
+      const link=node('a','Veure factura');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(data.uuid_factura);
+      link.target='_blank';link.rel='noopener noreferrer';target.append(link);
+      if(data.web_projection_status)target.append(node('p','Projecció WEB: '+data.web_projection_status));
+      if(data.notification_status)target.append(node('p','Estat de la notificació: '+data.notification_status));
+      if(!data.web_projection_status)target.append(node('p','El cobrament està confirmat. Consulta la recuperació canònica de projecció i correu.','manual-note'));
+    }else if(data?.status==='REJECTED_REVIEW_REQUIRED'&&data.can_repeat===false){
+      target.append(node('strong','Comanda rebutjada'),node('p','Revisa les dades i prepara una nova proposta si escau. No es pot tornar a enviar aquesta comanda.','manual-alert'));
+    }else{
+      target.append(node('strong','Resultat pendent de verificar'),node('p','No tornis a registrar el cobrament. Recupera la comanda original.','manual-alert'));
+    }
+    if(validLinkedCommand(data?.command_id)){
+      target.append(node('p','Comanda: '+data.command_id,'manual-note'));
+      const button=node('button','Comprovar resultat','manual-button');button.type='button';
+      button.addEventListener('click',async()=>{
+        button.disabled=true;
+        try{showLinkedResult(target,await callApi('LINKED_COLLECTION_STATUS',{command_id:data.command_id}));}
+        catch(error){target.append(node('p',error.message,'manual-alert'));button.disabled=false;}
+      });target.append(button);
+    }
+  }
+  async function loadLinkedHistory(){
+    const gen=++linkedHistoryGeneration;linkedRecover.disabled=true;
+    linkedHistory.replaceChildren(node('p','Recuperant operacions…'));
+    try{
+      const data=await callApi('LINKED_COLLECTION_RECENT',{});
+      if(gen!==linkedHistoryGeneration)return;
+      if(data.status!=='LINKED_COLLECTION_RECENT'||!Array.isArray(data.commands))throw new Error('Resultats no disponibles.');
+      linkedHistory.replaceChildren();
+      const list=[...data.commands];
+      if(validLinkedCommand(data.pending_command)&&!list.some(x=>x.command_id===data.pending_command))
+        list.unshift({command_id:data.pending_command,status:'OUTCOME_UNCERTAIN',can_repeat:false});
+      for(const entry of list){
+        if(!validLinkedCommand(entry?.command_id))continue;
+        const item=node('div',null,'manual-enrollment-member');showLinkedResult(item,entry);linkedHistory.append(item);
+      }
+      if(!linkedHistory.childNodes.length)linkedHistory.append(node('p','No hi ha operacions enviades per recuperar.'));
+    }catch(error){if(gen===linkedHistoryGeneration)linkedHistory.replaceChildren(node('p',error.message,'manual-alert'));}
+    finally{if(gen===linkedHistoryGeneration)linkedRecover.disabled=false;}
+  }
+  linkedRecover.addEventListener('click',loadLinkedHistory);
   function appendLinkedCollection(scope){
     const panel=node('section',null,'manual-subsection');
     panel.append(node('h4','Situació del cobrament'));
@@ -1043,7 +1094,7 @@
     select.addEventListener('change',sync);controls.addEventListener('input',reset);sync();
     controls.addEventListener('submit',async e=>{
       e.preventDefault();
-      if(selectedScopeKey!==scope.key||!enrollmentSearchId||linked.hidden||issueRecoveryPending||issueDispatched)return;
+      if(selectedScopeKey!==scope.key||!enrollmentSearchId||linked.hidden||issueRecoveryPending||issueDispatched||linkedDispatching)return;
       const conversation=++revision,gen=enrollmentGeneration,detailGen=enrollmentDetailGeneration;
       const current=()=>conversation===revision&&gen===enrollmentGeneration&&detailGen===enrollmentDetailGeneration
         &&selectedScopeKey===scope.key&&!linked.hidden&&panel.isConnected;
@@ -1083,6 +1134,24 @@
         }
         if(p.new_invoice_amount!==null)result.append(node('p','Import de la nova factura proposada: '+p.new_invoice_amount+' €'));
         result.append(node('p','Simulació en mode transitori. No s’ha registrat cap cobrament ni emès cap factura.','manual-note'));
+        if(validLinkedCommand(data.pending_command)){
+          const previous=node('div');result.append(previous);showLinkedResult(previous,{command_id:data.pending_command,status:'OUTCOME_UNCERTAIN'});
+        }else if(validLinkedCommand(data.execution_command)){
+          const command=data.execution_command;
+          const execute=node('button','Confirmar la transferència i registrar cobrament','manual-button');execute.type='button';
+          result.append(node('p','Aquesta confirmació declara que la transferència indicada s’ha rebut. S’assignarà a la factura existent sense emetre cap F1 nova.','manual-note'),execute);
+          execute.addEventListener('click',async()=>{
+            if(!current()||linkedDispatching||!execute.isConnected)return;
+            linkedDispatching=true;execute.disabled=true;
+            const target=node('div');result.replaceChildren(node('p','Enviant la comanda original…'),target);
+            for(const input of controls.querySelectorAll('input,select,button'))input.disabled=true;
+            try{
+              const response=await callApi('EXECUTE_LINKED_COLLECTION',{command_id:command});
+              showLinkedResult(target,response);
+            }catch(error){showLinkedResult(target,{command_id:command,status:'OUTCOME_UNCERTAIN'});}
+            finally{linkedDispatching=false;loadLinkedHistory();}
+          });
+        }
       }catch(error){if(current())result.replaceChildren(node('p',error.message,'manual-alert'));}
       finally{if(current())confirm.disabled=false;}
     });

@@ -40,7 +40,51 @@ try {
         throw new InvalidArgumentException('La petició ha de ser un objecte JSON',400);
     }
     $action=$input['action']??null;
-    if ($action==='CURRENT_ISSUE') {
+    if(in_array($action,['EXECUTE_LINKED_COLLECTION','LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT'],true)){
+        require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
+        require_once $root.'/app/ManualLinkedCollectionSession.php';
+        require_once $root.'/app/SifInternalApiClient.php';
+        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];
+        $client=new SifInternalApiClient();
+        if($action==='LINKED_COLLECTION_RECENT'){
+            if(array_keys($input)!==['action'])throw new InvalidArgumentException('Consulta de comandes no vàlida',422);
+            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$action]);
+            if(($result['_http_status']??null)!==200||($result['ok']??null)!==true||!is_array($result['commands']??null))
+                throw new RuntimeException('No es poden recuperar cobraments',503);
+            foreach($result['commands'] as $entry)ManualLinkedCollectionSession::reconcile($_SESSION,$actor,$entry);
+            $response=['ok'=>true,'status'=>'LINKED_COLLECTION_RECENT','commands'=>$result['commands'],
+                'pending_command'=>ManualLinkedCollectionSession::pending($_SESSION,$actor)];
+        }else{
+            if(array_keys($input)!==['action','command_id']||!ManualLinkedCollectionSession::uuid($input['command_id']))
+                throw new InvalidArgumentException('Comanda de cobrament no vàlida',422);
+            $id=$input['command_id'];$ack=null;
+            if($action==='EXECUTE_LINKED_COLLECTION'){
+                $payload=ManualLinkedCollectionSession::reserve($_SESSION,$actor,$id);
+                // Persist DISPATCHED before any HTTP request. This command
+                // is never sent twice, including after an ambiguous ACK.
+                if(!session_write_close())throw new RuntimeException('No es pot reservar el cobrament',503);
+                $dispatchStarted=true;
+                try{$ack=$client->registerManualLinkedCollection($actor,$roles,$payload);}
+                catch(Throwable $error){error_log('INTRA_LINKED_COLLECTION_ACK_UNCERTAIN');}
+            }
+            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>'LINKED_COLLECTION_STATUS','command_id'=>$id]);
+            if(($result['_http_status']??null)!==200||($result['ok']??null)!==true
+                ||($result['command_id']??null)!==$id||($result['can_repeat']??null)!==false
+                ||!in_array($result['status']??null,['COLLECTION_COMMITTED','OUTCOME_UNCERTAIN','REJECTED_REVIEW_REQUIRED'],true))
+                throw new RuntimeException('Resultat del cobrament no verificat. Recupera la comanda original.',503);
+            if(session_status()===PHP_SESSION_NONE&&!session_start())
+                throw new RuntimeException('No es pot recuperar la sessió original',503);
+            ManualLinkedCollectionSession::reconcile($_SESSION,$actor,$result);
+            unset($result['_http_status']);
+            // Only verified durable status establishes that CHARGE committed.
+            if(($result['status']??null)==='COLLECTION_COMMITTED'&&($ack['ok']??null)===true
+                &&($ack['uuid_payment']??null)===($result['uuid_payment']??null)){
+                $result['web_projection_status']=$ack['web_projection']['status']??'PENDING';
+                $result['notification_status']=$ack['manual_receipt_notice']['status']??'PENDING';
+            }
+            $response=$result;
+        }
+    } elseif ($action==='CURRENT_ISSUE') {
         if(array_keys($input)!==['action']) {
             throw new InvalidArgumentException('Consulta de comanda no vàlida',422);
         }
@@ -148,8 +192,9 @@ try {
                 $response=['ok'=>true,'status'=>'ENROLLMENT_CANDIDATES_READ_ONLY',
                     'search_id'=>$searchId,'scopes'=>$summaries,'requires_review'=>$read['requires_review']];
             } elseif($action==='PREVIEW_LINKED_SETTLEMENT') {
+                require_once $root.'/app/ManualLinkedCollectionSession.php';
                 if(!is_array($input['collection']??null))throw new InvalidArgumentException('Dades de cobrament no vàlides',422);
-                // No dispatchable command, no independent invoice fallback.
+                // A server-side preview only; a candidate is reserved separately.
                 $scope=$reader->select($selection);
                 $result=(new SifInternalApiClient())->previewManualLinkedSettlement(
                     $actor,(array)$identity['roles'],$scope['root_id'],$input['collection']);
@@ -174,8 +219,11 @@ try {
                     $allocationAmounts[]=['amount'=>$allocation['amount']];
                 }
                 $plan['invoice_allocations']=$allocationAmounts;
+                $command=ManualLinkedCollectionSession::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],
+                    $result['execution_candidate']??null);
                 $response=['ok'=>true,'status'=>'LINKED_SETTLEMENT_SIMULATION','plan'=>$plan,
-                    'coverage_state'=>$result['coverage_state']];
+                    'coverage_state'=>$result['coverage_state'],'execution_command'=>$command,
+                    'pending_command'=>ManualLinkedCollectionSession::pending($_SESSION,$actor)];
             } else {
                 $scope=$reader->select($selection);
                 require_once $root.'/app/ManualInvoiceRelatedInvoiceReadModel.php';

@@ -96,6 +96,13 @@ try {
     <p id="manual-enrollment-status" class="manual-note" role="status" aria-live="polite"></p>
     <div id="manual-enrollment-results" aria-label="Inscripcions pendents"></div>
     <section id="manual-enrollment-detail" class="manual-subsection" hidden aria-live="polite"></section>
+    <section class="manual-subsection">
+      <div class="manual-between">
+        <h4>Recuperar cobraments enviats</h4>
+        <button type="button" class="manual-button" id="manual-linked-recover">Consultar operacions</button>
+      </div>
+      <div id="manual-linked-history" aria-live="polite"></div>
+    </section>
     <p class="manual-note">Els imports són la projecció WEB del mode transitori. La selecció no autoritza una factura ni el registre de diners; cal contrastar la cobertura fiscal i el cobrament amb el SIF.</p>
   </section>
   <nav class="manual-steps" id="manual-positive-steps" aria-label="Passos de la factura" hidden>

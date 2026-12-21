@@ -910,6 +910,20 @@ class SifInternalApiClient
         );
     }
 
+    /** Only the DEV manual collection bridge; never send a bank payload
+     * to the generic configured URL if the exact target is not PAY-DEV. */
+    public function registerManualLinkedCollection(string $actorId,array $roles,array $payload):array
+    {
+        $p=parse_url($this->paymentUrl);
+        if(getenv('SIF_ENV')!=='development'||!is_array($p)||($p['scheme']??null)!=='https'
+            ||($p['host']??null)!=='pay-dev.prisma.cat'||($p['path']??null)!=='/api/payments/register.php'
+            ||$this->paymentSignedPath!=='/api/payments/register.php'||isset($p['user'])||isset($p['pass'])
+            ||isset($p['query'])||isset($p['fragment'])||(isset($p['port'])&&$p['port']!==443)
+            ||!is_array($payload['manual_linked_scope']??null))
+            throw new RuntimeException('El registre vinculat necessita el SIF DEV',503);
+        return $this->registerPayment($actorId,$roles,$payload);
+    }
+
     public function registerPayment(
         string $actorId,
         array $roles,
@@ -1042,6 +1056,12 @@ class SifInternalApiClient
             || ($target['path']??null)!==$path
             || isset($target['query']) || isset($target['fragment'])) {
             throw new RuntimeException('Manual invoice SIF origin mismatch');
+        }
+        if (in_array($request['action']??null,['LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT'],true)
+            && (getenv('SIF_ENV')!=='development'||($target['host']??null)!=='pay-dev.prisma.cat'
+                ||($target['scheme']??null)!=='https'||isset($target['user'])||isset($target['pass'])
+                ||(isset($target['port'])&&$target['port']!==443))) {
+            throw new RuntimeException('La recuperació vinculada necessita el SIF DEV',503);
         }
         return $this->requestTo($url,$path,$actorId,$roles,$request);
     }

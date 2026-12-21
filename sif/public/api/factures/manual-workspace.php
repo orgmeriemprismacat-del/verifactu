@@ -49,6 +49,19 @@ try {
     if (!is_array($payload) || array_is_list($payload)) {
         throw SifException::validation('Expected JSON command object');
     }
+    // Actor-bound durable recovery is available even after write flags
+    // are switched OFF. No invoice or payment can be emitted by STATUS.
+    if (($payload['action']??null)==='LINKED_COLLECTION_STATUS'
+        && array_keys($payload)===['action','command_id'] && is_string($payload['command_id'])) {
+        JsonResponse::send(['ok'=>true]+(new \Prisma\Sif\Service\ManualLinkedCollectionCommand())
+            ->status($sif,$config,$actor,$payload['command_id']),200);
+        return;
+    }
+    if (array_keys($payload)===['action']&&$payload['action']==='LINKED_COLLECTION_RECENT') {
+        JsonResponse::send(['ok'=>true,'commands'=>(new \Prisma\Sif\Service\ManualLinkedCollectionCommand())
+            ->recent($sif,$config,$actor)],200);
+        return;
+    }
     // The legacy INTRA connection has read privileges only. Neither it nor
     // this HTTP route may write the entity record.
     $intra=ConnectionFactory::makeLegacyIntranet($config);
@@ -63,3 +76,4 @@ try {
     error_log('SIF_MANUAL_WORKSPACE_ERROR ' . get_class($error));
     JsonResponse::send(['ok'=>false,'error'=>'Manual invoice service unavailable'],500);
 }
+

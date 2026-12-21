@@ -223,8 +223,12 @@ try {
             JsonResponse::send(['ok'=>false,'error'=>'Linked settlement requires reconciliation'],409);
             return;
         }
+        // The candidate is returned to the signed INTRANET server only;
+        // it cannot write until the separate explicit UC002 command.
+        $candidate=(new \Prisma\Sif\Service\ManualLinkedCollectionCommand())->candidate(
+            $sifDb,$config,$actor,$observed,$collection);
         JsonResponse::send(['ok'=>true,'coverage'=>'MANUAL_LINKED_SETTLEMENT_PREVIEW',
-            'id_insc'=>$payload['id_insc']]+$observed);
+            'id_insc'=>$payload['id_insc'],'execution_candidate'=>$candidate]+$observed);
         return;
     }
 
