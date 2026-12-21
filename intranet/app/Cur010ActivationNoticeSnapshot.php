@@ -86,7 +86,8 @@ final class Cur010ActivationNoticeSnapshot
             || !Cur010ActivationPendingEffects::studentEligible($r)
             || $payment===null || ($payment['operation_id']??null)!==$i['event_id']
             || ($payment['edition_id']??null)!==$snapshot['edition_id']
-            || ($payment['enrollment_id']??null)!==$id || ($payment['idpag']??null)!==(string)$r['IDPAG']) {
+            || ($payment['enrollment_id']??null)!==$id || ($payment['idpag']??null)!==(string)$r['IDPAG']
+            || ($payment['enrollment_type']??null)!==(string)$r['TIPUS_INSC']) {
             throw new DomainException('CUR010_PAYMENT_SNAPSHOT_REVIEW');
         }
         foreach (['paid_cents','total_cents','outstanding_cents'] as $field) {

@@ -191,6 +191,27 @@ class SifInternalApiClient
         return $this->requestTo($url,$path,$actorId,$roles,$request);
     }
 
+    /** CUR-010: candidate signed read-only academic notice endpoint (#2198).
+     * No alternative endpoint, token generation, or payment command.
+     * The owner must independently enforce the original CUR-010 ACL.
+     */
+    public function readCourseActivationNotice(string $actorId,array $roles,array $request):array
+    {
+        $path='/api/students/course-activation-notice.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $parts=parse_url($url);
+        if (getenv('SIF_ENV')!=='development' || !is_array($parts)
+            || ($parts['scheme']??null)!=='https'
+            || ($parts['host']??null)!=='pay-dev.prisma.cat'
+            || (isset($parts['port']) && $parts['port']!==443)
+            || ($parts['path']??null)!==$path
+            || isset($parts['query']) || isset($parts['fragment']) || isset($parts['user']) || isset($parts['pass'])) {
+            throw new RuntimeException('CUR010 notice endpoint unavailable',503);
+        }
+        return $this->requestTo($url,$path,$actorId,$roles,$request);
+    }
+
     /** Fixed DEV-only invitation endpoint. No fiscal or payer management command. */
     public function manageGroupedPaymentInvitation(string $actorId, array $roles, array $request): array
     {

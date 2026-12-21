@@ -24,4 +24,6 @@ checkCourseStatusUi(!str_contains($html,'id="course-status-preview-csrf"'));
 $ready=CourseStatusView::render(['anys'=>[2026],'mesos'=>['12']],str_repeat('a',64));
 checkCourseStatusUi(str_contains($ready,'id="course-status-preview-csrf"'));
 checkCourseStatusUi(str_contains($ready,'id="guardar-canvis-envia" type="button" class="boto-blau" disabled'));
+checkCourseStatusUi(str_contains($js,'{1,50}$/.test(code)'));
+checkCourseStatusUi(str_contains($js,'Reactivació acadèmica: execució bloquejada'));
 echo "CUR-010 UI pure checks PASS\n";

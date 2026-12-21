@@ -9,7 +9,7 @@ $row=['ID'=>9,'ANY'=>2026,'MES'=>'12','CURS'=>'ABC','NOM'=>'Alumna','COGNOMS'=>'
 $intent=$c::noticePlan('evt-a','1',[],[$row])[0]+['year'=>2026,'month'=>'12','course'=>'ABC','previous_state'=>'P','target_state'=>'1','classroom_id'=>7];
 $dates=['start_date'=>'2026-12-20','month_text'=>'de desembre','start_date_text'=>'el 20 de desembre del 2026','start_date_label'=>'20 de desembre del 2026','opening_text'=>'Divendres','decision_day'=>'divendres'];
 $mail=['secretary'=>'secretaria@example.invalid','secretary_name'=>'Secretaria PrisMa','signature_name'=>'Operadora Prova','signature_department'=>'Secretaria','archive'=>'resguard@example.invalid','support'=>'suport@example.invalid','it'=>'it@example.invalid'];
-$payment=['operation_id'=>'evt-a','edition_id'=>'2026ABC12','enrollment_id'=>'9','idpag'=>'99','paid_cents'=>4000,'total_cents'=>10000,'outstanding_cents'=>6000,'payment_method_label'=>'targeta de dèbit o crèdit'];
+$payment=['operation_id'=>'evt-a','edition_id'=>'2026ABC12','enrollment_id'=>'9','idpag'=>'99','enrollment_type'=>'I','paid_cents'=>4000,'total_cents'=>10000,'outstanding_cents'=>6000,'payment_method_label'=>'targeta de dèbit o crèdit'];
 $editionRead=['SELECT `ANY`,MES,CURS,ESTAT', [2026,'12','ABC'], [$edition]];
 $studentRead=['SELECT ID,`ANY`,MES,CURS', [9,2026,'12','ABC'], [$row]];
 $db=new Cur010TestPDO([$editionRead,$studentRead]);
@@ -23,7 +23,7 @@ eq($preview['students'][0]['payment_enrollment_id'],'9','payment attribution');
 eq($preview['students'][0]['outstanding_cents'],6000,'authoritative amount');
 eq($preview['tutors'],[],'student preview does not include tutor');
 eq($preview['previous_state'],'PENDENT','real previous state');
-foreach (['enrollment_id'=>'10','idpag'=>'100','edition_id'=>'2026ABC11','operation_id'=>'evt-other','outstanding_cents'=>10001,'paid_cents'=>-1,'total_cents'=>9000] as $field=>$bad) {
+foreach (['enrollment_id'=>'10','idpag'=>'100','enrollment_type'=>'G','edition_id'=>'2026ABC11','operation_id'=>'evt-other','outstanding_cents'=>10001,'paid_cents'=>-1,'total_cents'=>9000] as $field=>$bad) {
     try { $s::build($read,$dates,$mail,array_replace($payment,[$field=>$bad])); throw new RuntimeException('invalid payment accepted'); }
     catch (DomainException $e) { eq($e->getMessage(),'CUR010_PAYMENT_SNAPSHOT_REVIEW','payment binding '.$field); }
 }

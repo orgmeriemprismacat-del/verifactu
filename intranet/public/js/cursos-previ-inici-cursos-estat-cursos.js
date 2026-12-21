@@ -33,7 +33,7 @@
             !edition || !/^[a-f0-9]{64}$/.test(csrf ?? '') || !panel || !message || !body) return;
         const [any,mes] = JSON.parse(edition);
         // Match the exact intersection of the manager and impact reader identity contracts.
-        if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,40}$/.test(code)) {
+        if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,50}$/.test(code)) {
             clearImpact(); panel.hidden = false; message.textContent = 'Identitat d’edició no compatible amb el lector d’impacte.'; return;
         }
         clearImpact();
@@ -96,8 +96,8 @@
                 action.append(button);
             } else {
                 action.textContent = change.from === '0'
-                    ? 'Reactivació: handler pendent'
-                    : 'Canvi acadèmic: integració pendent';
+                    ? 'Reactivació acadèmica: execució bloquejada'
+                    : 'Canvi acadèmic: execució bloquejada';
             }
             tr.append(action); tbody.append(tr);
         }

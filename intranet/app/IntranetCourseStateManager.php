@@ -61,6 +61,20 @@ final class IntranetCourseStateManager
         return new self($web,$delivery,$assertReady,$cancellation);
     }
 
+    /** Compose the exact signed PAY consumer with the existing ordinary owner.
+     * The endpoint owner and actor-bound transport must be supplied by the
+     * authorized composition; no direct HTTP dispatch or credentials here.
+     */
+    public static function withPaymentOwner(PDO $web,object $intranet,object $operator,
+        Closure $readOwner,?Closure $qaTransport=null,?Closure $assertReady=null,
+        ?IntranetCourseCancellationPort $cancellation=null):self
+    {
+        require_once __DIR__.'/Cur010ActivationPaymentAdapter.php';
+        $payment=new Cur010ActivationPaymentAdapter($readOwner);
+        return self::withCommunications($web,$intranet,$operator,
+            $payment->read(...),$payment->resolve(...),$qaTransport,$assertReady,$cancellation);
+    }
+
     private static function fail(string $message, int $code): never
     { throw new RuntimeException($message,$code); }
 
