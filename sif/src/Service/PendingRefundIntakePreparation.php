@@ -51,14 +51,7 @@ final class PendingRefundIntakePreparation
             // Verify its exact current file with the same secure custody reader
             // as other FAC044 evidence, before independent signing. It is not
             // accepted as a final approval or made available to a writer.
-            $bank=AccountingReceiptOwnership::read($s,$w,$lot,$root,$source,
-                static function(PDO $sif,PDO $web,array $scope):bool {
-                    $payment=$scope['uuid_payment']??null;
-                    if (!CourseReceiptOwnershipJournal::uuid($payment)) return false;
-                    $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/accounting-owners');
-                    $record=json_decode(RefundRegistrationEvidenceSource::readPrivateFile($directory.'/'.$payment.'.json',8192),true,8,JSON_THROW_ON_ERROR);
-                    return $record===($scope['accounting_certificate']??null);
-                });
+            $bank=AccountingReceiptOwnership::readPrivateCurrent($s,$w,$lot,$root,$source);
             if ($bank===null) return $redsys($s,$w,$lot,$root,$source);
             if ($bank===[] || !is_string($bank['owner_key']??null) || !is_string($bank['evidence_ref']??null)) return [];
             // FAC044 uses its stricter claim/reference and physical allocation

@@ -155,6 +155,16 @@ final class PendingRefundBankReceiptEvidence
         if (($signed['schema']??null)!==self::SCHEMA
             || !is_string($signed['owner_key']??null) || !is_string($signed['evidence_ref']??null)) return [];
         try {
+            // The new persisted accounting source has a reserved reference
+            // namespace. Every preview/admission must consult that *live*
+            // certificate as well as the existing independent signed pair.
+            // A missing, revoked, changed or expired certificate cannot fall
+            // back to the legacy signed-bank-only proof.
+            if (str_starts_with($signed['evidence_ref'],'accounting-v1:')) {
+                $current=AccountingReceiptOwnership::readPrivateCurrent($sif,$web,$lot,$root,$source);
+                if (!is_array($current) || ($current['owner_key']??null)!==$signed['owner_key']
+                    || ($current['evidence_ref']??null)!==$signed['evidence_ref']) return [];
+            }
             $scope=self::scope($sif,$lot,$root,$source,$signed['owner_key'],$signed['evidence_ref']);
             ksort($signed,SORT_STRING);ksort($scope,SORT_STRING);
             if ($signed!==$scope) return [];

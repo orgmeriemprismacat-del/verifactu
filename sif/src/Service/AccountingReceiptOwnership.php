@@ -75,6 +75,29 @@ final class AccountingReceiptOwnership
             '_private_receipt'=>['certificate_fingerprint'=>$fingerprint,'coverage_fingerprint'=>$digest]];
     }
 
+    /** Private custody for the FAC044 composition. No operator can choose
+     * the directory, owner, or certificate. The independent signed intake
+     * and current Apartats i rols/case grants are still required at admission.
+     */
+    private static function privateRecord(string $payment):string
+    {
+        if (!CourseReceiptOwnershipJournal::uuid($payment)) throw new \DomainException('Invalid payment identity');
+        $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/accounting-owners');
+        $path=$directory.'/'.$payment.'.json';
+        clearstatcache(true,$path);
+        return RefundRegistrationEvidenceSource::readPrivateFile($path,8192);
+    }
+
+    public static function readPrivateCurrent(PDO $sif,PDO $web,string $lot,array $root,array $source):?array
+    {
+        return self::read($sif,$web,$lot,$root,$source,static function(PDO $s,PDO $w,array $scope):bool {
+            try {
+                $record=json_decode(self::privateRecord($scope['uuid_payment']),true,8,JSON_THROW_ON_ERROR);
+                return $record===($scope['accounting_certificate']??null);
+            } catch (\Prisma\Sif\Exception\SifException|\JsonException|\DomainException $e) { return false; }
+        });
+    }
+
     /** Null denotes a different payment rail. A missing or invalid record for
      * an accounting receipt must never fall back to another owner source. */
     public static function read(PDO $sif,PDO $web,string $lot,array $root,array $source,\Closure $current):?array
@@ -86,11 +109,10 @@ final class AccountingReceiptOwnership
         $q->execute([$payment]);$p=$q->fetch(PDO::FETCH_ASSOC);
         if (!$p||$p['UUID_PAYMENT']!==$payment) throw new \DomainException();
         if ($p['METODE']!=='TRANSFERENCIA'&&$p['SOURCE_CHANNEL']!=='MIGRACIO') return null;
-        $file=dirname(__DIR__,2).'/private/accounting-owners/'.$payment.'.json';
-        if (!CourseReceiptOwnershipJournal::uuid($payment)||!is_file($file)||is_link($file)||is_link(dirname($file))) return [];
-        $raw=file_get_contents($file,false,null,0,8193);
-        if (!is_string($raw)||strlen($raw)>8192) return [];
-        $record=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
+        try {
+            $raw=self::privateRecord($payment);
+            $record=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
+        } catch (\Prisma\Sif\Exception\SifException|\JsonException|\DomainException $e) { return []; }
         if (!is_array($record)) return [];
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
         $coverage=self::coverage($p,$repo->findExternalAllocationsForPayment($sif,$payment,true),
@@ -101,8 +123,10 @@ final class AccountingReceiptOwnership
         try {
             if ($current($sif,$web,$scope)!==true) return [];
         } finally { CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web); }
-        if (is_link($file)||file_get_contents($file,false,null,0,8193)!==$raw
-            ||CourseReceiptOwnershipJournal::clock($sif)>=$record['valid_until']) return [];
+        try {
+            if (self::privateRecord($payment)!==$raw
+                ||CourseReceiptOwnershipJournal::clock($sif)>=$record['valid_until']) return [];
+        } catch (\Prisma\Sif\Exception\SifException|\DomainException $e) { return []; }
         return $proof;
     }
 }
