@@ -26,6 +26,47 @@ final class TransitionalCourseChangeEvidenceContext
         return $rows[0]??null;
     }
 
+    /** Bounded keyset discovery for the private evidence worker. Only
+     * persisted, staged, not-yet-attempted ordinary intents qualify. This
+     * listing authorizes nothing; capture() takes the real owner locks and
+     * rereads every row independently, including the original actor/key. */
+    public static function pending(PDO $web,int $after,int $limit):array
+    {
+        if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'||$web->inTransaction()
+            ||$web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+            ||$web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            ||!in_array($web->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
+            ||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
+            ||$after<0||$after>2147483647||$limit<1||$limit>100)
+            throw new \LogicException('Private bounded DEV evidence queue required');
+        $q=$web->prepare("SELECT r.source_id,r.operation_key,r.actor FROM intra_course_change_request_2007 r
+            JOIN intra_course_change_2007 j ON j.source_id=r.source_id
+            WHERE r.source_id>? AND r.sif_attempted_at IS NULL
+              AND j.phase='PAID_DESTINATION_STAGED' AND j.target_id IS NOT NULL
+              AND j.paid_stage IS NOT NULL AND j.actor=r.actor AND j.old_idpag=r.source_idpag
+            ORDER BY r.source_id LIMIT ".$limit);
+        self::check($q!==false&&$q->execute([$after]));
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        $next=$after;$work=[];
+        self::check(count($rows)<=$limit);
+        foreach ($rows as $row) {
+            $id=(int)($row['source_id']??0);
+            self::check($id>$next&&$id<=2147483647&&self::workIdentity($id,$row['operation_key']??null,$row['actor']??null));
+            $work[]=['id'=>$id,'key'=>$row['operation_key'],'actor'=>$row['actor']];
+            $next=$id;
+        }
+        // A later scan starts again at 0 to revisit transient REVIEW after
+        // new evidence arrives. Never mutate the journal just to mark discovery.
+        return ['work'=>$work,'next_after'=>$next,'full_page'=>count($work)===$limit];
+    }
+
+    public static function workIdentity(int $id,mixed $key,mixed $actor):bool
+    {
+        return $id>0&&$id<=2147483647&&is_string($key)&&preg_match('/^cc2007:[a-f0-9]{48}$/D',$key)===1
+            &&is_string($actor)&&trim($actor)===$actor&&$actor!==''&&strlen($actor)<=120
+            &&preg_match('/[\x00-\x1f\x7f]/',$actor)===0;
+    }
+
     /** Recompute the same canonical command digest before collecting any
      * evidence. It is an intent, not an independent authorization. */
     public static function intent(array $request,int $origin,string $key,string $actor):array

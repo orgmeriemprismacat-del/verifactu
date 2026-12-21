@@ -121,7 +121,7 @@ i els contractes propietaris del 19/12.
   rebut físic únic i `CourseTermsFundEvidence::verifiedReceiptReader` per
   validar la cobertura, l'atribució, el certificat i l'amo econòmic REAL
   del rebut original amb l'IDPAG original. El lector revalida el moviment
-  de destí existent i la seva pròpia cobertura fiscal; no substitueix
+  de destí existent i el seu propi àmbit fiscal registrat; no substitueix
   la factura del rebut original per la de l'últim curs. En una cadena
   A → B → C, la prova signada de B o C vincula el seu lot i residual
   actuals a l'arrel A. Una signatura antiga sobre un altre lot, residual,
@@ -154,3 +154,29 @@ fiscal multifactura, rebuts històrics sense prova canònica i productor
 CUR010. No es canvia la regla curs-primer: el que queda per cobrar
 inclou les despeses acumulades; no s'inventa la seva imputació fiscal
 o emissió. PENDENT VALIDACIÓ FISCAL en els supòsits previs.
+
+### Entrada de treball automàtic de les evidències internes (DEV)
+
+**IMPLEMENTAT en candidata:** el productor privat original afegeix
+`php sif/scripts/course-change-original-evidence.php generate-pending LIMIT [AFTER]`.
+Descobreix una pàgina de fins a 100 sol·licituds pagades amb destí
+preparat i sense intent irreversible a la taula real WEB, i fa servir
+l'actor i la clau ORIGINALS del diari (no un actor de sistema inventat).
+Es valida i processa cada intent amb connexions noves, i es repeteix la
+captura sota locks després de la signatura independent, abans de publicar.
+Si la prova varia, l'emissor la rebutja; no altera el diari.
+El resultat només conté comptadors, `next_after` i `full_page`. Una pàgina
+amb REVIEW retorna codi 2; seguir el cursor fins al final i tornar a
+començar des de 0 en una invocació posterior per revisitar casos pendents.
+No es reintenta cap operació monetària, no s'aproven rebuts sense prova
+ni es generen signatures locals. Un intent publicat conserva el digest
+d'autorització original; el publisher existent només permet renovació
+de termini o replay idèntic.
+
+Aquesta és l'entrada programable **no activada**; cal que el productor
+d'autoritats real estigui provisionat. No s'ha instal·lat cap cron,
+no s'ha executat el CLI contra una BD ni se li han donat claus/credencials.
+L'evidència INTRA de preparació anterior al staged, l'aprovació independent
+d'operacions ja intentades i les autoritats d'entorn continuen pendents
+de composició. No es confon descobrir un pendent amb executar-lo.
+Prova PHP d'identitat del worker ampliada (NV per absència de PHP CLI).

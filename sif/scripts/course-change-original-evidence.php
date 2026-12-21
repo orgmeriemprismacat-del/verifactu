@@ -9,6 +9,50 @@ use Prisma\Sif\Database\ConnectionFactory;
 // Private CLI only. Two independent public keys; no signing or DB writes.
 if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development') {http_response_code(404);exit(1);}
 require_once dirname(__DIR__).'/src/autoload.php';
+/** Capture with disposable connections; never keep DB locks while the
+ * configured independent authorities sign. */
+function uc071Capture(array $config,int $id,string $key,string $actor):array
+{
+    return Context::capture(ConnectionFactory::make($config),ConnectionFactory::makeLegacy($config),$id,$key,$actor);
+}
+
+function uc071Producer():Closure
+{
+    $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__).'/private/config');
+    $path=$directory.'/course-change-evidence-producer.php';
+    if (!is_file($path)||is_link($path)||(fileperms($path)&0022)!==0||is_writable($directory)||is_writable($path))
+        throw new RuntimeException('Independent producer not provisioned');
+    $produce=(static fn(string $p)=>require $p)($path);
+    if (!$produce instanceof Closure) throw new DomainException('Invalid independent producer');
+    return $produce;
+}
+
+/** All invocation modes share the same exact capture, signer verification
+ * and immutable publisher. A source change while the services are signing
+ * must not publish the stale candidate. The executor still repeats all
+ * checks under its own transactions. */
+function uc071Generate(array $config,Closure $produce,int $id,string $key,string $actor):string
+{
+    $packet=uc071Capture($config,$id,$key,$actor);
+    if ($packet['status']!=='INDEPENDENT_APPROVAL_REQUIRED'||$packet['preparation_phase']!=='PAID_DESTINATION_STAGED'
+        ||($packet['origin']['payment_cents']??0)<=0) throw new DomainException('Evidence not ready');
+    $record=$produce($packet);
+    if (!is_array($record)||count($record)!==3||!is_string($record['json']??null)
+        ||!is_string($record['commercial']??null)||!is_string($record['ownership']??null))
+        throw new DomainException('Invalid signed result');
+    $one=getenv('SIF_DEV_COURSE_CHANGE_COMMERCIAL_PUBLIC_KEY');
+    $two=getenv('SIF_DEV_COURSE_CHANGE_OWNERSHIP_PUBLIC_KEY');
+    if (!is_string($one)||!is_string($two)) throw new DomainException('Missing independent keys');
+    $a=Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+    Context::assertSignedCandidate($packet,$a);
+    $fresh=uc071Capture($config,$id,$key,$actor);
+    Context::assertSignedCandidate($fresh,$a);
+    if (Prisma\Sif\Service\TransitionalCourseChangeEventBinding::digest($fresh)!==
+        Prisma\Sif\Service\TransitionalCourseChangeEventBinding::digest($packet))
+        throw new DomainException('Evidence changed during independent signing');
+    return Approval::publish($key,$actor,$record);
+}
+
 try {
     if ($argc===2&&$argv[1]==='publish') {
         $raw=stream_get_contents(STDIN,2100001);
@@ -20,43 +64,41 @@ try {
         $digest=Approval::publish($packet['operation_key'],$packet['actor'],$packet['record']);
         fwrite(STDOUT,"PUBLISHED ".$digest.PHP_EOL);
     } elseif ($argc===5&&in_array($argv[1],['context','generate'],true)) {
-        // Private DEV job, never an HTTP callback or a browser DTO. The
-        // existing provider config must hold the real independent authorities.
-        if (!preg_match('/^[1-9][0-9]{0,9}$/D',$argv[2])||(int)$argv[2]>2147483647
-            ||!preg_match('/^cc2007:[a-f0-9]{48}$/D',$argv[3])||trim($argv[4])===''||strlen($argv[4])>120)
-            throw new DomainException('Invalid scope');
+        if (!preg_match('/^[1-9][0-9]{0,9}$/D',$argv[2])
+            ||!Context::workIdentity((int)$argv[2],$argv[3],$argv[4])) throw new DomainException('Invalid scope');
         $config=require dirname(__DIR__).'/config/sif.php';
-        $sif=ConnectionFactory::make($config);
-        $web=ConnectionFactory::makeLegacy($config);
-        $packet=Context::capture($sif,$web,(int)$argv[2],$argv[3],$argv[4]);
-        // Release all DB locks before invoking an independent signer; the
-        // original executor repeats all checks under its own transactions.
-        unset($sif,$web);
         if ($argv[1]==='context') {
+            $packet=uc071Capture($config,(int)$argv[2],$argv[3],$argv[4]);
             fwrite(STDOUT,json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).PHP_EOL);
         } else {
-            if ($packet['status']!=='INDEPENDENT_APPROVAL_REQUIRED'||$packet['preparation_phase']!=='PAID_DESTINATION_STAGED'
-                ||($packet['origin']['payment_cents']??0)<=0) throw new DomainException('Evidence not ready');
-            $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__).'/private/config');
-            $path=$directory.'/course-change-evidence-producer.php';
-            if (!is_file($path)||is_link($path)||(fileperms($path)&0022)!==0||is_writable($directory)||is_writable($path))
-                throw new RuntimeException('Independent producer not provisioned');
-            $produce=(static fn(string $p)=>require $p)($path);
-            if (!$produce instanceof Closure) throw new DomainException('Invalid independent producer');
-            // No local private keys, no automatic approval booleans. This
-            // callback returns both EXISTING independent authority signatures.
-            $record=$produce($packet);
-            if (!is_array($record)||count($record)!==3||!is_string($record['json']??null)
-                ||!is_string($record['commercial']??null)||!is_string($record['ownership']??null))
-                throw new DomainException('Invalid signed result');
-            $one=getenv('SIF_DEV_COURSE_CHANGE_COMMERCIAL_PUBLIC_KEY');
-            $two=getenv('SIF_DEV_COURSE_CHANGE_OWNERSHIP_PUBLIC_KEY');
-            if (!is_string($one)||!is_string($two)) throw new DomainException('Missing independent keys');
-            $a=Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$argv[3],$argv[4],time());
-            Context::assertSignedCandidate($packet,$a);
-            $digest=Approval::publish($argv[3],$argv[4],$record);
+            $digest=uc071Generate($config,uc071Producer(),(int)$argv[2],$argv[3],$argv[4]);
             fwrite(STDOUT,"PUBLISHED ".$digest.PHP_EOL);
         }
+    } elseif (in_array($argc,[3,4],true)&&$argv[1]==='generate-pending') {
+        // Private scheduler entry, NOT a new economic worker or a public
+        // list. One bounded page per invocation; continue with next_after,
+        // then rescan from zero on a later schedule to retry transient REVIEW.
+        if (!preg_match('/^[1-9][0-9]{0,2}$/D',$argv[2])
+            ||(int)$argv[2]>100||($argc===4&&!preg_match('/^(0|[1-9][0-9]{0,9})$/D',$argv[3]))
+            ||(int)($argv[3]??0)>2147483647) throw new DomainException('Invalid page');
+        $config=require dirname(__DIR__).'/config/sif.php';
+        $produce=uc071Producer();
+        $page=Context::pending(ConnectionFactory::makeLegacy($config),(int)($argv[3]??0),(int)$argv[2]);
+        $published=0;$review=0;
+        foreach ($page['work'] as $work) {
+            try {
+                uc071Generate($config,$produce,$work['id'],$work['key'],$work['actor']);
+                ++$published;
+            } catch (Throwable $e) {
+                // A failed task retains its original key and intent. Every
+                // subsequent task gets fresh DB sessions; never retry a
+                // monetary attempt or disclose evidence in worker logs.
+                ++$review;
+            }
+        }
+        fwrite(STDOUT,json_encode(['selected'=>count($page['work']),'published'=>$published,'review'=>$review,
+            'next_after'=>$page['next_after'],'full_page'=>$page['full_page']],JSON_THROW_ON_ERROR).PHP_EOL);
+        if ($review>0) exit(2);
     } elseif ($argc===3&&$argv[1]==='withdraw') {
         Approval::withdraw($argv[2]);
         fwrite(STDOUT,"WITHDRAWN".PHP_EOL);

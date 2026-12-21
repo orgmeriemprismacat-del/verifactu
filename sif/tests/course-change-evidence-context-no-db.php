@@ -36,5 +36,12 @@ foreach ([0,3500,7000] as $paid) foreach ([3000,6000,8000] as $price) {
     $reject(fn()=>Context::intent(array_replace($r,['reviewed_amounts'=>json_encode($bad)]),$id,$key,$actor));
     $reject(fn()=>Context::intent($r,$id,$key,'another'));
 }
+// Scheduler accepts only complete original journal identities.
+$check(Context::workIdentity($id,$key,$actor));
+foreach ([
+    [0,$key,$actor], [2147483648,$key,$actor], [$id,'new-key',$actor], [$id,$key,''],
+    [$id,$key,' '.$actor], [$id,$key,"secretaria\n"], [$id,$key,str_repeat('x',121)],
+    [$id,null,$actor], [$id,$key,42]
+] as [$badId,$badKey,$badActor]) $check(!Context::workIdentity($badId,$badKey,$badActor));
 $reject(fn()=>Context::assertSignedCandidate(['schema'=>'UC071_EVIDENCE_CONTEXT_V1','status'=>'REVIEW'],[]));
 echo "PASS $n UC071 evidence context assertions\n";
