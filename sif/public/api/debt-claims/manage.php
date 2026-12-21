@@ -139,6 +139,11 @@ try {
         return;
     }
 
+    if ($action === 'view_final_history') {
+        JsonResponse::send($service->viewFinalHistory($actor, $payload));
+        return;
+    }
+
     if ($action === 'view_open') {
         JsonResponse::send($service->viewOpen($actor, $payload));
         return;

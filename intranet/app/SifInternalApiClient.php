@@ -1092,6 +1092,18 @@ class SifInternalApiClient
         );
     }
 
+    /** FAC-027: no browser-selected stage, endpoint, actor or financial data. */
+    public function viewFinalDebtClaimHistory(string $actorId, array $roles, int $id): array
+    {
+        if ($id < 1) throw new InvalidArgumentException('Invalid inscription', 422);
+        $path = '/api/debt-claims/manage.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action'=>'view_final_history','source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,
+        ]);
+    }
+
     /** UC-075 uses the existing HMAC transport and a dedicated fiscal path. */
     public function manageFiscalRecordCorrection(string $actorId, array $roles, array $payload): array
     {

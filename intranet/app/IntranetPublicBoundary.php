@@ -87,6 +87,10 @@ final class IntranetPublicBoundary
                 $allowed[] = '/cursos/ultimes-tasques/fer-informes-educacio';
                 $allowed[] = '/cursos/ultimes-tasques/fer-informes-educacio/';
                 break;
+            case 'facturacio-reclamacio-final.php':
+                $allowed[] = '/facturacio/reclamacio-final';
+                $allowed[] = '/facturacio/reclamacio-final/';
+                break;
             case 'facturacio-sif-bloquejar-enllac.php':
                 // Same protected gateway for the clean menu URL. Never grant roles by a URL alias.
                 $allowed[] = self::PREFIX . 'facturacio/gestio-pagaments/anullar-enllac-pagament';

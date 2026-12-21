@@ -1,0 +1,35 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../app/FinalDebtClaimReview.php';
+function check(bool $valid,string $label): void {if(!$valid) throw new RuntimeException($label);echo "PASS $label\n";}
+$row=['ID'=>15,'ANY'=>2026,'MES'=>'01','CURS'=>'C01','NOM'=>'<Nom>','COGNOMS'=>'Prova','A_PAGAR'=>'100.00',
+    'PAGAMENT'=>'20.30','TIPUS_INSC'=>'I','ENTITAT'=>null,'IDPAG'=>99,'CERTIFICAT'=>'no aprovat','GENERAT'=>0,
+    'reclamat'=>'1a reclamació','data_reclamacio'=>'2026-02-01','pag_observacions'=>'','STATE'=>'1','FRACCIONAT'=>0,'FRACCIO'=>0,
+    'DATAF'=>'2026-02-01','NOM_CURS'=>'Curs','HORES'=>50,'MEMBERS'=>1,'MOTIU_BAIXA'=>null,'DATA_BAIXA'=>null];
+$p=FinalDebtClaimReader::project($row);
+check($p['pending']===7970 && $p['paid']===2030,'cents and partial payment');
+check($p['legacy_plan']['target']==='X'&&$p['legacy_plan']['withdraw_campus'],'original no approved independent');
+check(in_array('PARTIAL_PAYMENT',$p['issues'],true)&&in_array('EXTENSION_UNVERIFIED',$p['issues'],true),'partial and extension barriers');
+$a=array_replace($row,['CERTIFICAT'=>'aprovat','TIPUS_INSC'=>'G','MEMBERS'=>2]);
+$p2=FinalDebtClaimReader::project($a);
+check($p2['legacy_plan']['target']==='M'&&!$p2['legacy_plan']['withdraw_campus']&&$p2['legacy_plan']['recipient']==='GROUP_RESPONSIBLE','approved group legacy plan');
+$p3=FinalDebtClaimReader::project(array_replace($row,['ENTITAT'=>'X','CERTIFICAT'=>'aprovat','GENERAT'=>1]));
+check($p3['entity']&&!$p3['legacy_plan']['withdraw_campus']&&in_array('CERTIFICATE_GENERATED',$p3['issues'],true),'entity and certificate');
+check(FinalDebtClaimReader::project(array_replace($row,['CERTIFICAT'=>'']))['legacy_plan']['target']===null,'unknown result never treated as approved');
+check(FinalDebtClaimReader::cents('0.009')===null&&FinalDebtClaimReader::cents('1.0000')===100,'strict decimal');
+check(!FinalDebtClaimReader::reviewable(array_replace($row,['DATAF'=>FinalDebtClaimReader::today()])),'not eligible before +8 days');
+check(!FinalDebtClaimReader::reviewable(array_replace($row,['PAGAMENT'=>'100.00'])),'paid enrollment excluded');
+$history=static fn($id)=>['_http_status'=>200,'ok'=>true,'source_id'=>(string)$id,'history'=>[['UUID_EVENT'=>'e','STATE'=>'OPEN','EVENT_RESULT'=>'APPLIED','DELIVERY_STATUS'=>'SENT']]];
+$economics=static fn($id)=>['_http_status'=>200,'ok'=>true,'read_only'=>true,'projection'=>'FULL','person'=>['anchor_enrollment_id'=>$id],
+    'pending_review'=>['ledger_integrity'=>[]],'fund_balances'=>[['id_insc'=>$id,'available_amount'=>'10.00','integrity_status'=>'OK']]];
+$r=FinalDebtClaimReview::inspect($row,$p['fingerprint'],$history,$economics);
+check($r['can_execute']===false&&$r['mutation_attempted']===false&&$r['economic']['available_funds']===1000,'read only and funds not treated as paid');
+check(in_array('SIF_APPLIED_WEB_ACTIVE',$r['reasons'],true),'divergence WEB SIF');
+try {FinalDebtClaimReview::inspect($row,str_repeat('0',64),static fn()=>throw new LogicException('called'),static fn()=>throw new LogicException('called'));throw new LogicException('should reject');}
+catch(RuntimeException $e){check($e->getCode()===409,'stale fingerprint blocks remote calls');}
+$r=FinalDebtClaimReview::inspect($row,$p['fingerprint'],static fn()=>['_http_status'=>503],static fn()=>['_http_status'=>503]);
+check($r['journal']===null&&$r['economic']===null&&$r['can_execute']===false&&in_array('UC012_UNAVAILABLE',$r['reasons'],true),'503 is unavailable not no history');
+$closed=array_replace($row,['STATE'=>'X','MOTIU_BAIXA'=>'Baixa no aprovat i no pagat']);
+check(FinalDebtClaimReader::reviewable($closed),'historical legacy trace accessible');
+$r=FinalDebtClaimReview::inspect($closed,FinalDebtClaimReader::project($closed)['fingerprint'],static fn($id)=>['_http_status'=>200,'ok'=>true,'source_id'=>(string)$id,'history'=>[]],$economics);
+check(in_array('WEB_CLOSED_WITHOUT_FINAL_EVENT',$r['reasons'],true),'closed WEB without FINAL event requires review');

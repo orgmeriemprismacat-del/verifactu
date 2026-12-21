@@ -848,6 +848,19 @@ final class DebtClaimLifecycleService
         }
     }
 
+    /** FINAL reconciliation is read-only and uses the same UC012 role policy. */
+    public function viewFinalHistory(array $actor, array $input): array
+    {
+        $this->assertManageRole($actor);
+        if (($input['source_type'] ?? null) !== 'LEGACY_INSCRIPTION'
+            || !is_string($input['source_id'] ?? null)
+            || preg_match('/^[1-9][0-9]*$/D', $input['source_id']) !== 1
+            || ($id = filter_var($input['source_id'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]])) === false) {
+            throw SifException::validation('Invalid final claim source');
+        }
+        return FinalDebtClaimHistory::read($this->db, $id);
+    }
+
     public function viewOpen(array $actor, array $input): array
     {
         $this->assertManageRole($actor);

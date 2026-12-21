@@ -1,8 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const contract = require('../js/uc012-claim-http-contract.js');
-const batches = require('../js/uc012-claim-batch-result.js');
+const contract = require('../public/js/uc012-claim-http-contract.js');
+const batches = require('../public/js/uc012-claim-batch-result.js');
 const U = {
     case: '00000001-0000-4000-8000-000000000001',
     event: '00000002-0000-4000-8000-000000000002',
