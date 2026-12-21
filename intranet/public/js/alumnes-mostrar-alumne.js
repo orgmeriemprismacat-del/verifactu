@@ -1369,7 +1369,12 @@
                         if (draft) payload.draft = draft;
                         academicDetailRequest = read(draft ? 'course_change_preview' : 'course_change_target', payload);
                         return academicDetailRequest;
-                    }, function (node, source) { showSource($(node), source); });
+                    }, function (node, source) { showSource($(node), source); }, function(action,payload) {
+                        return write('course_change_command',{id:id,dni:dni,action:action,payload:payload});
+                    }, function() {
+                        window.bootstrap.Modal.getOrCreateInstance($modal[0]).hide();
+                        showStudent(dni,undefined,'Canvi de curs completat.');
+                    });
                     return;
                 }
                 // Do not fall back to the old client-side financial estimate.

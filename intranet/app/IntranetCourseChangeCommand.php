@@ -1,0 +1,565 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__.'/LegacyConnexioWeb.php';
+require_once __DIR__.'/IntranetStudentConsultationAccess.php';
+require_once __DIR__.'/IntranetCourseChangeReview.php';
+require_once __DIR__.'/IntranetPaidCourseChangePreparation.php';
+require_once __DIR__.'/IntranetCourseChangePreparationEvidence.php';
+require_once __DIR__.'/IntranetCourseChangeUnpaidCompletion.php';
+require_once __DIR__.'/IntranetCourseChangeUnpaidNoticeRuntime.php';
+require_once __DIR__.'/IntranetCourseChangeNoticeData.php';
+require_once __DIR__.'/IntranetCourseChangeSmtp.php';
+require_once __DIR__.'/IntranetCourseChangePaidTerminal.php';
+
+/** #2007 operator intent, not an authorization to move money. The private
+ * runtime must supply actual independent approvals and durable channel fences.
+ * No lock or consent from the browser is accepted as economic evidence. */
+final class IntranetCourseChangeCommand
+{
+    private const TABLE='intra_course_change_request_2007';
+    private const AMOUNTS=['price','fee','paid','due','refund','treatment','destination_paid',
+        'reserved_at_origin','kept_at_destination','pending','excess','adjustment'];
+
+    public static function enabled():bool
+    {
+        return getenv('SIF_ENV')==='development'&&getenv('INTRA_COURSE_CHANGE_2007_DEV')==='1';
+    }
+
+    private static function check(bool $ok,string $message='Cal revisar la sol·licitud de canvi.'):void
+    {
+        if (!$ok) throw new RuntimeException($message,409);
+    }
+
+    private static function connect():LegacyConnexioWeb
+    {
+        mysqli_report(MYSQLI_REPORT_ERROR|MYSQLI_REPORT_STRICT);
+        $web=new LegacyConnexioWeb();
+        if ($web->nomBD!=='web_dev') throw new LogicException('WEB DEV required');
+        $web->connectarBD();
+        try {
+            $db=$web->connexio;$db->set_charset('utf8mb4');
+            $schema=self::one($db,"SELECT COUNT(*) AS n FROM information_schema.tables
+                WHERE table_schema=DATABASE() AND DATABASE()='web_dev' AND ENGINE='InnoDB'
+                AND table_name IN ('inscripcions','intra_course_change_2007','intra_course_change_request_2007',
+                    'intra_course_cancellation_2008')",[]);
+            self::check((int)($schema['n']??0)===4,'Diari del canvi no disponible.');
+            $strict=self::one($db,"SELECT (FIND_IN_SET('STRICT_ALL_TABLES',@@SESSION.sql_mode)
+                OR FIND_IN_SET('STRICT_TRANS_TABLES',@@SESSION.sql_mode)) AS ok",[]);
+            self::check((int)($strict['ok']??0)===1);
+            return $web;
+        } catch (Throwable $e) { $web->desconectarBD();throw $e; }
+    }
+
+    private static function one(mysqli $db,string $sql,array $args):?array
+    {
+        $rows=$db->execute_query($sql,$args)->fetch_all(MYSQLI_ASSOC);
+        self::check(count($rows)<=1);
+        return $rows[0]??null;
+    }
+
+    private static function source(mysqli $db,int $id,string $dni,bool $lock=false):array
+    {
+        $r=self::one($db,'SELECT ID,IDPAG,DNI,`INSC CURS` AS state FROM inscripcions
+            WHERE ID=? AND BINARY DNI=BINARY ?'.($lock?' FOR UPDATE':''),[$id,$dni]);
+        self::check($r!==null&&$r['DNI']===$dni&&(int)$r['IDPAG']>0);
+        return $r;
+    }
+
+    public static function input(array $payload):array
+    {
+        self::check(count($payload)===2&&is_array($payload['target']??null)&&is_array($payload['draft']??null));
+        $t=$payload['target'];$d=$payload['draft'];unset($d['consent']);
+        self::check(count($t)===3&&isset($t['year'],$t['month'],$t['course'])
+            &&(is_int($t['year'])||is_string($t['year']))&&preg_match('/^[0-9]{4}$/D',(string)$t['year'])===1
+            &&is_string($t['month'])&&is_string($t['course'])
+            &&trim($t['month'])===$t['month']&&trim($t['course'])===$t['course']
+            &&$t['month']!==''&&strlen($t['month'])<=32&&$t['course']!==''&&strlen($t['course'])<=64
+            &&!preg_match('/[\x00-\x1f\x7f]/',$t['month'].$t['course']));
+        self::check(is_string($d['version']??null)&&preg_match('/^[a-f0-9]{64}$/D',$d['version'])===1);
+        $fields=['version','kind','reason','notes','skip','price','fee','why','choice','partial','expected','paid'];
+        self::check(count($d)===count($fields)&&!array_diff($fields,array_keys($d)));
+        foreach (['reason'=>500,'notes'=>1500,'why'=>180] as $k=>$max) {
+            self::check(is_string($d[$k])&&mb_strlen($d[$k],'UTF-8')<=$max
+                &&!preg_match('/[<>\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\[SIF_/i',$d[$k]));
+        }
+        self::check(trim($d['reason'])!==''&&!preg_match('/[\x00-\x1f\x7f]/',$d['reason'])&&is_int($d['kind'])&&$d['kind']>=0&&$d['kind']<=4
+            &&is_bool($d['skip'])&&is_string($d['choice'])&&is_array($d['expected'])
+            &&array_is_list($d['expected'])&&count($d['expected'])===3);
+        foreach ([$d['price'],$d['fee'],$d['partial'],$d['paid'],...$d['expected']] as $v)
+            self::check(is_int($v)&&$v>=0&&$v<=9999999999);
+        ksort($d,SORT_STRING);
+        return ['target'=>['year'=>(int)$t['year'],'month'=>$t['month'],'course'=>$t['course']],'draft'=>$d];
+    }
+
+    public static function hash(array $input,string $actor,int $id,int $idpag):string
+    {
+        return hash('sha256',json_encode(['UC071_REQUEST_V1',$actor,$id,$idpag,self::input($input)],
+            JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+    }
+
+    /** Store the new fee separately from its verified carried component.
+     * Preserve the old twelve-field contract byte-for-byte for zero fees. */
+    public static function recordAmounts(array $a):array
+    {
+        $base=array_intersect_key($a,array_flip(self::AMOUNTS));
+        self::check(count($base)===count(self::AMOUNTS)&&is_int($base['fee'])&&$base['fee']>=0);
+        if ($base['fee']!==0) {
+            require_once __DIR__.'/IntranetCourseChangeFeeHistory.php';
+            self::check(is_int($a['fee_prior']??null)&&is_int($a['fee_increment']??null));
+            $parts=IntranetCourseChangeFeeHistory::breakdown($a['fee_prior'],$a['fee_increment']);
+            self::check($parts['fee']===$base['fee']);
+            $base+=array_intersect_key($parts,array_flip(['fee_prior','fee_increment']));
+        } else {
+            self::check(!array_key_exists('fee_prior',$a)&&!array_key_exists('fee_increment',$a));
+        }
+        return $base;
+    }
+
+    private static function existing(mysqli $db,int $id,bool $lock=false):?array
+    {
+        return self::one($db,'SELECT * FROM '.self::TABLE.' WHERE source_id=?'.($lock?' FOR UPDATE':''),[$id]);
+    }
+
+    private static function publicState(mysqli $db,array $source,?array $request,string $actor):array
+    {
+        if ($request===null) return ['enabled'=>true,'status'=>'NONE','can_resume'=>false];
+        self::check((int)$request['source_id']===(int)$source['ID']&&(int)$request['source_idpag']===(int)$source['IDPAG']);
+        $job=self::one($db,'SELECT phase,target_id,actor,old_idpag,new_idpag,paid_preparation,paid_stage,paid_academic,paid_moodle,paid_notice_ack,request_hash,unpaid_notice_ack FROM intra_course_change_2007 WHERE source_id=?',
+            [(int)$source['ID']]);
+        $phase='AWAITING_EVIDENCE';$target=null;$terminalReview=false;$manualFiscal=false;
+        if ($job===null&&(!in_array($source['state'],['0','1'],true)||IntranetCourseChangeProgress::cancellation($db,(int)$source['ID'])!==null))
+            $phase='REVIEW';
+        if ($job!==null) {
+            self::check($job['actor']===$request['actor']&&(int)$job['old_idpag']===(int)$request['source_idpag']);
+            if ($job['paid_preparation']!==null) {
+                $prep=json_decode((string)$job['paid_preparation'],true,16,JSON_THROW_ON_ERROR);
+                self::check(($prep['scope']['operation_key']??null)===$request['operation_key']);
+                $phase=$job['phase'];
+                // Staging is not fiscal completion. Do not expose private
+                // document identifiers, signatures or fiscal snapshots.
+                $manualFiscal=$phase==='PAID_DESTINATION_STAGED'
+                    &&($prep['scope']['fiscal_plan']??null)==='MANUAL_REPLACEMENT'
+                    &&array_key_exists('sif_attempted_at',$request)&&$request['sif_attempted_at']===null;
+                if ($phase==='COMPLETE') {
+                    $terminalReview=true;
+                    // A legacy COMPLETE label alone is not terminal evidence.
+                    $phase='REVIEW';
+                    if ($job['paid_notice_ack']!==null) {
+                        $ack=json_decode((string)$job['paid_notice_ack'],true,16,JSON_THROW_ON_ERROR);
+                        if (is_array($ack)&&is_string($ack['event']??null)) {
+                            $receipt=self::one($db,'SELECT event_id,scope_sha256,manifest,revision,progress
+                                FROM intra_course_change_notice_2007 WHERE event_id=?',[$ack['event']]);
+                            if ($receipt!==null&&IntranetCourseChangePaidTerminal::verified($request,$job,$ack,$receipt))
+                                $phase='COMPLETE';
+                        }
+                    }
+                }
+            } else {
+                $stored=self::input(json_decode($request['reviewed_input'],true,16,JSON_THROW_ON_ERROR));
+                $d=$stored['draft'];$t=$stored['target'];ksort($t);
+                $expected=hash('sha256',json_encode([$request['actor'],(int)$request['source_id'],$source['DNI'],
+                    $t,$d['kind'],$d['reason'],$d['notes']],JSON_THROW_ON_ERROR));
+                self::check(hash_equals($expected,$job['request_hash']));
+                // Older unpaid executor does not acknowledge communication. Never
+                // present that checkpoint as a fully completed new request.
+                $phase=in_array($job['phase'],['COMPLETE','UNPAID_MOODLE_ACKNOWLEDGED'],true)?'UNPAID_NOTICE_PENDING':$job['phase'];
+                if ($job['phase']==='COMPLETE'&&$job['unpaid_notice_ack']!==null) {
+                    $ack=json_decode($job['unpaid_notice_ack'],true,16,JSON_THROW_ON_ERROR);
+                    $event=IntranetCourseChangeUnpaidCompletion::event($request['operation_key']);
+                    $receipt=self::one($db,'SELECT event_id,scope_sha256,manifest,revision,progress
+                        FROM intra_course_change_notice_2007 WHERE event_id=?',[$event]);
+                    self::check(is_array($ack)&&($ack['event']??null)===$event&&$receipt!==null
+                        &&IntranetCourseChangeUnpaidCompletion::terminalProof($ack,$receipt));
+                    $phase='COMPLETE';
+                }
+            }
+            $target=$job['target_id']===null?null:(int)$job['target_id'];
+            if ($target!==null) {
+                $destination=self::one($db,'SELECT ID,IDPAG,DNI FROM inscripcions WHERE ID=?',[$target]);
+                self::check($destination!==null&&$destination['DNI']===$source['DNI']
+                    &&(int)$destination['IDPAG']===(int)$job['new_idpag']
+                    &&$target!==(int)$source['ID']);
+                if ($job['paid_preparation']!==null) self::check($job['paid_stage']!==null);
+            }
+            if (in_array($job['phase'],['MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true))
+                self::check($source['state']==='C');
+        }
+        $result=null;
+        if ($phase==='COMPLETE'&&$target!==null) {
+            // One statement reads both current WEB projections. Do not reuse
+            // the modal's pre-confirmation amounts, and do not infer a refund
+            // or fresh payment from the original reviewed commercial estimate.
+            $current=self::one($db,'SELECT o.ID AS origin_id,o.IDPAG AS origin_idpag,
+                    o.PAGAMENT AS origin_paid,o.`INSC CURS` AS origin_state,
+                    d.ID AS destination_id,d.IDPAG AS destination_idpag,d.A_PAGAR AS destination_price,
+                    d.PAGAMENT AS destination_paid,d.`INSC CURS` AS destination_state,
+                    d.ANY AS destination_year,d.MES AS destination_month,d.CURS AS destination_course
+                FROM inscripcions o JOIN inscripcions d ON d.ID=? AND BINARY d.DNI=BINARY o.DNI
+                WHERE o.ID=? AND BINARY o.DNI=BINARY ?',[$target,(int)$source['ID'],$source['DNI']]);
+            if ($current!==null) {
+                $result=self::completionProjection($current,(int)$source['ID'],
+                    (int)$request['source_idpag'],$target,(int)$job['new_idpag']);
+                if ($result!==null&&$job['paid_preparation']!==null) {
+                    $stored=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
+                    self::check(is_array($prep['scope']??null)&&hash_equals($job['request_hash'],
+                        IntranetPaidCourseChangePreparation::digest($prep['scope'])));
+                    $result+=self::completionFees($result,$stored,$prep['scope']);
+                }
+            }
+        }
+        return ['enabled'=>true,'status'=>$phase,'can_resume'=>$request['actor']===$actor&&$phase!=='COMPLETE'&&!$terminalReview,
+            'target_id'=>$target,'result'=>$result,'manual_fiscal_review'=>$manualFiscal];
+    }
+
+    /** Current WEB amounts are informational, after terminal proof only.
+     * Later payments/returns remain visible without altering the immutable
+     * historical change. No available credit or refund status is inferred. */
+    public static function completionProjection(array $r,int $origin,int $from,int $destination,int $to):?array
+    {
+        if ($origin<1||$destination<1||$origin===$destination||$from<1||$to<1||$from===$to
+            ||(string)($r['origin_id']??'')!==(string)$origin||(string)($r['origin_idpag']??'')!==(string)$from
+            ||(string)($r['destination_id']??'')!==(string)$destination||(string)($r['destination_idpag']??'')!==(string)$to
+            ||($r['origin_state']??null)!=='C'||!is_string($r['destination_state']??null)
+            ||!preg_match('/^[01MCX]$/D',$r['destination_state'])
+            ||!preg_match('/^[0-9]{4}$/D',(string)($r['destination_year']??''))
+            ||!is_string($r['destination_month']??null)||!is_string($r['destination_course']??null)
+            ||$r['destination_month']===''||$r['destination_course']==='') return null;
+        $amount=[];
+        foreach (['origin_paid','destination_price','destination_paid'] as $k) {
+            if ((!is_string($r[$k]??null)&&!is_int($r[$k]??null))
+                ||!preg_match('/^(0|[1-9][0-9]{0,9})(?:\.([0-9]{1,2}))?$/D',(string)$r[$k],$m)) return null;
+            $amount[$k]=(int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
+        }
+        return ['origin_id'=>$origin,'origin_paid_cents'=>$amount['origin_paid'],
+            'destination_id'=>$destination,'destination_year'=>(int)$r['destination_year'],
+            'destination_month'=>$r['destination_month'],'destination_course'=>$r['destination_course'],
+            'destination_state'=>$r['destination_state'],'destination_price_cents'=>$amount['destination_price'],
+            'destination_paid_cents'=>$amount['destination_paid'],
+            'destination_pending_cents'=>max(0,$amount['destination_price']-$amount['destination_paid']),
+            'destination_excess_cents'=>max(0,$amount['destination_paid']-$amount['destination_price'])];
+    }
+
+    /** Only after terminal evidence: the independent preparation recorded
+     * the same fee components as the immutable operator intent. If a later
+     * WEB price differs, leave today's total as-is rather than relabel it. */
+    public static function completionFees(array $result,array $reviewed,array $scope):array
+    {
+        $fee=$reviewed['fee']??0;
+        if ($fee===0) return [];
+        $a=self::recordAmounts($reviewed);
+        self::check(($scope['fee_prior_cents']??null)===$a['fee_prior']
+            &&($scope['fee_increment_cents']??null)===$a['fee_increment']
+            &&($scope['destination_price_cents']??null)===$a['price']+$fee);
+        if (($result['destination_price_cents']??null)!==$a['price']+$fee) return [];
+        return ['course_price_cents'=>$a['price'],'fee_prior_cents'=>$a['fee_prior'],
+            'fee_increment_cents'=>$a['fee_increment']];
+    }
+
+    public static function projection(string $actor,int $id,string $dni):array
+    {
+        $off=['enabled'=>false,'status'=>'UNAVAILABLE','can_resume'=>false];
+        if (!self::enabled()) return $off;
+        try {
+            $web=self::connect();
+            try {
+                $db=$web->connexio;
+                return self::publicState($db,self::source($db,$id,$dni),self::existing($db,$id),$actor);
+            } finally { $web->desconectarBD(); }
+        } catch (Throwable) { return $off; }
+    }
+
+    /** Explicit confirmation persists only the reviewed operator intent. It
+     * is idempotent on source, actor, exact draft and original IDPAG. The
+     * first confirmed request can be recovered even after WEB source closure. */
+    public static function run(Usuari $user,string $actor,int $id,string $dni,string $action,array $payload):array
+    {
+        if (!self::enabled()) throw new RuntimeException('No disponible',404);
+        [$sessionUser,$sessionActor]=IntranetStudentConsultationAccess::open(true);
+        self::check($sessionActor===$actor&&$actor!==''&&strlen($actor)<=100
+            &&($_SERVER['REQUEST_METHOD']??'')==='POST'&&$id>0&&$id<=2147483647);
+        self::check(in_array($action,['confirm','resume','status'],true)&&($action==='confirm'||$payload===[]));
+        $input=$action==='confirm'?self::input($payload):null;
+        $web=self::connect();$db=$web->connexio;$locks=[];
+        try {
+            foreach (['intra-cc-command-2007:'.$id,'intra-cancel-2008:'.$id] as $lock) {
+                $r=self::one($db,'SELECT GET_LOCK(?,0) AS ok',[$lock]);
+                self::check((int)($r['ok']??0)===1,'La matrícula està ocupada.');
+                $locks[]=$lock;
+            }
+            $source=self::source($db,$id,$dni);$request=self::existing($db,$id);
+            if ($request!==null) {
+                self::check($request['actor']===$actor,'La sol·licitud correspon a un altre operador.');
+                if ($input!==null) self::check(hash_equals($request['input_hash'],self::hash($input,$actor,$id,(int)$source['IDPAG'])),
+                    'Ja existeix una altra sol·licitud per aquesta matrícula.');
+            } elseif ($input!==null) {
+                // Fresh server-side review; no posted computed partition is trusted.
+                $review=IntranetCourseChangeReview::read($sessionUser,$actor,$id,$dni,$input['target'],$input['draft']);
+                $a=$review['review'];$s=$review['source'];
+                self::check($s['id']===$id&&in_array($s['state'],['0','1'],true)
+                    &&($s['change_progress']??null)===null&&!$s['refund_review']
+                    &&$s['kind']==='I'&&!$s['shared_idpag']&&!$s['gift_relation']
+                    &&self::canConfirmEvidence($review));
+                $amounts=self::recordAmounts($a);
+                $db->query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$db->begin_transaction();
+                $current=self::source($db,$id,$dni,true);
+                self::check($current===$source&&self::existing($db,$id,true)===null
+                    &&IntranetCourseChangeProgress::cancellation($db,$id)===null
+                    &&self::one($db,"SELECT source_id FROM intra_course_change_2007
+                        WHERE source_id=? OR (target_id=? AND phase<>'COMPLETE') LIMIT 1 FOR UPDATE",[$id,$id])===null);
+                // Re-read the completed fee chain under the original WEB lock.
+                // Neither a client subtotal nor the unlocked preview can replace it.
+                require_once __DIR__.'/IntranetCourseChangeFeeHistory.php';
+                $history=IntranetCourseChangeFeeHistory::read($db,$id,$dni,$input['draft']['expected'][2],true);
+                self::check($history['cents']===($amounts['fee_prior']??0)
+                    &&($history['cents']===0||$history['digest']===($review['commercial_preview']['origin_fee_history_sha256']??null)),
+                    'Les despeses anteriors han canviat. Revisa la sol·licitud.');
+                $key='cc2007:'.bin2hex(random_bytes(24));
+                $hash=self::hash($input,$actor,$id,(int)$source['IDPAG']);
+                self::check($db->execute_query('INSERT INTO '.self::TABLE.'
+                    (source_id,source_idpag,actor,operation_key,input_hash,reviewed_input,reviewed_amounts)
+                    VALUES (?,?,?,?,?,?,?)',[$id,(int)$source['IDPAG'],$actor,$key,$hash,
+                        json_encode($input,JSON_THROW_ON_ERROR),json_encode($amounts,JSON_THROW_ON_ERROR)])===true
+                    &&$db->affected_rows===1&&!$db->warning_count);
+                self::check($db->commit());
+                $request=self::existing($db,$id);
+                self::check($request!==null&&$request['operation_key']===$key&&hash_equals($request['input_hash'],$hash));
+            } elseif ($action==='resume') throw new RuntimeException('No hi ha cap sol·licitud confirmada.',409);
+            // The outer command lock serializes the original intent. Release the
+            // cancellation lock before the specialized owner acquires it.
+            $cancel=array_pop($locks);
+            $db->execute_query('SELECT RELEASE_LOCK(?)',[$cancel])->free();
+            if ($request!==null&&$action!=='status') {
+                try {
+                    // Advance the three original paid preparation checkpoints
+                    // in the same confirmation when all real proofs exist.
+                    // Stop on absent/unchanged proof or an unexpected phase;
+                    // never retry an uncertain commit or replay unpaid notices.
+                    $job=self::one($db,'SELECT phase,paid_preparation FROM intra_course_change_2007 WHERE source_id=?',[$id]);
+                    for ($step=0;$step<3;++$step) {
+                        $before=$job['phase']??null;
+                        self::advance($web,$request,$dni,$sessionUser);
+                        $job=self::one($db,'SELECT phase,paid_preparation FROM intra_course_change_2007 WHERE source_id=?',[$id]);
+                        if (!self::nextPreparationPhase($before,$job['phase']??null)) break;
+                    }
+                    if ($job!==null&&$job['paid_preparation']!==null&&in_array($job['phase'],
+                        ['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
+                        &&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')) {
+                        // SIF driver owns the same command lock on a dedicated
+                        // WEB connection. Release before RPC; never hold across it.
+                        $commandLock=array_pop($locks);
+                        $released=self::one($db,'SELECT RELEASE_LOCK(?) AS ok',[$commandLock]);
+                        self::check((int)($released['ok']??0)===1);
+                        require_once __DIR__.'/SifInternalApiClient.php';
+                        require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
+                        $roles=IntranetPaymentLinkAuthorization::signedRolesFor($sessionUser);
+                        $reply=(new SifInternalApiClient())->advanceTransitionalCourseChange($actor,$roles,$id,
+                            $request['operation_key'],$request['input_hash']);
+                        if (($reply['_http_status']??null)!==200||($reply['ok']??null)!==true) {
+                            if (($reply['status']??null)==='AWAITING_EVIDENCE')
+                                return ['ok'=>true]+self::publicState($db,self::source($db,$id,$dni),
+                                    self::existing($db,$id),$actor);
+                            throw new DomainException('REVIEW: SIF owner result requires reconciliation');
+                        }
+                    }
+                }
+                catch (Throwable $e) {
+                    // Preserve the request and original checkpoints on any uncertainty.
+                    error_log('INTRA_COURSE_CHANGE_ADVANCE '.get_class($e));
+                    return ['ok'=>true,'status'=>'REVIEW','enabled'=>true,'can_resume'=>true];
+                }
+            }
+            return ['ok'=>true]+self::publicState($db,self::source($db,$id,$dni),$request,$actor);
+        } catch (Throwable $e) {
+            try {$db->rollback();} catch (Throwable) {}
+            throw $e;
+        } finally {
+            try {foreach (array_reverse($locks) as $lock) $db->execute_query('SELECT RELEASE_LOCK(?)',[$lock])->free();}
+            finally {$web->desconectarBD();}
+        }
+    }
+
+    /** Confirmation records intent, not authorization for a monetary effect.
+     * Missing/incomplete documents must never become a no-money conclusion. */
+    public static function canConfirmEvidence(array $review):bool
+    {
+        $s=$review['source']??[];$e=$s['economic_evidence']??[];$a=$review['review']??[];
+        require_once __DIR__.'/IntranetCourseChangeRefunds.php';
+        $refunds=$s['refunds']??null;
+        if (($e['incomplete']??null)!==false || ($s['refund_review']??true)!==false
+            || !is_array($refunds) || IntranetCourseChangeRefunds::needsReview($refunds)) return false;
+        if (($e['status']??null)==='DOCUMENTS_ONLY') return true;
+        if (($e['status']??null)!=='NO_DOCUMENTS'||($e['rows']??null)!==[]) return false;
+        if (($a['paid']??null)===0) {
+            return ($review['equal_price_review']??null)==='PAY_OPEN'
+                &&($s['charge_check']??null)==='NO_DIRECT_MATCH'
+                &&($s['payment_attribution']??null)==='NO_MATCH';
+        }
+        // A paid, yet unfactured, enrollment can be recorded only if the
+        // SIF attributes its payment. The existing paid owner still requires
+        // independent lot, ownership and fiscal proof before any effects.
+        return is_int($a['paid']??null)&&$a['paid']>0
+            &&($s['payment_attribution']??null)==='MATCH';
+    }
+
+    /** Only an observed forward checkpoint permits another local call. */
+    public static function nextPreparationPhase(?string $before,?string $after):bool
+    {
+        return ($before===null&&$after==='PAID_PREPARED')
+            ||($before==='PAID_PREPARED'&&$after==='PAID_PAY_BLOCKED')
+            ||(in_array($before,[null,'PAY_PENDING','MOODLE_PENDING'],true)&&$after==='UNPAID_MOODLE_ACKNOWLEDGED');
+    }
+
+    /**
+     * Fixed server-owned provider location; deliberately no sample provider
+     * returning true. Absence of provider or evidence leaves the confirmed
+     * intent pending. The private SIF worker consumes the same journal/key.
+     */
+    private static function advance(LegacyConnexioWeb $web,array $request,string $dni,Usuari $user):void
+    {
+        $db=$web->connexio;
+        $path=dirname(__DIR__).'/private/course-change-runtime.php';
+        $providers=[];
+        if (file_exists($path)||is_link($path)) {
+            self::check(is_file($path)&&realpath($path)===$path&&!is_link($path));
+            $providers=require $path;
+            self::check(is_array($providers));
+        }
+        $input=self::input(json_decode((string)$request['reviewed_input'],true,16,JSON_THROW_ON_ERROR));
+        $amounts=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
+        $id=(int)$request['source_id'];$actor=$request['actor'];$key=$request['operation_key'];$d=$input['draft'];
+        self::check(hash_equals($request['input_hash'],self::hash($input,$actor,$id,(int)$request['source_idpag']))
+            &&is_array($amounts)&&count($amounts)===count(self::recordAmounts($amounts)));
+        $job=self::one($db,'SELECT phase FROM intra_course_change_2007 WHERE source_id=?',[$id]);
+        if (($amounts['paid']??null)===0) {
+            if (($job['phase']??null)==='COMPLETE') return;
+            if (($job['phase']??null)==='UNPAID_MOODLE_ACKNOWLEDGED') {
+                if (!(($providers['unpaidFence']??null) instanceof Closure)) return;
+                $called=false;$result=null;
+                $identity=self::one($db,'SELECT CONNECTION_ID() AS id,@@server_uuid AS server',[]);
+                $connection=(string)($identity['id']??'');$server=(string)($identity['server']??'');
+                self::check(preg_match('/^[1-9][0-9]{0,19}$/D',$connection)===1
+                    &&preg_match('/^[a-f0-9-]{36}$/Di',$server)===1);
+                require_once __DIR__.'/SifInternalApiClient.php';
+                require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
+                $roles=IntranetPaymentLinkAuthorization::signedRolesFor($user);
+                $out=$providers['unpaidFence']($request,function()use($request,$id,$dni,$input,$d,$roles,$connection,$server,$web,$user,&$called,&$result):array {
+                    self::check(!$called);$called=true;
+                    // Only re-read Moodle if a notice batch still needs delivery.
+                    // A terminal receipt already proves the original ACK scope.
+                    $recheck=static function()use($id,$dni,$input,$d):bool {
+                        require_once __DIR__.'/IntranetEqualPriceCourseChange.php';
+                        $academic=(new IntranetEqualPriceCourseChange())->execute($id,$dni,$input['target'],$d['kind'],$d['reason'],$d['notes'],
+                            static fn():bool=>false);
+                        return ($academic['status']??null)==='UNPAID_MOODLE_ACKNOWLEDGED';
+                    };
+                    $db=IntranetCourseChangeUnpaidNoticeRuntime::open($web,$id,$server,$connection);
+                    $lock=static fn()=>IntranetCourseChangeUnpaidNoticeRuntime::assertLock($db,$id,$server,$connection);
+                    $smtp=null;
+                    $openSmtp=static function()use(&$smtp,$db,$user,$lock):IntranetCourseChangeSmtp {
+                        $lock();
+                        return $smtp??=IntranetCourseChangeSmtp::open($db,$user);
+                    };
+                    return $result=IntranetCourseChangePreparationEvidence::withApproval($request,
+                        static fn(Closure $read,array $record):array=>IntranetCourseChangeUnpaidCompletion::finish($db,$request,
+                            static function()use($db,$id,$server,$connection,$read):array {
+                                IntranetCourseChangeUnpaidNoticeRuntime::assertOwner($db,$id,$server,$connection);
+                                return $read();
+                            },
+                            static function(array $context,array $original)use($db,$openSmtp,$lock):array {
+                                $lock();
+                                $fields=IntranetCourseChangeNoticeData::read($db,$context,$original);
+                                if ($fields['recipients']!==[]) $openSmtp()->assertRecipients($fields['recipients']);
+                                return $fields;
+                            },
+                            static function(string $event,int $destination,int $idpag,string $email,int $due)use($request,$read,$record,$roles,$connection,$lock):string {
+                                $lock();$read(); // same publisher lock, current independent signature
+                                return (new SifInternalApiClient())->unpaidTransitionalCourseChangeInvitation(
+                                    $request['actor'],$roles,['origin'=>(int)$request['source_id'],'operation_key'=>$request['operation_key'],
+                                    'input_hash'=>$request['input_hash'],'command_connection'=>$connection,'approval'=>$record,
+                                    'payment'=>['event'=>$event,'destination'=>$destination,'idpag'=>$idpag,'due_cents'=>$due,
+                                        'recipient_sha256'=>hash('sha256',strtolower(trim($email)))]]);
+                            },static fn(string $id,string $manifest,array $job,string $natural):string=>$openSmtp()->send($id,$manifest,$job,$natural),
+                            static fn(string $id,string $manifest):array=>$openSmtp()->lookup($id,$manifest),$recheck));
+                });
+                self::check($called&&$result!==null&&$out===$result);
+                return;
+            }
+            // Unpaid: original verified tariff or explicit reviewed adjustment; zero fee,
+            // including a justified waiver of the new management charge.
+            // No direct execution until the independent all-channel wrapper exists.
+            if (!(($providers['unpaidFence']??null) instanceof Closure)
+                || !(($providers['unpaidGuard']??null) instanceof Closure)) return;
+            self::check($amounts['fee']===0&&$amounts['price']>0);
+            $called=false;$result=null;
+            $out=$providers['unpaidFence']($request,function()use($id,$dni,$input,$d,$request,$providers,&$called,&$result):array {
+                self::check(!$called);$called=true;
+                $guard=function(mysqli $db,array $context,string $actor,int $kind)use($request,$d,$providers):bool {
+                    return $actor===$request['actor']&&$kind===$d['kind']
+                        &&($context['commercial_preview']['target_price_cents']??null)===$d['expected'][0]
+                        &&($context['confirmed_execution_price_cents']??null)===$d['price']
+                        &&($context['commercial_preview']['origin_price_cents']??null)===$d['expected'][2]
+                        &&$providers['unpaidGuard']($db,$context,$request)===true;
+                };
+                require_once __DIR__.'/IntranetEqualPriceCourseChange.php';
+                return $result=(new IntranetEqualPriceCourseChange())->execute($id,$dni,$input['target'],$d['kind'],$d['reason'],$d['notes'],$guard);
+            });
+            self::check($called&&$result!==null&&$out===$result);
+            return;
+        }
+        // Reserving an unpublished IDPAG requires independent preparation
+        // approval, but not a fence for an effect that is not performed yet.
+        // Each effect still requires its own live all-channel provider.
+        $phase=$job['phase']??null;
+        $needed=match($phase) {
+            null=>[], 'PAID_PREPARED'=>['sourceFence','stageFence','assertLease'],
+            'PAID_PAY_BLOCKED'=>['stageFence','assertLease'], default=>null,
+        };
+        if ($needed===null) return;
+        foreach ($needed as $name) if (!(($providers[$name]??null) instanceof Closure)) return;
+        // Fee-bearing replacements require independent fiscal resolution.
+        // An outstanding total may include unpaid fees. The signed fiscal
+        // owner certifies the separate lines and exact transferred amount.
+        // An entire excess can stay at origin for the existing refund owner.
+        $fee=$amounts['fee'];$total=$amounts['price']+$fee;
+        $due=$total-$amounts['paid'];$surplus=max(0,-$due);
+        $dispositionMatches=$surplus===0
+            ?($amounts['refund']===0&&$amounts['treatment']==='')
+            :(($amounts['treatment']==='decisio-pendent'&&$amounts['refund']===0)
+                ||($amounts['treatment']==='devolucio-total'&&$amounts['refund']===$surplus));
+        self::check(is_int($amounts['paid'])&&$amounts['paid']>0&&$amounts['price']>0
+            &&($fee===0||($amounts['due']===$due
+                &&$amounts['destination_paid']===min($total,$amounts['paid'])&&$amounts['reserved_at_origin']===$surplus
+                &&$dispositionMatches)));
+        $edition=[$input['target']['year'],$input['target']['month'],$input['target']['course']];
+        // An unpublished preparation is useful only with authentic evidence;
+        // no provider may substitute for it.
+        if ($phase===null&&!is_file(dirname(__DIR__).'/private/course-change-evidence/'.hash('sha256',$key).'.json')) return;
+        IntranetCourseChangePreparationEvidence::withApproval($request,
+            function(Closure $read)use($providers,$request,$key,$actor,$id,$edition,$amounts,$d,$dni,$phase):void {
+                $approval=function(mysqli $web,int $origin,string $who,array $target)use($read,$request,$key,$actor,$id,$edition,$amounts,$d):array {
+                    $a=$read();
+                    self::check($origin===$id&&$who===$actor&&$target===$edition
+                        &&($a['operation_key']??null)===$key&&($a['request_input_hash']??null)===$request['input_hash']
+                        &&($a['source_idpag']??null)===(int)$request['source_idpag']
+                        &&($a['paid_cents']??null)===$amounts['paid']
+                        &&($a['source_price_cents']??null)===$d['expected'][2]
+                        &&($a['destination_price_cents']??null)===$amounts['price']+$amounts['fee']
+                        &&($a['destination_notes']??null)===$d['notes']);
+                    if ($amounts['fee']>0) {
+                        self::check(($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT'
+                            &&($a['fee_prior_cents']??null)===$amounts['fee_prior']
+                            &&($a['fee_increment_cents']??null)===$amounts['fee_increment']);
+                    } else self::check(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a));
+                    return $a;
+                };
+                $prep=new IntranetPaidCourseChangePreparation();
+                // One persisted producer phase per call, never manufacture a new key.
+                if ($phase===null) $prep->prepare($id,$dni,$edition,$approval);
+                elseif ($phase==='PAID_PREPARED') $prep->blockPrepared($id,$dni,$edition,$approval,$providers['sourceFence']);
+                elseif ($phase==='PAID_PAY_BLOCKED') $prep->stageDestination($id,$dni,$edition,$approval,$providers['stageFence'],$providers['assertLease']);
+            });
+        // Staged and later: only the private SIF owner can advance the event.
+    }
+
+}

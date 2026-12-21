@@ -6,6 +6,7 @@ declare(strict_types=1);
 // Technical SQL errors must never be mistaken for an empty payment ledger.
 require __DIR__ . '/../src/Exception/SifException.php';
 require __DIR__ . '/../src/Service/RedsysCourseSifBalanceGuard.php';
+require __DIR__ . '/../src/Service/TransitionalCourseChangeCollectionEvidence.php';
 require __DIR__ . '/../src/Service/Uc130CourseReceiptScope.php';
 require __DIR__ . '/../src/Service/Uc130CourseCheckoutContext.php';
 

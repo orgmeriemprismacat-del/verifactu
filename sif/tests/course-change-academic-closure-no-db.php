@@ -66,4 +66,66 @@ $b=$job;$p=$prep;unset($p['scope']['approval_ref']);$b['paid_preparation']=json_
 $reject(fn()=>Closure::assertJob($a,$b));
 $b=$job;$p=$prep;$p['reserved_idpag']=103;$b['paid_preparation']=json_encode($p,JSON_THROW_ON_ERROR);
 $reject(fn()=>Closure::assertJob($a,$b));
+// Producer and consumer must bind the same original staging checkpoint.
+$reservation=['schema'=>'UC071_STAGE_RESERVATION_V1','operation_key'=>$a['operation_key'],
+    'origin'=>11,'actor'=>'secretaria','source_idpag'=>101,'reserved_idpag'=>102,
+    'request_hash'=>$job['request_hash'],'snapshot_hash'=>$job['snapshot_hash']];
+$proof=['schema'=>'UC071_STAGE_PROOF_V1','reservation_sha256'=>Binding::digest($reservation),
+    'evidence_ref'=>'independent-fence-1','destination'=>12,'destination_idpag'=>102];
+$reject(fn()=>Closure::assertStageProof($a,$job)); // no fabricated legacy proof
+$a['academic']['stage_sha256']=Binding::digest($proof);
+$job['paid_stage']=json_encode($proof,JSON_THROW_ON_ERROR);
+Closure::assertStageProof($a,$job);$check();
+foreach (['schema'=>'OTHER','destination'=>13,'destination_idpag'=>103,
+    'reservation_sha256'=>str_repeat('0',64),'evidence_ref'=>'other'] as $k=>$v) {
+    $b=$job;$p=$proof;$p[$k]=$v;$b['paid_stage']=json_encode($p,JSON_THROW_ON_ERROR);
+    $reject(fn()=>Closure::assertStageProof($a,$b));
+}
+$b=$a;$b['academic']['stage_sha256']=str_repeat('1',64);$reject(fn()=>Closure::assertStageProof($b,$job));
+foreach ([[6000,3000,'1'],[6000,5999,'1'],[6000,6000,'0'],[4000,5000,'0']] as [$price,$paid,$expected]) {
+    if (Closure::fractionFlag($price,$paid)!==$expected) throw new RuntimeException('Destination fraction flag differs');
+    $check();
+}
+foreach ([[0,100],[100,0],[100,-1]] as $v) $reject(fn()=>Closure::fractionFlag(...$v));
+require_once dirname(__DIR__,2).'/intranet/app/IntranetPaidCourseChangePreparation.php';
+$history=['FRACCIONAT'=>'1','FRACCIO'=>"(30 € 01/12/2026)\n(20 € 15/12/2026)"];
+$hash=Closure::sourceFractionDigest($history);
+if ($hash!==IntranetPaidCourseChangePreparation::sourceFractionDigest($history)
+    ||!Closure::sourceFractionTerms($history,5000,5000,$hash)
+    ||Closure::sourceFractionTerms($history,5000,5000)
+    ||Closure::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'changed'],5000,5000,$hash))
+    throw new RuntimeException('Fraction history contract differs');$check();
+$expanded=$a+['source_fraction_sha256'=>$hash];$j=$job;$p=$prep;
+$p['scope']['source_fraction_sha256']=$hash;
+$j['paid_preparation']=json_encode($p,JSON_THROW_ON_ERROR);
+$j['request_hash']=Binding::digest($p['scope']);
+$expanded['academic']['preparation_request_hash']=$j['request_hash'];
+Closure::assertJob($expanded,$j);$check();
+$reject(fn()=>Closure::assertJob($a,$j)); // unsigned extra history
+$bad=$expanded;$bad['source_fraction_sha256']=str_repeat('0',64);
+$reject(fn()=>Closure::assertJob($bad,$j));
+
+$manualApproval=$a+['fiscal_plan'=>'MANUAL_REPLACEMENT','fiscal_resolved'=>true,'requires_invoice_scope'=>true];
+$manualPrep=$prep;
+$manualPrep['scope']['requires_invoice_scope']=true;$manualPrep['scope']['fiscal_plan']='MANUAL_REPLACEMENT';
+$manualJob=$job;$manualJob['paid_preparation']=json_encode($manualPrep,JSON_THROW_ON_ERROR);
+$manualJob['request_hash']=Binding::digest($manualPrep['scope']);
+$manualApproval['academic']['preparation_request_hash']=$manualJob['request_hash'];
+Closure::assertJob($manualApproval,$manualJob);$check();
+$reject(fn()=>Closure::assertJob(array_replace($manualApproval,['fiscal_resolved'=>false]),$manualJob));
+$reject(fn()=>Closure::assertJob(array_replace($manualApproval,['requires_invoice_scope'=>false]),$manualJob));
+$missing=$manualApproval;unset($missing['fiscal_plan']);
+$reject(fn()=>Closure::assertJob($missing,$manualJob));
+$reject(fn()=>Closure::assertJob($manualApproval,$job));
+$feeApproval=$manualApproval;
+$feeApproval['amounts']=['paid'=>5000,'price'=>4000,'fee'=>1000,'fee_prior'=>500,
+    'fee_increment'=>500,'due'=>0,'refund'=>0,'treatment'=>''];
+$feePrep=$manualPrep;$feePrep['scope']['destination_price_cents']=5000;
+$feePrep['scope']['fee_prior_cents']=500;$feePrep['scope']['fee_increment_cents']=500;
+$feeJob=$manualJob;$feeJob['paid_preparation']=json_encode($feePrep,JSON_THROW_ON_ERROR);
+$feeJob['request_hash']=Binding::digest($feePrep['scope']);
+$feeApproval['academic']['preparation_request_hash']=$feeJob['request_hash'];
+if (Closure::assertJob($feeApproval,$feeJob)!==$feePrep['scope']) throw new RuntimeException('Fee scope differs');
+$check();$reject(fn()=>Closure::assertJob($feeApproval,$manualJob));
+$bad=$feeApproval;$bad['amounts']['fee_prior']=499;$reject(fn()=>Closure::assertJob($bad,$feeJob));
 echo "PASS $n academic closure assertions\n";
