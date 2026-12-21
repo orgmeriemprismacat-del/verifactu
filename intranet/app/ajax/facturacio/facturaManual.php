@@ -113,6 +113,13 @@ try {
                 static fn(int $id):array => (new SifInternalApiClient())->readEnrollmentFamilyHistory(
                     $actor,(array)$identity['roles'],$id
                 ),
+                static function(array $ids) use ($actor,$identity):void {
+                    // Enforces the same FULL economic role as Consulta informació.
+                    // Positive methods are deliberately not used to infer availability.
+                    (new SifInternalApiClient())->readEnrollmentDirectChargeMethods(
+                        $actor,(array)$identity['roles'],$ids
+                    );
+                },
                 static fn(string $term):array => IntranetAcademicIdentityProjection::searchAliases('dni',$term)
             );
             if($action==='SEARCH_ENROLLMENTS') {
@@ -130,6 +137,16 @@ try {
                     'search_id'=>$searchId,'scopes'=>$summaries,'requires_review'=>$read['requires_review']];
             } else {
                 $scope=$reader->select($selection);
+                require_once $root.'/app/ManualInvoiceRelatedInvoiceReadModel.php';
+                $scope['related_invoices']=ManualInvoiceRelatedInvoiceReadModel::read(
+                    array_column($scope['members'],'enrollment_id'),
+                    static fn(array $criteria):array=>(new SifInternalApiClient())->searchInvoices(
+                        $actor,(array)$identity['roles'],$criteria,100
+                    )
+                );
+                // Recheck the selection after external fiscal reads. This is
+                // still a read projection, not a transactional fiscal snapshot.
+                $reader->select($selection);
                 unset($scope['fingerprint'],$scope['root_id']);
                 $response=['ok'=>true,'status'=>'ENROLLMENT_SCOPE_READ_ONLY','scope'=>$scope];
             }

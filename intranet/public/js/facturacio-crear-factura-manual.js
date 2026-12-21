@@ -1003,6 +1003,28 @@
     if(scope.has_legacy_invoice_reference){
       enrollmentDetail.append(node('p','Hi ha una referència de factura al WEB. Cal consultar la cobertura fiscal i evitar una segona factura positiva.','manual-alert'));
     }
+    const fiscal=scope.related_invoices;
+    const invoiceBox=node('section',null,'manual-subsection');
+    invoiceBox.append(node('h4','Factures relacionades'));
+    if(!fiscal||fiscal.state==='UNAVAILABLE'||fiscal.coverage_confirmed!==false||!Array.isArray(fiscal.items)){
+      invoiceBox.append(node('p','No s’ha pogut consultar la informació fiscal. Cal revisar-la abans de generar cap factura.','manual-alert'));
+    }else{
+      for(const inv of fiscal.items){
+        if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(inv.uuid_factura))continue;
+        const item=node('div',null,'manual-enrollment-member');
+        const link=node('a',inv.num_visible+' · '+inv.type);
+        link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(inv.uuid_factura);
+        link.target='_blank';link.rel='noopener noreferrer';
+        item.append(link,node('p','Estat: '+inv.invoice_status+' · Cobrament: '+inv.payment_status));
+        if(inv.rectificative)item.append(node('p','Factura rectificativa.'));
+        else if(inv.before_payment)item.append(node('p','Factura emesa abans de cobrar. Si hi ha import pendent, cal assignar-hi el cobrament, no emetre una nova factura.','manual-note'));
+        else item.append(node('p','Si aquest cobrament ja està facturat, corregeix la factura pel circuit de rectificació o canvi de receptor.','manual-note'));
+        invoiceBox.append(item);
+      }
+      if(!fiscal.items.length)invoiceBox.append(node('p','No s’han trobat factures visibles per les relacions consultades.'));
+      invoiceBox.append(node('p',fiscal.state==='PARTIAL'?'Resultat parcial. Cal consultar la cobertura fiscal completa abans de continuar.':'Aquesta consulta no acredita l’absència de factures ni la disponibilitat de diners.','manual-note'));
+    }
+    enrollmentDetail.append(invoiceBox);
     const items=node('details');
     items.open=true;items.append(node('summary','Detall de les inscripcions ('+scope.members.length+')'));
     scope.members.forEach(item=>{

@@ -35,7 +35,12 @@ $family=static function(int $id)use(&$members,&$evidenceState,&$contacts):array 
     }
     return $state;
 };
-$reader=new ManualInvoiceEnrollmentReadModel($web,$intra,$family,static fn(string $term):array=>['OLD-DNI']);
+$readAllowed=true;$readCalls=[];
+$requireRead=static function(array $ids)use(&$readAllowed,&$readCalls):void {
+    $readCalls[]=$ids;
+    if(!$readAllowed)throw new RuntimeException('FULL scope required',403);
+};
+$reader=new ManualInvoiceEnrollmentReadModel($web,$intra,$family,$requireRead,static fn(string $term):array=>['OLD-DNI']);
 foreach(['NAME'=>['Mos','%Mos%'],'SURNAME'=>['Pro','%Pro%'],'DNI'=>['TEST','TEST%'],
     'PHONE'=>['600123','%600123%'],'IDPAG'=>['101',101],'SCHOOL'=>['Escola','TEST-CIF']] as $criterion=>[$term,$value]){
     $queries=[];
@@ -63,6 +68,11 @@ check($reader->select($selection)===$scope,'scope roundtrip');
 reject(fn()=>ManualInvoiceEnrollmentSelection::resolve($session,'actor-b',$search,$scope['key']),'actor mismatch');
 reject(fn()=>ManualInvoiceEnrollmentSelection::resolve($session,'actor-a',$search,'G:999'),'unknown scope');
 reject(fn()=>ManualInvoiceEnrollmentSelection::resolve($session,'actor-a','forged',$scope['key']),'unknown search');
+$readAllowed=false;
+reject(fn()=>$reader->search('IDPAG','102'),'no FULL read for candidate');
+reject(fn()=>$reader->select($selection),'no FULL read for selection');
+$readAllowed=true;
+check(in_array([1,2],$readCalls,true)&&in_array([1],$readCalls,true),'server-bound read scope');
 $members[1]['A_PAGAR']='90.00';
 reject(fn()=>$reader->select($selection),'changed amount');
 $roots=$members;

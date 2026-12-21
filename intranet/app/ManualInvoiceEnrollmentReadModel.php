@@ -24,7 +24,7 @@ final class ManualInvoiceEnrollmentReadModel
      * @param callable(string,string,array):array $intra
      * @param callable(int):array $familyEvidence
      */
-    public function __construct(private Closure $web,private Closure $intra,private Closure $familyEvidence,private ?Closure $identityAliases=null) {}
+    public function __construct(private Closure $web,private Closure $intra,private Closure $familyEvidence,private Closure $requireEconomicRead,private ?Closure $identityAliases=null) {}
 
     /** Caller owns a manual-invoice authenticated read-only POST boundary. */
     public function search(mixed $criterion,mixed $raw):array
@@ -88,6 +88,10 @@ final class ManualInvoiceEnrollmentReadModel
                        AND m.A_PAGAR>0 AND m.A_PAGAR>m.PAGAMENT)))
                ORDER BY i.COGNOMS,i.NOM,i.ID LIMIT ".(self::LIMIT+1),$types,$params);
         if(count($roots)>self::LIMIT) throw new InvalidArgumentException('Massa inscripcions; afina la cerca',422);
+        // Maintain the FULL economic read boundary used by Consulta informació.
+        // This is a scoped positive-method read, not reconciliation or a grant.
+        if($roots!==[])($this->requireEconomicRead)(array_values(array_unique(array_map(
+            static fn(array $root):int=>self::id($root['ID']??null),$roots))));
         $families=[];
         foreach($roots as $root) {
             if(in_array($root['TIPUS_INSC']??null,['P','G'],true))
@@ -119,6 +123,7 @@ final class ManualInvoiceEnrollmentReadModel
     public function select(array $selection):array
     {
         $id=self::id($selection['root_id']??null);
+        ($this->requireEconomicRead)([$id]);
         $rows=($this->web)('SELECT '.self::FIELDS.' FROM inscripcions i'.self::JOIN_COURSE
             .' WHERE i.ID=? LIMIT 2','i',[$id]);
         if(count($rows)!==1)throw new RuntimeException('La inscripció ja no és inequívoca',409);

@@ -14,6 +14,11 @@ const section=endpoint.split("} elseif ($action==='SEARCH_ENROLLMENTS'")[1].spli
 assert.match(section,/ManualInvoiceEnrollmentSelection::remember/);
 assert.match(section,/ManualInvoiceEnrollmentSelection::resolve/);
 assert.match(section,/readEnrollmentFamilyHistory/);
+assert.match(section,/readEnrollmentDirectChargeMethods/);
+assert.match(section,/ManualInvoiceRelatedInvoiceReadModel::read/);
+assert.match(section,/array_column\(\$scope\['members'\],'enrollment_id'\)/);
+assert.match(js,/Factures relacionades/);
+assert.match(js,/cobrar\. Si hi ha import pendent, cal assignar-hi el cobrament/);
 assert.match(section,/unset\(\$scope\['members'\],\$scope\['fingerprint'\],\$scope\['root_id'\]\)/);
 assert.doesNotMatch(section,/registerPayment\(|issueInvoice\(|INSERT INTO|UPDATE inscripcions/);
 assert.match(readModel,/IntranetEnrollmentKindReader::verifiedOrigins/);
