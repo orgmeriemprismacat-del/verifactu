@@ -163,6 +163,7 @@ final class TransitionalEnrollmentSignedEvidence
             && is_string($name) && trim($name) !== '' && strlen($name) <= 160
             && preg_match('/[\\x00-\\x1f\\x7f]/', $name) !== 1
             && ($plan['actor_id'] ?? null) === $context['actor_id']
+            && EnrollmentCancellationRouteAuthority::requiredRoutes($plan) !== null
             && is_array($plan['decision'] ?? null));
         foreach (['request_id','enrollment_id','input_hash','source_hash','snapshot_hash'] as $field) {
             self::guard(($plan['decision'][$field] ?? null) === $context[$field]);

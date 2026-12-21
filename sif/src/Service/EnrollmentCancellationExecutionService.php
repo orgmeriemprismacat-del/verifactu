@@ -184,6 +184,13 @@ final class EnrollmentCancellationExecutionService
                 'classification_event_uuid'=>$fiscal['classification_event_uuid'],
                 'uuid_original'=>$fiscal['uuid_original'],'uuid_rectifying_invoice'=>$fiscal['uuid_rectifying_invoice'],
             ];
+            // Keep the actual signed accreditation identity in the durable
+            // decision; never change the original request/operator identity.
+            if (array_key_exists('accredited_by',$approval)) {
+                if (!EnrollmentCancellationRouteAuthority::validActor($approval['accredited_by']))
+                    throw SifException::conflict('Invalid cancellation accreditor');
+                $decision['accredited_by']=$approval['accredited_by'];
+            }
             if ($input['paid']===0) {
                 self::unpaidFiscalIdentity($fiscal);
                 $decision['obligation_disposition']='UNCHANGED';

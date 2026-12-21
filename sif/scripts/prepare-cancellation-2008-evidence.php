@@ -32,7 +32,7 @@ try {
     $service=new EnrollmentCancellationApprovalContext(new EnrollmentCancellationCaseRepository($uuid),
         new EnrollmentCancellationSnapshotService($sif,new InvoiceReadRepository(),new EnrollmentFundMovementRepository($uuid)));
     $authority=new EnrollmentCancellationRouteAuthority($intra);
-    $output=$service->prepare($sif,$web,$argv[1],$argv[2],(int)$argv[3],$authority(...));
+    $output=$service->prepare($sif,$web,$argv[1],$argv[2],(int)$argv[3],$authority->canPrepare(...));
     echo json_encode($output,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR).PHP_EOL;
     exit(0);
 } catch (Throwable) {fwrite(STDERR,"REVIEW_REQUIRED\n");exit(1);}

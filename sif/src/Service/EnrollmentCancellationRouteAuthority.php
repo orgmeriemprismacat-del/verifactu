@@ -41,15 +41,21 @@ final class EnrollmentCancellationRouteAuthority
     {
         $ids=static function(string $value): array {
             return array_values(array_filter(array_map('trim',explode('|',$value)),
-                static fn(string $id): bool => preg_match('/^[1-9][0-9]{0,9}$/D',$id)===1));
+                static fn(string $id): bool => preg_match('/^[1-9][0-9]{0,9}$/D',$id)===1 && (float)$id<=2147483647));
         };
         $current=array_intersect($ids($roles),array_map('strval',$catalog));
         return array_intersect($current,$ids($view))!==[] && array_intersect($current,$ids($edit))!==[];
     }
 
+    public static function validActor(mixed $actor): bool
+    {
+        return is_string($actor) && $actor!=='' && trim($actor)===$actor && strlen($actor)<=120
+            && !preg_match('/[\\x00-\\x1f\\x7f]/',$actor);
+    }
+
     private function assertRoute(string $actor,string $route,array $catalog): void
     {
-        if ($actor==='' || strlen($actor)>120 || preg_match('/[\\x00-\\x1f\\x7f]/',$actor))
+        if (!self::validActor($actor))
             throw new DomainException('Invalid cancellation permission identity');
         $user=$this->one('SELECT ROLS FROM usuaris WHERE BINARY USUARI=BINARY ? LIMIT 2',$actor);
         $acl=$this->one('SELECT ROLS_VISUALITZAR,ROLS_EDITAR FROM apartats WHERE BINARY URL=BINARY ? LIMIT 2',$route);
@@ -57,25 +63,58 @@ final class EnrollmentCancellationRouteAuthority
             throw new DomainException('Cancellation route permission denied');
     }
 
-    public function __invoke(array $plan): bool
+    private function catalog(): array
     {
         // The normalized reader is currently confined to the authorized test
         // lab. Never fall back to legacy if that mode is selected.
         if (getenv('SIF_ENV')!=='development' || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')
-            || $this->intra->inTransaction()) return false;
-        $catalog=$this->intra->query('SELECT ID FROM rols')->fetchAll(PDO::FETCH_COLUMN);
+            || $this->intra->inTransaction()) {
+            throw new DomainException('Cancellation INTRA permission source unavailable');
+        }
+        return $this->intra->query('SELECT ID FROM rols')->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /** Preview/context is not an approval and must not invent an accreditor. */
+    public function canPrepare(string $actor): bool
+    {
+        $this->assertRoute($actor,self::CANCEL,$this->catalog());
+        return true;
+    }
+
+    /**
+     * DEC-INTRA-FAC044-ACREDITACIO-INDISTINTA-2026-12-21-01:
+     * exactly one actual accreditor with the same route permission as any
+     * other editor; no department name, fixed role ID or second signature.
+     * The case actor and any FAC044 grantees remain independently authorized.
+     * Pure route calculation, not an authorization or grant.
+     */
+    public static function requiredRoutes(array $plan): ?array
+    {
         $actor=$plan['actor_id']??null;
+        $accreditor=$plan['accredited_by']??null;
         $grants=$plan['grants']??null;
-        if (!is_string($actor) || !is_array($grants) || !array_is_list($grants) || count($grants)>200) return false;
-        $this->assertRoute($actor,self::CANCEL,$catalog);
+        if (!self::validActor($actor) || !self::validActor($accreditor)
+            || !is_array($grants) || !array_is_list($grants) || count($grants)>200) return null;
+        $routes=[[$actor,self::CANCEL]];
+        if ($actor!==$accreditor) $routes[]=[$accreditor,self::CANCEL];
         $seen=[];
         foreach ($grants as $grant) {
+            if (!is_array($grant)) return null;
             $id=$grant['actor_id']??null;
-            if (!is_string($id) || isset($seen[$id]) || !is_bool($grant['manage']??null)
-                || !is_bool($grant['decide']??null) || (!$grant['manage'] && !$grant['decide'])) return false;
-            $this->assertRoute($id,self::REFUNDS,$catalog);
+            if (!self::validActor($id) || isset($seen[$id]) || !is_bool($grant['manage']??null)
+                || !is_bool($grant['decide']??null) || (!$grant['manage'] && !$grant['decide'])) return null;
+            $routes[]=[$id,self::REFUNDS];
             $seen[$id]=true;
         }
+        return $routes;
+    }
+
+    public function __invoke(array $plan): bool
+    {
+        $routes=self::requiredRoutes($plan);
+        if ($routes===null) return false;
+        $catalog=$this->catalog();
+        foreach ($routes as [$actor,$route]) $this->assertRoute($actor,$route,$catalog);
         return true;
     }
 }

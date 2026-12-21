@@ -34,6 +34,7 @@ final class EnrollmentCancellationReservation
         ];
         // Additive trace for reconciled multi-invoice cases. Keep single-root
         // hashes unchanged and ensure each approved document is in the event.
+        if (isset($decision['accredited_by'])) $snapshot['accredited_by']=$decision['accredited_by'];
         if (isset($decision['fiscal_coverage'])) $snapshot['fiscal_coverage']=$decision['fiscal_coverage'];
         if (isset($decision['rectification_amounts'])) $snapshot['rectification_amounts']=$decision['rectification_amounts'];
         if (($decision['economic_action']??null)==='NO_PAYMENT' || ($decision['obligation_disposition']??null)==='RETAINED') {

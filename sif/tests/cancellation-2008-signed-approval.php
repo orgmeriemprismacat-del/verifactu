@@ -39,11 +39,25 @@ try {
     [$q,$qs]=$sign('OBLIGATION',$context,['fixture'=>'quote']);
     [$o,$os]=$sign('OWNERSHIP',$context,['fixture'=>'owner']);
     $e=TransitionalEnrollmentSignedEvidence::forCancellation($q,$qs,$o,$os);
-    $plan=['approved'=>true,'actor_id'=>'fixture','idpag'=>91,'state'=>'1','price_cents'=>9000,
+    $plan=['approved'=>true,'actor_id'=>'fixture','accredited_by'=>'gestio-fixture','grants'=>[],
+        'idpag'=>91,'state'=>'1','price_cents'=>9000,
         'decision'=>array_intersect_key($context,array_flip(['request_id','enrollment_id','input_hash','source_hash','snapshot_hash']))+['paid'=>9000]];
     $proof=['actor_name'=>'Fixture operator','evidence_pair_sha256'=>hash('sha256',$q."\0".$o),'plan'=>$plan];
     [$a,$as]=$sign('APPROVAL',$context,$proof);
     expect($e->readApproval($a,$as)['plan']===$plan);
+    // Either single authorized staff identity may be signed. No requirement
+    // for a second person; the live route reader checks the actual identity.
+    $other=$plan; $other['accredited_by']='secretaria-fixture';
+    expect($e->readApproval(...$sign('APPROVAL',$context,array_replace($proof,['plan'=>$other])))['plan']===$other);
+    $same=$plan; $same['accredited_by']=$plan['actor_id'];
+    expect($e->readApproval(...$sign('APPROVAL',$context,array_replace($proof,['plan'=>$same])))['plan']===$same);
+    $missing=$plan; unset($missing['accredited_by']);
+    rejected(fn()=>$e->readApproval(...$sign('APPROVAL',$context,array_replace($proof,['plan'=>$missing]))));
+    $invalid=$plan; $invalid['accredited_by']=['gestio-fixture','secretaria-fixture'];
+    rejected(fn()=>$e->readApproval(...$sign('APPROVAL',$context,array_replace($proof,['plan'=>$invalid]))));
+    $tampered=json_decode($a,true,16,JSON_THROW_ON_ERROR);
+    $tampered['proof']['plan']['accredited_by']='secretaria-fixture';
+    rejected(fn()=>$e->readApproval(json_encode($tampered,JSON_THROW_ON_ERROR),$as));
     rejected(fn()=>$e->readApproval($a.' ',$as));
     rejected(fn()=>$e->readApproval(...$sign('OWNERSHIP',$context,$proof)));
     rejected(fn()=>$e->readApproval(...$sign('APPROVAL',$context,$proof,time()-10)));

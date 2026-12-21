@@ -51,7 +51,7 @@ final class EnrollmentCancellationApprovalContext
             $case=$this->cases->findByRequestId($sif,$request,true);
             if (!$case || (int)$case['ENROLLMENT_ID']!==$id || $case['REQUEST_ID']!==$request
                 || $case['ACTOR_ID']!==$actor || $case['STATE']!=='DECISION_REQUIRED'
-                || $authority(['actor_id'=>$actor,'grants'=>[]])!==true)
+                || $authority($actor)!==true)
                 throw new DomainException('Cancellation evidence context not eligible');
             $checkpoint();
             $draft=EnrollmentCancellationWebApproval::lockedIntent($web,$request,$id,$actor);

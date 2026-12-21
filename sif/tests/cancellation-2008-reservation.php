@@ -277,7 +277,7 @@ namespace {
         ALTER TABLE inscripcions ADD PERENNE TEXT DEFAULT '0';
         ALTER TABLE inscripcions ADD MOTIU_BAIXA TEXT");
     $owner=str_repeat('c',64);
-    $approved+=['actor_id'=>'qa','approved'=>true,'idpag'=>12,'state'=>'1','price_cents'=>9000,'owner_key'=>$owner];
+    $approved+=['actor_id'=>'qa','accredited_by'=>'fixture-accreditor','approved'=>true,'idpag'=>12,'state'=>'1','price_cents'=>9000,'owner_key'=>$owner];
     $d=$approved['decision'];
     $intent=['reason'=>$d['reason'],'notes'=>'Acord QA amb referència de prova','skip'=>$d['skip'],
         'choice'=>$d['choice'],'paid'=>$d['paid'],'refund'=>$d['refund'],'keep'=>$d['keep'],'hold'=>$d['hold'],
@@ -374,11 +374,17 @@ namespace {
     $audit=json_decode($trace['AFTER_SNAPSHOT_JSON'],true,16,JSON_THROW_ON_ERROR);
     checkReservation($audit['refund_requested_cents']===3000 && $audit['kept_cents']===6000
         && $audit['reservation_id']===$case['UUID_CASE'] && $audit['refund_confirmed']===false
+        && $audit['accredited_by']==='fixture-accreditor' && $trace['ACTOR_ID']==='qa'
         && $trace['UUID_PAYMENT']===null && !str_contains($trace['AFTER_SNAPSHOT_JSON'],'Baixa'));
     $db->exec("UPDATE operational_event SET AFTER_SNAPSHOT_JSON='{}'");
     try { $apply($approved); throw new RuntimeException('Corrupt trace replayed'); } catch (SifException) {}
     $db->prepare('UPDATE operational_event SET AFTER_SNAPSHOT_JSON=?')->execute([$trace['AFTER_SNAPSHOT_JSON']]);
     echo "OK audit rollback, single event pair and corrupt replay rejected\n";
+    $stored=json_decode($db->query('SELECT DECISION_JSON FROM enrollment_cancellation_case')->fetchColumn(),true);
+    checkReservation($stored['accredited_by']==='fixture-accreditor');
+    $changed=$approved;
+    $changed['accredited_by']='another-accreditor';
+    try { $apply($changed); throw new RuntimeException('Accreditor substitution accepted'); } catch (SifException) {}
     $changed=$approved;
     $changed['release']['evidence_ref']='other-release';
     try { $apply($changed); throw new RuntimeException('Release substitution accepted'); } catch (SifException) {}
