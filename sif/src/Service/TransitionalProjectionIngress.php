@@ -1,0 +1,148 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Exception\SifException;
+
+/** Shared #1986 admission/checkpoints for the existing CURS mutex.
+ * No separate lock namespace or monetary authority. */
+final class TransitionalProjectionIngress
+{
+    public static function lockName(int $id):string
+    {
+        if ($id<1 || $id>2147483647) throw new \DomainException('Invalid enrollment fence scope');
+        return 'SIF.CURS.'.substr(hash('sha256',(string)$id),0,40);
+    }
+
+    /** Called under the canonical FLOW lock, before any mutation. An active
+     * CURS owner on another connection always wins; the caller must rollback
+     * and retry the original operation, not wait retaining FLOW. */
+    public static function assertNoForeignOwner(PDO $db,int $id):void
+    {
+        if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()) return;
+        $session=self::session($db);
+        $owner=self::scalar($db,'SELECT IS_USED_LOCK(?)',[self::lockName($id)]);
+        if ($owner!==null && (!self::validSession($owner)||(string)$owner!==$session))
+            throw SifException::conflict('Enrollment projection is busy; retry original operation');
+    }
+
+    /** Existing ordinary WEB projectors hold SIF.CURS across their WEB
+     * transaction already. Check PREPARE/ACK (including the UC028 gap) under
+     * FLOW before opening WEB. No new monetary operation or new lock. */
+    public static function admitOrdinary(PDO $sif,array $ids):?string
+    {
+        if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()) return null;
+        if ($sif->inTransaction() || $ids===[]) throw new \LogicException('Fresh ordinary projection required');
+        $session=self::session($sif);
+        self::assertStillOwned($sif,$ids,$session);
+        try {
+            if (!$sif->beginTransaction()) throw new \RuntimeException('Projection fence transaction unavailable');
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
+            self::assertStillOwned($sif,$ids,$session);
+            if (!$sif->commit() || $sif->inTransaction()) throw new \RuntimeException('Projection fence commit uncertain');
+            self::assertStillOwned($sif,$ids,$session);
+        } finally {
+            if ($sif->inTransaction() && (!$sif->rollBack() || $sif->inTransaction()))
+                throw new \RuntimeException('Projection fence rollback uncertain');
+        }
+        return $session;
+    }
+
+    public static function assertStillOwned(PDO $db,array $ids,?string $session):void
+    {
+        if ($session===null) {
+            if (SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled())
+                throw new \RuntimeException('Projection fence not admitted');
+            return;
+        }
+        if (self::session($db)!==$session) throw new \RuntimeException('Projection session replaced');
+        foreach ($ids as $id) {
+            $owner=self::scalar($db,'SELECT IS_USED_LOCK(?)',[self::lockName($id)]);
+            if (!self::validSession($owner)||(string)$owner!==$session)
+                throw new \RuntimeException('Projection lease lost; reconcile original receipt');
+        }
+    }
+
+    /** Admission for existing projectors without a CURS mutex. Scope is
+     * derived from the durable receipt by the caller, never the browser.
+     * The callback owns its WEB commit and calls the supplied checkpoint
+     * immediately before it. This wrapper cleans both transactions first. */
+    public static function runOrdinary(PDO $sif,PDO $web,int $id,\Closure $project):array
+    {
+        if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled())
+            return $project(static function():void {});
+        if ($sif===$web || $sif->inTransaction() || $web->inTransaction()
+            || $sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || !in_array($sif->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
+            || !in_array($web->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true))
+            throw new \LogicException('Own fresh DEV projection sessions required');
+        $pair=PendingRefundRegistration::devSessionIdentity($sif,$web);
+        $name=self::lockName($id);
+        if (self::scalar($sif,'SELECT IS_USED_LOCK(?)',[$name])!==null)
+            throw SifException::conflict('Enrollment projection already busy');
+        $requested=false;$confirmed=false;
+        try {
+            $requested=true;
+            $got=self::scalar($sif,'SELECT GET_LOCK(?,0)',[$name]);
+            if (in_array($got,[0,'0'],true)) {
+                $requested=false;
+                throw SifException::conflict('Enrollment projection already busy');
+            }
+            if (!in_array($got,[1,'1'],true)) throw new \RuntimeException('Projection acquisition uncertain');
+            $confirmed=true;
+            $session=self::admitOrdinary($sif,[$id]);
+            if ($session===null) throw new \RuntimeException('Shared projection gate lost');
+            $checkpoint=static function()use($sif,$web,$id,$session,$pair):void {
+                PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$pair);
+                self::assertStillOwned($sif,[$id],$session);
+            };
+            $result=$project($checkpoint);
+            $checkpoint();
+            if ($sif->inTransaction() || $web->inTransaction())
+                throw new \RuntimeException('Projection returned before commit');
+            return $result;
+        } finally {
+            // An uncertain lock reply may own the lock; never release any
+            // preexisting or replacement session's mutex. Dispose on error.
+            foreach ([$web,$sif] as $db) {
+                if ($db->inTransaction() && (!$db->rollBack() || $db->inTransaction()))
+                    throw new \RuntimeException('Projection rollback uncertain');
+            }
+            if ($requested) {
+                PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$pair);
+                if ((string)self::scalar($sif,'SELECT IS_USED_LOCK(?)',[$name])===$pair[0]) {
+                    if (!in_array(self::scalar($sif,'SELECT RELEASE_LOCK(?)',[$name]),[1,'1'],true)
+                        || (string)self::scalar($sif,'SELECT IS_USED_LOCK(?)',[$name])===$pair[0])
+                        throw new \RuntimeException('Projection release uncertain');
+                } elseif ($confirmed) throw new \RuntimeException('Projection owner lost; reconcile original receipt');
+            }
+        }
+    }
+
+    private static function session(PDO $db):string
+    {
+        if ($db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+            || self::scalar($db,'SELECT DATABASE()')!=='sif_dev')
+            throw new \LogicException('Physical DEV SIF fence required');
+        $session=self::scalar($db,'SELECT CONNECTION_ID()');
+        if (!self::validSession($session)) throw new \RuntimeException('Projection session unavailable');
+        return (string)$session;
+    }
+
+    private static function validSession(mixed $value):bool
+    {
+        return (is_int($value)||is_string($value)) && preg_match('/^[1-9][0-9]*$/D',(string)$value)===1;
+    }
+
+    private static function scalar(PDO $db,string $sql,array $args=[]):mixed
+    {
+        $q=$db->prepare($sql);
+        if (!$q || !$q->execute($args)) throw new \RuntimeException('Projection fence unavailable');
+        $value=$q->fetchColumn();
+        if ($value===false) throw new \RuntimeException('Projection fence result unavailable');
+        return $value;
+    }
+}

@@ -99,7 +99,7 @@ final class PendingRefundRegistration
      */
     public static function confirmAndRecover(PDO $sif,PDO $web,array $config,array $identity,
         array $cmd,\Closure $allChannelFence,\Closure $assertChannelFenceHeld,
-        \Closure $finishOriginalScope,\Closure $openFreshSessions,\Closure $recoveryFence):array
+        \Closure $finishOriginalScope,\Closure $openFreshSessions,\Closure $recoveryFence,?\Closure $recoveryHeld=null):array
     {
         if (($cmd['action']??null)!=='confirm_registration') {
             throw new \LogicException('Original approved FAC044 confirmation required');
@@ -121,7 +121,7 @@ final class PendingRefundRegistration
         if (!$linked) return $result;
         [$freshSif,$freshWeb]=self::assertFreshRecoverySessions($sif,$web,$original,$openFreshSessions());
         $ack=PendingRefundCases::recoverRegistration($freshSif,$freshWeb,$cmd['case_id'],$cmd['registration'],
-            $identity,$config,$recoveryFence,$operation);
+            $identity,$config,$recoveryFence,$operation,$recoveryHeld);
         if (($ack['status']??null)!=='ACKNOWLEDGED' || ($ack['operation']??null)!==$operation) {
             throw new \RuntimeException('FAC044 projection uncertain; recover original settlement');
         }

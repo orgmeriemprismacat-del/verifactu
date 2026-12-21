@@ -15,6 +15,13 @@ final class UsocStudentLegacyPaymentSyncService
         $id=(int)$snapshot['inscription']['ID']; $idpag=(int)$snapshot['payment']['idpag'];
         $uuid=$result['uuid_factura'] ?? ''; $payment=$result['uuid_payment'] ?? '';
         foreach ([$uuid,$payment] as $value) if (!is_string($value) || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',$value)) throw SifException::conflict('USOC projection requires persisted invoice/payment identities');
+        return TransitionalProjectionIngress::runOrdinary($sif,$web,$id,
+            fn(\Closure $checkpoint):array=>$this->syncAdmitted($sif,$web,$order,$snapshot,$result,$id,$idpag,$uuid,$payment,$checkpoint));
+    }
+
+    private function syncAdmitted(\PDO $sif,\PDO $web,string $order,array $snapshot,array $result,int $id,int $idpag,
+        string $uuid,string $payment,\Closure $checkpoint):array
+    {
         $stmt=$web->prepare("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'");
         $stmt->execute();
         if ($stmt->fetchColumn()!=='InnoDB') throw SifException::conflict('USOC payment projection requires InnoDB');
@@ -62,7 +69,9 @@ final class UsocStudentLegacyPaymentSyncService
             // gate in RedsysLegacySyncingProcessor::maybeProjectSummary().
             $stmt=$web->prepare('UPDATE inscripcions SET PAGAMENT=?,`DATA PAG`=? WHERE ID=? AND IDPAG=?');
             $stmt->execute([DecimalAmount::format($paid),$date,$id,$idpag]);
-            $web->commit();
+            $checkpoint();
+            if (!$web->commit()) throw new \RuntimeException('USOC WEB commit uncertain');
+            $checkpoint();
             return ['idpag'=>$idpag,'id_insc'=>$id,'confirmed_amount'=>'10.00','projected_payment'=>'10.00','status'=>'PAID'];
         } catch (\Throwable $error) { if ($web->inTransaction()) $web->rollBack(); throw $error; }
         finally { $stmt=$web->prepare('SELECT RELEASE_LOCK(?)'); $stmt->execute([$lock]); }

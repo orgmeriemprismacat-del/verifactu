@@ -54,6 +54,14 @@ final class EnrollmentPaymentFlowLockRepositoryTest
         }
     }
 
+    public function testWrongLockRowFailsClosed(): void
+    {
+        $db=new Uc021LockFakePdo();
+        $db->wrongId=1;
+        Assert::throws(\RuntimeException::class,fn()=>(new EnrollmentPaymentFlowLockRepository())->lockInscription($db,5));
+        Assert::same(2,count($db->calls));
+    }
+
     public function testMissingLockRowFailsClosed(): void
     {
         $db = new Uc021LockFakePdo();
@@ -69,6 +77,7 @@ final class Uc021LockFakePdo extends \PDO
     public array $calls = [];
     public bool $active = true;
     public bool $rowFound = true;
+    public ?int $wrongId = null;
     public function __construct() {}
     public function inTransaction(): bool { return $this->active; }
     public function prepare(string $query, array $options = []): \PDOStatement|false
@@ -79,14 +88,16 @@ final class Uc021LockFakePdo extends \PDO
 
 final class Uc021LockFakeStatement extends \PDOStatement
 {
+    private ?int $selectedId = null;
     public function __construct(private Uc021LockFakePdo $db, private string $sql) {}
     public function execute(?array $params = null): bool
     {
         $this->db->calls[] = [$this->sql, $params];
+        if (str_contains($this->sql,'FOR UPDATE')) $this->selectedId=(int)($params[1]??0);
         return true;
     }
     public function fetchColumn(int $column = 0): mixed
     {
-        return $this->db->rowFound ? 1 : false;
+        return $this->db->rowFound ? ($this->db->wrongId??$this->selectedId) : false;
     }
 }

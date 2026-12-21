@@ -218,7 +218,7 @@ $gate=static function(PDO $s,PDO $w,array $scope)use(&$gateCalls,$db,$web,$plan)
     check($s===$db && $w===$web && $s->inTransaction() && $w->inTransaction() && $scope===$plan);
     return true; // Fixture only; no real cross-channel guarantee.
 };
-$recover=static fn(array $actor,Closure $fence,int $v=3)=>Cases::recoverReservedTransfer($db,$web,$id,$v,$actor,[], $fence);
+$recover=static fn(array $actor,Closure $fence,int $v=3,?Closure $held=null)=>Cases::recoverReservedTransfer($db,$web,$id,$v,$actor,[], $fence,$held);
 $balances=static fn()=>array_column($web->query('SELECT PAGAMENT FROM inscripcions ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC),'PAGAMENT');
 $ackCount=static fn()=>(int)$db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='FUND_PROJECTION_ACK'")->fetchColumn();
 reject(fn()=>$recover(array_replace($identity,['actor_id'=>'readonly']),$gate));
@@ -232,17 +232,55 @@ $web->exec("UPDATE inscripcions SET PAGAMENT='35.00' WHERE ID=42");
 reject(fn()=>$recover($identity,$gate));
 check($balances()===['35.00','0.00'] && $ackCount()===0 && $db->locksEmpty());
 $web->exec("UPDATE inscripcions SET PAGAMENT='100.00' WHERE ID=42");
+// Gate ON refuses a one-shot owner on the original pending operation.
+putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=1');
+$ordinaryCalls=0;
+$ordinary=static function(Closure $checkpoint)use(&$ordinaryCalls):array {
+    ++$ordinaryCalls;$checkpoint();return ['ok'=>true];
+};
+$ordinaryAttempt=static fn()=>Prisma\Sif\Service\TransitionalProjectionIngress::runOrdinary($db,$web,42,$ordinary);
+reject($ordinaryAttempt); // pending journal stops ordinary WEB writers before callback
+check($ordinaryCalls===0 && $db->locksEmpty() && !$db->inTransaction());
+reject(fn()=>$recover($identity,$gate));
+check($balances()===['100.00','0.00'] && $ackCount()===0 && $db->locksEmpty());
+$checks=0;
+$held=static function(PDO $s,PDO $w,array $scope)use(&$checks,$db,$web,$plan):bool {
+    check($s===$db && $w===$web && $scope===$plan);
+    ++$checks;
+    return $checks<2; // fail after WEB CAS but before COMMIT
+};
+reject(fn()=>$recover($identity,$gate,3,$held));
+check($checks===2 && $balances()===['100.00','0.00'] && $ackCount()===0 && $db->locksEmpty());
+$checks=0;
+$held=static function(PDO $s,PDO $w,array $scope)use(&$checks,$db,$web,$plan):bool {
+    check($s===$db && $w===$web && $scope===$plan);
+    ++$checks;
+    return $w->inTransaction(); // fail immediately after durable WEB COMMIT
+};
+$failed=false;
+try {$recover($identity,$gate,3,$held);} catch (RuntimeException) {$failed=true;}
+check($failed && $checks===3 && $balances()===['35.00','65.00'] && $ackCount()===0
+    && $db->locksEmpty() && !$db->inTransaction() && !$web->inTransaction());
+$held=static fn(PDO $s,PDO $w,array $scope):bool=>$s===$db && $w===$web && $scope===$plan;
 // Deliberately fail the SIF ACK after WEB commit. Recovery must not attempt
 // another transfer or subtract 65 EUR a second time.
 $db->exec("CREATE TRIGGER fail_ack BEFORE INSERT ON sif_audit_event WHEN NEW.ACTION='FUND_PROJECTION_ACK'
     BEGIN SELECT RAISE(ABORT,'fixture ACK failure'); END");
 $failed=false;
-try {$recover($identity,$gate);} catch (RuntimeException) {$failed=true;}
+try {$recover($identity,$gate,3,$held);} catch (RuntimeException) {$failed=true;}
 check($failed && $balances()===['35.00','65.00'] && $ackCount()===0 && $db->locksEmpty()
     && !$db->inTransaction() && !$web->inTransaction());
 $db->exec('DROP TRIGGER fail_ack');
-check($recover($identity,$gate)===['status'=>'ACKNOWLEDGED']);
+check($recover($identity,$gate,3,$held)===['status'=>'ACKNOWLEDGED']);
 check($balances()===['35.00','65.00'] && $ackCount()===2 && $db->locksEmpty());
+// Once the exact ACK exists, the shared ingress admits the original ordinary
+// writer again, still under CURS. Complete the synthetic refund-history schema.
+$db->exec('ALTER TABLE enrollment_fund_movement ADD COLUMN UUID_PAYMENT TEXT');
+$db->exec('ALTER TABLE enrollment_fund_movement ADD COLUMN CORRELATION_ID TEXT');
+$db->exec('ALTER TABLE enrollment_fund_movement ADD COLUMN IDEMPOTENCY_KEY TEXT');
+$db->exec('CREATE TABLE payment_transaction(UUID_PAYMENT TEXT,IDEMPOTENCY_KEY TEXT,ESTAT TEXT,TIPUS_MOVIMENT TEXT)');
+check($ordinaryAttempt()===['ok'=>true] && $ordinaryCalls===1 && $db->locksEmpty());
+
 $priorCalls=$gateCalls;
 check($recover($identity,$gate)===['status'=>'ACKNOWLEDGED'] && $gateCalls===$priorCalls);
 check((int)$db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn()===4);

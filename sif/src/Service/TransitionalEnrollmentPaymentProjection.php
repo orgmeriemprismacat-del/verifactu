@@ -530,7 +530,7 @@ final class TransitionalEnrollmentPaymentProjection
      * writer honors pending intents, the callback must not return true.
      */
     public function recover(PDO $sif,PDO $web,string $operation,array $audit,callable $allChannelFence,
-        ?array $refundConfig=null):array
+        ?array $refundConfig=null,?callable $assertFenceHeld=null):array
     {
         if ($sif===$web||$sif->inTransaction()||$web->inTransaction()
             ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -560,6 +560,12 @@ final class TransitionalEnrollmentPaymentProjection
                 $phase='ACK_CONFIRMED';
                 return ['status'=>'ACKNOWLEDGED','operation'=>$operation,'reused'=>true];
             }
+            // The common production-shaped DEV gate requires an explicit,
+            // non-acquiring held checkpoint. Old draft owners cannot silently
+            // substitute a one-shot approval for continuous exclusion.
+            if (SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()
+                && $assertFenceHeld===null)
+                throw new \DomainException('REVIEW: continuous projection owner required');
             $engines=self::rows($web,"SELECT ENGINE FROM information_schema.TABLES
                 WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'",[]);
             if (count($engines)!==1||strtoupper((string)$engines[0]['ENGINE'])!=='INNODB'||!$web->beginTransaction())
@@ -612,6 +618,7 @@ final class TransitionalEnrollmentPaymentProjection
             }
             $action=self::recoveryDisposition($p,$currentCents);
             self::assertRecoverySessions($sif,$web,$sessions,$locks);
+            self::assertContinuousFence($sif,$web,$p,$assertFenceHeld,$sessions,$locks,true,true);
             foreach ($p['rows'] as $row) {
                 $id=$row['enrollment_id'];
                 if ($action==='APPLY') {
@@ -635,10 +642,12 @@ final class TransitionalEnrollmentPaymentProjection
             self::assertRecoverySessions($sif,$web,$sessions,$locks);
             self::transaction($sif);
             self::transaction($web);
+            self::assertContinuousFence($sif,$web,$p,$assertFenceHeld,$sessions,$locks,true,true);
             $phase='WEB_COMMIT_UNCERTAIN';
             if (!$web->commit()) throw new \RuntimeException('WEB commit uncertain; recover same intent');
             $phase='WEB_COMMITTED';
             self::assertRecoverySessions($sif,$web,$sessions,$locks);
+            self::assertContinuousFence($sif,$web,$p,$assertFenceHeld,$sessions,$locks,true,false);
             $ackEvents=[];
             foreach ($p['rows'] as $row) {
                 $id=$row['enrollment_id'];
@@ -652,9 +661,11 @@ final class TransitionalEnrollmentPaymentProjection
                 throw new \DomainException('REVIEW: persisted projection ACK differs');
             self::assertRecoverySessions($sif,$web,$sessions,$locks);
             self::transaction($sif);
+            self::assertContinuousFence($sif,$web,$p,$assertFenceHeld,$sessions,$locks,true,false);
             $phase='ACK_COMMIT_UNCERTAIN';
             if (!$sif->commit()) throw new \RuntimeException('SIF ACK uncertain; recover same intent');
             $phase='ACK_CONFIRMED';
+            self::assertContinuousFence($sif,$web,$p,$assertFenceHeld,$sessions,$locks,false,false);
             return ['status'=>'ACKNOWLEDGED','operation'=>$operation,'reused'=>$action==='ALREADY_APPLIED'];
         } catch (\Throwable $e) {
             $primary=self::recoveryFailure($phase,$e);
@@ -662,6 +673,20 @@ final class TransitionalEnrollmentPaymentProjection
         } finally {
             self::finishRecovery($sif,$web,$locks,$primary,$uncertainLock);
         }
+    }
+
+    /** The held callback is a read/check only. It must not acquire, release,
+     * commit or replace either session. Check before/after each durable edge. */
+    private static function assertContinuousFence(PDO $sif,PDO $web,array $plan,?callable $held,
+        array $sessions,array $locks,bool $sifTransaction,bool $webTransaction):void
+    {
+        if ($held===null) return; // compatibility only with the common gate OFF
+        self::assertRecoverySessions($sif,$web,$sessions,$locks);
+        if ($sif->inTransaction()!==$sifTransaction || $web->inTransaction()!==$webTransaction
+            || $held($sif,$web,$plan)!==true
+            || $sif->inTransaction()!==$sifTransaction || $web->inTransaction()!==$webTransaction)
+            throw new \DomainException('REVIEW: continuous projection lease lost');
+        self::assertRecoverySessions($sif,$web,$sessions,$locks);
     }
 
     /** Server-owned configuration only. No constructor/factory callback

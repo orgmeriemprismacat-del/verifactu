@@ -375,17 +375,20 @@ try {
             'is_terminal' => false,
         ]);
 
-        $legacyDb->beginTransaction();
-        $legacySync = $legacySyncService->syncAfterSifSuccess(
-            $db,
-            $legacyDb,
-            (int) ($legacySyncContext['id_insc'] ?? 0),
-            (int) ($legacySyncContext['idpag'] ?? 0),
-            (string) ($legacySyncContext['uuid_factura'] ?? ''),
-            (string) ($legacySyncContext['num_visible'] ?? ''),
-            (string) ($paymentInput['amount'] ?? '')
-        );
-        $legacyDb->commit();
+        $legacySync=\Prisma\Sif\Service\TransitionalProjectionIngress::runOrdinary(
+            $db,$legacyDb,(int)($legacySyncContext['id_insc']??0),
+            static function(Closure $checkpoint)use($db,$legacyDb,$legacySyncService,$legacySyncContext,$paymentInput):array {
+                if (!$legacyDb->beginTransaction()) throw new RuntimeException('Claim WEB transaction unavailable');
+                $projection=$legacySyncService->syncAfterSifSuccess(
+                    $db,$legacyDb,(int)($legacySyncContext['id_insc']??0),(int)($legacySyncContext['idpag']??0),
+                    (string)($legacySyncContext['uuid_factura']??''),(string)($legacySyncContext['num_visible']??''),
+                    (string)($paymentInput['amount']??'')
+                );
+                $checkpoint();
+                if (!$legacyDb->commit()) throw new RuntimeException('Claim WEB commit uncertain');
+                $checkpoint();
+                return $projection;
+            });
 
         $paymentAudit->append($db, array_merge(
             $legacyAuditBase,
