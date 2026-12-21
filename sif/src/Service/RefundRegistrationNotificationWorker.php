@@ -84,6 +84,9 @@ final class RefundRegistrationNotificationWorker
 
         try {
             $providerRef = $this->transport->send($prepared, (string) $row['IDEMPOTENCY_KEY']);
+            if (trim($providerRef)==='' || strlen($providerRef)>120 || preg_match('/[[:cntrl:]]/',$providerRef)) {
+                return $this->result($uuid, 'AMBIGUOUS_REVIEW', 'SMTP_RECEIPT_INVALID');
+            }
         } catch (\Throwable) {
             // Acceptance may have happened before timeout. Never auto-requeue.
             return $this->result($uuid, 'AMBIGUOUS_REVIEW', 'SMTP_OUTCOME_UNKNOWN');
@@ -175,3 +178,4 @@ final class RefundRegistrationNotificationWorker
         return (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s.u');
     }
 }
+

@@ -72,23 +72,34 @@ final class PendingRefundIncidentNotice
     public function prepare(\PDO $db, array $row): array
     {
         if ($db->inTransaction()) throw new \LogicException('Committed incident required');
+        if (($row['TEMPLATE_CODE']??null)!==($this->management?self::MANAGEMENT:self::TEMPLATE)) {
+            throw new \DomainException('Wrong refund notice template');
+        }
         [$event,$target]=self::source($db,$row,false);
         return self::render($event,$target);
     }
 
     public static function render(array $event,string $target): array
     {
-        $paid=in_array($event['action_name']??null,['PARTIAL','COMPLETED'],true);
+        $action=$event['action_name']??null;
+        $paid=in_array($action,['PARTIAL','COMPLETED'],true);
         $targets=$paid?PendingRefundCases::MANAGEMENT_TARGETS:PendingRefundCases::INCIDENT_TARGETS;
-        if ($target==='intranet' || !isset($targets[$target])) {
-            throw new \DomainException('Invalid mail target');
+        if ((!$paid && $action!=='incident') || $target==='intranet' || !isset($targets[$target])) {
+            throw new \DomainException('Invalid mail target or event');
         }
         $data=json_decode($event['display_json'],true,12,JSON_THROW_ON_ERROR);
-        $ref=$data['reference'];
-        if (!is_string($ref) || trim($ref)==='' || strlen($ref)>100 || preg_match('/[[:cntrl:]]/',$ref)) {
-            throw new \DomainException('Invalid case reference');
+        $ref=$data['reference']??null;
+        foreach ([$ref,$data['student']??null,$data['course']??null,$event['actor_name']??null,$event['created_at']??null] as $value) {
+            if (!is_string($value) || trim($value)==='' || strlen($value)>500 || preg_match('/[[:cntrl:]]/',$value)) {
+                throw new \DomainException('Invalid refund notice facts');
+            }
         }
-        $cents=(int)$event[$paid?'cents':'reserved_cents'];
+        if (!is_string($event['reason']??null) || trim($event['reason'])==='' || str_contains($event['reason'],"\0")
+            || !is_string($event['case_id']??null) || !preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',$event['case_id'])
+            || strlen($ref)>100) throw new \DomainException('Invalid refund notice identity');
+        $raw=$event[$paid?'cents':'reserved_cents']??null;
+        $cents=filter_var($raw,FILTER_VALIDATE_INT,['options'=>['min_range'=>$paid?1:0,'max_range'=>999999999999]]);
+        if ((!is_int($raw) && !is_string($raw)) || $cents===false) throw new \DomainException('Invalid refund amount');
         $amount=intdiv($cents,100).','.str_pad((string)($cents%100),2,'0',STR_PAD_LEFT).' €';
         $url='https://intranet-dev.prisma.cat/gestio/devolucions/#cas/'.rawurlencode($event['case_id']);
         $text="Hola,\n\nS’ha comunicat una incidència en una devolució pendent.\n\n"
@@ -104,7 +115,7 @@ final class PendingRefundIncidentNotice
             $subject="PrisMa · $kind · $student · $amount";
             $text="Hola,\n\n$kind\nExpedient: $ref\nAlumne: $student\nCurs: ".$data['course']
                 ."\nImport d’aquest retorn: $amount\nRegistrat per: ".$event['actor_name']
-                ."\nDetall: ".$event['reason']."\n\nConsulta la confirmació de la projecció WEB i el tancament de l’expedient a Gestió de devolucions.\n";
+                ."\nData: ".$event['created_at']."\nDetall: ".$event['reason']."\n\nConsulta la confirmació de la projecció WEB i el tancament de l’expedient a Gestió de devolucions.\n";
         }
         $html='<html lang="ca"><body><p>'.nl2br(htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'))
             .'</p><p><a href="'.$url.'">Consultar l’expedient</a></p><p>PrisMa</p></body></html>';

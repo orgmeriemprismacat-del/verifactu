@@ -77,8 +77,7 @@ final class CoursePayerV2
     {
         return static function(string $key,string $to,string $subject,string $text) use ($deliver): ?string {
             if (!preg_match('/^[0-9a-f]{32}$/D',$key)||!filter_var($to,FILTER_VALIDATE_EMAIL)
-                ||trim($subject)===''||preg_match('/[\r\n]/',$subject)||trim($text)===''
-                ||str_contains($text,'[ENLLAC_PAY]')) throw new \DomainException('Invalid dispatch');
+                ||!CoursePayerDevMail::validMessage($subject,$text,false)) throw new \DomainException('Invalid dispatch');
             $digest=hash('sha256','course-payer-v2:'.$key);
             $receipt=$deliver(['key'=>$digest,'to'=>$to,'subject'=>$subject,'text'=>$text]);
             return is_string($receipt)&&hash_equals($digest,$receipt)?$key:null;
@@ -193,8 +192,7 @@ final class CoursePayerV2
         if (!filter_var($p['email'],FILTER_VALIDATE_EMAIL)||$p['name']===''||$p['surname']===''||$p['company']===''
             ||!is_int($cmd['paid']??null)||$cmd['paid']<0||!is_int($cmd['pending']??null)||$cmd['pending']<=0)
             throw SifException::validation('Invalid payer profile');
-        if ($p['send'] && (!is_string($cmd['mail']['subject']??null) || preg_match('/[\r\n]/',$cmd['mail']['subject'])
-            || substr_count($cmd['mail']['text']??'','[ENLLAC_PAY]')!==1)) throw SifException::validation('Invalid template');
+        if ($p['send'] && !CoursePayerDevMail::validMessage($cmd['mail']['subject']??null,$cmd['mail']['text']??null,true)) throw SifException::validation('Invalid template');
         $capabilities=self::capabilities();
         foreach (['send','debt','rotate','sync'] as $flag) {
             $available=$capabilities[$flag];
@@ -371,10 +369,13 @@ final class CoursePayerV2
         }
         $transport=null;
         if (!$sync) {
-            $mail=json_decode($job['mail_json'],true,8,JSON_THROW_ON_ERROR);
-            $qa=array_key_exists('qa_sha256',$mail);
-            if ($qa!==($p['use_dev_smtp']??false)) return 'REVIEW';
-            if ($qa) $transport=CoursePayerDevMail::open($web,$mail['qa_sha256']);
+            try {
+                $mail=json_decode($job['mail_json'],true,8,JSON_THROW_ON_ERROR);
+                if (!is_array($mail) || !CoursePayerDevMail::validMessage($mail['subject']??null,$mail['text']??null,true)) return 'REVIEW';
+                $qa=array_key_exists('qa_sha256',$mail);
+                if ($qa!==($p['use_dev_smtp']??false)) return 'REVIEW';
+                if ($qa) $transport=CoursePayerDevMail::open($web,$mail['qa_sha256']);
+            } catch (\Throwable) { return 'REVIEW'; }
         }
         $course='sif:uc014:course:'.$job['enrollment_id'];
         $owned=false;
@@ -404,17 +405,19 @@ final class CoursePayerV2
                 } else {
                     $url=CoursePayerInvitation::issue($db,$web,$job,$profile,$p);
                 }
-                if (!is_string($url)||!preg_match('~^https://pay-dev[.]prisma[.]cat/[^\\s]+$~D',$url)
-                    || !filter_var($url,FILTER_VALIDATE_URL)) return 'REVIEW';
+                if (!is_string($url) || !CoursePayerDevMail::validInvitation($url)
+                    || !CoursePayerDevMail::validMessage($mail['subject']??null,$mail['text']??null,true)) return 'REVIEW';
                 $text=str_replace('[ENLLAC_PAY]',$url,$mail['text'],$count);
-                if ($count!==1) return 'REVIEW';
+                if ($count!==1 || !CoursePayerDevMail::validMessage($mail['subject'],$text,false)) return 'REVIEW';
                 if ($transport!==null) {
-                    $receipt=CoursePayerDevMail::dispatch($transport,$key,$profile['email'],$mail['subject'],$text,$mail['qa_sha256']);
+                    try { $receipt=CoursePayerDevMail::dispatch($transport,$key,$profile['email'],$mail['subject'],$text,$mail['qa_sha256']); }
+                    catch (\Throwable) { return 'REVIEW'; }
                     return self::query($db,"UPDATE course_payer_v2 SET mail_state='SENT',
                         mail_json=JSON_SET(mail_json,'$.smtp_receipt_sha256',?)
                         WHERE request_key=? AND mail_state='REVIEW'",[$receipt,$key])->rowCount()===1?'SENT':'REVIEW';
                 }
-                $ack=($p['deliver'])($key,$profile['email'],$mail['subject'],$text);
+                try { $ack=($p['deliver'])($key,$profile['email'],$mail['subject'],$text); }
+                catch (\Throwable) { return 'REVIEW'; }
             }
             if ($ack!==$key) return 'REVIEW';
             $next=$sync?'DONE':'SENT';

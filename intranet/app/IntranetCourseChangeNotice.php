@@ -49,12 +49,12 @@ final class IntranetCourseChangeNotice
         }
         ksort($c);
         $manifest=hash('sha256',json_encode([$c,$v['kind'],$v['send_student'],$jobs,$bindings],JSON_THROW_ON_ERROR));
-        return self::dispatch($db,$event,$manifest,$jobs,$transport,$lookupReceipt);
+        return self::dispatch($db,$event,$manifest,$jobs,$bindings,$transport,$lookupReceipt);
     }
 
     /** CAS claims are durable before the call. A crash or uncertain receipt
      * leaves IN_FLIGHT and must be reconciled, never retried automatically. */
-    private static function dispatch(PDO $db,string $event,string $manifest,array $jobs,Closure $send,?Closure $lookupReceipt):array
+    private static function dispatch(PDO $db,string $event,string $manifest,array $jobs,array $bindings,Closure $send,?Closure $lookupReceipt):array
     {
         self::check(!$db->inTransaction());
         $progress=array_fill_keys(array_keys($jobs),'PENDING');
@@ -95,17 +95,17 @@ final class IntranetCourseChangeNotice
             $proof=$lookupReceipt($pendingReceipt,$manifest);
             self::check(($proof['key']??null)===$pendingReceipt && ($proof['manifest']??null)===$manifest
                 && ($proof['accepted']??null)===true && is_string($proof['receipt']??null)
-                && trim($proof['receipt'])!=='');
+                && trim($proof['receipt'])!=='' && strlen($proof['receipt'])<=120 && !preg_match('/[[:cntrl:]]/',$proof['receipt']));
             $stored[$pendingReceipt]=hash('sha256',$proof['receipt']);
             $save();
             ++$accepted;
         }
-        CanviCursMail::encuar($jobs,static function($id,$job)use(&$stored,$manifest,$send,$save):bool {
+        CanviCursMail::encuar($jobs,static function($id,$job)use(&$stored,$manifest,$send,$save,$bindings):bool {
             if ($stored[$id]!=='PENDING') return true;
             $stored[$id]='IN_FLIGHT';
             $save();
-            $receipt=$send($id,$manifest,$job); // QA sink only. Never route to the natural address.
-            self::check(is_string($receipt) && trim($receipt)!=='');
+            $receipt=$send($id,$manifest,$job+['to'=>$bindings[$id]]); // QA sink only. Never route to the natural address.
+            self::check(is_string($receipt) && trim($receipt)!=='' && strlen($receipt)<=120 && !preg_match('/[[:cntrl:]]/',$receipt));
             $stored[$id]=hash('sha256',$receipt);
             $save();
             return true;
