@@ -170,6 +170,7 @@ try {
             $field=$acknowledged?'transitional_acknowledged':'transitional_current';
             $response[$field]=(new \Prisma\Sif\Database\TransactionRunner($db))->run(
                 static function () use ($db,$cases,$case,$snapshots,$acknowledged,$response): bool {
+                    $cases->lockTransitionalScope($db,(int)$case['ENROLLMENT_ID'],$case['REQUEST_ID']);
                     $locked=$cases->findByRequestId($db,$case['REQUEST_ID'],true);
                     if ($locked!==$case) return false;
                     if ($acknowledged) {
@@ -261,7 +262,8 @@ try {
                     ),
                     (string) ($actor['actor_id'] ?? ''),
                     (array) ($actor['roles'] ?? []),
-                    $decision
+                    $decision,
+                    isset($payload['id_insc'])?positiveCancellationInt($payload['id_insc'],'Invalid cancellation inscription ID'):null
                 );
         });
         JsonResponse::send($result);

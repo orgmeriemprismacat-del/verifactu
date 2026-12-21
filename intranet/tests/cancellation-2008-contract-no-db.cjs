@@ -26,3 +26,16 @@ assert.match(decisionMessage({choice:'NO_PAYMENT',paid:0,refund:0}),/no extingei
 assert.equal(decisionMessage({choice:'NO_PAYMENT',paid:0,refund:1}),null); count++;
 assert.equal(decisionMessage({choice:'REFUND_TOTAL',paid:0,refund:0}),null); count++;
 console.log('PASS '+count+' pure JS checks');
+
+// The two older owner entry points must not expose the direct legacy
+// financial workflow when the existing #2008 mode is selected.
+for (const file of ['intranet/app/EnrollmentCancellationEndpoint.php','intranet/app/pages/alumnes-baixa-sif.php']) {
+    const source=read(file);
+    const guard=source.indexOf('EnrollmentCancellationRuntime::transitionalEnabled()');
+    assert(guard>=0);
+    const legacy=file.includes('/pages/')?source.indexOf("$_SESSION['csrf_alumnes_lifecycle']"):
+        source.indexOf('new EnrollmentCancellationWorkflow(');
+    assert(legacy>guard);
+}
+assert.match(read('intranet/app/IntranetCancellationCommand.php'),/return EnrollmentCancellationRuntime::transitionalEnabled\(\);/);
+console.log('PASS dedicated legacy entries fenced in transitional mode');

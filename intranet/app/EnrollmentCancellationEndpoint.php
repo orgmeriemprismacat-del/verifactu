@@ -27,6 +27,13 @@ final class EnrollmentCancellationEndpoint
             $provided = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
             if (!is_string($token) || !is_string($provided) || preg_match('/^[a-f0-9]{64}$/D', $token) !== 1
                 || !hash_equals($token, $provided)) { throw new RuntimeException('Token CSRF no vàlid', 403); }
+            // The old standalone/session workflow can execute RETURN/CREDIT
+            // and bypass the #2008 journal, PAY revocation and FAC044 handoff.
+            // When the existing transitional gate is selected, all new
+            // operations and recoveries belong to the dedicated modal.
+            if (EnrollmentCancellationRuntime::transitionalEnabled()) {
+                throw new RuntimeException('Utilitza Donar de baixa de la Consulta alumne. Si hi ha una baixa anterior iniciada, cal recuperar la mateixa petició amb el circuit transitori o conciliar-la.',409);
+            }
             [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
             if (strtolower(trim(explode(';', (string) ($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json') { throw new RuntimeException('Cal enviar JSON', 415); }
             $raw = file_get_contents('php://input', false, null, 0, 16385);

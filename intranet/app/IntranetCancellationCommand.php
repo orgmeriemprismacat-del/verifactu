@@ -24,8 +24,7 @@ final class IntranetCancellationCommand
 
     public static function enabled(): bool
     {
-        return getenv('SIF_ENV')==='development' && getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')==='1'
-            && getenv('INTRA_CANCELLATION_2008_DEV')==='1';
+        return EnrollmentCancellationRuntime::transitionalEnabled();
     }
 
     private static function ensure(bool $ok, string $message='Cal revisar la matrícula abans de continuar.'): void

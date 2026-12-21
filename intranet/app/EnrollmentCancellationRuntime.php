@@ -8,6 +8,14 @@ require_once __DIR__ . '/UsocMoodleCourseWithdrawal.php';
 /** Explicit, pinned accounts; no includes of legacy credential files. */
 final class EnrollmentCancellationRuntime
 {
+    /** One mode decision for the cancellation owner. When selected, the
+     * historical direct-money entry must not coexist with the #2008 modal. */
+    public static function transitionalEnabled(): bool
+    {
+        return getenv('SIF_ENV')==='development' && getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')==='1'
+            && getenv('INTRA_CANCELLATION_2008_DEV')==='1';
+    }
+
     public static function webForCancellation(): PDO
     {
         if (getenv('SIF_ENV') !== 'development') throw new RuntimeException('Només DEV',503);

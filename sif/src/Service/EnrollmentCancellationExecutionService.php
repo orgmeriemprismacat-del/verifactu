@@ -34,7 +34,8 @@ final class EnrollmentCancellationExecutionService
         string $requestId,
         string $actorId,
         array $roles,
-        array $input
+        array $input,
+        ?int $enrollmentScope=null
     ): array {
         if ($this->db->inTransaction()) {
             throw new \LogicException('Use executeInTransaction when the caller owns the transaction');
@@ -43,7 +44,7 @@ final class EnrollmentCancellationExecutionService
         // The case lock, live snapshot, fallback reconciliation and all effects
         // must share one transaction, including standalone callers.
         return (new TransactionRunner($this->db))->run(
-            fn (): array => $this->executeInTransaction($requestId, $actorId, $roles, $input)
+            fn (): array => $this->executeInTransaction($requestId, $actorId, $roles, $input,$enrollmentScope)
         );
     }
 
@@ -52,12 +53,13 @@ final class EnrollmentCancellationExecutionService
         string $requestId,
         string $actorId,
         array $roles,
-        array $input
+        array $input,
+        ?int $enrollmentScope=null
     ): array {
         if (!$this->db->inTransaction()) {
             throw new \LogicException('Economic command requires an active transaction');
         }
-        return $this->executeCommand($requestId, $actorId, $roles, $input, true);
+        return $this->executeCommand($requestId, $actorId, $roles, $input, true,$enrollmentScope);
     }
 
     /**
@@ -84,7 +86,7 @@ final class EnrollmentCancellationExecutionService
         try {
             if (!$web->beginTransaction()) throw new \LogicException('WEB lock transaction failed');
             $reader=new EnrollmentCancellationWebApproval($web,$enrollment,$approval,$obligation,$ownership);
-            return $this->applyLocked($requestId,$actorId,$actorName,[$reader,'read'],[$reader,'evidence']);
+            return $this->applyLocked($requestId,$actorId,$actorName,$enrollment,[$reader,'read'],[$reader,'evidence']);
         } finally {
             try {
                 if ($web->inTransaction()) $web->rollBack();
@@ -133,7 +135,7 @@ final class EnrollmentCancellationExecutionService
     }
 
     private function applyLocked(
-        string $requestId, string $actorId, string $actorName, callable $readApproval,
+        string $requestId, string $actorId, string $actorName, int $enrollment, callable $readApproval,
         callable $commercialEvidence
     ): array {
         if (getenv('SIF_ENV') !== 'development' || getenv('SIF_CANCELLATION_2008_PAID') !== '1'
@@ -141,10 +143,12 @@ final class EnrollmentCancellationExecutionService
             throw new \LogicException('Paid cancellation requires a dedicated DEV transaction');
         }
         return (new TransactionRunner($this->db))->run(function () use (
-            $requestId, $actorId, $actorName, $readApproval, $commercialEvidence
+            $requestId, $actorId, $actorName, $enrollment, $readApproval, $commercialEvidence
         ): array {
+            $this->cases->lockTransitionalScope($this->db,$enrollment,$requestId);
             $case = $this->cases->findByRequestId($this->db, $requestId, true);
-            if (!$case || $actorId === '' || $case['ACTOR_ID'] !== $actorId) {
+            if (!$case || $actorId === '' || $case['ACTOR_ID'] !== $actorId
+                || (int)$case['ENROLLMENT_ID']!==$enrollment) {
                 throw SifException::conflict('Invalid cancellation owner');
             }
             $id = (int)$case['ENROLLMENT_ID'];
@@ -483,10 +487,20 @@ final class EnrollmentCancellationExecutionService
         string $actorId,
         array $roles,
         array $input,
-        bool $sharedTransaction
+        bool $sharedTransaction,
+        ?int $enrollmentScope=null
     ): array {
+        // The modal's ordinary zero-payment call and the private paid
+        // executor share FLOW. The caller supplies the existing enrollment
+        // identity: a nonlocking probe before FLOW could establish a stale
+        // consistent-read snapshot under MySQL REPEATABLE READ.
+        if (getenv('SIF_ENV')==='development' && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$requestId)) {
+            if ($enrollmentScope===null || $enrollmentScope<=0)
+                throw SifException::conflict('Transitional cancellation enrollment scope required');
+            $this->cases->lockTransitionalScope($this->db,$enrollmentScope,$requestId);
+        }
         $case = $this->cases->findByRequestId($this->db, $requestId, $sharedTransaction);
-        if ($case === null) {
+        if ($case === null || ($enrollmentScope!==null && (int)$case['ENROLLMENT_ID']!==$enrollmentScope)) {
             throw SifException::conflict('Cancellation case not found');
         }
         if ((string) $case['ACTOR_ID'] !== $actorId) {
@@ -543,6 +557,10 @@ final class EnrollmentCancellationExecutionService
             );
         }
 
+        if (!EnrollmentCancellationPreviewService::sameSnapshot($snapshot,$liveSnapshot)) {
+            throw SifException::conflict('Stored cancellation snapshot differs from its canonical projection');
+        }
+        $snapshot=$liveSnapshot;
         $decision = $this->validator->validate($snapshot, $input);
         $invoiceCount = (int) ($snapshot['invoice_count'] ?? 0);
 

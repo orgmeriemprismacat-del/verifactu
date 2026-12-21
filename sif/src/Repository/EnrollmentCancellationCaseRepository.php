@@ -11,6 +11,26 @@ final class EnrollmentCancellationCaseRepository
     {
     }
 
+    /** #2008 scope guard. A second draft is not an applied withdrawal;
+     * a different durable withdrawal for the same immutable enrollment is.
+     * Always take the canonical FLOW lock before locking a cancellation case. */
+    public function lockTransitionalScope(\PDO $db,int $enrollment,string $request): void
+    {
+        if (getenv('SIF_ENV')!=='development' || !$db->inTransaction()
+            || $enrollment<=0 || !preg_match('/^CANCEL-[a-f0-9]{32}$/D',$request)) {
+            throw new \LogicException('Transitional cancellation scope requires a DEV transaction');
+        }
+        (new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$enrollment);
+        $q=$db->prepare("SELECT REQUEST_ID FROM enrollment_cancellation_case
+            WHERE ENROLLMENT_ID=? AND REQUEST_ID<>? AND STATE IN
+            ('ECONOMIC_FISCAL_APPLIED','ACADEMIC_REVIEW_REQUIRED','ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED')
+            LIMIT 1 FOR UPDATE");
+        $q->execute([$enrollment,$request]);
+        if ($q->fetchColumn()!==false) {
+            throw SifException::conflict('Another cancellation is already applied to this enrollment; reconcile the original case');
+        }
+    }
+
     public function begin(
         \PDO $db,
         string $requestId,

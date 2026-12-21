@@ -338,6 +338,24 @@ namespace {
     $web->exec('INSERT INTO inscripcions(ID,IDPAG) VALUES (6,12)');
     try { $apply($approved); throw new RuntimeException('Shared IDPAG accepted'); } catch (DomainException) {}
     $web->exec('DELETE FROM inscripcions WHERE ID=6');
+    // The ordinary API must supply the original enrollment before taking
+    // FLOW; it cannot establish a stale consistent read via a case probe.
+    try {
+        $execution->execute($case['REQUEST_ID'],'qa',['GESTIO'],[]);
+        throw new RuntimeException('Missing enrollment scope accepted');
+    } catch (SifException $err) {checkReservation($err->getCode()===409);}
+    checkReservation(!$db->inTransaction());
+    // A distinct request already applied to the same enrollment blocks
+    // this case under FLOW before consuming any independent approval.
+    foreach (['ECONOMIC_FISCAL_APPLIED','ACADEMIC_REVIEW_REQUIRED','ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'] as $state) {
+        $db->prepare('INSERT INTO enrollment_cancellation_case(REQUEST_ID,UUID_CASE,SNAPSHOT_HASH,ACTOR_ID,ENROLLMENT_ID,STATE)
+            VALUES (?,?,?,?,?,?)')->execute(['CANCEL-'.str_repeat('c',32),'other',$hash,'other',5,$state]);
+        try { $apply($approved); throw new RuntimeException('Duplicate applied cancellation accepted'); }
+        catch (SifException $err) { checkReservation($err->getCode()===409); }
+        checkReservation((int)$db->query('SELECT COUNT(*) FROM pending_refund_case')->fetchColumn()===0
+            && !$db->inTransaction() && !$web->inTransaction() && !$locked);
+        $db->prepare('DELETE FROM enrollment_cancellation_case WHERE REQUEST_ID=?')->execute(['CANCEL-'.str_repeat('c',32)]);
+    }
     $db->exec("CREATE TRIGGER reject_revision BEFORE INSERT ON enrollment_cancellation_case_revision
         BEGIN SELECT RAISE(ABORT,'revision rejected'); END");
     try { $apply($approved); throw new RuntimeException('Failed revision committed'); }

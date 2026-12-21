@@ -118,12 +118,13 @@ final class EnrollmentCancellationWebApproval
         return $protected;
     }
 
-    public function read(PDO $sif,string $request,int $id,string $actor): array
+    /** Read the exact persisted intention; not an economic approval. Shared
+     * by the independent evidence intake and the actual execution. */
+    public static function lockedIntent(PDO $web,string $request,int $id,string $actor): array
     {
-        $this->guard($sif);
-        if ($id!==$this->enrollment) throw new DomainException('Cancellation lock mismatch');
-        $this->source = $this->plan = null;
-        $stmt=$this->web->prepare("SELECT j.actor,j.request_id,j.input_hash,j.source_hash,j.decision_json
+        if (!$web->inTransaction() || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Locked WEB session required');
+        $stmt=$web->prepare("SELECT j.actor,j.request_id,j.input_hash,j.source_hash,j.decision_json
             FROM intra_course_cancellation_2008 j JOIN inscripcions i ON i.ID=j.enrollment_id
             WHERE j.enrollment_id=? AND j.request_id=? AND j.phase='REVIEW'
             AND i.TIPUS_INSC='I' AND i.`INSC CURS` IN ('0','1')
@@ -137,12 +138,12 @@ final class EnrollmentCancellationWebApproval
             throw new DomainException('Missing or changed WEB cancellation');
         }
         $row=$rows[0];
-        if (!hash_equals($row['source_hash'],self::lockedSourceDigest($this->web,$id))) {
+        if (!hash_equals($row['source_hash'],self::lockedSourceDigest($web,$id))) {
             throw new DomainException('Cancellation source changed since preparation');
         }
         // FRACCIONAT/FRACCIO are covered by source_hash, not fiscal evidence.
         // A reconciled partial payment must not be excluded on those flags alone.
-        $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($this->web,$id);
+        $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
         $intent=json_decode($row['decision_json'],true,16,JSON_THROW_ON_ERROR);
         if (!is_array($intent) || !self::matchesIntentDigest($intent,$row['input_hash'])) {
             throw new DomainException('Cancellation intent does not match the persisted digest');
@@ -153,6 +154,31 @@ final class EnrollmentCancellationWebApproval
             && (!is_string($intent['notes']??null) || trim($intent['notes'])==='' || mb_strlen($intent['notes'],'UTF-8')>1500)) {
             throw new DomainException('Missing recorded agreement to retain funds');
         }
+        foreach (['paid','refund','keep','hold'] as $field) {
+            if (!is_int($intent[$field]??null) || $intent[$field]<0)
+                throw new DomainException('Invalid cancellation intent amount');
+        }
+        if ($intent['paid']!==$source['payment_cents'] || !is_bool($intent['skip']??null)
+            || !is_string($intent['reason']??null) || trim($intent['reason'])===''
+            || mb_strlen($intent['reason'],'UTF-8')>80)
+            throw new DomainException('Cancellation intention differs from source');
+        $review=PendingRefundCases::cancellationDecision($intent['choice'],$intent['paid'],$intent['refund']);
+        if (($intent['paid']===0 && $intent['choice']!=='NO_PAYMENT')
+            || $intent['keep']!==($review?0:$intent['paid']-$intent['refund'])
+            || $intent['hold']!==($review?$intent['paid']:0))
+            throw new DomainException('Cancellation intention split changed');
+        return ['source'=>$source,'intent'=>$intent,'input_hash'=>$row['input_hash'],'source_hash'=>$row['source_hash']];
+    }
+
+    public function read(PDO $sif,string $request,int $id,string $actor): array
+    {
+        $this->guard($sif);
+        if ($id!==$this->enrollment) throw new DomainException('Cancellation lock mismatch');
+        $this->source = $this->plan = null;
+        $draft=self::lockedIntent($this->web,$request,$id,$actor);
+        $source=$draft['source'];
+        $intent=$draft['intent'];
+        $row=$draft;
         $a=($this->approval)($sif,$request,$id,$actor);
         $this->guard($sif);
         $d=$a['decision']??[];
