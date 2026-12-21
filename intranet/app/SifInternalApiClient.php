@@ -675,6 +675,26 @@ class SifInternalApiClient
         return $reply;
     }
 
+    /** Linked collection simulation only, through the FULL SIF read boundary. */
+    public function previewManualLinkedSettlement(string $actorId,array $roles,int $anchor,array $collection):array
+    {
+        $url=parse_url($this->studentEconomicsUrl);
+        if($anchor<1||$anchor>2147483647||getenv('SIF_ENV')!=='development'
+            ||!is_array($url)||($url['scheme']??'')!=='https'||($url['host']??'')!=='pay-dev.prisma.cat'
+            ||($url['path']??'')!=='/api/students/economics.php'
+            ||$this->studentEconomicsSignedPath!=='/api/students/economics.php'
+            ||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])
+            ||(isset($url['port'])&&$url['port']!==443))
+            throw new RuntimeException('SIF linked settlement unavailable',503);
+        $reply=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,$actorId,$roles,
+            ['action'=>'manual_linked_settlement_preview','id_insc'=>$anchor,'collection'=>$collection]);
+        if(($reply['_http_status']??null)!==200||($reply['ok']??null)!==true
+            ||($reply['coverage']??null)!=='MANUAL_LINKED_SETTLEMENT_PREVIEW'||($reply['id_insc']??null)!==$anchor
+            ||($reply['plan']['simulation']??null)!==true||($reply['plan']['can_issue_invoice']??null)!==false||($reply['plan']['can_register_payment']??null)!==false)
+            throw new RuntimeException('No es pot verificar el cobrament. Cal revisar la conciliació.',503);
+        return $reply;
+    }
+
     /** #2030: selected WEB enrollment and gift IDs only; never send a gift code. */
     public function readGiftRedemptionEvidence(string $actorId, array $roles, int $idInsc, ?int $giftId): string
     {

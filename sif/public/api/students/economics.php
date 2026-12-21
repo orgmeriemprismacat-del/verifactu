@@ -196,6 +196,38 @@ try {
         return;
     }
 
+    // Linked manual settlement is an advisory inspection only. No UC002,
+    // UC004 or UC023 HTTP cutover gate is opened by this action.
+    if (($payload['action'] ?? null) === 'manual_linked_settlement_preview') {
+        if (($config['env'] ?? null)!=='development'||getenv('SIF_ENV')!=='development') {
+            throw SifException::forbidden('Linked manual settlement preview is DEV only');
+        }
+        $queryConfig=$config['student_economics']??[];
+        (new InternalStudentEconomicScopeResolver(
+            (array)($queryConfig['full_read_roles']??[]),
+            (array)($queryConfig['minimal_read_roles']??[])
+        ))->resolveFull($actor);
+        if(count($payload)!==3||!is_int($payload['id_insc']??null)
+            ||$payload['id_insc']<1||$payload['id_insc']>2147483647||!is_array($payload['collection']??null))
+            throw SifException::validation('Invalid linked settlement request');
+        try {
+            $collection=\Prisma\Sif\Service\ManualLinkedSettlementPolicy::request($payload['collection']);
+        } catch (\DomainException $error) {
+            throw SifException::validation('Invalid linked collection fields');
+        }
+        try {
+            $observed=(new \Prisma\Sif\Repository\ManualLinkedSettlementReader())->read(
+                ConnectionFactory::makeLegacy($config),$sifDb,$payload['id_insc'],$collection);
+        } catch (\Throwable $error) {
+            error_log('SIF_MANUAL_LINKED_SETTLEMENT_REVIEW class='.get_class($error));
+            JsonResponse::send(['ok'=>false,'error'=>'Linked settlement requires reconciliation'],409);
+            return;
+        }
+        JsonResponse::send(['ok'=>true,'coverage'=>'MANUAL_LINKED_SETTLEMENT_PREVIEW',
+            'id_insc'=>$payload['id_insc']]+$observed);
+        return;
+    }
+
     if (($payload['action'] ?? null) === 'gift_redemption_evidence') {
         if (($config['env'] ?? null) !== 'development') {
             throw SifException::forbidden('Gift redemption evidence is DEV only');

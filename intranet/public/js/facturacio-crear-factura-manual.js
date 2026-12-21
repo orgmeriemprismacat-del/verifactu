@@ -1007,6 +1007,87 @@
       btn.setAttribute('aria-pressed',String(selected));
     });
   }
+  function appendLinkedCollection(scope){
+    const panel=node('section',null,'manual-subsection');
+    panel.append(node('h4','Situació del cobrament'));
+    const controls=node('form',null,'manual-grid');
+    const select=node('select');
+    for(const [key,label] of [['NONE','Factura pendent de cobrament'],['EXISTING','Associar un pagament existent'],
+      ['TRANSFER','Registrar una transferència efectuada'],['TPV','Registrar un cobrament per TPV']]){
+      const option=node('option',label);option.value=key;select.append(option);
+    }
+    function labelled(label,input){const box=node('label',label);box.append(input);return box;}
+    controls.append(labelled('Situació',select));
+    const details=node('div',null,'manual-grid');details.hidden=true;
+    const reference=node('input');reference.type='text';reference.maxLength=120;
+    const referenceLabel=labelled('Referència del cobrament',reference);
+    const bank=node('select');
+    for(const name of ['BBVA','CAIXA']){const o=node('option',name==='CAIXA'?'CaixaBank':name);o.value=name;bank.append(o);}
+    const date=node('input');date.type='date';
+    const amount=node('input');amount.type='text';amount.inputMode='decimal';amount.value=scope.pending;
+    const fields=[labelled('Banc',bank),labelled('Data del cobrament',date),labelled('Import del cobrament (€)',amount)];
+    details.append(referenceLabel,...fields);controls.append(details);
+    const confirm=node('button','Comprovar i previsualitzar','manual-button');confirm.type='submit';
+    const result=node('div',null,'manual-subsection');result.setAttribute('aria-live','polite');
+    controls.append(confirm);panel.append(controls,result);
+    let revision=0;
+    function reset(){revision++;result.replaceChildren();confirm.disabled=false;}
+    function sync(){
+      reset();const m=select.value;
+      details.hidden=m==='NONE';
+      reference.required=m!=='NONE';reference.value='';
+      reference.placeholder=m==='TPV'?'DS_ORDER':m==='EXISTING'?'Referència, DS_ORDER o UUID':'Referència bancària';
+      for(const fieldBox of fields)fieldBox.hidden=m!=='TRANSFER';
+      date.required=m==='TRANSFER';amount.required=m==='TRANSFER';date.value='';amount.value=scope.pending;
+    }
+    select.addEventListener('change',sync);controls.addEventListener('input',reset);sync();
+    controls.addEventListener('submit',async e=>{
+      e.preventDefault();
+      if(selectedScopeKey!==scope.key||!enrollmentSearchId||linked.hidden||issueRecoveryPending||issueDispatched)return;
+      const conversation=++revision,gen=enrollmentGeneration,detailGen=enrollmentDetailGeneration;
+      const current=()=>conversation===revision&&gen===enrollmentGeneration&&detailGen===enrollmentDetailGeneration
+        &&selectedScopeKey===scope.key&&!linked.hidden&&panel.isConnected;
+      const m=select.value,collection={mode:m};
+      if(m!=='NONE')collection.reference=reference.value.trim();
+      if(m==='TRANSFER')Object.assign(collection,{bank:bank.value,date:date.value,amount:amount.value.trim().replace(',','.')});
+      confirm.disabled=true;result.replaceChildren(node('p','Comprovant els rebuts i les factures al SIF…'));
+      try{
+        const data=await callApi('PREVIEW_LINKED_SETTLEMENT',{search_id:enrollmentSearchId,scope_key:scope.key,collection});
+        if(!current())return;
+        const p=data.plan;
+        if(data.status!=='LINKED_SETTLEMENT_SIMULATION'||p?.simulation!==true||p.can_issue_invoice!==false
+          ||p.can_register_payment!==false||p.mode!==m)throw new Error('No s’ha pogut verificar la proposta.');
+        const labels={
+          REVIEW:'Cal revisar la conciliació abans de continuar.',
+          PREINVOICE_CANDIDATE:'Proposta de factura pendent de cobrament',
+          EXISTING_FISCAL_COVERAGE:'Ja hi ha facturació vinculada: revisa les factures existents.',
+          REGISTER_COLLECTION_ON_ISSUED_INVOICES:'Assignar el cobrament a la factura existent',
+          ISSUE_INVOICE_FOR_UNBILLED_RECEIPT:'Registrar el cobrament i facturar l’import que encara no està facturat',
+          ALLOCATE_AND_ISSUE_UNBILLED_REMAINDER:'Assignar una part a factures existents i facturar només la resta',
+          ALREADY_INVOICED:'Aquest cobrament ja està facturat. No es pot duplicar.',
+          EXISTING_UNALLOCATED_REVIEW:'Cobrament existent sense imputació fiscal: cal conciliar-lo.',
+          EXISTING_PARTIAL_REVIEW:'Cobrament parcialment assignat: cal revisar-ne l’import no conciliat.',
+          TPV_RECONCILIATION_REQUIRED:'TPV: cal recuperar i verificar la notificació Redsys original.',
+          RECEIPT_NOT_VERIFIED:'No s’ha pogut acreditar un cobrament per a aquesta compra.',
+          EXCEEDS_PENDING:'L’import supera el pendent de pagar.'
+        };
+        result.replaceChildren(node('h5','Resultat previst'),node('strong',labels[p.action]||labels.REVIEW));
+        if(p.receipt){
+          result.append(node('p','Cobrament '+p.receipt.method+' · '+p.receipt.date),
+            node('p','Import: '+p.receipt.total+' € · Ja assignat: '+p.receipt.assigned+' €'),
+            node('p','No conciliat: '+p.receipt.unreconciled+' € · Disponible autoritzat: 0,00 €','manual-note'));
+        }
+        if(p.collection_amount!==null)result.append(node('p','Cobrament proposat: '+p.collection_amount+' €'));
+        if(Array.isArray(p.invoice_allocations)&&p.invoice_allocations.length){
+          p.invoice_allocations.forEach(a=>result.append(node('p','Assignació a factura existent: '+a.amount+' €')));
+        }
+        if(p.new_invoice_amount!==null)result.append(node('p','Import de la nova factura proposada: '+p.new_invoice_amount+' €'));
+        result.append(node('p','Simulació en mode transitori. No s’ha registrat cap cobrament ni emès cap factura.','manual-note'));
+      }catch(error){if(current())result.replaceChildren(node('p',error.message,'manual-alert'));}
+      finally{if(current())confirm.disabled=false;}
+    });
+    enrollmentDetail.append(panel);
+  }
   function showScopeDetail(scope,chosen){
     enrollmentDetail.replaceChildren();enrollmentDetail.hidden=false;
     enrollmentDetail.append(node('h4',chosen?'Inscripció seleccionada':'Detall de la compra'),
@@ -1073,7 +1154,7 @@
       concepts.append(table,total,node('p','Composició comercial original, no import d’emissió. Si existeix un cobrament o factura anterior, cal determinar la cobertura abans de facturar una nova fracció.','manual-note'));
       enrollmentDetail.append(concepts);
     }
-    enrollmentDetail.append(node('p','L’emissió vinculada i l’assignació del cobrament continuen protegides fins que estiguin connectades a la font econòmica i fiscal autoritativa.','manual-note'));
+    if(chosen)appendLinkedCollection(scope);
   }
   async function selectEnrollment(key,chosen){
     if(linked.hidden||issueRecoveryPending||issueDispatched||!enrollmentSearchId)return;
@@ -1238,4 +1319,5 @@
   restoreCurrentManualInvoice();
   recoverEntityFromAudit();
 })();
+
 

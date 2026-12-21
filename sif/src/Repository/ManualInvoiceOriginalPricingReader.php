@@ -149,7 +149,7 @@ final class ManualInvoiceOriginalPricingReader
         return $map;
     }
 
-    private static function assertFamily(array $family,array $members,array $map):void
+    public static function assertFamily(array $family,array $members,array $map):void
     {
         if(!in_array($family['state']??null,['NO_CANONICAL','VERIFIED'],true)
             ||!is_string($family['fingerprint']??null)

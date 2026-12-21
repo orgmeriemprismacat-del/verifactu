@@ -534,6 +534,8 @@
     "src/Repository/EnrollmentDirectChargeMethodReader.php",
     "src/Repository/EnrollmentFamilyHistoryEvidenceReader.php",
     "src/Repository/ManualInvoiceOriginalPricingReader.php",
+    "src/Repository/ManualLinkedSettlementReader.php",
+    "src/Service/ManualLinkedSettlementPolicy.php",
     "src/Repository/LegacyPrismaStudentHistoryRepository.php",
     "src/Repository/LegacySyncRepository.php",
     "src/Repository/LegacyUsocSnapshotRepository.php",

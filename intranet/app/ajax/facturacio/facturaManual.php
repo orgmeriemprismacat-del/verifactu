@@ -93,7 +93,7 @@ try {
         );
         $response=['ok'=>true,'status'=>'RECTIFICATION_ORIGINALS_READ_ONLY']
             +ManualInvoiceRectificationSearch::project($result);
-    } elseif ($action==='SEARCH_ENROLLMENTS' || $action==='SELECT_ENROLLMENT_SCOPE') {
+    } elseif ($action==='SEARCH_ENROLLMENTS' || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT') {
         require_once $root.'/app/ManualInvoiceEnrollmentReadModel.php';
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
         require_once $root.'/app/LegacyConnexioWeb.php';
@@ -106,7 +106,8 @@ try {
                 throw new InvalidArgumentException('Cerca d’inscripcions no vàlida',422);
             ManualInvoiceEnrollmentReadModel::validateSearch($input['criterion'],$input['term']);
         } else {
-            if(array_keys($input)!==['action','search_id','scope_key'])
+            if(array_keys($input)!==($action==='PREVIEW_LINKED_SETTLEMENT'
+                ? ['action','search_id','scope_key','collection'] : ['action','search_id','scope_key']))
                 throw new InvalidArgumentException('Selecció d’inscripció no vàlida',422);
             $selection=ManualInvoiceEnrollmentSelection::resolve(
                 $_SESSION,$actor,$input['search_id'],$input['scope_key']
@@ -146,6 +147,35 @@ try {
                 },$read['scopes']);
                 $response=['ok'=>true,'status'=>'ENROLLMENT_CANDIDATES_READ_ONLY',
                     'search_id'=>$searchId,'scopes'=>$summaries,'requires_review'=>$read['requires_review']];
+            } elseif($action==='PREVIEW_LINKED_SETTLEMENT') {
+                if(!is_array($input['collection']??null))throw new InvalidArgumentException('Dades de cobrament no vàlides',422);
+                // No dispatchable command, no independent invoice fallback.
+                $scope=$reader->select($selection);
+                $result=(new SifInternalApiClient())->previewManualLinkedSettlement(
+                    $actor,(array)$identity['roles'],$scope['root_id'],$input['collection']);
+                $ids=array_column($scope['members'],'enrollment_id');sort($ids,SORT_NUMERIC);
+                $observed=$result['scope']??[];
+                if(($observed['member_ids']??null)!==$ids||($observed['idpag']??null)!==$scope['idpag']
+                    ||($observed['kind']??null)!==$scope['kind']||($observed['net']??null)!==$scope['net']
+                    ||($observed['paid']??null)!==$scope['paid'])
+                    throw new RuntimeException('La compra ha canviat durant la consulta',409);
+                $reader->select($selection);
+                // Strip fiscal UUIDs from this projection. UC007 remains
+                // responsible for document visibility and links.
+                $plan=$result['plan'];
+                if(!is_array($plan['invoice_allocations']??null)||!array_is_list($plan['invoice_allocations'])
+                    ||count($plan['invoice_allocations'])>200)
+                    throw new RuntimeException('Proposta de cobrament incompleta',503);
+                $allocationAmounts=[];
+                foreach($plan['invoice_allocations'] as $allocation){
+                    if(!is_array($allocation)||!is_string($allocation['amount']??null)
+                        ||!preg_match('/^(0|[1-9][0-9]{0,8})\.[0-9]{2}$/D',$allocation['amount']))
+                        throw new RuntimeException('Proposta de cobrament incompleta',503);
+                    $allocationAmounts[]=['amount'=>$allocation['amount']];
+                }
+                $plan['invoice_allocations']=$allocationAmounts;
+                $response=['ok'=>true,'status'=>'LINKED_SETTLEMENT_SIMULATION','plan'=>$plan,
+                    'coverage_state'=>$result['coverage_state']];
             } else {
                 $scope=$reader->select($selection);
                 require_once $root.'/app/ManualInvoiceRelatedInvoiceReadModel.php';
@@ -443,4 +473,5 @@ try {
         $db->desconectarBD();
     }
 }
+
 
