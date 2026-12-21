@@ -47,6 +47,51 @@ final class TransitionalProjectionFenceLockTest
         }
     }
 
+    /** Exercise the real common entry points, not a stand-in fence. */
+    public function testPayAndSifIngressHonourPendingProjectionWhenOptedIn():void
+    {
+        $env=getenv('SIF_ENV');$flag=getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV');
+        $name='SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV';
+        [, $rows]=self::fixture();
+        $pay=static fn(PDO $db)=>\Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforeIntent($db,
+            ['source_type'=>'CURS','source_id'=>17,'idpag'=>11]);
+        $charge=static fn(PDO $db)=>\Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,
+            ['movement_type'=>'CHARGE','idpag'=>11,'enrollment_allocations'=>[['enrollment_id'=>17],['id_insc'=>18]]]);
+        $line=static fn(PDO $db)=>\Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,
+            ['movement_type'=>'COMPENSATION','allocations'=>[['uuid_factura'=>'example']]]);
+        try {
+            putenv('SIF_ENV=development');putenv($name.'=0');
+            $db=new ProjectionFenceLockPdo(array_slice($rows,0,2));
+            $pay($db);$charge($db);
+            Assert::same([],$db->flowLocks);Assert::same([],$db->reads);
+            putenv($name.'=1');
+            foreach ([$pay,$charge,$line] as $entry) {
+                $db=new ProjectionFenceLockPdo(array_slice($rows,0,2));
+                Assert::throws(\DomainException::class,fn()=>$entry($db));
+                Assert::same(true,$db->inTransaction());
+                Assert::same('discovery',$db->reads[0]);
+                Assert::same('journal',$db->reads[count($db->reads)-1]);
+                Assert::same(false,in_array('refund',$db->reads,true));
+                $db=new ProjectionFenceLockPdo($rows);
+                $entry($db);
+                Assert::same(true,$db->inTransaction());
+                Assert::same('refund',$db->reads[count($db->reads)-1]);
+            }
+            // In the multi-enrollment case use the same ascending FLOW order
+            // even when an invoice line or payload order differs.
+            $db=new ProjectionFenceLockPdo($rows);
+            $charge($db);Assert::same([17,18],$db->flowLocks);
+            $db=new ProjectionFenceLockPdo($rows);
+            $line($db);Assert::same([17,18],$db->flowLocks);
+            putenv('SIF_ENV=production');
+            $db=new ProjectionFenceLockPdo(array_slice($rows,0,2));
+            $pay($db);Assert::same([],$db->flowLocks);Assert::same([],$db->reads);
+        } finally {
+            putenv($env===false?'SIF_ENV':'SIF_ENV='.$env);
+            putenv($flag===false?$name:$name.'='.$flag);
+        }
+    }
+
     public function testExplicitReadModePreservesOtherCallersAndRejectsUnlockedNowait():void
     {
         [$op,$rows]=self::fixture();$p=new Projection();
@@ -82,6 +127,8 @@ final class ProjectionFenceLockPdo extends PDO
     {
         return new ProjectionFenceLockStatement(function(array $args) use ($query):array {
             if (str_contains($query,'FROM commercial_operation')) return [];
+            if (str_contains($query,'FROM fact_rels')) return [];
+            if (str_contains($query,'FROM factura_linia')) return [['SOURCE_ID'=>'18'],['SOURCE_ID'=>'17']];
             if (str_contains($query,'INSERT IGNORE INTO enrollment_payment_flow_lock')) {
                 $this->flowLocks[]=(int)$args[1];return [];
             }
