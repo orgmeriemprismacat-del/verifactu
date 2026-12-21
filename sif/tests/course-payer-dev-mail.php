@@ -32,6 +32,16 @@ checkDevMail($m['text']===$mail['text']&&str_contains($m['html'],'Art &amp; educ
 foreach (['qa@example.org','invalid'] as $recipient) {
     try { $dispatch($recipient); throw new LogicException('Unexpected send'); } catch (DomainException $ok) {}
 }
+$preview=(new PayerV2Template())->message('Joana','Art & educació',1234,'[ENLLAC_PAY]');
+checkDevMail(DevMail::validMessage($preview['subject'],$preview['text'],true));
+checkDevMail(!DevMail::validMessage($preview['subject'],$preview['text'],false));
+foreach (['https://evil.example/pagament/#bad','https://pay-dev.prisma.cat@evil.example/pagament/#bad',
+    'https://pay-dev.prisma.cat/pagament?token=bad','https://pay-dev.prisma.cat/pagament/#test\nhttps://evil.example/'] as $bad) {
+    checkDevMail(!DevMail::validInvitation($bad));
+}
+checkDevMail(!DevMail::validMessage("Bad\r\nSubject",$mail['text'],false));
+checkDevMail(!DevMail::validMessage($mail['subject'],$mail['text']."\nhttps://pay-dev.prisma.cat/pagament/#again",false));
+checkDevMail(!DevMail::validMessage($preview['subject'],'Inline [ENLLAC_PAY]',true));
 $fake->ref='';
 try { $dispatch('centre@example.org'); throw new LogicException('Missing ACK'); } catch (RuntimeException $ok) {}
 putenv('SIF_DEV_SMTP_TEST_RECIPIENT=other@example.org');

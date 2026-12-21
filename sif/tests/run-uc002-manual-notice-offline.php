@@ -103,7 +103,7 @@ function uc002NoticeFixture(): array
             'TIPUS_MOVIMENT' => 'CHARGE', 'SOURCE_CHANNEL' => 'INTRANET',
             'METODE' => 'TRANSFERENCIA', 'DS_ORDER' => null,
             'REFERENCIA_BANCARIA' => 'BANCO-123', 'IDPAG' => '150',
-            'IMPORT' => '80.00',
+            'IMPORT' => '80.00', 'DATA_MOVIMENT'=>'2026-12-01 10:11:12',
         ],
         'allocation' => [
             'UUID_FACTURA' => $invoiceId, 'IMPORT_ASSIGNAT' => '80.00',
@@ -147,7 +147,7 @@ function uc002NoticeDbs(array $f): array
     $sif = new Uc002NoticeFakePdo([
         'payment' => [$f['payment']], 'allocations' => [$f['allocation']],
         'invoice' => [$f['invoice']], 'funds' => [$f['fund']],
-        'lines' => [['ID' => '7', 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42', 'TOTAL' => '100.00', 'DESC_IMPORT' => '0.00']],
+        'lines' => [['ID' => '7', 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42', 'TOTAL' => '100.00', 'DESC_IMPORT' => '0.00', 'CONCEPTE'=>'Curs de música & art']],
         'relations' => [['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42', 'RELATION_TYPE' => 'ORIGIN']],
     ]);
     $sif->source['rectifications'] = [];
@@ -321,6 +321,9 @@ $cases = [
         Assert::same('alumna.exemple@example.org', $prepared['to']);
         Assert::same([], $prepared['attachments']);
         Assert::same(true, str_contains($prepared['text'], '80.00 EUR'));
+        Assert::same(true, str_contains($prepared['text'], '01/12/2026'));
+        Assert::same(true, str_contains($prepared['text'], 'Curs de música & art'));
+        Assert::same(true, str_contains($prepared['html'], 'Curs de música &amp; art'));
         Assert::same(false, str_contains($prepared['text'], 'DS_ORDER'));
         $sif->source['notice'] = [$row+['UUID_NOTIFICATION'=>'33333333-3333-4333-8333-333333333333']];
         $worker = new ManualCourseReceiptDeliveryWorker(
