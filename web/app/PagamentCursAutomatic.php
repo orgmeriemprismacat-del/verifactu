@@ -541,6 +541,10 @@ class PagamentCursAutomatic {
       $urlEfectPagament = PrismaPayUrls::url('/efectPagAuto/');
       $cutover = filter_var(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
       $drain = filter_var(getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+      require_once PrismaWebLayout::path('inc/TransitionalCourseLegacyGuard.php');
+      if (!TransitionalCourseLegacyGuard::permitsCheckout($cutover,$drain)) {
+         throw new RuntimeException('SHARED_PROJECTION_REQUIRES_CANONICAL_SIF_CHECKOUT');
+      }
       $otpEnabled = getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1';
       $freshProof = $vista === 2
          ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;

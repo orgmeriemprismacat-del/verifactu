@@ -241,6 +241,24 @@ $ordinary=static function(Closure $checkpoint)use(&$ordinaryCalls):array {
 $ordinaryAttempt=static fn()=>Prisma\Sif\Service\TransitionalProjectionIngress::runOrdinary($db,$web,42,$ordinary);
 reject($ordinaryAttempt); // pending journal stops ordinary WEB writers before callback
 check($ordinaryCalls===0 && $db->locksEmpty() && !$db->inTransaction());
+// PACK/GRUP and recipient-scoped shared receipts must reject before any WEB
+// write or legacy fiscal read when any member of their family is pending.
+$family=[['source_type'=>'INSCRIPCIO','source_id'=>'44'],['source_type'=>'INSCRIPCIO','source_id'=>'42']];
+$legacy=new \Prisma\Sif\Service\LegacySyncService(new \Prisma\Sif\Repository\LegacySyncRepository());
+reject(fn()=>$legacy->syncGroupPaymentProjection($db,$web,$family,'100.00','2026-12-21',73,$id));
+reject(fn()=>$legacy->syncPackFullPayment($db,$web,$family,'2026-12-21',$id,$lotA));
+$db->exec('ALTER TABLE commercial_operation ADD COLUMN NET_AMOUNT TEXT');
+$db->exec('CREATE TABLE commercial_operation_line(UUID_OPERATION TEXT,ORDRE INTEGER,SNAPSHOT_JSON TEXT,NET_AMOUNT TEXT)');
+$db->exec('CREATE TABLE payment_transaction(UUID_PAYMENT TEXT,IDEMPOTENCY_KEY TEXT,ESTAT TEXT,TIPUS_MOVIMENT TEXT,DS_ORDER TEXT,IDPAG INTEGER)');
+$db->prepare("INSERT INTO commercial_operation VALUES(?,'GRUP_INVOICE','IDPAG:73','{}','100.00')")->execute([$operation]);
+$line=$db->prepare('INSERT INTO commercial_operation_line VALUES(?,?,?,?)');
+foreach ([44=>['1','65.00'],42=>['2','35.00']] as $member=>[$ord,$amount]) {
+    $line->execute([$operation,$ord,json_encode(['source_id'=>(string)$member,'source_type'=>'INSCRIPCIO']),$amount]);
+}
+$db->prepare("INSERT INTO payment_transaction VALUES(?,'fixture','CONFIRMED','CHARGE','order',73)")->execute([$lotA]);
+$shared=new \Prisma\Sif\Service\SharedReceiptLegacyProjectionService();
+reject(fn()=>$shared->sync($db,$web,['uuid_operation'=>$operation,'ds_order'=>'order','source_type'=>'GRUP','idpag'=>73,'movement_date'=>'2026-12-21']));
+check($balances()===['100.00','0.00'] && $db->locksEmpty() && !$db->inTransaction() && !$web->inTransaction());
 reject(fn()=>$recover($identity,$gate));
 check($balances()===['100.00','0.00'] && $ackCount()===0 && $db->locksEmpty());
 $checks=0;
@@ -278,8 +296,31 @@ check($balances()===['35.00','65.00'] && $ackCount()===2 && $db->locksEmpty());
 $db->exec('ALTER TABLE enrollment_fund_movement ADD COLUMN UUID_PAYMENT TEXT');
 $db->exec('ALTER TABLE enrollment_fund_movement ADD COLUMN CORRELATION_ID TEXT');
 $db->exec('ALTER TABLE enrollment_fund_movement ADD COLUMN IDEMPOTENCY_KEY TEXT');
-$db->exec('CREATE TABLE payment_transaction(UUID_PAYMENT TEXT,IDEMPOTENCY_KEY TEXT,ESTAT TEXT,TIPUS_MOVIMENT TEXT)');
 check($ordinaryAttempt()===['ok'=>true] && $ordinaryCalls===1 && $db->locksEmpty());
+// Multiple locks are always ordered and held through WEB COMMIT; a preheld
+// second lock refuses the whole family without leaking the first lock.
+$ingress=\Prisma\Sif\Service\TransitionalProjectionIngress::class;
+$ran=0;
+$multi=static function(Closure $checkpoint)use($db,$web,&$ran,$ingress):array {
+    ++$ran;
+    foreach ([42,44] as $i) {
+        $q=$db->prepare('SELECT IS_USED_LOCK(?)');$q->execute([$ingress::lockName($i)]);
+        check((int)$q->fetchColumn()===101);
+    }
+    $web->beginTransaction();$checkpoint();$web->commit();$checkpoint();
+    return ['ok'=>true];
+};
+check($ingress::runOrdinaryScope($db,$web,[44,42],$multi)===['ok'=>true] && $ran===1 && $db->locksEmpty());
+$q=$db->prepare('SELECT GET_LOCK(?,0)');$q->execute([$ingress::lockName(44)]);check((int)$q->fetchColumn()===1);
+try {
+    $ingress::runOrdinaryScope($db,$web,[44,42],$multi);
+    throw new LogicException('Borrowed scope accepted');
+} catch (\Prisma\Sif\Exception\SifException) {}
+$q=$db->prepare('SELECT IS_USED_LOCK(?)');$q->execute([$ingress::lockName(42)]);check($q->fetchColumn()===null);
+$q=$db->prepare('SELECT RELEASE_LOCK(?)');$q->execute([$ingress::lockName(44)]);check((int)$q->fetchColumn()===1);
+check($ran===1 && $db->locksEmpty());
+reject(fn()=>$ingress::runOrdinaryScope($db,$web,[42,42],$multi));
+
 
 $priorCalls=$gateCalls;
 check($recover($identity,$gate)===['status'=>'ACKNOWLEDGED'] && $gateCalls===$priorCalls);
@@ -288,4 +329,28 @@ $db->beginTransaction();$finish();$db->commit();
 check($recover($identity,$gate)===['status'=>'ACKNOWLEDGED'] && $gateCalls===$priorCalls);
 reject(fn()=>$recover($identity,$gate,4));
 check($ackCount()===2 && (int)$db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn()===2);
+// Exercise a real admitted legacy GRUP WEB transaction. An extra M row
+// with the same IDPAG but no fiscal relation must never be touched.
+$db->exec('CREATE TABLE factura(UUID_FACTURA TEXT,TOTAL TEXT,ESTAT_FACTURA TEXT)');
+$db->exec('CREATE TABLE fact_rels(UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,RELATION_TYPE TEXT)');
+$db->exec('CREATE TABLE factura_linia(UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT)');
+$db->exec('CREATE TABLE payment_allocation(ID INTEGER PRIMARY KEY,UUID_PAYMENT TEXT,UUID_FACTURA TEXT,IMPORT_ASSIGNAT TEXT)');
+$db->exec("INSERT INTO factura VALUES('g-invoice','100.00','ISSUED')");
+$db->exec("INSERT INTO fact_rels VALUES('g-invoice','INSCRIPCIO','51','ORIGIN'),('g-invoice','INSCRIPCIO','52','ORIGIN')");
+$db->exec("INSERT INTO factura_linia VALUES('g-invoice','INSCRIPCIO','51'),('g-invoice','INSCRIPCIO','52')");
+$db->exec("INSERT INTO payment_transaction VALUES('g-charge','fixture','CONFIRMED','CHARGE','g-order',950)");
+$db->exec("INSERT INTO payment_allocation VALUES(1,'g-charge','g-invoice','100.00')");
+$web->exec("INSERT INTO inscripcions VALUES(51,950,'G','0.00','35.00','M',NULL),
+    (52,950,'G','0.00','65.00','M',NULL),(53,950,'G','0.00','99.00','M',NULL)");
+$group=[['source_type'=>'INSCRIPCIO','source_id'=>'52'],['source_type'=>'INSCRIPCIO','source_id'=>'51']];
+try {
+    $legacy->syncGroupPaymentProjection($db,$web,[$group[1]],'100.00','2026-12-21',950,'g-invoice');
+    throw new LogicException('Incomplete fiscal family accepted');
+} catch (\Prisma\Sif\Exception\SifException) {}
+$legacy->syncGroupPaymentProjection($db,$web,$group,'1.00','2026-12-21',950,'g-invoice');
+$groupRows=$web->query('SELECT PAGAMENT,`INSC CURS` FROM inscripcions WHERE ID>=51 ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
+check($groupRows===[['PAGAMENT'=>'35.00','INSC CURS'=>'1'],['PAGAMENT'=>'65.00','INSC CURS'=>'1'],
+    ['PAGAMENT'=>'0.00','INSC CURS'=>'M']] && $db->locksEmpty());
+$legacy->syncGroupPaymentProjection($db,$web,$group,'100.00','2026-12-21',950,'g-invoice');
+check($web->query('SELECT PAGAMENT,`INSC CURS` FROM inscripcions WHERE ID>=51 ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC)===$groupRows);
 echo "PASS FAC044 reserved transfer exact provenance, ACL, two-PDO recovery, WEB commit/ACK retry, notices and idempotent closure (SQLite fixture)\n";

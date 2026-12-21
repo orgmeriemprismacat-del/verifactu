@@ -17,6 +17,12 @@ $legacyDrainConfirmed = filter_var(
     FILTER_VALIDATE_BOOLEAN
 );
 
+require_once PrismaWebLayout::path('inc/TransitionalCourseLegacyGuard.php');
+if (!TransitionalCourseLegacyGuard::permitsCheckout($courseCutoverEnabled,$legacyDrainConfirmed)) {
+    http_response_code(503);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('Tall SIF en preparació. No es creen noves sessions TPV fins confirmar el drenatge legacy.');
+}
 if (!$courseCutoverEnabled && $legacyDrainConfirmed) {
     http_response_code(503);
     header('Content-Type: text/plain; charset=utf-8');
