@@ -2,6 +2,7 @@
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
 
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+require_once PrismaWebLayout::path('CourseCheckoutToken.php');
 require_once PrismaWebLayout::path('inc/Uc107MysqliEnrollmentMutexStore.php');
 require_once PrismaWebLayout::path('inc/Uc107EnrollmentWriteScope.php');
 require_once PrismaWebLayout::path('inc/Uc107EnrollmentReceipt.php');
@@ -251,12 +252,31 @@ try {
 	/* ######################################################################### */
 	$textHasRealitzatCurs='';
 	//Buscar si el usuari XXX ha realitzat el curs xxx
-	$cnsInsc = "SELECT ANY, MES FROM inscripcions WHERE CURS=? AND DNI=? AND GENERAT=1";
+	$historyType = $uc087Student['type'] ?? null;
+	$historyIssuer = $uc087Student['country'] ?? null;
+	$cnsInsc = "SELECT i.ANY, i.MES FROM inscripcions i WHERE i.CURS=? AND i.GENERAT=1 AND BINARY UPPER(TRIM(i.DNI)) = BINARY ?
+        AND (
+            (BINARY i.TIPUS_DOCUMENT = BINARY ? AND BINARY i.PAIS_EMISSOR_DOCUMENT = BINARY ?)
+            OR (i.TIPUS_DOCUMENT IS NULL AND i.PAIS_EMISSOR_DOCUMENT IS NULL
+                AND NOT EXISTS (
+                    SELECT 1 FROM inscripcions uc087_other
+                    WHERE BINARY UPPER(TRIM(uc087_other.DNI)) = BINARY UPPER(TRIM(i.DNI))
+                      AND NOT (uc087_other.TIPUS_DOCUMENT IS NULL AND uc087_other.PAIS_EMISSOR_DOCUMENT IS NULL)
+                      AND NOT (BINARY uc087_other.TIPUS_DOCUMENT <=> BINARY ?
+                               AND BINARY uc087_other.PAIS_EMISSOR_DOCUMENT <=> BINARY ?)
+                ))
+        ) AND (NOT (UPPER(COALESCE(i.`INSC CURS`, '')) = 'R' OR UPPER(COALESCE(i.TIPUS_INSC, '')) = 'R' OR UPPER(COALESCE(i.OBSERVACIONS, '')) LIKE '%CURS REGAL%') OR (
+            i.A_PAGAR = 0 AND
+            (SELECT COUNT(*) = 1 AND COALESCE(SUM(CASE WHEN g.USAT = i.ID
+                 AND g.FACT_REL <=> i.FACTURA_RELACIONADA THEN 1 ELSE 0 END), 0) = 1
+             FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions)
+        ))";
    $stmt=$connexio->prepare($cnsInsc);
-   $stmt->bind_param("ss", $codiCurs, $documentacio);
-	 $documentacio = $textDocumentacio->obtenirText();
-   $stmt->execute();
-   $stmt->store_result();
+   $documentacio = $uc087Student['number'];
+   if (!$stmt || !$stmt->bind_param("ssssss", $codiCurs, $documentacio, $historyType, $historyIssuer, $historyType, $historyIssuer)
+       || !$stmt->execute() || !$stmt->store_result()) {
+       throw new RuntimeException('ACADEMIC_HISTORY_QUERY_FAILED', 503);
+   }
 	if ($stmt->num_rows > 0) {
 		$stmt->bind_result($anyReal, $mesReal);
 		$stmt->fetch();
@@ -291,13 +311,18 @@ try {
 	$uc107Scope->assertOwned();
 	$uc107Attempt->recordIdpag((int) $idPag);
 
-	$ivlen = openssl_cipher_iv_length($cipher);
-	$iv = openssl_random_pseudo_bytes($ivlen);
-	$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-	$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
-
-	$urlIdPag = PrismaPayUrls::url('/pagament/').$hashIdPag;
+	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+        if (!CourseCheckoutToken::invitationEnabled()) throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+        $urlIdPag = PrismaPayUrls::url('/pagament/#' . CourseCheckoutToken::issueInvitation((int) $idPag));
+    } else {
+		$ivlen = openssl_cipher_iv_length($cipher);
+		$iv = openssl_random_pseudo_bytes($ivlen);
+		$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
+		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
+		$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
+	
+		$urlIdPag = PrismaPayUrls::url('/pagament/').$hashIdPag;
+	}
 
 	$edicio = $textEdicio->obtenirText();
 	$titolCurs = $textTitolCurs->obtenirText();

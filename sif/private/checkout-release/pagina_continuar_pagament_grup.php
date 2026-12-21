@@ -38,8 +38,13 @@ try {
     }
     $view = $_GET['view'] ?? null;
     $rawQuery = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY) ?? '');
+    $freshProof = $_POST['fresh_authorization'] ?? null;
+    $freshPostValid = $_POST === [] || (
+        count($_POST) === 1 && is_string($freshProof)
+        && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1
+    );
     if (!is_string($view) || preg_match('/^[a-f0-9]{16}$/D', $view) !== 1
-        || $rawQuery !== 'view=' . $view || $_POST !== []) {
+        || $rawQuery !== 'view=' . $view || !$freshPostValid) {
         http_response_code(400);
         exit('L’accés al pagament no és vàlid. Torna a obrir la confirmació.');
     }
@@ -53,27 +58,44 @@ try {
         throw new RuntimeException('GROUP_PAYMENT_CONTINUATION_SCOPE_INVALID');
     }
 
-    $stmt = $connection->prepare(
-        'SELECT VALOR FROM params WHERE TIPUS = ? AND DATAI <= CURRENT_TIMESTAMP
-         AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2'
-    );
-    $type = 'keyEncriptar';
-    if (!$stmt || !$stmt->bind_param('s', $type) || !$stmt->execute()
-        || !$stmt->store_result() || $stmt->num_rows !== 1
-        || !$stmt->bind_result($keyEncr) || $stmt->fetch() !== true
-        || $stmt->fetch() !== null || $stmt->errno !== 0
-        || !is_string($keyEncr) || trim($keyEncr) === ''
-        || strlen($keyEncr) > 4096) {
-        throw new RuntimeException('GROUP_PAYMENT_CONTINUATION_KEY_UNAVAILABLE');
+    $native = in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true);
+    $keyEncr = null;
+    if (!$native) {
+        $stmt = $connection->prepare(
+            'SELECT VALOR FROM params WHERE TIPUS = ? AND DATAI <= CURRENT_TIMESTAMP
+             AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2'
+        );
+        $type = 'keyEncriptar';
+        if (!$stmt || !$stmt->bind_param('s', $type) || !$stmt->execute()
+            || !$stmt->store_result() || $stmt->num_rows !== 1
+            || !$stmt->bind_result($keyEncr) || $stmt->fetch() !== true
+            || $stmt->fetch() !== null || $stmt->errno !== 0
+            || !is_string($keyEncr) || trim($keyEncr) === ''
+            || strlen($keyEncr) > 4096) {
+            throw new RuntimeException('GROUP_PAYMENT_CONTINUATION_KEY_UNAVAILABLE');
+        }
+        $stmt->close();
+        $stmt = null;
     }
-    $stmt->close();
-    $stmt = null;
     $connection->desconectarBD();
     $connection = null;
 
     // The original checkout will validate OTP (when enabled), fiscal recipient,
     // due amount and Redsys intent in its own guarded flow.
-    if (GroupedPaymentTokenPolicy::cutoverEnabled()) {
+    if ($native) {
+        // A stale academic receipt cannot manufacture a new generation.
+        // Existing rotated groups must use the authorized Secretary route.
+        if (!class_exists(\Prisma\Sif\Service\GroupedPaymentAccessIdentity::class)) throw new RuntimeException('GROUPED_OTP_SERVICE_UNAVAILABLE');
+        $config = $GLOBALS['prisma_grouped_invitation_config'] ?? null;
+        if (!is_array($config)) throw new RuntimeException('GROUPED_OTP_SERVICE_UNAVAILABLE');
+        \Prisma\Sif\Service\GroupedPaymentAccessIdentity::contact(
+            \Prisma\Sif\Database\ConnectionFactory::make($config),
+            \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config),
+            ['source'=>'GRUP','idpag'=>$idPag,'version'=>0]);
+        $paymentToken = GroupedPaymentAccessToken::encodeNative(
+            (int) $idPag, 'GRUP', GroupedPaymentTokenPolicy::expiryFromEnvironment()
+        );
+    } elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
         $paymentToken = GroupedPaymentAccessToken::encode(
             $idPag, $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
         );
@@ -82,6 +104,31 @@ try {
             $idPag, $keyEncr, Uc118GroupLegacyConfirmationEncoder::prepareIv()
         );
     }
+    // Fresh code-free checkout is only reachable from the actual signed
+    // enrollment session. An academic bearer/old bookmark is not enough.
+    $freshAuthorized = false;
+    if (is_string($freshProof)
+        && \Prisma\Sif\Service\FreshConfirmationSession::enabled()
+        && getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
+        && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+        && filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+        require_once PrismaWebLayout::path('GroupCheckoutToken.php');
+        // The private checkout is deployed at PAY/htdocs/private/checkout-release.
+        $config = require dirname(__DIR__, 2) . '/config/sif.php';
+        $freshService = new \Prisma\Sif\Service\FreshConfirmationSession(
+            \Prisma\Sif\Database\ConnectionFactory::make($config),
+            \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config)
+        );
+        $freshService->authorizeCheckout(GroupCheckoutToken::issue($idPag), $freshProof, 'GRUP');
+        $freshAuthorized = true;
+    }
+    // Older confirmation tabs may still POST here. Return to the canonical
+    // academic receipt so its refreshed JS can post straight to billing.
+    // The receipt token is never newly exposed in a query or an external URL.
+    $freshFlow = class_exists(\Prisma\Sif\Service\FreshConfirmationSession::class)
+        && \Prisma\Sif\Service\FreshConfirmationSession::groupFreshEnabled();
+    $freshReceipt = ($freshAuthorized || $freshFlow) && Uc118GroupConfirmationTokenV2::validEnvelope($academicToken)
+        ? $academicToken : null;
     unset($academicToken, $keyEncr);
     $target = PrismaPayUrls::url('/pagaments/') . $paymentToken;
     PrismaPayUrls::assertPayUrl($target);
@@ -91,6 +138,15 @@ try {
         'expires' => time() - 3600, 'path' => $path,
         'secure' => true, 'httponly' => true, 'samesite' => 'Strict',
     ]);
+    if ($freshAuthorized || $freshFlow) {
+        if ($freshReceipt === null) {
+            http_response_code(409);
+            exit('La sessió de pagament ja no està disponible. Accedeix a l’enllaç de pagament del correu de confirmació. No cal repetir la inscripció.');
+        }
+        header('Location: /descompte-curs-grup/confirmacio/' . $freshReceipt, true, 303);
+        exit;
+    }
+    // Opening /pagaments/ later always uses the existing email-code gate.
     header('Location: ' . $target, true, 303);
     exit;
 } catch (Throwable $error) {

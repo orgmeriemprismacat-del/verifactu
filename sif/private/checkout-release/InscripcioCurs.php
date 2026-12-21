@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once __DIR__ . '/PrismaFormFields.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 require_once PrismaWebLayout::path('inc/Uc111EvidencePortalHandoff.php');
 
@@ -450,6 +451,7 @@ class InscripcioCurs {
          <div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
             <div class='col-12 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("adreca", "Adreça (carrer, número...)", "text", "adreca_erroni", "1")."</div>
         </div>
+        ".self::postalCountrySelect()."
         <div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
            <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("cp", "Codi postal", "text", "cp_erroni", "1")."</div>
            <div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("poble", "Població", "text", "poble_erroni", "1")."</div>
@@ -773,58 +775,38 @@ class InscripcioCurs {
 	* $vectCrearLlistat és un vector d'elements per crear la continuació del select.
    */
 	public function mostrarSelect($idSelect, $valorSelect, $llistatSelect, $idLlistat, $idError) {
-      $textIdLlistat = '';
-      if ( $idLlistat != '' )
-         $textIdLlistat = " id = ".$idLlistat;
-
-      $mostrar = "<div class='form-group field-wrap position-relative p-1 w-100'>
-			<div id='".$idSelect."' class='select d-flex flex-column justify-content-center position-relative m-0'>
-				<span class='element-selected font-weight-normal w-100'>".$valorSelect."<span class='req ml-1'>*</span></span>
-				<ul".$textIdLlistat." class='select-list position-absolute ps' style='display: none;'>
-					".$llistatSelect."
-				</ul>
-				<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
-			</div>
-         <span id='".$idError."' class='select_erroni'></span>
-		</div>";
-		return $mostrar;
-	}
+      $label = html_entity_decode(str_replace('&oacute ', '&oacute; ', $valorSelect), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+      return PrismaFormFields::selector($idSelect, $label, $llistatSelect, $idLlistat, $idError);
+   }
 
    /*
       * @brief Mostra un input del formulari de contacte de PrisMa
       * @return El formulari de contacte de PrisMa llest per omplir
    */
+   private static function postalCountrySelect(): string {
+      require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+      return PostalAddressValidation::countrySelect();
+   }
+
    function mostrarInput($idInput, $nomInput, $typeInput, $idError, $required) {
-      $textAsterisk = "";
-	  $textRequired = "";
-      $pattern = "";
-      $length = "";
-      $llistat = "";
-
-      if ( $required == "1" ) {
-	     $textAsterisk = "<span class='req ml-1'>*</span>";
-         $textRequired = " aria-required required";
-	  }
-
-      if ( $typeInput == "tel" )
-         $pattern = " pattern='[6-9]{1}[0-9]{8}'";
-
-      if ( $idInput == "cp" ) {
-         $length = " maxlength='50'";
-         $idDiv = " id='cp_box'";
+      $options = [];
+      $llistat = '';
+      $idDiv = '';
+      if ($typeInput === 'tel') {
+         $options['pattern'] = '[6-9]{1}[0-9]{8}';
       }
-      else if ( $idInput == "poble" ) {
-         $llistat = " <ul id='llistat_poblacions' style='display: none'
-         class='select-list position-absolute' role='listbox'></ul>";
+      if ($idInput === 'cp') {
+         $options['maxlength'] = 50;
+         $idDiv = " id='cp_box'";
+      } elseif ($idInput === 'poble') {
+         $options['maxlength'] = 150;
+         $llistat = " <ul id='llistat_poblacions' style='display: none' class='select-list position-absolute' role='listbox'></ul>";
          $idDiv = " id='poble_box'";
       }
-
-      $mostrar .= "<div class='form-group field-wrap position-relative'".$idDiv.">
-      <label for='".$idInput."'><span class='camp'>".$nomInput."</span>".$textAsterisk."</label>
-      <input type='".$typeInput."' class='form-control' id='".$idInput."' name='".$idInput."'".$length.$pattern.$textRequired.">
-      <span id='".$idError."'></span>".$llistat."</div>";
-
-      return $mostrar;
+      $control = PrismaFormFields::control($idInput, html_entity_decode(str_replace('&oacute ', '&oacute; ', $nomInput), ENT_QUOTES | ENT_HTML5, 'UTF-8'), $typeInput, $required == "1", $idError, $options);
+      return "<div class='form-group field-wrap position-relative'".$idDiv.">".$control
+         .($idError !== '' ? "<span id='".htmlspecialchars($idError, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."'></span>" : '')
+         .$llistat."</div>";
    }
 
    /*

@@ -106,7 +106,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow,noarchive">
-    <meta name="referrer" content="no-referrer">
+    <meta name="referrer" content="strict-origin">
     <meta name="theme-color" content="#496baa">
     <title>Confirmació de la inscripció · PrisMa</title>
     <link rel="icon" href="<?= $asset('/favicon.ico') ?>" sizes="any">
@@ -153,6 +153,27 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
         .prisma-group-confirmation-main #group-confirmation-status[data-state="error"]{color:#a32929}
         .prisma-group-confirmation-main .prisma-group-payment-note{color:#596371}
         .prisma-group-confirmation-main #group-academic[hidden]{display:none!important}
+        .prisma-group-confirmation-main [hidden]{display:none!important}
+        .prisma-group-confirmation-main .prisma-group-receipt-summary{box-sizing:border-box;width:100%;max-width:none;margin:15px 0 24px;padding:16px 18px;border:1px solid #dce3eb;border-radius:5px;background:#fff;box-shadow:0 3px 13px rgba(36,57,84,.055)}
+          .prisma-group-confirmation-main .prisma-group-receipt-summary h3,.prisma-group-confirmation-main .prisma-group-receipt-summary h2{margin:0 0 15px;font-size:1.12rem;color:#444;font-weight:700}
+          .prisma-group-confirmation-main .prisma-group-receipt-summary .prisma-installment-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+          .prisma-group-confirmation-main .prisma-group-receipt-summary .prisma-installment-figures>div{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;gap:5px;padding:5px 8px 12px}
+          .prisma-group-confirmation-main .prisma-group-receipt-summary .prisma-installment-figures>div+div{border-left:1px solid #e1e5eb}
+          .prisma-group-confirmation-main .prisma-group-receipt-summary .prisma-installment-figures span{font-size:.9rem;color:#596574}
+          .prisma-group-confirmation-main .prisma-group-receipt-summary .prisma-installment-figures strong{font-size:1.45rem;font-weight:700;color:#454b55;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+          .prisma-group-confirmation-main .prisma-group-receipt-summary .prisma-installment-figures>div:nth-child(2) strong{color:#25724a}
+          .prisma-group-confirmation-main .prisma-group-receipt-summary .prisma-installment-track{height:8px;margin-top:10px;border-radius:12px;background:#e2e7ee;overflow:hidden}
+          .prisma-group-confirmation-main .prisma-group-receipt-summary .prisma-installment-track span{display:block;height:100%;background:#496baa;border-radius:12px}
+          .prisma-group-confirmation-main .prisma-group-receipt-summary .prisma-installment-caption{display:flex;justify-content:space-between;margin-top:8px;color:#667386;font-size:.84rem}
+          @media(max-width:575px){.prisma-group-confirmation-main .prisma-group-receipt-summary{padding:12px 8px}.prisma-group-confirmation-main .prisma-group-receipt-summary .prisma-installment-figures>div{padding:5px 3px 10px}.prisma-group-confirmation-main .prisma-group-receipt-summary .prisma-installment-figures span{font-size:.76rem}.prisma-group-confirmation-main .prisma-group-receipt-summary .prisma-installment-figures strong{font-size:1.12rem}}
+        .prisma-group-confirmation-main #group-original-price p{margin:8px 0 0;font-size:.9rem;text-align:center;color:#667386}
+        .prisma-group-confirmation-main #group-payment-progress{display:block;box-sizing:border-box;width:100%;height:8px;margin:10px 0 0;appearance:none;border:0;border-radius:12px;background:#e2e7ee;overflow:hidden;accent-color:#496baa}
+        .prisma-group-confirmation-main #group-payment-progress::-webkit-progress-bar{background:#e2e7ee;border-radius:12px}
+        .prisma-group-confirmation-main #group-payment-progress::-webkit-progress-value{background:#496baa;border-radius:12px}
+        .prisma-group-confirmation-main #group-payment-progress::-moz-progress-bar{background:#496baa;border-radius:12px}
+        .prisma-group-confirmation-main #group-payment-access-notice{border-left:4px solid var(--text-blue-link,#496baa);background:#f3f6fb;padding:15px 18px;border-radius:4px;margin:18px 0 24px}
+        .prisma-group-confirmation-main #group-payment-access-title{display:block;color:var(--text-blue-link,#496baa);margin-bottom:6px}
+        .prisma-group-confirmation-main #group-payment-access-message{margin:0;line-height:1.65}
         .prisma-group-confirmation-page .prisma-footer .panel{margin-bottom:0}
         @media(max-width:768px){
             #cnt-inscripcio.prisma-group-confirmation-main{padding-top:25px;padding-bottom:44px}
@@ -167,7 +188,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     <script defer src="/js1619773569/bootstrap-4.5.0.min.js"></script>
     <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
     <script defer src="/js1619773569/prisma-group-confirmation-shell.js?ver=20261117"></script>
-    <script defer src="/js1619773569/mostrarConfirmacioInscripcioGrup.js?ver=uc118-pack-confirmation-layout-20261118"></script>
+    <script defer src="/js1619773569/mostrarConfirmacioInscripcioGrup.js?ver=uc118-original-price-20261209"></script>
 </head>
 <body class="index prisma-group-confirmation-page" data-group-confirmation-view="<?= $esc($view) ?>">
     <header id="prisma-group-header">
@@ -209,10 +230,31 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
                     </div>
                 </div>
             </div>
-            <div class="form-dades prisma-group-payment">
-                <p>Per tal de poder realitzar el <strong>pagament amb targeta</strong>,
-                   cal que tinguis activat el codi de compra segura facilitat
-                   per la teva entitat bancària.</p>
+            <section id="group-original-price" class="prisma-group-receipt-summary" hidden aria-labelledby="group-original-price-title">
+                <h2 id="group-original-price-title">Estat del pagament</h2>
+                <div class="prisma-installment-figures">
+                    <div><span>Preu original del grup</span><strong id="group-original-price-amount"></strong></div>
+                    <div><span>Pagat</span><strong aria-label="Import no verificat">—</strong></div>
+                    <div><span>Pendent</span><strong aria-label="Import no verificat">—</strong></div>
+                </div>
+                <p>Import acceptat en el moment de la inscripció. Consulta l’enllaç de pagament del correu per veure l’estat actual dels pagaments.</p>
+            </section>
+            <section id="group-payment-summary" class="prisma-group-receipt-summary" hidden aria-labelledby="group-payment-summary-title">
+                <h2 id="group-payment-summary-title">Estat del pagament</h2>
+                <div class="prisma-installment-figures">
+                    <div><span>Preu del grup</span><strong id="group-payment-total"></strong></div>
+                    <div><span>Pagat</span><strong id="group-payment-paid"></strong></div>
+                    <div><span>Pendent</span><strong id="group-payment-pending"></strong></div>
+                </div>
+                <progress id="group-payment-progress" max="100" value="0" aria-label="Percentatge abonat"></progress>
+                <div class="prisma-installment-caption"><span id="group-payment-percent-paid"></span><span id="group-payment-percent-pending"></span></div>
+            </section>
+            <p id="group-payment-no-balance" role="status" hidden>No queda cap import pendent de pagament.</p>
+            <div id="group-payment-access-notice" role="status" hidden>
+                <strong id="group-payment-access-title"></strong>
+                <p id="group-payment-access-message"></p>
+            </div>
+            <div id="group-payment-card" class="form-dades prisma-group-payment">
                 <form autocomplete="off" id="group-payment-form"
                       action="/continuarPagamentGrup?view=<?= $esc($view) ?>" method="post">
                     <div class="d-flex cnt_enviar_dades border-0 justify-content-center">

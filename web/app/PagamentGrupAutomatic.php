@@ -730,9 +730,16 @@ class PagamentGrupAutomatic {
          $names_template = array("[TITOL_PAGE]", "[TITOL]", "[DATAI_FATAF]", "[DURADA]",
             "[PAY]", "[PRICE_PAY]", "[FALTA_PAY]", "[PAY_TOTAL_ORIG]", "[PAY_TOTAL_DESC]",
             "[DADES]", "[VISTA_PAY]");
+         $groupPercent = $preuAPagar > 0
+            ? max(0, min(100, (int) round(100 * $preuPagat / $preuAPagar))) : 100;
+         $groupMoney = static fn(float $amount): string =>
+            number_format($amount, 2, ',', '.');
          $names_function   = array($titolPage, $titol, $dates, $durada,
-            $preuAPagar, $preuPagat, $faltaPagar, $priceTotalOrig, $textPriceCourseOffer,
+            $groupMoney($preuAPagar), $groupMoney($preuPagat), $groupMoney($faltaPagar), $priceTotalOrig, $textPriceCourseOffer,
             $textDades, $vistaPag);
+         // Resolve display percentages before inserting the payment form.
+         $msg = str_replace(['[PERCENT_PAID]', '[PERCENT_PENDING]'],
+            [(string) $groupPercent, (string) (100 - $groupPercent)], $msg);
          $mostrar = str_replace($names_template, $names_function, $msg);
       }
       else if ( $this->tipusInsc == 'P'  ) {

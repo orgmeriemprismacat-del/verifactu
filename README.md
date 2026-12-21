@@ -62,7 +62,7 @@ Principis: immutabilitat fiscal, rectificació en lloc d'edició destructiva, nu
 
 - `sif/`: **nucli executable** del SIF: domini, serveis, repositoris, API, scripts, migracions i proves.
 - `web/`: canvis de la web pública i adaptacions dels fluxos de confirmació/pagament cap a PAY.
-- `intranet/`: canvis de la intranet de gestió.
+- `intranet/`: destí de **tota la intranet de gestió amb VeriFactu integrat**, inclòs el codi conservat sense canvis. [Decisió aprovada](00-control/01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md). La migració completa i el desplegament requereixen evidència independent.
 - `intranet-tutor/`: canvis del portal de tutors i col·laboradors.
 - `intranet-alumne/`: canvis del portal de l'alumne.
 - `original/`: referència històrica immutable.

@@ -39,47 +39,119 @@ final class RedsysDeniedPaymentRetryLink
             throw SifException::forbidden('Denied retry link requires verified web_dev');
         }
         $this->assertPayable($sif, $web, $type, (int) $idpag, $sourceId, $snapshot);
-        $key = $this->paymentKey($web);
-        // A rotated WEB payment key must invalidate this worker-local
-        // capability before the postclaim body equality check can pass.
-        // The original emails to Resguard and buyer were copies of one
-        // immutable bank-refusal message. Share one retry capability per
-        // payment order, never per recipient. Postclaim render stays stable.
-        $cacheKey = $type . '|' . $idpag
-            . '|' . (string) ($bank['DS_ORDER'] ?? '')
-            . '|' . hash('sha256', $key);
-        if (isset(self::$withinWorker[$cacheKey])) return self::$withinWorker[$cacheKey];
-
         if ($type === 'CURS') {
-            // Existing browser accepts the original AES/HMAC IDPAG format.
-            $url = CoursePaymentContinuationLink::url((int) $idpag, $key,(string)getenv('SIF_ENV'));
-        } else {
-            if (strlen($key) < 32) {
-                throw SifException::conflict('Grouped PAY encryption key too short');
-            }
-            // Use the actual mirrored WEB checkout codec and expiration rule.
-            $private = dirname(__DIR__, 2) . '/private/checkout-release/inc/';
-            foreach (['GroupedPaymentAccessToken.php', 'GroupedPaymentTokenPolicy.php'] as $file) {
-                if (!is_file($private . $file)) {
-                    throw SifException::unavailable('PAY gp2 access codec missing');
-                }
-                require_once $private . $file;
-            }
-            // Denied-payment retry links get an explicit code-owned one-week
-            // lifetime when the checkout has no configured TTL. Respect the
-            // stricter existing operator setting when it is provided.
-            $configuredTtl = getenv('SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS');
-            $expires = is_string($configuredTtl) && trim($configuredTtl) !== ''
-                ? \GroupedPaymentTokenPolicy::expiryFromEnvironment()
-                : \GroupedPaymentTokenPolicy::expiryForSeconds('604800');
-            $token = \GroupedPaymentAccessToken::encode((int) $idpag, $key, $expires);
-            if (!is_string($token) || preg_match('/^gp2\.[A-Za-z0-9_-]{20,2000}$/D', $token) !== 1) {
-                throw SifException::unavailable('PAY grouped token invalid');
-            }
-            $url = (getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat/pagaments/#' : 'https://pay-dev.prisma.cat/pagaments/#') . $token;
+            if (CoursePayerEvents::latest($sif, (int) $idpag, 'LINK') !== null)
+                throw SifException::conflict('Original payer invitation superseded');
+            return CoursePaymentContinuationLink::nativeUrl((int) $idpag, (string)getenv('SIF_ENV'));
         }
+        // A bank refusal is not authorization to reissue a superseded
+        // group invitation to its historical mail recipient. Secretary READ/
+        // ROTATE is the only issuer of a new positive generation.
+        $contact = GroupedPaymentAccessIdentity::contact($sif,$web,[
+            'source'=>$type,'idpag'=>(int)$idpag,'version'=>0]);
+        foreach (['inc/GroupedPaymentAccessToken.php', 'inc/GroupedPaymentTokenPolicy.php'] as $file) {
+            CoursePaymentContinuationLink::loadPrivateCodec($file);
+        }
+        $secret = (string) getenv($type === 'PACK'
+            ? 'SIF_UC015_PACK_CHECKOUT_HMAC_SECRET' : 'SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');
+        // Keep the worker-local mail identical while its current key and
+        // eligibility remain valid. No plaintext token is stored in the DB.
+        $cacheKey = $type . '|' . $idpag . '|' . getenv('SIF_ENV')
+            . '|' . (string) ($bank['DS_ORDER'] ?? '') . '|' . hash('sha256', $secret);
+        if (!\GroupedPaymentAccessToken::nativeEnabled($type)) throw SifException::unavailable('Grouped retry unavailable');
+        if (isset(self::$withinWorker[$cacheKey])) return self::$withinWorker[$cacheKey];
+        $configuredTtl = getenv('SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS');
+        $expires = is_string($configuredTtl) && trim($configuredTtl) !== ''
+            ? \GroupedPaymentTokenPolicy::expiryFromEnvironment()
+            : \GroupedPaymentTokenPolicy::expiryForSeconds('604800');
+        $token = \GroupedPaymentAccessToken::encodeNative((int) $idpag, $type, $expires);
+        $url = (getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat/pagaments/' : 'https://pay-dev.prisma.cat/pagaments/') . $token;
         self::$withinWorker[$cacheKey] = $url;
         return $url;
+    }
+
+    /** Both REGAL roles must revalidate the unpaid reservation, without issuing a token. */
+    public function assertGiftUnpaid(\PDO $sif, \PDO $web, array $bank, array $snapshot): array
+    {
+        if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()
+            || $sif->inTransaction() || $web->inTransaction()
+            || $sif->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
+            || $web->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
+            throw SifException::forbidden('Denied gift mail context unavailable');
+        }
+        $sifDb = $sif->query('SELECT DATABASE()');
+        if (!$sifDb instanceof \PDOStatement || $sifDb->fetchColumn() !== RedsysDeniedPaymentNoticePolicy::sifDatabase()) {
+            throw SifException::forbidden('Denied gift mail SIF environment mismatch');
+        }
+        $db = $web->query('SELECT DATABASE()');
+        if (!$db instanceof \PDOStatement || !in_array($db->fetchColumn(), RedsysDeniedPaymentNoticePolicy::webDatabases(), true)) {
+            throw SifException::forbidden('Denied gift mail WEB environment mismatch');
+        }
+        $source=(string)($bank['SOURCE_ID']??'');
+        $recipient=RedsysDeniedPaymentNoticePolicy::recipient(
+            RedsysDeniedPaymentNoticePolicy::GIFT_BUYER,$snapshot,0,$source
+        );
+        $giftId=(int)$source;
+        RedsysGiftPaymentIntentService::assertNoCoveredPurchase($sif,$giftId);
+        $q=$web->prepare('SELECT ID, MAILC, CODI, IMPORT, FACT_REL, USAT FROM regal WHERE ID=? LIMIT 2');
+        if (!$q || !$q->execute([$giftId])) throw SifException::unavailable('Denied gift source unavailable');
+        $rows=$q->fetchAll(\PDO::FETCH_ASSOC);
+        $g=$rows[0]??[];
+        $frozen=$snapshot['gift'];
+        if(count($rows)!==1 || (string)$g['ID']!==$source
+            || !in_array(trim((string)$g['FACT_REL']),['','0'],true)
+            || !in_array(trim((string)$g['USAT']),['','0'],true)
+            || !hash_equals($recipient['email'],strtolower(trim((string)$g['MAILC'])))
+            || !is_string($g['CODI']) || trim($g['CODI'])==='' || !is_string($frozen['CODI']??null)
+            || !hash_equals(trim($frozen['CODI']),trim($g['CODI']))
+            || CourseLegacyNoticePolicy::cents($g['IMPORT'])!==CourseLegacyNoticePolicy::cents($frozen['IMPORT'])) {
+            throw SifException::conflict('Denied gift no longer matches unpaid original reservation');
+        }
+        return $g;
+    }
+
+    /** REGAL has no IDPAG. Never retire or create a bank attempt from mail. */
+    public function gift(\PDO $sif, \PDO $web, array $bank, array $snapshot): ?string
+    {
+        $g=$this->assertGiftUnpaid($sif,$web,$bank,$snapshot);
+        $source=(string)$bank['SOURCE_ID'];
+        $giftId=(int)$source;
+        // Read-only preflight of the authenticated checkout's retirement.
+        // Do not unlink the order or create a new bank attempt from mail.
+        $current=(new \Prisma\Sif\Repository\LegacyGiftSnapshotRepository())->loadById($web,$giftId);
+        if (!(new SignedDeniedGiftIntentRetirement())->canRetry($sif,$giftId,$current['gift'],$bank,$snapshot)) return null;
+        // A valid signed bank refusal is not enough if the recovered buyer OTP
+        // is not available in PROD. Never advertise a link with a known disabled gate.
+        if (getenv('SIF_ENV') === 'production') {
+            if (!PaymentAccessOtpService::giftEnabled()) return null;
+            $history=$sif->prepare("SELECT 1 FROM payment_access_contact WHERE SOURCE_TYPE='REGAL' AND IDPAG=? LIMIT 1");
+            if (!$history || !$history->execute([$giftId])) return null;
+            if ($history->fetchColumn() !== false) return null;
+            try {
+                (new CoursePaymentLegacySmtpProfile())->resolve($web, 'production', false, false, true);
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+        $key=$this->paymentKey($web);
+        $root=realpath((string)getenv('SIF_PAY_WEB_ROOT'));
+        $public=realpath(dirname(__DIR__,2).'/public');
+        if($root===false || $public===false || !is_dir($root) || $root===$public
+            || str_starts_with($root,$public.DIRECTORY_SEPARATOR)
+            || str_starts_with($public,$root.DIRECTORY_SEPARATOR)) throw SifException::unavailable('Private gift checkout unavailable');
+        $codec=$root.'/GiftLegacyLinkToken.php';
+        if(!is_file($codec)||is_link($codec)||realpath($codec)!==$codec) throw SifException::unavailable('Private gift link codec unavailable');
+        require_once $codec;
+        $cache='REGAL|'.getenv('SIF_ENV').'|'.$source.'|'.$bank['DS_ORDER'].'|'.hash('sha256',$key).'|'.hash('sha256',trim($g['CODI']));
+        if(!isset(self::$withinWorker[$cache])){
+            $token=\GiftLegacyLinkToken::issue(trim($g['CODI']),$key,'payment');
+            if(!preg_match('/^v2\.[A-Za-z0-9_-]{20,1000}$/D',$token)) throw SifException::unavailable('Gift retry capability invalid');
+            $host=RedsysDeniedPaymentNoticePolicy::giftPayHost();
+            if ($host === null) throw SifException::forbidden('Gift retry environment unavailable');
+            $base='https://'.$host;
+            self::$withinWorker[$cache]=$base.'/regal/pagament/'.$token;
+        }
+        return self::$withinWorker[$cache];
     }
 
     private function paymentKey(\PDO $web): string

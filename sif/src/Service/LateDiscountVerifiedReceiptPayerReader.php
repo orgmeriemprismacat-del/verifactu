@@ -13,10 +13,84 @@ namespace Prisma\Sif\Service;
  */
 final class LateDiscountVerifiedReceiptPayerReader
 {
-    public function inspect(\PDO $db,string $uuidPayment,int $idInsc):array
+    public function inspect(\PDO $db,string $uuidPayment,int $idInsc,bool $includeFundOwner=false):array
+    {
+        $scope=$this->receiptScope($db,$uuidPayment,$idInsc,$includeFundOwner);
+        $uuidPayment=$scope['uuid_payment'];$global=$scope['global'];$ids=$scope['ids'];
+        $route=$scope['route'];$expected=$scope['expected'];$operation=$scope['operation'];
+        $resolver=new SharedReceiptVerifiedOwnerResolver();
+        $certificate=$includeFundOwner
+            ?$resolver->resolve($db,$route,$expected,true)
+            :$resolver->resolve($db,$route,$expected);
+        $payer=$certificate['payer']??null;
+        $owners=$certificate['owners']??null;
+        if (!is_array($payer)||!is_array($owners)||count($owners)!==count($ids)
+            || !isset($owners[$idInsc])
+            || !in_array($payer['type']??null,['PERSON','ENTITY'],true)
+            || !is_string($payer['ref']??null)||$payer['ref']===''
+            || strlen($payer['ref'])>120) {
+            throw new \DomainException('UC090 provider/accounting verified payer lineage incomplete.');
+        }
+        // Privacy-preserving, deterministic canonical key. It is still NOT
+        // authentication of a person responding in the student portal.
+        $key='verified-receipt-'.hash('sha256',$payer['type'].'|'.$payer['ref']);
+        $result=[
+            'status'=>'RECEIPT_PAYER_PROVIDER_OR_ACCOUNTING_VERIFIED',
+            'uuid_payment'=>$uuidPayment,
+            'payer_party_key'=>$key,
+            'payer_type'=>$payer['type'],
+            'payer_ref_fingerprint'=>hash('sha256',$payer['ref']),
+            'verified_enrollment_ids'=>array_keys($ids),
+            'fund_owner_for_inscription_verified'=>true,
+            'bank_payer_verified'=>true,
+            'payer_consent_verified'=>false,
+            'settlement_reconciliation_complete'=>false,
+            'refund_execution_authorized'=>false,
+            'credit_creation_authorized'=>false,
+        ];
+        if ($includeFundOwner) {
+            // Exact individual root scope, not the payer's key. Existing
+            // UC090 public/ordinary callers never receive these extra fields.
+            $owner=$owners[$idInsc];
+            if (count($ids)!==1
+                || !is_int($global['confirmed_charge_cents']??null)
+                || $global['confirmed_charge_cents']<=0
+                || ($global['invoice_allocated_cents']??null)!==$global['confirmed_charge_cents']
+                || ($global['enrollment_attributed_cents']??null)!==$global['confirmed_charge_cents']
+                || $global['by_enrollment_recorded'][$idInsc]!==$global['confirmed_charge_cents']
+                || !in_array($owner['type']??null,['PERSON','ENTITY'],true)
+                || !is_string($owner['ref']??null)||trim($owner['ref'])===''||strlen($owner['ref'])>120
+                || !in_array($owner['evidence_source']??null,['PROVIDER_VERIFIED','ACCOUNTING_APPROVED'],true)
+                || !is_string($owner['evidence_ref']??null)||trim($owner['evidence_ref'])===''||strlen($owner['evidence_ref'])>120
+                || !is_string($owner['certificate_fingerprint']??null)
+                || preg_match('/^[a-f0-9]{64}$/D',$owner['certificate_fingerprint'])!==1
+                || !is_string($global['snapshot_fingerprint']??null)
+                || preg_match('/^[a-f0-9]{64}$/D',$global['snapshot_fingerprint'])!==1) {
+                throw new \DomainException('REVIEW: individual economic owner proof incomplete');
+            }
+            $result['economic_owner']=['owner_key'=>hash('sha256',$owner['type'].'|'.$owner['ref']),
+                'evidence_source'=>$owner['evidence_source'],'evidence_ref'=>$owner['evidence_ref'],
+                'root_enrollment_id'=>$idInsc,'original_idpag'=>$global['idpag'],
+                'confirmed_charge_cents'=>$global['confirmed_charge_cents'],
+                'receipt_reference'=>$route['receipt_reference'],'uuid_operation'=>$operation,
+                'certificate_fingerprint'=>$owner['certificate_fingerprint'],
+                'coverage_fingerprint'=>$global['snapshot_fingerprint']];
+            if (isset($owner['managed_approval'])) $result['economic_owner']['managed_approval']=$owner['managed_approval'];
+        }
+        return $result;
+    }
+
+    /** DEV producer and consumer share the same locked receipt/coverage checks.
+     * This identifies the original CHARGE only, never certifies its owner.
+     * The caller must own FLOW before any issuance/revocation write.
+     */
+    public function receiptScope(\PDO $db,string $uuidPayment,int $idInsc,bool $includeFundOwner=true):array
     {
         if (!$db->inTransaction() || $idInsc<1) {
             throw new \LogicException('UC090 verified receipt payer requires SIF transaction.');
+        }
+        if ($includeFundOwner && getenv('SIF_ENV')!=='development') {
+            throw new \LogicException('Individual owner evidence is DEV only.');
         }
         $uuidPayment=self::uuid($uuidPayment);
         $global=(new LateDiscountPaymentScopeReader())->inspect($db,$uuidPayment);
@@ -60,40 +134,37 @@ final class LateDiscountVerifiedReceiptPayerReader
             || preg_match('/^[A-Za-z0-9]{1,40}$/D',$rows[0]['DS_ORDER'])!==1) {
             throw new \DomainException('UC090 verified bank owner needs a confirmed online receipt.');
         }
+        if ($includeFundOwner) {
+            $intent=(new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())
+                ->findByDsOrder($db,$rows[0]['DS_ORDER'],true);
+            if (!is_array($intent)||($intent['DS_ORDER']??null)!==$rows[0]['DS_ORDER']
+                ||($intent['SOURCE_TYPE']??null)!=='CURS'
+                ||(string)($intent['SOURCE_ID']??'')!==(string)$idInsc
+                ||(string)($intent['IDPAG']??'')!==(string)$global['idpag']) {
+                throw new \DomainException('REVIEW: no individual frozen CURS intent.');
+            }
+        }
         $expected=[];
         ksort($ids,SORT_NUMERIC);
         foreach ($ids as $id=>$_) $expected[]=['id_insc'=>$id];
-        $certificate=(new SharedReceiptVerifiedOwnerResolver())->resolve($db,[
+        $route=[
             'receipt_reference'=>$rows[0]['DS_ORDER'],
             'uuid_operation'=>$operation,
             'idpag'=>$global['idpag'],
-        ],$expected);
-        $payer=$certificate['payer']??null;
-        $owners=$certificate['owners']??null;
-        if (!is_array($payer)||!is_array($owners)||count($owners)!==count($ids)
-            || !isset($owners[$idInsc])
-            || !in_array($payer['type']??null,['PERSON','ENTITY'],true)
-            || !is_string($payer['ref']??null)||$payer['ref']===''
-            || strlen($payer['ref'])>120) {
-            throw new \DomainException('UC090 provider/accounting verified payer lineage incomplete.');
-        }
-        // Privacy-preserving, deterministic canonical key. It is still NOT
-        // authentication of a person responding in the student portal.
-        $key='verified-receipt-'.hash('sha256',$payer['type'].'|'.$payer['ref']);
-        return [
-            'status'=>'RECEIPT_PAYER_PROVIDER_OR_ACCOUNTING_VERIFIED',
-            'uuid_payment'=>$uuidPayment,
-            'payer_party_key'=>$key,
-            'payer_type'=>$payer['type'],
-            'payer_ref_fingerprint'=>hash('sha256',$payer['ref']),
-            'verified_enrollment_ids'=>array_keys($ids),
-            'fund_owner_for_inscription_verified'=>true,
-            'bank_payer_verified'=>true,
-            'payer_consent_verified'=>false,
-            'settlement_reconciliation_complete'=>false,
-            'refund_execution_authorized'=>false,
-            'credit_creation_authorized'=>false,
+            'uuid_payment'=>$uuidPayment,'coverage_fingerprint'=>$global['snapshot_fingerprint']??null,
         ];
+        if ($includeFundOwner && (count($ids)!==1
+            || !is_int($global['confirmed_charge_cents']??null)
+            || $global['confirmed_charge_cents']<=0
+            || ($global['invoice_allocated_cents']??null)!==$global['confirmed_charge_cents']
+            || ($global['enrollment_attributed_cents']??null)!==$global['confirmed_charge_cents']
+            || ($global['by_enrollment_recorded'][$idInsc]??null)!==$global['confirmed_charge_cents']
+            || !is_string($global['snapshot_fingerprint']??null)
+            || preg_match('/^[a-f0-9]{64}$/D',$global['snapshot_fingerprint'])!==1)) {
+            throw new \DomainException('REVIEW: individual receipt scope incomplete');
+        }
+        return ['uuid_payment'=>$uuidPayment,'global'=>$global,'ids'=>$ids,
+            'route'=>$route,'expected'=>$expected,'operation'=>$operation];
     }
 
     private static function uuid(mixed $value):string

@@ -19,7 +19,7 @@ require_once PrismaWebLayout::path('inc/GroupBillingConfirmation.php');
 require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
 
 header('Cache-Control: private, no-store, max-age=0');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: strict-origin');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 header("Content-Security-Policy: default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'");
@@ -51,6 +51,7 @@ function groupBillingEscape(mixed $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 $billingError = null;
+$freshAuthorization = $_POST['fresh_authorization'] ?? null;
 try {
     $token = GroupBillingHandoffPolicy::formString($_POST, 'group_checkout_token', 256);
     $identity = GroupCheckoutToken::verify($token);
@@ -174,6 +175,9 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <form autocomplete="off" method="post" action="<?= groupBillingEscape(PrismaPayUrls::url('/efectPagGrupsAuto/')) ?>">
 <input type="hidden" name="idPag" value="<?= groupBillingEscape($idpag) ?>">
 <input type="hidden" name="group_checkout_token" value="<?= groupBillingEscape($token) ?>">
+<?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>
+<input type="hidden" name="fresh_authorization" value="<?= groupBillingEscape($freshAuthorization) ?>">
+<?php endif; ?>
 <input type="hidden" name="importPagare" value="<?= groupBillingEscape($amount) ?>">
 <input type="hidden" name="group_billing_nonce" value="<?= groupBillingEscape($nonce) ?>">
 <button type="submit">Continuar a efectuar el pagament</button>
@@ -182,6 +186,9 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <form autocomplete="off" method="post" action="<?= groupBillingEscape(PrismaPayUrls::url('/confirmarFacturacioGrup/')) ?>">
 <input type="hidden" name="idPag" value="<?= groupBillingEscape($idpag) ?>">
 <input type="hidden" name="group_checkout_token" value="<?= groupBillingEscape($token) ?>">
+<?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>
+<input type="hidden" name="fresh_authorization" value="<?= groupBillingEscape($freshAuthorization) ?>">
+<?php endif; ?>
 <input type="hidden" name="importPagare" value="<?= groupBillingEscape($amount) ?>">
 <input type="hidden" name="billing_csrf" value="<?= groupBillingEscape($csrf) ?>">
 <input type="hidden" name="confirmar_facturacio_grup" value="1">

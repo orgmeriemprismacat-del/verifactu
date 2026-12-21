@@ -26,15 +26,26 @@ final class IntranetPublicBoundary
         $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($gateway, strlen($public) + 1));
         $allowed = [self::PREFIX . $relative];
         switch ($relative) {
+            case 'cursos-fi-cursos-curs-superat-no-superat.php':
+                $allowed[] = '/cursos/fi-cursos/curs-superat-no-superat/';
+                $allowed[] = '/cursos/fi-cursos/curs-superat-no-superat';
+                break;
             case 'gestionar-accessos.php':
                 $allowed[] = '/developer/gestionar-accessos/';
                 $allowed[] = '/developer/gestionar-accessos';
                 $allowed[] = '/superadministracio/gestionar-accessos/';
                 $allowed[] = '/superadministracio/gestionar-accessos';
                 break;
+            case 'gestio-devolucions.php':
+                $allowed = ['/gestio/devolucions/', '/gestio/devolucions'];
+                break;
             case 'alumnes-mostrar-alumne.php':
                 $allowed[] = self::PREFIX . 'alumnes/mostrar-alumne';
                 $allowed[] = self::PREFIX . 'alumnes/mostrar-alumne/';
+                break;
+            case 'regals-gestio.php':
+                $allowed[] = '/regals/gestio';
+                $allowed[] = '/regals/gestio/';
                 break;
             case 'alumnes-factura.php':
                 $allowed[] = self::PREFIX . 'alumnes/factura';
@@ -44,6 +55,10 @@ final class IntranetPublicBoundary
                 $allowed[] = self::PREFIX . 'alumnes/pagaments';
                 $allowed[] = self::PREFIX . 'alumnes/pagaments/';
                 break;
+            case 'cursos-previ-inici-cursos-duplicats.php':
+                $allowed[] = '/cursos/previ-inici-cursos/duplicats';
+                $allowed[] = '/cursos/previ-inici-cursos/duplicats/';
+                break;
             case 'alumnes-validar-descomptes.php':
                 $allowed[] = self::PREFIX . 'alumnes/validar-descomptes';
                 $allowed[] = self::PREFIX . 'alumnes/validar-descomptes/';
@@ -52,9 +67,17 @@ final class IntranetPublicBoundary
                 $allowed[] = self::PREFIX . 'alumnes/validar-descomptes-alternatiu';
                 $allowed[] = self::PREFIX . 'alumnes/validar-descomptes-alternatiu/';
                 break;
+            case 'dades-nombre-alumnes.php':
+                $allowed[] = self::PREFIX . 'dades/nombre-alumnes';
+                $allowed[] = self::PREFIX . 'dades/nombre-alumnes/';
+                break;
             case 'dades-historic-validacio-descomptes.php':
                 $allowed[] = self::PREFIX . 'dades/historic/validacio-descomptes';
                 $allowed[] = self::PREFIX . 'dades/historic/validacio-descomptes/';
+                break;
+            case 'cursos-ultimes-tasques-fer-informes-educacio.php':
+                $allowed[] = '/cursos/ultimes-tasques/fer-informes-educacio';
+                $allowed[] = '/cursos/ultimes-tasques/fer-informes-educacio/';
                 break;
             case 'facturacio-crear-factura-manual.php':
                 $allowed[] = self::PREFIX . 'facturacio/factures/crear-factura-manual';

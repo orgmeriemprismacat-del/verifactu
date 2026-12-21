@@ -90,7 +90,10 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/inscripcio.min.css?ver=20261109-acreditacio-doc-1' />
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/mailing-consent.css?ver=20261104-4' />
 		<script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
-<script async src="/js1619773569/mostrarInscripcions.min.js?ver=20261109-uc020b-confirmacio-correus-1-uc107-path-hash-1-uc107-duplicat-20261115-1-uc020-ap-doc-20261118-1-fresh-session-20261117"></script>
+<script src="/js1619773569/prisma-postal-address.js?ver=20261128-population-a11y"></script>
+   <script src="/js1619773569/prisma-form-accessibility.js?ver=20261128-dynamic-fields"></script>
+   <link rel="stylesheet" href="/css1619773569/prisma-form-accessibility.css?ver=20261128-regal-visual-3">
+<script async src="/js1619773569/mostrarInscripcions.min.js?ver=20261109-uc020b-confirmacio-correus-1-uc107-path-hash-1-uc107-duplicat-20261115-1-uc020-ap-doc-20261118-1-fresh-session-20261117-postal-2063-a11y-20261128-population-a11y-dynamic-fields"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
 	</body>

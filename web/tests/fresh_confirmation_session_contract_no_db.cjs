@@ -34,8 +34,11 @@ assert.match(pay, /HTTP_ORIGIN/);
 assert.match(pay, /array_key_exists\('fresh_authorization', \$_POST\)/);
 assert.match(pay, /verifiedPayer\(\$token\)/);
 assert.match(pay, /FRESH_GROUP_PAYMENT_NOT_ALLOWED/);
-assert.doesNotMatch(issuer, /'GRUP'\s*=>\s*'gc2\.'/);
-assert.match(grant, /\(CURS\|PACK\)/);
+assert.match(issuer, /'GRUP'\s*=>\s*'gc2\.'/);
+assert.match(issuer, /'TALLER'\s*=>\s*'uc107v2\.'/);
+assert.match(issuer, /'REGAL'\s*=>\s*'v2\.'/);
+assert.doesNotMatch(issuer, /TASTETS/);
+assert.match(grant, /\(CURS\|PACK\|GRUP\|TALLER\|REGAL\)/);
 assert.match(courseEnroll, /FreshConfirmationTicket::issue\(/);
 assert.match(packEnroll, /FreshConfirmationTicket::issue\(/);
 assert.match(courseEnroll, /X-Prisma-Fresh-Confirmation-Ticket/);
@@ -51,4 +54,46 @@ assert.match(fiscal, /fresh_authorization/);
 assert.match(fiscalPack, /fresh_authorization/);
 assert.doesNotMatch(courseLinkPage, /fresh_authorization/);
 assert.doesNotMatch(packLinkPage, /fresh_authorization/);
+const groupEnroll = read('web/public/ajax/enviaDades_DescompteGrup.php');
+const workshopEnroll = read('web/public/ajax/enviarInscripcioTaller.php');
+const giftEnroll = read('web/app/RegalCurs.php');
+const groupConfirm = read('web/public/ajax/mostrar_confirmacio_inscripcio_grup.php');
+const workshopConfirm = read('web/public/ajax/mostrar_confirmacio_taller_automatic.php');
+const giftConfirm = read('web/public/ajax/mostrar_confirmacio_regal_pagament_automatic.php');
+const groupContinue = read('web/public/pagina_continuar_pagament_grup.php');
+const workshopPage = read('web/app/PagamentTallerAutomatic.php');
+const giftPage = read('web/app/PagamentRegalAutomatic.php');
+const emailCode = read('sif/src/Service/PaymentAccessOtpService.php');
+const otpMigration = read('sif/database/migrations/2026_11_23_0001851_workshop_gift_payment_access_code.sql');
+assert.match(groupEnroll, /FreshConfirmationTicket::issue\('GRUP'/);
+assert.match(workshopEnroll, /FreshConfirmationTicket::issue\([\s\S]*?'TALLER'/);
+assert.match(giftEnroll, /FreshConfirmationTicket::issue\([\s\S]*?'REGAL'/);
+assert.match(groupConfirm, /confirmationProof\([\s\S]*?'GRUP'/);
+assert.match(workshopConfirm, /confirmationProof\([\s\S]*?'TALLER'/);
+assert.match(giftConfirm, /confirmationProof\([\s\S]*?'REGAL'/);
+assert.match(groupContinue, /fresh_authorization/);
+assert.match(workshopPage, /prisma-pay-otp-verified/);
+assert.match(giftPage, /prisma-pay-otp-verified/);
+assert.match(emailCode, /SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED/);
+assert.match(emailCode, /SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED/);
+// Secretary-revoked contacts must never fall back to the old email:
+// CURS/TALLER check contact history if no active authorization exists;
+// REGAL denies all reassigned buyer history until a fiscal payer flow exists.
+const otpContact = emailCode.slice(
+    emailCode.indexOf('private function contact(array $claims)'),
+    emailCode.indexOf('private static function openSession()')
+);
+const giftContact = otpContact.slice(
+    otpContact.indexOf("if (($claims['source'] ?? null) === 'REGAL')"),
+    otpContact.indexOf('        $read =')
+);
+assert.match(giftContact, /payment_access_contact/);
+assert.match(giftContact, /SOURCE_TYPE='REGAL' AND IDPAG=\?/);
+assert.match(giftContact, /PAYMENT_OTP_GIFT_PAYER_CHANGED/);
+const academicContact = otpContact.slice(otpContact.indexOf('        $contact ='));
+assert.match(academicContact, /if \(\$overrides === \[\]\)/);
+assert.match(academicContact, /WHERE SOURCE_TYPE=\? AND IDPAG=\? LIMIT 1/);
+assert.match(academicContact, /PAYMENT_OTP_CONTACT_REVOKED/);
+assert.match(otpMigration, /'TALLER','REGAL'/);
+assert.doesNotMatch(read('sif/config/pay-web-routes.php'), /tastets\/efectuarPagament/i);
 console.log('Fresh confirmation contract: PASS (static only; no DB/HTTP)');

@@ -1,0 +1,61 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../app/IntranetEnrollmentAcademicReader.php';
+
+function check(bool $ok, string $message): void
+{
+    if (!$ok) throw new RuntimeException($message);
+}
+$fixture = ['INSCRIT' => '1', 'OBSERVACIONS' => '<script>alert(1)</script>', 'NOM' => 'Alumne fictici'];
+$fixture += ['projection'=>['PAGAMENT'=>'90.00','A_PAGAR'=>'90.00'], 'course'=>[
+    'TITOL'=>'Prova <b>', 'DATAI'=>'2026-01-08', 'DATAF'=>'2099-12-01', 'TUTOR_NOM'=>'Anna'],
+    'author'=>'Nom de prova','department'=>'Secretaria','Grup'=>'A'];
+$html = IntranetEnrollmentAcademicReader::renderCancellationContext(123, $fixture, '<p>Pagament de prova</p>', 'No verificat');
+if (($argv[1]??'')==='--commands') {
+    require_once __DIR__.'/../app/IntranetCancellationCommand.php';
+    putenv('SIF_ENV=development');
+    putenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED=1');
+    putenv('INTRA_CANCELLATION_2008_DEV=1');
+    $fixture['projection']['PAGAMENT']='0.00';
+    echo IntranetEnrollmentAcademicReader::renderCancellationContext(123,$fixture,'','');
+    return;
+}
+foreach (['KEEP', 'REFUND_TOTAL', 'REFUND_PARTIAL', 'REVIEW'] as $option) {
+    check(str_contains($html, 'value="' . $option . '"'), 'Missing draft option ' . $option);
+}
+check(strpos($html, 'value="KEEP"') < strpos($html, 'value="REFUND_TOTAL"'), 'Keep is the first/default proposal');
+check(str_contains($html, '&lt;script&gt;alert(1)&lt;/script&gt;'), 'Existing observations escaped');
+check(!str_contains($html, '<script>'), 'No executable observations');
+check(str_contains($html, 'id="prisma-cancellation-observations"'), 'Draft observations');
+check(str_contains($html, 'id="prisma-cancellation-partial"'), 'Partial refund input');
+check(str_contains($html, 'id="prisma-cancellation-notify"'), 'Original notification preference');
+check(!str_contains($html, '<form') && !str_contains($html, 'type="submit"'), 'No form submission');
+check(str_contains($html, 'disabled aria-disabled="true">Confirma la baixa'), 'Confirmation remains blocked');
+check(str_contains($html, '<fieldset>'), 'Active enrollment can edit local draft');
+check(str_contains($html,'data-student') && str_contains($html,'Hola Anna,'), 'Both templates rendered');
+check(str_contains($html,'Prova &lt;b&gt;') && substr_count($html,'Nom de prova')===2,'Escaped course and shared signature');
+check(!str_contains($html,'[NOM_'), 'No student tokens');
+foreach ([15=>true,16=>false] as $days=>$expected) {
+    $now = new DateTimeImmutable("2026-01-01 17:00 Europe/Madrid");
+    check(IntranetCancellationModal::tutorDue('1','2026-01-01',$now->modify("+$days days"))===$expected,'Tutor deadline');
+    check(!IntranetCancellationModal::tutorDue('0','2026-01-01',$now),'Pending access');
+}
+foreach (['0.00',null,'invalid'] as $amount) {
+    $f=$fixture;
+    $f['projection']['PAGAMENT']=$amount;
+    $zero=IntranetEnrollmentAcademicReader::renderCancellationContext(123,$f,'','');
+    check(!str_contains($zero,'name="prisma-baixa"'),'No payment options');
+    check(str_contains($zero,'data-mail="NO_PAYMENT"')===($amount==='0.00'),'Unknown is not zero');
+}
+foreach (['1','2'] as $generated) {
+    $locked=IntranetEnrollmentAcademicReader::renderCancellationContext(123,$fixture+['GENERAT'=>$generated],'','');
+    check(str_contains($locked,'<fieldset disabled>'),'Generated blocks actions');
+}
+foreach (['X', 'C', '', 'UNKNOWN'] as $state) {
+    $fixture['INSCRIT'] = $state;
+    $closed = IntranetEnrollmentAcademicReader::renderCancellationContext(123, $fixture, '', '');
+    check(str_contains($closed, '<fieldset disabled>'), 'Inactive or unknown enrollment has disabled draft');
+}
+if (($argv[1] ?? "") === "--html") { echo $html; return; }
+echo "OK: transitional cancellation draft renderer\n";

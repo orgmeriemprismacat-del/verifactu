@@ -55,6 +55,14 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    $giftId = $payload['gift_id'] ?? null;
+    if (array_key_exists('gift_id', $payload) && (!is_int($giftId) || $giftId < 1)) {
+        throw SifException::validation('Invalid gift identity');
+    }
+    if (!is_string($payload['ds_order'] ?? null)) {
+        throw SifException::validation('Invalid Redsys gift payment status input');
+    }
+
     $service = new RedsysGiftPaymentStatusService(
         new RedsysPaymentIntentRepository(),
         new RedsysNotificationRepository(),
@@ -63,7 +71,7 @@ try {
 
     JsonResponse::send([
         'ok' => true,
-        'payment' => $service->status($db, (string) ($payload['ds_order'] ?? '')),
+        'payment' => $service->status($db, $payload['ds_order'], $giftId),
     ]);
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);

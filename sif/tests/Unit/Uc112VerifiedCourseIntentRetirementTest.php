@@ -65,6 +65,7 @@ final class Uc112VerifiedCourseIntentRetirementTest
             'redsys_signed_callback_evidence',
             'redsys_notifications',
             'payment_transaction',
+            'course_payment_fiscal_link',
             'payment_external_receipt_claim',
             'redsys_callback_queue',
         ] as $table) {
@@ -165,6 +166,12 @@ final class Uc112VerifiedCourseIntentRetirementTest
     public function testRecordedPaymentBlocksRetirement(): void
     {
         $db = new Uc112RetirementPdo(); $db->blocked = 'payment_transaction';
+        $this->rejects($db);
+    }
+
+    public function testCourseFiscalLinkBlocksRetirement(): void
+    {
+        $db = new Uc112RetirementPdo(); $db->blocked = 'course_payment_fiscal_link';
         $this->rejects($db);
     }
 

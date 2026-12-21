@@ -60,7 +60,7 @@ final class EnrollmentCancellationSnapshotService
                 'uuid_factura' => $uuid,
                 'num_visible' => (string) ($invoice['NUM_VISIBLE'] ?? ''),
                 'total' => $this->money(
-                    $this->cents($invoice['TOTAL'] ?? '0.00')
+                    $this->invoiceCents($invoice['TOTAL'] ?? '0.00', $isRectificative)
                 ),
                 'estat_factura' => (string) (
                     $invoice['ESTAT_FACTURA'] ?? ''
@@ -223,6 +223,18 @@ final class EnrollmentCancellationSnapshotService
         $stmt->execute([$uuidFactura, $idInsc]);
 
         return (int) $stmt->fetchColumn() > 0;
+    }
+
+    /** Only a linked rectification may carry a negative document total.
+     * Allocations, balances and original totals retain unsigned validation.
+     */
+    private function invoiceCents(mixed $value, bool $rectification): int
+    {
+        $raw = trim((string)$value);
+        if ($rectification && preg_match('/^-[0-9]{1,10}(?:[.,][0-9]{1,2})?$/D', $raw)) {
+            return -$this->cents(substr($raw, 1));
+        }
+        return $this->cents($raw);
     }
 
     private function cents(mixed $value): int

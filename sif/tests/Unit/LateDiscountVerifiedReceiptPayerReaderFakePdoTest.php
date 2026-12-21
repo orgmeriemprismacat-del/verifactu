@@ -16,15 +16,23 @@ namespace Prisma\Sif\Service {
         }
     }
     final class SharedReceiptVerifiedOwnerResolver {
-        public function resolve(\PDO $db,array $route,array $coverage):array {
+        public function resolve(\PDO $db,array $route,array $coverage,bool $includeEvidenceSource=false):array {
             ++$GLOBALS['uc090_owner_reads'];
             if (($route['receipt_reference']??null)!=='RDS123456'
                 ||($route['uuid_operation']??null)!==$GLOBALS['uc090_operation']
                 ||($route['idpag']??null)!==27
-                ||$coverage!==[['id_insc'=>42],['id_insc'=>43]]) {
+                ||$coverage!==($includeEvidenceSource?[['id_insc'=>42]]:[['id_insc'=>42],['id_insc'=>43]])) {
                 throw new \DomainException('Receipt ownership not bound to global group');
             }
             return $GLOBALS['uc090_verified'];
+        }
+    }
+}
+namespace Prisma\Sif\Repository {
+    final class RedsysPaymentIntentRepository {
+        public function findByDsOrder(\PDO $db,string $order,bool $lock=false):?array {
+            if (!$lock || $order!=='RDS123456') throw new \LogicException('Unbound intent');
+            return $GLOBALS['uc090_intent'];
         }
     }
 }
@@ -103,4 +111,50 @@ $db->active=false;
 $deny($run,'transaction and locks required');
 $ok($pass===18,'all third-party shared owner checks');
 echo "$pass PASS / 0 FAIL\n";
+
+$before=$pass;
+$db->active=true;
+putenv('SIF_ENV=development');
+$GLOBALS['uc090_global']['by_enrollment_recorded']=[42=>10000];
+$GLOBALS['uc090_global']['confirmed_charge_cents']=10000;
+$GLOBALS['uc090_global']['invoice_allocated_cents']=10000;
+$GLOBALS['uc090_global']['enrollment_attributed_cents']=10000;
+$GLOBALS['uc090_global']['snapshot_fingerprint']=str_repeat('c',64);
+$GLOBALS['uc090_verified']['owners']=[42=>['type'=>'PERSON','ref'=>'student-42',
+    'evidence_source'=>'ACCOUNTING_APPROVED','evidence_ref'=>'accounting:42',
+    'certificate_fingerprint'=>str_repeat('b',64)]];
+$GLOBALS['uc090_intent']=['DS_ORDER'=>'RDS123456','SOURCE_TYPE'=>'CURS','SOURCE_ID'=>'42','IDPAG'=>'27'];
+$individual=static fn()=>$service->inspect($db,$pay,42,true);
+$r=$individual();
+$ok($r['economic_owner']['owner_key']===hash('sha256','PERSON|student-42'),'owner comes from certified OWNER not PAYER');
+$ok($r['economic_owner']['owner_key']!==substr($r['payer_party_key'],strlen('verified-receipt-')),'school payer does not become owner');
+$ok($r['economic_owner']['evidence_source']==='ACCOUNTING_APPROVED'&&$r['economic_owner']['evidence_ref']==='accounting:42','original source preserved');
+$ok($r['economic_owner']['original_idpag']===27&&$r['economic_owner']['confirmed_charge_cents']===10000,'original amount and order');
+$ok(!isset($r['economic_owner']['ref'])&&$r['payer_consent_verified']===false&&$r['refund_execution_authorized']===false,'opaque evidence and no disposition');
+$ok($r['economic_owner']['receipt_reference']==='RDS123456'&&$r['economic_owner']['uuid_operation']===$operation,'exact original receipt route');
+$ok($r['economic_owner']['certificate_fingerprint']===str_repeat('b',64)&&$r['economic_owner']['coverage_fingerprint']===str_repeat('c',64),'immutable certificate and coverage anchors');
+$old=$GLOBALS['uc090_global']['snapshot_fingerprint'];
+$GLOBALS['uc090_global']['snapshot_fingerprint']='invalid';
+$deny($individual,'missing exact coverage fingerprint');$GLOBALS['uc090_global']['snapshot_fingerprint']=$old;
+foreach (['SOURCE_TYPE'=>'PACK','SOURCE_ID'=>'43','IDPAG'=>'28'] as $k=>$v) {
+    $old=$GLOBALS['uc090_intent'];
+    $GLOBALS['uc090_intent']=[$k=>$v]+$old;
+    $deny($individual,'foreign intent '.$k);$GLOBALS['uc090_intent']=$old;
+}
+foreach (['invoice_allocated_cents'=>9999,'enrollment_attributed_cents'=>9999,'confirmed_charge_cents'=>10001,
+    'by_enrollment_recorded'=>[42=>5000,43=>5000]] as $k=>$v) {
+    $old=$GLOBALS['uc090_global'];
+    $GLOBALS['uc090_global']=[$k=>$v]+$old;
+    $deny($individual,'incomplete original charge '.$k);$GLOBALS['uc090_global']=$old;
+}
+foreach (['evidence_source'=>'PAY_DECLARED','evidence_ref'=>'','type'=>'UNKNOWN','ref'=>'',
+    'certificate_fingerprint'=>'invalid'] as $k=>$v) {
+    $old=$GLOBALS['uc090_verified']['owners'][42];
+    $GLOBALS['uc090_verified']['owners'][42]=[$k=>$v]+$old;
+    $deny($individual,'invalid owner '.$k);$GLOBALS['uc090_verified']['owners'][42]=$old;
+}
+putenv('SIF_ENV=production');
+$deny($individual,'individual proof DEV only');
+echo 'Individual owner contract: '.($pass-$before)." PASS / 0 FAIL\n";
+
 }

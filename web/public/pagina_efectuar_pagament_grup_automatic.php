@@ -166,7 +166,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 }
 
                 $packOrder = (string) random_int(100000000000, 999999999999);
-                $intent = (new SifPaymentIntentClient())->create([
+                $packIntentRequest = [
                     'ds_order' => $packOrder,
                     'idpag' => (int) $validatedPackCheckout['idpag'],
                     'source_type' => 'PACK',
@@ -176,7 +176,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     'terminal' => $packTerminal,
                     'snapshot' => $validatedPackCheckout['snapshot'],
                     'billing_confirmation' => $packBillingConfirmation,
-                ]);
+                ];
+                $access=$GLOBALS['prisma_payment_verified_payer']['grouped_payment_access']??null;
+                if ($access!==null) $packIntentRequest['payment_access']=$access;
+                $intent=(new SifPaymentIntentClient())->create($packIntentRequest);
 
                 // The HTTPS SIF response to our HMAC-authenticated request is untrusted JSON
                 // until every typed identity, UUID, amount and Redsys field

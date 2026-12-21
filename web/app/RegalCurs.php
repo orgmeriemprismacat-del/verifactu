@@ -1,11 +1,18 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once __DIR__ . '/PrismaFormFields.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+require_once PrismaWebLayout::path('GiftCardPdfGenerator.php');
 /**
 * @class InscripcioCurs
 * @brief Conté tota la informació relacionada amb una InscripcioCurs.
 */
 class RegalCurs{
+   private ?int $freshGiftReservationId = null;
+
+   public function freshGiftReservationId(): ?int {
+      return $this->freshGiftReservationId;
+   }
    private $curs; /** Curs Curs del regal marcat */
 
    private $url; /** URL L'enllaç del regal marcat. Si no n'hi ha, valdrà null  */
@@ -154,53 +161,10 @@ class RegalCurs{
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
 
-      //buscar totes les hores disponibles
-      $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-      DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
-      $stmtParam = $connexio->prepare($cnsParams);
-      $stmtParam->bind_param("ss", $tipus, $orderBy);
-      $tipus='dies-inscriu-cursos';
-      $orderBy='VALOR';
-      $stmtParam->execute();
-      $stmtParam->bind_result($valor);
-      $diesObets=0;
-      while ($stmtParam->fetch()) {
-         $valors = explode('|',$valor);
-
-         $hores = intval($valors[0]);
-         $diesOberts = $valors[1];
-
-         if ($hores!=0 && $hores != 10) {
-            $vectHores[] = $hores;
-            $vectDiesOberts[] = $diesOberts;
-         }
-      }
-      $connexio->closeStmt();
-
+      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
+      $vectHores = GiftCourseCatalog::hours($connexio);
       $connexio2 = new ConnexioBBDDSTMT();
       $connexio2->connectarBD();
-      $cnsExsiteixCurs = "SELECT ID_PREU FROM curs WHERE
-        DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0 AND PUBLIC=1 AND HORES=?
-        AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-        AND HORES != 10 AND ESTAT != '0' AND PUBLIC = 1
-        ORDER BY ANY, MES LIMIT 1";
-      $stmtEx=$connexio->prepare($cnsExsiteixCurs);
-      $stmtEx->bind_param("dd", $diesObertsI, $horesI);
-
-      $i = 0; $horesNoExisteixen = 0;
-      while ( $i < count($vectHores) ) {
-         $diesObertsI = $vectDiesOberts[$i];
-         $horesI = $vectHores[$i];
-         $stmtEx->execute();
-         $stmtEx->store_result();
-         if ( $stmtEx->num_rows() <= 0 ) {
-            // echo "elimino hores ".$vectHores[$i]." ja que no hi ha cap curs d'aquestes hores<br>";
-            array_splice( $vectHores , $i, 1);
-         }
-         else $i++;
-      }
-
-      sort($vectHores, SORT_NUMERIC);
 
       $numCategHores = count($vectHores);
 
@@ -217,13 +181,10 @@ class RegalCurs{
       $tipus=0;
 
       for ($i=0; $i<$numCategHores; $i++) {
-         $diesObertsI = $vectDiesOberts[$i];
          $horesI = $vectHores[$i];
-         $stmtEx->execute();
-         $stmtEx->store_result();
-         if ( $stmtEx->num_rows() > 0 ) {
-            $stmtEx->bind_result($idPreu);
-            $stmtEx->fetch();
+         $edition = GiftCourseCatalog::first($connexio, (string) $horesI, true);
+         if ($edition !== null) {
+            $idPreu = $edition[2];
 
             $stmtPreu->execute();
             $stmtPreu->bind_result($preu, $percentatge);
@@ -258,7 +219,6 @@ class RegalCurs{
       }
       $connexio2->closeStmt();
       $connexio2->desconectarBD();
-      $connexio->closeStmt();
       $connexio->desconectarBD();
 
       //mostro les hores
@@ -283,41 +243,19 @@ class RegalCurs{
      $connexio = new ConnexioBBDDSTMT();
      $connexio->connectarBD();
 
-     $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-     DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) AND VALOR LIKE ?";
-     $stmtParam = $connexio->prepare($cnsParams);
-     $stmtParam->bind_param("ss", $tipus, $valorInd);
-     $tipus='dies-inscriu-cursos';
-     $valorInd='%'.$hores.'%';
-     $stmtParam->execute();
-     $stmtParam->bind_result($valor);
-     $stmtParam->fetch();
-     $valors = explode('|',$valor);
-     $diesOberts = $valors[1];
-     $connexio->closeStmt();
-
+     require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
      require_once PrismaWebLayout::path('Curs.php');
-
-     $cnsExsiteixCurs = "SELECT CURS FROM curs WHERE
-      DATAI+?>CURRENT_DATE AND PUBLIC=1 AND HORES=?
-      AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-      GROUP BY CURS ORDER BY NOM_CURS";
-     $stmtEx=$connexio->prepare($cnsExsiteixCurs);
-     $stmtEx->bind_param("dd", $diesOberts, $hores);
-     $stmtEx->execute();
-     $stmtEx->store_result();
-     if ( $stmtEx->num_rows() > 0 ) {
-        $stmtEx->bind_result($codiCurs);
+     $mostrar = '';
+     $courses = GiftCourseCatalog::courses($connexio, (int) $hores);
+     if ($courses !== []) {
         $mostrar .= $this->__mostrarCursHores($hores);
-        // echo $hores."<br />";
-        while ($stmtEx->fetch()) {
-           // echo $codiCurs."<br />";
-           $curs = new Curs($codiCurs, $this->dispositiu);
-           if ( $curs->obtenirEstat() == 1 )
-           $mostrar .= $curs->mostrarCursRegal();
+        foreach ($courses as $codiCurs) {
+           $curs = new Curs($codiCurs, $this->dispositiu, true);
+           if ($curs->obtenirEstat() == 1) {
+              $mostrar .= $curs->mostrarCursRegal();
+           }
         }
      }
-     $connexio->closeStmt();
      $connexio->desconectarBD();
      return $mostrar;
    }
@@ -374,98 +312,16 @@ class RegalCurs{
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
 
-      if (intval($codiCurs)==0) {
-         /* Es busca les hores i el id_preu de la pròxima edició oberta del curs */
-         $consultaHoresPreu = "SELECT HORES, NOM_CURS, ID_PREU FROM curs WHERE
-            DATAI+8>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
-            AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-            ORDER BY ANY, MES LIMIT 1";
-         $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
-         $stmtHoresPreu->bind_param("s", $codiCurs);
-         $stmtHoresPreu->execute();
-         $stmtHoresPreu->store_result();
-
-         if ( $stmtHoresPreu->num_rows() > 0 ) {
-            $stmtHoresPreu->bind_result($hores, $nomCurs, $idPreu);
-            $stmtHoresPreu->fetch();
-            $connexio->closeStmt();
-        }
-        else {
-            $cnsHoresLastEd="SELECT HORES
-            FROM curs WHERE CURS LIKE ? AND PUBLIC=1
-            AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-            ORDER BY ANY DESC, MES DESC LIMIT 1";
-            $stmtLastEd = $connexio->prepare($cnsHoresLastEd);
-            $stmtLastEd->bind_param("s", $codiCurs);
-            $stmtLastEd->execute();
-            $stmtLastEd->bind_result($hores);
-            $stmtLastEd->fetch();
-            $connexio->closeStmt();
-
-            $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-            DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
-            $stmtParam = $connexio->prepare($cnsParams);
-            $stmtParam->bind_param("ss", $tipus, $orderBy);
-            $tipus='dies-inscriu-cursos';
-            $orderBy='VALOR';
-            $stmtParam->execute();
-            $stmtParam->bind_result($valor);
-            $diesObets=0;
-             while ($stmtParam->fetch()) {
-                $valors = explode('|',$valor);
-                if (count($valors) != 2)
-                   $diesObets=0;
-                else if (intval($valors[0])>0 && $valors[0]==$hores) //si el valor és un numero i les hores son iguals al curs
-                   $diesObets = $valors[1];
-                else if (intval($valors[0])<=0 && $valors[0]==$codiCurs) //si el valor no és un numero i el codi és igual al curs
-                   $diesObets = $valors[1];
-             }
-             $connexio->closeStmt();
-             // echo "diesOB:".$diesObets;
-
-             $consultaHoresPreu = "SELECT HORES, NOM_CURS, ID_PREU FROM curs WHERE
-                DATAI+?>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
-                AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-                ORDER BY ANY, MES LIMIT 1";
-             $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
-             $stmtHoresPreu->bind_param("ds", $diesObets, $codiCurs);
-             $stmtHoresPreu->execute();
-             $stmtHoresPreu->store_result();
-             if ( $stmtHoresPreu->num_rows() > 0 ) {
-                $this->estat=1;
-                $stmtHoresPreu->bind_result($hores, $nomCurs, $idPreu);
-                $stmtHoresPreu->fetch();
-             }
-             $connexio->closeStmt();
-        }
+      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
+      $selection = (string) $codiCurs;
+      $byHours = ctype_digit($selection) && (int) $selection > 0;
+      $edition = GiftCourseCatalog::first($connexio, $selection, $byHours);
+      if ($edition === null) {
+         $connexio->desconectarBD();
+         throw new Exception('No hi ha cap edició disponible per al regal', 1304);
       }
-      else {
-         $hores = $codiCurs;
-
-         $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-         DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) AND VALOR LIKE ?";
-         $stmtParam = $connexio->prepare($cnsParams);
-         $stmtParam->bind_param("ss", $tipus, $valorInd);
-         $tipus='dies-inscriu-cursos';
-         $valorInd='%'.$hores.'%';
-         $stmtParam->execute();
-         $stmtParam->bind_result($valor);
-         $stmtParam->fetch();
-         $valors = explode('|',$valor);
-         $diesOberts = $valors[1];
-         $connexio->closeStmt();
-
-         $cnsExsiteixCurs = "SELECT NOM_CURS, ID_PREU FROM curs WHERE
-           DATAI+?>CURRENT_DATE AND PUBLIC=1 AND HORES=?
-           AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-           ORDER BY ANY, MES LIMIT 1";
-         $stmtEx=$connexio->prepare($cnsExsiteixCurs);
-         $stmtEx->bind_param("dd", $diesOberts, $hores);
-         $stmtEx->execute();
-         $stmtEx->bind_result($nomCurs, $idPreu);
-         $stmtEx->fetch();
-         $connexio->closeStmt();
-      }
+      [$hores, $nomCurs, $idPreu] = $edition;
+      $this->estat = 1;
 
       //A partir del id_preu i del codicurs busco el preu a regalar
       $consDesc = "SELECT PREU, PERCENTATGE FROM descomptes WHERE DATAI<=CURRENT_TIMESTAMP AND
@@ -641,19 +497,16 @@ class RegalCurs{
 
       $mostrar.="<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Per a qui</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='desti' name='desti' autofocus='' value='".$safeDesti."'>";
+      $mostrar .= PrismaFormFields::control('desti', 'Per a qui', 'text', true, 'desti_erroni', ['autofocus' => true, 'value' => (string) $desti], true);
       $mostrar.="<span id='desti_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>De part de qui</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='origen' name='origen' value='".$safeOrigen."'>";
+      $mostrar .= PrismaFormFields::control('origen', 'De part de qui', 'text', false, '', ['value' => (string) $origen], true);
       $mostrar.="</div></div></div>";
 
       $mostrar.="<div class='d-flex flex-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 px-0'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Dedicatòria</span></label>";
-      $mostrar.="<textarea type='text' class='form-control' id='dedicatoria' name='dedicatoria'>".$safeDedicatoria."</textarea>";
+      $mostrar .= PrismaFormFields::control('dedicatoria', 'Dedicatòria', 'textarea', false, 'text_dedicatoria_ma', ['value' => (string) $dedicatoria], true);
       $mostrar.="</div></div></div>";
 
       $mostrar.="<div class='d-flex w-100'><div class='form-group'>";
@@ -758,12 +611,16 @@ class RegalCurs{
       }
 
       $safeEstil = htmlspecialchars((string) $nEstil, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $safeDesti = htmlspecialchars((string) $desti, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $safeOrigen = htmlspecialchars((string) $origen, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $safeDedicatoria = nl2br(
-         htmlspecialchars((string) $dedicatoria, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-         false
-      );
+      try {
+         $layout = GiftCardPdfGenerator::textLayout((string) $desti, (string) $dedicatoria, (string) $origen, (string) $nomCurs);
+      } catch (InvalidArgumentException $exception) {
+         if (!str_starts_with($exception->getMessage(), 'GIFT_CARD_TEXT_OVERFLOW_')) throw $exception;
+         return "<h2>Targeta regal</h2><p role='alert'>" . GiftCardPdfGenerator::textOverflowMessage()
+            . "</p><button id='enrerePrev' class='boto-disable border-0 border-radius-2 w-100 px-4 py-2 my-2'>Modifica la targeta regal</button>";
+      }
+      $safeDesti = GiftCardPdfGenerator::previewText($layout['recipient']);
+      $safeOrigen = GiftCardPdfGenerator::previewText($layout['sender']);
+      $safeDedicatoria = GiftCardPdfGenerator::previewText($layout['dedication']);
       $giftPreviewCutoverEnabled = filter_var(
          getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
          FILTER_VALIDATE_BOOLEAN
@@ -772,10 +629,10 @@ class RegalCurs{
          ? 'CODI DISPONIBLE DESPRÉS DEL PAGAMENT'
          : (string) $codiRegal;
       $safeCodiRegal = htmlspecialchars($displayGiftCode, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $safeNomCurs = htmlspecialchars((string) $nomCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $safeNomCurs = GiftCardPdfGenerator::previewText($layout['course']);
       $classNomCurs = $this->__mostrarClaseTamanyNomCurs($nomCurs);
 
-      $mostrar .= "<div class='regalar-curs ".$safeEstil." d-flex flex-column w-100 position-relative'>";
+      $mostrar .= "<div class='regalar-curs ".$safeEstil." d-flex flex-column w-100 position-relative' style='container-type:inline-size'>";
          $pathPicture = $pathRegal."/val-regal-".$safeEstil;
          $mostrar .= "<picture>";
          $mostrar .= "<source type='image/webp' class='w-100 val-regal-webp' data-srcset='".$pathPicture.".webp' srcset='".$pathPicture.".webp' alt='Val regal' />";
@@ -785,9 +642,9 @@ class RegalCurs{
          $mostrar .= "<div class='cnt-text-regal d-flex flex-column w-100 position-absolute h-50 px-2 py-2'>";
             $mostrar .= "<div class='cnt-nom d-flex w-100 align-items-center justify-content-center'>".$safeDesti."</div>";
             $mostrar .= "<div class='cnt-text-dedicatoria d-flex w-100 h-100 px-md-4 px-sm-3 px-2 pl-1'>";
-               $mostrar .= "<div class='cnt-text d-flex flex-column w-50 pt-4 align-items-center text-center'>";
-                  $mostrar .= "<div class='cnt-dedicatoria d-flex pb-2'>".$safeDedicatoria."</div>";
-                  $mostrar .= "<div class='cnt-origen d-flex'>".$safeOrigen."</div>";
+               $mostrar .= "<div class='cnt-text d-flex flex-column w-50 align-items-center text-center' style='min-width:0;padding-top:3cqw'>";
+                  $mostrar .= "<div class='cnt-dedicatoria d-flex' style='min-width:0;max-width:100%;padding-bottom:0.77cqw'>".$safeDedicatoria."</div>";
+                  $mostrar .= "<div class='cnt-origen d-flex' style='min-width:0;max-width:100%'>".$safeOrigen."</div>";
                $mostrar .= "</div>";
                $mostrar .= "<div class='cnt-curs-regal d-flex flex-column w-50 pr-2'>";
                   $mostrar .= "<div class='cnt-codi-regal d-flex justify-content-center align-items-center'>".$safeCodiRegal."</div>";
@@ -817,33 +674,36 @@ class RegalCurs{
    * @return Retorna el formulari del comprador
    */
    public function mostrarFormulariComprador() {
+      require_once PrismaWebLayout::path('inc/Uc087StudentDocument.php');
+      $documentIssuerCountries = htmlspecialchars(implode(' ', Uc087StudentDocument::issuerCountries()), ENT_QUOTES, 'UTF-8');
       $mostrar = "<h2>Dades del comprador</h2>";
       $mostrar .= "<p>Per acabar, omple el formulari amb les dades del comprador.</p>";
 
       $mostrar.="<div class='d-flex flex-column align-items-center justify-content-center'>";
 
       //Nom i cognoms
-      $mostrar.="<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
+      $mostrar.="<div class='d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Nom</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='nom' name='nom' autofocus=''>";
+      $mostrar .= PrismaFormFields::control('nom', 'Nom', 'text', true, 'nom_cognom_erroni', ['autofocus' => true], true);
       $mostrar.="<span id='nom_cognom_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Cognoms</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='cog' name='cog'>";
+      $mostrar .= PrismaFormFields::control('cog', 'Cognoms', 'text', true, 'cognom_erroni', [], true);
       $mostrar.="<span id='cognom_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div></div>";
 
       //select, dni, telefon
-      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
+      $mostrar .= "<div class='prisma-gift-document-row d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
                $mostrar .= "<div id='doc' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>";
-                  $mostrar .= "<span class='element-selected font-weight-normal w-100'>NIF/NIE</span>";
+                  $mostrar .= "<span class='element-selected font-weight-normal w-100'>DNI / NIF</span>";
                   $mostrar .= "<ul class='select-list position-absolute ' style='display: none;'>";
-                     $mostrar .= "<li class='border-bottom m-0' id='doc-dni'><a href='#'>NIF/NIE</a></li>";
-                     $mostrar .= "<li class='border-bottom m-0' id='doc-passaport'><a href='#'>Altres</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-dni'><a href='#'>DNI / NIF</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-nie'><a href='#'>NIE</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-passaport'><a href='#'>Passaport</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-estranger'><a href='#'>Document d'identitat estranger</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-altre'><a href='#'>Altre document acreditatiu</a></li>";
                   $mostrar .= "</ul>";
                   $mostrar .= "<i class='fa triangle-inferior fa-angle-down position-absolute'></i>";
                $mostrar .= "</div>";
@@ -851,37 +711,36 @@ class RegalCurs{
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>DNI amb lletra</span>";
-               $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='nif' name='nif'>";
+               $mostrar .= PrismaFormFields::control('nif', 'DNI amb lletra', 'text', true, 'dni_erroni', [], true);
                $mostrar .= "<span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
-         $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
+         $mostrar .= "<div class='col-12 col-md-2 prisma-issuer-column pl-0 pr-0 pr-md-2'>
+  <div class='form-group field-wrap position-relative prisma-issuer-field'>
+    <label class='active' for='pais_emissor_document'><span class='fons'></span><span class='camp'>País emissor</span><span class='req'>*</span></label>
+    <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' title='Codi de dues lletres del país emissor del document' required aria-required='true' aria-describedby='pais_emissor_erroni' readonly>
+    <small id='pais_emissor_erroni' class='prisma-issuer-error h-auto text-break' role='status' aria-live='polite'></small>
+  </div>
+</div>";
+         $mostrar .= "<div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Telèfon de contacte</span>";
-               $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' >";
+               $mostrar .= PrismaFormFields::control('telf', 'Telèfon de contacte', 'tel', true, 'telf_erroni', ['pattern' => '[6-9]{1}[0-9]{8}', 'maxlength' => 9], true);
                $mostrar .= "<span id='telf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
       $mostrar .= "</div>";
 
       //correus
-      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
+      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Correu electrònic</span>";
-               $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='email' class='form-control' id='email' name='email' >";
+               $mostrar .= PrismaFormFields::control('email', 'Correu electrònic', 'email', true, 'correu_erroni', [], true);
                $mostrar .= "<span id='correu_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Confirmaci&oacute ";
-               $mostrar .= "del correu electrònic</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='email' class='form-control' id='email_conf' name='email_conf' >";
+               $mostrar .= PrismaFormFields::control('email_conf', 'Confirmació del correu electrònic', 'email', true, 'correu_conf_erroni', [], true);
                $mostrar .= "<span id='correu_conf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
@@ -889,29 +748,28 @@ class RegalCurs{
       $mostrar .= $this->__modalCorreuValid();
 
       //adreça
-      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
+      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Adreça (carrer, número...)</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' >";
+               $mostrar .= PrismaFormFields::control('adreca', 'Adreça (carrer, número...)', 'text', true, 'adreca_erroni', ['maxlength' => 150], true);
                $mostrar .= "<span id='adreca_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
       $mostrar .= "</div>";
 
+      require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+      $mostrar .= PostalAddressValidation::countrySelect();
       //cp, poblacio
-      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
+      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-cp form-group field-wrap position-relative' id='cp_box'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Codi postal</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='cp' name='cp' maxlength='5' >";
+               $mostrar .= PrismaFormFields::control('cp', 'Codi postal', 'text', true, 'cp_erroni', ['maxlength' => 50, 'autocomplete' => 'off'], true);
                $mostrar .= "<span id='cp_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-poble form-group field-wrap' id='poble_box'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Poblaci&oacute</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='poble' name='poble' maxlength='50'>";
+               $mostrar .= PrismaFormFields::control('poble', 'Població', 'text', true, 'poble_erroni', ['maxlength' => 150, 'autocomplete' => 'off'], true);
                $mostrar .= "<span id='poble_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
                $mostrar .= "<ul id='llistat_poblacions' style='display: none' ";
                $mostrar .= "class='select-list position-absolute' role='listbox'></ul>";
@@ -919,11 +777,12 @@ class RegalCurs{
          $mostrar .= "</div>";
       $mostrar .= "</div>";
 
+      $mostrar .= "<div class='col-12 px-0 mb-2'><label for='provincia_comprador'>Província o regió (obligatòria si el domicili és Espanya)</label>"
+          . "<input class='form-control' id='provincia_comprador' name='provincia_comprador' maxlength='100' autocomplete='address-level1'></div>";
       //Comentaris
       $mostrar.="<div class='d-flex flex-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 px-0'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Comentaris</span></label>";
-      $mostrar.="<textarea type='text' class='form-control' id='comentaris' name='comentaris'></textarea>";
+      $mostrar .= PrismaFormFields::control('comentaris', 'Comentaris', 'textarea', false, '', [], true);
       $mostrar.="<span id='dedicatoria_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div></div>";
 
@@ -948,9 +807,25 @@ class RegalCurs{
    * @return Insereix a la base de dades el registre del regal, envia un missatge
    *        de la confirmació de regal i es crea la targeta regal
    */
-   public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria) {
+   public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria, $paisDomicili = null, ?array $giftDocument = null, $giftProvince = null) {
+      require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+      $postalAddress = $paisDomicili === null
+         ? PostalAddressValidation::legacyReplay($cp, $poblacio, 5, 100)
+         : PostalAddressValidation::validate($paisDomicili, $cp, $poblacio);
+      $this->freshGiftReservationId = null;
       require_once PrismaWebLayout::path('Text.php');
       require_once PrismaWebLayout::path('Numero.php');
+      require_once PrismaWebLayout::path('inc/Uc087StudentDocument.php');
+      // The buyer's declared identity is not the fiscal recipient. Revalidate at the writer.
+      if ($giftDocument !== null) {
+         $giftDocument = Uc087StudentDocument::fromRequest([
+            'dni' => $dni,
+            'tipus_document' => $giftDocument['type'] ?? null,
+            'pais_emissor_document' => $giftDocument['country'] ?? null,
+         ]);
+      }
+      $buyerType = $giftDocument['type'] ?? null;
+      $buyerIssuer = $giftDocument['country'] ?? null;
 
       // UC-017: preu, percentatge, hores i títol no són autoritat del navegador.
       $pricing = explode('|', $this->obtenirPreuHoresNomCursRegal($codiCurs));
@@ -986,8 +861,6 @@ class RegalCurs{
    	$numTelf = new Numero($telf);
    	$textEmail = new Text($email);
    	$textAdreca = new Text($adreca);
-   	$textCodiPostal = new Text($cp);
-   	$textPoblacio = new Text($poblacio);
       $textComentaris = null;
       if ($comentaris!='')
    	  $textComentaris = new Text($comentaris);
@@ -1010,8 +883,6 @@ class RegalCurs{
    	$textDocumentacio->arreglarParaulaBD('text');
    	$textEmail->arreglarParaulaBD('email');
    	$textAdreca->arreglarParaulaBD('text');
-   	$textCodiPostal->arreglarParaulaBD('text');
-   	$textPoblacio->arreglarParaulaBD('text');
       $textTitolCurs->arreglarParaulaBD('text');
       $textCodiRegal->arreglarParaulaBD('text');
       if ($origen!='')
@@ -1028,12 +899,13 @@ class RegalCurs{
       $nomBD = $textNom->obtenirText();
       $cogBD = $textCog->obtenirText();
       $nomCognoms = $nomBD." ".$cogBD;
-      $dniBD = $textDocumentacio->convertirMaj();
+      $dniBD = $giftDocument['number'] ?? $textDocumentacio->convertirMaj();
       $telfBD = $numTelf->obtenirNumero();
       $emailBD = $textEmail->obtenirText();
-      $cpBD = $textCodiPostal->obtenirText();
+      $cpBD = $postalAddress['postal'];
       $adrecaBD = $textAdreca->obtenirText();
-      $pobleBD = $textPoblacio->obtenirText();
+      $pobleBD = $postalAddress['city'];
+      $countryBD = $postalAddress['country'];
       $nomCursBD = $textTitolCurs->obtenirText();
       $preuBD = $numPreu->obtenirNumero();
       $percentatgeBD = $numPercentatge->obtenirNumero();
@@ -1126,6 +998,28 @@ class RegalCurs{
    	}
    	$connexio->closeStmt();
 
+      // Preserve the original Gestió SMTP profile; validate exactly one
+      // active parameter before writing a reservation, as in PACK.
+      $tipusParam = 'autentificacioInscripcio';
+      $stmtSmtp = $connexio->prepare(
+         "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+          AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)"
+      );
+      if (!$stmtSmtp || !$stmtSmtp->bind_param("s", $tipusParam)
+          || !$stmtSmtp->execute() || !$stmtSmtp->store_result()
+          || $stmtSmtp->num_rows !== 1 || !$stmtSmtp->bind_result($smtpValue)
+          || $stmtSmtp->fetch() !== true) {
+         throw new RuntimeException('GIFT_SMTP_CREDENTIALS_UNAVAILABLE', 503);
+      }
+      $smtpParts = explode('|', (string) $smtpValue);
+      $connexio->closeStmt();
+      if (count($smtpParts) < 3 || trim($smtpParts[0]) === ''
+          || $smtpParts[1] === '' || trim($smtpParts[2]) === '') {
+         throw new RuntimeException('GIFT_SMTP_CREDENTIALS_UNAVAILABLE', 503);
+      }
+      $username = $smtpParts[0];
+      $password = $smtpParts[1];
+
       /* ######################## RESERVA AUTORITATIVA REGAL ##################### */
       $preuRealBD = $preuBD;
       if ($percentatgeBD>0) {
@@ -1140,6 +1034,8 @@ class RegalCurs{
 
       // Serialitza dobles enviaments de la mateixa reserva de sessió.
       // Els efectes laterals (correus/PDF) només s'executen quan la fila neix ara.
+      PostalAddressValidation::assertSchema($connexio->connexio, 'regal');
+      require_once PrismaWebLayout::path('inc/GiftBillingScopeReader.php');
       $reservationCreated = false;
       $lockName = 'uc017_gift_' . $codiRegalBD;
       $stmtLock = $connexio->prepare("SELECT GET_LOCK(?, 5)");
@@ -1154,7 +1050,7 @@ class RegalCurs{
 
       try {
          $stmtExisting = $connexio->prepare(
-            "SELECT ID, NIFC, MAILC, CCURS, IMPORT FROM regal WHERE CODI=? LIMIT 1"
+            "SELECT ID, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, MAILC, CCURS, IMPORT, CPC, POBLEC, PAIS_DOMICILI, PROVINCIAC FROM regal WHERE CODI=? LIMIT 1"
          );
          $stmtExisting->bind_param("s", $codiRegalBD);
          $stmtExisting->execute();
@@ -1164,19 +1060,33 @@ class RegalCurs{
             $stmtExisting->bind_result(
                $existingGiftId,
                $existingNif,
+               $existingDocumentType,
+               $existingDocumentIssuer,
                $existingMail,
                $existingCourse,
-               $existingAmount
+               $existingAmount, $existingCp, $existingCity, $existingCountry, $existingProvince
             );
             $stmtExisting->fetch();
             $connexio->closeStmt();
 
             $sameReservation = strtoupper(trim((string) $existingNif)) === strtoupper(trim((string) $dniBD))
+               && $existingDocumentType === $buyerType
+               && $existingDocumentIssuer === $buyerIssuer
                && strtolower(trim((string) $existingMail)) === strtolower(trim((string) $emailBD))
                && strtoupper(trim((string) $existingCourse)) === strtoupper(trim((string) $codiCursH))
                && number_format((float) $existingAmount, 2, '.', '')
                   === number_format((float) $preuRealBD, 2, '.', '');
 
+            if ($existingCountry !== null) {
+               $sameReservation = $sameReservation && $existingCountry === $countryBD && $existingCp === $cpBD && $existingCity === $pobleBD;
+            } else {
+               $sameReservation = $sameReservation && ($countryBD === null || $countryBD === 'ES') && $existingCp === $cpBD && $existingCity === $pobleBD;
+            }
+            // Exact replay: never enrich an existing historical row or replace its address.
+            if ($existingProvince !== null) {
+               $sameReservation = $sameReservation && $giftProvince !== null
+                   && $existingProvince === GiftBillingScopeReader::buyerProvince((string)$countryBD, $giftProvince);
+            }
             if (!$sameReservation) {
                throw new RuntimeException('GIFT_CODE_ALREADY_BOUND_TO_DIFFERENT_RESERVATION');
             }
@@ -1186,15 +1096,27 @@ class RegalCurs{
          else {
             $connexio->closeStmt();
 
-            $insertBD = "INSERT INTO regal (NOMC, NIFC, TELC, MAILC, CPC, ADRECAC,
+            if ($countryBD === null) throw new InvalidArgumentException('ADDRESS_COUNTRY_REQUIRED');
+            // No untyped new reservations, including stale legacy browsers.
+            if ($giftDocument === null) {
+               throw new InvalidArgumentException('UC087_DOCUMENT_FIELDS_REQUIRED', 422);
+            }
+            // Validate card layout only for a new reservation.
+            GiftCardPdfGenerator::textLayout((string) $destiBD, (string) $dedicatoriaBD, (string) $origenBD, (string) $insertNomCursBD);
+            $buyerProvince = GiftBillingScopeReader::buyerProvince($countryBD, $giftProvince);
+            // WEB decides documentary eligibility only; PAY/SIF validate the fiscal recipient.
+            $freshDocumentEligible = GiftBillingScopeReader::supportsDirectBuyerDocument($giftDocument);
+            $insertBD = "INSERT INTO regal (NOMC, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, TELC, MAILC, CPC, ADRECAC,
                          POBLEC, DATA, CCURS, NOM_CURS, IMPORT, DESTI, DEDICATORIA,
-                         ORIGEN, CODI, ESTIL, OBSERVACIONS)
-                         VALUES (?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?)";
+                         ORIGEN, CODI, ESTIL, OBSERVACIONS, PAIS_DOMICILI, PROVINCIAC)
+                         VALUES (?,?,?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?,?,?)";
             $stmtIns=$connexio->prepare($insertBD);
             $stmtIns->bind_param(
-               "ssdssssssdssssds",
+               "ssssdssssssdssssdsss",
                $nomCognoms,
                $dniBD,
+               $buyerType,
+               $buyerIssuer,
                $telfBD,
                $emailBD,
                $cpBD,
@@ -1208,7 +1130,7 @@ class RegalCurs{
                $origenBD,
                $codiRegalBD,
                $estilBD,
-               $observacionsBD
+               $observacionsBD, $countryBD, $buyerProvince
             );
             $stmtIns->execute();
             $idInserit = $connexio->lastInsertId();
@@ -1219,6 +1141,9 @@ class RegalCurs{
                throw new RuntimeException('GIFT_RESERVATION_INSERT_FAILED');
             }
             $reservationCreated = true;
+            // Foreign/ambiguous documents use recovered OTP and fiscal confirmation in PAY.
+            // A fresh ticket is not fiscal authorization.
+            $this->freshGiftReservationId = $freshDocumentEligible ? (int) $idInserit : null;
          }
       }
       finally {
@@ -1244,91 +1169,101 @@ class RegalCurs{
          'UTF-8'
       );
 
-      if ($giftCutoverEnabled) {
-         require_once PrismaWebLayout::path('inc/SifGiftReservationNotificationClient.php');
-         $giftReservationNotificationClient = new SifGiftReservationNotificationClient();
-         $reservationBundle = $giftReservationNotificationClient->enqueue((int) $idInserit);
-         foreach ((array) ($reservationBundle['notifications'] ?? []) as $notification) {
-            if (!is_array($notification)) {
-               continue;
+      // Reconstruct the short notice from the saved order, not the current POST.
+      $noticeId = (int) $idInserit;
+      $stmtNotice = $connexio->prepare(
+         "SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI, DEDICATORIA, ORIGEN, ESTIL, OBSERVACIONS, CODI, CCURS
+          FROM regal WHERE ID=?"
+      );
+      $stmtNotice->bind_param("i", $noticeId);
+      $stmtNotice->execute();
+      $stmtNotice->store_result();
+      if ((int) $stmtNotice->num_rows() !== 1) {
+         $connexio->closeStmt();
+         throw new RuntimeException('GIFT_RESERVATION_NOTICE_SNAPSHOT_MISSING');
+      }
+      $stmtNotice->bind_result(
+         $noticeName, $noticeEmail, $noticeCourse, $noticeAmount, $noticeDate,
+         $noticeDestination, $noticeDedication, $noticeOrigin, $noticeStyle, $noticeComments, $noticeGiftCode, $noticeCourseCode
+      );
+      $noticeFound = $stmtNotice->fetch();
+      $connexio->closeStmt();
+      if ($noticeFound !== true) {
+         throw new RuntimeException('GIFT_RESERVATION_NOTICE_SNAPSHOT_MISSING');
+      }
+      // Prepare the original commercial PDF at reservation, never at the paid callback.
+      // No bytes or code are returned to the browser. The SIF intent will pin the proof.
+      if ($giftCutoverEnabled && getenv('SIF_GIFT_WEB_CARD_ENABLED') === '1') {
+         try {
+            if (!class_exists(\Prisma\Sif\Service\WebGiftCardReservationCustody::class, false)) {
+               require_once __DIR__ . '/WebGiftCardReservationCustody.php';
             }
-            $messageCode = trim((string) ($notification['message_code'] ?? ''));
-            $uuidNotification = trim((string) ($notification['uuid_notification'] ?? ''));
-            if ($messageCode !== '' && $uuidNotification !== '') {
-               $giftReservationNotifications[$messageCode] = $uuidNotification;
-            }
-         }
-         foreach ([
-            'GIFT_RESERVATION_BUYER_CONFIRMATION',
-            'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
-         ] as $requiredMessageCode) {
-            if (!isset($giftReservationNotifications[$requiredMessageCode])) {
-               throw new RuntimeException(
-                  'INCOMPLETE_GIFT_RESERVATION_NOTIFICATION_BUNDLE'
-               );
-            }
+            $publicRoot = basename(__DIR__) === 'app'
+               ? dirname(__DIR__) . '/public' : dirname(__DIR__, 2) . '/public';
+            $custody = new \Prisma\Sif\Service\WebGiftCardReservationCustody($publicRoot);
+            $card = \Prisma\Sif\Service\WebGiftCardReservationCustody::fields([
+               'CCURS' => $noticeCourseCode, 'NOM_CURS' => $noticeCourse, 'ESTIL' => $noticeStyle,
+               'DESTI' => $noticeDestination, 'DEDICATORIA' => $noticeDedication,
+               'ORIGEN' => $noticeOrigin, 'CODI' => $noticeGiftCode,
+            ]);
+            $prepared = $custody->prepare($noticeId, $card, static fn(array $f): string =>
+               GiftCardPdfGenerator::renderPdf($f['course_code'], $f['course_title'], $f['style'],
+                  $f['recipient'], $f['dedication'], $f['sender'], $f['code'], PrismaPayUrls::webBase()),
+               $reservationCreated);
+            if ($prepared === null) throw new RuntimeException('GIFT_WEB_CARD_RECONCILIATION_REQUIRED');
+            unset($prepared, $card);
+         } catch (Throwable $e) {
+            // Reservation already exists. Keep the preview session available for an
+            // identical retry; never instruct the buyer to create another gift.
+            throw new RuntimeException('GIFT_WEB_CARD_PREPARATION_UNAVAILABLE', 503, $e);
          }
       }
+      $noticeEscape = static function($value): string {
+         return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      };
+      // Restore the original internal short-notice subject (owner decision 2026-12-07).
+      $noticeSubject = 'Curs regal: ' . trim(str_replace(["\r", "\n"], ' ', (string) $noticeGiftCode));
+      $previousNoticeSubject = 'Curs regal: REGAL-' . $noticeId;
+      $noticeCommon = '<p><strong>Referència:</strong> REGAL-' . $noticeId . '</p>'
+         . '<p><strong>Curs:</strong> ' . $noticeEscape($noticeCourse) . '</p>'
+         . '<p><strong>Preu:</strong> ' . number_format((float) $noticeAmount, 2, ',', '.') . ' euros</p>'
+         . '<p><strong>Data:</strong> ' . $noticeEscape($noticeDate) . '</p>'
+         . '<p><strong>Estil:</strong> ' . $noticeEscape($noticeStyle) . '</p>';
+      $noticeStatus = '<p>La comanda no acredita el cobrament. Consulta el seu estat al sistema de gestió.</p>';
+      $missatgeCurtGestio = '<p><strong>Nom:</strong> ' . $noticeEscape($noticeName) . '</p>'
+         . '<p><strong>Email:</strong> ' . $noticeEscape($noticeEmail) . '</p>'
+         . $noticeCommon
+         . '<p><strong>Per a qui:</strong> ' . $noticeEscape($noticeDestination) . '</p>'
+         . (trim((string) $noticeDedication) !== ''
+            ? '<p><strong>Dedicatòria:</strong> ' . $noticeEscape($noticeDedication) . '</p>'
+            : '<p><strong>Dedicatòria escrita a mà</strong></p>')
+         . '<p><strong>De qui:</strong> ' . $noticeEscape($noticeOrigin) . '</p>'
+         . (trim((string) $noticeComments) !== ''
+            ? '<p><strong>Comentaris:</strong> ' . $noticeEscape($noticeComments) . '</p>' : '')
+         . $noticeStatus;
+      // The technical mailbox needs order metadata, not buyer or recipient personalisation.
+      $missatgeCurtWebmaster = $noticeCommon . $noticeStatus;
 
-      /* ############################# ENVIAR MSG CURT ########################## */
+      // Preserve the established two/three-message main bundle renders.
+      // Only a new four-message bundle uses the restored short notices.
+      $subjectInternal = 'Comanda de regal · REGAL-' . $noticeId;
+      $legacyWebmaster = '<p>Comanda de regal registrada.</p>'
+         . '<p><strong>Referència:</strong> REGAL-' . $noticeId . '</p>'
+         . '<p><strong>Data:</strong> ' . $noticeEscape($noticeDate) . '</p>'
+         . '<p><strong>Curs o val regal:</strong> ' . $noticeEscape($noticeCourse) . '</p>'
+         . '<p><strong>Import:</strong> ' . number_format((float) $noticeAmount, 2, ',', '.') . ' €</p>'
+         . $noticeStatus;
+      $legacyGestio = $legacyWebmaster
+         . '<p><strong>Comprador:</strong> ' . $noticeEscape($noticeName) . '</p>'
+         . '<p><strong>Correu:</strong> ' . $noticeEscape($noticeEmail) . '</p>'
+         . '<p><strong>Per a:</strong> ' . $noticeEscape($noticeDestination) . '</p>'
+         . '<p><strong>De part de:</strong> ' . $noticeEscape($noticeOrigin) . '</p>'
+         . '<p><strong>Estil:</strong> ' . $noticeEscape($noticeStyle) . '</p>'
+         . '<p><strong>Dedicatòria:</strong> ' . $noticeEscape($noticeDedication) . '</p>'
+         . '<p><strong>Comentaris:</strong> ' . $noticeEscape($noticeComments) . '</p>';
+
+      // Same SMTP transport, corporate signature and DEV isolation as CURS/PACK.
       $templates = new Template();
-
-      //envia un missatge curt a gestio i botiga
-      $msg = $templates->getTemplate_Inscripcions_EnviamenRegalShort($codiCurs, $dedicatoria, $comentaris);
-   	$names_template = array("[NOM_ALUMNE]", "[COG_ALUMNE]", "[DNI_ALUMNE]",
-   		"[EMAIL_ALUMNE]",	"[TEL_ALUMNE]", "[ADRECA_ALUMNE]", "[CP_ALUMNE]",
-   		"[POBLACIO_ALUMNE]", "[CODI_CURS]", "[TITOL]", "[DATA_ACTUAL]",
-   		"[PAY]", "[DESTI]", "[DEDICATORIA]", "[ORIGEN]", "[ESTIL]",
-         "[COMENTARIS_ALUMNE]", "[URL_PAGAMENT]");
-   	$names_function   = array($htmlNomBD, $htmlCogBD, $htmlDniBD, $htmlEmailBD, $htmlTelfBD, $htmlAdrecaBD,
-      	$htmlCpBD, $htmlPobleBD, $codiCurs, $htmlNomCursBD, date("d/m/Y"), $preuRealBD,
-         $htmlDestiBD, $htmlDedicatoriaBD, $htmlOrigenBD, $estilBD, $htmlObservacionsBD, $urlIdPag);
-   	$msg = str_replace($names_template, $names_function, $msg);
-
-      $subjectMail = "Curs regal: ".$codiRegalBD;
-
-      if (!$giftCutoverEnabled && $reservationCreated) {
-         $mailCurtGestio = new Mail();
-         $mailCurtGestio->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
-         $mailCurtGestio->addSubject($subjectMail);
-         $mailCurtGestio->addTo('gestio@prisma.cat');
-         // $mailCurtGestio->addTo('meriem.prisma.cat@gmail.com');
-         $mailCurtGestio->addMissatge($msg);
-         if ($reservationCreated) $mailCurtGestio->sendMessage();
-   
-         $mailCurtBotiga = new Mail();
-      	$mailCurtBotiga->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
-      	$mailCurtBotiga->addSubject($subjectMail);
-      	$mailCurtBotiga->addTo('botiga@prisma.cat');
-      	// $mailCurtBotiga->addTo('meriem.prisma.cat@gmail.com');
-      	$mailCurtBotiga->addMissatge($msg);
-      	if ($reservationCreated) $mailCurtBotiga->sendMessage();
-   
-         $mailCurtWebMaster = new Mail();
-      	$mailCurtWebMaster->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
-      	$mailCurtWebMaster->addSubject($subjectMail);
-      	$mailCurtWebMaster->addTo('webmaster@prisma.cat');
-      	// $mailCurtWebMaster->addTo('meriem.prisma.cat@gmail.com');
-      	$mailCurtWebMaster->addMissatge($msg);
-      	if ($reservationCreated) $mailCurtWebMaster->sendMessage();
-      }
-
-      /* ############### BUSCAR USERNME I PASSWORD AUTENTIFICACIÓ ############# */
-
-      //buscar el username i el password d'autentificació de prisma
-   	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-   					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-   	$stmt=$connexio->prepare($cnsParam);
-   	$stmt->bind_param("s", $tipusParam);
-   	$tipusParam = 'autentificacioInscripcio';
-   	$stmt->execute();
-   	$stmt->bind_result($valor);
-   	$stmt->fetch();
-   	$autentificacioInscripcio = explode('|',$valor);
-   	$username = $autentificacioInscripcio[0];
-   	$password = $autentificacioInscripcio[1];
-   	$connexio->closeStmt();
-
       $connexio->desconectarBD();
 
        /* ######################## ENVIAR MSG CONFIRMACIÓ ######################## */
@@ -1351,20 +1286,114 @@ class RegalCurs{
          $preuRealBD = $preuBD - ($preuBD*$percentatgeBD/100);
       }
 
-      $msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2();
+      $msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2(false);
+      if ($giftCutoverEnabled) {
+         // The shared template still defaults to the CURS/NIF concept.
+         // REGAL uses the public order reference only, never DNI or redemption code.
+         $legacyConcept = '[CODI]+ el número del teu NIF/NIE/Passaport';
+         if (substr_count($msg, $legacyConcept) !== 1) {
+            throw new RuntimeException('GIFT_TRANSFER_CONCEPT_TEMPLATE_INVALID');
+         }
+         $msg = str_replace($legacyConcept, '[CODI]', $msg);
+         $msg = '<p>Si ja has fet un pagament o tens una operació pendent de confirmar, no en facis un altre; contacta amb PrisMa.</p>' . $msg;
+      }
    	$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI]", "[TYPE]");
    	$names_function   = array($urlIdPag, $htmlNomCursBD, $htmlPaymentReference, "regal");
-   	$textManeresPagar = str_replace($names_template, $names_function, $msg);
+   	$textManeresPagar = strtr($msg, array_combine($names_template, $names_function));
 
-      $msg = $templates->getTemplate_Inscripcions_EnviamentRegal($codiCurs, $percentatgeBD);
+      $msg = $templates->getTemplate_Inscripcions_EnviamentRegal($codiCurs, $percentatgeBD, $giftCutoverEnabled);
       $names_template = array("[NOM_ALUMNE]", "[CODI_CURS]", "[TITOL]",
          "[PAY_ORIG]", "[PAY]",
          "[TEXT_ALERT_CONF_INSCR]", "[TEXT_MANERES_PAGAR]");
       $names_function   = array($htmlNomBD, $codiCurs, $htmlNomCursBD, $preuBD, $preuRealBD,
          $textAlertaConfirmacioInscripcio, $textManeresPagar);
-      $missatge = str_replace($names_template, $names_function, $msg);
+      $missatge = strtr($msg, array_combine($names_template, $names_function));
+
+      // Same original confirmation template, without payment capabilities
+      // in the internal copy. Use the actual persisted amount and identity.
+      $internalPayment = '<p>La comanda està pendent de confirmació del cobrament. '
+         . 'Consulta el seu estat al sistema de gestió.</p>';
+      $missatgeGestio = strtr(
+         $templates->getTemplate_Inscripcions_EnviamentRegal(0, 0, true),
+         [
+            '[NOM_ALUMNE]' => $noticeEscape($noticeName),
+            '[CODI_CURS]' => '',
+            '[TITOL]' => $noticeEscape($noticeCourse),
+            '[PAY_ORIG]' => '',
+            '[PAY]' => number_format((float) $noticeAmount, 2, ',', '.'),
+            '[TEXT_ALERT_CONF_INSCR]' => '',
+            '[TEXT_MANERES_PAGAR]' => $internalPayment,
+         ]
+      );
+      $missatgeGestio .= '<p><strong>Referència:</strong> REGAL-' . $noticeId . '</p>'
+         . '<p><strong>Correu del comprador:</strong> ' . $noticeEscape($noticeEmail) . '</p>';
+      if ($giftCutoverEnabled) {
+         require_once PrismaWebLayout::path('inc/SifGiftReservationNotificationClient.php');
+         $giftReservationNotificationClient = new SifGiftReservationNotificationClient();
+         $reservationBundle = $giftReservationNotificationClient->enqueue(
+            (int) $idInserit,
+            $reservationCreated,
+            [
+               'GIFT_RESERVATION_INTERNAL_CONFIRMATION' => hash('sha256', $subject . "\0" . $missatgeGestio),
+               'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT' => hash('sha256', $noticeSubject . "\0" . $missatgeCurtGestio),
+               'GIFT_RESERVATION_WEBMASTER_CONFIRMATION' => hash('sha256', $noticeSubject . "\0" . $missatgeCurtWebmaster),
+               'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT_PREVIOUS_SUBJECT' => hash('sha256', $previousNoticeSubject . "\0" . $missatgeCurtGestio),
+               'GIFT_RESERVATION_WEBMASTER_CONFIRMATION_PREVIOUS_SUBJECT' => hash('sha256', $previousNoticeSubject . "\0" . $missatgeCurtWebmaster),
+            ]
+         );
+         foreach ((array) ($reservationBundle['notifications'] ?? []) as $notification) {
+            if (!is_array($notification)) {
+               continue;
+            }
+            $messageCode = trim((string) ($notification['message_code'] ?? ''));
+            $uuidNotification = trim((string) ($notification['uuid_notification'] ?? ''));
+            if ($messageCode !== '' && $uuidNotification !== '') {
+               $giftReservationNotifications[$messageCode] = $uuidNotification;
+            }
+         }
+         if (!is_bool($reservationBundle['webmaster_required'] ?? null)
+             || !is_bool($reservationBundle['gestio_short_required'] ?? null)) {
+            throw new RuntimeException('GIFT_RESERVATION_NOTIFICATION_VERSION_MISMATCH');
+         }
+         // The SIF selects the exact immutable render for each previously queued short notice.
+         $governedShortSubjects = [];
+         if ($reservationBundle['gestio_short_required']) {
+            foreach (['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'GIFT_RESERVATION_WEBMASTER_CONFIRMATION'] as $shortMessageCode) {
+               $previousSubject = $reservationBundle['previous_short_subjects'][$shortMessageCode] ?? null;
+               if (!is_bool($previousSubject)) {
+                  throw new RuntimeException('GIFT_RESERVATION_NOTIFICATION_VERSION_MISMATCH');
+               }
+               $governedShortSubjects[$shortMessageCode] = $previousSubject ? $previousNoticeSubject : $noticeSubject;
+            }
+         }
+         $requiredMessageCodes = [
+            'GIFT_RESERVATION_BUYER_CONFIRMATION',
+            'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
+         ];
+         if ($reservationBundle['webmaster_required']) {
+            $requiredMessageCodes[] = 'GIFT_RESERVATION_WEBMASTER_CONFIRMATION';
+         }
+         if ($reservationBundle['gestio_short_required']) {
+            if (!$reservationBundle['webmaster_required']) {
+               throw new RuntimeException('INCOMPLETE_GIFT_RESERVATION_NOTIFICATION_BUNDLE');
+            }
+            $requiredMessageCodes[] = 'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT';
+         }
+         foreach ($requiredMessageCodes as $requiredMessageCode) {
+            if (!isset($giftReservationNotifications[$requiredMessageCode])) {
+               throw new RuntimeException(
+                  'INCOMPLETE_GIFT_RESERVATION_NOTIFICATION_BUNDLE'
+               );
+            }
+         }
+      }
 
       if ($giftCutoverEnabled) {
+         if (getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
+             && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+             && in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+            $missatge .= '<p>Per recuperar el pagament, sol·licita el codi temporal al correu autoritzat de la compra.</p>';
+         }
          if (!$giftReservationNotificationClient instanceof SifGiftReservationNotificationClient) {
             throw new RuntimeException('GIFT_RESERVATION_NOTIFICATION_CLIENT_NOT_READY');
          }
@@ -1372,6 +1401,7 @@ class RegalCurs{
          $reservationMailIssues = [];
          $sendGovernedReservationMail = static function(
             string $messageCode,
+            string $recipient,
             callable $factory
          ) use (
             $giftReservationNotificationClient,
@@ -1384,7 +1414,7 @@ class RegalCurs{
                return;
             }
 
-            $claim = $giftReservationNotificationClient->claim($uuidNotification);
+            $claim = $giftReservationNotificationClient->claim($uuidNotification, $messageCode, $recipient);
             if (($claim['should_send'] ?? false) !== true) {
                if (strtoupper((string) ($claim['status'] ?? '')) !== 'SENT') {
                   $reservationMailIssues[] = $messageCode . ':'
@@ -1400,7 +1430,7 @@ class RegalCurs{
             }
 
             try {
-               $mailer = $factory();
+               $mailer = $factory($recipient);
                $accepted = $mailer instanceof MailSMTPComvive && $mailer->enviat();
                $giftReservationNotificationClient->complete(
                   $uuidNotification,
@@ -1419,32 +1449,62 @@ class RegalCurs{
 
          $sendGovernedReservationMail(
             'GIFT_RESERVATION_BUYER_CONFIRMATION',
-            static function() use (
+            $emailBD,
+            static function(string $recipient) use (
                $username, $password, $nomFromHead, $correuFromHead,
-               $nomReplyHead, $correuReplyHead, $nomCognoms, $emailBD,
+               $nomReplyHead, $correuReplyHead, $nomCognoms,
                $subject, $missatge
             ) {
                return new MailSMTPComvive(
                   $username, $password, $nomFromHead, $correuFromHead,
-                  $nomReplyHead, $correuReplyHead, $nomCognoms, $emailBD,
+                  $nomReplyHead, $correuReplyHead, $nomCognoms, $recipient,
                   $subject, $missatge
                );
             }
          );
 
+         $confirmationInternalSubject = $reservationBundle['gestio_short_required'] ? $subject : $subjectInternal;
+         $confirmationInternalBody = $reservationBundle['gestio_short_required'] ? $missatgeGestio : $legacyGestio;
          $sendGovernedReservationMail(
             'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
-            static function() use (
+            'gestio@prisma.cat',
+            static function(string $recipient) use (
                $username, $password, $nomFromHead, $correuFromHead,
-               $nomReplyHead, $correuReplyHead, $subject, $missatge
+               $nomReplyHead, $correuReplyHead, $confirmationInternalSubject, $confirmationInternalBody
             ) {
                return new MailSMTPComvive(
                   $username, $password, $nomFromHead, $correuFromHead,
                   $nomReplyHead, $correuReplyHead, 'PrisMa Gestio',
-                  'gestio@prisma.cat', $subject, $missatge
+                  $recipient, $confirmationInternalSubject, $confirmationInternalBody
                );
             }
          );
+
+         // Recover both original short notices as distinct governed messages.
+         foreach ([
+            ['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'gestio@prisma.cat', 'PrisMa Gestio', $governedShortSubjects['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT'] ?? $noticeSubject, $missatgeCurtGestio],
+            ['GIFT_RESERVATION_WEBMASTER_CONFIRMATION', 'webmaster@formacio.prisma.cat', 'PrisMa Webmaster',
+               $reservationBundle['gestio_short_required'] ? $governedShortSubjects['GIFT_RESERVATION_WEBMASTER_CONFIRMATION'] : $subjectInternal,
+               $reservationBundle['gestio_short_required'] ? $missatgeCurtWebmaster : $legacyWebmaster],
+         ] as [$shortCode, $shortRecipient, $shortName, $shortSubject, $shortBody]) {
+            if (!isset($giftReservationNotifications[$shortCode])) {
+               continue; // Historical bundle: no automatic backfill.
+            }
+            $sendGovernedReservationMail(
+               $shortCode,
+               $shortRecipient,
+               static function(string $recipient) use (
+                  $username, $password, $nomFromHead, $correuFromHead,
+                  $nomReplyHead, $correuReplyHead, $shortName, $shortSubject, $shortBody
+               ) {
+                  return new MailSMTPComvive(
+                     $username, $password, $nomFromHead, $correuFromHead,
+                     $nomReplyHead, $correuReplyHead, $shortName,
+                     $recipient, $shortSubject, $shortBody
+                  );
+               }
+            );
+         }
 
          if ($reservationMailIssues !== []) {
             throw new RuntimeException(
@@ -1457,292 +1517,32 @@ class RegalCurs{
             $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
             $subject, $missatge);
 
-         $nomTo = 'PrisMa Gestio';
-         $correuTo = 'gestio@prisma.cat';
-         $mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-            $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-            $subject, $missatge);
+         // Legacy keeps the original four messages but uses the same
+         // transport and redacted internal bodies as the governed circuit.
+         foreach ([
+            ['gestio@prisma.cat', 'PrisMa Gestio', $noticeSubject, $missatgeCurtGestio],
+            ['webmaster@formacio.prisma.cat', 'PrisMa Webmaster', $noticeSubject, $missatgeCurtWebmaster],
+            ['gestio@prisma.cat', 'PrisMa Gestio', $subject, $missatgeGestio],
+         ] as [$internalRecipient, $internalName, $internalSubject, $internalBody]) {
+            new MailSMTPComvive(
+               $username, $password, $nomFromHead, $correuFromHead,
+               $nomReplyHead, $correuReplyHead, $internalName, $internalRecipient,
+               $internalSubject, $internalBody
+            );
+         }
       }
 
       /* ######################## CREAR TARGETES REGAL ######################## */
-
-      $order   = array("\r\n", "\n", "\r");
-      $replace = '<br />';
-
-      $html = ("<html><head>
-     	<link rel='stylesheet' href='" . PrismaPayUrls::webBase() . "/css1619773569/estructura.min.css?ver=5.0'>
-     	<link rel='stylesheet' href='" . PrismaPayUrls::webBase() . "/css1619773569/regal.min.css'>
-     	<link rel='stylesheet' href='" . PrismaPayUrls::webBase() . "/css1619773569/regal_targetes.min.css'>
-     	<link rel='stylesheet' href='https://fonts.googleapis.com/css?family=Roboto:400,400i,500,500i,700,700i&display=swap' />
-      </head>
-      <body>");
-      $html = "<html><head>
-         <style>
-            html {
-               margin: 0;
-            }
-            body {
-               margin: 20mm 8mm 2mm 8mm;
-            }
-
-            /* ESTIL 1. TARGETA FÃSICA */
-            .estil-1 .cnt-nom.fisic {
-               color: #5A669F;
-            }
-            .estil-1 .cnt-dedicatoria.fisic {
-               color: #5A669F;
-            }
-            .estil-1 .cnt-origen.fisic {
-               color: #5A669F;
-            }
-            .estil-1 .cnt-codi-regal.fisic {
-               color: #923A5B;
-            }
-            .estil-1 .cnt-curs.fisic {
-               color: #FFFFFF;
-            }
-
-            /* ESTIL 1. TARGETA digital */
-            .estil-1 .cnt-nom.digital {
-               color: #5A669F;
-            }
-            .estil-1 .cnt-dedicatoria.digital {
-               color: #5A669F;
-            }
-            .estil-1 .cnt-origen.digital {
-               color: #5A669F;
-            }
-            .estil-1 .cnt-codi-regal.digital {
-               color: #FFFFFF;
-            }
-            .estil-1 .cnt-curs.digital {
-               color: #C3355D;
-            }
-
-            /* ESTIL 2. TARGETA FÃSICA */
-            .estil-2 .cnt-nom.fisic {
-               color: #5A669F;
-            }
-            .estil-2 .cnt-dedicatoria.fisic {
-               color: #5A669F;
-            }
-            .estil-2 .cnt-origen.fisic {
-               color: #5A669F;
-            }
-            .estil-2 .cnt-codi-regal.fisic {
-               color: #923A5B;
-            }
-            .estil-2 .cnt-curs.fisic {
-               color: #FFFFFF;
-            }
-
-            /* ESTIL 2. TARGETA digital */
-            .estil-2 .cnt-nom.digital {
-               color: #5A669F;
-            }
-            .estil-2 .cnt-dedicatoria.digital {
-               color: #5A669F;
-            }
-            .estil-2 .cnt-origen.digital {
-               color: #5A669F;
-            }
-            .estil-2 .cnt-codi-regal.digital {
-               color: #FFFFFF;
-            }
-            .estil-2 .cnt-curs.digital {
-               color: #C3355D;
-            }
-
-            /* ESTIL 3. TARGETA FÃSICA */
-            .estil-3 .cnt-nom.fisic {
-               color: #5A669F;
-            }
-            .estil-3 .cnt-dedicatoria.fisic {
-               color: #5A669F;
-            }
-            .estil-3 .cnt-origen.fisic {
-               color: #5A669F;
-            }
-            .estil-3 .cnt-codi-regal.fisic {
-               color: #6C9359;
-            }
-            .estil-3 .cnt-curs.fisic {
-               color: #FFFFFF;
-            }
-
-            /* ESTIL 3. TARGETA digital */
-            .estil-3 .cnt-nom.digital {
-               color: #5A669F;
-            }
-            .estil-3 .cnt-dedicatoria.digital {
-               color: #5A669F;
-            }
-            .estil-3 .cnt-origen.digital {
-               color: #5A669F;
-            }
-            .estil-3 .cnt-codi-regal.digital {
-               color: #FFFFFF;
-            }
-            .estil-3 .cnt-curs.digital {
-               color: #16954E;
-            }
-
-            /* ESTIL 4. TARGETA FÃSICA */
-            .estil-4 .cnt-nom.fisic {
-               color: #AC323A;
-            }
-            .estil-4 .cnt-dedicatoria.fisic {
-               color: #5A669F;
-            }
-            .estil-4 .cnt-origen.fisic {
-               color: #5A669F;
-            }
-            .estil-4 .cnt-codi-regal.fisic {
-               color: #5B8D96;
-            }
-            .estil-4 .cnt-curs.fisic {
-               color: #FFFFFF;
-            }
-
-            /* ESTIL 4. TARGETA digital */
-            /* .estil-4 .cnt-nom.digital {
-               color: #AC323A;
-            }
-            .estil-4 .cnt-dedicatoria.digital {
-               color: #5A669F;
-            }
-            .estil-4 .cnt-origen.digital {
-               color: #5A669F;
-            }
-            .estil-4 .cnt-codi-regal.digital {
-               color: #FFFFFF;
-            }
-            .estil-4 .cnt-curs.digital {
-               color: #5B8D96;
-            } */
-            .estil-4 .cnt-nom.digital,
-            .estil-5 .cnt-nom.digital,
-            .estil-6 .cnt-nom.digital {
-               color: #282828;
-            }
-            .estil-4 .cnt-dedicatoria.digital,
-            .estil-5 .cnt-dedicatoria.digital,
-            .estil-6 .cnt-dedicatoria.digital {
-               color: #282828;
-            }
-            .estil-4 .cnt-origen.digital,
-            .estil-5 .cnt-origen.digital,
-            .estil-6 .cnt-origen.digital {
-               color: #282828;
-            }
-            .estil-4 .cnt-codi-regal.digital,
-            .estil-5 .cnt-codi-regal.digital,
-            .estil-6 .cnt-codi-regal.digital {
-               color: #FFFFFF;
-            }
-            .estil-4 .cnt-curs.digital,
-            .estil-5 .cnt-curs.digital,
-            .estil-6 .cnt-curs.digital {
-               color: #282828;
-            }
-            .cnt-nom {
-               font-family: Gobold CUTS, Myriad Pro, Arial, Verdana;
-               text-align: center;
-            }
-            .cnt-dedicatoria {
-               font-family:  Myriad Pro, Arial, Verdana;
-               text-align: center;
-            }
-            .cnt-nom.digital {
-               font-size: 30px;
-               padding-top: 19px;
-               padding-left: 10px;
-               padding-right: 10px;
-               height: 60px;
-            }
-            .cnt-dedicatoria.digital {
-               font-size: 22px;
-               padding: 20px;
-               margin-left: 40px;
-               margin-top: 22px;
-               width: 370px;
-               height: 190px;
-               position: absolute;
-            }
-            .cnt-codi-regal {
-               font-family: Gobold Bold, Myriad Pro, Arial, Verdana;
-               text-align: center;
-            }
-            .cnt-codi-regal.digital {
-               font-size: 18px;
-               margin-top: 24px;
-               margin-left: 502px;
-               padding-top: 93px;
-               width: 130px;
-               color: white;
-            }
-            .cnt-curs {
-               font-family: Gobold CUTS, Myriad Pro, Arial, Verdana;
-               text-align: center;
-            }
-            .cnt-curs.digital {
-               font-size: 19px;
-               margin-left: 406px;
-               width: 340px;
-               height: 73px;
-               margin-top: 27px;
-            }
-         </style>
-      </head><body>";
-      $html_digital = $html;
-      $html_impresa = $html;
-
-      if (intval($codiCurs)!=0)
-         $varNomCurs = "Curs de ".$codiCurs." hores";
-      else
-         $varNomCurs = $nomCursBD;
-
-      $classNomCurs = $this->__mostrarClaseTamanyNomCurs($varNomCurs);
-
-      $html_digital .= "<div class='regalar-curs ".$estilRegal.(" d-flex
-         flex-column align-items-center justify-content-center position-relative' style=\"
-          width: 780px;
-          height: 695px;
-          margin: 0 auto;
-          background: url('" . PrismaPayUrls::webBase() . "/img/regal/val-regal-").$estilRegal.".jpg');
-          background-size: contain;
-          background-repeat: no-repeat;\">
-
-         <p class='cnt-nom digital position-absolute' sytle='font-size: 30px;
-          padding-top: 19px;
-          padding-left: 10px;
-          padding-right: 10px;
-          height: 60px;'>".$htmlDestiBD."</p>
-         <p class='cnt-dedicatoria digital position-absolute'>".$htmlDedicatoriaBD."<br>
-         <span class='cnt-origen digital'>".$htmlOrigenBD."</span></p>
-         <p class='cnt-codi-regal digital position-absolute'>".$htmlCodiRegalBD."</p>
-         <p class='cnt-curs digital position-absolute ".$classNomCurs."'>".htmlspecialchars((string) $varNomCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</p>
-      </div>";
-
-      $html = "</body></html>";
-      $html_digital .= $html;
-      $html_impresa .= $html;
-
-      // echo $html_digital;
 
       // Compatibilitat llegat: el PDF públic només es pre-genera mentre
       // UC-017 encara NO ha fet el tall SIF. En el camí final el document
       // bescanviable s'ha de generar/servir després del cobrament confirmat.
       if (!$giftCutoverEnabled && $reservationCreated) {
-         // Logical vendor alias also preserves PAY's generated flat checkout.
-         require_once PrismaWebLayout::path('regal/dompdf/autoload.inc.php');
-         $options_digital = new \Dompdf\Options();
-         $options_digital->set('isRemoteEnabled', true);
-         $dompdf_digital = new \Dompdf\Dompdf($options_digital);
-         $dompdf_digital->set_paper("A4", "landscape");
-         $dompdf_digital->load_html($html_digital);
-         $dompdf_digital->render();
-         $pdf_digital = $dompdf_digital->output();
+         $pdf_digital = GiftCardPdfGenerator::renderPdf(
+            (string) $codiCurs, (string) $nomCursBD, (string) $estilRegal,
+            (string) $destiBD, (string) $dedicatoriaBD, (string) $origenBD,
+            (string) $codiRegalBD, PrismaPayUrls::webBase()
+         );
          $filename_digital = PrismaWebLayout::path('targetes-regal/' . $codiRegal . '_targeta_regal_versio_digital.pdf');
          file_put_contents($filename_digital, $pdf_digital);
       }
@@ -1754,6 +1554,20 @@ class RegalCurs{
          'confirmation'
       );
 
+      // No ticket for an existing reservation or an unsupported direct buyer document.
+      if ($reservationCreated && $this->freshGiftReservationId === (int)$idInserit) {
+         try {
+            require_once PrismaWebLayout::path('inc/FreshConfirmationTicket.php');
+            $handoff = FreshConfirmationTicket::issue(
+               'REGAL', (int)$idInserit, (int)$idInserit, (string)$hashIdInserit
+            );
+            if (is_string($handoff)) {
+               header('X-Prisma-Fresh-Confirmation-Ticket: ' . $handoff);
+            }
+         } catch (Throwable $ignored) {
+            error_log('FRESH_CONFIRMATION_GIFT_ISSUE_UNAVAILABLE');
+         }
+      }
       echo $hashIdInserit;
    }
 
@@ -1762,12 +1576,7 @@ class RegalCurs{
    * @return Mostra una classe segons el tamany de $nomCurs
    */
    private function __mostrarClaseTamanyNomCurs($nomCurs) {
-      if (strlen($nomCurs)>0 && strlen($nomCurs)<=22) $classNomCurs= 'tamany-1';
-      else if (strlen($nomCurs)>22 && strlen($nomCurs)<=50) $classNomCurs= 'tamany-2';
-      else if (strlen($nomCurs)>50 && strlen($nomCurs)<=65) $classNomCurs= 'tamany-3';
-      else if (strlen($nomCurs)>65) $classNomCurs= 'tamany-4';
-
-      return $classNomCurs;
+      return GiftCardPdfGenerator::courseTitleSizeClass((string) $nomCurs);
    }
 
    /*

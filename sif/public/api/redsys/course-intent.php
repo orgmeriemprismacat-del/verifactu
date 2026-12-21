@@ -123,16 +123,21 @@ try {
     );
 
     $courseIntentPhase = 'CREATE_SIF_INTENT';
-    JsonResponse::send([
-        'ok' => true,
-        'intent' => $service->createForPayCheckout($sifDb, $legacyDb, [
-            'idpag' => $idpag,
-            'requested_amount' => $payload['requested_amount'] ?? null,
-            'terminal' => $payload['terminal'] ?? null,
-            'billing_confirmation' => $payload['billing_confirmation'] ?? null,
-            'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
-        ], (int) ($config['redsys']['course_intent_ttl_seconds'] ?? 1800)),
-    ]);
+    $createIntent = fn() => $service->createForPayCheckout($sifDb, $legacyDb, [
+        'idpag' => $idpag,
+        'requested_amount' => $payload['requested_amount'] ?? null,
+        'terminal' => $payload['terminal'] ?? null,
+        'billing_confirmation' => $payload['billing_confirmation'] ?? null,
+        'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
+    ], (int) ($config['redsys']['course_intent_ttl_seconds'] ?? 1800));
+    $intent=\Prisma\Sif\Service\AcademicIdentityCheckoutFence::withPayProof(
+        $sifDb,$legacyDb,$idpag,$payload['billing_confirmation']['academic_identity']??null,
+        fn() => \Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+            ? (new \Prisma\Sif\Service\PaymentAccessOtpService($sifDb,$legacyDb,$config))->withCheckoutProof(
+                $idpag,$payload['billing_confirmation']['payment_access']??null,$createIntent)
+            : $createIntent()
+    );
+    JsonResponse::send(['ok'=>true,'intent'=>$intent]);
 } catch (\Throwable $exception) {
     // Preserve deliberate authorization/validation conflicts but never leak
     // SQL, configuration, exception messages or hosting paths on 5xx.
@@ -171,6 +176,26 @@ try {
             if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,96}$/D', $fileName) === 1) {
                 $source = ' source_file=' . $fileName
                     . ' source_line=' . max(0, (int) $exception->getLine());
+            }
+        }
+        // For an unmapped business conflict, identify only the PHP call site.
+        // SifException::conflict() constructs the exception in its factory,
+        // so frame zero identifies the caller rather than the factory itself.
+        // Never serialize the trace or its arguments.
+        if ($status === 409 && $exception instanceof SifException && $reason === 'SIF_BUSINESS_REJECTION') {
+            $frame = $exception->getTrace()[0] ?? [];
+            $originFile = $exception->getFile();
+            $originLine = $exception->getLine();
+            if (basename($originFile) === 'SifException.php'
+                && ($frame['class'] ?? null) === SifException::class
+                && ($frame['function'] ?? null) === 'conflict') {
+                $originFile = (string) ($frame['file'] ?? $originFile);
+                $originLine = (int) ($frame['line'] ?? $originLine);
+            }
+            $fileName = basename(str_replace('\\', '/', $originFile));
+            if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,96}$/D', $fileName) === 1) {
+                $source = ' source_file=' . $fileName
+                    . ' source_line=' . max(0, $originLine);
             }
         }
         $requestId = (string) ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '');

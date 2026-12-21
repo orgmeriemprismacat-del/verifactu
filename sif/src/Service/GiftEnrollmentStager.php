@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialEntitlementRepository;
@@ -52,8 +53,8 @@ final class GiftEnrollmentStager
 
         $legacyEnrollment = $this->one(
             $legacyDb,
-            'SELECT ID, ANY, MES, CURS, DNI, NOM, COGNOMS, A_PAGAR,
-                    FACTURA_RELACIONADA, pag_observacions, IDPAG, OBSERVACIONS
+            'SELECT ID, ANY, MES, CURS, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, NOM, COGNOMS, A_PAGAR,
+                    FACTURA_RELACIONADA, pag_observacions, IDPAG, OBSERVACIONS, TIPUS_INSC
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
         );
@@ -101,9 +102,21 @@ final class GiftEnrollmentStager
                     );
                 }
             } elseif ($legacyGiftProduct !== $legacyProduct) {
-                throw SifException::conflict(
-                    'Legacy gift product does not match the enrollment product.'
+                // The legacy UI allows a concrete gifted course to be changed
+                // before redemption for another course of the same duration.
+                $giftHours = $this->stableLegacyCourseHours(
+                    $legacyDb,
+                    $legacyGiftProduct
                 );
+                $courseHours = $this->legacyCourseHours(
+                    $legacyDb,
+                    $legacyEnrollment
+                );
+                if ($courseHours !== $giftHours) {
+                    throw SifException::conflict(
+                        'Legacy gift course hours do not match the selected enrollment course.'
+                    );
+                }
             }
         }
 
@@ -114,18 +127,21 @@ final class GiftEnrollmentStager
             );
         }
 
-        $identity = $this->normalizedIdentity((string) $legacyEnrollment['DNI']);
+        $identity = GiftRedemptionDocumentIdentity::fromRow($legacyEnrollment);
+        GiftRedemptionDocumentIdentity::assertVerificationKey($identity, $trustedPriceSnapshot['document_verification_key'] ?? null);
         $name = trim(
             (string) $legacyEnrollment['NOM']
             . ' '
             . (string) $legacyEnrollment['COGNOMS']
         );
-        if ($identity === '' || $name === '') {
+        if ($name === '') {
             throw SifException::conflict('Gift enrollment participant identity is incomplete.');
         }
 
         $codeHash = hash('sha256', $giftCode);
-        $sifDb->beginTransaction();
+        if ($sifDb->beginTransaction() !== true) {
+            throw SifException::unavailable('Gift enrollment staging transaction not acknowledged');
+        }
 
         try {
             $entitlement = $this->entitlements->findByCodeHash($sifDb, $codeHash, true);
@@ -158,6 +174,14 @@ final class GiftEnrollmentStager
                 );
             }
 
+            // Do not claim or reserve an expired GIFT after a stale preview.
+            // An already consumed entitlement may replay its original destination.
+            if ($entitlementStatus !== 'CONSUMED'
+                && $this->entitlements->isExpired($entitlement)
+            ) {
+                throw SifException::conflict('Gift entitlement has expired before staging.');
+            }
+
             $origin = $this->one(
                 $sifDb,
                 'SELECT UUID_OPERATION, STATUS, CURRENCY, NET_AMOUNT,
@@ -183,11 +207,29 @@ final class GiftEnrollmentStager
             }
 
             $uuidEntitlement = (string) $entitlement['UUID_ENTITLEMENT'];
-            $idempotencyKey = sprintf(
-                'GIFT|REDEEM|ENTITLEMENT:%s|INSC:%d',
-                $uuidEntitlement,
-                $enrollmentId
+            $idempotencyKey = GiftRedemptionDocumentIdentity::operationKey($uuidEntitlement, $enrollmentId);
+
+            if (GiftRedemptionDocumentIdentity::resolvePartyKey($sifDb, $identity, $entitlement, $codeHash, $enrollmentId, true) !== $canonicalPartyKey) {
+                throw SifException::conflict('Trusted gift participant changed before staging');
+            }
+            $existing = $this->one(
+                $sifDb,
+                'SELECT UUID_OPERATION, STATUS, SOURCE_TYPE, SOURCE_ID,
+                        PRODUCT_CODE, PRODUCT_EDITION, CLASSIFICATION,
+                        CLASSIFICATION_REASON, CURRENCY, GROSS_AMOUNT,
+                        DISCOUNT_AMOUNT, NET_AMOUNT, PRICE_SNAPSHOT_JSON
+                 FROM commercial_operation
+                 WHERE IDEMPOTENCY_KEY = ? FOR UPDATE',
+                [$idempotencyKey]
             );
+
+            if ($existing === null) {
+                // The raw stored value is the one written below. Check the real
+                // column before claiming or inserting; no truncation or rekey.
+                CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits(
+                    $sifDb, (string) $legacyEnrollment['DNI']
+                );
+            }
 
             $claim = $this->entitlements->claimGiftHolder(
                 $sifDb,
@@ -199,17 +241,6 @@ final class GiftEnrollmentStager
                 $idempotencyKey
             );
             $entitlement['HOLDER_PARTY_KEY'] = $claim['holder_party_key'];
-
-            $existing = $this->one(
-                $sifDb,
-                'SELECT UUID_OPERATION, STATUS, SOURCE_TYPE, SOURCE_ID,
-                        PRODUCT_CODE, PRODUCT_EDITION, CLASSIFICATION,
-                        CLASSIFICATION_REASON, CURRENCY, GROSS_AMOUNT,
-                        DISCOUNT_AMOUNT, NET_AMOUNT, PRICE_SNAPSHOT_JSON
-                 FROM commercial_operation
-                 WHERE IDEMPOTENCY_KEY = ? FOR UPDATE',
-                [$idempotencyKey]
-            );
 
             if ($existing !== null) {
                 $this->assertExistingOperation(
@@ -242,7 +273,9 @@ final class GiftEnrollmentStager
                     );
                 }
 
-                $sifDb->commit();
+                if ($sifDb->commit() !== true) {
+                    throw SifException::unavailable('Gift enrollment staging commit uncertain; reconcile before retry');
+                }
 
                 return [
                     'uuid_operation' => (string) $existing['UUID_OPERATION'],
@@ -348,6 +381,7 @@ final class GiftEnrollmentStager
                             'source' => 'legacy_gift_enrollment',
                             'source_id' => $enrollmentId,
                             'legacy_idpag' => (int) $legacyEnrollment['IDPAG'],
+                            'document_identity' => GiftRedemptionDocumentIdentity::snapshot($identity),
                             'gift_entitlement_uuid' => $uuidEntitlement,
                             'price_rule_version' => $price['price_rule_version'],
                         ],
@@ -364,7 +398,9 @@ final class GiftEnrollmentStager
                 $idempotencyKey
             );
 
-            $sifDb->commit();
+            if ($sifDb->commit() !== true) {
+                throw SifException::unavailable('Gift enrollment staging commit uncertain; reconcile before retry');
+            }
 
             return [
                 'uuid_operation' => $uuidOperation,
@@ -376,8 +412,12 @@ final class GiftEnrollmentStager
                 'idempotency_reused' => false,
             ];
         } catch (\Throwable $exception) {
-            if ($sifDb->inTransaction()) {
-                $sifDb->rollBack();
+            try {
+                if ($sifDb->inTransaction()) {
+                    $sifDb->rollBack();
+                }
+            } catch (\Throwable) {
+                // Preserve the original transaction failure; no successful ACK.
             }
             throw $exception;
         }
@@ -416,6 +456,32 @@ final class GiftEnrollmentStager
             );
         }
     }
+
+    /** Resolve purchased course hours only when the historical duration is unambiguous. */
+    private function stableLegacyCourseHours(\PDO $legacyDb, string $course): int
+    {
+        $course = strtoupper(trim($course));
+        if ($course === '') {
+            throw SifException::conflict(
+                'Legacy purchased gift course is incomplete.'
+            );
+        }
+
+        $rows = $this->many(
+            $legacyDb,
+            'SELECT DISTINCT HORES FROM curs WHERE CURS = ?',
+            [$course]
+        );
+
+        if (count($rows) !== 1 || (int) ($rows[0]['HORES'] ?? 0) <= 0) {
+            throw SifException::conflict(
+                'Legacy purchased gift course hours cannot be resolved unambiguously.'
+            );
+        }
+
+        return (int) $rows[0]['HORES'];
+    }
+
 
     /**
      * Generic legacy gifts store the purchased hour category in regal.CCURS.
@@ -460,7 +526,8 @@ final class GiftEnrollmentStager
             || trim((string) $enrollment['pag_observacions']) !== $giftCode
             || (string) $enrollment['FACTURA_RELACIONADA']
                 !== (string) $gift['FACT_REL']
-            || stripos((string) $enrollment['OBSERVACIONS'], 'CURS REGAL') === false
+            || ((string) ($enrollment['TIPUS_INSC'] ?? '') !== 'R'
+                && stripos((string) $enrollment['OBSERVACIONS'], 'CURS REGAL') === false)
         ) {
             throw SifException::conflict(
                 'Committed legacy enrollment does not satisfy the gift-redemption contract.'
@@ -531,7 +598,7 @@ final class GiftEnrollmentStager
         \PDO $sifDb,
         array $operation,
         string $canonicalPartyKey,
-        string $identity,
+        array $identity,
         string $productCode,
         string $productEdition,
         array $price,
@@ -540,7 +607,7 @@ final class GiftEnrollmentStager
     ): void {
         $participant = $this->one(
             $sifDb,
-            "SELECT PARTY_KEY, NIF_CIF
+            "SELECT PARTY_KEY, NIF_CIF, SNAPSHOT_JSON
              FROM commercial_operation_party
              WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PARTICIPANT'
              FOR UPDATE",
@@ -555,8 +622,7 @@ final class GiftEnrollmentStager
         );
 
         if ($participant === null
-            || (string) $participant['PARTY_KEY'] !== $canonicalPartyKey
-            || $this->normalizedIdentity((string) $participant['NIF_CIF']) !== $identity
+            || !GiftRedemptionDocumentIdentity::matchesStoredParty($identity, $participant, $canonicalPartyKey)
             || strtoupper((string) $operation['SOURCE_TYPE']) !== 'INSCRIPCIO'
             || (string) $operation['SOURCE_ID'] !== (string) $enrollmentId
             || strtoupper((string) $operation['PRODUCT_CODE']) !== $productCode
@@ -590,11 +656,6 @@ final class GiftEnrollmentStager
         return intdiv($cents, 100)
             . '.'
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
-    }
-
-    private function normalizedIdentity(string $identity): string
-    {
-        return strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim($identity)));
     }
 
     private function one(\PDO $db, string $sql, array $parameters): ?array

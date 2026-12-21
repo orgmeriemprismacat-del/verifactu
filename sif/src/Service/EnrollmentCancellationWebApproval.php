@@ -1,0 +1,144 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use DomainException;
+
+/**
+ * #2008 locked WEB intent and server evidence for one ordinary enrollment.
+ * The approval provider must independently authorize the exact input digest,
+ * grants, fiscal cause and selected lots. Never construct it from HTTP fields.
+ */
+final class EnrollmentCancellationWebApproval
+{
+    private ?array $source = null;
+    private ?array $plan = null;
+
+    public function __construct(
+        private PDO $web,
+        private int $enrollment,
+        private \Closure $approval,
+        private \Closure $obligation,
+        private \Closure $ownership
+    ) {}
+
+    private function guard(PDO $sif): void
+    {
+        if (getenv('SIF_ENV') !== 'development' || $this->web === $sif
+            || !$this->web->inTransaction() || !$sif->inTransaction()
+            || $this->web->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
+            || $sif->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
+            || !is_callable([TransitionalEnrollmentCommercialEvidence::class,'lockedIndividual'])
+            || !is_callable([TransitionalEnrollmentCommercialEvidence::class,'cancellationProtection'])) {
+            throw new \LogicException('Locked WEB and SIF transactions and #2182 required');
+        }
+    }
+
+    public function read(PDO $sif,string $request,int $id,string $actor): array
+    {
+        $this->guard($sif);
+        if ($id!==$this->enrollment) throw new DomainException('Cancellation lock mismatch');
+        $this->source = $this->plan = null;
+        $stmt=$this->web->prepare("SELECT j.actor,j.request_id,j.input_hash,j.source_hash,j.decision_json
+            FROM intra_course_cancellation_2008 j JOIN inscripcions i ON i.ID=j.enrollment_id
+            WHERE j.enrollment_id=? AND j.request_id=? AND j.phase='REVIEW'
+            AND i.TIPUS_INSC='I' AND i.`INSC CURS` IN ('0','1')
+            AND COALESCE(i.GENERAT,'') NOT IN ('1','2')
+            AND COALESCE(CAST(i.DATA_BAIXA AS CHAR),'') IN ('','0000-00-00','0000-00-00 00:00:00') AND i.TIPUS_DESC<>4
+            AND COALESCE(i.USOC_PAYMENT_MODEL,'')='' AND COALESCE(i.FRACCIONAT,0)=0
+            AND COALESCE(i.FRACCIO,0)=0 AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=i.ID)
+            LIMIT 2 FOR UPDATE");
+        $stmt->execute([$id,$request]);
+        $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1 || $rows[0]['actor']!==$actor || $rows[0]['request_id']!==$request) {
+            throw new DomainException('Missing or changed WEB cancellation');
+        }
+        $row=$rows[0];
+        $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($this->web,$id);
+        $intent=json_decode($row['decision_json'],true,16,JSON_THROW_ON_ERROR);
+        // A saved proposal is not proof of consent. Require a recorded agreement
+        // before any new authorization that retains funds, including old drafts.
+        if (in_array($intent['choice']??null,['KEEP','REFUND_PARTIAL'],true)
+            && (!is_string($intent['notes']??null) || trim($intent['notes'])==='' || mb_strlen($intent['notes'],'UTF-8')>1500)) {
+            throw new DomainException('Missing recorded agreement to retain funds');
+        }
+        $a=($this->approval)($sif,$request,$id,$actor);
+        $this->guard($sif);
+        $d=$a['decision']??[];
+        if (($a['approved']??null)!==true || ($a['actor_id']??null)!==$actor
+            || ($a['price_cents']??null)!==$source['price_cents'] || ($a['state']??null)!==$source['state']
+            || ($a['idpag']??null)!==$source['idpag'] || ($d['request_id']??null)!==$request
+            || ($d['enrollment_id']??null)!==$id || ($d['paid']??null)!==$source['payment_cents']
+            || ($d['input_hash']??null)!==$row['input_hash'] || ($d['source_hash']??null)!==$row['source_hash']
+            || !isset($intent['mail'],$intent['notices']) || !array_key_exists('tutor_hash',$intent['notices'])
+            || ($d['tutor_hash']??null)!==$intent['notices']['tutor_hash']
+            || !preg_match('/^[a-f0-9]{64}$/D',$a['owner_key']??'')) {
+            throw new DomainException('Approval does not match WEB');
+        }
+        foreach (['choice','paid','refund','keep','hold','reason','skip'] as $field) {
+            if (!isset($intent[$field]) || ($d[$field]??null)!==$intent[$field]) throw new DomainException('Changed intent');
+        }
+        $manage=$decide=false;
+        $seen=[];
+        if (!is_array($a['grants']??null) || !array_is_list($a['grants'])) throw new DomainException('Invalid grant list');
+        foreach ($a['grants'] as $index=>$grant) {
+            $key=$grant['actor_id']??null;
+            if (!is_string($key) || trim($key)==='' || isset($seen[$key])
+                || !is_bool($grant['manage']??null) || !is_bool($grant['decide']??null)) {
+                throw new DomainException('Invalid refund access');
+            }
+            $a['grants'][$index]=['actor_id'=>$key,'manage'=>$grant['manage'],'decide'=>$grant['decide']];
+            $seen[$key]=true;
+            $manage=$manage || $grant['manage'];
+            $decide=$decide || $grant['decide'];
+        }
+        if (($d['refund']>0 && !$manage) || ($d['hold']>0 && !$decide)) {
+            throw new DomainException('Missing refund operator');
+        }
+        $fiscal=$a['fiscal']??[];
+        $release=$a['release']??null;
+        $context=['request_id'=>$request,'actor_id'=>$actor,'input_hash'=>$row['input_hash'],
+            'source_hash'=>$row['source_hash'],'snapshot_hash'=>$d['snapshot_hash']??null,
+            'uuid_original'=>$fiscal['uuid_original']??null,
+            'uuid_rectifying_invoice'=>$fiscal['uuid_rectifying_invoice']??null,
+            'classification_event_uuid'=>$fiscal['classification_event_uuid']??null];
+        if (!is_array($release) || ($fiscal['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'
+            || ($fiscal['request_id']??null)!==$request) throw new DomainException('Missing fiscal release');
+        $quote=($this->obligation)($sif,$this->web,$source);
+        $this->guard($sif);
+        $protected=TransitionalEnrollmentCommercialEvidence::cancellationProtection($source,$quote,$release,$context);
+        if ($protected!==0) throw new DomainException('Unverified cancellation release');
+        $a['release_hash']=hash('sha256',json_encode([$context,$source,$release['obligation_ref'],
+            $release['evidence_ref'],$release['released_cents'],$protected],JSON_THROW_ON_ERROR));
+        $a['release_context']=$context;
+        $this->source=$source;
+        $this->plan=$a;
+        return $a;
+    }
+
+    public function evidence(PDO $sif,int $id,array $roots,?int $destination=null): array
+    {
+        $this->guard($sif);
+        $source=$this->source;
+        if (!$source || $source['enrollment_id']!==$id || $destination!==null || !$roots) {
+            throw new DomainException('Missing cancellation receipt scope');
+        }
+        $proof=($this->obligation)($sif,$this->web,$source);
+        $protected=TransitionalEnrollmentCommercialEvidence::cancellationProtection(
+            $source,$proof,$this->plan['release'],$this->plan['release_context']);
+        if ($protected===null) throw new DomainException('Unknown obligation');
+        $verified=[];
+        foreach ($roots as $lot=>$root) {
+            $receipt=($this->ownership)($sif,$this->web,$lot,$root,$source,null);
+            $owner=TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$receipt);
+            if ($owner===null || !hash_equals($this->plan['owner_key'],$owner)) {
+                throw new DomainException('Unverified receipt owner');
+            }
+            $verified[$lot]=true;
+        }
+        $this->guard($sif);
+        return ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,'verified_lots'=>$verified];
+    }
+}

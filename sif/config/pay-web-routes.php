@@ -45,6 +45,7 @@ return [
     ],
     'ajax' => [
         'consultar_estat_pagament_curs.php',
+        'consultar_estat_pagament_regal.php',
         'consultar_estat_pagament_grup.php',
         'consultar_estat_pagament_pack.php',
         'consultar_estat_pagament_receptor.php',
@@ -64,10 +65,13 @@ return [
     'scripts' => [
         'pay-billing-confirmation-shell.js',
         'pay-course-return.js',
+        'pay-gift-return.js',
         'pay-group-return.js',
         'pay-pack-return.js',
         'pay-recipient-return.js',
         'pay-recipient-handoff.js',
+        'fresh-group-confirmation.js',
+        'fresh-paid-access-code.js',
         'pay-recipient-fiscal-choice.js',
         'fontawesome-free-7.3.1.min.js',
         'pay-browser-privacy.js', 'jquery-3.5.1.min.js', 'bootstrap-4.5.0.min.js',

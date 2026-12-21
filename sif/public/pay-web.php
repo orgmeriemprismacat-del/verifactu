@@ -59,6 +59,7 @@ $paymentAccessActions = [
 if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessPath])) {
     header('Content-Type: application/json; charset=utf-8');
     if (!\Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+        && !\Prisma\Sif\Service\PaymentAccessOtpService::giftEnabled()
         && !\Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
         http_response_code(404);
         echo '{"ok":false,"error":"UNAVAILABLE"}';
@@ -83,6 +84,13 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
         if (!is_string($token) || strlen($token) > 256) {
             throw new RuntimeException('PAYMENT_OTP_TOKEN_REQUIRED', 403);
         }
+        if (str_starts_with($token, 'h1.')) {
+            $result = \Prisma\Sif\Http\HistoricalPaymentAccessController::otp(
+                $action, $token, $_POST['code'] ?? null, __DIR__
+            );
+            echo json_encode($result, JSON_THROW_ON_ERROR);
+            exit;
+        }
         $otpStage = 'CONFIG';
         $config = require dirname(__DIR__) . '/config/sif.php';
         $otpStage = 'SIF_CONNECTION';
@@ -90,7 +98,7 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
         $otpStage = 'WEB_CONNECTION';
         $webDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
         $otpStage = 'OTP_SERVICE';
-        $groupedOtp = preg_match('/^(p1|g1)\\./D', $token) === 1;
+        $groupedOtp = preg_match('/^([pg][12])\\./D', $token) === 1;
         if ($groupedOtp && !\Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
             throw new RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503);
         }
@@ -166,8 +174,31 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
     exit;
 }
 
+// UC-2172: legacy numeric payment links are candidate locators, not access grants.
+$historicalMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$historicalUri = $_SERVER['REQUEST_URI'] ?? '/';
+$historicalConfigured = getenv(\Prisma\Sif\Service\HistoricalPaymentAccess::FLAG) === '1';
 $router = new \Prisma\Sif\Http\PayWebRouter(require dirname(__DIR__) . '/config/pay-web-routes.php');
 $route = $router->resolve($_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET');
+// An existing historical cookie must never fall back to the ordinary renderer,
+ // even if the feature is subsequently disabled.
+if ($route['status'] === 200
+    && \Prisma\Sif\Http\HistoricalPaymentAccessController::renderIfHistorical($route, $historicalMethod)) {
+    exit;
+}
+if ($route['status'] === 200) {
+    $historicalPost = $_POST['accessToken'] ?? null;
+    $historicalCandidate = \Prisma\Sif\Http\HistoricalPaymentAccessController::candidate(
+        $route, $historicalMethod, is_string($historicalPost) ? $historicalPost : null
+    );
+    if ($historicalCandidate !== null
+        && ($historicalConfigured || \Prisma\Sif\Service\HistoricalPaymentAccess::nativeShape(
+            $historicalCandidate['prefix'], $historicalCandidate['token']))) {
+        \Prisma\Sif\Http\HistoricalPaymentAccessController::start($historicalCandidate, $historicalMethod, $historicalUri);
+        exit;
+    }
+}
+
 if ($route['status'] !== 200) {
     http_response_code($route['status']);
     if (isset($route['allow'])) header('Allow: ' . $route['allow']);
@@ -214,12 +245,12 @@ if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
                 $config
             );
             if (array_key_exists('fresh_authorization', $_POST)) {
-                // Only freshly registered PACK confirmation may omit the
-                // email code. Group payments always keep the code gate.
-                if (!str_starts_with($token, 'p1.')) {
+                // Only a fresh, server-bound PACK or GRUP confirmation may
+                // skip the second email code. Ordinary payment links never do.
+                if (!str_starts_with($token, 'p1.') && !str_starts_with($token, 'g1.')) {
                     throw new RuntimeException('FRESH_GROUP_PAYMENT_NOT_ALLOWED', 403);
                 }
-                $freshSource = 'PACK';
+                $freshSource = str_starts_with($token, 'p1.') ? 'PACK' : 'GRUP';
                 $fresh = new \Prisma\Sif\Service\FreshConfirmationSession(
                     \Prisma\Sif\Database\ConnectionFactory::make($config),
                     \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config)
@@ -256,8 +287,132 @@ if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
         } catch (Throwable $error) {
             error_log('UC1764_GROUPED_CHECKOUT_OTP_DENIED route=' . $route['file']);
             http_response_code(403);
+            if (($freshSource ?? null) === 'GRUP' && $error instanceof RuntimeException
+                && in_array($error->getMessage(), ['FRESH_CONFIRMATION_SESSION_REQUIRED',
+                    'PAYMENT_OTP_CHECKOUT_TOKEN_INVALID'], true)) {
+                exit('La sessió de pagament ha caducat o ja no està disponible. Accedeix a l’enllaç de pagament del correu de confirmació. No cal repetir la inscripció.');
+            }
             exit('Cal verificar el codi temporal abans de consultar dades fiscals o pagar.');
         }
+    }
+}
+
+// TALLER legacy bank endpoint: access must be proved before private PHP
+// reads identity or creates a Redsys order. A normal payment URL never
+// contains a fresh proof; it uses the email code.
+if (getenv('SIF_ENV') === 'development'
+    && getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') === '1'
+    && ($route['file'] ?? '') === 'pagina_efectuar_pagament_taller_automatic.php') {
+    try {
+        if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1') {
+            throw new RuntimeException('TALLER_ACCESS_CODE_PARENT_DISABLED', 503);
+        }
+        $token = $_POST['checkout_token'] ?? null;
+        if (!is_string($token) || strlen($token) > 256) {
+            throw new RuntimeException('TALLER_CHECKOUT_TOKEN_REQUIRED', 403);
+        }
+        $config = require dirname(__DIR__) . '/config/sif.php';
+        $sifDb = \Prisma\Sif\Database\ConnectionFactory::make($config);
+        $webDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        if (array_key_exists('fresh_authorization', $_POST)) {
+            $verified = (new \Prisma\Sif\Service\FreshConfirmationSession(
+                $sifDb, $webDb
+            ))->authorizeCheckout($token,
+                is_string($_POST['fresh_authorization']) ? $_POST['fresh_authorization'] : '',
+                'TALLER');
+        } else {
+            $verified = (new \Prisma\Sif\Service\PaymentAccessOtpService(
+                $sifDb, $webDb, $config
+            ))->verifiedPayer($token);
+        }
+        if (($verified['source_type'] ?? null) !== 'TALLER'
+            || ($verified['kind'] ?? null) !== 'ALUMNE'
+            || !is_string($verified['name'] ?? null)
+            || !is_string($verified['document'] ?? null)
+            || !is_string($verified['email'] ?? null)
+            || $verified['document'] === '') {
+            throw new RuntimeException('TALLER_ACCESS_SCOPE_REJECTED', 403);
+        }
+        $_POST['nom-titular'] = $verified['name'];
+        $_POST['dni'] = $verified['document'];
+        $_POST['email'] = $verified['email'];
+        $GLOBALS['prisma_payment_verified_payer'] = $verified;
+    } catch (Throwable $error) {
+        error_log('TALLER_ACCESS_DENIED class=' . get_class($error));
+        http_response_code(403);
+        exit('Cal verificar el codi d’accés abans de continuar al pagament.');
+    }
+}
+
+// REGAL buyer access: both canonical fiscal confirmation and the legacy
+// bank form require the email code on resumed links. Only the just-created
+// confirmation can provide fresh_authorization. Buyer/gift values are
+// reloaded from WEB, never accepted from hidden browser form fields.
+if (getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
+    && in_array($route['file'] ?? '', [
+        'pagina_confirmar_facturacio_regal.php',
+        'pagina_efectuar_pagament_regal_automatic.php',
+        'pagina_efectuar_pagament_regal_sif.php'
+    ], true)) {
+    try {
+        if (!\Prisma\Sif\Service\PaymentAccessOtpService::giftEnabled()) {
+            throw new RuntimeException('GIFT_ACCESS_CODE_REQUIRES_SIF_CUTOVER', 503);
+        }
+        $token = $_POST['giftToken'] ?? null;
+        if (!is_string($token) || strlen($token) > 256) {
+            throw new RuntimeException('GIFT_CHECKOUT_TOKEN_REQUIRED', 403);
+        }
+        $config = require dirname(__DIR__) . '/config/sif.php';
+        $sifDb = \Prisma\Sif\Database\ConnectionFactory::make($config);
+        $webDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        if (array_key_exists('fresh_authorization', $_POST)) {
+            $verified = (new \Prisma\Sif\Service\FreshConfirmationSession(
+                $sifDb, $webDb
+            ))->authorizeCheckout(
+                $token,
+                is_string($_POST['fresh_authorization']) ? $_POST['fresh_authorization'] : '',
+                'REGAL'
+            );
+        } else {
+            $verified = (new \Prisma\Sif\Service\PaymentAccessOtpService(
+                $sifDb, $webDb, $config
+            ))->verifiedPayer($token);
+        }
+        if (($verified['source_type'] ?? null) !== 'REGAL'
+            || !in_array(($verified['kind'] ?? null), ['GIFT_BUYER','REGAL_COMPRADOR'], true)
+            || !is_string($verified['name'] ?? null)
+            || !is_string($verified['document'] ?? null)
+            || !is_string($verified['email'] ?? null)
+            || $verified['name'] === '' || $verified['document'] === '') {
+            throw new RuntimeException('GIFT_ACCESS_SCOPE_INVALID', 403);
+        }
+        $giftId = (int)explode('.', $token, 2)[0];
+        $q = $webDb->prepare(
+            'SELECT ID,CODI,CCURS,NOM_CURS,MAILC,IMPORT,FACT_REL
+             FROM regal WHERE ID=? LIMIT 2'
+        );
+        $q->execute([$giftId]);
+        $rows = $q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows) !== 1 || (int)$rows[0]['ID'] !== $giftId
+            || !in_array(trim((string)($rows[0]['FACT_REL'] ?? '')), ['', '0'], true)
+            || !is_numeric($rows[0]['IMPORT'] ?? null)
+            || (float)$rows[0]['IMPORT'] <= 0) {
+            throw new RuntimeException('GIFT_NOT_PAYABLE', 403);
+        }
+        // Also fence fresh-session access, not only the recovered OTP path.
+        \Prisma\Sif\Service\RedsysGiftPaymentIntentService::assertNoCoveredPurchase($sifDb, $giftId);
+        $_POST['nom-titular'] = $verified['name'];
+        $_POST['dni'] = $verified['document'];
+        $_POST['nif'] = $verified['document'];
+        $_POST['email'] = $verified['email'];
+        $_POST['codiRegal'] = (string)$rows[0]['CODI'];
+        $_POST['codiCurs'] = (string)$rows[0]['CCURS'];
+        $_POST['titol'] = (string)$rows[0]['NOM_CURS'];
+        $GLOBALS['prisma_payment_verified_payer'] = $verified;
+    } catch (Throwable $error) {
+        error_log('GIFT_ACCESS_DENIED class=' . get_class($error));
+        http_response_code(403);
+        exit('Cal verificar el codi d’accés abans de continuar al pagament.');
     }
 }
 
@@ -275,6 +430,22 @@ if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
     exit('Aquest accés al pagament no està disponible en aquest entorn.');
 }
 
+
+// A fresh registration grant may not bypass a subsequent payer rotation.
+if (getenv('SIF_ENV')==='development' && in_array($route['file']??'',[
+    'pagina_confirmar_facturacio_automatic.php','pagina_efectuar_pagament_automatic.php'],true)
+    && (array_key_exists('fresh_authorization',$_POST)||!\Prisma\Sif\Service\PaymentAccessOtpService::enabled())) {
+    try {
+        $config=require dirname(__DIR__).'/config/sif.php';
+        $guardDb=\Prisma\Sif\Database\ConnectionFactory::make($config);
+        if (\Prisma\Sif\Service\CoursePayerEvents::enforce($guardDb)) {
+            // Use this only to deny a protected scope. Original signature and OTP checks still follow.
+            $raw=$_POST['checkout_token']??null;
+            if (!is_string($raw)||!preg_match('/^v1[.]([1-9][0-9]*)[.]/D',$raw,$scope)
+                || \Prisma\Sif\Service\CoursePayerEvents::latest($guardDb,(int)$scope[1],'LINK')) throw new RuntimeException();
+        }
+    } catch (Throwable $e) {http_response_code(403);exit('Accés no vigent.');}
+}
 
 // Authenticate BEFORE any fiscal page reads personal information or creates
 // a Redsys intent. A verified email proves access only to this one enrollment.
@@ -342,6 +513,44 @@ chdir(dirname($file));
 try {
     // Only PHP checkout routes need the scoped WEB DB bridge; static assets do not.
     \Prisma\Sif\Http\PayCheckoutWebDatabaseEnvironment::apply();
+    if ($route['file']==='ajax/mostrar_pagina_pagament_automatic.php' && getenv('SIF_ENV')==='development') {
+        $GLOBALS['prisma_payer_admit']=static function(int $order,string $token):void {
+            $config=require dirname(__DIR__).'/config/sif.php';
+            $db=\Prisma\Sif\Database\ConnectionFactory::make($config);
+            \Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,$order,$token);
+        };
+    }
+    if (in_array($route['file'],['ajax/mostrar_pagina_pagament_grup_automatic.php','pagina_continuar_pagament_grup.php'],true)
+        && \Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
+        $GLOBALS['prisma_grouped_invitation_config'] = require dirname(__DIR__).'/config/sif.php';
+        if ($route['file']==='ajax/mostrar_pagina_pagament_grup_automatic.php'
+            && getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')==='1') {
+            // Gate the existing renderer at the private PAY entry point.
+            // No renderer change and no browser authority by IDPAG alone.
+            try {
+                foreach (['inc/PayBrowserAccess.php','inc/GroupedPaymentAccessToken.php'] as $codec) {
+                    \Prisma\Sif\Service\CoursePaymentContinuationLink::loadPrivateCodec($codec);
+                }
+                $token=PayBrowserAccess::token('mostrar_pagina_pagament_grup_automatic.php');
+                if (!GroupedPaymentAccessToken::isNative($token))
+                    throw new RuntimeException('GROUPED_RECOVERY_REQUIRED',403);
+                $claims=GroupedPaymentAccessToken::decodeNative($token);
+                $source=$claims['source'];
+                \Prisma\Sif\Service\CoursePaymentContinuationLink::loadPrivateCodec(
+                    $source==='PACK'?'PackCheckoutToken.php':'GroupCheckoutToken.php');
+                $short=$source==='PACK' ? PackCheckoutToken::issue($claims['idpag'],$claims['version']??0)
+                    : GroupCheckoutToken::issue($claims['idpag'],$claims['version']??0);
+                $config=$GLOBALS['prisma_grouped_invitation_config'];
+                $service=new \Prisma\Sif\Service\GroupedPaymentAccessOtpService(
+                    \Prisma\Sif\Database\ConnectionFactory::make($config),
+                    \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config),$config);
+                $GLOBALS['prisma_payment_verified_payer']=$service->verifiedPayer($short);
+            } catch (Throwable $e) {
+                http_response_code(403);
+                exit('Cal recuperar l’accés i verificar el codi temporal.');
+            }
+        }
+    }
     require $file;
 } catch (\Throwable $exception) {
     $code = $exception instanceof \RuntimeException

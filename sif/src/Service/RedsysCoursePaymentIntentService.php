@@ -220,8 +220,9 @@ final class RedsysCoursePaymentIntentService
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
-        return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag($sifDb,$legacyDb,$input['idpag']??null,
-            fn():array=>$this->createUsingTrustedContext($sifDb,$legacyDb,$input,null));
+        return AcademicIdentityCheckoutFence::withNativeAdmission($sifDb,$legacyDb,
+            fn():array=>Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag($sifDb,$legacyDb,$input['idpag']??null,
+                fn():array=>$this->createUsingTrustedContext($sifDb,$legacyDb,$input,null)));
     }
 
     /** @param ?array<string,mixed> $trustedContext Already reread from authoritative legacy DB. */

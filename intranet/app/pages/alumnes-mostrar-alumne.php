@@ -15,6 +15,9 @@ else {
 		$_SESSION['csrf_alumnes_lifecycle'] = bin2hex(random_bytes(32));
 	}
 	$csrfAlumnesLifecycle = $_SESSION['csrf_alumnes_lifecycle'];
+	// Scoped token for non-fiscal contact and general-observation edits only.
+	require_once dirname(__DIR__) . '/IntranetMutationCsrf.php';
+	$csrfConsultaAlumne = IntranetMutationCsrf::token('alumne_consulta');
     require_once dirname(__DIR__, 2) . '/app/UC116DiscountSummaryAccess.php';
     $uc116DiscountSummaryAuthorized = false;
     $csrfUc116DiscountSummary = '';
@@ -34,6 +37,21 @@ else {
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="csrf-token-alumnes-lifecycle" content="<?php echo htmlspecialchars($csrfAlumnesLifecycle, ENT_QUOTES, 'UTF-8'); ?>">
+		<meta name="csrf-token-alumne-consulta" content="<?php echo htmlspecialchars($csrfConsultaAlumne, ENT_QUOTES, 'UTF-8'); ?>">
+<?php if (getenv('SIF_ENV')==='development' && getenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED')==='1'): ?>
+        <meta name="prisma-identity-projection-read" content="1">
+<?php if (getenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_WRITE_ENABLED')==='1'): ?>
+        <meta name="prisma-identity-projection" content="1">
+<?php endif; ?>
+<?php elseif (getenv('SIF_ENV')==='development' && getenv('INTRA_ACADEMIC_IDENTITY_PREVIEW_ENABLED')==='1'): ?>
+        <meta name="prisma-identity-preview" content="1">
+<?php endif; ?>
+<?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED')==='1' && getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')==='1'): ?>
+        <meta name="prisma-economic-history" content="1">
+<?php endif; ?>
+<?php if (getenv('INTRA_PENDING_REFUNDS_DEV') === '1' && is_file(dirname(__DIR__).'/PendingRefundInbox.php')): ?>
+        <meta name="prisma-refund-summary" content="1">
+<?php endif; ?>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <meta name="csrf-token-uc116-discount-summary" content="<?php echo htmlspecialchars($csrfUc116DiscountSummary, ENT_QUOTES, 'UTF-8'); ?>">
 <?php endif; ?>
@@ -46,7 +64,7 @@ else {
         echo Uc002LegacyModalPageTag::render();
         ?>
 
-		<title>Consulta / Modifica alumne | Intranet</title>
+		<title>Consulta alumne | Intranet</title>
 
 		<!-- Bootstrap CSS -->
 		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
@@ -117,25 +135,41 @@ else {
 			<div class="sidebar h-100 position-fixed bg-white"></div>
 			<div class="mainpanel h-100 position-relative float-end ps"></div>
 		</div>
+        <!-- Separate read-only modal: no legacy UC002/UC106 payment hooks. -->
+        <div class="modal modal-info" id="prisma-modal-academic-enrollment" tabindex="-1"
+             aria-labelledby="prisma-academic-title" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+                <div class="modal-content p-3">
+                    <div class="modal-header border-0">
+                        <h2 class="modal-title h5" id="prisma-academic-title">Informació de la matrícula</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tanca"></button>
+                    </div>
+                    <div class="modal-body" aria-live="polite"></div>
+                    <div class="modal-footer border-0 justify-content-center">
+                        <button type="button" class="btn btn-info" data-bs-dismiss="modal">Tanca</button>
+                    </div>
+                </div>
+            </div>
+        </div>
 		<link rel="stylesheet" href="/css/forms.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/table.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/table-responsive.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261220-11"/>
 		<script src="/js/general_v5.js?ver=1.0"></script>
-		<script src="/js/alumnes-mostrar-alumne.js?ver=2.1"></script>
+		<link rel="stylesheet" href="/css/baixa-curs.css?v=2008-1">
+        <script src="/js/baixa-curs.js?v=2008-4"></script>
+		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=9"/>
+        <script src="/js/alumnes-canvi-curs.js?ver=9.4"></script>
+        <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
+        <script src="/js/gestio-pagador-v2.js?ver=qa-20261220-11"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261220-11"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
-		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1"></script>
+		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261220-11"></script>
 <?php } ?>
-<?php if (getenv('SIF_COURSE_CHANGE_UI_ENABLED') === '1') { ?>
-		<script src="/js/alumnes-canvi-curs-sif.js?ver=1.0"></script>
-<?php } ?>
-<?php if (getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED') === '1') { ?>
-		<script src="/js/alumnes-baixa-sif.js?ver=1.0"></script>
-		<a href="/alumnes-baixa-sif.php">Gestionar una baixa</a>
-<?php } ?>
+<!-- La revisió del canvi de curs no activa cap escriptura. -->
 <?php if (getenv('SIF_USOC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-usoc.js?ver=1.0"></script>
 <?php } ?>
@@ -148,7 +182,7 @@ else {
             <a href="/alumnes-autoritzar-pagador.php" rel="nofollow">Canviar la persona que paga · Nom i correu autoritzats</a>
         </nav>
 <?php endif; ?>
-		<script defer src="/js/uc106-course-payment-navigation.js?ver=uc106-1"></script>
+        <!-- The retired legacy modal must not recreate a non-versioned PAY invitation. The scoped payment reader exposes the existing authorized OTP entry. -->
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-4-uc087"></script>
 <?php endif; ?>
@@ -160,3 +194,4 @@ else {
 	</body>
 </html>
 <?php } ?>
+

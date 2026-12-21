@@ -123,9 +123,9 @@ class Intranet
 											 LIMIT 1",
 			"cnsAlumnePrisMa"		=> "SELECT ID FROM inscripcions WHERE DNI=? AND
 			                     ((A_PAGAR>0 AND PAGAMENT>0) OR
-			                     (A_PAGAR=0 AND OBSERVACIONS LIKE '%CURS REGAL%') OR
+			                     (A_PAGAR=0 AND (UPPER(COALESCE(`INSC CURS`, '')) = 'R' OR UPPER(COALESCE(TIPUS_INSC, '')) = 'R' OR UPPER(COALESCE(OBSERVACIONS, '')) LIKE '%CURS REGAL%')) OR
 			                     (A_PAGAR>0 AND PAGAMENT = 0 AND IDPAG = 0 AND FACTURA_RELACIONADA != NULL AND FACTURA_RELACIONADA != '')) AND
-			                     UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M'",
+			                     UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M' AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"buscarCursSegEd" 	=> "SELECT NOM_CURS, DATAI, DATAF, HORES, ID_PREU
 											FROM curs WHERE ANY = ? AND MES = ? AND CURS = ?",
 			"buscarJorSegEd" 		=> "SELECT TITOL, DATAI, DATAF, HORES, ID_PREU
@@ -145,8 +145,8 @@ class Intranet
 			"buscarDataInscDNISegID"=> "SELECT DATA_INSC, DNI FROM inscripcions WHERE ID = ?",
 			"inscrEsAlumneCanvi" => "SELECT ID FROM inscripcions WHERE DNI = ? AND
                   					( (A_PAGAR > 0 AND PAGAMENT > 0) OR
-                  					(A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%') )
-											AND UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M' AND ID!= ? AND DATA_INSC<=?",
+                  					(A_PAGAR = 0 AND (UPPER(COALESCE(`INSC CURS`, '')) = 'R' OR UPPER(COALESCE(TIPUS_INSC, '')) = 'R' OR UPPER(COALESCE(OBSERVACIONS, '')) LIKE '%CURS REGAL%')) )
+											AND UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M' AND ID!= ? AND DATA_INSC<=? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"buscarInfoInscCurs" => "SELECT i.ANY, i.MES, i.CURS, Grup, DATA_INSC, NOM, COGNOMS,
 											CORREU, DNI, ADRECA, Codi_Postal, Poblacio, TELEFON, i.OBSERVACIONS,
 											i.PERFIL, Titulacio, `INSC CURS`, TIPUS_INSC, INSC_MAILING, A_PAGAR,
@@ -174,7 +174,7 @@ class Intranet
 			"buscarInfoInscDni" 	=> "SELECT ID, NOM, COGNOMS, CORREU, DNI, ADRECA,
 											Codi_Postal, Poblacio, PERFIL, Titulacio,
 											TELEFON, ANY, MES, CURS, `INSC CURS`, A_PAGAR, IDPAG FROM inscripcions
-											WHERE DNI = ? ORDER BY DATA_INSC DESC LIMIT 1",
+											WHERE DNI = ? ORDER BY DATA_INSC DESC, ID DESC LIMIT 1",
 			"buscarInfoInscDniData" => "SELECT i.ID, NOM, COGNOMS, CORREU, DNI, TELEFON,
 											ADRECA, Codi_Postal, Poblacio, PERFIL, Titulacio,
 											i.ANY, i.MES, i.CURS, NOM_CURS, HORES, `INSC CURS`, A_PAGAR, IDPAG
@@ -354,7 +354,7 @@ class Intranet
 											ON ( i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS )
 											INNER JOIN aula AS a ON c.ID_AULA=a.ID_AULA AND i.Grup = a.AULA
 											WHERE usuari = ? AND (`INSC CURS`='0' OR `INSC CURS`='1')
-											AND DATAF > now() ORDER BY i.ANY DESC, i.MES DESC LIMIT 1",
+											AND DATAF > now() AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0)) ORDER BY i.ANY DESC, i.MES DESC LIMIT 1",
 			"buscarFactura"			=> "SELECT FACTURA_RELACIONADA FROM inscripcions WHERE ID = ?",
 			"buscarLastOrdreFact"	=> "SELECT ordre FROM factures WHERE ANY=? AND TIPUS = ?
 											ORDER BY any DESC, ordre DESC LIMIT 1",
@@ -377,12 +377,12 @@ class Intranet
 											DATAI, DATAF, DATA_RESOL, CERTIFICAT, NOM, COGNOMS,
 											DNI, `OBS CERT` FROM inscripcions as i INNER JOIN curs as c
 											ON i.ANY = c.ANY AND i.MES = c.MES AND i.CURS = c.CURS
-											WHERE i.ID = ?",
+											WHERE i.ID = ? AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))",
 			"buscarCodiGtaf"			=> "SELECT GTAF_AULA, DATA_RES, DATA_VALORACIO_AULA FROM aula
 											INNER JOIN curs ON curs.ID_AULA = aula.ID_AULA
 											WHERE ANY = ? AND MES = ? AND CURS = ? AND AULA = ?",
 			"buscarInfoCertAlumne"	=> "SELECT ANY, CURS, MES, DNI, NOM, COGNOMS, ADRECA, Codi_Postal, Poblacio
-											FROM inscripcions WHERE ID = ?",
+											FROM inscripcions WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"buscaIdFactCorreu" 		=> "SELECT f.ID FROM factures AS f INNER JOIN inscripcions as i
 											ON f.factura_relacionada=i.FACTURA_RELACIONADA
 											WHERE CORREU LIKE ? ESCAPE '=' GROUP BY f.ID",
@@ -441,7 +441,7 @@ class Intranet
 											WHERE c.ANY > 2019 AND (i.CERTIFICAT IS NULL OR i.CERTIFICAT = '')
 											AND (`INSC CURS` = '1' OR `INSC CURS` = 'M') AND c.data_qualificacions IS NOT NULL AND
 											DATEDIFF(c.`DATA FIN`,CURRENT_DATE) <= 0 AND
-											( (DATA_VALORACIO IS NULL ) OR (DATA_VALORACIO IS NOT NULL AND i.A_PAGAR-i.PAGAMENT <= 0) )
+											( (DATA_VALORACIO IS NULL ) OR (DATA_VALORACIO IS NOT NULL AND i.A_PAGAR-i.PAGAMENT <= 0) ) AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											ORDER BY c.CURS, c.MES, c.`Codi GTAF`, i.COGNOMS",
 			"buscarOpcionsCertificat"	=> "SELECT CERTIFICAT FROM inscripcions WHERE
 											ANY > 2019 AND CERTIFICAT IS NOT NULL AND
@@ -503,7 +503,7 @@ class Intranet
 											GROUP BY c.CURS, c.ANY, c.MES
 											ORDER BY c.HORES, c.CURS, c.`DATA FIN`, diesCursAcabat DESC",
 			"IniciIniciCursos"		=> "",
-			"exPujadaAO"				=> "SELECT DISTINCTROW ID FROM inscripcions AS i WHERE i.PERENNE='0' AND i.`INSC CURS`='1' ORDER BY i.COGNOMS",
+			"exPujadaAO"				=> "SELECT DISTINCTROW ID FROM inscripcions AS i WHERE i.PERENNE='0' AND i.`INSC CURS`='1' AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0)) ORDER BY i.COGNOMS",
 			"IniciPujarAO_vella"		=> "SELECT DISTINCTROW c.id_Curs, c.ANY, c.MES, c.CURS, i.Grup, i.NOM, i.COGNOMS,
 											i.CORREU, i.usuari, i.Poblacio,
 											c.`Codi GTAF`, c.`DATA FIN`, i.CERTIFICAT, i.`OBS CERT`,
@@ -512,7 +512,7 @@ class Intranet
 											FROM cursos as c INNER JOIN inscripcions as i ON
 											c.ANY = i.ANY AND c.MES = i.MES AND c.CURS = i.CURS AND c.AULA = i.Grup
 											INNER JOIN personal as p ON c.DNI_TUTOR = p.DNI
-											WHERE i.PERENNE='0' AND i.`INSC CURS`='1'
+											WHERE i.PERENNE='0' AND i.`INSC CURS`='1' AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											ORDER BY c.CURS, c.MES, i.COGNOMS",
 			"IniciPujadaInsc_vella"	=> "SELECT c.id_Curs, i.ANY, i.MES, i.CURS, i.Grup, c.HORES,
 											i.NOM, i.COGNOMS, i.CORREU, i.usuari, i.Poblacio,
@@ -521,7 +521,7 @@ class Intranet
 											i.ANY = c.ANY AND i.MES = c.MES AND i.CURS = c.CURS AND i.Grup = c.AULA
 											WHERE DATEDIFF(c.`DATA INICI`,Now())<=? AND i.`INSC CURS`='0' AND
 											(c.codi_udg != '#' OR c.codi_udg IS NULL OR c.codi_udg = '') AND
-											c.CURS NOT LIKE '%JOR%' AND c.CURS NOT LIKE '%0%'
+											c.CURS NOT LIKE '%JOR%' AND c.CURS NOT LIKE '%0%' AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											ORDER BY i.ANY, i.MES, c.HORES, c.CURS, i.Grup, i.COGNOMS, i.NOM",
 			"searchTramit"			=> "SELECT TRAMIT FROM tramitsDep WHERE DATA_RESOL = ? AND ESTAT = 1",
 			"obtLastDateTrobada"	=> "SELECT DATA_INICI FROM trobades WHERE ESTAT=1 ORDER BY DATA_INICI DESC LIMIT 1",
@@ -541,7 +541,7 @@ class Intranet
 											ORDER BY DATA_INSC DESC",
 			"buscaAulesEdicio_vella"	=> "SELECT AULA FROM cursos WHERE ANY = ? AND MES LIKE ? AND CURS LIKE ? ORDER BY AULA",
 			"buscaAulesEdicio"	=> "SELECT aula.AULA FROM curs INNER JOIN aula ON curs.ID_AULA = aula.ID_AULA WHERE ANY = ? AND MES LIKE ? AND CURS LIKE ? ORDER BY AULA",
-			"nInscritsEdicio"		=> "SELECT ID FROM inscripcions WHERE ANY=? AND MES=? AND CURS=? AND Grup=? AND (`INSC CURS`='0' OR `INSC CURS`='1')",
+			"nInscritsEdicio"		=> "SELECT ID FROM inscripcions WHERE ANY=? AND MES=? AND CURS=? AND Grup=? AND (`INSC CURS`='0' OR `INSC CURS`='1') AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"buscarHaRealitzatCurs"	=> "SELECT ANY, MES FROM inscripcions WHERE CURS=? AND DNI LIKE ? AND GENERAT=1 AND ID != ?",
 			"buscarInscrDupl"		=> "SELECT ANY, MES FROM inscripcions WHERE CURS=? AND DNI LIKE ? AND (`INSC CURS`='0' OR `INSC CURS`='1') AND COMENTARIS NOT LIKE '%REVISAT DUPLICAT%' AND ID != ?",
 			"buscarCursDeriva"	=> "SELECT DERIVA FROM informacio WHERE CODI_CURS=? AND ESTAT=1",
@@ -698,14 +698,14 @@ class Intranet
 											INNER JOIN personal ON personal.DNI = honoraris.DNI_TUTOR
 											WHERE ID_CURS LIKE ? AND AULA = ? AND ACTIU = 1 AND perfil = 'tutor'
 											ORDER BY AULA",
-			"buscarInscrCursGrup"			=> "SELECT NOM, COGNOMS, DNI, CORREU, CERTIFICAT, A_PAGAR, PAGAMENT, `INSC CURS` FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND Grup LIKE ? ORDER BY `INSC CURS`, COGNOMS, NOM",
-			"buscarInscrCursByCursInsc"			=> "SELECT i.ID, NOM, COGNOMS, DNI, CORREU, TELEFON, CERTIFICAT, A_PAGAR, PAGAMENT, FACTURA_RELACIONADA, `INSC CURS`, i.OBSERVACIONS FROM inscripcions as i WHERE ANY = ? AND MES = ? AND CURS = ? AND `INSC CURS` = ? ORDER BY `INSC CURS`, COGNOMS, NOM",
+			"buscarInscrCursGrup"			=> "SELECT NOM, COGNOMS, DNI, CORREU, CERTIFICAT, A_PAGAR, PAGAMENT, `INSC CURS` FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND Grup LIKE ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0)) ORDER BY `INSC CURS`, COGNOMS, NOM",
+			"buscarInscrCursByCursInsc"			=> "SELECT i.ID, NOM, COGNOMS, DNI, CORREU, TELEFON, CERTIFICAT, A_PAGAR, PAGAMENT, FACTURA_RELACIONADA, `INSC CURS`, i.OBSERVACIONS FROM inscripcions as i WHERE ANY = ? AND MES = ? AND CURS = ? AND `INSC CURS` = ? AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0)) ORDER BY `INSC CURS`, COGNOMS, NOM",
 			"buscarInscrPendentCursByCursInsc"		=> "SELECT i.ID, NOM, COGNOMS, DNI, CORREU, TELEFON, CERTIFICAT,
 											A_PAGAR, PAGAMENT, IDPAG, FACTURA_RELACIONADA, `INSC CURS`, i.OBSERVACIONS, TIPUS_INSC
 											FROM inscripcions as i INNER JOIN curs AS c ON
 											c.ANY = i.ANY AND c.MES = i.MES AND c.CURS = i.CURS
 											WHERE i.ANY = ? AND i.MES = ? AND i.CURS = ? AND `INSC CURS` = ?
-											AND (correu_pendent_inici='1' OR correu_pendent_inici_gen = '1')
+											AND (correu_pendent_inici='1' OR correu_pendent_inici_gen = '1') AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											ORDER BY `INSC CURS`, COGNOMS, NOM",
 			"buscarProxEdObertInsc"	=> "SELECT ANY, MES FROM curs AS c INNER JOIN aula AS a ON
 											c.ID_AULA=a.ID_AULA INNER JOIN rel_cuho AS r ON r.ID_CUHO=a.ID_CUHO
@@ -737,9 +737,9 @@ class Intranet
 			"cnsImatgeWebVersById"		=> "SELECT ALT, URL, VERSIO FROM imatges WHERE ID = ?",
 			"cnsCursos"						=> "SELECT CURS, NOM_CURS, ESTAT FROM curs WHERE ANY=? AND MES = ? ORDER BY CURS ASC",
 			"cnsCursosOberts"				=> "SELECT NOM_CURS, CURS, HORES, AULA, ESTAT FROM curs INNER JOIN aula ON aula.ID_AULA = curs.ID_AULA WHERE ANY=? AND MES = ? ORDER BY CURS ASC",
-			"cnsNumInsc"					=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND (`INSC CURS`='0' OR `INSC CURS`='1')",
-			"cnsNumInscAula"					=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND Grup = ? AND (`INSC CURS`='0' OR `INSC CURS`='1')",
-			"cnsNumInscGrup"				=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND GRUP = ? AND (`INSC CURS`='0' OR `INSC CURS`='1')",
+			"cnsNumInsc"					=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND (`INSC CURS`='0' OR `INSC CURS`='1') AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
+			"cnsNumInscAula"					=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND Grup = ? AND (`INSC CURS`='0' OR `INSC CURS`='1') AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
+			"cnsNumInscGrup"				=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND GRUP = ? AND (`INSC CURS`='0' OR `INSC CURS`='1') AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"cnsNumPag"						=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND PAGAMENT > 0 AND A_PAGAR > 0 AND (`INSC CURS`='0' OR `INSC CURS`='1')",
 			"cnsCursosPendents"		=> "SELECT CURS, NOM_CURS, ANY, MES, DATAI FROM curs WHERE ESTAT = ? AND CURS NOT LIKE '%0%' ORDER BY ANY, MES, CURS",
 			"cnsAlumnesAmbCursosPendents"		=> "SELECT ID, NOM, COGNOMS, CORREU, DATA_INSC, OBSERVACIONS, A_PAGAR, PAGAMENT, correu_pendent_inici, ENTITAT, TIPUS_INSC
@@ -804,7 +804,7 @@ class Intranet
 											AND i.CURS = c.CURS WHERE c.ANY = ? AND c.MES = ? AND
 											c.HORES = ? AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = 'ALTA' || CERTIFICAT = 'GTAF')
-											AND correu_info_certificat = 0
+											AND correu_info_certificat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsCursosAlumnesCertCurs"	=> "SELECT c.CURS, NOM_CURS, DATAF FROM inscripcions AS i INNER JOIN
@@ -812,7 +812,7 @@ class Intranet
 											AND i.CURS = c.CURS WHERE c.ANY = ? AND c.MES = ? AND
 											c.CURS = ? AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = 'ALTA' || CERTIFICAT = 'GTAF')
-											AND correu_info_certificat = 0
+											AND correu_info_certificat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsInfoAlumnesCertif"	=> "SELECT ID, Grup, `OBS CERT`, CERTIFICAT, NOM,
@@ -820,14 +820,14 @@ class Intranet
 											A_PAGAR, PAGAMENT, ENTITAT FROM inscripcions WHERE ANY = ? AND
 											MES = ? AND CURS = ? AND `INSC CURS` = '1' AND CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = 'ALTA' || CERTIFICAT = 'GTAF')
-											AND correu_info_certificat = 0
+											AND correu_info_certificat = 0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 											ORDER BY COGNOMS, NOM",
 			"cnsInfoAlumnesCertifAula"	=> "SELECT ID, Grup, `OBS CERT`, CERTIFICAT, NOM,
 											COGNOMS, CORREU, ADRECA, Codi_Postal, Poblacio,
 											A_PAGAR, PAGAMENT, ENTITAT FROM inscripcions WHERE ANY = ? AND
 											MES = ? AND CURS = ? AND Grup = ? AND `INSC CURS` = '1' AND CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = 'ALTA' || CERTIFICAT = 'GTAF')
-											AND correu_info_certificat = 0
+											AND correu_info_certificat = 0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 											ORDER BY COGNOMS, NOM",
 			"cnsCursosAlumnesCursSuperat"	=> "SELECT c.CURS, NOM_CURS, DATAF
 											FROM inscripcions AS i INNER JOIN
@@ -835,7 +835,7 @@ class Intranet
 											AND i.CURS = c.CURS WHERE c.ANY = ? AND c.MES = ? AND
 											c.HORES = ? AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsCursosAlumnesCursSuperatCursAula"	=> "SELECT c.CURS, NOM_CURS, DATAF
@@ -845,7 +845,7 @@ class Intranet
 											c.CURS = ? AND i.Grup = ?
 											AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsInfoAlumnesCursSuperat"	=> "SELECT ID, Grup, OBSERVACIONS, `OBS CERT`, CERTIFICAT, NOM,
@@ -853,7 +853,7 @@ class Intranet
 											A_PAGAR, PAGAMENT, IDPAG, ENTITAT FROM inscripcions WHERE ANY = ? AND
 											MES = ? AND CURS = ? AND `INSC CURS` = '1' AND CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 											ORDER BY COGNOMS, NOM",
 			"cnsInfoAlumnesCursSuperatCursAula"	=> "SELECT ID, Grup, OBSERVACIONS, `OBS CERT`, CERTIFICAT, NOM,
 											COGNOMS, CORREU, ADRECA, Codi_Postal, Poblacio, USUARI, TIPUS_INSC,
@@ -861,7 +861,7 @@ class Intranet
 											WHERE ANY = ? AND MES = ? AND CURS = ? AND Grup = ?
 											AND `INSC CURS` = '1' AND CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 											ORDER BY COGNOMS, NOM",
 			"cnsCursosAlumnesCursNoSuperat"	=> "SELECT c.CURS, NOM_CURS, DATAF
 											FROM inscripcions AS i INNER JOIN
@@ -869,7 +869,7 @@ class Intranet
 											AND i.CURS = c.CURS WHERE c.ANY = ? AND c.MES = ? AND
 											c.HORES = ? AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND CERTIFICAT LIKE '%no ap%'
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsInfoAlumnesCursNoSuperat"	=> "SELECT ID, Grup, OBSERVACIONS, `OBS CERT`, CERTIFICAT, NOM,
@@ -877,7 +877,7 @@ class Intranet
 											A_PAGAR, PAGAMENT, IDPAG, ENTITAT FROM inscripcions WHERE ANY = ? AND
 											MES = ? AND CURS = ? AND `INSC CURS` = '1' AND CURS NOT LIKE '%0%'
 											AND CERTIFICAT LIKE '%no ap%'
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 											ORDER BY COGNOMS, NOM",
 			"cnsSeguimentNoAprove"	=> "SELECT seguiment FROM cursos INNER JOIN suspesos ON
 											cursos.id_Curs = suspesos.codicurs WHERE usuari=? AND id_Curs=?",
@@ -889,7 +889,7 @@ class Intranet
 											AND i.CURS = c.CURS WHERE c.ANY = ? AND c.MES = ? AND
 											c.HORES = ? AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsInfoDifAlumnesCampusBD"	=> "SELECT ID, Grup, OBSERVACIONS, `OBS CERT`, CERTIFICAT, NOM,
@@ -897,7 +897,7 @@ class Intranet
 											A_PAGAR, PAGAMENT, IDPAG, ENTITAT FROM inscripcions WHERE ANY = ? AND
 											MES = ? AND CURS = ? AND `INSC CURS` = '1' AND CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 											ORDER BY COGNOMS, NOM",
 			"cnsCursDifAlumnesCampusAOBD"	=> "SELECT c.CURS, NOM_CURS, DATAF
 											FROM inscripcions AS i INNER JOIN
@@ -905,7 +905,7 @@ class Intranet
 											AND i.CURS = c.CURS WHERE c.ANY = ? AND c.MES = ? AND
 											c.HORES = ? AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsInfoDifAlumnesCampusAOBD"	=> "SELECT ID, Grup, OBSERVACIONS, `OBS CERT`, CERTIFICAT, NOM,
@@ -913,23 +913,23 @@ class Intranet
 											A_PAGAR, PAGAMENT, IDPAG, ENTITAT FROM inscripcions WHERE ANY = ? AND
 											MES = ? AND CURS = ? AND `INSC CURS` = '1' AND CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 											ORDER BY COGNOMS, NOM",
 			"cnsCursosByAny"			=> "SELECT ANY, MES, CURS, AULA FROM curs INNER JOIN aula ON curs.ID_AULA = aula.ID_AULA
 											WHERE ANY = ? AND CURS NOT LIKE '%0%' GROUP BY ANY, MES, CURS, AULA",
 			"cnsCursosByAnyMes"		=> "SELECT CURS, Grup AS NUM FROM inscripcions
-											WHERE `INSC CURS` = '1' AND ANY = ? AND MES = ? AND CURS NOT LIKE '%0%' GROUP BY CURS, Grup",
+											WHERE `INSC CURS` = '1' AND ANY = ? AND MES = ? AND CURS NOT LIKE '%0%' AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0)) GROUP BY CURS, Grup",
 			"buscarUsuarisBD"			=> "SELECT usuari, CORREU FROM inscripcions
-											WHERE (`INSC CURS`)='1' AND ANY=? AND MES = ? AND CURS = ? AND Grup = ? ORDER BY usuari",
+											WHERE (`INSC CURS`)='1' AND ANY=? AND MES = ? AND CURS = ? AND Grup = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0)) ORDER BY usuari",
 			"cnsAulesObertes"		=> "SELECT DISTINCT CURS FROM curs
 											WHERE CURS NOT LIKE '%0%' AND CURS != 'JOR' AND CURS != 'PROVA' GROUP BY CURS ORDER BY CURS",
 			"buscarUsuarisBDAO"		=> "SELECT usuari, CORREU FROM inscripcions
-											WHERE PERENNE='1' AND (A_PAGAR - PAGAMENT <= 0 OR ENTITAT != '' ) AND CURS = ? ORDER BY usuari",
+											WHERE PERENNE='1' AND (A_PAGAR - PAGAMENT <= 0 OR ENTITAT != '' ) AND CURS = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0)) ORDER BY usuari",
 			"buscarCursDerivat"		=> "SELECT DERIVA FROM informacio WHERE CODI_CURS = ?",
 			"cnsCursosAlumnesMatrNoEnvCorreuConf"	=> "SELECT ID, DNI, NOM, COGNOMS, CORREU, USUARI
-                                 FROM inscripcions WHERE UPPER(`INSC CURS`)='1' AND ANY=? AND MES=? AND CURS NOT LIKE '%0%' AND enviat_correu_confirmacio=0",
+                                 FROM inscripcions WHERE UPPER(`INSC CURS`)='1' AND ANY=? AND MES=? AND CURS NOT LIKE '%0%' AND enviat_correu_confirmacio=0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"cnsAlumnesInscrByAnyMes"	=> "SELECT ID, CURS, DNI, NOM, COGNOMS, CORREU, USUARI
-											FROM inscripcions WHERE ANY=? AND MES=? AND CURS NOT LIKE '%0%' AND UPPER(`INSC CURS`)='1'",
+											FROM inscripcions WHERE ANY=? AND MES=? AND CURS NOT LIKE '%0%' AND UPPER(`INSC CURS`)='1' AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"cnsSiTePromocioDispo"	=> "SELECT CODI_DESCOMPTE, DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF
 											FROM promocions
 											WHERE CODI_DESCOMPTE LIKE ? AND DNI = ? AND USED = 0 AND DATAI<=CURRENT_TIME AND DATAF>=CURRENT_TIME",
@@ -1069,7 +1069,7 @@ class Intranet
 			"updDadesFact"				=> "UPDATE factures SET factura_relacionada=?, rao=?,
 											cif=?, adreca=?, cp=?, poblacio=?, concepte1=?,
 											concepte2=?, observacions=? WHERE id=?",
-			"updCertInscr"				=> "UPDATE inscripcions SET CERTIFICAT=?, GENERAT=? WHERE ID=?",
+			"updCertInscr"				=> "UPDATE inscripcions SET CERTIFICAT=?, GENERAT=? WHERE ID=? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"updDataBloqueigVella"	=> "UPDATE cursos SET data_bloqueig=CURRENT_DATE WHERE id_Curs LIKE ?",
 			"updDataBloqueigAula"	=> "UPDATE aula SET DATA_BLOQUEIG=CURRENT_DATE WHERE ID_AULA = ? AND AULA = ?",
 			"updDataBloqueig"			=> "UPDATE curs SET DATA_BLOQUEIG=CURRENT_DATE WHERE ID_CURS LIKE ?",
@@ -1078,9 +1078,9 @@ class Intranet
 			"updDataValoracioVella"	=> "UPDATE cursos SET data_valoracio=CURRENT_DATE WHERE id_Curs LIKE ?",
 			"updDataValoracio"		=> "UPDATE curs SET DATA_VALORACIO=CURRENT_DATE WHERE ID_CURS LIKE ?",
 			"updPujadaAO"				=> "UPDATE inscripcions SET PERENNE='1' WHERE USUARI LIKE ?
-											AND CURS = ? AND ANY = ? AND MES = ? AND `INSC CURS`=? AND PERENNE = ?",
+											AND CURS = ? AND ANY = ? AND MES = ? AND `INSC CURS`=? AND PERENNE = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"updPujadaInsc"			=> "UPDATE inscripcions SET `INSC CURS`='1', GRUP = ? WHERE USUARI LIKE ?
-											AND CURS = ? AND ANY = ? AND MES = ? AND `INSC CURS`=?",
+											AND CURS = ? AND ANY = ? AND MES = ? AND `INSC CURS`=? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"updDataValoracioFISSVella"=> "UPDATE cursos SET data_valoracio_fiss=CURRENT_DATE WHERE id_Curs LIKE ?",
 			"updDataValoracioFISS"	=> "UPDATE curs SET DATA_VALORACIO_FISS=CURRENT_DATE WHERE ID_CURS LIKE ?",
 			"updHideObsGeneral"		=> "UPDATE aobservacions SET VISIBLE = 0 WHERE ID = ? ",
@@ -1126,17 +1126,17 @@ class Intranet
 			"updEstatCurs2ByAntic" 	=> "UPDATE cursos SET codi_udg = ? WHERE ANY = ? AND MES = ? AND CURS = ?",
 			"updCursosAvisTutor" 	=> "UPDATE cursos SET avisar_tutor=1 WHERE ANY=? AND MES = ? AND CURS = ?",
 			"updAulaAvisTutor" 		=> "UPDATE aula SET avisar_tutor=1 WHERE ID_AULA = ?",
-			"updCorreuPendentInici" => "UPDATE inscripcions SET correu_pendent_inici=? WHERE ID = ?",
-			"updCorreuPendentIniciGen" => "UPDATE inscripcions SET correu_pendent_inici_gen=? WHERE ID = ?",
-			"updCorreuInfoCertificat" => "UPDATE inscripcions SET correu_info_certificat=? WHERE ID = ?",
-			"updCorreuInfoCorreuConf" => "UPDATE inscripcions SET enviat_correu_confirmacio=? WHERE ID = ?",
+			"updCorreuPendentInici" => "UPDATE inscripcions SET correu_pendent_inici=? WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
+			"updCorreuPendentIniciGen" => "UPDATE inscripcions SET correu_pendent_inici_gen=? WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
+			"updCorreuInfoCertificat" => "UPDATE inscripcions SET correu_info_certificat=? WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
+			"updCorreuInfoCorreuConf" => "UPDATE inscripcions SET enviat_correu_confirmacio=? WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"saveObsInsc" 				=> "UPDATE inscripcions SET OBSERVACIONS=? WHERE ID = ?",
 			"updCursosIdCuho" 		=> "UPDATE cursos SET DNI_TUTOR = ?, id_cuho = ? WHERE id_Curs LIKE ? AND AULA = ?",
 			"updAulaIdCuho" 			=> "UPDATE aula SET ID_CUHO = ? WHERE ID_AULA = ? AND AULA = ?",
 			"updAulaSetConf"			=> "UPDATE aula SET CONFIRMAT = ? WHERE ID_AULA = ? AND AULA = ?",
 			"updCursosSetConf"		=> "UPDATE cursos SET CONFIRMAT = ? WHERE ID_CURS LIKE ?",
-			"updCertificat" 			=> "UPDATE inscripcions SET CERTIFICAT = ? WHERE ID = ?",
-			"updCorreuCursSuperat" 	=> "UPDATE inscripcions SET correu_curs_superat = 1 WHERE ID = ?",
+			"updCertificat" 			=> "UPDATE inscripcions SET CERTIFICAT = ? WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
+			"updCorreuCursSuperat" 	=> "UPDATE inscripcions SET correu_curs_superat = 1 WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"updDataFPromocio" 		=> "UPDATE promocions SET DATAF=CURRENT_TIME WHERE CODI_DESCOMPTE LIKE ? AND DNI = ? AND USED = 0 AND DATAI<=CURRENT_TIME AND DATAF>=CURRENT_TIME",
 			"updValidDescByInsc" 	=> "UPDATE inscripcions SET VALID_DESC=? WHERE ID=?",
 			"updValidDescByInscPreu" 	=> "UPDATE inscripcions SET TIPUS_DESC=?, VALID_DESC=?, A_PAGAR=? WHERE ID=?",
@@ -3258,6 +3258,7 @@ class Intranet
    * @return S'actualitza a la taula inscripcions el registre amb id $id amb certificat $cert
    */
 	public function actualitzaCertificatInscripcions($id, $cert) {
+		$this->assertAcademicEnrollmentAvailable($id);
 		echo $id;
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
@@ -3350,7 +3351,7 @@ class Intranet
 				honoraris on honoraris.ID = rel_cuho.id_hono AND PERFIL = 'TUTOR'
 				INNER JOIN personal AS p ON p.DNI = honoraris.DNI_TUTOR INNER JOIN inscripcions as i ON
 				c.ANY = i.ANY AND c.MES = i.MES AND c.CURS = i.CURS AND aula.AULA = i.Grup
-				WHERE ".$ids." ORDER BY c.CURS, c.MES, i.COGNOMS";
+				WHERE (".$ids.") AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0)) ORDER BY c.CURS, c.MES, i.COGNOMS";
 
 			if ( $stmt=$conWeb->prepare( $cnsInterna ) ) {
 				$stmt->execute();
@@ -3526,6 +3527,36 @@ class Intranet
 	* any $any, mes $mes, curs $curs on perenne = 0 i INSC CURS = 1 i s'insereix un registre
 	* per la pujada de les aules obertes en el fitxer $fitxer
    */
+	/** UC-018: no academic side effect for an unreconciled gift enrollment. */
+	private function assertAcademicEnrollmentAvailable($rawId) {
+		$id = filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+		if ($id === false) {
+			throw new RuntimeException('ACADEMIC_ENROLLMENT_UNAVAILABLE', 409);
+		}
+		$conWeb = new LegacyConnexioWeb();
+		$conWeb->connectarBD();
+		$stmt = null;
+		try {
+			$stmt = $conWeb->prepare("SELECT i.ID FROM inscripcions i WHERE i.ID = ?
+				AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%')
+				OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1
+				AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions
+					AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA)
+				AND i.A_PAGAR = 0)) LIMIT 2");
+			if (!$stmt || !$stmt->bind_param("i", $id) || !$stmt->execute() || !$stmt->store_result()) {
+				throw new RuntimeException('ACADEMIC_ENROLLMENT_UNAVAILABLE', 503);
+			}
+			if ($stmt->num_rows !== 1) {
+				throw new RuntimeException('ACADEMIC_ENROLLMENT_UNAVAILABLE', 409);
+			}
+		} finally {
+			if ($stmt) {
+				$conWeb->closeStmt();
+			}
+			$conWeb->desconectarBD();
+		}
+	}
+
 	public function pujar_AO($usuari, $any, $mes, $curs, $fitxer, $nom, $cognoms, $email, $poblacio) {
 		$perenne = '0';
 		$incCurs = '1';
@@ -3536,7 +3567,11 @@ class Intranet
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updPujadaAO"] ) ) {
 			$stmt->bind_param("ssdsss", $usuari, $curs, $any, $mes, $incCurs, $perenne);
-			$stmt->execute();
+			if (!$stmt->execute() || $stmt->affected_rows < 1) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4213);
+			}
 			$conWeb->closeStmt();
 
 			$mostrar = "OK";
@@ -4081,6 +4116,7 @@ class Intranet
 	*			Poblacio per $poblacio on la id d'inscripció és $idInsc
    */
 	public function actualitzaDadesPersonals_pujadaAlumnes( $idInsc, $nom, $cog, $email, $tel, $adreca, $cp, $poblacio) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -4171,7 +4207,11 @@ class Intranet
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updPujadaInsc"] ) ) {
 			$stmt->bind_param("sssdss", $aula, $usuari, $curs, $any, $mes, $incCurs);
-			$stmt->execute();
+			if (!$stmt->execute() || $stmt->affected_rows < 1) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4215);
+			}
 			$conWeb->closeStmt();
 
 			$mostrar = "OK";
@@ -5755,26 +5795,11 @@ class Intranet
 			$asc = 1;
 
 		$vectDni = json_decode($dnies);
-
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		for ($i = 0; $i<count($vectDni); $i++) {
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscaNomCogInscOrd"] ) ) {
-				$stmt->bind_param("s", $vectDni[$i]);
-				$stmt->execute();
-				$stmt->bind_result($nom, $cog);
-				$stmt->fetch();
-				$conWeb->closeStmt();
-			}
-			else {
-				throw new Exception('', 4012);
-			}
-
-			$resultats[$i][0] = $vectDni[$i];
-			$resultats[$i][1] = $nom;
-			$resultats[$i][2] = $cog;
+		if (!is_array($vectDni)) {
+			throw new RuntimeException('Llistat invàlid', 422);
 		}
+		require_once __DIR__ . '/IntranetStudentListReader.php';
+		$resultats = IntranetStudentListReader::read($vectDni);
 
 		function cmpDni($a, $b) {
 		    if ($a[0] == $b[0]) {
@@ -5800,8 +5825,6 @@ class Intranet
 		if ($orderby == 'cog') usort($resultats, "cmpCog");
 		else if ($orderby == 'nom') usort($resultats, "cmpNom");
 		else if ($orderby == 'dni') usort($resultats, "cmpDni");
-
-		$conWeb->desconectarBD();
 
 		$classCog = '';
 		$classNom = '';
@@ -5996,8 +6019,17 @@ class Intranet
 			$stmt->bind_param("s", $dni);
 			$stmt->execute();
 			$stmt->store_result();
+			if ($stmt->num_rows() !== 1) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new RuntimeException('Alumne no trobat', 404);
+			}
 			$stmt->bind_result($idInsc, $nom, $cognoms, $correu, $dni, $adreca, $cp, $poblacio, $perfil, $titulacio, $telefon, $any, $mes, $curs, $inscrit, $apagar, $idPag );
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new RuntimeException('No es pot recuperar la fitxa de l’alumne', 503);
+			}
 			$conWeb->closeStmt();
 		}
 		else {
@@ -6077,19 +6109,19 @@ class Intranet
 		$mostrar .= "<div class='apartat d-flex flex-column flex-md-row
 			align-items-center justify-content-center w-100 my-2'>
 			<div class='d-flex flex-column align-items-center justify-content-center w-100'>
-			".$this->__mostrarInput(1,"hide","ID", "active", "id-cercat", "no-edit", $idInsc)."
-			".$this->__mostrarInput(1,"","NOM", "active", "nom-cercat", "no-edit", $nom)."
-			".$this->__mostrarInput(1,"","COGNOMS", "active", "cognoms-cercat", "no-edit", $cognoms)."
-			".$this->__mostrarInput(1,"","DNI", "active", "dni-cercat", "no-edit", $dni)."
-			".$this->__mostrarInput(1,"","E-MAIL", "active", "email-cercat", "no-edit", $correu)."
-			".$this->__mostrarInput(1,"","TELÈFON", "active", "telefon-cercat", "no-edit", $telefon)."
+			".$this->__mostrarInput(1,"hide","ID", "active", "id-cercat", "no-edit", $this->__escapeHtmlValue($idInsc))."
+			".$this->__mostrarInput(1,"","NOM", "active", "nom-cercat", "no-edit", $this->__escapeHtmlValue($nom))."
+			".$this->__mostrarInput(1,"","COGNOMS", "active", "cognoms-cercat", "no-edit", $this->__escapeHtmlValue($cognoms))."
+			".$this->__mostrarInput(1,"","DNI", "active", "dni-cercat", "no-edit", $this->__escapeHtmlValue($dni))."
+			".$this->__mostrarInput(1,"","E-MAIL", "active", "email-cercat", "no-edit", $this->__escapeHtmlValue($correu))."
+			".$this->__mostrarInput(1,"","TELÈFON", "active", "telefon-cercat", "no-edit", $this->__escapeHtmlValue($telefon))."
 			</div>
 			<div class='d-flex flex-column align-items-center justify-content-center w-100'>
-			".$this->__mostrarInput(1,"","ADREÇA", "active", "adreca-cercat", "no-edit", $adreca)."
-			".$this->__mostrarInput(1,"","CODI POSTAL", "active", "codipostal-cercat", "no-edit", $cp)."
-			".$this->__mostrarInput(1,"","POBLACIÓ", "active", "poblacio-cercat", "no-edit", $poblacio)."
-			".$this->__mostrarInput(1,"","TREBALLA A", "active", "perfil-cercat", "no-edit", $perfil)."
-			".$this->__mostrarInput(1,"","TITULACIÓ", "active", "titulacio-cercat", "no-edit", $titulacio)."
+			".$this->__mostrarInput(1,"","ADREÇA", "active", "adreca-cercat", "no-edit", $this->__escapeHtmlValue($adreca))."
+			".$this->__mostrarInput(1,"","CODI POSTAL", "active", "codipostal-cercat", "no-edit", $this->__escapeHtmlValue($cp))."
+			".$this->__mostrarInput(1,"","POBLACIÓ", "active", "poblacio-cercat", "no-edit", $this->__escapeHtmlValue($poblacio))."
+			".$this->__mostrarInput(1,"","TREBALLA A", "active", "perfil-cercat", "no-edit", $this->__escapeHtmlValue($perfil))."
+			".$this->__mostrarInput(1,"","TITULACIÓ", "active", "titulacio-cercat", "no-edit", $this->__escapeHtmlValue($titulacio))."
 			</div>
 		</div>";
 		return $mostrar;
@@ -6710,7 +6742,7 @@ class Intranet
 			$iconTipus = "<i class='material-icons aria-hidden='true'>group</i>";
 		}
 
-		$labelTipus = "<label id='labelType-".$idCercat."-".$tipus."' class='label tipus ".$classTipus." d-flex
+		$labelTipus = "<label id='labelType-".$idCercat."-".$tipus."' data-enrollment-id='".(int) $id."' class='label tipus ".$classTipus." d-flex
 		justify-content-center align-items-center position-relative
 		font-weight-bold px-2 py-2 pointer'>".$iconTipus."</label>";
 
@@ -10432,7 +10464,7 @@ class Intranet
 	* Si $tipus = SOBRE, retorna un sobre amb les dades de l'alumne
 	* Si $descarrega = true, significa que s'ha de descarregar
 	*/
-	public function generaCertificat($idInsc, $tipus, $descarrega) {
+	public function generaCertificat($idInsc, $tipus, $descarrega, $returnPrintHtmlOnly = false) {
 		$mostrar = "";
 		$objTipus = new Text($tipus);
 		$objTipus->setMaj();
@@ -10602,9 +10634,9 @@ class Intranet
 					$textDatesIniciFi = $this->__mostrarDatesIniciFi($datai, $dataf);
 
 					$textSuperat = "<p style='margin-top: 15px;'>Que en/na <strong>
-					".$nom." ".$cognoms."</strong>, amb DNI <strong>".$dni."</strong>,
-					".$superat." curs <strong>".$nomCurs."</strong> de
-					<strong>".$hores." hores</strong> de durada".$apte.",
+					".$this->__escapeHtmlValue($nom)." ".$this->__escapeHtmlValue($cognoms)."</strong>, amb DNI <strong>".$this->__escapeHtmlValue($dni)."</strong>,
+					".$superat." curs <strong>".$this->__escapeHtmlValue($nomCurs)."</strong> de
+					<strong>".$this->__escapeHtmlValue($hores)." hores</strong> de durada".$apte.",
 					organitzat per l'<strong>Associació per al Desenvolupament Infantil i
 					Familiar PrisMa</strong>, que ".$haRealitzat." virtualment, ".$textDatesIniciFi.".</p>";
 
@@ -10619,7 +10651,7 @@ class Intranet
 					if ( $fiss != null && $fiss != '' ) {
 						$textCertFISS = "<p style='font-weight:bold; margin-top: 15px'>
 						Aquesta activitat ha rebut el reconeixement de formació d'interès
-						en serveis socials (codi FISS / ".$fiss.") que concedeix el
+						en serveis socials (codi FISS / ".$this->__escapeHtmlValue($fiss).") que concedeix el
 						Departament de Drets Socials i Inclusió de la Generalitat de Catalunya.</p>";
 					}
 					$textCertificat = $textCertFISS;
@@ -10633,9 +10665,9 @@ class Intranet
 							$cursEsc = $vectCursEscolar[0]."-".$vectCursEscolar[1];
 
 							$textCertGTAF = "<p style='font-weight:bold; margin-top: 15px'>
-							Aquesta activitat de formació (codi GTAF ".$gtaf." / ".$cursEsc.")
+							Aquesta activitat de formació (codi GTAF ".$this->__escapeHtmlValue($gtaf)." / ".$this->__escapeHtmlValue($cursEsc).")
 							ha estat reconeguda com a Formació Permanent del Professorat per
-							la resolució de ".$dataLlargaRes." del director general de
+							la resolució de ".$this->__escapeHtmlValue($dataLlargaRes)." del director general de
 							l'Educació Bàsica i el Batxillerat del Departament d'Educació
 							de la Generalitat de Catalunya.</p>";
 						}
@@ -10670,7 +10702,7 @@ class Intranet
 						".$segonTitolCertificat."
 						<hr style='border-color: #505050'>
 						<p style='text-align: center; margin: 15px 0; font-size: 1.3rem;
-						font-weight: bold; line-height:1.5 !important'>".$objNomCurs->get()."</p>
+						font-weight: bold; line-height:1.5 !important'>".$this->__escapeHtmlValue($objNomCurs->get())."</p>
 						<hr style='border-color: #505050'>
 						".$textFirma."
 						".$textSuperat."
@@ -10689,6 +10721,14 @@ class Intranet
 
 			if ( $descarrega ) {
 				$mostrar .= "</body></html>";
+				// Academic certificate adapter: preserve the legacy print template
+				// without mutating OBS CERT or writing a file to the CWD.
+				// The authenticated controller renders and audits the download.
+				if ( $returnPrintHtmlOnly === true ) {
+					$conWeb2->desconectarBD();
+					$conWeb->desconectarBD();
+					return $mostrar;
+				}
 
 				$fecha = new DateTime();
 				$tmp = $fecha->getTimestamp();
@@ -10764,9 +10804,9 @@ class Intranet
 
 					$mostrar .= "<div style=\"".$widthPantalla." font-family:Calibri,
 					Arial, Helvetica, sans-serif; \">
-						<p style='margin: 0'><strong>".$nomCognoms."</strong><br/>
-						".$adreca."<br/>
-						".$cp." ".$poblacio."</p>
+						<p style='margin: 0'><strong>".$this->__escapeHtmlValue($nomCognoms)."</strong><br/>
+						".$this->__escapeHtmlValue($adreca)."<br/>
+						".$this->__escapeHtmlValue($cp)." ".$this->__escapeHtmlValue($poblacio)."</p>
 					</div>";
 
 				}
@@ -10778,6 +10818,14 @@ class Intranet
 
 			if ( $descarrega ) {
 				$mostrar .= "</body></html>";
+				// Academic certificate adapter: preserve the legacy print template
+				// without mutating OBS CERT or writing a file to the CWD.
+				// The authenticated controller renders and audits the download.
+				if ( $returnPrintHtmlOnly === true ) {
+					$conWeb2->desconectarBD();
+					$conWeb->desconectarBD();
+					return $mostrar;
+				}
 
 				$fecha = new DateTime();
 				$tmp = $fecha->getTimestamp();
@@ -16239,11 +16287,11 @@ class Intranet
 				WHERE DNI = ? AND ID <> ? AND DATA_INSC <= ?
 				AND (
 					(A_PAGAR > 0 AND PAGAMENT > 0)
-					OR (A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%')
+					OR (A_PAGAR = 0 AND (UPPER(COALESCE(`INSC CURS`, '')) = 'R' OR UPPER(COALESCE(TIPUS_INSC, '')) = 'R' OR UPPER(COALESCE(OBSERVACIONS, '')) LIKE '%CURS REGAL%'))
 					OR GENERAT = 1
 				)
 				AND UPPER(\`INSC CURS\`) != 'D'
-				AND UPPER(\`INSC CURS\`) != 'M'
+				AND UPPER(\`INSC CURS\`) != 'M' AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 				LIMIT 1";
 			if ( $stmt=$conWeb->prepare($cnsAlumnePrisMaV2) ) {
 				$stmt->bind_param("sds", $dni, $idInsc, $dataInsc);
@@ -21090,6 +21138,7 @@ class Intranet
   * @return S'envia un misatge d'avís informant que el curs està pendent a la persona que té com a id d'inscripció $id
   */
 	public function sendMsgAvisCursosPendents( $idInsc ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -21428,6 +21477,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisCorreuDiferentBDCampus( $idInsc ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -21811,6 +21861,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisCorreuFotoPerfil( $idInsc ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -22131,6 +22182,7 @@ class Intranet
   * @return S'envia un misatge d'avís informant que el curs està pendent a la persona que té com a id d'inscripció $id
   */
 	public function sendMsgAvisCursosPendentsTots( $idInsc, $dataMaxim, $hourDataMaxim ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		// $mostrar = "";
 		//
 		$conWeb = new LegacyConnexioWeb();
@@ -23803,6 +23855,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisCursosCertificat( $idInsc ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -25144,6 +25197,7 @@ class Intranet
 	}
 
 	public function marcarInscripcioCursNoSuperat($idInsc) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -25160,6 +25214,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisAlumneCursSuperat($idInsc, $dispo) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -25382,6 +25437,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisTutorCursSuperat($idInsc) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
 
@@ -25937,6 +25993,7 @@ class Intranet
 	}
 
 	public function marcarInscripcioCursSuperat($idInsc) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -25953,6 +26010,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisTutorCursNoSuperat($idInsc, $dispo) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
 
@@ -32145,607 +32203,169 @@ class Intranet
 	* @brief Mostra una taula amb tota la informació necessària per la consulta diària «Comprovar nombre d'alumnes entre la BD i el campus nou»
 	* @return Mostra una taula amb tota la informació necessària per la consulta diària «Comprovar nombre d'alumnes entre la BD i el campus nou»
 	*/
-	private function __mostrarPage_Dades_Comprovar_Nombre_Alumnes() {
-		/* Busquem els anys disponibles i formem un llistat a partir del resultat */
-		$anysDispo = explode('|', $this->buscarAnysDisponibles());
-		/* Busquem els mesos disponibles i formem un llistat a partir del resultat */
-		$mesosDispo = explode('|', $this->buscarMesosDisponibles());
-		array_unshift($mesosDispo, "Tots els mesos");
-		$opcioActual = "Tots els mesos";
-
-		/* Busquem la pròxima edició */
-		$anyMesProxEd = explode('|', $this->__buscarAnyMesProximaEdicio() );
-		$anyProxEd = $anyMesProxEd[0];
-
-		$nomButtonCerca = "Cerca".$this->obtenirIconaMaterials('', '', 'search', 'Cerca');
-
-		$mostrar = "<div id='cursos' class='card card-blau mt-0'>
-		 <div class='d-flex flex-column justify-content-center align-items-center w-100 text-center border-bottom card-header hide'>
-			 <p class='title font-weight-bold text-center py-3 mb-0 align-items-center justify-content-center d-flex'>
-				 CERCA
-				 ".$this->obtenirIconaMaterials('', '', 'search', 'Cerca')."
-			 </p>
-		 </div>
-		 <div class='card-body px-0'>
-			 <div class='d-flex flex-column flex-md-row justify-content-center align-items-center'>
-				 ".$this->mostrarSelect('', 'Any', 'active', 'anys-dispo', 'mb-2', $anyProxEd, '', $anysDispo)."
-				 ".$this->mostrarSelect('', 'Mes', 'active', 'mesos-dispo', 'mb-2', $opcioActual, '', $mesosDispo)."
-			 </div>
-		 </div>
-		 <div class='card-footer d-flex justify-content-center align-items-center w-100 px-0'>
-		 	".$this->obtenirBoto('cercar-cursos', '', $nomButtonCerca)."
-		 </div>
-		</div>
-		<div id='resultats-cerca' class='card card-blau mt-5' style='display: none'></div>";
-		return $mostrar;
-	}
-
-	public function mostrar_Dades_ComprovacioNombreAlumnes( $anyCercat, $mesCercat ) {
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
-
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		$i = 0; $errorsCampus=[];
-
-		//Consulta errors campus
-		if ( $mesCercat == 'tots' ) {
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursosByAny"] ) ) {
-					$stmt->bind_param("d", $anyCercat);
-					$stmt->execute();
-					$stmt->store_result();
-					// if ( $stmt->num_rows() > 0 ) {
-						$stmt->bind_result($anyCns, $mesCns, $cursCns, $aulaCns);
-
-						//Busquem els alumnes del curs a la BD
-
-						$conWebUser = new LegacyConnexioWeb();
-						$conWebUser->connectarBD();
-						$connexioMdlUser = new ConnexioMoodle();
-						$connexioMdlUser->connectarBD();
-
-						while ( $stmt->fetch() ) {
-							// echo $this->consultesBD_Web["buscarUsuarisBD"]."<br>";
-							// echo $anyCns." ".$mesCns." ".$cursCns." ".$aulaCns."<br>";
-
-							//Busquem els alumnes del curs a la BD
-							$usuarisBD = [];
-							$usuarisMdl = [];
-							$usuarisCorreuBD = [];
-							$usuarisCorreuMdl = [];
-							if ( $stmtUsersBD = $conWebUser->prepare( $this->consultesBD_Web["buscarUsuarisBD"] ) ) {
-								$stmtUsersBD->bind_param("dsss", $anyCns, $mesCns, $cursCns, $aulaCns);
-								$stmtUsersBD->execute();
-								$stmtUsersBD->bind_result( $usuariBD, $correuBD );
-								$numUsuarisBD = 0;
-								while ( $stmtUsersBD->fetch() ) {
-									$usuarisBD[$numUsuarisBD] = $usuariBD;
-									$usuarisCorreuBD[$usuariBD] = $correuBD;
-									$numUsuarisBD++;
-									// echo $usuariBD." ";
-								}
-								$conWebUser->closeStmt();
-
-							}
-
-							//Busquem els alumnes del curs al mdl
-							if ( $stmtUsersMdl = $connexioMdlUser->prepare( $this->consultesBD_Moodle["buscarUsuariMdlUser"] ) ) {
-								$stmtUsersMdl->bind_param("s", $shortname);
-								$shortname = $anyCns.$cursCns.$mesCns.$aulaCns;
-								$stmtUsersMdl->execute();
-								$stmtUsersMdl->bind_result( $usuariMdl, $correuMdl );
-								$numUsuarisMdl = 0;
-								while ( $stmtUsersMdl->fetch() ) {
-									$usuarisMdl[$numUsuarisMdl] = $usuariMdl;
-									$usuarisCorreuMdl[$usuariMdl] = $correuMdl;
-									$numUsuarisMdl++;
-								}
-								$connexioMdlUser->closeStmt();
-
-							}
-
-							// Trobem el nombre d'alumnes màxim
-							if ( $numUsuarisBD < $numUsuarisMdl )
-								$numUsuarisMax = $numUsuarisMdl;
-							else
-								$numUsuarisMax = $numUsuarisBD;
-
-/*echo $shortname."<BR>";
-
-print_r($usuarisBD);
-echo "<BR><BR>";
-echo "usuarisMdl: ".$usuarisMdl[4]."<BR>";
-echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
-
-							$resultDiffArray = array_diff($usuarisMdl,$usuarisBD);
-
-							if (count($resultDiffArray) == 0)
-								$resultDiffArray = array_diff($usuarisBD,$usuarisMdl);
-
-
-// 							if ( count($resultDiffArray) > 0 ) {
-// 								echo $anyCns." ".$mesCns." ".$cursCns." ".$aulaCns."<br>";
-// 								print_r($resultDiffArray);
-// 								echo "---------------<br>";
-// 							}
-//
-//
-// print_r($resultDiffArray);
-// echo "<BR><BR>";
-							foreach ($resultDiffArray as $clau => $valor) {
-								// echo "clau:".$clau."<br />";
-								// echo "valor:".$valor."<br />";
-								if ( count($usuarisBD) > $clau && $valor == $usuarisBD[$clau] ) {
-									$errorsCampus[$i] = [$anyCns, $mesCns, $cursCns, $aulaCns, 0, $usuarisBD[$clau], $usuarisCorreuBD[$usuarisBD[$clau]]];
-								}
-								if ( count($usuarisMdl) > $clau && $valor == $usuarisMdl[$clau] ) {
-									$errorsCampus[$i] = [$anyCns, $mesCns, $cursCns, $aulaCns, 1, $usuarisMdl[$clau], $usuarisCorreuMdl[$usuarisMdl[$clau]]];
-								}
-								$i++;
-							}
-						}
-
-						$conWebUser->desconectarBD();
-						$connexioMdlUser->desconectarBD();
-
-						$conWeb->closeStmt();
-
-			}
-			else {
-				throw new Exception('', xxx);
-			}
-		} // editat by isa
-		else {
-		 	if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursosByAnyMes"] ) ) {
-		 			$stmt->bind_param("ds", $anyCercat, $mesCercat);
-		 			$stmt->execute();
-		 			$stmt->store_result();
-		 			if ( $stmt->num_rows() > 0 ) {
-		 				$conWebUser = new LegacyConnexioWeb();
-		 				$conWebUser->connectarBD();
-						$connexioMdlUser = new ConnexioMoodle();
-						$connexioMdlUser->connectarBD();
-
-		 				$stmt->bind_result($cursCns, $aulaCns);
-
-						while ( $stmt->fetch() ) {
-		 					$usuarisBD = [];
-							$usuarisMdl = [];
-							$usuarisCorreuBD = [];
-							$usuarisCorreuMdl = [];
-							if ( $stmtUsersBD = $conWebUser->prepare( $this->consultesBD_Web["buscarUsuarisBD"] ) ) {
-								$stmtUsersBD->bind_param("dsss", $anyCercat, $mesCercat, $cursCns, $aulaCns);
-								$stmtUsersBD->execute();
-								$stmtUsersBD->bind_result( $usuariBD, $correuBD );
-								$numUsuarisBD = 0;
-
-								while ( $stmtUsersBD->fetch() ) {
-									$usuarisBD[$numUsuarisBD] = $usuariBD;
-									$usuarisCorreuBD[$usuariBD] = $correuBD;
-									$numUsuarisBD++;
-									// echo $usuariBD." ";
-								}
-								$conWebUser->closeStmt();
-
-							}
-
-							//Busquem els alumnes del curs al mdl
-							if ( $stmtUsersMdl = $connexioMdlUser->prepare( $this->consultesBD_Moodle["buscarUsuariMdlUser"] ) ) {
-								$stmtUsersMdl->bind_param("s", $shortname);
-								$shortname = $anyCercat.$cursCns.$mesCercat.$aulaCns;
-								$stmtUsersMdl->execute();
-								$stmtUsersMdl->bind_result( $usuariMdl, $correuMdl );
-								$numUsuarisMdl = 0;
-								while ( $stmtUsersMdl->fetch() ) {
-									$usuarisMdl[$numUsuarisMdl] = $usuariMdl;
-									$usuarisCorreuMdl[$usuariMdl] = $correuMdl;
-									$numUsuarisMdl++;
-								}
-								$connexioMdlUser->closeStmt();
-
-							}
-							// Trobem el nombre d'alumnes màxim
-							if ( $numUsuarisBD < $numUsuarisMdl )
-								$numUsuarisMax = $numUsuarisMdl;
-							else
-								$numUsuarisMax = $numUsuarisBD;
-
-							$resultDiffArray = array_diff( $usuarisMdl, $usuarisBD );
-
-							if (count($resultDiffArray) == 0)
-								$resultDiffArray = array_diff($usuarisBD,$usuarisMdl);
-
-							foreach ($resultDiffArray as $clau => $valor) {
-								if ( $valor == $usuarisMdl[$clau] ) {
-									$errorsCampus[$i] = [$anyCns, $mesCns, $cursCns, $aulaCns, 1, $usuarisMdl[$clau], $usuarisCorreuMdl[$usuarisMdl[$clau]]];
-								}
-								if ( $valor == $usuarisBD[$clau] ) {
-									$errorsCampus[$i] = [$anyCns, $mesCns, $cursCns, $aulaCns, 0, $usuarisBD[$clau], $usuarisCorreuBD[$usuarisBD[$clau]]];
-								}
-								$i++;
-							}
-
-		 				}
-		 				$conWebUser->desconectarBD();
-						$connexioMdlUser->desconectarBD();
-						$conWeb->closeStmt();
-		 			}
-		 		//
-		 	}
-		 	else {
-		 		throw new Exception('', xxx);
-		 	}
-		 }
-
-
-		$i=0; $errorsCampusAO = [];
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsAulesObertes"] ) ) {
-				$stmt->execute();
-				$stmt->store_result();
-				$stmt->bind_result($cursCns);
-
-				$conWebUser = new LegacyConnexioWeb();
-				$conWebUser->connectarBD();
-				$connexioMdlUser = new ConnexioMoodle();
-				$connexioMdlUser->connectarBD();
-				$connexioMdlUser2 = new ConnexioMoodle();
-				$connexioMdlUser2->connectarBD();
-
-				while ( $stmt->fetch() ) {
-					if (($cursCns <> 'AUDO') && ($cursCns <> 'AUDOC') && ($cursCns <> 'EIDOC')) {
-
-						//Busquem els alumnes del curs a la BD
-						$usuarisBD = [];
-						$usuarisMdl = [];
-						$usuarisCorreuBD = [];
-						$usuarisCorreuMdl = [];
-						if ( $stmtUsersBD = $conWebUser->prepare( $this->consultesBD_Web["buscarUsuarisBDAO"] ) ) {
-							$stmtUsersBD->bind_param("s", $cursCns);
-							$stmtUsersBD->execute();
-							$stmtUsersBD->bind_result( $usuariBD, $correuBD );
-							$numUsuarisBD = 0;
-
-							while ( $stmtUsersBD->fetch() ) {
-								$usuarisBD[$numUsuarisBD] = $usuariBD;
-								$usuarisCorreuBD[$usuariBD] = $correuBD;
-								$numUsuarisBD++;
-							}
-							$conWebUser->closeStmt();
-						}
-
-						//Busquem els alumnes del curs al mdl
-						if ( $stmtUsersMdl = $connexioMdlUser->prepare( $this->consultesBD_Moodle["buscarUsuariMdlUser"] ) ) {
-							$stmtUsersMdl->bind_param("s", $shortname);
-							$shortname = $cursCns;
-							$stmtUsersMdl->execute();
-							$stmtUsersMdl->bind_result( $usuariMdl, $correuMdl );
-							$numUsuarisMdl = 0;
-							while ( $stmtUsersMdl->fetch() ) {
-								$usuarisMdl[$numUsuarisMdl] = $usuariMdl;
-								$usuarisCorreuMdl[$usuariMdl] = $correuMdl;
-								$numUsuarisMdl++;
-							}
-							$connexioMdlUser->closeStmt();
-						}
-
-						// Trobem el nombre d'alumnes màxim
-						if ( $numUsuarisBD < $numUsuarisMdl )
-							$numUsuarisMax = $numUsuarisMdl;
-						else
-							$numUsuarisMax = $numUsuarisBD;
-
-						$resultDiffArray = array_diff($usuarisMdl,$usuarisBD);
-
-						if (count($resultDiffArray) == 0)
-							$resultDiffArray = array_diff($usuarisBD,$usuarisMdl);
-
-						foreach ($resultDiffArray as $clau => $valor) {
-							if ( $valor == $usuarisMdl[$clau] ) {
-								$errorsCampusAO[$i] = [$cursCns, 1, $usuarisMdl[$clau], $usuarisCorreuMdl[$usuarisMdl[$clau]]];
-							}
-							if ( $valor == $usuarisBD[$clau] ) {
-								$errorsCampusAO[$i] = [$cursCns, 0, $usuarisBD[$clau], $usuarisCorreuBD[$usuarisBD[$clau]]];
-							}
-							$i++;
-						}
-					}
-					else if ($cursCns == 'AUDO') {
-					// el curs a la BD és AUDO
-						$doscursos=1;
-						$cursCns2 = 'AUDOC';
-						while ($doscursos<=2) {
-							$usuarisBD = [];
-							$usuarisMdl = [];
-							$usuarisCorreuBD = [];
-							$usuarisCorreuMdl = [];
-							if ( $stmtUsersBD = $conWebUser->prepare( $this->consultesBD_Web["buscarUsuarisBDAO"] ) ) {
-								$stmtUsersBD->bind_param("s", $cursCns);
-								$stmtUsersBD->execute();
-								$stmtUsersBD->bind_result( $usuariBD, $correuBD );
-								$numUsuarisBD = 0;
-
-								while ( $stmtUsersBD->fetch() ) {
-									//Busquem els alumnes del curs al mdl
-									if ($stmtUsersMdl = $connexioMdlUser->prepare($this->consultesBD_Moodle["buscarUsuariMdlUserAudo"])) {
-										$stmtUsersMdl->bind_param("ss", $shortname, $usuariBD);
-										$shortname = $cursCns2;
-										$stmtUsersMdl->execute();
-										$stmtUsersMdl->bind_result( $usuariMdl, $correuMdl );
-										$stmtUsersMdl->fetch();
-
-										if ($usuariMdl <> $usuariBD) {
-											$errorsCampusAO[$i] = [$cursCns."-".$cursCns2, 0, $usuariBD, $correuBD];
-											$i++;
-										}
-									}
-									$connexioMdlUser->closeStmt();
-								}
-							}
-
-							$doscursos++;
-							$cursCns2 = 'EIDOC';
-						}
-					}
-					else if (($cursCns == 'AUDOC') || ($cursCns == 'EIDOC')) {
-					// el curs a la BD és AUDOC o EIDOC
-						$usuarisBD = [];
-						$usuarisMdl = [];
-						$usuarisCorreuBD = [];
-						$usuarisCorreuMdl = [];
-						if ( $stmtUsersBD = $conWebUser->prepare( $this->consultesBD_Web["buscarUsuarisBDAO"] ) ) {
-							$stmtUsersBD->bind_param("s", $cursCns);
-							$stmtUsersBD->execute();
-							$stmtUsersBD->bind_result( $usuariBD, $correuBD );
-							$numUsuarisBD = 0;
-
-							while ( $stmtUsersBD->fetch() ) {
-								//Busquem els alumnes del curs al mdl
-								if ($stmtUsersMdl = $connexioMdlUser->prepare($this->consultesBD_Moodle["buscarUsuariMdlUserAudo"])) {
-									$stmtUsersMdl->bind_param("ss", $shortname, $usuariBD);
-									$shortname = $cursCns;
-									$stmtUsersMdl->execute();
-									$stmtUsersMdl->bind_result( $usuariMdl, $correuMdl );
-									$stmtUsersMdl->fetch();
-
-									if ($usuariMdl <> $usuariBD) {
-										$errorsCampusAO[$i] = [$cursCns, 0, $usuariBD, $correuBD];
-										$i++;
-									}
-								}
-								$connexioMdlUser->closeStmt();
-							}
-						}
-					}
-				}
-
-				$conWebUser->desconectarBD();
-				$connexioMdlUser->desconectarBD();
-
-				$conWeb->closeStmt();
-		}
-		else {
-			throw new Exception('', xxx);
-		}
-
-		$conWeb->desconectarBD();
-
-		/* ######### PREPAREM LA REPRESENTACIÓ DE LES DADES DEL CAMPUS ######### */
-
-		$tableAlumnes = ''; $contingutCns = '';
-		$shortnameAnt = '';
-		for ( $cnt = 0; $cnt < count($errorsCampus); $cnt++ ) {
-
-			$anyError = $errorsCampus[$cnt][0];
-			$mesError = $errorsCampus[$cnt][1];
-			$cursError = $errorsCampus[$cnt][2];
-			$aulaError = $errorsCampus[$cnt][3];
-			$typeError = $errorsCampus[$cnt][4];
-			$usuariError = $errorsCampus[$cnt][5];
-			$correuError = $errorsCampus[$cnt][6];
-
-			$shortname = $anyError.$cursError.$mesError.$aulaError;
-			if ( $cnt == 0 || $shortname != $shortnameAnt ) {
-				if ( $tableAlumnes != '' ) {
-					$tableAlumnes .= "</tbody></table>";
-				}
-				$tableAlumnes .= "
-	 				<p class='titol-curs text-blue text-center'><strong>".$shortname."</strong></p>
-					<table class='table table-striped table-hover table-order text-center cnt-curs-superat'>
-					<thead>
-						<tr>
-							<th>CURS</th>
-							<th>MES</th>
-							<th>AULA</th>
-							<th>USUARI</th>
-							<th>CORREU CAMPUS</th>
-							<th>CORREU BD</th>
-						</tr>
-					</thead>
-				<tbody>";
-			}
-
-			$correuCampus = $correuBD = '';
-			if ( $typeError == 0 ) $correuBD = $correuError;
-			if ( $typeError == 1 ) $correuCampus = $correuError;
-
-			$btnCnsInfoAlumne = '';
-
-			$tableAlumnes .= "<tr>
-				<td>".$cursError."</td>
-				<td>".$mesError."</td>
-				<td>".$aulaError."</td>
-				<td>".$usuariError."</td>
-				<td>".$correuCampus."</td>
-				<td>".$correuBD."</td>
-			</tr>";
-
-			if ( $cnt == count($errorsCampus) - 1  ) {
-				$tableAlumnes .= "</tbody></table>";
-			}
-
-			$shortnameAnt = $shortname;
-		}
-
-		/* ######### PREPAREM LA REPRESENTACIÓ DE LES DADES DEL AO  ######### */
-		$tableAlumnesAO = '';
-		$shortnameAntAO = '';
-		for ( $cnt = 0; $cnt < count($errorsCampusAO); $cnt++ ) {
-
-			$cursError = $errorsCampusAO[$cnt][0];
-			$typeError = $errorsCampusAO[$cnt][1];
-			$usuariError = $errorsCampusAO[$cnt][2];
-			$correuError = $errorsCampusAO[$cnt][3];
-
-			$shortname = $cursError;
-			if ( $cnt == 0 || $shortname != $shortnameAntAO ) {
-				if ( $tableAlumnesAO != '' ) {
-					$tableAlumnesAO .= "</tbody></table>";
-				}
-				$tableAlumnesAO .= "
-	 				<p class='titol-curs text-blue text-center'><strong>".$shortname."</strong></p>
-					<table class='table table-striped table-hover table-order text-center cnt-curs-superat'>
-					<thead>
-						<tr>
-							<th>CURS</th>
-							<th>USUARI</th>
-							<th>CORREU CAMPUS</th>
-							<th>CORREU BD</th>
-						</tr>
-					</thead>
-				<tbody>";
-			}
-
-			$correuCampus = $correuBD = '';
-			if ( $typeError == 0 ) $correuBD = $correuError;
-			if ( $typeError == 1 ) $correuCampus = $correuError;
-
-			$btnCnsInfoAlumne = '';
-
-			$tableAlumnesAO .= "<tr>
-				<td>".$cursError."</td>
-				<td>".$usuariError."</td>
-				<td>".$correuCampus."</td>
-				<td>".$correuBD."</td>
-			</tr>";
-
-			if ( $cnt == count($errorsCampusAO) - 1 ) {
-				$tableAlumnesAO .= "</tbody></table>";
-			}
-
-			$shortnameAntAO = $shortname;
-		}
-
-		/* ############# ALUMNES CURSOS CAMPUS ############# */
-		if ( count($errorsCampus) > 0 ) {
-			$contingutCns .= $tableAlumnes;
-		}
-		else {
-			$contingutCns .= "<p class='text-center'>
-				No hi ha cap alumne/a a la BD que no estigui en el Campus.
-			</p>";
-		}
-
-		/* ############# ALUMNES AO CAMPUS ############# */
-		if ( count($errorsCampusAO) > 0 ) {
-			$contingutAO = $tableAlumnesAO;
-		}
-		else {
-			$contingutAO = "<p class='text-center'>
-				No hi ha cap alumne/a a la BD que no estigui en el Campus.
-			</p>";
-		}
-
-		// $contingut .= "</div>";
-
-		$mostrar = "
-		<div class='d-flex flex-column justify-content-center align-items-center
-			w-100 text-center border-bottom card-header'>
-			<p class='title font-weight-bold text-center py-3 mb-0 align-items-center
-			justify-content-center d-flex'>COMPROVACIÓ DELS ALUMNES ENTRE EL CAMPUS I LA BD</p>
-		</div>
-		<div class='card-body px-0'>
-			<p class='titol-campus text-blue text-center'>
-				<strong>Comprovació als cursos</strong>
-			</p>
-			<div  class='d-flex flex-column justify-content-center align-items-center w-100 text-center'>
-				".$contingutCns."
-			</div>
-
-			<p class='titol-campus text-blue text-center'>
-				<strong>Comprovació a les aules obertes</strong>
-			</p>
-			<div  class='d-flex flex-column justify-content-center align-items-center w-100 text-center'>
-				".$contingutAO."
-			</div>
-		</div>";
-
-		return $mostrar;
-
-		// <div  class='d-flex flex-column justify-content-center align-items-center w-100 text-center'>
-		// <p class='titol-campus text-blue text-center'>
-		// 	<strong>Comprovació a les aules obertes</strong>
-		// </p>
-		// <div  class='d-flex flex-column justify-content-center align-items-center w-100 text-center'>
-		// 	".$contingutAO."
-		// </div>
-		// </div>
-	}
-
-	private function mostrarTable_Dades_ComprovacioNombreAlumnes($any, $mes, $codiCurs) {
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		/*
-		Busco totes les inscripcions que hi ha de l'any, el mes i les hores cercades,
-		el curs actual, que estiguin inscrits, on CERTIFICAT es NUULL i
-		correu_curs_superat = 0
-		*/
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInfoDifAlumnesCampusBD"] ) ) {
-			$stmt->bind_param("dss",  $any, $mes, $codiCurs);
-			$stmt->execute();
-			$stmt->store_result();
-			if ( $stmt->num_rows() > 0 ) {
-				$tableAlumnes = "<table class='table table-striped table-hover table-order text-center cnt-curs-superat'>
-					<thead>
-						<tr>
-							<th>GRUP</th>
-							<th>MES</th>
-							<th>USUARI/th>
-							<th>CORREU CAMPUS</th>
-							<th>CORREU BD</th>
-							<th>BOTONS</th>
-						</tr>
-					</thead>
-				<tbody>";
-				// $stmt->bind_result($id, $grup, $obs, $obsCert, $certificat, $nom,
-				// $cognoms, $correu, $adreca, $cp, $poblacio, $usuari, $tipusI,
-				// $aPagar, $pagament, $idPag, $entitat);
-				while ( $stmt->fetch() ) {
-					$tableAlumnes .= "<tr>
-						<td>".$grup."</td>
-						<td>".$mes."</td>
-						<td>".$usuari."</td>
-						<td>".$correuCampus."</td>
-						<td>".$correuBD." €</td>
-						<td>".$btnCnsInfoAlumne."</td>
-					</tr>";
-				}
-				$tableAlumnes .= "</tbody></table>";
-			}
-			else {
-				//No existeixen cursos pendents:
-				$tableAlumnes = "<p class='text-center'>No existeix cap alumne que estigui a la BD i no en el Campus.</p>";
-			}
-			$conWeb->closeStmt();
-		}
-		else {
-			throw new Exception('', xxx);
-		}
-		$conWeb->desconectarBD();
-
-		return $tableAlumnes;
-	}
+    private function __mostrarPage_Dades_Comprovar_Nombre_Alumnes()
+    {
+        require_once __DIR__ . '/StudentCountView.php';
+        $options = self::studentCountOptions();
+        return StudentCountView::form($options, $options['default'], 'tots');
+    }
+
+    /** Canonical implementation shared by the old method and the DEV endpoint. */
+    public function mostrar_Dades_ComprovacioNombreAlumnes($anyCercat, $mesCercat)
+    {
+        require_once __DIR__ . '/StudentCountView.php';
+        $yearInput = is_int($anyCercat) ? (string)$anyCercat : $anyCercat;
+        [$year, $month] = self::studentCountFilters($yearInput, $mesCercat, self::studentCountOptions());
+        return StudentCountView::results(self::studentCountCompare($year, $month));
+    }
+
+    private const STUDENT_COUNT_WEB_USERS = 'SELECT usuari, CORREU FROM inscripcions WHERE (`INSC CURS`)=\'1\' AND ANY=? AND MES = ? AND CURS = ? AND Grup = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, \'\')) <> \'R\' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, \'\')) <> \'R\' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, \'\')) NOT LIKE \'%CURS REGAL%\') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0)) ORDER BY usuari';
+    private const STUDENT_COUNT_WEB_OPEN_USERS = 'SELECT usuari, CORREU FROM inscripcions WHERE PERENNE=\'1\' AND (A_PAGAR - PAGAMENT <= 0 OR ENTITAT != \'\' ) AND CURS = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, \'\')) <> \'R\' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, \'\')) <> \'R\' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, \'\')) NOT LIKE \'%CURS REGAL%\') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0)) ORDER BY usuari';
+    private const STUDENT_COUNT_OPEN_COURSES = 'SELECT DISTINCT CURS FROM curs WHERE CURS NOT LIKE \'%0%\' AND CURS != \'JOR\' AND CURS != \'PROVA\' GROUP BY CURS ORDER BY CURS';
+    private const STUDENT_COUNT_EDITIONS = 'SELECT ANY, MES, CURS, AULA FROM curs INNER JOIN aula ON curs.ID_AULA = aula.ID_AULA WHERE ANY = ? AND CURS NOT LIKE \'%0%\' GROUP BY ANY, MES, CURS, AULA';
+    private const STUDENT_COUNT_MOODLE_USERS = 'SELECT username, email FROM mdl_user WHERE id in (SELECT userid FROM mdl_role_assignments WHERE roleid = 5 and contextid in (SELECT id FROM mdl_context WHERE contextlevel = 50 and instanceid in ( SELECT id FROM mdl_course WHERE shortname = ?) ) ) ORDER BY ABS(username)';
+    private const STUDENT_COUNT_MAX_EDITIONS = 1000;
+    private const STUDENT_COUNT_MAX_DIFFERENCES = 10000;
+    private const STUDENT_COUNT_MAX_USERS = 50000;
+
+    public static function studentCountFilters(mixed $year, mixed $month, array $options): array
+    {
+        if (!is_string($year) || !preg_match('/^[0-9]{4}$/D', $year) || !in_array($year, $options['years'], true)
+            || !is_string($month) || ($month !== 'tots' && !in_array($month, $options['months'], true))) {
+            throw new RuntimeException('STUDENT_COUNT_INVALID_FILTER', 422);
+        }
+        return [$year, $month];
+    }
+
+    private static function studentCountRows(mysqli $db, string $sql, array $args = [], int $limit = self::STUDENT_COUNT_MAX_USERS): array
+    {
+        if (!str_starts_with($sql, 'SELECT ')) throw new LogicException('READ_ONLY');
+        $stmt = $db->prepare($sql);
+        if (!$stmt) throw new RuntimeException('STUDENT_COUNT_QUERY_FAILED', 503);
+        try {
+            if (!$stmt->execute($args)) throw new RuntimeException('STUDENT_COUNT_QUERY_FAILED', 503);
+            $result = $stmt->get_result();
+            if (!$result) throw new RuntimeException('STUDENT_COUNT_QUERY_FAILED', 503);
+            try {
+                if ($result->num_rows > $limit) throw new RuntimeException('STUDENT_COUNT_LIMIT', 409);
+                return $result->fetch_all(MYSQLI_ASSOC);
+            } finally { $result->free(); }
+        } finally { $stmt->close(); }
+    }
+
+    private static function studentCountWithWeb(callable $fn): mixed
+    {
+        require_once __DIR__ . '/ConnexioWeb.php';
+        $web = new ConnexioWeb();
+        try {
+            $web->connectarBD();
+            if (!$web->connexio instanceof mysqli) throw new RuntimeException('STUDENT_COUNT_WEB_UNAVAILABLE', 503);
+            if (!$web->connexio->begin_transaction(MYSQLI_TRANS_START_READ_ONLY)) throw new RuntimeException('STUDENT_COUNT_WEB_UNAVAILABLE', 503);
+            try { return $fn($web->connexio); }
+            finally { $web->connexio->rollback(); }
+        } finally { $web->desconectarBD(); }
+    }
+
+    public static function studentCountOptions(): array
+    {
+        return self::studentCountWithWeb(static function (mysqli $db): array {
+            $years = array_map('strval', array_column(self::studentCountRows($db, 'SELECT ANY FROM curs UNION SELECT ANY FROM jornades ORDER BY ANY DESC'), 'ANY'));
+            $months = array_map('strval', array_column(self::studentCountRows($db, 'SELECT MES FROM curs UNION SELECT MES FROM jornades ORDER BY MES'), 'MES'));
+            $next = self::studentCountRows($db, "SELECT ANY FROM curs WHERE CURS != 'prova' AND ESTAT='1' AND DATAI>=CURRENT_DATE ORDER BY DATAI LIMIT 1");
+            $default = (string)($next[0]['ANY'] ?? ($years[0] ?? ''));
+            return ['years'=>$years, 'months'=>$months, 'default'=>$default];
+        });
+    }
+
+    /** Key by username, not positions. Keep exact identities, including leading zeros. */
+    public static function studentCountIndex(array $rows): array
+    {
+        $users = [];
+        foreach ($rows as $row) {
+            $id = (string)($row['username'] ?? $row['usuari'] ?? $row['USUARI'] ?? '');
+            if (trim($id) === '') throw new RuntimeException('STUDENT_COUNT_EMPTY_USER', 409);
+            $mail = (string)($row['email'] ?? $row['CORREU'] ?? '');
+            $key = 'u:' . $id;
+            if (isset($users[$key]) && $users[$key]['email'] !== $mail) throw new RuntimeException('STUDENT_COUNT_AMBIGUOUS_USER', 409);
+            $users[$key] = ['username'=>$id, 'email'=>$mail];
+        }
+        return $users;
+    }
+
+    public static function studentCountDifference(array $expected, array $actual, bool $both = true): array
+    {
+        return ['missing'=>array_values(array_diff_key($expected, $actual)),
+            'extra'=>$both ? array_values(array_diff_key($actual, $expected)) : []];
+    }
+
+    private static function studentCountCampus(mysqli $db, string $shortname): array
+    {
+        $course = self::studentCountRows($db, 'SELECT id FROM mdl_course WHERE shortname = ?', [$shortname], 2);
+        if (count($course) !== 1) throw new RuntimeException('STUDENT_COUNT_CAMPUS_COURSE_UNAVAILABLE', 409);
+        return self::studentCountIndex(self::studentCountRows($db, self::STUDENT_COUNT_MOODLE_USERS, [$shortname]));
+    }
+
+    public static function studentCountCompare(string $year, string $month): array
+    {
+        return self::studentCountWithWeb(static function (mysqli $web) use ($year, $month): array {
+            // Existing operator-owned private Moodle config; never fall back to another DB.
+            $config = dirname(__DIR__) . '/private/config/parametres-connexio-moodle.php';
+            if (!is_file($config) || is_link($config)) throw new RuntimeException('STUDENT_COUNT_MOODLE_NOT_CONFIGURED', 503);
+            require_once __DIR__ . '/ConnexioMoodle.php';
+            $moodle = new ConnexioMoodle();
+            try {
+                $moodle->connectarBD();
+                if (!$moodle->connexio instanceof mysqli) throw new RuntimeException('STUDENT_COUNT_MOODLE_UNAVAILABLE', 503);
+                $db = $moodle->connexio;
+                if (!$db->begin_transaction(MYSQLI_TRANS_START_READ_ONLY)) throw new RuntimeException('STUDENT_COUNT_MOODLE_UNAVAILABLE', 503);
+                try {
+                    // Same catalogue for month and year: includes empty WEB groups.
+                    $editionsSql = self::STUDENT_COUNT_EDITIONS;
+                    if ($month !== 'tots') $editionsSql = str_replace(' GROUP BY ', ' AND MES = ? GROUP BY ', $editionsSql);
+                    $editions = self::studentCountRows($web, $editionsSql . ' ORDER BY ANY,MES,CURS,AULA', $month === 'tots' ? [$year] : [$year,$month], self::STUDENT_COUNT_MAX_EDITIONS);
+                    $out = ['courses'=>[], 'open'=>[], 'issues'=>[], 'checked'=>0, 'checked_by_section'=>['courses'=>0,'open'=>0]];
+                    $count = 0;
+                    $append = static function(string $section, string $label, array $expected, array $actual, bool $both = true, array $metadata = []) use (&$out,&$count): void {
+                        $diff = self::studentCountDifference($expected,$actual,$both);
+                        $count += count($diff['missing']) + count($diff['extra']);
+                        if ($count > self::STUDENT_COUNT_MAX_DIFFERENCES) throw new RuntimeException('STUDENT_COUNT_LIMIT',409);
+                        $out['checked']++;
+                        $out['checked_by_section'][$section]++;
+                        if ($diff['missing'] || $diff['extra']) $out[$section][] = ['label'=>$label] + $metadata + $diff;
+                    };
+                    foreach ($editions as $edition) {
+                        $y=(string)$edition['ANY']; $m=(string)$edition['MES']; $c=(string)$edition['CURS']; $a=(string)$edition['AULA'];
+                        $short=$y.$c.$m.$a;
+                        $expected=self::studentCountIndex(self::studentCountRows($web,self::STUDENT_COUNT_WEB_USERS,[$y,$m,$c,$a]));
+                        try { $actual=self::studentCountCampus($db,$short); }
+                        catch (RuntimeException $e) {
+                            if ($e->getMessage() !== 'STUDENT_COUNT_CAMPUS_COURSE_UNAVAILABLE') throw $e;
+                            $out['issues'][]=$short; continue;
+                        }
+                        $append('courses',$short,$expected,$actual,true,['course'=>$c,'month'=>$m,'classroom'=>$a]);
+                    }
+                    $open=self::studentCountRows($web,self::STUDENT_COUNT_OPEN_COURSES,[],self::STUDENT_COUNT_MAX_EDITIONS);
+                    $cache=[];
+                    foreach ($open as $row) {
+                        $course=(string)$row['CURS'];
+                        $expected=self::studentCountIndex(self::studentCountRows($web,self::STUDENT_COUNT_WEB_OPEN_USERS,[$course]));
+                        $targets=$course==='AUDO' ? ['AUDOC','EIDOC'] : [$course];
+                        foreach ($targets as $target) {
+                            try { $actual=$cache[$target] ??= self::studentCountCampus($db,$target); }
+                            catch (RuntimeException $e) {
+                                if ($e->getMessage() !== 'STUDENT_COUNT_CAMPUS_COURSE_UNAVAILABLE') throw $e;
+                                $out['issues'][]=$target; continue;
+                            }
+                            // Preserve original one-way entitlement checks for shared special classrooms.
+                            $append('open',$course===$target?$target:$course.'-'.$target,$expected,$actual,
+                                !in_array($course,['AUDO','AUDOC','EIDOC'],true), ['course'=>$course===$target?$target:$course.'-'.$target]);
+                        }
+                    }
+                    return $out;
+                } finally { $db->rollback(); }
+            } finally { if ($moodle->connexio instanceof mysqli) $moodle->desconectarBD(); }
+        });
+    }
 
 	/* ############################## FACTURACIÓ ############################## */
 

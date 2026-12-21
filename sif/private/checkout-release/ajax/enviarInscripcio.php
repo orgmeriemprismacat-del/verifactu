@@ -6,6 +6,7 @@ ob_start(static function (string $body): string { return trim($body); });
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
 
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+require_once PrismaWebLayout::path('CourseCheckoutToken.php');
 require_once PrismaWebLayout::path('inc/Uc107MysqliEnrollmentMutexStore.php');
 require_once PrismaWebLayout::path('inc/Uc107EnrollmentWriteScope.php');
 require_once PrismaWebLayout::path('inc/Uc107EnrollmentReceipt.php');
@@ -85,6 +86,21 @@ try {
 		return;
 	}
 
+	require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+    // A payload from before the address migration can only recover its
+    // original UC107 receipt, never create a new enrollment.
+    $postalAddress = null;
+    $countryBD = null;
+    if (array_key_exists('paisDomicili', $_POST)) {
+        try {
+            $postalAddress = PostalAddressValidation::validate($_POST['paisDomicili'], $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null);
+            $countryBD = $postalAddress['country'];
+        } catch (InvalidArgumentException $error) {
+            http_response_code(422);
+            echo 'Error: revisa el país de domicili, el codi postal i la població.';
+            return;
+        }
+    }
 	// UC-020: `tipusCurs` es deriva d'informacio.TIPUS_CURS; el navegador no és autoritat.
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
@@ -92,8 +108,6 @@ try {
 	$numTelf = new Numero($_POST['telf']);
 	$textEmail = new Text($_POST['email']);
 	$textAdreca = new Text($_POST['adreca']);
-	$textCodiPostal = new Text($_POST['codiPostal']);
-	$textPoblacio = new Text($_POST['poblacio']);
 	$textPerfil = new Text($_POST['perfil']);
 	if ( $_POST['perfil'] == "Altres")
 		$textPerfilAltres = new Text($_POST['perfilAltres']);
@@ -196,14 +210,13 @@ try {
 	// Reject an incompletely migrated WEB schema before any UC107 lock,
 	// IDPAG reservation, outgoing mail or enrollment transaction.
 	Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
+	PostalAddressValidation::assertSchema($connexio->connexio, 'inscripcions');
 
 	$textNom->arreglarParaulaBD('noms');
 	$textCog->arreglarParaulaBD('noms');
 	$textDocumentacio->arreglarParaulaBD('text_maj');
 	$textEmail->arreglarParaulaBD('email');
 	$textAdreca->arreglarParaulaBD('text');
-	$textCodiPostal->arreglarParaulaBD('text_maj');
-	$textPoblacio->arreglarParaulaBD('noms');
 	$textPerfil->arreglarParaulaBD('text_no_mod');
 	$textTitulacio->arreglarParaulaBD('text_no_mod');
 	$textEdicio->arreglarParaulaBD('text_no_mod');
@@ -291,6 +304,13 @@ try {
 
 
     // Legacy input is recovery-only: no original receipt means no new claim.
+    if ($postalAddress === null) {
+        $uc107Scope->release();
+        $connexio->desconectarBD();
+        http_response_code(422);
+        echo 'Error: selecciona el país de domicili i torna a enviar el formulari.';
+        return;
+    }
     Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
     // Preserve the current numeric account mapping without overflow or a float.
     Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
@@ -331,12 +351,32 @@ try {
 	/* ######################################################################### */
 	$textHasRealitzatCurs='';
 	//Buscar si el usuari XXX ha realitzat el curs xxx
-	$cnsInsc = "SELECT ANY, MES FROM inscripcions WHERE CURS=? AND DNI=? AND GENERAT=1";
-   $stmt=$connexio->prepare($cnsInsc);
-   $stmt->bind_param("ss", $codiCurs, $documentacio);
 	$documentacio = $textDocumentacio->obtenirText();
-   $stmt->execute();
-   $stmt->store_result();
+	$historyNumber = $uc087Student['number'] ?? strtoupper(trim($documentacio));
+	$historyType = $uc087Student['type'] ?? null;
+	$historyIssuer = $uc087Student['country'] ?? null;
+	$cnsInsc = "SELECT i.ANY, i.MES FROM inscripcions i WHERE i.CURS=? AND i.GENERAT=1 AND BINARY UPPER(TRIM(i.DNI)) = BINARY ?
+        AND (
+            (BINARY i.TIPUS_DOCUMENT = BINARY ? AND BINARY i.PAIS_EMISSOR_DOCUMENT = BINARY ?)
+            OR (i.TIPUS_DOCUMENT IS NULL AND i.PAIS_EMISSOR_DOCUMENT IS NULL
+                AND NOT EXISTS (
+                    SELECT 1 FROM inscripcions uc087_other
+                    WHERE BINARY UPPER(TRIM(uc087_other.DNI)) = BINARY UPPER(TRIM(i.DNI))
+                      AND NOT (uc087_other.TIPUS_DOCUMENT IS NULL AND uc087_other.PAIS_EMISSOR_DOCUMENT IS NULL)
+                      AND NOT (BINARY uc087_other.TIPUS_DOCUMENT <=> BINARY ?
+                               AND BINARY uc087_other.PAIS_EMISSOR_DOCUMENT <=> BINARY ?)
+                ))
+        ) AND (NOT (UPPER(COALESCE(i.`INSC CURS`, '')) = 'R' OR UPPER(COALESCE(i.TIPUS_INSC, '')) = 'R' OR UPPER(COALESCE(i.OBSERVACIONS, '')) LIKE '%CURS REGAL%') OR (
+            i.A_PAGAR = 0 AND
+            (SELECT COUNT(*) = 1 AND COALESCE(SUM(CASE WHEN g.USAT = i.ID
+                 AND g.FACT_REL <=> i.FACTURA_RELACIONADA THEN 1 ELSE 0 END), 0) = 1
+             FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions)
+        ))";
+   $stmt=$connexio->prepare($cnsInsc);
+   if (!$stmt || !$stmt->bind_param("ssssss", $codiCurs, $historyNumber, $historyType, $historyIssuer, $historyType, $historyIssuer)
+       || !$stmt->execute() || !$stmt->store_result()) {
+       throw new RuntimeException('ACADEMIC_HISTORY_QUERY_FAILED', 503);
+   }
 	if ($stmt->num_rows > 0) {
 		$stmt->bind_result($anyReal, $mesReal);
 		$stmt->fetch();
@@ -603,19 +643,28 @@ try {
 				echo "Error: Alumne PrisMa no es pot combinar amb un codi promocional en la mateixa oferta. Recalcula el preu.";
 				return;
 			}
-			$cnsApHistoric = "SELECT ID FROM inscripcions
-				WHERE DNI=? AND (
-					(A_PAGAR>0 AND PAGAMENT>0)
-					OR (A_PAGAR=0 AND OBSERVACIONS LIKE '%CURS REGAL%')
-					OR GENERAT=1
-				)
-				AND UPPER(`INSC CURS`)!='D'
-				AND UPPER(`INSC CURS`)!='M'
-				LIMIT 1";
+			$cnsApHistoric = "SELECT i.ID FROM inscripcions i WHERE BINARY UPPER(TRIM(i.DNI)) = BINARY ?
+        AND (
+            (BINARY i.TIPUS_DOCUMENT = BINARY ? AND BINARY i.PAIS_EMISSOR_DOCUMENT = BINARY ?)
+            OR (i.TIPUS_DOCUMENT IS NULL AND i.PAIS_EMISSOR_DOCUMENT IS NULL
+                AND NOT EXISTS (
+                    SELECT 1 FROM inscripcions uc087_other
+                    WHERE BINARY UPPER(TRIM(uc087_other.DNI)) = BINARY UPPER(TRIM(i.DNI))
+                      AND NOT (uc087_other.TIPUS_DOCUMENT IS NULL AND uc087_other.PAIS_EMISSOR_DOCUMENT IS NULL)
+                      AND NOT (BINARY uc087_other.TIPUS_DOCUMENT <=> BINARY ?
+                               AND BINARY uc087_other.PAIS_EMISSOR_DOCUMENT <=> BINARY ?)
+                ))
+        ) AND (NOT (UPPER(COALESCE(i.`INSC CURS`, '')) = 'R' OR UPPER(COALESCE(i.TIPUS_INSC, '')) = 'R' OR UPPER(COALESCE(i.OBSERVACIONS, '')) LIKE '%CURS REGAL%') OR (
+            i.A_PAGAR = 0 AND
+            (SELECT COUNT(*) = 1 AND COALESCE(SUM(CASE WHEN g.USAT = i.ID
+                 AND g.FACT_REL <=> i.FACTURA_RELACIONADA THEN 1 ELSE 0 END), 0) = 1
+             FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions)
+        )) AND ((i.A_PAGAR>0 AND i.PAGAMENT>0) OR (i.A_PAGAR=0 AND (UPPER(COALESCE(i.`INSC CURS`, '')) = 'R' OR UPPER(COALESCE(i.TIPUS_INSC, '')) = 'R' OR UPPER(COALESCE(i.OBSERVACIONS, '')) LIKE '%CURS REGAL%')) OR i.GENERAT=1) AND UPPER(i.`INSC CURS`)!='D' AND UPPER(i.`INSC CURS`)!='M' LIMIT 1";
 			$stmtApHistoric = $connexio->prepare($cnsApHistoric);
-			$stmtApHistoric->bind_param("s", $documentacio);
-			$stmtApHistoric->execute();
-			$stmtApHistoric->store_result();
+			if (!$stmtApHistoric || !$stmtApHistoric->bind_param("sssss", $historyNumber, $historyType, $historyIssuer, $historyType, $historyIssuer)
+				|| !$stmtApHistoric->execute() || !$stmtApHistoric->store_result()) {
+				throw new RuntimeException('COURSE_AP_HISTORY_QUERY_FAILED', 503);
+			}
 			$apEligibleServidor = $stmtApHistoric->num_rows > 0;
 			$connexio->closeStmt();
 			if (!$apEligibleServidor) {
@@ -705,13 +754,18 @@ try {
 	$uc107Attempt->recordIdpag((int) $idPag);
 	$uc107SqlStage = 'IDPAG_RESERVED';
 
-	$ivlen = openssl_cipher_iv_length($cipher);
-	$iv = openssl_random_pseudo_bytes($ivlen);
-	$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-	$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
-
-	$urlIdPag = PrismaPayUrls::url('/pagament/').$hashIdPag;
+	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+        if (!CourseCheckoutToken::invitationEnabled()) throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+        $urlIdPag = PrismaPayUrls::url('/pagament/#' . CourseCheckoutToken::issueInvitation((int) $idPag));
+    } else {
+		$ivlen = openssl_cipher_iv_length($cipher);
+		$iv = openssl_random_pseudo_bytes($ivlen);
+		$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
+		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
+		$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
+	
+		$urlIdPag = PrismaPayUrls::url('/pagament/').$hashIdPag;
+	}
 
 	$mailing = $textMailing->obtenirText();
 
@@ -757,8 +811,8 @@ try {
 	$email = $textEmail->obtenirText();
 	$telf = $numTelf->obtenirNumero();
 	$adreca = $textAdreca->obtenirText();
-	$codiPostal = $textCodiPostal->obtenirText();
-	$poblacio = $textPoblacio->obtenirText();
+	$codiPostal = $postalAddress['postal'];
+	$poblacio = $postalAddress['city'];
 	$perfils = $textPerfil->obtenirText();
 	if ($textPerfilAltres!=null)  {
 		$textPerfilAltres->arreglarParaulaBD('text');
@@ -1019,8 +1073,8 @@ try {
 	$emailBD = $textEmail->obtenirText();
 	$telfBD = $numTelf->obtenirNumero();
 	$adrecaBD = $textAdreca->obtenirText();
-	$codiPostalBD = $textCodiPostal->obtenirText();
-	$poblacioBD = $textPoblacio->obtenirText();
+	$codiPostalBD = $postalAddress['postal'];
+	$poblacioBD = $postalAddress['city'];
 	$perfilsBD = $textPerfil->obtenirText();
 	if ($textPerfilAltres!=null)  {
 		$textPerfilAltres->arreglarParaulaBD('text');
@@ -1145,16 +1199,16 @@ try {
 					 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
 					 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, TIPUS_DESC, VALID_DESC,
-					 USOC_PAYMENT_MODEL)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 USOC_PAYMENT_MODEL, PAIS_DOMICILI)
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 	$uc107SqlStage = 'INSCRIPCIONS_INSERT';
 	$stmt=$connexio->prepare($insertBD);
 	// TELEFON is VARCHAR(20), never a floating-point value (leading zeros/+).
-	$stmt->bind_param("dssssssssssssssssdsssdssdds", $any, $edicioBD, $codiCursBD, $nomBD,
+	$stmt->bind_param("dssssssssssssssssdsssdssddss", $any, $edicioBD, $codiCursBD, $nomBD,
 		$cogBD, $emailBD, $documentacioBD, $uc087StudentType, $uc087Issuer, $adrecaBD, $codiPostalBD, $poblacioBD,
 		$perfilsBD, $titulacionsBD, $telfBD, $carnetJove, $comentarisBD, $pagFraccBD,
 		$mailingBD, $preuDescompte, $usuariBD, $idPag, $perenne, $conegutBD,
-		$tipusDesc, $validDesc, $usocPaymentModel);
+		$tipusDesc, $validDesc, $usocPaymentModel, $countryBD);
 	$uc107SqlStage = 'INSCRIPCIONS_INSERT_EXECUTE';
 	if (!$stmt->execute()) {
 		throw new RuntimeException('COURSE_ENROLLMENT_INSERT_FAILED');
@@ -1272,9 +1326,12 @@ try {
 	}
 
 	$uc107SqlStage = 'POSTCOMMIT_POBLACIONS_SELECT';
+	// Keep the legacy Spanish catalog isolated; skip non-Latin-1 names pending catalog migration.
+	if (PostalAddressValidation::usesSpanishCatalog($countryBD, $codiPostalBD)
+		&& preg_match('/[^\x{0000}-\x{00FF}]/u', $poblacioBD) === 0) {
 	$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
 	$stmt=$connexio->prepare($cnsPoble);
-	$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
+	$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
 	$stmt->execute();
 	$stmt->store_result();
 	if ( $stmt->num_rows <= 0 ) {
@@ -1283,11 +1340,13 @@ try {
 		$uc107SqlStage = 'POSTCOMMIT_POBLACIONS_INSERT';
 		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 		$stmt=$connexio->prepare($insertMailing);
-		$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
+		$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
 		$stmt->execute();
 		$stmt->fetch();
 	}
 	$connexio->closeStmt();
+	}
+
 
 	// The one-use promotion is claimed with the INSERT, never updated later.
 	$uc107SqlStage = 'POSTCOMMIT_AUTH_SELECT';

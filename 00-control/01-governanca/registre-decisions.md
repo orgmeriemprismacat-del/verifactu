@@ -1,6 +1,186 @@
+## 2026-12-21 · Reconciliació PR #1954 amb main — mode transitori
+
+**Encàrrec explícit de Meriem (21/12/2026):** reconciliar amb el main actual i continuar el desenvolupament transitori, sense activar Passar pagaments. [Acta tècnica, proves i pendents](../../documentacio/04-casos-us/FACTURA-MANUAL/2026-12-21-reconciliacio-main-mode-transitori.md). Es conserven les decisions vigents, els 503 i els gates; la reconciliació no implica autorització de desplegament ni qualificació fiscal.
+
 ## 2026-12-21 · DEC-INTRA-FACTURA-MANUAL-2026-12-21-02 — Revisió factura manual i paritat visual
 
 **ACORD FUNCIONAL DE MERIEM (21/12/2026); IMPLEMENTACIÓ PARCIAL EN PR #1954, SENSE ACTIVACIÓ.** Vegeu [decisió i límits de l'increment](DEC-INTRA-FACTURA-MANUAL-2026-12-21-02.md): tres situacions de cobrament, selector i bloqueig de duplicitats, aparença comuna d'Intranet i visualització Concepte | Import. La consulta és de només lectura; cap resta esdevé disponibilitat sense acreditació autoritativa. Prova PHP i reconciliació amb main pendents.
+## 2026-12-21 · DEC-PAY-INTEGRACIO-2214-2026-12-21-02 — Integració de la PR #2214 amb QA real pendent
+
+## 2026-12-21 · DEC-UC004-INTEGRACIO-2026-12-21-01 — Consolidació prèvia a la revisió funcional
+
+**ACORDADA expressament per Meriem:** integrar el front UC004/069 amb main abans de revisar modificacions conjuntament. Conciliació #1143/#1436; #1125 ja integra fonts UC069. Mode transitori, sense activar gates ni desplegar; #1982 obert, factura manual #1954 front independent. [Decisió](DEC-UC004-INTEGRACIO-2026-12-21-01.md). [Dossier](../../documentacio/04-casos-us/UC-004/2026-12-21-integracio-1143-1436.md).
+
+
+**ACORDADA expressament per Meriem:** executar les proves disponibles i integrar la correcció a main tot i no disposar de l'entorn real. **SUPERADA PARCIALMENT** DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01 només pel criteri de fusió; TALLER ajornat, mode transitori, sense gestor ni motor compartit. 17/17 Node, quatre suites addicionals PASS, sis suites amb fallades preexistents a main, gate PACK complet NV; PHP/MySQL/HTTP/SMTP/Redsys NV. No desplegar ni activar flags. [Decisió](DEC-PAY-INTEGRACIO-2214-2026-12-21-02.md).
+
+---
+
+## 2026-12-21 · DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01 — Ajornament TALLER en la migració PAY/OTP
+
+**ACORDADA expressament per Meriem:** TALLER queda ajornat; acabar la resta en mode transitori. **SUPERADA PARCIALMENT** DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 pel nou circuit TALLER. Candidata #2214: pantalla FAC-021 agrupada amb ACL/CSRF/HMAC/CAS i expiració immutable; sense canvis de pagador, motor econòmic ni activació. [Decisió](DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01.md).
+
+---
+
+## 2026-12-20 · DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 — Nous enllaços PAY i recuperació OTP sense any
+
+**ACORDADA expressament per Meriem:** nova emissió amb el circuit nou, recuperar IDPAG d'URL antigues quan procedeixi, revalidar i redirigir sense nova matrícula; mode transitori, sense gestor del pagador ni motor compartit de diners, sense Actions. Candidata: ci2 CURS, gp3 inicial i gp4 substituït PACK/GRUP, ti2 TALLER DEV sandbox (PRE pendent); claus separades i recuperació de retirada només per allowlist explícita; OTP, revocació, CAS agrupat i prova d'accés PAY abans dels propietaris Redsys CURS/PACK/GRUP. **SUPERADA PARCIALMENT** DEC-WEB-PAY-HASH-DIRECTE-2026-11-05-01 pel format V1/gp2 de nova emissió en circuit transitori; es conserva la ruta directa agrupada. [Decisió i límits](DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01.md). Sense merge ni desplegament; QA PHP/MySQL/HTTP/SMTP/Redsys pendent.
+
+---
+
+## 2026-12-11 · DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01 — Validació local sense dependència de GitHub Actions
+
+**ACORDADA expressament per Meriem:** no consultar Actions ni usar-ne els resultats com a criteri de validació o bloqueig; prioritzar proves locals i revisió, mantenir QA d'entorn i activació separades. No es modifiquen workflows/proteccions. [Decisió](DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01.md).
+
+---
+
+## 2026-12-14 · DEC-INTRA-CUR026-2026-12-14-01 — Recuperació d'informes Educació
+
+**ACORDADA expressament per Meriem el 14/12/2026:** importar el necessari a main i adaptar-ho al nou entorn. Abast CUR-026; conservar la lògica acadèmica, sense reactivar el dispatcher legacy ni cap motor fiscal. La recuperació no autoritza desplegament ni conversió de motors MySQL. Criteris històrics (2021, més de 20 dies, agrupació GTAF i TXT) preservats; conciliació física de dates/aules i activació d'escriptura pendents de verificació. [Contracte, procedència i límits](../../intranet/tools/education-reports/README.md).
+
+## 2026-12-11 · DEC-SIF-PANELL-RECUPERACIO-PAGAMENTS-2026-12-11-01 — Apartat privat de recuperació de pagaments
+
+**ACORDADA expressament per Meriem:** apartat nou al panell SIF, accés inicial exclusiu al seu compte; diagnòstic i acció segura per ordre, no SQL destructiu. V1 candidata DEV amb consulta multicanal, retirada signada CURS/primer UC020 i retirada caducada sense callback amb prova bancària explícita via UC112 CURS/USOC/PACK/GRUP; ACL exacta `meriem_developer`, auditoria, 42 proves pures locals correctes. Altres executors i validació transaccional/HTTP pendents. Sense activació/desplegament; #1678 només prioritzat en aquest abast. [Decisió](DEC-SIF-PANELL-RECUPERACIO-PAGAMENTS-2026-12-11-01.md).
+
+---
+
+## 2026-12-08 · DEC-UC017-PDF-REGAL-HTTPS-2026-12-08-02 — Recuperació de la targeta privada WEB des de PAY per HTTPS autenticat
+
+**ACORDADA expressament per Meriem:** un únic endpoint PHP de WEB, metadades abans del pagament i descàrrega del PDF original només després de l'autorització SIF; HMAC, SHA-256 i custòdia privada. Substitueix la compartició física WEB/PAY i el preflight #2151; conserva la resta de la #2149 integrada. [Decisió](DEC-UC017-PDF-REGAL-HTTPS-2026-12-08-02.md) · [Implementació pendent #2153](https://github.com/orgmeriemprismacat-del/verifactu/issues/2153). Sense desplegament ni activació.
+
+---
+
+## 2026-12-08 · DEC-UC017-PDF-REGAL-WEB-2026-12-08-01 — Generació anticipada i custòdia WEB privada de la targeta regal
+
+**ACORDADA expressament per Meriem:** generar el PDF en confirmar el regal, mantenir-lo a WEB privat i lliurar-lo només després del pagament acreditat pel SIF. Supera parcialment la decisió del 28/11/2026 (moment/ubicació), no les guardes econòmiques, integritat ni lliurament. #2149 integrada amb prova del PDF congelada a l'intent. L'opció de directori compartit queda substituïda per DEC-UC017-PDF-REGAL-HTTPS-2026-12-08-02; QA pendent. [Decisió](DEC-UC017-PDF-REGAL-WEB-2026-12-08-01.md).
+
+---
+
+## 2026-12-07 · DEC-INTRANET-CODI-COMPLET-2026-10-14-01 · Intranet completa amb VeriFactu (ratificació de la decisió del 14/10/2026)
+
+**ACORDADA expressament per Meriem el 14/10/2026 i ratificada el 07/12/2026.** [`intranet/` ha de contenir tota la intranet principal amb VeriFactu integrat](DEC-INTRANET-CODI-COMPLET-2026-10-14.md): codi conservat, adaptat i nou i dependències revisades. **SUPERADA PER aquesta decisió:** la limitació a codi «modificat o nou» del README d'intranet i a «només codi desenvolupat/modificat» del protocol UC. No copiar originals en bloc, no restaurar mutadors fiscals substituïts ni desplaçar el nucli SIF. Es preserva l'històric, la revisió selectiva i la traçabilitat.
+
+**Estat:** reconciliació documental de la [PR #843](https://github.com/orgmeriemprismacat-del/verifactu/pull/843); no acredita traspàs complet, proves funcionals, desplegament ni activació. Vegeu el document enllaçat per a motius, alternatives i criteri de completitud.
+
+---
+
+## 2026-11-28 · DEC-WEB-DOMICILI-POSTAL-2026-11-28-01 — Domicili i validació postal WEB
+
+**ACORDADA en abast tècnic** a petició de la responsable: CP textual 50, població Unicode 150, país de domicili separat del documental i fiscal, NULL històric sense backfill; unificar CURS/REGALA/BESCANVIA, catàleg espanyol exclusiu. Patrons inicials i ampliació internacional pendents de QA; cap nova política fiscal. DDL manual, no executat; codi candidat #2074. [Decisió](DEC-WEB-DOMICILI-POSTAL-2026-11-28-01.md).
+
+---
+
+## 2026-11-27 · DEC-INTRA-INVENTARI-2026-11-27-01 — Inventari viu de funcionalitats de la intranet de gestió
+
+**ACORDADA expressament per la responsable:** inventari versionat de totes les funcionalitats originals, adaptades i noves de la intranet de gestió. Actualitzar les files afectades a la mateixa PR de desenvolupament/integració i documentar la validació/desplegament separadament per entorn; conservar IDs, gates i traçabilitat amb issues/PR. Si no aplica, justificar-ho. No modifica regles fiscals, permisos o desplegaments. [Decisió i límits](DEC-INTRA-INVENTARI-2026-11-27-01.md) · [Inventari viu](../03-inventaris/inventari-funcional-intranet.md) · [PR #1965](https://github.com/orgmeriemprismacat-del/verifactu/pull/1965).
+
+---
+
+## DEC-INTRA-2179-DEUTE-SIMPLE-20261218 · Assumpció administrativa del pendent · 18/12/2026
+
+**Encàrrec de Meriem:** «Simplificar l'assumpció del deute» (#2179), després de demanar no afegir processos d'acreditació innecessaris. **Implementació candidata de la simplificació:** el registre intern del pendent CURS reutilitza l'autorització de Secretaria del circuit de pagador existent i el contacte actiu associat a la matrícula, IDPAG, actor i UUID. El proveïdor de mandat addicional deixa de ser imprescindible en el camí natiu; si una composició privada el configura explícitament, es conserva la validació. Es manté un únic writer, selecció expressa, import pendent conciliat, motiu, historial ASSIGN/REPLACE/RELEASE, locks, idempotència i exclusió de canvis sobre cobraments previs, titularitat de lots o factures. No fabricar evidence_ref: el registre administratiu referencia l'UUID del contacte i el request. No es decideix aquí la titularitat d'un rebut ni l'exigibilitat jurídica del deute; la qualificació fiscal i la verificació dels fons es mantenen independents. **SUPERADA PARCIALMENT** la dependència tècnica de mandat obligatori de DEC-INTRA-2179-PENDENT-ENLLAC-20261218 en el camí administratiu natiu. Alternativa descartada: un nou proveïdor obligatori per registrar el pendent. Mode transitori DEV, DRAFT / NO GO. Proves de regressió preparades; PHP/MySQL/HTTP reals pendents. Sense activació, merge o desplegament.
+
+---
+
+## 2026-12-18 · DEC-INTRA-CANVI-CURS-SENSE-CONSENTIMENT-20261218 — Titularitat sense consentiment addicional del pagador
+
+**ACORDADA expressament per Meriem:** Secretaria ha de poder gestionar el canvi de curs independentment de qui hagi pagat, sense exigir consentiment addicional del pagador. Es conserva la titularitat econòmica del pagador efectivament acreditat per CHARGE i lot, els imports, reserves pròpies i alienes, romanents, traçabilitat, concurrència, idempotència i autorització de Secretaria. No inferir el titular de DNI, OTP, factura o perfil declarat, ni autoritzar devolucions o canvis de titularitat indiscriminats. **SUPERADA PARCIALMENT** la precondició de consentiment específic de destí dels contractes anteriors, només en canvi de curs; no s'elimina el journal ni els controls de la resta de circuits. Alternativa descartada: condicionar el canvi a consentiment del pagador o fabricar-ne una prova. [Aprovació #2179](https://github.com/orgmeriemprismacat-del/verifactu/pull/2179#issuecomment-7826628887) · [#2112](https://github.com/orgmeriemprismacat-del/verifactu/pull/2112#issuecomment-7826629920) · [#2182](https://github.com/orgmeriemprismacat-del/verifactu/pull/2182#issuecomment-7826629412). Mode transitori DEV, DRAFT / NO GO. L'adaptació de #2179 és candidata; l'adopció per #2112, la revalidació i el writer de #2182 i QA integrada continuen pendents. Sense activació, merge, desplegament ni qualificació fiscal nova.
+
+---
+
+## DEC-INTRA-2179-PENDENT-ENLLAC-20261218 · CURS individual · 18/12/2026
+
+Meriem aprova expressament a la conversa de #2179 implementar dins la mateixa PR l’assumpció del deute i la revocació de l’enllaç, en mode transitori, amb Template.php original i sense duplicar altres fronts. Complementa DEC-INTRA-2179-PAGADOR-V2-20261214. Es vol que l’entitat assumeixi només el pendent i que es pugui retirar l’accés anterior conservant IDPAG. Alternatives descartades: alterar cobraments previs, regenerar només el xifrat de la mateixa invitació o obrir una segona PR. Abast de desenvolupament DEV sense activació. El mandat independent i les regles d’acreditació segueixen pendents de validació. No s’aproven permisos nous ni efectes fiscals. Traça al dossier INTRA-DEV-2006-V3-2026-12-12.
+
+## DEC-INTRA-2179-PAGADOR-V2-20261214 · Gestor de pagador · 14/12/2026
+
+Meriem aprova a la conversa de la PR #2179 aplicar Consulta-alumne-Pagador-v2.html en mode transitori. Per conservar el context de la matrícula i evitar exposar les dades fiscals de l’alumne, s’integra a Informació > Pagament en lloc d’una pantalla separada. Es distingeixen accés OTP, assumpció del pendent i proposta de facturació. Les dades recuperades són editables per matrícula. Modificar el directori requereix selecció expressa i autorització independent. Correu amb Template.php original. Es conserven historial, revocació, cobraments i factures emeses. Abast DEV CURS individual. Sense autorització de desplegament ni activació. Vegeu el dossier INTRA-DEV-2006-V3-2026-12-12.
+
+## 2026-12-19 · DEC-INTRA-FAC044-ABAST-CANVI-2026-12-19-01 — Separació del nou canvi de curs i FAC044
+
+**ACORDADA expressament per Meriem el 19/12/2026** («el canvi de curs que volem implementar es bastant diferent del de la intranet original. a part aqui volem acabar la gestió de devolucions», seguit de «acaba amb les connexions pendents de Gestio de devolucions»). #2178/FAC044 manté únicament la decisió, reserva, historial, evidència i conciliació de retorns. El nou canvi transitori de #2007/#2112 (DEC-INTRA-CANVI-V9-20261213) conserva la propietat de l'execució; no es deriva a la lògica antiga ni es calcula el preu/descompte dins FAC044. Alternativa descartada: reproduir el motor de canvi o alliberar anticipadament la reserva.
+
+Concreció del comportament de l'HTML Gestio-devolucions-v5.3.html ja demanat: per una anul·lació individual amb decisió pendent i cap retorn confirmat, registrar exactament l'opció normal (0) o oferta exclusiva (25), amb observacions opcionals. Es pot actualitzar l'opció amb el permís de decisió, FLOW i versió vigent, sense modificar cap lot; el nou propietari haurà de llegir-la i validar destí i preu. L'opció no és autorització de traspassar, de reactivar matrícula, d'alliberar diners ni fiscal; una opció històrica desconeguda no s'interpreta com 0. No s'amplia el contracte del traspàs sobre pròpia reserva ni de retenció després de retorn parcial. No s'estableix cap política humana nova d'acreditació. Abast de la [PR #2209](https://github.com/orgmeriemprismacat-del/verifactu/pull/2209), nova connexió candidata, sense fusió, desplegament ni activació. Vegeu [dossier](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
+## 2026-12-19 · DEC-INTRA-FAC044-DIRECT-ORIGIN-2026-12-19-01 — Una sola petició directa per cobrament original
+
+**ACORDADA expressament per Meriem el 19/12/2026**, a la pregunta «Per a un mateix cobrament original, si apareix una nova petició de devolució quan ja existeix un expedient (fins i tot tancat), com vols tractar-la?»: «Reutilitzar/revisar l'expedient existent; no crear-ne un segon automàticament (recomanat)». Complementa #2177, #2178 i DEC-INTRA-FAC044-V53-2026-12-19-01, sense modificar motors propietaris.
+
+El receptor de peticions directes d'excés real o cobrament duplicat utilitza el cobrament original acreditat i la matrícula com a identitat estable, no l'entrada contextual, el nom, el DNI o l'import. Un reintent amb la mateixa petició, abast i permisos retorna l'expedient original. Una nova petició discrepant requereix revisió/reutilització explícita del cas existent, encara que estigui tancat o el lot original ja no tingui reserva. Es descarta crear un altre expedient automàticament perquè el romanent sembli disponible. Les devolucions parcials continuen al mateix expedient; la nova petició no reobre, reautoritza ni allibera automàticament res.
+
+Abast inicial: recepció privada FAC044 per CHARGE directe EUR, atribució individual al mateix origen, petició de retorn o ajornament de decisió expressament acreditat; la sol·licitud no és autorització ni retorn. El cas duplicat exigeix una segona recepció física confirmada i atribució a la mateixa obligació acreditada independentment pel productor. No equival a dos pagaments del mateix alumne, dues fraccions ni dos imports iguals. Orígens complexos, múltiples matrícules, transferències, prova fiscal desconeguda o un cas anterior discrepant romanen en revisió; no s'inventa una nova autorització ni es modifica la política de transferència. No es concedeixen permisos nous.
+
+**Implementació candidata** del receptor FAC044, amb reserva compartida, registre de l'origen i bloqueig de duplicat; encara requereix connectar el productor propietari #2006, prova comercial independent #2179, executor amb fence transversal i QA MySQL/HTTP. No valida fiscalitat ni desplegament ni autoritza fusió de la nova PR. [Contracte, proves i pendents](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
+**Integració de codi autoritzada expressament per Meriem el 19/12/2026** en resposta a la pregunta sobre #2204: «Integrar el codi a main, amb els controls desactivats». Abast: commit de codi `27004d8060139eacd2eab632087c9b6aa8fb1992` i documentació de l'acord. 21/21 proves PHP WASM 8.5.13, 58 comprovacions noves de petició directa, dos fixtures Chromium i proves Node/SQLite PASS. #2204 basada en main `afcea701b6fe6d4186e307c4f6e667fcee1f31f9`, sense conflictes. GO només de codi amb controls OFF; NO GO operatiu, sense desplegament, migracions, banc, SMTP, Actions ni acceptació de DEV/PRE/PROD. La validació de fonts i lock real de tots els canals segueix pendent.
+
+## 2026-12-19 · DEC-INTRA-FAC044-ACREDITACIO-2026-12-19-01 — Responsabilitat d'acreditar retorns
+
+**ACORDADA expressament per Meriem** la responsabilitat de Gestió i Secretaria («gestio i secretaria») respecte de la pregunta sobre qui acredita de manera independent el titular econòmic i l'excés real o duplicat. Complementa #2179 i #2177/#2178. No permet inferir propietat del DNI, OTP, PAYER, recepció fiscal o un import coincident; el comprovant i l'autorització independent continuen exigits. La pertinença a departament no equival automàticament a un permís: aplicar les concessions econòmiques i ACL del projecte. No s'autoritza cap nou rol global, bypass, signatura fictícia o emissió de REFUND. **Pendent de concretar** si l'acreditació és indistinta amb permís o conjunta de Gestió/Secretaria, i el contracte del productor persistent #2006/#2179, prova de transferència i històrica, revocació i QA. Sense activar circuits. [Dossier FAC044](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
+**Aclariment ACORDAT el 19/12/2026:** Meriem recorda expressament que s'ha de fer des de la taula d'«apartats i rols». L'autoritat és l'assignació vigent de l'usuari a rols del catàleg `rols` i els permisos de l'apartat corresponent (`apartats.ROLS_VISUALITZAR`, `ROLS_EDITAR`, via legacy; lector normalitzat només en el mode ja autoritzat). A FAC044 la ruta canònica és `/gestio/devolucions/`; cal READ + WRITE per tramitar/acreditar, més la concessió econòmica del cas i prova independent. Per #2179/#2006, el productor ha de consultar l'apartat canònic de la seva acció econòmica i les concessions reals abans de lliurar una petició acreditada; no n'hi ha prou amb poder consultar la fitxa. Es descarten els IDs de rol fixos, noms de departament al codi i llistes de personal ad hoc com a substitut de l'ACL. Les portes tècniques de seguretat, UC028 i les concessions per expedient es mantenen; no es concedeix cap accés ni es canvien flags. La modalitat indistinta o conjunta continua sense concretar: no s'infereix ni s'implementa una doble aprovació. La #2204 ha quedat fusionada a main `c9ae1d04497a1258f4fb9e93fe99d68795c78946`; aquest aclariment posterior es documenta a la nova candidata.
+
+**Integració de codi de #2207 autoritzada expressament per Meriem el 19/12/2026** («integra i diga'm els flags per activar despres»). Codi validat localment `46765d311b868279a420863e3c59c2a280e7abb5`, evidència `1e1ab94c171a954db2ba1212ec9ae6d7b7b588db`, base main `c9ae1d04497a1258f4fb9e93fe99d68795c78946`: PASS 23/23 PHP WASM, lint 5/5, 2/2 Chromium, Node i SQLite. Autorització exclusiva de fusió i documentació dels controls futurs, **sense activar cap flag ni desplegar**, ni acceptar DEV/PRE/PROD. La modalitat individual/conjunta no queda decidida. Pendent productor acreditat, protecció transversal, propietari UC028/recover/ACK i QA MySQL/HTTP. GO integració amb controls OFF; NO GO operatiu. Vegeu [dossier i ordre de controls](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
+## 2026-12-20 · DEC-INTRA-FAC044-ACREDITACIO-2026-12-20-01 — Una sola persona amb permís vigent
+
+**ACORDADA expressament per Meriem el 20/12/2026** en la continuació de l'auditoria FAC044: «Una sola persona amb el permís corresponent (Gestió o Secretaria)». Reitera que és el mateix mecanisme d'Apartats i rols dels altres apartats. Completa DEC-INTRA-FAC044-ACREDITACIO-2026-12-19-01 i **SUPERA exclusivament** la seva qüestió pendent d'acreditació indistinta o conjunta. Alternativa descartada: dues aprovacions humanes separades i una llista de rols d'UC028 com a segon permís per donar d'alta un expedient FAC044. Motiu: una sola responsabilitat operativa, atribuïble a l'usuari autenticat, sense duplicar el sistema d'autorització.
+
+- L'usuari ha de tenir READ + WRITE vigents de `/gestio/devolucions/` segons el catàleg d'Apartats i rols (legacy/normalitzat vigent) i concessió econòmica exacta `manage` per al cobrament/expedient. Sense IDs fixos, noms de departaments ni nova ACL. Una concessió de cas no substitueix els permisos de ruta revocats. La concessió `decide` i els controls UC028 continuen governant decisions i retorn efectiu; crear un expedient és diferent d'executar o confirmar diners.
+- Les evidències independents del fet comercial (excés/duplicat, obligació protegida) i del cobrament/titularitat/IDPAG es mantenen exigibles, amb claus diferents, vigència, verificació sota FLOW i fence transversal. Dues fonts de prova **no** impliquen dues persones aprovadores. El signant de dades no escull el funcionari que tramita. Font compatible `FAC044_DIRECT_SOURCE_V2` signada sense `actor_id`, amb la mateixa concessió econòmica exacta; l'actor es vincula de la identitat HMAC de la sessió actual en consumir-la. Fonts V1 continuen vinculades estrictament a l'actor original. La publicació privada tècnica no atorga permisos.
+- Revisió preexistent i previsualització contextual per la mateixa persona; l'alta conserva la unicitat del cobrament original inclòs cas tancat i la torna a comprovar dins del FLOW de creació per a dos editors concurrents. Cap canvi de fiscalitat, reserva, saldo, propietat, IDPAG o autorització bancària.
+
+**DOCUMENTAT/IMPLEMENTAT en candidata correctiva:** `PendingRefundApprovedIntake`, `PendingRefundIntakePublisher`, `PendingRefundRuntimeOwner`, ruta INTRA/PAY FAC044 i JS, proves de signatures/ACL/custòdia, selectors de cas original i DOM; [dossier i evidència](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md). No s'autoritza cap flag nou/activació, DDL, desplegament o operativa real. Productor de proves #2179/#2006, propietari transversal #2182/#1986 i QA efectiva continuen pendents; l'aprovació individual no els substitueix.
+
+## 2026-12-21 · DEC-INTRA-FAC044-CONNEXIONS-2026-12-21-02 — Conciliació selectiva dels productors
+
+**ACORDADA expressament per Meriem:** «integra el que esta pendent ... fes les connexions ... fes la conciliacio». La validació d'entorn la farà quan el conjunt estigui a DEV. Abast: integrar els increments revisats en codi amb controls OFF, sense duplicar #2181 ni els motors propietaris. Conservar les decisions FAC044 V5.3, DIRECT-ORIGIN i ACREDITACIO-2026-12-20-01: un operador de Gestió o Secretaria autoritzat per Apartats i rols i concessió pertinent, dues fonts factuals independents, mateix IDPAG/lots/procedència, cap saldo o aprovació inferida. Alternativa descartada: fusionar branques actives indiscriminadament, fabricar certificats o afirmar que un lock local és un fence de tots els canals.
+
+**Implementació parcial:** preparador privat de les dues fonts exactes sense signar a partir dels lectors existents; incorporació selectiva del productor d'anul·lació #2188 i del guard de cobrament/condicions i selector de #2210. No representa acreditació humana o comptable consumada; el publisher i la UI FAC044 conserven signatures, ACL i revisió. No es modifica l'interior de canvi/baixa/traspàs, no s'aprova fiscalitat. PENDENT VALIDACIÓ FISCAL i NO GO operatiu. Vegeu [dossier FAC044](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md) i inventari FAC-044/AL-008/CUR-010. Cap flag efectiu, DDL, efecte bancari/SMTP, Actions o desplegament.
+
+## 2026-12-21 · DEC-INTRA-FAC044-INTEGRACIO-2213-2026-12-21-01 — Integració de la correcció FAC044 V5.3
+
+**ACORDADA expressament per Meriem el 21/12/2026** («acaba i fusiona la pr»), respecte de la [PR #2213](https://github.com/orgmeriemprismacat-del/verifactu/pull/2213) presentada amb el codi revisat `d784a4f17bd37eb9d82ecb9d292ecfd303160ee6`. S'autoritza la integració a `main` d'aquesta PR i la documentació d'aquest acord, amb els controls existents desactivats. Motiu: consolidar el circuit FAC044 revisat i evitar la duplicació de tasques amb les branques propietàries. Alternativa descartada: mantenir indefinidament la correcció en una branca a l'espera de QA física o dels altres motors; no s'autoritza avançar aquestes operacions sense proves.
+
+**Abast de codi:** alta i revisió per una persona amb Apartats i rols i concessió econòmica; cua d'acreditacions signades, prevenció d'expedient duplicat per cobrament original, prova bancària acreditada, reserva de romanent, receptor privat de traspàs íntegre per anul·lació, recuperació i tancament amb ACK verificat, avisos i projecció contextual separada del retorn efectiu. Preserva els acords DEC-INTRA-FAC044-DIRECT-ORIGIN-2026-12-19-01, DEC-INTRA-FAC044-ACREDITACIO-2026-12-20-01, DEC-INTRA-FAC044-V53-2026-12-19-01 i DEC-INTRA-FAC044-TANCAMENT-2026-12-19-01. No autoritza altres fusions (#2181 continua draft), canvi de fiscalitat, permisos nous, saldos, DDL, efectes bancaris, desplegament o activació de flags.
+
+**GO integració, NO GO operatiu.** Revisió del HEAD de codi i 37 blobs idèntics a la còpia provada. Main contrastat a `c3a5ba845474540c33c52481f5a01efd99478ddf`: sis commits nous PAY, solapament només al registre i inventari (fusió 3-way verificada, sense pèrdua de decisions ni files). **Reexecució abans de fusionar:** 31 scripts PHP WASM (inclòs PDO SQLite i projecció contextual), 3 Node no-DOM, 3 Python/SQLite i 3 fixtures DOM jsdom PASS, sense GitHub Actions. Continuen pendents emissors/proves reals, productors #2006/#2179 i #2188/#2193, conciliació de #2210/#2211/#2205, fence de tots els escriptors i verificació física MySQL/HTTP/WEB/Redsys/banc i avisos. Aquesta aprovació no acredita un retorn efectiu ni acceptació DEV/PRE/PROD. [Dossier i gates](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
+## 2026-12-19 · DEC-INTRA-FAC044-V53-2026-12-19-01 — Autorització parcial sense alliberar el romanent
+
+**ACORDADA expressament per Meriem el 19/12/2026**, a la conversa d'auditoria V5.3: «Recomano adoptar el comportament del teu HTML V5.3, però cal coordinar-lo amb la política compartida de reserves per evitar que aquests 65 € es considerin disponibles indegudament. -> fem». Complementa DEC-INTRA-2178-V5-2026-12-12-01; abast FAC-044 transitori i [PR #2203](https://github.com/orgmeriemprismacat-del/verifactu/pull/2203).
+
+Si es decideix retornar 35 € d'una reserva de 100 €, s'autoritzen 35 € i els 65 € es mantenen pendents de decidir **dins del mateix expedient i els mateixos lots originals**, sense disponibilitat per a baixes, canvis, traspassos o un altre retorn. Un retorn acreditat de 35 € redueix la reserva a 65 €, manté la confirmació acumulada i reobre la decisió; només es pot autoritzar un altre tram després del settlement i ACK compartits. Una autorització no és un retorn, i el retorn efectiu segueix UC028 i la projecció WEB. Es descarten tant l'alliberament automàtic del romanent com una segona reserva/saldo o un motor nou. El repartiment de retenció històric (`split`) es conserva exclusivament amb la prova independent existent; no s'interpreten els seus imports com una autorització V5.3. Les accions de conservar/traspassar una reserva després d'un retorn parcial continuen sense executor públic verificat (no es força el motor propietari ni s'alliberen diners). La revisió fiscal és independent.
+
+Implementació candidata mitjançant l'esdeveniment immutable FAC044_PARTIAL_AUTH_V1, el límit exacte UC028 per lot i les guardes existents FLOW/versió/ACL/projecció. Sense nou esquema de BD, saldos, canvis d'IDPAG o titularitat, motors propietaris, activacions, merge ni desplegament. Validació d'entorn pendent; vegeu [dossier](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
+**Integració de codi autoritzada expressament per Meriem el 19/12/2026** («fes-la i integra-la amb el main»), després de demanar completar la validació pendent. S'autoritza la fusió de la PR #2203 a main, no l'activació, el desplegament, l'ús de dades o retorns reals ni un canvi de política fiscal. Validació local ampliada: 19/19 fitxers de proves PHP 8.5.13 WASM (inclòs PDO SQLite), lint 13 fitxers, 2/2 fixtures en Chromium real 158, Node i SQL SQLite PASS. MySQL 8.4.13 inicialitzat en entorn temporal aïllat, però el sòcol del servidor no es pot obrir en aquest executor (Operation not permitted); no s'ha executat la prova MySQL ni un E2E bancari. **GO per integrar codi amb gates existents; NO GO operatiu**, mantenint les dependències i pendents del dossier. L'autorització no equival a acceptació QA ni producció.
+
+## 2026-12-19 · DEC-INTRA-FAC044-TANCAMENT-2026-12-19-01 — Tancament després de conciliació real
+
+Meriem demana revisar i implementar les vuit connexions incompletes, incloent «Completar el tancament automàtic o manual dels expedients conciliats». **Opció tècnica PROPOSADA per aquesta candidata (pendent confirmació específica si s'ha de fusionar):** tancament automàtic derivat de COMPLETED econòmic més ACK verificat de tots els settlements; sense una ordre manual que forci el tancament. Sense ACK, l'expedient continua obert (tramitació/revisió), 0 EUR pendents de retornar, sense noves accions monetàries. No alterar l'estat econòmic, l'historial ni el journal per maquillar una conciliació. Alternativa descartada a la candidata: marcar manualment completat sense ACK. El cas CANCELLED sense retorn manté la semàntica anterior. Aquesta proposta complementa DEC-INTRA-FAC044-V53-2026-12-19-01 i DEC-INTRA-2008-20261213; no supera cap decisió fiscal.
+
+Conservació del romanent després d'un tram parcial: guard privat ja exigit, prova independent exacta de conservació a origen, ACK de tots els settlements, només baixa/anul·lació individual X/C i CAS dels lots propis. Si manca la prova, no es redueix la reserva. No s'autoritza cap pantalla pública de retenció ni traspàs sobre reserva. Els avisos de retorn registrat no anuncien l'ACK prematurament. [Dossier, matriu i evidència](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md). DOCUMENTAT/IMPLEMENTAT en candidata, PROVAT localment (PHP/SQLite/DOM), MySQL/HTTP/propietaris/fiscalitat pendents, DESPLEGAT no verificat. No merge ni flags.
+
+**20/12/2026 · Seguiment tècnic candidat #2209**, en compliment de la petició de continuar acabant la implementació de Gestió de devolucions: connexió interna autenticada de la conservació del romanent al guard privat anterior, exclusivament amb READ+WRITE d'Apartats i rols i can_decide del cas. NO autoritza pantalla/operació pública, activació o alliberament sense protecció. Mateixa decisió econòmica V5.3: després de 35 EUR confirmats amb ACK, els 65 EUR només deixen de ser una reserva si la prova persistent independent i el fence de tots els canals garanteixen que continuen protegits a origen; cap moviment bancari, saldo ni canvi de titularitat. Sense aquesta garantia, continua la simulació o es rebutja l'acció. Alternatives descartades: alliberar per text d'acord, confiar en l'event aïllat o inferir disponibilitat. Porta INTRA/SIF de retenció OFF; proveïdors reals encara no provisionats. IMPLEMENTAT com a candidata tècnica, PROVAT només Node no-DOM i SQL SQLite en aquest increment; PHP/QA reals pendents. No modifica ni supera les decisions prèvies, ni implica aprovació de fusió o desplegament. Vegeu [dossier](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
+**20/12/2026 · Integració de codi de #2209 autoritzada expressament per Meriem** («integra el codi amb el main i diga'm que queda pendent exactament»), després de revisar la candidata amb controls OFF. S'autoritza exclusivament la fusió de codi de la [PR #2209](https://github.com/orgmeriemprismacat-del/verifactu/pull/2209) (HEAD revisat f1d7dd6dea064d3ecc193b6f0ccaecaafde818bb, base main 23f7541fff0390aa49cb021c68160d1daffdae07), inclòs el tancament derivat de COMPLETED i ACK canònic; no forçar tancament manual, disposició o disponibilitat de diners sense prova. No és acceptació de DEV/PRE/PROD, aprovació fiscal ni decisió d'acreditació conjunta/indistinta. Validació local documentada 28/28 PHP WASM (inclòs SQLite), 27/27 lint PHP, 9/9 Chromium offline, Node i SQL SQLite PASS. No hi ha canvi de flags, permisos efectius, dades, DDL, deploy, banc, SMTP ni Actions. GO integració de codi; **NO GO operatiu** mentre els propietaris compartits #1986/#2182 i #2179/#2006, productors #2112/#2113/#2193, prova persistent de conservació, consum atòmic de la reserva pròpia i QA transaccional/HTTP reals siguin pendents. Decisions de titularitat, IDPAG, procedència, reserves i Apartats i rols prèvies preservades. [Pendents exactes i gates](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
+---
+
+## 2026-12-12 · DEC-INTRA-2178-V5-2026-12-12-01 · Gestió de devolucions
+
+ACORDADA expressament per Meriem. FAC-044, mode transitori [#2177](https://github.com/orgmeriemprismacat-del/verifactu/issues/2177), [#2178](https://github.com/orgmeriemprismacat-del/verifactu/issues/2178), [PR #2181](https://github.com/orgmeriemprismacat-del/verifactu/pull/2181). V5 manté indicadors, llistat i menú lateral V3 per veure la càrrega de Gestió mentre es filtra, amb blau, icones i pestanyes de Consulta alumne V4. Alternatives descartades: grups desplegables V4 i aparença V3. Modal ampli, factures planes, historial, parcial/total, Redsys/transferència i justificant per moviment. Cap autorització d'activar operativa, permisos o fiscalitat. [Abast i comprovació](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
+---
+
+## DEC-INTRA-2006-V3-20261212-01 · Consulta alumne DEV · 12/12/2026
+
+Aprovació expressa de Meriem a la conversa de #2179 sobre Consulta-alumne-DEV-v3.html. Combinar A/B/C per reduir la càrrega visual. Mantenir la cerca original simple i avançada, targetes plegables amb recompte per secció, accions compactes amb color, quatre pestanyes i Gestió de diners contextual. Es descarten el filtre local substitutiu, la barra duplicada de comptadors i els botons grans repetits. Conservar les funcions i permisos reals de la branca #1956, sense publicar les dades de mostra.
+
+Implementació parcial a #2179 sobre d8ff9e21. No es canvien els agrupaments WEB ni s'infereix un import disponible. Gestió de diners consulta moviments relacionats quan ho permet el SIF. #2177 continua vigent. Sense activacions, AEAT, nous saldos, compensacions ni efectes econòmics. #1986, #2178 i UC028 continuen sent responsables de la disponibilitat, reserves i retorns. Les escriptures d'identitat (#2023), matrícula (#2024), canvi de preu i fraccionament (#2006) requereixen els circuits específics. CERTIFICAT i GENERAT preserven el valor WEB. No interpretar GENERAT=2 com a equivalent d'1 per a tots els usos.
+
+Prova estàtica amb node intranet/tests/consulta-alumne-v3.cjs. Pendent acceptació DEV amb rols de lectura i escriptura, llistes de diversos alumnes, canvi de matrícula durant peticions, edició i conflictes, quatre tipus, Moodle, certificat, factures, OTP, SIF OFF/403 i moviments per origen/destí. Sense merge ni desplegament.
 
 ## 2026-11-21 (abast aclarit el 2026-11-22) · DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01 — Desactivar l'autocompletat només als formularis WEB d'inscripció i facturació
 
@@ -14,6 +194,20 @@
 
 ---
 
+## 2026-11-20 · DEC-INTRA-DEV-CERTIFICATS-ACADEMICS-2026-11-20-01 — Recuperar certificats acadèmics amb descàrrega segura a INTRA DEV
+
+**ACORDADA expressament per la responsable:** recuperar la previsualització i descàrrega de certificats a Consulta alumne, conservant el generador i les plantilles originals, el control acadèmic i l'anotació `OBS CERT` després d'una descàrrega correcta. Nou endpoint privat GET de previsualització i POST de PDF amb sessió, ACL, CSRF i comprovació d'elegibilitat, PDF generat en memòria sense escriure ni esborrar fitxers públics. Dompdf 3.1.0 i fons acadèmic originals es promocionen al canal DEV, fora del DocumentRoot en el cas de les llibreries. **Implementat a la PR #1956, prova estàtica de contracte PASS; lint PHP, MySQL, PDF real, HTML visual i FTP pendents. No es fusiona ni desplega.** [Decisió detallada](DEC-INTRA-DEV-CERTIFICATS-ACADEMICS-2026-11-20-01.md).
+
+
+**Actualització d'implementació (23/11/2026):** la previsualització GET esmentada a l'acord històric s'ha substituït per **POST de només lectura amb sessió, permís READ, origen i CSRF**, per no incloure l'ID de matrícula a la URL. La descàrrega és POST amb permís WRITE i l'anotació `OBS CERT` es manté després de renderitzar el PDF. El llistat d'alumnes evita reutilitzar noms de files anteriors en DNI inexistents. PR #1956 encara **Draft, sense QA PHP/HTTP/MySQL/PDF real ni desplegament**.
+
+---
+
+## 2026-11-20 · DEC-INTRA-DEV-CONSULTA-ALUMNE-DETALL-2026-11-20-01 — Ocultar detall i edició d’alumne pendents; reutilitzar generació de certificats
+
+**ACORDADA per la responsable:** a Consulta alumne DEV, mantenir cerca, llistat i dades personals de lectura, però ocultar la informació detallada de matrícula i l'edició personal fins a reconciliació. Retirar també les accions HTTP corresponents (`enrollment` i `contact`), no només els botons. Canvi de curs i baixa continuen deshabilitats; els camps econòmics no s'editen des d'aquí. El generador de certificats és acadèmic i reutilitzable: cal adaptar-ne només el lliurament i la gestió segura de temporals, no reescriure plantilles ni integrar-lo al SIF. **Implementat en branca, prova estàtica 34 PASS; PHP/HTTP/MySQL/FTP i desplegament pendents.** [Decisió i traçabilitat](DEC-INTRA-DEV-CONSULTA-ALUMNE-DETALL-2026-11-20-01.md).
+
+---
 ## 20/11/2026 · PR #1954 · Motiu AEAT, auditoria d'actor i preparació QA PHP
 **Ampliació de DEC-INTRA-FACTURA-MANUAL-2026-11-15-01 en branca DRAFT:** operation_description deriva del motiu fiscal humà i no de la concatenació de 30 conceptes; el guard de F1 pendent el compara amb l'operació original; l'emissor limita l'actor HMAC a factura.CREATED_BY (80). El resguard exigeix que ACTOR_ID de l'auditoria pagada/pendent coincideixi amb l'actor fiscal. QA pura PAY preparada amb 7 controls PHP, TOKEN_PARSE d'11 fitxers i resultats limitats a codis QA_* privats. Preflight comprova també l'esquema crític i la custòdia PDF, sense DDL/SMTP/AEAT. **PROVES NATIVES NO EXECUTADES; NO-GO** de desplegament i hard-503. [Decisió](DEC-INTRA-FACTURA-MANUAL-2026-11-15-01.md).
 
@@ -82,6 +276,12 @@ PR #1954 DRAFT: límit fiscal CONCEPTE de 180, DETALL independent, adreça aline
 ## 2026-11-18 · DEC-UC088-RETORN-RECEPTOR-PARITAT-CURS-2026-11-18-01 — Confirmació per receptor amb presentació de CURS i saldo real
 
 **ACORDADA per petició de paritat visual:** el retorn PACK/GRUP per receptor manté els missatges de CURS, avís de correu de ~5 minuts i lectura autoritativa de l'intent. La consulta de compra només es mostra com a saldo pendent si el SIF retorna pendent positiu; saldo zero l'oculta i error de lectura només permet una consulta neutra, sense afirmar un deute. No canvia cap cobrament, factura, Redsys, consentiment o emissió. **Codi candidat en branca; proves natives, HTTP, FTP i desplegament pendents.** [Decisió i proves](DEC-UC088-RETORN-RECEPTOR-PARITAT-CURS-2026-11-18-01.md).
+
+---
+
+## 2026-11-17 · DEC-GIT-PREPROD-PROD-2026-11-17-01 — Branques `preprod` i `prod` de VeriFactu
+
+**ACORDADA expressament per la responsable:** crear les dues branques al repositori `verifactu`. **IMPLEMENTAT I VERIFICAT A GITHUB:** `preprod` i `prod` inicialitzades a `1b28f90793641535ab526eeb8b560cdb8b73494a`, el mateix SHA de `main` comprovat després de crear-les. `main` i el codi es conserven. La base inicial de `prod` encara no està qualificada com a release productiva; la promoció manté DEV/TEST → PRE → GO/NO-GO → PROD. [Decisió, aprovació, papers de les branques i límits](DEC-GIT-PREPROD-PROD-2026-11-17-01.md). Integració canònica acreditada per l'estat de fusió de la [PR #1914](https://github.com/orgmeriemprismacat-del/verifactu/pull/1914); proves de producte, proteccions de branca, automatització i desplegaments PRE/PROD no acreditats per aquesta operació.
 
 ---
 
@@ -4416,3 +4616,106 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-11-18 · DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02 — Presentació de GRUP igual a PACK
 
 **ACORDADA EXPRESSAMENT:** la responsable descarta la fitxa acadèmica de la pantalla grupal i demana reutilitzar la confirmació de PACK, amb títol i textos de confirmació, targeta i transferència, CSS pagamentGrup.min.css i botó «Vull pagar ara», sense dades del curs ni nova pàgina visual diferenciada. Es conserva la verificació gc2, el POST separat d'accés PAY i el control OTP. **SUPERADA PARCIALMENT** la presentació amb dades acadèmiques de DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01. [Decisió](DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02.md). Implementat en PR; verificació real i FTP pendents.
+
+## 2026-11-27 · DEC-UC018-REGAL-PAGAT-SIF-2026-11-27-01 — Unificar la validació del regal pagat
+
+**ACORD FUNCIONAL de la responsable:** el SIF decideix si el regal està pagat; els regals històrics pendents seguiran el mateix contracte després d'una migració acreditada. No utilitzar FACT_REL ni OBSERVACIONS com a prova de pagament. [Contracte, límits i proves](DEC-UC018-REGAL-PAGAT-SIF-2026-11-27-01.md). Candidata en branca; cap merge, migració o desplegament autoritzat.
+
+## 2026-11-23 · DEC-UC017-UC018-REPRESA-2026-11-23-01 — Represa de Regala i bescanvia només en branca
+
+**ACORDADA expressament per la responsable:** reprendre el desenvolupament de compra REGAL (UC-017) i bescanvi (UC-018). **SUPERADA PARCIALMENT** la pausa de priorització registrada a #1916; cap autorització de merge, desplegament, DDL o activació. Recuperar selectivament #837/#160/#1128 sobre `main` sense copiar branches obsoletes; mantenir comprador, PAYER fiscal i bescanviador separats, compra amb 1 factura/1 CHARGE/1 dret i bescanvi amb 1 inscripció/1 consum/0 nous cobraments i factures. **PENDENT VALIDACIÓ FISCAL** restitució, valor residual i canvis de política; proves WEB/PAY/SIF i entorn pendents. [Decisió, gates i abast](DEC-UC017-UC018-REPRESA-2026-11-23-01.md).
+
+---
+
+
+## 2026-11-28 · DEC-UC017-IDEMPOTENCIA-INTEGRACIO-2026-11-28-01 — Integració selectiva idempotència REGAL
+
+**ACORDADA expressament («doncs fes»):** reconciliar #2021 amb main, preservar #1962, validar i integrar el codi si la revisió és satisfactòria. Complementa la represa #1916 només en aquest abast. 23/23 comprovacions PHP natives amb dobles i lint del servei PASS, MySQL/Redsys/entorn pendents. Cap activació, desplegament o migració. [Decisió i evidència](DEC-UC017-IDEMPOTENCIA-INTEGRACIO-2026-11-28-01.md).
+
+## 2026-11-27 · DEC-UC017-PAGAMENT-RECUPERAT-2026-11-27-01 — Pagament recuperat REGAL
+
+**ACORDADA EXPRESSAMENT:** adaptar la pantalla de pagament recuperat i verificar el codi temporal. Reutilitzar CURS i l'OTP existent, sense canviar la compra immediata ni activar flags. [Decisió i límits](DEC-UC017-PAGAMENT-RECUPERAT-2026-11-27-01.md). Issue #2015. Implementació visual parcial en branca, proves i verificació servidor/entorn pendents.
+
+
+## 2026-11-27 — DEC-UC017-PAY-BILLING-UI-2026-11-27-01
+
+**ACORDADA en l'abast explícit**: adaptar la confirmació fiscal REGAL a la interfície PAY. [Decisió, límits i proves](DEC-UC017-PAY-BILLING-UI-2026-11-27-01.md). Codi candidat en branca; cap canvi fiscal, merge, desplegament o activació. Proves natives i funcionals pendents.
+
+
+**Actualització 28/11/2026 — ACORDADA EXPRESSAMENT:** «ignora els github actions i integra. ja quan penji tots els ultims canvis revisarem els errors». SUPERAT el NO-GO de fusió només per a #2020; [autorització i límits](DEC-UC017-PAY-BILLING-UI-2026-11-27-01.md). CI i proves reals pendents, no desplegament ni activació. Integració només acreditada per merged=true.
+
+
+## 2026-11-28 · DEC-UC017-PDF-REGAL-EXTRACCIO-2026-11-28-01 — Extracció del generador PDF comercial REGAL
+
+**ACORDADA expressament** per la responsable: «Extreure el generador PDF de RegalCurs.php». Renderitzador independent WEB i mirall PAY, conserva disseny, guard de reserva legacy i separació de la factura fiscal; no autoritza generació abans del cobrament en SIF ni canvis SMTP. [Decisió i límits](DEC-UC017-PDF-REGAL-EXTRACCIO-2026-11-28-01.md). Implementació en branca; PDF real i DEV pendents.
+
+## 2026-11-28 · DEC-UC017-PDF-REGAL-UTF8-2026-11-28-01 — Codificació explícita del PDF comercial REGAL
+
+**ACORDADA** la correcció de la incidència per petició expressa de la responsable: «No s'especifica explícitament la codificació UTF-8 a Dompdf». Declarar UTF-8 a l'HTML i a la càrrega Dompdf; no confiar només en la detecció implícita. Preservar el disseny, les fonts, els camps, el guard legacy i la separació fiscal de DEC-UC017-PDF-REGAL-EXTRACCIO-2026-11-28-01. Aplicar a la font WEB i mirall PAY amb SHA-256 actualitzat. Regressió a `web/tests/gift_card_pdf_generator_no_db.php`; prova Dompdf real i validació visual pendents. Seguiment #1916, #2026 (integrada), #2032 (candidata); no autoritza merge, desplegament, SMTP ni canvi de regles fiscals.
+
+
+## 2026-11-28 · DEC-UC017-PDF-REGAL-POSTPAGAMENT-2026-11-28-01 — Targeta privada després del cobrament
+
+**ACORDADA per a desenvolupament en branca:** generar la targeta original només amb cobrament i dret GIFT acreditats; guardar-la en custòdia privada, recuperar els mateixos bytes i codi. [Decisió](DEC-UC017-PDF-REGAL-POSTPAGAMENT-2026-11-28-01.md), #2028 / #2026 / #2027 / #2025. Primer tall de snapshot i custòdia implementat en candidata; render, SMTP, autorització de reenviament i proves d'entorn pendents. No merge ni desplegament.
+
+
+**Actualització 28/11/2026 — ACORDADA EXPRESSAMENT:** integrar #2032 («INTEGRA DONCS»), amb proves globals REGAL ajornades. Còpia KO interna a `resguard.gestio@formacio.prisma.cat` segons decisió expressa; notificació separada sense credencials. Autorització de fusió de codi, no de desplegament, migracions, flags ni SMTP. Integració només acreditada per merged=true.
+
+
+## 2026-11-28 · DEC-UC018-RECUPERACIO-SECRETARIA-2026-11-28-01 — Recuperació de confirmació de bescanvi caducada
+
+**ACORDADA en l'abast funcional:** via Secretaria com a primera opció («FES»), sense autoservei OTP. Verificar titularitat i consum SIF, generar únicament un nou enllaç temporal de lectura, sense cap mutació econòmica o acadèmica. [Decisió i límits](DEC-UC018-RECUPERACIO-SECRETARIA-2026-11-28-01.md). #2042/#2080. Implementat en branca amb gates OFF; rols concrets, verificació operativa, QA, conciliació i desplegament pendents.
+
+## 2026-11-28 · DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01 — Paritat documental REGAL amb CURS
+**ACORDADA expressament** en la disposició de la interfície: fila 3/3/2/4 (tipus, número, país emissor, telèfon) en escriptori, vertical en mòbil; la responsable confirma continuar. Mateix contracte UC087, preservació #2012, mutex UC107 i separació comprador/PAYER/receptor fiscal. [Decisió i límits](DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01.md). Candidata reconciliada en branca; cap autorització de merge, DDL, desplegament o canvi de flags. #2062/#2067.
+
+
+**Actualització 28/11/2026 — ACORDADA EXPRESSAMENT:** control del desbordament de la targeta REGAL, no revisió dels estils. [Contracte i límits](DEC-UC017-PDF-REGAL-POSTPAGAMENT-2026-11-28-01.md). Candidata WEB/PAY, QA visual ajornada, sense desplegament.
+
+
+## 2026-12-07 · DEC-WEB-RECO-CORREUS-2026-12-07-01 — Referències escolars obsoletes als correus
+
+**ACORDADA** la correcció i continuació de la integració per la responsable («fes», després de la proposta de #2084 i la incidència CURS). Quan `DATA_RESOL` és absent, informar que el reconeixement de l'edició no consta confirmat i que s'avisarà quan es publiqui la resolució; no inferir curs escolar ni afirmar una sol·licitud no acreditada. Alternativa descartada: substituir l'any fix per un altre. Conservar les hores, el text de cursos amb resolució, els avisos de perfil i el text neutre de recuperació de #2085; no canviar regles de reconeixement, dades, SMTP, fiscalitat o històric. WEB/PAY i manifest en paritat. Seguiment #2036/#2084/#2085; abast de fusió limitat a aquesta correcció, no desplegament ni activació. Proves de PHP/SMTP/entorn pendents; comprovacions estàtiques i hashes acreditats en la candidata `fix/reconeixement-correus-regal-curs-20261207`.
+
+## 2026-12-07 · DEC-UC017-UC018-ASSUMPTES-ORIGINALS-2026-12-07-01 — Assumptes originals REGALA i BESCANVIA
+
+**ACORDADA EXPRESSAMENT:** mantenir el codi regal a l'assumpte de l'avís curt de compra i el DNI/document a l'assumpte del detall de bescanvi amb `+ O`. **DESCARTADA** #2088; se supera parcialment el criteri d'eliminació dels assumptes, sense alterar la resta de controls. Respectar els fingerprints immutables de l'outbox; cap reenviament d'enviats. [Decisió](DEC-UC017-UC018-ASSUMPTES-ORIGINALS-2026-12-07-01.md) · [PR #2131](https://github.com/orgmeriemprismacat-del/verifactu/pull/2131). Validació i desplegament independents.
+
+## 2026-12-07 · DEC-UC017-UC018-VISUAL-INTEGRACIO-2026-12-07-01 — Integració visual REGAL
+
+**ACORDADA expressament:** la responsable respon «fes» a la proposta d'integrar #2107 reconciliada i ajornar la QA visual completa fins a la QA global de REGAL. Se supera el NO-GO de fusió anterior exclusivament per #2107; es preserva la decisió documental UC087, amb adaptació intermèdia de dues columnes (768–991,98 px). [Autorització, evidència i límits](DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01.md). Codi candidat verificat estàticament; integració només acreditada per merged=true. Cap desplegament, migració o activació.
+
+
+## 2026-12-08 · DEC-UC018-REINTENT-WEB-PAY-2026-12-08-01 — Reintents públics REGAL independents de la recuperació privada
+
+**ACORDADA expressament:** «FES» a la proposta de separar #2089. Recuperar només WEB/PAY sobre main (POST congelat i conflicte terminal en replay); preservar UC087/UC107 i guard servidor. INTRANET/SIF, HMAC de versió, concurrència i notificacions queden ajornats a [#2143](https://github.com/orgmeriemprismacat-del/verifactu/issues/2143), mantenint #2081/#2089. [Decisió i evidència](DEC-UC018-REINTENT-WEB-PAY-2026-12-08-01.md). Implementació candidata; proves aïllades JS 28/28, QA global pendent. No autoritza merge ni desplegament.
+
+
+## 2026-12-08 · DEC-UC017-FISCAL-DELIVERY-PAY-PROD-2026-12-08-01 — Política fiscal separada REGAL per flags privats
+**ACORDADA expressament per a desenvolupament en branca** («fes»): completar política PAY i preparar PROD sense activar. Es preserva UC049/UC069 manual, targeta/resguard independents i evidència immutable; flag fiscal PROD propi a més dels gates comercials. [Decisió i límits](DEC-UC017-FISCAL-DELIVERY-PAY-PROD-2026-12-08-01.md). #2039/#2061 depèn de #2148, proves i validació fiscal/privacitat pendents; NO-GO operatiu.
+
+## 2026-12-08 · DEC-UC017-SMTP-REGAL-PROD-INTEGRACIO-2026-12-08-01 — Integració SMTP REGAL
+
+**ACORDADA expressament:** «Validar i integrar #2148». [Decisió i límits](DEC-UC017-SMTP-REGAL-PROD-INTEGRACIO-2026-12-08-01.md). Capacitat de codi amb flags privats OFF i transport final restrictiu; KO independent i drenatge històric acreditat preservats. Integració condicionada a validació del codi; QA, desplegament i activació independents.
+
+## 2026-12-14 · DEC-INTRA-CUR011-IMPORT-2026-12-14-01 · Recuperació de duplicats a main
+
+**ACORDADA expressament per Meriem:** importar el necessari a main i adaptar-ho al nou entorn. Abast de consulta original CUR-011 en DEV, sense canvi de regles fiscals, permisos o desplegament. Solució tècnica i límits: [dossier CUR-011](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DUPLICATS-CUR011-2026-12-14.md); [inventari](../03-inventaris/inventari-funcional-intranet.md). Les ampliacions funcionals i criteris dubtosos no es consideren aprovats.
+
+## 2026-12-13 · DEC-INTRA-CANVI-V9-20261213 · #2007 · PR #2112
+
+Acord de Meriem per aplicar el modal v9 a INTRA DEV amb la classe Template.php original i sense duplicar #2113, #2179 ni #2181. Es manté #2177. [Abast, motiu, alternatives, dependències i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-ALUMNE-CANVI-TRANSITORI-2007.md). Revisió en branca, confirmació no habilitada. PENDENT VALIDACIÓ FISCAL i d’entorn. Cap desplegament ni activació.
+
+
+### DEC-INTRA-2008-20261213 · Baixa transitòria, AL-012
+
+ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contracte, alternatives i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-BAIXA-TRANSITORIA-2008-2026-11-28.md). Conservar per defecte i també el romanent de retorn parcial. La casella d’alumne no anul·la avisos interns ni tutoria. Reutilitzar Template.php i la signatura comuna. Implementació de previsualització en branca, sense execució ni desplegament. PENDENT VALIDACIÓ FISCAL.
+
+
+## 2026-12-20 · DEC-INTRA-2023-IDENTITAT-ACADEMICA-HISTORICA-2026-12-20-01 — Correcció acadèmica de matrícules amb històric
+
+**ACORDADA expressament** per Meriem («confirmo aquest criteri i  acaba amb la implementacio»). Circuit separat per matrícula amb identitat acadèmica corregida i referències econòmiques i fiscals originals immutables. [Contracte, límits i proves](DEC-INTRA-2023-IDENTITAT-ACADEMICA-HISTORICA-2026-12-20-01.md). PR #2206; pendent validació PHP/MySQL/DEV; no desplegament ni activació.
+
+## 2026-12-20 · DEC-INTRA-CONSULTA-2206-INTEGRACIO-2026-12-20-01 — Integració de Consulta alumne a main
+
+**ACORDADA expressament** per Meriem («revisa perque es pugui utilitzar i integra-la amb el main»). Supera només el bloqueig de merge de la PR #2206. Compatible amb font WEB MyISAM/InnoDB sense convertir taules, context de certificat complet i relectura segura; conciliació de main #2178. [Contracte, proves i límits](DEC-INTRA-CONSULTA-2206-INTEGRACIO-2026-12-20-01.md). Sense autoritzar DDL, activació o desplegament.

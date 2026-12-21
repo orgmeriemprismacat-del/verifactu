@@ -278,7 +278,9 @@ final class CourseBillingConfirmation
         if (!$valid) {
             throw new RuntimeException('BILLING_CONFIRMATION_REQUIRED');
         }
-        return [
+        $proof=self::academicProof($approved);
+        $access=self::paymentAccessProof($approved);
+        return ($proof===null?[]:['academic_identity'=>$proof])+($access===null?[]:['payment_access'=>$access])+[
             'billing' => self::normalize($confirmed['billing']),
             'payer' => self::payer($confirmed['payer']),
             'confirmed_at' => (string) $confirmed['confirmed_at'],
@@ -434,6 +436,37 @@ final class CourseBillingConfirmation
         return ['name' => $name, 'document' => $document, 'source' => $source];
     }
 
+    /** Only the PAY front controller's verified identity, never POST. */
+    private static function academicProof(array $approved): ?array
+    {
+        if (getenv('SIF_ENV')!=='development' || getenv('SIF_PAYMENT_ACADEMIC_REVISION_ENABLED')!=='1') return null;
+        $proof=$GLOBALS['prisma_payment_verified_payer']['academic_identity']??null;
+        if (!is_array($proof) || count($proof)!==3
+            || ($proof['enrollment_id']??null)!==(int)$approved['enrollment_id']
+            || ($proof['idpag']??null)!==(int)$approved['idpag']
+            || !is_string($proof['revision']??null) || preg_match('/^[1-9][0-9]{0,19}$/D',$proof['revision'])!==1) {
+            throw new RuntimeException('BILLING_CONFIRMATION_IDENTITY_MISMATCH');
+        }
+        return $proof;
+    }
+
+    private static function paymentAccessProof(array $approved): ?array
+    {
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1') return null;
+        $proof = $GLOBALS['prisma_payment_verified_payer']['payment_access'] ?? null;
+        if (!is_array($proof) || count($proof) !== 6
+            || ($proof['enrollment_id'] ?? null) !== (int)$approved['enrollment_id']
+            || ($proof['idpag'] ?? null) !== (int)$approved['idpag']
+            || !is_string($proof['authorization_uuid'] ?? null)
+            || !array_key_exists('invitation_seq', $proof)
+            || !is_string($proof['recipient_sha256'] ?? null)
+            || !is_int($proof['verified_until'] ?? null) || $proof['verified_until'] <= time()) {
+            throw new RuntimeException('BILLING_CONFIRMATION_IDENTITY_MISMATCH');
+        }
+        return $proof;
+    }
+
     private static function key(array $approved, string $token): string
     {
         $parts = [
@@ -452,6 +485,12 @@ final class CourseBillingConfirmation
                 throw new RuntimeException('UC019_DENIAL_BILLING_PROOF_MISSING');
             }
             $parts[] = $identity;
+        }
+        $proof=self::academicProof($approved);
+        if ($proof!==null) $parts[]='academic-revision:'.$proof['revision'];
+        $access=self::paymentAccessProof($approved);
+        if ($access!==null) {
+            $parts[]='payer:' . $access['authorization_uuid'] . ':' . ($access['invitation_seq'] ?? '-') . ':' . $access['recipient_sha256'];
         }
         return hash('sha256', implode('|', $parts));
     }

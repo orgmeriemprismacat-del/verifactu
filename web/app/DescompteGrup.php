@@ -33,6 +33,7 @@ class DescompteGrup {
 	private $groupQuotedPriceId = null; // Tarifa acceptada al resum de l'edicio
 	private $groupQuotedSnapshotHash = null; // Composicio/dades/preus revisats al resum
 	private $groupEnrollmentCommitted = false;
+	private ?array $freshGroupEnrollment = null; // Only a newly committed group, never a recovered receipt.
 
 	/*********************************** FUNCIONS CONSTRUCTORS ***********************************/
 
@@ -50,6 +51,11 @@ class DescompteGrup {
 		$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
 		$this->groupQuotedPriceId = null;
 		$this->groupQuotedSnapshotHash = null;
+	}
+
+	/** New commit only; a GET/replay must not manufacture a fresh access grant. */
+	public function freshGroupEnrollment(): ?array {
+		return $this->freshGroupEnrollment;
 	}
 
 	/*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -1734,6 +1740,7 @@ class DescompteGrup {
 	}
 
 	public function enviarDades($comentaris, $mailing, $tipusInsc, $uc118PresentedQuoteVerified = false, $uc091Handoff = null) {
+		$this->freshGroupEnrollment = null;
 
 		$numAlumnes = count($this->dadesGrup);
 		if ($numAlumnes < 3) {
@@ -2495,6 +2502,12 @@ class DescompteGrup {
 			$groupSqlStage = 'BUSINESS_COMMIT';
 			$connexio->commitTransaction();
 			$this->groupEnrollmentCommitted = true;
+			// The committed academic component IDs are the only safe fresh
+			// access anchor; use the first (lowest) member ID of this IDPAG.
+			if (count($uc091InsertedIds) > 0) {
+				$this->freshGroupEnrollment = ['idpag' => (int)$idPag,
+					'id_insc' => min(array_map('intval', $uc091InsertedIds))];
+			}
 			$uc107GroupBatch->confirmPersisted($uc107LastGroupId);
 		} catch (Throwable $enrollmentError) {
 			// Preserve the original mysqli cause before rollback/replay cleanup.
@@ -2616,7 +2629,7 @@ class DescompteGrup {
 			/* #############        hauria de rebre cada alumne        ############# */
 			$msgAlumneLlarg = $this->__prepararMsgLlargAlumne($titolCurs, $datesRealitzacio, $codiCurs,
 			$any, $edicio, $hores, $nom, $cog, $dni, $tel, $email, $adreca, $cp, $poble,
-			$perfil, $titulacio, $comentarisParticipant, $nomCogPersonaContacte, $emailPersonaContacte);
+			$perfil, $titulacio, $comentarisParticipant, $nomCogPersonaContacte, $emailPersonaContacte, Uc087GroupStudentDocument::fromParticipant($this->dadesGrup[$i]));
 
 			/* #############         Envio el missatge llarg que        ############# */
 			/* #############        hauria de rebre cada alumne        ############# */
@@ -2774,7 +2787,7 @@ class DescompteGrup {
 			/* #############        Preparo el missatge llarg que      ############# */
 			/* #############        hauria de rebre cada alumne        ############# */
 			$msgAlumneLlarg = $this->__prepararMsgLlargAlumne($titolCurs, $datesRealitzacio, $codiCurs, $any, $edicio, $hores, $nom, $cog, $dni, $tel, $email,
-			$adreca, $cp, $poble, $perfil, $titulacio, $comentarisParticipant, $nomCogPersonaContacte, $emailPersonaContacte);
+			$adreca, $cp, $poble, $perfil, $titulacio, $comentarisParticipant, $nomCogPersonaContacte, $emailPersonaContacte, Uc087GroupStudentDocument::fromParticipant($this->dadesGrup[$i]));
 
 
 			$nomFromHead = $nameUser;
@@ -2845,7 +2858,7 @@ class DescompteGrup {
 
 	private function __prepararMsgLlargAlumne($titolCurs, $datesRealitzacio, $codiCurs,
 	$any, $mes, $hores, $nom,	$cog, $dni, $tel, $email, $adreca, $cp, $poble, $perfil,
-	$titulacio, $comentaris, $nomCogPersonaContacte, $emailPersonaContacte) {
+	$titulacio, $comentaris, $nomCogPersonaContacte, $emailPersonaContacte, array $historyDocument) {
       $templates = new Template();
 
 		$objNom = new Text( $nom );
@@ -2938,11 +2951,31 @@ class DescompteGrup {
 		/* ######################################################################### */
 		$textHasRealitzatCurs='';
 		//Buscar si el usuari XXX ha realitzat el curs xxx
-		$cnsInsc = "SELECT ANY, MES FROM inscripcions WHERE CURS=? AND DNI=? AND GENERAT=1";
+		$historyNumber = $historyDocument['number'];
+		$historyType = $historyDocument['type'];
+		$historyIssuer = $historyDocument['country'];
+		$cnsInsc = "SELECT i.ANY, i.MES FROM inscripcions i WHERE i.CURS=? AND i.GENERAT=1 AND BINARY UPPER(TRIM(i.DNI)) = BINARY ?
+        AND (
+            (BINARY i.TIPUS_DOCUMENT = BINARY ? AND BINARY i.PAIS_EMISSOR_DOCUMENT = BINARY ?)
+            OR (i.TIPUS_DOCUMENT IS NULL AND i.PAIS_EMISSOR_DOCUMENT IS NULL
+                AND NOT EXISTS (
+                    SELECT 1 FROM inscripcions uc087_other
+                    WHERE BINARY UPPER(TRIM(uc087_other.DNI)) = BINARY UPPER(TRIM(i.DNI))
+                      AND NOT (uc087_other.TIPUS_DOCUMENT IS NULL AND uc087_other.PAIS_EMISSOR_DOCUMENT IS NULL)
+                      AND NOT (BINARY uc087_other.TIPUS_DOCUMENT <=> BINARY ?
+                               AND BINARY uc087_other.PAIS_EMISSOR_DOCUMENT <=> BINARY ?)
+                ))
+        ) AND (NOT (UPPER(COALESCE(i.`INSC CURS`, '')) = 'R' OR UPPER(COALESCE(i.TIPUS_INSC, '')) = 'R' OR UPPER(COALESCE(i.OBSERVACIONS, '')) LIKE '%CURS REGAL%') OR (
+            i.A_PAGAR = 0 AND
+            (SELECT COUNT(*) = 1 AND COALESCE(SUM(CASE WHEN g.USAT = i.ID
+                 AND g.FACT_REL <=> i.FACTURA_RELACIONADA THEN 1 ELSE 0 END), 0) = 1
+             FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions)
+        ))";
 	   $stmt=$connexio->prepare($cnsInsc);
-	   $stmt->bind_param("ss", $codiCurs, $dniAlumne);
-	   $stmt->execute();
-	   $stmt->store_result();
+	   if (!$stmt || !$stmt->bind_param("ssssss", $codiCurs, $historyNumber, $historyType, $historyIssuer, $historyType, $historyIssuer)
+	       || !$stmt->execute() || !$stmt->store_result()) {
+	       throw new RuntimeException('ACADEMIC_HISTORY_QUERY_FAILED', 503);
+	   }
 		if ($stmt->num_rows > 0) {
 			$stmt->bind_result($anyReal, $mesReal);
 			$stmt->fetch();
@@ -2968,15 +3001,29 @@ class DescompteGrup {
 		/* ######################################################################### */
 		$textIniciCurs = "";
 		//Buscar si el usuari XXX ha realitzat algun curs
-		$consAlumnePrisMa = "SELECT ID FROM inscripcions WHERE DNI=? AND
-                     ((A_PAGAR>0 AND PAGAMENT>0) OR
-                     (A_PAGAR=0 AND OBSERVACIONS LIKE '%CURS REGAL%')) AND
-                     UPPER(`INSC CURS`)!=?";
+		$consAlumnePrisMa = "SELECT i.ID FROM inscripcions i WHERE BINARY UPPER(TRIM(i.DNI)) = BINARY ?
+        AND (
+            (BINARY i.TIPUS_DOCUMENT = BINARY ? AND BINARY i.PAIS_EMISSOR_DOCUMENT = BINARY ?)
+            OR (i.TIPUS_DOCUMENT IS NULL AND i.PAIS_EMISSOR_DOCUMENT IS NULL
+                AND NOT EXISTS (
+                    SELECT 1 FROM inscripcions uc087_other
+                    WHERE BINARY UPPER(TRIM(uc087_other.DNI)) = BINARY UPPER(TRIM(i.DNI))
+                      AND NOT (uc087_other.TIPUS_DOCUMENT IS NULL AND uc087_other.PAIS_EMISSOR_DOCUMENT IS NULL)
+                      AND NOT (BINARY uc087_other.TIPUS_DOCUMENT <=> BINARY ?
+                               AND BINARY uc087_other.PAIS_EMISSOR_DOCUMENT <=> BINARY ?)
+                ))
+        ) AND (NOT (UPPER(COALESCE(i.`INSC CURS`, '')) = 'R' OR UPPER(COALESCE(i.TIPUS_INSC, '')) = 'R' OR UPPER(COALESCE(i.OBSERVACIONS, '')) LIKE '%CURS REGAL%') OR (
+            i.A_PAGAR = 0 AND
+            (SELECT COUNT(*) = 1 AND COALESCE(SUM(CASE WHEN g.USAT = i.ID
+                 AND g.FACT_REL <=> i.FACTURA_RELACIONADA THEN 1 ELSE 0 END), 0) = 1
+             FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions)
+        )) AND ((i.A_PAGAR>0 AND i.PAGAMENT>0) OR (i.A_PAGAR=0 AND (UPPER(COALESCE(i.`INSC CURS`, '')) = 'R' OR UPPER(COALESCE(i.TIPUS_INSC, '')) = 'R' OR UPPER(COALESCE(i.OBSERVACIONS, '')) LIKE '%CURS REGAL%'))) AND UPPER(i.`INSC CURS`)!=?";
 		$stmtPrisMa = $connexio->prepare($consAlumnePrisMa);
-		$stmtPrisMa->bind_param("ss", $dniAlumne, $inscurs);
 		$inscurs='D';
-		$stmtPrisMa->execute();
-		$stmtPrisMa->store_result();
+		if (!$stmtPrisMa || !$stmtPrisMa->bind_param("ssssss", $historyNumber, $historyType, $historyIssuer, $historyType, $historyIssuer, $inscurs)
+		    || !$stmtPrisMa->execute() || !$stmtPrisMa->store_result()) {
+		    throw new RuntimeException('ACADEMIC_HISTORY_QUERY_FAILED', 503);
+		}
 		if ($stmtPrisMa->num_rows > 0)
 		   $alumnePrisma = true;
 		else

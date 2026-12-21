@@ -24,7 +24,9 @@ final class NotificationOutboxDeliveryService
     public function claim(
         \PDO $db,
         string $uuidNotification,
-        string $channel = 'SMTP'
+        string $channel = 'SMTP',
+        ?string $expectedRecipientHash = null,
+        ?string $expectedTemplateCode = null
     ): array {
         $uuidNotification = trim($uuidNotification);
         $channel = strtoupper(trim($channel));
@@ -99,6 +101,10 @@ final class NotificationOutboxDeliveryService
                 }
             }
 
+            if ($expectedTemplateCode !== null
+                && !hash_equals($expectedTemplateCode, (string) $row['TEMPLATE_CODE'])) {
+                throw SifException::conflict('Notification template does not match delivery request');
+            }
             $status = strtoupper((string) $row['STATUS']);
             if ($status === 'SENT') {
                 self::commitConfirmed($db);
@@ -148,6 +154,51 @@ final class NotificationOutboxDeliveryService
                 throw SifException::conflict(
                     'Notification cannot be claimed from current status'
                 );
+            }
+            if ($expectedRecipientHash !== null
+                && !hash_equals($expectedRecipientHash, (string) $row['RECIPIENT_HASH'])) {
+                self::commitConfirmed($db);
+                return [
+                    'should_send' => false,
+                    'status' => 'PENDING',
+                    'reason' => 'RECIPIENT_MISMATCH_REQUIRES_REVIEW',
+                    'uuid_notification' => $uuidNotification,
+                ];
+            }
+
+            // The four historical UC-018 internal addresses are no longer
+            // authorized, even when a caller presents their exact old hash.
+            $giftAddresses = GiftHistoricalNotificationRecoveryService::addresses((string) $row['TEMPLATE_CODE']);
+            if ($giftAddresses !== null) {
+                $currentHash = hash('sha256', $giftAddresses[1]);
+                if ($expectedRecipientHash === null || $expectedTemplateCode === null
+                    || !hash_equals($currentHash, (string) $row['RECIPIENT_HASH'])
+                    || !hash_equals($currentHash, $expectedRecipientHash)
+                    || $row['RECIPIENT_TYPE'] !== 'EMAIL' || $channel !== 'SMTP') {
+                    self::commitConfirmed($db);
+                    return [
+                        'should_send' => false,
+                        'status' => 'PENDING',
+                        'reason' => 'RECIPIENT_MISMATCH_REQUIRES_REVIEW',
+                        'uuid_notification' => $uuidNotification,
+                    ];
+                }
+                if (str_ends_with((string) $row['IDEMPOTENCY_KEY'], '|RCPT2')) {
+                    $repository = new \Prisma\Sif\Repository\NotificationOutboxRepository($this->uuids);
+                    $original = $repository->findByIdempotencyKey(
+                        $db, substr((string) $row['IDEMPOTENCY_KEY'], 0, -6)
+                    );
+                    if ($original === null) {
+                        throw SifException::conflict('Historical replacement original missing');
+                    }
+                    $resolved = (new GiftHistoricalNotificationRecoveryService(
+                        $repository, new \Prisma\Sif\Repository\SifAuditEventRepository()
+                    ))->replacementForReplay($db, $original);
+                    if ($resolved['uuid_notification'] !== $uuidNotification
+                        || $resolved['status'] !== 'PENDING') {
+                        throw SifException::conflict('Historical replacement delivery identity mismatch');
+                    }
+                }
             }
 
             $nextAttemptAt = trim((string) ($row['NEXT_ATTEMPT_AT'] ?? ''));

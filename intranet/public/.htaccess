@@ -22,8 +22,10 @@ RewriteRule ^notificacions/?$ index.php?vista=notificacions [END,QSA]
 # Subapartat dins de Developer; la ruta anterior continua com a àlies temporal.
 RewriteRule ^developer/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]
 RewriteRule ^superadministracio/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]
+RewriteRule ^gestio/devolucions/?$ gestio-devolucions.php [END,QSA]
 RewriteRule ^alumnes/mostrar-alumne/?$ alumnes-mostrar-alumne.php [END,QSA]
 RewriteRule ^alumnes/factura/?$ alumnes-factura.php [END,QSA]
+RewriteRule ^regals/gestio/?$ regals-gestio.php [END,QSA]
 RewriteRule ^alumnes/pagaments/?$ alumnes-pagaments.php [END,QSA]
 # Validar descomptes: ruta historica amb gateway autenticat a public/.
 RewriteRule ^alumnes/validar-descomptes/?$ alumnes-validar-descomptes.php [END,QSA]
@@ -32,5 +34,15 @@ RewriteRule ^alumnes/validar-descomptes-alternatiu/?$ alumnes-validar-descomptes
 RewriteRule ^dades/historic/validacio-descomptes/?$ dades-historic-validacio-descomptes.php [END,QSA]
 # UC-006/021: nested Facturacio URL, same authenticated fixed PHP gateway.
 RewriteRule ^facturacio/gestio-pagaments/anullar-enllac-pagament/?$ facturacio-sif-bloquejar-enllac.php [END,QSA]
+
+# Dades: conciliacio academica WEB / Moodle, nomes lectura.
+RewriteRule ^dades/nombre-alumnes/?$ dades-nombre-alumnes.php [END,QSA]
+# CUR-011: read-only duplicates, fixed authenticated public gateway.
+RewriteRule ^cursos/previ-inici-cursos/duplicats/?$ cursos-previ-inici-cursos-duplicats.php [END,QSA]
+
+# CUR-019: consulta i estat academic (DEV).
+RewriteRule ^cursos/fi-cursos/curs-superat-no-superat/?$ cursos-fi-cursos-curs-superat-no-superat.php [END,QSA]
+# CUR-026, fixed authenticated academic gateway.
+RewriteRule ^cursos/ultimes-tasques/fer-informes-educacio/?$ cursos-ultimes-tasques-fer-informes-educacio.php [END,QSA]
 # Manual invoice workspace: fixed protected gateway; fiscal issuance stays SIF-only.
 RewriteRule ^facturacio/factures/crear-factura-manual/?$ facturacio-crear-factura-manual.php [END,QSA]

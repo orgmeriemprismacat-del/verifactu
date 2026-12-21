@@ -24,4 +24,14 @@ de <strong>".$textPreu."</strong> escollint una de les opcions següents:</p>
 amb les instruccions per bescanviar-la.</p>";
 
 
+// En el nou circuit REGAL, les opcions reals es mostren al bloc de pagament.
+// La recepció de la comanda no inicia el termini de lliurament del regal.
+if (!empty($cardOnly)) {
+   $textPagament = "<p>Per tal de formalitzar-la, pots realitzar el pagament
+   de <strong>".$textPreu."</strong> escollint una de les opcions següents:</p>
+   [TEXT_MANERES_PAGAR]
+   <p>Un cop confirmat el pagament, en un termini màxim d’un dia laborable,
+   rebràs la teva targeta regal amb les instruccions per bescanviar-la.</p>";
+}
+
 ?>

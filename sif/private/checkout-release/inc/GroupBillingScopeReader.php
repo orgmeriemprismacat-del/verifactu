@@ -159,11 +159,10 @@ final class GroupBillingScopeReader
             $stmt->close();
         }
     }
-    public static function read(mysqli $db, int $idpag, string $amount): array
+    /** Read-only exact active-member totals, including a fully paid group. */
+    public static function readBalance(mysqli $db, int $idpag): array
     {
-        if ($idpag < 1 || !preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $amount)) {
-            throw new RuntimeException('GROUP_PAYMENT_INVALID');
-        }
+        if ($idpag < 1) throw new RuntimeException('GROUP_PAYMENT_INVALID');
         $stmt = $db->prepare(
             "SELECT ID, TIPUS_INSC, A_PAGAR, PAGAMENT
                FROM inscripcions
@@ -218,11 +217,25 @@ final class GroupBillingScopeReader
         } finally {
             $stmt->close(); // Also release the cursor on validation/SQL errors.
         }
-        if ($ids === [] || $totalCents <= 0 || $paidCents >= $totalCents) {
+        if ($ids === [] || $totalCents <= 0 || $paidCents > $totalCents) {
             throw new RuntimeException('GROUP_PAYMENT_SCOPE_NOT_AVAILABLE');
         }
+        $ordered = array_keys($ids);
+        sort($ordered, SORT_NUMERIC);
+        return ['ids' => $ordered, 'total' => self::money($totalCents),
+            'paid' => self::money($paidCents), 'pending' => self::money($totalCents - $paidCents)];
+    }
+
+    public static function read(mysqli $db, int $idpag, string $amount): array
+    {
+        if ($idpag < 1 || !preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $amount)) {
+            throw new RuntimeException('GROUP_PAYMENT_INVALID');
+        }
+        $balance = self::readBalance($db, $idpag);
+        $pendingCents = self::cents($balance['pending']);
+        if ($pendingCents <= 0) throw new RuntimeException('GROUP_PAYMENT_SCOPE_NOT_AVAILABLE');
         $amountCents = self::cents($amount);
-        if ($amountCents <= 0 || $amountCents > $totalCents - $paidCents) {
+        if ($amountCents <= 0 || $amountCents > $pendingCents) {
             throw new RuntimeException('GROUP_PAYMENT_AMOUNT_NOT_AVAILABLE');
         }
 
@@ -247,8 +260,7 @@ final class GroupBillingScopeReader
         } finally {
             $responsible->close();
         }
-        $ordered = array_keys($ids);
-        sort($ordered, SORT_NUMERIC);
+        $ordered = $balance['ids'];
         return [
             'group_scope' => [
                 'idpag' => $idpag,
@@ -266,7 +278,7 @@ final class GroupBillingScopeReader
                 'email' => (string) $email,
             ],
             'amount' => $amount,
-            'pending' => self::money($totalCents - $paidCents),
+            'pending' => $balance['pending'],
         ];
     }
 

@@ -1,0 +1,10 @@
+.student-count .student-count-filters {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.75rem}
+.student-count select {min-width:9rem;padding:.4rem;border:1px solid #bbb;border-radius:.25rem;background:#fff;color:#222}
+.student-count .student-count-results {margin-top:1rem}
+.student-count .student-count-results h2 {font-size:1.15rem;text-align:center;margin:1.25rem 0 .75rem}
+.student-count .student-count-results h3 {font-size:1rem;text-align:center;margin:1rem 0 .5rem}
+.student-count .student-count-table {overflow-x:auto}
+.student-count table td {overflow-wrap:anywhere}
+.student-count [role="alert"] {font-weight:600}
+
+.student-count select.element-cercat-marcat {border-bottom:2px solid var(--orangeText1,#d97706)}

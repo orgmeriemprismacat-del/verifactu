@@ -49,6 +49,9 @@ final class IntranetDevHome
 
     private static function link(array $a): ?string
     {
+        if ($a['URL'] === '/gestio/devolucions/') {
+            return getenv('INTRA_PENDING_REFUNDS_DEV') === '1' ? '/gestio/devolucions/' : null;
+        }
         if ($a['URL'] === '/home/') return self::BASE_PATH;
         if (IntranetAccessManagerRoute::isProtected((string)$a['URL'])) return IntranetAccessManagerRoute::CANONICAL;
         if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';
@@ -67,8 +70,12 @@ final class IntranetDevHome
                 ? '/notificacions/' : null;
         }
         // Existing apartats.URL; the endpoint still rechecks session and business roles.
+        if ($a['URL'] === '/cursos/previ-inici-cursos/duplicats/') return '/cursos/previ-inici-cursos/duplicats/';
         if ($a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';
         if ($a['URL'] === '/dades/historic/validacio-descomptes/') return '/dades/historic/validacio-descomptes/';
+        if ($a['URL'] === '/dades/nombre-alumnes/') return '/dades/nombre-alumnes/';
+        if ($a['URL'] === '/cursos/fi-cursos/curs-superat-no-superat/') return '/cursos/fi-cursos/curs-superat-no-superat/';
+        if ($a['URL'] === '/cursos/ultimes-tasques/fer-informes-educacio/') return '/cursos/ultimes-tasques/fer-informes-educacio/';
         if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
         return null;
     }
@@ -236,6 +243,15 @@ final class IntranetDevHome
                 }
             }
         }
+        // A visible leaf may need its Dades grouping label, never its permissions.
+        if (array_filter($sections, static fn(array $s): bool => $s['URL'] === '/dades/nombre-alumnes/')) {
+            $groups = self::rows($db, 'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE FROM apartats WHERE URL=?', 's', ['/dades/']);
+            if (count($groups) === 1 && !in_array((int)$groups[0]['ID'], array_map('intval', array_column($sections, 'ID')), true)
+                && array_filter($sections, static fn(array $s): bool => $s['URL'] === '/dades/nombre-alumnes/' && (int)$s['ID_NIVELL_PARE'] === (int)$groups[0]['ID'])) {
+                $groups[0]['structural_only'] = true;
+                $sections[] = $groups[0];
+            }
+        }
         $visibleIds = array_column($sections, 'ID');
         foreach ($sections as &$section) {
             // An authorized child must remain reachable even if its grouping
@@ -269,11 +285,15 @@ final class IntranetDevHome
             $route = $authorizedPage['route'] ?? null;
             $content = $authorizedPage['content'] ?? null;
             $pageTitles = [
+                '/cursos/ultimes-tasques/fer-informes-educacio/' => 'Fer informes Educació',
+                '/cursos/fi-cursos/curs-superat-no-superat/' => 'Curs superat / no superat',
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
+                '/cursos/previ-inici-cursos/duplicats/' => 'Duplicats',
                 '/facturacio/factures/crear-factura-manual/' => 'Crear factura manual',
                 '/alumnes/validar-descomptes/' => 'Validar descomptes',
                 '/alumnes/validar-descomptes-alternatiu/' => 'Validar descomptes · alternativa',
                 '/dades/historic/validacio-descomptes/' => 'Històric de validació de descomptes',
+                '/dades/nombre-alumnes/' => 'Nombre d’alumnes',
             ];
             $permissionRoute = $route === '/alumnes/validar-descomptes-alternatiu/'
                 ? '/alumnes/validar-descomptes/' : $route;

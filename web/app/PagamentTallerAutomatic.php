@@ -365,12 +365,19 @@ class PagamentTallerAutomatic {
         $connexio->desconectarBD();
       }
 
+      $freshProof = $GLOBALS['prisma_fresh_confirmation_proof'] ?? null;
+      $maskEmail = getenv('SIF_ENV') === 'development'
+          && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+          && getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') === '1'
+          && (!is_string($freshProof) || preg_match('/^[a-f0-9]{64}$/D', $freshProof) !== 1);
+      $correuVisible = $maskEmail ? 'l’adreça autoritzada'
+          : $this->obtenirCorreu()->obtenirText();
       $mostrar="<div class='d-flex flex-column'>";
       $mostrar .= "<div class='container'><div class='row'>";
       $mostrar .= "<h1 class='mb-4 w-100'>Confirmació de la inscripció</h1>";
       $mostrar .= "<p>La teva sol·licitud ha estat enviada. </p><p>Consulta la safata
                   d'entrada o el correu brossa (<em>spam</em>) de l'adreça
-                  <span class='font-weight-bold email'>".self::tallerEscape($this->obtenirCorreu()->obtenirText())."</span>
+                  <span class='font-weight-bold email'>".self::tallerEscape($correuVisible)."</span>
                   per comprovar que has rebut el missatge de confirmació de la inscripció.</p>";
       if ( ($this->validDesc == 1 && $faltaPagar > 0) || ($this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 0 ) ) {
         $mostrar .= "<p>L'import a pagar és de <span class='font-weight-bold'>".$preuAPagar."</span> euros.</p>";
@@ -430,18 +437,16 @@ class PagamentTallerAutomatic {
    private function __mostrarPagamentTargeta($tipus) {
       $aPagar = $this->obtenirPreuAPagar()->obtenirNumero();
       $preuPagat = $this->obtenirPreuPagat()->obtenirNumero();
+      $accessCode = getenv('SIF_ENV') === 'development'
+          && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+          && getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') === '1';
+      $freshProof = $tipus === 2 ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;
+      $freshAccess = $accessCode && is_string($freshProof)
+          && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1;
       if ( $this->validDesc == 1 ) {
       $mostrar = "<div class='form-dades'>";
-      if ($tipus==2) {
-         $mostrar .= "<p>Per tal de poder realitzar el <span class='font-weight-bold'>";
-         $mostrar .= "pagament amb targeta</span>, cal que tinguis activat el codi ";
-         $mostrar .= "de compra segura facilitat per la teva entitat bancària.</p>";
-      }
-      else {
+      if (!$accessCode && $tipus!=2) {
          $mostrar .= "<h3>Pagament amb targeta</h3>";
-         $mostrar .= "<p>Per tal de poder realitzar el pagament amb targeta, cal que ";
-         $mostrar .= "tinguis activat el <span class='font-weight-bold'>codi de compra segura</span> ";
-         $mostrar .= "facilitat per la teva entitat bancària.</p>";
       }
       $mostrar .= "<div class='d-flex flex-column algin-items-center justify-content-center'>";
       $mostrar .= "<form id='frm' name='frm' action='".PrismaPayUrls::url('/tallers/efectuarPagament/')."' method='post'>";
@@ -449,13 +454,25 @@ class PagamentTallerAutomatic {
       $mostrar .= "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
       $mostrar .= "<input type='hidden' id='codiCurs' name='codiCurs' value='".self::tallerEscape($this->obtenirCodi()->obtenirText())."'>";
       $mostrar .= "<input type='hidden' id='titol' name='titol' value=\"".self::tallerEscape($this->obtenirTitol()->obtenirText())."\">";
-      $mostrar .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".self::tallerEscape($this->obtenirDni()->obtenirText())."\">";
-      $mostrar .= "<input type='hidden' id='email' name='email' value='".self::tallerEscape($this->obtenirCorreu()->obtenirText())."'>";
+      if ($accessCode) {
+          require_once PrismaWebLayout::path('CourseCheckoutToken.php');
+          $checkout = CourseCheckoutToken::issue(
+              (int)$this->obtenirIdPag(), (int)$this->obtenirIdInsc()
+          );
+          $mostrar .= "<input type='hidden' name='checkout_token' id='checkout_token' value='"
+              . self::tallerEscape($checkout) . "'>";
+      } else {
+          $mostrar .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value='"
+              . self::tallerEscape($this->obtenirDni()->obtenirText()) . "'>";
+          $mostrar .= "<input type='hidden' id='email' name='email' value='"
+              . self::tallerEscape($this->obtenirCorreu()->obtenirText()) . "'>";
+      }
       if ($this->obtenirFraccionat())
          $mostrar .= "<input type='hidden' id='frac' name='frac' value='1'>";
       else
          $mostrar .= "<input type='hidden' id='frac' name='frac' value='0'>";
 
+      if (!$accessCode) {
       $mostrar .= "<div class='row d-flex flex-column'>";
       $mostrar .= "<div class='d-flex flex-column algin-items-center justify-content-center'>";
       $mostrar .= "<div class='col-12'>";
@@ -486,6 +503,7 @@ class PagamentTallerAutomatic {
       $mostrar .= "</div>";
       $mostrar .= "</div>";
 
+      } // Academic identity is resolved after verified code or fresh session.
       if ($this->obtenirFraccionat()) {
          $mostrar .= "<div class='d-flex flex-row algin-items-center justify-content-center'>";
          $mostrar .= "<div class='col-12'>";
@@ -509,6 +527,21 @@ class PagamentTallerAutomatic {
          $mostrar .= "<input type='hidden' id='importPagat' name='importPagat' value='".$preuPagat."'>";
       }
 
+      if ($accessCode && $freshAccess) {
+          $mostrar .= "<input type='hidden' name='fresh_authorization' id='prisma-fresh-confirmation-authorization' value='"
+              . self::tallerEscape($freshProof) . "'>";
+      } elseif ($accessCode) {
+          $mostrar .= "<section class='prisma-pay-otp' aria-label='Verificació de l accés'>"
+              . "<h3>Verificació de l'accés</h3>"
+              . "<p>Per continuar, sol·licita el codi d'accés al correu autoritzat per a la matrícula.</p>"
+              . "<button type='button' id='prisma-pay-request-code'>Sol·licita codi d'accés</button>"
+              . "<div id='prisma-pay-code-step' hidden>"
+              . "<label for='prisma-pay-code'>Codi de sis xifres</label>"
+              . "<input type='text' id='prisma-pay-code' maxlength='6' inputmode='numeric' autocomplete='one-time-code'>"
+              . "<button type='button' id='prisma-pay-verify-code'>Verifica el codi</button></div>"
+              . "<p id='prisma-pay-code-status' role='status'></p>"
+              . "<input type='hidden' id='prisma-pay-otp-verified' value='0'></section>";
+      }
       $mostrar .= "<div class='d-flex cnt_enviar_dades border-0 justify-content-center'>
                      <a id='form_enviar_dades' role='button' class='boto-blau text-center position-relative text-white border-0 border-radius-2 px-4 py-2 my-2'>";
       if ($tipus==2)
@@ -516,6 +549,11 @@ class PagamentTallerAutomatic {
       else
          $mostrar .= "Efectua el pagament";
       $mostrar .= "</a></div>";
+      if ($accessCode && !$freshAccess) {
+          $mostrar = str_replace("id='form_enviar_dades' role='button'",
+              "id='form_enviar_dades' role='button' aria-disabled='true' tabindex='-1' data-otp-locked='1'",
+              $mostrar);
+      }
 
       $mostrar .= "</form>";
       $mostrar .= "</div></div>";

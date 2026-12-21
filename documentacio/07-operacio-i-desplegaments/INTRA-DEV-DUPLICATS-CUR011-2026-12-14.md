@@ -1,0 +1,15 @@
+# CUR-011 · Recuperació de Duplicats a INTRA DEV
+
+Encàrrec explícit de Meriem (14/12/2026): «IMPORTA TOT LO NECESSARI EN EL MAIN ADAPTANT AL NOU ENTORN». Abast: recuperació selectiva de la consulta original a main, no canvis fiscals ni desplegament. Base revisada e087b897b329ecec5bf5c972782d4028f562fac5.
+
+## Procedència i decisions tècniques
+- Fonts: codi-drive/intranet-actual/cursos-previ-inici-cursos-duplicats.php, JS i CSS homònims i Intranet.php (mostrarPage, __mostrarPage_Cursos_PreviInici_Duplicats, cnsInscFaUnMes, buscarInscrDupl, buscarHaRealitzatCurs, buscarCursDeriva). Originals intactes.
+- Gateway fix i pàgina privada, ruta Apache explícita, IntranetPublicBoundary, sessió revalidada, READ de la ruta per LegacyInvoiceReadAuthorization; el shell autoritza la visibilitat i reutilitza la targeta 14 si la BD té la relació original. Cap ampliació de rols. Sense dispatcher genèric, sense AJAX. El JS original només carregava HTML i obria la fitxa; render servidor i enllaç HTML substitueixen aquestes funcions sense dependències noves. Consulta alumne manté el deep link històric i ACL pròpia; la seva UI completa és una dependència separada, no es recupera aquí.
+- ConnexioWeb SELECT-only, SIF_ENV development, web_dev. Consulta única amb EXISTS i pàgines de 50; conserva finestra de 30 dies, estats 0/1, exclusió REVISAT DUPLICAT (inclòs comportament històric NULL), prefix de DNI/usuari i prioritat realitzat/derivat/duplicat. Identitats buides no generen coincidència global; escapament literal de metacaràcters LIKE, ordre determinista amb ID, columnes Any/Mes/Curs corregides, motiu indicatiu i HTML escapat. DERIVA conserva la selecció d'una relació activa com el lector anterior; si n'hi ha diverses cal inventariar i acordar la política. Imports WEB informatius, cap autorització de pagament. Cap DML, AEAT, SIF, saldo, compensació, rectificativa o devolució.
+- Alternatives descartades: restaurar mostrarMain general, copiar dependències de producció, activar mutacions o importar una segona UI alumne. Decisions de negoci encara pendents: NULL, prefix/normalització, morositat, PACK/GRUP/REGAL/USOC, equivalències i marcatge revisat. No s'han aprovat canvis en aquests criteris.
+
+## Preflight manual de només lectura
+En intra_dev: comprovar fila única exacta apartats.URL='/cursos/previ-inici-cursos/duplicats/', ROLS_VISUALITZAR, ROLS_EDITAR, jerarquia i funcionalitats.ID_FUNCIO=14 amb ID_APARTAT_FUNCIO correcte. No crear ACL a cegues. En web_dev: verificar columnes i índexs d'inscripcions/informacio; EXPLAIN de CourseDuplicateReader::sql() amb OFFSET 0; comparar mostres amb consulta original i revisar duplicats de DERIVA. No executar migracions.
+
+## Validació
+Prova offline preparada: php intranet/tests/test-course-duplicates-no-db.php; lint PHP 8.5, prova de gateways, MySQL 8 amb dades sintètiques (30 dies, marcats, derivats, paginació, falsos positius), sessió/ACL i HTTP/FTP DEV pendents. No es declara cap PASS PHP/MySQL ni desplegament. Inventari CUR-011 actualitzat; #1575 continua seguiment.

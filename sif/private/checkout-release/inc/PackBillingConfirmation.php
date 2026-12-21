@@ -230,9 +230,17 @@ final class PackBillingConfirmation
 
     private static function identity(array $scope, string $token): string
     {
-        return hash('sha256', json_encode([
-            $token, $scope['pack_scope'],
-        ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        $identity = [$token, $scope['pack_scope']];
+        if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED')==='1'
+            && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED')==='1') {
+            $access=$GLOBALS['prisma_payment_verified_payer']['grouped_payment_access']??null;
+            if (!is_array($access)||($access['source']??null)!=='PACK'
+                || ($access['idpag']??null)!==($scope['pack_scope']['idpag']??null)
+                || !is_string($access['scope_sha256']??null))
+                throw new RuntimeException('GROUPED_BILLING_ACCESS_CHANGED');
+            $identity[]=$access['scope_sha256'];
+        }
+        return hash('sha256', json_encode($identity, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 
     private static function entryMatches(mixed $session, array $scope, string $token): bool

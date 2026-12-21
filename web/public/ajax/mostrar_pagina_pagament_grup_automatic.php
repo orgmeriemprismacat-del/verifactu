@@ -23,37 +23,46 @@ include PrismaWebLayout::path('PagamentGrupAutomatic.php');
 $groupPaymentStage = 'ACCESS_TOKEN';
 try {
 	$encr = PayBrowserAccess::token('mostrar_pagina_pagament_grup_automatic.php');
+	if (getenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED') === '1'
+		&& !str_starts_with($encr, GroupedPaymentAccessToken::PREFIX)
+		&& !str_starts_with($encr, GroupedPaymentAccessToken::NATIVE_PREFIX)) {
+		http_response_code(403);
+		exit('Cal recuperar l’accés des de l’enllaç original de pagament.');
+	}
 	$groupPaymentStage = 'WEB_DB_CONNECT';
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
-	$groupPaymentStage = 'ENCRYPTION_KEY_READ';
-
-	// Two simultaneous active key rows are a server-side ambiguity, not a
-	// customer token error. Read at most two and fail closed unless unique.
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2";
-	$stmt=$connexio->prepare($cnsParam);
-	if (!$stmt) {
-		throw new RuntimeException('GROUPED_PAYMENT_KEY_QUERY_UNAVAILABLE', 503);
-	}
-	$tipusParam = 'keyEncriptar';
-	$keyEncr = null;
-	if (!$stmt->bind_param("s", $tipusParam) || !$stmt->execute()
-		|| !$stmt->bind_result($keyEncr)) {
-		$connexio->closeStmt();
-		throw new RuntimeException('GROUPED_PAYMENT_KEY_QUERY_UNAVAILABLE', 503);
-	}
-	$keyFound = $stmt->fetch();
-	$secondKeyRow = $keyFound === true ? $stmt->fetch() : null;
-	$connexio->closeStmt();
-	// A missing, empty or ambiguous active key is a PAY service failure.
-	// mysqli_stmt::fetch() returns null only when there is no next row;
-	// false indicates an error and must not be accepted as unique.
-	if ($keyFound !== true || $secondKeyRow !== null
-		|| !is_string($keyEncr) || trim($keyEncr) === '') {
-		throw new RuntimeException('GROUPED_PAYMENT_KEY_UNAVAILABLE', 503);
-	}
+    $native = str_starts_with($encr, GroupedPaymentAccessToken::NATIVE_PREFIX);
+    if (!$native) {
+    	$groupPaymentStage = 'ENCRYPTION_KEY_READ';
+    
+    	// Two simultaneous active key rows are a server-side ambiguity, not a
+    	// customer token error. Read at most two and fail closed unless unique.
+    	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+    					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2";
+    	$stmt=$connexio->prepare($cnsParam);
+    	if (!$stmt) {
+    		throw new RuntimeException('GROUPED_PAYMENT_KEY_QUERY_UNAVAILABLE', 503);
+    	}
+    	$tipusParam = 'keyEncriptar';
+    	$keyEncr = null;
+    	if (!$stmt->bind_param("s", $tipusParam) || !$stmt->execute()
+    		|| !$stmt->bind_result($keyEncr)) {
+    		$connexio->closeStmt();
+    		throw new RuntimeException('GROUPED_PAYMENT_KEY_QUERY_UNAVAILABLE', 503);
+    	}
+    	$keyFound = $stmt->fetch();
+    	$secondKeyRow = $keyFound === true ? $stmt->fetch() : null;
+    	$connexio->closeStmt();
+    	// A missing, empty or ambiguous active key is a PAY service failure.
+    	// mysqli_stmt::fetch() returns null only when there is no next row;
+    	// false indicates an error and must not be accepted as unique.
+    	if ($keyFound !== true || $secondKeyRow !== null
+    		|| !is_string($keyEncr) || trim($keyEncr) === '') {
+    		throw new RuntimeException('GROUPED_PAYMENT_KEY_UNAVAILABLE', 503);
+    	}
+    }
 
 	$mostrar = '';
 	$groupPaymentStage = 'TOKEN_DECODE';
@@ -63,7 +72,20 @@ try {
 		// gp2 covers IV, ciphertext and expiry before decrypting. The
 		// historical V1 link stays readable while the opt-in cutover is OFF.
 		// After cutover, V1 requires an explicit token SHA-256 allowlist + end date.
-		if (str_starts_with($encr, GroupedPaymentAccessToken::PREFIX)) {
+		if ($native) {
+            $claims = GroupedPaymentAccessToken::decodeNative($encr);
+            $original_idInsc = $claims['idpag'];
+            $expected = $claims['source'] === 'PACK' ? 'P' : 'G';
+            // All IDPAG members must have the authenticated product type.
+            $scope = $connexio->prepare('SELECT DISTINCT TIPUS_INSC FROM inscripcions WHERE IDPAG=? LIMIT 2');
+            if (!$scope || !$scope->bind_param('i', $original_idInsc) || !$scope->execute()
+                || !$scope->store_result() || $scope->num_rows !== 1
+                || !$scope->bind_result($actualType) || $scope->fetch() !== true || $actualType !== $expected) {
+                if ($scope) $scope->close();
+                throw new RuntimeException('GROUPED_NATIVE_INVITATION_SCOPE_CHANGED', 403);
+            }
+            $scope->close();
+        } elseif (str_starts_with($encr, GroupedPaymentAccessToken::PREFIX)) {
 			$original_idInsc = GroupedPaymentAccessToken::decode($encr, (string) $keyEncr);
 		} else {
 			if (GroupedPaymentTokenPolicy::cutoverEnabled()

@@ -134,30 +134,6 @@ final class GroupedPaymentAccessOtpService
         );
         $this->diagnosticStage = 'SMTP_TRANSPORT';
         $transport = new NotificationPhpMailerTransport($smtp);
-        $this->diagnosticStage = 'SESSION';
-        self::openSession();
-        $current = $_SESSION[self::SESSION_KEY] ?? [];
-        if (!is_array($current) || !isset($current['binding'])
-            || !is_string($current['binding'])) {
-            $current = ['binding' => bin2hex(random_bytes(32))];
-        }
-        // An already verified session does not need to send another code.
-        if ($this->grantMatches($current, $claims, $contact)) {
-            session_write_close();
-            return ['ok' => true, 'already_verified' => true];
-        }
-        $binding = $current['binding'];
-        $bindingHash = hash('sha256', $binding);
-        $uuid = self::uuid();
-        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $otpHash = hash_hmac('sha256', $uuid . '|' . $otp,
-            (string) getenv('SIF_PAYMENT_ACCESS_OTP_SECRET'));
-        $_SESSION[self::SESSION_KEY] = [
-            'binding' => $binding, 'challenge' => $uuid,
-            'idpag' => $claims['idpag'], 'id_insc' => $claims['id_insc'],
-            'source' => $claims['source'], 'scope_hash' => $claims['scope_hash'],
-        ];
-        session_write_close();
         $this->diagnosticStage = 'RATE_AND_CHALLENGE';
         // Serialize one request per enrollment, including retries from multiple browsers.
         $lockName = 'prisma:payment-otp:' . $claims['source'] . ':' . $claims['idpag'];
@@ -167,6 +143,31 @@ final class GroupedPaymentAccessOtpService
             throw new \RuntimeException('PAYMENT_OTP_BUSY', 429);
         }
         try {
+            $fresh = $this->contact($claims);
+            if ($fresh['id_insc'] !== $contact['id_insc']
+                || $fresh['uuid'] !== $contact['uuid']
+                || !hash_equals($fresh['email_hash'], $contact['email_hash'])
+                || !hash_equals($fresh['scope_hash'], $contact['scope_hash'])) {
+                throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED', 403);
+            }
+            $this->diagnosticStage = 'SESSION';
+            self::openSession();
+            $current = $_SESSION[self::SESSION_KEY] ?? [];
+            if (!is_array($current) || !isset($current['binding'])
+                || !is_string($current['binding'])) {
+                $current = ['binding' => bin2hex(random_bytes(32))];
+            }
+            // An already verified session does not need to send another code.
+            if ($this->grantMatches($current, $claims, $contact)) {
+                session_write_close();
+                return ['ok' => true, 'already_verified' => true];
+            }
+            $binding = $current['binding'];
+            $bindingHash = hash('sha256', $binding);
+            $uuid = self::uuid();
+            $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            $otpHash = hash_hmac('sha256', $uuid . '|' . $otp,
+                (string) getenv('SIF_PAYMENT_ACCESS_OTP_SECRET'));
             $now = time();
             $this->sif->beginTransaction();
             try {
@@ -204,12 +205,21 @@ final class GroupedPaymentAccessOtpService
                 self::record($this->sif, 'OTP_REQUESTED', $claims, $contact['uuid'] ?: null,
                     $uuid, $contact['email_hash'], 'BROWSER');
                 $this->sif->commit();
+                $_SESSION[self::SESSION_KEY] = [
+                    'binding' => $binding, 'challenge' => $uuid,
+                    'idpag' => $claims['idpag'], 'id_insc' => $claims['id_insc'],
+                    'source' => $claims['source'], 'scope_hash' => $claims['scope_hash'],
+                ];
             } catch (\Throwable $error) {
                 if ($this->sif->inTransaction()) $this->sif->rollBack();
                 throw $error;
             }
         } finally {
-            $this->sif->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+            try {
+                if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+            } finally {
+                $this->sif->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+            }
         }
         // A contact can be revoked between queueing and SMTP. A revoked or
         // superseded challenge must not be sent even when PHP still holds its code.
@@ -231,10 +241,17 @@ final class GroupedPaymentAccessOtpService
             // Store the real SMTP destination separately from the intended
             // authorized contact. DEV must never silently appear delivered to
             // the real student's/centre's mailbox.
-            $this->sif->prepare(
+            $snapshot = $this->sif->prepare(
                 "UPDATE payment_access_challenge SET SMTP_DESTINATION_EMAIL=?
                  WHERE UUID_CHALLENGE=? AND STATUS='SENDING'"
-            )->execute([$actualDestination, $uuid]);
+            );
+            $snapshot->execute([$actualDestination, $uuid]);
+            $fresh = $this->contact($claims);
+            if ($snapshot->rowCount() !== 1 || $fresh['uuid'] !== $contact['uuid']
+                || !hash_equals($fresh['email_hash'], $contact['email_hash'])
+                || !hash_equals($fresh['scope_hash'], $contact['scope_hash'])) {
+                throw new \RuntimeException('PAYMENT_OTP_CHALLENGE_REVOKED', 409);
+            }
             $this->diagnosticStage = 'SMTP_SEND';
             $ref = $transport->send([
                 'to' => $contact['email'], 'to_name' => $contact['name'],
@@ -247,14 +264,27 @@ final class GroupedPaymentAccessOtpService
                 'attachments' => [], 'archive_payment_copy' => false,
             ], 'PAYMENT-OTP|' . $uuid);
             $this->diagnosticStage = 'SMTP_EVIDENCE';
-            $this->sif->prepare(
+            $this->sif->beginTransaction();
+            $accepted = $this->sif->prepare(
                 "UPDATE payment_access_challenge
                  SET STATUS='SENT', SMTP_ACCEPTED_AT=?, PROVIDER_REF=?
                  WHERE UUID_CHALLENGE=? AND STATUS='SENDING'"
-            )->execute([self::timestamp(time()), $ref, $uuid]);
+            );
+            $accepted->execute([self::timestamp(time()), $ref, $uuid]);
+            if ($accepted->rowCount() !== 1) throw new \RuntimeException('PAYMENT_OTP_CHALLENGE_REVOKED', 409);
             self::record($this->sif, 'OTP_SMTP_ACCEPTED', $claims,
                 $contact['uuid'] ?: null, $uuid, $contact['email_hash'], 'SMTP');
+            $this->sif->commit();
         } catch (\Throwable $error) {
+            if ($this->sif->inTransaction()) $this->sif->rollBack();
+            if ($this->diagnosticStage === 'SMTP_SNAPSHOT') {
+                $this->sif->prepare(
+                    "UPDATE payment_access_challenge SET STATUS='INVALIDATED', INVALIDATED_AT=?
+                     WHERE UUID_CHALLENGE=? AND STATUS='SENDING'"
+                )->execute([self::timestamp(time()), $uuid]);
+                throw $error;
+            }
+            if ($error instanceof \RuntimeException && $error->getMessage() === 'PAYMENT_OTP_CHALLENGE_REVOKED') throw $error;
             // Unknown SMTP acceptance is NOT proof of delivery, nor a safe replay.
             $uncertain = $this->sif->prepare(
                 "UPDATE payment_access_challenge SET STATUS='UNCERTAIN',
@@ -282,103 +312,117 @@ final class GroupedPaymentAccessOtpService
         if (!preg_match('/^[0-9]{6}$/D', $code)) {
             throw new \RuntimeException('PAYMENT_OTP_CODE_INVALID', 422);
         }
-        self::openSession();
-        $current = $_SESSION[self::SESSION_KEY] ?? null;
-        if (!is_array($current) || !is_string($current['binding'] ?? null)
-            || !is_string($current['challenge'] ?? null)
-            || ($current['idpag'] ?? null) !== $claims['idpag']
-            || ($current['id_insc'] ?? null) !== $claims['id_insc']
-            || ($current['source'] ?? null) !== $claims['source']
-            || ($current['scope_hash'] ?? null) !== $claims['scope_hash']) {
-            session_write_close();
-            throw new \RuntimeException('PAYMENT_OTP_SESSION_REQUIRED', 403);
-        }
-        $bindingHash = hash('sha256', $current['binding']);
-        $this->sif->beginTransaction();
+        $lockName = 'prisma:payment-otp:' . $claims['source'] . ':' . $claims['idpag'];
+        $lock = $this->sif->prepare('SELECT GET_LOCK(?, 3)');
+        $lock->execute([$lockName]);
+        if ((int) $lock->fetchColumn() !== 1) throw new \RuntimeException('PAYMENT_OTP_BUSY', 429);
         try {
-            $statement = $this->sif->prepare(
-                'SELECT * FROM payment_access_challenge WHERE UUID_CHALLENGE = ? FOR UPDATE'
-            );
-            $statement->execute([$current['challenge']]);
-            $row = $statement->fetch(PDO::FETCH_ASSOC);
-            $validScope = is_array($row) && $row['STATUS'] === 'SENT'
-                && (string) $row['SESSION_BINDING_HASH'] === $bindingHash
-                && (int) $row['IDPAG'] === $claims['idpag']
-                && (int) $row['ID_INSC'] === $claims['id_insc']
-                && (string) $row['SOURCE_TYPE'] === $claims['source']
-                && is_string($row['SCOPE_SHA256'] ?? null)
-                && hash_equals($row['SCOPE_SHA256'], $claims['scope_hash']);
-            if (!$validScope || (int) $row['FAILED_ATTEMPTS'] >= 5) {
-                throw new \RuntimeException('PAYMENT_OTP_CODE_EXPIRED', 403);
-            }
-            if (strtotime((string) $row['EXPIRES_AT'] . ' UTC') <= time()) {
-                // One expiry event for this scoped challenge; deny all future uses.
-                $this->sif->prepare(
-                    "UPDATE payment_access_challenge SET STATUS='INVALIDATED',
-                     INVALIDATED_AT=? WHERE UUID_CHALLENGE=? AND STATUS='SENT'"
-                )->execute([self::timestamp(time()), $row['UUID_CHALLENGE']]);
-                self::record($this->sif, 'OTP_CODE_EXPIRED', $claims,
-                    $row['UUID_AUTHORIZATION'], (string) $row['UUID_CHALLENGE'],
-                    (string) $row['RECIPIENT_SHA256'], 'BROWSER');
-                $this->sif->commit();
+            self::openSession();
+            $current = $_SESSION[self::SESSION_KEY] ?? null;
+            if (!is_array($current) || !is_string($current['binding'] ?? null)
+                || !is_string($current['challenge'] ?? null)
+                || ($current['idpag'] ?? null) !== $claims['idpag']
+                || ($current['id_insc'] ?? null) !== $claims['id_insc']
+                || ($current['source'] ?? null) !== $claims['source']
+                || ($current['scope_hash'] ?? null) !== $claims['scope_hash']) {
                 session_write_close();
-                throw new \RuntimeException('PAYMENT_OTP_CODE_EXPIRED', 403);
+                throw new \RuntimeException('PAYMENT_OTP_SESSION_REQUIRED', 403);
             }
-            $fresh = $this->contact($claims);
-            if ($fresh['id_insc'] !== $claims['id_insc']
-                || !hash_equals($fresh['scope_hash'], $claims['scope_hash'])
-                || (string) ($row['UUID_AUTHORIZATION'] ?? '') !== $fresh['uuid']
-                || (string) $row['RECIPIENT_SHA256'] !== $fresh['email_hash']) {
-                throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED', 403);
-            }
-            $expected = hash_hmac('sha256', $row['UUID_CHALLENGE'] . '|' . $code,
-                (string) getenv('SIF_PAYMENT_ACCESS_OTP_SECRET'));
-            if (!hash_equals((string) $row['OTP_HASH'], $expected)) {
-                $failures = (int) $row['FAILED_ATTEMPTS'] + 1;
-                $this->sif->prepare(
-                    "UPDATE payment_access_challenge SET FAILED_ATTEMPTS=?,
-                     STATUS=CASE WHEN ? >= 5 THEN 'INVALIDATED' ELSE STATUS END,
-                     INVALIDATED_AT=CASE WHEN ? >= 5 THEN ? ELSE NULL END
-                     WHERE UUID_CHALLENGE=?"
-                )->execute([$failures, $failures, $failures,
-                    self::timestamp(time()), $row['UUID_CHALLENGE']]);
-                // Audit in the same transaction as the failed-attempt counter.
-                self::record($this->sif, 'OTP_CODE_REJECTED', $claims,
-                    $contact['uuid'] ?: null, (string) $row['UUID_CHALLENGE'],
-                    $contact['email_hash'], 'BROWSER');
-                if ($failures >= 5) {
-                    self::record($this->sif, 'OTP_ATTEMPTS_EXHAUSTED', $claims,
+            $bindingHash = hash('sha256', $current['binding']);
+            $this->sif->beginTransaction();
+            try {
+                $statement = $this->sif->prepare(
+                    'SELECT * FROM payment_access_challenge WHERE UUID_CHALLENGE = ? FOR UPDATE'
+                );
+                $statement->execute([$current['challenge']]);
+                $row = $statement->fetch(PDO::FETCH_ASSOC);
+                $validScope = is_array($row) && $row['STATUS'] === 'SENT'
+                    && (string) $row['SESSION_BINDING_HASH'] === $bindingHash
+                    && (int) $row['IDPAG'] === $claims['idpag']
+                    && (int) $row['ID_INSC'] === $claims['id_insc']
+                    && (string) $row['SOURCE_TYPE'] === $claims['source']
+                    && is_string($row['SCOPE_SHA256'] ?? null)
+                    && hash_equals($row['SCOPE_SHA256'], $claims['scope_hash']);
+                if (!$validScope || (int) $row['FAILED_ATTEMPTS'] >= 5) {
+                    throw new \RuntimeException('PAYMENT_OTP_CODE_EXPIRED', 403);
+                }
+                if (strtotime((string) $row['EXPIRES_AT'] . ' UTC') <= time()) {
+                    // One expiry event for this scoped challenge; deny all future uses.
+                    $this->sif->prepare(
+                        "UPDATE payment_access_challenge SET STATUS='INVALIDATED',
+                         INVALIDATED_AT=? WHERE UUID_CHALLENGE=? AND STATUS='SENT'"
+                    )->execute([self::timestamp(time()), $row['UUID_CHALLENGE']]);
+                    self::record($this->sif, 'OTP_CODE_EXPIRED', $claims,
+                        $row['UUID_AUTHORIZATION'], (string) $row['UUID_CHALLENGE'],
+                        (string) $row['RECIPIENT_SHA256'], 'BROWSER');
+                    $this->sif->commit();
+                    session_write_close();
+                    throw new \RuntimeException('PAYMENT_OTP_CODE_EXPIRED', 403);
+                }
+                $fresh = $this->contact($claims);
+                if ($fresh['id_insc'] !== $claims['id_insc']
+                    || !hash_equals($fresh['scope_hash'], $claims['scope_hash'])
+                    || (string) ($row['UUID_AUTHORIZATION'] ?? '') !== $fresh['uuid']
+                    || (string) $row['RECIPIENT_SHA256'] !== $fresh['email_hash']) {
+                    throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED', 403);
+                }
+                $expected = hash_hmac('sha256', $row['UUID_CHALLENGE'] . '|' . $code,
+                    (string) getenv('SIF_PAYMENT_ACCESS_OTP_SECRET'));
+                if (!hash_equals((string) $row['OTP_HASH'], $expected)) {
+                    $failures = (int) $row['FAILED_ATTEMPTS'] + 1;
+                    $this->sif->prepare(
+                        "UPDATE payment_access_challenge SET FAILED_ATTEMPTS=?,
+                         STATUS=CASE WHEN ? >= 5 THEN 'INVALIDATED' ELSE STATUS END,
+                         INVALIDATED_AT=CASE WHEN ? >= 5 THEN ? ELSE NULL END
+                         WHERE UUID_CHALLENGE=?"
+                    )->execute([$failures, $failures, $failures,
+                        self::timestamp(time()), $row['UUID_CHALLENGE']]);
+                    // Audit in the same transaction as the failed-attempt counter.
+                    self::record($this->sif, 'OTP_CODE_REJECTED', $claims,
                         $contact['uuid'] ?: null, (string) $row['UUID_CHALLENGE'],
                         $contact['email_hash'], 'BROWSER');
+                    if ($failures >= 5) {
+                        self::record($this->sif, 'OTP_ATTEMPTS_EXHAUSTED', $claims,
+                            $contact['uuid'] ?: null, (string) $row['UUID_CHALLENGE'],
+                            $contact['email_hash'], 'BROWSER');
+                    }
+                    $this->sif->commit();
+                    session_write_close();
+                    throw new \RuntimeException('PAYMENT_OTP_CODE_INVALID', 422);
                 }
+                $this->sif->prepare(
+                    "UPDATE payment_access_challenge SET STATUS='VERIFIED', VERIFIED_AT=?
+                     WHERE UUID_CHALLENGE=? AND STATUS='SENT'"
+                )->execute([self::timestamp(time()), $row['UUID_CHALLENGE']]);
+                self::record($this->sif, 'OTP_VERIFIED', $claims,
+                    $contact['uuid'] ?: null, (string) $row['UUID_CHALLENGE'],
+                    $contact['email_hash'], 'BROWSER');
                 $this->sif->commit();
+                if (!session_regenerate_id(true)) {
+                    throw new \RuntimeException('PAYMENT_OTP_SESSION_UNAVAILABLE', 503);
+                }
+                $_SESSION[self::SESSION_KEY] = [
+                    'binding' => $current['binding'],
+                    'idpag' => $claims['idpag'],
+                    'id_insc' => $claims['id_insc'],
+                    'source' => $claims['source'], 'scope_hash' => $claims['scope_hash'],
+                    'contact_uuid' => $fresh['uuid'],
+                    'email_hash' => $fresh['email_hash'],
+                    'verified_until' => min(time() + self::GRANT_TTL, $claims['expires_at']),
+                ];
                 session_write_close();
-                throw new \RuntimeException('PAYMENT_OTP_CODE_INVALID', 422);
+                return ['ok' => true, 'verified' => true];
+            } catch (\Throwable $error) {
+                if ($this->sif->inTransaction()) $this->sif->rollBack();
+                if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+                throw $error;
             }
-            $this->sif->prepare(
-                "UPDATE payment_access_challenge SET STATUS='VERIFIED', VERIFIED_AT=?
-                 WHERE UUID_CHALLENGE=? AND STATUS='SENT'"
-            )->execute([self::timestamp(time()), $row['UUID_CHALLENGE']]);
-            self::record($this->sif, 'OTP_VERIFIED', $claims,
-                $contact['uuid'] ?: null, (string) $row['UUID_CHALLENGE'],
-                $contact['email_hash'], 'BROWSER');
-            $this->sif->commit();
-            session_regenerate_id(true);
-            $_SESSION[self::SESSION_KEY] = [
-                'binding' => $current['binding'],
-                'idpag' => $claims['idpag'],
-                'id_insc' => $claims['id_insc'],
-                'source' => $claims['source'], 'scope_hash' => $claims['scope_hash'],
-                'contact_uuid' => $fresh['uuid'],
-                'email_hash' => $fresh['email_hash'],
-                'verified_until' => min(time() + self::GRANT_TTL, $claims['expires_at']),
-            ];
-            session_write_close();
-            return ['ok' => true, 'verified' => true];
-        } catch (\Throwable $error) {
-            if ($this->sif->inTransaction()) $this->sif->rollBack();
-            if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
-            throw $error;
+        } finally {
+            try {
+                if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+            } finally {
+                $this->sif->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+            }
         }
     }
 
@@ -415,7 +459,60 @@ final class GroupedPaymentAccessOtpService
             'email' => $contact['email'], 'kind' => $contact['kind'],
             'source_type' => $claims['source'], 'idpag' => $claims['idpag'],
             'source' => 'PAY_ACCESS_EMAIL_VERIFIED',
+            'grouped_payment_access' => self::checkoutProof($claims['source'], $claims['idpag'], $contact,
+                min($state['verified_until'], $claims['expires_at'])),
         ];
+    }
+
+    /** Proof is produced by PAY, never by browser POST. */
+    public static function checkoutProof(string $source, int $idpag, array $contact, int $until): array
+    {
+        return ['source'=>$source,'idpag'=>$idpag,'version'=>$contact['version'],
+            'scope_sha256'=>$contact['scope_hash'],'verified_until'=>$until];
+    }
+
+    /** Serialize with revocation and retain existing UC130 admission ordering. */
+    public static function withCheckoutProof(PDO $sif, PDO $web, string $source, int $idpag,
+        mixed $proof, callable $operation): mixed
+    {
+        if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED')!=='1') return $operation();
+        if (!self::enabled()) throw SifException::unavailable('Grouped payment access is unavailable');
+        if (!is_array($proof) || count($proof)!==5 || ($proof['source']??null)!==$source
+            || ($proof['idpag']??null)!==$idpag || !is_int($proof['version']??null) || $proof['version']<0
+            || !is_string($proof['scope_sha256']??null) || !preg_match('/^[a-f0-9]{64}$/D',$proof['scope_sha256'])
+            || !is_int($proof['verified_until']??null) || $proof['verified_until']<=time()
+            || $proof['verified_until']>time()+1800) {
+            throw SifException::conflict('Grouped payment access verification is stale');
+        }
+        // Assert environment/database before taking the payment lock.
+        $service = new self($sif,$web,[]);
+        if (getenv('SIF_ENV')==='development'
+            && ($sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+              || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'))
+            throw SifException::unavailable('Grouped payment access database mismatch');
+        $admission = null;
+        if (getenv('SIF_ENV')==='development' && getenv('PRISMA_UC130_ENABLED')==='1') {
+            $name='uc130:admission:'.substr(hash('sha256','sif_dev'),0,32);
+            $q=$sif->prepare('SELECT GET_LOCK(?,3)');
+            if (!$q->execute([$name]) || (int)$q->fetchColumn()!==1)
+                throw SifException::conflict('Grouped payment access scope is busy');
+            $admission=$name; $q->closeCursor();
+        }
+        try {
+            return GroupedPaymentInvitationPolicy::withLock($sif,$source,$idpag,
+                static function () use ($service,$source,$idpag,$proof,$operation) {
+                    $contact=$service->contact(['source'=>$source,'idpag'=>$idpag,'version'=>$proof['version']]);
+                    if (!hash_equals($contact['scope_hash'],$proof['scope_sha256'])
+                        || $proof['verified_until']<=time())
+                        throw SifException::conflict('Grouped payment access verification is stale');
+                    return $operation();
+                });
+        } finally {
+            if ($admission!==null) {
+                try { $sif->prepare('SELECT RELEASE_LOCK(?)')->execute([$admission]); }
+                catch (\Throwable) { error_log('Grouped access admission cleanup unavailable'); }
+            }
+        }
     }
 
     public function status(string $token): array

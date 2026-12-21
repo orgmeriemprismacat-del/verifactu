@@ -15,12 +15,16 @@ Llegir `README.md`, `documentacio/README.md` i el README de l'aplicació afectad
 Aquestes regles recullen la decisió de carpetes de GitHub i la instrucció explícita
 de la responsable en aquesta tasca (11/10/2026).
 
+## Seguiment obligatori de funcionalitats de la intranet (27/11/2026)
+
+Consultar [l'inventari viu de la intranet de gestió](00-control/03-inventaris/inventari-funcional-intranet.md) abans de treballar en qualsevol funcionalitat original o nova d'INTRANET, també si la PR és d'un altre canal però l'afecta. Identificar els IDs estables i **actualitzar les files afectades a la mateixa PR** amb estat de desenvolupament, codi/PR/issue, ruta/ACL/gates, evidència i següent pas; si no hi ha impacte funcional, justificar-ho a la descripció. Mantenir separats QA i DEV/PRE/PROD; mai inferir validació de presència a main, proves simulades o merge. Si QA o desplegament es comproven després, actualitzar amb PR documental i evidència. No retirar gates ni modificar funcionalitats originals per fer quadrar l'inventari. [Decisió DEC-INTRA-INVENTARI-2026-11-27-01](00-control/01-governanca/DEC-INTRA-INVENTARI-2026-11-27-01.md).
+
 ## Codi
 
 - WEB: `web/`.
 - PAY i nucli fiscal: `sif/`; conservar-ne l'estructura i les fronteres existents.
 - **Mirall privat PAY-DEV del retorn CURS:** quan es modifica `web/public/resposta{Ok,Ko}PagamentAutomatic.php`, `web/public/js1619773569/pay-course-return.js` o els CSS de retorn, actualitzar també les cinc còpies sota `sif/private/checkout-release/` i els cinc SHA-256 corresponents de `sif/private/checkout-release/release-manifest.json`. Comprovar-ho amb `node sif/tests/pay-course-return-private-mirror-no-db.cjs` abans de proposar la fusió. [Causa i rutes FTP](documentacio/07-operacio-i-desplegaments/PAY-DEV-RETORN-CURS-COPIA-PRIVADA-2026-11-13.md).
-- Intranet de gestió: `intranet/`.
+- Intranet de gestió: `intranet/` és el destí de tota la intranet principal amb VeriFactu integrat, inclòs el codi conservat sense canvis; vegeu [DEC-INTRANET-CODI-COMPLET-2026-10-14-01](00-control/01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md). La completitud i el desplegament s'acrediten per separat.
 - Portal tutor/col·laborador: `intranet-tutor/`.
 - Portal alumne: `intranet-alumne/`.
 - `original/` és immutable; `codi-drive/` és referència de comparació. No aplicar-hi
