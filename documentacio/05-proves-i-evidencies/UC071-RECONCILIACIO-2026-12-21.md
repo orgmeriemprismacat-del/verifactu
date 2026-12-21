@@ -225,3 +225,38 @@ PHP CLI absent: prova PHP NV. Regressió Node de 294 assercions PASS (85 +
 cron ni executat contra una BD real. Continuen pendents els emissors
 independents reals, la cobertura de tots els canals, les despeses unpaid
 sense contracte fiscal d'emissió i els supòsits fiscals multifactura.
+
+### Prova interna de comunicació unpaid i dades originals de notificació
+
+**IMPLEMENTAT candidat:** `intranet/scripts/course-change-preparation-evidence.php`
+afegeix `notice-context ID KEY ACTOR` (digest de les dades originals quan
+l'origen encara és actiu), `unpaid-context ID KEY ACTOR` (context real
+després de l'ACK WEB/Moodle), `generate-unpaid ID KEY ACTOR` i
+`generate-unpaid-pending LIMIT [AFTER]`. El worker privat INTRA usa la
+connexió WEB DEV original, transacció de lectura coherent i mutex de
+comanda; no retorna noms, DNI, correus ni notes, sinó exclusivament la
+prova exacta, IDs interns i digest de destinataris i dades de plantilla.
+Reutilitza el validador real del checkpoint unpaid i NoticeData, sense
+fabricar una aprovació provisional per poder llegir les dades. El
+terminal segueix exigint la mateixa prova signada i context de lliurament.
+
+El productor privat de l'entorn
+`intranet/private/course-change-unpaid-notice-producer.php` ha de
+retornar json/signature de l'autoritat independent, després de verificar
+també el circuit SIF (absència de cobraments, devolucions i abast fiscal).
+El worker comprova la signatura, l'abast i la prova de destinataris;
+recaptura la petició sota el mateix mutex abans de publicar amb el
+publisher immutable existent. No s'instal·la cap clau o worker real.
+Un destí ja cobrat no es converteix en nou candidat zero-paid: conservar
+la prova de l'operació original i el mecanisme de recuperació terminal.
+No es relaxen les verificacions SIF del terminal ni es crea PAY o correu
+a partir d'una captura. Es mantenen plantilla i selecció enviar/no enviar.
+
+Prova PHP ampliada de canvi d'abast (imports, IDPAG, destinataris,
+actor, canvi d'edició, destí, fiscalitat o pagament no autoritzats).
+PHP NV; regressió Node PASS 294 i sintaxi JS PASS. Aquesta connexió
+resol la generació de context i publicació automàtica de proves per
+a unpaid sense despeses; no substitueix els signants o guards reals.
+Les despeses unpaid amb nova factura i amb/sense rectificació es mantenen
+pendents de la connexió fiscal/col·lecció, tal com consta a la ratificació
+de la decisió de despeses del 21/12.

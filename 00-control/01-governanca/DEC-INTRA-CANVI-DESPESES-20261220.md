@@ -80,3 +80,21 @@ Per a l'àmbit notificat de substitució d'una única factura F1/A, el permís s
 - Execució unpaid sense diners ni despeses: el tipus 4 amb exempció justificada a 0 € passa pel mateix propietari que els tipus 0–3; el guard torna a recalcular la tarifa i les despeses des del contracte immutable, i no permet eliminar despeses acumulades. Empremta de la sol·licitud vinculada a l'exempció; qualsevol fee positiu continua REVIEW. No és una nova regla de fiscalitat.
 - Una matrícula marcada FRACCIONAT=1, però sense FRACCIO efectiva ni data o rebut, pot seguir el camí unpaid amb les verificacions SIF i WEB originals. El propietari verifica el valor brut FRACCIO buit/0 sota lock (no el text de la previsualització), conserva l'històric a l'origen, i prova destí amb FRACCIO=0, FRACCIONAT=0, PAGAMENT=0. Segueix la regla existent de no copiar l'històric al destí ni convertir un pla en pagament; no autoritza una nova política de calendari de fraccions. La nova obligació roman íntegrament pendent. Historial no buit/ambigu, factura emesa o cobrament acreditat continuen excloses d'aquest camí.
 - Candidata DEV #2205: 294 assercions Node de càlcul/previsualització PASS; proves PHP no-DB de tipus 4, justificació, fracció buida, rejects i paritat de distribució afegides, no executades (PHP CLI absent). Guard privat all-channel continua obligatori. NO GO; no merge, flags, migracions, desplegament ni efecte real. No dona per implementada l'emissió d'una inscripció impagada amb recàrrec positiu, ni factures múltiples.
+
+### Ratificació de la regla de factures · 21/12/2026
+
+Meriem ratifica l'acord existent: «HAbiem dit de sembre fer la factura
+rectficativa i una de nova amb l'import de despes de gestio.» Es manté,
+quan hi ha factura anterior que cal substituir per un canvi amb despeses,
+la rectificativa de l'original i la nova factura amb el curs i les
+despeses acumulades separats. Els diners acreditats segueixen la regla
+curs primer; al destí queda pendent el que falti incloses les despeses.
+No es produeix una rectificativa de cap document inexistent: quan no hi ha
+factura d'origen, cal connectar la nova factura desglossada pel circuit
+fiscal propietari existent. No s'inventa un IVA, una nova imputació fiscal
+per fracció, una factura d'origen ni un cobrament. La ratificació no fixa
+un nou moment d'emissió si no hi ha document anterior. Queda pendent
+d'implementació l'execució unpaid amb despesa positiva (amb factura
+anterior i sense), incloent la cobertura del cobrament posterior de la
+nova factura; no obrir PAY sense cobertura fiscal acreditada. No canviar
+UC005/UC074, devolucions V5 ni el writer monetari per suplir aquesta prova.

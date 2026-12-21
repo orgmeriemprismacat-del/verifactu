@@ -73,7 +73,7 @@ final class IntranetCourseChangeUnpaidCompletion
         self::check(self::digest($expected)===self::digest($receipt));
     }
 
-    private static function context(PDO $db,array $request,array $approval,bool $lock,bool $terminal=false):array
+    private static function originalScope(PDO $db,array $request,bool $lock,bool $terminal=false):array
     {
         $origin=(int)$request['source_id'];
         $job=self::one($db,'SELECT * FROM intra_course_change_2007 WHERE source_id=?'.($lock?' FOR UPDATE':''),[$origin]);
@@ -97,19 +97,11 @@ final class IntranetCourseChangeUnpaidCompletion
             &&$amount['price']===$original['price']&&$amount['paid']===0&&$amount['fee']===0
             &&$amount['destination_paid']===0&&$amount['refund']===0&&$amount['reserved_at_origin']===0);
         self::assertMoodle($original,json_decode((string)$job['moodle_plan'],true,16,JSON_THROW_ON_ERROR),$moodle);
-        // Current independent signed zero-paid approval includes exact
-        // destination, terms, recipient-data digest and original request hash.
-        self::check(($approval['notice_schema']??null)==='UC071_UNPAID_NOTICE_APPROVAL_V1'
-            &&($approval['approved']??null)===true&&($approval['origin_kind']??null)==='COURSE_CHANGE'
-            &&($approval['fiscal_resolved']??null)===true&&($approval['fiscal_action']??null)==='NONE'
-            &&($approval['requires_invoice_scope']??null)===false&&($approval['paid_cents']??null)===0
-            &&($approval['origin']??null)===$origin&&($approval['destination']??null)===$dest
-            &&($approval['destination_idpag']??null)===$original['destination_idpag']
-            &&($approval['destination_price_cents']??null)===$original['price']
-            &&($approval['source_price_cents']??null)===$original['source_price']
-            &&($approval['source_state']??null)===$original['source_state']
-            &&($approval['target_edition']??null)===[$input['target']['year'],$input['target']['month'],$input['target']['course']]
-            &&self::sha($approval['notice_data_sha256']??null));
+        self::check((int)$fresh['source_idpag']===(int)$request['source_idpag']
+            &&is_array($input['target']??null)&&is_array($input['draft']??null)
+            &&is_int($input['target']['year']??null)&&is_string($input['target']['month']??null)
+            &&is_string($input['target']['course']??null)&&is_bool($input['draft']['skip']??null));
+        $edition=[$input['target']['year'],$input['target']['month'],$input['target']['course']];
         $rows=[];
         foreach ([$origin,$dest] as $id) {
             $r=self::one($db,'SELECT ID,IDPAG,DNI,A_PAGAR,PAGAMENT,ANY,MES,CURS,FACTURA_RELACIONADA,`DATA PAG` AS paid_at,`INSC CURS` AS state
@@ -128,15 +120,82 @@ final class IntranetCourseChangeUnpaidCompletion
             &&(int)$rows[$dest]['IDPAG']===$original['destination_idpag']
             &&self::cents($rows[$dest]['A_PAGAR'])===$original['price']
             &&self::cents($rows[$origin]['A_PAGAR'])===$original['source_price']
-            &&[(int)$rows[$dest]['ANY'],(string)$rows[$dest]['MES'],(string)$rows[$dest]['CURS']]===$approval['target_edition']);
+            &&[(int)$rows[$dest]['ANY'],(string)$rows[$dest]['MES'],(string)$rows[$dest]['CURS']]===$edition);
         $q=$db->prepare('SELECT enrollment_id FROM intra_course_cancellation_2008 WHERE enrollment_id IN (?,?) LIMIT 1'.($lock?' FOR UPDATE':''));
         self::check($q->execute([$origin,$dest])&&$q->fetchColumn()===false);
-        return ['schema'=>'UC071_UNPAID_NOTICE_CONTEXT_V1','event'=>self::event($fresh['operation_key']),
-            'origin'=>$origin,'destination'=>$dest,'origin_idpag'=>$original['origin_idpag'],
-            'destination_idpag'=>$original['destination_idpag'],'approval_sha256'=>self::digest($approval),
+        return ['event'=>self::event($fresh['operation_key']),'origin'=>$origin,'destination'=>$dest,
+            'origin_idpag'=>$original['origin_idpag'],'destination_idpag'=>$original['destination_idpag'],
             'projection_sha256'=>self::digest(['original'=>$original,'destination'=>$dest,'moodle'=>$moodle]),
-            'notice_data_sha256'=>$approval['notice_data_sha256'],'source_state'=>$original['source_state'],
-            'price_cents'=>$original['price'],'fee_cents'=>0,'original_paid_cents'=>0,'destination_paid_cents'=>0,
+            'source_state'=>$original['source_state'],'source_price_cents'=>$original['source_price'],
+            'price_cents'=>$original['price'],'target_edition'=>$edition];
+    }
+
+    /** Independent preparation evidence can ONLY be captured after the
+     * durable WEB/Moodle checkpoint and before a destination collection.
+     * This is a private read-only candidate, not an execution approval.
+     * NoticeData revalidates the original input digest and real recipient
+     * facts. Only the digest leaves the private WEB connection. */
+    public static function candidate(PDO $db,array $request):array
+    {
+        self::check(PHP_SAPI==='cli'&&getenv('SIF_ENV')==='development'&&$db->inTransaction()
+            &&$db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'
+            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&$db->query('SELECT DATABASE()')->fetchColumn()==='web_dev');
+        require_once __DIR__.'/IntranetCourseChangeNoticeData.php';
+        $scope=self::originalScope($db,$request,false);
+        $facts=IntranetCourseChangeNoticeData::snapshot($db,$scope,$request);
+        return ['schema'=>'UC071_UNPAID_NOTICE_CANDIDATE_V1',
+            'request'=>array_intersect_key($request,array_flip(['source_id','source_idpag','actor','operation_key','input_hash'])),
+            'scope'=>$scope,'notice_data_sha256'=>CanviCursMail::authorizedDataDigest($facts)];
+    }
+
+    /** The independent signer still owns fiscal and commercial authorization.
+     * Never pass a candidate to finish() in place of its signed approval. */
+    public static function assertApproval(array $scope,array $approval):void
+    {
+        self::check(!array_key_exists('event',$approval)
+            &&($approval['notice_schema']??null)==='UC071_UNPAID_NOTICE_APPROVAL_V1'
+            &&($approval['approved']??null)===true&&($approval['origin_kind']??null)==='COURSE_CHANGE'
+            &&($approval['fiscal_resolved']??null)===true&&($approval['fiscal_action']??null)==='NONE'
+            &&($approval['requires_invoice_scope']??null)===false&&($approval['paid_cents']??null)===0
+            &&($approval['origin']??null)===$scope['origin']&&($approval['destination']??null)===$scope['destination']
+            &&($approval['destination_idpag']??null)===$scope['destination_idpag']
+            &&($approval['destination_price_cents']??null)===$scope['price_cents']
+            &&($approval['source_price_cents']??null)===$scope['source_price_cents']
+            &&($approval['source_state']??null)===$scope['source_state']
+            &&($approval['target_edition']??null)===$scope['target_edition']
+            &&self::sha($approval['notice_data_sha256']??null));
+    }
+
+    public static function assertCandidate(array $packet,array $approval):void
+    {
+        $scope=$packet['scope']??null;$request=$packet['request']??null;
+        self::check(($packet['schema']??null)==='UC071_UNPAID_NOTICE_CANDIDATE_V1'
+            &&is_array($scope)&&is_array($request)&&self::sha($packet['notice_data_sha256']??null)
+            &&self::sha($scope['projection_sha256']??null)&&self::sha($request['input_hash']??null)
+            &&is_int($request['source_id']??null)&&$request['source_id']>0
+            &&is_int($request['source_idpag']??null)&&$request['source_idpag']>0
+            &&is_string($request['actor']??null)&&is_string($request['operation_key']??null)
+            &&($scope['origin']??null)===$request['source_id']
+            &&($scope['origin_idpag']??null)===(int)$request['source_idpag']
+            &&($approval['source_idpag']??null)===(int)$request['source_idpag']
+            &&($approval['actor']??null)===$request['actor']
+            &&($approval['operation_key']??null)===$request['operation_key']
+            &&($approval['request_input_hash']??null)===$request['input_hash']
+            &&($approval['notice_data_sha256']??null)===$packet['notice_data_sha256']);
+        self::assertApproval($scope,$approval);
+    }
+
+    private static function context(PDO $db,array $request,array $approval,bool $lock,bool $terminal=false):array
+    {
+        $scope=self::originalScope($db,$request,$lock,$terminal);
+        self::assertApproval($scope,$approval);
+        return ['schema'=>'UC071_UNPAID_NOTICE_CONTEXT_V1','event'=>$scope['event'],
+            'origin'=>$scope['origin'],'destination'=>$scope['destination'],'origin_idpag'=>$scope['origin_idpag'],
+            'destination_idpag'=>$scope['destination_idpag'],'approval_sha256'=>self::digest($approval),
+            'projection_sha256'=>$scope['projection_sha256'],
+            'notice_data_sha256'=>$approval['notice_data_sha256'],'source_state'=>$scope['source_state'],
+            'price_cents'=>$scope['price_cents'],'fee_cents'=>0,'original_paid_cents'=>0,'destination_paid_cents'=>0,
             'reserved_at_origin_cents'=>0,'refund_cents'=>0,'treatment'=>'','surplus_case_id'=>null];
     }
 

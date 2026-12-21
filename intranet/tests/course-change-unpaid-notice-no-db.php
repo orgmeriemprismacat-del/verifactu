@@ -42,4 +42,32 @@ foreach ([['0',false,[]],['0',true,$progress],['0',true,[$event.':tutor-origen'=
     $ok=false;try{Completion::assertTerminalSelection($event,$state,$skip,$batch);}catch(DomainException){$ok=true;}
     if(!$ok)throw new RuntimeException('Receipt selection differs from original intent');
 }
+// Independently captured real WEB scope is not an approval. The existing
+// signature verifier is still required before either publishing or finishing.
+$actor='secretaria';$hash=str_repeat('b',64);$notice=str_repeat('c',64);
+$scope=['event'=>$event,'origin'=>11,'destination'=>12,'origin_idpag'=>101,'destination_idpag'=>102,
+    'source_state'=>'0','price_cents'=>5000,'source_price_cents'=>3000,
+    'target_edition'=>[2026,'12','TEST'],'projection_sha256'=>str_repeat('d',64)];
+$packet=['schema'=>'UC071_UNPAID_NOTICE_CANDIDATE_V1',
+    'request'=>['source_id'=>11,'source_idpag'=>101,'actor'=>$actor,'operation_key'=>$op,'input_hash'=>$hash],
+    'scope'=>$scope,'notice_data_sha256'=>$notice];
+$approval=['notice_schema'=>'UC071_UNPAID_NOTICE_APPROVAL_V1','approved'=>true,'origin_kind'=>'COURSE_CHANGE',
+    'fiscal_resolved'=>true,'fiscal_action'=>'NONE','requires_invoice_scope'=>false,'paid_cents'=>0,
+    'origin'=>11,'destination'=>12,'source_idpag'=>101,'destination_idpag'=>102,'source_state'=>'0',
+    'destination_price_cents'=>5000,'source_price_cents'=>3000,'target_edition'=>$scope['target_edition'],
+    'actor'=>$actor,'operation_key'=>$op,'request_input_hash'=>$hash,'notice_data_sha256'=>$notice];
+Completion::assertCandidate($packet,$approval);
+foreach (['schema'=>'WRONG','notice_data_sha256'=>str_repeat('f',64)] as $k=>$v) {
+    $ok=false;try{Completion::assertCandidate(array_replace($packet,[$k=>$v]),$approval);}catch(DomainException){$ok=true;}
+    if(!$ok)throw new RuntimeException('Candidate alteration accepted');
+}
+foreach (['origin'=>12,'destination'=>13,'source_idpag'=>999,'destination_idpag'=>999,
+    'source_state'=>'1','destination_price_cents'=>5100,'source_price_cents'=>3100,
+    'target_edition'=>[2026,'11','TEST'],'actor'=>'another','operation_key'=>'different',
+    'request_input_hash'=>str_repeat('f',64),'notice_data_sha256'=>str_repeat('f',64),
+    'approved'=>false,'fiscal_resolved'=>false,'fiscal_action'=>'RECTIFY','requires_invoice_scope'=>true,'paid_cents'=>100]
+    as $k=>$v) {
+    $ok=false;try{Completion::assertCandidate($packet,array_replace($approval,[$k=>$v]));}catch(DomainException){$ok=true;}
+    if(!$ok)throw new RuntimeException('Signed scope alteration accepted: '.$k);
+}
 echo "PASS unpaid notice scope and terminal proof\n";
