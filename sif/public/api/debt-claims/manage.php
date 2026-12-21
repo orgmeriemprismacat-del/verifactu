@@ -20,6 +20,7 @@ use Prisma\Sif\Repository\DebtClaimCaseRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\DebtClaimLifecycleService;
+use Prisma\Sif\Service\DebtClaimDefaulterSource;
 use Prisma\Sif\Service\DebtClaimNotificationService;
 use Prisma\Sif\Service\DebtClaimPolicy;
 use Prisma\Sif\Service\InternalApiAuthenticator;
@@ -74,19 +75,16 @@ try {
         );
     }
 
-    $service = new DebtClaimLifecycleService(
-        $db,
-        new DebtClaimCaseRepository(
-            new UuidGenerator(),
-            new PayloadIdempotencyValidator()
-        ),
-        new DebtClaimPolicy(
+    $cases = new DebtClaimCaseRepository(new UuidGenerator(), new PayloadIdempotencyValidator());
+    $policy = new DebtClaimPolicy(
             (string) (
                 $claimConfig['policy_version']
                 ?? 'UC012-2026-10-V1'
             ),
             (int) ($claimConfig['defaulter_repeat_days'] ?? 30)
-        ),
+        );
+    $service = new DebtClaimLifecycleService(
+        $db, $cases, $policy,
         (array) ($claimConfig['manage_roles'] ?? []),
         new DebtClaimNotificationService(
             new NotificationOutboxRepository(new UuidGenerator())
@@ -96,7 +94,38 @@ try {
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
 
+    if (in_array($action, ['preview_defaulter', 'prepare_defaulter'], true)) {
+        $prepare = $action === 'prepare_defaulter';
+        if (count($payload)!==($prepare?4:3) || !is_int($payload['id']??null) || $payload['id']<=0
+            || !in_array($payload['reason']??null,['DEFAULTER_ENTITY','DEFAULTER_STUDENT_NO_CERT','DEFAULTER_STUDENT_CERT'],true)
+            || ($prepare && (!is_string($payload['fingerprint']??null) || !preg_match('/^[a-f0-9]{64}$/D',$payload['fingerprint'])))) {
+            throw SifException::validation('Invalid defaulter command');
+        }
+        $source = new DebtClaimDefaulterSource($db, ConnectionFactory::makeLegacy($config), $cases, $policy, $service);
+        JsonResponse::send($source->execute($actor,$payload['id'],$payload['reason'],
+            $prepare?$payload['fingerprint']:null,
+            ($claimConfig['extension_guard_mode']??'BLOCK')==='LEGACY_NONE'));
+        return;
+    }
+
+    // FAC-028 must not reach a generic browser/legacy delivery writer.
+    // The dedicated DEFAULTER delivery in coordination with #2219 remains
+    // pending; a queued event is never evidence of a sent notice.
+    if (in_array($action,['claim_delivery','complete_delivery'],true)) {
+        $q=$db->prepare('SELECT TEMPLATE_CODE FROM notification_outbox WHERE UUID_NOTIFICATION=?');
+        $q->execute([(string)($payload['uuid_notification']??'')]);
+        if ($q->fetchColumn()==='UC012_DEBT_CLAIM_DEFAULTER') {
+            throw SifException::conflict('Dedicated defaulter delivery unavailable');
+        }
+    }
+    if ($action==='complete_notice') {
+        $event=$cases->findEventByUuid($db,(string)($payload['uuid_event']??''));
+        if (($event['STAGE']??null)==='DEFAULTER') throw SifException::conflict('Dedicated defaulter delivery unavailable');
+    }
+
     if ($action === 'prepare_notice') {
+        if (strtoupper(trim((string)($payload['stage']??'')))==='DEFAULTER')
+            throw SifException::conflict('Defaulter requires trusted WEB source');
         $extensionGuardMode = strtoupper(trim((string) (
             $claimConfig['extension_guard_mode'] ?? 'BLOCK'
         )));

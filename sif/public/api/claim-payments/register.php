@@ -191,7 +191,8 @@ try {
             $numVisible,
             $externalReceiptType,
             $externalReceiptId,
-            $paymentInput
+            $paymentInput,
+            $claimCaseId
         ): array {
             if ($uuidFactura !== '') {
                 $resolved = $invoiceLinks->assertUuidMatches(
@@ -257,6 +258,23 @@ try {
                 $targetUuid,
                 (string) ($effectivePaymentInput['amount'] ?? '')
             );
+
+            // FAC-028: a new DEFAULTER receipt may only clear debt when the
+            // commercial outstanding and fiscal outstanding describe the same
+            // sole enrollment. Historic receipt replay above is unchanged.
+            if (str_ends_with($claimCaseId, ':DEFAULTER')) {
+                $q=$legacyDb->prepare('SELECT ID,IDPAG,TIPUS_INSC,A_PAGAR,PAGAMENT,`INSC CURS`
+                    FROM inscripcions WHERE ID=? AND IDPAG=? LIMIT 2');
+                $q->execute([$sourceInscriptionId,$relationIdpag]);
+                $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+                $q=$legacyDb->prepare('SELECT COUNT(*) FROM inscripcions WHERE IDPAG=?');
+                $q->execute([$relationIdpag]);
+                if (count($rows)!==1 || $rows[0]['TIPUS_INSC']!=='I' || (int)$q->fetchColumn()!==1)
+                    throw SifException::conflict('Shared defaulter requires explicit allocation');
+                [,,$commercial]=\Prisma\Sif\Service\DebtClaimDefaulterSource::money($rows[0]);
+                if ($commercial!==$outstandingBefore)
+                    throw SifException::conflict('WEB and fiscal defaulter balances differ');
+            }
 
             $created = $claimService->registerByUuidInTransaction(
                 $transactionDb,

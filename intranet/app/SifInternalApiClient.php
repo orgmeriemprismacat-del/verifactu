@@ -1332,6 +1332,30 @@ class SifInternalApiClient
         return $reply['result'];
     }
 
+    /** FAC-028 signed commands. Actor and URL permission are resolved in the private controller. */
+    public function defaulterCommand(string $actorId,array $roles,int $id,string $category,?string $fingerprint=null): array
+    {
+        $path='/api/debt-claims/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $body=['action'=>$fingerprint===null?'preview_defaulter':'prepare_defaulter','id'=>$id,'reason'=>$category];
+        if ($fingerprint!==null) $body['fingerprint']=$fingerprint;
+        return $this->requestTo($url,$path,$actorId,$roles,$body);
+    }
+
+    /** Existing UC024 receipt circuit; never issue a factura or mutate WEB here. */
+    public function registerDefaulterReceipt(string $actorId,array $roles,int $id,string $invoice,string $receipt,array $payment): array
+    {
+        $path='/api/claim-payments/register.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'source_inscription_id'=>$id,'claim_case_id'=>'LEGACY-INSC:'.$id.':DEFAULTER',
+            'uuid_factura'=>$invoice,'external_receipt_type'=>'BANK_REFERENCE',
+            'external_receipt_id'=>$receipt,'payment'=>$payment,
+        ]);
+    }
+
     private function requestTo(string $url, string $signedPath, string $actorId, array $roles, array $payload): array
     {
         $actorId = trim($actorId);

@@ -124,7 +124,7 @@ final class IntranetDevAccess
         return '<input type="hidden" name="csrf" value="' . self::escape($_SESSION['dev_csrf']) . '">';
     }
     private static function escape(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, ?array $discountPage = null, bool $notificationPage = false, bool $studentCountPage = false, bool $duplicatesPage = false, bool $courseOutcomePage = false, bool $educationReports = false, bool $courseStatusPage = false, bool $courseDetailPage = false): never
+    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, ?array $discountPage = null, bool $notificationPage = false, bool $studentCountPage = false, bool $duplicatesPage = false, bool $courseOutcomePage = false, bool $educationReports = false, bool $courseStatusPage = false, bool $courseDetailPage = false, bool $defaulters = false): never
     {
         header('Content-Type: text/html; charset=utf-8');
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
@@ -156,7 +156,7 @@ final class IntranetDevAccess
         $paymentJsVersion = $paymentLinkAdmin
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/sif-payment-link-admin.js'), 0, 12) : '';
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . ($courseDetailPage ? 'Consulta del curs | Intranet DEV' : ($courseStatusPage ? 'Estat dels cursos | Intranet DEV' : '')) . (($courseStatusPage || $courseDetailPage) ? '' : ($courseOutcomePage ? 'Curs superat / no superat | Intranet DEV' : ($duplicatesPage ? 'Duplicats | Intranet DEV' : ($studentCountPage ? 'Nombre d’alumnes | Intranet DEV' : ($notificationPage ? 'Notificacions | Intranet DEV' : ($paymentLinkAdmin ? 'Anul·lar enllaç de pagament | Intranet DEV' : ($discountPage !== null ? (!empty($discountPage['history']) ? 'Històric de validació de descomptes | Intranet DEV' : (($discountPage['layout'] ?? '') === 'alternative' ? 'Validar descomptes · alternativa | Intranet DEV' : 'Validar descomptes | Intranet DEV')) : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? ($educationReports ? 'Informes Educació | Intranet DEV' : 'Inici | Intranet DEV') : 'Accés | Intranet DEV')))) ))))). '</title>'
+            . '<title>' . ($defaulters ? 'Control de morosos | Intranet DEV' : '') . ($defaulters ? '' : (($courseDetailPage ? 'Consulta del curs | Intranet DEV' : ($courseStatusPage ? 'Estat dels cursos | Intranet DEV' : '')) . (($courseStatusPage || $courseDetailPage) ? '' : ($courseOutcomePage ? 'Curs superat / no superat | Intranet DEV' : ($duplicatesPage ? 'Duplicats | Intranet DEV' : ($studentCountPage ? 'Nombre d’alumnes | Intranet DEV' : ($notificationPage ? 'Notificacions | Intranet DEV' : ($paymentLinkAdmin ? 'Anul·lar enllaç de pagament | Intranet DEV' : ($discountPage !== null ? (!empty($discountPage['history']) ? 'Històric de validació de descomptes | Intranet DEV' : (($discountPage['layout'] ?? '') === 'alternative' ? 'Validar descomptes · alternativa | Intranet DEV' : 'Validar descomptes | Intranet DEV')) : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? ($educationReports ? 'Informes Educació | Intranet DEV' : 'Inici | Intranet DEV') : 'Accés | Intranet DEV')))) ))))))) . '</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css?v=' . $generalCssVersion . '">'
             . '<link rel="stylesheet" href="/assets/css/general_v5.min.css"><link rel="stylesheet" href="/assets/css/inici.min.css">'
             . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')
@@ -184,6 +184,7 @@ final class IntranetDevAccess
             . ($courseStatusPage ? '<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-estat-cursos.css"><script defer src="/js/cursos-previ-inici-cursos-estat-cursos.js"></script>' : '')
             . ($courseDetailPage ? '<link rel="stylesheet" href="/css/curs-mostrar-curs.css"><script defer src="/js/curs-mostrar-curs.js"></script>' : '')
             . ($courseOutcomePage ? '<link rel="stylesheet" href="/css/cursos-fi-cursos-curs-superat-no-superat.css"><script defer src="/js/cursos-fi-cursos-curs-superat-no-superat.js"></script>' : '')
+            . ($defaulters ? '<link rel="stylesheet" href="/css/facturacio-control-morosos.css"><script defer src="/js/facturacio-control-morosos.js"></script>' : '')
             . '</head><body class="' . ($portal ? 'portal-page' : 'auth-page') . ' intra-theme--dev"'
             . ($discountPage !== null
                 ? ' data-uc019-actor="' . self::escape($discountPage['actor_scope'])
@@ -282,6 +283,14 @@ final class IntranetDevAccess
         header('Referrer-Policy: no-referrer');
         header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         self::page($body, portal: true, educationReports: true);
+    }
+
+    public static function renderDefaulterPortal(string $body): never
+    {
+        header('Cache-Control: no-store, private, max-age=0');
+        header('Referrer-Policy: no-referrer');
+        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        self::page($body, portal:true, defaulters:true);
     }
 
     private static function discountAssets(array $page): string

@@ -1,0 +1,6 @@
+#uc012-defaulters table { font-size: .9rem; }
+#uc012-defaulters th { white-space: normal; }
+#uc012-defaulters td { overflow-wrap: anywhere; min-width: 6rem; }
+#uc012-defaulters td:nth-child(2), #uc012-defaulters td:nth-child(3), #uc012-defaulters td:nth-child(9) { min-width: 10rem; }
+#uc012-defaulters .morosos-section { border-top: 1px solid #d5e0e6; padding-top: 1rem; }
+#uc012-defaulters [hidden] { display: none !important; }
