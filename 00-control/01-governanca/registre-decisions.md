@@ -1,5 +1,10 @@
 ## 2026-12-21 · DEC-PAY-INTEGRACIO-2214-2026-12-21-02 — Integració de la PR #2214 amb QA real pendent
 
+## 2026-12-21 · DEC-UC004-INTEGRACIO-2026-12-21-01 — Consolidació prèvia a la revisió funcional
+
+**ACORDADA expressament per Meriem:** integrar el front UC004/069 amb main abans de revisar modificacions conjuntament. Conciliació #1143/#1436; #1125 ja integra fonts UC069. Mode transitori, sense activar gates ni desplegar; #1982 obert, factura manual #1954 front independent. [Decisió](DEC-UC004-INTEGRACIO-2026-12-21-01.md). [Dossier](../../documentacio/04-casos-us/UC-004/2026-12-21-integracio-1143-1436.md).
+
+
 **ACORDADA expressament per Meriem:** executar les proves disponibles i integrar la correcció a main tot i no disposar de l'entorn real. **SUPERADA PARCIALMENT** DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01 només pel criteri de fusió; TALLER ajornat, mode transitori, sense gestor ni motor compartit. 17/17 Node, quatre suites addicionals PASS, sis suites amb fallades preexistents a main, gate PACK complet NV; PHP/MySQL/HTTP/SMTP/Redsys NV. No desplegar ni activar flags. [Decisió](DEC-PAY-INTEGRACIO-2214-2026-12-21-02.md).
 
 ---

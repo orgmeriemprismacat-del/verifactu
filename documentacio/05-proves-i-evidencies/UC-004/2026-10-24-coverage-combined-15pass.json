@@ -1,0 +1,47 @@
+{
+  "uc": "UC-004",
+  "date": "2026-10-24",
+  "sha_main_reconciled": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "scope": "coverage repository PDO read exceptions, INSERT error propagation, exact INSCRIPCIO/ORIGIN identities",
+  "php": "8.4.24 CLI",
+  "runs": [
+    {
+      "command": "php sif/tests/run-uc004-coverage-pdo-no-db.php",
+      "passed": 11,
+      "failed": 0,
+      "exit_code": 0
+    },
+    {
+      "command": "php sif/tests/run-uc004-coverage-id-no-db.php",
+      "passed": 4,
+      "failed": 0,
+      "exit_code": 0
+    }
+  ],
+  "total_pass": 15,
+  "total_fail": 0,
+  "lint_pass": 8,
+  "exact_git_hash_matches": 8,
+  "blobs": {
+    "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php": "016d54bc2b0d2679cfa5560b6debe75f0c3e7dcc",
+    "sif/tests/Unit/InvoiceBeforePaymentCoveragePdoFailureTest.php": "6ad627e9fd3dfb5d950433888df3c1aa9516522b",
+    "sif/tests/Unit/InvoiceBeforePaymentCoverageRepositoryIdTest.php": "5461d62ce5da353286b53a1df7b9de8feac3e5f0",
+    "sif/tests/run-uc004-coverage-pdo-no-db.php": "24d8ec9161f1de34b83357f1d9a54f3bf47f725c",
+    "sif/tests/run-uc004-coverage-id-no-db.php": "fff33b14065d3474fade029b8cf16838aaa758fe",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "environment": "isolated temporary reconstruction with original Git blob SHA verified, no MYSQL/HTTP, secrets, write operations or fiscal services",
+  "notExecuted": [
+    "integrated MySQL 8 race and rollback",
+    "full SIF suite",
+    "HTTP and UC-069",
+    "PDF/QR private custody",
+    "Redsys",
+    "AEAT",
+    "SMTP"
+  ],
+  "pdfCrash": "explicitly deferred",
+  "interpretation": "PASS of 15 isolated unit methods only; no proof of deployment or full UC-004 completion"
+}
