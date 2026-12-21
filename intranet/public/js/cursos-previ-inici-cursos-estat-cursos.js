@@ -1,0 +1,284 @@
+(() => {
+    'use strict';
+    const root = document.getElementById('course-status-content');
+    if (!root) return;
+    const route = '/cursos/previ-inici-cursos/estat-cursos/';
+    let active = null;
+    let order = 'codi', asc = '1';
+    // Browser-only planning, never an authorization or persisted transition.
+    const labels = {'1':'ACTIU','P':'PENDENT','0':'ANUL·LAT','T':'TANCAT'};
+    const colors = {'1':'lightGreen','P':'lightOrange','0':'lightRed','T':'lightPurple'};
+    const cycle = ['1','P','0'];
+    const proposals = new Map();
+    let rows = new Map();
+    let edition = null;
+    let impactRequest = null;
+    let impact = null;
+    const clearImpact = () => {
+        impactRequest?.abort(); impactRequest = null; impact = null;
+        const panel = root.querySelector('#course-status-impact');
+        const body = root.querySelector('#course-status-impact-body');
+        const message = root.querySelector('#course-status-impact-message');
+        if (panel) panel.hidden = true;
+        if (body) body.replaceChildren();
+        if (message) message.textContent = '';
+    };
+    const previewCancellation = async code => {
+        const change = proposals.get(code);
+        const csrf = root.querySelector('#course-status-preview-csrf')?.value;
+        const panel = root.querySelector('#course-status-impact');
+        const message = root.querySelector('#course-status-impact-message');
+        const body = root.querySelector('#course-status-impact-body');
+        if (!change || change.to !== '0' || !['1','P'].includes(change.from) ||
+            !edition || !/^[a-f0-9]{64}$/.test(csrf ?? '') || !panel || !message || !body) return;
+        const [any,mes] = JSON.parse(edition);
+        // Match the exact intersection of the manager and impact reader identity contracts.
+        if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,40}$/.test(code)) {
+            clearImpact(); panel.hidden = false; message.textContent = 'Identitat d’edició no compatible amb el lector d’impacte.'; return;
+        }
+        clearImpact();
+        const controller = new AbortController();
+        impactRequest = controller;
+        panel.hidden = false; message.textContent = 'Consultant l’impacte de ' + code + '…';
+        try {
+            const response = await fetch('/ajax/cursos/desarCanvisEstatEnviarMsg.php', {
+                method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
+                headers: {'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
+                body: JSON.stringify({action:'preview_cancellation', edition:{any,mes,curs:code}, from:labels[change.from]})
+            });
+            if (impactRequest !== controller || proposals.get(code) !== change) return;
+            if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+                const error = response.status === 401 || response.status === 403 ? 'Sessió, permís d’edició o token no vàlid.'
+                    : response.status === 409 ? 'L’edició ha canviat o no és inequívoca. Torna a fer la cerca.'
+                    : 'Previsualització no disponible.';
+                throw new Error(error);
+            }
+            const result = await response.json();
+            if (impactRequest !== controller || proposals.get(code) !== change) return;
+            if (result.status !== 'PREVIEW_ONLY' || result.execution_allowed !== false ||
+                !/^[a-f0-9]{64}$/.test(result.fingerprint ?? '') || typeof result.html !== 'string')
+                throw new Error('Resposta d’impacte no acreditada.');
+            // Server-rendered, escaped fragment from CourseCancellationPreviewView; no user HTML.
+            body.innerHTML = result.html;
+            // Keep the entire fragment inert even if the owner view changes later.
+            for (const control of body.querySelectorAll('button,input,select,textarea,fieldset')) control.disabled = true;
+            for (const link of body.querySelectorAll('a[href]')) link.removeAttribute('href');
+            impact = {code, edition, from:change.from, fingerprint:result.fingerprint};
+            message.textContent = 'Impacte consultat de ' + code + '. Cap operació executada; desament bloquejat.';
+        } catch (error) {
+            if (impactRequest !== controller || error.name === 'AbortError') return;
+            impact = null; body.replaceChildren();
+            message.textContent = error.message || 'Previsualització no disponible.';
+        }
+    };
+    const notice = message => {
+        const node = root.querySelector('#course-status-selection-notice');
+        if (node) node.textContent = message;
+    };
+    const showPreview = () => {
+        const preview = root.querySelector('#course-status-preview');
+        const tbody = root.querySelector('#course-status-preview-rows');
+        const count = root.querySelector('#course-status-preview-count');
+        if (!preview || !tbody || !count) return;
+        tbody.replaceChildren();
+        for (const [code, change] of proposals) {
+            const tr = document.createElement('tr');
+            for (const value of [code, labels[change.from], labels[change.to]]) {
+                const td = document.createElement('td');
+                td.textContent = value; tr.append(td);
+            }
+            const action = document.createElement('td');
+            if (change.to === '0' && ['1','P'].includes(change.from)) {
+                const button = document.createElement('button');
+                button.type = 'button'; button.className = 'boto-blau';
+                button.dataset.courseImpactCode = code; button.textContent = 'Consultar impacte';
+                button.disabled = !root.querySelector('#course-status-preview-csrf');
+                action.append(button);
+            } else {
+                action.textContent = change.from === '0'
+                    ? 'Reactivació: handler pendent'
+                    : 'Canvi acadèmic: integració pendent';
+            }
+            tr.append(action); tbody.append(tr);
+        }
+        count.textContent = proposals.size + ' proposta/es locals · cap canvi desat';
+        preview.hidden = proposals.size === 0;
+    };
+    const paintStates = () => {
+        const enabled = root.querySelector('#course-status-simulation')?.checked === true;
+        for (const [code, row] of rows) {
+            const change = proposals.get(code);
+            const state = change?.to ?? row.from;
+            const node = document.createElement(enabled && cycle.includes(row.from) ? 'button' : 'span');
+            node.className = 'course-status-state ' + colors[state] + (change ? ' course-status-changed' : '');
+            node.textContent = labels[state];
+            if (node.tagName === 'BUTTON') {
+                node.type = 'button'; node.dataset.courseStateCode = code;
+                node.setAttribute('aria-label', code + ': ' + labels[state] + '. Canviar proposta local');
+            }
+            if (change) {
+                const tag = document.createElement('small');
+                tag.className = 'course-status-original';
+                tag.textContent = 'Original: ' + labels[row.from];
+                row.cell.replaceChildren(node, tag);
+            } else row.cell.replaceChildren(node);
+        }
+        showPreview();
+    };
+    const bindRows = result => {
+        const next = new Map();
+        const duplicates = new Set();
+        for (const tr of result.querySelectorAll('tbody tr')) {
+            if (tr.cells.length !== 7) continue;
+            const code = tr.cells[0].textContent.trim();
+            const state = tr.cells[5].textContent.trim();
+            const from = Object.keys(labels).find(key => labels[key] === state);
+            if (!code || !from) continue;
+            if (next.has(code)) duplicates.add(code);
+            else next.set(code, {from, cell: tr.cells[5]});
+        }
+        for (const code of duplicates) next.delete(code);
+        let invalid = 0;
+        for (const [code, change] of proposals) {
+            if (next.get(code)?.from !== change.from) {
+                proposals.delete(code); invalid++;
+            }
+        }
+        rows = next;
+        if (invalid) notice('S’han descartat propostes perquè el curs o l’estat original ha canviat.');
+        paintStates();
+    };
+    const resetProposals = message => {
+        clearImpact(); proposals.clear();
+        paintStates();
+        notice(message);
+    };
+    const fetchHtml = async (path, params, signal) => {
+        const response = await fetch(path + '?' + new URLSearchParams(params), {
+            method: 'GET', credentials: 'same-origin', cache: 'no-store', signal,
+            headers: {'Accept': 'text/html'}
+        });
+        if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) {
+            throw new Error('COURSE_STATUS_UNAVAILABLE');
+        }
+        return response.text();
+    };
+    const search = async () => {
+        const form = root.querySelector('#course-status-search');
+        const result = root.querySelector('#resultats-cerca');
+        const status = root.querySelector('#course-status-loading');
+        if (!form || !result || !status || !form.reportValidity()) return;
+        active?.abort();
+        const controller = new AbortController();
+        active = controller;
+        clearImpact();
+        const data = new FormData(form);
+        const requestedEdition = JSON.stringify([data.get('any'), data.get('mes')]);
+        if (edition !== requestedEdition) {
+            edition = requestedEdition;
+            proposals.clear();
+            showPreview();
+            notice('Edició nova: no es conserven les propostes de l’edició anterior.');
+        }
+        rows = new Map();
+        result.replaceChildren();
+        result.setAttribute('aria-busy','true');
+        status.textContent = 'Carregant cursos…';
+        try {
+            const html = await fetchHtml('/ajax/cursos/buscarCursos.php', {
+                any: data.get('any'), mes: data.get('mes'), orderBy: order, asc
+            }, controller.signal);
+            if (active !== controller) return;
+            result.innerHTML = html;
+            // Keep the original sortable headers, make them keyboard accessible.
+            for (const header of result.querySelectorAll('th.sorting')) {
+                const key = header.id.replace(/^th-/, '');
+                if (!['codi','titol','estat'].includes(key)) continue;
+                const button = document.createElement('button');
+                button.type = 'button'; button.dataset.courseSort = key;
+                button.textContent = header.textContent;
+                header.replaceChildren(button);
+                if (order === key) header.setAttribute('aria-sort', asc === '1' ? 'ascending' : 'descending');
+            }
+            for (const info of result.querySelectorAll('.infoCurs')) {
+                const code=info.closest('tr')?.cells[0]?.textContent.trim();
+                const any=String(data.get('any')),mes=String(data.get('mes'));
+                if (!/^[A-Za-z0-9_-]{1,50}$/.test(code??'') || !/^[1-9][0-9]{3}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes)) {
+                    const unavailable=document.createElement('span');unavailable.textContent='Detall no disponible';info.replaceWith(unavailable);continue;
+                }
+                const link=document.createElement('a');
+                link.href='/curs/mostrar-curs/?'+new URLSearchParams({any,mes,curs:code});
+                link.target='_blank';link.rel='noopener noreferrer';
+                link.textContent='Informació';link.setAttribute('aria-label','Consultar curs '+code);
+                info.replaceWith(link);
+            }
+            bindRows(result);
+            status.textContent = '';
+        } catch (error) {
+            if (active !== controller || error.name === 'AbortError') return;
+            proposals.clear(); rows = new Map(); showPreview();
+            notice('No es poden mantenir propostes sense verificar la lectura actual.');
+            status.textContent = 'No s’han pogut carregar els cursos. Torna a provar la cerca.';
+        } finally {
+            if (active === controller) result.removeAttribute('aria-busy');
+        }
+    };
+    root.addEventListener('submit', event => {
+        if (event.target.id !== 'course-status-search') return;
+        event.preventDefault();
+        order = 'codi'; asc = '1'; search();
+    });
+    root.addEventListener('click', event => {
+        const impactButton = event.target.closest('button[data-course-impact-code]');
+        if (impactButton) { previewCancellation(impactButton.dataset.courseImpactCode); return; }
+        if (event.target.closest('#course-status-reset')) {
+            resetProposals('Propostes locals descartades.');
+            return;
+        }
+        const stateButton = event.target.closest('button[data-course-state-code]');
+        if (stateButton && root.querySelector('#course-status-simulation')?.checked) {
+            const code = stateButton.dataset.courseStateCode;
+            const row = rows.get(code);
+            if (!row || !cycle.includes(row.from)) return;
+            clearImpact();
+            const current = proposals.get(code)?.to ?? row.from;
+            const to = cycle[(cycle.indexOf(current) + 1) % cycle.length];
+            if (to === row.from) proposals.delete(code);
+            else proposals.set(code, {from: row.from, to});
+            paintStates();
+            return;
+        }
+        const button = event.target.closest('button[data-course-sort]');
+        if (!button) return;
+        const next = button.dataset.courseSort;
+        if (!['codi','titol','estat'].includes(next)) return;
+        asc = next === order && asc === '1' ? '0' : '1'; order = next; search();
+    });
+    root.addEventListener('change', event => {
+        if (event.target.id === 'course-status-simulation') {
+            if (!event.target.checked) resetProposals('Simulació desactivada. Cap canvi desat.');
+            else { paintStates(); notice('Clica un estat per simular ACTIU → PENDENT → ANUL·LAT → ACTIU.'); }
+            return;
+        }
+        if (!event.target.matches('#course-status-search select')) return;
+        active?.abort(); active = null;
+        clearImpact(); proposals.clear(); rows = new Map(); edition = null; showPreview();
+        notice('S’han descartat les propostes locals en canviar l’edició.');
+        const result = root.querySelector('#resultats-cerca');
+        result?.replaceChildren(); result?.removeAttribute('aria-busy');
+        const status = root.querySelector('#course-status-loading');
+        if (status) status.textContent = 'Prem Cerca per actualitzar els resultats.';
+    });
+    (async () => {
+        try {
+            root.innerHTML = await fetchHtml('/ajax/mostrarMain.php', {url: route});
+            const form = root.querySelector('#course-status-search');
+            if (!form) throw new Error('COURSE_STATUS_INVALID_VIEW');
+            if (form.elements.any.value && form.elements.mes.value) search();
+        } catch {
+            root.textContent = 'No s’ha pogut carregar l’apartat. Recarrega la pàgina o comprova els permisos.';
+        } finally {
+            root.removeAttribute('aria-busy');
+        }
+    })();
+})();

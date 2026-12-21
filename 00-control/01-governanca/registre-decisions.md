@@ -1,3 +1,13 @@
+## 2026-12-21 · DEC-CUR010-INTEGRACIO-2026-12-21-01 — Integració de lectura i interfície CUR-010/CUR-002
+
+**ACORDADA expressament per Meriem:** conciliar la branca CUR-010 amb main i fusionar si és coherent; mode transitori, escriptures bloquejades, sense activació ni desplegament. 402/18 commits divergents, conciliació 3-way, blocatge del mutador legacy i proves PHP 8.5 WASM/Node locals. GO de codi, NO GO operatiu; QA real NV. [Decisió](DEC-CUR010-INTEGRACIO-2026-12-21-01.md).
+
+## 2026-12-15 · DEC-INTRA-ARQUITECTURA-COMUNA-2026-12-15-01 — Arquitectura comuna i modularització
+
+**ACORDADA expressament per Meriem el 15/12:** conservar shell, sessió, ACL, Intranet.php i mostrarMain.php en allowlist, permetent serveis especialitzats; sense duplicar regles ni reactivar mutacions legacy. Document original de #2196 incorporat selectivament amb la integració CUR-010. [Decisió](DEC-INTRA-ARQUITECTURA-COMUNA-2026-12-15-01.md).
+
+---
+
 ## 2026-12-21 · DEC-PAY-INTEGRACIO-2214-2026-12-21-02 — Integració de la PR #2214 amb QA real pendent
 
 ## 2026-12-21 · DEC-UC004-INTEGRACIO-2026-12-21-01 — Consolidació prèvia a la revisió funcional

@@ -23,6 +23,8 @@ final class IntranetErrorPage
             'validation' => 'Validar descomptes',
             'history' => 'Històric de validació de descomptes',
             'duplicates' => 'Duplicats',
+            'course-status' => 'Estat dels cursos',
+            'course-detail' => 'Consulta del curs',
             'access-manager' => 'Gestionar accessos',
             default => 'Intranet',
         };
