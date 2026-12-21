@@ -19,9 +19,13 @@ final class CourseStatusView
         }
         return $html.'</select></label>';
     }
-    public static function render(array $options, ?string $previewCsrf = null): string {
+    /** $confirmationAuthorized is exclusively a future server-owned readiness
+     * decision; current preview callers never supply it. The public route
+     * remains independently blocked regardless of browser state. */
+    public static function render(array $options, ?string $previewCsrf = null, bool $confirmationAuthorized = false): string {
         $default=$options['proxima_edicio']??[];
         $previewReady=is_string($previewCsrf) && preg_match('/^[a-f0-9]{64}$/D',$previewCsrf)===1;
+        $confirmReady=$confirmationAuthorized && $previewReady && getenv('SIF_ENV')==='development';
         return '<section id="cursos" class="card card-blau course-status" aria-labelledby="course-status-title">'
             .'<div class="card-header"><h2 class="title" id="course-status-title">Estat dels cursos</h2></div>'
             .'<div class="card-body"><form id="course-status-search" method="get" action="'.self::ROUTE.'">'
@@ -40,7 +44,8 @@ final class CourseStatusView
             .'<button id="course-status-reset" type="button" class="boto-blau">Descartar propostes</button></div>'
             .($previewReady?'<input type="hidden" id="course-status-preview-csrf" value="'.self::e($previewCsrf).'">':'<p>Consulta d’impacte pendent de les dependències.</p>')
             .'<div id="course-status-impact" class="course-status-impact" hidden><h3>Previsualització d’impacte</h3><p id="course-status-impact-message" role="status" aria-live="polite"></p><div id="course-status-impact-body"></div></div></div></section>'
-            .'<p class="course-status-note">Canvis d’estat i anul·lacions bloquejats fins a la integració del circuit transitori. El detall s’obre en una nova pestanya amb el seu permís de consulta propi.</p>'
-            .'<button id="guardar-canvis-envia" type="button" class="boto-blau" disabled>Desar canvis i enviar</button>';
+            .'<section id="course-status-operation-results" hidden aria-live="polite"><h3>Resultat de l’operació</h3><ul id="course-status-operation-rows"></ul></section>'
+            .($confirmReady?'<p class="course-status-note">Revisa les propostes abans de confirmar. L’estat acadèmic, l’economia i els correus es comuniquen separadament.</p>':'<p class="course-status-note">Canvis d’estat i anul·lacions bloquejats fins a la integració del circuit transitori. El detall s’obre en una nova pestanya amb el seu permís de consulta propi.</p>')
+            .'<button id="guardar-canvis-envia" type="button" class="boto-blau" disabled'.($confirmReady?' data-course-status-confirm-ready="1"':'').'>Desar canvis i enviar</button>';
     }
 }

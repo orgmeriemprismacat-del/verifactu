@@ -14,6 +14,99 @@
     let edition = null;
     let impactRequest = null;
     let impact = null;
+    let saving = false;
+    const uncertain = new Map(); // No automatic repeat after ambiguous results.
+    const saveButton = () => root.querySelector('#guardar-canvis-envia');
+    const canConfirm = () => saveButton()?.dataset.courseStatusConfirmReady === '1';
+    const operationKey = code => edition + ':' + code;
+    const updateSaveButton = () => {
+        const button = saveButton();
+        if (button) button.disabled = !canConfirm() || saving || proposals.size === 0 || !edition
+            || [...proposals.keys()].some(code => uncertain.has(operationKey(code)));
+    };
+    const operationResult = (code, text) => {
+        const panel = root.querySelector('#course-status-operation-results');
+        const list = root.querySelector('#course-status-operation-rows');
+        if (!panel || !list) return;
+        panel.hidden = false;
+        const row = document.createElement('li');
+        row.textContent = code + ': ' + text;
+        list.append(row);
+    };
+    const describeResult = (result, change, requestId) => {
+        if (result?.status === 'ACADEMIC_APPLIED' && result.changed === true &&
+            result.request_id === requestId && result.state === labels[change.to] && change.to !== '0') {
+            const c = result.communications;
+            const fields = ['accepted','qa','review','not_sent'];
+            if (c && Number.isSafeInteger(c.selected) && c.selected >= 0 &&
+                fields.every(k => Number.isSafeInteger(c[k]) && c[k] >= 0) &&
+                fields.reduce((n,k) => n+c[k],0) === c.selected)
+                return {done:true, text:'Acadèmic: canvi confirmat. Economia: sense canvi. Comunicacions: '+
+                    c.accepted+' acceptades, '+c.qa+' QA (no reals), '+c.not_sent+' no enviades, '+c.review+' en revisió.'};
+            return {done:false, text:'Acadèmic: canvi confirmat. Comunicacions: resultat incomplet; no repetir.'};
+        }
+        if (change.to === '0' && result?.status === 'ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE' &&
+            result.academic === 'COMMITTED' && result.economic === 'SEPARATE_DECISIONS' &&
+            result.communications === 'ACKNOWLEDGED' && result.request_id === requestId)
+            return {done:true,text:'Acadèmic: anul·lació confirmada. Economia: decisions separades, no devolució confirmada. Comunicacions: ACK del propietari.'};
+        if (result?.status === 'STALE_EDITION' || result?.status === 'ALREADY_TARGET')
+            return {done:false,text:'Estat obsolet o ja assolit; no acredita l’execució ni l’enviament. Revisa la lectura.'};
+        return {done:false,text:'Resultat no acreditat. Revisa la referència de l’operació abans de repetir.'};
+    };
+    const confirmProposals = async () => {
+        // The current public view never advertises this capability; the
+        // server's HTTP confirmation is independently fenced to 503.
+        if (!canConfirm() || saving || saveButton()?.disabled || !edition || !proposals.size) return;
+        const csrf = root.querySelector('#course-status-preview-csrf')?.value;
+        const [any,mes] = JSON.parse(edition);
+        if (!/^[a-f0-9]{64}$/.test(csrf??'') || !/^20[0-9]{2}$/.test(any) ||
+            !/^(0[1-9]|1[0-2])$/.test(mes) || !globalThis.crypto?.getRandomValues) return;
+        const batch = [...proposals];
+        if (batch.some(([code,change]) => !/^[A-Za-z0-9_-]{1,50}$/.test(code) ||
+            rows.get(code)?.from !== change.from || uncertain.has(operationKey(code)))) return;
+        if (!window.confirm('Confirmes '+batch.length+' canvi(s) d’estat? Es gestionaran un per un; no es repetirà cap resultat incert.')) return;
+        saving = true; updateSaveButton();
+        const button = saveButton();
+        button?.setAttribute('aria-busy','true');
+        active?.abort();
+        impactRequest?.abort();
+        const frozenImpact = impact;
+        root.querySelector('#course-status-operation-rows')?.replaceChildren();
+        const controls = [...root.querySelectorAll('button,input,select')].filter(el=>el!==button);
+        const states = controls.map(el=>el.disabled);
+        controls.forEach(el=>{el.disabled=true;});
+        try {
+            for (const [code,change] of batch) {
+                const requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+                const key = operationKey(code);
+                const fingerprint = change.to === '0' && frozenImpact?.code===code &&
+                    frozenImpact.edition===edition && frozenImpact.from===change.from ? frozenImpact.fingerprint : null;
+                uncertain.set(key,requestId);
+                try {
+                    const response = await fetch('/ajax/cursos/desarCanvisEstatEnviarMsg.php',{
+                        method:'POST', credentials:'same-origin',cache:'no-store',
+                        headers:{'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
+                        body:JSON.stringify({action:'confirm',edition:{any,mes,curs:code},from:labels[change.from],
+                            to:labels[change.to],reason:'',request_id:requestId,fingerprint,confirmed:true})
+                    });
+                    if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('unverified');
+                    const result=await response.json();
+                    const description=describeResult(result,change,requestId);
+                    operationResult(code,description.text+' Referència: '+requestId);
+                    if (!response.ok || !description.done) break;
+                    uncertain.delete(key); proposals.delete(code);
+                } catch {
+                    operationResult(code,'Resultat incert. No repetir; referència: '+requestId);
+                    break;
+                }
+            }
+        } finally {
+            controls.forEach((el,i)=>{el.disabled=states[i];});
+            saving=false; button?.removeAttribute('aria-busy'); updateSaveButton();
+            // Always reload authoritative state, never paint proposed results.
+            await search();
+        }
+    };
     const clearImpact = () => {
         impactRequest?.abort(); impactRequest = null; impact = null;
         const panel = root.querySelector('#course-status-impact');
@@ -103,6 +196,7 @@
         }
         count.textContent = proposals.size + ' proposta/es locals · cap canvi desat';
         preview.hidden = proposals.size === 0;
+        updateSaveButton();
     };
     const paintStates = () => {
         const enabled = root.querySelector('#course-status-simulation')?.checked === true;
@@ -167,7 +261,7 @@
         const form = root.querySelector('#course-status-search');
         const result = root.querySelector('#resultats-cerca');
         const status = root.querySelector('#course-status-loading');
-        if (!form || !result || !status || !form.reportValidity()) return;
+        if (saving || !form || !result || !status || !form.reportValidity()) return;
         active?.abort();
         const controller = new AbortController();
         active = controller;
@@ -229,6 +323,8 @@
         order = 'codi'; asc = '1'; search();
     });
     root.addEventListener('click', event => {
+        if (saving) return;
+        if (event.target.closest('#guardar-canvis-envia')) { confirmProposals(); return; }
         const impactButton = event.target.closest('button[data-course-impact-code]');
         if (impactButton) { previewCancellation(impactButton.dataset.courseImpactCode); return; }
         if (event.target.closest('#course-status-reset')) {
@@ -255,6 +351,7 @@
         asc = next === order && asc === '1' ? '0' : '1'; order = next; search();
     });
     root.addEventListener('change', event => {
+        if (saving) return;
         if (event.target.id === 'course-status-simulation') {
             if (!event.target.checked) resetProposals('Simulació desactivada. Cap canvi desat.');
             else { paintStates(); notice('Clica un estat per simular ACTIU → PENDENT → ANUL·LAT → ACTIU.'); }

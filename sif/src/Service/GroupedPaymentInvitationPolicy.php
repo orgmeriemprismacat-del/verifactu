@@ -124,6 +124,57 @@ final class GroupedPaymentInvitationPolicy
     }
 
     /**
+     * Read-only invitation for an academic notice. Same generation mutex,
+     * payer identity, TTL and codec as the canonical PAY checkout.
+     * Generation zero is valid only when there is no explicit payer override
+     * or generation history. Never rotate or append an audit event here.
+     */
+    public static function noticeInvitation(PDO $sif, PDO $web, string $source, int $idpag,
+        string $recipientHash): string
+    {
+        if (getenv('SIF_ENV')!=='development' || $sif->inTransaction() || $web->inTransaction()
+            || !preg_match('/^[a-f0-9]{64}$/D',$recipientHash)
+            || $sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+            || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            throw new RuntimeException('GROUPED_INVITATION_SCOPE_INVALID',403);
+        HistoricalPaymentAccess::assertCanonicalGates($source);
+        return self::withLock($sif,$source,$idpag,function() use($sif,$web,$source,$idpag,$recipientHash):string {
+            $event=self::current($sif,$source,$idpag);
+            $version=self::version($event);
+            $contact=GroupedPaymentAccessIdentity::contact($sif,$web,['source'=>$source,'idpag'=>$idpag],false);
+            if (!hash_equals($recipientHash,$contact['email_hash']))
+                throw new RuntimeException('GROUPED_INVITATION_RECIPIENT_CHANGED',409);
+            self::assertGeneration($event,$version,$contact);
+            self::assertNotExpired($event);
+            CoursePaymentContinuationLink::loadPrivateCodec('inc/GroupedPaymentAccessToken.php');
+            if (!\GroupedPaymentAccessToken::nativeEnabled($source))
+                throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE',503);
+            $prefix='https://pay-dev.prisma.cat/pagaments/';
+            if ($version===0) {
+                CoursePaymentContinuationLink::loadPrivateCodec('inc/GroupedPaymentTokenPolicy.php');
+                $now=new \DateTimeImmutable('@'.time());
+                $expires=\GroupedPaymentTokenPolicy::expiryFromEnvironment($now);
+                $token=\GroupedPaymentAccessToken::encodeNative($idpag,$source,$expires,$now,0);
+            } else {
+                // Use the canonical existing generation/expiry, no new TTL.
+                $current=self::describe($sif,$web,$source,$idpag,$event);
+                $raw=$current['url']??null;
+                if (($current['status']??null)!=='ROTATED' || ($current['version']??null)!==$version
+                    || !is_string($raw) || !str_starts_with($raw,$prefix))
+                    throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE',409);
+                $token=substr($raw,strlen($prefix));
+            }
+            $decoded=\GroupedPaymentAccessToken::decodeNative($token);
+            if (($decoded['idpag']??null)!==$idpag || ($decoded['source']??null)!==$source
+                || ($decoded['version']??0)!==$version
+                || self::current($sif,$source,$idpag)!==$event
+                || GroupedPaymentAccessIdentity::contact($sif,$web,['source'=>$source,'idpag'=>$idpag],false)!==$contact)
+                throw new RuntimeException('GROUPED_INVITATION_SCOPE_CHANGED',409);
+            return $prefix.'#'.$token;
+        });
+    }
+
+    /**
      * Authorized backoffice command: optimistic version fence under OTP mutex.
      * Replaying a stale expected version never writes again; READ recovers the
      * current state after an uncertain HTTP response. Existing audit IDs are the

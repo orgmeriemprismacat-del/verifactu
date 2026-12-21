@@ -81,6 +81,28 @@ final class IntranetCourseStateManager
             $payment->read(...),$payment->resolve(...),$qaTransport,$assertReady,$cancellation);
     }
 
+    /**
+     * Private runtime composition for the authenticated operator, using the
+     * canonical HMAC client and the shared DEV QA mail transport. The public
+     * confirmation route is intentionally NOT registered here. A caller must
+     * provide the authoritative current academic fence; no implicit approval.
+     */
+    public static function withSignedPaymentClient(PDO $web,object $intranet,object $operator,
+        SifInternalApiClient $client,Closure $assertReady,
+        ?IntranetCourseCancellationPort $cancellation=null):self
+    {
+        require_once __DIR__.'/SifAuthenticatedActor.php';
+        require_once __DIR__.'/MailSMTPComvive.php';
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($operator);
+        $ready=static function(PDO $db,array $command) use($actor,$assertReady):bool {
+            return ($command['actor']??null)===$actor && $assertReady($db,$command)===true;
+        };
+        return self::withPaymentOwner($web,$intranet,$operator,
+            static fn(array $request):array=>$client->readCourseActivationNotice($actor,$roles,$request),
+            static fn(array $envelope):string=>MailSMTPComvive::sendQaEnvelope($envelope,$intranet),
+            $ready,$cancellation);
+    }
+
     private static function fail(string $message, int $code): never
     { throw new RuntimeException($message,$code); }
 

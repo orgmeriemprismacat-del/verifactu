@@ -74,3 +74,21 @@ check(!preg_match('/PAGAMENT|FACTURA|IDPAG|UPDATE inscripcions/i',json_encode($d
 $d=new CourseCancellationTestPdo();$d->badReadback=true;
 try {stage($d,$ok);throw new LogicException('should fail');}
 catch (RuntimeException $e) {check($e->getMessage()==='CUR010_FINAL_STATE_UNVERIFIED' && $d->tx,'bad readback requires caller rollback');}
+require_once __DIR__.'/../app/CourseCancellationBatchPlan.php';
+putenv('SIF_ENV=development');
+$source=['edition'=>['key'=>'2026:12:TEST','state'=>'P'],'rooms'=>[],'legacy_rooms'=>[],
+    'tutors'=>[],'future_editions'=>[],'enrollments'=>[]];
+$manifest=CourseCancellationBatchPlan::freeze('op-1','11111111-2222-3333-4444-555555555555','secretaria',$source);
+$facts=['manifest_digest'=>$manifest['digest'],'event_uuid'=>$manifest['event_uuid'],'operation_id'=>'op-1',
+    'owner_protocol_verified'=>true,'edition_fence'=>'VERIFIED','roster_verified'=>true,'children'=>[],
+    'edition_commit'=>'NOT_STARTED','notifications'=>'NOT_STARTED'];
+$d=new CourseCancellationTestPdo();
+$count=0;
+$r=CourseCancellationAcademicEffects::stageFromManifest($d,$manifest,static function()use($facts,&$count){$count++;return $facts;});
+check($r['committed']===false && $count===2 && count($d->writes)===3,'manifest ready rechecked under final edition lock');
+$d=new CourseCancellationTestPdo();$count=0;
+try {
+    CourseCancellationAcademicEffects::stageFromManifest($d,$manifest,static function()use($facts,&$count){
+        $count++;return $count===1?$facts:array_replace($facts,['edition_fence'=>'UNKNOWN']);
+    });throw new LogicException('should fail');
+} catch (DomainException $e) {check($d->writes===[],'lost shared fence blocks finalization');}

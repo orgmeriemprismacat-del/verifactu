@@ -18,3 +18,16 @@ foreach (['recipient'=>"bad\r\n@example.org",'subject'=>"bad\r\nheader",'html'=>
     throw new RuntimeException('Rejected field unexpectedly accepted: '.$key);
 }
 echo "PASS shared signed envelope (no SMTP or credentials)\n";
+$qa='qa@example.org';
+$q=MailSMTPComvive::qaEnvelope($r,$qa);
+$check($q['recipient']===$qa && $q['reply_to']===$qa);
+$check($q['html']===$r['html'] && $q['subject']==='[DEV QA CUR010] '.$r['subject']);
+$check(!in_array($r['recipient'],$q,true) && !in_array($r['reply_to'],$q,true));
+try {MailSMTPComvive::qaEnvelope($r,$r['recipient']);throw new RuntimeException('Natural destination accepted');}
+catch (InvalidArgumentException $e) {}
+putenv('SIF_ENV=development');
+putenv('SIF_NOTIFICATION_SMTP_ENABLED=0');
+$never=new class {public function getAuthSMTP_Secretaria():array {throw new RuntimeException('Credentials must not be read');}};
+$check(MailSMTPComvive::sendQaEnvelope($r,$never)==='not_sent');
+$check(!class_exists('PHPMailer',false));
+echo "PASS QA envelope redirect and disabled transport (no SMTP)\n";

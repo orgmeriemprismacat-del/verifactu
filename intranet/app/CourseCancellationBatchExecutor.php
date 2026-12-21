@@ -81,7 +81,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             $plan=CourseCancellationBatchPlan::next($manifest,$facts);
             if ($plan['action']==='ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE')
                 return ['status'=>$plan['action'],'academic'=>'COMMITTED','communications'=>'ACKNOWLEDGED',
-                    'economic'=>'SEPARATE_DECISIONS','http_status'=>200];
+                    'economic'=>'SEPARATE_DECISIONS','request_id'=>$manifest['operation_id'],'http_status'=>200];
             $candidate=$plan['action']==='CHILDREN_PENDING'?($plan['pending'][0]??[]):$plan;
             $action=$candidate['action']??'REVIEW';
             if (!str_starts_with($action,'OWNER_'))

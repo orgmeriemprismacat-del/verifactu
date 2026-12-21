@@ -9,6 +9,29 @@ declare(strict_types=1);
  */
 final class CourseCancellationAcademicEffects
 {
+    /**
+     * Canonical coordinator entry for OWNER_FINALIZE_ACADEMIC_EDITION.
+     * The owner retains transaction and continuous lease, and supplies a
+     * fresh durable facts reader. No committing or ACK generation here.
+     */
+    public static function stageFromManifest(PDO $web,array $manifest,Closure $readFacts):array
+    {
+        require_once __DIR__.'/CourseCancellationBatchPlan.php';
+        if (getenv('SIF_ENV')!=='development' || !$web->inTransaction()
+            || ($manifest['edition_id']??null)!==($manifest['year']??'').':'.($manifest['month']??'').':'.($manifest['course_code']??'')
+            || ($manifest['reason']??null)!=='CURS ANUL·LAT' || ($manifest['target_state']??null)!=='ANUL·LAT')
+            throw new DomainException('CUR010_MANIFEST_FINALIZATION_REVIEW');
+        $ready=static function()use($web,$manifest,$readFacts):bool {
+            if (!$web->inTransaction()) return false;
+            $facts=$readFacts($web,$manifest);
+            return is_array($facts) && CourseCancellationBatchPlan::next($manifest,$facts)['action']==='OWNER_FINALIZE_ACADEMIC_EDITION';
+        };
+        if (!$ready()) throw new DomainException('CUR010_MANIFEST_FINALIZATION_REVIEW');
+        $state=['ACTIU'=>'1','PENDENT'=>'P'][$manifest['previous_state']??'']??'';
+        return self::stage($web,$manifest['event_uuid'],(int)$manifest['year'],$manifest['month'],
+            $manifest['course_code'],$state,static fn(PDO $db,array $context):bool=>$db===$web && $ready());
+    }
+
     private static function rows(PDO $web, string $sql, array $params = []): array
     {
         $s = $web->prepare($sql);

@@ -159,26 +159,8 @@ final class AcademicNoticePaymentRead
                 $url=(new PaymentAccessOtpService($sif,$web,$config))->noticeInvitation($id,$idpag,$request['recipient_sha256'])
                     ?? (new CoursePaymentContinuationLink())->bookmarkableInvitationUrl($web,$idpag,'development');
             } else {
-                // The existing group/pack invitation policy owns generation and TTL.
-                // No rotation, no independent token issuer, no disclosure to a
-                // student who is not also the current authorized payer.
-                $contact=GroupedPaymentAccessIdentity::contact($sif,$web,['source'=>$source,'idpag'=>$idpag],false);
-                self::require(hash_equals($contact['email_hash'],$request['recipient_sha256']));
-                $current=GroupedPaymentInvitationPolicy::command($sif,$web,$source,$idpag,'READ',null,$actor);
-                $event=GroupedPaymentInvitationPolicy::current($sif,$source,$idpag);
-                $after=GroupedPaymentAccessIdentity::contact($sif,$web,['source'=>$source,'idpag'=>$idpag],false);
-                self::require($contact===$after && ($current['status']??null)==='ROTATED'
-                    && ($current['version']??null)===GroupedPaymentInvitationPolicy::version($event));
-                GroupedPaymentInvitationPolicy::assertGeneration($event,$current['version'],$after);
-                GroupedPaymentInvitationPolicy::assertNotExpired($event);
-                // The existing owner returns a path URL; notices use the same
-                // opaque token in PAY's privacy-preserving fragment exchange.
-                $prefix='https://pay-dev.prisma.cat/pagaments/';
-                $raw=$current['url']??null;
-                self::require(is_string($raw) && str_starts_with($raw,$prefix));
-                $token=substr($raw,strlen($prefix));
-                self::require(HistoricalPaymentAccess::nativeShape('pagaments',$token));
-                $url=$prefix.'#'.$token;
+                $url=GroupedPaymentInvitationPolicy::noticeInvitation(
+                    $sif,$web,$source,$idpag,$request['recipient_sha256']);
             }
             self::require(is_string($url) && $url!=='');
         }
