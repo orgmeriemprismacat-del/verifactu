@@ -2,6 +2,7 @@
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
 
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+require_once PrismaWebLayout::path('CourseCheckoutToken.php');
 require_once PrismaWebLayout::path('inc/Uc107MysqliEnrollmentMutexStore.php');
 require_once PrismaWebLayout::path('inc/Uc107EnrollmentWriteScope.php');
 require_once PrismaWebLayout::path('inc/Uc107EnrollmentReceipt.php');
@@ -310,13 +311,18 @@ try {
 	$uc107Scope->assertOwned();
 	$uc107Attempt->recordIdpag((int) $idPag);
 
-	$ivlen = openssl_cipher_iv_length($cipher);
-	$iv = openssl_random_pseudo_bytes($ivlen);
-	$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-	$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
-
-	$urlIdPag = PrismaPayUrls::url('/pagament/').$hashIdPag;
+	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+        if (!CourseCheckoutToken::invitationEnabled()) throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+        $urlIdPag = PrismaPayUrls::url('/pagament/#' . CourseCheckoutToken::issueInvitation((int) $idPag));
+    } else {
+		$ivlen = openssl_cipher_iv_length($cipher);
+		$iv = openssl_random_pseudo_bytes($ivlen);
+		$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
+		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
+		$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
+	
+		$urlIdPag = PrismaPayUrls::url('/pagament/').$hashIdPag;
+	}
 
 	$edicio = $textEdicio->obtenirText();
 	$titolCurs = $textTitolCurs->obtenirText();

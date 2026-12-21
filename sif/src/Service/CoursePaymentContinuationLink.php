@@ -113,11 +113,7 @@ final class CoursePaymentContinuationLink
             if ($environment === 'development' && CoursePayerEvents::latest($sif, $idpag, 'LINK') !== null) {
                 return null;
             }
-            $key = $this->currentKey($web);
-            if ($key === null) {
-                return null;
-            }
-            return self::url($idpag, $key, $environment);
+            return $this->bookmarkableInvitationUrl($web, $idpag, $environment);
         } catch (\Throwable) {
             // The payment receipt still goes out with its true historic
             // pending balance. Never leak a token if link checks are unproven.
@@ -171,8 +167,45 @@ final class CoursePaymentContinuationLink
      */
     public function bookmarkableInvitationUrl(\PDO $web, int $idpag, string $environment): ?string
     {
+        if (in_array($environment, ['development', 'preproduction'], true)) {
+            return self::nativeUrl($idpag, $environment);
+        }
         $key = $this->currentKey($web);
         return $key === null ? null : self::url($idpag, $key, $environment);
+    }
+
+    /** New invitations do not depend on keyEncriptar or enrollment year. */
+    public static function nativeUrl(int $idpag, string $environment): string
+    {
+        self::loadPrivateCodec('CourseCheckoutToken.php');
+        if ($environment !== getenv('SIF_ENV') || !\CourseCheckoutToken::invitationEnabled()) {
+            throw new \RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+        }
+        return 'https://' . self::HOSTS[$environment] . '/pagament/#'
+            . \CourseCheckoutToken::issueInvitation($idpag);
+    }
+
+    /** The deployment's reviewed private checkout root, never the public WEB tree. */
+    public static function loadPrivateCodec(string $logical): void
+    {
+        if (!in_array($logical, ['CourseCheckoutToken.php', 'inc/GroupedPaymentAccessToken.php',
+                'inc/GroupedPaymentTokenPolicy.php','inc/PayBrowserAccess.php',
+                'PackCheckoutToken.php','GroupCheckoutToken.php'], true)) {
+            throw new \RuntimeException('PAY_INVITATION_CODEC_INVALID');
+        }
+        $configured = trim((string) getenv('SIF_PAY_WEB_ROOT'));
+        $root = realpath($configured !== '' ? $configured : dirname(__DIR__, 2) . '/private/checkout-release');
+        $public = realpath(dirname(__DIR__, 2) . '/public');
+        if ($root === false || $public === false || $root === $public
+            || str_starts_with($root . DIRECTORY_SEPARATOR, $public . DIRECTORY_SEPARATOR)
+            || str_starts_with($public . DIRECTORY_SEPARATOR, $root . DIRECTORY_SEPARATOR)) {
+            throw new \RuntimeException('PAY_INVITATION_CODEC_UNAVAILABLE');
+        }
+        $file = realpath($root . DIRECTORY_SEPARATOR . $logical);
+        if ($file === false || $file !== $root . DIRECTORY_SEPARATOR . $logical || !is_file($file)) {
+            throw new \RuntimeException('PAY_INVITATION_CODEC_UNAVAILABLE');
+        }
+        require_once $file;
     }
 
     private function currentKey(\PDO $web): ?string
@@ -202,6 +235,9 @@ final class CoursePaymentContinuationLink
      */
     public static function url(int $idpag, string $key, string $environment): string
     {
+        if (in_array($environment, ['development', 'preproduction'], true)) {
+            return self::nativeUrl($idpag, $environment);
+        }
         if ($idpag < 1 || $key === '' || trim($key) === ''
             || strlen($key) > 512 || !isset(self::HOSTS[$environment])) {
             throw new \InvalidArgumentException('Course payment continuation scope invalid');

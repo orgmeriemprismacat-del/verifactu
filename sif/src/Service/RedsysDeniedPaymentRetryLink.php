@@ -39,45 +39,33 @@ final class RedsysDeniedPaymentRetryLink
             throw SifException::forbidden('Denied retry link requires verified web_dev');
         }
         $this->assertPayable($sif, $web, $type, (int) $idpag, $sourceId, $snapshot);
-        $key = $this->paymentKey($web);
-        // A rotated WEB payment key must invalidate this worker-local
-        // capability before the postclaim body equality check can pass.
-        // The original emails to Resguard and buyer were copies of one
-        // immutable bank-refusal message. Share one retry capability per
-        // payment order, never per recipient. Postclaim render stays stable.
-        $cacheKey = $type . '|' . $idpag
-            . '|' . (string) ($bank['DS_ORDER'] ?? '')
-            . '|' . hash('sha256', $key);
-        if (isset(self::$withinWorker[$cacheKey])) return self::$withinWorker[$cacheKey];
-
         if ($type === 'CURS') {
-            // Existing browser accepts the original AES/HMAC IDPAG format.
-            $url = CoursePaymentContinuationLink::url((int) $idpag, $key,(string)getenv('SIF_ENV'));
-        } else {
-            if (strlen($key) < 32) {
-                throw SifException::conflict('Grouped PAY encryption key too short');
-            }
-            // Use the actual mirrored WEB checkout codec and expiration rule.
-            $private = dirname(__DIR__, 2) . '/private/checkout-release/inc/';
-            foreach (['GroupedPaymentAccessToken.php', 'GroupedPaymentTokenPolicy.php'] as $file) {
-                if (!is_file($private . $file)) {
-                    throw SifException::unavailable('PAY gp2 access codec missing');
-                }
-                require_once $private . $file;
-            }
-            // Denied-payment retry links get an explicit code-owned one-week
-            // lifetime when the checkout has no configured TTL. Respect the
-            // stricter existing operator setting when it is provided.
-            $configuredTtl = getenv('SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS');
-            $expires = is_string($configuredTtl) && trim($configuredTtl) !== ''
-                ? \GroupedPaymentTokenPolicy::expiryFromEnvironment()
-                : \GroupedPaymentTokenPolicy::expiryForSeconds('604800');
-            $token = \GroupedPaymentAccessToken::encode((int) $idpag, $key, $expires);
-            if (!is_string($token) || preg_match('/^gp2\.[A-Za-z0-9_-]{20,2000}$/D', $token) !== 1) {
-                throw SifException::unavailable('PAY grouped token invalid');
-            }
-            $url = (getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat/pagaments/#' : 'https://pay-dev.prisma.cat/pagaments/#') . $token;
+            if (CoursePayerEvents::latest($sif, (int) $idpag, 'LINK') !== null)
+                throw SifException::conflict('Original payer invitation superseded');
+            return CoursePaymentContinuationLink::nativeUrl((int) $idpag, (string)getenv('SIF_ENV'));
         }
+        // A bank refusal is not authorization to reissue a superseded
+        // group invitation to its historical mail recipient. Secretary READ/
+        // ROTATE is the only issuer of a new positive generation.
+        $contact = GroupedPaymentAccessIdentity::contact($sif,$web,[
+            'source'=>$type,'idpag'=>(int)$idpag,'version'=>0]);
+        foreach (['inc/GroupedPaymentAccessToken.php', 'inc/GroupedPaymentTokenPolicy.php'] as $file) {
+            CoursePaymentContinuationLink::loadPrivateCodec($file);
+        }
+        $secret = (string) getenv($type === 'PACK'
+            ? 'SIF_UC015_PACK_CHECKOUT_HMAC_SECRET' : 'SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');
+        // Keep the worker-local mail identical while its current key and
+        // eligibility remain valid. No plaintext token is stored in the DB.
+        $cacheKey = $type . '|' . $idpag . '|' . getenv('SIF_ENV')
+            . '|' . (string) ($bank['DS_ORDER'] ?? '') . '|' . hash('sha256', $secret);
+        if (!\GroupedPaymentAccessToken::nativeEnabled($type)) throw SifException::unavailable('Grouped retry unavailable');
+        if (isset(self::$withinWorker[$cacheKey])) return self::$withinWorker[$cacheKey];
+        $configuredTtl = getenv('SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS');
+        $expires = is_string($configuredTtl) && trim($configuredTtl) !== ''
+            ? \GroupedPaymentTokenPolicy::expiryFromEnvironment()
+            : \GroupedPaymentTokenPolicy::expiryForSeconds('604800');
+        $token = \GroupedPaymentAccessToken::encodeNative((int) $idpag, $type, $expires);
+        $url = (getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat/pagaments/' : 'https://pay-dev.prisma.cat/pagaments/') . $token;
         self::$withinWorker[$cacheKey] = $url;
         return $url;
     }

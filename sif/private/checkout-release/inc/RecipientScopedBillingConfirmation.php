@@ -30,6 +30,7 @@ final class RecipientScopedBillingConfirmation
             $csrf = bin2hex(random_bytes(32));
             $entries[$slot] = [
                 'token_hash' => hash('sha256', $token), 'scope' => $scope,
+                'access_binding'=>self::accessBinding(),
                 'expires_at' => $identity['expires_at'], 'csrf' => $csrf,
             ];
             while (count($entries) > self::LIMIT) {
@@ -245,6 +246,11 @@ final class RecipientScopedBillingConfirmation
                     throw new RuntimeException('RECIPIENT_CHECKOUT_POST_INVALID', 409);
                 }
             }
+            if (($entry['access_binding']??null)!==self::accessBinding()) {
+                // Preserve an attempted request for reconciliation, but never
+                // expose or relaunch a receipt authorized for another payer.
+                throw new RuntimeException('RECIPIENT_BILLING_ACCESS_CHANGED',409);
+            }
             $nonce = bin2hex(random_bytes(32));
             // A renewed, authenticated token for this same family may recover
             // the original attempt; it never creates a different request key.
@@ -296,7 +302,18 @@ final class RecipientScopedBillingConfirmation
     {
         return is_array($entry) && is_string($entry['token_hash'] ?? null)
             && hash_equals($entry['token_hash'], hash('sha256', $token))
+            && ($entry['access_binding']??null)===self::accessBinding()
             && is_int($entry['expires_at'] ?? null) && $entry['expires_at'] > time();
+    }
+
+    private static function accessBinding(): ?string
+    {
+        if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED')!=='1'
+            || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED')!=='1') return null;
+        $access=$GLOBALS['prisma_payment_verified_payer']['grouped_payment_access']??null;
+        if (!is_array($access)||!is_string($access['scope_sha256']??null))
+            throw new RuntimeException('RECIPIENT_BILLING_ACCESS_REQUIRED',403);
+        return $access['scope_sha256'];
     }
 
     private static function slot(string $sourceType, int $idpag): string { return $sourceType . ':' . $idpag; }

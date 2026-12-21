@@ -35,7 +35,7 @@ try {
 		require_once PrismaWebLayout::path('CourseCheckoutToken.php');
 		$courseAccess = CourseCheckoutToken::verify($accessToken);
 		$idpagClaim = (string) $courseAccess['idpag'];
-		$stmt = $connexio->prepare("SELECT ID FROM inscripcions WHERE IDPAG = ?
+        $stmt = $connexio->prepare("SELECT ID FROM inscripcions WHERE IDPAG = ?
 			AND (TIPUS_INSC IS NULL OR TIPUS_INSC IN ('', 'I', 'R'))
 			AND `INSC CURS` IN ('0', '1', 'M')
 			AND (TIPUS_DESC IS NULL OR TIPUS_DESC <> 4 OR VALID_DESC = 1)

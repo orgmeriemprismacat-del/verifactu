@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/IntranetPaymentLinkFailure.php';
 
 /**
- * Authorized Intranet DEV endpoint for the original CURS link only.
+ * Authorized Intranet DEV endpoint for CURS and grouped invitation lifecycle.
  * Debt issuance, school payer changes and fiscal operations have their own
  * separate policies; this route must never be an administrative bypass.
  */
@@ -66,6 +66,14 @@ try {
     }
     $stage = 'INTRA_VALIDATION';
     $_SESSION['dev_seen_at'] = time();
+    if (($data['action']??null)==='grouped_invitation') {
+        $stage='SIF_GROUPED_INVITATION';
+        require_once $root.'/app/GroupedPaymentInvitationAdmin.php';
+        $request=GroupedPaymentInvitationAdmin::request($data);
+        $result=(new GroupedPaymentInvitationAdmin())->execute($sessionUser,$request);
+        echo json_encode(['ok'=>true,'result'=>$result],JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return;
+    }
     $idInsc = $data['id_insc'] ?? null;
     $idpag = $data['idpag'] ?? null;
     $action = $data['action'] ?? null;

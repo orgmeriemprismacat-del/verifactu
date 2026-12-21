@@ -1,3 +1,21 @@
+## 2026-12-21 · DEC-PAY-INTEGRACIO-2214-2026-12-21-02 — Integració de la PR #2214 amb QA real pendent
+
+**ACORDADA expressament per Meriem:** executar les proves disponibles i integrar la correcció a main tot i no disposar de l'entorn real. **SUPERADA PARCIALMENT** DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01 només pel criteri de fusió; TALLER ajornat, mode transitori, sense gestor ni motor compartit. 17/17 Node, quatre suites addicionals PASS, sis suites amb fallades preexistents a main, gate PACK complet NV; PHP/MySQL/HTTP/SMTP/Redsys NV. No desplegar ni activar flags. [Decisió](DEC-PAY-INTEGRACIO-2214-2026-12-21-02.md).
+
+---
+
+## 2026-12-21 · DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01 — Ajornament TALLER en la migració PAY/OTP
+
+**ACORDADA expressament per Meriem:** TALLER queda ajornat; acabar la resta en mode transitori. **SUPERADA PARCIALMENT** DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 pel nou circuit TALLER. Candidata #2214: pantalla FAC-021 agrupada amb ACL/CSRF/HMAC/CAS i expiració immutable; sense canvis de pagador, motor econòmic ni activació. [Decisió](DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01.md).
+
+---
+
+## 2026-12-20 · DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 — Nous enllaços PAY i recuperació OTP sense any
+
+**ACORDADA expressament per Meriem:** nova emissió amb el circuit nou, recuperar IDPAG d'URL antigues quan procedeixi, revalidar i redirigir sense nova matrícula; mode transitori, sense gestor del pagador ni motor compartit de diners, sense Actions. Candidata: ci2 CURS, gp3 inicial i gp4 substituït PACK/GRUP, ti2 TALLER DEV sandbox (PRE pendent); claus separades i recuperació de retirada només per allowlist explícita; OTP, revocació, CAS agrupat i prova d'accés PAY abans dels propietaris Redsys CURS/PACK/GRUP. **SUPERADA PARCIALMENT** DEC-WEB-PAY-HASH-DIRECTE-2026-11-05-01 pel format V1/gp2 de nova emissió en circuit transitori; es conserva la ruta directa agrupada. [Decisió i límits](DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01.md). Sense merge ni desplegament; QA PHP/MySQL/HTTP/SMTP/Redsys pendent.
+
+---
+
 ## 2026-12-11 · DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01 — Validació local sense dependència de GitHub Actions
 
 **ACORDADA expressament per Meriem:** no consultar Actions ni usar-ne els resultats com a criteri de validació o bloqueig; prioritzar proves locals i revisió, mantenir QA d'entorn i activació separades. No es modifiquen workflows/proteccions. [Decisió](DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01.md).

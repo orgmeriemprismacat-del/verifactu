@@ -272,7 +272,16 @@ final class FreshConfirmationSession
         $academic = $source==='CURS' && AcademicIdentityCheckoutFence::enabled()
             ? ['academic_identity'=>AcademicIdentityCheckoutFence::proof(
                 $state['id_insc'],$idpag,$payer['academic_revision']??null)] : [];
-        return $academic+[
+        $access = $source === 'CURS' ? ['payment_access'=>PaymentAccessOtpService::checkoutProof(
+            $state['id_insc'], $idpag, '', null, hash('sha256', $payer['email']),
+            min($state['valid_until'], $claims['expires_at'])
+        )] : [];
+        if (in_array($source,['PACK','GRUP'],true)) {
+            if (($claims['version']??0)!==0) throw new RuntimeException('FRESH_GROUP_PAYMENT_NOT_ALLOWED',403);
+            $access['grouped_payment_access']=GroupedPaymentAccessOtpService::checkoutProof($source,$idpag,$payer,
+                min($state['valid_until'],$claims['expires_at']));
+        }
+        return $academic+$access+[
             'name'=>$payer['name'], 'document'=>$payer['document'],
             'email'=>$payer['email'], 'kind'=>$payer['kind'],
             'source_type'=>$source, 'idpag'=>$idpag,
@@ -308,7 +317,7 @@ final class FreshConfirmationSession
         $type = ['PACK'=>'P','GRUP'=>'G','TALLER'=>'T'][$claims['source']] ?? null;
         if (count($rows) !== 1
             || ($type !== null && (string)$rows[0]['TIPUS_INSC'] !== $type)
-            || ($type === null && in_array((string)$rows[0]['TIPUS_INSC'], ['P','G','T'], true))
+            || ($type === null && !in_array((string)$rows[0]['TIPUS_INSC'], ['','I','R'], true))
             || !in_array((string)$rows[0]['INSC CURS'], ['0','1','M'], true)) {
             throw new RuntimeException('FRESH_CONFIRMATION_ENROLLMENT_NOT_PAYABLE', 403);
         }
