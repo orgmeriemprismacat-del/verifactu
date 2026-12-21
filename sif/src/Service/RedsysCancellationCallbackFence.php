@@ -13,7 +13,7 @@ use Prisma\Sif\Exception\SifException;
  */
 final class RedsysCancellationCallbackFence
 {
-    public function run(\PDO $web, array $job, callable $process): array
+    public function run(\PDO $web, array $job, callable $process, \PDO $sif): array
     {
         if (getenv('SIF_ENV') !== 'development'
             || strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) !== 'CURS') {
@@ -29,8 +29,8 @@ final class RedsysCancellationCallbackFence
             throw SifException::conflict('Original course callback identity is not verifiable');
         }
 
-        if ($web->inTransaction()) {
-            throw SifException::unavailable('Cancellation callback fence requires independent WEB session');
+        if ($web === $sif || $web->inTransaction() || $sif->inTransaction()) {
+            throw SifException::unavailable('Cancellation callback fence requires independent WEB and SIF sessions');
         }
 
         // Same WEB mutex as IntranetCancellationCommand and applyTransitional.
@@ -61,6 +61,31 @@ final class RedsysCancellationCallbackFence
                 // Includes previously committed receipts needing postcommit review:
                 // do not replay legacy projection or send ordinary payment notices.
                 throw SifException::conflict('REDSYS_CALLBACK_AFTER_WITHDRAWAL: reconcile signed receipt before any settlement');
+            }
+            // The economic decision can commit in SIF before WEB changes to X.
+            // A crash in that gap must not turn a late authorization into an
+            // ordinary CHARGE, invoice or notice. Read the durable canonical
+            // case while the same WEB mutex excludes the cancellation executor.
+            try {
+                $case = $sif->prepare(
+                    "SELECT REQUEST_ID, ENROLLMENT_ID, STATE FROM enrollment_cancellation_case
+                     WHERE ENROLLMENT_ID=? AND STATE IN ('ECONOMIC_FISCAL_APPLIED',
+                         'ACADEMIC_REVIEW_REQUIRED','ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED')
+                     LIMIT 2"
+                );
+                if (!$case || !$case->execute([$id])) {
+                    throw SifException::unavailable('Cancellation callback SIF state unavailable');
+                }
+                $applied = $case->fetchAll(\PDO::FETCH_ASSOC);
+                if (!is_array($applied)) {
+                    throw SifException::unavailable('Cancellation callback SIF state unavailable');
+                }
+            } catch (\PDOException $failure) {
+                // Inaccessible SIF state is retryable, never proof of absence.
+                throw SifException::unavailable('Cancellation callback SIF state unavailable');
+            }
+            if ($applied !== []) {
+                throw SifException::conflict('REDSYS_CALLBACK_DURING_WITHDRAWAL: reconcile signed receipt before any settlement');
             }
             // Keep the lock across fiscal work AND WEB projection/notice enqueue.
             return $process();

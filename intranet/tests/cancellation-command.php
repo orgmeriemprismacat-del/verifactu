@@ -108,4 +108,96 @@ foreach (['input_hash'=>'changed','source_hash'=>'changed','skip'=>false,'keep'=
     verify2008(!IntranetCancellationCommand::approved(['decision'=>[$key=>$value]+$decision]+$case,$job,$intent));
 }
 verify2008(!IntranetCancellationCommand::approved(['transitional_current'=>false]+$case,$job,$intent));
+$retainedIntent=array_replace($intent,['choice'=>'KEEP','refund'=>0,'keep'=>9000]);
+$retainedDecision=array_replace($decision,['economic_action'=>'KEEP','refund'=>0,'keep'=>9000,
+    'fiscal_action'=>'NO_FISCAL_EFFECT','obligation_disposition'=>'RETAINED','price_cents'=>12000,'protected_cents'=>12000]);
+$retainedCase=array_replace($case,['decision'=>$retainedDecision,'result'=>['reservation_id'=>null]]);
+verify2008(IntranetCancellationCommand::approved($retainedCase,$job,$retainedIntent));
+foreach (['protected_cents'=>0,'obligation_disposition'=>'UNCHANGED','price_cents'=>9000] as $field=>$value) {
+    verify2008(!IntranetCancellationCommand::approved(array_replace($retainedCase,
+        ['decision'=>[$field=>$value]+$retainedDecision]),$job,$retainedIntent));
+}
+verify2008(!IntranetCancellationCommand::approved(array_replace($retainedCase,
+    ['result'=>['reservation_id'=>'unexpected']]),$job,$retainedIntent));
 echo "OK approved decision binding\n";
+
+
+// MySQL JSON canonical ordering differs from the original application digest.
+$canonical=$partial+['notices'=>['tutor_hash'=>null],'mail'=>[
+    'student_hash'=>str_repeat('c',64),'author'=>'QA','department'=>'Secretaria',
+    'course'=>['TITOL'=>'Prova','DATAI'=>'2026-01-08'],'more'=>false]];
+$hash=hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR));
+$sort=static function(array $a) use (&$sort): array {
+    ksort($a); foreach ($a as &$v) if (is_array($v)) $v=$sort($v); return $a;
+};
+verify2008(IntranetCancellationCommand::restoreIntent($sort($canonical),$hash)===$canonical);
+verify2008(IntranetCancellationCommand::restoreIntent($sort($zero),hash('sha256',json_encode($zero,JSON_THROW_ON_ERROR)))===$zero);
+foreach ([['reason'=>'Different'],['refund'=>4000],['notes'=>''],['unknown'=>true],['mail'=>[]]] as $change) {
+    try { IntranetCancellationCommand::restoreIntent($change+$canonical,$hash); }
+    catch (RuntimeException $error) { verify2008($error->getCode()===409); continue; }
+    throw new RuntimeException('Invalid journal permitted');
+}
+$public=new ReflectionMethod(IntranetCancellationCommand::class,'publicDraft');
+verify2008($public->invoke(null,$canonical)===$partial);
+echo "OK normalized journal and safe draft projection\n";
+
+// A settled V5 refund must not prevent the notification-only recovery
+// of an already acknowledged academic cancellation.
+$job['phase']='BLOCKING_PAY';
+$job['actor']='operator';
+$rowAck=['ID'=>5,'ANY'=>'2026','MES'=>'12','CURS'=>'EE','Grup'=>'A','usuari'=>'fixture','CORREU'=>'test@example.org',
+    'state'=>'X','PERENNE'=>'X','DATA_BAIXA'=>'2026-12-20 12:00:00','MOTIU_BAIXA'=>$intent['reason'],'QUI_BAIXA'=>'operator','IDPAG'=>91,'PAGAMENT'=>'60.00'];
+$identity=array_intersect_key($rowAck,array_flip(['ID','ANY','MES','CURS','Grup','usuari','CORREU']));
+$identity['notes']=$intent['notes'];
+$identity['original_idpag']=91;
+$rowAck['OBSERVACIONS']='[SIF_UC006:'.hash('sha256',json_encode([$job['request_id'],'operator',$intent['reason'],$identity],JSON_THROW_ON_ERROR)).':10]';
+$caseAck=['state'=>'ACADEMIC_APPLIED','transitional_current'=>false,'transitional_acknowledged'=>true,
+    'result'=>['academic'=>['moodle_status'=>'REVOKED','legacy_status'=>'CANCELLED','uuid_academic_event'=>'ack']]]+$case;
+verify2008(IntranetCancellationCommand::acknowledged($caseAck,$job,$rowAck,$intent,'operator'));
+verify2008(!IntranetCancellationCommand::approved($caseAck,$job,$intent));
+foreach (['IDPAG'=>92,'CORREU'=>'other@example.org','state'=>'1','PERENNE'=>'1','OBSERVACIONS'=>'','QUI_BAIXA'=>'other'] as $key=>$value) {
+    verify2008(!IntranetCancellationCommand::acknowledged($caseAck,$job,[$key=>$value]+$rowAck,$intent,'operator'));
+}
+foreach (['ECONOMIC_FISCAL_APPLIED','ACADEMIC_REVIEW_REQUIRED','DECISION_REQUIRED'] as $state) {
+    verify2008(!IntranetCancellationCommand::acknowledged(['state'=>$state]+$caseAck,$job,$rowAck,$intent,'operator'));
+}
+verify2008(!IntranetCancellationCommand::acknowledged(['transitional_acknowledged'=>false]+$caseAck,$job,$rowAck,$intent,'operator'));
+echo "OK notification-only recovery after V5 settlement\n";
+
+// Notification-only recovery of NO_PAYMENT is independent of the PAID gate,
+ // but must still match the original no-cash decision and academic marker.
+putenv('INTRA_CANCELLATION_2008_PAID=0');
+$zeroIntent=$zero+['notices'=>['tutor_hash'=>null],'mail'=>['author'=>'QA']];
+$zeroRow=array_replace($rowAck,$row,['DATA_BAIXA'=>'2026-12-20 12:00:00','MOTIU_BAIXA'=>$zeroIntent['reason']]);
+$zeroDecision=['economic_action'=>'NO_RETURN','fiscal_action'=>'NO_FISCAL_EFFECT',
+    'administrative_reason'=>$zeroIntent['reason'],'requires_review'=>false,'refund_confirmed'=>false,
+    'return_amount'=>'0.00','credit_amount'=>'0.00','compensation_amount'=>'0.00','non_return_amount'=>'0.00'];
+$zeroCase=['request_id'=>$job['request_id'],'enrollment_id'=>5,'state'=>'ACADEMIC_APPLIED',
+    'decision'=>$zeroDecision,'snapshot'=>$snapshot,'result'=>['uuid_operational_event'=>'economic-ack',
+    'academic'=>$caseAck['result']['academic']]];
+verify2008(IntranetCancellationCommand::acknowledged($zeroCase,$job,$zeroRow,$zeroIntent,'operator'));
+foreach (['ACADEMIC_REVIEW_REQUIRED','ECONOMIC_FISCAL_APPLIED','DECISION_REQUIRED'] as $state)
+    verify2008(!IntranetCancellationCommand::acknowledged(['state'=>$state]+$zeroCase,$job,$zeroRow,$zeroIntent,'operator'));
+foreach (['PAGAMENT'=>'1.00','IDPAG'=>92,'DATA_BAIXA'=>null,'FACTURA_RELACIONADA'=>'F1','OBSERVACIONS'=>''] as $key=>$value)
+    verify2008(!IntranetCancellationCommand::acknowledged($zeroCase,$job,[$key=>$value]+$zeroRow,$zeroIntent,'operator'));
+foreach (['return_amount'=>'1.00','administrative_reason'=>'Other','requires_review'=>true] as $key=>$value)
+    verify2008(!IntranetCancellationCommand::acknowledged(['decision'=>[$key=>$value]+$zeroDecision]+$zeroCase,$job,$zeroRow,$zeroIntent,'operator'));
+verify2008(!IntranetCancellationCommand::acknowledged(['result'=>['academic'=>$caseAck['result']['academic']]]+$zeroCase,$job,$zeroRow,$zeroIntent,'operator'));
+verify2008(!IntranetCancellationCommand::acknowledged($caseAck,$job,$rowAck,$intent,'operator'));
+echo "OK zero-payment notification-only recovery and no paid gate bypass\n";
+
+putenv('INTRA_CANCELLATION_2008_PAID=1');
+$unpaidDecision=array_replace($decision,['economic_action'=>'NO_PAYMENT','paid'=>0,'refund'=>0,'keep'=>0,'hold'=>0,
+    'obligation_disposition'=>'UNCHANGED','fiscal_action'=>'NO_FISCAL_EFFECT']);
+$unpaidCase=array_replace($case,['decision'=>$unpaidDecision,'result'=>['reservation_id'=>null]]);
+verify2008(IntranetCancellationCommand::approved($unpaidCase,$job,$zeroIntent));
+verify2008(IntranetCancellationCommand::approved(['decision'=>['fiscal_action'=>'RECTIFICATION_COMPLETED']+$unpaidDecision]+$unpaidCase,$job,$zeroIntent));
+verify2008(!IntranetCancellationCommand::approved(['decision'=>['obligation_disposition'=>'RELEASED']+$unpaidDecision]+$unpaidCase,$job,$zeroIntent));
+verify2008(!IntranetCancellationCommand::approved(['result'=>['reservation_id'=>'invalid']]+$unpaidCase,$job,$zeroIntent));
+$unpaidAck=array_replace($unpaidCase,['state'=>'ACADEMIC_APPLIED','transitional_current'=>false,'transitional_acknowledged'=>true,
+    'result'=>['reservation_id'=>null,'uuid_operational_event'=>'economic-ack','academic'=>$caseAck['result']['academic']]]);
+verify2008(IntranetCancellationCommand::acknowledged($unpaidAck,$job,$zeroRow,$zeroIntent,'operator'));
+verify2008(!IntranetCancellationCommand::acknowledged($unpaidAck,$job,['PAGAMENT'=>'1.00']+$zeroRow,$zeroIntent,'operator'));
+putenv('INTRA_CANCELLATION_2008_PAID=0');
+verify2008(!IntranetCancellationCommand::approved($unpaidCase,$job,$zeroIntent));
+echo "OK approved unpaid invoice handoff and recovery\n";

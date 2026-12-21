@@ -150,3 +150,28 @@ foreach (['KEEP'=>0,'REFUND_PARTIAL'=>3000,'REFUND_TOTAL'=>9000,'REVIEW'=>0] as 
     $reject($rows[0]);
 }
 echo "OK paid cancellation notifications and binding\n";
+
+foreach (['NO_FISCAL_EFFECT','RECTIFICATION_COMPLETED'] as $fiscal) {
+    $request='CANCEL-'.md5('unpaid-'.$fiscal);
+    $choice='NO_PAYMENT';$refund=$hold=$keep=$paid=0;$skip=false;
+    $intent=compact('mail','notices','choice','refund','keep','hold','skip','paid');
+    $digest=hash('sha256',json_encode($intent));
+    $web->prepare("INSERT INTO intra_course_cancellation_2008 VALUES(?,1,'COMPLETE',?,?)")
+        ->execute([$request,json_encode($intent),$digest]);
+    $dec=compact('refund','hold','keep','skip','paid')+$notices+['mode'=>'INTRA_2008','economic_action'=>$choice,
+        'fiscal_action'=>$fiscal,'obligation_disposition'=>'UNCHANGED','input_hash'=>$digest];
+    $db->prepare('INSERT INTO enrollment_cancellation_case VALUES(?,?,?,?,?,?,?,NULL,?)')->execute([
+        $request,1,'ACADEMIC_APPLIED','admin','{"related_invoice_count":1,"available_funds":"0.00"}',
+        json_encode($dec),json_encode(['reservation_id'=>null,'refund_confirmed'=>false,
+            'academic'=>['recipient_hash'=>hash('sha256','alumne@example.org')]]),'test']);
+    $service->communicate($request,'admin',$skip,$notices);
+    $q=$db->prepare('SELECT * FROM notification_outbox WHERE CORRELATION_ID=?');
+    $q->execute(['CANCELLATION|'.$request]);
+    $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+    verifyMail(count($rows)===5);
+    foreach ($rows as $item) verifyMail(is_string($compose($item)['html']));
+    putenv('INTRA_CANCELLATION_2008_PAID=0');
+    $reject($rows[0]);
+    putenv('INTRA_CANCELLATION_2008_PAID=1');
+}
+echo "OK unpaid invoice notifications with signed binding\n";

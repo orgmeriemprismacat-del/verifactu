@@ -39,6 +39,9 @@ final class EnrollmentCancellationPreviewService
         }
 
         try {
+            if (getenv('SIF_ENV')==='development' && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$requestId)) {
+                $this->cases->lockTransitionalScope($this->db,$enrollmentId,$requestId);
+            }
             $case = $this->cases->begin(
                 $this->db,
                 $requestId,
@@ -62,7 +65,11 @@ final class EnrollmentCancellationPreviewService
                 $stored = $this->decode(
                     (string) $case['SNAPSHOT_JSON']
                 );
-                if ($this->hash($stored) !== $this->hash($currentSnapshot)) {
+                // MySQL JSON normalizes object key order. The persisted
+                // digest was computed from the canonical live projection,
+                // not from JSON read back after normalization.
+                $currentHash=$this->hash($currentSnapshot);
+                if (!hash_equals((string)$case['SNAPSHOT_HASH'],$currentHash)) {
                     $case = $this->cases->refreshSnapshotBeforeExecution(
                         $this->db,
                         $requestId,
@@ -70,7 +77,9 @@ final class EnrollmentCancellationPreviewService
                     );
                     $snapshot = $currentSnapshot;
                 } else {
-                    $snapshot = $stored;
+                    if (!self::sameSnapshot($stored,$currentSnapshot))
+                        throw SifException::conflict('Stored cancellation snapshot differs from its canonical projection');
+                    $snapshot = $currentSnapshot;
                 }
             }
 
@@ -95,6 +104,17 @@ final class EnrollmentCancellationPreviewService
             }
             throw $exception;
         }
+    }
+
+    /** Strict scalar types and list ordering, ignore only object key order. */
+    public static function sameSnapshot(mixed $a,mixed $b): bool
+    {
+        if (!is_array($a) || !is_array($b)) return $a===$b;
+        if (array_is_list($a)!==array_is_list($b) || count($a)!==count($b)) return false;
+        foreach ($a as $k=>$v) {
+            if (!array_key_exists($k,$b) || !self::sameSnapshot($v,$b[$k])) return false;
+        }
+        return true;
     }
 
     private function hash(array $value): string

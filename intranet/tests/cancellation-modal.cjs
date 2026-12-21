@@ -30,10 +30,12 @@ for(const v of ['30','30,00','30.0']){
     assert.match(get('[data-refund]').textContent,/30,00/);
 }
 get('#prisma-cancellation-notify').click();
-assert(get('[data-student]').hidden);
+assert(!get('[data-student]').hidden);
+assert.match(get('[data-student] summary').textContent,/desactivat/);
 assert(!get('[data-student] + p').hidden);
 get('[value=REVIEW]').click();
-assert.match(get('[data-info]').textContent,/bloquejaran/);
+assert.match(get('[data-info]').textContent,/La preparació no bloqueja/);
 assert(get('[data-partial]').hidden);
 assert(!get('form')&&!get('[type=submit]'));
 console.log('OK baixa DOM');
+

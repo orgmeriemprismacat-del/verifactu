@@ -34,12 +34,13 @@ final class IntranetCancellationQaMail
         $choice=$intent['choice']??null;
         $refund=$intent['refund']??null;
         self::ensure(is_int($paid) && $paid>=0 && is_int($refund) && $refund>=0 && $refund<=$paid);
-        if ($paid===0) {
-            self::ensure($choice==='NO_PAYMENT' && $refund===0 && !isset($payload['plan_hash']));
-        } else {
+        $signedZero=$paid===0 && isset($payload['plan_hash']);
+        if ($paid===0) self::ensure($choice==='NO_PAYMENT' && $refund===0);
+        if ($paid>0 || $signedZero) {
             self::ensure(getenv('INTRA_CANCELLATION_2008_PAID')==='1'
-                && in_array($choice,['KEEP','REFUND_PARTIAL','REFUND_TOTAL','REVIEW'],true)
+                && ($signedZero || in_array($choice,['KEEP','REFUND_PARTIAL','REFUND_TOTAL','REVIEW'],true))
                 && preg_match('/^[a-f0-9]{64}$/D',$jobs[0]['input_hash']??'')===1);
+            if ($signedZero) self::ensure($intent['keep']===0 && $intent['hold']===0);
             $plan=hash('sha256',json_encode([$request,$jobs[0]['input_hash'],$choice,$paid,$refund,
                 $intent['keep'],$intent['hold'],$intent['skip'],$intent['notices']['tutor_hash']],JSON_THROW_ON_ERROR));
             self::ensure(hash_equals($plan,$payload['plan_hash']??''));
@@ -57,8 +58,10 @@ final class IntranetCancellationQaMail
         if ($tutor) self::ensure(is_string($hash) && preg_match('/^[a-f0-9]{64}$/D',$hash)===1 && !empty($e['course']['TUTOR_NOM']));
         if ($student) {
             self::ensure(($intent['skip']??null)===false && !isset($payload['destination'])
-                && ($payload['economic_decision']??null)===($paid ? $choice : 'NO_RETURN')
-                && ($payload['fiscal_decision']??null)===($paid ? 'RECTIFICATION_COMPLETED' : 'NO_FISCAL_EFFECT')
+                && ($payload['economic_decision']??null)===($paid || $signedZero ? $choice : 'NO_RETURN')
+                && ($signedZero
+                    ? in_array($payload['fiscal_decision']??null,['NO_FISCAL_EFFECT','RECTIFICATION_COMPLETED'],true)
+                    : ($payload['fiscal_decision']??null)===($paid ? 'RECTIFICATION_COMPLETED' : 'NO_FISCAL_EFFECT'))
                 && filter_var(trim($e['CORREU']),FILTER_VALIDATE_EMAIL)!==false);
         } else {
             self::ensure(($payload['environment']??null)==='development' && $target!=='ALUMNE'
