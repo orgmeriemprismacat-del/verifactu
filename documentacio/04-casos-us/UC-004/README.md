@@ -1,5 +1,66 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Integració de codi sobre main — 21/12/2026
+
+La responsable ha autoritzat integrar les PR pròpies de Generar factura abans de pagar abans de reprendre la revisió funcional. La candidata recupera #1143 (27 rutes: 26 blobs exactes i aquest README amb la present nota) sobre `main@65b1043f5dd5230880f2a7c4ce910f4533b70ab5` i la precisió documental #1436 de la UC-069. **NO-GO d'activació:** no es retiren hard-503/410 ni es canvien flags, fiscalitat, AEAT/QR, entorns o DDL. Les indicacions anteriors «en branca» són històriques i queden superades només pel resultat de fusió que es verifici a GitHub. Les proves passades del 18–24/10 són evidència històrica, no proves reexecutades el 21/12. [Dossier de conciliació](2026-12-21-integracio-1143-1436.md). #1982 queda obert per a la revisió funcional conjunta.
+
+
+## Evidència conjunta 24/10/2026 — coverage exacta 15/15 PASS
+
+`run-uc004-coverage-pdo-no-db.php` **11/11 PASS** més `run-uc004-coverage-id-no-db.php` **4/4 PASS**, tots dos executats realment amb PHP CLI 8.4.24 sobre blobs Git exactes. **8/8 PHP lint PASS**, sense MySQL. [Manifest 15/15](../../05-proves-i-evidencies/UC-004/2026-10-24-coverage-combined-15pass.json). **SUPERADA PER aquesta evidència**, únicament respecte del recompte de proves d'aquesta passada, la fotografia inicial d'11/11; el detall anterior es preserva. Cap aprovació per obrir 503, fusionar o desplegar; UC-004 global **PARCIAL / NO-GO**.
+
+## Revisió 24/10/2026 — errors PDO excepcionals a cobertura UC-004 (EN BRANCA)
+
+La PR #1143 amplia `InvoiceBeforePaymentCoverageRepository::findClaims()` per retornar **503** tant si el SELECT retorna `false` com si llança `PDOException` (prepare/execute/fetchAll). **No** atrapa `PDOException` a `claim()`, perquè el duplicat UNIQUE de coverage ha de continuar arribant a `InvoiceService` i generar el conflicte fiscal previst (409). No es modifica el contracte funcional, l'SQL, ni els bloquejos HTTP 503.
+
+**Proves nadiues noves:** `run-uc004-coverage-pdo-no-db.php` **11/11 PASS**, `php -l` **6/6 PASS**, tots sis Git blobs exactes; PHP CLI 8.4.24 sense BD. [Auditoria/recorregut](2026-10-24-coverage-pdo-exception-reconciliacio.md) · [evidència](../../05-proves-i-evidencies/UC-004/2026-10-24-coverage-pdo-exceptions-11pass.json).
+
+**SUPERADA PER aquesta fotografia**, només per cobertura PDO i execució de prova, la nota anterior de 7/7 del 18/10. Les altres evidències es conserven amb el seu HEAD. UC-069 #944 continua sent propietària dels gates HTTP, receptor i consentiment. **UC-004 global PARCIAL / NO-GO**; MySQL/E2E, PDF/QR i entorns pendents, crash PDF expressament ajornat.
+
+
+## Estat vigent 21/10/2026 — selector PDO completat en aquesta branca
+
+**PR #1143 OPEN/DRAFT, sense merge.** La selecció WEB tracta com a **503** errors PDO tant per retorn `false` com per excepció en `prepare/execute/fetchAll`; conserva **409** per selecció vàlida absent/inconsistent, IDs exactes, límit 200, consulta read-only i gates HTTP 503. Comprovació real PHP CLI sobre blobs Git exactes: **13/13 PASS** (9 casos PDO + 4 IDs), `php -l` **3/3 PASS**. S'afegeix `.github/workflows/uc004-core-pure.yml` per a futurs cinc runners sense BD; **CI no acreditada com a executada**.
+
+[Recorregut, decisions, procedència, dependències i proves](2026-10-21-seleccio-pdo-failclosed-i-portes.md) · [Evidència 13/13](../../05-proves-i-evidencies/UC-004/2026-10-21-selection-pdo-exceptions-13pass.json). **SUPERADA PER aquesta revisió**, només quant a la cobertura d'errors PDO del selector i les proves, la fotografia de 10/10 documentada més avall; no se n'esborra l'històric.
+
+La #944 continua sent la propietària del receptor/confirmació fiscal, gates HTTP 503 i recuperació COMMIT+timeout. MySQL, concurrència, P06, AEAT/Redsys, SMTP i proves d'entorn **NO EXECUTATS**; PDF crash **AJORNAT**. **UC-004 global PARCIAL/NO-GO**.
+
+## Revisió 21/10/2026 — selector WEB fail-closed (EN BRANCA)
+
+**Main contrastat:** `bf492db536817dd200d075a8308df656cd75fb84`. **PR #1143 OPEN/DRAFT**: el selector WEB diferencia `prepare/execute/fetchAll=false` (**503**) d'inscripcions realment absents o inconsistents (**409**). Mateix SELECT i contracte d'IDs (màxim 200), sense escriure fiscalment ni activar les entrades 503. Proves PHP executades sobre blobs exactes: **10/10 PASS** entre sis PDO simulades i quatre regressions d'ID; suite MySQL/HTTP/E2E no executada. [Recorregut, propietat, SHA i dependències](2026-10-21-seleccio-pdo-failclosed-i-portes.md) · [evidència](../../05-proves-i-evidencies/UC-004/2026-10-21-selection-pdo-failclosed-no-db.json).
+
+**SUPERADA PER aquesta revisió només quant a la comprovació de fallades PDO del selector i els resultats d'aquest sublot** la fotografia del 18/10. #944 UC-069 conserva propietat de confirmació fiscal/HTTP i gates 503. PDF crash continua expressament ajornat. **UC-004 GLOBAL PARCIAL / NO-GO**; sense merge, DDL, flags, FTP ni desplegament.
+
+
+## Revisió 18/10/2026 — SQL fail-closed i decisions ja a main (EN BRANCA)
+
+La #939 està **fusionada a main** i les decisions `FACTURA_RELACIONADA` són canòniques: **SUPERADA PER aquesta nota**, només pel seu estat, la indicació «#939 pendent» dels antecedents. La #944 continua oberta. La #1143 també comprova `prepare/execute/fetchAll` a coverage perquè un error PDO silenciós no es confongui amb claim escrit o consulta sense cobertura. [Recorregut, dependències i prova](2026-10-18-zero-relacio-legacy-i-estat-main.md). Sense activar HTTP 503 ni fer DDL.
+
+## Sisena passada 18/10/2026 — origen de cobertura UC-004 (EN BRANCA)
+
+Es valida també el `SOURCE_ID` de la taula de coverage **abans** del DML. L'origen INSCRIPCIO rebutja desbordaments, formats coercitius i duplicats normalitzats, preservant els identificadors correctes i els tests del selector/assembler. [Detall i proves](2026-10-18-zero-relacio-legacy-i-estat-main.md). Sense activar UI, HTTP ni cap control fiscal. La PR #944 continua propietària del contracte UC-069.
+
+## Tercera passada 18/10/2026 — ID de matrícula des de consulta WEB (EN BRANCA)
+
+S'ha contrastat `InvoiceBeforePaymentSelectionRepository@94ac88033ede44567d1deed0c78e55812f087fc0`: `normaliseIds()` convertia cadenes decimales massa grans a `(int)` abans de la consulta; també convertia el `ID` retornat per WEB sense verificar-ne el valor original. Aquest és un segon camí de pèrdua d'identitat, anterior a l'assembler.
+
+S'hi ha aplicat parsing decimal/rang estricte: preserva les representacions històriques amb zeros inicials i espais als extrems, però rebutja identificadors invàlids, desbordats i duplicats després de normalitzar; errors 422 per peticions, 409 per files WEB inconsistents. No s'ha modificat el SELECT ni el model de dades. La regressió unitària nova entra a la suite per descobriment i té runner propi sense BD: `php sif/tests/run-uc004-selection-id-no-db.php`. **Codi publicat, execució completa sobre el HEAD pendent**; el 503 HTTP continua inalterat. Aquesta peça no és propietat de la #944.
+
+## Segona passada 18/10/2026 — tipus i rang d'identificadors (EN BRANCA)
+
+**Revalidació contra `main@f6bb6fc926494f4ce4bb77bff9c37a749f186116` (sense solapaments de fitxers fins a `main@59e0ef56ade92a3cc46469a287441e8de6736ce9`):** els 23 commits nous des del baseline anterior no modificaven els quatre paths d'aquesta PR. El lot reagrupa la correcció del marcador `FACTURA_RELACIONADA` i afegeix un guard estrictament sintàctic: no convertir IDs, any fiscal, mes numèric o `IDPAG` fraccionaris, científics, booleans ni desbordats a un altre identificador. Es conserven els valors de no-`IDPAG` `NULL`, `''`, `0` i `'0'`; un `IDPAG` present però invàlid falla 422, no es descarta silenciosament. Les edicions de mes alfanumèriques continuen admeses segons el tractament legacy existent.
+
+No es canvien `InvoiceService`, UI/503, el registre de decisions propietat de #939, ni el flux fiscal de #944. Afegits quatre mètodes de regressió al runner UC-004 existent; execució completa del HEAD i proves d'entorn continuen pendents. **SUPERADA PARCIALMENT** la classificació anterior d'identificadors com a pendents de revisar; no se supera el NO-GO operatiu ni es pressuposa cap desplegament.
+
+## Revalidació acotada del 18/10/2026 — marcador legacy zero (EN BRANCA)
+
+**Base examinada:** `main@6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6`. [Nova auditoria i regressió de relació legacy](2026-10-18-zero-relacio-legacy-i-estat-main.md). La candidata modifica exclusivament l'assembler UC-004, el seu test unitari i aquesta documentació; **no està integrada a `main`** mentre la PR sigui oberta.
+
+S'ha constatat que la condició integrada rebutja `inscripcions.FACTURA_RELACIONADA=0` o `'0'` com a factura existent. La regla funcional expressament aprovada està registrada en una **branca aliena, #939**; no se'n duplica el fitxer de governança ni se la declara publicada a `main`. El canvi tracta `NULL`, `''`, `0`, `'0'` com a absència de *relació legacy*, sense suposar que no existeix factura ni cobrament al SIF: continuen obligatoris els guards de cobertura, idempotència i confirmació fiscal.
+
+**SUPERADA PARCIALMENT**, si aquesta correcció s'integra: la consideració de `0` com a factura relacionada en l'assembler. No supera els bloquejos HTTP 503, l'acceptació fiscal d'UC-069, el cobrament del mateix UUID, l'ACL/PDF, el claim intercanal o les proves d'entorn. Es conserven íntegres les fotografies del 09/10, 13/10 i 14/10 següents.
+
 ## Revisió del 14/10/2026
 
 **Tall:** `main@78e6878c15b86092f80fc294c69df74a97a77d6c`. **Estat:** consolidació acotada en branca, no acceptació operativa.

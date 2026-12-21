@@ -1,0 +1,40 @@
+{
+  "uc": "UC-004",
+  "date": "2026-10-18",
+  "revision": "802ca52da073b30f54cae63cbc331ee95306017c",
+  "php": "8.4.24 CLI",
+  "source_mode": "Exact Git blobs recreated in disposable filesystem; minimal autoload.php fixture only",
+  "results": [
+    {
+      "runner": "sif/tests/run-uc004-coverage-id-no-db.php",
+      "pass": 4,
+      "fail": 0
+    },
+    {
+      "runner": "sif/tests/run-uc004-coverage-pdo-no-db.php",
+      "pass": 7,
+      "fail": 0
+    }
+  ],
+  "totals": {
+    "pass": 11,
+    "fail": 0,
+    "paths_linted": 7,
+    "blob_hashes_verified": 7
+  },
+  "blobs": {
+    "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php": "626465619a99e0cb5bd96f509ee42013b176262a",
+    "sif/tests/Unit/InvoiceBeforePaymentCoverageRepositoryIdTest.php": "5461d62ce5da353286b53a1df7b9de8feac3e5f0",
+    "sif/tests/run-uc004-coverage-id-no-db.php": "fff33b14065d3474fade029b8cf16838aaa758fe",
+    "sif/tests/Unit/InvoiceBeforePaymentCoveragePdoFailureTest.php": "676831feb376cc987f5483b814505ff9b518be22",
+    "sif/tests/run-uc004-coverage-pdo-no-db.php": "24d8ec9161f1de34b83357f1d9a54f3bf47f725c",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+  },
+  "limits": [
+    "No MySQL: driver not installed, PDO doubles only for SQL-error tests",
+    "No transaction rollback/concurrency E2E",
+    "No HTTP HMAC, invoices, payment, AEAT, PDF, SMTP, hosting",
+    "No merge, migrations, FTP, flags or deployment"
+  ]
+}
