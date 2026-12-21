@@ -107,7 +107,13 @@ final class IntranetCourseChangeEconomicEvidence
             $selected[$original] = $selected[$child] = true;
             $corrects[$child][$original] = $visible[$original]['num_visible'] ?? '—';
         }
-        if (!$selected || count($selected) > 100) return $unknown;
+        // Documentary absence is not evidence of zero payments. Only an
+        // independently verified full response with no direct references can
+        // distinguish this case from missing or inaccessible invoice documents.
+        if (!$selected) return $direct === []
+            ? ['status' => 'NO_DOCUMENTS', 'incomplete' => false, 'rows' => []]
+            : $unknown;
+        if (count($selected) > 100) return $unknown;
 
         $payments = [];
         foreach ($data['payments'] as $payment) {

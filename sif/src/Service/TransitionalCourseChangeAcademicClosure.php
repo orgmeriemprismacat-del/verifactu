@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use PDO;
+
+require_once __DIR__.'/TransitionalCourseChangeFiscalResolution.php';
 use Prisma\Sif\Repository\CourseChangeRepository;
 use Prisma\Sif\Domain\UuidGenerator;
 
@@ -64,6 +66,9 @@ final class TransitionalCourseChangeAcademicClosure
                 AND table_name IN ('inscripcions','intra_course_change_2007','intra_course_cancellation_2008')")->fetchColumn();
             if ((int)$engines!==3) throw new \LogicException('Transactional WEB closure schema required');
             $academic=$approval['academic'];
+            // Legacy commercial status only, after the shared projector ACK.
+            // Never copy the origin method, invoice, or collection date.
+            self::destinationFractionation($web,$approval,$verified['projection'],false);
             // Keep PAGAMENT, invoice attribution, original price and payment
             // dates untouched. FAC044 retains any residual pending return.
             $q=$web->prepare("UPDATE inscripcions SET \x60INSC CURS\x60='C',PERENNE='X',
@@ -87,6 +92,7 @@ final class TransitionalCourseChangeAcademicClosure
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows)!==1) throw new \DomainException('REVIEW: WEB close readback absent');
         self::assertSource($approval,$rows[0],true);
+        self::destinationFractionation($web,$approval,$verified['projection'],true);
         if ($saved['phase']==='PAID_MOODLE_ACKNOWLEDGED') {
             $plan=json_decode((string)$saved['moodle_plan'],true,16,JSON_THROW_ON_ERROR);
             $receipt=TransitionalCourseChangeMoodleCheckpoint::receipt($plan);
@@ -94,6 +100,85 @@ final class TransitionalCourseChangeAcademicClosure
                 TransitionalCourseChangeMoodleCheckpoint::checkpoint($approval,$proof,$plan,$receipt));
         }
         return array_replace($verified,['status'=>$saved['phase'],'web_close_reused'=>$replay]);
+    }
+
+    /** Legacy FRACCIO contains historical notes, including payment/date
+     * entries appended by the original collection writer. It is not a ledger
+     * or a fiscal allocation. Preserve it in the source row; attest exactly
+     * the bytes, not a parsed/summed amount. No new payer consent. */
+    public static function sourceFractionDigest(array $row):?string
+    {
+        if (!array_key_exists('FRACCIONAT',$row)||!array_key_exists('FRACCIO',$row)) return null;
+        $flag=$row['FRACCIONAT'];$history=$row['FRACCIO'];
+        if ((!is_string($flag)&&!is_int($flag)&&$flag!==null)
+            ||(!is_string($history)&&!is_int($history)&&$history!==null)) return null;
+        $flag=(string)$flag;$history=(string)$history;
+        if (!in_array($flag,['','0','1'],true)||strlen($history)>8192
+            ||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\p{Cs}/u',$history)!==0) return null;
+        return hash('sha256',json_encode(['UC071_SOURCE_FRACTION_V1',$flag,$history],
+            JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+    }
+
+    /** Existing empty-history cases still work. A historical schedule or a
+     * completed source with FRACCIONAT=1 needs an independently signed hash
+     * on BOTH the WEB preparation and original SIF approval. Never copy
+     * FRACCIO to the destination or infer payment/coverage from this text. */
+    public static function sourceFractionTerms(array $row,int $paid,int $price,?string $approvedHash=null):bool
+    {
+        $digest=self::sourceFractionDigest($row);
+        if ($digest===null||$paid<=0||$price<=0) return false;
+        $flag=(string)$row['FRACCIONAT'];$history=(string)$row['FRACCIO'];
+        if ($approvedHash!==null) {
+            return hash_equals($digest,$approvedHash)
+                &&($flag==='1'||in_array($history,['','0'],true));
+        }
+        return in_array($history,['','0'],true)
+            &&(in_array($flag,['','0'],true)||($flag==='1'&&$paid<$price));
+    }
+
+    /** Exact commercial flag from the committed, verified destination
+     * projection. The original course used 1 only when paid > 0 and due > 0.
+     * Retained surplus is not a new payment or a wallet. */
+    public static function fractionFlag(int $price,int $paid):string
+    {
+        if ($price<=0||$paid<=0||$price>999999999999||$paid>999999999999)
+            throw new \DomainException('REVIEW: invalid destination fraction amounts');
+        return $paid<$price?'1':'0';
+    }
+
+    private static function cents(mixed $value):int
+    {
+        if ((!is_string($value)&&!is_int($value))
+            ||preg_match('/^(0|[1-9][0-9]{0,9})(?:\.([0-9]{1,2}))?$/D',(string)$value,$m)!==1)
+            throw new \DomainException('REVIEW: invalid WEB destination amount');
+        return (int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
+    }
+
+    private static function destinationFractionation(PDO $web,array $a,array $projection,bool $replay):void
+    {
+        $dest=$a['destination'];$idpag=$a['baseline'][$dest]['idpag'];$price=$a['amounts']['price']+($a['amounts']['fee']??0);
+        $matches=array_values(array_filter($projection['rows']??[],
+            static fn(array $r):bool=>($r['enrollment_id']??null)===$dest));
+        if (count($matches)!==1||($matches[0]['idpag']??null)!==$idpag
+            ||($matches[0]['before_cents']??null)!==0||!is_int($matches[0]['after_cents']??null)
+            ||$matches[0]['after_cents']!==array_sum($a['parts']))
+            throw new \DomainException('REVIEW: destination fraction projection differs');
+        $paid=$matches[0]['after_cents'];$flag=self::fractionFlag($price,$paid);
+        $q=$web->prepare("SELECT ID,IDPAG,A_PAGAR,PAGAMENT,FRACCIONAT,FRACCIO,\x60INSC CURS\x60 AS state
+            FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE");
+        if (!$q->execute([$idpag])) throw new \RuntimeException('Destination fraction read unavailable');
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);$row=$rows[0]??[];
+        if (count($rows)!==1||(string)$row['ID']!==(string)$dest||(string)$row['IDPAG']!==(string)$idpag
+            ||self::cents($row['A_PAGAR'])!==$price||self::cents($row['PAGAMENT'])!==$paid
+            ||$row['state']!=='0'||(string)$row['FRACCIO']!=='0'
+            ||(string)$row['FRACCIONAT']!==($replay?$flag:'0'))
+            throw new \DomainException('REVIEW: destination fraction scope differs');
+        if (!$replay&&$flag==='1') {
+            $update=$web->prepare("UPDATE inscripcions SET FRACCIONAT=1
+                WHERE ID=? AND IDPAG=? AND FRACCIONAT=0 AND FRACCIO=0 AND \x60INSC CURS\x60='0'");
+            if (!$update->execute([$dest,$idpag])||$update->rowCount()!==1)
+                throw new \DomainException('REVIEW: destination fraction CAS failed');
+        }
     }
 
     private static function job(PDO $web,array $a):array
@@ -107,7 +192,7 @@ final class TransitionalCourseChangeAcademicClosure
         return $rows[0];
     }
 
-    public static function assertJob(array $a,array $job):array
+    public static function assertJob(array $a,array $job,bool $completed=false):array
     {
         $academic=$a['academic']??null;
         $origin=$a['origin'];$dest=$a['destination'];
@@ -118,7 +203,7 @@ final class TransitionalCourseChangeAcademicClosure
             ||!self::sha($academic['source_identity_sha256']??null)
             ||!self::sha($academic['moodle_plan_sha256']??null)
             ||!self::sha($academic['preparation_request_hash']??null)||!self::sha($academic['preparation_snapshot_hash']??null)
-            ||!in_array($job['phase']??null,['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
+            ||!in_array($job['phase']??null,$completed?['PAID_MOODLE_ACKNOWLEDGED','COMPLETE']:['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
             ||(string)($job['source_id']??'')!==(string)$origin||(string)($job['target_id']??'')!==(string)$dest
             ||($job['actor']??null)!==$a['actor']
             ||(string)($job['old_idpag']??'')!==(string)$a['baseline'][$origin]['idpag']
@@ -151,8 +236,25 @@ final class TransitionalCourseChangeAcademicClosure
             'operation_key'=>$a['operation_key'],'fiscal_evidence_ref'=>$a['fiscal_evidence_ref']??null,
             'source_edition'=>$a['source_edition'],'target_edition'=>$a['target_edition'],
             'source_idpag'=>$a['baseline'][$origin]['idpag'],
-            'paid_cents'=>$a['amounts']['paid']??null,'destination_price_cents'=>$a['amounts']['price']??null,
+             'paid_cents'=>$a['amounts']['paid']??null,'destination_price_cents'=>is_int($a['amounts']['price']??null)
+                ?$a['amounts']['price']+($a['amounts']['fee']??0):null,
         ];
+        if (($a['requires_invoice_scope']??null)===true) $expected['requires_invoice_scope']=true;
+        if (array_key_exists('fiscal_plan',$a)) {
+            if ($a['fiscal_plan']!=='MANUAL_REPLACEMENT'||($a['requires_invoice_scope']??null)!==true
+                ||($a['fiscal_resolved']??null)!==true)
+                throw new \DomainException('REVIEW: manual fiscal preparation has not been resolved');
+            $expected['fiscal_plan']='MANUAL_REPLACEMENT';
+        }
+        $fees=TransitionalCourseChangeFiscalResolution::feePlan($a);
+        if ($fees!==null) {
+            $expected['fee_prior_cents']=$fees['prior'];$expected['fee_increment_cents']=$fees['increment'];
+        }
+        if (array_key_exists('source_fraction_sha256',$a)) {
+            if (!is_string($a['source_fraction_sha256'])||!preg_match('/^[a-f0-9]{64}$/D',$a['source_fraction_sha256']))
+                throw new \DomainException('REVIEW: invalid original fraction history reference');
+            $expected['source_fraction_sha256']=$a['source_fraction_sha256'];
+        }
         if (!is_array($prepared)||count($prepared)!==2||!is_array($scope)
             ||count($scope)!==count($expected)+2
             ||($prepared['reserved_idpag']??null)!==$a['baseline'][$dest]['idpag']
@@ -176,6 +278,29 @@ final class TransitionalCourseChangeAcademicClosure
         if (TransitionalCourseChangeEventBinding::digest($scope)!==($job['request_hash']??null))
             throw new \DomainException('REVIEW: original preparation digest differs');
         return $scope;
+    }
+
+    /** New staged rows require positive original fence evidence. Legacy
+     * checkpoints without proof are REVIEW rather than implicitly trusted.
+     * The owner also independently checks live all-channel exclusion.
+     */
+    public static function assertStageProof(array $a,array $job):void
+    {
+        $scope=self::preparedScope($a,$job);
+        $reservation=['schema'=>'UC071_STAGE_RESERVATION_V1','operation_key'=>$scope['operation_key'],
+            'origin'=>$a['origin'],'actor'=>$a['actor'],'source_idpag'=>$a['baseline'][$a['origin']]['idpag'],
+            'reserved_idpag'=>$a['baseline'][$a['destination']]['idpag'],'request_hash'=>$job['request_hash'],
+            'snapshot_hash'=>$job['snapshot_hash']];
+        $proof=json_decode((string)($job['paid_stage']??''),true,16,JSON_THROW_ON_ERROR);
+        if (!is_array($proof)||count($proof)!==5||($proof['schema']??null)!=='UC071_STAGE_PROOF_V1'
+            ||($proof['reservation_sha256']??null)!==TransitionalCourseChangeEventBinding::digest($reservation)
+            ||($proof['destination']??null)!==$a['destination']
+            ||($proof['destination_idpag']??null)!==$reservation['reserved_idpag']
+            ||!is_string($proof['evidence_ref']??null)||trim($proof['evidence_ref'])!==$proof['evidence_ref']
+            ||$proof['evidence_ref']===''||strlen($proof['evidence_ref'])>160
+            ||preg_match('/[\x00-\x1f\x7f]/',$proof['evidence_ref'])
+            ||($a['academic']['stage_sha256']??null)!==TransitionalCourseChangeEventBinding::digest($proof))
+            throw new \DomainException('REVIEW: original fenced staging proof differs');
     }
 
     public static function sourceIdentity(array $row):string

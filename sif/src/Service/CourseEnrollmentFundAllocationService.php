@@ -137,40 +137,69 @@ final class CourseEnrollmentFundAllocationService
             // separate negative discount rows. Their NET sum, not the gross
             // enrollment row by itself, is what the confirmed receipt covers.
             $linesStmt = $db->prepare(
-                'SELECT TOTAL, SOURCE_TYPE, SOURCE_ID, IMPORT_BASE, DESC_IMPORT
+                'SELECT ID, CONCEPTE, TOTAL, SOURCE_TYPE, SOURCE_ID, IMPORT_BASE, DESC_IMPORT
                  FROM factura_linia
                  WHERE UUID_FACTURA = ?
                  ORDER BY ORDRE FOR UPDATE'
             );
             $linesStmt->execute([$uuidFactura]);
             $invoiceLines = $linesStmt->fetchAll(\PDO::FETCH_ASSOC);
-            $sumCents = 0;
-            $productFound = false;
+            // Only UC071's independently signed fee-coverage handoff can
+            // bypass the *shape* rule, never the existing receipt or writer
+            // checks. V2 collects the remaining full invoice obligation;
+            // the linked product line is its one enrollment identity anchor.
+            // Fiscal line amounts remain unchanged and separate.
+            $feeAnchor=null;
+            $hasExtraPositive=false;
             foreach ($invoiceLines as $fiscalLine) {
-                $amountCents = $this->signedCents($fiscalLine['TOTAL']);
-                if ((string) ($fiscalLine['SOURCE_TYPE'] ?? '') === 'INSCRIPCIO'
-                    && (int) ($fiscalLine['SOURCE_ID'] ?? 0) === $idInsc) {
-                    if ($productFound || $amountCents <= 0
-                        || $this->cents($fiscalLine['DESC_IMPORT']) !== 0
-                    ) {
-                        throw SifException::conflict('Ambiguous enrollment product line');
-                    }
-                    $productFound = true;
-                } elseif ($amountCents >= 0
-                    || trim((string) ($fiscalLine['SOURCE_TYPE'] ?? '')) !== ''
-                    || $fiscalLine['SOURCE_ID'] !== null
-                    || $this->cents($fiscalLine['IMPORT_BASE']) !== 0
-                    || $this->cents($fiscalLine['DESC_IMPORT']) !== -$amountCents
-                ) {
-                    throw SifException::conflict('Course invoice contains unrelated financial lines');
-                }
-                $sumCents += $amountCents;
+                if ((int)$fiscalLine['ID']!==(int)$line['ID']&&$this->signedCents($fiscalLine['TOTAL'])>0)
+                    $hasExtraPositive=true;
             }
-            if (!$productFound || $sumCents !== $this->cents($invoiceTotal)
-                || $this->cents($line['TOTAL']) < $expectedCents) {
-                throw SifException::conflict(
-                    'Course invoice gross/discount lines do not reconcile with confirmed net receipt'
-                );
+            if ($hasExtraPositive) {
+                $idpag=$snapshot['payment']['idpag']??null;
+                if ((!is_int($idpag)&&!is_string($idpag))||!ctype_digit((string)$idpag)||(int)$idpag<=0)
+                    throw SifException::conflict('Course receipt lacks its original IDPAG');
+                $courseChange=TransitionalCourseChangeCollectionEvidence::forCollection($db,$idInsc,(int)$idpag);
+                $feeAnchor=TransitionalCourseChangeCollectionEvidence::collectibleFeeLine(
+                    $courseChange,$uuidFactura,$idInsc,$this->cents($invoiceTotal),$invoiceLines);
+                if ($feeAnchor!==null) {
+                    if ($feeAnchor!==(int)$line['ID']||$expectedCents>TransitionalCourseChangeCollectionEvidence::feeReceiptCapacity(
+                        $courseChange,$this->cents($line['TOTAL']))
+                        ||$expectedCents!==$receiptCents||!empty($invoiceResult['multiple_allocations']))
+                        throw SifException::conflict('UC071 receipt is not a single verified enrollment invoice collection');
+                    TransitionalCourseChangeCollectionEvidence::assertFeeReceiptLocked(
+                        $db,$courseChange,$uuidPayment,$expectedCents);
+                }
+            }
+            if ($feeAnchor===null) {
+                $sumCents = 0;
+                $productFound = false;
+                foreach ($invoiceLines as $fiscalLine) {
+                    $amountCents = $this->signedCents($fiscalLine['TOTAL']);
+                    if ((string) ($fiscalLine['SOURCE_TYPE'] ?? '') === 'INSCRIPCIO'
+                        && (int) ($fiscalLine['SOURCE_ID'] ?? 0) === $idInsc) {
+                        if ($productFound || $amountCents <= 0
+                            || $this->cents($fiscalLine['DESC_IMPORT']) !== 0
+                        ) {
+                            throw SifException::conflict('Ambiguous enrollment product line');
+                        }
+                        $productFound = true;
+                    } elseif ($amountCents >= 0
+                        || trim((string) ($fiscalLine['SOURCE_TYPE'] ?? '')) !== ''
+                        || $fiscalLine['SOURCE_ID'] !== null
+                        || $this->cents($fiscalLine['IMPORT_BASE']) !== 0
+                        || $this->cents($fiscalLine['DESC_IMPORT']) !== -$amountCents
+                    ) {
+                        throw SifException::conflict('Course invoice contains unrelated financial lines');
+                    }
+                    $sumCents += $amountCents;
+                }
+                if (!$productFound || $sumCents !== $this->cents($invoiceTotal)
+                    || $this->cents($line['TOTAL']) < $expectedCents) {
+                    throw SifException::conflict(
+                        'Course invoice gross/discount lines do not reconcile with confirmed net receipt'
+                    );
+                }
             }
 
             $movement = $this->movements->insertOrReuseExternalAllocation(

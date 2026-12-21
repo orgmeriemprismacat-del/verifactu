@@ -1,0 +1,156 @@
+# UC071 — Reconciliació amb main (21/12/2026)
+
+Base exacta: 37ff8ad54985e042bbfa4382d40e2923cf73e9e3. Candidata anterior:
+#2205, f70b467c999ff4bcf404ddac4f7a7b5e87932578. Aquesta branca substitueix
+la candidata antiga per a revisió: no integrar totes dues. #2112 ja està
+integrada; no es torna a implementar. #2220 i la resta de main es preserven.
+
+## Canvis específics
+
+- Confirmació, represa i estat passen pel controlador privat UC071; el
+  modal continua emprant la previsualització del servidor i només refresca
+  Consulta alumne quan el resultat terminal és correcte.
+- Es conserven les connexions candidates de #2205 (execució acadèmica,
+  PAY, despeses acumulades i cobrament posterior, projecció, correus,
+  Moodle, evidència i recuperació). No s'activen cap mecanisme ni flag.
+- FAC044: es conserven **els fitxers propietaris de main** i les seves
+  proves. UC071 invoca transferReservedCourseCancellation amb la reserva
+  pròpia sencera, el contracte FAC044_RESERVED_TRANSFER_EXECUTION_V1
+  independent i la lease real. La clau de recuperació remet al mateix
+  cas/version/prova; no s'allibera la reserva abans del traspàs, no es
+  crea cap saldo i no es reautoritza cap devolució. La finalització del
+  cas és propietat de FAC044, no del modal.
+- No s'infereix una autorització a partir de la previsualització,
+  l'elecció de canvi, el nom de Secretaria ni un booleà del navegador.
+  Un supòsit fiscal que necessiti emissió o rectificació que no estigui
+  acreditada no pot avançar. Una reserva parcial amb una resta no
+  resolta no pot passar per l'API de reserva sencera.
+
+## Matriu de revisió
+
+Cada cel·la indica l'operació econòmica que ha de quedar provada contra
+el motor original (P = import del curs de destí + despeses acumulades;
+C = diners realment cobrats, no saldo disponible). La prova JS és
+només d'estimació; no acredita l'execució econòmica o fiscal.
+
+| Origen | Mateix import | Més car | Més econòmic |
+|---|---|---|---|
+| Impagat | C=0, pendent P | C=0, pendent P | C=0, pendent P |
+| Parcial | traspassar fins P; pendent P−C si positiu | traspassar fins P; pendent P−C si positiu | traspassar fins P; excés C−P si positiu |
+| Total | conservar titularitat; pendent o excés segons despeses | traspassar fins P; pendent P−C | traspassar fins P; excés C−P si positiu |
+
+Cobertura addicional: desglossament de despeses i prioritat curs primer
+en fraccions; AP i factura preemesa; factures de fraccions; titularitat
+de pagador no alumne; històric i ajust; V5 reserva pròpia i excés; no
+duplicate PAY ni efectes per represa. Cal regressió PHP/DEV de cada cas,
+amb comprovació de moviment, factura, projecció, estat acadèmic, Moodle,
+correus, traça i resultat a Consulta. No confondre una estimació o un
+contracte privat amb un circuit públic executable.
+
+## Estat de verificació i dependències
+
+- Node: sintaxi dels dos JS i 85 particions, 108 acumulacions, 7 ajustos,
+  3 previsualitzacions fiscals i 91 projeccions curs-primer: PASS.
+- PHP CLI no disponible en aquesta sessió: proves PHP de regressió
+  incorporades però no executades; no s'ha executat cap SQL real.
+- La connexió privada de FAC044 no constitueix el productor acadèmic
+  CUR010 ni un disparador HTTP. Requereix la lease compartida real,
+  l'aprovació independent de l'operació i el corredor propietari;
+  mantenir REVIEW mentre no existeixi aquesta composició. No inventar
+  consentiments ni evidències.
+- La validació funcional completa a DEV correspon a Meriem quan disposi
+  del servidor. Aquesta reconciliació no és GO de producció.
+
+## Increment després de la incorporació del propietari compartit (21/12)
+
+Base actualitzada: main 701b6d852db3ebe11b0cf8d8933207684e347827.
+La #2221 conserva el seu abast UC071. S'han reconciliat els dos connectors
+existents de projecció (la comprovació de moviment fiscal scoped i el lector
+específic de cobrament UC071) sobre les últimes versions compartides, sense
+retirar el nou fence #1986 ni modificar FAC044.
+
+- NEW: obtenció de la lease real `PendingRefundRuntimeFence` amb la baseline
+  de l'aprovació independent. Els mutexos preexistents passen a ser propietat
+  del servei compartit, sense reentrància. L'intent durable es marca després
+  d'adquirir la lease, abans d'escriure l'event, i no es consumeix si està
+  ocupada. Es comprova la mateixa lease abans/després del commit SIF i després
+  de tancar WEB. Un resultat incert posterior al marcador no crea un nou intent.
+- PREPARE → WEB → ACK: l'adaptador UC071 obté la lease només des del callback
+  del projector; la manté en els checks abans i després del commit WEB i ACK SIF.
+  Utilitza el WEB writer de projecció del propietari compartit, no reutilitza
+  el writer acadèmic. Mateix contracte en la recuperació FAC044; un ACK existent
+  no torna a adquirir la lease, ni genera moviments o projeccions nous.
+- Composició: la ruta UC071 carrega el mateix fitxer privat protegit
+  `sif/private/config/fac044-projection-owner.php`. Si no hi ha el propietari,
+  cobertura o gate compartit, NEW no avança. L'evidència de la revocació
+  PAY, la protecció d'accés i la cobertura de tots els escriptors continua
+  sent obligatòria. No s'ha activat cap flag ni s'ha canviat el motor comú.
+- Generació d'evidències: el CLI existent accepta
+  `php sif/scripts/course-change-original-evidence.php context ID CLAU ACTOR`
+  per extreure una fotografia candidata de l'intent confirmat, matrícula,
+  rebuts originals #2179, lots, factures i reserva real sota locks; no és
+  una aprovació i no registra diners. La variant `generate ID CLAU ACTOR`
+  consumeix aquesta fotografia de destí staged mitjançant el productor
+  privat de dues autoritats independents
+  `sif/private/config/course-change-evidence-producer.php`, valida
+  les dues signatures i el contingut exacte, i publica amb el mecanisme
+  immutable existent. No inclou claus privades, no genera consentiments,
+  no aprova automàticament casos no verificats ni converteix un candidat
+  en una autorització. El CLI no es connecta al navegador ni a SMTP.
+
+Proves de regressió noves: course-change-shared-projection-lease-no-db.php
+i course-change-evidence-context-no-db.php (PHP no disponible aquí;
+no executades). Node, particions i despeses: 294 comprovacions PASS.
+La part de capturar evidència queda implementada; l'autoritat que signa
+i programa el productor, l'evidència de preparació INTRA i la cobertura
+real de tots els escriptors WEB/INTRA continuen pendents de composició.
+Els casos amb despeses impagades sense factura de destí acreditada,
+origen amb roots ja traspassats (lector completat a la continuació inferior), fiscal multiàmbit no resolt i el corredor
+acadèmic de CUR010 encara no es poden considerar finalitzats.
+No GO operatiu; Meriem validarà al servidor DEV. Sense merge, DDL, flag o desplegament.
+
+### Continuació · propietari del rebut en canvis successius
+
+Base reconciliada amb main `5db10a512eba` (controls transversals DEV
+del callback/cobrament legacy i projecció PACK/GRUP/UC088; sense canviar
+aquests fitxers). Es manté DEC-INTRA-CANVI-CURS-SENSE-CONSENTIMENT-20261218
+i els contractes propietaris del 19/12.
+
+- **IMPLEMENTAT en candidata:** el lector privat UC071 reutilitza
+  `TransitionalEnrollmentFundSnapshot` per traçar cada lot actiu fins al
+  rebut físic únic i `CourseTermsFundEvidence::verifiedReceiptReader` per
+  validar la cobertura, l'atribució, el certificat i l'amo econòmic REAL
+  del rebut original amb l'IDPAG original. El lector revalida el moviment
+  de destí existent i la seva pròpia cobertura fiscal; no substitueix
+  la factura del rebut original per la de l'últim curs. En una cadena
+  A → B → C, la prova signada de B o C vincula el seu lot i residual
+  actuals a l'arrel A. Una signatura antiga sobre un altre lot, residual,
+  matrícula, factura actual o IDPAG no serveix. El lector de captura i
+  el de l'executor consumeixen el mateix contracte.
+- Es reutilitza el verificador tipat d'obligació i titularitat de
+  #1986. Es preserva l'empremta dels rebuts directes, no es crea una
+  altra atribució de cobrament, no hi ha saldo ni consentiment afegit.
+  El canvi no torna a cobrar les despeses mantingudes en la cadena.
+  FAC044/V5 i les composicions alienes a UC071 romanen intactes.
+- Límits: la prova d'ascendència del motor comú rebutja lots d'arrels
+  barrejades, reversals o certificats/atribució no verificats; la prova
+  canònica de #2179 només cobreix un rebut CURS individual confirmat.
+  Un traspàs sense àmbit fiscal pot acreditar la titularitat, però no
+  la cobertura fiscal. Les aprovacions independents, el fence real i
+  la resolució fiscal continuen requerits. No equival a executar
+  tots els canvis successius de cap a cap en DEV.
+
+**Proves:** `sif/tests/course-change-inherited-receipt-no-db.php` afegida
+per a canvi A→B→C, identitat, pagador econòmic opac, residual, invoice
+scope i signatura no reutilitzable. PHP CLI no disponible: NV, no
+s'atribueix PASS. Node: 85 + 108 + 7 + 3 + 91 = 294 PASS; sintaxi
+del JS del modal PASS. Sense BD real, migració, flag, correus, merge o
+desplegament. Es manté NO GO operatiu fins a composició i verificació DEV.
+
+**Pendents concrets:** despeses impagades sense factura de destí
+acreditada (la ruta unpaid comprova fee=0; els cobraments PAY de
+despeses amb línia separada tenen prova de factura ja emesa), resolució
+fiscal multifactura, rebuts històrics sense prova canònica i productor
+CUR010. No es canvia la regla curs-primer: el que queda per cobrar
+inclou les despeses acumulades; no s'inventa la seva imputació fiscal
+o emissió. PENDENT VALIDACIÓ FISCAL en els supòsits previs.

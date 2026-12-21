@@ -1,0 +1,208 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\CourseChangeRepository;
+
+/** Private UC071 evidence capture, patterned on #2008's locked approval
+ * context. It reads real receipts and documents and never approves a lot,
+ * releases an obligation, requests consent or writes any business data. */
+final class TransitionalCourseChangeEvidenceContext
+{
+    private static function check(bool $ok):void
+    {
+        if (!$ok) throw new \DomainException('REVIEW: course-change evidence context differs');
+    }
+
+    private static function one(PDO $db,string $sql,array $args):?array
+    {
+        $q=$db->prepare($sql);
+        self::check($q!==false&&$q->execute($args));
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        self::check(count($rows)<=1);
+        return $rows[0]??null;
+    }
+
+    /** Recompute the same canonical command digest before collecting any
+     * evidence. It is an intent, not an independent authorization. */
+    public static function intent(array $request,int $origin,string $key,string $actor):array
+    {
+        self::check($origin>0&&$origin<=2147483647&&trim($actor)!==''
+            &&preg_match('/^cc2007:[a-f0-9]{48}$/D',$key)===1
+            &&(int)($request['source_id']??0)===$origin&&($request['actor']??null)===$actor
+            &&($request['operation_key']??null)===$key&&(int)($request['source_idpag']??0)>0
+            &&array_key_exists('sif_attempted_at',$request)&&$request['sif_attempted_at']===null);
+        $input=json_decode((string)($request['reviewed_input']??''),true,16,JSON_THROW_ON_ERROR);
+        $amounts=json_decode((string)($request['reviewed_amounts']??''),true,16,JSON_THROW_ON_ERROR);
+        self::check(is_array($input)&&is_array($input['target']??null)&&is_array($input['draft']??null)&&is_array($amounts));
+        $t=$input['target'];$d=$input['draft'];
+        self::check(count($t)===3&&is_int($t['year']??null)&&is_string($t['month']??null)&&is_string($t['course']??null)
+            &&is_array($d['expected']??null)&&count($d['expected'])===3
+            &&is_int($d['expected'][2]??null)&&$d['expected'][2]>0);
+        ksort($d,SORT_STRING);
+        $hash=hash('sha256',json_encode(['UC071_REQUEST_V1',$actor,$origin,(int)$request['source_idpag'],
+            ['target'=>['year'=>$t['year'],'month'=>$t['month'],'course'=>$t['course']],'draft'=>$d]],
+            JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+        self::check(is_string($request['input_hash']??null)&&hash_equals($request['input_hash'],$hash));
+        foreach (['price','fee','paid','destination_paid','reserved_at_origin','refund','pending','excess'] as $f)
+            self::check(is_int($amounts[$f]??null)&&$amounts[$f]>=0&&$amounts[$f]<=9999999999);
+        self::check($amounts['price']>0&&$amounts['price']===$d['price']&&$amounts['fee']===$d['fee']&&$amounts['paid']===$d['paid']
+            &&$amounts['destination_paid']+$amounts['reserved_at_origin']===$amounts['paid']
+            &&($amounts['due']??null)===$amounts['price']+$amounts['fee']-$amounts['paid']
+            &&$amounts['pending']===max(0,$amounts['due'])&&$amounts['excess']===max(0,-$amounts['due']));
+        return ['input'=>$input,'amounts'=>$amounts];
+    }
+
+    /** A signer may only attest the exact materialized packet. Signature
+     * verification is performed by OriginalApproval before publication;
+     * execution repeats the original request, fiscal and receipt checks. */
+    public static function assertSignedCandidate(array $packet,array $a):void
+    {
+        $source=$packet['origin']??null;$target=$packet['destination']??null;
+        $amounts=$packet['intent']['amounts']??null;$input=$packet['intent']['input']??null;
+        self::check(($packet['schema']??null)==='UC071_EVIDENCE_CONTEXT_V1'
+            &&($packet['status']??null)==='INDEPENDENT_APPROVAL_REQUIRED'
+            &&($packet['preparation_phase']??null)==='PAID_DESTINATION_STAGED'
+            &&is_array($source)&&is_array($target)&&is_array($amounts)&&is_array($input)
+            &&($source['payment_cents']??0)>0
+            &&($packet['unresolved_lots']??null)===[]&&($packet['reservations']??null)===[]
+            &&($a['origin']??null)===$source['enrollment_id']&&($a['destination']??null)===$target['enrollment_id']
+            &&($a['actor']??null)===$packet['actor']&&($a['operation_key']??null)===$packet['operation_key']
+            &&($a['request_input_hash']??null)===$packet['input_hash']
+            &&($a['academic']['stage_sha256']??null)===$packet['stage_sha256']
+            &&($a['target_edition']??null)===[$input['target']['year'],$input['target']['month'],$input['target']['course']]);
+        $baseline=[$source['enrollment_id']=>['idpag'=>$source['idpag'],'before_cents'=>$source['payment_cents']],
+            $target['enrollment_id']=>['idpag'=>$target['idpag'],'before_cents'=>$target['payment_cents']]];
+        self::check(is_array($a['baseline']??null)
+            &&TransitionalCourseChangeEventBinding::digest($a['baseline'])===TransitionalCourseChangeEventBinding::digest($baseline));
+        foreach (['price','fee','paid','due','refund','treatment'] as $field)
+            self::check(array_key_exists($field,$a['amounts']??[])&&$a['amounts'][$field]===$amounts[$field]);
+        $candidates=$packet['receipt_candidates']??null;
+        self::check(is_array($candidates)&&$candidates!==[]&&is_array($a['receipt_scope_sha256']??null));
+        $hashes=array_map(static fn(array $candidate)=>$candidate['candidate_sha256'],$candidates);
+        self::check(TransitionalCourseChangeEventBinding::digest($hashes)===
+            TransitionalCourseChangeEventBinding::digest($a['receipt_scope_sha256']));
+        $p=TransitionalCourseChangeEventBinding::preflight($a,$packet['actor'],$source['enrollment_id'],$target['enrollment_id']);
+        TransitionalCourseChangeApprovedEvidence::assertEnvelope($a,$source['price_cents']);
+        self::check(array_sum($p['parts'])===$amounts['destination_paid']&&array_sum($p['reserve_parts'])===$amounts['reserved_at_origin']);
+    }
+
+    /** Acquires existing UC071 mutexes on disposable DEV sessions. Packet
+     * contains only private internal IDs/digests and the confirmed intent;
+     * independent signers must still validate their own evidence. */
+    public static function capture(PDO $sif,PDO $web,int $origin,string $key,string $actor):array
+    {
+        if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'||$sif===$web
+            ||$sif->inTransaction()||$web->inTransaction()) throw new \LogicException('Private fresh DEV context required');
+        $sessions=PendingRefundRegistration::devSessionIdentity($sif,$web);
+        $locks=[];
+        $take=static function(PDO $db,string $name)use(&$locks):void {
+            $r=self::one($db,'SELECT IS_USED_LOCK(?) AS owner',[$name]);
+            self::check($r!==null&&$r['owner']===null);
+            // Record an uncertain acquisition for cleanup, never borrow.
+            $locks[]=[$db,$name];
+            $r=self::one($db,'SELECT GET_LOCK(?,0) AS ok',[$name]);
+            if (in_array($r['ok']??null,[0,'0'],true)) {array_pop($locks);throw new \DomainException('Course change busy');}
+            self::check(in_array($r['ok']??null,[1,'1'],true));
+        };
+        try {
+            $take($web,'intra-cc-command-2007:'.$origin);
+            $request=self::one($web,'SELECT * FROM intra_course_change_request_2007 WHERE source_id=?',[$origin]);
+            self::check($request!==null);
+            $intent=self::intent($request,$origin,$key,$actor);
+            $job=self::one($web,'SELECT * FROM intra_course_change_2007 WHERE source_id=?',[$origin]);
+            $destination=(int)($job['target_id']??0);
+            if ($destination>0) $plan=TransitionalCourseChangeOwner::lockPlan($origin,$destination);
+            else $plan=[['sif',TransitionalProjectionIngress::lockName($origin)],['sif','sif:uc014:course:'.$origin],
+                ['web','intra-cancel-2008:'.$origin]];
+            foreach ($plan as [$side,$name]) $take($side==='sif'?$sif:$web,$name);
+            self::check($sif->beginTransaction()&&$web->beginTransaction());
+            $checkpoint=static function()use($sif,$web,$sessions,&$locks):void {
+                self::check($sif->inTransaction()&&$web->inTransaction());
+                PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$sessions);
+                foreach ($locks as [$db,$name]) {
+                    $r=self::one($db,'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0) AS ok',[$name]);
+                    self::check((int)($r['ok']??0)===1);
+                }
+            };
+            $checkpoint();
+            $ids=$destination>0?[$origin,$destination]:[$origin];sort($ids,SORT_NUMERIC);
+            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
+            $repo=new CourseChangeRepository(new UuidGenerator());
+            self::check($repo->findByIdempotencyKey($sif,$key,true)===null
+                &&self::one($web,'SELECT * FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$origin])===$request
+                &&self::one($web,'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE',[$origin])===$job);
+            $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$origin);
+            $amounts=$intent['amounts'];
+            self::check($source['idpag']===(int)$request['source_idpag']&&in_array($source['state'],['0','1'],true)
+                &&$source['payment_cents']===$amounts['paid']
+                &&$source['price_cents']===$intent['input']['draft']['expected'][2]);
+            $target=null;
+            if ($destination>0) {
+                self::check($job['phase']==='PAID_DESTINATION_STAGED'&&$job['actor']===$actor
+                    &&(int)$job['old_idpag']===$source['idpag']&&is_string($job['paid_stage']));
+                $target=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$destination);
+                self::check($target['idpag']===(int)$job['new_idpag']&&$target['idpag']!==$source['idpag']
+                    &&$target['state']==='0'&&$target['payment_cents']===0
+                    &&$target['price_cents']===$amounts['price']+$amounts['fee']);
+            }
+            $candidates=[];$missing=[];
+            $snapshot=new TransitionalEnrollmentFundSnapshot();
+            $funds=$snapshot->read($sif,$origin,static function(PDO $db,int $id,array $roots,?int $dest)
+                use($sif,$web,$source,$origin,$checkpoint,&$candidates,&$missing):array {
+                    self::check($db===$sif&&$id===$origin&&$dest===null&&count($roots)<=200);
+                    $reader=TransitionalCourseChangeReceiptEvidence::reader(
+                        static function(PDO $s,PDO $w,array $scope)use($sif,$web,$checkpoint,&$candidates):bool {
+                            $checkpoint();self::check($s===$sif&&$w===$web);
+                            // Candidate fingerprint of the REAL scope. Remove
+                            // the verification marker from the candidate itself.
+                            $hash=TransitionalCourseChangeApprovedEvidence::fingerprint($scope);
+                            unset($scope['verified']);
+                            $candidates[$scope['lot_uuid']]=['scope'=>$scope,'candidate_sha256'=>$hash];
+                            return false; // NEVER attest ownership in discovery
+                        });
+                    foreach ($roots as $lot=>$root) {
+                        $checkpoint();self::check($reader($db,$web,$lot,$root,$source)===[]);
+                        if (!isset($candidates[$lot])) $missing[]=$lot;
+                    }
+                    return ['web_cents'=>$source['payment_cents'],'protected_cents'=>null,'verified_lots'=>[]];
+                });
+            self::check($funds['ledger_cents']===$source['payment_cents']&&$funds['owner_verified']===($source['payment_cents']===0)
+                &&$funds['receipts_verified']===true&&array_sum($funds['eligible_lots'])===$source['payment_cents']);
+            $documents=$snapshot->inspectInvoiceReceipts($sif,$origin);
+            $destinationDocuments=$destination>0?$snapshot->inspectInvoiceReceipts($sif,$destination):[];
+            $reservations=(new PendingRefundCases($sif))->reservations($origin);
+            $checkpoint();
+            return ['schema'=>'UC071_EVIDENCE_CONTEXT_V1',
+                'status'=>$missing===[]&&$reservations===[]?'INDEPENDENT_APPROVAL_REQUIRED':'REVIEW',
+                'operation_key'=>$key,'actor'=>$actor,'origin'=>$source,'destination'=>$target,
+                'input_hash'=>$request['input_hash'],'intent'=>$intent,
+                'preparation_phase'=>$job['phase']??null,'stage_sha256'=>$destination>0
+                    ?TransitionalCourseChangeEventBinding::digest(json_decode($job['paid_stage'],true,16,JSON_THROW_ON_ERROR)):null,
+                'receipt_candidates'=>$candidates,'unresolved_lots'=>$missing,'receipt_attributions'=>$funds['receipt_attributions_by_lot'],
+                'source_documents'=>$documents,'destination_documents'=>$destinationDocuments,'reservations'=>$reservations];
+        } finally {
+            $clean=true;
+            foreach ([$web,$sif] as $db) {
+                try {if ($db->inTransaction()&&(!$db->rollBack()||$db->inTransaction())) $clean=false;}
+                catch (\Throwable) {$clean=false;}
+            }
+            if ($clean) {
+                PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$sessions);
+                foreach (array_reverse($locks) as [$db,$name]) {
+                    try {
+                        $r=self::one($db,'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0) AS ok',[$name]);
+                        if ((int)($r['ok']??0)===1) {
+                            $r=self::one($db,'SELECT RELEASE_LOCK(?) AS ok',[$name]);$clean=$clean&&(int)($r['ok']??0)===1;
+                        } else $clean=false;
+                    } catch (\Throwable) {$clean=false;}
+                }
+            }
+            if (!$clean) throw new \RuntimeException('Evidence context cleanup uncertain; discard sessions');
+        }
+    }
+}
