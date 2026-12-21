@@ -139,7 +139,8 @@ final class IntranetCourseChangeCommand
                 // Staging is not fiscal completion. Do not expose private
                 // document identifiers, signatures or fiscal snapshots.
                 $manualFiscal=$phase==='PAID_DESTINATION_STAGED'
-                    &&($prep['scope']['fiscal_plan']??null)==='MANUAL_REPLACEMENT'
+                    &&in_array($prep['scope']['fiscal_plan']??null,
+                        ['MANUAL_REPLACEMENT','MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
                     &&array_key_exists('sif_attempted_at',$request)&&$request['sif_attempted_at']===null;
                 if ($phase==='COMPLETE') {
                     $terminalReview=true;
@@ -342,7 +343,10 @@ final class IntranetCourseChangeCommand
                         $job=self::one($db,'SELECT phase,paid_preparation FROM intra_course_change_2007 WHERE source_id=?',[$id]);
                         if (!self::nextPreparationPhase($before,$job['phase']??null)) break;
                     }
-                    if ($job!==null&&$job['paid_preparation']!==null&&in_array($job['phase'],
+                    $confirmedAmounts=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
+                    // An unpaid fiscal staging is not a monetary transfer.
+                    // Never pass it to the positive-funds SIF executor.
+                    if (($confirmedAmounts['paid']??null)>0&&$job!==null&&$job['paid_preparation']!==null&&in_array($job['phase'],
                         ['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
                         &&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')) {
                         // SIF driver owns the same command lock on a dedicated
@@ -431,7 +435,8 @@ final class IntranetCourseChangeCommand
         self::check(hash_equals($request['input_hash'],self::hash($input,$actor,$id,(int)$request['source_idpag']))
             &&is_array($amounts)&&count($amounts)===count(self::recordAmounts($amounts)));
         $job=self::one($db,'SELECT phase FROM intra_course_change_2007 WHERE source_id=?',[$id]);
-        if (($amounts['paid']??null)===0) {
+        $unpaidFiscal=($amounts['paid']??null)===0&&($amounts['fee']??0)>0;
+        if (($amounts['paid']??null)===0&&!$unpaidFiscal) {
             if (($job['phase']??null)==='COMPLETE') return;
             if (($job['phase']??null)==='UNPAID_MOODLE_ACKNOWLEDGED') {
                 if (!(($providers['unpaidFence']??null) instanceof Closure)) return;
@@ -527,7 +532,7 @@ final class IntranetCourseChangeCommand
             ?($amounts['refund']===0&&$amounts['treatment']==='')
             :(($amounts['treatment']==='decisio-pendent'&&$amounts['refund']===0)
                 ||($amounts['treatment']==='devolucio-total'&&$amounts['refund']===$surplus));
-        self::check(is_int($amounts['paid'])&&$amounts['paid']>0&&$amounts['price']>0
+        self::check(is_int($amounts['paid'])&&($amounts['paid']>0||$unpaidFiscal)&&$amounts['price']>0
             &&($fee===0||($amounts['due']===$due
                 &&$amounts['destination_paid']===min($total,$amounts['paid'])&&$amounts['reserved_at_origin']===$surplus
                 &&$dispositionMatches)));
@@ -547,7 +552,9 @@ final class IntranetCourseChangeCommand
                         &&($a['destination_price_cents']??null)===$amounts['price']+$amounts['fee']
                         &&($a['destination_notes']??null)===$d['notes']);
                     if ($amounts['fee']>0) {
-                        self::check(($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT'
+                        self::check(($amounts['paid']===0
+                                ?in_array($a['fiscal_plan']??null,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
+                                :($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT')
                             &&($a['fee_prior_cents']??null)===$amounts['fee_prior']
                             &&($a['fee_increment_cents']??null)===$amounts['fee_increment']);
                     } else self::check(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a));

@@ -71,6 +71,36 @@ foreach (['PAID_PREPARED','PAID_PAY_BLOCKED'] as $phase) {
     $refuse(fn()=>Packet::request(array_replace($prepared,['reserved_idpag'=>101])));
 }
 
+// Unpaid fiscal staging is a distinct, signed plan, never a fake receipt.
+// The actual candidate capture proves absence of money under the owner locks.
+$zero=$fee;$zero['origin']['payment_cents']=0;
+$zero['receipt_candidates']=[];$zero['source_documents']=[];
+$zero['unpaid_no_money']=true;$zero['unpaid_legacy_invoice_present']=false;
+$zero['intent']['amounts']=array_replace($fee['intent']['amounts'],[
+    'paid'=>0,'due'=>9500,'destination_paid'=>0,'reserved_at_origin'=>0,'refund'=>0,'treatment'=>'']);
+$za=array_replace($fa,['paid_cents'=>0,'fiscal_plan'=>'MANUAL_UNPAID_NEW','source_invoice'=>null]);
+$ok(Packet::request($zero)===$r);
+Packet::assertCandidate($zero,$za);$ok(true);
+$refuse(fn()=>Packet::assertCandidate($zero,$fa));
+$refuse(fn()=>Packet::assertCandidate($zero,array_replace($za,['source_invoice'=>'00000000-0000-4000-8000-000000000001'])));
+foreach (['unpaid_no_money'=>false,'unpaid_legacy_invoice_present'=>true,'receipt_candidates'=>['unexpected'=>[]]] as $f=>$v)
+    $refuse(fn()=>Packet::request(array_replace($zero,[$f=>$v])));
+$invoice='00000000-0000-4000-8000-000000000001';
+$priorDoc=['uuid_factura'=>$invoice,'historical'=>false,'issued_before_payment'=>true,
+    'status'=>'BEFORE_PAYMENT_NO_CONFIRMED_CHARGE','attributed_charge_cents'=>null,'receipt_roots'=>[]];
+$priorZero=array_replace($zero,['source_documents'=>[$priorDoc],'unpaid_legacy_invoice_present'=>true]);
+$priorApproval=array_replace($za,['fiscal_plan'=>'MANUAL_UNPAID_REPLACEMENT','source_invoice'=>$invoice]);
+Packet::assertCandidate($priorZero,$priorApproval);$ok(true);
+$refuse(fn()=>Packet::assertCandidate($priorZero,$za));
+foreach (['historical'=>true,'issued_before_payment'=>false,'status'=>'ATTRIBUTED_CHARGE','attributed_charge_cents'=>1] as $f=>$v)
+    $refuse(fn()=>Packet::request(array_replace($priorZero,['source_documents'=>[array_replace($priorDoc,[$f=>$v])]])));
+$refuse(fn()=>Packet::request(array_replace($priorZero,['source_documents'=>[$priorDoc,$priorDoc]])));
+$zeroScope=array_replace($scope,['schema'=>'UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1','paid_cents'=>0,
+    'fiscal_plan'=>'MANUAL_UNPAID_REPLACEMENT','source_invoice'=>$invoice]);
+$preparedZero=array_replace($priorZero,['preparation_phase'=>'PAID_PAY_BLOCKED','preparation_scope'=>$zeroScope,'reserved_idpag'=>202]);
+Packet::assertCandidate($preparedZero,$priorApproval);$ok(true);
+$refuse(fn()=>Packet::assertCandidate($preparedZero,array_replace($priorApproval,['approval_ref'=>'new-ref'])));
+
 // Ephemeral test key only. No signing material used by the real CLI.
 $private=openssl_pkey_new(['private_key_type'=>OPENSSL_KEYTYPE_RSA,'private_key_bits'=>2048]);
 if ($private===false) throw new RuntimeException('OpenSSL fixture unavailable');

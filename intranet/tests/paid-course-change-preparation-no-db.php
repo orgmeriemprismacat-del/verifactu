@@ -125,4 +125,29 @@ $check($subsequentScope['paid_cents']===3500&&$subsequentScope['fee_prior_cents'
     &&$subsequentScope['destination_price_cents']===6000);
 $check(Prep::scope(array_replace($subsequent,['paid_cents'=>999]),'secretaria',11,$edition)['paid_cents']===999);
 $reject(fn()=>Prep::scope(array_replace($subsequent,['paid_cents'=>0]),'secretaria',11,$edition));
+// Zero-paid fiscal staging uses the existing reservation/fence without
+// pretending a payment exists. The fiscal plan is unresolved by design.
+$zero=array_replace($a,['paid_cents'=>0,'destination_price_cents'=>6500,'fiscal_resolved'=>false,
+    'requires_invoice_scope'=>true,'fiscal_plan'=>'MANUAL_UNPAID_NEW','source_invoice'=>null,
+    'fee_prior_cents'=>500,'fee_increment_cents'=>1000]);
+$zeroScope=Prep::scope($zero,'secretaria',11,$edition);
+$check($zeroScope['schema']==='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1'
+    &&$zeroScope['paid_cents']===0&&$zeroScope['source_invoice']===null);
+$invoice='00000000-0000-4000-8000-000000000001';
+$rectify=array_replace($zero,['fiscal_plan'=>'MANUAL_UNPAID_REPLACEMENT','source_invoice'=>$invoice]);
+$rectifyScope=Prep::scope($rectify,'secretaria',11,$edition);
+$check($rectifyScope['source_invoice']===$invoice&&Prep::digest($rectifyScope)!==Prep::digest($zeroScope));
+foreach (['fiscal_resolved'=>true,'requires_invoice_scope'=>false,'fiscal_plan'=>'MANUAL_REPLACEMENT',
+    'paid_cents'=>1,'source_invoice'=>$invoice] as $k=>$v) {
+    $reject(fn()=>Prep::scope(array_replace($zero,[$k=>$v]),'secretaria',11,$edition));
+}
+$bad=$zero;unset($bad['fee_prior_cents'],$bad['fee_increment_cents']);
+$reject(fn()=>Prep::scope($bad,'secretaria',11,$edition));
+$reject(fn()=>Prep::scope(array_replace($rectify,['source_invoice'=>null]),'secretaria',11,$edition));
+$check(Prep::sourceFractionTerms(['FRACCIONAT'=>'1','FRACCIO'=>'0'],0,5000));
+$check(!Prep::sourceFractionTerms($history,0,5000,$hash));
+$zeroJob=array_replace($job,['request_hash'=>Prep::digest($zeroScope),
+    'paid_preparation'=>json_encode(['reserved_idpag'=>102,'scope'=>$zeroScope],JSON_THROW_ON_ERROR)]);
+Prep::assertPrepared($zeroJob,$zeroScope,$snapshot);$check(true);
+$reject(fn()=>Prep::assertPrepared($zeroJob,$rectifyScope,$snapshot));
 echo "PASS $n paid preparation assertions\n";

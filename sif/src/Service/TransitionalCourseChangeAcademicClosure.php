@@ -126,8 +126,10 @@ final class TransitionalCourseChangeAcademicClosure
     public static function sourceFractionTerms(array $row,int $paid,int $price,?string $approvedHash=null):bool
     {
         $digest=self::sourceFractionDigest($row);
-        if ($digest===null||$paid<=0||$price<=0) return false;
+        if ($digest===null||$paid<0||$price<=0) return false;
         $flag=(string)$row['FRACCIONAT'];$history=(string)$row['FRACCIO'];
+        if ($paid===0) return in_array($history,['','0'],true)
+            &&($approvedHash===null||hash_equals($digest,$approvedHash));
         if ($approvedHash!==null) {
             return hash_equals($digest,$approvedHash)
                 &&($flag==='1'||in_array($history,['','0'],true));

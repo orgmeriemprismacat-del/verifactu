@@ -24,8 +24,14 @@ final class IntranetPaidCourseChangePreparation
         // destination before the fiscal operator has its enrollment ID.
         // This is NOT a resolved fiscal decision or authority to debit.
         $manual=array_key_exists('fiscal_plan',$a);
+        $unpaid=($a['paid_cents']??null)===0;
+        $mode=$a['fiscal_plan']??null;
+        $validUnpaid=$unpaid&&in_array($mode,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
+            &&array_key_exists('source_invoice',$a)
+            &&($mode==='MANUAL_UNPAID_NEW'?$a['source_invoice']===null:
+                (is_string($a['source_invoice'])&&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$a['source_invoice'])===1));
         $fiscalReady=$manual
-            ? $a['fiscal_plan']==='MANUAL_REPLACEMENT'&&($a['fiscal_resolved']??null)===false
+            ? ($unpaid?$validUnpaid:$mode==='MANUAL_REPLACEMENT')&&($a['fiscal_resolved']??null)===false
                 &&($a['requires_invoice_scope']??null)===true&&!array_key_exists('manual_fiscal_resolution',$a)
             : ($a['fiscal_resolved']??null)===true&&!array_key_exists('manual_fiscal_resolution',$a);
         if ($id<1||$id>2147483647||trim($actor)===''||strlen($actor)>100
@@ -33,7 +39,8 @@ final class IntranetPaidCourseChangePreparation
             ||($a['origin_kind']??null)!=='COURSE_CHANGE'
             ||($a['approved']??null)!==true||!$fiscalReady
             ||!is_bool($a['requires_invoice_scope']??null)||($a['fiscal_action']??null)!=='NONE'
-            ||($a['target_edition']??null)!==$edition)
+            ||($a['target_edition']??null)!==$edition
+            ||($unpaid&&!$validUnpaid))
             throw new DomainException('REVIEW: independent preparation approval required');
         foreach (['operation_key','approval_ref','fiscal_evidence_ref'] as $k) {
             if (!is_string($a[$k]??null)||trim($a[$k])!==$a[$k]||$a[$k]===''||strlen($a[$k])>160
@@ -41,13 +48,13 @@ final class IntranetPaidCourseChangePreparation
                 throw new DomainException('REVIEW: invalid preparation reference');
         }
         foreach (['source_idpag','paid_cents','source_price_cents','destination_price_cents'] as $k) {
-            if (!is_int($a[$k]??null)||$a[$k]<=0||$a[$k]>999999999999)
+            if (!is_int($a[$k]??null)||$a[$k]<($k==='paid_cents'&&$validUnpaid?0:1)||$a[$k]>999999999999)
                 throw new DomainException('REVIEW: invalid preparation amount or identity');
         }
         if ($a['source_idpag']>2147483647||!self::edition($edition)
             ||!self::edition($a['source_edition']??null)||$a['source_edition']===$edition)
             throw new DomainException('REVIEW: invalid preparation edition');
-        $scope=['schema'=>'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>$id,'actor'=>$actor,
+        $scope=['schema'=>$unpaid?'UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1':'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>$id,'actor'=>$actor,
             'operation_key'=>$a['operation_key'],'approval_ref'=>$a['approval_ref'],
             'fiscal_evidence_ref'=>$a['fiscal_evidence_ref'],'source_edition'=>$a['source_edition'],
             'target_edition'=>$edition,'source_idpag'=>$a['source_idpag'],'paid_cents'=>$a['paid_cents'],
@@ -63,7 +70,13 @@ final class IntranetPaidCourseChangePreparation
                 throw new DomainException('REVIEW: independently documented management fees required');
             $scope['fee_prior_cents']=$prior;$scope['fee_increment_cents']=$increment;
         }
-        if ($manual) $scope['fiscal_plan']='MANUAL_REPLACEMENT';
+        if ($manual) $scope['fiscal_plan']=$mode;
+        if ($unpaid) {
+            // Reserve and stage only. No positive monetary approval, no
+            // payment/transfer and no implicit fiscal resolution.
+            if (!$hasFees) throw new DomainException('REVIEW: unpaid fiscal fee scope required');
+            $scope['source_invoice']=$a['source_invoice'];
+        }
         // Optional independent attestation of the immutable original legacy
         // fraction history. Never include the raw text in a public receipt.
         if (array_key_exists('source_fraction_sha256',$a)) {
@@ -411,6 +424,9 @@ final class IntranetPaidCourseChangePreparation
             if ($history['cents']!==$scope['fee_prior_cents'])
                 throw new DomainException('REVIEW: previous management fees changed');
         }
+        if ($scope['paid_cents']===0&&($row['paid_at']!==null
+            ||($scope['fiscal_plan']==='MANUAL_UNPAID_NEW'&&!in_array((string)$row['FACTURA_RELACIONADA'],['','0'],true))))
+            throw new DomainException('REVIEW: original unpaid fiscal scope changed');
         if (!self::sourceFractionTerms($row,$scope['paid_cents'],$scope['source_price_cents'],$scope['source_fraction_sha256']??null))
             throw new DomainException('REVIEW: original fractional terms not attested');
         if (self::one($db,'SELECT ID FROM inscripcions WHERE IDPAG=? AND ID<>? LIMIT 1 FOR UPDATE',[$scope['source_idpag'],$id])
@@ -478,8 +494,10 @@ final class IntranetPaidCourseChangePreparation
     public static function sourceFractionTerms(array $row,int $paid,int $price,?string $approvedHash=null):bool
     {
         $digest=self::sourceFractionDigest($row);
-        if ($digest===null||$paid<=0||$price<=0) return false;
+        if ($digest===null||$paid<0||$price<=0) return false;
         $flag=(string)$row['FRACCIONAT'];$history=(string)$row['FRACCIO'];
+        if ($paid===0) return in_array($history,['','0'],true)
+            &&($approvedHash===null||hash_equals($digest,$approvedHash));
         if ($approvedHash!==null) {
             return hash_equals($digest,$approvedHash)
                 &&($flag==='1'||in_array($history,['','0'],true));

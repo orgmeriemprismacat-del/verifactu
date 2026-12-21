@@ -260,3 +260,33 @@ a unpaid sense despeses; no substitueix els signants o guards reals.
 Les despeses unpaid amb nova factura i amb/sense rectificació es mantenen
 pendents de la connexió fiscal/col·lecció, tal com consta a la ratificació
 de la decisió de despeses del 21/12.
+
+### Preparació protegida del destí amb despeses i zero pagaments
+
+**IMPLEMENTAT candidat:** la confirmació unpaid amb fee positiu passa
+pel mateix propietari de reserva d'IDPAG, bloqueig PAY d'origen i staging
+fenced del destí que ja existeix. El context independent SIF diferencia
+els plans MANUAL_UNPAID_NEW (cap document anterior) i
+MANUAL_UNPAID_REPLACEMENT (una factura anterior canònica, emesa abans
+del cobrament i sense cobrament). L'abast durable és
+UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1, amb paid_cents=0,
+source_invoice explícit nul o UUID verificat, despeses anteriors i
+increment exactes. No es crea una rectificativa quan no hi ha factura.
+No es modifica la política d'IVA ni se signa cap aprovació fictícia.
+
+El productor automàtic de preparació també detecta aquestes peticions.
+Sota locks comprova absència d'antecedents de moviments, pagaments i
+reserves (no solament el zero WEB), FRACCIO buida i cap data de pagament.
+Els casos històrics sense prova, múltiples documents, marca WEB de factura
+sense document SIF i qualsevol rebut/traspàs anterior queden REVIEW.
+La ruta paid sense diners no pot cridar el driver de traspàs positiu.
+El destí conserva l'import curs + fee acumulat, PAGAMENT=0 i queda
+protegit sota la lease real; l'origen continua actiu fins a la resolució
+fiscal/acadèmica. El modal mostra el pendent de verificació de factura
+sense donar per fet un traspàs ni una rectificativa inexistent.
+
+Proves PHP de preparació i productor ampliades (NV, PHP CLI absent);
+Node 294 PASS i sintaxi JS PASS. Aquesta etapa és staging, no emissió
+ni completitud fiscal/terminal. Encara cal verificar els documents
+emesos pels propietaris fiscals i connectar el tancament, el cobrament
+i les notificacions d'aquest camí zero-paid.

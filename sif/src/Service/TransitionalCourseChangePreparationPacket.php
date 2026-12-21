@@ -30,18 +30,47 @@ final class TransitionalCourseChangePreparationPacket
             &&$o['idpag']>0&&$o['idpag']<=2147483647
             &&TransitionalCourseChangeEvidenceContext::workIdentity($o['enrollment_id'],$p['operation_key']??null,$p['actor']??null)
             &&strlen($p['actor'])<=100&&self::sha($p['input_hash']??null)
-            &&is_array($amounts)&&is_int($amounts['paid']??null)&&$amounts['paid']>0
+            &&is_array($amounts)&&is_int($amounts['paid']??null)&&$amounts['paid']>=0
             &&($o['payment_cents']??null)===$amounts['paid']
             &&($p['unresolved_lots']??null)===[]&&($p['reservations']??null)===[]
-            &&is_array($p['receipt_candidates']??null)&&$p['receipt_candidates']!==[]
+            &&is_array($p['receipt_candidates']??null)
+            &&($amounts['paid']===0?$p['receipt_candidates']===[]:$p['receipt_candidates']!==[])
             &&self::sha($p['source_fraction_sha256']??null)&&is_bool($p['source_fraction_requires_attestation']??null)
             &&self::sha($p['target_edition_sha256']??null)
             &&array_key_exists('preparation_scope',$p)&&array_key_exists('reserved_idpag',$p)
             &&($phase===null?($p['preparation_scope']===null&&$p['reserved_idpag']===null):
                 (is_array($p['preparation_scope'])&&is_int($p['reserved_idpag'])&&$p['reserved_idpag']>0
                  &&$p['reserved_idpag']<=2147483647&&$p['reserved_idpag']!==$o['idpag'])));
+        if ($amounts['paid']===0) self::unpaidPlan($p);
         return ['source_id'=>$o['enrollment_id'],'source_idpag'=>$o['idpag'],'actor'=>$p['actor'],
             'operation_key'=>$p['operation_key'],'input_hash'=>$p['input_hash']];
+    }
+
+    /** Only classify the already inspected document scope; the independent
+     * fiscal owner must sign the corresponding plan. Never create an invoice
+     * or assert its actual fiscal resolution here. Multiple/legacy/ambiguous
+     * source invoices remain REVIEW, not a fictional single invoice. */
+    public static function unpaidPlan(array $p):array
+    {
+        $m=$p['intent']['amounts']??null;$docs=$p['source_documents']??null;
+        self::check(is_array($m)&&($m['paid']??null)===0&&is_int($m['price']??null)&&$m['price']>0
+            &&is_int($m['fee']??null)&&$m['fee']>0&&($m['due']??null)===$m['price']+$m['fee']
+            &&($m['destination_paid']??null)===0&&($m['reserved_at_origin']??null)===0
+            &&($m['refund']??null)===0&&($m['treatment']??null)===''
+            &&($p['unpaid_no_money']??null)===true&&is_bool($p['unpaid_legacy_invoice_present']??null)
+            &&is_array($docs)&&array_is_list($docs));
+        if ($docs===[]) {
+            self::check($p['unpaid_legacy_invoice_present']===false);
+            return ['MANUAL_UNPAID_NEW',null];
+        }
+        self::check(count($docs)===1&&is_array($docs[0]));
+        $d=$docs[0];$uuid=$d['uuid_factura']??null;
+        self::check(is_string($uuid)&&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$uuid)===1
+            &&($d['historical']??null)===false&&($d['issued_before_payment']??null)===true
+            &&($d['status']??null)==='BEFORE_PAYMENT_NO_CONFIRMED_CHARGE'
+            &&array_key_exists('attributed_charge_cents',$d)&&$d['attributed_charge_cents']===null
+            &&($d['receipt_roots']??null)===[]);
+        return ['MANUAL_UNPAID_REPLACEMENT',$uuid];
     }
 
     /** Same public-key domain and freshness as the INTRA publisher. */
@@ -89,15 +118,20 @@ final class TransitionalCourseChangePreparationPacket
             &&($a['destination_notes']??null)===$d['notes']
             &&($a['fiscal_action']??null)==='NONE'&&is_bool($a['requires_invoice_scope']??null)
             &&!array_key_exists('manual_fiscal_resolution',$a));
-        $manual=array_key_exists('fiscal_plan',$a);
-        self::check($manual?($a['fiscal_plan']==='MANUAL_REPLACEMENT'&&($a['fiscal_resolved']??null)===false
-            &&$a['requires_invoice_scope']===true):($a['fiscal_resolved']??null)===true);
+        $manual=array_key_exists('fiscal_plan',$a);$unpaid=$m['paid']===0;
+        $mode=$a['fiscal_plan']??null;
+        if ($unpaid) {
+            [$expectedMode,$invoice]=self::unpaidPlan($p);
+            self::check($mode===$expectedMode&&array_key_exists('source_invoice',$a)&&$a['source_invoice']===$invoice);
+        }
+        self::check($manual?(($unpaid||$mode==='MANUAL_REPLACEMENT')&&($a['fiscal_resolved']??null)===false
+            &&$a['requires_invoice_scope']===true):(!$unpaid&&($a['fiscal_resolved']??null)===true));
         foreach (['approval_ref','fiscal_evidence_ref'] as $f) {
             $v=$a[$f]??null;
             self::check(is_string($v)&&trim($v)===$v&&$v!==''&&strlen($v)<=160&&preg_match('/[\x00-\x1f\x7f]/',$v)===0);
         }
         // This is the exact durable INTRA preparation scope (no new IDPAG).
-        $scope=['schema'=>'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>$r['source_id'],'actor'=>$r['actor'],
+        $scope=['schema'=>$unpaid?'UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1':'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>$r['source_id'],'actor'=>$r['actor'],
             'operation_key'=>$r['operation_key'],'approval_ref'=>$a['approval_ref'],'fiscal_evidence_ref'=>$a['fiscal_evidence_ref'],
             'source_edition'=>$a['source_edition'],'target_edition'=>$a['target_edition'],'source_idpag'=>$r['source_idpag'],
             'paid_cents'=>$m['paid'],'source_price_cents'=>$o['price_cents'],'destination_price_cents'=>$a['destination_price_cents']];
@@ -110,7 +144,8 @@ final class TransitionalCourseChangePreparationPacket
                 &&($a['fee_prior_cents']??null)===$prior&&($a['fee_increment_cents']??null)===$increment);
             $scope['fee_prior_cents']=$prior;$scope['fee_increment_cents']=$increment;
         } else self::check(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a));
-        if ($manual) $scope['fiscal_plan']='MANUAL_REPLACEMENT';
+        if ($manual) $scope['fiscal_plan']=$mode;
+        if ($unpaid) $scope['source_invoice']=$invoice;
         if (array_key_exists('source_fraction_sha256',$a)||$p['source_fraction_requires_attestation']) {
             self::check(($a['source_fraction_sha256']??null)===$p['source_fraction_sha256']);
             $scope['source_fraction_sha256']=$a['source_fraction_sha256'];

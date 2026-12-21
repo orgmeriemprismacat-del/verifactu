@@ -323,7 +323,7 @@
                 const state=confirmation.status;
                 const manual=state==='PAID_DESTINATION_STAGED'&&confirmation.manual_fiscal_review===true;
                 const line=E('p','alert alert-info',manual
-                    ? 'Destí preparat i protegit. Cal verificar la rectificativa i la factura de destí pel circuit fiscal controlat abans de traspassar els diners.'
+                    ? 'Destí preparat i protegit. Cal verificar la nova factura i, si hi ha factura anterior que cal substituir, la rectificativa, abans de finalitzar el canvi.'
                     : requestStates[state]||states[state]||states.REVIEW);
                 from.append(line);
                 if(command&&confirmation.can_resume===true&&state!=='COMPLETE') {

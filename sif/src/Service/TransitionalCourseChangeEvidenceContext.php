@@ -44,14 +44,16 @@ final class TransitionalCourseChangeEvidenceContext
             ? "SELECT r.source_id,r.operation_key,r.actor FROM intra_course_change_request_2007 r
             JOIN inscripcions i ON i.ID=r.source_id AND i.IDPAG=r.source_idpag
             LEFT JOIN intra_course_change_2007 j ON j.source_id=r.source_id
-            WHERE r.source_id>? AND r.sif_attempted_at IS NULL AND i.PAGAMENT>0
+            WHERE r.source_id>? AND r.sif_attempted_at IS NULL
+              AND (i.PAGAMENT>0 OR (i.PAGAMENT=0 AND JSON_EXTRACT(r.reviewed_amounts,'$.fee')>0))
               AND (j.source_id IS NULL OR (j.phase IN ('PAID_PREPARED','PAID_PAY_BLOCKED')
                    AND j.target_id IS NULL AND j.paid_preparation IS NOT NULL
                    AND j.actor=r.actor AND j.old_idpag=r.source_idpag))
             ORDER BY r.source_id LIMIT "
             : "SELECT r.source_id,r.operation_key,r.actor FROM intra_course_change_request_2007 r
             JOIN intra_course_change_2007 j ON j.source_id=r.source_id
-            WHERE r.source_id>? AND r.sif_attempted_at IS NULL
+            JOIN inscripcions i ON i.ID=r.source_id AND i.IDPAG=r.source_idpag
+            WHERE r.source_id>? AND r.sif_attempted_at IS NULL AND i.PAGAMENT>0
               AND j.phase='PAID_DESTINATION_STAGED' AND j.target_id IS NOT NULL
               AND j.paid_stage IS NOT NULL AND j.actor=r.actor AND j.old_idpag=r.source_idpag
             ORDER BY r.source_id LIMIT ";
@@ -198,10 +200,11 @@ final class TransitionalCourseChangeEvidenceContext
             // or send the raw fraction history or student's identity to a signer.
             $prep=[];
             if ($preparation) {
-                self::check($destination===0&&$source['payment_cents']>0
+                self::check($destination===0&&($source['payment_cents']>0
+                    ||($source['payment_cents']===0&&$amounts['fee']>0))
                     &&($job===null||in_array($job['phase'],['PAID_PREPARED','PAID_PAY_BLOCKED'],true)));
-                $row=self::one($web,'SELECT ANY,MES,CURS,FRACCIONAT,FRACCIO,DATA_BAIXA,CERTIFICAT,PERENNE
-                    FROM inscripcions WHERE ID=? FOR UPDATE',[$origin]);
+                $row=self::one($web,'SELECT ANY,MES,CURS,FRACCIONAT,FRACCIO,DATA_BAIXA,CERTIFICAT,PERENNE,
+                    FACTURA_RELACIONADA,`DATA PAG` AS paid_at FROM inscripcions WHERE ID=? FOR UPDATE',[$origin]);
                 $t=$intent['input']['target'];
                 $edition=[$t['year'],$t['month'],$t['course']];
                 $targetRow=self::one($web,'SELECT ANY,MES,CURS,ID_PREU,ESTAT,DATAI,DATAF FROM curs
@@ -269,6 +272,18 @@ final class TransitionalCourseChangeEvidenceContext
             $documents=$snapshot->inspectInvoiceReceipts($sif,$origin);
             $destinationDocuments=$destination>0?$snapshot->inspectInvoiceReceipts($sif,$destination):[];
             $reservations=(new PendingRefundCases($sif))->reservations($origin);
+            if ($preparation&&$source['payment_cents']===0) {
+                // A zero projection or zero residual does not prove that no
+                // receipt ever existed. This separate fiscal route never
+                // consumes a historical/reversed receipt or a FAC044 reserve.
+                self::check($row['paid_at']===null&&$candidates===[]&&$missing===[]&&$reservations===[]
+                    &&self::one($sif,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? LIMIT 1 FOR UPDATE',
+                        [$source['idpag']])===null
+                    &&self::one($sif,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement
+                        WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE',[$origin,$origin])===null);
+                $prep['unpaid_no_money']=true;
+                $prep['unpaid_legacy_invoice_present']=!in_array((string)$row['FACTURA_RELACIONADA'],['','0'],true);
+            }
             $checkpoint();
             return ['schema'=>'UC071_EVIDENCE_CONTEXT_V1',
                 'status'=>$missing===[]&&$reservations===[]?'INDEPENDENT_APPROVAL_REQUIRED':'REVIEW',
