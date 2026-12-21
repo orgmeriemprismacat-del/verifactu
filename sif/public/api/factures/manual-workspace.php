@@ -73,6 +73,12 @@ try {
             ->status($sif,$config,$actor,$payload['command_id']),200);
         return;
     }
+    if (($payload['action']??null)==='UC023_WORKSPACE_POSTCOMMIT_RECOVERY'
+        && array_keys($payload)===['action','command_id'] && is_string($payload['command_id'])) {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceUc023Command())
+            ->recoverPostcommit($sif,$config,$actor,$payload['command_id']),200);
+        return;
+    }
     if (($payload['action']??null)==='UC023_WORKSPACE_PREVIEW'
         && array_keys($payload)===['action','anchor','collection','billing']
         && is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {

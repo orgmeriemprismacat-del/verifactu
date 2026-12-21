@@ -141,64 +141,8 @@ final class Uc023FirstManualSettlementDispatcher
             || ($issued['audit_evidence_verified'] ?? null) !== true) {
             throw SifException::conflict('UC023 atomic settlement returned no verified fiscal/payment identity');
         }
-        // The canonical fiscal+CHARGE transaction HAS committed. Failure in
-        // WEB/notification may not change its ACK to "payment failed", and
-        // absolutely may not retry the original payment.
-        $projection = ['status'=>'PENDING', 'retry_payment'=>false];
-        try {
-            $projection = (new Uc023WebPaymentProjectionRuntime())->afterCommit(
-                $sif,$config,
-                ['uuid_factura'=>$issued['uuid_factura'],
-                 'payment_payload'=>['inscription_id'=>$idInsc]],
-                ['ok'=>true,'uuid_factura'=>$issued['uuid_factura'],
-                 'uuid_payment'=>$issued['uuid_payment'],
-                 'idempotency_reused'=>false]
-            );
-        } catch (\Throwable) {
-            $projection=['status'=>'PENDING','retry_payment'=>false,
-                'code'=>'UC023_WEB_POSTCOMMIT_REQUIRES_REVIEW'];
-        }
-        // Postcommit consumers are OPTIONAL and must be isolated from the
-        // already acknowledged F1+CHARGE. Even constructor/autoload failures
-        // cannot convert an issued receipt into a repeatable payment request.
-        $summary = [
-            'status'=>'PENDING', 'uuid_payment'=>$issued['uuid_payment'],
-            'retry_payment'=>false, 'invoice_issued'=>false,
-            'payment_created'=>false,
-            'code'=>'UC047_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
-        ];
-        try {
-            $summary = (new Uc047PostcommitInvoiceSummaryRuntime())->afterCommit(
-                $sif,$config,$issued['uuid_payment'],$projection
-            );
-        } catch (\Throwable) {
-            // Never retry the original transaction or expose an exception from
-            // a failed optional WEB writer as a failed fiscal settlement.
-        }
-        // A receipt notice should not claim all accounting projections are
-        // complete when the versioned UC-047 summary still needs recovery.
-        // The SIF CHARGE is never retried, even on a failed summary.
-        $noticeProjection = ($summary['status'] ?? null) === 'VERIFIED'
-            ? $projection : ['status'=>'PENDING','retry_payment'=>false];
-        $notice = [
-            'status'=>'PENDING', 'uuid_payment'=>$issued['uuid_payment'],
-            'notification_queued'=>false, 'smtp_attempted'=>false,
-            'retry_payment'=>false,
-            'code'=>'UC058_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
-        ];
-        try {
-            $notice = (new Uc023PostcommitManualNoticeRuntime())->afterCommit(
-                $sif,$config,$issued['uuid_payment'],$noticeProjection,$summary,
-                [
-                    'uuid_payment'=>$issued['uuid_payment'],
-                    'uuid_factura'=>$issued['uuid_factura'],
-                    'inscription_id'=>$idInsc,
-                ]
-            );
-        } catch (\Throwable) {
-            // A missing notification dependency, WEB failure or uncertain
-            // enqueue is for outbox inspection/recovery, never a second F1.
-        }
+        // The canonical fiscal+CHARGE transaction HAS committed. Reuse
+        // exactly the same non-monetary continuation as supervised recovery.
         return [
             'ok'=>true, 'status'=>'SIF_ATOMIC_FIRST_MANUAL_SETTLEMENT_COMMITTED',
             'uuid_operation'=>$operationUuid,
@@ -206,35 +150,142 @@ final class Uc023FirstManualSettlementDispatcher
             'uuid_payment'=>$issued['uuid_payment'],
             'idempotency_reused'=>false,
             'fiscal_postcondition_verified'=>true,
-            'web_projection_status'=>($projection['status'] ?? null)==='PROJECTED'
-                ? 'PROJECTED':'PENDING_OR_REVIEW',
-            'web_summary_status'=>($summary['status'] ?? null)==='VERIFIED'
-                ? 'VERIFIED':'PENDING_OR_REVIEW',
-            // Bounded internal reason codes, never raw Throwable/SQL/SMTP.
-            'web_summary_code'=>self::safePostcommitCode($summary, [
-                'UC047_MANUAL_SUMMARY_PENDING_OR_REVIEW',
-                'UC047_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
-            ]),
-            'notification_status'=>$notice['status'],
-            'notification_code'=>self::safePostcommitCode($notice, [
-                'UC058_UC047_SUMMARY_NOT_VERIFIED',
-                'UC058_UC023_RECEIPT_IDENTITY_NOT_VERIFIED',
-                'UC023_MANUAL_RECEIPT_NOTICE_PENDING_OR_REVIEW',
-                'UC058_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
-            ]),
-            'notification_queued'=>$notice['notification_queued'],
-            // Private, typed trace of the ORIGINAL outbox row. In a replay
-            // this can describe SENT/SENDING but MUST NOT trigger SMTP.
-            'notification_uuid'=>$notice['notification_queued'] === true
-                ? ($notice['uuid_notification'] ?? null) : null,
-            'notification_outbox_status'=>$notice['notification_queued'] === true
-                ? ($notice['outbox_status'] ?? null) : null,
-            'notification_idempotency_reused'=>$notice['notification_queued'] === true
-                ? ($notice['idempotency_reused'] ?? null) : null,
-            'smtp_attempted'=>false,
-            'retry_payment'=>false,
-            'safe_to_repeat_settlement'=>false,
-        ];
+        ]+$this->continueCommittedReceipt($sif,$config,$issued['uuid_payment'],$issued['uuid_factura'],$idInsc);
+    }
+
+    /** Idempotent continuation ONLY. A same-payment lock avoids concurrent
+     * postcommit recovery and the original ACK racing. A failed stage never
+     * authorizes reexecution of the fiscal+CHARGE settlement. */
+    public function continueCommittedReceipt(PDO $sif,array $config,string $payment,string $invoice,int $idInsc):array
+    {
+        $pending=['web_projection_status'=>'PENDING_OR_REVIEW','web_summary_status'=>'PENDING_OR_REVIEW',
+            'web_summary_code'=>null,'notification_status'=>'PENDING','notification_code'=>null,
+            'notification_queued'=>false,'notification_uuid'=>null,'notification_outbox_status'=>null,
+            'notification_idempotency_reused'=>null,'smtp_attempted'=>false,'retry_payment'=>false,
+            'safe_to_repeat_settlement'=>false];
+        if($sif->inTransaction()||!self::uuid($payment)||!self::uuid($invoice)||$idInsc<1
+            ||!in_array(getenv('SIF_ENV'),['development','test','preproduction'],true))return $pending;
+        $lock='sif:uc023:postcommit:'.$payment;
+        $owned=false;
+        try{
+            (new ManualFirstFractionRuntimeDatabaseGuard())->assertSafeTarget($sif,(string)getenv('SIF_ENV'));
+            $q=$sif->prepare('SELECT GET_LOCK(?,0)');
+            if(!$q||!$q->execute([$lock])||(int)$q->fetchColumn()!==1)return $pending;
+            $owned=true;
+            // Bind the continuation to the durable original receipt, not
+            // merely a caller-supplied payment UUID or a sibling invoice.
+            $proof=$this->one($sif,"SELECT a.UUID_FACTURA,p.UUID_PAYMENT,m.ID_INSC_DESTI
+                FROM payment_transaction p JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT
+                JOIN factura f ON f.UUID_FACTURA=a.UUID_FACTURA
+                JOIN enrollment_fund_movement m ON m.UUID_PAYMENT=p.UUID_PAYMENT AND m.UUID_FACTURA=f.UUID_FACTURA
+                JOIN sif_audit_event e ON e.RESOURCE_TYPE='PAYMENT' AND e.RESOURCE_ID=p.UUID_PAYMENT
+                   AND e.ACTION='CREATE' AND e.RESULT='SUCCEEDED' AND e.REASON_CODE='UC023_FIRST_MANUAL_F1'
+                WHERE p.UUID_PAYMENT=? AND f.UUID_FACTURA=? AND m.ID_INSC_DESTI=?
+                  AND p.ESTAT='CONFIRMED' AND p.TIPUS_MOVIMENT='CHARGE' AND p.METODE='TRANSFERENCIA'
+                  AND f.TIPUS_FACTURA='F1' AND f.ESTAT_FACTURA='ISSUED'
+                  AND a.TIPUS_ASSIGNACIO='INSTALLMENT_PAYMENT' AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'
+                  AND p.IMPORT=f.TOTAL AND a.IMPORT_ASSIGNAT=p.IMPORT AND m.IMPORT=p.IMPORT
+                  AND JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.uuid_payment'))=p.UUID_PAYMENT
+                  AND JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.uuid_factura'))=f.UUID_FACTURA
+                  AND JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.inscription_id'))=CAST(m.ID_INSC_DESTI AS CHAR)
+                  AND (SELECT COUNT(*) FROM payment_allocation WHERE UUID_PAYMENT=p.UUID_PAYMENT)=1
+                  AND (SELECT COUNT(*) FROM enrollment_fund_movement WHERE UUID_PAYMENT=p.UUID_PAYMENT AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION')=1
+                LIMIT 2",[$payment,$invoice,$idInsc]);
+            if(!is_array($proof)||($proof['UUID_PAYMENT']??null)!==$payment||($proof['UUID_FACTURA']??null)!==$invoice
+                ||(string)($proof['ID_INSC_DESTI']??'')!==(string)$idInsc)return $pending;
+            $issued=['uuid_payment'=>$payment,'uuid_factura'=>$invoice];
+            $projection = ['status'=>'PENDING', 'retry_payment'=>false];
+            try {
+                $projection = (new Uc023WebPaymentProjectionRuntime())->afterCommit(
+                    $sif,$config,
+                    ['uuid_factura'=>$issued['uuid_factura'],
+                     'payment_payload'=>['inscription_id'=>$idInsc]],
+                    ['ok'=>true,'uuid_factura'=>$issued['uuid_factura'],
+                     'uuid_payment'=>$issued['uuid_payment'],
+                     'idempotency_reused'=>false]
+                );
+            } catch (\Throwable) {
+                $projection=['status'=>'PENDING','retry_payment'=>false,
+                    'code'=>'UC023_WEB_POSTCOMMIT_REQUIRES_REVIEW'];
+            }
+            // Postcommit consumers are OPTIONAL and must be isolated from the
+            // already acknowledged F1+CHARGE. Even constructor/autoload failures
+            // cannot convert an issued receipt into a repeatable payment request.
+            $summary = [
+                'status'=>'PENDING', 'uuid_payment'=>$issued['uuid_payment'],
+                'retry_payment'=>false, 'invoice_issued'=>false,
+                'payment_created'=>false,
+                'code'=>'UC047_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+            ];
+            try {
+                $summary = (new Uc047PostcommitInvoiceSummaryRuntime())->afterCommit(
+                    $sif,$config,$issued['uuid_payment'],$projection
+                );
+            } catch (\Throwable) {
+                // Never retry the original transaction or expose an exception from
+                // a failed optional WEB writer as a failed fiscal settlement.
+            }
+            // A receipt notice should not claim all accounting projections are
+            // complete when the versioned UC-047 summary still needs recovery.
+            // The SIF CHARGE is never retried, even on a failed summary.
+            $noticeProjection = ($summary['status'] ?? null) === 'VERIFIED'
+                ? $projection : ['status'=>'PENDING','retry_payment'=>false];
+            $notice = [
+                'status'=>'PENDING', 'uuid_payment'=>$issued['uuid_payment'],
+                'notification_queued'=>false, 'smtp_attempted'=>false,
+                'retry_payment'=>false,
+                'code'=>'UC058_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+            ];
+            try {
+                $notice = (new Uc023PostcommitManualNoticeRuntime())->afterCommit(
+                    $sif,$config,$issued['uuid_payment'],$noticeProjection,$summary,
+                    [
+                        'uuid_payment'=>$issued['uuid_payment'],
+                        'uuid_factura'=>$issued['uuid_factura'],
+                        'inscription_id'=>$idInsc,
+                    ]
+                );
+            } catch (\Throwable) {
+                // A missing notification dependency, WEB failure or uncertain
+                // enqueue is for outbox inspection/recovery, never a second F1.
+            }
+            return [
+                'web_projection_status'=>($projection['status'] ?? null)==='PROJECTED'
+                    ? 'PROJECTED':'PENDING_OR_REVIEW',
+                'web_summary_status'=>($summary['status'] ?? null)==='VERIFIED'
+                    ? 'VERIFIED':'PENDING_OR_REVIEW',
+                // Bounded internal reason codes, never raw Throwable/SQL/SMTP.
+                'web_summary_code'=>self::safePostcommitCode($summary, [
+                    'UC047_MANUAL_SUMMARY_PENDING_OR_REVIEW',
+                    'UC047_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+                ]),
+                'notification_status'=>$notice['status'],
+                'notification_code'=>self::safePostcommitCode($notice, [
+                    'UC058_UC047_SUMMARY_NOT_VERIFIED',
+                    'UC058_UC023_RECEIPT_IDENTITY_NOT_VERIFIED',
+                    'UC023_MANUAL_RECEIPT_NOTICE_PENDING_OR_REVIEW',
+                    'UC058_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+                ]),
+                'notification_queued'=>$notice['notification_queued'],
+                // Private, typed trace of the ORIGINAL outbox row. In a replay
+                // this can describe SENT/SENDING but MUST NOT trigger SMTP.
+                'notification_uuid'=>$notice['notification_queued'] === true
+                    ? ($notice['uuid_notification'] ?? null) : null,
+                'notification_outbox_status'=>$notice['notification_queued'] === true
+                    ? ($notice['outbox_status'] ?? null) : null,
+                'notification_idempotency_reused'=>$notice['notification_queued'] === true
+                    ? ($notice['idempotency_reused'] ?? null) : null,
+                'smtp_attempted'=>false,
+                'retry_payment'=>false,
+                'safe_to_repeat_settlement'=>false,
+            ];
+        }catch(\Throwable){return $pending;}
+        finally{
+            if($owned){
+                try{$q=$sif->prepare('SELECT RELEASE_LOCK(?)');if($q)$q->execute([$lock]);}
+                catch(\Throwable){/* request connection must be discarded; no monetary retry */}
+            }
+        }
     }
 
     /**

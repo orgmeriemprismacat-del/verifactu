@@ -360,8 +360,45 @@ final class ManualWorkspaceUc023Command
             if(ManualLinkedSettlementPolicy::cents($g[$field])!==ManualLinkedSettlementPolicy::cents($amount))return $base;
         return array_replace($base,['status'=>'UC023_COMMITTED','uuid_factura'=>$f,'uuid_payment'=>$p,
             'num_visible'=>$g['NUM_VISIBLE'],'amount'=>$amount,'payment_status'=>$g['ESTAT_COBRAMENT'],
-            'web_projection_status'=>'PENDING_OR_REVIEW','notification_status'=>'PENDING_OR_REVIEW'],
+            'web_projection_status'=>'PENDING_OR_REVIEW','notification_status'=>'PENDING_OR_REVIEW',
+            'postcommit_recovery_available'=>self::postcommitRecoveryEnabled()],
             ManualLinkedInvoiceResultReadModel::read($db,$f,$p,'MANUAL_INSTALLMENT_RECEIPT'));
+    }
+
+    /** Recover ONLY postcommit stages of a verified original command. The
+     * independent cutover gate never relaxes the hard-503 fiscal endpoint. */
+    private static function postcommitRecoveryEnabled():bool
+    {
+        return self::TERMINAL_RELEASED&&getenv('SIF_UC023_WORKSPACE_POSTCOMMIT_RECOVERY_ENABLED')==='1';
+    }
+
+    public function recoverPostcommit(PDO $db,array $config,array $actor,string $id):array
+    {
+        self::authorize($db,$config,$actor,false);
+        if(!self::postcommitRecoveryEnabled()||$db->inTransaction())
+            throw SifException::unavailable('UC023 supervised postcommit recovery disabled');
+        $verified=$this->status($db,$config,$actor,$id);
+        if(($verified['status']??null)!=='UC023_COMMITTED'||($verified['can_repeat']??null)!==false)
+            throw SifException::conflict('UC023 original fiscal/payment commit is not verified');
+        $dispatch=self::rows($db,"SELECT CHANGESET_JSON FROM sif_audit_event
+            WHERE RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND RESOURCE_ID=? AND REQUEST_ID=?
+                AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND REASON_CODE='UC023_WORKSPACE_DISPATCH'
+                AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET'
+                AND BINARY ACTOR_ID=BINARY ? LIMIT 2",[$id,$id,$actor['actor_id']]);
+        $intent=count($dispatch)===1?json_decode($dispatch[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR):null;
+        $anchor=$intent['inscription_id']??null;
+        if(!is_int($anchor)||$anchor<1)throw SifException::conflict('UC023 original enrollment cannot be recovered');
+        $ack=(new Uc023FirstManualSettlementDispatcher())->continueCommittedReceipt(
+            $db,$config,$verified['uuid_payment'],$verified['uuid_factura'],$anchor);
+        $result=$this->status($db,$config,$actor,$id);
+        if(($result['status']??null)==='UC023_COMMITTED'&&$result['uuid_payment']===$verified['uuid_payment']
+            &&$result['uuid_factura']===$verified['uuid_factura']){
+            foreach(['web_projection_status','web_summary_status','notification_status','notification_queued'] as $field)
+                $result[$field]=$ack[$field]??null;
+            $result['postcommit_recovery_attempted']=true;
+        }
+        // Never repeat settlement, even if postcommit ACK becomes uncertain.
+        return $result;
     }
 
     public function recent(PDO $db,array $config,array $actor):array

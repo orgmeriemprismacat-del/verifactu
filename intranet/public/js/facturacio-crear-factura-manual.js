@@ -1094,6 +1094,22 @@
       link.target='_blank';link.rel='noopener noreferrer';target.append(link);
       appendLinkedDocument(target,data);
       target.append(node('p','Projecció WEB: '+(data.web_projection_status||'Pendent de verificar')));
+      if(data.postcommit_recovery_available===true&&validLinkedCommand(data.command_id)){
+        const recover=node('button','Recuperar projecció i resguard','manual-button');
+        recover.type='button';
+        recover.addEventListener('click',async()=>{
+          recover.disabled=true;
+          try{
+            const result=await callApi('UC023_WORKSPACE_POSTCOMMIT_RECOVERY',{command_id:data.command_id});
+            if(target.contains(recover))showUc023Result(target,result);
+          }catch(error){
+            if(target.contains(recover)){
+              target.append(node('p','No s’ha pogut verificar la recuperació. Consulta el resultat original.','manual-alert'));
+              recover.disabled=false;
+            }
+          }
+        });target.append(recover);
+      }
     }else{
       target.append(node('strong','Resultat de factura pendent de verificar'),
         node('p',data?.preparation==='BANK_REVIEW_RECORDED'?'Dades fiscals i evidència bancària registrades.':

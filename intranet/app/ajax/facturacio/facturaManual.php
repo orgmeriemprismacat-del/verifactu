@@ -40,7 +40,7 @@ try {
         throw new InvalidArgumentException('La petició ha de ser un objecte JSON',400);
     }
     $action=$input['action']??null;
-    if(in_array($action,['EXECUTE_UC023_WORKSPACE','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT'],true)){
+    if(in_array($action,['EXECUTE_UC023_WORKSPACE','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT','UC023_WORKSPACE_POSTCOMMIT_RECOVERY'],true)){
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
         require_once $root.'/app/ManualLinkedCollectionSession.php';
         require_once $root.'/app/ManualWorkspaceUc023Session.php';
@@ -51,7 +51,11 @@ try {
             $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$action]);
             if(($result['_http_status']??null)!==200||($result['ok']??null)!==true||!is_array($result['commands']??null))
                 throw new RuntimeException('No es poden recuperar les factures vinculades UC023',503);
-            foreach($result['commands'] as $entry)ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$entry);
+            foreach($result['commands'] as &$entry){
+                if(getenv('INTRA_MANUAL_UC023_POSTCOMMIT_RECOVERY_DEV_ENABLED')!=='1')$entry['postcommit_recovery_available']=false;
+                ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$entry);
+            }
+            unset($entry);
             $response=['ok'=>true,'commands'=>$result['commands'],'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor)];
         }else{
             if(array_keys($input)!==['action','command_id']||!ManualLinkedCollectionSession::uuid($input['command_id']))
@@ -64,7 +68,11 @@ try {
                 try{$ack=$client->settleWorkspaceUc023($actor,$roles,$payload);}
                 catch(Throwable $error){error_log('INTRA_UC023_ACK_UNCERTAIN');}
             }
-            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>'UC023_WORKSPACE_STATUS','command_id'=>$id]);
+            $postcommit=$action==='UC023_WORKSPACE_POSTCOMMIT_RECOVERY';
+            if($postcommit&&getenv('INTRA_MANUAL_UC023_POSTCOMMIT_RECOVERY_DEV_ENABLED')!=='1')
+                throw new RuntimeException('Recuperació posterior a l’emissió desactivada.',503);
+            if($postcommit&&!session_write_close())throw new RuntimeException('No es pot iniciar la recuperació.',503);
+            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$postcommit?'UC023_WORKSPACE_POSTCOMMIT_RECOVERY':'UC023_WORKSPACE_STATUS','command_id'=>$id]);
             if(($result['_http_status']??null)!==200||($result['ok']??null)!==true
                 ||($result['command_id']??null)!==$id||($result['can_repeat']??null)!==false
                 ||!in_array($result['status']??null,['UC023_COMMITTED','UC023_OUTCOME_UNCERTAIN'],true))
@@ -73,6 +81,7 @@ try {
                 throw new RuntimeException('No es pot recuperar la sessió original',503);
             ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$result);
             unset($result['_http_status']);
+            if(getenv('INTRA_MANUAL_UC023_POSTCOMMIT_RECOVERY_DEV_ENABLED')!=='1')$result['postcommit_recovery_available']=false;
             if(($result['status']??null)==='UC023_COMMITTED'&&($ack['status']??null)==='UC023_COMMITTED'
                 &&($ack['uuid_factura']??null)===$result['uuid_factura']&&($ack['uuid_payment']??null)===$result['uuid_payment']){
                 foreach(['web_projection_status','web_summary_status','notification_status','notification_queued'] as $key)
