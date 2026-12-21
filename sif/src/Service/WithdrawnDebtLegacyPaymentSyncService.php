@@ -21,6 +21,13 @@ final class WithdrawnDebtLegacyPaymentSyncService
         ) {
             throw SifException::validation('Invalid withdrawn course WEB projection scope');
         }
+        return TransitionalProjectionIngress::runOrdinary($sifDb,$webDb,$idInsc,
+            fn(\Closure $checkpoint):array=>$this->syncAdmitted($sifDb,$webDb,$idInsc,$idpag,$uuidInvoice,$uuidPayment,$amount,$checkpoint));
+    }
+
+    private function syncAdmitted(\PDO $sifDb,\PDO $webDb,int $idInsc,int $idpag,
+        string $uuidInvoice,string $uuidPayment,string $amount,\Closure $checkpoint):array
+    {
         // This projection is only for an unchanged original course F1.
         // Rectified, cancelled or multi-source fiscal families require review.
         $invoiceStmt = $sifDb->prepare(
@@ -169,7 +176,9 @@ final class WithdrawnDebtLegacyPaymentSyncService
                     throw SifException::conflict('Original course WEB paid projection was not updated');
                 }
             }
-            $webDb->commit();
+            $checkpoint();
+            if (!$webDb->commit()) throw new \RuntimeException('Withdrawn debt WEB commit uncertain');
+            $checkpoint();
             return [
                 'ok' => true, 'id_insc' => $idInsc,
                 'projected_payment' => $this->money($allCents),

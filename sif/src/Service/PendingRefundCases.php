@@ -429,7 +429,7 @@ final class PendingRefundCases
      * The route/case grants are not UC028 roles and never authorize a refund.
      */
     public static function recoverReservedTransfer(PDO $sif,PDO $web,string $caseId,int $version,
-        array $identity,array $config,\Closure $allChannelFence):array
+        array $identity,array $config,\Closure $allChannelFence,?\Closure $held=null):array
     {
         PendingRefundRuntimeOwner::assertRouteGrant($identity);
         if (getenv('SIF_ENV')!=='development'
@@ -468,7 +468,7 @@ final class PendingRefundCases
                 $matches=$queue->transferRecoveryContext($actor,$caseId,$version,true)===['proof'=>$proof,'status'=>'PENDING'];
                 PendingRefundRegistration::assertDevSessionIdentity($s,$w,$session);
                 return $matches && $s->inTransaction() && $w->inTransaction();
-            });
+            },null,$held);
         self::requireValid(($result['status']??null)==='ACKNOWLEDGED' && ($result['operation']??null)===$operation
             && is_bool($result['reused']??null) && !$sif->inTransaction() && !$web->inTransaction());
         PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
@@ -2494,14 +2494,14 @@ final class PendingRefundCases
      * Even a discovered ACK is rechecked by recoverCommittedProjection.
      */
     public static function recoverSettlement(PDO $sif,PDO $web,string $caseId,int $version,
-        array $identity,array $config,\Closure $allChannelFence): array
+        array $identity,array $config,\Closure $allChannelFence,?\Closure $held=null): array
     {
         // Reject non-DEV physical targets before even discovering a receipt.
         $owner=self::freshRecoveryOwner($sif,$web,$config);
         $discovered=(new self($sif))->committedProjectionForSettlement($caseId,$version,$identity,$config);
         PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$owner);
         return self::recoverCommittedProjection($sif,$web,$caseId,$discovered['operation'],
-            $identity,$config,$allChannelFence);
+            $identity,$config,$allChannelFence,$held);
     }
 
     /** Reenter from the original trusted UC028 confirmation identity, even
@@ -2511,7 +2511,7 @@ final class PendingRefundCases
      * An unlinked receipt or missing PREPARE remains in explicit review.
      */
     public static function recoverRegistration(PDO $sif,PDO $web,string $caseId,string $registration,
-        array $identity,array $config,\Closure $allChannelFence,?string $expectedOperation=null): array
+        array $identity,array $config,\Closure $allChannelFence,?string $expectedOperation=null,?\Closure $held=null): array
     {
         $owner=self::freshRecoveryOwner($sif,$web,$config);
         $actor=$identity['actor_id']??null;
@@ -2528,7 +2528,7 @@ final class PendingRefundCases
         $payment=$queue->projectionRecoveryPayment($caseId,$actor,$plan,false);
         self::settlementAudit($identity,$config,$actor,$payment);
         PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$owner);
-        return self::recoverCommittedProjection($sif,$web,$caseId,$operation,$identity,$config,$allChannelFence);
+        return self::recoverCommittedProjection($sif,$web,$caseId,$operation,$identity,$config,$allChannelFence,$held);
     }
 
     /** Validate the private recovery owner's two connections before lookup. */
@@ -2559,7 +2559,7 @@ final class PendingRefundCases
      * fence; this adapter must never substitute an always-true callback.
      */
     public static function recoverCommittedProjection(PDO $sif,PDO $web,string $caseId,
-        string $operation,array $identity,array $config,\Closure $allChannelFence): array
+        string $operation,array $identity,array $config,\Closure $allChannelFence,?\Closure $held=null): array
     {
         $owner=self::freshRecoveryOwner($sif,$web,$config);
         $actor=$identity['actor_id']??null;
@@ -2593,7 +2593,7 @@ final class PendingRefundCases
                 $matches=$queue->projectionRecoveryPayment($caseId,$actor,$lockedPlan,true)===$payment;
                 PendingRefundRegistration::assertDevSessionIdentity($s,$w,$owner);
                 return $matches && $s->inTransaction() && $w->inTransaction();
-            },$config);
+            },$config,$held);
         // The shared ACK replay can skip the fence callback, but not our
         // original identity check. Never claim success on an uncertain commit.
         self::requireValid(($result['status']??null)==='ACKNOWLEDGED'

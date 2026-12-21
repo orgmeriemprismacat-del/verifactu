@@ -102,6 +102,7 @@ final class CourseLegacyPaymentSyncService
         if ($legacyDb->inTransaction()) {
             throw SifException::conflict('Course WEB projection requires its own WEB transaction');
         }
+        $lease=TransitionalProjectionIngress::admitOrdinary($sifDb,[$idInsc]);
         if (!$legacyDb->beginTransaction()) {
             throw SifException::conflict('Course WEB projection could not start WEB transaction');
         }
@@ -218,9 +219,11 @@ final class CourseLegacyPaymentSyncService
                 throw SifException::conflict('Legacy course sync updated more than one inscription');
             }
 
+            TransitionalProjectionIngress::assertStillOwned($sifDb,[$idInsc],$lease);
             if (!$legacyDb->commit()) {
                 throw SifException::conflict('Course WEB projection could not commit WEB transaction');
             }
+            TransitionalProjectionIngress::assertStillOwned($sifDb,[$idInsc],$lease);
 
             return [
                 'idpag' => $idpag,

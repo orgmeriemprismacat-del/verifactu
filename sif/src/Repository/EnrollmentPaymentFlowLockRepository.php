@@ -44,6 +44,9 @@ final class EnrollmentPaymentFlowLockRepository
                 || (string) $lockedId !== (string) $sourceId) {
                 throw SifException::unavailable('Enrollment payment flow lock unavailable');
             }
+            // Shared cross-commit mutex: never pass FLOW while another
+            // enrollment projector or FAC044 owner retains SIF.CURS.
+            \Prisma\Sif\Service\TransitionalProjectionIngress::assertNoForeignOwner($db,$sourceId);
         } catch (\PDOException $exception) {
             throw SifException::unavailable('Enrollment payment flow lock unavailable');
         }

@@ -34,6 +34,7 @@ final class OrdinaryEnrollmentPaymentProjection
                 if ((string) $lock->fetchColumn() !== '1') throw SifException::conflict('Enrollment projection lock unavailable');
                 $locks[] = $name;
             }
+            $lease=TransitionalProjectionIngress::admitOrdinary($sif,$ids);
             if (!$web->beginTransaction()) throw SifException::conflict('WEB projection transaction unavailable');
             $rows = [];
             foreach ($ids as $id) {
@@ -93,7 +94,9 @@ final class OrdinaryEnrollmentPaymentProjection
                 $result[] = ['inscription_id' => $id, 'projected_payment' => self::money($target),
                     'status' => $paid ? 'PAID' : ($target === 0 ? 'UNPAID' : 'PARTIALLY_PAID')];
             }
+            TransitionalProjectionIngress::assertStillOwned($sif,$ids,$lease);
             if (!$web->commit()) throw SifException::conflict('WEB projection commit acknowledgement unavailable');
+            TransitionalProjectionIngress::assertStillOwned($sif,$ids,$lease);
             return ['ok' => true, 'uuid_factura' => $invoice, 'enrollments' => $result];
         } catch (\Throwable $error) {
             if ($sif->inTransaction()) $sif->rollBack();
