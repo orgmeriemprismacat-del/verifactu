@@ -22,8 +22,17 @@ foreach (['FIRST','COURSE_END'] as $stage) {
         'recipient_verified'=>true,'name'=>'Marta','course'=>'Art & educació','email'=>'payer@example.org',
         'pending_decimal'=>'12.34','course_date'=>'2026-12-01','third_payer'=>false];
     $preview=$composer->preview($stage,$facts);
-    $url='https://pay-dev.prisma.cat/pagament/#ci2.test';
+    $url='https://pay-dev.prisma.cat/pagament/#ci2.42.'.str_repeat('a',64);
     $message=$composer->prepare($row,$case,$event,$facts,$url);
+    $committedPreview=$composer->previewCommitted(['STATUS'=>'PENDING']+$row,$case,$event,$facts);
+    verifyClaimReminder($committedPreview===$preview && !str_contains($committedPreview['text'],$url));
+    try { $composer->previewCommitted($row,$case,$event,$facts); throw new LogicException('Claim presented as pending'); }
+    catch (DomainException $ok) {}
+    foreach (['https://www.prisma.cat/pagament/#ci2.test','https://pay-dev.prisma.cat/pagament/#legacy'] as $badUrl) {
+        try { $composer->prepare($row,$case,$event,$facts,$badUrl); throw new LogicException('Unsafe payment invitation'); }
+        catch (DomainException $ok) {}
+    }
+
     verifyClaimReminder($preview['preview'] && !str_contains($preview['text'],$url));
     verifyClaimReminder(!$message['preview'] && $preview['subject']===$message['subject'] && $message['to']===$facts['email']);
     verifyClaimReminder(str_contains($message['text'],'12,34 €') && str_contains($message['text'],$url)

@@ -22,6 +22,21 @@ final class IntranetDebtClaimReminderMail extends Template
      */
     public function prepare(array $row,array $case,array $event,array $facts,string $url): array
     {
+        $stage=$this->validateEnvelope($row,$case,$event,$facts,'SENDING');
+        if (!preg_match('!^https://pay-dev[.]prisma[.]cat/pagament/#(?:ci2|cp2)[.][1-9][0-9]*[.][a-f0-9]{64}$!D',$url)
+            || !filter_var($url,FILTER_VALIDATE_URL)) throw new DomainException('Review reminder invitation');
+        return $this->render($stage,$facts,$url);
+    }
+
+    /** Preview on the genuine PENDING row. A token never leaves preview. */
+    public function previewCommitted(array $row,array $case,array $event,array $facts): array
+    {
+        $stage=$this->validateEnvelope($row,$case,$event,$facts,'PENDING');
+        return $this->render($stage,$facts,null);
+    }
+
+    private function validateEnvelope(array $row,array $case,array $event,array $facts,string $status): string
+    {
         if (getenv('SIF_ENV')!=='development') throw new DomainException('DEV reminder only');
         $payload=json_decode($row['PAYLOAD_JSON']??'',true,16,JSON_THROW_ON_ERROR);
         $stage=$payload['stage']??null;
@@ -34,7 +49,7 @@ final class IntranetDebtClaimReminderMail extends Template
             || ($event['EVENT_TYPE']??null)!=='NOTICE' || ($event['STAGE']??null)!==$stage || ($case['UUID_CASE']??null)!==($event['UUID_CASE']??null)
             || ($payload['uuid_case']??null)!==($case['UUID_CASE']??null) || ($payload['uuid_event']??null)!==$eventUuid
             || ($row['TEMPLATE_CODE']??null)!=='UC012_DEBT_CLAIM_'.$stage || ($row['TEMPLATE_VERSION']??null)!=='v1'
-            || ($row['STATUS']??null)!=='SENDING' || ($row['IDEMPOTENCY_KEY']??null)!=='NOTIFY|UC012|'.$eventUuid
+            || ($row['STATUS']??null)!==$status || ($row['IDEMPOTENCY_KEY']??null)!=='NOTIFY|UC012|'.$eventUuid
             || ($row['RECIPIENT_HASH']??null)!==$payer || ($row['RECIPIENT_TYPE']??null)!==($case['PAYER_TYPE']??null)
             || ($row['CORRELATION_ID']??null)!==($case['CORRELATION_ID']??null)
             || ($payload['source_id']??null)!==($case['SOURCE_ID']??null)
@@ -48,10 +63,8 @@ final class IntranetDebtClaimReminderMail extends Template
             || ($eventPayload['stage']??null)!==$stage || ($eventPayload['enrollment_state']??null)!=='1'
             || ($facts['course_date']??null)!==substr((string)($eventPayload[$stage==='FIRST'?'course_start_at':'course_end_at']??''),0,10)
             || ($eventPayload['extension_active']??null)!==false
-            || ($eventPayload['pending_amount']??null)!==($facts['pending_decimal']??null)
-            || !preg_match('!^https://pay-dev[.]prisma[.]cat/pagament/#[A-Za-z0-9._~%+/=-]+$!D',$url)
-            || !filter_var($url,FILTER_VALIDATE_URL)) throw new DomainException('Review reminder');
-        return $this->render($stage,$facts,$url);
+            || ($eventPayload['pending_amount']??null)!==($facts['pending_decimal']??null)) throw new DomainException('Review reminder');
+        return $stage;
     }
 
     private function render(string $stage,array $facts,?string $url): array
