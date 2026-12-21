@@ -17,6 +17,9 @@ use Prisma\Sif\Domain\UuidGenerator;
 final class EditionCancellationManifestRepository
 {
     private const ACTION = 'CUR010_CANCEL_PREPARE';
+    private const ACK = 'CUR010_CANCEL_ACK';
+    private const CHILD_ACK = 'CUR010_CANCEL_CHILD_ACK';
+    private const COMPLETE = 'ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE';
 
     public static function childRequests(array $manifest): array
     {
@@ -82,7 +85,7 @@ final class EditionCancellationManifestRepository
      * the external continuous fence remain held. No nested SIF transaction.
      */
     public function withRoot(PDO $db,string $request,string $edition,string $actor,string $previous,
-        string $fingerprint,Closure $build,Closure $assertFence,Closure $run): array
+        string $fingerprint,Closure $build,Closure $assertFence,Closure $run,?Closure $readCompletion=null): array
     {
         if (getenv('SIF_ENV')!=='development' || $db->inTransaction()
             || $db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -112,11 +115,15 @@ final class EditionCancellationManifestRepository
                     || ($fingerprint!=='' && !hash_equals($root['fingerprint'],$fingerprint)))
                     throw new \DomainException('CUR010 recovery scope differs');
             } else {
-                // Until a canonical terminal ACK/reopening protocol exists,
-                // fail closed rather than allocate a second root for an edition.
-                $q=$db->prepare('SELECT UUID_EDITION_EVENT FROM edition_lifecycle_event WHERE ACTION=? AND PRODUCT_TYPE=? AND PRODUCT_EDITION=? LIMIT 1');
+                // Only an exact terminal receipt permits a fresh root after
+                // reopening. The source builder still verifies ACTIU/PENDENT
+                // in the actual edition under the continuous owner fence.
+                $q=$db->prepare('SELECT * FROM edition_lifecycle_event WHERE ACTION=? AND PRODUCT_TYPE=? AND PRODUCT_EDITION=?');
                 $q->execute([self::ACTION,'CURS',$edition]);
-                if ($q->fetchColumn()!==false) throw new \DomainException('CUR010 edition has existing root; reconcile it');
+                foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $old) {
+                    if ($this->terminal($db,self::decode($old))===null)
+                        throw new \DomainException('CUR010 edition has existing root; reconcile it');
+                }
                 $uuid=(new UuidGenerator())->generate();
                 $built=$build($uuid); $m=$built['manifest']??null; $fp=$built['fingerprint']??null;
                 if (!is_array($m) || !is_string($fp) || !preg_match('/^[a-f0-9]{64}$/D',$fp)
@@ -153,10 +160,25 @@ final class EditionCancellationManifestRepository
                     throw new \DomainException('CUR010 committed root differs');
             }
             $fence();
+            $ack=$this->terminal($db,$root);
+            if ($ack!==null) {
+                $fence();
+                return self::completed($root,$ack);
+            }
             $result=$run($root);
             $fence();
             if ($db->inTransaction()) throw new \LogicException('CUR010 owner left transaction open');
-            return $result;
+            if (($result['status']??null)!==self::COMPLETE) return $result;
+            // Do not turn the executor's return value into a durable ACK.
+            // Re-read independent, exact owner receipts while still fenced.
+            if ($readCompletion===null)
+                return ['status'=>'OWNER_TERMINAL_ACK_PENDING','http_status'=>409,'request_id'=>$request];
+            $evidence=$readCompletion($root);
+            $fence();
+            $proof=self::terminalProof($root,$evidence);
+            if ($db->inTransaction()) throw new \LogicException('CUR010 completion reader changed transaction');
+            $ack=$this->appendTerminal($db,$root,$proof,$fence);
+            return self::completed($root,$ack);
         } finally {
             // Do not silently release a root lock while an owner transaction
             // remains open; rollback only the uncommitted local work.
@@ -165,6 +187,180 @@ final class EditionCancellationManifestRepository
                 $q=$db->prepare('SELECT RELEASE_LOCK(?)'); $q->execute([$name]);
             }
         }
+    }
+
+    /** Receipt recorded in the SAME SIF transaction as the original FAC044
+     * reconcile. A null result is only supplied after the canonical absence
+     * check; this method never creates a refund case or economic approval.
+     * FLOW must still be held by the original receiver. */
+    public function recordChildAck(PDO $db,array $root,array $committed,?string $caseId,int $released):array
+    {
+        if (!$db->inTransaction() || getenv('SIF_ENV')!=='development' || $released<0)
+            throw new \LogicException('CUR010 child receipt requires owner transaction');
+        $m=$root['manifest'];$request=$root['baixa_request'];$key=$root['child_key'];
+        $id=(int)($committed['case']['ENROLLMENT_ID']??0);
+        if ($id<1 || $this->child($db,$m['event_uuid'],$m['edition_id'],$id,$m['actor'])!==$root
+            || ($committed['baixa_request']??null)!==$request
+            || !self::reference($committed['uuid_academic_event']??null)
+            || !is_string($committed['baixa_decision_hash']??null)
+            || !preg_match('/^[a-f0-9]{64}$/D',$committed['baixa_decision_hash'])
+            || ($caseId===null && $released!==0)
+            || ($caseId!==null && !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$caseId)))
+            throw new \DomainException('CUR010 invalid child receipt');
+        $proof=['event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],'enrollment_id'=>$id,
+            'baixa_request'=>$request,'child_key'=>$key,'baixa_decision_hash'=>$committed['baixa_decision_hash'],
+            'uuid_academic_event'=>$committed['uuid_academic_event'],'case_id'=>$caseId,'released_cents'=>$released,
+            'reservation'=>$caseId===null?'NO_CASE_VERIFIED':($released===0?'FISCAL_ONLY':'RESERVED')];
+        $saved=$this->childAck($db,$root);
+        if ($saved!==null) {
+            if ($saved['proof']!==$proof) throw new \DomainException('CUR010 child receipt changed');
+            return $saved;
+        }
+        $uuid=(new UuidGenerator())->generate();$json=json_encode($proof,JSON_THROW_ON_ERROR);
+        $db->prepare('INSERT INTO edition_lifecycle_event
+            (UUID_EDITION_EVENT,PRODUCT_TYPE,PRODUCT_CODE,PRODUCT_EDITION,ACTION,RESULT,
+             STATUS_BEFORE,STATUS_AFTER,EFFECTIVE_AT,REASON_CODE,AFFECTED_OPERATION_COUNT,
+             AFFECTED_RESERVATION_COUNT,ACTOR_ID,CORRELATION_ID,SNAPSHOT_BEFORE_HASH,
+             SNAPSHOT_AFTER_HASH,METADATA_JSON,OCCURRED_AT)
+             VALUES (?,?,?,?,?,?,?,?,UTC_TIMESTAMP(),?,?,0,?,?,?,?,?,UTC_TIMESTAMP())')
+            ->execute([$uuid,'CURS',$m['course_code'],$m['edition_id'],self::CHILD_ACK,'COMMITTED',
+                $m['previous_state'],$m['previous_state'],'CUR010_COURSE_CANCELLED',0,$m['actor'],$key,
+                $m['digest'],hash('sha256',$json),json_encode(['proof_json'=>$json],JSON_THROW_ON_ERROR)]);
+        $saved=$this->childAck($db,$root);
+        if ($saved===null || $saved['uuid']!==$uuid || $saved['proof']!==$proof)
+            throw new \DomainException('CUR010 child receipt write not acknowledged');
+        return $saved;
+    }
+
+    /** Read-only recovery of the original committed receipt, never retry a
+     * monetary effect from presence/absence of a transport response. */
+    public function childAck(PDO $db,array $root):?array
+    {
+        $m=$root['manifest'];
+        $q=$db->prepare('SELECT * FROM edition_lifecycle_event WHERE ACTION=? AND CORRELATION_ID=?');
+        $q->execute([self::CHILD_ACK,$root['child_key']]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if ($rows===[]) return null;
+        if (count($rows)!==1) throw new \DomainException('CUR010 ambiguous child receipt');
+        $r=$rows[0];$data=json_decode((string)($r['METADATA_JSON']??''),true,64,JSON_THROW_ON_ERROR);
+        $proof=json_decode((string)($data['proof_json']??''),true,64,JSON_THROW_ON_ERROR);
+        if (!is_array($proof) || ($proof['event_uuid']??null)!==$m['event_uuid']
+            || ($proof['manifest_digest']??null)!==$m['digest'] || ($proof['baixa_request']??null)!==$root['baixa_request']
+            || ($proof['child_key']??null)!==$root['child_key'] || !is_int($proof['enrollment_id']??null)
+            || ($root['child_key']!=='CUR010-'.hash('sha256',$m['operation_id'].':'.$proof['enrollment_id']))
+            || ($r['RESULT']??null)!=='COMMITTED' || ($r['PRODUCT_TYPE']??null)!=='CURS'
+            || ($r['PRODUCT_CODE']??null)!==$m['course_code'] || ($r['PRODUCT_EDITION']??null)!==$m['edition_id']
+            || ($r['ACTOR_ID']??null)!==$m['actor'] || ($r['STATUS_BEFORE']??null)!==$m['previous_state']
+            || ($r['STATUS_AFTER']??null)!==$m['previous_state'] || ($r['SNAPSHOT_BEFORE_HASH']??null)!==$m['digest']
+            || ($r['SNAPSHOT_AFTER_HASH']??null)!==hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR))
+            || !self::reference($r['UUID_EDITION_EVENT']??null))
+            throw new \DomainException('CUR010 durable child receipt differs');
+        return ['uuid'=>$r['UUID_EDITION_EVENT'],'proof'=>$proof];
+    }
+
+    /** Exact, bounded identity receipt from the original owner after fresh
+     * independent reads. References must identify durable owner evidence;
+     * this validator is not an authority for a new approval or SMTP send.
+     * The owner checks the canonical UC006/FAC044 and shared notification
+     * journals; HTTP return values are not accepted as proof. */
+    public static function terminalProof(array $root,array $e):array
+    {
+        $m=$root['manifest'];
+        if (($e['operation_id']??null)!==$m['operation_id'] || ($e['event_uuid']??null)!==$m['event_uuid']
+            || ($e['manifest_digest']??null)!==$m['digest'] || ($e['edition_id']??null)!==$m['edition_id']
+            || ($e['edition_state']??null)!=='ANUL·LAT' || ($e['edition_commit']??null)!=='COMMITTED'
+            || ($e['notifications']??null)!=='ACKNOWLEDGED'
+            || !self::reference($e['edition_commit_ref']??null) || !self::reference($e['notification_ack_ref']??null)
+            || !is_array($e['children']??null) || count($e['children'])!==count($root['baixa_requests']))
+            throw new \DomainException('CUR010 incomplete terminal owner proof');
+        $children=[];
+        foreach ($root['baixa_requests'] as $id=>$request) {
+            $c=$e['children'][$id]??null;
+            if (!is_array($c) || ($c['enrollment_id']??null)!==$id || ($c['baixa_request']??null)!==$request
+                || ($c['child_key']??null)!=='CUR010-'.hash('sha256',$m['operation_id'].':'.$id)
+                || ($c['pay']??null)!=='VERIFIED' || ($c['academic']??null)!=='COMMITTED'
+                || ($c['individual_notice_excluded']??null)!==true
+                || !in_array($c['reservation']??null,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)
+                || !self::reference($c['uuid_academic_event']??null) || !self::reference($c['fac044_evidence_ref']??null)
+                || !is_string($c['baixa_decision_hash']??null) || !preg_match('/^[a-f0-9]{64}$/D',$c['baixa_decision_hash']))
+                throw new \DomainException('CUR010 incomplete terminal child proof');
+            $children[$id]=array_intersect_key($c,array_flip(['enrollment_id','baixa_request','child_key','pay','academic',
+                'individual_notice_excluded','reservation','uuid_academic_event','fac044_evidence_ref','baixa_decision_hash']));
+            // Normalize object keys independently of JSON storage ordering.
+            ksort($children[$id],SORT_STRING);
+        }
+        return ['operation_id'=>$m['operation_id'],'event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],
+            'edition_id'=>$m['edition_id'],'edition_state'=>'ANUL·LAT','edition_commit'=>'COMMITTED',
+            'notifications'=>'ACKNOWLEDGED','edition_commit_ref'=>$e['edition_commit_ref'],
+            'notification_ack_ref'=>$e['notification_ack_ref'],'children'=>$children];
+    }
+
+    private static function reference(mixed $value):bool
+    {
+        return is_string($value) && preg_match('/^[A-Za-z0-9._:|-]{1,120}$/D',$value)===1;
+    }
+
+    private function terminal(PDO $db,array $root):?array
+    {
+        $m=$root['manifest'];
+        $q=$db->prepare('SELECT * FROM edition_lifecycle_event WHERE ACTION=? AND CORRELATION_ID=?');
+        $q->execute([self::ACK,$m['operation_id']]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if ($rows===[]) return null;
+        if (count($rows)!==1) throw new \DomainException('CUR010 ambiguous terminal receipt');
+        $r=$rows[0];$data=json_decode((string)($r['METADATA_JSON']??''),true,64,JSON_THROW_ON_ERROR);
+        $proof=json_decode((string)($data['proof_json']??''),true,64,JSON_THROW_ON_ERROR);
+        if (!is_array($proof) || self::terminalProof($root,$proof)!==$proof
+            || ($r['RESULT']??null)!=='COMMITTED' || ($r['PRODUCT_TYPE']??null)!=='CURS'
+            || ($r['PRODUCT_CODE']??null)!==$m['course_code'] || ($r['PRODUCT_EDITION']??null)!==$m['edition_id']
+            || ($r['ACTOR_ID']??null)!==$m['actor'] || ($r['STATUS_BEFORE']??null)!==$m['previous_state']
+            || ($r['STATUS_AFTER']??null)!=='ANUL·LAT' || ($r['SNAPSHOT_BEFORE_HASH']??null)!==$m['digest']
+            || ($r['SNAPSHOT_AFTER_HASH']??null)!==hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR))
+            || !self::reference($r['UUID_EDITION_EVENT']??null))
+            throw new \DomainException('CUR010 terminal receipt differs');
+        return ['uuid'=>$r['UUID_EDITION_EVENT'],'proof'=>$proof];
+    }
+
+    private function appendTerminal(PDO $db,array $root,array $proof,Closure $fence):array
+    {
+        $m=$root['manifest']; $uuid=(new UuidGenerator())->generate();
+        $json=json_encode($proof,JSON_THROW_ON_ERROR);
+        $db->beginTransaction();
+        try {
+            foreach ($proof['children'] as $id=>$row) {
+                $child=$this->child($db,$m['event_uuid'],$m['edition_id'],$id,$m['actor']);
+                $saved=$this->childAck($db,$child);
+                if ($saved===null || $saved['uuid']!==$row['fac044_evidence_ref']
+                    || ($saved['proof']['reservation']??null)!==$row['reservation']
+                    || ($saved['proof']['uuid_academic_event']??null)!==$row['uuid_academic_event']
+                    || ($saved['proof']['baixa_decision_hash']??null)!==$row['baixa_decision_hash'])
+                    throw new \DomainException('CUR010 missing durable FAC044 child receipt');
+            }
+            $db->prepare('INSERT INTO edition_lifecycle_event
+                (UUID_EDITION_EVENT,PRODUCT_TYPE,PRODUCT_CODE,PRODUCT_EDITION,ACTION,RESULT,
+                 STATUS_BEFORE,STATUS_AFTER,EFFECTIVE_AT,REASON_CODE,AFFECTED_OPERATION_COUNT,
+                 AFFECTED_RESERVATION_COUNT,ACTOR_ID,CORRELATION_ID,SNAPSHOT_BEFORE_HASH,
+                 SNAPSHOT_AFTER_HASH,METADATA_JSON,OCCURRED_AT)
+                 VALUES (?,?,?,?,?,?,?,?,UTC_TIMESTAMP(),?,?,0,?,?,?,?,?,UTC_TIMESTAMP())')
+                ->execute([$uuid,'CURS',$m['course_code'],$m['edition_id'],self::ACK,'COMMITTED',
+                    $m['previous_state'],'ANUL·LAT','CUR010_COURSE_CANCELLED',0,$m['actor'],$m['operation_id'],
+                    $m['digest'],hash('sha256',$json),json_encode(['proof_json'=>$json],JSON_THROW_ON_ERROR)]);
+            $fence();
+            if (!$db->commit()) throw new \RuntimeException('CUR010 terminal commit unknown');
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+        $fence();
+        $ack=$this->terminal($db,$root);
+        if ($ack===null || $ack['uuid']!==$uuid || $ack['proof']!==$proof)
+            throw new \DomainException('CUR010 terminal receipt unavailable after commit');
+        return $ack;
+    }
+
+    private static function completed(array $root,array $ack):array
+    {
+        return ['status'=>self::COMPLETE,'academic'=>'COMMITTED','communications'=>'ACKNOWLEDGED',
+            'economic'=>'SEPARATE_DECISIONS','request_id'=>$root['manifest']['operation_id'],
+            'terminal_ack_uuid'=>$ack['uuid'],'http_status'=>200];
     }
 
     /** Read actual root and child identity inside the existing SIF transaction. */

@@ -55,6 +55,35 @@ final class CourseCancellationBatchPlan
         return ['manifest'=>$manifest,'fingerprint'=>$preview['fingerprint']];
     }
 
+    /** Bridge to the existing edition lifecycle terminal receipt.
+     * The owner supplies freshly read durable references (not a browser
+     * request or an execution response). The SIF store independently checks
+     * the stable UC006 requests against the persisted root. */
+    public static function terminalEvidence(array $manifest,array $facts):array
+    {
+        if (self::next($manifest,$facts)['action']!=='ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE')
+            throw new DomainException('CUR010_TERMINAL_EVIDENCE_PENDING',409);
+        $refs=['edition_commit_ref','notification_ack_ref'];
+        foreach ($refs as $ref) if (!is_string($facts[$ref]??null) || trim($facts[$ref])==='')
+            throw new DomainException('CUR010_TERMINAL_RECEIPT_MISSING',409);
+        $e=['operation_id'=>$manifest['operation_id'],'event_uuid'=>$manifest['event_uuid'],
+            'manifest_digest'=>$manifest['digest'],'edition_id'=>$manifest['edition_id'],'edition_state'=>'ANUL·LAT',
+            'edition_commit'=>$facts['edition_commit'],'notifications'=>$facts['notifications'],
+            'edition_commit_ref'=>$facts['edition_commit_ref'],'notification_ack_ref'=>$facts['notification_ack_ref'],'children'=>[]];
+        foreach ($manifest['children'] as $c) {
+            $id=$c['enrollment_id'];$row=$facts['children'][$id];
+            $ack=$row['terminal_evidence']??null;
+            if (!is_array($ack) || ($ack['individual_notice_excluded']??null)!==true
+                || !is_string($ack['baixa_request']??null) || !is_string($ack['baixa_decision_hash']??null)
+                || !is_string($ack['uuid_academic_event']??null) || !is_string($ack['fac044_evidence_ref']??null))
+                throw new DomainException('CUR010_TERMINAL_CHILD_RECEIPT_MISSING',409);
+            $e['children'][$id]=array_intersect_key($row,array_flip(['enrollment_id','child_key','pay','academic','reservation']))
+                +array_intersect_key($ack,array_flip(['individual_notice_excluded','baixa_request','baixa_decision_hash',
+                    'uuid_academic_event','fac044_evidence_ref']));
+        }
+        return $e;
+    }
+
     private static function digest(array $manifest):string {
         unset($manifest['digest']);
         return hash('sha256',json_encode($manifest,JSON_THROW_ON_ERROR));

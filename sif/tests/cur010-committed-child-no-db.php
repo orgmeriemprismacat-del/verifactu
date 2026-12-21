@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../src/Service/CourseCancellationPendingDecision.php';
+require_once __DIR__.'/../src/Service/EnrollmentCancellationDecisionValidator.php';
+require_once __DIR__.'/../src/Service/CourseReceiptOwnershipJournal.php';
+use Prisma\Sif\Service\CourseCancellationPendingDecision as Child;
+use Prisma\Sif\Service\EnrollmentCancellationDecisionValidator as Validator;
+function check(bool $ok,string $label):void {if(!$ok)throw new RuntimeException($label);echo "PASS $label\n";}
+function rejects(Closure $f):bool {try{$f();}catch(DomainException){return true;}return false;}
+function digest(array $d):string{return hash('sha256',json_encode($d,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR));}
+$h=str_repeat('a',64);
+$d=['release_hash'=>$h,'authority_hash'=>$h,'mode'=>'INTRA_2008','administrative_reason'=>'CURS ANUL·LAT',
+    'economic_action'=>'REVIEW','paid'=>5000,'refund'=>0,'keep'=>0,'hold'=>5000,'skip'=>true,'tutor_hash'=>null,
+    'input_hash'=>$h,'source_hash'=>$h,'parts_hash'=>$h,'fiscal_action'=>'RECTIFICATION_COMPLETED',
+    'classification_event_uuid'=>'class','uuid_original'=>'original','uuid_rectifying_invoice'=>'rectifying',
+    'accredited_by'=>'operator','fiscal_coverage'=>[['original','rectifying','class'],['second','second-r','second-c']],
+    'rectification_amounts'=>[['original',2000],['second',3000]]];
+$shuffled=array_reverse($d,true);
+check(Child::restoreDecision($shuffled,digest($d))===$d,'stored MySQL reordered transitional decision restores canonical hash');
+check(rejects(fn()=>Child::restoreDecision(array_replace($shuffled,['hold'=>4999]),digest($d))),'changed amount rejected');
+check(rejects(fn()=>Child::restoreDecision($shuffled+['unknown'=>'value'],digest($d))),'unknown extension rejected');
+$bad=$shuffled;$bad['fiscal_coverage']=array_reverse($bad['fiscal_coverage']);
+check(rejects(fn()=>Child::restoreDecision($bad,digest($d))),'nested causal list order cannot change');
+$zero=['enrollment_id'=>42,'invoice_count'=>0,'related_invoice_count'=>0,'fiscal_status'=>'NO_ISSUED_INVOICE',
+    'fund_source'=>'SIF_PAYMENT_ALLOCATION_FALLBACK','fund_attribution_review_required'=>false,
+    'invoice_before_payment_detected'=>false,'available_funds'=>'0.00','net_paid_allocated'=>'0.00'];
+$z=(new Validator())->validate($zero,['economic_action'=>'NO_RETURN','economic_reason'=>'Sense pagament ni fons atribuïts',
+    'fiscal_action'=>'NO_FISCAL_EFFECT','administrative_reason'=>'CURS ANUL·LAT']);
+$request='CANCEL-'.str_repeat('b',32);
+$event='11111111-2222-4333-8444-555555555555';
+$academic=['uuid_academic_event'=>$event,'legacy_status'=>'CANCELLED','moodle_status'=>'REVOKED','access_state_after'=>'REVOKED'];
+$case=['REQUEST_ID'=>$request,'ENROLLMENT_ID'=>42,'ACTOR_ID'=>'operator','REASON_CODE'=>'ADMIN_CANCELLATION',
+    'STATE'=>'COMPLETED','DECISION_HASH'=>digest($z)];
+$result=['economic'=>[],'fund_reconciliation'=>null,'remaining_enrollment_funds'=>'0.00',
+    'fiscal'=>['status'=>'RESOLVED','action'=>'NO_FISCAL_EFFECT','classification_event_uuid'=>null,'uuid_rectifying_invoice'=>null],
+    'can_apply_academic'=>true,'communication'=>['status'=>'SUPPRESSED'],'uuid_operational_event'=>$event,'academic'=>$academic];
+check(Child::ordinaryZeroMatches($case,$zero,array_reverse($z,true),$z,$result,42),'ordinary zero/no invoice UC006 accepted without fabricated V5 reservation');
+check(!Child::ordinaryZeroMatches($case,array_replace($zero,['invoice_count'=>1]),$z,$z,$result,42),'zero with invoice held for fiscal evidence');
+check(!Child::ordinaryZeroMatches($case,$zero,$z,$z,array_replace($result,['communication'=>['status'=>'QUEUED']]),42),'individual notice not suppressed');
+check(!Child::ordinaryZeroMatches($case,$zero,$z,$z,$result+['reservation_id'=>null],42),'ordinary decision not converted to fabricated V5 result');
+$row=['UUID_EVENT'=>$event,'ENROLLMENT_KEY'=>'42','ACTION'=>'CANCELLATION_APPLIED','RESULT'=>'SUCCEEDED',
+    'ACADEMIC_STATE_AFTER'=>'CANCELLED','ACCESS_STATE_AFTER'=>'REVOKED','ECONOMIC_STATE_SNAPSHOT'=>'CANCELLATION_RESOLVED',
+    'RULE_VERSION'=>'UC095-CANCELLATION-V1','ACTOR_TYPE'=>'INTERNAL_USER','ACTOR_ID'=>'operator',
+    'CORRELATION_ID'=>'CANCELLATION|'.$request,'REASON_CODE'=>'ADMIN_CANCELLATION',
+    'METADATA_JSON'=>json_encode(['legacy_status'=>'CANCELLED','moodle_status'=>'REVOKED'])];
+check(Child::academicEventMatches($row,$case,$academic),'canonical academic event exact');
+foreach (['ENROLLMENT_KEY'=>'43','ACTOR_ID'=>'other','CORRELATION_ID'=>'foreign','RESULT'=>'REVIEW_REQUIRED','ACCESS_STATE_AFTER'=>'UNKNOWN_REQUIRES_REVIEW'] as $key=>$value)
+    check(!Child::academicEventMatches(array_replace($row,[$key=>$value]),$case,$academic),'reject mismatched '.$key);
