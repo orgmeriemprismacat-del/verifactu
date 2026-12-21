@@ -60,3 +60,27 @@ $one[]=['uuid_factura'=>'20dd2790-3fa0-4860-906e-e06de120d35e','issue_order'=>2,
 $c=$builder->buildLater($frozen,$receipt,$one);
 check(array_sum(array_map(fn($x)=>P::cents($x['frozen_discount_share']),[$a,$b,$c]))===1500,'all fractional discounts conserve exact original total');
 echo "PASS UC004 and later fraction commercial/fiscal preparation\n";
+
+foreach (['Service/Uc023ManualCommercialSnapshotProducer','Service/Uc023LaterCommercialSnapshotProducer',
+    'Service/CourseCommercialReceiptScope','Service/Uc023FirstManualSettlementDispatcher',
+    'Repository/Uc023FrozenFiscalApprovalRepository'] as $file) require_once __DIR__.'/../src/'.$file.'.php';
+$single=['kind'=>'CURS','idpag'=>12,'member_ids'=>[31],'net'=>'95.00','paid'=>'0.00'];
+$context=['inscription'=>['ID'=>'31','IDPAG'=>12,'ANY'=>'2026','MES'=>'2','CURS'=>'C1','A_PAGAR'=>'95.00','PAGAMENT'=>'0.00',
+    'INSC CURS'=>'0','FACTURA_RELACIONADA'=>null,'FRACCIONAT'=>'1','TIPUS_DESC'=>'0','VALID_DESC'=>'1'],
+    'course'=>['NOM_CURS'=>'Curs de prova','DATAI'=>'2026-02-01','DATAF'=>'2026-03-01'],
+    'qualification'=>'NOT_DOCUMENTARY','promotion_snapshot_present'=>false];
+$firstUuid='a7663007-0c54-4f4e-9e97-e62132473a05';
+$laterUuid='7d2621df-8888-4d12-8d74-8a4c06615e12';
+$firstCollection=$collection;$firstCollection['amount']='35.00';
+$first=Prisma\Sif\Service\Uc023ManualCommercialSnapshotProducer::build($context,$single,$firstCollection,$firstUuid);
+$approval=['uuid_operation'=>$firstUuid,'billing'=>['nif'=>'12345678Z'],'inscription_id'=>31,'idpag'=>12,'receipt_amount'=>'35.00'];
+$fs=Prisma\Sif\Service\Uc023FirstManualSettlementDispatcher::scopeFromFrozenOperation($first,$approval,31,12,'35.00');
+$fs['paid_before']='35.00';
+$proposed=Prisma\Sif\Service\Uc023LaterCommercialSnapshotProducer::build($first,$fs,$prior,$collection,$laterUuid);
+$op=$proposed['operation'];
+check($op['SOURCE_ID']==='ID_INSC:31|IDPAG:12|PAID_BEFORE:3500'&&$op['NET_AMOUNT']==='60.00','distinct canonical commercial event for later payment');
+check($op['UUID_PAYMENT']===null&&$op['UUID_FACTURA']===null&&$op['UUID_INTENT']===null,'no fiscal/receipt/TPV identity invented');
+check($proposed['draft']['payment']['amount']==='60.00'&&$proposed['scope']['paid_before']==='35.00','new payment draft bound to original price');
+$bad=$fs;$bad['contract_total']='96.00';
+denied(fn()=>Prisma\Sif\Service\Uc023LaterCommercialSnapshotProducer::build($first,$bad,$prior,$collection,$laterUuid));
+echo "PASS typed later commercial snapshot and canonical receipt identity\n";

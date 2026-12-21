@@ -16,11 +16,12 @@ assert.match(u4,/->issueBeforePayment\(/);
 assert.match(u4,/->record\(\$db,\$confirmation,\$invoice\)/);
 assert.doesNotMatch(api,/ManualWorkspaceUc004Command\(\)\)->confirm/);
 assert(before.indexOf('http_response_code(503)')<before.indexOf('require dirname'));
-assert.match(later,/->buildLater\(/);
+assert.match(later,/Uc023LaterCommercialSnapshotProducer::build\(/);
+assert.match(read('sif/src/Service/Uc023LaterCommercialSnapshotProducer.php'),/->buildLater\(/);
 assert.doesNotMatch(later,/->issueInvoice\(|->registerPayment\(|->execute\(\$sif/);
 assert.match(ajax,/\$action==='UC023_WORKSPACE_PREVIEW'&&ManualLinkedCollectionSession/);
 assert.match(js,/!noPayment&&!later&&validLinkedCommand\(data.execution_command\)/);
 const m=JSON.parse(read('sif/config/pay-domain-deployment.json'));
-for(const f of ['src/Service/ManualWorkspaceUc004Command.php','src/Service/ManualWorkspaceLaterInstallmentPreview.php'])
+for(const f of ['src/Service/ManualWorkspaceUc004Command.php','src/Service/ManualWorkspaceLaterInstallmentPreview.php','src/Service/Uc023LaterCommercialSnapshotProducer.php'])
   assert.equal(m.sifFiles.filter(p=>p===f).length,1);
 console.log('manual UC004 and later fraction preview boundaries: PASS');

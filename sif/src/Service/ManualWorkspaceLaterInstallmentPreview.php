@@ -101,11 +101,9 @@ final class ManualWorkspaceLaterInstallmentPreview
         if(Uc023FrozenFiscalApprovalRepository::digest($billing)!==Uc023FrozenFiscalApprovalRepository::digest($fiscal['billing']))
             throw SifException::conflict('UC023 fiscal receiver changed; review fiscal details before issuing');
         $frozen['paid_before']=$scope['paid'];
-        $frozen['uuid_operation']=(new UuidGenerator())->generate(); // preview only, not staged
-        $frozen['fiscal_classification']=Uc023ManualCommercialSnapshotProducer::classification($tax['course_start_date'],$collection['date']);
-        $draft=(new ManualFirstFractionFiscalDraftBuilder())->buildLater($frozen,
-            ['status'=>'CONFIRMED','source_channel'=>'INTRANET','method'=>'TRANSFERENCIA','reference'=>$collection['reference'],
-                'movement_date'=>$collection['date'],'bank'=>$collection['bank'],'amount'=>$collection['amount']],$coverage);
+        $proposal=Uc023LaterCommercialSnapshotProducer::build($row,$frozen,$coverage,$collection,
+            (new UuidGenerator())->generate());
+        $draft=$proposal['draft'];
         if($reader->read($web,$sif,$anchor,$collection,true)!==$obs)
             throw SifException::conflict('UC023 later receipt scope changed during preview');
         return ['ok'=>true,'status'=>'UC023_LATER_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,

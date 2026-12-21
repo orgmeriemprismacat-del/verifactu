@@ -163,7 +163,7 @@ Ordenar el treball sobre el main reconciliat: editor de línies/DETALL i descomp
 - L'assistent presenta aquests dos recorreguts sota la seva situació de cobrament
   i reutilitza el selector fiscal. Cap dels dos retorna una comanda executable.
 - Mantenim el 503 incondicional d'UC069 i UC023, sense canvis de flags ni merge.
-  Fraccions posteriors: pendent el productor/staging durable i l'emissor atòmic
+  Fraccions posteriors: pendent el staging durable i l'emissor atòmic
   amb prova de tota la cobertura sota FLOW; no es relaxa l'emissor de primera
   fracció per fer passar una segona. UC004: pendent connectar el terminal
   canònic, recuperació idempotent, acceptació MySQL/HTTP i integració de correus.
@@ -172,3 +172,11 @@ Ordenar el treball sobre el main reconciliat: editor de línies/DETALL i descomp
 - Proves: càlcul pur del preu/descomptes UC004 i 2a/3a fracció, rebuig de
   sobrecobrament, assignació parcial, duplicats i risc de duplicació d'UC004;
   regressions de les rutes manuals existents.
+
+### Productor de nova fracció
+La proposta posterior construeix ara el nou esdeveniment comercial UC014
+`ID_INSC|IDPAG|PAID_BEFORE:<cèntims>`, amb contracte original, empremta de la
+primera operació i cobertura prèvia, classificació fiscal de la nova data
+de cobrament i import estrictament nou. No es persisteix ni s'utilitza com
+a prova bancària; cal completar la preparació durable, aprovació i handoff
+atòmic específic de posteriors abans d'habilitar-ne l'execució.
