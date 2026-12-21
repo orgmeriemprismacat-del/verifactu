@@ -15,6 +15,7 @@ final class BankFixture extends PDO {
         parent::__construct('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
     }
     public function prepare(string $query,array $options=[]):PDOStatement|false {
+        if ($query==='SELECT UTC_TIMESTAMP(6)') $query="SELECT '2026-12-20 10:00:00.000000'";
         return parent::prepare(str_replace(' FOR UPDATE','',$query),$options);
     }
     public function getAttribute(int $attribute):mixed {
@@ -42,7 +43,7 @@ putenv('SIF_ENV=development');
 $s=new BankFixture('sif_dev');$w=new BankFixture('web_dev');
 $s->exec('CREATE TABLE payment_transaction(UUID_PAYMENT TEXT PRIMARY KEY,TIPUS_MOVIMENT TEXT,ESTAT TEXT,
     METODE TEXT,IMPORT TEXT,DATA_MOVIMENT TEXT,PROVIDER_REF TEXT,DS_ORDER TEXT,IDPAG INTEGER,
-    REFERENCIA_BANCARIA TEXT,BANK_NAME TEXT)');
+    REFERENCIA_BANCARIA TEXT,BANK_NAME TEXT,SOURCE_CHANNEL TEXT)');
 $s->exec('CREATE TABLE payment_external_receipt_claim(RECEIPT_KEY TEXT PRIMARY KEY,UUID_PAYMENT TEXT)');
 $s->exec('CREATE TABLE enrollment_fund_movement(ID INTEGER PRIMARY KEY,UUID_MOVEMENT TEXT,IDEMPOTENCY_KEY TEXT,
     MOVEMENT_TYPE TEXT,ORDRE TEXT,UUID_PAYMENT TEXT,UUID_FACTURA TEXT,ID_FACTURA_LINIA INTEGER,
@@ -58,7 +59,7 @@ $invoice='44444444-4444-4444-8444-444444444444';
 $case='55555555-5555-4555-8555-555555555555';
 $other='66666666-6666-4666-8666-666666666666';
 $s->prepare("INSERT INTO payment_transaction VALUES(?,'CHARGE','CONFIRMED','TRANSFERENCIA','100.00',
-    '2026-12-19 10:00:00','provider-private',NULL,73,'bank-private','bank fixture')")->execute([$uuid]);
+    '2026-12-19 10:00:00','provider-private',NULL,73,'bank-private','bank fixture','INTRANET')")->execute([$uuid]);
 $claim=$s->prepare('INSERT INTO payment_external_receipt_claim VALUES(?,?)');
 foreach (['BANK_REFERENCE|bank-private','BANK_REF|bank-private','PROVIDER_REF|provider-private'] as $key)
     $claim->execute([$key,$uuid]);
@@ -141,9 +142,9 @@ $mutations=[
     "DELETE FROM payment_external_receipt_claim WHERE RECEIPT_KEY LIKE 'PROVIDER_REF%'",
     "UPDATE payment_external_receipt_claim SET UUID_PAYMENT='$other' WHERE RECEIPT_KEY LIKE 'BANK_REF|%'",
     "INSERT INTO payment_transaction SELECT '$other',TIPUS_MOVIMENT,ESTAT,METODE,IMPORT,DATA_MOVIMENT,
-        NULL,DS_ORDER,IDPAG,REFERENCIA_BANCARIA,BANK_NAME FROM payment_transaction",
+        NULL,DS_ORDER,IDPAG,REFERENCIA_BANCARIA,BANK_NAME,SOURCE_CHANNEL FROM payment_transaction",
     "INSERT INTO payment_transaction SELECT '$other',TIPUS_MOVIMENT,ESTAT,METODE,IMPORT,DATA_MOVIMENT,
-        PROVIDER_REF,DS_ORDER,IDPAG,'different',BANK_NAME FROM payment_transaction",
+        PROVIDER_REF,DS_ORDER,IDPAG,'different',BANK_NAME,SOURCE_CHANNEL FROM payment_transaction",
     "UPDATE enrollment_fund_movement SET ID_FACTURA_LINIA=2",
     "UPDATE enrollment_fund_movement SET ID_INSC_DESTI=44",
     "UPDATE enrollment_fund_movement SET IMPORT='99.00'",
@@ -157,6 +158,46 @@ foreach ($mutations as $change) {
     $s->exec('ROLLBACK TO mutation');$s->exec('RELEASE mutation');
     check($read()===$proof);
 }
+// Exercise the real custody reader, but in an isolated copy of the exact
+// service so the test never reads or writes hosting's actual private records.
+$fixtureRoot=rtrim(sys_get_temp_dir(),'/').'/fac044-owner-fixture-'.bin2hex(random_bytes(12));
+$serviceDir=$fixtureRoot.'/src/Service';$privateDir=$fixtureRoot.'/private/accounting-owners';
+check(mkdir($serviceDir,0700,true) && mkdir($privateDir,0700,true));
+$service=$serviceDir.'/AccountingReceiptOwnership.php';$certificate=$privateDir.'/'.$uuid.'.json';
+register_shutdown_function(static function()use($service,$certificate,$serviceDir,$privateDir,$fixtureRoot):void {
+    foreach ([$certificate,$service] as $path) if (is_file($path)||is_link($path)) unlink($path);
+    foreach ([$privateDir,dirname($privateDir),$serviceDir,dirname($serviceDir),$fixtureRoot] as $dir) if (is_dir($dir)) rmdir($dir);
+});
+check(copy(dirname(__DIR__).'/src/Service/AccountingReceiptOwnership.php',$service));
+require $service;
+$ownerClass=\Prisma\Sif\Service\AccountingReceiptOwnership::class;
+$p=$s->query('SELECT * FROM payment_transaction')->fetch(PDO::FETCH_ASSOC);
+$alloc=$s->query('SELECT * FROM enrollment_fund_movement')->fetchAll(PDO::FETCH_ASSOC);
+$coverage=$ownerClass::coverage($p,$alloc,42,73);
+$record=['coverage_sha256'=>hash('sha256',json_encode($coverage,JSON_THROW_ON_ERROR)),
+    'uuid_payment'=>$uuid,'status'=>'APPROVED','verified_by'=>'accounting-test','owner_key'=>$owner,
+    'proof_sha256'=>str_repeat('c',64),'verified_at'=>'2026-12-19 10:00:00.000000','valid_until'=>'2026-12-21 10:00:00.000000'];
+$write=static function(array $value)use($certificate):void {
+    check(file_put_contents($certificate,json_encode($value,JSON_THROW_ON_ERROR))!==false && chmod($certificate,0600));
+};
+$ref=$ownerClass::attest($coverage,$record,$lot,$root,$source,'2026-12-20 10:00:00.000000')['evidence_ref'];
+$accountingScope=Bank::scope($s,$lot,$root,$source,$owner,$ref);
+$accountingIntake=Intake::fromPair($pair($accountingScope),$id,'editor');
+$readAccounting=static fn()=>$accountingIntake->ownership($s,$w,$lot,$root,$source,null);
+check($readAccounting()===[]); // no certificate, despite valid signed pair
+$write($record);
+check($readAccounting()['owner_key']===$owner && $readAccounting()['evidence_ref']===$ref);
+foreach (['status'=>'REVOKED','valid_until'=>'2026-12-20 10:00:00.000000','owner_key'=>str_repeat('e',64),
+    'proof_sha256'=>str_repeat('f',64)] as $key=>$value) {
+    $write(array_replace($record,[$key=>$value]));
+    check($readAccounting()===[]); // signed pair may still be in date
+    $write($record);check($readAccounting()['evidence_ref']===$ref);
+}
+check(chmod($certificate,0644));clearstatcache(true,$certificate);check($readAccounting()===[]);
+check(chmod($certificate,0600));clearstatcache(true,$certificate);check($readAccounting()['evidence_ref']===$ref);
+check(unlink($certificate));clearstatcache(true,$certificate);check($readAccounting()===[]);
+check($read()===$proof); // other independently signed scopes preserved
+
 // Historical single alias is legal but a second alias can never conflict.
 $s->exec("DELETE FROM payment_external_receipt_claim WHERE RECEIPT_KEY='BANK_REF|bank-private'");
 check($read()===$proof);
