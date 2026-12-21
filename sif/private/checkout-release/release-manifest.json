@@ -11,7 +11,7 @@
     },
     {
       "path": "PagamentCursAutomatic.php",
-      "sha256": "c14f6d8725c20834bf417fc6a7e470acb935d6749e62f214d5cc15abee107771"
+      "sha256": "f68b8f074fb17614eb4f4b00611cc378b238482b7f7d5f6d556ab93ca3c776be"
     },
     {
       "path": "PagamentGrupAutomatic.php",
@@ -148,6 +148,10 @@
     {
       "path": "inc/TallerLegacyCallbackVerifier.php",
       "sha256": "ac6ac1dabcadf973f55b2520f279eb8bf7aab8b835bbf7af441cd9cba32f72a4"
+    },
+    {
+      "path": "inc/TransitionalCourseLegacyGuard.php",
+      "sha256": "b2b9da8c97c262eb02bdcefb38b9544029dc59b14f19598bf52fe6f5eec3217a"
     },
     {
       "path": "inc/TallerLegacyReviewInbox.php",
@@ -387,7 +391,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_automatic.php",
-      "sha256": "d3a2ef6498e467919633ea5adef291df1e003e4a82bf614cb8a9b74f9d14bf9e"
+      "sha256": "86e1210b1850a55e2b5cb2519cd026e52120d099e3469bb984fe2a7c1c9d2e32"
     },
     {
       "path": "pagina_efectuar_pagament_grup_automatic.php",
@@ -491,7 +495,7 @@
     },
     {
       "path": "realitzaPagamentAutomatic.php",
-      "sha256": "44f2b81da216d57e7c02a7719d1dee567bb7dda1d74d55dba17873f1d8ba7f41"
+      "sha256": "cd79222b2024ebb785589a6aafe3e6d2f2c46e09bc96abb0dd3ad3bebb3bcb8d"
     },
     {
       "path": "realitzaPagamentGrupAutomatic.php",

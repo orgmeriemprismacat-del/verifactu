@@ -6510,6 +6510,11 @@ class IntranetProva
 	public function guardarDadesPagament_modalsresultatCerca($idInsc, $apagar, $pagament,
 	$datapag, $idpag, $pagobs, $fraccio, $comfraccio,
 	$factura, $datarec, $rec) {
+		// FAC044/#1986: direct legacy money/price writers are not part of the shared lease.
+		if (getenv('SIF_ENV') === 'development'
+			&& getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV') === '1') {
+			throw new RuntimeException('SHARED_PROJECTION_REQUIRES_CANONICAL_SIF', 409);
+		}
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -10207,6 +10212,11 @@ class IntranetProva
 
 	public function efectuarPagament($idTipus, $tipus, $pagament,
 	$dataPag, $banc, $obs, $numFact, $efact) {
+		// FAC044/#1986: direct legacy money/price writers are not part of the shared lease.
+		if (getenv('SIF_ENV') === 'development'
+			&& getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV') === '1') {
+			throw new RuntimeException('SHARED_PROJECTION_REQUIRES_CANONICAL_SIF', 409);
+		}
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -14545,6 +14555,11 @@ class IntranetProva
 	}
 
 	public function sendMsgValidatCurosDescomptes($idInsc, $verificatDescompte) {
+		// FAC044/#1986: direct legacy money/price writers are not part of the shared lease.
+		if (getenv('SIF_ENV') === 'development'
+			&& getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV') === '1') {
+			throw new RuntimeException('SHARED_PROJECTION_REQUIRES_CANONICAL_SIF', 409);
+		}
 		//buscar dades tipusDesc, email, nom, cognoms, dni, email, telf, adreca, codiPostal, poblacio, $any, $mes, $curs
 		// perfil, titulacio, idPag
 		// a partir del $idInsc

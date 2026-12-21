@@ -71,6 +71,14 @@ final class TransitionalProjectionIngress
      * immediately before it. This wrapper cleans both transactions first. */
     public static function runOrdinary(PDO $sif,PDO $web,int $id,\Closure $project):array
     {
+        return self::runOrdinaryScope($sif,$web,[$id],$project);
+    }
+
+    /** The same CURS namespace for PACK/GRUP and recipient-scoped receipts.
+     * Hold the entire immutable fiscal family, not just the recipient row:
+     * money/adjustment reads span the family. Take all locks before such reads. */
+    public static function runOrdinaryScope(PDO $sif,PDO $web,array $ids,\Closure $project):array
+    {
         if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled())
             return $project(static function():void {});
         if ($sif===$web || $sif->inTransaction() || $web->inTransaction()
@@ -79,25 +87,39 @@ final class TransitionalProjectionIngress
             || !in_array($sif->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
             || !in_array($web->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true))
             throw new \LogicException('Own fresh DEV projection sessions required');
+        if (!array_is_list($ids) || $ids===[] || count($ids)>256)
+            throw new \DomainException('Invalid ordinary projection scope');
+        $names=[];
+        foreach ($ids as $id) {
+            if (!is_int($id) || isset($names[$id]))
+                throw new \DomainException('Ambiguous ordinary projection scope');
+            $names[$id]=self::lockName($id);
+        }
+        ksort($names,SORT_NUMERIC);$ids=array_keys($names);
         $pair=PendingRefundRegistration::devSessionIdentity($sif,$web);
-        $name=self::lockName($id);
-        if (self::scalar($sif,'SELECT IS_USED_LOCK(?)',[$name])!==null)
-            throw SifException::conflict('Enrollment projection already busy');
-        $requested=false;$confirmed=false;
+        $requested=[];
         try {
-            $requested=true;
-            $got=self::scalar($sif,'SELECT GET_LOCK(?,0)',[$name]);
-            if (in_array($got,[0,'0'],true)) {
-                $requested=false;
-                throw SifException::conflict('Enrollment projection already busy');
-            }
-            if (!in_array($got,[1,'1'],true)) throw new \RuntimeException('Projection acquisition uncertain');
-            $confirmed=true;
-            $session=self::admitOrdinary($sif,[$id]);
-            if ($session===null) throw new \RuntimeException('Shared projection gate lost');
-            $checkpoint=static function()use($sif,$web,$id,$session,$pair):void {
+            foreach ($names as $name) {
                 PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$pair);
-                self::assertStillOwned($sif,[$id],$session);
+                if (self::scalar($sif,'SELECT IS_USED_LOCK(?)',[$name])!==null)
+                    throw SifException::conflict('Enrollment projection already busy');
+                // Track even a missing acquisition reply; never reenter.
+                $requested[$name]=false;
+                $got=self::scalar($sif,'SELECT GET_LOCK(?,0)',[$name]);
+                if (in_array($got,[0,'0'],true)) {
+                    unset($requested[$name]);
+                    throw SifException::conflict('Enrollment projection already busy');
+                }
+                if (!in_array($got,[1,'1'],true)) throw new \RuntimeException('Projection acquisition uncertain');
+                $requested[$name]=true;
+            }
+            $session=self::admitOrdinary($sif,$ids);
+            if ($session===null) throw new \RuntimeException('Shared projection gate lost');
+            $checkpoint=static function()use($sif,$web,$ids,$session,$pair):void {
+                if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled())
+                    throw new \RuntimeException('Shared projection gate lost');
+                PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$pair);
+                self::assertStillOwned($sif,$ids,$session);
             };
             $result=$project($checkpoint);
             $checkpoint();
@@ -105,20 +127,29 @@ final class TransitionalProjectionIngress
                 throw new \RuntimeException('Projection returned before commit');
             return $result;
         } finally {
-            // An uncertain lock reply may own the lock; never release any
-            // preexisting or replacement session's mutex. Dispose on error.
+            // Complete both rollbacks first, then release only our original
+            // session locks, in reverse order. A lost lock never excuses
+            // leakage of other owned locks or release of a replacement's lock.
+            $cleanup=null;
             foreach ([$web,$sif] as $db) {
-                if ($db->inTransaction() && (!$db->rollBack() || $db->inTransaction()))
-                    throw new \RuntimeException('Projection rollback uncertain');
+                try {
+                    if ($db->inTransaction() && (!$db->rollBack() || $db->inTransaction()))
+                        throw new \RuntimeException('Projection rollback uncertain');
+                } catch (\Throwable $e) { $cleanup??=$e; }
             }
-            if ($requested) {
+            if ($cleanup===null && $requested!==[]) {
                 PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$pair);
-                if ((string)self::scalar($sif,'SELECT IS_USED_LOCK(?)',[$name])===$pair[0]) {
-                    if (!in_array(self::scalar($sif,'SELECT RELEASE_LOCK(?)',[$name]),[1,'1'],true)
-                        || (string)self::scalar($sif,'SELECT IS_USED_LOCK(?)',[$name])===$pair[0])
-                        throw new \RuntimeException('Projection release uncertain');
-                } elseif ($confirmed) throw new \RuntimeException('Projection owner lost; reconcile original receipt');
+                foreach (array_reverse($requested,true) as $name=>$confirmed) {
+                    try {
+                        if ((string)self::scalar($sif,'SELECT IS_USED_LOCK(?)',[$name])===$pair[0]) {
+                            if (!in_array(self::scalar($sif,'SELECT RELEASE_LOCK(?)',[$name]),[1,'1'],true)
+                                || (string)self::scalar($sif,'SELECT IS_USED_LOCK(?)',[$name])===$pair[0])
+                                throw new \RuntimeException('Projection release uncertain');
+                        } elseif ($confirmed) throw new \RuntimeException('Projection owner lost; reconcile original receipt');
+                    } catch (\Throwable $e) { $cleanup??=$e; }
+                }
             }
+            if ($cleanup!==null) throw new \RuntimeException('Projection cleanup uncertain; reconcile original receipt',0,$cleanup);
         }
     }
 
