@@ -36,3 +36,29 @@ $f['notifications']='STAGED';
 check($get($f)===$r,'staged notice requires owner lookup, not enqueue');
 $f['notifications']='ACKNOWLEDGED';
 check($get($f)['event']===null,'confirmed notice never re-enqueued');
+$f['notifications']='NOT_STARTED';$f['future_editions_status']='SELECTED';$f['next_dates']=['5 de gener'];
+$f['children'][1]['notice_evidence']['academic']['recipient_hash']=hash('sha256','student@example.invalid');
+$f['children'][1]['notice_evidence']['paid_cents']=1000;
+$f['children'][1]['notice_evidence']['payment_method_label']='transferència bancària';
+$snapshot=array_intersect_key($m,array_flip(['operation_id','edition_id','year','month','course_code','previous_state','target_state']))+[
+    'course_title'=>'Curs prova','month_text'=>'de desembre','start_date_text'=>'el 3 de desembre',
+    'start_date_label'=>'3 de desembre','next_dates'=>$f['next_dates'],
+    'mail'=>['secretary'=>'secretary@example.invalid','secretary_name'=>'Secretaria',
+        'signature_name'=>'Operadora','signature_department'=>'Secretaria','archive'=>'archive@example.invalid',
+        'support'=>'support@example.invalid','it'=>'it@example.invalid'],
+    'students'=>[['id'=>'1','payment_enrollment_id'=>'1','name'=>'Alumne','surname'=>'Prova',
+        'document'=>'TEST','email'=>'student@example.invalid','phone'=>'000','paid_cents'=>1000,
+        'payment_method_label'=>'transferència bancària']],
+    'tutors'=>[]];
+$plan=CourseCancellationNoticeHandoff::prepare($m,$f,$snapshot);
+check($plan['status']==='PREPARED_FOR_SHARED_OWNER' && !$plan['delivery_enabled'] &&
+    count($plan['messages'])===2 && $plan['held']===[],'actual original signed envelopes prepared');
+check($plan['messages'][0]['cancellation_child_key']===$c['child_key'] &&
+    str_contains($plan['messages'][0]['html'],'Operadora'),'exact child and shared signature');
+$bad=$snapshot;$bad['students'][0]['paid_cents']=9000;
+$r=CourseCancellationNoticeHandoff::prepare($m,$f,$bad);
+check($r['messages']===[] && $r['held'][0]['enrollment_id']===1,'changed amount cannot enter notice');
+$bad=$snapshot;$bad['next_dates']=['unverified'];
+check(CourseCancellationNoticeHandoff::prepare($m,$f,$bad)['status']==='REVIEW_EDITION_SELECTOR','unverified alternative labels held');
+$f['notifications']='UNKNOWN';
+check(CourseCancellationNoticeHandoff::prepare($m,$f,[])['status']==='RECOVERY_LOOKUP_ONLY','unknown ACK never regenerates');

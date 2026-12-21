@@ -7,6 +7,53 @@ require_once __DIR__.'/CourseCancellationBatchPlan.php';
  * Caller provides trusted facts from the same frozen operation. */
 final class CourseCancellationNoticeHandoff
 {
+    /**
+     * Prepare the actual original envelopes for the canonical shared staging
+     * owner, only on the NOT_STARTED phase. Bind the caller's trusted
+     * snapshot to the frozen economic amount/method and selected alternative
+     * labels, not just a boolean asserting that evidence exists.
+     * Recovery intentionally returns lookup identity only. No enqueue/send.
+     */
+    public static function prepare(array $manifest,array $facts,array $snapshot):array
+    {
+        $handoff=self::describe($manifest,$facts);
+        if ($handoff['status']!=='CANDIDATE_PREVIEW') return $handoff;
+        if (!is_array($facts['next_dates']??null) || ($snapshot['next_dates']??null)!==$facts['next_dates']
+            || !is_array($snapshot['students']??null))
+            return ['status'=>'REVIEW_EDITION_SELECTOR','delivery_enabled'=>false,'event'=>null];
+        $event=$handoff['event'];
+        $students=[];
+        foreach ($snapshot['students'] as $row) {
+            if (!is_array($row) || !is_string($row['id']??null) || isset($students[$row['id']]))
+                throw new DomainException('CUR010_NOTICE_RECIPIENT_REVIEW');
+            $students[$row['id']]=$row;
+        }
+        foreach ($event['children'] as &$child) {
+            $id=$child['enrollment_id'];
+            $e=$facts['children'][$id]['notice_evidence']??[];
+            $row=$students[$id]??[];
+            $paid=$e['paid_cents']??null;
+            $method=$e['payment_method_label']??null;
+            if (!is_int($paid) || $paid<0 || !is_string($method) || ($paid>0 && trim($method)==='')
+                || ($row['paid_cents']??null)!==$paid || ($row['payment_method_label']??null)!==$method
+                || ($row['payment_enrollment_id']??null)!==(string)$id)
+                $child['economic_snapshot_confirmed']=false;
+        }
+        unset($child);
+        require_once __DIR__.'/CourseStatusCommunicationPlanner.php';
+        require_once __DIR__.'/MailSMTPComvive.php';
+        $plan=(new CourseStatusCommunicationPlanner())->previewCommittedCancellation($event,$snapshot);
+        $messages=[];
+        foreach ($plan['messages'] as $message) {
+            // Same signed envelope as ordinary transitions; preserve original
+            // child key and tutor student_ack_keys for the staging owner.
+            $messages[]=MailSMTPComvive::prepareEnvelope($message);
+        }
+        return ['status'=>'PREPARED_FOR_SHARED_OWNER','delivery_enabled'=>false,
+            'lookup'=>array_intersect_key($manifest,array_flip(['operation_id','event_uuid','edition_id','digest'])),
+            'messages'=>$messages,'held'=>$plan['held']];
+    }
+
     public static function describe(array $manifest,array $facts):array
     {
         $next=CourseCancellationBatchPlan::next($manifest,$facts);
