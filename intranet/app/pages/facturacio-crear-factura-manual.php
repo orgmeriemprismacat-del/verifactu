@@ -43,6 +43,12 @@ try {
         <option value="RECTIFICATION">Factura rectificativa</option>
       </select>
     </label>
+    <label id="manual-origin-label">Origen de la factura
+      <select id="manual-origin" disabled>
+        <option value="LINKED">Vinculada a una inscripció, pack o grup</option>
+        <option value="INDEPENDENT">Factura independent</option>
+      </select>
+    </label>
     <button type="button" class="manual-button manual-outline" id="manual-recover-current" hidden>Recuperar l’operació anterior</button>
   </div>
   <section class="manual-panel" id="manual-rectification-entry" hidden>
@@ -65,14 +71,39 @@ try {
     </form>
     <p class="manual-note">Accés al circuit UC-005 existent. En mode transitori la rectificació integrada en aquest assistent encara està pendent; no es generarà una nova factura positiva.</p>
   </section>
-  <nav class="manual-steps" id="manual-positive-steps" aria-label="Passos de la factura">
+  <section class="manual-panel" id="manual-linked-enrollment" hidden>
+    <h3>Cercar inscripcions pendents</h3>
+    <form id="manual-enrollment-search-form">
+      <div class="manual-grid manual-enrollment-search">
+        <label>Cercar per
+          <select id="manual-enrollment-criterion">
+            <option value="NAME">Nom</option>
+            <option value="SURNAME">Cognoms</option>
+            <option value="DNI">DNI / NIE</option>
+            <option value="SCHOOL">Escola / entitat</option>
+            <option value="IDPAG">IDPAG</option>
+            <option value="PHONE">Telèfon</option>
+          </select>
+        </label>
+        <label><span id="manual-enrollment-term-label">Nom</span>
+          <input id="manual-enrollment-term" type="search" maxlength="80" placeholder="Nom de l’alumne" required>
+        </label>
+        <button type="submit" class="manual-button" id="manual-enrollment-search-btn">Cercar</button>
+      </div>
+    </form>
+    <p id="manual-enrollment-status" class="manual-note" role="status" aria-live="polite"></p>
+    <div id="manual-enrollment-results" aria-label="Inscripcions pendents"></div>
+    <section id="manual-enrollment-detail" class="manual-subsection" hidden aria-live="polite"></section>
+    <p class="manual-note">Els imports són la projecció WEB del mode transitori. La selecció no autoritza una factura ni el registre de diners; cal contrastar la cobertura fiscal i el cobrament amb el SIF.</p>
+  </section>
+  <nav class="manual-steps" id="manual-positive-steps" aria-label="Passos de la factura" hidden>
     <span data-step-label="1" aria-current="step">1 · Destinatari</span>
     <span data-step-label="2">2 · Conceptes i cobrament</span>
     <span data-step-label="3">3 · Revisió</span>
     <span data-step-label="4">4 · Correu</span>
     <span data-step-label="5">5 · Emissió</span>
   </nav>
-  <form id="manual-invoice-form" novalidate>
+  <form id="manual-invoice-form" novalidate hidden>
     <section class="manual-panel" data-step="1">
       <h3>Destinatari fiscal</h3>
       <p>El destinatari de la factura és l'entitat. La persona responsable és únicament el contacte per a les comunicacions.</p>
@@ -124,8 +155,6 @@ try {
         <label>Origen de l'operació
           <select name="operation_kind">
             <option value="INDEPENDENT">Independent</option>
-            <option value="CURS">CURS (circuit especialitzat)</option><option value="PACK">PACK (circuit especialitzat)</option>
-            <option value="GRUP">GRUP (circuit especialitzat)</option>
           </select>
         </label>
         <label>Descripció de l'operació facturada

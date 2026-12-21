@@ -817,6 +817,7 @@
     }
     issueDispatched=true;busy=true;issueReady(false);reconcileButton.hidden=false;back.hidden=true;next.hidden=true;
     document.getElementById('manual-invoice-type').disabled=true;
+    document.getElementById('manual-origin').disabled=true;
     try {
       const res=await callApi('ISSUE',{
         command_id:issueCommand,draft:collectDraft(),
@@ -845,6 +846,7 @@
     if(busy || issuedResult.hidden || entityPendingRequest || entityRecoveryPending)return;
     form.reset();
     document.getElementById('manual-invoice-type').disabled=false;
+    document.getElementById('manual-origin').disabled=false;
     selectedEntity=null;selectedRevision=null;entityCommand=null;
     preview=null;sifPreview=null;issueCommand=null;issueDispatched=false;
     pdfReadyForMail=false;lastIssuedResult=null;legacyOfferOptional=false;optionalSection.hidden=true;issuedResult.hidden=true;
@@ -928,13 +930,151 @@
   const invoiceType=document.getElementById('manual-invoice-type');
   const recoverCurrent=document.getElementById('manual-recover-current');
   const originalCriterion=document.getElementById('manual-original-criterion');
+  const origin=document.getElementById('manual-origin');
+  const linked=document.getElementById('manual-linked-enrollment');
+  const enrollmentCriterion=document.getElementById('manual-enrollment-criterion');
+  const enrollmentTerm=document.getElementById('manual-enrollment-term');
+  const enrollmentList=document.getElementById('manual-enrollment-results');
+  const enrollmentDetail=document.getElementById('manual-enrollment-detail');
+  const enrollmentStatus=document.getElementById('manual-enrollment-status');
+  const enrollmentSearchButton=document.getElementById('manual-enrollment-search-btn');
+  let enrollmentGeneration=0;
+  let enrollmentDetailGeneration=0;
+  let enrollmentSearchId=null;
+  let selectedScopeKey=null;
+  function clearEnrollmentSearch(){
+    enrollmentGeneration++;enrollmentDetailGeneration++;
+    enrollmentSearchId=null;selectedScopeKey=null;
+    enrollmentList.replaceChildren();enrollmentDetail.replaceChildren();enrollmentDetail.hidden=true;
+    enrollmentStatus.textContent='';enrollmentSearchButton.disabled=false;
+  }
+  function syncOrigin(){
+    const rectifying=invoiceType.value==='RECTIFICATION'&&!issueDispatched;
+    const independent=issueDispatched||(!rectifying&&origin.value==='INDEPENDENT');
+    document.getElementById('manual-origin-label').hidden=rectifying;
+    origin.disabled=issueRecoveryPending||issueDispatched||busy;
+    form.hidden=!independent;
+    document.getElementById('manual-positive-steps').hidden=!independent;
+    document.getElementById('manual-rectification-entry').hidden=!rectifying;
+    linked.hidden=rectifying||independent;
+    if(linked.hidden)clearEnrollmentSearch();
+  }
   invoiceType.addEventListener('change',()=>{
     if(issueDispatched||issueRecoveryPending||busy){invoiceType.value='POSITIVE';return;}
-    const rectifying=invoiceType.value==='RECTIFICATION';
-    form.hidden=rectifying;
-    document.getElementById('manual-positive-steps').hidden=rectifying;
-    document.getElementById('manual-rectification-entry').hidden=!rectifying;
-    alertMessage('');
+    syncOrigin();alertMessage('');
+  });
+  origin.addEventListener('change',()=>{
+    if(issueRecoveryPending||issueDispatched||busy){origin.value='INDEPENDENT';return;}
+    syncOrigin();alertMessage('');
+  });
+  const criteriaLabels={NAME:['Nom','Nom de l’alumne'],SURNAME:['Cognoms','Cognoms de l’alumne'],
+    DNI:['DNI / NIE','Document identificatiu'],SCHOOL:['Escola / entitat','Raó social o CIF'],
+    IDPAG:['IDPAG','Identificador de pagament'],PHONE:['Telèfon','Número de telèfon']};
+  enrollmentCriterion.addEventListener('change',()=>{
+    clearEnrollmentSearch();
+    const [label,placeholder]=criteriaLabels[enrollmentCriterion.value]||criteriaLabels.NAME;
+    document.getElementById('manual-enrollment-term-label').textContent=label;
+    enrollmentTerm.placeholder=placeholder;enrollmentTerm.value='';
+    enrollmentTerm.inputMode=enrollmentCriterion.value==='IDPAG'?'numeric':enrollmentCriterion.value==='PHONE'?'tel':'text';
+    enrollmentTerm.focus();
+  });
+  enrollmentTerm.addEventListener('input',clearEnrollmentSearch);
+  function projectedTotals(scope){
+    const box=node('div',null,'manual-enrollment-totals');
+    for(const [caption,key] of [['Preu net','net'],['Cobrat','paid'],['Pendent de pagar','pending']]){
+      const cell=node('div',null,key==='pending'?'pending':'');
+      cell.append(node('span',caption),node('strong',String(scope[key])+' €'));box.append(cell);
+    }
+    return box;
+  }
+  function refreshScopeHighlight(){
+    enrollmentList.querySelectorAll('.manual-enrollment-card').forEach(el=>{
+      const selected=el.dataset.scopeKey===selectedScopeKey;
+      el.classList.toggle('selected',selected);
+      const btn=el.querySelector('.manual-select-scope');
+      btn.textContent=selected?'Seleccionada':'Seleccionar';
+      btn.setAttribute('aria-pressed',String(selected));
+    });
+  }
+  function showScopeDetail(scope,chosen){
+    enrollmentDetail.replaceChildren();enrollmentDetail.hidden=false;
+    enrollmentDetail.append(node('h4',chosen?'Inscripció seleccionada':'Detall de la compra'),
+      node('p',scope.kind+' · '+scope.subject+' · IDPAG '+scope.idpag),projectedTotals(scope));
+    if(scope.has_legacy_invoice_reference){
+      enrollmentDetail.append(node('p','Hi ha una referència de factura al WEB. Cal consultar la cobertura fiscal i evitar una segona factura positiva.','manual-alert'));
+    }
+    const items=node('details');
+    items.open=true;items.append(node('summary','Detall de les inscripcions ('+scope.members.length+')'));
+    scope.members.forEach(item=>{
+      const card=node('div',null,'manual-enrollment-member');
+      card.append(node('h5',item.title),node('p',item.student+' · '+item.edition),
+        node('p','Dates: '+(item.start||'—')+' – '+(item.end||'—')),projectedTotals(item));
+      card.append(node('p','Preu original i descompte: pendents de contrastar amb les condicions econòmiques originals.','manual-note'));
+      if(typeof item.dni==='string'&&/^[a-z0-9. /-]{1,32}$/i.test(item.dni)){
+        const link=node('a','Consulta informació de l’alumne');
+        link.href='/alumnes/mostrar-alumne/#/'+encodeURIComponent(item.dni);
+        link.target='_blank';link.rel='noopener noreferrer';card.append(link);
+      }
+      items.append(card);
+    });
+    enrollmentDetail.append(items);
+    enrollmentDetail.append(node('p','L’emissió vinculada i l’assignació del cobrament continuen protegides fins que estiguin connectades a la font econòmica i fiscal autoritativa.','manual-note'));
+  }
+  async function selectEnrollment(key,chosen){
+    if(linked.hidden||issueRecoveryPending||issueDispatched||!enrollmentSearchId)return;
+    const generation=enrollmentGeneration,detailGeneration=++enrollmentDetailGeneration,searchId=enrollmentSearchId;
+    selectedScopeKey=null;refreshScopeHighlight();enrollmentDetail.hidden=true;
+    enrollmentStatus.textContent='Comprovant la compra completa…';
+    try{
+      const data=await callApi('SELECT_ENROLLMENT_SCOPE',{search_id:searchId,scope_key:key});
+      if(generation!==enrollmentGeneration||detailGeneration!==enrollmentDetailGeneration||linked.hidden)return;
+      if(data.status!=='ENROLLMENT_SCOPE_READ_ONLY'||data.scope?.key!==key
+          ||data.scope.can_issue_invoice!==false||data.scope.can_register_payment!==false
+          ||!Array.isArray(data.scope.members)||!data.scope.members.length)throw new Error('Àmbit no confirmat.');
+      selectedScopeKey=chosen?key:null;refreshScopeHighlight();showScopeDetail(data.scope,chosen);
+      enrollmentStatus.textContent=chosen?'S’ha seleccionat una única compra.':'Detall de la compra consultat.';
+    }catch(error){
+      if(generation===enrollmentGeneration&&detailGeneration===enrollmentDetailGeneration&&!linked.hidden){
+        enrollmentStatus.textContent=error.message;enrollmentDetail.hidden=true;
+      }
+    }
+  }
+  document.getElementById('manual-enrollment-search-form').addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(linked.hidden||issueRecoveryPending||issueDispatched)return;
+    const criterion=enrollmentCriterion.value,term=enrollmentTerm.value.trim();
+    clearEnrollmentSearch();
+    if(!term){enrollmentStatus.textContent='Introdueix el criteri de cerca.';return;}
+    const generation=enrollmentGeneration;
+    enrollmentSearchButton.disabled=true;enrollmentStatus.textContent='Cercant inscripcions pendents…';
+    try{
+      const data=await callApi('SEARCH_ENROLLMENTS',{criterion,term});
+      if(generation!==enrollmentGeneration||linked.hidden)return;
+      if(data.status!=='ENROLLMENT_CANDIDATES_READ_ONLY'||!Array.isArray(data.scopes)
+          ||typeof data.search_id!=='string')throw new Error('No es pot confirmar el resultat.');
+      enrollmentSearchId=data.search_id;
+      enrollmentStatus.textContent=data.scopes.length+' compres amb pendent de pagar.'
+        +(data.requires_review?' '+data.requires_review+' àmbits requereixen conciliació abans de mostrar-ne el detall.':'');
+      for(const scope of data.scopes){
+        if(scope.can_issue_invoice!==false||scope.can_register_payment!==false||!Array.isArray(scope.courses))continue;
+        const card=node('article',null,'manual-enrollment-card');card.dataset.scopeKey=scope.key;
+        const head=node('div',null,'manual-enrollment-head'),text=node('div');
+        text.append(node('strong',scope.subject),node('p',scope.kind+' · '+scope.courses.join(' / ')+' · IDPAG '+scope.idpag));
+        const actions=node('div',null,'manual-enrollment-actions');
+        const choose=node('button','Seleccionar','manual-button manual-outline manual-select-scope');
+        choose.type='button';choose.setAttribute('aria-pressed','false');
+        choose.addEventListener('click',()=>selectEnrollment(scope.key,true));
+        const info=node('button','ⓘ','manual-enrollment-info');info.type='button';
+        info.title='Consultar informació de les inscripcions';info.setAttribute('aria-label',info.title);
+        info.addEventListener('click',()=>selectEnrollment(scope.key,false));
+        actions.append(choose,info);head.append(text,actions);
+        card.append(head,projectedTotals(scope));enrollmentList.append(card);
+      }
+    }catch(error){
+      if(generation===enrollmentGeneration&&!linked.hidden)enrollmentStatus.textContent=error.message;
+    }finally{
+      if(generation===enrollmentGeneration)enrollmentSearchButton.disabled=false;
+    }
   });
   originalCriterion.addEventListener('change',()=>{
     const fieldLabel=document.getElementById('manual-original-search-label');
@@ -953,13 +1093,13 @@
   async function restoreCurrentManualInvoice() {
     if(restoringCommand)return;
     restoringCommand=true;
-    issueRecoveryPending=true;invoiceType.disabled=true;
+    issueRecoveryPending=true;invoiceType.disabled=true;origin.disabled=true;
     recoverCurrent.disabled=true;
     try {
       const current=await callApi('CURRENT_ISSUE',{});
       if(current.status==='NONE') {
         issueRecoveryPending=false;recoverCurrent.hidden=true;
-        invoiceType.disabled=issueDispatched;
+        invoiceType.disabled=issueDispatched;syncOrigin();
         return;
       }
       if(current.status!=='CURRENT_ISSUE')throw new Error('Estat de recuperació desconegut.');
@@ -970,6 +1110,7 @@
       issueDispatched=true;
       reconcileButton.hidden=false;
       legacyOfferOptional=current.offer_optional_mail===true;
+      invoiceType.value='POSITIVE';origin.value='INDEPENDENT';syncOrigin();
       showStep(5);
       const r=await callApi('ISSUE_STATUS',{command_id:issueCommand});
       if(r.status==='ISSUED')showIssued(r);
@@ -1013,6 +1154,7 @@
   syncReceiptFields(false);
   syncServiceDate();
   showStep(1);
+  syncOrigin();
   restoreCurrentManualInvoice();
   recoverEntityFromAudit();
 })();

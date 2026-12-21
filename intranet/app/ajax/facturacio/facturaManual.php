@@ -82,6 +82,60 @@ try {
                     'can_create_duplicate'=>false];
             }
         }
+    } elseif ($action==='SEARCH_ENROLLMENTS' || $action==='SELECT_ENROLLMENT_SCOPE') {
+        require_once $root.'/app/ManualInvoiceEnrollmentReadModel.php';
+        require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
+        require_once $root.'/app/LegacyConnexioWeb.php';
+        require_once $root.'/app/SifInternalApiClient.php';
+        require_once $root.'/app/IntranetAcademicIdentityProjection.php';
+        $actor=(string)$identity['actor_id'];
+        if($action==='SEARCH_ENROLLMENTS') {
+            ManualInvoiceEnrollmentSelection::clear($_SESSION);
+            if(array_keys($input)!==['action','criterion','term'])
+                throw new InvalidArgumentException('Cerca d’inscripcions no vàlida',422);
+            ManualInvoiceEnrollmentReadModel::validateSearch($input['criterion'],$input['term']);
+        } else {
+            if(array_keys($input)!==['action','search_id','scope_key'])
+                throw new InvalidArgumentException('Selecció d’inscripció no vàlida',422);
+            $selection=ManualInvoiceEnrollmentSelection::resolve(
+                $_SESSION,$actor,$input['search_id'],$input['scope_key']
+            );
+        }
+        $web=new LegacyConnexioWeb();$web->connectarBD();
+        try {
+            $reader=new ManualInvoiceEnrollmentReadModel(
+                static fn(string $sql,string $types,array $params):array =>
+                    ManualInvoiceEnrollmentReadModel::rows($web,$sql,$types,$params),
+                static function(string $sql,string $types,array $params) use (&$db):array {
+                    if($db===null){$db=new ConnexioIntranet();$db->connectarBD();}
+                    return ManualInvoiceEnrollmentReadModel::rows($db,$sql,$types,$params);
+                },
+                static fn(int $id):array => (new SifInternalApiClient())->readEnrollmentFamilyHistory(
+                    $actor,(array)$identity['roles'],$id
+                ),
+                static fn(string $term):array => IntranetAcademicIdentityProjection::searchAliases('dni',$term)
+            );
+            if($action==='SEARCH_ENROLLMENTS') {
+                $read=$reader->search($input['criterion'],$input['term']);
+                $searchId=ManualInvoiceEnrollmentSelection::remember($_SESSION,$actor,$read['scopes']);
+                // Only list summaries; member detail requires a second exact,
+                // session-bound selection and complete scope revalidation.
+                $summaries=array_map(static function(array $scope):array {
+                    $scope['courses']=array_values(array_unique(array_column($scope['members'],'title')));
+                    $scope['member_count']=count($scope['members']);
+                    unset($scope['members'],$scope['fingerprint'],$scope['root_id']);
+                    return $scope;
+                },$read['scopes']);
+                $response=['ok'=>true,'status'=>'ENROLLMENT_CANDIDATES_READ_ONLY',
+                    'search_id'=>$searchId,'scopes'=>$summaries,'requires_review'=>$read['requires_review']];
+            } else {
+                $scope=$reader->select($selection);
+                unset($scope['fingerprint'],$scope['root_id']);
+                $response=['ok'=>true,'status'=>'ENROLLMENT_SCOPE_READ_ONLY','scope'=>$scope];
+            }
+        } finally {
+            if($web->connexio instanceof mysqli)$web->desconectarBD();
+        }
     } elseif ($action==='SEARCH_ENTITY') {
         if(array_keys($input)!==['action','term'])
             throw new InvalidArgumentException('Cerca d’entitat no vàlida',422);

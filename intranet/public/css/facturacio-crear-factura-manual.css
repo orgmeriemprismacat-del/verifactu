@@ -138,3 +138,23 @@
 .manual-line-detail .manual-button { min-height:32px; padding:5px 10px; font-weight:600; }
 .manual-line[data-kind=DISCOUNT] { background:#f7fafc; }
 @media(max-width:850px){.manual-line{grid-template-columns:repeat(2,minmax(0,1fr))}.manual-line-detail{grid-row:auto}}
+
+/* Search/selection, aligned with Consulta informació and Devolucions V5. */
+.manual-enrollment-search { grid-template-columns:minmax(150px,1fr) minmax(200px,2fr) auto; align-items:end; }
+.manual-enrollment-card { border:1px solid #d6e0e9;border-radius:8px;padding:12px 14px;margin:10px 0;background:#fff; }
+.manual-enrollment-card.selected { border-color:#186293; box-shadow:0 0 0 1px #186293; }
+.manual-enrollment-head { display:flex;align-items:flex-start;justify-content:space-between;gap:12px; }
+.manual-enrollment-head p { margin:4px 0;color:#577085;font-size:13px;overflow-wrap:anywhere; }
+.manual-enrollment-head strong { color:#20597e; }
+.manual-enrollment-actions { display:flex;align-items:center;gap:8px;flex-shrink:0; }
+.manual-enrollment-info { border:0;background:transparent;color:#186293;font-size:20px;line-height:1;padding:8px;cursor:pointer; }
+.manual-enrollment-info:focus-visible { outline:2px solid #186293;outline-offset:2px; }
+.manual-enrollment-totals { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px; }
+.manual-enrollment-totals div { background:#edf2f6;border:1px solid #d6e0e9;border-radius:6px;padding:8px 10px; }
+.manual-enrollment-totals div.pending { background:#fde6e7;border-color:#e5b7c2;color:#353232; }
+.manual-enrollment-totals strong { display:block;font-variant-numeric:tabular-nums;margin-top:3px; }
+.manual-enrollment-member { border-top:1px solid #d6e0e9;padding:12px 0; }
+.manual-enrollment-member h5 { margin:0 0 5px;color:#20597e;font-size:15px; }
+.manual-enrollment-member p { margin:4px 0; }
+.manual-enrollment-member a { display:inline-block;color:#186293;margin-top:8px; }
+@media(max-width:700px){.manual-enrollment-search{grid-template-columns:1fr}.manual-enrollment-head{flex-wrap:wrap}.manual-enrollment-totals{gap:4px}}
