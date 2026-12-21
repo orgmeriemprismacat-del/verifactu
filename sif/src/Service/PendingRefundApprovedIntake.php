@@ -121,6 +121,52 @@ final class PendingRefundApprovedIntake
         return new self($a,$source,$proof,$receipts,min($request['expires'],$ownership['expires']));
     }
 
+    /**
+     * Discover only candidates in the private publisher directory. Filename
+     * discovery is NOT a grant. The caller must pass every candidate through
+     * withCurrent and the original-case ACL before returning any information.
+     * The publisher writes a fresh file atomically and signatures last at most
+     * 900 seconds; ignore older publications (including old tombstones).
+     * Bound work and fail closed on an unexpectedly large live queue.
+     */
+    public static function publishedIds(string $directory, string $after=''):array
+    {
+        self::guard(getenv('SIF_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1'
+            && getenv('SIF_ENV')==='development'
+            && ($after==='' || CourseReceiptOwnershipJournal::uuid($after)));
+        $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory($directory);
+        $ids=[];$seen=0;$cutoff=time()-960;
+        foreach (new \FilesystemIterator($directory,\FilesystemIterator::SKIP_DOTS) as $entry) {
+            if (++$seen>100000) throw new \RuntimeException('FAC044 private queue requires maintenance');
+            $name=$entry->getFilename();
+            if (!str_ends_with($name,'.json') || $entry->isLink() || !$entry->isFile()) continue;
+            $id=substr($name,0,-5);
+            if (!CourseReceiptOwnershipJournal::uuid($id) || strcmp($id,$after)<=0) continue;
+            // An old mtime is only a negative selection hint. withCurrent
+            // still verifies signatures, validity, withdrawal and locking.
+            if ($entry->getMTime()<$cutoff) continue;
+            $ids[]=$id;
+            if (count($ids)>2000) throw new \RuntimeException('FAC044 active intake queue exceeds bounded scan');
+        }
+        sort($ids,SORT_STRING);
+        return $ids;
+    }
+
+    /** Binds the operator's preview to precisely the currently signed pair.
+     * It is a stale-review check, NOT a permission or bank authorization. */
+    public function reviewToken(string $actor):string
+    {
+        $request=$this->request();
+        self::guard($actor!=='' && $request['actor_id']===$actor);
+        return hash('sha256',json_encode(['FAC044_INTAKE_PREVIEW_V1',$actor,$request['request_id'],
+            $request['_source_attestation']],JSON_THROW_ON_ERROR));
+    }
+
+    public function assertReviewed(string $actor,string $token):void
+    {
+        self::guard(CourseReceiptOwnershipJournal::sha($token) && hash_equals($this->reviewToken($actor),$token));
+    }
+
     /** Stable publisher lease: publisher takes LOCK_EX on the same inode
      * before replacing/withdrawing the signed document. Hold SH until commit.
      * The lock path is not a user-provided path, and the directory is private. */

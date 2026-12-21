@@ -33,13 +33,16 @@ if (!str_contains($normalized,"assertUsernameRoute(\$actor,self::PAGE,'READ')")
 $page=file_get_contents(dirname(__DIR__).'/app/pages/gestio-devolucions.php');
 if (!str_contains($page,"\$direct=\$write && getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1';")
     || !str_contains($page,"['preview_direct_request','create_direct_request']")
-    || !str_contains($page,"array_merge(\$roles,['FAC044_READ','FAC044_WRITE'])")) {
+    || !str_contains($page,"array_merge(\$roles,['FAC044_READ','FAC044_WRITE'])")
+    || !str_contains($page,"'list_direct_requests'")
+    || !str_contains($page,"'review_token'")) {
     throw new RuntimeException('FAC044 direct intake must use the existing route ACL');
 }
 $api=file_get_contents(dirname(__DIR__,2).'/sif/public/api/payments/pending-refunds.php');
 $direct=explode('} elseif ($transferRecovery)',explode('} elseif ($direct) {',$api,2)[1],2)[0];
 if (str_contains($direct,'write_roles') || str_contains($direct,'RECONCILE_DEV')
     || !str_contains($direct,'DIRECT_INTAKE_DEV') || !str_contains($direct,'previewDirectRequest')
+    || !str_contains($direct,'listDirectRequests') || !str_contains($direct,'review_token')
     || !str_contains($api,"!in_array('FAC044_READ',\$identity['roles'],true)")
     || !str_contains($api,"getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'")) {
     throw new RuntimeException('FAC044 direct route authorization/regression');

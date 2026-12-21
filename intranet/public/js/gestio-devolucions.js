@@ -685,12 +685,68 @@ if(editable && $('inbox').dataset.direct==='1'){
     box.innerHTML='<summary>Incorporar petició acreditada</summary>'+
         '<p>Per a un excés o pagament duplicat ja acreditat. Si el cobrament té un expedient, se’n revisarà l’original.</p>'+
         '<label>Identificador de la petició<input type="text" maxlength="36" autocomplete="off" aria-label="Identificador de la petició acreditada"></label>'+
-        '<button type="button" disabled>Revisar petició</button><p class="hint" role="status"></p>';
+        '<button type="button" disabled>Revisar petició</button><p class="hint" role="status"></p>'+
+        '<div class="hint"><button type="button" data-intake-list>Consultar peticions acreditades</button>'+
+        '<p data-intake-list-status role="status"></p><ul data-intake-requests></ul>'+
+        '<button type="button" data-intake-more hidden>Més peticions</button></div>';
     $('inbox').before(box);
     const input=box.querySelector('input'),submit=box.querySelector('button'),status=box.querySelector('p[role]');
     const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
     const valid=()=>uuid.test(input.value.trim());
     let reviewed=null;
+    const queueButton=box.querySelector('[data-intake-list]'),queueStatus=box.querySelector('[data-intake-list-status]'),
+        queueRows=box.querySelector('[data-intake-requests]'),queueMore=box.querySelector('[data-intake-more]');
+    let after='';
+    const loadRequests=async(reset)=>{
+        if(directIntakeBusy||activeRequest!==null||$('modal').open)return;
+        directIntakeBusy=true;queueButton.disabled=queueMore.disabled=true;
+        const cursor=reset?'':after;
+        try{
+            const res=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
+                headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
+                body:JSON.stringify({action:'list_direct_requests',after:cursor})});
+            if(res.status!==200)throw Error();
+            const result=await res.json();
+            if(!Array.isArray(result.requests)||result.requests.length>20)throw Error();
+            let last=cursor;
+            const rows=result.requests.map(row=>{
+                if(!row||!uuid.test(row.request_id)||row.request_id<=last)throw Error();
+                last=row.request_id;
+                const li=document.createElement('li'),choose=document.createElement('button');
+                choose.type='button';
+                if(row.status==='READY_FOR_REVIEW'){
+                    const p=row.preview;
+                    if(!p||!['EXCESS','DUPLICATE'].includes(p.kind)||!Number.isSafeInteger(p.cents)||p.cents<1||
+                        typeof p.student!=='string'||typeof p.course!=='string'||!uuid.test(p.payment))throw Error();
+                    choose.textContent=(p.kind==='EXCESS'?'Excés':'Pagament duplicat')+' · '+p.student+' · '+p.course+' · '+eur(p.cents);
+                }else if(row.status==='REVIEW_EXISTING'&&uuid.test(row.case_id)){
+                    choose.textContent='Petició amb expedient existent · '+row.case_id;
+                }else throw Error();
+                // Only select the ID. The normal preview re-reads current
+                // evidence and ACL; selecting the queue is never approval.
+                choose.onclick=()=>{
+                    if(directIntakeBusy||input.disabled||activeRequest!==null||$('modal').open)return;
+                    input.value=row.request_id;input.oninput();submit.click();
+                };
+                li.append(choose);return li;
+            });
+            const next=result.next_cursor;
+            if(next!==undefined&&(!uuid.test(next)||next!==last||rows.length!==20))throw Error();
+            if(reset)queueRows.replaceChildren();
+            queueRows.append(...rows);
+            after=next??'';
+            queueMore.hidden=!after;
+            queueButton.textContent='Actualitzar peticions acreditades';
+            queueStatus.textContent=queueRows.children.length?
+                'Selecciona la petició que vols revisar.':'No hi ha peticions acreditades vigents amb els teus permisos.';
+        }catch{
+            queueStatus.textContent='No s’ha pogut consultar la cua de peticions. Torna-ho a provar.';
+        }finally{
+            directIntakeBusy=false;queueButton.disabled=queueMore.disabled=false;
+        }
+    };
+    queueButton.onclick=()=>loadRequests(true);
+    queueMore.onclick=()=>{if(after)return loadRequests(false);};
     input.oninput=()=>{
         // A different request always needs its own review, not another
         // human approver. Nothing from this display authorizes a return.
@@ -699,23 +755,24 @@ if(editable && $('inbox').dataset.direct==='1'){
     };
     submit.onclick=async()=>{
         if(!valid()||submit.disabled||directIntakeBusy||activeRequest!==null||$('modal').open)return;
-        const id=input.value.trim(),incorporate=reviewed===id;
+        const id=input.value.trim(),incorporate=reviewed?.id===id;
         directIntakeBusy=true;
         submit.disabled=input.disabled=true;
         try{
             const res=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
                 headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
-                body:JSON.stringify({action:incorporate?'create_direct_request':'preview_direct_request',request_id:id})});
+                body:JSON.stringify({action:incorporate?'create_direct_request':'preview_direct_request',request_id:id,...(incorporate?{review_token:reviewed.token}:{})})});
             if(res.status!==200)throw Error();
             const result=await res.json();
             if(!incorporate && result.status==='READY_FOR_REVIEW'){
                 const p=result.preview;
                 if(!p||!['EXCESS','DUPLICATE'].includes(p.kind)||!Number.isSafeInteger(p.cents)||p.cents<1||
-                    typeof p.student!=='string'||typeof p.course!=='string'||!uuid.test(p.payment))throw Error();
+                    typeof p.student!=='string'||typeof p.course!=='string'||!uuid.test(p.payment)||
+                    !/^[a-f0-9]{64}$/.test(result.review_token??''))throw Error();
                 status.textContent=(p.kind==='EXCESS'?'Excés':'Pagament duplicat')+' · '+p.student+' · '+p.course+
                     ' · '+eur(p.cents)+
                     ' · Cobrament original: '+p.payment+'. Incorporar la petició no executa cap retorn.';
-                reviewed=id;
+                reviewed={id,token:result.review_token};
                 submit.textContent='Incorporar a devolucions';
                 submit.disabled=input.disabled=false;
                 return;

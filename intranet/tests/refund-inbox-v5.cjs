@@ -232,16 +232,30 @@ const closureTest=async()=>{
    let sent;const commands=[];
    window.fetch=async(url,options)=>{
      sent=options;commands.push(JSON.parse(options.body));
+     if(commands.at(-1).action==='list_direct_requests') return {status:200,json:async()=>({requests:[
+       {request_id:'11111111-1111-4111-8111-111111111111',status:'READY_FOR_REVIEW',preview:{
+         kind:'EXCESS',cents:3500,student:'<b>Alumna</b>',course:'Curs',payment:'22222222-2222-4222-8222-222222222222'}}
+     ]})};
      return DIRECT_REVIEW_MODE
        ? {status:200,json:async()=>({status:'REVIEW_EXISTING',case_id:'11111111-1111-4111-8111-111111111111'})}
        : commands.at(-1).action==='preview_direct_request'
          ? {status:200,json:async()=>({status:'READY_FOR_REVIEW',preview:{kind:'EXCESS',cents:3500,
-             student:'<b>Alumna</b>',course:'Curs',payment:'22222222-2222-4222-8222-222222222222'}})}
+             student:'<b>Alumna</b>',course:'Curs',payment:'22222222-2222-4222-8222-222222222222'},review_token:'c'.repeat(64)})}
          : DIRECT_CREATE_MODE
            ? {status:200,json:async()=>({status:'INCORPORATED',case_id:'11111111-1111-4111-8111-111111111111'})}
            : {status:409};
    };
-   await submit.onclick();
+   // Discovery returns only independently verified request selectors.
+   // Selecting a result goes through the normal live preview (never create).
+   const queue=intake.closest('details').querySelector('[data-intake-list]');
+   await queue.onclick();
+   check(sent.body===JSON.stringify({action:'list_direct_requests',after:''}));
+   const items=intake.closest('details').querySelector('[data-intake-requests]');
+   check(items.children.length===1&&items.textContent.includes('<b>Alumna</b>')&&!items.querySelector('b'));
+   check(intake.closest('details').querySelector('[data-intake-more]').hidden);
+   commands.length=0;
+   items.querySelector('button').click();
+   await new Promise(resolve=>setTimeout(resolve,0));
    check(sent.body===JSON.stringify({action:'preview_direct_request',request_id:intake.value}));
    check(sent.headers['X-CSRF-Token']==='a'.repeat(64));
    if(DIRECT_REVIEW_MODE){
@@ -261,7 +275,7 @@ const closureTest=async()=>{
      check(commands.at(-1).action==='preview_direct_request');
      await submit.onclick();
      check(commands.at(-1).action==='create_direct_request'&&commands.length===3);
-     check(sent.body===JSON.stringify({action:'create_direct_request',request_id:intake.value}));
+     check(sent.body===JSON.stringify({action:'create_direct_request',request_id:intake.value,review_token:'c'.repeat(64)}));
      check(submit.disabled&&intake.disabled);
      if(DIRECT_CREATE_MODE){
        check(el('inbox').dataset.reconcile==='0');

@@ -53,7 +53,7 @@ try {
     $transferRecovery=($cmd['action']??null)==='recover_transfer_projection';
     $recover=in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)||$transferRecovery;
     $link=($cmd['action']??null)==='link_receipt';
-    $direct=in_array($cmd['action']??null,['preview_direct_request','create_direct_request'],true);
+    $direct=in_array($cmd['action']??null,['preview_direct_request','create_direct_request','list_direct_requests'],true);
     $protectedRetention=($cmd['action']??null)==='retain_protected';
     $owner=null;
     if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && ($db->beginTransaction()!==true || !$db->inTransaction())) {
@@ -69,17 +69,27 @@ try {
         // FAC044 accreditation is an intake, not an actual UC028 operation.
         // The signed current Apartats i rols grant and exact economic case
         // concession are authoritative. No extra UC028 role list or flag.
-        if (getenv('SIF_PENDING_REFUNDS_DIRECT_INTAKE_DEV')!=='1'
-            || count($cmd)!==3 || !is_string($cmd['request_id']??null) || !is_string($cmd['name']??null)
-            || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200) throw new DomainException();
-        if ($cmd['action']==='preview_direct_request') {
-            $result=PendingRefundRuntimeOwner::previewDirectRequest($db,$identity,$cmd['request_id']);
+        if (getenv('SIF_PENDING_REFUNDS_DIRECT_INTAKE_DEV')!=='1') throw new DomainException();
+        if ($cmd['action']==='list_direct_requests') {
+            if (count($cmd)!==2 || !is_string($cmd['after']??null)
+                || ($cmd['after']!=='' && !\Prisma\Sif\Service\CourseReceiptOwnershipJournal::uuid($cmd['after'])))
+                throw new DomainException();
+            $result=PendingRefundRuntimeOwner::listDirectRequests($db,$identity,$cmd['after']);
         } else {
-            $result=PendingRefundRuntimeOwner::reviewDirectRequest($db,$identity,$cmd['request_id']);
-            if ($result===null) {
-                $owner=PendingRefundRuntimeOwner::load($base);
-                if ($owner===null) throw new DomainException();
-                $result=$owner->directRequest($db,$identity,$cmd['name'],$cmd['request_id']);
+            $create=$cmd['action']==='create_direct_request';
+            if (count($cmd)!==($create?4:3) || !is_string($cmd['request_id']??null) || !is_string($cmd['name']??null)
+                || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200
+                || ($create && !\Prisma\Sif\Service\CourseReceiptOwnershipJournal::sha($cmd['review_token']??null)))
+                throw new DomainException();
+            if (!$create) {
+                $result=PendingRefundRuntimeOwner::previewDirectRequest($db,$identity,$cmd['request_id']);
+            } else {
+                $result=PendingRefundRuntimeOwner::reviewDirectRequest($db,$identity,$cmd['request_id']);
+                if ($result===null) {
+                    $owner=PendingRefundRuntimeOwner::load($base);
+                    if ($owner===null) throw new DomainException();
+                    $result=$owner->directRequest($db,$identity,$cmd['name'],$cmd['request_id'],$cmd['review_token']);
+                }
             }
         }
     } elseif ($transferRecovery) {

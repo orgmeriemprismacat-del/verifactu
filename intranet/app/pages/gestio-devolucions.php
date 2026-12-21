@@ -143,29 +143,63 @@ try {
             http_response_code(204);
             exit;
         }
-        if (in_array($cmd['action']??null,['preview_direct_request','create_direct_request'],true)) {
-            if (!$direct || count($cmd)!==2 || !is_string($cmd['request_id']??null)
-                || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['request_id']))
-                throw new RuntimeException('Unavailable',403);
-            $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),
-                ['action'=>$cmd['action'],'request_id'=>$cmd['request_id'],'name'=>$name]);
-            if ($cmd['action']==='preview_direct_request' && ($result['status']??null)==='READY_FOR_REVIEW') {
-                $preview=$result['preview']??null;
+        if (in_array($cmd['action']??null,['preview_direct_request','create_direct_request'],true)
+            || ($cmd['action']??null)==='list_direct_requests') {
+            if (!$direct) throw new RuntimeException('Unavailable',403);
+            $uuid=static fn(mixed $v):bool=>is_string($v) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$v)===1;
+            $previewFields=static function(mixed $preview)use($uuid):array {
                 if (!is_array($preview) || !in_array($preview['kind']??null,['EXCESS','DUPLICATE'],true)
                     || !is_int($preview['cents']??null) || $preview['cents']<1 || $preview['cents']>999999999999
-                    || !is_string($preview['student']??null) || !is_string($preview['course']??null)
-                    || !is_string($preview['payment']??null)
-                    || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$preview['payment']))
-                    throw new RuntimeException('Invalid intake preview',503);
+                    || !is_string($preview['student']??null) || mb_strlen($preview['student'])>1000
+                    || !is_string($preview['course']??null) || mb_strlen($preview['course'])>1000
+                    || !$uuid($preview['payment']??null)) throw new RuntimeException('Invalid intake preview',503);
+                return array_intersect_key($preview,array_flip(['kind','cents','student','course','payment']));
+            };
+            if ($cmd['action']==='list_direct_requests') {
+                if (count($cmd)!==2 || !is_string($cmd['after']??null)
+                    || ($cmd['after']!=='' && !$uuid($cmd['after']))) throw new RuntimeException('Unavailable',403);
+                $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
+                $rows=$result['requests']??null;
+                if (!is_array($rows) || !array_is_list($rows) || count($rows)>20) throw new RuntimeException('Invalid intake queue',503);
+                $out=[];$after=$cmd['after'];
+                foreach ($rows as $row) {
+                    if (!is_array($row) || !$uuid($row['request_id']??null)
+                        || strcmp($row['request_id'],$after)<=0) throw new RuntimeException('Invalid intake cursor',503);
+                    $after=$row['request_id'];
+                    $entry=['request_id'=>$after,'status'=>$row['status']??null];
+                    if ($entry['status']==='READY_FOR_REVIEW') $entry['preview']=$previewFields($row['preview']??null);
+                    elseif ($entry['status']==='REVIEW_EXISTING' && $uuid($row['case_id']??null)) $entry['case_id']=$row['case_id'];
+                    else throw new RuntimeException('Invalid intake queue item',503);
+                    $out[]=$entry;
+                }
+                $response=['requests'=>$out];
+                if (isset($result['next_cursor'])) {
+                    if (count($out)!==20 || $result['next_cursor']!==$after) throw new RuntimeException('Invalid intake continuation',503);
+                    $response['next_cursor']=$after;
+                }
                 header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(['status'=>'READY_FOR_REVIEW','preview'=>array_intersect_key($preview,
-                    array_flip(['kind','cents','student','course','payment']))],JSON_THROW_ON_ERROR);
+                echo json_encode($response,JSON_THROW_ON_ERROR);
+                exit;
+            }
+            $create=$cmd['action']==='create_direct_request';
+            if (count($cmd)!==($create?3:2) || !$uuid($cmd['request_id']??null)
+                || ($create && (!is_string($cmd['review_token']??null)
+                    || preg_match('/^[a-f0-9]{64}$/D',$cmd['review_token'])!==1)))
+                throw new RuntimeException('Unavailable',403);
+            $command=['action'=>$cmd['action'],'request_id'=>$cmd['request_id'],'name'=>$name];
+            if ($create) $command['review_token']=$cmd['review_token'];
+            $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$command);
+            if (!$create && ($result['status']??null)==='READY_FOR_REVIEW') {
+                $preview=$previewFields($result['preview']??null);
+                $reviewToken=$result['review_token']??null;
+                if (!is_string($reviewToken) || preg_match('/^[a-f0-9]{64}$/D',$reviewToken)!==1)
+                    throw new RuntimeException('Invalid intake review',503);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['status'=>'READY_FOR_REVIEW','preview'=>$preview,'review_token'=>$reviewToken],JSON_THROW_ON_ERROR);
                 exit;
             }
             if (!in_array($result['status']??null,['REVIEW_EXISTING','INCORPORATED'],true)
-                || ($cmd['action']==='preview_direct_request' && $result['status']!=='REVIEW_EXISTING')
-                || !is_string($result['case_id']??null)
-                || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$result['case_id']))
+                || (!$create && $result['status']!=='REVIEW_EXISTING') || !$uuid($result['case_id']??null))
                 throw new RuntimeException('Invalid intake result',503);
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['status'=>$result['status'],'case_id'=>$result['case_id']],JSON_THROW_ON_ERROR);

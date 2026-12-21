@@ -209,6 +209,46 @@ final class PendingRefundRuntimeOwner
         }
     }
 
+    /** Operational queue of independently published claims. The scan does
+     * not create a case or hold funds. Only IDs that have passed the exact
+     * same signed intake and original-case ACL are returned to this editor.
+     * An already incorporated receipt is shown as a review of its original
+     * case; invalid/withdrawn/foreign entries never disclose their ID. */
+    public static function listDirectRequests(PDO $sif,array $identity,string $after=''):array
+    {
+        self::assertRouteGrant($identity);
+        self::strict($sif);
+        $ids=PendingRefundApprovedIntake::publishedIds(dirname(__DIR__,2).'/private/fac044-intake',$after);
+        return self::directRequestPage($ids,static fn(string $id):array=>self::previewDirectRequest($sif,$identity,$id));
+    }
+
+    /** Shared page builder; the verifier must perform the live intake/ACL
+     * re-read. The continuation is only the last VISIBLE request, never a
+     * filename that failed ACL. No cursor may authorize a mutation. */
+    public static function directRequestPage(array $ids,\Closure $verify):array
+    {
+        $requests=[];$more=false;
+        foreach ($ids as $id) {
+            try {
+                $result=$verify($id);
+            } catch (\DomainException|\JsonException) {
+                continue;
+            }
+            if (($result['status']??null)==='REVIEW_EXISTING') {
+                $row=['request_id'=>$id,'status'=>'REVIEW_EXISTING','case_id'=>$result['case_id']];
+            } elseif (($result['status']??null)==='READY_FOR_REVIEW') {
+                $row=['request_id'=>$id,'status'=>'READY_FOR_REVIEW','preview'=>$result['preview']];
+            } else {
+                throw new \RuntimeException('FAC044 queue verification incomplete');
+            }
+            if (count($requests)===20) {$more=true;break;}
+            $requests[]=$row;
+        }
+        $out=['ok'=>true,'requests'=>$requests];
+        if ($more) $out['next_cursor']=$requests[count($requests)-1]['request_id'];
+        return $out;
+    }
+
     /** Existing-case review can proceed without a WEB writer/fence because
      * it has no financial effect. Keep the approved source lease and the
      * FLOW/ACL locks through lookup. New reservations still need the owner. */
@@ -248,7 +288,8 @@ final class PendingRefundRuntimeOwner
                         $result=['ok'=>true,'status'=>'READY_FOR_REVIEW','preview'=>[
                             'kind'=>$request['kind'],'cents'=>$request['requested_cents'],
                             'student'=>$display['student'],'course'=>$display['course'],
-                            'payment'=>$request['uuid_payment']]];
+                            'payment'=>$request['uuid_payment']],
+                            'review_token'=>$intake->reviewToken($identity['actor_id'])];
                     } else $result=null;
                     $checkpoint();
                     CourseReceiptOwnershipJournal::assertEvidenceSifConnection($sif);
@@ -262,13 +303,16 @@ final class PendingRefundRuntimeOwner
 
     /** Incorporate an already-approved direct request. The browser only
      * supplies its opaque ID. No new economic approval or money movement. */
-    public function directRequest(PDO $sif,array $identity,string $name,string $id):array
+    public function directRequest(PDO $sif,array $identity,string $name,string $id,string $reviewToken):array
     {
         $identity=self::economicIdentity($identity);
         $actor=$identity['actor_id']??'';
         self::strict($sif);
         return PendingRefundApprovedIntake::withCurrent($id,$actor,function(PendingRefundApprovedIntake $intake,
-            \Closure $checkpoint) use($sif,$actor,$name):array {
+            \Closure $checkpoint) use($sif,$actor,$name,$reviewToken):array {
+            // Revalidate the exact preview under the same publisher lease
+            // before a new reservation. Renewed evidence requires review.
+            $intake->assertReviewed($actor,$reviewToken);
             $a=$intake->request();
             $web=$this->fence->openWeb(false);
             self::strict($web);
