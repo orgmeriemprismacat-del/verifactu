@@ -27,6 +27,7 @@
   let issueCommand = null;
   let sifPreview = null;
   let issueDispatched = false;
+  let issueRecoveryPending = true;
 
   function field(name) { return form.elements.namedItem(name); }
   function value(name) { return String(field(name)?.value || '').trim(); }
@@ -530,6 +531,10 @@
   }
 
   next.addEventListener('click', async () => {
+    if (issueRecoveryPending) {
+      alertMessage('Cal recuperar l’operació fiscal anterior abans de continuar.');
+      return;
+    }
     if (entityPendingRequest || entityRecoveryPending) {
       alertMessage('Cal confirmar o conciliar l’alta/edició de l’entitat abans de continuar cap al SIF.');
       return;
@@ -680,19 +685,18 @@
       'Número de factura: '+String(res.num_visible||'—');
     document.getElementById('manual-issued-identity').textContent=
       'Identificador SIF: '+String(res.uuid_factura||'—');
-    // Reuse UC-007's authenticated invoice/PDF reader; never expose a
-    // private SIF document URL or claim PDF READY from an issue ACK.
+    // UC007 view and UC080 PDF delivery retain their independent ACL and
+    // environment gates. A READY row does not itself authorize bytes.
+    const view=document.getElementById('manual-view-issued');
+    view.hidden=true;view.removeAttribute('href');
     if(typeof res.uuid_factura==='string'
         && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(res.uuid_factura)){
-      const container=document.getElementById('manual-issued-identity');
-      container.querySelectorAll('a.manual-invoice-read-link').forEach(a=>a.remove());
-      const a=document.createElement('a');
-      a.href='/alumnes/factura/?uuid_factura='+encodeURIComponent(res.uuid_factura);
-      a.textContent='Obrir factura i PDF a Consulta de factures';
-      a.className='manual-invoice-read-link';
-      a.style.display='block';
-      container.appendChild(a);
+      view.href='/alumnes/factura/#/uuid/'+encodeURIComponent(res.uuid_factura);
+      view.hidden=false;
     }
+    const documentId=Number(res.pdf_document_id);
+    document.getElementById('manual-download-pdf').disabled=
+      !pdfReadyForMail || !Number.isSafeInteger(documentId) || documentId<=0 || documentId>2147483647;
     document.getElementById('manual-pdf-status').textContent=
       String(res.document_status||'Pendent del worker PDF');
     const economicStatus=String(res.payment_status||'').toUpperCase();
@@ -724,6 +728,37 @@
     availability.textContent='Emissió registrada al SIF. No es tornarà a emetre.';
     issueReady(false);
   }
+  document.getElementById('manual-download-pdf').addEventListener('click',async()=>{
+    const button=document.getElementById('manual-download-pdf');
+    const outcome=document.getElementById('manual-document-result');
+    const id=Number(lastIssuedResult?.pdf_document_id);
+    if(button.disabled || !pdfReadyForMail || !Number.isSafeInteger(id)||id<=0||id>2147483647)return;
+    const uuid=lastIssuedResult.uuid_factura;
+    button.disabled=true;outcome.textContent='Comprovant el PDF fiscal…';
+    try {
+      const response=await fetch('/ajax/alumnes/sifDocument.php',{
+        method:'POST',credentials:'same-origin',cache:'no-store',
+        headers:{'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest'},
+        body:JSON.stringify({document_id:id})
+      });
+      if(!response.ok || !/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type')||'')) {
+        throw new Error('El PDF no està disponible o no tens el permís de descàrrega.');
+      }
+      const blob=await response.blob();
+      // Prevent a late download from a superseded result.
+      if(lastIssuedResult?.uuid_factura!==uuid || Number(lastIssuedResult?.pdf_document_id)!==id)return;
+      const name=(response.headers.get('Content-Disposition')||'').match(/filename="([A-Za-z0-9._-]+\.pdf)"/i)?.[1]||'factura-document-'+id+'.pdf';
+      const url=URL.createObjectURL(blob);
+      const link=node('a');link.href=url;link.download=name;
+      document.body.appendChild(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      outcome.textContent='S’ha sol·licitat la descàrrega del PDF fiscal.';
+    }catch(error){if(lastIssuedResult?.uuid_factura===uuid)outcome.textContent=error.message;}
+    finally{
+      if(lastIssuedResult?.uuid_factura===uuid && Number(lastIssuedResult?.pdf_document_id)===id)
+        button.disabled=!pdfReadyForMail;
+    }
+  });
   function renderOptionalSample() {
     const view=document.getElementById('manual-optional-preview');
     const dest=optionalDestination.value;
@@ -775,12 +810,13 @@
     }finally{busy=false;optionalButton.disabled=!pdfReadyForMail || !optionalDestination.value;}
   });
   issueButton.addEventListener('click',async()=>{
-    if(busy||issueDispatched||entityPendingRequest||entityRecoveryPending
+    if(busy||issueDispatched||issueRecoveryPending||entityPendingRequest||entityRecoveryPending
         ||!sifPreview||sifPreview.eligible_for_issue!==true)return;
     if(!document.getElementById('manual-confirm-sif').checked){
       alertMessage('Confirma les dades i, si escau, el cobrament indicat abans d’emetre.');return;
     }
     issueDispatched=true;busy=true;issueReady(false);reconcileButton.hidden=false;back.hidden=true;next.hidden=true;
+    document.getElementById('manual-invoice-type').disabled=true;
     try {
       const res=await callApi('ISSUE',{
         command_id:issueCommand,draft:collectDraft(),
@@ -808,9 +844,12 @@
   document.getElementById('manual-new-invoice').addEventListener('click',()=>{
     if(busy || issuedResult.hidden || entityPendingRequest || entityRecoveryPending)return;
     form.reset();
+    document.getElementById('manual-invoice-type').disabled=false;
     selectedEntity=null;selectedRevision=null;entityCommand=null;
     preview=null;sifPreview=null;issueCommand=null;issueDispatched=false;
-    pdfReadyForMail=false;legacyOfferOptional=false;optionalSection.hidden=true;issuedResult.hidden=true;
+    pdfReadyForMail=false;lastIssuedResult=null;legacyOfferOptional=false;optionalSection.hidden=true;issuedResult.hidden=true;
+    document.getElementById('manual-download-pdf').disabled=true;
+    document.getElementById('manual-document-result').textContent='';
     document.getElementById('manual-mail-preview').hidden=true;
     document.getElementById('manual-primary-mail-status').hidden=true;
     document.getElementById('manual-new-invoice').hidden=true;
@@ -886,14 +925,47 @@
       recoveringEntity=false;
     }
   }
+  const invoiceType=document.getElementById('manual-invoice-type');
+  const recoverCurrent=document.getElementById('manual-recover-current');
+  const originalCriterion=document.getElementById('manual-original-criterion');
+  invoiceType.addEventListener('change',()=>{
+    if(issueDispatched||issueRecoveryPending||busy){invoiceType.value='POSITIVE';return;}
+    const rectifying=invoiceType.value==='RECTIFICATION';
+    form.hidden=rectifying;
+    document.getElementById('manual-positive-steps').hidden=rectifying;
+    document.getElementById('manual-rectification-entry').hidden=!rectifying;
+    alertMessage('');
+  });
+  originalCriterion.addEventListener('change',()=>{
+    const fieldLabel=document.getElementById('manual-original-search-label');
+    fieldLabel.firstChild.textContent=originalCriterion.selectedOptions[0].textContent+' ';
+    document.getElementById('manual-original-term').value='';
+  });
+  document.getElementById('manual-original-invoice-search').addEventListener('submit',e=>{
+    e.preventDefault();
+    if(issueDispatched||issueRecoveryPending||!['factNum','dni','factRel'].includes(originalCriterion.value))return;
+    const term=document.getElementById('manual-original-term').value.trim();
+    if(!term||term.length>80)return;
+    // Canonical UC007 hash route, not a legacy writer or fiscal issue.
+    window.location.href='/alumnes/factura/#/'+originalCriterion.value+'/'+encodeURIComponent(term);
+  });
+  recoverCurrent.addEventListener('click',restoreCurrentManualInvoice);
   async function restoreCurrentManualInvoice() {
     if(restoringCommand)return;
     restoringCommand=true;
+    issueRecoveryPending=true;invoiceType.disabled=true;
+    recoverCurrent.disabled=true;
     try {
       const current=await callApi('CURRENT_ISSUE',{});
-      if(current.status!=='CURRENT_ISSUE')return;
+      if(current.status==='NONE') {
+        issueRecoveryPending=false;recoverCurrent.hidden=true;
+        invoiceType.disabled=issueDispatched;
+        return;
+      }
+      if(current.status!=='CURRENT_ISSUE')throw new Error('Estat de recuperació desconegut.');
       if(typeof current.command_id!=='string'
-          || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(current.command_id))return;
+          || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(current.command_id))throw new Error('Comanda de recuperació invàlida.');
+      issueRecoveryPending=false;recoverCurrent.hidden=true;
       issueCommand=current.command_id;
       issueDispatched=true;
       reconcileButton.hidden=false;
@@ -903,8 +975,9 @@
       if(r.status==='ISSUED')showIssued(r);
       else alertMessage('Hi ha una emissió prèvia de resultat incert. Concilia-la abans de començar una altra.');
     } catch(error) {
-      if(issueDispatched)alertMessage('No s’ha pogut recuperar l’emissió anterior: '+error.message);
-    } finally { restoringCommand=false; }
+      if(!issueDispatched){issueRecoveryPending=true;recoverCurrent.hidden=false;}
+      alertMessage('No s’ha pogut comprovar l’operació anterior: '+error.message);
+    } finally { restoringCommand=false;recoverCurrent.disabled=false; }
   }
   document.getElementById('manual-search-btn').addEventListener('click', searchEntity);
   document.getElementById('manual-search-term').addEventListener('keydown',e=>{

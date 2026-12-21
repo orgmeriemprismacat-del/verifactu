@@ -93,6 +93,7 @@ final class ManualWorkspaceIndependentIssueService
                     'command_id'=>$commandId,
                     'fiscal_status'=>$existing['ESTAT_AEAT']??null,
                     'document_status'=>$this->pdfStatus($sif,$existing['UUID_FACTURA']),
+                    'pdf_document_id'=>$this->readyPdfDocumentId($sif,$existing['UUID_FACTURA']),
                     'resguard_status'=>$this->resguardStatus($sif,$commandId,$existing['UUID_FACTURA']),
                     'primary_mail'=>$this->primaryMailStatus($sif,$commandId,$existing['UUID_FACTURA']),
                     'receipt_mode'=>(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1?'NONE':'BANK_DECLARED',
@@ -265,6 +266,7 @@ final class ManualWorkspaceIndependentIssueService
             'aeat_status'=>$result['aeat_status']??'PENDING',
             'document_status'=>$result['document_status']??'PENDING',
             'pdf_status'=>$result['pdf_status']??'PENDING',
+            'pdf_document_id'=>$this->readyPdfDocumentId($sif,$result['uuid_factura']),
             'resguard_status'=>$this->resguardStatus($sif,$commandId,$result['uuid_factura']),
             'primary_mail'=>$this->primaryMailStatus($sif,$commandId,$result['uuid_factura']),
             'receipt_mode'=>'BANK_DECLARED',
@@ -332,6 +334,7 @@ final class ManualWorkspaceIndependentIssueService
             'aeat_status'=>$result['aeat_status']??'PENDING',
             'document_status'=>$result['document_status']??'PENDING',
             'pdf_status'=>$result['pdf_status']??'PENDING',
+            'pdf_document_id'=>$this->readyPdfDocumentId($sif,$result['uuid_factura']),
             'resguard_status'=>$this->resguardStatus($sif,$commandId,$result['uuid_factura']),
             'primary_mail'=>$this->primaryMailStatus($sif,$commandId,$result['uuid_factura']),
             'receipt_mode'=>'NONE',
@@ -743,6 +746,19 @@ final class ManualWorkspaceIndependentIssueService
             throw SifException::conflict('Resguard belongs to another invoice');
         }
         return (string)$row['STATUS'];
+    }
+
+    /** Metadata only. The existing UC080 endpoint independently checks ACL,
+     * PDF custody, immutable hash and audit before any document bytes leave SIF. */
+    private function readyPdfDocumentId(PDO $db,string $invoice):?int
+    {
+        $stmt=$db->prepare("SELECT ID,ESTAT FROM factura_documents WHERE UUID_FACTURA=? "
+            . "AND TIPUS='PDF' ORDER BY ID DESC LIMIT 1");
+        if (!$stmt->execute([$invoice])) throw SifException::unavailable('Manual PDF metadata unavailable');
+        $row=$stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($row) || !in_array($row['ESTAT']??null,['READY','ARCHIVED'],true)) return null;
+        $id=(string)($row['ID']??'');
+        return preg_match('/^[1-9][0-9]{0,9}$/D',$id)===1 && (int)$id<=2147483647?(int)$id:null;
     }
 
     private function pdfStatus(PDO $db,string $invoice):?string

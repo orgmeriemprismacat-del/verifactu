@@ -36,3 +36,10 @@ Ordenar el treball sobre el main reconciliat: editor de línies/DETALL i descomp
 - S'ha corregit la prevalidació UC049 del camí antic, que exigia autocommit. El camí antic només queda disponible per recuperar operacions amb elecció diferida, amb bloqueig de doble destinació.
 - S'elimina la casella bancària separada; la confirmació final continua acreditant explícitament la comprovació humana del cobrament declarat i no es presenta com a verificació del banc. No s'activen flags existents. No es canvien les polítiques de data d'operació ni classificació fiscal sense una font autoritativa alternativa.
 - Regressió estàtica Node i comprovació sintàctica JS PASS. Proves PHP de destinació, fingerprints i validació preparades però no executades (PHP CLI/MySQL no disponibles).
+
+## Increment posterior: resultat, recuperació i entrada de rectificativa
+
+- Resultat emès: acció Veure factura (enllaç canònic UC007), Descarregar PDF (UC080 autenticat, només identificador de document PDF READY/ARCHIVED, sense exposar camins privats), Consultar factures. UC080 conserva la pròpia ACL, la integritat i auditoria documental i els seus flags; un estat READY no concedeix descàrrega per si sol.
+- La consulta inicial CURRENT_ISSUE és ara fail-closed: un error no permet continuar fins que es torni a comprovar. Una comanda enviada manté el bloqueig i es consulta per la seva referència original. No es resol encara la recuperació entre sessions/dispositius de totes les modalitats.
+- S'afegeix la tria inicial positiva/rectificativa. La rectificativa canvia la cerca a número de factura, DNI/NIF o factura relacionada i obre la consulta canònica UC007/UC005 amb els permisos vigents. És una entrada al circuit existent, no la implementació de l'emissor rectificatiu dins del nou assistent. No es canvien flags ni s'activen escriptors.
+- Proves estàtiques Node i sintaxi JS PASS. Pendent validació PHP, MySQL i navegació real DEV. Pendent especialment la cerca positiva d'inscripcions amb criteris de persona/escola/IDPAG/telèfon, fonts de preus i packs/grups, registre TPV, assignació a pagaments existents/parcials i rectificació integrada.

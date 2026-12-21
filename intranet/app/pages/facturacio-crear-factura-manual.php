@@ -36,7 +36,36 @@ try {
     <p>Cerca el destinatari fiscal, introdueix els conceptes i revisa la proposta abans d'emetre.</p>
   </div>
   <p class="manual-alert" role="status"><strong>Preparació DEV:</strong> l'emissió fiscal i el correu continuen protegits fins a completar la validació SIF. L'alta i edició d'entitats requereix el seu permís, la migració i l'escriptor dedicat.</p>
-  <nav class="manual-steps" aria-label="Passos de la factura">
+  <div class="manual-subsection" id="manual-invoice-type-panel">
+    <label>Tipus de factura
+      <select id="manual-invoice-type" disabled>
+        <option value="POSITIVE">Factura positiva</option>
+        <option value="RECTIFICATION">Factura rectificativa</option>
+      </select>
+    </label>
+    <button type="button" class="manual-button manual-outline" id="manual-recover-current" hidden>Recuperar l’operació anterior</button>
+  </div>
+  <section class="manual-panel" id="manual-rectification-entry" hidden>
+    <h3>Cercar la factura original</h3>
+    <p>Selecciona la factura que cal rectificar. Consulta de factures aplicarà el permís i les comprovacions del circuit de rectificació existent.</p>
+    <form id="manual-original-invoice-search">
+      <div class="manual-grid">
+        <label>Cercar per
+          <select id="manual-original-criterion">
+            <option value="factNum">Número de factura</option>
+            <option value="dni">DNI / NIF</option>
+            <option value="factRel">Factura relacionada</option>
+          </select>
+        </label>
+        <label id="manual-original-search-label">Número de factura
+          <input id="manual-original-term" type="search" maxlength="80" required>
+        </label>
+      </div>
+      <button type="submit" class="manual-button">Consultar factura original</button>
+    </form>
+    <p class="manual-note">Accés al circuit UC-005 existent. En mode transitori la rectificació integrada en aquest assistent encara està pendent; no es generarà una nova factura positiva.</p>
+  </section>
+  <nav class="manual-steps" id="manual-positive-steps" aria-label="Passos de la factura">
     <span data-step-label="1" aria-current="step">1 · Destinatari</span>
     <span data-step-label="2">2 · Conceptes i cobrament</span>
     <span data-step-label="3">3 · Revisió</span>
@@ -184,6 +213,12 @@ try {
         <h4>Factura emesa pel SIF</h4>
         <p id="manual-issued-number"></p>
         <p id="manual-issued-identity"></p>
+        <div class="manual-inline" id="manual-issued-actions">
+          <a id="manual-view-issued" class="manual-button manual-outline" hidden>Veure factura</a>
+          <button type="button" id="manual-download-pdf" class="manual-button manual-outline" disabled>Descarregar PDF</button>
+          <a href="/alumnes/factura/" class="manual-button manual-outline">Consultar factures</a>
+        </div>
+        <p id="manual-document-result" class="manual-note" role="status"></p>
         <p id="manual-economic-status" class="manual-note"></p>
         <p id="manual-primary-mail-status" class="manual-note" hidden></p>
         <p>Consulta la factura i el PDF immutable a «Consulta de factures». El PDF, l’AEAT i el correu tenen estats independents que actualitzen els workers corresponents.</p>
