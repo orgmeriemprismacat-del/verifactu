@@ -86,3 +86,30 @@ La responsable ha autoritzat expressament publicar els tres fitxers complets exc
 - Suite Node local sincronitzada: **17/17 PASS**, sintaxi JS correcta; verificació exacta de l'antic i nou blob i del delta.
 - Ampliada la prova PHP amb PDO guionitzat: frontera real d'admissió `withCheckoutProof` amb propietari sentinella (cap ordre bancària), invalidació per IDPAG/producte/expiració/versió/lock/import canviat, substitució del destinatari, reemissió, revocació del contacte i revocació amb deute zero. **Preparada, no executada**, PHP CLI no disponible.
 - El bloqueig documental/de manifest de la secció anterior queda resolt amb aquest commit, no el QA real. Continuen pendents PHP, MySQL (dues connexions), HTTP/ACL/sessió, SMTP i Redsys sandbox; no es declara desplegament ni evidència bancària. TALLER continua ajornat. No merge ni activació de flags ni GitHub Actions.
+
+## Revisió prèvia a la fusió del 21/12/2026 — decisió expressa
+
+La responsable sol·licita fer les proves disponibles i integrar #2214 a main perquè no hi ha accés a l'entorn real. [DEC-PAY-INTEGRACIO-2214-2026-12-21-02](../../../00-control/01-governanca/DEC-PAY-INTEGRACIO-2214-2026-12-21-02.md) **supera només** el NO-GO de fusió de codi, no el de desplegament. Base `5947e1eefaf71a53376e10cd320c5315a4c1feaf`, head de codi comprovat `87cae8b1a90cb0660a6d32b525699ec8ab9042cb`, ahead 4 / behind 0, GitHub mergeable. Manifest verificat `034839d4d6957814ea09de67919c1ce94b5e3507`.
+
+**Execució local, Node v24.24.0, sense DB ni xarxa de pagament:**
+- `node --test sif/tests/pay-otp-invitation-corrective-no-db.cjs intranet/tests/grouped-payment-invitation-admin-no-db.cjs`: 17/17 PASS.
+- `node --check intranet/public/js/sif-payment-link-admin.js`: PASS.
+- `node sif/tests/pay-course-return-private-mirror-no-db.cjs`: 20 comprovacions, 5 miralls PASS.
+- `node sif/tests/run-pay-group-confirmation-mirror-no-db.cjs`: 19/19 PASS.
+- `node sif/tests/run-pay-support-contact-and-session-no-db.cjs`: PASS, cinc pàgines, sessió i contacte.
+- `node intranet/tests/consulta-alumne-pay-invitation.test.cjs`: PASS, contracte de lectura i comportament simulat.
+
+**Regressions preexistents (NO PASS; no es modifiquen proves ni codi heretat aliè):**
+
+| Suite existent | Fallada original | Contrast amb main |
+|---|---|---|
+| `run-pay-group-page-mirror-no-db.cjs` | Mirall shell/JS GRUP, headers i suport | Mateixes quatre assercions amb overlay de les versions main exactes |
+| `uc118_group_payment_continuation_contract_test.cjs` | Contracte lectura/cookie acadèmica | Mateixa asserció, fitxer AJAX original intacte |
+| `uc1764_grouped_payment_otp_no_db.cjs` | Mirall shell/JS i text gate DEV | Mateixes tres assercions |
+| `uc1764_otp_request_ui_contract_no_db.cjs` | Mirall JS/pàgina CURS | Mateixa asserció |
+| `pay_browser_privacy_contract_test.cjs` | Comptador rutes 30 vs 29 | El test, el mapa de rutes i dependències de resolució són idèntics a main |
+| `pay_privacy_course_cutover_contract_test.cjs` | Recurs local pay-browser-privacy.js | El test, el fitxer de checkout i dependències de resolució són idèntics a main |
+
+En les quatre primeres suites s'han executat còpies diagnòstiques temporals que enumeren totes les assercions fallides, amb overlay de les set dependències modificades substituïdes pels blobs de main verificats. Les assercions originals no es canvien ni es declaren PASS. La resta de fitxers llegits són els mateixos de main. No s'han detectat noves fallades de contracte comparant aquests casos. `run-uc015-checkout-gates.cjs` no s'ha pogut completar: requereix checkout complet i inspectors PHP; l'execució s'atura al preflight del builder absent.
+
+**Límits:** no hi ha PHP CLI/MySQL local ni accés a HTTP/SMTP/Redsys en entorn real. Proves de backend preparades, no executades; no acredita absència de cobrament duplicat real. Fusió autoritzada sota els gates vigents; no desplegament, migracions reals, canvis de flags ni Actions. TALLER ajornat.

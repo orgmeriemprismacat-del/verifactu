@@ -11,3 +11,5 @@
 **Motiu i alternatives:** ajornar TALLER evita alterar un circuit propi fora de l'abast confirmat; conservar-lo com a migració parcial o activar PRE/PROD es descarta. La consulta explícita després d'una resposta incerta substitueix els reintents a cegues. No es cancel·len ordres bancàries ja iniciades, que continuen sota conciliació existent.
 
 **Traçabilitat:** [PR #2214](https://github.com/orgmeriemprismacat-del/verifactu/pull/2214), [auditoria i proves](../../documentacio/05-proves-i-evidencies/PAY/2026-12-20-pay-otp-invitacions-auditoria.md), AL-020 i FAC-021 de l'inventari. Sense merge, activació de flags, desplegament ni migracions reals. Actions ignorades.
+
+**Actualització 21/12:** el criteri de no fusió queda **SUPERAT PARCIALMENT** per [DEC-PAY-INTEGRACIO-2214-2026-12-21-02](DEC-PAY-INTEGRACIO-2214-2026-12-21-02.md), només pel merge de codi després de proves disponibles. QA real, activació i desplegament continuen separats i no autoritzats.

@@ -1,3 +1,9 @@
+## 2026-12-21 · DEC-PAY-INTEGRACIO-2214-2026-12-21-02 — Integració de la PR #2214 amb QA real pendent
+
+**ACORDADA expressament per Meriem:** executar les proves disponibles i integrar la correcció a main tot i no disposar de l'entorn real. **SUPERADA PARCIALMENT** DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01 només pel criteri de fusió; TALLER ajornat, mode transitori, sense gestor ni motor compartit. 17/17 Node, quatre suites addicionals PASS, sis suites amb fallades preexistents a main, gate PACK complet NV; PHP/MySQL/HTTP/SMTP/Redsys NV. No desplegar ni activar flags. [Decisió](DEC-PAY-INTEGRACIO-2214-2026-12-21-02.md).
+
+---
+
 ## 2026-12-21 · DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01 — Ajornament TALLER en la migració PAY/OTP
 
 **ACORDADA expressament per Meriem:** TALLER queda ajornat; acabar la resta en mode transitori. **SUPERADA PARCIALMENT** DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 pel nou circuit TALLER. Candidata #2214: pantalla FAC-021 agrupada amb ACL/CSRF/HMAC/CAS i expiració immutable; sense canvis de pagador, motor econòmic ni activació. [Decisió](DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01.md).
