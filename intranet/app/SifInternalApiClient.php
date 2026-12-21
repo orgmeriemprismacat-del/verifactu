@@ -655,6 +655,26 @@ class SifInternalApiClient
             'contact_fingerprint'=>$reply['contact_fingerprint']];
     }
 
+    /** Original commercial pricing only, through the FULL SIF read boundary. */
+    public function readManualInvoiceOriginalPricing(string $actorId,array $roles,int $anchor):array
+    {
+        $url=parse_url($this->studentEconomicsUrl);
+        if($anchor<1||$anchor>2147483647||getenv('SIF_ENV')!=='development'
+            ||!is_array($url)||($url['scheme']??'')!=='https'||($url['host']??'')!=='pay-dev.prisma.cat'
+            ||($url['path']??'')!=='/api/students/economics.php'
+            ||$this->studentEconomicsSignedPath!=='/api/students/economics.php'
+            ||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])
+            ||(isset($url['port'])&&$url['port']!==443))
+            throw new RuntimeException('SIF original commercial pricing unavailable',503);
+        $reply=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,$actorId,$roles,
+            ['action'=>'manual_invoice_original_pricing','id_insc'=>$anchor]);
+        if(($reply['_http_status']??null)!==200||($reply['ok']??null)!==true
+            ||($reply['coverage']??null)!=='MANUAL_INVOICE_ORIGINAL_PRICING'||($reply['id_insc']??null)!==$anchor
+            ||($reply['can_issue_invoice']??null)!==false||($reply['can_register_payment']??null)!==false)
+            throw new RuntimeException('Original price evidence unavailable',503);
+        return $reply;
+    }
+
     /** #2030: selected WEB enrollment and gift IDs only; never send a gift code. */
     public function readGiftRedemptionEvidence(string $actorId, array $roles, int $idInsc, ?int $giftId): string
     {

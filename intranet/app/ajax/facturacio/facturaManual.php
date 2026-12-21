@@ -144,6 +144,15 @@ try {
                         $actor,(array)$identity['roles'],$criteria,100
                     )
                 );
+                require_once $root.'/app/ManualInvoiceOriginalPricingProjection.php';
+                try {
+                    $original=(new SifInternalApiClient())->readManualInvoiceOriginalPricing(
+                        $actor,(array)$identity['roles'],$scope['root_id']
+                    );
+                } catch (RuntimeException $error) {
+                    $original=['state'=>'REVIEW'];
+                }
+                $scope=ManualInvoiceOriginalPricingProjection::apply($scope,$original);
                 // Recheck the selection after external fiscal reads. This is
                 // still a read projection, not a transactional fiscal snapshot.
                 $reader->select($selection);

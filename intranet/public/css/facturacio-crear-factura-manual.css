@@ -158,3 +158,8 @@
 .manual-enrollment-member p { margin:4px 0; }
 .manual-enrollment-member a { display:inline-block;color:#186293;margin-top:8px; }
 @media(max-width:700px){.manual-enrollment-search{grid-template-columns:1fr}.manual-enrollment-head{flex-wrap:wrap}.manual-enrollment-totals{gap:4px}}
+
+.manual-enrollment-original-prices{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;margin:.5rem 0;font-size:.92rem}
+.manual-enrollment-original-lines{border:1px solid #d5d9de;border-radius:.35rem;overflow:hidden}
+.manual-original-line{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:.65rem .8rem;border-bottom:1px solid #e0e3e7}
+.manual-original-line:last-child{border-bottom:0}.manual-original-line strong{white-space:nowrap}.manual-original-total{margin-top:.25rem;background:#f4f5f6}

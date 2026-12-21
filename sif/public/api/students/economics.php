@@ -167,6 +167,35 @@ try {
         return;
     }
 
+    // Manual invoice: original commercial evidence, never authority to
+    // register a payment, assign funds or create a fiscal document.
+    if (($payload['action'] ?? null) === 'manual_invoice_original_pricing') {
+        if (($config['env'] ?? null) !== 'development') {
+            throw SifException::forbidden('Manual invoice pricing read is DEV only');
+        }
+        $queryConfig=$config['student_economics']??[];
+        (new InternalStudentEconomicScopeResolver(
+            (array)($queryConfig['full_read_roles']??[]),
+            (array)($queryConfig['minimal_read_roles']??[])
+        ))->resolveFull($actor);
+        if(count($payload)!==2||!is_int($payload['id_insc']??null)
+            ||$payload['id_insc']<1||$payload['id_insc']>2147483647)
+            throw SifException::validation('Invalid original price anchor');
+        try {
+            $result=(new \Prisma\Sif\Repository\ManualInvoiceOriginalPricingReader())->read(
+                ConnectionFactory::makeLegacy($config),$sifDb,$payload['id_insc']
+            );
+        } catch (\Throwable $error) {
+            // Expected for historical purchases without frozen source or
+            // transport/schema failures. Never expose raw data or recalculate.
+            error_log('SIF_MANUAL_ORIGINAL_PRICING_READ_REVIEW class='.get_class($error));
+            $result=['state'=>'REVIEW','members'=>[],'can_issue_invoice'=>false,'can_register_payment'=>false];
+        }
+        JsonResponse::send(['ok'=>true,'coverage'=>'MANUAL_INVOICE_ORIGINAL_PRICING',
+            'id_insc'=>$payload['id_insc']]+$result);
+        return;
+    }
+
     if (($payload['action'] ?? null) === 'gift_redemption_evidence') {
         if (($config['env'] ?? null) !== 'development') {
             throw SifException::forbidden('Gift redemption evidence is DEV only');

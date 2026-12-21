@@ -1031,7 +1031,13 @@
       const card=node('div',null,'manual-enrollment-member');
       card.append(node('h5',item.title),node('p',item.student+' · '+item.edition),
         node('p','Dates: '+(item.start||'—')+' – '+(item.end||'—')),projectedTotals(item));
-      card.append(node('p','Preu original i descompte: pendents de contrastar amb les condicions econòmiques originals.','manual-note'));
+      if(typeof item.original_price==='string'&&typeof item.discount==='string'){
+        const original=node('div',null,'manual-enrollment-original-prices');
+        original.append(node('span','Preu original: '+item.original_price+' €'),node('span','Descompte: '+item.discount+' €'));
+        card.append(original);
+        for(const part of item.discount_components||[])card.append(node('p',part.label+' · '+part.amount+' €','manual-note'));
+      }else card.append(node('p','Preu original i descompte: no es disposa de les condicions originals acreditades.','manual-note'));
+
       if(typeof item.dni==='string'&&/^[a-z0-9. /-]{1,32}$/i.test(item.dni)){
         const link=node('a','Consulta informació de l’alumne');
         link.href='/alumnes/mostrar-alumne/#/'+encodeURIComponent(item.dni);
@@ -1040,6 +1046,22 @@
       items.append(card);
     });
     enrollmentDetail.append(items);
+    const price=scope.original_pricing;
+    if(price?.state==='VERIFIED_ORIGINAL_PRICE'&&Array.isArray(price.lines)){
+      const concepts=node('section',null,'manual-subsection');
+      concepts.append(node('h4','Conceptes de la compra original'));
+      const table=node('div',null,'manual-enrollment-original-lines');
+      table.setAttribute('role','list');
+      price.lines.forEach((line,i)=>{
+        const row=node('div',null,'manual-original-line');row.setAttribute('role','listitem');
+        row.append(node('div','Línia '+(i+1)+' · '+line.concept),node('strong',line.amount+' €'));
+        table.append(row);
+      });
+      const total=node('div',null,'manual-original-line manual-original-total');
+      total.append(node('strong','Total net de la compra'),node('strong',price.net+' €'));
+      concepts.append(table,total,node('p','Composició comercial original, no import d’emissió. Si existeix un cobrament o factura anterior, cal determinar la cobertura abans de facturar una nova fracció.','manual-note'));
+      enrollmentDetail.append(concepts);
+    }
     enrollmentDetail.append(node('p','L’emissió vinculada i l’assignació del cobrament continuen protegides fins que estiguin connectades a la font econòmica i fiscal autoritativa.','manual-note'));
   }
   async function selectEnrollment(key,chosen){
