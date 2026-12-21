@@ -306,15 +306,29 @@ final class RedsysCoursePaymentIntentService
             $this->dsOrder($requestedDsOrder);
         }
 
-        // Special discount/USOC handlers are not authorized to collect a
-        // UC-004 invoice through their separate fiscal workflows.
-        if (in_array((int) ($inscription['TIPUS_DESC'] ?? 0), [1, 4], true)
-            && $this->beforePaymentCoverage->findClaims($sifDb, [[
+        // Special fiscal handlers may not collect a preissued UC004 invoice.
+        // Narrow exception: UC071 independently proves the exact transferred
+        // funds on an existing destination F1 for a currently approved AP
+        // enrollment. Use the already-existing invoice collection route,
+        // never the AP new-invoice path. USOC and ordinary AP remain unchanged.
+        $studentChangeInvoice = null;
+        $discountType = (int) ($inscription['TIPUS_DESC'] ?? 0);
+        if (in_array($discountType, [1, 4], true)) {
+            $specialClaims = $this->beforePaymentCoverage->findClaims($sifDb, [[
                 'source_type' => 'INSCRIPCIO',
                 'source_id' => (int) $inscription['ID'],
                 'relation_type' => 'ORIGIN',
-            ]]) !== []) {
-            throw SifException::conflict('Special course checkout with pre-issued invoice requires reconciliation');
+            ]]);
+            if ($specialClaims !== []) {
+                if ($discountType !== 1 || (int) ($inscription['VALID_DESC'] ?? 0) !== 1
+                    || !TransitionalCourseChangeCollectionEvidence::enabled()) {
+                    throw SifException::conflict('Special course checkout with pre-issued invoice requires reconciliation');
+                }
+                $studentChangeInvoice = TransitionalCourseChangeCollectionEvidence::preissuedStudentClaim(
+                    TransitionalCourseChangeCollectionEvidence::forCollection($sifDb,(int)$inscription['ID'],$idpag),
+                    $specialClaims,(int)$inscription['ID'],$idpag,$paidCents,$totalCents
+                );
+            }
         }
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 4) {
@@ -338,7 +352,7 @@ final class RedsysCoursePaymentIntentService
             $context['discount'] = $usocPolicy->affiliateDiscount($context);
         }
 
-        if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 1) {
+        if ($discountType === 1 && $studentChangeInvoice === null) {
             if ($this->prismaStudentCheckout === null || $this->prismaStudentPrices === null) {
                 throw SifException::conflict('Alumne PrisMa checkout staging is not configured.');
             }
@@ -465,6 +479,34 @@ final class RedsysCoursePaymentIntentService
                 throw SifException::conflict('Course installment exceeds the reconciled SIF pending balance.');
             }
 
+            if ($studentChangeInvoice !== null) {
+                // Recheck the exact UC071 evidence and claim under the
+                // original FLOW/checkout mutex before the fiscal planner.
+                $currentContext = $this->legacySnapshots->loadCourseContextByIdpag($legacyDb,$idpag);
+                $currentInscription = $currentContext['inscription'];
+                if ((int)($currentInscription['ID']??0)!==(int)$inscription['ID']
+                    ||(int)($currentInscription['IDPAG']??0)!==$idpag
+                    ||(int)($currentInscription['TIPUS_DESC']??-1)!==1
+                    ||(int)($currentInscription['VALID_DESC']??0)!==1
+                    ||!in_array((string)($currentInscription['INSC CURS']??''),['0','1'],true)
+                    ||$this->cents($currentInscription['A_PAGAR']??null,'A_PAGAR')!==$totalCents
+                    ||$this->cents($currentInscription['PAGAMENT']??null,'PAGAMENT')!==$paidCents) {
+                    throw SifException::conflict('UC071 Alumne PrisMa enrollment changed before collection');
+                }
+                $currentClaims = $this->beforePaymentCoverage->findClaims($sifDb, [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => (int) $inscription['ID'],
+                    'relation_type' => 'ORIGIN',
+                ]], true);
+                $currentInvoice = TransitionalCourseChangeCollectionEvidence::preissuedStudentClaim(
+                    TransitionalCourseChangeCollectionEvidence::locked($sifDb,(int)$inscription['ID'],$idpag),
+                    $currentClaims,(int)$inscription['ID'],$idpag,(int)$balance['paid_cents'],$totalCents
+                );
+                if ($currentInvoice !== $studentChangeInvoice) {
+                    throw SifException::conflict('UC071 Alumne PrisMa invoice changed before collection');
+                }
+            }
+
             // UC-004 coverage is not permission to emit another F1. Verify
             // the invoice and original recipient BEFORE redirecting to Redsys.
             $priorInvoiceUuid = (new CourseBeforePaymentCollectionGuard())->resolve(
@@ -476,6 +518,10 @@ final class RedsysCoursePaymentIntentService
                 is_array($context['confirmed_billing'] ?? null) ? $context['confirmed_billing'] : [],
                 $idpag
             );
+
+            if ($studentChangeInvoice !== null && $priorInvoiceUuid !== $studentChangeInvoice) {
+                throw SifException::conflict('UC071 Alumne PrisMa cannot issue a replacement invoice during collection');
+            }
 
             // DEC-UC014: for ONE course enrollment, an existing F1 is not
             // permission to change the legal recipient on a later fraction.

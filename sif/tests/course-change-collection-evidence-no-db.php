@@ -48,6 +48,17 @@ $reject=static function(callable $fn)use($check):void{try{$fn();}catch(DomainExc
 $result=Evidence::validate(12,102,$e,$phases,$seal,$batch,$journal,$rows);
 $check($result['already_paid_cents']===8000&&$result['invoice_uuid']===$target&&$result['movement_uuids']===[$movement]);
 $check(Evidence::validate(12,null,$e,$phases,$seal,$batch,$journal,$rows)===$result);
+$studentClaims=[['UUID_FACTURA'=>$target]];
+$check(Evidence::preissuedStudentClaim($result,$studentClaims,12,102,8000,10000)===$target);
+$check(Evidence::preissuedStudentClaim($result,$studentClaims,12,102,9000,10000)===$target);
+foreach ([null,array_replace($result,['invoice_uuid'=>$source]),array_replace($result,['destination'=>13]),
+    array_replace($result,['idpag'=>101]),array_replace($result,['already_paid_cents'=>0])] as $badProof)
+    $reject(fn()=>Evidence::preissuedStudentClaim($badProof,$studentClaims,12,102,8000,10000));
+foreach ([[],[['UUID_FACTURA'=>$source]],[$studentClaims[0],$studentClaims[0]]] as $badClaims)
+    $reject(fn()=>Evidence::preissuedStudentClaim($result,$badClaims,12,102,8000,10000));
+$reject(fn()=>Evidence::preissuedStudentClaim($result,$studentClaims,12,102,7999,10000));
+$reject(fn()=>Evidence::preissuedStudentClaim($result,$studentClaims,12,102,10000,10000));
+
 $withCharge=$rows+[];$withCharge[]=['UUID_MOVEMENT'=>$charge,'MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION',
     'ID_INSC_ORIGEN'=>null,'ID_INSC_DESTI'=>12,'IMPORT'=>'20.00','SOURCE_UUID_FACTURA'=>null,'DESTINATION_UUID_FACTURA'=>null];
 $check(Evidence::validate(12,102,$e,$phases,$seal,$batch,$journal,$withCharge)===$result);
@@ -103,6 +114,9 @@ $feeEvent['DECISION_JSON']=json_encode($decision,JSON_THROW_ON_ERROR);
 $feeProof=Evidence::validate(12,102,$feeEvent,$phases,$seal,$batch,$journal,$rows);
 $check($feeProof['already_paid_cents']===8000&&$feeProof['fee_collection']===['price'=>10000,
     'fee'=>1500,'total'=>11500,'fee_line_id'=>22]);
+
+$check(Evidence::preissuedStudentClaim($feeProof,$studentClaims,12,102,8000,11500)===$target);
+$reject(fn()=>Evidence::preissuedStudentClaim($feeProof,$studentClaims,12,102,8000,10000));
 $feeProof['fee_collection']['course_line_id']=21;
 $feeProof['fee_collection']['direct_by_payment']=[];
 $feeLines=[

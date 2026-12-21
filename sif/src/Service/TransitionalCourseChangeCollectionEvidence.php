@@ -121,6 +121,26 @@ final class TransitionalCourseChangeCollectionEvidence
         }
     }
 
+    /** Only an already committed UC071 transfer to exactly one claimed
+     * destination F1 may use ordinary invoice collection for an approved AP
+     * discount. This does not grant AP status, change the recipient, create
+     * a fiscal scope, or permit a second F1. The real UC004 and billing
+     * guards must still validate the invoice total, lines and allocations.
+     */
+    public static function preissuedStudentClaim(?array $proof,array $claims,int $destination,
+        int $idpag,int $paid,int $contract):string
+    {
+        $uuid=count($claims)===1?($claims[0]['UUID_FACTURA']??null):null;
+        $transferred=$proof['already_paid_cents']??null;
+        if ($proof===null||!self::uuid($uuid)
+            ||($proof['destination']??null)!==$destination||($proof['idpag']??null)!==$idpag
+            ||($proof['invoice_uuid']??null)!==$uuid
+            ||!is_int($transferred)||$transferred<=0||$paid<$transferred||$paid>=$contract
+            ||(isset($proof['fee_collection'])&&($proof['fee_collection']['total']??null)!==$contract))
+            throw new \DomainException('REVIEW: Alumne PrisMa invoice collection lacks exact UC071 scope');
+        return $uuid;
+    }
+
     /** Before redirecting to Redsys, mirror the atomic UC023 historical
      * coverage requirement for a new fraction. Only the precisely proven,
      * already-issued receipt invoice can supplement the append-only ledger.
