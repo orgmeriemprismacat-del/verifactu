@@ -105,6 +105,13 @@ final class CourseCancellationPendingDecision
             throw new \DomainException('CUR010 edition differs');
         $handoff=$readHandoff($this->db,$web,$eventId,$edition,$enrollment);
         if (!is_array($handoff)) throw new \DomainException('CUR010 handoff unavailable');
+        // An approval/provider response is not authority for the frozen roster.
+        // Match it against the durable edition event before touching FAC044.
+        $root=(new \Prisma\Sif\Repository\EditionCancellationManifestRepository())
+            ->child($this->db,$eventId,$edition,$enrollment,$actor);
+        foreach (['manifest','child_key','baixa_request'] as $field)
+            if (($handoff[$field]??null)!==$root[$field])
+                throw new \DomainException('CUR010 handoff differs from persisted root');
         $request=self::childRequest($handoff,$eventId,$edition,$enrollment,$actor);
         $case=(new \Prisma\Sif\Repository\EnrollmentCancellationCaseRepository(new \Prisma\Sif\Domain\UuidGenerator()))
             ->findByRequestId($this->db,$request,true);

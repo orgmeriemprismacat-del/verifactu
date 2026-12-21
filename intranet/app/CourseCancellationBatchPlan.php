@@ -40,6 +40,21 @@ final class CourseCancellationBatchPlan
         return $manifest+['digest'=>self::digest($manifest)];
     }
 
+    /** Builder for the canonical SIF root allocation. Read the original
+     * source once under the owner's continuous edition fence, before effects.
+     * The repository will compare the optional confirmed fingerprint.
+     */
+    public static function freezeConfirmed(array $command,string $request,string $eventUuid,array $source):array
+    {
+        $preview=CourseCancellationPreview::build($source);
+        $manifest=self::freeze($request,$eventUuid,$command['actor'],$source);
+        $edition=$command['edition'];
+        if ($manifest['edition_id']!==$edition['any'].':'.$edition['mes'].':'.$edition['curs']
+            || $manifest['previous_state']!==$command['from'] || $command['to']!=='ANUL·LAT')
+            throw new DomainException('CUR010_OPERATION_SCOPE_REVIEW',409);
+        return ['manifest'=>$manifest,'fingerprint'=>$preview['fingerprint']];
+    }
+
     private static function digest(array $manifest):string {
         unset($manifest['digest']);
         return hash('sha256',json_encode($manifest,JSON_THROW_ON_ERROR));
