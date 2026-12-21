@@ -930,6 +930,16 @@
   const invoiceType=document.getElementById('manual-invoice-type');
   const recoverCurrent=document.getElementById('manual-recover-current');
   const originalCriterion=document.getElementById('manual-original-criterion');
+  const originalEntry=document.getElementById('manual-rectification-entry');
+  const originalResults=document.getElementById('manual-original-results');
+  const originalStatus=document.getElementById('manual-original-status');
+  const originalTerm=document.getElementById('manual-original-term');
+  const originalSearchButton=document.getElementById('manual-original-search-btn');
+  let originalGeneration=0;
+  function clearOriginalSearch(){
+    originalGeneration++;originalResults.replaceChildren();originalStatus.textContent='';originalSearchButton.disabled=false;
+  }
+
   const origin=document.getElementById('manual-origin');
   const linked=document.getElementById('manual-linked-enrollment');
   const enrollmentCriterion=document.getElementById('manual-enrollment-criterion');
@@ -955,7 +965,8 @@
     origin.disabled=issueRecoveryPending||issueDispatched||busy;
     form.hidden=!independent;
     document.getElementById('manual-positive-steps').hidden=!independent;
-    document.getElementById('manual-rectification-entry').hidden=!rectifying;
+    originalEntry.hidden=!rectifying;
+    if(!rectifying)clearOriginalSearch();
     linked.hidden=rectifying||independent;
     if(linked.hidden)clearEnrollmentSearch();
   }
@@ -1123,15 +1134,40 @@
   originalCriterion.addEventListener('change',()=>{
     const fieldLabel=document.getElementById('manual-original-search-label');
     fieldLabel.firstChild.textContent=originalCriterion.selectedOptions[0].textContent+' ';
-    document.getElementById('manual-original-term').value='';
+    originalTerm.value='';clearOriginalSearch();originalTerm.focus();
   });
-  document.getElementById('manual-original-invoice-search').addEventListener('submit',e=>{
+  originalTerm.addEventListener('input',clearOriginalSearch);
+  document.getElementById('manual-original-invoice-search').addEventListener('submit',async e=>{
     e.preventDefault();
-    if(issueDispatched||issueRecoveryPending||!['factNum','dni','factRel'].includes(originalCriterion.value))return;
-    const term=document.getElementById('manual-original-term').value.trim();
-    if(!term||term.length>80)return;
-    // Canonical UC007 hash route, not a legacy writer or fiscal issue.
-    window.location.href='/alumnes/factura/#/'+originalCriterion.value+'/'+encodeURIComponent(term);
+    if(originalEntry.hidden||issueDispatched||issueRecoveryPending||!['factNum','dni','factRel'].includes(originalCriterion.value))return;
+    const term=originalTerm.value.trim();clearOriginalSearch();
+    if(!term||term.length>80){originalStatus.textContent='Indica el criteri de cerca.';return;}
+    const generation=originalGeneration;
+    originalSearchButton.disabled=true;originalStatus.textContent='Cercant factures…';
+    try{
+      const data=await callApi('SEARCH_RECTIFICATION_ORIGINALS',{criterion:originalCriterion.value,term});
+      if(generation!==originalGeneration||originalEntry.hidden)return;
+      if(data.status!=='RECTIFICATION_ORIGINALS_READ_ONLY'||data.execution_owner!=='UC005'||!Array.isArray(data.items))
+        throw new Error('No s’ha pogut comprovar la cerca.');
+      originalStatus.textContent=data.items.length+' factures visibles.'+(data.has_more?' Acota la cerca per veure la resta.':'');
+      for(const inv of data.items){
+        if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(inv.uuid_factura)||inv.can_rectify!==false)continue;
+        const card=node('article',null,'manual-enrollment-card');
+        const head=node('div',null,'manual-enrollment-head');
+        const info=node('div');
+        info.append(node('strong',inv.number+(inv.type?' · '+inv.type:'')),
+          node('p',[inv.date,inv.total===null?null:inv.total+' €',inv.invoice_status,inv.payment_status].filter(Boolean).join(' · ')));
+        const link=node('a','Obrir factura','manual-button manual-outline');
+        link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(inv.uuid_factura);
+        link.target='_blank';link.rel='noopener noreferrer';
+        head.append(info,link);card.append(head);
+        if(inv.rectified)card.append(node('p','Factura ja rectificada. Consulta la família fiscal abans de continuar.','manual-note'));
+        else if(inv.rectificative)card.append(node('p','Factura rectificativa. Consulta la relació amb l’original.','manual-note'));
+        else if(inv.before_payment)card.append(node('p','Emesa abans de cobrament.','manual-note'));
+        originalResults.append(card);
+      }
+    }catch(error){if(generation===originalGeneration&&!originalEntry.hidden)originalStatus.textContent=error.message;}
+    finally{if(generation===originalGeneration)originalSearchButton.disabled=false;}
   });
   recoverCurrent.addEventListener('click',restoreCurrentManualInvoice);
   async function restoreCurrentManualInvoice() {

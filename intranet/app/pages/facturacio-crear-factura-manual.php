@@ -67,8 +67,10 @@ try {
           <input id="manual-original-term" type="search" maxlength="80" required>
         </label>
       </div>
-      <button type="submit" class="manual-button">Consultar factura original</button>
+      <button type="submit" class="manual-button" id="manual-original-search-btn">Cercar factura</button>
     </form>
+    <p id="manual-original-status" class="manual-note" role="status" aria-live="polite"></p>
+    <div id="manual-original-results" aria-label="Factures trobades"></div>
     <p class="manual-note">Accés al circuit UC-005 existent. En mode transitori la rectificació integrada en aquest assistent encara està pendent; no es generarà una nova factura positiva.</p>
   </section>
   <section class="manual-panel" id="manual-linked-enrollment" hidden>

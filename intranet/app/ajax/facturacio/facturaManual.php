@@ -82,6 +82,17 @@ try {
                     'can_create_duplicate'=>false];
             }
         }
+    } elseif ($action==='SEARCH_RECTIFICATION_ORIGINALS') {
+        if(array_keys($input)!==['action','criterion','term'])
+            throw new InvalidArgumentException('Cerca de factura original no vàlida',422);
+        require_once $root.'/app/ManualInvoiceRectificationSearch.php';
+        require_once $root.'/app/SifInternalApiClient.php';
+        $criteria=ManualInvoiceRectificationSearch::criteria($input['criterion'],$input['term']);
+        $result=(new SifInternalApiClient())->searchInvoices(
+            (string)$identity['actor_id'],(array)$identity['roles'],$criteria,50
+        );
+        $response=['ok'=>true,'status'=>'RECTIFICATION_ORIGINALS_READ_ONLY']
+            +ManualInvoiceRectificationSearch::project($result);
     } elseif ($action==='SEARCH_ENROLLMENTS' || $action==='SELECT_ENROLLMENT_SCOPE') {
         require_once $root.'/app/ManualInvoiceEnrollmentReadModel.php';
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
