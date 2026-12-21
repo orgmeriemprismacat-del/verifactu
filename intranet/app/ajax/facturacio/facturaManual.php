@@ -40,7 +40,47 @@ try {
         throw new InvalidArgumentException('La petició ha de ser un objecte JSON',400);
     }
     $action=$input['action']??null;
-    if(in_array($action,['EXECUTE_LINKED_COLLECTION','LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT'],true)){
+    if(in_array($action,['EXECUTE_UC023_WORKSPACE','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT'],true)){
+        require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
+        require_once $root.'/app/ManualLinkedCollectionSession.php';
+        require_once $root.'/app/ManualWorkspaceUc023Session.php';
+        require_once $root.'/app/SifInternalApiClient.php';
+        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=new SifInternalApiClient();
+        if($action==='UC023_WORKSPACE_RECENT'){
+            if(array_keys($input)!==['action'])throw new InvalidArgumentException('Consulta UC023 no vàlida',422);
+            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$action]);
+            if(($result['_http_status']??null)!==200||($result['ok']??null)!==true||!is_array($result['commands']??null))
+                throw new RuntimeException('No es poden recuperar les factures vinculades UC023',503);
+            foreach($result['commands'] as $entry)ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$entry);
+            $response=['ok'=>true,'commands'=>$result['commands'],'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor)];
+        }else{
+            if(array_keys($input)!==['action','command_id']||!ManualLinkedCollectionSession::uuid($input['command_id']))
+                throw new InvalidArgumentException('Comanda UC023 no vàlida',422);
+            $id=$input['command_id'];$ack=null;
+            if($action==='EXECUTE_UC023_WORKSPACE'){
+                $payload=ManualWorkspaceUc023Session::reserve($_SESSION,$actor,$id);
+                if(!session_write_close())throw new RuntimeException('No es pot reservar la factura',503);
+                $dispatchStarted=true;
+                try{$ack=$client->settleWorkspaceUc023($actor,$roles,$payload);}
+                catch(Throwable $error){error_log('INTRA_UC023_ACK_UNCERTAIN');}
+            }
+            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>'UC023_WORKSPACE_STATUS','command_id'=>$id]);
+            if(($result['_http_status']??null)!==200||($result['ok']??null)!==true
+                ||($result['command_id']??null)!==$id||($result['can_repeat']??null)!==false
+                ||!in_array($result['status']??null,['UC023_COMMITTED','UC023_OUTCOME_UNCERTAIN'],true))
+                throw new RuntimeException('Resultat de factura no verificat. Recupera la comanda original.',503);
+            if(session_status()===PHP_SESSION_NONE&&!session_start())
+                throw new RuntimeException('No es pot recuperar la sessió original',503);
+            ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$result);
+            unset($result['_http_status']);
+            if(($result['status']??null)==='UC023_COMMITTED'&&($ack['status']??null)==='UC023_COMMITTED'
+                &&($ack['uuid_factura']??null)===$result['uuid_factura']&&($ack['uuid_payment']??null)===$result['uuid_payment']){
+                foreach(['web_projection_status','web_summary_status','notification_status','notification_queued'] as $key)
+                    $result[$key]=$ack[$key]??null;
+            }
+            $response=$result;
+        }
+    } elseif(in_array($action,['EXECUTE_LINKED_COLLECTION','LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT'],true)){
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
         require_once $root.'/app/ManualLinkedCollectionSession.php';
         require_once $root.'/app/SifInternalApiClient.php';
@@ -59,6 +99,9 @@ try {
                 throw new InvalidArgumentException('Comanda de cobrament no vàlida',422);
             $id=$input['command_id'];$ack=null;
             if($action==='EXECUTE_LINKED_COLLECTION'){
+                require_once $root.'/app/ManualWorkspaceUc023Session.php';
+                if(ManualWorkspaceUc023Session::pending($_SESSION,$actor)!==null)
+                    throw new RuntimeException('Recupera primer la factura vinculada anterior.',409);
                 $payload=ManualLinkedCollectionSession::reserve($_SESSION,$actor,$id);
                 // Persist DISPATCHED before any HTTP request. This command
                 // is never sent twice, including after an ambiguous ACK.
@@ -137,7 +180,7 @@ try {
         );
         $response=['ok'=>true,'status'=>'RECTIFICATION_ORIGINALS_READ_ONLY']
             +ManualInvoiceRectificationSearch::project($result);
-    } elseif ($action==='SEARCH_ENROLLMENTS' || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT') {
+    } elseif ($action==='SEARCH_ENROLLMENTS' || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || $action==='UC023_WORKSPACE_PREVIEW') {
         require_once $root.'/app/ManualInvoiceEnrollmentReadModel.php';
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
         require_once $root.'/app/LegacyConnexioWeb.php';
@@ -150,8 +193,11 @@ try {
                 throw new InvalidArgumentException('Cerca d’inscripcions no vàlida',422);
             ManualInvoiceEnrollmentReadModel::validateSearch($input['criterion'],$input['term']);
         } else {
-            if(array_keys($input)!==($action==='PREVIEW_LINKED_SETTLEMENT'
-                ? ['action','search_id','scope_key','collection'] : ['action','search_id','scope_key']))
+            if(array_keys($input)!==match($action){
+                'PREVIEW_LINKED_SETTLEMENT'=>['action','search_id','scope_key','collection'],
+                'UC023_WORKSPACE_PREVIEW'=>['action','search_id','scope_key','collection','billing'],
+                default=>['action','search_id','scope_key']
+            })
                 throw new InvalidArgumentException('Selecció d’inscripció no vàlida',422);
             $selection=ManualInvoiceEnrollmentSelection::resolve(
                 $_SESSION,$actor,$input['search_id'],$input['scope_key']
@@ -191,6 +237,31 @@ try {
                 },$read['scopes']);
                 $response=['ok'=>true,'status'=>'ENROLLMENT_CANDIDATES_READ_ONLY',
                     'search_id'=>$searchId,'scopes'=>$summaries,'requires_review'=>$read['requires_review']];
+            } elseif($action==='UC023_WORKSPACE_PREVIEW') {
+                require_once $root.'/app/ManualLinkedCollectionSession.php';
+                require_once $root.'/app/ManualWorkspaceUc023Session.php';
+                if(!is_array($input['collection']??null)||!is_array($input['billing']??null))
+                    throw new InvalidArgumentException('Dades UC023 no vàlides',422);
+                $scope=$reader->select($selection);
+                if($scope['kind']!=='CURS'||count($scope['members'])!==1||$scope['paid']!=='0.00')
+                    throw new RuntimeException('Només es pot preparar la primera factura d’un curs individual.',409);
+                $result=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                    'action'=>$action,'anchor'=>$scope['root_id'],'collection'=>$input['collection'],'billing'=>$input['billing']]);
+                $observed=$result['scope']??[];
+                if(($result['_http_status']??null)!==200||($result['ok']??null)!==true
+                    ||($result['status']??null)!=='UC023_FISCAL_PREVIEW'||($result['simulation']??null)!==true
+                    ||($result['creates_invoice']??null)!==false||($result['creates_payment']??null)!==false
+                    ||($observed['member_ids']??null)!==[$scope['root_id']]||($observed['idpag']??null)!==$scope['idpag']
+                    ||($observed['net']??null)!==$scope['net']||($observed['paid']??null)!==$scope['paid'])
+                    throw new RuntimeException('No es pot preparar el destinatari fiscal UC023. Cal una operació comercial congelada i conciliada.',409);
+                $reader->select($selection);
+                $command=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
+                    ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$result):null;
+                // Return only fiscal preview, not the command body/fingerprint.
+                $response=['ok'=>true,'status'=>'UC023_FISCAL_PREVIEW','billing'=>$result['billing'],
+                    'product'=>$result['product'],'lines'=>$result['lines'],'total'=>$result['total'],
+                    'execution_command'=>$command,'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor),
+                    'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
             } elseif($action==='PREVIEW_LINKED_SETTLEMENT') {
                 require_once $root.'/app/ManualLinkedCollectionSession.php';
                 if(!is_array($input['collection']??null))throw new InvalidArgumentException('Dades de cobrament no vàlides',422);

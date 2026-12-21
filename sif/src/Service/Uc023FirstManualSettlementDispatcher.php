@@ -19,7 +19,8 @@ use Prisma\Sif\Repository\Uc023FrozenFiscalApprovalRepository;
 final class Uc023FirstManualSettlementDispatcher
 {
     public function execute(
-        PDO $sif, array $authenticatedActor, string $uuidReview, array $config = []
+        PDO $sif, array $authenticatedActor, string $uuidReview, array $config = [],
+        ?ManualWorkspaceUc023Guard $workspaceGuard = null
     ): array
     {
         $environment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
@@ -40,13 +41,14 @@ final class Uc023FirstManualSettlementDispatcher
         // bank receipt: the gateway revalidates evidence/audit FOR UPDATE.
         $review = $this->one($sif,
             'SELECT UUID_REVIEW, UUID_OPERATION, ID_INSC, IDPAG, BANK_NAME,
-                    BANK_REFERENCE, AMOUNT, MOVEMENT_DATE, REVIEW_KIND
+                    BANK_REFERENCE, AMOUNT, MOVEMENT_DATE, REVIEW_KIND, ACTOR_ID
                FROM manual_bank_human_review
               WHERE UUID_REVIEW = ? LIMIT 2', [strtolower($uuidReview)]);
         if (($review['UUID_REVIEW'] ?? null) !== strtolower($uuidReview)
             || !self::uuid($review['UUID_OPERATION'] ?? null)
             || !in_array($review['BANK_NAME'] ?? null, ['BBVA','CAIXA'], true)
             || ($review['REVIEW_KIND'] ?? null) !== 'OPERATOR_BANK_VIEWED'
+            || ($workspaceGuard !== null && ($review['ACTOR_ID'] ?? null) !== $actor['actor_id'])
             || !is_string($review['BANK_REFERENCE'] ?? null)
             || $review['BANK_REFERENCE'] === ''
             || trim($review['BANK_REFERENCE']) !== $review['BANK_REFERENCE']) {
@@ -107,7 +109,8 @@ final class Uc023FirstManualSettlementDispatcher
         if (($fiscal['uuid_operation'] ?? null) !== $operationUuid
             || ($fiscal['inscription_id'] ?? null) !== $idInsc
             || ($fiscal['idpag'] ?? null) !== $idpag
-            || ($fiscal['receipt_amount'] ?? null) !== $amount) {
+            || ($fiscal['receipt_amount'] ?? null) !== $amount
+            || ($workspaceGuard !== null && ($fiscal['created_by'] ?? null) !== $actor['actor_id'])) {
             throw SifException::conflict('UC023 fiscal approval belongs to different funds');
         }
 
@@ -129,7 +132,7 @@ final class Uc023FirstManualSettlementDispatcher
         // AEAT/PDF outbox and full pre-COMMIT integrity postconditions.
         // An ambiguous COMMIT is NOT a safe retry, ever.
         $issued = (new ManualFirstFractionApprovedSettlement())->executeHumanReviewed(
-            $sif, $scope, $receipt, $fiscal, $actor
+            $sif, $scope, $receipt, $fiscal, $actor, $workspaceGuard
         );
         if (($issued['ok'] ?? null) !== true || ($issued['idempotency_reused'] ?? null) !== false
             || !self::uuid($issued['uuid_factura'] ?? null)

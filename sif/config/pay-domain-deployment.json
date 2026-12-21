@@ -540,6 +540,8 @@
     "src/Service/TransitionalProjectionIngress.php",
     "src/Service/TransitionalEnrollmentPaymentProjection.php",
     "src/Service/ManualLinkedCollectionCommand.php",
+    "src/Service/ManualWorkspaceUc023Command.php",
+    "src/Service/ManualWorkspaceUc023Guard.php",
     "src/Repository/LegacyPrismaStudentHistoryRepository.php",
     "src/Repository/LegacySyncRepository.php",
     "src/Repository/LegacyUsocSnapshotRepository.php",

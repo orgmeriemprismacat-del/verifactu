@@ -483,6 +483,25 @@ class SifInternalApiClient
         ]);
     }
 
+    /** Only the original session-reserved server proposal may reach this
+     * canonical UC023 terminal. Its hard 503 remains part of release control. */
+    public function settleWorkspaceUc023(string $actorId,array $roles,array $request):array
+    {
+        if(($request['action']??null)!=='CONFIRM_WORKSPACE_FIRST_MANUAL'
+            ||($request['confirmed']??null)!==true)
+            throw new InvalidArgumentException('Comanda UC023 no confirmada',422);
+        $path='/api/payments/uc023-first-manual-settlement.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $target=parse_url($url);
+        if(getenv('SIF_ENV')!=='development'||($target['host']??null)!=='pay-dev.prisma.cat'
+            ||($target['scheme']??null)!=='https'||($target['path']??null)!==$path
+            ||isset($target['user'])||isset($target['pass'])||isset($target['query'])||isset($target['fragment'])
+            ||(isset($target['port'])&&$target['port']!==443))
+            throw new RuntimeException('UC023 necessita SIF DEV',503);
+        return $this->requestTo($url,$path,$actorId,$roles,$request);
+    }
+
     public function viewStudentEconomics(
         string $actorId,
         array $roles,
@@ -1057,7 +1076,7 @@ class SifInternalApiClient
             || isset($target['query']) || isset($target['fragment'])) {
             throw new RuntimeException('Manual invoice SIF origin mismatch');
         }
-        if (in_array($request['action']??null,['LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT'],true)
+        if (in_array($request['action']??null,['LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT','UC023_WORKSPACE_PREVIEW','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT'],true)
             && (getenv('SIF_ENV')!=='development'||($target['host']??null)!=='pay-dev.prisma.cat'
                 ||($target['scheme']??null)!=='https'||isset($target['user'])||isset($target['pass'])
                 ||(isset($target['port'])&&$target['port']!==443))) {
@@ -1621,3 +1640,4 @@ class SifInternalApiClient
         );
     }
 }
+

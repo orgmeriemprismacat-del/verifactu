@@ -29,8 +29,8 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 try {
-    $body=file_get_contents('php://input',false,null,0,2049);
-    if (!is_string($body) || strlen($body)>2048
+    $body=file_get_contents('php://input',false,null,0,16385);
+    if (!is_string($body) || strlen($body)>16384
         || strtolower(trim(explode(';',(string) ($_SERVER['CONTENT_TYPE']??''),2)[0]))
             !== 'application/json') {
         throw SifException::validation('Invalid UC023 settlement request');
@@ -43,6 +43,16 @@ try {
         (int)($internal['max_clock_skew_seconds']??300)
     ))->authenticate($_SERVER,$body,'POST','/api/payments/uc023-first-manual-settlement.php');
     $request=json_decode($body,true,16,JSON_THROW_ON_ERROR);
+    // Staged workspace consumer; intentionally unreachable above until the
+    // joint release review removes the original hard 503 AND authorizes it.
+    if (is_array($request)&&($request['action']??null)==='CONFIRM_WORKSPACE_FIRST_MANUAL') {
+        $result=(new \Prisma\Sif\Service\ManualWorkspaceUc023Command())->execute(
+            $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),
+            $config,$actor,$request
+        );
+        JsonResponse::send($result,200);
+        return;
+    }
     if (!is_array($request)
         || array_keys($request)!==['action','uuid_review']
         || ($request['action']??null)!=='ISSUE_FIRST_MANUAL_F1'

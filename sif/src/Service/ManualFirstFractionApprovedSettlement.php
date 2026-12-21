@@ -29,7 +29,8 @@ final class ManualFirstFractionApprovedSettlement
         array $sifFrozenScope,
         array $confirmedReceiptIdentity,
         array $sifApprovedFiscalSnapshot,
-        array $authenticatedInternalActor
+        array $authenticatedInternalActor,
+        ?ManualWorkspaceUc023Guard $workspaceGuard = null
     ): array {
         $operation = $sifFrozenScope['uuid_operation'] ?? null;
         if (!is_string($operation)
@@ -47,7 +48,7 @@ final class ManualFirstFractionApprovedSettlement
         return (new ManualFirstFractionAtomicHandoff())->execute(
             $db, $gate, $sifFrozenScope, $confirmedReceiptIdentity,
             $sifApprovedFiscalSnapshot, $authenticatedInternalActor,
-            (new ManualFirstFractionCanonicalIssuer())->asCallback()
+            (new ManualFirstFractionCanonicalIssuer())->asCallback(), $workspaceGuard
         );
     }
 
