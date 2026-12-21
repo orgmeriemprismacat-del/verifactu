@@ -542,6 +542,7 @@
     "src/Service/ManualLinkedCollectionCommand.php",
     "src/Service/ManualWorkspaceUc023Command.php",
     "src/Service/Uc023ManualCommercialSnapshotProducer.php",
+    "src/Service/Uc023HistoricalCommercialReconciliation.php",
     "src/Service/ManualWorkspaceUc023Guard.php",
     "src/Repository/LegacyPrismaStudentHistoryRepository.php",
     "src/Repository/LegacySyncRepository.php",

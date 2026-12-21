@@ -20,11 +20,13 @@ final class Uc023ManualCommercialSnapshotProducer
     public const TAX_POLICY='UC023_WEB_COURSE_RECEIPT_DAY_V1';
 
     private function __construct(private readonly array $context,private readonly array $scope,
-        private readonly array $collection,private readonly array $operation,private readonly bool $insert) {}
+        private readonly array $collection,private readonly array $operation,private readonly bool $insert,
+        private readonly ?array $historical=null) {}
 
     public function operation():array { return $this->operation; }
     public function context():array { return $this->context; }
     public function needsInsert():bool { return $this->insert; }
+    public function isHistorical():bool { return $this->historical!==null; }
 
     /** Existing snapshots stay immutable. Only an unclaimed source can receive
      * the first manually staged operation; no auto-retirement of TPV orders. */
@@ -32,7 +34,7 @@ final class Uc023ManualCommercialSnapshotProducer
     {
         self::assertTarget($sif,$web);
         $id=$scope['member_ids'][0];$idpag=$scope['idpag'];
-        self::assertNoIntent($sif,$id,$idpag,$sif->inTransaction());
+        $historical=null;
         $existing=self::rows($sif,"SELECT * FROM commercial_operation
             WHERE (SOURCE_TYPE='CURS_PAYMENT' AND SOURCE_ID LIKE CONCAT('ID_INSC:',?,'|IDPAG:%'))
               OR (SOURCE_TYPE='CURS' AND SOURCE_ID=?) LIMIT 2".($sif->inTransaction()?' FOR UPDATE':''),
@@ -43,22 +45,47 @@ final class Uc023ManualCommercialSnapshotProducer
             foreach(['UUID_FACTURA','UUID_PAYMENT','UUID_INTENT'] as $field)
                 if(!in_array($row[$field]??null,[null,''],true))
                     throw SifException::conflict('UC023 prior fiscal/payment/TPV identity requires reconciliation');
-            // Preserve the established separately approved frozen source
-            // route. Incomplete legacy snapshots still fail its validation;
-            // this producer never edits or upgrades historic JSON.
-            if(($price['schema']??null)!==self::SCHEMA)return null;
+            // An exact UC014 legacy source can be supplemented without
+            // changing any of its stored commercial JSON. Other old sources
+            // retain the established independently approved route.
+            if(($price['schema']??null)!==self::SCHEMA){
+                if(($price['source']??null)==='legacy_pending_balance'&&!array_key_exists('contract_gross',$price)){
+                    if(getenv('SIF_UC023_HISTORICAL_SNAPSHOT_RECONCILIATION_ENABLED')!=='1')
+                        throw SifException::unavailable('UC023 historical source reconciliation disabled');
+                    $historical=$row;
+                }else{
+                    self::assertNoIntent($sif,$id,$idpag,$sif->inTransaction());
+                    return null;
+                }
+            }
             if($uuid!==null&&($row['UUID_OPERATION']??null)!==$uuid)
                 throw SifException::conflict('UC023 original operation changed');
             $uuid=$row['UUID_OPERATION'];
         }
+        if($historical===null)self::assertNoIntent($sif,$id,$idpag,$sif->inTransaction());
         if(getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_READ_ENABLED')!=='1')
             throw SifException::unavailable('UC023 manual commercial source is disabled');
         $context=self::readContext($sif,$web,$scope);
         $uuid??=(new UuidGenerator())->generate();
         $row=self::build($context,$scope,$collection,$uuid);
         $insert=$existing===[];
-        if(!$insert)self::assertSameOperation($existing[0],$row);
-        return new self($context,$scope,$collection,$row,$insert);
+        if($historical!==null){
+            $own=!$sif->inTransaction();
+            if($own&&!$sif->beginTransaction())throw SifException::unavailable('UC023 historical graph observation unavailable');
+            try{
+                $locked=(new \Prisma\Sif\Repository\CommercialOperationRepository())->findByUuid($sif,$historical['UUID_OPERATION'],true);
+                if(!is_array($locked)||self::immutableDigest($locked)!==self::immutableDigest($historical)
+                    ||($locked['STATUS']??null)!=='READY_FOR_PAYMENT')throw SifException::conflict('UC023 historical source changed');
+                foreach(['UUID_FACTURA','UUID_PAYMENT','UUID_INTENT'] as $field)
+                    if(!in_array($locked[$field]??null,[null,''],true))throw SifException::conflict('UC023 historical source already consumed');
+                (new CoursePaymentCommercialStager(new UuidGenerator()))->assertHistoricalManualGraph($sif,$historical,$context);
+                $proofs=Uc023HistoricalCommercialReconciliation::retirementProofs($sif,$row,$id,$idpag);
+                $row=Uc023HistoricalCommercialReconciliation::supplement($historical,$row,$proofs);
+            }finally{
+                if($own&&$sif->inTransaction()&&!$sif->rollBack())throw SifException::unavailable('UC023 historical observation rollback unavailable');
+            }
+        }elseif(!$insert)self::assertSameOperation($existing[0],$row);
+        return new self($context,$scope,$collection,$row,$insert,$historical);
     }
 
     /** Verified WEB context; price source is explicit, never a current
@@ -243,8 +270,68 @@ final class Uc023ManualCommercialSnapshotProducer
         if(getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_READ_ENABLED')!=='1'
             ||getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED')!=='1')
             throw SifException::unavailable('UC023 commercial source gate lost');
-        $fresh=self::build(self::readContext($sif,$web,$this->scope),$this->scope,$this->collection,$this->operation['UUID_OPERATION']);
+        $context=self::readContext($sif,$web,$this->scope);
+        $fresh=self::build($context,$this->scope,$this->collection,$this->operation['UUID_OPERATION']);
+        if($this->historical!==null){
+            if(getenv('SIF_UC023_HISTORICAL_SNAPSHOT_RECONCILIATION_ENABLED')!=='1')
+                throw SifException::unavailable('UC023 historical reconciliation gate lost');
+            $old=(new \Prisma\Sif\Repository\CommercialOperationRepository())->findByUuid($sif,$this->operation['UUID_OPERATION'],true);
+            if(!is_array($old)||self::immutableDigest($old)!==self::immutableDigest($this->historical))
+                throw SifException::conflict('UC023 historical original changed');
+            (new CoursePaymentCommercialStager(new UuidGenerator()))->assertHistoricalManualGraph($sif,$this->historical,$context);
+            $proofs=Uc023HistoricalCommercialReconciliation::retirementProofs($sif,$fresh,$this->scope['member_ids'][0],$this->scope['idpag']);
+            $fresh=Uc023HistoricalCommercialReconciliation::supplement($this->historical,$fresh,$proofs);
+        }else self::assertNoIntent($sif,$this->scope['member_ids'][0],$this->scope['idpag'],true);
         self::assertSameOperation($fresh,$this->operation);
+    }
+
+    public function historicalAddendum():?array
+    {
+        if($this->historical===null)return null;
+        return ['base_sha256'=>self::immutableDigest($this->historical),
+            'price'=>json_decode($this->operation['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR),
+            'tax'=>json_decode($this->operation['TAX_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR)];
+    }
+
+    /** Recovery overlays evidence only after binding the original immutable
+     * historical row. The DB row itself is never rewritten. */
+    public static function restoreHistorical(array $original,array $journal):array
+    {
+        $add=$journal['historical_addendum']??null;
+        if(!is_array($add)||!is_string($add['base_sha256']??null)
+            ||self::immutableDigest($original)!==$add['base_sha256']
+            ||($journal['historical_base_sha256']??null)!==$add['base_sha256']
+            ||!is_array($add['price']??null)||!is_array($add['tax']??null)
+            ||($add['price']['schema']??null)!==self::SCHEMA
+            ||($add['tax']['schema']??null)!==self::TAX_POLICY
+            ||($add['price']['historical_base_sha256']??null)!==$add['base_sha256'])
+            throw SifException::conflict('UC023 historical dispatch evidence differs');
+        $original['PRICE_SNAPSHOT_JSON']=self::json($add['price']);
+        $original['TAX_SNAPSHOT_JSON']=self::json($add['tax']);
+        if(($journal['commercial_snapshot_sha256']??null)!==self::immutableDigest($original))
+            throw SifException::conflict('UC023 historical effective digest differs');
+        return $original;
+    }
+
+    public function assertOriginalDispatch(PDO $db,string $command,string $actor):void
+    {
+        if(!$db->inTransaction())throw SifException::conflict('UC023 original dispatch needs transaction');
+        (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$this->scope['member_ids'][0]]);
+        TransitionalProjectionIngress::assertNoForeignOwner($db,$this->scope['member_ids'][0]);
+        $op=(new \Prisma\Sif\Repository\CommercialOperationRepository())->findByUuid($db,$this->operation['UUID_OPERATION'],true);
+        if(!is_array($op))throw SifException::conflict('UC023 original commercial source missing');
+        $this->assertPersisted($op);
+        $rows=self::rows($db,"SELECT CHANGESET_JSON FROM sif_audit_event
+            WHERE RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND ACTION='DISPATCH' AND RESULT='REQUESTED'
+                AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ?
+                AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET'
+                AND REASON_CODE='UC023_WORKSPACE_DISPATCH' LIMIT 2 FOR UPDATE",[$command,$command,$actor]);
+        $journal=count($rows)===1?json_decode($rows[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR):null;
+        if(!is_array($journal)||($journal['uuid_operation']??null)!==$this->operation['UUID_OPERATION']
+            ||($journal['commercial_snapshot_sha256']??null)!==$this->digest()
+            ||($journal['receipt_reference_hash']??null)!==hash('sha256',$this->collection['reference']))
+            throw SifException::conflict('UC023 approved source is not the original dispatch');
+        if($this->historical!==null)self::restoreHistorical($op,$journal);
     }
 
     public function digest():string { return self::immutableDigest($this->operation); }
@@ -266,7 +353,20 @@ final class Uc023ManualCommercialSnapshotProducer
     /** Issuer calls this under its locked original operation before fiscal
      * numbering; it cannot switch to a different source after confirmation. */
     public function assertPersisted(array $row):void
-    {self::assertSameOperation($row,$this->operation);}
+    {
+        if($this->historical===null){self::assertSameOperation($row,$this->operation);return;}
+        if(self::immutableDigest($row)!==self::immutableDigest($this->historical)
+            ||($row['STATUS']??null)!=='READY_FOR_PAYMENT')
+            throw SifException::conflict('UC023 historical original changed');
+        foreach(['UUID_FACTURA','UUID_PAYMENT','UUID_INTENT'] as $key)
+            if(!in_array($row[$key]??null,[null,''],true))throw SifException::conflict('UC023 historical source already consumed');
+    }
+
+    public function effectivePersisted(array $row):array
+    {
+        $this->assertPersisted($row);
+        return $this->operation;
+    }
 
 
     /** Digest existing JSON semantically (MySQL may reorder object keys). */

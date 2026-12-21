@@ -173,7 +173,7 @@ final class ManualWorkspaceUc023Command
         // sessions, not disappear from the list of original commands.
         $this->claimCommand($sif,$actor,$id,$scope,$collection,$command,$guard,$producer);
         $approval=(new Uc023FiscalApprovalRecorder())->confirm($sif,$web,$intra,
-            $request+['confirmed_fiscal_snapshot'=>true],$actor,$command['fiscal_fingerprint'],$id);
+            $request+['confirmed_fiscal_snapshot'=>true],$actor,$command['fiscal_fingerprint'],$id,$producer);
         if(($approval['status']??null)!=='FISCAL_APPROVAL_RECORDED'||($approval['uuid_operation']??null)!==$command['uuid_operation']
             ||($approval['idempotency_reused']??null)!==false)
             throw SifException::conflict('UC023 fiscal confirmation not newly recorded; recover original command');
@@ -235,7 +235,9 @@ final class ManualWorkspaceUc023Command
                     'idpag'=>$scope['idpag'],'amount'=>$collection['amount'],
                     'receipt_reference_hash'=>hash('sha256',$collection['reference']),
                     'fiscal_fingerprint'=>$command['fiscal_fingerprint'],
-                    'commercial_snapshot_sha256'=>$producer?->digest()
+                    'commercial_snapshot_sha256'=>$producer?->digest(),
+                    'historical_base_sha256'=>$producer?->historicalAddendum()['base_sha256']??null,
+                    'historical_addendum'=>$producer?->historicalAddendum()
                 ]
             ]);
             $guard->beforeCommit($db);
@@ -275,6 +277,7 @@ final class ManualWorkspaceUc023Command
             $op=(new CommercialOperationRepository())->findByUuid($db,$intent['uuid_operation']);
             if(!is_array($op)||!is_string($intent['commercial_snapshot_sha256']))return $base;
             try{
+                if(($intent['historical_base_sha256']??null)!==null)$op=Uc023ManualCommercialSnapshotProducer::restoreHistorical($op,$intent);
                 if(!hash_equals($intent['commercial_snapshot_sha256'],
                     Uc023ManualCommercialSnapshotProducer::immutableDigest($op)))return $base;
             }catch(SifException|\JsonException){return $base;}

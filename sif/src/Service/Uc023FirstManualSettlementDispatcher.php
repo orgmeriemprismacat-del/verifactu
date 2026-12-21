@@ -116,6 +116,7 @@ final class Uc023FirstManualSettlementDispatcher
 
         // The canonical fiscal actor/source determines tax/discount rules.
         // No legal or commercial amount is inferred from a browser checkbox.
+        $operation=$workspaceGuard?->effectiveFrozenOperation($operation)??$operation;
         $scope = self::scopeFromFrozenOperation($operation, $fiscal, $idInsc, $idpag, $amount);
         $receipt = [
             'status'=>'CONFIRMED', // candidate only: verified again under lock by the gateway
@@ -370,3 +371,4 @@ final class Uc023FirstManualSettlementDispatcher
         return intdiv($cents,100).'.'.str_pad((string)($cents%100),2,'0',STR_PAD_LEFT);
     }
 }
+

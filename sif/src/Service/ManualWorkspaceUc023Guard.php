@@ -53,7 +53,7 @@ final class ManualWorkspaceUc023Guard
         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$id]);
         TransitionalProjectionIngress::assertNoForeignOwner($db,$id);
         $this->assertWeb();
-        Uc023ManualCommercialSnapshotProducer::assertNoIntent($db,$id,$idpag,true);
+        if($this->producer?->isHistorical()!==true)Uc023ManualCommercialSnapshotProducer::assertNoIntent($db,$id,$idpag,true);
         $this->producer?->assertSourceUnchanged($db,$this->web);
         // Lock ALL existing fiscal/monetary origins, even orphaned legacy
         // line relations and unallocated receipts. First installment only.
@@ -88,6 +88,11 @@ final class ManualWorkspaceUc023Guard
     {
         if($this->producer===null)throw SifException::conflict('UC023 new commercial source needs its original workspace guard');
         $this->producer->assertPersisted($row);
+    }
+
+    public function effectiveFrozenOperation(array $row):array
+    {
+        return $this->producer?->effectivePersisted($row)??$row;
     }
 
     public function beforeCommit(PDO $db):void

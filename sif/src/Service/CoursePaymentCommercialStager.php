@@ -107,6 +107,11 @@ final class CoursePaymentCommercialStager
             throw SifException::conflict('Course commercial staging requires a transaction');
         }
 
+        if(in_array(getenv('SIF_ENV'),['development','dev'],true)){
+            (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,$inscriptionId);
+            Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($db,$inscriptionId);
+        }
+
         $paidBeforeCents = $this->moneyToCents($paidBefore);
         $eventKey = 'ID_INSC:' . $inscriptionId
             . '|IDPAG:' . $idpag
@@ -278,6 +283,20 @@ final class CoursePaymentCommercialStager
         return ['uuid_operation'=>$op['UUID_OPERATION'],'uuid_operation_line'=>$line,'operation_created'=>true];
     }
 
+    /** Reuse exact legacy graph checks without ever repairing an old graph. */
+    public function assertHistoricalManualGraph(\PDO $db,array $op,array $context):void
+    {
+        if(!$db->inTransaction())throw SifException::conflict('UC023 historical graph requires locked read');
+        $i=$context['inscription'];$party=$this->participantPartyKey($i);
+        $uuid=$op['UUID_OPERATION'];
+        $q=$db->prepare('SELECT UUID_LINE FROM commercial_operation_line WHERE UUID_OPERATION=? LIMIT 2 FOR UPDATE');
+        if(!$q||!$q->execute([$uuid])||count($q->fetchAll(\PDO::FETCH_ASSOC))!==1)
+            throw SifException::conflict('UC023 historical product graph is ambiguous');
+        $this->ensureParticipant($db,$uuid,$party,$i,$op['PRODUCT_CODE'],$op['PRODUCT_EDITION'],$op['NET_AMOUNT'],(int)$i['ID'],false);
+        $this->ensureLine($db,$uuid,$party,$op['PRODUCT_CODE'],$op['PRODUCT_EDITION'],trim($context['course']['NOM_CURS']),
+            $op['NET_AMOUNT'],$op['PRICE_SNAPSHOT_JSON'],'legacy-pending-balance-v1',false);
+    }
+
     public function attachIntent(
         \PDO $db,
         string $uuidOperation,
@@ -300,6 +319,11 @@ final class CoursePaymentCommercialStager
         ) {
             throw SifException::conflict('Course intent cannot link to an ineligible commercial operation');
         }
+        if(in_array(getenv('SIF_ENV'),['development','dev'],true)){
+            if(!preg_match('/^ID_INSC:([1-9][0-9]*)\|IDPAG:[1-9][0-9]*\|PAID_BEFORE:[0-9]+$/D',(string)$operation['SOURCE_ID'],$source))
+                throw SifException::conflict('CURS intent source invalid');
+            Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($db,(int)$source[1]);
+        }
         // A verified retirement clears both status and link atomically. A
         // partial/inconsistent legacy transition cannot resurrect an order.
         $this->assertIntentStateCoherent($operation);
@@ -315,7 +339,8 @@ final class CoursePaymentCommercialStager
         string $courseCode,
         string $edition,
         string $amount,
-        int $inscriptionId
+        int $inscriptionId,
+        bool $allowInsert = true
     ): void {
         $name = trim(
             $this->requiredString($inscription, 'NOM', 'inscription.NOM')
@@ -355,6 +380,7 @@ final class CoursePaymentCommercialStager
             return;
         }
 
+        if(!$allowInsert)throw SifException::conflict('UC023 historical participant is missing');
         $this->parties->insert($db, [
             'uuid_operation' => $uuidOperation,
             'party_key' => $partyKey,
@@ -379,7 +405,8 @@ final class CoursePaymentCommercialStager
         string $courseTitle,
         string $amount,
         string $priceSnapshot,
-        string $priceRuleVersion = 'legacy-pending-balance-v1'
+        string $priceRuleVersion = 'legacy-pending-balance-v1',
+        bool $allowInsert = true
     ): string {
         $existing = $this->lines->findByOperationAndOrder($db, $uuidOperation, 1, true);
         if ($existing !== null) {
@@ -412,6 +439,7 @@ final class CoursePaymentCommercialStager
             return (string) $existing['UUID_LINE'];
         }
 
+        if(!$allowInsert)throw SifException::conflict('UC023 historical product line is missing');
         $uuidLine = $this->uuids->generate();
         $this->lines->insert($db, [
             'uuid_line' => $uuidLine,

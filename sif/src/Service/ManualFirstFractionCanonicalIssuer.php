@@ -156,6 +156,8 @@ final class ManualFirstFractionCanonicalIssuer
         }
         // Bind the fiscal timing to the locked commercial TAX snapshot, not
         // merely to an in-process "prepared" claim or an operator's date.
+        $originalOperation=$operation;
+        $operation=$workspaceGuard?->effectiveFrozenOperation($operation)??$operation;
         $frozenTax = json_decode((string) ($operation['TAX_SNAPSHOT_JSON'] ?? ''), true);
         if (!is_array($frozenTax)
             || !in_array($frozenTax['fiscal_classification'] ?? null, ['ADVANCE', 'POST_SERVICE'], true)
@@ -168,7 +170,7 @@ final class ManualFirstFractionCanonicalIssuer
             if($workspaceGuard===null||($frozenTax['schema']??null)!==Uc023ManualCommercialSnapshotProducer::TAX_POLICY
                 ||$provenance!=='HUMAN_BANK_REVIEW_CONFIRMED')
                 throw SifException::conflict('UC023 new commercial snapshot needs the original reviewed workspace command');
-            $workspaceGuard->assertFrozenOperation($operation);
+            $workspaceGuard->assertFrozenOperation($originalOperation);
             // Bind persisted source to the same original command and review;
             // other UC023 native callers cannot consume a manually staged row.
             $audit=$db->prepare("SELECT e.CHANGESET_JSON FROM sif_audit_event e
@@ -181,6 +183,8 @@ final class ManualFirstFractionCanonicalIssuer
                 throw SifException::unavailable('UC023 original source dispatch unavailable');
             $rows=$audit->fetchAll(PDO::FETCH_ASSOC);
             $dispatch=count($rows)===1?json_decode($rows[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR):null;
+            if(is_array($dispatch)&&($dispatch['historical_base_sha256']??null)!==null)
+                Uc023ManualCommercialSnapshotProducer::restoreHistorical($originalOperation,$dispatch);
             if(!is_array($dispatch)||($dispatch['commercial_snapshot_sha256']??null)!==
                 Uc023ManualCommercialSnapshotProducer::immutableDigest($operation)
                 ||($dispatch['receipt_reference_hash']??null)!==hash('sha256',$external['reference'])
