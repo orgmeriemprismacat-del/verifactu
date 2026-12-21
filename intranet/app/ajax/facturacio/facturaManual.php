@@ -194,6 +194,7 @@ try {
         $local=ManualInvoiceDraftPreview::build(['action'=>'PREVIEW','draft'=>$input['draft']]);
         if($local['operation']['kind']!=='INDEPENDENT'
             || !in_array($local['receipt']['mode'],['BANK_DECLARED','NONE'],true)
+            || !in_array($local['send_preference'],['CONTACT','GESTIO'],true)
             || $input['bank_reviewed']!==($local['receipt']['mode']==='BANK_DECLARED')) {
             throw new RuntimeException('Modalitat de cobrament inconsistent amb la revisió',409);
         }
@@ -251,6 +252,7 @@ try {
             'aeat_status'=>$result['aeat_status']??'PENDING',
             'idempotency_reused'=>$result['idempotency_reused']??false,
             'resguard_status'=>$result['resguard_status']??null,
+            'primary_mail'=>$result['primary_mail']??null,
             'mail_sent'=>false,'pdf_attached_to_mail'=>false,
             'command_id'=>$commandId
         ];
@@ -284,6 +286,7 @@ try {
             'uuid_factura'=>$result['uuid_factura']??null,
             'document_status'=>$result['document_status']??null,
             'resguard_status'=>$result['resguard_status']??null,
+            'primary_mail'=>$result['primary_mail']??null,
             'receipt_mode'=>$result['receipt_mode']??null,
             'payment_status'=>$result['payment_status']??null,
             'economic_position'=>$result['economic_position']??null,

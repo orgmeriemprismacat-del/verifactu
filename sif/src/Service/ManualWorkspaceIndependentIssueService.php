@@ -94,6 +94,7 @@ final class ManualWorkspaceIndependentIssueService
                     'fiscal_status'=>$existing['ESTAT_AEAT']??null,
                     'document_status'=>$this->pdfStatus($sif,$existing['UUID_FACTURA']),
                     'resguard_status'=>$this->resguardStatus($sif,$commandId,$existing['UUID_FACTURA']),
+                    'primary_mail'=>$this->primaryMailStatus($sif,$commandId,$existing['UUID_FACTURA']),
                     'receipt_mode'=>(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1?'NONE':'BANK_DECLARED',
                     'payment_status'=>$existing['ESTAT_COBRAMENT']??null,
                     'economic_position'=>$this->economicPosition($sif,$existing)];
@@ -111,11 +112,27 @@ final class ManualWorkspaceIndependentIssueService
         // A fresh request ID from HMAC is not part of the frozen commercial
         // identity. Replays must retain the original explicit command UUID.
         $reason=(string)$request['draft']['operation']['reference'];
-        $fingerprint=$this->fingerprint($payload,(string)$actor['actor_id'],$commandId,$reason);
+        $mailChoice=$request['draft']['send_preference']??null;
+        $mailSelected=in_array($mailChoice,['CONTACT','GESTIO'],true);
+        if (!$mailSelected && !in_array($mailChoice,['ASK_AFTER_READY','NO_OPTIONAL_SEND'],true)) {
+            throw SifException::validation('Unsupported manual invoice mail choice');
+        }
+        $mailEmail=$mailChoice==='CONTACT'?(string)$payload['billing']['email']:'gestio@prisma.cat';
+        if ($mailSelected && (filter_var($mailEmail,FILTER_VALIDATE_EMAIL)===false
+            || ($mailChoice==='CONTACT' && $mailEmail==='gestio@prisma.cat'))) {
+            throw SifException::conflict('Select an authorized invoice mail recipient');
+        }
+        $fingerprint=$this->fingerprint($payload,(string)$actor['actor_id'],$commandId,$reason,$mailChoice);
         $existing=$this->findInvoice($sif,$payload['idempotency_key']);
         if ($existing!==null
             && ($existing['CREATED_BY']??null)!==$actor['actor_id']) {
             throw SifException::forbidden('Manual invoice command belongs to a different operator');
+        }
+        if ($existing!==null && $mailSelected) {
+            $primary=$this->primaryMailStatus($sif,$commandId,(string)$existing['UUID_FACTURA']);
+            if ($primary===null || $primary['destination']!==$mailChoice) {
+                throw SifException::conflict('Issued invoice mail recipient cannot be changed');
+            }
         }
         $receipt=$payload['payment']??null;
         $paid=is_array($receipt);
@@ -137,7 +154,8 @@ final class ManualWorkspaceIndependentIssueService
                 'total'=>$payload['totals']['total'],
                 'tax_regime'=>$payload['totals']['iva_regim'],
                 'recipient'=>$payload['billing']['name'],
-                'eligible_for_issue'=>!$blocked && getenv(
+                'eligible_for_issue'=>!$blocked && $mailSelected
+                    && getenv('SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED')==='1' && getenv(
                     $paid?'SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED'
                          :'SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED'
                 )==='1',
@@ -150,6 +168,9 @@ final class ManualWorkspaceIndependentIssueService
 
         if (getenv($paid?'SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED'
                 :'SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED')!=='1'
+            || ($existing===null && (!$mailSelected
+                || getenv('SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED')!=='1'))
+            || ($mailSelected && getenv('SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED')!=='1')
             || $request['confirmed_fiscal_snapshot']!==true
             || $request['bank_reviewed']!==$paid
             || !is_string($request['expected_fingerprint'])
@@ -170,7 +191,7 @@ final class ManualWorkspaceIndependentIssueService
             );
             return $this->issuePending(
                 $sif,$fiscal,$actor,$confirmation,$commandId,$fingerprint,
-                $reason,(string)$payload['operation_date']
+                $reason,(string)$payload['operation_date'],$mailChoice,$mailEmail
             );
         }
 
@@ -209,12 +230,12 @@ final class ManualWorkspaceIndependentIssueService
         $result=$paymentAction->runStartedWithCommitHook(
             $attempt,
             function (callable $complete) use (
-                $invoices,$fiscal,$fingerprint,$commandId,$actor,$receipt,$reason,$confirmation
+                $invoices,$fiscal,$fingerprint,$commandId,$actor,$receipt,$reason,$confirmation,$mailChoice,$mailEmail
             ):array {
                 return $invoices->issueInvoice(
                     $fiscal,
                     function(PDO $tx,array $result) use (
-                        $fingerprint,$commandId,$actor,$receipt,$reason,$confirmation,$complete
+                        $fingerprint,$commandId,$actor,$receipt,$reason,$confirmation,$complete,$mailChoice,$mailEmail
                     ):void {
                         $this->attest($tx,$result,$fingerprint,$commandId,$actor,$receipt,$reason);
                         $profile=new InvoiceBeforePaymentFiscalConfirmationRepository();
@@ -223,6 +244,7 @@ final class ManualWorkspaceIndependentIssueService
                         // No issued F1+CHARGE may commit without its durable
                         // resguard notice. SMTP happens only after COMMIT/PDF READY.
                         ManualIndependentInvoiceNotice::enqueue($tx,$result,$commandId,$reason);
+                        $this->enqueuePrimaryMail($tx,$result,$commandId,$reason,$mailChoice,$mailEmail,$confirmation);
                         $complete($tx,$result);
                     }
                 );
@@ -244,6 +266,7 @@ final class ManualWorkspaceIndependentIssueService
             'document_status'=>$result['document_status']??'PENDING',
             'pdf_status'=>$result['pdf_status']??'PENDING',
             'resguard_status'=>$this->resguardStatus($sif,$commandId,$result['uuid_factura']),
+            'primary_mail'=>$this->primaryMailStatus($sif,$commandId,$result['uuid_factura']),
             'receipt_mode'=>'BANK_DECLARED',
             'economic_position'=>$this->economicPosition(
                 $sif,$this->findInvoice($sif,'INTRANET|INDEPENDENT|'.$commandId)
@@ -258,7 +281,8 @@ final class ManualWorkspaceIndependentIssueService
      */
     private function issuePending(
         PDO $sif,array $fiscal,array $actor,array $confirmation,
-        string $commandId,string $fingerprint,string $reason,string $operationDate
+        string $commandId,string $fingerprint,string $reason,string $operationDate,
+        string $mailChoice,string $mailEmail
     ):array {
         if (getenv('SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED')!=='1'
             || isset($fiscal['payment'])
@@ -278,7 +302,7 @@ final class ManualWorkspaceIndependentIssueService
         $result=$invoiceService->issueInvoice(
             $fiscal,
             function(PDO $tx,array $issued) use(
-                $commandId,$fingerprint,$reason,$operationDate,$actor,$confirmation,$fiscal
+                $commandId,$fingerprint,$reason,$operationDate,$actor,$confirmation,$fiscal,$mailChoice,$mailEmail
             ):void {
                 if (isset($issued['uuid_payment'])) {
                     throw SifException::conflict('Unpaid F1 may not create initial payment');
@@ -291,6 +315,7 @@ final class ManualWorkspaceIndependentIssueService
                 ManualIndependentInvoiceNotice::enqueue(
                     $tx,$issued+['uuid_payment'=>null],$commandId,$reason
                 );
+                $this->enqueuePrimaryMail($tx,$issued+['uuid_payment'=>null],$commandId,$reason,$mailChoice,$mailEmail,$confirmation);
             }
         );
         if (!is_string($result['uuid_factura']??null)
@@ -308,6 +333,7 @@ final class ManualWorkspaceIndependentIssueService
             'document_status'=>$result['document_status']??'PENDING',
             'pdf_status'=>$result['pdf_status']??'PENDING',
             'resguard_status'=>$this->resguardStatus($sif,$commandId,$result['uuid_factura']),
+            'primary_mail'=>$this->primaryMailStatus($sif,$commandId,$result['uuid_factura']),
             'receipt_mode'=>'NONE',
             'payment_status'=>$result['status']['payment']??'PENDING',
             'economic_position'=>$this->economicPosition(
@@ -426,9 +452,22 @@ final class ManualWorkspaceIndependentIssueService
         if (!in_array($destination,['CONTACT','GESTIO'],true)) {
             throw SifException::validation('Unsupported manual invoice email destination');
         }
+        $verifiedContact=null;
+        if ($destination==='CONTACT') {
+            $candidate=$this->findInvoice($db,'INTRANET|INDEPENDENT|'.$commandId);
+            if ($candidate===null || ($candidate['CREATED_BY']??null)!==$actor
+                || $candidate['TIPUS_SERIE']!=='A' || $candidate['TIPUS_FACTURA']!=='F1'
+                || $candidate['SOURCE_CHANNEL']!=='INTRANET') {
+                throw SifException::forbidden('Invoice is not owned by this operator and circuit');
+            }
+            $verifiedContact=(new Uc049FiscalMailRecipientResolver())->revalidate(
+                $db,(string)$candidate['UUID_FACTURA'],
+                hash('sha256',strtolower(trim((string)($candidate['BILLING_EMAIL']??''))))
+            );
+        }
         // Serialize the one optional choice on the immutable invoice row.
         // Different recipient keys must not race to create two copies.
-        return (new TransactionRunner($db))->run(function(PDO $db) use ($commandId,$actor,$destination):array {
+        return (new TransactionRunner($db))->run(function(PDO $db) use ($commandId,$actor,$destination,$verifiedContact):array {
         $existing=$this->findInvoice($db,'INTRANET|INDEPENDENT|'.$commandId,true);
         if ($existing===null) {
             throw SifException::notFound('Manual invoice not yet issued');
@@ -467,11 +506,10 @@ final class ManualWorkspaceIndependentIssueService
         }
         $email=$destination==='GESTIO' ? 'gestio@prisma.cat'
             : strtolower(trim((string)($existing['BILLING_EMAIL']??'')));
-        if ($destination==='CONTACT') {
-            // Existing UC049 frozen ALTA and invoice-specific UC069 approval.
-            (new Uc049FiscalMailRecipientResolver())->revalidate(
-                $db,$uuid,hash('sha256',$email)
-            );
+        if ($destination==='CONTACT'
+            && (($verifiedContact['invoice_uuid']??null)!==$uuid
+                || ($verifiedContact['recipient_hash']??null)!==hash('sha256',$email))) {
+            throw SifException::conflict('Confirmed fiscal contact changed before enqueue');
         }
         $selection=$db->prepare(
             'SELECT IDEMPOTENCY_KEY,UUID_FACTURA,TEMPLATE_CODE,RECIPIENT_TYPE'
@@ -635,6 +673,57 @@ final class ManualWorkspaceIndependentIssueService
         ];
     }
 
+    /**
+     * New primary mail is staged in the same invoice transaction, after
+     * UC069 confirmation and the fixed internal resguard. UC049 requires
+     * committed autocommit reads, so the existing composer revalidates the
+     * frozen recipient after COMMIT and waits for the verified PDF.
+     * Legacy replays intentionally do not create a new destination.
+     */
+    private function enqueuePrimaryMail(PDO $tx,array $issued,string $commandId,string $reason,
+        string $destination,string $email,array $confirmation):void
+    {
+        if (!in_array($destination,['CONTACT','GESTIO'],true)) return;
+        if (!$tx->inTransaction()) {
+            throw SifException::conflict('Primary invoice mail must join fiscal COMMIT');
+        }
+        $uuid=(string)$issued['uuid_factura'];
+        if ($destination==='CONTACT'
+            && ($confirmation['snapshot']['billing']['email']??null)!==$email) {
+            throw SifException::conflict('Invoice mail recipient differs from confirmed fiscal snapshot');
+        }
+        $q=$tx->prepare('SELECT IDEMPOTENCY_KEY,UUID_FACTURA,TEMPLATE_CODE,RECIPIENT_TYPE'
+            . ' FROM notification_outbox WHERE UUID_FACTURA=? AND TEMPLATE_CODE=? LIMIT 2 FOR UPDATE');
+        if (!$q->execute([$uuid,ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE])) {
+            throw SifException::unavailable('Manual invoice mail choice cannot be locked');
+        }
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($rows)) throw SifException::unavailable('Manual invoice mail choice unavailable');
+        ManualIndependentInvoiceNotice::assertSingleOptionalDestination($rows,$commandId,$destination,$uuid);
+        (new NotificationOutboxRepository(new UuidGenerator()))->enqueue(
+            $tx,ManualIndependentInvoiceNotice::optionalMessage($issued,$commandId,$reason,$destination,$email)
+        );
+    }
+
+    /** Read only the chosen destination type and durable delivery state. */
+    private function primaryMailStatus(PDO $db,string $commandId,string $invoice):?array
+    {
+        $q=$db->prepare('SELECT IDEMPOTENCY_KEY,UUID_FACTURA,TEMPLATE_CODE,RECIPIENT_TYPE,STATUS'
+            . ' FROM notification_outbox WHERE UUID_FACTURA=? AND TEMPLATE_CODE=? LIMIT 2');
+        if (!$q->execute([$invoice,ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE])) {
+            throw SifException::unavailable('Manual invoice mail status unavailable');
+        }
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($rows) || count($rows)>1) throw SifException::conflict('Ambiguous invoice mail state');
+        if ($rows===[]) return null;
+        $destination=match($rows[0]['RECIPIENT_TYPE']??null) {
+            'FISCAL_CONTACT'=>'CONTACT','GESTIO'=>'GESTIO',
+            default=>throw SifException::conflict('Unverified invoice mail recipient'),
+        };
+        ManualIndependentInvoiceNotice::assertSingleOptionalDestination($rows,$commandId,$destination,$invoice);
+        return ['destination'=>$destination,'status'=>(string)($rows[0]['STATUS']??'')];
+    }
+
     private function resguardStatus(PDO $db,string $commandId,string $invoice):?string
     {
         $q=$db->prepare('SELECT STATUS,TEMPLATE_CODE,UUID_FACTURA,RECIPIENT_TYPE'
@@ -666,7 +755,8 @@ final class ManualWorkspaceIndependentIssueService
         return $stmt->fetchColumn()?:null;
     }
 
-    private function fingerprint(array $payload,string $actor,string $commandId,string $reason):string
+    private function fingerprint(array $payload,string $actor,string $commandId,string $reason,
+        string $mailChoice='ASK_AFTER_READY'):string
     {
         // Do not include volatile HMAC nonce/request id.
         $fields=[
@@ -679,6 +769,9 @@ final class ManualWorkspaceIndependentIssueService
             'receipt'=>$payload['payment']??null,
             'operation_date'=>$payload['operation_date']??null,
         ];
+        // Preserve the fingerprint of legacy issued commands. New issuance
+        // requires a selected recipient and includes it in the frozen scope.
+        if (in_array($mailChoice,['CONTACT','GESTIO'],true)) $fields['mail_destination']=$mailChoice;
         return hash('sha256',json_encode($fields,
             JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
     }

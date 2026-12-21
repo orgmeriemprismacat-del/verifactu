@@ -40,7 +40,8 @@ try {
     <span data-step-label="1" aria-current="step">1 · Destinatari</span>
     <span data-step-label="2">2 · Conceptes i cobrament</span>
     <span data-step-label="3">3 · Revisió</span>
-    <span data-step-label="4">4 · Emissió</span>
+    <span data-step-label="4">4 · Correu</span>
+    <span data-step-label="5">5 · Emissió</span>
   </nav>
   <form id="manual-invoice-form" novalidate>
     <section class="manual-panel" data-step="1">
@@ -147,6 +148,20 @@ try {
     </section>
 
     <section class="manual-panel" data-step="4" hidden>
+      <h3>Enviament de la factura</h3>
+      <label>On vols enviar la factura?
+        <select id="manual-mail-destination" required>
+          <option value="">Selecciona el destinatari</option>
+          <option value="CONTACT">Responsable / destinatari habitual</option>
+          <option value="GESTIO">Gestió · gestio@prisma.cat</option>
+        </select>
+      </label>
+      <p class="manual-note">Còpia interna obligatòria: <strong>resguard.gestio@formacio.prisma.cat</strong>. S'envia per separat.</p>
+      <div id="manual-mail-preview" class="manual-email-preview" hidden aria-label="Previsualització del correu"></div>
+      <p class="manual-note">El número i el PDF definitius s’incorporaran després de l’emissió. Els enviaments només es processen quan el PDF fiscal està preparat.</p>
+    </section>
+
+    <section class="manual-panel" data-step="5" hidden>
       <h3>Emissió de la factura</h3>
       <p class="manual-note">Confirma les dades i genera la factura. El SIF processarà el PDF i el registre AEAT, cadascun amb el seu estat.</p>
       <details class="manual-issue-sample"><summary>Veure de nou la mostra de la factura</summary><div id="manual-issue-preview" class="manual-paper manual-issue-preview"></div></details>
@@ -156,10 +171,9 @@ try {
         <div><strong>Registre AEAT</strong><span id="manual-aeat-status">No encolat</span></div>
         <div><strong>Correu de resguard</strong><span id="manual-resguard-status">No enviat</span></div>
       </div>
-      <p>El SIF custodia el PDF definitiu. El correu intern de resguard és obligatori; quan el PDF estigui preparat, podràs decidir si se n'envia una còpia addicional.</p>
+      <p id="manual-mail-confirmation" class="manual-note">Destinatari de la factura pendent de confirmar.</p>
       <div class="manual-review-confirmations">
-        <label class="manual-check" id="manual-bank-review-label"><input id="manual-bank-reviewed" type="checkbox"> He comprovat al banc en línia que la transferència indicada està rebuda per l’import i data declarats. És una comprovació humana, no una signatura del banc.</label>
-        <label class="manual-check"><input id="manual-confirm-sif" type="checkbox"> Confirmo el destinatari fiscal, la classificació i els imports de la previsualització validada pel SIF.</label>
+        <label class="manual-check"><input id="manual-confirm-sif" type="checkbox"> <span id="manual-confirm-sif-text">Confirmo les dades, els imports i el destinatari del correu.</span></label>
       </div>
       <div class="manual-inline">
         <button type="button" id="manual-issue" class="manual-button" disabled>Emetre factura amb el SIF</button>
@@ -171,6 +185,7 @@ try {
         <p id="manual-issued-number"></p>
         <p id="manual-issued-identity"></p>
         <p id="manual-economic-status" class="manual-note"></p>
+        <p id="manual-primary-mail-status" class="manual-note" hidden></p>
         <p>Consulta la factura i el PDF immutable a «Consulta de factures». El PDF, l’AEAT i el correu tenen estats independents que actualitzen els workers corresponents.</p>
         <p id="manual-optional-mail-pending" class="manual-note" hidden>Quan el PDF estigui preparat, podràs decidir si vols enviar una còpia addicional. Actualitza l'estat amb el botó de comprovació.</p>
         <section id="manual-optional-mail" class="manual-subsection" hidden>
@@ -189,7 +204,7 @@ try {
           <p id="manual-optional-result" class="manual-note" role="status"></p>
         </section>
       </section>
-      <p><a href="/alumnes/factura/">Consultar factures existents</a> · <a href="/alumnes/pagaments/">Passar pagaments</a> · <a href="/alumnes/genera-factura-abans-pagar/">Factura abans de pagar</a></p>
+      <p><a href="/alumnes/factura/">Consultar factures existents</a> · <span>Passar pagaments i Factura abans de pagar no són operatius en aquest circuit transitori.</span></p>
     </section>
 
     <div class="manual-actions">

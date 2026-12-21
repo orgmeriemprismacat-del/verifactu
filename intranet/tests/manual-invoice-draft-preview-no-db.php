@@ -148,4 +148,14 @@ invalid(static fn()=>ManualInvoiceDraftPreview::build($bad),'linked discount not
 $bad=$discounted;$bad['draft']['lines'][2]['unit_price']='-20.00';
 invalid(static fn()=>ManualInvoiceDraftPreview::build($bad),'reject negative entered amount');
 
+foreach (['CONTACT','GESTIO'] as $destination) {
+    $selected=$payload;
+    $selected['draft']['send_preference']=$destination;
+    check(ManualInvoiceDraftPreview::build($selected)['send_preference']===$destination,
+        'primary destination '.$destination);
+}
+$selected=$payload;
+$selected['draft']['send_preference']='arbitrary@example.org';
+invalid(static fn()=>ManualInvoiceDraftPreview::build($selected),'reject arbitrary mail address');
+
 echo "manual invoice preview: policy checks PASS\n";

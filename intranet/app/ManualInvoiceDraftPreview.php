@@ -38,7 +38,7 @@ final class ManualInvoiceDraftPreview
             throw new InvalidArgumentException('Identificador d’entitat invàlid', 422);
         }
         $send = $draft['send_preference'] ?? 'ASK_AFTER_READY';
-        if (!in_array($send, ['ASK_AFTER_READY', 'NO_OPTIONAL_SEND'], true)) {
+        if (!in_array($send, ['ASK_AFTER_READY', 'NO_OPTIONAL_SEND', 'CONTACT', 'GESTIO'], true)) {
             throw new InvalidArgumentException('Opció de correu no vàlida', 422);
         }
 

@@ -28,3 +28,11 @@ Ordenar el treball sobre el main reconciliat: editor de línies/DETALL i descomp
 - PDF canònic de factura independent: concepte i detall separats al model, presents en la mateixa cel·la amb salts de línia escapats. No es reescriu cap PDF ja custodiat.
 - Regressions Node de contracte i sintaxi executades correctament. Regessions PHP de càlcul, validació i multilínia afegides però no executades (PHP CLI no disponible en l'entorn).
 - Encara no completats: origen acadèmic canònic, conciliació de pagaments existents/parcials i TPV, destinatari previ i previsualització de correu, rectificatives i recuperació integral. No es modifica l'activació ni el desplegament.
+
+## Increment posterior: destinatari del correu i confirmació
+
+- Cinquè pas d'emissió precedit del pas 4 Correu. Selecció explícita CONTACT o GESTIO; mostra de l'adreça i cos del missatge, número encara desconegut i PDF definitiu pendent. Còpia interna fixa i separada a resguard.gestio@formacio.prisma.cat.
+- SIF lliga la destinació al fingerprint confirmat. El registre del correu principal reutilitza la plantilla/outbox de la còpia opcional antiga, però la decisió per noves factures és prèvia i obligatòria. Les dues notificacions es registren dins el commit; cap SMTP directe. UC049 revalida el destinatari després del commit, i el worker espera el document custodiat. La recuperació no sol·licita un nou destinatari; la consulta retorna l'estat de la cua.
+- S'ha corregit la prevalidació UC049 del camí antic, que exigia autocommit. El camí antic només queda disponible per recuperar operacions amb elecció diferida, amb bloqueig de doble destinació.
+- S'elimina la casella bancària separada; la confirmació final continua acreditant explícitament la comprovació humana del cobrament declarat i no es presenta com a verificació del banc. No s'activen flags existents. No es canvien les polítiques de data d'operació ni classificació fiscal sense una font autoritativa alternativa.
+- Regressió estàtica Node i comprovació sintàctica JS PASS. Proves PHP de destinació, fingerprints i validació preparades però no executades (PHP CLI/MySQL no disponibles).

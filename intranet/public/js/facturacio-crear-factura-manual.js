@@ -47,7 +47,7 @@
     return el;
   }
   function showStep(newStep) {
-    if (newStep < 1 || newStep > 4) return;
+    if (newStep < 1 || newStep > 5) return;
     if (newStep !== step) clearReceiptLookup();
     step = newStep;
     for (const panel of root.querySelectorAll('[data-step]')) {
@@ -57,8 +57,8 @@
       if (Number(label.dataset.stepLabel) === newStep) label.setAttribute('aria-current', 'step');
       else label.removeAttribute('aria-current');
     }
-    back.hidden = newStep === 1;
-    next.hidden = newStep === 4;
+    back.hidden = newStep === 1 || issueDispatched;
+    next.hidden = newStep === 5 || issueDispatched;
     next.textContent = newStep === 2 ? 'Previsualitzar' : 'Continuar';
     alertMessage('');
   }
@@ -447,7 +447,7 @@
         date:value('receipt_mode')==='BANK_DECLARED' ? value('receipt_date') : '',
         amount:value('receipt_mode')==='BANK_DECLARED' ? value('receipt_amount') : ''
       },
-      send_preference:'ASK_AFTER_READY'
+      send_preference:document.getElementById('manual-mail-destination').value||'ASK_AFTER_READY'
     };
   }
   function appendDefinition(dl,label,text) {
@@ -541,6 +541,7 @@
       try {
         const result=await callApi('PREVIEW',{draft:collectDraft()});
         preview=result.preview;
+        document.getElementById('manual-mail-destination').value='';
         sifPreview=null;issueCommand=null;
         document.getElementById('manual-confirm-draft').checked=false;
         renderPreview(preview);
@@ -554,10 +555,18 @@
         alertMessage('Cal revisar i confirmar la previsualització.');return;
       }
       showStep(4);
+      renderPrimarySample();
+      return;
+    }
+    if(step === 4 && preview) {
+      if(!['CONTACT','GESTIO'].includes(document.getElementById('manual-mail-destination').value)){
+        alertMessage('Selecciona el destinatari del correu.');return;
+      }
+      showStep(5);
       await loadSifPreview();
     }
   });
-  back.addEventListener('click',()=>{if(!busy) showStep(step-1);});
+  back.addEventListener('click',()=>{if(!busy&&!issueDispatched) showStep(step-1);});
 
   const issueButton=document.getElementById('manual-issue');
   const reconcileButton=document.getElementById('manual-reconcile');
@@ -567,6 +576,34 @@
   const optionalDestination=document.getElementById('manual-optional-destination');
   const optionalButton=document.getElementById('manual-send-optional');
   const optionalResult=document.getElementById('manual-optional-result');
+  const primaryDestination=document.getElementById('manual-mail-destination');
+  let legacyOfferOptional=false;
+  primaryDestination.addEventListener('change',()=>{
+    issueCommand=null;sifPreview=null;
+    renderPrimarySample();
+  });
+  function renderPrimarySample() {
+    const target=document.getElementById('manual-mail-preview');
+    target.replaceChildren();
+    const dest=primaryDestination.value;
+    const contact=primaryDestination.querySelector('option[value="CONTACT"]');
+    const email=preview?.contact?.email||'';
+    contact.textContent='Responsable / destinatari habitual'+(email?' · '+email:'');
+    contact.disabled=!email||email.toLowerCase()==='gestio@prisma.cat';
+    target.hidden=!preview||!['CONTACT','GESTIO'].includes(dest);
+    if(target.hidden)return;
+    const pending=preview.receipt.mode==='NONE';
+    const number='[número de factura]';
+    target.appendChild(node('strong','Previsualització del correu'));
+    target.appendChild(node('p','Per a: '+(dest==='CONTACT'?email:'gestio@prisma.cat')));
+    target.appendChild(node('p','Assumpte: Factura · '+number+(pending?' · Pendent de cobrament':'')+' · PrisMa'));
+    target.appendChild(node('p','T’adjuntem la factura corresponent.'));
+    target.appendChild(node('p','Factura: '+number));
+    target.appendChild(node('p','Motiu: '+preview.operation.reference));
+    target.appendChild(node('p','Import: '+preview.totals.total+' €'));
+    if(pending)target.appendChild(node('p','En emetre: pendent de cobrament'));
+    target.appendChild(node('p','Adjunt: factura fiscal original.'));
+  }
   let pdfReadyForMail=false;
   let lastIssuedResult=null;
   let restoringCommand=false;
@@ -605,9 +642,13 @@
           ? 'Proposta fiscal de factura pendent validada. Confirma les dades i emet sense registrar cap cobrament.'
           : 'El SIF ha validat aquesta proposta. Confirma la transferència bancària i les dades fiscals abans d’emetre.')
         : 'El SIF ha validat la proposta però aquesta modalitat d’emissió no està activada en l’entorn.';
-      document.getElementById('manual-bank-reviewed').checked=false;
-      document.getElementById('manual-bank-review-label').hidden=mode==='NONE';
       document.getElementById('manual-confirm-sif').checked=false;
+      document.getElementById('manual-confirm-sif-text').textContent=mode==='BANK_DECLARED'
+        ? 'Confirmo les dades i els imports, el destinatari del correu i que he comprovat que la transferència indicada està rebuda per l’import i data declarats.'
+        : 'Confirmo les dades fiscals, els imports i el destinatari del correu.';
+      document.getElementById('manual-mail-confirmation').textContent='Enviar factura a: '
+        +(primaryDestination.value==='CONTACT'?preview.contact.email:'gestio@prisma.cat')
+        +' · Còpia interna: resguard.gestio@formacio.prisma.cat';
       issueReady(res.eligible_for_issue && !res.already_issued);
       if(res.already_issued) {
         reconcileButton.hidden=false;
@@ -623,8 +664,14 @@
     issuedResult.hidden=false;
     document.getElementById('manual-new-invoice').hidden=false;
     pdfReadyForMail=['READY','ARCHIVED'].includes(String(res.document_status||'').toUpperCase());
-    optionalSection.hidden=!pdfReadyForMail;
-    document.getElementById('manual-optional-mail-pending').hidden=pdfReadyForMail;
+    optionalSection.hidden=!legacyOfferOptional || !!res.primary_mail || !pdfReadyForMail;
+    document.getElementById('manual-optional-mail-pending').hidden=!legacyOfferOptional || !!res.primary_mail || pdfReadyForMail;
+    const mail=document.getElementById('manual-primary-mail-status');
+    mail.hidden=!res.primary_mail;
+    if(res.primary_mail) {
+      const delivery={PENDING:'Pendent d’enviament',SENDING:'En procés o pendent de conciliació',SENT:'Acceptat pel servidor de correu (recepció no confirmada)',FAILED:'Incidència; cal revisar',CANCELLED:'Cancel·lat'};
+      mail.textContent='Enviament a '+(res.primary_mail.destination==='CONTACT'?'responsable / destinatari habitual':'Gestió')+': '+(delivery[res.primary_mail.status]||'Estat no acreditat.');
+    }
     reconcileButton.hidden=false;
     reconcileButton.textContent='Actualitzar estat del PDF i de la factura';
     renderOptionalSample();
@@ -730,11 +777,10 @@
   issueButton.addEventListener('click',async()=>{
     if(busy||issueDispatched||entityPendingRequest||entityRecoveryPending
         ||!sifPreview||sifPreview.eligible_for_issue!==true)return;
-    if((preview?.receipt.mode==='BANK_DECLARED' && !document.getElementById('manual-bank-reviewed').checked)
-        || !document.getElementById('manual-confirm-sif').checked){
-      alertMessage('Confirma el banc i les dades fiscals abans d’emetre.');return;
+    if(!document.getElementById('manual-confirm-sif').checked){
+      alertMessage('Confirma les dades i, si escau, el cobrament indicat abans d’emetre.');return;
     }
-    issueDispatched=true;busy=true;issueReady(false);reconcileButton.hidden=false;
+    issueDispatched=true;busy=true;issueReady(false);reconcileButton.hidden=false;back.hidden=true;next.hidden=true;
     try {
       const res=await callApi('ISSUE',{
         command_id:issueCommand,draft:collectDraft(),
@@ -764,7 +810,9 @@
     form.reset();
     selectedEntity=null;selectedRevision=null;entityCommand=null;
     preview=null;sifPreview=null;issueCommand=null;issueDispatched=false;
-    pdfReadyForMail=false;optionalSection.hidden=true;issuedResult.hidden=true;
+    pdfReadyForMail=false;legacyOfferOptional=false;optionalSection.hidden=true;issuedResult.hidden=true;
+    document.getElementById('manual-mail-preview').hidden=true;
+    document.getElementById('manual-primary-mail-status').hidden=true;
     document.getElementById('manual-new-invoice').hidden=true;
     optionalResult.textContent='';
     document.getElementById('manual-entity-state').textContent='Cap entitat seleccionada.';
@@ -849,7 +897,8 @@
       issueCommand=current.command_id;
       issueDispatched=true;
       reconcileButton.hidden=false;
-      showStep(4);
+      legacyOfferOptional=current.offer_optional_mail===true;
+      showStep(5);
       const r=await callApi('ISSUE_STATUS',{command_id:issueCommand});
       if(r.status==='ISSUED')showIssued(r);
       else alertMessage('Hi ha una emissió prèvia de resultat incert. Concilia-la abans de començar una altra.');
@@ -884,7 +933,7 @@
   field('service_completed').addEventListener('change',syncServiceDate);
   form.addEventListener('submit',e=>e.preventDefault());
   form.addEventListener('input',e=>{
-    if(step===4||issueDispatched||e.target.id==='manual-confirm-draft')return;
+    if(step>=4||issueDispatched||e.target.id==='manual-confirm-draft')return;
     preview=null;sifPreview=null;issueCommand=null;
   });
   addLine();

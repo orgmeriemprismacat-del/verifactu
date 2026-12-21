@@ -6,7 +6,7 @@
 .manual-invoice-heading p { margin: 0 0 9px; }
 .manual-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #647b9d; }
 .manual-alert { padding: 13px 16px; border-radius: 8px; border: 1px solid #ecb4b4; background: #fff6f5; color: #913e41; margin: 0 0 18px; }
-.manual-steps { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border: 1px solid #dbe3f3; border-radius: 10px; overflow: hidden; margin-bottom: 16px; background: #f4f7fc; }
+.manual-steps { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); border: 1px solid #dbe3f3; border-radius: 10px; overflow: hidden; margin-bottom: 16px; background: #f4f7fc; }
 .manual-steps span { text-align: center; font-weight: 600; padding: 13px 8px; color: #576b90; font-size: 13px; border-right: 1px solid #dbe3f3; }
 .manual-steps span:last-child { border-right: 0; }
 .manual-steps span[aria-current=step] { background: #496baa; color: #fff; }

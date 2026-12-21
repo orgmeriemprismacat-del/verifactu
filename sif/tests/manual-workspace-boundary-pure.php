@@ -245,3 +245,17 @@ try {
     else putenv('SIF_ENV='.$oldEnv);
 }
 echo "Manual workspace SIF source isolation: PASS\n";
+
+
+// The final reviewed invoice binds CONTACT/GESTIO without changing legacy
+// recovery fingerprints; different choices cannot reuse the same preview.
+$reflector=new ReflectionClass(\Prisma\Sif\Service\ManualWorkspaceIndependentIssueService::class);
+$service=$reflector->newInstanceWithoutConstructor();
+$method=$reflector->getMethod('fingerprint');
+$fiscal=['billing'=>['email'=>'test@example.org'],'lines'=>[],'totals'=>['total'=>'95.00']];
+$old=$method->invoke($service,$fiscal,'actor-test',$command,'Formació');
+$legacy=$method->invoke($service,$fiscal,'actor-test',$command,'Formació','NO_OPTIONAL_SEND');
+$contact=$method->invoke($service,$fiscal,'actor-test',$command,'Formació','CONTACT');
+$gestio=$method->invoke($service,$fiscal,'actor-test',$command,'Formació','GESTIO');
+assertBoundary($old===$legacy && $old!==$contact && $contact!==$gestio,
+    'new mail destination is fiscal-preview-bound; legacy replay remains compatible');
