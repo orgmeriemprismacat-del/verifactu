@@ -52,7 +52,10 @@ $massScope=['case_id'=>$from,'case_version'=>2,'actor_id'=>'secretaria','edition
     'context'=>['uuid_event'=>$event,'uuid_operation'=>$operation,
         'authorization_ref'=>'uc071-mass:'.hash('sha256',$key."\n".$producer),
         'source_enrollment_id'=>11,'destination_enrollment_id'=>12,'source_idpag'=>101,'destination_idpag'=>102],
-    'baseline'=>$baseline,'parts'=>$own,'roots'=>[$lot=>$root]];
+    'baseline'=>$baseline,'parts'=>$own,'roots'=>[$lot=>$root],
+    'money_rows'=>[11=>['enrollment_id'=>11,'idpag'=>101,'state'=>'X','payment_cents'=>6000,'price_cents'=>6000],
+        12=>['enrollment_id'=>12,'idpag'=>102,'state'=>'0','payment_cents'=>0,'price_cents'=>4500]],
+    'academic_sha256'=>str_repeat('d',64),'economic_sha256'=>str_repeat('e',64),'change_discount_percent'=>0];
 $execution=['schema'=>'FAC044_RESERVED_TRANSFER_EXECUTION_V1','approved'=>true,'executable'=>true,
     'fiscal_resolved'=>true,'requires_invoice_scope'=>false,'scope'=>$massScope,'approval_ref'=>'test-fixture'];
 $approved=['operation_key'=>$key,'actor'=>'secretaria','origin_kind'=>'COURSE_CHANGE','approved'=>true,
@@ -64,6 +67,10 @@ $reject(fn()=>Funds::massExecutionScope(array_replace($approved,['mass_producer_
 $reject(fn()=>Funds::massExecutionScope(array_replace($approved,['fac044_execution'=>array_replace($execution,['executable'=>false])]),$key,'secretaria'));
 $reject(fn()=>Funds::massExecutionScope(array_replace($approved,['fee_cents'=>1]),$key,'secretaria'));
 $reject(fn()=>Funds::massExecutionScope($approved,$key,'other'));
+$changed=array_replace($massScope,['parts'=>[$lot=>4501]]);
+$reject(fn()=>Funds::massExecutionScope(array_replace($approved,['fac044_execution'=>array_replace($execution,['scope'=>$changed])]),$key,'secretaria'));
+$changed=$massScope;unset($changed['money_rows']);
+$reject(fn()=>Funds::massExecutionScope(array_replace($approved,['fac044_execution'=>array_replace($execution,['scope'=>$changed])]),$key,'secretaria'));
 
 $proof=[$lot=>['current_invoice_uuid'=>$from,'remaining_cents'=>3000,'root_movement_uuid'=>$root,
     'uuid_payment'=>$payment,'uuid_factura'=>$from,'line_id'=>42,'root_enrollment_id'=>11]];

@@ -678,6 +678,33 @@ final class TransitionalCourseChangeFunds
             ||!is_array($scope['parts']??null)||$scope['parts']===[]||!is_array($scope['roots']??null)
             ||!is_array($scope['baseline']??null))
             throw new \DomainException('REVIEW: missing signed FAC044 execution scope');
+        $fields=['case_id','case_version','actor_id','edition','cancellation_event','origin','destination',
+            'operation_key','context','baseline','money_rows','parts','roots','academic_sha256','change_discount_percent','economic_sha256'];
+        if (count($scope)!==count($fields)||array_diff($fields,array_keys($scope))!==[]
+            ||!is_array($scope['context'])||!is_array($scope['money_rows'])
+            ||!in_array($scope['change_discount_percent'],[0,25],true)
+            ||!is_string($scope['academic_sha256'])||preg_match('/^[a-f0-9]{64}$/D',$scope['academic_sha256'])!==1
+            ||!is_string($scope['economic_sha256'])||preg_match('/^[a-f0-9]{64}$/D',$scope['economic_sha256'])!==1
+            ||count($scope['baseline'])!==2||count($scope['money_rows'])!==2
+            ||count($scope['parts'])>100||array_diff_key($scope['parts'],$scope['roots'])!==[]
+            ||array_diff_key($scope['roots'],$scope['parts'])!==[])
+            throw new \DomainException('REVIEW: incomplete FAC044 execution scope');
+        $sum=0;
+        foreach ($scope['parts'] as $lot=>$cents) {
+            if (!self::uuid($lot)||!self::uuid($scope['roots'][$lot])||!is_int($cents)||$cents<=0||$cents>999999999999-$sum)
+                throw new \DomainException('REVIEW: invalid cancellation lot allocation');
+            $sum+=$cents;
+        }
+        foreach ([$origin,$destination] as $id) {
+            $baseline=$scope['baseline'][$id]??null;$row=$scope['money_rows'][$id]??null;
+            if (!is_array($baseline)||count($baseline)!==2||!is_array($row)||count($row)!==5
+                ||($row['enrollment_id']??null)!==$id||($row['idpag']??null)!==($baseline['idpag']??null)
+                ||!is_int($baseline['before_cents']??null)||($row['payment_cents']??null)!==$baseline['before_cents']
+                ||($id===$origin&&(!in_array($row['state']??null,['X','C'],true)||$baseline['before_cents']<$sum))
+                ||($id===$destination&&(($row['state']??null)!=='0'||$baseline['before_cents']!==0
+                    ||!is_int($row['price_cents']??null)||$row['price_cents']<$sum)))
+                throw new \DomainException('REVIEW: cancellation baseline or commercial identity differs');
+        }
         $from=$scope['baseline'][$origin]['idpag']??null;$to=$scope['baseline'][$destination]['idpag']??null;
         if (!is_int($from)||$from<1||!is_int($to)||$to<1||$from===$to)
             throw new \DomainException('REVIEW: invalid cancellation IDPAG');
@@ -738,8 +765,9 @@ final class TransitionalCourseChangeFunds
                 };
                 $fence();
                 $owner=static function(PDO $s,PDO $w,array $source,array $target)use($sif,$web,$scope,$origin,$destination,$fence):?array {
-                    if ($s!==$sif||$w!==$web||$source!==($scope['money_rows'][$origin]??null)
-                        ||$target!==($scope['money_rows'][$destination]??null)) return null;
+                    if ($s!==$sif||$w!==$web
+                        ||TransitionalCourseChangeEventBinding::digest($source)!==TransitionalCourseChangeEventBinding::digest($scope['money_rows'][$origin])
+                        ||TransitionalCourseChangeEventBinding::digest($target)!==TransitionalCourseChangeEventBinding::digest($scope['money_rows'][$destination])) return null;
                     $fence();
                     return ['operation'=>'COURSE_CHANGE','authorized'=>true]+$scope['context'];
                 };
