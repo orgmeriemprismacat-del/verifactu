@@ -113,4 +113,13 @@ foreach (['SIF_PENDING_REFUNDS_DEV','SIF_PENDING_REFUNDS_WRITE_DEV',
 putenv('SIF_ENV=development');
 rejects(fn()=> $owner->retainProtected($s,$identity,$decision)); // fence lacks independent capability
 rejects(fn()=> $owner->retainProtected($s,['actor_id'=>'current','roles'=>['FAC044_READ']],$decision));
+$cur010=['action'=>'reconcile_course_cancellation_child','event_id'=>'11111111-1111-4111-8111-111111111111',
+    'edition'=>'2026:12:TEST','enrollment_id'=>17,'name'=>'Editor'];
+$before=$f->acquisitions;
+putenv('SIF_PENDING_REFUNDS_RECONCILE_DEV=0');
+rejects(fn()=> $owner->reconcileCourseCancellationChild($s,$identity,$cur010));
+putenv('SIF_PENDING_REFUNDS_RECONCILE_DEV=1');
+rejects(fn()=> $owner->reconcileCourseCancellationChild($s,$identity,$cur010)); // owner lacks durable course capability
+rejects(fn()=> $owner->reconcileCourseCancellationChild($s,['actor_id'=>'current','roles'=>['FAC044_READ']],$cur010));
+check($f->acquisitions===$before);
 echo "PASS FAC044 runtime owner gate, route grant, exact event, protected retention and lease cleanup (synthetic)\n";

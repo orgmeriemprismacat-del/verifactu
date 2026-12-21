@@ -148,7 +148,7 @@ try {
             if (!$direct) throw new RuntimeException('Unavailable',403);
             $uuid=static fn(mixed $v):bool=>is_string($v) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$v)===1;
             $previewFields=static function(mixed $preview)use($uuid):array {
-                if (!is_array($preview) || !in_array($preview['kind']??null,['EXCESS','DUPLICATE'],true)
+                if (!is_array($preview) || !in_array($preview['kind']??null,['EXCESS','DUPLICATE','PRICE_REDUCTION'],true)
                     || !is_int($preview['cents']??null) || $preview['cents']<1 || $preview['cents']>999999999999
                     || !is_string($preview['student']??null) || mb_strlen($preview['student'])>1000
                     || !is_string($preview['course']??null) || mb_strlen($preview['course'])>1000
@@ -295,7 +295,7 @@ try {
 <div class="layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>
 <nav><input type="search" id="q" placeholder="DNI, codi de curs, alumne, curs, expedient o factura" aria-label="Cerca">
-<select id="originFilter" aria-label="Origen"><option value="">Tots els orígens</option><option>Baixa</option><option>Anul·lació de curs</option><option>Canvi de curs</option><option>Excés</option><option>Pagament duplicat</option><option>Consulta alumne</option></select>
+<select id="originFilter" aria-label="Origen"><option value="">Tots els orígens</option><option>Baixa</option><option>Anul·lació de curs</option><option>Canvi de curs</option><option>Excés</option><option>Reducció de preu</option><option>Pagament duplicat</option><option>Consulta alumne</option></select>
 <select id="sort" aria-label="Ordenació"><option>Més antics</option><option>Més recents</option><option>Import més alt</option></select></nav>
 <table><thead><tr><th>Alumne i curs</th><th>Estat</th><th>Antiguitat</th><th id="amount">Import</th></tr></thead><tbody id="rows"></tbody></table>
 <footer id="foot"></footer></article></div></div></main>
