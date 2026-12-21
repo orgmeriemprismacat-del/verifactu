@@ -107,6 +107,8 @@ final class PendingRefundApprovedIntake
             && is_int($source['price_cents']??null) && is_int($source['payment_cents']??null)
             && in_array($source['state']??null,['0','1','M'],true)
             && TransitionalEnrollmentCommercialEvidence::protectedAmount($source,$proof)!==null);
+        if (($a['kind']??null)==='PRICE_REDUCTION') PendingRefundPriceReductionSource::assertRequest($a,$proof);
+        else self::guard(!isset($proof['reduction']));
         foreach ($receipts as $lot=>$receipt) {
             self::guard(CourseReceiptOwnershipJournal::uuid($lot) && is_array($receipt)
                 && ($receipt['lot_uuid']??null)===$lot);
@@ -229,6 +231,11 @@ final class PendingRefundApprovedIntake
     {
         self::guard($sif!==$web && $sif->inTransaction() && $web->inTransaction());
         $this->assertSource($source);
+        if ($this->request['kind']==='PRICE_REDUCTION') {
+            $current=PendingRefundPriceReductionSource::read($sif,$web,$source,$this->request['uuid_payment'],
+                $this->protection['reduction']['source']);
+            self::guard(self::canonical($current)===self::canonical($this->protection));
+        }
         return $this->protection;
     }
 

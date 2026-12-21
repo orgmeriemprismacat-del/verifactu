@@ -23,7 +23,7 @@ final class PendingRefundIntakePreparation
      * Neither can become an approved intake without the two existing signatures.
      * The caller owns both transactions and must roll them back on return/error.
      */
-    public static function prepare(PDO $sif,PDO $web,array $decision,array $protection):array
+    public static function prepare(PDO $sif,PDO $web,array $decision,array $protection,?int $issued=null):array
     {
         CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
         $session=PendingRefundRegistration::devSessionIdentity($sif,$web);
@@ -31,6 +31,14 @@ final class PendingRefundIntakePreparation
         self::requireValid(is_int($id) && $id>0 && $id<=2147483647);
         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,[$id]);
         $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+        if (($decision['kind']??null)==='PRICE_REDUCTION') {
+            $protection=PendingRefundPriceReductionSource::read($sif,$web,$row,$decision['uuid_payment'],$protection);
+        } else {
+            self::requireValid(!isset($protection['reduction']));
+        }
+        $issued??=time();
+        self::requireValid($issued<=time() && $issued>time()-900);
+
         self::requireValid(in_array($row['state'],['0','1','M'],true)
             && TransitionalEnrollmentCommercialEvidence::protectedAmount($row,$protection)!==null);
         $scopes=[];
@@ -68,7 +76,7 @@ final class PendingRefundIntakePreparation
         $inventory=($decision['kind']??null)==='DUPLICATE'?$reader->inspectInvoiceReceipts($sif,$id):[];
         CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
         PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
-        return self::documents($decision,$row,$protection,$snapshot,$held,$inventory,$scopes,time());
+        return self::documents($decision,$row,$protection,$snapshot,$held,$inventory,$scopes,$issued);
     }
 
     /** Pure calculation over canonical reads. Derive invoice/line and actual
@@ -142,12 +150,20 @@ final class PendingRefundIntakePreparation
             }
             $eligible=min($eligible,$other);
         }
+        if ($decision['kind']==='PRICE_REDUCTION') {
+            self::requireValid(is_int($protection['reduction']['reduction_cents']??null));
+            $eligible=min($eligible,$protection['reduction']['reduction_cents']);
+        }
         self::requireValid($requested>0 && $requested<=$eligible);
         ksort($parts,SORT_STRING);ksort($scopes,SORT_STRING);
         $approval=$decision;
         $approval['lots']=$parts;
         $approval+=['request_verified'=>true,'uuid_factura'=>$invoice,'line_id'=>$line,
             'eligible_cents'=>$eligible,'requested_cents'=>$requested];
+        if ($decision['kind']==='PRICE_REDUCTION') {
+            $approval['reduction_ref']=$protection['evidence_ref']??null;
+            PendingRefundPriceReductionSource::assertRequest($approval,$protection);
+        }
         $actor=null;
         foreach ($approval['grants'] as $grant) {
             if (is_array($grant) && ($grant['manage']??null)===true && is_string($grant['actor_id']??null)) {

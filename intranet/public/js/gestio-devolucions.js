@@ -683,7 +683,7 @@ if(editable && $('inbox').dataset.direct==='1'){
     const box=document.createElement('details');
     box.className='panel';
     box.innerHTML='<summary>Incorporar petició acreditada</summary>'+
-        '<p>Per a un excés o pagament duplicat ja acreditat. Si el cobrament té un expedient, se’n revisarà l’original.</p>'+
+        '<p>Per a un excés, reducció de preu o pagament duplicat ja acreditat. Si el cobrament té un expedient, se’n revisarà l’original.</p>'+
         '<label>Identificador de la petició<input type="text" maxlength="36" autocomplete="off" aria-label="Identificador de la petició acreditada"></label>'+
         '<button type="button" disabled>Revisar petició</button><p class="hint" role="status"></p>'+
         '<div class="hint"><button type="button" data-intake-list>Consultar peticions acreditades</button>'+
@@ -716,9 +716,9 @@ if(editable && $('inbox').dataset.direct==='1'){
                 choose.type='button';
                 if(row.status==='READY_FOR_REVIEW'){
                     const p=row.preview;
-                    if(!p||!['EXCESS','DUPLICATE'].includes(p.kind)||!Number.isSafeInteger(p.cents)||p.cents<1||
+                    if(!p||!['EXCESS','DUPLICATE','PRICE_REDUCTION'].includes(p.kind)||!Number.isSafeInteger(p.cents)||p.cents<1||
                         typeof p.student!=='string'||typeof p.course!=='string'||!uuid.test(p.payment))throw Error();
-                    choose.textContent=(p.kind==='EXCESS'?'Excés':'Pagament duplicat')+' · '+p.student+' · '+p.course+' · '+eur(p.cents);
+                    choose.textContent=({EXCESS:'Excés',DUPLICATE:'Pagament duplicat',PRICE_REDUCTION:'Reducció de preu'}[p.kind])+' · '+p.student+' · '+p.course+' · '+eur(p.cents);
                 }else if(row.status==='REVIEW_EXISTING'&&uuid.test(row.case_id)){
                     choose.textContent='Petició amb expedient existent · '+row.case_id;
                 }else throw Error();
@@ -766,10 +766,10 @@ if(editable && $('inbox').dataset.direct==='1'){
             const result=await res.json();
             if(!incorporate && result.status==='READY_FOR_REVIEW'){
                 const p=result.preview;
-                if(!p||!['EXCESS','DUPLICATE'].includes(p.kind)||!Number.isSafeInteger(p.cents)||p.cents<1||
+                if(!p||!['EXCESS','DUPLICATE','PRICE_REDUCTION'].includes(p.kind)||!Number.isSafeInteger(p.cents)||p.cents<1||
                     typeof p.student!=='string'||typeof p.course!=='string'||!uuid.test(p.payment)||
                     !/^[a-f0-9]{64}$/.test(result.review_token??''))throw Error();
-                status.textContent=(p.kind==='EXCESS'?'Excés':'Pagament duplicat')+' · '+p.student+' · '+p.course+
+                status.textContent=({EXCESS:'Excés',DUPLICATE:'Pagament duplicat',PRICE_REDUCTION:'Reducció de preu'}[p.kind])+' · '+p.student+' · '+p.course+
                     ' · '+eur(p.cents)+
                     ' · Cobrament original: '+p.payment+'. Incorporar la petició no executa cap retorn.';
                 reviewed={id,token:result.review_token};
