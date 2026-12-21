@@ -31,7 +31,7 @@ final class TransitionalCourseChangeEvidenceContext
      * default, or paid pre-staging when explicitly requested. This
      * listing authorizes nothing; capture() takes the real owner locks and
      * rereads every row independently, including the original actor/key. */
-    public static function pending(PDO $web,int $after,int $limit,bool $preparation=false):array
+    public static function pending(PDO $web,int $after,int $limit,bool $preparation=false,bool $unpaidFiscal=false):array
     {
         if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'||$web->inTransaction()
             ||$web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
@@ -40,6 +40,7 @@ final class TransitionalCourseChangeEvidenceContext
             ||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
             ||$after<0||$after>2147483647||$limit<1||$limit>100)
             throw new \LogicException('Private bounded DEV evidence queue required');
+        self::check(!$preparation||!$unpaidFiscal);
         $sql=$preparation
             ? "SELECT r.source_id,r.operation_key,r.actor FROM intra_course_change_request_2007 r
             JOIN inscripcions i ON i.ID=r.source_id AND i.IDPAG=r.source_idpag
@@ -53,7 +54,8 @@ final class TransitionalCourseChangeEvidenceContext
             : "SELECT r.source_id,r.operation_key,r.actor FROM intra_course_change_request_2007 r
             JOIN intra_course_change_2007 j ON j.source_id=r.source_id
             JOIN inscripcions i ON i.ID=r.source_id AND i.IDPAG=r.source_idpag
-            WHERE r.source_id>? AND r.sif_attempted_at IS NULL AND i.PAGAMENT>0
+            WHERE r.source_id>? AND r.sif_attempted_at IS NULL AND ".($unpaidFiscal
+                  ?"i.PAGAMENT=0 AND JSON_EXTRACT(r.reviewed_amounts,'$.fee')>0":"i.PAGAMENT>0")."
               AND j.phase='PAID_DESTINATION_STAGED' AND j.target_id IS NOT NULL
               AND j.paid_stage IS NOT NULL AND j.actor=r.actor AND j.old_idpag=r.source_idpag
             ORDER BY r.source_id LIMIT ";
@@ -147,10 +149,12 @@ final class TransitionalCourseChangeEvidenceContext
     /** Acquires existing UC071 mutexes on disposable DEV sessions. Packet
      * contains only private internal IDs/digests and the confirmed intent;
      * independent signers must still validate their own evidence. */
-    public static function capture(PDO $sif,PDO $web,int $origin,string $key,string $actor,bool $preparation=false):array
+    public static function capture(PDO $sif,PDO $web,int $origin,string $key,string $actor,bool $preparation=false,
+        bool $unpaidFiscal=false,?array $unpaidApproval=null):array
     {
         if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'||$sif===$web
             ||$sif->inTransaction()||$web->inTransaction()) throw new \LogicException('Private fresh DEV context required');
+        self::check((!$preparation||!$unpaidFiscal)&&($unpaidApproval===null||$unpaidFiscal));
         $sessions=PendingRefundRegistration::devSessionIdentity($sif,$web);
         $locks=[];
         $take=static function(PDO $db,string $name)use(&$locks):void {
@@ -246,6 +250,26 @@ final class TransitionalCourseChangeEvidenceContext
                     &&$target['state']==='0'&&$target['payment_cents']===0
                     &&$target['price_cents']===$amounts['price']+$amounts['fee']);
             }
+            if ($unpaidFiscal) {
+                self::check($job!==null&&$target!==null&&$source['payment_cents']===0&&$amounts['fee']>0);
+                $prep=TransitionalCourseChangeUnpaidFiscalPacket::staged($job,$request,$intent,$source,$target);
+                $s=$prep['unpaid_preparation_scope'];
+                $rows=[];
+                foreach ([$origin,$destination] as $i) {
+                    $r=self::one($web,'SELECT ANY,MES,CURS,FRACCIONAT,FRACCIO,FACTURA_RELACIONADA,
+                        `DATA PAG` AS paid_at,DATA_BAIXA FROM inscripcions WHERE ID=? FOR UPDATE',[$i]);
+                    self::check($r!==null&&$r['paid_at']===null&&$r['DATA_BAIXA']===null
+                        &&TransitionalCourseChangeAcademicClosure::sourceFractionTerms($r,0,
+                            $i===$origin?$source['price_cents']:$target['price_cents'],
+                            $i===$origin?($s['source_fraction_sha256']??null):null));
+                    $rows[$i]=$r;
+                }
+                $row=$rows[$origin];
+                self::check([(int)$row['ANY'],(string)$row['MES'],(string)$row['CURS']]===$s['source_edition']
+                    &&[(int)$rows[$destination]['ANY'],(string)$rows[$destination]['MES'],(string)$rows[$destination]['CURS']]===$s['target_edition']);
+                if ($s['source_invoice']===null)
+                    self::check(in_array((string)$row['FACTURA_RELACIONADA'],['','0'],true));
+            }
             $candidates=[];$missing=[];
             $snapshot=new TransitionalEnrollmentFundSnapshot();
             $funds=$snapshot->read($sif,$origin,static function(PDO $db,int $id,array $roots,?int $dest)
@@ -272,7 +296,7 @@ final class TransitionalCourseChangeEvidenceContext
             $documents=$snapshot->inspectInvoiceReceipts($sif,$origin);
             $destinationDocuments=$destination>0?$snapshot->inspectInvoiceReceipts($sif,$destination):[];
             $reservations=(new PendingRefundCases($sif))->reservations($origin);
-            if ($preparation&&$source['payment_cents']===0) {
+            if (($preparation||$unpaidFiscal)&&$source['payment_cents']===0) {
                 // A zero projection or zero residual does not prove that no
                 // receipt ever existed. This separate fiscal route never
                 // consumes a historical/reversed receipt or a FAC044 reserve.
@@ -284,8 +308,32 @@ final class TransitionalCourseChangeEvidenceContext
                 $prep['unpaid_no_money']=true;
                 $prep['unpaid_legacy_invoice_present']=!in_array((string)$row['FACTURA_RELACIONADA'],['','0'],true);
             }
+            if ($unpaidFiscal) {
+                $prep['destination_reservations']=(new PendingRefundCases($sif))->reservations($destination);
+                self::check($prep['destination_reservations']===[]
+                    &&self::one($sif,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? LIMIT 1 FOR UPDATE',
+                        [$target['idpag']])===null
+                    &&self::one($sif,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement
+                        WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE',[$destination,$destination])===null);
+                // Give the independent signer real document/line IDs and
+                // cent amounts; no recipient NIF or free-text concepts leave
+                // the fiscal connection. The final verifier re-reads them.
+                $prep['unpaid_document_lines']=[];
+                foreach (array_merge($documents,$destinationDocuments) as $doc) {
+                    $uuid=$doc['uuid_factura'];
+                    if (isset($prep['unpaid_document_lines'][$uuid])) continue;
+                    $q=$sif->prepare('SELECT ID,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID FROM factura_linia
+                        WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE');
+                    self::check($q!==false&&$q->execute([$uuid]));
+                    $lines=$q->fetchAll(PDO::FETCH_ASSOC);
+                    self::check(count($lines)<=21);
+                    $prep['unpaid_document_lines'][$uuid]=$lines;
+                }
+                // Independent provider obtains the actual UC074/UC005 audit
+                // refs. No inference of those from document totals.
+            }
             $checkpoint();
-            return ['schema'=>'UC071_EVIDENCE_CONTEXT_V1',
+            $packet=['schema'=>'UC071_EVIDENCE_CONTEXT_V1',
                 'status'=>$missing===[]&&$reservations===[]?'INDEPENDENT_APPROVAL_REQUIRED':'REVIEW',
                 'operation_key'=>$key,'actor'=>$actor,'origin'=>$source,'destination'=>$target,
                 'input_hash'=>$request['input_hash'],'intent'=>$intent,
@@ -293,6 +341,13 @@ final class TransitionalCourseChangeEvidenceContext
                     ?TransitionalCourseChangeEventBinding::digest(json_decode($job['paid_stage'],true,16,JSON_THROW_ON_ERROR)):null,
                 'receipt_candidates'=>$candidates,'unresolved_lots'=>$missing,'receipt_attributions'=>$funds['receipt_attributions_by_lot'],
                 'source_documents'=>$documents,'destination_documents'=>$destinationDocuments,'reservations'=>$reservations]+$prep;
+            if ($unpaidApproval!==null) {
+                TransitionalCourseChangeUnpaidFiscalPacket::assertFinal($packet,$unpaidApproval);
+                $packet['verified_fiscal']=TransitionalCourseChangeFiscalResolution::assertUnpaidLocked(
+                    $sif,$packet['unpaid_preparation_scope'],$destination,$unpaidApproval['unpaid_fiscal_resolution']);
+                $checkpoint();
+            }
+            return $packet;
         } finally {
             $clean=true;
             foreach ([$web,$sif] as $db) {

@@ -197,6 +197,39 @@ final class TransitionalCourseChangeFiscalResolution
         $p=self::envelope($a);
         self::check($p!==null&&$originalPrice>0);
         $m=$a['invoice_scope_proposal']['manifest'];
+        self::verifyReplacement($p,$m,$partition,$originalPrice,$a['amounts']['paid']??null,false,
+            $source,$rect,$destination,$sourceRelations,$destinationRelations,$sourceRectifications,
+            $rectificationSources,$destinationRectifications,$classification,$terminal,$operational,$destinationAllocations);
+    }
+
+    /** Pure counterpart of the unpaid locked document verifier. The
+     * independent evidence must identify one genuine source, not a
+     * simulated receipt, and the replacement covers the entire new debt. */
+    public static function verifyUnpaidReplacement(array $scope,array $proof,int $destinationId,
+        array $source,array $rect,array $destination,array $sourceRelations,array $destinationRelations,
+        array $sourceRectifications,array $rectificationSources,array $destinationRectifications,
+        array $classification,array $terminal,array $operational,array $destinationAllocations):void
+    {
+        $p=self::unpaidEnvelope($scope,$proof);
+        self::check($p['source_invoice']!==null&&$destinationId>0&&$destinationId!==$scope['origin']);
+        $m=['source_invoice'=>$p['source_invoice'],'destination_invoice'=>$p['destination_invoice'],
+            'source_enrollment_id'=>$scope['origin'],'target_enrollment_id'=>$destinationId,'amount_cents'=>0];
+        $partition=['invoice_destination_coverage'=>['mode'=>'FULL_OBLIGATION',
+            'destination_line_cents'=>$scope['destination_price_cents']]];
+        self::verifyReplacement($p,$m,$partition,$scope['source_price_cents'],0,true,
+            $source,$rect,$destination,$sourceRelations,$destinationRelations,$sourceRectifications,
+            $rectificationSources,$destinationRectifications,$classification,$terminal,$operational,$destinationAllocations);
+    }
+
+    /** Common UC074/UC005 document verification. The paid entry point
+     * still requires positive received money; the separate unpaid entry
+     * accepts only both invoices issued before collection, full coverage
+     * and actual zero allocations (checked by its owning lock reader). */
+    private static function verifyReplacement(array $p,array $m,array $partition,int $originalPrice,mixed $paid,bool $unpaid,
+        array $source,array $rect,array $destination,array $sourceRelations,array $destinationRelations,
+        array $sourceRectifications,array $rectificationSources,array $destinationRectifications,
+        array $classification,array $terminal,array $operational,array $destinationAllocations):void
+    {
         $sourceId=$m['source_invoice'];$destId=$m['destination_invoice'];$rectId=$p['rectification_invoice_uuid'];
         self::exactInvoice($source,$sourceId,['ISSUED','RECTIFIED']);
         self::exactInvoice($rect,$rectId,['ISSUED']);
@@ -210,9 +243,10 @@ final class TransitionalCourseChangeFiscalResolution
         $replacement=self::cents($destination['TOTAL']??null);
         $before=$source['EMESA_ABANS_COBRAMENT']??null;
         $targetBefore=$destination['EMESA_ABANS_COBRAMENT']??null;
-        $paid=$a['amounts']['paid']??null;
         $coverage=$partition['invoice_destination_coverage']??null;
-        self::check(is_int($paid)&&$paid>0&&$original>0&&$replacement>0
+        self::check(is_int($paid)&&($unpaid?($paid===0&&(int)$before===1&&(int)$targetBefore===1
+                &&($coverage['mode']??null)==='FULL_OBLIGATION'):$paid>0)
+            &&$original>0&&$replacement>0
             &&in_array($before,[0,1,'0','1'],true)&&in_array($targetBefore,[0,1,'0','1'],true)
             &&$original===((int)$before===1?$originalPrice:$paid)
             &&self::cents($rect['TOTAL']??null)===-$original
@@ -369,6 +403,90 @@ final class TransitionalCourseChangeFiscalResolution
             $destination,$course,$fee,$feeLine,true);
     }
 
+    /** Independent final fiscal proof for a staged unpaid fee obligation.
+     * Deliberately separate from feePlan/envelope for positive receipt
+     * transfers. An amount of zero cannot become a transfer part. */
+    public static function unpaidEnvelope(array $scope,array $proof):array
+    {
+        $mode=$scope['fiscal_plan']??null;$origin=$scope['origin']??null;
+        $source=$scope['source_invoice']??null;$total=$scope['destination_price_cents']??null;
+        $prior=$scope['fee_prior_cents']??null;$increment=$scope['fee_increment_cents']??null;
+        self::check(($scope['schema']??null)==='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1'
+            &&($scope['paid_cents']??null)===0&&($scope['requires_invoice_scope']??null)===true
+            &&is_int($origin)&&$origin>0&&is_int($scope['source_price_cents']??null)&&$scope['source_price_cents']>0
+            &&is_int($total)&&$total>0&&$total<=9999999999
+            &&is_int($prior)&&is_int($increment)&&$prior>=0&&$increment>=0
+            &&$prior<$scope['source_price_cents']&&$prior+$increment>0&&$prior+$increment<$total
+            &&in_array($mode,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
+            &&array_key_exists('source_invoice',$scope)&&($mode==='MANUAL_UNPAID_NEW'?$source===null:self::uuid($source))
+            &&($proof['schema']??null)==='UC071_UNPAID_FISCAL_RESOLUTION_V1'
+            &&array_key_exists('source_invoice',$proof)&&$proof['source_invoice']===$source
+            &&self::uuid($proof['destination_invoice']??null)
+            &&is_int($proof['destination_fee_line_id']??null)&&$proof['destination_fee_line_id']>0);
+        if ($mode==='MANUAL_UNPAID_NEW') {
+            // No invented source/rectification identifiers. A fee carried
+            // in the commercial chain stays a component, not a document.
+            self::check(count($proof)===4);
+        } else {
+            self::check(count($proof)===9&&array_key_exists('source_fee_line_id',$proof)
+                &&($prior===0?$proof['source_fee_line_id']===null:
+                    (is_int($proof['source_fee_line_id'])&&$proof['source_fee_line_id']>0)));
+            foreach (['classification_event_uuid','rectification_invoice_uuid','rectification_audit_event_uuid',
+                'rectification_operational_event_uuid'] as $k) self::check(self::uuid($proof[$k]??null));
+            self::check(count(array_unique([$source,$proof['destination_invoice'],$proof['rectification_invoice_uuid']]))===3
+                &&$proof['classification_event_uuid']!==$proof['rectification_audit_event_uuid']);
+        }
+        ksort($proof,SORT_STRING);
+        return $proof;
+    }
+
+    /** The fiscal owners UC004/UC005/UC074 have already issued any required
+     * documents. Read real locked rows and claims, never issue a second
+     * invoice or fabricate a rectification. Returns the actual one-line
+     * enrollment allocation anchor, not a monetary movement. */
+    public static function assertUnpaidLocked(PDO $db,array $scope,int $destination,array $proof):array
+    {
+        self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
+            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&$db->query('SELECT DATABASE()')->fetchColumn()==='sif_dev');
+        $p=self::unpaidEnvelope($scope,$proof);$origin=$scope['origin'];
+        self::check($destination>0&&$destination!==$origin);
+        $prior=$scope['fee_prior_cents'];$fee=$prior+$scope['fee_increment_cents'];
+        $total=$scope['destination_price_cents'];$course=$total-$fee;
+        $invoice=$p['destination_invoice'];$source=$p['source_invoice'];
+        // Exact source documents, irrespective of how a legacy relation
+        // was encoded. A rectifier may be bound to the source by relation
+        // or only by factura_rectificacio; never accept an extra document.
+        $docs=array_column(self::rows($db,"SELECT DISTINCT f.UUID_FACTURA FROM factura f
+            WHERE EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
+                AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=?)
+              OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
+                AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?) LIMIT 3 FOR UPDATE",[$origin,$origin]),'UUID_FACTURA');
+        self::check(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation
+            WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$invoice])===[]);
+        if ($source===null) self::check($docs===[]);
+        else {
+            self::check(in_array($source,$docs,true)&&count($docs)===count(array_unique($docs))
+                &&array_diff($docs,[$source,$p['rectification_invoice_uuid']])===[]);
+            $m=['source_invoice'=>$source,'destination_invoice'=>$invoice,'source_enrollment_id'=>$origin,
+                'target_enrollment_id'=>$destination,'amount_cents'=>0];
+            $coverage=['invoice_destination_coverage'=>['mode'=>'FULL_OBLIGATION','destination_line_cents'=>$total]];
+            self::assertReplacementLocked($db,$p,$m,$coverage,$scope['source_price_cents'],0,$scope);
+            if ($prior>0) self::assertFeeLines(self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
+                FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$source]),$origin,
+                $scope['source_price_cents']-$prior,$prior,$p['source_fee_line_id']);
+            else {
+                $line=(new EnrollmentFundMovementRepository(new UuidGenerator()))
+                    ->findNetInvoiceLineForInscription($db,$source,$origin);
+                self::check((int)($line['ID']??0)>0);
+            }
+        }
+        $anchor=self::assertCollectibleFeeInvoice($db,$invoice,$destination,$course,$fee,$p['destination_fee_line_id']);
+        return ['invoice_uuid'=>$invoice,'course_price_cents'=>$course,'fee_prior_cents'=>$prior,
+            'fee_increment_cents'=>$scope['fee_increment_cents'],'total_cents'=>$total,
+            'course_line_id'=>$anchor,'fee_line_id'=>$p['destination_fee_line_id']];
+    }
+
     private static function exclusive(array $relations,int $id):bool
     {
         return count($relations)===1&&($relations[0]['SOURCE_TYPE']??null)==='INSCRIPCIO'
@@ -402,6 +520,13 @@ final class TransitionalCourseChangeFiscalResolution
         self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
             &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION);
         $m=$a['invoice_scope_proposal']['manifest'];
+        self::assertReplacementLocked($db,$p,$m,$partition,$originalPrice,$a['amounts']['paid']??null,null);
+        self::assertFeePairLocked($db,$a,$originalPrice);
+    }
+
+    private static function assertReplacementLocked(PDO $db,array $p,array $m,array $partition,
+        int $originalPrice,mixed $paid,?array $unpaidScope):void
+    {
         $ids=[$m['source_invoice'],$m['destination_invoice'],$p['rectification_invoice_uuid']];
         sort($ids,SORT_STRING);$invoices=[];
         foreach ($ids as $id) $invoices[$id]=self::one($db,
@@ -424,10 +549,16 @@ final class TransitionalCourseChangeFiscalResolution
             FROM operational_event WHERE UUID_OPERATIONAL_EVENT=? FOR UPDATE',[$p['rectification_operational_event_uuid']]);
         $allocations=self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? FOR UPDATE',[$dest]);
         $classification=$audit($p['classification_event_uuid']);
-        self::verify($a,$partition,$originalPrice,$invoices[$source],$invoices[$rect],$invoices[$dest],
-            $relations($source),$relations($dest),$corrected($source),$sources,$corrected($dest),
-            $classification,$audit($p['rectification_audit_event_uuid']),$op,$allocations);
-        self::assertFeePairLocked($db,$a,$originalPrice);
+        $documents=[$invoices[$source],$invoices[$rect],$invoices[$dest],$relations($source),$relations($dest),
+            $corrected($source),$sources,$corrected($dest),$classification,$audit($p['rectification_audit_event_uuid']),$op,$allocations];
+        if ($unpaidScope===null) self::verifyReplacement($p,$m,$partition,$originalPrice,$paid,false,...$documents);
+        else {
+            self::verifyUnpaidReplacement($unpaidScope,$p,$m['target_enrollment_id'],...$documents);
+            // No allocation on the old invoice or rectifier either, not even
+            // an apparently offsetting receipt. A true zero is not a debit.
+            self::check(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation
+                WHERE UUID_FACTURA IN (?,?) LIMIT 1 FOR UPDATE',[$source,$rect])===[]);
+        }
         // Use the canonical UC074 source fingerprint reader, not another
         // locally invented invoice identity. The issued source must still
         // be identical to what UC005 actually corrected.

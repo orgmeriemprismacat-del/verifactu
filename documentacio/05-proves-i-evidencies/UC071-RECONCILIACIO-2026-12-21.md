@@ -290,3 +290,30 @@ Node 294 PASS i sintaxi JS PASS. Aquesta etapa és staging, no emissió
 ni completitud fiscal/terminal. Encara cal verificar els documents
 emesos pels propietaris fiscals i connectar el tancament, el cobrament
 i les notificacions d'aquest camí zero-paid.
+
+### Evidència fiscal definitiva de l'operació impagada staged
+
+**IMPLEMENTAT candidat, no executor terminal:** nou context privat
+`unpaid-fiscal-context` i productor `generate-unpaid-fiscal` /
+`generate-unpaid-fiscal-pending`; reutilitzen locks UC071, la reserva
+d'IDPAG i la publicació immutable signada. La prova final queda
+vinculada al digest de la preparació i del staging, actor, operació,
+origen/destí, imports exactes i absència de qualsevol rebut/traspàs/reserva.
+No es creen parts monetàries ni UUID d'operació econòmica.
+
+Lector fiscal propietari valida una nova F1 prèvia al cobrament amb
+dues línies separades (curs i despeses acumulades), cobertura i claim UC004
+reals. Si hi ha factura anterior, exigeix rectificació íntegra real,
+titularitat fiscal coincident, prova UC074 i UC005, empremta canònica,
+relacions exclusives i cap assignació de pagament a origen, rectificativa
+o destí. Si no hi ha factura, exigeix absència real de document anterior
+i no admet cap identificador de rectificativa. No emet factures, no
+classifica IVA ni toca el motor de diners o V5.
+
+Les proves no-DB cobreixen els dos plans i les mutacions de l'abast,
+imports, IDPAG, factures, rectificació, actor, digests i proves monetàries
+incompatibles. PHP CLI absent: proves PHP afegides però NV. Node manté
+294 PASS i sintaxi JS PASS. Encara cal connectar el productor independent
+real, l'emissió fiscal propietària, l'executor terminal zero-paid sota
+fence (alta/baixa, Moodle, PAY i correus), i validar-los a DEV. No es
+declara el cas complet.

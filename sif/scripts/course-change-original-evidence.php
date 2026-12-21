@@ -5,6 +5,7 @@ use Prisma\Sif\Service\TransitionalCourseChangeOriginalApproval as Approval;
 use Prisma\Sif\Service\TransitionalCourseChangeEvidenceContext as Context;
 use Prisma\Sif\Service\RefundRegistrationEvidenceSource;
 use Prisma\Sif\Service\TransitionalCourseChangePreparationPacket as Preparation;
+use Prisma\Sif\Service\TransitionalCourseChangeUnpaidFiscalPacket as UnpaidFiscal;
 use Prisma\Sif\Service\TransitionalCourseChangeEventBinding as Binding;
 use Prisma\Sif\Database\ConnectionFactory;
 
@@ -13,15 +14,16 @@ if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development') {http_response_code(404
 require_once dirname(__DIR__).'/src/autoload.php';
 /** Capture with disposable connections; never keep DB locks while the
  * configured independent authorities sign. */
-function uc071Capture(array $config,int $id,string $key,string $actor,bool $preparation=false):array
+function uc071Capture(array $config,int $id,string $key,string $actor,bool $preparation=false,
+    bool $unpaidFiscal=false,?array $unpaidApproval=null):array
 {
-    return Context::capture(ConnectionFactory::make($config),ConnectionFactory::makeLegacy($config),$id,$key,$actor,$preparation);
+    return Context::capture(ConnectionFactory::make($config),ConnectionFactory::makeLegacy($config),$id,$key,$actor,$preparation,$unpaidFiscal,$unpaidApproval);
 }
 
 function uc071Producer(string $file='course-change-evidence-producer.php'):Closure
 {
     if (!in_array($file,['course-change-evidence-producer.php','course-change-preparation-producer.php',
-        'course-change-preparation-publisher.php'],true)) throw new DomainException('Invalid provider');
+        'course-change-preparation-publisher.php','course-change-unpaid-fiscal-producer.php'],true)) throw new DomainException('Invalid provider');
     $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__).'/private/config');
     $path=$directory.'/'.$file;
     if (!is_file($path)||is_link($path)||(fileperms($path)&0022)!==0||is_writable($directory)||is_writable($path))
@@ -78,6 +80,29 @@ function uc071Prepare(array $config,Closure $produce,int $id,string $key,string 
     return ['request'=>$request,'record'=>$record];
 }
 
+/** Staged zero-paid fiscal plan. Two independent existing authorities sign
+ * actual document references; recapture verifies the real UC004/005/074
+ * records and absence of receipts before publishing the immutable proof. */
+function uc071GenerateUnpaidFiscal(array $config,Closure $produce,int $id,string $key,string $actor):string
+{
+    $packet=uc071Capture($config,$id,$key,$actor,false,true);
+    $record=$produce($packet);
+    $one=getenv('SIF_DEV_COURSE_CHANGE_COMMERCIAL_PUBLIC_KEY');
+    $two=getenv('SIF_DEV_COURSE_CHANGE_OWNERSHIP_PUBLIC_KEY');
+    if (!is_array($record)||count($record)!==3||!is_string($record['json']??null)
+        ||!is_string($record['commercial']??null)||!is_string($record['ownership']??null)
+        ||!is_string($one)||!is_string($two)) throw new DomainException('Independent unpaid fiscal approval unavailable');
+    $a=Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+    UnpaidFiscal::assertFinal($packet,$a);
+    $fresh=uc071Capture($config,$id,$key,$actor,false,true,$a);
+    if (!is_array($fresh['verified_fiscal']??null)) throw new DomainException('Unpaid fiscal documents not verified');
+    unset($fresh['verified_fiscal']);
+    if (Binding::digest($fresh)!==Binding::digest($packet))
+        throw new DomainException('Unpaid fiscal scope changed during independent signing');
+    Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+    return Approval::publish($key,$actor,$record);
+}
+
 try {
     if ($argc===2&&$argv[1]==='publish') {
         $raw=stream_get_contents(STDIN,2100001);
@@ -88,21 +113,24 @@ try {
             ||!is_array($packet['record']??null)) throw new DomainException('Invalid scope');
         $digest=Approval::publish($packet['operation_key'],$packet['actor'],$packet['record']);
         fwrite(STDOUT,"PUBLISHED ".$digest.PHP_EOL);
-    } elseif ($argc===5&&in_array($argv[1],['context','generate','prepare'],true)) {
+    } elseif ($argc===5&&in_array($argv[1],['context','generate','prepare','unpaid-fiscal-context','generate-unpaid-fiscal'],true)) {
         if (!preg_match('/^[1-9][0-9]{0,9}$/D',$argv[2])
             ||!Context::workIdentity((int)$argv[2],$argv[3],$argv[4])) throw new DomainException('Invalid scope');
         $config=require dirname(__DIR__).'/config/sif.php';
-        if ($argv[1]==='context') {
-            $packet=uc071Capture($config,(int)$argv[2],$argv[3],$argv[4]);
+        if (in_array($argv[1],['context','unpaid-fiscal-context'],true)) {
+            $packet=uc071Capture($config,(int)$argv[2],$argv[3],$argv[4],false,$argv[1]==='unpaid-fiscal-context');
             fwrite(STDOUT,json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).PHP_EOL);
         } elseif ($argv[1]==='prepare') {
             $packet=uc071Prepare($config,uc071Producer('course-change-preparation-producer.php'),(int)$argv[2],$argv[3],$argv[4]);
             fwrite(STDOUT,json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).PHP_EOL);
+        } elseif ($argv[1]==='generate-unpaid-fiscal') {
+            $digest=uc071GenerateUnpaidFiscal($config,uc071Producer('course-change-unpaid-fiscal-producer.php'),(int)$argv[2],$argv[3],$argv[4]);
+            fwrite(STDOUT,"PUBLISHED ".$digest.PHP_EOL);
         } else {
             $digest=uc071Generate($config,uc071Producer(),(int)$argv[2],$argv[3],$argv[4]);
             fwrite(STDOUT,"PUBLISHED ".$digest.PHP_EOL);
         }
-    } elseif (in_array($argc,[3,4],true)&&in_array($argv[1],['generate-pending','prepare-pending'],true)) {
+    } elseif (in_array($argc,[3,4],true)&&in_array($argv[1],['generate-pending','prepare-pending','generate-unpaid-fiscal-pending'],true)) {
         // Private scheduler entry, NOT a new economic worker or a public
         // list. One bounded page per invocation; continue with next_after,
         // then rescan from zero on a later schedule to retry transient REVIEW.
@@ -111,11 +139,13 @@ try {
             ||(int)($argv[3]??0)>2147483647) throw new DomainException('Invalid page');
         $config=require dirname(__DIR__).'/config/sif.php';
         $preparation=$argv[1]==='prepare-pending';
-        $produce=$preparation?uc071Producer('course-change-preparation-producer.php'):uc071Producer();
+        $unpaidFiscal=$argv[1]==='generate-unpaid-fiscal-pending';
+        $produce=$preparation?uc071Producer('course-change-preparation-producer.php'):
+            ($unpaidFiscal?uc071Producer('course-change-unpaid-fiscal-producer.php'):uc071Producer());
         // Deployment-owned transport invokes the existing private INTRA
         // publisher. It must return that publisher's verified digest.
         $publish=$preparation?uc071Producer('course-change-preparation-publisher.php'):null;
-        $page=Context::pending(ConnectionFactory::makeLegacy($config),(int)($argv[3]??0),(int)$argv[2],$preparation);
+        $page=Context::pending(ConnectionFactory::makeLegacy($config),(int)($argv[3]??0),(int)$argv[2],$preparation,$unpaidFiscal);
         $published=0;$review=0;
         foreach ($page['work'] as $work) {
             try {
@@ -127,7 +157,8 @@ try {
                     $received=$publish($intake);
                     if (!is_string($received)||!hash_equals(Binding::digest($approval),$received))
                         throw new DomainException('INTRA publication not acknowledged');
-                } else uc071Generate($config,$produce,$work['id'],$work['key'],$work['actor']);
+                } elseif ($unpaidFiscal) uc071GenerateUnpaidFiscal($config,$produce,$work['id'],$work['key'],$work['actor']);
+                else uc071Generate($config,$produce,$work['id'],$work['key'],$work['actor']);
                 ++$published;
             } catch (Throwable $e) {
                 // A failed task retains its original key and intent. Every

@@ -77,4 +77,48 @@ $bad=$v2;$bad[0]['manual_fiscal_resolution']['fee_transfer_cents']=500;$reject($
 $low=$v2;$low[0]['amounts']['paid']=499;$low[0]['amounts']['due']=4501;
 $ok($low);
 if (Fiscal::envelope(['requires_invoice_scope'=>false])!==null) throw new RuntimeException('Unscoped regression');
+
+// Zero collection is deliberately not the paid fiscal route.
+$zeroScope=['schema'=>'UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1','origin'=>11,'paid_cents'=>0,
+    'source_price_cents'=>6000,'destination_price_cents'=>5000,'fee_prior_cents'=>0,'fee_increment_cents'=>500,
+    'requires_invoice_scope'=>true,'fiscal_plan'=>'MANUAL_UNPAID_NEW','source_invoice'=>null];
+$zeroProof=['schema'=>'UC071_UNPAID_FISCAL_RESOLUTION_V1','source_invoice'=>null,
+    'destination_invoice'=>$to,'destination_fee_line_id'=>22];
+$unpaidChecks=0;
+$unpaidOk=static function(Closure $f)use(&$unpaidChecks):void{$f();++$unpaidChecks;};
+$unpaidReject=static function(Closure $f)use(&$unpaidChecks):void {
+    try {$f();} catch (DomainException|JsonException) {++$unpaidChecks;return;}
+    throw new RuntimeException('Unsafe unpaid fiscal approval accepted');
+};
+$unpaidOk(fn()=>Fiscal::unpaidEnvelope($zeroScope,$zeroProof));
+foreach (['paid_cents'=>1,'requires_invoice_scope'=>false,'origin'=>0,'fee_prior_cents'=>6000,
+    'fee_increment_cents'=>0,'destination_price_cents'=>500,'source_invoice'=>$from] as $k=>$v)
+    $unpaidReject(fn()=>Fiscal::unpaidEnvelope(array_replace($zeroScope,[$k=>$v]),$zeroProof));
+foreach (['source_invoice'=>$from,'destination_invoice'=>'not-a-uuid','destination_fee_line_id'=>0,
+    'rectification_invoice_uuid'=>$r] as $k=>$v)
+    $unpaidReject(fn()=>Fiscal::unpaidEnvelope($zeroScope,array_replace($zeroProof,[$k=>$v])));
+$replaceScope=array_replace($zeroScope,['fiscal_plan'=>'MANUAL_UNPAID_REPLACEMENT','source_invoice'=>$from]);
+$replaceProof=array_replace($zeroProof,['source_invoice'=>$from,'source_fee_line_id'=>null,
+    'classification_event_uuid'=>$c,'rectification_invoice_uuid'=>$r,
+    'rectification_audit_event_uuid'=>$ae,'rectification_operational_event_uuid'=>$op]);
+$unpaidOk(fn()=>Fiscal::unpaidEnvelope($replaceScope,$replaceProof));
+$unpaidReject(fn()=>Fiscal::unpaidEnvelope($replaceScope,$zeroProof));
+$unpaidReject(fn()=>Fiscal::unpaidEnvelope($replaceScope,array_replace($replaceProof,['source_fee_line_id'=>21])));
+$unpaidReject(fn()=>Fiscal::unpaidEnvelope($replaceScope,array_replace($replaceProof,['rectification_invoice_uuid'=>$to])));
+$accum=array_replace($replaceScope,['fee_prior_cents'=>300,'fee_increment_cents'=>200]);
+$unpaidOk(fn()=>Fiscal::unpaidEnvelope($accum,array_replace($replaceProof,['source_fee_line_id'=>21])));
+$unpaidReject(fn()=>Fiscal::unpaidEnvelope($accum,$replaceProof));
+$documents=array_slice($full,3);
+$zeroVerify=static fn(array $docs)=>Fiscal::verifyUnpaidReplacement($replaceScope,$replaceProof,12,...$docs);
+$unpaidOk(fn()=>$zeroVerify($documents));
+foreach ([[0,'EMESA_ABANS_COBRAMENT',0],[2,'EMESA_ABANS_COBRAMENT',0],
+    [0,'TOTAL','0.00'],[1,'TOTAL','-59.99'],[2,'TOTAL','45.00'],
+    [2,'BILLING_NIF_CIF','OTHER'],[8,'RESULT','REQUESTED'],[10,'STATUS','FAILED']] as [$idx,$field,$value]) {
+    $modified=$documents;$modified[$idx][$field]=$value;
+    $unpaidReject(fn()=>$zeroVerify($modified));
+}
+$modified=$documents;$modified[11]=[['UUID_PAYMENT'=>$op]];
+$unpaidReject(fn()=>$zeroVerify($modified));
+$wrong=$full;$wrong[0]['amounts']['paid']=0;$reject($wrong);
 echo "PASS $n manual fiscal resolution assertions (no DB)\n";
+echo "PASS $unpaidChecks unpaid fiscal resolution assertions (no DB)\n";
