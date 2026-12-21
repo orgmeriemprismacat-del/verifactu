@@ -256,7 +256,8 @@ final class TransitionalCourseChangeEvidenceContext
                 $s=$prep['unpaid_preparation_scope'];
                 $rows=[];
                 foreach ([$origin,$destination] as $i) {
-                    $r=self::one($web,'SELECT ANY,MES,CURS,FRACCIONAT,FRACCIO,FACTURA_RELACIONADA,
+                    $r=self::one($web,'SELECT ID,IDPAG,DNI,ANY,MES,CURS,Grup,usuari,PERENNE,CERTIFICAT,
+                        `INSC CURS` AS state,FRACCIONAT,FRACCIO,FACTURA_RELACIONADA,
                         `DATA PAG` AS paid_at,DATA_BAIXA FROM inscripcions WHERE ID=? FOR UPDATE',[$i]);
                     self::check($r!==null&&$r['paid_at']===null&&$r['DATA_BAIXA']===null
                         &&TransitionalCourseChangeAcademicClosure::sourceFractionTerms($r,0,
@@ -269,6 +270,23 @@ final class TransitionalCourseChangeEvidenceContext
                     &&[(int)$rows[$destination]['ANY'],(string)$rows[$destination]['MES'],(string)$rows[$destination]['CURS']]===$s['target_edition']);
                 if ($s['source_invoice']===null)
                     self::check(in_array((string)$row['FACTURA_RELACIONADA'],['','0'],true));
+                self::check(is_string($row['DNI'])&&trim($row['DNI'])!==''&&$row['DNI']===$rows[$destination]['DNI']);
+                $plan=json_decode((string)($job['moodle_plan']??''),true,16,JSON_THROW_ON_ERROR);
+                self::check(is_array($plan)&&is_string($intent['input']['draft']['reason']??null));
+                $academic=['source_state'=>$source['state'],'source_perenne'=>(string)$row['PERENNE'],
+                    'source_identity_sha256'=>TransitionalCourseChangeAcademicClosure::sourceIdentity($row),
+                    'destination_identity_sha256'=>TransitionalCourseChangeAcademicClosure::sourceIdentity($rows[$destination]),
+                    'moodle_plan_sha256'=>TransitionalCourseChangeAcademicClosure::digest($plan),
+                    'preparation_request_hash'=>$job['request_hash'],'preparation_snapshot_hash'=>$job['snapshot_hash'],
+                    'reason'=>$intent['input']['draft']['reason']];
+                $academicApproval=['origin'=>$origin,'actor'=>$actor,'academic'=>$academic];
+                TransitionalCourseChangeAcademicClosure::assertSource($academicApproval,$row,false);
+                TransitionalCourseChangeMoodleCheckpoint::assertRoomScope($academicApproval,$row,
+                    TransitionalCourseChangeMoodleCheckpoint::receipt($plan));
+                // No raw DNI, room membership or recipient data in the
+                // packet. The final signature binds their canonical digests.
+                $prep['unpaid_academic']=$academic;
+                $prep['notice_data_sha256']=TransitionalCourseChangePaidNoticeRuntime::originalDigest($web,$request);
             }
             $candidates=[];$missing=[];
             $snapshot=new TransitionalEnrollmentFundSnapshot();

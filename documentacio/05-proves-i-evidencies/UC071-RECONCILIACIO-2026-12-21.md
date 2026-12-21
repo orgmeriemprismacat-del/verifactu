@@ -317,3 +317,14 @@ incompatibles. PHP CLI absent: proves PHP afegides però NV. Node manté
 real, l'emissió fiscal propietària, l'executor terminal zero-paid sota
 fence (alta/baixa, Moodle, PAY i correus), i validar-los a DEV. No es
 declara el cas complet.
+
+La prova unpaid final també exigeix la mateixa persona a origen i destí
+(DNI real comparat sota lock, mai publicat), empremtes de les identitats
+acadèmiques, motiu confirmat, estat/perenne previs, pla Moodle original
+validat contra les aules i digest de la preparació. El productor llegeix
+el digest de les dades de notificació **reals** amb el lector i el release
+privat verificat de plantilles originals ja existent; l'aprovació final
+ha de signar exactament aquest valor, no qualsevol SHA. No s'envia cap
+correu ni es retira cap accés amb aquesta captura. Requereix que el
+release privat existent estigui provisionat a DEV. Regressions PHP
+ampliades (NV, PHP CLI absent).

@@ -64,7 +64,7 @@ final class TransitionalCourseChangeUnpaidFiscalPacket
     public static function assertFinal(array $p,array $a):void
     {
         $s=$p['unpaid_preparation_scope']??null;$o=$p['origin']??null;$d=$p['destination']??null;
-        $m=$p['intent']['amounts']??null;
+        $m=$p['intent']['amounts']??null;$academic=$p['unpaid_academic']??null;
         self::check(($p['schema']??null)==='UC071_EVIDENCE_CONTEXT_V1'
             &&($p['status']??null)==='INDEPENDENT_APPROVAL_REQUIRED'
             &&($p['preparation_phase']??null)==='PAID_DESTINATION_STAGED'
@@ -82,7 +82,22 @@ final class TransitionalCourseChangeUnpaidFiscalPacket
             &&($a['stage_sha256']??null)===$p['stage_sha256']&&self::sha($p['stage_sha256']??null)
             &&($a['prepared_scope_sha256']??null)===TransitionalCourseChangeEventBinding::digest($s)
             &&($a['fiscal_resolved']??null)===true&&($a['requires_invoice_scope']??null)===true
-            &&($a['fiscal_action']??null)==='NONE'&&self::sha($a['notice_data_sha256']??null)
+            &&($a['fiscal_action']??null)==='NONE'&&self::sha($p['notice_data_sha256']??null)
+            &&($a['notice_data_sha256']??null)===$p['notice_data_sha256']
+            &&is_array($academic)&&count($academic)===8&&is_array($a['academic']??null)
+            &&in_array($academic['source_state']??null,['0','1'],true)
+            &&($academic['source_state']??null)===($o['state']??null)
+            &&in_array($academic['source_perenne']??null,['0','1'],true)
+            &&($academic['source_state']==='1'||$academic['source_perenne']==='0')
+            &&is_string($academic['reason']??null)&&trim($academic['reason'])!==''
+            &&strlen($academic['reason'])<=2000&&preg_match('/[<>\x00-\x1f\x7f]/',$academic['reason'])===0
+            &&($academic['reason']??null)===($p['intent']['input']['draft']['reason']??null)
+            &&self::sha($academic['source_identity_sha256']??null)&&self::sha($academic['destination_identity_sha256']??null)
+            &&self::sha($academic['moodle_plan_sha256']??null)&&self::sha($academic['preparation_request_hash']??null)
+            &&self::sha($academic['preparation_snapshot_hash']??null)
+            &&$academic['preparation_request_hash']===TransitionalCourseChangeEventBinding::digest($s)
+            &&TransitionalCourseChangeEventBinding::digest($a['academic'])===
+                TransitionalCourseChangeEventBinding::digest($academic)
             &&!array_key_exists('event',$a)&&!array_key_exists('parts',$a)&&!array_key_exists('reserve_parts',$a)
             &&!array_key_exists('uuid_operation',$a)&&is_array($a['unpaid_fiscal_resolution']??null));
         $expected=['price'=>$m['price'],'fee'=>$m['fee'],'paid'=>0,'due'=>$m['due'],

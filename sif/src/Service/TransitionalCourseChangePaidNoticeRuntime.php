@@ -73,17 +73,23 @@ final class TransitionalCourseChangePaidNoticeRuntime
         return $root;
     }
 
+    /** Shared UC071-only reader for independent evidence capture. Reuse
+     * the exact verified original template/data release; no send or PAY. */
+    public static function originalDigest(PDO $db,array $request):string
+    {
+        self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction());
+        self::loadRelease();
+        return \IntranetCourseChangeNoticeData::originalDigest($db,$request);
+    }
+
     /** Read original decision-time digest under the preflight transaction.
-     * The same reader runs after academic closure and verifies actual rows.
      * No mail, PAY, journal or write is reachable from this method. */
     public static function assertOriginalDigest(PDO $db,array $request,array $approval):void
     {
         self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
             &&is_string($approval['notice_data_sha256']??null)
             &&preg_match('/^[a-f0-9]{64}$/D',$approval['notice_data_sha256'])===1);
-        self::loadRelease();
-        self::check(hash_equals($approval['notice_data_sha256'],
-            \IntranetCourseChangeNoticeData::originalDigest($db,$request)));
+        self::check(hash_equals($approval['notice_data_sha256'],self::originalDigest($db,$request)));
     }
 
     public static function deliver(PDO $journal,PDO $db,array $context,array $request,\Closure $resolvePay):array
