@@ -3,6 +3,13 @@ declare(strict_types=1);
 
 use Prisma\Sif\Service\TransitionalCourseChangeUnpaidFiscalPacket as Packet;
 use Prisma\Sif\Service\TransitionalCourseChangeEventBinding as Binding;
+use Prisma\Sif\Service\TransitionalCourseChangeUnpaidFiscalEvent as Event;
+use Prisma\Sif\Service\TransitionalCourseChangeUnpaidFiscalOwner as Owner;
+use Prisma\Sif\Service\TransitionalCourseChangeCollectionEvidence as Collection;
+use Prisma\Sif\Service\TransitionalCourseChangeDestinationLink as Link;
+use Prisma\Sif\Service\TransitionalCourseChangeAcademicClosure as Academic;
+use Prisma\Sif\Service\TransitionalCourseChangeMoodleCheckpoint as Moodle;
+use Prisma\Sif\Service\TransitionalCourseChangeNoticeCompletion as Close;
 
 require_once __DIR__.'/../src/autoload.php';
 
@@ -82,4 +89,89 @@ foreach (['source_state'=>'1','source_perenne'=>'1','source_identity_sha256'=>st
     $reject(fn()=>Packet::assertFinal($p,array_replace($a,['academic'=>array_replace($academic,[$f=>$v])])));
 $bad=$a;$bad['unpaid_fiscal_resolution']['source_invoice']=$from;
 $reject(fn()=>Packet::assertFinal($p,$bad));
-echo "PASS $n unpaid fiscal packet assertions (no DB)\n";
+
+
+// Zero-money event and consumer. All values are synthetic, no DB,
+ // no signing or actual payment, Moodle, transport or fiscal write.
+$bound=Packet::bind($a,$j);
+$ok(function()use($bound,$s,$j):void{
+    if (Packet::jobScope($bound,$j)!==$s) throw new RuntimeException('Scope changed');
+});
+$reject(fn()=>Packet::bind($a,array_replace($j,['new_idpag'=>203])));
+$reject(fn()=>Packet::bind($a,array_replace($j,['snapshot_hash'=>str_repeat('f',64)])));
+$event='33333333-3333-4333-8333-333333333333';
+$bound['event']=$event;
+$fiscal=['invoice_uuid'=>$to,'course_price_cents'=>8000,'fee_prior_cents'=>500,
+    'fee_increment_cents'=>1000,'total_cents'=>9500,'course_line_id'=>21,'fee_line_id'=>22];
+$decision=Event::decision($bound,$fiscal);
+$cp=Event::checkpoint($decision);
+$closure=Owner::closure($bound,$j,$cp);
+$context=Owner::context($bound,$decision);
+$ok(function()use($decision,$cp,$fiscal,$closure,$context):void {
+    if ($decision['commercial']['paid_cents']!==0||$cp['paid_cents']!==0
+        ||array_key_exists('uuid_operation',$decision)||array_key_exists('parts',$decision)
+        ||$decision['commercial']['fiscal']!==$fiscal||$context['projection_sha256']!==$decision['commercial_sha256']
+        ||$context['destination_paid_cents']!==0||$context['fee_cents']!==1500
+        ||$closure['checkpoint_sha256']!==Academic::digest($cp)) throw new RuntimeException('Invented monetary operation');
+});
+foreach (['invoice_uuid'=>$from,'total_cents'=>9499,'fee_line_id'=>21,'course_line_id'=>22] as $f=>$v)
+    $reject(fn()=>Event::decision($bound,array_replace($fiscal,[$f=>$v])));
+$makePhase=static fn(string $phase,string $result,array $v):array=>['PHASE'=>$phase,'RESULT'=>$result,
+    'ACTOR_ID'=>$actor,'DETAILS_JSON'=>json_encode($v,JSON_THROW_ON_ERROR)];
+$phases=[$makePhase('CONFIRMATION','SUCCEEDED',['approval_sha256'=>$decision['approval_sha256']]),
+    $makePhase('EVENT','COMMITTED',['target_enrollment_id'=>20]),$makePhase('ECONOMIC','SKIPPED',$cp)];
+$row=['UUID_EVENT'=>$event,'ACTOR_ID'=>$actor,'IDEMPOTENCY_KEY'=>$k,'SOURCE_ENROLLMENT_ID'=>10,
+    'TARGET_ENROLLMENT_ID'=>20,'STATUS'=>'ACADEMIC_PENDING','SOURCE_COURSE'=>'ORIG','TARGET_COURSE'=>'DEST',
+    'ECONOMIC_ACTION'=>'COLLECT_DIFFERENCE','FISCAL_ACTION'=>'NONE','PREVIEW_FINGERPRINT'=>$decision['approval_sha256'],
+    'DECISION_JSON'=>json_encode($decision,JSON_THROW_ON_ERROR)];
+$ok(fn()=>Event::validate($row,$phases,20,202,$bound,false));
+$reject(fn()=>Event::validate($row,$phases,20,202)); // no checkout before academic ACK
+$academicAck=['target_enrollment_id'=>20,'approval_sha256'=>$decision['approval_sha256'],
+    'economic_checkpoint_sha256'=>$closure['checkpoint_sha256'],'web_closure_sha256'=>Academic::digest($closure),
+    'moodle_ack_sha256'=>str_repeat('f',64)];
+$phases[]=$makePhase('ACADEMIC','COMPLETED',$academicAck);
+$row['STATUS']='COMMUNICATION_PENDING';
+$ok(fn()=>Event::validate($row,$phases,20,202,$bound));
+$proof=Event::collectionProof(Event::validate($row,$phases,20,202),$event);
+$ok(function()use($proof,$to):void {
+    if ($proof['already_paid_cents']!==0||$proof['movement_uuids']!==[]||$proof['zero_fiscal']!==true
+        ||Collection::partitionMovements([],$proof)!==['direct'=>[],'transferred_cents'=>0]
+        ||Collection::invoicePaid($proof,$to,4000,9500)!==4000
+        ||Collection::feeReceiptCapacity($proof,8000)!==9500
+        ||Collection::preissuedStudentClaim($proof,[['UUID_FACTURA'=>$to]],20,202,0,9500)!==$to)
+        throw new RuntimeException('Zero-fiscal collection must preserve only actual direct receipts');
+});
+$reject(fn()=>Collection::preissuedStudentClaim(array_replace($proof,['zero_fiscal'=>false]),[['UUID_FACTURA'=>$to]],20,202,0,9500));
+$reject(fn()=>Collection::invoicePaid($proof,$to,9501,9500));
+$reject(fn()=>Collection::partitionMovements([['MOVEMENT_TYPE'=>'INTERNAL_TRANSFER','UUID_MOVEMENT'=>$event,
+    'ID_INSC_DESTI'=>20,'IMPORT'=>'1.00']],$proof));
+$reject(fn()=>Event::validate($row,$phases,20,201));
+foreach (['STATUS'=>'ECONOMIC_PENDING','ECONOMIC_ACTION'=>'TRANSITIONAL_FUNDS','ACTOR_ID'=>'other',
+    'PREVIEW_FINGERPRINT'=>str_repeat('a',64),'TARGET_ENROLLMENT_ID'=>21] as $f=>$v)
+    $reject(fn()=>Event::validate(array_replace($row,[$f=>$v]),$phases,20,202));
+$bad=$phases;$bad[2]['RESULT']='ACKNOWLEDGED';$reject(fn()=>Event::validate($row,$bad,20,202));
+$bad=$phases;$bad[3]['DETAILS_JSON']='{}';$reject(fn()=>Event::validate($row,$bad,20,202));
+$payment=['event'=>$event,'destination'=>20,'idpag'=>202,'due_cents'=>9500,'recipient_sha256'=>str_repeat('9',64)];
+$ok(fn()=>Link::assertScope($context,$payment));
+foreach (['destination'=>21,'idpag'=>203,'due_cents'=>8000] as $f=>$v)
+    $reject(fn()=>Link::assertScope($context,array_replace($payment,[$f=>$v])));
+$reject(fn()=>Link::assertScope(array_replace($context,['original_paid_cents'=>1]),$payment));
+$reject(fn()=>Link::assertScope(array_replace($context,['fee_increment_cents'=>999]),$payment));
+require_once dirname(__DIR__,2).'/intranet/app/CanviCursMail.php';
+$ok(function()use($context):void {
+    $a=CanviCursMail::confirmedAmounts($context);
+    if ($a['paid']!==0||$a['fee']!==1500||$a['price']!==8000||$a['fee_prior']!==500) throw new RuntimeException('Incorrect notice debt');
+});
+$reject(fn()=>CanviCursMail::confirmedAmounts(array_replace($context,['schema'=>'UC071_TRANSITIONAL_NOTICE_CONTEXT_V1'])));
+$reject(fn()=>CanviCursMail::confirmedAmounts(array_replace($context,['fee_increment_cents'=>999])));
+$reject(fn()=>CanviCursMail::confirmedAmounts(array_replace($context,['fee_transfer_cents'=>0])));
+// Terminal replay uses original real acknowledgement + durable receipts,
+// never an invented economic projection to reconstruct the event.
+$scope=Close::scopeDigest($event,$context['approval_sha256'],$context['projection_sha256'],$context['notice_data_sha256']);
+$receipt=['event_id'=>$event,'scope_sha256'=>$scope,'manifest'=>str_repeat('8',64),'revision'=>0,'progress'=>'[]'];
+$details=Close::receipt($event,$scope,$receipt)+['academic_ack_sha256'=>Academic::digest($academicAck)];
+$phases[]=$makePhase('COMMUNICATIONS','COMPLETED',$details);
+$row['STATUS']='COMPLETED';
+$ok(fn()=>Event::validate($row,$phases,20,202,$bound));
+$reject(fn()=>Event::validate($row,array_slice($phases,0,4),20,202));
+echo "PASS $n unpaid fiscal packet / event / collection / notification assertions (no DB)\n";

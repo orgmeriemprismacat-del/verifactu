@@ -17,6 +17,7 @@ use Prisma\Sif\Service\TransitionalEnrollmentFundTransferGuard;
 use Prisma\Sif\Service\TransitionalCourseChangeFunds;
 use Prisma\Sif\Service\TransitionalCourseChangeOwner;
 use Prisma\Sif\Service\TransitionalCourseChangeDriver;
+use Prisma\Sif\Service\TransitionalCourseChangeUnpaidFiscalOwner;
 use Prisma\Sif\Service\TransitionalCourseChangeProjectionLease;
 use Prisma\Sif\Service\TransitionalCourseChangeMoodleRuntime;
 use Prisma\Sif\Service\TransitionalCourseChangePaidNoticeRuntime;
@@ -63,7 +64,7 @@ try {
     $journal=$openWeb();
     if ($journal->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
         throw new LogicException('WEB DEV required');
-    $q=$journal->prepare('SELECT operation_key,input_hash,actor FROM intra_course_change_request_2007 WHERE source_id=?');
+    $q=$journal->prepare('SELECT operation_key,input_hash,actor,reviewed_amounts FROM intra_course_change_request_2007 WHERE source_id=?');
     if (!$q->execute([$p['origin']])) throw new RuntimeException('Request unavailable');
     $rows=$q->fetchAll(PDO::FETCH_ASSOC);
     if (count($rows)!==1||!hash_equals($rows[0]['operation_key'],$p['operation_key'])
@@ -95,13 +96,19 @@ try {
     $deliverNotice=static fn(array $context,array $request,Closure $resolvePay):array=>
         TransitionalCourseChangePaidNoticeRuntime::deliver($journal,$openWeb(),$context,$request,$resolvePay);
     $open=static fn():array=>['sif'=>ConnectionFactory::make($config),'web'=>$openWeb()];
-    $guard=new TransitionalEnrollmentFundTransferGuard(
-        new EnrollmentFundTransferService(new TransactionRunner($auth),new EnrollmentFundMovementRepository(new UuidGenerator()),
-            new EnrollmentFundTransferPayloadBuilder()),new TransitionalEnrollmentFundSnapshot());
-    $driver=new TransitionalCourseChangeDriver(new TransitionalCourseChangeOwner(new TransitionalCourseChangeFunds($guard)));
+    $amounts=json_decode($rows[0]['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
     $audit=(new PaymentAuditContextFactory())->build($config,$actor,[], 'REALLOCATE','INTRANET','UC071_COURSE_CHANGE_TRANSITIONAL');
-    $result=$driver->advanceSigned($journal,$p['origin'],$open,$audit,
-        $channelProof,TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config),$lease);
+    if (($amounts['paid']??null)===0&&($amounts['fee']??0)>0) {
+        $result=(new TransitionalCourseChangeUnpaidFiscalOwner())->advanceSigned($journal,$p['origin'],$open,$audit,
+            $channelProof,TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config));
+    } else {
+        $guard=new TransitionalEnrollmentFundTransferGuard(
+            new EnrollmentFundTransferService(new TransactionRunner($auth),new EnrollmentFundMovementRepository(new UuidGenerator()),
+                new EnrollmentFundTransferPayloadBuilder()),new TransitionalEnrollmentFundSnapshot());
+        $driver=new TransitionalCourseChangeDriver(new TransitionalCourseChangeOwner(new TransitionalCourseChangeFunds($guard)));
+        $result=$driver->advanceSigned($journal,$p['origin'],$open,$audit,
+            $channelProof,TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config),$lease);
+    }
     if (($result['status']??null)==='AWAITING_EVIDENCE') {
         JsonResponse::send(['ok'=>false,'status'=>'AWAITING_EVIDENCE'],409);return;
     }

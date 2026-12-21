@@ -56,7 +56,7 @@ final class TransitionalCourseChangeCollectionEvidence
                 SELECT 1 FROM course_change_event e
                 WHERE e.TARGET_ENROLLMENT_ID=m.ID_INSC_DESTI AND e.IDEMPOTENCY_KEY LIKE 'cc2007:%'))
             LIMIT 1",[$destination]);
-        if ($rows===[]) return null;
+        if ($rows===[]&&!self::hasZeroEvent($db,$destination)) return null;
         if (!self::enabled()) throw new \DomainException('REVIEW: course collection projection gate disabled');
         $proof=self::forCollection($db,$destination,$idpag);
         if ($proof===null) throw new \DomainException('REVIEW: course collection projection evidence disappeared');
@@ -135,7 +135,9 @@ final class TransitionalCourseChangeCollectionEvidence
         if ($proof===null||!self::uuid($uuid)
             ||($proof['destination']??null)!==$destination||($proof['idpag']??null)!==$idpag
             ||($proof['invoice_uuid']??null)!==$uuid
-            ||!is_int($transferred)||$transferred<=0||$paid<$transferred||$paid>=$contract
+            ||!is_int($transferred)||$transferred<0
+            ||($transferred===0&&(($proof['zero_fiscal']??null)!==true||!isset($proof['fee_collection'])))
+            ||$paid<$transferred||$paid>=$contract
             ||(isset($proof['fee_collection'])&&($proof['fee_collection']['total']??null)!==$contract))
             throw new \DomainException('REVIEW: Alumne PrisMa invoice collection lacks exact UC071 scope');
         return $uuid;
@@ -235,7 +237,15 @@ final class TransitionalCourseChangeCollectionEvidence
             &&self::cents($invoice['TOTAL']??null)===$proof['already_paid_cents'];
     }
 
-    /** Null only for an enrollment with no incoming TRANSFER. An ambiguous,
+    private static function hasZeroEvent(PDO $db,int $destination):bool
+    {
+        $rows=self::rows($db,"SELECT DECISION_JSON FROM course_change_event WHERE TARGET_ENROLLMENT_ID=?
+            AND IDEMPOTENCY_KEY LIKE 'cc2007:%' AND ECONOMIC_ACTION='COLLECT_DIFFERENCE' LIMIT 2",[$destination]);
+        foreach ($rows as $row) if (TransitionalCourseChangeUnpaidFiscalEvent::isUnpaid($row)) return true;
+        return false;
+    }
+
+    /** Null only for an enrollment with no incoming TRANSFER or zero-paid UC071 invoice. An ambiguous,
      * unscoped, reversed or incompletely acknowledged transfer is REVIEW.
      * The caller owns the DEV CURS checkout/settlement lock and transaction.
      */
@@ -247,7 +257,7 @@ final class TransitionalCourseChangeCollectionEvidence
         $incoming=self::rows($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement
             WHERE ID_INSC_DESTI=? AND MOVEMENT_TYPE='INTERNAL_TRANSFER' ORDER BY UUID_MOVEMENT LIMIT 257",
             [$destination]);
-        if ($incoming===[]) return null;
+        if ($incoming===[]&&!self::hasZeroEvent($db,$destination)) return null;
         if (getenv('SIF_ENV')!=='development'||getenv('SIF_TRANSITIONAL_COURSE_CHANGE_2007_DEV')!=='1'
             ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
             throw new \DomainException('REVIEW: transitional course collection not enabled');
@@ -261,6 +271,8 @@ final class TransitionalCourseChangeCollectionEvidence
             $f=$proof['fee_collection'];
             $anchor=TransitionalCourseChangeFiscalResolution::assertCollectibleFeeInvoice($db,$proof['invoice_uuid'],
                 $destination,$f['price'],$f['fee'],$f['fee_line_id']);
+            if (($proof['zero_fiscal']??false)===true&&$anchor!==$f['course_line_id'])
+                throw new \DomainException('REVIEW: zero-paid course invoice anchor changed');
             $proof['fee_collection']['course_line_id']=$anchor;
             $proof['fee_collection']['direct_by_payment']=self::feeDirectMovements($proof,$rows);
         }
@@ -282,6 +294,29 @@ final class TransitionalCourseChangeCollectionEvidence
         if (!is_string($key)||!preg_match('/^cc2007:[a-f0-9]{48}$/D',$key)||$origin<1||$origin===$destination
             ||!CourseChangeRepository::isTransitional($candidate))
             throw new \DomainException('REVIEW: input transfer is not an ordinary transitional course change');
+        if (TransitionalCourseChangeUnpaidFiscalEvent::isUnpaid($candidate)) {
+            $repo=new CourseChangeRepository(new UuidGenerator());
+            $event=$repo->findByUuid($db,$candidate['UUID_EVENT'],true);
+            if ($event===null||$repo->movements($db,$candidate['UUID_EVENT'])!==[]||$repo->fiscalEffect($db,$candidate['UUID_EVENT'])!==null)
+                throw new \DomainException('REVIEW: zero-paid course event changed');
+            // A destination can already have an invitation in an accepted
+            // or retryable notice batch. Do not admit real collection before
+            // the immutable zero obligation has completed SIF. Otherwise a
+            // payment during a partially sent batch would invalidate the
+            // zero-paid recovery proof and strand the change.
+            if ($event['STATUS']!=='COMPLETED')
+                throw new \DomainException('REVIEW: zero-paid course change not complete');
+            $decision=TransitionalCourseChangeUnpaidFiscalEvent::validate($event,$repo->phases($db,$event['UUID_EVENT']),$destination,$idpag);
+            $proof=TransitionalCourseChangeUnpaidFiscalEvent::collectionProof($decision,$event['UUID_EVENT']);
+            $rows=self::rows($db,'SELECT UUID_MOVEMENT,MOVEMENT_TYPE,ID_INSC_ORIGEN,ID_INSC_DESTI,IMPORT,
+                UUID_FACTURA,ID_FACTURA_LINIA,UUID_PAYMENT,SOURCE_UUID_FACTURA,DESTINATION_UUID_FACTURA FROM enrollment_fund_movement
+                WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? ORDER BY UUID_MOVEMENT LIMIT 1001 FOR UPDATE',[$destination,$destination]);
+            if (count($rows)>1000) throw new \DomainException('REVIEW: excessive zero-paid collection history');
+            foreach ($rows as $r) if (($r['MOVEMENT_TYPE']??null)!=='EXTERNAL_ALLOCATION'
+                ||($r['ID_INSC_ORIGEN']??null)!==null||(string)($r['ID_INSC_DESTI']??'')!==(string)$destination)
+                throw new \DomainException('REVIEW: unexpected movement on zero-paid course');
+            return [$proof,$rows,(string)$event['STATUS']];
+        }
         // The canonical scope verifier takes the existing ordered FLOW
         // locks and checks every child, CONSUMES edge, reversal and seal.
         $batch=TransitionalEnrollmentFundTransferGuard::verifyDurableScopedBatchInTransaction($db,$key);
@@ -368,7 +403,8 @@ final class TransitionalCourseChangeCollectionEvidence
             ||($f['total']??null)!==$originalPrice||($f['fee']??null)!==$carriedFee
             ||($f['fee_line_id']??null)!==$feeLine||$carriedFee<=0||$paid>=$originalPrice
             ||$originalPrice<=$carriedFee||($f['price']??null)!==$originalPrice-$carriedFee
-            ||!is_int($prior['already_paid_cents']??null)||$prior['already_paid_cents']<=0
+            ||!is_int($prior['already_paid_cents']??null)||$prior['already_paid_cents']<0
+            ||($prior['already_paid_cents']===0&&($prior['zero_fiscal']??null)!==true)
             ||$prior['already_paid_cents']>$paid)
             throw new \DomainException('REVIEW: carried management fees lack original coverage');
         // Original F1's two actual lines are checked even if the new

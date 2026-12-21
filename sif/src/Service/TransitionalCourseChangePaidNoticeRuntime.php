@@ -95,7 +95,7 @@ final class TransitionalCourseChangePaidNoticeRuntime
     public static function deliver(PDO $journal,PDO $db,array $context,array $request,\Closure $resolvePay):array
     {
         self::check(getenv('SIF_ENV')==='development'
-            &&($context['schema']??null)==='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1'
+            &&in_array($context['schema']??null,['UC071_TRANSITIONAL_NOTICE_CONTEXT_V1','UC071_UNPAID_FISCAL_NOTICE_CONTEXT_V1'],true)
             &&is_int($context['origin']??null)&&$context['origin']>0
             &&$context['origin']===(int)$request['source_id']
             &&($request['operation_key']??null)!==null&&($request['actor']??null)!==null

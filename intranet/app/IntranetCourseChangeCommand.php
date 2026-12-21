@@ -344,9 +344,10 @@ final class IntranetCourseChangeCommand
                         if (!self::nextPreparationPhase($before,$job['phase']??null)) break;
                     }
                     $confirmedAmounts=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
-                    // An unpaid fiscal staging is not a monetary transfer.
-                    // Never pass it to the positive-funds SIF executor.
-                    if (($confirmedAmounts['paid']??null)>0&&$job!==null&&$job['paid_preparation']!==null&&in_array($job['phase'],
+                    // The authenticated SIF endpoint selects the dedicated
+                    // zero-funds owner from the immutable reviewed amounts.
+                    $fiscalUnpaid=($confirmedAmounts['paid']??null)===0&&($confirmedAmounts['fee']??0)>0;
+                    if ((($confirmedAmounts['paid']??null)>0||$fiscalUnpaid)&&$job!==null&&$job['paid_preparation']!==null&&in_array($job['phase'],
                         ['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
                         &&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')) {
                         // SIF driver owns the same command lock on a dedicated

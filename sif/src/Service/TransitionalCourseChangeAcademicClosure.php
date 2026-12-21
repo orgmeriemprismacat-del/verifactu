@@ -230,6 +230,8 @@ final class TransitionalCourseChangeAcademicClosure
      */
     public static function preparedScope(array $a,array $job):array
     {
+        if (($a['schema']??null)==='UC071_UNPAID_FISCAL_FINAL_V1')
+            return TransitionalCourseChangeUnpaidFiscalPacket::jobScope($a,$job);
         $origin=$a['origin'];$dest=$a['destination'];
         $prepared=json_decode((string)($job['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
         $scope=$prepared['scope']??null;

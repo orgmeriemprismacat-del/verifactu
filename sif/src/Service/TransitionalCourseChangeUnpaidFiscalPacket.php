@@ -61,6 +61,69 @@ final class TransitionalCourseChangeUnpaidFiscalPacket
         return ['unpaid_preparation_scope'=>$s,'unpaid_stage'=>$stage];
     }
 
+    /** Runtime-only expansion of the signed scope. The assigned event and
+     * derived IDPAG map never authorize a money operation. Reconcile the
+     * original durable staging proof on every replay, including terminal. */
+    public static function bind(array $a,array $job):array
+    {
+        $origin=$a['origin'];$destination=$a['destination'];
+        $prepared=json_decode((string)($job['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
+        $scope=$prepared['scope']??null;
+        self::check(is_array($scope)&&($a['schema']??null)==='UC071_UNPAID_FISCAL_FINAL_V1'
+            &&is_array($a['academic']??null)&&is_array($a['amounts']??null)&&count($a['amounts'])===6
+            &&is_int($origin)&&$origin>0&&is_int($destination)&&$destination>0
+            &&is_int($a['source_idpag']??null)&&$a['source_idpag']>0
+            &&is_int($a['destination_idpag']??null)&&$a['destination_idpag']>0
+            &&!array_key_exists('event',$a)&&!array_key_exists('parts',$a)
+            &&!array_key_exists('reserve_parts',$a)&&!array_key_exists('uuid_operation',$a)
+            &&!array_key_exists('baseline',$a)
+            &&!array_key_exists('source_edition',$a)&&!array_key_exists('target_edition',$a)
+            &&!array_key_exists('stage_sha256',$a['academic']));
+        $bound=$a+['baseline'=>[$origin=>['idpag'=>$a['source_idpag']],
+            $destination=>['idpag'=>$a['destination_idpag']]],
+            'source_edition'=>$scope['source_edition'],'target_edition'=>$scope['target_edition']];
+        $bound['academic']['stage_sha256']=$a['stage_sha256'];
+        self::jobScope($bound,$job);
+        return $bound;
+    }
+
+    public static function jobScope(array $a,array $job):array
+    {
+        $stored=json_decode((string)($job['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
+        $s=$stored['scope']??null;
+        $stage=json_decode((string)($job['paid_stage']??''),true,16,JSON_THROW_ON_ERROR);
+        $m=$a['amounts'];$o=$a['origin'];$d=$a['destination'];
+        self::check(is_array($stored)&&count($stored)===2&&is_array($s)&&is_array($stage)
+            &&($a['schema']??null)==='UC071_UNPAID_FISCAL_FINAL_V1'&&$a['approved']===true
+            &&$a['origin_kind']==='COURSE_CHANGE'&&$a['fiscal_resolved']===true&&$a['fiscal_action']==='NONE'
+            &&$a['requires_invoice_scope']===true&&$m['paid']===0&&$m['fee']>0
+            &&$m['due']===$m['price']+$m['fee']&&$m['fee_prior']+$m['fee_increment']===$m['fee']
+            &&($job['actor']??null)===$a['actor']&&(int)$job['source_id']===$o&&(int)$job['target_id']===$d
+            &&$o!==$d&&$a['source_idpag']!==$a['destination_idpag']
+            &&(int)$job['old_idpag']===$a['source_idpag']&&(int)$job['new_idpag']===$a['destination_idpag']
+            &&$stored['reserved_idpag']===$a['destination_idpag']
+            &&($s['origin']??null)===$o&&($s['actor']??null)===$a['actor']
+            &&($s['source_idpag']??null)===$a['source_idpag']&&($s['operation_key']??null)===$a['operation_key']
+            &&($s['destination_price_cents']??null)===$m['due']
+            &&($s['fee_prior_cents']??null)===$m['fee_prior']&&($s['fee_increment_cents']??null)===$m['fee_increment']
+            &&($s['source_edition']??null)===$a['source_edition']&&($s['target_edition']??null)===$a['target_edition']
+            &&$a['prepared_scope_sha256']===TransitionalCourseChangeEventBinding::digest($s)
+            &&$a['prepared_scope_sha256']===$job['request_hash']
+            &&$a['academic']['preparation_request_hash']===$job['request_hash']
+            &&$a['academic']['preparation_snapshot_hash']===$job['snapshot_hash']
+            &&$a['stage_sha256']===TransitionalCourseChangeEventBinding::digest($stage)
+            &&$a['academic']['stage_sha256']===$a['stage_sha256']);
+        $reservation=['schema'=>'UC071_STAGE_RESERVATION_V1','operation_key'=>$s['operation_key'],
+            'origin'=>$o,'actor'=>$a['actor'],'source_idpag'=>$a['source_idpag'],'reserved_idpag'=>$a['destination_idpag'],
+            'request_hash'=>$job['request_hash'],'snapshot_hash'=>$job['snapshot_hash']];
+        self::check(count($stage)===5&&($stage['schema']??null)==='UC071_STAGE_PROOF_V1'
+            &&($stage['destination']??null)===$d&&($stage['destination_idpag']??null)===$a['destination_idpag']
+            &&($stage['reservation_sha256']??null)===TransitionalCourseChangeEventBinding::digest($reservation)
+            &&is_string($stage['evidence_ref']??null)&&trim($stage['evidence_ref'])!==''&&strlen($stage['evidence_ref'])<=160);
+        TransitionalCourseChangeFiscalResolution::unpaidEnvelope($s,$a['unpaid_fiscal_resolution']);
+        return $s;
+    }
+
     public static function assertFinal(array $p,array $a):void
     {
         $s=$p['unpaid_preparation_scope']??null;$o=$p['origin']??null;$d=$p['destination']??null;

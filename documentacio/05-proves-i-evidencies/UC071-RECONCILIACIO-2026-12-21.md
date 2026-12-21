@@ -328,3 +328,35 @@ ha de signar exactament aquest valor, no qualsevol SHA. No s'envia cap
 correu ni es retira cap accés amb aquesta captura. Requereix que el
 release privat existent estigui provisionat a DEV. Regressions PHP
 ampliades (NV, PHP CLI absent).
+
+
+### Executor terminal UC071: matrícula impagada amb despeses
+
+**IMPLEMENTAT candidat:** l'endpoint de confirmació transitori selecciona
+el propietari zero-paid quan l'intent immutable té pagat zero i despeses
+positives. Exigeix els documents fiscals reals verificats de l'etapa
+anterior i la prova independent vigent. Registra el mateix event UC071,
+CONFIRMATION/EVENT i ECONOMIC SKIPPED amb una obligació zero-paid, sense
+FLOW, moviments, saldos, reserves, rebuts ficticis ni projecció monetària.
+Conserva el nou IDPAG i comprova identitats, import, bloquejos i revocació
+PAY original sota les mateixes connexions i locks de DEV.
+
+Cada pas durable es reconcilia per clau original: registre SIF,
+tancament WEB de l'origen (estat C), ACK Moodle del pla original,
+ACK acadèmic SIF, enllaç PAY estable per l'obligació íntegra
+(curs més despeses acumulades), avisos amb les dades originals i el
+transport privat existent, receipt SIF i finalització WEB. Consulta
+alumne només reconeix la prova terminal del subtipus corresponent.
+El lector UC071 de cobertura verifica l'event zero-paid, F1/claim UC004
+i la línia de despesa; admet cobraments reals posteriors, curs primer,
+sense fingir traspàs. Els successors poden reconèixer la despesa
+anterior acreditada. No modifica Template.php ni el motor compartit.
+
+Proves de regressió PHP no-DB de binding, event, ACK, imports, PAY,
+cobertura/claim i comunicació ampliades; NV (PHP CLI absent). Node 294
+PASS, sintaxi JS PASS. Pendent d'execució real a DEV. L'emissió automàtica
+de la F1 i de la rectificativa quan hi ha factura anterior **no forma
+part d'aquest executor**: exigeix l'emissió prèvia real pels propietaris
+fiscals, no inventa documents. També pendents el signant i els fences
+independents provisionats, renovació després de caducitat del paquet,
+i QA de recuperació entre BD, Moodle, PAY i SMTP. No es declara GO.

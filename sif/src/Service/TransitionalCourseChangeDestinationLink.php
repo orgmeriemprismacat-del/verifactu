@@ -23,13 +23,19 @@ final class TransitionalCourseChangeDestinationLink
         $due=$context['price_cents']+$context['fee_cents']-$context['destination_paid_cents'];
         $schema=$context['schema']??null;
         $unpaid=$schema==='UC071_UNPAID_NOTICE_CONTEXT_V1';
-        if ($unpaid) {
-            foreach (['fee_cents','original_paid_cents','destination_paid_cents','reserved_at_origin_cents','refund_cents'] as $k)
+        $unpaidFiscal=$schema==='UC071_UNPAID_FISCAL_NOTICE_CONTEXT_V1';
+        if ($unpaid||$unpaidFiscal) {
+            if ($unpaid?$context['fee_cents']!==0:($context['fee_cents']<=0
+                ||!is_int($context['fee_prior_cents']??null)||$context['fee_prior_cents']<0
+                ||!is_int($context['fee_increment_cents']??null)||$context['fee_increment_cents']<0
+                ||$context['fee_prior_cents']+$context['fee_increment_cents']!==$context['fee_cents']))
+                throw new \DomainException('REVIEW: invalid unpaid fiscal fee');
+            foreach (['original_paid_cents','destination_paid_cents','reserved_at_origin_cents','refund_cents'] as $k)
                 if (($context[$k]??null)!==0) throw new \DomainException('REVIEW: invalid unpaid notice');
             if (($context['treatment']??null)!==''||!array_key_exists('surplus_case_id',$context)||$context['surplus_case_id']!==null)
                 throw new \DomainException('REVIEW: invalid unpaid treatment');
         }
-        if ((!$unpaid&&$schema!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1')
+        if ((!$unpaid&&!$unpaidFiscal&&$schema!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1')
             ||!is_int($context['destination']??null)||$context['destination']<1
             ||!is_int($context['destination_idpag']??null)||$context['destination_idpag']<1
             ||$context['destination']===($context['origin']??null)
@@ -54,7 +60,7 @@ final class TransitionalCourseChangeDestinationLink
 
     public static function issueLocked(PDO $sif,PDO $web,array $context,array $request,array $config):string
     {
-        if (($context['schema']??null)!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1')
+        if (!in_array($context['schema']??null,['UC071_TRANSITIONAL_NOTICE_CONTEXT_V1','UC071_UNPAID_FISCAL_NOTICE_CONTEXT_V1'],true))
             throw new \DomainException('REVIEW: paid notice owner required');
         return self::issueVerified($sif,$web,$context,$request,$config);
     }

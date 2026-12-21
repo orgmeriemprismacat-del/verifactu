@@ -36,6 +36,11 @@ foreach ([[],['tutor-origen','resguard-tutor'],['alumne','inscripcions','resguar
     $ack=['schema'=>'UC071_PAID_TERMINAL_WEB_V1','event'=>$event,'operation_key'=>$request['operation_key'],
         'actor'=>'secretaria','request_input_hash'=>$d,'origin'=>11,'destination'=>12,'origin_idpag'=>101,'destination_idpag'=>102,
         'projection_sha256'=>$b,'notice_data_sha256'=>$c,'proof'=>$proof+['academic_ack_sha256'=>Academic::digest($academic)]];
+    $zeroJob=['paid_preparation'=>json_encode(['scope'=>['schema'=>'UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1']],JSON_THROW_ON_ERROR)]+$job;
+    $zeroAck=['schema'=>'UC071_UNPAID_FISCAL_TERMINAL_WEB_V1']+$ack;
+    if (!Terminal::verified($request,$zeroJob,$zeroAck,$row)) throw new RuntimeException('Zero fiscal terminal rejected');++$n;
+    if (Terminal::verified($request,$zeroJob,$ack,$row)||Terminal::verified($request,$job,$zeroAck,$row))
+        throw new RuntimeException('Wrong terminal subtype accepted');++$n;
     if (!Terminal::verified($request,$job,$ack,$row)) throw new RuntimeException('Terminal evidence rejected');++$n;
     foreach (['actor'=>'other','destination_idpag'=>101,'operation_key'=>'other','request_input_hash'=>$a,
         'notice_data_sha256'=>$a,'proof'=>[]] as $k=>$replacement) {

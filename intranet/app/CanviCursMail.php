@@ -172,7 +172,8 @@ final class CanviCursMail
     public static function confirmedAmounts(array $c):array
     {
         $unpaid=($c['schema']??null)==='UC071_UNPAID_NOTICE_CONTEXT_V1';
-        if ((!$unpaid&&($c['schema']??null)!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1')
+        $unpaidFiscal=($c['schema']??null)==='UC071_UNPAID_FISCAL_NOTICE_CONTEXT_V1';
+        if ((!$unpaid&&!$unpaidFiscal&&($c['schema']??null)!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1')
             ||!is_string($c['event']??null)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$c['event'])
             ||!in_array($c['source_state']??null,['0','1'],true))
             throw new DomainException('REVIEW: ordinary notice context required');
@@ -201,11 +202,13 @@ final class CanviCursMail
             :(!$unpaid&&is_int($prior)&&$prior>=0&&is_int($increment)&&$increment>=0
                 &&$prior+$increment===$fee
                 &&$destination_paid===min($paid,$price+$fee)&&$reserved===max(0,$surplus)
-                &&($surplus<0
+                &&($unpaidFiscal
+                    ?$paid===0&&!array_key_exists('fee_transfer_cents',$c)&&!array_key_exists('fee_course_first',$c)
+                    :($surplus<0
                     ?(array_key_exists('fee_course_first',$c)
                         ?$c['fee_course_first']===true&&($c['fee_transfer_cents']??null)===max(0,$paid-$price)
                         :$paid>=$fee&&($c['fee_transfer_cents']??null)===$fee)
-                    :!array_key_exists('fee_transfer_cents',$c)&&!array_key_exists('fee_course_first',$c)));
+                    :!array_key_exists('fee_transfer_cents',$c)&&!array_key_exists('fee_course_first',$c))));
         $valid=match($treatment) {
             ''=>$surplus<=0&&$refund===0&&$reserved===0,
             'reserva'=>$surplus>0&&$refund===0&&$reserved===0,
@@ -215,7 +218,7 @@ final class CanviCursMail
             default=>false,
         };
         $case=$c['surplus_case_id']??null;
-        if (!$valid||!$feesValid||$price<=0||($unpaid?($paid!==0||$destination_paid!==0||$reserved!==0||$refund!==0||$treatment!==''):($paid<=0||$destination_paid<=0))
+        if (!$valid||!$feesValid||$price<=0||($unpaidFiscal&&$fee<=0)||(($unpaid||$unpaidFiscal)?($paid!==0||$destination_paid!==0||$reserved!==0||$refund!==0||$treatment!==''):($paid<=0||$destination_paid<=0))
             ||$destination_paid+$reserved!==$paid||!array_key_exists('surplus_case_id',$c)
             ||($reserved===0?$case!==null:(!is_string($case)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$case))))
             throw new DomainException('REVIEW: notice payment partition differs');

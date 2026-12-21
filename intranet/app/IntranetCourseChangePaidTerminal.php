@@ -30,7 +30,10 @@ final class IntranetCourseChangePaidTerminal
             $c=json_decode((string)$job['paid_academic'],true,16,JSON_THROW_ON_ERROR);
             $m=json_decode((string)$job['paid_moodle'],true,16,JSON_THROW_ON_ERROR);
             $event=$ack['event']??null;
-            if (($job['phase']??null)!=='COMPLETE'||($ack['schema']??null)!=='UC071_PAID_TERMINAL_WEB_V1'
+            $prepared=isset($job['paid_preparation'])?json_decode((string)$job['paid_preparation'],true,16,JSON_THROW_ON_ERROR):null;
+            $unpaidFiscal=($prepared['scope']['schema']??null)==='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1';
+            $schema=$unpaidFiscal?'UC071_UNPAID_FISCAL_TERMINAL_WEB_V1':'UC071_PAID_TERMINAL_WEB_V1';
+            if (($job['phase']??null)!=='COMPLETE'||($ack['schema']??null)!==$schema
                 ||($ack['operation_key']??null)!==$request['operation_key']
                 ||($ack['request_input_hash']??null)!==$request['input_hash']
                 ||($ack['actor']??null)!==$request['actor']||$job['actor']!==$request['actor']
