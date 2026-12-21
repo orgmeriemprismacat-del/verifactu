@@ -70,7 +70,11 @@ final class RecipientScopedCheckoutEndpoint
                 return;
             }
             $legacy = ConnectionFactory::makeLegacy($config);
-            $result = Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag(
+            $access=$payload['payment_access']??null;
+            unset($payload['payment_access']);
+            $result = \Prisma\Sif\Service\GroupedPaymentAccessOtpService::withCheckoutProof(
+                $db,$legacy,$payload['source_type'],$payload['idpag'],$access,
+                static fn() => Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag(
                 $db, $legacy, $payload['idpag'], static function () use ($action, $db, $legacy, $payload): array {
                     $snapshot = $payload['source_type'] === 'PACK'
                         ? (new LegacyPackSnapshotRepository())->loadCommercialByIdpag($legacy, $payload['idpag'])
@@ -79,7 +83,7 @@ final class RecipientScopedCheckoutEndpoint
                     return $action === 'scope' ? $service->preview($db, $payload, $snapshot)
                         : $service->create($db, $payload, $snapshot);
                 }
-            );
+            ));
             JsonResponse::send(['ok' => true, $action === 'scope' ? 'scope' : 'intent' => $result]);
         } catch (\Throwable $error) {
             $status = $error instanceof SifException ? $error->getCode() : 503;
@@ -145,9 +149,9 @@ final class RecipientScopedCheckoutEndpoint
     public static function validateRequest(string $action, array $payload): void
     {
         $allowed = match ($action) {
-            'scope' => ['source_type', 'idpag'],
+            'scope' => ['source_type', 'idpag','payment_access'],
             'intent' => ['source_type', 'idpag', 'requested_amount', 'selected_inscription_ids',
-                'billing_confirmation', 'request_key', 'scope_sha256', 'terminal', 'expires_at'],
+                'billing_confirmation', 'request_key', 'scope_sha256', 'terminal', 'expires_at','payment_access'],
             'status' => ['source_type', 'idpag', 'ds_order', 'uuid_intent'],
             default => throw SifException::validation('Unknown checkout action'),
         };

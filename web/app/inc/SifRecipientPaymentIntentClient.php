@@ -96,6 +96,10 @@ final class SifRecipientPaymentIntentClient
 
     private function request(string $path, array $payload): array
     {
+        if (in_array($path,['/api/redsys/recipient-scope.php','/api/redsys/recipient-intent.php'],true)) {
+            $access=$GLOBALS['prisma_payment_verified_payer']['grouped_payment_access']??null;
+            if ($access!==null) $payload['payment_access']=$access;
+        }
         if (!RecipientScopedCheckout::enabled()) throw new RuntimeException('RECIPIENT_CHECKOUT_DISABLED', 503);
         $base = rtrim(trim((string) getenv('SIF_INTERNAL_API_BASE_URL')), '/');
         $key = (string) getenv('SIF_INTERNAL_API_KEY_ID');

@@ -98,7 +98,7 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
         $otpStage = 'WEB_CONNECTION';
         $webDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
         $otpStage = 'OTP_SERVICE';
-        $groupedOtp = preg_match('/^(p1|g1)\\./D', $token) === 1;
+        $groupedOtp = preg_match('/^([pg][12])\\./D', $token) === 1;
         if ($groupedOtp && !\Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
             throw new RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503);
         }
@@ -186,12 +186,14 @@ if ($route['status'] === 200
     && \Prisma\Sif\Http\HistoricalPaymentAccessController::renderIfHistorical($route, $historicalMethod)) {
     exit;
 }
-if ($historicalConfigured && $route['status'] === 200) {
+if ($route['status'] === 200) {
     $historicalPost = $_POST['accessToken'] ?? null;
     $historicalCandidate = \Prisma\Sif\Http\HistoricalPaymentAccessController::candidate(
         $route, $historicalMethod, is_string($historicalPost) ? $historicalPost : null
     );
-    if ($historicalCandidate !== null) {
+    if ($historicalCandidate !== null
+        && ($historicalConfigured || \Prisma\Sif\Service\HistoricalPaymentAccess::nativeShape(
+            $historicalCandidate['prefix'], $historicalCandidate['token']))) {
         \Prisma\Sif\Http\HistoricalPaymentAccessController::start($historicalCandidate, $historicalMethod, $historicalUri);
         exit;
     }
@@ -517,6 +519,37 @@ try {
             $db=\Prisma\Sif\Database\ConnectionFactory::make($config);
             \Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,$order,$token);
         };
+    }
+    if (in_array($route['file'],['ajax/mostrar_pagina_pagament_grup_automatic.php','pagina_continuar_pagament_grup.php'],true)
+        && \Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
+        $GLOBALS['prisma_grouped_invitation_config'] = require dirname(__DIR__).'/config/sif.php';
+        if ($route['file']==='ajax/mostrar_pagina_pagament_grup_automatic.php'
+            && getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')==='1') {
+            // Gate the existing renderer at the private PAY entry point.
+            // No renderer change and no browser authority by IDPAG alone.
+            try {
+                foreach (['inc/PayBrowserAccess.php','inc/GroupedPaymentAccessToken.php'] as $codec) {
+                    \Prisma\Sif\Service\CoursePaymentContinuationLink::loadPrivateCodec($codec);
+                }
+                $token=PayBrowserAccess::token('mostrar_pagina_pagament_grup_automatic.php');
+                if (!GroupedPaymentAccessToken::isNative($token))
+                    throw new RuntimeException('GROUPED_RECOVERY_REQUIRED',403);
+                $claims=GroupedPaymentAccessToken::decodeNative($token);
+                $source=$claims['source'];
+                \Prisma\Sif\Service\CoursePaymentContinuationLink::loadPrivateCodec(
+                    $source==='PACK'?'PackCheckoutToken.php':'GroupCheckoutToken.php');
+                $short=$source==='PACK' ? PackCheckoutToken::issue($claims['idpag'],$claims['version']??0)
+                    : GroupCheckoutToken::issue($claims['idpag'],$claims['version']??0);
+                $config=$GLOBALS['prisma_grouped_invitation_config'];
+                $service=new \Prisma\Sif\Service\GroupedPaymentAccessOtpService(
+                    \Prisma\Sif\Database\ConnectionFactory::make($config),
+                    \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config),$config);
+                $GLOBALS['prisma_payment_verified_payer']=$service->verifiedPayer($short);
+            } catch (Throwable $e) {
+                http_response_code(403);
+                exit('Cal recuperar l’accés i verificar el codi temporal.');
+            }
+        }
     }
     require $file;
 } catch (\Throwable $exception) {

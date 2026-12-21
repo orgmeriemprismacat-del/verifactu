@@ -34,7 +34,17 @@ final class InvoiceBeforePaymentServerPayloadAssembler
             }
 
             $existingInvoice = $row['FACTURA_RELACIONADA'] ?? null;
-            if ($existingInvoice !== null && trim((string) $existingInvoice) !== '') {
+            // WEB.inscripcions uses NULL, empty string and numeric/textual zero
+            // for no legacy invoice (DEC-UC001-INSC-FACTREL-2026-10-18-01).
+            // This is NOT proof of no SIF invoice/payment: the SIF coverage
+            // guards still run before issuance. Do not accept other markers.
+            // Compare exact types/values. trim() would silently convert
+            // whitespace-only legacy data into an approved empty marker.
+            $legacyInvoiceMissing = $existingInvoice === null
+                || $existingInvoice === ''
+                || $existingInvoice === 0
+                || $existingInvoice === '0';
+            if (!$legacyInvoiceMissing) {
                 throw SifException::conflict(
                     "Selected inscription {$id} already has a legacy related invoice"
                 );
@@ -109,8 +119,12 @@ final class InvoiceBeforePaymentServerPayloadAssembler
             ];
 
             $idpag = $row['IDPAG'] ?? null;
-            if ($idpag !== null && $idpag !== '' && is_numeric($idpag) && (int) $idpag > 0) {
-                $relation['idpag'] = (int) $idpag;
+            // The legacy no-IDPAG markers must not be interpreted as payments.
+            // A present IDPAG cannot be truncated/coerced into another source.
+            if ($idpag !== null && $idpag !== '' && $idpag !== 0 && $idpag !== '0') {
+                $relation['idpag'] = $this->positiveInt(
+                    $idpag, 'Invalid selected inscription payment group ID'
+                );
             }
 
             $normalisedRows[] = [
@@ -206,11 +220,7 @@ final class InvoiceBeforePaymentServerPayloadAssembler
             return (int) (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y');
         }
 
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid fiscal year');
-        }
-
-        $year = (int) $value;
+        $year = $this->positiveInt($value, 'Invalid fiscal year');
         if ($year < 2000 || $year > 2100) {
             throw SifException::validation('Invalid fiscal year');
         }
@@ -220,8 +230,16 @@ final class InvoiceBeforePaymentServerPayloadAssembler
 
     private function month(mixed $value): string
     {
-        if (is_numeric($value)) {
-            $month = (int) $value;
+        // SQL rows can supply integers or textual edition codes, never
+        // booleans, floats, arrays or stringable objects. In particular,
+        // true must not silently become the nonnumeric month label "1".
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::validation('Invalid selected inscription edition month');
+        }
+        if (is_int($value) || is_numeric($value)) {
+            // No fractional/scientific numeric edition aliases, even from a
+            // legacy row. Do not turn '1.9' into month 01 or '1e1' into 10.
+            $month = $this->positiveInt($value, 'Invalid selected inscription edition month');
             if ($month < 1 || $month > 12) {
                 throw SifException::validation('Invalid selected inscription edition month');
             }
@@ -277,16 +295,26 @@ final class InvoiceBeforePaymentServerPayloadAssembler
 
     private function positiveInt(mixed $value, string $message): int
     {
-        if (!is_numeric($value)) {
+        // PDO may return integer SQL columns as decimal strings. Validate the
+        // original representation, not a lossy PHP (int) conversion.
+        if (!is_int($value) && !is_string($value)) {
             throw SifException::validation($message);
         }
 
-        $int = (int) $value;
-        if ($int <= 0) {
+        $raw = (string) $value;
+        if ($raw === '' || preg_match('/^[0-9]+$/D', $raw) !== 1) {
             throw SifException::validation($message);
         }
 
-        return $int;
+        $digits = ltrim($raw, '0');
+        $max = (string) PHP_INT_MAX;
+        if ($digits === '' || strlen($digits) > strlen($max)
+            || (strlen($digits) === strlen($max) && strcmp($digits, $max) > 0)
+        ) {
+            throw SifException::validation($message);
+        }
+
+        return (int) $digits;
     }
 
     private function positiveMoney(mixed $value, string $message): string

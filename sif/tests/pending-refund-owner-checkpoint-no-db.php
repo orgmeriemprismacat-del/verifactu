@@ -68,3 +68,17 @@ $w->active=true;
 $reject(static fn()=>$invoke($scope,static function():bool {throw new RuntimeException('Lease unknown');}));
 $invoke($scope,$held);
 echo "PASS FAC044 continuous fence checkpoint (synthetic metadata, not a MySQL fence)\n";
+
+$recover=new ReflectionMethod(Bridge::class,'assertFreshRecoverySessions');
+$s->active=$w->active=false;
+$ns=new Fac044CheckpointPdo('sif_dev','30');
+$nw=new Fac044CheckpointPdo('web_dev','31');
+$ns->active=$nw->active=false;
+$validate=static fn(mixed $sessions)=>$recover->invoke(null,$s,$w,$owner,$sessions);
+if ($validate([$ns,$nw])!==[$ns,$nw]) throw new RuntimeException('Fresh pair rejected');
+foreach ([null,[$ns],[$s,$nw],[$ns,$w],[$nw,$ns],[$ns,$ns]] as $bad) $reject(static fn()=>$validate($bad));
+$ns->connection='17';$reject(static fn()=>$validate([$ns,$nw]));$ns->connection='30';
+$nw->active=true;$reject(static fn()=>$validate([$ns,$nw]));$nw->active=false;
+$w->active=true;$reject(static fn()=>$validate([$ns,$nw]));$w->active=false;
+if ($validate([$ns,$nw])!==[$ns,$nw]) throw new RuntimeException('Fresh pair rejected');
+echo "PASS FAC044 postcommit recovery session handoff (synthetic metadata)\n";

@@ -101,3 +101,22 @@ for args in [('first','A','reader'),('first','B','operator'),('other','A','opera
 prepare('first','conflicting-op')
 assert len(db.execute(prepared,('first',)).fetchall())==2 # PHP uniquePreparedOperation rejects it
 print('PASS FAC044 original registration selectors (10 checks, SQL only)')
+
+# Explicit unlinked return recovery uses the live case and its manage grant.
+# SQL only; the PHP owner checks exact expected version and allowed state.
+selection = source.split('public function reconcileCurrentUnlinkedRegistration',1)[1]
+scope = "SELECT c.version,c.state FROM pending_refund_case c" + selection.split(
+    "$row=$this->query('SELECT c.version,c.state FROM pending_refund_case c",1)[1].split("',",1)[0].removesuffix(' FOR UPDATE')
+db.execute("CREATE TABLE pending_refund_case(case_id,version,state)")
+db.execute("INSERT INTO pending_refund_case VALUES ('A',4,'PARTIAL')")
+assert db.execute(scope,('A','operator')).fetchall()==[(4,'PARTIAL')]
+assert not db.execute(scope,('A','reader')).fetchall()
+assert not db.execute(scope,('B','operator')).fetchall()
+print('PASS FAC044 gap recovery scope selector (SQL only)')
+# Any projection journal on a registration without a settlement is a conflict,
+# not a chance to manufacture a settlement around a possibly applied intent.
+orphan = "SELECT 1 FROM sif_audit_event" + source.split(
+    '$orphan=$this->query("SELECT 1 FROM sif_audit_event',1)[1].split('",',1)[0].removesuffix(' FOR UPDATE NOWAIT')
+assert db.execute(orphan,('first',)).fetchone()==(1,)
+assert db.execute(orphan,('unlinked',)).fetchone() is None
+print('PASS FAC044 gap recovery rejects existing/orphan projection (SQL only)')

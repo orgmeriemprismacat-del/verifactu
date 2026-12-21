@@ -89,16 +89,17 @@ try {
         new RedsysDsOrderGenerator()
     );
 
-    JsonResponse::send([
-        'ok' => true,
-        'intent' => $service->create($sifDb, $legacyDb, [
+    $idpag = \Prisma\Sif\Service\RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag']??null);
+    $intent = \Prisma\Sif\Service\GroupedPaymentAccessOtpService::withCheckoutProof(
+        $sifDb,$legacyDb,'GRUP',$idpag,$payload['payment_access']??null,
+        static fn() => $service->create($sifDb, $legacyDb, [
             'idpag' => $payload['idpag'] ?? null,
             'requested_amount' => $payload['requested_amount'] ?? null,
             'terminal' => $payload['terminal'] ?? null,
             'billing_confirmation' => $payload['billing_confirmation'],
             'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
-        ]),
-    ]);
+        ]));
+    JsonResponse::send(['ok'=>true,'intent'=>$intent]);
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);
 }

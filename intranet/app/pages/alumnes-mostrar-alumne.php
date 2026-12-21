@@ -38,6 +38,17 @@ else {
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="csrf-token-alumnes-lifecycle" content="<?php echo htmlspecialchars($csrfAlumnesLifecycle, ENT_QUOTES, 'UTF-8'); ?>">
 		<meta name="csrf-token-alumne-consulta" content="<?php echo htmlspecialchars($csrfConsultaAlumne, ENT_QUOTES, 'UTF-8'); ?>">
+<?php if (getenv('SIF_ENV')==='development' && getenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED')==='1'): ?>
+        <meta name="prisma-identity-projection-read" content="1">
+<?php if (getenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_WRITE_ENABLED')==='1'): ?>
+        <meta name="prisma-identity-projection" content="1">
+<?php endif; ?>
+<?php elseif (getenv('SIF_ENV')==='development' && getenv('INTRA_ACADEMIC_IDENTITY_PREVIEW_ENABLED')==='1'): ?>
+        <meta name="prisma-identity-preview" content="1">
+<?php endif; ?>
+<?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED')==='1' && getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')==='1'): ?>
+        <meta name="prisma-economic-history" content="1">
+<?php endif; ?>
 <?php if (getenv('INTRA_PENDING_REFUNDS_DEV') === '1' && is_file(dirname(__DIR__).'/PendingRefundInbox.php')): ?>
         <meta name="prisma-refund-summary" content="1">
 <?php endif; ?>
@@ -145,18 +156,18 @@ else {
 		<link rel="stylesheet" href="/css/table-responsive.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=3.0-2006"/>
+		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261220-11"/>
 		<script src="/js/general_v5.js?ver=1.0"></script>
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=2008-1">
         <script src="/js/baixa-curs.js?v=2008-4"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=9"/>
         <script src="/js/alumnes-canvi-curs.js?ver=9.4"></script>
-        <script src="/js/consulta-pagament-v3.js?ver=3.7-2006"></script>
-        <script src="/js/gestio-pagador-v2.js?ver=2.5-2179"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-2179-2112-2113-20261219"></script>
+        <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
+        <script src="/js/gestio-pagador-v2.js?ver=qa-20261220-11"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261220-11"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
-		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1"></script>
+		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261220-11"></script>
 <?php } ?>
 <!-- La revisió del canvi de curs no activa cap escriptura. -->
 <?php if (getenv('SIF_USOC_UI_ENABLED') === '1') { ?>
@@ -171,7 +182,7 @@ else {
             <a href="/alumnes-autoritzar-pagador.php" rel="nofollow">Canviar la persona que paga · Nom i correu autoritzats</a>
         </nav>
 <?php endif; ?>
-		<script defer src="/js/uc106-course-payment-navigation.js?ver=uc106-1"></script>
+        <!-- The retired legacy modal must not recreate a non-versioned PAY invitation. The scoped payment reader exposes the existing authorized OTP entry. -->
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-4-uc087"></script>
 <?php endif; ?>
@@ -183,3 +194,4 @@ else {
 	</body>
 </html>
 <?php } ?>
+

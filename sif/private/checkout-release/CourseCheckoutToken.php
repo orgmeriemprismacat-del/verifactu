@@ -26,6 +26,54 @@ final class CourseCheckoutToken
         return $payload . '.' . self::signature($payload);
     }
 
+    /**
+     * Durable, authenticated IDPAG locator for payment mail. No enrollment
+     * is created from this token and it never authorizes checkout by itself.
+     * Each opening must resolve the current scope and pass OTP/revocation.
+     */
+    public static function issueInvitation(int $idpag, string $source = 'CURS'): string
+    {
+        if ($idpag < 1) throw new RuntimeException('COURSE_INVITATION_IDENTITY_INVALID');
+        $prefix = match ($source) { 'CURS' => 'ci2', default => throw new RuntimeException('COURSE_INVITATION_IDENTITY_INVALID') };
+        if (!self::invitationEnabled($source)) throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+        $payload = $prefix . '.' . $idpag;
+        return $payload . '.' . self::invitationMac($payload);
+    }
+
+    public static function verifyInvitation(string $token, string $source = 'CURS'): int
+    {
+        $prefix = match ($source) { 'CURS' => 'ci2', default => throw new RuntimeException('COURSE_INVITATION_INVALID') };
+        if (!self::invitationEnabled($source) || strlen($token) > 256 || !preg_match('/^' . $prefix . '[.]([1-9][0-9]*)[.]([a-f0-9]{64})$/D', $token, $m)
+            || ($id = self::positiveCanonicalInt($m[1])) === null
+            || !hash_equals(self::invitationMac($prefix . '.' . $m[1]), $m[2])) {
+            throw new RuntimeException('COURSE_INVITATION_INVALID');
+        }
+        return $id;
+    }
+
+    private static function invitationMac(string $payload): string
+    {
+        $environment = (string) getenv('SIF_ENV');
+        $secret = (string) getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET');
+        if (!in_array($environment, ['development', 'preproduction'], true)
+            || strlen($secret) < 32 || str_contains($secret, '<') || str_contains($secret, '>')) {
+            throw new RuntimeException('COURSE_INVITATION_UNAVAILABLE');
+        }
+        return hash_hmac('sha256', 'UC014|COURSE_INVITATION|' . $environment . '|' . $payload, $secret);
+    }
+
+    public static function invitationEnabled(string $source = 'CURS'): bool
+    {
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
+            || getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1') return false;
+        return match ($source) {
+            'CURS' => getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') === '1'
+                && getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') === '1',
+            default => false,
+        };
+    }
+
     /** @return array{idpag:int,enrollment_id:int,expires_at:int} */
     public static function verify(string $token): array
     {

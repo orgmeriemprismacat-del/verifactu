@@ -702,7 +702,11 @@ try {
 
 	// UC-015 SEC-015-02: new invitation tokens are opt-in until the
 	// historical-link TTL/reissue policy is approved. The secret stays private.
-	if (GroupedPaymentTokenPolicy::cutoverEnabled()) {
+	if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+        $hashIdPag = GroupedPaymentAccessToken::encodeNative(
+            (int) $idPag, 'PACK', GroupedPaymentTokenPolicy::expiryFromEnvironment()
+        );
+    } elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
 		$hashIdPag = GroupedPaymentAccessToken::encode(
 			$idPag, (string) $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
 		);

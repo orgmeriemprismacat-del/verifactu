@@ -87,6 +87,67 @@ final class PendingRefundRegistration
         );
     }
 
+    /** Private owner composition for a previously approved confirmation.
+     * Hold the original fence through both SIF commits/PREPARE; then the
+     * owner explicitly finishes its read-only WEB scope and releases that
+     * lease. Only then obtain *fresh* connections and use the exact UC028
+     * registration and operation to recover the shared projection and ACK.
+     * The owner supplies real authorization, cleanup and both fences.
+     * No HTTP exposure, credentials, retry loop or second monetary effect.
+     * On any exception the owner discards its sessions and reconciles the
+     * original receipt (possibly already committed), never creates another.
+     */
+    public static function confirmAndRecover(PDO $sif,PDO $web,array $config,array $identity,
+        array $cmd,\Closure $allChannelFence,\Closure $assertChannelFenceHeld,
+        \Closure $finishOriginalScope,\Closure $openFreshSessions,\Closure $recoveryFence):array
+    {
+        if (($cmd['action']??null)!=='confirm_registration') {
+            throw new \LogicException('Original approved FAC044 confirmation required');
+        }
+        $original=self::devSessionIdentity($sif,$web);
+        $result=self::handleWithFencedBaseline($sif,$web,$config,$identity,$cmd,$allChannelFence,$assertChannelFenceHeld);
+        $operation=$result['projection_operation']??null;
+        $linked=($result['registered']??null)===true && is_string($operation)
+            && preg_match('/^[a-f0-9]{64}$/D',$operation)===1;
+        if (!$linked && $result!==['link_required'=>true]) {
+            throw new \RuntimeException('FAC044 confirmation uncertain; reconcile original receipt');
+        }
+        // A link-only result is not a PREPARE; return it without a fresh REFUND.
+        // On a registered result PREPARE is already durable.
+        if ($finishOriginalScope($sif,$web)!==true || $sif->inTransaction() || $web->inTransaction()) {
+            throw new \RuntimeException('FAC044 original scope cleanup uncertain; reconcile original receipt');
+        }
+        self::assertDevSessionIdentity($sif,$web,$original);
+        if (!$linked) return $result;
+        [$freshSif,$freshWeb]=self::assertFreshRecoverySessions($sif,$web,$original,$openFreshSessions());
+        $ack=PendingRefundCases::recoverRegistration($freshSif,$freshWeb,$cmd['case_id'],$cmd['registration'],
+            $identity,$config,$recoveryFence,$operation);
+        if (($ack['status']??null)!=='ACKNOWLEDGED' || ($ack['operation']??null)!==$operation) {
+            throw new \RuntimeException('FAC044 projection uncertain; recover original settlement');
+        }
+        return $result+['projection_status'=>'ACKNOWLEDGED'];
+    }
+
+    /** The recovery owner must not recycle a physical connection from either
+     * completed stage. The canonical recoverer checks strict PDO and gates.
+     */
+    private static function assertFreshRecoverySessions(PDO $sif,PDO $web,array $original,mixed $sessions):array
+    {
+        if (!is_array($sessions) || !array_is_list($sessions) || count($sessions)!==2
+            || !$sessions[0] instanceof PDO || !$sessions[1] instanceof PDO
+            || in_array($sessions[0],[$sif,$web],true) || in_array($sessions[1],[$sif,$web],true)
+            || $sif->inTransaction() || $web->inTransaction()
+            || $sessions[0]->inTransaction() || $sessions[1]->inTransaction()) {
+            throw new \LogicException('Fresh disposable FAC044 recovery sessions required');
+        }
+        $fresh=self::devSessionIdentity($sessions[0],$sessions[1]);
+        // Connection identifiers are local to each physical database server.
+        if ($fresh[0]===$original[0] || $fresh[1]===$original[1]) {
+            throw new \LogicException('FAC044 recovery connection reused');
+        }
+        return $sessions;
+    }
+
     /** Keep checking the same fence after UC028 COMMIT and before/after
      * settlement PREPARE. A completed or link-only replay may have no capture
      * and cannot create a fresh monetary effect through this boundary.
@@ -413,6 +474,7 @@ final class PendingRefundRegistration
             }
         }
         PendingRefundCases::assertOpenReceiptContext($row,$cmd);
+        $cases->assertPriorSettlementAcknowledged($cmd['case_id'],$row);
         // If a previous commit lost its response, use the existing link-only path first.
         if ($cases->unlinkedRegistrationCandidates($cmd['case_id'],$actor)!==[]) {
             self::rollback($this->db);

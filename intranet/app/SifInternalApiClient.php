@@ -175,6 +175,40 @@ class SifInternalApiClient
         return $this->requestTo($url, $path, $actorId, $roles, $request);
     }
 
+    /** Signed DEV read-only route, separate from contact administration. */
+    public function readCurrentCoursePayerInvitation(string $actorId,array $roles,array $request): array
+    {
+        $path='/api/payment-access/current-invitation.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $base=parse_url($this->url);
+        $target=parse_url($url);
+        if (!is_array($base)||!is_array($target)
+            ||strtolower((string)($base['host']??''))!==strtolower((string)($target['host']??''))
+            ||($target['path']??'')!==$path||isset($target['query'])||isset($target['fragment'])) {
+            throw new RuntimeException('Invitation consultation endpoint origin mismatch');
+        }
+        return $this->requestTo($url,$path,$actorId,$roles,$request);
+    }
+
+    /** Fixed DEV-only invitation endpoint. No fiscal or payer management command. */
+    public function manageGroupedPaymentInvitation(string $actorId, array $roles, array $request): array
+    {
+        $path='/api/payment-access/grouped-invitation.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $parts=parse_url($url);
+        if (getenv('SIF_ENV')!=='development' || !is_array($parts)
+            || ($parts['scheme']??null)!=='https'
+            || ($parts['host']??null)!=='pay-dev.prisma.cat'
+            || (isset($parts['port']) && $parts['port']!==443)
+            || ($parts['path']??null)!==$path
+            || isset($parts['query']) || isset($parts['fragment']) || isset($parts['user']) || isset($parts['pass'])) {
+            throw new RuntimeException('Grouped invitation endpoint is unavailable',503);
+        }
+        return $this->requestTo($url,$path,$actorId,$roles,$request);
+    }
+
     public function manageGroupSchoolPayer(string $actorId, array $roles, array $request): array
     {
         $path = trim((string) (getenv('SIF_INTERNAL_GROUP_SCHOOL_ADMIN_SIGNED_PATH')
@@ -576,6 +610,49 @@ class SifInternalApiClient
             $seen[$id]=true;
         }
         return ['matches'=>$response['matches'],'next_after'=>$next];
+    }
+
+    /** #2031: signed administrative lineage only, never raw SIF snapshots. */
+    public function readEnrollmentFamilyHistory(string $actorId,array $roles,int $idInsc): array
+    {
+        $url=parse_url($this->studentEconomicsUrl);
+        if ($idInsc<=0 || $idInsc>2147483647 || getenv('SIF_ENV')!=='development'
+            || !is_array($url) || ($url['scheme']??'')!=='https'
+            || ($url['host']??'')!=='pay-dev.prisma.cat'
+            || ($url['path']??'')!=='/api/students/economics.php'
+            || $this->studentEconomicsSignedPath!=='/api/students/economics.php'
+            || isset($url['user']) || isset($url['pass']) || isset($url['query'])
+            || isset($url['fragment']) || (isset($url['port']) && $url['port']!==443)) {
+            throw new RuntimeException('SIF family history transport unavailable',503);
+        }
+        $reply=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
+            $actorId,$roles,['action'=>'enrollment_family_history','id_insc'=>$idInsc]);
+        if (($reply['_http_status']??null)!==200 || ($reply['ok']??null)!==true
+            || ($reply['coverage']??null)!=='ENROLLMENT_FAMILY_HISTORY'
+            || ($reply['id_insc']??null)!==$idInsc) {
+            throw new RuntimeException('SIF family history evidence unavailable',503);
+        }
+        if (($reply['state']??null)==='REVIEW') return ['state'=>'REVIEW'];
+        if (!is_string($reply['fingerprint']??null) || preg_match('/^[a-f0-9]{64}$/D',$reply['fingerprint'])!==1)
+            throw new RuntimeException('Invalid SIF family history fingerprint',503);
+        if (($reply['state']??null)==='NO_CANONICAL')
+            return ['state'=>'NO_CANONICAL','fingerprint'=>$reply['fingerprint']];
+        if (($reply['state']??null)!=='VERIFIED' || !is_array($reply['origins']??null) || !array_is_list($reply['origins'])
+            || $reply['origins']===[] || count($reply['origins'])>500
+            || !array_key_exists('contact_fingerprint',$reply)
+            || ($reply['contact_fingerprint']!==null && (!is_string($reply['contact_fingerprint'])
+                || preg_match('/^[a-f0-9]{64}$/D',$reply['contact_fingerprint'])!==1))) {
+            throw new RuntimeException('SIF family history evidence unavailable',503);
+        }
+        foreach ($reply['origins'] as $entry) {
+            if (!is_array($entry) || count($entry)!==2 || !is_int($entry['id']??null)
+                || !is_int($entry['origin']??null) || $entry['id']<=0 || $entry['id']>2147483647
+                || $entry['origin']<=0 || $entry['origin']>2147483647) {
+                throw new RuntimeException('Invalid SIF family history scope',503);
+            }
+        }
+        return ['state'=>'VERIFIED','fingerprint'=>$reply['fingerprint'],'origins'=>$reply['origins'],
+            'contact_fingerprint'=>$reply['contact_fingerprint']];
     }
 
     /** #2030: selected WEB enrollment and gift IDs only; never send a gift code. */

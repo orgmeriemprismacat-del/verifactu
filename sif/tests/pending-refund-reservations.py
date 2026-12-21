@@ -116,8 +116,8 @@ print('PASS FAC044 V5.3 hold, settlement CAS, next authorization and immutable e
 
 # Direct requests check ALL original receipt roots, including spent lots and
 # cases with zero reserved cents. Only the MySQL locking clause is removed.
-prior_receipt_case = "SELECT case_id FROM pending_refund_lot" + source.split(
-    '$this->query("SELECT case_id FROM pending_refund_lot', 1)[1].split('",', 1)[0].removesuffix(' FOR UPDATE')
+prior_receipt_case = "SELECT DISTINCT case_id FROM pending_refund_lot" + source.split(
+    '$this->query("SELECT DISTINCT case_id FROM pending_refund_lot', 1)[1].split('",', 1)[0].removesuffix(' FOR UPDATE')
 prior_receipt_case = prior_receipt_case.replace('$marks','?,?')
 db.execute("INSERT INTO pending_refund_lot VALUES ('CLOSED',4,'old-root',0)")
 db.execute("INSERT INTO pending_refund_lot VALUES ('ANOTHER',5,'new-root',3500)")
@@ -126,3 +126,25 @@ assert db.execute(prior_receipt_case,(4,'new-root','unrelated')).fetchone() is N
 assert db.execute(prior_receipt_case,(5,'new-root','old-root')).fetchone()==('ANOTHER',)
 db.rollback()
 print('PASS FAC044 previous direct receipt lookup includes zero-reserve cases (SQL only)')
+
+# Review link: include closed cases but reject ambiguities and authenticate
+# the actual actor before disclosing the canonical case ID.
+direct_review = "SELECT DISTINCT case_id FROM pending_refund_lot" + source.split(
+    '$this->query("SELECT DISTINCT case_id FROM pending_refund_lot',1)[1].split('",',1)[0].removesuffix(' FOR UPDATE')
+direct_review = direct_review.replace('$marks','?,?')
+assert direct_review == prior_receipt_case
+assert source.count('$this->originalReceiptCases($enrollment,$roots)') == 2
+db.execute("INSERT INTO pending_refund_lot VALUES ('CLOSED',4,'old-root',0)")
+assert db.execute(direct_review,(4,'old-root','unrelated')).fetchall()==[('CLOSED',)]
+db.execute("INSERT INTO pending_refund_lot VALUES ('OTHER',4,'new-root',3500)")
+assert len(db.execute(direct_review,(4,'old-root','new-root')).fetchall())==2
+assert not db.execute(direct_review,(9,'old-root','new-root')).fetchall()
+db.execute("INSERT INTO pending_refund_case VALUES ('CLOSED','COMPLETED',3500,0,9,3500,'{}')")
+db.execute("CREATE TABLE pending_refund_access(case_id,actor_id)")
+db.execute("INSERT INTO pending_refund_access VALUES ('CLOSED','operator')")
+visible_review = "SELECT c.case_id FROM pending_refund_case c" + source.split(
+    "$visible=$this->query('SELECT c.case_id FROM pending_refund_case c",1)[1].split("',",1)[0].removesuffix(' FOR UPDATE')
+assert db.execute(visible_review,('CLOSED','operator')).fetchone()==('CLOSED',)
+assert not db.execute(visible_review,('CLOSED','other')).fetchone()
+db.rollback()
+print('PASS FAC044 closed case review, ambiguity and ACL (SQL only)')

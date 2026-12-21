@@ -1,0 +1,9 @@
+# DEC-PAY-INTEGRACIO-2214-2026-12-21-02 — Integrar la correcció PAY/OTP sense QA d'entorn
+
+**Data:** 21/12/2026. **Estat:** ACORDADA. **Aprovació expressa de Meriem:** davant la manca d'accés a l'entorn real, fer les proves disponibles i integrar la PR #2214 a main.
+
+**SUPERADA PARCIALMENT:** [DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01](DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01.md) i el NO-GO de fusió de l'auditoria anterior, únicament quant a la integració de codi. El QA d'entorn i el NO-GO de desplegament/activació es mantenen. TALLER continua ajornat; REGAL manté el circuit propi, sense canvis del gestor, motor econòmic, titularitat ni saldos. No es canvien flags, secrets, configuració efectiva, migracions en entorns reals ni GitHub Actions.
+
+**Motiu i alternatives:** la fusió de codi revisat i inert sota els gates vigents no equival a desplegar o certificar pagaments. Es descarta ajornar la fusió només perquè no hi ha accés a PHP/MySQL/HTTP/SMTP/Redsys reals, i es descarta activar-los sense verificació. Es comparen les regressions locals amb main: 17/17 proves noves, quatre suites existents correctes, sis suites amb les mateixes fallades heretades a main; el gate complet PACK necessita un checkout complet i PHP. No s'oculten les fallades ni es relaxen les assercions.
+
+**Traçabilitat:** [PR #2214](https://github.com/orgmeriemprismacat-del/verifactu/pull/2214), [auditoria i evidència de proves](../../documentacio/05-proves-i-evidencies/PAY/2026-12-20-pay-otp-invitacions-auditoria.md), AL-020 i FAC-021. DOCUMENTAT / IMPLEMENTAT candidat, PROVAT localment (parcial: Node estàtic i simulat), VERIFICAT a GitHub per SHA, QA d'entorn NV, DESPLEGAT no. GitHub ha de confirmar la fusió abans de considerar el codi integrat; aquesta decisió no acredita cap cobrament, enviament OTP ni ordre bancària real.

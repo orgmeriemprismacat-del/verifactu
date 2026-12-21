@@ -27,7 +27,29 @@ foreach ([$row,['display_json'=>json_encode($display+['resolution'=>'CHANGE_PEND
     if ($read($r,$lots)!==$expected) throw new RuntimeException('Handoff changed or leaked display data');
     ++$count;
 }
+foreach ([0,25] as $discount) {
+    $explicit=['display_json'=>json_encode($display+['resolution'=>'CHANGE_PENDING',
+        'change_discount_percent'=>$discount],JSON_THROW_ON_ERROR)]+$row;
+    if ($read($explicit,$lots)!==($expected+['change_discount_percent'=>$discount])
+        || Cases::pendingChangeDiscount(['discount_percent'=>$discount,'schema'=>'FAC044_CHANGE_OPTION_V1'])!==$discount)
+        throw new RuntimeException('Pending change option not preserved exactly');
+    ++$count;
+}
+foreach ([null,'25',25.0,1,-1,50,false,true,[]] as $invalid) {
+    try { Cases::pendingChangeAllocation($invalid); }
+    catch (DomainException) { ++$count; continue; }
+    throw new RuntimeException('Invalid pending change option accepted');
+}
+foreach ([['schema'=>'other','discount_percent'=>25],
+    ['schema'=>'FAC044_CHANGE_OPTION_V1','discount_percent'=>25,'destination'=>13],
+    ['schema'=>'FAC044_CHANGE_OPTION_V1','discount_percent'=>'25']] as $invalid) {
+    try { Cases::pendingChangeDiscount($invalid); }
+    catch (DomainException) { ++$count; continue; }
+    throw new RuntimeException('Invalid pending change event accepted');
+}
 foreach ([
+    [['display_json'=>json_encode($display+['change_discount_percent'=>25])]+$row,$lots,3],
+    [['display_json'=>json_encode($display+['resolution'=>'CHANGE_PENDING','change_discount_percent'=>'25'])]+$row,$lots,3],
     [['origin_key'=>str_repeat('x',32)]+$row,$lots,3],
     [$row,$lots,2],
     [['version'=>'03']+$row,$lots,3],
@@ -52,5 +74,22 @@ foreach ([
     try { $read($r,$l,$v); }
     catch (DomainException) { ++$count; continue; }
     throw new RuntimeException('Invalid cancellation handoff accepted');
+}
+// New FAC044-only transfer receiver may handle the exact remainder of a
+// fully settled refund. The original owner handoff remains incompatible;
+// actual locked receiver additionally requires the original UC028 ACK.
+$residual=array_replace($row,['requested_cents'=>'10000','authorized_cents'=>'3500','confirmed_cents'=>'3500',
+    'reserved_cents'=>'6500','display_json'=>json_encode($display+['resolution'=>'CHANGE_PENDING','change_discount_percent'=>25])]);
+$residualLots=[['enrollment_id'=>12,'lot_uuid'=>$one,'reserved_cents'=>0],
+    ['enrollment_id'=>12,'lot_uuid'=>$two,'reserved_cents'=>6500]];
+$r=Cases::courseCancellationHandoff($residual,$residualLots,$edition,12,$event,3,true);
+if ($r['own']!==[$two=>6500] || $r['case']['confirmed_cents']!==3500 || $r['change_discount_percent']!==25)
+    throw new RuntimeException('Settled remainder handoff changed');
+++$count;
+foreach ([fn()=>$read($residual,$residualLots),
+    fn()=>Cases::courseCancellationHandoff(array_replace($residual,['authorized_cents'=>'3501']),$residualLots,$edition,12,$event,3,true),
+    fn()=>Cases::courseCancellationHandoff($residual,[['enrollment_id'=>12,'lot_uuid'=>$one,'reserved_cents'=>1],$residualLots[1]],$edition,12,$event,3,true)] as $invalid) {
+    try {$invalid();} catch (DomainException) {++$count;continue;}
+    throw new RuntimeException('Inexact residual transfer accepted');
 }
 echo "PASS FAC044 cancellation handoff: $count checks\n";

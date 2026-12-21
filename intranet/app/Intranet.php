@@ -17354,6 +17354,26 @@ class Intranet
    * @brief Mostra l'estructura de la pàgina '/intranet/cursos/mostrar-curs/'.
    * @return Mostra l'estructura de la pàgina '/intranet/cursos/mostrar-curs/'.
    */
+	/** CUR-002: safe exact-read adapters; legacy general search/write remains private. */
+	public static function mostrarCursDev(): string {
+		require_once __DIR__ . '/CourseDetailView.php';
+		return CourseDetailView::search();
+	}
+
+	public static function mostrarInformacioCursDev(array $query): string {
+		require_once __DIR__ . '/CourseDetailReader.php';
+		require_once __DIR__ . '/CourseDetailView.php';
+		require_once __DIR__ . '/ConnexioWeb.php';
+		CourseDetailReader::identity($query);
+		$web = new ConnexioWeb();
+		try {
+			$web->connectarBD();
+			return CourseDetailView::render(CourseDetailReader::read($web,$query));
+		} finally {
+			$web->desconectarBD();
+		}
+	}
+
 	private function __mostrarPage_Cursos_MostrarCurs() {
 		/* Busquem els anys disponibles i formem un llistat a partir del resultat */
 		$anysDispo = explode('|', $this->buscarAnysDisponibles());
@@ -19594,39 +19614,25 @@ class Intranet
 	* @brief Mostra l'estructura de la pàgina '/intranet/cursos/mostrar-curs/'.
 	* @return Mostra l'estructura de la pàgina '/intranet/cursos/mostrar-curs/'.
 	*/
-	private function __mostrarPage_Cursos_PreviInici_MostrarEstatCursos() {
-		/* Busquem els anys disponibles i formem un llistat a partir del resultat */
-		$anysDispo = explode('|', $this->buscarAnysDisponibles());
-		/* Busquem els mesos disponibles i formem un llistat a partir del resultat */
-		$mesosDispo = explode('|', $this->buscarMesosDisponibles());
+	/** CUR-010: entry point from the explicit allowlist in mostrarMain.php. */
+	public static function mostrarEstatCursosDev(?string $previewCsrf = null): string {
+		return self::__mostrarPage_Cursos_PreviInici_MostrarEstatCursos($previewCsrf);
+	}
 
-		/* Busquem la pròxima edició */
-		$anyMesProxEd = explode('|', $this->__buscarAnyMesProximaEdicio() );
-		$anyProxEd = $anyMesProxEd[0];
-		$mesProxEd = $anyMesProxEd[1];
-
-		$mostrar = "<div id='cursos' class='card card-blau mt-0'>
-		 <div class='d-flex flex-column justify-content-center align-items-center w-100 text-center border-bottom card-header hide'>
-			 <p class='title font-weight-bold text-center py-3 mb-0 align-items-center justify-content-center d-flex'>
-				 CERCA
-				 <i class='material-icons ml-1'>search</i>
-			 </p>
-		 </div>
-		 <div class='card-body px-0'>
-			 <div class='d-flex flex-column flex-md-row justify-content-center align-items-center'>
-				 ".$this->mostrarSelect('', 'Any', 'active', 'anys-dispo', 'mb-2', $anyProxEd, '', $anysDispo)."
-				 ".$this->mostrarSelect('', 'Mes', 'active', 'mesos-dispo', 'mb-2', $mesProxEd, '', $mesosDispo)."
-			 </div>
-		 </div>
-		 <div class='card-footer d-flex justify-content-center align-items-center'>
-			 <button id='cercar-cursos' role='button' class='boto-blau px-4 d-flex'>
-				 Cerca
-				 <i class='material-icons ml-1'>search</i>
-			 </button>
-		 </div>
-		</div>
-		<div id='resultats-cerca' class='card card-blau mt-5' style='display: none'></div>";
-		return $mostrar;
+	private static function __mostrarPage_Cursos_PreviInici_MostrarEstatCursos(?string $previewCsrf = null): string {
+		require_once __DIR__ . '/CourseStatusReader.php';
+		require_once __DIR__ . '/CourseStatusView.php';
+		require_once __DIR__ . '/ConnexioWeb.php';
+		if (getenv('SIF_ENV') !== 'development') {
+			throw new RuntimeException('COURSE_STATUS_DEV_REQUIRED', 503);
+		}
+		$web = new ConnexioWeb();
+		try {
+			$web->connectarBD();
+			return CourseStatusView::render(CourseStatusReader::options($web), $previewCsrf);
+		} finally {
+			$web->desconectarBD();
+		}
 	}
 
  	/**
@@ -19634,243 +19640,20 @@ class Intranet
 	* @return Mostra els cursos disponibles a l'edició del mes $mes i de l'any $any ordenats per $oderby i en ascendent segons $asc
 	*/
 	public function mostrarCursos_PreviIniciCursos($any, $mes, $orderby, $asc) {
-		$mostrar = "hello".$any." ".$mes." ".$orderby." ".$asc;
-
-		if ($orderby != 'codi' && $orderby!='titol' && $orderby!='estat')
-			$orderby = 'codi';
-		if ($asc!=1 and $asc!=0)
-			$asc = 1;
-
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-		$conWeb2 = new LegacyConnexioWeb();
-		$conWeb2->connectarBD();
-
-		$i=0;
-
-		/* Buscar tots els cursos de l'any $any i del mes $mes.*/
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursos"] ) ) {
-			$stmt->bind_param("ds", $any, $mes);
-			$stmt->execute();
-			$stmt->bind_result($codiCurs, $titolCurs, $estat);
-			while ( $stmt->fetch() ) {
-				$resultats[$i][0] = $codiCurs;
-				$resultats[$i][1] = $titolCurs;
-
-				/* buscar el nº inscrits i el nº de pagats */
-				if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["cnsNumInsc"] ) ) {
-					$stmt2->bind_param("dss", $any, $mes, $codiCurs);
-					$stmt2->execute();
-					$stmt2->bind_result($nInsc);
-					$stmt2->fetch();
-					$conWeb2->closeStmt();
-				}
-				else {
-					throw new Exception('', 4337);
-				}
-				if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["cnsNumPag"] ) ) {
-					$stmt2->bind_param("dss", $any, $mes, $codiCurs);
-					$stmt2->execute();
-					$stmt2->bind_result($nPag);
-					$stmt2->fetch();
-					$conWeb2->closeStmt();
-				}
-				else {
-					throw new Exception('', 4338);
-				}
-
-				$resultats[$i][2] = $nInsc;
-				$resultats[$i][3] = $nPag;
-
-				$idEstat = 'estat-'.$any."-".$mes.'-'.$codiCurs;
-				if ( $estat == 'P' ) $labelEstat = $this->obtenirLabel($idEstat, 'lightOrange', 'PENDENT');
-				if ( $estat == '0' ) $labelEstat = $this->obtenirLabel($idEstat, 'lightRed', 'ANUL·LAT');
-
-				if ( $estat == '1' ) $labelEstat = $this->obtenirLabel($idEstat, 'lightGreen', 'ACTIU');
-				if ( $estat == 'T' ) $labelEstat = $this->obtenirLabel($idEstat, 'lightPurple', 'TANCAT');
-				$nRegals = 0;
-				$nEntitats = 0;
-
-				$resultats[$i][4] = $labelEstat;
-
-				if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["buscarNumEdicio"] ) ) {
-					$stmt2->bind_param("ssdss", $likeObs, $tipusInsc, $any, $mes, $codiCurs);
-					$likeObs = '%CURS REGAL%';
-					$tipusInsc = 'R';
-					$stmt2->execute();
-					$stmt2->bind_result($nRegals);
-					$stmt2->fetch();
-					$conWeb2->closeStmt();
-				}
-				else {
-					throw new Exception('', 4370);
-				}
-				if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["buscarNumInscEntitats"] ) ) {
-					$stmt2->bind_param("dss", $any, $mes, $codiCurs);
-					$stmt2->execute();
-					$stmt2->bind_result($nEntitats);
-					$stmt2->fetch();
-					$conWeb2->closeStmt();
-				}
-				else {
-					throw new Exception('', 4371);
-				}
-
-				$resultats[$i][5] = $nRegals;
-				$resultats[$i][6] = $nEntitats;
-
-				$i++;
-
-			}
-			$conWeb->closeStmt();
+		if (getenv('SIF_ENV') !== 'development') {
+			throw new RuntimeException('COURSE_STATUS_DEV_REQUIRED', 503);
 		}
-		else {
-			throw new Exception('', 4336);
+		require_once __DIR__ . '/CourseStatusReader.php';
+		require_once __DIR__ . '/ConnexioWeb.php';
+		[$year, $month, $order, $direction] = CourseStatusReader::filters($any, $mes, $orderby, $asc);
+		$web = new ConnexioWeb();
+		try {
+			$web->connectarBD();
+			$rows = CourseStatusReader::read($web, $year, $month, $order, $direction);
+			return CourseStatusReader::render($rows, $year, $month, $order, $direction);
+		} finally {
+			$web->desconectarBD();
 		}
-
-		function cmpCodi($a, $b) {
-		    if ($a[0] == $b[0]) {
-		        return 0;
-		    }
-		    return ($a[0] < $b[0]) ? -1 : 1;
-		}
-
-		function cmpTitol($a, $b) {
-		    if ($a[1] == $b[1]) {
-		        return 0;
-		    }
-		    return ($a[1] < $b[1]) ? -1 : 1;
-		}
-
-		function cmpEstat($a, $b) {
-		    if ($a[3] == $b[3]) {
-		        return 0;
-		    }
-		    return ($a[3] < $b[3]) ? -1 : 1;
-		}
-
-		if ($orderby == 'codi') usort($resultats, "cmpCodi");
-		else if ($orderby == 'titol') usort($resultats, "cmpTitol");
-		else if ($orderby == 'estat') usort($resultats, "cmpEstat");
-
-		$conWeb2->desconectarBD();
-		$conWeb->desconectarBD();
-
-		$classCurs = '';
-		$classTitol = '';
-		$classEstat = '';
-
-		if ($asc == 1) { //s'ordena ascendentment
-			if ($orderby == 'codi') $classCurs = ' asc';
-			else if ($orderby == 'titol') $classTitol = ' asc';
-			else if ($orderby == 'estat') $classEstat = ' asc';
-		}
-		else { //s'ordena desscendentment
-			if ($orderby == 'codi') $classCurs = ' desc';
-			else if ($orderby == 'titol') $classTitol = ' desc';
-			else if ($orderby == 'estat') $classEstat = ' desc';
-		}
-
-		//Mostra usuaris en format d'una taula ordenats per dni;
-		$table = "<table class='table table-striped table-hover table-order text-center'>
-		<thead>
-			<tr>
-				<th id='th-codi' class='sorting".$classCurs."'>CURS</th>
-				<th id='th-titol' class='sorting".$classTitol."'>TÍTOL</th>
-				<th>INSCRITS</th>
-				<th>PAGATS</th>
-				<th>ALTRES</th>
-				<th id='th-estat' class='sorting".$classEstat."'>ESTAT</th>
-				<th>ACCIO</th>
-				</tr>
-		</thead>
-		<tbody>";
-
-		if ($asc == 1) {
-			$inici = 0;
-			$fi = count($resultats);
-			for ($i = $inici; $i<$fi; $i++) {
-				if ( $resultats[$i][3] < 10 && $resultats[$i][3] < 5 )
-					$table .= "<tr class='text-danger'>";
-				else
-					$table .= "<tr>";
-
-				$textRegals = "";
-				$textAltres = "0";
-
-				if ( $resultats[$i][5] > 0 ) {
-					$textRegals = " (+ ".$resultats[$i][5]." REGAL";
-					if ( $resultats[$i][6] > 1 )
-						$textRegals .= "S";
-					$textRegals .= ")";
-				}
-				if ( $resultats[$i][6] > 0 ) {
-					$textAltres = $resultats[$i][6]." D'ENTITAT";
-					if ( $resultats[$i][6] > 1 ) $textAltres .= "S";
-				}
-				$table .= "
-				<td>".$resultats[$i][0]."</td>
-				<td>".$resultats[$i][1]."</td>
-				<td>".$resultats[$i][2]."</td>
-				<td>".$resultats[$i][3].$textRegals."</td>
-				<td>".$textAltres."</td>
-				<td>".$resultats[$i][4]."</td>
-				<td><i id='cns-info-".$resultats[$i][0]."' class='infoCurs material-icons'>info</i></td>
-				</tr>";
-			}
-		}
-		else {
-			$inici = count($resultats);
-			$fi = 0;
-			for ($i = $inici-1; $i>=$fi; $i--) {
-				if ( $resultats[$i][3] < 10 && $resultats[$i][3] < 5 )
-					$table .= "<tr class='text-danger'>";
-				else
-					$table .= "<tr>";
-
-				$textRegals = "";
-				$textAltres = "0";
-
-				if ( $resultats[$i][5] > 0 ) {
-					$textRegals = " (+ ".$resultats[$i][5]." REGAL";
-					if ( $resultats[$i][6] > 1 )
-						$textRegals .= "S";
-					$textRegals .= ")";
-				}
-				if ( $resultats[$i][6] > 0 ) {
-					$textAltres = $resultats[$i][6]." D'ENTITAT";
-					if ( $resultats[$i][6] > 1 ) $textAltres .= "S";
-				}
-				$table .= "
-				<td>".$resultats[$i][0]."</td>
-				<td>".$resultats[$i][1]."</td>
-				<td>".$resultats[$i][2]."</td>
-				<td>".$resultats[$i][3].$textRegals."</td>
-				<td>".$textAltres."</td>
-				<td>".$resultats[$i][4]."</td>
-				<td><i id='cns-info-".$resultats[$i][0]."' class='material-icons'>info</i></td>
-				</tr>";
-			}
-		}
-
-		$table .= "</tbody></table>";
-
-		$mostrar = "<div class='d-flex flex-column justify-content-center align-items-center
-				w-100 text-center border-bottom card-header'>
-				<p class='title font-weight-bold text-center py-3 mb-0 align-items-center
-				justify-content-center d-flex'>RESULTATS DE LA CERCA ".$mes."/".$any."</p>
-			</div>
-		<div class='card-body px-0'>
-			".$table."
-			<div class='card-footer d-flex justify-content-center align-items-center'>
-				<button id='guardar-canvis-envia' role='button' class='boto-blau px-4 d-flex'>
-					Desa canvis i envia
-					<i class='material-icons ml-1'>save</i>
-				</button>
-			</div>
-		</div>";
-
-		return $mostrar;
 	}
 
 	/**
@@ -19885,6 +19668,9 @@ class Intranet
 	* S'enviarà un missatge a l'alumne en cas que estat == ANUL·LAT o en cas que estat == ACTIU.
 	*/
 	public function desarCanvisEstatEnviarMsg_PreviIniciCursos($any, $mes, $curs, $estatAnt, $estat) {
+		// CUR-010 transitional integration: legacy SQL and SMTP must never run.
+		throw new RuntimeException('COURSE_STATUS_EXECUTION_BLOCKED', 503);
+
 		// $mostrar = "hello:<br>
 		// <strong>ANY:</strong> ".$any." <br>
 		// <strong>MES:</strong> ".$mes." <br>

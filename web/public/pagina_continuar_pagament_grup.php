@@ -58,27 +58,44 @@ try {
         throw new RuntimeException('GROUP_PAYMENT_CONTINUATION_SCOPE_INVALID');
     }
 
-    $stmt = $connection->prepare(
-        'SELECT VALOR FROM params WHERE TIPUS = ? AND DATAI <= CURRENT_TIMESTAMP
-         AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2'
-    );
-    $type = 'keyEncriptar';
-    if (!$stmt || !$stmt->bind_param('s', $type) || !$stmt->execute()
-        || !$stmt->store_result() || $stmt->num_rows !== 1
-        || !$stmt->bind_result($keyEncr) || $stmt->fetch() !== true
-        || $stmt->fetch() !== null || $stmt->errno !== 0
-        || !is_string($keyEncr) || trim($keyEncr) === ''
-        || strlen($keyEncr) > 4096) {
-        throw new RuntimeException('GROUP_PAYMENT_CONTINUATION_KEY_UNAVAILABLE');
+    $native = in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true);
+    $keyEncr = null;
+    if (!$native) {
+        $stmt = $connection->prepare(
+            'SELECT VALOR FROM params WHERE TIPUS = ? AND DATAI <= CURRENT_TIMESTAMP
+             AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2'
+        );
+        $type = 'keyEncriptar';
+        if (!$stmt || !$stmt->bind_param('s', $type) || !$stmt->execute()
+            || !$stmt->store_result() || $stmt->num_rows !== 1
+            || !$stmt->bind_result($keyEncr) || $stmt->fetch() !== true
+            || $stmt->fetch() !== null || $stmt->errno !== 0
+            || !is_string($keyEncr) || trim($keyEncr) === ''
+            || strlen($keyEncr) > 4096) {
+            throw new RuntimeException('GROUP_PAYMENT_CONTINUATION_KEY_UNAVAILABLE');
+        }
+        $stmt->close();
+        $stmt = null;
     }
-    $stmt->close();
-    $stmt = null;
     $connection->desconectarBD();
     $connection = null;
 
     // The original checkout will validate OTP (when enabled), fiscal recipient,
     // due amount and Redsys intent in its own guarded flow.
-    if (GroupedPaymentTokenPolicy::cutoverEnabled()) {
+    if ($native) {
+        // A stale academic receipt cannot manufacture a new generation.
+        // Existing rotated groups must use the authorized Secretary route.
+        if (!class_exists(\Prisma\Sif\Service\GroupedPaymentAccessIdentity::class)) throw new RuntimeException('GROUPED_OTP_SERVICE_UNAVAILABLE');
+        $config = $GLOBALS['prisma_grouped_invitation_config'] ?? null;
+        if (!is_array($config)) throw new RuntimeException('GROUPED_OTP_SERVICE_UNAVAILABLE');
+        \Prisma\Sif\Service\GroupedPaymentAccessIdentity::contact(
+            \Prisma\Sif\Database\ConnectionFactory::make($config),
+            \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config),
+            ['source'=>'GRUP','idpag'=>$idPag,'version'=>0]);
+        $paymentToken = GroupedPaymentAccessToken::encodeNative(
+            (int) $idPag, 'GRUP', GroupedPaymentTokenPolicy::expiryFromEnvironment()
+        );
+    } elseif (GroupedPaymentTokenPolicy::cutoverEnabled()) {
         $paymentToken = GroupedPaymentAccessToken::encode(
             $idPag, $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
         );

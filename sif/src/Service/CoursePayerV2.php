@@ -25,6 +25,7 @@ final class CoursePayerV2
             throw new \LogicException('Ambiguous payer mail transport');
         }
         unset($providers['native_debt'],$providers['native_rotation']);
+        $providers=self::receiptOnlyProviders($providers);
         if (CoursePayerEvents::enabled()) {
             if (($providers['authorize']??null) instanceof \Closure
                 && (!array_key_exists('mandate',$providers)||$providers['mandate'] instanceof \Closure)
@@ -56,6 +57,20 @@ final class CoursePayerV2
             if (($terms['deliver']??null) instanceof \Closure) $providers['deliver']=self::transport($terms['deliver']);
         }
         return $providers;
+    }
+
+    /** The manager never disposes of a receipt or selects a destination.
+     * Reuse the canonical receipt-only composition when this is the only
+     * independent evidence source supplied; never manufacture consent.
+     */
+    public static function receiptOnlyProviders(array $p):array
+    {
+        if (($p['ownership_receipt_approval']??null) instanceof \Closure
+            && array_intersect(['ownership','ownership_receipt','ownership_course_change','ownership_receipt_only',
+                'destination_consent','destination_consent_service'],array_keys($p))===[]) {
+            $p['ownership_receipt_only']=true;
+        }
+        return $p;
     }
 
     public static function transport(\Closure $deliver): \Closure
@@ -106,6 +121,15 @@ final class CoursePayerV2
         return $row?:[];
     }
 
+    /** Administrative receipts only, never payment vouchers or invoice PDFs. */
+    public static function receiptHistory(PDO $db,int $id,int $order):array
+    {
+        if (!self::enabled()||$id<=0||$order<=0) return [];
+        return self::query($db,'SELECT request_key,authorization_uuid,actor,created_at,pending_cents,mail_state,directory_state
+            FROM course_payer_v2 WHERE enrollment_id=? AND idpag=?
+            ORDER BY created_at DESC,request_key DESC LIMIT 20',[$id,$order])->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public static function billing(array $profile,string $email): ?array
     {
         if (($profile['invoice']??null)!==true) return null;
@@ -122,6 +146,20 @@ final class CoursePayerV2
         return $out;
     }
 
+    /** Recover an immutable administrative receipt, not a new authorization or mail dispatch.
+     * Caller has authenticated the current actor; a different payload or actor cannot replay it.
+     */
+    public static function hasReceipt(PDO $db,array $cmd,string $actor,bool $locked=false):bool
+    {
+        if (!self::enabled()||!is_string($cmd['request']??null)||!preg_match('/^[a-f0-9]{32}$/D',$cmd['request']))
+            throw SifException::validation('Invalid payer request');
+        if ($locked&&!$db->inTransaction()) throw SifException::conflict('Missing payer transaction');
+        $old=self::query($db,'SELECT digest FROM course_payer_v2 WHERE request_key=?'.($locked?' FOR UPDATE':''),[$cmd['request']])->fetchColumn();
+        if ($old===false) return false;
+        if (!is_string($old)||!hash_equals($old,self::digest($actor,$cmd))) throw SifException::conflict('Request changed');
+        return true;
+    }
+
     /** Called under the original contact lock, before any UC1764 revocation. */
     public static function prepare(PDO $db,PDO $web,array $cmd,string $actor,int $order): bool
     {
@@ -129,6 +167,8 @@ final class CoursePayerV2
         if (!($providers['authorize']??null) instanceof \Closure || !$db->inTransaction()
             || !$web->inTransaction() || $cmd['action']!=='SET') throw SifException::unavailable('Payer writer disabled');
         $id=$cmd['id_insc'];
+        (new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
+        if (self::hasReceipt($db,$cmd,$actor,true)) return false;
         $p=$cmd['profile'];
         if (!is_array($p) || !is_string($cmd['request']??null) || !preg_match('/^[a-f0-9]{32}$/D',$cmd['request'])
             || ($cmd['order']??null)!==$order || ($p['email']??null)!==$cmd['payer_email']
@@ -139,7 +179,20 @@ final class CoursePayerV2
         if (!is_bool($p['release']??false) || (($p['release']??false) && ($p['debt']||empty($providers['native_debt'])))) {
             throw SifException::conflict('Invalid release');
         }
-        if (array_key_exists('_assignment_digest',$p)) throw SifException::validation('Private assignment metadata');
+        $fields=['entity','responsible','company','nif','address','zip','city','province','country','name','surname','email'];
+        $allowed=array_merge($fields,['send','debt','invoice','rotate','sync','release','revision']);
+        if (array_diff(array_keys($p),$allowed)!==[]) throw SifException::validation('Private assignment metadata');
+        foreach ($fields as $field) {
+            $v=$p[$field]??null;
+            if (!is_string($v)||strlen($v)>($field==='email'?254:150)||trim($v)!==$v
+                ||preg_match('/[[:cntrl:]<>]/u',$v)!==0) throw SifException::validation('Invalid payer profile');
+        }
+        foreach (['entity','responsible'] as $field) {
+            if ($p[$field]!==''&&!preg_match('/^[1-9][0-9]{0,9}$/D',$p[$field])) throw SifException::validation('Invalid directory selection');
+        }
+        if (!filter_var($p['email'],FILTER_VALIDATE_EMAIL)||$p['name']===''||$p['surname']===''||$p['company']===''
+            ||!is_int($cmd['paid']??null)||$cmd['paid']<0||!is_int($cmd['pending']??null)||$cmd['pending']<=0)
+            throw SifException::validation('Invalid payer profile');
         if ($p['send'] && (!is_string($cmd['mail']['subject']??null) || preg_match('/[\r\n]/',$cmd['mail']['subject'])
             || substr_count($cmd['mail']['text']??'','[ENLLAC_PAY]')!==1)) throw SifException::validation('Invalid template');
         $capabilities=self::capabilities();
@@ -162,22 +215,28 @@ final class CoursePayerV2
             }
         }
         self::billing($p,$cmd['payer_email']);
-        (new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
-        $old=self::query($db,'SELECT digest FROM course_payer_v2 WHERE request_key=? FOR UPDATE',[$cmd['request']])->fetchColumn();
-        if ($old!==false) {
-            if (!hash_equals($old,self::digest($actor,$cmd))) throw SifException::conflict('Request changed');
-            return false;
-        }
-        if ($p['debt'] && empty($providers['native_debt']) && CoursePayerEvents::latest($db,$order,'DEBT')) {
+        $previousDebt=CoursePayerEvents::latest($db,$order,'DEBT');
+        if ($previousDebt && (int)$previousDebt['enrollment_id']!==$id) throw SifException::conflict('Payer scope changed');
+        if ($p['debt'] && empty($providers['native_debt']) && $previousDebt) {
             throw SifException::conflict('Reconcile existing assignment before switching writer');
+        }
+        if ($p['release']??false) {
+            if (!$previousDebt||$previousDebt['operation']==='RELEASE') throw SifException::conflict('Review responsibility');
+        }
+        if (($p['debt']||($p['release']??false)) && $previousDebt && $previousDebt['operation']!=='RELEASE'
+            && $cmd['pending']>(int)$previousDebt['pending_cents']) throw SifException::conflict('Review changed debt');
+        if ($p['debt'] && !empty($providers['native_debt'])) {
+            // Validate the minimum administrative identity before contact replacement.
+            if ($p['nif']==='') throw SifException::validation('Missing entity NIF');
         }
         $previousLink=CoursePayerEvents::latest($db,$order,'LINK');
         if ($previousLink && (!$p['rotate']||empty($providers['native_rotation'])||(int)$previousLink['enrollment_id']!==$id)) {
             throw SifException::conflict('Renew the protected invitation');
         }
-        $contacts=self::query($db,"SELECT UUID_AUTHORIZATION FROM payment_access_contact
-            WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND STATUS='ACTIVE' FOR UPDATE",[$id])->fetchAll(PDO::FETCH_COLUMN);
-        if (count($contacts)>1 || ($contacts[0]??'')!==($cmd['expected']??null)) throw SifException::conflict('Payer changed');
+        $contacts=self::query($db,"SELECT UUID_AUTHORIZATION,IDPAG FROM payment_access_contact
+            WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND STATUS='ACTIVE' FOR UPDATE",[$id])->fetchAll(PDO::FETCH_ASSOC);
+        if (count($contacts)>1 || ($contacts[0]['UUID_AUTHORIZATION']??'')!==($cmd['expected']??null)
+            || ($contacts!==[] && (int)$contacts[0]['IDPAG']!==$order)) throw SifException::conflict('Payer changed');
         $rows=self::query($web,'SELECT ID,IDPAG,DNI,A_PAGAR,PAGAMENT,TIPUS_INSC,TIPUS_DESC,VALID_DESC,FACTURA_RELACIONADA,`INSC CURS` AS active
             FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE',[$order])->fetchAll(PDO::FETCH_ASSOC);
         $row=$rows[0]??[];
@@ -210,6 +269,7 @@ final class CoursePayerV2
         foreach (['debt'=>'assign','rotate'=>'rotate','sync'=>'directory','send'=>'deliver'] as $flag=>$provider) {
             if ($flag==='debt' && !empty($providers['native_debt'])) continue;
             if ($flag==='debt' && ($providers['assign_receipt']??null) instanceof \Closure) continue;
+            if ($flag==='send' && $capabilities['qa']) continue;
             if ($p[$flag] && !($providers[$provider]??null) instanceof \Closure) throw SifException::unavailable('Missing payer integration');
         }
         return true;
@@ -222,6 +282,7 @@ final class CoursePayerV2
 
     public static function record(PDO $db,array $cmd,string $actor,string $uuid): void
     {
+        if (!self::enabled()||!$db->inTransaction()) throw SifException::conflict('Missing payer transaction');
         $p=$cmd['profile'];
         $providers=self::config();
         // These two providers join the current SIF transaction. No SMTP, WEB writes or commit.

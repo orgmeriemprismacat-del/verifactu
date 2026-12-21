@@ -128,6 +128,70 @@ final class InvoiceBeforePaymentServerPayloadAssemblerMoneyTest
         Assert::same($result, $this->build([['ID' => 12, 'IDPAG' => 71], ['ID' => 11, 'IDPAG' => 72]]));
     }
 
+    public function testZeroAndEmptyLegacyInvoiceMarkersMeanNoRelatedInvoice(): void
+    {
+        // A prepayment invoice must not be blocked by the historical '0'
+        // sentinel. It still needs SIF coverage checks at command/issuer level.
+        foreach ([null, '', 0, '0'] as $marker) {
+            $payload = $this->build([['FACTURA_RELACIONADA' => $marker]]);
+            Assert::same('100.00', $payload['totals']['total']);
+            Assert::same([11], $payload['uc004_context']['inscription_ids']);
+            Assert::same(false, array_key_exists('payment', $payload));
+        }
+
+        // Do not silently normalise corrupt or positive references to zero.
+        foreach ([123, '123', '00', '-7', 'abc', ' 0 ', ' ', '   ', "0\t", '0.0', 0.0, false, []] as $marker) {
+            $this->rejects(['FACTURA_RELACIONADA' => $marker], 409);
+        }
+    }
+
+    public function testRejectsLossySourceIdentifiers(): void
+    {
+        foreach (['11.9', '1e2', '-7', '+11', '11abc', '9999999999999999999999999', 11.5, true] as $invalid) {
+            $this->rejects(['ID' => $invalid], 422);
+        }
+        Assert::same([11], $this->build([['ID' => '00011']])['uc004_context']['inscription_ids']);
+    }
+
+    public function testRejectsLossyPaymentGroupReference(): void
+    {
+        foreach (['71.8', '7.1e1', '-7', '+71', 'abc', '9999999999999999999999999', 71.5, true] as $invalid) {
+            $this->rejects(['IDPAG' => $invalid], 422);
+        }
+
+        foreach ([null, '', 0, '0'] as $absent) {
+            $result = $this->build([['IDPAG' => $absent]]);
+            Assert::same(false, array_key_exists('idpag', $result['relations'][0]));
+        }
+        Assert::same(71, $this->build([['IDPAG' => '00071']])['relations'][0]['idpag']);
+    }
+
+    public function testRejectsLossyEditionDates(): void
+    {
+        foreach (['2026.9', '2.026e3', '2026abc', '9999999999999999999999', 2026.9] as $invalid) {
+            $this->rejects(['ANY' => $invalid], 422);
+        }
+        foreach (['1.9', '1e1', 1.9, '9999999999999999999999'] as $invalid) {
+            $this->rejects(['MES' => $invalid], 422);
+        }
+        Assert::same('HIVERN', $this->build([['MES' => 'HIVERN']])['uc004_context']['course_month']);
+        Assert::same('01', $this->build([['MES' => '001']])['uc004_context']['course_month']);
+        foreach ([true, false, null, [], ['10'], new \stdClass()] as $invalid) {
+            $this->rejects(['MES' => $invalid], 422);
+        }
+    }
+
+    public function testRejectsLossyFiscalYearAndEntityId(): void
+    {
+        foreach (['2026.9', '2.026e3', 2026.5, '2026abc', true] as $invalid) {
+            Assert::throws(SifException::class, fn () => $this->build([[]], [], ['fiscal_year' => $invalid]), 422);
+        }
+        foreach (['7.9', '7e0', 7.9, 'abc', '9999999999999999999999'] as $invalid) {
+            Assert::throws(SifException::class, fn () => $this->build([[]], ['entity_id' => $invalid]), 422);
+        }
+        Assert::same(2026, $this->build([[]], [], ['fiscal_year' => '2026'])['year']);
+    }
+
     public function testKeepsExistingEligibilityGuards(): void
     {
         $this->rejects(['FACTURA_RELACIONADA' => 123], 409);
@@ -141,7 +205,7 @@ final class InvoiceBeforePaymentServerPayloadAssemblerMoneyTest
         Assert::throws(SifException::class, fn () => $this->build([$overrides]), $code);
     }
 
-    private function build(array $overrides): array
+    private function build(array $overrides, array $billingOverrides = [], array $contextOverrides = []): array
     {
         $rows = [];
         foreach ($overrides as $index => $override) {
@@ -154,8 +218,8 @@ final class InvoiceBeforePaymentServerPayloadAssemblerMoneyTest
         }
         return (new InvoiceBeforePaymentServerPayloadAssembler())->buildInput(
             $rows,
-            ['entity_id' => 7, 'name' => 'Entitat de prova', 'nif' => 'TEST-ONLY'],
-            ['fiscal_year' => 2026, 'created_by' => 'test-actor']
+            array_replace(['entity_id' => 7, 'name' => 'Entitat de prova', 'nif' => 'TEST-ONLY'], $billingOverrides),
+            array_replace(['fiscal_year' => 2026, 'created_by' => 'test-actor'], $contextOverrides)
         );
     }
 }
