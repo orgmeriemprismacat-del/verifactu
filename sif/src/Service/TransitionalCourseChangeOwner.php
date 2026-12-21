@@ -23,7 +23,7 @@ final class TransitionalCourseChangeOwner
      */
     public function run(PDO $sif,PDO $web,string $mode,string $key,string $actor,int $origin,int $destination,
         \Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof,?\Closure $finishMoodle=null,
-        ?array $paymentNotice=null,array $payConfig=[]):array
+        ?array $paymentNotice=null,array $payConfig=[],?PendingRefundRuntimeFence $lease=null,?array $newApproval=null,?\Closure $markAttempt=null):array
     {
         // Communications may only inspect a previously committed academic ACK.
         $resume=$mode==='RESUME_ACADEMIC';
@@ -31,6 +31,10 @@ final class TransitionalCourseChangeOwner
         if ($paymentNotice!==null&&!$contextOnly) throw new \LogicException('PAY requires committed communication replay');
         if ($contextOnly) $mode='ACK_ACADEMIC';
         $locks=self::lockPlan($origin,$destination);
+        $new=$mode==='NEW';
+        if ($new&&($lease===null||$newApproval===null||$markAttempt===null))
+            throw new \LogicException('UC071 NEW requires the shared projection owner and original intent');
+        if (!$new&&($newApproval!==null||$markAttempt!==null)) throw new \LogicException('Only NEW may mark an attempt');
         if (getenv('SIF_ENV')!=='development'||$sif===$web||$sif->inTransaction()||$web->inTransaction()
             ||!in_array($mode,['NEW','RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC','COMPLETE_NOTICE'],true)||trim($key)!==$key||$key===''||strlen($key)>160
             ||trim($actor)===''||($audit['actor_id']??null)!==$actor
@@ -45,9 +49,9 @@ final class TransitionalCourseChangeOwner
             $sessions[$kind]=(string)self::scalar($db,'SELECT CONNECTION_ID()');
             if (!preg_match('/^[1-9][0-9]*$/D',$sessions[$kind])) throw new \LogicException('Invalid session');
         }
-        $held=[];$uncertain=null;$primary=null;
+        $held=[];$uncertain=null;$primary=null;$leaseAttempted=false;$leaseScope=null;
         try {
-            foreach ($locks as [$kind,$name]) {
+            foreach ($new?[]:$locks as [$kind,$name]) {
                 $db=$kind==='sif'?$sif:$web;
                 if (!in_array(self::scalar($db,'SELECT COALESCE(IS_USED_LOCK(?) = CONNECTION_ID(),0)',[$name]),[0,'0'],true))
                     throw new \RuntimeException('Course-change lock ownership uncertain');
@@ -59,7 +63,28 @@ final class TransitionalCourseChangeOwner
             }
             if (!$web->beginTransaction()) throw new \RuntimeException('WEB transaction unavailable');
             $result=(new TransactionRunner($sif))->run(function(PDO $db) use ($web,$mode,$key,$actor,$origin,$destination,
-                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$held,$finishMoodle,$contextOnly,$resume,$paymentNotice,$payConfig):array {
+                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$held,$finishMoodle,$contextOnly,$resume,$paymentNotice,$payConfig,
+                $new,$lease,$locks,$newApproval,$markAttempt,&$leaseAttempted,&$leaseScope):array {
+                if ($new) {
+                    // The shared lease owns the same native lock plan, not
+                    // a nested acquisition on locks this owner already holds.
+                    // Acquire NOWAIT before FLOW/enrollment writes; the
+                    // independent original approval is reread under the locks.
+                    $leaseScope=$newApproval['baseline']??null;
+                    $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
+                    if (!is_array($leaseScope)||SharedTransitionalProjectionFence::enrollmentIds($leaseScope)!==$ids)
+                        throw new \DomainException('REVIEW: original projection baseline missing');
+                    $leaseAttempted=true;
+                    if (!$lease->acquire($db,$web,$leaseScope)||!$lease->held($db,$web,$leaseScope))
+                        throw new \DomainException('REVIEW: shared all-channel lease unavailable');
+                    $held=$locks; // checked below, released only by lease owner
+                    // No attempt is consumed just because the writer lease
+                    // is busy/unavailable. Mark on the independent command
+                    // journal BEFORE locking its row on this WEB session.
+                    // A lost CAS response still prevents any new effect.
+                    if ($markAttempt()!==true||!$lease->held($db,$web,$leaseScope))
+                        throw new \DomainException('REVIEW: original attempt not durably marked');
+                }
                 SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$origin,$destination]);
                 $repo=new CourseChangeRepository(new UuidGenerator());
                 $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
@@ -69,6 +94,9 @@ final class TransitionalCourseChangeOwner
                     ||($a['actor']??null)!==$actor||($a['origin']??null)!==$origin||($a['destination']??null)!==$destination)
                     throw new \DomainException('REVIEW: original independent approval unavailable');
                 self::assertSessions($db,$web,$sessions,$held);
+                if ($new&&(TransitionalCourseChangeEventBinding::digest($a)!==TransitionalCourseChangeEventBinding::digest($newApproval)
+                    ||!$lease->held($db,$web,$leaseScope)))
+                    throw new \DomainException('REVIEW: shared lease or original approval changed');
                 $existing=$repo->findByIdempotencyKey($db,$key,true);
                 $anchor=(new EnrollmentFundMovementRepository(new UuidGenerator()))->findByIdempotencyKey($db,$key,true);
                 self::assertDisposition($mode,$existing!==null,$anchor!==null);
@@ -183,10 +211,16 @@ final class TransitionalCourseChangeOwner
                         'surplus_case_id'=>$p['reserve_parts']!==[]?$a['case_id']:null];
                 }
                 self::assertSessions($db,$web,$sessions,$held);
+                if ($new&&!$lease->held($db,$web,$leaseScope))
+                    throw new \DomainException('REVIEW: shared lease lost before economic commit');
                 return $verified+['event'=>$event];
             });
+            if ($new&&!$lease->held($sif,$web,$leaseScope))
+                throw new \RuntimeException('Course-change lease lost after economic commit; reconcile original key');
             // Other phases keep WEB read-only; CLOSE_WEB commits inside the SIF lock scope.
             if ($web->inTransaction()&&(!$web->rollBack()||$web->inTransaction())) throw new \RuntimeException('WEB cleanup uncertain');
+            if ($new&&!$lease->held($sif,$web,$leaseScope))
+                throw new \RuntimeException('Course-change lease lost during cleanup; reconcile original key');
             return $result;
         } catch (\Throwable $e) {
             $primary=$e;
@@ -197,6 +231,10 @@ final class TransitionalCourseChangeOwner
             foreach ([$web,$sif] as $db) {
                 try { if ($db->inTransaction()&&(!$db->rollBack()||$db->inTransaction())) $cleanup=true; }
                 catch (\Throwable) { $cleanup=true; }
+            }
+            if ($leaseAttempted&&!$cleanup) {
+                try {if (!$lease->release($sif,$web)) $cleanup=true;}
+                catch (\Throwable) {$cleanup=true;}
             }
             foreach (array_reverse($held) as [$kind,$name]) {
                 try { if ((string)self::scalar($kind==='sif'?$sif:$web,'SELECT RELEASE_LOCK(?)',[$name])!=='1') $cleanup=true; }
@@ -215,7 +253,7 @@ final class TransitionalCourseChangeOwner
      * followed by a fresh owner inspection of the original event/batch.
      */
     public function recoverProjection(string $key,string $actor,int $origin,int $destination,
-        \Closure $openSessions,\Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof):array
+        \Closure $openSessions,\Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof,PendingRefundRuntimeFence $lease):array
     {
         $open=self::freshSessionFactory($openSessions);
         $pair=$open();
@@ -225,7 +263,7 @@ final class TransitionalCourseChangeOwner
         if (($before['status']??null)!=='PROJECTION_PENDING')
             throw new \DomainException('REVIEW: original committed projection required');
         return $this->recoverPendingProjection($before,$key,$actor,$origin,$destination,
-            $open,$readOriginal,$evidenceProviders,$audit,$channelProof);
+            $open,$readOriginal,$evidenceProviders,$audit,$channelProof,$lease);
     }
 
     /** Single private entry for resuming a committed paid change. Reuse the
@@ -234,7 +272,7 @@ final class TransitionalCourseChangeOwner
      */
     public function resumeCommitted(string $key,string $actor,int $origin,int $destination,
         \Closure $openSessions,\Closure $readOriginal,array $evidenceProviders,array $audit,
-        \Closure $channelProof,\Closure $finishMoodle):array
+        \Closure $channelProof,\Closure $finishMoodle,PendingRefundRuntimeFence $lease):array
     {
         $open=self::freshSessionFactory($openSessions);
         $pair=$open();
@@ -242,7 +280,7 @@ final class TransitionalCourseChangeOwner
             $readOriginal,$evidenceProviders,$audit,$channelProof,$finishMoodle);
         if (!self::needsProjection($before)) return $before;
         return $this->recoverPendingProjection($before,$key,$actor,$origin,$destination,
-            $open,$readOriginal,$evidenceProviders,$audit,$channelProof);
+            $open,$readOriginal,$evidenceProviders,$audit,$channelProof,$lease);
     }
 
     /** First commit SIF terminal; only a fresh owner session may close WEB. */
@@ -300,7 +338,7 @@ final class TransitionalCourseChangeOwner
     }
 
     private function recoverPendingProjection(array $before,string $key,string $actor,int $origin,int $destination,
-        \Closure $open,\Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof):array
+        \Closure $open,\Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof,PendingRefundRuntimeFence $lease):array
     {
         $event=$before['event'];
         $read=static function(PDO $s,PDO $w,string $uuid,string $who) use ($readOriginal,$key,$actor,$event):array {
@@ -312,8 +350,13 @@ final class TransitionalCourseChangeOwner
             return $a+['event'=>$uuid];
         };
         $pair=$open();
-        $ack=TransitionalCourseChangeFunds::recoverCommittedProjection($pair['sif'],$pair['web'],
-            $before,$audit,$read,$channelProof);
+        // Recovery uses the shared owner's dedicated PAGAMENT writer; the
+        // earlier academic writer is not reused for a monetary projection.
+        $projectionWeb=$lease->openWeb(true);
+        if ($projectionWeb===$pair['web']||$projectionWeb===$pair['sif'])
+            throw new \LogicException('Independent projection WEB writer required');
+        $ack=TransitionalCourseChangeFunds::recoverCommittedProjection($pair['sif'],$projectionWeb,
+            $before,$audit,$read,$channelProof,$lease);
         $pair=$open();
         $after=$this->run($pair['sif'],$pair['web'],'RECOVER',$key,$actor,$origin,$destination,
             $readOriginal,$evidenceProviders,$audit,$channelProof);

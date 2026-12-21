@@ -112,7 +112,7 @@ final class TransitionalCourseChangeDriver
      * original plan. No caller can substitute an unsigned approval closure. */
     public function advanceSigned(PDO $journal,int $origin,\Closure $openSessions,
         array $audit,?\Closure $channelProof,\Closure $finishMoodle,
-        \Closure $deliverNotice,array $payConfig=[]):array
+        \Closure $deliverNotice,array $payConfig=[],?PendingRefundRuntimeFence $lease=null):array
     {
         self::check(getenv('SIF_ENV')==='development'&&$origin>0&&!$journal->inTransaction()
             &&$journal->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
@@ -120,7 +120,7 @@ final class TransitionalCourseChangeDriver
         $r=self::one($journal,'SELECT operation_key,actor FROM intra_course_change_request_2007 WHERE source_id=?',[$origin]);
         self::check($r!==null&&is_string($r['operation_key'])&&is_string($r['actor'])&&($audit['actor_id']??null)===$r['actor']);
         return TransitionalCourseChangeOriginalApproval::withCurrent($r['operation_key'],$r['actor'],
-            function(\Closure $read)use($journal,$origin,$openSessions,$r,$audit,$channelProof,$finishMoodle,$deliverNotice,$payConfig):array {
+            function(\Closure $read)use($journal,$origin,$openSessions,$r,$audit,$channelProof,$finishMoodle,$deliverNotice,$payConfig,$lease):array {
                 $providers=TransitionalCourseChangeApprovedEvidence::providers($read,$r['operation_key'],$r['actor']);
                 // The original confirmation can finish all available
                 // checkpoints; it must not require six manual clicks just
@@ -142,7 +142,7 @@ final class TransitionalCourseChangeDriver
                 $started=hrtime(true);$previous=null;
                 for ($step=0;$step<7;++$step) {
                     $out=$this->advance($journal,$origin,$open,$read,
-                        $providers,$audit,$channelProof,$finishMoodle,$deliverNotice,$payConfig);
+                        $providers,$audit,$channelProof,$finishMoodle,$deliverNotice,$payConfig,$lease);
                     if (!self::canContinue($previous,$out)||hrtime(true)-$started>=3000000000) return $out;
                     $previous=$out;
                 }
@@ -158,7 +158,7 @@ final class TransitionalCourseChangeDriver
      */
     private function advance(PDO $journal,int $origin,\Closure $openSessions,\Closure $readOriginal,
         array $evidenceProviders,array $audit,?\Closure $channelProof,\Closure $finishMoodle,
-        \Closure $deliverNotice,array $payConfig=[]):array
+        \Closure $deliverNotice,array $payConfig=[],?PendingRefundRuntimeFence $lease=null):array
     {
         self::check(getenv('SIF_ENV')==='development'&&$origin>0&&!$journal->inTransaction()
             &&$journal->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
@@ -212,11 +212,11 @@ final class TransitionalCourseChangeDriver
                     FROM intra_course_change_notice_2007 WHERE event_id=?',[$event['UUID_EVENT']]);
                 $accepted=TransitionalCourseChangeNoticeCompletion::acceptedCandidate($event['UUID_EVENT'],$notice);
             }
-            $mode=self::executionMode($mode,$accepted,$channelProof!==null);
+            $mode=self::executionMode($mode,$accepted,$channelProof!==null&&$lease!==null);
             if ($mode==='TERMINAL')
                 return $this->owner->completeCommunications($key,$actor,$origin,$dest,$open,$read,$audit);
             if ($mode==='AWAITING_EVIDENCE') return ['status'=>'AWAITING_EVIDENCE'];
-            self::check($channelProof!==null);
+            self::check($channelProof!==null&&$lease!==null);
             if ($mode==='NEW') {
                 // Reject already known invalid signed intent before consuming
                 // the one-shot NEW marker; owner repeats under its full locks.
@@ -242,15 +242,24 @@ final class TransitionalCourseChangeDriver
                     if ($pair['sif']->inTransaction()) self::check($pair['sif']->rollBack());
                 }
                 $pair=$open();
-                $q=$journal->prepare('UPDATE intra_course_change_request_2007 SET sif_attempted_at=NOW()
-                    WHERE source_id=? AND operation_key=? AND input_hash=? AND sif_attempted_at IS NULL');
-                self::check($q->execute([$origin,$key,$request['input_hash']])&&$q->rowCount()===1);
-                // The CAS is already committed before the first monetary call.
+                $marked=false;
+                $markAttempt=static function()use($journal,$lock,$origin,$key,$request,&$marked):bool {
+                    if ($marked||$journal->inTransaction()) return false;
+                    $owned=self::one($journal,'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0) AS ok',[$lock]);
+                    self::check((int)($owned['ok']??0)===1);
+                    $q=$journal->prepare('UPDATE intra_course_change_request_2007 SET sif_attempted_at=NOW()
+                        WHERE source_id=? AND operation_key=? AND input_hash=? AND sif_attempted_at IS NULL');
+                    self::check($q->execute([$origin,$key,$request['input_hash']])&&$q->rowCount()===1);
+                    $marked=true;return true;
+                };
+                // The owner calls the autocommit CAS only after obtaining
+                // the shared lease and before any economic write or WEB
+                // request row lock. Busy/missing coverage is safely resumable.
                 return $this->owner->run($pair['sif'],$pair['web'],'NEW',$key,$actor,$origin,$dest,
-                    $read,$evidenceProviders,$audit,$channelProof);
+                    $read,$evidenceProviders,$audit,$channelProof,null,null,[],$lease,$approval,$markAttempt);
             }
             if ($mode==='RECOVER') return $this->owner->resumeCommitted($key,$actor,$origin,$dest,$open,
-                $read,$evidenceProviders,$audit,$channelProof,$finishMoodle);
+                $read,$evidenceProviders,$audit,$channelProof,$finishMoodle,$lease);
             if ($mode==='NOTICE') {
                 // A fresh committed ACK replay, no token returned to HTTP.
                 $context=$this->owner->run($pair['sif'],$pair['web'],'COMMUNICATION_CONTEXT',$key,$actor,$origin,$dest,

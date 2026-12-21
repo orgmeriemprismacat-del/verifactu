@@ -60,3 +60,51 @@ contracte privat amb un circuit públic executable.
   consentiments ni evidències.
 - La validació funcional completa a DEV correspon a Meriem quan disposi
   del servidor. Aquesta reconciliació no és GO de producció.
+
+## Increment després de la incorporació del propietari compartit (21/12)
+
+Base actualitzada: main 701b6d852db3ebe11b0cf8d8933207684e347827.
+La #2221 conserva el seu abast UC071. S'han reconciliat els dos connectors
+existents de projecció (la comprovació de moviment fiscal scoped i el lector
+específic de cobrament UC071) sobre les últimes versions compartides, sense
+retirar el nou fence #1986 ni modificar FAC044.
+
+- NEW: obtenció de la lease real `PendingRefundRuntimeFence` amb la baseline
+  de l'aprovació independent. Els mutexos preexistents passen a ser propietat
+  del servei compartit, sense reentrància. L'intent durable es marca després
+  d'adquirir la lease, abans d'escriure l'event, i no es consumeix si està
+  ocupada. Es comprova la mateixa lease abans/després del commit SIF i després
+  de tancar WEB. Un resultat incert posterior al marcador no crea un nou intent.
+- PREPARE → WEB → ACK: l'adaptador UC071 obté la lease només des del callback
+  del projector; la manté en els checks abans i després del commit WEB i ACK SIF.
+  Utilitza el WEB writer de projecció del propietari compartit, no reutilitza
+  el writer acadèmic. Mateix contracte en la recuperació FAC044; un ACK existent
+  no torna a adquirir la lease, ni genera moviments o projeccions nous.
+- Composició: la ruta UC071 carrega el mateix fitxer privat protegit
+  `sif/private/config/fac044-projection-owner.php`. Si no hi ha el propietari,
+  cobertura o gate compartit, NEW no avança. L'evidència de la revocació
+  PAY, la protecció d'accés i la cobertura de tots els escriptors continua
+  sent obligatòria. No s'ha activat cap flag ni s'ha canviat el motor comú.
+- Generació d'evidències: el CLI existent accepta
+  `php sif/scripts/course-change-original-evidence.php context ID CLAU ACTOR`
+  per extreure una fotografia candidata de l'intent confirmat, matrícula,
+  rebuts originals #2179, lots, factures i reserva real sota locks; no és
+  una aprovació i no registra diners. La variant `generate ID CLAU ACTOR`
+  consumeix aquesta fotografia de destí staged mitjançant el productor
+  privat de dues autoritats independents
+  `sif/private/config/course-change-evidence-producer.php`, valida
+  les dues signatures i el contingut exacte, i publica amb el mecanisme
+  immutable existent. No inclou claus privades, no genera consentiments,
+  no aprova automàticament casos no verificats ni converteix un candidat
+  en una autorització. El CLI no es connecta al navegador ni a SMTP.
+
+Proves de regressió noves: course-change-shared-projection-lease-no-db.php
+i course-change-evidence-context-no-db.php (PHP no disponible aquí;
+no executades). Node, particions i despeses: 294 comprovacions PASS.
+La part de capturar evidència queda implementada; l'autoritat que signa
+i programa el productor, l'evidència de preparació INTRA i la cobertura
+real de tots els escriptors WEB/INTRA continuen pendents de composició.
+Els casos amb despeses impagades sense factura de destí acreditada,
+origen amb roots ja traspassats, fiscal multiàmbit no resolt i el corredor
+acadèmic de CUR010 encara no es poden considerar finalitzats.
+No GO operatiu; Meriem validarà al servidor DEV. Sense merge, DDL, flag o desplegament.

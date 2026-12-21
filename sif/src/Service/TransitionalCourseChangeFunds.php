@@ -467,7 +467,7 @@ final class TransitionalCourseChangeFunds
      * independently before finalizing the course change.
      */
     public static function recoverCommittedProjection(PDO $sif,PDO $web,array $verified,
-        array $audit,callable $readApproved,\Closure $allChannelProof):array
+        array $audit,callable $readApproved,\Closure $allChannelProof,PendingRefundRuntimeFence $lease):array
     {
         if (getenv('SIF_ENV')!=='development' || $sif===$web || $sif->inTransaction()
             || $web->inTransaction() || !in_array($verified['status']??null,
@@ -489,7 +489,7 @@ final class TransitionalCourseChangeFunds
         if (!array_key_exists('surplus_case_id',$verified))
             throw new \DomainException('REVIEW: missing original surplus identity');
         $case=$verified['surplus_case_id'];
-        $result=$projector->recover($sif,$web,$plan['operation'],$audit,
+        $result=TransitionalCourseChangeProjectionLease::run($sif,$web,$lease,$plan,
             static function(PDO $s, PDO $w,array $lockedPlan) use ($plan,$scope,$readApproved,$allChannelProof,$case):bool {
                 if ($lockedPlan!==$plan) return false;
                 $a=$readApproved($s,$w,$scope['event'],$scope['actor']);
@@ -506,7 +506,8 @@ final class TransitionalCourseChangeFunds
                 if ($originalCase!==$case)
                     throw new \DomainException('REVIEW: original surplus identity changed during recovery');
                 return true;
-            });
+            },static fn(\Closure $acquire,\Closure $held):array=>$projector->recover(
+                $sif,$web,$plan['operation'],$audit,$acquire,null,$held));
         if (($result['status']??null)!=='ACKNOWLEDGED' || ($result['operation']??null)!==$plan['operation'])
             throw new \DomainException('REVIEW: monetary ACK not verified');
         return ['status'=>'MONETARY_ACKNOWLEDGED','operation'=>$plan['operation'],
@@ -800,14 +801,14 @@ final class TransitionalCourseChangeFunds
      * identity; no new movement or synthetic approval. Case closure remains
      * the FAC044 owner action after canonical ACK. */
     public static function recoverMassCancellationProjection(PDO $sif,PDO $web,string $operationKey,string $actor,
-        array $identity,array $config,\Closure $allChannelProof):array
+        array $identity,array $config,\Closure $allChannelProof,PendingRefundRuntimeFence $lease):array
     {
         if (getenv('SIF_ENV')!=='development'||$sif===$web||$sif->inTransaction()||$web->inTransaction()
             ||($identity['actor_id']??null)!==$actor)
             throw new \LogicException('Fresh DEV recovery connections required');
         PendingRefundRuntimeOwner::assertRouteGrant($identity);
         return TransitionalCourseChangeOriginalApproval::withCurrent($operationKey,$actor,
-            static function(\Closure $read)use($sif,$web,$operationKey,$actor,$identity,$config,$allChannelProof):array {
+            static function(\Closure $read)use($sif,$web,$operationKey,$actor,$identity,$config,$allChannelProof,$lease):array {
                 try {
                     if (!$sif->beginTransaction()||!$web->beginTransaction())
                         throw new \RuntimeException('Cancellation recovery inspection unavailable');
@@ -822,7 +823,8 @@ final class TransitionalCourseChangeFunds
                     if ($sif->inTransaction()) $sif->rollBack();
                 }
                 $digest=TransitionalCourseChangeEventBinding::digest($a);
-                $ack=PendingRefundCases::recoverReservedTransfer($sif,$web,$case,$version,$identity,$config,
+                $manifest=$result['proof']['projection'];
+                $ack=TransitionalCourseChangeProjectionLease::run($sif,$web,$lease,$manifest,
                     static function(PDO $s,PDO $w,array $plan)use($sif,$web,$read,$operationKey,$actor,$digest,$scope,
                         $queue,$case,$version,$a,$allChannelProof):bool {
                         if ($s!==$sif||$w!==$web||TransitionalCourseChangeEventBinding::digest($read($s,$w,$operationKey,$actor))!==$digest)
@@ -832,7 +834,8 @@ final class TransitionalCourseChangeFunds
                         if ($current['status']!=='PENDING'||$current['proof']['projection']!==$plan) return false;
                         self::assertMassPaymentFence($s,$w,self::massChannelScope($scope,$a,false),$allChannelProof,false);
                         return true;
-                    });
+                    },static fn(\Closure $acquire,\Closure $held):array=>PendingRefundCases::recoverReservedTransfer(
+                        $sif,$web,$case,$version,$identity,$config,$acquire,$held));
                 if (($ack['status']??null)!=='ACKNOWLEDGED') throw new \DomainException('REVIEW: cancellation ACK unavailable');
                 return ['status'=>'MONETARY_ACKNOWLEDGED'];
             });

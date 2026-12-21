@@ -17,6 +17,7 @@ use Prisma\Sif\Service\TransitionalEnrollmentFundTransferGuard;
 use Prisma\Sif\Service\TransitionalCourseChangeFunds;
 use Prisma\Sif\Service\TransitionalCourseChangeOwner;
 use Prisma\Sif\Service\TransitionalCourseChangeDriver;
+use Prisma\Sif\Service\TransitionalCourseChangeProjectionLease;
 use Prisma\Sif\Service\TransitionalCourseChangeMoodleRuntime;
 use Prisma\Sif\Service\TransitionalCourseChangePaidNoticeRuntime;
 use Prisma\Sif\Service\PaymentAuditContextFactory;
@@ -82,6 +83,15 @@ try {
     $channelProof=$providers['channelProof']??null;
     if ($channelProof!==null&&!$channelProof instanceof Closure)
         throw new LogicException('Worker dependency unavailable');
+    // Shared #1986 owner from current main. No synthetic lease or new money
+    // service; missing coverage leaves NEW/RECOVER waiting for evidence.
+    $lease=null;
+    if ($channelProof!==null) {
+        try {$lease=TransitionalCourseChangeProjectionLease::load($config);}
+        catch (RuntimeException|LogicException $e) {
+            error_log('TRANSITIONAL_COURSE_CHANGE_PROJECTION_OWNER '.get_class($e));
+        }
+    }
     $deliverNotice=static fn(array $context,array $request,Closure $resolvePay):array=>
         TransitionalCourseChangePaidNoticeRuntime::deliver($journal,$openWeb(),$context,$request,$resolvePay);
     $open=static fn():array=>['sif'=>ConnectionFactory::make($config),'web'=>$openWeb()];
@@ -91,7 +101,7 @@ try {
     $driver=new TransitionalCourseChangeDriver(new TransitionalCourseChangeOwner(new TransitionalCourseChangeFunds($guard)));
     $audit=(new PaymentAuditContextFactory())->build($config,$actor,[], 'REALLOCATE','INTRANET','UC071_COURSE_CHANGE_TRANSITIONAL');
     $result=$driver->advanceSigned($journal,$p['origin'],$open,$audit,
-        $channelProof,TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config));
+        $channelProof,TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config),$lease);
     if (($result['status']??null)==='AWAITING_EVIDENCE') {
         JsonResponse::send(['ok'=>false,'status'=>'AWAITING_EVIDENCE'],409);return;
     }
