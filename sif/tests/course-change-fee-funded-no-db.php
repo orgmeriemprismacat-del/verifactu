@@ -97,4 +97,31 @@ $bad=$a;$bad['manual_fiscal_resolution']['fee_transfer_cents']=1000;$reject(fn()
 $next=$b;$next['amounts']['price']=10000;$next['amounts']['due']=2000;
 $next['manual_fiscal_resolution']['fee_transfer_cents']=2000;$next=$scope($next);
 $check($run($next)['invoice_destination_coverage']['destination_line_cents']===12000);
+// Successive partially paid source: same 15 carried + new 10.
+// Source 115 with 100 paid, destination 95 + 25 = 120, debt 20.
+$again=$d;$again['amounts']=['price'=>9500,'fee'=>2500,'fee_prior'=>1500,'fee_increment'=>1000,
+    'paid'=>10000,'due'=>2000,'refund'=>0,'treatment'=>''];
+$again['baseline'][11]['before_cents']=10000;$again['parts'][$lot]=10000;
+$again['manual_fiscal_resolution']['source_fee_line_id']=12;
+$again['manual_fiscal_resolution']['fee_transfer_cents']=2500;$again=$scope($again);
+$check($run($again)['input']['amount']==='100.00'
+    &&$run($again)['invoice_destination_coverage']['destination_line_cents']===12000);
+// New approval: existing money stays with the course first. Fees are part
+// of the full F1 debt even when the transferred money is less than the fee.
+$reject(fn()=>Fiscal::assertNewFeePolicy($d));
+foreach ([1,1499,8000,10000,11000,11499] as $paid) {
+    $v=$d;$v['amounts']['paid']=$paid;$v['amounts']['due']=11500-$paid;
+    $v['baseline'][11]['before_cents']=$paid;$v['parts'][$lot]=$paid;
+    $v['manual_fiscal_resolution']['schema']='UC071_MANUAL_FISCAL_RESOLUTION_V2';
+    $v['manual_fiscal_resolution']['fee_transfer_cents']=max(0,$paid-10000);
+    $v=$scope($v);
+    Fiscal::assertNewFeePolicy($v);
+    $check($run($v)['invoice_destination_coverage']['destination_line_cents']===11500);
+    $bad=$v;$bad['manual_fiscal_resolution']['fee_transfer_cents']++;
+    $reject(fn()=>$run($bad));
+}
+$again['manual_fiscal_resolution']['schema']='UC071_MANUAL_FISCAL_RESOLUTION_V2';
+$again['manual_fiscal_resolution']['fee_transfer_cents']=500;
+Fiscal::assertNewFeePolicy($again);
+$check($run($again)['invoice_destination_coverage']['destination_line_cents']===12000);
 echo "PASS $n fully and partially funded course-change fee assertions (no DB)\n";

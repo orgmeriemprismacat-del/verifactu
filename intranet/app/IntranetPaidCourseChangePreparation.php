@@ -58,9 +58,9 @@ final class IntranetPaidCourseChangePreparation
             $prior=$a['fee_prior_cents']??null;$increment=$a['fee_increment_cents']??null;
             if (!$manual||!is_int($prior)||$prior<0||!is_int($increment)||$increment<0
                 ||$prior+$increment<=0||$prior+$increment>=$a['destination_price_cents']
-                ||$prior>=$a['source_price_cents']||$a['paid_cents']<$prior+$increment
-                ||($prior>0&&$a['paid_cents']!==$a['source_price_cents']))
-                throw new DomainException('REVIEW: independently covered, separately documented fees required');
+                ||$prior>=$a['source_price_cents']
+                ||($prior>0&&$a['paid_cents']>$a['source_price_cents']))
+                throw new DomainException('REVIEW: independently documented management fees required');
             $scope['fee_prior_cents']=$prior;$scope['fee_increment_cents']=$increment;
         }
         if ($manual) $scope['fiscal_plan']='MANUAL_REPLACEMENT';

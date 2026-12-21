@@ -146,8 +146,9 @@ final class CourseEnrollmentFundAllocationService
             $invoiceLines = $linesStmt->fetchAll(\PDO::FETCH_ASSOC);
             // Only UC071's independently signed fee-coverage handoff can
             // bypass the *shape* rule, never the existing receipt or writer
-            // checks. This invoice already has all management fees funded
-            // by the original transfer. New receipts cover its course line.
+            // checks. V2 collects the remaining full invoice obligation;
+            // the linked product line is its one enrollment identity anchor.
+            // Fiscal line amounts remain unchanged and separate.
             $feeAnchor=null;
             $hasExtraPositive=false;
             foreach ($invoiceLines as $fiscalLine) {
@@ -162,9 +163,10 @@ final class CourseEnrollmentFundAllocationService
                 $feeAnchor=TransitionalCourseChangeCollectionEvidence::collectibleFeeLine(
                     $courseChange,$uuidFactura,$idInsc,$this->cents($invoiceTotal),$invoiceLines);
                 if ($feeAnchor!==null) {
-                    if ($feeAnchor!==(int)$line['ID']||$expectedCents>$this->cents($line['TOTAL'])
+                    if ($feeAnchor!==(int)$line['ID']||$expectedCents>TransitionalCourseChangeCollectionEvidence::feeReceiptCapacity(
+                        $courseChange,$this->cents($line['TOTAL']))
                         ||$expectedCents!==$receiptCents||!empty($invoiceResult['multiple_allocations']))
-                        throw SifException::conflict('UC071 receipt is not a single course-line collection');
+                        throw SifException::conflict('UC071 receipt is not a single verified enrollment invoice collection');
                     TransitionalCourseChangeCollectionEvidence::assertFeeReceiptLocked(
                         $db,$courseChange,$uuidPayment,$expectedCents);
                 }

@@ -514,8 +514,8 @@ final class IntranetCourseChangeCommand
         if ($needed===null) return;
         foreach ($needed as $name) if (!(($providers[$name]??null) instanceof Closure)) return;
         // Fee-bearing replacements require independent fiscal resolution.
-        // A remaining course debt is allowed only after the signed fiscal
-        // owner certifies complete coverage of the fees from the transfer.
+        // An outstanding total may include unpaid fees. The signed fiscal
+        // owner certifies the separate lines and exact transferred amount.
         // An entire excess can stay at origin for the existing refund owner.
         $fee=$amounts['fee'];$total=$amounts['price']+$fee;
         $due=$total-$amounts['paid'];$surplus=max(0,-$due);
@@ -524,7 +524,7 @@ final class IntranetCourseChangeCommand
             :(($amounts['treatment']==='decisio-pendent'&&$amounts['refund']===0)
                 ||($amounts['treatment']==='devolucio-total'&&$amounts['refund']===$surplus));
         self::check(is_int($amounts['paid'])&&$amounts['paid']>0&&$amounts['price']>0
-            &&($fee===0||($amounts['paid']>=$fee&&$amounts['due']===$due
+            &&($fee===0||($amounts['due']===$due
                 &&$amounts['destination_paid']===min($total,$amounts['paid'])&&$amounts['reserved_at_origin']===$surplus
                 &&$dispositionMatches)));
         $edition=[$input['target']['year'],$input['target']['month'],$input['target']['course']];

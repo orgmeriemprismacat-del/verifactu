@@ -113,8 +113,8 @@ final class TransitionalCourseChangeFunds
         // FAC044 owns the split; legacy consent is not a monetary input.
         $split=PendingRefundCourseChange::split($amounts);
         // Only an independently resolved fee-bearing replacement may use
-        // this invoice-level transfer. An outstanding course debt requires
-        // explicit proof that the transfer covers all management fees.
+        // this invoice-level transfer, including an outstanding obligation
+        // with separately evidenced course and management fee components.
         TransitionalCourseChangeFiscalResolution::feePlan($a);
         if ($amounts['paid']<=0 || $amounts['price']<=0) {
             throw new \DomainException('REVIEW: unsupported amount');

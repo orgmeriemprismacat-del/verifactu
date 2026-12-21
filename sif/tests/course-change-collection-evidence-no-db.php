@@ -144,6 +144,59 @@ $reject(fn()=>Evidence::feeDirectMovements($feeProof,$bad));
 $bad=$withDirect;$bad[1]['UUID_FACTURA']=$source;
 $reject(fn()=>Evidence::feeDirectMovements($feeProof,$bad));
 
+// The exact predecessor can become a new source before all debt is
+// paid. The original 15 fee came from the signed 80 transfer. A direct
+// receipt of 20 is new course money, and the same 15 is carried once.
+$closedFeeEvent=array_replace($feeEvent,['STATUS'=>'COMPLETED']);
+$closedProof=Evidence::validate(12,102,$closedFeeEvent,$done,$seal,$batch,$journal,$withDirect);
+$reuse=static fn(array $p,string $state='COMPLETED',int $id=12,int $pag=102,
+    ?string $invoice=null,int $total=11500,int $fee=1500,int $line=22,int $paid=10000,
+    ?array $fiscal=null,?array $movementRows=null):array=>Evidence::carriedFeeProof(
+    $p,$state,$id,$pag,$invoice??$target,$total,$fee,$line,$paid,$fiscal??$feeLines,$movementRows??$withDirect);
+$check($reuse($closedProof)['fee_collection']['direct_by_payment']===[$charge=>2000]);
+$check($reuse($closedProof,paid:8000,movementRows:$rows)['fee_collection']['direct_by_payment']===[]);
+$reject(fn()=>$reuse($closedProof,state:'COMMUNICATION_PENDING'));
+$reject(fn()=>$reuse($result));
+$reject(fn()=>$reuse($closedProof,id:13));
+$reject(fn()=>$reuse($closedProof,pag:101));
+$reject(fn()=>$reuse($closedProof,invoice:$source));
+$reject(fn()=>$reuse($closedProof,total:11501));
+$reject(fn()=>$reuse($closedProof,fee:1499));
+$reject(fn()=>$reuse($closedProof,line:21));
+$reject(fn()=>$reuse($closedProof,paid:9999));
+$reject(fn()=>$reuse($closedProof,paid:10001));
+$reject(fn()=>$reuse($closedProof,paid:11500));
+$bad=$withDirect;$bad[0]['IMPORT']='79.99';
+$reject(fn()=>$reuse($closedProof,movementRows:$bad));
+$bad=$withDirect;$bad[1]['ID_FACTURA_LINIA']=22;
+$reject(fn()=>$reuse($closedProof,movementRows:$bad));
+$bad=$withDirect;$bad[1]['MOVEMENT_TYPE']='REFUND_EXIT';
+$reject(fn()=>$reuse($closedProof,movementRows:$bad));
+$bad=$feeLines;$bad[1]['TOTAL']='14.99';
+$reject(fn()=>$reuse($closedProof,fiscal:$bad));
+
+// V2: 80 transferred stays with the course, later 20 + 15 covers
+// the course remainder and the fee. One actual invoice receipt per payment.
+$v2=$decision;$v2['manual_fiscal_resolution']['schema']='UC071_MANUAL_FISCAL_RESOLUTION_V2';
+$v2['manual_fiscal_resolution']['fee_transfer_cents']=0;
+$v2Event=array_replace($closedFeeEvent,['DECISION_JSON'=>json_encode($v2,JSON_THROW_ON_ERROR)]);
+$v2Proof=Evidence::validate(12,102,$v2Event,$done,$seal,$batch,$journal,$withDirect);
+$check($v2Proof['fee_collection']['course_first']===true);
+$v2Proof['fee_collection']['course_line_id']=21;
+$v2Proof['fee_collection']['direct_by_payment']=[];
+$check(Evidence::feeReceiptCapacity($v2Proof,10000)===11500);
+$check(Evidence::feeReceiptCapacity($feeProof,10000)===10000);
+$reject(fn()=>Evidence::feeReceiptCapacity($v2Proof,9999));
+Evidence::assertFeeReceipt($v2Proof,$charge,3500,[$allocation($charge,'35.00')]);$check(true);
+$reject(fn()=>Evidence::assertFeeReceipt($v2Proof,$charge,3501,[$allocation($charge,'35.01')]));
+$check($reuse($v2Proof)['fee_collection']['direct_by_payment']===[$charge=>2000]);
+// A prior transfer below the accumulated fee is still a valid commercial
+// history if the entire signed predecessor and exact receipts reconcile.
+$low=$v2Proof;$low['already_paid_cents']=1000;
+$lowRows=[array_replace($r,['IMPORT'=>'10.00'])];
+$check($reuse($low,paid:1000,movementRows:$lowRows)['fee_collection']['direct_by_payment']===[]);
+$bad=$v2;$bad['manual_fiscal_resolution']['fee_transfer_cents']=1500;
+$reject(fn()=>Evidence::validate(12,102,array_replace($v2Event,['DECISION_JSON'=>json_encode($bad)]),$done,$seal,$batch,$journal,$rows));
 $policy=new \Prisma\Sif\Service\ConfirmedReceiptInvoiceRoutingPolicy();
 $coverage=static fn(string $id,int $order,int $total,int $direct,?array $proof):array=>[
     'uuid_factura'=>$id,'issue_order'=>$order,

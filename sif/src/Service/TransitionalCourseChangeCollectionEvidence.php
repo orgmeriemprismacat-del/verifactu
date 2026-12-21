@@ -236,6 +236,25 @@ final class TransitionalCourseChangeCollectionEvidence
             ['sif:uc014:course:'.$destination,'SIF.CURS.'.substr(hash('sha256',(string)$destination),0,40)]);
         if (count($locks)!==1||((int)$locks[0]['checkout']!==1&&(int)$locks[0]['settlement']!==1))
             throw new \DomainException('REVIEW: collection requires the existing enrollment mutex');
+        [$proof,$rows]=self::readProvenanceLocked($db,$destination,$idpag);
+        if (isset($proof['fee_collection'])) {
+            $f=$proof['fee_collection'];
+            $anchor=TransitionalCourseChangeFiscalResolution::assertCollectibleFeeInvoice($db,$proof['invoice_uuid'],
+                $destination,$f['price'],$f['fee'],$f['fee_line_id']);
+            $proof['fee_collection']['course_line_id']=$anchor;
+            $proof['fee_collection']['direct_by_payment']=self::feeDirectMovements($proof,$rows);
+        }
+        return $proof;
+    }
+
+    /** Common read of the original committed event, scoped money movement
+     * and ACK. PAY always calls through locked() with its existing mutex.
+     * The NEW fiscal owner may call through assertCarriedFeeHistory() only
+     * to verify a recorded, closed predecessor under the existing FLOW
+     * locks; it cannot use this private read as a collection authorization.
+     */
+    private static function readProvenanceLocked(PDO $db,int $destination,?int $idpag):array
+    {
         $events=self::rows($db,'SELECT * FROM course_change_event WHERE TARGET_ENROLLMENT_ID=? LIMIT 2',
             [$destination]);
         if (count($events)!==1) throw new \DomainException('REVIEW: original course change unavailable');
@@ -284,14 +303,71 @@ final class TransitionalCourseChangeCollectionEvidence
             WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? ORDER BY UUID_MOVEMENT LIMIT 1001 FOR UPDATE',
             [$destination,$destination]);
         $proof=self::validate($destination,$idpag,$event,$phases,$seal,$batch,$journal,$rows);
-        if (isset($proof['fee_collection'])) {
-            $f=$proof['fee_collection'];
-            $anchor=TransitionalCourseChangeFiscalResolution::assertCollectibleFeeInvoice($db,$proof['invoice_uuid'],
-                $destination,$f['price'],$f['fee'],$f['fee_line_id']);
-            $proof['fee_collection']['course_line_id']=$anchor;
-            $proof['fee_collection']['direct_by_payment']=self::feeDirectMovements($proof,$rows);
+        return [$proof,$rows,(string)$event['STATUS']];
+    }
+
+    /** UC071 NEW only: a previously partially paid destination may be the
+     * source of a successive change. Its prior F1 is now being rectified by
+     * the NEW independently resolved fiscal plan, so it is intentionally
+     * no longer collectible. Reuse its original seal and ACK, not PAY's
+     * unrectified-document gate. No fiscal effect, receipt or debit here.
+     * The caller has already verified the new source F1/rectification
+     * scope and will repeat all checks inside the existing owner locks.
+     */
+    public static function assertCarriedFeeHistory(PDO $db,array $approval,int $originalPrice,array $sourceLines):void
+    {
+        if (!self::enabled()||!$db->inTransaction()
+            ||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
+            throw new \LogicException('Locked DEV predecessor evidence required');
+        $fees=TransitionalCourseChangeFiscalResolution::feePlan($approval);
+        $manual=TransitionalCourseChangeFiscalResolution::envelope($approval);
+        $origin=$approval['origin']??null;$paid=$approval['amounts']['paid']??null;
+        $m=$approval['invoice_scope_proposal']['manifest']??null;
+        $idpag=$approval['baseline'][$origin]['idpag']??null;
+        if ($fees===null||$manual===null||$fees['prior']<=0
+            ||!is_int($origin)||$origin<=0||!is_int($idpag)||$idpag<=0
+            ||!is_int($paid)||$paid<=0||$paid>=$originalPrice
+            ||($m['source_enrollment_id']??null)!==$origin||!self::uuid($m['source_invoice']??null))
+            throw new \DomainException('REVIEW: missing successor fee scope');
+        [$prior,$rows,$status]=self::readProvenanceLocked($db,$origin,$idpag);
+        $verified=self::carriedFeeProof($prior,$status,$origin,$idpag,$m['source_invoice'],
+            $originalPrice,$fees['prior'],$manual['source_fee_line_id'],$paid,$sourceLines,$rows);
+        self::assertFeeExistingReceipts($db,$verified);
+    }
+
+    /** Pure cross-check: match the predecessor's exact signed fee coverage,
+     * invoice, IDPAG and remaining paid amount to the new source. A changed
+     * fee or incomplete predecessor cannot count as paid or be added again. */
+    public static function carriedFeeProof(array $prior,string $status,int $origin,int $idpag,string $invoice,
+        int $originalPrice,int $carriedFee,int $feeLine,int $paid,array $lines,array $rows):array
+    {
+        $f=$prior['fee_collection']??null;
+        if ($status!=='COMPLETED'||!is_array($f)||($prior['destination']??null)!==$origin
+            ||($prior['idpag']??null)!==$idpag||($prior['invoice_uuid']??null)!==$invoice
+            ||($f['total']??null)!==$originalPrice||($f['fee']??null)!==$carriedFee
+            ||($f['fee_line_id']??null)!==$feeLine||$carriedFee<=0||$paid>=$originalPrice
+            ||$originalPrice<=$carriedFee||($f['price']??null)!==$originalPrice-$carriedFee
+            ||!is_int($prior['already_paid_cents']??null)||$prior['already_paid_cents']<=0
+            ||$prior['already_paid_cents']>$paid)
+            throw new \DomainException('REVIEW: carried management fees lack original coverage');
+        // Original F1's two actual lines are checked even if the new
+        // fiscal operation has rectified it. Do NOT re-open its UC004 claim.
+        $anchor=TransitionalCourseChangeFiscalResolution::assertFeeLines($lines,$origin,
+            $f['price'],$f['fee'],$feeLine,true);
+        $prior['fee_collection']['course_line_id']=$anchor;
+        $partition=self::partitionMovements($rows,$prior);
+        foreach ($partition['direct'] as $row) {
+            if (($row['MOVEMENT_TYPE']??null)!=='EXTERNAL_ALLOCATION'
+                ||($row['ID_INSC_ORIGEN']??null)!==null
+                ||(string)($row['ID_INSC_DESTI']??'')!==(string)$origin)
+                throw new \DomainException('REVIEW: unsupported predecessor receipt or exit');
         }
-        return $proof;
+        $map=self::feeDirectMovements($prior,$partition['direct']);
+        if ($prior['already_paid_cents']+array_sum($map)!==$paid)
+            throw new \DomainException('REVIEW: successive change paid amount differs');
+        $prior['fee_collection']['direct_by_payment']=$map;
+        return $prior;
     }
 
     /** Pure validation of canonical locked rows. The caller must obtain
@@ -390,16 +466,18 @@ final class TransitionalCourseChangeCollectionEvidence
                 ||!is_int($fees['prior']??null)||$fees['prior']<0||!is_int($fees['increment']??null)||$fees['increment']<0
                 ||$fees['prior']+$fees['increment']<=0||($fees['total']??null)!==$fees['price']+$fees['prior']+$fees['increment']
                 ||$fees['total']>9999999999||!is_array($manual)
-                ||($manual['schema']??null)!=='UC071_MANUAL_FISCAL_RESOLUTION_V1')
+                ||!in_array($manual['schema']??null,['UC071_MANUAL_FISCAL_RESOLUTION_V1','UC071_MANUAL_FISCAL_RESOLUTION_V2'],true))
                 throw new \DomainException('REVIEW: invalid durable fee breakdown');
             if ($total<$fees['total']) {
                 $fee=$fees['prior']+$fees['increment'];
-                if (($manual['fee_transfer_cents']??null)!==$fee||$total<$fee
+                if (!TransitionalCourseChangeFiscalResolution::feeTransferMatches($manual,$fees['price'],$fee,$total)
                     ||!is_int($manual['destination_fee_line_id']??null)||$manual['destination_fee_line_id']<=0)
                     throw new \DomainException('REVIEW: missing signed coverage of management fees');
                 $proof['fee_collection']=['price'=>$fees['price'],'fee'=>$fee,'total'=>$fees['total'],
                     'fee_line_id'=>$manual['destination_fee_line_id']];
-            } elseif (array_key_exists('fee_transfer_cents',$manual)) {
+                if ($manual['schema']==='UC071_MANUAL_FISCAL_RESOLUTION_V2')
+                    $proof['fee_collection']['course_first']=true;
+            } elseif (array_key_exists('fee_transfer_cents',$manual)||$manual['schema']!=='UC071_MANUAL_FISCAL_RESOLUTION_V1') {
                 throw new \DomainException('REVIEW: unexpected fee collection attestation');
             }
         } elseif (is_array($manual)&&array_key_exists('fee_transfer_cents',$manual)) {
@@ -411,7 +489,7 @@ final class TransitionalCourseChangeCollectionEvidence
     /** Shared *read-only* exception used only by the existing CURS PAY
      * preflight, routing planner and allocation validation. Never change
      * normal invoice-line or discount rules. Only a locked UC071 proof
-     * with one linked course line and one unlinked, fully funded fee qualifies.
+     * with one linked enrollment anchor and one separate fee line qualifies.
      */
     public static function collectibleFeeLine(?array $proof,string $invoice,int $destination,int $total,array $lines):?int
     {
@@ -426,10 +504,21 @@ final class TransitionalCourseChangeCollectionEvidence
         return $anchor;
     }
 
-    /** There can be no direct receipt against the fee line, foreign document
-     * or another enrollment. Each confirmed new payment keeps its IDPAG
-     * and actual course line; the transfer itself remains invoice-scoped.
-     */
+    /** The invoice allocation is the payment amount; the linked course
+     * line is the stable enrollment anchor, NOT a second fiscal allocation.
+     * V2 may collect the remaining course plus unpaid fees on that invoice.
+     * Preserve one root lot per payment so shared lifecycle readers continue
+     * to reconcile the exact confirmed receipt. No new line in the ledger. */
+    public static function feeReceiptCapacity(array $proof,int $courseLineCents):int
+    {
+        $f=$proof['fee_collection']??null;
+        if (!is_array($f)||$courseLineCents!==($f['price']??null))
+            throw new \DomainException('REVIEW: missing fee collection anchor');
+        return ($f['course_first']??false)===true?$f['total']:$courseLineCents;
+    }
+
+    /** The only permissible direct roots belong to the same enrollment's
+     * confirmed invoice allocations, regardless of commercial fee coverage. */
     public static function feeDirectMovements(array $proof,array $rows):array
     {
         $map=[];$total=0;$f=$proof['fee_collection'];

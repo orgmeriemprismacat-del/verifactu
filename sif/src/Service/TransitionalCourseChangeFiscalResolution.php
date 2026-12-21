@@ -43,11 +43,11 @@ final class TransitionalCourseChangeFiscalResolution
     }
 
     /** Full-obligation replacement with explicit management-fee components.
-     * If there is a balance due, the independent fiscal resolution must
-     * attest that the incoming transfer covers ALL fees. Subsequent receipts
-     * then cover only the course line of the prior-issued F1. Do not infer
-     * the fiscal partition from the amount alone or allocate a new receipt
-     * to the fee. Any excess stays reserved at origin with FAC044. */
+     * V2 follows the approved commercial rule: apply existing money to
+     * the course first, then include unpaid fees in the remaining total.
+     * The signed fiscal owner still verifies a full prior-issued F1 with
+     * separate lines. V1 is preserved for immutable earlier decisions.
+     * Any excess stays reserved at origin with FAC044. */
     public static function feePlan(array $a):?array
     {
         $n=$a['amounts']??[];
@@ -61,7 +61,7 @@ final class TransitionalCourseChangeFiscalResolution
         $paid=$n['paid']??null;$reserve=$a['reserve_parts']??[];
         self::check(is_int($price)&&$price>0&&$price<=9999999999&&is_int($prior)&&$prior>=0&&$prior<=9999999999
             &&is_int($increment)&&$increment>=0&&$increment<=9999999999&&$prior+$increment===$fee
-            &&$price+$fee<=9999999999&&is_int($paid)&&$paid>=$fee&&$paid<=9999999999
+            &&$price+$fee<=9999999999&&is_int($paid)&&$paid>0&&$paid<=9999999999
             &&($n['due']??null)===$price+$fee-$paid
             &&is_array($reserve)&&count($reserve)<=256
             &&($a['requires_invoice_scope']??null)===true
@@ -69,9 +69,8 @@ final class TransitionalCourseChangeFiscalResolution
             &&($a['invoice_coverage_mode']??'FULL_OBLIGATION')==='FULL_OBLIGATION');
         $due=$price+$fee-$paid;
         if ($due>0) {
-            // This is a separate, signed fiscal allocation attestation. It
-            // does not change the root receipt's owner, identity or amount.
-            self::check(($a['manual_fiscal_resolution']['fee_transfer_cents']??null)===$fee);
+            $manual=$a['manual_fiscal_resolution']??[];
+            self::check(is_array($manual)&&self::feeTransferMatches($manual,$price,$fee,$paid));
         }
         $surplus=max(0,-$due);$held=0;
         foreach ($reserve as $cents) {
@@ -83,6 +82,29 @@ final class TransitionalCourseChangeFiscalResolution
             :((($n['treatment']??null)==='decisio-pendent'&&($n['refund']??null)===0)
                 ||(($n['treatment']??null)==='devolucio-total'&&($n['refund']??null)===$surplus))));
         return ['price'=>$price,'prior'=>$prior,'increment'=>$increment,'total'=>$price+$fee];
+    }
+
+    /** V2 is an explicit commercial partition on the signed fiscal
+     * evidence, not a second payment or a line-level fiscal allocation.
+     * Receipts remain assigned to the invoice and its enrollment anchor.
+     * Old V1 evidence may only attest the original all-fees-funded rule. */
+    public static function feeTransferMatches(array $manual,int $price,int $fee,int $paid):bool
+    {
+        if ($price<=0||$fee<=0||$paid<=0||$paid>=$price+$fee) return false;
+        return match($manual['schema']??null) {
+            'UC071_MANUAL_FISCAL_RESOLUTION_V1'=>$paid>=$fee&&($manual['fee_transfer_cents']??null)===$fee,
+            'UC071_MANUAL_FISCAL_RESOLUTION_V2'=>($manual['fee_transfer_cents']??null)===max(0,$paid-$price),
+            default=>false,
+        };
+    }
+
+    /** New partial-fee operations must use the current approved rule.
+     * This is called only before NEW; stored V1 decisions retain recovery. */
+    public static function assertNewFeePolicy(array $approval):void
+    {
+        $fees=self::feePlan($approval);
+        if ($fees!==null&&($approval['amounts']['due']??0)>0)
+            self::check(($approval['manual_fiscal_resolution']['schema']??null)==='UC071_MANUAL_FISCAL_RESOLUTION_V2');
     }
 
     /** The reference in the staged preparation is stable; the immutable
@@ -104,7 +126,8 @@ final class TransitionalCourseChangeFiscalResolution
         $m=$a['invoice_scope_proposal']['manifest']??null;
         $feeDue=$fees!==null&&($a['amounts']['due']??0)>0;
         self::check(is_array($p)&&count($p)===($fees===null?5:($feeDue?8:7))&&is_array($m)
-            &&($p['schema']??null)==='UC071_MANUAL_FISCAL_RESOLUTION_V1');
+            &&(($p['schema']??null)==='UC071_MANUAL_FISCAL_RESOLUTION_V1'
+                ||($feeDue&&($p['schema']??null)==='UC071_MANUAL_FISCAL_RESOLUTION_V2')));
         foreach (['classification_event_uuid','rectification_invoice_uuid','rectification_audit_event_uuid',
             'rectification_operational_event_uuid'] as $k) self::check(self::uuid($p[$k]??null));
         self::check(self::uuid($m['source_invoice']??null)&&self::uuid($m['destination_invoice']??null)
@@ -118,7 +141,7 @@ final class TransitionalCourseChangeFiscalResolution
                     (is_int($p['source_fee_line_id'])&&$p['source_fee_line_id']>0))
                 &&is_int($p['destination_fee_line_id']??null)&&$p['destination_fee_line_id']>0);
             self::check($feeDue
-                ?($p['fee_transfer_cents']??null)===$fees['prior']+$fees['increment']
+                ?self::feeTransferMatches($p,$fees['price'],$fees['prior']+$fees['increment'],$a['amounts']['paid'])
                 :!array_key_exists('fee_transfer_cents',$p));
         } else self::check(!array_key_exists('source_fee_line_id',$p)&&!array_key_exists('destination_fee_line_id',$p)
             &&!array_key_exists('fee_transfer_cents',$p));
@@ -277,10 +300,15 @@ final class TransitionalCourseChangeFiscalResolution
             'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
              FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$id]);
         if ($fees['prior']>0) {
-            // A carried fee was paid with the previous complete transfer.
-            // Never reconstruct its breakdown from current tariffs.
-            self::check(($a['amounts']['paid']??null)===$originalPrice);
-            self::assertFeeLines($read($m['source_invoice']),$m['source_enrollment_id'],
+            // Reuse the exact original fee breakdown. If the old course
+            // still has a debt, verify its previous signed breakdown and
+            // actual receipts, whether or not its carried fees were paid.
+            $paid=$a['amounts']['paid']??null;
+            self::check(is_int($paid)&&$paid<=$originalPrice);
+            $sourceLines=$read($m['source_invoice']);
+            if ($paid<$originalPrice) {
+                TransitionalCourseChangeCollectionEvidence::assertCarriedFeeHistory($db,$a,$originalPrice,$sourceLines);
+            } else self::assertFeeLines($sourceLines,$m['source_enrollment_id'],
                 $originalPrice-$fees['prior'],$fees['prior'],$proof['source_fee_line_id']);
         } else {
             $line=(new EnrollmentFundMovementRepository(new UuidGenerator()))

@@ -82,6 +82,7 @@ final class TransitionalCourseChangeEventBinding
             self::assertLocked($sif,$a,$existing['UUID_EVENT'],$actor,$origin,$destination);
             return ['event'=>$existing['UUID_EVENT'],'reused'=>true];
         }
+        TransitionalCourseChangeFiscalResolution::assertNewFeePolicy($approval);
         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
         self::assertWebIdentity($sif,$web,$approval,$origin,$destination,true);
         // All scoped replacements must be backed by committed manual

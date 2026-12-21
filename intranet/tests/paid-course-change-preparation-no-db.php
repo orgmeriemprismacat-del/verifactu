@@ -102,7 +102,7 @@ $feePrep=array_replace($planned,['source_price_cents'=>5000,'paid_cents'=>5000,
 $feeScope=Prep::scope($feePrep,'secretaria',11,$edition);
 $check($feeScope['fee_prior_cents']===500&&$feeScope['fee_increment_cents']===500
     &&$feeScope['destination_price_cents']===5000);
-foreach (['paid_cents'=>4999,'fee_prior_cents'=>-1,'fee_increment_cents'=>4500] as $k=>$v) {
+foreach (['paid_cents'=>5001,'fee_prior_cents'=>-1,'fee_increment_cents'=>4500] as $k=>$v) {
     $bad=$feePrep;$bad[$k]=$v;$reject(fn()=>Prep::scope($bad,'secretaria',11,$edition));
 }
 $bad=$feePrep;unset($bad['fee_increment_cents']);$reject(fn()=>Prep::scope($bad,'secretaria',11,$edition));
@@ -113,7 +113,16 @@ $partPrep=array_replace($feePrep,['paid_cents'=>3000,'destination_price_cents'=>
     'fee_prior_cents'=>0,'fee_increment_cents'=>500]);
 $partScope=Prep::scope($partPrep,'secretaria',11,$edition);
 $check($partScope['paid_cents']===3000&&$partScope['destination_price_cents']===5500);
-$reject(fn()=>Prep::scope(array_replace($partPrep,['paid_cents'=>499]),'secretaria',11,$edition));
+$check(Prep::scope(array_replace($partPrep,['paid_cents'=>499]),'secretaria',11,$edition)['paid_cents']===499);
 $nextPrep=array_replace($feePrep,['destination_price_cents'=>6000]);
 $check(Prep::scope($nextPrep,'secretaria',11,$edition)['destination_price_cents']===6000);
+// A successor can stage its new total while the old obligation is still
+// partially paid; the SIF owner verifies the predecessor's actual signed
+// fee coverage before NEW. The preparation cannot itself debit receipts.
+$subsequent=array_replace($feePrep,['paid_cents'=>3500,'destination_price_cents'=>6000]);
+$subsequentScope=Prep::scope($subsequent,'secretaria',11,$edition);
+$check($subsequentScope['paid_cents']===3500&&$subsequentScope['fee_prior_cents']===500
+    &&$subsequentScope['destination_price_cents']===6000);
+$check(Prep::scope(array_replace($subsequent,['paid_cents'=>999]),'secretaria',11,$edition)['paid_cents']===999);
+$reject(fn()=>Prep::scope(array_replace($subsequent,['paid_cents'=>0]),'secretaria',11,$edition));
 echo "PASS $n paid preparation assertions\n";
