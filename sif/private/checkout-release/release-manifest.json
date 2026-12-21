@@ -59,7 +59,7 @@
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",
-      "sha256": "92dd7518391dccc22d502e3d522504292293ace400ea88f5e11ae717bdb58704"
+      "sha256": "fa280efc734997418865b19e361431038e531b5f7a239bb5be288b0a9775fc17"
     },
     {
       "path": "ajax/mostrarErrorEfectuarPagamentAutomatic.php",
@@ -103,7 +103,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_automatic.php",
-      "sha256": "5c077f0bf82283431ae37ccb536522b62aba127e657eeb31842a35b8542bef37"
+      "sha256": "ec03f8de2b6d6104a542c3d2fe84e696fc1e707fe72bd1e4d1c48f79d84b122e"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
@@ -143,7 +143,7 @@
     },
     {
       "path": "inc/TallerLegacyAmountGuard.php",
-      "sha256": "53241e6ec78b943f7a61d2235ce32c10af76ed45af04de8217c2f2386ec13fe0"
+      "sha256": "ab383b099889810b9aee3465e46321a0e5f283f06c2c7b53b23693ccbfc68c4a"
     },
     {
       "path": "inc/TallerLegacyCallbackVerifier.php",
@@ -651,7 +651,7 @@
     },
     {
       "path": "CourseCheckoutToken.php",
-      "sha256": "5dc6feba01443ef7932da96bafbd193feecd1fc22fadb40886390a9b0245e732"
+      "sha256": "b88884e7dd0ddcf75e754742216e3844b51cd3a89edfeb03a6b7e7cd8effdd37"
     },
     {
       "path": "Curs.php",

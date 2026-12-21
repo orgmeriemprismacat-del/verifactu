@@ -1,5 +1,5 @@
 {
-  "status": "PENDENT_APLICACIO_NO_GO",
+  "status": "APLICAT_A_LA_BRANCA_QA_ENTORN_PENDENT",
   "manifest": "sif/private/checkout-release/release-manifest.json",
   "expected_blob": "ad3c3f9ebf4bd8c9447459a927d1e4e786a236c0",
   "changes": [
@@ -23,5 +23,6 @@
       "expected_sha256": "5dc6feba01443ef7932da96bafbd193feecd1fc22fadb40886390a9b0245e732",
       "replacement_sha256": "b88884e7dd0ddcf75e754742216e3844b51cd3a89edfeb03a6b7e7cd8effdd37"
     }
-  ]
+  ],
+  "resulting_blob": "034839d4d6957814ea09de67919c1ce94b5e3507"
 }

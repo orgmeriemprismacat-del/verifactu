@@ -1,3 +1,9 @@
+## 2026-12-21 · DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01 — Ajornament TALLER en la migració PAY/OTP
+
+**ACORDADA expressament per Meriem:** TALLER queda ajornat; acabar la resta en mode transitori. **SUPERADA PARCIALMENT** DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 pel nou circuit TALLER. Candidata #2214: pantalla FAC-021 agrupada amb ACL/CSRF/HMAC/CAS i expiració immutable; sense canvis de pagador, motor econòmic ni activació. [Decisió](DEC-PAY-AJORNAMENT-TALLER-I-SECRETARIA-2026-12-21-01.md).
+
+---
+
 ## 2026-12-20 · DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01 — Nous enllaços PAY i recuperació OTP sense any
 
 **ACORDADA expressament per Meriem:** nova emissió amb el circuit nou, recuperar IDPAG d'URL antigues quan procedeixi, revalidar i redirigir sense nova matrícula; mode transitori, sense gestor del pagador ni motor compartit de diners, sense Actions. Candidata: ci2 CURS, gp3 inicial i gp4 substituït PACK/GRUP, ti2 TALLER DEV sandbox (PRE pendent); claus separades i recuperació de retirada només per allowlist explícita; OTP, revocació, CAS agrupat i prova d'accés PAY abans dels propietaris Redsys CURS/PACK/GRUP. **SUPERADA PARCIALMENT** DEC-WEB-PAY-HASH-DIRECTE-2026-11-05-01 pel format V1/gp2 de nova emissió en circuit transitori; es conserva la ruta directa agrupada. [Decisió i límits](DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01.md). Sense merge ni desplegament; QA PHP/MySQL/HTTP/SMTP/Redsys pendent.
