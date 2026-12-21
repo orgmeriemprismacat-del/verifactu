@@ -40,6 +40,15 @@ foreach(['0.00'=>'EXISTING_UNALLOCATED_REVIEW','20.00'=>'EXISTING_PARTIAL_REVIEW
 foreach(['PACK','GRUP'] as $kind){
     $a=decide($transfer,array_replace($scope,['kind'=>$kind]),$empty);check($a['owner']==='SHARED_RECEIPT','shared owner');
 }
+$aInvoice=array_replace($invoice,['covered_amount'=>'45.00']);
+$bInvoice=array_replace($invoice,['uuid_factura'=>'37102ea8-5cc1-4c67-bd75-82fe4e4cb851','covered_amount'=>'50.00','issue_order'=>2]);
+$shared=['state'=>'RECONCILED_OBSERVATION','invoices'=>[$aInvoice,$bInvoice],
+    'shared_lines'=>[['uuid_factura'=>$bInvoice['uuid_factura'],'outstanding'=>'25.00'],
+        ['uuid_factura'=>$aInvoice['uuid_factura'],'outstanding'=>'45.00'],
+        ['uuid_factura'=>$bInvoice['uuid_factura'],'outstanding'=>'25.00']]];
+$a=decide($transfer,array_replace($scope,['kind'=>'PACK']),$shared);
+check($a['invoice_allocations'][0]['uuid_factura']===$bInvoice['uuid_factura']
+    &&$a['invoice_allocations'][0]['amount']==='25.00'&&$a['invoice_allocations'][1]['amount']==='10.00','canonical shared enrollment order');
 rejected(['mode'=>'NONE','amount'=>'1.00']);
 rejected(array_replace($transfer,['amount'=>'1.001']));
 rejected(array_replace($transfer,['amount'=>1]));

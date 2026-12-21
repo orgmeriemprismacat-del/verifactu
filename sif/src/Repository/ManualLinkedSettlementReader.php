@@ -35,12 +35,13 @@ final class ManualLinkedSettlementReader
             $family=(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$db,$anchor);
             ManualInvoiceOriginalPricingReader::assertFamily($family,$members,$map);
         }
-        $net=$paid=0;$legacy=false;$paidByMember=[];
+        $net=$paid=0;$legacy=[];$paidByMember=[];
         foreach($map as $id=>$row){
             $n=Policy::cents($row['NET']);$p=Policy::cents($row['PAID']);
             if($p>$n)throw new DomainException('Unreconciled WEB amounts');
             $net+=$n;$paid+=$p;$paidByMember[$id]=$p;
-            $legacy=$legacy||!in_array(trim((string)$row['FACTURA_RELACIONADA']),['','0'],true);
+            $ref=trim((string)$row['FACTURA_RELACIONADA']);
+            if(!in_array($ref,['','0'],true))$legacy[$id]=$ref;
         }
         $ids=array_keys($map);sort($ids,SORT_NUMERIC);
         $scope=['kind'=>$kind,'idpag'=>$idpag,'member_ids'=>$ids,'net'=>Policy::money($net),'paid'=>Policy::money($paid)];
@@ -82,12 +83,17 @@ final class ManualLinkedSettlementReader
         return ['scope'=>$scope,'coverage_state'=>$coverage['state'],'plan'=>$plan];
     }
 
-    private function coverage(PDO $db,array $ids,array $invoiceIds,array $scope,array $paidByMember,bool $legacy):array
+    private function coverage(PDO $db,array $ids,array $invoiceIds,array $scope,array $paidByMember,array $legacy):array
     {
         $review=['state'=>'REVIEW'];$idpag=$scope['idpag'];
         // Legacy invoice references and historical changes are never negative
         // evidence of fiscal coverage. Do not approve a new F1 on this path.
-        if($legacy)return $review;
+        foreach($legacy as $id=>$ref){
+            if(!preg_match('/^[1-9][0-9]{0,9}$/D',$ref))return $review;
+            $matched=self::rows($db,"SELECT DISTINCT UUID_FACTURA FROM fact_rels
+                WHERE SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND SOURCE_ID=? AND FACTURA_RELACIONADA=? LIMIT 2",[(string)$id,$ref],2);
+            if(count($matched)!==1||!in_array(self::uuid($matched[0]['UUID_FACTURA']),$invoiceIds,true))return $review;
+        }
         $marks=implode(',',array_fill(0,count($ids),'?'));
         $movements=self::rows($db,"SELECT UUID_PAYMENT,UUID_FACTURA,MOVEMENT_TYPE,ID_INSC_DESTI,IMPORT
             FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN IN ($marks) OR ID_INSC_DESTI IN ($marks) LIMIT 2001",
@@ -129,11 +135,34 @@ final class ManualLinkedSettlementReader
             $coverage[]=['uuid_factura'=>$uuid,'issue_order'=>(int)$f['ISSUE_ORDER'],'covered_amount'=>Policy::money($total),'allocated_before'=>Policy::money($assigned)];
         }
         foreach($found as $p)if($p['total']<=0||$p['allocated']!==$p['total']||$p['fund']!==$p['total'])return $review;
-        // Shared allocation order depends on canonical line lots, not fiscal
-        // issue order. Only permit an advisory first/no-invoice plan or a
-        // single-invoice allocation; multiple shared invoices require owner.
-        if($scope['kind']!=='CURS'&&count($coverage)>1)return $review;
-        return ['state'=>'RECONCILED_OBSERVATION','invoices'=>$coverage];
+        // Shared allocation order is the canonical pending enrollment line
+        // order, not invoice issue order. Cross-check all outstanding amounts
+        // against the established shared receipt preview before using it.
+        $sharedLines=[];
+        if($scope['kind']!=='CURS'){
+            $pending=[];
+            foreach($coverage as $row){
+                $out=Policy::cents($row['covered_amount'])-Policy::cents($row['allocated_before']);
+                if($out>0)$pending[$row['uuid_factura']]=$out;
+            }
+            if($pending!==[]){
+                $shared=(new \Prisma\Sif\Service\ManualSharedReceiptPreviewService())->preview($db,array_key_first($pending));
+                if(($shared['source_type']??null)!==$scope['kind']||($shared['idpag']??null)!==$idpag
+                    ||($shared['preview_only']??null)!==true)return $review;
+                $seen=[];$sums=[];
+                foreach($shared['pending_enrollment_lines']??[] as $line){
+                    $f=$line['uuid_factura']??null;$id=$line['id_insc']??null;
+                    $lineId=$line['invoice_line_id']??null;
+                    if(!is_string($f)||!isset($pending[$f])||!is_int($id)||!in_array($id,$ids,true)
+                        ||!is_int($lineId)||$lineId<=0||isset($seen[$lineId]))return $review;
+                    $amount=Policy::cents($line['outstanding']??null);if($amount<=0)return $review;
+                    $seen[$lineId]=true;$sums[$f]=($sums[$f]??0)+$amount;
+                    $sharedLines[]=['uuid_factura'=>$f,'outstanding'=>Policy::money($amount)];
+                }
+                ksort($sums);ksort($pending);if($sums!==$pending)return $review;
+            }
+        }
+        return ['state'=>'RECONCILED_OBSERVATION','invoices'=>$coverage,'shared_lines'=>$sharedLines];
     }
 
     private function exactInvoice(PDO $db,string $uuid,array $ids):bool

@@ -108,6 +108,31 @@ final class ManualLinkedSettlementPolicy
         $base['collection_amount']=$plan['receipt_amount'];
         $base['new_invoice_amount']=$plan['new_invoice_amount'];
         $base['invoice_allocations']=$plan['invoice_allocations'];
+        if($kind!=='CURS'&&$plan['invoice_allocations']!==[]){
+            // Canonical SharedReceipt preview establishes the line order.
+            // Fiscal issue order is only used above to validate total caps.
+            $pending=[];$lineTotals=[];foreach($rows as $row){
+                $out=self::cents($row['covered_amount'])-self::cents($row['allocated_before']);
+                if($out>0)$pending[strtolower($row['uuid_factura'])]=$out;
+            }
+            foreach($coverage['shared_lines']??[] as $line){
+                $f=$line['uuid_factura']??null;$out=self::cents($line['outstanding']??null);
+                if(!is_string($f)||!isset($pending[$f])||$out<=0)throw new DomainException('Invalid shared coverage line');
+                $lineTotals[$f]=($lineTotals[$f]??0)+$out;
+            }
+            ksort($pending);ksort($lineTotals);
+            if($pending!==$lineTotals)throw new DomainException('Shared receipt coverage differs');
+            $remaining=$amount;$sums=[];
+            foreach($coverage['shared_lines']??[] as $line){
+                $f=$line['uuid_factura'];$assigned=min($remaining,self::cents($line['outstanding']));
+                if($assigned<=0)break;
+                $sums[$f]=($sums[$f]??0)+$assigned;$remaining-=$assigned;
+            }
+            $uncovered=$plan['new_invoice_amount']===null?0:self::cents($plan['new_invoice_amount']);
+            if($remaining!==$uncovered)throw new DomainException('Shared receipt order not reconciled');
+            $base['invoice_allocations']=[];
+            foreach($sums as $uuid=>$sum)$base['invoice_allocations'][]=['uuid_factura'=>$uuid,'amount'=>self::money($sum)];
+        }
         $base['owner']=$kind!=='CURS'?'SHARED_RECEIPT':
             ($plan['fiscal_action']==='REGISTER_COLLECTION_ON_ISSUED_INVOICES'?'UC002':'UC023');
         return $base;
