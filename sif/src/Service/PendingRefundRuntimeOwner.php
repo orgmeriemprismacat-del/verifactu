@@ -18,6 +18,8 @@ final class PendingRefundRuntimeOwner
     {
         if (getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1') return null;
         if (getenv('SIF_ENV')!=='development') throw new \LogicException('DEV owner only');
+        if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled())
+            throw new \LogicException('Shared projection fence disabled');
         $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/config');
         $path=$directory.'/fac044-projection-owner.php';
         if (!is_file($path) || is_link($path) || (fileperms($path)&0022)!==0
@@ -27,6 +29,11 @@ final class PendingRefundRuntimeOwner
         // This is trusted deployment PHP, not evidence data. The directory
         // and file must be kept read-only to the application runtime account.
         $fence=(static fn(string $path)=>require $path)($path);
+        // The shared owner can provision the native implementation directly
+        // through its fixed private configuration; no per-module owner is
+        // required. Existing owners with additional evidence capabilities
+        // may still return their implementation of the same interface.
+        if (is_array($fence)) $fence=SharedTransitionalProjectionFence::fromPrivateConfiguration($base,$fence);
         if (!$fence instanceof PendingRefundRuntimeFence) {
             throw new \RuntimeException('FAC044 shared fence contract missing');
         }
@@ -190,7 +197,7 @@ final class PendingRefundRuntimeOwner
                 function(PDO $s,PDO $w,array $manifest) use(&$freshAttempted,&$freshScope):bool {
                     $freshScope=$manifest;
                     return $this->acquire($s,$w,$manifest,$freshAttempted);
-                });
+                },$held);
                 if ($freshAttempted && ($freshScope===null || $fresh===null
                     || !$this->fence->held($fresh[0],$fresh[1],$freshScope))) {
                     throw new \RuntimeException('FAC044 recovery lease lost after ACK');
@@ -659,7 +666,7 @@ final class PendingRefundRuntimeOwner
                 function(PDO $s,PDO $w,array $manifest)use(&$attempted,&$scope):bool {
                     $scope=$manifest;
                     return $this->acquire($s,$w,$manifest,$attempted);
-                });
+                },fn(PDO $s,PDO $w,array $manifest):bool=>$this->fence->held($s,$w,$manifest)===true);
             if ($attempted && ($scope===null || !$this->fence->held($sif,$web,$scope)))
                 throw new \RuntimeException('FAC044 transfer recovery lease lost after ACK');
             return ['ok'=>true]+$result;
@@ -681,10 +688,11 @@ final class PendingRefundRuntimeOwner
             $scope=$manifest;
             return $this->acquire($s,$w,$manifest,$attempted);
         };
+        $held=fn(PDO $s,PDO $w,array $manifest):bool=>$this->fence->held($s,$w,$manifest)===true;
         try {
             $result=$version!==null
-                ? PendingRefundCases::recoverSettlement($sif,$web,$caseId,$version,$identity,$config,$fence)
-                : PendingRefundCases::recoverCommittedProjection($sif,$web,$caseId,$operation,$identity,$config,$fence);
+                ? PendingRefundCases::recoverSettlement($sif,$web,$caseId,$version,$identity,$config,$fence,$held)
+                : PendingRefundCases::recoverCommittedProjection($sif,$web,$caseId,$operation,$identity,$config,$fence,$held);
             if ($attempted && ($scope===null || !$this->fence->held($sif,$web,$scope)))
                 throw new \RuntimeException('FAC044 recovery lease lost after ACK');
             if (($result['status']??null)!=='ACKNOWLEDGED') throw new \RuntimeException('Original projection not confirmed');

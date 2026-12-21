@@ -35,6 +35,7 @@ final class CourseInstallmentFamilyWebProjection
             throw SifException::conflict('UC023 enrollment projection mutex unavailable');
         }
         try {
+            $lease=TransitionalProjectionIngress::admitOrdinary($sif,[$inscriptionId]);
             if (!$web->beginTransaction()) {
                 throw SifException::conflict('UC023 WEB projection transaction unavailable');
             }
@@ -102,9 +103,11 @@ final class CourseInstallmentFamilyWebProjection
                 || ($new[0]['INSC CURS'] ?? null) !== $academic) {
                 throw SifException::conflict('UC023 WEB payment projection postcondition failed');
             }
+            TransitionalProjectionIngress::assertStillOwned($sif,[$inscriptionId],$lease);
             if (!$web->commit()) {
                 throw SifException::conflict('UC023 WEB commit acknowledgement unknown; reread SIF and WEB');
             }
+            TransitionalProjectionIngress::assertStillOwned($sif,[$inscriptionId],$lease);
             return ['ok' => true, 'inscription_id' => $inscriptionId, 'idpag' => $resolvedIdpag,
                 'projected_payment' => $plan['projected_payment'], 'status' => $plan['status'],
                 'invoice_uuids' => $plan['invoice_uuids'], 'payment_count' => $plan['payment_count']];
