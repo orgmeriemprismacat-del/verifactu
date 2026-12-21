@@ -88,6 +88,35 @@ final class Uc023ManualCommercialSnapshotProducer
         return new self($context,$scope,$collection,$row,$insert,$historical);
     }
 
+    /** UC004 observes the ORIGINAL unpaid contract, not a fictional receipt.
+     * A pending commercial/PAY operation requires reconciliation even if its
+     * monetary balance is still zero. Never overwrite or retire it here. */
+    public static function observeUnpaidContract(PDO $sif, PDO $web, array $scope): array
+    {
+        self::assertTarget($sif,$web);
+        if (($scope['kind']??null)!=='CURS'||count($scope['member_ids']??[])!==1
+            ||($scope['paid']??null)!=='0.00'||!is_int($scope['member_ids'][0]??null)
+            ||!is_int($scope['idpag']??null)||$scope['idpag']<1)
+            throw SifException::conflict('UC004 needs an exact unpaid individual course');
+        $id=$scope['member_ids'][0];$idpag=$scope['idpag'];
+        self::assertNoIntent($sif,$id,$idpag,$sif->inTransaction());
+        $lock=$sif->inTransaction()?' FOR UPDATE':'';
+        if(self::rows($sif,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? LIMIT 1'.$lock,[$idpag])!==[]
+            ||self::rows($sif,'SELECT UUID_PAYMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1'.$lock,[$id,$id])!==[])
+            throw SifException::conflict('UC004 existing money requires receipt reconciliation');
+        if (self::rows($sif,"SELECT UUID_OPERATION FROM commercial_operation WHERE
+             (SOURCE_TYPE='CURS' AND SOURCE_ID=?) OR
+             (SOURCE_TYPE='CURS_PAYMENT' AND SOURCE_ID LIKE CONCAT('ID_INSC:',?,'|IDPAG:%'))
+             LIMIT 1".($sif->inTransaction()?' FOR UPDATE':''),[(string)$id,(string)$id])!==[])
+            throw SifException::conflict('UC004 existing commercial operation requires reconciliation');
+        if(getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_READ_ENABLED')!=='1')
+            throw SifException::unavailable('Manual original price source disabled');
+        $context=self::readContext($sif,$web,$scope);
+        $price=self::price($context,$scope['net']);
+        return ['context'=>$context,'price'=>$price,
+            'source_sha256'=>self::digestValue([$scope,$context,$price])];
+    }
+
     /** Verified WEB context; price source is explicit, never a current
      * catalogue tariff or a browser-supplied gross/discount. */
     private static function readContext(PDO $sif,PDO $web,array $scope):array

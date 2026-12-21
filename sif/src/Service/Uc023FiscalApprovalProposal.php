@@ -117,6 +117,43 @@ final class Uc023FiscalApprovalProposal
             throw SifException::validation('Invalid frozen course description');
         }
 
+        $billing = self::resolveBilling($intranet, $enrollment, $request);
+        $snapshot = [
+            'origin'=>'SIF_FROZEN_APPROVED',
+            'approval_source'=>'SIF_VERIFIED_INTRANET_FISCAL',
+            'uuid_operation'=>strtolower($scope['uuid_operation']),
+            'inscription_id'=>$idInsc, 'idpag'=>$idpag,
+            'receipt_amount'=>$amount,
+            'created_by'=>$actorId,
+            'billing'=>$billing,
+            'product'=>[
+                'concept'=>'Curs ' . $name,
+                'detail'=>'Formació docent: ' . $name
+                    . ". Operació exempta d'IVA segons l'article 20.Uno.9 de la Llei 37/1992."
+            ],
+            'tax'=>$frozenTax
+        ];
+        Uc023FrozenFiscalApprovalRepository::validateFiscalPayload($snapshot);
+        // Do not allow an operator to approve a recipient for a fiscal event
+        // which the unique canonical first-F1 writer must inevitably reject.
+        // The original SIF operation must carry contract gross/discount,
+        // discount provenance and approved ADVANCE/POST_SERVICE timing.
+        // Never synthesize fiscal classification from the UI or course title.
+        $frozen = Uc023FirstManualSettlementDispatcher::scopeFromFrozenOperation(
+            $op, $snapshot, $idInsc, $idpag, $amount
+        );
+        if (($frozen['uuid_operation'] ?? null) !== $snapshot['uuid_operation']
+            || ($frozen['billing_nif'] ?? null) !== $snapshot['billing']['nif']
+            || ($frozen['paid_before'] ?? null) !== '0.00') {
+            throw SifException::conflict('UC023 commercial contract cannot be fiscally approved');
+        }
+        return new self($snapshot, $role);
+    }
+
+    /** Shared server-side receiver resolution for the linked workspace.
+     * This resolves data only, not fiscal consent or receipt authorization. */
+    public static function resolveBilling(PDO $intranet, array $enrollment, array $request): array
+    {
         $billingMode = $request['billing_mode'] ?? null;
         if ($billingMode === 'SAVED_ENTITY') {
             $entityId = self::positive($request['billing_entity_id'] ?? null);
@@ -168,36 +205,7 @@ final class Uc023FiscalApprovalProposal
         // Reuse the same recipient-identification boundary as the canonical
         // F1 validator, not a second permissive NIF/IDOtro policy.
         FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
-        $snapshot = [
-            'origin'=>'SIF_FROZEN_APPROVED',
-            'approval_source'=>'SIF_VERIFIED_INTRANET_FISCAL',
-            'uuid_operation'=>strtolower($scope['uuid_operation']),
-            'inscription_id'=>$idInsc, 'idpag'=>$idpag,
-            'receipt_amount'=>$amount,
-            'created_by'=>$actorId,
-            'billing'=>$billing,
-            'product'=>[
-                'concept'=>'Curs ' . $name,
-                'detail'=>'Formació docent: ' . $name
-                    . ". Operació exempta d'IVA segons l'article 20.Uno.9 de la Llei 37/1992."
-            ],
-            'tax'=>$frozenTax
-        ];
-        Uc023FrozenFiscalApprovalRepository::validateFiscalPayload($snapshot);
-        // Do not allow an operator to approve a recipient for a fiscal event
-        // which the unique canonical first-F1 writer must inevitably reject.
-        // The original SIF operation must carry contract gross/discount,
-        // discount provenance and approved ADVANCE/POST_SERVICE timing.
-        // Never synthesize fiscal classification from the UI or course title.
-        $frozen = Uc023FirstManualSettlementDispatcher::scopeFromFrozenOperation(
-            $op, $snapshot, $idInsc, $idpag, $amount
-        );
-        if (($frozen['uuid_operation'] ?? null) !== $snapshot['uuid_operation']
-            || ($frozen['billing_nif'] ?? null) !== $snapshot['billing']['nif']
-            || ($frozen['paid_before'] ?? null) !== '0.00') {
-            throw SifException::conflict('UC023 commercial contract cannot be fiscally approved');
-        }
-        return new self($snapshot, $role);
+        return $billing;
     }
 
     private static function positive(mixed $raw): int

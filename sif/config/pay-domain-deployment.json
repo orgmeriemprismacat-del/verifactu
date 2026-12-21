@@ -541,6 +541,8 @@
     "src/Service/TransitionalEnrollmentPaymentProjection.php",
     "src/Service/ManualLinkedCollectionCommand.php",
     "src/Service/ManualWorkspaceUc023Command.php",
+    "src/Service/ManualWorkspaceUc004Command.php",
+    "src/Service/ManualWorkspaceLaterInstallmentPreview.php",
     "src/Service/Uc023ManualCommercialSnapshotProducer.php",
     "src/Service/Uc023HistoricalCommercialReconciliation.php",
     "src/Service/ManualLinkedInvoiceResultReadModel.php",

@@ -141,3 +141,34 @@ Ordenar el treball sobre el main reconciliat: editor de línies/DETALL i descomp
 - `Uc023FirstManualSettlementDispatcher::continueCommittedReceipt` comparteix la mateixa continuació que l'ACK original, revalida el graf F1/CHARGE/assignació/lot i audit UC023 abans de fer res, i serialitza les continuacions simultànies amb lock de UUID_PAYMENT. Només truca la projecció WEB, el resum UC047 i la cua UC058, amb les seves pròpies banderes i idempotència. El pas de notificació continua exigint ACK de projecció i resum verificats. No invoca issueInvoice/registerPayment ni SMTP; una incidència conserva el resultat compromès i només autoritza nova consulta/recuperació no monetària. No implica resoldre encara un dispatch interromput ABANS del commit.
 - SIF_UC023_WORKSPACE_POSTCOMMIT_RECOVERY_ENABLED=0 i INTRA_MANUAL_UC023_POSTCOMMIT_RECOVERY_DEV_ENABLED=0, a més de TERMINAL_RELEASED=false. L'endpoint terminal UC023 continua 503. Reutilització del propietari original; no s'activen flags ni es desplega.
 - PASS lint dels cinc fitxers PHP, sintaxi JavaScript, nou test de frontera de recuperació postcommit i vuit regressions Node; proves PHP de comanda i sessió. No s'han executat connexions reals WEB/SIF, lock MySQL concurrent, SMTP, PDF ni AEAT.
+
+
+## Continuació UC-004 i fraccions posteriors (22/12/2026)
+
+- UC004: ruta de previsualització signada des de la selecció vigent de la
+  intranet. Un únic CURS sense cap cobrament, factura, intent TPV ni operació
+  comercial prèvia. Recuperació del contracte original i descomptes acreditats;
+  destinatari original, entitat guardada o dades alternatives. Construcció del
+  payload UC004/UC069 canònic, sense payment, moviment ni data d'operació
+  inventada. Línies de preu original i descompte, sense nom de l'alumne al concepte.
+  Preparat el consumidor de confirmació de domini amb consentiment/fingerprint
+  i callback de comprovació abans del commit; encara sense connexió terminal.
+- Fraccions posteriors: previsualització a partir de la primera F1 UC023
+  acreditada, inclòs el seu addendum històric quan existeix. Es comproven el
+  journal i l'aprovació originals, la primera assignació, el contracte congelat,
+  tota la cobertura posterior i les línies acumulades per cèntims. Només s'emet
+  proposta de l'import nou, sense tornar a facturar els imports previs.
+  Dades fiscals diferents, factures parcialment cobrades, històric no acreditat,
+  pack/grup o TPV no resolt no es converteixen en factures noves.
+- L'assistent presenta aquests dos recorreguts sota la seva situació de cobrament
+  i reutilitza el selector fiscal. Cap dels dos retorna una comanda executable.
+- Mantenim el 503 incondicional d'UC069 i UC023, sense canvis de flags ni merge.
+  Fraccions posteriors: pendent el productor/staging durable i l'emissor atòmic
+  amb prova de tota la cobertura sota FLOW; no es relaxa l'emissor de primera
+  fracció per fer passar una segona. UC004: pendent connectar el terminal
+  canònic, recuperació idempotent, acceptació MySQL/HTTP i integració de correus.
+  Els casos UC004 amb operacions comercials prèvies, PACK/GRUP i altres
+  titularitats requereixen reconciliació específica.
+- Proves: càlcul pur del preu/descomptes UC004 i 2a/3a fracció, rebuig de
+  sobrecobrament, assignació parcial, duplicats i risc de duplicació d'UC004;
+  regressions de les rutes manuals existents.

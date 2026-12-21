@@ -19,7 +19,7 @@ final class ManualLinkedSettlementReader
     private const FIELDS='ID,IDPAG,DNI,TIPUS_INSC,ANY,MES,CURS,Grup,`INSC CURS` AS ESTAT,LEFT(OBSERVACIONS,2000) AS MARKERS,
         CAST(A_PAGAR AS CHAR) AS NET,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA';
 
-    public function read(PDO $web,PDO $db,int $anchor,array $request):array
+    public function read(PDO $web,PDO $db,int $anchor,array $request,bool $includeCoverage=false):array
     {
         $request=Policy::request($request);
         if($anchor<1||$anchor>2147483647||$web===$db||$web->inTransaction()||$db->inTransaction())
@@ -80,7 +80,8 @@ final class ManualLinkedSettlementReader
         }
         if($readMembers()!==$members||($family!==null&&(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$db,$anchor)!==$family)
             ||$readMembers()!==$members)throw new DomainException('Purchase changed during observation');
-        return ['scope'=>$scope,'coverage_state'=>$coverage['state'],'plan'=>$plan];
+        return ['scope'=>$scope,'coverage_state'=>$coverage['state'],'plan'=>$plan]
+            +($includeCoverage?['verified_coverage'=>$coverage['invoices']??[]]:[]);
     }
 
     private function coverage(PDO $db,array $ids,array $invoiceIds,array $scope,array $paidByMember,array $legacy):array

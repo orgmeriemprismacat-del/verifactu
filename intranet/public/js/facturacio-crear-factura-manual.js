@@ -1127,6 +1127,9 @@
     }
   }
   function appendUc023Fiscal(target,scope,collection,current){
+    const noPayment=collection.mode==='NONE',later=!noPayment&&scope.paid!=='0.00';
+    const action=noPayment?'UC004_WORKSPACE_PREVIEW':later?'UC023_LATER_WORKSPACE_PREVIEW':'UC023_WORKSPACE_PREVIEW';
+    const expectedStatus=noPayment?'UC004_FISCAL_PREVIEW':later?'UC023_LATER_FISCAL_PREVIEW':'UC023_FISCAL_PREVIEW';
     const wrapper=node('section',null,'manual-subsection');
     wrapper.append(node('h5','Dades fiscals de la nova factura'));
     const form=node('form',null,'manual-grid');
@@ -1185,18 +1188,18 @@
       }
       preview.disabled=true;output.replaceChildren(node('p','Preparant la factura amb les dades del SIF…'));
       try{
-        const data=await callApi('UC023_WORKSPACE_PREVIEW',{search_id:enrollmentSearchId,scope_key:scope.key,collection,billing});
+        const data=await callApi(action,{search_id:enrollmentSearchId,scope_key:scope.key,collection,billing});
         if(!valid())return;
-        if(data.status!=='UC023_FISCAL_PREVIEW'||data.simulation!==true||data.creates_invoice!==false
+        if(data.status!==expectedStatus||data.simulation!==true||data.creates_invoice!==false
           ||data.creates_payment!==false||!Array.isArray(data.lines)||!data.billing)throw new Error('Previsualització fiscal no verificada.');
         output.replaceChildren(node('h5','Previsualització de la factura'),node('p',data.billing.name+' · '+data.billing.nif),
-          node('p',[data.billing.address,data.billing.cp,data.billing.city,data.billing.province].join(' · ')));
+          node('p',[data.billing.address,data.billing.cp,data.billing.city,data.billing.province,data.billing.country].join(' · ')));
         const dl=node('dl');
-        data.lines.forEach((line,i)=>appendDefinition(dl,'Línia '+(i+1)+' · '+(i===0?data.product.concept:line.discount_text),line.total+' €'));
+        data.lines.forEach((line,i)=>appendDefinition(dl,'Línia '+(i+1)+' · '+(line.concept||(i===0?data.product.concept:line.discount_text)),line.total+' €'));
         appendDefinition(dl,'Total factura',data.total+' €');output.append(dl);
-        if(validLinkedCommand(data.pending_command)){
+        if(!noPayment&&!later&&validLinkedCommand(data.pending_command)){
           const item=node('div');output.append(item);showUc023Result(item,{command_id:data.pending_command,status:'UC023_OUTCOME_UNCERTAIN'});
-        }else if(validLinkedCommand(data.execution_command)){
+        }else if(!noPayment&&!later&&validLinkedCommand(data.execution_command)){
           const id=data.execution_command;const confirm=node('button','Confirmar i emetre factura amb cobrament','manual-button');confirm.type='button';
           output.append(confirm);
           confirm.addEventListener('click',async()=>{
@@ -1208,7 +1211,7 @@
             catch(error){showUc023Result(item,{command_id:id,status:'UC023_OUTCOME_UNCERTAIN'});}
             finally{linkedDispatching=false;loadLinkedHistory();}
           });
-        }else output.append(node('p','Mode transitori: emissió i cobrament encara desactivats.','manual-note'));
+        }else output.append(node('p',noPayment?'Mode transitori: factura pendent de cobrament; no es registra cap moviment. Emissió desactivada.':'Mode transitori: emissió i cobrament encara desactivats.','manual-note'));
       }catch(error){if(valid())output.replaceChildren(node('p',error.message,'manual-alert'));}
       finally{if(valid())preview.disabled=false;}
     });
@@ -1320,7 +1323,8 @@
         }
         if(p.new_invoice_amount!==null)result.append(node('p','Import de la nova factura proposada: '+p.new_invoice_amount+' €'));
         result.append(node('p','Simulació en mode transitori. No s’ha registrat cap cobrament ni emès cap factura.','manual-note'));
-        if(p.owner==='UC023'&&p.action==='ISSUE_INVOICE_FOR_UNBILLED_RECEIPT'&&scope.kind==='CURS'&&scope.paid==='0.00'&&m==='TRANSFER')
+        if(p.owner==='UC023'&&p.action==='ISSUE_INVOICE_FOR_UNBILLED_RECEIPT'&&scope.kind==='CURS'&&m==='TRANSFER'
+          ||p.owner==='UC004'&&p.action==='PREINVOICE_CANDIDATE'&&scope.kind==='CURS'&&scope.paid==='0.00'&&m==='NONE')
           appendUc023Fiscal(result,scope,collection,current);
         if(validLinkedCommand(data.pending_command)){
           const previous=node('div');result.append(previous);showLinkedResult(previous,{command_id:data.pending_command,status:'OUTCOME_UNCERTAIN'});

@@ -189,7 +189,7 @@ try {
         );
         $response=['ok'=>true,'status'=>'RECTIFICATION_ORIGINALS_READ_ONLY']
             +ManualInvoiceRectificationSearch::project($result);
-    } elseif ($action==='SEARCH_ENROLLMENTS' || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || $action==='UC023_WORKSPACE_PREVIEW') {
+    } elseif ($action==='SEARCH_ENROLLMENTS' || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW'],true)) {
         require_once $root.'/app/ManualInvoiceEnrollmentReadModel.php';
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
         require_once $root.'/app/LegacyConnexioWeb.php';
@@ -204,7 +204,7 @@ try {
         } else {
             if(array_keys($input)!==match($action){
                 'PREVIEW_LINKED_SETTLEMENT'=>['action','search_id','scope_key','collection'],
-                'UC023_WORKSPACE_PREVIEW'=>['action','search_id','scope_key','collection','billing'],
+                'UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW'=>['action','search_id','scope_key','collection','billing'],
                 default=>['action','search_id','scope_key']
             })
                 throw new InvalidArgumentException('Selecció d’inscripció no vàlida',422);
@@ -246,30 +246,39 @@ try {
                 },$read['scopes']);
                 $response=['ok'=>true,'status'=>'ENROLLMENT_CANDIDATES_READ_ONLY',
                     'search_id'=>$searchId,'scopes'=>$summaries,'requires_review'=>$read['requires_review']];
-            } elseif($action==='UC023_WORKSPACE_PREVIEW') {
+            } elseif(in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW'],true)) {
                 require_once $root.'/app/ManualLinkedCollectionSession.php';
                 require_once $root.'/app/ManualWorkspaceUc023Session.php';
                 if(!is_array($input['collection']??null)||!is_array($input['billing']??null))
                     throw new InvalidArgumentException('Dades UC023 no vàlides',422);
                 $scope=$reader->select($selection);
-                if($scope['kind']!=='CURS'||count($scope['members'])!==1||$scope['paid']!=='0.00')
-                    throw new RuntimeException('Només es pot preparar la primera factura d’un curs individual.',409);
+                $expectedStatus=match($action){
+                    'UC004_WORKSPACE_PREVIEW'=>'UC004_FISCAL_PREVIEW',
+                    'UC023_LATER_WORKSPACE_PREVIEW'=>'UC023_LATER_FISCAL_PREVIEW',
+                    default=>'UC023_FISCAL_PREVIEW'
+                };
+                $later=$action==='UC023_LATER_WORKSPACE_PREVIEW';
+                $noPayment=$action==='UC004_WORKSPACE_PREVIEW';
+                if($scope['kind']!=='CURS'||count($scope['members'])!==1
+                    ||($later?($scope['paid']==='0.00'):($scope['paid']!=='0.00'))
+                    ||($input['collection']['mode']??null)!==($noPayment?'NONE':'TRANSFER'))
+                    throw new RuntimeException('La situació de cobrament no correspon a la inscripció seleccionada.',409);
                 $result=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                     'action'=>$action,'anchor'=>$scope['root_id'],'collection'=>$input['collection'],'billing'=>$input['billing']]);
                 $observed=$result['scope']??[];
                 if(($result['_http_status']??null)!==200||($result['ok']??null)!==true
-                    ||($result['status']??null)!=='UC023_FISCAL_PREVIEW'||($result['simulation']??null)!==true
+                    ||($result['status']??null)!==$expectedStatus||($result['simulation']??null)!==true
                     ||($result['creates_invoice']??null)!==false||($result['creates_payment']??null)!==false
                     ||($observed['member_ids']??null)!==[$scope['root_id']]||($observed['idpag']??null)!==$scope['idpag']
                     ||($observed['net']??null)!==$scope['net']||($observed['paid']??null)!==$scope['paid'])
                     throw new RuntimeException('No es pot preparar el destinatari fiscal UC023. Cal una operació comercial congelada i conciliada.',409);
                 $reader->select($selection);
-                $command=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
+                $command=$action==='UC023_WORKSPACE_PREVIEW'&&ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
                     ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$result):null;
                 // Return only fiscal preview, not the command body/fingerprint.
-                $response=['ok'=>true,'status'=>'UC023_FISCAL_PREVIEW','billing'=>$result['billing'],
+                $response=['ok'=>true,'status'=>$expectedStatus,'billing'=>$result['billing'],
                     'product'=>$result['product'],'lines'=>$result['lines'],'total'=>$result['total'],
-                    'execution_command'=>$command,'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor),
+                    'execution_command'=>$command,'pending_command'=>$action==='UC023_WORKSPACE_PREVIEW'?ManualWorkspaceUc023Session::pending($_SESSION,$actor):null,
                     'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
             } elseif($action==='PREVIEW_LINKED_SETTLEMENT') {
                 require_once $root.'/app/ManualLinkedCollectionSession.php';

@@ -34,7 +34,7 @@ final class ManualWorkspaceUc023Command
         return true;
     }
 
-    private static function authorize(PDO $db,array $config,array $actor,bool $write):void
+    public static function authorize(PDO $db,array $config,array $actor,bool $write):void
     {
         ManualLinkedCollectionCommand::authorize($db,$config,$actor,false);
         $roles=$actor['roles'];
@@ -51,18 +51,23 @@ final class ManualWorkspaceUc023Command
      * operation timing, recipient metadata beyond the canonical proposal. */
     public static function fiscalRequest(array $scope,array $collection,array $billing):array
     {
+        return ['id_insc'=>$scope['member_ids'][0],'idpag'=>$scope['idpag'],
+            'amount'=>$collection['amount']]+self::billingRequest($billing);
+    }
+
+    /** Exact recipient choice, reusable when there is no payment at all. */
+    public static function billingRequest(array $billing): array
+    {
         $mode=$billing['mode']??null;
         $keys=match($mode){
             'ORIGINAL'=>['mode','province'],
             'SAVED_ENTITY'=>['mode','entity_id','province'],
             'CUSTOM'=>['mode','custom'],
-            default=>throw SifException::validation('Unsupported UC023 receiver')
+            default=>throw SifException::validation('Unsupported linked fiscal receiver')
         };
         $actual=array_keys($billing);sort($actual);sort($keys);
-        if($actual!==$keys)throw SifException::validation('Invalid UC023 receiver fields');
-        $base=['id_insc'=>$scope['member_ids'][0],'idpag'=>$scope['idpag'],
-            'amount'=>$collection['amount'],'billing_mode'=>$mode];
-        return $base+match($mode){
+        if($actual!==$keys)throw SifException::validation('Invalid linked receiver fields');
+        return ['billing_mode'=>$mode]+match($mode){
             'ORIGINAL'=>['billing_province'=>$billing['province']],
             'SAVED_ENTITY'=>['billing_entity_id'=>$billing['entity_id'],'billing_province'=>$billing['province']],
             'CUSTOM'=>['billing_custom'=>$billing['custom']]

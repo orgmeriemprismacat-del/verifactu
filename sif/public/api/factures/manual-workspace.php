@@ -79,6 +79,23 @@ try {
             ->recoverPostcommit($sif,$config,$actor,$payload['command_id']),200);
         return;
     }
+    if (in_array($payload['action']??null,['UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW'],true)
+        && array_keys($payload)===['action','anchor','collection','billing']
+        && is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {
+        $web=ConnectionFactory::makeLegacy($config);
+        $intra=ConnectionFactory::makeLegacyIntranet($config);
+        $collection=\Prisma\Sif\Service\ManualLinkedSettlementPolicy::request($payload['collection']);
+        if($payload['action']==='UC004_WORKSPACE_PREVIEW'){
+            if($collection!==['mode'=>'NONE'])throw SifException::validation('UC004 does not accept a collection');
+            $result=(new \Prisma\Sif\Service\ManualWorkspaceUc004Command())->preview(
+                $sif,$web,$intra,$config,$actor,$payload['anchor'],$payload['billing']);
+        }else{
+            $result=(new \Prisma\Sif\Service\ManualWorkspaceLaterInstallmentPreview())->preview(
+                $sif,$web,$intra,$config,$actor,$payload['anchor'],$collection,$payload['billing']);
+        }
+        JsonResponse::send($result,200);
+        return;
+    }
     if (($payload['action']??null)==='UC023_WORKSPACE_PREVIEW'
         && array_keys($payload)===['action','anchor','collection','billing']
         && is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {
