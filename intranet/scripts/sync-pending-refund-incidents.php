@@ -91,8 +91,10 @@ try {
                 $notice['code']='REFUND_'.$kind;
                 $notice['severity']='LOW';
                 $notice['status']='RESOLVED';
-                $notice['title']=$kind==='PARTIAL'?'Retorn parcial registrat':'Retorn complet registrat';
-                $notice['message']='Justificant verificat. Consulta la confirmació WEB i el tancament de l’expedient a Gestió de devolucions.';
+                $notice['title']=$kind==='PARTIAL'?'Retorn parcial conciliat':'Retorn complet conciliat';
+                $notice['message']=$kind==='PARTIAL'
+                    ?'Justificant verificat i projecció WEB confirmada per a aquest retorn. Consulta la resta de l’expedient a Gestió de devolucions.'
+                    :'Justificant verificat i totes les projeccions WEB confirmades. Consulta l’expedient a Gestió de devolucions.';
             } elseif (in_array($kind,['decision','authorized','fiscal_review'],true)) {
                 $notice['code']='REFUND_CASE';
                 $notice['severity']='LOW';
@@ -104,6 +106,15 @@ try {
                 $notice['status']='RESOLVED';
                 $notice['title']='Resolució d’una incidència';
                 $notice['message']='S’ha registrat la resolució. Consulta l’estat actual a Gestió de devolucions.';
+            } elseif (in_array($kind,['transfer_pending','transfer_confirmed'],true)) {
+                $closed=$kind==='transfer_confirmed';
+                $notice['code']=$closed?'REFUND_TRANSFER_CONFIRMED':'REFUND_TRANSFER_PENDING';
+                $notice['severity']='LOW';
+                $notice['status']=$closed?'RESOLVED':'OPEN';
+                $notice['title']=$closed?'Tancament del traspàs registrat':'Traspàs registrat';
+                $notice['message']=$closed
+                    ?'S’ha verificat la projecció WEB i registrat el tancament. Consulta l’estat actual a Gestió de devolucions.'
+                    :'S’ha registrat un traspàs de la reserva. Consulta la projecció WEB i el tancament a Gestió de devolucions. No és una devolució bancària.';
             } elseif ($kind!=='incident') {
                 throw new DomainException('Unknown FAC044 notice kind');
             }

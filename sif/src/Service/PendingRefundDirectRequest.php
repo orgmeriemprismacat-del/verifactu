@@ -19,6 +19,13 @@ final class PendingRefundDirectRequest
         return is_string($id) && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$id)===1;
     }
 
+    /** One stable origin across all FAC044 receivers. Not an authorization. */
+    public static function originKey(int $enrollment,string $payment):string
+    {
+        self::requireValid($enrollment>0 && $enrollment<=2147483647 && self::uuid($payment));
+        return 'DIRECT_REFUND:'.$enrollment.':'.$payment;
+    }
+
     /** Normalize only the owner's persisted request, never HTTP fields.
      * One canonical case per direct receipt/enrollment: a different event or
      * amount for that receipt needs explicit resolution of the original case,
@@ -76,7 +83,7 @@ final class PendingRefundDirectRequest
             'case_id'=>$a['case_id'],'enrollment_id'=>$enrollment,'uuid_payment'=>$payment,
             'uuid_factura'=>$invoice,'line_id'=>$line,'duplicate_of'=>$other,
             'eligible_cents'=>$eligible,'requested_cents'=>$requested];
-        return ['origin_key'=>'DIRECT_REFUND:'.$enrollment.':'.$payment,'case_id'=>$a['case_id'],
+        return ['origin_key'=>self::originKey($enrollment,$payment),'case_id'=>$a['case_id'],
             'display'=>$display,'lots'=>$lots,'grants'=>array_values($grants),'evidence'=>$evidence];
     }
 

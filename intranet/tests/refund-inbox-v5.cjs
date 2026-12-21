@@ -6,7 +6,7 @@ const item={enrollment_ids:[1234],manage:true,decide:true,version:1,case_id:'111
  origin:'Baixa',kept_at_origin_cents:2500,age_days:3,requested_cents:10000,authorized_cents:10000,confirmed_cents:0,reserved_cents:10000,state:'AUTHORIZED',
  invoices:[{type:'Original',number:'F-1',cents:10000}],history:[{actor:'Gestió',event:'Alta',date:'2026-12-11'}],
  charges:[{method:'Redsys',owner:'Titular',reference:'TPV-1',cents:10000}]};
-const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'PARTIAL',history:[{action:'PARTIAL',version:2,date:'2026-12-10',actor:'Operador',event:'Parcial'}],confirmed_cents:3500,reserved_cents:6500,dni:'2',course_code:'X'},
+const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'PARTIAL',projection_status:'ACKNOWLEDGED',history:[{action:'PARTIAL',version:2,date:'2026-12-10',actor:'Operador',event:'Parcial',projection_status:'ACKNOWLEDGED'}],confirmed_cents:3500,reserved_cents:6500,dni:'2',course_code:'X'},
  {...item,case_id:'3',reference:'DEV-003',retention_preview_only:process.env.FAC044_FULL_FIXTURE!=='1',state:'DECISION_REQUIRED',decision_lots:[{enrollment:1234,short:'a',cents:6000},{enrollment:1234,short:'b',cents:4000}],authorized_cents:0,dni:'3',course_code:'Y'},
  {...item,case_id:'4',reference:'DEV-004',state:'REVIEW',authorized_cents:4000,reserved_cents:5500,dni:'4',course_code:'Z'},
  {...item,case_id:'5',reference:'DEV-005',dni:'5',course_code:'REG'},
@@ -29,15 +29,29 @@ if (retentionMode) {
     {...base,case_id:'RET-4',reference:'RETENTION-4',state:'COMPLETED',reserved_cents:0,
         resolution:'RETAINED',retained_decision_cents:6500,history:[{action:'retain',actor:'Gestió',event:'Conservat a origen: 65 EUR',date:'2026-12-20'}]});
 }
+const transferMode=process.env.FAC044_TRANSFER_FIXTURE==='1';
+if (transferMode) {
+ const base={...item,case_id:'11111111-1111-4111-8111-111111111111',reference:'TRANSFER-0',
+    origin:'Anul·lació de curs',version:3,state:'REVIEW',confirmed_cents:3500,authorized_cents:3500,
+    reserved_cents:0,projection_status:'ACKNOWLEDGED',resolution:'TRANSFER_PROJECTION_PENDING',
+    transferred_cents:6500,transfer_projection_status:'PENDING',destination_enrollment_id:1235,
+    history:[{action:'transfer_pending',version:3,date:'2026-12-20',actor:'Gestió',event:'Traspàs registrat',transfer_projection_status:'PENDING'}]};
+ const variant=(n,status,patch={})=>({...base,...patch,reference:'TRANSFER-'+n,
+    case_id:'11111111-1111-4111-8111-11111111111'+(n+1),transfer_projection_status:status,
+    history:[{...base.history[0],transfer_projection_status:status}]});
+ cases.splice(0,cases.length,base,variant(1,'PENDING',{manage:false}),variant(2,'REVIEW'),
+    variant(3,'ACKNOWLEDGED'),variant(4,'ACKNOWLEDGED',{resolution:'TRANSFERRED',state:'COMPLETED',version:4}));
+}
 let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doctype html>')[1];
 html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
  .replace(/<script defer.*script>/,'').replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'));
 html=html.replace(/data-invoices="[^"]*"/,'data-invoices="1"').replace(/data-csrf="[^"]*"/,'data-csrf="'+'a'.repeat(64)+'"');
 html=html.replace(/data-intake="[^"]*"/,'data-intake="1"');
 html=html.replace(/data-register="[^"]*"/,'data-register="1"');
-html=html.replace(/data-direct="[^"]*"/,'data-direct="'+(process.env.FAC044_RECOVERY_FIXTURE==='1'?'1':'0')+'"');
+html=html.replace(/data-direct="[^"]*"/,'data-direct="'+(process.env.FAC044_RECOVERY_FIXTURE==='1'||process.env.FAC044_DIRECT_CREATE_FIXTURE==='1'?'1':'0')+'"');
 html=html.replace(/data-recovery="[^"]*"/,'data-recovery="'+(process.env.FAC044_RECOVERY_FIXTURE==='1'?'1':'0')+'"');
-html=html.replace(/data-reconcile="[^"]*"/,'data-reconcile="1"');
+html=html.replace(/data-transfer-recovery="[^"]*"/,'data-transfer-recovery="'+(transferMode?'1':'0')+'"');
+html=html.replace(/data-reconcile="[^"]*"/,'data-reconcile="'+(process.env.FAC044_DIRECT_CREATE_FIXTURE==='1'?'0':'1')+'"');
 const test=async()=>{
  const el=id=>document.getElementById(id);
  function check(ok){if(!ok)throw Error('FAC-044 assertion failed');}
@@ -205,6 +219,7 @@ const test=async()=>{
  document.title='PASS FAC-044';console.error(document.title);
 };
 const directReviewMode=process.env.FAC044_DIRECT_REVIEW_FIXTURE==='1';
+const directCreateMode=process.env.FAC044_DIRECT_CREATE_FIXTURE==='1';
 const closureTest=async()=>{
  const el=id=>document.getElementById(id);
  function check(ok){if(!ok)throw Error('FAC044 closure assertion failed');}
@@ -214,17 +229,60 @@ const closureTest=async()=>{
    const submit=intake.closest('details').querySelector('button');
    intake.value='invalid';intake.oninput();check(submit.disabled);
    intake.value='11111111-1111-4111-8111-111111111111';intake.oninput();check(!submit.disabled);
-   let sent;window.fetch=async(url,options)=>{sent=options;return DIRECT_REVIEW_MODE
+   let sent;const commands=[];
+   window.fetch=async(url,options)=>{
+     sent=options;commands.push(JSON.parse(options.body));
+     if(commands.at(-1).action==='list_direct_requests') return {status:200,json:async()=>({requests:[
+       {request_id:'11111111-1111-4111-8111-111111111111',status:'READY_FOR_REVIEW',preview:{
+         kind:'EXCESS',cents:3500,student:'<b>Alumna</b>',course:'Curs',payment:'22222222-2222-4222-8222-222222222222'}}
+     ]})};
+     return DIRECT_REVIEW_MODE
        ? {status:200,json:async()=>({status:'REVIEW_EXISTING',case_id:'11111111-1111-4111-8111-111111111111'})}
-       : {status:409};};
-   await submit.onclick();check(submit.disabled&&intake.disabled);
-   check(sent.body===JSON.stringify({action:'create_direct_request',request_id:intake.value}));
+       : commands.at(-1).action==='preview_direct_request'
+         ? {status:200,json:async()=>({status:'READY_FOR_REVIEW',preview:{kind:'EXCESS',cents:3500,
+             student:'<b>Alumna</b>',course:'Curs',payment:'22222222-2222-4222-8222-222222222222'},review_token:'c'.repeat(64)})}
+         : DIRECT_CREATE_MODE
+           ? {status:200,json:async()=>({status:'INCORPORATED',case_id:'11111111-1111-4111-8111-111111111111'})}
+           : {status:409};
+   };
+   // Discovery returns only independently verified request selectors.
+   // Selecting a result goes through the normal live preview (never create).
+   const queue=intake.closest('details').querySelector('[data-intake-list]');
+   await queue.onclick();
+   check(sent.body===JSON.stringify({action:'list_direct_requests',after:''}));
+   const items=intake.closest('details').querySelector('[data-intake-requests]');
+   check(items.children.length===1&&items.textContent.includes('<b>Alumna</b>')&&!items.querySelector('b'));
+   check(intake.closest('details').querySelector('[data-intake-more]').hidden);
+   commands.length=0;
+   items.querySelector('button').click();
+   await new Promise(resolve=>setTimeout(resolve,0));
+   check(sent.body===JSON.stringify({action:'preview_direct_request',request_id:intake.value}));
    check(sent.headers['X-CSRF-Token']==='a'.repeat(64));
    if(DIRECT_REVIEW_MODE){
+     check(submit.disabled&&intake.disabled&&commands.length===1);
      const link=intake.closest('details').querySelector('a');
      check(link&&link.getAttribute('href')==='/gestio/devolucions/#cas/11111111-1111-4111-8111-111111111111');
      check(intake.closest('details').textContent.includes('ja té expedient'));
-   }else check(intake.closest('details').textContent.includes('ja existeix un expedient'));
+   }else{
+     check(!submit.disabled&&!intake.disabled&&submit.textContent==='Incorporar a devolucions');
+     check(intake.closest('details').textContent.includes('<b>Alumna</b>')&&!intake.closest('details').querySelector('b'));
+     check(intake.closest('details').textContent.includes('35,00'));
+     // Editing the ID after review invalidates it, including returning to
+     // the original ID. No implicit create on a different request.
+     intake.value='33333333-3333-4333-8333-333333333333';intake.oninput();
+     check(submit.textContent==='Revisar petició');
+     await submit.onclick();
+     check(commands.at(-1).action==='preview_direct_request');
+     await submit.onclick();
+     check(commands.at(-1).action==='create_direct_request'&&commands.length===3);
+     check(sent.body===JSON.stringify({action:'create_direct_request',request_id:intake.value,review_token:'c'.repeat(64)}));
+     check(submit.disabled&&intake.disabled);
+     if(DIRECT_CREATE_MODE){
+       check(el('inbox').dataset.reconcile==='0');
+       check(intake.closest('details').textContent.includes('Petició incorporada'));
+       check(intake.closest('details').querySelector('a').getAttribute('href')==='/gestio/devolucions/#cas/11111111-1111-4111-8111-111111111111');
+     }else check(intake.closest('details').textContent.includes('ja existeix un expedient'));
+   }
  }
  check(el('rows').children.length===3);
  check(el('cards').children[0].textContent.includes('0,00'));
@@ -235,7 +293,7 @@ const closureTest=async()=>{
    check(el('inside').textContent.includes('No hi ha cap import pendent de retornar'));
    check(!el('value')&&!el('reviewReturn')&&!document.querySelector('[data-command]'));
    check(el('inside').textContent.includes(i===1?'Projecció WEB pendent de confirmació':'Projecció WEB pendent de revisió'));
-   el('tabs').children[2].click();check(document.querySelector('[data-proof]'));
+   el('tabs').children[2].click();check(Boolean(document.querySelector('[data-proof]'))===(el('inbox').dataset.reconcile==='1'));
    const recovery=document.querySelector('[data-recover]');
    check(Boolean(recovery)===(i!==0 && document.getElementById('inbox').dataset.recovery==='1'));
    if (recovery && i===1) {
@@ -329,4 +387,27 @@ const retentionTest=async()=>{
  check(sent.length===1);
  document.title='PASS FAC044 protected retention';
 };
-console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>const DIRECT_REVIEW_MODE='+JSON.stringify(directReviewMode)+';('+(retentionMode?retentionTest:gapMode?gapTest:closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));
+const transferTest=async()=>{
+ const el=id=>document.getElementById(id);
+ function check(ok){if(!ok)throw Error('FAC044 transfer DOM assertion failed');}
+ const open=n=>{el('q').value='TRANSFER-'+n;el('q').oninput();check(el('rows').children.length===1);el('rows').querySelector('button').click();};
+ const close=async()=>{el('modal').close();await new Promise(r=>setTimeout(r,80));};
+ let sent;
+ window.fetch=async (url,options)=>{sent=options;return {status:503};};
+ open(0);
+ check(el('inside').textContent.includes('Traspàs registrat sense nou retorn')&&!el('value')&&!el('reviewReturn'));
+ check(!document.querySelector('[data-command="confirm_transfer"]'));
+ el('tabs').children[2].click();
+ const recover=document.querySelector('[data-transfer="1"]');check(recover&&!recover.disabled);
+ await recover.onclick();
+ check(sent.body===JSON.stringify({action:'recover_transfer_projection',case_id:'11111111-1111-4111-8111-111111111111',version:3}));
+ check(sent.headers['X-CSRF-Token']==='a'.repeat(64)&&recover.disabled&&recover.textContent.includes('aquest traspàs'));
+ await close();
+ for(const n of [1,2]){open(n);el('tabs').children[2].click();check(!document.querySelector('[data-transfer="1"]'));await close();}
+ open(3);check(document.querySelector('[data-command="confirm_transfer"]'));
+ el('tabs').children[2].click();check(!document.querySelector('[data-transfer="1"]'));await close();
+ el('menu').querySelector('[data-page="4"]').click();open(4);
+ check(el('inside').textContent.includes('Traspàs conciliat')&&!document.querySelector('[data-command="confirm_transfer"]'));
+ document.title='PASS FAC044 reserved transfer recovery DOM';
+};
+console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>const DIRECT_REVIEW_MODE='+JSON.stringify(directReviewMode)+';const DIRECT_CREATE_MODE='+JSON.stringify(directCreateMode)+';('+(transferMode?transferTest:retentionMode?retentionTest:gapMode?gapTest:closureMode?closureTest:test)+')().catch(e=>console.error(e.message,e.stack))</script></body>'));

@@ -47,8 +47,11 @@ try {
     $retention=$write && getenv('INTRA_PENDING_REFUNDS_RETENTION_DEV')==='1';
     $reconcile=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
         && getenv('SIF_REFUND_REGISTRATION_UI_ENABLED')==='1';
-    $direct=$reconcile && getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1';
+    // Creating a pending case is not registering an effective UC028 return.
+    $direct=$write && getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1';
     $recover=$reconcile && getenv('INTRA_PENDING_REFUNDS_RECOVERY_DEV')==='1';
+    $transferRecovery=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
+        && getenv('INTRA_PENDING_REFUNDS_RECOVERY_DEV')==='1';
     $register=$reconcile && getenv('INTRA_PENDING_REFUNDS_REGISTER_DEV')==='1';
     $intake=$write && RefundRegistrationClient::canImportEvidence($actor);
     $csrf='';
@@ -140,29 +143,78 @@ try {
             http_response_code(204);
             exit;
         }
-        if (($cmd['action']??null)==='create_direct_request') {
-            if (!$direct || count($cmd)!==2 || !is_string($cmd['request_id']??null)
-                || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['request_id']))
+        if (in_array($cmd['action']??null,['preview_direct_request','create_direct_request'],true)
+            || ($cmd['action']??null)==='list_direct_requests') {
+            if (!$direct) throw new RuntimeException('Unavailable',403);
+            $uuid=static fn(mixed $v):bool=>is_string($v) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$v)===1;
+            $previewFields=static function(mixed $preview)use($uuid):array {
+                if (!is_array($preview) || !in_array($preview['kind']??null,['EXCESS','DUPLICATE'],true)
+                    || !is_int($preview['cents']??null) || $preview['cents']<1 || $preview['cents']>999999999999
+                    || !is_string($preview['student']??null) || mb_strlen($preview['student'])>1000
+                    || !is_string($preview['course']??null) || mb_strlen($preview['course'])>1000
+                    || !$uuid($preview['payment']??null)) throw new RuntimeException('Invalid intake preview',503);
+                return array_intersect_key($preview,array_flip(['kind','cents','student','course','payment']));
+            };
+            if ($cmd['action']==='list_direct_requests') {
+                if (count($cmd)!==2 || !is_string($cmd['after']??null)
+                    || ($cmd['after']!=='' && !$uuid($cmd['after']))) throw new RuntimeException('Unavailable',403);
+                $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
+                $rows=$result['requests']??null;
+                if (!is_array($rows) || !array_is_list($rows) || count($rows)>20) throw new RuntimeException('Invalid intake queue',503);
+                $out=[];$after=$cmd['after'];
+                foreach ($rows as $row) {
+                    if (!is_array($row) || !$uuid($row['request_id']??null)
+                        || strcmp($row['request_id'],$after)<=0) throw new RuntimeException('Invalid intake cursor',503);
+                    $after=$row['request_id'];
+                    $entry=['request_id'=>$after,'status'=>$row['status']??null];
+                    if ($entry['status']==='READY_FOR_REVIEW') $entry['preview']=$previewFields($row['preview']??null);
+                    elseif ($entry['status']==='REVIEW_EXISTING' && $uuid($row['case_id']??null)) $entry['case_id']=$row['case_id'];
+                    else throw new RuntimeException('Invalid intake queue item',503);
+                    $out[]=$entry;
+                }
+                $response=['requests'=>$out];
+                if (isset($result['next_cursor'])) {
+                    if (count($out)!==20 || $result['next_cursor']!==$after) throw new RuntimeException('Invalid intake continuation',503);
+                    $response['next_cursor']=$after;
+                }
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode($response,JSON_THROW_ON_ERROR);
+                exit;
+            }
+            $create=$cmd['action']==='create_direct_request';
+            if (count($cmd)!==($create?3:2) || !$uuid($cmd['request_id']??null)
+                || ($create && (!is_string($cmd['review_token']??null)
+                    || preg_match('/^[a-f0-9]{64}$/D',$cmd['review_token'])!==1)))
                 throw new RuntimeException('Unavailable',403);
-            $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),
-                ['action'=>'create_direct_request','request_id'=>$cmd['request_id'],'name'=>$name]);
+            $command=['action'=>$cmd['action'],'request_id'=>$cmd['request_id'],'name'=>$name];
+            if ($create) $command['review_token']=$cmd['review_token'];
+            $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$command);
+            if (!$create && ($result['status']??null)==='READY_FOR_REVIEW') {
+                $preview=$previewFields($result['preview']??null);
+                $reviewToken=$result['review_token']??null;
+                if (!is_string($reviewToken) || preg_match('/^[a-f0-9]{64}$/D',$reviewToken)!==1)
+                    throw new RuntimeException('Invalid intake review',503);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['status'=>'READY_FOR_REVIEW','preview'=>$preview,'review_token'=>$reviewToken],JSON_THROW_ON_ERROR);
+                exit;
+            }
             if (!in_array($result['status']??null,['REVIEW_EXISTING','INCORPORATED'],true)
-                || !is_string($result['case_id']??null)
-                || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$result['case_id']))
+                || (!$create && $result['status']!=='REVIEW_EXISTING') || !$uuid($result['case_id']??null))
                 throw new RuntimeException('Invalid intake result',503);
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['status'=>$result['status'],'case_id'=>$result['case_id']],JSON_THROW_ON_ERROR);
             exit;
         }
-        if (in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)) {
-            if (!$recover || count($cmd)!==3 || !is_string($cmd['case_id']??null)
+        if (in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration','recover_transfer_projection'],true)) {
+            $transfer=$cmd['action']==='recover_transfer_projection';
+            if (!($transfer?$transferRecovery:$recover) || count($cmd)!==3 || !is_string($cmd['case_id']??null)
                 || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['case_id'])
                 || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295) {
                 throw new RuntimeException('Unavailable',403);
             }
             $gap=$cmd['action']==='recover_unlinked_registration';
             if ($gap) $cmd['name']=$name;
-            $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
+            $result=PendingRefundInbox::dispatch($actor,$transfer?['FAC044_READ','FAC044_WRITE']:array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
             if ($gap && ($result['status']??null)==='NO_UNLINKED_REGISTRATION') {
                 header('Content-Type: application/json; charset=utf-8');
                 echo json_encode(['status'=>'NO_UNLINKED_REGISTRATION'],JSON_THROW_ON_ERROR);
@@ -197,7 +249,7 @@ try {
             http_response_code(204);
             exit;
         }
-        if (!is_array($cmd) || !in_array($cmd['action']??null,['start','incident','resolve','authorize','authorize_partial','retain','split','note','change_pending'],true)
+        if (!is_array($cmd) || !in_array($cmd['action']??null,['start','incident','resolve','authorize','authorize_partial','retain','split','note','change_pending','confirm_transfer'],true)
             || !is_int($cmd['version']??null) || !is_string($cmd['case_id']??null) || !is_string($cmd['reason']??null)) {
             throw new RuntimeException('Invalid command',409);
         }
@@ -238,7 +290,7 @@ try {
 <main><header><div><small>PrisMa　 /　 Intranet DEV　 /　 Gestió</small><h1>Gestió de devolucions</h1></div>
 <a href="/">Tornar a la intranet</a></header>
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.</p>
-<div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-direct="<?= (int)$direct ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
+<div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-direct="<?= (int)$direct ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="cards" id="cards"></div>
 <div class="layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>

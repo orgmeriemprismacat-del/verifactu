@@ -13,9 +13,10 @@ final class PendingRefundIncidentNotice
     public const INTERNAL = 'REFUND_INCIDENT_INTRA';
     public const CASE_INTERNAL = 'REFUND_CASE_INTRA';
     public const RESOLUTION_INTERNAL = 'REFUND_RESOLUTION_INTRA';
+    public const TRANSFER_INTERNAL = 'REFUND_TRANSFER_INTRA';
     public const VERSION = 'FAC044-v1';
 
-    public static function source(\PDO $db, array $row, bool $internal): array
+    public static function source(\PDO $db, array $row, bool $internal, bool $deferPending=false): ?array
     {
         $p=json_decode($row['PAYLOAD_JSON'],true,8,JSON_THROW_ON_ERROR);
         $id=$p['case_id']??null;
@@ -24,22 +25,24 @@ final class PendingRefundIncidentNotice
         $paid=$row['TEMPLATE_CODE']===($internal?self::MANAGEMENT_INTERNAL:self::MANAGEMENT);
         $initial=$internal && $row['TEMPLATE_CODE']===self::CASE_INTERNAL;
         $resolution=$internal && $row['TEMPLATE_CODE']===self::RESOLUTION_INTERNAL;
+        $transfer=$internal && $row['TEMPLATE_CODE']===self::TRANSFER_INTERNAL;
         $targets=$paid?PendingRefundCases::MANAGEMENT_TARGETS:PendingRefundCases::INCIDENT_TARGETS;
         if (!is_array($p) || count($p)!==3 || !is_string($id) || !is_int($version) || ($initial?$version!==1:$version<2)
             || !is_string($target) || !isset($targets[$target])
             || ($target==='intranet')!==$internal
-            || (!$paid && !$initial && !$resolution && $row['TEMPLATE_CODE']!==($internal?self::INTERNAL:self::TEMPLATE))
+            || (!$paid && !$initial && !$resolution && !$transfer && $row['TEMPLATE_CODE']!==($internal?self::INTERNAL:self::TEMPLATE))
             || $row['TEMPLATE_VERSION']!==self::VERSION || $row['RECIPIENT_TYPE']!=='REFUND_OPERATOR'
             || $row['CORRELATION_ID']!==$id || isset($row['UUID_PAYMENT']) || isset($row['UUID_FACTURA'])
             || !hash_equals(hash('sha256',"FAC044|$id|$version|$target"),$row['IDEMPOTENCY_KEY'])
             || !hash_equals(hash('sha256',$targets[$target]),$row['RECIPIENT_HASH'])) {
             throw new \DomainException('Invalid incident envelope');
         }
-        $event=($initial || $resolution)?RefundRegistrationSql::one($db,
+        $event=($initial || $resolution || $transfer)?RefundRegistrationSql::one($db,
             "SELECT e.case_id,e.version,e.created_at,e.action_name
              FROM pending_refund_event e JOIN pending_refund_case c ON e.case_id=c.case_id
              WHERE e.case_id=? AND e.version=? AND ".($initial
-                ?"e.action_name IN ('decision','authorized','fiscal_review')":"e.action_name='resolve'"),[$id,$version])
+                ?"e.action_name IN ('decision','authorized','fiscal_review')":($transfer
+                    ?"e.action_name IN ('transfer_pending','transfer_confirmed')":"e.action_name='resolve'")),[$id,$version])
             :($paid?RefundRegistrationSql::one($db,
             "SELECT e.case_id,e.version,e.created_at,e.actor_name,e.reason,e.action_name,c.display_json,s.cents
              FROM pending_refund_event e JOIN pending_refund_case c ON e.case_id=c.case_id
@@ -55,6 +58,14 @@ final class PendingRefundIncidentNotice
                AND EXISTS (SELECT 1 FROM pending_refund_access a WHERE a.case_id=e.case_id
                    AND a.actor_id=e.actor_id AND a.can_manage=1)",[$id,$version]));
         if (!$event) throw new \DomainException('Incident no longer current');
+        if ($paid && $internal) {
+            // Keep the original outbox UUID and exact idempotency key. The
+            // registered-return email remains separate; the internal notice
+            // is delivered only when the original WEB projection is confirmed.
+            $projection=(new PendingRefundCases($db))->settlementNoticeStatus($id,$version,$event['action_name']);
+            if ($projection==='PENDING' && $deferPending) return null;
+            if ($projection!=='ACKNOWLEDGED') throw new \DomainException('Refund projection not acknowledged');
+        }
         return [$event,$target];
     }
 

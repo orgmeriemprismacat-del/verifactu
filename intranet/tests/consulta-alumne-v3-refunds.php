@@ -58,4 +58,35 @@ foreach ([['confirmed_cents'=>1001],['authorized_cents'=>'10'],['enrollment_ids'
         throw new RuntimeException('Malformed case accepted');
     } catch (UnexpectedValueException) {}
 }
+// Original 100 EUR, 35 actually returned and acknowledged, 65 transferred.
+// ACK is a prerequisite for terminal closure, not itself the close action.
+$transfer=['state'=>'REVIEW','requested_cents'=>10000,'authorized_cents'=>3500,'confirmed_cents'=>3500,
+    'reserved_cents'=>0,'projection_status'=>'ACKNOWLEDGED','transfer_projection_status'=>'PENDING',
+    'transfer_resolution'=>'TRANSFER_PROJECTION_PENDING','transferred_cents'=>6500]+$case;
+$show=static fn(array $r):array=>IntranetEnrollmentRefundSummary::project([$r],[42=>true],'TEST')[0];
+$r=$show($transfer);
+if (!$r['open'] || $r['confirmed']!==3500 || $r['transferred']!==6500 || $r['pending_return']!==0
+    || $r['pending_decision']!==null || !str_contains($r['label'],'65,00 € registrat'))
+    throw new RuntimeException('Pending transfer wrongly shown as bank refund');
+$ack=array_replace($transfer,['transfer_projection_status'=>'ACKNOWLEDGED']);
+if (!$show($ack)['open'] || !str_contains($show($ack)['label'],'Pendent de tancar'))
+    throw new RuntimeException('Transfer ACK closed case prematurely');
+$complete=array_replace($ack,['state'=>'COMPLETED','transfer_resolution'=>'TRANSFERRED']);
+if ($show($complete)['open'] || $show($complete)['confirmed']!==3500
+    || !str_contains($show($complete)['label'],'Retorn parcial conciliat'))
+    throw new RuntimeException('Closed 35 + 65 mislabelled');
+$zero=array_replace($complete,['state'=>'CANCELLED','requested_cents'=>6500,'confirmed_cents'=>0,
+    'authorized_cents'=>0,'projection_status'=>null]);
+if ($show($zero)['open'] || $show($zero)['confirmed']!==0 || !str_contains($show($zero)['label'],'Tancat sense retorn'))
+    throw new RuntimeException('No-bank-return disposition mislabelled');
+foreach ([
+    ['transfer_projection_status'=>'REVIEW'], ['transfer_projection_status'=>'PENDING'],
+    ['projection_status'=>'REVIEW'], ['transferred_cents'=>10000], ['reserved_cents'=>6500],
+    ['transfer_resolution'=>null], ['enrollment_ids'=>[42,50]], ['state'=>'CANCELLED'],
+] as $patch) {
+    if (!$show(array_replace($complete,$patch))['open'])
+        throw new RuntimeException('Invalid or non-ACK transfer shown as closed');
+}
+if ($show(array_replace($complete,['transferred_cents'=>10000]))['transferred']!==null)
+    throw new RuntimeException('Invalid transferred amount shown');
 echo "V3 refund projection OK\n";

@@ -60,7 +60,24 @@ const command=name=>buttons().find(b=>b.dataset.command===name);
  reset();context.run({...pending,decide:false});assert.equal(command('change_pending'),undefined);
  reset();context.run({...item,origin:'Baixa'});assert.equal(command('change_pending'),undefined);
  reset();context.run({...item,confirmed_cents:3500,projection_status:'ACKNOWLEDGED'});
+ assert.ok(command('change_pending'));
+ reset();context.run({...item,confirmed_cents:3500,projection_status:'PENDING'});
  assert.equal(command('change_pending'),undefined);
+ const transferred={...item,version:8,state:'REVIEW',g:1,resolution:'TRANSFER_PROJECTION_PENDING',
+    transferred_cents:6500,reserved_cents:0,decide:false,transfer_projection_status:'PENDING'};
+ reset();context.run(transferred);assert.equal(buttons().length,0);
+ reset();context.run({...transferred,transfer_projection_status:'ACKNOWLEDGED',manage:false});
+ assert.equal(buttons().length,0);
+ reset();context.run({...transferred,transfer_projection_status:'ACKNOWLEDGED'});
+ assert.deepEqual(buttons().map(b=>b.dataset.command),['confirm_transfer']);
+ command('confirm_transfer').onclick();
+ await nodes.submitCase.onclick();assert.equal(requests.length,0);
+ nodes.reason.value='Traspàs conciliat';
+ await nodes.submitCase.onclick();
+ assert.deepEqual(JSON.parse(requests[0].params.body),{
+    case_id:item.case_id,version:8,action:'confirm_transfer',selected:[],reason:'Traspàs conciliat'});
+ reset();context.run({...transferred,resolution:'TRANSFERRED',transfer_projection_status:'ACKNOWLEDGED',g:5});
+ assert.equal(buttons().length,0);
  const retention={...item,origin:'Baixa',version:7,enrollment_ids:[12],requested_cents:10000,
      confirmed_cents:3500,authorized_cents:3500,reserved_cents:6500,projection_status:'ACKNOWLEDGED',
      retention_preview_only:false};

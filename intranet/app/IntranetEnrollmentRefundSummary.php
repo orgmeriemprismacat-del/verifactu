@@ -90,6 +90,41 @@ final class IntranetEnrollmentRefundSummary
             if ($state==='AUTHORIZED' && $authorized>0 && $authorized<$requested) {
                 $label='Retorn parcial autoritzat';
             }
+            // FAC044 full-residual disposition for course cancellation:
+            // a registered internal transfer is never another bank return.
+            // Keep the case operationally open until both causal ACKs and
+            // the actual terminal state are verified. Unknown/old summaries
+            // with transfer fields fail closed instead of showing closure.
+            $transfer=array_key_exists('transfer_resolution',$case)
+                || array_key_exists('transfer_projection_status',$case);
+            $transferred=null;
+            if ($transfer) {
+                $resolution=$case['transfer_resolution']??null;
+                $status=$case['transfer_projection_status']??null;
+                $n=$case['transferred_cents']??null;
+                $terminal=$confirmed>0?'COMPLETED':'CANCELLED';
+                $valid=$individual && $reserved===0 && $authorized===$confirmed
+                    && is_int($n) && $n>0 && $n===$requested-$confirmed
+                    && in_array($status,['PENDING','ACKNOWLEDGED'],true)
+                    && (($resolution==='TRANSFER_PROJECTION_PENDING' && $state==='REVIEW')
+                        || ($resolution==='TRANSFERRED' && $state===$terminal));
+                $awaitingAck=true;
+                $label='Traspàs pendent de revisió';
+                if ($valid) {
+                    $transferred=$n;
+                    $amount=number_format($n/100,2,',','.') . ' €';
+                    if ($confirmed>0 && $projection!=='ACKNOWLEDGED') {
+                        $label='Traspàs registrat · Retorn anterior pendent de conciliació';
+                    } elseif ($status==='PENDING') {
+                        $label='Traspàs de '.$amount.' registrat · Projecció WEB pendent';
+                    } elseif ($resolution==='TRANSFER_PROJECTION_PENDING') {
+                        $label='Traspàs de '.$amount.' conciliat · Pendent de tancar';
+                    } else {
+                        $label='Traspàs de '.$amount.' conciliat'.($confirmed>0?' · Retorn parcial conciliat':' · Tancat sense retorn');
+                        $awaitingAck=false;
+                    }
+                }
+            }
             $pendingDecision=match($state) {
                 'REQUESTED'=>$requested,
                 'DECISION_REQUIRED'=>$reserved,
@@ -100,7 +135,7 @@ final class IntranetEnrollmentRefundSummary
                 if (!is_int($id) || $id <= 0) throw new UnexpectedValueException();
                 if (!isset($ids[$id])) continue;
                 $uuid = $case['case_id'] ?? null;
-                $items[] = [
+                $item = [
                     'case_id' => is_string($uuid) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $uuid) ? $uuid : null,
                     'id' => $id, 'reference' => $case['reference'], 'label' => $label,
                     'open' => $awaitingAck || !in_array($state, ['COMPLETED','CANCELLED'], true),
@@ -112,6 +147,8 @@ final class IntranetEnrollmentRefundSummary
                     'authorized' => $individual ? $authorized : null,
                     'confirmed' => $individual ? $confirmed : null,
                 ];
+                if ($transfer) $item['transferred']=$transferred;
+                $items[]=$item;
             }
         }
         return $items;

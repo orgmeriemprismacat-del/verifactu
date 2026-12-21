@@ -88,7 +88,7 @@ final class PendingRefundRuntimeOwner
      * registration, payment or operator accepted from the browser. */
     public static function recoveryCommand(array $cmd): array
     {
-        if (count($cmd)!==3 || !in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)
+        if (count($cmd)!==3 || !in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration','recover_transfer_projection'],true)
             || !is_string($cmd['case_id']??null)
             || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['case_id'])!==1
             || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295) {
@@ -209,23 +209,91 @@ final class PendingRefundRuntimeOwner
         }
     }
 
+    /** Operational queue of independently published claims. The scan does
+     * not create a case or hold funds. Only IDs that have passed the exact
+     * same signed intake and original-case ACL are returned to this editor.
+     * An already incorporated receipt is shown as a review of its original
+     * case; invalid/withdrawn/foreign entries never disclose their ID. */
+    public static function listDirectRequests(PDO $sif,array $identity,string $after=''):array
+    {
+        self::assertRouteGrant($identity);
+        self::strict($sif);
+        $ids=PendingRefundApprovedIntake::publishedIds(dirname(__DIR__,2).'/private/fac044-intake',$after);
+        return self::directRequestPage($ids,static fn(string $id):array=>self::previewDirectRequest($sif,$identity,$id));
+    }
+
+    /** Shared page builder; the verifier must perform the live intake/ACL
+     * re-read. The continuation is only the last VISIBLE request, never a
+     * filename that failed ACL. No cursor may authorize a mutation. */
+    public static function directRequestPage(array $ids,\Closure $verify):array
+    {
+        $requests=[];$more=false;
+        foreach ($ids as $id) {
+            try {
+                $result=$verify($id);
+            } catch (\DomainException|\JsonException) {
+                continue;
+            }
+            if (($result['status']??null)==='REVIEW_EXISTING') {
+                $row=['request_id'=>$id,'status'=>'REVIEW_EXISTING','case_id'=>$result['case_id']];
+            } elseif (($result['status']??null)==='READY_FOR_REVIEW') {
+                $row=['request_id'=>$id,'status'=>'READY_FOR_REVIEW','preview'=>$result['preview']];
+            } else {
+                throw new \RuntimeException('FAC044 queue verification incomplete');
+            }
+            if (count($requests)===20) {$more=true;break;}
+            $requests[]=$row;
+        }
+        $out=['ok'=>true,'requests'=>$requests];
+        if ($more) $out['next_cursor']=$requests[count($requests)-1]['request_id'];
+        return $out;
+    }
+
     /** Existing-case review can proceed without a WEB writer/fence because
      * it has no financial effect. Keep the approved source lease and the
      * FLOW/ACL locks through lookup. New reservations still need the owner. */
     public static function reviewDirectRequest(PDO $sif,array $identity,string $id):?array
     {
+        return self::inspectDirectRequest($sif,$identity,$id,false);
+    }
+
+    /** Preview the independently attested facts for the current authorized
+     * operator, or the original already-visible case. Not a monetary approval. */
+    public static function previewDirectRequest(PDO $sif,array $identity,string $id):array
+    {
+        return self::inspectDirectRequest($sif,$identity,$id,true)
+            ?? throw new \LogicException('FAC044 preview unavailable');
+    }
+
+    private static function inspectDirectRequest(PDO $sif,array $identity,string $id,bool $preview):?array
+    {
         $identity=self::economicIdentity($identity);
         self::strict($sif);
         return PendingRefundApprovedIntake::withCurrent($id,$identity['actor_id'],
-            static function(PendingRefundApprovedIntake $intake,\Closure $checkpoint)use($sif,$identity):?array {
+            static function(PendingRefundApprovedIntake $intake,\Closure $checkpoint)use($sif,$identity,$preview):?array {
                 if (!$sif->beginTransaction() || !$sif->inTransaction())
                     throw new \RuntimeException('FAC044 review transaction unavailable');
                 try {
                     CourseReceiptOwnershipJournal::assertEvidenceSifConnection($sif);
-                    $case=(new PendingRefundCases($sif))->existingDirectReceiptCase($intake->request(),$identity['actor_id']);
+                    $request=$intake->request();
+                    $case=(new PendingRefundCases($sif))->existingDirectReceiptCase($request,$identity['actor_id']);
+                    if ($case!==null) {
+                        $result=['ok'=>true,'status'=>'REVIEW_EXISTING','case_id'=>$case];
+                    } elseif ($preview) {
+                        $display=$request['display'];
+                        foreach (['student','course'] as $field) {
+                            if (!is_string($display[$field]??null) || trim($display[$field])===''
+                                || mb_strlen($display[$field])>1000) throw new \DomainException('FAC044 preview incomplete');
+                        }
+                        $result=['ok'=>true,'status'=>'READY_FOR_REVIEW','preview'=>[
+                            'kind'=>$request['kind'],'cents'=>$request['requested_cents'],
+                            'student'=>$display['student'],'course'=>$display['course'],
+                            'payment'=>$request['uuid_payment']],
+                            'review_token'=>$intake->reviewToken($identity['actor_id'])];
+                    } else $result=null;
                     $checkpoint();
                     CourseReceiptOwnershipJournal::assertEvidenceSifConnection($sif);
-                    return $case===null?null:['ok'=>true,'status'=>'REVIEW_EXISTING','case_id'=>$case];
+                    return $result;
                 } finally {
                     if (!$sif->inTransaction() || !$sif->rollBack() || $sif->inTransaction())
                         throw new \RuntimeException('FAC044 review cleanup uncertain');
@@ -235,13 +303,16 @@ final class PendingRefundRuntimeOwner
 
     /** Incorporate an already-approved direct request. The browser only
      * supplies its opaque ID. No new economic approval or money movement. */
-    public function directRequest(PDO $sif,array $identity,string $name,string $id):array
+    public function directRequest(PDO $sif,array $identity,string $name,string $id,string $reviewToken):array
     {
         $identity=self::economicIdentity($identity);
         $actor=$identity['actor_id']??'';
         self::strict($sif);
         return PendingRefundApprovedIntake::withCurrent($id,$actor,function(PendingRefundApprovedIntake $intake,
-            \Closure $checkpoint) use($sif,$actor,$name):array {
+            \Closure $checkpoint) use($sif,$actor,$name,$reviewToken):array {
+            // Revalidate the exact preview under the same publisher lease
+            // before a new reservation. Renewed evidence requires review.
+            $intake->assertReviewed($actor,$reviewToken);
             $a=$intake->request();
             $web=$this->fence->openWeb(false);
             self::strict($web);
@@ -253,7 +324,17 @@ final class PendingRefundRuntimeOwner
                     throw new \RuntimeException('FAC044 intake transaction unavailable');
                 }
                 CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
-                $caseId=(new PendingRefundCases($sif))->reserveApprovedDirectRequest($web,$a['enrollment_id'],$a['uuid_payment'],
+                $cases=new PendingRefundCases($sif);
+                // Between the preliminary review and this transaction,
+                // another authorized editor may have created the case. Recheck
+                // under FLOW here and hold it through reservation/commit.
+                $prior=$cases->existingDirectReceiptCase($a,$actor);
+                $checkpoint();
+                if ($prior!==null) {
+                    PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
+                    return ['ok'=>true,'status'=>'REVIEW_EXISTING','case_id'=>$prior];
+                }
+                $caseId=$cases->reserveApprovedDirectRequest($web,$a['enrollment_id'],$a['uuid_payment'],
                     $actor,$name,function(PDO $s, PDO $w,int $enrollment,string $payment,string $operator)
                         use($intake,$checkpoint,&$scope,&$attempted,$sif,$web):array {
                         if ($s!==$sif || $w!==$web || $operator!==$intake->request()['actor_id']
@@ -266,7 +347,7 @@ final class PendingRefundRuntimeOwner
                         $scope=[$enrollment=>['idpag'=>$row['idpag'],'before_cents'=>$row['payment_cents']]];
                         if (!$this->acquire($s,$w,$scope,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
                         return $intake->request();
-                    },$intake->protection(...),$intake->receipt(...));
+                    },$intake->protection(...),$intake->receipt(...),$intake);
                 $checkpoint();
                 PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
                 if ($scope===null || !$sif->inTransaction() || !$web->inTransaction()
@@ -519,6 +600,30 @@ final class PendingRefundRuntimeOwner
         }
         $this->recover($sif,$config,$identity,$caseId,null,$operation,$session[1]);
         return $result;
+    }
+
+    /** Recover the original reserved-transfer journal, independently of UC028.
+     * The same provisioned all-channel owner and fresh sessions are mandatory. */
+    public function recoverTransfer(PDO $original,array $identity,array $cmd):array
+    {
+        self::assertRouteGrant($identity);
+        if (($cmd['action']??null)!=='recover_transfer_projection'
+            || getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1') throw new \DomainException('Transfer recovery unavailable');
+        [$caseId,$version]=self::recoveryCommand($cmd);
+        [$sif,$web]=$this->openPair($original);
+        $attempted=false;$scope=null;
+        try {
+            $result=PendingRefundCases::recoverReservedTransfer($sif,$web,$caseId,$version,$identity,$this->base,
+                function(PDO $s,PDO $w,array $manifest)use(&$attempted,&$scope):bool {
+                    $scope=$manifest;
+                    return $this->acquire($s,$w,$manifest,$attempted);
+                });
+            if ($attempted && ($scope===null || !$this->fence->held($sif,$web,$scope)))
+                throw new \RuntimeException('FAC044 transfer recovery lease lost after ACK');
+            return ['ok'=>true]+$result;
+        } finally {
+            $this->finish($sif,$web,$attempted);
+        }
     }
 
     /** Postcommit handoff, or manual recovery for the exact historical event.

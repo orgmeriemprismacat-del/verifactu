@@ -50,9 +50,10 @@ try {
         exit;
     }
     $registration=in_array($cmd['action']??null,['preview_registration','confirm_registration'],true);
-    $recover=in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true);
+    $transferRecovery=($cmd['action']??null)==='recover_transfer_projection';
+    $recover=in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)||$transferRecovery;
     $link=($cmd['action']??null)==='link_receipt';
-    $direct=($cmd['action']??null)==='create_direct_request';
+    $direct=in_array($cmd['action']??null,['preview_direct_request','create_direct_request','list_direct_requests'],true);
     $protectedRetention=($cmd['action']??null)==='retain_protected';
     $owner=null;
     if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && ($db->beginTransaction()!==true || !$db->inTransaction())) {
@@ -64,7 +65,39 @@ try {
         $owner=PendingRefundRuntimeOwner::load($base);
         if ($owner===null) throw new DomainException();
         $result=$owner->retainProtected($db,$identity,$cmd);
-    } elseif ($receipt || $registration || $recover || $direct) {
+    } elseif ($direct) {
+        // FAC044 accreditation is an intake, not an actual UC028 operation.
+        // The signed current Apartats i rols grant and exact economic case
+        // concession are authoritative. No extra UC028 role list or flag.
+        if (getenv('SIF_PENDING_REFUNDS_DIRECT_INTAKE_DEV')!=='1') throw new DomainException();
+        if ($cmd['action']==='list_direct_requests') {
+            if (count($cmd)!==2 || !is_string($cmd['after']??null)
+                || ($cmd['after']!=='' && !\Prisma\Sif\Service\CourseReceiptOwnershipJournal::uuid($cmd['after'])))
+                throw new DomainException();
+            $result=PendingRefundRuntimeOwner::listDirectRequests($db,$identity,$cmd['after']);
+        } else {
+            $create=$cmd['action']==='create_direct_request';
+            if (count($cmd)!==($create?4:3) || !is_string($cmd['request_id']??null) || !is_string($cmd['name']??null)
+                || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200
+                || ($create && !\Prisma\Sif\Service\CourseReceiptOwnershipJournal::sha($cmd['review_token']??null)))
+                throw new DomainException();
+            if (!$create) {
+                $result=PendingRefundRuntimeOwner::previewDirectRequest($db,$identity,$cmd['request_id']);
+            } else {
+                $result=PendingRefundRuntimeOwner::reviewDirectRequest($db,$identity,$cmd['request_id']);
+                if ($result===null) {
+                    $owner=PendingRefundRuntimeOwner::load($base);
+                    if ($owner===null) throw new DomainException();
+                    $result=$owner->directRequest($db,$identity,$cmd['name'],$cmd['request_id'],$cmd['review_token']);
+                }
+            }
+        }
+    } elseif ($transferRecovery) {
+        if (getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1') throw new DomainException();
+        $owner=PendingRefundRuntimeOwner::load($base);
+        if ($owner===null) throw new DomainException();
+        $result=$owner->recoverTransfer($db,$identity,$cmd);
+    } elseif ($receipt || $registration || $recover) {
         $config=RefundRegistrationConfiguration::fromEnvironment($base);
         $policy=$config['refund_registration']??[];
         $allowed=array_map('strtoupper',$policy['write_roles']??[]);
@@ -84,19 +117,7 @@ try {
         if ($registration || $recover || $link) {
             $owner=PendingRefundRuntimeOwner::load($base);
         }
-        if ($direct) {
-            if (getenv('SIF_PENDING_REFUNDS_DIRECT_INTAKE_DEV')!=='1'
-                || count($cmd)!==3 || !is_string($cmd['request_id']??null) || !is_string($cmd['name']??null)
-                || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200) throw new DomainException();
-            $result=PendingRefundRuntimeOwner::reviewDirectRequest($db,$identity,$cmd['request_id']);
-            if ($result===null) {
-                $owner=PendingRefundRuntimeOwner::load($base);
-                if ($owner===null) throw new DomainException();
-                // The canonical receiver rechecks the exact source and
-                // original-case uniqueness inside its own FLOW transaction.
-                $result=$owner->directRequest($db,$identity,$cmd['name'],$cmd['request_id']);
-            }
-        } elseif ($recover) {
+        if ($recover) {
             if ($owner===null) throw new DomainException();
             if ($cmd['action']==='recover_unlinked_registration') {
                 $name=$cmd['name']??null;

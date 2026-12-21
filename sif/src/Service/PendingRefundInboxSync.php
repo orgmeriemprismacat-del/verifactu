@@ -57,10 +57,10 @@ final class PendingRefundInboxSync
             JOIN pending_refund_case c ON c.case_id=o.CORRELATION_ID
             WHERE o.TEMPLATE_VERSION=? AND o.STATUS='PENDING' AND o.ID>? AND o.ID<=?
             AND (o.NEXT_ATTEMPT_AT IS NULL OR o.NEXT_ATTEMPT_AT<=CURRENT_TIMESTAMP(6))
-            AND ((o.TEMPLATE_CODE=? AND c.state='REVIEW' AND c.version=JSON_EXTRACT(o.PAYLOAD_JSON,'$.version')) OR o.TEMPLATE_CODE IN (?,?,?))
+            AND ((o.TEMPLATE_CODE=? AND c.state='REVIEW' AND c.version=JSON_EXTRACT(o.PAYLOAD_JSON,'$.version')) OR o.TEMPLATE_CODE IN (?,?,?,?))
             ORDER BY o.ID LIMIT 26",[PendingRefundIncidentNotice::VERSION,$after,$through,PendingRefundIncidentNotice::INTERNAL,
                 PendingRefundIncidentNotice::MANAGEMENT_INTERNAL,PendingRefundIncidentNotice::CASE_INTERNAL,
-                PendingRefundIncidentNotice::RESOLUTION_INTERNAL]);
+                PendingRefundIncidentNotice::RESOLUTION_INTERNAL,PendingRefundIncidentNotice::TRANSFER_INTERNAL]);
         $more=count($rows)>25;
         if ($more) array_pop($rows);
         $events=[];$review=0;$last=$after;
@@ -69,7 +69,12 @@ final class PendingRefundInboxSync
             if ($id<=$last || $id>$through) throw new \RuntimeException('FAC044 invalid outbox ordering');
             $last=$id;
             try {
-                [$event]=PendingRefundIncidentNotice::source($db,$row,true);
+                $source=PendingRefundIncidentNotice::source($db,$row,true,true);
+                // Ordinary PREPARE without ACK is not an invalid envelope.
+                // Keep it pending for a subsequent sweep, without starving
+                // later rows or marking delivery before confirmation.
+                if ($source===null) continue;
+                [$event]=$source;
                 $accounts=self::accounts($db,$event['case_id']);
                 $events[]=['uuid'=>$row['UUID_NOTIFICATION'],'case_id'=>$event['case_id'],
                     'kind'=>$event['action_name'],'occurred_at'=>$event['created_at'],'accounts'=>$accounts,'binding'=>self::binding($row,$accounts)];
