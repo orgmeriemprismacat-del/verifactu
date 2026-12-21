@@ -466,7 +466,9 @@
                 return;
             }
             if(s.refund_review) {
-                tariff.textContent='Revisa l’expedient de devolució abans de traspassar imports. El pagat WEB pot incloure diners reservats o retornats.';
+                tariff.textContent=Array.isArray(s.refunds)
+                    ? 'Revisa l’expedient de devolució abans de traspassar imports. El pagat WEB pot incloure diners reservats o retornats.'
+                    : 'No s’ha pogut verificar Gestió de devolucions. Actualitza la consulta abans de confirmar el canvi.';
                 return;
             }
             if(!p||p.status!=='ESTIMATE_ONLY') {

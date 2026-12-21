@@ -81,7 +81,14 @@ final class TransitionalCourseChangeDestinationLink
             ||!method_exists(PaymentAccessOtpService::class,'noticeInvitation')
             ||!method_exists(CoursePaymentContinuationLink::class,'bookmarkableInvitationUrl'))
             throw new \RuntimeException('Destination invitation dependencies unavailable',503);
-        HistoricalPaymentAccess::assertCanonicalGates('CURS');
+        // Current PAY can issue native ci2 links without enabling the
+        // historical CBC recovery gate. The canonical resolver still checks
+        // the appropriate gates for each actual token (including legacy).
+        if (method_exists(HistoricalPaymentAccess::class,'nativeShape')) {
+            HistoricalPaymentAccess::assertCanonicalGates('CURS',true);
+        } else {
+            HistoricalPaymentAccess::assertCanonicalGates('CURS');
+        }
 
         $id=$context['destination'];$idpag=$context['destination_idpag'];
         $q=$web->prepare('SELECT ID,IDPAG,CORREU,A_PAGAR,PAGAMENT,TIPUS_INSC,TIPUS_DESC,VALID_DESC,
@@ -109,18 +116,37 @@ final class TransitionalCourseChangeDestinationLink
             if (!is_string($url)) throw new \RuntimeException('Destination invitation unavailable',503);
             return $url;
         };
-        $verify=static function(string $url)use($current,$web,$sif,$config,$id,$idpag):bool {
-            // Current rotated invitation must byte-match. Legacy replay must
-            // still decode under the canonical active key and exact identity.
-            if ($current!==null) return hash_equals($current,$url);
-            $frag=parse_url($url,PHP_URL_FRAGMENT);
-            if (!is_string($frag)) return false;
-            $token=rawurldecode($frag);
-            if (!HistoricalPaymentAccess::legacyShape($token)) return false;
-            HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__,2).'/public');
-            $scope=(new HistoricalPaymentAccess($web,$sif,$config))->resolve('pagament',$token);
-            return ($scope['source']??null)==='CURS'&&($scope['id_insc']??null)===$id&&($scope['idpag']??null)===$idpag;
-        };
+        $verify=static fn(string $url):bool=>self::verifyInvitation($url,$current,$id,$idpag,
+            static function(string $token,bool $native)use($web,$sif,$config):array {
+                if ($native && method_exists(CoursePaymentContinuationLink::class,'loadPrivateCodec')) {
+                    CoursePaymentContinuationLink::loadPrivateCodec('CourseCheckoutToken.php');
+                } else {
+                    HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__,2).'/public');
+                }
+                // Owner validates authenticity, current payment status,
+                // unique enrollment, revocation and superseding cp2 history.
+                return (new HistoricalPaymentAccess($web,$sif,$config))->resolve('pagament',$token);
+            });
         return TransitionalCourseChangeStableInvitation::resolve($context,$request,$issue,$verify);
+    }
+
+    /** Verification seam for the stable per-event capability. No local
+     * cryptographic verifier or fallback to an obsolete invitation. */
+    public static function verifyInvitation(string $url,?string $current,int $id,int $idpag,\Closure $resolve):bool
+    {
+        $prefix='https://pay-dev.prisma.cat/pagament/#';
+        if (!str_starts_with($url,$prefix)||strlen($url)<=strlen($prefix)
+            ||strlen($url)>4096||preg_match('/[\x00-\x20\\\\]/',$url)) return false;
+        // A current cp2 invitation is already verified for the authorized
+        // recipient by noticeInvitation; cached ci2/CBC must not supersede it.
+        if ($current!==null) return hash_equals($current,$url);
+        $token=rawurldecode(substr($url,strlen($prefix)));
+        $native=method_exists(HistoricalPaymentAccess::class,'nativeShape')
+            && HistoricalPaymentAccess::nativeShape('pagament',$token);
+        if (!$native&&!HistoricalPaymentAccess::legacyShape($token)) return false;
+        // Errors propagate to REVIEW; never replace the cached link on failure.
+        $scope=$resolve($token,$native);
+        return is_array($scope)&&($scope['source']??null)==='CURS'
+            &&($scope['id_insc']??null)===$id&&($scope['idpag']??null)===$idpag;
     }
 }

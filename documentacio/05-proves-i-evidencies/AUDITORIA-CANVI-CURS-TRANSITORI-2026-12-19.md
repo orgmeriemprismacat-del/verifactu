@@ -432,3 +432,11 @@ Node: 85 particions, 108 acumulacions, 7 ajustos i 3 casos de previsualització 
 | Zero pagat amb recàrrec positiu, sense factura | Càlcul i desglossament comercial correctes; no s'afirma emissió automàtica. Execució/fiscalitat encara REVIEW fins al contracte propietari d'emissió. |
 
 Node 85 + 108 + 10 + 91 PASS, sintaxi JS PASS. Proves PHP no-DB noves sense executar (PHP CLI absent), no es verifica durabilitat MySQL ni comunicacions/PAY/Moodle reals. Sense canvi compartit de diners, V5, Consulta alumne general, flags, merge, migració o desplegament. Vegeu DEC-INTRA-CANVI-DESPESES-20261220 i DEC-FRAC-2026-10-11. PENDENT VALIDACIÓ FISCAL / NO GO.
+
+
+### 21/12/2026 — Revisió post #2214 / #2211: invitació PAY i verificació de devolucions
+
+- Base de revisió MAIN `d5b8783e0063bc7a07a87939953222a7065f6e80`; candidat #2205 `4d84045e0981c45d99d7563162bfff09cd3f7576`. MAIN ha avançat 93 commits des de la base comuna. No substituir ni duplicar els propietaris FAC044 incorporats a MAIN; reconciliació de la branca encara pendent.
+- UC071 no interpreta un estat FAC044 desconegut, no autoritzat o una resposta invàlida com a absència de casos. Confirmació i previsualització fallen tancades; el modal indica indisponibilitat, no inventa un expedient. La decisió de Secretaria no és consentiment de pagador ni autorització de retorn.
+- Consumidor UC071 de PAY: admet `ci2` del generador canònic actual (DEC-PAY-INVITACIONS-TRANSITORI-2026-12-20-01), CBC històric només amb gates i resolució canòniques i `cp2` vigent exclusivament per comparació exacta de l'enllaç verificat pel propietari. Revalida matrícula i IDPAG, manté cache xifrat i no substitueix ni reemet si hi ha rotació/revocació/identitat diferent. El candidat continua interoperant amb la base antiga fins a reconciliar #2214. No canvia generador, OTP, pagador ni altres circuits PAY. Titular tercer amb recepció separada continua pendent.
+- Evidència: Node V9 294 assercions PASS (85+108+10+91), JS `--check` PASS. Proves PHP no-DB de projecció de devolucions, admissió de la confirmació i invitacions CBC/ci2/cp2, IDPAG i rebuig de rotació afegides/ampliades (PHP CLI absent; no executades). Cap BD, PAY, SMTP, Moodle, flag, desplegament ni migració real; NO GO. Fonts d’evidències/fences, cobertura fiscal i reserva pròpia de MAIN encara requereixen connexió propietària.

@@ -384,7 +384,10 @@ final class IntranetCourseChangeCommand
     public static function canConfirmEvidence(array $review):bool
     {
         $s=$review['source']??[];$e=$s['economic_evidence']??[];$a=$review['review']??[];
-        if (($e['incomplete']??null)!==false || ($s['refund_review']??true)!==false) return false;
+        require_once __DIR__.'/IntranetCourseChangeRefunds.php';
+        $refunds=$s['refunds']??null;
+        if (($e['incomplete']??null)!==false || ($s['refund_review']??true)!==false
+            || !is_array($refunds) || IntranetCourseChangeRefunds::needsReview($refunds)) return false;
         if (($e['status']??null)==='DOCUMENTS_ONLY') return true;
         if (($e['status']??null)!=='NO_DOCUMENTS'||($e['rows']??null)!==[]) return false;
         if (($a['paid']??null)===0) {

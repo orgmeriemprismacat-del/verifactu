@@ -46,9 +46,20 @@ $reject(fn()=>Evidence::verify($req,$json,$sig,$pem,1200));
 $reject(fn()=>Evidence::verify($req,$json.' ',$sig,$pem,1100));
 $b=$req;$b['source_idpag']='102';$reject(fn()=>Evidence::verify($b,$json,$sig,$pem,1100));
 $review=['source'=>['economic_evidence'=>['status'=>'NO_DOCUMENTS','incomplete'=>false,'rows'=>[]],
-    'refund_review'=>false,'charge_check'=>'NO_DIRECT_MATCH','payment_attribution'=>'NO_MATCH'],
+    'refund_review'=>false,'refunds'=>[],'charge_check'=>'NO_DIRECT_MATCH','payment_attribution'=>'NO_MATCH'],
     'review'=>['paid'=>0],'equal_price_review'=>'PAY_OPEN'];
 $check(Command::canConfirmEvidence($review));
+foreach ([null,[['open'=>true,'reserved'=>1000,'authorized'=>0,'confirmed'=>0]],
+    [['open'=>false,'reserved'=>null,'authorized'=>0,'confirmed'=>0]],['bad']] as $rows) {
+    $b=$review;$b['source']['refunds']=$rows;
+    $check(!Command::canConfirmEvidence($b));
+    $b['source']['economic_evidence']['status']='DOCUMENTS_ONLY';
+    $check(!Command::canConfirmEvidence($b));
+}
+$b=$review;unset($b['source']['refunds']);$check(!Command::canConfirmEvidence($b));
+$b=$review;$b['source']['economic_evidence']['status']='DOCUMENTS_ONLY';
+$check(Command::canConfirmEvidence($b));
+
 foreach (['charge_check'=>'UNAVAILABLE','payment_attribution'=>'REVIEW','refund_review'=>true] as $k=>$v) {
     $b=$review;$b['source'][$k]=$v;$check(!Command::canConfirmEvidence($b));
 }
