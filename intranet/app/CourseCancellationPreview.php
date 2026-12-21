@@ -5,7 +5,7 @@ declare(strict_types=1);
 final class CourseCancellationPreview
 {
     private const BLOCKERS = [
-        'COURSE_TRANSITION_LOCK_AND_JOURNAL',
+        'COURSE_TRANSITION_FENCE_AND_OWNER_TRACE',
         'TRANSITIONAL_CANCELLATION_2113',
         'SHARED_FUND_RESERVATION_2181_2182',
         'PAY_REVOCATION_AND_LATE_CALLBACK',
@@ -67,6 +67,7 @@ final class CourseCancellationPreview
         // Keep only display-safe structured source (no email addresses, DNI or bank data).
         $snapshot = ['edition' => $edition, 'rooms' => $source['rooms'], 'legacy_rooms' => $source['legacy_rooms'],
             'tutors' => $source['tutors'], 'future_editions' => $source['future_editions'],
+            'future_editions_status' => $source['future_editions_status'] ?? 'UNVERIFIED',
             'enrollments' => $items, 'counts' => $counts, 'blockers' => self::BLOCKERS];
         return $snapshot + ['fingerprint' => hash('sha256', json_encode($snapshot, JSON_THROW_ON_ERROR)),
             'execution_allowed' => false, 'status' => 'PREVIEW_ONLY'];
@@ -74,11 +75,11 @@ final class CourseCancellationPreview
 
     /** Caller MUST enforce POST, session ACL WRITE, origin and CSRF before invoking.
      * Always re-read server source. Explicit confirmation is NOT an execution authorization. */
-    public static function confirm(array $freshSource, string $fingerprint, bool $explicit): array
+    public static function confirm(array $freshSource, ?string $fingerprint, bool $explicit): array
     {
         if (!$explicit) { throw new RuntimeException('Cal confirmació expressa', 422); }
         $fresh = self::build($freshSource);
-        if (!hash_equals($fresh['fingerprint'], $fingerprint)) {
+        if ($fingerprint !== null && !hash_equals($fresh['fingerprint'], $fingerprint)) {
             throw new RuntimeException('Impacte modificat; cal revisar una nova vista prèvia', 409);
         }
         return ['status' => 'BLOCKED_DEPENDENCIES', 'http_status' => 503,
@@ -86,7 +87,7 @@ final class CourseCancellationPreview
             'fingerprint' => $fresh['fingerprint']];
     }
 
-    /** Stable per-enrollment correlation key; future journal must persist root operation id BEFORE any effect. */
+    /** Stable per-enrollment correlation key; canonical owner must persist root operation id BEFORE any effect. */
     public static function childKey(string $operationId, int $enrollmentId): string
     {
         if (!preg_match('/^[A-Za-z0-9._:-]{1,80}$/D', $operationId) || $enrollmentId < 1) {

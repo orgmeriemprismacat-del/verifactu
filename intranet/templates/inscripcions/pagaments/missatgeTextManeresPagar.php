@@ -1,4 +1,23 @@
 <?php
+if (!empty($cardOnly)) {
+$missatge = <<<'HTML'
+<table role='presentation' cellpadding='0' cellspacing='0' border='0' width='100%' style='width:100%;max-width:640px;border:1px solid #e0e6ec;border-radius:10px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#293747'>
+  <tr>
+    <td align='center' style='padding:22px 22px 18px;text-align:center'>
+      <p style='margin:0 0 10px;font-size:16px;font-weight:bold;color:#24394b'>Opció 1. Pagament amb targeta</p>
+      <p style='margin:0 0 16px;font-size:14px;line-height:1.6'>Pots pagar de manera còmoda i segura a través de la pàgina de pagaments de PrisMa.</p>
+      <a href='[URL_PAGAMENT]' title='Pagament del [TYPE] [TITOL]' style='display:inline-block;background-color:#285691;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:13px 50px;border-radius:6px;text-align:center'>Pagar amb targeta</a>
+      <!-- PAYMENT_URL_TEXT_FALLBACK -->
+      <p style='margin:12px 0 0;font-size:12px;line-height:1.5;color:#667585'>Per autoritzar el pagament, és possible que el teu banc et demani una verificació addicional.</p>
+    </td>
+  </tr>
+HTML;
+
+    $missatge = str_replace(['Opció 1. Pagament amb targeta', '[TYPE]'], ['Pagament amb targeta', 'curs'], $missatge);
+    $missatge .= "</table>";
+    return;
+}
+
 
 $missatge ="
 <ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>

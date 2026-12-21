@@ -46,8 +46,8 @@ final class IntranetCourseStateCommand
             IntranetCourseStateManager::transition($input['from'],$input['to']);
             IntranetCourseStateManager::requestId($input['request_id']);
             if ($input['to']==='ANUL·LAT') {
-                if (!is_string($input['fingerprint']) || !preg_match('/^[a-f0-9]{64}$/D',$input['fingerprint']))
-                    throw new RuntimeException('Cal confirmar la vista prèvia vigent',422);
+                if ($input['fingerprint']!==null && (!is_string($input['fingerprint']) || !preg_match('/^[a-f0-9]{64}$/D',$input['fingerprint'])))
+                    throw new RuntimeException('Fingerprint invàlid',422);
             } elseif ($input['fingerprint']!==null) {
                 throw new RuntimeException('Camp no aplicable',422);
             }
