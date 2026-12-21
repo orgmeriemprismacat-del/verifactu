@@ -27,7 +27,8 @@ final class CourseBeforePaymentCollectionGuard
         int $contractCents,
         int $paidCents,
         int $requestedCents,
-        array $confirmedBilling
+        array $confirmedBilling,
+        ?int $idpag = null
     ): ?string {
         $claims = (new InvoiceBeforePaymentCoverageRepository())->findClaims($db, [[
             'source_type' => 'INSCRIPCIO',
@@ -121,7 +122,7 @@ final class CourseBeforePaymentCollectionGuard
         // so a Redsys charge cannot be accepted before discovering an
         // ineligible fiscal structure on callback.
         $stmt = $db->prepare(
-            'SELECT TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID FROM factura_linia
+            'SELECT ID, CONCEPTE, TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID FROM factura_linia
              WHERE UUID_FACTURA = ? ORDER BY ORDRE' . $suffix
         );
         $stmt->execute([$uuid]);
@@ -129,24 +130,32 @@ final class CourseBeforePaymentCollectionGuard
         if (count($lines) < 1 || count($lines) > 21) {
             throw SifException::conflict('Course prior invoice has ambiguous fiscal lines');
         }
-        $productCount = 0;
-        $lineTotal = 0;
-        foreach ($lines as $line) {
-            $value = $this->signedCents($line['TOTAL'] ?? null);
-            $sourceType = trim((string) ($line['SOURCE_TYPE'] ?? ''));
-            $sourceId = trim((string) ($line['SOURCE_ID'] ?? ''));
-            if ($sourceType === 'INSCRIPCIO' && $sourceId === (string) $idInsc) {
-                if ($value <= 0 || ++$productCount !== 1) {
-                    throw SifException::conflict('Course prior invoice has duplicate product lines');
+        $courseChange = $idpag === null ? null
+            : TransitionalCourseChangeCollectionEvidence::forCollection($db, $idInsc, $idpag);
+        $feeAnchor=TransitionalCourseChangeCollectionEvidence::collectibleFeeLine(
+            $courseChange,$uuid,$idInsc,$contractCents,$lines);
+        if ($feeAnchor!==null) {
+            TransitionalCourseChangeCollectionEvidence::assertFeeExistingReceipts($db,$courseChange);
+        } else {
+            $productCount = 0;
+            $lineTotal = 0;
+            foreach ($lines as $line) {
+                $value = $this->signedCents($line['TOTAL'] ?? null);
+                $sourceType = trim((string) ($line['SOURCE_TYPE'] ?? ''));
+                $sourceId = trim((string) ($line['SOURCE_ID'] ?? ''));
+                if ($sourceType === 'INSCRIPCIO' && $sourceId === (string) $idInsc) {
+                    if ($value <= 0 || ++$productCount !== 1) {
+                        throw SifException::conflict('Course prior invoice has duplicate product lines');
+                    }
+                } elseif ($value >= 0 || $sourceType !== '' || $sourceId !== ''
+                    || $this->cents($line['DESC_IMPORT'] ?? null) !== -$value) {
+                    throw SifException::conflict('Course prior invoice has foreign or invalid discount lines');
                 }
-            } elseif ($value >= 0 || $sourceType !== '' || $sourceId !== ''
-                || $this->cents($line['DESC_IMPORT'] ?? null) !== -$value) {
-                throw SifException::conflict('Course prior invoice has foreign or invalid discount lines');
+                $lineTotal += $value;
             }
-            $lineTotal += $value;
-        }
-        if ($productCount !== 1 || $lineTotal !== $contractCents) {
-            throw SifException::conflict('Course prior invoice lines do not cover the original contract');
+            if ($productCount !== 1 || $lineTotal !== $contractCents) {
+                throw SifException::conflict('Course prior invoice lines do not cover the original contract');
+            }
         }
 
         $stmt = $db->prepare(
@@ -164,6 +173,10 @@ final class CourseBeforePaymentCollectionGuard
             }
             $allocated += $this->cents($allocation['IMPORT_ASSIGNAT']);
         }
+        if ($courseChange !== null && $courseChange['invoice_uuid'] !== $uuid) {
+            throw SifException::conflict('UC071 transfer belongs to a different invoice.');
+        }
+        $allocated = TransitionalCourseChangeCollectionEvidence::invoicePaid($courseChange, $uuid, $allocated, $contractCents);
         if ($allocated !== $paidCents || $allocated + $requestedCents > $contractCents) {
             throw SifException::conflict('Course prior invoice does not match reconciled SIF funds');
         }

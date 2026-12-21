@@ -20,7 +20,7 @@
             for (const field of ['consent','destination_consent','destination_consent_service','CourseDestinationConsent']) {
                 assert(!Object.prototype.hasOwnProperty.call(draft,field),'no consent payload: '+field);
             }
-            response.review={...draft,notice:[],due:6500,adjustment:0,refund:0,mail:[{role:'tutor-origen',subject:'Tutor',html:'<p>Text</p>'}]};
+            response.review={...draft,fee_prior:0,fee_increment:1500,notice:[],due:6500,adjustment:0,refund:0,excess:0,pending:6500,destination_paid:3000,reserved_at_origin:0,kept_at_destination:0,mail:[{role:'tutor-origen',subject:'Tutor',html:'<p>Text</p>'}]};
         }
         return {done(fn){pending.push(()=>fn(response));return this;},fail(){return this;}};
     }
@@ -40,8 +40,32 @@
     assert(!review.hidden&&!review.textContent.includes('Moodle')&&review.textContent.includes('AD')&&!review.textContent.includes('AC ·'),'minimal review and race');
     assert(review.querySelector('iframe[sandbox]')&&review.querySelector('button[disabled]'),'isolated mail and gate');
     assert(!review.textContent.includes('Consta l’acord de conservació'),'no consent requirement in review');
+    // Real confirm command is wired only when the server says the gate is enabled.
+    // Preview cannot execute the operation; duplicate clicks are suppressed.
+    const activePanel=document.createElement('main');let confirmed=[];
+    const confirmCommand=(action,payload)=>({done(fn){confirmed.push({action,payload,fn});return this;},fail(){return this;}});
+    window.PrismaCourseChange.mount(activePanel,{source,catalog,confirmation:{enabled:true,status:'NONE',can_resume:false}},
+        ()=>true,request,()=>{},confirmCommand);
+    const [ay,am,ac,ak]=activePanel.querySelectorAll('select');
+    change(ay,'2027');change(am,'02');change(ac,'AD');pending.shift()();change(ak,'4');
+    const activeBtn=t=>Array.from(activePanel.querySelectorAll('button')).find(b=>b.textContent===t);
+    activeBtn('Previsualitza el canvi').click();pending.shift()();
+    const confirm=activeBtn('Confirma el canvi');
+    assert(confirm&&!confirm.disabled,'confirmation enabled when server authorizes');
+    confirm.click();confirm.click();
+    assert(confirmed.length===1&&confirmed[0].action==='confirm'&&confirmed[0].payload.target.course==='AD'
+        &&confirmed[0].payload.draft.price===8000,'one exact reviewed command');
+    assert(!Object.prototype.hasOwnProperty.call(confirmed[0].payload.draft,'consent'),'no consent on confirmation');
+    confirmed[0].fn({ok:true,enabled:true,status:'AWAITING_EVIDENCE',can_resume:true});
+    assert(activePanel.querySelector('.cc-to').hidden&&activePanel.textContent.includes('Sol·licitud confirmada'),
+        'confirmation is not reported as completed');
+
     btn('Tornar a editar').click();
-    const [price,,why]=body.querySelectorAll('.cc-paper details input');
+    const [price,fee,why]=body.querySelectorAll('.cc-paper details input');
+    input(fee,'20');assert(go.disabled&&!why.parentElement.hidden,'fee-only increase requires justification');
+    input(why,'Despeses excepcionals');assert(!go.disabled,'fee-only adjustment justified');
+    input(why,'');input(fee,'0');assert(go.disabled,'fee waiver requires justification');
+    input(fee,'');assert(!go.disabled,'original fee requires no additional reason');
     input(price,'10');assert(go.disabled,'missing justification');
     input(why,'Justificació');assert(!go.disabled,'justified without payer consent');
     assert(!body.textContent.includes('Consta l’acord de conservació'),'no consent checkbox');
@@ -67,10 +91,10 @@
     source.economic_evidence.rows=['A','B'].map(number=>({...f,number,total:'15',lines:[{label:'EE',amount:'15'}],allocations:[{type:'CHARGE',amount:'15'}]}));
     change(course,'AC');pending.shift()();change(kind,'1');
     assert(body.textContent.includes('Canvi a fraccionat')&&!body.querySelector('img'),'safe terms');
-    assert(body.textContent.includes('2 factures cobrades')&&body.textContent.includes('Es mantenen les factures'),'two fractions');
+    assert(body.textContent.includes('2 factures cobrades')&&body.textContent.includes('cal verificar que el concepte'),'two fractions');
     source.economic_evidence.rows[1].allocations[0].amount='14';
     change(course,'AD');pending.shift()();change(kind,'1');
-    assert(!body.textContent.includes('Es mantenen les factures'),'unreconciled fraction');
+    assert(!body.textContent.includes('cal verificar que el concepte'),'unreconciled fraction');
     for (const phase of ['CANCELLATION','CANCELLED','PAY_PENDING','MOODLE_PENDING','COMPLETE','REVIEW','UNAVAILABLE']) {
         const panel=document.createElement('main');
         const record={...source,refund_review:false,change_progress:phase};
@@ -80,5 +104,48 @@
         if(phase.startsWith('CANCEL')) assert(panel.textContent.includes('baixa'),'cancellation warning');
         if(phase==='MOODLE_PENDING') assert(panel.textContent.includes('No repeteixis'),'Moodle warning');
     }
+    const pendingPanel=document.createElement('main');
+    let commands=[];
+    const cmd=(action,payload)=>({done(fn){commands.push({action,payload,fn});return this;},fail(){return this;}});
+    window.PrismaCourseChange.mount(pendingPanel,{source:{...source,change_progress:null},catalog,
+        confirmation:{enabled:true,status:'AWAITING_EVIDENCE',can_resume:true}},()=>true,request,()=>{},cmd);
+    assert(pendingPanel.querySelector('.cc-to').hidden,'confirmed intent blocks a second change');
+    const resume=Array.from(pendingPanel.querySelectorAll('button')).find(b=>b.textContent==='Reprèn el canvi');
+    assert(resume&&!resume.disabled,'recovery available');
+    resume.click();resume.click();
+    assert(commands.length===1&&commands[0].action==='resume'&&Object.keys(commands[0].payload).length===0,'recover original without posted money');
+    commands[0].fn({ok:true,enabled:true,status:'PAID_DESTINATION_STAGED',can_resume:true,target_id:12});
+    assert(pendingPanel.textContent.includes('Destí preparat')&&pendingPanel.querySelector('.cc-to').hidden,'staged is not completed');
+    // A fiscal plan can stage an actual fenced destination, but never
+    // present it as a transferred payment or a completed course change.
+    const manualPanel=document.createElement('main');
+    window.PrismaCourseChange.mount(manualPanel,{source:{...source,change_progress:null},catalog,
+        confirmation:{enabled:true,status:'PAID_DESTINATION_STAGED',can_resume:true,target_id:12,manual_fiscal_review:true}},
+        ()=>true,request,()=>{},cmd);
+    assert(manualPanel.textContent.includes('circuit fiscal controlat')&&manualPanel.querySelector('.cc-to').hidden,
+        'manual fiscal resolution still pending before transfer');
+    const donePanel=document.createElement('main');body.append(donePanel);
+    let reloads=0;
+    window.PrismaCourseChange.mount(donePanel,{source,catalog,confirmation:{enabled:true,status:'COMPLETE',
+        can_resume:false,target_id:12,result:{origin_id:7,origin_paid_cents:0,destination_id:12,
+            destination_course:'AC',destination_year:2027,destination_month:'02',destination_state:'0',
+            destination_price_cents:10000,destination_paid_cents:8000,destination_pending_cents:2000,destination_excess_cents:0}}},
+        ()=>true,request,()=>{},cmd,()=>{++reloads;});
+    assert(donePanel.textContent.includes('Resultat actual a la intranet (WEB)')&&donePanel.textContent.includes('Pendent al destí'),
+        'terminal result uses actual current WEB amounts');
+    const feeDone=document.createElement('div');document.body.append(feeDone);
+    window.PrismaCourseChange.mount(feeDone,{source,catalog,confirmation:{enabled:true,status:'COMPLETE',
+        can_resume:false,target_id:12,result:{origin_id:7,origin_paid_cents:0,destination_id:12,
+            destination_course:'AC',destination_year:2027,destination_month:'02',destination_state:'0',
+            destination_price_cents:10000,destination_paid_cents:10000,destination_pending_cents:0,destination_excess_cents:0,
+            course_price_cents:8000,fee_prior_cents:1000,fee_increment_cents:1000}}},
+        ()=>true,request,()=>{},cmd,()=>{});
+    assert(feeDone.textContent.includes('Despeses de gestió anteriors')&&feeDone.textContent.includes('Noves despeses de gestió')
+        &&feeDone.textContent.includes('Despeses de gestió acumulades'),'terminal fee breakdown');
+    assert(!donePanel.textContent.includes('Inscripció d’origen')&&donePanel.querySelector('.cc-to').hidden,
+        'terminal result does not display stale preview');
+    const refresh=[...donePanel.querySelectorAll('button')].find(x=>x.textContent==='Actualitza Consulta alumne');
+    assert(refresh,'terminal can refresh Consulta alumne');refresh.click();assert(reloads===1,'existing reload callback');
+
     console.log('PASS course-change-v9-dom');
 }());

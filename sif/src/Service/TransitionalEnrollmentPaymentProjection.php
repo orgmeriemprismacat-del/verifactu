@@ -395,7 +395,7 @@ final class TransitionalEnrollmentPaymentProjection
     private function effects(PDO $db,string $kind,array $moves,?array $refund):array
     {
         if ($moves===[]||count($moves)>256) throw new \DomainException('REVIEW: invalid movement set');
-        $out=[];
+        $out=[];$scoped=[];$scopeKeys=[];
         foreach ($moves as $uuid) {
             if (!self::uuid($uuid)) throw new \DomainException('REVIEW: invalid movement UUID');
             $rows=self::rows($db,"SELECT m.* FROM enrollment_fund_movement m WHERE m.UUID_MOVEMENT=?
@@ -406,10 +406,34 @@ final class TransitionalEnrollmentPaymentProjection
             if ($m['CURRENCY']!=='EUR'||($m['UUID_CREDIT']??null)!==null
                 ||$m['MOVEMENT_TYPE']!==($kind==='TRANSFER'?'INTERNAL_TRANSFER':'REFUND_EXIT')
                 ||($kind==='TRANSFER'&&(!array_key_exists('SOURCE_UUID_FACTURA',$m)||!array_key_exists('DESTINATION_UUID_FACTURA',$m)
-                    ||$m['SOURCE_UUID_FACTURA']!==null||$m['DESTINATION_UUID_FACTURA']!==null))
+                    ||(($m['SOURCE_UUID_FACTURA']===null)!==($m['DESTINATION_UUID_FACTURA']===null))))
                 ||($kind==='REFUND'&&($m['UUID_PAYMENT']!==($refund['uuid_payment']??null)||$m['ID_INSC_DESTI']!==null)))
                 throw new \DomainException('REVIEW: incompatible projection movement');
+            if ($kind==='TRANSFER'&&$m['SOURCE_UUID_FACTURA']!==null) {
+                if (getenv('SIF_ENV')!=='development'||!self::uuid($m['SOURCE_UUID_FACTURA'])||!self::uuid($m['DESTINATION_UUID_FACTURA']))
+                    throw new \DomainException('REVIEW: invalid scoped projection');
+                $scoped[]=$uuid;
+                if (!str_starts_with($m['IDEMPOTENCY_KEY'],'FUND|1986|BATCH|')) $scopeKeys[]=$m['IDEMPOTENCY_KEY'];
+            }
             $out[]=['movement_uuid'=>$uuid,'origin'=>$o,'destination'=>$kind==='TRANSFER'?(int)$m['ID_INSC_DESTI']:null,'cents'=>$n];
+        }
+        if ($scoped!==[]) {
+            if (count($scoped)!==count($moves)||count($scopeKeys)!==1)
+                throw new \DomainException('REVIEW: mixed or incomplete scoped projection');
+            $key=$scopeKeys[0];
+            $verified=TransitionalEnrollmentFundTransferGuard::verifyDurableScopedBatchInTransaction($db,$key);
+            $actual=$verified['movement_uuids'];sort($actual,SORT_STRING);sort($scoped,SORT_STRING);
+            if ($actual!==$scoped) throw new \DomainException('REVIEW: scoped projection movement set differs');
+            $seal=TransitionalEnrollmentInvoiceScopeJournal::load($db,$key,true);
+            $body=$seal['manifest'];
+            $row=(new \Prisma\Sif\Repository\CourseChangeRepository(new \Prisma\Sif\Domain\UuidGenerator()))
+                ->findByIdempotencyKey($db,$key,true);
+            $decision=json_decode((string)($row['DECISION_JSON']??''),true,16,JSON_THROW_ON_ERROR);
+            if (($row['UUID_EVENT']??null)!==$body['decision_event_uuid']
+                ||($row['ECONOMIC_ACTION']??null)!=='TRANSITIONAL_FUNDS'
+                ||($decision['mode']??null)!=='TRANSITIONAL_2007'
+                ||($decision['approval_sha256']??null)!==$body['decision_sha256'])
+                throw new \DomainException('REVIEW: scoped projection event differs');
         }
         if ($kind==='REFUND') self::assertRefundEffectScope($refund??[],$out);
         return $out;

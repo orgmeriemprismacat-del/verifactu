@@ -306,15 +306,29 @@ final class RedsysCoursePaymentIntentService
             $this->dsOrder($requestedDsOrder);
         }
 
-        // Special discount/USOC handlers are not authorized to collect a
-        // UC-004 invoice through their separate fiscal workflows.
-        if (in_array((int) ($inscription['TIPUS_DESC'] ?? 0), [1, 4], true)
-            && $this->beforePaymentCoverage->findClaims($sifDb, [[
+        // Special fiscal handlers may not collect a preissued UC004 invoice.
+        // Narrow exception: UC071 independently proves the exact transferred
+        // funds on an existing destination F1 for a currently approved AP
+        // enrollment. Use the already-existing invoice collection route,
+        // never the AP new-invoice path. USOC and ordinary AP remain unchanged.
+        $studentChangeInvoice = null;
+        $discountType = (int) ($inscription['TIPUS_DESC'] ?? 0);
+        if (in_array($discountType, [1, 4], true)) {
+            $specialClaims = $this->beforePaymentCoverage->findClaims($sifDb, [[
                 'source_type' => 'INSCRIPCIO',
                 'source_id' => (int) $inscription['ID'],
                 'relation_type' => 'ORIGIN',
-            ]]) !== []) {
-            throw SifException::conflict('Special course checkout with pre-issued invoice requires reconciliation');
+            ]]);
+            if ($specialClaims !== []) {
+                if ($discountType !== 1 || (int) ($inscription['VALID_DESC'] ?? 0) !== 1
+                    || !TransitionalCourseChangeCollectionEvidence::enabled()) {
+                    throw SifException::conflict('Special course checkout with pre-issued invoice requires reconciliation');
+                }
+                $studentChangeInvoice = TransitionalCourseChangeCollectionEvidence::preissuedStudentClaim(
+                    TransitionalCourseChangeCollectionEvidence::forCollection($sifDb,(int)$inscription['ID'],$idpag),
+                    $specialClaims,(int)$inscription['ID'],$idpag,$paidCents,$totalCents
+                );
+            }
         }
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 4) {
@@ -338,7 +352,7 @@ final class RedsysCoursePaymentIntentService
             $context['discount'] = $usocPolicy->affiliateDiscount($context);
         }
 
-        if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 1) {
+        if ($discountType === 1 && $studentChangeInvoice === null) {
             if ($this->prismaStudentCheckout === null || $this->prismaStudentPrices === null) {
                 throw SifException::conflict('Alumne PrisMa checkout staging is not configured.');
             }
@@ -437,7 +451,7 @@ final class RedsysCoursePaymentIntentService
         }
 
         try {
-            $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID'], true, $requestedCents);
+            $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID'], true, $requestedCents, $idpag);
             // A newly staged payment event may differ from the operation
             // previously retired for this enrollment. Recheck ALL retired
             // bank orders before a fresh CURS checkout, not only this event.
@@ -465,6 +479,34 @@ final class RedsysCoursePaymentIntentService
                 throw SifException::conflict('Course installment exceeds the reconciled SIF pending balance.');
             }
 
+            if ($studentChangeInvoice !== null) {
+                // Recheck the exact UC071 evidence and claim under the
+                // original FLOW/checkout mutex before the fiscal planner.
+                $currentContext = $this->legacySnapshots->loadCourseContextByIdpag($legacyDb,$idpag);
+                $currentInscription = $currentContext['inscription'];
+                if ((int)($currentInscription['ID']??0)!==(int)$inscription['ID']
+                    ||(int)($currentInscription['IDPAG']??0)!==$idpag
+                    ||(int)($currentInscription['TIPUS_DESC']??-1)!==1
+                    ||(int)($currentInscription['VALID_DESC']??0)!==1
+                    ||!in_array((string)($currentInscription['INSC CURS']??''),['0','1'],true)
+                    ||$this->cents($currentInscription['A_PAGAR']??null,'A_PAGAR')!==$totalCents
+                    ||$this->cents($currentInscription['PAGAMENT']??null,'PAGAMENT')!==$paidCents) {
+                    throw SifException::conflict('UC071 Alumne PrisMa enrollment changed before collection');
+                }
+                $currentClaims = $this->beforePaymentCoverage->findClaims($sifDb, [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => (int) $inscription['ID'],
+                    'relation_type' => 'ORIGIN',
+                ]], true);
+                $currentInvoice = TransitionalCourseChangeCollectionEvidence::preissuedStudentClaim(
+                    TransitionalCourseChangeCollectionEvidence::locked($sifDb,(int)$inscription['ID'],$idpag),
+                    $currentClaims,(int)$inscription['ID'],$idpag,(int)$balance['paid_cents'],$totalCents
+                );
+                if ($currentInvoice !== $studentChangeInvoice) {
+                    throw SifException::conflict('UC071 Alumne PrisMa invoice changed before collection');
+                }
+            }
+
             // UC-004 coverage is not permission to emit another F1. Verify
             // the invoice and original recipient BEFORE redirecting to Redsys.
             $priorInvoiceUuid = (new CourseBeforePaymentCollectionGuard())->resolve(
@@ -473,8 +515,13 @@ final class RedsysCoursePaymentIntentService
                 $totalCents,
                 (int) $balance['paid_cents'],
                 $requestedCents,
-                is_array($context['confirmed_billing'] ?? null) ? $context['confirmed_billing'] : []
+                is_array($context['confirmed_billing'] ?? null) ? $context['confirmed_billing'] : [],
+                $idpag
             );
+
+            if ($studentChangeInvoice !== null && $priorInvoiceUuid !== $studentChangeInvoice) {
+                throw SifException::conflict('UC071 Alumne PrisMa cannot issue a replacement invoice during collection');
+            }
 
             // DEC-UC014: for ONE course enrollment, an existing F1 is not
             // permission to change the legal recipient on a later fraction.
@@ -675,7 +722,7 @@ final class RedsysCoursePaymentIntentService
      * Same ordered InnoDB lock as UC-021 invoice confirmation. A zero-row
      * SELECT on coverage alone cannot serialize concurrent first writes.
      */
-    private function lockAndAssertUnclaimed(\PDO $sifDb, int $sourceId, bool $allowExistingCourseInvoice = false, int $requestedCents = 0): void
+    private function lockAndAssertUnclaimed(\PDO $sifDb, int $sourceId, bool $allowExistingCourseInvoice = false, int $requestedCents = 0, ?int $idpag = null): void
     {
         $this->paymentFlowLocks->lockInscription($sifDb, $sourceId);
         $claims = $this->beforePaymentCoverage->findClaims($sifDb, [[
@@ -725,7 +772,7 @@ final class RedsysCoursePaymentIntentService
                     // The card payment must not be launched against a fiscal
                     // invoice that cannot accept another allocation. All
                     // economic amounts remain authoritative in SIF.
-                    $this->assertPreissuedCourseInvoiceAllocatable($sifDb, $uuid, $sourceId, $requestedCents);
+                    $this->assertPreissuedCourseInvoiceAllocatable($sifDb, $uuid, $sourceId, $requestedCents, $idpag);
                     return;
                 }
             }
@@ -741,7 +788,7 @@ final class RedsysCoursePaymentIntentService
      * invoice cannot be reconciled to one enrolment or its net total.
      * Final allocation still takes place in the settlement transaction.
      */
-    private function assertPreissuedCourseInvoiceAllocatable(\PDO $db, string $uuid, int $sourceId, int $requestedCents): void
+    private function assertPreissuedCourseInvoiceAllocatable(\PDO $db, string $uuid, int $sourceId, int $requestedCents, ?int $idpag = null): void
     {
         $invoice = $db->prepare('SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE');
         $invoice->execute([$uuid]);
@@ -751,7 +798,7 @@ final class RedsysCoursePaymentIntentService
         }
 
         $stmt = $db->prepare(
-            'SELECT TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
+            'SELECT ID, CONCEPTE, TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
              FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ORDRE FOR UPDATE'
         );
         $stmt->execute([$uuid]);
@@ -759,31 +806,38 @@ final class RedsysCoursePaymentIntentService
         if (count($lines) < 1 || count($lines) > 21) {
             throw SifException::conflict('Missing or ambiguous preissued course lines');
         }
-        $net = 0;
-        $products = 0;
-        foreach ($lines as $line) {
-            $raw = trim((string) ($line['TOTAL'] ?? ''));
-            if (!preg_match('/^-?(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw)) {
-                throw SifException::conflict('Preissued course line has invalid money precision');
-            }
-            $negative = str_starts_with($raw, '-');
-            $lineCents = $this->cents(ltrim($raw, '-'), 'preissued line total') * ($negative ? -1 : 1);
-            if ((string) ($line['SOURCE_TYPE'] ?? '') === 'INSCRIPCIO'
-                && (string) ($line['SOURCE_ID'] ?? '') === (string) $sourceId) {
-                if ($lineCents <= 0 || ++$products !== 1) {
-                    throw SifException::conflict('Preissued course has ambiguous product lines');
+        $courseChange=$idpag===null?null:TransitionalCourseChangeCollectionEvidence::forCollection($db,$sourceId,$idpag);
+        $feeAnchor=TransitionalCourseChangeCollectionEvidence::collectibleFeeLine(
+            $courseChange,$uuid,$sourceId,$total,$lines);
+        if ($feeAnchor!==null) {
+            TransitionalCourseChangeCollectionEvidence::assertFeeExistingReceipts($db,$courseChange);
+        } else {
+            $net = 0;
+            $products = 0;
+            foreach ($lines as $line) {
+                $raw = trim((string) ($line['TOTAL'] ?? ''));
+                if (!preg_match('/^-?(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw)) {
+                    throw SifException::conflict('Preissued course line has invalid money precision');
                 }
-            } else {
-                if ($lineCents >= 0 || trim((string) ($line['SOURCE_TYPE'] ?? '')) !== ''
-                    || trim((string) ($line['SOURCE_ID'] ?? '')) !== ''
-                    || $this->cents($line['DESC_IMPORT'] ?? null, 'preissued discount') !== -$lineCents) {
-                    throw SifException::conflict('Preissued course discount is not reconcilable');
+                $negative = str_starts_with($raw, '-');
+                $lineCents = $this->cents(ltrim($raw, '-'), 'preissued line total') * ($negative ? -1 : 1);
+                if ((string) ($line['SOURCE_TYPE'] ?? '') === 'INSCRIPCIO'
+                    && (string) ($line['SOURCE_ID'] ?? '') === (string) $sourceId) {
+                    if ($lineCents <= 0 || ++$products !== 1) {
+                        throw SifException::conflict('Preissued course has ambiguous product lines');
+                    }
+                } else {
+                    if ($lineCents >= 0 || trim((string) ($line['SOURCE_TYPE'] ?? '')) !== ''
+                        || trim((string) ($line['SOURCE_ID'] ?? '')) !== ''
+                        || $this->cents($line['DESC_IMPORT'] ?? null, 'preissued discount') !== -$lineCents) {
+                        throw SifException::conflict('Preissued course discount is not reconcilable');
+                    }
                 }
+                $net += $lineCents;
             }
-            $net += $lineCents;
-        }
-        if ($products !== 1 || $net !== $total) {
-            throw SifException::conflict('Preissued course lines do not match invoice total');
+            if ($products !== 1 || $net !== $total) {
+                throw SifException::conflict('Preissued course lines do not match invoice total');
+            }
         }
 
         $balance = $db->prepare(
@@ -803,6 +857,8 @@ final class RedsysCoursePaymentIntentService
             $amount = $this->cents($payment['IMPORT_ASSIGNAT'], 'preissued allocation');
             $allocated += $type === 'REFUND' ? -$amount : $amount;
         }
+        if ($feeAnchor!==null) $allocated=TransitionalCourseChangeCollectionEvidence::invoicePaid(
+            $courseChange,$uuid,$allocated,$total);
         if ($requestedCents <= 0 || $allocated < 0 || $allocated >= $total
             || $requestedCents > $total - $allocated) {
             throw SifException::conflict('Requested Redsys amount exceeds preissued invoice pending balance');
