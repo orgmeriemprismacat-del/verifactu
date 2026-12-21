@@ -250,4 +250,12 @@ for(const unsafe of [
 'intranet/app/ajax/alumnes/sifFacturaAbansPagar.php',
 'sif/public/api/factures/before-payment.php',
 ]) assert.match(read(unsafe),/http_response_code\(503\)/,'UC002/004 financial boundary must remain');
+assert.match(html,/manual-add-discount/);
+assert.match(js,/Línia /);
+assert.match(js,/Afegir detall/);
+assert.match(js,/createElement\(name==='detail'\?'textarea':'input'\)/);
+assert.match(previewContract,/'gross'\s*=>/);
+assert.match(builder,/'discount_origin'\]='DESCOMPTE'/);
+assert.match(builder,/\$discountSum>=\$e1Gross/);
+assert.match(read('sif/src/Service/VerifactuFiscalPdfRenderer.php'),/INTRANET\|INDEPENDENT\|/);
 console.log('manual invoice mail boundary static checks: PASS');

@@ -125,4 +125,27 @@ $p=ManualInvoiceDraftPreview::build($transfer);
 check($p['receipt']['verified_by_sif']===false
     && $p['money_registered']===false,'bank declaration not charge');
 
+// A pack-style line layout is also available for independent invoices;
+// the linked pack itself must still use its authoritative issuer.
+$discounted=$payload;
+$discounted['draft']['lines']=[
+    ['concept'=>'Formació A','detail'=>"Primera línia\r\nSegona línia",'quantity'=>'1.00','unit_price'=>'120.00','tax'=>'EXEMPT_E1','kind'=>'CONCEPT'],
+    ['concept'=>'Formació B','detail'=>'','quantity'=>'1.00','unit_price'=>'100.00','tax'=>'EXEMPT_E1','kind'=>'CONCEPT'],
+    ['concept'=>'Descompte','detail'=>'','quantity'=>'1.00','unit_price'=>'20.00','tax'=>'EXEMPT_E1','kind'=>'DISCOUNT'],
+];
+$p=ManualInvoiceDraftPreview::build($discounted);
+check($p['totals']['gross']==='220.00' && $p['totals']['discount']==='20.00'
+    && $p['totals']['total']==='200.00','signed discount and gross');
+check($p['lines'][0]['detail']==="Primera línia\nSegona línia",'normalize multiline detail');
+foreach (['unit_price'=>'220.00','quantity'=>'2.00','tax'=>'IVA_21','kind'=>null] as $key=>$value) {
+    $bad=$discounted;$bad['draft']['lines'][2][$key]=$value;
+    invalid(static fn()=>ManualInvoiceDraftPreview::build($bad),'reject discount '.$key);
+}
+$bad=$discounted;$bad['draft']['lines'][0]['detail']="Malformed\x00detail";
+invalid(static fn()=>ManualInvoiceDraftPreview::build($bad),'reject control characters');
+$bad=$discounted;$bad['draft']['operation']['kind']='PACK';
+invalid(static fn()=>ManualInvoiceDraftPreview::build($bad),'linked discount not manually invented');
+$bad=$discounted;$bad['draft']['lines'][2]['unit_price']='-20.00';
+invalid(static fn()=>ManualInvoiceDraftPreview::build($bad),'reject negative entered amount');
+
 echo "manual invoice preview: policy checks PASS\n";

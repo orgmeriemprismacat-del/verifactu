@@ -50,13 +50,20 @@ final class ManualInvoiceDraftPreview
         $sum = 0;
         $vat = 0;
         $breakdown = [];
+        $gross = 0; $discount = 0; $e1Gross = 0;
         foreach ($draft['lines'] as $index => $line) {
             if (!is_array($line) || array_is_list($line)
-                || array_diff(array_keys($line), ['concept', 'detail', 'quantity', 'unit_price', 'tax']) !== []) {
+                || array_diff(array_keys($line), ['concept', 'detail', 'quantity', 'unit_price', 'tax', 'kind']) !== []) {
                 throw new InvalidArgumentException('Línia de factura invàlida', 422);
             }
+            $kind = array_key_exists('kind', $line) ? $line['kind'] : 'CONCEPT';
+            if (!in_array($kind, ['CONCEPT','DISCOUNT'], true)) {
+                throw new InvalidArgumentException('Tipus de línia invàlid', 422);
+            }
+            $isDiscount = $kind === 'DISCOUNT';
             $concept = self::field($line, 'concept', 180);
-            $detail = self::field($line, 'detail', 500, true);
+            if ($isDiscount && strlen($concept)>165) throw new InvalidArgumentException('Concepte del descompte massa llarg',422);
+            $detail = self::field($line, 'detail', 500, true, true);
             $quantity = self::quantity($line['quantity'] ?? null);
             $unit = self::money($line['unit_price'] ?? null, false);
             if ($unit < 1) throw new InvalidArgumentException('El preu unitari ha de ser positiu', 422);
@@ -71,6 +78,20 @@ final class ManualInvoiceDraftPreview
             }
             $base = intdiv($product, 100);
             $taxCode = $line['tax'] ?? null;
+            if ($isDiscount) {
+                if ($operation['kind'] !== 'INDEPENDENT' || $quantity !== 100 || $taxCode !== 'EXEMPT_E1') {
+                    throw new InvalidArgumentException('El descompte manual només és admissible sobre conceptes de formació exempta d’una factura independent.', 422);
+                }
+                $discount += $base;
+                $base = -$base;
+                $unit = -$unit;
+            } else {
+                $gross += $base;
+                if ($taxCode === 'EXEMPT_E1') $e1Gross += $base;
+            }
+            if ($gross > 999999999999 || $discount > 999999999999) {
+                throw new InvalidArgumentException('Total de factura fora de límits', 422);
+            }
             $rate = match ($taxCode) {
                 'EXEMPT_E1' => 0,
                 'IVA_4' => 4,
@@ -87,13 +108,16 @@ final class ManualInvoiceDraftPreview
             $vat += $tax;
             $breakdown[$taxCode] = ($breakdown[$taxCode] ?? 0) + $base;
             $lines[] = [
-                'concept' => $concept, 'detail' => $detail,
+                'concept' => $concept, 'detail' => $detail, 'kind' => $kind,
                 'quantity' => self::formatQuantity($quantity),
                 'unit_price' => self::formatMoney($unit),
                 'base' => self::formatMoney($base),
                 'iva_pct' => $rate, 'iva_amount' => self::formatMoney($tax),
                 'tax' => $taxCode, 'total' => self::formatMoney($lineTotal),
             ];
+        }
+        if ($discount > 0 && $discount >= $e1Gross) {
+            throw new InvalidArgumentException('El descompte ha de ser inferior a la base dels conceptes de formació exempta.', 422);
         }
         if ($sum < 1) throw new InvalidArgumentException('Total no vàlid', 422);
         $known = array_keys($breakdown);
@@ -121,6 +145,7 @@ final class ManualInvoiceDraftPreview
             'billing' => $billing, 'contact' => $contact, 'entity_id' => $entityId,
             'operation' => $operation, 'receipt' => $receipt, 'lines' => $lines,
             'totals' => [
+                'gross' => self::formatMoney($gross), 'discount' => self::formatMoney($discount),
                 'taxable_base' => self::formatMoney($sum - $vat),
                 'iva_amount' => self::formatMoney($vat),
                 'total' => self::formatMoney($sum),
@@ -242,13 +267,14 @@ final class ManualInvoiceDraftPreview
         return ['name'=>$name,'surname'=>$surname,'email'=>$email];
     }
 
-    private static function field(array $data, string $key, int $max, bool $optional=false): string
+    private static function field(array $data, string $key, int $max, bool $optional=false, bool $multiline=false): string
     {
         $raw = $data[$key] ?? '';
+        if ($multiline && is_string($raw)) $raw = str_replace("\r\n", "\n", $raw);
         if (!is_string($raw) || (!$optional && trim($raw)==='')
             || trim($raw)!==$raw || strlen($raw)>$max
             || preg_match('//u', $raw)!==1
-            || preg_match('/[\x00-\x1f\x7f<>]/', $raw)===1) {
+            || preg_match($multiline ? '/[\x00-\x09\x0b-\x1f\x7f<>]/' : '/[\x00-\x1f\x7f<>]/', $raw)===1) {
             throw new InvalidArgumentException('Camp invàlid: ' . $key, 422);
         }
         return $raw;
@@ -278,7 +304,8 @@ final class ManualInvoiceDraftPreview
 
     private static function formatMoney(int $cents): string
     {
-        return intdiv($cents,100) . '.' . str_pad((string)($cents%100),2,'0',STR_PAD_LEFT);
+        $sign = $cents < 0 ? '-' : ''; $cents = abs($cents);
+        return $sign . intdiv($cents,100) . '.' . str_pad((string)($cents%100),2,'0',STR_PAD_LEFT);
     }
 
     private static function formatQuantity(int $q): string

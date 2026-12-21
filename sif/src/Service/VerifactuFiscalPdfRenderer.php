@@ -120,6 +120,13 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             if ($concept === '') {
                 throw SifException::conflict('Invoice PDF requires each operation to have a description');
             }
+            // Only independent manual invoices have the approved separate
+            // operator-entered detail contract. Other invoice families keep
+            // their current immutable rendering semantics.
+            if (str_starts_with((string)($payload['idempotency_key']??''),'INTRANET|INDEPENDENT|')) {
+                $detail=trim((string)($line['detail']??''));
+                if($detail!=='' && $detail!==$concept) $concept.="\n".$detail;
+            }
             $discount = $line['discount_amount'] ?? null;
             // A separate negative discount row already explains the
             // deduction in the table. Do not add a duplicate inline note.

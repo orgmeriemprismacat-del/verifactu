@@ -105,15 +105,27 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             throw SifException::validation('Invalid manual invoice lines');
         }
         $lines=[];$baseSum=0;$taxSum=0;$totalSum=0;$regimes=[];$rates=[];
+        $grossSum=0;$discountSum=0;$e1Gross=0;
         foreach ($draft['lines'] as $item) {
             if (!is_array($item) || array_is_list($item)
-                || array_keys($item)!==['concept','detail','quantity','unit_price','tax']) {
+                || !in_array(array_keys($item), [ ['concept','detail','quantity','unit_price','tax'], ['concept','detail','quantity','unit_price','tax','kind'] ], true)) {
                 throw SifException::validation('Malformed manual invoice line');
             }
-            if (!self::text($item['concept'],180) || !is_string($item['detail'])
-                || strlen($item['detail'])>500
-                || strpbrk($item['detail'],"\r\n\0<>")!==false) {
+            $kind=array_key_exists('kind',$item)?$item['kind']:'CONCEPT';
+            if (!in_array($kind,['CONCEPT','DISCOUNT'],true)) {
+                throw SifException::validation('Invalid manual invoice line kind');
+            }
+            $isDiscount=$kind==='DISCOUNT';
+            if (!self::text($item['concept'],180)
+                || ($isDiscount && strlen($item['concept'])>165)
+                || !is_string($item['detail'])) {
                 throw SifException::validation('Manual invoice concept is unsafe');
+            }
+            $item['detail']=str_replace("\r\n","\n",$item['detail']);
+            if (strlen($item['detail'])>500 || trim($item['detail'])!==$item['detail']
+                || preg_match('//u',$item['detail'])!==1
+                || preg_match('/[\x00-\x09\x0b-\x1f\x7f<>]/',$item['detail'])===1) {
+                throw SifException::validation('Manual invoice detail is unsafe');
             }
             $qty=self::quantity($item['quantity']);
             $unit=self::cents($item['unit_price']);
@@ -126,6 +138,22 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             }
             $base=intdiv($product,100);
             $code=$item['tax'];
+            if ($isDiscount) {
+                // In this increment only the approved educational E1 regime
+                // permits ad-hoc discounts. No VAT allocation inferred.
+                if ($qty!==100 || $code!=='EXEMPT_E1') {
+                    throw SifException::validation('Manual discount requires quantity one and exempt formation');
+                }
+                $discountSum+=$base;
+                $base=-$base;
+                $unit=-$unit;
+            } else {
+                $grossSum+=$base;
+                if($code==='EXEMPT_E1') $e1Gross+=$base;
+            }
+            if($grossSum>999999999999 || $discountSum>999999999999) {
+                throw SifException::validation('Manual invoice amounts exceed safe limit');
+            }
             $rate=match($code){
                 'EXEMPT_E1'=>0,'IVA_4'=>4,'IVA_10'=>10,'IVA_21'=>21,
                 default=>throw SifException::validation('Unknown tax classification'),
@@ -140,9 +168,12 @@ final class ManualWorkspaceIndependentInvoiceBuilder
                 'detail'=>trim($item['detail']),
                 'quantity'=>self::money($qty),
                 'unit_price'=>self::money($unit),
-                'base'=>self::money($base),
-                'import_base'=>self::money($base),
-                'discount_amount'=>'0.00',
+                // Same storage convention as InvoiceDiscountLineSplitter:
+                // discount rows contribute no gross, positive discount,
+                // negative taxable base and total.
+                'base'=>self::money($isDiscount?0:$base),
+                'import_base'=>self::money($isDiscount?0:$base),
+                'discount_amount'=>self::money($isDiscount?-$base:0),
                 'taxable_base'=>self::money($base),
                 'iva_regim'=>$regime,
                 'exemption_reason'=>$rate===0?'E1':'',
@@ -150,12 +181,20 @@ final class ManualWorkspaceIndependentInvoiceBuilder
                 'iva_import'=>self::money($quota),
                 'total'=>self::money($base+$quota),
             ];
+            if ($isDiscount) {
+                $line['discount_origin']='DESCOMPTE';
+                $line['discount_mode']='AMOUNT';
+                $line['discount_text']=$item['concept'];
+            }
             if ($regime==='TAXABLE') $line['tax_qualification']='S1';
             $baseSum+=$base;$taxSum+=$quota;$totalSum+=$base+$quota;
             if($baseSum>999999999999 || $totalSum>999999999999)
                 throw SifException::validation('Manual invoice total exceeds safe limit');
             $regimes[$regime]=true;$rates[$rate]=true;
             $lines[]=$line;
+        }
+        if ($totalSum<=0 || ($discountSum>0 && $discountSum>=$e1Gross)) {
+            throw SifException::validation('Manual discount exceeds eligible exempt formation base');
         }
         if ($paid && $amount!==$totalSum) {
             throw SifException::conflict(
@@ -165,8 +204,8 @@ final class ManualWorkspaceIndependentInvoiceBuilder
         $regime=count($regimes)===1?array_key_first($regimes):'MIXED';
         $rate=count($rates)===1?(int)array_key_first($rates):0;
         $totals=[
-            'import_base'=>self::money($baseSum),
-            'discount'=>'0.00',
+            'import_base'=>self::money($grossSum),
+            'discount'=>self::money($discountSum),
             'taxable_base'=>self::money($baseSum),
             'iva_regim'=>$regime,
             'exemption_reason'=>$regime==='EXEMPT'?'E1':'',
@@ -309,6 +348,7 @@ final class ManualWorkspaceIndependentInvoiceBuilder
 
     private static function money(int $cents): string
     {
-        return intdiv($cents,100).'.'.str_pad((string)($cents%100),2,'0',STR_PAD_LEFT);
+        $sign=$cents<0?'-':'';$cents=abs($cents);
+        return $sign.intdiv($cents,100).'.'.str_pad((string)($cents%100),2,'0',STR_PAD_LEFT);
     }
 }

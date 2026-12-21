@@ -108,7 +108,7 @@ try {
       <label class="manual-check"><input name="service_completed" type="checkbox"> El servei ja s'ha realitzat</label>
       <p class="manual-note">Si la factura és pendent de cobrament, cal que el servei ja s'hagi realitzat i indicar-ne la data.</p>
       <div class="manual-subsection">
-        <div class="manual-inline manual-between"><h4>Línies de la factura</h4><button type="button" id="manual-add-line" class="manual-button manual-outline">Afegir concepte</button></div>
+        <div class="manual-inline manual-between"><h4>Línies de la factura</h4><button type="button" id="manual-add-line" class="manual-button manual-outline">Afegir concepte</button><button type="button" id="manual-add-discount" class="manual-button manual-outline">Afegir descompte</button></div>
         <div id="manual-invoice-lines" class="manual-lines"></div>
         <p class="manual-note">Per defecte, formació exempta d'IVA (E1, article 20.Uno.9 LIVA). Per a altres serveis, cal confirmar el tractament fiscal; la previsualització no acredita l'exempció.</p>
       </div>

@@ -130,3 +130,11 @@
 .manual-receipt-result a { display:block; color:#186293; margin:7px 0; }
 .manual-pdf-detail { white-space:pre-wrap; font-size:12px; margin-top:5px; }
 .manual-pdf-amount,.manual-preview-table th:last-child { text-align:right!important; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+.manual-line { grid-template-columns: minmax(0,2fr) minmax(0,.65fr) minmax(0,1fr) minmax(0,1.3fr) auto; align-items:start; border:1px solid #d6e0e9; border-radius:8px; padding:12px; margin-bottom:10px; }
+.manual-line-title { grid-column:1/-1; color:#20597e; font-size:13px; }
+.manual-line-detail { grid-column:1/-1; grid-row:3; align-items:flex-start; }
+.manual-line-detail textarea { width:100%; min-height:80px; resize:vertical; border:1px solid #ccd9e3; border-radius:6px; padding:9px; font:inherit; }
+.manual-line-detail .manual-button { min-height:32px; padding:5px 10px; font-weight:600; }
+.manual-line[data-kind=DISCOUNT] { background:#f7fafc; }
+@media(max-width:850px){.manual-line{grid-template-columns:repeat(2,minmax(0,1fr))}.manual-line-detail{grid-row:auto}}

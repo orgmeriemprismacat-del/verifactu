@@ -109,6 +109,29 @@ $changed['operation']['completed']=false;
 builderBlocked(static fn()=> $builder->build($db,$changed,$command),
     'reject pending invoice without performed service');
 
+$discounted=$draft;
+$discounted['lines']=[
+    ['concept'=>'Formació A','detail'=>"Primera línia\r\nSegona línia",'quantity'=>'1.00','unit_price'=>'120.00','tax'=>'EXEMPT_E1','kind'=>'CONCEPT'],
+    ['concept'=>'Formació B','detail'=>'','quantity'=>'1.00','unit_price'=>'100.00','tax'=>'EXEMPT_E1','kind'=>'CONCEPT'],
+    ['concept'=>'Descompte','detail'=>'','quantity'=>'1.00','unit_price'=>'20.00','tax'=>'EXEMPT_E1','kind'=>'DISCOUNT'],
+];
+$discountPayload=$builder->build($db,$discounted,$command);
+proveBuilder($discountPayload['totals']['import_base']==='220.00'
+    && $discountPayload['totals']['discount']==='20.00'
+    && $discountPayload['totals']['total']==='200.00','canonical discounted header');
+proveBuilder($discountPayload['lines'][2]['import_base']==='0.00'
+    && $discountPayload['lines'][2]['discount_amount']==='20.00'
+    && $discountPayload['lines'][2]['total']==='-20.00','canonical signed discount line');
+proveBuilder($discountPayload['lines'][0]['detail']==="Primera línia\nSegona línia",'multiline detail preserved');
+foreach (['unit_price'=>'220.00','quantity'=>'2.00','tax'=>'IVA_21','kind'=>null] as $key=>$value) {
+    $bad=$discounted;$bad['lines'][2][$key]=$value;
+    builderBlocked(static fn()=> $builder->build($db,$bad,$command),'reject discount '.$key);
+}
+$bad=$discounted;$bad['lines'][2]['unit_price']='-20.00';
+builderBlocked(static fn()=> $builder->build($db,$bad,$command),'reject negative entered amount');
+$bad=$discounted;$bad['lines'][0]['detail']="Malformed\x00detail";
+builderBlocked(static fn()=> $builder->build($db,$bad,$command),'reject detail controls');
+
 $advance=$draft;
 $advance['operation']['date']='';
 $advance['operation']['completed']=false;

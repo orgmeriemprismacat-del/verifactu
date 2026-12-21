@@ -349,23 +349,45 @@
     }
   }
 
-  function addLine() {
+  function renumberLines() {
+    Array.from(lineBox.children).forEach((el,i)=>{el.querySelector('.manual-line-title').textContent='Línia '+(i+1)+' · '+(el.dataset.kind==='DISCOUNT'?'Descompte manual':'Concepte');});
+  }
+  function addLine(kind='CONCEPT') {
     if (lineBox.children.length >= 30) return alertMessage('Com a màxim, 30 línies per factura.');
+    const discount=kind==='DISCOUNT';
+    if(discount && value('operation_kind')!=='INDEPENDENT') return alertMessage('Els descomptes de la inscripció es corregeixen abans de generar la factura.');
     const wrap = node('div',null,'manual-line');
+    wrap.dataset.kind=kind;
+    wrap.appendChild(node('strong','','manual-line-title'));
     const defs = [
-      ['Concepte','concept','text','Concepte',''],
+      [discount?'Concepte del descompte':'Concepte','concept','text',discount?'Descompte aplicat':'Concepte',''],
       ['Detall','detail','text','Informació opcional',''],
       ['Quantitat','quantity','text','1.00','1.00'],
-      ['Preu unitari (€)','unit_price','text','0.00',''],
+      [discount?'Import del descompte (€)':'Preu unitari (€)','unit_price','text','0.00',''],
     ];
     for (const [title,name,type,placeholder,initial] of defs) {
-      const label = node('label', title);
-      const input = document.createElement('input');
-      input.type=type;
+      const label = node(name==='detail'?'div':'label', title);
+      const input = document.createElement(name==='detail'?'textarea':'input');
+      if(name!=='detail') input.type=type; else { input.rows=3; input.hidden=true; input.setAttribute('aria-label','Detall del concepte'); }
+
       input.dataset.lineField=name;
       input.placeholder=placeholder;
       input.maxLength=name==='concept'?180:name==='detail'?500:20;
+      if(discount&&name==='concept')input.maxLength=165;
       input.value=initial;
+      if(discount&&name==='quantity')input.readOnly=true;
+      if(name==='detail'){
+        label.classList.add('manual-line-detail');
+        const toggle=node('button','Afegir detall','manual-button manual-outline');
+        toggle.type='button';toggle.setAttribute('aria-expanded','false');
+        toggle.addEventListener('click',()=>{
+          input.hidden=!input.hidden;
+          toggle.setAttribute('aria-expanded',String(!input.hidden));
+          toggle.textContent=input.hidden?'Afegir detall':'Treure detall';
+          if(input.hidden) input.value=''; else input.focus();
+        });
+        label.appendChild(toggle);
+      }
       // INTRANET: staff may use browser autocomplete (WEB-only ban does not apply).
       if (name!=='detail') input.required=true;
       label.appendChild(input);
@@ -383,13 +405,14 @@
       const option=new Option(text,v);
       taxSelect.add(option);
     }
+    if(discount)taxSelect.disabled=true;
     taxLabel.appendChild(taxSelect);
     wrap.appendChild(taxLabel);
     const del=node('button','Eliminar','manual-button manual-outline manual-remove-line');
     del.type='button';
-    del.addEventListener('click',()=>{if(lineBox.children.length > 1) wrap.remove();});
+    del.addEventListener('click',()=>{if(lineBox.children.length > 1){ wrap.remove();renumberLines(); }});
     wrap.appendChild(del);
-    lineBox.appendChild(wrap);
+    lineBox.appendChild(wrap);renumberLines();
   }
 
   function collectDraft() {
@@ -407,6 +430,7 @@
       for(const fld of el.querySelectorAll('[data-line-field]')) {
         obj[fld.dataset.lineField]=String(fld.value).trim();
       }
+      obj.kind=el.dataset.kind||'CONCEPT';
       return obj;
     });
     return {
@@ -476,11 +500,15 @@
       const row=document.createElement('tr');
       const concept=node('td',line.concept,'manual-pdf-concept');
       if (line.detail) concept.appendChild(node('div',line.detail,'manual-pdf-detail'));
-      row.append(concept,node('td',line.base+' €','manual-pdf-amount'));
+      row.append(concept,node('td',line.total+' €','manual-pdf-amount'));
       tbody.appendChild(row);
     }
     table.appendChild(tbody);paper.appendChild(table);
     const totals=node('dl',null,'manual-totals manual-pdf-totals');
+    if(p.totals.discount && p.totals.discount!=='0.00'){
+      appendDefinition(totals,'Preu original',p.totals.gross+' €');
+      appendDefinition(totals,'Descomptes','−'+p.totals.discount+' €');
+    }
     appendDefinition(totals,'Base',p.totals.taxable_base+' €');
     appendDefinition(totals,'IVA',p.totals.iva_amount+' €');
     appendDefinition(totals,'Total factura',p.totals.total+' €');
@@ -847,7 +875,8 @@
       }
     });
   }
-  document.getElementById('manual-add-line').addEventListener('click',addLine);
+  document.getElementById('manual-add-line').addEventListener('click',()=>addLine());
+  document.getElementById('manual-add-discount').addEventListener('click',()=>addLine('DISCOUNT'));
   field('receipt_mode').addEventListener('change',()=>syncReceiptFields(true));
   field('receipt_reference').addEventListener('input',clearReceiptLookup);
   document.getElementById('manual-find-receipt').addEventListener('click',lookupReceipt);

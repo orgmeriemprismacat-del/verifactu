@@ -20,3 +20,11 @@
 
 ## Continuació funcional
 Ordenar el treball sobre el main reconciliat: editor de línies/DETALL i descomptes, selector de destinatari abans d'emetre, contracte de PDF, cerca d'operació i recepció autoritativa del cobrament (inclòs TPV), imputació a factura prèvia, circuits vinculats i rectificatius, idempotència i recuperació. Els rebuts no conciliats no són diners disponibles; no es dedueix disponibilitat per diferència ni es generen saldos en transitori. La qualificació fiscal d'operacions excepcionals continua pendent de validació fiscal.
+
+## Increment posterior: línies de factura independent
+
+- Línies numerades, conceptes i descomptes diferenciats, detall multilínia desplegable. La línia de descompte té import introduït positiu i total fiscal negatiu; es conserva el total brut i el descompte en camps separats.
+- Validació tant a INTRANET com al constructor canònic SIF; descompte independent només contra base de formació exempta E1, sense inferir la imputació de descomptes subjectes a IVA ni alterar els emissors CURS/PACK/GRUP. Es bloqueja descompte igual o superior a la base elegible.
+- PDF canònic de factura independent: concepte i detall separats al model, presents en la mateixa cel·la amb salts de línia escapats. No es reescriu cap PDF ja custodiat.
+- Regressions Node de contracte i sintaxi executades correctament. Regessions PHP de càlcul, validació i multilínia afegides però no executades (PHP CLI no disponible en l'entorn).
+- Encara no completats: origen acadèmic canònic, conciliació de pagaments existents/parcials i TPV, destinatari previ i previsualització de correu, rectificatives i recuperació integral. No es modifica l'activació ni el desplegament.
