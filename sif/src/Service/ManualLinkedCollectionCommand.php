@@ -291,7 +291,8 @@ final class ManualLinkedCollectionCommand
         return ['command_id'=>$command,'status'=>'COLLECTION_COMMITTED','can_repeat'=>false,
             'uuid_payment'=>$p['UUID_PAYMENT'],'uuid_factura'=>$audit['uuid_factura'],'num_visible'=>$invoice['NUM_VISIBLE'],
             'amount'=>$audit['amount'],'payment_status'=>$invoice['ESTAT_COBRAMENT'],
-            'new_invoice'=>false,'postcommit_status'=>'CONSULT_CANONICAL_RECOVERY'];
+            'new_invoice'=>false,'postcommit_status'=>'CONSULT_CANONICAL_RECOVERY']
+            +ManualLinkedInvoiceResultReadModel::read($db,$audit['uuid_factura'],$p['UUID_PAYMENT'],'MANUAL_COURSE_RECEIPT');
     }
 
     public function recent(PDO $db,array $config,array $actor):array

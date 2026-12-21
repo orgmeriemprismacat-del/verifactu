@@ -1012,16 +1012,62 @@
   let linkedHistoryGeneration=0;
   let linkedDispatching=false;
   function validLinkedCommand(id){return typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id);}
+  // A verified command status provides metadata, not permission to read bytes.
+  // Download uses the same UC080 endpoint and independent ACL as the invoice tab.
+  function appendLinkedDocument(target,data){
+    const state=String(data.document_status||'PENDING_OR_REVIEW');
+    const pdfLabels={READY:'Disponible',ARCHIVED:'Disponible',PENDING:'Pendent de generar',
+      PROCESSING:'En preparació',FAILED:'Incidència; cal revisar',ERROR:'Incidència; cal revisar'};
+    target.append(node('p','PDF: '+(pdfLabels[state]||'Pendent de verificar')));
+    const id=Number(data.pdf_document_id);
+    const b=node('button','Descarregar PDF','manual-button');
+    b.type='button';
+    const available=['READY','ARCHIVED'].includes(state)&&Number.isSafeInteger(id)&&id>0&&id<=2147483647;
+    b.disabled=!available;
+    const message=node('p',null,'manual-note');
+    b.addEventListener('click',async()=>{
+      if(!available||b.disabled)return;
+      b.disabled=true;message.textContent='Comprovant el PDF fiscal…';
+      try{
+        const response=await fetch('/ajax/alumnes/sifDocument.php',{
+          method:'POST',credentials:'same-origin',cache:'no-store',
+          headers:{'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest'},
+          body:JSON.stringify({document_id:id})
+        });
+        if(!response.ok||!/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type')||''))
+          throw new Error('El PDF no està disponible o no tens el permís de descàrrega.');
+        const blob=await response.blob();
+        if(!target.isConnected||!target.contains(b))return;
+        const name=(response.headers.get('Content-Disposition')||'').match(/filename="([A-Za-z0-9._-]+\.pdf)"/i)?.[1]||'factura-document-'+id+'.pdf';
+        const url=URL.createObjectURL(blob),link=node('a');
+        link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        message.textContent='S’ha sol·licitat la descàrrega del PDF fiscal.';
+      }catch(error){if(target.contains(b))message.textContent=error.message;}
+      finally{if(target.contains(b))b.disabled=!available;}
+    });
+    target.append(b,message);
+    const delivery={PENDING:'A la cua',SENDING:'En enviament o pendent de conciliació',
+      SENT:'Acceptat pel servidor de correu (recepció no confirmada)',FAILED:'Incidència; cal revisar',
+      CANCELLED:'Cancel·lat',REVIEW:'Cal revisar'};
+    const status=delivery[data.receipt_notice_status]||'Pendent de verificar';
+    target.append(node('p','Resguard de cobrament'+(data.receipt_notice_recipient==='ALUMNE'?' a l’alumne':'')+': '+status));
+  }
+  function linkedPaymentStatus(value){
+    return {PAID:'Pagada',PARTIAL:'Pagada parcialment',PENDING:'Pendent de cobrar',
+      UNPAID:'Pendent de cobrar',REFUNDED:'Retornada'}[String(value||'').toUpperCase()]||'Cobrament registrat';
+  }
   function showLinkedResult(target,data){
     target.replaceChildren();
     if(data?.status==='COLLECTION_COMMITTED'&&data.can_repeat===false&&data.new_invoice===false
         &&typeof data.uuid_factura==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(data.uuid_factura)){
-      target.append(node('h5','Cobrament registrat'),node('p','Import: '+data.amount+' € · Factura '+data.num_visible+' · '+data.payment_status),
+      target.append(node('h5','Cobrament registrat'),node('p','Import: '+data.amount+' € · Factura '+data.num_visible+' · '+linkedPaymentStatus(data.payment_status)),
         node('p','S’ha imputat a la factura original. No s’ha emès cap factura nova.','manual-note'));
       const link=node('a','Veure factura');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(data.uuid_factura);
       link.target='_blank';link.rel='noopener noreferrer';target.append(link);
+      appendLinkedDocument(target,data);
       if(data.web_projection_status)target.append(node('p','Projecció WEB: '+data.web_projection_status));
-      if(data.notification_status)target.append(node('p','Estat de la notificació: '+data.notification_status));
+      
       if(!data.web_projection_status)target.append(node('p','El cobrament està confirmat. Consulta la recuperació canònica de projecció i correu.','manual-note'));
     }else if(data?.status==='REJECTED_REVIEW_REQUIRED'&&data.can_repeat===false){
       target.append(node('strong','Comanda rebutjada'),node('p','Revisa les dades i prepara una nova proposta si escau. No es pot tornar a enviar aquesta comanda.','manual-alert'));
@@ -1043,11 +1089,11 @@
     if(data?.status==='UC023_COMMITTED'&&data.can_repeat===false&&typeof data.uuid_factura==='string'
       &&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(data.uuid_factura)){
       target.append(node('h5','Factura emesa i cobrament registrat'),
-        node('p','Factura '+data.num_visible+' · Import '+data.amount+' €'));
+        node('p','Factura '+data.num_visible+' · Import '+data.amount+' € · '+linkedPaymentStatus(data.payment_status)));
       const link=node('a','Veure factura');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(data.uuid_factura);
       link.target='_blank';link.rel='noopener noreferrer';target.append(link);
-      target.append(node('p','Projecció WEB: '+(data.web_projection_status||'Pendent de verificar')),
-        node('p','Correu: '+(data.notification_status||'Pendent de verificar')));
+      appendLinkedDocument(target,data);
+      target.append(node('p','Projecció WEB: '+(data.web_projection_status||'Pendent de verificar')));
     }else{
       target.append(node('strong','Resultat de factura pendent de verificar'),
         node('p',data?.preparation==='BANK_REVIEW_RECORDED'?'Dades fiscals i evidència bancària registrades.':

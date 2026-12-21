@@ -332,7 +332,7 @@ final class ManualWorkspaceUc023Command
             ||($evidence['amount']??null)!==$a['RECEIPT_AMOUNT']||($evidence['uuid_payment']??null)!==$e['RESOURCE_ID']
             ||!self::uuid($evidence['uuid_factura']??null)||!self::uuid($e['RESOURCE_ID']))return $base;
         $f=$evidence['uuid_factura'];$p=$e['RESOURCE_ID'];$amount=$a['RECEIPT_AMOUNT'];
-        $graph=self::rows($db,"SELECT f.NUM_VISIBLE,f.TOTAL,f.BILLING_NIF_CIF,f.TIPUS_FACTURA,f.ESTAT_FACTURA,
+        $graph=self::rows($db,"SELECT f.NUM_VISIBLE,f.TOTAL,f.BILLING_NIF_CIF,f.TIPUS_FACTURA,f.ESTAT_FACTURA,f.ESTAT_COBRAMENT,
             p.IMPORT,p.ESTAT,p.TIPUS_MOVIMENT,p.METODE,p.IDPAG,p.REFERENCIA_BANCARIA,
             al.IMPORT_ASSIGNAT,al.TIPUS_ASSIGNACIO,m.IMPORT AS FUND_AMOUNT,m.MOVEMENT_TYPE,m.ID_INSC_DESTI,
             c.COVERED_AMOUNT,c.UUID_OPERATION
@@ -359,8 +359,9 @@ final class ManualWorkspaceUc023Command
         foreach(['TOTAL','IMPORT','IMPORT_ASSIGNAT','FUND_AMOUNT','COVERED_AMOUNT'] as $field)
             if(ManualLinkedSettlementPolicy::cents($g[$field])!==ManualLinkedSettlementPolicy::cents($amount))return $base;
         return array_replace($base,['status'=>'UC023_COMMITTED','uuid_factura'=>$f,'uuid_payment'=>$p,
-            'num_visible'=>$g['NUM_VISIBLE'],'amount'=>$amount,'web_projection_status'=>'PENDING_OR_REVIEW',
-            'notification_status'=>'PENDING_OR_REVIEW']);
+            'num_visible'=>$g['NUM_VISIBLE'],'amount'=>$amount,'payment_status'=>$g['ESTAT_COBRAMENT'],
+            'web_projection_status'=>'PENDING_OR_REVIEW','notification_status'=>'PENDING_OR_REVIEW'],
+            ManualLinkedInvoiceResultReadModel::read($db,$f,$p,'MANUAL_INSTALLMENT_RECEIPT'));
     }
 
     public function recent(PDO $db,array $config,array $actor):array
