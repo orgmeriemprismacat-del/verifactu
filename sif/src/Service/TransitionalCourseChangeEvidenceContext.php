@@ -27,10 +27,11 @@ final class TransitionalCourseChangeEvidenceContext
     }
 
     /** Bounded keyset discovery for the private evidence worker. Only
-     * persisted, staged, not-yet-attempted ordinary intents qualify. This
+     * persisted, not-yet-attempted ordinary intents qualify: staged by
+     * default, or paid pre-staging when explicitly requested. This
      * listing authorizes nothing; capture() takes the real owner locks and
      * rereads every row independently, including the original actor/key. */
-    public static function pending(PDO $web,int $after,int $limit):array
+    public static function pending(PDO $web,int $after,int $limit,bool $preparation=false):array
     {
         if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'||$web->inTransaction()
             ||$web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
@@ -39,12 +40,22 @@ final class TransitionalCourseChangeEvidenceContext
             ||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
             ||$after<0||$after>2147483647||$limit<1||$limit>100)
             throw new \LogicException('Private bounded DEV evidence queue required');
-        $q=$web->prepare("SELECT r.source_id,r.operation_key,r.actor FROM intra_course_change_request_2007 r
+        $sql=$preparation
+            ? "SELECT r.source_id,r.operation_key,r.actor FROM intra_course_change_request_2007 r
+            JOIN inscripcions i ON i.ID=r.source_id AND i.IDPAG=r.source_idpag
+            LEFT JOIN intra_course_change_2007 j ON j.source_id=r.source_id
+            WHERE r.source_id>? AND r.sif_attempted_at IS NULL AND i.PAGAMENT>0
+              AND (j.source_id IS NULL OR (j.phase IN ('PAID_PREPARED','PAID_PAY_BLOCKED')
+                   AND j.target_id IS NULL AND j.paid_preparation IS NOT NULL
+                   AND j.actor=r.actor AND j.old_idpag=r.source_idpag))
+            ORDER BY r.source_id LIMIT "
+            : "SELECT r.source_id,r.operation_key,r.actor FROM intra_course_change_request_2007 r
             JOIN intra_course_change_2007 j ON j.source_id=r.source_id
             WHERE r.source_id>? AND r.sif_attempted_at IS NULL
               AND j.phase='PAID_DESTINATION_STAGED' AND j.target_id IS NOT NULL
               AND j.paid_stage IS NOT NULL AND j.actor=r.actor AND j.old_idpag=r.source_idpag
-            ORDER BY r.source_id LIMIT ".$limit);
+            ORDER BY r.source_id LIMIT ";
+        $q=$web->prepare($sql.$limit);
         self::check($q!==false&&$q->execute([$after]));
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
         $next=$after;$work=[];
@@ -134,7 +145,7 @@ final class TransitionalCourseChangeEvidenceContext
     /** Acquires existing UC071 mutexes on disposable DEV sessions. Packet
      * contains only private internal IDs/digests and the confirmed intent;
      * independent signers must still validate their own evidence. */
-    public static function capture(PDO $sif,PDO $web,int $origin,string $key,string $actor):array
+    public static function capture(PDO $sif,PDO $web,int $origin,string $key,string $actor,bool $preparation=false):array
     {
         if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'||$sif===$web
             ||$sif->inTransaction()||$web->inTransaction()) throw new \LogicException('Private fresh DEV context required');
@@ -182,6 +193,47 @@ final class TransitionalCourseChangeEvidenceContext
             self::check($source['idpag']===(int)$request['source_idpag']&&in_array($source['state'],['0','1'],true)
                 &&$source['payment_cents']===$amounts['paid']
                 &&$source['price_cents']===$intent['input']['draft']['expected'][2]);
+            // Capture the real original/target editions and fraction history
+            // only for the pre-staging approval. Never parse FRACCIO as money
+            // or send the raw fraction history or student's identity to a signer.
+            $prep=[];
+            if ($preparation) {
+                self::check($destination===0&&$source['payment_cents']>0
+                    &&($job===null||in_array($job['phase'],['PAID_PREPARED','PAID_PAY_BLOCKED'],true)));
+                $row=self::one($web,'SELECT ANY,MES,CURS,FRACCIONAT,FRACCIO,DATA_BAIXA,CERTIFICAT,PERENNE
+                    FROM inscripcions WHERE ID=? FOR UPDATE',[$origin]);
+                $t=$intent['input']['target'];
+                $edition=[$t['year'],$t['month'],$t['course']];
+                $targetRow=self::one($web,'SELECT ANY,MES,CURS,ID_PREU,ESTAT,DATAI,DATAF FROM curs
+                    WHERE ANY=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',$edition);
+                self::check($row!==null&&$targetRow!==null
+                    &&$row['DATA_BAIXA']===null&&in_array((string)$row['CERTIFICAT'],['','0'],true)
+                    &&in_array((string)$row['PERENNE'],['0','1'],true)
+                    &&$targetRow['ESTAT']!==null&&(string)$targetRow['ESTAT']!=='0'
+                    &&[(int)$targetRow['ANY'],(string)$targetRow['MES'],(string)$targetRow['CURS']]===$edition);
+                $old=[(int)$row['ANY'],(string)$row['MES'],(string)$row['CURS']];
+                $fraction=TransitionalCourseChangeAcademicClosure::sourceFractionDigest($row);
+                self::check($old!==$edition&&$fraction!==null
+                    &&TransitionalCourseChangeAcademicClosure::sourceFractionTerms($row,$source['payment_cents'],$source['price_cents'],$fraction));
+                $scope=null;$reserved=null;
+                if ($job!==null) {
+                    $stored=json_decode((string)($job['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
+                    self::check(is_array($stored)&&count($stored)===2&&is_array($stored['scope']??null)
+                        &&($stored['reserved_idpag']??null)===(int)$job['new_idpag']
+                        &&$stored['reserved_idpag']>0&&$stored['reserved_idpag']<=2147483647
+                        &&$stored['reserved_idpag']!==$source['idpag']
+                        &&$job['actor']===$actor&&(int)$job['old_idpag']===$source['idpag']
+                        &&$job['target_id']===null);
+                    $scope=$stored['scope'];$reserved=$stored['reserved_idpag'];
+                    self::check(($job['request_hash']??null)===TransitionalCourseChangeEventBinding::digest($scope));
+                }
+                $prep=['source_edition'=>$old,'target_edition'=>$edition,
+                    'target_edition_sha256'=>TransitionalCourseChangeEventBinding::digest($targetRow),
+                    'source_fraction_sha256'=>$fraction,
+                    'source_fraction_requires_attestation'=>!TransitionalCourseChangeAcademicClosure::sourceFractionTerms(
+                        $row,$source['payment_cents'],$source['price_cents']),
+                    'preparation_scope'=>$scope,'reserved_idpag'=>$reserved];
+            }
             $target=null;
             if ($destination>0) {
                 self::check($job['phase']==='PAID_DESTINATION_STAGED'&&$job['actor']===$actor
@@ -225,7 +277,7 @@ final class TransitionalCourseChangeEvidenceContext
                 'preparation_phase'=>$job['phase']??null,'stage_sha256'=>$destination>0
                     ?TransitionalCourseChangeEventBinding::digest(json_decode($job['paid_stage'],true,16,JSON_THROW_ON_ERROR)):null,
                 'receipt_candidates'=>$candidates,'unresolved_lots'=>$missing,'receipt_attributions'=>$funds['receipt_attributions_by_lot'],
-                'source_documents'=>$documents,'destination_documents'=>$destinationDocuments,'reservations'=>$reservations];
+                'source_documents'=>$documents,'destination_documents'=>$destinationDocuments,'reservations'=>$reservations]+$prep;
         } finally {
             $clean=true;
             foreach ([$web,$sif] as $db) {

@@ -180,3 +180,48 @@ L'evidència INTRA de preparació anterior al staged, l'aprovació independent
 d'operacions ja intentades i les autoritats d'entorn continuen pendents
 de composició. No es confon descobrir un pendent amb executar-lo.
 Prova PHP d'identitat del worker ampliada (NV per absència de PHP CLI).
+
+### Preparació pagada anterior a l'alta del destí
+
+**IMPLEMENTAT candidat:** el productor privat UC071 afegeix
+`php sif/scripts/course-change-original-evidence.php prepare ID KEY ACTOR`
+i `prepare-pending LIMIT [AFTER]`. El primer produeix el paquet exactament
+compatible amb `php intranet/scripts/course-change-preparation-evidence.php publish`;
+el segon selecciona pàgines acotades de peticions pagades sense destí i sense
+intent monetari, incloses les fases PAID_PREPARED i PAID_PAY_BLOCKED.
+Totes les captures es fan amb els locks existents, connexions separades,
+identitat original, edicions reals, rebuts canònics, factures i reserves.
+S'afegeix l'empremta del FRACCIO original (mai el text brut), i es comprova
+si cal una atestació independent de la fracció. Les renovacions conserven
+l'abast immutable i l'IDPAG reservat. No es crea cap autorització a partir
+de la previsualització ni es publica si el context canvia mentre es signa.
+
+Contracte del desplegament privat, **no activat**:
+
+- `sif/private/config/course-change-preparation-producer.php`: Closure
+  que rep el context real i retorna el registre signat `json/signature`
+  per l'autoritat comercial/fiscal responsable, amb el domini existent
+  UC071_PREPARATION_APPROVAL_V1, no una signatura de l'alumne. SIF verifica
+  el registre amb SIF_DEV_COURSE_CHANGE_PREPARATION_PUBLIC_KEY i l'abast
+  exacte (origen/IDPAG, actor, clau, hash, edicions, imports, notes, despeses
+  anteriors i noves, i fracció). Una planificació MANUAL_REPLACEMENT
+  segueix sense ser resolució fiscal.
+- `sif/private/config/course-change-preparation-publisher.php`: Closure
+  que rep el paquet `request/record` i el comunica mitjançant el transport
+  privat autenticat de l'entorn a l'entrada CLI INTRA existent; retorna
+  únicament el digest de la publicació confirmada. La clau pública INTRA
+  ha de correspondre a la mateixa autoritat. No crear un endpoint públic.
+- El worker no genera signatures, no dona consentiments, no crea destins,
+  no activa l'executor i no altera l'estat econòmic. Un REVIEW no canvia la
+  clau ni el diari; es continua pel cursor i es revisita la pàgina posteriorment.
+  El publisher i executor existents tornen a verificar la prova.
+
+Prova nova `sif/tests/course-change-preparation-packet-no-db.php`:
+fixtures de canvi pagat i parcial, edicions diferents, IDPAG, import
+manual, fracció original amb digest, fee previ i increment, renovació en
+fases bloquejades, signatures amb domini/termini/abast incorrectes.
+PHP CLI absent: prova PHP NV. Regressió Node de 294 assercions PASS (85 +
+108 + 7 + 3 + 91); sintaxi JS PASS. No s'ha provisionat claus, transport,
+cron ni executat contra una BD real. Continuen pendents els emissors
+independents reals, la cobertura de tots els canals, les despeses unpaid
+sense contracte fiscal d'emissió i els supòsits fiscals multifactura.

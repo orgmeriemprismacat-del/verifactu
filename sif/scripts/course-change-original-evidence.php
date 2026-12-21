@@ -4,6 +4,8 @@ declare(strict_types=1);
 use Prisma\Sif\Service\TransitionalCourseChangeOriginalApproval as Approval;
 use Prisma\Sif\Service\TransitionalCourseChangeEvidenceContext as Context;
 use Prisma\Sif\Service\RefundRegistrationEvidenceSource;
+use Prisma\Sif\Service\TransitionalCourseChangePreparationPacket as Preparation;
+use Prisma\Sif\Service\TransitionalCourseChangeEventBinding as Binding;
 use Prisma\Sif\Database\ConnectionFactory;
 
 // Private CLI only. Two independent public keys; no signing or DB writes.
@@ -11,15 +13,17 @@ if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development') {http_response_code(404
 require_once dirname(__DIR__).'/src/autoload.php';
 /** Capture with disposable connections; never keep DB locks while the
  * configured independent authorities sign. */
-function uc071Capture(array $config,int $id,string $key,string $actor):array
+function uc071Capture(array $config,int $id,string $key,string $actor,bool $preparation=false):array
 {
-    return Context::capture(ConnectionFactory::make($config),ConnectionFactory::makeLegacy($config),$id,$key,$actor);
+    return Context::capture(ConnectionFactory::make($config),ConnectionFactory::makeLegacy($config),$id,$key,$actor,$preparation);
 }
 
-function uc071Producer():Closure
+function uc071Producer(string $file='course-change-evidence-producer.php'):Closure
 {
+    if (!in_array($file,['course-change-evidence-producer.php','course-change-preparation-producer.php',
+        'course-change-preparation-publisher.php'],true)) throw new DomainException('Invalid provider');
     $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__).'/private/config');
-    $path=$directory.'/course-change-evidence-producer.php';
+    $path=$directory.'/'.$file;
     if (!is_file($path)||is_link($path)||(fileperms($path)&0022)!==0||is_writable($directory)||is_writable($path))
         throw new RuntimeException('Independent producer not provisioned');
     $produce=(static fn(string $p)=>require $p)($path);
@@ -53,6 +57,27 @@ function uc071Generate(array $config,Closure $produce,int $id,string $key,string
     return Approval::publish($key,$actor,$record);
 }
 
+/** Produces the exact existing INTRA publisher intake. No locks remain
+ * held across external signing or transmission; the WEB consumer checks
+ * the independently signed scope again under its own owner locks. */
+function uc071Prepare(array $config,Closure $produce,int $id,string $key,string $actor):array
+{
+    $packet=uc071Capture($config,$id,$key,$actor,true);
+    $request=Preparation::request($packet);
+    $record=$produce($packet);
+    $pem=getenv('SIF_DEV_COURSE_CHANGE_PREPARATION_PUBLIC_KEY');
+    if (!is_array($record)||!is_string($pem)) throw new DomainException('Independent preparation unavailable');
+    $approval=Preparation::verify($request,$record,$pem,time());
+    Preparation::assertCandidate($packet,$approval);
+    $fresh=uc071Capture($config,$id,$key,$actor,true);
+    Preparation::assertCandidate($fresh,$approval);
+    if (Binding::digest($fresh)!==Binding::digest($packet))
+        throw new DomainException('Preparation changed during independent signing');
+    // Recheck freshness after recapture, before private transport.
+    Preparation::verify($request,$record,$pem,time());
+    return ['request'=>$request,'record'=>$record];
+}
+
 try {
     if ($argc===2&&$argv[1]==='publish') {
         $raw=stream_get_contents(STDIN,2100001);
@@ -63,18 +88,21 @@ try {
             ||!is_array($packet['record']??null)) throw new DomainException('Invalid scope');
         $digest=Approval::publish($packet['operation_key'],$packet['actor'],$packet['record']);
         fwrite(STDOUT,"PUBLISHED ".$digest.PHP_EOL);
-    } elseif ($argc===5&&in_array($argv[1],['context','generate'],true)) {
+    } elseif ($argc===5&&in_array($argv[1],['context','generate','prepare'],true)) {
         if (!preg_match('/^[1-9][0-9]{0,9}$/D',$argv[2])
             ||!Context::workIdentity((int)$argv[2],$argv[3],$argv[4])) throw new DomainException('Invalid scope');
         $config=require dirname(__DIR__).'/config/sif.php';
         if ($argv[1]==='context') {
             $packet=uc071Capture($config,(int)$argv[2],$argv[3],$argv[4]);
             fwrite(STDOUT,json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).PHP_EOL);
+        } elseif ($argv[1]==='prepare') {
+            $packet=uc071Prepare($config,uc071Producer('course-change-preparation-producer.php'),(int)$argv[2],$argv[3],$argv[4]);
+            fwrite(STDOUT,json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).PHP_EOL);
         } else {
             $digest=uc071Generate($config,uc071Producer(),(int)$argv[2],$argv[3],$argv[4]);
             fwrite(STDOUT,"PUBLISHED ".$digest.PHP_EOL);
         }
-    } elseif (in_array($argc,[3,4],true)&&$argv[1]==='generate-pending') {
+    } elseif (in_array($argc,[3,4],true)&&in_array($argv[1],['generate-pending','prepare-pending'],true)) {
         // Private scheduler entry, NOT a new economic worker or a public
         // list. One bounded page per invocation; continue with next_after,
         // then rescan from zero on a later schedule to retry transient REVIEW.
@@ -82,12 +110,24 @@ try {
             ||(int)$argv[2]>100||($argc===4&&!preg_match('/^(0|[1-9][0-9]{0,9})$/D',$argv[3]))
             ||(int)($argv[3]??0)>2147483647) throw new DomainException('Invalid page');
         $config=require dirname(__DIR__).'/config/sif.php';
-        $produce=uc071Producer();
-        $page=Context::pending(ConnectionFactory::makeLegacy($config),(int)($argv[3]??0),(int)$argv[2]);
+        $preparation=$argv[1]==='prepare-pending';
+        $produce=$preparation?uc071Producer('course-change-preparation-producer.php'):uc071Producer();
+        // Deployment-owned transport invokes the existing private INTRA
+        // publisher. It must return that publisher's verified digest.
+        $publish=$preparation?uc071Producer('course-change-preparation-publisher.php'):null;
+        $page=Context::pending(ConnectionFactory::makeLegacy($config),(int)($argv[3]??0),(int)$argv[2],$preparation);
         $published=0;$review=0;
         foreach ($page['work'] as $work) {
             try {
-                uc071Generate($config,$produce,$work['id'],$work['key'],$work['actor']);
+                if ($preparation) {
+                    $intake=uc071Prepare($config,$produce,$work['id'],$work['key'],$work['actor']);
+                    $pem=getenv('SIF_DEV_COURSE_CHANGE_PREPARATION_PUBLIC_KEY');
+                    if (!is_string($pem)) throw new DomainException('Missing preparation key');
+                    $approval=Preparation::verify($intake['request'],$intake['record'],$pem,time());
+                    $received=$publish($intake);
+                    if (!is_string($received)||!hash_equals(Binding::digest($approval),$received))
+                        throw new DomainException('INTRA publication not acknowledged');
+                } else uc071Generate($config,$produce,$work['id'],$work['key'],$work['actor']);
                 ++$published;
             } catch (Throwable $e) {
                 // A failed task retains its original key and intent. Every
