@@ -420,3 +420,15 @@ Node: 85 particions, 108 acumulacions, 7 ajustos i 3 casos de previsualització 
 | 100 € | 15 € | 0 € | 115 € | càlcul correcte; execució sense cobrament amb despeses encara pendent |
 
 **Estats:** DOCUMENTAT; IMPLEMENTAT candidat DEV per substitució amb F1/A i traspàs verificat positiu. Node 203 assercions de previsualització PASS, sintaxi JS PASS, inspecció lèxica PHP PASS (no equival a php -l); noves proves PHP no-DB de V2, continuïtat, rebuts, mails, preparació i fiscalitat no executades (PHP CLI absent). Pendent contracte d'emissió per impagades amb despeses, documents múltiples/fraccions emeses, emissors independents de prova, QA PHP/BD/HTTP/PAY i validació fiscal. No es declara operatiu ni complet; flags sense canvis, sense merge, migracions, desplegament o cobrament.
+
+### Continuació: cobertura comercial del pendent i matrícules impagades sense recàrrec
+
+| Cas comprovat contra el propietari | Candidata |
+|---|---|
+| Zero pagat, tipus 4, nou recàrrec justificadament reduït a 0, cap fee anterior | Abans rebutjat pel tipus de canvi; ara segueix l'executor unpaid, amb recomputació immutable, PAY original revocat, nou IDPAG i import íntegre pendent. |
+| Zero pagat, FRACCIONAT=1 i FRACCIO buit/0, sense antecedent fiscal ni monetari | Admet el pla anterior sense confondre'l amb un pagament; SQL cru verificat, destí amb FRACCIO=0 i FRACCIONAT=0, import tot pendent. No es copia cap fracció. |
+| FRACCIO no buit/0, flag desconegut, pagament o document anterior | REVIEW per aquest propietari; no relaxa els guards. |
+| 100 curs + 25 despeses, pagat 0/60/112/125/150 € | Pendent de curs 100/40/0/0/0; pendent de despeses 25/25/13/0/0. L'excés manté el tractament existent. |
+| Zero pagat amb recàrrec positiu, sense factura | Càlcul i desglossament comercial correctes; no s'afirma emissió automàtica. Execució/fiscalitat encara REVIEW fins al contracte propietari d'emissió. |
+
+Node 85 + 108 + 10 + 91 PASS, sintaxi JS PASS. Proves PHP no-DB noves sense executar (PHP CLI absent), no es verifica durabilitat MySQL ni comunicacions/PAY/Moodle reals. Sense canvi compartit de diners, V5, Consulta alumne general, flags, merge, migració o desplegament. Vegeu DEC-INTRA-CANVI-DESPESES-20261220 i DEC-FRAC-2026-10-11. PENDENT VALIDACIÓ FISCAL / NO GO.

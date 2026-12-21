@@ -124,4 +124,16 @@ $again['manual_fiscal_resolution']['schema']='UC071_MANUAL_FISCAL_RESOLUTION_V2'
 $again['manual_fiscal_resolution']['fee_transfer_cents']=500;
 Fiscal::assertNewFeePolicy($again);
 $check($run($again)['invoice_destination_coverage']['destination_line_cents']===12000);
+foreach ([0,8000,10000,13000] as $course)
+    foreach ([0,1500,2500] as $fees)
+        foreach ([0,6000,8000,10000,11500,12500,15000] as $paid) {
+            $c=Fiscal::courseFirst($course,$fees,$paid);
+            if ($c['course_paid']+$c['fee_paid']+$c['excess']!==$paid
+                ||$c['course_pending']+$c['fee_pending']!==max(0,$course+$fees-$paid)
+                ||$c['course_paid']+$c['course_pending']!==$course
+                ||$c['fee_paid']+$c['fee_pending']!==$fees
+                ||($c['fee_paid']>0&&$c['course_pending']!==0))
+                throw new RuntimeException('Course-first partition failed');
+            ++$n;
+        }
 echo "PASS $n fully and partially funded course-change fee assertions (no DB)\n";

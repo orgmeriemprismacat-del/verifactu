@@ -23,7 +23,7 @@ final class IntranetEqualPriceCourseChange
         AND COALESCE(TRIM(USOC_PAYMENT_MODEL),'')='' AND COALESCE(GENERAT,0) NOT IN (1,2)
         AND COALESCE(CAST(FRACCIO AS CHAR),'') IN ('','0')";
 
-    private const TYPES = ['No compta com a canvi','Primer canvi','Darrer canvi','Canvi extraordinari'];
+    private const TYPES = ['No compta com a canvi','Primer canvi','Darrer canvi','Canvi extraordinari','Despeses de gestió (0 €)'];
 
     public static function check(array $context, int $kind): void
     {
@@ -34,7 +34,11 @@ final class IntranetEqualPriceCourseChange
             '0' => 'STANDARD', '1' => 'FORMER_STUDENT', '2' => 'YOUTH_CARD',
             '5','6','7','8' => 'VALIDATED_DISCOUNT', default => null,
         };
-        if (!isset(self::TYPES[$kind]) || ($p['status'] ?? '') !== 'ESTIMATE_ONLY'
+        // Kind 4 can represent an explicitly justified waiver, not a
+        // charge. Its amount is revalidated by confirmedPrice before effect.
+        if (!isset(self::TYPES[$kind]) || ($kind===4
+                &&(!is_int($p['origin_management_fee_cents']??null)||$p['origin_management_fee_cents']<0))
+            || ($p['status'] ?? '') !== 'ESTIMATE_ONLY'
             || $rule === null || $p['rule'] !== $rule
             || !is_int($p['target_price_cents']??null) || !is_int($p['origin_price_cents']??null)
             || $p['target_price_cents']<=0 || $p['origin_price_cents']<=0
@@ -42,10 +46,23 @@ final class IntranetEqualPriceCourseChange
             || ($p['price_difference_cents']??null)!==$p['target_price_cents']-$p['origin_price_cents']
             || $p['projected_difference_without_fee_cents'] !== $p['target_price_cents']
             || $s['kind'] !== 'I' || $s['shared_idpag'] || !$s['idpag_present'] || $s['gift_relation']
-            || $w['split'] !== false || $s['original_context']['certificate_present']
+            || !self::emptyFractionTerms($w) || $s['original_context']['certificate_present']
             || $s['original_context']['legacy_debtor_alert'] || !in_array($s['state'], ['0','1'], true)) {
             throw new RuntimeException('Cal revisió acadèmica o econòmica', 409);
         }
+    }
+
+    /** FRACCIONAT=1 with no recorded fraction can describe an unpaid
+     * enrollment. The locked INDIVIDUAL predicate below separately verifies
+     * the raw FRACCIO value; the lossy preview alone cannot attest history.
+     * The old plan stays on the origin, not as a payment at the destination. */
+    public static function emptyFractionTerms(array $projection):bool
+    {
+        if (($projection['split']??null)===false)
+            return in_array($projection['fraction']??null,[null,'0'],true);
+        return ($projection['split']??null)===true
+            &&array_key_exists('fraction',$projection)
+            &&in_array($projection['fraction'],[null,'0'],true);
     }
 
     private static function previewInput(array $context,?array $confirmed=null): array
@@ -89,7 +106,7 @@ final class IntranetEqualPriceCourseChange
         if (!is_array($saved)) throw new RuntimeException('Imports originals no verificables',409);
         ksort($saved,SORT_STRING);
         if ($saved!==$amounts||$amounts['paid']!==0||$amounts['fee']!==0||$amounts['price']<=0
-            ||$amounts['due']!==$amounts['price']||$kind===4)
+            ||$amounts['due']!==$amounts['price'])
             throw new RuntimeException('Imports originals no verificables',409);
         return ['draft'=>$draft,'amounts'=>$amounts];
     }
@@ -332,7 +349,8 @@ final class IntranetEqualPriceCourseChange
                 $snapshotBody=[$row,$context['commercial_preview'],$t,$context['source']['legacy_projection']];
                 // Preserve the historic snapshot contract for automatic
                 // prices. Bind manual adjustments to their original request.
-                if ($a['adjustment']!==0) $snapshotBody[]=['input_hash'=>$intent['input_hash'],'price_cents'=>$a['price']];
+                if ($a['adjustment']!==0||$kind===4)
+                    $snapshotBody[]=['input_hash'=>$intent['input_hash'],'price_cents'=>$a['price']];
                 $snapshot=hash('sha256',json_encode($snapshotBody,JSON_THROW_ON_ERROR));
                 if (!$job) {
                     $pay = $client->previewOriginalCoursePaymentLink($actor, $roles, $id, $old);
@@ -377,16 +395,17 @@ final class IntranetEqualPriceCourseChange
                      `INSC CURS`,TIPUS_INSC,OBSERVACIONS,COMENTARIS,pag_observacions,FRACCIONAT,
                      usuari,INSC_MAILING,CONEGUT,IDPAG,TIPUS_DESC,VALID_DESC)
                     SELECT ?,?,?,NOW(),NOM,COGNOMS,CORREU,DNI,ADRECA,Codi_Postal,Poblacio,PERFIL,
-                     Titulacio,TELEFON,?,FRACCIO,0,NULL,FACTURA_RELACIONADA,
+                     Titulacio,TELEFON,?,0,0,NULL,FACTURA_RELACIONADA,
                      '0',TIPUS_INSC,CONCAT_WS(' ',OBSERVACIONS,?),COMENTARIS,pag_observacions,0,
                      usuari,INSC_MAILING,CONEGUT,?,TIPUS_DESC,VALID_DESC
                     FROM inscripcions WHERE ID=? AND IDPAG=? AND PAGAMENT=0 AND A_PAGAR=?",
                     [...$edition,$destinationDecimal,"(Ve de $origin). $label $notes",$new,$id,$old,$decimal]);
                 $dest = (int) $db->insert_id;
                 if ($dest <= 0 || $dest === $id) throw new RuntimeException('Destí no verificat', 409);
-                $saved=self::one($db,'SELECT ID,DNI,IDPAG,A_PAGAR,PAGAMENT FROM inscripcions WHERE ID=? FOR UPDATE',[$dest]);
+                $saved=self::one($db,'SELECT ID,DNI,IDPAG,A_PAGAR,PAGAMENT,FRACCIO,FRACCIONAT FROM inscripcions WHERE ID=? FOR UPDATE',[$dest]);
                 if (!$saved||$saved['DNI']!==$dni||(int)$saved['IDPAG']!==$new
-                    ||(string)$saved['A_PAGAR']!==$destinationDecimal||(string)$saved['PAGAMENT']!=='0.00')
+                    ||(string)$saved['A_PAGAR']!==$destinationDecimal||(string)$saved['PAGAMENT']!=='0.00'
+                    ||(string)$saved['FRACCIO']!=='0'||(string)$saved['FRACCIONAT']!=='0')
                     throw new RuntimeException('Import de destí no acreditat',409);
                 self::change($db, "UPDATE inscripcions SET `INSC CURS`='C', PERENNE='X',
                     DATA_BAIXA=NOW(), QUI_BAIXA=?, MOTIU_BAIXA=CONCAT_WS(' ',MOTIU_BAIXA,?)

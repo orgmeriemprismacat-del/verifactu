@@ -22,6 +22,15 @@ foreach ([0,1,2,3] as $kind) {
         IntranetEqualPriceCourseChange::check($test,$kind);
     }
 }
+// A planned split with zero actual fractions is an unpaid obligation.
+// Unknown or nonzero fraction history remains REVIEW before any effect.
+foreach (['0',null] as $empty) {
+    $planned=array_replace_recursive($case,['source'=>['legacy_projection'=>['split'=>true,'fraction'=>$empty]]]);
+    IntranetEqualPriceCourseChange::check($planned,1);
+}
+foreach ([['split'=>true,'fraction'=>'2'],['split'=>false,'fraction'=>'1'],['split'=>null,'fraction'=>'0']] as $history) {
+    if (IntranetEqualPriceCourseChange::emptyFractionTerms($history)) throw new RuntimeException('Unexpected fraction history accepted');
+}
 $input=['source_course'=>'A','target_course'=>'B','original_amount'=>'60.00','proposed_target_amount'=>'80.00'];
 $proof=['_http_status'=>200,'ok'=>true,'can_confirm'=>true,'source_enrollment_id'=>7,
     'source_course'=>'A','target_course'=>'B','invoice_resolution'=>'NONE',
@@ -70,6 +79,7 @@ require_once __DIR__.'/../app/IntranetCourseChangePreview.php';
 $context=$case;
 $context['target']=['year'=>2027,'month'=>'01','course'=>'B'];
 $context['commercial_preview']['standard_cents']=8000;
+$context['commercial_preview']['origin_management_fee_cents']=1500;
 $draft=['version'=>str_repeat('a',64),'kind'=>1,'reason'=>'Canvi','notes'=>'Test','skip'=>false,
     'price'=>5000,'fee'=>0,'why'=>'Ajust comercial autoritzat','choice'=>'NONE','partial'=>0,'expected'=>[6000,0,6000],'paid'=>0];
 $make=static function(array $d)use($context):array {
@@ -86,6 +96,24 @@ foreach ([5000,6000,7000] as $manual) {
     if ($p['amounts']['price']!==$manual||$p['amounts']['adjustment']!==6000-$manual||$p['amounts']['paid']!==0)
         throw new RuntimeException('Manual price not preserved');
 }
+// The fee type itself is not a monetary effect: a justified waiver of
+// the new charge, with no accumulated fee, follows the same zero-money path.
+$waiver=array_replace($draft,['kind'=>4,'fee'=>0,'expected'=>[6000,1500,6000],
+    'why'=>'Exempció de despeses autoritzada']);
+IntranetEqualPriceCourseChange::check($context,4);
+$waiverResult=IntranetEqualPriceCourseChange::confirmedPrice($context,$make($waiver),'secretaria',7,101,4,'Canvi','Test');
+if ($waiverResult['amounts']['fee']!==0||$waiverResult['amounts']['due']!==5000)
+    throw new RuntimeException('Fee waiver was not retained');
+try {
+    $charge=array_replace($waiver,['fee'=>1500]);
+    IntranetEqualPriceCourseChange::confirmedPrice($context,$make($charge),'secretaria',7,101,4,'Canvi','Test');
+    throw new LogicException('Unresolved fee was accepted');
+} catch (RuntimeException $error) {if ($error->getCode()!==409) throw $error;}
+try {
+    $unjustified=array_replace($waiver,['price'=>6000,'why'=>'']);
+    $make($unjustified);
+    throw new LogicException('Waiver without justification accepted');
+} catch (RuntimeException $error) {if ($error->getCode()!==422) throw $error;}
 $intent=$make($draft);$changed=$context;$changed['commercial_preview']['target_price_cents']=6001;
 $unbound=$intent;$unbound['input_hash']=str_repeat('c',64);
 $altered=$intent;$altered['reviewed_amounts']=json_encode(array_replace(json_decode($intent['reviewed_amounts'],true),['price'=>4999]),JSON_THROW_ON_ERROR);

@@ -84,16 +84,29 @@ final class TransitionalCourseChangeFiscalResolution
         return ['price'=>$price,'prior'=>$prior,'increment'=>$increment,'total'=>$price+$fee];
     }
 
+    /** Pure commercial partition for the current agreement, including
+     * an unpaid obligation. Never a source of funds, tax classification,
+     * invoice allocation or authorization to issue/collect. */
+    public static function courseFirst(int $price,int $fee,int $paid):array
+    {
+        self::check($price>=0&&$fee>=0&&$paid>=0&&$price<=9999999999
+            &&$fee<=9999999999&&$paid<=9999999999&&$price+$fee<=9999999999);
+        $coursePaid=min($price,$paid);$feePaid=min($fee,$paid-$coursePaid);
+        return ['course_paid'=>$coursePaid,'fee_paid'=>$feePaid,'course_pending'=>$price-$coursePaid,
+            'fee_pending'=>$fee-$feePaid,'excess'=>$paid-$coursePaid-$feePaid];
+    }
+
     /** V2 is an explicit commercial partition on the signed fiscal
      * evidence, not a second payment or a line-level fiscal allocation.
      * Receipts remain assigned to the invoice and its enrollment anchor.
      * Old V1 evidence may only attest the original all-fees-funded rule. */
     public static function feeTransferMatches(array $manual,int $price,int $fee,int $paid):bool
     {
-        if ($price<=0||$fee<=0||$paid<=0||$paid>=$price+$fee) return false;
+        if ($price<=0||$fee<=0||$paid<=0||$price>9999999999||$fee>9999999999
+            ||$price+$fee>9999999999||$paid>=$price+$fee) return false;
         return match($manual['schema']??null) {
             'UC071_MANUAL_FISCAL_RESOLUTION_V1'=>$paid>=$fee&&($manual['fee_transfer_cents']??null)===$fee,
-            'UC071_MANUAL_FISCAL_RESOLUTION_V2'=>($manual['fee_transfer_cents']??null)===max(0,$paid-$price),
+            'UC071_MANUAL_FISCAL_RESOLUTION_V2'=>($manual['fee_transfer_cents']??null)===self::courseFirst($price,$fee,$paid)['fee_paid'],
             default=>false,
         };
     }

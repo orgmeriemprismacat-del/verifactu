@@ -17,6 +17,17 @@
         if(![prior,increment].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=max)||prior+increment>max)return null;
         return {fee_prior:prior,fee_increment:increment,fee:prior+increment};
     }
+    // Commercial projection only: previously collected money is applied
+    // to the course first. Do not treat excess as available money or infer
+    // the fiscal allocation of any actual receipt.
+    function courseFirst(price,fee,paid) {
+        const max=9999999999;
+        if(![price,fee,paid].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=max)||price+fee>max)return null;
+        const course_paid=Math.min(price,paid);
+        const fee_paid=Math.min(fee,paid-course_paid);
+        return {course_paid,fee_paid,course_pending:price-course_paid,fee_pending:fee-fee_paid,
+            excess:paid-course_paid-fee_paid};
+    }
     // Estimate only; the review must agree with the independently recomputed server response.
     function partition(paid,total,choice,partial) {
         if (![paid,total].every(Number.isSafeInteger)||paid<0||total<0) return null;
@@ -148,6 +159,8 @@
         if (ev?.rows?.length && a.price+a.fee===p.origin_price_cents &&
             a.fee!==(p.origin_accumulated_fee_cents??0))
             return {text:'Revisa els conceptes de la factura. El total coincideix però ha canviat el desglossament de les despeses.'};
+        if(a.fee>0&&!a.paid&&preflight==='PAY_OPEN'&&ev?.status==='NO_DOCUMENTS'&&ev.incomplete===false)
+            return {text:'Sense factura prèvia. Cal verificar la classificació fiscal de les despeses abans del cobrament.'};
         return fiscal(ev,p.origin_price_cents,a.price+a.fee,a.paid,preflight);
     }
     function documents(parent,s,t,p,d,a,preflight) {
@@ -177,6 +190,12 @@
         if(!plan.target) return;
         const split=plan.target<a.price+a.fee;
         const lines=[{label:t.title+(split?' · Part facturada':''),amount:plan.target}];
+        if(split&&a.fee>0) {
+            const coverage=courseFirst(a.price,a.fee,plan.target);
+            if(!coverage)return;
+            lines[0].amount=coverage.course_paid;
+            if(coverage.fee_paid>0)lines.push({label:'Despeses de gestió · Part coberta (orientativa)',amount:coverage.fee_paid});
+        }
         if(!split) {
             const base=Math.max(p.standard_cents??p.target_price_cents,a.price);
             const discount=Math.min(base-a.price,Math.max(0,base-p.target_price_cents));
@@ -496,6 +515,13 @@
                 REFUND_PART:'Es proposarà retornar '+money(split.refund)+' i conservar '+money(split.kept_at_destination)+' a la nova inscripció.',
                 DECIDE_LATER:'Quedaran '+money(split.reserved_at_origin)+' reservats a l’origen per decidir-ne el tractament.'
             })[choice.value]||'Tria el tractament de l’excés.';
+            if(split&&cost>0&&due>0) {
+                const coverage=courseFirst(value,cost,split.destination_paid);
+                if(coverage) {
+                    row(figures,'Pendent del curs',money(coverage.course_pending));
+                    row(figures,'Pendent de despeses de gestió',money(coverage.fee_pending));
+                }
+            }
             if(split&&paid>0) {
                 row(figures,'Traspàs previst al destí',money(split.destination_paid));
                 if(split.reserved_at_origin>0) row(figures,'Import que quedaria a l’origen',money(split.reserved_at_origin));
@@ -567,6 +593,13 @@
                 const originalDue=p.origin_price_cents-a.paid;
                 compare('Pendent / excés',(originalDue<0?'Excés · ':'Pendent · ')+money(Math.abs(originalDue)),
                     a.pending>0?'Pendent · '+money(a.pending):a.kept_at_destination>0?'Excés vinculat · '+money(a.kept_at_destination):'Pendent · '+money(0));
+                if(a.fee>0&&a.pending>0) {
+                    const coverage=courseFirst(a.price,a.fee,a.destination_paid);
+                    if(coverage) {
+                        row(review,'Pendent del curs (previst)',money(coverage.course_pending));
+                        row(review,'Pendent de despeses de gestió (previst)',money(coverage.fee_pending));
+                    }
+                }
                 if(a.reserved_at_origin>0) compare('Import reservat per tramitar',money(a.reserved_at_origin),money(0));
                 if(a.due<0 && !Array.isArray(s.refunds)) review.append(E('p','alert alert-warning','Devolucions sense verificar. Aquest esborrany no acredita cap reserva ni sol·licitud.'));
                 row(review,kinds[d.kind],d.reason);

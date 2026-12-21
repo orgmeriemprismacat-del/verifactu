@@ -482,11 +482,12 @@ final class IntranetCourseChangeCommand
                 self::check($called&&$result!==null&&$out===$result);
                 return;
             }
-            // Unpaid: original verified tariff or explicit reviewed adjustment; zero fee.
+            // Unpaid: original verified tariff or explicit reviewed adjustment; zero fee,
+            // including a justified waiver of the new management charge.
             // No direct execution until the independent all-channel wrapper exists.
             if (!(($providers['unpaidFence']??null) instanceof Closure)
                 || !(($providers['unpaidGuard']??null) instanceof Closure)) return;
-            self::check($amounts['fee']===0&&$amounts['price']>0&&$d['kind']!==4);
+            self::check($amounts['fee']===0&&$amounts['price']>0);
             $called=false;$result=null;
             $out=$providers['unpaidFence']($request,function()use($id,$dni,$input,$d,$request,$providers,&$called,&$result):array {
                 self::check(!$called);$called=true;
