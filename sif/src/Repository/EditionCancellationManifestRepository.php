@@ -349,6 +349,9 @@ final class EditionCancellationManifestRepository
                     throw new \DomainException('CUR010 missing durable FAC044 child receipt');
             }
             if (array_key_exists('notice_tutors',$m)) {
+                $edition=(new \Prisma\Sif\Service\CourseCancellationEditionCommit())->facts($db,$m);
+                if (($edition['edition_commit']??null)!=='COMMITTED' || ($edition['edition_commit_ref']??null)!==$proof['edition_commit_ref'])
+                    throw new \DomainException('CUR010 missing durable edition commit ACK');
                 $mail=(new \Prisma\Sif\Service\CourseCancellationNoticeOutbox())->facts($db,$m,
                     static function()use($fence):bool {$fence();return true;});
                 if (($mail['notifications']??null)!=='ACKNOWLEDGED'

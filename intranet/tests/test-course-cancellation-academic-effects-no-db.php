@@ -8,7 +8,7 @@ final class CourseCancellationTestPdo extends PDO
     public bool $tx=true;
     public string $db='web_dev', $state='P', $engine='InnoDB';
     public bool $shared=false, $pending=false, $badReadback=false;
-    public array $writes=[];
+    public array $writes=[], $children=[];
     public array $room=['AULA'=>'A','ID_CUHO'=>2];
     public array $legacy=['AULA'=>'A','ID_CUHO'=>2,'DNI_TUTOR'=>'TUTOR','codi_udg'=>'#'];
     public function __construct() {}
@@ -33,6 +33,7 @@ final class CourseCancellationTestStatement extends PDOStatement
         elseif (str_starts_with($s,'SELECT `ANY`, MES, CURS FROM curs')) $this->out=$d->shared?[$key,$key]:[$key];
         elseif (str_starts_with($s,'SELECT AULA, ID_CUHO')) $this->out=[$d->room];
         elseif (str_starts_with($s,'SELECT AULA, DNI_TUTOR')) $this->out=[$d->legacy];
+        elseif (str_starts_with($s,'SELECT ID,`INSC CURS` AS state')) $this->out=$d->children;
         elseif (str_starts_with($s,'SELECT ID FROM inscripcions')) $this->out=$d->pending?[['ID'=>1]]:[];
         elseif (str_starts_with($s,'SELECT ESTAT')) $this->out=[['ESTAT'=>$d->badReadback?'P':$d->state]];
         elseif (str_starts_with($s,'UPDATE aula')) {$d->writes[]=[$s,$params];$d->room['ID_CUHO']=13;}
@@ -92,3 +93,16 @@ try {
         $count++;return $count===1?$facts:array_replace($facts,['edition_fence'=>'UNKNOWN']);
     });throw new LogicException('should fail');
 } catch (DomainException $e) {check($d->writes===[],'lost shared fence blocks finalization');}
+
+$d=new CourseCancellationTestPdo();stage($d,$ok);$d->tx=false;
+$snapshot=CourseCancellationAcademicEffects::committedSnapshot($d,$manifest);
+check($snapshot['state']==='0' && $snapshot['classroom_id']===4 && $snapshot['cancelled_children']===[],'actual postcommit readback');
+$withChild=$manifest;$withChild['children']=[['enrollment_id'=>91]];
+$d->children=[['ID'=>91,'state'=>'X','MOTIU_BAIXA'=>'CURS ANUL·LAT']];
+check(CourseCancellationAcademicEffects::committedSnapshot($d,$withChild)['cancelled_children']===[91],'original child exact readback');
+$d->children[0]['MOTIU_BAIXA']='ALTRA';
+try {CourseCancellationAcademicEffects::committedSnapshot($d,$withChild);throw new LogicException('should fail');}
+catch(DomainException $e){check($e->getMessage()==='CUR010_EDITION_CHILD_SNAPSHOT_REVIEW','wrong child cancellation reason rejected');}
+$d->pending=true;
+try {CourseCancellationAcademicEffects::committedSnapshot($d,$manifest);throw new LogicException('should fail');}
+catch(DomainException $e){check($e->getMessage()==='CUR010_EDITION_SNAPSHOT_REVIEW','new pending enrollment blocks readback');}

@@ -45,7 +45,7 @@ ck(Outbox::accepted($ack));$qa=$ack;$qa['recent_attempts'][0]['channel']='QA';ck
 $unknown=$ack;$unknown['recent_attempts'][0]['status']='SENDING';ck(!Outbox::accepted($unknown));
 ck(!Outbox::accepted(['status'=>'PENDING']));
 class NoticeDb extends PDO {
-    public bool $tx=false;public array $events=[],$out=[],$attempt=[],$cases=[];private array $backup=[];
+    public bool $tx=false,$ownsLocks=true;public array $events=[],$out=[],$attempt=[],$cases=[];private array $backup=[];
     public function __construct(array $m) {$this->events[]=['UUID_EDITION_EVENT'=>$m['event_uuid'],'PRODUCT_TYPE'=>'CURS','PRODUCT_CODE'=>$m['course_code'],
         'PRODUCT_EDITION'=>$m['edition_id'],'ACTION'=>'CUR010_CANCEL_PREPARE','RESULT'=>'PREPARED','STATUS_BEFORE'=>$m['previous_state'],
         'STATUS_AFTER'=>$m['previous_state'],'ACTOR_ID'=>$m['actor'],'CORRELATION_ID'=>$m['operation_id'],'SNAPSHOT_BEFORE_HASH'=>str_repeat('c',64),
@@ -64,6 +64,7 @@ class NoticeStmt extends PDOStatement {
     public function execute(?array $p=null):bool{
         $p??=[];$d=$this->d;$s=$this->s;
         if ($s==='SELECT DATABASE()')$this->rows=[['db'=>'sif_dev']];
+        elseif($s==='SELECT IS_USED_LOCK(?) = CONNECTION_ID()')$this->rows=[['owned'=>$d->ownsLocks?1:0]];
         elseif(str_starts_with($s,'INSERT INTO notification_outbox')){
             if(!$d->tx)throw new RuntimeException('missing tx');
             $r=array_combine(['UUID_NOTIFICATION','IDEMPOTENCY_KEY','TEMPLATE_CODE','TEMPLATE_VERSION','RECIPIENT_TYPE','RECIPIENT_HASH','PAYLOAD_JSON','UUID_FACTURA','UUID_PAYMENT','CORRELATION_ID'],$p);
@@ -179,3 +180,48 @@ foreach ($plan2 as $i) if ($i['kind']==='TUTOR') {
 }
 rejected(fn()=>$o->facts($db2,$m2,$yes));
 echo "PASS CUR010 frozen tutors + shared outbox ($checks checks; fake PDO, no SMTP)\n";
+
+class EditionWebStatement extends PDOStatement {
+    public function __construct(){}
+    public function fetchColumn(int $column=0):mixed{return 'web_dev';}
+}
+class EditionWeb extends PDO {
+    public bool $tx=false,$commitOK=true,$written=false;
+    public function __construct(){}
+    public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false{return new EditionWebStatement();}
+    public function getAttribute(int $a):mixed{return PDO::ERRMODE_EXCEPTION;}
+    public function inTransaction():bool{return $this->tx;}
+    public function beginTransaction():bool{$this->tx=true;return true;}
+    public function commit():bool{$this->tx=false;return $this->commitOK;}
+    public function rollBack():bool{$this->tx=false;$this->written=false;return true;}
+}
+$ed=new Prisma\Sif\Service\CourseCancellationEditionCommit();
+$edDb=new NoticeDb($m);$web=new EditionWeb();$stages=0;
+$stage=function(EditionWeb $w,array $x)use(&$stages):void {if(!$w->tx)throw new RuntimeException('no WEB tx');$stages++;$w->written=true;};
+$read=static function(EditionWeb $w,array $x):array{
+    if(!$w->written)throw new DomainException('WEB snapshot absent');
+    return ['edition_id'=>$x['edition_id'],'event_uuid'=>$x['event_uuid'],'manifest_digest'=>$x['digest'],
+        'classroom_id'=>12,'state'=>'0','room_cuho'=>13,'legacy_cuho'=>13,'legacy_tutor'=>'0','legacy_udg'=>'',
+        'cancelled_children'=>array_column($x['children'],'enrollment_id')];
+};
+ck($ed->facts($edDb,$m)['edition_commit']==='NOT_STARTED');
+$edDb->ownsLocks=false;
+rejected(fn()=>$ed->run($edDb,$web,$m,$yes,$stage,$read));
+ck($stages===0 && count($edDb->events)===1);
+$edDb->ownsLocks=true;
+rejected(fn()=>$ed->run($edDb,$web,$m,fn()=>false,$stage,$read));
+$actual=$ed->run($edDb,$web,$m,$yes,$stage,$read);
+ck($actual['edition_commit']==='COMMITTED' && $actual['edition_commit_ref']!==null && count($edDb->events)===3 && $stages===1);
+ck($ed->run($edDb,$web,$m,$yes,$stage,$read)===$actual && $stages===1);
+$web->written=false;
+rejected(fn()=>$ed->run($edDb,$web,$m,$yes,$stage,$read));
+$unknownDb=new NoticeDb($m);$unknownWeb=new EditionWeb();$unknownWeb->commitOK=false;
+try{$ed->run($unknownDb,$unknownWeb,$m,$yes,$stage,$read);ck(false);}catch(RuntimeException $e){ck($e->getMessage()==='CUR010 WEB COMMIT unknown');}
+ck($ed->facts($unknownDb,$m)['edition_commit']==='UNKNOWN' && count($unknownDb->events)===2);
+ck($ed->run($unknownDb,$unknownWeb,$m,$yes,$stage,$read)['edition_commit']==='UNKNOWN' && $stages===2);
+$missingDb=new NoticeDb($m2);
+rejected(fn()=>$ed->run($missingDb,new EditionWeb(),$m2,$yes,$stage,$read));
+ck(count($missingDb->events)===1 && $stages===2);
+$edDb->events[2]['SNAPSHOT_AFTER_HASH']=str_repeat('f',64);
+rejected(fn()=>$ed->facts($edDb,$m));
+echo "PASS CUR010 edition COMMIT and uncertainty ($checks total checks; fake PDO, no WEB writes)\n";

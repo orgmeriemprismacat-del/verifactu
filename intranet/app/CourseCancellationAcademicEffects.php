@@ -32,6 +32,40 @@ final class CourseCancellationAcademicEffects
             $manifest['course_code'],$state,static fn(PDO $db,array $context):bool=>$db===$web && $ready());
     }
 
+    /** Exact post-write readback, usable both inside the WEB transaction and
+     * after its confirmed commit. State X/0 alone is NOT a commit receipt. */
+    public static function committedSnapshot(PDO $web,array $manifest):array
+    {
+        if (getenv('SIF_ENV')!=='development' || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || self::rows($web,'SELECT DATABASE() AS db')!==[['db'=>'web_dev']])
+            throw new DomainException('CUR010_EDITION_SNAPSHOT_REVIEW');
+        $year=(int)$manifest['year'];$month=$manifest['month'];$course=$manifest['course_code'];$key=[$year,$month,$course];
+        $ed=self::rows($web,'SELECT `ANY`, MES, CURS, ESTAT, ID_AULA FROM curs WHERE `ANY`=? AND MES=? AND CURS=?',$key);
+        if (count($ed)!==1 || [(string)$ed[0]['ANY'],(string)$ed[0]['MES'],(string)$ed[0]['CURS']]!==[(string)$year,$month,$course]
+            || (string)$ed[0]['ESTAT']!=='0' || (int)$ed[0]['ID_AULA']<1) throw new DomainException('CUR010_EDITION_SNAPSHOT_REVIEW');
+        $room=(int)$ed[0]['ID_AULA'];
+        $owners=self::rows($web,'SELECT `ANY`, MES, CURS FROM curs WHERE ID_AULA=?',[$room]);
+        $a=self::rows($web,"SELECT AULA, ID_CUHO FROM aula WHERE ID_AULA=? AND AULA='A'",[$room]);
+        $l=self::rows($web,"SELECT AULA, DNI_TUTOR, ID_CUHO, codi_udg FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? AND AULA='A'",$key);
+        if (count($owners)!==1 || [(string)$owners[0]['ANY'],(string)$owners[0]['MES'],(string)$owners[0]['CURS']]!==[(string)$year,$month,$course]
+            || count($a)!==1 || $a[0]['AULA']!=='A' || (string)$a[0]['ID_CUHO']!=='13'
+            || count($l)!==1 || $l[0]['AULA']!=='A' || (string)$l[0]['DNI_TUTOR']!=='0'
+            || (string)$l[0]['ID_CUHO']!=='13' || $l[0]['codi_udg']!=='')
+            throw new DomainException('CUR010_EDITION_SNAPSHOT_REVIEW');
+        if (self::rows($web,"SELECT ID FROM inscripcions WHERE `ANY`=? AND MES=? AND CURS=? AND `INSC CURS`='0' ORDER BY ID",$key)!==[])
+            throw new DomainException('CUR010_EDITION_SNAPSHOT_REVIEW');
+        $children=[];
+        foreach ($manifest['children'] as $c) {
+            $id=$c['enrollment_id'];
+            $r=self::rows($web,'SELECT ID,`INSC CURS` AS state,MOTIU_BAIXA FROM inscripcions WHERE ID=? AND `ANY`=? AND MES=? AND CURS=?',[$id,...$key]);
+            if (count($r)!==1 || (int)$r[0]['ID']!==$id || $r[0]['state']!=='X' || $r[0]['MOTIU_BAIXA']!==$manifest['reason'])
+                throw new DomainException('CUR010_EDITION_CHILD_SNAPSHOT_REVIEW');
+            $children[]=$id;
+        }
+        return ['edition_id'=>$manifest['edition_id'],'event_uuid'=>$manifest['event_uuid'],'manifest_digest'=>$manifest['digest'],
+            'classroom_id'=>$room,'state'=>'0','room_cuho'=>13,'legacy_cuho'=>13,'legacy_tutor'=>'0','legacy_udg'=>'','cancelled_children'=>$children];
+    }
+
     private static function rows(PDO $web, string $sql, array $params = []): array
     {
         $s = $web->prepare($sql);
