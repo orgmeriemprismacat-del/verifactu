@@ -19,7 +19,7 @@ final class FinalDebtClaimEndpoint
 
     private static function recipientMatches(FinalDebtClaimReader $reader,array $row,array $proof): bool
     {
-        if(($proof['payer_type']??null)==='INDIVIDUAL') return $row['TIPUS_INSC']==='I'&&$row['ENTITAT']===null;
+        if(($proof['payer_type']??null)==='INDIVIDUAL') return in_array($row['TIPUS_INSC'],['I','P'],true)&&$row['ENTITAT']===null;
         $type=$proof['payer_type']??null;
         if(!is_string($proof['recipient_hash']??null)
             ||($type==='GROUP'?($row['TIPUS_INSC']!=='G'||$row['ENTITAT']!==null):($type!=='ENTITY'||$row['TIPUS_INSC']!=='I'||$row['ENTITAT']===null))) return false;
@@ -146,7 +146,7 @@ final class FinalDebtClaimEndpoint
                         if(!is_string($reply['academic_identity']??null)||!hash_equals($reply['academic_identity'],
                             hash('sha256',json_encode([$f['ANY'],$f['CURS'],$f['MES'],$f['Grup'],$f['usuari']],JSON_THROW_ON_ERROR))))
                             throw new RuntimeException('FINAL campus identity changed',409);
-                        if(($f['ENTITAT']!==null)!==($pre['payer_type']==='ENTITY')||($f['TIPUS_INSC']==='G')!==($pre['payer_type']==='GROUP'))
+                        if($f['TIPUS_INSC']!==$row['TIPUS_INSC']||($f['ENTITAT']!==null)!==($pre['payer_type']==='ENTITY')||($f['TIPUS_INSC']==='G')!==($pre['payer_type']==='GROUP'))
                             throw new RuntimeException('FINAL payer scope changed',409);
                         $moodle=in_array($pre['payer_type'],['ENTITY','GROUP'],true)?['applicable'=>false]:EnrollmentCancellationRuntime::finalCampusWithdrawal($web,
                             (string)$f['ANY'].$f['CURS'].$f['MES'].$f['Grup'],(string)$f['usuari']);
@@ -170,7 +170,7 @@ final class FinalDebtClaimEndpoint
                 try { $result['mail_preview']=FinalDebtClaimMailPreview::render($p,$result['responsible']); }
                 catch(Throwable $ignored) { $result['mail_preview']=[]; }
                 $result['final_ticket']=null;
-                if($p['legacy_plan']['target']==='M'&&($p['pending']??0)>0&&(($p['type']==='I'&&(int)$row['MEMBERS']===1)||$p['type']==='G')) {
+                if($p['legacy_plan']['target']==='M'&&($p['pending']??0)>0&&(($p['type']==='I'&&(int)$row['MEMBERS']===1)||in_array($p['type'],['G','P'],true))) {
                     try {
                         $preview=$getClient()->finalDebtClaimCommand($actor,$roles,$id,'preview_final');
                         if(($preview['_http_status']??null)===200&&($preview['ok']??null)===true

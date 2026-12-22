@@ -65,3 +65,15 @@ foreach(['https://pay-dev.prisma.cat/pagament/#ci2.28.'.str_repeat('a',64),'http
     throw new RuntimeException('Wrong course invitation accepted');
 }
 echo "FINAL approved CURS mail no-db: PASS\n";
+
+$pack=array_replace($individual,['payment_scope'=>'PACK','url'=>'https://pay-dev.prisma.cat/pagaments/gp4.PACK.17.exampleCipher']);
+$primary=IntranetFinalDebtClaimMail::renderApproved('PRIMARY',$pack);
+$copy=IntranetFinalDebtClaimMail::renderApproved('RESGUARD',$pack);
+check($primary['to']===$facts['email']&&str_contains($primary['html'],$pack['url']),'PACK uses original student template and authorized grouped checkout');
+check($copy['html']===$primary['html']&&$copy['to']===$facts['archive'],'PACK original independent archive');
+foreach([$individual['url'],'https://pay-dev.prisma.cat/pagaments/gp4.GRUP.17.exampleCipher','https://pay-dev.prisma.cat/pagaments/gp3.PACK.exampleCipher'] as $url){
+    try { IntranetFinalDebtClaimMail::renderApproved('PRIMARY',array_replace($pack,['url'=>$url])); }
+    catch(DomainException) { continue; }
+    throw new RuntimeException('Wrong PACK invitation accepted');
+}
+echo "FINAL approved PACK mail no-db: PASS\n";

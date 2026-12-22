@@ -7,13 +7,15 @@ use PDO;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
+use Prisma\Sif\Repository\LegacyPackSnapshotRepository;
 use Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository;
 use Prisma\Sif\Repository\SharedReceiptFundCoverageRepository;
 
 /**
  * FAC027 read-only proof of a simple original GRUP with incomplete fiscal
- * coverage (including before its first collection). Uses the same accepted
- * UC091 quote, commercial ledger, fund custody and routing as PAY; it cannot
+ * coverage, or PACK with an intact original commercial snapshot. Uses the
+ * accepted UC091 quote / legacy PACK frozen terms and the same ledger,
+ * fund custody and routing as PAY; it cannot
  * stage a commercial operation, choose a fiscal recipient, invoice or charge.
  * Caller holds the whole group's OTP/CURS/FLOW and WEB row locks.
  */
@@ -45,19 +47,21 @@ final class FinalGroupPayableDebtEvidence
     { return sprintf('%d.%02d',intdiv($value,100),$value%100); }
 
     /** Exact per-member WEB projection; never use the group total as the selected debt. */
-    public static function memberAmounts(array $members,int $id): array
+    public static function memberAmounts(array $members,int $id,string $source='GRUP'): array
     {
+        if(!in_array($source,['GRUP','PACK'],true)) throw SifException::conflict('FINAL shared source differs');
+        $type=$source==='PACK'?'P':'G';
         $parts=[];$total=0;$paid=0;
         foreach($members as $m){
             $member=(int)$m['ID'];$price=TransitionalCourseTerms::cents((string)$m['A_PAGAR']);
             $received=TransitionalCourseTerms::cents((string)$m['PAGAMENT']);
-            if($member<1||isset($parts[$member])||$m['TIPUS_INSC']!=='G'||$m['ENTITAT']!==null
+            if($member<1||isset($parts[$member])||$m['TIPUS_INSC']!==$type||$m['ENTITAT']!==null
                 ||!in_array($m['state'],['0','1','M'],true)||$price<=0||$received<0||$received>$price)
                 throw SifException::conflict('FINAL group membership differs');
             $parts[$member]=['total'=>$price,'paid'=>$received];$total+=$price;$paid+=$received;
         }
         ksort($parts,SORT_NUMERIC);$ids=array_keys($parts);
-        if($parts===[]||count($parts)>2000||!isset($parts[$id])||$parts[$id]['total']===$parts[$id]['paid'])
+        if(count($parts)<($source==='PACK'?2:1)||count($parts)>2000||!isset($parts[$id])||$parts[$id]['total']===$parts[$id]['paid'])
             throw SifException::conflict('FINAL group member has no outstanding obligation');
         return ['parts'=>$parts,'ids'=>$ids,'total'=>$total,'paid'=>$paid,
             'pending'=>$parts[$id]['total']-$parts[$id]['paid']];
@@ -66,7 +70,7 @@ final class FinalGroupPayableDebtEvidence
     /**
      * @param list<array<string,mixed>> $members exact WEB membership under the original IDPAG
      */
-    public function inspect(PDO $db,PDO $web,int $id,int $order,array $members,?string $operation): array
+    public function inspect(PDO $db,PDO $web,int $id,int $order,array $members,?string $operation,string $source='GRUP'): array
     {
         if($db===$web||!$db->inTransaction()||!$web->inTransaction()
             ||getenv('SIF_ENV')!=='development'||!(new SharedReceiptRuntimePolicy())->enabled()
@@ -74,27 +78,62 @@ final class FinalGroupPayableDebtEvidence
             ||(int)$db->query('SELECT DATABASE()=\'sif_dev\'')->fetchColumn()!==1
             ||(int)$web->query('SELECT DATABASE()=\'web_dev\'')->fetchColumn()!==1)
             throw SifException::conflict('FINAL original shared receipt scope unavailable');
-        $locked=self::rows($db,'SELECT IS_USED_LOCK(?) = CONNECTION_ID() AS OWNED',[GroupedPaymentInvitationPolicy::lockName('GRUP',$order)]);
+        $locked=self::rows($db,'SELECT IS_USED_LOCK(?) = CONNECTION_ID() AS OWNED',[GroupedPaymentInvitationPolicy::lockName($source,$order)]);
         if(count($locked)!==1||(int)$locked[0]['OWNED']!==1)
             throw SifException::conflict('FINAL group invitation lock unavailable');
-        ['parts'=>$parts,'ids'=>$ids,'total'=>$total,'paid'=>$paid,'pending'=>$pending]=self::memberAmounts($members,$id);
-        $family=self::rows($db,'SELECT UUID_OPERATION,SOURCE_TYPE,PRODUCT_TYPE FROM commercial_operation
-            WHERE SOURCE_ID=? ORDER BY UUID_OPERATION FOR UPDATE',['IDPAG:'.$order]);
+        ['parts'=>$parts,'ids'=>$ids,'total'=>$total,'paid'=>$paid,'pending'=>$pending]=self::memberAmounts($members,$id,$source);
+        $sourceId='IDPAG:'.$order;
+        $packId=null;$packPrices=[];
+        if($source==='PACK'){
+            // Use the canonical frozen PACK commercial reader, not current
+            // pack catalogue tariffs or totals divided among its courses.
+            $snapshot=(new LegacyPackSnapshotRepository())->loadCommercialByIdpag($web,$order);
+            $packId=(int)($snapshot['pack']['ID_PACK']??0);
+            if($packId<1) throw SifException::conflict('FINAL original PACK identity unavailable');
+            $sourceId.='|PACK:'.$packId;
+            $ordinals=[];
+            foreach($snapshot['items'] as $item){
+                $row=$item['inscription'];$member=(int)$row['ID'];
+                if(!isset($parts[$member])||isset($packPrices[$member])
+                    ||TransitionalCourseTerms::cents((string)$row['TOTAL'])!==$parts[$member]['total'])
+                    throw SifException::conflict('FINAL PACK original course price differs');
+                $ordinal=(int)$item['ordinal'];
+                $gross=TransitionalCourseTerms::cents((string)$row['IMPORT_BASE']);
+                $discount=TransitionalCourseTerms::cents((string)$row['DESC_IMPORT']);
+                if($ordinal<1||isset($ordinals[$ordinal])||$gross-$discount!==$parts[$member]['total'])
+                    throw SifException::conflict('FINAL PACK frozen ordinal or discount differs');
+                $ordinals[$ordinal]=true;
+                $packPrices[$member]=[$ordinal,(string)$row['IMPORT_BASE'],(string)$row['DESC_IMPORT'],(string)$row['TOTAL']];
+            }
+            ksort($packPrices,SORT_NUMERIC);ksort($ordinals,SORT_NUMERIC);
+            if(array_keys($packPrices)!==$ids||array_keys($ordinals)!==range(1,count($ids))) throw SifException::conflict('FINAL PACK commercial membership differs');
+            $quoteHash=hash('sha256',json_encode([$packId,$order,$packPrices],JSON_THROW_ON_ERROR));
+        }else{
+            // UC091 is the price authority before the first invoice. Use the same
+            // commercial-only checkout preflight, not a reconstruction from WEB
+            // amounts or today's tariffs. Hypothetical full outstanding amount
+            // is not a request to pay, and never enters a persisted fiscal event.
+            $snapshot=(new LegacyGroupSnapshotRepository())->loadByIdpag($web,$order,self::money($total-$paid));
+            $quote=Uc091GroupCommercialPreflight::previewAndBuild($web,$snapshot,$order,self::money($total-$paid),
+                static fn(array $verified):array=>(new LegacyGroupInvoicePayloadBuilder())->build($verified));
+            $quoteHash=$quote['snapshot']['uc091_accepted_quote_sha256']??null;
+            if(!is_string($quoteHash)||!preg_match('/^[a-f0-9]{64}$/D',$quoteHash)
+                ||TransitionalCourseTerms::cents((string)($quote['invoice_payload']['totals']['total']??''))!==$total)
+                throw SifException::conflict('FINAL accepted group quote differs');
+        }
+        // PACK source IDs have a second key; never choose a family by just
+        // the first matching PACK id. Reject competing families for IDPAG.
+        $family=$source==='PACK'
+            ?self::rows($db,"SELECT UUID_OPERATION,SOURCE_TYPE,PRODUCT_TYPE,SOURCE_ID FROM commercial_operation
+                WHERE SOURCE_ID=? OR SOURCE_ID LIKE ? ORDER BY UUID_OPERATION FOR UPDATE",['IDPAG:'.$order,'IDPAG:'.$order.'|%'])
+            :self::rows($db,'SELECT UUID_OPERATION,SOURCE_TYPE,PRODUCT_TYPE,SOURCE_ID FROM commercial_operation
+                WHERE SOURCE_ID=? ORDER BY UUID_OPERATION FOR UPDATE',[$sourceId]);
+        if($source==='PACK'&&count($family)===1) $operation=$family[0]['UUID_OPERATION'];
         if(($operation===null&&$family!==[])||($operation!==null&&(count($family)!==1
-            ||$family[0]['UUID_OPERATION']!==$operation||$family[0]['SOURCE_TYPE']!=='GRUP_INVOICE'
-            ||$family[0]['PRODUCT_TYPE']!=='GRUP')))
+            ||$family[0]['UUID_OPERATION']!==$operation||$family[0]['SOURCE_ID']!==$sourceId
+            ||$family[0]['SOURCE_TYPE']!==($source==='PACK'?'PACK_PAYMENT':'GRUP_INVOICE')
+            ||$family[0]['PRODUCT_TYPE']!==$source)))
             throw SifException::conflict('FINAL group commercial source is ambiguous');
-        // UC091 is the price authority before the first invoice. Use the same
-        // commercial-only checkout preflight, not a reconstruction from WEB
-        // amounts or today's tariffs. Hypothetical full outstanding amount
-        // is not a request to pay, and never enters a persisted fiscal event.
-        $snapshot=(new LegacyGroupSnapshotRepository())->loadByIdpag($web,$order,self::money($total-$paid));
-        $quote=Uc091GroupCommercialPreflight::previewAndBuild($web,$snapshot,$order,self::money($total-$paid),
-            static fn(array $verified):array=>(new LegacyGroupInvoicePayloadBuilder())->build($verified));
-        $quoteHash=$quote['snapshot']['uc091_accepted_quote_sha256']??null;
-        if(!is_string($quoteHash)||!preg_match('/^[a-f0-9]{64}$/D',$quoteHash)
-            ||TransitionalCourseTerms::cents((string)($quote['invoice_payload']['totals']['total']??''))!==$total)
-            throw SifException::conflict('FINAL accepted group quote differs');
         $relations=array_map(static fn(int $member):array=>['source_type'=>'INSCRIPCIO','source_id'=>$member,'relation_type'=>'ORIGIN'],$ids);
         if((new InvoiceBeforePaymentCoverageRepository())->findClaims($db,$relations,true)!==[])
             throw SifException::conflict('FINAL group prior invoice commitment needs full fiscal reconciliation');
@@ -102,7 +141,7 @@ final class FinalGroupPayableDebtEvidence
         if($operation!==null){
             $graph=(new SharedInstallmentCommercialCoverageRepository())->lockForNewInvoice($db,$operation,$order);
             $fiscal=$graph['fiscal'];
-            if($fiscal['source_type']!=='GRUP'||$fiscal['uuid_operation']!==$operation
+            if($fiscal['source_type']!==$source||$fiscal['uuid_operation']!==$operation
                 ||TransitionalCourseTerms::cents($fiscal['contract_total'])!==$total
                 ||TransitionalCourseTerms::cents($fiscal['paid_before'])!==$paid)
                 throw SifException::conflict('FINAL group commercial ledger differs');
@@ -111,6 +150,10 @@ final class FinalGroupPayableDebtEvidence
                 if(!isset($parts[$member])||isset($knownLines[$member])
                     ||TransitionalCourseTerms::cents($line['net_amount'])!==$parts[$member]['total'])
                     throw SifException::conflict('FINAL group commercial membership differs');
+                if($source==='PACK'&&($packPrices[$member][0]!==$line['ordinal']
+                    ||TransitionalCourseTerms::cents($packPrices[$member][1])!==TransitionalCourseTerms::cents($line['gross_amount'])
+                    ||TransitionalCourseTerms::cents($packPrices[$member][2])!==TransitionalCourseTerms::cents($line['discount_amount'])))
+                    throw SifException::conflict('FINAL PACK frozen commercial line differs');
                 $knownLines[$member]=true;
             }
             ksort($knownLines,SORT_NUMERIC);
@@ -135,11 +178,19 @@ final class FinalGroupPayableDebtEvidence
         $marks=implode(',',array_fill(0,count($ids),'?'));
         // Any economic family outside the verified original scope vetoes this
         // narrow read. Never interpret a moved/refunded amount as fresh debt.
-        $relationsFound=self::rows($db,"SELECT UUID_FACTURA FROM fact_rels WHERE RELATION_TYPE='ORIGIN'
-            AND ((SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID IN ($marks)) OR (SOURCE_TYPE='GRUP' AND SOURCE_ID=?))
-            ORDER BY ID FOR UPDATE",array_merge($ids,[(string)$order]));
+        $relationsFound=$source==='PACK'
+            ?self::rows($db,"SELECT UUID_FACTURA FROM fact_rels WHERE RELATION_TYPE='ORIGIN'
+                AND ((SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID IN ($marks)) OR IDPAG=?)
+                ORDER BY ID FOR UPDATE",array_merge($ids,[$order]))
+            :self::rows($db,"SELECT UUID_FACTURA FROM fact_rels WHERE RELATION_TYPE='ORIGIN'
+                AND ((SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID IN ($marks)) OR (SOURCE_TYPE='GRUP' AND SOURCE_ID=?))
+                ORDER BY ID FOR UPDATE",array_merge($ids,[(string)$order]));
         foreach($relationsFound as $row) if(!isset($invoices[$row['UUID_FACTURA']]))
             throw SifException::conflict('FINAL group has unrelated original fiscal coverage');
+        if($source==='PACK'){
+            foreach(self::rows($db,"SELECT UUID_FACTURA FROM factura_linia WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID IN ($marks) ORDER BY ID FOR UPDATE",$ids) as $row)
+                if(!isset($invoices[$row['UUID_FACTURA']])) throw SifException::conflict('FINAL PACK has foreign original fiscal lines');
+        }
         $receipts=self::rows($db,'SELECT UUID_PAYMENT,IMPORT,ESTAT,TIPUS_MOVIMENT FROM payment_transaction
             WHERE IDPAG=? ORDER BY ID FOR UPDATE',[$order]);
         $receiptMap=[];$sumPaid=0;$allocations=[];
@@ -182,13 +233,13 @@ final class FinalGroupPayableDebtEvidence
         $intents=self::rows($db,"SELECT UUID_INTENT,DS_ORDER,SOURCE_TYPE,SOURCE_ID,STATUS FROM redsys_payment_intent
             WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID IN ($marks))
             ORDER BY UUID_INTENT FOR UPDATE",array_merge([$order],$ids));
-        foreach($intents as $intent) if($operation===null||$intent['SOURCE_TYPE']!=='GRUP'||!in_array($intent['STATUS'],['PROCESSED','CANCELLED'],true))
+        foreach($intents as $intent) if($operation===null||$intent['SOURCE_TYPE']!==$source||($source==='PACK'&&(string)$intent['SOURCE_ID']!==(string)$packId)||!in_array($intent['STATUS'],['PROCESSED','CANCELLED'],true))
             throw SifException::conflict('FINAL group has another or unresolved bank intent');
         // Check the canonical route, without opening Redsys or storing its
         // hypothetical invoice idempotency key.
         $route=(new ConfirmedReceiptInvoiceRoutingPolicy())->plan(self::money($total),self::money($paid),self::money($total-$paid),
-            $graph['fiscal']['issued_coverage']??[],$order,'GROUP_INTENT_PREFLIGHT:'.$order,'ON_RECEIPT');
-        if(($route['new_invoice_amount']??null)===null) throw SifException::conflict('FINAL group requires fully issued fiscal proof instead');
+            $graph['fiscal']['issued_coverage']??[],$order,($source==='PACK'?'PACK':'GROUP').'_INTENT_PREFLIGHT:'.$order,'ON_RECEIPT');
+        if($source==='GRUP'&&($route['new_invoice_amount']??null)===null) throw SifException::conflict('FINAL group requires fully issued fiscal proof instead');
         unset($route['invoice_idempotency_key']);
         return ['uuid_factura'=>null,'amount'=>self::money($pending),'pending_cents'=>$pending,'idpag'=>$order,
             'fingerprint'=>hash('sha256',json_encode([$id,$order,$parts,$quoteHash,$graph,$relationsFound,$receipts,$allocations,$funds,$intents,$route],JSON_THROW_ON_ERROR))];

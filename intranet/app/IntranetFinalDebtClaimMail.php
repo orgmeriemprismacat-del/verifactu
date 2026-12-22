@@ -90,6 +90,11 @@ final class IntranetFinalDebtClaimMail
             if($type==='GROUP'){
                 if(!preg_match('~^https://pay-dev\.prisma\.cat/pagaments/[A-Za-z0-9._%+=-]+$~D',$url))
                     throw new DomainException('FINAL authorized group invitation unavailable');
+            }elseif(($facts['payment_scope']??null)==='PACK'){
+                // The original recipient/template is the student, but the
+                // purchased courses have one native, versioned PACK URL.
+                if($type!=='INDIVIDUAL'||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagaments/gp4[.]PACK[.][1-9][0-9]*[.][A-Za-z0-9_-]+$~D',$url))
+                    throw new DomainException('FINAL authorized PACK invitation unavailable');
             }elseif(in_array($type,['INDIVIDUAL','ENTITY'],true)){
                 $order=$facts['idpag']??null;
                 if(!is_int($order)||$order<=0

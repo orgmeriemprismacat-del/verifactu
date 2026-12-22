@@ -60,3 +60,12 @@ $sent=array_replace($event,['STATE'=>'CLOSED','DELIVERY_STATUS'=>'SENT','ARCHIVE
 check(FinalDebtClaimReview::deliveryActions([$sent])===[['action'=>'reconcile_delivery','uuid_notification'=>$primary,'destination'=>'PRIMARY']],'closed all-sent bundle can reconcile without resending');
 check(FinalDebtClaimReview::deliveryActions([array_replace($sent,['ARCHIVE_STATUS'=>'SENDING'])])===[],'ambiguous receipt never reconciled or retried');
 check(FinalDebtClaimReview::deliveryActions([array_replace($sent,['EVENT_RESULT'=>'APPLIED'])])===[],'applied history has no new actions');
+
+$pack=FinalDebtClaimReader::project(array_replace($row,['TIPUS_INSC'=>'P','MEMBERS'=>3]));
+check($pack['legacy_plan']['target']==='X'&&$pack['legacy_plan']['withdraw_campus']
+    &&$pack['legacy_plan']['recipient']==='STUDENT_AND_TUTOR'&&$pack['legacy_plan']['paid_notice_variant']==='RESERVATION'
+    &&in_array('PACK_X_REQUIRES_UC006_SCOPE',$pack['issues'],true)
+    &&!in_array('SHARED_X_REQUIRES_PAY_SCOPE',$pack['issues'],true),'Original PACK X student, not group responsible; UC006 shared proof needed');
+$packM=FinalDebtClaimReader::project(array_replace($row,['TIPUS_INSC'=>'P','MEMBERS'=>3,'CERTIFICAT'=>'aprovat']));
+check($packM['legacy_plan']['target']==='M'&&$packM['legacy_plan']['withdraw_campus']
+    &&$packM['legacy_plan']['recipient']==='STUDENT_AND_TUTOR','Original PACK M student and campus plan');

@@ -6,6 +6,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\ConfirmedReceiptInvoiceRoutingPolicy;
 use Prisma\Sif\Service\CoursePayerInvitation;
 use Prisma\Sif\Service\FinalGroupPayableDebtEvidence;
+use Prisma\Sif\Service\FinalDebtClaimExecution;
 
 function check(bool $valid,string $label): void
 {
@@ -51,3 +52,31 @@ foreach([
     throw new RuntimeException('Invalid original group proof accepted');
 }
 echo "FAC027 individual group member balance boundaries PASS\n";
+
+$pack=array_map(static fn(array $m):array=>array_replace($m,['TIPUS_INSC'=>'P']),$group);
+$packAmounts=FinalGroupPayableDebtEvidence::memberAmounts($pack,10,'PACK');
+check($packAmounts['pending']===7000&&$packAmounts['total']===30000,'PACK selected course not whole purchase');
+foreach([
+    fn()=>FinalGroupPayableDebtEvidence::memberAmounts([$pack[0]],10,'PACK'),
+    fn()=>FinalGroupPayableDebtEvidence::memberAmounts([$pack[0],$group[1]],10,'PACK'),
+    fn()=>FinalGroupPayableDebtEvidence::memberAmounts([$pack[0],array_replace($pack[1],['state'=>'X'])],10,'PACK')
+] as $bad){
+    try {$bad();} catch(SifException $e){if($e->getCode()===409) continue;throw $e;}
+    throw new RuntimeException('Invalid PACK proof accepted');
+}
+$expiry=(new DateTimeImmutable('@'.(time()+600)))->format(DATE_ATOM);
+foreach(['GRUP','PACK'] as $source){
+    $url='https://pay-dev.prisma.cat/pagaments/gp4.'.$source.'.17.';
+    $inv=['source'=>$source,'idpag'=>27,'status'=>'ROTATED','version'=>17,'expires_at'=>$expiry,'url'=>$url.'randomCipherA'];
+    $a=FinalDebtClaimExecution::groupedInvitationEvidence($inv,$source,27);
+    $b=FinalDebtClaimExecution::groupedInvitationEvidence(array_replace($inv,['url'=>$url.'randomCipherB']),$source,27);
+    check($a['url']!==$b['url']&&$a['generation_hash']===$b['generation_hash'],'Random encryption does not replace invitation generation');
+    $new=FinalDebtClaimExecution::groupedInvitationEvidence(array_replace($inv,['version'=>18,'url'=>'https://pay-dev.prisma.cat/pagaments/gp4.'.$source.'.18.randomCipher']),$source,27);
+    check($new['generation_hash']!==$a['generation_hash'],'Rotated generation requires reconciliation');
+    foreach([['status'=>'REVOKED'],['version'=>18],['idpag'=>28],['expires_at'=>(new DateTimeImmutable('@1'))->format(DATE_ATOM)]] as $bad){
+        try {FinalDebtClaimExecution::groupedInvitationEvidence(array_replace($inv,$bad),$source,27);}
+        catch(SifException $e){if($e->getCode()===409) continue;throw $e;}
+        throw new RuntimeException('Invalid shared generation accepted');
+    }
+}
+echo "FAC027 PACK and randomized native generation boundaries PASS\n";

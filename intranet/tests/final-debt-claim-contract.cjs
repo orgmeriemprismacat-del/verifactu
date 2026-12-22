@@ -54,10 +54,10 @@ assert.match(command,/function queue[\s\S]*?payerProof[\s\S]*?notifications->enq
 assert.match(read('intranet/app/FinalDebtClaimMailPreview.php'),/getTemplate_LastClaimPayApproveAlumn/);
 assert.doesNotMatch(read('intranet/app/FinalDebtClaimMailPreview.php'),/MailSMTP|->send\(/);
 
-assert.match(command,/GroupedPaymentInvitationPolicy::lockName\('GRUP'/);
+assert.match(command,/GroupedPaymentInvitationPolicy::lockName\(\$sharedSource/);
 assert.match(command,/GroupSchoolTakeoverLockedSnapshotReader[\s\S]*?GroupSchoolDebtReadModel/);
 assert.match(command,/FINAL group WEB\/SIF member balance differs/);
-assert.match(command,/if\(\$p\['payer_type'\]!=='GROUP'&&!isset\(\$p\['link_policy'\]\)\)\{[\s\S]*?PaymentLinkSourceBlockService/);
+assert.match(command,/if\(\$p\['payer_type'\]!=='GROUP'&&!isset\(\$p\['link_policy'\]\)&&!isset\(\$p\['pack_generation_hash'\]\)\)\{[\s\S]*?PaymentLinkSourceBlockService/);
 assert.match(endpoint,/\['ENTITY','GROUP'\],true/);
 const notification=read('sif/src/Service/DebtClaimNotificationService.php');
 assert.match(command,/tutorDue[\s\S]*?modify\('\+16 days'\)/);
@@ -167,3 +167,20 @@ assert.match(groupEvidence,/ConfirmedReceiptInvoiceRoutingPolicy/);
 assert.match(groupEvidence,/function memberAmounts[\s\S]*?'pending'=>\$parts\[\$id\]/);
 assert.doesNotMatch(groupEvidence,/\b(?:INSERT INTO|UPDATE [a-z_]+ SET|DELETE FROM)\b/i);
 console.log('FAC-027 canonical partial shared group evidence contracts: PASS');
+
+assert.match(command,/sharedSource=\$scope\[0\]\['TIPUS_INSC'\]==='P'\?'PACK':'GRUP'/);
+assert.match(command,/function packEvidence[\s\S]*?->inspect\([^;]*?null,'PACK'\)/);
+assert.match(groupEvidence,/LegacyPackSnapshotRepository[\s\S]*?loadCommercialByIdpag/);
+assert.match(groupEvidence,/PACK_PAYMENT/);
+assert.match(groupEvidence,/FINAL PACK frozen commercial line differs/);
+assert.match(command,/function groupedInvitationEvidence[\s\S]*?'generation_hash'=>self::hash\(\[\$source,\$order,\$invitation\['version'\],\$expires->getTimestamp\(\)\]\)/);
+assert.doesNotMatch(command,/hash\('sha256',\$this->groupInvitation/);
+assert.match(command,/function assertGroupInvitation[\s\S]*?group_generation_hash[\s\S]*?generation_hash/);
+assert.match(command,/function assertPackInvitation[\s\S]*?pack_generation_hash[\s\S]*?generation_hash/);
+assert.match(command,/function payerProof[\s\S]*?'source'=>'PACK'[\s\S]*?PACK_ALUMNE/);
+assert.match(command,/function execute[\s\S]*?assertPackInvitation[\s\S]*?\$this->web->commit\(\)/);
+assert.match(command,/function queue[\s\S]*?assertPackInvitation[\s\S]*?enqueueFinalBundle/);
+assert.match(endpoint,/in_array\(\$p\['type'\],\['G','P'\],true\)/);
+assert.match(finalMail,/payment_scope[\s\S]*?gp4\[.\]PACK/);
+assert.match(reader,/PACK_X_REQUIRES_UC006_SCOPE/);
+console.log('FAC-027 PACK M and stable encrypted invitation generation contracts: PASS');
