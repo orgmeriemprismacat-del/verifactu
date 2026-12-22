@@ -29,6 +29,12 @@
             <span id="selected" role="status">0 seleccionades</span>
         </div>
         <?php else: ?><p>Només consulta: no disposes del permís d’edició d’aquest apartat.</p><?php endif; ?>
+        <?php if ($editable): ?>
+        <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
+            <button id="final-process-batch" type="button" class="boto-blau px-3 py-2" disabled>Tramitar accions preparades seleccionades</button>
+            <span id="final-batch-status" role="status"></span>
+        </div>
+        <?php endif; ?>
         <section aria-label="Conciliació" id="reviews"></section>
     </div>
 </section>

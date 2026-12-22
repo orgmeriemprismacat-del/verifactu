@@ -16,6 +16,9 @@
     const reviews = document.getElementById('reviews');
     const selectPage = document.getElementById('final-select-page');
     const clearSelection = document.getElementById('final-clear-selection');
+    const batch = document.getElementById('final-process-batch');
+    const batchStatus = document.getElementById('final-batch-status');
+    const prepared = new Map();
     const money = n => Number.isSafeInteger(n) ? new Intl.NumberFormat('ca-ES', {style:'currency',currency:'EUR'}).format(n/100) : 'No disponible';
     const labels = {I:'Individual',G:'Grup',P:'Pack',R:'Regal',APPROVED:'Aprovat',NOT_APPROVED:'No aprovat',UNKNOWN:'Pendent de verificar',
         WEB_BALANCE:'Saldo WEB inconsistent',NO_WEB_PENDING:'El saldo WEB ja no és pendent; consulta els rebuts i l’històric',ACADEMIC_UNKNOWN:'Resultat acadèmic no acreditat',PAYER_ATTRIBUTION:'Cal atribuir el pagador i l’obligació a cada inscripció',
@@ -31,12 +34,18 @@
     let page = 0, more = false, busy = false, generation = 0;
     let filters = new URLSearchParams(new FormData(form));
     const node = (tag, text) => {const e=document.createElement(tag); if(tag==='button')e.className='btn btn-outline-primary'; if (text!==undefined) e.textContent=String(text); return e;};
+    const batchEntries = () => Array.from(prepared.values()).filter(e=>e.checkbox?.checked&&!e.attempted);
     function controls() {
         previous.disabled=busy||page===0; next.disabled=busy||!more;
         Array.from(form.elements).forEach(e=>e.disabled=busy);
         tbody.querySelectorAll('input').forEach(e=>e.disabled=busy);
         if(review) {review.disabled=busy||chosen.size===0; selected.textContent=`${chosen.size} seleccionades`;
             selectPage.disabled=busy||renderedRows.length===0||chosen.size===renderedRows.length; clearSelection.disabled=busy||chosen.size===0; }
+        for(const entry of prepared.values()){
+            entry.button.disabled=busy||entry.attempted;
+            if(entry.checkbox)entry.checkbox.disabled=busy||entry.attempted;
+        }
+        if(batch){const count=batchEntries().length;batch.disabled=busy||count===0;batchStatus.textContent=count?count+' accions preparades seleccionades':'';}
     }
     async function json(url, options) {
         const res=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});
@@ -63,7 +72,7 @@
         if(rows.length===0) {const tr=node('tr');const td=node('td','No hi ha resultats.');td.colSpan=editable?11:10;tr.append(td);tbody.append(tr);}
     }
     async function load(target) {
-        const current=++generation; busy=true; chosen.clear(); renderedRows=[]; reviews.replaceChildren(); tbody.replaceChildren(); more=false; controls(); notice.textContent='Carregant…';
+        const current=++generation; busy=true; chosen.clear(); prepared.clear(); renderedRows=[]; reviews.replaceChildren(); tbody.replaceChildren(); more=false; controls(); notice.textContent='Carregant…';
         try {
             const query=new URLSearchParams(filters); query.set('page',String(target));
             const data=await json(`${endpoint}?${query}`,{method:'GET'});
@@ -90,7 +99,7 @@
     function display(row,data) {
         const article=node('article');article.append(node('h3',`${row.name} ${row.surname} · #${row.id}`));
         if(data.id!==row.id||!['REVIEW_REQUIRED','READY','RESUME'].includes(data.status)||typeof data.can_execute!=='boolean'||data.mutation_attempted!==false) throw new Error('Resposta de conciliació no verificable');
-        const p=data.candidate;article.append(node('p',`Pendent WEB: ${money(p.pending)}. Resultat acadèmic: ${labels[p.academic]||p.academic}. Certificat generat (WEB): ${p.certificate||'no acreditat'}.`));
+        const p=data.candidate;if(p.id!==row.id||p.fingerprint!==row.fingerprint)throw new Error('Inscripció modificada: actualitza el llistat');article.append(node('p',`Pendent WEB: ${money(p.pending)}. Resultat acadèmic: ${labels[p.academic]||p.academic}. Certificat generat (WEB): ${p.certificate||'no acreditat'}.`));
         const plan=p.legacy_plan;const target=plan.target==='X'?'Baixa per no aprovat i no pagat':plan.target==='M'?'Deutor amb curs aprovat':'Sense resultat acadèmic acreditat';
         article.append(node('p',`Conseqüència original: ${target}. ${plan.withdraw_campus?'Retirada del campus':'Sense retirada automàtica del campus (pagador compartit)'}. Destinatari previst: ${plan.recipient==='STUDENT_AND_TUTOR'?'alumne i tutor':plan.recipient==='GROUP_RESPONSIBLE'?'responsable del grup':'responsable de l’entitat'}.`));
         if(plan.paid_notice_variant==='RESERVATION')article.append(node('p',p.type==='P'?'El correu original preveu reserva de l’import, però aquest curs pertany a un PACK. Cal resoldre la disposició econòmica compartida amb UC006 abans de confirmar-la.':'El correu original reserva l’import per a una futura edició. A Consulta alumne, conserva el pagament (KEEP), documenta l’acord o les condicions aplicables sota el text UC012 i obtén l’aprovació econòmica/fiscal de Gestió. Fins aleshores no s’ha confirmat cap reserva.'));
@@ -168,46 +177,87 @@
             details.append(node('p','Els camps pendents, l’enllaç autoritzat i el resguard independent es verificaran al circuit de comunicacions UC012.'));
             article.append(details);
         }
-        if(data.cancellation_ticket) {
-            if(!/^[a-f0-9]{64}$/.test(data.cancellation_ticket)) throw new Error('Preparació UC006 no verificable');
-            const cancel=node('button','Preparar baixa UC006');
-            cancel.type='button';
-            cancel.addEventListener('click',async()=>{
-                if(busy||cancel.disabled)return;
-                if(!window.confirm('Prepara la baixa en el circuit UC006. No confirma la baixa ni envia cap correu.'))return;
-                busy=true;controls();cancel.disabled=true;
-                try {
-                    const reply=await json(endpoint,{method:'POST',headers:{'X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'prepare_cancellation',id_insc:row.id,fingerprint:row.fingerprint,ticket:data.cancellation_ticket})});
-                    if(reply.id!==row.id||reply.status!=='UC006_PREPARED')throw new Error('Preparació no confirmada');
-                    article.append(node('p',`Baixa UC006 preparada (${reply.phase}). Recupera-la des de Consulta alumne; no s’ha confirmat la decisió ni enviat cap comunicació FINAL.`));
-                } catch(e) {article.append(node('p',`${e.message} Revisa la baixa a Consulta alumne.`));}
-                finally {busy=false;controls();}
-            });
-            article.append(cancel);
-        }
-        if(data.can_execute) {
-            if(!/^[a-f0-9]{64}$/.test(data.final_ticket)||!['READY','RESUME'].includes(data.final_action)) throw new Error('Preparació no verificable');
-            const button=node('button',data.final_action==='RESUME'?'Recuperar reclamació final':'Confirmar pas a deutor');
-            button.type='button';
-            button.addEventListener('click',async()=>{
-                if(busy||button.disabled)return;
-                if(!window.confirm('Confirma el pas a deutor. En el cas individual sense entitat es retirarà l’accés acadèmic; el deute original es conserva i la comunicació quedarà pendent del circuit autoritzat.'))return;
-                busy=true;controls();button.disabled=true;
-                try {
-                    const reply=await json(endpoint,{method:'POST',headers:{'X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'execute',id_insc:row.id,fingerprint:row.fingerprint,ticket:data.final_ticket})});
-                    if(reply.id!==row.id||!['COMMUNICATION_PENDING','APPLIED'].includes(reply.status)||reply.mutation_attempted!==true)throw new Error('Confirmació no verificable');
-                    article.append(node('p',reply.status==='APPLIED'?`Reclamació FINAL conciliada amb tots els lliuraments acreditats. Referència UC012: ${reply.uuid_event}.`:`Estat acadèmic confirmat. Comunicació pendent de lliurament autoritzat. Referència UC012: ${reply.uuid_event}.`));
-                } catch(e) {
-                    article.append(node('p',`${e.message} Consulta Candidats o Històric abans d’intentar recuperar la mateixa operació.`));
-                } finally {busy=false;controls();}
-            });
-            article.append(button);
-        } else article.append(node('p','No s’ha executat cap baixa, reclamació, cobrament o enviament.'));
+        // Validate the entire action before exposing any executable control.
+        if(data.cancellation_ticket && (data.can_execute||plan.target!=='X'||!/^[a-f0-9]{64}$/.test(data.cancellation_ticket)))
+            throw new Error('Preparació UC006 no verificable');
+        if(data.can_execute && (plan.target!=='M'||!/^[a-f0-9]{64}$/.test(data.final_ticket)||!['READY','RESUME'].includes(data.final_action)||data.status!==data.final_action))
+            throw new Error('Preparació no verificable');
+        if(data.cancellation_ticket) registerPrepared(row,article,'prepare_cancellation',data.cancellation_ticket,false);
+        else if(data.can_execute) registerPrepared(row,article,'execute',data.final_ticket,data.final_action==='RESUME');
+        else article.append(node('p','No s’ha executat cap baixa, reclamació, cobrament o enviament.'));
         reviews.append(article);
     }
+    function registerPrepared(row,article,action,ticket,resume){
+        const cancellation=action==='prepare_cancellation';
+        const button=node('button',cancellation?'Preparar baixa UC006':resume?'Recuperar reclamació final':'Confirmar pas a deutor');
+        button.type='button';
+        const entry={row,article,action,ticket,button,checkbox:null,attempted:false};
+        // Recovery must be reviewed individually. Only new prepared actions
+        // are selectable for the legacy multi-inscription operation.
+        if(!resume&&batch){
+            const label=node('label');
+            const checkbox=node('input');checkbox.type='checkbox';checkbox.checked=true;
+            checkbox.setAttribute('aria-label','Incloure inscripció '+row.id+' en el lot preparat');
+            checkbox.addEventListener('change',controls);
+            entry.checkbox=checkbox;
+            label.append(checkbox,node('span',' Incloure en el lot preparat'));
+            article.append(label);
+        }
+        prepared.set(row.id,entry);
+        button.addEventListener('click',async()=>{
+            if(busy||entry.attempted||prepared.get(row.id)!==entry)return;
+            const prompt=cancellation?'Prepara la baixa en el circuit UC006. No confirma la baixa ni envia cap correu.':
+                'Confirma el pas a deutor. En el cas individual sense entitat es retirarà l’accés acadèmic; el deute original es conserva i la comunicació quedarà pendent del circuit autoritzat.';
+            if(!window.confirm(prompt))return;
+            busy=true;controls();
+            try{await runPrepared(entry);}finally{busy=false;controls();}
+        });
+        article.append(button);
+    }
+    async function runPrepared(entry){
+        const {row,article,action,ticket}=entry;
+        entry.attempted=true;controls();
+        try{
+            const reply=await json(endpoint,{method:'POST',headers:{'X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action,id_insc:row.id,fingerprint:row.fingerprint,ticket})});
+            if(reply.id!==row.id||reply.mutation_attempted!==true)throw new Error('Confirmació no verificable');
+            if(action==='prepare_cancellation'){
+                if(reply.status!=='UC006_PREPARED'||!['READY','REVIEW'].includes(reply.phase))throw new Error('Preparació no confirmada');
+                article.append(node('p','Baixa UC006 preparada ('+reply.phase+'). Recupera-la des de Consulta alumne; no s’ha confirmat la decisió ni enviat cap comunicació FINAL.'));
+            }else{
+                if(!['COMMUNICATION_PENDING','APPLIED'].includes(reply.status)||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(reply.uuid_event))
+                    throw new Error('Confirmació no verificable');
+                article.append(node('p',(reply.status==='APPLIED'?'Reclamació FINAL conciliada amb tots els lliuraments acreditats. Referència UC012: ':'Estat acadèmic confirmat. Comunicació pendent de lliurament autoritzat. Referència UC012: ')+reply.uuid_event+'.'));
+            }
+            return true;
+        }catch(e){
+            article.append(node('p',e.message+' '+(action==='prepare_cancellation'?'Revisa la baixa a Consulta alumne.':'Consulta Candidats o Històric abans d’intentar recuperar la mateixa operació.')+' No es repetirà automàticament.'));
+            return false;
+        }
+    }
+    if(batch) batch.addEventListener('click',async()=>{
+        if(busy)return;
+        const entries=batchEntries();
+        if(!entries.length)return;
+        const cancellations=entries.filter(e=>e.action==='prepare_cancellation').length;
+        if(!window.confirm('Tramita '+entries.length+' inscripcions seleccionades: '+(entries.length-cancellations)+' passos a deutor i '+cancellations+' preparacions UC006 (no baixes confirmades). En individuals sense entitat el pas a deutor retira l’accés acadèmic. No s’envia cap correu. Si una inscripció ha canviat, requerirà una nova revisió.'))return;
+        busy=true;controls();
+        let complete=0,failed=0;
+        try{
+            // The original selection is frozen. Every row uses its existing
+            // ticket; the server revalidates it independently under locks.
+            // Never refresh a stale approval or retry an uncertain mutation.
+            for(const entry of entries){
+                if(await runPrepared(entry))complete++;else failed++;
+                notice.textContent='Tramitades '+(complete+failed)+' de '+entries.length+'…';
+            }
+        }finally{
+            busy=false;controls();
+            notice.textContent=complete+' accions acreditades, '+failed+' no verificables. Consulta el resultat de cada inscripció; no s’ha enviat cap correu.';
+        }
+    });
     if(review) review.addEventListener('click',async()=>{
         if(busy||!chosen.size)return;
-        const rows=Array.from(chosen.values());busy=true;controls();reviews.replaceChildren();let complete=0,failed=0;
+        const rows=Array.from(chosen.values());busy=true;prepared.clear();controls();reviews.replaceChildren();let complete=0,failed=0;
         try {
             // Sequential batch and independent result per selected inscription; no retry or legacy fallback.
             for(const row of rows) {
