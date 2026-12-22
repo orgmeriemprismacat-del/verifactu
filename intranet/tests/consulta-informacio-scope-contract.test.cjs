@@ -46,3 +46,21 @@ test('modal tab boundary and canonical same-origin detail route',()=>{
   assert.match(fields,/\$course\['ROOM'\].*\$e\['Grup'\]/);
   assert.doesNotMatch(fields,/https?:\/\//);
 });
+test('original academic follow-up is attributable to course and username only',()=>{
+  assert.match(fields,/SELECT s\.seguiment FROM suspesos s/);
+  assert.match(fields,/BINARY s\.codicurs=BINARY \? AND s\.usuari=\?/);
+  assert.match(fields,/NOT \(BINARY i\.DNI <=> BINARY \?\)/);
+  assert.match(mainRead,/fields::FOLLOWUP_SQL/);
+  assert.match(reader,/SEGUIMENT ACADÈMIC \(CURS I USUARI\)/);
+});
+test('dedicated candidate edits have a DEV gate and protect original technical observations',()=>{
+  const edit=readFileSync(join(app,'IntranetConsultaInformacioEdit.php'),'utf8');
+  assert.match(edit,/getenv\('SIF_ENV'\)==='development'/);
+  assert.match(edit,/getenv\('INTRA_CONSULTA_INFO_EDIT_DEV'\)==='1'/);
+  assert.match(edit,/Observacions originals protegides/);
+  assert.match(edit,/sodium_crypto_aead_xchacha20poly1305_ietf_encrypt/);
+  assert.match(edit,/INSERT INTO intra_consulta_info_edit_audit/);
+  assert.match(edit,/UNKNOWN/);
+  assert.match(edit,/BINARY i\.DNI=BINARY \?/);
+  assert.match(edit,/'INSC CURS','GENERAT','USUARI','CERTIFICAT','OBS CERT'/);
+});

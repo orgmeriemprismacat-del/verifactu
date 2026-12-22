@@ -15,11 +15,11 @@ final class IntranetConsultaInformacioFields
 
     public const OPTIONAL_COLUMNS_SQL = "SELECT COLUMN_NAME FROM information_schema.COLUMNS
         WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?
-        AND COLUMN_NAME IN ('TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','PAIS_DOMICILI')";
+        AND COLUMN_NAME IN ('TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','PAIS_DOMICILI','OBSERVACIONS_HUMANES')";
     public static function enrollmentSql(array $columns): string
     {
         $select=[];
-        foreach (['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','PAIS_DOMICILI'] as $name) {
+        foreach (['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','PAIS_DOMICILI','OBSERVACIONS_HUMANES'] as $name) {
             $select[]=in_array($name,$columns,true)?'`'.$name.'`':'NULL AS `'.$name.'`';
         }
         return str_replace('FROM inscripcions',', '.implode(', ',$select).' FROM inscripcions',self::ENROLLMENT_SQL);
@@ -48,6 +48,20 @@ final class IntranetConsultaInformacioFields
             WHERE ue.userid=u.id AND e.courseid=?)
         OR EXISTS (SELECT 1 FROM mdl_grade_grades gg JOIN mdl_grade_items gi ON gi.id=gg.itemid
             WHERE gg.userid=u.id AND gi.courseid=?)) LIMIT 2';
+
+    public const FOLLOWUP_SQL = 'SELECT s.seguiment FROM suspesos s
+        WHERE BINARY s.codicurs=BINARY ? AND s.usuari=?
+        AND EXISTS (SELECT 1 FROM cursos c WHERE BINARY c.id_Curs=BINARY s.codicurs)
+        AND NOT EXISTS (SELECT 1 FROM inscripcions i WHERE i.usuari=s.usuari
+            AND BINARY CONCAT(i.ANY,i.CURS,i.MES,i.Grup)=BINARY s.codicurs
+            AND NOT (BINARY i.DNI <=> BINARY ?))
+        ORDER BY s.ids LIMIT 101';
+    public static function followup(array $rows): string
+    {
+        if (count($rows)>100) return 'Seguiment no disponible: cal revisar l’històric.';
+        if (!$rows) return 'No consta seguiment acreditat per a aquest curs i usuari.';
+        return implode("\n",array_column($rows,'seguiment'));
+    }
 
     public static function label(string $field, mixed $value): string
     {

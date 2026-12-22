@@ -105,11 +105,19 @@ final class IntranetEnrollmentAcademicReader
             $counts = self::rows($web, self::COUNT_SQL, 'isss', [(int)$e['ANY'],$e['MES'],$e['CURS'],$e['Grup']]);
             $campus = self::readCampus($code . $e['Grup'], $e['MOODLE_USERNAME'] ?? null);
             $paymentHtml = $payment === null ? null : $payment($id, $dni);
+            // Follow-up belongs to the COURSE+USER, not the latest profile or another enrollment.
+            $followup='No consta seguiment acreditat per a aquest curs i usuari.';
+            if (IntranetEnrollmentCourseNavigation::positiveId($e['MOODLE_USERNAME']??null)!==null
+                && is_string($e['Grup']) && $e['Grup']!=='') {
+                try { $followup=$fields::followup(self::rows($web,$fields::FOLLOWUP_SQL,'sss',
+                    [$code.$e['Grup'],(string)$e['MOODLE_USERNAME'],$dni])); }
+                catch(Throwable $error) { $followup='Seguiment acadèmic no disponible.'; }
+            }
             $fresh = self::rows($web, $enrollmentSql, 'is', [$id,$dni]);
             if (count($fresh)!==1 || !$fields::sameEnrollment($e,$fresh[0])) {
                 throw new RuntimeException('La matrícula ha canviat durant la consulta. Torna a obrir-la.',409);
             }
-            return self::render($e,$course,$profiles,$counts[0]['TOTAL']??null,$campus,$paymentHtml);
+            return self::render($e+['SEGUIMENT_ACADEMIC'=>$followup],$course,$profiles,$counts[0]['TOTAL']??null,$campus,$paymentHtml);
         } finally {
             if ($web->connexio instanceof mysqli) $web->desconectarBD();
         }
@@ -318,7 +326,8 @@ final class IntranetEnrollmentAcademicReader
             'DATA INSC' => 'DATA_INSC', 'INSCRIPCIÓ' => 'INSCRIT', 'AULA OBERTA' => 'PERENNE',
             'INSC MAILING' => 'INSC_MAILING', 'CERTIFICAT' => 'CERTIFICAT',
             'OBS. CERTIFICAT' => 'OBS_CERT', 'GENERAT' => 'GENERAT', 'OBSERVACIONS' => 'OBSERVACIONS',
-            'COMENTARIS' => 'COMENTARIS', 'BAIXA [DATA]' => 'DATA_BAIXA', 'BAIXA [MOTIU]' => 'MOTIU_BAIXA',
+            'COMENTARIS' => 'COMENTARIS', 'SEGUIMENT ACADÈMIC (CURS I USUARI)' => 'SEGUIMENT_ACADEMIC',
+            'OBSERVACIONS HUMANES' => 'OBSERVACIONS_HUMANES', 'BAIXA [DATA]' => 'DATA_BAIXA', 'BAIXA [MOTIU]' => 'MOTIU_BAIXA',
             'BAIXA [QUI]' => 'QUI_BAIXA',
         ];
         $values = [];
@@ -337,6 +346,7 @@ final class IntranetEnrollmentAcademicReader
                 'ADREÇA' => 'adreca', 'CODI POSTAL' => 'cp', 'POBLACIÓ' => 'poblacio',
                 'TREBALLA A' => 'perfil', 'TITULACIÓ' => 'titulacio',
                 'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris', 'OBS. CERTIFICAT' => 'obs_cert',
+                'OBSERVACIONS HUMANES'=>'observacions_humanes',
             ]);
         return $html . ($paymentHtml ?? ('<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
             . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>'));

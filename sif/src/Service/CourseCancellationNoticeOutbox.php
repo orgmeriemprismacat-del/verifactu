@@ -251,7 +251,8 @@ final class CourseCancellationNoticeOutbox
         self::scope($db,$m,$assertEdition);
         return ['notifications'=>count($accepted)===count($rows)?'ACKNOWLEDGED':'STAGED',
             'notification_ack_ref'=>count($accepted)===count($rows)?$seal['uuid']:null,
-            'notice_stage_ref'=>$seal['uuid'],'messages'=>$status];
+            'notice_stage_ref'=>$seal['uuid'],'messages'=>$status,
+            'notice_groups'=>CourseCancellationOperationSummary::noticeGroups($seal['plan'],$status)];
     }
 
     /** Read-only recovery from the original seal. Return at most one

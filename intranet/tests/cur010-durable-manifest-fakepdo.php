@@ -133,6 +133,9 @@ $bridged=CourseCancellationBatchPlan::terminalEvidence($m,$facts);
 $result=$terminal(static fn()=>$bridged);
 check($result['status']==='ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE'&&count($db->events)===3
     && $db->events[2]['STATUS_AFTER']==='ANUL·LAT','terminal ACK committed in canonical event table');
+check($result['summary']['academic']['enrollments_total']===2 && $result['summary']['academic']['enrollments_withdrawn']===2
+    && $result['summary']['money']['initial_reserved_cents']===0 && $result['summary']['money']['linked_cases']===0,
+    'terminal summary uses the original verified children and their NO_CASE receipts');
 check($terminal(static fn()=>throw new RuntimeException('must not reread'),static fn()=>throw new RuntimeException('must not replay'))===$result
     &&count($db->events)===3,'terminal replay reads original receipt only');
 $new=str_repeat('d',32);

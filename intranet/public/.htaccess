@@ -51,3 +51,13 @@ RewriteRule ^cursos/fi-cursos/curs-superat-no-superat/?$ cursos-fi-cursos-curs-s
 RewriteRule ^cursos/ultimes-tasques/fer-informes-educacio/?$ cursos-ultimes-tasques-fer-informes-educacio.php [END,QSA]
 # Manual invoice workspace: fixed protected gateway; fiscal issuance stays SIF-only.
 RewriteRule ^facturacio/factures/crear-factura-manual/?$ facturacio-crear-factura-manual.php [END,QSA]
+
+# Comunicats: accessos fixos amb ACL privada.
+RewriteRule ^comunicats/a-punt-comencar/?$ comunicat-a-punt-comencar.php [END,QSA]
+RewriteRule ^comunicats/aules-obertes/?$ comunicat-aules-obertes.php [END,QSA]
+RewriteRule ^comunicats/obertura-aules/?$ comunicat-presentacio-secretaria.php [END,QSA]
+RewriteRule ^comunicats/servei-atencio/?$ comunicat-servei-atencio.php [END,QSA]
+RewriteRule ^comunicats/ia/?$ comunicat-ia.php [END,QSA]
+RewriteRule ^comunicats/certificat/?$ comunicat-certificat.php [END,QSA]
+RewriteRule ^comunicats/tancament-curs/?$ comunicat-tancament-curs.php [END,QSA]
+RewriteRule ^cursos/fi-cursos/correu-comunicat-certificat/?$ cursos-fi-cursos-correu-comunicat-certificat.php [END,QSA]

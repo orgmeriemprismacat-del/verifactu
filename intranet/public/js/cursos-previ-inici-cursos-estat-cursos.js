@@ -24,19 +24,129 @@
         if (button) button.disabled = !canConfirm() || saving || proposals.size === 0 || !edition
             || [...proposals.keys()].some(code => uncertain.has(operationKey(code)));
     };
-    const operationResult = (code, text, retry = null) => {
+    const count = v => Number.isSafeInteger(v) && v >= 0;
+    const validSummary = (summary, original) => {
+        if (!original || original.to!=='ANUL·LAT' || !summary || summary.version!==1 ||
+            summary.request_id!==original.request_id ||
+            summary.edition_id!==[original.edition.any,original.edition.mes,original.edition.curs].join(':')) return false;
+        const a=summary.academic, m=summary.money, c=summary.communications;
+        if (!a || !m || !c || !['COMMITTED','NOT_STARTED','UNKNOWN'].includes(a.edition_commit) ||
+            !count(a.enrollments_total) || !count(a.enrollments_withdrawn) || a.enrollments_withdrawn>a.enrollments_total ||
+            !count(m.reserved_enrollments) || m.reserved_enrollments>a.enrollments_withdrawn ||
+            !count(m.children_to_review) || m.children_to_review>a.enrollments_total ||
+            (m.linked_cases!==null && (!count(m.linked_cases) || m.linked_cases>a.enrollments_withdrawn)) ||
+            (m.initial_reserved_cents!==null && !count(m.initial_reserved_cents)) ||
+            (m.pending_decision_cases!=null && (!count(m.pending_decision_cases) || m.pending_decision_cases>m.reserved_enrollments)) ||
+            !['ACKNOWLEDGED','STAGED','NOT_STARTED','UNKNOWN'].includes(c.state)) return false;
+        if (c.groups===null) return true;
+        return !!c.groups && ['students','tutors','archives','internal'].every(g=>
+            c.groups[g] && ['accepted','qa','pending','review'].every(k=>count(c.groups[g][k]))) &&
+            ['accepted','qa','pending','review'].reduce((n,k)=>n+c.groups.students[k],0)===a.enrollments_total;
+    };
+    const element = (tag, cls, value) => {
+        const node=document.createElement(tag);
+        if(cls) node.className=cls;
+        if(value!==undefined) node.textContent=value;
+        return node;
+    };
+    const summaryLine = (label, value, tone='neutral') => {
+        const row=element('div','course-summary-line');
+        row.append(element('span','',label),element('span','course-summary-badge '+tone,value));
+        return row;
+    };
+    const summaryMetric = (value,label) => {
+        const card=element('div','course-summary-metric');
+        card.append(element('strong','',value),element('span','',label));
+        return card;
+    };
+    const noticeLine = (label, counts, state) => {
+        if (!counts) return summaryLine(label,state==='NOT_STARTED'?'No preparat':state==='ACKNOWLEDGED'?'Detall no disponible':'En revisió');
+        const total=counts.accepted+counts.qa+counts.pending+counts.review;
+        if (!total) return summaryLine(label,'No correspon');
+        const details=[counts.accepted+' acceptats',counts.qa+' QA',counts.pending+' en cua',counts.review+' en revisió'];
+        return summaryLine(label+' · '+details.join(' · '),counts.accepted===total?'Acceptats':
+            counts.qa===total?'QA (no real)':counts.review?'En revisió':'Pendents',counts.accepted===total?'good':counts.review?'warn':'neutral');
+    };
+    const cancellationSummary = (code, summary, original, status, retry) => {
+        const {academic:a,money:m,communications:c}=summary;
+        const done=a.edition_commit==='COMMITTED';
+        const card=element('article','course-cancellation-summary');
+        card.append(element('h3','course-summary-banner '+(done?'good':'warn'),
+            done?(c.state==='ACKNOWLEDGED'?'✓ Curs anul·lat correctament':'✓ Curs anul·lat · comunicacions pendents'):a.edition_commit==='UNKNOWN'?'Anul·lació en revisió':'Anul·lació pendent de completar'));
+        const body=element('div','course-summary-body');
+        const current=edition===JSON.stringify([original.edition.any,original.edition.mes])?rows.get(code):null;
+        body.append(element('h4','course-summary-title',current?.title||'Curs '+code));
+        const month=new Intl.DateTimeFormat('ca-ES',{month:'long',year:'numeric',timeZone:'UTC'})
+            .format(new Date(Date.UTC(Number(original.edition.any),Number(original.edition.mes)-1,1)));
+        body.append(element('p','course-summary-subtitle','Edició '+month+' · Referència '+original.request_id));
+        const metrics=element('div','course-summary-metrics');
+        metrics.append(summaryMetric(a.enrollments_withdrawn+'/'+a.enrollments_total,'Matrícules donades de baixa'),
+            summaryMetric(m.linked_cases===null?'—':String(m.linked_cases),'Expedients vinculats'),
+            summaryMetric(c.groups?c.groups.students.accepted+'/'+a.enrollments_total:'—','Alumnes amb avís acceptat'));
+        body.append(metrics,element('h4','course-summary-heading','Gestió del curs'),
+            summaryLine('Estat de l’edició'+(done?': ANUL·LAT':''),done?'Desat':a.edition_commit==='UNKNOWN'?'En revisió':'Pendent',done?'good':'warn'),
+            summaryLine('Tutor desassignat · aula actualitzada',done?'Completat':'Pendent',done?'good':'neutral'),
+            summaryLine(a.enrollments_withdrawn+' de '+a.enrollments_total+' baixes acreditades',a.enrollments_withdrawn===a.enrollments_total?'Completat':'Pendent',a.enrollments_withdrawn===a.enrollments_total?'good':'warn'),
+            element('h4','course-summary-heading','Gestió dels diners'));
+        const amount=element('div','course-summary-money');
+        const amountValue=m.initial_reserved_cents===null?'Import no acreditat':
+            new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'}).format(m.initial_reserved_cents/100);
+        amount.append(element('strong','',amountValue),element('span','',m.initial_reserved_cents===null?'Consulta els expedients per verificar el total.':
+            'Reserva inicial acreditada de '+m.reserved_enrollments+' matrícules. No és una devolució executada.'));
+        body.append(amount);
+        if (m.pending_decision_cases==null) {
+            body.append(summaryLine('Estat actual de la decisió econòmica','No acreditat','warn'));
+        } else if (m.pending_decision_cases>0) {
+            body.append(summaryLine(m.pending_decision_cases+' expedients amb diners per decidir','Pendent de decidir','neutral'));
+        } else {
+            body.append(summaryLine('Cap expedient amb diners pendents de decidir','Sense decisions pendents','neutral'));
+        }
+        if(m.children_to_review>0) body.append(summaryLine(m.children_to_review+' matrícules amb evidència econòmica pendent','En revisió','warn'));
+        if(m.linked_cases===null || m.linked_cases>0 || m.children_to_review>0) {
+            const link=element('a','course-summary-action','Veure els expedients de devolucions');
+            link.href='/gestio/devolucions/';link.target='_blank';link.rel='noopener noreferrer';
+            body.append(link);
+        }
+        body.append(element('h4','course-summary-heading','Comunicacions'),
+            noticeLine('Avisos a alumnes',c.groups?.students,c.state),noticeLine('Avisos a tutors',c.groups?.tutors,c.state),
+            noticeLine('Resguards de Secretaria',c.groups?.archives,c.state),noticeLine('Altres avisos interns',c.groups?.internal,c.state));
+        if (status==='OWNER_RESULT_UNKNOWN') body.append(element('p','course-summary-warning','El darrer pas té un resultat incert; conserva la referència original. El resum mostra els darrers rebuts verificats.'));
+        const actions=element('div','course-summary-actions');
+        if (retry && canConfirm()) {
+            const button=element('button','boto-blau','Recuperar anul·lació original');
+            button.type='button';button.addEventListener('click',()=>retry(button));actions.append(button);
+        }
+        const close=element('button','course-summary-action','Tancar resum');
+        close.type='button';close.addEventListener('click',()=>{
+            const li=card.closest('li');
+            if (li) li.remove();
+            const list=root.querySelector('#course-status-operation-rows');
+            if (!list?.children.length) root.querySelector('#course-status-operation-results').hidden=true;
+        });
+        actions.append(close);body.append(actions);card.append(body);
+        return card;
+    };
+    const operationResult = (code, text, retry = null, result = null, original = null) => {
         const panel = root.querySelector('#course-status-operation-results');
         const list = root.querySelector('#course-status-operation-rows');
         if (!panel || !list) return;
         panel.hidden = false;
         const row = document.createElement('li');
-        row.textContent = code + ': ' + text;
-        if (retry && canConfirm()) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.textContent = 'Recuperar anul·lació original';
-            button.addEventListener('click', () => retry(button));
-            row.append(' ',button);
+        if (validSummary(result?.summary,original)) {
+            row.className='course-summary-item';
+            row.dataset.operationId=original.request_id;
+            row.append(cancellationSummary(code,result.summary,original,result.status,retry));
+            const existing=[...list.children].find(r=>r.dataset.operationId===original.request_id);
+            if(existing) {existing.replaceWith(row);return;}
+        } else {
+            row.textContent = code + ': ' + text;
+            if (retry && canConfirm()) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = 'Recuperar anul·lació original';
+                button.addEventListener('click', () => retry(button));
+                row.append(' ',button);
+            }
         }
         list.append(row);
     };
@@ -93,7 +203,7 @@
             if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('unverified');
             const result=await response.json();
             const description=describeResult(result,change,original.request_id);
-            operationResult(code,description.text+' Referència: '+original.request_id);
+            operationResult(code,description.text+' Referència: '+original.request_id, response.ok && description.done?null:b=>recoverCancellation(original,change,key,b),result,original);
             if (response.ok && description.done) {
                 uncertain.delete(key);
                 if (operationKey(code)===key) proposals.delete(code);
@@ -147,7 +257,7 @@
                     if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('unverified');
                     const result=await response.json();
                     const description=describeResult(result,change,requestId);
-                    operationResult(code,description.text+' Referència: '+requestId,response.ok && description.done?null:retry);
+                    operationResult(code,description.text+' Referència: '+requestId,response.ok && description.done?null:retry,result,original);
                     if (!response.ok || !description.done) {
                         if (change.to === '0' && result.request_id === requestId && result.status === 'OWNER_ACK_PENDING') continue;
                         break;
@@ -287,7 +397,7 @@
             const from = Object.keys(labels).find(key => labels[key] === state);
             if (!code || !from) continue;
             if (next.has(code)) duplicates.add(code);
-            else next.set(code, {from, cell: tr.cells[5]});
+            else next.set(code, {from, cell: tr.cells[5],title:tr.cells[1].textContent.trim()});
         }
         for (const code of duplicates) next.delete(code);
         let invalid = 0;

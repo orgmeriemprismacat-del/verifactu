@@ -26,6 +26,38 @@ final class IntranetPublicBoundary
         $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($gateway, strlen($public) + 1));
         $allowed = [self::PREFIX . $relative];
         switch ($relative) {
+            case 'comunicat-a-punt-comencar.php':
+                $allowed[] = '/comunicats/a-punt-comencar/';
+                $allowed[] = '/comunicats/a-punt-comencar';
+                break;
+            case 'comunicat-aules-obertes.php':
+                $allowed[] = '/comunicats/aules-obertes/';
+                $allowed[] = '/comunicats/aules-obertes';
+                break;
+            case 'comunicat-presentacio-secretaria.php':
+                $allowed[] = '/comunicats/obertura-aules/';
+                $allowed[] = '/comunicats/obertura-aules';
+                break;
+            case 'comunicat-servei-atencio.php':
+                $allowed[] = '/comunicats/servei-atencio/';
+                $allowed[] = '/comunicats/servei-atencio';
+                break;
+            case 'comunicat-ia.php':
+                $allowed[] = '/comunicats/ia/';
+                $allowed[] = '/comunicats/ia';
+                break;
+            case 'comunicat-certificat.php':
+                $allowed[] = '/comunicats/certificat/';
+                $allowed[] = '/comunicats/certificat';
+                break;
+            case 'comunicat-tancament-curs.php':
+                $allowed[] = '/comunicats/tancament-curs/';
+                $allowed[] = '/comunicats/tancament-curs';
+                break;
+            case 'cursos-fi-cursos-correu-comunicat-certificat.php':
+                $allowed[] = '/cursos/fi-cursos/correu-comunicat-certificat/';
+                $allowed[] = '/cursos/fi-cursos/correu-comunicat-certificat';
+                break;
             case 'cursos-fi-cursos-curs-superat-no-superat.php':
                 $allowed[] = '/cursos/fi-cursos/curs-superat-no-superat/';
                 $allowed[] = '/cursos/fi-cursos/curs-superat-no-superat';

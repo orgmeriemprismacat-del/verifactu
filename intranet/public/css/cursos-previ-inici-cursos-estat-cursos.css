@@ -39,3 +39,31 @@
 .course-status .course-status-impact th,.course-status .course-status-impact td{padding:.35rem;border-bottom:1px solid #ddd}
 .course-status .course-status-impact dl{display:grid;grid-template-columns:minmax(10rem,1fr) 1fr;gap:.3rem .8rem}
 .course-status .course-status-impact dd{margin:0}
+
+/* Authoritative cancellation result, separate from the simulation. */
+.course-status #course-status-operation-rows{padding:0;list-style:none;margin:0}
+.course-status .course-summary-item{margin:1rem 0}
+.course-status .course-cancellation-summary{max-width:54rem;border:1px solid #d6dce1;border-radius:4px;background:#fff;color:#273443;overflow:hidden}
+.course-status .course-summary-banner{font-size:1rem;font-weight:650;margin:0;padding:.85rem 1rem;border-bottom:1px solid #d6dce1}
+.course-status .course-summary-banner.good{background:#e5f2e7;color:#235e36}
+.course-status .course-summary-banner.warn{background:#fff4db;color:#795311}
+.course-status .course-summary-body{padding:1rem}
+.course-status .course-summary-title{font-size:1.04rem;font-weight:650;margin:0;color:#253444}
+.course-status .course-summary-subtitle{font-size:.84rem;color:#596777;margin:.15rem 0 1rem;overflow-wrap:anywhere}
+.course-status .course-summary-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin-bottom:1.25rem}
+.course-status .course-summary-metric{display:flex;flex-direction:column;gap:.28rem;min-width:0;border:1px solid #dce1e6;border-radius:4px;padding:.7rem .75rem}
+.course-status .course-summary-metric strong{font-size:1.45rem;color:#496b9d;line-height:1.15;font-variant-numeric:tabular-nums}
+.course-status .course-summary-metric span{font-size:.85rem}
+.course-status .course-summary-heading{color:#496b9d;font-size:.96rem;font-weight:650;margin:1.15rem 0 .45rem}
+.course-status .course-summary-line{display:flex;justify-content:space-between;align-items:center;gap:.65rem;border-bottom:1px solid #e8ebee;padding:.55rem 0;font-size:.88rem}
+.course-status .course-summary-badge{flex:none;padding:.2rem .4rem;border-radius:3px;font-size:.75rem;font-weight:600;background:#edf1f7;color:#4b6586;text-align:center}
+.course-status .course-summary-badge.good{color:#235e36;background:#e5f2e7}
+.course-status .course-summary-badge.warn{color:#795311;background:#fff4db}
+.course-status .course-summary-money{display:flex;flex-direction:column;gap:.2rem;padding:.4rem 0 .7rem;border-bottom:1px solid #e8ebee}
+.course-status .course-summary-money strong{font-size:1.2rem;font-variant-numeric:tabular-nums}
+.course-status .course-summary-money span,.course-status .course-summary-warning{font-size:.85rem;color:#596777}
+.course-status .course-summary-action{display:inline-block;background:#edf1f7;border:1px solid #e1e6ed;border-radius:3px;padding:.5rem .7rem;margin-top:.7rem;color:#385778;font:inherit;font-size:.85rem;cursor:pointer;text-decoration:none}
+.course-status .course-summary-action:hover{background:#dce7f3;text-decoration:underline}
+.course-status .course-summary-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:.6rem}
+.course-status .course-summary-warning{margin:.8rem 0 0;background:#fff4db;padding:.6rem}
+@media(max-width:520px){.course-status .course-summary-metrics{grid-template-columns:1fr}.course-status .course-summary-line{align-items:flex-start}.course-status .course-summary-badge{max-width:45%;overflow-wrap:anywhere}.course-status .course-summary-body{padding:.75rem}}
