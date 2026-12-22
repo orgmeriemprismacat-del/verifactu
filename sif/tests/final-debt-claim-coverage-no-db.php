@@ -31,5 +31,6 @@ $row=['ID'=>27,'IDPAG'=>42,'TIPUS_INSC'=>'I','active'=>'1','A_PAGAR'=>'100.00','
 $job=['enrollment_id'=>27,'idpag'=>42,'pending_cents'=>7000];
 $profile=['send'=>true,'rotate'=>false];
 check(CoursePayerInvitation::eligible($row,$job,$profile),'Ordinary payer invitation active');
+check(!CoursePayerInvitation::eligible(array_replace($row,['A_PAGAR'=>'invalid']),$job,['send'=>false,'rotate'=>false]),'Denied ordinary profile short circuits before reading amounts');
 check(!CoursePayerInvitation::eligible(array_replace($row,['active'=>'M']),$job,$profile),'Ordinary Payer V2 does not gain a new M mutation path');
 echo "FAC027 canonical receipt coverage and ordinary invitation boundaries PASS\n";

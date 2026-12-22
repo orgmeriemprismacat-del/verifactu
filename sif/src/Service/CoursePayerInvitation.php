@@ -25,14 +25,18 @@ final class CoursePayerInvitation
      * uses this additional, non-mutating invitation consultation. */
     private static function eligibleForState(array $row,array $job,array $profile,bool $final): bool
     {
-        $balance=CoursePayerV2::currentBalance($row,$job);
+        // Preserve the ordinary issuer's short circuit: a denied profile
+        // must never attempt to parse or consult its economic balance.
+        if ((($profile['rotate']??null)!==false && (!class_exists(CoursePayerEvents::class)||!CoursePayerEvents::canRotate()))
+            || ($profile['send']??null)!==true) return false;
         if ($final && ($row['active']??null)==='M') {
             $balance=(int)$row['ID']===(int)$job['enrollment_id'] && (int)$row['IDPAG']===(int)$job['idpag']
                 && $row['TIPUS_INSC']==='I' && (int)$job['pending_cents']>0
                 && TransitionalCourseTerms::cents((string)$row['A_PAGAR'])-TransitionalCourseTerms::cents((string)$row['PAGAMENT'])===(int)$job['pending_cents'];
+        } else {
+            $balance=CoursePayerV2::currentBalance($row,$job);
         }
-        if ((($profile['rotate']??null)!==false && (!class_exists(CoursePayerEvents::class)||!CoursePayerEvents::canRotate()))
-            || ($profile['send']??null)!==true || !$balance) return false;
+        if (!$balance) return false;
         $type=(string)($row['TIPUS_DESC']??'');
         $state=(string)($row['VALID_DESC']??'');
         // USOC and its rejected-discount handoff have their own route.
