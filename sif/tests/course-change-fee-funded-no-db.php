@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Prisma\Sif\Service\TransitionalCourseChangeFiscalResolution as Fiscal;
+use Prisma\Sif\Service\TransitionalCourseChangeCollectionEvidence as Collection;
 use Prisma\Sif\Service\TransitionalCourseChangeFunds as Funds;
 use Prisma\Sif\Service\TransitionalEnrollmentInvoiceScopePlan as Scope;
 use Prisma\Sif\Service\TransitionalCourseChangeEventBinding as Event;
@@ -136,4 +137,41 @@ foreach ([0,8000,10000,13000] as $course)
                 throw new RuntimeException('Course-first partition failed');
             ++$n;
         }
+// MAIN manual workspace and ordinary CURS issue one gross course line
+// and explicit negative discount rows. The separate fee is not discounted.
+$discounted=$lines(12000,1500);
+$discounted[]=['ID'=>23,'CONCEPTE'=>'Descompte Alumne PrisMa','TOTAL'=>'-15.00',
+    'DESC_IMPORT'=>'15.00','IMPORT_BASE'=>'0.00','SOURCE_TYPE'=>null,'SOURCE_ID'=>null];
+$discounted[]=['ID'=>24,'CONCEPTE'=>'Descompte comercial','TOTAL'=>'-5.00',
+    'DESC_IMPORT'=>'5.00','IMPORT_BASE'=>'0.00','SOURCE_TYPE'=>null,'SOURCE_ID'=>null];
+$check(Fiscal::assertFeeLines($discounted,12,10000,1500,22,true)===21);
+$check(Fiscal::assertFeeLines(array_reverse($discounted),12,10000,1500,22,true)===21);
+$check(Fiscal::identifyFeeLine($discounted,12,10000,1500,true)===22);
+$proof=['destination'=>12,'invoice_uuid'=>$to,'fee_collection'=>[
+    'price'=>10000,'fee'=>1500,'total'=>11500,'fee_line_id'=>22,'course_line_id'=>21,'course_first'=>true]];
+$check(Collection::collectibleFeeLine($proof,$to,12,11500,$discounted)===21);
+$check(Collection::feeReceiptCapacity($proof,12000,$discounted)===11500);
+$old=$proof;$old['fee_collection']['course_first']=false;
+$check(Collection::feeReceiptCapacity($old,12000,$discounted)===10000);
+$check(Collection::feeReceiptCapacity($proof,10000)===11500);
+$reject(fn()=>Collection::feeReceiptCapacity($proof,12000));
+$reject(fn()=>Collection::feeReceiptCapacity($proof,10000,$discounted));
+$reject(fn()=>Collection::collectibleFeeLine($proof,$to,12,12000,$discounted));
+foreach (['ID'=>21,'TOTAL'=>'-14.99','DESC_IMPORT'=>'14.99','IMPORT_BASE'=>'1.00',
+    'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'12','CONCEPTE'=>'Despeses de gestió'] as $k=>$v) {
+    $bad=$discounted;$bad[2][$k]=$v;
+    $reject(fn()=>Fiscal::assertFeeLines($bad,12,10000,1500,22,true));
+    $reject(fn()=>Collection::feeReceiptCapacity($proof,12000,$bad));
+}
+$bad=$discounted;$bad[1]['TOTAL']='14.00';
+$reject(fn()=>Fiscal::assertFeeLines($bad,12,10000,1500,22,true));
+$bad=$discounted;$bad[2]['TOTAL']='15.00';
+$reject(fn()=>Fiscal::assertFeeLines($bad,12,10000,1500,22,true));
+$bad=$discounted;$bad[2]['CONCEPTE']='';$reject(fn()=>Fiscal::assertFeeLines($bad,12,10000,1500,22,true));
+$bad=$discounted;unset($bad[2]['IMPORT_BASE']);$reject(fn()=>Fiscal::assertFeeLines($bad,12,10000,1500,22,true));
+$bad=$discounted;$bad[]=['ID'=>25,'CONCEPTE'=>'Servei aliè','TOTAL'=>'1.00',
+    'DESC_IMPORT'=>'0.00','IMPORT_BASE'=>'1.00','SOURCE_TYPE'=>null,'SOURCE_ID'=>null];
+$reject(fn()=>Fiscal::assertFeeLines($bad,12,10000,1500,22,true));
+$bad=$proof;$bad['fee_collection']['course_line_id']=23;
+$reject(fn()=>Collection::feeReceiptCapacity($bad,12000,$discounted));
 echo "PASS $n fully and partially funded course-change fee assertions (no DB)\n";

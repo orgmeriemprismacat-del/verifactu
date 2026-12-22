@@ -798,7 +798,7 @@ final class RedsysCoursePaymentIntentService
         }
 
         $stmt = $db->prepare(
-            'SELECT ID, CONCEPTE, TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
+            'SELECT ID, CONCEPTE, TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID, IMPORT_BASE
              FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ORDRE FOR UPDATE'
         );
         $stmt->execute([$uuid]);

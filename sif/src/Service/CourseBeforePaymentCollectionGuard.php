@@ -122,7 +122,7 @@ final class CourseBeforePaymentCollectionGuard
         // so a Redsys charge cannot be accepted before discovering an
         // ineligible fiscal structure on callback.
         $stmt = $db->prepare(
-            'SELECT ID, CONCEPTE, TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID FROM factura_linia
+            'SELECT ID, CONCEPTE, TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID, IMPORT_BASE FROM factura_linia
              WHERE UUID_FACTURA = ? ORDER BY ORDRE' . $suffix
         );
         $stmt->execute([$uuid]);

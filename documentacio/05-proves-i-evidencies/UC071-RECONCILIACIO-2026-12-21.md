@@ -653,3 +653,55 @@ Proves: 579 comprovacions UI Node PASS, sintaxi JS PASS i manifest
 privat d'avisos 17 PASS. Afegides 17 comprovacions PHP no-DB de la
 matriu d'espera i rebuig d'estats fraudulents (NV, PHP CLI absent).
 Cap desplegament, migració o activació de flags.
+
+### 22/12 — Reconciliació de main amb factura manual i descomptes de curs + despeses
+
+Main `f631534a9c568c5900a3d8caa7b0568d03d14f1f` incorpora
+166 commits de factura manual respecte de l'anterior base.
+Merge de main **dins la branca correctiva** `284da73fa176`, amb
+els dos pares de Git. Els 127 paths no solapats UC071 es mantenen
+byte a byte; els tres solapats (registre decisions, inventari i
+SifInternalApiClient) es resolen amb merge de tres vies sense
+conflictes. Conservats els 7 nous mètodes de factura manual i els
+2 UC071, sense declaracions duplicades. Autorització expressa
+condicionada DEC-INTRA-CANVI-INTEGRACIO-2221-2026-12-22-01.
+
+El nou propietari manual UC004 construeix una línia CURS bruta i
+línies negatives explícites via InvoiceDiscountLineSplitter.
+UC071 abans rebutjava qualsevol factura amb més de dues línies
+quan hi havia despeses de gestió, fins i tot si el total net i
+les despeses coincidien exactament. Ara el verificador propi
+separa la línia de despesa pel seu ID i exigeix la forma original
+de les línies CURS: una línia positiva vinculada, descomptes
+negatius sense altra font amb IMPORT_BASE=0 i DESC_IMPORT
+exacte, net de curs verificat. La despesa és positiva, íntegra
+i no es descompta; cap import de devolució o traspàs es calcula
+sobre el brut. Màxim 21 línies totals com a la resta del circuit;
+els lectors de descoberta obtenen fins a 22 per no truncar
+ajustos i detectar excessos. El cobrament V2 conserva el límit
+de l'obligació completa i el V1 l'import net del curs; la línia
+bruta només és l'àncora econòmica. PAY conserva els controls
+originals de rebut i IDPAG, suma/assignació i escriptor, i només
+rep la projecció addicional IMPORT_BASE i les línies ja llegides
+pel lector privat UC071. Sense saldo, canvi de titularitat,
+mutació fiscal, nova assignació o modificació de V5.
+
+Exemple: preu brut 120 €, descomptes verificats 15 € + 5 €,
+curs net 100 €, despesa 15 €, obligació 115 €. Amb 80 € ja
+traspassats resten 35 €: 20 de curs + 15 de despesa. Identitat
+de la mateixa línia CURS gross 120 €, no es confon amb el
+deute ni es crea un lot per descompte. Regressions preparades
+d'IDs, descompte al fee, source foreign, signe/import, base,
+concepte, línia aliena i capacitat neta V1/V2.
+579 comprovacions UI Node, sintaxi JS i manifest privat 17 PASS;
+PHP CLI/MySQL no disponibles, regressions PHP NV.
+
+**Límit verificat de main:** el nou ManualWorkspaceUc004Command
+té TERMINAL_RELEASED=false; l'entrada HTTP before-payment.php
+manté 503 incondicional, i ManualWorkspaceRectificationGate
+té TERMINAL_RELEASED=false. El constructor manual CURS encara
+no genera despeses de gestió separades; l'emissió no es pot
+donar per connectada ni s'ha saltat cap restricció del propietari.
+Cal completar aquesta connexió controlada, el cas de conservació
+pertinent i multi-scope atòmic abans de fusió a main; QA DEV
+global correspon a la responsable. Cap desplegament/flags.

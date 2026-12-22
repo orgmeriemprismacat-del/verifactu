@@ -578,12 +578,25 @@ final class TransitionalCourseChangeCollectionEvidence
      * V2 may collect the remaining course plus unpaid fees on that invoice.
      * Preserve one root lot per payment so shared lifecycle readers continue
      * to reconcile the exact confirmed receipt. No new line in the ledger. */
-    public static function feeReceiptCapacity(array $proof,int $courseLineCents):int
+    public static function feeReceiptCapacity(array $proof,int $courseLineCents,?array $lines=null):int
     {
         $f=$proof['fee_collection']??null;
-        if (!is_array($f)||$courseLineCents!==($f['price']??null))
+        if (!is_array($f)||!is_int($f['price']??null)||$f['price']<=0)
             throw new \DomainException('REVIEW: missing fee collection anchor');
-        return ($f['course_first']??false)===true?$f['total']:$courseLineCents;
+        if ($lines!==null) {
+            $anchor=self::collectibleFeeLine($proof,$proof['invoice_uuid'],$proof['destination'],$f['total'],$lines);
+            $gross=null;
+            foreach ($lines as $row) {
+                if ((int)($row['ID']??0)===$anchor) $gross=self::cents($row['TOTAL']??null);
+            }
+            if ($anchor===null||$gross!==$courseLineCents||$gross<$f['price'])
+                throw new \DomainException('REVIEW: fee collection product differs from verified net');
+        } elseif ($courseLineCents!==$f['price']) {
+            // Historical no-discount callers have no evidence of a separate
+            // discount. Do not silently interpret a gross anchor as net.
+            throw new \DomainException('REVIEW: missing fee collection anchor');
+        }
+        return ($f['course_first']??false)===true?$f['total']:$f['price'];
     }
 
     /** The only permissible direct roots belong to the same enrollment's

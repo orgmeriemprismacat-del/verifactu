@@ -59,7 +59,7 @@ final class CourseReceiptCoveragePlanner
             // multiple negative discount rows (PR #622). It is NOT a group
             // invoice merely because it has more than one factura_linia.
             $lineStmt = $db->prepare(
-                'SELECT ID, CONCEPTE, TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
+                'SELECT ID, CONCEPTE, TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID, IMPORT_BASE
                  FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ORDRE FOR UPDATE'
             );
             $lineStmt->execute([$row['UUID_FACTURA']]);

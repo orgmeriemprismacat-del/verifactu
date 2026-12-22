@@ -304,33 +304,32 @@ final class TransitionalCourseChangeFiscalResolution
      * No line is inserted or rewritten and no bank receipt is allocated. */
     public static function assertFeeLines(array $lines,int $enrollment,int $course,int $fee,int $feeLine,bool $feeUnlinked=false):int
     {
-        self::check(count($lines)===2&&$course>0&&$fee>0&&$feeLine>0);
-        $seen=[];$courseFound=false;$feeFound=false;$courseLine=0;
+        self::check(array_is_list($lines)&&count($lines)>=2&&count($lines)<=21
+            &&$enrollment>0&&$course>0&&$fee>0&&$feeLine>0);
+        $seen=[];$courseLines=[];$feeFound=false;
         foreach ($lines as $l) {
             $rawId=$l['ID']??null;$id=(int)$rawId;
-            self::check((is_int($rawId)||is_string($rawId))&&(string)$id===(string)$rawId);
+            self::check((is_int($rawId)||is_string($rawId))&&(string)$id===(string)$rawId
+                &&$id>0&&!isset($seen[$id]));
+            $seen[$id]=true;
+            if ($id!==$feeLine) {$courseLines[]=$l;continue;}
             $source=(string)($l['SOURCE_TYPE']??'');
             $sourceId=(string)($l['SOURCE_ID']??'');
             $same=$source==='INSCRIPCIO'&&$sourceId===(string)$enrollment;
             $concept=trim((string)($l['CONCEPTE']??''));
-            self::check($id>0&&!isset($seen[$id])&&self::cents($l['DESC_IMPORT']??null)===0);
-            $seen[$id]=true;
-            if ($id===$feeLine) {
-                self::check(!$feeFound&&($feeUnlinked
-                        ?($source===''&&array_key_exists('SOURCE_ID',$l)&&$l['SOURCE_ID']===null)
-                        :($same||($source===''&&$sourceId==='')))
-                    &&preg_match('/^despeses\s+(?:de\s+)?gesti[oó](?:\s+(?:de\s+)?canvis?\s+de\s+curs)?(?:\s+(?:acumulades|\(acumulades\)))?$/iuD',$concept)===1
-                    &&self::cents($l['TOTAL']??null)===$fee);
-                $feeFound=true;
-            } else {
-                self::check(!$courseFound&&$same&&$concept!==''
-                    &&preg_match('/^despeses\s+(?:de\s+)?gesti[oó]/iu',$concept)===0
-                    &&self::cents($l['TOTAL']??null)===$course);
-                $courseFound=true;$courseLine=$id;
-            }
+            self::check(!$feeFound&&($feeUnlinked
+                    ?($source===''&&array_key_exists('SOURCE_ID',$l)&&$l['SOURCE_ID']===null)
+                    :($same||($source===''&&$sourceId==='')))
+                &&preg_match('/^despeses\s+(?:de\s+)?gesti[oó](?:\s+(?:de\s+)?canvis?\s+de\s+curs)?(?:\s+(?:acumulades|\(acumulades\)))?$/iuD',$concept)===1
+                &&self::cents($l['TOTAL']??null)===$fee&&self::cents($l['DESC_IMPORT']??null)===0);
+            $feeFound=true;
         }
-        self::check($courseFound&&$feeFound);
-        return $courseLine;
+        // The ordinary fiscal owner splits discounts into explicit negative
+        // rows. Verify that same canonical course shape and NET, independently
+        // of the separate, undiscounted management fee. Never allocate a
+        // receipt to an adjustment row or infer a new fiscal concept.
+        self::check($feeFound);
+        return self::assertCourseOnlyLine($courseLines,$enrollment,$course);
     }
 
     /** UC071-only read adapter; the generic fiscal/monetary line reader is
@@ -345,7 +344,7 @@ final class TransitionalCourseChangeFiscalResolution
             &&$proof!==null&&$originalPrice>$fees['prior']);
         $m=$a['invoice_scope_proposal']['manifest'];
         $read=static fn(string $id):array=>self::rows($db,
-            'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
+            'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
              FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$id]);
         if ($fees['prior']>0) {
             // Reuse the exact original fee breakdown. If the old course
@@ -583,8 +582,8 @@ final class TransitionalCourseChangeFiscalResolution
                 &&$docs===[['UUID_FACTURA'=>$claims[0]['UUID_FACTURA']]]);
             $invoice=$claims[0]['UUID_FACTURA'];
             if ($fee>0) $destinationFeeLine=self::identifyFeeLine(self::rows($db,
-                'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
-                 FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 3 FOR UPDATE',[$invoice]),
+                'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
+                 FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$invoice]),
                 $destination,$course,$fee,true);
             self::assertCollectibleUnpaidInvoice($db,$invoice,$destination,$course,$fee,$destinationFeeLine);
         }
@@ -595,8 +594,8 @@ final class TransitionalCourseChangeFiscalResolution
         $wait=self::pendingDocumentStatus($source!==null,$rectification!==null,$hasDestination);
         if ($wait!==null) return null;
         self::check($invoice!==null);
-        $read=static fn(string $id):array=>self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
-            FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 3 FOR UPDATE',[$id]);
+        $read=static fn(string $id):array=>self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
+            FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$id]);
         $proof=['schema'=>'UC071_UNPAID_FISCAL_RESOLUTION_V1','source_invoice'=>$source,
             'destination_invoice'=>$invoice,'destination_fee_line_id'=>$destinationFeeLine];
         if ($source!==null) {
@@ -762,8 +761,8 @@ final class TransitionalCourseChangeFiscalResolution
             'target_enrollment_id'=>$destination,'amount_cents'=>$m['destination_paid']];
         self::assertReplacementLocked($db,$proof,$manifest,['invoice_destination_coverage'=>$coverage],
             $scope['source_price_cents'],$m['paid'],null);
-        $read=static fn(string $id):array=>self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
-            FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 3 FOR UPDATE',[$id]);
+        $read=static fn(string $id):array=>self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
+            FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$id]);
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
         if ($fee>0) {
             $proof['source_fee_line_id']=$prior===0?null:self::identifyFeeLine($read($source),$origin,
@@ -863,7 +862,7 @@ final class TransitionalCourseChangeFiscalResolution
                 'target_enrollment_id'=>$destination,'amount_cents'=>0];
             $coverage=['invoice_destination_coverage'=>['mode'=>'FULL_OBLIGATION','destination_line_cents'=>$total]];
             self::assertReplacementLocked($db,$p,$m,$coverage,$scope['source_price_cents'],0,$scope);
-            if ($prior>0) self::assertFeeLines(self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
+            if ($prior>0) self::assertFeeLines(self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
                 FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$source]),$origin,
                 $scope['source_price_cents']-$prior,$prior,$p['source_fee_line_id']);
             elseif ($fee===0) self::assertCourseOnlyLine(self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE

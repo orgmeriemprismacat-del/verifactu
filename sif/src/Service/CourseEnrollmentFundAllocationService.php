@@ -164,7 +164,7 @@ final class CourseEnrollmentFundAllocationService
                     $courseChange,$uuidFactura,$idInsc,$this->cents($invoiceTotal),$invoiceLines);
                 if ($feeAnchor!==null) {
                     if ($feeAnchor!==(int)$line['ID']||$expectedCents>TransitionalCourseChangeCollectionEvidence::feeReceiptCapacity(
-                        $courseChange,$this->cents($line['TOTAL']))
+                        $courseChange,$this->cents($line['TOTAL']),$invoiceLines)
                         ||$expectedCents!==$receiptCents||!empty($invoiceResult['multiple_allocations']))
                         throw SifException::conflict('UC071 receipt is not a single verified enrollment invoice collection');
                     TransitionalCourseChangeCollectionEvidence::assertFeeReceiptLocked(
