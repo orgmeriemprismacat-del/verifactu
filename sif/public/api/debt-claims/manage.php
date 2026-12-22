@@ -121,7 +121,8 @@ try {
             new DebtClaimCaseRepository(new UuidGenerator(), new PayloadIdempotencyValidator()),
             new DebtClaimPolicy((string)($claimConfig['policy_version']??'UC012-2026-10-V1'),
                 (int)($claimConfig['defaulter_repeat_days']??30)),
-            new DebtClaimNotificationService(new NotificationOutboxRepository(new UuidGenerator()))
+            new DebtClaimNotificationService(new NotificationOutboxRepository(new UuidGenerator())),
+            static fn()=>ConnectionFactory::makeLegacyIntranet($config)
         );
         $id=(int)$payload['source_id'];
         JsonResponse::send(match($action) {
@@ -157,10 +158,11 @@ try {
                 $db,$cases,$notifications,(int)$payload['source_id'],$payload['uuid_notification']));
             return;
         }
+        $intra=ConnectionFactory::makeLegacyIntranet($config);
         $final=new FinalDebtClaimExecution($db,ConnectionFactory::makeFinalAcademicWriter($config),$cases,
             new DebtClaimPolicy((string)($claimConfig['policy_version']??'UC012-2026-10-V1'),
-                (int)($claimConfig['defaulter_repeat_days']??30)),$notifications);
-        $worker=new FinalDebtClaimDelivery($db,ConnectionFactory::makeLegacyIntranet($config),
+                (int)($claimConfig['defaulter_repeat_days']??30)),$notifications,static fn()=>$intra);
+        $worker=new FinalDebtClaimDelivery($db,$intra,
             $final,$cases,$notifications,new NotificationOutboxDeliveryService(new UuidGenerator()),
             DebtClaimQaTransportFactory::make($payload['mode']==='send_qa'));
         JsonResponse::send(['ok'=>true]+$worker->process((int)$payload['source_id'],$payload['uuid_notification']));

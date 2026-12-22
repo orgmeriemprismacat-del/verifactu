@@ -69,7 +69,7 @@ final class FinalDebtClaimReader
             'legacy_plan'=>['target'=>$academic==='UNKNOWN'?null:($academic==='NOT_APPROVED'?'X':'M'),
                 'reason'=>$academic==='UNKNOWN'?null:($academic==='NOT_APPROVED'?'Baixa no aprovat i no pagat':'Deutor'),
                 'paid_notice_variant'=>$academic==='NOT_APPROVED'&&!$shared&&($type==='P'||($type==='I'&&(int)($row['MEMBERS']??0)===1))&&$paid!==null?($paid===0?'NO_PAYMENT':'RESERVATION'):null,
-                'withdraw_campus'=>!$shared,'recipient'=>$shared?($type==='G'?'GROUP_RESPONSIBLE':'ENTITY_RESPONSIBLE'):'STUDENT_AND_TUTOR'],
+                'withdraw_campus'=>!$shared,'recipient'=>$shared?($entity!==''||$type!=='G'?'ENTITY_RESPONSIBLE':'GROUP_RESPONSIBLE'):'STUDENT_AND_TUTOR'],
             'fingerprint'=>hash('sha256',json_encode($row,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE))];
     }
 
@@ -126,8 +126,7 @@ final class FinalDebtClaimReader
     public function responsible(array $row): array
     {
         $type=(string)$row['TIPUS_INSC']; $entity=trim((string)$row['ENTITAT']);
-        if($type==='G'&&$entity!=='') return ['status'=>'AMBIGUOUS_GROUP_ENTITY'];
-        if($type==='G') {
+        if($type==='G'&&$entity==='') {
             if ((int)$row['IDPAG']<1) return ['status'=>'UNVERIFIED'];
             $stmt=$this->web->prepare('SELECT NOM,COGNOMS,CORREU FROM respGrups WHERE IDPAG=? LIMIT 2');
             $stmt->execute([$row['IDPAG']]); $contacts=$stmt->fetchAll(PDO::FETCH_ASSOC);

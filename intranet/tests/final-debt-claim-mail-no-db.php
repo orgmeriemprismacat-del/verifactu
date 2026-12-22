@@ -38,10 +38,10 @@ foreach([null,'-1.00','1e2'] as $invalid){
 }
 echo "FINAL X mail no-db: PASS\n";
 $approved=$facts+['target'=>'M','payer_type'=>'GROUP','idpag'=>27,'responsible'=>['name'=>'Responsable','email'=>'payer@example.test'],
-    'url'=>'https://pay-dev.prisma.cat/pagaments/gp3.EXAMPLE'];
+    'url'=>'https://pay-dev.prisma.cat/pagaments/gp4.GRUP.17.EXAMPLE'];
 $group=IntranetFinalDebtClaimMail::renderApproved('PRIMARY',$approved);
 $groupArchive=IntranetFinalDebtClaimMail::renderApproved('RESGUARD',$approved);
-$approvedTutor=IntranetFinalDebtClaimMail::renderApproved('TUTOR',$approved);
+$approvedTutor=IntranetFinalDebtClaimMail::renderApproved('TUTOR',array_replace($approved,['payer_type'=>'INDIVIDUAL']));
 check($group['to']==='payer@example.test'&&str_contains($group['html'],$approved['url']),'Authorized existing group invitation');
 check($groupArchive['to']===$facts['archive']&&$groupArchive['html']===$group['html'],'Group independent archive');
 check($approvedTutor['to']===$facts['tutor']['email']&&str_contains($approvedTutor['subject'],'Suspensió'),'Approved tutor original template');
@@ -77,3 +77,24 @@ foreach([$individual['url'],'https://pay-dev.prisma.cat/pagaments/gp4.GRUP.17.ex
     throw new RuntimeException('Wrong PACK invitation accepted');
 }
 echo "FINAL approved PACK mail no-db: PASS\n";
+
+foreach(['GRUP','PACK'] as $scope){
+    $sharedEntity=array_replace($entity,['payment_scope'=>$scope,'tutor'=>null,
+        'responsible'=>['name'=>'Nom Cognoms','greeting'=>'Nom','email'=>'payer@example.test'],
+        'url'=>'https://pay-dev.prisma.cat/pagaments/gp4.'.$scope.'.17.exampleCipher']);
+    $primary=IntranetFinalDebtClaimMail::renderApproved('PRIMARY',$sharedEntity);
+    $copy=IntranetFinalDebtClaimMail::renderApproved('RESGUARD',$sharedEntity);
+    check($primary['to']==='payer@example.test'&&$primary['subject']==='Pagament pendent del curs Curs & aula'
+        &&str_contains($primary['html'],$sharedEntity['url']),'Shared entity uses original responsible template and native link');
+    check($copy['html']===$primary['html']&&$copy['to']===$facts['archive'],'Shared entity original independent archive');
+    $other=$scope==='GRUP'?'PACK':'GRUP';
+    foreach([$individual['url'],'https://pay-dev.prisma.cat/pagaments/gp4.'.$other.'.17.exampleCipher'] as $url){
+        try { IntranetFinalDebtClaimMail::renderApproved('PRIMARY',array_replace($sharedEntity,['url'=>$url])); }
+        catch(DomainException) { continue; }
+        throw new RuntimeException('Wrong shared entity invitation accepted');
+    }
+    try { IntranetFinalDebtClaimMail::renderApproved('TUTOR',array_replace($sharedEntity,['tutor'=>$facts['tutor']])); }
+    catch(DomainException) { continue; }
+    throw new RuntimeException('Unexpected tutor for shared entity');
+}
+echo "FINAL approved shared entity mail no-db: PASS\n";

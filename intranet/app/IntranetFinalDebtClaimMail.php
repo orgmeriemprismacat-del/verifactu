@@ -77,6 +77,7 @@ final class IntranetFinalDebtClaimMail
             '[TITOL]'=>$escape($title),'[NOM_ALUMNE]'=>$escape($name),'[COG_ALUMNE]'=>$escape($surname)];
         $template=new Template();
         if($tutor){
+            if(!in_array($facts['payer_type']??null,['INDIVIDUAL','PACK'],true)) throw new DomainException('FINAL tutor not applicable');
             $contact=$facts['tutor']??null;
             $subject="Suspensió de l’accés de l'alumne ".$name.' '.$surname.' al curs '.$title;
             $fields+=['[AULA]'=>$escape(self::label($facts['group']??null)),
@@ -87,15 +88,16 @@ final class IntranetFinalDebtClaimMail
             $url=self::label($facts['url']??null);
             // The upstream invitation policy is sole issuer. No URL from
             // HTTP, legacy CBC or a new payment authorization is accepted.
-            if($type==='GROUP'){
-                if(!preg_match('~^https://pay-dev\.prisma\.cat/pagaments/[A-Za-z0-9._%+=-]+$~D',$url))
+            $scope=$facts['payment_scope']??null;
+            if($type==='GROUP'||$scope==='GRUP'){
+                if(!in_array($type,['GROUP','ENTITY'],true)||($scope!==null&&$scope!=='GRUP')||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagaments/gp4[.]GRUP[.][1-9][0-9]*[.][A-Za-z0-9_-]+$~D',$url))
                     throw new DomainException('FINAL authorized group invitation unavailable');
-            }elseif(($facts['payment_scope']??null)==='PACK'){
+            }elseif($scope==='PACK'){
                 // The original recipient/template is the student, but the
                 // purchased courses have one native, versioned PACK URL.
-                if($type!=='PACK'||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagaments/gp4[.]PACK[.][1-9][0-9]*[.][A-Za-z0-9_-]+$~D',$url))
+                if(!in_array($type,['PACK','ENTITY'],true)||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagaments/gp4[.]PACK[.][1-9][0-9]*[.][A-Za-z0-9_-]+$~D',$url))
                     throw new DomainException('FINAL authorized PACK invitation unavailable');
-            }elseif(in_array($type,['INDIVIDUAL','ENTITY'],true)){
+            }elseif($scope===null&&in_array($type,['INDIVIDUAL','ENTITY'],true)){
                 $order=$facts['idpag']??null;
                 if(!is_int($order)||$order<=0
                     ||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#(?:ci2|cp2)[.]'.$order.'[.][a-f0-9]{64}$~D',$url))

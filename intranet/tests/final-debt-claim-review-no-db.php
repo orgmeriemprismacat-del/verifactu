@@ -69,3 +69,12 @@ check($pack['legacy_plan']['target']==='X'&&$pack['legacy_plan']['withdraw_campu
 $packM=FinalDebtClaimReader::project(array_replace($row,['TIPUS_INSC'=>'P','MEMBERS'=>3,'CERTIFICAT'=>'aprovat']));
 check($packM['legacy_plan']['target']==='M'&&$packM['legacy_plan']['withdraw_campus']
     &&$packM['legacy_plan']['recipient']==='STUDENT_AND_TUTOR','Original PACK M student and campus plan');
+
+foreach(['G','P'] as $type){
+    foreach(['aprovat'=>'M','no aprovat'=>'X'] as $certificate=>$target){
+        $entityShared=FinalDebtClaimReader::project(array_replace($row,['TIPUS_INSC'=>$type,'ENTITAT'=>'B12345678','CERTIFICAT'=>$certificate,'MEMBERS'=>3]));
+        check($entityShared['legacy_plan']['target']===$target&&!$entityShared['legacy_plan']['withdraw_campus']
+            &&$entityShared['legacy_plan']['recipient']==='ENTITY_RESPONSIBLE','Entity takes precedence over shared group/pack');
+        if($target==='X') check(in_array('SHARED_X_REQUIRES_PAY_SCOPE',$entityShared['issues'],true),'Shared X remains subject to financial authorization');
+    }
+}

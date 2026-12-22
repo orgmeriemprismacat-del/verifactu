@@ -57,7 +57,7 @@ assert.doesNotMatch(read('intranet/app/FinalDebtClaimMailPreview.php'),/MailSMTP
 assert.match(command,/GroupedPaymentInvitationPolicy::lockName\(\$sharedSource/);
 assert.match(command,/GroupSchoolTakeoverLockedSnapshotReader[\s\S]*?GroupSchoolDebtReadModel/);
 assert.match(command,/FINAL group WEB\/SIF member balance differs/);
-assert.match(command,/if\(\$p\['payer_type'\]!=='GROUP'&&!isset\(\$p\['link_policy'\]\)&&!isset\(\$p\['pack_generation_hash'\]\)\)\{[\s\S]*?PaymentLinkSourceBlockService/);
+assert.match(command,/if\(\$p\['payer_type'\]!=='GROUP'&&!isset\(\$p\['link_policy'\]\)&&!isset\(\$p\['pack_generation_hash'\]\)&&!isset\(\$p\['group_generation_hash'\]\)\)\{[\s\S]*?PaymentLinkSourceBlockService/);
 assert.match(endpoint,/\['ENTITY','GROUP'\],true/);
 const notification=read('sif/src/Service/DebtClaimNotificationService.php');
 assert.match(command,/tutorDue[\s\S]*?modify\('\+16 days'\)/);
@@ -169,7 +169,7 @@ assert.doesNotMatch(groupEvidence,/\b(?:INSERT INTO|UPDATE [a-z_]+ SET|DELETE FR
 console.log('FAC-027 canonical partial shared group evidence contracts: PASS');
 
 assert.match(command,/sharedSource=\$scope\[0\]\['TIPUS_INSC'\]==='P'\?'PACK':'GRUP'/);
-assert.match(command,/function packEvidence[\s\S]*?->inspect\([^;]*?null,'PACK'\)/);
+assert.match(command,/function packEvidence[\s\S]*?->inspect\([^;]*?null,'PACK',\$r\['ENTITAT'\]\)/);
 assert.match(groupEvidence,/LegacyPackSnapshotRepository[\s\S]*?loadCommercialByIdpag/);
 assert.match(groupEvidence,/PACK_PAYMENT/);
 assert.match(groupEvidence,/FINAL PACK frozen commercial line differs/);
@@ -187,7 +187,7 @@ console.log('FAC-027 PACK M and stable encrypted invitation generation contracts
 
 // Main FAC028 and CUR010 retain their independent commands and shared UC012 identities.
 assert.match(command,/DebtClaimDefaulterSharedScope::identity\(\$id,\$order,'P',''\)/);
-assert.match(command,/payer_type'\]\?\?null\)!=='PACK'[^\n]*pack_generation_hash/);
+assert.match(command,/payer_type'\]\?\?null,\['PACK','ENTITY'\],true\)[^\n]*pack_generation_hash/);
 assert.match(notification,/in_array\(\$case\['PAYER_TYPE'\],\['INDIVIDUAL','PACK'\],true\)/);
 assert.match(api,/reconcile_shared_defaulter[\s\S]*DebtClaimDefaulterSharedScope::reconcile/);
 assert.match(api,/\['FIRST','COURSE_END','DEFAULTER'\]/);
@@ -222,3 +222,22 @@ assert.match(js,/for\(const row of renderedRows\) chosen.set\(row.id,row\)/);
 assert.match(page,/canViewDefaulters/);
 assert.match(tpl,/if \(\$canReconcile\):[\s\S]*href="\/facturacio\/morosos\/"/);
 console.log('FAC-027 canonical DEV shell, normalized/legacy URL ACL, page selection and recovery navigation: PASS');
+
+// Original responsible directory takes precedence over GRUP, while SIF still
+// requires canonical economic scope, current native generation and mandate.
+const sharedMandate=read('sif/src/Service/DebtClaimDefaulterSharedScope.php');
+assert.match(reader,/if\(\$type==='G'&&\$entity===''\)/);
+assert.doesNotMatch(reader,/AMBIGUOUS_GROUP_ENTITY/);
+assert.match(command,/function sharedEntityRecipient[\s\S]*?GroupedPaymentAccessIdentity::contact[\s\S]*?readEntityMandate/);
+assert.match(sharedMandate,/function readEntityMandate[\s\S]*?FOR SHARE[\s\S]*?validateEntityMandate/);
+assert.match(sharedMandate,/function read\(PDO[\s\S]*?self::readEntityMandate/);
+assert.match(groupEvidence,/function sameEntity[\s\S]*?\$member===null[\s\S]*?\$expected!==''/);
+assert.match(command,/function payerProof[\s\S]*?sharedEntityRecipient[\s\S]*?DebtClaimDefaulterSharedScope::identity/);
+assert.match(command,/function approvedDelivery[\s\S]*?payer_type'\]==='ENTITY'[^\n]*group_generation_hash[\s\S]*?authority_hash[\s\S]*?assertPackInvitation/);
+assert.match(command,/function queue[\s\S]*?\['ENTITY','GROUP'\],true/);
+assert.match(endpoint,/\['I','G','P'\],true\)/);
+assert.match(finalMail,/\['GROUP','ENTITY'\],true\)[^\n]*gp4\[.\]GRUP/);
+assert.match(finalMail,/\['PACK','ENTITY'\],true\)[^\n]*gp4\[.\]PACK/);
+assert.match(api,/static fn\(\)=>ConnectionFactory::makeLegacyIntranet\(\$config\)/);
+assert.match(command,/\$this->entityIntra->rollBack\(\)/);
+console.log('FAC-027 shared entity original recipient, generation, locks and template contracts: PASS');

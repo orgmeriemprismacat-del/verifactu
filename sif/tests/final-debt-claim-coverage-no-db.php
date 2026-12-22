@@ -80,3 +80,34 @@ foreach(['GRUP','PACK'] as $source){
     }
 }
 echo "FAC027 PACK and randomized native generation boundaries PASS\n";
+
+foreach(['GRUP'=>$group,'PACK'=>$pack] as $source=>$members){
+    $entityMembers=array_map(static fn(array $m):array=>array_replace($m,['ENTITAT'=>'B12345678']),$members);
+    $proof=FinalGroupPayableDebtEvidence::memberAmounts($entityMembers,10,$source,'B12345678');
+    check($proof['pending']===7000,'Only selected shared entity member debt');
+    foreach([null,'','B87654321'] as $foreign){
+        $mixed=$entityMembers;$mixed[1]['ENTITAT']=$foreign;
+        try {FinalGroupPayableDebtEvidence::memberAmounts($mixed,10,$source,'B12345678');}
+        catch(SifException $e){if($e->getCode()===409) continue;throw $e;}
+        throw new RuntimeException('Mixed entity scope accepted');
+    }
+}
+$mandate=['CIF'=>'B12345678','ID_RESP'=>'11','NOM'=>'Nom','COGNOMS'=>'Responsable','CORREU'=>'payer@example.test','DATAI'=>'2026-01-01','DATAF'=>null];
+$contact=['id_insc'=>10,'uuid'=>'authorization','version'=>17,'document'=>'DOCUMENT',
+    'email_hash'=>hash('sha256','payer@example.test'),'scope_hash'=>hash('sha256','before-M')];
+foreach(['GRUP','PACK'] as $source){
+    [$resolved,$scope,$authority]=Prisma\Sif\Service\DebtClaimDefaulterSharedScope::validateEntityMandate('B12345678',$source,$contact,$mandate);
+    [$after,$afterScope,$afterAuthority]=Prisma\Sif\Service\DebtClaimDefaulterSharedScope::validateEntityMandate(
+        'B12345678',$source,array_replace($contact,['scope_hash'=>hash('sha256','after-M')]),$mandate);
+    check($scope!==$afterScope&&$authority===$afterAuthority&&$resolved['greeting']==='Nom','M changes OTP scope, not mandate authority');
+    [,, $changed]=Prisma\Sif\Service\DebtClaimDefaulterSharedScope::validateEntityMandate(
+        'B12345678',$source,$contact,array_replace($mandate,['ID_RESP'=>'12']));
+    check($changed!==$authority,'Changed mandate invalidates FINAL proof');
+    [,, $rotated]=Prisma\Sif\Service\DebtClaimDefaulterSharedScope::validateEntityMandate(
+        'B12345678',$source,array_replace($contact,['version'=>18]),$mandate);
+    check($rotated!==$authority,'Rotated generation invalidates FINAL proof');
+}
+try {Prisma\Sif\Service\DebtClaimDefaulterSharedScope::validateEntityMandate(
+    'B12345678','PACK',array_replace($contact,['uuid'=>'']),$mandate);}
+catch(DomainException) {echo "FAC027 shared entity amount and mandate boundaries PASS\n";return;}
+throw new RuntimeException('Entity PACK without explicit authorization accepted');

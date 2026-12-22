@@ -47,7 +47,7 @@ final class FinalGroupPayableDebtEvidence
     { return sprintf('%d.%02d',intdiv($value,100),$value%100); }
 
     /** Exact per-member WEB projection; never use the group total as the selected debt. */
-    public static function memberAmounts(array $members,int $id,string $source='GRUP'): array
+    public static function memberAmounts(array $members,int $id,string $source='GRUP',?string $entity=null): array
     {
         if(!in_array($source,['GRUP','PACK'],true)) throw SifException::conflict('FINAL shared source differs');
         $type=$source==='PACK'?'P':'G';
@@ -55,7 +55,7 @@ final class FinalGroupPayableDebtEvidence
         foreach($members as $m){
             $member=(int)$m['ID'];$price=TransitionalCourseTerms::cents((string)$m['A_PAGAR']);
             $received=TransitionalCourseTerms::cents((string)$m['PAGAMENT']);
-            if($member<1||isset($parts[$member])||$m['TIPUS_INSC']!==$type||$m['ENTITAT']!==null
+            if($member<1||isset($parts[$member])||$m['TIPUS_INSC']!==$type||!self::sameEntity($m['ENTITAT'],$entity)
                 ||!in_array($m['state'],['0','1','M'],true)||$price<=0||$received<0||$received>$price)
                 throw SifException::conflict('FINAL group membership differs');
             $parts[$member]=['total'=>$price,'paid'=>$received];$total+=$price;$paid+=$received;
@@ -67,10 +67,19 @@ final class FinalGroupPayableDebtEvidence
             'pending'=>$parts[$id]['total']-$parts[$id]['paid']];
     }
 
+    /** NULL and a non-empty original CIF are distinct scopes. Do not mix
+     * an entity with a student-funded member or accept a blank CIF. */
+    public static function sameEntity(mixed $member,?string $entity): bool
+    {
+        if($entity===null) return $member===null;
+        $expected=strtoupper(trim($entity));
+        return $expected!==''&&is_string($member)&&strtoupper(trim($member))===$expected;
+    }
+
     /**
      * @param list<array<string,mixed>> $members exact WEB membership under the original IDPAG
      */
-    public function inspect(PDO $db,PDO $web,int $id,int $order,array $members,?string $operation,string $source='GRUP'): array
+    public function inspect(PDO $db,PDO $web,int $id,int $order,array $members,?string $operation,string $source='GRUP',?string $entity=null): array
     {
         if($db===$web||!$db->inTransaction()||!$web->inTransaction()
             ||getenv('SIF_ENV')!=='development'||!(new SharedReceiptRuntimePolicy())->enabled()
@@ -81,7 +90,7 @@ final class FinalGroupPayableDebtEvidence
         $locked=self::rows($db,'SELECT IS_USED_LOCK(?) = CONNECTION_ID() AS OWNED',[GroupedPaymentInvitationPolicy::lockName($source,$order)]);
         if(count($locked)!==1||(int)$locked[0]['OWNED']!==1)
             throw SifException::conflict('FINAL group invitation lock unavailable');
-        ['parts'=>$parts,'ids'=>$ids,'total'=>$total,'paid'=>$paid,'pending'=>$pending]=self::memberAmounts($members,$id,$source);
+        ['parts'=>$parts,'ids'=>$ids,'total'=>$total,'paid'=>$paid,'pending'=>$pending]=self::memberAmounts($members,$id,$source,$entity);
         $sourceId='IDPAG:'.$order;
         $packId=null;$packPrices=[];
         if($source==='PACK'){

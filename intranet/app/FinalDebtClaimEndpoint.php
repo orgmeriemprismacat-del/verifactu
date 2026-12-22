@@ -23,7 +23,7 @@ final class FinalDebtClaimEndpoint
         if(($proof['payer_type']??null)==='PACK') return $row['TIPUS_INSC']==='P'&&$row['ENTITAT']===null;
         $type=$proof['payer_type']??null;
         if(!is_string($proof['recipient_hash']??null)
-            ||($type==='GROUP'?($row['TIPUS_INSC']!=='G'||$row['ENTITAT']!==null):($type!=='ENTITY'||$row['TIPUS_INSC']!=='I'||$row['ENTITAT']===null))) return false;
+            ||($type==='GROUP'?($row['TIPUS_INSC']!=='G'||$row['ENTITAT']!==null):($type!=='ENTITY'||!in_array($row['TIPUS_INSC'],['I','G','P'],true)||trim((string)$row['ENTITAT'])===''))) return false;
         $responsible=$reader->responsible($row);
         $email=strtolower(trim((string)($responsible['contact']['CORREU']??'')));
         return ($responsible['status']??null)==='LEGACY_CONTACT_ONLY'&&filter_var($email,FILTER_VALIDATE_EMAIL)!==false
@@ -145,7 +145,7 @@ final class FinalDebtClaimEndpoint
                         if(!is_string($reply['academic_identity']??null)||!hash_equals($reply['academic_identity'],
                             hash('sha256',json_encode([$f['ANY'],$f['CURS'],$f['MES'],$f['Grup'],$f['usuari']],JSON_THROW_ON_ERROR))))
                             throw new RuntimeException('FINAL campus identity changed',409);
-                        if($f['TIPUS_INSC']!==$row['TIPUS_INSC']||($f['ENTITAT']!==null)!==($pre['payer_type']==='ENTITY')||($f['TIPUS_INSC']==='G')!==($pre['payer_type']==='GROUP')||($f['TIPUS_INSC']==='P')!==($pre['payer_type']==='PACK'))
+                        if($f['TIPUS_INSC']!==$row['TIPUS_INSC']||($f['ENTITAT']!==null)!==($pre['payer_type']==='ENTITY')||($f['ENTITAT']!==$row['ENTITAT'])||($pre['payer_type']!=='ENTITY'&&(($f['TIPUS_INSC']==='G')!==($pre['payer_type']==='GROUP')||($f['TIPUS_INSC']==='P')!==($pre['payer_type']==='PACK'))))
                             throw new RuntimeException('FINAL payer scope changed',409);
                         $moodle=in_array($pre['payer_type'],['ENTITY','GROUP'],true)?['applicable'=>false]:EnrollmentCancellationRuntime::finalCampusWithdrawal($web,
                             (string)$f['ANY'].$f['CURS'].$f['MES'].$f['Grup'],(string)$f['usuari']);

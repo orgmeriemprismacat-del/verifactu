@@ -24,7 +24,9 @@ final class FinalDebtClaimExecution
 {
     public function __construct(private PDO $sif, private PDO $web,
         private DebtClaimCaseRepository $cases, private DebtClaimPolicy $policy,
-        private DebtClaimNotificationService $notifications) {}
+        private DebtClaimNotificationService $notifications, private ?\Closure $openIntra=null) {}
+
+    private ?PDO $entityIntra=null;
 
     private ?array $lockedGroup=null;
     private ?array $courseProviders=null;
@@ -75,10 +77,18 @@ final class FinalDebtClaimExecution
             try {
                 if ($this->web->inTransaction()) $this->web->rollBack();
             } finally {
-                if ($this->sif->inTransaction()) $this->sif->rollBack();
-                if($academicLock) self::query($this->web,'SELECT RELEASE_LOCK(?)',['uc013-academic-source:'.$id]);
-                foreach(array_reverse($locks) as $lock) self::query($this->sif,'SELECT RELEASE_LOCK(?)',[$lock]);
-                $this->lockedGroup=null;
+                try {
+                    if ($this->sif->inTransaction()) $this->sif->rollBack();
+                } finally {
+                    try {
+                        if($this->entityIntra!==null&&$this->entityIntra->inTransaction()) $this->entityIntra->rollBack();
+                    } finally {
+                        $this->entityIntra=null;
+                        if($academicLock) self::query($this->web,'SELECT RELEASE_LOCK(?)',['uc013-academic-source:'.$id]);
+                        foreach(array_reverse($locks) as $lock) self::query($this->sif,'SELECT RELEASE_LOCK(?)',[$lock]);
+                        $this->lockedGroup=null;
+                    }
+                }
             }
         }
     }
@@ -138,7 +148,7 @@ final class FinalDebtClaimExecution
             $members=self::query($this->web,'SELECT ID,TIPUS_INSC,ENTITAT,`INSC CURS` AS state,A_PAGAR,PAGAMENT FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001 FOR UPDATE',[$r['IDPAG']])->fetchAll(PDO::FETCH_ASSOC);
             if($this->lockedGroup['source']!==($r['TIPUS_INSC']==='P'?'PACK':'GRUP')||$this->lockedGroup['order']!==(int)$r['IDPAG']||$this->lockedGroup['ids']!==array_map('intval',array_column($members,'ID')))
                 throw SifException::conflict('FINAL group scope changed');
-            foreach($members as $member) if($member['TIPUS_INSC']!==$r['TIPUS_INSC']||$member['ENTITAT']!==null||!in_array($member['state'],['0','1','M'],true))
+            foreach($members as $member) if($member['TIPUS_INSC']!==$r['TIPUS_INSC']||!FinalGroupPayableDebtEvidence::sameEntity($member['ENTITAT'],$r['ENTITAT'])||!in_array($member['state'],['0','1','M'],true))
                 throw SifException::conflict('FINAL transformed group requires review');
             $r['GROUP_MEMBERS']=$members;
         }else{
@@ -194,7 +204,7 @@ final class FinalDebtClaimExecution
         // link or unknown payer never gains new authorization here.
         if($r['TIPUS_INSC']==='P'){
             $payload['pack_generation_hash']=$this->groupInvitation($order,'PACK')['generation_hash'];
-        }elseif($payer['payer_type']!=='GROUP'){
+        }elseif($r['TIPUS_INSC']!=='G'){
             $invitation=$this->payableInvitation($id,$r,$proof['pending_cents'],$payer);
             $payload+=['link_policy'=>'KEEP_CURRENT_PAYABLE','invitation_hash'=>hash('sha256',$invitation['url'])];
         }else{
@@ -347,12 +357,16 @@ final class FinalDebtClaimExecution
      * Their existing withdrawn-debt inspection remains only for reconciliation. */
     private function approvedProof(int $id,array $r,array $p): array
     {
-        if($r['TIPUS_INSC']==='G') return $this->groupEvidence($id,$r);
+        if($r['TIPUS_INSC']==='G'){
+            if(isset($p['pack_generation_hash'])||isset($p['link_policy'])||($p['payer_type']==='ENTITY'&&!isset($p['group_generation_hash'])))
+                throw SifException::conflict('FINAL group journal scope differs');
+            return $this->groupEvidence($id,$r);
+        }
         if($r['TIPUS_INSC']==='P'){
             if(!isset($p['pack_generation_hash'])) throw SifException::conflict('FINAL PACK journal not frozen');
             return $this->packEvidence($id,$r);
         }
-        if(isset($p['pack_generation_hash'])) throw SifException::conflict('FINAL PACK academic membership changed');
+        if(isset($p['pack_generation_hash'])||isset($p['group_generation_hash'])) throw SifException::conflict('FINAL shared academic membership changed');
         $service=new WithdrawalDebtEligibilityService();
         return ($p['link_policy']??null)==='KEEP_CURRENT_PAYABLE'
             ?$this->payableOriginalProof($id,$r):$service->inspect($this->sif,$this->web,$id);
@@ -361,7 +375,7 @@ final class FinalDebtClaimExecution
     private function assertApprovedProof(array $p,array $proof): void
     {
         if($proof['uuid_factura']!==$p['uuid_factura']||$proof['amount']!==$p['pending_amount']||$proof['idpag']!==$p['idpag']
-            ||(($p['payer_type']==='GROUP'||isset($p['link_policy'])||isset($p['pack_generation_hash']))&&!hash_equals($p['economic_hash'],$proof['fingerprint'])))
+            ||(($p['payer_type']==='GROUP'||isset($p['link_policy'])||isset($p['pack_generation_hash'])||isset($p['group_generation_hash']))&&!hash_equals($p['economic_hash'],$proof['fingerprint'])))
             throw SifException::conflict('FINAL original outstanding debt changed');
     }
 
@@ -427,7 +441,7 @@ final class FinalDebtClaimExecution
         // Never catch a failed full-family proof and fall back to WEB amounts.
         if($ops===[]||FinalGroupPayableDebtEvidence::incompleteCoverage($this->sif,(string)$ops[0])){
             return (new FinalGroupPayableDebtEvidence())->inspect($this->sif,$this->web,$id,$order,$r['GROUP_MEMBERS'],
-                $ops===[]?null:(string)$ops[0]);
+                $ops===[]?null:(string)$ops[0],'GRUP',$r['ENTITAT']);
         }
         $locked=(new GroupSchoolTakeoverLockedSnapshotReader())->read($this->sif,(string)$ops[0],$order);
         $proof=(new GroupSchoolDebtReadModel())->project($locked);
@@ -463,15 +477,41 @@ final class FinalDebtClaimExecution
         $order=(int)$r['IDPAG'];
         if($this->lockedGroup===null||$this->lockedGroup['source']!=='PACK'||$this->lockedGroup['order']!==$order||!isset($r['GROUP_MEMBERS']))
             throw SifException::conflict('FINAL PACK scope not locked');
-        return (new FinalGroupPayableDebtEvidence())->inspect($this->sif,$this->web,$id,$order,$r['GROUP_MEMBERS'],null,'PACK');
+        return (new FinalGroupPayableDebtEvidence())->inspect($this->sif,$this->web,$id,$order,$r['GROUP_MEMBERS'],null,'PACK',$r['ENTITAT']);
     }
 
-    /** Same identity and current DEBT/contact relationship as #2219.
-     * Entity scope is only an individually attributed obligation, never an
-     * inference from a shared IDPAG or a legacy responsible contact alone. */
-    private function payerProof(int $id,array $r,int $pending): array
+    /** Original entity recipient has priority even for GRUP/PACK. The
+     * canonical native invitation and active mandate must agree, exactly as
+     * in FAC028. Keep the state-sensitive OTP scope separate from the frozen
+     * payer proof: M is not a new payer, allocation or commercial operation. */
+    private function sharedEntityRecipient(array $r,?PDO $intra=null): array
+    {
+        $source=DebtClaimDefaulterSharedScope::source($r['TIPUS_INSC']);
+        $order=(int)$r['IDPAG'];$entity=strtoupper(trim((string)$r['ENTITAT']));
+        if($source===null||$entity==='') throw SifException::conflict('FINAL shared entity identity unavailable');
+        $event=GroupedPaymentInvitationPolicy::current($this->sif,$source,$order);
+        $version=GroupedPaymentInvitationPolicy::version($event);
+        if($version<1) throw SifException::conflict('FINAL shared entity invitation unavailable');
+        $contact=GroupedPaymentAccessIdentity::contact($this->sif,$this->web,['source'=>$source,'idpag'=>$order,'version'=>$version]);
+        $directory=DebtClaimDefaulterSharedScope::openEntityMandate($this->entityIntra,
+            $intra===null?$this->openIntra:static fn():PDO=>$intra);
+        [$contact,,$authorityHash]=DebtClaimDefaulterSharedScope::readEntityMandate(
+            $this->sif,$this->web,$directory,$entity,$source,$contact);
+        if($contact['greeting']==='') throw SifException::conflict('FINAL original entity greeting unavailable');
+        return ['contact'=>$contact,'authority_hash'=>$authorityHash];
+    }
+
+    /** Same identity and current DEBT/contact relationship as #2219 and
+     * FAC028. A legacy responsible contact alone is never authorization. */
+    private function payerProof(int $id,array $r,int $pending,?PDO $intra=null): array
     {
         $order=(int)$r['IDPAG']; $entity=trim((string)$r['ENTITAT']);
+        if(in_array($r['TIPUS_INSC'],['G','P'],true)&&$r['ENTITAT']!==null){
+            $resolved=$this->sharedEntityRecipient($r,$intra);
+            [$type,$key]=DebtClaimDefaulterSharedScope::identity($id,$order,$r['TIPUS_INSC'],$entity);
+            return ['payer_type'=>$type,'payer_key_hash'=>$key,'recipient_hash'=>$resolved['contact']['email_hash'],
+                'payer_proof_hash'=>$resolved['authority_hash']];
+        }
         if($r['TIPUS_INSC']==='G'){
             // Canonical grouped checkout contact (scope, authorization,
             // previous revocation and responsible identity); no bearer token.
@@ -904,7 +944,7 @@ final class FinalDebtClaimExecution
         $row=$rows[0];$destination=$this->notifications->assertFinalEnvelope($row,$case,$event);
         $proof=$this->approvedProof($id,$r,$p);
         $this->assertApprovedProof($p,$proof);
-        foreach($this->payerProof($id,$r,$proof['pending_cents']) as $field=>$value)
+        foreach($this->payerProof($id,$r,$proof['pending_cents'],$intra) as $field=>$value)
             if($p[$field]!==$value) throw SifException::conflict('FINAL approved payer changed');
         if($row['STATUS']!=='PENDING'){
             $this->sif->rollBack();return $deliver($row,$event,$destination,null);
@@ -915,7 +955,14 @@ final class FinalDebtClaimExecution
             $tutor=$this->tutorContact($r);
             if(!hash_equals($p['tutor_hash'],$tutor['hash'])) throw SifException::conflict('FINAL approved tutor changed');
         }
-        if($p['payer_type']==='GROUP'){
+        if($p['payer_type']==='ENTITY'&&(isset($p['group_generation_hash'])||isset($p['pack_generation_hash']))){
+            if(!in_array($destination,['PRIMARY','RESGUARD'],true)) throw SifException::conflict('FINAL shared entity destination differs');
+            $resolved=$this->sharedEntityRecipient($r,$intra);
+            $responsible=$resolved['contact'];
+            if(!hash_equals($p['recipient_hash'],$responsible['email_hash'])||!hash_equals($p['payer_proof_hash'],$resolved['authority_hash']))
+                throw SifException::conflict('FINAL original shared entity contact changed');
+            $url=isset($p['pack_generation_hash'])?$this->assertPackInvitation($p):$this->assertGroupInvitation($p);
+        }elseif($p['payer_type']==='GROUP'){
             if(!in_array($destination,['PRIMARY','RESGUARD'],true)) throw SifException::conflict('FINAL group destination differs');
             $responsible=GroupedPaymentAccessIdentity::contact($this->sif,$this->web,['source'=>'GRUP','idpag'=>$p['idpag']],false);
             if(!hash_equals($p['recipient_hash'],$responsible['email_hash'])) throw SifException::conflict('FINAL group responsible changed');
@@ -955,7 +1002,7 @@ final class FinalDebtClaimExecution
         if(count($student)!==1||count($course)!==1) throw SifException::conflict('FINAL approved message source ambiguous');
         $facts=['target'=>'M','payer_type'=>$p['payer_type'],'idpag'=>$p['idpag'],'student'=>$student[0],'email'=>strtolower(trim((string)$r['CORREU'])),
             'course'=>$course[0]['NOM_CURS'],'end'=>$r['DATAF'],'group'=>$r['Grup'],'tutor'=>$tutor,
-            'responsible'=>$responsible,'url'=>$url,'payment_scope'=>$r['TIPUS_INSC']==='P'?'PACK':null,'archive'=>DebtClaimNotificationService::FINAL_ARCHIVE,'occurred_at'=>$event['OCCURRED_AT']];
+            'responsible'=>$responsible,'url'=>$url,'payment_scope'=>DebtClaimDefaulterSharedScope::source($r['TIPUS_INSC']),'archive'=>DebtClaimNotificationService::FINAL_ARCHIVE,'occurred_at'=>$event['OCCURRED_AT']];
         $this->sif->rollBack();
         return $deliver($row,$event,$destination,$facts);
     }
@@ -970,7 +1017,7 @@ final class FinalDebtClaimExecution
                 if($event['RESULT']!=='REQUESTED'||$event['ACTOR_ID']!==$actor['actor_id'])
                     throw SifException::conflict('FINAL already registered; reconcile it');
                 $p=self::payload($event);
-                if($p['payer_type']==='GROUP'&&!isset($p['group_generation_hash']))
+                if($r['TIPUS_INSC']==='G'&&!isset($p['group_generation_hash']))
                     throw SifException::conflict('FINAL historical group generation requires reconciliation');
                 return ['ok'=>true,'status'=>'RESUME','source_id'=>(string)$id,'ticket'=>self::hash($p),
                     'pending_amount'=>$p['pending_amount'],'target'=>'M','payer_type'=>$p['payer_type'],'recipient_hash'=>$p['recipient_hash']];
@@ -1001,13 +1048,13 @@ final class FinalDebtClaimExecution
             $keys[]='group_invitation_hash';
         }
         if(array_key_exists('group_generation_hash',$p)){
-            if(($p['payer_type']??null)!=='GROUP'||!preg_match('/^[a-f0-9]{64}$/D',$p['group_generation_hash']??'')
+            if(!in_array($p['payer_type']??null,['GROUP','ENTITY'],true)||!preg_match('/^[a-f0-9]{64}$/D',$p['group_generation_hash']??'')
                 ||array_key_exists('group_invitation_hash',$p)||array_key_exists('link_policy',$p))
                 throw SifException::conflict('FINAL group generation journal differs');
             $keys[]='group_generation_hash';
         }
         if(array_key_exists('pack_generation_hash',$p)){
-            if(($p['payer_type']??null)!=='PACK'||!preg_match('/^[a-f0-9]{64}$/D',$p['pack_generation_hash']??'')
+            if(!in_array($p['payer_type']??null,['PACK','ENTITY'],true)||!preg_match('/^[a-f0-9]{64}$/D',$p['pack_generation_hash']??'')
                 ||array_key_exists('link_policy',$p)||array_key_exists('group_invitation_hash',$p)||array_key_exists('group_generation_hash',$p))
                 throw SifException::conflict('FINAL PACK invitation journal differs');
             $keys[]='pack_generation_hash';
@@ -1018,6 +1065,7 @@ final class FinalDebtClaimExecution
             $ordered[$key]=$p[$key];
         }
         $p=$ordered;
+        if($p['payer_type']==='ENTITY'&&$p['tutor_hash']!==null) throw SifException::conflict('FINAL entity tutor not applicable');
         if($p['target']!=='M') throw SifException::conflict('FINAL journal belongs to UC006');
         return $p;
     }
@@ -1097,7 +1145,8 @@ final class FinalDebtClaimExecution
                 $this->assertPackInvitation($p);
             }elseif(isset($p['link_policy'])){
                 $this->assertPayableInvitation($id,$r,$p,$this->approvedProof($id,$r,$p));
-            }elseif($p['payer_type']==='GROUP'){
+            }elseif(isset($p['group_generation_hash'])||$p['payer_type']==='GROUP'){
+                if($r['TIPUS_INSC']!=='G') throw SifException::conflict('FINAL group scope changed');
                 $proof=$this->groupEvidence($id,$r);
                 if($p['economic_hash']!==$proof['fingerprint']||$p['pending_amount']!==$proof['amount'])
                     throw SifException::conflict('FINAL group changed before commit');
@@ -1112,7 +1161,7 @@ final class FinalDebtClaimExecution
             // M retains the original payable invitation, unlike an actual X
             // withdrawal. Existing old journals with an explicit block are
             // reconciled, never unblocked or silently converted to this mode.
-            if($p['payer_type']!=='GROUP'&&!isset($p['link_policy'])&&!isset($p['pack_generation_hash'])){
+            if($p['payer_type']!=='GROUP'&&!isset($p['link_policy'])&&!isset($p['pack_generation_hash'])&&!isset($p['group_generation_hash'])){
             $block=(new PaymentLinkSourceBlockService())->block($this->sif,$this->web,[
                 'source_type'=>'CURS','source_id'=>(string)$id,'idpag'=>$p['idpag'],
                 'reason_code'=>'WITHDRAWAL','actor_id'=>$actor['actor_id']]);
@@ -1147,7 +1196,7 @@ final class FinalDebtClaimExecution
             $this->assertApprovedProof($p,$proof);
             if(isset($p['pack_generation_hash'])) $this->assertPackInvitation($p);
             elseif(isset($p['link_policy'])) $this->assertPayableInvitation($id,$r,$p,$proof);
-            elseif($p['payer_type']==='GROUP'&&$event['RESULT']==='REQUESTED') $this->assertGroupInvitation($p);
+            elseif((isset($p['group_generation_hash'])||$p['payer_type']==='GROUP')&&$event['RESULT']==='REQUESTED') $this->assertGroupInvitation($p);
             $payer=$this->payerProof($id,$r,$proof['pending_cents']);
             foreach($payer as $key=>$value) if($p[$key]!==$value) throw SifException::conflict('FINAL payer changed before communication');
             if(in_array($p['payer_type'],['ENTITY','GROUP'],true)!==($moodle===['applicable'=>false])) throw SifException::conflict('FINAL campus scope differs');
