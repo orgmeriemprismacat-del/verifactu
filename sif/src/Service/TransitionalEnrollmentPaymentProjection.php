@@ -426,10 +426,6 @@ final class TransitionalEnrollmentPaymentProjection
         return $out;
     }
 
-    /** Verify exact per-enrollment movement membership, not only amounts.
-     * The proof must already have been obtained from the settled UC028
-     * workflow; this check does not authorize or certify an external refund.
-     */
     /** PREPARE and replay must include the complete locked batch, not a subset. */
     private function assertCompleteBatchMembership(PDO $db,array $identities):void
     {
@@ -470,6 +466,10 @@ final class TransitionalEnrollmentPaymentProjection
         }
     }
 
+    /** Verify exact per-enrollment movement membership, not only amounts.
+     * The proof must already have been obtained from the settled UC028
+     * workflow; this check does not authorize or certify an external refund.
+     */
     public static function assertRefundEffectScope(array $proof,array $effects):void
     {
         if (!is_string($proof['case_id']??null)||preg_match('/^[a-f0-9]{64}$/D',$proof['case_id'])!==1
