@@ -478,7 +478,7 @@ final class FinalDebtClaimExecution
      * Hold the existing source locks through claim/transport settlement,
      * but release the SIF transaction before the canonical delivery owner
      * starts its own. No email, tariff, or recipient comes from HTTP. */
-    public function withCancellationDelivery(int $id,string $uuid,PDO $intra,\Closure $deliver): array
+    public function withFinalDelivery(int $id,string $uuid,PDO $intra,\Closure $deliver): array
     {
         if(!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$uuid))
             throw SifException::validation('Invalid FINAL notification UUID');
@@ -487,7 +487,8 @@ final class FinalDebtClaimExecution
             $event=$this->prior($id);
             if(!$event) throw SifException::notFound('FINAL event unavailable');
             $p=json_decode($event['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
-            if(($p['target']??null)!=='X') throw SifException::conflict('FINAL requires canonical debt-link delivery');
+            if(($p['target']??null)==='M') return $this->approvedDelivery($id,$uuid,$event,$deliver);
+            if(($p['target']??null)!=='X') throw SifException::conflict('FINAL journal unavailable');
             [$r,$uc006,$event,$p,$result,$case]=$this->cancellationAcknowledgement(
                 $id,(string)$p['web_hash'],(string)$p['uc006_request_id'],$event['ACTOR_ID']);
             if($uc006['STATE']!=='COMPLETED'||($result['communication']['status']??null)!=='UC012_FINAL_QUEUED'
@@ -532,6 +533,59 @@ final class FinalDebtClaimExecution
             $this->sif->rollBack();
             return $deliver($row,$event,$destination,$facts);
         });
+    }
+
+    /** Already queued approved cases; no new academic or economic action.
+     * Only the existing GRUP ROTATED invitation is transportable here.
+     * Individual M tutor messages do not need a bearer. */
+    private function approvedDelivery(int $id,string $uuid,array $event,\Closure $deliver): array
+    {
+        $r=$this->source($id);
+        $p=self::payload($event);
+        $case=$this->cases->findByUuid($this->sif,$event['UUID_CASE'],true);
+        if(!$case||$case['STATE']!=='OPEN'||!in_array($event['RESULT'],['REQUESTED','APPLIED'],true)
+            ||$r['state']!=='M'||substr_count((string)$r['OBSERVACIONS'],'[SIF_UC012_FINAL:'.$event['UUID_EVENT'].']')!==1
+            ||$r['QUI_BAIXA']!==$event['ACTOR_ID']||$p['academic_hash']!==self::academicHash($r)
+            ||$p['total_due']!==(string)$r['A_PAGAR']||$p['paid_amount']!==(string)$r['PAGAMENT'])
+            throw SifException::conflict('FINAL approved acknowledgement differs');
+        $rows=self::query($this->sif,'SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION=? LIMIT 2 FOR UPDATE',[$uuid])->fetchAll(PDO::FETCH_ASSOC);
+        if(count($rows)!==1) throw SifException::notFound('FINAL outbox unavailable');
+        $row=$rows[0];$destination=$this->notifications->assertFinalEnvelope($row,$case,$event);
+        $proof=$r['TIPUS_INSC']==='G'?$this->groupEvidence($id,$r):(new WithdrawalDebtEligibilityService())->inspect($this->sif,$this->web,$id);
+        if($p['uuid_factura']!==$proof['uuid_factura']||$p['pending_amount']!==$proof['amount']||$p['idpag']!==$proof['idpag']
+            ||($p['payer_type']==='GROUP'&&!hash_equals($p['economic_hash'],$proof['fingerprint'])))
+            throw SifException::conflict('FINAL approved debt changed');
+        foreach($this->payerProof($id,$r,$proof['pending_cents']) as $field=>$value)
+            if($p[$field]!==$value) throw SifException::conflict('FINAL approved payer changed');
+        if($row['STATUS']!=='PENDING'){
+            $this->sif->rollBack();return $deliver($row,$event,$destination,null);
+        }
+        if($event['RESULT']!=='REQUESTED') throw SifException::conflict('FINAL approved journal already completed');
+        $tutor=null;$responsible=null;$url=null;
+        if($p['payer_type']==='GROUP'){
+            if(!in_array($destination,['PRIMARY','RESGUARD'],true)) throw SifException::conflict('FINAL group destination differs');
+            $responsible=GroupedPaymentAccessIdentity::contact($this->sif,$this->web,['source'=>'GRUP','idpag'=>$p['idpag']],false);
+            if(!hash_equals($p['recipient_hash'],$responsible['email_hash'])) throw SifException::conflict('FINAL group responsible changed');
+            $invitation=GroupedPaymentInvitationPolicy::readLocked($this->sif,$this->web,'GRUP',$p['idpag']);
+            if($invitation['status']!=='ROTATED'||!is_string($invitation['url'])||$invitation['url']==='')
+                throw SifException::conflict('FINAL group requires an existing valid authorized PAY invitation');
+            $url=$invitation['url'];
+            // Minimum data needed by the mail renderer, not payer document IDs.
+            $responsible=['name'=>$responsible['name'],'email'=>$responsible['email']];
+        }elseif($p['payer_type']==='INDIVIDUAL'&&in_array($destination,['TUTOR','RESGUARD_TUTOR'],true)){
+            $tutor=$this->tutorContact($r);
+            if($p['tutor_hash']===null||!hash_equals($p['tutor_hash'],$tutor['hash']))
+                throw SifException::conflict('FINAL approved tutor changed');
+        }else throw SifException::conflict('FINAL original individual or entity debt-link authorization required');
+        $student=self::query($this->web,'SELECT NOM,COGNOMS FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
+        $course=self::query($this->web,'SELECT NOM_CURS FROM curs WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',
+            [$r['ANY'],$r['MES'],$r['CURS']])->fetchAll(PDO::FETCH_ASSOC);
+        if(count($student)!==1||count($course)!==1) throw SifException::conflict('FINAL approved message source ambiguous');
+        $facts=['target'=>'M','student'=>$student[0],'email'=>strtolower(trim((string)$r['CORREU'])),
+            'course'=>$course[0]['NOM_CURS'],'end'=>$r['DATAF'],'group'=>$r['Grup'],'tutor'=>$tutor,
+            'responsible'=>$responsible,'url'=>$url,'archive'=>DebtClaimNotificationService::FINAL_ARCHIVE,'occurred_at'=>$event['OCCURRED_AT']];
+        $this->sif->rollBack();
+        return $deliver($row,$event,$destination,$facts);
     }
 
     public function preview(int $id,array $actor): array

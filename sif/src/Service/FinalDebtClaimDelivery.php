@@ -8,11 +8,11 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\DebtClaimCaseRepository;
 
 /**
- * FINAL X adapter to the existing #2219 UC012 delivery composition.
+ * FINAL adapter to the existing #2219 UC012 delivery composition.
  * No scheduler, SMTP implementation, retry queue, or public mail endpoint.
  * Only development QA, and no transport at all for dry-run.
  */
-final class FinalDebtClaimCancellationDelivery
+final class FinalDebtClaimDelivery
 {
     public function __construct(private PDO $db,private PDO $intra,
         private FinalDebtClaimExecution $source,private DebtClaimCaseRepository $cases,
@@ -23,7 +23,7 @@ final class FinalDebtClaimCancellationDelivery
     public function process(int $id,string $uuid,bool $reconcileOnly=false): array
     {
         if(getenv('SIF_ENV')!=='development') throw SifException::conflict('FINAL delivery unavailable');
-        return $this->source->withCancellationDelivery($id,$uuid,$this->intra,
+        return $this->source->withFinalDelivery($id,$uuid,$this->intra,
             function(array $row,array $event,string $destination,?array $facts)use($uuid,$reconcileOnly):array{
                 $response=['uuid_notification'=>$uuid,'destination'=>$destination];
                 if($row['STATUS']==='SENT'){
@@ -33,13 +33,15 @@ final class FinalDebtClaimCancellationDelivery
                 if($row['STATUS']!=='PENDING'||$reconcileOnly) return $response+['status'=>$row['STATUS']];
                 if($facts===null) throw SifException::conflict('FINAL delivery source unavailable');
                 require_once dirname(__DIR__,3).'/intranet/app/IntranetFinalDebtClaimMail.php';
-                $message=\IntranetFinalDebtClaimMail::renderCancellation($destination,$facts);
+                $message=($facts['target']??'X')==='M'
+                    ?\IntranetFinalDebtClaimMail::renderApproved($destination,$facts)
+                    :\IntranetFinalDebtClaimMail::renderCancellation($destination,$facts);
                 if($this->transport===null) return $response+['status'=>'READY_DRY_RUN'];
                 // Ensure no live student, tutor, archive or functional mailbox
                 // can be configured as the DEV QA destination, even when the
                 // current dispatch is for another member of this bundle.
                 $qa=strtolower(trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT')));
-                $forbidden=[$facts['email'],$facts['tutor']['email']??null,$facts['archive'],
+                $forbidden=[$facts['email'],$facts['tutor']['email']??null,$facts['responsible']['email']??null,$facts['archive'],
                     'resguard.gestio@prisma.cat','gestio@prisma.cat','secretaria@prisma.cat'];
                 if(getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'||!filter_var($qa,FILTER_VALIDATE_EMAIL)
                     ||in_array($qa,$forbidden,true)||$qa===strtolower($message['to']))

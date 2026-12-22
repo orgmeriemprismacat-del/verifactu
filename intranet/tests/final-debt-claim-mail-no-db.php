@@ -27,3 +27,17 @@ foreach([['fee'=>null],['email'=>"student@example.test\r\n"],['student'=>['NOM'=
     throw new RuntimeException('Invalid source accepted');
 }
 echo "FINAL X mail no-db: PASS\n";
+$approved=$facts+['target'=>'M','responsible'=>['name'=>'Responsable','email'=>'payer@example.test'],
+    'url'=>'https://pay-dev.prisma.cat/pagaments/gp3.EXAMPLE'];
+$group=IntranetFinalDebtClaimMail::renderApproved('PRIMARY',$approved);
+$groupArchive=IntranetFinalDebtClaimMail::renderApproved('RESGUARD',$approved);
+$approvedTutor=IntranetFinalDebtClaimMail::renderApproved('TUTOR',$approved);
+check($group['to']==='payer@example.test'&&str_contains($group['html'],$approved['url']),'Authorized existing group invitation');
+check($groupArchive['to']===$facts['archive']&&$groupArchive['html']===$group['html'],'Group independent archive');
+check($approvedTutor['to']===$facts['tutor']['email']&&str_contains($approvedTutor['subject'],'Suspensió'),'Approved tutor original template');
+foreach(['https://www.prisma.cat/pagament/test','https://pay-dev.prisma.cat/pagaments/','javascript:alert(1)'] as $url){
+    try { IntranetFinalDebtClaimMail::renderApproved('PRIMARY',array_replace($approved,['url'=>$url])); }
+    catch(DomainException) { continue; }
+    throw new RuntimeException('Invalid group URL accepted');
+}
+echo "FINAL approved mail no-db: PASS\n";

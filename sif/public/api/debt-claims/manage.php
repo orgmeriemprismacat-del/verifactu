@@ -21,7 +21,7 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\DebtClaimLifecycleService;
 use Prisma\Sif\Service\FinalDebtClaimExecution;
-use Prisma\Sif\Service\FinalDebtClaimCancellationDelivery;
+use Prisma\Sif\Service\FinalDebtClaimDelivery;
 use Prisma\Sif\Service\DebtClaimQaTransportFactory;
 use Prisma\Sif\Service\DebtClaimNotificationService;
 use Prisma\Sif\Service\DebtClaimPolicy;
@@ -152,7 +152,7 @@ try {
         $final=new FinalDebtClaimExecution($db,ConnectionFactory::makeFinalAcademicWriter($config),$cases,
             new DebtClaimPolicy((string)($claimConfig['policy_version']??'UC012-2026-10-V1'),
                 (int)($claimConfig['defaulter_repeat_days']??30)),$notifications);
-        $worker=new FinalDebtClaimCancellationDelivery($db,ConnectionFactory::makeLegacyIntranet($config),
+        $worker=new FinalDebtClaimDelivery($db,ConnectionFactory::makeLegacyIntranet($config),
             $final,$cases,$notifications,new NotificationOutboxDeliveryService(new UuidGenerator()),
             DebtClaimQaTransportFactory::make($payload['mode']==='send_qa'));
         JsonResponse::send(['ok'=>true]+$worker->process((int)$payload['source_id'],$payload['uuid_notification'],$payload['mode']==='reconcile'));
