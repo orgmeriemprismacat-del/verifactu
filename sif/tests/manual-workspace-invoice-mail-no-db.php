@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/../src/Exception/SifException.php';
+require __DIR__.'/../src/autoload.php';
+require_once __DIR__.'/../src/Exception/SifException.php';
 require __DIR__.'/../src/Service/ManualWorkspaceInvoiceMail.php';
 require __DIR__.'/../src/Service/Uc023FiscalApprovalProposal.php';
 use Prisma\Sif\Service\ManualWorkspaceInvoiceMail as Mail;
@@ -46,3 +47,8 @@ check(Mail::confirmSelection($pv,$choice)['recipient_hash']===hash('sha256','con
 $bad=$choice;$bad['fingerprint']=str_repeat('0',64);reject(fn()=>Mail::confirmSelection($pv,$bad));
 $pv['billing']['email']='other@example.test';reject(fn()=>Mail::confirmSelection($pv,$choice));
 echo "PASS bound invoice mail preference and frozen dates\n";
+
+$bound=Mail::confirmSelection(['billing'=>['email'=>'contact@example.test'],'lines'=>[['concept'=>'Curs','total'=>'95.00']],'total'=>'95.00'],['destination'=>'CONTACT','fingerprint'=>$draft['CONTACT']['fingerprint']]);
+check(Mail::sameSelection(array_reverse($bound,true),$bound));
+check(!Mail::sameSelection(array_replace($bound,['recipient_hash'=>str_repeat('f',64)]),$bound));
+echo "PASS durable mail JSON normalization\n";

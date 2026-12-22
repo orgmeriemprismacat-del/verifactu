@@ -125,6 +125,13 @@ final class ManualWorkspaceInvoiceMail
         return $choice+['recipient_hash'=>hash('sha256',$selected['to'])];
     }
 
+    public static function sameSelection(mixed $stored,array $verified):bool
+    {
+        if(!is_array($stored))return false;
+        $hash=new PayloadIdempotencyValidator();
+        return hash_equals($hash->calculateHash($stored),$hash->calculateHash($verified));
+    }
+
     /** Dispatch is already durable when fiscal issuance begins. Old
      * commands without a preference retain the post-issue choice path. */
     private static function preference(PDO $db,array $actor,string $mode,string $command,bool $locked=false):?array

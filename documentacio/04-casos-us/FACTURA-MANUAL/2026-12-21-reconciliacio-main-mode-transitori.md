@@ -425,3 +425,29 @@ amunt, exclusivament per al CURS individual acreditat:
   fiscals alternatius en PACK/GRUP, ni l'associació de CHARGE històric
   sense assignació comprovada. La sessió/UI executable del nou terminal
   queda pendent. No s'han executat proves MySQL ni enviaments SMTP.
+
+### Reutilització històrica amb atribució fiscal original acreditada
+
+- La nova comanda signada de conciliació permet preparar i, quan
+  s'autoritzi el terminal, afegir NOMÉS assignacions fiscals mancants
+  d'un CHARGE original que ja té tots els lots econòmics acreditats i
+  vinculats inequívocament a línies d'F1 existents. No es modifica el
+  `PAYLOAD_HASH`, no es crea un altre CHARGE, no es crea una factura,
+  no es modifica cap lot i no s'exposa un saldo disponible.
+- El terminal comprova els membres, WEB pagat, recepció original,
+  absència de consums/reversals/altres moviments/crèdits,
+  imports nets i límits de factura sota FLOW i bloqueig SIF.
+  La reserva i la conclusió estan vinculades a la mateixa comanda,
+  actor i empremta; el reintent original amb el hash preexistent
+  requereix que el diari expliqui EXACTAMENT les assignacions afegides.
+  Un replay per àlies no pot invocar aquesta excepció.
+- La proposta mostra només les factures que Consulta factura
+  autoritza a veure i els imports exactes encara no assignats.
+  `TERMINAL_RELEASED=false`; UI en simulació.
+- Es mantenen en revisió els cobraments sense lots vinculats, els
+  imports parcialment acreditats dins d'una mateixa factura, els
+  lots consumits i qualsevol necessitat de crear nova cobertura
+  fiscal a partir d'un cobrament històric.
+- Correcció de comparació d'elecció de correu: l'ordre de claus de
+  JSON retornat per MySQL no canvia l'empremta del destinatari.
+  No s'han executat proves MySQL ni enviaments SMTP.

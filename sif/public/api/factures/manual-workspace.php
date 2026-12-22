@@ -74,6 +74,22 @@ try {
             $service->inspect($sif,$web,$config,$actor,$payload['anchor'],$payload['collection']),200);
         return;
     }
+    if (($payload['action']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW'
+        &&array_keys($payload)===['action','anchor','reference']&&is_int($payload['anchor'])&&is_string($payload['reference'])) {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand())->preview(
+            $sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload['anchor'],$payload['reference']),200);
+        return;
+    }
+    if (($payload['action']??null)==='CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT') {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand())->execute(
+            $sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload),200);
+        return;
+    }
+    if (($payload['action']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_STATUS'
+        &&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])) {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand())->status($sif,$config,$actor,$payload['command_id']),200);
+        return;
+    }
     if (($payload['action']??null)==='CONFIRM_SHARED_WORKSPACE_FISCAL') {
         JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalCommand())->execute(
             $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),$config,$actor,$payload),200);

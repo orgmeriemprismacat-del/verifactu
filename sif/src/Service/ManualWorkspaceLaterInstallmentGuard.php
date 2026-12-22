@@ -54,7 +54,7 @@ final class ManualWorkspaceLaterInstallmentGuard
             ||($journal['intent']['uuid_operation']??null)!==$scope['uuid_operation']
             ||($journal['intent']['commercial_snapshot_sha256']??null)!==$p['proposal']['snapshot_sha256']
             ||($journal['intent']['fiscal_fingerprint']??null)!==$this->command['fiscal_fingerprint']
-            ||($journal['intent']['delivery']??null)!==ManualWorkspaceInvoiceMail::confirmSelection($p['preview'],$this->command['delivery']))
+            ||!ManualWorkspaceInvoiceMail::sameSelection($journal['intent']['delivery']??null,ManualWorkspaceInvoiceMail::confirmSelection($p['preview'],$this->command['delivery'])))
             throw SifException::conflict('UC023 later command not durably reserved');
         $this->owner=$db;$this->prepared=$p;
         $staged=(new CoursePaymentCommercialStager(new UuidGenerator()))->stageManualLater($db,$this,$this->actor['actor_id']);

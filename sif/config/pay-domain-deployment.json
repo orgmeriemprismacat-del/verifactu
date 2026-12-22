@@ -544,6 +544,7 @@
     "src/Service/ManualWorkspaceSharedCollection.php",
     "src/Service/ManualWorkspaceSharedFiscalDraft.php",
     "src/Service/ManualWorkspaceSharedFiscalCommand.php",
+    "src/Service/ManualWorkspaceHistoricalReceiptCommand.php",
     "src/Service/ManualWorkspaceTpvRecovery.php",
     "src/Service/ManualWorkspaceInvoiceMail.php",
     "src/Service/ManualWorkspaceRectificationGate.php",

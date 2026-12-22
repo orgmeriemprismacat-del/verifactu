@@ -511,12 +511,34 @@ try {
                     $allocationAmounts[]=['amount'=>$allocation['amount']];
                 }
                 $plan['invoice_allocations']=$allocationAmounts;
+                $historical=null;
                 if(is_array($plan['receipt']??null)){
                     require_once $root.'/app/ManualInvoiceRelatedInvoiceReadModel.php';
                     $visible=ManualInvoiceRelatedInvoiceReadModel::read($ids,
                         static fn(array $criteria):array=>(new SifInternalApiClient())->searchInvoices(
                             $actor,(array)$identity['roles'],$criteria,100));
                     $plan['receipt']=ManualInvoiceRelatedInvoiceReadModel::receipt($plan['receipt'],$visible);
+                    if(($plan['receipt']['attribution_state']??null)==='LOT_ASSIGNMENT_REVIEW'
+                        &&($input['collection']['mode']??null)==='EXISTING'){
+                        try{
+                            $h=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                                'action'=>'HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','anchor'=>$scope['root_id'],
+                                'reference'=>$input['collection']['reference']]);
+                            if(($h['_http_status']??null)===200&&($h['status']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW'
+                                &&($h['scope']??null)===$observed&&($h['amount']??null)===$plan['receipt']['total']
+                                &&($h['creates_payment']??null)===false&&($h['creates_invoice']??null)===false){
+                                $items=[];$visibleItems=array_column($visible['items']??[],null,'uuid_factura');$sum=0;
+                                foreach($h['allocations']??[] as $a){
+                                    $v=$visibleItems[$a['uuid_factura']??'']??null;
+                                    if(!is_array($v)||!is_int($a['amount_cents']??null)||$a['amount_cents']<=0){$items=[];break;}
+                                    $n=$a['amount_cents'];$sum+=$n;
+                                    $items[]=$v+['amount'=>intdiv($n,100).'.'.str_pad((string)($n%100),2,'0',STR_PAD_LEFT)];
+                                }
+                                if($items!==[]&&$sum===(int)str_replace('.','',$plan['receipt']['unreconciled']))
+                                    $historical=['assignments'=>$items,'execution_available'=>false];
+                            }
+                        }catch(Throwable){/* Keep original review state. */}
+                    }
                 }
                 $command=ManualLinkedCollectionSession::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],
                     $result['execution_candidate']??null);
@@ -535,7 +557,7 @@ try {
                     }catch(Throwable){$tpv=null;}
                 }
                 $response=['ok'=>true,'status'=>'LINKED_SETTLEMENT_SIMULATION','plan'=>$plan,
-                    'coverage_state'=>$result['coverage_state'],'execution_command'=>$command,'tpv'=>$tpv,
+                    'coverage_state'=>$result['coverage_state'],'execution_command'=>$command,'tpv'=>$tpv,'historical'=>$historical,
                     'pending_command'=>ManualLinkedCollectionSession::pending($_SESSION,$actor)];
             } else {
                 $scope=$reader->select($selection);

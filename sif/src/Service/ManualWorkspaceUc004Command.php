@@ -147,7 +147,7 @@ final class ManualWorkspaceUc004Command
             $j=json_decode($journal['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
             $verified=ManualWorkspaceInvoiceMail::confirmSelection(['billing'=>$prepared['payload']['billing'],
                 'lines'=>$prepared['payload']['lines'],'total'=>$prepared['payload']['totals']['total']],$delivery);
-            if(($j['delivery']??null)!==$verified)throw SifException::conflict('UC004 mail preference changed');
+            if(!ManualWorkspaceInvoiceMail::sameSelection($j['delivery']??null,$verified))throw SifException::conflict('UC004 mail preference changed');
             $contract=Uc023ManualCommercialSnapshotProducer::observeUnpaidContract($db,$web,$scope);
             $fresh=Uc023FiscalApprovalProposal::resolveBilling($intra,$contract['context']['inscription'],
                 ManualWorkspaceUc023Command::billingRequest($billing),true);

@@ -1463,6 +1463,15 @@
           };
           if(attributionMessages[p.receipt.attribution_state])
             result.append(node('p',attributionMessages[p.receipt.attribution_state],'manual-note'));
+          if(Array.isArray(data.historical?.assignments)&&data.historical.assignments.length){
+            result.append(node('h5','Assignacions fiscals originals verificades'),
+              node('p','Es conservaria el mateix cobrament i les factures existents. No es registraria cap moviment nou.','manual-note'));
+            for(const invoice of data.historical.assignments){
+              result.append(node('p','Import pendent d’assignar: '+invoice.amount+' €'));
+              appendExistingInvoiceAction(result,invoice,false,current);
+            }
+            result.append(node('p','Mode transitori: assignació encara desactivada.','manual-note'));
+          }
           for(const invoice of p.receipt.invoices||[])
             appendExistingInvoiceAction(result,invoice,p.action==='ALREADY_INVOICED',current);
           if(p.receipt.invoice_visibility_complete===false)

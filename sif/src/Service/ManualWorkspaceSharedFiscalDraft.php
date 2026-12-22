@@ -62,7 +62,7 @@ final class ManualWorkspaceSharedFiscalDraft
             $seen[$id]=true;$g+=$gross;$d+=$discount;$n+=$net;
             $shares[]=['enrollment_id'=>$id,'net'=>$r['net'],'discount'=>$r['discount']];
             $money=ManualLinkedSettlementPolicy::money($gross);
-            $products[]=['concept'=>'Curs '.$title,'detail'=>$line['detail']??null,'quantity'=>'1.00',
+            $products[]=['concept'=>'Curs '.trim($title),'detail'=>$line['detail']??null,'quantity'=>'1.00',
                 'unit_price'=>$money,'base'=>$money,'import_base'=>$money,'discount_amount'=>'0.00',
                 'taxable_base'=>$money,'total'=>$money,'source_type'=>'INSCRIPCIO','source_id'=>$id]+$tax;
         }
