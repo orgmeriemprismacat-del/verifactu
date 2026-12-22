@@ -17,8 +17,11 @@ checkCourseStatusUi(str_contains($html,'id="course-status-preview-rows"'));
 checkCourseStatusUi(str_contains($js,"const cycle = ['1','P','0']"));
 checkCourseStatusUi(str_contains($js,'const proposals = new Map()'));
 checkCourseStatusUi(str_contains($js,'proposals.clear()'));
-checkCourseStatusUi(preg_match_all("/method:\s*'POST'/",$js)===2);
+checkCourseStatusUi(preg_match_all("/method:\s*'POST'/",$js)===3);
 checkCourseStatusUi(str_contains($js,"action:'preview_cancellation'"));
+checkCourseStatusUi(str_contains($js,"action:'resume_cancellation',fingerprint:null")
+    && str_contains($js,'uncertain.get(key)!==original.request_id')
+    && str_contains($js,'if (retry && canConfirm())'));
 checkCourseStatusUi(str_contains($js,"action:'confirm'") && str_contains($js,'if (!canConfirm() || saving || saveButton()?.disabled'));
 checkCourseStatusUi(!str_contains($html,'data-course-status-confirm-ready="1"'));
 checkCourseStatusUi(!str_contains($html,'id="course-status-preview-csrf"'));
@@ -28,8 +31,10 @@ checkCourseStatusUi(str_contains($ready,'id="guardar-canvis-envia" type="button"
 checkCourseStatusUi(str_contains($js,'{1,50}$/.test(code)'));
 checkCourseStatusUi(str_contains($js,'Reactivació acadèmica: execució bloquejada'));
 checkCourseStatusUi(!str_contains($ready,'data-course-status-confirm-ready="1"'));
+checkCourseStatusUi(!str_contains($ready,'id="course-status-recover"'));
 putenv('SIF_ENV=development');
 $future=CourseStatusView::render(['anys'=>[2026],'mesos'=>['12']],str_repeat('a',64),true);
+checkCourseStatusUi(str_contains($future,'id="course-status-recover"'));
 checkCourseStatusUi(str_contains($future,'disabled data-course-status-confirm-ready="1"'));
 putenv('SIF_ENV=production');
 checkCourseStatusUi(!str_contains(CourseStatusView::render(['anys'=>[2026],'mesos'=>['12']],str_repeat('a',64),true),'data-course-status-confirm-ready="1"'));

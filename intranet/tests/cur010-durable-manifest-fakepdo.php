@@ -62,12 +62,17 @@ $run=function(array $root)use($db):array{check($db->row!==null&&!$db->tx,'effect
 $call=fn(string $fp='',?Closure $build=null,?Closure $lease=null,?string $request=null)=>$repo->withRoot($db,$request??$id,'2026:12:ABC','operator','PENDENT',$fp,$build??$builder,$lease??$fence,$run);
 check(rejected(fn()=>$call(str_repeat('b',64)))&&$db->row===null,'stale fingerprint before insert');
 check(rejected(fn()=>$call('',null,static fn()=>false))&&$db->row===null,'no root without edition fence');
+$beforeResume=$calls;
+check(rejected(fn()=>$repo->withRoot($db,$id,'2026:12:ABC','operator','PENDENT','',$builder,$fence,$run,null,true))
+    && $db->row===null && $calls===$beforeResume,'resume absent root never builds or inserts');
 $root=$call();$m=$root['manifest'];
 check(array_keys($root['baixa_requests'])===[1,2],'exact sorted original roster');
 check($root['baixa_requests'][1]!==$root['baixa_requests'][2]&&preg_match('/^CANCEL-[a-f0-9]{32}$/D',$root['baixa_requests'][1])===1,'distinct UC006 request keys');
 check($db->row['STATUS_AFTER']==='PENDENT'&&$db->row['RESULT']==='PREPARED','preparation is not academic commit');
 $before=$calls;
 check($call('',static fn()=>throw new RuntimeException('must not rebuild'))===$root&&$calls===$before,'recovery does not reread roster');
+check($repo->withRoot($db,$id,'2026:12:ABC','operator','PENDENT','',static fn()=>throw new RuntimeException('must not build'),$fence,$run,null,true)===$root,
+    'resume only recovers exact existing root');
 check(rejected(fn()=>$call(str_repeat('c',64))),'recovery rejects conflicting fingerprint');
 check(rejected(fn()=>$call('',null,null,str_repeat('d',32))),'second root blocked until canonical terminal protocol');
 $metadata=json_decode($db->row['METADATA_JSON'],true,64,JSON_THROW_ON_ERROR);

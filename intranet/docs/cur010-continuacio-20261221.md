@@ -174,3 +174,11 @@ HEAD inicial #2226: 296ab210f60dddea29666b7156e65976f558a61e; main de referènci
 | Plataforma/QA i mail compartit | Provisió real de lease comuna a tots els owners (no booleà ni lock parcial), bootstrap privat SIF/WEB, HMAC, verificació de journal/commit independent, Moodle i prova QA; transport natural només quan s'autoritzi explícitament i amb ref del proveïdor. |
 
 NO GO operatiu: no es pot declarar l'anul·lació completa per tots els casos sense aquestes proves/owners. No merge, desplegament, migració, correu real ni activació.
+
+## Dinovè increment — recuperació explícita sense crear arrel
+
+HEAD inicial #2226: caebf1c123da3df3511539d05e702ca389895501.
+
+- Ordre privada resume_cancellation amb la referència original, edició, estat original, actor autenticat i confirmació explícita; només ANUL·LAT, fingerprint null. CourseStatusRuntime selecciona el mode resumeOnly i el repositori original el comprova dins dels mateixos dos locks: si no existeix l'arrel, no s'executa ni el constructor de manifest ni cap escriptura. Si existeix, exigeix identitat exacta, llegeix la mateixa arrel i continua des de rebuts canònics. El command genèric sense runtime i el pont públic continuen denegant l'ordre.
+- UI preparada amb recuperació del resultat actual o formulari per a referència guardada (fins i tot després de recarregar), exclusivament sota la readiness existent. Cap nova referència per reprendre, cap enviament automàtic. Un commit incert sense rebut independent i un intent SMTP incert es mantenen en revisió; no són reexecutats. 
+- Proves locals: root fake PDO (arrel absent no construeix/insereix; arrel existent no reconstrueix), contracte command 64 PASS, UI/preview/runtime PASS, executor PASS, outbox 50/63 checks PASS i sintaxi JS. Sense MySQL real, SMTP, control activat o merge. Es manté NO GO operatiu amb les dependències del divuitè increment.

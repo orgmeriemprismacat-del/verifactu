@@ -127,7 +127,7 @@ final class EditionCancellationManifestRepository
      * the external continuous fence remain held. No nested SIF transaction.
      */
     public function withRoot(PDO $db,string $request,string $edition,string $actor,string $previous,
-        string $fingerprint,Closure $build,Closure $assertFence,Closure $run,?Closure $readCompletion=null): array
+        string $fingerprint,Closure $build,Closure $assertFence,Closure $run,?Closure $readCompletion=null,bool $resumeOnly=false): array
     {
         if (getenv('SIF_ENV')!=='development' || $db->inTransaction()
             || $db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -157,6 +157,7 @@ final class EditionCancellationManifestRepository
                     || ($fingerprint!=='' && !hash_equals($root['fingerprint'],$fingerprint)))
                     throw new \DomainException('CUR010 recovery scope differs');
             } else {
+                if ($resumeOnly) throw new \DomainException('CUR010 original root not found; no new operation created',409);
                 // Only an exact terminal receipt permits a fresh root after
                 // reopening. The source builder still verifies ACTIU/PENDENT
                 // in the actual edition under the continuous owner fence.

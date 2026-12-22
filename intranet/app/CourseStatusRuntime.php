@@ -33,7 +33,7 @@ final class CourseStatusRuntime
                 // not by revoking a live link or retiring a bank receipt.
                 if (!in_array($action['action'],['OWNER_LOOKUP_CHILD','OWNER_PREPARE_PAY_FENCE','OWNER_RECOVER_PAY_FENCE'],true))
                     throw new DomainException('CUR010 canonical step unavailable');
-            },$this->deliverPending??(new CourseCancellationQaDelivery($this->intranet))->deliver(...),$this->deliverPending===null);
+            },$this->deliverPending??(new CourseCancellationQaDelivery($this->intranet))->deliver(...),$this->deliverPending===null,$p['action']==='resume_cancellation');
         $ready=static function(PDO $db,array $command)use($sif,$web,$scope,$assert):bool {
             if ($db!==$web || ($command['request_id']??null)!==$scope['request_id'] || ($command['actor']??null)!==$scope['actor']
                 || implode(':',$command['edition'])!==$scope['edition_id'] || $assert($sif,$web,$scope)!==true) return false;

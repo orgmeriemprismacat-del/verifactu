@@ -26,7 +26,7 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
 
     public function __construct(private PDO $sif,private PDO $web,private object $intranet,private object $operator,
         private Closure $withEditionLease,private Closure $assertEditionLease,private Closure $readCanonicalChildren,
-        private Closure $stepCanonicalChild,private ?Closure $deliverPending=null,private bool $qaDelivery=false) {}
+        private Closure $stepCanonicalChild,private ?Closure $deliverPending=null,private bool $qaDelivery=false,private bool $resumeOnly=false) {}
 
     /** Wire the original signed UC006 and FAC044 commands to this owner. */
     public function executor(SifInternalApiClient $client):CourseCancellationBatchExecutor
@@ -84,7 +84,7 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
                     function(array $root):array {
                         $this->identity($root['manifest']);
                         return CourseCancellationBatchPlan::terminalEvidence($root['manifest'],$this->facts($root['manifest']));
-                    });
+                    },$this->resumeOnly);
             } finally {$this->manifest=null;$this->active=null;$this->finalizing=false;}
         });
     }

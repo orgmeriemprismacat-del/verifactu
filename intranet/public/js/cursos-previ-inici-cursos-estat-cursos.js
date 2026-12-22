@@ -24,13 +24,20 @@
         if (button) button.disabled = !canConfirm() || saving || proposals.size === 0 || !edition
             || [...proposals.keys()].some(code => uncertain.has(operationKey(code)));
     };
-    const operationResult = (code, text) => {
+    const operationResult = (code, text, retry = null) => {
         const panel = root.querySelector('#course-status-operation-results');
         const list = root.querySelector('#course-status-operation-rows');
         if (!panel || !list) return;
         panel.hidden = false;
         const row = document.createElement('li');
         row.textContent = code + ': ' + text;
+        if (retry && canConfirm()) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = 'Recuperar anul·lació original';
+            button.addEventListener('click', () => retry(button));
+            row.append(' ',button);
+        }
         list.append(row);
     };
     const describeResult = (result, change, requestId) => {
@@ -68,6 +75,37 @@
             return {done:false,text:'Estat obsolet o ja assolit; no acredita l’execució ni l’enviament. Revisa la lectura.'};
         return {done:false,text:'Resultat no acreditat. Revisa la referència de l’operació abans de repetir.'};
     };
+    const recoverCancellation = async (original, change, key, button, manual=false) => {
+        if (!canConfirm() || saving || (!manual && uncertain.get(key)!==original.request_id) ||
+            (manual && uncertain.has(key) && uncertain.get(key)!==original.request_id) ||
+            !window.confirm('Recuperar la referència original '+original.request_id+'? No es crearà cap anul·lació nova.')) return;
+        const csrf=root.querySelector('#course-status-preview-csrf')?.value;
+        if (!/^[a-f0-9]{64}$/.test(csrf??'')) return;
+        uncertain.set(key,original.request_id);
+        saving=true; button.disabled=true; updateSaveButton();
+        const code=original.edition.curs;
+        try {
+            const response=await fetch('/ajax/cursos/desarCanvisEstatEnviarMsg.php',{
+                method:'POST',credentials:'same-origin',cache:'no-store',
+                headers:{'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
+                body:JSON.stringify({...original,action:'resume_cancellation',fingerprint:null})
+            });
+            if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('unverified');
+            const result=await response.json();
+            const description=describeResult(result,change,original.request_id);
+            operationResult(code,description.text+' Referència: '+original.request_id);
+            if (response.ok && description.done) {
+                uncertain.delete(key);
+                if (operationKey(code)===key) proposals.delete(code);
+                if (manual) button.disabled=false; else button.remove();
+            } else button.disabled=false;
+        } catch {
+            operationResult(code,'Resultat incert. Conserva la referència original: '+original.request_id);
+            button.disabled=false;
+        } finally {
+            saving=false;updateSaveButton();await search();
+        }
+    };
     const confirmProposals = async () => {
         // The current public view never advertises this capability; the
         // server's HTTP confirmation is independently fenced to 503.
@@ -97,24 +135,26 @@
                 const fingerprint = change.to === '0' && frozenImpact?.code===code &&
                     frozenImpact.edition===edition && frozenImpact.from===change.from ? frozenImpact.fingerprint : null;
                 uncertain.set(key,requestId);
+                const original={action:'confirm',edition:{any,mes,curs:code},from:labels[change.from],
+                    to:labels[change.to],reason:'',request_id:requestId,fingerprint,confirmed:true};
+                const retry=change.to==='0'?button=>recoverCancellation(original,change,key,button):null;
                 try {
                     const response = await fetch('/ajax/cursos/desarCanvisEstatEnviarMsg.php',{
                         method:'POST', credentials:'same-origin',cache:'no-store',
                         headers:{'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
-                        body:JSON.stringify({action:'confirm',edition:{any,mes,curs:code},from:labels[change.from],
-                            to:labels[change.to],reason:'',request_id:requestId,fingerprint,confirmed:true})
+                        body:JSON.stringify(original)
                     });
                     if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('unverified');
                     const result=await response.json();
                     const description=describeResult(result,change,requestId);
-                    operationResult(code,description.text+' Referència: '+requestId);
+                    operationResult(code,description.text+' Referència: '+requestId,response.ok && description.done?null:retry);
                     if (!response.ok || !description.done) {
                         if (change.to === '0' && result.request_id === requestId && result.status === 'OWNER_ACK_PENDING') continue;
                         break;
                     }
                     uncertain.delete(key); proposals.delete(code);
                 } catch {
-                    operationResult(code,'Resultat incert. No repetir; referència: '+requestId);
+                    operationResult(code,'Resultat incert. No repetir; referència: '+requestId,retry);
                     break;
                 }
             }
@@ -336,6 +376,17 @@
         }
     };
     root.addEventListener('submit', event => {
+        if (event.target.id === 'course-status-recover') {
+            event.preventDefault();
+            if (!canConfirm() || saving || !event.target.reportValidity()) return;
+            const data=new FormData(event.target);
+            const [any,mes,curs,from,request_id]=['any','mes','curs','from','request_id'].map(k=>String(data.get(k)));
+            if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,50}$/.test(curs) ||
+                !['ACTIU','PENDENT'].includes(from) || !/^[a-f0-9]{32}$/.test(request_id)) return;
+            const original={action:'resume_cancellation',edition:{any,mes,curs},from,to:'ANUL·LAT',reason:'',request_id,fingerprint:null,confirmed:true};
+            recoverCancellation(original,{from:from==='ACTIU'?'1':'P',to:'0'},JSON.stringify([any,mes])+':'+curs,event.target.querySelector('button'),true);
+            return;
+        }
         if (event.target.id !== 'course-status-search') return;
         event.preventDefault();
         order = 'codi'; asc = '1'; search();
