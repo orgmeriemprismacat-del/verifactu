@@ -7,6 +7,7 @@ use PDO;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\CourseChangeRepository;
+use Prisma\Sif\Repository\EditionCancellationManifestRepository;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 
 /** Private DEV owner of the monetary phase for an already staged destination.
@@ -24,6 +25,30 @@ final class TransitionalCourseChangeOwner
     public function run(PDO $sif,PDO $web,string $mode,string $key,string $actor,int $origin,int $destination,
         \Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof,?\Closure $finishMoodle=null,
         ?array $paymentNotice=null,array $payConfig=[]):array
+    {
+        // Acquire the edition exclusion outside the native transactions and
+        // enrollment mutexes. Preserve the existing durable approval owner.
+        if (getenv('SIF_ENV')!=='development') throw new \LogicException('Invalid private course-change owner scope');
+        foreach ([$sif,$web] as $db) {
+            if ($db->inTransaction() || !in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true))
+                throw new \LogicException('Dedicated strict DEV connections required');
+        }
+        return CourseCancellationIngressFence::withStagedCourseChange($sif,$web,$origin,$destination,
+            function(array $scope)use($sif,$web,$mode,$key,$actor,$origin,$destination,$readOriginal,$evidenceProviders,
+                $audit,$channelProof,$finishMoodle,$paymentNotice,$payConfig):array {
+                $guardedRead=static function(PDO $s,PDO $w,string $k,string $who)use($scope,$readOriginal,$origin,$destination):array {
+                    $a=$readOriginal($s,$w,$k,$who);
+                    CourseCancellationIngressFence::assertStagedCourseChangeApproval($s,$scope,$a,$origin,$destination);
+                    return $a;
+                };
+                return $this->runLocked($sif,$web,$mode,$key,$actor,$origin,$destination,$guardedRead,$evidenceProviders,
+                    $audit,$channelProof,$finishMoodle,$paymentNotice,$payConfig,$scope);
+            });
+    }
+
+    private function runLocked(PDO $sif,PDO $web,string $mode,string $key,string $actor,int $origin,int $destination,
+        \Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof,?\Closure $finishMoodle,
+        ?array $paymentNotice,array $payConfig,array $editionScope):array
     {
         // Communications may only inspect a previously committed academic ACK.
         $resume=$mode==='RESUME_ACADEMIC';
@@ -57,9 +82,14 @@ final class TransitionalCourseChangeOwner
                 if (!in_array($acquired,[1,'1'],true)) throw new \RuntimeException('Course-change lock acquisition uncertain');
                 $held[]=$uncertain;$uncertain=null;
             }
+            // The outer adapter releases edition locks; the native owner
+            // merely verifies them at every existing session checkpoint.
+            $sessionHeld=$held;
+            foreach (array_unique(array_column($editionScope,'scope')) as $edition)
+                $sessionHeld[]=['sif',EditionCancellationManifestRepository::editionLock($edition)];
             if (!$web->beginTransaction()) throw new \RuntimeException('WEB transaction unavailable');
             $result=(new TransactionRunner($sif))->run(function(PDO $db) use ($web,$mode,$key,$actor,$origin,$destination,
-                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$held,$finishMoodle,$contextOnly,$resume,$paymentNotice,$payConfig):array {
+                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$sessionHeld,$finishMoodle,$contextOnly,$resume,$paymentNotice,$payConfig):array {
                 SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$origin,$destination]);
                 $repo=new CourseChangeRepository(new UuidGenerator());
                 $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
@@ -68,7 +98,7 @@ final class TransitionalCourseChangeOwner
                 if (!is_array($a)||array_key_exists('event',$a)||($a['operation_key']??null)!==$key
                     ||($a['actor']??null)!==$actor||($a['origin']??null)!==$origin||($a['destination']??null)!==$destination)
                     throw new \DomainException('REVIEW: original independent approval unavailable');
-                self::assertSessions($db,$web,$sessions,$held);
+                self::assertSessions($db,$web,$sessions,$sessionHeld);
                 $existing=$repo->findByIdempotencyKey($db,$key,true);
                 $anchor=(new EnrollmentFundMovementRepository(new UuidGenerator()))->findByIdempotencyKey($db,$key,true);
                 self::assertDisposition($mode,$existing!==null,$anchor!==null);
@@ -111,7 +141,7 @@ final class TransitionalCourseChangeOwner
                         $read,$evidenceProviders,$audit,$channelProof,in_array($mode,['ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC'],true),$closed,$mode==='ACK_ACADEMIC');
                     if ($resume&&$mode==='ACADEMIC'&&($verified['status']??null)==='PROJECTION_PENDING') {
                         // No academic change until the separate projector ACK is committed.
-                        self::assertSessions($db,$web,$sessions,$held);
+                        self::assertSessions($db,$web,$sessions,$sessionHeld);
                         return $verified+['event'=>$event];
                     }
                     if (in_array($mode,['ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC'],true)) {
@@ -129,7 +159,7 @@ final class TransitionalCourseChangeOwner
                         }
                         if ($mode==='ACK_ACADEMIC') {
                             $verified=TransitionalCourseChangeAcademicAck::record($db,$web,$a+['event'=>$event],$verified);
-                            self::assertSessions($db,$web,$sessions,$held);
+                            self::assertSessions($db,$web,$sessions,$sessionHeld);
                             // WEB is read-only in ACK_ACADEMIC; the SIF owner
                             // commits the phase before returning.
                             if ($contextOnly) {
@@ -139,12 +169,12 @@ final class TransitionalCourseChangeOwner
                                 // approved student recipient. No token in the fiscal journal.
                                 if ($paymentNotice!==null) $result['payment_url']=TransitionalCourseChangeDestinationLink::issueLocked(
                                     $db,$web,$context,$paymentNotice,$payConfig);
-                                self::assertSessions($db,$web,$sessions,$held);
+                                self::assertSessions($db,$web,$sessions,$sessionHeld);
                                 return $result;
                             }
                             return $verified+['event'=>$event];
                         }
-                        self::assertSessions($db,$web,$sessions,$held);
+                        self::assertSessions($db,$web,$sessions,$sessionHeld);
                         // No SIF mutation in this path. If either commit/response
                         // is uncertain, repeat CLOSE_WEB with the original key.
                         if (!$web->commit()||$web->inTransaction())
@@ -164,7 +194,7 @@ final class TransitionalCourseChangeOwner
                         'approval_scope'=>TransitionalCourseChangePaymentGate::scope($a+['event'=>$event],false),
                         'surplus_case_id'=>$p['reserve_parts']!==[]?$a['case_id']:null];
                 }
-                self::assertSessions($db,$web,$sessions,$held);
+                self::assertSessions($db,$web,$sessions,$sessionHeld);
                 return $verified+['event'=>$event];
             });
             // Other phases keep WEB read-only; CLOSE_WEB commits inside the SIF lock scope.
@@ -273,8 +303,16 @@ final class TransitionalCourseChangeOwner
             return $a+['event'=>$uuid];
         };
         $pair=$open();
-        $ack=TransitionalCourseChangeFunds::recoverCommittedProjection($pair['sif'],$pair['web'],
-            $before,$audit,$read,$channelProof);
+        $ack=CourseCancellationIngressFence::withStagedCourseChange($pair['sif'],$pair['web'],$origin,$destination,
+            static function(array $scope)use($pair,$origin,$destination,$before,$audit,$read,$channelProof):array {
+                $guardedRead=static function(PDO $s,PDO $w,string $uuid,string $who)use($scope,$read,$origin,$destination):array {
+                    $a=$read($s,$w,$uuid,$who);
+                    CourseCancellationIngressFence::assertStagedCourseChangeApproval($s,$scope,$a,$origin,$destination);
+                    return $a;
+                };
+                return TransitionalCourseChangeFunds::recoverCommittedProjection($pair['sif'],$pair['web'],
+                    $before,$audit,$guardedRead,$channelProof);
+            });
         $pair=$open();
         $after=$this->run($pair['sif'],$pair['web'],'RECOVER',$key,$actor,$origin,$destination,
             $readOriginal,$evidenceProviders,$audit,$channelProof);

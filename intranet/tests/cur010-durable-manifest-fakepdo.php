@@ -215,3 +215,41 @@ $sharedJob['SNAPSHOT_JSON']=json_encode($invalid);
 check(denied(fn()=>$callback->run($web,$sharedJob,fn()=>throw new LogicException('no settlement'),$sif),409),'shared frozen edition mismatch refused');
 $usoc=$job;$usoc['SOURCE_TYPE']='USOC_ALUMNE';
 check($callback->run($web,$usoc,fn()=>['ok'=>count($sif->locks)===1],$sif)===['ok'=>true],'USOC native callback shares edition fence');
+
+$web->rows[0]['state']='C'; // original native recovery after source closure
+$web->rows[1]['IDPAG']=18;
+$web->rows[1]['state']='0';
+$approval=['source_edition'=>[2026,'12','ABC'],'target_edition'=>[2026,'11','ZZZ'],
+    'baseline'=>[1=>['idpag'=>17],2=>['idpag'=>18]]];
+$changeCalls=0;
+$change=fn()=>Ingress::withStagedCourseChange($sif,$web,1,2,function(array $scope)use($sif,$approval,&$changeCalls):array {
+    check($sif->locks===[Root::editionLock('2026:11:ZZZ'),Root::editionLock('2026:12:ABC')],'course change holds both edition locks sorted');
+    Ingress::assertStagedCourseChangeApproval($sif,$scope,$approval,1,2);
+    $changeCalls++;
+    return ['ok'=>true];
+});
+check($change()===['ok'=>true]&&$sif->locks===[],'staged ordinary change and source-C recovery share edition exclusion');
+$sif->busy=Root::editionLock('2026:12:ABC');
+check(denied($change,503)&&$sif->locks===[],'staged change releases partial target lock on origin contention');
+$sif->busy=Root::editionLock('2026:11:ZZZ');
+check(denied($change,503)&&$sif->locks===[],'staged change refuses target contention');
+$sif->busy=null;$sif->row=$db->row;
+check(denied($change,409)&&$sif->locks===[],'staged ordinary change blocked by durable cancellation root');
+$sif->row=null;$web->editionState='0';
+check(denied($change,409)&&$sif->locks===[],'staged change into or from cancelled edition rejected');
+$web->editionState='P';
+$web->rows[0]['state']='X';
+check(denied($change,409)&&$sif->locks===[],'withdrawn source cannot enter ordinary staged change');
+$web->rows[0]['state']='0';
+$badApproval=$approval;$badApproval['target_edition']=[2026,'10','ZZZ'];
+check(denied(fn()=>Ingress::withStagedCourseChange($sif,$web,1,2,
+    fn($scope)=>Ingress::assertStagedCourseChangeApproval($sif,$scope,$badApproval,1,2)),409)
+    &&$sif->locks===[],'durable approval target cannot differ from held edition');
+$badApproval=$approval;$badApproval['baseline'][2]['idpag']=19;
+check(denied(fn()=>Ingress::withStagedCourseChange($sif,$web,1,2,
+    fn($scope)=>Ingress::assertStagedCourseChangeApproval($sif,$scope,$badApproval,1,2)),409)
+    &&$sif->locks===[],'durable approval IDPAG cannot differ from original membership');
+check(denied(fn()=>Ingress::assertStagedCourseChangeApproval($sif,[
+    1=>['scope'=>'2026:12:ABC','edition'=>[2026,'12','ABC'],'idpag'=>17],
+    2=>['scope'=>'2026:11:ZZZ','edition'=>[2026,'11','ZZZ'],'idpag'=>18]],$approval,1,2),503),
+    'approval cannot authorize effect without held edition lock');

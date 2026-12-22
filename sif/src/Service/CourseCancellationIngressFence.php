@@ -133,6 +133,53 @@ final class CourseCancellationIngressFence
             throw SifException::conflict('CUR010 cancelled edition; reconcile original request');
     }
 
+    /** Two already-staged academic enrollments. Source C on native recovery
+     * is permitted; X and cancelled editions remain reserved for CUR010.
+     * The owner must bind these identities to its independent approval.
+     * This is not the mass-cancellation alternative-course owner. */
+    public static function withStagedCourseChange(PDO $sif,PDO $web,int $origin,int $destination,callable $run):mixed
+    {
+        if (getenv('SIF_ENV')!=='development') return $run([]);
+        self::authority($web,'web_dev');
+        if ($sif===$web || $web->inTransaction() || $origin<1 || $destination<1 || $origin===$destination)
+            throw SifException::conflict('CUR010 invalid staged course change scope');
+        $load=static function()use($web,$origin,$destination):array {
+            $result=[];
+            foreach ([$origin,$destination] as $id) {
+                $rows=self::query($web,'SELECT ID, IDPAG, `ANY`, MES, CURS, `INSC CURS` AS state FROM inscripcions WHERE ID=?',[$id])
+                    ->fetchAll(PDO::FETCH_ASSOC);
+                if (count($rows)!==1 || (string)$rows[0]['ID']!==(string)$id
+                    || (int)$rows[0]['IDPAG']<1 || !in_array($rows[0]['state']??null,['0','1','C'],true))
+                    throw SifException::conflict('CUR010 staged course change identity unavailable');
+                $r=$rows[0];
+                $result[$id]=['idpag'=>(int)$r['IDPAG'],'edition'=>[(int)$r['ANY'],(string)$r['MES'],(string)$r['CURS']],
+                    'scope'=>(string)$r['ANY'].':'.(string)$r['MES'].':'.(string)$r['CURS']];
+            }
+            return $result;
+        };
+        $scope=$load();
+        $editions=array_column($scope,'scope');
+        return self::withEditions($sif,$editions,static function()use($web,$load,$scope,$editions,$run) {
+            if ($load()!==$scope) throw SifException::conflict('CUR010 staged course change scope changed');
+            foreach(array_unique($editions) as $edition) self::assertEditionNotCancelled($web,$edition);
+            return $run($scope);
+        });
+    }
+
+    /** The native owner reads its durable approval again under its existing
+     * transactions. The initial lock selector cannot authorize new editions. */
+    public static function assertStagedCourseChangeApproval(PDO $sif,array $scope,array $approval,int $origin,int $destination):void
+    {
+        foreach ([$origin=>'source_edition',$destination=>'target_edition'] as $id=>$field) {
+            $row=$scope[$id]??null;
+            if (!is_array($row) || ($approval[$field]??null)!==$row['edition']
+                || ($approval['baseline'][$id]['idpag']??null)!==$row['idpag'])
+                throw SifException::conflict('CUR010 staged course change approval changed');
+            if ((string)self::query($sif,'SELECT COALESCE(IS_USED_LOCK(?) = CONNECTION_ID(),0)',[Roots::editionLock($row['scope'])])->fetchColumn()!=='1')
+                throw SifException::unavailable('CUR010 staged course change edition lock lost');
+        }
+    }
+
     /** Hold the edition lock through the existing owner's intent/settlement.
      * expected is from the trusted owner context (never request data). */
     public static function withEnrollment(PDO $sif,PDO $web,int $id,int $idpag,array $expected,callable $run,bool $allowWithdrawn=false):mixed
