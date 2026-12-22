@@ -5,6 +5,7 @@ require_once __DIR__.'/SifAuthenticatedActor.php';
 require_once __DIR__.'/CourseCancellationImpactReader.php';
 require_once __DIR__.'/CourseCancellationAcademicEffects.php';
 require_once __DIR__.'/CourseCancellationNoticeHandoff.php';
+require_once __DIR__.'/CourseCancellationChildFacts.php';
 
 use Prisma\Sif\Repository\EditionCancellationManifestRepository;
 use Prisma\Sif\Service\CourseCancellationEditionCommit;
@@ -104,9 +105,20 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
         $children=($this->readCanonicalChildren)($this->sif,$this->web,$manifest);
         // Existing canonical child owner must return exact authoritative
         // roster/receipt/PAY evidence, never a request body or a stale result.
-        if (!is_array($children) || ($children['manifest_digest']??null)!==$manifest['digest']
+        if (!is_array($children) || !is_array($children['children']??null) || ($children['manifest_digest']??null)!==$manifest['digest']
             || ($children['operation_id']??null)!==$manifest['operation_id'] || ($children['event_uuid']??null)!==$manifest['event_uuid'])
             throw new DomainException('CUR010 canonical children scope differs');
+        $children=CourseCancellationChildFacts::read($this->sif,$this->web,$manifest,$children,fn()=> $this->guard(),
+            function(int $id):?string {
+                [$actor,$roles]=SifAuthenticatedActor::fromUser($this->operator);
+                $client=new SifInternalApiClient();
+                try {
+                    $e=IntranetEnrollmentPaymentReader::methodEvidence($id,
+                        fn(string $method):array=>$client->searchEnrollmentPaymentMethods($actor,$roles,$method,0,[$id]));
+                } catch (RuntimeException) {return null;}
+                if ($e['review']!==[] || $e['matched']===[] || array_diff($e['matched'],['TPV','Transferència'])!==[]) return null;
+                return implode(' i ',array_map(static fn(string $method):string=>$method==='TPV'?'targeta de dèbit o crèdit':'transferència bancària',$e['matched']));
+            });
         $edition=(new CourseCancellationEditionCommit())->facts($this->sif,$manifest);
         if ($edition['edition_commit']==='COMMITTED') {
             if (CourseCancellationAcademicEffects::committedSnapshot($this->web,$manifest)!==$edition['web_snapshot'])
@@ -148,7 +160,19 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
             // The delivery owner, if privately provisioned, consumes only
             // persisted PENDING intents with private claims. No transport
             // by default, no retries from this coordinator.
-            if ($this->deliverPending!==null) ($this->deliverPending)($this->sif,$this->web,$manifest,$facts,fn()=> $this->guard());
+            if ($this->deliverPending!==null) {
+                $next=(new CourseCancellationNoticeOutbox())->nextPending($this->sif,$manifest,fn()=> $this->guard());
+                if ($next!==null) {
+                    $current=array_replace($facts,$next['facts']);
+                    $pending=CourseCancellationNoticeHandoff::pendingEnvelope($this->web,$manifest,$current,$next['seal'],
+                        $next['intent']['key'],$this->intranet,$this->operator,fn()=> $this->guard());
+                    if ($pending['intent']!==$next['intent']) throw new DomainException('CUR010 delivery identity differs');
+                    // The configured private transport must claim/complete
+                    // this one exact intent via the original outbox service.
+                    // No default transport or SMTP invocation is registered.
+                    ($this->deliverPending)($this->sif,$this->web,$manifest,$pending,fn()=> $this->guard());
+                }
+            }
         } elseif (in_array($kind,['OWNER_LOOKUP_CHILD','OWNER_PREPARE_PAY_FENCE','OWNER_RECOVER_PAY_FENCE',
             'OWNER_PREPARE_CANONICAL_HANDOFF','OWNER_RECOVER_HANDOFF','OWNER_RECONCILE_CHILD'],true)) {
             ($this->stepCanonicalChild)($manifest,$action,$facts);

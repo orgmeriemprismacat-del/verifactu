@@ -217,7 +217,7 @@ final class IntranetCancellationCommand
      */
     public static function acknowledged(array $case,array $job,array $row,array $intent,string $actor): bool
     {
-        if (!in_array($job['phase']??null,['ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true)
+        if (!in_array($job['phase']??null,['ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW','COMPLETE'],true)
             || ($row['state']??null)!=='X' || ($row['PERENNE']??null)!=='X'
             || ($row['MOTIU_BAIXA']??null)!==$intent['reason']
             || !in_array($case['state']??null,['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true)
@@ -376,6 +376,47 @@ final class IntranetCancellationCommand
         $stored=$intent['course_cancellation']??null;
         self::ensure($stored===$binding && ($binding===null || ($job['request_id']??null)===$binding['baixa_request']),
             'La baixa pertany a un altre circuit. Recupera el lot original.');
+    }
+
+    /** Private read of the original journal and WEB marker, using exactly
+     * the same source and digest as the native command. No data leaves the
+     * co-located owner; never infer COMPLETE from state X. */
+    public static function readBatchProgress(PDO $web,array $handoff,int $id,string $actor):array
+    {
+        if (getenv('SIF_ENV')!=='development' || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            throw new DomainException('CUR010 WEB journal unavailable');
+        $binding=self::batchBinding($handoff,$id,$actor);
+        $identity=self::one($web,'SELECT DNI FROM inscripcions WHERE ID=?',[$id]);
+        self::ensure($identity!==null);
+        $row=self::one($web,self::SOURCE,[$id,$identity['DNI']]);
+        self::ensure($row!==null && (int)$row['ID']===$id
+            && [(string)$row['ANY'],(string)$row['MES'],(string)$row['CURS']]===explode(':',$binding['edition_id'],3)
+            && in_array($row['state'],['0','X'],true));
+        $job=self::one($web,'SELECT * FROM '.self::TABLE.' WHERE enrollment_id=?',[$id]);
+        self::assertBatchJob($job,$binding);
+        if ($job===null) {
+            self::ensure($row['state']==='0');
+            return ['row'=>$row,'job'=>null,'intent'=>null,'source_current'=>true];
+        }
+        self::ensure($job['actor']===$actor && (int)$job['enrollment_id']===$id);
+        $intent=self::restoreIntent(json_decode($job['decision_json'],true,32,JSON_THROW_ON_ERROR),$job['input_hash']);
+        $marker=self::one($web,'SELECT OBSERVACIONS,QUI_BAIXA FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ?',[$id,$identity['DNI']]);
+        self::ensure($marker!==null);
+        return ['row'=>$row+$marker,'job'=>$job,'intent'=>$intent,'source_current'=>self::fingerprint($row)===$job['source_hash']];
+    }
+
+    /** Recover the read-only preview outcome after a lost response. An
+     * existing DECISION_REQUIRED case is not economic approval. */
+    public static function recoveredPreparationPhase(array $status,array $job,array $row,array $intent,bool $linkUnblocked):string
+    {
+        $case=$status['case']??[];
+        if (($status['_http_status']??null)!==200 || ($status['ok']??null)!==true
+            || ($job['phase']??null)!=='PREPARING' || ($case['request_id']??null)!==$job['request_id']
+            || ($case['enrollment_id']??null)!==(int)$job['enrollment_id']
+            || ($case['state']??null)!=='DECISION_REQUIRED' || !is_array($case['snapshot']??null)
+            || isset($case['decision']['mode']) || ($row['state']??null)!=='0')
+            throw new DomainException('CUR010 preparation outcome unverified');
+        return $linkUnblocked && self::automatic($row,$case['snapshot'],$intent)?'READY':'REVIEW';
     }
 
     /** Internal CUR010 entry into the SAME #2008 intent, payment, academic,
@@ -574,6 +615,22 @@ final class IntranetCancellationCommand
             }
             if ($action==='resume') {
                 self::ensure($paid===$intent['paid']);
+                if ($batch!==null && $phase==='PREPARING') {
+                    // Recover the existing preview, never re-execute an
+                    // economic decision or turn an unknown response into READY.
+                    $client=new SifInternalApiClient();
+                    if (!isset($status)) $status=$client->manageEnrollmentCancellation($actor,$roles,
+                        ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
+                    if ($batchGuard!==null) $batchGuard();
+                    self::ensure(self::notices($db,$row)===$intent['notices']
+                        && self::mailContext($db,$row,$user,$intent['notices'])==$intent['mail']);
+                    $unblocked=false;
+                    if (self::automatic($row,$status['case']['snapshot']??[],$intent))
+                        $unblocked=((new SifPaymentLinkAdminService($client))->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===false;
+                    $phase=self::recoveredPreparationPhase($status,$job,$row,$intent,$unblocked);
+                    if ($batchGuard!==null) $batchGuard();
+                    self::phase($db,$request,$phase);
+                }
                 $response=['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>self::publicDraft($intent)];
                 if ($phase==='REVIEW') {
                     // Show the last persisted review, even on a newly opened

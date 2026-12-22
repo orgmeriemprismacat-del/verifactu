@@ -170,6 +170,15 @@ rejected(fn()=>$o->stage($db2,$m2,$plan2,$yes));ck($db2->out===[]);
 $db2->cases[$req]['RESULT_JSON']=json_encode(['academic'=>['uuid_academic_event'=>$academic,'recipient_hash'=>$rhash],
     'communication'=>['status'=>'SUPPRESSED']]);
 $seal2=$o->stage($db2,$m2,$plan2,$yes);ck(count($db2->out)===7);
+$next=$o->nextPending($db2,$m2,$yes);
+ck($next['intent']['kind']==='STUDENT' && $next['seal']===$seal2 && $next['facts']['messages'][$next['intent']['key']]==='PENDING');
+foreach ($db2->out as &$row) {
+    $payload=json_decode($row['PAYLOAD_JSON'],true);
+    if (($payload['intent']['kind']??null)==='STUDENT') $row['STATUS']='SENDING';
+}unset($row);
+ck($o->nextPending($db2,$m2,$yes)===null);
+foreach ($db2->out as &$row) if ($row['STATUS']==='SENDING')$row['STATUS']='PENDING';unset($row);
+
 foreach ($plan2 as $i) if ($i['kind']==='TUTOR') {
     rejected(fn()=>$o->deliveryScope($db2,$m2,$i['key'],$i['recipient_hash'],$i['envelope_hash'],$yes));
     $id=$seal2['uuids'][$i['key']];

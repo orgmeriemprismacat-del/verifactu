@@ -254,6 +254,27 @@ final class CourseCancellationNoticeOutbox
             'notice_stage_ref'=>$seal['uuid'],'messages'=>$status];
     }
 
+    /** Read-only recovery from the original seal. Return at most one
+     * currently PENDING intent, never a SENDING/FAILED/unknown attempt or
+     * tutor whose natural student ACKs are not yet durable. No claim/send. */
+    public function nextPending(PDO $db,array $m,Closure $assertEdition):?array
+    {
+        $facts=$this->facts($db,$m,$assertEdition);
+        if (($facts['notifications']??null)!=='STAGED') return null;
+        $seal=$this->seal($db,$m);
+        if ($seal===null || $seal['uuid']!==($facts['notice_stage_ref']??null))
+            throw new \DomainException('CUR010 notice seal changed');
+        foreach (['STUDENT','TUTOR'] as $kind) foreach ($seal['plan'] as $i) {
+            if ($i['kind']!==$kind || ($facts['messages'][$i['key']]??null)!=='PENDING') continue;
+            $ready=true;
+            foreach ($i['student_ack_keys'] as $dep) if (($facts['messages'][$dep]??null)!=='ACCEPTED') $ready=false;
+            if (!$ready) continue;
+            $this->deliveryScope($db,$m,$i['key'],$i['recipient_hash'],$i['envelope_hash'],$assertEdition);
+            return ['seal'=>$seal,'facts'=>$facts,'intent'=>$i];
+        }
+        return null;
+    }
+
     /** Private delivery port. The owner provides the *re-resolved* actual
      * envelope digest and mailbox hash, never browser fields. The native
      * delivery service owns locking, attempt allocation and uncertain-state
