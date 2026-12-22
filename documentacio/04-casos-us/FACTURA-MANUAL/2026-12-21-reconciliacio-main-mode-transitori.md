@@ -287,3 +287,20 @@ amunt, exclusivament per al CURS individual acreditat:
 - Un rebut parcial o sense assignació segueix en revisió, no es presenta
   el romanent com a disponible ni es registra de nou; cal el propietari
   d'assignació fiscal d'un CHARGE històric sense crear-ne un de nou.
+
+### TPV: recuperació de la notificació signada i la cua original (2026-12-22)
+
+- El workspace consulta l'ordre exacta, l'intent congelat, els membres IDPAG,
+  la notificació validada i el journal de custòdia de la signatura. No
+  considera un DS_ORDER escrit a mà una prova de cobrament. Els intents
+  revocats, contradictoris, parcials de receptor o sense evidència es
+  mantenen en revisió. No es fabrica una notificació ni un CHARGE.
+- Es projecten QUEUED, PROCESSING, RETRY, PROCESSED, INCIDENT i l'absència
+  de la tasca original. Només aquesta última és elegible per a la restitució
+  de la tasca canònica, sota lock DS_ORDER, FLOW, verificació de titularitat
+  del circuit i relectura de l'evidència. El repositori de cua, la seva
+  unicitat i l'auditoria comparteixen la transacció. La cua no es reinicia
+  si ja existeix; el worker canònic continua sent l'únic executor.
+- La restitució té una porta de font OFF i flags SIF/INTRA a zero. Cap
+  enviament a la cua, emissió de factura, cobrament o desplegament real.
+  Cal QA MySQL amb les notificacions signades, ACK i concurrència.

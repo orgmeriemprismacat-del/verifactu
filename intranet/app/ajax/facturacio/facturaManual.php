@@ -42,7 +42,7 @@ try {
     $action=$input['action']??null;
     require_once $root.'/app/ManualWorkspaceRectificationSession.php';
     $rectActor=(string)$identity['actor_id'];
-    if(in_array($action,['ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE'],true)
+    if(in_array($action,['ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE','TPV_WORKSPACE_ENQUEUE'],true)
         &&ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor)!==null)
         throw new RuntimeException('Recupera primer la rectificativa enviada.',409);
     if(in_array($action,['RECTIFICATION_WORKSPACE_OPEN','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_APPROVE',
@@ -321,7 +321,7 @@ try {
         $response=['ok'=>true,'status'=>'RECTIFICATION_ORIGINALS_READ_ONLY']
             +ManualInvoiceRectificationSearch::project($result);
         ManualWorkspaceRectificationSession::search($_SESSION,$rectActor,$response['items']);
-    } elseif ($action==='SEARCH_ENROLLMENTS' || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW'],true)) {
+    } elseif ($action==='SEARCH_ENROLLMENTS' || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || $action==='TPV_WORKSPACE_ENQUEUE' || in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW'],true)) {
         require_once $root.'/app/ManualInvoiceEnrollmentReadModel.php';
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
         require_once $root.'/app/LegacyConnexioWeb.php';
@@ -335,6 +335,7 @@ try {
             ManualInvoiceEnrollmentReadModel::validateSearch($input['criterion'],$input['term']);
         } else {
             if(array_keys($input)!==match($action){
+                'TPV_WORKSPACE_ENQUEUE'=>['action','search_id','scope_key','collection','fingerprint'],
                 'PREVIEW_LINKED_SETTLEMENT'=>array_key_exists('payer_document',$input)?['action','search_id','scope_key','collection','payer_document']:['action','search_id','scope_key','collection'],
                 'UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW'=>['action','search_id','scope_key','collection','billing'],
                 default=>['action','search_id','scope_key']
@@ -412,6 +413,24 @@ try {
                     'product'=>$result['product'],'lines'=>$result['lines'],'total'=>$result['total'],
                     'execution_command'=>$command,'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,$noPayment?'UC004':'UC023'),
                     'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
+            } elseif($action==='TPV_WORKSPACE_ENQUEUE'){
+                require_once $root.'/app/ManualWorkspaceUc023Session.php';
+                require_once $root.'/app/ManualLinkedCollectionSession.php';
+                if(ManualWorkspaceUc023Session::pending($_SESSION,$actor)!==null
+                    ||ManualLinkedCollectionSession::pending($_SESSION,$actor)!==null
+                    ||(ManualInvoiceIssueSessionJournal::current($_SESSION,$actor)['state']??null)==='DISPATCHED')
+                    throw new RuntimeException('Recupera primer l’operació econòmica enviada.',409);
+
+                if(getenv('INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')!=='1'
+                    ||!is_array($input['collection']??null)||($input['collection']['mode']??null)!=='TPV'
+                    ||!is_string($input['fingerprint']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['fingerprint']))
+                    throw new RuntimeException('Recuperació TPV desactivada o proposta no vàlida.',503);
+                $scope=$reader->select($selection);
+                $response=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                    'action'=>'TPV_WORKSPACE_ENQUEUE','anchor'=>$scope['root_id'],'collection'=>$input['collection'],'fingerprint'=>$input['fingerprint']]);
+                if(($response['_http_status']??null)!==200||($response['status']??null)!=='TPV_WORKSPACE_STATUS')
+                    throw new RuntimeException('Resultat de cua incert. Consulta de nou el mateix DS_ORDER.',503);
+                unset($response['_http_status']);
             } elseif($action==='PREVIEW_LINKED_SETTLEMENT') {
                 require_once $root.'/app/ManualLinkedCollectionSession.php';
                 if(!is_array($input['collection']??null))throw new InvalidArgumentException('Dades de cobrament no vàlides',422);
@@ -464,8 +483,22 @@ try {
                 }
                 $command=ManualLinkedCollectionSession::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],
                     $result['execution_candidate']??null);
+                $tpv=null;
+                if(($plan['mode']??null)==='TPV'&&($plan['receipt']??null)===null){
+                    try{
+                        $tpv=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                            'action'=>'TPV_WORKSPACE_INSPECT','anchor'=>$scope['root_id'],'collection'=>$input['collection']]);
+                        if(($tpv['_http_status']??null)!==200||($tpv['status']??null)!=='TPV_WORKSPACE_STATUS')$tpv=null;
+                        else{
+                            unset($tpv['_http_status']);
+                            if(getenv('INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')!=='1'){
+                                $tpv['execution_available']=false;$tpv['fingerprint']=null;
+                            }
+                        }
+                    }catch(Throwable){$tpv=null;}
+                }
                 $response=['ok'=>true,'status'=>'LINKED_SETTLEMENT_SIMULATION','plan'=>$plan,
-                    'coverage_state'=>$result['coverage_state'],'execution_command'=>$command,
+                    'coverage_state'=>$result['coverage_state'],'execution_command'=>$command,'tpv'=>$tpv,
                     'pending_command'=>ManualLinkedCollectionSession::pending($_SESSION,$actor)];
             } else {
                 $scope=$reader->select($selection);

@@ -1394,6 +1394,28 @@
           if(p.receipt.invoice_visibility_complete===false)
             result.append(node('p','Hi ha assignacions que no s’han pogut consultar. Obre Consulta factura per revisar la família completa.','manual-note'));
         }
+        if(m==='TPV'&&data.tpv?.status==='TPV_WORKSPACE_STATUS'){
+          const t=data.tpv;
+          const states={NOT_VERIFIED:'No s’ha localitzat una notificació signada verificable.',
+            REVIEW_REQUIRED:'La notificació requereix revisió.',SIGNED_WITHOUT_JOB:'Notificació signada sense tasca de processament.',
+            QUEUED:'Cobrament a la cua Redsys.',PROCESSING:'Redsys està processant el cobrament.',
+            RETRY:'La cua Redsys té un reintent programat.',PROCESSED:'Redsys ha processat el cobrament. Consulta les factures relacionades.',
+            INCIDENT:'Incidència de Redsys: cal revisar-la al seu circuit original.'};
+          result.append(node('p',states[t.state]||'Estat TPV no verificat.','manual-note'));
+          if(t.amount)result.append(node('p','Import de la notificació: '+t.amount+' €'));
+          if(t.execution_available===true&&typeof t.fingerprint==='string'&&/^[a-f0-9]{64}$/.test(t.fingerprint)){
+            const recover=node('button','Recuperar a la cua Redsys','manual-button');recover.type='button';
+            recover.addEventListener('click',async()=>{
+              if(!current()||linkedDispatching)return;
+              linkedDispatching=true;recover.disabled=true;
+              try{
+                await callApi('TPV_WORKSPACE_ENQUEUE',{search_id:enrollmentSearchId,scope_key:scope.key,collection,fingerprint:t.fingerprint});
+                if(current())result.append(node('p','Comanda remesa a la cua original. Torna a comprovar aquest DS_ORDER.'));
+              }catch(error){if(current())result.append(node('p','Resultat incert. Consulta el mateix DS_ORDER, no registris un altre cobrament.','manual-alert'));}
+              finally{linkedDispatching=false;}
+            });result.append(recover);
+          }
+        }
         if(p.collection_amount!==null)result.append(node('p','Cobrament proposat: '+p.collection_amount+' €'));
         if(Array.isArray(p.invoice_allocations)&&p.invoice_allocations.length){
           p.invoice_allocations.forEach(a=>result.append(node('p','Assignació a factura existent: '+a.amount+' €')));

@@ -49,6 +49,17 @@ try {
     if (!is_array($payload) || array_is_list($payload)) {
         throw SifException::validation('Expected JSON command object');
     }
+    if(in_array($payload['action']??null,['TPV_WORKSPACE_INSPECT','TPV_WORKSPACE_ENQUEUE'],true)){
+        $enqueue=$payload['action']==='TPV_WORKSPACE_ENQUEUE';
+        if(array_keys($payload)!==($enqueue?['action','anchor','collection','fingerprint']:['action','anchor','collection'])
+            ||!is_int($payload['anchor'])||!is_array($payload['collection'])||($enqueue&&!is_string($payload['fingerprint'])))
+            throw SifException::validation('Invalid original TPV recovery request');
+        $service=new \Prisma\Sif\Service\ManualWorkspaceTpvRecovery();
+        $web=ConnectionFactory::makeLegacy($config);
+        JsonResponse::send($enqueue?$service->enqueue($sif,$web,$config,$actor,$payload['anchor'],$payload['collection'],$payload['fingerprint']):
+            $service->inspect($sif,$web,$config,$actor,$payload['anchor'],$payload['collection']),200);
+        return;
+    }
     if (($payload['action']??null)==='SHARED_WORKSPACE_PREVIEW'
         &&array_keys($payload)===['action','anchor','collection','payer_document']
         &&is_int($payload['anchor'])&&is_array($payload['collection'])&&is_string($payload['payer_document'])) {
