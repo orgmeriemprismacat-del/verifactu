@@ -202,6 +202,18 @@ final class GroupedPaymentInvitationPolicy
         });
     }
 
+    /** Read-only use of a previously issued current invitation under the
+     * caller's grouped OTP lock. No journal mutation or TTL extension. */
+    public static function currentNoticeUrl(PDO $sif,PDO $web,string $source,int $idpag,?array $event): string
+    {
+        if ($event===null || self::version($event)!==self::version(self::current($sif,$source,$idpag)))
+            throw new RuntimeException('GROUPED_INVITATION_REISSUE_REQUIRED',409);
+        $view=self::describe($sif,$web,$source,$idpag,$event);
+        if ($view['status']!=='ROTATED' || !is_string($view['url']) || $view['url']==='')
+            throw new RuntimeException('GROUPED_INVITATION_UNAVAILABLE',409);
+        return $view['url'];
+    }
+
     private static function describe(PDO $sif,PDO $web,string $source,int $idpag,?array $event): array
     {
         $version = self::version($event);

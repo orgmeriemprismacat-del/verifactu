@@ -168,11 +168,23 @@ final class SharedReceiptLegacyProjectionService
         return $targets;
     }
 
-    private function syncResolved(
-        \PDO $sifDb, \PDO $legacyDb, string $uuidOperation, string $uuidPayment,
-        string $type, int $idpag, string $movementDate, array $targets,
-        ?array $selectedIds, \Closure $checkpoint
-    ): array {
+    /** Reuse the projection's exact family/lot verification for a read-only
+     * consumer. Caller holds the enrollment FLOW and WEB scope locks. */
+    public function readDebtFamily(\PDO $sifDb,string $uuidOperation,string $uuidPayment,string $type,int $idpag): array
+    {
+        if (!$sifDb->inTransaction() || !in_array($type,['GRUP','PACK'],true) || $idpag<=0)
+            throw SifException::conflict('Shared read requires locked scope');
+        $q=$sifDb->prepare('SELECT SOURCE_TYPE,SOURCE_ID,NET_AMOUNT FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE');
+        $q->execute([$uuidOperation]);
+        $operation=$q->fetch(\PDO::FETCH_ASSOC);
+        if (!$operation || ($type==='GRUP' ? ($operation['SOURCE_TYPE']!=='GRUP_INVOICE' || $operation['SOURCE_ID']!=='IDPAG:'.$idpag)
+            : ($operation['SOURCE_TYPE']!=='PACK_PAYMENT'||!str_starts_with($operation['SOURCE_ID'],'IDPAG:'.$idpag.'|PACK:'))))
+            throw SifException::conflict('Shared debtor operation mismatch');
+        return $this->verifiedTargets($sifDb,$uuidOperation,$uuidPayment,$type,$this->loadTargets($sifDb,$uuidOperation,$operation));
+    }
+
+    private function verifiedTargets(\PDO $sifDb,string $uuidOperation,string $uuidPayment,string $type,array $targets): array
+    {
         // Reconcile ALL invoice allocations for this commercial obligation
         // against ALL original owner-verified enrollment fund lots. Merely
         // summing the lots is unsafe: a confirmed CHARGE may have no lots, or
@@ -270,6 +282,15 @@ final class SharedReceiptLegacyProjectionService
             throw SifException::conflict('Shared legacy projection has unsupported historical adjustments');
         }
 
+        return $targets;
+    }
+
+    private function syncResolved(
+        \PDO $sifDb, \PDO $legacyDb, string $uuidOperation, string $uuidPayment,
+        string $type, int $idpag, string $movementDate, array $targets,
+        ?array $selectedIds, \Closure $checkpoint
+    ): array {
+        $targets=$this->verifiedTargets($sifDb,$uuidOperation,$uuidPayment,$type,$targets);
         // Reconcile the entire immutable fiscal family before narrowing the WEB
         // projection to the precisely authorized UC-088 recipient scope.
         if ($selectedIds !== null) {

@@ -6,6 +6,12 @@ use Prisma\Sif\Exception\SifException;
 
 final class ClaimPaymentLegacySyncService
 {
+    public function assertCommercialContractMatches(\PDO $sifDb,string $uuidFactura,string $contract,string $outstanding): void
+    {
+        if ($this->cents($contract,'WEB contract') !== $this->invoiceNetCents($sifDb,$uuidFactura)+$this->cents($outstanding,'outstanding'))
+            throw SifException::conflict('WEB contract and SIF ledger differ');
+    }
+
     public function assertBaselineSynchronized(
         \PDO $sifDb,
         \PDO $legacyDb,

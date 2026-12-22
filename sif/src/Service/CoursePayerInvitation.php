@@ -15,10 +15,10 @@ final class CoursePayerInvitation
             && class_exists(CoursePaymentContinuationLink::class);
     }
 
-    public static function eligible(array $row,array $job,array $profile): bool
+    public static function eligible(array $row,array $job,array $profile, bool $defaulter = false): bool
     {
         if ((($profile['rotate']??null)!==false && (!class_exists(CoursePayerEvents::class)||!CoursePayerEvents::canRotate())) || ($profile['send']??null)!==true
-            || !CoursePayerV2::currentBalance($row,$job)) return false;
+            || !($defaulter ? self::defaulterBalance($row,$job) : CoursePayerV2::currentBalance($row,$job))) return false;
         $type=(string)($row['TIPUS_DESC']??'');
         $state=(string)($row['VALID_DESC']??'');
         // USOC and its rejected-discount handoff have their own route.
@@ -26,8 +26,21 @@ final class CoursePayerInvitation
             && (!in_array($type,['5','6','7','8'],true)||$state==='1');
     }
 
+    /** Do not relax payer-change eligibility: only a DEFAULTER notice can
+     * request this read-only invitation for an outstanding M enrollment. */
+    private static function defaulterBalance(array $row,array $job): bool
+    {
+        if ((string)($row['active']??'')!=='M' || ($row['TIPUS_INSC']??null)!=='I'
+            || (int)($row['ID']??0)!==(int)($job['enrollment_id']??0)
+            || (int)($row['IDPAG']??0)!==(int)($job['idpag']??0)) return false;
+        try {
+            [,,$pending]=DebtClaimDefaulterSource::money($row);
+            return \Prisma\Sif\Domain\StrictMoneyCents::parse($pending)===(int)($job['pending_cents']??0);
+        } catch (\Throwable) { return false; }
+    }
+
     /** Caller holds the OTP, CURS and WEB locks and has checked the actual recipient. */
-    public static function issue(PDO $db,PDO $web,array $job,array $profile,array $providers): ?string
+    public static function issue(PDO $db,PDO $web,array $job,array $profile,array $providers, bool $defaulter = false): ?string
     {
         if (!self::enabled()||$db===$web||$db->inTransaction()||!$web->inTransaction()) return null;
         $id=(int)$job['enrollment_id'];
@@ -35,7 +48,7 @@ final class CoursePayerInvitation
         $q=$web->prepare('SELECT i.*,i.`INSC CURS` AS active FROM inscripcions i WHERE IDPAG=? LIMIT 2 FOR UPDATE');
         if (!$q||!$q->execute([$order])) return null;
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
-        if (count($rows)!==1||!self::eligible($rows[0],$job,$profile)) return null;
+        if (count($rows)!==1||!self::eligible($rows[0],$job,$profile,$defaulter)) return null;
         $row=$rows[0];
         $q=$web->prepare('SELECT VALIDAT FROM recent_titulat WHERE ID_INSC=? LIMIT 2 FOR UPDATE');
         if (!$q||!$q->execute([$id])) return null;
