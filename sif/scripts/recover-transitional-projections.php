@@ -38,21 +38,10 @@ function projectionDevDatabase(PDO $db,string $expected):void {
         throw new LogicException('Unexpected physical recovery database or session');
     }
 }
-$private=null;
-if ($apply) {
-    $path=dirname(__DIR__).'/private/transitional-projection-recovery.php';
-    if (!$ack || getenv('SIF_TRANSITIONAL_PROJECTION_RECOVERY_DEV')!=='1'
-        || getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1'
-        || !is_file($path) || is_link($path)) {
-        fwrite(STDERR,"Recovery disabled: private authority and DEV gates required\n");exit(2);
-    }
-    $private=require $path;
-    if (!is_array($private) || !is_array($private['web_db']??null)
-        || !($private['all_channel_fence']??null) instanceof Closure
-        || (isset($private['refund_config']) && (!is_array($private['refund_config'])
-            || ($private['refund_config']['transitional_only']??null)!==true))) {
-        fwrite(STDERR,"Invalid private recovery authority\n");exit(2);
-    }
+if ($apply && (!$ack || getenv('SIF_TRANSITIONAL_PROJECTION_RECOVERY_DEV')!=='1'
+    || getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1'
+    || getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')) {
+    fwrite(STDERR,"Recovery disabled: shared owner and DEV gates required\n");exit(2);
 }
 try {
     $read=ConnectionFactory::make($config);
@@ -68,7 +57,7 @@ foreach ($page['operations'] as $operation) {
     try {
         // Scope connections to one attempt so retries never reuse an
         // uncertain COMMIT, ACK or advisory-lock session.
-        $attempt = static function (string $operation) use ($config, $private, $apply): array {
+        $attempt = static function (string $operation) use ($config, $apply): array {
             $sif = ConnectionFactory::make($config);
             projectionDevDatabase($sif, 'sif_dev');
             $projector = new TransitionalEnrollmentPaymentProjection();
@@ -82,13 +71,7 @@ foreach ($page['operations'] as $operation) {
             if (!$apply) {
                 return ['operation'=>$operation,'status'=>'PENDING','kind'=>$state['plan']['kind']];
             }
-            $web = ConnectionFactory::make(['db'=>$private['web_db']]);
-            projectionDevDatabase($web, 'web_dev');
-            return $projector->recover($sif, $web, $operation, [
-                'request_id'=>(new UuidGenerator())->generate(),
-                'source_environment'=>'DEVELOPMENT','source_channel'=>'SIF','actor_type'=>'SYSTEM',
-                'actor_id'=>'TRANSITIONAL_PROJECTION_RECOVERY','reason_code'=>'FUND1986_WEB_ACK',
-            ], $private['all_channel_fence'], $private['refund_config'] ?? null);
+            return ReservedTransferProjection::recoverWithSharedOwner($config,$operation);
         };
         $result = $apply ? ReservedTransferProjection::retry($operation, $attempt) : $attempt($operation);
         if ($result === null) {

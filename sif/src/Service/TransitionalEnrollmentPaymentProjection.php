@@ -395,7 +395,7 @@ final class TransitionalEnrollmentPaymentProjection
     private function effects(PDO $db,string $kind,array $moves,?array $refund,?array $recoveryPlan=null):array
     {
         if ($moves===[]||count($moves)>256) throw new \DomainException('REVIEW: invalid movement set');
-        $out=[];$reservedKeys=[];
+        $out=[];$reservedKeys=[];$identities=[];
         foreach ($moves as $uuid) {
             if (!self::uuid($uuid)) throw new \DomainException('REVIEW: invalid movement UUID');
             $rows=self::rows($db,"SELECT m.* FROM enrollment_fund_movement m WHERE m.UUID_MOVEMENT=?
@@ -410,11 +410,13 @@ final class TransitionalEnrollmentPaymentProjection
                 ||($kind==='REFUND'&&($m['UUID_PAYMENT']!==($refund['uuid_payment']??null)||$m['ID_INSC_DESTI']!==null)))
                 throw new \DomainException('REVIEW: incompatible projection movement');
             $key=(string)($m['IDEMPOTENCY_KEY']??'');
+            $identities[]=['key'=>$key,'correlation'=>(string)($m['CORRELATION_ID']??'')];
             if ($kind==='TRANSFER'&&str_starts_with(strtoupper($key),'FAC044|TRANSFER|')) {
-                $reservedKeys[]=explode('|CHILD|',$key,2)[0];
+                $reservedKeys[]=$key;
             }
             $out[]=['movement_uuid'=>$uuid,'origin'=>$o,'destination'=>$kind==='TRANSFER'?(int)$m['ID_INSC_DESTI']:null,'cents'=>$n];
         }
+        if ($kind==='TRANSFER') $this->assertCompleteBatchMembership($db,$identities);
         if ($recoveryPlan!==null&&$reservedKeys!==[]) {
             $reservedKeys=array_values(array_unique($reservedKeys));
             if (count($reservedKeys)!==1) throw new \DomainException('REVIEW: ambiguous reserved transfer owner');
@@ -428,6 +430,46 @@ final class TransitionalEnrollmentPaymentProjection
      * The proof must already have been obtained from the settled UC028
      * workflow; this check does not authorize or certify an external refund.
      */
+    /** PREPARE and replay must include the complete locked batch, not a subset. */
+    private function assertCompleteBatchMembership(PDO $db,array $identities):void
+    {
+        self::assertBatchAnchors($identities);
+        foreach ($identities as $row) {
+            $key=$row['key'];
+            if (!str_starts_with($row['correlation'],'UC006|BATCH|')
+                || str_starts_with(strtoupper($key),'FUND|1986|BATCH|')) continue;
+            $prefix='FUND|1986|BATCH|'.hash('sha256',strtolower($key)).'|';
+            $actual=array_column(self::rows($db,"SELECT IDEMPOTENCY_KEY FROM enrollment_fund_movement
+                WHERE IDEMPOTENCY_KEY LIKE ? ORDER BY IDEMPOTENCY_KEY LIMIT 101 FOR UPDATE",[$prefix.'%']),'IDEMPOTENCY_KEY');
+            $expected=[];
+            foreach ($identities as $candidate)
+                if (str_starts_with($candidate['key'],$prefix)) $expected[]=$candidate['key'];
+            sort($actual,SORT_STRING);sort($expected,SORT_STRING);
+            if (count($actual)>99||$actual!==$expected)
+                throw new \DomainException('REVIEW: incomplete or changed projection batch');
+        }
+    }
+
+    /** Each hashed batch child must have its original anchor in the same intent. */
+    public static function assertBatchAnchors(array $identities):void
+    {
+        $anchors=[];$children=[];
+        foreach ($identities as $row) {
+            $key=$row['key'];$correlation=$row['correlation'];
+            if (str_starts_with(strtoupper($key),'FUND|1986|BATCH|')) {
+                if (!preg_match('/^FUND\|1986\|BATCH\|([a-f0-9]{64})\|[1-9][0-9]?$/D',$key,$match))
+                    throw new \DomainException('REVIEW: invalid batch child identity');
+                $children[]=[$match[1],$correlation];
+            } elseif (str_starts_with($correlation,'UC006|BATCH|')) {
+                $anchors[hash('sha256',strtolower($key))]=$correlation;
+            }
+        }
+        foreach ($children as [$parent,$correlation]) {
+            if (($anchors[$parent]??null)!==$correlation)
+                throw new \DomainException('REVIEW: projection missing original batch anchor');
+        }
+    }
+
     public static function assertRefundEffectScope(array $proof,array $effects):void
     {
         if (!is_string($proof['case_id']??null)||preg_match('/^[a-f0-9]{64}$/D',$proof['case_id'])!==1
@@ -534,12 +576,12 @@ final class TransitionalEnrollmentPaymentProjection
     }
 
     /**
-     * WEB recovery writer. Requires a server-owned all-channel
+     * Candidate WEB writer, NOT wired. Requires a server-owned all-channel
      * fence and revalidation of fiscal and monetary provenance. Until every
      * writer honors pending intents, the callback must not return true.
      */
     public function recover(PDO $sif,PDO $web,string $operation,array $audit,callable $allChannelFence,
-        ?array $refundConfig=null):array
+        ?array $refundConfig=null,?callable $assertFenceHeld=null):array
     {
         if ($sif===$web||$sif->inTransaction()||$web->inTransaction()
             ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -569,6 +611,12 @@ final class TransitionalEnrollmentPaymentProjection
                 $phase='ACK_CONFIRMED';
                 return ['status'=>'ACKNOWLEDGED','operation'=>$operation,'reused'=>true];
             }
+            // The common production-shaped DEV gate requires an explicit,
+            // non-acquiring held checkpoint. Old draft owners cannot silently
+            // substitute a one-shot approval for continuous exclusion.
+            if (SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()
+                && $assertFenceHeld===null)
+                throw new \DomainException('REVIEW: continuous projection owner required');
             $engines=self::rows($web,"SELECT ENGINE FROM information_schema.TABLES
                 WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'",[]);
             if (count($engines)!==1||strtoupper((string)$engines[0]['ENGINE'])!=='INNODB'||!$web->beginTransaction())
@@ -621,6 +669,7 @@ final class TransitionalEnrollmentPaymentProjection
             }
             $action=self::recoveryDisposition($p,$currentCents);
             self::assertRecoverySessions($sif,$web,$sessions,$locks);
+            self::assertContinuousFence($sif,$web,$p,$assertFenceHeld,$sessions,$locks,true,true);
             foreach ($p['rows'] as $row) {
                 $id=$row['enrollment_id'];
                 if ($action==='APPLY') {
@@ -629,11 +678,6 @@ final class TransitionalEnrollmentPaymentProjection
                         ||$q->rowCount()!==1) throw new \DomainException('REVIEW: WEB CAS failed');
                 }
             }
-            // Both the fresh application and a recovered WEB commit require
-            // the same continuous authority until the last locked readback.
-            if ($allChannelFence($sif,$web,$p)!==true || !$sif->inTransaction() || !$web->inTransaction()
-                || $this->load($sif,$operation)!==$state)
-                throw new \DomainException('REVIEW: projection fence or journal changed before WEB commit');
             // Validate the entire target after every CAS, not one row at a
             // time: a later write can invalidate an earlier postcondition.
             foreach ($p['rows'] as $row) {
@@ -649,10 +693,12 @@ final class TransitionalEnrollmentPaymentProjection
             self::assertRecoverySessions($sif,$web,$sessions,$locks);
             self::transaction($sif);
             self::transaction($web);
+            self::assertContinuousFence($sif,$web,$p,$assertFenceHeld,$sessions,$locks,true,true);
             $phase='WEB_COMMIT_UNCERTAIN';
             if (!$web->commit()) throw new \RuntimeException('WEB commit uncertain; recover same intent');
             $phase='WEB_COMMITTED';
             self::assertRecoverySessions($sif,$web,$sessions,$locks);
+            self::assertContinuousFence($sif,$web,$p,$assertFenceHeld,$sessions,$locks,true,false);
             $ackEvents=[];
             foreach ($p['rows'] as $row) {
                 $id=$row['enrollment_id'];
@@ -666,9 +712,11 @@ final class TransitionalEnrollmentPaymentProjection
                 throw new \DomainException('REVIEW: persisted projection ACK differs');
             self::assertRecoverySessions($sif,$web,$sessions,$locks);
             self::transaction($sif);
+            self::assertContinuousFence($sif,$web,$p,$assertFenceHeld,$sessions,$locks,true,false);
             $phase='ACK_COMMIT_UNCERTAIN';
             if (!$sif->commit()) throw new \RuntimeException('SIF ACK uncertain; recover same intent');
             $phase='ACK_CONFIRMED';
+            self::assertContinuousFence($sif,$web,$p,$assertFenceHeld,$sessions,$locks,false,false);
             return ['status'=>'ACKNOWLEDGED','operation'=>$operation,'reused'=>$action==='ALREADY_APPLIED'];
         } catch (\Throwable $e) {
             $primary=self::recoveryFailure($phase,$e);
@@ -676,6 +724,20 @@ final class TransitionalEnrollmentPaymentProjection
         } finally {
             self::finishRecovery($sif,$web,$locks,$primary,$uncertainLock);
         }
+    }
+
+    /** The held callback is a read/check only. It must not acquire, release,
+     * commit or replace either session. Check before/after each durable edge. */
+    private static function assertContinuousFence(PDO $sif,PDO $web,array $plan,?callable $held,
+        array $sessions,array $locks,bool $sifTransaction,bool $webTransaction):void
+    {
+        if ($held===null) return; // compatibility only with the common gate OFF
+        self::assertRecoverySessions($sif,$web,$sessions,$locks);
+        if ($sif->inTransaction()!==$sifTransaction || $web->inTransaction()!==$webTransaction
+            || $held($sif,$web,$plan)!==true
+            || $sif->inTransaction()!==$sifTransaction || $web->inTransaction()!==$webTransaction)
+            throw new \DomainException('REVIEW: continuous projection lease lost');
+        self::assertRecoverySessions($sif,$web,$sessions,$locks);
     }
 
     /** Server-owned configuration only. No constructor/factory callback
@@ -910,4 +972,3 @@ final class TransitionalEnrollmentPaymentProjection
     }
     private static function money(int $v):string {return intdiv($v,100).'.'.str_pad((string)($v%100),2,'0',STR_PAD_LEFT);}
 }
-

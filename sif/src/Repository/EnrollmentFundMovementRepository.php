@@ -1035,6 +1035,11 @@ final class EnrollmentFundMovementRepository
             throw SifException::conflict('Multi-invoice transfer writer not authorized');
         }
 
+        if ($exactParts === null && self::requiresManagedTransfer(
+            $normalized['idempotency_key'], $normalized['correlation_id'])) {
+            throw SifException::conflict('Managed transfer requires exact internal lot plan');
+        }
+
         $existing = $this->findByIdempotencyKey(
             $db,
             $normalized['idempotency_key'],
@@ -1200,10 +1205,11 @@ final class EnrollmentFundMovementRepository
             );
         }
 
-        // Reversing a reserved transfer would require an atomic inverse
-        // FAC044 decision and projection; the legacy reversal cannot do that.
-        if (str_starts_with(strtoupper((string)$original['IDEMPOTENCY_KEY']),'FAC044|TRANSFER|')) {
-            throw SifException::conflict('Reserved transfer reversal requires FAC044 reconciliation');
+        // A managed anchor OR any of its children is one atomic command.
+        // Legacy reversal cannot invert its manifest, reservation and PREPARE.
+        if (self::requiresManagedTransfer((string)$original['IDEMPOTENCY_KEY'],
+            (string)$original['CORRELATION_ID'])) {
+            throw SifException::conflict('Managed transfer reversal requires original owner reconciliation');
         }
 
         $normalized['amount'] = $this->money($original['IMPORT']);
@@ -2293,6 +2299,16 @@ final class EnrollmentFundMovementRepository
             'movement_type' => 'REVERSAL',
             'idempotency_reused' => $reused,
         ];
+    }
+
+    /** Identifies managed commands even when a child has no FAC044 anchor prefix. */
+    public static function requiresManagedTransfer(string $key, string $correlation): bool
+    {
+        $key = strtoupper($key);
+        return str_starts_with($key, 'FAC044|TRANSFER|')
+            || str_starts_with($key, 'FUND|1986|BATCH|')
+            || str_starts_with($key, 'UC006|MULTISCOPE|')
+            || str_starts_with(strtoupper($correlation), 'UC006|BATCH|');
     }
 
     private function assertInternalTransferMatches(

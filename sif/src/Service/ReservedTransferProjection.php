@@ -20,23 +20,8 @@ final class ReservedTransferProjection
             || getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1'
             || getenv('SIF_TRANSITIONAL_PROJECTION_RECOVERY_DEV')!=='1') return $committed;
         try {
-            $file=dirname(__DIR__,2).'/private/transitional-projection-recovery.php';
-            if (!is_file($file)||is_link($file)) return $committed;
-            $runtime=(static fn(string $path)=>require $path)($file);
-            if (!is_array($runtime['web_db']??null)||!($runtime['all_channel_fence']??null) instanceof \Closure)
-                return $committed;
-            $ack=self::retry($operation,static function(string $op) use ($base,$runtime):array {
-                $sif=ConnectionFactory::make($base);
-                $web=ConnectionFactory::make(['db'=>$runtime['web_db']]);
-                self::check($sif,'sif_dev');self::check($web,'web_dev');
-                $projector=new TransitionalEnrollmentPaymentProjection();
-                $state=$projector->load($sif,$op,false);
-                if (($state['plan']['kind']??null)!=='TRANSFER') throw new \DomainException();
-                return $projector->recover($sif,$web,$op,[
-                    'request_id'=>(new UuidGenerator())->generate(),'source_environment'=>'DEVELOPMENT',
-                    'source_channel'=>'SIF','actor_type'=>'SYSTEM','actor_id'=>'TRANSITIONAL_PROJECTION_RECOVERY',
-                    'reason_code'=>'FUND1986_WEB_ACK',
-                ],$runtime['all_channel_fence']);
+            $ack=self::retry($operation,static function(string $op) use ($base):array {
+                return self::recoverWithSharedOwner($base,$op);
             });
             if ($ack) $committed['status']='ACKNOWLEDGED';
         } catch (\Throwable) {
@@ -44,6 +29,62 @@ final class ReservedTransferProjection
             error_log('FAC044 projection pending after commit');
         }
         return $committed;
+    }
+
+    /** Same fixed private deployment owner as FAC044, never a second fence.
+     * Only the reserved transfer journal can authorize this recovery entry. */
+    public static function recoverWithSharedOwner(array $base,string $operation):array
+    {
+        if (($base['env']??null)!=='development'||getenv('SIF_ENV')!=='development'
+            ||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1'
+            ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1'
+            ||getenv('SIF_TRANSITIONAL_PROJECTION_RECOVERY_DEV')!=='1')
+            throw new \LogicException('Shared recovery disabled');
+        $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/config');
+        $path=$directory.'/fac044-projection-owner.php';
+        if (!is_file($path)||is_link($path)||(fileperms($path)&0022)!==0
+            ||is_writable($directory)||is_writable($path))
+            throw new \LogicException('Shared recovery owner unavailable');
+        $owner=(static fn(string $file)=>require $file)($path);
+        if (is_array($owner)) $owner=SharedTransitionalProjectionFence::fromPrivateConfiguration($base,$owner);
+        if (!$owner instanceof PendingRefundRuntimeFence) throw new \LogicException('Shared owner contract required');
+        $sif=ConnectionFactory::make($base);$web=$owner->openWeb(true);
+        self::check($sif,'sif_dev');self::check($web,'web_dev');
+        $projector=new TransitionalEnrollmentPaymentProjection();
+        $state=$projector->load($sif,$operation,false);
+        if (($state['plan']['kind']??null)!=='TRANSFER') throw new \DomainException('Use original refund owner');
+        $anchor=$sif->prepare("SELECT IDEMPOTENCY_KEY FROM enrollment_fund_movement WHERE UUID_MOVEMENT=?");
+        $reserved=0;
+        foreach ($state['plan']['movements'] as $move) {
+            if (!$anchor->execute([$move])) throw new \RuntimeException('Recovery identity unavailable');
+            if (str_starts_with((string)$anchor->fetchColumn(),'FAC044|TRANSFER|')) ++$reserved;
+            $anchor->closeCursor();
+        }
+        if ($reserved!==1) throw new \DomainException('Use original projection owner');
+        $attempted=false;$failure=null;
+        try {
+            return $projector->recover($sif,$web,$operation,[
+                'request_id'=>(new UuidGenerator())->generate(),'source_environment'=>'DEVELOPMENT',
+                'source_channel'=>'SIF','actor_type'=>'SYSTEM','actor_id'=>'TRANSITIONAL_PROJECTION_RECOVERY',
+                'reason_code'=>'FUND1986_WEB_ACK',
+            ],static function(PDO $s, PDO $w,array $plan) use ($owner,&$attempted):bool {
+                if ($attempted) throw new \LogicException('Shared recovery lease already attempted');
+                $attempted=true;
+                return $owner->acquire($s,$w,$plan)===true && $owner->held($s,$w,$plan)===true;
+            },null,static fn(PDO $s,PDO $w,array $plan):bool=>$owner->held($s,$w,$plan)===true);
+        } catch (\Throwable $e) { $failure=$e;throw $e; }
+        finally {
+            $clean=true;
+            foreach ([$sif,$web] as $db) {
+                try { if ($db->inTransaction()&&!$db->rollBack()) $clean=false; }
+                catch (\Throwable) { $clean=false; }
+            }
+            if ($attempted&&$clean) {
+                try { $clean=$owner->release($sif,$web)===true; }
+                catch (\Throwable) { $clean=false; }
+            }
+            if (!$clean) throw new \RuntimeException('Projection outcome requires reconciliation; recover same durable intent',0,$failure);
+        }
     }
 
     private static function check(PDO $db,string $expected):void
