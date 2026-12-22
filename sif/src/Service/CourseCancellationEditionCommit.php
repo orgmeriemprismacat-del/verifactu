@@ -139,7 +139,27 @@ final class CourseCancellationEditionCommit
         } catch (\Throwable $e) {if($web->inTransaction())$web->rollBack();throw $e;}
         if ($fence()!==true || self::snapshot($m,$read($web,$m))!==$staged)
             throw new \DomainException('CUR010 WEB postcommit differs');
-        $this->append($sif,$m,self::ACK,$binding+['prepare_uuid'=>$attempt['uuid'],'web_snapshot'=>$staged],$fence);
+        $proof=$binding+['prepare_uuid'=>$attempt['uuid'],'web_snapshot'=>$staged];
+        try {
+            $this->append($sif,$m,self::ACK,$proof,$fence);
+        } catch (\Throwable $failure) {
+            // Only this invocation observed a successful WEB COMMIT. While
+            // the original lease/session still holds both locks, resolve a
+            // lost SIF ACK response, or append the missing ACK once. Never
+            // repeat the WEB writer and never infer a commit in a new run.
+            if ($sif->inTransaction() || $web->inTransaction() || $fence()!==true
+                || !self::ownsRootLocks($sif,$m)
+                || self::snapshot($m,$read($web,$m))!==$staged) throw $failure;
+            $actual=$this->facts($sif,$m);
+            $persisted=$this->event($sif,$m,self::PREPARE);
+            if ($persisted!==$attempt) throw $failure;
+            if ($actual['edition_commit']==='COMMITTED') {
+                if ($actual['web_snapshot']!==$staged) throw $failure;
+                return $actual;
+            }
+            if ($actual['edition_commit']!=='UNKNOWN') throw $failure;
+            $this->append($sif,$m,self::ACK,$proof,$fence);
+        }
         return $this->facts($sif,$m);
     }
 }

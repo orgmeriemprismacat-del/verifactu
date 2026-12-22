@@ -45,7 +45,7 @@ ck(Outbox::accepted($ack));$qa=$ack;$qa['recent_attempts'][0]['channel']='QA';ck
 $unknown=$ack;$unknown['recent_attempts'][0]['status']='SENDING';ck(!Outbox::accepted($unknown));
 ck(!Outbox::accepted(['status'=>'PENDING']));
 class NoticeDb extends PDO {
-    public bool $tx=false,$ownsLocks=true;public array $events=[],$out=[],$attempt=[],$cases=[];private array $backup=[];
+    public bool $tx=false,$ownsLocks=true;public ?string $ackFailure=null;public array $events=[],$out=[],$attempt=[],$cases=[];private array $backup=[];
     public function __construct(array $m) {$this->events[]=['UUID_EDITION_EVENT'=>$m['event_uuid'],'PRODUCT_TYPE'=>'CURS','PRODUCT_CODE'=>$m['course_code'],
         'PRODUCT_EDITION'=>$m['edition_id'],'ACTION'=>'CUR010_CANCEL_PREPARE','RESULT'=>'PREPARED','STATUS_BEFORE'=>$m['previous_state'],
         'STATUS_AFTER'=>$m['previous_state'],'ACTOR_ID'=>$m['actor'],'CORRELATION_ID'=>$m['operation_id'],'SNAPSHOT_BEFORE_HASH'=>str_repeat('c',64),
@@ -53,7 +53,16 @@ class NoticeDb extends PDO {
     public function getAttribute(int $a):mixed{return PDO::ERRMODE_EXCEPTION;}
     public function inTransaction():bool{return $this->tx;}
     public function beginTransaction():bool{$this->backup=[$this->events,$this->out,$this->attempt];$this->tx=true;return true;}
-    public function commit():bool{$this->tx=false;return true;}
+    public function commit():bool{
+        if ($this->ackFailure!==null && (end($this->events)['ACTION']??null)==='CUR010_EDITION_COMMIT_ACK') {
+            $mode=$this->ackFailure;$this->ackFailure=null;
+            if ($mode==='rollback') {$this->rollBack();return false;}
+            if ($mode==='lost_lock') {$this->rollBack();$this->ownsLocks=false;return false;}
+            if ($mode==='lost_response') {$this->tx=false;return false;}
+            throw new RuntimeException('unexpected simulated ACK failure');
+        }
+        $this->tx=false;return true;
+    }
     public function rollBack():bool{[$this->events,$this->out,$this->attempt]=$this->backup;$this->tx=false;return true;}
     public function prepare(string $q,array $options=[]):PDOStatement|false{return new NoticeStmt($this,$q);}
     public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false {$s=$this->prepare($query);$s->execute();return $s;}
@@ -239,6 +248,18 @@ ck($ed->run($unknownDb,$unknownWeb,$m,$yes,$stage,$read)['edition_commit']==='UN
 $missingDb=new NoticeDb($m2);
 rejected(fn()=>$ed->run($missingDb,new EditionWeb(),$m2,$yes,$stage,$read));
 ck(count($missingDb->events)===1 && $stages===2);
+// A known successful WEB commit can reconcile a lost SIF ACK in
+// the SAME invocation. The original academic writer is not executed again.
+foreach (['rollback','lost_response'] as $mode) {
+    $dbAck=new NoticeDb($m);$dbAck->ackFailure=$mode;$wAck=new EditionWeb();$before=$stages;
+    $ackResult=$ed->run($dbAck,$wAck,$m,$yes,$stage,$read);
+    ck($ackResult['edition_commit']==='COMMITTED' && count($dbAck->events)===3 && $stages===$before+1);
+}
+$dbLost=new NoticeDb($m);$dbLost->ackFailure='lost_lock';$wLost=new EditionWeb();$before=$stages;
+try {$ed->run($dbLost,$wLost,$m,$yes,$stage,$read);ck(false);} catch (RuntimeException) {ck(true);}
+ck($ed->facts($dbLost,$m)['edition_commit']==='UNKNOWN' && count($dbLost->events)===2 && $stages===$before+1);
+$dbLost->ownsLocks=true;
+ck($ed->run($dbLost,$wLost,$m,$yes,$stage,$read)['edition_commit']==='UNKNOWN' && $stages===$before+1);
 $edDb->events[2]['SNAPSHOT_AFTER_HASH']=str_repeat('f',64);
 rejected(fn()=>$ed->facts($edDb,$m));
 echo "PASS CUR010 edition COMMIT and uncertainty ($checks total checks; fake PDO, no WEB writes)\n";

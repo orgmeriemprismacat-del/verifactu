@@ -34,7 +34,11 @@ final class CourseCancellationPayFacts
             return $assertLease($sif,$web,['edition_id'=>$m['edition_id'],'request_id'=>$m['operation_id'],'actor'=>$m['actor']])===true
                 && (string)self::query($sif,'SELECT COALESCE(IS_USED_LOCK(?) = CONNECTION_ID(),0)',[Roots::editionLock($m['edition_id'])])->fetchColumn()==='1';
         };
-        if (getenv('SIF_ENV')!=='development' || $sif===$web || $sif->inTransaction() || $web->inTransaction()
+        // The finalizer also checks its prerequisites inside its own WEB
+        // transaction. In that phase, allow only native COMPLETE journal
+        // readback; never use a WEB snapshot to authorize a new PAY action.
+        $finalizationRead=$web->inTransaction();
+        if (getenv('SIF_ENV')!=='development' || $sif===$web || $sif->inTransaction()
             || $sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
             || $sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev' || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
             || !$held()) throw new DomainException('CUR010 PAY lease unavailable');
@@ -44,6 +48,7 @@ final class CourseCancellationPayFacts
             $binding=['manifest'=>$m,'child_key'=>$c['child_key'],'baixa_request'=>$requests[$id]];
             $p=IntranetCancellationCommand::readBatchProgress($web,$binding,$id,$m['actor']);$row=$p['row'];
             if (($p['job']['phase']??null)==='COMPLETE') continue; // native child receipt proves the completed PAY revocation
+            if ($finalizationRead) throw new DomainException('CUR010 incomplete child during WEB finalization');
             if (!self::supported($row)) continue; // specialist owner, never infer eligibility
             if ($row['state']==='0' && !$p['source_current']) continue;
             $idpag=(int)$row['IDPAG'];
@@ -72,7 +77,7 @@ final class CourseCancellationPayFacts
                 throw new DomainException('CUR010 PAY source changed');
             $children[$id]['pay']='VERIFIED';
         }
-        if (!$held()) throw new DomainException('CUR010 PAY lease lost');
+        if (!$held() || $web->inTransaction()!==$finalizationRead) throw new DomainException('CUR010 PAY lease or WEB transaction changed');
         return ['operation_id'=>$m['operation_id'],'event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],
             'owner_protocol_verified'=>true,'children'=>$children];
     }

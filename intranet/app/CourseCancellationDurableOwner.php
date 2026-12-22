@@ -112,6 +112,10 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
             throw new DomainException('CUR010 canonical children scope differs');
         $children=CourseCancellationChildFacts::read($this->sif,$this->web,$manifest,$children,fn()=> $this->guard(),
             function(int $id):?string {
+                // Notice method evidence is not needed to authorize the
+                // academic finalizer. Do not call a signed HTTP reader
+                // while holding WEB row locks; re-resolve after commit.
+                if ($this->finalizing) return null;
                 [$actor,$roles]=SifAuthenticatedActor::fromUser($this->operator);
                 $client=$this->client??new SifInternalApiClient();
                 try {
