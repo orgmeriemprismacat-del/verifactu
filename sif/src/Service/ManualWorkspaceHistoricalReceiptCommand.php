@@ -169,9 +169,15 @@ final class ManualWorkspaceHistoricalReceiptCommand
     {
         self::authorize($db,$config,$actor);
         $p=$this->prepare($db,$web,$anchor,$reference);
-        return ['ok'=>true,'status'=>'HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','scope'=>$p['scope'],'uuid_payment'=>$p['uuid_payment'],
+        $preview=['ok'=>true,'status'=>'HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','scope'=>$p['scope'],'uuid_payment'=>$p['uuid_payment'],
             'amount'=>$p['amount'],'allocations'=>$p['plan']['append'],'fingerprint'=>$p['fingerprint'],
             'creates_payment'=>false,'creates_invoice'=>false,'execution_available'=>self::enabled($config)];
+        if($preview['execution_available']){
+            $id=(new UuidGenerator())->generate();$preview['command_id']=$id;
+            $preview['candidate']=['action'=>'CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT','command_id'=>$id,'anchor'=>$anchor,
+                'reference'=>$reference,'fingerprint'=>$p['fingerprint']];
+        }
+        return $preview;
     }
 
     public function execute(PDO $db,PDO $web,array $config,array $actor,array $command):array
@@ -223,6 +229,16 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan']]]);
         });
         return $this->status($db,$config,$actor,$id);
+    }
+
+    public function recent(PDO $db,array $config,array $actor):array
+    {
+        self::authorize($db,$config,$actor);
+        $rows=self::rows($db,"SELECT REQUEST_ID FROM sif_audit_event WHERE RESOURCE_TYPE=?
+            AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+            AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ? ORDER BY ID DESC LIMIT 20",
+            [self::RESOURCE,$actor['actor_id']],20);
+        return array_map(fn($row)=>$this->status($db,$config,$actor,$row['REQUEST_ID']),$rows);
     }
 
     public function status(PDO $db,array $config,array $actor,string $id):array

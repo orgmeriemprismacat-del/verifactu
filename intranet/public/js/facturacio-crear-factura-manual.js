@@ -1208,6 +1208,21 @@
       });target.append(b);
     }
   }
+  function showHistoricalReceiptResult(target,data){
+    target.replaceChildren();
+    if(data?.status==='HISTORICAL_RECEIPT_COMMITTED'&&data.can_repeat===false&&data.creates_invoice===false&&data.creates_payment===false){
+      target.append(node('h5','Cobrament original conciliat'),
+        node('p','Import original: '+data.amount+' € · '+data.allocation_count+' assignacions fiscals verificades.'),
+        node('p','No s’ha emès cap factura ni registrat un cobrament nou. Consulta les factures originals de la inscripció.','manual-note'));
+    }else target.append(node('strong','Conciliació pendent de verificar'),
+      node('p','No tornis a registrar el cobrament. Recupera la comanda original.','manual-alert'));
+    if(validLinkedCommand(data?.command_id)){
+      const b=node('button','Comprovar resultat','manual-button');b.type='button';
+      b.addEventListener('click',async()=>{b.disabled=true;try{
+        showHistoricalReceiptResult(target,await callApi('HISTORICAL_RECEIPT_ASSIGNMENT_STATUS',{command_id:data.command_id}));
+      }catch(error){target.append(node('p',error.message,'manual-alert'));b.disabled=false;}});target.append(b);
+    }
+  }
   function showSharedFiscalResult(target,data){
     target.replaceChildren();
     if(data?.status==='SHARED_FISCAL_COMMITTED'&&data.can_repeat===false&&validFiscalUuid(data.uuid_factura)&&typeof data.payment_registered==='boolean'){
@@ -1308,17 +1323,20 @@
         const dl=node('dl');
         data.lines.forEach((line,i)=>appendDefinition(dl,'Línia '+(i+1)+' · '+(line.concept||(i===0?data.product?.concept:line.discount_text)),line.total+' €'));
         appendDefinition(dl,'Total factura',data.total+' €');output.append(dl);
-        let delivery='GESTIO';
+        let delivery=null,mailConfirm=null;
         if(data.mail_previews?.GESTIO&&data.mail_previews.copy==='resguard.gestio@formacio.prisma.cat'){
           const mail=node('section',null,'manual-subsection'),recipient=node('select'),sample=node('div');
           mail.append(node('h5','Correu de la factura'));
           const choices=data.mail_previews;
+          const empty=node('option','Selecciona el destinatari');empty.value='';empty.disabled=true;recipient.append(empty);
           for(const [key,label] of [['GESTIO','Gestió'],['CONTACT',mode.value==='SAVED_ENTITY'||scope.kind==='GRUP'?'Persona responsable':'Destinatari habitual']]){
             if(!choices[key])continue;
             const option=node('option',label+' · '+choices[key].to);option.value=key;recipient.append(option);
           }
           function showDraftMail(){
-            delivery=recipient.value;const message=choices[recipient.value];
+            delivery=recipient.value||null;const message=choices[recipient.value];
+            if(mailConfirm)mailConfirm.disabled=!message;
+            if(!message){sample.replaceChildren(node('p','Selecciona a qui enviem la factura per veure el correu.','manual-note'));return;}
             sample.replaceChildren(node('p','Per a: '+message.to),node('p','Còpia interna: '+choices.copy),
               node('strong','Assumpte: '+message.subject),node('pre',message.text,'manual-mail-sample'));
           }
@@ -1334,9 +1352,10 @@
           const item=node('div');output.append(item);showResult(item,{command_id:data.pending_command,status:uncertain});
         }else if(validLinkedCommand(data.execution_command)){
           const id=data.execution_command;const confirm=node('button',noPayment?'Confirmar i emetre factura pendent de cobrament':'Confirmar i emetre factura amb cobrament','manual-button');confirm.type='button';
+          mailConfirm=confirm;confirm.disabled=!delivery;
           output.append(confirm);
           confirm.addEventListener('click',async()=>{
-            if(!valid()||linkedDispatching||!confirm.isConnected)return;
+            if(!delivery||!valid()||linkedDispatching||!confirm.isConnected)return;
             linkedDispatching=true;confirm.disabled=true;
             const item=node('div');output.replaceChildren(node('p','Enviant la comanda original…'),item);
             for(const input of form.querySelectorAll('input,select,button'))input.disabled=true;
@@ -1353,7 +1372,7 @@
     const gen=++linkedHistoryGeneration;linkedRecover.disabled=true;
     linkedHistory.replaceChildren(node('p','Recuperant operacions…'));
     try{
-      const [ordinary,first,before,sharedFiscal]=await Promise.allSettled([callApi('LINKED_COLLECTION_RECENT',{}),callApi('UC023_WORKSPACE_RECENT',{}),callApi('UC004_WORKSPACE_RECENT',{}),callApi('SHARED_WORKSPACE_FISCAL_RECENT',{})]);
+      const [ordinary,first,before,sharedFiscal,historical]=await Promise.allSettled([callApi('LINKED_COLLECTION_RECENT',{}),callApi('UC023_WORKSPACE_RECENT',{}),callApi('UC004_WORKSPACE_RECENT',{}),callApi('SHARED_WORKSPACE_FISCAL_RECENT',{}),callApi('HISTORICAL_RECEIPT_ASSIGNMENT_RECENT',{})]);
       if(gen!==linkedHistoryGeneration)return;
       if(ordinary.status!=='fulfilled')throw ordinary.reason;
       const data=ordinary.value;
@@ -1393,6 +1412,15 @@
           const item=node('div',null,'manual-enrollment-member');showSharedFiscalResult(item,entry);linkedHistory.append(item);
         }
       }else if(sharedFiscal.status==='rejected')linkedHistory.append(node('p','Recuperació PACK/GRUP no disponible.','manual-note'));
+      if(historical.status==='fulfilled'&&Array.isArray(historical.value.commands)){
+        const list=[...historical.value.commands];
+        if(validLinkedCommand(historical.value.pending_command)&&!list.some(x=>x.command_id===historical.value.pending_command))
+          list.unshift({command_id:historical.value.pending_command,status:'HISTORICAL_RECEIPT_OUTCOME_UNCERTAIN'});
+        for(const entry of list){
+          if(!validLinkedCommand(entry?.command_id))continue;
+          const item=node('div',null,'manual-enrollment-member');showHistoricalReceiptResult(item,entry);linkedHistory.append(item);
+        }
+      }else if(historical.status==='rejected')linkedHistory.append(node('p','Recuperació de conciliacions no disponible.','manual-note'));
       if(!linkedHistory.childNodes.length)linkedHistory.append(node('p','No hi ha operacions enviades per recuperar.'));
     }catch(error){if(gen===linkedHistoryGeneration)linkedHistory.replaceChildren(node('p',error.message,'manual-alert'));}
     finally{if(gen===linkedHistoryGeneration)linkedRecover.disabled=false;}
@@ -1507,7 +1535,22 @@
               result.append(node('p','Import pendent d’assignar: '+invoice.amount+' €'));
               appendExistingInvoiceAction(result,invoice,false,current);
             }
-            result.append(node('p','Mode transitori: assignació encara desactivada.','manual-note'));
+            const previous=data.historical.pending_command;
+            if(validLinkedCommand(previous)){
+              const item=node('div');result.append(item);showHistoricalReceiptResult(item,{command_id:previous,status:'HISTORICAL_RECEIPT_OUTCOME_UNCERTAIN'});
+            }else if(data.historical.execution_available===true&&validLinkedCommand(data.historical.execution_command)){
+              const id=data.historical.execution_command,b=node('button','Confirmar assignació del cobrament original','manual-button');
+              b.type='button';result.append(b);
+              b.addEventListener('click',async()=>{
+                if(!current()||linkedDispatching||!b.isConnected)return;
+                linkedDispatching=true;b.disabled=true;
+                const item=node('div');result.replaceChildren(node('p','Enviant la conciliació original…'),item);
+                for(const input of controls.querySelectorAll('input,select,button'))input.disabled=true;
+                try{showHistoricalReceiptResult(item,await callApi('EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT',{command_id:id}));}
+                catch(error){showHistoricalReceiptResult(item,{command_id:id,status:'HISTORICAL_RECEIPT_OUTCOME_UNCERTAIN'});}
+                finally{linkedDispatching=false;loadLinkedHistory();}
+              });
+            }else result.append(node('p','Mode transitori: assignació encara desactivada.','manual-note'));
           }
           for(const invoice of p.receipt.invoices||[])
             appendExistingInvoiceAction(result,invoice,p.action==='ALREADY_INVOICED',current);

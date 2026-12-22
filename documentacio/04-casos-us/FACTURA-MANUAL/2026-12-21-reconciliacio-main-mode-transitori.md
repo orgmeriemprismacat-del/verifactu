@@ -467,3 +467,19 @@ amunt, exclusivament per al CURS individual acreditat:
   `TERMINAL_RELEASED=false` continua impedint qualsevol execució.
 - L'emissió independent tampoc pot ignorar una comanda vinculada
   DISPATCHED. No es canvien flags, migracions ni desplegaments.
+
+### Recorregut Intranet per a la conciliació històrica acreditada
+
+- Comanda opaca preparada únicament a partir d'una proposta SIF
+  autoritzada i de totes les assignacions visibles a Consulta factura;
+  comparteix el bloqueig de sessió amb UC004/UC023 i PACK/GRUP.
+- Confirmació, historial i recuperació del resultat original. No es
+  demana cap destinatari ni es genera cap correu fiscal nou perquè no
+  s'emet factura. STATUS no exposa UUID de factures que no hagin passat
+  el filtre de visibilitat UC007.
+- Totes les escriptures continuen tancades al terminal SIF; no s'han
+  executat cobraments ni assignacions reals.
+
+La confirmació de factura vinculada (CURS/PACK/GRUP) requereix
+seleccionar expressament Gestió o el contacte verificat, amb la
+mostra del correu corresponent; no es pressuposa Gestió per defecte.

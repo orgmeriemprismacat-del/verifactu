@@ -42,7 +42,7 @@ try {
     $action=$input['action']??null;
     require_once $root.'/app/ManualWorkspaceRectificationSession.php';
     $rectActor=(string)$identity['actor_id'];
-    if(in_array($action,['ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE','EXECUTE_SHARED_WORKSPACE_FISCAL','TPV_WORKSPACE_ENQUEUE'],true)
+    if(in_array($action,['ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE','EXECUTE_SHARED_WORKSPACE_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT','TPV_WORKSPACE_ENQUEUE'],true)
         &&ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor)!==null)
         throw new RuntimeException('Recupera primer la rectificativa enviada.',409);
     if(in_array($action,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE'],true)){
@@ -149,6 +149,48 @@ try {
                 if(!ManualWorkspaceRectificationSession::uuid($a['decision_event_uuid']??null))throw new RuntimeException('Aprovació fiscal no verificada',409);
                 $response=$present($uuid,$getContext($uuid,$a['decision_event_uuid']));
             }
+        }
+    } elseif(in_array($action,['EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT','HISTORICAL_RECEIPT_ASSIGNMENT_STATUS','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT'],true)){
+        require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
+        require_once $root.'/app/ManualLinkedCollectionSession.php';
+        require_once $root.'/app/ManualWorkspaceUc023Session.php';
+        require_once $root.'/app/SifInternalApiClient.php';
+        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=new SifInternalApiClient();
+        $present=static function(array $entry):array{
+            // The invoice links in the proposal are UC007-filtered. Do not
+            // expose unfiltered allocations from a recovered command.
+            $entry['allocation_count']=count($entry['allocations']??[]);
+            unset($entry['allocations'],$entry['_http_status'],$entry['uuid_payment']);
+            return $entry;
+        };
+        if($action==='HISTORICAL_RECEIPT_ASSIGNMENT_RECENT'){
+            if(array_keys($input)!==['action'])throw new InvalidArgumentException('Consulta de conciliació no vàlida',422);
+            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$action]);
+            if(($result['_http_status']??null)!==200||($result['ok']??null)!==true||!is_array($result['commands']??null))
+                throw new RuntimeException('No es poden recuperar les conciliacions',503);
+            foreach($result['commands'] as $entry)ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$entry);
+            $response=['ok'=>true,'commands'=>array_map($present,$result['commands']),
+                'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,'HISTORICAL_RECEIPT')];
+        }else{
+            if(array_keys($input)!==['action','command_id']||!ManualLinkedCollectionSession::uuid($input['command_id']??null))
+                throw new InvalidArgumentException('Comanda de conciliació no vàlida',422);
+            $id=$input['command_id'];
+            if($action==='EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT'){
+                if((ManualInvoiceIssueSessionJournal::current($_SESSION,$actor)['state']??null)==='DISPATCHED')
+                    throw new RuntimeException('Recupera primer la factura manual enviada.',409);
+                $payload=ManualWorkspaceUc023Session::reserve($_SESSION,$actor,$id,'HISTORICAL_RECEIPT');
+                if(!session_write_close())throw new RuntimeException('No es pot reservar la conciliació',503);
+                $dispatchStarted=true;
+                try{$client->manualInvoiceWorkspace($actor,$roles,$payload);}
+                catch(Throwable $error){error_log('INTRA_HISTORICAL_RECEIPT_ACK_UNCERTAIN');}
+            }
+            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>'HISTORICAL_RECEIPT_ASSIGNMENT_STATUS','command_id'=>$id]);
+            if(($result['_http_status']??null)!==200||($result['ok']??null)!==true||($result['command_id']??null)!==$id
+                ||($result['can_repeat']??null)!==false||!in_array($result['status']??null,['HISTORICAL_RECEIPT_COMMITTED','HISTORICAL_RECEIPT_OUTCOME_UNCERTAIN'],true))
+                throw new RuntimeException('Resultat de conciliació no verificat. Recupera la comanda original.',503);
+            if(session_status()===PHP_SESSION_NONE&&!session_start())throw new RuntimeException('No es pot recuperar la sessió original',503);
+            ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$result);
+            $response=$present($result);
         }
     } elseif(in_array($action,['EXECUTE_SHARED_WORKSPACE_FISCAL','SHARED_WORKSPACE_FISCAL_STATUS','SHARED_WORKSPACE_FISCAL_RECENT'],true)){
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
@@ -580,8 +622,13 @@ try {
                                     $n=$a['amount_cents'];$sum+=$n;
                                     $items[]=$v+['amount'=>intdiv($n,100).'.'.str_pad((string)($n%100),2,'0',STR_PAD_LEFT)];
                                 }
-                                if($items!==[]&&$sum===(int)str_replace('.','',$plan['receipt']['unreconciled']))
-                                    $historical=['assignments'=>$items,'execution_available'=>false];
+                                if($items!==[]&&$sum===(int)str_replace('.','',$plan['receipt']['unreconciled'])){
+                                    require_once $root.'/app/ManualWorkspaceUc023Session.php';
+                                    $candidate=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
+                                        ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$h):null;
+                                    $historical=['assignments'=>$items,'execution_available'=>$candidate!==null,
+                                        'execution_command'=>$candidate,'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,'HISTORICAL_RECEIPT')];
+                                }
                             }
                         }catch(Throwable){/* Keep original review state. */}
                     }

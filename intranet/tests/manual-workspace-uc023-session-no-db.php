@@ -71,3 +71,22 @@ check(ManualWorkspaceUc023Session::pending($session,'adam','SHARED_FISCAL')===$i
 ManualWorkspaceUc023Session::reconcile($session,'adam',['command_id'=>$id,'status'=>'SHARED_FISCAL_COMMITTED','can_repeat'=>false]);
 check(ManualWorkspaceUc023Session::pending($session,'adam')===null,'shared durable status clears');
 echo "PASS shared fiscal reservation and recovery\n";
+$historic=['command_id'=>$id,'status'=>'HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','execution_available'=>true,
+    'candidate'=>['action'=>'CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT','command_id'=>$id,'anchor'=>31,
+        'reference'=>'historical-secret-test','fingerprint'=>str_repeat('f',64)]];
+putenv('INTRA_MANUAL_LINKED_COLLECTION_DEV_ENABLED=0');
+check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$historic)===null,'historical flag OFF');
+putenv('INTRA_MANUAL_LINKED_COLLECTION_DEV_ENABLED=1');
+$blocked=$historic;$blocked['execution_available']=false;
+check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$blocked)===null,'historical terminal closed');
+check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$historic)===$id,'historical candidate');
+denied(fn()=>ManualWorkspaceUc023Session::reserve($session,'adam',$id,'HISTORICAL_RECEIPT','GESTIO'));
+$payload=ManualWorkspaceUc023Session::reserve($session,'adam',$id,'HISTORICAL_RECEIPT');
+check(array_keys($payload)===['action','command_id','anchor','reference','fingerprint','confirmed'],'signed historical envelope without mail');
+check(!str_contains(json_encode($session),'historical-secret-test'),'historical reference removed after dispatch');
+check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$shared)===null,'historical unresolved blocks shared issuance');
+ManualWorkspaceUc023Session::reconcile($session,'adam',['command_id'=>$id,'status'=>'HISTORICAL_RECEIPT_OUTCOME_UNCERTAIN','can_repeat'=>false]);
+check(ManualWorkspaceUc023Session::pending($session,'adam','HISTORICAL_RECEIPT')===$id,'historical uncertainty remains');
+ManualWorkspaceUc023Session::reconcile($session,'adam',['command_id'=>$id,'status'=>'HISTORICAL_RECEIPT_COMMITTED','can_repeat'=>false]);
+check(ManualWorkspaceUc023Session::pending($session,'adam')===null,'historical durable status clears');
+echo "PASS historical reconciliation session and recovery\n";

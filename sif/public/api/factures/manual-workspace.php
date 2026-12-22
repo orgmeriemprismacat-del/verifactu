@@ -85,6 +85,10 @@ try {
             $sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload),200);
         return;
     }
+    if (($payload['action']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_RECENT'&&array_keys($payload)===['action']) {
+        JsonResponse::send(['ok'=>true,'commands'=>(new \Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand())->recent($sif,$config,$actor)],200);
+        return;
+    }
     if (($payload['action']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_STATUS'
         &&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])) {
         JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand())->status($sif,$config,$actor,$payload['command_id']),200);

@@ -17,3 +17,8 @@ for(const f of ['sif/public/api/factures/manual-workspace.php','intranet/app/aja
 assert.match(read('sif/src/Service/NotificationMailComposer.php'),/ManualWorkspaceInvoiceMail\(\)\)->prepare/);
 assert.match(read('sif/src/Service/PrivatePaymentNotificationWorker.php'),/ManualWorkspaceInvoiceMail::COPY/);
 console.log('manual linked invoice mail boundary: PASS');
+const workspace=read('intranet/public/js/facturacio-crear-factura-manual.js');
+assert.match(workspace,/let delivery=null,mailConfirm=null/);
+assert.match(workspace,/mailConfirm=confirm;confirm.disabled=!delivery/);
+assert.match(workspace,/if\(!delivery\|\|!valid\(\)\|\|linkedDispatching/);
+console.log('manual invoice recipient must be explicitly selected: PASS');
