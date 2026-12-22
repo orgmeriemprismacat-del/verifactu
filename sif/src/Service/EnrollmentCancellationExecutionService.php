@@ -151,8 +151,12 @@ final class EnrollmentCancellationExecutionService
                 || (int)$case['ENROLLMENT_ID']!==$enrollment) {
                 throw SifException::conflict('Invalid cancellation owner');
             }
+            $finalEvent=($case['REASON_CODE']??null)==='UC012_FINAL'
+                ?FinalDebtClaimExecution::requireCancellationBinding($this->db,$case):null;
             $id = (int)$case['ENROLLMENT_ID'];
             $approval = $readApproval($this->db, $requestId, $id, $actorId);
+            if ($finalEvent!==null) FinalDebtClaimExecution::assertTransitionalApproval($finalEvent,$approval);
+            elseif (array_key_exists('final_ticket',$approval)) throw SifException::conflict('FINAL intent requires its bound UC006 case');
             $input = $approval['decision'] ?? [];
             $fiscal = $approval['fiscal'] ?? [];
             $parts = $approval['parts'] ?? null;
@@ -512,6 +516,21 @@ final class EnrollmentCancellationExecutionService
         }
         if ((string) $case['ACTOR_ID'] !== $actorId) {
             throw SifException::forbidden('Cancellation case belongs to another actor');
+        }
+
+        if (($case['REASON_CODE']??null)==='UC012_FINAL') {
+            $finalEvent=FinalDebtClaimExecution::requireCancellationBinding($this->db,$case);
+            $finalPayload=json_decode($finalEvent['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+            if (TransitionalCourseTerms::cents((string)$finalPayload['paid_amount'])!==0
+                ||($input['economic_action']??null)!=='NO_RETURN'||($input['fiscal_action']??null)!=='NO_FISCAL_EFFECT'
+                ||($input['administrative_reason']??null)!=='Baixa no aprovat i no pagat')
+                throw SifException::conflict('FINAL no-payment decision differs');
+            $finalSnapshot=$this->decode((string)($case['SNAPSHOT_JSON']??''));
+            if (($finalSnapshot['invoice_count']??null)!==0||($finalSnapshot['related_invoice_count']??null)!==0
+                ||($finalSnapshot['available_funds']??null)!=='0.00'||($finalSnapshot['net_paid_allocated']??null)!=='0.00'
+                ||($finalSnapshot['fund_attribution_review_required']??null)!==false
+                ||($finalSnapshot['fund_source']??null)!=='SIF_PAYMENT_ALLOCATION_FALLBACK')
+                throw SifException::conflict('FINAL zero-payment fiscal evidence differs');
         }
 
         if (in_array((string) $case['STATE'], [

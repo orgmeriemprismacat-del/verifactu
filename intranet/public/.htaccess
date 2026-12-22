@@ -33,6 +33,8 @@ RewriteRule ^alumnes/validar-descomptes/?$ alumnes-validar-descomptes.php [END,Q
 RewriteRule ^alumnes/validar-descomptes-alternatiu/?$ alumnes-validar-descomptes-alternatiu.php [END,QSA]
 # L'historic te una politica READ propia a apartats, fora de la validacio activa.
 RewriteRule ^dades/historic/validacio-descomptes/?$ dades-historic-validacio-descomptes.php [END,QSA]
+# FAC-027: fixed authenticated UC012 FINAL review.
+RewriteRule ^facturacio/reclamacio-final/?$ facturacio-reclamacio-final.php [END,QSA]
 # UC-006/021: nested Facturacio URL, same authenticated fixed PHP gateway.
 RewriteRule ^facturacio/gestio-pagaments/anullar-enllac-pagament/?$ facturacio-sif-bloquejar-enllac.php [END,QSA]
 
