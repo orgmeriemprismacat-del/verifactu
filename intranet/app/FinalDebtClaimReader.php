@@ -137,6 +137,30 @@ final class FinalDebtClaimReader
         return $rows[0];
     }
 
+    /** Display-only scope, separate from the canonical payer proof. The
+     * inscription was already checked against the FINAL list and fingerprint. */
+    public function responsibleForConsultation(array $row): array
+    {
+        $type=(string)$row['TIPUS_INSC']; $entity=trim((string)$row['ENTITAT']);
+        if(!in_array($type,['G','P'],true)&&$entity==='')
+            throw new RuntimeException('No hi ha responsable compartit a consultar',422);
+        $result=$this->responsible($row);
+        if($type==='P'&&$entity==='')
+            $result=['status'=>'LEGACY_STUDENT_ONLY','contact'=>['NOM'=>(string)$row['NOM'],'COGNOMS'=>(string)$row['COGNOMS']]];
+        // For group/entity and PACK, expose only the same registered payer
+        // family. Not a post-cancellation debt or a payable membership proof.
+        if(in_array($type,['G','P'],true)&&($type==='P'||$entity!=='')) {
+            if((int)$row['IDPAG']<1) return ['status'=>'UNVERIFIED'];
+            $stmt=$this->web->prepare("SELECT ID,NOM,COGNOMS,CURS,`ANY`,MES,A_PAGAR,PAGAMENT,`INSC CURS` AS STATE
+                FROM inscripcions WHERE IDPAG=? AND TIPUS_INSC=? AND COALESCE(ENTITAT,'')=?
+                AND `INSC CURS` IN ('0','1','M') ORDER BY COGNOMS,NOM,ID LIMIT 501");
+            $stmt->execute([$row['IDPAG'],$type,$entity]); $members=$stmt->fetchAll(PDO::FETCH_ASSOC);
+            if(count($members)>500) return ['status'=>'AMBIGUOUS'];
+            $result['members']=$members;
+        }
+        return $result;
+    }
+
     public function responsible(array $row): array
     {
         $type=(string)$row['TIPUS_INSC']; $entity=trim((string)$row['ENTITAT']);

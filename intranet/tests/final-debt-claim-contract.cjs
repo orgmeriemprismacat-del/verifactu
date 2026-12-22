@@ -279,3 +279,18 @@ assert.match(reader,/function hasFinalCancellationTrace[\s\S]*?Baixa no aprovat 
 assert.match(reader,/function reviewable[\s\S]*?hasFinalCancellationTrace\(\$row\)/);
 assert.match(endpoint,/hasFinalCancellationTrace\(\$row\)/);
 console.log('FAC-027 historical FINAL X recovery after a course reschedule: PASS');
+
+// Original responsibility modal is available on exact URL READ, with no
+// SIF command, ticket or caller-supplied payer scope. All mutation keys still
+// live in the POST branch and retain the existing WRITE/origin/CSRF checks.
+const readBranch=endpoint.slice(endpoint.indexOf("if($method==='GET')"),endpoint.indexOf("} elseif($method==='POST')"));
+assert.match(readBranch,/\['action','id_insc','fingerprint'\]/);
+assert.match(readBranch,/positiveInscriptionId[\s\S]*reviewable[\s\S]*hash_equals[\s\S]*responsibleForConsultation[\s\S]*hash_equals/);
+assert.match(readBranch,/'read_only'=>true,'mutation_attempted'=>false/);
+assert.doesNotMatch(readBranch,/finalDebtClaimCommand|'final_ticket'|'cancellation_ticket'|->execute\(|->send\(|IntranetCancellationCommand::run/); // comments do not authorize actions
+assert.match(reader,/function responsibleForConsultation[\s\S]*IDPAG=\? AND TIPUS_INSC=\? AND COALESCE\(ENTITAT,''\)=\?/);
+assert.match(endpoint,/function cancellationReviewUrl[\s\S]*rawurlencode\(\$doc\)/);
+assert.match(endpoint,/assertFinalCancellationAccess\(\$user\);[\s\S]*cancellationReviewUrl\(\$row\)/);
+assert.match(read('intranet/public/js/alumnes-mostrar-alumne.js'),/decodeURIComponent\(match\[1\]\)/);
+assert.match(js,/if\(isCancellationReviewUrl\(data.cancellation_review_url\)\)/);
+console.log('FAC-027 READ responsibility consultation and canonical UC006 navigation: PASS');

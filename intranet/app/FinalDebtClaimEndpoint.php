@@ -35,6 +35,14 @@ final class FinalDebtClaimEndpoint
             &&hash_equals($proof['recipient_hash'],hash('sha256',$email));
     }
 
+    /** Existing Consulta alumne navigation (hash, never a document in a
+     * request URL). Only publish after the exact UC006 ACL has succeeded. */
+    public static function cancellationReviewUrl(array $row): string
+    {
+        $doc=trim((string)($row['DNI']??''));
+        return '/alumnes/mostrar-alumne/'.($doc===''?'':'#/'.rawurlencode($doc));
+    }
+
     public static function run(): void
     {
         header('Content-Type: application/json; charset=utf-8');
@@ -48,9 +56,27 @@ final class FinalDebtClaimEndpoint
             $_SESSION['dev_seen_at']=time();
             if($method==='GET') {
                 // Read-only, no client-supplied SQL or actor.
-                if(array_diff(array_keys($_GET),['search','type','sort','direction','page','scope'])!==[]) throw new RuntimeException('Filtres no vàlids',422);
                 $reader=new FinalDebtClaimReader(EnrollmentCancellationRuntime::webForCancellation());
-                $result=$reader->list($_GET);
+                if(($_GET['action']??null)==='responsible') {
+                    // Legacy responsibility modal is a READ action, never a
+                    // signed SIF preview, authorization, ticket or mutation.
+                    if(count($_GET)!==3||array_diff(['action','id_insc','fingerprint'],array_keys($_GET))!==[]
+                        ||!is_string($_GET['fingerprint'])||preg_match('/^[a-f0-9]{64}$/D',$_GET['fingerprint'])!==1)
+                        throw new RuntimeException('Consulta no vàlida',422);
+                    $id=ClaimLegacyMutationGuard::positiveInscriptionId($_GET['id_insc']);
+                    $row=$reader->source($id);
+                    $p=FinalDebtClaimReader::project($row);
+                    if(!FinalDebtClaimReader::reviewable($row)||!hash_equals($p['fingerprint'],$_GET['fingerprint']))
+                        throw new RuntimeException('La inscripció ha canviat',409);
+                    $responsible=$reader->responsibleForConsultation($row);
+                    if(!hash_equals($p['fingerprint'],FinalDebtClaimReader::project($reader->source($id))['fingerprint']))
+                        throw new RuntimeException('La inscripció ha canviat',409);
+                    $result=['id'=>(string)$id,'fingerprint'=>$p['fingerprint'],'responsible'=>$responsible,
+                        'read_only'=>true,'mutation_attempted'=>false];
+                } else {
+                    if(array_diff(array_keys($_GET),['search','type','sort','direction','page','scope'])!==[]) throw new RuntimeException('Filtres no vàlids',422);
+                    $result=$reader->list($_GET);
+                }
             } elseif($method==='POST') {
                 // No legacy mutation fallback, even if an old browser posts idInsc.
                 $action=$_POST['action']??null;
@@ -134,7 +160,7 @@ final class FinalDebtClaimEndpoint
                     if(($draft['ok']??null)!==true||!in_array($draft['phase']??null,['READY','REVIEW'],true))
                         throw new RuntimeException('La preparació UC006 requereix revisió',409);
                     $result=['id'=>(string)$id,'status'=>'UC006_PREPARED','phase'=>$draft['phase'],
-                        'mutation_attempted'=>true,'cancellation_review_url'=>'/alumnes/mostrar-alumne/'];
+                        'mutation_attempted'=>true,'cancellation_review_url'=>self::cancellationReviewUrl($row)];
                 } elseif($action==='execute') {
                     // The client ticket is only a comparison key. SIF reads
                     // the source, locks the fiscal obligation and journals
@@ -237,7 +263,7 @@ final class FinalDebtClaimEndpoint
                     } catch(Throwable $ignored) {}
                     try {
                         Uc012DefaulterAccess::assertFinalCancellationAccess($user);
-                        $result['cancellation_review_url']='/alumnes/mostrar-alumne/';
+                        $result['cancellation_review_url']=self::cancellationReviewUrl($row);
                     } catch(Throwable $ignored) {}
                 }
                 // The individual X handoff additionally needs UC006's own proof.
@@ -245,7 +271,7 @@ final class FinalDebtClaimEndpoint
                 if($p['legacy_plan']['target']==='X'&&$p['state']==='1'&&($p['pending']??0)>0&&!FinalDebtClaimReader::hasFinalMarker($row)&&!FinalDebtClaimReader::hasFinalCancellationTrace($row)&&$p['type']==='I'&&$row['ENTITAT']===null&&(int)$row['MEMBERS']===1) {
                     try {
                         Uc012DefaulterAccess::assertFinalCancellationAccess($user);
-                        $result['cancellation_review_url']='/alumnes/mostrar-alumne/';
+                        $result['cancellation_review_url']=self::cancellationReviewUrl($row);
                         if(EnrollmentCancellationRuntime::transitionalEnabled()) {
                             $gate=$getClient()->finalDebtClaimCommand($actor,$roles,$id,'preview_final_cancellation');
                             if(($gate['_http_status']??null)===200&&($gate['ok']??null)===true

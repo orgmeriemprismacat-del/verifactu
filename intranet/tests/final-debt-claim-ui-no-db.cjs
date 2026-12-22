@@ -28,9 +28,10 @@ const row={id:'27',type:'G',entity:false,year:'2026',month:'11',course:'C',title
 const qa={action:'send_qa_delivery',uuid_notification:uuid,destination:'PRIMARY'};
 const check={action:'check_delivery',uuid_notification:uuid,destination:'PRIMARY'};
 const nextTick=()=>new Promise(resolve=>setImmediate(resolve));
-async function harness({candidate=row,actions=[check,qa],confirmation=true,delivery,extra={},candidates=[candidate],perRow=null,mutation=null}={}){
-    const elems=Object.fromEntries(['final-claims','filters','rows','notice','page-status','previous','next','review','selected','reviews','final-select-page','final-clear-selection','final-process-batch','final-batch-status'].map(k=>[k,new Element('div')]));
-    elems['final-claims'].dataset={editable:'1',csrf:'csrf-test'};
+async function harness({candidate=row,actions=[check,qa],confirmation=true,delivery,extra={},candidates=[candidate],perRow=null,mutation=null,responsible=null,editable=true,autoReview=true}={}){
+    const elems=Object.fromEntries(['final-claims','filters','rows','notice','page-status','previous','next','review','selected','reviews','final-select-page','final-clear-selection','final-process-batch','final-batch-status','final-responsible-panel'].map(k=>[k,new Element('div')]));
+    elems['final-claims'].dataset={editable:editable?'1':'0',csrf:editable?'csrf-test':''};
+    if(!editable)for(const id of ['review','selected','final-select-page','final-clear-selection','final-process-batch','final-batch-status'])delete elems[id];
     const calls=[],prompts=[];
     const context={
         document:{getElementById:id=>elems[id]??null,createElement:tag=>new Element(tag)},
@@ -40,7 +41,10 @@ async function harness({candidate=row,actions=[check,qa],confirmation=true,deliv
             const data=options.body?Object.fromEntries(options.body):null;
             calls.push({url,method:options.method,headers:options.headers,data});
             let value;
-            if(options.method==='GET')value={ok:true,rows:candidates,page:0,has_more:false};
+            if(options.method==='GET'){
+                const query=Object.fromEntries(new URLSearchParams(url.split('?')[1]));
+                value=query.action==='responsible'?(typeof responsible==='function'?responsible(query):responsible):{ok:true,rows:candidates,page:0,has_more:false};
+            }
             else if(data.action==='review'){
                 const item=candidates.find(c=>c.id===data.id_insc);
                 value={ok:true,id:item.id,status:'REVIEW_REQUIRED',candidate:item,
@@ -53,7 +57,7 @@ async function harness({candidate=row,actions=[check,qa],confirmation=true,deliv
         }
     };
     vm.runInNewContext(source,context);
-    await nextTick();await elems['final-select-page'].click();await elems.review.click();
+    await nextTick();if(autoReview&&editable){await elems['final-select-page'].click();await elems.review.click();}
     return {elems,calls,prompts,buttons:()=>elems.reviews.querySelectorAll('button'),text:()=>elems.reviews.text};
 }
 const ack={ok:true,id:row.id,status:'COMMUNICATION_PENDING',uuid_notification:uuid,destination:'PRIMARY',
@@ -188,4 +192,53 @@ test('review with changed fingerprint or contradictory target is never included 
     assert.match(h.text(),/Preparació no verificable/);
     await h.elems['final-process-batch'].click();
     assert.equal(mutations(h).length,0);
+});
+
+const contactReply={ok:true,id:row.id,fingerprint:row.fingerprint,read_only:true,mutation_attempted:false,
+    responsible:{status:'LEGACY_CONTACT_ONLY',contact:{NOM:'Responsable sintètic',COGNOMS:'Prova',CORREU:'fake@example.test'},members:[
+        {ID:row.id,NOM:row.name,COGNOMS:row.surname,CURS:row.course,ANY:row.year,MES:row.month,PAGAMENT:'30.00',A_PAGAR:'100.00',STATE:'M'}
+    ]}};
+test('READ-only user may inspect a listed original group contact without a POST or ticket',async()=>{
+    const h=await harness({editable:false,responsible:contactReply});
+    assert.equal(h.calls.length,1);
+    assert.equal(h.elems.rows.querySelectorAll('input').length,0);
+    await h.elems.rows.querySelectorAll('button')[0].click();
+    assert.equal(h.calls.length,2);
+    const req=h.calls[1];assert.equal(req.method,'GET');assert.equal(req.data,null);
+    assert.deepEqual(Object.fromEntries(new URLSearchParams(req.url.split('?')[1])),{action:'responsible',id_insc:row.id,fingerprint:row.fingerprint});
+    assert.match(h.elems['final-responsible-panel'].text,/Responsable sintètic/);
+    assert.match(h.elems['final-responsible-panel'].text,/no autorització de cobrament/);
+    assert.equal(h.buttons().length,0);
+    await h.elems['final-responsible-panel'].querySelectorAll('button')[0].click();
+    assert.equal(h.elems['final-responsible-panel'].hidden,true);
+});
+test('READ-only detail rejects foreign identity, changed source, executable payload or mutation',async()=>{
+    for(const bad of [{...contactReply,id:'99'},{...contactReply,fingerprint:'b'.repeat(64)},
+        {...contactReply,final_ticket:'a'.repeat(64)},{...contactReply,mutation_attempted:true}]){
+        const h=await harness({editable:false,responsible:bad});
+        await h.elems.rows.querySelectorAll('button')[0].click();
+        assert.match(h.elems['final-responsible-panel'].text,/Consulta del responsable no verificable/);
+        assert.doesNotMatch(h.elems['final-responsible-panel'].text,/Responsable sintètic/);
+    }
+});
+test('responsible is not queried on list load or exposed on ordinary individual row',async()=>{
+    const h=await harness({candidate:{...row,type:'I',entity:false},editable:false,responsible:contactReply});
+    assert.equal(h.calls.length,1);assert.equal(h.elems.rows.querySelectorAll('button').length,0);
+});
+test('PACK consultation displays unverified holder and family, not a payment authorization',async()=>{
+    const candidate={...row,type:'P'};
+    const h=await harness({candidate,editable:false,responsible:{...contactReply,responsible:{...contactReply.responsible,status:'LEGACY_STUDENT_ONLY'}}});
+    await h.elems.rows.querySelectorAll('button')[0].click();
+    assert.match(h.elems['final-responsible-panel'].text,/no acredita el mandat de pagament del pack/);
+});
+test('cancellation handoff uses only canonical Consulta alumne route and encoded document fragment',async()=>{
+    for(const url of ['/alumnes/mostrar-alumne/#/SYNTH%2F123','/alumnes/mostrar-alumne/']){
+        const h=await harness({candidate:cancellation,actions:[],extra:{cancellation_review_url:url}});
+        assert.equal(h.elems.reviews.querySelectorAll('a')[0].href,url);
+    }
+    for(const url of ['https://outside.test/alumnes/mostrar-alumne/#/SYNTH','/alumnes/mostrar-alumne/?dni=SYNTH',
+        '/alumnes/mostrar-alumne/#/raw/extra','/alumnes/mostrar-alumne/#/%ZZ','//outside.test/#/SYNTH']){
+        const h=await harness({candidate:cancellation,actions:[],extra:{cancellation_review_url:url}});
+        assert.equal(h.elems.reviews.querySelectorAll('a').length,0);
+    }
 });

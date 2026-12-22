@@ -18,6 +18,7 @@
     const clearSelection = document.getElementById('final-clear-selection');
     const batch = document.getElementById('final-process-batch');
     const batchStatus = document.getElementById('final-batch-status');
+    const responsiblePanel = document.getElementById('final-responsible-panel');
     const prepared = new Map();
     const money = n => Number.isSafeInteger(n) ? new Intl.NumberFormat('ca-ES', {style:'currency',currency:'EUR'}).format(n/100) : 'No disponible';
     const labels = {I:'Individual',G:'Grup',P:'Pack',R:'Regal',APPROVED:'Aprovat',NOT_APPROVED:'No aprovat',UNKNOWN:'Pendent de verificar',
@@ -39,6 +40,7 @@
         previous.disabled=busy||page===0; next.disabled=busy||!more;
         Array.from(form.elements).forEach(e=>e.disabled=busy);
         tbody.querySelectorAll('input').forEach(e=>e.disabled=busy);
+        tbody.querySelectorAll('button').forEach(e=>e.disabled=busy);
         if(review) {review.disabled=busy||chosen.size===0; selected.textContent=`${chosen.size} seleccionades`;
             selectPage.disabled=busy||renderedRows.length===0||chosen.size===renderedRows.length; clearSelection.disabled=busy||chosen.size===0; }
         for(const entry of prepared.values()){
@@ -63,8 +65,16 @@
                 cb.addEventListener('change',()=>{if(cb.checked) chosen.set(row.id,row); else chosen.delete(row.id); controls();});
                 td.append(cb); tr.append(td);
             }
-            for(const val of [row.entity?`${labels[row.type]||row.type} · Entitat`:labels[row.type]||row.type,
-                `${row.year}/${row.month} · ${row.course} — ${row.title} (${row.end})`,`${row.name} ${row.surname} (#${row.id})`,
+            const kind=node('td',row.entity?`${labels[row.type]||row.type} · Entitat`:labels[row.type]||row.type);
+            if(responsiblePanel&&(row.entity||['G','P'].includes(row.type))){
+                const detail=node('button','Veure responsable');detail.type='button';
+                detail.setAttribute('aria-controls','final-responsible-panel');
+                detail.setAttribute('aria-label','Veure responsable de la inscripció '+row.id);
+                detail.addEventListener('click',()=>showResponsible(row));
+                kind.append(detail);
+            }
+            tr.append(kind);
+            for(const val of [`${row.year}/${row.month} · ${row.course} — ${row.title} (${row.end})`,`${row.name} ${row.surname} (#${row.id})`,
                 money(row.total),money(row.paid),money(row.pending),`${row.state} · ${labels[row.academic]||row.academic}`,
                 row.last_claim,row.last_claim_date,row.notes]) tr.append(node('td',val));
             tbody.append(tr);
@@ -72,7 +82,7 @@
         if(rows.length===0) {const tr=node('tr');const td=node('td','No hi ha resultats.');td.colSpan=editable?11:10;tr.append(td);tbody.append(tr);}
     }
     async function load(target) {
-        const current=++generation; busy=true; chosen.clear(); prepared.clear(); renderedRows=[]; reviews.replaceChildren(); tbody.replaceChildren(); more=false; controls(); notice.textContent='Carregant…';
+        const current=++generation; busy=true; chosen.clear(); prepared.clear(); renderedRows=[]; reviews.replaceChildren(); if(responsiblePanel){responsiblePanel.replaceChildren();responsiblePanel.hidden=true;} tbody.replaceChildren(); more=false; controls(); notice.textContent='Carregant…';
         try {
             const query=new URLSearchParams(filters); query.set('page',String(target));
             const data=await json(`${endpoint}?${query}`,{method:'GET'});
@@ -96,6 +106,45 @@
         chosen.clear();tbody.querySelectorAll('input[type="checkbox"]').forEach(cb=>cb.checked=false);
         controls();
     });
+    function renderResponsible(container,r){
+        if(!r||!['LEGACY_CONTACT_ONLY','LEGACY_STUDENT_ONLY','AMBIGUOUS','UNVERIFIED','INDIVIDUAL_UNVERIFIED','UNAVAILABLE'].includes(r.status))
+            throw new Error('Dades del responsable no verificables');
+        container.append(node('h4','Responsable (referència legacy, no autorització de cobrament)'));
+        container.append(node('p',r.contact?[r.contact.RAO,r.contact.NOM,r.contact.COGNOMS,r.contact.CORREU].filter(Boolean).join(' · '):'Contacte no acreditat'));
+        if(r.status==='LEGACY_STUDENT_ONLY')container.append(node('p','Titular de la inscripció seleccionada; no acredita el mandat de pagament del pack.'));
+        if(Array.isArray(r.members)){
+            container.append(node('h4','Inscripcions WEB actives o pendents de l’abast'));
+            const list=node('ul');
+            for(const m of r.members)list.append(node('li',`#${m.ID} ${m.NOM} ${m.COGNOMS} · ${m.CURS} ${m.ANY}/${m.MES} · pagat ${m.PAGAMENT} / ${m.A_PAGAR} €`));
+            container.append(list);
+            if(!r.members.length)container.append(node('p','No consten membres en els estats consultats.'));
+        }
+    }
+    async function showResponsible(row){
+        if(busy||!responsiblePanel||!renderedRows.includes(row))return;
+        busy=true;controls();responsiblePanel.hidden=false;responsiblePanel.replaceChildren(node('p','Carregant responsable…'));
+        try{
+            const query=new URLSearchParams({action:'responsible',id_insc:row.id,fingerprint:row.fingerprint});
+            const data=await json(endpoint+'?'+query,{method:'GET'});
+            if(data.id!==row.id||data.fingerprint!==row.fingerprint||data.read_only!==true||data.mutation_attempted!==false
+                ||data.final_ticket||data.cancellation_ticket||data.can_execute)
+                throw new Error('Consulta del responsable no verificable');
+            const article=node('article');
+            article.append(node('h3',row.name+' '+row.surname+' · #'+row.id));renderResponsible(article,data.responsible);
+            responsiblePanel.replaceChildren(article);
+        }catch(e){responsiblePanel.replaceChildren(node('p',e.message+' Actualitza el llistat.'));}
+        finally{
+            const close=node('button','Tanca informació');close.type='button';
+            close.addEventListener('click',()=>{responsiblePanel.replaceChildren();responsiblePanel.hidden=true;});
+            responsiblePanel.append(close);busy=false;controls();
+        }
+    }
+    function isCancellationReviewUrl(url){
+        const path='/alumnes/mostrar-alumne/';
+        if(url===path)return true;
+        const prefix=path+'#/';
+        return typeof url==='string'&&url.startsWith(prefix)&&/^(?:[a-zA-Z0-9._~-]|%[a-fA-F0-9]{2})+$/.test(url.slice(prefix.length));
+    }
     function display(row,data) {
         const article=node('article');article.append(node('h3',`${row.name} ${row.surname} · #${row.id}`));
         if(data.id!==row.id||!['REVIEW_REQUIRED','READY','RESUME'].includes(data.status)||typeof data.can_execute!=='boolean'||data.mutation_attempted!==false) throw new Error('Resposta de conciliació no verificable');
@@ -147,11 +196,7 @@
             }
         }
         if(data.economic) article.append(node('p',`Fons disponibles SIF: ${money(data.economic.available_funds)} (no equivalen al pagat ni al deute exigible).`));
-        if(data.responsible) {
-            const r=data.responsible;article.append(node('h4','Responsable (referència legacy, no autorització de cobrament)'));
-            article.append(node('p',r.contact?[r.contact.RAO,r.contact.NOM,r.contact.COGNOMS,r.contact.CORREU].filter(Boolean).join(' · '):'Contacte no acreditat'));
-            if(Array.isArray(r.members)) {const list=node('ul');for(const m of r.members)list.append(node('li',`#${m.ID} ${m.NOM} ${m.COGNOMS} · ${m.CURS} ${m.ANY}/${m.MES} · pagat ${m.PAGAMENT} / ${m.A_PAGAR} €`));article.append(list);}
-        }
+        if(data.responsible) renderResponsible(article,data.responsible);
         if(data.shared_cancellation_review){
             const s=data.shared_cancellation_review;
             if(plan.target!=='X'||!Number.isSafeInteger(s.current_pending)||s.current_pending<=0||s.current_pending!==p.pending
@@ -163,7 +208,7 @@
             article.append(node('p',s.extension_guard==='UNVERIFIED'?'Pròrroga no contrastada amb registre autoritzat.':`Règim transitori LEGACY_NONE declarat al servei, sense registre UC096 integrat. Finestra FINAL: ${s.policy_context_allowed?'assolida':'no acreditada'}.`));
             article.append(node('p','Només és el saldo de l’obligació actual. La quantitat exigible després de X, la disposició dels imports, el nou abast de PAY i el lliurament al responsable requereixen la decisió UC006 corresponent. No es pot confirmar aquí.'));
         }
-        if(data.cancellation_review_url==='/alumnes/mostrar-alumne/') {
+        if(isCancellationReviewUrl(data.cancellation_review_url)) {
             const sharedX=plan.target==='X'&&(p.type==='G'||p.type==='P'||p.entity);
             const a=node('a',sharedX?'Obrir Consulta alumne (revisar imports i expedient)':'Obrir Consulta alumne (revisar circuit de baixa UC006)');a.href=data.cancellation_review_url;article.append(a);
             article.append(node('p',sharedX?'Consulta de l’expedient: la baixa compartida no està autoritzada des d’aquest apartat.':'No equival a autoritzar una baixa ni a aplicar una reserva o devolució.'));

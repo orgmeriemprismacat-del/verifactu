@@ -21,6 +21,7 @@
             <?php if ($editable): ?><th scope="col">Revisar</th><?php endif; ?>
             <th scope="col">Tipus</th><th scope="col">Edició</th><th scope="col">Alumne/a</th><th scope="col">A pagar</th><th scope="col">Pagat</th><th scope="col">Pendent WEB</th><th scope="col">Estat i resultat acadèmic</th><th scope="col">Reclamat</th><th scope="col">Data reclamació</th><th scope="col">Observacions pagament</th>
         </tr></thead><tbody id="rows"></tbody></table></div>
+        <section id="final-responsible-panel" aria-label="Informació del responsable" aria-live="polite" hidden></section>
         <?php if ($editable): ?>
         <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
             <button id="final-select-page" type="button" class="btn btn-outline-secondary" disabled>Selecciona la pàgina</button>
