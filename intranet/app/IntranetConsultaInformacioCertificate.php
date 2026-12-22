@@ -134,6 +134,7 @@ final class IntranetConsultaInformacioCertificate
             AND (i.`OBS CERT` IS NULL OR BINARY i.`OBS CERT`=BINARY '') AND i.correu_curs_superat=0
             AND (BINARY i.CERTIFICAT <=> BINARY ?) AND i.CURS NOT LIKE '%0%' ".CourseOutcomeReader::GUARD;
         return ['sql'=>$sql,'params'=>[$desired,$id,$dni,$row[1],$row[2],$row[3],$row[4],$row[7],$row[8]],
+            'effects'=>[self::FIELD=>['before'=>$row[8],'after'=>$desired]],
             'fields'=>[self::FIELD],'changes'=>[self::FIELD=>['old'=>$row[8],'value'=>$desired,'evidence'=>$proof]]];
     }
 }

@@ -47,3 +47,19 @@ foreach ([5=>['X','C','0','D','M'],6=>[1,2,null],9=>['12/12/2026 (D)','Nota: ant
 }
 check(!$cert::eligible(array_replace($row,[7=>''])),'missing user');
 echo "OK Consulta informació certificate transition policy\n";
+$postal=['pais_domicili'=>'CA','cp'=>'K1A 0B1','poblacio'=>'Ottawa'];
+$address=IntranetConsultaInformacioPostal::plan($postal,['poblacio'=>['old'=>'Ottawa','value'=>'Montréal']]);
+check($address['new']===['Montréal'] && count($address['old'])===3,'full postal CAS and Unicode');
+$legacyPostal=['pais_domicili'=>null,'cp'=>'08001','poblacio'=>'Barcelona'];
+rejects(fn()=>IntranetConsultaInformacioPostal::plan($legacyPostal,['cp'=>['old'=>'08001','value'=>'08002']]),422);
+$p=IntranetConsultaInformacioEdit::plan($id,$dni,['pais_domicili'=>['old'=>null,'value'=>'ES'],'nom'=>['old'=>'Nom','value'=>'Nou']],$row,$legacyPostal);
+check(count($p['params'])===substr_count($p['sql'],'?'),'postal + personal CAS bind count');
+check($p['effects']['pais_domicili']['after']==='ES'&&$p['effects']['nom']['after']==='Nou','actual normalized effect');
+if(function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')) {
+    $secret=str_repeat('a',32);$request=str_repeat('b',32);
+    [$fields,$nonce,$cipher]=IntranetConsultaInformacioEdit::envelope($secret,$request,'actor',$id,$dni,$p);
+    $opened=IntranetConsultaInformacioEdit::openEnvelope($secret,$request,'actor',$id,'[ "nom", "pais_domicili" ]',$nonce,$cipher);
+    check($opened['effects']===$p['effects'],'canonical JSON audit decrypt');
+    rejects(fn()=>IntranetConsultaInformacioEdit::openEnvelope($secret,$request,'other',$id,$fields,$nonce,$cipher),503);
+}
+echo "OK Consulta informació postal and audit review policy\n";

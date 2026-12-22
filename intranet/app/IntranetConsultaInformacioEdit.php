@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/IntranetStudentPersonalEditor.php';
 require_once __DIR__.'/IntranetConsultaInformacioCertificate.php';
+require_once __DIR__.'/IntranetConsultaInformacioPostal.php';
 
 /** Only the selected enrollment modal. No general profile, payment or lifecycle writer. */
 final class IntranetConsultaInformacioEdit
@@ -32,9 +33,100 @@ final class IntranetConsultaInformacioEdit
         $nonce=random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
         try {
             $cipher=sodium_crypto_aead_xchacha20poly1305_ietf_encrypt(
-                json_encode(['dni'=>$dni,'changes'=>$plan['changes'],'params'=>$plan['params']],JSON_THROW_ON_ERROR),$aad,$nonce,$key);
+                json_encode(['dni'=>$dni,'changes'=>$plan['changes'],'params'=>$plan['params'],'effects'=>$plan['effects']??null],JSON_THROW_ON_ERROR),$aad,$nonce,$key);
         } finally { sodium_memzero($key); }
         return [$fields,bin2hex($nonce),base64_encode($cipher)];
+    }
+
+    /** Private operator inspection only. Authentication includes canonical JSON array;
+     * MySQL JSON storage may add whitespace. Never return plaintext to an HTTP endpoint. */
+    public static function openEnvelope(string $secret,string $request,string $actor,int $id,string $fields,string $nonce,string $cipher): array
+    {
+        if (strlen($secret)<32 || !preg_match('/^[a-f0-9]{32}$/D',$request) || !preg_match('/^[a-f0-9]{48}$/D',$nonce)
+            || $id<1 || trim($actor)==='' || !function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_decrypt'))
+            throw new RuntimeException('Auditoria no disponible',503);
+        $list=json_decode($fields,true,512,JSON_THROW_ON_ERROR);
+        if (!is_array($list)||!array_is_list($list)||!$list||!array_reduce($list,static fn(bool $ok,mixed $v):bool=>$ok&&is_string($v),true))
+            throw new RuntimeException('Auditoria no disponible',503);
+        $aad=json_encode(['v1',$request,$actor,$id,'enrollment',json_encode($list,JSON_THROW_ON_ERROR)],JSON_THROW_ON_ERROR);
+        $key=hash_hmac('sha256','intranet-consulta-info-edit-audit/v1',$secret,true);
+        $raw=base64_decode($cipher,true);
+        if ($raw===false) {sodium_memzero($key);throw new RuntimeException('Auditoria no disponible',503);}
+        try {$clear=sodium_crypto_aead_xchacha20poly1305_ietf_decrypt($raw,$aad,hex2bin($nonce),$key);}
+        finally {sodium_memzero($key);}
+        if ($clear===false) throw new RuntimeException('Auditoria no autenticada',503);
+        try {$payload=json_decode($clear,true,512,JSON_THROW_ON_ERROR);}
+        finally {sodium_memzero($clear);}
+        if (!is_array($payload)||!is_string($payload['dni']??null)||!is_array($payload['changes']??null))
+            throw new RuntimeException('Auditoria no disponible',503);
+        return $payload;
+    }
+
+    private static function effectColumns(): array
+    {
+        $columns=[];
+        foreach (IntranetStudentPersonalEditor::fields('enrollment') as $key=>$field)
+            if ($key!=='observacions') $columns[$key]=$field[0];
+        return $columns+IntranetConsultaInformacioPostal::COLUMNS+
+            [self::NOTE_FIELD=>'OBSERVACIONS_HUMANES',IntranetConsultaInformacioCertificate::FIELD=>'CERTIFICAT'];
+    }
+
+    /** Evidence records actual normalized writes, not just user input. */
+    private static function effects(array $sets,array $new,array $changes): array
+    {
+        $map=array_flip(self::effectColumns());$effects=[];
+        foreach (explode(', ',implode(', ',$sets)) as $i=>$set) {
+            if (!preg_match('/^i\.(?:`([^`]+)`|([A-Z_]+))\s*=\s*\?$/D',$set,$m))
+                throw new LogicException('Contracte d’auditoria modificat');
+            $column=$m[1]!==''?$m[1]:$m[2];
+            $key=$map[$column]??null;
+            if ($key===null || !array_key_exists($key,$changes) || !array_key_exists($i,$new))
+                throw new LogicException('Contracte d’auditoria modificat');
+            $effects[$key]=['before'=>$changes[$key]['old'],'after'=>$new[$i]];
+        }
+        return $effects;
+    }
+
+    public static function review(string $request): array
+    {
+        if (PHP_SAPI!=='cli'||!preg_match('/^[a-f0-9]{32}$/D',$request)) throw new RuntimeException('Operació no admesa',403);
+        $db=self::connect();
+        try {
+            $stmt=self::execute($db->connexio,'SELECT actor,enrollment_id,fields_json,nonce_hex,encrypted_change,outcome
+                FROM intra_consulta_info_edit_audit WHERE request_key=? LIMIT 2','s',[$request]);
+            try {
+                if(!$stmt->store_result()||$stmt->num_rows!==1||!$stmt->bind_result($actor,$id,$fields,$nonce,$cipher,$outcome)||$stmt->fetch()!==true)
+                    throw new RuntimeException('Auditoria no disponible',503);
+            } finally {$stmt->close();}
+            $payload=self::openEnvelope(self::secret(),$request,$actor,(int)$id,$fields,$nonce,$cipher);
+            $result=['request'=>$request,'outcome'=>$outcome,'comparison'=>'LEGACY_ENVELOPE_NO_EFFECTS'];
+            $effects=$payload['effects']??null;
+            if (!is_array($effects)||!$effects) return $result;
+            $map=self::effectColumns();$columns=[];
+            foreach ($effects as $key=>$effect) {
+                if (!isset($map[$key])||!is_array($effect)||count($effect)!==2
+                    || !array_key_exists('before',$effect)||!array_key_exists('after',$effect))
+                    throw new RuntimeException('Auditoria no disponible',503);
+                $columns[]='`'.$map[$key].'`';
+            }
+            $stmt=self::execute($db->connexio,'SELECT '.implode(',',$columns).' FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2','is',[(int)$id,$payload['dni']]);
+            try {
+                if(!$stmt->store_result()) throw new RuntimeException('Auditoria no disponible',503);
+                if($stmt->num_rows!==1) {$result['comparison']='ROW_NOT_FOUND_OR_AMBIGUOUS';return $result;}
+                $row=array_fill(0,count($effects),null);$refs=[];
+                foreach($row as &$v)$refs[]=&$v;unset($v);
+                if(!$stmt->bind_result(...$refs)||$stmt->fetch()!==true) throw new RuntimeException('Auditoria no disponible',503);
+            } finally {$stmt->close();}
+            $before=true;$after=true;$i=0;
+            foreach($effects as $effect) {
+                $value=$row[$i++];
+                $value=$value===null?null:(string)$value;
+                $before=$before&&$value===$effect['before'];$after=$after&&$value===$effect['after'];
+            }
+            // Matching values are not proof that this request wrote them.
+            $result['comparison']=$before&&$after?'MATCHES_BOTH':($after?'MATCHES_AFTER':($before?'MATCHES_BEFORE':'MIXED_OR_CHANGED'));
+            return $result;
+        } finally {$db->desconectarBD();}
     }
 
     private static function connect(): LegacyConnexioWeb
@@ -87,10 +179,10 @@ final class IntranetConsultaInformacioEdit
         } finally {$stmt->close();}
     }
 
-    private static function anchor(array $row,string $dni,string $actor): string
+    private static function anchor(array $row,string $dni,string $actor,?array $postal=null): string
     {
         // Note changes and certification state invalidate the prior editor.
-        return hash_hmac('sha256',json_encode([$actor,$dni,$row],JSON_THROW_ON_ERROR),self::secret());
+        return hash_hmac('sha256',json_encode([$actor,$dni,$row,$postal],JSON_THROW_ON_ERROR),self::secret());
     }
 
     private static function text(mixed $value,bool $old=false): ?string
@@ -131,7 +223,14 @@ final class IntranetConsultaInformacioEdit
             } catch(Throwable $error) {
                 // Missing owner ACL/config or evidence does not block unrelated safe edit fields.
             }
-            $data['edit_token']=self::anchor($row,$dni,$actor);
+            $postal=IntranetConsultaInformacioPostal::read($db->connexio,$id,$dni);
+            if ($postal!==null) {
+                $data['fields']=array_values(array_filter($data['fields'],static fn(array $f):bool=>
+                    !array_key_exists($f['key'],IntranetConsultaInformacioPostal::COLUMNS)));
+                $data['fields']=array_merge($data['fields'],IntranetConsultaInformacioPostal::fields($postal));
+            }
+            if ($row!==self::exact($db->connexio,$id,$dni)) throw new RuntimeException('La matrícula ha canviat durant l’edició.',409);
+            $data['edit_token']=self::anchor($row,$dni,$actor,$postal);
             return $data;
         } finally {$db->desconectarBD();}
     }
@@ -139,7 +238,7 @@ final class IntranetConsultaInformacioEdit
     /** The only SQL plan admitted for this gate. Reuse existing validation for personal fields
      * and certificate-note append, never the identity or economic fields.
      */
-    public static function plan(int $id,string $dni,array $changes,array $row): array
+    public static function plan(int $id,string $dni,array $changes,array $row,?array $postal=null): array
     {
         if ($id<1 || $dni==='' || $changes===[] || array_is_list($changes) || count($changes)>12 || count($row)!==12 || (string)$row[0]!== (string)$id)
             throw new RuntimeException('Canvis invàlids',422);
@@ -149,6 +248,14 @@ final class IntranetConsultaInformacioEdit
         if (array_key_exists('comentaris',$base) && (!is_array($base['comentaris']) || self::technical($base['comentaris']['old']??null) || self::technical($base['comentaris']['value']??null)))
             throw new RuntimeException('Comentari tècnic protegit',422);
         $sets=[];$new=[];$where=[];$old=[];
+        if ($postal!==null) {
+            $postalChanges=array_intersect_key($base,IntranetConsultaInformacioPostal::COLUMNS);
+            if ($postalChanges!==[]) {
+                $address=IntranetConsultaInformacioPostal::plan($postal,$postalChanges);
+                $sets=$address['sets'];$new=$address['new'];$where=$address['where'];$old=$address['old'];
+                $base=array_diff_key($base,IntranetConsultaInformacioPostal::COLUMNS);
+            }
+        }
         if ($base!==[]) {
             $p=IntranetStudentPersonalEditor::plan('enrollment',$id,$dni,$base);
             $prefix='UPDATE inscripcions i SET ';
@@ -162,9 +269,9 @@ final class IntranetConsultaInformacioEdit
             if ($n<1 || count($p['params'])!==2*$n+2 || $p['params'][$n]!==$id || $p['params'][$n+1]!==$dni)
                 throw new LogicException('Contracte de paràmetres modificat');
             $sets[]=$set;
-            $new=array_slice($p['params'],0,$n);
+            $new=array_merge($new,array_slice($p['params'],0,$n));
             $where[]=substr($rest,$pos+5);
-            $old=array_slice($p['params'],$n+2);
+            $old=array_merge($old,array_slice($p['params'],$n+2));
         }
         if (array_key_exists(self::NOTE_FIELD,$changes)) {
             if (!is_array($note)||count($note)!==2||!array_key_exists('old',$note)||!array_key_exists('value',$note))
@@ -185,7 +292,8 @@ final class IntranetConsultaInformacioEdit
         }
         return ['sql'=>'UPDATE inscripcions i SET '.implode(', ',$sets).' WHERE i.ID=? AND BINARY i.DNI=BINARY ? AND '.implode(' AND ',$where),
             'types'=>str_repeat('s',count($new)).'is'.str_repeat('s',count($old)),
-            'params'=>array_merge($new,[$id,$dni],$old),'fields'=>array_keys($changes),'changes'=>$changes];
+            'params'=>array_merge($new,[$id,$dni],$old),'fields'=>array_keys($changes),'changes'=>$changes,
+            'effects'=>self::effects($sets,$new,$changes)];
     }
 
     public static function save(string $actor,int $id,string $dni,array $changes,string $token): void
@@ -208,7 +316,8 @@ final class IntranetConsultaInformacioEdit
                 if($stmt->num_rows!==0) throw new RuntimeException('Hi ha una edició anterior sense confirmar. Cal revisar l’auditoria abans de continuar.',409);
             } finally {$stmt->close();}
             $row=self::exact($conn,$id,$dni);
-            if (!preg_match('/^[a-f0-9]{64}$/D',$token)||!hash_equals(self::anchor($row,$dni,$actor),$token))
+            $postal=IntranetConsultaInformacioPostal::read($conn,$id,$dni);
+            if (!preg_match('/^[a-f0-9]{64}$/D',$token)||!hash_equals(self::anchor($row,$dni,$actor,$postal),$token))
                 throw new RuntimeException('La matrícula ha canviat. Torna a obrir l’edició.',409);
             $certificate=array_key_exists(IntranetConsultaInformacioCertificate::FIELD,$changes);
             $writer=null;
@@ -222,7 +331,7 @@ final class IntranetConsultaInformacioEdit
                 $plan=IntranetConsultaInformacioCertificate::plan($id,$dni,$row,$proof);
                 $writer=IntranetConsultaInformacioCertificate::writer($conn,(string)$db->nomUsuari);
             } else {
-                $plan=self::plan($id,$dni,$changes,$row);
+                $plan=self::plan($id,$dni,$changes,$row,$postal);
             }
             $request=bin2hex(random_bytes(16));
             [$fields,$nonce,$cipher]=self::envelope($secret,$request,$actor,$id,$dni,$plan);

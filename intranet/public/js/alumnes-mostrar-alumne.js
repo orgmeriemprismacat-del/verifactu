@@ -995,7 +995,7 @@
                     if (scope === 'payment') {
                         if (key !== 'pag_observacions' && key !== 'reclamat' && key !== 'data_reclamacio') return;
                     } else if (!generalId && !(scope === 'enrollment' && (key === 'observacions' || key === 'comentaris' || key === 'obs_cert'
-                        || (context.editToken && (key === 'observacions_humanes' || key === 'certificat_resultat'))))) return;
+                        || (context.editToken && (key === 'observacions_humanes' || key === 'certificat_resultat' || key === 'pais_domicili'))))) return;
                     if (!field.editable || (field.value !== null && typeof field.value !== 'string')) { unavailable += 1; return; }
                     var certificateAction = scope === 'enrollment' && key === 'certificat_resultat' && !!context.editToken;
                     var appendOnly = scope === 'enrollment' && key === 'obs_cert';
@@ -1003,12 +1003,21 @@
                         || (certificateAction && ['Marca com a superat','Marca com a no aprovat'].indexOf(field.action_label) < 0)) { unavailable += 1; return; }
                     var target = context.section.find('#' + (scope === 'general' ? generalId : (scope === 'payment' ? 'prisma-payment-field-' : 'prisma-academic-field-') + key));
                     if (target.length !== 1) { unavailable += 1; return; }
+                    var countryAction = scope === 'enrollment' && key === 'pais_domicili' && !!context.editToken;
+                    if (countryAction && (!Array.isArray(field.country_options) || !field.country_options.every(function (code) { return /^[A-Z]{2}$/.test(code); }))) { unavailable += 1; return; }
                     var control = certificateAction
                         ? $('<select class="form-control prisma-personal-control"></select>').append(
                             $('<option value=""></option>').text('No modifica el resultat'),
                             $('<option value="correct"></option>').text(field.action_label))
                         : (field.multiline ? $('<textarea rows="4" class="form-control prisma-personal-control"></textarea>')
                             : $('<input type="text" class="form-control prisma-personal-control" autocomplete="off">'));
+                    if (countryAction) {
+                        control = $('<select class="form-control prisma-personal-control"></select>')
+                            .append($('<option value=""></option>').text('No consta / selecciona el país'));
+                        field.country_options.forEach(function (code) {
+                            control.append($('<option></option>').val(code).text(code));
+                        });
+                    }
                     control.attr('id', 'prisma-personal-' + key).attr('aria-label', field.label)
                         .attr('maxlength', String(field.max)).prop('required', !!field.required)
                         .val(certificateAction || appendOnly || field.value === null ? '' : field.value);
@@ -1019,7 +1028,8 @@
                         control.attr('placeholder', 'AAAA-MM-DD HH:MM:SS')
                             .attr('title', 'Data (AAAA-MM-DD) o data i hora (AAAA-MM-DD HH:MM:SS). Buida per eliminar-la.');
                     }
-                    if (appendOnly || certificateAction) target.after(control);
+                    if (appendOnly) target.after(control);
+                    else if (certificateAction) target.after(control);
                     else target.addClass('prisma-personal-original').hide().after(control);
                     context.fields.push({key: key, old: field.value, multiline: !!field.multiline, appendOnly: appendOnly || certificateAction});
                 });

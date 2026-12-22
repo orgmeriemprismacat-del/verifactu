@@ -111,3 +111,27 @@ test('UNKNOWN journal blocks repeat and certificate proof is revalidated at save
   assert.ok(save.indexOf("INSERT INTO intra_consulta_info_edit_audit") < save.indexOf("$query->execute"));
   assert.match(save,/SELECT RELEASE_LOCK/);
 });
+test('postal #2063 policy mirror matches canonical source and only enrolled modal exposes the country',()=>{
+  const canonical=readFileSync(join(__dirname,'../../web/app/inc/PostalAddressValidation.php'),'utf8');
+  const mirror=readFileSync(join(app,'IntranetConsultaInformacioPostalPolicy.php'),'utf8');
+  assert.equal(mirror,canonical.replace('final class PostalAddressValidation','final class IntranetConsultaInformacioPostalPolicy'));
+  const postal=readFileSync(join(app,'IntranetConsultaInformacioPostal.php'),'utf8');
+  assert.match(postal,/assertSchema\(\$db,'inscripcions'\)/);
+  assert.match(postal,/BINARY DNI=BINARY \?/);
+  assert.match(postal,/IntranetConsultaInformacioPostalPolicy::validate/);
+  assert.match(postal,/BINARY CONVERT/);
+  assert.match(reader,/PROVINCIA_NO_ACREDITADA/);
+  const js=readFileSync(join(__dirname,'../public/js/alumnes-mostrar-alumne.js'),'utf8');
+  assert.match(js,/scope === 'enrollment' && key === 'pais_domicili' && !!context.editToken/);
+});
+test('operator audit inspection is CLI-only, authenticated, no write or automatic outcome resolution',()=>{
+  const edit=readFileSync(join(app,'IntranetConsultaInformacioEdit.php'),'utf8');
+  const review=edit.slice(edit.indexOf('public static function review('),edit.indexOf('private static function connect('));
+  assert.match(review,/PHP_SAPI!=='cli'/);
+  assert.match(review,/self::openEnvelope/);
+  assert.match(review,/MATCHES_AFTER/);
+  assert.doesNotMatch(review,/UPDATE |INSERT |DELETE /);
+  const cli=readFileSync(join(__dirname,'../bin/consulta-informacio-audit-review.php'),'utf8');
+  assert.match(cli,/PHP_SAPI!=='cli'/);
+  assert.doesNotMatch(cli,/\['dni'\]|\['changes'\]/);
+});

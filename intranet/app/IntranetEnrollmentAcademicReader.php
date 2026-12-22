@@ -322,7 +322,7 @@ final class IntranetEnrollmentAcademicReader
             'NOM' => 'NOM', 'COGNOMS' => 'COGNOMS', 'TIPUS DE DOCUMENT' => 'TIPUS_DOCUMENT', 'DNI' => 'DNI',
             'PAÍS EMISSOR DEL DOCUMENT' => 'PAIS_EMISSOR_DOCUMENT', 'E-MAIL' => 'CORREU',
             'TELÈFON' => 'TELEFON', 'ADREÇA' => 'ADRECA', 'CODI POSTAL' => 'Codi_Postal',
-            'POBLACIÓ' => 'Poblacio', 'PAÍS DEL DOMICILI' => 'PAIS_DOMICILI', 'TREBALLA A' => 'PERFIL', 'TITULACIÓ' => 'Titulacio',
+            'POBLACIÓ' => 'Poblacio', 'PROVÍNCIA' => 'PROVINCIA_NO_ACREDITADA', 'PAÍS DEL DOMICILI' => 'PAIS_DOMICILI', 'TREBALLA A' => 'PERFIL', 'TITULACIÓ' => 'Titulacio',
             'DATA INSC' => 'DATA_INSC', 'INSCRIPCIÓ' => 'INSCRIT', 'AULA OBERTA' => 'PERENNE',
             'INSC MAILING' => 'INSC_MAILING', 'CERTIFICAT' => 'CERTIFICAT',
             'OBS. CERTIFICAT' => 'OBS_CERT', 'GENERAT' => 'GENERAT', 'OBSERVACIONS' => 'OBSERVACIONS',
@@ -332,19 +332,19 @@ final class IntranetEnrollmentAcademicReader
         ];
         $values = [];
         foreach ($fields as $label => $key) {
-            $values[$label] = in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
+            $values[$label] = $key==='PROVINCIA_NO_ACREDITADA' ? 'No consta una font pròpia de la matrícula' : (in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
                 ? self::date($e[$key] ?? '') : (in_array($key,['INSCRIT','PERENNE','INSC_MAILING','GENERAT','CERTIFICAT'],true)
                     ? IntranetConsultaInformacioFields::label($key,$e[$key]??null)
                     : (in_array($key,['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','PAIS_DOMICILI'],true)
                         ? ($e[$key]??'No consta') : ($key==='OBSERVACIONS_HUMANES' && !($e['HUMAN_NOTES_AVAILABLE']??false)
-                            ? 'No disponible en l’esquema actual' : ($e[$key] ?? ''))));
+                            ? 'No disponible en l’esquema actual' : ($e[$key] ?? '')))));
         }
         $html .= self::section('prisma-academic-enrollment', 'Dades personals', $values,
             '<button type="button" class="btn btn-outline-primary prisma-edit-enrollment" style="display:none">'
             . '<i class="material-icons" aria-hidden="true">edit</i> Edita les dades personals</button>'
             . '<p class="small text-muted">DNI, correu i document: referències de la matrícula WEB. Si hi ha una correcció acadèmica, consulta el registre separat.</p>', [
                 'NOM' => 'nom', 'COGNOMS' => 'cognoms', 'TELÈFON' => 'telefon',
-                'ADREÇA' => 'adreca', 'CODI POSTAL' => 'cp', 'POBLACIÓ' => 'poblacio',
+                'ADREÇA' => 'adreca', 'CODI POSTAL' => 'cp', 'POBLACIÓ' => 'poblacio', 'PAÍS DEL DOMICILI'=>'pais_domicili',
                 'TREBALLA A' => 'perfil', 'TITULACIÓ' => 'titulacio',
                 'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris', 'OBS. CERTIFICAT' => 'obs_cert',
                 'OBSERVACIONS HUMANES'=>'observacions_humanes', 'CERTIFICAT'=>'certificat_resultat',
