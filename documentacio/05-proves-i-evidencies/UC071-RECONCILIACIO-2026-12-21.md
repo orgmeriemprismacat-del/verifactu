@@ -705,3 +705,12 @@ donar per connectada ni s'ha saltat cap restricció del propietari.
 Cal completar aquesta connexió controlada, el cas de conservació
 pertinent i multi-scope atòmic abans de fusió a main; QA DEV
 global correspon a la responsable. Cap desplegament/flags.
+
+**Segona conciliació de main durant la mateixa revisió:** HEAD de
+main `7880f5d975f1d325f532c8d2301488eaeb721fa7` (sis commits
+addicionals de FAC028 morositat). Reconciliats només inventari i
+client SIF; els cinc nous mètodes de morositat preservats amb
+tots els mètodes UC071 i factura manual. La nova opció
+`CoursePayerInvitation::issue(..., bool $defaulter = false)`
+és additiva i no canvia el default dels callers originals.
+No s'incorpora la gestió de morositat a l'owner de canvi de curs.

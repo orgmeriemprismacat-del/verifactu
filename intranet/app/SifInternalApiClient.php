@@ -1502,6 +1502,63 @@ class SifInternalApiClient
         return $reply['result'];
     }
 
+    /** FAC-028 signed commands. Actor and URL permission are resolved in the private controller. */
+    public function defaulterCommand(string $actorId,array $roles,int $id,string $category,?string $fingerprint=null): array
+    {
+        $path='/api/debt-claims/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $body=['action'=>$fingerprint===null?'preview_defaulter':'prepare_defaulter','id'=>$id,'reason'=>$category];
+        if ($fingerprint!==null) $body['fingerprint']=$fingerprint;
+        return $this->requestTo($url,$path,$actorId,$roles,$body);
+    }
+
+    /** Same UC012 worker as PR #2219, with FAC-028 route ACL at the AJAX boundary. */
+    public function deliverDefaulterNotice(string $actorId,array $roles,string $uuid,string $mode): array
+    {
+        $path='/api/debt-claims/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'action'=>'deliver_reminder','uuid_notification'=>$uuid,'stage'=>'DEFAULTER','mode'=>$mode,
+        ]);
+    }
+
+    public function reconcileSharedDefaulterReceipt(string $actorId,array $roles,int $id,string $receipt,string $amount): array
+    {
+        $path='/api/debt-claims/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'action'=>'reconcile_shared_defaulter','id'=>$id,'receipt'=>$receipt,'amount'=>$amount,
+        ]);
+    }
+
+    public function reconcileDefaulterReceipt(string $actorId,array $roles,int $id,string $receipt,string $amount): array
+    {
+        $path='/api/claim-payments/register.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'source_inscription_id'=>$id,'claim_case_id'=>'LEGACY-INSC:'.$id.':DEFAULTER',
+            'external_receipt_type'=>'BANK_REFERENCE','external_receipt_id'=>$receipt,
+            'reconcile_only'=>true,'payment'=>['amount'=>$amount],
+        ]);
+    }
+
+    /** Existing UC024 receipt circuit; never issue a factura or mutate WEB here. */
+    public function registerDefaulterReceipt(string $actorId,array $roles,int $id,string $invoice,string $receipt,array $payment): array
+    {
+        $path='/api/claim-payments/register.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'source_inscription_id'=>$id,'claim_case_id'=>'LEGACY-INSC:'.$id.':DEFAULTER',
+            'uuid_factura'=>$invoice,'external_receipt_type'=>'BANK_REFERENCE',
+            'external_receipt_id'=>$receipt,'payment'=>$payment,
+        ]);
+    }
+
     private function requestTo(string $url, string $signedPath, string $actorId, array $roles, array $payload): array
     {
         $actorId = trim($actorId);
