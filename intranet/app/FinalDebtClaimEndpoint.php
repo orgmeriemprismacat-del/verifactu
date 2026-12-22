@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/LegacyInvoiceReadContext.php';
+require_once __DIR__.'/Uc012DefaulterAccess.php';
 require_once __DIR__.'/ClaimLegacyMutationGuard.php';
 require_once __DIR__.'/EnrollmentCancellationRuntime.php';
 require_once __DIR__.'/FinalDebtClaimReview.php';
@@ -10,7 +10,7 @@ require_once __DIR__.'/SifInternalApiClient.php';
 
 final class FinalDebtClaimEndpoint
 {
-    public const PAGE='/facturacio/reclamacio-final/';
+    public const PAGE=Uc012DefaulterAccess::FINAL_ROUTE;
 
     public static function assertRuntime(): void
     {
@@ -35,18 +35,18 @@ final class FinalDebtClaimEndpoint
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: private, no-store, max-age=0');
         header('X-Content-Type-Options: nosniff');
-        $user=$intranet=null;
         try {
             self::assertRuntime();
-            [$user,$intranet]=LegacyInvoiceReadContext::open(self::PAGE);
             $method=$_SERVER['REQUEST_METHOD']??'';
+            if(!in_array($method,['GET','POST'],true)) { header('Allow: GET, POST'); throw new RuntimeException('Mètode no permès',405); }
+            [$user,$canWrite,$actor,$roles]=Uc012DefaulterAccess::openFinal($method==='POST');
+            $_SESSION['dev_seen_at']=time();
             if($method==='GET') {
                 // Read-only, no client-supplied SQL or actor.
                 if(array_diff(array_keys($_GET),['search','type','sort','direction','page','scope'])!==[]) throw new RuntimeException('Filtres no vàlids',422);
                 $reader=new FinalDebtClaimReader(EnrollmentCancellationRuntime::webForCancellation());
                 $result=$reader->list($_GET);
             } elseif($method==='POST') {
-                ClaimLegacyMutationGuard::assertAllowed($user,$intranet,'FINAL');
                 // No legacy mutation fallback, even if an old browser posts idInsc.
                 $action=$_POST['action']??null;
                 $keys=match($action){
@@ -62,7 +62,6 @@ final class FinalDebtClaimEndpoint
                     ||!is_string($_POST['fingerprint']??null)
                     ||preg_match('/^[a-f0-9]{64}$/D',$_POST['fingerprint'])!==1) throw new RuntimeException('Acció no autoritzada',422);
                 $id=ClaimLegacyMutationGuard::positiveInscriptionId($_POST['id_insc']??null);
-                [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
                 $web=EnrollmentCancellationRuntime::webForCancellation();
                 $reader=new FinalDebtClaimReader($web);
                 $row=$reader->source($id);
@@ -95,8 +94,7 @@ final class FinalDebtClaimEndpoint
                         'destination'=>$reply['destination'],'mutation_attempted'=>$action==='reconcile_delivery'];
                 } elseif($action==='prepare_cancellation') {
                     // Same two URL permissions as the ordinary UC006 modal.
-                    LegacyInvoiceReadAuthorization::assertCanView($user,'/alumnes/mostrar-alumne/');
-                    LegacyInvoiceMutationAuthorization::assertCanEdit($user,$intranet,'/alumnes/mostrar-alumne/');
+                    Uc012DefaulterAccess::assertFinalCancellationAccess($user);
                     if($p['legacy_plan']['target']!=='X'||$p['state']!=='1'||($p['pending']??0)<=0||FinalDebtClaimReader::hasFinalMarker($row)||$p['type']!=='I'||$row['ENTITAT']!==null
                         ||(int)$row['MEMBERS']!==1||$p['paid']===null)
                         throw new RuntimeException('Cal revisar aquesta baixa pel circuit específic',409);
@@ -193,8 +191,7 @@ final class FinalDebtClaimEndpoint
                 $result['cancellation_review_url']=null;
                 if($p['legacy_plan']['target']==='X'&&$p['state']==='1'&&($p['pending']??0)>0&&!FinalDebtClaimReader::hasFinalMarker($row)&&$p['type']==='I'&&$row['ENTITAT']===null&&(int)$row['MEMBERS']===1) {
                     try {
-                        LegacyInvoiceReadAuthorization::assertCanView($user,'/alumnes/mostrar-alumne/');
-                        LegacyInvoiceMutationAuthorization::assertCanEdit($user,$intranet,'/alumnes/mostrar-alumne/');
+                        Uc012DefaulterAccess::assertFinalCancellationAccess($user);
                         $result['cancellation_review_url']='/alumnes/mostrar-alumne/';
                         if(EnrollmentCancellationRuntime::transitionalEnabled()) {
                             $gate=$getClient()->finalDebtClaimCommand($actor,$roles,$id,'preview_final_cancellation');
@@ -216,6 +213,6 @@ final class FinalDebtClaimEndpoint
             error_log('INTRA_FAC027_FAILURE class='.get_class($error).' status='.$status);
             echo json_encode(['ok'=>false,'status'=>$status===409?'REVIEW_REQUIRED':'UNAVAILABLE','message'=>match($status){
                 401,403=>'Sessió o permís no vàlid.',409=>'Les dades han canviat, o hi ha una operació pendent de conciliar. Revisa Candidats i Històric abans de repetir.',422=>'Petició no vàlida.',default=>'No es pot confirmar l’operació. Revisa l’històric abans de repetir.'}]);
-        } finally { LegacyInvoiceReadContext::persist($user,$intranet); }
+        }
     }
 }

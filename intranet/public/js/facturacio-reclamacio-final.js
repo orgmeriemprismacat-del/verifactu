@@ -4,7 +4,7 @@
     if (!root) return;
     const endpoint = '/ajax/facturacio/reclamacioFinal.php';
     const editable = root.dataset.editable === '1';
-    const token = document.querySelector('meta[name="csrf-token-claim-payment"]').content;
+    const token = root.dataset.csrf || '';
     const form = document.getElementById('filters');
     const tbody = document.getElementById('rows');
     const notice = document.getElementById('notice');
@@ -14,6 +14,8 @@
     const review = document.getElementById('review');
     const selected = document.getElementById('selected');
     const reviews = document.getElementById('reviews');
+    const selectPage = document.getElementById('final-select-page');
+    const clearSelection = document.getElementById('final-clear-selection');
     const money = n => Number.isSafeInteger(n) ? new Intl.NumberFormat('ca-ES', {style:'currency',currency:'EUR'}).format(n/100) : 'No disponible';
     const labels = {I:'Individual',G:'Grup',P:'Pack',R:'Regal',APPROVED:'Aprovat',NOT_APPROVED:'No aprovat',UNKNOWN:'Pendent de verificar',
         WEB_BALANCE:'Saldo WEB inconsistent',NO_WEB_PENDING:'El saldo WEB ja no és pendent; consulta els rebuts i l’històric',ACADEMIC_UNKNOWN:'Resultat acadèmic no acreditat',PAYER_ATTRIBUTION:'Cal atribuir el pagador i l’obligació a cada inscripció',
@@ -25,14 +27,16 @@
         UC012_UNAVAILABLE:'Registre UC012 no disponible',SIF_REVIEW:'Hi ha incidències econòmiques a SIF',SIF_ECONOMICS_UNAVAILABLE:'Consulta econòmica SIF no disponible',
         DEBT_RECONCILIATION_REQUIRED:'Cal conciliar deute exigible WEB/SIF',FINAL_DELIVERY_ACADEMIC_CUTOVER_PENDING:'Pendent de validar el lliurador FINAL i l’efecte acadèmic'};
     const chosen = new Map();
+    let renderedRows=[];
     let page = 0, more = false, busy = false, generation = 0;
     let filters = new URLSearchParams(new FormData(form));
-    const node = (tag, text) => {const e=document.createElement(tag); if (text!==undefined) e.textContent=String(text); return e;};
+    const node = (tag, text) => {const e=document.createElement(tag); if(tag==='button')e.className='btn btn-outline-primary'; if (text!==undefined) e.textContent=String(text); return e;};
     function controls() {
         previous.disabled=busy||page===0; next.disabled=busy||!more;
         Array.from(form.elements).forEach(e=>e.disabled=busy);
         tbody.querySelectorAll('input').forEach(e=>e.disabled=busy);
-        if(review) {review.disabled=busy||chosen.size===0; selected.textContent=`${chosen.size} seleccionades`;}
+        if(review) {review.disabled=busy||chosen.size===0; selected.textContent=`${chosen.size} seleccionades`;
+            selectPage.disabled=busy||renderedRows.length===0||chosen.size===renderedRows.length; clearSelection.disabled=busy||chosen.size===0; }
     }
     async function json(url, options) {
         const res=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});
@@ -42,7 +46,7 @@
         return obj;
     }
     function render(rows) {
-        tbody.replaceChildren();
+        tbody.replaceChildren(); renderedRows=rows;
         for(const row of rows) {
             const tr=node('tr');
             if(editable) {
@@ -59,7 +63,7 @@
         if(rows.length===0) {const tr=node('tr');const td=node('td','No hi ha resultats.');td.colSpan=editable?11:10;tr.append(td);tbody.append(tr);}
     }
     async function load(target) {
-        const current=++generation; busy=true; chosen.clear(); reviews.replaceChildren(); tbody.replaceChildren(); more=false; controls(); notice.textContent='Carregant…';
+        const current=++generation; busy=true; chosen.clear(); renderedRows=[]; reviews.replaceChildren(); tbody.replaceChildren(); more=false; controls(); notice.textContent='Carregant…';
         try {
             const query=new URLSearchParams(filters); query.set('page',String(target));
             const data=await json(`${endpoint}?${query}`,{method:'GET'});
@@ -72,6 +76,17 @@
     form.addEventListener('submit',e=>{e.preventDefault();if(!busy){filters=new URLSearchParams(new FormData(form));load(0);}});
     previous.addEventListener('click',()=>{if(!busy&&page>0)load(page-1);});
     next.addEventListener('click',()=>{if(!busy&&more)load(page+1);});
+    if(selectPage) selectPage.addEventListener('click',()=>{
+        if(busy)return;
+        for(const row of renderedRows) chosen.set(row.id,row);
+        tbody.querySelectorAll('input[type="checkbox"]').forEach(cb=>cb.checked=true);
+        controls();
+    });
+    if(clearSelection) clearSelection.addEventListener('click',()=>{
+        if(busy)return;
+        chosen.clear();tbody.querySelectorAll('input[type="checkbox"]').forEach(cb=>cb.checked=false);
+        controls();
+    });
     function display(row,data) {
         const article=node('article');article.append(node('h3',`${row.name} ${row.surname} · #${row.id}`));
         if(data.id!==row.id||!['REVIEW_REQUIRED','READY','RESUME'].includes(data.status)||typeof data.can_execute!=='boolean'||data.mutation_attempted!==false) throw new Error('Resposta de conciliació no verificable');

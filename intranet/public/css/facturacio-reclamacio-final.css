@@ -1,0 +1,6 @@
+#final-claims #notice { min-height: 1.5em; overflow-wrap: anywhere; }
+#final-claims td, #final-claims th { vertical-align: top; }
+#final-claims td:last-child { min-width: 12rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+#final-claims #reviews article { padding: 1rem; border: 1px solid #c8d3da; border-radius: .375rem; margin-top: 1rem; overflow-wrap: anywhere; }
+#final-claims #reviews pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#final-claims #reviews button { margin: .25rem .25rem .25rem 0; }

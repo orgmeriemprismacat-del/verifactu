@@ -55,6 +55,7 @@ final class IntranetDevHome
         if ($a['URL'] === '/home/') return self::BASE_PATH;
         if (IntranetAccessManagerRoute::isProtected((string)$a['URL'])) return IntranetAccessManagerRoute::CANONICAL;
         if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';
+        if ($a['URL'] === '/facturacio/reclamacio-final/') return getenv('SIF_CLAIM_PAYMENT_UI_ENABLED')==='1' ? '/facturacio/reclamacio-final/' : null;
         if ($a['URL'] === '/facturacio/morosos/') return '/facturacio/morosos/';
         if ($a['URL'] === '/facturacio-sif-bloquejar-enllac.php') {
             $file = dirname(__DIR__) . '/public/facturacio-sif-bloquejar-enllac.php';
@@ -290,6 +291,7 @@ final class IntranetDevHome
             $pageTitles = [
                 '/cursos/ultimes-tasques/fer-informes-educacio/' => 'Fer informes Educació',
                 '/cursos/fi-cursos/curs-superat-no-superat/' => 'Curs superat / no superat',
+                '/facturacio/reclamacio-final/' => 'Reclamació final de pagament',
                 '/facturacio/morosos/' => 'Control de morosos',
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
                 '/curs/mostrar-curs/' => 'Consulta del curs',
