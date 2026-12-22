@@ -86,6 +86,34 @@ $reject(fn()=>Packet::assertFinal($discovered,array_replace($a,['unpaid_fiscal_r
 $reject(fn()=>Packet::assertFinal($discovered,$a+['external_claim'=>'unsupported']));
 $reject(fn()=>Packet::assertFinal(array_replace($discovered,['unpaid_fiscal_candidate'=>null]),$a));
 $reject(fn()=>Packet::unsignedCandidate(array_replace($p,['status'=>'AWAITING_FISCAL_DOCUMENTS']),$a['unpaid_fiscal_resolution']));
+// Renewal makes the original unsigned content available; no new
+// business authorization or changed fiscal documents are accepted.
+$renewal=['schema'=>'UC071_EVIDENCE_CONTEXT_V1','status'=>'INDEPENDENT_RENEWAL_REQUIRED',
+    'operation_key'=>$k,'actor'=>$actor,'event'=>'33333333-3333-4333-8333-333333333333',
+    'preparation_phase'=>'PAID_DESTINATION_STAGED','sif_status'=>'ACADEMIC_PENDING',
+    'previous_issued'=>1000,'previous_expires'=>1900,'original_approval_sha256'=>Binding::digest($a),
+    'event_approval_sha256'=>str_repeat('8',64),'commercial_sha256'=>str_repeat('9',64),
+    'academic_sha256'=>null,'moodle_sha256'=>null,'notice_sha256'=>null,'unpaid_fiscal_candidate'=>$unsigned];
+$ok(fn()=>Packet::assertRenewalCandidate($renewal,$a));
+$mid=array_replace($renewal,['preparation_phase'=>'PAID_MOODLE_PENDING','academic_sha256'=>str_repeat('1',64)]);
+$ok(fn()=>Packet::assertRenewalCandidate($mid,$a));
+$ack=array_replace($mid,['preparation_phase'=>'PAID_MOODLE_ACKNOWLEDGED','moodle_sha256'=>str_repeat('2',64)]);
+$ok(fn()=>Packet::assertRenewalCandidate($ack,$a));
+$done=array_replace($ack,['sif_status'=>'COMPLETED','notice_sha256'=>str_repeat('3',64)]);
+$ok(fn()=>Packet::assertRenewalCandidate($done,$a));
+foreach (['schema'=>'OTHER','status'=>'INDEPENDENT_APPROVAL_REQUIRED','actor'=>'other',
+    'operation_key'=>'cc2007:'.str_repeat('b',48),'event'=>'not-uuid','preparation_phase'=>'COMPLETE',
+    'sif_status'=>'COMMUNICATION_PENDING','previous_expires'=>1901,'original_approval_sha256'=>str_repeat('0',64),
+    'event_approval_sha256'=>'missing','commercial_sha256'=>null,'academic_sha256'=>str_repeat('1',64),
+    'moodle_sha256'=>str_repeat('2',64),'unpaid_fiscal_candidate'=>$a] as $f=>$v)
+    $reject(fn()=>Packet::assertRenewalCandidate(array_replace($renewal,[$f=>$v]),$a));
+$reject(fn()=>Packet::assertRenewalCandidate(array_replace($done,['notice_sha256'=>null]),$a));
+$reject(fn()=>Packet::assertRenewalCandidate($renewal,$a+['event'=>$renewal['event']]));
+$reject(fn()=>Packet::assertRenewalCandidate($renewal,$a+['parts'=>[]]));
+$reject(fn()=>Packet::assertRenewalCandidate($renewal,array_replace($a,['source_idpag'=>102])));
+$reject(fn()=>Packet::assertRenewalCandidate($renewal,array_replace($a,['amounts'=>array_replace($a['amounts'],['fee'=>1501])])));
+$reject(fn()=>Packet::assertRenewalCandidate($renewal,array_replace($a,['unpaid_fiscal_resolution'=>array_replace(
+    $a['unpaid_fiscal_resolution'],['destination_invoice'=>$from])])));
 $sourceLines=[['ID'=>'21','CONCEPTE'=>'Curs','TOTAL'=>'80.00','DESC_IMPORT'=>'0.00','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'20'],
     ['ID'=>'22','CONCEPTE'=>'Despeses de gestió acumulades','TOTAL'=>'15.00','DESC_IMPORT'=>'0.00','SOURCE_TYPE'=>null,'SOURCE_ID'=>null]];
 $ok(function()use($sourceLines):void {

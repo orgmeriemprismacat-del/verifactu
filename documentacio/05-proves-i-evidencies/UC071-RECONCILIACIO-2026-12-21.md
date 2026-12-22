@@ -408,3 +408,35 @@ tasca fiscal; sintaxi JS PASS. PHP no-DB de descobriment, candidat exacte
 i projecció ampliades; NV (PHP CLI absent). DOM candidat ampliat però NV:
 Chromium executable absent i Qt WebEngine no exposat al runtime de prova.
 QA real DEV pendent. No flags, migracions, merge o desplegament.
+
+### 22/12 · Recuperació de l'evidència caducada (zero pagaments / F1 acreditada)
+
+El mateix productor privat de les dues autoritats independents pot
+renovar el sobre original quan un event impagat ja consta a SIF:
+`renew-unpaid-fiscal <origen> <operation_key> <actor>` i continuació
+acotada `renew-unpaid-fiscal-pending <limit> [after]`. La cerca per clau
+només enruta: no autoritza ni executa. Es distingeix la primera emissió
+d'evidència, sense event, de la renovació d'un event real. El candidat
+de renovació conserva exactament l'aprovació original; conté fase WEB,
+estat SIF, empremtes de decisió, tancament, Moodle i avisos persistits,
+i el context anterior de caducitat. Sota els mateixos mutexs,
+transaccions i sessions descartables DEV, comprova la firma històrica
+a la data original d'emissió, l'event i fases originals, zero moviments
+propis, no duplicació d'identitats i, abans del terminal, imports,
+projecció i documents fiscals reals. En estat terminal verifica els
+ACK i rebuts durables, sense exigir que el destí continuï impagat si
+ja ha rebut el cobrament legítim posterior. Es recaptura després de
+signar; si una fase, rebut o el sobre original ha canviat, es rebutja
+el candidat i es reintenta amb l'original. La publicació existent
+només permet estendre la vigència del mateix contingut, amb bloqueig
+de fitxer immutable i respecte a la retirada. L'executor continua
+exigint firma vigent a cada fase: mai usa una firma caducada per
+modificar Moodle, WEB, PAY o enviar correus.
+
+Proves de regressió no-DB ampliades: fases staged/Moodle/comunicacions,
+immutabilitat de l'actor, IDPAG, imports, referència fiscal, cap part
+monetària i vigència històrica vs actual. PHP CLI/BD/DOM NV; Node 306
+PASS. La configuració de productor independent i la seva planificació
+al DEV segueixen pendents d'operació; no s'activa cap cron ni flag.
+Aquest mecanisme és específic de l'event zero-paid amb F1 acreditada;
+no substitueix els executors monetaris ni el release fiscal UC004.

@@ -145,6 +145,37 @@ final class TransitionalCourseChangeUnpaidFiscalPacket
         return $unsigned;
     }
 
+    /** Re-signing changes only the outer lifetime, never the committed
+     * payload. The locked renewal capture binds the original to SIF/WEB;
+     * this pure check prevents even a valid signer from changing it. */
+    public static function assertRenewalCandidate(array $p,array $a):void
+    {
+        $c=$p['unpaid_fiscal_candidate']??null;
+        $phase=$p['preparation_phase']??null;$status=$p['sif_status']??null;
+        self::check(($p['schema']??null)==='UC071_EVIDENCE_CONTEXT_V1'
+            &&($p['status']??null)==='INDEPENDENT_RENEWAL_REQUIRED'
+            &&is_array($c)&&!array_key_exists('approved',$c)&&!array_key_exists('event',$c)
+            &&!array_key_exists('event',$a)&&!array_key_exists('parts',$a)
+            &&!array_key_exists('reserve_parts',$a)&&!array_key_exists('uuid_operation',$a)
+            &&($a['schema']??null)==='UC071_UNPAID_FISCAL_FINAL_V1'&&($a['approved']??null)===true
+            &&($a['origin_kind']??null)==='COURSE_CHANGE'&&($a['operation_key']??null)===($p['operation_key']??null)
+            &&($a['actor']??null)===($p['actor']??null)
+            &&is_string($p['event']??null)&&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$p['event'])===1
+            &&is_int($p['previous_issued']??null)&&is_int($p['previous_expires']??null)
+            &&$p['previous_issued']<$p['previous_expires']&&$p['previous_expires']-$p['previous_issued']<=900
+            &&in_array($phase,['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
+            &&in_array($status,['ACADEMIC_PENDING','COMMUNICATION_PENDING','COMPLETED'],true)
+            &&($status==='ACADEMIC_PENDING'||$phase==='PAID_MOODLE_ACKNOWLEDGED')
+            &&($phase==='PAID_DESTINATION_STAGED'?($p['academic_sha256']??null)===null:self::sha($p['academic_sha256']??null))
+            &&($phase==='PAID_MOODLE_ACKNOWLEDGED'?self::sha($p['moodle_sha256']??null):($p['moodle_sha256']??null)===null)
+            &&(($p['notice_sha256']??null)===null||self::sha($p['notice_sha256']))
+            &&($status!=='COMPLETED'||self::sha($p['notice_sha256']??null))
+            &&self::sha($p['event_approval_sha256']??null)&&self::sha($p['commercial_sha256']??null)
+            &&self::sha($p['original_approval_sha256']??null)
+            &&TransitionalCourseChangeEventBinding::digest($a)===$p['original_approval_sha256']
+            &&TransitionalCourseChangeEventBinding::digest($c+['approved'=>true])===$p['original_approval_sha256']);
+    }
+
     public static function assertFinal(array $p,array $a):void
     {
         $s=$p['unpaid_preparation_scope']??null;$o=$p['origin']??null;$d=$p['destination']??null;

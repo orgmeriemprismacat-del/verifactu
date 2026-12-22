@@ -62,6 +62,13 @@ try {
         putenv('SIF_ENV=production');
         $reject(fn()=>$cls::publish($dir,$op,$renew,$verify,131072));
         putenv('SIF_ENV=development');
+        // A past signature may establish the immutable scope for renewal,
+        // never current execution authority. No sleep or real credentials.
+        $expired=$record($base,$now-180,$now-60);
+        $reject(fn()=>$verify($expired,$now));
+        $check($verify($expired,$now-180)===$base);
+        $reject(fn()=>$verify($expired,$now-60));
+        $reject(fn()=>$cls::publish($dir,$op,$expired,$verify,131072));
         $cls::withdraw($dir,$op);$cls::withdraw($dir,$op);
         $check(!is_file($path.'.json')&&is_file($path.'.withdrawn')&&fileinode($path.'.lock')===$inode);
         $reject(fn()=>$cls::publish($dir,$op,$renew,$verify,131072));

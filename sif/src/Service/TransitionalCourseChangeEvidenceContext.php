@@ -31,7 +31,7 @@ final class TransitionalCourseChangeEvidenceContext
      * default, or paid pre-staging when explicitly requested. This
      * listing authorizes nothing; capture() takes the real owner locks and
      * rereads every row independently, including the original actor/key. */
-    public static function pending(PDO $web,int $after,int $limit,bool $preparation=false,bool $unpaidFiscal=false):array
+    public static function pending(PDO $web,int $after,int $limit,bool $preparation=false,bool $unpaidFiscal=false,bool $renewal=false):array
     {
         if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'||$web->inTransaction()
             ||$web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
@@ -40,7 +40,7 @@ final class TransitionalCourseChangeEvidenceContext
             ||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
             ||$after<0||$after>2147483647||$limit<1||$limit>100)
             throw new \LogicException('Private bounded DEV evidence queue required');
-        self::check(!$preparation||!$unpaidFiscal);
+        self::check((!$preparation||!$unpaidFiscal)&&(!$renewal||$unpaidFiscal));
         $sql=$preparation
             ? "SELECT r.source_id,r.operation_key,r.actor FROM intra_course_change_request_2007 r
             JOIN inscripcions i ON i.ID=r.source_id AND i.IDPAG=r.source_idpag
@@ -56,8 +56,8 @@ final class TransitionalCourseChangeEvidenceContext
             JOIN inscripcions i ON i.ID=r.source_id AND i.IDPAG=r.source_idpag
             WHERE r.source_id>? AND r.sif_attempted_at IS NULL AND ".($unpaidFiscal
                   ?"i.PAGAMENT=0 AND JSON_EXTRACT(r.reviewed_amounts,'$.fee')>0":"i.PAGAMENT>0")."
-              AND j.phase='PAID_DESTINATION_STAGED' AND j.target_id IS NOT NULL
-              AND j.paid_stage IS NOT NULL AND j.actor=r.actor AND j.old_idpag=r.source_idpag
+              AND j.phase ".($renewal?"IN ('PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED')":"='PAID_DESTINATION_STAGED'")."
+              AND j.target_id IS NOT NULL AND j.paid_stage IS NOT NULL AND j.actor=r.actor AND j.old_idpag=r.source_idpag
             ORDER BY r.source_id LIMIT ";
         $q=$web->prepare($sql.$limit);
         self::check($q!==false&&$q->execute([$after]));
@@ -150,11 +150,12 @@ final class TransitionalCourseChangeEvidenceContext
      * contains only private internal IDs/digests and the confirmed intent;
      * independent signers must still validate their own evidence. */
     public static function capture(PDO $sif,PDO $web,int $origin,string $key,string $actor,bool $preparation=false,
-        bool $unpaidFiscal=false,?array $unpaidApproval=null):array
+        bool $unpaidFiscal=false,?array $unpaidApproval=null,?array $historical=null):array
     {
         if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'||$sif===$web
             ||$sif->inTransaction()||$web->inTransaction()) throw new \LogicException('Private fresh DEV context required');
-        self::check((!$preparation||!$unpaidFiscal)&&($unpaidApproval===null||$unpaidFiscal));
+        self::check((!$preparation||!$unpaidFiscal)&&($unpaidApproval===null||$unpaidFiscal)
+            &&($historical===null||($unpaidFiscal&&$unpaidApproval===null)));
         $sessions=PendingRefundRegistration::devSessionIdentity($sif,$web);
         $locks=[];
         $take=static function(PDO $db,string $name)use(&$locks):void {
@@ -189,11 +190,21 @@ final class TransitionalCourseChangeEvidenceContext
             $checkpoint();
             $ids=$destination>0?[$origin,$destination]:[$origin];sort($ids,SORT_NUMERIC);
             SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
-            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
+            // Terminal reconciliation may follow a legitimate new destination payment.
+            // Renewal checks the pending-projection fence in the original nonterminal branch.
+            if ($historical===null) (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
             $repo=new CourseChangeRepository(new UuidGenerator());
-            self::check($repo->findByIdempotencyKey($sif,$key,true)===null
-                &&self::one($web,'SELECT * FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$origin])===$request
+            if ($historical!==null) foreach ($ids as $i) $repo->lockEnrollment($sif,$i);
+            $event=$repo->findByIdempotencyKey($sif,$key,true);
+            self::check(self::one($web,'SELECT * FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$origin])===$request
                 &&self::one($web,'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE',[$origin])===$job);
+            if ($historical!==null) {
+                self::check($event!==null&&$job!==null&&$destination>0);
+                $out=TransitionalCourseChangeUnpaidFiscalOwner::renewalContext($sif,$web,$request,$job,$intent,$event,$historical);
+                $checkpoint();
+                return $out;
+            }
+            self::check($event===null);
             $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$origin);
             $amounts=$intent['amounts'];
             self::check($source['idpag']===(int)$request['source_idpag']&&in_array($source['state'],['0','1'],true)

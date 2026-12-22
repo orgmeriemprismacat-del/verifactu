@@ -146,6 +146,112 @@ final class TransitionalCourseChangeUnpaidFiscalOwner
             'refund_cents'=>0,'treatment'=>'','surplus_case_id'=>null];
     }
 
+    /** A zero-money event may outlive the 15-minute signed packet (Moodle,
+     * SMTP, crash). Renewal is evidence capture only. Check the original
+     * independently signed bytes against the already committed event and
+     * current durable WEB proofs under the existing owner locks. Never
+     * execute using the historical/expired approval; re-sign exact bytes. */
+    public static function renewalContext(PDO $sif,PDO $web,array $request,array $job,array $intent,
+        array $row,array $historical):array
+    {
+        self::check(PHP_SAPI==='cli'&&getenv('SIF_ENV')==='development'&&$sif!==$web
+            &&$sif->inTransaction()&&$web->inTransaction()
+            &&is_array($historical['approval']??null)&&is_int($historical['issued']??null)
+            &&is_int($historical['expires']??null)&&$historical['issued']<=$historical['expires']
+            &&$historical['issued']<=time()
+            &&in_array($job['phase']??null,['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true));
+        $signed=$historical['approval'];$origin=(int)$request['source_id'];$destination=(int)$job['target_id'];
+        self::check(($signed['origin']??null)===$origin&&($signed['destination']??null)===$destination
+            &&($signed['operation_key']??null)===$request['operation_key']
+            &&($signed['actor']??null)===$request['actor']&&($signed['request_input_hash']??null)===$request['input_hash']);
+        PendingRefundRegistration::devSessionIdentity($sif,$web);
+        foreach (array_merge([['web','intra-cc-command-2007:'.$origin]],TransitionalCourseChangeOwner::lockPlan($origin,$destination))
+            as [$side,$name]) self::check((int)self::scalar($side==='sif'?$sif:$web,
+                'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0)',[$name])===1);
+        $a=TransitionalCourseChangeUnpaidFiscalPacket::bind($signed,$job);
+        $scope=TransitionalCourseChangeAcademicClosure::assertJob($a,$job);
+        TransitionalCourseChangeAcademicClosure::assertStageProof($a,$job);
+        foreach ($a['amounts'] as $field=>$value) self::check(($intent['amounts'][$field]??null)===$value);
+        self::check($a['academic']['reason']===$intent['input']['draft']['reason']
+            &&$scope['source_price_cents']===$intent['input']['draft']['expected'][2]);
+        $a['event']=$row['UUID_EVENT'];
+        $repo=new CourseChangeRepository(new UuidGenerator());
+        $history=$repo->phases($sif,$a['event']);
+        $decision=TransitionalCourseChangeUnpaidFiscalEvent::validate($row,$history,$destination,$a['destination_idpag'],$a,false);
+        self::check($repo->movements($sif,$a['event'])===[]&&$repo->fiscalEffect($sif,$a['event'])===null);
+        $status=$row['STATUS'];
+        if ($status!=='COMPLETED') foreach ([$origin,$destination] as $id) {
+            $active=$repo->activeForEnrollment($sif,$id);
+            self::check($active===null||$active['UUID_EVENT']===$a['event']);
+        }
+        $notice=self::one($web,'SELECT event_id,scope_sha256,manifest,revision,progress
+            FROM intra_course_change_notice_2007 WHERE event_id=? FOR UPDATE',[$a['event']]);
+        $accepted=TransitionalCourseChangeNoticeCompletion::acceptedCandidate($a['event'],$notice);
+        $terminal=$status==='COMPLETED'||($status==='COMMUNICATION_PENDING'&&$accepted);
+        $closed=$job['phase']!=='PAID_DESTINATION_STAGED';
+        $rows=self::identities($web,$a,$closed,$terminal);
+        if (!$terminal) {
+            $o=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$origin);
+            $d=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$destination);
+            self::check($o['payment_cents']===0&&$d['payment_cents']===0
+                &&$o['price_cents']===$scope['source_price_cents']&&$d['price_cents']===$scope['destination_price_cents']
+                &&$rows[$origin]['paid_at']===null&&$rows[$destination]['paid_at']===null
+                &&TransitionalCourseChangeAcademicClosure::sourceFractionTerms($rows[$origin],0,$o['price_cents'],$scope['source_fraction_sha256']??null));
+            if ($scope['source_invoice']===null)
+                self::check(in_array((string)$rows[$origin]['FACTURA_RELACIONADA'],['','0'],true));
+            self::noMoney($sif,[$origin,$destination],[$a['source_idpag'],$a['destination_idpag']]);
+            $fiscal=TransitionalCourseChangeFiscalResolution::assertUnpaidLocked($sif,$scope,$destination,$a['unpaid_fiscal_resolution']);
+            self::check(self::eq($decision,TransitionalCourseChangeUnpaidFiscalEvent::decision($a,$fiscal))
+                &&self::one($web,'SELECT enrollment_id FROM intra_course_cancellation_2008
+                    WHERE enrollment_id IN (?,?) LIMIT 1 FOR UPDATE',[$origin,$destination])===null);
+            if (!$closed) TransitionalCourseChangePaidNoticeRuntime::assertOriginalDigest($web,$request,$a);
+        }
+        $checkpoint=TransitionalCourseChangeUnpaidFiscalEvent::checkpoint($decision);
+        $closure=self::closure($a,$job,$checkpoint);
+        $moodle=null;
+        if (!$closed) self::check($status==='ACADEMIC_PENDING'&&$job['paid_academic']===null&&$job['paid_moodle']===null);
+        else {
+            self::check(self::eq(json_decode((string)$job['paid_academic'],true,16,JSON_THROW_ON_ERROR),$closure));
+            $plan=json_decode((string)$job['moodle_plan'],true,16,JSON_THROW_ON_ERROR);
+            $expected=TransitionalCourseChangeMoodleCheckpoint::checkpoint($a,$closure,$plan,
+                TransitionalCourseChangeMoodleCheckpoint::receipt($plan));
+            if ($job['phase']==='PAID_MOODLE_PENDING')
+                self::check($status==='ACADEMIC_PENDING'&&$job['paid_moodle']===null);
+            else {
+                TransitionalCourseChangeMoodleCheckpoint::assertStored($job,$expected,$status==='COMPLETED');
+                $moodle=TransitionalCourseChangeAcademicClosure::digest($expected);
+                if ($status!=='ACADEMIC_PENDING') {
+                    $academic=['target_enrollment_id'=>$destination,'approval_sha256'=>$closure['approval_sha256'],
+                        'economic_checkpoint_sha256'=>$closure['checkpoint_sha256'],
+                        'web_closure_sha256'=>TransitionalCourseChangeAcademicClosure::digest($closure),'moodle_ack_sha256'=>$moodle];
+                    TransitionalCourseChangeAcademicAck::assertPhase($history[3],$academic,$a['actor']);
+                    if ($terminal) {
+                        self::check($accepted&&$notice!==null);
+                        $c=self::context($a,$decision);
+                        $fingerprint=TransitionalCourseChangeNoticeCompletion::scopeDigest($a['event'],$c['approval_sha256'],
+                            $c['projection_sha256'],$c['notice_data_sha256']);
+                        $receipt=TransitionalCourseChangeNoticeCompletion::receipt($a['event'],$fingerprint,$notice);
+                        TransitionalCourseChangeNoticeCompletion::assertSelection($a['event'],$a['academic']['source_state'],
+                            $intent['input']['draft']['skip'],json_decode($notice['progress'],true,8,JSON_THROW_ON_ERROR));
+                        if ($status==='COMPLETED') TransitionalCourseChangeNoticeCompletion::assertTerminal($history[4],
+                            $receipt+['academic_ack_sha256'=>TransitionalCourseChangeAcademicClosure::digest($academic)],$a['actor']);
+                    }
+                }
+            }
+        }
+        // The original approval is unchanged; the signer may only extend
+        // its envelope lifetime. An expired file is not present authority.
+        $unsigned=$signed;unset($unsigned['approved']);
+        return ['schema'=>'UC071_EVIDENCE_CONTEXT_V1','status'=>'INDEPENDENT_RENEWAL_REQUIRED',
+            'operation_key'=>$a['operation_key'],'actor'=>$a['actor'],'event'=>$a['event'],
+            'preparation_phase'=>$job['phase'],'sif_status'=>$status,'previous_issued'=>$historical['issued'],
+            'previous_expires'=>$historical['expires'],'original_approval_sha256'=>self::digest($signed),
+            'event_approval_sha256'=>$decision['approval_sha256'],'commercial_sha256'=>$decision['commercial_sha256'],
+            'academic_sha256'=>$closed?TransitionalCourseChangeAcademicClosure::digest($closure):null,
+            'moodle_sha256'=>$moodle,'notice_sha256'=>$notice===null?null:self::digest($notice),
+            'unpaid_fiscal_candidate'=>$unsigned];
+    }
+
     private function step(PDO $sif,PDO $web,array $request,int $destination,\Closure $read,?\Closure $channel,
         \Closure $moodle,?array $payment,array $payConfig):array
     {

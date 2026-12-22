@@ -72,7 +72,35 @@ final class TransitionalCourseChangeOriginalApproval
      * change. Reverify expiry on every owner reread. */
     public static function withCurrent(string $operation,string $actor,\Closure $consume):mixed
     {
-        self::check(getenv('SIF_ENV')==='development'&&extension_loaded('openssl'));
+        return self::withRecord($operation,$actor,static function(\Closure $verify,array $timing)use($operation,$actor,$consume):mixed {
+            $verify(time()); // no NEW attempt for a missing/expired signed plan
+            $reader=static function(PDO $sif,PDO $web,string $key,string $who)use($verify,$operation,$actor):array {
+                self::check($key===$operation&&$who===$actor&&$sif!==$web&&$sif->inTransaction()&&$web->inTransaction());
+                return $verify(time());
+            };
+            return $consume($reader);
+        });
+    }
+
+    /** CLI-only historical read for independently re-signing a COMMITTED
+     * zero-money event. Never use this record for execution. The caller must
+     * compare its exact digest against the durable event and also revalidate
+     * the live journal. withCurrent() still requires a currently valid record. */
+    public static function historicalUnpaidForRenewal(string $operation,string $actor):array
+    {
+        self::check(PHP_SAPI==='cli');
+        return self::withRecord($operation,$actor,static function(\Closure $verify,array $timing):array {
+            self::check($timing['issued']<=time());
+            $a=$verify($timing['issued']);
+            self::check(($a['schema']??null)==='UC071_UNPAID_FISCAL_FINAL_V1'&&($a['approved']??null)===true);
+            return ['approval'=>$a,'issued'=>$timing['issued'],'expires'=>$timing['expires']];
+        });
+    }
+
+    private static function withRecord(string $operation,string $actor,\Closure $consume):mixed
+    {
+        self::check(getenv('SIF_ENV')==='development'&&extension_loaded('openssl')
+            &&preg_match('/^cc2007:[a-f0-9]{48}$/D',$operation)===1);
         $commercial=getenv('SIF_DEV_COURSE_CHANGE_COMMERCIAL_PUBLIC_KEY');
         $ownership=getenv('SIF_DEV_COURSE_CHANGE_OWNERSHIP_PUBLIC_KEY');
         self::check(is_string($commercial)&&is_string($ownership));
@@ -91,14 +119,11 @@ final class TransitionalCourseChangeOriginalApproval
             $record=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
             self::check(is_array($record)&&count($record)===3&&is_string($record['json']??null)
                 &&is_string($record['commercial']??null)&&is_string($record['ownership']??null));
-            $verify=static fn():array=>self::verify($record['json'],$record['commercial'],$record['ownership'],
-                $commercial,$ownership,$operation,$actor,time());
-            $verify(); // no NEW attempt is claimed for a missing/expired signed plan
-            $reader=static function(PDO $sif,PDO $web,string $key,string $who)use($verify,$operation,$actor):array {
-                self::check($key===$operation&&$who===$actor&&$sif!==$web&&$sif->inTransaction()&&$web->inTransaction());
-                return $verify();
-            };
-            return $consume($reader);
+            $timing=json_decode($record['json'],true,32,JSON_THROW_ON_ERROR);
+            self::check(is_array($timing)&&is_int($timing['issued']??null)&&is_int($timing['expires']??null));
+            $verify=static fn(int $at):array=>self::verify($record['json'],$record['commercial'],$record['ownership'],
+                $commercial,$ownership,$operation,$actor,$at);
+            return $consume($verify,['issued'=>$timing['issued'],'expires'=>$timing['expires']]);
         } finally { fclose($lock); }
     }
 }
