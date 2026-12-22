@@ -395,7 +395,7 @@ final class TransitionalEnrollmentPaymentProjection
     private function effects(PDO $db,string $kind,array $moves,?array $refund):array
     {
         if ($moves===[]||count($moves)>256) throw new \DomainException('REVIEW: invalid movement set');
-        $out=[];
+        $out=[];$identities=[];
         foreach ($moves as $uuid) {
             if (!self::uuid($uuid)) throw new \DomainException('REVIEW: invalid movement UUID');
             $rows=self::rows($db,"SELECT m.* FROM enrollment_fund_movement m WHERE m.UUID_MOVEMENT=?
@@ -409,8 +409,11 @@ final class TransitionalEnrollmentPaymentProjection
                     ||$m['SOURCE_UUID_FACTURA']!==null||$m['DESTINATION_UUID_FACTURA']!==null))
                 ||($kind==='REFUND'&&($m['UUID_PAYMENT']!==($refund['uuid_payment']??null)||$m['ID_INSC_DESTI']!==null)))
                 throw new \DomainException('REVIEW: incompatible projection movement');
+            $identities[]=['key'=>(string)($m['IDEMPOTENCY_KEY']??''),
+                'correlation'=>(string)($m['CORRELATION_ID']??'')];
             $out[]=['movement_uuid'=>$uuid,'origin'=>$o,'destination'=>$kind==='TRANSFER'?(int)$m['ID_INSC_DESTI']:null,'cents'=>$n];
         }
+        if ($kind==='TRANSFER') $this->assertCompleteBatchMembership($db,$identities);
         if ($kind==='REFUND') self::assertRefundEffectScope($refund??[],$out);
         return $out;
     }
@@ -419,6 +422,46 @@ final class TransitionalEnrollmentPaymentProjection
      * The proof must already have been obtained from the settled UC028
      * workflow; this check does not authorize or certify an external refund.
      */
+    /** PREPARE and replay must include the complete locked batch, not a subset. */
+    private function assertCompleteBatchMembership(PDO $db,array $identities):void
+    {
+        self::assertBatchAnchors($identities);
+        foreach ($identities as $row) {
+            $key=$row['key'];
+            if (!str_starts_with($row['correlation'],'UC006|BATCH|')
+                || str_starts_with(strtoupper($key),'FUND|1986|BATCH|')) continue;
+            $prefix='FUND|1986|BATCH|'.hash('sha256',strtolower($key)).'|';
+            $actual=array_column(self::rows($db,"SELECT IDEMPOTENCY_KEY FROM enrollment_fund_movement
+                WHERE IDEMPOTENCY_KEY LIKE ? ORDER BY IDEMPOTENCY_KEY LIMIT 101 FOR UPDATE",[$prefix.'%']),'IDEMPOTENCY_KEY');
+            $expected=[];
+            foreach ($identities as $candidate)
+                if (str_starts_with($candidate['key'],$prefix)) $expected[]=$candidate['key'];
+            sort($actual,SORT_STRING);sort($expected,SORT_STRING);
+            if (count($actual)>99||$actual!==$expected)
+                throw new \DomainException('REVIEW: incomplete or changed projection batch');
+        }
+    }
+
+    /** Each hashed batch child must have its original anchor in the same intent. */
+    public static function assertBatchAnchors(array $identities):void
+    {
+        $anchors=[];$children=[];
+        foreach ($identities as $row) {
+            $key=$row['key'];$correlation=$row['correlation'];
+            if (str_starts_with(strtoupper($key),'FUND|1986|BATCH|')) {
+                if (!preg_match('/^FUND\|1986\|BATCH\|([a-f0-9]{64})\|[1-9][0-9]?$/D',$key,$match))
+                    throw new \DomainException('REVIEW: invalid batch child identity');
+                $children[]=[$match[1],$correlation];
+            } elseif (str_starts_with($correlation,'UC006|BATCH|')) {
+                $anchors[hash('sha256',strtolower($key))]=$correlation;
+            }
+        }
+        foreach ($children as [$parent,$correlation]) {
+            if (($anchors[$parent]??null)!==$correlation)
+                throw new \DomainException('REVIEW: projection missing original batch anchor');
+        }
+    }
+
     public static function assertRefundEffectScope(array $proof,array $effects):void
     {
         if (!is_string($proof['case_id']??null)||preg_match('/^[a-f0-9]{64}$/D',$proof['case_id'])!==1
