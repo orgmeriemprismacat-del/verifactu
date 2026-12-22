@@ -132,6 +132,9 @@ final class ManualCourseReceiptDeliveryWorker
                 $prepared,
                 (string) $row['IDEMPOTENCY_KEY']
             );
+            if (trim($providerRef)==='' || strlen($providerRef)>120 || preg_match('/[[:cntrl:]]/',$providerRef)) {
+                return ['uuid_notification'=>$uuidNotification,'status'=>'AMBIGUOUS_REVIEW','sent'=>false];
+            }
         } catch (\Throwable) {
             // The provider may have accepted before the timeout. Never resend.
             return ['uuid_notification' => $uuidNotification, 'status' => 'AMBIGUOUS_REVIEW', 'sent' => false];
@@ -174,3 +177,4 @@ final class ManualCourseReceiptDeliveryWorker
         return is_array($row) ? $row : null;
     }
 }
+

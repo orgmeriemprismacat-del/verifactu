@@ -17,6 +17,9 @@ final class ManualCourseReceiptMailComposer
 {
     public function prepare(PDO $sif, PDO $web, array $row): array
     {
+        if ($sif->inTransaction() || $web->inTransaction()) {
+            throw new \LogicException('Committed receipt required');
+        }
         if (!in_array($row['TEMPLATE_CODE'] ?? null,
             ['MANUAL_COURSE_RECEIPT', 'MANUAL_INSTALLMENT_RECEIPT'], true)
             || ($row['TEMPLATE_VERSION'] ?? null) !== 'v1'
@@ -32,7 +35,7 @@ final class ManualCourseReceiptMailComposer
         }
         $plan = (new ManualCourseReceiptNoticeService(
             new NotificationOutboxRepository(new UuidGenerator())
-        ))->preview($sif, $web, $paymentId);
+        ))->previewMessage($sif, $web, $paymentId);
         $storedPayload = json_decode((string) ($row['PAYLOAD_JSON'] ?? ''), true);
         if (!is_array($storedPayload)) {
             throw SifException::conflict('Manual notice payload is corrupt');
@@ -76,22 +79,28 @@ final class ManualCourseReceiptMailComposer
 
         $invoice = (string) $plan['payload']['num_visible'];
         $amount = (string) $plan['payload']['receipt_amount'];
-        $method = (string) $plan['payload']['method'];
+        $method = $plan['payload']['method']==='TRANSFERENCIA'?'Transferència bancària':'Registre manual';
+        $concept = $plan['presentation']['concept'];
+        $date = $plan['presentation']['date'];
         $isInstallment = ($row['TEMPLATE_CODE'] ?? null) === 'MANUAL_INSTALLMENT_RECEIPT';
         $receiptDescription = $isInstallment ? 'una fracció de pagament de ' : 'un rebut de ';
-        $text = "Us confirmem que hem registrat " . $receiptDescription
+        $text = "Bon dia,\n\nUs confirmem que hem registrat " . $receiptDescription
             . $amount . " EUR corresponent a la factura " . $invoice . ".\n"
+            . "Concepte de la factura: " . $concept . ".\n"
+            . "Data del pagament registrat: " . $date . ".\n"
             . "Mètode: " . $method . ".\n"
             . "Aquesta confirmació acredita el rebut indicat, no necessàriament "
             . "el pagament complet de la inscripció.\n"
-            . "La factura fiscal original no s'ha modificat.\n";
-        $html = '<p>Us confirmem que hem registrat ' . self::esc($receiptDescription) . '<strong>'
+            . "La factura fiscal original no s'ha modificat.\n\nSecretaria de PrisMa";
+        $html = '<p>Bon dia,</p><p>Us confirmem que hem registrat ' . self::esc($receiptDescription) . '<strong>'
             . self::esc($amount) . ' EUR</strong> corresponent a la factura <strong>'
             . self::esc($invoice) . '</strong>.</p>'
-            . '<p>Mètode: ' . self::esc($method) . '.</p>'
+            . '<p>Concepte de la factura: ' . self::esc($concept) . '.<br>'
+            . 'Data del pagament registrat: ' . self::esc($date) . '.<br>'
+            . 'Mètode: ' . self::esc($method) . '.</p>'
             . '<p>Aquesta confirmació acredita només el rebut indicat, '
             . 'no necessàriament el pagament complet de la inscripció.</p>'
-            . '<p>La factura fiscal original no s’ha modificat.</p>';
+            . '<p>La factura fiscal original no s’ha modificat.</p><p>Secretaria de PrisMa</p>';
 
         return [
             'ready' => true,

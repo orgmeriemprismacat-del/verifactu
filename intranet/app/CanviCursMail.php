@@ -21,7 +21,7 @@ final class CanviCursMail
             $values['['.$k.']'] = $subject ? $data[$k] : htmlspecialchars($data[$k], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         }
         $out = strtr($text, $values);
-        if (trim($out)==='' || ($subject && preg_match('/[\r\n]/', $out))) throw new RuntimeException('CANVI_CURS_TEXT');
+        if (trim($out)==='' || ($subject && preg_match('/[\x00-\x1f\x7f]/', $out))) throw new RuntimeException('CANVI_CURS_TEXT');
         return $out;
     }
 
@@ -37,18 +37,26 @@ final class CanviCursMail
         bool $enviarAlumne, int $tipus, int $preu, int $despeses, int $pagat,
         string $tractament, int $retorn, ?callable $pay, ?int $pagatDesti = null
     ): array {
-        if (trim($canvi)==='' || min($preu,$despeses,$pagat,$retorn)<0) throw new InvalidArgumentException('Dades');
+        if (trim($canvi)==='' || min($preu,$despeses,$pagat,$retorn)<0 || max($preu,$despeses,$pagat,$retorn)>999999999999) throw new InvalidArgumentException('Dades');
         $total = $preu + $despeses;
-        $pendent = $total - $pagat;
+        $difference = $total - $pagat;
         // Preview keeps the historical estimate. A confirmed ordinary change
         // must describe the amount actually projected to the destination.
-        $displayPaid = $pagatDesti ?? $pagat;
+        $displayPaid = $pagatDesti ?? match ($tractament) {
+            'decisio-pendent' => min($pagat,$total),
+            'devolucio-total','devolucio-parcial' => $pagat-$retorn,
+            default => $pagat,
+        };
         if ($displayPaid<0 || $displayPaid>$pagat) throw new InvalidArgumentException('PAGAT_DESTI');
+        $pendent = max(0,$total-$displayPaid);
+        $surplus = max(0,-$difference);
+        if ($difference>=0 && ($tractament!=='' || $retorn!==0 || $displayPaid!==$pagat)
+            || $difference<0 && $pendent!==0) throw new InvalidArgumentException('PARTICIO');
         $templates = new Template();
         $jobs = [];
-        $add = static function (string $role, string $subject, string $body, ?string $url=null) use (&$jobs,$canvi,$pay) {
-            $plain = html_entity_decode(strip_tags(str_replace(['</p>','</div>','<br>'], "\n", $body)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-            $jobs[$canvi.':'.$role] = ['preview'=>$pay===null,'role'=>$role,'subject'=>$subject,'html'=>$body,'text'=>$plain.($url ? "\n".$url : '')];
+        $add = static function (string $role, string $subject, string $body) use (&$jobs,$canvi,$pay) {
+            $plain = html_entity_decode(strip_tags(str_replace(['</p>','</div>','</td>','</tr>','<br>'], "\n", $body)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $jobs[$canvi.':'.$role] = ['preview'=>$pay===null,'role'=>$role,'subject'=>$subject,'html'=>$body,'text'=>trim($plain)];
         };
         if (self::avisTutor($estat,$fi,$ara)) {
             foreach (['TUTOR','AULA','INICI','ORIGEN'] as $k) {
@@ -63,33 +71,47 @@ final class CanviCursMail
         }
         if (!$enviarAlumne) return $jobs;
         if (!filter_var($d['CORREU'] ?? '', FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('CORREU');
-        foreach (['TOTAL'=>$total,'PAGAT'=>$displayPaid,'DESPESES'=>$despeses,'PENDENT'=>$pendent,
-                  'EXCES'=>-$pendent,'RETORN'=>$retorn,'RESTA'=>-$pendent-$retorn] as $k=>$n) {
-            $d[$k] = intdiv($n,100).','.sprintf('%02d',abs($n%100)).' €';
+        foreach (['TOTAL'=>$total,'PAGAT'=>$displayPaid,'PAGAT_ORIGEN'=>$pagat,'RESERVAT_ORIGEN'=>$pagat-$displayPaid,
+                  'DESPESES'=>$despeses,'PENDENT'=>$pendent,'EXCES'=>$surplus,'RETORN'=>$retorn,'RESTA'=>$surplus-$retorn] as $k=>$n) {
+            $d[$k] = ($n<0?'-':'').intdiv(abs($n),100).','.sprintf('%02d',abs($n%100)).' €';
         }
         $terms = $despeses ? self::omplir($templates->getTemplate_Secretaria_CanviCurs_Condicions('despeses'),$d) :
             (($pagat || !$preu) && in_array($tipus,[1,2,3],true) ? self::omplir($templates->getTemplate_Secretaria_CanviCurs_Condicions($tipus===1?'primer-canvi':'darrer-canvi'),$d) : '');
-        $payment = $pagat && $pendent ? self::omplir($templates->getTemplate_Secretaria_CanviCurs_Pagament('resum-pagat'),$d) : '';
+        $payment = $pagat ? self::omplir($templates->getTemplate_Secretaria_CanviCurs_Pagament(
+            $displayPaid>$total ? 'resum-exces' : 'resum-pagat'),$d) : '';
+        if ($displayPaid!==$pagat) {
+            $payment .= self::omplir($templates->getTemplate_Secretaria_CanviCurs_Pagament('repartiment'),$d);
+        }
+        if ($pendent===0 && $surplus===0) {
+            $payment .= self::omplir($templates->getTemplate_Secretaria_CanviCurs_Pagament('sense-pendent'),$d);
+        }
         $url = null;
         if ($pendent > 0) {
             $url = $pay === null ? null : $pay($canvi,$d['CORREU']);
-            if ($pay !== null && (!is_string($url) || !filter_var($url,FILTER_VALIDATE_URL) || parse_url($url,PHP_URL_SCHEME)!=='https')) {
+            if ($pay !== null && (!is_string($url) || !filter_var($url,FILTER_VALIDATE_URL)
+                || parse_url($url,PHP_URL_SCHEME)!=='https' || preg_match('/[\x00-\x20\x7f]/',$url)
+                || str_contains($url,'\\') || parse_url($url,PHP_URL_USER)!==null
+                || parse_url($url,PHP_URL_PASS)!==null || !in_array(parse_url($url,PHP_URL_PORT),[null,443],true))) {
                 throw new RuntimeException('PAY');
             }
-            $payment .= self::omplir($templates->getTemplate_Secretaria_CanviCurs_Pagament($pagat ? 'fraccionat' : 'sense-pagament'),$d);
-            $payment .= self::omplir($templates->getTemplate_Secretaria_CanviCurs_ManeresPagar(),$d,['URL_ATTR'=>$pay === null ? 'aria-disabled="true"' : 'href="'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'"']);
-        } elseif ($pendent < 0) {
+            $payment .= self::omplir($templates->getTemplate_Secretaria_CanviCurs_Pagament($displayPaid ? 'fraccionat' : 'sense-pagament'),$d);
+            $payment .= self::omplir($templates->getTemplate_Secretaria_CanviCurs_ManeresPagar(),$d,['URL_ATTR'=>$pay === null ? 'aria-disabled="true"' : 'href="'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'"',
+                'URL_FALLBACK'=>$pay===null ? '<p>Enllaç disponible només després de confirmar el canvi.</p>' :
+                    '<p>Si el botó no funciona: <a href="'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'">'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'</a></p>']);
+        } elseif ($surplus > 0) {
             $key = match ($tractament) {
                 'reserva','decisio-pendent' => $retorn===0 ? $tractament : throw new InvalidArgumentException('RETORN'),
-                'devolucio-total' => $retorn===-$pendent ? $tractament : throw new InvalidArgumentException('RETORN'),
-                'devolucio-parcial' => $retorn>0 && $retorn<-$pendent ? $tractament : throw new InvalidArgumentException('RETORN'),
+                'devolucio-total' => $retorn===$surplus ? $tractament : throw new InvalidArgumentException('RETORN'),
+                'devolucio-parcial' => $retorn>0 && $retorn<$surplus ? $tractament : throw new InvalidArgumentException('RETORN'),
                 default => throw new InvalidArgumentException('Tractament')
             };
             $payment .= self::omplir($templates->getTemplate_Secretaria_CanviCurs_Pagament($key),$d);
         }
         $body = self::omplir($templates->getTemplate_Secretaria_CanviCurs_Alumne(),$d,['PAGAMENT'=>$payment,'CONDICIONS'=>$terms]);
         $subject = self::omplir($templates->getTemplate_Secretaria_CanviCurs_AssumpteAlumne(),$d,[],true);
-        foreach (['alumne','inscripcions','resguard-alumne'] as $role) $add($role,$subject,$body,$url);
+        foreach (['alumne','inscripcions','resguard-alumne'] as $role) {
+            $add($role,$role==='resguard-alumne' ? $subject.' '.$ara->setTimezone(new DateTimeZone('Europe/Madrid'))->format('d-m-Y H:i') : $subject,$body);
+        }
         return $jobs;
     }
 
@@ -204,8 +226,10 @@ final class CanviCursMail
 
     public static function encuar(array $jobs, callable $queue): void
     {
-        foreach ($jobs as $id=>$job) {
+        foreach ($jobs as $job) {
             if (($job['preview'] ?? true) !== false) throw new LogicException('PREVIEW_ONLY');
+        }
+        foreach ($jobs as $id=>$job) {
             if ($queue($id,$job)!==true) throw new RuntimeException('Enviament pendent · '.$id);
         }
     }

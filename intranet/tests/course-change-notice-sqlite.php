@@ -37,9 +37,10 @@ $deny=static function(Closure $f):void {
     throw new RuntimeException('Expected review');
 };
 $log=[];$fail=false;$payCalls=0;
-$send=static function($key,$manifest,$job)use(&$log,&$fail,$check) {
+$send=static function($key,$manifest,$job)use(&$log,&$fail,$check,$v) {
     $log[]=$key;
     $check(!$job['preview'] && strlen($manifest)===64 && str_ends_with($key,':'.$job['role']));
+    $check($job['to']===$v['recipients'][$job['role']]);
     return $fail?null:'receipt-'.$key;
 };
 $pay=static function(...$args)use($check,&$payCalls) {
@@ -61,6 +62,8 @@ $check(CanviCursMail::authorizedDataDigest(array_replace($v,['fields'=>array_rev
     'recipients'=>array_reverse($v['recipients'],true)]))===$c['notice_data_sha256']);
 $deny(fn()=>$run($event,['destination_idpag'=>101]));
 $deny(fn()=>$run($event,[],fn()=>'https://intranet-dev.prisma.cat/private'));
+$deny(fn()=>$run($event,[],fn()=>'https://other.example@pay-dev.prisma.cat/pagament/#test'));
+$deny(fn()=>$run($event,[],fn()=>'https://pay-dev.prisma.cat:8080/pagament/#test'));
 $check(!$log && $run($event)['count']===5 && $run($event)['reused']===5 && count($log)===5);
 $deny(fn()=>$run($event,['send_student'=>false]));
 $deny(fn()=>$run($event,['recipients'=>['tutor-origen'=>'other@example.org']+$v['recipients']]));

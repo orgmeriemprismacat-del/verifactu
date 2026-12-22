@@ -27,6 +27,11 @@ final class DebtClaimNotificationService
             $event['UUID_EVENT'] ?? null,
             'event UUID'
         );
+        if (!$db->inTransaction() || ($case['STATE']??null)!=='OPEN'
+            || ($event['UUID_CASE']??null)!==$uuidCase || ($event['EVENT_TYPE']??null)!=='NOTICE'
+            || ($event['RESULT']??null)!=='REQUESTED') {
+            throw SifException::conflict('Debt claim notice requires an open case and its transactional requested event');
+        }
         $stage = strtoupper(trim((string) (
             $event['STAGE'] ?? ''
         )));
@@ -60,8 +65,12 @@ final class DebtClaimNotificationService
             (string) ($event['PAYLOAD_JSON'] ?? '{}'),
             true
         );
-        if (!is_array($eventPayload)) {
-            $eventPayload = [];
+        if (!is_array($eventPayload) || ($eventPayload['stage']??null)!==$stage
+            || ($eventPayload['source_type']??null)!==($case['SOURCE_TYPE']??null)
+            || ($eventPayload['source_id']??null)!==($case['SOURCE_ID']??null)
+            || !is_string($eventPayload['payer_key_hash']??null)
+            || strtolower(trim($eventPayload['payer_key_hash']))!==$recipientHash) {
+            throw SifException::conflict('Debt claim notification source differs');
         }
         $reasonCode = strtoupper(trim((string) (
             $eventPayload['reason_code']

@@ -26,6 +26,12 @@ final class ManualCourseReceiptNoticeService
         return $this->sourcePlan($sif, $web, $uuidPayment, false);
     }
 
+    /** Only message preparation reads presentation facts; the v1 envelope remains immutable. */
+    public function previewMessage(PDO $sif, PDO $web, string $uuidPayment): array
+    {
+        return $this->sourcePlan($sif, $web, $uuidPayment, false, true);
+    }
+
     public function queue(PDO $sif, PDO $web, string $uuidPayment): array
     {
         if ($sif->inTransaction()) {
@@ -86,7 +92,7 @@ final class ManualCourseReceiptNoticeService
         }
     }
 
-    private function sourcePlan(PDO $sif, PDO $web, string $uuidPayment, bool $lock): array
+    private function sourcePlan(PDO $sif, PDO $web, string $uuidPayment, bool $lock, bool $message = false): array
     {
         if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $uuidPayment)) {
             throw SifException::validation('Invalid manual course receipt UUID');
@@ -98,7 +104,7 @@ final class ManualCourseReceiptNoticeService
 
         $payment = $this->one($sif,
             'SELECT UUID_PAYMENT, IDEMPOTENCY_KEY, ESTAT, TIPUS_MOVIMENT, METODE, SOURCE_CHANNEL, DS_ORDER,
-                    REFERENCIA_BANCARIA, IDPAG, IMPORT
+                    REFERENCIA_BANCARIA, IDPAG, IMPORT, DATA_MOVIMENT
              FROM payment_transaction WHERE UUID_PAYMENT = ?' . ($lock ? ' FOR UPDATE' : ''),
             [$uuidPayment]);
         if ($payment === null) {
@@ -149,7 +155,7 @@ final class ManualCourseReceiptNoticeService
         // One enrolled person must be the unambiguous fiscal source.
         // Discount lines are allowed only when tied to that same enrollment.
         $lines = $this->all($sif,
-            'SELECT ID, SOURCE_TYPE, SOURCE_ID, TOTAL, DESC_IMPORT FROM factura_linia
+            'SELECT ID, SOURCE_TYPE, SOURCE_ID, TOTAL, DESC_IMPORT, CONCEPTE FROM factura_linia
              WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 201',
             [(string) $allocation['UUID_FACTURA']]);
         $fundEnrollmentId = self::id($fund['ID_INSC_DESTI'] ?? null);
@@ -159,6 +165,7 @@ final class ManualCourseReceiptNoticeService
         $anchorId = self::id($fund['ID_FACTURA_LINIA'] ?? null);
         $seenLineIds = [];
         $anchorVerified = false;
+        $concept = null;
         $positiveProducts = 0;
         $netInvoiceCents = 0;
         foreach ($lines as $line) {
@@ -180,6 +187,7 @@ final class ManualCourseReceiptNoticeService
                 }
                 if ($lineId === $anchorId) {
                     $anchorVerified = true;
+                    $concept = $line['CONCEPTE'] ?? null;
                 }
             } elseif (in_array($line['SOURCE_TYPE'] ?? null, ['', null], true)
                 && in_array($line['SOURCE_ID'] ?? null, ['', null], true)
@@ -237,9 +245,20 @@ final class ManualCourseReceiptNoticeService
             throw SifException::conflict('Manual receipt recipient is missing from WEB');
         }
 
-        return ManualCourseReceiptNoticePlan::build(
+        $plan = ManualCourseReceiptNoticePlan::build(
             $payment, $allocation, $invoice, $fund, $enrollment
         );
+        if ($message) {
+            $date = $payment['DATA_MOVIMENT'] ?? null;
+            if (!is_string($concept) || trim($concept)==='' || strlen($concept)>720
+                || preg_match('/[[:cntrl:]]/',$concept)
+                || !is_string($date) || !preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2}) [0-9]{2}:[0-9]{2}:[0-9]{2}$/D',$date,$parts)
+                || !checkdate((int)$parts[2],(int)$parts[3],(int)$parts[1])) {
+                throw SifException::conflict('Manual receipt presentation facts unavailable');
+            }
+            $plan['presentation']=['concept'=>$concept,'date'=>$parts[3].'/'.$parts[2].'/'.$parts[1]];
+        }
+        return $plan;
     }
 
     private static function id(mixed $value): int

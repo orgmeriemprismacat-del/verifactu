@@ -926,6 +926,12 @@ final class DebtClaimLifecycleService
         return $value;
     }
 
+    /** Same management ACL for the private reminder delivery composition. */
+    public function assertReminderDeliveryAccess(array $actor): void
+    {
+        $this->assertManageRole($actor);
+    }
+
     private function assertManageRole(array $actor): void
     {
         $actorRoles = $this->roles((array) ($actor['roles'] ?? []));

@@ -66,7 +66,10 @@ final class RefundRegistrationNotificationComposer
     public static function render(array $payload): array
     {
         $email = RefundRegistrationNotificationContactSource::email($payload['contact']['email'] ?? null);
-        $cents = \Prisma\Sif\Domain\StrictMoneyCents::parse((string) ($payload['amount'] ?? ''));
+        if (!is_string($payload['amount']??null) && !is_int($payload['amount']??null)) {
+            throw SifException::conflict('Invalid refund amount');
+        }
+        $cents = \Prisma\Sif\Domain\StrictMoneyCents::parse((string) $payload['amount']);
         $date = $payload['settled_at'] ?? null;
         $payment = $payload['uuid_payment'] ?? null;
         if ($cents <= 0 || ($payload['currency'] ?? null) !== 'EUR'
@@ -86,3 +89,4 @@ final class RefundRegistrationNotificationComposer
             'text' => $text, 'html' => $html, 'attachments' => []];
     }
 }
+

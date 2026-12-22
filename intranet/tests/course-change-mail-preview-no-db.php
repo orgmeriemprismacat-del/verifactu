@@ -34,6 +34,21 @@ foreach ([[false,'1',['tutor-origen','alumne']],[true,'1',['tutor-origen']],[tru
         if (str_contains($mail['html'],'65,00 €')!==($mail['role']==='alumne')) throw new RuntimeException('Amount');
     }
 }
+// A reserved/refund amount must not appear as already paid on the destination.
+$result['source']['state']='0';
+$result['commercial_preview']['target_price_cents']=4000;
+$result['commercial_preview']['projected_difference_without_fee_cents']=-1000;
+$surplus=['expected'=>[4000,0,8000],'price'=>4000,'paid'=>5000,'fee'=>0,'kind'=>1,
+    'choice'=>'REFUND_PART','partial'=>500,'skip'=>false]+$draft;
+$preview=IntranetCourseChangePreview::make($result,$surplus,'EXEMPLE');
+if ($preview['notice'] || count($preview['mail'])!==1) throw new RuntimeException('Surplus preview');
+$html=$preview['mail'][0]['html'];
+foreach (['50,00 €','45,00 €','5,00 €','40,00 €'] as $amount) {
+    if (!str_contains($html,$amount)) throw new RuntimeException('Missing partition amount');
+}
+if (str_contains($html,'href="https://pay-dev')) throw new RuntimeException('Token in preview');
+$result['commercial_preview']['target_price_cents']=8000;
+$result['commercial_preview']['projected_difference_without_fee_cents']=5000;
 LegacyConnexioWeb::$email='invalid';
 $result['source']['state']='1';
 $out=IntranetCourseChangePreview::make($result,['skip'=>false]+$draft,'EXEMPLE');

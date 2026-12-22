@@ -56,6 +56,15 @@ final class IntranetCancellationModal
     /** Same private Template.php and signature for preview and the trusted QA consumer. */
     public static function message(array $e, ?int $paid, string $choice, ?int $refund, bool $tutor): array
     {
+        if (!$tutor) {
+            if ($paid===null || $paid<0 || !in_array($choice,['NO_PAYMENT','KEEP','REFUND_TOTAL','REFUND_PARTIAL','REVIEW'],true)
+                || ($paid===0)!==($choice==='NO_PAYMENT')
+                || ($refund!==null && (match($choice) {
+                    'NO_PAYMENT','KEEP','REVIEW' => $refund!==0,
+                    'REFUND_TOTAL' => $refund!==$paid,
+                    'REFUND_PARTIAL' => $refund<=0 || $refund>=$paid,
+                }))) throw new RuntimeException('Imports de la baixa no vàlids',409);
+        }
         [$fields,$signature]=self::mailFields($e,$paid);
         $templates=new Template();
         $subject=strtr($templates->getTemplate_Secretaria_BaixaCurs_Assumpte($tutor),
@@ -65,10 +74,14 @@ final class IntranetCancellationModal
             unset($fields['[CORREU_ALUMNE]'],$fields['[PAY_ALUMNE]']);
         } else {
             $body=$templates->getTemplate_Secretaria_BaixaCurs_Alumne($choice,$e['more']??false);
-            $fields['[RETORN]']=$refund===null?'<span data-refund></span>':self::money($refund);
-            $fields['[CONSERVAT]']=$refund===null && $choice!=='KEEP'?'<span data-rest></span>':self::money($paid-($refund??0));
+            $fields['[RETORN]']=$refund===null && $choice==='REFUND_PARTIAL'?'<span data-refund></span>':self::money($refund??($choice==='REFUND_TOTAL'?$paid:0));
+            $fields['[CONSERVAT]']=$refund===null && $choice==='REFUND_PARTIAL'?'<span data-rest></span>':self::money($paid-($refund??0));
         }
         if (trim($subject)==='' || preg_match('/[\x00-\x1f\x7f]/',$subject) || trim($body)==='') throw new RuntimeException('Missatge no vàlid');
+        preg_match_all('/\[[A-Z_]+\]/',$body,$matches);
+        foreach ($matches[0] as $token) if (!array_key_exists($token,$fields)) {
+            throw new RuntimeException('Variable de baixa no resolta',409);
+        }
         return ['subject'=>$subject,'body'=>strtr($body,$fields),'signature'=>$signature];
     }
 

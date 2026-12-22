@@ -7,7 +7,7 @@ $missatge = <<<'HTML'
       <p style='margin:0 0 10px;font-size:16px;font-weight:bold;color:#24394b'>Opció 1. Pagament amb targeta</p>
       <p style='margin:0 0 16px;font-size:14px;line-height:1.6'>Pots pagar de manera còmoda i segura a través de la pàgina de pagaments de PrisMa.</p>
       <a [URL_ATTR] title='Pagament del curs [DESTI]' style='display:inline-block;background-color:#285691;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:13px 50px;border-radius:6px;text-align:center'>Pagar amb targeta</a>
-      <!-- PAYMENT_URL_TEXT_FALLBACK -->
+      [URL_FALLBACK]
       <p style='margin:12px 0 0;font-size:12px;line-height:1.5;color:#667585'>Per autoritzar el pagament, és possible que el teu banc et demani una verificació addicional.</p>
     </td>
   </tr>

@@ -22,6 +22,9 @@ use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\DebtClaimLifecycleService;
 use Prisma\Sif\Service\DebtClaimNotificationService;
 use Prisma\Sif\Service\DebtClaimPolicy;
+use Prisma\Sif\Service\DebtClaimReminderDeliveryWorker;
+use Prisma\Sif\Service\DebtClaimReminderSource;
+use Prisma\Sif\Service\NotificationPhpMailerTransport;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
@@ -74,19 +77,18 @@ try {
         );
     }
 
-    $service = new DebtClaimLifecycleService(
-        $db,
-        new DebtClaimCaseRepository(
-            new UuidGenerator(),
-            new PayloadIdempotencyValidator()
-        ),
-        new DebtClaimPolicy(
+    $cases = new DebtClaimCaseRepository(new UuidGenerator(), new PayloadIdempotencyValidator());
+    $policy = new DebtClaimPolicy(
             (string) (
                 $claimConfig['policy_version']
                 ?? 'UC012-2026-10-V1'
             ),
             (int) ($claimConfig['defaulter_repeat_days'] ?? 30)
-        ),
+    );
+    $service = new DebtClaimLifecycleService(
+        $db,
+        $cases,
+        $policy,
         (array) ($claimConfig['manage_roles'] ?? []),
         new DebtClaimNotificationService(
             new NotificationOutboxRepository(new UuidGenerator())
@@ -110,6 +112,60 @@ try {
 
         JsonResponse::send($service->prepareNotice($actor, $payload));
         return;
+    }
+
+    // UC012 communication-only composition. The unconditional consolidation
+    // fence above remains unchanged. This branch is reached only after
+    // approved cutover, signed actor authentication and the lifecycle gate.
+    if ($action === 'deliver_reminder') {
+        $service->assertReminderDeliveryAccess($actor);
+        if (count($payload)!==4 || !is_string($payload['uuid_notification']??null)
+            || !in_array($payload['stage']??null,['FIRST','COURSE_END'],true)
+            || !in_array($payload['mode']??null,['dry_run','send_qa'],true)) {
+            throw SifException::validation('Invalid UC012 reminder command');
+        }
+        if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
+            || ($claimConfig['extension_guard_mode']??null)!=='LEGACY_NONE') {
+            throw SifException::conflict('UC012 DEV reminder unavailable');
+        }
+        $send=$payload['mode']==='send_qa';
+        if ($send && getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1') {
+            throw SifException::conflict('UC012 QA SMTP disabled');
+        }
+        // Same private co-installation as the cancellation QA worker. Never
+        // include a public WEB template or fall back to a second renderer.
+        $template=dirname(__DIR__,4).'/intranet/app/IntranetDebtClaimReminderMail.php';
+        if (!is_file($template)) throw SifException::conflict('UC012 template unavailable');
+        require_once $template;
+        $providers=require dirname(__DIR__,3).'/config/course-terms.php';
+        $web=ConnectionFactory::makeLegacy($config);
+        $transport=$send?new NotificationPhpMailerTransport([
+            'env'=>'development','host'=>getenv('SIF_SMTP_HOST'),'port'=>getenv('SIF_SMTP_PORT')?:587,
+            'username'=>getenv('SIF_SMTP_USERNAME'),'password'=>getenv('SIF_SMTP_PASSWORD'),
+            'security'=>getenv('SIF_SMTP_ENCRYPTION')?:'tls','from_email'=>getenv('SIF_SMTP_FROM_EMAIL'),
+            'from_name'=>getenv('SIF_SMTP_FROM_NAME')?:'PrisMa',
+            'dev_test_recipient'=>getenv('SIF_DEV_SMTP_TEST_RECIPIENT')
+        ]):null;
+        $worker=new DebtClaimReminderDeliveryWorker($db,$cases,$service,
+            new DebtClaimReminderSource($db,$web,$policy,$providers),
+            new \IntranetDebtClaimReminderMail(),$transport);
+        JsonResponse::send(['ok'=>true]+$worker->process($actor,$payload['uuid_notification'],$payload['stage']));
+        return;
+    }
+
+    if (in_array($action,['claim_delivery','complete_delivery','complete_notice'],true)) {
+        $service->assertReminderDeliveryAccess($actor);
+        if ($action==='complete_notice') {
+            $event=$cases->findEventByUuid($db,(string)($payload['uuid_event']??''));
+            $code=$event?'UC012_DEBT_CLAIM_'.$event['STAGE']:null;
+        } else {
+            $lookup=$db->prepare('SELECT TEMPLATE_CODE FROM notification_outbox WHERE UUID_NOTIFICATION=?');
+            $lookup->execute([(string)($payload['uuid_notification']??'')]);
+            $code=$lookup->fetchColumn();
+        }
+        if (in_array($code,DebtClaimReminderDeliveryWorker::CODES,true)) {
+            throw SifException::conflict('Use the dedicated UC012 reminder delivery or private reconciliation');
+        }
     }
 
     if ($action === 'complete_notice') {

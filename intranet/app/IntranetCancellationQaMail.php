@@ -33,7 +33,15 @@ final class IntranetCancellationQaMail
         $paid=$intent['paid']??null;
         $choice=$intent['choice']??null;
         $refund=$intent['refund']??null;
-        self::ensure(is_int($paid) && $paid>=0 && is_int($refund) && $refund>=0 && $refund<=$paid);
+        self::ensure(is_int($paid) && $paid>=0 && is_int($refund) && $refund>=0 && $refund<=$paid
+            && is_bool($intent['skip']??null)
+            && match($choice) {
+                'NO_PAYMENT' => $paid===0 && $refund===0,
+                'KEEP','REVIEW' => $paid>0 && $refund===0,
+                'REFUND_TOTAL' => $paid>0 && $refund===$paid,
+                'REFUND_PARTIAL' => $refund>0 && $refund<$paid,
+                default => false
+            });
         $signedZero=$paid===0 && isset($payload['plan_hash']);
         if ($paid===0) self::ensure($choice==='NO_PAYMENT' && $refund===0);
         if ($paid>0 || $signedZero) {
@@ -76,6 +84,14 @@ final class IntranetCancellationQaMail
         };
         self::ensure(($row['RECIPIENT_TYPE']??null)===$type && hash_equals($expected,$row['RECIPIENT_HASH']??''));
         $mail=IntranetCancellationModal::message($e,$paid,$choice,$refund,$tutor);
-        return ['target'=>$target,'subject'=>$mail['subject'],'html'=>$mail['body'].$mail['signature']];
+        $subject=$mail['subject'];
+        // Match the original student's archive copy; use the committed
+        // completion timestamp, not the time of a retry or a preview.
+        if ($target==='RESGUARD' && array_key_exists('completion_at',$row)) {
+            $at=$row['completion_at'];
+            self::ensure(is_string($at) && preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,6})?$/D',$at)===1);
+            $subject.=' '.(new DateTimeImmutable($at,new DateTimeZone('Europe/Madrid')))->format('d-m-Y H:i');
+        }
+        return ['target'=>$target,'subject'=>$subject,'html'=>$mail['body'].$mail['signature']];
     }
 }

@@ -101,6 +101,14 @@ $delivery=new Prisma\Sif\Service\NotificationOutboxDeliveryService($uuid);
 $dry=new Prisma\Sif\Service\CancellationQaWorker($delivery,$compose);
 $worker=new Prisma\Sif\Service\CancellationQaWorker($delivery,$compose,$transport);
 $ids=$db->query("SELECT UUID_NOTIFICATION FROM notification_outbox WHERE CORRELATION_ID LIKE 'CANCELLATION|CANCEL-%'")->fetchAll(PDO::FETCH_COLUMN);
+// WEB completion alone is insufficient when the canonical SIF case isn't completed.
+$case=$db->query("SELECT CORRELATION_ID FROM notification_outbox WHERE UUID_NOTIFICATION='".$ids[0]."'")->fetchColumn();
+$request=substr($case,strlen('CANCELLATION|'));
+$db->prepare("UPDATE enrollment_cancellation_case SET STATE='ACADEMIC_APPLIED' WHERE REQUEST_ID=?")->execute([$request]);
+try { $dry->processOne($db,$ids[0]); throw new LogicException('Unconfirmed SIF case accepted'); }
+catch (RuntimeException $expected) {}
+verifyMail($transport->calls===0);
+$db->prepare("UPDATE enrollment_cancellation_case SET STATE='COMPLETED' WHERE REQUEST_ID=?")->execute([$request]);
 verifyMail($dry->processOne($db,$ids[0])==='READY');
 verifyMail((int)$db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn()===0);
 putenv('SIF_NOTIFICATION_SMTP_ENABLED=1');

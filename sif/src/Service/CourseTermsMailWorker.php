@@ -65,7 +65,12 @@ final class CourseTermsMailWorker
                 }
                 $message=CourseTermsReminder::message($job,$ctx['course']['NOM_CURS'],$proof['recipient'],
                     $proof['agreement'],$price-$paid,(string)$row['FRACCIONAT']==='1');
-                if (($result['message_hash']??null)!==hash('sha256',$message['text'])) throw new \DomainException();
+                if (($result['message_hash']??null)!==hash('sha256',$message['text'])) {
+                    // Preserve already approved, immutable text from pre-audit jobs.
+                    $message=CourseTermsReminder::message($job,$ctx['course']['NOM_CURS'],$proof['recipient'],
+                        $proof['agreement'],$price-$paid,(string)$row['FRACCIONAT']==='1',true);
+                    if (($result['message_hash']??null)!==hash('sha256',$message['text'])) throw new \DomainException();
+                }
             } catch (\Prisma\Sif\Exception\SifException $e) {
                 // A stale or inaccessible record must not block unrelated jobs.
                 if (!in_array($e->getCode(),[403,404,409,422],true)) throw $e;
@@ -78,7 +83,8 @@ final class CourseTermsMailWorker
                 || !$sif->inTransaction() || !$web->commit()) throw new \RuntimeException();
             if (!$message) return 'REVIEW';
             // No requeue on timeout, crash or ambiguous acceptance. Reconcile by mail_digest.
-            $receipt=($this->deliver)($message);
+            try { $receipt=($this->deliver)($message); }
+            catch (\Throwable) { return 'REVIEW'; }
             if (!is_string($receipt) || !hash_equals($message['key'],$receipt)) return 'REVIEW';
             return self::run($web,"UPDATE intra_course_terms SET mail_state='SENT'
                 WHERE request_key=? AND mail_digest=? AND mail_state='REVIEW'",[$key,$receipt])->rowCount()===1
@@ -92,3 +98,4 @@ final class CourseTermsMailWorker
         }
     }
 }
+
