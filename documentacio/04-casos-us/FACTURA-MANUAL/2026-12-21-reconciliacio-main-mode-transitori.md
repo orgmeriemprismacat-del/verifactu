@@ -497,3 +497,20 @@ mostra del correu corresponent; no es pressuposa Gestió per defecte.
 - Reserva postcommit dels dos avisos (destinatari i còpia obligatòria)
   per la factura immutable; la recuperació resta subjecta al terminal
   de correu i PDF verificat. No s'ha modificat cap flag.
+
+### Validació pura prèvia a la integració (22/12/2026)
+
+- 18 suites Node de frontera de la factura manual PASS.
+- 30 suites PHP manuals (inclosa sessió, rectificatives, entitat,
+  F1 independent, fiscal i recuperació) PASS amb PHP WASM. S'ha
+  corregit l'assertion de la consulta d'una altra identitat: ha de
+  rebutjar-se amb 403, no amb 409/422. No s'ha debilitat el control.
+- No s'han executat MySQL/HTTP/SMTP/AEAT, migracions ni desplegaments.
+  El mode transitori conserva els terminals sense alliberar i els
+  valors de configuració d'exemple OFF. El merge de codi no implica
+  autorització operativa.
+- Encara requereixen implementació explícita la nova cobertura
+  parcial/mixta PACK/GRUP a partir de transferències manuals, el
+  receptor fiscal compartit alternatiu i els històrics sense prova
+  original suficient o sense cobertura fiscal. No es permet cap
+  aproximació que inventi lots, canvis de titularitat ni factures.

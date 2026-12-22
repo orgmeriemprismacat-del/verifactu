@@ -8,11 +8,11 @@ function assertManual(bool $assertion,string $label):void
 {
     if(!$assertion)throw new RuntimeException('FAIL '.$label);
 }
-function expectReject(callable $callback,string $label):void
+function expectReject(callable $callback,string $label,array $codes=[409,422]):void
 {
     try {$callback();}
     catch (InvalidArgumentException|RuntimeException $error) {
-        assertManual(in_array($error->getCode(),[409,422],true),$label.' code');
+        assertManual(in_array($error->getCode(),$codes,true),$label.' code');
         return;
     }
     throw new RuntimeException('FAIL not rejected '.$label);
@@ -87,5 +87,6 @@ assertManual(ManualInvoiceIssueSessionJournal::current($session,'another')===nul
 expectReject(static fn()=>ManualInvoiceIssueSessionJournal::ready(
     $session,$actor,$id,$hash),'completed cannot be replayed');
 expectReject(static fn()=>ManualInvoiceIssueSessionJournal::statusAllowed(
-    $session,'another',$id),'reject other actor status');
+    $session,'another',$id),'reject other actor status',[403]);
 echo "Manual invoice entity and fiscal session journal: PASS\n";
+
