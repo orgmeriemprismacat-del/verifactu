@@ -7,18 +7,35 @@ final class ManualWorkspaceUc023Session
     private const SLOT='_manual_workspace_uc023';
     private const TTL=900;
 
+    private static function flag(string $mode):string
+    {
+        return match($mode){
+            'UC004'=>'INTRA_MANUAL_UC004_WORKSPACE_DEV_ENABLED',
+            'SHARED_FISCAL'=>'INTRA_MANUAL_SHARED_WORKSPACE_WRITE_ENABLED',
+            default=>'INTRA_MANUAL_LINKED_UC023_DEV_ENABLED'
+        };
+    }
+
     public static function remember(array &$session,string $actor,string $search,string $scope,array $preview):?string
     {
         if(self::pending($session,$actor)!==null)return null;
         unset($session[self::SLOT]);
         $candidate=$preview['candidate']??null;$id=$preview['command_id']??null;
-        $mode=($preview['status']??null)==='UC004_FISCAL_PREVIEW'?'UC004':'UC023';
-        $flag=$mode==='UC004'?'INTRA_MANUAL_UC004_WORKSPACE_DEV_ENABLED':'INTRA_MANUAL_LINKED_UC023_DEV_ENABLED';
+        $mode=match($preview['status']??null){
+            'UC004_FISCAL_PREVIEW'=>'UC004','SHARED_WORKSPACE_FISCAL_PREVIEW'=>'SHARED_FISCAL',default=>'UC023'
+        };
+        $flag=self::flag($mode);
         if(getenv($flag)!=='1'||($preview['execution_available']??null)!==true)return null;
         $selection=ManualInvoiceEnrollmentSelection::resolve($session,$actor,$search,$scope);
-        $expected=$mode==='UC004'?['action','command_id','anchor','billing','fingerprint']
-            :['action','command_id','anchor','collection','billing','fingerprint','fiscal_fingerprint','uuid_operation'];
-        $actions=$mode==='UC004'?['CONFIRM_WORKSPACE_UC004']:['CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL'];
+        $expected=match($mode){
+            'UC004'=>['action','command_id','anchor','billing','fingerprint'],
+            'SHARED_FISCAL'=>['action','command_id','anchor','collection','billing','fingerprint','payer_document'],
+            default=>['action','command_id','anchor','collection','billing','fingerprint','fiscal_fingerprint','uuid_operation']
+        };
+        $actions=match($mode){
+            'UC004'=>['CONFIRM_WORKSPACE_UC004'],'SHARED_FISCAL'=>['CONFIRM_SHARED_WORKSPACE_FISCAL'],
+            default=>['CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL']
+        };
         if(!is_array($candidate)||!ManualLinkedCollectionSession::uuid($id)
             ||!in_array($candidate['action']??null,$actions,true)
             ||($candidate['command_id']??null)!==$id||($candidate['anchor']??null)!==$selection['root_id']
@@ -38,7 +55,7 @@ final class ManualWorkspaceUc023Session
     public static function reserve(array &$session,string $actor,string $id,string $mode='UC023',?string $destination=null):array
     {
         $entry=$session[self::SLOT]??null;
-        $flag=$mode==='UC004'?'INTRA_MANUAL_UC004_WORKSPACE_DEV_ENABLED':'INTRA_MANUAL_LINKED_UC023_DEV_ENABLED';
+        $flag=self::flag($mode);
         if(getenv($flag)!=='1'||!ManualLinkedCollectionSession::uuid($id)
             ||!is_array($entry)||($entry['mode']??'UC023')!==$mode||($entry['actor']??null)!==$actor||($entry['id']??null)!==$id
             ||($entry['state']??null)!=='PREPARED'||!is_int($entry['at']??null)
@@ -51,7 +68,12 @@ final class ManualWorkspaceUc023Session
         if(!is_string($fingerprint))throw new RuntimeException('Selecciona el destinatari del correu abans d’emetre',422);
         $session[self::SLOT]['state']='DISPATCHED';
         unset($session[self::SLOT]['payload']);
-        return $entry['payload']+['confirmed'=>true,'delivery'=>['destination'=>$destination,'fingerprint'=>$fingerprint]];
+        $delivery=['destination'=>$destination,'fingerprint'=>$fingerprint];
+        if($mode==='SHARED_FISCAL'){
+            $payload=$entry['payload'];$payer=$payload['payer_document'];unset($payload['payer_document']);
+            return $payload+['delivery'=>$delivery,'payer_document'=>$payer,'confirmed'=>true];
+        }
+        return $entry['payload']+['confirmed'=>true,'delivery'=>$delivery];
     }
 
     public static function pending(array $session,string $actor,?string $mode=null):?string
@@ -63,7 +85,7 @@ final class ManualWorkspaceUc023Session
 
     public static function reconcile(array &$session,string $actor,array $status):void
     {
-        $mode=($status['status']??null)==='UC004_COMMITTED'?'UC004':'UC023';
+        $mode=match($status['status']??null){'UC004_COMMITTED'=>'UC004','SHARED_FISCAL_COMMITTED'=>'SHARED_FISCAL',default=>'UC023'};
         $id=self::pending($session,$actor,$mode);
         if($id!==null&&($status['command_id']??null)===$id&&($status['status']??null)===$mode.'_COMMITTED'
             &&($status['can_repeat']??null)===false)unset($session[self::SLOT]);

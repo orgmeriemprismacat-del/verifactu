@@ -50,3 +50,24 @@ $later=$preview;$later['status']='UC023_LATER_FISCAL_PREVIEW';$later['candidate'
 check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$later)===$id,'later same fiscal reservation');
 check(ManualWorkspaceUc023Session::reserve($session,'adam',$id,'UC023','GESTIO')['action']==='CONFIRM_WORKSPACE_LATER_MANUAL','later distinct terminal action');
 echo "PASS UC004 and later fiscal reservation separation\n";
+ManualWorkspaceUc023Session::reconcile($session,'adam',['command_id'=>$id,'status'=>'UC023_COMMITTED','can_repeat'=>false]);
+$shared=['mail_previews'=>$mail,'command_id'=>$id,'status'=>'SHARED_WORKSPACE_FISCAL_PREVIEW','execution_available'=>true,
+    'candidate'=>['action'=>'CONFIRM_SHARED_WORKSPACE_FISCAL','command_id'=>$id,'anchor'=>31,'collection'=>['mode'=>'TRANSFER'],
+        'billing'=>['mode'=>'ORIGINAL'],'fingerprint'=>str_repeat('c',64),'payer_document'=>'test-doc']];
+putenv('INTRA_MANUAL_SHARED_WORKSPACE_WRITE_ENABLED=0');
+check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$shared)===null,'shared flag OFF');
+putenv('INTRA_MANUAL_SHARED_WORKSPACE_WRITE_ENABLED=1');
+$blocked=$shared;$blocked['execution_available']=false;
+check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$blocked)===null,'shared terminal closed');
+check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$shared)===$id,'shared candidate');
+denied(fn()=>ManualWorkspaceUc023Session::reserve($session,'adam',$id,'UC004','GESTIO'));
+$payload=ManualWorkspaceUc023Session::reserve($session,'adam',$id,'SHARED_FISCAL','CONTACT');
+check(array_keys($payload)===['action','command_id','anchor','collection','billing','fingerprint','delivery','payer_document','confirmed'],'signed shared envelope');
+check($payload['payer_document']==='test-doc'&&$payload['delivery']['destination']==='CONTACT','frozen payer and mail');
+check(!str_contains(json_encode($session),'test-doc'),'payer removed after dispatch');
+check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$u4)===null,'shared unresolved cross-mode barrier');
+ManualWorkspaceUc023Session::reconcile($session,'adam',['command_id'=>$id,'status'=>'SHARED_FISCAL_OUTCOME_UNCERTAIN','can_repeat'=>false]);
+check(ManualWorkspaceUc023Session::pending($session,'adam','SHARED_FISCAL')===$id,'uncertainty remains');
+ManualWorkspaceUc023Session::reconcile($session,'adam',['command_id'=>$id,'status'=>'SHARED_FISCAL_COMMITTED','can_repeat'=>false]);
+check(ManualWorkspaceUc023Session::pending($session,'adam')===null,'shared durable status clears');
+echo "PASS shared fiscal reservation and recovery\n";

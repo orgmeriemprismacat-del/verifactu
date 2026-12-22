@@ -451,3 +451,19 @@ amunt, exclusivament per al CURS individual acreditat:
 - Correcció de comparació d'elecció de correu: l'ordre de claus de
   JSON retornat per MySQL no canvia l'empremta del destinatari.
   No s'han executat proves MySQL ni enviaments SMTP.
+
+### Recorregut de confirmació PACK/GRUP a Intranet
+
+- L'adaptador de sessió comparteix la reserva opaca de UC023/UC004:
+  només rep la comanda original signada autoritzada pel SIF; custodia
+  l'elecció del correu i, en la transferència, el document del pagador.
+  Elimina el payload de la sessió un cop DISPATCHED i no substitueix
+  una comanda amb resultat incert.
+- Historial, STATUS, PDF i correu de la factura original disponibles
+  mitjançant rutes preparades de la mateixa pantalla. El client HMAC
+  restringeix les rutes compartides i històriques a PAY-DEV HTTPS.
+- El candidat només es genera si el terminal és autoritzat pel SIF i
+  la factura correspon al receptor comercial original; per tant
+  `TERMINAL_RELEASED=false` continua impedint qualsevol execució.
+- L'emissió independent tampoc pot ignorar una comanda vinculada
+  DISPATCHED. No es canvien flags, migracions ni desplegaments.

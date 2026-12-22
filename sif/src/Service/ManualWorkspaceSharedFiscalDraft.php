@@ -81,9 +81,22 @@ final class ManualWorkspaceSharedFiscalDraft
         return ['lines'=>$products,'shares'=>$shares,'total'=>ManualLinkedSettlementPolicy::money($n)];
     }
 
-    public function preview(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $collection,array $billing):array
+    public function preview(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $collection,array $billing,?string $payerDocument=null):array
     {
-        return $this->prepare($sif,$web,$intra,$config,$actor,$anchor,$collection,$billing)['preview'];
+        $preview=$this->prepare($sif,$web,$intra,$config,$actor,$anchor,$collection,$billing)['preview'];
+        $collection=ManualLinkedSettlementPolicy::request($collection);
+        $bank=$collection['mode']==='TRANSFER';
+        if($payerDocument!==null&&(!$bank||strlen($payerDocument)>40))
+            throw SifException::validation('Unexpected shared payer document');
+        if($payerDocument!==null)SharedDeclaredPayerIdentityPolicy::classify($payerDocument);
+        if(ManualWorkspaceSharedFiscalCommand::enabled($config)&&($billing['mode']??null)==='ORIGINAL'
+            &&(!$bank||$payerDocument!==null)){
+            $id=(new \Prisma\Sif\Domain\UuidGenerator())->generate();
+            $preview['command_id']=$id;$preview['execution_available']=true;
+            $preview['candidate']=['action'=>'CONFIRM_SHARED_WORKSPACE_FISCAL','command_id'=>$id,'anchor'=>$anchor,
+                'collection'=>$collection,'billing'=>$billing,'fingerprint'=>$preview['fingerprint'],'payer_document'=>$payerDocument];
+        }
+        return $preview;
     }
 
     /** Internal typed preparation; never expose raw WEB snapshots to the client. */

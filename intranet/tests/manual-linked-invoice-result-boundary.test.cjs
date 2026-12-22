@@ -17,6 +17,6 @@ assert.match(doc,/Resguard de cobrament/);
 assert.match(doc,/if\(data.payment_registered===false\)return/);
 assert.match(doc,/recepció no confirmada/);
 const nonRectification=js.slice(0,js.indexOf('function showManualRectificationResult'));
-assert.equal((nonRectification.match(/appendLinkedDocument\(target,data\);/g)||[]).length,3);
+assert.equal((nonRectification.match(/appendLinkedDocument\(target,data\);/g)||[]).length,4);
 assert.equal(JSON.parse(read('sif/config/pay-domain-deployment.json')).sifFiles.filter(p=>p==='src/Service/ManualLinkedInvoiceResultReadModel.php').length,1);
 console.log('manual linked invoice result/document/notice boundary: PASS');

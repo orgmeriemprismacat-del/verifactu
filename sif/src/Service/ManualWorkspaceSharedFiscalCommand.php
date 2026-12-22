@@ -240,6 +240,16 @@ final class ManualWorkspaceSharedFiscalCommand
         return $this->status($db,$config,$actor,$id);
     }
 
+    public function recent(PDO $db,array $config,array $actor):array
+    {
+        $actor=self::authorize($db,$config,$actor);
+        $q=$db->prepare("SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=?
+            AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+            AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ? ORDER BY ID DESC LIMIT 20");
+        $q->execute([self::RESOURCE,$actor['actor_id']]);
+        return array_map(fn($id)=>$this->status($db,$config,$actor,$id),$q->fetchAll(PDO::FETCH_COLUMN));
+    }
+
     public function status(PDO $db,array $config,array $actor,string $id):array
     {
         $actor=self::authorize($db,$config,$actor);
@@ -277,6 +287,6 @@ final class ManualWorkspaceSharedFiscalCommand
         try{$d=$db->prepare("SELECT ID,UUID_FACTURA,TIPUS,ESTAT FROM factura_documents WHERE UUID_FACTURA=? AND TIPUS='PDF' ORDER BY ID DESC LIMIT 1");
             $d->execute([$invoice['UUID_FACTURA']]);$document=ManualLinkedInvoiceResultReadModel::document($d->fetch(PDO::FETCH_ASSOC)?:null,$invoice['UUID_FACTURA']);}catch(\Throwable){}
         return array_replace($unknown,['status'=>'SHARED_FISCAL_COMMITTED','uuid_factura'=>$invoice['UUID_FACTURA'],'num_visible'=>$invoice['NUM_VISIBLE'],
-            'amount'=>$invoice['TOTAL'],'uuid_payment'=>$done['uuid_payment'],'payment_status'=>$invoice['ESTAT_COBRAMENT']],$document);
+            'amount'=>$invoice['TOTAL'],'uuid_payment'=>$done['uuid_payment'],'payment_registered'=>$bank,'payment_status'=>$invoice['ESTAT_COBRAMENT']],$document);
     }
 }

@@ -100,12 +100,17 @@ try {
         JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalCommand())->status($sif,$config,$actor,$payload['command_id']),200);
         return;
     }
+    if (($payload['action']??null)==='SHARED_WORKSPACE_FISCAL_RECENT'&&array_keys($payload)===['action']) {
+        JsonResponse::send(['ok'=>true,'commands'=>(new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalCommand())->recent($sif,$config,$actor)],200);
+        return;
+    }
     if (($payload['action']??null)==='SHARED_WORKSPACE_FISCAL_PREVIEW'
-        &&array_keys($payload)===['action','anchor','collection','billing']
+        &&array_keys($payload)===(array_key_exists('payer_document',$payload)?['action','anchor','collection','billing','payer_document']:['action','anchor','collection','billing'])
+        &&(!array_key_exists('payer_document',$payload)||is_string($payload['payer_document']))
         &&is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {
         JsonResponse::send($withMailDraft((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalDraft())->preview(
             $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),
-            $config,$actor,$payload['anchor'],$payload['collection'],$payload['billing'])),200);
+            $config,$actor,$payload['anchor'],$payload['collection'],$payload['billing'],$payload['payer_document']??null)),200);
         return;
     }
     if (($payload['action']??null)==='SHARED_WORKSPACE_PREVIEW'
