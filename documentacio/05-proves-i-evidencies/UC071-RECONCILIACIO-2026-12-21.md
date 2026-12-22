@@ -508,3 +508,37 @@ l'avís genèric i no se simula la tasca de facturació.
 Node: 306 + 264 comprovacions del nou context de guia pagada = 570 PASS,
 sintaxi JS PASS; prova PHP/DOM ampliada, NV. Cap canvi a la interfície
 general de Consulta alumne, Template.php o serveis compartits.
+
+
+### 22/12 · Recuperació pagada amb original signat caducat
+
+S’afegeixen les ordres privades DEV `renew-paid ID CLAU ACTOR` i
+`renew-paid-pending LIMIT [AFTER]` a `sif/scripts/course-change-original-evidence.php`.
+Només llegeixen operacions pagades amb intent marcat i destí staged
+encara no finalitzat al journal WEB. El criteri de selecció és l'import
+pagat original de la sol·licitud (no PAGAMENT actual, que pot ser zero
+després del traspàs). La marca d'intent no prova el commit: es requereixen
+event UC071 i batch originals, PREPARE i, segons la fase, ACK causal,
+tancament WEB, ACK Moodle i acceptació d'avisos. Comprovació sota
+mutexos i transaccions DEV existents: scope fiscal segellat o claus
+determinístiques/CONSUMES sense scope, IDPAG i import original.
+No es reinicia un intent incert sense registres compromesos.
+
+El productor pagat independent rep el paquet `UC071_PAID_RENEWAL_V1`
+amb `paid_renewal_candidate` exactament igual a l'aprovació original
+sense el marcador approved, el digest de l'original i els checkpoints.
+Ha de tornar a signar les mateixes dades amb les dues claus originals
+i una vigència nova. La CLI fa recaptura i rebutja qualsevol canvi;
+el publicador immutable no permet substituir l'aprovació ni reobrir
+una retirada. L'original històric **mai** és una autorització d'execució:
+el circuit normal continua exigint signatures vigents i les seves
+comprovacions monetàries, fiscals, FAC044, PAY, acadèmiques i de canal.
+La renovació no fa cap nou traspàs ni crea PREPARE, reserves, factures,
+enllaços o correus. Si l'evidència no encaixa, REVIEW, no bypass.
+
+Casos de regressió no-DB: combinacions de fases SIF/WEB, alteracions
+de l'actor, clau, IDPAG, imports, parts, arrels, reserva, scope, digest
+i distinció entre intent marcat i no marcat. PHP CLI no disponible: NV;
+Node 570 PASS (regressió UI sense DB), sintaxi JS PASS.
+Validació del productor privat, signatura, journals MySQL, recuperació
+terminal i QA DEV pendents. No es modifica el motor compartit ni V5.

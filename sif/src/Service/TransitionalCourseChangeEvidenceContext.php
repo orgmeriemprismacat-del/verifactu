@@ -27,11 +27,12 @@ final class TransitionalCourseChangeEvidenceContext
     }
 
     /** Bounded keyset discovery for the private evidence worker. Only
-     * persisted, not-yet-attempted ordinary intents qualify: staged by
-     * default, or paid pre-staging when explicitly requested. This
+     * persisted, not-yet-attempted ordinary intents qualify by default;
+     * paid renewal explicitly lists marked, unfinished original intents
+     * by their confirmed paid amount, not the current WEB projection. This
      * listing authorizes nothing; capture() takes the real owner locks and
      * rereads every row independently, including the original actor/key. */
-    public static function pending(PDO $web,int $after,int $limit,bool $preparation=false,bool $unpaidFiscal=false,bool $renewal=false):array
+    public static function pending(PDO $web,int $after,int $limit,bool $preparation=false,bool $unpaidFiscal=false,bool $renewal=false,bool $paidRenewal=false):array
     {
         if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'||$web->inTransaction()
             ||$web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
@@ -40,7 +41,8 @@ final class TransitionalCourseChangeEvidenceContext
             ||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
             ||$after<0||$after>2147483647||$limit<1||$limit>100)
             throw new \LogicException('Private bounded DEV evidence queue required');
-        self::check((!$preparation||!$unpaidFiscal)&&(!$renewal||$unpaidFiscal));
+        self::check((!$preparation||!$unpaidFiscal)&&(!$renewal||$unpaidFiscal)
+            &&(!$paidRenewal||(!$preparation&&!$unpaidFiscal&&!$renewal)));
         $sql=$preparation
             ? "SELECT r.source_id,r.operation_key,r.actor FROM intra_course_change_request_2007 r
             JOIN inscripcions i ON i.ID=r.source_id AND i.IDPAG=r.source_idpag
@@ -54,9 +56,10 @@ final class TransitionalCourseChangeEvidenceContext
             : "SELECT r.source_id,r.operation_key,r.actor FROM intra_course_change_request_2007 r
             JOIN intra_course_change_2007 j ON j.source_id=r.source_id
             JOIN inscripcions i ON i.ID=r.source_id AND i.IDPAG=r.source_idpag
-            WHERE r.source_id>? AND r.sif_attempted_at IS NULL AND ".($unpaidFiscal
-                  ?"i.PAGAMENT=0 AND JSON_EXTRACT(r.reviewed_amounts,'$.fee')>0":"i.PAGAMENT>0")."
-              AND j.phase ".($renewal?"IN ('PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED')":"='PAID_DESTINATION_STAGED'")."
+            WHERE r.source_id>? AND r.sif_attempted_at ".($paidRenewal?"IS NOT NULL":"IS NULL")." AND ".($unpaidFiscal
+                  ?"i.PAGAMENT=0 AND JSON_EXTRACT(r.reviewed_amounts,'$.fee')>0":($paidRenewal
+                    ?"JSON_EXTRACT(r.reviewed_amounts,'$.paid')>0":"i.PAGAMENT>0"))."
+              AND j.phase ".(($renewal||$paidRenewal)?"IN ('PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED')":"='PAID_DESTINATION_STAGED'")."
               AND j.target_id IS NOT NULL AND j.paid_stage IS NOT NULL AND j.actor=r.actor AND j.old_idpag=r.source_idpag
             ORDER BY r.source_id LIMIT ";
         $q=$web->prepare($sql.$limit);
@@ -84,13 +87,15 @@ final class TransitionalCourseChangeEvidenceContext
 
     /** Recompute the same canonical command digest before collecting any
      * evidence. It is an intent, not an independent authorization. */
-    public static function intent(array $request,int $origin,string $key,string $actor):array
+    public static function intent(array $request,int $origin,string $key,string $actor,bool $attempted=false):array
     {
         self::check($origin>0&&$origin<=2147483647&&trim($actor)!==''
             &&preg_match('/^cc2007:[a-f0-9]{48}$/D',$key)===1
             &&(int)($request['source_id']??0)===$origin&&($request['actor']??null)===$actor
             &&($request['operation_key']??null)===$key&&(int)($request['source_idpag']??0)>0
-            &&array_key_exists('sif_attempted_at',$request)&&$request['sif_attempted_at']===null);
+            &&array_key_exists('sif_attempted_at',$request)&&($attempted
+                ?is_string($request['sif_attempted_at'])&&trim($request['sif_attempted_at'])!==''
+                :$request['sif_attempted_at']===null));
         $input=json_decode((string)($request['reviewed_input']??''),true,16,JSON_THROW_ON_ERROR);
         $amounts=json_decode((string)($request['reviewed_amounts']??''),true,16,JSON_THROW_ON_ERROR);
         self::check(is_array($input)&&is_array($input['target']??null)&&is_array($input['draft']??null)&&is_array($amounts));
@@ -154,12 +159,13 @@ final class TransitionalCourseChangeEvidenceContext
      * contains only private internal IDs/digests and the confirmed intent;
      * independent signers must still validate their own evidence. */
     public static function capture(PDO $sif,PDO $web,int $origin,string $key,string $actor,bool $preparation=false,
-        bool $unpaidFiscal=false,?array $unpaidApproval=null,?array $historical=null):array
+        bool $unpaidFiscal=false,?array $unpaidApproval=null,?array $historical=null,?array $paidHistorical=null):array
     {
         if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'||$sif===$web
             ||$sif->inTransaction()||$web->inTransaction()) throw new \LogicException('Private fresh DEV context required');
         self::check((!$preparation||!$unpaidFiscal)&&($unpaidApproval===null||$unpaidFiscal)
-            &&($historical===null||($unpaidFiscal&&$unpaidApproval===null)));
+            &&($historical===null||($unpaidFiscal&&$unpaidApproval===null))
+            &&($paidHistorical===null||(!$preparation&&!$unpaidFiscal&&$historical===null)));
         $sessions=PendingRefundRegistration::devSessionIdentity($sif,$web);
         $locks=[];
         $take=static function(PDO $db,string $name)use(&$locks):void {
@@ -175,7 +181,7 @@ final class TransitionalCourseChangeEvidenceContext
             $take($web,'intra-cc-command-2007:'.$origin);
             $request=self::one($web,'SELECT * FROM intra_course_change_request_2007 WHERE source_id=?',[$origin]);
             self::check($request!==null);
-            $intent=self::intent($request,$origin,$key,$actor);
+            $intent=self::intent($request,$origin,$key,$actor,$paidHistorical!==null);
             $job=self::one($web,'SELECT * FROM intra_course_change_2007 WHERE source_id=?',[$origin]);
             $destination=(int)($job['target_id']??0);
             if ($destination>0) $plan=TransitionalCourseChangeOwner::lockPlan($origin,$destination);
@@ -196,12 +202,18 @@ final class TransitionalCourseChangeEvidenceContext
             SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
             // Terminal reconciliation may follow a legitimate new destination payment.
             // Renewal checks the pending-projection fence in the original nonterminal branch.
-            if ($historical===null) (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
+            if ($historical===null&&$paidHistorical===null) (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
             $repo=new CourseChangeRepository(new UuidGenerator());
-            if ($historical!==null) foreach ($ids as $i) $repo->lockEnrollment($sif,$i);
+            if ($historical!==null||$paidHistorical!==null) foreach ($ids as $i) $repo->lockEnrollment($sif,$i);
             $event=$repo->findByIdempotencyKey($sif,$key,true);
             self::check(self::one($web,'SELECT * FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$origin])===$request
                 &&self::one($web,'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE',[$origin])===$job);
+            if ($paidHistorical!==null) {
+                self::check($event!==null&&$job!==null&&$destination>0);
+                $out=TransitionalCourseChangePaidRenewal::captureLocked($sif,$web,$request,$job,$intent,$event,$paidHistorical);
+                $checkpoint();
+                return $out;
+            }
             if ($historical!==null) {
                 self::check($event!==null&&$job!==null&&$destination>0);
                 $out=TransitionalCourseChangeUnpaidFiscalOwner::renewalContext($sif,$web,$request,$job,$intent,$event,$historical);

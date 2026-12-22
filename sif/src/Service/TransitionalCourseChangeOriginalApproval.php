@@ -97,6 +97,20 @@ final class TransitionalCourseChangeOriginalApproval
         });
     }
 
+    /** Historical paid approval is only a renewal candidate, never a
+     * substitute for withCurrent() in the executor. */
+    public static function historicalPaidForRenewal(string $operation,string $actor):array
+    {
+        self::check(PHP_SAPI==='cli');
+        return self::withRecord($operation,$actor,static function(\Closure $verify,array $timing):array {
+            self::check($timing['issued']<=time());
+            $a=$verify($timing['issued']);
+            self::check(($a['schema']??null)!=='UC071_UNPAID_FISCAL_FINAL_V1'&&($a['approved']??null)===true
+                &&is_int($a['amounts']['paid']??null)&&$a['amounts']['paid']>0);
+            return ['approval'=>$a,'issued'=>$timing['issued'],'expires'=>$timing['expires']];
+        });
+    }
+
     private static function withRecord(string $operation,string $actor,\Closure $consume):mixed
     {
         self::check(getenv('SIF_ENV')==='development'&&extension_loaded('openssl')
