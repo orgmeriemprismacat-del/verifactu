@@ -126,6 +126,7 @@ final class ManualLinkedCollectionCommand
         // Explicit full fence required by enabled(); lock before any F1 read.
         SensitiveDiscountPaymentFence::beforePayment($db,$payload);
         TransitionalProjectionIngress::assertNoForeignOwner($db,$id);
+        (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$id]);
         $this->assertWeb($web,$payload);
         $this->assertInvoice($db,$payload,true);
         $invoice=$payload['allocations'][0]['uuid_factura'];
@@ -206,7 +207,7 @@ final class ManualLinkedCollectionCommand
         $suffix=$locked?' FOR UPDATE':'';$invoice=$payload['allocations'][0]['uuid_factura'];
         $id=$payload['manual_linked_scope']['id_insc'];$idpag=$payload['idpag'];
         $net=ManualLinkedSettlementPolicy::cents($payload['manual_linked_scope']['net']);
-        $rows=self::rows($db,'SELECT TIPUS_FACTURA,TIPUS_SERIE,ESTAT_FACTURA,EMESA_ABANS_COBRAMENT,TOTAL FROM factura WHERE UUID_FACTURA=?'.$suffix,[$invoice],1);
+        $rows=self::rows($db,'SELECT TIPUS_FACTURA,TIPUS_SERIE,ESTAT_FACTURA,EMESA_ABANS_COBRAMENT,TOTAL,IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=?'.$suffix,[$invoice],1);
         $f=$rows[0]??[];
         if(($f['TIPUS_FACTURA']??null)!=='F1'||($f['TIPUS_SERIE']??null)!=='A'||($f['ESTAT_FACTURA']??null)!=='ISSUED'
             ||(string)($f['EMESA_ABANS_COBRAMENT']??'')!=='1'||ManualLinkedSettlementPolicy::cents($f['TOTAL']??null)!==$net)
@@ -222,6 +223,12 @@ final class ManualLinkedCollectionCommand
             if($r['SOURCE_TYPE']!=='INSCRIPCIO'||(string)$r['SOURCE_ID']!==(string)$id||$r['RELATION_TYPE']!=='ORIGIN'
                 ||(!in_array($r['IDPAG'],[null,0,'0',''],true)&&(string)$r['IDPAG']!==(string)$idpag))
                 throw SifException::conflict('Invoice origin changed');
+        if(ManualUc004NetCoverage::isWorkspace($f['IDEMPOTENCY_KEY'])){
+            $capacity=ManualUc004NetCoverage::read($db,$invoice,$id,$locked);
+            if($capacity===null||ManualLinkedSettlementPolicy::cents($capacity['TOTAL'])!==$net)
+                throw SifException::conflict('Workspace UC004 net coverage differs from purchase');
+            return;
+        }
         // UC002 scope guard enforces ordinary source types on all lines.
         // Confirm this command cannot assign a different selected enrollment.
         $lines=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=?'.$suffix,[$invoice],500);

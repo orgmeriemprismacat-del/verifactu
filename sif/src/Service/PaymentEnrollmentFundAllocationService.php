@@ -125,7 +125,9 @@ final class PaymentEnrollmentFundAllocationService
         $this->assertPlanMatchesInvoiceAllocations($paymentPayload, $plan);
 
         foreach ($plan as &$item) {
-            $line = $uc002Ordinary
+            $line = $uc002Ordinary && isset($paymentPayload['manual_linked_scope'])
+                ? ManualUc004NetCoverage::read($db,$item['uuid_factura'],$item['id_insc'],true) : null;
+            $line ??= $uc002Ordinary
                 ? $this->movements->findNetInvoiceLineForInscription(
                     $db, $item['uuid_factura'], $item['id_insc']
                 )

@@ -89,6 +89,21 @@ final class Uc002ManualInvoiceScopeGuard
             return 'MANUAL_INDEPENDENT';
         }
 
+        // A separate discount line has no enrollment source. Only admit the
+        // new UC004 workspace family through the signed linked command, and
+        // only after its immutable acceptance confirms EXACTLY one product.
+        if (ManualUc004NetCoverage::isWorkspace($fiscal['IDEMPOTENCY_KEY'] ?? null)) {
+            $scope=$payload['manual_linked_scope']??null;
+            if (($payload['manual_linked_confirmed']??null)!==true
+                || !is_array($scope)||!is_int($scope['id_insc']??null)) {
+                throw SifException::conflict('Workspace UC004 requires its linked collection command');
+            }
+            $capacity=ManualUc004NetCoverage::read($db,$invoice,$scope['id_insc'],true);
+            if($capacity===null||$capacity['TOTAL']!==($scope['net']??null))
+                throw SifException::conflict('Workspace UC004 fiscal net differs from command');
+            return 'ORDINARY';
+        }
+
         $any = false;
         foreach ([
             'SELECT SOURCE_TYPE FROM fact_rels WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 201 FOR UPDATE',
@@ -118,3 +133,4 @@ final class Uc002ManualInvoiceScopeGuard
         return 'ORDINARY';
     }
 }
+
