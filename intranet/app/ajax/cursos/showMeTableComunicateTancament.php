@@ -1,11 +1,11 @@
 <?php
 
 require_once __DIR__ . '/../../ConnexioIntranet.php';
-require_once __DIR__ . '../../ConnexioWeb.php';
-require_once __DIR__ . '../../Text.php';
-require_once __DIR__ . '../../Usuari.php';
-require_once __DIR__ . '../../Intranet.php';
-require_once __DIR__ . '../../inc/missatgesError.php';
+require_once __DIR__ . '/../../ConnexioWeb.php';
+require_once __DIR__ . '/../../Text.php';
+require_once __DIR__ . '/../../Usuari.php';
+require_once __DIR__ . '/../../Intranet.php';
+require_once __DIR__ . '/../../inc/missatgesError.php';
 
 // Aquest fitxer revalida la sessió, actualitza els rols i defineix $configOk.
 require_once __DIR__ . '/../../inc/comprovarSessio.php';
