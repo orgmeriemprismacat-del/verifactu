@@ -21,6 +21,8 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\DebtClaimLifecycleService;
 use Prisma\Sif\Service\FinalDebtClaimExecution;
+use Prisma\Sif\Service\FinalDebtClaimCancellationDelivery;
+use Prisma\Sif\Service\DebtClaimQaTransportFactory;
 use Prisma\Sif\Service\DebtClaimNotificationService;
 use Prisma\Sif\Service\DebtClaimPolicy;
 use Prisma\Sif\Service\InternalApiAuthenticator;
@@ -130,6 +132,30 @@ try {
             'execute_final'=>$final->execute($id,$payload['ticket'],$actor),
             'queue_final'=>$final->queue($id,$payload['ticket'],$payload['moodle'],$actor),
         });
+        return;
+    }
+
+    // Signed UC012 delivery composition, with the consolidation fence intact.
+    // FIRST/COURSE_END remain in #2219; FINAL has its own post-academic proof
+    // but reuses the same transport factory and canonical outbox.
+    if ($action === 'deliver_final') {
+        $service->viewFinalHistory($actor,$payload);
+        if (count($payload)!==5
+            || !is_string($payload['uuid_notification']??null)
+            || !in_array($payload['mode']??null,['dry_run','send_qa','reconcile'],true)
+            || ($config['env']??null)!=='development'
+            || ($claimConfig['extension_guard_mode']??null)!=='LEGACY_NONE') {
+            throw SifException::conflict('FINAL DEV delivery unavailable');
+        }
+        $cases=new DebtClaimCaseRepository(new UuidGenerator(),new PayloadIdempotencyValidator());
+        $notifications=new DebtClaimNotificationService(new NotificationOutboxRepository(new UuidGenerator()));
+        $final=new FinalDebtClaimExecution($db,ConnectionFactory::makeFinalAcademicWriter($config),$cases,
+            new DebtClaimPolicy((string)($claimConfig['policy_version']??'UC012-2026-10-V1'),
+                (int)($claimConfig['defaulter_repeat_days']??30)),$notifications);
+        $worker=new FinalDebtClaimCancellationDelivery($db,ConnectionFactory::makeLegacyIntranet($config),
+            $final,$cases,$notifications,new NotificationOutboxDeliveryService(new UuidGenerator()),
+            DebtClaimQaTransportFactory::make($payload['mode']==='send_qa'));
+        JsonResponse::send(['ok'=>true]+$worker->process((int)$payload['source_id'],$payload['uuid_notification'],$payload['mode']==='reconcile'));
         return;
     }
 

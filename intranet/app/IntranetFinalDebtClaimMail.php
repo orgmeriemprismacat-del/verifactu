@@ -1,0 +1,69 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__.'/Template.php';
+require_once __DIR__.'/Date.php';
+
+/** Original FINAL X no-payment messages. No DB, mail sender or payment URL. */
+final class IntranetFinalDebtClaimMail
+{
+    public static function renderCancellation(string $destination,array $facts): array
+    {
+        if(!in_array($destination,['PRIMARY','RESGUARD','TUTOR','RESGUARD_TUTOR'],true))
+            throw new DomainException('FINAL destination unavailable');
+        $tutor=in_array($destination,['TUTOR','RESGUARD_TUTOR'],true);
+        $archive=in_array($destination,['RESGUARD','RESGUARD_TUTOR'],true);
+        $escape=static fn(string $s):string=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $name=self::label($facts['student']['NOM']??null);
+        $surname=self::label($facts['student']['COGNOMS']??null);
+        $title=self::label($facts['course']??null);
+        $email=self::email($facts['email']??null);
+        $original=new Date(self::label($facts['end']??null));
+        $fields=['[DATAF]'=>$escape($original->getPronomEl()).'<strong>'.$escape($original->getDataLlarga()).'</strong>',
+            '[TITOL]'=>$escape($title),'[NOM_ALUMNE]'=>$escape($name),'[COG_ALUMNE]'=>$escape($surname)];
+        $template=new Template();
+        if($tutor){
+            $contact=$facts['tutor']??null;
+            $replyName=self::label($contact['name']??null);
+            $reply=self::email($contact['email']??null);
+            $fields+=['[AULA]'=>$escape(self::label($facts['group']??null)),'[NOM_TUTOR]'=>$escape($replyName)];
+            $subject="Baixa de l'alumne: ".$name.' '.$surname.' al curs '.$title;
+            $body=$template->getTemplate_LastClaimPayNoApproveTut();
+        }else{
+            $replyName=$name.' '.$surname;
+            $reply=$email;
+            $fee=$facts['fee']??null;
+            if(!is_string($fee)||!preg_match('/^[0-9]{1,10}(?:[.,][0-9]{1,2})?$/D',$fee))
+                throw new DomainException('FINAL original tariff unavailable');
+            $fields+=['[CORREU_ALUMNE]'=>$escape($email),'[DESPESES_GESTIO]'=>$escape($fee)];
+            $subject='Baixa del curs '.$title;
+            $body=$template->getTemplate_LastClaimPayNoApproveAlumnPayNothing();
+        }
+        if($archive){
+            // Durable occurrence time, not a different subject on each retry.
+            $stamp=new DateTimeImmutable(self::label($facts['occurred_at']??null),new DateTimeZone('Europe/Madrid'));
+            $subject.=' '.$stamp->format('d/m/Y H:i');
+        }
+        $html=strtr($body,$fields);
+        if(preg_match('/\\[[A-Z_]+\\]/',$html)) throw new DomainException('FINAL unresolved template variable');
+        return ['to'=>$archive?self::email($facts['archive']??null):$reply,
+            'to_name'=>$archive?'PrisMa Gestió':$replyName,'reply_to'=>$reply,'reply_to_name'=>$replyName,
+            'subject'=>$subject,'html'=>$html,'text'=>trim(html_entity_decode(strip_tags($html),ENT_QUOTES|ENT_HTML5,'UTF-8')),
+            'attachments'=>[],'archive_payment_copy'=>false];
+    }
+
+    private static function label(mixed $value): string
+    {
+        if(!is_string($value)||trim($value)===''||preg_match('/[[:cntrl:]]/',$value))
+            throw new DomainException('FINAL message value unavailable');
+        return trim($value);
+    }
+
+    private static function email(mixed $value): string
+    {
+        $value=self::label($value);
+        if(!filter_var($value,FILTER_VALIDATE_EMAIL)||strpbrk($value,"\r\n\0")!==false)
+            throw new DomainException('FINAL message recipient unavailable');
+        return $value;
+    }
+}

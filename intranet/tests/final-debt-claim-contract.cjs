@@ -80,10 +80,23 @@ assert.match(uc006,/bind_final_cancellation[\s\S]*?self::phase\(\$db,\$request,\
 assert.match(uc006,/check_final_cancellation/);
 assert.match(uc006,/queue_final_cancellation/);
 assert.match(command,/function bindCancellation[\s\S]*?uc006_request_id[\s\S]*?prepareNotice/);
-assert.match(command,/function queueCancellation[\s\S]*?requireCancellationBinding[\s\S]*?enqueueFinalBundle[\s\S]*?markCommunicationQueued/);
+assert.match(command,/function queueCancellation[\s\S]*?cancellationAcknowledgement[\s\S]*?enqueueFinalBundle[\s\S]*?markCommunicationQueued/);
 assert.match(academic,/\$perennial = !\$finalClaim/);
 assert.match(academic,/\$finalClaim[\s\S]*?data_reclamacio=CURRENT_TIME[\s\S]*?pag_observacions=\?/);
 assert.match(finalize,/Use the bound UC012 FINAL communication command/);
 assert.match(execute,/requireCancellationBinding/);
 assert.match(api,/queue_final_cancellation/);
 console.log('FAC-027 UC006 X source contracts: PASS');
+
+const delivery=read('sif/src/Service/FinalDebtClaimCancellationDelivery.php');
+const finalMail=read('intranet/app/IntranetFinalDebtClaimMail.php');
+assert.match(command,/function cancellationAcknowledgement[\s\S]*?requireCancellationBinding/);
+assert.match(command,/function withCancellationDelivery[\s\S]*?assertFinalEnvelope[\s\S]*?UC012_FINAL_QUEUED|function withCancellationDelivery[\s\S]*?UC012_FINAL_QUEUED[\s\S]*?assertFinalEnvelope/);
+assert.match(command,/despeses-gestio[\s\S]*?TransitionalCourseTerms::cents/);
+assert.match(delivery,/READY_DRY_RUN[\s\S]*?outbox->claim[\s\S]*?transport->send[\s\S]*?outbox->complete[\s\S]*?reconcileFinalDelivery/);
+assert.match(delivery,/AMBIGUOUS_REVIEW/);
+assert.match(finalMail,/getTemplate_LastClaimPayNoApproveAlumnPayNothing/);
+assert.match(finalMail,/getTemplate_LastClaimPayNoApproveTut/);
+assert.match(finalMail,/'archive_payment_copy'=>false/);
+assert.doesNotMatch(finalMail,/MailSMTP|->send\(/);
+console.log('FAC-027 FINAL X delivery contracts: PASS');

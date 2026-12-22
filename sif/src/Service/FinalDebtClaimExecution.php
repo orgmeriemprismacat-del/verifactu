@@ -173,6 +173,11 @@ final class FinalDebtClaimExecution
 
     private function tutorHash(array $r): string
     {
+        return $this->tutorContact($r)['hash'];
+    }
+
+    private function tutorContact(array $r): array
+    {
         // Same edition/tutor relation as the UC006 academic reader. The
         // demonstration address in the old writer is NOT the recipient.
         $rows=self::query($this->web,"SELECT p.MAIL_PRISMA,p.NOM FROM curs c
@@ -183,7 +188,7 @@ final class FinalDebtClaimExecution
         $email=strtolower(trim((string)($rows[0]['MAIL_PRISMA']??'')));
         if(count($rows)!==1||trim((string)$rows[0]['NOM'])===''||!filter_var($email,FILTER_VALIDATE_EMAIL))
             throw SifException::conflict('FINAL tutor recipient requires review');
-        return hash('sha256',$email);
+        return ['name'=>trim((string)$rows[0]['NOM']),'email'=>$email,'hash'=>hash('sha256',$email)];
     }
 
     /** Reuse the canonical fully-invoiced GRUP reader. Its proof is the
@@ -395,51 +400,7 @@ final class FinalDebtClaimExecution
     {
         return $this->scope($id,function()use($id,$ticket,$request,$actor):array{
             $this->begin($id);
-            $r=$this->source($id,true);
-            $uc006=$this->cancellationCase($id,$request,$actor['actor_id']);
-            $event=self::requireCancellationBinding($this->sif,$uc006);
-            $p=json_decode($event['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
-            $result=json_decode((string)$uc006['RESULT_JSON'],true,32,JSON_THROW_ON_ERROR);
-            $decision=json_decode((string)$uc006['DECISION_JSON'],true,16,JSON_THROW_ON_ERROR);
-            $snapshot=json_decode((string)$uc006['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
-            $ack=$result['academic']??[];
-            if(!in_array($uc006['STATE'],['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true)
-                ||($p['web_hash']??null)!==$ticket||($decision['economic_action']??null)!=='NO_RETURN'
-                ||($decision['fiscal_action']??null)!=='NO_FISCAL_EFFECT'||($decision['administrative_reason']??null)!=='Baixa no aprovat i no pagat'
-                ||($snapshot['related_invoice_count']??null)!==0||($snapshot['available_funds']??null)!=='0.00'
-                ||($snapshot['net_paid_allocated']??null)!=='0.00'||empty($result['uuid_operational_event'])
-                ||empty($ack['uuid_academic_event'])||!in_array($ack['legacy_status']??null,['CANCELLED','ALREADY_CANCELLED'],true)
-                ||!in_array($ack['moodle_status']??null,['REVOKED','NOT_ENROLLED'],true)
-                ||($ack['recipient_hash']??null)!==$p['recipient_hash']||$r['state']!=='X'
-                ||$r['QUI_BAIXA']!==$actor['actor_id']||$p['academic_hash']!==self::academicHash($r)||$r['PERENNE']!==$p['perennial']
-                ||$p['paid_amount']!==(string)$r['PAGAMENT']||$p['total_due']!==(string)$r['A_PAGAR']
-                ||!hash_equals($p['expected_reason_hash'],hash('sha256',(string)$r['MOTIU_BAIXA']))
-                ||!hash_equals($p['expected_paynotes_hash'],hash('sha256',(string)$r['pag_observacions'])))
-                throw SifException::conflict('FINAL UC006 academic/economic acknowledgement differs');
-            // Exact shared UC006 marker, including the FINAL-only access scope.
-            $identity=[];
-            foreach(['ID','ANY','MES','CURS','Grup','usuari','CORREU'] as $field) $identity[$field]=$r[$field];
-            $identity['notes']='Reclamació final de pagament (UC012).';
-            $identity['original_idpag']=(int)$r['IDPAG'];$identity['final_claim']=true;
-            $marker='[SIF_UC006:'.self::hash([$request,$actor['actor_id'],'Baixa no aprovat i no pagat',$identity]).':10]';
-            $suffix=' '.$marker."\nObservacions de baixa: Reclamació final de pagament (UC012).";
-            if(substr_count((string)$r['OBSERVACIONS'],$marker)!==1||!str_ends_with((string)$r['OBSERVACIONS'],$suffix)
-                ||!hash_equals($p['original_observations_hash'],hash('sha256',substr((string)$r['OBSERVACIONS'],0,-strlen($suffix)))))
-                throw SifException::conflict('FINAL UC006 WEB trace differs');
-            $block=self::query($this->sif,"SELECT REASON_CODE FROM payment_link_source_block
-                WHERE SOURCE_TYPE='CURS' AND SOURCE_ID=? AND IDPAG=? LIMIT 2 FOR UPDATE",[(string)$id,$p['idpag']])->fetchAll(PDO::FETCH_COLUMN);
-            if($block!==['WITHDRAWAL']) throw SifException::conflict('FINAL original PAY block missing');
-            if(self::query($this->sif,"SELECT UUID_INTENT FROM redsys_payment_intent WHERE IDPAG=? AND STATUS IN ('PENDING','REVIEW') LIMIT 1 FOR UPDATE",[$p['idpag']])->fetchColumn()!==false)
-                throw SifException::conflict('FINAL late or in-flight payment requires reconciliation');
-            if($p['tutor_hash']!==null&&!hash_equals($p['tutor_hash'],$this->tutorHash($r))) throw SifException::conflict('FINAL tutor changed');
-            $case=$this->cases->findByUuid($this->sif,$event['UUID_CASE'],true);
-            if(!$case||$case['STATE']!=='OPEN'||$case['PAYER_KEY_HASH']!==$p['payer_key_hash']||$case['PAYER_TYPE']!=='INDIVIDUAL')
-                throw SifException::conflict('FINAL UC012 case differs');
-            // A prior ordinary cancellation message is a reconciliation
-            // conflict, never silently replaced or sent in addition.
-            $ordinary=self::query($this->sif,"SELECT COUNT(*) FROM notification_outbox WHERE
-                IDEMPOTENCY_KEY=? OR IDEMPOTENCY_KEY LIKE ?",['NOTIFY|ENROLLMENT_CANCELLATION|'.$request,'NOTIFY|ENROLLMENT_CANCELLATION|'.$request.'|%'])->fetchColumn();
-            if((int)$ordinary!==0) throw SifException::conflict('FINAL ordinary cancellation communication already exists');
+            [$r,$uc006,$event,$p,$result,$case]=$this->cancellationAcknowledgement($id,$ticket,$request,$actor['actor_id']);
             $repo=new EnrollmentCancellationCaseRepository(new UuidGenerator());
             $bundle=$this->notifications->enqueueFinalBundle($this->sif,$case,$event);
             $communication=['status'=>'UC012_FINAL_QUEUED','uuid_event'=>$event['UUID_EVENT'],
@@ -454,6 +415,122 @@ final class FinalDebtClaimExecution
             if($done['STATE']!=='COMPLETED') throw SifException::conflict('FINAL UC006 communication not completed');
             $this->web->rollBack();$this->sif->commit();
             return ['ok'=>true,'source_id'=>(string)$id,'request_id'=>$request,'state'=>'COMPLETED','communication'=>$communication];
+        });
+    }
+
+    /** Identical post-ACK validation for queue and the #2219 delivery adapter. */
+    private function cancellationAcknowledgement(int $id,string $ticket,string $request,string $actorId): array
+    {
+        $r=$this->source($id,true);
+        $uc006=$this->cancellationCase($id,$request,$actorId);
+        $event=self::requireCancellationBinding($this->sif,$uc006);
+        $p=json_decode($event['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+        $result=json_decode((string)$uc006['RESULT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $decision=json_decode((string)$uc006['DECISION_JSON'],true,16,JSON_THROW_ON_ERROR);
+        $snapshot=json_decode((string)$uc006['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $ack=$result['academic']??[];
+        if(!in_array($uc006['STATE'],['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true)
+            ||($p['web_hash']??null)!==$ticket||($decision['economic_action']??null)!=='NO_RETURN'
+            ||($decision['fiscal_action']??null)!=='NO_FISCAL_EFFECT'||($decision['administrative_reason']??null)!=='Baixa no aprovat i no pagat'
+            ||($snapshot['related_invoice_count']??null)!==0||($snapshot['available_funds']??null)!=='0.00'
+            ||($snapshot['net_paid_allocated']??null)!=='0.00'||empty($result['uuid_operational_event'])
+            ||empty($ack['uuid_academic_event'])||!in_array($ack['legacy_status']??null,['CANCELLED','ALREADY_CANCELLED'],true)
+            ||!in_array($ack['moodle_status']??null,['REVOKED','NOT_ENROLLED'],true)
+            ||($ack['recipient_hash']??null)!==$p['recipient_hash']||$r['state']!=='X'
+            ||$r['QUI_BAIXA']!==$actorId||$p['academic_hash']!==self::academicHash($r)||$r['PERENNE']!==$p['perennial']
+            ||$p['paid_amount']!==(string)$r['PAGAMENT']||$p['total_due']!==(string)$r['A_PAGAR']
+            ||!hash_equals($p['expected_reason_hash'],hash('sha256',(string)$r['MOTIU_BAIXA']))
+            ||!hash_equals($p['expected_paynotes_hash'],hash('sha256',(string)$r['pag_observacions'])))
+            throw SifException::conflict('FINAL UC006 academic/economic acknowledgement differs');
+        // Exact shared UC006 marker, including the FINAL-only access scope.
+        $identity=[];
+        foreach(['ID','ANY','MES','CURS','Grup','usuari','CORREU'] as $field) $identity[$field]=$r[$field];
+        $identity['notes']='Reclamació final de pagament (UC012).';
+        $identity['original_idpag']=(int)$r['IDPAG'];$identity['final_claim']=true;
+        $marker='[SIF_UC006:'.self::hash([$request,$actorId,'Baixa no aprovat i no pagat',$identity]).':10]';
+        $suffix=' '.$marker."\nObservacions de baixa: Reclamació final de pagament (UC012).";
+        if(substr_count((string)$r['OBSERVACIONS'],$marker)!==1||!str_ends_with((string)$r['OBSERVACIONS'],$suffix)
+            ||!hash_equals($p['original_observations_hash'],hash('sha256',substr((string)$r['OBSERVACIONS'],0,-strlen($suffix)))))
+            throw SifException::conflict('FINAL UC006 WEB trace differs');
+        $block=self::query($this->sif,"SELECT REASON_CODE FROM payment_link_source_block
+            WHERE SOURCE_TYPE='CURS' AND SOURCE_ID=? AND IDPAG=? LIMIT 2 FOR UPDATE",[(string)$id,$p['idpag']])->fetchAll(PDO::FETCH_COLUMN);
+        if($block!==['WITHDRAWAL']) throw SifException::conflict('FINAL original PAY block missing');
+        if(self::query($this->sif,"SELECT UUID_INTENT FROM redsys_payment_intent WHERE IDPAG=? AND STATUS IN ('PENDING','REVIEW') LIMIT 1 FOR UPDATE",[$p['idpag']])->fetchColumn()!==false)
+            throw SifException::conflict('FINAL late or in-flight payment requires reconciliation');
+        $payer=$this->payerProof($id,$r,TransitionalCourseTerms::cents($p['pending_amount']));
+        if($payer['payer_type']!==$p['payer_type']||$payer['payer_key_hash']!==$p['payer_key_hash']
+            ||$payer['recipient_hash']!==$p['recipient_hash']||$payer['payer_proof_hash']!==$p['payer_proof_hash'])
+            throw SifException::conflict('FINAL payer changed after UC006 acknowledgement');
+        if($p['tutor_hash']!==null&&!hash_equals($p['tutor_hash'],$this->tutorHash($r))) throw SifException::conflict('FINAL tutor changed');
+        $case=$this->cases->findByUuid($this->sif,$event['UUID_CASE'],true);
+        if(!$case||$case['STATE']!=='OPEN'||$case['PAYER_KEY_HASH']!==$p['payer_key_hash']||$case['PAYER_TYPE']!=='INDIVIDUAL')
+            throw SifException::conflict('FINAL UC012 case differs');
+        // A prior ordinary cancellation message is a reconciliation
+        // conflict, never silently replaced or sent in addition.
+        $ordinary=self::query($this->sif,"SELECT COUNT(*) FROM notification_outbox WHERE
+            IDEMPOTENCY_KEY=? OR IDEMPOTENCY_KEY LIKE ?",['NOTIFY|ENROLLMENT_CANCELLATION|'.$request,'NOTIFY|ENROLLMENT_CANCELLATION|'.$request.'|%'])->fetchColumn();
+        if((int)$ordinary!==0) throw SifException::conflict('FINAL ordinary cancellation communication already exists');
+        return [$r,$uc006,$event,$p,$result,$case];
+    }
+
+    /** Do not use the generic reminder source: FINAL X is a committed
+     * UC006 academic outcome, not an active-enrollment reminder.
+     * Hold the existing source locks through claim/transport settlement,
+     * but release the SIF transaction before the canonical delivery owner
+     * starts its own. No email, tariff, or recipient comes from HTTP. */
+    public function withCancellationDelivery(int $id,string $uuid,PDO $intra,\Closure $deliver): array
+    {
+        if(!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$uuid))
+            throw SifException::validation('Invalid FINAL notification UUID');
+        return $this->scope($id,function()use($id,$uuid,$intra,$deliver):array {
+            $this->begin($id);
+            $event=$this->prior($id);
+            if(!$event) throw SifException::notFound('FINAL event unavailable');
+            $p=json_decode($event['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+            if(($p['target']??null)!=='X') throw SifException::conflict('FINAL requires canonical debt-link delivery');
+            [$r,$uc006,$event,$p,$result,$case]=$this->cancellationAcknowledgement(
+                $id,(string)$p['web_hash'],(string)$p['uc006_request_id'],$event['ACTOR_ID']);
+            if($uc006['STATE']!=='COMPLETED'||($result['communication']['status']??null)!=='UC012_FINAL_QUEUED'
+                ||($result['communication']['uuid_event']??null)!==$event['UUID_EVENT'])
+                throw SifException::conflict('FINAL UC006 communication not committed');
+            $rows=self::query($this->sif,'SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION=? LIMIT 2 FOR UPDATE',[$uuid])->fetchAll(PDO::FETCH_ASSOC);
+            if(count($rows)!==1) throw SifException::notFound('FINAL outbox unavailable');
+            $row=$rows[0];
+            $destination=$this->notifications->assertFinalEnvelope($row,$case,$event);
+            if(($result['communication']['destinations'][$destination]??null)!==$uuid)
+                throw SifException::conflict('FINAL notification not bound to UC006');
+            // If already accepted, only reconcile the durable receipts; no
+            // live tariff/contact rendering can cause a second delivery.
+            if($row['STATUS']!=='PENDING'){
+                $this->sif->rollBack();
+                return $deliver($row,$event,$destination,null);
+            }
+            if($event['RESULT']!=='REQUESTED'||$intra===$this->web||$intra===$this->sif||$intra->inTransaction()
+                ||self::query($intra,'SELECT DATABASE()')->fetchColumn()!=='intra_dev')
+                throw SifException::conflict('FINAL delivery evidence unavailable');
+            $student=self::query($this->web,'SELECT NOM,COGNOMS FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
+            $course=self::query($this->web,'SELECT NOM_CURS,HORES FROM curs WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',
+                [$r['ANY'],$r['MES'],$r['CURS']])->fetchAll(PDO::FETCH_ASSOC);
+            if(count($student)!==1||count($course)!==1)
+                throw SifException::conflict('FINAL mail source ambiguous');
+            $email=strtolower(trim((string)$r['CORREU']));
+            if(!hash_equals($p['recipient_hash'],hash('sha256',$email)))
+                throw SifException::conflict('FINAL student recipient changed');
+            $tutor=$p['tutor_hash']===null?null:$this->tutorContact($r);
+            $fee=null;
+            if(in_array($destination,['PRIMARY','RESGUARD'],true)){
+                // Same effective params query as __getParamsBD in Intranet.php.
+                $fees=self::query($intra,'SELECT VALOR FROM params WHERE PARAM=? AND TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+                    AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2',['despeses-gestio',(string)$course[0]['HORES']])->fetchAll(PDO::FETCH_COLUMN);
+                if(count($fees)!==1) throw SifException::conflict('FINAL original management tariff ambiguous');
+                TransitionalCourseTerms::cents((string)$fees[0]);
+                $fee=(string)$fees[0];
+            }
+            $facts=['student'=>$student[0],'email'=>$email,'course'=>$course[0]['NOM_CURS'],
+                'end'=>$r['DATAF'],'group'=>$r['Grup'],'tutor'=>$tutor,'fee'=>$fee,
+                'archive'=>DebtClaimNotificationService::FINAL_ARCHIVE,'occurred_at'=>$event['OCCURRED_AT']];
+            $this->sif->rollBack();
+            return $deliver($row,$event,$destination,$facts);
         });
     }
 
@@ -597,7 +674,7 @@ final class FinalDebtClaimExecution
             if($event===null) throw SifException::conflict('FINAL journal missing');
             $p=self::payload($event);
             $marker='[SIF_UC012_FINAL:'.$event['UUID_EVENT'].']';
-            if($event['RESULT']!=='REQUESTED'||$event['ACTOR_ID']!==$actor['actor_id']||!hash_equals(self::hash($p),$ticket)
+            if(!in_array($event['RESULT'],['REQUESTED','APPLIED'],true)||$event['ACTOR_ID']!==$actor['actor_id']||!hash_equals(self::hash($p),$ticket)
                 ||$r['state']!=='M'||substr_count((string)$r['OBSERVACIONS'],$marker)!==1
                 ||$r['QUI_BAIXA']!==$actor['actor_id']||$p['academic_hash']!==self::academicHash($r)
                 ||$p['total_due']!==(string)$r['A_PAGAR']||$p['paid_amount']!==(string)$r['PAGAMENT'])
@@ -614,6 +691,12 @@ final class FinalDebtClaimExecution
             if($case===null||$case['STATE']!=='OPEN'||$case['PAYER_KEY_HASH']!==$p['payer_key_hash']||$case['PAYER_TYPE']!==$p['payer_type']||($case['UUID_FACTURA']!==null&&$case['UUID_FACTURA']!==$p['uuid_factura'])) throw SifException::conflict('FINAL case not open');
             if($p['tutor_hash']!==null&&($p['payer_type']!=='INDIVIDUAL'||!hash_equals($p['tutor_hash'],$this->tutorHash($r))))
                 throw SifException::conflict('FINAL tutor changed before communication');
+            if($event['RESULT']==='APPLIED'){
+                $this->web->rollBack();$this->sif->rollBack();
+                $done=$this->notifications->reconcileFinalDelivery($this->sif,$this->cases,$event['UUID_EVENT']);
+                return ['ok'=>true,'source_id'=>(string)$id,'status'=>$done['status'],'uuid_event'=>$event['UUID_EVENT'],
+                    'notification_status'=>$done['destinations']['PRIMARY']??null,'notification_bundle'=>$done['destinations']];
+            }
             $bundle=$this->notifications->enqueueFinalBundle($this->sif,$case,$event);
             $this->web->rollBack();
             $this->sif->commit();

@@ -10,6 +10,7 @@ use Prisma\Sif\Repository\DebtClaimCaseRepository;
 
 final class DebtClaimNotificationService
 {
+    public const FINAL_ARCHIVE = 'resguard.gestio@formacio.prisma.cat';
     public function __construct(
         private NotificationOutboxRepository $outbox
     ) {
@@ -133,7 +134,7 @@ final class DebtClaimNotificationService
             throw SifException::conflict('FINAL X communication requires bound UC006 no-payment case');
         // Original FAC027 resguard, independent of the primary and tutor.
         // #2219 must resolve/validate the approved mailbox at delivery.
-        $archive=hash('sha256','resguard.gestio@formacio.prisma.cat');
+        $archive=hash('sha256',self::FINAL_ARCHIVE);
         $targets=['PRIMARY'=>[$case['PAYER_TYPE'],$case['PAYER_KEY_HASH']],
             'RESGUARD'=>['GESTIO',$archive]];
         if($p['tutor_hash']!==null){
@@ -143,6 +144,30 @@ final class DebtClaimNotificationService
             $targets['RESGUARD_TUTOR']=['GESTIO',$archive];
         }
         return $targets;
+    }
+
+    /** Shared check for both delivery and reconciliation, including exact
+     * per-destination idempotency key and immutable case/event identity. */
+    public function assertFinalEnvelope(array $row,array $case,array $event): string
+    {
+        $targets=$this->finalDestinations($case,$event);
+        $p=json_decode($row['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+        foreach($targets as $destination=>[$type,$hash]){
+            $suffix=$destination==='PRIMARY'?'':'|'.$destination;
+            $code='UC012_DEBT_CLAIM_FINAL'.($destination==='PRIMARY'?'':'_'.$destination);
+            if($row['IDEMPOTENCY_KEY']!=='NOTIFY|UC012|'.$event['UUID_EVENT'].$suffix) continue;
+            if($row['TEMPLATE_CODE']!==$code||$row['TEMPLATE_VERSION']!=='v1'||$row['RECIPIENT_TYPE']!==$type
+                ||!hash_equals($hash,$row['RECIPIENT_HASH'])||$row['CORRELATION_ID']!==$case['CORRELATION_ID']
+                ||$row['UUID_FACTURA']!==$case['UUID_FACTURA']||($p['uuid_event']??null)!==$event['UUID_EVENT']
+                ||($p['uuid_case']??null)!==$case['UUID_CASE']||($p['source_id']??null)!==$case['SOURCE_ID']
+                ||($p['source_type']??null)!==$case['SOURCE_TYPE']||($p['policy_version']??null)!==$case['POLICY_VERSION']
+                ||($p['stage']??null)!=='FINAL'||($p['contains_raw_recipient']??null)!==false
+                ||($p['recipient_resolution']??null)!=='LEGACY_WRITER_AT_DELIVERY'
+                ||($destination==='PRIMARY'?array_key_exists('destination',$p):($p['destination']??null)!==$destination))
+                throw SifException::conflict('FINAL delivery identity differs');
+            return $destination;
+        }
+        throw SifException::conflict('FINAL delivery key differs');
     }
 
     /** Entry point for the #2219 owner after its existing delivery service
@@ -165,18 +190,12 @@ final class DebtClaimNotificationService
             $receipts=[];$states=[];
             foreach($targets as $destination=>[$type,$hash]){
                 $suffix=$destination==='PRIMARY'?'':'|'.$destination;
-                $code='UC012_DEBT_CLAIM_FINAL'.($destination==='PRIMARY'?'':'_'.$destination);
                 $q=$db->prepare('SELECT * FROM notification_outbox WHERE IDEMPOTENCY_KEY=? LIMIT 2 FOR UPDATE');
                 $q->execute(['NOTIFY|UC012|'.$uuidEvent.$suffix]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);
                 if(count($rows)!==1) throw SifException::conflict('FINAL bundle incomplete');
-                $row=$rows[0];$p=json_decode($row['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
-                if($row['TEMPLATE_CODE']!==$code||$row['TEMPLATE_VERSION']!=='v1'||$row['RECIPIENT_TYPE']!==$type
-                    ||!hash_equals($hash,$row['RECIPIENT_HASH'])||$row['CORRELATION_ID']!==$case['CORRELATION_ID']
-                    ||$row['UUID_FACTURA']!==$case['UUID_FACTURA']||($p['uuid_event']??null)!==$uuidEvent
-                    ||($p['uuid_case']??null)!==$case['UUID_CASE']||($p['source_id']??null)!==$case['SOURCE_ID']
-                    ||($p['stage']??null)!=='FINAL'||($p['contains_raw_recipient']??null)!==false
-                    ||($destination!=='PRIMARY'&&($p['destination']??null)!==$destination))
-                    throw SifException::conflict('FINAL delivery identity differs');
+                $row=$rows[0];
+                if($this->assertFinalEnvelope($row,$case,$event)!==$destination)
+                    throw SifException::conflict('FINAL delivery destination differs');
                 $states[$destination]=$row['STATUS'];
                 if($row['STATUS']!=='SENT') continue;
                 $q=$db->prepare("SELECT UUID_DELIVERY_ATTEMPT,PROVIDER_REF,FINISHED_AT FROM notification_delivery_attempt
