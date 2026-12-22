@@ -14,12 +14,14 @@ final class DebtClaimReminderSource
 {
     private ?int $scope = null;
     private ?array $lockedPaymentScope = null;
+    private ?PDO $intra = null;
 
     public function __construct(
         private PDO $db,
         private PDO $web,
         private DebtClaimPolicy $policy,
-        private array $providers
+        private array $providers,
+        private ?\Closure $openIntra = null
     ) {}
 
     private static function query(PDO $db,string $sql,array $args=[]): \PDOStatement
@@ -35,7 +37,7 @@ final class DebtClaimReminderSource
             || (!$reconcile && strtoupper(trim((string)getenv('SIF_DEBT_CLAIM_EXTENSION_GUARD_MODE')))!=='LEGACY_NONE')
             || $this->db===$this->web || $this->db->inTransaction() || $this->web->inTransaction()
             || !$this->db->getAttribute(PDO::ATTR_AUTOCOMMIT) || !$this->web->getAttribute(PDO::ATTR_AUTOCOMMIT)
-            || $this->scope!==null || !preg_match('/^[1-9][0-9]{0,9}$/D',$sourceId)
+            || $this->scope!==null || $this->intra!==null || !preg_match('/^[1-9][0-9]{0,9}$/D',$sourceId)
             || (int)$sourceId>2147483647
             || self::query($this->db,'SELECT DATABASE()')->fetchColumn()!=='sif_dev'
             || self::query($this->web,'SELECT DATABASE()')->fetchColumn()!=='web_dev'
@@ -59,8 +61,12 @@ final class DebtClaimReminderSource
         } finally {
             $this->scope=null; $this->lockedPaymentScope=null;
             try {
-                try { if ($this->db->inTransaction()) $this->db->rollBack(); }
-                finally { if ($this->web->inTransaction()) $this->web->rollBack(); }
+                try { if ($this->intra!==null && $this->intra->inTransaction()) $this->intra->rollBack(); }
+                finally {
+                    $this->intra=null;
+                    try { if ($this->db->inTransaction()) $this->db->rollBack(); }
+                    finally { if ($this->web->inTransaction()) $this->web->rollBack(); }
+                }
             } finally {
                 foreach (array_reverse($locks) as $lock) self::query($this->db,'SELECT RELEASE_LOCK(?)',[$lock]);
             }
@@ -79,12 +85,13 @@ final class DebtClaimReminderSource
         return intdiv($cents,100).'.'.str_pad((string)($cents%100),2,'0',STR_PAD_LEFT);
     }
 
-    public function read(array $case,array $event): array
+    public function read(array $case,array $event,bool $acceptedCopy = false): array
     {
         $id=$this->scope;
         if ($id===null || !$this->web->inTransaction() || $this->db->inTransaction()
             || (string)$id!==$case['SOURCE_ID'] || $case['STATE']!=='OPEN'
-            || $event['RESULT']!=='REQUESTED' || $event['EVENT_TYPE']!=='NOTICE'
+            || $event['RESULT']!==($acceptedCopy?'APPLIED':'REQUESTED') || $event['EVENT_TYPE']!=='NOTICE'
+            || ($acceptedCopy && $event['STAGE']!=='DEFAULTER')
             || $case['UUID_CASE']!==$event['UUID_CASE']) throw new \DomainException('UC012 scope changed');
         $rows=self::query($this->web,'SELECT ID,IDPAG,ENTITAT,TIPUS_INSC,`INSC CURS`,`ANY`,MES,CURS,A_PAGAR,PAGAMENT,
             DATA_INSC,reclamat AS legacy_claim,pag_observacions AS legacy_payment_notes,CERTIFICAT,
@@ -96,7 +103,7 @@ final class DebtClaimReminderSource
         $entity=trim((string)$r['ENTITAT']);
         $shared=DebtClaimDefaulterSharedScope::source((string)$r['TIPUS_INSC']);
         if ($this->lockedPaymentScope!==[$shared,$order] || $order<=0 || (string)$r['INSC CURS']!==($defaulter?'M':'1')
-            || ($shared!==null ? (!$defaulter || $entity!=='') :
+            || ($shared!==null ? (!$defaulter) :
                 ($r['TIPUS_INSC']!=='I' || (int)self::query($this->web,'SELECT COUNT(*) FROM inscripcions WHERE IDPAG=?',[$order])->fetchColumn()!==1))) {
             throw new \DomainException('UC012 enrollment not a sole active course');
         }
@@ -128,6 +135,9 @@ final class DebtClaimReminderSource
             $current['source_idpag']=$order;
         }
         foreach ($current as $key=>$value) {
+            // The successful notice itself can set this legacy marker. Only the
+            // archive path may ignore it; all payable facts must still match.
+            if ($acceptedCopy && $key==='has_previous_claim') continue;
             if (($snapshot[$key]??null)!==$value) throw new \DomainException('UC012 enrollment changed');
         }
         if (($snapshot['extension_active']??null)!==false || ($snapshot['payer_key_hash']??null)!==$hash
@@ -139,20 +149,21 @@ final class DebtClaimReminderSource
         $last=$defaulter?DebtClaimDefaulterSource::noticeDate($r['legacy_notice']):($last===''?null:new \DateTimeImmutable($last,$tz));
         $caseLast=$defaulter?DebtClaimDefaulterSource::noticeDate($case['LAST_NOTICE_AT']??null):null;
         $effective=$caseLast!==null&&($last===null||$caseLast>$last)?$caseLast:$last;
-        if (($snapshot['legacy_last_notice_at']??null)!==($last?->format('Y-m-d H:i:s.u'))
-            || ($this->policy->evaluate($event['STAGE'],$effective,false,new \DateTimeImmutable('now',$tz),$current)['allowed']??false)!==true) {
+        if (!$acceptedCopy && (($snapshot['legacy_last_notice_at']??null)!==($last?->format('Y-m-d H:i:s.u'))
+            || ($this->policy->evaluate($event['STAGE'],$effective,false,new \DateTimeImmutable('now',$tz),$current)['allowed']??false)!==true)) {
             throw new \DomainException('UC012 reminder no longer eligible');
         }
 
         if ($shared!==null) {
-            $scope=DebtClaimDefaulterSharedScope::read($this->db,$this->web,$id,$order,$shared);
+            if ($entity!=='') DebtClaimDefaulterSharedScope::openEntityMandate($this->intra,$this->openIntra);
+            $scope=DebtClaimDefaulterSharedScope::read($this->db,$this->web,$id,$order,$shared,$this->intra);
             if (($snapshot['source_evidence_sha256']??null)!==$scope['scope_hash'])
                 throw new \DomainException('Shared payer or balance changed');
             $contact=$scope['contact'];
             return [[
                 'source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,'payer_key_hash'=>$hash,
                 'active_debt_verified'=>true,'recipient_verified'=>true,
-                'third_payer'=>$shared==='GRUP'||$contact['uuid']!=='',
+                'third_payer'=>$entity!==''||$shared==='GRUP'||$contact['uuid']!=='',
                 'name'=>$contact['name'],'email'=>$contact['email'],
                 'student_name'=>(string)$r['NOM'],'student_surname'=>(string)$r['COGNOMS'],'student_email'=>(string)$r['CORREU'],
                 'reason_code'=>$current['reason_code'],'course'=>(string)$course['NOM_CURS'],

@@ -23,13 +23,14 @@ try {
         if (count($input)!==4 || ($input['confirmed']??null)!==true
             || !is_string($input['uuid_notification']??null)
             || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$input['uuid_notification'])
-            || !in_array($input['mode']??null,['dry_run','send_qa','reconcile'],true)
-            || ($input['mode']==='send_qa' && getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'))
+            || !in_array($input['mode']??null,['dry_run','send_qa','reconcile','copy_dry_run','copy_send_qa'],true)
+            || (in_array($input['mode'],['send_qa','copy_send_qa'],true) && getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'))
             throw new RuntimeException('Avís no vàlid o lliurament QA desactivat',422);
         $out=(new SifInternalApiClient())->deliverDefaulterNotice($actor,$roles,$input['uuid_notification'],$input['mode']);
         $status=(int)($out['_http_status']??503);
         http_response_code($status>=200&&$status<=599?$status:503);
-        echo json_encode(['ok'=>($out['ok']??false)===true,'status'=>$out['status']??'UNCONFIRMED'],JSON_THROW_ON_ERROR);
+        echo json_encode(['ok'=>($out['ok']??false)===true,'status'=>$out['status']??'UNCONFIRMED',
+            'copy_status'=>$out['copy_status']??null],JSON_THROW_ON_ERROR);
         return;
     }
     if ($action==='reconcile_receipt') {

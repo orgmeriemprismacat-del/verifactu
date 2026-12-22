@@ -155,14 +155,23 @@
         AMBIGUOUS_REVIEW:'Resultat del lliurament desconegut. No tornis a enviar.',
         FAILED_PRE_SEND:'Error abans de SMTP. Cal revisió abans de reintentar.',
         SENDING:'Lliurament pendent de conciliació; no reenvïis.',
-        SENT:'Avís ja acceptat. No s’ha reenviat.'
+        SENT:'Avís ja acceptat. No s’ha reenviat.',
+        COPY_READY:'Còpia de Gestió verificada, no enviada.',
+        COPY_SENT:'Còpia independent acceptada a QA.',
+        COPY_SENDING:'Còpia en lliurament incert; no reenviïs.',
+        COPY_AMBIGUOUS_REVIEW:'Acceptació de la còpia desconeguda; cal conciliació.',
+        COPY_FAILED:'Còpia fallida; cal revisió.',
+        COPY_CANCELLED:'Còpia cancel·lada; cal revisió.',
+        COPY_CONTENT_CHANGED_REVIEW:'No es pot reproduir exactament el missatge original.',
+        COPY_MISSING_REVIEW:'Avís anterior sense evidència d’arxiu; cal revisió.',
+        COPY_REVIEW_REQUIRED:'Còpia pendent de revisió.'
     })[value] || value;
     async function deliver(mode,uuid,target) {
-        if (busy||!uuid||!window.confirm(mode==='send_qa'?'Confirmes el lliurament exclusiu a QA?':'Confirmes aquesta verificació sense enviar?')) return;
+        if (busy||!uuid||!window.confirm(['send_qa','copy_send_qa'].includes(mode)?'Confirmes el lliurament exclusiu a QA?':'Confirmes aquesta verificació sense enviar?')) return;
         busy=true;
         try {
             const result=await request({action:'deliver',uuid_notification:uuid,mode,confirmed:true});
-            target.textContent=noticeStatus(result.status);
+            target.textContent=noticeStatus(result.status)+(result.copy_status?' · '+noticeStatus(result.copy_status):'');
             if (mode!=='dry_run') notice.hidden=true;
         } catch(e) { target.textContent=e.message; }
         finally { busy=false; }
@@ -172,6 +181,8 @@
     get('morosos-notice-reconcile')?.addEventListener('submit',e=>{
         e.preventDefault(); deliver('reconcile',get('morosos-notice-ref').value.trim(),get('morosos-reconcile-result'));
     });
+    get('morosos-copy-check')?.addEventListener('click',()=>deliver('copy_dry_run',get('morosos-notice-ref').value.trim(),get('morosos-reconcile-result')));
+    get('morosos-copy-send')?.addEventListener('click',()=>deliver('copy_send_qa',get('morosos-notice-ref').value.trim(),get('morosos-reconcile-result')));
     get('morosos-reconcile')?.addEventListener('submit',async e=>{
         e.preventDefault();
         if (busy || !window.confirm('Confirma que el cobrament ja existeix i vols recuperar-lo, sense cap moviment nou.')) return;

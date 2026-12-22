@@ -20,9 +20,9 @@ final class IntranetDebtClaimReminderMail extends Template
      * source facts; payer_key_hash is an identity hash, NOT an email hash.
      * Only the original, committed UC012 envelope may be rendered for delivery.
      */
-    public function prepare(array $row,array $case,array $event,array $facts,string $url): array
+    public function prepare(array $row,array $case,array $event,array $facts,string $url,bool $acceptedCopy = false): array
     {
-        $stage=$this->validateEnvelope($row,$case,$event,$facts,'SENDING');
+        $stage=$this->validateEnvelope($row,$case,$event,$facts,$acceptedCopy?'SENT':'SENDING',$acceptedCopy);
         $shared=$facts['shared_source']??null;
         $valid=$stage==='DEFAULTER' && in_array($shared,['PACK','GRUP'],true)
             ? preg_match('!^https://pay-dev[.]prisma[.]cat/pagaments/gp4[.]'.$shared.'[.][1-9][0-9]*[.][A-Za-z0-9_-]+$!D',$url)
@@ -38,7 +38,7 @@ final class IntranetDebtClaimReminderMail extends Template
         return $this->render($stage,$facts,null);
     }
 
-    private function validateEnvelope(array $row,array $case,array $event,array $facts,string $status): string
+    private function validateEnvelope(array $row,array $case,array $event,array $facts,string $status,bool $acceptedCopy = false): string
     {
         if (getenv('SIF_ENV')!=='development') throw new DomainException('DEV reminder only');
         $payload=json_decode($row['PAYLOAD_JSON']??'',true,16,JSON_THROW_ON_ERROR);
@@ -48,7 +48,8 @@ final class IntranetDebtClaimReminderMail extends Template
         $eventUuid=$event['UUID_EVENT']??null;
         if (!is_string($stage) || !is_string($eventUuid) || !is_string($payer)
             || !preg_match('/^[a-f0-9]{64}$/D',$payer) || ($facts['payer_key_hash']??null)!==$payer
-            || ($case['STATE']??null)!=='OPEN' || ($event['RESULT']??null)!=='REQUESTED'
+            || ($case['STATE']??null)!=='OPEN' || ($event['RESULT']??null)!==($acceptedCopy?'APPLIED':'REQUESTED')
+            || ($acceptedCopy && $stage!=='DEFAULTER')
             || ($event['EVENT_TYPE']??null)!=='NOTICE' || ($event['STAGE']??null)!==$stage || ($case['UUID_CASE']??null)!==($event['UUID_CASE']??null)
             || ($payload['uuid_case']??null)!==($case['UUID_CASE']??null) || ($payload['uuid_event']??null)!==$eventUuid
             || ($row['TEMPLATE_CODE']??null)!=='UC012_DEBT_CLAIM_'.$stage || ($row['TEMPLATE_VERSION']??null)!=='v1'

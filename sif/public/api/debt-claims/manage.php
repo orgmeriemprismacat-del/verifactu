@@ -115,7 +115,7 @@ try {
             || ($prepare && (!is_string($payload['fingerprint']??null) || !preg_match('/^[a-f0-9]{64}$/D',$payload['fingerprint'])))) {
             throw SifException::validation('Invalid defaulter command');
         }
-        $source = new DebtClaimDefaulterSource($db, ConnectionFactory::makeLegacy($config), $cases, $policy, $service);
+        $source = new DebtClaimDefaulterSource($db, ConnectionFactory::makeLegacy($config), $cases, $policy, $service,static fn()=>ConnectionFactory::makeLegacyIntranet($config));
         JsonResponse::send($source->execute($actor,$payload['id'],$payload['reason'],
             $prepare?$payload['fingerprint']:null,
             ($claimConfig['extension_guard_mode']??'BLOCK')==='LEGACY_NONE'));
@@ -129,14 +129,16 @@ try {
         $service->assertReminderDeliveryAccess($actor);
         if (count($payload)!==4 || !is_string($payload['uuid_notification']??null)
             || !in_array($payload['stage']??null,['FIRST','COURSE_END','DEFAULTER'],true)
-            || !in_array($payload['mode']??null,['dry_run','send_qa','reconcile'],true)) {
+            || !in_array($payload['mode']??null,['dry_run','send_qa','reconcile','copy_dry_run','copy_send_qa'],true)) {
             throw SifException::validation('Invalid UC012 reminder command');
         }
         if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
             || ($payload['mode']!=='reconcile' && ($claimConfig['extension_guard_mode']??null)!=='LEGACY_NONE')) {
             throw SifException::conflict('UC012 DEV reminder unavailable');
         }
-        $send=$payload['mode']==='send_qa';
+        $send=in_array($payload['mode'],['send_qa','copy_send_qa'],true);
+        $copy=in_array($payload['mode'],['copy_dry_run','copy_send_qa'],true);
+        if ($copy && $payload['stage']!=='DEFAULTER') throw SifException::validation('Invalid archive stage');
         if ($payload['mode']==='reconcile' && $payload['stage']!=='DEFAULTER') throw SifException::validation('Invalid notice reconciliation');
         if ($send && getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1') {
             throw SifException::conflict('UC012 QA SMTP disabled');
@@ -156,9 +158,11 @@ try {
             'dev_test_recipient'=>getenv('SIF_DEV_SMTP_TEST_RECIPIENT')
         ]):null;
         $worker=new DebtClaimReminderDeliveryWorker($db,$cases,$service,
-            new DebtClaimReminderSource($db,$web,$policy,$providers),
+            new DebtClaimReminderSource($db,$web,$policy,$providers,static fn()=>ConnectionFactory::makeLegacyIntranet($config)),
             new \IntranetDebtClaimReminderMail(),$transport);
-        JsonResponse::send(['ok'=>true]+$worker->process($actor,$payload['uuid_notification'],$payload['stage'],$payload['mode']==='reconcile'));
+        JsonResponse::send(['ok'=>true]+($copy
+            ? $worker->processManagementCopy($actor,$payload['uuid_notification'])
+            : $worker->process($actor,$payload['uuid_notification'],$payload['stage'],$payload['mode']==='reconcile')));
         return;
     }
 
@@ -172,7 +176,7 @@ try {
             $lookup->execute([(string)($payload['uuid_notification']??'')]);
             $code=$lookup->fetchColumn();
         }
-        if (in_array($code,DebtClaimReminderDeliveryWorker::CODES,true)) {
+        if ((in_array($code,DebtClaimReminderDeliveryWorker::CODES,true) || $code===DebtClaimReminderDeliveryWorker::COPY_CODE)) {
             throw SifException::conflict('Use the dedicated UC012 reminder delivery or private reconciliation');
         }
     }

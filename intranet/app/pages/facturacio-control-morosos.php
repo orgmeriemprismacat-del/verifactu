@@ -45,6 +45,8 @@ try {
                 <label for="morosos-notice-ref">UUID de notificació amb acceptació QA confirmada</label>
                 <input id="morosos-notice-ref" maxlength="36" required class="form-control">
                 <button type="submit" class="btn btn-outline-primary mt-2">Recuperar projecció de l’avís (sense enviar)</button>
+                <button type="button" class="btn btn-outline-primary mt-2" id="morosos-copy-check">Verificar còpia de Gestió</button>
+                <?php if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button type="button" class="btn btn-outline-secondary mt-2" id="morosos-copy-send">Recuperar només la còpia a QA</button><?php endif; ?>
             </form>
             <p id="morosos-reconcile-result" role="status" aria-live="polite"></p>
         </details><?php endif; ?>

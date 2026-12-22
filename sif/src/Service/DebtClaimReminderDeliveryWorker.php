@@ -5,6 +5,8 @@ namespace Prisma\Sif\Service;
 
 use PDO;
 use Prisma\Sif\Repository\DebtClaimCaseRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Domain\UuidGenerator;
 
 /**
  * UC012 reminder-only delivery. The authenticated lifecycle owns the outbox
@@ -13,6 +15,7 @@ use Prisma\Sif\Repository\DebtClaimCaseRepository;
  */
 final class DebtClaimReminderDeliveryWorker
 {
+    public const COPY_CODE = 'UC012_DEBT_CLAIM_DEFAULTER_GESTIO_COPY';
     public const CODES = ['UC012_DEBT_CLAIM_FIRST', 'UC012_DEBT_CLAIM_COURSE_END', 'UC012_DEBT_CLAIM_DEFAULTER'];
 
     public function __construct(
@@ -110,13 +113,10 @@ final class DebtClaimReminderDeliveryWorker
                     $message = $this->mail->prepare($row,$case,$event,$facts,$url);
                     $message['archive_payment_copy']=false;
                     $message['reply_to']='gestio@prisma.cat';
-                    $qa=strtolower(trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT')));
-                    if (getenv('SIF_ENV')!=='development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
-                        || !filter_var($qa,FILTER_VALIDATE_EMAIL)
-                        || $qa===strtolower($message['to'])
-                        || in_array($qa,['resguard.gestio@prisma.cat','gestio@prisma.cat','secretaria@prisma.cat'],true)) {
-                        throw new \DomainException('SMTP unavailable');
-                    }
+                    self::assertQaDestination($message['to']);
+                    // Reserve the hash-only archive before SMTP. It cannot
+                    // be delivered without independently proven acceptance.
+                    if ($stage==='DEFAULTER') $this->stageManagementCopy($row,$case,$event,$message);
                     return $message;
                 },
                 fn(array $message): string=>$this->transport->send($message,$key),
@@ -129,14 +129,131 @@ final class DebtClaimReminderDeliveryWorker
                     ],
                 ])
             );
+            $copyStatus=null;
             if ($outcome==='SENT' && $stage==='DEFAULTER') {
                 try {
                     [$row,$case,$event]=$this->envelope($uuid);
+                    $copyStatus=$this->managementCopy($row,$case,$event);
                     $outcome=$this->reconcileAccepted($actor,$row,$case,$event);
                 } catch (\Throwable) { $outcome='ACCEPTED_UNPROJECTED_REVIEW'; }
             }
-            return ['status'=>$outcome,'uuid_notification'=>$uuid];
+            return ['status'=>$outcome,'uuid_notification'=>$uuid,'copy_status'=>$copyStatus];
         });
+    }
+
+
+    /** The signed copy command accepts a PRIMARY UUID only. It can never
+     * trigger delivery of a PENDING primary, even with SMTP enabled. */
+    public function processManagementCopy(array $actor,string $uuid): array
+    {
+        $this->lifecycle->assertReminderDeliveryAccess($actor);
+        if (getenv('SIF_ENV')!=='development' || $this->db->inTransaction()
+            || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid))
+            throw new \DomainException('DEV archive only');
+        [$row,$case,$event]=$this->envelope($uuid);
+        if ($event['STAGE']!=='DEFAULTER' || $row['STATUS']!=='SENT' || $event['RESULT']!=='APPLIED')
+            throw new \DomainException('Confirmed defaulter acceptance required');
+        return $this->source->withScope((string)$case['SOURCE_ID'],function () use ($uuid) {
+            [$row,$case,$event]=$this->envelope($uuid);
+            return ['status'=>'SENT','uuid_notification'=>$uuid,
+                'copy_status'=>$this->managementCopy($row,$case,$event)];
+        });
+    }
+
+    /** Fixed archive destination; QA must never be either Gestió address,
+     * the original customer or an operational mailbox. No BCC or real mail. */
+    private static function assertQaDestination(string $recipient): void
+    {
+        $qa=strtolower(trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT')));
+        if (getenv('SIF_ENV')!=='development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
+            || !filter_var($qa,FILTER_VALIDATE_EMAIL) || $qa===strtolower(trim($recipient))
+            || in_array($qa,[PaymentResguardCopyPolicy::RECIPIENT,'resguard.gestio@prisma.cat',
+                'gestio@prisma.cat','secretaria@prisma.cat'],true)) {
+            throw new \DomainException('SMTP unavailable');
+        }
+    }
+
+    /** Evidence of the exact primary message (including the invitation).
+     * No raw address, subject, body, bearer or PII appended to the outbox. */
+    private static function messageHash(array $message): string
+    {
+        return hash('sha256',json_encode([$message['to'],$message['subject'],$message['text'],$message['html']],
+            JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+    }
+
+    private static function copyKey(string $event): string
+    {
+        return 'NOTIFY|UC012|'.$event.'|GESTIO_COPY';
+    }
+
+    private function stageManagementCopy(array $row,array $case,array $event,array $message): void
+    {
+        (new NotificationOutboxRepository(new UuidGenerator()))->enqueue($this->db,[
+            'idempotency_key'=>self::copyKey($event['UUID_EVENT']),
+            'template_code'=>self::COPY_CODE,'template_version'=>'v1',
+            'recipient_type'=>'INTERNAL_ARCHIVE',
+            'recipient_hash'=>hash('sha256',PaymentResguardCopyPolicy::RECIPIENT),
+            'correlation_id'=>$case['CORRELATION_ID'],'uuid_factura'=>$case['UUID_FACTURA']??null,
+            'payload'=>['primary_notification'=>$row['UUID_NOTIFICATION'],
+                'uuid_event'=>$event['UUID_EVENT'],'uuid_case'=>$case['UUID_CASE'],
+                'message_sha256'=>self::messageHash($message),'contains_raw_recipient'=>false],
+        ]);
+    }
+
+    /** Independent status and at-most-once SMTP attempt. Copy recovery
+     * reproduces the original message only if immutable evidence matches.
+     * An already paid/changed debtor or revoked invitation requires review,
+     * not a newly generated archive or a repeated primary notification. */
+    private function managementCopy(array $row,array $case,array $event): string
+    {
+        try {
+            if ($row['STATUS']!=='SENT' || $event['RESULT']!=='APPLIED' || $event['STAGE']!=='DEFAULTER')
+                return 'PRIMARY_NOT_CONFIRMED';
+            $proof=json_decode($event['RESULT_JSON'],true,16,JSON_THROW_ON_ERROR);
+            $q=$this->db->prepare("SELECT UUID_DELIVERY_ATTEMPT,PROVIDER_REF FROM notification_delivery_attempt
+                WHERE UUID_NOTIFICATION=? AND CHANNEL='SMTP' AND STATUS='SENT' LIMIT 2");
+            if (!$q || !$q->execute([$row['UUID_NOTIFICATION']])) return 'COPY_REVIEW_REQUIRED';
+            $attempts=$q->fetchAll(PDO::FETCH_ASSOC);
+            if (count($attempts)!==1 || !str_starts_with((string)$attempts[0]['PROVIDER_REF'],'QA:')
+                || ($proof['uuid_notification']??null)!==$row['UUID_NOTIFICATION']
+                || ($proof['uuid_delivery_attempt']??null)!==$attempts[0]['UUID_DELIVERY_ATTEMPT']
+                || ($proof['delivery_mode']??null)!=='QA_ONLY' || ($proof['delivery_status']??null)!=='SENT')
+                return 'COPY_REVIEW_REQUIRED';
+            $copy=(new NotificationOutboxRepository(new UuidGenerator()))->findByIdempotencyKey(
+                $this->db,self::copyKey($event['UUID_EVENT']));
+            if (!$copy) return 'COPY_MISSING_REVIEW'; // pre-existing acceptance without original digest
+            $p=json_decode($copy['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+            if ($copy['TEMPLATE_CODE']!==self::COPY_CODE || $copy['TEMPLATE_VERSION']!=='v1'
+                || $copy['RECIPIENT_TYPE']!=='INTERNAL_ARCHIVE'
+                || !hash_equals(hash('sha256',PaymentResguardCopyPolicy::RECIPIENT),$copy['RECIPIENT_HASH'])
+                || $copy['CORRELATION_ID']!==$case['CORRELATION_ID']
+                || ($p['primary_notification']??null)!==$row['UUID_NOTIFICATION']
+                || ($p['uuid_event']??null)!==$event['UUID_EVENT'] || ($p['uuid_case']??null)!==$case['UUID_CASE']
+                || ($p['contains_raw_recipient']??null)!==false || !is_string($p['message_sha256']??null))
+                return 'COPY_REVIEW_REQUIRED';
+            if ($copy['STATUS']!=='PENDING') return 'COPY_'.$copy['STATUS'];
+            [$facts,$url]=$this->source->read($case,$event,true);
+            $message=$this->mail->prepare($row,$case,$event,$facts,$url,true);
+            if (!hash_equals($p['message_sha256'],self::messageHash($message))) return 'COPY_CONTENT_CHANGED_REVIEW';
+            if ($this->transport===null) return 'COPY_READY';
+            self::assertQaDestination($message['to']);
+            self::assertQaDestination(PaymentResguardCopyPolicy::RECIPIENT);
+            $date=DebtClaimDefaulterSource::noticeDate($event['COMPLETED_AT']??null);
+            if ($date===null) return 'COPY_REVIEW_REQUIRED';
+            $message['to']=PaymentResguardCopyPolicy::RECIPIENT;
+            $message['subject'].=' '.$date->format('d/m/Y H:i:s');
+            $message['archive_payment_copy']=false;
+            $message['reply_to']='gestio@prisma.cat';
+            $deliveries=new NotificationOutboxDeliveryService(new UuidGenerator());
+            $claim=$deliveries->claim($this->db,$copy['UUID_NOTIFICATION'],'SMTP',$copy['RECIPIENT_HASH'],self::COPY_CODE);
+            if (($claim['should_send']??false)!==true) return 'COPY_'.$claim['status'];
+            try {
+                $ref=$this->transport->send($message,$copy['IDEMPOTENCY_KEY']);
+                if (trim($ref)==='' || strlen($ref)>117 || preg_match('/[[:cntrl:]]/',$ref)) return 'COPY_AMBIGUOUS_REVIEW';
+                $result=$deliveries->complete($this->db,$copy['UUID_NOTIFICATION'],$claim['uuid_delivery_attempt'],true,'QA:'.$ref);
+                return ($result['status']??null)==='SENT'?'COPY_SENT':'COPY_AMBIGUOUS_REVIEW';
+            } catch (\Throwable) { return 'COPY_AMBIGUOUS_REVIEW'; }
+        } catch (\Throwable) { return 'COPY_REVIEW_REQUIRED'; }
     }
 
     /** Testable sequence after durable claim; no direct HTTP or SMTP route. */

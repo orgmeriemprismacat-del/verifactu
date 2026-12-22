@@ -60,4 +60,13 @@ assert.ok(page.includes('Conciliar cobrament existent')&&browser.includes('uuid_
 assert.ok(!ajax.includes('MailSMTPComvive')&&!source.includes('MailSMTPComvive'));
 assert.ok(read('intranet/public/.htaccess').includes('^facturacio/morosos/?$'));
 assert.ok(read('intranet/app/IntranetPublicBoundary.php').includes("case 'facturacio-control-morosos.php':"));
+assert.ok(shared.includes('validateEntityMandate')&&shared.includes('FOR SHARE')&&shared.includes('intra_dev'));
+assert.ok(api.includes('makeLegacyIntranet')&&reminderSource.includes('openEntityMandate'));
+assert.ok(shared.includes("($source==='PACK'")&&shared.includes('GroupedPaymentAccessIdentity::contact'));
+assert.ok(worker.includes('stageManagementCopy')&&worker.includes('message_sha256')&&worker.includes('COPY_CONTENT_CHANGED_REVIEW'));
+assert.ok(worker.includes('PaymentResguardCopyPolicy::RECIPIENT')&&worker.includes('processManagementCopy'));
+assert.ok(worker.indexOf('stageManagementCopy($row,$case,$event,$message)')<worker.indexOf('fn(array $message): string=>$this->transport->send'));
+assert.ok(api.includes('DebtClaimReminderDeliveryWorker::COPY_CODE')&&api.includes('copy_send_qa'));
+assert.ok(ajax.includes('copy_send_qa')&&browser.includes('copy_dry_run')&&page.includes('morosos-copy-send'));
+assert.ok(worker.includes("($proof['delivery_mode']??null)!=='QA_ONLY'")&&worker.includes("($proof['uuid_delivery_attempt']??null)!==$attempts[0]['UUID_DELIVERY_ATTEMPT']"));
 console.log('FAC-028 static contract PASS (no PHP runtime, DB or SMTP)');

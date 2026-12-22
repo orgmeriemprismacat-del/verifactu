@@ -60,4 +60,37 @@ $cert=$renderer->preview('DEFAULTER',array_replace($facts,['reason_code'=>'DEFAU
 check(!str_contains($cert['subject'],'certificat'),'existing certificate does not become a debt consequence');
 $entity=$renderer->preview('DEFAULTER',array_replace($facts,['reason_code'=>'DEFAULTER_ENTITY','third_payer'=>true]));
 check(str_contains($entity['html'],'Pagador') && str_contains($entity['html'],'Alumne'),'responsible recipient');
+$contact=['uuid'=>'','email_hash'=>hash('sha256','entity@example.invalid'),'scope_hash'=>str_repeat('a',64),'name'=>'Old name'];
+$mandate=['CIF'=>'E123','ID_RESP'=>5,'NOM'=>'Responsable','COGNOMS'=>'Entitat','CORREU'=>'entity@example.invalid',
+    'DATAI'=>'2026-01-01 00:00:00','DATAF'=>null];
+[$verified,$mandateHash]=$shared::validateEntityMandate('E123','GRUP',$contact,$mandate);
+check($verified['name']==='Responsable Entitat' && strlen($mandateHash)===64,'current original entity group mandate');
+check($shared::validateEntityMandate('E123','GRUP',$contact,array_replace($mandate,['ID_RESP'=>6]))[1]!==$mandateHash,'changed mandate fingerprint');
+foreach ([['E123','GRUP',$contact,array_replace($mandate,['CORREU'=>'other@example.invalid'])],
+    ['E999','GRUP',$contact,$mandate],['E123','PACK',$contact,$mandate]] as $args) {
+    $blocked=false; try { $shared::validateEntityMandate(...$args); } catch(DomainException) { $blocked=true; }
+    check($blocked,'wrong entity, recipient or missing PACK authorization');
+}
+check($shared::validateEntityMandate('E123','PACK',array_replace($contact,['uuid'=>$uuid]),$mandate)[0]['name']==='Responsable Entitat','authorized entity PACK');
+$worker=\Prisma\Sif\Service\DebtClaimReminderDeliveryWorker::class;
+$hash=new ReflectionMethod($worker,'messageHash');
+$archiveKey=new ReflectionMethod($worker,'copyKey');
+check($archiveKey->invoke(null,$uuid)!=='NOTIFY|UC012|'.$uuid,'independent archive identity');
+$sent=['to'=>'payer@example.invalid','subject'=>'Curs','text'=>'Text','html'=>'<p>Text</p>'];
+check($hash->invoke(null,$sent)!==$hash->invoke(null,array_replace($sent,['html'=>'different'])),'changed archive body detected');
+$qaGuard=new ReflectionMethod($worker,'assertQaDestination');
+$env=getenv('SIF_ENV');$smtp=getenv('SIF_NOTIFICATION_SMTP_ENABLED');$qa=getenv('SIF_DEV_SMTP_TEST_RECIPIENT');
+try {
+    putenv('SIF_ENV=development');putenv('SIF_NOTIFICATION_SMTP_ENABLED=1');
+    foreach (['resguard.gestio@formacio.prisma.cat','resguard.gestio@prisma.cat','payer@example.invalid'] as $address) {
+        putenv('SIF_DEV_SMTP_TEST_RECIPIENT='.$address);
+        $blocked=false;try { $qaGuard->invoke(null,$sent['to']); } catch(DomainException) { $blocked=true; }
+        check($blocked,'real archive/customer is never QA');
+    }
+    putenv('SIF_DEV_SMTP_TEST_RECIPIENT=qa@example.invalid');
+    $qaGuard->invoke(null,$sent['to']);
+} finally {
+    foreach (['SIF_ENV'=>$env,'SIF_NOTIFICATION_SMTP_ENABLED'=>$smtp,'SIF_DEV_SMTP_TEST_RECIPIENT'=>$qa] as $k=>$v)
+        putenv($v===false?$k:$k.'='.$v);
+}
 echo "UC012 FAC028 pure tests PASS\n";

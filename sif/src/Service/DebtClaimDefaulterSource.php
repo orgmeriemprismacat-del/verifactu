@@ -17,7 +17,8 @@ final class DebtClaimDefaulterSource
 {
     public function __construct(
         private PDO $db, private PDO $web, private DebtClaimCaseRepository $cases,
-        private DebtClaimPolicy $policy, private DebtClaimLifecycleService $lifecycle
+        private DebtClaimPolicy $policy, private DebtClaimLifecycleService $lifecycle,
+        private ?\Closure $openIntra = null
     ) {}
 
     private static function query(PDO $pdo, string $sql, array $params = []): \PDOStatement
@@ -93,7 +94,7 @@ final class DebtClaimDefaulterSource
             || self::query($this->web,'SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
             throw SifException::conflict('UC012 DEV scope unavailable');
         }
-        $locks=[];
+        $locks=[];$intra=null;
         try {
             // Same order as payer/current invitation and PR #2219. WEB is locked until
             // the SIF lifecycle commits its REQUESTED event and outbox atomically.
@@ -183,9 +184,10 @@ final class DebtClaimDefaulterSource
             if ($single && $contactVerified) {
                 try { $evidence=self::singleEvidence($this->db,$r); }
                 catch (\DomainException) { $contactVerified=false; }
-            } elseif ($shared!==null && $entity==='' && $extensionsKnown) {
+            } elseif ($shared!==null && $extensionsKnown) {
                 try {
-                    $scope=DebtClaimDefaulterSharedScope::read($this->db,$this->web,$id,$order,$shared);
+                    if ($entity!=='') DebtClaimDefaulterSharedScope::openEntityMandate($intra,$this->openIntra);
+                    $scope=DebtClaimDefaulterSharedScope::read($this->db,$this->web,$id,$order,$shared,$intra);
                     $evidence=$scope['scope_hash']; $contactVerified=true;
                 } catch (\DomainException|\RuntimeException) { $contactVerified=false; }
             }
@@ -223,8 +225,9 @@ final class DebtClaimDefaulterSource
                 'reason'=>$prepared['reason']??'REVIEW_REQUIRED','case'=>$prepared['case']??null,
                 'event'=>$prepared['event']??null,'notification'=>$prepared['notification']??null];
         } finally {
-            try { if ($this->web->inTransaction()) $this->web->rollBack(); }
-            finally { foreach (array_reverse($locks) as $lock) self::query($this->db,'SELECT RELEASE_LOCK(?)',[$lock]); }
+            try { if ($intra!==null && $intra->inTransaction()) $intra->rollBack(); }
+            finally { try { if ($this->web->inTransaction()) $this->web->rollBack(); }
+            finally { foreach (array_reverse($locks) as $lock) self::query($this->db,'SELECT RELEASE_LOCK(?)',[$lock]); } }
         }
     }
 }

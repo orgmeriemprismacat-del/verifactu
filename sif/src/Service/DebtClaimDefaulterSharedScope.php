@@ -46,10 +46,42 @@ final class DebtClaimDefaulterSharedScope
             :[$source==='GRUP'?'GROUP':'PACK',hash('sha256',$source.'|'.$order)];
     }
 
+    /** Obtain the existing INTRA reader only for an entity; keep its shared
+     * row locks until the enclosing preview/notice transaction finishes. */
+    public static function openEntityMandate(?PDO &$intra,?\Closure $open): PDO
+    {
+        if ($intra!==null) return $intra;
+        if ($open===null) throw new \DomainException('Shared entity mandate unavailable');
+        $pdo=$open();
+        if (!$pdo instanceof PDO || $pdo->inTransaction() || !$pdo->getAttribute(PDO::ATTR_AUTOCOMMIT)
+            || self::query($pdo,'SELECT DATABASE()',[])->fetchColumn()!=='intra_dev' || !$pdo->beginTransaction())
+            throw new \DomainException('Shared entity mandate unavailable');
+        return $intra=$pdo;
+    }
+
+    /** Pure binding used only after the two current authority reads. */
+    public static function validateEntityMandate(string $entity,string $source,array $contact,array $mandate): array
+    {
+        $mail=strtolower(trim((string)($mandate['CORREU']??'')));
+        $name=trim((string)($mandate['NOM']??'').' '.(string)($mandate['COGNOMS']??''));
+        if ($entity==='' || !in_array($source,['GRUP','PACK'],true)
+            || ($source==='PACK' && trim((string)($contact['uuid']??''))==='')
+            || strtoupper(trim((string)($mandate['CIF']??'')))!==$entity
+            || trim((string)($mandate['ID_RESP']??''))==='' || !is_string($mandate['DATAI']??null)
+            || !filter_var($mail,FILTER_VALIDATE_EMAIL) || $name===''
+            || !is_string($contact['email_hash']??null) || !is_string($contact['scope_hash']??null)
+            || !hash_equals($contact['email_hash'],hash('sha256',$mail)))
+            throw new \DomainException('Shared entity recipient differs from authorized invitation');
+        $contact['name']=$name;
+        $scopeHash=hash('sha256',json_encode([$contact['scope_hash'],$entity,(string)$mandate['ID_RESP'],
+            $mandate['DATAI'],$mandate['DATAF']??null,hash('sha256',$name)],JSON_THROW_ON_ERROR));
+        return [$contact,$scopeHash];
+    }
+
     /** The caller owns the group invitation lock and WEB transaction.
      * Validate all members, not just the selected debtor, and require the
      * canonical proof of paid amounts if there are any shared receipts. */
-    public static function read(PDO $db,PDO $web,int $id,int $order,string $source): array
+    public static function read(PDO $db,PDO $web,int $id,int $order,string $source,?PDO $intra=null): array
     {
         HistoricalPaymentAccess::assertCanonicalGates($source,true);
         if (!$web->inTransaction() || $db->inTransaction() || $order<=0)
@@ -58,9 +90,11 @@ final class DebtClaimDefaulterSharedScope
             FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001 FOR UPDATE',[$order])->fetchAll(PDO::FETCH_ASSOC);
         $scope=HistoricalPaymentAccess::scope($members,'pagaments');
         if ($scope['source']!==$source) throw new \DomainException('Shared source changed');
-        $targets=[];$found=false;
+        $targets=[];$found=false;$entity=null;
         foreach ($members as $m) {
-            if ((string)$m['ENTITAT']!=='' || !in_array((string)$m['INSC CURS'],['0','1','M'],true))
+            $memberEntity=strtoupper(trim((string)$m['ENTITAT']));
+            $entity??=$memberEntity;
+            if ($entity!==$memberEntity || !in_array((string)$m['INSC CURS'],['0','1','M'],true))
                 throw new \DomainException('Mixed entity or historical shared members require review');
             $member=(int)$m['ID'];
             $found=$found||$member===$id;
@@ -77,6 +111,23 @@ final class DebtClaimDefaulterSharedScope
         if ($version===0) throw new \DomainException('Shared invitation has not been explicitly issued');
         $contact=GroupedPaymentAccessIdentity::contact($db,$web,['source'=>$source,'idpag'=>$order,'version'=>$version]);
         $url=GroupedPaymentInvitationPolicy::currentNoticeUrl($db,$web,$source,$order,$event);
+        $scopeHash=$contact['scope_hash'];
+        if ($entity!==null && $entity!=='') {
+            // The original entity recipient comes from the current CIF
+            // responsibility interval, not from any student in the family.
+            // Retain the canonical invitation and require the SAME contact.
+            // An entity PACK must have an explicit Secretary authorization.
+            if ($intra===null || $intra===$db || $intra===$web || !$intra->inTransaction()
+                || self::query($intra,'SELECT DATABASE()',[])->fetchColumn()!=='intra_dev'
+                || ($source==='PACK' && $contact['uuid']===''))
+                throw new \DomainException('Shared entity mandate unavailable');
+            $mandates=self::query($intra,'SELECT e.CIF,e.ID_RESP,r.NOM,r.COGNOMS,r.CORREU,r.DATAI,r.DATAF
+                FROM entitats AS e INNER JOIN entitats_resp AS r ON r.ID_RESP=e.ID_RESP
+                WHERE e.CIF=? AND r.DATAI<=CURRENT_TIMESTAMP AND (r.DATAF>=CURRENT_TIMESTAMP OR r.DATAF IS NULL)
+                LIMIT 2 FOR SHARE',[$entity])->fetchAll(PDO::FETCH_ASSOC);
+            if (count($mandates)!==1) throw new \DomainException('Shared entity mandate ambiguous');
+            [$contact,$scopeHash]=self::validateEntityMandate($entity,$source,$contact,$mandates[0]);
+        }
         if (!$db->beginTransaction()) throw new \DomainException('Shared ledger review unavailable');
         try {
             $relations=[];
@@ -108,7 +159,7 @@ final class DebtClaimDefaulterSharedScope
                 }
             }
         } finally { if ($db->inTransaction()) $db->rollBack(); }
-        return ['contact'=>$contact,'url'=>$url,'scope_hash'=>$contact['scope_hash'],'source'=>$source,'order'=>$order];
+        return ['contact'=>$contact,'url'=>$url,'scope_hash'=>$scopeHash,'source'=>$source,'order'=>$order];
     }
     /** Reconcile an existing receipt AFTER the canonical shared payment
      * projection has succeeded. No new charge, nor second WEB payment writer. */
