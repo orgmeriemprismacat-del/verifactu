@@ -269,7 +269,11 @@ final class ManualLinkedSettlementReader
                 ||(string)(int)$id!==$id||Policy::cents($l['TOTAL'])<=0)return false;
             $products[(int)$id]=true;$sum+=Policy::cents($l['TOTAL']);
         }
-        ksort($origin);ksort($products);return $origin!==[]&&$origin===$products
+        ksort($origin);ksort($products);
+        // A shared installment retains the whole family in its ORIGIN relations,
+        // but only materializes the products covered by that fraction.
+        $family=array_fill_keys($scope['member_ids'],true);ksort($family);
+        return $products!==[]&&($origin===$products||($kind!=='CURS'&&$root&&$origin===$family))
             &&$sum>0&&$sum===Policy::cents($total);
     }
 

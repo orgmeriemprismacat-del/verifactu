@@ -663,6 +663,18 @@ final class InvoiceService
     public function issueManualSharedFullInTransaction(\PDO $db,array $config,array $payload,
         array $scope,array $shares,?array $confirmation,callable $settle):array
     {
+        return $this->issueManualSharedInTransaction($db,$config,$payload,$scope,$shares,$confirmation,$settle,false);
+    }
+
+    public function issueManualSharedFractionInTransaction(\PDO $db,array $config,array $payload,
+        array $scope,array $fullDraft,callable $settle):array
+    {
+        return $this->issueManualSharedInTransaction($db,$config,$payload,$scope,$fullDraft,null,$settle,true);
+    }
+
+    private function issueManualSharedInTransaction(\PDO $db,array $config,array $payload,
+        array $scope,array $commercial,?array $confirmation,callable $settle,bool $fraction):array
+    {
         if(!ManualWorkspaceSharedFiscalCommand::enabled($config)||!$db->inTransaction())
             throw SifException::unavailable('Manual shared fiscal terminal disabled');
         (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
@@ -671,12 +683,13 @@ final class InvoiceService
             throw SifException::conflict('Invalid shared manual fiscal scope');
         $this->paymentFlowLocks->lockRelations($db,$payload['relations']);
         SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$payload['relations']);
-        $this->beforePaymentRedsysGuard->assertNoExistingSifInvoices($db,$payload['relations'],true);
+        if(!$fraction)$this->beforePaymentRedsysGuard->assertNoExistingSifInvoices($db,$payload['relations'],true);
         $coverage=$this->beforePaymentCoverage??new InvoiceBeforePaymentCoverageRepository();
         if($coverage->findClaims($db,$payload['relations'],true)!==[])
             throw SifException::conflict('Existing invoice before payment claim');
         $frozen=(new SharedInstallmentCommercialCoverageRepository())->lockForNewInvoice($db,$payload['uuid_operation'],$scope['idpag']);
-        $payload=ManualWorkspaceSharedFiscalCommand::bindFullCoverage($payload,$scope,$shares,$frozen);
+        $payload=$fraction?ManualWorkspaceSharedFiscalCommand::bindFraction($payload,$scope,$commercial,$frozen)
+            :ManualWorkspaceSharedFiscalCommand::bindFullCoverage($payload,$scope,$commercial,$frozen);
         $payload=$this->validator->validate($payload);
         (new SharedInstallmentFiscalLinkPolicy())->validate($payload);
         $before=$this->requiresBeforePaymentCoverage($payload);

@@ -28,3 +28,7 @@ check(Reader::receiptAttribution(10000,['a'=>5000],['a'=>10000],0,10000)==='LOT_
 check(Reader::receiptAttribution(10000,['a'=>10000],['a'=>5000],0,5000)==='HISTORICAL_PARTIAL_EVIDENCE','partial old attribution');
 try{Reader::receiptAttribution(10000,[],[],0,0);throw new RuntimeException('unverified receipt accepted');}catch(DomainException){}
 echo "PASS historical receipt attribution\n";
+check(Reader::invoiceGraphMatches($group,null,$r,[$line(11)],'50.00'),'partial shared F1 retains full structural origin family');
+$three=array_replace($group,['member_ids'=>[11,12,13]]);
+check(!Reader::invoiceGraphMatches($three,null,$r,[$line(11)],'50.00'),'incomplete structural family cannot claim other members');
+echo "PASS shared installment graph\n";

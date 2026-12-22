@@ -78,6 +78,16 @@ final class ManualWorkspaceHistoricalReceiptCommand
         return ['before'=>$pack($before),'after'=>$pack($fund),'append'=>$pack(array_diff_key($fund,$before))];
     }
 
+    /** A sibling receipt participates only as evidence. Its existing
+     * allocations must equal its original immutable fiscal lots exactly. */
+    public static function fullyAssignedSibling(string $amount,array $allocated,array $lots):array
+    {
+        $complete=self::plan($amount,[],$lots)['after'];
+        if(self::allocations($allocated)!==$complete)
+            throw SifException::conflict('Sibling historical receipt is not fully reconciled');
+        return ['before'=>$complete,'after'=>$complete,'append'=>[]];
+    }
+
     private function prepare(PDO $db,PDO $web,int $anchor,string $reference,?array $lockedIds=null):array
     {
         if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
@@ -105,19 +115,54 @@ final class ManualWorkspaceHistoricalReceiptCommand
             ||(string)$p['IDPAG']!==(string)$scope['idpag']||$p['IMPORT']!==$receipt['total']
             ||!is_string($p['PAYLOAD_HASH']??null)||!preg_match('/^[a-f0-9]{64}$/D',$p['PAYLOAD_HASH']))
             throw SifException::conflict('Unproven historical CHARGE');
-        if(self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? AND UUID_PAYMENT<>? LIMIT 1'.$suffix,
-            [$scope['idpag'],$uuid],1)!==[])throw SifException::conflict('Other economic receipt requires extended reconciliation');
-        $allocated=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA LIMIT 501'.$suffix,[$uuid]);
+        // A later fraction may coexist with earlier correctly settled
+        // receipts. Prove the entire original family instead of insisting
+        // that this is the only CHARGE in IDPAG.
+        $receipts=self::rows($db,"SELECT UUID_PAYMENT,IMPORT,ESTAT,TIPUS_MOVIMENT,METODE,PAYLOAD_HASH
+            FROM payment_transaction WHERE IDPAG=? ORDER BY UUID_PAYMENT LIMIT 501".$suffix,[$scope['idpag']]);
+        $receiptMap=[];
+        foreach($receipts as $r){
+            if(!self::uuid($r['UUID_PAYMENT'])||$r['ESTAT']!=='CONFIRMED'||$r['TIPUS_MOVIMENT']!=='CHARGE'
+                ||!in_array($r['METODE'],['TRANSFERENCIA','REDSYS'],true)
+                ||!preg_match('/^[a-f0-9]{64}$/D',(string)$r['PAYLOAD_HASH']))
+                throw SifException::conflict('Other economic receipt requires extended reconciliation');
+            if(self::rows($db,'SELECT UUID_CREDIT FROM credit_balance WHERE SOURCE_ID=? LIMIT 1'.$suffix,[$r['UUID_PAYMENT']],1)!==[])
+                throw SifException::conflict('Historical receipt has credit lineage');
+            $receiptMap[$r['UUID_PAYMENT']]=$r;
+        }
+        if(!isset($receiptMap[$uuid])||$receiptMap[$uuid]['IMPORT']!==$p['IMPORT'])
+            throw SifException::conflict('Historical receipt family changed');
         $marks=implode(',',array_fill(0,count($ids),'?'));
         $lots=self::rows($db,"SELECT UUID_MOVEMENT,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,
             IMPORT,CURRENCY,MOVEMENT_TYPE,UUID_CREDIT,REVERSES_UUID_MOVEMENT
-            FROM enrollment_fund_movement WHERE UUID_PAYMENT=? OR ID_INSC_DESTI IN ($marks) OR ID_INSC_ORIGEN IN ($marks)
-            ORDER BY UUID_MOVEMENT LIMIT 501".$suffix,[$uuid,...$ids,...$ids]);
-        $plan=self::plan($p['IMPORT'],$allocated,$lots);
-        $perMember=[];
+            FROM enrollment_fund_movement WHERE UUID_PAYMENT IN
+                (SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=?)
+                OR ID_INSC_DESTI IN ($marks) OR ID_INSC_ORIGEN IN ($marks)
+            ORDER BY UUID_MOVEMENT LIMIT 501".$suffix,[$scope['idpag'],...$ids,...$ids]);
+        $byReceipt=[];foreach($lots as $lot){
+            $owner=$lot['UUID_PAYMENT']??null;
+            if(!is_string($owner)||!isset($receiptMap[$owner]))
+                throw SifException::conflict('Foreign or consumed historical fund');
+            $byReceipt[$owner][]=$lot;
+        }
+        $plans=[];$invoiceCaps=[];
+        foreach($receiptMap as $owner=>$r){
+            $allocated=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA LIMIT 501'.$suffix,[$owner]);
+            $original=$byReceipt[$owner]??[];
+            if($owner===$uuid)$plans[$owner]=self::plan($r['IMPORT'],$allocated,$original);
+            else{
+                // Derive every original allocation from immutable lots and
+                // compare it to completed sibling receipts without changes.
+                $plans[$owner]=self::fullyAssignedSibling($r['IMPORT'],$allocated,$original);
+            }
+            foreach($plans[$owner]['after'] as $a)
+                $invoiceCaps[$a['uuid_factura']]=($invoiceCaps[$a['uuid_factura']]??0)+$a['amount_cents'];
+        }
+        $plan=$plans[$uuid];
+        $perMember=[];$perLine=[];
         foreach($lots as $lot){
             $member=(int)$lot['ID_INSC_DESTI'];$f=$lot['UUID_FACTURA'];$line=(int)$lot['ID_FACTURA_LINIA'];
-            if($lot['UUID_PAYMENT']!==$uuid||!in_array($member,$ids,true)||!self::uuid($lot['UUID_MOVEMENT']))
+            if(!isset($receiptMap[$lot['UUID_PAYMENT']])||!in_array($member,$ids,true)||!self::uuid($lot['UUID_MOVEMENT']))
                 throw SifException::conflict('Foreign or consumed historical fund');
             if(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_SOURCE_MOVEMENT=? OR UUID_MOVEMENT=? LIMIT 1'.$suffix,
                 [$lot['UUID_MOVEMENT'],$lot['UUID_MOVEMENT']],1)!==[]
@@ -132,10 +177,11 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 // Shared discount lines do not determine the money by themselves.
                 $links=self::rows($db,'SELECT LINKED_AMOUNT FROM operation_line_invoice_link WHERE FACTURA_LINE_ID=? LIMIT 2'.$suffix,[$line],1);
                 if(count($links)!==1||self::rows($db,'SELECT UUID_MOVEMENT FROM shared_receipt_fund_ownership WHERE UUID_MOVEMENT=? AND UUID_PAYMENT=? LIMIT 1'.$suffix,
-                    [$lot['UUID_MOVEMENT'],$uuid],1)===[])throw SifException::conflict('Shared original net or ownership evidence missing');
+                    [$lot['UUID_MOVEMENT'],$lot['UUID_PAYMENT']],1)===[])throw SifException::conflict('Shared original net or ownership evidence missing');
                 $cap=ManualLinkedSettlementPolicy::cents($links[0]['LINKED_AMOUNT']);
             }
-            if(ManualLinkedSettlementPolicy::cents($lot['IMPORT'])>$cap)throw SifException::conflict('Historical lot exceeds fiscal line net');
+            $perLine[$line]=($perLine[$line]??0)+ManualLinkedSettlementPolicy::cents($lot['IMPORT']);
+            if($perLine[$line]>$cap)throw SifException::conflict('Historical lots exceed fiscal line net');
             $perMember[$member]=($perMember[$member]??0)+ManualLinkedSettlementPolicy::cents($lot['IMPORT']);
         }
         $webRows=self::rows($web,"SELECT ID,CAST(PAGAMENT AS CHAR) AS PAID FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 501",[$scope['idpag']]);
@@ -145,22 +191,29 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 throw SifException::conflict('Historical payment is not fully projected to original members');
         }
         if($seen!==$ids)throw SifException::conflict('Historical WEB member scope changed');
-        foreach($plan['after'] as $a){
-            $f=$a['uuid_factura'];
+        $packId=null;
+        if($scope['kind']==='PACK'){
+            $markers=self::rows($web,'SELECT OBSERVACIONS FROM inscripcions WHERE ID=?',[$anchor],1);
+            $packId=\Prisma\Sif\Repository\ManualInvoiceOriginalPricingReader::packMarkers($markers[0]['OBSERVACIONS']??null)['pack'];
+        }
+        foreach($invoiceCaps as $f=>$totalOriginal){
             $invoice=self::rows($db,"SELECT UUID_FACTURA,TOTAL,ESTAT_FACTURA,TIPUS_FACTURA,TIPUS_SERIE FROM factura WHERE UUID_FACTURA=?".$suffix,[$f],1)[0]??null;
             if(!$invoice||$invoice['ESTAT_FACTURA']!=='ISSUED'||$invoice['TIPUS_FACTURA']!=='F1'||$invoice['TIPUS_SERIE']!=='A'
                 ||self::rows($db,"SELECT UUID_FACTURA FROM factura_registres WHERE UUID_FACTURA=? AND TIPUS_REGISTRE='ALTA' LIMIT 2".$suffix,[$f],1)===[]
                 ||self::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1'.$suffix,[$f,$f],1)!==[]
                 ||self::rows($db,'SELECT UUID_CREDIT FROM credit_balance WHERE UUID_FACTURA_ORIGEN=? OR UUID_FACTURA_RECTIFICATIVA=? OR SOURCE_ID=? LIMIT 1'.$suffix,[$f,$f,$uuid],1)!==[]
-                ||self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? AND UUID_PAYMENT<>? LIMIT 1'.$suffix,[$f,$uuid],1)!==[]
-                ||$a['amount_cents']>ManualLinkedSettlementPolicy::cents($invoice['TOTAL']))
+                ||self::rows($db,'SELECT pa.UUID_PAYMENT FROM payment_allocation pa JOIN payment_transaction pt ON pt.UUID_PAYMENT=pa.UUID_PAYMENT WHERE pa.UUID_FACTURA=? AND (pt.IDPAG<>? OR pt.IDPAG IS NULL) LIMIT 1'.$suffix,[$f,$scope['idpag']],1)!==[]
+                ||$totalOriginal>ManualLinkedSettlementPolicy::cents($invoice['TOTAL'])
+                ||!ManualLinkedSettlementReader::invoiceGraphMatches($scope,$packId,
+                    self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG FROM fact_rels WHERE UUID_FACTURA=? LIMIT 501'.$suffix,[$f]),
+                    self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,TOTAL,DESC_IMPORT FROM factura_linia WHERE UUID_FACTURA=? LIMIT 501'.$suffix,[$f]),$invoice['TOTAL']))
                 throw SifException::conflict('Historical fiscal invoice is no longer available for original allocation');
         }
         if(self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION='ASSIGN_ORIGINAL' AND RESULT='SUCCEEDED' LIMIT 1".$suffix,
             [self::RESOURCE,$uuid],1)!==[])throw SifException::conflict('Historical receipt already reconciled');
         if($observe()!==$obs||self::rows($web,"SELECT ID,CAST(PAGAMENT AS CHAR) AS PAID FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 501",[$scope['idpag']])!==$webRows)
             throw SifException::conflict('Historical receipt changed during preparation');
-        $fingerprint=(new PayloadIdempotencyValidator())->calculateHash([$scope,$uuid,$p['PAYLOAD_HASH'],$plan,$lots,$webRows]);
+        $fingerprint=(new PayloadIdempotencyValidator())->calculateHash([$scope,$uuid,$p['PAYLOAD_HASH'],$receipts,$plans,$lots,$webRows]);
         return ['scope'=>$scope,'uuid_payment'=>$uuid,'payment_hash'=>$p['PAYLOAD_HASH'],'amount'=>$p['IMPORT'],
             'plan'=>$plan,'fingerprint'=>$fingerprint,'web_paid'=>$webRows];
     }

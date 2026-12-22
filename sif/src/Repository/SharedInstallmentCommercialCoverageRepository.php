@@ -20,18 +20,18 @@ final class SharedInstallmentCommercialCoverageRepository
     /**
      * @return array{fiscal:array<string,mixed>,recipient_key:string,lines:list<array<string,mixed>>}
      */
-    public function lockForNewInvoice(\PDO $db, string $uuidOperation, int $idpag): array
+    public function lockForNewInvoice(\PDO $db, string $uuidOperation, int $idpag, bool $lock = true): array
     {
         if (!$db->inTransaction() || $idpag <= 0) {
             throw SifException::conflict('Installment coverage requires an active trusted SIF transaction');
         }
         $fiscal = (new SharedCommercialInvoiceCoverageRepository())
-            ->lockCoverage($db, $uuidOperation);
+            ->lockCoverage($db, $uuidOperation, $lock);
         $uuidOperation = (string) $fiscal['uuid_operation'];
 
         $sourceStmt = $db->prepare(
             'SELECT SOURCE_ID FROM commercial_operation
-             WHERE UUID_OPERATION = ? FOR UPDATE'
+             WHERE UUID_OPERATION = ?' . ($lock ? ' FOR UPDATE' : '')
         );
         $sourceStmt->execute([$uuidOperation]);
         $sourceId = $sourceStmt->fetchColumn();
@@ -43,7 +43,7 @@ final class SharedInstallmentCommercialCoverageRepository
             "SELECT PARTY_KEY, PARTY_ROLE, NIF_CIF
              FROM commercial_operation_party
              WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER'
-             ORDER BY PARTY_KEY FOR UPDATE"
+             ORDER BY PARTY_KEY" . ($lock ? " FOR UPDATE" : "")
         );
         $payerStmt->execute([$uuidOperation]);
         $payers = $payerStmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -61,7 +61,7 @@ final class SharedInstallmentCommercialCoverageRepository
              JOIN commercial_operation_party p
                ON p.UUID_OPERATION = l.UUID_OPERATION
               AND p.PARTY_KEY = l.PARTICIPANT_PARTY_KEY
-             WHERE l.UUID_OPERATION = ? ORDER BY l.ORDRE FOR UPDATE'
+             WHERE l.UUID_OPERATION = ? ORDER BY l.ORDRE' . ($lock ? ' FOR UPDATE' : '')
         );
         $lineStmt->execute([$uuidOperation]);
         $rows = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -81,7 +81,7 @@ final class SharedInstallmentCommercialCoverageRepository
              JOIN commercial_operation_line col ON col.UUID_LINE = l.UUID_LINE
              JOIN factura_linia fl ON fl.ID = l.FACTURA_LINE_ID
              WHERE col.UUID_OPERATION = ?
-             ORDER BY l.UUID_LINE, l.FACTURA_LINE_ID FOR UPDATE'
+             ORDER BY l.UUID_LINE, l.FACTURA_LINE_ID' . ($lock ? ' FOR UPDATE' : '')
         );
         $linksStmt->execute([$uuidOperation]);
         $priorLinks = $linksStmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -119,7 +119,7 @@ final class SharedInstallmentCommercialCoverageRepository
         foreach ($linkedFiscalIdsByInvoice as $invoice => $linkedIds) {
             $invoiceLines = $db->prepare(
                 'SELECT ID, TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
-                 FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ID FOR UPDATE'
+                 FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ID' . ($lock ? ' FOR UPDATE' : '')
             );
             $invoiceLines->execute([$invoice]);
             $negativeTotal = 0;
@@ -238,3 +238,4 @@ final class SharedInstallmentCommercialCoverageRepository
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

@@ -485,9 +485,8 @@ try {
                     throw new InvalidArgumentException('Dades UC023 no vàlides',422);
                 $scope=$reader->select($selection);
                 if($action==='SHARED_WORKSPACE_FISCAL_PREVIEW'){
-                    if(!in_array($scope['kind'],['PACK','GRUP'],true)||$scope['paid']!=='0.00'
-                        ||!in_array($input['collection']['mode']??null,['NONE','TRANSFER'],true))
-                        throw new RuntimeException('La situació no correspon a una compra completa sense cobraments.',409);
+                    if(!in_array($scope['kind'],['PACK','GRUP'],true)||!in_array($input['collection']['mode']??null,['NONE','TRANSFER'],true))
+                        throw new RuntimeException('La situació no correspon a una compra PACK/GRUP verificable.',409);
                     $request=['action'=>$action,'anchor'=>$scope['root_id'],'collection'=>$input['collection'],'billing'=>$input['billing']];
                     if(array_key_exists('payer_document',$input)){
                         if(!is_string($input['payer_document'])||strlen($input['payer_document'])>40||($input['collection']['mode']??null)!=='TRANSFER')
@@ -502,7 +501,7 @@ try {
                         ||($observed['member_ids']??null)!==$ids||($observed['kind']??null)!==$scope['kind']
                         ||($observed['idpag']??null)!==$scope['idpag']||($observed['net']??null)!==$scope['net']
                         ||($observed['paid']??null)!==$scope['paid'])
-                        throw new RuntimeException('No es pot preparar la factura de la compra completa amb els preus originals verificats.',409);
+                        throw new RuntimeException('No es pot preparar la factura amb la cobertura i els preus originals verificats.',409);
                     $reader->select($selection);
                     $command=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
                         ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$result):null;

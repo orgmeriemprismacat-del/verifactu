@@ -22,3 +22,9 @@ check(H::sameAllocations($p['after'],array_map(fn($r)=>array_reverse($r,true),$p
 check(!H::sameAllocations($p['after'],$p['before']));
 check(!H::enabled(['env'=>'development']));
 echo "PASS historical missing assignment plan, immutable original and fail closed policy\n";
+$complete=[...$old,['UUID_FACTURA'=>$b,'IMPORT_ASSIGNAT'=>'45.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']];
+$sibling=H::fullyAssignedSibling('95.00',$complete,$lots);
+check($sibling['append']===[]&&$sibling['before']===$p['after']);
+reject(fn()=>H::fullyAssignedSibling('95.00',$old,$lots));
+reject(fn()=>H::fullyAssignedSibling('95.00',array_replace($complete,[1=>array_replace($complete[1],['IMPORT_ASSIGNAT'=>'44.99'])]),$lots));
+echo "PASS multiple historical receipts: complete sibling unchanged, incomplete sibling rejected\n";

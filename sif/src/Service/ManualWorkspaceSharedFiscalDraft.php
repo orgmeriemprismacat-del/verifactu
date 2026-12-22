@@ -10,7 +10,7 @@ use Prisma\Sif\Repository\LegacyPackSnapshotRepository;
 use Prisma\Sif\Repository\ManualInvoiceOriginalPricingReader;
 use Prisma\Sif\Repository\ManualLinkedSettlementReader;
 
-/** Full, untouched shared purchase only. Fiscal gross lines and the exact
+/** Reconciled shared purchase and new fiscal fractions. Fiscal gross lines and the exact
  * original economic shares are different representations of the same net.
  * No owner may use the gross fiscal lines to infer payment attribution. */
 final class ManualWorkspaceSharedFiscalDraft
@@ -19,13 +19,32 @@ final class ManualWorkspaceSharedFiscalDraft
     {
         $s=$observation['scope']??[];$p=$observation['plan']??[];
         if(($observation['coverage_state']??null)!=='RECONCILED_OBSERVATION'
-            ||!in_array($s['kind']??null,['PACK','GRUP'],true)||($s['paid']??null)!=='0.00'
+            ||!in_array($s['kind']??null,['PACK','GRUP'],true)
             ||count($s['member_ids']??[])<2||($p['receipt']??null)!==null
-            ||($p['invoice_allocations']??null)!==[]||($p['new_invoice_amount']??null)!==($s['net']??null)
-            ||!(($p['mode']??null)==='NONE'&&($p['action']??null)==='PREINVOICE_CANDIDATE'
-                ||($p['mode']??null)==='TRANSFER'&&($p['action']??null)==='ISSUE_INVOICE_FOR_UNBILLED_RECEIPT'
-                &&($p['collection_amount']??null)===$s['net']))
-            throw SifException::conflict('Only complete untouched shared fiscal coverage is supported');
+            ||!is_array($p['invoice_allocations']??null)||!is_string($p['new_invoice_amount']??null))
+            throw SifException::conflict('Shared fiscal coverage not reconciled');
+        $net=ManualLinkedSettlementPolicy::cents($s['net']);$paid=ManualLinkedSettlementPolicy::cents($s['paid']);
+        $new=ManualLinkedSettlementPolicy::cents($p['new_invoice_amount']);
+        if($new<=0||$paid>$net||$new>$net-$paid)
+            throw SifException::conflict('Shared fiscal remainder out of bounds');
+        if(($p['mode']??null)==='NONE'){
+            if($paid!==0||$p['action']!=='PREINVOICE_CANDIDATE'||$new!==$net||$p['invoice_allocations']!==[])
+                throw SifException::conflict('Shared preinvoice requires untouched coverage');
+        }else{
+            if(($p['mode']??null)!=='TRANSFER'||($p['owner']??null)!=='SHARED_RECEIPT'
+                ||!in_array($p['action'],['ISSUE_INVOICE_FOR_UNBILLED_RECEIPT','ALLOCATE_AND_ISSUE_UNBILLED_REMAINDER'],true))
+                throw SifException::conflict('Shared new fiscal coverage requires a bank receipt');
+            $old=0;$seen=[];
+            foreach($p['invoice_allocations'] as $a){
+                $f=$a['uuid_factura']??null;$n=ManualLinkedSettlementPolicy::cents($a['amount']??null);
+                if(!is_string($f)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$f)||isset($seen[$f])||$n<=0)
+                    throw SifException::conflict('Invalid prior shared allocation');
+                $seen[$f]=true;$old+=$n;
+            }
+            if($old+$new!==ManualLinkedSettlementPolicy::cents($p['collection_amount']??null)||$old+$new>$net-$paid
+                ||($old===0)!==($p['action']==='ISSUE_INVOICE_FOR_UNBILLED_RECEIPT'))
+                throw SifException::conflict('Shared receipt partition differs');
+        }
         return $s;
     }
 
@@ -79,6 +98,93 @@ final class ManualWorkspaceSharedFiscalDraft
                 'total'=>'-'.$amount]+$tax;
         }
         return ['lines'=>$products,'shares'=>$shares,'total'=>ManualLinkedSettlementPolicy::money($n)];
+    }
+
+    /** Reuse the canonical cumulative-floor discount rule, allocating net
+     * by numeric ID_INSC. Preview has no fabricated commercial UUIDs.
+     * Terminal repeats with actual locked commercial coverage and binds
+     * every materialized product to its immutable commercial UUID. */
+    public static function fraction(array $scope,array $full,string $amount,?array $frozen):array
+    {
+        $byId=array_column($full['shares'],null,'enrollment_id');$ids=array_keys($byId);sort($ids,SORT_NUMERIC);
+        if($ids!==$scope['member_ids'])throw SifException::conflict('Incomplete shared fraction family');
+        $prior=[];
+        if($frozen!==null){
+            $f=$frozen['fiscal'];
+            if($f['source_type']!==$scope['kind']||$f['contract_total']!==$scope['net']||$f['paid_before']!==$scope['paid'])
+                throw SifException::conflict('Locked fiscal scope differs');
+            foreach($frozen['lines'] as $l){
+                $id=$l['id_insc'];$share=$byId[$id]??null;
+                if(!$share||isset($prior[$id])||$share['net']!==$l['net_amount']||$share['discount']!==$l['discount_amount']
+                    ||ManualLinkedSettlementPolicy::cents($l['gross_amount'])!==ManualLinkedSettlementPolicy::cents($share['net'])+ManualLinkedSettlementPolicy::cents($share['discount'])
+                    ||$l['recipient_key']!==$frozen['recipient_key']||$l['tax_regime']!=='EXEMPT'||$l['exemption_reason']!=='E1')
+                    throw SifException::conflict('Immutable shared commercial terms changed');
+                $prior[$id]=$l;
+            }
+            $priorIds=array_keys($prior);sort($priorIds,SORT_NUMERIC);
+            if($priorIds!==$ids)throw SifException::conflict('Locked commercial members differ');
+        }elseif($scope['paid']!=='0.00')throw SifException::conflict('Prior payment has no canonical fiscal graph');
+        $left=ManualLinkedSettlementPolicy::cents($amount);$shares=[];$discount=0;$netTotal=0;
+        if($left<=0)throw SifException::conflict('Positive shared fraction required');
+        foreach($ids as $id){
+            $share=$byId[$id];$net=ManualLinkedSettlementPolicy::cents($share['net']);$d=ManualLinkedSettlementPolicy::cents($share['discount']);
+            $before=ManualLinkedSettlementPolicy::cents($prior[$id]['covered_before']??'0.00');
+            // Match canonical fiscal repository safe range before multiplying.
+            if($net<=0||$net>999999999||$d>999999999||$before>$net)
+                throw SifException::conflict('Invalid frozen shared fraction cap');
+            $prevDiscount=intdiv($d*$before,$net);
+            if($prevDiscount!==ManualLinkedSettlementPolicy::cents($prior[$id]['discount_materialized_before']??'0.00'))
+                throw SifException::conflict('Prior shared discount differs');
+            $n=min($left,$net-$before);$left-=$n;
+            if($n===0)continue;
+            $delta=intdiv($d*($before+$n),$net)-$prevDiscount;$discount+=$delta;$netTotal+=$n;
+            $shares[$id]=['enrollment_id'=>$id,'net'=>ManualLinkedSettlementPolicy::money($n),'discount'=>ManualLinkedSettlementPolicy::money($delta)];
+        }
+        if($left!==0)throw SifException::conflict('Shared fraction exceeds uncovered commercial amount');
+        $lines=[];$manifest=[];
+        foreach($full['lines'] as $line){
+            $id=$line['source_id']??null;
+            if(!is_int($id)||!isset($shares[$id]))continue;
+            $gross=ManualLinkedSettlementPolicy::money(ManualLinkedSettlementPolicy::cents($shares[$id]['net'])+ManualLinkedSettlementPolicy::cents($shares[$id]['discount']));
+            foreach(['unit_price','base','import_base','taxable_base','total'] as $field)$line[$field]=$gross;
+            if($frozen!==null){
+                $uuid=$prior[$id]['uuid_line'];
+                $manifest[]=['uuid_operation_line'=>$uuid,'id_insc'=>$id,'net_amount'=>$shares[$id]['net'],'fiscal_line_index'=>count($lines)];
+            }
+            $lines[]=$line;
+        }
+        if(count($lines)!==count($shares))throw SifException::conflict('Missing shared product');
+        if($discount>0){
+            $line=end($full['lines']);
+            if(isset($line['source_id']))throw SifException::conflict('Missing original shared discount');
+            $d=ManualLinkedSettlementPolicy::money($discount);
+            foreach(['unit_price','taxable_base','total'] as $field)$line[$field]='-'.$d;
+            $line['discount_amount']=$d;$lines[]=$line;
+        }
+        $total=ManualLinkedSettlementPolicy::money($netTotal);
+        return ['lines'=>$lines,'shares'=>array_values($shares),'total'=>$total,
+            'totals'=>['import_base'=>ManualLinkedSettlementPolicy::money($netTotal+$discount),
+                'discount'=>ManualLinkedSettlementPolicy::money($discount),'taxable_base'=>$total,'iva_import'=>'0.00','total'=>$total],
+            'manifest'=>$manifest];
+    }
+
+    private function fiscalCoverage(PDO $db,array $scope,bool $locked):?array
+    {
+        if(!$locked){
+            if($db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')===false||!$db->beginTransaction())
+                throw SifException::unavailable('Shared fiscal read snapshot unavailable');
+        }
+        try{
+            $prefix='IDPAG:'.$scope['idpag'];
+            $q=$db->prepare("SELECT UUID_OPERATION FROM commercial_operation WHERE
+                (SOURCE_TYPE='GRUP_INVOICE' AND SOURCE_ID=?) OR
+                (SOURCE_TYPE='PACK_PAYMENT' AND SOURCE_ID LIKE CONCAT(?, '|PACK:%')) LIMIT 2".($locked?' FOR UPDATE':''));
+            $q->execute([$prefix,$prefix]);$ops=$q->fetchAll(PDO::FETCH_COLUMN);
+            if($ops===[])return null;
+            if(count($ops)!==1)throw SifException::conflict('Shared commercial origin is ambiguous');
+            return (new \Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository())
+                ->lockForNewInvoice($db,$ops[0],$scope['idpag'],$locked);
+        }finally{if(!$locked&&$db->inTransaction())$db->rollBack();}
     }
 
     public function preview(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $collection,array $billing,?string $payerDocument=null):array
@@ -143,7 +249,17 @@ final class ManualWorkspaceSharedFiscalDraft
             $line['detail']=ManualWorkspaceInvoiceMail::withCoursePeriod((string)($line['detail']??''),$course['DATAI']??null,$course['DATAF']??null);
         }
         unset($line);
-        $draft=self::compose($scope,$pricing,$canonical,$titles);
+        $full=self::compose($scope,$pricing,$canonical,$titles);
+        $frozen=$this->fiscalCoverage($sif,$scope,$lockedIds!==null);
+        if($frozen===null&&($obs['verified_coverage']??[])!==[])throw SifException::conflict('Missing shared fiscal operation');
+        if($frozen!==null){
+            $actual=$frozen['fiscal']['issued_coverage'];foreach($actual as &$r)unset($r['recipient_key']);unset($r);
+            $expected=$obs['verified_coverage'];
+            usort($actual,static fn($a,$b)=>strcmp($a['uuid_factura'],$b['uuid_factura']));
+            usort($expected,static fn($a,$b)=>strcmp($a['uuid_factura'],$b['uuid_factura']));
+            if($actual!=$expected)throw SifException::conflict('Shared fiscal observation differs from immutable graph');
+        }
+        $draft=self::fraction($scope,$full,$obs['plan']['new_invoice_amount'],$frozen);
         $choice=ManualWorkspaceUc023Command::billingRequest($billing);
         if($choice['billing_mode']==='ORIGINAL'){
             $b=$canonical['billing'];
@@ -156,18 +272,20 @@ final class ManualWorkspaceSharedFiscalDraft
         }else $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,[],$choice,true);
         $sourcePayload=$canonical;
         $canonical['billing']=$recipient;$canonical['lines']=$draft['lines'];
+        $canonical['totals']=array_replace($canonical['totals'],$draft['totals']);
         $canonical['source_channel']='INTRANET';$canonical['created_by']=$actor['actor_id'];
         // A preview-only identity deliberately cannot share the original
         // legacy Redsys invoice's idempotency key.
         $canonical['idempotency_key']='INTRANET|SHARED_WORKSPACE_DRAFT|'.$scope['kind'].'|'.$scope['idpag'];
         (new InvoicePayloadValidator())->validate($canonical);
-        if($observe()!==$obs||$priceRead()!==$pricing||$load()!==$snapshot)
+        if($observe()!==$obs||$priceRead()!==$pricing||$load()!==$snapshot||$this->fiscalCoverage($sif,$scope,$lockedIds!==null)!==$frozen)
             throw SifException::conflict('Shared original purchase changed during preview');
         $preview=['ok'=>true,'status'=>'SHARED_WORKSPACE_FISCAL_PREVIEW','scope'=>$scope,'simulation'=>true,
             'creates_invoice'=>false,'creates_payment'=>false,'execution_available'=>false,
             'billing'=>$recipient,'lines'=>$draft['lines'],'total'=>$draft['total'],
-            'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$canonical,$draft['shares'],$obs,$pricing,$snapshot])];
+            'collection_amount'=>$obs['plan']['collection_amount']??null,'prior_allocations'=>$obs['plan']['invoice_allocations'],
+            'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$canonical,$draft['shares'],$obs,$pricing,$snapshot,$frozen])];
         return ['preview'=>$preview,'payload'=>$canonical,'snapshot'=>$snapshot,'fiscal_snapshot'=>$fiscalSnapshot,
-            'source_payload'=>$sourcePayload,'shares'=>$draft['shares'],'pricing'=>$pricing,'observation'=>$obs];
+            'source_payload'=>$sourcePayload,'shares'=>$draft['shares'],'pricing'=>$pricing,'observation'=>$obs,'full_draft'=>$full,'frozen'=>$frozen];
     }
 }

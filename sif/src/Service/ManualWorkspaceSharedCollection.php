@@ -115,7 +115,7 @@ final class ManualWorkspaceSharedCollection
             if($unresolved!==[])throw SifException::conflict('Shared pending TPV requires reconciliation before bank settlement');
             $global=(new ManualSharedGlobalInvoiceScopeRepository())->discover($db,$receipt['uuid_operation']);
             $invoiceIds=array_column($obs['verified_coverage'],'uuid_factura');sort($invoiceIds,SORT_STRING);
-            if($global['enrollment_ids']!==$scope['member_ids']||$global['invoices']!==$invoiceIds)
+            if($global['commercial_enrollment_ids']!==$scope['member_ids']||$global['invoices']!==$invoiceIds)
                 throw SifException::conflict('Shared fiscal family differs from selected complete purchase');
         }
         $webHash=$this->webFingerprint($web,$scope);

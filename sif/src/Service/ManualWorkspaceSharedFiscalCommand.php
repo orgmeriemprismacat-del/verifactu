@@ -16,8 +16,8 @@ use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
 
-/** Atomic first full shared purchase: one F1, optionally one confirmed bank
- * CHARGE, never a new allocation from an already recorded receipt.
+/** Atomic shared purchase coverage: one F1 for the uncovered part and
+ * optionally one confirmed bank CHARGE across existing and new fiscal lines.
  * This terminal remains unreleased in transitional mode. */
 final class ManualWorkspaceSharedFiscalCommand
 {
@@ -90,6 +90,27 @@ final class ManualWorkspaceSharedFiscalCommand
         return $payload;
     }
 
+    /** Rebuild approved fraction from immutable commercial rows. Never
+     * accept a browser-supplied manifest or infer shares from gross. */
+    public static function bindFraction(array $payload,array $scope,array $full,array $frozen):array
+    {
+        if(($frozen['fiscal']['uuid_operation']??null)!==$payload['uuid_operation']
+            ||($frozen['recipient_key']??null)!=='NIF:'.($payload['billing']['nif']??''))
+            throw SifException::conflict('Shared fraction recipient or operation changed');
+        $draft=ManualWorkspaceSharedFiscalDraft::fraction($scope,$full,$payload['totals']['total'],$frozen);
+        if($draft['lines']!==$payload['lines'])
+            throw SifException::conflict('Shared fiscal fraction changed under lock');
+        foreach($draft['totals'] as $k=>$v)if(($payload['totals'][$k]??null)!==$v)
+            throw SifException::conflict('Shared fiscal fraction totals changed');
+        foreach($draft['manifest'] as $link){
+            if(!self::uuid($link['uuid_operation_line']))throw SifException::conflict('Invalid frozen shared UUID');
+            $payload['lines'][$link['fiscal_line_index']]['uuid_operation_line']=$link['uuid_operation_line'];
+        }
+        $payload['shared_net_line_links']=$draft['manifest'];
+        (new SharedInstallmentFiscalLinkPolicy())->validate($payload);
+        return $payload;
+    }
+
     private static function dispatch(PDO $db,array $actor,string $id,bool $locked=false):array
     {
         $q=$db->prepare("SELECT AFTER_HASH,CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=?
@@ -128,10 +149,14 @@ final class ManualWorkspaceSharedFiscalCommand
             throw SifException::conflict('Shared fiscal preview changed');
         $delivery=ManualWorkspaceInvoiceMail::confirmSelection($initial['preview'],$command['delivery']);
         $scope=$initial['preview']['scope'];$ids=$scope['member_ids'];
-        $key='INTRANET|SHARED_WORKSPACE|'.$scope['kind'].'|'.$scope['idpag'];
+        $rootKey='INTRANET|SHARED_WORKSPACE|'.$scope['kind'].'|'.$scope['idpag'];
+        $key=$bank&&($initial['preview']['total']!==$scope['net']||$scope['paid']!=='0.00')
+            ?$rootKey.'|RECEIPT:'.hash('sha256',$collection['reference']):$rootKey;
         $hash=$command['fingerprint'];
         $journal=['scope'=>$scope,'idempotency_key'=>$key,'mode'=>$collection['mode'],'delivery'=>$delivery,
-            'collection_hash'=>(new PayloadIdempotencyValidator())->calculateHash($collection),'payer'=>$payer];
+            'collection_hash'=>(new PayloadIdempotencyValidator())->calculateHash($collection),'payer'=>$payer,
+            'new_invoice_amount'=>$initial['preview']['total'],'collection_amount'=>$initial['preview']['collection_amount'],
+            'prior_allocations'=>$initial['preview']['prior_allocations']];
         $events=new SifAuditEventRepository();
         $audit=static fn(string $action,string $result,array $changes)=>[
             'request_id'=>$id,'correlation_id'=>$id,'action'=>$action,'result'=>$result,'resource_type'=>self::RESOURCE,
@@ -143,7 +168,14 @@ final class ManualWorkspaceSharedFiscalCommand
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($tx,$ids);
             foreach($ids as $member){
                 TransitionalProjectionIngress::assertNoForeignOwner($tx,$member);
-                Uc023ManualCommercialSnapshotProducer::assertNoIntent($tx,$member,$scope['idpag'],true);
+                // Old fully confirmed TPV receipts are admitted by the
+                // reconciled settlement observation; unresolved attempts are not.
+                $q=$tx->prepare("SELECT i.UUID_INTENT FROM redsys_payment_intent i WHERE (i.SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND i.SOURCE_ID=?) OR (i.IDPAG=? AND NOT EXISTS (
+                    SELECT 1 FROM payment_transaction p WHERE BINARY p.DS_ORDER=BINARY i.DS_ORDER
+                    AND p.IDPAG=i.IDPAG AND p.ESTAT='CONFIRMED' AND p.TIPUS_MOVIMENT='CHARGE' AND p.METODE='REDSYS' AND i.SOURCE_TYPE=?) )
+                    LIMIT 1 FOR UPDATE");
+                $q->execute([(string)$member,$scope['idpag'],$scope['kind']]);
+                if($q->fetchColumn()!==false)throw SifException::conflict('Unresolved shared TPV receipt');
             }
         };
         // Durable dispatch before any fiscal number. A lost ACK cannot be
@@ -155,10 +187,16 @@ final class ManualWorkspaceSharedFiscalCommand
             $lock($tx);
             $fresh=$drafts->prepare($tx,$web,$intra,$config,$actor,$anchor,$collection,$command['billing'],$ids);
             if(!hash_equals($hash,$fresh['preview']['fingerprint']))throw SifException::conflict('Shared dispatch changed');
-            $q=$tx->prepare("SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=? AND ACTION='DISPATCH' AND RESULT='REQUESTED'
-                AND (RESOURCE_ID=? OR JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.idempotency_key'))=?) LIMIT 2 FOR UPDATE");
-            $q->execute([self::RESOURCE,$id,$key]);
-            if($q->fetchColumn()!==false)throw SifException::conflict('Original shared dispatch exists; use status');
+            $q=$tx->prepare("SELECT a.RESOURCE_ID FROM sif_audit_event a WHERE a.RESOURCE_TYPE=? AND a.ACTION='DISPATCH' AND a.RESULT='REQUESTED'
+                AND (a.RESOURCE_ID=? OR JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.idempotency_key'))=?
+                  OR (JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.scope.kind'))=?
+                    AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.scope.idpag'))=?
+                    AND NOT EXISTS (SELECT 1 FROM sif_audit_event d WHERE d.RESOURCE_TYPE=a.RESOURCE_TYPE
+                      AND d.RESOURCE_ID=a.RESOURCE_ID AND d.REQUEST_ID=a.REQUEST_ID AND d.AFTER_HASH=a.AFTER_HASH
+                      AND BINARY d.ACTOR_ID=BINARY a.ACTOR_ID AND d.ACTION='COMPLETE' AND d.RESULT='SUCCEEDED')))
+                LIMIT 2 FOR UPDATE");
+            $q->execute([self::RESOURCE,$id,$key,$journal['scope']['kind'],(string)$journal['scope']['idpag']]);
+            if($q->fetchColumn()!==false)throw SifException::conflict('Shared dispatch exists; use status');
             $events->append($tx,$audit('DISPATCH','REQUESTED',$journal));
         });
         $gateway=null;$attempt=null;
@@ -183,7 +221,9 @@ final class ManualWorkspaceSharedFiscalCommand
                 throw SifException::conflict('Shared fiscal or mail preview changed');
             $native=$p['source_payload'];$snapshot=$p['fiscal_snapshot'];
             $uuids=new UuidGenerator();
-            if($scope['kind']==='PACK'){
+            if($p['frozen']!==null){
+                $op=$p['frozen']['fiscal']['uuid_operation'];
+            }elseif($scope['kind']==='PACK'){
                 $snapshot['billing']=$native['billing'];
                 $op=(new PackPaymentCommercialStager($uuids))->stage($tx,$snapshot,$scope['idpag'],$scope['net'],$actor['actor_id'])['uuid_operation'];
             }else{
@@ -203,24 +243,28 @@ final class ManualWorkspaceSharedFiscalCommand
             $validator=new PaymentPayloadValidator();
             $issuer=new InvoiceService(new TransactionRunner($tx),new InvoicePayloadValidator(),new FiscalSequenceRepository(),
                 new InvoiceRepository($uuids,new HashCalculator()),$validator,$payments);
-            $result=$issuer->issueManualSharedFullInTransaction($tx,$config,$payload,$scope,$p['shares'],$confirmation,
-                function(PDO $owner,array $invoice)use($bank,$payer,$scope,$collection,$op,$actor,$payments,$validator):array{
+            $prior=$p['observation']['plan']['invoice_allocations'];
+            $full=$payload['totals']['total']===$scope['net']&&$scope['paid']==='0.00'&&$prior===[];
+            $settle=
+                function(PDO $owner,array $invoice)use($bank,$payer,$scope,$collection,$op,$actor,$payments,$validator,$prior):array{
                     if(!$bank)return $invoice;
                     $paymentService=new PaymentService(new TransactionRunner($owner),$validator,$payments);
                     $adapter=new ManualSharedIntranetReceiptAdapter(new BankReceiptPaymentService(new ManualPaymentInvoiceRepository(),$paymentService));
                     $r=$adapter->register($owner,['action'=>'ordered_shared','source_type'=>$scope['kind'],'uuid_operation'=>$op,
                         'idpag'=>$scope['idpag'],'external_receipt_type'=>'BANK_REFERENCE','external_receipt_id'=>$collection['reference'],
                         'amount'=>$collection['amount'],'movement_date'=>$collection['date'],'bank'=>$collection['bank'],
-                        'invoice_uuids'=>[$invoice['uuid_factura']],'recorded_payer'=>$payer],$actor);
+                        'invoice_uuids'=>[...array_column($prior,'uuid_factura'),$invoice['uuid_factura']],'recorded_payer'=>$payer],$actor);
                     if(($r['idempotency_reused']??null)!==false||!self::uuid($r['uuid_payment']??null))
                         throw SifException::conflict('Shared bank receipt is already registered');
                     (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($owner,$r['uuid_payment']);
                     return $invoice+['uuid_payment'=>$r['uuid_payment']];
-                });
+                };
+            $result=$full?$issuer->issueManualSharedFullInTransaction($tx,$config,$payload,$scope,$p['shares'],$confirmation,$settle)
+                :$issuer->issueManualSharedFractionInTransaction($tx,$config,$payload,$scope,$p['full_draft'],$settle);
             if($bank){
                 $receiptAudit=['command_id'=>$id,'scope'=>$scope,'uuid_operation'=>$op,'amount'=>$collection['amount'],
                     'bank'=>$collection['bank'],'date'=>$collection['date'],'reference_sha256'=>hash('sha256',$collection['reference']),
-                    'payer'=>$payer,'allocations'=>[['uuid_factura'=>$result['uuid_factura'],'amount'=>$collection['amount']]]];
+                    'payer'=>$payer,'allocations'=>[...$prior,['uuid_factura'=>$result['uuid_factura'],'amount'=>$payload['totals']['total']]]];
                 (new ManualWorkspaceSharedCollection())->verifyReceipt($tx,$result['uuid_payment'],$receiptAudit,true);
                 $result['payment_idempotency_key']=ManualWorkspaceSharedCollection::PREFIX.$id;
                 $result['payment_audit_changeset']=['manual_shared_workspace'=>$receiptAudit];
@@ -270,16 +314,18 @@ final class ManualWorkspaceSharedFiscalCommand
             AND EXISTS (SELECT 1 FROM factura_registres x WHERE x.UUID_FACTURA=factura.UUID_FACTURA AND x.TIPUS_REGISTRE='ALTA')");
         $f->execute([$done['uuid_factura'],$intent['idempotency_key'],$actor['actor_id']]);$invoice=$f->fetch(PDO::FETCH_ASSOC);
         $bank=($intent['mode']??null)==='TRANSFER';
-        if(!is_array($invoice)||$invoice['TOTAL']!==$intent['scope']['net']||(int)$invoice['EMESA_ABANS_COBRAMENT']!==($bank?0:1))return $unknown;
+        if(!is_array($invoice)||$invoice['TOTAL']!==($intent['new_invoice_amount']??$intent['scope']['net'])||(int)$invoice['EMESA_ABANS_COBRAMENT']!==($bank?0:1))return $unknown;
         if($bank){
             if(!self::uuid($done['uuid_payment']??null))return $unknown;
-            $p=$db->prepare("SELECT p.UUID_PAYMENT FROM payment_transaction p JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT
-                WHERE p.UUID_PAYMENT=? AND p.IDPAG=? AND p.IMPORT=? AND p.METODE='TRANSFERENCIA' AND p.ESTAT='CONFIRMED' AND p.TIPUS_MOVIMENT='CHARGE'
-                AND a.UUID_FACTURA=? AND a.IMPORT_ASSIGNAT=p.IMPORT AND a.TIPUS_ASSIGNACIO='INVOICE_PAYMENT'");
-            $p->execute([$done['uuid_payment'],$intent['scope']['idpag'],$invoice['TOTAL'],$invoice['UUID_FACTURA']]);
-            if($p->fetchColumn()!==$done['uuid_payment'])return $unknown;
             $settlement=(new ManualWorkspaceSharedCollection())->status($db,$config,$actor,$id);
-            if(($settlement['status']??null)!=='COLLECTION_COMMITTED'||($settlement['uuid_payment']??null)!==$done['uuid_payment'])return $unknown;
+            if(($settlement['status']??null)!=='COLLECTION_COMMITTED'||($settlement['uuid_payment']??null)!==$done['uuid_payment']
+                ||($settlement['amount']??null)!==($intent['collection_amount']??$invoice['TOTAL']))return $unknown;
+            $actual=[];foreach($settlement['invoices'] as $row)$actual[$row['uuid_factura']]=$row['amount'];
+            $expected=array_column($intent['prior_allocations']??[],'amount','uuid_factura');
+            $expected[$invoice['UUID_FACTURA']]=$invoice['TOTAL'];ksort($expected);ksort($actual);
+            if($actual!==$expected)return $unknown;
+            $unknown['collection_amount']=$settlement['amount'];
+            $unknown['invoices']=$settlement['invoices'];
             $unknown['web_projection_status']=$settlement['web_projection_status'];
             $unknown['postcommit_recovery_available']=$settlement['postcommit_recovery_available'];
         }elseif(($done['uuid_payment']??null)!==null)return $unknown;

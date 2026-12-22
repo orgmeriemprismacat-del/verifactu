@@ -1232,7 +1232,16 @@
       link.target='_blank';link.rel='noopener noreferrer';target.append(link);
       appendLinkedDocument(target,data);
       appendLinkedInvoiceMail(target,'SHARED_FISCAL',data.command_id,data);
-      if(data.payment_registered)target.append(node('p','Projecció WEB: '+(data.web_projection_status||'Pendent de verificar')));
+      if(data.payment_registered){
+        if(data.collection_amount)target.append(node('p','Cobrament total: '+data.collection_amount+' €'));
+        for(const invoice of data.invoices||[]){
+          if(invoice.uuid_factura===data.uuid_factura||!validFiscalUuid(invoice.uuid_factura))continue;
+          const previous=node('a','Factura existent '+invoice.num_visible+' · '+invoice.amount+' €');
+          previous.href='/alumnes/factura/#/uuid/'+encodeURIComponent(invoice.uuid_factura);
+          previous.target='_blank';previous.rel='noopener noreferrer';target.append(previous);
+        }
+        target.append(node('p','Projecció WEB: '+(data.web_projection_status||'Pendent de verificar')));
+      }
       if(data.postcommit_recovery_available===true&&validLinkedCommand(data.command_id)){
         const recover=node('button','Recuperar projecció del cobrament','manual-button');recover.type='button';
         recover.addEventListener('click',async()=>{recover.disabled=true;try{
@@ -1588,8 +1597,8 @@
         if(p.owner==='UC023'&&p.action==='ISSUE_INVOICE_FOR_UNBILLED_RECEIPT'&&scope.kind==='CURS'&&m==='TRANSFER'
           ||p.owner==='UC004'&&p.action==='PREINVOICE_CANDIDATE'&&scope.kind==='CURS'&&scope.paid==='0.00'&&m==='NONE')
           appendUc023Fiscal(result,scope,collection,current);
-        if(shared&&scope.paid==='0.00'&&p.new_invoice_amount===scope.net&&
-          (m==='NONE'&&p.action==='PREINVOICE_CANDIDATE'||m==='TRANSFER'&&p.action==='ISSUE_INVOICE_FOR_UNBILLED_RECEIPT'&&p.collection_amount===scope.net))
+        if(shared&&p.new_invoice_amount!==null&&
+          (m==='NONE'&&p.action==='PREINVOICE_CANDIDATE'||m==='TRANSFER'&&['ISSUE_INVOICE_FOR_UNBILLED_RECEIPT','ALLOCATE_AND_ISSUE_UNBILLED_REMAINDER'].includes(p.action)))
           appendUc023Fiscal(result,scope,collection,current,m==='TRANSFER'&&payer.value.trim()?payer.value.trim():null);
         if(shared&&m==='TRANSFER'){
           payerBox.hidden=false;

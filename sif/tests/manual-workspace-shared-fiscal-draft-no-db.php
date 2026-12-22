@@ -42,3 +42,25 @@ $bad=$frozen;$bad['lines'][0]['discount_amount']='24.00';reject(fn()=>Cmd::bindF
 $bad=$frozen;$bad['lines'][0]['recipient_key']='NIF:OTHER';reject(fn()=>Cmd::bindFullCoverage($payload,$scope,$draft['shares'],$bad));
 assertThat(!Cmd::enabled(['env'=>'development']),'terminal release off');
 echo "PASS shared manual full graph and fail closed policy\n";
+
+$transfer=['mode'=>'TRANSFER','owner'=>'SHARED_RECEIPT','action'=>'ISSUE_INVOICE_FOR_UNBILLED_RECEIPT',
+    'receipt'=>null,'invoice_allocations'=>[],'collection_amount'=>'50.00','new_invoice_amount'=>'50.00'];
+assertThat(Draft::scope(array_replace($obs,['plan'=>$transfer]))===$scope,'first partial shared scope');
+$first=Draft::fraction($scope,$draft,'50.00',null);
+assertThat(array_column($first['lines'],'total')===['66.66','-16.66'],'first fraction cumulative rounding');
+assertThat($first['shares']===[['enrollment_id'=>11,'net'=>'50.00','discount'=>'16.66']],'ordered net');
+$firstPayload=['uuid_operation'=>$op,'billing'=>['nif'=>'12345678Z'],'lines'=>$first['lines'],'totals'=>$first['totals']];
+$linked=Cmd::bindFraction($firstPayload,$scope,$draft,$frozen);
+assertThat(array_column($linked['shared_net_line_links'],'net_amount')===['50.00'],'first partial immutable links');
+$after=$frozen;$after['fiscal']['paid_before']='50.00';$after['lines'][0]['covered_before']='50.00';
+$after['lines'][0]['discount_materialized_before']='16.66';$laterScope=array_replace($scope,['paid'=>'50.00']);
+$second=Draft::fraction($laterScope,$draft,'100.00',$after);
+assertThat(array_column($second['lines'],'total')===['33.34','100.00','-33.34'],'remaining discount cent and net close');
+assertThat(array_column($second['shares'],'net')===['25.00','75.00'],'second fraction ordered across members');
+$bad=$after;$bad['lines'][0]['discount_materialized_before']='16.67';reject(fn()=>Draft::fraction($laterScope,$draft,'100.00',$bad));
+reject(fn()=>Draft::fraction($laterScope,$draft,'100.01',$after));
+$mixed=array_replace($transfer,['action'=>'ALLOCATE_AND_ISSUE_UNBILLED_REMAINDER','collection_amount'=>'100.00',
+    'new_invoice_amount'=>'75.00','invoice_allocations'=>[['uuid_factura'=>$op,'amount'=>'25.00']]]);
+assertThat(Draft::scope(array_replace($obs,['scope'=>$laterScope,'plan'=>$mixed]))===$laterScope,'mixed prior assignment and invoice');
+reject(fn()=>Draft::scope(array_replace($obs,['scope'=>$laterScope,'plan'=>array_replace($mixed,['collection_amount'=>'99.99'])])));
+echo "PASS shared manual fractions and mixed receipt\n";

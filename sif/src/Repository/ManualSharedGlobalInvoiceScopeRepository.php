@@ -27,6 +27,19 @@ final class ManualSharedGlobalInvoiceScopeRepository
         if (preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $uuidOperation) !== 1) {
             throw SifException::validation('Invalid commercial operation for global manual receipt scope');
         }
+        $commercial = $db->prepare('SELECT SNAPSHOT_JSON FROM commercial_operation_line
+            WHERE UUID_OPERATION=? ORDER BY ORDRE LIMIT 501');
+        $commercial->execute([$uuidOperation]);
+        $members = [];
+        foreach ($commercial->fetchAll(\PDO::FETCH_COLUMN) as $raw) {
+            $snapshot = json_decode((string)$raw,true,32,JSON_THROW_ON_ERROR);
+            $id = (string)($snapshot['source_id']??'');
+            if (($snapshot['source_type']??null)!=='INSCRIPCIO'||!preg_match('/^[1-9][0-9]{0,9}$/D',$id)
+                ||isset($members[(int)$id])) throw SifException::conflict('Invalid frozen shared member');
+            $members[(int)$id]=true;
+        }
+        if (count($members)<2||count($members)>500) throw SifException::conflict('Invalid complete shared scope');
+        $memberIds=array_keys($members);sort($memberIds,SORT_NUMERIC);
         $query = $db->prepare(
             "SELECT fl.UUID_FACTURA, fl.ID AS LINE_ID,
                     fl.SOURCE_TYPE, fl.SOURCE_ID
@@ -53,7 +66,7 @@ final class ManualSharedGlobalInvoiceScopeRepository
                 || (string) ($row['SOURCE_TYPE'] ?? '') !== 'INSCRIPCIO'
                 || preg_match('/^[1-9][0-9]*$/D', $sourceId) !== 1
                 || $lineId <= 0 || (int) $sourceId <= 0
-                || isset($lineSet[$lineId])) {
+                || !isset($members[(int)$sourceId]) || isset($lineSet[$lineId])) {
                 throw SifException::conflict('Global manual receipt has invalid or duplicate fiscal line scope');
             }
             $invoiceSet[$uuid] = true;
@@ -72,6 +85,7 @@ final class ManualSharedGlobalInvoiceScopeRepository
         return [
             'invoices' => $invoices,
             'enrollment_ids' => $enrollmentIds,
+            'commercial_enrollment_ids' => $memberIds,
             'line_keys' => $lineKeys,
         ];
     }
