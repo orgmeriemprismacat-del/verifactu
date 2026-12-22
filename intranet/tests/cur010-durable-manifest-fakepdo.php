@@ -19,6 +19,9 @@ final class RootStatement extends PDOStatement {
         if($s==='SELECT DATABASE()')$this->column='sif_dev';
         elseif(str_contains($s,'IS_USED_LOCK'))$this->column=in_array($p[0],$d->locks,true)?1:0;
         elseif(str_contains($s,'GET_LOCK')) {if($d->busy===$p[0]){$this->column=0;}else{$d->locks[]=$p[0];$this->column=1;}}
+        elseif(str_contains($s,'FROM factura WHERE')){$this->rows=isset($d->invoices[$p[0]])?[['UUID_FACTURA'=>$p[0]]]:[];}
+        elseif(str_contains($s,'FROM factura_linia WHERE')){$this->rows=$d->invoices[$p[0]]['factura_linia']??[];}
+        elseif(str_contains($s,'FROM fact_rels WHERE')){$this->rows=$d->invoices[$p[0]]['fact_rels']??[];}
         elseif(str_contains($s,'FROM enrollment_cancellation_case')){$this->rows=[];}
         elseif(str_contains($s,'RELEASE_LOCK')) {check(array_pop($d->locks)===$p[0],'release in reverse order');$this->column=1;}
         elseif(str_starts_with($s,'INSERT')) {
@@ -37,7 +40,7 @@ final class RootStatement extends PDOStatement {
     public function fetchColumn(int $column=0):mixed{return $this->column;}
 }
 final class RootDb extends PDO {
-    public bool $tx=false;public ?string $busy=null;public array $locks=[];public array $events=[];public ?array $row=null;public ?array $pending=null;
+    public array $invoices=[];public bool $tx=false;public ?string $busy=null;public array $locks=[];public array $events=[];public ?array $row=null;public ?array $pending=null;
     public function __construct(){}
     public function getAttribute(int $a):mixed{return PDO::ERRMODE_EXCEPTION;}
     public function prepare(string $q,array $options=[]):PDOStatement|false{return new RootStatement($this,$q);}
@@ -263,3 +266,39 @@ $sif->row=null;$sif->busy=Root::editionLock('2026:12:ABC');
 check(denied($debt,503)&&$sif->locks===[],'issued debt postponed on edition contention');
 $sif->busy=null;$web->reads=0;$web->changed=true;
 check(denied($debt,409)&&$sif->locks===[],'issued debt must retain its exact enrollment edition');
+
+$web->changed=false;$web->reads=0;
+$invoice='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+$other='ffffffff-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+$sif->invoices=[$invoice=>['factura_linia'=>[
+    ['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'1'],['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'2']],
+    'fact_rels'=>[['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'1']]],
+    $other=>['factura_linia'=>[['SOURCE_TYPE'=>'PRODUCT','SOURCE_ID'=>'X']],'fact_rels'=>[]]];
+$charge=fn()=>Ingress::withInvoiceDebt($sif,[$invoice],fn()=>$web,function($verify)use($sif){
+    check($sif->locks===[Root::editionLock('2026:11:ZZZ'),Root::editionLock('2026:12:ABC')],'manual receipt locks all fiscal members');
+    $sif->beginTransaction();try{$verify($sif);return ['ok'=>true];}finally{$sif->rollBack();}
+});
+check($charge()===['ok'=>true]&&$sif->locks===[],'invoice receipt preserves historical debt and full multi-edition coverage');
+$sif->busy=Root::editionLock('2026:11:ZZZ');
+check(denied($charge,503)&&$sif->locks===[],'shared manual receipt blocked on any member');
+$sif->busy=null;$sif->row=$db->row;
+check(denied($charge,409)&&$sif->locks===[],'manual receipt blocked by durable cancellation root');
+$sif->row=null;
+check(Ingress::withInvoiceDebt($sif,[$other],fn()=>throw new LogicException('no WEB read'),function($verify)use($sif){
+    $sif->beginTransaction();try{$verify($sif);return 42;}finally{$sif->rollBack();}
+})===42,'noncourse invoice retains native authority without WEB credentials');
+$old=$sif->invoices[$invoice];
+check(denied(fn()=>Ingress::withInvoiceDebt($sif,[$invoice],fn()=>$web,function($verify)use($sif,$invoice){
+    $sif->invoices[$invoice]['factura_linia'][1]['SOURCE_ID']='3';
+    $sif->beginTransaction();try{$verify($sif);}finally{$sif->rollBack();}
+}),409)&&$sif->locks===[],'drift in fiscal lines is rejected inside native transaction');
+$sif->invoices[$invoice]=$old;
+$sif->invoices[$invoice]['factura_linia']=[['SOURCE_TYPE'=>'CURS','SOURCE_ID'=>'ABC']];
+$sif->invoices[$invoice]['fact_rels']=[];
+check(denied($charge,409)&&$sif->locks===[],'course alias alone cannot authorize an unknown edition');
+$sif->invoices[$invoice]=$old;
+$web->rows[1]['IDPAG']=18;
+check(denied(fn()=>Ingress::withInvoiceDebt($sif,[$invoice],fn()=>$web,function($verify)use($sif,$web){
+    $web->rows[1]['IDPAG']=99;
+    $sif->beginTransaction();try{$verify($sif);}finally{$sif->rollBack();}
+}),409)&&$sif->locks===[],'changed enrollment payment identity is rejected before money commit');

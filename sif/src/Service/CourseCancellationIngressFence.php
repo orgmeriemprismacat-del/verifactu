@@ -180,6 +180,92 @@ final class CourseCancellationIngressFence
         }
     }
 
+    /** Select only fiscal identities, never a browser enrollment/edition.
+     * The full existing invoice coverage (including zero-value lines) is
+     * needed for a shared ordinary receipt and its invoice-wide projection. */
+    private static function invoiceDebtCoverage(PDO $sif,array $invoices):array
+    {
+        $scope=[];$ids=[];
+        foreach ($invoices as $invoice) {
+            $suffix=$sif->inTransaction()?' FOR UPDATE':'';
+            $rows=self::query($sif,'SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA=?'.$suffix,[$invoice])->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows)!==1 || strtolower((string)$rows[0]['UUID_FACTURA'])!==strtolower($invoice))
+                throw SifException::conflict('CUR010 invoice scope unavailable');
+            $course=false;$direct=false;
+            foreach (['factura_linia','fact_rels'] as $table) {
+                $rows=self::query($sif,'SELECT SOURCE_TYPE,SOURCE_ID FROM '.$table.' WHERE UUID_FACTURA=? ORDER BY ID LIMIT 201'.$suffix,[$invoice])->fetchAll(PDO::FETCH_ASSOC);
+                if (count($rows)>200) throw SifException::conflict('CUR010 invoice scope exceeds limit');
+                $scope[$invoice][$table]=$rows;
+                foreach ($rows as $row) {
+                    $type=strtoupper(trim((string)($row['SOURCE_TYPE']??'')));
+                    if (in_array($type,['INSCRIPCIO','CURS','COURSE'],true)) $course=true;
+                    if ($type!=='INSCRIPCIO') continue;
+                    $raw=(string)($row['SOURCE_ID']??'');$id=(int)$raw;
+                    if ($id<1 || (string)$id!==$raw) throw SifException::conflict('CUR010 invoice enrollment identity invalid');
+                    $direct=true;$ids[$id]=$id;
+                }
+            }
+            if ($course&&!$direct) throw SifException::conflict('CUR010 course invoice has no direct enrollment binding');
+        }
+        if (count($ids)>200) throw SifException::conflict('CUR010 invoice enrollment coverage exceeds limit');
+        ksort($ids,SORT_NUMERIC);
+        return ['fiscal'=>$scope,'ids'=>array_values($ids)];
+    }
+
+    /** Existing receipt with explicit SIF enrollment coverage. Noncourse
+     * invoices retain native authority without a WEB dependency. The writer
+     * must call the supplied verification in its own transaction before
+     * COMMIT. It locks the original fiscal rows and rechecks the WEB scope.
+     * No inference of payer, price, allocation or eligibility from the lock. */
+    public static function withInvoiceDebt(PDO $sif,array $invoices,callable $connectWeb,callable $run):mixed
+    {
+        if (getenv('SIF_ENV')!=='development') return $run(static fn()=>null);
+        self::authority($sif,'sif_dev');
+        if ($sif->inTransaction() || $invoices===[] || count($invoices)>200)
+            throw SifException::conflict('CUR010 invoice scope invalid');
+        $keys=[];
+        foreach($invoices as $invoice) {
+            if (!is_string($invoice)||trim($invoice)===''||strlen($invoice)>128)
+                throw SifException::validation('CUR010 invoice selector invalid');
+            $keys[]=strtolower(trim($invoice));
+        }
+        $keys=array_values(array_unique($keys));sort($keys,SORT_STRING);
+        $fiscal=self::invoiceDebtCoverage($sif,$keys);
+        $web=null;$members=[];
+        $readMembers=static function()use(&$web,$fiscal):array {
+            $out=[];
+            foreach($fiscal['ids'] as $id) {
+                $rows=self::query($web,'SELECT ID, IDPAG, `ANY`, MES, CURS FROM inscripcions WHERE ID=?',[$id])->fetchAll(PDO::FETCH_ASSOC);
+                if(count($rows)!==1 || (string)$rows[0]['ID']!==(string)$id || (int)$rows[0]['IDPAG']<1)
+                    throw SifException::conflict('CUR010 invoice enrollment identity unavailable');
+                $r=$rows[0];$out[$id]=['idpag'=>(string)$r['IDPAG'],
+                    'edition'=>(string)$r['ANY'].':'.(string)$r['MES'].':'.(string)$r['CURS']];
+            }
+            return $out;
+        };
+        if ($fiscal['ids']!==[]) {
+            $web=$connectWeb();
+            if (!$web instanceof PDO || $web===$sif || $web->inTransaction())
+                throw SifException::unavailable('CUR010 invoice WEB authority unavailable');
+            self::authority($web,'web_dev');$members=$readMembers();
+        }
+        $verify=static function(PDO $tx)use($sif,$keys,$fiscal,$members,$readMembers):void {
+            if ($tx!==$sif||!$tx->inTransaction()) throw SifException::conflict('CUR010 invoice verification requires original transaction');
+            if (self::invoiceDebtCoverage($tx,$keys)!==$fiscal || $readMembers()!==$members)
+                throw SifException::conflict('CUR010 original invoice coverage changed');
+            foreach(array_unique(array_column($members,'edition')) as $edition) {
+                if ((string)self::query($tx,'SELECT COALESCE(IS_USED_LOCK(?) = CONNECTION_ID(),0)',[Roots::editionLock($edition)])->fetchColumn()!=='1')
+                    throw SifException::unavailable('CUR010 invoice edition lock lost');
+            }
+        };
+        if($members===[]) return $run($verify);
+        return self::withEditions($sif,array_column($members,'edition'),
+            static function()use($readMembers,$members,$run,$verify) {
+                if($readMembers()!==$members) throw SifException::conflict('CUR010 original invoice enrollment changed');
+                return $run($verify);
+            });
+    }
+
     /** SIF already resolved an invoice-to-enrollment binding. Unlike a
      * checkout, a legitimate existing debt may survive academic withdrawal.
      * Exclude an ongoing CUR010 root, but do not decide fiscal eligibility or
