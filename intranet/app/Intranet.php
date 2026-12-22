@@ -26147,8 +26147,7 @@ class Intranet
 	   $connMdl->connectarBD();
 	   $connMdl2 = new ConnexioMoodle();
 	   $connMdl2->connectarBD();
-	   $connMdl3 = new ConnexioMoodle();
-	   $connMdl3->connectarBD();
+
 
 	   //Busco si existeix el idCurs en el moodle nou.
 	   if ( $stmt=$connMdl->prepare( $this->consultesBD_Moodle["cnsForum"] ) ) {
@@ -26170,14 +26169,8 @@ class Intranet
 	               $hasBeen = 1;
 	            }
 	            else {
-	               // eliminar missatge comunicat
-	               if ( $stmt3=$connMdl3->prepare( $this->consultesBD_Moodle["deleteMdlForum"] ) ) {
-	                  $stmt3->bind_param("d", $idDiscus);
-	                  $stmt3->execute();
-	               }
-	               else {
-	                  throw new Exception('', 4535);
-	               }
+	               // Consulta de lectura: no eliminem discussions sense missatge.
+	               $hasBeen = 0;
 	            }
 	         }
 	      }
@@ -26189,7 +26182,6 @@ class Intranet
 	      throw new Exception('', 4537);
 	   }
 
-	   $connMdl3->desconectarBD();
 	   $connMdl2->desconectarBD();
 	   $connMdl->desconectarBD();
 
@@ -26227,35 +26219,7 @@ class Intranet
 			else {
 				$idCourseMdl = null;
 			}
-	      /*else {
-	         require_once dirname(__DIR__) . '/app/ConnexioMoodleAntic.php';
-
-	         $connMdl2 = new ConnexioMoodleAntic();
-	         $connMdl2->connectarBD();
-
-	         //Busco si existeix el idCurs en el moodle antic.
-	         if ( $stmt2=$connMdl2->prepare( $this->consultesBD_MoodleAntic["buscarCursVisble"] ) ) {
-	            $stmt2->bind_param("s", $shortname);
-	            $stmt2->execute();
-	            $stmt2->store_result();
-	            if ( $stmt2->num_rows() > 0 ) { //num_Rows
-	               $existCursMoodle = 1;
-	               $stmt2->bind_result($idCursMoodle, $visible);
-	               $stmt2->fetch();
-
-	               //Busco el camp visible i el id del curs del moodle antic del curs $idCurs
-	               $visibleCourseMdl = $visible == 1;
-
-	               $idCourseMdl = 'linkAulaCurs-antic-'.$idCursMoodle;
-	            }
-					else {
-						$idCourseMdl = null;
-					}
-	         }
-	         else {
-	            throw new Exception('', 4541);
-	         }
-	      }*/
+	      // El campus antic ja no està disponible.
 	   }
 	   else {
 	      throw new Exception('', 4538);
@@ -26750,7 +26714,7 @@ class Intranet
 
 		$msg = $templates->getTemplate_Comunicat_OberturaAules( $cas1, $cas2 );
 
-		require_once dirname(__DIR__) . '/Text.php';
+		require_once __DIR__ . '/Text.php';
 		$objCodiCursMin = new Text($curs);
 		$codiCursMin = $objCodiCursMin->setMin();
 
@@ -26773,7 +26737,7 @@ class Intranet
 			throw new Exception('',4579);
 		}
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$dataSessio1 = $horaSessio1 = '';
 		if ( $cas1 == 1 ) {
 			$numSessio = 1;
@@ -27451,7 +27415,7 @@ class Intranet
 		if ( $curs == 'SDA' || $curs == 'SUI' ) $cas1 = 1;
       $msg = $templates->getTemplate_Comunicat_aPuntComencar($cas1);
 
-		require_once dirname(__DIR__) . '/Text.php';
+		require_once __DIR__ . '/Text.php';
 		$objCodiCursMin = new Text($curs);
 		$objCodiCursMin->setMin();
 		$codiCursMin = $objCodiCursMin->get();
@@ -27483,7 +27447,7 @@ class Intranet
 			throw new Exception('',4578);
 		}
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$dataSessio1 = $horaSessio1 = '';
 		if ( $cas1 == 1 ) {
 			$numSessio = 1;
@@ -27545,7 +27509,7 @@ class Intranet
 		}
 		$conWeb->desconectarBD();
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataI = new Date($datai);
 		$dataI = $objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>";
 		$objDiaSet = new Text($objDataI->getDiaSetmana());
@@ -28782,7 +28746,7 @@ class Intranet
 			throw new Exception('',4612);
 		}
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataTancament = new Date($dataf);
 		$objDataTancament->addMonths(3);
 		$dataTancament = $objDataTancament->getDataLlarga();
@@ -29426,7 +29390,7 @@ class Intranet
 
 		$msg = $templates->getTemplate_Comunicat_Certificat();
 
-		require_once dirname(__DIR__) . '/Text.php';
+		require_once __DIR__ . '/Text.php';
 		$objCodiCursMin = new Text($curs);
 		$objCodiCursMin->setMin();
 		$codiCursMin = $objCodiCursMin->get();
@@ -29450,7 +29414,7 @@ class Intranet
 			throw new Exception('',4611);
 		}
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		$objDataI = new Date($datai);
 		$dataI = $objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>";
@@ -30101,7 +30065,7 @@ class Intranet
 		if ( $curs == 'SDA' || $curs == 'SUI' || $curs == 'GED' ) $cas1 = 1;
 		$msg = $templates->getTemplate_Comunicat_Tancament($cas1);
 
-		require_once dirname(__DIR__) . '/Text.php';
+		require_once __DIR__ . '/Text.php';
 		$objCodiCursMin = new Text($curs);
 		$objCodiCursMin->setMin();
 		$codiCursMin = $objCodiCursMin->get();
@@ -30125,7 +30089,7 @@ class Intranet
 			throw new Exception('',4620);
 		}
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		$objDataI = new Date($datai);
 		$dataI = "<strong>".$objDataI->getDataLlarga()."</strong>";
