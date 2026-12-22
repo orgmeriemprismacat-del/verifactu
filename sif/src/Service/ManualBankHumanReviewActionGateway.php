@@ -23,6 +23,17 @@ final class ManualBankHumanReviewActionGateway
 {
     public function record(PDO $db, array $authenticatedActor, array $request): array
     {
+        return $this->recordInternal($db,$authenticatedActor,$request,false);
+    }
+
+    public function recordLaterInTransaction(PDO $db,array $authenticatedActor,array $request,ManualWorkspaceLaterInstallmentGuard $guard):array
+    {
+        $guard->assertStaged($db,$request['uuid_operation']??null);
+        return $this->recordInternal($db,$authenticatedActor,$request,true);
+    }
+
+    private function recordInternal(PDO $db,array $authenticatedActor,array $request,bool $owned):array
+    {
         $actorId = $authenticatedActor['actor_id'] ?? null;
         $roles = $authenticatedActor['roles'] ?? null;
         $allowed = array_values(array_filter(array_map(
@@ -69,7 +80,7 @@ final class ManualBankHumanReviewActionGateway
             throw SifException::validation('UC023 source operation or receipt identity is invalid');
         }
 
-        return (new TransactionRunner($db))->run(function (PDO $tx) use (
+        $work=function (PDO $tx) use (
             $request, $actorId, $actorRole, $account, $op, $insc, $idpag, $cmd
         ): array {
             $operation = (new CommercialOperationRepository())->findByUuid($tx, $op, true);
@@ -136,7 +147,8 @@ final class ManualBankHumanReviewActionGateway
             $review = (new ManualHumanBankReceiptReviewPolicy())->prepare($form, $scope);
             $result = (new ManualBankHumanReviewRepository())->insertOrReuse($tx, $review);
             return $result + ['review_source' => 'OPERATOR_BANK_VIEWED', 'may_issue_invoice' => false];
-        });
+        };
+        return $owned?$work($db):(new TransactionRunner($db))->run($work);
     }
 
     private function positive(mixed $v): ?int
@@ -157,3 +169,4 @@ final class ManualBankHumanReviewActionGateway
         ) === 1;
     }
 }
+

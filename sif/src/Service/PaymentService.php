@@ -148,7 +148,7 @@ final class PaymentService
                     'Idempotency key conflicts with external receipt owner'
                 );
             }
-            $this->assertSameEconomicReceipt($db, $payload, $existing);
+            $this->assertSameEconomicReceipt($db, $payload, $existing, true);
             $result = $this->finalizeResult(
                 $db,
                 $payload,
@@ -272,7 +272,7 @@ final class PaymentService
         $this->idempotency->assertMatches($payload, $hash);
     }
 
-    private function assertSameEconomicReceipt(\PDO $db, array $payload, array $existing): void
+    private function assertSameEconomicReceipt(\PDO $db, array $payload, array $existing,bool $originalKeyVerified=false): void
     {
         if ((string) ($existing['ESTAT'] ?? '') !== 'CONFIRMED') {
             throw \Prisma\Sif\Exception\SifException::conflict('External receipt payment is not confirmed');
@@ -337,7 +337,8 @@ final class PaymentService
                 ?: ($a['allocation_type'] <=> $b['allocation_type'])
         );
 
-        if ($expected !== $actual) {
+        if ($expected !== $actual
+            && !($originalKeyVerified && ManualWorkspaceHistoricalReceiptCommand::permitsOriginalReplay($db,$existing,$expected,$actual))) {
             throw \Prisma\Sif\Exception\SifException::conflict(
                 'External receipt already exists with different invoice allocation semantics'
             );

@@ -239,6 +239,38 @@ final class PaymentRepository
         ];
     }
 
+    /** Append ONLY missing fiscal allocation rows for the original CHARGE.
+     * The workspace has already locked and independently verified fund lots,
+     * fiscal family and WEB projection. Never rewrite its immutable hash. */
+    public function appendHistoricalFiscalAllocations(\PDO $db,array $config,string $uuid,string $hash,array $plan):void
+    {
+        if(!\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::enabled($config)||!$db->inTransaction())
+            throw SifException::unavailable('Historical fiscal allocation terminal disabled');
+        $q=$db->prepare("SELECT UUID_PAYMENT,PAYLOAD_HASH,IMPORT,IDPAG,TIPUS_MOVIMENT,ESTAT FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE");
+        $q->execute([$uuid]);$p=$q->fetch(\PDO::FETCH_ASSOC);
+        if(!is_array($p)||$p['PAYLOAD_HASH']!==$hash||$p['TIPUS_MOVIMENT']!=='CHARGE'||$p['ESTAT']!=='CONFIRMED')
+            throw SifException::conflict('Original historical CHARGE changed');
+        $q=$db->prepare("SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA FOR UPDATE");
+        $q->execute([$uuid]);$current=$q->fetchAll(\PDO::FETCH_ASSOC);
+        $q=$db->prepare("SELECT UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_DESTI,ID_INSC_ORIGEN,IMPORT,CURRENCY,MOVEMENT_TYPE,UUID_CREDIT,REVERSES_UUID_MOVEMENT
+            FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT FOR UPDATE");
+        $q->execute([$uuid]);$lots=$q->fetchAll(\PDO::FETCH_ASSOC);
+        $expected=\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::plan($p['IMPORT'],$current,$lots);
+        if($expected!==$plan||$expected['append']===[])throw SifException::conflict('Original historical allocation plan changed');
+        $toAllocation=static fn(array $a):array=>['uuid_factura'=>$a['uuid_factura'],'amount'=>intdiv($a['amount_cents'],100).'.'.str_pad((string)($a['amount_cents']%100),2,'0',STR_PAD_LEFT),
+            'allocation_type'=>$a['allocation_type']];
+        $new=['movement_type'=>'CHARGE','idpag'=>(int)$p['IDPAG'],'allocations'=>array_map($toAllocation,$plan['append'])];
+        \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$new);
+        (new \Prisma\Sif\Service\PaymentSingleRecipientGuard())->assertLocked($db,array_replace($new,['allocations'=>array_map($toAllocation,$plan['after'])]));
+        $this->assertAllocationsWithinOutstanding($db,$new);
+        foreach($new['allocations'] as $a){
+            $this->createAllocation($db,$uuid,$a);
+            $this->refreshInvoicePaymentStatus($db,$a['uuid_factura']);
+        }
+        if(\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::allocations($this->findAllocations($db,$uuid))!==$plan['after'])
+            throw SifException::conflict('Historical allocation did not persist exactly');
+    }
+
     private function createAllocation(\PDO $db, string $uuidPayment, array $allocation): void
     {
         $db->prepare(

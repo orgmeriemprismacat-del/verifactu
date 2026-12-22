@@ -80,15 +80,28 @@ final class ManualHumanBankReceiptReviewPolicy
         return [
             'review_key' => 'HUMAN_BANK_REVIEW|' . $identity,
             'facts' => $base,
-            'facts_sha256' => hash('sha256', json_encode(
-                $base, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
-            )),
+            'facts_sha256' => self::digestFacts($base),
             'reviewed_at' => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
                 ->format('Y-m-d H:i:s.u'),
             'creates_payment' => false,
             'creates_invoice' => false,
             'bank_provider_signed' => false,
         ];
+    }
+
+    /** MySQL JSON storage is not order preserving. Rebuild the ORIGINAL
+     * v1 ordered schema before hashing, retaining historical digests and
+     * rejecting added/missing fields rather than silently dropping them. */
+    public static function digestFacts(array $facts): string
+    {
+        $keys=['version','source','bank','bank_account_code','reference','amount','movement_date',
+            'uuid_operation','inscription_id','idpag','command_id','actor_id','actor_role','document_sha256'];
+        if(count($facts)!==count($keys)||array_diff($keys,array_keys($facts))!==[]
+            ||($facts['version']??null)!=='UC023-HUMAN-BANK-REVIEW-v1')
+            throw SifException::conflict('UC023 bank review facts schema mismatch');
+        $ordered=[];
+        foreach($keys as $key)$ordered[$key]=$facts[$key];
+        return hash('sha256',json_encode($ordered,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE));
     }
 
     private static function safe(mixed $value, int $max): bool
@@ -122,3 +135,4 @@ final class ManualHumanBankReceiptReviewPolicy
         return $date instanceof \DateTimeImmutable && $date->format('Y-m-d') === $value;
     }
 }
+

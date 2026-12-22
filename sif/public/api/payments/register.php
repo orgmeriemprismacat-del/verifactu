@@ -25,8 +25,10 @@ use Prisma\Sif\Service\OrderedEnrollmentPaymentPlan;
 use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
 use Prisma\Sif\Service\Uc002OrdinaryManualReceiptPostcommitRuntime;
 use Prisma\Sif\Service\Uc002ManualInvoiceScopeGuard;
+use Prisma\Sif\Service\ManualIndependentPendingPaymentScope;
 use Prisma\Sif\Service\Uc002OrdinaryPilotPolicy;
 use Prisma\Sif\Service\Uc023GenericInstallmentReplayGate;
+use Prisma\Sif\Service\ManualLinkedCollectionCommand;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -76,10 +78,11 @@ try {
     )));
     $grantedRoles = array_values(array_intersect($allowedRoles, $roles));
     if ($grantedRoles !== []) { $actor['effective_role'] = $grantedRoles[0]; }
+    $linkedCommand = is_array($payload) && array_key_exists('manual_linked_scope',$payload);
     $auditMetadataError = null;
     try {
         $auditContext = (new PaymentAuditContextFactory())->build(
-            $config, $actor, is_array($payload) ? $payload : [], 'CREATE', null, 'UC002_PAYMENT_REGISTRATION'
+            $config, $actor, is_array($payload) ? $payload : [], 'CREATE', null, $linkedCommand ? ManualLinkedCollectionCommand::REASON : 'UC002_PAYMENT_REGISTRATION'
         );
     } catch (SifException $exception) {
         $auditMetadataError = $exception;
@@ -88,10 +91,28 @@ try {
         );
     }
     $uc002Pilot = false;
-    $result = (new PaymentActionGateway(
+    $manualIndependentSettlement = false;
+    $gateway = new PaymentActionGateway(
         $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
-    ))->run($auditContext, static function (\PDO $txDb) use (
-        $db, $config, $actor, $payload, $roles, $allowedRoles, $auditMetadataError, &$uc002Pilot
+    );
+    $attempt = $gateway->begin($auditContext);
+    $linkedWeb = null;
+    if ($linkedCommand) {
+        try {
+            // Recover only by the durable UC086 command after dispatch.
+            // Revalidate the signed workspace candidate before the write tx.
+            if ($auditMetadataError !== null) throw $auditMetadataError;
+            ManualLinkedCollectionCommand::authorize($db,$config,$actor,true);
+            $linkedWeb = ConnectionFactory::makeLegacy($config);
+            (new ManualLinkedCollectionCommand())->revalidate($db,$linkedWeb,$config,$actor,$payload);
+        } catch (\Throwable $error) {
+            $attempt->fail($error);
+            throw $error;
+        }
+    }
+    $result = $gateway->runStarted($attempt, static function (\PDO $txDb) use (
+        $db, $config, $actor, $payload, $roles, $allowedRoles, $auditMetadataError,
+        &$uc002Pilot, &$manualIndependentSettlement, $linkedCommand, $linkedWeb
     ): array {
         if (!is_array($payload)) {
             throw SifException::validation('Invalid JSON');
@@ -176,9 +197,18 @@ try {
 
         // The authenticated endpoint must re-check fiscal ownership from
         // locked SIF rows; flow_variant/browser data alone is not authority.
+        if ($linkedCommand) {
+            if (!$uc002Pilot || !$linkedWeb instanceof \PDO
+                || !ManualLinkedCollectionCommand::enabled($config)) {
+                throw SifException::unavailable('Manual linked UC002 cutover is disabled');
+            }
+            // FLOW and pending-projection checks precede any invoice lock.
+            (new ManualLinkedCollectionCommand())->assertLocked($txDb,$linkedWeb,$payload);
+        }
         if ($uc002Pilot) {
             // Fiscal source and order are rechecked under the SIF writer lock.
-            (new Uc002ManualInvoiceScopeGuard())->assertOrdinary($txDb, $payload);
+            $scope = (new Uc002ManualInvoiceScopeGuard())->assertOrdinary($txDb, $payload);
+            $manualIndependentSettlement = $scope === 'MANUAL_INDEPENDENT';
             if (array_key_exists('derive_enrollment_order', $payload) && !is_bool($payload['derive_enrollment_order'])) {
                 throw SifException::validation('Invalid ordered enrollment attribution selector');
             }
@@ -189,6 +219,26 @@ try {
                     new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
                 ))->derive($txDb, $payload);
             }
+            if ($linkedCommand) {
+                $plan=$payload['enrollment_allocations']??[];
+                if ($manualIndependentSettlement || count($plan)!==1
+                    || ($plan[0]['inscription_id']??null)!==$payload['manual_linked_scope']['id_insc']
+                    || ($plan[0]['uuid_factura']??null)!==$payload['allocations'][0]['uuid_factura']
+                    || ($plan[0]['amount']??null)!==$payload['amount']) {
+                    throw SifException::conflict('Manual linked attribution changed under lock');
+                }
+            }
+        }
+        // Mandatory cross-route SIF fence: even an authenticated internal
+        // consumer outside the UC002 pilot cannot register CHARGE against
+        // a manual independent F1 by spoofing another flow_variant/key.
+        (new ManualIndependentPendingPaymentScope())->assertNoBypass(
+            $txDb,$payload,$uc002Pilot,$manualIndependentSettlement
+        );
+        if (!$manualIndependentSettlement) {
+            // Keep existing ordinary/legacy payload hashes unchanged when
+            // a UI checkbox is present but this is NOT an independent F1.
+            unset($payload['bank_reviewed']);
         }
         $funds->assertAttributionContract($payload, $txDb);
         $hasInstallment = false;
@@ -211,18 +261,48 @@ try {
             (new Uc023GenericInstallmentReplayGate())->assertReplayOnly($txDb, $payload);
         }
         $paymentResult = $service->registerPaymentInTransaction($txDb, $payload);
+        if ($manualIndependentSettlement) {
+            // UC086 terminal event in the SAME payment transaction records
+            // the authenticated operator's HUMAN bank review. Never claim
+            // the checkbox is a bank-issued cryptographic signature.
+            $priorChangeset = $paymentResult['payment_audit_changeset'] ?? [];
+            if (!is_array($priorChangeset)) {
+                throw SifException::conflict('Manual transfer audit changeset invalid');
+            }
+            $paymentResult['payment_audit_changeset'] = array_merge(
+                $priorChangeset,
+                ['manual_independent_review' => [
+                    'scope' => 'MANUAL_INDEPENDENT_PENDING_SETTLEMENT',
+                    'attestation_source' => 'HUMAN_BANK_VIEWED',
+                    'bank' => $payload['bank'],
+                    'reference_sha256' => hash('sha256', $payload['reference']),
+                    'uuid_factura' => (string) $payload['allocations'][0]['uuid_factura'],
+                ]]
+            );
+        }
         if ($hasExplicitPlan) {
             $paymentResult['enrollment_fund_allocation'] = $funds->allocate($txDb, $payload, $paymentResult, $uc002Pilot);
         }
         if ($hasInstallment) {
             $paymentResult['enrollment_fund_allocation'] = $installmentFunds->allocate($txDb, $payload, $paymentResult);
         }
+        if ($linkedCommand) {
+            if (($paymentResult['idempotency_reused']??null)!==false
+                || ($paymentResult['enrollment_fund_allocation']['count']??null)!==1) {
+                throw SifException::conflict('Manual collection must recover original committed receipt, not replay');
+            }
+            // Recheck WEB prior to durable terminal event and COMMIT.
+            (new ManualLinkedCollectionCommand())->assertWeb($linkedWeb,$payload);
+            $paymentResult['payment_audit_changeset']=array_merge(
+                $paymentResult['payment_audit_changeset']??[],ManualLinkedCollectionCommand::audit($payload)
+            );
+        }
         return $paymentResult;
     });
 
     // PaymentActionGateway has committed here. Never let a WEB outage turn
     // an acknowledged SIF receipt into a failed charge response.
-    if ($uc002Pilot) {
+    if ($uc002Pilot && !$manualIndependentSettlement) {
         // A WEB failure after COMMIT is an incident, never a failed SIF charge.
         try {
             $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())
@@ -249,6 +329,18 @@ try {
             ];
         }
     }
+    if ($manualIndependentSettlement) {
+        // The original F1/CHARGE and bank claim are already COMMITTED.
+        // An independent invoice has no WEB enrollment or original CURS
+        // receipt message: never project fictitious academia or claim SMTP.
+        $result['independent_manual_invoice'] = [
+            'status' => 'ALLOCATED_TO_EXISTING_F1',
+            'uuid_factura' => (string)($payload['allocations'][0]['uuid_factura'] ?? ''),
+            'no_new_invoice' => true,
+            'web_projection' => 'NOT_APPLICABLE',
+            'receipt_email' => 'NOT_QUEUED',
+        ];
+    }
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');
 
@@ -261,4 +353,5 @@ try {
         'error' => $outcomes->publicMessage($exception),
     ], $outcomes->status($exception));
 }
+
 

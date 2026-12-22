@@ -32,7 +32,8 @@ final class Uc023FiscalApprovalProposal
     }
 
     public static function fromServerSources(
-        PDO $sif, PDO $web, PDO $intranet, array $request, array $actor
+        PDO $sif, PDO $web, PDO $intranet, array $request, array $actor,
+        ?Uc023ManualCommercialSnapshotProducer $producer = null
     ): self {
         $actorId = $actor['actor_id'] ?? null;
         $roles = $actor['roles'] ?? null;
@@ -53,17 +54,28 @@ final class Uc023FiscalApprovalProposal
         $idInsc = self::positive($request['id_insc'] ?? null);
         $idpag = self::positive($request['idpag'] ?? null);
         $amount = self::money($request['amount'] ?? null);
-        $scope = (new Uc023CommercialScopeReadModel())->resolveEnrollment(
-            $sif, $idInsc, $idpag, $amount
-        );
-        if (($scope['invoice_already_issued'] ?? null) !== false
-            || ($scope['payment_authorized'] ?? null) !== false
-            || ($scope['billing_snapshot_confirmed'] ?? null) !== false) {
-            throw SifException::conflict('UC023 fiscal approval is only for a first uncovered F1');
+        if ($producer !== null) {
+            // The typed producer alone may supply a not-yet-persisted
+            // operation to compare the PREVIEW. Confirm always resolves the
+            // immutable DB row via the standard path below.
+            $op=$producer->operation();
+            $resolved=(new CourseCommercialReceiptScope())->resolve($op,$idInsc,$idpag,$amount);
+            if(($resolved['source_id']??null)!==(string)$idInsc)
+                throw SifException::conflict('UC023 virtual commercial preview scope mismatch');
+            $scope=['uuid_operation'=>$op['UUID_OPERATION']];
+        } else {
+            $scope = (new Uc023CommercialScopeReadModel())->resolveEnrollment(
+                $sif, $idInsc, $idpag, $amount
+            );
+            if (($scope['invoice_already_issued'] ?? null) !== false
+                || ($scope['payment_authorized'] ?? null) !== false
+                || ($scope['billing_snapshot_confirmed'] ?? null) !== false) {
+                throw SifException::conflict('UC023 fiscal approval is only for a first uncovered F1');
+            }
+            $op = (new CommercialOperationRepository())->findByUuid(
+                $sif, $scope['uuid_operation'], $sif->inTransaction()
+            );
         }
-        $op = (new CommercialOperationRepository())->findByUuid(
-            $sif, $scope['uuid_operation'], $sif->inTransaction()
-        );
         if (!is_array($op) || ($op['SOURCE_TYPE'] ?? null) !== 'CURS_PAYMENT'
             || ($op['CURRENCY'] ?? null) !== 'EUR') {
             throw SifException::conflict('UC023 frozen course operation missing');
@@ -105,15 +117,60 @@ final class Uc023FiscalApprovalProposal
             throw SifException::validation('Invalid frozen course description');
         }
 
+        $billing = self::resolveBilling($intranet, $enrollment, $request, ($request['workspace_verified_contact']??false)===true);
+        $detail='Formació docent: '.$name.". Operació exempta d'IVA segons l'article 20.Uno.9 de la Llei 37/1992.";
+        if(($request['workspace_verified_contact']??false)===true){
+            // Dates from the existing frozen commercial tax snapshot take
+            // precedence over mutable WEB edition dates.
+            $detail=ManualWorkspaceInvoiceMail::withCoursePeriod($detail,$tax['course_start_date']??null,$tax['course_end_date']??null);
+        }
+        $snapshot = [
+            'origin'=>'SIF_FROZEN_APPROVED',
+            'approval_source'=>'SIF_VERIFIED_INTRANET_FISCAL',
+            'uuid_operation'=>strtolower($scope['uuid_operation']),
+            'inscription_id'=>$idInsc, 'idpag'=>$idpag,
+            'receipt_amount'=>$amount,
+            'created_by'=>$actorId,
+            'billing'=>$billing,
+            'product'=>[
+                'concept'=>'Curs ' . $name,
+                'detail'=>$detail
+            ],
+            'tax'=>$frozenTax
+        ];
+        Uc023FrozenFiscalApprovalRepository::validateFiscalPayload($snapshot);
+        // Do not allow an operator to approve a recipient for a fiscal event
+        // which the unique canonical first-F1 writer must inevitably reject.
+        // The original SIF operation must carry contract gross/discount,
+        // discount provenance and approved ADVANCE/POST_SERVICE timing.
+        // Never synthesize fiscal classification from the UI or course title.
+        $frozen = Uc023FirstManualSettlementDispatcher::scopeFromFrozenOperation(
+            $op, $snapshot, $idInsc, $idpag, $amount
+        );
+        if (($frozen['uuid_operation'] ?? null) !== $snapshot['uuid_operation']
+            || ($frozen['billing_nif'] ?? null) !== $snapshot['billing']['nif']
+            || ($frozen['paid_before'] ?? null) !== '0.00') {
+            throw SifException::conflict('UC023 commercial contract cannot be fiscally approved');
+        }
+        return new self($snapshot, $role);
+    }
+
+    /** Shared server-side receiver resolution for the linked workspace.
+     * This resolves data only, not fiscal consent or receipt authorization. */
+    public static function resolveBilling(PDO $intranet, array $enrollment, array $request,bool $includeContact=false): array
+    {
+        $contact=null;
         $billingMode = $request['billing_mode'] ?? null;
         if ($billingMode === 'SAVED_ENTITY') {
             $entityId = self::positive($request['billing_entity_id'] ?? null);
             $billing = (new InvoiceBeforePaymentBillingPartyRepository())
                 ->loadByEntityId($intranet, $entityId);
+            $contact=$billing['email']??null;
             unset($billing['email'], $billing['responsible'], $billing['entity_id']);
             $billing['province'] = self::text($request['billing_province'] ?? null, 100);
             $billing['country'] = 'ES';
         } elseif ($billingMode === 'ORIGINAL') {
+            $contact=$enrollment['CORREU']??null;
             $billing = [
                 'name'=>self::text(trim((string) ($enrollment['NOM'] ?? '')
                     . ' ' . (string) ($enrollment['COGNOMS'] ?? '')), 160),
@@ -156,36 +213,19 @@ final class Uc023FiscalApprovalProposal
         // Reuse the same recipient-identification boundary as the canonical
         // F1 validator, not a second permissive NIF/IDOtro policy.
         FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
-        $snapshot = [
-            'origin'=>'SIF_FROZEN_APPROVED',
-            'approval_source'=>'SIF_VERIFIED_INTRANET_FISCAL',
-            'uuid_operation'=>strtolower($scope['uuid_operation']),
-            'inscription_id'=>$idInsc, 'idpag'=>$idpag,
-            'receipt_amount'=>$amount,
-            'created_by'=>$actorId,
-            'billing'=>$billing,
-            'product'=>[
-                'concept'=>'Curs ' . $name,
-                'detail'=>'Formació docent: ' . $name
-                    . ". Operació exempta d'IVA segons l'article 20.Uno.9 de la Llei 37/1992."
-            ],
-            'tax'=>$frozenTax
-        ];
-        Uc023FrozenFiscalApprovalRepository::validateFiscalPayload($snapshot);
-        // Do not allow an operator to approve a recipient for a fiscal event
-        // which the unique canonical first-F1 writer must inevitably reject.
-        // The original SIF operation must carry contract gross/discount,
-        // discount provenance and approved ADVANCE/POST_SERVICE timing.
-        // Never synthesize fiscal classification from the UI or course title.
-        $frozen = Uc023FirstManualSettlementDispatcher::scopeFromFrozenOperation(
-            $op, $snapshot, $idInsc, $idpag, $amount
-        );
-        if (($frozen['uuid_operation'] ?? null) !== $snapshot['uuid_operation']
-            || ($frozen['billing_nif'] ?? null) !== $snapshot['billing']['nif']
-            || ($frozen['paid_before'] ?? null) !== '0.00') {
-            throw SifException::conflict('UC023 commercial contract cannot be fiscally approved');
-        }
-        return new self($snapshot, $role);
+        // Freeze a verified delivery address separately from the fiscal
+        // NIF/name/address. Custom fiscal data do not establish a contact.
+        if($includeContact&&($email=self::verifiedContact($contact))!==null)$billing['email']=$email;
+        return $billing;
+    }
+
+    public static function verifiedContact(mixed $value):?string
+    {
+        if(!is_string($value)||strpbrk($value,"\r\n\0")!==false)return null;
+        $mail=strtolower(trim($value));
+        if(strlen($mail)>180||filter_var($mail,FILTER_VALIDATE_EMAIL)===false
+            ||in_array($mail,['gestio@prisma.cat','resguard.gestio@formacio.prisma.cat'],true))return null;
+        return $mail;
     }
 
     private static function positive(mixed $raw): int

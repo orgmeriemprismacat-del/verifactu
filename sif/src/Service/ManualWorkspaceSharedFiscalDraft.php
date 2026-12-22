@@ -1,0 +1,173 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
+use Prisma\Sif\Repository\LegacyPackSnapshotRepository;
+use Prisma\Sif\Repository\ManualInvoiceOriginalPricingReader;
+use Prisma\Sif\Repository\ManualLinkedSettlementReader;
+
+/** Full, untouched shared purchase only. Fiscal gross lines and the exact
+ * original economic shares are different representations of the same net.
+ * No owner may use the gross fiscal lines to infer payment attribution. */
+final class ManualWorkspaceSharedFiscalDraft
+{
+    public static function scope(array $observation):array
+    {
+        $s=$observation['scope']??[];$p=$observation['plan']??[];
+        if(($observation['coverage_state']??null)!=='RECONCILED_OBSERVATION'
+            ||!in_array($s['kind']??null,['PACK','GRUP'],true)||($s['paid']??null)!=='0.00'
+            ||count($s['member_ids']??[])<2||($p['receipt']??null)!==null
+            ||($p['invoice_allocations']??null)!==[]||($p['new_invoice_amount']??null)!==($s['net']??null)
+            ||!(($p['mode']??null)==='NONE'&&($p['action']??null)==='PREINVOICE_CANDIDATE'
+                ||($p['mode']??null)==='TRANSFER'&&($p['action']??null)==='ISSUE_INVOICE_FOR_UNBILLED_RECEIPT'
+                &&($p['collection_amount']??null)===$s['net']))
+            throw SifException::conflict('Only complete untouched shared fiscal coverage is supported');
+        return $s;
+    }
+
+    /** Use only a reconciled original quote and independently read canonical
+     * source lines. Keep per-member net in the fingerprint, never in a
+     * second invoice line or browser-supplied allocation. */
+    public static function compose(array $scope,array $pricing,array $canonical,array $titles):array
+    {
+        if(($pricing['state']??null)!=='VERIFIED_ORIGINAL_PRICE'||($pricing['kind']??null)!==$scope['kind']
+            ||($pricing['idpag']??null)!==$scope['idpag']||($canonical['source_type']??null)!==$scope['kind'])
+            throw SifException::conflict('Shared frozen price identity differs');
+        $rows=[];foreach($pricing['members']??[] as $r){
+            $id=$r['enrollment_id']??null;
+            if(!is_int($id)||isset($rows[$id]))throw SifException::conflict('Shared original member repeated');
+            $rows[$id]=$r;
+        }
+        $ids=array_keys($rows);sort($ids,SORT_NUMERIC);
+        if($ids!==$scope['member_ids']||count($canonical['lines']??[])!==count($ids))
+            throw SifException::conflict('Shared frozen members differ');
+        $g=$d=$n=0;$seen=[];$products=[];$shares=[];
+        $tax=['iva_regim'=>'EXEMPT','iva_pct'=>'0.00','iva_import'=>'0.00','exemption_reason'=>'E1'];
+        foreach($canonical['lines'] as $line){
+            $id=(int)($line['source_id']??0);$r=$rows[$id]??null;$title=$titles[$id]??null;
+            if(!$r||isset($seen[$id])||($line['source_type']??null)!=='INSCRIPCIO'
+                ||!is_string($title)||trim($title)===''||strlen($title)>155||preg_match('/[\x00-\x1f\x7f]/',$title)
+                ||($line['iva_regim']??null)!=='EXEMPT'||($line['exemption_reason']??null)!=='E1')
+                throw SifException::conflict('Shared fiscal source line differs');
+            $gross=ManualLinkedSettlementPolicy::cents($r['original_price']);$discount=ManualLinkedSettlementPolicy::cents($r['discount']);$net=ManualLinkedSettlementPolicy::cents($r['net']);
+            if($gross<=0||$net<=0||$gross-$discount!==$net
+                ||$gross!==ManualLinkedSettlementPolicy::cents($line['import_base']??null)
+                ||$discount!==ManualLinkedSettlementPolicy::cents($line['discount_amount']??null)
+                ||$net!==ManualLinkedSettlementPolicy::cents($line['total']??null))
+                throw SifException::conflict('Shared original amount changed');
+            $seen[$id]=true;$g+=$gross;$d+=$discount;$n+=$net;
+            $shares[]=['enrollment_id'=>$id,'net'=>$r['net'],'discount'=>$r['discount']];
+            $money=ManualLinkedSettlementPolicy::money($gross);
+            $products[]=['concept'=>'Curs '.trim($title),'detail'=>$line['detail']??null,'quantity'=>'1.00',
+                'unit_price'=>$money,'base'=>$money,'import_base'=>$money,'discount_amount'=>'0.00',
+                'taxable_base'=>$money,'total'=>$money,'source_type'=>'INSCRIPCIO','source_id'=>$id]+$tax;
+        }
+        if($n!==ManualLinkedSettlementPolicy::cents($scope['net'])||$g-$d!==$n
+            ||$g!==ManualLinkedSettlementPolicy::cents($canonical['totals']['import_base']??null)
+            ||$d!==ManualLinkedSettlementPolicy::cents($canonical['totals']['discount']??null)
+            ||$n!==ManualLinkedSettlementPolicy::cents($canonical['totals']['total']??null))
+            throw SifException::conflict('Shared fiscal totals differ');
+        if($d>0){
+            $amount=ManualLinkedSettlementPolicy::money($d);$label=$scope['kind']==='PACK'?'Descompte del pack':'Descompte del grup';
+            $products[]=['concept'=>$label,'detail'=>'Descompte: '.$scope['kind'],'quantity'=>'1.00','unit_price'=>'-'.$amount,
+                'base'=>'0.00','import_base'=>'0.00','discount_amount'=>$amount,'discount_origin'=>$scope['kind'],
+                'discount_mode'=>'AMOUNT','discount_text'=>$label,'taxable_base'=>'-'.$amount,
+                'total'=>'-'.$amount]+$tax;
+        }
+        return ['lines'=>$products,'shares'=>$shares,'total'=>ManualLinkedSettlementPolicy::money($n)];
+    }
+
+    public function preview(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $collection,array $billing,?string $payerDocument=null):array
+    {
+        $preview=$this->prepare($sif,$web,$intra,$config,$actor,$anchor,$collection,$billing)['preview'];
+        $collection=ManualLinkedSettlementPolicy::request($collection);
+        $bank=$collection['mode']==='TRANSFER';
+        if($payerDocument!==null&&(!$bank||strlen($payerDocument)>40))
+            throw SifException::validation('Unexpected shared payer document');
+        if($payerDocument!==null)SharedDeclaredPayerIdentityPolicy::classify($payerDocument);
+        if(ManualWorkspaceSharedFiscalCommand::enabled($config)&&($billing['mode']??null)==='ORIGINAL'
+            &&(!$bank||$payerDocument!==null)){
+            $id=(new \Prisma\Sif\Domain\UuidGenerator())->generate();
+            $preview['command_id']=$id;$preview['execution_available']=true;
+            $preview['candidate']=['action'=>'CONFIRM_SHARED_WORKSPACE_FISCAL','command_id'=>$id,'anchor'=>$anchor,
+                'collection'=>$collection,'billing'=>$billing,'fingerprint'=>$preview['fingerprint'],'payer_document'=>$payerDocument];
+        }
+        return $preview;
+    }
+
+    /** Internal typed preparation; never expose raw WEB snapshots to the client. */
+    public function prepare(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $collection,array $billing,?array $lockedIds=null):array
+    {
+        ManualLinkedCollectionCommand::authorize($sif,$config,$actor,false);
+        (new InternalInvoiceBeforePaymentScopeResolver((array)($config['invoice_before_payment']['write_roles']??[])))->resolve($actor);
+        if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'||$intra->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev')
+            throw SifException::unavailable('Shared draft requires DEV sources');
+        $reader=new ManualLinkedSettlementReader();
+        $observe=fn()=>$lockedIds===null?$reader->read($web,$sif,$anchor,$collection,true):$reader->readLockedShared($web,$sif,$anchor,$collection,$lockedIds);
+        $obs=$observe();$scope=self::scope($obs);
+        $prices=new ManualInvoiceOriginalPricingReader();
+        $priceRead=fn()=>$lockedIds===null?$prices->read($web,$sif,$anchor):$prices->readLockedShared($web,$sif,$anchor);
+        $pricing=$priceRead();
+        $pack=$scope['kind']==='PACK';
+        $load=fn()=>$pack?(new LegacyPackSnapshotRepository())->loadCommercialByIdpag($web,$scope['idpag']):
+            (new LegacyGroupSnapshotRepository())->loadCommercialByIdpag($web,$scope['idpag']);
+        $snapshot=$load();
+        $fiscalSnapshot=$snapshot;
+        if(!$pack){
+            // The historical group loader exposes WEB net amounts, not
+            // the accepted UC091 gross/discount rows. Enrich from the exact
+            // independently verified accepted quote, never today's tariff.
+            $byId=array_column($pricing['members'],null,'enrollment_id');
+            foreach($fiscalSnapshot['items'] as &$item){
+                $row=$item['inscription'];$id=(int)$row['ID'];$price=$byId[$id]??null;
+                if(!$price||ManualLinkedSettlementPolicy::cents($row['A_PAGAR']??null)!==ManualLinkedSettlementPolicy::cents($price['net']))
+                    throw SifException::conflict('Accepted group quote differs from WEB');
+                $item['inscription']=array_replace($row,['IMPORT_BASE'=>$price['original_price'],
+                    'DESC_IMPORT'=>$price['discount'],'TOTAL'=>$price['net']]);
+            }
+            unset($item);
+        }
+        $canonical=$pack?(new LegacyPackInvoicePayloadBuilder())->build($fiscalSnapshot):(new LegacyGroupInvoicePayloadBuilder())->build($fiscalSnapshot);
+        $titles=[];
+        foreach($snapshot['items'] as $item){
+            $id=(int)$item['inscription']['ID'];if(isset($titles[$id]))throw SifException::conflict('Shared member repeated');
+            $titles[$id]=$item['course']['NOM_CURS']??null;
+        }
+        $periods=[];foreach($snapshot['items'] as $item)$periods[(int)$item['inscription']['ID']]=$item['course'];
+        foreach($canonical['lines'] as &$line){
+            $course=$periods[(int)$line['source_id']]??[];
+            $line['detail']=ManualWorkspaceInvoiceMail::withCoursePeriod((string)($line['detail']??''),$course['DATAI']??null,$course['DATAF']??null);
+        }
+        unset($line);
+        $draft=self::compose($scope,$pricing,$canonical,$titles);
+        $choice=ManualWorkspaceUc023Command::billingRequest($billing);
+        if($choice['billing_mode']==='ORIGINAL'){
+            $b=$canonical['billing'];
+            // Original group recipient is the responsible party, NOT the
+            // first participant. Use the same strict recipient boundary.
+            $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,[],['billing_mode'=>'CUSTOM','billing_custom'=>[
+                'name'=>$b['name'],'nif'=>$b['nif'],'address'=>$b['address'],'city'=>$b['city'],'cp'=>$b['cp'],
+                'province'=>$choice['billing_province'],'country'=>$b['country']]]);
+            if(($mail=Uc023FiscalApprovalProposal::verifiedContact($b['email']??null))!==null)$recipient['email']=$mail;
+        }else $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,[],$choice,true);
+        $sourcePayload=$canonical;
+        $canonical['billing']=$recipient;$canonical['lines']=$draft['lines'];
+        $canonical['source_channel']='INTRANET';$canonical['created_by']=$actor['actor_id'];
+        // A preview-only identity deliberately cannot share the original
+        // legacy Redsys invoice's idempotency key.
+        $canonical['idempotency_key']='INTRANET|SHARED_WORKSPACE_DRAFT|'.$scope['kind'].'|'.$scope['idpag'];
+        (new InvoicePayloadValidator())->validate($canonical);
+        if($observe()!==$obs||$priceRead()!==$pricing||$load()!==$snapshot)
+            throw SifException::conflict('Shared original purchase changed during preview');
+        $preview=['ok'=>true,'status'=>'SHARED_WORKSPACE_FISCAL_PREVIEW','scope'=>$scope,'simulation'=>true,
+            'creates_invoice'=>false,'creates_payment'=>false,'execution_available'=>false,
+            'billing'=>$recipient,'lines'=>$draft['lines'],'total'=>$draft['total'],
+            'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$canonical,$draft['shares'],$obs,$pricing,$snapshot])];
+        return ['preview'=>$preview,'payload'=>$canonical,'snapshot'=>$snapshot,'fiscal_snapshot'=>$fiscalSnapshot,
+            'source_payload'=>$sourcePayload,'shares'=>$draft['shares'],'pricing'=>$pricing,'observation'=>$obs];
+    }
+}

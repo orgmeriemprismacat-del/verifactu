@@ -143,6 +143,13 @@ final class PrivatePaymentNotificationWorker
         }
         return $result !== false;
     }
+    /** Only the dedicated manual F1 cron may consume these two notice kinds. */
+    public const MANUAL_INVOICE_CODES = [
+        ManualIndependentInvoiceNotice::TEMPLATE,
+        ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE,
+        ManualWorkspaceInvoiceMail::PRIMARY,
+        ManualWorkspaceInvoiceMail::COPY,
+    ];
 
     public function __construct(
         private NotificationOutboxDeliveryService $delivery,
@@ -159,15 +166,18 @@ final class PrivatePaymentNotificationWorker
             && $scopedCodes === RedsysDeniedPaymentNoticePolicy::codes();
         $isPaymentReceipts = $scopedCodes !== null
             && $scopedCodes === self::PAYMENT_RECEIPT_CODES;
+        $isManualInvoice = $scopedCodes !== null
+            && $scopedCodes === self::MANUAL_INVOICE_CODES;
         $isGiftReceipts = $scopedCodes !== null && $scopedCodes === self::GIFT_RECEIPT_CODES;
         $isGiftFiscal = $scopedCodes !== null && $scopedCodes === self::GIFT_FISCAL_CODES;
-        if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts && !$isDeniedPayment && !$isGiftReceipts && !$isGiftFiscal) {
+        if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts && !$isDeniedPayment && !$isGiftReceipts && !$isGiftFiscal && !$isManualInvoice) {
             throw new \InvalidArgumentException('Unapproved notification worker scope');
         }
         $this->allowedCodes = $scopedCodes ?? self::APPROVED_CODES;
         $this->legacyCourseScope = $isLegacy;
         $this->deniedPaymentScope = $isDeniedPayment;
         $this->giftReceiptScope = $isGiftReceipts;
+        $this->manualInvoiceScope = $isManualInvoice;
     }
 
     /** @var list<string> */
@@ -175,6 +185,19 @@ final class PrivatePaymentNotificationWorker
     private bool $legacyCourseScope = false;
     private bool $deniedPaymentScope = false;
     private bool $giftReceiptScope = false;
+    private bool $manualInvoiceScope = false;
+
+    /** Enforced on processOne and runBatch BEFORE querying or SMTP. */
+    private function assertManualInvoiceSmtpEnabled(bool $sendReal): void
+    {
+        if ($this->manualInvoiceScope && $sendReal
+            && (getenv('SIF_ENV') !== 'development'
+                || getenv('SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED') !== '1'
+                || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
+                || !CourseLegacyNoticePolicy::smtpRecipientPolicyReady())) {
+            throw new \LogicException('Manual invoice SMTP requires DEV QA authorization');
+        }
+    }
 
     private function assertLegacyCourseSmtpEnabled(bool $sendReal): void
     {
@@ -225,6 +248,7 @@ final class PrivatePaymentNotificationWorker
         }
         $this->assertLegacyCourseSmtpEnabled($sendReal);
         $this->assertDeniedPaymentSmtpEnabled($sendReal);
+        $this->assertManualInvoiceSmtpEnabled($sendReal);
         // Batch entrypoint has the same pre-I/O safety fence as processOne().
         // A bad real-send configuration must not even enumerate outbox rows.
         if ($sendReal && $this->transport === null) {
@@ -313,6 +337,7 @@ final class PrivatePaymentNotificationWorker
         }
         $this->assertLegacyCourseSmtpEnabled($sendReal);
         $this->assertDeniedPaymentSmtpEnabled($sendReal);
+        $this->assertManualInvoiceSmtpEnabled($sendReal);
         // Fail BEFORE any source read, composer or outbox claim. Otherwise a
         // pre-SMTP preparation failure could be marked FAILED even though no
         // transport was configured for this invocation.
@@ -644,3 +669,4 @@ final class PrivatePaymentNotificationWorker
     }
 
 }
+
