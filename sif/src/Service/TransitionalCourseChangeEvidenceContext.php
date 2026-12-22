@@ -144,6 +144,10 @@ final class TransitionalCourseChangeEvidenceContext
         $p=TransitionalCourseChangeEventBinding::preflight($a,$packet['actor'],$source['enrollment_id'],$target['enrollment_id']);
         TransitionalCourseChangeApprovedEvidence::assertEnvelope($a,$source['price_cents']);
         self::check(array_sum($p['parts'])===$amounts['destination_paid']&&array_sum($p['reserve_parts'])===$amounts['reserved_at_origin']);
+        foreach (['fee_prior','fee_increment'] as $field)
+            self::check(array_key_exists($field,$amounts)===array_key_exists($field,$a['amounts'])
+                &&($a['amounts'][$field]??null)===($amounts[$field]??null));
+        TransitionalCourseChangeFiscalResolution::assertPaidCandidate($packet,$a,$p);
     }
 
     /** Acquires existing UC071 mutexes on disposable DEV sessions. Packet
@@ -371,6 +375,40 @@ final class TransitionalCourseChangeEvidenceContext
                     ?TransitionalCourseChangeEventBinding::digest(json_decode($job['paid_stage'],true,16,JSON_THROW_ON_ERROR)):null,
                 'receipt_candidates'=>$candidates,'unresolved_lots'=>$missing,'receipt_attributions'=>$funds['receipt_attributions_by_lot'],
                 'source_documents'=>$documents,'destination_documents'=>$destinationDocuments,'reservations'=>$reservations]+$prep;
+            if ($source['payment_cents']>0) {
+                $groups=TransitionalCourseChangeFiscalResolution::receiptScopes($funds['eligible_lots'],
+                    $funds['receipt_attributions_by_lot'],$source['payment_cents']);
+                $packet['receipt_fiscal_groups']=$groups;
+                $packet['paid_fiscal_candidate']=null;
+                if (count($groups)!==1) {
+                    // The current money owner accepts one current fiscal
+                    // scope. A grouped inventory is not a debit permit.
+                    $packet['status']='REVIEW_MULTIPLE_INVOICE_SCOPE';
+                } elseif (!$preparation&&$packet['status']==='INDEPENDENT_APPROVAL_REQUIRED') {
+                    self::check($job!==null&&$target!==null);
+                    $stored=json_decode((string)($job['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
+                    $scope=$stored['scope']??null;
+                    self::check(is_array($stored)&&count($stored)===2&&is_array($scope)
+                        &&($stored['reserved_idpag']??null)===$target['idpag']
+                        &&($scope['operation_key']??null)===$key&&($scope['actor']??null)===$actor
+                        &&($scope['origin']??null)===$origin&&($scope['source_idpag']??null)===$source['idpag']
+                        &&($scope['paid_cents']??null)===$source['payment_cents']
+                        &&($scope['source_price_cents']??null)===$source['price_cents']
+                        &&($scope['destination_price_cents']??null)===$target['price_cents']
+                        &&($scope['target_edition']??null)===[$intent['input']['target']['year'],
+                            $intent['input']['target']['month'],$intent['input']['target']['course']]
+                        &&($job['request_hash']??null)===TransitionalCourseChangeEventBinding::digest($scope));
+                    $scoped=($scope['requires_invoice_scope']??false)===true;
+                    TransitionalCourseChangeFiscalResolution::requireReceiptScope($groups,$scoped);
+                    if ($scoped) {
+                        $fiscal=TransitionalCourseChangeFiscalResolution::discoverPaidLocked($sif,$scope,$amounts,
+                            $destination,$groups);
+                        if ($fiscal===null) $packet['status']='AWAITING_FISCAL_DOCUMENTS';
+                        else $packet['paid_fiscal_candidate']=$fiscal;
+                    }
+                }
+                $checkpoint();
+            }
             if ($unpaidFiscal) {
                 if ($discovered===null) {
                     self::check($unpaidApproval===null);

@@ -25,7 +25,7 @@ $p=['schema'=>'UC071_EVIDENCE_CONTEXT_V1','status'=>'INDEPENDENT_APPROVAL_REQUIR
         'amounts'=>['price'=>8000,'fee'=>0,'paid'=>4000]],
     'preparation_phase'=>null,'preparation_scope'=>null,'reserved_idpag'=>null,
     'receipt_candidates'=>['lot'=>['candidate_sha256'=>str_repeat('d',64)]],
-    'unresolved_lots'=>[],'reservations'=>[],'source_edition'=>$old,'target_edition'=>$target,
+    'unresolved_lots'=>[],'reservations'=>[],'receipt_fiscal_groups'=>[['current_invoice_uuid'=>null]],'source_edition'=>$old,'target_edition'=>$target,
     'target_edition_sha256'=>str_repeat('e',64),'source_fraction_sha256'=>$history,
     'source_fraction_requires_attestation'=>false];
 $r=Packet::request($p);
@@ -50,10 +50,16 @@ $refuse(fn()=>Packet::assertCandidate($partial,$a));
 Packet::assertCandidate($partial,$a+['source_fraction_sha256'=>$history]);$ok(true);
 
 // Prior+new fee retained exactly, with the historical manual fiscal plan.
-$fee=$p;$fee['intent']['amounts']+=['fee_prior'=>500,'fee_increment'=>1000];$fee['intent']['amounts']['fee']=1500;
+$fee=$p;$fee['receipt_fiscal_groups']=[['current_invoice_uuid'=>'11111111-1111-4111-8111-111111111111']];$fee['intent']['amounts']+=['fee_prior'=>500,'fee_increment'=>1000];$fee['intent']['amounts']['fee']=1500;
 $fa=array_replace($a,['destination_price_cents'=>9500,'fiscal_plan'=>'MANUAL_REPLACEMENT',
     'fiscal_resolved'=>false,'requires_invoice_scope'=>true,'fee_prior_cents'=>500,'fee_increment_cents'=>1000]);
 Packet::assertCandidate($fee,$fa);$ok(true);
+$refuse(fn()=>Packet::assertCandidate(array_replace($fee,['receipt_fiscal_groups'=>[
+    ['current_invoice_uuid'=>'11111111-1111-4111-8111-111111111111'],
+    ['current_invoice_uuid'=>'22222222-2222-4222-8222-222222222222']]]),$fa));
+$refuse(fn()=>Packet::assertCandidate(array_replace($fee,['receipt_fiscal_groups'=>[['current_invoice_uuid'=>null]]]),$fa));
+$refuse(fn()=>Packet::assertCandidate(array_replace($p,['receipt_fiscal_groups'=>[['current_invoice_uuid'=>'11111111-1111-4111-8111-111111111111']]]),$a));
+
 $refuse(fn()=>Packet::assertCandidate($fee,array_replace($fa,['fee_prior_cents'=>0,'fee_increment_cents'=>1500])));
 $refuse(fn()=>Packet::assertCandidate($fee,array_replace($fa,['requires_invoice_scope'=>false])));
 $refuse(fn()=>Packet::assertCandidate($fee,array_replace($fa,['fiscal_resolved'=>true])));

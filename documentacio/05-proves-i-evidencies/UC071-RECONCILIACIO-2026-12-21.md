@@ -440,3 +440,52 @@ PASS. La configuració de productor independent i la seva planificació
 al DEV segueixen pendents d'operació; no s'activa cap cron ni flag.
 Aquest mecanisme és específic de l'event zero-paid amb F1 acreditada;
 no substitueix els executors monetaris ni el release fiscal UC004.
+
+### 22/12 · Fraccions i descobriment fiscal del circuit pagat
+
+**Implementat candidat UC071**: el context del productor de preparació i
+del productor final desglossa tots els lots actuals acreditats pel
+snapshot compartit en grups per `current_invoice_uuid` (o grup sense
+scope). Cada lot conserva els cèntims reals, arrel física, rebut,
+factura/línia/inscripció originals; no és un saldo ni una nova
+atribució. L'ordre és canònic; la suma ha de quadrar amb els diners
+cobrats, i una arrel d'una factura original diferent no es confon amb
+una factura actual diferent. La preparació no pot declarar un scope
+inexistent o descartar-ne un de real.
+
+Per a una factura actual única (incloent diverses fraccions i
+rebuts amb ascendències distintes), el productor de l'aprovació
+final busca la F1 real del destí staged i la rectificativa de la
+factura actual d'origen. Reutilitza el mateix lector UC005/074
+del cas impagat, incloent prova terminal, event operacional
+correlacionat, fingerprint original, titularitat de factura i
+línies reals. Es rebutja una altra factura positiva viva d'origen
+sense rectificar, una relació ambigua o múltiples documents de destí.
+Determina FULL_OBLIGATION versus RECEIVED_ONLY a partir del
+document real, import traspassat i deute; la cobertura de despeses
+separades manté V2 / curs primer. Si falten documents, el context
+retorna AWAITING_FISCAL_DOCUMENTS i el productor no signa. El paquet
+signat ha de referenciar exactament cada rebut, lot, cèntims
+transferits/reservats i els IDs fiscals descoberts; es recaptura
+després de signar. Les comprovacions d'execució originals continuen
+sent necessàries i no es modifica el motor compartit ni FAC044.
+
+**Límit del propietari #1986 comprovat al codi**:
+`TransitionalEnrollmentInvoiceScopePlan::prepare/writerContract` i
+`TransitionalEnrollmentFundTransferGuard::transferScopedBatchAndPrepareProjectionInTransaction`
+admeten una única parella de factures actuals i una projecció/àncora
+per clau. Si hi ha diverses factures actuals (p. ex. dues fraccions
+facturades separadament) o barreja de scope/null, el context retorna
+REVIEW_MULTIPLE_INVOICE_SCOPE amb el desglossament exacte i no genera
+un pla d'una sola factura fictícia ni es fan N debits/projeccions
+solapats. No es declara implementada l'execució multi-scope. El
+desbloqueig requereix un contracte atòmic multi-scope del propietari
+compartit amb tota la traça de les rectificatives, no un bypass
+a UC071. No s'ha introduït aquest canvi en el motor.
+
+Proves de regressió PHP no-DB ampliades: dues fraccions en un scope,
+originals de factures diferents, diversos scopes actuals i mixtos,
+cèntims, IDs i rebuts divergents, cobertura total/parcial, excés,
+despeses i coincidència del paquet signat. NV (PHP CLI absent).
+Node 306 PASS; sintaxi JS PASS. Emissió fiscal operativa UC004/005/074,
+productors independents i QA DEV pendents; no flags/deploy/merge.

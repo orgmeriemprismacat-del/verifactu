@@ -119,6 +119,10 @@ final class TransitionalCourseChangePreparationPacket
             &&($a['fiscal_action']??null)==='NONE'&&is_bool($a['requires_invoice_scope']??null)
             &&!array_key_exists('manual_fiscal_resolution',$a));
         $manual=array_key_exists('fiscal_plan',$a);$unpaid=$m['paid']===0;
+        if (!$unpaid) {
+            self::check(is_array($p['receipt_fiscal_groups']??null));
+            TransitionalCourseChangeFiscalResolution::requireReceiptScope($p['receipt_fiscal_groups'],$a['requires_invoice_scope']);
+        }
         $mode=$a['fiscal_plan']??null;
         if ($unpaid) {
             [$expectedMode,$invoice]=self::unpaidPlan($p);

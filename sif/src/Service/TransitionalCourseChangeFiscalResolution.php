@@ -516,30 +516,219 @@ final class TransitionalCourseChangeFiscalResolution
             'destination_invoice'=>$invoice,'destination_fee_line_id'=>self::identifyFeeLine(
                 $read($invoice),$destination,$course,$fee,true)];
         if ($source!==null) {
-            $rects=self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
-                WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 2 FOR UPDATE',[$source]);
-            if ($rects===[]) return null;
-            self::check(count($rects)===1&&self::uuid($rects[0]['UUID_FACTURA_RECTIFICATIVA']??null));
-            $rect=$rects[0]['UUID_FACTURA_RECTIFICATIVA'];
-            $terminal=self::originalEvidence(self::rows($db,"SELECT UUID_EVENT,RESULT AS evidence_status,CORRELATION_ID,CHANGESET_JSON
-                FROM sif_audit_event WHERE ACTION='RECTIFICATION_CONFIRM' AND RESOURCE_TYPE='FACTURA'
-                AND RESOURCE_ID=? AND SOURCE_ENVIRONMENT='DEV' AND RESULT IN ('SUCCEEDED','REUSED')
-                LIMIT 21 FOR UPDATE",[$rect]),'SUCCEEDED','REUSED','UUID_EVENT');
-            $classification=self::json($terminal['CHANGESET_JSON'])['classification']??null;
-            self::check(is_array($classification)&&self::uuid($classification['decision_event_uuid']??null)
-                &&is_string($terminal['CORRELATION_ID']??null)&&trim($terminal['CORRELATION_ID'])!=='');
-            $operation=self::originalEvidence(self::rows($db,"SELECT UUID_OPERATIONAL_EVENT,STATUS AS evidence_status
-                FROM operational_event WHERE OPERATION_TYPE='RECTIFICATION' AND UUID_FACTURA=?
-                AND CORRELATION_ID=? AND STATUS IN ('COMMITTED','REUSED') LIMIT 21 FOR UPDATE",
-                [$rect,$terminal['CORRELATION_ID']]),'COMMITTED','REUSED','UUID_OPERATIONAL_EVENT');
-            $proof+=['classification_event_uuid'=>$classification['decision_event_uuid'],
-                'rectification_invoice_uuid'=>$rect,'rectification_audit_event_uuid'=>$terminal['UUID_EVENT'],
-                'rectification_operational_event_uuid'=>$operation['UUID_OPERATIONAL_EVENT'],
-                'source_fee_line_id'=>$prior===0?null:self::identifyFeeLine($read($source),
-                    $origin,$scope['source_price_cents']-$prior,$prior,false)];
+            $rectification=self::discoverRectificationLocked($db,$source);
+            if ($rectification===null) return null;
+            $proof+=$rectification+['source_fee_line_id'=>$prior===0?null:self::identifyFeeLine($read($source),
+                $origin,$scope['source_price_cents']-$prior,$prior,false)];
         }
         $fiscal=self::assertUnpaidLocked($db,$scope,$destination,$proof);
         return ['proof'=>self::unpaidEnvelope($scope,$proof),'fiscal'=>$fiscal];
+    }
+
+    /** Only the original successful UC005/074 evidence or its unique
+     * replay may identify an already issued rectifier. No fiscal effect. */
+    private static function discoverRectificationLocked(PDO $db,string $source):?array
+    {
+        $rects=self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
+            WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 2 FOR UPDATE',[$source]);
+        if ($rects===[]) return null;
+        self::check(count($rects)===1&&self::uuid($rects[0]['UUID_FACTURA_RECTIFICATIVA']??null));
+        $rect=$rects[0]['UUID_FACTURA_RECTIFICATIVA'];
+        $terminal=self::originalEvidence(self::rows($db,"SELECT UUID_EVENT,RESULT AS evidence_status,CORRELATION_ID,CHANGESET_JSON
+            FROM sif_audit_event WHERE ACTION='RECTIFICATION_CONFIRM' AND RESOURCE_TYPE='FACTURA'
+            AND RESOURCE_ID=? AND SOURCE_ENVIRONMENT='DEV' AND RESULT IN ('SUCCEEDED','REUSED')
+            LIMIT 21 FOR UPDATE",[$rect]),'SUCCEEDED','REUSED','UUID_EVENT');
+        $classification=self::json($terminal['CHANGESET_JSON'])['classification']??null;
+        self::check(is_array($classification)&&self::uuid($classification['decision_event_uuid']??null)
+            &&is_string($terminal['CORRELATION_ID']??null)&&trim($terminal['CORRELATION_ID'])!=='');
+        $operation=self::originalEvidence(self::rows($db,"SELECT UUID_OPERATIONAL_EVENT,STATUS AS evidence_status
+            FROM operational_event WHERE OPERATION_TYPE='RECTIFICATION' AND UUID_FACTURA=?
+            AND CORRELATION_ID=? AND STATUS IN ('COMMITTED','REUSED') LIMIT 21 FOR UPDATE",
+            [$rect,$terminal['CORRELATION_ID']]),'COMMITTED','REUSED','UUID_OPERATIONAL_EVENT');
+        return ['classification_event_uuid'=>$classification['decision_event_uuid'],
+            'rectification_invoice_uuid'=>$rect,'rectification_audit_event_uuid'=>$terminal['UUID_EVENT'],
+            'rectification_operational_event_uuid'=>$operation['UUID_OPERATIONAL_EVENT']];
+    }
+
+    /** Partition actual eligible receipt lots by CURRENT fiscal scope.
+     * Original invoices and roots are kept per lot, never merged into a
+     * synthetic invoice. Multiple current scopes are not one writer plan. */
+    public static function receiptScopes(array $lots,array $attributions,int $paid):array
+    {
+        self::check($paid>=0&&$paid<=9999999999&&count($lots)<=256
+            &&array_diff_key($lots,$attributions)===[]&&array_diff_key($attributions,$lots)===[]);
+        $groups=[];$total=0;ksort($lots,SORT_STRING);
+        foreach ($lots as $lot=>$n) {
+            $a=$attributions[$lot];
+            self::check(self::uuid($lot)&&is_int($n)&&$n>0&&$n<=$paid-$total&&is_array($a)
+                &&($a['remaining_cents']??null)===$n&&array_key_exists('current_invoice_uuid',$a)
+                &&($a['current_invoice_uuid']===null||self::uuid($a['current_invoice_uuid']))
+                &&self::uuid($a['root_movement_uuid']??null)&&self::uuid($a['uuid_payment']??null)
+                &&self::uuid($a['uuid_factura']??null)&&is_int($a['line_id']??null)&&$a['line_id']>0
+                &&is_int($a['root_enrollment_id']??null)&&$a['root_enrollment_id']>0);
+            $invoice=$a['current_invoice_uuid'];$key=$invoice??'UNSCOPED';
+            if (!isset($groups[$key])) $groups[$key]=['current_invoice_uuid'=>$invoice,'cents'=>0,'lots'=>[]];
+            $groups[$key]['cents']+=$n;
+            $groups[$key]['lots'][$lot]=['cents'=>$n,'root'=>$a['root_movement_uuid'],'payment'=>$a['uuid_payment'],
+                'original_invoice'=>$a['uuid_factura'],'original_line'=>$a['line_id'],
+                'original_enrollment'=>$a['root_enrollment_id']];
+            $total+=$n;
+        }
+        self::check($total===$paid);ksort($groups,SORT_STRING);
+        return array_values($groups);
+    }
+
+    /** The shared writer accepts one current source invoice per original
+     * event, not one original invoice per physical receipt. Report distinct
+     * groups without flattening them and allow only an exact single group. */
+    public static function requireReceiptScope(array $groups,bool $scoped):?string
+    {
+        self::check(array_is_list($groups)&&count($groups)===1&&is_array($groups[0])
+            &&array_key_exists('current_invoice_uuid',$groups[0]));
+        $id=$groups[0]['current_invoice_uuid'];
+        self::check($scoped?self::uuid($id):$id===null);
+        return $id;
+    }
+
+    /** The mode is derived from real invoice coverage, independently of
+     * the number of receipts. Do not treat a receipt-only F1 as covering a
+     * remaining obligation or invent prior-issue coverage. */
+    public static function paidCoverage(array $m,mixed $before,int $invoiceCents):array
+    {
+        $price=$m['price']??null;$fee=$m['fee']??null;$paid=$m['paid']??null;
+        $transfer=$m['destination_paid']??null;$reserve=$m['reserved_at_origin']??null;
+        self::check(is_int($price)&&$price>0&&is_int($fee)&&$fee>=0&&$price+$fee<=9999999999
+            &&is_int($paid)&&$paid>0&&$paid<=9999999999&&is_int($transfer)&&is_int($reserve)&&$reserve>=0
+            &&($m['due']??null)===$price+$fee-$paid&&$transfer===min($price+$fee,$paid)&&$reserve===$paid-$transfer
+            &&in_array($before,[0,1,'0','1'],true)&&$invoiceCents>0);
+        if ($invoiceCents===$price+$fee) {
+            self::check($transfer===$invoiceCents||(int)$before===1);
+            return ['mode'=>'FULL_OBLIGATION','destination_line_cents'=>$invoiceCents];
+        }
+        self::check($fee===0&&(int)$before===0&&$reserve===0&&$invoiceCents===$transfer&&$transfer<$price);
+        return ['mode'=>'RECEIVED_ONLY','destination_line_cents'=>$invoiceCents];
+    }
+
+    /** Existing fiscal documents for a staged paid change. No slot is
+     * chosen by price alone: all physical lots must share current scope,
+     * destination has exactly one F1, and UC005/074 are revalidated. */
+    public static function discoverPaidLocked(PDO $db,array $scope,array $m,int $destination,array $groups):?array
+    {
+        self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
+            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&$db->query('SELECT DATABASE()')->fetchColumn()==='sif_dev'
+            &&($scope['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V1'
+            &&($scope['requires_invoice_scope']??null)===true
+            &&is_int($scope['origin']??null)&&$scope['origin']>0&&$destination>0&&$destination!==$scope['origin']
+            &&is_int($scope['source_price_cents']??null)&&$scope['source_price_cents']>0
+            &&($scope['paid_cents']??null)===($m['paid']??null)
+            &&is_int($m['price']??null)&&is_int($m['fee']??null)&&$m['fee']>=0
+            &&($scope['destination_price_cents']??null)===$m['price']+$m['fee']
+            &&is_int($m['paid']??null)&&$m['paid']>0);
+        $source=self::requireReceiptScope($groups,true);$origin=$scope['origin'];
+        self::check($groups[0]['cents']===$m['paid']);
+        // Any other live positive invoice for this enrollment is a multi-
+        // document obligation even if all presently eligible cash is in one
+        // group. Do not ignore an unpaid/unallocated prior invoice.
+        self::check(self::rows($db,"SELECT f.UUID_FACTURA FROM factura f
+            WHERE f.UUID_FACTURA<>? AND f.TIPUS_FACTURA IN ('F1','F2')
+              AND f.ESTAT_FACTURA IN ('ISSUED','HISTORICAL')
+              AND NOT EXISTS(SELECT 1 FROM factura_rectificacio c WHERE c.UUID_FACTURA_RECTIFICADA=f.UUID_FACTURA)
+              AND (EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
+                    AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=?)
+                OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
+                    AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?))
+            LIMIT 1 FOR UPDATE",[$source,$origin,$origin])===[]);
+        $docs=self::rows($db,"SELECT f.UUID_FACTURA,f.ESTAT_FACTURA,f.TIPUS_FACTURA,f.EMESA_ABANS_COBRAMENT,f.TOTAL
+            FROM factura f WHERE EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
+                AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=?)
+              OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
+                AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?)
+            LIMIT 2 FOR UPDATE",[$destination,$destination]);
+        if ($docs===[]) return null;
+        self::check(count($docs)===1&&self::uuid($docs[0]['UUID_FACTURA']??null)
+            &&$docs[0]['ESTAT_FACTURA']==='ISSUED'&&$docs[0]['TIPUS_FACTURA']==='F1');
+        $dest=$docs[0]['UUID_FACTURA'];
+        $coverage=self::paidCoverage($m,$docs[0]['EMESA_ABANS_COBRAMENT'],self::cents($docs[0]['TOTAL']));
+        $rectification=self::discoverRectificationLocked($db,$source);
+        if ($rectification===null) return null;
+        $fee=$m['fee'];$prior=$m['fee_prior']??0;$increment=$m['fee_increment']??0;
+        self::check(is_int($prior)&&is_int($increment)&&$prior>=0&&$increment>=0&&$prior+$increment===$fee
+            &&$prior<$scope['source_price_cents']
+            &&($fee===0?(!array_key_exists('fee_prior_cents',$scope)&&!array_key_exists('fee_increment_cents',$scope)):
+                (($scope['fee_prior_cents']??null)===$prior&&($scope['fee_increment_cents']??null)===$increment)));
+        $proof=['schema'=>$fee>0&&$m['due']>0?'UC071_MANUAL_FISCAL_RESOLUTION_V2':'UC071_MANUAL_FISCAL_RESOLUTION_V1']+$rectification;
+        $manifest=['source_invoice'=>$source,'destination_invoice'=>$dest,'source_enrollment_id'=>$origin,
+            'target_enrollment_id'=>$destination,'amount_cents'=>$m['destination_paid']];
+        self::assertReplacementLocked($db,$proof,$manifest,['invoice_destination_coverage'=>$coverage],
+            $scope['source_price_cents'],$m['paid'],null);
+        $read=static fn(string $id):array=>self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
+            FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 3 FOR UPDATE',[$id]);
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        if ($fee>0) {
+            $proof['source_fee_line_id']=$prior===0?null:self::identifyFeeLine($read($source),$origin,
+                $scope['source_price_cents']-$prior,$prior,false);
+            $proof['destination_fee_line_id']=self::identifyFeeLine($read($dest),$destination,$m['price'],$fee,$m['due']>0);
+            if ($m['due']>0) {
+                self::assertCollectibleFeeInvoice($db,$dest,$destination,$m['price'],$fee,$proof['destination_fee_line_id']);
+                $proof['fee_transfer_cents']=self::courseFirst($m['price'],$fee,$m['paid'])['fee_paid'];
+            }
+        } else {
+            $line=$repo->findNetInvoiceLineForInscription($db,$dest,$destination);
+            self::check((int)($line['ID']??0)>0&&self::cents($line['TOTAL']??null)===$coverage['destination_line_cents']);
+        }
+        if ($prior===0) {
+            $line=$repo->findNetInvoiceLineForInscription($db,$source,$origin);
+            self::check((int)($line['ID']??0)>0);
+        }
+        ksort($proof,SORT_STRING);
+        return ['source_invoice'=>$source,'destination_invoice'=>$dest,'coverage'=>$coverage,'proof'=>$proof];
+    }
+
+    /** Verify the exact groups and document evidence captured before
+     * independent signing. Full receipt identity is also checked by the
+     * existing ownership fingerprint and actual monetary owner. */
+    public static function assertPaidCandidate(array $packet,array $a,array $partition):void
+    {
+        $groups=$packet['receipt_fiscal_groups']??null;
+        $candidate=$packet['paid_fiscal_candidate']??null;
+        self::check(is_array($groups)&&is_bool($a['requires_invoice_scope']??null));
+        $scope=self::requireReceiptScope($groups,$a['requires_invoice_scope']);
+        $lots=$groups[0]['lots']??null;
+        $parts=$partition['parts']??null;$reserve=$partition['reserve_parts']??null;$roots=$partition['roots']??null;
+        self::check(is_array($lots)&&$lots!==[]&&is_array($parts)&&is_array($reserve)&&is_array($roots)
+            &&array_diff_key($parts,$lots)===[]&&array_diff_key($reserve,$lots)===[]
+            &&array_diff_key($parts,$roots)===[]&&array_diff_key($roots,$parts)===[]);
+        foreach ($lots as $id=>$lot) {
+            self::check(is_array($lot)&&is_int($lot['cents']??null)
+                &&($parts[$id]??0)+($reserve[$id]??0)===$lot['cents']
+                &&(!array_key_exists($id,$parts)||($roots[$id]??null)===$lot['root']));
+        }
+        if ($scope===null) {
+            self::check($candidate===null&&!array_key_exists('invoice_scope_proposal',$a)
+                &&!array_key_exists('manual_fiscal_resolution',$a));
+            return;
+        }
+        $manifest=$a['invoice_scope_proposal']['manifest']??null;
+        self::check(is_array($manifest)&&is_array($manifest['lots']??null)
+            &&array_diff_key($manifest['lots'],$parts)===[]&&array_diff_key($parts,$manifest['lots'])===[]);
+        foreach ($manifest['lots'] as $id=>$item) {
+            $lot=$lots[$id];
+            self::check(is_array($item)&&($item['current_invoice_uuid']??null)===$scope
+                &&($item['transfer_cents']??null)===$parts[$id]&&($item['remaining_cents']??null)===$lot['cents']
+                &&($item['root_movement_uuid']??null)===$lot['root']&&($item['uuid_payment']??null)===$lot['payment']
+                &&($item['original_invoice_uuid']??null)===$lot['original_invoice']
+                &&($item['original_line_id']??null)===$lot['original_line']
+                &&($item['root_enrollment_id']??null)===$lot['original_enrollment']);
+        }
+        self::check(is_array($candidate)&&is_array($manifest)
+            &&($manifest['source_invoice']??null)===$scope&&($candidate['source_invoice']??null)===$scope
+            &&($manifest['destination_invoice']??null)===($candidate['destination_invoice']??null)
+            &&self::uuid($candidate['destination_invoice']??null)
+            &&($partition['invoice_destination_coverage']??null)===$candidate['coverage']
+            &&is_array($candidate['proof']??null)
+            &&TransitionalCourseChangeEventBinding::digest(self::envelope($a))===
+                TransitionalCourseChangeEventBinding::digest($candidate['proof']));
     }
 
     /** The fiscal owners UC004/UC005/UC074 have already issued any required

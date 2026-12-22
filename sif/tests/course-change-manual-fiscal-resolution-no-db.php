@@ -2,6 +2,7 @@
 declare(strict_types=1);
 use Prisma\Sif\Service\TransitionalCourseChangeFiscalResolution as Fiscal;
 
+require_once __DIR__.'/../src/autoload.php';
 require_once __DIR__.'/../src/Service/TransitionalCourseChangeFiscalResolution.php';
 $from='11111111-1111-4111-8111-111111111111';
 $to='22222222-2222-4222-8222-222222222222';
@@ -120,5 +121,70 @@ foreach ([[0,'EMESA_ABANS_COBRAMENT',0],[2,'EMESA_ABANS_COBRAMENT',0],
 $modified=$documents;$modified[11]=[['UUID_PAYMENT'=>$op]];
 $unpaidReject(fn()=>$zeroVerify($modified));
 $wrong=$full;$wrong[0]['amounts']['paid']=0;$reject($wrong);
+// 2 fraccions on the same prior invoice can be moved by the existing
+// scoped writer. Independent original invoices are kept distinct even when
+// both now belong to one fiscal scope after an earlier course change.
+$lot1='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';$lot2='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+$physical1='cccccccc-cccc-4ccc-8ccc-cccccccccccc';$physical2='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+$lots=[$lot1=>1500,$lot2=>1500];
+$attributions=[$lot1=>['root_movement_uuid'=>$physical1,'uuid_payment'=>$c,'uuid_factura'=>$from,
+    'line_id'=>11,'root_enrollment_id'=>11,'remaining_cents'=>1500,'current_invoice_uuid'=>$from],
+    $lot2=>['root_movement_uuid'=>$physical2,'uuid_payment'=>$ae,'uuid_factura'=>$to,
+    'line_id'=>12,'root_enrollment_id'=>9,'remaining_cents'=>1500,'current_invoice_uuid'=>$from]];
+$groups=Fiscal::receiptScopes($lots,$attributions,3000);
+$checks=0;
+$yes=static function(bool $v)use(&$checks):void{if(!$v)throw new RuntimeException('Scope fixture assertion');++$checks;};
+$no=static function(Closure $f)use(&$checks):void{
+    try{$f();}catch(DomainException|JsonException){++$checks;return;}throw new RuntimeException('Unsafe scope accepted');
+};
+$yes(count($groups)===1&&$groups[0]['cents']===3000&&Fiscal::requireReceiptScope($groups,true)===$from);
+$yes($groups[0]['lots'][$lot2]['original_invoice']===$to&&$groups[0]['lots'][$lot2]['original_enrollment']===9);
+$yes(Fiscal::receiptScopes(array_reverse($lots,true),array_reverse($attributions,true),3000)===$groups);
+$separate=$attributions;$separate[$lot2]['current_invoice_uuid']=$to;
+$multi=Fiscal::receiptScopes($lots,$separate,3000);
+$yes(count($multi)===2&&array_column($multi,'cents')===[1500,1500]);
+$no(fn()=>Fiscal::requireReceiptScope($multi,true));
+$no(fn()=>Fiscal::requireReceiptScope($groups,false));
+$no(fn()=>Fiscal::receiptScopes($lots,$attributions,2999));
+$no(fn()=>Fiscal::receiptScopes($lots,[$lot1=>$attributions[$lot1]],3000));
+$bad=$attributions;$bad[$lot2]['remaining_cents']=1499;
+$no(fn()=>Fiscal::receiptScopes($lots,$bad,3000));
+$bad=$attributions;unset($bad[$lot2]['current_invoice_uuid']);
+$no(fn()=>Fiscal::receiptScopes($lots,$bad,3000));
+$unscoped=$attributions;foreach ($unscoped as &$v) $v['current_invoice_uuid']=null;unset($v);
+$no(fn()=>Fiscal::requireReceiptScope(Fiscal::receiptScopes($lots,$unscoped,3000),true));
+$yes(Fiscal::requireReceiptScope(Fiscal::receiptScopes($lots,$unscoped,3000),false)===null);
+$commercial=['price'=>5000,'fee'=>0,'paid'=>3000,'due'=>2000,'destination_paid'=>3000,'reserved_at_origin'=>0];
+$received=['mode'=>'RECEIVED_ONLY','destination_line_cents'=>3000];
+$yes(Fiscal::paidCoverage($commercial,0,3000)===$received);
+$yes(Fiscal::paidCoverage($commercial,'1',5000)===['mode'=>'FULL_OBLIGATION','destination_line_cents'=>5000]);
+$no(fn()=>Fiscal::paidCoverage($commercial,1,3000));
+$no(fn()=>Fiscal::paidCoverage($commercial,0,5000));
+$no(fn()=>Fiscal::paidCoverage(array_replace($commercial,['fee'=>500,'due'=>2500]),0,3000));
+$yes(Fiscal::paidCoverage(array_replace($commercial,['fee'=>500,'due'=>2500]),1,5500)===['mode'=>'FULL_OBLIGATION','destination_line_cents'=>5500]);
+$excess=array_replace($commercial,['price'=>2000,'due'=>-1000,'destination_paid'=>2000,'reserved_at_origin'=>1000]);
+$yes(Fiscal::paidCoverage($excess,0,2000)===['mode'=>'FULL_OBLIGATION','destination_line_cents'=>2000]);
+$no(fn()=>Fiscal::paidCoverage(array_replace($excess,['reserved_at_origin'=>999]),0,2000));
+$approved=$a;$approved['invoice_scope_proposal']['manifest']['lots']=[];
+foreach ($attributions as $id=>$attr) {
+    $approved['invoice_scope_proposal']['manifest']['lots'][$id]=[
+        'current_invoice_uuid'=>$attr['current_invoice_uuid'],'transfer_cents'=>1500,'remaining_cents'=>1500,
+        'root_movement_uuid'=>$attr['root_movement_uuid'],'uuid_payment'=>$attr['uuid_payment'],
+        'original_invoice_uuid'=>$attr['uuid_factura'],'original_line_id'=>$attr['line_id'],
+        'root_enrollment_id'=>$attr['root_enrollment_id']];
+}
+$partition=['parts'=>$lots,'reserve_parts'=>[],'roots'=>[$lot1=>$physical1,$lot2=>$physical2],
+    'invoice_destination_coverage'=>$received];
+$packet=['receipt_fiscal_groups'=>$groups,'paid_fiscal_candidate'=>['source_invoice'=>$from,'destination_invoice'=>$to,
+    'coverage'=>$received,'proof'=>Fiscal::envelope($approved)]];
+Fiscal::assertPaidCandidate($packet,$approved,$partition);$yes(true);
+$no(fn()=>Fiscal::assertPaidCandidate(array_replace($packet,['receipt_fiscal_groups'=>$multi]),$approved,$partition));
+$changed=$approved;$changed['invoice_scope_proposal']['manifest']['lots'][$lot2]['original_invoice_uuid']=$from;
+$no(fn()=>Fiscal::assertPaidCandidate($packet,$changed,$partition));
+$changed=$approved;$changed['manual_fiscal_resolution']['rectification_invoice_uuid']=$c;
+$no(fn()=>Fiscal::assertPaidCandidate($packet,$changed,$partition));
+$no(fn()=>Fiscal::assertPaidCandidate($packet,$approved,array_replace($partition,['parts'=>[$lot1=>1500,$lot2=>1499]])));
+$no(fn()=>Fiscal::assertPaidCandidate($packet,$approved,array_replace($partition,['invoice_destination_coverage'=>['mode'=>'FULL_OBLIGATION','destination_line_cents'=>5000]])));
+echo "PASS $checks paid receipt scope and fiscal discovery assertions (no DB)\n";
 echo "PASS $n manual fiscal resolution assertions (no DB)\n";
 echo "PASS $unpaidChecks unpaid fiscal resolution assertions (no DB)\n";
