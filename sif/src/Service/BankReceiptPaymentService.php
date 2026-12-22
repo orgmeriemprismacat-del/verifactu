@@ -13,7 +13,24 @@ final class BankReceiptPaymentService
     ) {
     }
 
-    public function register(\PDO $db, array $input): array
+    /** Resolve the exact native bank allocation selectors without writing.
+     * The edition adapter uses the original fiscal UUIDs, not client IDPAG. */
+    public function invoiceScope(\PDO $db,array $input):array
+    {
+        $raw=$input['allocations']??null;
+        if(!is_array($raw)||$raw===[]||count($raw)>200)
+            throw SifException::validation('Bank receipt requires bounded invoice allocations');
+        $scope=[];
+        foreach($raw as $index=>$allocation) {
+            if(!is_array($allocation)) throw SifException::validation('Invalid bank receipt allocation');
+            $invoice=$this->resolveInvoice($db,$allocation);
+            $scope[$index]=strtolower((string)($invoice['UUID_FACTURA']??''));
+            if($scope[$index]==='') throw SifException::conflict('Resolved bank receipt invoice has no UUID');
+        }
+        return $scope;
+    }
+
+    public function register(\PDO $db, array $input, ?array $frozenScope=null): array
     {
         $type = $this->receiptType($input['external_receipt_type'] ?? null);
         $receiptId = $this->requiredString(
@@ -62,13 +79,15 @@ final class BankReceiptPaymentService
                 );
             }
 
-            $invoice = $this->resolveInvoice($db, $allocation);
+            $invoice = $this->resolveInvoice($db, $allocation,$frozenScope!==null);
             $uuidFactura = trim((string) ($invoice['UUID_FACTURA'] ?? ''));
             if ($uuidFactura === '') {
                 throw SifException::conflict(
                     'Resolved bank receipt invoice has no UUID'
                 );
             }
+            if ($frozenScope!==null && ($frozenScope[$index]??null)!==strtolower($uuidFactura))
+                throw SifException::conflict('Original bank receipt invoice selection changed');
             // Generic bank posting has no per-enrollment ownership ledger.
             (new SharedManualPaymentAttributionGuard())->assertGenericRouteAllowed($db, $uuidFactura);
             if (isset($seenInvoices[$uuidFactura])) {
@@ -90,6 +109,8 @@ final class BankReceiptPaymentService
             $invoiceNumbers[] = (string) ($invoice['NUM_VISIBLE'] ?? '');
         }
 
+        if ($frozenScope!==null && count($frozenScope)!==count($allocations))
+            throw SifException::conflict('Original bank receipt invoice allocation count changed');
         $payload = [
             'idempotency_key' => $this->idempotencyKey($type, $receiptId),
             'movement_type' => 'CHARGE',
@@ -156,7 +177,7 @@ final class BankReceiptPaymentService
             ->registerInEnrollmentOrder($db, $receipt, $receiptPayerSource);
     }
 
-    private function resolveInvoice(\PDO $db, array $allocation): array
+    private function resolveInvoice(\PDO $db, array $allocation,bool $forUpdate=false): array
     {
         $uuid = trim((string) ($allocation['uuid_factura'] ?? ''));
         $number = trim((string) (
@@ -173,8 +194,8 @@ final class BankReceiptPaymentService
         }
 
         $invoice = $uuid !== ''
-            ? $this->invoices->findByUuid($db, $uuid)
-            : $this->invoices->findByNumVisible($db, $number);
+            ? $this->invoices->findByUuid($db, $uuid,$forUpdate)
+            : $this->invoices->findByNumVisible($db, $number,$forUpdate);
 
         if ($invoice === null) {
             throw SifException::validation(

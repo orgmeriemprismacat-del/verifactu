@@ -44,6 +44,77 @@ class MailSMTPComvive {
       $this->mailer->send();
    }
 
+   /** Prepare the existing signed HTML envelope without constructing PHPMailer,
+    * opening a connection, accessing credentials or sending a message. */
+   public static function prepareEnvelope(array $message): array {
+      require_once __DIR__.'/Text.php';
+      foreach (['recipient','from','reply_to'] as $field) {
+         if (!is_string($message[$field]??null) || !filter_var($message[$field],FILTER_VALIDATE_EMAIL))
+            throw new InvalidArgumentException('CUR010_MAIL_ADDRESS_REVIEW');
+      }
+      foreach (['recipient_name','from_name','reply_to_name','subject','signature_name','signature_department'] as $field) {
+         if (!is_string($message[$field]??null) || trim($message[$field])==='' ||
+             preg_match('/[\x00-\x1f\x7f]/',$message[$field]))
+            throw new InvalidArgumentException('CUR010_MAIL_HEADER_REVIEW');
+      }
+      if (!is_string($message['html']??null) || trim($message['html'])==='' ||
+          str_contains($message['html'],'[URL_PAGAMENT_CONFIRMADA]'))
+         throw new InvalidArgumentException('CUR010_MAIL_BODY_REVIEW');
+      $name=htmlspecialchars($message['signature_name'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+      $department=htmlspecialchars($message['signature_department'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+      $message['html'].=self::signatura($name,$department)->get();
+      return $message;
+   }
+
+   /** QA-only envelope routing. The original signed HTML stays unchanged;
+    * no real recipient or Reply-To survives the transport boundary. */
+   public static function qaEnvelope(array $message, string $qa): array {
+      if (!filter_var($qa,FILTER_VALIDATE_EMAIL)
+          || !is_string($message['recipient']??null)
+          || !filter_var($message['recipient'],FILTER_VALIDATE_EMAIL)
+          || strcasecmp(trim($message['recipient']),$qa)===0
+          || !is_string($message['subject']??null) || trim($message['subject'])===''
+          || preg_match('/[\x00-\x1f\x7f]/',$message['subject'])
+          || !is_string($message['html']??null) || trim($message['html'])===''
+          || str_contains($message['html'],'[URL_PAGAMENT_CONFIRMADA]'))
+         throw new InvalidArgumentException('CUR010_MAIL_QA_REVIEW');
+      return ['recipient'=>$qa, 'recipient_name'=>'QA PrisMa',
+         'reply_to'=>$qa, 'reply_to_name'=>'QA PrisMa',
+         'subject'=>'[DEV QA CUR010] '.$message['subject'], 'html'=>$message['html']];
+   }
+
+   /**
+    * Explicitly composed DEV transport. Reuses candidate shared MailConfig
+    * without changing the historical constructor or enabling Workspace.
+    * Never call with natural recipients, never retry uncertain SMTP.
+    */
+   public static function sendQaEnvelope(array $message, object $intranet): string {
+      if (getenv('SIF_ENV')!=='development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1')
+         return 'not_sent';
+      $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+      if (!filter_var($qa,FILTER_VALIDATE_EMAIL)) return 'not_sent';
+      $envelope=self::qaEnvelope($message,$qa);
+      $auth=$intranet->getAuthSMTP_Secretaria();
+      if (!is_array($auth) || !is_string($auth[0]??null) || !is_string($auth[1]??null)
+          || !is_string($auth[2]??null) || !filter_var($auth[0],FILTER_VALIDATE_EMAIL)
+          || strcasecmp($auth[0],(string)($message['from']??''))!==0
+          || $auth[2]!==($message['from_name']??null)) return 'not_sent';
+      require_once __DIR__.'/MailConfig.php';
+      require_once dirname(__DIR__).'/private/vendor/PHPMailerAutoload.php';
+      $mailer=new PHPMailer;
+      $mailer->CharSet='UTF-8';
+      if (!MailConfig::configure($mailer,$auth[0],$auth[1],$auth[0])) return 'not_sent';
+      if (!$mailer->setFrom($auth[0],$auth[2])
+          || !$mailer->addReplyTo($envelope['reply_to'],$envelope['reply_to_name'])
+          || !$mailer->addAddress($envelope['recipient'],$envelope['recipient_name']))
+         return 'not_sent';
+      $mailer->Subject=$envelope['subject'];
+      $mailer->msgHTML($envelope['html']);
+      if (getenv('SIF_ENV')!=='development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
+          || trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'))!==$qa) return 'not_sent';
+      return MailConfig::send($mailer)?'qa':'review';
+   }
+
    // Shared by delivery and preview. Never construct a mailer to preview.
    public static function signatura($qui, $departament): Text {
       $depart = $qui."<br>".$departament."<br>

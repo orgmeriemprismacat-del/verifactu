@@ -714,3 +714,31 @@ tots els mètodes UC071 i factura manual. La nova opció
 `CoursePayerInvitation::issue(..., bool $defaulter = false)`
 és additiva i no canvia el default dels callers originals.
 No s'incorpora la gestió de morositat a l'owner de canvi de curs.
+
+### Conciliació CUR010 de main (22/12)
+
+Base integrada: `88f586b04f262d1b089a5c28937a864c8fb9f01a`.
+Es preserven les noves funcionalitats CUR010 d'Estat de cursos,
+la revocació/protecció PAY i les decisions/inventari de main.
+En UC071 amb pagament, NEW rep i comprova l'aprovació original,
+la lease compartida i el marcador durable sota els locks d'ambdues
+edicions; els checkpoints comproven conjuntament els dos àmbits.
+La recuperació usa el writer PAGAMENT independent amb la mateixa
+lease i el fence de les dues edicions. L'owner fiscal impagat
+aplica el mateix ordre d'edició abans de les locks de matrícula;
+l'aprovació vinculada i els checkpoints comproven IDPAG i edició.
+Sense reobrir una edició anul·lada ni crear un circuit alternatiu
+CUR010 dins Consulta alumne. El canvi procedent d'una anul·lació
+real segueix requerint el propietari de la seva reserva.
+
+Es manté Template.php i MailSMTPComvive.php exactament com a main;
+s'actualitzen únicament les seves empremtes en el manifest UC071.
+Les signatures i els mètodes UC071 de plantilla/transport preexistents
+es preserven. No s'incorporen ni activen els nous enviaments CUR010.
+Proves executades: 579 comprovacions UI Node, sintaxi JS, 17 fitxers
+del manifest i protecció de reescriptura, comprovació estàtica de
+connexió dels fences en NEW, recuperació i fiscal impagat: PASS.
+PHP CLI/MySQL no disponibles: no acrediten concurrència ni execució
+real. El circuit d'emissió fiscal manual i les seves portes de
+release continuen pendents; no es declara completitud ni es fusiona
+la PR a main abans de complir la condició de Meriem.

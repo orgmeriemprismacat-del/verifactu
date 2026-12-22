@@ -7,6 +7,7 @@ use PDO;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\CourseChangeRepository;
+use Prisma\Sif\Repository\EditionCancellationManifestRepository;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 
 /** Private DEV owner of the monetary phase for an already staged destination.
@@ -24,6 +25,30 @@ final class TransitionalCourseChangeOwner
     public function run(PDO $sif,PDO $web,string $mode,string $key,string $actor,int $origin,int $destination,
         \Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof,?\Closure $finishMoodle=null,
         ?array $paymentNotice=null,array $payConfig=[],?PendingRefundRuntimeFence $lease=null,?array $newApproval=null,?\Closure $markAttempt=null):array
+    {
+        // Acquire the edition exclusion outside the native transactions and
+        // enrollment mutexes. Preserve the existing durable approval owner.
+        if (getenv('SIF_ENV')!=='development') throw new \LogicException('Invalid private course-change owner scope');
+        foreach ([$sif,$web] as $db) {
+            if ($db->inTransaction() || !in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true))
+                throw new \LogicException('Dedicated strict DEV connections required');
+        }
+        return CourseCancellationIngressFence::withStagedCourseChange($sif,$web,$origin,$destination,
+            function(array $scope)use($sif,$web,$mode,$key,$actor,$origin,$destination,$readOriginal,$evidenceProviders,
+                $audit,$channelProof,$finishMoodle,$paymentNotice,$payConfig,$lease,$newApproval,$markAttempt):array {
+                $guardedRead=static function(PDO $s,PDO $w,string $k,string $who)use($scope,$readOriginal,$origin,$destination):array {
+                    $a=$readOriginal($s,$w,$k,$who);
+                    CourseCancellationIngressFence::assertStagedCourseChangeApproval($s,$scope,$a,$origin,$destination);
+                    return $a;
+                };
+                return $this->runLocked($sif,$web,$mode,$key,$actor,$origin,$destination,$guardedRead,$evidenceProviders,
+                    $audit,$channelProof,$finishMoodle,$paymentNotice,$payConfig,$scope,$lease,$newApproval,$markAttempt);
+            });
+    }
+
+    private function runLocked(PDO $sif,PDO $web,string $mode,string $key,string $actor,int $origin,int $destination,
+        \Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof,?\Closure $finishMoodle,
+        ?array $paymentNotice,array $payConfig,array $editionScope,?PendingRefundRuntimeFence $lease,?array $newApproval,?\Closure $markAttempt):array
     {
         // Communications may only inspect a previously committed academic ACK.
         $resume=$mode==='RESUME_ACADEMIC';
@@ -61,9 +86,14 @@ final class TransitionalCourseChangeOwner
                 if (!in_array($acquired,[1,'1'],true)) throw new \RuntimeException('Course-change lock acquisition uncertain');
                 $held[]=$uncertain;$uncertain=null;
             }
+            // The outer adapter releases edition locks; the native owner
+            // merely verifies them at every existing session checkpoint.
+            $sessionHeld=$held;
+            foreach (array_unique(array_column($editionScope,'scope')) as $edition)
+                $sessionHeld[]=['sif',EditionCancellationManifestRepository::editionLock($edition)];
             if (!$web->beginTransaction()) throw new \RuntimeException('WEB transaction unavailable');
             $result=(new TransactionRunner($sif))->run(function(PDO $db) use ($web,$mode,$key,$actor,$origin,$destination,
-                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$held,$finishMoodle,$contextOnly,$resume,$paymentNotice,$payConfig,
+                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$sessionHeld,$editionScope,$finishMoodle,$contextOnly,$resume,$paymentNotice,$payConfig,
                 $new,$lease,$locks,$newApproval,$markAttempt,&$leaseAttempted,&$leaseScope):array {
                 if ($new) {
                     // The shared lease owns the same native lock plan, not
@@ -77,11 +107,13 @@ final class TransitionalCourseChangeOwner
                     $leaseAttempted=true;
                     if (!$lease->acquire($db,$web,$leaseScope)||!$lease->held($db,$web,$leaseScope))
                         throw new \DomainException('REVIEW: shared all-channel lease unavailable');
-                    $held=$locks; // checked below, released only by lease owner
+                    $sessionHeld=array_merge($sessionHeld,$locks); // check both scopes; each owner releases its own locks
                     // No attempt is consumed just because the writer lease
                     // is busy/unavailable. Mark on the independent command
                     // journal BEFORE locking its row on this WEB session.
                     // A lost CAS response still prevents any new effect.
+                    CourseCancellationIngressFence::assertStagedCourseChangeApproval($db,$editionScope,$newApproval,$origin,$destination);
+                    self::assertSessions($db,$web,$sessions,$sessionHeld);
                     if ($markAttempt()!==true||!$lease->held($db,$web,$leaseScope))
                         throw new \DomainException('REVIEW: original attempt not durably marked');
                 }
@@ -93,7 +125,7 @@ final class TransitionalCourseChangeOwner
                 if (!is_array($a)||array_key_exists('event',$a)||($a['operation_key']??null)!==$key
                     ||($a['actor']??null)!==$actor||($a['origin']??null)!==$origin||($a['destination']??null)!==$destination)
                     throw new \DomainException('REVIEW: original independent approval unavailable');
-                self::assertSessions($db,$web,$sessions,$held);
+                self::assertSessions($db,$web,$sessions,$sessionHeld);
                 if ($new&&(TransitionalCourseChangeEventBinding::digest($a)!==TransitionalCourseChangeEventBinding::digest($newApproval)
                     ||!$lease->held($db,$web,$leaseScope)))
                     throw new \DomainException('REVIEW: shared lease or original approval changed');
@@ -119,7 +151,7 @@ final class TransitionalCourseChangeOwner
                     // Terminal mode cannot reach a monetary writer, channel proof or transport.
                     TransitionalCourseChangeFunds::approvedPartition($a+['event'=>$event],$event,$actor,$origin,$destination);
                     $result=TransitionalCourseChangeNoticeCompletion::advance($db,$web,$a+['event'=>$event]);
-                    self::assertSessions($db,$web,$sessions,$held);
+                    self::assertSessions($db,$web,$sessions,$sessionHeld);
                     if ($result['web_commit_required']) {
                         // SIF terminal already committed on entry.
                         if (!$web->commit()||$web->inTransaction()) throw new \RuntimeException('WEB terminal commit uncertain');
@@ -157,7 +189,7 @@ final class TransitionalCourseChangeOwner
                         $read,$evidenceProviders,$audit,$channelProof,in_array($mode,['ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC'],true),$closed,$mode==='ACK_ACADEMIC');
                     if ($resume&&$mode==='ACADEMIC'&&($verified['status']??null)==='PROJECTION_PENDING') {
                         // No academic change until the separate projector ACK is committed.
-                        self::assertSessions($db,$web,$sessions,$held);
+                        self::assertSessions($db,$web,$sessions,$sessionHeld);
                         return $verified+['event'=>$event];
                     }
                     if (in_array($mode,['ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC'],true)) {
@@ -175,7 +207,7 @@ final class TransitionalCourseChangeOwner
                         }
                         if ($mode==='ACK_ACADEMIC') {
                             $verified=TransitionalCourseChangeAcademicAck::record($db,$web,$a+['event'=>$event],$verified);
-                            self::assertSessions($db,$web,$sessions,$held);
+                            self::assertSessions($db,$web,$sessions,$sessionHeld);
                             // WEB is read-only in ACK_ACADEMIC; the SIF owner
                             // commits the phase before returning.
                             if ($contextOnly) {
@@ -185,12 +217,12 @@ final class TransitionalCourseChangeOwner
                                 // approved student recipient. No token in the fiscal journal.
                                 if ($paymentNotice!==null) $result['payment_url']=TransitionalCourseChangeDestinationLink::issueLocked(
                                     $db,$web,$context,$paymentNotice,$payConfig);
-                                self::assertSessions($db,$web,$sessions,$held);
+                                self::assertSessions($db,$web,$sessions,$sessionHeld);
                                 return $result;
                             }
                             return $verified+['event'=>$event];
                         }
-                        self::assertSessions($db,$web,$sessions,$held);
+                        self::assertSessions($db,$web,$sessions,$sessionHeld);
                         // No SIF mutation in this path. If either commit/response
                         // is uncertain, repeat CLOSE_WEB with the original key.
                         if (!$web->commit()||$web->inTransaction())
@@ -210,7 +242,7 @@ final class TransitionalCourseChangeOwner
                         'approval_scope'=>TransitionalCourseChangePaymentGate::scope($a+['event'=>$event],false),
                         'surplus_case_id'=>$p['reserve_parts']!==[]?$a['case_id']:null];
                 }
-                self::assertSessions($db,$web,$sessions,$held);
+                self::assertSessions($db,$web,$sessions,$sessionHeld);
                 if ($new&&!$lease->held($db,$web,$leaseScope))
                     throw new \DomainException('REVIEW: shared lease lost before economic commit');
                 return $verified+['event'=>$event];
@@ -355,8 +387,16 @@ final class TransitionalCourseChangeOwner
         $projectionWeb=$lease->openWeb(true);
         if ($projectionWeb===$pair['web']||$projectionWeb===$pair['sif'])
             throw new \LogicException('Independent projection WEB writer required');
-        $ack=TransitionalCourseChangeFunds::recoverCommittedProjection($pair['sif'],$projectionWeb,
-            $before,$audit,$read,$channelProof,$lease);
+        $ack=CourseCancellationIngressFence::withStagedCourseChange($pair['sif'],$projectionWeb,$origin,$destination,
+            static function(array $scope)use($pair,$projectionWeb,$origin,$destination,$before,$audit,$read,$channelProof,$lease):array {
+                $guardedRead=static function(PDO $s,PDO $w,string $uuid,string $who)use($scope,$read,$origin,$destination):array {
+                    $a=$read($s,$w,$uuid,$who);
+                    CourseCancellationIngressFence::assertStagedCourseChangeApproval($s,$scope,$a,$origin,$destination);
+                    return $a;
+                };
+                return TransitionalCourseChangeFunds::recoverCommittedProjection($pair['sif'],$projectionWeb,
+                    $before,$audit,$guardedRead,$channelProof,$lease);
+            });
         $pair=$open();
         $after=$this->run($pair['sif'],$pair['web'],'RECOVER',$key,$actor,$origin,$destination,
             $readOriginal,$evidenceProviders,$audit,$channelProof);

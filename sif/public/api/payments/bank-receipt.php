@@ -13,6 +13,8 @@ use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\BankReceiptPaymentService;
+use Prisma\Sif\Service\CourseCancellationIngressFence;
+use Prisma\Sif\Repository\ManualSharedGlobalInvoiceScopeRepository;
 use Prisma\Sif\Service\ManualSharedIntranetReceiptAdapter;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentActionGateway;
@@ -77,41 +79,71 @@ try {
     $auditContext = (new PaymentAuditContextFactory())->build(
         $config, $actor, ['idempotency_key' => $auditKey], 'CREATE', 'INTRANET'
     );
-    $result = (new PaymentActionGateway(
-        $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
-    ))->run($auditContext, static function (\PDO $txDb) use ($db, $payload, $actor, $roles, $allowedRoles): array {
-        if (!is_array($payload)) { throw SifException::validation('Invalid JSON'); }
-        $action = strtolower(trim((string) ($payload['action'] ?? 'register')));
-        if (!in_array($action, ['register', 'ordered_shared'], true)) {
-            throw SifException::validation('Unknown bank receipt operation');
-        }
-        if ($allowedRoles === [] || array_intersect($roles, $allowedRoles) === []) {
-            throw SifException::forbidden(
-                'Bank receipt reconciliation role is not authorized'
-            );
-        }
+    $gateway=new PaymentActionGateway(
+        $db,new TransactionRunner($db),new PaymentActionEventRepository(new UuidGenerator())
+    );
+    $attempt=$gateway->begin($auditContext);
+    $service=new BankReceiptPaymentService(new ManualPaymentInvoiceRepository(),
+        new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),
+            new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator())));
+    $perform=static function(callable $verifyCoverage,?array $frozenScope=null,?array $globalScope=null)use(
+        $gateway,$attempt,$service,$payload,$actor,$roles,$allowedRoles):array {
+        return $gateway->runStarted($attempt,static function(\PDO $txDb)use(
+            $service,$payload,$actor,$roles,$allowedRoles,$verifyCoverage,$frozenScope,$globalScope):array {
+            if (!is_array($payload)) { throw SifException::validation('Invalid JSON'); }
+            $action = strtolower(trim((string) ($payload['action'] ?? 'register')));
+            if (!in_array($action, ['register', 'ordered_shared'], true)) {
+                throw SifException::validation('Unknown bank receipt operation');
+            }
+            if ($allowedRoles === [] || array_intersect($roles, $allowedRoles) === []) {
+                throw SifException::forbidden(
+                    'Bank receipt reconciliation role is not authorized'
+                );
+            }
 
-        $transactions = new TransactionRunner($db);
-        $paymentService = new PaymentService(
-            $transactions,
-            new PaymentPayloadValidator(),
-            new PaymentRepository(
-                new UuidGenerator(),
-                new PaymentStatusCalculator()
-            )
-        );
-        $service = new BankReceiptPaymentService(
-            new ManualPaymentInvoiceRepository(),
-            $paymentService
-        );
-
-        if ($action === 'register') {
-            $payload['created_by'] = (string) ($actor['actor_id'] ?? '');
+            if ($action === 'register') {
+                $payload['created_by'] = (string) ($actor['actor_id'] ?? '');
+            }
+            if ($globalScope!==null) {
+                $operation=strtolower(trim((string)$payload['uuid_operation']));
+                if ((new ManualSharedGlobalInvoiceScopeRepository())->discover($txDb,$operation)!==$globalScope)
+                    throw SifException::conflict('Original shared bank receipt operation changed');
+            }
+            $result=$action==='ordered_shared'
+                ? (new ManualSharedIntranetReceiptAdapter($service))->register($txDb,$payload,$actor)
+                : $service->register($txDb,$payload,$frozenScope);
+            // Original audit gateway commits only after this recheck. For the
+            // shared writer, preserve its own canonical CURS/FLOW lock order
+            // before locking fiscal rows for the edition proof.
+            $verifyCoverage($txDb);
+            return $result;
+        });
+    };
+    try {
+        $action=is_array($payload)?strtolower(trim((string)($payload['action']??'register'))):'';
+        if (getenv('SIF_ENV')==='development' && $allowedRoles!==[]
+            && array_intersect($roles,$allowedRoles)!==[] && in_array($action,['register','ordered_shared'],true)) {
+            $connect=static fn()=>ConnectionFactory::makeLegacy($config);
+            if ($action==='register') {
+                $scope=$service->invoiceScope($db,$payload);
+                $result=CourseCancellationIngressFence::withInvoiceDebt($db,array_values($scope),$connect,
+                    fn($verify)=>$perform($verify,$scope));
+            } else {
+                // Discovery is read-only and requires its own transaction.
+                // All invoices of the original operation, including those
+                // not selected for payment, participate in global ordering.
+                $operation=strtolower(trim((string)($payload['uuid_operation']??'')));
+                $global=(new TransactionRunner($db))->run(
+                    fn(\PDO $tx)=>(new ManualSharedGlobalInvoiceScopeRepository())->discover($tx,$operation));
+                $result=CourseCancellationIngressFence::withInvoiceDebt($db,$global['invoices'],$connect,
+                    fn($verify)=>$perform($verify,null,$global));
+            }
+        } else {
+            $result=$perform(static fn()=>null);
         }
-        return $action === 'ordered_shared'
-            ? (new ManualSharedIntranetReceiptAdapter($service))->register($txDb, $payload, $actor)
-            : $service->register($txDb, $payload);
-    });
+    } catch (\Throwable $e) {
+        $attempt->fail($e);throw $e;
+    }
 
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');

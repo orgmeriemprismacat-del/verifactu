@@ -255,6 +255,17 @@ final class TransitionalCourseChangeUnpaidFiscalOwner
     private function step(PDO $sif,PDO $web,array $request,int $destination,\Closure $read,?\Closure $channel,
         \Closure $moodle,?array $payment,array $payConfig):array
     {
+        $origin=(int)$request['source_id'];
+        // Match the paid owner's edition -> enrollment lock order. A CUR010
+        // cancellation must not race any zero-paid fiscal/academic checkpoint.
+        return CourseCancellationIngressFence::withStagedCourseChange($sif,$web,$origin,$destination,
+            fn(array $editionScope):array=>$this->stepLocked($sif,$web,$request,$destination,$read,
+                $channel,$moodle,$payment,$payConfig,$editionScope));
+    }
+
+    private function stepLocked(PDO $sif,PDO $web,array $request,int $destination,\Closure $read,?\Closure $channel,
+        \Closure $moodle,?array $payment,array $payConfig,array $editionScope):array
+    {
         $origin=(int)$request['source_id'];$actor=$request['actor'];$key=$request['operation_key'];
         $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
         $sessions=PendingRefundRegistration::devSessionIdentity($sif,$web);$held=[];
@@ -266,11 +277,14 @@ final class TransitionalCourseChangeUnpaidFiscalOwner
                 $held[]=[$db,$name];
             }
             self::check($sif->beginTransaction()&&$web->beginTransaction());
-            $live=static function()use($sif,$web,$sessions,&$held):void {
+            $live=static function()use($sif,$web,$sessions,&$held,$editionScope):void {
                 self::check($sif->inTransaction()&&$web->inTransaction());
                 PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$sessions);
                 foreach ($held as [$db,$name]) self::check((int)self::scalar($db,
                     'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0)',[$name])===1);
+                foreach (array_unique(array_column($editionScope,'scope')) as $edition)
+                    self::check((int)self::scalar($sif,'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0)',
+                        [\Prisma\Sif\Repository\EditionCancellationManifestRepository::editionLock($edition)])===1);
             };
             $live();
             $fresh=self::one($web,'SELECT * FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$origin]);
@@ -283,6 +297,7 @@ final class TransitionalCourseChangeUnpaidFiscalOwner
                 &&($a['request_input_hash']??null)===$fresh['input_hash']
                 &&($a['actor']??null)===$actor&&($a['operation_key']??null)===$key);
             $a=TransitionalCourseChangeUnpaidFiscalPacket::bind($a,$job);
+            CourseCancellationIngressFence::assertStagedCourseChangeApproval($sif,$editionScope,$a,$origin,$destination);
             $scope=TransitionalCourseChangeAcademicClosure::assertJob($a,$job,$job['phase']==='COMPLETE');
             TransitionalCourseChangeAcademicClosure::assertStageProof($a,$job);
             self::check(self::eq($a['amounts'],TransitionalCourseChangeUnpaidFiscalPacket::finalAmounts($intent['amounts'])));

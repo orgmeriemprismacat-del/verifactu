@@ -9,6 +9,7 @@ final class Uc023RecordingPdo extends \PDO
 {
     public array $executions = [];
     public array $allocationRows = [];
+    public ?array $invoiceRow = null;
 
     public function __construct()
     {
@@ -30,6 +31,12 @@ final class Uc023RecordingStatement extends \PDOStatement
     {
         $this->db->executions[] = ['sql' => $this->query, 'params' => $params ?? []];
         return true;
+    }
+
+    public function fetch(int $mode=\PDO::FETCH_DEFAULT,int $cursorOrientation=\PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed
+    {
+        if (str_starts_with($this->query,'SELECT * FROM factura WHERE ')) return $this->db->invoiceRow??false;
+        throw new \RuntimeException('Unexpected recording fetch: '.$this->query);
     }
 
     public function fetchColumn(int $column = 0): mixed

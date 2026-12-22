@@ -92,6 +92,31 @@ try {
         $cancellationConfig['manage_roles'] ?? []
     );
 
+    // Private signed lookup of a frozen CUR010 child, using the existing
+    // cancellation endpoint and existing gates. No mutation or new role.
+    if ($action === 'course_cancellation_child') {
+        assertCancellationRole($actor,$manageRoles,'manage');
+        if (getenv('SIF_ENV')!=='development' || getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            || in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true)
+            || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
+            throw SifException::forbidden('Course cancellation root lookup unavailable');
+        $keys=['action','event_id','edition','id_insc'];
+        if (count($payload)!==count($keys) || array_diff($keys,array_keys($payload))
+            || !is_string($payload['event_id']) || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$payload['event_id'])
+            || !is_string($payload['edition']) || !preg_match('/^20[0-9]{2}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',$payload['edition'])
+            || !is_int($payload['id_insc']) || $payload['id_insc']<1 || $payload['id_insc']>2147483647)
+            throw SifException::validation('Invalid course cancellation child lookup');
+        $actorId=(string)($actor['actor_id']??'');
+        (new \Prisma\Sif\Service\PaymentLinkIntranetAcl())->assertCourseStateAllowed(
+            ConnectionFactory::makeLegacyIntranet($config),$actorId);
+        $child=(new TransactionRunner($db))->run(static function()use($db,$payload,$actorId):array {
+            return (new \Prisma\Sif\Repository\EditionCancellationManifestRepository())
+                ->child($db,$payload['event_id'],$payload['edition'],$payload['id_insc'],$actorId);
+        });
+        JsonResponse::send(['ok'=>true,'read_only'=>true,'child'=>$child]);
+        return;
+    }
+
     $cases = new EnrollmentCancellationCaseRepository(
         new UuidGenerator()
     );
