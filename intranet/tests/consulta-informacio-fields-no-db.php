@@ -12,6 +12,8 @@ foreach (['0'=>'No inscrit','1'=>'Inscrit','X'=>'Baixa','C'=>'Canvi','D'=>'Dupli
 foreach ([0,1,2] as $n) $check(str_ends_with(Fields::label('GENERAT',$n),'['.$n.']'),'Raw generation code');
 $check(str_contains(Fields::label('GENERAT',2),'significat exacte no acreditat'),'No invented meaning for 2');
 $check(str_contains(Fields::label('GENERAT',1),'no acredita emissió PDF'),'Not PDF proof');
+$check(Fields::label('CERTIFICAT',null)!==Fields::label('CERTIFICAT',''),'NULL distinct from empty, no proof of completion');
+$check(Fields::label('CERTIFICAT','no aprovat')==='no aprovat','Literal certificate outcome preserved');
 $check(Fields::label('GENERAT',null)==='—' && Fields::label('GENERAT','')==='—','Unknown cannot mean zero');
 $check(Fields::label('PERENNE','X')!==Fields::label('PERENNE',0),'Default X not pending upload');
 $check(Fields::label('INSC_MAILING','C')==='Valor original no interpretat [C]','Historical value preserved');

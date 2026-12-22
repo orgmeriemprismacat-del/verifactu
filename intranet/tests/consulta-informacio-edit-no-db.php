@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+if (PHP_SAPI!=='cli') {http_response_code(404);exit(2);}
 require __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
 require __DIR__.'/../app/IntranetConsultaInformacioFields.php';
 function check(bool $ok,string $why): void { if (!$ok) throw new RuntimeException($why); }
@@ -30,3 +31,19 @@ if (function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')) {
     check(strlen($nonce)===48 && !str_contains($cipher,'Nota'),'encrypted audit');
 }
 echo "OK Consulta informació edit planner\n";
+$cert=IntranetConsultaInformacioCertificate::class;
+check($cert::eligible($row),'active unissued record eligible for review');
+check($cert::result($row,'failed')==='no aprovat','existing failed outcome rule');
+check($cert::result($row,'passed')===null,'no unneeded write for passed');
+$failed=$row;$failed[8]='no aprovat';
+check($cert::result($failed,'passed')==='','existing passed outcome rule');
+check($cert::result($failed,'unknown')===null,'no inferred grade');
+foreach ([5=>['X','C','0','D','M'],6=>[1,2,null],9=>['12/12/2026 (D)','Nota: anterior'],10=>[1,null],8=>['no aprovat (històric)','Convalidat']] as $column=>$values) {
+    foreach ($values as $value) {
+        $blocked=$row;$blocked[$column]=$value;
+        check(!$cert::eligible($blocked),'historical/ambiguous state may not change result');
+        check($cert::result($blocked,'failed')===null,'blocked transition');
+    }
+}
+check(!$cert::eligible(array_replace($row,[7=>''])),'missing user');
+echo "OK Consulta informació certificate transition policy\n";

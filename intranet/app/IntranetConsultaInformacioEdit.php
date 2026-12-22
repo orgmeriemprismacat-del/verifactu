@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/IntranetStudentPersonalEditor.php';
+require_once __DIR__.'/IntranetConsultaInformacioCertificate.php';
 
 /** Only the selected enrollment modal. No general profile, payment or lifecycle writer. */
 final class IntranetConsultaInformacioEdit
@@ -39,6 +40,7 @@ final class IntranetConsultaInformacioEdit
     private static function connect(): LegacyConnexioWeb
     {
         self::secret();
+        require_once __DIR__.'/LegacyConnexioWeb.php';
         $db=new LegacyConnexioWeb();
         try {
             $db->connectarBD();
@@ -97,7 +99,7 @@ final class IntranetConsultaInformacioEdit
         if (!is_string($value) || strlen($value)>16000 || preg_match('//u',$value)!==1
             || preg_match_all('/./us',$value)>4000 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$value)
             || strpbrk($value,'<>')!==false) throw new RuntimeException('Observació humana invàlida',422);
-        if (!$old && self::technical($value)) throw new RuntimeException('No es permeten marcadors tècnics en notes humanes',422);
+        if (self::technical($value)) throw new RuntimeException('No es permeten marcadors tècnics en notes humanes',422);
         return $old?$value:trim($value);
     }
     private static function technical(mixed $s): bool
@@ -119,6 +121,16 @@ final class IntranetConsultaInformacioEdit
             $editable=true;try {self::text($note,true);} catch(RuntimeException $e){$editable=false;}
             $data['fields'][]=['key'=>self::NOTE_FIELD,'label'=>'Observacions humanes','value'=>$editable?$note:null,
                 'editable'=>$editable,'multiline'=>true,'required'=>false,'max'=>4000,'append_only'=>false];
+            // Optional, explicitly requested certification correction is an independent action.
+            try {
+                $proof=IntranetConsultaInformacioCertificate::proposal($db->connexio,$id,$dni,$row);
+                if ($proof!==null) $data['fields'][]=[
+                    'key'=>IntranetConsultaInformacioCertificate::FIELD,'label'=>'Corregeix resultat acadèmic acreditat',
+                    'value'=>$row[8],'editable'=>true,'multiline'=>false,'required'=>false,'max'=>20,
+                    'append_only'=>false,'action_label'=>$proof['desired']===''?'Marca com a superat':'Marca com a no aprovat'];
+            } catch(Throwable $error) {
+                // Missing owner ACL/config or evidence does not block unrelated safe edit fields.
+            }
             $data['edit_token']=self::anchor($row,$dni,$actor);
             return $data;
         } finally {$db->desconectarBD();}
@@ -178,13 +190,40 @@ final class IntranetConsultaInformacioEdit
 
     public static function save(string $actor,int $id,string $dni,array $changes,string $token): void
     {
-        $secret=self::secret();$db=self::connect();
+        $secret=self::secret();$db=self::connect();$lock=null;
         try {
             $conn=$db->connexio;
+            // Serialize this modal's own writes; the SQL CAS remains the fence against other circuits.
+            $lock='intra_consulta_info_edit:'.$id;
+            $stmt=self::execute($conn,'SELECT GET_LOCK(?, 3)','s',[$lock]);
+            try {
+                $locked=null;
+                if (!$stmt->bind_result($locked)||$stmt->fetch()!==true||(int)$locked!==1)
+                    throw new RuntimeException('Edició de matrícula en curs',409);
+            } finally {$stmt->close();}
+            $stmt=self::execute($conn,"SELECT request_key FROM intra_consulta_info_edit_audit
+                WHERE enrollment_id=? AND outcome='UNKNOWN' LIMIT 1",'i',[$id]);
+            try {
+                if(!$stmt->store_result()) throw new RuntimeException('Auditoria no disponible',503);
+                if($stmt->num_rows!==0) throw new RuntimeException('Hi ha una edició anterior sense confirmar. Cal revisar l’auditoria abans de continuar.',409);
+            } finally {$stmt->close();}
             $row=self::exact($conn,$id,$dni);
             if (!preg_match('/^[a-f0-9]{64}$/D',$token)||!hash_equals(self::anchor($row,$dni,$actor),$token))
                 throw new RuntimeException('La matrícula ha canviat. Torna a obrir l’edició.',409);
-            $plan=self::plan($id,$dni,$changes,$row);
+            $certificate=array_key_exists(IntranetConsultaInformacioCertificate::FIELD,$changes);
+            $writer=null;
+            if ($certificate) {
+                $change=$changes[IntranetConsultaInformacioCertificate::FIELD];
+                if(count($changes)!==1 || !is_array($change) || count($change)!==2 || !array_key_exists('old',$change)
+                    || $change['old']!==$row[8] || ($change['value']??null)!=='correct')
+                    throw new RuntimeException('Desa la correcció acadèmica separadament',422);
+                $proof=IntranetConsultaInformacioCertificate::proposal($conn,$id,$dni,$row);
+                if ($proof===null) throw new RuntimeException('Resultat acadèmic no acreditat',409);
+                $plan=IntranetConsultaInformacioCertificate::plan($id,$dni,$row,$proof);
+                $writer=IntranetConsultaInformacioCertificate::writer($conn,(string)$db->nomUsuari);
+            } else {
+                $plan=self::plan($id,$dni,$changes,$row);
+            }
             $request=bin2hex(random_bytes(16));
             [$fields,$nonce,$cipher]=self::envelope($secret,$request,$actor,$id,$dni,$plan);
             $stmt=self::execute($conn,"INSERT INTO intra_consulta_info_edit_audit
@@ -193,9 +232,15 @@ final class IntranetConsultaInformacioEdit
             try {if($stmt->affected_rows!==1) throw new RuntimeException('Auditoria no disponible',503);}
             finally {$stmt->close();}
             // UNKNOWN is durable: never claim rollback on MyISAM or automatically retry.
-            $stmt=self::execute($conn,$plan['sql'],$plan['types'],$plan['params']);
-            try {$affected=$stmt->affected_rows;}
-            finally {$stmt->close();}
+            if ($writer!==null) {
+                $query=$writer->prepare($plan['sql']);
+                $query->execute($plan['params']);
+                $affected=$query->rowCount();
+            } else {
+                $stmt=self::execute($conn,$plan['sql'],$plan['types'],$plan['params']);
+                try {$affected=$stmt->affected_rows;}
+                finally {$stmt->close();}
+            }
             if (!in_array($affected,[0,1],true)) throw new RuntimeException('Resultat no verificat',503);
             $outcome=$affected===1?'APPLIED':'CONFLICT';
             $stmt=self::execute($conn,"UPDATE intra_consulta_info_edit_audit SET outcome=?,finished_at=CURRENT_TIMESTAMP
@@ -203,6 +248,12 @@ final class IntranetConsultaInformacioEdit
             try {if($stmt->affected_rows!==1) throw new RuntimeException('Resultat d’auditoria no verificat',503);}
             finally {$stmt->close();}
             if ($outcome==='CONFLICT') throw new RuntimeException('La matrícula ha canviat. Torna a obrir l’edició.',409);
-        } finally {$db->desconectarBD();}
+        } finally {
+            if ($lock!==null) {
+                try { $release=self::execute($db->connexio,'SELECT RELEASE_LOCK(?)','s',[$lock]); $release->close(); }
+                catch(Throwable $ignored) { /* Connection close is the fallback. */ }
+            }
+            $db->desconectarBD();
+        }
     }
 }

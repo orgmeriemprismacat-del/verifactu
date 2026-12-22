@@ -65,6 +65,12 @@ final class IntranetConsultaInformacioFields
 
     public static function label(string $field, mixed $value): string
     {
+        if ($field==='CERTIFICAT') {
+            if ($value===null) return 'No consta (NULL)';
+            if ($value==='') return 'Sense anotació WEB (valor buit)';
+            // Empty is a candidate for CUR-019 review, not proof of completion or PDF issuance.
+            return (string)$value;
+        }
         if ($value === null || $value === '') return '—';
         $code = (string)$value;
         $labels = match($field) {

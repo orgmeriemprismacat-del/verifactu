@@ -64,3 +64,50 @@ test('dedicated candidate edits have a DEV gate and protect original technical o
   assert.match(edit,/BINARY i\.DNI=BINARY \?/);
   assert.match(edit,/'INSC CURS','GENERAT','USUARI','CERTIFICAT','OBS CERT'/);
 });
+test('controller routes only the enrolled modal to audited snapshot and write',()=>{
+  const controller=readFileSync(join(app,'ajax/alumnes/consulta.php'),'utf8');
+  const save=controller.slice(controller.indexOf("if ($action === 'personal_save')"),controller.indexOf("if ($action === 'add_note')"));
+  const snapshot=controller.slice(controller.indexOf("if ($action === 'personal_fields')"),controller.indexOf("if ($action === 'enrollment_kind')"));
+  assert.match(save,/\(\$input\['scope'\]\?\?null\)==='enrollment'/);
+  assert.match(save,/\$auditedEnrollment\?\['scope','id','dni','changes','edit_token'\]:\['scope','id','dni','changes'\]/);
+  assert.match(save,/IntranetConsultaInformacioEdit::save\(\$actor,\$id,\$dni,\$input\['changes'\],\$input\['edit_token'\]\)/);
+  assert.match(save,/IntranetPaymentNoteAudit::save/);
+  assert.match(save,/IntranetStudentPersonalEditor::save/);
+  assert.match(snapshot,/requireEditPermission\(\$user\)/);
+  assert.match(snapshot,/IntranetConsultaInformacioEdit::snapshot\(\$actor,\$id,\$dni\)/);
+  assert.match(snapshot,/IntranetStudentPersonalEditor::snapshot/);
+});
+test('modal UI transports a token and makes grade correction a separate explicit choice',()=>{
+  const js=readFileSync(join(__dirname,'../public/js/alumnes-mostrar-alumne.js'),'utf8');
+  assert.match(js,/scope === 'enrollment' && Object\.prototype\.hasOwnProperty\.call\(response, 'edit_token'\)/);
+  assert.match(js,/context\.scope === 'enrollment' && context\.editToken\) payload\.edit_token = context\.editToken/);
+  assert.match(js,/No modifica el resultat/);
+  assert.match(js,/Desa la correcció del resultat acadèmic separadament/);
+  assert.match(js,/no reintentar sense revisar l’auditoria/);
+  assert.match(reader,/'CERTIFICAT'=>'certificat_resultat'/);
+});
+test('certificate correction uses original grade rule, separate ACL and writer, exact unissued CAS',()=>{
+  const cert=readFileSync(join(app,'IntranetConsultaInformacioCertificate.php'),'utf8');
+  assert.match(cert,/CourseOutcomeAccess::actor\(true,true\)/);
+  assert.match(cert,/CourseOutcomeWriter::enabled\(\)/);
+  assert.match(cert,/CourseOutcomeReader::search/);
+  assert.match(cert,/BINARY username=BINARY \? AND deleted=0/);
+  assert.match(cert,/i\.GENERAT=0/);
+  assert.match(cert,/i\.\x60OBS CERT\x60 IS NULL/);
+  assert.match(cert,/i\.correu_curs_superat=0/);
+  assert.match(cert,/dup\.ID IS NULL/);
+  assert.match(cert,/CourseOutcomeReader::GUARD/);
+  assert.match(cert,/INTRA_COURSE_OUTCOME_WRITE_DSN/);
+  assert.match(cert,/@@server_uuid/);
+  assert.doesNotMatch(cert,/SET\s+(?:i\.)?(?:GENERAT|\x60INSC CURS\x60|PERENNE|\x60OBS CERT\x60|IDPAG)\s*=/);
+});
+test('UNKNOWN journal blocks repeat and certificate proof is revalidated at save',()=>{
+  const edit=readFileSync(join(app,'IntranetConsultaInformacioEdit.php'),'utf8');
+  const save=edit.slice(edit.indexOf('public static function save('));
+  assert.match(save,/SELECT GET_LOCK/);
+  assert.match(save,/WHERE enrollment_id=\? AND outcome='UNKNOWN'/);
+  assert.match(save,/IntranetConsultaInformacioCertificate::proposal\(\$conn,\$id,\$dni,\$row\)/);
+  assert.match(save,/count\(\$changes\)!==1/);
+  assert.ok(save.indexOf("INSERT INTO intra_consulta_info_edit_audit") < save.indexOf("$query->execute"));
+  assert.match(save,/SELECT RELEASE_LOCK/);
+});

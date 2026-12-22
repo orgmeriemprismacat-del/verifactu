@@ -117,7 +117,7 @@ final class IntranetEnrollmentAcademicReader
             if (count($fresh)!==1 || !$fields::sameEnrollment($e,$fresh[0])) {
                 throw new RuntimeException('La matrícula ha canviat durant la consulta. Torna a obrir-la.',409);
             }
-            return self::render($e+['SEGUIMENT_ACADEMIC'=>$followup],$course,$profiles,$counts[0]['TOTAL']??null,$campus,$paymentHtml);
+            return self::render($e+['SEGUIMENT_ACADEMIC'=>$followup,'HUMAN_NOTES_AVAILABLE'=>in_array('OBSERVACIONS_HUMANES',array_column($columns,'COLUMN_NAME'),true)],$course,$profiles,$counts[0]['TOTAL']??null,$campus,$paymentHtml);
         } finally {
             if ($web->connexio instanceof mysqli) $web->desconectarBD();
         }
@@ -333,10 +333,11 @@ final class IntranetEnrollmentAcademicReader
         $values = [];
         foreach ($fields as $label => $key) {
             $values[$label] = in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
-                ? self::date($e[$key] ?? '') : (in_array($key,['INSCRIT','PERENNE','INSC_MAILING','GENERAT'],true)
+                ? self::date($e[$key] ?? '') : (in_array($key,['INSCRIT','PERENNE','INSC_MAILING','GENERAT','CERTIFICAT'],true)
                     ? IntranetConsultaInformacioFields::label($key,$e[$key]??null)
                     : (in_array($key,['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','PAIS_DOMICILI'],true)
-                        ? ($e[$key]??'No consta') : ($e[$key] ?? '')));
+                        ? ($e[$key]??'No consta') : ($key==='OBSERVACIONS_HUMANES' && !($e['HUMAN_NOTES_AVAILABLE']??false)
+                            ? 'No disponible en l’esquema actual' : ($e[$key] ?? ''))));
         }
         $html .= self::section('prisma-academic-enrollment', 'Dades personals', $values,
             '<button type="button" class="btn btn-outline-primary prisma-edit-enrollment" style="display:none">'
@@ -346,7 +347,7 @@ final class IntranetEnrollmentAcademicReader
                 'ADREÇA' => 'adreca', 'CODI POSTAL' => 'cp', 'POBLACIÓ' => 'poblacio',
                 'TREBALLA A' => 'perfil', 'TITULACIÓ' => 'titulacio',
                 'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris', 'OBS. CERTIFICAT' => 'obs_cert',
-                'OBSERVACIONS HUMANES'=>'observacions_humanes',
+                'OBSERVACIONS HUMANES'=>'observacions_humanes', 'CERTIFICAT'=>'certificat_resultat',
             ]);
         return $html . ($paymentHtml ?? ('<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
             . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>'));
