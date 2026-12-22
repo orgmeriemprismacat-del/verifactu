@@ -304,3 +304,23 @@ amunt, exclusivament per al CURS individual acreditat:
 - La restitució té una porta de font OFF i flags SIF/INTRA a zero. Cap
   enviament a la cua, emissió de factura, cobrament o desplegament real.
   Cal QA MySQL amb les notificacions signades, ACK i concurrència.
+
+### Lliurament de factures vinculades i rectificatives (2026-12-22)
+
+- El resultat verificat de la comanda original UC004, UC023, UC002,
+  PACK/GRUP ja facturat o rectificativa permet recuperar la mostra del
+  correu de factura. Es distingeix aquest lliurament del resguard de
+  cobrament de l'alumne. El propietari SIF revalida actor i factura.
+- Destinataris: Gestió o la bústia fiscal congelada del destinatari, mai
+  una adreça arbitrària del navegador. La còpia a
+  resguard.gestio@formacio.prisma.cat és obligatòria. Tots dos avisos
+  s'insereixen atòmicament amb idempotència per factura i amb auditoria;
+  no es pot canviar el destinatari després de reservar-lo.
+- La mateixa plantilla genera previsualització i cos SMTP; la mostra
+  definitiva es fa sobre la factura emesa, amb número i imports reals.
+  El cron dedicat de factura comprova ALTA, destinataris, reserva i PDF
+  privat immutable, manté les garanties d'ACK i no reemet ni recobra.
+- Les portes de font i flags continuen desactivades. La connexió actual
+  del selector és posterior a l'emissió; queda pendent dur també la tria
+  al pas previ amb persistència atòmica a l'ordre d'emissió original,
+  i incorporar les dates del curs quan estiguin congelades i verificades.

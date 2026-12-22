@@ -1054,6 +1054,48 @@
     const status=delivery[data.receipt_notice_status]||'Pendent de verificar';
     target.append(node('p','Resguard de cobrament'+(data.receipt_notice_recipient==='ALUMNE'?' a l’alumne':'')+': '+status));
   }
+  function appendLinkedInvoiceMail(target,mode,command,data){
+    if(!validFiscalUuid(command)||!validFiscalUuid(data.uuid_factura))return;
+    const panel=node('div',null,'manual-subsection');
+    const open=node('button','Previsualitzar el correu de la factura','manual-button manual-outline');open.type='button';
+    const result=node('div');panel.append(open,result);target.append(panel);
+    const select=node('select');
+    let revision=0;
+    async function preview(destination){
+      const gen=++revision;open.disabled=true;result.replaceChildren(node('p','Recuperant el correu de la factura…'));
+      const args={mode,command_id:command,uuid_factura:data.uuid_factura,destination};
+      try{
+        const r=await callApi('LINKED_INVOICE_MAIL_PREVIEW',args);
+        if(gen!==revision||!panel.isConnected)return;
+        if(r.status!=='LINKED_INVOICE_MAIL_PREVIEW')throw new Error('Previsualització no verificada.');
+        select.replaceChildren();
+        const gestio=node('option','Gestió · '+r.to);gestio.value='GESTIO';gestio.textContent='Gestió · gestio@prisma.cat';select.append(gestio);
+        if(r.contact_email){const option=node('option','Responsable / destinatari habitual · '+r.contact_email);option.value='CONTACT';select.append(option);}
+        select.value=destination;
+        const label=node('label','Enviar factura a');label.append(select);
+        result.replaceChildren(label,node('p','Per a: '+r.to),node('p','Còpia interna: '+r.copy),node('strong','Assumpte: '+r.subject),
+          node('pre',r.text,'manual-mail-sample'));
+        const labels={PENDING:'A la cua',SENDING:'En enviament / resultat incert',SENT:'Acceptat pel servidor de correu',FAILED:'Cal revisar',CANCELLED:'Cancel·lat'};
+        if(r.primary_status||r.copy_status){
+          result.append(node('p','Correu principal: '+(labels[r.primary_status]||'Pendent de verificar')+' · Còpia: '+(labels[r.copy_status]||'Pendent de verificar')));
+          if(r.chosen_destination&&r.chosen_destination!==destination)
+            result.append(node('p','El destinatari ja s’ha fixat en el lliurament original.','manual-note'));
+        }
+        if(r.execution_available===true&&!r.primary_status){
+          const send=node('button','Confirmar destinatari i preparar enviament','manual-button');send.type='button';
+          send.addEventListener('click',async()=>{
+            if(gen!==revision||send.disabled)return;send.disabled=true;select.disabled=true;
+            try{await callApi('LINKED_INVOICE_MAIL_QUEUE',{...args,fingerprint:r.fingerprint});}
+            catch(error){if(panel.isConnected)result.append(node('p','Resultat incert. Revisa l’estat del correu original.','manual-alert'));}
+            finally{select.disabled=false;if(panel.isConnected)await preview(destination);}
+          });result.append(send);
+        }else if(!r.primary_status)result.append(node('p','Mode transitori: mostra del correu; enviament desactivat.','manual-note'));
+      }catch(error){if(gen===revision&&panel.isConnected)result.replaceChildren(node('p',error.message,'manual-alert'));}
+      finally{if(gen===revision)open.disabled=false;}
+    }
+    open.addEventListener('click',()=>preview('GESTIO'));
+    select.addEventListener('change',()=>preview(select.value));
+  }
   function linkedPaymentStatus(value){
     return {PAID:'Pagada',PARTIAL:'Pagada parcialment',PENDING:'Pendent de cobrar',
       UNPAID:'Pendent de cobrar',REFUNDED:'Retornada'}[String(value||'').toUpperCase()]||'Cobrament registrat';
@@ -1070,6 +1112,7 @@
         const link=node('a','Veure factura');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(invoice.uuid_factura);
         link.target='_blank';link.rel='noopener noreferrer';item.append(link);
         appendLinkedDocument(item,{...invoice,payment_registered:false});target.append(item);
+        appendLinkedInvoiceMail(item,'COLLECTION',data.command_id,invoice);
       }
       target.append(node('p','Cap factura nova. Projecció WEB: '+(data.web_projection_status==='PROJECTED'?'Confirmada':'Pendent')+'. Comunicació pendent de verificar.','manual-note'));
       if(data.postcommit_recovery_available===true&&data.web_projection_status!=='PROJECTED'&&validLinkedCommand(data.command_id)){
@@ -1085,6 +1128,7 @@
       const link=node('a','Veure factura');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(data.uuid_factura);
       link.target='_blank';link.rel='noopener noreferrer';target.append(link);
       appendLinkedDocument(target,data);
+      appendLinkedInvoiceMail(target,'COLLECTION',data.command_id,data);
       if(data.web_projection_status)target.append(node('p','Projecció WEB: '+data.web_projection_status));
       
       if(!data.web_projection_status)target.append(node('p','El cobrament està confirmat. Consulta la recuperació canònica de projecció i correu.','manual-note'));
@@ -1110,7 +1154,7 @@
       target.append(node('h5','Factura emesa sense registrar cobrament'),
         node('p','Factura '+data.num_visible+' · Import '+data.amount+' € · '+linkedPaymentStatus(data.payment_status)));
       const link=node('a','Veure factura');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(data.uuid_factura);
-      link.target='_blank';link.rel='noopener noreferrer';target.append(link);appendLinkedDocument(target,data);
+      link.target='_blank';link.rel='noopener noreferrer';target.append(link);appendLinkedDocument(target,data);appendLinkedInvoiceMail(target,'UC004',data.command_id,data);
     }else target.append(node('strong','Emissió pendent de verificar'),
       node('p','No repeteixis l’emissió. Recupera la comanda original.','manual-alert'));
     if(validLinkedCommand(data?.command_id)){
@@ -1129,6 +1173,7 @@
       const link=node('a','Veure factura');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(data.uuid_factura);
       link.target='_blank';link.rel='noopener noreferrer';target.append(link);
       appendLinkedDocument(target,data);
+      appendLinkedInvoiceMail(target,'UC023',data.command_id,data);
       target.append(node('p','Projecció WEB: '+(data.web_projection_status||'Pendent de verificar')));
       if(data.postcommit_recovery_available===true&&validLinkedCommand(data.command_id)){
         const recover=node('button','Recuperar projecció i resguard','manual-button');
@@ -1591,7 +1636,7 @@
           ' · No s’ha registrat cap cobrament ni devolució.'));
       if(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(data.uuid_factura)){
         const link=node('a','Veure factura rectificativa');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(data.uuid_factura);
-        link.target='_blank';link.rel='noopener noreferrer';target.append(link);appendLinkedDocument(target,data);
+        link.target='_blank';link.rel='noopener noreferrer';target.append(link);appendLinkedDocument(target,data);appendLinkedInvoiceMail(target,'RECTIFICATION',data.command_id,data);
       }
       return;
     }

@@ -45,7 +45,19 @@ try {
     if(in_array($action,['ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE','TPV_WORKSPACE_ENQUEUE'],true)
         &&ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor)!==null)
         throw new RuntimeException('Recupera primer la rectificativa enviada.',409);
-    if(in_array($action,['RECTIFICATION_WORKSPACE_OPEN','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_APPROVE',
+    if(in_array($action,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE'],true)){
+        require_once $root.'/app/SifInternalApiClient.php';
+        $queue=$action==='LINKED_INVOICE_MAIL_QUEUE';
+        if(array_keys($input)!==($queue?['action','mode','command_id','uuid_factura','destination','fingerprint']:
+            ['action','mode','command_id','uuid_factura','destination']))
+            throw new InvalidArgumentException('Dades de lliurament de factura no vàlides',422);
+        if($queue&&getenv('INTRA_MANUAL_LINKED_INVOICE_MAIL_ENABLED')!=='1')throw new RuntimeException('Lliurament de factura desactivat',503);
+        $response=(new SifInternalApiClient())->manualInvoiceWorkspace($rectActor,(array)$identity['roles'],$input);
+        if(($response['_http_status']??null)!==200||($response['status']??null)!=='LINKED_INVOICE_MAIL_PREVIEW')
+            throw new RuntimeException('No es pot verificar el correu de la factura original',409);
+        unset($response['_http_status']);
+        if(getenv('INTRA_MANUAL_LINKED_INVOICE_MAIL_ENABLED')!=='1')$response['execution_available']=false;
+    }else if(in_array($action,['RECTIFICATION_WORKSPACE_OPEN','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_APPROVE',
         'RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECOVER'],true)){
         require_once $root.'/app/SifInternalApiClient.php';
         require_once $root.'/app/ManualWorkspaceUc023Session.php';
@@ -73,7 +85,7 @@ try {
                     ||!in_array($x['result']??null,['SUCCEEDED','REUSED'],true)||!ManualWorkspaceRectificationSession::uuid($issued))
                     throw new RuntimeException('Resultat rectificatiu no verificable',409);
                 ManualWorkspaceRectificationSession::reconcile($_SESSION,$rectActor,$context);
-                $result=['ok'=>true,'status'=>'RECTIFICATION_COMMITTED','uuid_factura'=>$issued,'payment_registered'=>false];
+                $result=['ok'=>true,'status'=>'RECTIFICATION_COMMITTED','uuid_factura'=>$issued,'command_id'=>$context['decision_event_uuid'],'payment_registered'=>false];
                 $info=$context['workspace_result']??null;
                 if(is_array($info)&&($info['uuid_factura']??null)===$issued)
                     foreach(['num_visible','total','document_status','pdf_document_id'] as $field)

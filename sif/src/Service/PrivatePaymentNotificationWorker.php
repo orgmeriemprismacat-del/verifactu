@@ -147,6 +147,8 @@ final class PrivatePaymentNotificationWorker
     public const MANUAL_INVOICE_CODES = [
         ManualIndependentInvoiceNotice::TEMPLATE,
         ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE,
+        ManualWorkspaceInvoiceMail::PRIMARY,
+        ManualWorkspaceInvoiceMail::COPY,
     ];
 
     public function __construct(
@@ -667,3 +669,4 @@ final class PrivatePaymentNotificationWorker
     }
 
 }
+

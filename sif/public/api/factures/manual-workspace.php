@@ -49,6 +49,16 @@ try {
     if (!is_array($payload) || array_is_list($payload)) {
         throw SifException::validation('Expected JSON command object');
     }
+    if(in_array($payload['action']??null,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE'],true)){
+        $queue=$payload['action']==='LINKED_INVOICE_MAIL_QUEUE';
+        if(array_keys($payload)!==($queue?['action','mode','command_id','uuid_factura','destination','fingerprint']:
+            ['action','mode','command_id','uuid_factura','destination']))throw SifException::validation('Invalid linked invoice mail request');
+        foreach(array_slice($payload,1) as $v)if(!is_string($v))throw SifException::validation('Invalid linked invoice mail value');
+        $service=new \Prisma\Sif\Service\ManualWorkspaceInvoiceMail();
+        JsonResponse::send($queue?$service->queue($sif,$config,$actor,$payload['mode'],$payload['command_id'],$payload['uuid_factura'],$payload['destination'],$payload['fingerprint']):
+            $service->preview($sif,$config,$actor,$payload['mode'],$payload['command_id'],$payload['uuid_factura'],$payload['destination']),200);
+        return;
+    }
     if(in_array($payload['action']??null,['TPV_WORKSPACE_INSPECT','TPV_WORKSPACE_ENQUEUE'],true)){
         $enqueue=$payload['action']==='TPV_WORKSPACE_ENQUEUE';
         if(array_keys($payload)!==($enqueue?['action','anchor','collection','fingerprint']:['action','anchor','collection'])
