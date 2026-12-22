@@ -47,4 +47,48 @@ final class TransitionalManagedTransferIdentityTest
         $changed=$anchor;$changed['key']='another';
         Assert::throws(\DomainException::class,fn()=>Projection::assertBatchAnchors([$changed,$child]));
     }
+    public function testRealSqlBatchMembershipConservesFullEffectAndRejectsPartialReplay():void
+    {
+        $db=new ManagedTransferSqlite('sqlite::memory:');
+        $db->setAttribute(\PDO::ATTR_ERRMODE,\PDO::ERRMODE_EXCEPTION);
+        $db->exec('CREATE TABLE enrollment_fund_movement (
+            UUID_MOVEMENT TEXT PRIMARY KEY, IDEMPOTENCY_KEY TEXT UNIQUE, CORRELATION_ID TEXT,
+            MOVEMENT_TYPE TEXT, REVERSES_UUID_MOVEMENT TEXT, ID_INSC_ORIGEN INTEGER,
+            ID_INSC_DESTI INTEGER, IMPORT TEXT, CURRENCY TEXT, UUID_CREDIT TEXT,
+            SOURCE_UUID_FACTURA TEXT, DESTINATION_UUID_FACTURA TEXT)');
+        $key='FAC044|TRANSFER|case|1';$correlation='UC006|BATCH|'.str_repeat('a',64);
+        $first='00000000-0000-4000-8000-000000000001';$second='00000000-0000-4000-8000-000000000002';
+        $child='FUND|1986|BATCH|'.hash('sha256',strtolower($key)).'|1';
+        $insert=$db->prepare("INSERT INTO enrollment_fund_movement VALUES
+            (?,?,?,'INTERNAL_TRANSFER',NULL,17,18,?,'EUR',NULL,NULL,NULL)");
+        $db->beginTransaction();
+        $insert->execute([$first,$key,$correlation,'20.00']);
+        $insert->execute([$second,$child,$correlation,'30.00']);
+        // The real projector read runs its full membership SQL; SQLite only
+        // strips MySQL's locking clause. This is not a concurrency test.
+        $projector=new Projection();
+        $reader=new \ReflectionMethod(Projection::class,'effects');
+        $baseline=[17=>['idpag'=>11,'before_cents'=>5000],18=>['idpag'=>12,'before_cents'=>1500]];
+        $effects=$reader->invoke($projector,$db,'TRANSFER',[$first,$second],null);
+        $plan=Projection::plan('TRANSFER',$effects,$baseline);
+        Assert::same(6500,array_sum(array_column($plan['rows'],'after_cents')));
+        Assert::same([0,6500],array_column($plan['rows'],'after_cents'));
+        Assert::same([11,12],array_column($plan['rows'],'idpag'));
+        Assert::same($plan,Projection::plan('TRANSFER',$reader->invoke($projector,$db,'TRANSFER',[$first,$second],null),$baseline));
+        foreach ([[$first],[$second]] as $subset)
+            Assert::throws(\DomainException::class,fn()=>$reader->invoke($projector,$db,'TRANSFER',$subset,null));
+        $db->exec("UPDATE enrollment_fund_movement SET CORRELATION_ID='changed' WHERE UUID_MOVEMENT='$second'");
+        Assert::throws(\DomainException::class,fn()=>$reader->invoke($projector,$db,'TRANSFER',[$first,$second],null));
+        $db->rollBack();
+        Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+    }
+}
+
+/** SQLite integration shim; no MySQL lock semantics are claimed. */
+final class ManagedTransferSqlite extends \PDO
+{
+    public function prepare(string $query,array $options=[]):\PDOStatement|false
+    {
+        return parent::prepare(str_replace(' FOR UPDATE','',$query),$options);
+    }
 }
