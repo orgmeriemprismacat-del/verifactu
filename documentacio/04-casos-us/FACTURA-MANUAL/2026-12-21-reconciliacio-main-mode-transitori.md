@@ -324,3 +324,21 @@ amunt, exclusivament per al CURS individual acreditat:
   del selector és posterior a l'emissió; queda pendent dur també la tria
   al pas previ amb persistència atòmica a l'ordre d'emissió original,
   i incorporar les dates del curs quan estiguin congelades i verificades.
+
+### Relacions fiscals PACK/GRUP i evidència històrica (2026-12-22)
+
+- El lector de cobertura reconeix les relacions arrel PACK i GRUP dels
+  emissors canònics, verificades amb l'IDPAG, el marcador original de pack,
+  les relacions dels membres i la suma fiscal. Abans es descartava qualsevol
+  relació arrel encara que fos legítima; això bloquejava la conciliació.
+- El lector de rebuts separa assignació fiscal provada d'atribució econòmica.
+  Si el pagament històric ja està facturat però li manquen lots, es mostren
+  les factures originals subjectes a UC007 i s'impedeix duplicar el cobrament.
+  Els lots amb factura o línia alienes es rebutgen. Si les assignacions i
+  els lots no coincideixen es mostra revisió, mai un import reutilitzable.
+  No es reconstrueixen lots, ni s'afegeixen assignacions sense una font
+  d'autoritat durable; falta el terminal d'aquesta reconciliació.
+- La recuperació TPV rebutja explícitament els intents de receptor UC088
+  encara que el snapshot contingui tots els membres de la compra.
+- Proves sense BD de relacions arrel, IDPAG aliè, membres incomplets,
+  descomptes negatius, imports i atribució històrica. Cap canvi de flags.

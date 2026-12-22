@@ -78,6 +78,18 @@ final class ManualLinkedSettlementReader
             if(!in_array($ref,['','0'],true))$legacy[$id]=$ref;
         }
         $ids=array_keys($map);sort($ids,SORT_NUMERIC);
+        // The PACK root relation identifies the actual frozen pack, not IDPAG.
+        // Derive it from every selected member's immutable marker, independently
+        // of the invoice. Do not accept an unrelated PACK with the same IDPAG.
+        $packId=null;
+        if($kind==='PACK'){
+            foreach($members as $member){
+                try{$marker=ManualInvoiceOriginalPricingReader::packMarkers($member['MARKERS'])['pack'];}
+                catch(DomainException){$packId=null;break;}
+                if($packId!==null&&$packId!==$marker)throw new DomainException('Mixed PACK origin');
+                $packId=$marker;
+            }
+        }
         $scope=['kind'=>$kind,'idpag'=>$idpag,'member_ids'=>$ids,'net'=>Policy::money($net),'paid'=>Policy::money($paid)];
         // SIF observation under a single RR read-only transaction, no locks,
         // no persistent commands/outbox, no cross-database commit fiction.
@@ -124,9 +136,9 @@ final class ManualLinkedSettlementReader
                 self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? LIMIT 501 FOR UPDATE',[$idpag]);
                 self::rows($db,"SELECT UUID_PAYMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN IN ($marks) OR ID_INSC_DESTI IN ($marks) LIMIT 2001 FOR UPDATE",array_merge($ids,$ids),2000);
             }
-            $receipt=$request['mode']==='NONE'?null:$this->receipt($db,$request,$ids,$invoiceIds,$idpag);
+            $receipt=$request['mode']==='NONE'?null:$this->receipt($db,$request,$ids,$invoiceIds,$scope,$packId);
             $coverage=$receipt!==null?['state'=>'REVIEW']:
-                $this->coverage($db,$ids,$invoiceIds,$scope,$paidByMember,$legacy);
+                $this->coverage($db,$ids,$invoiceIds,$scope,$paidByMember,$legacy,$packId);
             $plan=Policy::decide($request,$scope,$coverage,$receipt);
         }finally{
             if(!$locked&&$db->inTransaction()&&!$db->rollBack())throw new DomainException('SIF read transaction not closed');
@@ -137,7 +149,7 @@ final class ManualLinkedSettlementReader
             +($includeCoverage?['verified_coverage'=>$coverage['invoices']??[]]:[]);
     }
 
-    private function coverage(PDO $db,array $ids,array $invoiceIds,array $scope,array $paidByMember,array $legacy):array
+    private function coverage(PDO $db,array $ids,array $invoiceIds,array $scope,array $paidByMember,array $legacy,?int $packId):array
     {
         $review=['state'=>'REVIEW'];$idpag=$scope['idpag'];
         // Legacy invoice references and historical changes are never negative
@@ -174,7 +186,7 @@ final class ManualLinkedSettlementReader
                 EXISTS(SELECT 1 FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=f.UUID_FACTURA OR UUID_FACTURA_RECTIFICATIVA=f.UUID_FACTURA) AS RECTIFIED
                 FROM factura f WHERE UUID_FACTURA=?",[$uuid],1)[0]??null;
             if(!$f||$f['ESTAT_FACTURA']!=='ISSUED'||$f['TIPUS_FACTURA']!=='F1'||$f['TIPUS_SERIE']!=='A'
-                ||(string)$f['RECTIFIED']!=='0'||(int)$f['ISSUE_ORDER']<1||!$this->exactInvoice($db,$uuid,$ids))return $review;
+                ||(string)$f['RECTIFIED']!=='0'||(int)$f['ISSUE_ORDER']<1||!$this->exactInvoice($db,$uuid,$scope,$packId))return $review;
             $total=Policy::cents($f['TOTAL']);$assigned=0;
             $alloc=self::rows($db,'SELECT UUID_PAYMENT,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 501',[$uuid],500);
             foreach($alloc as $a){
@@ -219,16 +231,33 @@ final class ManualLinkedSettlementReader
         return ['state'=>'RECONCILED_OBSERVATION','invoices'=>$coverage,'shared_lines'=>$sharedLines];
     }
 
-    private function exactInvoice(PDO $db,string $uuid,array $ids):bool
+    private function exactInvoice(PDO $db,string $uuid,array $scope,?int $packId):bool
     {
-        $relations=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE FROM fact_rels WHERE UUID_FACTURA=? LIMIT 501',[$uuid],500);
+        $relations=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG FROM fact_rels WHERE UUID_FACTURA=? LIMIT 501',[$uuid],500);
         $lines=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,TOTAL,DESC_IMPORT FROM factura_linia WHERE UUID_FACTURA=? LIMIT 501',[$uuid],500);
+        $invoice=self::rows($db,'SELECT TOTAL FROM factura WHERE UUID_FACTURA=?',[$uuid],1)[0]??null;
+        return $invoice!==null&&self::invoiceGraphMatches($scope,$packId,$relations,$lines,$invoice['TOTAL']);
+    }
+
+    /** Validate origin roots, member relations and exact line sum together.
+     * PACK/GRUP root is structural and is never an extra economic line. */
+    public static function invoiceGraphMatches(array $scope,?int $packId,array $relations,array $lines,mixed $total):bool
+    {
         if(!$relations||!$lines)return false;
-        $origin=[];$products=[];$sum=0;
+        $ids=array_map('strval',$scope['member_ids']);$kind=$scope['kind'];$idpag=(string)$scope['idpag'];
+        $origin=[];$products=[];$sum=0;$root=false;
         foreach($relations as $r){
-            if(!in_array($r['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)||$r['RELATION_TYPE']!=='ORIGIN'
-                ||!in_array((string)$r['SOURCE_ID'],array_map('strval',$ids),true))return false;
-            $origin[(int)$r['SOURCE_ID']]=true;
+            $type=$r['SOURCE_TYPE']??null;$id=(string)($r['SOURCE_ID']??'');
+            if(($r['RELATION_TYPE']??null)!=='ORIGIN')return false;
+            if(in_array($type,['PACK','GRUP'],true)){
+                $expected=$kind==='PACK'?($packId===null?null:(string)$packId):($kind==='GRUP'?$idpag:null);
+                if($root||$type!==$kind||$expected===null||$id!==$expected||(string)($r['IDPAG']??'')!==$idpag)return false;
+                $root=true;continue;
+            }
+            if(!in_array($type,['INSCRIPCIO','ENROLLMENT'],true)||!in_array($id,$ids,true)
+                ||isset($origin[(int)$id])
+                ||(($r['IDPAG']??null)!==null&&(string)$r['IDPAG']!==$idpag))return false;
+            $origin[(int)$id]=true;
         }
         foreach($lines as $l){
             $type=trim((string)$l['SOURCE_TYPE']);$id=trim((string)$l['SOURCE_ID']);
@@ -240,14 +269,13 @@ final class ManualLinkedSettlementReader
                 ||(string)(int)$id!==$id||Policy::cents($l['TOTAL'])<=0)return false;
             $products[(int)$id]=true;$sum+=Policy::cents($l['TOTAL']);
         }
-        $invoice=self::rows($db,'SELECT TOTAL FROM factura WHERE UUID_FACTURA=?',[$uuid],1)[0]??null;
-        ksort($origin);ksort($products);return $origin!==[]&&$origin===$products&&$invoice!==null
-            &&$sum>0&&$sum===Policy::cents($invoice['TOTAL']);
+        ksort($origin);ksort($products);return $origin!==[]&&$origin===$products
+            &&$sum>0&&$sum===Policy::cents($total);
     }
 
-    private function receipt(PDO $db,array $request,array $ids,array $invoiceIds,int $idpag):?array
+    private function receipt(PDO $db,array $request,array $ids,array $invoiceIds,array $scope,?int $packId):?array
     {
-        $term=$request['reference'];$repo=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());
+        $idpag=$scope['idpag'];$term=$request['reference'];$repo=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());
         $matches=[];
         foreach(['reference','ds_order','provider_ref'] as $key){
             $r=$repo->findByExternalReceipt($db,[$key=>$term]);
@@ -272,22 +300,52 @@ final class ManualLinkedSettlementReader
         $alloc=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT FROM payment_allocation WHERE UUID_PAYMENT=? LIMIT 501',[$uuid],500);
         foreach($alloc as $a){
             $f=self::uuid($a['UUID_FACTURA']);
-            if(!in_array($f,$invoiceIds,true)||!$this->exactInvoice($db,$f,$ids))throw new DomainException('Receipt requires reconciliation');
+            if(!in_array($f,$invoiceIds,true)||!$this->exactInvoice($db,$f,$scope,$packId))throw new DomainException('Receipt requires reconciliation');
             $amount=Policy::cents($a['IMPORT_ASSIGNAT']);if($amount<=0)throw new DomainException('Receipt requires reconciliation');$assigned+=$amount;
             $byInvoice[$f]=($byInvoice[$f]??0)+$amount;
         }
-        $lots=self::rows($db,'SELECT MOVEMENT_TYPE,ID_INSC_DESTI,IMPORT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 2001',[$uuid],2000);
-        $attributed=0;
+        // A historical invoice payment can be established by the original
+        // fiscal allocations even before its enrollment lots were migrated.
+        // Never fabricate lots or expose a remainder as available. With no
+        // exact fiscal allocation, enrollment attribution remains mandatory.
+        $lots=self::rows($db,'SELECT MOVEMENT_TYPE,ID_INSC_ORIGEN,ID_INSC_DESTI,UUID_FACTURA,ID_FACTURA_LINIA,IMPORT
+            FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 2001',[$uuid],2000);
+        $attributed=0;$fundByInvoice=[];$unlinked=0;
         foreach($lots as $lot){
-            if($lot['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||!in_array((int)$lot['ID_INSC_DESTI'],$ids,true))
+            $id=(int)$lot['ID_INSC_DESTI'];$amount=Policy::cents($lot['IMPORT']);
+            if($lot['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||(int)$lot['ID_INSC_ORIGEN']!==0
+                ||!in_array($id,$ids,true)||$amount<=0)
                 throw new DomainException('Receipt requires reconciliation');
-            $attributed+=Policy::cents($lot['IMPORT']);
+            $attributed+=$amount;
+            if($lot['UUID_FACTURA']===null&&$lot['ID_FACTURA_LINIA']===null){$unlinked+=$amount;continue;}
+            $f=self::uuid($lot['UUID_FACTURA']);$lineId=(int)$lot['ID_FACTURA_LINIA'];
+            if(!in_array($f,$invoiceIds,true)||$lineId<=0||!$this->exactInvoice($db,$f,$scope,$packId))
+                throw new DomainException('Receipt lot has foreign fiscal linkage');
+            $line=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,UUID_FACTURA FROM factura_linia WHERE ID=?',[$lineId],1)[0]??null;
+            if(!$line||$line['UUID_FACTURA']!==$f||!in_array($line['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)
+                ||(string)$line['SOURCE_ID']!==(string)$id)throw new DomainException('Receipt lot has foreign enrollment line');
+            $fundByInvoice[$f]=($fundByInvoice[$f]??0)+$amount;
         }
-        if($total<=0||$assigned>$total||$attributed!==$total)throw new DomainException('Receipt ownership not verified');
+        $attribution=self::receiptAttribution($total,$byInvoice,$fundByInvoice,$unlinked,$attributed);
         ksort($byInvoice,SORT_STRING);
         $allocations=[];foreach($byInvoice as $f=>$n)$allocations[]=['uuid_factura'=>$f,'amount'=>Policy::money($n)];
         return ['method'=>$p['METODE'],'date'=>(string)$p['DATA_MOVIMENT'],'total'=>Policy::money($total),
-            'assigned'=>Policy::money($assigned),'available'=>'0.00','invoice_assignments'=>$allocations];
+            'assigned'=>Policy::money($assigned),'available'=>'0.00','attribution_state'=>$attribution,'invoice_assignments'=>$allocations];
+    }
+
+    /** Exact fiscal assignment evidence and economic attribution are separate.
+     * None of these states authorizes spending or re-recording a receipt. */
+    public static function receiptAttribution(int $total,array $assigned,array $funds,int $unlinked,int $attributed):string
+    {
+        $allocated=array_sum($assigned);ksort($assigned);ksort($funds);
+        if($total<=0||$allocated>$total||$attributed>$total||$unlinked<0||$unlinked+array_sum($funds)!==$attributed)
+            throw new DomainException('Receipt totals inconsistent');
+        if($attributed===$total&&$funds===$assigned&&$unlinked===$total-$allocated)
+            return 'RECONCILED_ORIGINAL_LOTS';
+        if($allocated>0&&$attributed===0)return 'HISTORICAL_FISCAL_ONLY';
+        if($attributed===$total)return 'LOT_ASSIGNMENT_REVIEW';
+        if($allocated>0)return 'HISTORICAL_PARTIAL_EVIDENCE';
+        throw new DomainException('Receipt ownership not verified');
     }
 
     private static function uuid(mixed $v):string

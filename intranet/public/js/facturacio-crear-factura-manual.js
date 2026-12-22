@@ -1434,6 +1434,13 @@
           result.append(node('p','Cobrament '+p.receipt.method+' · '+p.receipt.date),
             node('p','Import: '+p.receipt.total+' € · Ja assignat: '+p.receipt.assigned+' €'),
             node('p','No conciliat: '+p.receipt.unreconciled+' € · Disponible autoritzat: 0,00 €','manual-note'));
+          const attributionMessages={
+            HISTORICAL_FISCAL_ONLY:'Imputació fiscal històrica acreditada; manca l’atribució econòmica original de les matrícules.',
+            HISTORICAL_PARTIAL_EVIDENCE:'L’atribució històrica és incompleta. No tornis a registrar el cobrament.',
+            LOT_ASSIGNMENT_REVIEW:'Els lots originals i les assignacions fiscals no coincideixen. Cal conciliar-los.'
+          };
+          if(attributionMessages[p.receipt.attribution_state])
+            result.append(node('p',attributionMessages[p.receipt.attribution_state],'manual-note'));
           for(const invoice of p.receipt.invoices||[])
             appendExistingInvoiceAction(result,invoice,p.action==='ALREADY_INVOICED',current);
           if(p.receipt.invoice_visibility_complete===false)

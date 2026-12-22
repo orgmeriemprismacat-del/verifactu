@@ -62,6 +62,11 @@ final class ManualWorkspaceTpvRecovery
             ||(string)($snapshot['payment']['idpag']??'')!==(string)$scope['idpag']
             ||($snapshot['payment']['amount']??null)!==$amount)
             throw SifException::conflict('Original frozen TPV scope unavailable');
+        // UC088 has its own recipient-specific owner even if the
+        // snapshot happens to contain every original enrollment.
+        foreach(['recipient_payment_scope','confirmed_recipient_payment_scope','selected_inscription_ids','recipient_key'] as $field)
+            if(array_key_exists($field,$snapshot)||array_key_exists($field,$snapshot['payment']))
+                throw SifException::conflict('Recipient-scoped TPV requires its original owner');
         $ids=[];
         if($scope['kind']==='CURS'){
             $ids[]=(int)($snapshot['inscription']['ID']??0);
