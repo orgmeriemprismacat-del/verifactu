@@ -423,6 +423,9 @@ final class EditionCancellationManifestRepository
                     && ($saved['proof']['reservation']??null)===$row['reservation']) {
                     $facts['children'][$id]['reservation_case_id']=$saved['proof']['case_id']??null;
                     $facts['children'][$id]['initial_reserved_cents']=$saved['proof']['released_cents']??null;
+                    if ($row['reservation']==='RESERVED')
+                        $facts['children'][$id]['decision_pending']=\Prisma\Sif\Service\CourseCancellationOperationSummary::decisionPending(
+                            $db,$m['actor'],$id,$saved['proof']['case_id']??null);
                 }
             }
             if (array_key_exists('notice_tutors',$m)) {

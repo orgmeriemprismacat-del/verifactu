@@ -36,6 +36,7 @@
             !count(m.children_to_review) || m.children_to_review>a.enrollments_total ||
             (m.linked_cases!==null && (!count(m.linked_cases) || m.linked_cases>a.enrollments_withdrawn)) ||
             (m.initial_reserved_cents!==null && !count(m.initial_reserved_cents)) ||
+            (m.pending_decision_cases!=null && (!count(m.pending_decision_cases) || m.pending_decision_cases>m.reserved_enrollments)) ||
             !['ACKNOWLEDGED','STAGED','NOT_STARTED','UNKNOWN'].includes(c.state)) return false;
         if (c.groups===null) return true;
         return !!c.groups && ['students','tutors','archives','internal'].every(g=>
@@ -93,6 +94,13 @@
         amount.append(element('strong','',amountValue),element('span','',m.initial_reserved_cents===null?'Consulta els expedients per verificar el total.':
             'Reserva inicial acreditada de '+m.reserved_enrollments+' matrícules. No és una devolució executada.'));
         body.append(amount);
+        if (m.pending_decision_cases==null) {
+            body.append(summaryLine('Estat actual de la decisió econòmica','No acreditat','warn'));
+        } else if (m.pending_decision_cases>0) {
+            body.append(summaryLine(m.pending_decision_cases+' expedients amb diners per decidir','Pendent de decidir','neutral'));
+        } else {
+            body.append(summaryLine('Cap expedient amb diners pendents de decidir','Sense decisions pendents','neutral'));
+        }
         if(m.children_to_review>0) body.append(summaryLine(m.children_to_review+' matrícules amb evidència econòmica pendent','En revisió','warn'));
         if(m.linked_cases===null || m.linked_cases>0 || m.children_to_review>0) {
             const link=element('a','course-summary-action','Veure els expedients de devolucions');

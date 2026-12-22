@@ -109,6 +109,9 @@ final class CourseCancellationChildFacts
             if ($verified!==null) {
                 $label=$progress['intent']['paid']===0?'':$method($id);
                 $facts[$id]=self::committed($m,$c,$verified,$ack,$progress,is_string($label)?$label:null);
+                if ($facts[$id]['reservation']==='RESERVED')
+                    $facts[$id]['decision_pending']=\Prisma\Sif\Service\CourseCancellationOperationSummary::decisionPending(
+                        $sif,$m['actor'],$id,$facts[$id]['reservation_case_id']);
             } else {
                 $prior=$external['children'][$id]??null;
                 // The existing PAY owner still establishes the continuous
