@@ -52,3 +52,18 @@ $bound=Mail::confirmSelection(['billing'=>['email'=>'contact@example.test'],'lin
 check(Mail::sameSelection(array_reverse($bound,true),$bound));
 check(!Mail::sameSelection(array_replace($bound,['recipient_hash'=>str_repeat('f',64)]),$bound));
 echo "PASS durable mail JSON normalization\n";
+
+$rect=['billing'=>['email'=>'old-recipient@example.test'],'lines'=>[['concept'=>'Rectificació','total'=>'-95.00']],'totals'=>['total'=>'-95.00']];
+$rv=Mail::rectificationMailPreview($rect,['billing'=>['nif'=>'OTHER']]);
+$rd=Mail::draftPreviews($rv['billing'],$rv['lines'],$rv['total'],'Factura rectificativa');
+check(!isset($rd['CONTACT'])&&str_contains($rd['GESTIO']['subject'],'Factura rectificativa'));
+$selection=['destination'=>'GESTIO','fingerprint'=>$rd['GESTIO']['fingerprint']];
+check(Mail::confirmSelection($rv,$selection,'Factura rectificativa')['recipient_hash']===hash('sha256',Mail::GESTIO));
+reject(fn()=>Mail::confirmSelection($rv,$selection));
+$rv=Mail::rectificationMailPreview($rect,['billing'=>['email'=>'different@example.test']]);
+check(!isset($rv['billing']['email']));
+$rv=Mail::rectificationMailPreview($rect,['billing'=>['email'=>'old-recipient@example.test']]);
+check(isset($rv['billing']['email']));
+$rv=Mail::rectificationMailPreview($rect,['amount'=>'-95.00']);
+check(isset($rv['billing']['email']));
+echo "PASS rectification-specific preview and non-inherited corrected recipient\n";

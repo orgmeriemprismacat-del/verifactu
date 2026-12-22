@@ -97,7 +97,7 @@ try {
             $command=ManualWorkspaceRectificationSession::prepare($_SESSION,$rectActor,$uuid,$context,$preview);
             return ['ok'=>true,'status'=>'RECTIFICATION_FISCAL_PREVIEW','uuid_factura'=>$uuid,
                 'billing'=>$preview['billing'],'totals'=>$preview['totals'],'lines'=>$preview['lines'],
-                'fiscal_effect'=>$preview['fiscal_effect']??null,'execution_command'=>$command];
+                'fiscal_effect'=>$preview['fiscal_effect']??null,'execution_command'=>$command,'mail_previews'=>$preview['mail_previews']??null];
         };
         if($action==='RECTIFICATION_WORKSPACE_RECOVER'){
             if(array_keys($input)!==['action'])throw new InvalidArgumentException('Recuperació rectificativa no vàlida',422);
@@ -108,13 +108,14 @@ try {
                     ['ok'=>true,'status'=>'RECTIFICATION_OUTCOME_UNCERTAIN','uuid_factura'=>$pending['original']];
             }
         }elseif($action==='RECTIFICATION_WORKSPACE_CONFIRM'){
-            if(array_keys($input)!==['action','command_id']||!ManualWorkspaceRectificationSession::uuid($input['command_id']))
+            if(array_keys($input)!==['action','command_id','delivery']||!ManualWorkspaceRectificationSession::uuid($input['command_id'])
+                ||!in_array($input['delivery']??null,['GESTIO','CONTACT'],true))
                 throw new InvalidArgumentException('Comanda rectificativa no vàlida',422);
             if(ManualLinkedCollectionSession::pending($_SESSION,$rectActor)!==null
                 ||ManualWorkspaceUc023Session::pending($_SESSION,$rectActor)!==null
                 ||(ManualInvoiceIssueSessionJournal::current($_SESSION,$rectActor)['state']??null)==='DISPATCHED')
                 throw new RuntimeException('Recupera primer l’operació econòmica enviada.',409);
-            $payload=ManualWorkspaceRectificationSession::reserve($_SESSION,$rectActor,$input['command_id']);
+            $payload=ManualWorkspaceRectificationSession::reserve($_SESSION,$rectActor,$input['command_id'],$input['delivery']);
             if(!session_write_close())throw new RuntimeException('No es pot reservar la rectificativa',503);
             $dispatchStarted=true;
             try{$call($payload);}catch(Throwable){error_log('INTRA_MANUAL_RECTIFICATION_ACK_UNCERTAIN');}
@@ -137,7 +138,7 @@ try {
                     if(!is_string($input['billing'][$field]??null)||trim($input['billing'][$field])==='')throw new InvalidArgumentException('Completa les dades fiscals correctes',422);
                 $r=$call(['action'=>'propose_recipient_correction','uuid_factura'=>$uuid,'billing'=>$input['billing'],'facts'=>$input['facts']]);
                 $response=['ok'=>true,'status'=>'RECTIFICATION_RECIPIENT_PREVIEW','uuid_factura'=>$uuid,
-                    'billing'=>$r['billing'],'totals'=>$r['totals'],'lines'=>$r['lines']??[],
+                    'billing'=>$r['billing'],'totals'=>$r['totals'],'lines'=>$r['lines']??[],'mail_previews'=>$r['mail_previews']??null,
                     'proposal_uuid'=>($r['state']??null)==='PROPOSED'&&getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')==='1'
                         ?$r['proposal_uuid']:null];
             }else{

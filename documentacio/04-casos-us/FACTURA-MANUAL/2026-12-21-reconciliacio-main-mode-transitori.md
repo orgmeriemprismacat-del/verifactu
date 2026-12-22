@@ -483,3 +483,17 @@ amunt, exclusivament per al CURS individual acreditat:
 La confirmació de factura vinculada (CURS/PACK/GRUP) requereix
 seleccionar expressament Gestió o el contacte verificat, amb la
 mostra del correu corresponent; no es pressuposa Gestió per defecte.
+
+### Comunicació de rectificatives: selecció anterior a l'emissió
+
+- Previsualització amb plantilla de rectificativa i import fiscal (també
+  negatiu si correspon). Si canvien les dades del destinatari i no hi ha
+  correu explícit verificable del nou destinatari, només s'ofereix Gestió.
+- Confirmació del destinatari abans de generar la R. La sessió conserva
+  l'opció i l'empremta de la mostra; el servei verifica la mateixa elecció
+  dins la transacció canònica de rectificació i la desa a l'auditoria
+  terminal. El reintent recupera la rectificativa original, no redefineix
+  el correu.
+- Reserva postcommit dels dos avisos (destinatari i còpia obligatòria)
+  per la factura immutable; la recuperació resta subjecta al terminal
+  de correu i PDF verificat. No s'ha modificat cap flag.

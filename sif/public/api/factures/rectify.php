@@ -132,7 +132,12 @@ try {
             if (!is_array($payload['billing'] ?? null) || !is_string($payload['facts'] ?? null)) {
                 throw SifException::validation('Recipient facts and billing are required');
             }
-            JsonResponse::send($classifier->proposeRecipientCorrection($fiscalActor, $uuid, $payload['billing'], $payload['facts'],$workspace&&!$workspaceWrite));
+            $proposal=$classifier->proposeRecipientCorrection($fiscalActor,$uuid,$payload['billing'],$payload['facts'],$workspace&&!$workspaceWrite);
+            if($workspace){
+                $mail=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::rectificationMailPreview($proposal,['billing'=>$payload['billing']]);
+                $proposal['mail_previews']=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews($mail['billing'],$mail['lines'],$mail['total'],'Factura rectificativa');
+            }
+            JsonResponse::send($proposal);
         } elseif ($action === 'approve_proposal') {
             if (($payload['confirmed'] ?? false) !== true || !is_string($payload['proposal_uuid'] ?? null)) {
                 throw SifException::validation('Explicit proposal confirmation is required');
@@ -310,29 +315,24 @@ try {
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
 
     if ($action === 'preview') {
-        JsonResponse::send(
-            $commands->preview(
-                $actor,
-                $uuidFactura,
-                $correction,
-                $classification,
-                $context
-            )+($workspace?['workspace_execution_available'=>$workspaceWrite]:[])
-        );
+        $result=$commands->preview($actor,$uuidFactura,$correction,$classification,$context);
+        if($workspace){
+            $mail=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::rectificationMailPreview($result,$correction);
+            $result+=['workspace_execution_available'=>$workspaceWrite,
+                'mail_previews'=>\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(
+                    $mail['billing'],$mail['lines'],$mail['total'],'Factura rectificativa')];
+        }
+        JsonResponse::send($result);
         return;
     }
 
     if ($action === 'confirm') {
-        JsonResponse::send(
-            $commands->confirm(
-                $actor,
-                $uuidFactura,
-                $correction,
-                $classification,
-                (string) ($payload['expected_fingerprint'] ?? ''),
-                $context
-            )
-        );
+        if($workspace)$context['manual_workspace_delivery']=$payload['delivery']??null;
+        $result=$commands->confirm($actor,$uuidFactura,$correction,$classification,
+            (string)($payload['expected_fingerprint']??''),$context);
+        if($workspace&&is_string($result['uuid_factura']??null))
+            \Prisma\Sif\Service\ManualWorkspaceInvoiceMail::continueCommitted($db,$config,$actor,'RECTIFICATION',$classificationEventUuid,$result['uuid_factura']);
+        JsonResponse::send($result);
         return;
     }
 

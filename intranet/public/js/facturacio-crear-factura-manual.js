@@ -1749,7 +1749,7 @@
       const b=node('button',label,'manual-button');b.type='button';
       b.addEventListener('click',async()=>{if(!active()||b.disabled)return;b.disabled=true;
         try{await fn();}catch(error){if(active())target.append(node('p',error.message,'manual-alert'));}
-        finally{b.disabled=false;}});target.append(b);
+        finally{b.disabled=false;}});target.append(b);return b;
     }
     if(data.status==='RECTIFICATION_COMMITTED'){
       target.append(node('h5','Factura rectificativa emesa'),
@@ -1777,14 +1777,36 @@
         node('p','La rectificació fiscal no implica una devolució ni un nou cobrament.','manual-note'));
       if(preview.fiscal_effect?.amount!==null&&preview.fiscal_effect?.amount!==undefined)
         target.append(node('p','Diferència fiscal: '+preview.fiscal_effect.amount+' €'));
+      let delivery=null,emit=null;
+      if(preview.mail_previews?.GESTIO&&preview.mail_previews.copy==='resguard.gestio@formacio.prisma.cat'){
+        const section=node('section',null,'manual-subsection'),choice=node('select'),sample=node('div');
+        section.append(node('h5','Correu de la factura rectificativa'));
+        const empty=node('option','Selecciona el destinatari');empty.value='';empty.disabled=true;choice.append(empty);
+        for(const [key,label] of [['GESTIO','Gestió'],['CONTACT','Destinatari o responsable']]){
+          const draft=preview.mail_previews[key];if(!draft)continue;
+          const option=node('option',label+' · '+draft.to);option.value=key;choice.append(option);
+        }
+        function showMail(){
+          delivery=choice.value||null;const draft=preview.mail_previews[delivery];
+          if(emit)emit.disabled=!draft;
+          if(!draft){sample.replaceChildren(node('p','Selecciona a qui enviem la rectificativa.','manual-note'));return;}
+          sample.replaceChildren(node('p','Per a: '+draft.to),node('p','Còpia interna: '+preview.mail_previews.copy),
+            node('strong','Assumpte: '+draft.subject),node('pre',draft.text,'manual-mail-sample'));
+        }
+        choice.addEventListener('change',showMail);const label=node('label','Enviar factura a');label.append(choice);
+        section.append(label,sample);target.append(section);showMail();
+      }
       if(preview.proposal_uuid)
         action('Confirmar les dades fiscals correctes',async()=>showManualRectificationResult(target,
           await callApi('RECTIFICATION_WORKSPACE_APPROVE',{uuid_factura:original,proposal_uuid:preview.proposal_uuid}),original,active));
-      else if(preview.execution_command)
-        action('Emetre rectificativa',async()=>{
-          try{showManualRectificationResult(target,await callApi('RECTIFICATION_WORKSPACE_CONFIRM',{command_id:preview.execution_command}),original,active);}
+      else if(preview.execution_command){
+        emit=action('Emetre rectificativa',async()=>{
+          if(!delivery)return;
+          try{showManualRectificationResult(target,await callApi('RECTIFICATION_WORKSPACE_CONFIRM',{command_id:preview.execution_command,delivery}),original,active);}
           catch(error){showManualRectificationResult(target,{status:'RECTIFICATION_OUTCOME_UNCERTAIN'},original,active);}
         });
+        emit.disabled=!delivery;
+      }
       else target.append(node('p','Simulació en mode transitori. No s’ha emès cap factura.','manual-note'));
       return;
     }

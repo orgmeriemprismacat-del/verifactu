@@ -30,20 +30,29 @@ final class ManualWorkspaceRectificationSession
             ||!is_array($context['correction']??null)||($preview['uuid_factura_rectificada']??null)!==$uuid
             ||!is_string($finger)||!preg_match('/^[a-f0-9]{64}$/D',$finger))
             throw new RuntimeException('Proposta rectificativa no vàlida',409);
+        $choices=[];
+        foreach(['GESTIO','CONTACT'] as $destination){
+            $hash=$preview['mail_previews'][$destination]['fingerprint']??null;
+            if(is_string($hash)&&preg_match('/^[a-f0-9]{64}$/D',$hash))$choices[$destination]=$hash;
+        }
+        if(!isset($choices['GESTIO']))throw new RuntimeException('Falta la previsualització del correu rectificatiu',409);
         $s[self::SLOT]=['actor'=>$actor,'original'=>$uuid,'decision'=>$event,'correction'=>$context['correction'],
-            'fingerprint'=>$finger,'state'=>'PREPARED','at'=>time()];
+            'fingerprint'=>$finger,'mail_choices'=>$choices,'state'=>'PREPARED','at'=>time()];
         return $event;
     }
-    public static function reserve(array &$s,string $actor,string $event):array
+    public static function reserve(array &$s,string $actor,string $event,?string $destination=null):array
     {
         $e=$s[self::SLOT]??null;
         if(getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')!=='1'||!is_array($e)
             ||$e['actor']!==$actor||$e['decision']!==$event||$e['state']!=='PREPARED'||time()-$e['at']>900)
             throw new RuntimeException('La proposta ha canviat o ja s’ha enviat',409);
         self::selected($s,$actor,$e['original']);
-        $s[self::SLOT]['state']='DISPATCHED';unset($s[self::SLOT]['correction'],$s[self::SLOT]['fingerprint']);
+        $mail=$e['mail_choices'][$destination??'']??null;
+        if(!is_string($mail))throw new RuntimeException('Selecciona el destinatari del correu rectificatiu',409);
+        $s[self::SLOT]['state']='DISPATCHED';unset($s[self::SLOT]['correction'],$s[self::SLOT]['fingerprint'],$s[self::SLOT]['mail_choices']);
         return ['action'=>'confirm','uuid_factura'=>$e['original'],'correction'=>$e['correction'],
-            'classification_event_uuid'=>$event,'expected_fingerprint'=>$e['fingerprint']];
+            'classification_event_uuid'=>$event,'expected_fingerprint'=>$e['fingerprint'],
+            'delivery'=>['destination'=>$destination,'fingerprint'=>$mail]];
     }
     public static function pending(array $s,string $actor):?array
     {

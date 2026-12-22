@@ -98,13 +98,14 @@ final class ManualWorkspaceInvoiceMail
 
     /** Preview the same template before a fiscal number exists. No notice
      * is reserved and no invented number can be sent by this method. */
-    public static function draftPreviews(array $billing,array $lines,string $total):array
+    public static function draftPreviews(array $billing,array $lines,string $total,string $type='Factura'):array
     {
+        if(!in_array($type,['Factura','Factura rectificativa'],true))throw SifException::validation('Invalid draft mail type');
         $p=['billing'=>$billing,'lines'=>$lines,'totals'=>['total'=>$total]];
-        $gestio=self::compose($p,'Factura','Pendent d’emissió','GESTIO');
+        $gestio=self::compose($p,$type,'Pendent d’emissió','GESTIO');
         $out=['GESTIO'=>$gestio+['fingerprint'=>self::messageHash($gestio)],'copy'=>self::ARCHIVE];
         if($gestio['contact_available']){
-            $contact=self::compose($p,'Factura','Pendent d’emissió','CONTACT');
+            $contact=self::compose($p,$type,'Pendent d’emissió','CONTACT');
             $out['CONTACT']=$contact+['fingerprint'=>self::messageHash($contact)];
         }
         return $out;
@@ -112,17 +113,30 @@ final class ManualWorkspaceInvoiceMail
 
     /** Match the exact previously displayed template (including recipient and
      * dates). Only a destination enum and digest cross the browser boundary. */
-    public static function confirmSelection(array $preview,mixed $choice):array
+    public static function confirmSelection(array $preview,mixed $choice,string $type='Factura'):array
     {
         if(!is_array($choice)||array_keys($choice)!==['destination','fingerprint']
             ||!in_array($choice['destination'],['GESTIO','CONTACT'],true)
             ||!is_string($choice['fingerprint'])||!preg_match('/^[a-f0-9]{64}$/D',$choice['fingerprint']))
             throw SifException::validation('Choose the invoice mail destination before issue');
-        $drafts=self::draftPreviews($preview['billing'],self::previewLines($preview['lines'],$preview['product']??[]),$preview['total']);
+        $drafts=self::draftPreviews($preview['billing'],self::previewLines($preview['lines'],$preview['product']??[]),$preview['total'],$type);
         $selected=$drafts[$choice['destination']]??null;
         if(!is_array($selected)||!hash_equals($selected['fingerprint'],$choice['fingerprint']))
             throw SifException::conflict('Original invoice mail preview changed');
         return $choice+['recipient_hash'=>hash('sha256',$selected['to'])];
+    }
+
+    /** Do not silently use the previous recipient's mailbox after fiscal
+     * recipient correction. Only an explicit corrected contact is eligible. */
+    public static function rectificationMailPreview(array $payload,array $correction):array
+    {
+        $billing=$payload['billing'];
+        if(isset($correction['billing'])){
+            $email=$correction['billing']['email']??null;
+            if(!is_string($email)||trim($email)===''||strtolower(trim($email))!==strtolower(trim((string)($billing['email']??''))))
+                unset($billing['email']);
+        }
+        return ['billing'=>$billing,'lines'=>$payload['lines'],'total'=>$payload['totals']['total']];
     }
 
     public static function sameSelection(mixed $stored,array $verified):bool
@@ -134,8 +148,26 @@ final class ManualWorkspaceInvoiceMail
 
     /** Dispatch is already durable when fiscal issuance begins. Old
      * commands without a preference retain the post-issue choice path. */
-    private static function preference(PDO $db,array $actor,string $mode,string $command,bool $locked=false):?array
+    private static function preference(PDO $db,array $actor,string $mode,string $command,bool $locked=false,?string $invoice=null):?array
     {
+        if($mode==='RECTIFICATION'){
+            if(!self::uuid($invoice))throw SifException::validation('Missing rectification delivery invoice');
+            $q=$db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=?
+                AND BINARY ACTOR_ID=BINARY ? AND ACTION='RECTIFICATION_CONFIRM' AND RESULT IN ('SUCCEEDED','REUSED')
+                AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+                AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.classification.decision_event_uuid'))=? ORDER BY ID LIMIT 101".($locked?' FOR UPDATE':''));
+            $q->execute([$invoice,$actor['actor_id'],$command]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+            if(count($rows)>100)throw SifException::conflict('Rectification delivery history requires review');
+            $choice=null;
+            foreach($rows as $row){
+                $j=json_decode($row['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+                $selection=$j['manual_workspace_delivery']??null;
+                if($selection===null)continue;
+                if($choice!==null&&!self::sameSelection($choice,$selection))throw SifException::conflict('Conflicting rectification delivery decisions');
+                $choice=$selection;
+            }
+            return $choice;
+        }
         if(!in_array($mode,['UC004','UC023','SHARED_FISCAL'],true))return null;
         $type=$mode==='SHARED_FISCAL'?'MANUAL_SHARED_FISCAL_COMMAND':$mode.'_WORKSPACE_COMMAND';
         $q=$db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND REQUEST_ID=?
@@ -160,7 +192,8 @@ final class ManualWorkspaceInvoiceMail
         if($choice===null)return;
         $p=$frozen['payload'];
         $verified=self::confirmSelection(['billing'=>$p['billing'],'lines'=>$p['lines'],'total'=>$p['totals']['total']],
-            ['destination'=>$choice['destination'],'fingerprint'=>$choice['fingerprint']]);
+            ['destination'=>$choice['destination'],'fingerprint'=>$choice['fingerprint']],
+            str_starts_with((string)$frozen['invoice']['type'],'R')?'Factura rectificativa':'Factura');
         if($destination!==$choice['destination']||!hash_equals($choice['recipient_hash'],$verified['recipient_hash']))
             throw SifException::conflict('Already confirmed invoice delivery destination differs');
     }
@@ -171,7 +204,7 @@ final class ManualWorkspaceInvoiceMail
     {
         if(!self::enabled())return;
         try{
-            $self=new self();$choice=self::preference($db,$actor,$mode,$command);
+            $self=new self();$choice=self::preference($db,$actor,$mode,$command,false,$invoice);
             if($choice===null)return;
             $p=$self->preview($db,$cfg,$actor,$mode,$command,$invoice,$choice['destination']);
             $self->queue($db,$cfg,$actor,$mode,$command,$invoice,$choice['destination'],$p['fingerprint']);
@@ -221,7 +254,7 @@ final class ManualWorkspaceInvoiceMail
         self::authorize($db,$cfg,$actor,$mode,$command,$invoice);
         if(!in_array($destination,['CONTACT','GESTIO'],true))throw SifException::validation('Choose invoice recipient');
         $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);
-        $preferred=self::preference($db,$actor,$mode,$command);
+        $preferred=self::preference($db,$actor,$mode,$command,false,$invoice);
         if($preferred!==null)$destination=$preferred['destination'];
         self::assertPreference($f,$preferred,$destination);
         $r=self::render($f,$destination);$repo=new NotificationOutboxRepository(new UuidGenerator());
@@ -242,7 +275,7 @@ final class ManualWorkspaceInvoiceMail
             $q=$db->prepare('SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE');$q->execute([$invoice]);
             if($q->fetchColumn()!==$invoice)throw SifException::conflict('Invoice disappeared');
             $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);$r=self::render($f,$destination);
-            self::assertPreference($f,self::preference($db,$actor,$mode,$command,true),$destination);
+            self::assertPreference($f,self::preference($db,$actor,$mode,$command,true,$invoice),$destination);
             if(!hash_equals($fingerprint,self::messageHash($r)))throw SifException::conflict('Mail preview changed');
             $repo=new NotificationOutboxRepository(new UuidGenerator());
             $primary=$repo->enqueue($db,self::identity($f,$r,$destination,$command,$mode));
