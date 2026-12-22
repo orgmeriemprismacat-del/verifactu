@@ -17,15 +17,31 @@ $check = static function (bool $condition, string $description) use (&$passed): 
 };
 try {
     token_get_all($source, TOKEN_PARSE);
-    $check(substr_count($source, '$gateway->register($db, $actor, $payload)') === 1,
+    $gatewaySource=file_get_contents(dirname(__DIR__).'/src/Service/InternalInstallmentPaymentGateway.php');
+    token_get_all($gatewaySource,TOKEN_PARSE);
+    $check(substr_count($source, '$gateway->register(') === 1,
         'exactly one financial registration call');
-    $commitPoint = strpos($source, '$result = $gateway->register($db, $actor, $payload);');
-    $guard = strpos($source, "if ((\$result['ok'] ?? null) === true)", $commitPoint ?: 0);
+    $commitPoint = strpos($source, '$result=$gateway->register($db,$actor,$payload,$guard,$postCommit);');
+    $closure = strpos($source, '$postCommit=static function');
+    $guard = strpos($source, "if ((\$result['ok'] ?? null) === true)", $closure ?: 0);
     $autoload = strpos($source, 'class_exists(Uc023WebPaymentProjectionRuntime::class)', $guard ?: 0);
     $projection = strpos($source, "->afterCommit(\$db, \$config, \$payload, \$result)", $autoload ?: 0);
-    $check($commitPoint !== false && $guard !== false && $autoload !== false && $projection !== false
-        && $commitPoint < $guard && $guard < $autoload && $autoload < $projection,
-        'projection only after confirmed payment');
+    $check($commitPoint !== false && $closure !== false && $guard !== false && $autoload !== false && $projection !== false
+        && $closure < $guard && $guard < $autoload && $autoload < $projection && $projection < $commitPoint,
+        'projection is the confirmed-payment-only callback passed to the gateway');
+    $after=strpos($gatewaySource,'return $postCommit!==null?$postCommit($result):$result;');
+    $nativeBranches=array_map(static fn(string $method)=>strpos($gatewaySource,'$result=$this->installments->'.$method.'('),
+        ['registerWorkspaceByUuid','registerByUuid','registerByNumVisible']);
+    $check($after!==false && !in_array(false,$nativeBranches,true) && max($nativeBranches)<$after,
+        'each native financial branch returns before the postcommit callback');
+    $check(str_contains($gatewaySource,'return $editionGuard($expectedInvoice,fn($verify)=>$run($verify,$expectedInvoice));')
+        && str_contains($source,'CourseCancellationIngressFence::withInvoiceDebt('),
+        'DEV guard wraps financial registration and postcommit together');
+    $verifyPoint=strpos($gatewaySource,'$verifyCoverage($transactionDb);');
+    $auditPoint=strpos($gatewaySource,'$this->audit->succeeded(');
+    $check($verifyPoint!==false && $auditPoint!==false && $verifyPoint<$auditPoint
+        && str_contains($gatewaySource,'findByNumVisible($transactionDb,$numVisible,true)'),
+        'transactional coverage and visible invoice binding verified before successful audit');
     $prefix = substr($source, $guard, $autoload - $guard);
     $check(str_contains($prefix, 'try {'), 'optional class autoload protected by catch');
     $check(str_contains(substr($source, $autoload), "'UC023_WEB_PROJECTION_DEPENDENCY_NOT_INSTALLED'"),

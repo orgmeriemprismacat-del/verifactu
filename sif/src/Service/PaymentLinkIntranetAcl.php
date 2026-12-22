@@ -19,6 +19,19 @@ final class PaymentLinkIntranetAcl
 
     public function assertAllowed(PDO $intranetDb, string $actorId): void
     {
+        $this->assertRouteAllowed($intranetDb, $actorId, self::ROUTE);
+    }
+
+    /** CUR010 uses the same canonical ACL, never the payment-link-admin grant. */
+    public function assertCourseStateAllowed(PDO $intranetDb, string $actorId): void
+    {
+        if (getenv('SIF_ENV') !== 'development' || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED'))
+            throw SifException::forbidden('Course-state ACL outside current DEV policy');
+        $this->assertRouteAllowed($intranetDb, $actorId, '/cursos/previ-inici-cursos/estat-cursos/');
+    }
+
+    private function assertRouteAllowed(PDO $intranetDb, string $actorId, string $route): void
+    {
         if ($actorId === '' || trim($actorId) !== $actorId || strlen($actorId) > 120) {
             throw SifException::forbidden('Invalid Intranet payment-link actor');
         }
@@ -51,7 +64,7 @@ final class PaymentLinkIntranetAcl
                 'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats '
                 . 'WHERE BINARY URL = BINARY ? LIMIT 2'
             );
-            if ($routeQuery === false || $routeQuery->execute([self::ROUTE]) !== true) {
+            if ($routeQuery === false || $routeQuery->execute([$route]) !== true) {
                 throw SifException::unavailable('Intranet payment-link ACL unavailable');
             }
             $routes = $routeQuery->fetchAll(PDO::FETCH_ASSOC);

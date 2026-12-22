@@ -14,7 +14,7 @@ final class InternalInstallmentPaymentGateway
         $this->allowedRoles = $this->normalizeRoles($this->allowedRoles);
     }
 
-    public function register(\PDO $db, array $actor, array $payload): array
+    public function register(\PDO $db, array $actor, array $payload, ?callable $editionGuard=null, ?callable $postCommit=null): array
     {
         $actorId = trim((string) ($actor['actor_id'] ?? ''));
         $roles = $actor['roles'] ?? [];
@@ -71,48 +71,77 @@ final class InternalInstallmentPaymentGateway
                 throw SifException::validation('Provide exactly one invoice identifier');
             }
 
-            $afterPersist = function (
-                \PDO $transactionDb,
-                array $paymentPayload,
-                array $result
-            ) use ($context): void {
-                $this->audit->succeeded(
-                    $transactionDb,
-                    $context,
-                    $paymentPayload,
-                    $result
-                );
-            };
-
             if ($workspace) {
-                if (($payload['contract_version'] ?? null) !== 'UC023-WORKSPACE-V1'
-                    || array_key_exists('input', $payload)
-                    || !is_array($payload['payment_payload']) || $uuidFactura === ''
-                ) {
+                if (($payload['contract_version']??null)!=='UC023-WORKSPACE-V1'
+                    || array_key_exists('input',$payload)
+                    || !is_array($payload['payment_payload']) || $uuidFactura==='') {
                     throw SifException::validation('Invalid workspace installment envelope');
                 }
-                $prepared = $payload['payment_payload'];
-                $prepared['created_by'] = $actorId;
-                return $this->installments->registerWorkspaceByUuid(
-                    $db, $uuidFactura, $prepared, $afterPersist
-                );
+                // Validate before a scope lookup; keep the native builder as
+                // the authority. Its service repeats this validated contract.
+                if ($editionGuard!==null) {
+                    $prepared=$payload['payment_payload'];$prepared['created_by']=$actorId;
+                    (new ManualInstallmentPaymentPayloadBuilder())->forWorkspacePayment($uuidFactura,$prepared);
+                }
             }
 
-            if ($uuidFactura !== '') {
-                return $this->installments->registerByUuid(
-                    $db,
-                    $uuidFactura,
-                    $input,
-                    $afterPersist
-                );
-            }
+            // The original audit/ACL and input checks precede any invoice
+            // lookup. Optional DEV composition holds CUR010 through the
+            // native payment transaction AND its existing postcommit phase.
+            $run=function(callable $verifyCoverage,?string $expectedInvoice=null)use(
+                $db,$context,$workspace,$payload,$uuidFactura,$numVisible,$input,$actorId,$postCommit):array {
+                $afterPersist = function (
+                    \PDO $transactionDb,
+                    array $paymentPayload,
+                    array $result
+                ) use ($context,$verifyCoverage,$expectedInvoice,$numVisible): void {
+                    $verifyCoverage($transactionDb);
+                    if ($expectedInvoice!==null) {
+                        if (strtolower((string)($result['uuid_factura']??''))!==strtolower($expectedInvoice))
+                            throw SifException::conflict('Original installment invoice changed');
+                        if ($numVisible!=='') {
+                            $current=(new \Prisma\Sif\Repository\ManualPaymentInvoiceRepository())->findByNumVisible($transactionDb,$numVisible,true);
+                            if ($current===null || strtolower((string)$current['UUID_FACTURA'])!==strtolower($expectedInvoice))
+                                throw SifException::conflict('Original visible installment invoice changed');
+                        }
+                    }
+                    $this->audit->succeeded(
+                        $transactionDb,
+                        $context,
+                        $paymentPayload,
+                        $result
+                    );
+                };
 
-            return $this->installments->registerByNumVisible(
-                $db,
-                $numVisible,
-                $input,
-                $afterPersist
-            );
+                if ($workspace) {
+                    $prepared = $payload['payment_payload'];
+                    $prepared['created_by'] = $actorId;
+                    $result=$this->installments->registerWorkspaceByUuid(
+                        $db, $uuidFactura, $prepared, $afterPersist
+                    );
+                } elseif ($uuidFactura !== '' || $expectedInvoice!==null) {
+                    $result=$this->installments->registerByUuid(
+                        $db,
+                        $expectedInvoice??$uuidFactura,
+                        $input,
+                        $afterPersist
+                    );
+                } else {
+                    $result=$this->installments->registerByNumVisible(
+                        $db,
+                        $numVisible,
+                        $input,
+                        $afterPersist
+                    );
+                }
+                return $postCommit!==null?$postCommit($result):$result;
+            };
+            if ($editionGuard===null) return $run(static fn()=>null);
+            $repository=new \Prisma\Sif\Repository\ManualPaymentInvoiceRepository();
+            $invoice=$uuidFactura!==''?$repository->findByUuid($db,$uuidFactura):$repository->findByNumVisible($db,$numVisible);
+            if ($invoice===null) throw SifException::validation('SIF invoice not found for manual installment');
+            $expectedInvoice=(string)$invoice['UUID_FACTURA'];
+            return $editionGuard($expectedInvoice,fn($verify)=>$run($verify,$expectedInvoice));
         } catch (\Throwable $exception) {
             try {
                 $this->audit->failed($db, $context, $exception);

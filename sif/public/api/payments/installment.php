@@ -22,6 +22,7 @@ use Prisma\Sif\Service\ManualInstallmentPaymentService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\Uc023WebPaymentProjectionRuntime;
+use Prisma\Sif\Service\CourseCancellationIngressFence;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -94,32 +95,39 @@ try {
         )
     );
 
-    $result = $gateway->register($db, $actor, $payload);
-    // UC-023 monetary COMMIT is already complete. Never convert an
-    // acknowledged CHARGE into an error or repeat it for a WEB outage.
-    if (($result['ok'] ?? null) === true) {
-        $pending = [
-            'status' => 'PENDING',
-            'uuid_factura' => $result['uuid_factura'] ?? $payload['uuid_factura'] ?? null,
-            'retry_payment' => false,
-        ];
-        try {
-            // Even autoload/parse failure of a not-yet-integrated optional
-            // WEB consumer must NOT reverse an acknowledged economic COMMIT.
-            if (class_exists(Uc023WebPaymentProjectionRuntime::class)) {
-                $result['web_projection'] = (new Uc023WebPaymentProjectionRuntime())
-                    ->afterCommit($db, $config, $payload, $result);
-            } else {
+    $postCommit=static function(array $result)use($db,$config,$payload):array {
+        // UC-023 monetary COMMIT is already complete. Never convert an
+        // acknowledged CHARGE into an error or repeat it for a WEB outage.
+        if (($result['ok'] ?? null) === true) {
+            $pending = [
+                'status' => 'PENDING',
+                'uuid_factura' => $result['uuid_factura'] ?? $payload['uuid_factura'] ?? null,
+                'retry_payment' => false,
+            ];
+            try {
+                // Even autoload/parse failure of a not-yet-integrated optional
+                // WEB consumer must NOT reverse an acknowledged economic COMMIT.
+                if (class_exists(Uc023WebPaymentProjectionRuntime::class)) {
+                    $result['web_projection'] = (new Uc023WebPaymentProjectionRuntime())
+                        ->afterCommit($db, $config, $payload, $result);
+                } else {
+                    $result['web_projection'] = $pending + [
+                        'code' => 'UC023_WEB_PROJECTION_DEPENDENCY_NOT_INSTALLED',
+                    ];
+                }
+            } catch (\Throwable) {
                 $result['web_projection'] = $pending + [
-                    'code' => 'UC023_WEB_PROJECTION_DEPENDENCY_NOT_INSTALLED',
+                    'code' => 'UC023_WEB_FAMILY_PROJECTION_PENDING_OR_REVIEW',
                 ];
             }
-        } catch (\Throwable) {
-            $result['web_projection'] = $pending + [
-                'code' => 'UC023_WEB_FAMILY_PROJECTION_PENDING_OR_REVIEW',
-            ];
         }
-    }
+        return $result;
+    };
+    $guard=getenv('SIF_ENV')==='development'
+        ? static fn(string $invoice,callable $run)=>CourseCancellationIngressFence::withInvoiceDebt(
+            $db,[$invoice],static fn()=>ConnectionFactory::makeLegacy($config),$run)
+        : null;
+    $result=$gateway->register($db,$actor,$payload,$guard,$postCommit);
     JsonResponse::send($result);
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);

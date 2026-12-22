@@ -24,15 +24,15 @@ use Prisma\Sif\Tests\Support\Uc023RecordingPdo;
 
 final class InternalInstallmentPaymentGatewayBoundaryTest
 {
-    public function testUnauthorizedRoleProducesOnlyDenialAudit(): void
+    public function testUnauthorizedRoleProducesRequestAndDenialAudit(): void
     {
         [$gateway, $db, $writer] = $this->gateway();
         $actor = $this->actor();
         $actor['roles'] = ['CONSULTA'];
         Assert::throws(SifException::class, fn () => $gateway->register($db, $actor, []), 403);
-        Assert::same(1, count($writer->events));
-        Assert::same('ACCESS_DENIED', $writer->events[0]['action']);
-        Assert::same('REJECTED', $writer->events[0]['result']);
+        // The existing owner persists REQUESTED before authorization.
+        Assert::same(['REQUESTED','REJECTED'],array_column($writer->events,'result'));
+        Assert::same('ACCESS_DENIED',$writer->events[1]['action']);
         $this->assertAuditOnly($db);
     }
 
@@ -89,6 +89,46 @@ final class InternalInstallmentPaymentGatewayBoundaryTest
         $base['contract_version'] = 'UC023-WORKSPACE-V1';
         Assert::throws(SifException::class, fn () => $gateway->register($db, $this->actor(), $base), 422);
         $this->assertAuditOnly($db);
+    }
+
+    public function testDevGuardNeverRunsBeforeAuthorizationOrWorkspaceValidation(): void
+    {
+        $never=static fn()=>throw new \LogicException('Scope or postcommit must not execute');
+        [$gateway,$db,$writer]=$this->gateway();
+        $actor=$this->actor();$actor['roles']=['CONSULTA'];
+        Assert::throws(SifException::class,fn()=>$gateway->register($db,$actor,[], $never,$never),403);
+        Assert::same(['REQUESTED','REJECTED'],array_column($writer->events,'result'));
+        $this->assertAuditOnly($db);
+
+        [$gateway,$db,$writer]=$this->gateway();
+        Assert::throws(SifException::class,fn()=>$gateway->register($db,$this->actor(),[
+            'uuid_factura'=>WorkspaceInstallmentPayloadTest::invoice(),
+            'payment_payload'=>WorkspaceInstallmentPayloadTest::payload(),
+            'contract_version'=>'old',
+        ],$never,$never),422);
+        Assert::same(['REQUESTED','REJECTED'],array_column($writer->events,'result'));
+        $this->assertAuditOnly($db);
+    }
+
+    public function testDevGuardReceivesCanonicalInvoiceBeforeMoneyWriter(): void
+    {
+        foreach ([['uuid_factura'=>'original'],['num_visible'=>'F-1']] as $selector) {
+            [$gateway,$db,$writer]=$this->gateway();
+            $db->invoiceRow=['UUID_FACTURA'=>'original','NUM_VISIBLE'=>'F-1'];
+            $seen=[];
+            $guard=static function(string $invoice,callable $run)use(&$seen):never {
+                $seen[]=$invoice;
+                throw SifException::conflict('Edition cancellation pending');
+            };
+            Assert::throws(SifException::class,fn()=>$gateway->register($db,$this->actor(),$selector+[
+                'input'=>['inscription_id'=>'999','pagament'=>'40.00'],
+            ],$guard,static fn()=>throw new \LogicException('Postcommit not permitted')),409);
+            Assert::same(['original'],$seen);
+            Assert::same(['REQUESTED','REJECTED'],array_column($writer->events,'result'));
+            foreach($db->executions as $execution) {
+                Assert::same(1,preg_match('/^\s*(INSERT INTO sif_audit_event|SELECT \* FROM factura WHERE)/i',$execution['sql']));
+            }
+        }
     }
 
     private function assertAuditOnly(Uc023RecordingPdo $db): void

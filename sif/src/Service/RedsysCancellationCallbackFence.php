@@ -15,14 +15,21 @@ final class RedsysCancellationCallbackFence
 {
     public function run(\PDO $web, array $job, callable $process, \PDO $sif): array
     {
+        $type=strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? '')));
         if (getenv('SIF_ENV') !== 'development'
-            || strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) !== 'CURS') {
+            || !in_array($type,['CURS','USOC_ALUMNE','PACK','GRUP'],true)) {
             return $process();
         }
 
         $snapshot = json_decode((string) ($job['SNAPSHOT_JSON'] ?? ''), true);
         $id = (string) ($job['SOURCE_ID'] ?? '');
         $idpag = (string) ($snapshot['payment']['idpag'] ?? '');
+        if (in_array($type,['PACK','GRUP'],true)) {
+            if (!is_array($snapshot) || !preg_match('/^[1-9][0-9]*$/D',$idpag)
+                || !is_array($snapshot['items']??null))
+                throw SifException::conflict('CUR010 shared callback frozen identity missing');
+            return CourseCancellationIngressFence::withIdpag($sif,$web,(int)$idpag,$process,$snapshot['items']);
+        }
         if (!is_array($snapshot) || !preg_match('/^[1-9][0-9]*$/D', $id)
             || !preg_match('/^[1-9][0-9]*$/D', $idpag)
             || (string) ($snapshot['inscription']['ID'] ?? '') !== $id) {
@@ -33,6 +40,18 @@ final class RedsysCancellationCallbackFence
             throw SifException::unavailable('Cancellation callback fence requires independent WEB and SIF sessions');
         }
 
+        if ($type==='USOC_ALUMNE') {
+            return CourseCancellationIngressFence::withEnrollment($sif,$web,(int)$id,(int)$idpag,$snapshot['inscription'],$process);
+        }
+        // Acquire the edition exclusion before the per-enrollment WEB lock.
+        // A signed late authorization remains in the original queue; it is
+        // never converted to an ordinary settlement by this adapter.
+        return CourseCancellationIngressFence::withEnrollment($sif,$web,(int)$id,(int)$idpag,$snapshot['inscription'],
+            fn():array=>$this->underEnrollmentLock($web,$process,$sif,$id,$idpag,$snapshot['inscription']),true);
+    }
+
+    private function underEnrollmentLock(\PDO $web,callable $process,\PDO $sif,string $id,string $idpag,array $expected):array
+    {
         // Same WEB mutex as IntranetCancellationCommand and applyTransitional.
         // Lock contention is transient, not evidence that the payment failed.
         $lock = 'intra-cancel-2008:' . $id;
@@ -42,7 +61,7 @@ final class RedsysCancellationCallbackFence
         }
         try {
             $stmt = $web->prepare(
-                'SELECT ID, IDPAG, `INSC CURS` AS state, DATA_BAIXA FROM inscripcions WHERE ID=?'
+                'SELECT ID, IDPAG, `ANY`, MES, CURS, `INSC CURS` AS state, DATA_BAIXA FROM inscripcions WHERE ID=?'
             );
             if (!$stmt || !$stmt->execute([$id])) {
                 throw SifException::unavailable('Cancellation callback WEB state unavailable');
@@ -51,6 +70,8 @@ final class RedsysCancellationCallbackFence
             if (!is_array($rows) || count($rows) !== 1
                 || (string) ($rows[0]['ID'] ?? '') !== $id
                 || (string) ($rows[0]['IDPAG'] ?? '') !== $idpag
+                || [(string)($rows[0]['ANY']??''),(string)($rows[0]['MES']??''),(string)($rows[0]['CURS']??'')]
+                    !==[(string)($expected['ANY']??''),(string)($expected['MES']??''),(string)($expected['CURS']??'')]
                 || !array_key_exists('DATA_BAIXA', $rows[0])
                 || !isset($rows[0]['state'])) {
                 throw SifException::conflict('Original course callback WEB identity changed; reconcile signed receipt');

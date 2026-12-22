@@ -34,20 +34,22 @@ final class IntranetCourseStateCommand
         $action=$input['action'];
         $keys=match($action) {
             'preview_cancellation'=>['action','edition','from'],
-            'confirm'=>['action','edition','from','to','reason','request_id','fingerprint','confirmed'],
+            'confirm','resume_cancellation'=>['action','edition','from','to','reason','request_id','fingerprint','confirmed'],
             default=>throw new RuntimeException('Ordre desconeguda',422)
         };
         if (!self::fields($input,$keys)) throw new RuntimeException('Camps no admesos',422);
         $input['edition']=IntranetCourseStateManager::edition($input['edition']);
         foreach (array_diff($keys,['action','edition','confirmed','fingerprint']) as $field)
             if (!is_string($input[$field])) throw new RuntimeException('Camp invàlid',422);
-        if ($action==='confirm') {
+        if ($action==='confirm' || $action==='resume_cancellation') {
             if ($input['confirmed']!==true) throw new RuntimeException('Cal confirmació explícita',422);
+            if ($action==='resume_cancellation' && ($input['to']!=='ANUL·LAT' || $input['fingerprint']!==null))
+                throw new RuntimeException('Recuperació només de l’anul·lació original',422);
             IntranetCourseStateManager::transition($input['from'],$input['to']);
             IntranetCourseStateManager::requestId($input['request_id']);
             if ($input['to']==='ANUL·LAT') {
-                if (!is_string($input['fingerprint']) || !preg_match('/^[a-f0-9]{64}$/D',$input['fingerprint']))
-                    throw new RuntimeException('Cal confirmar la vista prèvia vigent',422);
+                if ($input['fingerprint']!==null && (!is_string($input['fingerprint']) || !preg_match('/^[a-f0-9]{64}$/D',$input['fingerprint'])))
+                    throw new RuntimeException('Fingerprint invàlid',422);
             } elseif ($input['fingerprint']!==null) {
                 throw new RuntimeException('Camp no aplicable',422);
             }
@@ -98,6 +100,7 @@ final class IntranetCourseStateCommand
     {
         $actor=self::authorize($server);
         $p=self::parse($body);
+        if ($p['action']==='resume_cancellation') throw new RuntimeException('Recuperació privada no disponible',503);
         $manager=$factory();
         if (!$manager instanceof IntranetCourseStateManager) throw new RuntimeException('Servei no disponible',503);
         return match($p['action']) {

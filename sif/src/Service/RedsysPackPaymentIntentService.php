@@ -37,7 +37,8 @@ final class RedsysPackPaymentIntentService
         // after UC-130 has acquired ownership/checkout locks.
         SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
         return Uc130LegacyCheckoutOwnershipGuard::withConfiguredLegacyIdpag($db,$input['idpag']??null,
-            fn():array=>$this->createInternal($db,$input));
+            fn():array=>$this->createInternal($db,$input),8,
+            is_array($input['snapshot']['items']??null)?$input['snapshot']['items']:[]);
     }
 
     /** Separate UC-088 command; the legacy create() keeps rejecting selectors. */
@@ -49,7 +50,8 @@ final class RedsysPackPaymentIntentService
         return Uc130LegacyCheckoutOwnershipGuard::withConfiguredLegacyIdpag(
             $db, $input['idpag'] ?? null,
             fn (): array => (new SharedRecipientPaymentIntentService($this->intents))
-                ->create($db, $input, $authoritativeSnapshot)
+                ->create($db, $input, $authoritativeSnapshot),8,
+            is_array($authoritativeSnapshot['items']??null)?$authoritativeSnapshot['items']:[]
         );
     }
 

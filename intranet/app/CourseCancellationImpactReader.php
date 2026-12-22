@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/CourseCancellationPreview.php';
+require_once __DIR__ . '/CourseCancellationNextEditions.php';
+require_once __DIR__ . '/CourseCancellationNoticeHandoff.php';
 
 /** Candidate WEB read port. Inject DEV SELECT-only PDO, never legacy write credentials.
  * Does not call SIF, resolve fiscal coverage, revoke PAY or send mail. */
@@ -28,21 +30,32 @@ final class CourseCancellationImpactReader
     public function source(int $year, string $month, string $course): array
     {
         if ($year < 2000 || $year > 2100 || !preg_match('/^(0[1-9]|1[0-2])$/D', $month)
-            || !preg_match('/^[A-Za-z0-9_-]{1,40}$/D', $course)) {
+            || !preg_match('/^[A-Za-z0-9_-]{1,50}$/D', $course)) {
             throw new InvalidArgumentException('Edició no vàlida', 422);
         }
         if ($this->web->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
             throw new RuntimeException('Lector CUR-010 només WEB DEV', 503);
         }
         $key = [$year,$month,$course];
-        $ed = $this->read('SELECT ID_AULA, ESTAT, DATAI, DATAF FROM curs WHERE `ANY`=? AND MES=? AND CURS=?', $key);
-        if (count($ed) !== 1) { throw new RuntimeException('Edició absent o ambigua', 409); }
+        $ed = $this->read('SELECT ID_AULA, ESTAT, DATAI, DATAF, HORES, `ANY`, MES, CURS FROM curs WHERE `ANY`=? AND MES=? AND CURS=?', $key);
+        if (count($ed)!==1 || [(string)$ed[0]['ANY'],(string)$ed[0]['MES'],(string)$ed[0]['CURS']]!==[(string)$year,$month,$course]) {
+            throw new RuntimeException('Edició absent, ambigua o identitat no exacta',409);
+        }
         $rooms = $this->read('SELECT AULA, ID_CUHO FROM aula WHERE ID_AULA=? ORDER BY AULA, ID_CUHO', [$ed[0]['ID_AULA']]);
         $legacy = $this->read('SELECT AULA, ID_CUHO, CASE WHEN DNI_TUTOR IS NULL OR DNI_TUTOR=\'0\' THEN 0 ELSE 1 END AS tutor_assigned, codi_udg FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? ORDER BY AULA, ID_CUHO', $key);
         $tutors = $this->read("SELECT DISTINCT p.NOM, p.COGNOMS, a.AULA FROM curs c INNER JOIN aula a ON a.ID_AULA=c.ID_AULA INNER JOIN rel_cuho r ON a.ID_CUHO=r.ID_CUHO INNER JOIN honoraris h ON r.ID_HONO=h.ID INNER JOIN personal p ON h.DNI_TUTOR=p.DNI WHERE c.`ANY`=? AND c.MES=? AND c.CURS=? AND h.PERFIL='tutor' AND p.ESTAT=1 ORDER BY a.AULA,p.NOM,p.COGNOMS", $key);
-        // Candidate dates only: original limit-editions, dies-inscriu-cursos, honoraris and availability
-        // must be checked by the canonical selector before these can be offered.
-        $future = $this->read("SELECT `ANY`, MES, DATAI, DATAF FROM curs WHERE CURS=? AND PUBLIC=1 AND ESTAT<>'0' AND DATAI>CURRENT_DATE AND NOT (`ANY`=? AND MES=?) ORDER BY DATAI,`ANY`,MES", [$course,$year,$month]);
+        $noticeTutors=$this->read("SELECT DISTINCT p.DNI AS id,p.NOM AS name,p.COGNOMS AS surname,p.MAIL_PRISMA AS corporate_email,p.MAIL_PERSONAL AS personal_email FROM aula a JOIN rel_cuho r ON a.ID_CUHO=r.ID_CUHO JOIN honoraris h ON r.ID_HONO=h.ID JOIN personal p ON h.DNI_TUTOR=p.DNI WHERE a.ID_AULA=? AND a.AULA='A' AND h.PERFIL='tutor' AND p.ESTAT=1",[$ed[0]['ID_AULA']]);
+        // Keep contact digests private; the public view still uses the
+        // display-only tutors above. Bind the frozen set to the preview.
+        $noticeScope=CourseCancellationNoticeHandoff::tutorScope($noticeTutors);
+        $futureStatus='SELECTED';
+        try {
+            $future=CourseCancellationNextEditions::read($this->web,$year,$month,$course,(string)$ed[0]['HORES']);
+        } catch (DomainException $e) {
+            // Distinguish invalid configuration from valid no alternatives.
+            // Hold the communication until the owner resolves REVIEW.
+            $future=[]; $futureStatus='REVIEW';
+        }
         $enrollments = [];
         foreach ($this->read('SELECT ID, `INSC CURS` AS state, A_PAGAR, PAGAMENT, FACTURA_RELACIONADA, IDPAG FROM inscripcions WHERE `ANY`=? AND MES=? AND CURS=? ORDER BY ID', $key) as $row) {
             $enrollments[] = ['id'=>(int)$row['ID'], 'state'=>(string)$row['state'],
@@ -52,6 +65,6 @@ final class CourseCancellationImpactReader
         }
         return ['edition'=>['key'=>implode(':',$key),'state'=>(string)$ed[0]['ESTAT'],
             'start'=>(string)$ed[0]['DATAI'],'end'=>(string)$ed[0]['DATAF']],
-            'rooms'=>$rooms,'legacy_rooms'=>$legacy,'tutors'=>$tutors,'future_editions'=>$future,'enrollments'=>$enrollments];
+            'rooms'=>$rooms,'legacy_rooms'=>$legacy,'tutors'=>$tutors,'notice_tutors'=>$noticeScope,'future_editions'=>$future,'future_editions_status'=>$futureStatus,'enrollments'=>$enrollments];
     }
 }

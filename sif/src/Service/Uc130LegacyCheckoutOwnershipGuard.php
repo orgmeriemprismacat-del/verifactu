@@ -97,12 +97,15 @@ final class Uc130LegacyCheckoutOwnershipGuard
     }
 
     /** PACK has no WEB PDO argument; use the existing native configured reader. */
-    public static function withConfiguredLegacyIdpag(\PDO $sif,mixed $idpag,callable $operation,int $timeoutSeconds=8): mixed
+    public static function withConfiguredLegacyIdpag(\PDO $sif,mixed $idpag,callable $operation,int $timeoutSeconds=8,?array $courseItems=null): mixed
     {
-        if(getenv('PRISMA_UC130_ENABLED')!=='1') return $operation();
+        $editionGuard=$courseItems!==null && getenv('SIF_ENV')==='development';
+        if(getenv('PRISMA_UC130_ENABLED')!=='1' && !$editionGuard) return $operation();
         if($sif->inTransaction()) throw new \LogicException('UC130 legacy admission must precede owner transactions');
         $web=ConnectionFactory::makeLegacy(require dirname(__DIR__,2).'/config/sif.php');
-        return self::withLegacyIdpag($sif,$web,$idpag,$operation,$timeoutSeconds);
+        $run=$editionGuard?fn()=>CourseCancellationIngressFence::withIdpag($sif,$web,
+            RedsysCoursePaymentStatusService::requireCanonicalIdpag($idpag),$operation,$courseItems):$operation;
+        return self::withLegacyIdpag($sif,$web,$idpag,$run,$timeoutSeconds);
     }
     private static function database(\PDO $db): string
     {

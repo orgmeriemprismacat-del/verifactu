@@ -400,20 +400,44 @@ final class PendingRefundRuntimeOwner
             $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$enrollment);
             $scope=[$enrollment=>['idpag'=>$source['idpag'],'before_cents'=>$source['payment_cents']]];
             if (!$this->acquire($sif,$web,$scope,$attempted)) throw new \DomainException('CUR010 shared fence unavailable');
-            $case=(new CourseCancellationPendingDecision($sif))->executeCommittedChild(
-                $web,$event,$edition,$enrollment,$actor,$cmd['name'],
-                fn(PDO $s,PDO $w,string $e,string $edition,int $id):array=>
-                    $this->fence->readCommittedCourseCancellation($s,$w,$e,$edition,$id,$actor),
-                fn(PDO $s,PDO $w,array $row):array=>$this->fence->courseCancellationProtection($s,$w,$row,$event,$actor),
-                fn(PDO $s,PDO $w,array $proof):bool=>$this->fence->courseCancellationReceiptApproval($s,$w,$proof,$event,$actor),
-                fn(PDO $s,PDO $w,array $locked):bool=>$locked===$scope && $this->fence->held($s,$w,$locked),
-                $refundConfig);
+            $producer=new CourseCancellationPendingDecision($sif);
+            $repository=new \Prisma\Sif\Repository\EditionCancellationManifestRepository();
+            $child=$repository->child($sif,$event,$edition,$enrollment,$actor);
+            $receipt=$repository->childAck($sif,$child);
+            $reused=$receipt!==null;
+            if ($receipt===null) {
+                $case=$producer->executeCommittedChild(
+                    $web,$event,$edition,$enrollment,$actor,$cmd['name'],
+                    fn(PDO $s,PDO $w,string $e,string $edition,int $id):array=>
+                        $this->fence->readCommittedCourseCancellation($s,$w,$e,$edition,$id,$actor),
+                    fn(PDO $s,PDO $w,array $row):array=>$this->fence->courseCancellationProtection($s,$w,$row,$event,$actor),
+                    fn(PDO $s,PDO $w,array $proof):bool=>$this->fence->courseCancellationReceiptApproval($s,$w,$proof,$event,$actor),
+                    fn(PDO $s,PDO $w,array $locked):bool=>$locked===$scope && $this->fence->held($s,$w,$locked),
+                    $refundConfig);
+                $receipt=$repository->childAck($sif,$child);
+            } else {
+                // Recovery is lookup only: an ACK is a historical receipt of
+                // the original reconciliation, not current available funds.
+                // No replay of a reserve/reuse mutation after uncertainty.
+                $case=$receipt['proof']['case_id']??null;
+            }
+            $committed=$producer->readCommittedChild($event,$edition,$enrollment,$actor);
+            if ($receipt===null || ($receipt['proof']['case_id']??null)!==$case
+                || ($receipt['proof']['baixa_decision_hash']??null)!==$committed['baixa_decision_hash']
+                || ($receipt['proof']['uuid_academic_event']??null)!==$committed['uuid_academic_event'])
+                throw new \DomainException('CUR010 canonical receipt differs');
             PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
             if (!$this->fence->held($sif,$web,$scope)) throw new \RuntimeException('CUR010 lease lost before commit');
             if (!$sif->commit() || $sif->inTransaction()) throw new \RuntimeException('CUR010 commit uncertain; recover original');
             if (!$web->inTransaction() || !$this->fence->held($sif,$web,$scope))
                 throw new \RuntimeException('CUR010 lease lost after commit; recover original');
-            return ['ok'=>true,'status'=>$case===null?'NO_CASE_VERIFIED':'CASE_RECONCILED','case_id'=>$case];
+            if ($repository->childAck($sif,$child)!==$receipt)
+                throw new \RuntimeException('CUR010 receipt commit unavailable; recover original');
+            return ['ok'=>true,'status'=>$case===null?'NO_CASE_VERIFIED':'CASE_RECONCILED','case_id'=>$case,
+                'reservation'=>$receipt['proof']['reservation'],'fac044_evidence_ref'=>$receipt['uuid'],
+                'baixa_request'=>$child['baixa_request'],'baixa_decision_hash'=>$committed['baixa_decision_hash'],
+                'uuid_academic_event'=>$committed['uuid_academic_event'],'idempotency_reused'=>$reused,
+                'individual_notice_excluded'=>$committed['individual_notice_excluded']];
         } finally { $this->finish($sif,$web,$attempted); }
     }
 
