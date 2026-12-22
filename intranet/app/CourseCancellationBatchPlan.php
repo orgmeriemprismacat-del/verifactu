@@ -37,6 +37,7 @@ final class CourseCancellationBatchPlan
             'edition_id'=>$edition['key'],'year'=>$m[1],'month'=>$m[2],'course_code'=>$m[3],
             'previous_state'=>$edition['state']==='1'?'ACTIU':'PENDENT',
             'target_state'=>'ANUL·LAT','reason'=>'CURS ANUL·LAT','children'=>$children];
+        if (array_key_exists('notice_tutors',$source)) $manifest['notice_tutors']=$source['notice_tutors'];
         return $manifest+['digest'=>self::digest($manifest)];
     }
 

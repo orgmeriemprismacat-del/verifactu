@@ -69,6 +69,7 @@ final class CourseCancellationPreview
             'tutors' => $source['tutors'], 'future_editions' => $source['future_editions'],
             'future_editions_status' => $source['future_editions_status'] ?? 'UNVERIFIED',
             'enrollments' => $items, 'counts' => $counts, 'blockers' => self::BLOCKERS];
+        if (isset($source['notice_tutors'])) $snapshot['notice_scope_hash']=hash('sha256',json_encode($source['notice_tutors'],JSON_THROW_ON_ERROR));
         return $snapshot + ['fingerprint' => hash('sha256', json_encode($snapshot, JSON_THROW_ON_ERROR)),
             'execution_allowed' => false, 'status' => 'PREVIEW_ONLY'];
     }

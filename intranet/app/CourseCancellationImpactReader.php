@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/CourseCancellationPreview.php';
 require_once __DIR__ . '/CourseCancellationNextEditions.php';
+require_once __DIR__ . '/CourseCancellationNoticeHandoff.php';
 
 /** Candidate WEB read port. Inject DEV SELECT-only PDO, never legacy write credentials.
  * Does not call SIF, resolve fiscal coverage, revoke PAY or send mail. */
@@ -41,6 +42,10 @@ final class CourseCancellationImpactReader
         $rooms = $this->read('SELECT AULA, ID_CUHO FROM aula WHERE ID_AULA=? ORDER BY AULA, ID_CUHO', [$ed[0]['ID_AULA']]);
         $legacy = $this->read('SELECT AULA, ID_CUHO, CASE WHEN DNI_TUTOR IS NULL OR DNI_TUTOR=\'0\' THEN 0 ELSE 1 END AS tutor_assigned, codi_udg FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? ORDER BY AULA, ID_CUHO', $key);
         $tutors = $this->read("SELECT DISTINCT p.NOM, p.COGNOMS, a.AULA FROM curs c INNER JOIN aula a ON a.ID_AULA=c.ID_AULA INNER JOIN rel_cuho r ON a.ID_CUHO=r.ID_CUHO INNER JOIN honoraris h ON r.ID_HONO=h.ID INNER JOIN personal p ON h.DNI_TUTOR=p.DNI WHERE c.`ANY`=? AND c.MES=? AND c.CURS=? AND h.PERFIL='tutor' AND p.ESTAT=1 ORDER BY a.AULA,p.NOM,p.COGNOMS", $key);
+        $noticeTutors=$this->read("SELECT DISTINCT p.DNI AS id,p.NOM AS name,p.COGNOMS AS surname,p.MAIL_PRISMA AS corporate_email,p.MAIL_PERSONAL AS personal_email FROM aula a JOIN rel_cuho r ON a.ID_CUHO=r.ID_CUHO JOIN honoraris h ON r.ID_HONO=h.ID JOIN personal p ON h.DNI_TUTOR=p.DNI WHERE a.ID_AULA=? AND a.AULA='A' AND h.PERFIL='tutor' AND p.ESTAT=1",[$ed[0]['ID_AULA']]);
+        // Keep contact digests private; the public view still uses the
+        // display-only tutors above. Bind the frozen set to the preview.
+        $noticeScope=CourseCancellationNoticeHandoff::tutorScope($noticeTutors);
         $futureStatus='SELECTED';
         try {
             $future=CourseCancellationNextEditions::read($this->web,$year,$month,$course,(string)$ed[0]['HORES']);
@@ -58,6 +63,6 @@ final class CourseCancellationImpactReader
         }
         return ['edition'=>['key'=>implode(':',$key),'state'=>(string)$ed[0]['ESTAT'],
             'start'=>(string)$ed[0]['DATAI'],'end'=>(string)$ed[0]['DATAF']],
-            'rooms'=>$rooms,'legacy_rooms'=>$legacy,'tutors'=>$tutors,'future_editions'=>$future,'future_editions_status'=>$futureStatus,'enrollments'=>$enrollments];
+            'rooms'=>$rooms,'legacy_rooms'=>$legacy,'tutors'=>$tutors,'notice_tutors'=>$noticeScope,'future_editions'=>$future,'future_editions_status'=>$futureStatus,'enrollments'=>$enrollments];
     }
 }

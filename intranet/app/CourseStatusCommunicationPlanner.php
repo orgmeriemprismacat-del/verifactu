@@ -377,6 +377,7 @@ final class CourseStatusCommunicationPlanner
                 'requires' => $requires, 'status' => 'PREVIEW_ONLY',
                 'payment_link_scope' => $paymentLinkScope,
             ];
+            if ($kind==='ANUL·LAT_TUTOR') $message['cancellation_tutor_hash']=hash('sha256',$entity);
             if (isset($messages[$key])) {
                 $existing = $messages[$key];
                 unset($existing['recipient_role'], $message['recipient_role']);

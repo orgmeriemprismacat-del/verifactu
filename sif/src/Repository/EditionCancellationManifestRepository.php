@@ -36,6 +36,20 @@ final class EditionCancellationManifestRepository
             || ($m['target_state']??null)!=='ANUL·LAT' || ($m['reason']??null)!=='CURS ANUL·LAT'
             || !is_array($m['children']??null) || !array_is_list($m['children']))
             throw new \DomainException('CUR010 invalid durable manifest');
+        if (array_key_exists('notice_tutors',$m)) {
+            if (!is_array($m['notice_tutors']) || !array_is_list($m['notice_tutors']))
+                throw new \DomainException('CUR010 invalid durable tutor scope');
+            $prev='';
+            foreach ($m['notice_tutors'] as $entry) {
+                if (!is_array($entry) || array_keys($entry)!==['id_hash','contact_hash','corporate_hash','personal_hash']
+                    || !is_string($entry['id_hash']) || !preg_match('/^[a-f0-9]{64}$/D',$entry['id_hash'])
+                    || !is_string($entry['contact_hash']) || !preg_match('/^[a-f0-9]{64}$/D',$entry['contact_hash'])
+                    || !is_string($entry['corporate_hash']) || !preg_match('/^[a-f0-9]{64}$/D',$entry['corporate_hash'])
+                    || !is_string($entry['personal_hash']) || !preg_match('/^[a-f0-9]{64}$/D',$entry['personal_hash'])
+                    || strcmp($prev,$entry['id_hash'])>=0) throw new \DomainException('CUR010 invalid durable tutor scope');
+                $prev=$entry['id_hash'];
+            }
+        }
         $requests=[]; $last=0;
         foreach ($m['children'] as $c) {
             $id=$c['enrollment_id']??null;
@@ -333,6 +347,13 @@ final class EditionCancellationManifestRepository
                     || ($saved['proof']['uuid_academic_event']??null)!==$row['uuid_academic_event']
                     || ($saved['proof']['baixa_decision_hash']??null)!==$row['baixa_decision_hash'])
                     throw new \DomainException('CUR010 missing durable FAC044 child receipt');
+            }
+            if (array_key_exists('notice_tutors',$m)) {
+                $mail=(new \Prisma\Sif\Service\CourseCancellationNoticeOutbox())->facts($db,$m,
+                    static function()use($fence):bool {$fence();return true;});
+                if (($mail['notifications']??null)!=='ACKNOWLEDGED'
+                    || ($mail['notification_ack_ref']??null)!==$proof['notification_ack_ref'])
+                    throw new \DomainException('CUR010 missing durable notification ACK');
             }
             $db->prepare('INSERT INTO edition_lifecycle_event
                 (UUID_EDITION_EVENT,PRODUCT_TYPE,PRODUCT_CODE,PRODUCT_EDITION,ACTION,RESULT,

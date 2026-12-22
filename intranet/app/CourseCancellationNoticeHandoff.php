@@ -22,6 +22,9 @@ final class CourseCancellationNoticeHandoff
             || !is_array($snapshot['students']??null))
             return ['status'=>'REVIEW_EDITION_SELECTOR','delivery_enabled'=>false,'event'=>null];
         $event=$handoff['event'];
+        if (isset($manifest['notice_tutors']) && (!is_array($snapshot['tutors']??null)
+            || self::tutorScope($snapshot['tutors'])!==$manifest['notice_tutors']))
+            throw new DomainException('CUR010_TUTOR_SCOPE_REVIEW');
         $students=[];
         foreach ($snapshot['students'] as $row) {
             if (!is_array($row) || !is_string($row['id']??null) || isset($students[$row['id']]))
@@ -52,6 +55,127 @@ final class CourseCancellationNoticeHandoff
         return ['status'=>'PREPARED_FOR_SHARED_OWNER','delivery_enabled'=>false,
             'lookup'=>array_intersect_key($manifest,array_flip(['operation_id','event_uuid','edition_id','digest'])),
             'messages'=>$messages,'held'=>$plan['held']];
+    }
+
+    /** Freeze the original AULA A tutor contacts before the finalizer clears
+     * the assignment. SIF receives only digests, never names/DNI/mailboxes.
+     * An explicit empty inventory is different from a missing inventory. */
+    public static function tutorScope(array $rows): array
+    {
+        $scope=[];
+        foreach ($rows as $row) {
+            if (!is_array($row) || !is_string($row['name']??null)) throw new DomainException('CUR010_TUTOR_SCOPE_REVIEW');
+            if (strtoupper(trim($row['name']))==='PENDENT') continue;
+            if (!is_string($row['id']??null) || trim($row['id'])==='') throw new DomainException('CUR010_TUTOR_SCOPE_REVIEW');
+            $contact=[];
+            foreach (['id','name','surname','corporate_email','personal_email'] as $field) {
+                if (!array_key_exists($field,$row) || ($row[$field]!==null && !is_string($row[$field]))) throw new DomainException('CUR010_TUTOR_SCOPE_REVIEW');
+                $contact[$field]=(string)$row[$field];
+            }
+            $id=hash('sha256',$contact['id']);
+            if (isset($scope[$id])) throw new DomainException('CUR010_TUTOR_SCOPE_REVIEW');
+            $scope[$id]=['id_hash'=>$id,'contact_hash'=>hash('sha256',json_encode($contact,JSON_THROW_ON_ERROR)),
+                'corporate_hash'=>hash('sha256',strtolower(trim($contact['corporate_email']))),
+                'personal_hash'=>hash('sha256',strtolower(trim($contact['personal_email'])))];
+        }
+        ksort($scope,SORT_STRING);
+        return array_values($scope);
+    }
+
+    /** Re-resolve the exact original tutor identities after the assignment
+     * is removed; do not select tutors from the now-unassigned classroom. */
+    public static function readFrozenTutors(PDO $web,array $manifest,Closure $assertFence):array
+    {
+        if (getenv('SIF_ENV')!=='development' || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
+            || $assertFence($web,$manifest)!==true || !is_array($manifest['notice_tutors']??null))
+            throw new DomainException('CUR010_TUTOR_SCOPE_REVIEW');
+        $rows=[];
+        foreach ($manifest['notice_tutors'] as $entry) {
+            if (!is_string($entry['id_hash']??null) || !preg_match('/^[a-f0-9]{64}$/D',$entry['id_hash']))
+                throw new DomainException('CUR010_TUTOR_SCOPE_REVIEW');
+            $q=$web->prepare("SELECT DNI AS id,NOM AS name,COGNOMS AS surname,MAIL_PRISMA AS corporate_email,MAIL_PERSONAL AS personal_email FROM personal WHERE SHA2(CAST(DNI AS CHAR),256)=? AND ESTAT=1");
+            $q->execute([$entry['id_hash']]);$found=$q->fetchAll(PDO::FETCH_ASSOC);
+            if (count($found)!==1 || self::tutorScope($found)!==[$entry])
+                throw new DomainException('CUR010_TUTOR_CONTACT_CHANGED');
+            $rows[]=$found[0];
+        }
+        if (self::tutorScope($rows)!==$manifest['notice_tutors'] || $assertFence($web,$manifest)!==true)
+            throw new DomainException('CUR010_TUTOR_SCOPE_REVIEW');
+        return $rows;
+    }
+
+    /** Bridge to the existing shared outbox: send only bounded opaque intent
+     * and envelope hashes. No HTML, credentials, DNI or mailbox goes to SIF.
+     * The owner must use the persisted set on recovery, not regenerate it. */
+    public static function outboxPlan(array $manifest,array $prepared):array
+    {
+        if (($prepared['status']??null)!=='PREPARED_FOR_SHARED_OWNER' || ($prepared['delivery_enabled']??null)!==false
+            || ($prepared['held']??null)!==[] || !is_array($prepared['messages']??null)
+            || ($prepared['lookup']??null)!==array_intersect_key($manifest,array_flip(['operation_id','event_uuid','edition_id','digest']))
+            || !is_array($manifest['notice_tutors']??null)) throw new DomainException('CUR010_NOTICE_PLAN_REVIEW');
+        $intents=[];
+        foreach ($prepared['messages'] as $m) {
+            $key=$m['idempotency_key']??null;$role=$m['recipient_role']??null;
+            $kind=match ($m['template_code']??null) {'ANUL·LAT_STUDENT'=>'STUDENT','ANUL·LAT_TUTOR'=>'TUTOR',default=>null};
+            if (!is_string($key) || !preg_match('/^[a-f0-9]{64}$/D',$key) || isset($intents[$key])
+                || $kind===null || !is_string($role) || !is_string($m['recipient']??null)
+                || !filter_var($m['recipient'],FILTER_VALIDATE_EMAIL)) throw new DomainException('CUR010_NOTICE_PLAN_REVIEW');
+            $envelope=[];
+            foreach (['recipient','recipient_name','from','from_name','reply_to','reply_to_name','subject','html'] as $field) {
+                if (!is_string($m[$field]??null) || $m[$field]==='') throw new DomainException('CUR010_NOTICE_PLAN_REVIEW');
+                $envelope[$field]=$m[$field];
+            }
+            $intents[$key]=['key'=>$key,'kind'=>$kind,'role'=>$role,
+                'recipient_hash'=>hash('sha256',strtolower(trim($m['recipient']))),
+                'envelope_hash'=>hash('sha256',json_encode($envelope,JSON_THROW_ON_ERROR)),
+                'child_key'=>$m['cancellation_child_key']??null,'tutor_hash'=>$m['cancellation_tutor_hash']??null,
+                'student_ack_keys'=>$m['student_ack_keys']??[]];
+        }
+        ksort($intents,SORT_STRING);
+        return array_values($intents);
+    }
+
+    /** Actual postcommit WEB renderer composition. The original owner
+     * supplies fresh canonical facts under the continuous lease, not POST.
+     * Recovery returns lookup without querying mutated contacts or dates. */
+    public static function prepareFromWeb(PDO $web,array $manifest,array $facts,object $intranet,object $operator,Closure $assertFence):array
+    {
+        if (CourseCancellationBatchPlan::next($manifest,$facts)['action']!=='OWNER_STAGE_SHARED_NOTICES')
+            return self::describe($manifest,$facts);
+        if (getenv('SIF_ENV')!=='development' || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
+            || $assertFence($web,$manifest)!==true) throw new DomainException('CUR010_NOTICE_FENCE_REVIEW');
+        require_once __DIR__.'/CourseCancellationNextEditions.php';
+        require_once __DIR__.'/Cur010ActivationNoticeSnapshot.php';
+        require_once __DIR__.'/Date.php';
+        $edition=[(int)$manifest['year'],$manifest['month'],$manifest['course_code']];
+        $q=$web->prepare('SELECT ESTAT,NOM_CURS,DATAI,HORES FROM curs WHERE `ANY`=? AND MES=? AND CURS=?');
+        $q->execute($edition);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if(count($rows)!==1 || (string)$rows[0]['ESTAT']!=='0') throw new DomainException('CUR010_NOTICE_EDITION_REVIEW');
+        $e=$rows[0];$day=(string)$e['DATAI'];
+        $date=DateTimeImmutable::createFromFormat('!Y-m-d',$day);
+        if (!$date || $date->format('Y-m-d')!==$day) throw new DomainException('CUR010_NOTICE_DATE_REVIEW');
+        $d=new Date($day);$month=new Date($manifest['year'].'-'.$manifest['month'].'-01');
+        $labels=CourseCancellationNextEditions::labels(CourseCancellationNextEditions::read($web,$edition[0],$edition[1],$edition[2],(string)$e['HORES']));
+        $facts['future_editions_status']='SELECTED';$facts['next_dates']=$labels;
+        $students=[];
+        foreach ($manifest['children'] as $c) {
+            $id=$c['enrollment_id'];$economic=$facts['children'][$id]['notice_evidence']??[];
+            $q=$web->prepare('SELECT ID,NOM,COGNOMS,DNI,CORREU,TELEFON,`INSC CURS` AS state,MOTIU_BAIXA FROM inscripcions WHERE ID=? AND `ANY`=? AND MES=? AND CURS=?');
+            $q->execute([$id,...$edition]);$r=$q->fetchAll(PDO::FETCH_ASSOC);
+            if (count($r)!==1 || (int)$r[0]['ID']!==$id || $r[0]['state']!=='X' || $r[0]['MOTIU_BAIXA']!==$manifest['reason'])
+                throw new DomainException('CUR010_NOTICE_ENROLLMENT_REVIEW');
+            $a=$r[0];
+            $students[]=['id'=>(string)$id,'payment_enrollment_id'=>(string)$id,'name'=>(string)$a['NOM'],
+                'surname'=>(string)$a['COGNOMS'],'document'=>(string)$a['DNI'],'email'=>(string)$a['CORREU'],
+                'phone'=>(string)$a['TELEFON'],'paid_cents'=>$economic['paid_cents']??null,'payment_method_label'=>$economic['payment_method_label']??null];
+        }
+        $snapshot=array_intersect_key($manifest,array_flip(['operation_id','edition_id','year','month','course_code','previous_state','target_state']))+[
+            'course_title'=>(string)$e['NOM_CURS'],'month_text'=>$month->getNomMesArticle(),
+            'start_date_text'=>$d->getPronomEl().$d->getDataLlarga(),'start_date_label'=>$d->getDataLlarga(),
+            'next_dates'=>$labels,'students'=>$students,'tutors'=>self::readFrozenTutors($web,$manifest,$assertFence),
+            'mail'=>Cur010ActivationNoticeSnapshot::mailProfile($intranet,$operator)];
+        if ($assertFence($web,$manifest)!==true) throw new DomainException('CUR010_NOTICE_FENCE_REVIEW');
+        return self::prepare($manifest,$facts,$snapshot);
     }
 
     public static function describe(array $manifest,array $facts):array

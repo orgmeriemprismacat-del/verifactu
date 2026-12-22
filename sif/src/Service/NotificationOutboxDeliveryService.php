@@ -101,6 +101,10 @@ final class NotificationOutboxDeliveryService
                 }
             }
 
+            if (CourseCancellationNoticeOutbox::guarded($row)) {
+                throw SifException::conflict('CUR010 notice requires private edition delivery owner');
+            }
+
             if ($expectedTemplateCode !== null
                 && !hash_equals($expectedTemplateCode, (string) $row['TEMPLATE_CODE'])) {
                 throw SifException::conflict('Notification template does not match delivery request');
