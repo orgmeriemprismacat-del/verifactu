@@ -24,8 +24,9 @@ assert(terminal.indexOf('http_response_code(503)')<terminal.indexOf('->execute('
 assert(terminal.indexOf('return;')<terminal.indexOf('CONFIRM_WORKSPACE_FIRST_MANUAL'));
 assert.doesNotMatch(api,/ManualWorkspaceUc023Command\(\)\)->execute/);
 assert.match(ajax,/ManualWorkspaceUc023Session::reserve/);
-assert(ajax.indexOf('ManualWorkspaceUc023Session::reserve')<ajax.indexOf('session_write_close()'));
-assert(ajax.indexOf('session_write_close()')<ajax.indexOf('->settleWorkspaceUc023'));
+const reserve=ajax.indexOf('ManualWorkspaceUc023Session::reserve');
+const close=ajax.indexOf('session_write_close()',reserve);
+assert(reserve>=0&&reserve<close&&close<ajax.indexOf('->settleWorkspaceUc023',reserve));
 assert.match(js,/UC023_WORKSPACE_PREVIEW/);assert.match(js,/UC023_WORKSPACE_STATUS/);
 assert.match(read('sif/config/manual-invoice.runtime.example.ini'),/SIF_MANUAL_LINKED_UC023_DEV_ENABLED="0"/);
 assert.match(read('intranet/config/manual-invoice.runtime.example.ini'),/INTRA_MANUAL_LINKED_UC023_DEV_ENABLED="0"/);

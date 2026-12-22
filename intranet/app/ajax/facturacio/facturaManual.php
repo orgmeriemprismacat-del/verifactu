@@ -40,7 +40,105 @@ try {
         throw new InvalidArgumentException('La petició ha de ser un objecte JSON',400);
     }
     $action=$input['action']??null;
-    if(in_array($action,['EXECUTE_UC004_WORKSPACE','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT'],true)){
+    require_once $root.'/app/ManualWorkspaceRectificationSession.php';
+    $rectActor=(string)$identity['actor_id'];
+    if(in_array($action,['ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE'],true)
+        &&ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor)!==null)
+        throw new RuntimeException('Recupera primer la rectificativa enviada.',409);
+    if(in_array($action,['RECTIFICATION_WORKSPACE_OPEN','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_APPROVE',
+        'RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECOVER'],true)){
+        require_once $root.'/app/SifInternalApiClient.php';
+        require_once $root.'/app/ManualWorkspaceUc023Session.php';
+        require_once $root.'/app/ManualLinkedCollectionSession.php';
+        $roles=(array)$identity['roles'];$client=new SifInternalApiClient();
+        $call=static function(array $request)use($client,$rectActor,$roles):array{
+            $r=$client->manualWorkspaceRectification($rectActor,$roles,$request);
+            if(($r['_http_status']??null)!==200||($r['ok']??null)!==true)
+                throw new RuntimeException('El SIF no pot validar la rectificació. Revisa la classificació fiscal i la factura original.',409);
+            unset($r['_http_status']);return $r;
+        };
+        $pending=ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor);
+        $getContext=static function(string $uuid,?string $decision=null)use($call):array{
+            $req=['action'=>'approved_rectification_context','uuid_factura'=>$uuid];
+            if($decision!==null)$req['classification_event_uuid']=$decision;
+            return $call($req);
+        };
+        $present=static function(string $uuid,array $context)use($client,$rectActor,$roles,$call):array{
+            if(($context['state']??null)==='NONE')return ['ok'=>true,'status'=>'RECTIFICATION_NEEDS_CLASSIFICATION','uuid_factura'=>$uuid];
+            if(($context['state']??null)!=='APPROVED'||!ManualWorkspaceRectificationSession::uuid($context['decision_event_uuid']??null))
+                throw new RuntimeException('Classificació fiscal no verificable',409);
+            if(is_array($context['execution']??null)){
+                $x=$context['execution'];$issued=$x['uuid_factura_rectificativa']??null;
+                if(($x['decision_event_uuid']??null)!==$context['decision_event_uuid']
+                    ||!in_array($x['result']??null,['SUCCEEDED','REUSED'],true)||!ManualWorkspaceRectificationSession::uuid($issued))
+                    throw new RuntimeException('Resultat rectificatiu no verificable',409);
+                ManualWorkspaceRectificationSession::reconcile($_SESSION,$rectActor,$context);
+                $result=['ok'=>true,'status'=>'RECTIFICATION_COMMITTED','uuid_factura'=>$issued,'payment_registered'=>false];
+                $info=$context['workspace_result']??null;
+                if(is_array($info)&&($info['uuid_factura']??null)===$issued)
+                    foreach(['num_visible','total','document_status','pdf_document_id'] as $field)
+                        $result[$field]=$info[$field]??null;
+                return $result;
+            }
+            $preview=$call(['action'=>'preview','uuid_factura'=>$uuid,'correction'=>$context['correction'],
+                'classification_event_uuid'=>$context['decision_event_uuid']]);
+            $command=ManualWorkspaceRectificationSession::prepare($_SESSION,$rectActor,$uuid,$context,$preview);
+            return ['ok'=>true,'status'=>'RECTIFICATION_FISCAL_PREVIEW','uuid_factura'=>$uuid,
+                'billing'=>$preview['billing'],'totals'=>$preview['totals'],'lines'=>$preview['lines'],
+                'fiscal_effect'=>$preview['fiscal_effect']??null,'execution_command'=>$command];
+        };
+        if($action==='RECTIFICATION_WORKSPACE_RECOVER'){
+            if(array_keys($input)!==['action'])throw new InvalidArgumentException('Recuperació rectificativa no vàlida',422);
+            if($pending===null)$response=['ok'=>true,'status'=>'NONE'];
+            else{
+                $context=$getContext($pending['original'],$pending['decision']);
+                $response=isset($context['execution'])?$present($pending['original'],$context):
+                    ['ok'=>true,'status'=>'RECTIFICATION_OUTCOME_UNCERTAIN','uuid_factura'=>$pending['original']];
+            }
+        }elseif($action==='RECTIFICATION_WORKSPACE_CONFIRM'){
+            if(array_keys($input)!==['action','command_id']||!ManualWorkspaceRectificationSession::uuid($input['command_id']))
+                throw new InvalidArgumentException('Comanda rectificativa no vàlida',422);
+            if(ManualLinkedCollectionSession::pending($_SESSION,$rectActor)!==null
+                ||ManualWorkspaceUc023Session::pending($_SESSION,$rectActor)!==null
+                ||(ManualInvoiceIssueSessionJournal::current($_SESSION,$rectActor)['state']??null)==='DISPATCHED')
+                throw new RuntimeException('Recupera primer l’operació econòmica enviada.',409);
+            $payload=ManualWorkspaceRectificationSession::reserve($_SESSION,$rectActor,$input['command_id']);
+            if(!session_write_close())throw new RuntimeException('No es pot reservar la rectificativa',503);
+            $dispatchStarted=true;
+            try{$call($payload);}catch(Throwable){error_log('INTRA_MANUAL_RECTIFICATION_ACK_UNCERTAIN');}
+            $context=$getContext($payload['uuid_factura'],$input['command_id']);
+            if(session_status()===PHP_SESSION_NONE&&!session_start())throw new RuntimeException('Sessió no recuperable',503);
+            $response=isset($context['execution'])?$present($payload['uuid_factura'],$context):
+                ['ok'=>true,'status'=>'RECTIFICATION_OUTCOME_UNCERTAIN','uuid_factura'=>$payload['uuid_factura']];
+        }else{
+            if($pending!==null)throw new RuntimeException('Recupera primer la rectificativa original.',409);
+            $allowed=match($action){
+                'RECTIFICATION_WORKSPACE_OPEN'=>['action','uuid_factura'],
+                'RECTIFICATION_WORKSPACE_RECIPIENT'=>['action','uuid_factura','billing','facts'],
+                default=>['action','uuid_factura','proposal_uuid']};
+            if(array_keys($input)!==$allowed)throw new InvalidArgumentException('Dades rectificatives no vàlides',422);
+            $uuid=ManualWorkspaceRectificationSession::selected($_SESSION,$rectActor,$input['uuid_factura']);
+            if($action==='RECTIFICATION_WORKSPACE_OPEN')$response=$present($uuid,$getContext($uuid));
+            elseif($action==='RECTIFICATION_WORKSPACE_RECIPIENT'){
+                if(!is_array($input['billing'])||!is_string($input['facts']))throw new InvalidArgumentException('Dades fiscals no vàlides',422);
+                foreach(['name','nif','address','cp','city','province','country'] as $field)
+                    if(!is_string($input['billing'][$field]??null)||trim($input['billing'][$field])==='')throw new InvalidArgumentException('Completa les dades fiscals correctes',422);
+                $r=$call(['action'=>'propose_recipient_correction','uuid_factura'=>$uuid,'billing'=>$input['billing'],'facts'=>$input['facts']]);
+                $response=['ok'=>true,'status'=>'RECTIFICATION_RECIPIENT_PREVIEW','uuid_factura'=>$uuid,
+                    'billing'=>$r['billing'],'totals'=>$r['totals'],'lines'=>$r['lines']??[],
+                    'proposal_uuid'=>($r['state']??null)==='PROPOSED'&&getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')==='1'
+                        ?$r['proposal_uuid']:null];
+            }else{
+                if(getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')!=='1')throw new RuntimeException('Rectificació desactivada',503);
+                $p=$call(['action'=>'proposal_status','uuid_factura'=>$uuid]);
+                if(($p['proposal_uuid']??null)!==$input['proposal_uuid']||!ManualWorkspaceRectificationSession::uuid($input['proposal_uuid']))
+                    throw new RuntimeException('La proposta de correcció ha canviat',409);
+                $a=$call(['action'=>'approve_proposal','uuid_factura'=>$uuid,'proposal_uuid'=>$p['proposal_uuid'],'confirmed'=>true]);
+                if(!ManualWorkspaceRectificationSession::uuid($a['decision_event_uuid']??null))throw new RuntimeException('Aprovació fiscal no verificada',409);
+                $response=$present($uuid,$getContext($uuid,$a['decision_event_uuid']));
+            }
+        }
+    } elseif(in_array($action,['EXECUTE_UC004_WORKSPACE','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT'],true)){
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
         require_once $root.'/app/ManualLinkedCollectionSession.php';
         require_once $root.'/app/ManualWorkspaceUc023Session.php';
@@ -222,6 +320,7 @@ try {
         );
         $response=['ok'=>true,'status'=>'RECTIFICATION_ORIGINALS_READ_ONLY']
             +ManualInvoiceRectificationSearch::project($result);
+        ManualWorkspaceRectificationSession::search($_SESSION,$rectActor,$response['items']);
     } elseif ($action==='SEARCH_ENROLLMENTS' || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW'],true)) {
         require_once $root.'/app/ManualInvoiceEnrollmentReadModel.php';
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';

@@ -898,6 +898,19 @@ class SifInternalApiClient
         );
     }
 
+    /** Exact signed DEV UC005/UC074 workspace bridge, same fiscal owner. */
+    public function manualWorkspaceRectification(string $actorId,array $roles,array $payload):array
+    {
+        $path='/api/factures/rectify.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $p=parse_url($url);
+        if(getenv('SIF_ENV')!=='development'||!is_array($p)||($p['scheme']??null)!=='https'
+            ||($p['host']??null)!=='pay-dev.prisma.cat'||($p['path']??null)!==$path
+            ||isset($p['user'])||isset($p['pass'])||isset($p['query'])||isset($p['fragment'])
+            ||(isset($p['port'])&&$p['port']!==443))throw new RuntimeException('Rectificació manual necessita PAY DEV',503);
+        return $this->requestTo($url,$path,$actorId,$roles,$payload+['manual_workspace'=>true]);
+    }
+
     public function previewRectification(
         string $actorId,
         array $roles,

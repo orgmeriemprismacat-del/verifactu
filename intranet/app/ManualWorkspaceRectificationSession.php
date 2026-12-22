@@ -1,0 +1,65 @@
+<?php
+declare(strict_types=1);
+
+/** UC007 selection and UC005 immutable approved proposal. No browser
+ * approval UUID, fingerprint, or correction payload reaches the terminal. */
+final class ManualWorkspaceRectificationSession
+{
+    private const SLOT='_manual_workspace_rectification';
+    private const SEARCH='_manual_workspace_rectification_search';
+
+    public static function search(array &$s,string $actor,array $items):void
+    {
+        $ids=[];foreach($items as $item)if(self::uuid($item['uuid_factura']??null))$ids[]=$item['uuid_factura'];
+        $s[self::SEARCH]=['actor'=>$actor,'ids'=>$ids,'at'=>time()];
+    }
+    public static function selected(array $s,string $actor,mixed $uuid):string
+    {
+        $e=$s[self::SEARCH]??null;
+        if(!self::uuid($uuid)||!is_array($e)||$e['actor']!==$actor||time()-$e['at']>900
+            ||!in_array($uuid,$e['ids'],true))throw new RuntimeException('Torna a cercar la factura original',409);
+        return $uuid;
+    }
+    public static function prepare(array &$s,string $actor,string $uuid,array $context,array $preview):?string
+    {
+        self::selected($s,$actor,$uuid);
+        if(self::pending($s,$actor)!==null)return null;
+        if(($preview['workspace_execution_available']??null)!==true||getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')!=='1')return null;
+        $event=$context['decision_event_uuid']??null;$finger=$preview['fingerprint']??null;
+        if(($context['state']??null)!=='APPROVED'||isset($context['execution'])||!self::uuid($event)
+            ||!is_array($context['correction']??null)||($preview['uuid_factura_rectificada']??null)!==$uuid
+            ||!is_string($finger)||!preg_match('/^[a-f0-9]{64}$/D',$finger))
+            throw new RuntimeException('Proposta rectificativa no vàlida',409);
+        $s[self::SLOT]=['actor'=>$actor,'original'=>$uuid,'decision'=>$event,'correction'=>$context['correction'],
+            'fingerprint'=>$finger,'state'=>'PREPARED','at'=>time()];
+        return $event;
+    }
+    public static function reserve(array &$s,string $actor,string $event):array
+    {
+        $e=$s[self::SLOT]??null;
+        if(getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')!=='1'||!is_array($e)
+            ||$e['actor']!==$actor||$e['decision']!==$event||$e['state']!=='PREPARED'||time()-$e['at']>900)
+            throw new RuntimeException('La proposta ha canviat o ja s’ha enviat',409);
+        self::selected($s,$actor,$e['original']);
+        $s[self::SLOT]['state']='DISPATCHED';unset($s[self::SLOT]['correction'],$s[self::SLOT]['fingerprint']);
+        return ['action'=>'confirm','uuid_factura'=>$e['original'],'correction'=>$e['correction'],
+            'classification_event_uuid'=>$event,'expected_fingerprint'=>$e['fingerprint']];
+    }
+    public static function pending(array $s,string $actor):?array
+    {
+        $e=$s[self::SLOT]??null;
+        return is_array($e)&&$e['actor']===$actor&&$e['state']==='DISPATCHED'
+            ?['original'=>$e['original'],'decision'=>$e['decision']]:null;
+    }
+    public static function reconcile(array &$s,string $actor,array $context):void
+    {
+        $p=self::pending($s,$actor);$x=$context['execution']??null;
+        if($p!==null&&($context['decision_event_uuid']??null)===$p['decision']
+            &&is_array($x)&&($x['decision_event_uuid']??null)===$p['decision']
+            &&in_array($x['result']??null,['SUCCEEDED','REUSED'],true)&&self::uuid($x['uuid_factura_rectificativa']??null)
+            &&($context['workspace_result']['uuid_factura']??null)===$x['uuid_factura_rectificativa'])
+            unset($s[self::SLOT]);
+    }
+    public static function uuid(mixed $v):bool
+    {return is_string($v)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$v)===1;}
+}

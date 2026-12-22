@@ -1534,6 +1534,104 @@
       if(generation===enrollmentGeneration)enrollmentSearchButton.disabled=false;
     }
   });
+  function showManualRectificationResult(target,data,original,active){
+    if(!active())return;
+    target.replaceChildren();
+    function action(label,fn){
+      const b=node('button',label,'manual-button');b.type='button';
+      b.addEventListener('click',async()=>{if(!active()||b.disabled)return;b.disabled=true;
+        try{await fn();}catch(error){if(active())target.append(node('p',error.message,'manual-alert'));}
+        finally{b.disabled=false;}});target.append(b);
+    }
+    if(data.status==='RECTIFICATION_COMMITTED'){
+      target.append(node('h5','Factura rectificativa emesa'),
+        node('p',(data.num_visible||'Factura rectificativa')+(data.total?' · '+data.total+' €':'')+
+          ' · No s’ha registrat cap cobrament ni devolució.'));
+      if(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(data.uuid_factura)){
+        const link=node('a','Veure factura rectificativa');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(data.uuid_factura);
+        link.target='_blank';link.rel='noopener noreferrer';target.append(link);appendLinkedDocument(target,data);
+      }
+      return;
+    }
+    if(data.status==='RECTIFICATION_OUTCOME_UNCERTAIN'){
+      target.append(node('p','Resultat pendent de verificar. No tornis a emetre la rectificativa.','manual-alert'));
+      action('Recuperar resultat',async()=>showManualRectificationResult(target,
+        await callApi('RECTIFICATION_WORKSPACE_RECOVER',{}),original,active));return;
+    }
+    if(data.status==='RECTIFICATION_FISCAL_PREVIEW'||data.status==='RECTIFICATION_RECIPIENT_PREVIEW'){
+      const preview=data;
+      target.append(node('h5','Previsualització de la factura rectificativa'));
+      if(preview.billing){
+        const b=preview.billing;target.append(node('strong',b.name||''),node('p',[b.nif,b.address,b.cp,b.city,b.province,b.country].filter(Boolean).join(' · ')));
+      }
+      for(const line of preview.lines||[])target.append(node('p',(line.concept||'Concepte')+' · '+line.total+' €'));
+      target.append(node('strong','Total factura rectificativa: '+(preview.totals?.total??'—')+' €'),
+        node('p','La rectificació fiscal no implica una devolució ni un nou cobrament.','manual-note'));
+      if(preview.fiscal_effect?.amount!==null&&preview.fiscal_effect?.amount!==undefined)
+        target.append(node('p','Diferència fiscal: '+preview.fiscal_effect.amount+' €'));
+      if(preview.proposal_uuid)
+        action('Confirmar les dades fiscals correctes',async()=>showManualRectificationResult(target,
+          await callApi('RECTIFICATION_WORKSPACE_APPROVE',{uuid_factura:original,proposal_uuid:preview.proposal_uuid}),original,active));
+      else if(preview.execution_command)
+        action('Emetre rectificativa',async()=>{
+          try{showManualRectificationResult(target,await callApi('RECTIFICATION_WORKSPACE_CONFIRM',{command_id:preview.execution_command}),original,active);}
+          catch(error){showManualRectificationResult(target,{status:'RECTIFICATION_OUTCOME_UNCERTAIN'},original,active);}
+        });
+      else target.append(node('p','Simulació en mode transitori. No s’ha emès cap factura.','manual-note'));
+      return;
+    }
+    if(data.status==='RECTIFICATION_NEEDS_CLASSIFICATION'){
+      target.append(node('p','No hi ha una rectificació fiscal aprovada per a aquesta factura. Si es tracta d’un error de destinatari, prepara les dades correctes. Per a imports o altres motius, consulta la classificació fiscal de la factura original.','manual-note'));
+    }else if(data.status==='NONE')target.append(node('p','No hi ha cap rectificativa enviada pendent de recuperar.'));
+  }
+  function appendManualRectification(card,inv,generation){
+    const target=node('div',null,'manual-subsection');card.append(target);
+    const active=()=>generation===originalGeneration&&!originalEntry.hidden&&card.isConnected;
+    const open=node('button',inv.rectified?'Consultar rectificació':'Preparar rectificativa','manual-button');
+    open.type='button';target.append(open);
+    const content=node('div',null,'manual-grid');target.append(content);
+    open.addEventListener('click',async()=>{
+      if(!active())return;open.disabled=true;content.replaceChildren(node('p','Comprovant la factura original…'));
+      try{
+        const data=await callApi('RECTIFICATION_WORKSPACE_OPEN',{uuid_factura:inv.uuid_factura});
+        showManualRectificationResult(content,data,inv.uuid_factura,active);
+      }catch(error){if(active())content.replaceChildren(node('p',error.message,'manual-alert'));}
+      finally{open.disabled=false;}
+    });
+    if(inv.rectified||inv.rectificative)return;
+    const change=node('button','Corregir dades fiscals del destinatari','manual-button manual-outline');change.type='button';target.append(change);
+    change.addEventListener('click',()=>{
+      if(!active())return;content.replaceChildren();
+      const f=node('form',null,'manual-grid');
+      const fields={};
+      for(const [key,label,max] of [['name','Nom fiscal o raó social',120],['nif','NIF/DNI',9],['address','Adreça',180],
+        ['cp','Codi postal',10],['city','Població',120],['province','Província',120],['country','País (codi)',2],['email','Correu',180]]){
+        const input=node('input');input.type=key==='email'?'email':'text';input.maxLength=max;input.required=key!=='email';
+        if(key==='country')input.value='ES';const box=node('label',label);box.append(input);f.append(box);fields[key]=input;
+      }
+      const facts=node('textarea');facts.required=true;facts.minLength=12;facts.maxLength=4000;
+      const why=node('label','Motiu de la correcció de dades');why.append(facts);f.append(why);
+      const b=node('button','Previsualitzar rectificativa','manual-button');b.type='submit';f.append(b);content.append(f);
+      const output=node('div');content.append(output);
+      f.addEventListener('submit',async e=>{e.preventDefault();if(!active()||!f.isConnected)return;
+        b.disabled=true;output.replaceChildren(node('p','Comprovant les dades fiscals…'));
+        const billing=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value.trim()]));
+        try{const data=await callApi('RECTIFICATION_WORKSPACE_RECIPIENT',{uuid_factura:inv.uuid_factura,billing,facts:facts.value.trim()});
+          if(f.isConnected)showManualRectificationResult(output,data,inv.uuid_factura,active);}
+        catch(error){if(active()&&f.isConnected)output.replaceChildren(node('p',error.message,'manual-alert'));}
+        finally{b.disabled=false;}
+      });
+    });
+  }
+  const rectRecovery=node('div',null,'manual-subsection');
+  const rectRecoverButton=node('button','Recuperar rectificativa enviada','manual-button manual-outline');rectRecoverButton.type='button';
+  const rectRecoverResult=node('div');rectRecovery.append(rectRecoverButton,rectRecoverResult);originalEntry.append(rectRecovery);
+  rectRecoverButton.addEventListener('click',async()=>{
+    rectRecoverButton.disabled=true;
+    try{showManualRectificationResult(rectRecoverResult,await callApi('RECTIFICATION_WORKSPACE_RECOVER',{}),null,()=>!originalEntry.hidden);}
+    catch(error){rectRecoverResult.replaceChildren(node('p',error.message,'manual-alert'));}
+    finally{rectRecoverButton.disabled=false;}
+  });
   originalCriterion.addEventListener('change',()=>{
     const fieldLabel=document.getElementById('manual-original-search-label');
     fieldLabel.firstChild.textContent=originalCriterion.selectedOptions[0].textContent+' ';
@@ -1567,6 +1665,7 @@
         if(inv.rectified)card.append(node('p','Factura ja rectificada. Consulta la família fiscal abans de continuar.','manual-note'));
         else if(inv.rectificative)card.append(node('p','Factura rectificativa. Consulta la relació amb l’original.','manual-note'));
         else if(inv.before_payment)card.append(node('p','Emesa abans de cobrament.','manual-note'));
+        if((inv.invoice_status==='ISSUED'||inv.rectified)&&!inv.rectificative)appendManualRectification(card,inv,generation);
         originalResults.append(card);
       }
     }catch(error){if(generation===originalGeneration&&!originalEntry.hidden)originalStatus.textContent=error.message;}

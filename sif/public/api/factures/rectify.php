@@ -85,6 +85,14 @@ try {
     }
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    $workspace=($payload['manual_workspace']??null)===true;
+    if(array_key_exists('manual_workspace',$payload)){
+        if(!$workspace)throw SifException::validation('Invalid manual workspace contract');
+        unset($payload['manual_workspace']);
+        \Prisma\Sif\Service\ManualWorkspaceRectificationGate::assert($db,$config,$action);
+    }
+    $workspaceWrite=$workspace&&\Prisma\Sif\Service\ManualWorkspaceRectificationGate::enabled($config);
+
     if (in_array($action, ['propose_recipient_correction', 'approve_proposal', 'proposal_status', 'approved_rectification_context'], true)) {
         if ($action === 'approved_rectification_context') {
             if (($rectificationConfig['enabled'] ?? false) !== true) {
@@ -124,7 +132,7 @@ try {
             if (!is_array($payload['billing'] ?? null) || !is_string($payload['facts'] ?? null)) {
                 throw SifException::validation('Recipient facts and billing are required');
             }
-            JsonResponse::send($classifier->proposeRecipientCorrection($fiscalActor, $uuid, $payload['billing'], $payload['facts']));
+            JsonResponse::send($classifier->proposeRecipientCorrection($fiscalActor, $uuid, $payload['billing'], $payload['facts'],$workspace&&!$workspaceWrite));
         } elseif ($action === 'approve_proposal') {
             if (($payload['confirmed'] ?? false) !== true || !is_string($payload['proposal_uuid'] ?? null)) {
                 throw SifException::validation('Explicit proposal confirmation is required');
@@ -136,7 +144,29 @@ try {
                 || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $eventUuid) !== 1)) {
                 throw SifException::validation('Invalid approval context');
             }
-            JsonResponse::send($classifier->approvedRectificationContext($fiscalActor,$uuid,$eventUuid === null ? null : strtolower($eventUuid)));
+            $result=$classifier->approvedRectificationContext($fiscalActor,$uuid,$eventUuid === null ? null : strtolower($eventUuid));
+            if($workspace){
+                $result['workspace_execution_available']=$workspaceWrite;
+                $issued=$result['execution']['uuid_factura_rectificativa']??null;
+                if(is_string($issued)){
+                    // Recover the exact committed fiscal family, not a second issuer.
+                    $q=$db->prepare('SELECT f.UUID_FACTURA,f.NUM_VISIBLE,f.TOTAL
+                        FROM factura f JOIN factura_rectificacio r ON r.UUID_FACTURA_RECTIFICATIVA=f.UUID_FACTURA
+                        WHERE f.UUID_FACTURA=? AND r.UUID_FACTURA_RECTIFICADA=? LIMIT 2');
+                    $q->execute([$issued,$uuid]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);
+                    if(count($rows)!==1)throw SifException::conflict('Original rectification relationship unavailable');
+                    $info=['uuid_factura'=>$issued,'num_visible'=>$rows[0]['NUM_VISIBLE'],'total'=>$rows[0]['TOTAL'],
+                        'document_status'=>'PENDING_OR_REVIEW','pdf_document_id'=>null];
+                    try{
+                        $q=$db->prepare("SELECT ID,UUID_FACTURA,TIPUS,ESTAT FROM factura_documents
+                            WHERE UUID_FACTURA=? AND TIPUS='PDF' ORDER BY ID DESC LIMIT 1");
+                        $q->execute([$issued]);$doc=$q->fetch(\PDO::FETCH_ASSOC);
+                        $info=array_replace($info,\Prisma\Sif\Service\ManualLinkedInvoiceResultReadModel::document(is_array($doc)?$doc:null,$issued));
+                    }catch(\Throwable){}
+                    $result['workspace_result']=$info;
+                }
+            }
+            JsonResponse::send($result);
         } else {
             JsonResponse::send($classifier->proposalStatus($fiscalActor, $uuid));
         }
@@ -287,7 +317,7 @@ try {
                 $correction,
                 $classification,
                 $context
-            )
+            )+($workspace?['workspace_execution_available'=>$workspaceWrite]:[])
         );
         return;
     }

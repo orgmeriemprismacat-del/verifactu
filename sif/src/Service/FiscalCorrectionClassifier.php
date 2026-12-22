@@ -784,14 +784,14 @@ final class FiscalCorrectionClassifier
         ];
     }
     /** Canonical, bounded proposal for the already-approved recipient-only rule. */
-    public function proposeRecipientCorrection(array $actor, string $uuid, array $billing, string $facts): array
+    public function proposeRecipientCorrection(array $actor, string $uuid, array $billing, string $facts, bool $previewOnly=false): array
     {
         $actor = $this->assertActor($actor);
         if (mb_strlen(trim($facts), 'UTF-8') < 12 || mb_strlen($facts, 'UTF-8') > 4000) {
             throw SifException::validation('Document the recipient correction facts');
         }
         $billing = self::normalizeBilling($billing);
-        return $this->transactions->run(function (\PDO $db) use ($actor, $uuid, $billing, $facts): array {
+        return $this->transactions->run(function (\PDO $db) use ($actor, $uuid, $billing, $facts,$previewOnly): array {
             $invoice = $this->invoices->findByUuid($db, $uuid, true);
             if ($invoice === null) throw SifException::notFound('Original invoice not found');
             $record = $this->originalFiscalRecord($db, $uuid, true);
@@ -853,6 +853,10 @@ final class FiscalCorrectionClassifier
                 if (!hash_equals($before,$after)) $fiscalChanged = true;
             }
             if (!$fiscalChanged) throw SifException::conflict('UC074_CONTACT_ONLY');
+            // A transitional workspace may display the canonical fiscal
+            // proposal without recording a classification or an approval.
+            if($previewOnly)return ['ok'=>true,'state'=>'SIMULATION','classification'=>$classification,
+                'billing'=>$payload['billing'],'totals'=>$payload['totals'],'lines'=>$payload['lines'],'facts'=>trim($facts)];
             $expires = time() + 900;
             $event = $this->auditEvents->append($db, [
                 'request_id' => $actor['request_id'], 'correlation_id' => $actor['request_id'],
@@ -868,7 +872,7 @@ final class FiscalCorrectionClassifier
             ]);
             return ['ok' => true, 'state' => 'PROPOSED', 'proposal_uuid' => $event,
                 'expires_at' => $expires, 'classification' => $classification,
-                'totals' => $payload['totals'], 'billing' => $payload['billing'], 'facts' => trim($facts)];
+                'totals' => $payload['totals'], 'billing' => $payload['billing'], 'lines'=>$payload['lines'], 'facts' => trim($facts)];
         });
     }
 

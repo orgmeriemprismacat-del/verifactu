@@ -245,3 +245,28 @@ amunt, exclusivament per al CURS individual acreditat:
   no assignats o parcialment assignats, rectificatives/canvi fiscal i
   comunicacions vinculades. Requereix QA MySQL/HTTP i concurrència real
   abans d'obrir qualsevol terminal.
+
+### Rectificació i canvi de destinatari (2026-12-22)
+
+- La cerca UC007 conserva la selecció a la sessió per actor; UC005 recupera
+  el context aprovat per UC074 i la seva previsualització canònica. El
+  workspace no decideix el tipus fiscal ni accepta un import, fingerprint
+  o classificació de rectificació imposat pel navegador.
+- La correcció de destinatari reutilitza la regla de proposta UC074 i la
+  comprovació de la font original. En mode transitori la proposta només
+  retorna una simulació, sense persistir cap aprovació; es conserven els
+  permisos i les comprovacions originals, inclosa la disponibilitat de
+  la classificació fiscal de la font. Per a altres motius és necessari
+  disposar de la classificació aprovada del circuit canònic.
+- L'ordre preparada queda vinculada a l'actor, selecció i decisió. Es
+  reserva abans de la petició HMAC; en cas d'ACK perdut només es consulta
+  la mateixa decisió. El resultat comprova l'auditoria UC005 i la relació
+  fiscal original-rectificativa, i presenta número, import i PDF.
+  Una rectificació no registra per si mateixa cobrament ni devolució.
+- Es manté el tall de font de l'executor workspace i els flags OFF. No
+  s'activa AEAT, escriptura fiscal, enviament de correus ni desplegament.
+  Els controls de disponibilitat canònics també continuen vigents.
+- Proves locals: 14 suites JS de contracte i la prova PHP sense BD de
+  selecció, reserva, actor, no-reexecució i recuperació. Cal validar
+  en MySQL/HTTP i completar la selecció de dades d'entitats guardades,
+  altres motius no aprovats encara i comunicacions del circuit vinculat.
