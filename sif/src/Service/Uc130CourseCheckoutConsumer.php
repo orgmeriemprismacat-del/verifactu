@@ -59,6 +59,12 @@ final class Uc130CourseCheckoutConsumer
             $web->beginTransaction();
             try {
                 $proofs = Uc130CourseCheckoutContext::load($commercial, $web, $sif, $signedGrant, $this->grantSecret);
+                $editions=[];
+                foreach ($proofs as $proof) {
+                    $i=$proof->context($web)['inscription'];
+                    $editions[]=(string)($i['ANY']??'').':'.(string)($i['MES']??'').':'.(string)($i['CURS']??'');
+                }
+                return CourseCancellationIngressFence::withEditions($sif,$editions,function()use($proofs,$sif,$web,$commercial,$signedGrant):array {
                 $results=[];
                 foreach ($proofs as $proof) {
                     $context=$proof->context($web);
@@ -72,6 +78,7 @@ final class Uc130CourseCheckoutConsumer
                     'commercial_version'=>$signedGrant['commercial_version'],'owner_intents'=>$results,
                     'enrollment_ids'=>array_column($results,'id_insc'),'owner_snapshot_consumed'=>true,
                     'payment_authorized'=>false];
+                });
             } catch (\Throwable $error) {
                 if ($web->inTransaction()) $web->rollBack();
                 throw $error;

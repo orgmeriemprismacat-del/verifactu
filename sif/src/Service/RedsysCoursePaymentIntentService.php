@@ -106,6 +106,15 @@ final class RedsysCoursePaymentIntentService
     private function createCheckoutUsingContext(
         \PDO $sifDb, \PDO $legacyDb, array $input, array $context, array $confirmation, int $intentTtlSeconds
     ): array {
+        $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
+        $id = $this->positiveInt($context['inscription']['ID'] ?? null, 'inscription.ID');
+        return CourseCancellationIngressFence::withEnrollment($sifDb,$legacyDb,$id,$idpag,$context['inscription'],
+            fn():array=>$this->createCheckoutUnderEdition($sifDb,$legacyDb,$input,$context,$confirmation,$intentTtlSeconds));
+    }
+
+    private function createCheckoutUnderEdition(
+        \PDO $sifDb, \PDO $legacyDb, array $input, array $context, array $confirmation, int $intentTtlSeconds
+    ): array {
         $this->assertDocumentaryDiscountPayable($context['inscription']);
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
         $context['confirmed_billing'] = $confirmation['billing'];
@@ -222,7 +231,14 @@ final class RedsysCoursePaymentIntentService
     {
         return AcademicIdentityCheckoutFence::withNativeAdmission($sifDb,$legacyDb,
             fn():array=>Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag($sifDb,$legacyDb,$input['idpag']??null,
-                fn():array=>$this->createUsingTrustedContext($sifDb,$legacyDb,$input,null)));
+                function()use($sifDb,$legacyDb,$input):array {
+                    if (getenv('SIF_ENV')!=='development') return $this->createUsingTrustedContext($sifDb,$legacyDb,$input,null);
+                    $idpag=$this->positiveInt($input['idpag']??null,'IDPAG');
+                    $context=$this->legacySnapshots->loadCourseContextByIdpag($legacyDb,$idpag);
+                    $id=$this->positiveInt($context['inscription']['ID']??null,'inscription.ID');
+                    return CourseCancellationIngressFence::withEnrollment($sifDb,$legacyDb,$id,$idpag,$context['inscription'],
+                        fn():array=>$this->createUsingTrustedContext($sifDb,$legacyDb,$input,$context));
+                }));
     }
 
     /** @param ?array<string,mixed> $trustedContext Already reread from authoritative legacy DB. */

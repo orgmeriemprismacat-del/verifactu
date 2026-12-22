@@ -1,0 +1,154 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\EditionCancellationManifestRepository as Roots;
+
+/** Private DEV ingress adapter. Uses the original root lock and ledger, not
+ * another cancellation state. It certifies only participating ingress paths. */
+final class CourseCancellationIngressFence
+{
+    private static function query(PDO $db,string $sql,array $args=[]):\PDOStatement
+    {
+        $q=$db->prepare($sql);
+        if (!$q || !$q->execute($args)) throw SifException::unavailable('CUR010 ingress lookup unavailable');
+        return $q;
+    }
+
+    private static function authority(PDO $db,string $schema):void
+    {
+        if ($db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || $db->query('SELECT DATABASE()')->fetchColumn()!==$schema)
+            throw SifException::unavailable('CUR010 ingress authority unavailable');
+    }
+
+    /** For a native admission with no enrollment yet, use server-derived
+     * edition keys, retain the lock through its entire durable write.
+     * Multiple editions are always acquired in sorted order, without waiting.
+     * No production/preproduction change and no new gate. */
+    public static function withEditions(PDO $sif,array $editions,callable $run):mixed
+    {
+        if (getenv('SIF_ENV')!=='development') return $run();
+        self::authority($sif,'sif_dev');
+        if ($sif->inTransaction() || $editions===[] || !array_is_list($editions))
+            throw SifException::unavailable('CUR010 ingress requires independent SIF session');
+        $names=[];
+        foreach ($editions as $edition) {
+            if (!is_string($edition)) throw SifException::conflict('CUR010 edition scope invalid');
+            try {$names[$edition]=Roots::editionLock($edition);}
+            catch (\DomainException) {throw SifException::conflict('CUR010 edition scope invalid');}
+        }
+        ksort($names,SORT_STRING);$locks=[];
+        try {
+            try {
+            foreach ($names as $edition=>$name) {
+                if ((string)self::query($sif,'SELECT GET_LOCK(?, 0)',[$name])->fetchColumn()!=='1')
+                    throw SifException::unavailable('CUR010 edition busy; reconcile original request');
+                $locks[]=$name;
+                try {(new Roots())->assertIngressAvailable($sif,$edition);}
+                catch (\DomainException $e) {
+                    if ($e->getMessage()==='CUR010 edition cancellation pending')
+                        throw SifException::conflict('CUR010 edition cancellation pending; reconcile original request');
+                    throw SifException::unavailable('CUR010 edition ledger cannot be verified');
+                }
+            }
+            } catch (\PDOException|\JsonException $e) {
+                throw SifException::unavailable('CUR010 ingress database state unavailable; reconcile original request');
+            }
+            // Native executor owns its own errors and settlement classification.
+            return $run();
+        } finally {
+            // Do not mask a confirmed native commit with a blind-retry error.
+            foreach (array_reverse($locks) as $name) {
+                try {if ((string)self::query($sif,'SELECT RELEASE_LOCK(?)',[$name])->fetchColumn()!=='1')
+                    error_log('CUR010 ingress lock release uncertain');}
+                catch (\Throwable) {error_log('CUR010 ingress lock release uncertain');}
+            }
+        }
+    }
+
+    /** Exact native WEB source. For an existing read transaction use a
+     * current locking read, not a stale consistent snapshot. */
+    private static function membership(PDO $web,int $id,int $idpag,bool $allowWithdrawn=false):string
+    {
+        $rows=self::query($web,'SELECT ID, IDPAG, `ANY`, MES, CURS, `INSC CURS` AS state FROM inscripcions WHERE ID=?'
+            .($web->inTransaction()?' FOR SHARE':''),[$id])->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1 || (string)$rows[0]['ID']!==(string)$id || (string)$rows[0]['IDPAG']!==(string)$idpag || (!$allowWithdrawn && ($rows[0]['state']??null)==='X'))
+            throw SifException::conflict('CUR010 original enrollment identity changed');
+        return (string)$rows[0]['ANY'].':'.(string)$rows[0]['MES'].':'.(string)$rows[0]['CURS'];
+    }
+
+    /** Group checkout has one authoritative WEB IDPAG and can span
+     * multiple editions. Guard the full original membership, not only the
+     * recipient selected in a browser. */
+    public static function withIdpag(PDO $sif,PDO $web,int $idpag,callable $run,?array $expectedItems=null):mixed
+    {
+        if (getenv('SIF_ENV')!=='development') return $run();
+        self::authority($web,'web_dev');
+        if ($sif===$web || $idpag<1) throw SifException::conflict('CUR010 original group scope invalid');
+        $load=static function()use($web,$idpag):array {
+            $r=self::query($web,'SELECT ID, IDPAG, `ANY`, MES, CURS FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001'
+                .($web->inTransaction()?' FOR SHARE':''),[$idpag])->fetchAll(PDO::FETCH_ASSOC);
+            if ($r===[] || count($r)>2000) throw SifException::conflict('CUR010 original group roster missing or exceeds limit');
+            return $r;
+        };
+        $rows=$load();$editions=[];$scopeById=[];
+        foreach ($rows as $row) {
+            if ((int)$row['ID']<1 || (int)$row['IDPAG']!==$idpag) throw SifException::conflict('CUR010 original group identity changed');
+            $editions[]=$scopeById[(string)$row['ID']]=(string)$row['ANY'].':'.(string)$row['MES'].':'.(string)$row['CURS'];
+        }
+        if ($expectedItems!==null) {
+            if ($expectedItems===[] || count($expectedItems)>2000) throw SifException::conflict('CUR010 frozen shared roster unavailable');
+            $seen=[];
+            foreach ($expectedItems as $item) {
+                $i=$item['inscription']??null;
+                $id=is_array($i)?(string)($i['ID']??''):'';
+                if ($id==='' || isset($seen[$id]) || !isset($scopeById[$id])
+                    || (string)($i['IDPAG']??'')!==(string)$idpag
+                    || $scopeById[$id]!==((string)($i['ANY']??'').':'.(string)($i['MES']??'').':'.(string)($i['CURS']??'')))
+                    throw SifException::conflict('CUR010 frozen shared roster changed');
+                $seen[$id]=true;
+            }
+        }
+        return self::withEditions($sif,$editions,static function()use($load,$rows,$editions,$web,$run){
+            if ($load()!==$rows) throw SifException::conflict('CUR010 original group roster changed');
+            foreach (array_unique($editions) as $edition) self::assertEditionNotCancelled($web,$edition);
+            return $run();
+        });
+    }
+
+    private static function assertEditionNotCancelled(PDO $web,string $scope):void
+    {
+        [$year,$month,$course]=explode(':',$scope,3);
+        $rows=self::query($web,'SELECT `ANY`, MES, CURS, ESTAT FROM curs WHERE `ANY`=? AND MES=? AND CURS=?'
+            .($web->inTransaction()?' FOR SHARE':''),[$year,$month,$course])->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1 || !isset($rows[0]['ESTAT'])
+            || [(string)$rows[0]['ANY'],(string)$rows[0]['MES'],(string)$rows[0]['CURS']]!==[$year,$month,$course])
+            throw SifException::unavailable('CUR010 original edition state unavailable');
+        // Preserve every other native payment eligibility decision.
+        if ((string)$rows[0]['ESTAT']==='0')
+            throw SifException::conflict('CUR010 cancelled edition; reconcile original request');
+    }
+
+    /** Hold the edition lock through the existing owner's intent/settlement.
+     * expected is from the trusted owner context (never request data). */
+    public static function withEnrollment(PDO $sif,PDO $web,int $id,int $idpag,array $expected,callable $run,bool $allowWithdrawn=false):mixed
+    {
+        if (getenv('SIF_ENV')!=='development') return $run();
+        if ($sif===$web || $id<1 || $idpag<1) throw SifException::conflict('CUR010 original enrollment scope invalid');
+        self::authority($web,'web_dev');
+        try {$scope=self::membership($web,$id,$idpag,$allowWithdrawn);}
+        catch (\PDOException) {throw SifException::unavailable('CUR010 original enrollment lookup unavailable');}
+        if ($scope!==(string)($expected['ANY']??'').':'.(string)($expected['MES']??'').':'.(string)($expected['CURS']??''))
+            throw SifException::conflict('CUR010 original enrollment edition changed');
+        return self::withEditions($sif,[$scope],static function()use($web,$id,$idpag,$scope,$run,$allowWithdrawn) {
+            if (self::membership($web,$id,$idpag,$allowWithdrawn)!==$scope)
+                throw SifException::conflict('CUR010 original enrollment edition changed');
+            self::assertEditionNotCancelled($web,$scope);
+            return $run();
+        });
+    }
+}

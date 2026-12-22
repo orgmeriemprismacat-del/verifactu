@@ -21,6 +21,34 @@ final class EditionCancellationManifestRepository
     private const CHILD_ACK = 'CUR010_CANCEL_CHILD_ACK';
     private const COMPLETE = 'ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE';
 
+    /** Shared namespace for the original root and participating ingress owners. */
+    public static function editionLock(string $edition):string
+    {
+        if (!preg_match('/^20[0-9]{2}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',$edition))
+            throw new \DomainException('CUR010 invalid edition scope');
+        return 'cur010:'.substr(hash('sha256','edition:'.$edition),0,56);
+    }
+
+    /** Must be read under the same named lock as root allocation. An open
+     * root is a durable exclusion even when the cancellation process died. */
+    public function assertIngressAvailable(PDO $db,string $edition):void
+    {
+        if (getenv('SIF_ENV')!=='development' || $db->inTransaction()
+            || $db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
+            throw new \DomainException('CUR010 ingress authority unavailable');
+        $q=$db->prepare('SELECT IS_USED_LOCK(?) = CONNECTION_ID()');
+        $q->execute([self::editionLock($edition)]);
+        if ((string)$q->fetchColumn()!=='1') throw new \DomainException('CUR010 ingress lock not owned');
+        $q=$db->prepare('SELECT * FROM edition_lifecycle_event WHERE ACTION=? AND PRODUCT_TYPE=? AND PRODUCT_EDITION=?');
+        $q->execute([self::ACTION,'CURS',$edition]);
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $root=self::decode($row);
+            if ($root['manifest']['edition_id']!==$edition || $this->terminal($db,$root)===null)
+                throw new \DomainException('CUR010 edition cancellation pending');
+        }
+    }
+
     public static function childRequests(array $manifest): array
     {
         $digest=$manifest['digest']??null;
@@ -114,7 +142,7 @@ final class EditionCancellationManifestRepository
         };
         try {
             foreach (['edition:'.$edition,'request:'.$request] as $scope) {
-                $name='cur010:'.substr(hash('sha256',$scope),0,56);
+                $name=$scope==='edition:'.$edition?self::editionLock($edition):'cur010:'.substr(hash('sha256',$scope),0,56);
                 $q=$db->prepare('SELECT GET_LOCK(?, 0)'); $q->execute([$name]);
                 if ((string)$q->fetchColumn()!=='1') throw new \DomainException('CUR010 root busy');
                 $locks[]=$name;
@@ -160,7 +188,7 @@ final class EditionCancellationManifestRepository
                         ->execute([$uuid,'CURS',$m['course_code'],$edition,self::ACTION,'PREPARED',$previous,$previous,
                             'CUR010_COURSE_CANCELLED',0,$actor,$request,$fp,$m['digest'],$meta]);
                     $fence();
-                    $db->commit();
+                    if (!$db->commit()) throw new \RuntimeException('CUR010 root commit unknown');
                 } catch (\Throwable $e) {
                     if ($db->inTransaction()) $db->rollBack();
                     throw $e;

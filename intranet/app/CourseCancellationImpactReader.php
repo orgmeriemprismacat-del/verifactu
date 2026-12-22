@@ -37,8 +37,10 @@ final class CourseCancellationImpactReader
             throw new RuntimeException('Lector CUR-010 només WEB DEV', 503);
         }
         $key = [$year,$month,$course];
-        $ed = $this->read('SELECT ID_AULA, ESTAT, DATAI, DATAF, HORES FROM curs WHERE `ANY`=? AND MES=? AND CURS=?', $key);
-        if (count($ed) !== 1) { throw new RuntimeException('Edició absent o ambigua', 409); }
+        $ed = $this->read('SELECT ID_AULA, ESTAT, DATAI, DATAF, HORES, `ANY`, MES, CURS FROM curs WHERE `ANY`=? AND MES=? AND CURS=?', $key);
+        if (count($ed)!==1 || [(string)$ed[0]['ANY'],(string)$ed[0]['MES'],(string)$ed[0]['CURS']]!==[(string)$year,$month,$course]) {
+            throw new RuntimeException('Edició absent, ambigua o identitat no exacta',409);
+        }
         $rooms = $this->read('SELECT AULA, ID_CUHO FROM aula WHERE ID_AULA=? ORDER BY AULA, ID_CUHO', [$ed[0]['ID_AULA']]);
         $legacy = $this->read('SELECT AULA, ID_CUHO, CASE WHEN DNI_TUTOR IS NULL OR DNI_TUTOR=\'0\' THEN 0 ELSE 1 END AS tutor_assigned, codi_udg FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? ORDER BY AULA, ID_CUHO', $key);
         $tutors = $this->read("SELECT DISTINCT p.NOM, p.COGNOMS, a.AULA FROM curs c INNER JOIN aula a ON a.ID_AULA=c.ID_AULA INNER JOIN rel_cuho r ON a.ID_CUHO=r.ID_CUHO INNER JOIN honoraris h ON r.ID_HONO=h.ID INNER JOIN personal p ON h.DNI_TUTOR=p.DNI WHERE c.`ANY`=? AND c.MES=? AND c.CURS=? AND h.PERFIL='tutor' AND p.ESTAT=1 ORDER BY a.AULA,p.NOM,p.COGNOMS", $key);

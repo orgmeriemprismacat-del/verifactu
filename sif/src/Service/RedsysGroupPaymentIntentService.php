@@ -49,7 +49,9 @@ final class RedsysGroupPaymentIntentService
             $sifDb,
             $legacyDb,
             $input['idpag'] ?? null,
-            fn (): array => $this->createInternal($sifDb, $legacyDb, $input, $uc091Enabled)
+            fn (): array => CourseCancellationIngressFence::withIdpag($sifDb,$legacyDb,
+                $this->positiveInt($input['idpag']??null,'group IDPAG'),
+                fn():array=>$this->createInternal($sifDb,$legacyDb,$input,$uc091Enabled))
         );
     }
 
@@ -62,8 +64,10 @@ final class RedsysGroupPaymentIntentService
         }
         return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag(
             $sifDb, $legacyDb, $input['idpag'] ?? null,
-            fn (): array => (new SharedRecipientPaymentIntentService($this->intents))
-                ->create($sifDb, $input, $authoritativeSnapshot)
+            fn (): array => CourseCancellationIngressFence::withIdpag($sifDb,$legacyDb,
+                $this->positiveInt($input['idpag']??null,'group IDPAG'),
+                fn():array=>(new SharedRecipientPaymentIntentService($this->intents))->create($sifDb,$input,$authoritativeSnapshot),
+                is_array($authoritativeSnapshot['items']??null)?$authoritativeSnapshot['items']:[])
         );
     }
 

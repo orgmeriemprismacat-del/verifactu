@@ -3,6 +3,9 @@ declare(strict_types=1);
 require_once __DIR__.'/../app/CourseCancellationBatchPlan.php';
 require_once __DIR__.'/../../sif/src/Domain/UuidGenerator.php';
 require_once __DIR__.'/../../sif/src/Repository/EditionCancellationManifestRepository.php';
+require_once __DIR__.'/../../sif/src/autoload.php';
+use Prisma\Sif\Service\CourseCancellationIngressFence as Ingress;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\EditionCancellationManifestRepository as Root;
 
 function check(bool $ok,string $label):void {if(!$ok)throw new RuntimeException($label);echo "PASS $label\n";}
@@ -13,7 +16,10 @@ final class RootStatement extends PDOStatement {
     public function __construct(private RootDb $db,private string $sql){}
     public function execute(?array $p=null):bool {
         $p??=[]; $s=$this->sql; $d=$this->db; $r=$d->row; $all=array_merge($r===null?[]:[$r],$d->events,$d->pending===null?[]:[$d->pending]);
-        if(str_contains($s,'GET_LOCK')) {$d->locks[]=$p[0];$this->column=1;}
+        if($s==='SELECT DATABASE()')$this->column='sif_dev';
+        elseif(str_contains($s,'IS_USED_LOCK'))$this->column=in_array($p[0],$d->locks,true)?1:0;
+        elseif(str_contains($s,'GET_LOCK')) {if($d->busy===$p[0]){$this->column=0;}else{$d->locks[]=$p[0];$this->column=1;}}
+        elseif(str_contains($s,'FROM enrollment_cancellation_case')){$this->rows=[];}
         elseif(str_contains($s,'RELEASE_LOCK')) {check(array_pop($d->locks)===$p[0],'release in reverse order');$this->column=1;}
         elseif(str_starts_with($s,'INSERT')) {
             check($d->tx && (count($d->locks)===2 || $p[4]==='CUR010_CANCEL_CHILD_ACK') && count($p)===15 && substr_count($s,'?')===15,'insert exact bindings under locks and transaction');
@@ -31,10 +37,11 @@ final class RootStatement extends PDOStatement {
     public function fetchColumn(int $column=0):mixed{return $this->column;}
 }
 final class RootDb extends PDO {
-    public bool $tx=false;public array $locks=[];public array $events=[];public ?array $row=null;public ?array $pending=null;
+    public bool $tx=false;public ?string $busy=null;public array $locks=[];public array $events=[];public ?array $row=null;public ?array $pending=null;
     public function __construct(){}
     public function getAttribute(int $a):mixed{return PDO::ERRMODE_EXCEPTION;}
     public function prepare(string $q,array $options=[]):PDOStatement|false{return new RootStatement($this,$q);}
+    public function query(string $q,?int $mode=null,mixed ...$args):PDOStatement|false{$s=$this->prepare($q);$s->execute();return $s;}
     public function inTransaction():bool{return $this->tx;}
     public function beginTransaction():bool{$this->tx=true;return true;}
     public function commit():bool{if ($this->pending!==null) {if($this->row===null)$this->row=$this->pending;else $this->events[]=$this->pending;} $this->pending=null;$this->tx=false;return true;}
@@ -126,3 +133,85 @@ check($next['manifest']['operation_id']===$new && count($db->events)===4,'new ro
 $badack=$db->events[2];$db->events[2]['SNAPSHOT_AFTER_HASH']=str_repeat('0',64);
 check(rejected(fn()=>$terminal()),'tampered terminal digest rejected');
 $db->events[2]=$badack;
+
+function denied(Closure $f,int $code):bool {try{$f();}catch(SifException $e){return $e->getCode()===$code;}return false;}
+class IngressWeb extends PDO {
+    public array $rows=[['ID'=>1,'IDPAG'=>17,'ANY'=>'2026','MES'=>'12','CURS'=>'ABC','state'=>'0','DATA_BAIXA'=>'']];
+    public string $editionState='P';public array $locks=[];public int $reads=0;public bool $changed=false;
+    public function __construct(){}
+    public function inTransaction():bool{return false;}
+    public function getAttribute(int $a):mixed{return PDO::ERRMODE_EXCEPTION;}
+    public function prepare(string $q,array $options=[]):PDOStatement|false{return new IngressWebStmt($this,$q);}
+    public function query(string $q,?int $mode=null,mixed ...$args):PDOStatement|false{$s=$this->prepare($q);$s->execute();return $s;}
+}
+class IngressWebStmt extends PDOStatement {
+    private array $rows=[];private mixed $value=false;
+    public function __construct(private IngressWeb $d,private string $q){}
+    public function execute(?array $p=null):bool{
+        if ($this->q==='SELECT DATABASE()')$this->value='web_dev';
+        elseif(str_contains($this->q,'GET_LOCK')){$this->d->locks[]=$p[0];$this->value=1;}
+        elseif(str_contains($this->q,'RELEASE_LOCK')){$this->value=array_pop($this->d->locks)===$p[0]?1:0;}
+        elseif(str_contains($this->q,'FROM curs'))$this->rows=[['ANY'=>$p[0],'MES'=>$p[1],'CURS'=>$p[2],'ESTAT'=>$this->d->editionState]];
+        elseif(str_contains($this->q,'FROM inscripcions')){
+            $this->d->reads++;
+            $this->rows=array_values(array_filter($this->d->rows,fn($r)=>str_contains($this->q,'WHERE IDPAG')?$r['IDPAG']==$p[0]:$r['ID']==$p[0]));
+            if($this->d->changed&&$this->d->reads===2)$this->rows[0]['CURS']='OTHER';
+        }else throw new RuntimeException('Unexpected WEB SQL '.$this->q);
+        return true;
+    }
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
+    public function fetchColumn(int $column=0):mixed{return $this->value;}
+}
+$web=new IngressWeb();$expected=$web->rows[0];$calls=0;$sif=new RootDb();
+$effect=function()use(&$calls,$sif):array {check(in_array(Root::editionLock('2026:12:ABC'),$sif->locks,true),'native operation retains root edition lock');$calls++;return ['ok'=>true];};
+$ingress=fn()=>Ingress::withEnrollment($sif,$web,1,17,$expected,$effect);
+check($ingress()===['ok'=>true]&&$calls===1&&$sif->locks===[],'ordinary ingress holds and releases exact root mutex');
+$sif->busy=Root::editionLock('2026:12:ABC');
+check(denied($ingress,503)&&$calls===1,'busy edition is retryable without effect');
+$sif->busy=null;$sif->row=$db->row;
+check(denied($ingress,409)&&$calls===1&&$sif->locks===[],'durable open root blocks ingress after lock release');
+$sif->events=array_slice($db->events,0,3);
+check($ingress()===['ok'=>true]&&$calls===2,'terminal historical root permits active reopened edition');
+$web->editionState='0';
+check(denied($ingress,409)&&$calls===2,'cancelled edition blocks ingress even after terminal ACK');
+$web->editionState='P';$web->reads=0;$web->changed=true;
+check(denied($ingress,409)&&$calls===2,'changed WEB membership under lock blocked');
+$web->changed=false;$sif->events[2]['SNAPSHOT_AFTER_HASH']=str_repeat('f',64);
+check(denied($ingress,503)&&$calls===2,'corrupt terminal is not absence of cancellation');
+$sif->row=null;$sif->events=[];
+$web->rows[]=['ID'=>2,'IDPAG'=>17,'ANY'=>'2026','MES'=>'11','CURS'=>'ZZZ','state'=>'0','DATA_BAIXA'=>''];
+$group=fn()=>Ingress::withIdpag($sif,$web,17,function()use($sif):array {
+    check($sif->locks===[Root::editionLock('2026:11:ZZZ'),Root::editionLock('2026:12:ABC')],'group locks sorted full roster');
+    return ['ok'=>true];
+});
+check($group()===['ok'=>true]&&$sif->locks===[],'group checkout fenced across all original editions');
+$sif->busy=Root::editionLock('2026:12:ABC');
+check(denied($group,503)&&$sif->locks===[],'partial multi-edition acquisition releases earlier lock');
+$sif->busy=null;
+$job=['SOURCE_TYPE'=>'CURS','SOURCE_ID'=>'1','SNAPSHOT_JSON'=>json_encode(['payment'=>['idpag'=>17],'inscription'=>$expected])];
+$callback=new Prisma\Sif\Service\RedsysCancellationCallbackFence();
+$receive=fn()=>$callback->run($web,$job,function()use($sif,$web):array {
+    check($sif->locks===[Root::editionLock('2026:12:ABC')]&&$web->locks===['intra-cancel-2008:1'],'callback holds both existing locks across settlement');
+    return ['ok'=>true];
+},$sif);
+check($receive()===['ok'=>true]&&$sif->locks===[]&&$web->locks===[],'callback exact original owner remains connected');
+$sif->row=$db->row;
+check(denied($receive,409)&&$web->locks===[],'signed callback blocked by durable cancellation before native settlement');
+$sif->row=null;$web->rows[0]['state']='X';
+check(denied($receive,409)&&$web->locks===[],'native withdrawn callback still blocked');
+putenv('SIF_ENV=production');
+check(Ingress::withEditions($sif,[],fn()=>42)===42,'production bypass unchanged');
+putenv('SIF_ENV=development');
+
+$web->rows[0]['state']='0';
+$sharedJob=['SOURCE_TYPE'=>'PACK','SOURCE_ID'=>'13','SNAPSHOT_JSON'=>json_encode(['payment'=>['idpag'=>17],
+    'items'=>array_map(fn($i)=>['inscription'=>$i],$web->rows)])];
+check($callback->run($web,$sharedJob,fn()=>['ok'=>count($sif->locks)===2],$sif)===['ok'=>true],'PACK callback protects every original edition');
+$sif->row=$db->row;
+check(denied(fn()=>$callback->run($web,$sharedJob,fn()=>throw new LogicException('no settlement'),$sif),409),'PACK callback blocks open root in one member');
+$sif->row=null;
+$invalid=json_decode($sharedJob['SNAPSHOT_JSON'],true);$invalid['items'][0]['inscription']['CURS']='OTHER';
+$sharedJob['SNAPSHOT_JSON']=json_encode($invalid);
+check(denied(fn()=>$callback->run($web,$sharedJob,fn()=>throw new LogicException('no settlement'),$sif),409),'shared frozen edition mismatch refused');
+$usoc=$job;$usoc['SOURCE_TYPE']='USOC_ALUMNE';
+check($callback->run($web,$usoc,fn()=>['ok'=>count($sif->locks)===1],$sif)===['ok'=>true],'USOC native callback shares edition fence');
