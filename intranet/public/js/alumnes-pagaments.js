@@ -353,6 +353,19 @@ function renderWorkspace($target, data) {
     // A truncated SIF view cannot authorize a payment, even in a draft UI.
     const readIntegrity = data.read_integrity === true;
     const flowVariant = String(data.flow_variant || '').toUpperCase();
+    // No source relation is NOT proof of an independent fiscal origin.
+    // Show the SIF facts without labeling the invoice as CURS by default.
+    const withoutAcademicRelation = readIntegrity &&
+        String(data.invoice.source_channel || '').toUpperCase() === 'INTRANET' &&
+        Array.isArray(data.relations) && data.relations.length === 0 &&
+        Array.isArray(data.enrollment_ids) && data.enrollment_ids.length === 0 &&
+        Array.isArray(data.lines) && data.lines.length > 0 &&
+        data.lines.every(function (line) {
+            return line && !line.SOURCE_TYPE && !line.SOURCE_ID;
+        });
+    const flowLabel = withoutAcademicRelation
+        ? 'Sense matrícula (pendent de validar al SIF)'
+        : (data.flow_variant || 'CURS');
     const canRegister = data.can_register_payment === true && flowVariant === 'CURS';
     const uuid = data.invoice.uuid_factura;
     const outstandingCommand = sifUc002ExistingCommand(uuid);
@@ -406,7 +419,7 @@ function renderWorkspace($target, data) {
         '<div class="col-md-3"><strong>Total</strong><br>' + sifMoney(financial.total) + '</div>' +
         '<div class="col-md-3"><strong>Cobrat/compensat</strong><br>' + sifMoney(financial.paid) + '</div>' +
         '<div class="col-md-3"><strong>Pendent</strong><br>' + sifMoney(financial.outstanding) + '</div>' +
-        '<div class="col-md-3"><strong>Flux</strong><br>' + sifEscape(data.flow_variant || 'CURS') + '</div>' +
+        '<div class="col-md-3"><strong>Flux</strong><br>' + sifEscape(flowLabel) + '</div>' +
         '</div>' +
         '<h6>Cronologia de moviments</h6>' +
         paymentRowsHtml(data.payments, readIntegrity && canRegister, uuid) +
@@ -437,6 +450,14 @@ function renderWorkspace($target, data) {
         '<div class="form-group col-md-3">' +
         '<label>Referència</label>' +
         '<input type="text" class="form-control sif-reference" maxlength="120">' +
+        '</div>' +
+        '</div>' +
+        '<div class="form-row">' +
+        '<div class="form-group col-md-12 form-check ml-1">' +
+        '<input type="checkbox" class="form-check-input sif-bank-reviewed" id="bank-reviewed-' + sifEscape(uuid) + '">' +
+        '<label class="form-check-label" for="bank-reviewed-' + sifEscape(uuid) + '">' +
+        'He comprovat al banc (BBVA o CAIXA) que la transferència ja s’ha rebut per l’import, la data i la referència indicats. ' +
+        'Aquesta comprovació és humana, no una signatura bancària.</label>' +
         '</div>' +
         '</div>' +
         '<div class="form-row">' +
@@ -637,6 +658,9 @@ function registerWorkspacePayment($form) {
         is_claim: $form.find('.sif-claim').is(':checked')
     };
 
+    if ($form.find('.sif-bank-reviewed').is(':checked')) {
+        payload.bank_reviewed = true;
+    }
     if (method === 'TRANSFERENCIA' && !payload.bank) {
         sifShowError('Cal indicar el banc de la transferència.');
         return $.Deferred().reject().promise();

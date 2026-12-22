@@ -1,0 +1,130 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/SifAuthenticatedActor.php';
+require_once __DIR__ . '/ConnexioIntranet.php';
+
+/**
+ * Separate read/edit ACL for the manual invoice workspace.
+ * A menu link, role name or browser field cannot authorize a fiscal write.
+ */
+final class ManualInvoiceWorkspaceAccess
+{
+    public const ROUTE = '/facturacio/factures/crear-factura-manual/';
+    public const CSRF_SCOPE = 'manual_invoice_workspace';
+
+    public static function open(bool $edit = false): array
+    {
+        if (getenv('SIF_ENV') !== 'development'
+            || !in_array((string) ($_SERVER['HTTP_HOST'] ?? ''), [
+                'intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'
+            ], true)) {
+            throw new RuntimeException('Pantalla disponible només a Intranet DEV', 404);
+        }
+
+        $root = dirname(__DIR__);
+        if (!@chdir($root)) throw new RuntimeException('Arrel Intranet indisponible', 503);
+        $level = ob_get_level();
+        $configOk = false;
+        ob_start();
+        try {
+            require $root . '/app/inc/comprovarSessio.php';
+        } catch (Throwable $error) {
+            throw new RuntimeException('No es pot validar la sessió', 503, $error);
+        } finally {
+            while (ob_get_level() > $level) ob_end_clean();
+        }
+        if ($configOk !== true || session_status() !== PHP_SESSION_ACTIVE) {
+            throw new RuntimeException('Sessió no autoritzada', 401);
+        }
+
+        $seen = $_SESSION['dev_seen_at'] ?? null;
+        if (!is_int($seen) || $seen > time() || time() - $seen > 1800) {
+            throw new RuntimeException('La sessió ha caducat', 401);
+        }
+
+        $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
+        [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
+        if (!is_array($roles) || $roles === []) {
+            throw new RuntimeException('Sense rols vigents', 403);
+        }
+
+        $reader = new ConnexioIntranet();
+        try {
+            $reader->connectarBD();
+            $stmt = $reader->prepare(
+                'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats '
+                . 'WHERE BINARY URL = BINARY ? LIMIT 2'
+            );
+            $route = self::ROUTE;
+            if (!$stmt || !$stmt->bind_param('s', $route)
+                || !$stmt->execute() || !$stmt->store_result()) {
+                throw new RuntimeException('Permisos d’apartat no disponibles', 503);
+            }
+            if ($stmt->num_rows !== 1) {
+                throw new RuntimeException('Apartat absent o duplicat', 403);
+            }
+            if (!$stmt->bind_result($view, $write) || !$stmt->fetch()) {
+                throw new RuntimeException('No es poden consultar els permisos', 503);
+            }
+            $canView = self::hasRole($roles, (string) $view);
+            $canEdit = $canView && self::hasRole($roles, (string) $write);
+            if (!$canView || ($edit && !$canEdit)) {
+                throw new RuntimeException('No tens permisos per a aquesta pantalla', 403);
+            }
+        } finally {
+            try { $reader->closeStmt(); } catch (Throwable) {}
+            $reader->desconectarBD();
+        }
+        $_SESSION['dev_seen_at'] = time();
+        return [
+            'user' => $user, 'actor_id' => $actorId,
+            'roles' => $roles, 'can_edit' => $canEdit,
+        ];
+    }
+
+    public static function hasRole(array $userRoles, string $acl): bool
+    {
+        $user = [];
+        foreach ($userRoles as $role) {
+            if (is_string($role) || is_int($role)) {
+                $role = (string) $role;
+                if (preg_match('/^[1-9][0-9]{0,9}$/D', $role) === 1) $user[$role] = true;
+            }
+        }
+        foreach (explode('|', $acl) as $role) {
+            $role = trim($role);
+            if (preg_match('/^[1-9][0-9]{0,9}$/D', $role) === 1 && isset($user[$role])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static function assertSameOrigin(array $server): void
+    {
+        if (!in_array((string) ($server['HTTP_HOST'] ?? ''), [
+            'intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'
+        ], true)
+            || strtolower(trim((string) ($server['HTTP_X_REQUESTED_WITH'] ?? ''))) !== 'xmlhttprequest') {
+            throw new RuntimeException('Petició d’Intranet no autoritzada', 403);
+        }
+        $origin = trim((string) ($server['HTTP_ORIGIN'] ?? ''));
+        $referer = trim((string) ($server['HTTP_REFERER'] ?? ''));
+        if ($origin === '' && $referer === '') {
+            throw new RuntimeException('Origen desconegut', 403);
+        }
+        if ($origin !== '' && $origin !== 'https://intranet-dev.prisma.cat') {
+            throw new RuntimeException('Origen no autoritzat', 403);
+        }
+        if ($referer !== '') {
+            $p = parse_url($referer);
+            if (!is_array($p) || ($p['scheme'] ?? null) !== 'https'
+                || ($p['host'] ?? null) !== 'intranet-dev.prisma.cat'
+                || isset($p['user']) || isset($p['pass']) || isset($p['fragment'])
+                || (isset($p['port']) && $p['port'] !== 443)) {
+                throw new RuntimeException('Referència no autoritzada', 403);
+            }
+        }
+    }
+}

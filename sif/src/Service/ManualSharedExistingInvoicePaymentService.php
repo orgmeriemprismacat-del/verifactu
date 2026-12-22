@@ -150,6 +150,11 @@ final class ManualSharedExistingInvoicePaymentService
         $amount = $receipt['amount'] ?? null;
         $date = trim((string) ($receipt['movement_date'] ?? ''));
         $invoices = $receipt['invoice_uuids'] ?? null;
+        $bank=$receipt['bank']??null;
+        $createdBy=$receipt['created_by']??null;
+        if($bank!==null&&($type!=='BANK_REFERENCE'||!in_array($bank,['BBVA','CAIXA'],true)
+            ||!is_string($createdBy)||trim($createdBy)===''||strlen($createdBy)>80))
+            throw SifException::validation('Invalid shared transfer provenance');
 
         if (!in_array($source, ['PACK', 'GRUP'], true)
             || !preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $operation)
@@ -187,12 +192,14 @@ final class ManualSharedExistingInvoicePaymentService
         try {
             $existingStmt = $db->prepare(
                 'SELECT UUID_PAYMENT, IMPORT, TIPUS_MOVIMENT, ESTAT, METODE,
-                        IDPAG, PROVIDER_REF, REFERENCIA_BANCARIA, DATA_MOVIMENT
+                        IDPAG, PROVIDER_REF, REFERENCIA_BANCARIA, DATA_MOVIMENT, BANK_NAME
                  FROM payment_transaction WHERE IDEMPOTENCY_KEY = ? FOR UPDATE'
             );
             $existingStmt->execute([$key]);
             $existing = $existingStmt->fetch(\PDO::FETCH_ASSOC);
             if (is_array($existing)) {
+                if($bank!==null&&($existing['BANK_NAME']??null)!==$bank)
+                    throw SifException::conflict('Original shared receipt has different bank metadata');
                 $result = $this->assertImmutableReplay(
                     $db, $existing, $type, $externalId, $amount, $idpag, $source, $operation, $target, $date
                 );
@@ -405,6 +412,7 @@ final class ManualSharedExistingInvoicePaymentService
                 ),
             ];
             $payload[$type === 'BANK_REFERENCE' ? 'reference' : 'provider_ref'] = $externalId;
+            if($bank!==null){$payload['bank']=$bank;$payload['created_by']=$createdBy;}
 
             $fundResult = null;
             $payment = $this->payments->registerPaymentInTransaction(

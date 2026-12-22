@@ -87,6 +87,10 @@ final class IntranetPublicBoundary
                 $allowed[] = '/cursos/ultimes-tasques/fer-informes-educacio';
                 $allowed[] = '/cursos/ultimes-tasques/fer-informes-educacio/';
                 break;
+            case 'facturacio-crear-factura-manual.php':
+                $allowed[] = self::PREFIX . 'facturacio/factures/crear-factura-manual';
+                $allowed[] = self::PREFIX . 'facturacio/factures/crear-factura-manual/';
+                break;
             case 'facturacio-control-morosos.php':
                 $allowed[] = '/facturacio/morosos/';
                 $allowed[] = '/facturacio/morosos';

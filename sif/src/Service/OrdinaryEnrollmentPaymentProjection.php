@@ -22,6 +22,10 @@ final class OrdinaryEnrollmentPaymentProjection
         $engines = $engine->fetchAll(PDO::FETCH_ASSOC);
         if (count($engines) !== 1 || strtoupper((string) ($engines[0]['ENGINE'] ?? '')) !== 'INNODB') throw SifException::conflict('Transactional WEB enrollment table required');
         $ids = $this->ids($sif, $invoice);
+        $keyQuery=$sif->prepare('SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=?');
+        $keyQuery->execute([$invoice]);
+        $workspace=ManualUc004NetCoverage::isWorkspace($keyQuery->fetchColumn());
+        if($workspace&&count($ids)!==1)throw SifException::conflict('Workspace UC004 projection requires one enrollment');
         foreach ($expectedIdpags as $id => $idpag) {
             if (!in_array($id, $ids, true) || !is_int($idpag) || $idpag <= 0) throw SifException::conflict('Course invoice identity mismatch');
         }
@@ -47,7 +51,7 @@ final class OrdinaryEnrollmentPaymentProjection
                 // Legacy ordinary registrations use NULL/empty TIPUS_INSC.
                 // Unknown types need their own reviewed lifecycle projector.
                 if (self::id($row['ID'] ?? null) !== $id
-                    || !in_array($row['TIPUS_INSC'] ?? null, [null, ''], true)
+                    || !in_array($row['TIPUS_INSC'] ?? null, $workspace?['I']:[null, ''], true)
                     || !in_array($row['INSC CURS'] ?? null, ['0', '1', 'M'], true)) {
                     throw SifException::conflict('Dedicated enrollment lifecycle projection required');
                 }
@@ -59,7 +63,7 @@ final class OrdinaryEnrollmentPaymentProjection
             // projector can never publish an older pre-lock snapshot over us.
             if (!$sif->beginTransaction()) throw SifException::conflict('SIF projection snapshot unavailable');
             if ($this->ids($sif, $invoice) !== $ids) throw SifException::conflict('Invoice enrollment topology changed');
-            $targets = $this->readTargets($sif, $invoice, $rows);
+            $targets = $this->readTargets($sif, $invoice, $rows,$workspace);
             if (!$sif->commit()) throw SifException::conflict('SIF projection snapshot could not close');
 
             $result = [];
@@ -129,15 +133,17 @@ final class OrdinaryEnrollmentPaymentProjection
         return $ids;
     }
 
-    private function readTargets(PDO $db, string $invoice, array $web): array
+    private function readTargets(PDO $db, string $invoice, array $web,bool $workspace): array
     {
-        $stmt = $db->prepare('SELECT TOTAL, ESTAT_FACTURA, TIPUS_FACTURA, TIPUS_SERIE FROM factura WHERE UUID_FACTURA = ?');
+        $stmt = $db->prepare('SELECT TOTAL, ESTAT_FACTURA, TIPUS_FACTURA, TIPUS_SERIE, IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA = ?');
         $stmt->execute([$invoice]);
         $fiscal = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!is_array($fiscal) || ($fiscal['ESTAT_FACTURA'] ?? null) !== 'ISSUED'
             || ($fiscal['TIPUS_FACTURA'] ?? null) !== 'F1' || ($fiscal['TIPUS_SERIE'] ?? null) !== 'A') {
             throw SifException::conflict('Ordinary issued invoice required for WEB projection');
         }
+        if($workspace!==ManualUc004NetCoverage::isWorkspace($fiscal['IDEMPOTENCY_KEY']??null))
+            throw SifException::conflict('UC004 fiscal identity changed before projection');
         $stmt = $db->prepare('SELECT SOURCE_TYPE FROM fact_rels WHERE UUID_FACTURA = ?');
         $stmt->execute([$invoice]);
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $relation) {
@@ -147,6 +153,10 @@ final class OrdinaryEnrollmentPaymentProjection
         $stmt->execute([$invoice]);
         $lines = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $line) {
+            // The UC004 proof below explicitly checks ALL unassigned rows
+            // against its immutable acceptance; generic projection still
+            // rejects every untyped fiscal line.
+            if($workspace&&trim((string)($line['SOURCE_TYPE']??''))==='')continue;
             $id = self::id($line['SOURCE_ID'] ?? null);
             if (!isset($web[$id]) || ($line['SOURCE_TYPE'] ?? null) !== 'INSCRIPCIO') throw SifException::conflict('Unassigned fiscal coverage');
             $lines[$id][] = $line;
@@ -154,7 +164,14 @@ final class OrdinaryEnrollmentPaymentProjection
         $targets = $anchors = [];
         $total = 0;
         foreach ($web as $id => $row) {
-            $net = EnrollmentInvoiceNetCapacity::resolve($lines[$id] ?? [], $id);
+            $net = $workspace?ManualUc004NetCoverage::read($db,$invoice,$id,false)
+                :EnrollmentInvoiceNetCapacity::resolve($lines[$id] ?? [], $id);
+            if($net===null)throw SifException::conflict('Missing UC004 projection proof');
+            if($workspace){
+                // Match the exact agreed IDPAG before changing WEB.
+                $expectedKey='INTRANET|FACTURA_ABANS_COBRAR|WORKSPACE:'.$id.':'.self::id($row['IDPAG']);
+                if($expectedKey!==$fiscal['IDEMPOTENCY_KEY'])throw SifException::conflict('UC004 payment identity changed');
+            }
             $due = self::cents($net['TOTAL']);
             if ($due !== self::cents($row['A_PAGAR'] ?? null)) throw SifException::conflict('WEB contract differs from immutable fiscal net');
             $anchors[self::id($net['ID'])] = $id;

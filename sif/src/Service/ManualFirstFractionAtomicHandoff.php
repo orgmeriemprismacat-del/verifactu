@@ -42,7 +42,8 @@ final class ManualFirstFractionAtomicHandoff
         array $receipt,
         array $approvedFiscalSnapshot,
         array $authenticatedActor,
-        Closure $canonicalIssuer
+        Closure $canonicalIssuer,
+        ManualWorkspaceUc023Guard|ManualWorkspaceLaterInstallmentGuard|null $workspaceGuard = null
     ): array {
         $environment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
         if (!in_array($environment, ['development', 'test', 'preproduction'], true)
@@ -62,6 +63,9 @@ final class ManualFirstFractionAtomicHandoff
         // PDO connects to the matching isolated SIF schema before BEGIN.
         $this->databaseTarget->assertSafeTarget($db, $environment);
         try {
+            if ($workspaceGuard instanceof ManualWorkspaceLaterInstallmentGuard
+                && $db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
+                throw new \RuntimeException('Later installment requires fresh locked reads');
             if (!$db->beginTransaction()) {
                 throw SifException::unavailable('UC023 could not begin fiscal settlement transaction');
             }
@@ -93,11 +97,15 @@ final class ManualFirstFractionAtomicHandoff
             } catch (\Throwable) {
                 throw SifException::unavailable('UC023 cannot anchor its fiscal transaction');
             }
+            // Workspace FLOW and projection fence precede approval/evidence locks.
+            $workspaceGuard?->beforeIssue($db,$frozenScope,$receipt);
             // This gate obtains independent attestation and checks receipt and
             // fiscal idempotency with FOR UPDATE in this exact transaction.
-            $prepared = $gate->prepareApprovedFiscalFromFrozenScope(
-                $db, $frozenScope, $receipt, $approvedFiscalSnapshot
-            );
+            $prepared = $workspaceGuard instanceof ManualWorkspaceLaterInstallmentGuard
+                ?$gate->prepareApprovedLater($db,$frozenScope,$receipt,$approvedFiscalSnapshot,$workspaceGuard)
+                :$gate->prepareApprovedFiscalFromFrozenScope(
+                    $db, $frozenScope, $receipt, $approvedFiscalSnapshot
+                );
             if (!is_array($prepared)
                 || ($prepared['status'] ?? null) !== 'VALIDATED_FISCAL_PAYLOAD_NOT_ISSUED'
                 || ($prepared['requires_atomic_issuer'] ?? null) !== true
@@ -127,6 +135,7 @@ final class ManualFirstFractionAtomicHandoff
             if (($checked['durable_evidence_audit_verified'] ?? null) !== true) {
                 throw SifException::conflict('UC023 signed evidence is not durably linked before commit');
             }
+            $workspaceGuard?->beforeCommit($db);
             // A future audit or postcondition implementation must not escape
             // the fiscal transaction after the issuer returned successfully.
             $this->assertOwnerTransaction($db, false);
@@ -214,3 +223,4 @@ final class ManualFirstFractionAtomicHandoff
         }
     }
 }
+

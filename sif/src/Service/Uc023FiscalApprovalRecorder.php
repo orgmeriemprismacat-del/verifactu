@@ -40,7 +40,8 @@ final class Uc023FiscalApprovalRecorder
 
     public function confirm(
         PDO $sif, PDO $web, PDO $intranet, array $proposal,
-        array $actor, string $expectedFingerprint, string $requestId
+        array $actor, string $expectedFingerprint, string $requestId,
+        ?Uc023ManualCommercialSnapshotProducer $producer=null
     ): array {
         if (getenv('SIF_UC023_FISCAL_APPROVAL_WRITE_ENABLED') !== '1'
             || !in_array(getenv('SIF_ENV'), ['development','test','preproduction'], true)) {
@@ -60,8 +61,10 @@ final class Uc023FiscalApprovalRecorder
             throw SifException::unavailable('UC023 could not begin fiscal approval transaction');
         }
         try {
+            $producer?->assertOriginalDispatch($sif,$requestId,$actor['actor_id']);
+            $producer?->assertSourceUnchanged($sif,$web);
             $prepared = Uc023FiscalApprovalProposal::fromServerSources(
-                $sif, $web, $intranet, $proposal, $actor
+                $sif, $web, $intranet, $proposal, $actor,$producer
             );
             $fiscal = $prepared->snapshot();
             $digest = $prepared->fingerprint();
@@ -154,8 +157,9 @@ final class Uc023FiscalApprovalRecorder
             // WEB and INTRANET are separate read-only connections. A SIF
             // transaction cannot lock both databases atomically; narrow the
             // drift window by refreshing all three sources before COMMIT.
+            $producer?->assertSourceUnchanged($sif,$web);
             $latest = Uc023FiscalApprovalProposal::fromServerSources(
-                $sif, $web, $intranet, $proposal, $actor
+                $sif, $web, $intranet, $proposal, $actor,$producer
             );
             if (!hash_equals($digest, $latest->fingerprint())) {
                 throw SifException::conflict(
@@ -183,3 +187,4 @@ final class Uc023FiscalApprovalRecorder
         }
     }
 }
+

@@ -49,3 +49,5 @@ RewriteRule ^curs/mostrar-curs/?$ curs-mostrar-curs.php [END,QSA]
 RewriteRule ^cursos/fi-cursos/curs-superat-no-superat/?$ cursos-fi-cursos-curs-superat-no-superat.php [END,QSA]
 # CUR-026, fixed authenticated academic gateway.
 RewriteRule ^cursos/ultimes-tasques/fer-informes-educacio/?$ cursos-ultimes-tasques-fer-informes-educacio.php [END,QSA]
+# Manual invoice workspace: fixed protected gateway; fiscal issuance stays SIF-only.
+RewriteRule ^facturacio/factures/crear-factura-manual/?$ facturacio-crear-factura-manual.php [END,QSA]

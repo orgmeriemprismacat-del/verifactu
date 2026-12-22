@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Service;
+use PDO;
+use Prisma\Sif\Exception\SifException;
+
+/** Extra DEV cutover fence for the workspace only, never a relaxation of
+ * canonical UC005/UC074 permissions, fiscal source or classification. */
+final class ManualWorkspaceRectificationGate
+{
+    public const TERMINAL_RELEASED=false;
+    public static function enabled(array $config):bool
+    {return self::TERMINAL_RELEASED&&($config['env']??null)==='development'
+        &&getenv('SIF_ENV')==='development'&&getenv('SIF_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')==='1';}
+    public static function assert(PDO $db,array $config,string $action):void
+    {
+        if(($config['env']??null)!=='development'||getenv('SIF_ENV')!=='development'
+            ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
+            throw SifException::unavailable('Manual rectification workspace requires DEV');
+        if(!in_array($action,['approved_rectification_context','preview','propose_recipient_correction','approve_proposal','proposal_status','confirm'],true))
+            throw SifException::validation('Unsupported manual rectification action');
+        if(in_array($action,['confirm','approve_proposal'],true)&&!self::enabled($config))
+            throw SifException::unavailable('Manual rectification terminal disabled');
+    }
+}

@@ -7,6 +7,7 @@ namespace Prisma\Sif\Repository;
 use PDO;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\ManualHumanBankReceiptReviewPolicy;
 use Prisma\Sif\Repository\SifAuditEventRepository;
 
 /**
@@ -69,7 +70,7 @@ final class ManualBankHumanReviewRepository
             throw SifException::conflict('UC023 bank-review receipt identity was forged');
         }
         $rawJson = json_encode($facts, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if (!hash_equals($digest, hash('sha256', $rawJson))) {
+        if (!hash_equals($digest, ManualHumanBankReceiptReviewPolicy::digestFacts($facts))) {
             throw SifException::conflict('UC023 immutable bank review hash does not match its facts');
         }
 
@@ -153,3 +154,4 @@ final class ManualBankHumanReviewRepository
         ];
     }
 }
+

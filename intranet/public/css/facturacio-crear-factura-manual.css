@@ -1,0 +1,165 @@
+/* Intranet DEV shell is owned by IntranetDevAccess; this stylesheet is local to the workspace. */
+.manual-invoice { max-width: 1260px; margin: 28px auto 58px; padding: 0 16px; color: #27324a; }
+.manual-invoice * { box-sizing: border-box; }
+.manual-invoice-heading { margin-bottom: 18px; }
+.manual-invoice-heading h2 { font-size: 27px; color: #354e86; font-weight: 750; margin: 3px 0 8px; }
+.manual-invoice-heading p { margin: 0 0 9px; }
+.manual-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #647b9d; }
+.manual-alert { padding: 13px 16px; border-radius: 8px; border: 1px solid #ecb4b4; background: #fff6f5; color: #913e41; margin: 0 0 18px; }
+.manual-steps { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); border: 1px solid #dbe3f3; border-radius: 10px; overflow: hidden; margin-bottom: 16px; background: #f4f7fc; }
+.manual-steps span { text-align: center; font-weight: 600; padding: 13px 8px; color: #576b90; font-size: 13px; border-right: 1px solid #dbe3f3; }
+.manual-steps span:last-child { border-right: 0; }
+.manual-steps span[aria-current=step] { background: #496baa; color: #fff; }
+.manual-panel { border: 1px solid #dbe3f3; background: #fff; border-radius: 12px; padding: 25px 26px 22px; box-shadow: 0 2px 8px rgba(27,45,78,.045); }
+.manual-panel h3 { font-size: 20px; margin: 0 0 12px; color: #36548e; font-weight: 750; }
+.manual-panel h4 { font-size: 16px; margin: 0 0 13px; font-weight: 700; color: #36548e; }
+.manual-panel p { line-height: 1.5; }
+.manual-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px 18px; }
+.manual-invoice label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: #41536d; }
+.manual-invoice input:not([type=checkbox]), .manual-invoice select { display: block; width: 100%; min-height: 41px; padding: 8px 10px; border: 1px solid #c8d2e5; border-radius: 6px; background: #fff; color: #243753; font: inherit; font-size: 14px; }
+.manual-invoice input:focus, .manual-invoice select:focus, .manual-button:focus-visible { outline: 3px solid rgba(73,107,170,.32); outline-offset: 2px; }
+.manual-search { margin-bottom: 17px; }
+.manual-inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.manual-search .manual-inline input { flex: 1 1 250px; }
+.manual-between { justify-content: space-between; align-items: center; }
+.manual-subsection { border-top: 1px solid #dfe6f0; padding-top: 18px; margin-top: 22px; }
+.manual-note { font-size: 13px; color: #667795; margin: 10px 0; }
+.manual-button { background: #496baa; border: 1px solid #496baa; color: #fff; font-weight: 700; border-radius: 7px; padding: 10px 16px; min-height: 40px; cursor: pointer; font-size: 13px; }
+.manual-button:hover:not(:disabled) { background: #385991; }
+.manual-outline { color: #496baa; border-color: #9eafd0; background: #fff; }
+.manual-outline:hover:not(:disabled) { background: #f1f5ff; color: #314e85; }
+.manual-button:disabled { background: #e4e8ef; border-color: #d3dbe6; color: #7b8699; cursor: not-allowed; }
+.manual-actions { display:flex; gap: 12px; justify-content: space-between; margin-top: 15px; }
+.manual-actions #manual-next { margin-left:auto; }
+.manual-result { margin: 16px 0 0; background:#fff4f4; border:1px solid #edb3b3; color:#963d3d; padding:12px 14px; border-radius:8px; }
+.manual-entity-item { display:block; text-align:left; width:100%; border:1px solid #e2e7f2; background:#fbfcff; color:#324d7c; font-weight:600; border-radius:6px; padding:10px; cursor:pointer; margin: 3px 0; }
+.manual-entity-item:hover { background:#e9f0fc; }
+.manual-line { display:grid; grid-template-columns: 1.3fr 1.2fr .58fr .78fr 1fr auto; align-items:end; gap:9px; padding:12px 0; border-bottom:1px solid #e3e9f4; }
+.manual-line label { min-width:0; }
+.manual-remove-line { white-space:nowrap; }
+.manual-check { display:flex !important; flex-direction:row !important; align-items:flex-start; gap:9px !important; margin-top:22px; }
+.manual-check input { margin-top:3px; }
+.manual-paper { border: 1px solid #cbd5e5; background:#fff; padding:24px; border-radius:6px; box-shadow:0 7px 20px rgba(39,56,84,.07); }
+.manual-paper-head { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #496baa; padding-bottom:12px; margin-bottom:17px; }
+.manual-paper-brand { font-size:27px; color:#496baa; }
+.manual-paper-watermark { font-size:12px; font-weight:700; color:#a54848; }
+.manual-paper h4 { font-size:12px; color:#65718a; margin-bottom:4px; }
+.manual-paper p { margin:3px 0; }
+.manual-paper-meta { margin:18px 0 !important; padding:8px 0; }
+.manual-preview-table { width:100%; border-collapse:collapse; font-size:13px; margin-top:14px; }
+.manual-preview-table td, .manual-preview-table th { border-bottom:1px solid #e1e7ef; padding:10px 6px; text-align:left; }
+.manual-preview-table th { background:#f3f6fa; color:#324d7c; }
+.manual-totals { display:grid; grid-template-columns:1fr auto; gap:8px; max-width:310px; margin:18px 0 20px auto; }
+.manual-totals dt { font-weight:700; }
+.manual-totals dd { text-align:right; margin:0; }
+.manual-preview-warnings { background:#fff8f0; border:1px solid #ead6b4; padding:16px 24px 16px 34px; border-radius:7px; font-size:12px; color:#684e2c; }
+.manual-preview-warnings li { padding:3px 0; }
+.manual-final-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; }
+.manual-final-grid div { border:1px solid #d7dfea; border-radius:8px; padding:14px; background:#f8faff; display:flex; flex-direction:column; gap:8px; }
+.manual-final-grid span { color:#a54848; }
+[hidden] { display:none !important; }
+@media (max-width: 1050px) { .manual-line { grid-template-columns: repeat(3,1fr); } }
+@media (max-width: 700px) {
+  .manual-steps { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .manual-grid,.manual-final-grid { grid-template-columns:1fr; }
+  .manual-line { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .manual-panel { padding:17px; }
+}
+
+/* Manual invoice review: visually aligned with the immutable PrisMa PDF v2.
+   Never render a fake scannable AEAT QR or a provisional fiscal number. */
+.manual-conditional-fields { margin-top: 14px; }
+.manual-issue-sample { margin: 12px 0 18px; border: 1px solid #dbe3f3; border-radius: 8px; }
+.manual-issue-sample summary { color: #36548e; font-weight: 700; padding: 12px 15px; cursor: pointer; }
+.manual-issue-preview { margin: 8px auto 18px !important; }
+.manual-paper { width: 100%; max-width: 790px; margin: 0 auto; min-height: 670px; }
+.manual-pdf-header { margin: -24px -24px 24px; padding: 24px; background: #f8fafd; border-bottom: 2px solid #496baa; display: grid; grid-template-columns: 1fr 1.25fr .68fr; min-height: 168px; gap: 18px; align-items: center; }
+.manual-pdf-brand strong { font-size: 33px; color: #496baa; font-weight: 800; letter-spacing: -.025em; }
+.manual-pdf-brand small { display: block; margin-top: 7px; color: #7989a3; font-size: 10px; }
+.manual-pdf-fiscal { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 7px; color: #526485; font-size: 12px; }
+.manual-pdf-fiscal .manual-pdf-pill { background: #e1eaf7; border-radius: 7px; padding: 8px 14px; color: #496baa; font-size: 15px; letter-spacing: .06em; }
+.manual-pdf-number { color: #2a3b52; font-weight: 800; font-size: 20px; }
+.manual-pdf-qr { justify-self: end; display: flex; flex-direction: column; justify-content: center; align-items: center; width: 113px; height: 113px; border: 1px dashed #97a9c6; background: repeating-linear-gradient(45deg,#f0f4fa,#f0f4fa 5px,#fafcff 5px,#fafcff 11px); color: #526485; text-align: center; padding: 8px; border-radius: 4px; }
+.manual-pdf-qr strong { color: #36548e; font-size: 13px; }
+.manual-pdf-qr small { font-size: 10px; margin-top: 9px; }
+.manual-pdf-cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-bottom: 26px; }
+.manual-pdf-card { border: 1px solid #dfe6f0; border-radius: 8px; padding: 18px 17px; background: #fff; min-height: 126px; font-size: 12px; }
+.manual-pdf-card h4 { color: #496baa; font-size: 12px; letter-spacing: .065em; margin: 0 0 12px; }
+.manual-pdf-card p { margin: 4px 0; line-height: 1.45; }
+.manual-pdf-card small { color: #7c899b; }
+.manual-pdf-section { margin: 9px 0 12px; }
+.manual-pdf-section strong { color: #36548e; font-size: 13px; }
+.manual-pdf-section p { font-size: 12px; color: #667795; margin: 8px 0; }
+.manual-pdf-totals { max-width: 320px; background: #f0f4fb; border: 1px solid #dce5f3; border-radius: 8px; padding: 18px; margin: 22px 0 22px auto; font-size: 13px; }
+.manual-pdf-totals dt:last-of-type, .manual-pdf-totals dd:last-of-type { border-top: 1px solid #cad6e8; padding-top: 12px; color: #36548e; font-size: 17px; font-weight: 800; }
+.manual-pdf-legal { clear: both; margin-top: 22px !important; color: #60759a; font-size: 11px; line-height: 1.4; }
+.manual-pdf-footer { border-top: 1px solid #e5ebf3; margin-top: 85px !important; padding-top: 12px; color: #9ba5b6; font-size: 10px; text-align: center; }
+#manual-preview-warnings-outside { max-width: 790px; margin: 18px auto; }
+#manual-preview-warnings-outside ul { margin: 0; padding-left: 19px; }
+.manual-email-preview { margin: 14px 0; padding: 16px 18px; border-radius: 8px; border: 1px solid #dce5f3; background: #f8faff; }
+.manual-email-preview strong { color: #36548e; }
+.manual-email-preview p { font-size: 13px; margin: 8px 0; font-weight: normal; }
+@media(max-width:700px) {
+  .manual-pdf-header { grid-template-columns: 1fr 1fr; }
+  .manual-pdf-fiscal { align-items: flex-start; text-align: left; }
+  .manual-pdf-qr { grid-column: 1/-1; justify-self: start; width: 100px; height: 100px; }
+  .manual-pdf-cards { grid-template-columns: 1fr; }
+  .manual-paper { min-height: 500px; }
+}
+
+
+/* Shared PrisMa Intranet palette, separate from the corporate PDF. */
+.manual-invoice { color:#314761; font-family:"Open Sans",Arial,sans-serif; }
+.manual-invoice-heading h2,.manual-panel>h3,.manual-subsection>h4,
+.manual-subsection .manual-between>h4 { color:#20597e; }
+.manual-steps { border-color:#d6e0e9; border-radius:9px; background:#edf2f6; }
+.manual-steps span { color:#577085; border-color:#d6e0e9; }
+.manual-steps span[aria-current=step] { background:#186293; }
+.manual-panel { border-color:#d6e0e9; border-radius:9px; box-shadow:0 2px 4px #26405a08; }
+.manual-invoice label { color:#314761; }
+.manual-invoice input:not([type=checkbox]),.manual-invoice select { border-color:#ccd9e3; color:#314761; }
+.manual-button { background:#186293; border-color:#186293; }
+.manual-button:hover:not(:disabled) { background:#154f78; }
+.manual-outline { background:#fff; color:#186293; border-color:#c4d5e1; }
+.manual-outline:hover:not(:disabled) { background:#edf4fa; color:#154f78; }
+.manual-entity-item { border-color:#d6e0e9; background:#f7fafc; color:#20597e; }
+.manual-entity-item:hover { background:#edf4fa; }
+.manual-subsection { border-color:#d6e0e9; }
+.manual-final-grid div { border-color:#d6e0e9; background:#f7fafc; }
+.manual-receipt-result:not(:empty) { padding:12px; margin:10px 0; border:1px solid #d6e0e9; border-radius:8px; background:#f7fafc; }
+.manual-receipt-result a { display:block; color:#186293; margin:7px 0; }
+.manual-pdf-detail { white-space:pre-wrap; font-size:12px; margin-top:5px; }
+.manual-pdf-amount,.manual-preview-table th:last-child { text-align:right!important; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+.manual-line { grid-template-columns: minmax(0,2fr) minmax(0,.65fr) minmax(0,1fr) minmax(0,1.3fr) auto; align-items:start; border:1px solid #d6e0e9; border-radius:8px; padding:12px; margin-bottom:10px; }
+.manual-line-title { grid-column:1/-1; color:#20597e; font-size:13px; }
+.manual-line-detail { grid-column:1/-1; grid-row:3; align-items:flex-start; }
+.manual-line-detail textarea { width:100%; min-height:80px; resize:vertical; border:1px solid #ccd9e3; border-radius:6px; padding:9px; font:inherit; }
+.manual-line-detail .manual-button { min-height:32px; padding:5px 10px; font-weight:600; }
+.manual-line[data-kind=DISCOUNT] { background:#f7fafc; }
+@media(max-width:850px){.manual-line{grid-template-columns:repeat(2,minmax(0,1fr))}.manual-line-detail{grid-row:auto}}
+
+/* Search/selection, aligned with Consulta informació and Devolucions V5. */
+.manual-enrollment-search { grid-template-columns:minmax(150px,1fr) minmax(200px,2fr) auto; align-items:end; }
+.manual-enrollment-card { border:1px solid #d6e0e9;border-radius:8px;padding:12px 14px;margin:10px 0;background:#fff; }
+.manual-enrollment-card.selected { border-color:#186293; box-shadow:0 0 0 1px #186293; }
+.manual-enrollment-head { display:flex;align-items:flex-start;justify-content:space-between;gap:12px; }
+.manual-enrollment-head p { margin:4px 0;color:#577085;font-size:13px;overflow-wrap:anywhere; }
+.manual-enrollment-head strong { color:#20597e; }
+.manual-enrollment-actions { display:flex;align-items:center;gap:8px;flex-shrink:0; }
+.manual-enrollment-info { border:0;background:transparent;color:#186293;font-size:20px;line-height:1;padding:8px;cursor:pointer; }
+.manual-enrollment-info:focus-visible { outline:2px solid #186293;outline-offset:2px; }
+.manual-enrollment-totals { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px; }
+.manual-enrollment-totals div { background:#edf2f6;border:1px solid #d6e0e9;border-radius:6px;padding:8px 10px; }
+.manual-enrollment-totals div.pending { background:#fde6e7;border-color:#e5b7c2;color:#353232; }
+.manual-enrollment-totals strong { display:block;font-variant-numeric:tabular-nums;margin-top:3px; }
+.manual-enrollment-member { border-top:1px solid #d6e0e9;padding:12px 0; }
+.manual-enrollment-member h5 { margin:0 0 5px;color:#20597e;font-size:15px; }
+.manual-enrollment-member p { margin:4px 0; }
+.manual-enrollment-member a { display:inline-block;color:#186293;margin-top:8px; }
+@media(max-width:700px){.manual-enrollment-search{grid-template-columns:1fr}.manual-enrollment-head{flex-wrap:wrap}.manual-enrollment-totals{gap:4px}}
+
+.manual-enrollment-original-prices{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;margin:.5rem 0;font-size:.92rem}
+.manual-enrollment-original-lines{border:1px solid #d5d9de;border-radius:.35rem;overflow:hidden}
+.manual-original-line{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:.65rem .8rem;border-bottom:1px solid #e0e3e7}
+.manual-original-line:last-child{border-bottom:0}.manual-original-line strong{white-space:nowrap}.manual-original-total{margin-top:.25rem;background:#f4f5f6}
