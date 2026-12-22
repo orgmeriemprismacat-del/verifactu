@@ -7,7 +7,7 @@ const source=fs.readFileSync(path.join(__dirname,'../public/js/alumnes-canvi-cur
 const anchor='root.PrismaCourseChange={mount};';
 assert.equal(source.split(anchor).length,2);
 const scope={window:{}};
-vm.runInNewContext(source.replace(anchor,'root.PrismaCourseChange={mount,partition,feePlan,adjustmentFlags,fiscalPlan,courseFirst};'),scope);
+vm.runInNewContext(source.replace(anchor,'root.PrismaCourseChange={mount,partition,feePlan,adjustmentFlags,fiscalPlan,courseFirst,unpaidFiscalWork};'),scope);
 const partition=scope.window.PrismaCourseChange.partition;
 let n=0;
 for (const paid of [0,3000,6000,8000]) {
@@ -95,3 +95,16 @@ for(const [price,fee,paid] of [[-1,0,0],[0,-1,0],[0,0,-1],[1.5,0,0],[9999999999,
 assert.equal(courseFirst(10000,2500,0).fee_pending,2500);
 assert.equal(courseFirst(10000,2500,11200).fee_pending,1300);
 console.log('PASS '+(componentChecks+2)+' course-first fee projections (no DOM/DB)');
+
+const {unpaidFiscalWork}=scope.window.PrismaCourseChange;
+const fiscalWork={origin_id:7,destination_id:12,rectification_required:false,course_cents:8000,fee_cents:1500,total_cents:9500};
+const staged={status:'PAID_DESTINATION_STAGED',target_id:12,manual_fiscal_review:true,unpaid_fiscal_work:fiscalWork};
+assert.equal(unpaidFiscalWork(staged,7),fiscalWork);
+assert.equal(unpaidFiscalWork({...staged,unpaid_fiscal_work:{...fiscalWork,rectification_required:true}},7).rectification_required,true);
+assert.equal(unpaidFiscalWork({...staged,status:'COMPLETE'},7),null);
+assert.equal(unpaidFiscalWork({...staged,manual_fiscal_review:false},7),null);
+assert.equal(unpaidFiscalWork(staged,8),null);
+assert.equal(unpaidFiscalWork({...staged,target_id:13},7),null);
+for(const [k,v] of [['rectification_required','false'],['course_cents',8001],['fee_cents',0],['total_cents',9499],['origin_id',12],['destination_id',7]])
+    assert.equal(unpaidFiscalWork({...staged,unpaid_fiscal_work:{...fiscalWork,[k]:v}},7),null);
+console.log('PASS 12 staged fiscal-work scope checks (no DOM/DB)');

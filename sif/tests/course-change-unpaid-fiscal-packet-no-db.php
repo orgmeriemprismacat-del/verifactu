@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Prisma\Sif\Service\TransitionalCourseChangeUnpaidFiscalPacket as Packet;
+use Prisma\Sif\Service\TransitionalCourseChangeFiscalResolution as Fiscal;
 use Prisma\Sif\Service\TransitionalCourseChangeEventBinding as Binding;
 use Prisma\Sif\Service\TransitionalCourseChangeUnpaidFiscalEvent as Event;
 use Prisma\Sif\Service\TransitionalCourseChangeUnpaidFiscalOwner as Owner;
@@ -73,6 +74,41 @@ $a=['schema'=>'UC071_UNPAID_FISCAL_FINAL_V1','origin_kind'=>'COURSE_CHANGE','app
     'unpaid_fiscal_resolution'=>['schema'=>'UC071_UNPAID_FISCAL_RESOLUTION_V1','source_invoice'=>null,
         'destination_invoice'=>$to,'destination_fee_line_id'=>22]];
 $ok(fn()=>Packet::assertFinal($p,$a));
+$unsigned=Packet::unsignedCandidate($p,$a['unpaid_fiscal_resolution']);
+$ok(function()use($unsigned,$a):void{
+    if (array_key_exists('approved',$unsigned)||Binding::digest($unsigned+['approved'=>true])!==Binding::digest($a))
+        throw new RuntimeException('Candidate must be unsigned and exact');
+});
+$discovered=$p+['unpaid_fiscal_candidate'=>$unsigned];
+$ok(fn()=>Packet::assertFinal($discovered,$a));
+$reject(fn()=>Packet::assertFinal($discovered,array_replace($a,['unpaid_fiscal_resolution'=>array_replace(
+    $a['unpaid_fiscal_resolution'],['destination_invoice'=>$from])])));
+$reject(fn()=>Packet::assertFinal($discovered,$a+['external_claim'=>'unsupported']));
+$reject(fn()=>Packet::assertFinal(array_replace($discovered,['unpaid_fiscal_candidate'=>null]),$a));
+$reject(fn()=>Packet::unsignedCandidate(array_replace($p,['status'=>'AWAITING_FISCAL_DOCUMENTS']),$a['unpaid_fiscal_resolution']));
+$sourceLines=[['ID'=>'21','CONCEPTE'=>'Curs','TOTAL'=>'80.00','DESC_IMPORT'=>'0.00','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'20'],
+    ['ID'=>'22','CONCEPTE'=>'Despeses de gestió acumulades','TOTAL'=>'15.00','DESC_IMPORT'=>'0.00','SOURCE_TYPE'=>null,'SOURCE_ID'=>null]];
+$ok(function()use($sourceLines):void {
+    if (Fiscal::identifyFeeLine($sourceLines,20,8000,1500,true)!==22) throw new RuntimeException('Wrong discovered fee line');
+    if (Fiscal::identifyFeeLine(array_reverse($sourceLines),20,8000,1500,true)!==22) throw new RuntimeException('Unstable fee identity');
+});
+$reject(fn()=>Fiscal::identifyFeeLine($sourceLines,10,8000,1500,true));
+$reject(fn()=>Fiscal::identifyFeeLine($sourceLines,20,8000,1499,true));
+$reject(fn()=>Fiscal::identifyFeeLine(array_merge($sourceLines,[array_replace($sourceLines[1],['ID'=>'23'])]),20,8000,1500,true));
+$reject(fn()=>Fiscal::identifyFeeLine([$sourceLines[0],array_replace($sourceLines[1],['SOURCE_ID'=>'20','SOURCE_TYPE'=>'INSCRIPCIO'])],20,8000,1500,true));
+$reject(fn()=>Fiscal::identifyFeeLine([$sourceLines[0],array_replace($sourceLines[1],['CONCEPTE'=>'Curs'])],20,8000,1500,true));
+$reject(fn()=>Fiscal::identifyFeeLine([$sourceLines[0],array_replace($sourceLines[1],['DESC_IMPORT'=>'1.00'])],20,8000,1500,true));
+$original=['UUID_EVENT'=>$from,'evidence_status'=>'SUCCEEDED'];$reused=['UUID_EVENT'=>$to,'evidence_status'=>'REUSED'];
+$ok(function()use($original,$reused):void{
+    if (Fiscal::originalEvidence([$reused,$original],'SUCCEEDED','REUSED','UUID_EVENT')!==$original
+        ||Fiscal::originalEvidence([$reused],'SUCCEEDED','REUSED','UUID_EVENT')!==$reused)
+        throw new RuntimeException('Canonical rectification reference differs');
+});
+foreach ([[],[$original,$original],[$original,array_replace($reused,['evidence_status'=>'SUCCEEDED'])],
+    [$reused,array_replace($original,['evidence_status'=>'REUSED'])],
+    [array_replace($original,['UUID_EVENT'=>'bad'])]] as $rows)
+    $reject(fn()=>Fiscal::originalEvidence($rows,'SUCCEEDED','REUSED','UUID_EVENT'));
+
 foreach (['actor'=>'other','destination'=>10,'source_idpag'=>202,'destination_idpag'=>101,
     'stage_sha256'=>str_repeat('c',64),'request_input_hash'=>str_repeat('c',64),'prepared_scope_sha256'=>str_repeat('c',64),
     'fiscal_resolved'=>false,'fiscal_action'=>'RECTIFY','requires_invoice_scope'=>false,'notice_data_sha256'=>str_repeat('f',64),'academic'=>[],

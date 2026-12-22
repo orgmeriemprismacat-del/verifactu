@@ -124,6 +124,27 @@ final class TransitionalCourseChangeUnpaidFiscalPacket
         return $s;
     }
 
+    /** Exact unsigned proposal built from the locked canonical fiscal
+     * discovery. Only the independent signers can add approved=true and
+     * attest it. No invented receipts, fiscal classification or consent. */
+    public static function unsignedCandidate(array $p,array $proof):array
+    {
+        $m=$p['intent']['amounts'];$o=$p['origin'];$d=$p['destination'];
+        $unsigned=['schema'=>'UC071_UNPAID_FISCAL_FINAL_V1','origin_kind'=>'COURSE_CHANGE',
+            'actor'=>$p['actor'],'operation_key'=>$p['operation_key'],'request_input_hash'=>$p['input_hash'],
+            'origin'=>$o['enrollment_id'],'destination'=>$d['enrollment_id'],'source_idpag'=>$o['idpag'],
+            'destination_idpag'=>$d['idpag'],'stage_sha256'=>$p['stage_sha256'],
+            'prepared_scope_sha256'=>TransitionalCourseChangeEventBinding::digest($p['unpaid_preparation_scope']),
+            'fiscal_resolved'=>true,'requires_invoice_scope'=>true,'fiscal_action'=>'NONE',
+            'notice_data_sha256'=>$p['notice_data_sha256'],'academic'=>$p['unpaid_academic'],
+            'amounts'=>array_intersect_key($m,array_flip(['price','fee','paid','due','fee_prior','fee_increment'])),
+            'unpaid_fiscal_resolution'=>TransitionalCourseChangeFiscalResolution::unpaidEnvelope($p['unpaid_preparation_scope'],$proof)];
+        // Validate the shape, not authority. The unsigned candidate contains
+        // no approval marker; the verifier below is also used after signing.
+        self::assertFinal($p,$unsigned+['approved'=>true]);
+        return $unsigned;
+    }
+
     public static function assertFinal(array $p,array $a):void
     {
         $s=$p['unpaid_preparation_scope']??null;$o=$p['origin']??null;$d=$p['destination']??null;
@@ -168,5 +189,11 @@ final class TransitionalCourseChangeUnpaidFiscalPacket
         self::check(is_array($a['amounts']??null)&&count($a['amounts'])===count($expected));
         foreach ($expected as $field=>$value) self::check(($a['amounts'][$field]??null)===$value);
         TransitionalCourseChangeFiscalResolution::unpaidEnvelope($s,$a['unpaid_fiscal_resolution']);
+        if (array_key_exists('unpaid_fiscal_candidate',$p)) {
+            $candidate=$p['unpaid_fiscal_candidate'];
+            self::check(is_array($candidate)&&!array_key_exists('approved',$candidate)
+                &&TransitionalCourseChangeEventBinding::digest($a)===
+                    TransitionalCourseChangeEventBinding::digest($candidate+['approved'=>true]));
+        }
     }
 }

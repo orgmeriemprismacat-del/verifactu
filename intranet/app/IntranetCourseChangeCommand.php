@@ -127,7 +127,7 @@ final class IntranetCourseChangeCommand
         self::check((int)$request['source_id']===(int)$source['ID']&&(int)$request['source_idpag']===(int)$source['IDPAG']);
         $job=self::one($db,'SELECT phase,target_id,actor,old_idpag,new_idpag,paid_preparation,paid_stage,paid_academic,paid_moodle,paid_notice_ack,request_hash,unpaid_notice_ack FROM intra_course_change_2007 WHERE source_id=?',
             [(int)$source['ID']]);
-        $phase='AWAITING_EVIDENCE';$target=null;$terminalReview=false;$manualFiscal=false;
+        $phase='AWAITING_EVIDENCE';$target=null;$terminalReview=false;$manualFiscal=false;$fiscalWork=null;
         if ($job===null&&(!in_array($source['state'],['0','1'],true)||IntranetCourseChangeProgress::cancellation($db,(int)$source['ID'])!==null))
             $phase='REVIEW';
         if ($job!==null) {
@@ -183,6 +183,12 @@ final class IntranetCourseChangeCommand
                     &&$target!==(int)$source['ID']);
                 if ($job['paid_preparation']!==null) self::check($job['paid_stage']!==null);
             }
+            if ($manualFiscal&&in_array($prep['scope']['fiscal_plan']??null,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)) {
+                self::check(is_array($prep['scope'])&&hash_equals($job['request_hash'],
+                    IntranetPaidCourseChangePreparation::digest($prep['scope']))&&$target!==null);
+                $fiscalWork=self::unpaidFiscalWork($prep['scope'],
+                    json_decode($request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR),$target);
+            }
             if (in_array($job['phase'],['MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true))
                 self::check($source['state']==='C');
         }
@@ -210,7 +216,31 @@ final class IntranetCourseChangeCommand
             }
         }
         return ['enabled'=>true,'status'=>$phase,'can_resume'=>$request['actor']===$actor&&$phase!=='COMPLETE'&&!$terminalReview,
-            'target_id'=>$target,'result'=>$result,'manual_fiscal_review'=>$manualFiscal];
+            'target_id'=>$target,'result'=>$result,'manual_fiscal_review'=>$manualFiscal,'unpaid_fiscal_work'=>$fiscalWork];
+    }
+
+    /** Specific instructions for the original controlled fiscal route.
+     * This is a staged obligation, not an issued document or a payment.
+     * Never expose invoice UUID, signer's data, payer identity or tokens. */
+    public static function unpaidFiscalWork(array $s,array $m,int $target):array
+    {
+        $mode=$s['fiscal_plan']??null;$invoice=$s['source_invoice']??null;
+        $origin=$s['origin']??null;$price=$m['price']??null;$fee=$m['fee']??null;
+        self::check(($s['schema']??null)==='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1'
+            &&is_int($origin)&&$origin>0&&$target>0&&$origin!==$target&&($s['paid_cents']??null)===0
+            &&($s['requires_invoice_scope']??null)===true
+            &&($m['paid']??null)===0&&is_int($price)&&$price>0&&is_int($fee)&&$fee>0
+            &&is_int($m['fee_prior']??null)&&$m['fee_prior']>=0
+            &&is_int($m['fee_increment']??null)&&$m['fee_increment']>=0
+            &&$m['fee_prior']+$m['fee_increment']===$fee
+            &&($s['fee_prior_cents']??null)===$m['fee_prior']&&($s['fee_increment_cents']??null)===$m['fee_increment']
+            &&$price+$fee<=9999999999&&($s['destination_price_cents']??null)===$price+$fee
+            &&($m['due']??null)===$price+$fee&&array_key_exists('source_invoice',$s)
+            &&(($mode==='MANUAL_UNPAID_NEW'&&$invoice===null)
+                ||($mode==='MANUAL_UNPAID_REPLACEMENT'&&is_string($invoice)
+                    &&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$invoice)===1)));
+        return ['origin_id'=>$origin,'destination_id'=>$target,'rectification_required'=>$mode==='MANUAL_UNPAID_REPLACEMENT',
+            'course_cents'=>$price,'fee_cents'=>$fee,'total_cents'=>$price+$fee];
     }
 
     /** Current WEB amounts are informational, after terminal proof only.

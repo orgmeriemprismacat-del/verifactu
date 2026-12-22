@@ -86,6 +86,8 @@ function uc071Prepare(array $config,Closure $produce,int $id,string $key,string 
 function uc071GenerateUnpaidFiscal(array $config,Closure $produce,int $id,string $key,string $actor):string
 {
     $packet=uc071Capture($config,$id,$key,$actor,false,true);
+    if ($packet['status']!=='INDEPENDENT_APPROVAL_REQUIRED'||!is_array($packet['unpaid_fiscal_candidate']??null)
+        ||!is_array($packet['verified_fiscal']??null)) throw new DomainException('Unpaid fiscal documents not ready');
     $record=$produce($packet);
     $one=getenv('SIF_DEV_COURSE_CHANGE_COMMERCIAL_PUBLIC_KEY');
     $two=getenv('SIF_DEV_COURSE_CHANGE_OWNERSHIP_PUBLIC_KEY');
@@ -96,7 +98,6 @@ function uc071GenerateUnpaidFiscal(array $config,Closure $produce,int $id,string
     UnpaidFiscal::assertFinal($packet,$a);
     $fresh=uc071Capture($config,$id,$key,$actor,false,true,$a);
     if (!is_array($fresh['verified_fiscal']??null)) throw new DomainException('Unpaid fiscal documents not verified');
-    unset($fresh['verified_fiscal']);
     if (Binding::digest($fresh)!==Binding::digest($packet))
         throw new DomainException('Unpaid fiscal scope changed during independent signing');
     Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());

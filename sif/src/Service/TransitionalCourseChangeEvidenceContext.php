@@ -347,8 +347,9 @@ final class TransitionalCourseChangeEvidenceContext
                     self::check(count($lines)<=21);
                     $prep['unpaid_document_lines'][$uuid]=$lines;
                 }
-                // Independent provider obtains the actual UC074/UC005 audit
-                // refs. No inference of those from document totals.
+                // Discovery is exact and read-only; the producer no longer
+                // has to obtain undisclosed document/audit IDs elsewhere.
+                $discovered=TransitionalCourseChangeFiscalResolution::discoverUnpaidLocked($sif,$s,$destination);
             }
             $checkpoint();
             $packet=['schema'=>'UC071_EVIDENCE_CONTEXT_V1',
@@ -359,10 +360,17 @@ final class TransitionalCourseChangeEvidenceContext
                     ?TransitionalCourseChangeEventBinding::digest(json_decode($job['paid_stage'],true,16,JSON_THROW_ON_ERROR)):null,
                 'receipt_candidates'=>$candidates,'unresolved_lots'=>$missing,'receipt_attributions'=>$funds['receipt_attributions_by_lot'],
                 'source_documents'=>$documents,'destination_documents'=>$destinationDocuments,'reservations'=>$reservations]+$prep;
-            if ($unpaidApproval!==null) {
-                TransitionalCourseChangeUnpaidFiscalPacket::assertFinal($packet,$unpaidApproval);
-                $packet['verified_fiscal']=TransitionalCourseChangeFiscalResolution::assertUnpaidLocked(
-                    $sif,$packet['unpaid_preparation_scope'],$destination,$unpaidApproval['unpaid_fiscal_resolution']);
+            if ($unpaidFiscal) {
+                if ($discovered===null) {
+                    self::check($unpaidApproval===null);
+                    $packet['status']='AWAITING_FISCAL_DOCUMENTS';
+                    $packet['unpaid_fiscal_candidate']=null;
+                } else {
+                    $packet['unpaid_fiscal_candidate']=TransitionalCourseChangeUnpaidFiscalPacket::unsignedCandidate(
+                        $packet,$discovered['proof']);
+                    $packet['verified_fiscal']=$discovered['fiscal'];
+                    if ($unpaidApproval!==null) TransitionalCourseChangeUnpaidFiscalPacket::assertFinal($packet,$unpaidApproval);
+                }
                 $checkpoint();
             }
             return $packet;

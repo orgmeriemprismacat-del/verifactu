@@ -152,6 +152,16 @@
         return {text:'Simulació pendent de revisió fiscal: possible rectificació de '+money(amount)+' de la factura '+f.number+
             (target?' i nova factura de '+money(target):'')+'.',amount,target};
     }
+    function unpaidFiscalWork(confirmation,origin) {
+        const work=confirmation?.status==='PAID_DESTINATION_STAGED'&&confirmation.manual_fiscal_review===true
+            ? confirmation.unpaid_fiscal_work : null;
+        return work&&work.origin_id===origin&&Number.isSafeInteger(work.destination_id)&&work.destination_id>0
+            &&work.destination_id!==origin&&work.destination_id===confirmation.target_id
+            &&typeof work.rectification_required==='boolean'
+            &&Number.isSafeInteger(work.course_cents)&&work.course_cents>0
+            &&Number.isSafeInteger(work.fee_cents)&&work.fee_cents>0
+            &&work.total_cents===work.course_cents+work.fee_cents&&work.total_cents<=9999999999 ? work : null;
+    }
     function fiscalPlan(ev,p,a,preflight) {
         // No document means no rectification, even when the new surcharge
         // offsets a reduction in course price. With an actual document, an
@@ -323,9 +333,18 @@
                 const state=confirmation.status;
                 const manual=state==='PAID_DESTINATION_STAGED'&&confirmation.manual_fiscal_review===true;
                 const line=E('p','alert alert-info',manual
-                    ? 'Destí preparat i protegit. Cal verificar la nova factura i, si hi ha factura anterior que cal substituir, la rectificativa, abans de finalitzar el canvi.'
+                    ? 'Destí preparat i protegit. Cal completar el circuit fiscal controlat abans de finalitzar el canvi.'
                     : requestStates[state]||states[state]||states.REVIEW);
                 from.append(line);
+                const work=unpaidFiscalWork(confirmation,s.id);
+                if(work) {
+                    const fiscal=block(from,'cc-paper','Facturació pendent');
+                    if(work.rectification_required) row(fiscal,'Origen · matrícula '+work.origin_id,'Rectificar la factura anterior pel circuit fiscal existent.');
+                    row(fiscal,'Destí · matrícula '+work.destination_id,'Nova factura abans del cobrament. El curs i les despeses han de constar en línies separades.');
+                    grid(fiscal,[['Curs',money(work.course_cents)],['Despeses de gestió acumulades',money(work.fee_cents)],
+                        ['Total pendent',money(work.total_cents)]]);
+                    fiscal.append(E('small','','Quan els documents estiguin emesos, reprèn el canvi. El SIF els verifica; no tornis a emetre una factura que ja existeix.'));
+                }
                 if(command&&confirmation.can_resume===true&&state!=='COMPLETE') {
                     const status=E('p','cc-status');status.setAttribute('role','status');
                     const resume=button(from,'Reprèn el canvi',()=>submitCommand('resume',{},resume,status),true);

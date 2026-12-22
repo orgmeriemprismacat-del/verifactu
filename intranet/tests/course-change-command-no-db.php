@@ -87,4 +87,18 @@ $check(Command::completionFees($result,$reviewed,$scope)===['course_price_cents'
     'fee_prior_cents'=>1000,'fee_increment_cents'=>1000]);
 $check(Command::completionFees(array_replace($result,['destination_price_cents'=>11000]),$reviewed,$scope)===[]);
 $bad=$scope;$bad['fee_increment_cents']=999;$reject(fn()=>Command::completionFees($result,$reviewed,$bad));
+$unpaidScope=['schema'=>'UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1','origin'=>11,'paid_cents'=>0,
+    'requires_invoice_scope'=>true,'fee_prior_cents'=>500,'fee_increment_cents'=>1000,'destination_price_cents'=>9500,
+    'source_invoice'=>null,'fiscal_plan'=>'MANUAL_UNPAID_NEW'];
+$unpaidAmounts=['price'=>8000,'fee'=>1500,'fee_prior'=>500,'fee_increment'=>1000,'paid'=>0,'due'=>9500];
+$work=Command::unpaidFiscalWork($unpaidScope,$unpaidAmounts,12);
+$check($work===['origin_id'=>11,'destination_id'=>12,'rectification_required'=>false,'course_cents'=>8000,'fee_cents'=>1500,'total_cents'=>9500]);
+$replacement=array_replace($unpaidScope,['source_invoice'=>'11111111-1111-4111-8111-111111111111','fiscal_plan'=>'MANUAL_UNPAID_REPLACEMENT']);
+$check(Command::unpaidFiscalWork($replacement,$unpaidAmounts,12)===array_replace($work,['rectification_required'=>true]));
+foreach (['paid_cents'=>1,'source_invoice'=>'11111111-1111-4111-8111-111111111111','fee_increment_cents'=>999,
+    'fiscal_plan'=>'MANUAL_REPLACEMENT','requires_invoice_scope'=>false] as $k=>$v)
+    $reject(fn()=>Command::unpaidFiscalWork(array_replace($unpaidScope,[$k=>$v]),$unpaidAmounts,12));
+foreach (['due'=>9499,'fee'=>0,'paid'=>1,'price'=>8001] as $k=>$v)
+    $reject(fn()=>Command::unpaidFiscalWork($unpaidScope,array_replace($unpaidAmounts,[$k=>$v]),12));
+$reject(fn()=>Command::unpaidFiscalWork($unpaidScope,$unpaidAmounts,11));
 echo "PASS $n command and preparation evidence assertions\n";

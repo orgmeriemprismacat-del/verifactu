@@ -7,6 +7,7 @@ use PDO;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentFiscalConfirmationRepository;
 use Prisma\Sif\Domain\UuidGenerator;
 
 /**
@@ -440,6 +441,107 @@ final class TransitionalCourseChangeFiscalResolution
         return $proof;
     }
 
+    /** A replay can append REUSED evidence. Prefer the unique successful
+     * original; if none exists require an unambiguous recovery. Do not select
+     * the most recent row or guess by amounts. */
+    public static function originalEvidence(array $rows,string $primary,string $reuse,string $id):array
+    {
+        self::check(count($rows)<=20&&array_is_list($rows));
+        $original=[];$replayed=[];$seen=[];
+        foreach ($rows as $row) {
+            $uuid=$row[$id]??null;$status=$row['evidence_status']??null;
+            self::check(self::uuid($uuid)&&!isset($seen[$uuid])&&in_array($status,[$primary,$reuse],true));
+            $seen[$uuid]=true;
+            if ($status===$primary) $original[]=$row;
+            else $replayed[]=$row;
+        }
+        self::check(count($original)===1||($original===[]&&count($replayed)===1));
+        return $original[0]??$replayed[0];
+    }
+
+    /** Discover the fee line by structure and then use the existing exact
+     * two-line verifier. Two matching concepts, a discount or an extra line
+     * can never be silently accepted by an amount-only match. */
+    public static function identifyFeeLine(array $lines,int $enrollment,int $course,int $fee,bool $unlinked):int
+    {
+        $matches=[];
+        foreach ($lines as $l) {
+            if (preg_match('/^despeses\s+(?:de\s+)?gesti[oó](?:\s+(?:de\s+)?canvis?\s+de\s+curs)?(?:\s+(?:acumulades|\(acumulades\)))?$/iuD',
+                trim((string)($l['CONCEPTE']??'')))===1) $matches[]=(int)($l['ID']??0);
+        }
+        self::check(count($matches)===1&&$matches[0]>0);
+        self::assertFeeLines($lines,$enrollment,$course,$fee,$matches[0],$unlinked);
+        return $matches[0];
+    }
+
+    /** Read actual fiscal owner output under the UC071 enrollment/checkout
+     * mutexes. Null means the required ordinary document or rectification is
+     * not yet issued. Ambiguous or malformed evidence is REVIEW, not null.
+     * This never invokes an issuer, builds a tax classification or records
+     * consent. Every discovered identifier is revalidated by assertUnpaidLocked. */
+    public static function discoverUnpaidLocked(PDO $db,array $scope,int $destination):?array
+    {
+        self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
+            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&$db->query('SELECT DATABASE()')->fetchColumn()==='sif_dev'
+            &&($scope['schema']??null)==='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1'
+            &&($scope['paid_cents']??null)===0&&($scope['requires_invoice_scope']??null)===true
+            &&is_int($scope['origin']??null)&&$scope['origin']>0&&$destination>0&&$destination!==$scope['origin']
+            &&is_int($scope['source_price_cents']??null)&&$scope['source_price_cents']>0
+            &&is_int($scope['destination_price_cents']??null)&&$scope['destination_price_cents']>0
+            &&is_int($scope['fee_prior_cents']??null)&&$scope['fee_prior_cents']>=0
+            &&is_int($scope['fee_increment_cents']??null)&&$scope['fee_increment_cents']>=0
+            &&array_key_exists('source_invoice',$scope));
+        $source=$scope['source_invoice'];$origin=$scope['origin'];
+        $prior=$scope['fee_prior_cents'];$fee=$prior+$scope['fee_increment_cents'];
+        $course=$scope['destination_price_cents']-$fee;
+        self::check($fee>0&&$course>0&&$prior<$scope['source_price_cents']
+            &&($source===null?$scope['fiscal_plan']==='MANUAL_UNPAID_NEW':
+                (self::uuid($source)&&$scope['fiscal_plan']==='MANUAL_UNPAID_REPLACEMENT')));
+        $claims=(new InvoiceBeforePaymentCoverageRepository())->findClaims($db,[[
+            'source_type'=>'INSCRIPCIO','source_id'=>$destination,'relation_type'=>'ORIGIN']],true);
+        $docs=self::rows($db,"SELECT DISTINCT f.UUID_FACTURA FROM factura f
+            WHERE EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
+                AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=?)
+              OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
+                AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?)
+            LIMIT 2 FOR UPDATE",[$destination,$destination]);
+        if ($claims===[]&&$docs===[]) return null;
+        self::check(count($claims)===1&&self::uuid($claims[0]['UUID_FACTURA']??null)
+            &&$docs===[['UUID_FACTURA'=>$claims[0]['UUID_FACTURA']]]);
+        $invoice=$claims[0]['UUID_FACTURA'];
+        $read=static fn(string $id):array=>self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
+            FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 3 FOR UPDATE',[$id]);
+        $proof=['schema'=>'UC071_UNPAID_FISCAL_RESOLUTION_V1','source_invoice'=>$source,
+            'destination_invoice'=>$invoice,'destination_fee_line_id'=>self::identifyFeeLine(
+                $read($invoice),$destination,$course,$fee,true)];
+        if ($source!==null) {
+            $rects=self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
+                WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 2 FOR UPDATE',[$source]);
+            if ($rects===[]) return null;
+            self::check(count($rects)===1&&self::uuid($rects[0]['UUID_FACTURA_RECTIFICATIVA']??null));
+            $rect=$rects[0]['UUID_FACTURA_RECTIFICATIVA'];
+            $terminal=self::originalEvidence(self::rows($db,"SELECT UUID_EVENT,RESULT AS evidence_status,CORRELATION_ID,CHANGESET_JSON
+                FROM sif_audit_event WHERE ACTION='RECTIFICATION_CONFIRM' AND RESOURCE_TYPE='FACTURA'
+                AND RESOURCE_ID=? AND SOURCE_ENVIRONMENT='DEV' AND RESULT IN ('SUCCEEDED','REUSED')
+                LIMIT 21 FOR UPDATE",[$rect]),'SUCCEEDED','REUSED','UUID_EVENT');
+            $classification=self::json($terminal['CHANGESET_JSON'])['classification']??null;
+            self::check(is_array($classification)&&self::uuid($classification['decision_event_uuid']??null)
+                &&is_string($terminal['CORRELATION_ID']??null)&&trim($terminal['CORRELATION_ID'])!=='');
+            $operation=self::originalEvidence(self::rows($db,"SELECT UUID_OPERATIONAL_EVENT,STATUS AS evidence_status
+                FROM operational_event WHERE OPERATION_TYPE='RECTIFICATION' AND UUID_FACTURA=?
+                AND CORRELATION_ID=? AND STATUS IN ('COMMITTED','REUSED') LIMIT 21 FOR UPDATE",
+                [$rect,$terminal['CORRELATION_ID']]),'COMMITTED','REUSED','UUID_OPERATIONAL_EVENT');
+            $proof+=['classification_event_uuid'=>$classification['decision_event_uuid'],
+                'rectification_invoice_uuid'=>$rect,'rectification_audit_event_uuid'=>$terminal['UUID_EVENT'],
+                'rectification_operational_event_uuid'=>$operation['UUID_OPERATIONAL_EVENT'],
+                'source_fee_line_id'=>$prior===0?null:self::identifyFeeLine($read($source),
+                    $origin,$scope['source_price_cents']-$prior,$prior,false)];
+        }
+        $fiscal=self::assertUnpaidLocked($db,$scope,$destination,$proof);
+        return ['proof'=>self::unpaidEnvelope($scope,$proof),'fiscal'=>$fiscal];
+    }
+
     /** The fiscal owners UC004/UC005/UC074 have already issued any required
      * documents. Read real locked rows and claims, never issue a second
      * invoice or fabricate a rectification. Returns the actual one-line
@@ -482,6 +584,17 @@ final class TransitionalCourseChangeFiscalResolution
             }
         }
         $anchor=self::assertCollectibleFeeInvoice($db,$invoice,$destination,$course,$fee,$p['destination_fee_line_id']);
+        // Reuse existing UC069 fiscal acceptance from actual issuance.
+        // This is a read of the operator's previous fiscal confirmation,
+        // never a new consent field, a synthesized audit or a UC004 bypass.
+        $profile=self::one($db,"SELECT SNAPSHOT_HASH,BILLING_SNAPSHOT_JSON FROM billing_profile_history
+            WHERE SUBJECT_TYPE='FACTURA' AND SUBJECT_ID=? AND VERSION_NO=1 FOR UPDATE",[$invoice]);
+        self::check(self::sha($profile['SNAPSHOT_HASH']??null));
+        (new InvoiceBeforePaymentFiscalConfirmationRepository())->assertRecorded($db,
+            ['ok'=>true,'uuid_factura'=>$invoice],$profile['SNAPSHOT_HASH']);
+        $snapshot=self::json($profile['BILLING_SNAPSHOT_JSON']);
+        $recipient=self::one($db,'SELECT BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+        self::check(self::nif($snapshot['billing']['nif']??null)===self::nif($recipient['BILLING_NIF_CIF']??null));
         return ['invoice_uuid'=>$invoice,'course_price_cents'=>$course,'fee_prior_cents'=>$prior,
             'fee_increment_cents'=>$scope['fee_increment_cents'],'total_cents'=>$total,
             'course_line_id'=>$anchor,'fee_line_id'=>$p['destination_fee_line_id']];

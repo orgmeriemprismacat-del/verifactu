@@ -360,3 +360,51 @@ part d'aquest executor**: exigeix l'emissió prèvia real pels propietaris
 fiscals, no inventa documents. També pendents el signant i els fences
 independents provisionats, renovació després de caducitat del paquet,
 i QA de recuperació entre BD, Moodle, PAY i SMTP. No es declara GO.
+
+### 22/12 · Descobriment fiscal automàtic i guia de continuació del modal
+
+**IMPLEMENTAT candidat, no emissió fiscal nova.** El productor privat
+UC071 d'un canvi impagat amb despeses detecta la factura real del destí
+a partir del claim UC004 i la relació exclusiva amb la matrícula staged;
+rep la línia separada de despeses, no la dedueix de la diferència de
+preus. Si la preparació exigia substitució, descobreix la relació de
+rectificació de l'original, l'auditoria terminal UC005, la decisió
+UC074 i l'event operacional correlacionat. Prefereix la prova original
+única davant replays; diverses proves ambigües o inexistents són REVIEW.
+La verificació original comprova imports, titularitat fiscal,
+empremtes, la cobertura de F1 abans de cobrament, zero assignacions,
+la confirmació fiscal UC069 **ja registrada** en emissió i el NIF del
+snapshot corresponent. No es demana nou consentiment a l'alumne ni al
+pagador, ni es fabrica acceptació fiscal.
+
+El context retorna `AWAITING_FISCAL_DOCUMENTS` quan falta el document
+real; no crida el signant fins que es poden comprovar les proves.
+Quan existeixen, construeix el candidat final exacte **sense marcador
+approved**, i els signants independents han de validar i signar exactament
+el mateix payload més l'aprovació. Recaptura real completa després de
+signar; no es poden substituir els documents, l'actor o l'abast.
+La publicació no és l'execució. El productor no signa per si sol.
+
+El modal mostra, només en staging impagat amb despeses i scope intacte,
+la tasca fiscal del circuit controlat: rectificativa únicament si la
+factura anterior consta al scope, nova F1 de destí abans del cobrament,
+ID de matrícula, curs, despeses acumulades i total pendent. L'acció
+Reprèn manté la mateixa clau; no obre una nova inscripció ni ordena
+una segona emissió.
+
+**Bloqueig extern verificat:** `sif/public/api/factures/before-payment.php`
+de MAIN 5db10a512eba retorna 503 incondicional abans d'autenticar
+o invocar UC004 (`UC069_SIF_HTTP_RELEASE_PENDING`); la decisió #2007 /
+#2177 del transitori conserva circuit fiscal manual controlat.
+No s'elimina el guard, no es crea un emissor alternatiu i no es marca
+com a emesa la F1. La generació fiscal automatitzada queda pendent
+del release autoritzat dels propietaris UC004/005/074; l'emissió
+controlada ha de crear els dos components reals, la cobertura i les
+traces exigides. Sense aquesta dependència no hi ha confirmació terminal
+del cas.
+
+Regressions JS: 306 assertions PASS, incloses 12 noves de scope de la
+tasca fiscal; sintaxi JS PASS. PHP no-DB de descobriment, candidat exacte
+i projecció ampliades; NV (PHP CLI absent). DOM candidat ampliat però NV:
+Chromium executable absent i Qt WebEngine no exposat al runtime de prova.
+QA real DEV pendent. No flags, migracions, merge o desplegament.

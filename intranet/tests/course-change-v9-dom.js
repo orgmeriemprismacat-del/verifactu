@@ -124,6 +124,19 @@
         ()=>true,request,()=>{},cmd);
     assert(manualPanel.textContent.includes('circuit fiscal controlat')&&manualPanel.querySelector('.cc-to').hidden,
         'manual fiscal resolution still pending before transfer');
+    for (const rectification_required of [false,true]) {
+        const panel=document.createElement('main');
+        const work={origin_id:7,destination_id:12,rectification_required,course_cents:8000,fee_cents:1500,total_cents:9500};
+        window.PrismaCourseChange.mount(panel,{source:{...source,change_progress:null},catalog,
+            confirmation:{enabled:true,status:'PAID_DESTINATION_STAGED',can_resume:true,target_id:12,manual_fiscal_review:true,unpaid_fiscal_work:work}},
+            ()=>true,request,()=>{},cmd);
+        assert(panel.textContent.includes('Facturació pendent')&&panel.textContent.includes('Destí · matrícula 12')
+            &&panel.textContent.includes('Despeses de gestió acumulades')&&panel.textContent.includes('Total pendent'),
+            'staged fiscal work shows the actual required document and separate fees');
+        assert(panel.textContent.includes('Rectificar la factura anterior')===rectification_required,
+            'no fictional rectification when original invoice absent');
+        assert(panel.querySelector('.cc-to').hidden,'staged fiscal work does not reopen editor');
+    }
     const donePanel=document.createElement('main');body.append(donePanel);
     let reloads=0;
     window.PrismaCourseChange.mount(donePanel,{source,catalog,confirmation:{enabled:true,status:'COMPLETE',
