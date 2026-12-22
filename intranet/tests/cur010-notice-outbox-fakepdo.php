@@ -170,6 +170,14 @@ rejected(fn()=>$o->stage($db2,$m2,$plan2,$yes));ck($db2->out===[]);
 $db2->cases[$req]['RESULT_JSON']=json_encode(['academic'=>['uuid_academic_event'=>$academic,'recipient_hash'=>$rhash],
     'communication'=>['status'=>'SUPPRESSED']]);
 $seal2=$o->stage($db2,$m2,$plan2,$yes);ck(count($db2->out)===7);
+$qaDb=new NoticeDb($m2);$qaDb->events=$db2->events;$qaDb->out=$db2->out;$qaDb->cases=$db2->cases;
+$qa=$o->nextPending($qaDb,$m2,$yes,true)['intent'];
+$claimQa=$o->claimQa($qaDb,$m2,$qa['key'],$qa['recipient_hash'],$qa['envelope_hash'],$yes);
+ck($claimQa['should_send']===true);
+ck($o->completeQa($qaDb,$m2,$qa['key'],$qa['recipient_hash'],$qa['envelope_hash'],$claimQa['uuid_delivery_attempt'],$yes)['status']==='SENT');
+$qaFacts=$o->facts($qaDb,$m2,$yes);
+ck($qaFacts['messages'][$qa['key']]==='QA' && $qaFacts['notification_ack_ref']===null);
+ck($o->claimQa($qaDb,$m2,$qa['key'],$qa['recipient_hash'],$qa['envelope_hash'],$yes)['should_send']===false);
 $next=$o->nextPending($db2,$m2,$yes);
 ck($next['intent']['kind']==='STUDENT' && $next['seal']===$seal2 && $next['facts']['messages'][$next['intent']['key']]==='PENDING');
 foreach ($db2->out as &$row) {

@@ -83,7 +83,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
         if (!in_array($kind,['OWNER_PREPARE_CANONICAL_HANDOFF','OWNER_RECOVER_HANDOFF','OWNER_RECONCILE_CHILD'],true))
             return false;
         $plan=CourseCancellationBatchPlan::next($manifest,$facts);
-        if ($plan['action']!=='CHILDREN_PENDING' || ($plan['pending'][0]??null)!==$action)
+        if ($plan['action']!=='CHILDREN_PENDING' || !in_array($action,$plan['pending'],true))
             throw new DomainException('CUR010 child action differs from verified plan',409);
         $id=$action['enrollment_id']??null;
         $row=is_int($id)?($facts['children'][$id]??null):null;
@@ -157,17 +157,22 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             if ($plan['action']==='ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE')
                 return ['status'=>$plan['action'],'academic'=>'COMMITTED','communications'=>'ACKNOWLEDGED',
                     'economic'=>'SEPARATE_DECISIONS','request_id'=>$manifest['operation_id'],'http_status'=>200];
-            $candidate=$plan['action']==='CHILDREN_PENDING'?($plan['pending'][0]??[]):$plan;
-            $action=$candidate['action']??'REVIEW';
-            if (!str_starts_with($action,'OWNER_'))
-                return ['status'=>$action,'http_status'=>409,'execution_allowed'=>false];
-            // Never execute the same action for the same child twice in one
-            // invocation, even if an owner returns inconsistent evidence.
-            $key=$action.':'.($candidate['enrollment_id']??'-');
-            if ($this->canonicalChildStep!==null && $action==='OWNER_RECONCILE_CHILD')
-                $key.=(($facts['children'][$candidate['enrollment_id']]['academic']??null)==='COMMITTED'?':FAC044':':UC006');
-            if (isset($seen[$key]))
-                return ['status'=>'OWNER_ACK_PENDING','http_status'=>409,'pending'=>$candidate];
+            $candidates=$plan['action']==='CHILDREN_PENDING'?$plan['pending']:[$plan];
+            $candidate=null;$key=null;
+            foreach ($candidates as $possible) {
+                $action=$possible['action']??'REVIEW';
+                if (!str_starts_with($action,'OWNER_'))
+                    return self::progress($manifest,$facts,$action);
+                // Independent children can progress even if a different
+                // child has no new evidence. Never repeat an action locally.
+                $k=$action.':'.($possible['enrollment_id']??'-');
+                if ($this->canonicalChildStep!==null && $action==='OWNER_RECONCILE_CHILD')
+                    $k.=(($facts['children'][$possible['enrollment_id']]['academic']??null)==='COMMITTED'?':FAC044':':UC006');
+                if ($action==='OWNER_RECOVER_NOTICES') $k.=':'.hash('sha256',json_encode($facts['messages']??[],JSON_THROW_ON_ERROR));
+                if (!isset($seen[$k])) {$candidate=$possible;$key=$k;break;}
+            }
+            if ($candidate===null)
+                return self::progress($manifest,$facts,'OWNER_ACK_PENDING',$candidates);
             $seen[$key]=true;
             try {
                 if ($this->canonicalChildStep===null || ($this->canonicalChildStep)($manifest,$candidate,$facts)!==true)
@@ -175,9 +180,26 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             } catch (Throwable $e) {
                 // Transport/commit failure is not proof of no effect. Stop,
                 // re-enter through the root lookup, do not continue to mail.
-                return ['status'=>'OWNER_RESULT_UNKNOWN','http_status'=>409,'pending'=>$candidate];
+                return self::progress($manifest,$facts,'OWNER_RESULT_UNKNOWN',[$candidate]);
             }
         }
-        return ['status'=>'OWNER_CONTINUATION_REQUIRED','http_status'=>409];
+        return self::progress($manifest,$this->owner->facts($manifest),'OWNER_CONTINUATION_REQUIRED');
     }
+    private static function progress(array $m,array $facts,string $status,array $pending=[]):array
+    {
+        $completed=0;
+        foreach ($facts['children']??[] as $child)
+            if (($child['academic']??null)==='COMMITTED'
+                && in_array($child['reservation']??null,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)) $completed++;
+        $notices=['accepted'=>0,'qa'=>0,'pending'=>0,'review'=>0];
+        foreach ($facts['messages']??[] as $message) {
+            $key=match($message){'ACCEPTED'=>'accepted','QA'=>'qa','PENDING'=>'pending',default=>'review'};
+            $notices[$key]++;
+        }
+        return ['status'=>$status,'http_status'=>409,'execution_allowed'=>false,
+            'request_id'=>$m['operation_id'],'academic'=>$facts['edition_commit']??'UNKNOWN',
+            'economic'=>'SEPARATE_DECISIONS','communications'=>$facts['notifications']??'UNKNOWN',
+            'notice_counts'=>$notices,'children_total'=>count($m['children']),'children_verified'=>$completed,'pending'=>$pending];
+    }
+
 }

@@ -103,7 +103,7 @@ final class NotificationOutboxDeliveryService
             }
 
             if (CourseCancellationNoticeOutbox::guarded($row)
-                && ($courseCancellationGuard===null || $channel!=='SMTP' || $expectedRecipientHash===null
+                && ($courseCancellationGuard===null || !($channel==='SMTP' || ($channel==='QA' && getenv('SIF_ENV')==='development')) || $expectedRecipientHash===null
                     || $expectedTemplateCode===null || $courseCancellationGuard($db,$row)!==true)) {
                 throw SifException::conflict('CUR010 notice requires private edition delivery owner');
             }
@@ -450,8 +450,8 @@ final class NotificationOutboxDeliveryService
             }
 
             if (CourseCancellationNoticeOutbox::guarded($outbox)
-                && ($courseCancellationGuard===null || ($attempt['CHANNEL']??null)!=='SMTP'
-                    || ($accepted && $providerRef===null) || $courseCancellationGuard($db,$outbox)!==true)) {
+                && ($courseCancellationGuard===null || !(($attempt['CHANNEL']??null)==='SMTP' && (!$accepted || $providerRef!==null)
+                    || ($attempt['CHANNEL']??null)==='QA' && getenv('SIF_ENV')==='development' && $providerRef===null) || $courseCancellationGuard($db,$outbox)!==true)) {
                 throw SifException::conflict('CUR010 notice completion requires private edition delivery owner');
             }
 

@@ -49,6 +49,21 @@
             result.academic === 'COMMITTED' && result.economic === 'SEPARATE_DECISIONS' &&
             result.communications === 'ACKNOWLEDGED' && result.request_id === requestId)
             return {done:true,text:'Acadèmic: anul·lació confirmada. Economia: decisions separades, no devolució confirmada. Comunicacions: ACK del propietari.'};
+        if (change.to === '0' && result?.request_id === requestId &&
+            Number.isSafeInteger(result.children_total) && Number.isSafeInteger(result.children_verified) &&
+            result.children_verified >= 0 && result.children_verified <= result.children_total &&
+            result.economic === 'SEPARATE_DECISIONS') {
+            const academic = result.academic === 'COMMITTED' ? 'edició anul·lada' :
+                result.academic === 'NOT_STARTED' ? 'edició encara no anul·lada' : 'estat de l’edició en revisió';
+            const mail = result.communications === 'ACKNOWLEDGED' ? 'acceptades' :
+                result.communications === 'STAGED' ? 'preparades, no confirmades' : 'pendents o en revisió';
+            const n = result.notice_counts;
+            const counts = n && ['accepted','qa','pending','review'].every(k => Number.isSafeInteger(n[k]) && n[k] >= 0) ?
+                ' ('+n.accepted+' acceptades, '+n.qa+' QA, '+n.pending+' pendents, '+n.review+' en revisió)' : '';
+            return {done:false,text:'Acadèmic: '+academic+'; '+result.children_verified+'/'+result.children_total+
+                ' matrícules conciliades. Economia: decisions separades. Comunicacions: '+mail+counts+
+                '. Conserva la referència original; no generis una anul·lació nova.'};
+        }
         if (result?.status === 'STALE_EDITION' || result?.status === 'ALREADY_TARGET')
             return {done:false,text:'Estat obsolet o ja assolit; no acredita l’execució ni l’enviament. Revisa la lectura.'};
         return {done:false,text:'Resultat no acreditat. Revisa la referència de l’operació abans de repetir.'};
@@ -93,7 +108,10 @@
                     const result=await response.json();
                     const description=describeResult(result,change,requestId);
                     operationResult(code,description.text+' Referència: '+requestId);
-                    if (!response.ok || !description.done) break;
+                    if (!response.ok || !description.done) {
+                        if (change.to === '0' && result.request_id === requestId && result.status === 'OWNER_ACK_PENDING') continue;
+                        break;
+                    }
                     uncertain.delete(key); proposals.delete(code);
                 } catch {
                     operationResult(code,'Resultat incert. No repetir; referència: '+requestId);

@@ -22,15 +22,17 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
     private ?array $active=null;
     private ?array $manifest=null;
     private bool $finalizing=false;
+    private ?SifInternalApiClient $client=null;
 
     public function __construct(private PDO $sif,private PDO $web,private object $intranet,private object $operator,
         private Closure $withEditionLease,private Closure $assertEditionLease,private Closure $readCanonicalChildren,
-        private Closure $stepCanonicalChild,private ?Closure $deliverPending=null) {}
+        private Closure $stepCanonicalChild,private ?Closure $deliverPending=null,private bool $qaDelivery=false) {}
 
     /** Wire the original signed UC006 and FAC044 commands to this owner. */
     public function executor(SifInternalApiClient $client):CourseCancellationBatchExecutor
     {
         if (!$this->operator instanceof Usuari) throw new DomainException('CUR010 authenticated operator required',403);
+        $this->client=$client;
         return CourseCancellationBatchExecutor::withCanonicalChildren($this,$this->operator,$client,
             fn(array $binding,int $id,string $actor):bool=>$this->assertChildFence($binding,$id,$actor));
     }
@@ -111,7 +113,7 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
         $children=CourseCancellationChildFacts::read($this->sif,$this->web,$manifest,$children,fn()=> $this->guard(),
             function(int $id):?string {
                 [$actor,$roles]=SifAuthenticatedActor::fromUser($this->operator);
-                $client=new SifInternalApiClient();
+                $client=$this->client??new SifInternalApiClient();
                 try {
                     $e=IntranetEnrollmentPaymentReader::methodEvidence($id,
                         fn(string $method):array=>$client->searchEnrollmentPaymentMethods($actor,$roles,$method,0,[$id]));
@@ -138,7 +140,7 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
     {
         $this->identity($manifest);
         $facts=$this->facts($manifest);$next=CourseCancellationBatchPlan::next($manifest,$facts);
-        if (($next['action']==='CHILDREN_PENDING'?($next['pending'][0]??null):$next)!==$action)
+        if ($next['action']==='CHILDREN_PENDING'? !in_array($action,$next['pending'],true):$next!==$action)
             throw new DomainException('CUR010 owner step differs from fresh evidence',409);
         $kind=$action['action'];
         if ($kind==='OWNER_FINALIZE_ACADEMIC_EDITION') {
@@ -161,7 +163,7 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
             // persisted PENDING intents with private claims. No transport
             // by default, no retries from this coordinator.
             if ($this->deliverPending!==null) {
-                $next=(new CourseCancellationNoticeOutbox())->nextPending($this->sif,$manifest,fn()=> $this->guard());
+                $next=(new CourseCancellationNoticeOutbox())->nextPending($this->sif,$manifest,fn()=> $this->guard(),$this->qaDelivery);
                 if ($next!==null) {
                     $current=array_replace($facts,$next['facts']);
                     $pending=CourseCancellationNoticeHandoff::pendingEnvelope($this->web,$manifest,$current,$next['seal'],

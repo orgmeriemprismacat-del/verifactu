@@ -241,7 +241,7 @@ final class CourseCancellationNoticeOutbox
             $r=(new NotificationOutboxStatusInspector())->inspect($db,$row['UUID_NOTIFICATION']);
             $ok=($row['STATUS']??null)==='SENT' && self::accepted($r);
             if ($ok) $accepted[$key]=$r['recent_attempts'][0];
-            $status[$key]=$ok?'ACCEPTED':(($row['STATUS']??null)==='PENDING'?'PENDING':'REVIEW');
+            $status[$key]=$ok?'ACCEPTED':(self::acceptedQa($r)?'QA':(($row['STATUS']??null)==='PENDING'?'PENDING':'REVIEW'));
         }
         foreach ($seal['plan'] as $i) if ($i['kind']==='TUTOR' && isset($accepted[$i['key']]))
             foreach ($i['student_ack_keys'] as $key) if (!isset($accepted[$key])
@@ -257,7 +257,7 @@ final class CourseCancellationNoticeOutbox
     /** Read-only recovery from the original seal. Return at most one
      * currently PENDING intent, never a SENDING/FAILED/unknown attempt or
      * tutor whose natural student ACKs are not yet durable. No claim/send. */
-    public function nextPending(PDO $db,array $m,Closure $assertEdition):?array
+    public function nextPending(PDO $db,array $m,Closure $assertEdition,bool $qa=false):?array
     {
         $facts=$this->facts($db,$m,$assertEdition);
         if (($facts['notifications']??null)!=='STAGED') return null;
@@ -267,9 +267,9 @@ final class CourseCancellationNoticeOutbox
         foreach (['STUDENT','TUTOR'] as $kind) foreach ($seal['plan'] as $i) {
             if ($i['kind']!==$kind || ($facts['messages'][$i['key']]??null)!=='PENDING') continue;
             $ready=true;
-            foreach ($i['student_ack_keys'] as $dep) if (($facts['messages'][$dep]??null)!=='ACCEPTED') $ready=false;
+            foreach ($i['student_ack_keys'] as $dep) if (($facts['messages'][$dep]??null)!==($qa?'QA':'ACCEPTED')) $ready=false;
             if (!$ready) continue;
-            $this->deliveryScope($db,$m,$i['key'],$i['recipient_hash'],$i['envelope_hash'],$assertEdition);
+            $this->deliveryScope($db,$m,$i['key'],$i['recipient_hash'],$i['envelope_hash'],$assertEdition,$qa);
             return ['seal'=>$seal,'facts'=>$facts,'intent'=>$i];
         }
         return null;
@@ -314,7 +314,7 @@ final class CourseCancellationNoticeOutbox
         return $result;
     }
 
-    public function deliveryScope(PDO $db,array $m,string $key,string $recipientHash,string $envelopeHash,Closure $assertEdition):array
+    public function deliveryScope(PDO $db,array $m,string $key,string $recipientHash,string $envelopeHash,Closure $assertEdition,bool $qa=false):array
     {
         self::scope($db,$m,$assertEdition);self::root($db,$m,false);
         $seal=$this->seal($db,$m);
@@ -328,11 +328,44 @@ final class CourseCancellationNoticeOutbox
         // after sending the tutor. Pending, QA and uncertain are not ACK.
         foreach ($intent['student_ack_keys'] as $dep) {
             $r=$rows[$dep]??null;
-            if (($r['STATUS']??null)!=='SENT' || !self::accepted((new NotificationOutboxStatusInspector())->inspect($db,$r['UUID_NOTIFICATION'])))
+            if (($r['STATUS']??null)!=='SENT' || !($qa?self::acceptedQa((new NotificationOutboxStatusInspector())->inspect($db,$r['UUID_NOTIFICATION'])):self::accepted((new NotificationOutboxStatusInspector())->inspect($db,$r['UUID_NOTIFICATION']))))
                 throw new \DomainException('CUR010 student acceptance pending');
         }
         self::scope($db,$m,$assertEdition);
         return ['uuid'=>$rows[$key]['UUID_NOTIFICATION'],'template_code'=>$rows[$key]['TEMPLATE_CODE']];
+    }
+
+    /** QA is a separate attempt channel, never a natural student ACK. */
+    public function claimQa(PDO $db,array $m,string $key,string $recipientHash,string $envelopeHash,Closure $assertEdition):array
+    {
+        if (getenv('SIF_ENV')!=='development') throw new \DomainException('CUR010 QA DEV only');
+        $scope=$this->deliveryScope($db,$m,$key,$recipientHash,$envelopeHash,$assertEdition,true);
+        $guard=fn(PDO $locked,array $row):bool=>$this->deliveryScope($locked,$m,$key,$recipientHash,$envelopeHash,$assertEdition,true)===$scope
+            && ($row['UUID_NOTIFICATION']??null)===$scope['uuid'] && ($row['RECIPIENT_HASH']??null)===$recipientHash;
+        $claim=(new NotificationOutboxDeliveryService(new UuidGenerator()))->claim($db,$scope['uuid'],'QA',
+            $recipientHash,$scope['template_code'],$guard);
+        self::scope($db,$m,$assertEdition);
+        return $claim;
+    }
+
+    /** Positive QA acceptance only; uncertain attempts remain SENDING. */
+    public function completeQa(PDO $db,array $m,string $key,string $recipientHash,string $envelopeHash,string $attempt,Closure $assertEdition):array
+    {
+        if (getenv('SIF_ENV')!=='development' || !NotificationOutboxStatusInspector::validUuid($attempt))
+            throw new \DomainException('CUR010 QA outcome unavailable');
+        $scope=$this->deliveryScope($db,$m,$key,$recipientHash,$envelopeHash,$assertEdition,true);
+        $guard=fn(PDO $locked,array $row):bool=>$this->deliveryScope($locked,$m,$key,$recipientHash,$envelopeHash,$assertEdition,true)===$scope
+            && ($row['UUID_NOTIFICATION']??null)===$scope['uuid'] && ($row['RECIPIENT_HASH']??null)===$recipientHash;
+        $r=(new NotificationOutboxDeliveryService(new UuidGenerator()))->complete($db,$scope['uuid'],$attempt,true,null,null,$guard);
+        self::scope($db,$m,$assertEdition);
+        return $r;
+    }
+
+    private static function acceptedQa(?array $r):bool
+    {
+        $a=$r['recent_attempts'][0]??null;
+        return ($r['status']??null)==='SENT' && !empty($r['sent_at']) && is_array($a)
+            && ($a['status']??null)==='SENT' && ($a['channel']??null)==='QA' && !empty($a['finished_at']) && ($a['provider_reference_present']??null)===false;
     }
 
     public static function accepted(?array $r):bool
