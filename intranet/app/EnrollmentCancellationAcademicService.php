@@ -23,7 +23,7 @@ final class EnrollmentCancellationAcademicService
             || ($originalPaymentId !== null && ($originalPaymentId < 1 || $guard === null))) {
             throw new InvalidArgumentException('La revocació PAY requereix identitat original i validació WEB');
         }
-        if ($finalClaim && ($reason!=='Baixa no aprovat i no pagat' || $notes!=='Reclamació final de pagament (UC012).' || $guard===null || $afterWebCommit===null))
+        if ($finalClaim && ($reason!=='Baixa no aprovat i no pagat' || ($notes!=='Reclamació final de pagament (UC012).' && !str_starts_with($notes,"Reclamació final de pagament (UC012).\n")) || $guard===null || $afterWebCommit===null))
             throw new InvalidArgumentException('La baixa FINAL requereix el circuit FAC027 vinculat');
         if ($this->web->inTransaction()) { throw new LogicException('La baixa acadèmica requereix transacció pròpia'); }
         $schema = $this->web->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'");

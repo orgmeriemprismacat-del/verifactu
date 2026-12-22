@@ -8,7 +8,7 @@ function check(bool $condition,string $message): void
 }
 $facts=['student'=>['NOM'=>'Anna <Test>','COGNOMS'=>'Prova'],
     'email'=>'student@example.test','course'=>'Curs & aula','end'=>'2026-11-30',
-    'group'=>'A','tutor'=>['name'=>'Tutor','email'=>'tutor@example.test'],'fee'=>'18.00',
+    'paid'=>'0.00','group'=>'A','tutor'=>['name'=>'Tutor','email'=>'tutor@example.test'],'fee'=>'18.00',
     'archive'=>'resguard.gestio@formacio.prisma.cat','occurred_at'=>'2026-12-10 11:15:00'];
 $primary=IntranetFinalDebtClaimMail::renderCancellation('PRIMARY',$facts);
 $archive=IntranetFinalDebtClaimMail::renderCancellation('RESGUARD',$facts);
@@ -25,6 +25,16 @@ foreach([['fee'=>null],['email'=>"student@example.test\r\n"],['student'=>['NOM'=
     try { IntranetFinalDebtClaimMail::renderCancellation('PRIMARY',array_replace($facts,$bad)); }
     catch(DomainException) { continue; }
     throw new RuntimeException('Invalid source accepted');
+}
+$partial=array_replace($facts,['paid'=>'30.50','fee'=>null]);
+$partialPrimary=IntranetFinalDebtClaimMail::renderCancellation('PRIMARY',$partial);
+$partialArchive=IntranetFinalDebtClaimMail::renderCancellation('RESGUARD',$partial);
+check($partialPrimary['subject']==='Baixa del curs Curs & aula i reserva de l’import','Original partial subject');
+check(str_contains($partialPrimary['html'],'30.50 euros')&&$partialArchive['html']===$partialPrimary['html'],'Exact original reserved amount');
+foreach([null,'-1.00','1e2'] as $invalid){
+    try { IntranetFinalDebtClaimMail::renderCancellation('PRIMARY',array_replace($facts,['paid'=>$invalid])); }
+    catch(DomainException) { continue; }
+    throw new RuntimeException('Invalid original amount accepted');
 }
 echo "FINAL X mail no-db: PASS\n";
 $approved=$facts+['target'=>'M','responsible'=>['name'=>'Responsable','email'=>'payer@example.test'],

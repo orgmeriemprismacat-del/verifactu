@@ -151,10 +151,12 @@ final class EnrollmentCancellationExecutionService
                 || (int)$case['ENROLLMENT_ID']!==$enrollment) {
                 throw SifException::conflict('Invalid cancellation owner');
             }
-            if (($case['REASON_CODE']??null)==='UC012_FINAL')
-                throw SifException::conflict('FINAL paid/rectifying cancellation requires its original reservation approval, not ordinary UC006 approval');
+            $finalEvent=($case['REASON_CODE']??null)==='UC012_FINAL'
+                ?FinalDebtClaimExecution::requireCancellationBinding($this->db,$case):null;
             $id = (int)$case['ENROLLMENT_ID'];
             $approval = $readApproval($this->db, $requestId, $id, $actorId);
+            if ($finalEvent!==null) FinalDebtClaimExecution::assertTransitionalApproval($finalEvent,$approval);
+            elseif (array_key_exists('final_ticket',$approval)) throw SifException::conflict('FINAL intent requires its bound UC006 case');
             $input = $approval['decision'] ?? [];
             $fiscal = $approval['fiscal'] ?? [];
             $parts = $approval['parts'] ?? null;
@@ -517,8 +519,10 @@ final class EnrollmentCancellationExecutionService
         }
 
         if (($case['REASON_CODE']??null)==='UC012_FINAL') {
-            FinalDebtClaimExecution::requireCancellationBinding($this->db,$case);
-            if (($input['economic_action']??null)!=='NO_RETURN'||($input['fiscal_action']??null)!=='NO_FISCAL_EFFECT'
+            $finalEvent=FinalDebtClaimExecution::requireCancellationBinding($this->db,$case);
+            $finalPayload=json_decode($finalEvent['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+            if (TransitionalCourseTerms::cents((string)$finalPayload['paid_amount'])!==0
+                ||($input['economic_action']??null)!=='NO_RETURN'||($input['fiscal_action']??null)!=='NO_FISCAL_EFFECT'
                 ||($input['administrative_reason']??null)!=='Baixa no aprovat i no pagat')
                 throw SifException::conflict('FINAL no-payment decision differs');
             $finalSnapshot=$this->decode((string)($case['SNAPSHOT_JSON']??''));

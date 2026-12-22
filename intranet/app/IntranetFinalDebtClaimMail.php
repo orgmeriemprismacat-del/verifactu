@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__.'/Template.php';
 require_once __DIR__.'/Date.php';
 
-/** Original FINAL X no-payment messages. No DB, mail sender or payment URL. */
+/** Original FINAL X messages. No DB, mail sender or payment URL. */
 final class IntranetFinalDebtClaimMail
 {
     public static function renderCancellation(string $destination,array $facts): array
@@ -32,12 +32,22 @@ final class IntranetFinalDebtClaimMail
         }else{
             $replyName=$name.' '.$surname;
             $reply=$email;
-            $fee=$facts['fee']??null;
-            if(!is_string($fee)||!preg_match('/^[0-9]{1,10}(?:[.,][0-9]{1,2})?$/D',$fee))
-                throw new DomainException('FINAL original tariff unavailable');
-            $fields+=['[CORREU_ALUMNE]'=>$escape($email),'[DESPESES_GESTIO]'=>$escape($fee)];
+            $paid=$facts['paid']??null;
+            if(!is_string($paid)||!preg_match('/^[0-9]{1,10}(?:\.[0-9]{1,2})?$/D',$paid))
+                throw new DomainException('FINAL original amount unavailable');
+            $fields+=['[CORREU_ALUMNE]'=>$escape($email)];
             $subject='Baixa del curs '.$title;
-            $body=$template->getTemplate_LastClaimPayNoApproveAlumnPayNothing();
+            if (preg_match('/[1-9]/',$paid)) {
+                $subject.=' i reserva de l’import';
+                $fields+=['[PAGAMENT]'=>$escape($paid)];
+                $body=$template->getTemplate_LastClaimPayNoApproveAlumnPay();
+            } else {
+                $fee=$facts['fee']??null;
+                if(!is_string($fee)||!preg_match('/^[0-9]{1,10}(?:[.,][0-9]{1,2})?$/D',$fee))
+                    throw new DomainException('FINAL original tariff unavailable');
+                $fields+=['[DESPESES_GESTIO]'=>$escape($fee)];
+                $body=$template->getTemplate_LastClaimPayNoApproveAlumnPayNothing();
+            }
         }
         if($archive){
             // Durable occurrence time, not a different subject on each retry.

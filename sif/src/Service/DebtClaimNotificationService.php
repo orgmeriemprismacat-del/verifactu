@@ -130,8 +130,8 @@ final class DebtClaimNotificationService
             throw SifException::conflict('FINAL communication journal differs');
         if($p['target']==='X'&&($case['PAYER_TYPE']!=='INDIVIDUAL'
             ||!preg_match('/^CANCEL-[a-f0-9]{32}$/D',$p['uc006_request_id']??'')
-            ||TransitionalCourseTerms::cents((string)($p['paid_amount']??''))!==0))
-            throw SifException::conflict('FINAL X communication requires bound UC006 no-payment case');
+            ||TransitionalCourseTerms::cents((string)($p['paid_amount']??''))>=TransitionalCourseTerms::cents((string)($p['total_due']??''))))
+            throw SifException::conflict('FINAL X communication requires bound UC006 cancellation case');
         // Original FAC027 resguard, independent of the primary and tutor.
         // #2219 must resolve/validate the approved mailbox at delivery.
         $archive=hash('sha256',self::FINAL_ARCHIVE);

@@ -47,7 +47,12 @@ final class EnrollmentCancellationWebApproval
             foreach ($keys as $key) $out[$key]=$input[$key];
             return $out;
         };
-        $canonical=$ordered($intent,['reason','notes','skip','choice','paid','refund','keep','hold','notices','mail']);
+        $keys=['reason','notes','skip','choice','paid','refund','keep','hold','notices','mail'];
+        if (array_key_exists('final_ticket',$intent)) {
+            if (!is_string($intent['final_ticket']) || !preg_match('/^[a-f0-9]{64}$/D',$intent['final_ticket'])) return false;
+            $keys[]='final_ticket';
+        }
+        $canonical=$ordered($intent,$keys);
         if (!$canonical || !is_array($canonical['notices']) || !is_array($canonical['mail'])) return false;
         $canonical['notices']=$ordered($canonical['notices'],['tutor_hash']);
         $canonical['mail']=$ordered($canonical['mail'],['student_hash','author','department','course','more']);
@@ -179,6 +184,12 @@ final class EnrollmentCancellationWebApproval
         $source=$draft['source'];
         $intent=$draft['intent'];
         $row=$draft;
+        $finalTicket=$intent['final_ticket']??null;
+        if ($finalTicket!==null) {
+            if (!FinalDebtClaimExecution::validFinalIntent($intent)
+                || !hash_equals($finalTicket,FinalDebtClaimExecution::lockedIndividualFinalHash($this->web,$id)))
+                throw new DomainException('FINAL UC006 origin or source changed');
+        }
         $a=($this->approval)($sif,$request,$id,$actor);
         $this->guard($sif);
         $d=$a['decision']??[];
@@ -212,6 +223,8 @@ final class EnrollmentCancellationWebApproval
         if (($d['refund']>0 && !$manage) || ($d['hold']>0 && !$decide)) {
             throw new DomainException('Missing refund operator');
         }
+        unset($a['final_ticket']);
+        if ($finalTicket!==null) $a['final_ticket']=$finalTicket;
         $fiscal=$a['fiscal']??[];
         $release=$a['release']??null;
         $context=['request_id'=>$request,'actor_id'=>$actor,'input_hash'=>$row['input_hash'],

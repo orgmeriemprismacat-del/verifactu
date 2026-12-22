@@ -199,6 +199,10 @@ final class IntranetCancellationCommand
             || ($decision['tutor_hash']??null)!==($intent['notices']['tutor_hash']??null)
             || ($decision['input_hash']??null)!==$job['input_hash'] || ($decision['source_hash']??null)!==$job['source_hash']
             || !isset($intent['mail'],$intent['notices']) || !is_int($intent['paid']) || $intent['paid']<0) return false;
+        if (isset($intent['final_ticket']) && (($decision['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'
+            || !array_key_exists('reservation_id',$case['result']??[]) || $case['result']['reservation_id']!==null
+            || ($intent['paid']>0 && (($intent['choice']??null)!=='KEEP'
+                || array_key_exists('obligation_disposition',$decision) || array_key_exists('protected_cents',$decision))))) return false;
         foreach (['paid','refund','hold','keep','skip'] as $field) {
             if (!array_key_exists($field,$decision) || $decision[$field]!==$intent[$field]) return false;
         }
@@ -409,9 +413,20 @@ final class IntranetCancellationCommand
                     'El pagament ha canviat. Torna a obrir la matrícula.');
                 unset($payload['expectedPaid']);
                 $intent=self::normalize($payload,$paid);
-                if ($finalTicket!==null) self::ensure($intent['reason']==='Baixa no aprovat i no pagat'
-                    && $intent['notes']==='Reclamació final de pagament (UC012).' && !$intent['skip'],
-                    'La baixa FINAL conserva el motiu i el destinatari originals.');
+                if ($finalTicket!==null) {
+                    $prefix='Reclamació final de pagament (UC012).';
+                    $finalNotes=$intent['notes'];
+                    // The preliminary REVIEW is not consent. The existing
+                    // authorized UC006 modal records the actual agreement in
+                    // notes; retain the immutable FINAL origin and no-refund intent.
+                    self::ensure($intent['reason']==='Baixa no aprovat i no pagat' && !$intent['skip']
+                        && ($paid===0
+                            ? ($intent['choice']==='NO_PAYMENT' && $finalNotes===$prefix)
+                            : (($intent['choice']==='REVIEW' && $finalNotes===$prefix)
+                                || ($intent['choice']==='KEEP' && str_starts_with($finalNotes,$prefix."\n")
+                                    && trim(substr($finalNotes,strlen($prefix)))!==''))),
+                        'Per conservar el pagament FINAL, indica l’acord o condicions acreditades després del motiu original, sense demanar retorn.');
+                }
                 if ($paid===0 || getenv('INTRA_CANCELLATION_2008_PAID')==='1') {
                     self::ensure($intent['skip'] || filter_var(trim((string)$row['CORREU']),FILTER_VALIDATE_EMAIL)!==false);
                     $intent['notices']=self::notices($db,$row,$finalTicket!==null?($savedIntent['notices']??null):null);
@@ -519,8 +534,8 @@ final class IntranetCancellationCommand
                             self::ensure($locked!==null && (string)$locked['IDPAG']===(string)$idpag
                                 && ($source['INSC CURS']==='X' || self::fingerprint($locked)===$job['source_hash']));
                             if ($finalTicket!==null) {
-                                $academic=self::one($connection,'SELECT CERTIFICAT FROM inscripcions WHERE ID=? FOR UPDATE',[$id]);
-                                self::ensure(($academic['CERTIFICAT']??null)==='no aprovat' && $locked['ENTITAT']===null,
+                                $academic=self::one($connection,'SELECT CERTIFICAT,ENTITAT FROM inscripcions WHERE ID=? FOR UPDATE',[$id]);
+                                self::ensure(($academic['CERTIFICAT']??null)==='no aprovat' && array_key_exists('ENTITAT',$academic) && $academic['ENTITAT']===null,
                                     'El resultat acadèmic FINAL ha canviat.');
                             }
                         },
@@ -567,7 +582,16 @@ final class IntranetCancellationCommand
                     || (in_array($phase,['READY','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW'],true)
                         && $intent['choice']==='NO_PAYMENT' && $paid===0)));
             if ($finalTicket!==null) {
-                self::ensure($intent['paid']===0,'La reserva FINAL de l’import parcial requereix la decisió econòmica acreditada.');
+                // A paid FINAL can only continue after the existing UC006
+                // independent, fully released KEEP approval. REVIEW/retention
+                // under a protected debt do not make a future-course reserve.
+                if ($intent['paid']>0) self::ensure($approved && $intent['choice']==='KEEP'
+                    && ($case['decision']['fiscal_action']??null)==='RECTIFICATION_COMPLETED'
+                    && !array_key_exists('obligation_disposition',$case['decision'])
+                    && !array_key_exists('protected_cents',$case['decision'])
+                    && ($case['result']['reservation_id']??null)===null,
+                    'Cal l’aprovació de Gestió de tot l’import per a una futura edició.');
+
                 if ($row['state']!=='X') {
                     $binding=$client->finalDebtClaimCommand($actor,$roles,$id,'check_final_cancellation',$finalTicket,null,$request);
                     self::ensure(($binding['_http_status']??null)===200 && ($binding['ok']??null)===true

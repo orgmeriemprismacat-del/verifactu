@@ -90,21 +90,42 @@ final class FinalDebtClaimExecution
         if (!$this->web->beginTransaction()) throw SifException::unavailable('FINAL WEB transaction unavailable');
     }
 
-    private function source(int $id,bool $cancellation=false): array
+    private static function readBase(PDO $web,int $id): array
     {
-        $rows=self::query($this->web,"SELECT ID,IDPAG,TIPUS_INSC,ENTITAT,`ANY`,MES,CURS,Grup,usuari,DNI,CORREU,
+        $rows=self::query($web,"SELECT ID,IDPAG,TIPUS_INSC,ENTITAT,`ANY`,MES,CURS,Grup,usuari,DNI,CORREU,
             CERTIFICAT,GENERAT,PERENNE,`INSC CURS` AS state,A_PAGAR,PAGAMENT,FRACCIONAT,FRACCIO,TIPUS_DESC,USOC_PAYMENT_MODEL,
             reclamat,data_reclamacio,DATA_BAIXA,QUI_BAIXA,MOTIU_BAIXA,pag_observacions,OBSERVACIONS
             FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE",[$id])->fetchAll(PDO::FETCH_ASSOC);
         if(count($rows)!==1) throw SifException::conflict('FINAL enrollment unavailable');
         $r=$rows[0];
-        $courses=self::query($this->web,'SELECT DATAF FROM curs WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',
+        $courses=self::query($web,'SELECT DATAF FROM curs WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',
             [$r['ANY'],$r['MES'],$r['CURS']])->fetchAll(PDO::FETCH_ASSOC);
         if(count($courses)!==1) throw SifException::conflict('FINAL course unavailable');
         $r['DATAF']=$courses[0]['DATAF'];
         $day=substr((string)$r['DATAF'],0,10);
         $end=\DateTimeImmutable::createFromFormat('!Y-m-d',$day,new \DateTimeZone('Europe/Madrid'));
         if(!$end||$end->format('Y-m-d')!==$day) throw SifException::conflict('FINAL course date invalid');
+        return $r;
+    }
+
+    /** Used by the authorized UC006 WEB approval reader while it owns the
+     * source transaction; compares the same fingerprint as FAC027 preview. */
+    public static function lockedIndividualFinalHash(PDO $web,int $id): string
+    {
+        if(!$web->inTransaction()) throw SifException::conflict('FINAL source is not locked');
+        $r=self::readBase($web,$id);
+        if($r['TIPUS_INSC']!=='I'||$r['ENTITAT']!==null||$r['state']!=='1'||$r['CERTIFICAT']!=='no aprovat')
+            throw SifException::conflict('FINAL no longer eligible');
+        $members=self::query($web,'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE',[$r['IDPAG']])->fetchAll(PDO::FETCH_COLUMN);
+        if(count($members)!==1||(int)$members[0]!==$id
+            ||self::query($web,'SELECT USAT FROM regal WHERE USAT=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn()!==false)
+            throw SifException::conflict('FINAL individual payable scope changed');
+        return self::hash($r);
+    }
+
+    private function source(int $id,bool $cancellation=false): array
+    {
+        $r=self::readBase($this->web,$id);
         $group=$r['TIPUS_INSC']==='G';
         if($group!==($this->lockedGroup!==null)) throw SifException::conflict('FINAL payer scope changed');
         if($group){
@@ -389,9 +410,99 @@ final class FinalDebtClaimExecution
         if(($p['target']??null)!=='X'||($p['uc006_request_id']??null)!==$uc006['REQUEST_ID']
             ||($p['uc006_case_uuid']??null)!==$uc006['UUID_CASE']||$event['ACTOR_ID']!==$uc006['ACTOR_ID']
             ||$event['CLAIM_STATE']!=='OPEN'||!in_array($event['RESULT'],['REQUESTED','APPLIED'],true)
-            ||TransitionalCourseTerms::cents((string)($p['paid_amount']??''))!==0)
-            throw SifException::conflict('FINAL UC006 requires the bound zero-payment decision; partially paid reservation needs its own approval');
+            ||TransitionalCourseTerms::cents((string)($p['paid_amount']??''))>=TransitionalCourseTerms::cents((string)($p['total_due']??'')))
+            throw SifException::conflict('FINAL UC006 requires the bound original non-approved candidate');
+        if(($p['payer_type']??null)!=='INDIVIDUAL'||!CoursePayerEvents::enforce($db))
+            throw SifException::conflict('FINAL payer journal unavailable');
+        $id=(int)$uc006['ENROLLMENT_ID'];$order=(int)$p['idpag'];
+        $debt=CoursePayerEvents::latest($db,$order,'DEBT');
+        $contacts=self::query($db,"SELECT UUID_AUTHORIZATION FROM payment_access_contact
+            WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND IDPAG=? AND STATUS='ACTIVE' LIMIT 1 FOR UPDATE",[$id,$order])->fetchColumn();
+        if(($debt&&($debt['operation']!=='RELEASE'||(int)$debt['enrollment_id']!==$id))||$contacts!==false
+            ||!hash_equals($p['payer_proof_hash'],self::hash([$debt['seq']??null])))
+            throw SifException::conflict('FINAL payer proof changed');
         return $event;
+    }
+
+    /** The original partial-payment email promises reuse in a future edition.
+     * A proposal or a protected/retained obligation cannot promise this.
+     * Consent/conditions are recorded through the existing UC006 intent. */
+    public static function validFinalIntent(array $intent): bool
+    {
+        $prefix='Reclamació final de pagament (UC012).';
+        $notes=$intent['notes']??null;$paid=$intent['paid']??null;
+        if(!is_string($notes)||!is_int($paid)||$paid<0||($intent['reason']??null)!=='Baixa no aprovat i no pagat'
+            ||($intent['skip']??null)!==false||($intent['refund']??null)!==0||($intent['hold']??null)!==0
+            ||($intent['keep']??null)!==$paid) return false;
+        return $paid===0
+            ? ($intent['choice']??null)==='NO_PAYMENT'&&$notes===$prefix
+            : ($intent['choice']??null)==='KEEP'&&str_starts_with($notes,$prefix."\n")&&trim(substr($notes,strlen($prefix)))!=='';
+    }
+
+    /** Invoked exclusively after the canonical WEB approval reader has
+     * verified the exact persisted intent, accreditation and fiscal release.
+     * No additional fiscal authority or monetary ledger is introduced. */
+    public static function assertTransitionalApproval(array $event,array $approval): void
+    {
+        $p=json_decode($event['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+        $paid=TransitionalCourseTerms::cents((string)$p['paid_amount']);
+        $price=TransitionalCourseTerms::cents((string)$p['total_due']);
+        $d=$approval['decision']??[];
+        if($event['RESULT']!=='REQUESTED'||($approval['final_ticket']??null)!==$p['web_hash']
+            ||($approval['price_cents']??null)!==$price||($approval['idpag']??null)!==$p['idpag']
+            ||($approval['state']??null)!=='1'||($d['paid']??null)!==$paid||($d['keep']??null)!==$paid
+            ||($d['refund']??null)!==0||($d['hold']??null)!==0||($d['reason']??null)!=='Baixa no aprovat i no pagat'
+            ||($d['skip']??null)!==false||($d['tutor_hash']??null)!==$p['tutor_hash']
+            ||($d['choice']??null)!==($paid===0?'NO_PAYMENT':'KEEP')
+            ||($approval['fiscal']['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'
+            ||($paid>0&&(($approval['protected_cents']??null)!==0
+                ||($approval['release']['basis']??null)!=='APPROVED_CANCELLATION_RELEASE'
+                ||($approval['release']['approved']??null)!==true
+                ||($approval['release']['released_cents']??null)!==$price)))
+            throw SifException::conflict('FINAL partial payment requires the approved full UC006 release with all receipts kept at origin');
+    }
+
+    /** Validate the actual committed fiscal/economic ACK. The existing UC006
+     * executor checks that every cent is unprotected, unreserved and
+     * attributable; current() rechecks the exact snapshot and reservations.
+     * Never label REVIEW or protected KEEP as a transferable reserve. */
+    public static function assertCancellationApplied(PDO $db,array $uc006,array $event,bool $checkCurrent=true): void
+    {
+        $p=json_decode($event['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+        $decision=json_decode((string)$uc006['DECISION_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $result=json_decode((string)$uc006['RESULT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $snapshot=json_decode((string)$uc006['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $paid=TransitionalCourseTerms::cents((string)$p['paid_amount']);
+        if(($decision['administrative_reason']??null)!=='Baixa no aprovat i no pagat'||empty($result['uuid_operational_event']))
+            throw SifException::conflict('FINAL UC006 economic acknowledgement differs');
+        if(($decision['mode']??null)!=='INTRA_2008'){
+            if($paid!==0||($decision['economic_action']??null)!=='NO_RETURN'||($decision['fiscal_action']??null)!=='NO_FISCAL_EFFECT'
+                ||($snapshot['related_invoice_count']??null)!==0||($snapshot['invoice_count']??null)!==0
+                ||($snapshot['available_funds']??null)!=='0.00'||($snapshot['net_paid_allocated']??null)!=='0.00'
+                ||($snapshot['fund_attribution_review_required']??null)!==false)
+                throw SifException::conflict('FINAL no-payment acknowledgement differs');
+            return;
+        }
+        // Unpaid originals with an invoice require independent fiscal
+        // rectification as well; no automatic fiscal decision here.
+        if(($decision['economic_action']??null)!==($paid===0?'NO_PAYMENT':'KEEP')
+            ||($decision['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'
+            ||($decision['paid']??null)!==$paid||($decision['keep']??null)!==$paid
+            ||($decision['refund']??null)!==0||($decision['hold']??null)!==0||($decision['skip']??null)!==false
+            ||($decision['tutor_hash']??null)!==$p['tutor_hash']
+            ||($paid===0?($decision['obligation_disposition']??null)!=='UNCHANGED'
+                :(array_key_exists('obligation_disposition',$decision)||array_key_exists('protected_cents',$decision)))
+            ||!array_key_exists('reservation_id',$result)||$result['reservation_id']!==null
+            ||($result['refund_confirmed']??null)!==false
+            ||TransitionalCourseTerms::cents((string)($result['remaining_enrollment_funds']??''))!==$paid
+            ||!EnrollmentCancellationReservation::traceMatches($db,$uc006,$decision,$result))
+            throw SifException::conflict('FINAL UC006 full-release audit differs');
+        if($checkCurrent){
+            $snapshots=new EnrollmentCancellationSnapshotService($db,new \Prisma\Sif\Repository\InvoiceReadRepository(),
+                new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new UuidGenerator()));
+            if(!EnrollmentCancellationReservation::current($db,$uc006,$snapshots->resolve((int)$uc006['ENROLLMENT_ID'])))
+                throw SifException::conflict('FINAL preserved funds or fiscal evidence changed; reconcile before notice');
+        }
     }
 
     /** Queue FINAL X only after UC006 persisted economics and academic ACK.
@@ -427,13 +538,10 @@ final class FinalDebtClaimExecution
         $p=json_decode($event['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
         $result=json_decode((string)$uc006['RESULT_JSON'],true,32,JSON_THROW_ON_ERROR);
         $decision=json_decode((string)$uc006['DECISION_JSON'],true,16,JSON_THROW_ON_ERROR);
-        $snapshot=json_decode((string)$uc006['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        self::assertCancellationApplied($this->sif,$uc006,$event);
         $ack=$result['academic']??[];
         if(!in_array($uc006['STATE'],['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true)
-            ||($p['web_hash']??null)!==$ticket||($decision['economic_action']??null)!=='NO_RETURN'
-            ||($decision['fiscal_action']??null)!=='NO_FISCAL_EFFECT'||($decision['administrative_reason']??null)!=='Baixa no aprovat i no pagat'
-            ||($snapshot['related_invoice_count']??null)!==0||($snapshot['available_funds']??null)!=='0.00'
-            ||($snapshot['net_paid_allocated']??null)!=='0.00'||empty($result['uuid_operational_event'])
+            ||($p['web_hash']??null)!==$ticket
             ||empty($ack['uuid_academic_event'])||!in_array($ack['legacy_status']??null,['CANCELLED','ALREADY_CANCELLED'],true)
             ||!in_array($ack['moodle_status']??null,['REVOKED','NOT_ENROLLED'],true)
             ||($ack['recipient_hash']??null)!==$p['recipient_hash']||$r['state']!=='X'
@@ -445,10 +553,25 @@ final class FinalDebtClaimExecution
         // Exact shared UC006 marker, including the FINAL-only access scope.
         $identity=[];
         foreach(['ID','ANY','MES','CURS','Grup','usuari','CORREU'] as $field) $identity[$field]=$r[$field];
-        $identity['notes']='Reclamació final de pagament (UC012).';
+        $notes='Reclamació final de pagament (UC012).';
+        if(($decision['mode']??null)==='INTRA_2008'){
+            // Use the canonical, hash-bound operator intent. The actual
+            // agreement stays private in WEB, never goes into SIF or mail.
+            $jobs=self::query($this->web,'SELECT actor,request_id,input_hash,source_hash,decision_json FROM intra_course_cancellation_2008
+                WHERE enrollment_id=? AND request_id=? LIMIT 2 FOR UPDATE',[$id,$request])->fetchAll(PDO::FETCH_ASSOC);
+            if(count($jobs)!==1||$jobs[0]['actor']!==$actorId||$jobs[0]['input_hash']!==$decision['input_hash']
+                ||$jobs[0]['source_hash']!==$decision['source_hash'])
+                throw SifException::conflict('FINAL approved WEB intent unavailable');
+            $intent=json_decode($jobs[0]['decision_json'],true,16,JSON_THROW_ON_ERROR);
+            if(!EnrollmentCancellationWebApproval::matchesIntentDigest($intent,$jobs[0]['input_hash'])
+                ||($intent['final_ticket']??null)!==$ticket||!self::validFinalIntent($intent))
+                throw SifException::conflict('FINAL approved WEB intent differs');
+            $notes=$intent['notes'];
+        }
+        $identity['notes']=$notes;
         $identity['original_idpag']=(int)$r['IDPAG'];$identity['final_claim']=true;
         $marker='[SIF_UC006:'.self::hash([$request,$actorId,'Baixa no aprovat i no pagat',$identity]).':10]';
-        $suffix=' '.$marker."\nObservacions de baixa: Reclamació final de pagament (UC012).";
+        $suffix=' '.$marker."\nObservacions de baixa: ".$notes;
         if(substr_count((string)$r['OBSERVACIONS'],$marker)!==1||!str_ends_with((string)$r['OBSERVACIONS'],$suffix)
             ||!hash_equals($p['original_observations_hash'],hash('sha256',substr((string)$r['OBSERVACIONS'],0,-strlen($suffix)))))
             throw SifException::conflict('FINAL UC006 WEB trace differs');
@@ -519,7 +642,7 @@ final class FinalDebtClaimExecution
                 throw SifException::conflict('FINAL student recipient changed');
             $tutor=$p['tutor_hash']===null?null:$this->tutorContact($r);
             $fee=null;
-            if(in_array($destination,['PRIMARY','RESGUARD'],true)){
+            if(TransitionalCourseTerms::cents($p['paid_amount'])===0&&in_array($destination,['PRIMARY','RESGUARD'],true)){
                 // Same effective params query as __getParamsBD in Intranet.php.
                 $fees=self::query($intra,'SELECT VALOR FROM params WHERE PARAM=? AND TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
                     AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2',['despeses-gestio',(string)$course[0]['HORES']])->fetchAll(PDO::FETCH_COLUMN);
@@ -528,7 +651,7 @@ final class FinalDebtClaimExecution
                 $fee=(string)$fees[0];
             }
             $facts=['student'=>$student[0],'email'=>$email,'course'=>$course[0]['NOM_CURS'],
-                'end'=>$r['DATAF'],'group'=>$r['Grup'],'tutor'=>$tutor,'fee'=>$fee,
+                'end'=>$r['DATAF'],'group'=>$r['Grup'],'tutor'=>$tutor,'fee'=>$fee,'paid'=>$p['paid_amount'],
                 'archive'=>DebtClaimNotificationService::FINAL_ARCHIVE,'occurred_at'=>$event['OCCURRED_AT']];
             $this->sif->rollBack();
             return $deliver($row,$event,$destination,$facts);

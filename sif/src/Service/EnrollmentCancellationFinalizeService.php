@@ -37,8 +37,13 @@ final class EnrollmentCancellationFinalizeService
         array $academic
     ): array {
         $case = $this->caseForActor($requestId, $actorId);
-        if (($case['REASON_CODE']??null)==='UC012_FINAL') FinalDebtClaimExecution::requireCancellationBinding($this->db,$case);
         $state = (string) $case['STATE'];
+        if (($case['REASON_CODE']??null)==='UC012_FINAL') {
+            $finalEvent=FinalDebtClaimExecution::requireCancellationBinding($this->db,$case);
+            // The economic executor already holds the canonical payment-flow
+            // lock. Revalidate its durable audit before accepting a WEB ACK.
+            FinalDebtClaimExecution::assertCancellationApplied($this->db,$case,$finalEvent,false);
+        }
 
         if (in_array(
             $state,
