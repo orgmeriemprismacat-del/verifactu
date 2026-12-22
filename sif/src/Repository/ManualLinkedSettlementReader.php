@@ -21,8 +21,23 @@ final class ManualLinkedSettlementReader
 
     public function read(PDO $web,PDO $db,int $anchor,array $request,bool $includeCoverage=false):array
     {
+        return $this->observe($web,$db,$anchor,$request,$includeCoverage,false);
+    }
+
+    /** In-transaction read for later ordinary-course issuance. The owner
+     * sets READ COMMITTED before BEGIN and holds the shared enrollment FLOW.
+     * Never commit/rollback the caller's transaction or use for PACK/GRUP. */
+    public function readLockedCourse(PDO $web,PDO $db,int $anchor,array $request):array
+    {
+        if(!$db->inTransaction())throw new DomainException('Locked course read requires transaction');
+        (new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$anchor);
+        return $this->observe($web,$db,$anchor,$request,true,true);
+    }
+
+    private function observe(PDO $web,PDO $db,int $anchor,array $request,bool $includeCoverage,bool $locked):array
+    {
         $request=Policy::request($request);
-        if($anchor<1||$anchor>2147483647||$web===$db||$web->inTransaction()||$db->inTransaction())
+        if($anchor<1||$anchor>2147483647||$web===$db||$web->inTransaction()||$db->inTransaction()!==$locked)
             throw new DomainException('Invalid settlement scope');
         $root=self::rows($web,'SELECT '.self::FIELDS.' FROM inscripcions WHERE ID=? LIMIT 2',[$anchor]);
         if(count($root)!==1)throw new DomainException('Unknown enrollment');
@@ -31,6 +46,7 @@ final class ManualLinkedSettlementReader
         $members=$readMembers();$map=ManualInvoiceOriginalPricingReader::validateScope($root,$members);
         $kind=['I'=>'CURS','P'=>'PACK','G'=>'GRUP'][$root['TIPUS_INSC']];
         $family=null;
+        if($locked&&$kind!=='CURS')throw new DomainException('Locked course read excludes shared families');
         if($kind!=='CURS'){
             $family=(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$db,$anchor);
             ManualInvoiceOriginalPricingReader::assertFamily($family,$members,$map);
@@ -47,9 +63,9 @@ final class ManualLinkedSettlementReader
         $scope=['kind'=>$kind,'idpag'=>$idpag,'member_ids'=>$ids,'net'=>Policy::money($net),'paid'=>Policy::money($paid)];
         // SIF observation under a single RR read-only transaction, no locks,
         // no persistent commands/outbox, no cross-database commit fiction.
-        if($db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')===false)
+        if(!$locked&&$db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')===false)
             throw new DomainException('SIF snapshot isolation unavailable');
-        if(!$db->beginTransaction())throw new DomainException('SIF snapshot unavailable');
+        if(!$locked&&!$db->beginTransaction())throw new DomainException('SIF snapshot unavailable');
         try {
             $marks=implode(',',array_fill(0,count($ids),'?'));
             $related=self::rows($db,"SELECT DISTINCT UUID_FACTURA FROM fact_rels
@@ -71,12 +87,31 @@ final class ManualLinkedSettlementReader
                     OR (co.SOURCE_TYPE='PACK_PAYMENT' AND co.SOURCE_ID LIKE CONCAT(?,'|PACK:%'))
                 LIMIT 201",array_merge($ids,[$idpag],$ids,$ids,$ids,$ids,[(string)$anchor,'IDPAG:'.$idpag,'IDPAG:'.$idpag],$ids,[(string)$anchor,'IDPAG:'.$idpag,'IDPAG:'.$idpag]),200);
             $invoiceIds=array_values(array_unique(array_map(static fn($r)=>self::uuid($r['UUID_FACTURA']??null),$related)));
+            // FLOW serializes new enrollment writes. Lock the discovered durable
+            // evidence as well, so invoice/payment writers cannot mutate the
+            // existing graph between approval and the before-commit check.
+            if($locked){
+                sort($invoiceIds,SORT_STRING);
+                foreach($invoiceIds as $invoice){
+                    if(count(self::rows($db,'SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice],1))!==1)
+                        throw new DomainException('Prior invoice disappeared');
+                    self::rows($db,'SELECT UUID_FACTURA FROM fact_rels WHERE UUID_FACTURA=? LIMIT 501 FOR UPDATE',[$invoice]);
+                    self::rows($db,'SELECT UUID_FACTURA FROM factura_linia WHERE UUID_FACTURA=? LIMIT 501 FOR UPDATE',[$invoice]);
+                    self::rows($db,'SELECT UUID_FACTURA FROM invoice_before_payment_coverage WHERE UUID_FACTURA=? LIMIT 501 FOR UPDATE',[$invoice]);
+                    self::rows($db,'SELECT UUID_FACTURA FROM commercial_course_invoice_coverage WHERE UUID_FACTURA=? LIMIT 501 FOR UPDATE',[$invoice]);
+                    self::rows($db,'SELECT UUID_FACTURA FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 501 FOR UPDATE',[$invoice]);
+                    self::rows($db,'SELECT UUID_FACTURA FROM factura_registres WHERE UUID_FACTURA=? LIMIT 501 FOR UPDATE',[$invoice]);
+                    self::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 501 FOR UPDATE',[$invoice,$invoice]);
+                }
+                self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? LIMIT 501 FOR UPDATE',[$idpag]);
+                self::rows($db,"SELECT UUID_PAYMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN IN ($marks) OR ID_INSC_DESTI IN ($marks) LIMIT 2001 FOR UPDATE",array_merge($ids,$ids),2000);
+            }
             $receipt=$request['mode']==='NONE'?null:$this->receipt($db,$request,$ids,$invoiceIds,$idpag);
             $coverage=$receipt!==null?['state'=>'REVIEW']:
                 $this->coverage($db,$ids,$invoiceIds,$scope,$paidByMember,$legacy);
             $plan=Policy::decide($request,$scope,$coverage,$receipt);
         }finally{
-            if($db->inTransaction()&&!$db->rollBack())throw new DomainException('SIF read transaction not closed');
+            if(!$locked&&$db->inTransaction()&&!$db->rollBack())throw new DomainException('SIF read transaction not closed');
         }
         if($readMembers()!==$members||($family!==null&&(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$db,$anchor)!==$family)
             ||$readMembers()!==$members)throw new DomainException('Purchase changed during observation');

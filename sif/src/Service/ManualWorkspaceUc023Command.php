@@ -279,6 +279,7 @@ final class ManualWorkspaceUc023Command
         // Recovery validates the immutable commercial source independently
         // of current WEB or writer flags. Old journals have no source digest.
         if(($intent['commercial_snapshot_sha256']??null)!==null){
+            $base['preparation']='DISPATCH_RECORDED';
             $op=(new CommercialOperationRepository())->findByUuid($db,$intent['uuid_operation']);
             if(!is_array($op)||!is_string($intent['commercial_snapshot_sha256']))return $base;
             try{
@@ -323,10 +324,10 @@ final class ManualWorkspaceUc023Command
         if(count($reviewAudit)!==1||($reviewAudit[0]['AFTER_HASH']??null)!==$r['FACTS_SHA256'])return $base;
         $base['preparation']='BANK_REVIEW_RECORDED';
         $events=self::rows($db,"SELECT RESOURCE_ID,CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE='PAYMENT'
-            AND ACTION='CREATE' AND RESULT='SUCCEEDED' AND REASON_CODE='UC023_FIRST_MANUAL_F1'
+            AND ACTION='CREATE' AND RESULT='SUCCEEDED' AND REASON_CODE=?
             AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ?
             AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.evidence_id'))=? LIMIT 2",
-            [$actor['actor_id'],$r['UUID_REVIEW']]);
+            [($intent['kind']??null)==='LATER'?'UC023_LATER_MANUAL_F1':'UC023_FIRST_MANUAL_F1',$actor['actor_id'],$r['UUID_REVIEW']]);
         if(count($events)!==1)return $base;
         $e=$events[0];$evidence=json_decode($e['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
         if(!is_array($evidence)||($evidence['evidence_sha256']??null)!==$r['FACTS_SHA256']

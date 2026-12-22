@@ -30,7 +30,7 @@ final class ManualFirstFractionApprovedSettlement
         array $confirmedReceiptIdentity,
         array $sifApprovedFiscalSnapshot,
         array $authenticatedInternalActor,
-        ?ManualWorkspaceUc023Guard $workspaceGuard = null
+        ManualWorkspaceUc023Guard|ManualWorkspaceLaterInstallmentGuard|null $workspaceGuard = null
     ): array {
         $operation = $sifFrozenScope['uuid_operation'] ?? null;
         if (!is_string($operation)

@@ -62,6 +62,15 @@ try {
             ->recent($sif,$config,$actor)],200);
         return;
     }
+    if (array_keys($payload)===['action']&&$payload['action']==='UC004_WORKSPACE_RECENT') {
+        JsonResponse::send(['ok'=>true,'commands'=>(new \Prisma\Sif\Service\ManualWorkspaceUc004Command())->recent($sif,$config,$actor)],200);
+        return;
+    }
+    if (($payload['action']??null)==='UC004_WORKSPACE_STATUS'
+        &&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])) {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceUc004Command())->status($sif,$config,$actor,$payload['command_id']),200);
+        return;
+    }
     if (array_keys($payload)===['action']&&$payload['action']==='UC023_WORKSPACE_RECENT') {
         JsonResponse::send(['ok'=>true,'commands'=>(new \Prisma\Sif\Service\ManualWorkspaceUc023Command())
             ->recent($sif,$config,$actor)],200);

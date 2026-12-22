@@ -40,7 +40,40 @@ try {
         throw new InvalidArgumentException('La petició ha de ser un objecte JSON',400);
     }
     $action=$input['action']??null;
-    if(in_array($action,['EXECUTE_UC023_WORKSPACE','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT','UC023_WORKSPACE_POSTCOMMIT_RECOVERY'],true)){
+    if(in_array($action,['EXECUTE_UC004_WORKSPACE','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT'],true)){
+        require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
+        require_once $root.'/app/ManualLinkedCollectionSession.php';
+        require_once $root.'/app/ManualWorkspaceUc023Session.php';
+        require_once $root.'/app/SifInternalApiClient.php';
+        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=new SifInternalApiClient();
+        if($action==='UC004_WORKSPACE_RECENT'){
+            if(array_keys($input)!==['action'])throw new InvalidArgumentException('Consulta UC004 no vàlida',422);
+            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$action]);
+            if(($result['_http_status']??null)!==200||($result['ok']??null)!==true||!is_array($result['commands']??null))
+                throw new RuntimeException('No es poden recuperar les factures pendents de cobrament',503);
+            foreach($result['commands'] as $entry)ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$entry);
+            $response=['ok'=>true,'commands'=>$result['commands'],'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,'UC004')];
+        }else{
+            if(array_keys($input)!==['action','command_id']||!ManualLinkedCollectionSession::uuid($input['command_id']))
+                throw new InvalidArgumentException('Comanda UC004 no vàlida',422);
+            $id=$input['command_id'];
+            if($action==='EXECUTE_UC004_WORKSPACE'){
+                $payload=ManualWorkspaceUc023Session::reserve($_SESSION,$actor,$id,'UC004');
+                if(!session_write_close())throw new RuntimeException('No es pot reservar la factura',503);
+                $dispatchStarted=true;
+                try{$client->settleWorkspaceUc004($actor,$roles,$payload);}
+                catch(Throwable $error){error_log('INTRA_UC004_ACK_UNCERTAIN');}
+            }
+            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>'UC004_WORKSPACE_STATUS','command_id'=>$id]);
+            if(($result['_http_status']??null)!==200||($result['ok']??null)!==true
+                ||($result['command_id']??null)!==$id||($result['can_repeat']??null)!==false
+                ||!in_array($result['status']??null,['UC004_COMMITTED','UC004_OUTCOME_UNCERTAIN'],true))
+                throw new RuntimeException('Resultat UC004 no verificat. Recupera la comanda original.',503);
+            if(session_status()===PHP_SESSION_NONE&&!session_start())throw new RuntimeException('No es pot recuperar la sessió original',503);
+            ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$result);
+            unset($result['_http_status']);$response=$result;
+        }
+    } elseif(in_array($action,['EXECUTE_UC023_WORKSPACE','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT','UC023_WORKSPACE_POSTCOMMIT_RECOVERY'],true)){
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
         require_once $root.'/app/ManualLinkedCollectionSession.php';
         require_once $root.'/app/ManualWorkspaceUc023Session.php';
@@ -56,7 +89,7 @@ try {
                 ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$entry);
             }
             unset($entry);
-            $response=['ok'=>true,'commands'=>$result['commands'],'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor)];
+            $response=['ok'=>true,'commands'=>$result['commands'],'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,'UC023')];
         }else{
             if(array_keys($input)!==['action','command_id']||!ManualLinkedCollectionSession::uuid($input['command_id']))
                 throw new InvalidArgumentException('Comanda UC023 no vàlida',422);
@@ -273,12 +306,12 @@ try {
                     ||($observed['net']??null)!==$scope['net']||($observed['paid']??null)!==$scope['paid'])
                     throw new RuntimeException('No es pot preparar el destinatari fiscal UC023. Cal una operació comercial congelada i conciliada.',409);
                 $reader->select($selection);
-                $command=$action==='UC023_WORKSPACE_PREVIEW'&&ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
+                $command=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
                     ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$result):null;
                 // Return only fiscal preview, not the command body/fingerprint.
                 $response=['ok'=>true,'status'=>$expectedStatus,'billing'=>$result['billing'],
                     'product'=>$result['product'],'lines'=>$result['lines'],'total'=>$result['total'],
-                    'execution_command'=>$command,'pending_command'=>$action==='UC023_WORKSPACE_PREVIEW'?ManualWorkspaceUc023Session::pending($_SESSION,$actor):null,
+                    'execution_command'=>$command,'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,$noPayment?'UC004':'UC023'),
                     'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
             } elseif($action==='PREVIEW_LINKED_SETTLEMENT') {
                 require_once $root.'/app/ManualLinkedCollectionSession.php';

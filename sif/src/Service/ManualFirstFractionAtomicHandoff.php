@@ -43,7 +43,7 @@ final class ManualFirstFractionAtomicHandoff
         array $approvedFiscalSnapshot,
         array $authenticatedActor,
         Closure $canonicalIssuer,
-        ?ManualWorkspaceUc023Guard $workspaceGuard = null
+        ManualWorkspaceUc023Guard|ManualWorkspaceLaterInstallmentGuard|null $workspaceGuard = null
     ): array {
         $environment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
         if (!in_array($environment, ['development', 'test', 'preproduction'], true)
@@ -63,6 +63,9 @@ final class ManualFirstFractionAtomicHandoff
         // PDO connects to the matching isolated SIF schema before BEGIN.
         $this->databaseTarget->assertSafeTarget($db, $environment);
         try {
+            if ($workspaceGuard instanceof ManualWorkspaceLaterInstallmentGuard
+                && $db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
+                throw new \RuntimeException('Later installment requires fresh locked reads');
             if (!$db->beginTransaction()) {
                 throw SifException::unavailable('UC023 could not begin fiscal settlement transaction');
             }
@@ -98,9 +101,11 @@ final class ManualFirstFractionAtomicHandoff
             $workspaceGuard?->beforeIssue($db,$frozenScope,$receipt);
             // This gate obtains independent attestation and checks receipt and
             // fiscal idempotency with FOR UPDATE in this exact transaction.
-            $prepared = $gate->prepareApprovedFiscalFromFrozenScope(
-                $db, $frozenScope, $receipt, $approvedFiscalSnapshot
-            );
+            $prepared = $workspaceGuard instanceof ManualWorkspaceLaterInstallmentGuard
+                ?$gate->prepareApprovedLater($db,$frozenScope,$receipt,$approvedFiscalSnapshot,$workspaceGuard)
+                :$gate->prepareApprovedFiscalFromFrozenScope(
+                    $db, $frozenScope, $receipt, $approvedFiscalSnapshot
+                );
             if (!is_array($prepared)
                 || ($prepared['status'] ?? null) !== 'VALIDATED_FISCAL_PAYLOAD_NOT_ISSUED'
                 || ($prepared['requires_atomic_issuer'] ?? null) !== true

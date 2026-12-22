@@ -53,6 +53,12 @@ try {
         JsonResponse::send($result,200);
         return;
     }
+    if (is_array($request)&&($request['action']??null)==='CONFIRM_WORKSPACE_LATER_MANUAL') {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceLaterInstallmentCommand())->execute(
+            $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),
+            $config,$actor,$request),200);
+        return;
+    }
     if (!is_array($request)
         || array_keys($request)!==['action','uuid_review']
         || ($request['action']??null)!=='ISSUE_FIRST_MANUAL_F1'

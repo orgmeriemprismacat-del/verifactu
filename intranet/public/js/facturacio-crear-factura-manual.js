@@ -1047,6 +1047,7 @@
       finally{if(target.contains(b))b.disabled=!available;}
     });
     target.append(b,message);
+    if(data.payment_registered===false)return; // UC004 has no receipt from issuance
     const delivery={PENDING:'A la cua',SENDING:'En enviament o pendent de conciliació',
       SENT:'Acceptat pel servidor de correu (recepció no confirmada)',FAILED:'Incidència; cal revisar',
       CANCELLED:'Cancel·lat',REVIEW:'Cal revisar'};
@@ -1082,6 +1083,23 @@
         try{showLinkedResult(target,await callApi('LINKED_COLLECTION_STATUS',{command_id:data.command_id}));}
         catch(error){target.append(node('p',error.message,'manual-alert'));button.disabled=false;}
       });target.append(button);
+    }
+  }
+  function showUc004Result(target,data){
+    target.replaceChildren();
+    if(data?.status==='UC004_COMMITTED'&&data.can_repeat===false&&data.payment_registered===false
+        &&typeof data.uuid_factura==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(data.uuid_factura)){
+      target.append(node('h5','Factura emesa sense registrar cobrament'),
+        node('p','Factura '+data.num_visible+' · Import '+data.amount+' € · '+linkedPaymentStatus(data.payment_status)));
+      const link=node('a','Veure factura');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(data.uuid_factura);
+      link.target='_blank';link.rel='noopener noreferrer';target.append(link);appendLinkedDocument(target,data);
+    }else target.append(node('strong','Emissió pendent de verificar'),
+      node('p','No repeteixis l’emissió. Recupera la comanda original.','manual-alert'));
+    if(validLinkedCommand(data?.command_id)){
+      const b=node('button','Comprovar resultat','manual-button');b.type='button';
+      b.addEventListener('click',async()=>{b.disabled=true;try{
+        showUc004Result(target,await callApi('UC004_WORKSPACE_STATUS',{command_id:data.command_id}));
+      }catch(error){target.append(node('p',error.message,'manual-alert'));b.disabled=false;}});target.append(b);
     }
   }
   function showUc023Result(target,data){
@@ -1197,18 +1215,20 @@
         const dl=node('dl');
         data.lines.forEach((line,i)=>appendDefinition(dl,'Línia '+(i+1)+' · '+(line.concept||(i===0?data.product.concept:line.discount_text)),line.total+' €'));
         appendDefinition(dl,'Total factura',data.total+' €');output.append(dl);
-        if(!noPayment&&!later&&validLinkedCommand(data.pending_command)){
-          const item=node('div');output.append(item);showUc023Result(item,{command_id:data.pending_command,status:'UC023_OUTCOME_UNCERTAIN'});
-        }else if(!noPayment&&!later&&validLinkedCommand(data.execution_command)){
-          const id=data.execution_command;const confirm=node('button','Confirmar i emetre factura amb cobrament','manual-button');confirm.type='button';
+        const showResult=noPayment?showUc004Result:showUc023Result;
+        const uncertain=noPayment?'UC004_OUTCOME_UNCERTAIN':'UC023_OUTCOME_UNCERTAIN';
+        if(validLinkedCommand(data.pending_command)){
+          const item=node('div');output.append(item);showResult(item,{command_id:data.pending_command,status:uncertain});
+        }else if(validLinkedCommand(data.execution_command)){
+          const id=data.execution_command;const confirm=node('button',noPayment?'Confirmar i emetre factura pendent de cobrament':'Confirmar i emetre factura amb cobrament','manual-button');confirm.type='button';
           output.append(confirm);
           confirm.addEventListener('click',async()=>{
             if(!valid()||linkedDispatching||!confirm.isConnected)return;
             linkedDispatching=true;confirm.disabled=true;
             const item=node('div');output.replaceChildren(node('p','Enviant la comanda original…'),item);
             for(const input of form.querySelectorAll('input,select,button'))input.disabled=true;
-            try{showUc023Result(item,await callApi('EXECUTE_UC023_WORKSPACE',{command_id:id}));}
-            catch(error){showUc023Result(item,{command_id:id,status:'UC023_OUTCOME_UNCERTAIN'});}
+            try{showResult(item,await callApi(noPayment?'EXECUTE_UC004_WORKSPACE':'EXECUTE_UC023_WORKSPACE',{command_id:id}));}
+            catch(error){showResult(item,{command_id:id,status:uncertain});}
             finally{linkedDispatching=false;loadLinkedHistory();}
           });
         }else output.append(node('p',noPayment?'Mode transitori: factura pendent de cobrament; no es registra cap moviment. Emissió desactivada.':'Mode transitori: emissió i cobrament encara desactivats.','manual-note'));
@@ -1220,7 +1240,7 @@
     const gen=++linkedHistoryGeneration;linkedRecover.disabled=true;
     linkedHistory.replaceChildren(node('p','Recuperant operacions…'));
     try{
-      const [ordinary,first]=await Promise.allSettled([callApi('LINKED_COLLECTION_RECENT',{}),callApi('UC023_WORKSPACE_RECENT',{})]);
+      const [ordinary,first,before]=await Promise.allSettled([callApi('LINKED_COLLECTION_RECENT',{}),callApi('UC023_WORKSPACE_RECENT',{}),callApi('UC004_WORKSPACE_RECENT',{})]);
       if(gen!==linkedHistoryGeneration)return;
       if(ordinary.status!=='fulfilled')throw ordinary.reason;
       const data=ordinary.value;
@@ -1242,6 +1262,15 @@
           const item=node('div',null,'manual-enrollment-member');showUc023Result(item,entry);linkedHistory.append(item);
         }
       }else if(first.status==='rejected')linkedHistory.append(node('p','Recuperació UC023 no disponible.','manual-note'));
+      if(before.status==='fulfilled'&&Array.isArray(before.value.commands)){
+        const beforeList=[...before.value.commands];
+        if(validLinkedCommand(before.value.pending_command)&&!beforeList.some(x=>x.command_id===before.value.pending_command))
+          beforeList.unshift({command_id:before.value.pending_command,status:'UC004_OUTCOME_UNCERTAIN'});
+        for(const entry of beforeList){
+          if(!validLinkedCommand(entry?.command_id))continue;
+          const item=node('div',null,'manual-enrollment-member');showUc004Result(item,entry);linkedHistory.append(item);
+        }
+      }else if(before.status==='rejected')linkedHistory.append(node('p','Recuperació UC004 no disponible.','manual-note'));
       if(!linkedHistory.childNodes.length)linkedHistory.append(node('p','No hi ha operacions enviades per recuperar.'));
     }catch(error){if(gen===linkedHistoryGeneration)linkedHistory.replaceChildren(node('p',error.message,'manual-alert'));}
     finally{if(gen===linkedHistoryGeneration)linkedRecover.disabled=false;}

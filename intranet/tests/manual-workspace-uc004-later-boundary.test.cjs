@@ -19,9 +19,13 @@ assert(before.indexOf('http_response_code(503)')<before.indexOf('require dirname
 assert.match(later,/Uc023LaterCommercialSnapshotProducer::build\(/);
 assert.match(read('sif/src/Service/Uc023LaterCommercialSnapshotProducer.php'),/->buildLater\(/);
 assert.doesNotMatch(later,/->issueInvoice\(|->registerPayment\(|->execute\(\$sif/);
-assert.match(ajax,/\$action==='UC023_WORKSPACE_PREVIEW'&&ManualLinkedCollectionSession/);
-assert.match(js,/!noPayment&&!later&&validLinkedCommand\(data.execution_command\)/);
+assert.match(ajax,/\$command=ManualLinkedCollectionSession::pending/);
+assert.match(ajax,/ManualWorkspaceUc023Session::reserve\(\$_SESSION,\$actor,\$id,'UC004'\)/);
+assert.match(ajax,/->settleWorkspaceUc004/);
+assert.match(js,/noPayment\?'EXECUTE_UC004_WORKSPACE':'EXECUTE_UC023_WORKSPACE'/);
+assert.match(before,/CONFIRM_WORKSPACE_UC004/);
+assert(before.indexOf('http_response_code(503)')<before.indexOf('CONFIRM_WORKSPACE_UC004'));
 const m=JSON.parse(read('sif/config/pay-domain-deployment.json'));
-for(const f of ['src/Service/ManualWorkspaceUc004Command.php','src/Service/ManualWorkspaceLaterInstallmentPreview.php','src/Service/Uc023LaterCommercialSnapshotProducer.php'])
+for(const f of ['src/Service/ManualWorkspaceUc004Command.php','src/Service/ManualWorkspaceLaterInstallmentPreview.php','src/Service/Uc023LaterCommercialSnapshotProducer.php','src/Service/ManualWorkspaceLaterInstallmentGuard.php','src/Service/ManualWorkspaceLaterInstallmentCommand.php'])
   assert.equal(m.sifFiles.filter(p=>p===f).length,1);
 console.log('manual UC004 and later fraction preview boundaries: PASS');

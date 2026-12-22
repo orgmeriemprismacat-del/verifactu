@@ -84,3 +84,21 @@ check($proposed['draft']['payment']['amount']==='60.00'&&$proposed['scope']['pai
 $bad=$fs;$bad['contract_total']='96.00';
 denied(fn()=>Prisma\Sif\Service\Uc023LaterCommercialSnapshotProducer::build($first,$bad,$prior,$collection,$laterUuid));
 echo "PASS typed later commercial snapshot and canonical receipt identity\n";
+require_once __DIR__.'/../src/Service/ManualWorkspaceLaterInstallmentCommand.php';
+require_once __DIR__.'/../src/Service/ManualWorkspaceUc023Command.php';
+require_once __DIR__.'/../src/Service/ManualFirstFractionCommercialAmountGuard.php';
+$terminal=['action'=>'CONFIRM_WORKSPACE_LATER_MANUAL','command_id'=>'37102ea8-5cc1-4c67-bd75-82fe4e4cb850','anchor'=>31,
+    'collection'=>$collection,'billing'=>['mode'=>'ORIGINAL','province'=>'Barcelona'],'fingerprint'=>str_repeat('a',64),
+    'fiscal_fingerprint'=>str_repeat('b',64),'uuid_operation'=>$laterUuid,'confirmed'=>true];
+Prisma\Sif\Service\ManualWorkspaceLaterInstallmentCommand::validate($terminal);
+$bad=$terminal;$bad['confirmed']=false;denied(fn()=>Prisma\Sif\Service\ManualWorkspaceLaterInstallmentCommand::validate($bad));
+$bad=$terminal;$bad['collection']=['mode'=>'NONE'];denied(fn()=>Prisma\Sif\Service\ManualWorkspaceLaterInstallmentCommand::validate($bad));
+check(!Prisma\Sif\Service\ManualWorkspaceLaterInstallmentCommand::enabled(['env'=>'development']),'later release remains blocked');
+check(!U4::enabled(['env'=>'development']),'UC004 release remains blocked');
+$amountGuard=new Prisma\Sif\Service\ManualFirstFractionCommercialAmountGuard();
+$fiscalPayload=['payment'=>['amount'=>'60.00'],'totals'=>['import_base'=>'60.00','discount'=>'0.00','taxable_base'=>'60.00','total'=>'60.00'],
+    'lines'=>[['total'=>'60.00','source_type'=>'INSCRIPCIO','source_id'=>31]],'relations'=>[['source_id'=>31]]];
+$amountGuard->assertMatches($op,['contract_total'=>'95.00'],$fiscalPayload,'35.00');
+denied(fn()=>$amountGuard->assertMatches($op,['contract_total'=>'95.00'],$fiscalPayload));
+denied(fn()=>$amountGuard->assertMatches($op,['contract_total'=>'95.00'],$fiscalPayload,'34.00'));
+echo "PASS later command and exact cumulative issuance guard\n";

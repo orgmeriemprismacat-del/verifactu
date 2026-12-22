@@ -14,6 +14,19 @@ final class ManualWorkspaceUc004Command
 {
     public const TERMINAL_RELEASED = false;
 
+    public static function enabled(array $config):bool
+    {
+        return self::TERMINAL_RELEASED&&($config['env']??null)==='development'
+            &&SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()
+            &&getenv('SIF_MANUAL_UC004_WORKSPACE_WRITE_ENABLED')==='1';
+    }
+
+    private static function authorize(PDO $sif,array $config,array $actor):array
+    {
+        ManualLinkedCollectionCommand::authorize($sif,$config,$actor,false);
+        return (new InternalInvoiceBeforePaymentScopeResolver((array)($config['invoice_before_payment']['write_roles']??[])))->resolve($actor);
+    }
+
     public static function scope(array $observation): array
     {
         $scope=$observation['scope']??[];
@@ -72,12 +85,12 @@ final class ManualWorkspaceUc004Command
 
     private function prepare(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing):array
     {
-        ManualLinkedCollectionCommand::authorize($sif,$config,$actor,false);
-        $actor=(new InternalInvoiceBeforePaymentScopeResolver((array)($config['invoice_before_payment']['write_roles']??[])))->resolve($actor);
+        $actor=self::authorize($sif,$config,$actor);
         if($intra->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev')
             throw SifException::unavailable('UC004 requires DEV recipient source');
         $reader=new ManualLinkedSettlementReader();
-        $obs=$reader->read($web,$sif,$anchor,['mode'=>'NONE']);
+        $observe=fn()=>($sif->inTransaction()?$reader->readLockedCourse($web,$sif,$anchor,['mode'=>'NONE']):$reader->read($web,$sif,$anchor,['mode'=>'NONE']));
+        $obs=$observe();
         $scope=self::scope($obs);
         $contract=Uc023ManualCommercialSnapshotProducer::observeUnpaidContract($sif,$web,$scope);
         $choice=ManualWorkspaceUc023Command::billingRequest($billing);
@@ -90,7 +103,7 @@ final class ManualWorkspaceUc004Command
             ['actor_role'=>$actor['invoice_before_payment_write_role'],'request_id'=>$actor['request_id']??null]);
         // Validate the same complete payload the canonical issuer will consume.
         (new InvoicePayloadValidator())->validate($payload);
-        if($reader->read($web,$sif,$anchor,['mode'=>'NONE'])!==$obs
+        if($observe()!==$obs
             ||Uc023ManualCommercialSnapshotProducer::observeUnpaidContract($sif,$web,$scope)['source_sha256']!==$contract['source_sha256'])
             throw SifException::conflict('UC004 original purchase changed during preview');
         return [$scope,$prepared,$confirmation];
@@ -99,29 +112,38 @@ final class ManualWorkspaceUc004Command
     public function preview(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing):array
     {
         [$scope,$prepared]=$this->prepare($sif,$web,$intra,$config,$actor,$anchor,$billing);
-        $p=$prepared['payload'];
+        $p=$prepared['payload'];$cmd=(new \Prisma\Sif\Domain\UuidGenerator())->generate();
         return ['ok'=>true,'status'=>'UC004_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
-            'creates_payment'=>false,'execution_available'=>false,'scope'=>$scope,'billing'=>$p['billing'],
+            'creates_payment'=>false,'execution_available'=>self::enabled($config),'scope'=>$scope,'billing'=>$p['billing'],
             'product'=>['concept'=>$p['lines'][0]['concept']], 'lines'=>$p['lines'],
-            'total'=>$p['totals']['total'],'fingerprint'=>$prepared['fingerprint']];
+            'total'=>$p['totals']['total'],'fingerprint'=>$prepared['fingerprint'],'command_id'=>$cmd,
+            'candidate'=>['action'=>'CONFIRM_WORKSPACE_UC004','command_id'=>$cmd,'anchor'=>$anchor,'billing'=>$billing,'fingerprint'=>$prepared['fingerprint']]];
     }
 
-    /** Future terminal consumer. Keep unavailable at source until recovery,
-     * HTTP authorization and MySQL regression are accepted together.
+    /** Terminal consumer behind the original hard 503 and independent source gate.
+     * MySQL/HTTP acceptance remains required before release.
      * All actual invoice, sequence, coverage and PDF writes belong to UC004. */
     public function confirm(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing,
-        string $expectedFingerprint,bool $confirmed,InvoiceBeforePaymentService $issuer):array
+        string $expectedFingerprint,bool $confirmed,InvoiceBeforePaymentService $issuer,string $commandId):array
     {
-        if(!self::TERMINAL_RELEASED||getenv('SIF_MANUAL_UC004_WORKSPACE_WRITE_ENABLED')!=='1')
+        if(!self::enabled($config))
             throw SifException::unavailable('UC004 workspace terminal disabled');
-        if(!$confirmed)throw SifException::validation('UC069 explicit fiscal acceptance required');
+        if(!$confirmed||!self::uuid($commandId)||!preg_match('/^[a-f0-9]{64}$/D',$expectedFingerprint))
+            throw SifException::validation('UC069 explicit fiscal acceptance required');
+        $actor=self::authorize($sif,$config,$actor);
+        $actor['request_id']=$commandId;
+        $this->reserve($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$commandId);
         [$scope,$prepared,$confirmation]=$this->prepare($sif,$web,$intra,$config,$actor,$anchor,$billing);
         if(!hash_equals($prepared['fingerprint'],$expectedFingerprint))
             throw SifException::conflict('UC004 preview changed');
         $input=$prepared['input'];
         $input['actor_type']='HUMAN';$input['actor_role']=$confirmation['actor_role'];$input['request_id']=$confirmation['request_id'];
-        $result=$issuer->issueBeforePayment($input,static function(PDO $db,array $invoice) use($sif,$web,$intra,$scope,$billing,$prepared,$confirmation):void {
+        $result=$issuer->issueBeforePayment($input,static function(PDO $db,array $invoice) use($sif,$web,$intra,$scope,$billing,$prepared,$confirmation,$actor,$commandId):void {
             if($db!==$sif||!$db->inTransaction())throw SifException::conflict('UC004 requires owned SIF transaction');
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$scope['member_ids'][0]]);
+            $journal=self::dispatch($db,$actor,$commandId,true);
+            if($journal===null||$journal['AFTER_HASH']!==$prepared['fingerprint'])
+                throw SifException::conflict('UC004 original dispatch missing before commit');
             $contract=Uc023ManualCommercialSnapshotProducer::observeUnpaidContract($db,$web,$scope);
             $fresh=Uc023FiscalApprovalProposal::resolveBilling($intra,$contract['context']['inscription'],
                 ManualWorkspaceUc023Command::billingRequest($billing));
@@ -130,6 +152,117 @@ final class ManualWorkspaceUc004Command
                 throw SifException::conflict('UC004 purchase or receiver changed before commit');
             (new InvoiceBeforePaymentFiscalConfirmationRepository())->record($db,$confirmation,$invoice);
         });
-        return $result+['payment_registered'=>false];
+        return $result+['payment_registered'=>false,'command_id'=>$commandId];
     }
+    /** Reserve original intent before the canonical terminal is called. No
+     * second command may replace an uncertain ACK for this enrollment. */
+    private function reserve(PDO $db,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing,string $hash,string $cmd):void
+    {
+        if($db->inTransaction()||$db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false||!$db->beginTransaction())
+            throw SifException::unavailable('UC004 dispatch unavailable');
+        $committing=false;
+        try{
+            (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,$anchor);
+            SensitiveDiscountPaymentFence::assertOpen($db,$anchor);
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$anchor]);
+            [$scope,$prepared]=$this->prepare($db,$web,$intra,$config,$actor,$anchor,$billing);
+            if(!hash_equals($prepared['fingerprint'],$hash))throw SifException::conflict('UC004 preview changed');
+            $prior=self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event
+                WHERE RESOURCE_TYPE='UC004_WORKSPACE_COMMAND' AND ACTION='DISPATCH' AND RESULT='REQUESTED'
+                AND (RESOURCE_ID=? OR JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.inscription_id'))=?) LIMIT 2 FOR UPDATE",[$cmd,(string)$anchor]);
+            if($prior!==[])throw SifException::conflict('UC004 original command already reserved; recover it');
+            (new \Prisma\Sif\Repository\SifAuditEventRepository())->append($db,[
+                'request_id'=>$cmd,'correlation_id'=>$cmd,'action'=>'DISPATCH','result'=>'REQUESTED',
+                'resource_type'=>'UC004_WORKSPACE_COMMAND','resource_id'=>$cmd,'source_environment'=>'DEVELOPMENT',
+                'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
+                'actor_role'=>$actor['invoice_before_payment_write_role'],'reason_code'=>'UC004_WORKSPACE_DISPATCH','after_hash'=>$hash,
+                'changeset'=>['inscription_id'=>$anchor,'idpag'=>$scope['idpag'],'amount'=>$scope['net'],
+                    'idempotency_key'=>$prepared['input']['idempotency_key']]]);
+            $committing=true;
+            if(!$db->commit())throw SifException::unavailable('UC004 dispatch ACK uncertain');
+        }catch(\Throwable $e){
+            try{if($db->inTransaction())$db->rollBack();}catch(\Throwable){throw SifException::unavailable('UC004 dispatch outcome uncertain');}
+            if($committing)throw SifException::unavailable('UC004 dispatch outcome uncertain');
+            throw $e;
+        }
+    }
+
+    /** Recover the exact actor-bound invoice even after subsequent collections.
+     * This is a read path, not a second issuer or a prepare retry. */
+    public function status(PDO $db,array $config,array $actor,string $cmd):array
+    {
+        self::authorize($db,$config,$actor);
+        if(!self::uuid($cmd))throw SifException::validation('Invalid UC004 command');
+        $base=['ok'=>true,'status'=>'UC004_OUTCOME_UNCERTAIN','command_id'=>$cmd,'can_repeat'=>false,'payment_registered'=>false];
+        $j=self::dispatch($db,$actor,$cmd);
+        if($j===null)return $base;
+        $base['preparation']='DISPATCH_RECORDED';
+        $intent=json_decode($j['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $hash=$j['AFTER_HASH'];
+        if(!is_int($intent['inscription_id']??null)||!is_int($intent['idpag']??null)||!is_string($intent['idempotency_key']??null)
+            ||!is_string($hash)||!preg_match('/^[a-f0-9]{64}$/D',$hash))return $base;
+        $rows=self::rows($db,"SELECT f.UUID_FACTURA,f.NUM_VISIBLE,f.TOTAL,f.ESTAT_FACTURA,f.TIPUS_FACTURA,f.ESTAT_COBRAMENT,
+            h.BILLING_SNAPSHOT_JSON,h.SNAPSHOT_HASH
+            FROM invoice_before_payment_coverage c JOIN factura f ON f.UUID_FACTURA=c.UUID_FACTURA
+            JOIN billing_profile_history h ON h.SUBJECT_TYPE='FACTURA' AND h.SUBJECT_ID=f.UUID_FACTURA AND h.VERSION_NO=1
+            JOIN sif_audit_event a ON a.RESOURCE_TYPE='FACTURA' AND a.RESOURCE_ID=f.UUID_FACTURA
+                AND a.ACTION='CONFIRM_FISCAL_SNAPSHOT' AND a.RESULT='SUCCEEDED' AND a.REASON_CODE='UC069_FISCAL_CONFIRMED'
+                AND a.AFTER_HASH=h.SNAPSHOT_HASH AND a.REQUEST_ID=? AND BINARY a.ACTOR_ID=BINARY ?
+            WHERE c.SOURCE_TYPE='INSCRIPCIO' AND c.SOURCE_ID=? AND c.IDEMPOTENCY_KEY=? AND f.IDEMPOTENCY_KEY=c.IDEMPOTENCY_KEY
+                AND EXISTS (SELECT 1 FROM factura_registres x WHERE x.UUID_FACTURA=f.UUID_FACTURA AND x.TIPUS_REGISTRE='ALTA')
+                AND EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA AND r.SOURCE_TYPE='INSCRIPCIO'
+                    AND r.SOURCE_ID=c.SOURCE_ID AND r.IDPAG=? AND r.RELATION_TYPE='ORIGIN') LIMIT 2",
+            [$cmd,$actor['actor_id'],(string)$intent['inscription_id'],$intent['idempotency_key'],$intent['idpag']]);
+        if(count($rows)!==1)return $base;
+        $row=$rows[0];$snapshot=json_decode($row['BILLING_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        if(!is_array($snapshot)||!hash_equals($hash,$row['SNAPSHOT_HASH'])
+            ||!hash_equals($hash,(new PayloadIdempotencyValidator())->calculateHash($snapshot))
+            ||($snapshot['uc004_invoice_before_payment']??null)!==1||isset($snapshot['payment'])
+            ||($snapshot['uc004_context']['workspace_schema']??null)!=='UC004_MANUAL_CURS_V1'
+            ||($snapshot['uc004_context']['inscription_ids']??null)!==[$intent['inscription_id']]
+            ||($snapshot['idempotency_key']??null)!==$intent['idempotency_key']
+            ||($row['TIPUS_FACTURA']??null)!=='F1'||($row['ESTAT_FACTURA']??null)!=='ISSUED'
+            ||($row['TOTAL']??null)!==($intent['amount']??null)||!self::uuid($row['UUID_FACTURA']??null))return $base;
+        $document=['document_status'=>'PENDING_OR_REVIEW','pdf_document_id'=>null];
+        try{
+            $docs=self::rows($db,"SELECT ID,UUID_FACTURA,TIPUS,ESTAT FROM factura_documents
+                WHERE UUID_FACTURA=? AND TIPUS='PDF' ORDER BY ID DESC LIMIT 1",[$row['UUID_FACTURA']]);
+            $document=ManualLinkedInvoiceResultReadModel::document($docs[0]??null,$row['UUID_FACTURA']);
+        }catch(\Throwable){/* Document error does not invalidate committed fiscal evidence. */}
+        return array_replace($base,['status'=>'UC004_COMMITTED','uuid_factura'=>$row['UUID_FACTURA'],
+            'num_visible'=>$row['NUM_VISIBLE'],'amount'=>$row['TOTAL'],'payment_status'=>$row['ESTAT_COBRAMENT']],$document);
+
+    }
+
+    public function recent(PDO $db,array $config,array $actor):array
+    {
+        self::authorize($db,$config,$actor);
+        $rows=self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE='UC004_WORKSPACE_COMMAND'
+            AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND REASON_CODE='UC004_WORKSPACE_DISPATCH'
+            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ?
+            ORDER BY ID DESC LIMIT 20",[$actor['actor_id']]);
+        return array_map(fn($row)=>$this->status($db,$config,$actor,$row['RESOURCE_ID']),$rows);
+    }
+
+    private static function dispatch(PDO $db,array $actor,string $cmd,bool $locked=false):?array
+    {
+        $r=self::rows($db,"SELECT CHANGESET_JSON,AFTER_HASH FROM sif_audit_event WHERE RESOURCE_TYPE='UC004_WORKSPACE_COMMAND'
+            AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ? AND ACTION='DISPATCH' AND RESULT='REQUESTED'
+            AND REASON_CODE='UC004_WORKSPACE_DISPATCH' AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET'
+            LIMIT 2".($locked?' FOR UPDATE':''),[$cmd,$cmd,$actor['actor_id']]);
+        return count($r)===1?$r[0]:null;
+    }
+
+    private static function rows(PDO $db,string $sql,array $args):array
+    {
+        $q=$db->prepare($sql);
+        if(!$q||!$q->execute($args))throw SifException::unavailable('UC004 original outcome unavailable');
+        return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private static function uuid(mixed $v):bool
+    {
+        return is_string($v)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$v)===1;
+    }
+
 }

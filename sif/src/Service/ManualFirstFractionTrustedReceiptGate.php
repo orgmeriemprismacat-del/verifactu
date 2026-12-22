@@ -122,6 +122,19 @@ final class ManualFirstFractionTrustedReceiptGate
         return (new ManualFirstFractionFiscalPayloadAssembler())->assemble($prepared, $fiscal);
     }
 
+    public function prepareApprovedLater(PDO $sif,array $scope,array $receipt,array $fiscal,ManualWorkspaceLaterInstallmentGuard $guard):array
+    {
+        $this->assertConfiguredIndependentEvidenceSource();
+        if($this->configuredSourceType!=='HUMAN_BANK_REVIEW')
+            throw SifException::conflict('UC023 later requires its human-reviewed source');
+        $coverage=$guard->coverage($sif,$scope,$receipt);
+        (new \Prisma\Sif\Repository\Uc023FrozenFiscalApprovalRepository())->assertApprovedLocked($sif,$scope,$receipt,$fiscal);
+        $draft=(new ManualFirstFractionFiscalDraftBuilder())->buildLater($scope,$receipt,$coverage);
+        $plan=$this->prepareEvidence($sif,$scope,$receipt,$coverage,$draft,true);
+        return (new ManualFirstFractionFiscalPayloadAssembler())->assemble($plan+['candidate_invoice'=>$draft],$fiscal)
+            +['later_installment'=>true];
+    }
+
     public function prepare(
         PDO $sif,
         array $trustedScope,
@@ -129,6 +142,11 @@ final class ManualFirstFractionTrustedReceiptGate
         array $issuedCoverage,
         array $candidateInvoice
     ): array {
+        return $this->prepareEvidence($sif,$trustedScope,$receipt,$issuedCoverage,$candidateInvoice,false);
+    }
+
+    private function prepareEvidence(PDO $sif,array $trustedScope,array $receipt,array $issuedCoverage,array $candidateInvoice,bool $later):array
+    {
         if (!$sif->inTransaction()) {
             throw new \LogicException('First manual fraction evidence requires one SIF transaction');
         }
@@ -145,7 +163,7 @@ final class ManualFirstFractionTrustedReceiptGate
 
         // This bridge is scoped to the FIRST invoice only. A mixed receipt or
         // a second F1 must use its existing specialist routing transaction.
-        if ($issuedCoverage !== [] || ($trustedScope['paid_before'] ?? null) !== '0.00') {
+        if (!$later && ($issuedCoverage !== [] || ($trustedScope['paid_before'] ?? null) !== '0.00')) {
             throw SifException::conflict('Already covered manual fractions require a specialist fiscal route');
         }
 
@@ -255,3 +273,4 @@ final class ManualFirstFractionTrustedReceiptGate
         ];
     }
 }
+

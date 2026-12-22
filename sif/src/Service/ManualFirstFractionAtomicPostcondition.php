@@ -248,15 +248,15 @@ final class ManualFirstFractionAtomicPostcondition
                     SOURCE_CHANNEL, REASON_CODE, CHANGESET_JSON
                FROM sif_audit_event
               WHERE RESOURCE_TYPE = 'PAYMENT' AND RESOURCE_ID = ?
-                AND ACTION = 'CREATE' AND REASON_CODE = 'UC023_FIRST_MANUAL_F1'
+                AND ACTION = 'CREATE' AND REASON_CODE = ?
               LIMIT 2 FOR UPDATE",
-            [$payment]);
+            [$payment,($prepared['later_installment']??false)===true?'UC023_LATER_MANUAL_F1':'UC023_FIRST_MANUAL_F1']);
         if (($audit['ACTION'] ?? null) !== 'CREATE'
             || ($audit['RESULT'] ?? null) !== 'SUCCEEDED'
             || ($audit['RESOURCE_TYPE'] ?? null) !== 'PAYMENT'
             || ($audit['RESOURCE_ID'] ?? null) !== $payment
             || ($audit['SOURCE_CHANNEL'] ?? null) !== 'INTRANET'
-            || ($audit['REASON_CODE'] ?? null) !== 'UC023_FIRST_MANUAL_F1') {
+            || ($audit['REASON_CODE'] ?? null) !== (($prepared['later_installment']??false)===true?'UC023_LATER_MANUAL_F1':'UC023_FIRST_MANUAL_F1')) {
             throw SifException::conflict('UC023 fiscal settlement lacks an authorized terminal evidence audit');
         }
         try {
@@ -455,3 +455,4 @@ final class ManualFirstFractionAtomicPostcondition
         return (int)$eur*100+(int)str_pad($ct,2,'0');
     }
 }
+

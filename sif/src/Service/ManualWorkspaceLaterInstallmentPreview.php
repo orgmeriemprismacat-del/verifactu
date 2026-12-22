@@ -30,13 +30,30 @@ final class ManualWorkspaceLaterInstallmentPreview
 
     public function preview(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $collection,array $choice):array
     {
+        $uuid=(new UuidGenerator())->generate();
+        $prepared=$this->prepare($sif,$web,$intra,$config,$actor,$anchor,$collection,$choice,$uuid);
+        $command=(new UuidGenerator())->generate();
+        return $prepared['preview']+['command_id'=>$command,'candidate'=>[
+            'action'=>'CONFIRM_WORKSPACE_LATER_MANUAL','command_id'=>$command,'anchor'=>$anchor,
+            'collection'=>$collection,'billing'=>$choice,'fingerprint'=>$prepared['fingerprint'],
+            'fiscal_fingerprint'=>Uc023FrozenFiscalApprovalRepository::digest($prepared['fiscal']),
+            'uuid_operation'=>$uuid]];
+    }
+
+    /** Internal server observation. For writes the same proposal is rebuilt
+     * inside the caller-owned FLOW transaction; no JSON draft is trusted. */
+    public function prepare(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $collection,array $choice,string $uuid):array
+    {
         ManualWorkspaceUc023Command::authorize($sif,$config,$actor,false);
         if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
             ||$intra->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev')
             throw SifException::unavailable('UC023 later fraction requires isolated DEV sources');
         $collection=ManualLinkedSettlementPolicy::request($collection);
         $reader=new ManualLinkedSettlementReader();
-        $obs=$reader->read($web,$sif,$anchor,$collection,true);
+        $observe=fn()=>($sif->inTransaction()
+            ?$reader->readLockedCourse($web,$sif,$anchor,$collection)
+            :$reader->read($web,$sif,$anchor,$collection,true));
+        $obs=$observe();
         $scope=self::scope($obs,$collection);$coverage=$obs['verified_coverage'];
         // Original F1 must have a proven frozen UC023 contract. All
         // subsequent earlier F1s must match the SAME cumulative allocation
@@ -47,12 +64,12 @@ final class ManualWorkspaceLaterInstallmentPreview
         $row=self::one($sif,"SELECT o.*,c.UUID_FACTURA AS COVERAGE_INVOICE,c.COVERED_AMOUNT,c.BILLING_NIF_CIF
             FROM commercial_course_invoice_coverage c JOIN commercial_operation o ON o.UUID_OPERATION=c.UUID_OPERATION
             WHERE c.SOURCE_TYPE='CURS' AND c.SOURCE_ID=? AND c.UUID_FACTURA=? LIMIT 2",[(string)$id,$prior['uuid_factura']]);
-        if($row['UUID_FACTURA']!==$prior['uuid_factura']||$row['COVERED_AMOUNT']!==$prior['covered_amount']
-            ||!is_string($row['UUID_PAYMENT']??null)||$row['UUID_PAYMENT']==='')
+        if($row['UUID_FACTURA']!==$prior['uuid_factura']||$row['COVERED_AMOUNT']!==$prior['covered_amount'])
             throw SifException::conflict('UC023 first invoice and commercial receipt differ');
         $allocation=self::one($sif,'SELECT UUID_PAYMENT,IMPORT_ASSIGNAT FROM payment_allocation
             WHERE UUID_FACTURA=? LIMIT 2',[$prior['uuid_factura']]);
-        if($allocation['UUID_PAYMENT']!==$row['UUID_PAYMENT']||$allocation['IMPORT_ASSIGNAT']!==$prior['covered_amount'])
+        if((!in_array($row['UUID_PAYMENT']??null,[null,''],true)&&$allocation['UUID_PAYMENT']!==$row['UUID_PAYMENT'])
+            ||$allocation['IMPORT_ASSIGNAT']!==$prior['covered_amount'])
             throw SifException::conflict('UC023 original receipt does not own first F1');
         $approval=self::one($sif,'SELECT * FROM uc023_fiscal_approval WHERE UUID_OPERATION=? LIMIT 2',[$row['UUID_OPERATION']]);
         $fiscal=json_decode($approval['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
@@ -69,6 +86,17 @@ final class ManualWorkspaceLaterInstallmentPreview
             [$row['UUID_OPERATION'],$approval['REQUEST_ID'],$approval['ACTOR_ID']]);
         if($approvalAudit['AFTER_HASH']!==$approval['SNAPSHOT_HASH'])
             throw SifException::conflict('UC023 original fiscal acceptance is not evidenced');
+        // UUID_PAYMENT on commercial_operation is not populated by every
+        // canonical receipt writer. The exact allocation and terminal
+        // evidence audit, not a nullable legacy projection, prove ownership.
+        $terminal=self::one($sif,"SELECT CHANGESET_JSON FROM sif_audit_event
+            WHERE RESOURCE_TYPE='PAYMENT' AND RESOURCE_ID=? AND ACTION='CREATE'
+            AND RESULT='SUCCEEDED' AND REASON_CODE='UC023_FIRST_MANUAL_F1'
+            AND BINARY ACTOR_ID=BINARY ? LIMIT 2",[$allocation['UUID_PAYMENT'],$approval['ACTOR_ID']]);
+        $proof=json_decode($terminal['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+        if(($proof['uuid_factura']??null)!==$prior['uuid_factura']||($proof['uuid_operation']??null)!==$row['UUID_OPERATION']
+            ||($proof['uuid_payment']??null)!==$allocation['UUID_PAYMENT']||($proof['amount']??null)!==$prior['covered_amount'])
+            throw SifException::conflict('UC023 first receipt has no matching terminal evidence');
         $dispatch=self::one($sif,"SELECT CHANGESET_JSON FROM sif_audit_event WHERE
             RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ?
             AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND REASON_CODE='UC023_WORKSPACE_DISPATCH'
@@ -95,6 +123,7 @@ final class ManualWorkspaceLaterInstallmentPreview
         $i=$webContext['inscription'];
         if((string)$i['ID']!==(string)$id||(string)$i['FRACCIONAT']!=='1'
             ||(string)$i['CURS']!==$row['PRODUCT_CODE']
+            ||'Curs '.trim((string)($webContext['course']['NOM_CURS']??''))!==$fiscal['product']['concept']
             ||(string)$i['ANY'].'/'.str_pad((string)$i['MES'],2,'0',STR_PAD_LEFT)!==$row['PRODUCT_EDITION'])
             throw SifException::conflict('UC023 current course edition or fractional authorization changed');
         $billing=Uc023FiscalApprovalProposal::resolveBilling($intra,$i,ManualWorkspaceUc023Command::billingRequest($choice));
@@ -102,13 +131,34 @@ final class ManualWorkspaceLaterInstallmentPreview
             throw SifException::conflict('UC023 fiscal receiver changed; review fiscal details before issuing');
         $frozen['paid_before']=$scope['paid'];
         $proposal=Uc023LaterCommercialSnapshotProducer::build($row,$frozen,$coverage,$collection,
-            (new UuidGenerator())->generate());
+            $uuid);
         $draft=$proposal['draft'];
-        if($reader->read($web,$sif,$anchor,$collection,true)!==$obs)
+        if($observe()!==$obs)
             throw SifException::conflict('UC023 later receipt scope changed during preview');
-        return ['ok'=>true,'status'=>'UC023_LATER_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
-            'creates_payment'=>false,'execution_available'=>false,'scope'=>$scope,'billing'=>$billing,
-            'product'=>$fiscal['product'],'lines'=>$draft['lines'],'total'=>$draft['totals']['total']];
+        $fiscal['uuid_operation']=$uuid;
+        $fiscal['receipt_amount']=$collection['amount'];
+        $fiscal['created_by']=$actor['actor_id'];
+        Uc023FrozenFiscalApprovalRepository::validateFiscalPayload($fiscal);
+        $fingerprint=Uc023FrozenFiscalApprovalRepository::digest([$scope,$collection,$choice,
+            $proposal['snapshot_sha256'],$fiscal,$coverage,self::webIdentity($webContext)]);
+        return ['observation'=>$obs,'coverage'=>$coverage,'proposal'=>$proposal,'fiscal'=>$fiscal,
+            'context'=>$webContext,'fingerprint'=>$fingerprint,'preview'=>[
+            'ok'=>true,'status'=>'UC023_LATER_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
+            'creates_payment'=>false,'execution_available'=>ManualWorkspaceLaterInstallmentCommand::enabled($config),
+            'scope'=>$scope,'billing'=>$billing,'product'=>$fiscal['product'],'lines'=>$draft['lines'],
+            'total'=>$draft['totals']['total']]];
+
+    }
+
+    /** Bind participant/edition and discount provenance as well as receiver
+     * even if billing is an entity and the participant is not printed. */
+    public static function webIdentity(array $context):string
+    {
+        $i=$context['inscription']??[];$identity=[];
+        foreach(['ID','IDPAG','ANY','MES','CURS','DNI','NOM','COGNOMS','CORREU','DATA_INSC',
+            'TIPUS_DESC','VALID_DESC','FRACCIONAT','A_PAGAR','PAGAMENT','INSC CURS','FACTURA_RELACIONADA'] as $key)
+            $identity[$key]=$i[$key]??null;
+        return Uc023FrozenFiscalApprovalRepository::digest([$identity,$context['course']??null,$context['discount']??null]);
     }
 
     /** Check every historical fiscal line and its coverage claim against the

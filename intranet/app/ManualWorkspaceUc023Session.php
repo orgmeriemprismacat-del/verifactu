@@ -11,24 +11,30 @@ final class ManualWorkspaceUc023Session
     {
         if(self::pending($session,$actor)!==null)return null;
         unset($session[self::SLOT]);
-        if(getenv('INTRA_MANUAL_LINKED_UC023_DEV_ENABLED')!=='1'||($preview['execution_available']??null)!==true)return null;
         $candidate=$preview['candidate']??null;$id=$preview['command_id']??null;
+        $mode=($preview['status']??null)==='UC004_FISCAL_PREVIEW'?'UC004':'UC023';
+        $flag=$mode==='UC004'?'INTRA_MANUAL_UC004_WORKSPACE_DEV_ENABLED':'INTRA_MANUAL_LINKED_UC023_DEV_ENABLED';
+        if(getenv($flag)!=='1'||($preview['execution_available']??null)!==true)return null;
         $selection=ManualInvoiceEnrollmentSelection::resolve($session,$actor,$search,$scope);
+        $expected=$mode==='UC004'?['action','command_id','anchor','billing','fingerprint']
+            :['action','command_id','anchor','collection','billing','fingerprint','fiscal_fingerprint','uuid_operation'];
+        $actions=$mode==='UC004'?['CONFIRM_WORKSPACE_UC004']:['CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL'];
         if(!is_array($candidate)||!ManualLinkedCollectionSession::uuid($id)
-            ||($candidate['action']??null)!=='CONFIRM_WORKSPACE_FIRST_MANUAL'
+            ||!in_array($candidate['action']??null,$actions,true)
             ||($candidate['command_id']??null)!==$id||($candidate['anchor']??null)!==$selection['root_id']
-            ||array_keys($candidate)!==['action','command_id','anchor','collection','billing','fingerprint','fiscal_fingerprint','uuid_operation'])
-            throw new RuntimeException('Proposta fiscal UC023 no vàlida',503);
+            ||array_keys($candidate)!==$expected)
+            throw new RuntimeException('Proposta fiscal vinculada no vàlida',503);
         $session[self::SLOT]=['actor'=>$actor,'search'=>$search,'scope'=>$scope,'id'=>$id,
-            'payload'=>$candidate,'state'=>'PREPARED','at'=>time()];
+            'payload'=>$candidate,'mode'=>$mode,'state'=>'PREPARED','at'=>time()];
         return $id;
     }
 
-    public static function reserve(array &$session,string $actor,string $id):array
+    public static function reserve(array &$session,string $actor,string $id,string $mode='UC023'):array
     {
         $entry=$session[self::SLOT]??null;
-        if(getenv('INTRA_MANUAL_LINKED_UC023_DEV_ENABLED')!=='1'||!ManualLinkedCollectionSession::uuid($id)
-            ||!is_array($entry)||($entry['actor']??null)!==$actor||($entry['id']??null)!==$id
+        $flag=$mode==='UC004'?'INTRA_MANUAL_UC004_WORKSPACE_DEV_ENABLED':'INTRA_MANUAL_LINKED_UC023_DEV_ENABLED';
+        if(getenv($flag)!=='1'||!ManualLinkedCollectionSession::uuid($id)
+            ||!is_array($entry)||($entry['mode']??'UC023')!==$mode||($entry['actor']??null)!==$actor||($entry['id']??null)!==$id
             ||($entry['state']??null)!=='PREPARED'||!is_int($entry['at']??null)
             ||$entry['at']>time()||time()-$entry['at']>self::TTL||!is_array($entry['payload']??null))
             throw new RuntimeException('Comanda fiscal caducada o ja enviada. Consulta el resultat.',409);
@@ -40,17 +46,18 @@ final class ManualWorkspaceUc023Session
         return $entry['payload']+['confirmed'=>true];
     }
 
-    public static function pending(array $session,string $actor):?string
+    public static function pending(array $session,string $actor,?string $mode=null):?string
     {
         $e=$session[self::SLOT]??null;
-        return is_array($e)&&($e['actor']??null)===$actor&&($e['state']??null)==='DISPATCHED'
+        return is_array($e)&&($mode===null||($e['mode']??'UC023')===$mode)&&($e['actor']??null)===$actor&&($e['state']??null)==='DISPATCHED'
             &&ManualLinkedCollectionSession::uuid($e['id']??null)?$e['id']:null;
     }
 
     public static function reconcile(array &$session,string $actor,array $status):void
     {
-        $id=self::pending($session,$actor);
-        if($id!==null&&($status['command_id']??null)===$id&&($status['status']??null)==='UC023_COMMITTED'
+        $mode=($status['status']??null)==='UC004_COMMITTED'?'UC004':'UC023';
+        $id=self::pending($session,$actor,$mode);
+        if($id!==null&&($status['command_id']??null)===$id&&($status['status']??null)===$mode.'_COMMITTED'
             &&($status['can_repeat']??null)===false)unset($session[self::SLOT]);
     }
 }

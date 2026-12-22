@@ -85,17 +85,20 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
-    InvoiceBeforePaymentHttpInputValidator::assertRawJsonSelectionArray($rawBody);
-    $validated = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
-    $contractVersion = $validated['contract_version'];
-    $inscriptionIds = $validated['inscription_ids'];
-    $entityId = $validated['entity_id'];
-    $context = $validated['context'];
-    // The client cannot supply a fiscal confirmation role or request ID.
-    // These fields come from the independently authenticated/authorized
-    // INTERNAL actor and do not change the commercial preview fingerprint.
-    $context['actor_role'] = (string) ($actor['invoice_before_payment_write_role'] ?? '');
-    $context['request_id'] = (string) ($actor['request_id'] ?? '');
+    if (($payload['action']??null)!=='CONFIRM_WORKSPACE_UC004') {
+        InvoiceBeforePaymentHttpInputValidator::assertRawJsonSelectionArray($rawBody);
+        $validated = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
+        $contractVersion = $validated['contract_version'];
+        $inscriptionIds = $validated['inscription_ids'];
+        $entityId = $validated['entity_id'];
+        $context = $validated['context'];
+        // The client cannot supply a fiscal confirmation role or request ID.
+        // These fields come from the independently authenticated/authorized
+        // INTERNAL actor and do not change the commercial preview fingerprint.
+        $context['actor_role'] = (string) ($actor['invoice_before_payment_write_role'] ?? '');
+        $context['request_id'] = (string) ($actor['request_id'] ?? '');
+
+    }
 
     $legacyWebDb = ConnectionFactory::makeLegacy($config);
     $legacyIntranetDb = ConnectionFactory::makeLegacyIntranet($config);
@@ -124,21 +127,24 @@ try {
     );
 
     $documentsConfig = $config['documents'] ?? [];
+    $issuer = new InvoiceBeforePaymentService(
+        new InvoiceBeforePaymentPayloadBuilder(),$invoiceService,
+        new InvoiceBeforePaymentDocumentQueueService(new TransactionRunner($sifDb),new DocumentJobRepository(),
+            (string) ($documentsConfig['generator_version'] ?? ''))
+    );
+    // Same signed UC004 terminal; unconditional 503 above remains intact.
+    if (($payload['action']??null)==='CONFIRM_WORKSPACE_UC004') {
+        if(array_keys($payload)!==['action','command_id','anchor','billing','fingerprint','confirmed']
+            ||!is_int($payload['anchor'])||!is_array($payload['billing'])||!is_string($payload['fingerprint'])
+            ||!is_string($payload['command_id'])||$payload['confirmed']!==true)
+            throw SifException::validation('Invalid UC004 workspace command');
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceUc004Command())->confirm(
+            $sifDb,$legacyWebDb,$legacyIntranetDb,$config,$actor,$payload['anchor'],$payload['billing'],
+            $payload['fingerprint'],true,$issuer,$payload['command_id']),200);
+        return;
+    }
     $commands = new InvoiceBeforePaymentCommandService(
-        $legacyWebDb,
-        $legacyIntranetDb,
-        $preparation,
-        new InvoiceBeforePaymentService(
-            new InvoiceBeforePaymentPayloadBuilder(),
-            $invoiceService,
-            new InvoiceBeforePaymentDocumentQueueService(
-                new TransactionRunner($sifDb),
-                new DocumentJobRepository(),
-                (string) ($documentsConfig['generator_version'] ?? '')
-            )
-        ),
-        $sifDb,
-        $coverage
+        $legacyWebDb,$legacyIntranetDb,$preparation,$issuer,$sifDb,$coverage
     );
 
     $action = $validated['action'];
@@ -173,3 +179,4 @@ try {
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);
 }
+

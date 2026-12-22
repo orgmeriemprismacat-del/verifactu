@@ -487,7 +487,7 @@ class SifInternalApiClient
      * canonical UC023 terminal. Its hard 503 remains part of release control. */
     public function settleWorkspaceUc023(string $actorId,array $roles,array $request):array
     {
-        if(($request['action']??null)!=='CONFIRM_WORKSPACE_FIRST_MANUAL'
+        if(!in_array($request['action']??null,['CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL'],true)
             ||($request['confirmed']??null)!==true)
             throw new InvalidArgumentException('Comanda UC023 no confirmada',422);
         $path='/api/payments/uc023-first-manual-settlement.php';
@@ -499,6 +499,23 @@ class SifInternalApiClient
             ||isset($target['user'])||isset($target['pass'])||isset($target['query'])||isset($target['fragment'])
             ||(isset($target['port'])&&$target['port']!==443))
             throw new RuntimeException('UC023 necessita SIF DEV',503);
+        return $this->requestTo($url,$path,$actorId,$roles,$request);
+    }
+
+    /** Exact session-reserved before-payment command on the original UC004
+     * signed terminal; no browser can supply a fiscal payload. */
+    public function settleWorkspaceUc004(string $actorId,array $roles,array $request):array
+    {
+        if(($request['action']??null)!=='CONFIRM_WORKSPACE_UC004'||($request['confirmed']??null)!==true)
+            throw new InvalidArgumentException('Comanda UC004 no confirmada',422);
+        $path='/api/factures/before-payment.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);$target=parse_url($url);
+        if(getenv('SIF_ENV')!=='development'||($target['host']??null)!=='pay-dev.prisma.cat'
+            ||($target['scheme']??null)!=='https'||($target['path']??null)!==$path
+            ||isset($target['user'])||isset($target['pass'])||isset($target['query'])||isset($target['fragment'])
+            ||(isset($target['port'])&&$target['port']!==443))
+            throw new RuntimeException('UC004 necessita SIF DEV',503);
         return $this->requestTo($url,$path,$actorId,$roles,$request);
     }
 
@@ -1076,7 +1093,7 @@ class SifInternalApiClient
             || isset($target['query']) || isset($target['fragment'])) {
             throw new RuntimeException('Manual invoice SIF origin mismatch');
         }
-        if (in_array($request['action']??null,['LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT','UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT','UC023_WORKSPACE_POSTCOMMIT_RECOVERY'],true)
+        if (in_array($request['action']??null,['LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT','UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT','UC023_LATER_WORKSPACE_PREVIEW','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT','UC023_WORKSPACE_POSTCOMMIT_RECOVERY'],true)
             && (getenv('SIF_ENV')!=='development'||($target['host']??null)!=='pay-dev.prisma.cat'
                 ||($target['scheme']??null)!=='https'||isset($target['user'])||isset($target['pass'])
                 ||(isset($target['port'])&&$target['port']!==443))) {

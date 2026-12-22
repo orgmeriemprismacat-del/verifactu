@@ -180,3 +180,36 @@ primera operació i cobertura prèvia, classificació fiscal de la nova data
 de cobrament i import estrictament nou. No es persisteix ni s'utilitza com
 a prova bancària; cal completar la preparació durable, aprovació i handoff
 atòmic específic de posteriors abans d'habilitar-ne l'execució.
+
+### Terminal durable de fraccions posteriors i UC004 (2026-12-22)
+
+Aquesta secció substitueix els pendents de connexió terminal descrits més
+amunt, exclusivament per al CURS individual acreditat:
+
+- UC023 posterior: reserva persistent de l'ordre signada (UUID, actor,
+  empremta fiscal/comercial i referència) abans de l'execució; sota FLOW i
+  READ COMMITTED, relectura de la cobertura i bloqueig de l'evidència existent.
+  La preparació comercial, l'aprovació fiscal, la revisió humana bancària,
+  el CHARGE, les assignacions, el moviment de fons, la F1 i l'outbox de documents
+  comparteixen una única transacció SIF. Es conserva el contracte congelat i
+  s'exigeix que la diferència de cobertura sigui exactament l'import nou.
+  La porta de primera fracció continua rebutjant imports ja coberts.
+- UC004: reserva durable pròpia i emissió canònica UC069 amb relectura abans
+  del commit, sense CHARGE ni moviment de fons; l'estat verifica la factura,
+  la cobertura i l'auditoria, independentment de la generació posterior del PDF.
+- INTRANET: la sessió conserva una ordre opaca del tipus correcte; confirmació,
+  consulta i recuperació del resultat després d'un ACK perdut. No s'autoritza
+  una ordre nova mentre l'anterior sigui incerta; no es reintenta a cegues.
+- Sense nova migració: es reutilitzen els journals i les taules canòniques.
+  Els controls de disponibilitat, els flags d'exemple a zero, els 503
+  incondicionals i les constants de release a false es mantenen. Per tant
+  no s'emeten factures, no es registren cobraments ni s'envien correus.
+- Revisió i proves locals de contractes, aritmètica, límits d'API/sessió i
+  postcondicions estàtiques. Encara cal l'acceptació transaccional sobre MySQL
+  amb les migracions reals, concorrència amb la resta d'escriptors, fallades
+  injectades, ACK perdut, HTTP/HMAC i projecció WEB/PDF; no equivalen a una
+  validació d'execució real.
+- Queden fora d'aquest terminal les famílies PACK/GRUP, els històrics TPV
+  no conciliats, les cobertures mixtes o rectificades, l'associació efectiva
+  d'altres rebuts i els recorreguts de rectificació i comunicació encara no
+  acreditats. Es mantenen en revisió, sense habilitar cap circuit alternatiu.

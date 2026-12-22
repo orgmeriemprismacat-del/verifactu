@@ -256,7 +256,21 @@ final class CoursePaymentCommercialStager
             ||!$proposal->needsInsert()||trim($actor)===''||strlen($actor)>120)
             throw SifException::unavailable('UC023 manual commercial staging is disabled');
         (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'development');
-        $op=$proposal->operation();$context=$proposal->context();$i=$context['inscription'];
+        return $this->stageManualGraph($db,$proposal->operation(),$proposal->context(),$actor,'uc023-manual-first-v1');
+    }
+
+    /** Only the locked, authorized later command supplies an observed graph. */
+    public function stageManualLater(\PDO $db,ManualWorkspaceLaterInstallmentGuard $guard,string $actor):array
+    {
+        if(!ManualWorkspaceLaterInstallmentCommand::TERMINAL_RELEASED||!$db->inTransaction())
+            throw SifException::unavailable('UC023 later staging is disabled');
+        $prepared=$guard->preparedForStaging($db);
+        return $this->stageManualGraph($db,$prepared['proposal']['operation'],$prepared['context'],$actor,'uc023-manual-later-v1');
+    }
+
+    private function stageManualGraph(\PDO $db,array $op,array $context,string $actor,string $version):array
+    {
+        $i=$context['inscription'];
         $id=(int)$i['ID'];$idpag=(int)$i['IDPAG'];
         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$id]);
         TransitionalProjectionIngress::assertNoForeignOwner($db,$id);
@@ -279,7 +293,7 @@ final class CoursePaymentCommercialStager
         $party=$this->participantPartyKey($i);
         $this->ensureParticipant($db,$op['UUID_OPERATION'],$party,$i,$op['PRODUCT_CODE'],$op['PRODUCT_EDITION'],$op['NET_AMOUNT'],$id);
         $line=$this->ensureLine($db,$op['UUID_OPERATION'],$party,$op['PRODUCT_CODE'],$op['PRODUCT_EDITION'],
-            trim($context['course']['NOM_CURS']),$op['NET_AMOUNT'],$op['PRICE_SNAPSHOT_JSON'],'uc023-manual-first-v1');
+            trim($context['course']['NOM_CURS']),$op['NET_AMOUNT'],$op['PRICE_SNAPSHOT_JSON'],$version);
         return ['uuid_operation'=>$op['UUID_OPERATION'],'uuid_operation_line'=>$line,'operation_created'=>true];
     }
 

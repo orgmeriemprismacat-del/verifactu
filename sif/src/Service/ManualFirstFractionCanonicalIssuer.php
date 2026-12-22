@@ -30,13 +30,13 @@ use Prisma\Sif\Repository\PaymentRepository;
  */
 final class ManualFirstFractionCanonicalIssuer
 {
-    public function asCallback(?ManualWorkspaceUc023Guard $workspaceGuard=null): Closure
+    public function asCallback(ManualWorkspaceUc023Guard|ManualWorkspaceLaterInstallmentGuard|null $workspaceGuard=null): Closure
     {
         return fn(PDO $db,array $payload,array $prepared):array=>
             $this->issueInTransaction($db,$payload,$prepared,$workspaceGuard);
     }
 
-    public function issueInTransaction(PDO $db, array $payload, array $prepared,?ManualWorkspaceUc023Guard $workspaceGuard=null): array
+    public function issueInTransaction(PDO $db, array $payload, array $prepared,ManualWorkspaceUc023Guard|ManualWorkspaceLaterInstallmentGuard|null $workspaceGuard=null): array
     {
         if (!$db->inTransaction()
             || getenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED') !== '1'
@@ -166,6 +166,16 @@ final class ManualFirstFractionCanonicalIssuer
             throw SifException::conflict('UC023 fiscal timing differs from locked SIF commercial operation');
         }
         $frozenPrice=json_decode((string)($operation['PRICE_SNAPSHOT_JSON']??''),true);
+        $later=$workspaceGuard instanceof ManualWorkspaceLaterInstallmentGuard;
+        if($later){
+            if(($frozenPrice['schema']??null)!==Uc023LaterCommercialSnapshotProducer::SCHEMA
+                ||($prepared['later_installment']??null)!==true||$provenance!=='HUMAN_BANK_REVIEW_CONFIRMED')
+                throw SifException::conflict('UC023 later issuer requires original command guard');
+            $workspaceGuard->assertPayload($db,$payload);
+        }elseif(($frozenPrice['schema']??null)===Uc023LaterCommercialSnapshotProducer::SCHEMA
+            ||($prepared['later_installment']??null)===true){
+            throw SifException::conflict('UC023 later event cannot use first issuer path');
+        }
         if(($frozenPrice['schema']??null)===Uc023ManualCommercialSnapshotProducer::SCHEMA){
             if($workspaceGuard===null||($frozenTax['schema']??null)!==Uc023ManualCommercialSnapshotProducer::TAX_POLICY
                 ||$provenance!=='HUMAN_BANK_REVIEW_CONFIRMED')
@@ -198,7 +208,7 @@ final class ManualFirstFractionCanonicalIssuer
         // Confirm the gross, approved discounts and fractional net directly
         // against the locked commercial source, not the caller's frozen flag.
         (new ManualFirstFractionCommercialAmountGuard())->assertMatches(
-            $operation, $resolved, $payload
+            $operation, $resolved, $payload, $later?($frozenPrice['paid_before']??null):'0.00'
         );
         $receiver = trim((string) ($payload['billing']['nif'] ?? ''));
         if ($resolved['source_type'] !== 'CURS'
@@ -212,13 +222,15 @@ final class ManualFirstFractionCanonicalIssuer
         $prior = $db->prepare('SELECT UUID_FACTURA FROM fact_rels
             WHERE SOURCE_TYPE = ? AND SOURCE_ID = ? LIMIT 2 FOR UPDATE');
         $prior->execute(['INSCRIPCIO', $inscription]);
-        if ($prior->fetchAll(PDO::FETCH_ASSOC) !== []) {
+        $priorRows=$prior->fetchAll(PDO::FETCH_ASSOC);
+        if (!$later && $priorRows !== []) {
             throw SifException::conflict('UC023 original enrollment already has fiscal coverage');
         }
         $priorCoverage = $db->prepare('SELECT UUID_FACTURA FROM commercial_course_invoice_coverage
             WHERE SOURCE_TYPE = ? AND SOURCE_ID = ? LIMIT 2 FOR UPDATE');
         $priorCoverage->execute(['CURS', (string) $inscription]);
-        if ($priorCoverage->fetchAll(PDO::FETCH_ASSOC) !== []
+        $priorCoverageRows=$priorCoverage->fetchAll(PDO::FETCH_ASSOC);
+        if ((!$later && $priorCoverageRows !== [])
             || $invoices->findByIdempotencyKey($db, $payload['idempotency_key'], true) !== null
             || $payments->findByIdempotencyKey($db, $payload['payment']['idempotency_key'], true) !== null
             || $payments->findByExternalReceipt(
