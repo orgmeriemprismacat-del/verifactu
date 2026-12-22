@@ -413,7 +413,7 @@ try {
                         throw new RuntimeException('No es pot preparar la factura de la compra completa amb els preus originals verificats.',409);
                     $reader->select($selection);
                     $response=['ok'=>true,'status'=>$action,'billing'=>$result['billing'],'lines'=>$result['lines'],'total'=>$result['total'],
-                        'execution_command'=>null,'pending_command'=>null,'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
+                        'mail_previews'=>$result['mail_previews']??null,'execution_command'=>null,'pending_command'=>null,'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
                 }else{
                 $expectedStatus=match($action){
                     'UC004_WORKSPACE_PREVIEW'=>'UC004_FISCAL_PREVIEW',
@@ -440,7 +440,7 @@ try {
                     ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$result):null;
                 // Return only fiscal preview, not the command body/fingerprint.
                 $response=['ok'=>true,'status'=>$expectedStatus,'billing'=>$result['billing'],
-                    'product'=>$result['product'],'lines'=>$result['lines'],'total'=>$result['total'],
+                    'product'=>$result['product'],'lines'=>$result['lines'],'total'=>$result['total'],'mail_previews'=>$result['mail_previews']??null,
                     'execution_command'=>$command,'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,$noPayment?'UC004':'UC023'),
                     'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
                 }

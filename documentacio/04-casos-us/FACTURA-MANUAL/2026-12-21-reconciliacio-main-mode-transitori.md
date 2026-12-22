@@ -363,3 +363,21 @@ amunt, exclusivament per al CURS individual acreditat:
   nova cobertura parcial/mixta. Cal adaptar conjuntament l'enllaç comercial
   i l'atribució econòmica neta perquè les línies brutes no canviïn els lots.
   No hi ha cap comanda executable ni nous flags activats.
+
+### Contacte verificat i mostra prèvia del correu (2026-12-22)
+
+- Les noves propostes UC004/UC023 del workspace conserven el correu de
+  la matrícula original o de la persona responsable activa de l'entitat,
+  validat al servidor. Les dades fiscals alternatives no autoritzen cap
+  adreça inventada. Es manté compatible la lectura d'aprovacions antigues
+  sense correu; les noves fraccions amb correu congelat comproven el mateix
+  destinatari, també abans del commit.
+- El selector Gestió/responsable/destinatari habitual i la còpia obligatòria
+  es mostren ja abans d'emetre, per UC004, UC023 (primera i posterior) i
+  la proposta de compra completa PACK/GRUP. El backend usa exactament la
+  plantilla de lliurament original amb un número pendent d'emissió.
+- Aquesta primera tria és una simulació, no una reserva executable:
+  la reserva durable encara es fa a partir de la factura emesa. Resta
+  vincular la tria a la comanda original de manera atòmica, també per a
+  rectificatives, i incloure dates de curs congelades quan siguin disponibles.
+  Els flags i totes les portes d'escriptura/SMTP continuen OFF.

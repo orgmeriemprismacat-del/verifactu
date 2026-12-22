@@ -60,6 +60,23 @@ final class ManualWorkspaceInvoiceMail
             ||!is_string($invoice['num_visible']??null)||!preg_match('~^[A-Za-z0-9._/-]{1,40}$~D',$invoice['num_visible'])
             ||!is_string($frozen['record']['hash']??null)||!preg_match('/^[a-f0-9]{64}$/D',$frozen['record']['hash']))
             throw SifException::conflict('Immutable issued invoice is required');
+        $type=str_starts_with((string)$invoice['type'],'R')?'Factura rectificativa':'Factura';
+        return self::compose($payload,$type,$invoice['num_visible'],$destination);
+    }
+
+    /** Preview the same template before a fiscal number exists. No notice
+     * is reserved and no invented number can be sent by this method. */
+    public static function draftPreviews(array $billing,array $lines,string $total):array
+    {
+        $p=['billing'=>$billing,'lines'=>$lines,'totals'=>['total'=>$total]];
+        $gestio=self::compose($p,'Factura','Pendent d’emissió','GESTIO');
+        $out=['GESTIO'=>$gestio,'copy'=>self::ARCHIVE];
+        if($gestio['contact_available'])$out['CONTACT']=self::compose($p,'Factura','Pendent d’emissió','CONTACT');
+        return $out;
+    }
+
+    private static function compose(array $payload,string $type,string $number,string $destination):array
+    {
         $rawEmail=(string)($payload['billing']['email']??'');$email=strtolower(trim($rawEmail));
         $contact=!strpbrk($rawEmail,"\r\n\0")&&filter_var($email,FILTER_VALIDATE_EMAIL)!==false&&strlen($email)<=180&&!strpbrk($email,"\r\n\0")
             &&!in_array($email,[self::GESTIO,self::ARCHIVE],true);
@@ -67,9 +84,8 @@ final class ManualWorkspaceInvoiceMail
         $total=$payload['totals']['total']??null;
         if(!is_string($total)||!preg_match('/^-?(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$total))
             throw SifException::conflict('Invalid frozen invoice total');
-        $type=str_starts_with((string)$invoice['type'],'R')?'Factura rectificativa':'Factura';
-        $subject=$type.' · '.$invoice['num_visible'].' · PrisMa';
-        $text="T’adjuntem la ".mb_strtolower($type,'UTF-8')." corresponent.\nNúmero: ".$invoice['num_visible']."\nImport: ".$total." €\n";
+        $subject=$type.' · '.$number.' · PrisMa';
+        $text="T’adjuntem la ".mb_strtolower($type,'UTF-8')." corresponent.\nNúmero: ".$number."\nImport: ".$total." €\n";
         foreach($payload['lines']??[] as $line){
             if(!is_string($line['concept']??null)||!is_string($line['total']??null)
                 ||preg_match('/[\x00-\x1f\x7f]/',$line['concept'])||!preg_match('/^-?(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$line['total']))

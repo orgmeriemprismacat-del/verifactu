@@ -52,7 +52,7 @@ final class ManualWorkspaceUc023Command
     public static function fiscalRequest(array $scope,array $collection,array $billing):array
     {
         return ['id_insc'=>$scope['member_ids'][0],'idpag'=>$scope['idpag'],
-            'amount'=>$collection['amount']]+self::billingRequest($billing);
+            'amount'=>$collection['amount'],'workspace_verified_contact'=>true]+self::billingRequest($billing);
     }
 
     /** Exact recipient choice, reusable when there is no payment at all. */

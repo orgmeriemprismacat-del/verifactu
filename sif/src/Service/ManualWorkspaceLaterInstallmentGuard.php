@@ -132,7 +132,7 @@ final class ManualWorkspaceLaterInstallmentGuard
         if(ManualWorkspaceLaterInstallmentPreview::webIdentity($fresh)!==ManualWorkspaceLaterInstallmentPreview::webIdentity($p['context']))
             throw SifException::conflict('UC023 later WEB source changed before commit');
         $billing=Uc023FiscalApprovalProposal::resolveBilling($this->intra,$fresh['inscription'],
-            ManualWorkspaceUc023Command::billingRequest($this->command['billing']));
+            ManualWorkspaceUc023Command::billingRequest($this->command['billing']),array_key_exists('email',$p['fiscal']['billing']));
         if($billing!==$p['fiscal']['billing'])throw SifException::conflict('UC023 later receiver changed before commit');
         // The atomic postcondition verifies the newly inserted F1+CHARGE.
         // Confirm that total coverage is now exactly previous paid + new net.

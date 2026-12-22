@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/../src/Exception/SifException.php';
 require __DIR__.'/../src/Service/ManualWorkspaceInvoiceMail.php';
+require __DIR__.'/../src/Service/Uc023FiscalApprovalProposal.php';
 use Prisma\Sif\Service\ManualWorkspaceInvoiceMail as Mail;
 function check(bool $ok):void{if(!$ok)throw new RuntimeException('check failed');}
 function reject(callable $f):void{try{$f();}catch(\Prisma\Sif\Exception\SifException){return;}throw new RuntimeException('expected rejection');}
@@ -18,3 +19,16 @@ reject(fn()=>Mail::render($f,'CONTACT'));
 $f['payload']['lines'][0]['total']='120.001';reject(fn()=>Mail::render($f,'GESTIO'));
 check(Mail::TERMINAL_RELEASED===false);
 echo "manual linked mail preview and recipient policies: PASS\n";
+
+$draft=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(['email'=>'contact@example.test'],
+    [['concept'=>'Curs','total'=>'95.00']],'95.00');
+if($draft['copy']!=='resguard.gestio@formacio.prisma.cat'||$draft['CONTACT']['to']!=='contact@example.test'
+    ||!str_contains($draft['GESTIO']['subject'],'Pendent d’emissió'))throw new RuntimeException('Draft mail mismatch');
+$unknown=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(['email'=>"contact@example.test\nBcc: other@example.test"],
+    [['concept'=>'Curs','total'=>'95.00']],'95.00');
+if(isset($unknown['CONTACT']))throw new RuntimeException('Unsafe draft mail recipient');
+if(\Prisma\Sif\Service\Uc023FiscalApprovalProposal::verifiedContact('  RESPONSABLE@EXAMPLE.TEST ')!=='responsable@example.test'
+    ||\Prisma\Sif\Service\Uc023FiscalApprovalProposal::verifiedContact("responsable@example.test\n")!==null
+    ||\Prisma\Sif\Service\Uc023FiscalApprovalProposal::verifiedContact('gestio@prisma.cat')!==null)
+    throw new RuntimeException('Verified contact validation');
+echo "PASS invoice mail draft and contact\n";

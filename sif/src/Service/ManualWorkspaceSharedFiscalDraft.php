@@ -124,7 +124,8 @@ final class ManualWorkspaceSharedFiscalDraft
             $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,[],['billing_mode'=>'CUSTOM','billing_custom'=>[
                 'name'=>$b['name'],'nif'=>$b['nif'],'address'=>$b['address'],'city'=>$b['city'],'cp'=>$b['cp'],
                 'province'=>$choice['billing_province'],'country'=>$b['country']]]);
-        }else $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,[],$choice);
+            if(($mail=Uc023FiscalApprovalProposal::verifiedContact($b['email']??null))!==null)$recipient['email']=$mail;
+        }else $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,[],$choice,true);
         $canonical['billing']=$recipient;$canonical['lines']=$draft['lines'];
         $canonical['source_channel']='INTRANET';$canonical['created_by']=$actor['actor_id'];
         // A preview-only identity deliberately cannot share the original

@@ -126,7 +126,7 @@ final class ManualWorkspaceLaterInstallmentPreview
             ||'Curs '.trim((string)($webContext['course']['NOM_CURS']??''))!==$fiscal['product']['concept']
             ||(string)$i['ANY'].'/'.str_pad((string)$i['MES'],2,'0',STR_PAD_LEFT)!==$row['PRODUCT_EDITION'])
             throw SifException::conflict('UC023 current course edition or fractional authorization changed');
-        $billing=Uc023FiscalApprovalProposal::resolveBilling($intra,$i,ManualWorkspaceUc023Command::billingRequest($choice));
+        $billing=Uc023FiscalApprovalProposal::resolveBilling($intra,$i,ManualWorkspaceUc023Command::billingRequest($choice),array_key_exists('email',$fiscal['billing']));
         if(Uc023FrozenFiscalApprovalRepository::digest($billing)!==Uc023FrozenFiscalApprovalRepository::digest($fiscal['billing']))
             throw SifException::conflict('UC023 fiscal receiver changed; review fiscal details before issuing');
         $frozen['paid_before']=$scope['paid'];

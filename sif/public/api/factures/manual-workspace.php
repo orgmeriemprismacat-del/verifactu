@@ -49,6 +49,10 @@ try {
     if (!is_array($payload) || array_is_list($payload)) {
         throw SifException::validation('Expected JSON command object');
     }
+    $withMailDraft=static function(array $result):array{
+        return $result+['mail_previews'=>\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(
+            $result['billing'],$result['lines'],$result['total'])];
+    };
     if(in_array($payload['action']??null,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE'],true)){
         $queue=$payload['action']==='LINKED_INVOICE_MAIL_QUEUE';
         if(array_keys($payload)!==($queue?['action','mode','command_id','uuid_factura','destination','fingerprint']:
@@ -73,9 +77,9 @@ try {
     if (($payload['action']??null)==='SHARED_WORKSPACE_FISCAL_PREVIEW'
         &&array_keys($payload)===['action','anchor','collection','billing']
         &&is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {
-        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalDraft())->preview(
+        JsonResponse::send($withMailDraft((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalDraft())->preview(
             $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),
-            $config,$actor,$payload['anchor'],$payload['collection'],$payload['billing']),200);
+            $config,$actor,$payload['anchor'],$payload['collection'],$payload['billing'])),200);
         return;
     }
     if (($payload['action']??null)==='SHARED_WORKSPACE_PREVIEW'
@@ -158,15 +162,15 @@ try {
             $result=(new \Prisma\Sif\Service\ManualWorkspaceLaterInstallmentPreview())->preview(
                 $sif,$web,$intra,$config,$actor,$payload['anchor'],$collection,$payload['billing']);
         }
-        JsonResponse::send($result,200);
+        JsonResponse::send($withMailDraft($result),200);
         return;
     }
     if (($payload['action']??null)==='UC023_WORKSPACE_PREVIEW'
         && array_keys($payload)===['action','anchor','collection','billing']
         && is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {
-        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceUc023Command())->preview(
+        JsonResponse::send($withMailDraft((new \Prisma\Sif\Service\ManualWorkspaceUc023Command())->preview(
             $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),
-            $config,$actor,$payload['anchor'],$payload['collection'],$payload['billing']),200);
+            $config,$actor,$payload['anchor'],$payload['collection'],$payload['billing'])),200);
         return;
     }
     // The legacy INTRA connection has read privileges only. Neither it nor

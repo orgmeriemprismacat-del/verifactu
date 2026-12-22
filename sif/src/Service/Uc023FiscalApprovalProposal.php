@@ -117,7 +117,7 @@ final class Uc023FiscalApprovalProposal
             throw SifException::validation('Invalid frozen course description');
         }
 
-        $billing = self::resolveBilling($intranet, $enrollment, $request);
+        $billing = self::resolveBilling($intranet, $enrollment, $request, ($request['workspace_verified_contact']??false)===true);
         $snapshot = [
             'origin'=>'SIF_FROZEN_APPROVED',
             'approval_source'=>'SIF_VERIFIED_INTRANET_FISCAL',
@@ -152,17 +152,20 @@ final class Uc023FiscalApprovalProposal
 
     /** Shared server-side receiver resolution for the linked workspace.
      * This resolves data only, not fiscal consent or receipt authorization. */
-    public static function resolveBilling(PDO $intranet, array $enrollment, array $request): array
+    public static function resolveBilling(PDO $intranet, array $enrollment, array $request,bool $includeContact=false): array
     {
+        $contact=null;
         $billingMode = $request['billing_mode'] ?? null;
         if ($billingMode === 'SAVED_ENTITY') {
             $entityId = self::positive($request['billing_entity_id'] ?? null);
             $billing = (new InvoiceBeforePaymentBillingPartyRepository())
                 ->loadByEntityId($intranet, $entityId);
+            $contact=$billing['email']??null;
             unset($billing['email'], $billing['responsible'], $billing['entity_id']);
             $billing['province'] = self::text($request['billing_province'] ?? null, 100);
             $billing['country'] = 'ES';
         } elseif ($billingMode === 'ORIGINAL') {
+            $contact=$enrollment['CORREU']??null;
             $billing = [
                 'name'=>self::text(trim((string) ($enrollment['NOM'] ?? '')
                     . ' ' . (string) ($enrollment['COGNOMS'] ?? '')), 160),
@@ -205,7 +208,19 @@ final class Uc023FiscalApprovalProposal
         // Reuse the same recipient-identification boundary as the canonical
         // F1 validator, not a second permissive NIF/IDOtro policy.
         FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
+        // Freeze a verified delivery address separately from the fiscal
+        // NIF/name/address. Custom fiscal data do not establish a contact.
+        if($includeContact&&($email=self::verifiedContact($contact))!==null)$billing['email']=$email;
         return $billing;
+    }
+
+    public static function verifiedContact(mixed $value):?string
+    {
+        if(!is_string($value)||strpbrk($value,"\r\n\0")!==false)return null;
+        $mail=strtolower(trim($value));
+        if(strlen($mail)>180||filter_var($mail,FILTER_VALIDATE_EMAIL)===false
+            ||in_array($mail,['gestio@prisma.cat','resguard.gestio@formacio.prisma.cat'],true))return null;
+        return $mail;
     }
 
     private static function positive(mixed $raw): int

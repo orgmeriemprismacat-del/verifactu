@@ -94,7 +94,7 @@ final class ManualWorkspaceUc004Command
         $scope=self::scope($obs);
         $contract=Uc023ManualCommercialSnapshotProducer::observeUnpaidContract($sif,$web,$scope);
         $choice=ManualWorkspaceUc023Command::billingRequest($billing);
-        $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,$contract['context']['inscription'],$choice);
+        $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,$contract['context']['inscription'],$choice,true);
         $input=self::buildInput($scope,$contract,$recipient,$choice,$actor['actor_id']);
         $payload=(new InvoiceBeforePaymentPayloadBuilder())->build($input);
         $fingerprint=(new PayloadIdempotencyValidator())->calculateHash($payload);
@@ -146,7 +146,7 @@ final class ManualWorkspaceUc004Command
                 throw SifException::conflict('UC004 original dispatch missing before commit');
             $contract=Uc023ManualCommercialSnapshotProducer::observeUnpaidContract($db,$web,$scope);
             $fresh=Uc023FiscalApprovalProposal::resolveBilling($intra,$contract['context']['inscription'],
-                ManualWorkspaceUc023Command::billingRequest($billing));
+                ManualWorkspaceUc023Command::billingRequest($billing),true);
             if($contract['source_sha256']!==$prepared['input']['uc004_context']['commercial_source_sha256']
                 ||$fresh!==$prepared['input']['billing'])
                 throw SifException::conflict('UC004 purchase or receiver changed before commit');

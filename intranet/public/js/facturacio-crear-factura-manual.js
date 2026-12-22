@@ -1279,6 +1279,25 @@
         const dl=node('dl');
         data.lines.forEach((line,i)=>appendDefinition(dl,'Línia '+(i+1)+' · '+(line.concept||(i===0?data.product.concept:line.discount_text)),line.total+' €'));
         appendDefinition(dl,'Total factura',data.total+' €');output.append(dl);
+        if(data.mail_previews?.GESTIO&&data.mail_previews.copy==='resguard.gestio@formacio.prisma.cat'){
+          const mail=node('section',null,'manual-subsection'),recipient=node('select'),sample=node('div');
+          mail.append(node('h5','Correu de la factura'));
+          const choices=data.mail_previews;
+          for(const [key,label] of [['GESTIO','Gestió'],['CONTACT',mode.value==='SAVED_ENTITY'||scope.kind==='GRUP'?'Persona responsable':'Destinatari habitual']]){
+            if(!choices[key])continue;
+            const option=node('option',label+' · '+choices[key].to);option.value=key;recipient.append(option);
+          }
+          function showDraftMail(){
+            const message=choices[recipient.value];
+            sample.replaceChildren(node('p','Per a: '+message.to),node('p','Còpia interna: '+choices.copy),
+              node('strong','Assumpte: '+message.subject),node('pre',message.text,'manual-mail-sample'));
+          }
+          recipient.addEventListener('change',showDraftMail);mail.append(labelled('Enviar factura a',recipient),sample);
+          showDraftMail();
+          mail.append(node('p','Mostra abans d’emetre. El número real i la reserva del destinatari es confirmen al lliurament de la factura emesa.','manual-note'));
+          output.append(mail);
+        }
+
         const showResult=noPayment?showUc004Result:showUc023Result;
         const uncertain=noPayment?'UC004_OUTCOME_UNCERTAIN':'UC023_OUTCOME_UNCERTAIN';
         if(validLinkedCommand(data.pending_command)){

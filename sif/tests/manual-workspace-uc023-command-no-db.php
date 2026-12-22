@@ -17,7 +17,7 @@ $coverage=['state'=>'RECONCILED_OBSERVATION','invoices'=>[]];
 $obs=['scope'=>$s,'coverage_state'=>$coverage['state'],'plan'=>P::decide($c,$s,$coverage,null)];
 check(C::firstScope($obs,$c)===$s,'first fractional candidate');
 check(C::fiscalRequest($s,$c,['mode'=>'ORIGINAL','province'=>'Barcelona'])===
-    ['id_insc'=>31,'idpag'=>12,'amount'=>'35.00','billing_mode'=>'ORIGINAL','billing_province'=>'Barcelona'],'original recipient');
+    ['id_insc'=>31,'idpag'=>12,'amount'=>'35.00','workspace_verified_contact'=>true,'billing_mode'=>'ORIGINAL','billing_province'=>'Barcelona'],'original recipient');
 check(C::fiscalRequest($s,$c,['mode'=>'SAVED_ENTITY','entity_id'=>7,'province'=>'Barcelona'])['billing_entity_id']===7,'saved entity');
 $custom=['name'=>'Test','nif'=>'TEST','country'=>'ES']; // schema verified by canonical proposal, no authority here
 check(C::fiscalRequest($s,$c,['mode'=>'CUSTOM','custom'=>$custom])['billing_custom']===$custom,'custom proposed');
