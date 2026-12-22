@@ -129,7 +129,7 @@
         if (typeof invoice.uuid_factura!=='string'
             || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(invoice.uuid_factura)) continue;
         const link=node('a','Consultar factura '+invoice.number);
-        link.href='/alumnes/factura/?uuid_factura='+encodeURIComponent(invoice.uuid_factura);
+        link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(invoice.uuid_factura);
         box.appendChild(link);
       }
       box.appendChild(node('p','No es pot emetre una segona factura positiva amb aquest cobrament.'));
@@ -1235,10 +1235,6 @@
         appendDefinition(dl,'Total factura',data.total+' €');output.append(dl);
         const showResult=noPayment?showUc004Result:showUc023Result;
         const uncertain=noPayment?'UC004_OUTCOME_UNCERTAIN':'UC023_OUTCOME_UNCERTAIN';
-        if(shared&&m==='TRANSFER'&&p.owner==='SHARED_RECEIPT'&&p.action==='REGISTER_COLLECTION_ON_ISSUED_INVOICES'){
-          payerBox.hidden=false;
-          if(!payer.value.trim())result.append(node('p','Indica el document del pagador que figura al rebut per preparar el cobrament del pack/grup. No ha de coincidir necessàriament amb el destinatari fiscal.','manual-note'));
-        }else{payerBox.hidden=true;payer.value='';}
         if(validLinkedCommand(data.pending_command)){
           const item=node('div');output.append(item);showResult(item,{command_id:data.pending_command,status:uncertain});
         }else if(validLinkedCommand(data.execution_command)){
@@ -1298,6 +1294,26 @@
     finally{if(gen===linkedHistoryGeneration)linkedRecover.disabled=false;}
   }
   linkedRecover.addEventListener('click',loadLinkedHistory);
+  function appendExistingInvoiceAction(target,invoice,allowCorrection,current){
+    if(!invoice||!validFiscalUuid(invoice.uuid_factura)||typeof invoice.num_visible!=='string')return;
+    const item=node('div',null,'manual-enrollment-member');
+    const link=node('a','Consultar factura '+invoice.num_visible);
+    link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(invoice.uuid_factura);
+    link.target='_blank';link.rel='noopener noreferrer';item.append(link);
+    if(typeof invoice.amount==='string')item.append(node('p','Import assignat: '+invoice.amount+' €'));
+    if(allowCorrection&&!invoice.rectificative){
+      const fix=node('button','Preparar rectificativa o canvi de dades fiscals','manual-button manual-outline');fix.type='button';
+      fix.addEventListener('click',()=>{
+        if(!current()||linkedDispatching||issueDispatched||issueRecoveryPending||busy)return;
+        invoiceType.value='RECTIFICATION';syncOrigin();
+        originalCriterion.value='factNum';originalCriterion.dispatchEvent(new Event('change'));
+        originalTerm.value=invoice.num_visible;
+        document.getElementById('manual-original-invoice-search').requestSubmit();
+      });item.append(fix);
+    }
+    target.append(item);
+  }
+  function validFiscalUuid(v){return typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);}
   function appendLinkedCollection(scope){
     const panel=node('section',null,'manual-subsection');
     panel.append(node('h4','Situació del cobrament'));
@@ -1373,6 +1389,10 @@
           result.append(node('p','Cobrament '+p.receipt.method+' · '+p.receipt.date),
             node('p','Import: '+p.receipt.total+' € · Ja assignat: '+p.receipt.assigned+' €'),
             node('p','No conciliat: '+p.receipt.unreconciled+' € · Disponible autoritzat: 0,00 €','manual-note'));
+          for(const invoice of p.receipt.invoices||[])
+            appendExistingInvoiceAction(result,invoice,p.action==='ALREADY_INVOICED',current);
+          if(p.receipt.invoice_visibility_complete===false)
+            result.append(node('p','Hi ha assignacions que no s’han pogut consultar. Obre Consulta factura per revisar la família completa.','manual-note'));
         }
         if(p.collection_amount!==null)result.append(node('p','Cobrament proposat: '+p.collection_amount+' €'));
         if(Array.isArray(p.invoice_allocations)&&p.invoice_allocations.length){

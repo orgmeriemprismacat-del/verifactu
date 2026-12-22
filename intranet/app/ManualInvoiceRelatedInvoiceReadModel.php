@@ -51,4 +51,33 @@ final class ManualInvoiceRelatedInvoiceReadModel
         // Never conclude that no invoices exist, even if both searches are empty.
         return ['state'=>$truncated?'PARTIAL':'VISIBLE_RELATIONS','items'=>array_values($invoices),'coverage_confirmed'=>false];
     }
+
+    /** Only expose invoice links visible through UC007; never trust the raw
+     * receipt result as a document-authorization capability. */
+    public static function receipt(array $receipt,array $visible):array
+    {
+        $assignments=$receipt['invoice_assignments']??null;
+        unset($receipt['invoice_assignments']);
+        $receipt['invoices']=[];$receipt['invoice_visibility_complete']=false;
+        if(!is_array($assignments)||!array_is_list($assignments)||count($assignments)>500
+            ||!is_array($visible['items']??null))return $receipt;
+        $matches=[];foreach($visible['items'] as $item)$matches[$item['uuid_factura']]=$item;
+        $seen=[];$sum=0;$result=[];
+        foreach($assignments as $a){
+            $uuid=$a['uuid_factura']??null;$amount=$a['amount']??null;
+            if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)
+                ||isset($seen[$uuid])||!is_string($amount)||!preg_match('/^(0|[1-9][0-9]{0,8})\.[0-9]{2}$/D',$amount)
+                ||$amount==='0.00')return $receipt;
+            $seen[$uuid]=true;$sum+=(int)str_replace('.','',$amount);
+            if(isset($matches[$uuid]))$result[]=$matches[$uuid]+['amount'=>$amount];
+        }
+        if(!is_string($receipt['assigned']??null)||!preg_match('/^(0|[1-9][0-9]{0,8})\.[0-9]{2}$/D',$receipt['assigned'])
+            ||$sum!==(int)str_replace('.','',$receipt['assigned'])){
+            $receipt['invoices']=[];return $receipt;
+        }
+        $receipt['invoices']=$result;
+        $receipt['invoice_visibility_complete']=count($result)===count($assignments);
+        return $receipt;
+    }
 }
+

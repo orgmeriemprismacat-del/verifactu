@@ -455,6 +455,13 @@ try {
                     $allocationAmounts[]=['amount'=>$allocation['amount']];
                 }
                 $plan['invoice_allocations']=$allocationAmounts;
+                if(is_array($plan['receipt']??null)){
+                    require_once $root.'/app/ManualInvoiceRelatedInvoiceReadModel.php';
+                    $visible=ManualInvoiceRelatedInvoiceReadModel::read($ids,
+                        static fn(array $criteria):array=>(new SifInternalApiClient())->searchInvoices(
+                            $actor,(array)$identity['roles'],$criteria,100));
+                    $plan['receipt']=ManualInvoiceRelatedInvoiceReadModel::receipt($plan['receipt'],$visible);
+                }
                 $command=ManualLinkedCollectionSession::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],
                     $result['execution_candidate']??null);
                 $response=['ok'=>true,'status'=>'LINKED_SETTLEMENT_SIMULATION','plan'=>$plan,

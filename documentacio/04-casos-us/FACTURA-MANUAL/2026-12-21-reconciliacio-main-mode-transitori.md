@@ -270,3 +270,20 @@ amunt, exclusivament per al CURS individual acreditat:
   selecció, reserva, actor, no-reexecució i recuperació. Cal validar
   en MySQL/HTTP i completar la selecció de dades d'entitats guardades,
   altres motius no aprovats encara i comunicacions del circuit vinculat.
+
+### Pagament existent i retorn a la factura original (2026-12-22)
+
+- El lector SIF agrega el que s'ha assignat per factura únicament després
+  d'acreditar IDPAG, correspondència de les línies i atribució total dels
+  lots. La Intranet intersecta aquest resultat amb la visibilitat UC007,
+  comprova imports i oculta UUID no autoritzats. Es mostren les factures
+  exactes i, en un cobrament íntegrament facturat, l'accés directe a la
+  cerca de rectificatives pel número original. No es duplica l'alta.
+- Es corregeix una regressió d'interfície en què els controls exclusius
+  PACK/GRUP es referenciaven també des del formulari UC023/UC004 individual,
+  impedint continuar després de la previsualització.
+- Proves PHP sense BD de visibilitat parcial, coincidència completa,
+  imports incongruents, duplicats i resultat buit; proves JS de contracte.
+- Un rebut parcial o sense assignació segueix en revisió, no es presenta
+  el romanent com a disponible ni es registra de nou; cal el propietari
+  d'assignació fiscal d'un CHARGE històric sense crear-ne un de nou.

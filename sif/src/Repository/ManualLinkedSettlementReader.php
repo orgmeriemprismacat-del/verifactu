@@ -266,7 +266,7 @@ final class ManualLinkedSettlementReader
             ||($request['mode']==='TPV'&&($p['METODE']!=='REDSYS'||$p['DS_ORDER']!==$term))
             ||($request['mode']==='TRANSFER'&&$p['METODE']!=='TRANSFERENCIA'))
             throw new DomainException('Receipt requires reconciliation');
-        $total=Policy::cents($p['IMPORT']);$assigned=0;
+        $total=Policy::cents($p['IMPORT']);$assigned=0;$byInvoice=[];
         if($request['mode']==='TRANSFER'&&Policy::cents($request['amount'])!==$total)
             throw new DomainException('Declared amount differs from existing receipt');
         $alloc=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT FROM payment_allocation WHERE UUID_PAYMENT=? LIMIT 501',[$uuid],500);
@@ -274,6 +274,7 @@ final class ManualLinkedSettlementReader
             $f=self::uuid($a['UUID_FACTURA']);
             if(!in_array($f,$invoiceIds,true)||!$this->exactInvoice($db,$f,$ids))throw new DomainException('Receipt requires reconciliation');
             $amount=Policy::cents($a['IMPORT_ASSIGNAT']);if($amount<=0)throw new DomainException('Receipt requires reconciliation');$assigned+=$amount;
+            $byInvoice[$f]=($byInvoice[$f]??0)+$amount;
         }
         $lots=self::rows($db,'SELECT MOVEMENT_TYPE,ID_INSC_DESTI,IMPORT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 2001',[$uuid],2000);
         $attributed=0;
@@ -283,8 +284,10 @@ final class ManualLinkedSettlementReader
             $attributed+=Policy::cents($lot['IMPORT']);
         }
         if($total<=0||$assigned>$total||$attributed!==$total)throw new DomainException('Receipt ownership not verified');
+        ksort($byInvoice,SORT_STRING);
+        $allocations=[];foreach($byInvoice as $f=>$n)$allocations[]=['uuid_factura'=>$f,'amount'=>Policy::money($n)];
         return ['method'=>$p['METODE'],'date'=>(string)$p['DATA_MOVIMENT'],'total'=>Policy::money($total),
-            'assigned'=>Policy::money($assigned),'available'=>'0.00'];
+            'assigned'=>Policy::money($assigned),'available'=>'0.00','invoice_assignments'=>$allocations];
     }
 
     private static function uuid(mixed $v):string
