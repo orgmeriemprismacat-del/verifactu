@@ -180,6 +180,24 @@ final class CourseCancellationIngressFence
         }
     }
 
+    /** SIF already resolved an invoice-to-enrollment binding. Unlike a
+     * checkout, a legitimate existing debt may survive academic withdrawal.
+     * Exclude an ongoing CUR010 root, but do not decide fiscal eligibility or
+     * treat historical ESTAT=0 as authority to reject already-issued debt. */
+    public static function withExistingDebt(PDO $sif,PDO $web,int $id,int $idpag,callable $run):mixed
+    {
+        if (getenv('SIF_ENV')!=='development') return $run();
+        self::authority($web,'web_dev');
+        if ($sif===$web || $id<1 || $idpag<1 || $web->inTransaction())
+            throw SifException::conflict('CUR010 existing debt scope invalid');
+        $scope=self::membership($web,$id,$idpag,true);
+        return self::withEditions($sif,[$scope],static function()use($web,$id,$idpag,$scope,$run) {
+            if (self::membership($web,$id,$idpag,true)!==$scope)
+                throw SifException::conflict('CUR010 existing debt enrollment edition changed');
+            return $run();
+        });
+    }
+
     /** Hold the edition lock through the existing owner's intent/settlement.
      * expected is from the trusted owner context (never request data). */
     public static function withEnrollment(PDO $sif,PDO $web,int $id,int $idpag,array $expected,callable $run,bool $allowWithdrawn=false):mixed

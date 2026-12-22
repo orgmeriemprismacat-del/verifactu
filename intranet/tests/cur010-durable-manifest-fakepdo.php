@@ -253,3 +253,13 @@ check(denied(fn()=>Ingress::assertStagedCourseChangeApproval($sif,[
     1=>['scope'=>'2026:12:ABC','edition'=>[2026,'12','ABC'],'idpag'=>17],
     2=>['scope'=>'2026:11:ZZZ','edition'=>[2026,'11','ZZZ'],'idpag'=>18]],$approval,1,2),503),
     'approval cannot authorize effect without held edition lock');
+
+$web->rows[0]['state']='X';$web->editionState='0';
+$debt=fn()=>Ingress::withExistingDebt($sif,$web,1,17,fn()=>['ok'=>$sif->locks===[Root::editionLock('2026:12:ABC')]]);
+check($debt()===['ok'=>true]&&$sif->locks===[],'existing issued debt retains its native eligibility after withdrawal');
+$sif->row=$db->row;
+check(denied($debt,409)&&$sif->locks===[],'even existing debt cannot race an open original cancellation root');
+$sif->row=null;$sif->busy=Root::editionLock('2026:12:ABC');
+check(denied($debt,503)&&$sif->locks===[],'issued debt postponed on edition contention');
+$sif->busy=null;$web->reads=0;$web->changed=true;
+check(denied($debt,409)&&$sif->locks===[],'issued debt must retain its exact enrollment edition');
