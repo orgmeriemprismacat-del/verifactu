@@ -259,6 +259,14 @@ final class TransitionalCourseChangeFiscalResolution
             &&self::exclusive($destinationRelations,$m['target_enrollment_id'])
             &&$sourceRectifications===[$rectId]&&$rectificationSources===[$sourceId]
             &&$destinationRectifications===[]&&$destinationAllocations===[]);
+        self::verifyRectificationEvidence($p,$sourceId,$rectId,$original,$rect,$classification,$terminal,$operational);
+    }
+
+    /** The same UC074/UC005 evidence is required before a replacement draft
+     * is confirmed, not merely after a replacement already exists. */
+    private static function verifyRectificationEvidence(array $p,string $sourceId,string $rectId,int $original,
+        array $rect,array $classification,array $terminal,array $operational):void
+    {
         // Reuse the durable UC074 decision and UC005 terminal records. Do not
         // run either command here (UC005 has already committed the document).
         self::check(($classification['UUID_EVENT']??null)===$p['classification_event_uuid']
@@ -644,6 +652,86 @@ final class TransitionalCourseChangeFiscalResolution
         return ['classification_event_uuid'=>$classification['decision_event_uuid'],
             'rectification_invoice_uuid'=>$rect,'rectification_audit_event_uuid'=>$terminal['UUID_EVENT'],
             'rectification_operational_event_uuid'=>$operation['UUID_OPERATIONAL_EVENT']];
+    }
+
+    /** Observe the exact original fiscal document BEFORE UC004 issues the
+     * new obligation. No automatic rectifier and no fiscal classification
+     * are created by this reader. The existing final proof is still required. */
+    public static function sourceForDraftLocked(PDO $db,array $stage):array
+    {
+        self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
+            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION);
+        $scope=$stage['scope'];$origin=$stage['origin'];$paid=$stage['paid_cents'];
+        $dest=$stage['destination'];
+        (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$origin,$dest]);
+        TransitionalCourseChangePaymentGate::assertOriginalBlock(self::rows($db,"SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,REASON_CODE,ACTOR_ID
+            FROM payment_link_source_block WHERE SOURCE_TYPE IN ('CURS','USOC_ALUMNE')
+            AND (SOURCE_ID=? OR IDPAG=?) LIMIT 3 FOR UPDATE",[(string)$origin,$stage['source_idpag']]),
+            $origin,$stage['source_idpag'],$scope['actor']);
+        // The independently staged original link must still be revoked;
+        // refuse any unresolved/late bank order before producing a new F1.
+        $intents=new \Prisma\Sif\Repository\RedsysPaymentIntentRepository();
+        foreach ([$origin=>$stage['source_idpag'],$dest=>$stage['destination_idpag']] as $id=>$idpag) {
+            foreach (['CURS','USOC_ALUMNE'] as $type) self::check(
+                $intents->findUnnotifiedBySource($db,$type,(string)$id,true,null,true)===[]
+                &&$intents->findUnnotifiedByIdpag($db,$type,$idpag,true,true)===[]);
+            self::check((new PendingRefundCases($db))->reservations($id)===[]);
+        }
+        $docs=self::rows($db,"SELECT f.UUID_FACTURA FROM factura f
+            WHERE f.TIPUS_FACTURA IN ('F1','F2')
+              AND (EXISTS(SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
+                    AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=?)
+                OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
+                    AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?))
+            LIMIT 2 FOR UPDATE",[$origin,$origin]);
+        if ($paid===0) {
+            // Zero-paid path cannot reclassify a reversed receipt or reservation.
+            self::check(self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? LIMIT 1 FOR UPDATE',
+                [$stage['source_idpag']])===[]&&self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement
+                WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE',[$origin,$origin])===[]
+                &&(new PendingRefundCases($db))->reservations($origin)===[]);
+            if ($scope['fiscal_plan']==='MANUAL_UNPAID_NEW') {
+                self::check($docs===[]&&$scope['source_invoice']===null);
+                return ['original_invoice'=>null,'billing_nif'=>null,'rectification_ready'=>true,'rectification'=>null];
+            }
+        }
+        // Never collapse multiple invoices, including ones already corrected,
+        // into one original document or infer an unproved historical identity.
+        self::check(count($docs)===1&&self::uuid($docs[0]['UUID_FACTURA']??null));
+        $source=$docs[0]['UUID_FACTURA'];
+        if ($paid===0) self::check($scope['source_invoice']===$source);
+        $row=self::fiscalInvoiceLocked($db,$source);
+        self::exactInvoice($row,$source,['ISSUED','RECTIFIED']);
+        $before=$row['EMESA_ABANS_COBRAMENT']??null;
+        $amount=self::cents($row['TOTAL']);
+        self::check($row['TIPUS_SERIE']==='A'&&$row['TIPUS_FACTURA']==='F1'
+            &&in_array($before,[0,1,'0','1'],true)&&($paid>0||(int)$before===1)
+            &&$amount===((int)$before===1?$scope['source_price_cents']:$paid)
+            &&self::exclusive(self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE FROM fact_rels
+                WHERE UUID_FACTURA=? FOR UPDATE',[$source]),$origin));
+        $nif=self::nif($row['BILLING_NIF_CIF']);
+        $proof=self::discoverRectificationLocked($db,$source);
+        if ($proof===null) return ['original_invoice'=>$source,'billing_nif'=>$nif,
+            'rectification_ready'=>false,'rectification'=>null];
+        $rect=$proof['rectification_invoice_uuid'];
+        $audit=static fn(string $id):array=>self::one($db,
+            'SELECT UUID_EVENT,ACTION,RESULT,RESOURCE_TYPE,RESOURCE_ID,SOURCE_ENVIRONMENT,REASON_CODE,CORRELATION_ID,CHANGESET_JSON
+            FROM sif_audit_event WHERE UUID_EVENT=? FOR UPDATE',[$id]);
+        $classification=$audit($proof['classification_event_uuid']);
+        $op=self::one($db,'SELECT UUID_OPERATIONAL_EVENT,OPERATION_TYPE,UUID_FACTURA,REASON_CODE,STATUS,CORRELATION_ID,AFTER_SNAPSHOT_JSON
+            FROM operational_event WHERE UUID_OPERATIONAL_EVENT=? FOR UPDATE',[$proof['rectification_operational_event_uuid']]);
+        self::verifyRectificationEvidence($proof,$source,$rect,$amount,self::fiscalInvoiceLocked($db,$rect),
+            $classification,$audit($proof['rectification_audit_event_uuid']),$op);
+        // Same immutable source fiscal fingerprint as the final replacement proof.
+        $repo=new ManualPaymentInvoiceRepository();
+        $invoice=$repo->findByUuid($db,$source,true);
+        $record=$repo->findLatestFiscalRecordByUuid($db,$source,true);
+        $fingerprint=self::json($classification['CHANGESET_JSON'])['source_fingerprint'];
+        self::check($invoice!==null&&$record!==null&&hash_equals($fingerprint,
+            (new FiscalCorrectionSourceFingerprint())->calculate($invoice,$record)));
+        if ($paid===0) self::check(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation
+            WHERE UUID_FACTURA IN (?,?) LIMIT 1 FOR UPDATE',[$source,$rect])===[]);
+        return ['original_invoice'=>$source,'billing_nif'=>$nif,'rectification_ready'=>true,'rectification'=>$proof];
     }
 
     /** Partition actual eligible receipt lots by CURRENT fiscal scope.

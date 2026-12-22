@@ -742,3 +742,35 @@ PHP CLI/MySQL no disponibles: no acrediten concurrència ni execució
 real. El circuit d'emissió fiscal manual i les seves portes de
 release continuen pendents; no es declara completitud ni es fusiona
 la PR a main abans de complir la condició de Meriem.
+
+### 22/12 · Proposta UC004 per al destí fiscal staged
+
+- El productor identifica la reserva UC071 real, titularitat/IDPAG,
+  edicions, origen, preu revisat i despeses prèvies/incrementals. No tracta
+  la matrícula staged com una compra nova ordinària.
+- Reutilitza el productor comercial UC023 i el constructor UC004:
+  curs net + descompte verificat, despeses acumulades en línia separada,
+  total de l'obligació; cap cobrament simulat ni moviment monetari.
+- Previsualitza MANUAL_UNPAID_NEW sense inventar factura anterior;
+  MANUAL_UNPAID_REPLACEMENT i MANUAL_REPLACEMENT només admeten la
+  rectificació d'origen UC074/UC005 exacta, un únic document F1 i mateix
+  receptor fiscal. Si no existeix rectificativa, la proposta no és
+  executable. Enllaç PAY origen revocat, ordres bancàries i reserves
+  sense incidències; fingerprint de l'estat i de l'evidència.
+- L'adaptador envolta la futura confirmació del propietari UC004 amb els
+  locks d'ordre UC071/CUR010 i revalida el contracte abans del commit.
+  Es preserven el journal, l'ORIGIN únic, idempotència i gates existents.
+- Despeses positives: la família fiscal que accepta avui el constructor
+  UC004 és E1 explícit. No es decideix aquí que les despeses siguin E1.
+  La política privada de classificació ha de portar esquema
+  UC071_FEE_FISCAL_CLASSIFICATION_V1, règim, tipus, causa i referència
+  real d'aprovació; absència o règim incompatible implica REVIEW.
+  No s'ha definit cap valor ni activat cap porta.
+- Regressions: `course-change-invoice-draft-wiring-no-db.cjs` PASS
+  estàtic; `course-change-invoice-draft-no-db.php` afegida per
+  composició, imports, identitat i classificació, PHP CLI NV.
+  No acredita escriptures ni recuperació amb BD.
+- Pendents: emissió/rectificació efectiva del propietari fiscal (gates
+  existents), classificació aprovada de despeses, diversos àmbits
+  documentals, supòsits històrics sense prova canònica i conservació
+  de factura. No s'ha provat amb MySQL/HTTP DEV. No GO ni merge.

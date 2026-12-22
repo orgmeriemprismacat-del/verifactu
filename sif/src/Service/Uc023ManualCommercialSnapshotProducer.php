@@ -92,6 +92,22 @@ final class Uc023ManualCommercialSnapshotProducer
      * A pending commercial/PAY operation requires reconciliation even if its
      * monetary balance is still zero. Never overwrite or retire it here. */
     public static function observeUnpaidContract(PDO $sif, PDO $web, array $scope): array
+    { return self::observeUnpaidFiscalContract($sif,$web,$scope,null); }
+
+    /** UC071-only receiver of the original staged commercial partition.
+     * The WEB scope/zero-money guards are still the ordinary UC004 guards.
+     * Only the net course term is used for the frozen discount reader. */
+    public static function observeCourseChangeUnpaidContract(PDO $sif,PDO $web,array $scope,array $stage):array
+    {
+        if(($scope['member_ids']??null)!==[$stage['destination']]
+            ||($scope['idpag']??null)!==$stage['destination_idpag']
+            ||ManualLinkedSettlementPolicy::cents($scope['net']??null)!==$stage['total_cents']
+            ||TransitionalCourseChangeInvoiceDraft::find($web,$stage['destination'])!==$stage)
+            throw SifException::conflict('UC071 staged commercial source changed');
+        return self::observeUnpaidFiscalContract($sif,$web,$scope,$stage);
+    }
+
+    private static function observeUnpaidFiscalContract(PDO $sif,PDO $web,array $scope,?array $stage):array
     {
         self::assertTarget($sif,$web);
         if (($scope['kind']??null)!=='CURS'||count($scope['member_ids']??[])!==1
@@ -112,9 +128,32 @@ final class Uc023ManualCommercialSnapshotProducer
         if(getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_READ_ENABLED')!=='1')
             throw SifException::unavailable('Manual original price source disabled');
         $context=self::readContext($sif,$web,$scope);
-        $price=self::price($context,$scope['net']);
+        if ($stage===null) {
+            $price=self::price($context,$scope['net']);
+            return ['context'=>$context,'price'=>$price,
+                'source_sha256'=>self::digestValue([$scope,$context,$price])];
+        }
+        $net=ManualLinkedSettlementPolicy::money($stage['course_cents']);
+        if ((string)($context['inscription']['TIPUS_DESC']??'')==='1'
+            &&(string)($context['inscription']['VALID_DESC']??'')==='1') {
+            // Reuse the canonical AP tariff-at-enrollment resolver. Only the
+            // independently staged *course* amount replaces the full obligation
+            // in this in-memory projection. The original WEB row stays intact.
+            if ($context['promotion_snapshot_present']!==false||isset($context['discount'])
+                ||($context['qualification']??null)!=='NOT_DOCUMENTARY')
+                throw SifException::conflict('UC071 competing AP discount source');
+            $courseContext=$context;$courseContext['inscription']['A_PAGAR']=$net;
+            $trusted=(new LegacyPrismaStudentPriceSnapshotResolver())->resolve($web,$courseContext);
+            if (($trusted['net_amount']??null)!==$net
+                ||($trusted['price_rule_version']??null)!=='LEGACY_AP_TARIFF_AT_ENROLLMENT_V1')
+                throw SifException::conflict('UC071 AP course tariff changed');
+            $price=['gross'=>$trusted['gross_amount'],'discount'=>$trusted['discount_amount'],
+                'components'=>[['origin'=>'ALUMNE_PRISMA','amount'=>$trusted['discount_amount'],
+                    'text'=>'Descompte Alumne PrisMa']],
+                'source'=>$trusted['price_rule_version'],'source_snapshot'=>$trusted['price_source']];
+        } else $price=self::price($context,$net);
         return ['context'=>$context,'price'=>$price,
-            'source_sha256'=>self::digestValue([$scope,$context,$price])];
+            'source_sha256'=>self::digestValue([$scope,$context,$price,$stage])];
     }
 
     /** Verified WEB context; price source is explicit, never a current

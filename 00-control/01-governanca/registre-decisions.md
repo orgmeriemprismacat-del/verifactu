@@ -4812,3 +4812,15 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 **ACORDADA expressament per Meriem el 22/12/2026:** «Sí, autoritzo fusionar-la a main quan estigui completada» ([PR #2221](https://github.com/orgmeriemprismacat-del/verifactu/pull/2221)). Autoritza la fusió de codi quan s'hagi completat el circuit de canvi de curs; supera únicament la prohibició anterior de merge a main sota aquesta condició. La reconciliació de main dins la branca candidata és prèvia. No autoritza fusionar una implementació incompleta, desplegar, executar migracions reals, activar flags ni canviar a mode definitiu. Es mantenen IDPAG, titularitat/procedència dels diners, V5, motor compartit, Template.php i absència de moneder/saldos disponibles i consentiment addicional. Motiu: reunir els canvis amb el main actual i permetre la posterior validació funcional DEV per la responsable. Alternatives descartades: fusió immediata amb pendents o sobreescriptura dels nous circuits de facturació manual. Evidència i estat: [dossier UC071](../../documentacio/05-proves-i-evidencies/UC071-RECONCILIACIO-2026-12-21.md). **PENDENT de completitud funcional; no autoritza una fusió anticipada.**
 
 **Seguiment tècnic 22/12 · DEC-INTRA-CANVI-INTEGRACIO-2221-2026-12-22-01:** conciliació del HEAD CUR010 de main `88f586b04f26`, preservant exclusió d'edicions, lease UC071, recuperació i IDPAG. L'owner fiscal impagat també comprova l'àmbit d'edició original sota el mateix ordre de locks. No és una nova regla funcional, ni una autorització de reobrir anul·lacions. Es preserven les plantilles originals de main, es renoven les empremtes del release UC071. [Evidència i NV](../../documentacio/05-proves-i-evidencies/UC071-RECONCILIACIO-2026-12-21.md). Pendent completitud fiscal; no fusió anticipada.
+
+### 22/12/2026 · Evidència tècnica UC071 — adaptació UC004 (PR #2221)
+
+No és una nova decisió fiscal ni un GO: es manté el criteri de rectificativa
+quan hi ha factura prèvia i nova F1 amb el curs i les despeses acumulades
+desglossats. La proposta del destí staged es deriva de la reserva i les
+dades comercials verificades. La classificació fiscal de la línia de
+despeses no es pressuposa: cal política fiscal aprovada explícitament,
+compatible amb la família UC004 vigent; sense ella, REVIEW. Es mantenen
+les portes d'emissió i rectificació (hard-503, TERMINAL_RELEASED=false).
+No s'ha configurat cap política ni activat cap flag; no s'incorpora cap
+consentiment addicional de l'alumne. Validació fiscal i DEV pendents.
