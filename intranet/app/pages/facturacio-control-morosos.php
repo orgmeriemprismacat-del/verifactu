@@ -23,7 +23,7 @@ try {
         <p>Deute comercial de WEB. El certificat i el saldo fiscal són dades independents. Només es prepara la reclamació després de verificar-la al SIF; una cua no és un enviament.</p>
         <form id="morosos-filters" class="row g-2 align-items-end">
             <div class="col-md-4"><label for="morosos-search">Cerca alumne, DNI, curs, entitat o inscripció</label><input id="morosos-search" class="form-control" maxlength="160" type="search"></div>
-            <div class="col-md-4"><label for="morosos-sort">Ordena per</label><select id="morosos-sort" class="form-select"><option value="date">Edició</option><option value="course">Curs</option><option value="name">Cognoms i nom</option><option value="pending">Import pendent</option><option value="last">Data reclamat</option></select></div>
+            <div class="col-md-4"><label for="morosos-sort">Ordena per</label><select id="morosos-sort" class="form-select"><option value="date">Edició (recent)</option><option value="date_asc">Edició (antiga)</option><option value="course">Curs (A–Z)</option><option value="course_desc">Curs (Z–A)</option><option value="name">Cognoms i nom (A–Z)</option><option value="name_desc">Cognoms i nom (Z–A)</option><option value="pending">Import pendent (major)</option><option value="pending_asc">Import pendent (menor)</option><option value="last">Data reclamat (antiga)</option><option value="last_desc">Data reclamat (recent)</option><option value="entity">Entitat (A–Z)</option><option value="entity_desc">Entitat (Z–A)</option></select></div>
             <div class="col-md-4"><button class="boto-blau px-4 py-2" type="submit">Cerca / actualitza</button></div>
         </form>
         <?php if ($canWrite): ?>
@@ -42,9 +42,10 @@ try {
             </form>
             <?php endif; ?>
             <form id="morosos-notice-reconcile" class="mt-3">
-                <label for="morosos-notice-ref">UUID de notificació amb acceptació QA confirmada</label>
+                <label for="morosos-notice-ref">UUID de notificació principal (acceptada o fallida abans de SMTP)</label>
                 <input id="morosos-notice-ref" maxlength="36" required class="form-control">
                 <button type="submit" class="btn btn-outline-primary mt-2">Recuperar projecció de l’avís (sense enviar)</button>
+                <button type="button" class="btn btn-outline-primary mt-2" id="morosos-retry-pre-send">Recupera avís fallit abans de SMTP (sense enviar)</button>
                 <button type="button" class="btn btn-outline-primary mt-2" id="morosos-copy-check">Verificar còpia de Gestió</button>
                 <?php if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button type="button" class="btn btn-outline-secondary mt-2" id="morosos-copy-send">Recuperar només la còpia a QA</button><?php endif; ?>
             </form>
@@ -58,8 +59,21 @@ try {
             <div class="table-responsive"><table class="table table-striped table-hover"><thead><tr>
                 <th scope="col">Edició / curs / ID</th><th scope="col">Alumne</th><th scope="col">Entitat / pagador legacy</th><th scope="col">Certificat</th>
                 <th scope="col">A pagar</th><th scope="col">Pagat</th><th scope="col">Pendent WEB</th><th scope="col">Última reclamació / següent data legacy</th>
-                <th scope="col">Observacions</th><th scope="col">Accions</th>
+                <th scope="col">Observacions</th><th scope="col">Accions</th><?php if ($canWrite): ?><th scope="col">Reclamar</th><?php endif; ?>
             </tr></thead><tbody></tbody></table></div>
+            <?php if ($canWrite): ?>
+            <div class="morosos-batch border rounded p-3 mt-2">
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <button class="btn btn-outline-secondary morosos-batch-select" type="button" disabled>Selecciona la pàgina</button>
+                    <button class="btn btn-outline-secondary morosos-batch-clear" type="button" disabled>Desmarca totes</button>
+                    <button class="btn btn-outline-primary morosos-batch-verify" type="button" disabled>Verifica la selecció al SIF</button>
+                    <button class="boto-blau px-3 py-2 morosos-batch-prepare" type="button" disabled>Prepara reclamacions verificades</button>
+                    <?php if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button class="btn btn-outline-secondary morosos-batch-deliver" type="button" disabled>Lliura les reclamacions preparades a QA</button><?php endif; ?>
+                </div>
+                <p class="morosos-batch-summary" role="status" aria-live="polite"></p>
+                <ul class="morosos-batch-results" aria-label="Resultats de reclamació per inscripció"></ul>
+            </div>
+            <?php endif; ?>
             <div class="d-flex gap-2"><button type="button" class="morosos-prev btn btn-outline-secondary" disabled>Anterior</button><button type="button" class="morosos-next btn btn-outline-secondary" disabled>Següent</button></div>
             <?php if ($key==='DEFAULTER_ENTITY'): ?><details class="mt-3"><summary>Imports pendents WEB per entitat (segons filtre)</summary><div class="table-responsive"><table class="table"><thead><tr><th>Entitat</th><th>Inscripcions</th><th>Import pendent</th></tr></thead><tbody class="morosos-entities"></tbody></table></div></details><?php endif; ?>
         </section>

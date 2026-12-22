@@ -41,10 +41,17 @@ final class Uc012DefaulterReadModel
         };
         $order = match ($sort) {
             'course' => 'CURS, `ANY` DESC, MES DESC, ID',
+            'course_desc' => 'CURS DESC, `ANY` DESC, MES DESC, ID',
             'name' => 'COGNOMS, NOM, ID',
+            'name_desc' => 'COGNOMS DESC, NOM DESC, ID',
             'pending' => 'A_PAGAR-PAGAMENT DESC, ID',
+            'pending_asc' => 'A_PAGAR-PAGAMENT, ID',
             'last' => 'data_reclamacio, ID',
+            'last_desc' => 'data_reclamacio DESC, ID',
             'date' => '`ANY` DESC, MES DESC, CURS, ID',
+            'date_asc' => '`ANY`, MES, CURS, ID',
+            'entity' => 'ENTITAT, COGNOMS, NOM, ID',
+            'entity_desc' => 'ENTITAT DESC, COGNOMS, NOM, ID',
             default => throw new InvalidArgumentException('Ordenació no vàlida', 422),
         };
         if (strlen($search) > 160 || $page < 1 || $page > 10000) throw new InvalidArgumentException('Filtre no vàlid', 422);

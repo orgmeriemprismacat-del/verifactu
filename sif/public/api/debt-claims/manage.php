@@ -129,7 +129,7 @@ try {
         $service->assertReminderDeliveryAccess($actor);
         if (count($payload)!==4 || !is_string($payload['uuid_notification']??null)
             || !in_array($payload['stage']??null,['FIRST','COURSE_END','DEFAULTER'],true)
-            || !in_array($payload['mode']??null,['dry_run','send_qa','reconcile','copy_dry_run','copy_send_qa'],true)) {
+            || !in_array($payload['mode']??null,['dry_run','send_qa','reconcile','copy_dry_run','copy_send_qa','retry_pre_send'],true)) {
             throw SifException::validation('Invalid UC012 reminder command');
         }
         if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
@@ -138,7 +138,8 @@ try {
         }
         $send=in_array($payload['mode'],['send_qa','copy_send_qa'],true);
         $copy=in_array($payload['mode'],['copy_dry_run','copy_send_qa'],true);
-        if ($copy && $payload['stage']!=='DEFAULTER') throw SifException::validation('Invalid archive stage');
+        $retry=$payload['mode']==='retry_pre_send';
+        if (($copy||$retry) && $payload['stage']!=='DEFAULTER') throw SifException::validation('Invalid archive stage');
         if ($payload['mode']==='reconcile' && $payload['stage']!=='DEFAULTER') throw SifException::validation('Invalid notice reconciliation');
         if ($send && getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1') {
             throw SifException::conflict('UC012 QA SMTP disabled');
@@ -160,9 +161,10 @@ try {
         $worker=new DebtClaimReminderDeliveryWorker($db,$cases,$service,
             new DebtClaimReminderSource($db,$web,$policy,$providers,static fn()=>ConnectionFactory::makeLegacyIntranet($config)),
             new \IntranetDebtClaimReminderMail(),$transport);
-        JsonResponse::send(['ok'=>true]+($copy
-            ? $worker->processManagementCopy($actor,$payload['uuid_notification'])
-            : $worker->process($actor,$payload['uuid_notification'],$payload['stage'],$payload['mode']==='reconcile')));
+        JsonResponse::send(['ok'=>true]+($retry
+            ? $worker->retryDefaulterPreSend($actor,$payload['uuid_notification'])
+            : ($copy ? $worker->processManagementCopy($actor,$payload['uuid_notification'])
+                : $worker->process($actor,$payload['uuid_notification'],$payload['stage'],$payload['mode']==='reconcile'))));
         return;
     }
 

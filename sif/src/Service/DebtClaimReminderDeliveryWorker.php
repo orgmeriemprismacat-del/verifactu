@@ -142,6 +142,29 @@ final class DebtClaimReminderDeliveryWorker
     }
 
 
+    /** Recover the same event/outbox only if the existing journal proves
+     * every attempt failed before SMTP. Never send or create a notification. */
+    public function retryDefaulterPreSend(array $actor,string $uuid): array
+    {
+        $this->lifecycle->assertReminderDeliveryAccess($actor);
+        if (getenv('SIF_ENV')!=='development' || $this->transport!==null || $this->db->inTransaction()
+            || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid))
+            throw new \DomainException('DEV pre-send recovery only');
+        [$row,$case,$event]=$this->envelope($uuid);
+        if ($event['STAGE']!=='DEFAULTER') throw new \DomainException('Invalid retry phase');
+        return $this->source->withScope((string)$case['SOURCE_ID'],function () use ($actor,$uuid) {
+            [$row,$case,$event]=$this->envelope($uuid);
+            if ($event['STAGE']!=='DEFAULTER' || $row['STATUS']!=='FAILED'
+                || $event['RESULT']!=='REQUESTED' || $case['STATE']!=='OPEN')
+                throw new \DomainException('Only a failed requested notice can be recovered');
+            [$facts,$url]=$this->source->read($case,$event);
+            // Verify current facts/template without claiming or calling SMTP.
+            $this->mail->preview('DEFAULTER',$facts);
+            return (new NotificationPreSendRetryService())->requeue($this->db,$uuid,
+                (string)($actor['actor_id']??''),'UC012_DEFAULTER_PRE_SEND_REVIEW');
+        });
+    }
+
     /** The signed copy command accepts a PRIMARY UUID only. It can never
      * trigger delivery of a PENDING primary, even with SMTP enabled. */
     public function processManagementCopy(array $actor,string $uuid): array

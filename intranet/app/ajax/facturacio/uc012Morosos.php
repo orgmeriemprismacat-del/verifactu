@@ -23,14 +23,14 @@ try {
         if (count($input)!==4 || ($input['confirmed']??null)!==true
             || !is_string($input['uuid_notification']??null)
             || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$input['uuid_notification'])
-            || !in_array($input['mode']??null,['dry_run','send_qa','reconcile','copy_dry_run','copy_send_qa'],true)
+            || !in_array($input['mode']??null,['dry_run','send_qa','reconcile','copy_dry_run','copy_send_qa','retry_pre_send'],true)
             || (in_array($input['mode'],['send_qa','copy_send_qa'],true) && getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'))
             throw new RuntimeException('Avís no vàlid o lliurament QA desactivat',422);
         $out=(new SifInternalApiClient())->deliverDefaulterNotice($actor,$roles,$input['uuid_notification'],$input['mode']);
         $status=(int)($out['_http_status']??503);
         http_response_code($status>=200&&$status<=599?$status:503);
         echo json_encode(['ok'=>($out['ok']??false)===true,'status'=>$out['status']??'UNCONFIRMED',
-            'copy_status'=>$out['copy_status']??null],JSON_THROW_ON_ERROR);
+            'copy_status'=>$out['copy_status']??null,'uuid_notification'=>$out['uuid_notification']??null],JSON_THROW_ON_ERROR);
         return;
     }
     if ($action==='reconcile_receipt') {
@@ -106,8 +106,9 @@ try {
                 $resolved=is_array($payment) && ($payment['debt_claim_resolution']['ok']??false)===true;
                 $out=[
                     'ok'=>($out['ok']??false)===true && $synced && $resolved,
-                    'status'=>($out['payment_persisted']??false)===true || (is_array($payment)&&(!$synced||!$resolved))
-                        ? 'RECONCILIATION_REQUIRED' : (($out['ok']??false)===true && $synced && $resolved ? 'REGISTERED':'UNCONFIRMED'),
+                    'status'=>($out['ok']??false)===true && $synced && $resolved ? 'REGISTERED'
+                        : ((($out['payment_persisted']??false)===true || (is_array($payment)&&(!$synced||!$resolved)))
+                            ? 'RECONCILIATION_REQUIRED':'UNCONFIRMED'),
                     'payment_id'=>is_array($payment)?($payment['uuid_payment']??null):null,
                     'projection'=>is_array($payment)?($payment['legacy_payment_sync']['status']??null):null,
                     'case_closed'=>($payment['debt_claim_resolution']['case_closed']??null)===true,

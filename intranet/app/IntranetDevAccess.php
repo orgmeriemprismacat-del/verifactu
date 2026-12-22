@@ -184,7 +184,7 @@ final class IntranetDevAccess
             . ($courseStatusPage ? '<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-estat-cursos.css"><script defer src="/js/cursos-previ-inici-cursos-estat-cursos.js"></script>' : '')
             . ($courseDetailPage ? '<link rel="stylesheet" href="/css/curs-mostrar-curs.css"><script defer src="/js/curs-mostrar-curs.js"></script>' : '')
             . ($courseOutcomePage ? '<link rel="stylesheet" href="/css/cursos-fi-cursos-curs-superat-no-superat.css"><script defer src="/js/cursos-fi-cursos-curs-superat-no-superat.js"></script>' : '')
-            . ($defaulters ? '<link rel="stylesheet" href="/css/facturacio-control-morosos.css"><script defer src="/js/facturacio-control-morosos.js"></script>' : '')
+            . ($defaulters ? '<link rel="stylesheet" href="/css/facturacio-control-morosos.css"><script defer src="/js/uc012-claim-batch-result.js"></script><script defer src="/js/uc012-defaulter-batch.js"></script><script defer src="/js/facturacio-control-morosos.js?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/facturacio-control-morosos.js'), 0, 12) . '"></script>' : '')
             . '</head><body class="' . ($portal ? 'portal-page' : 'auth-page') . ' intra-theme--dev"'
             . ($discountPage !== null
                 ? ' data-uc019-actor="' . self::escape($discountPage['actor_scope'])
