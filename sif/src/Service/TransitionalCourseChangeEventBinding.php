@@ -225,6 +225,9 @@ final class TransitionalCourseChangeEventBinding
                 // collection. No historical invoice/method is copied.
                 $expected=$closedOrigin?TransitionalCourseChangeAcademicClosure::fractionFlag(
                     $approval['amounts']['price']+($approval['amounts']['fee']??0),array_sum($approval['parts'])):'0';
+                if ($beforeEffect&&array_key_exists('destination_identity_sha256',$approval['academic'])
+                    &&TransitionalCourseChangeAcademicClosure::sourceIdentity($rows[0])!==$approval['academic']['destination_identity_sha256'])
+                    throw new \DomainException('REVIEW: staged destination identity changed');
                 if ((string)$rows[0]['FRACCIO']!=='0'||(string)$rows[0]['FRACCIONAT']!==$expected)
                     throw new \DomainException('REVIEW: destination fractional terms changed');
             }

@@ -1,7 +1,7 @@
 {
   "schema": "UC071_PAID_NOTICE_RELEASE_V1",
   "files": {
-    "app/CanviCursMail.php": "47c638f6e018c3b4676e0cfe1f762e2412cc5fca6458ad981bb7ffcd2dcb3d37",
+    "app/CanviCursMail.php": "7650a538cf6153e4b35c9eed71587a28d1f1e6c0967b17f31306fc455c62ddee",
     "app/IntranetCourseChangeFeeHistory.php": "98aa2f341fcbacbda05250e9bfc934b53e94792f6627def26bb3064832d9fc26",
     "app/IntranetCourseChangeNotice.php": "71e334286b8bfe6a62af2c99e8dd1663de8489897c716ffb8a74df2923a9b3fe",
     "app/IntranetCourseChangeNoticeData.php": "af33133810c4ba7515a1e44dec5079557705dd2182244d00e57fd49ca525bf31",

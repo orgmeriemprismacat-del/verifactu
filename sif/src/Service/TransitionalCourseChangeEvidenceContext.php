@@ -117,6 +117,138 @@ final class TransitionalCourseChangeEvidenceContext
         return ['input'=>$input,'amounts'=>$amounts];
     }
 
+    /** Materialize the exact academic and fiscal preparation facts for a
+     * paid staged request. No grant, commercial approval, owner approval or
+     * operation UUID is manufactured. All rows are read by capture under
+     * the existing mutexes, and are not themselves included in the packet. */
+    public static function paidStageFacts(array $packet,array $job,array $scope,array $from,array $to,string $noticeHash):array
+    {
+        $o=$packet['origin'];$d=$packet['destination'];$m=$packet['intent']['amounts'];
+        $id=$o['enrollment_id'];$dest=$d['enrollment_id'];
+        $reason=$packet['intent']['input']['draft']['reason']??null;
+        $plan=json_decode((string)($job['moodle_plan']??''),true,16,JSON_THROW_ON_ERROR);
+        self::check(($job['phase']??null)==='PAID_DESTINATION_STAGED'&&array_key_exists('paid_academic',$job)&&$job['paid_academic']===null
+            &&($job['actor']??null)===$packet['actor']&&(int)$job['source_id']===$id&&(int)$job['target_id']===$dest
+            &&(int)$job['old_idpag']===$o['idpag']&&(int)$job['new_idpag']===$d['idpag']
+            &&($scope['schema']??null)==='PAID_COURSE_CHANGE_PREPARATION_V1'
+            &&($scope['origin']??null)===$id&&($scope['actor']??null)===$packet['actor']
+            &&($scope['operation_key']??null)===$packet['operation_key']&&($scope['source_idpag']??null)===$o['idpag']
+            &&($scope['paid_cents']??null)===$o['payment_cents']&&$o['payment_cents']>0
+            &&($scope['source_price_cents']??null)===$o['price_cents']
+            &&($scope['destination_price_cents']??null)===$d['price_cents']&&$d['payment_cents']===0
+            &&is_array($plan)&&is_string($reason)&&trim($reason)!==''&&strlen($reason)<=500
+            &&preg_match('/[<>\x00-\x1f\x7f]/',$reason)===0&&preg_match('/^[a-f0-9]{64}$/D',$noticeHash)===1);
+        $prepared=json_decode((string)($job['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
+        self::check(is_array($prepared)&&count($prepared)===2&&($prepared['scope']??null)===$scope
+            &&($prepared['reserved_idpag']??null)===$d['idpag']);
+        foreach (['approval_ref','fiscal_evidence_ref'] as $name) {
+            $v=$scope[$name]??null;
+            self::check(is_string($v)&&trim($v)===$v&&$v!==''&&strlen($v)<=160&&preg_match('/[\x00-\x1f\x7f]/',$v)===0);
+        }
+        foreach ([[$from,$o,$scope['source_edition']],[$to,$d,$scope['target_edition']]] as [$row,$enrollment,$edition]) {
+            self::check((int)($row['ID']??0)===$enrollment['enrollment_id']&&(int)($row['IDPAG']??0)===$enrollment['idpag']
+                &&[(int)$row['ANY'],(string)$row['MES'],(string)$row['CURS']]===$edition
+                &&($row['state']??null)===$enrollment['state']&&is_string($row['DNI']??null)&&trim($row['DNI'])!==''
+                &&array_key_exists('DATA_BAIXA',$row)&&$row['DATA_BAIXA']===null
+                &&in_array((string)($row['CERTIFICAT']??''),['','0'],true));
+        }
+        self::check($from['DNI']===$to['DNI']&&$scope['source_edition']!==$scope['target_edition']
+            &&in_array($from['state'],['0','1'],true)&&$to['state']==='0'
+            &&(string)$to['FRACCIONAT']==='0'&&(string)$to['FRACCIO']==='0'
+            &&(string)$to['PERENNE']==='0'
+            &&TransitionalCourseChangeAcademicClosure::sourceFractionTerms($from,$o['payment_cents'],$o['price_cents'],
+                $scope['source_fraction_sha256']??null));
+        $academic=['source_state'=>$o['state'],'source_perenne'=>(string)$from['PERENNE'],
+            'source_identity_sha256'=>TransitionalCourseChangeAcademicClosure::sourceIdentity($from),
+            'destination_identity_sha256'=>TransitionalCourseChangeAcademicClosure::sourceIdentity($to),
+            'moodle_plan_sha256'=>TransitionalCourseChangeAcademicClosure::digest($plan),
+            'preparation_request_hash'=>$job['request_hash'],'preparation_snapshot_hash'=>$job['snapshot_hash'],
+            'stage_sha256'=>$packet['stage_sha256'],'reason'=>$reason];
+        $facts=['origin'=>$id,'destination'=>$dest,'actor'=>$packet['actor'],'operation_key'=>$packet['operation_key'],
+            'request_input_hash'=>$packet['input_hash'],'source_edition'=>$scope['source_edition'],'target_edition'=>$scope['target_edition'],
+            'fiscal_evidence_ref'=>$scope['fiscal_evidence_ref'],'requires_invoice_scope'=>($scope['requires_invoice_scope']??false)===true,
+            'academic'=>$academic,'notice_data_sha256'=>$noticeHash,
+            'baseline'=>[$id=>['idpag'=>$o['idpag'],'before_cents'=>$o['payment_cents']],
+                $dest=>['idpag'=>$d['idpag'],'before_cents'=>0]]];
+        foreach (['fiscal_plan','source_fraction_sha256'] as $name)
+            if (array_key_exists($name,$scope)) $facts[$name]=$scope[$name];
+        TransitionalCourseChangeAcademicClosure::assertSource($facts,$from,false);
+        TransitionalCourseChangeMoodleCheckpoint::assertRoomScope($facts,$from,TransitionalCourseChangeMoodleCheckpoint::receipt($plan));
+        TransitionalCourseChangeAcademicClosure::assertStageProofScope($scope,$job,$dest,$d['idpag'],$packet['stage_sha256']);
+        $facts['amounts']=array_intersect_key($m,array_flip(['price','fee','paid','due','refund','treatment','fee_prior','fee_increment']));
+        return $facts;
+    }
+
+    /** All known original fragments are supplied to the independent producer.
+     * Any surplus across multiple receipts requires its exact independent lot
+     * selection; never choose FIFO or invent FAC044 grants. */
+    public static function paidReceiptFacts(array $packet):array
+    {
+        $m=$packet['intent']['amounts'];$candidates=$packet['receipt_candidates'];
+        self::check(is_array($candidates)&&count($candidates)>0&&count($candidates)<=200);
+        $hashes=[];$parts=[];$roots=[];$reserved=[];$total=0;
+        foreach ($candidates as $lot=>$entry) {
+            $s=$entry['scope']??null;$hash=$entry['candidate_sha256']??null;
+            self::check(is_string($lot)&&is_array($s)&&($s['lot_uuid']??null)===$lot
+                &&is_string($hash)&&preg_match('/^[a-f0-9]{64}$/D',$hash)===1
+                &&!array_key_exists('verified',$s)&&TransitionalCourseChangeApprovedEvidence::fingerprint($s+['verified'=>true])===$hash
+                &&is_int($s['remaining_cents']??null)&&$s['remaining_cents']>0
+                &&is_string($s['root_movement_uuid']??null));
+            $total+=$s['remaining_cents'];$hashes[$lot]=$hash;
+            if ($m['reserved_at_origin']===0||count($candidates)===1) {
+                $part=$s['remaining_cents']-$m['reserved_at_origin'];
+                self::check($part>0);
+                $parts[$lot]=$part;$roots[$lot]=$s['root_movement_uuid'];
+                if ($m['reserved_at_origin']>0) $reserved[$lot]=$m['reserved_at_origin'];
+            }
+        }
+        self::check($total===$m['paid']);
+        $facts=['receipt_scope_sha256'=>$hashes];
+        if ($m['reserved_at_origin']===0||count($candidates)===1) {
+            self::check(array_sum($parts)===$m['destination_paid']&&array_sum($reserved)===$m['reserved_at_origin']);
+            $facts+=['parts'=>$parts,'roots'=>$roots,'reserve_parts'=>$reserved];
+        }
+        return $facts;
+    }
+
+    /** Build the original writer's read-only proposal when the independently
+     * verified fiscal documents and unambiguous receipt parts are available.
+     * Its REVIEW marker is intentionally preserved; no writer call here. */
+    public static function paidFiscalFacts(array $packet,array $facts,array $fiscal):array
+    {
+        $m=$packet['intent']['amounts'];$coverage=$fiscal['coverage']??null;$proof=$fiscal['proof']??null;
+        self::check(($facts['requires_invoice_scope']??null)===true&&is_array($coverage)&&is_array($proof)
+            &&in_array($coverage['mode']??null,['FULL_OBLIGATION','RECEIVED_ONLY'],true));
+        $out=['invoice_coverage_mode'=>$coverage['mode'],'manual_fiscal_resolution'=>$proof];
+        if (array_key_exists('parts',$facts)) {
+            $out['invoice_scope_proposal']=TransitionalEnrollmentInvoiceScopePlan::prepare(
+                $facts['origin'],$facts['destination'],$fiscal['source_invoice'],$fiscal['destination_invoice'],
+                $facts['operation_key'],$m['destination_paid'],$facts['parts'],$packet['receipt_attributions']);
+        }
+        return $out;
+    }
+
+    /** Compare fixed facts only. Independent identities, refs, grants and
+     * ambiguous lot partitions are not manufactured by this reader. */
+    public static function assertPaidFacts(array $facts,array $approval):void
+    {
+        self::check(is_array($facts['academic']??null)&&is_array($facts['receipt_scope_sha256']??null)
+            &&!array_key_exists('approved',$facts));
+        foreach ($facts as $name=>$value) {
+            if ($name==='amounts') {
+                $actual=$approval['amounts']??null;
+                self::check(is_array($actual));
+                foreach ($value as $key=>$v) self::check(array_key_exists($key,$actual)&&$actual[$key]===$v);
+                continue;
+            }
+            $actual=$approval[$name]??($name==='reserve_parts'?[]:null);
+            self::check(is_array($value)?(is_array($actual)&&TransitionalCourseChangeEventBinding::digest($actual)
+                ===TransitionalCourseChangeEventBinding::digest($value)):$actual===$value);
+        }
+        foreach (['fiscal_plan','source_fraction_sha256'] as $optional)
+            self::check(array_key_exists($optional,$facts)===array_key_exists($optional,$approval));
+    }
+
     /** A signer may only attest the exact materialized packet. Signature
      * verification is performed by OriginalApproval before publication;
      * execution repeats the original request, fiscal and receipt checks. */
@@ -135,6 +267,8 @@ final class TransitionalCourseChangeEvidenceContext
             &&($a['request_input_hash']??null)===$packet['input_hash']
             &&($a['academic']['stage_sha256']??null)===$packet['stage_sha256']
             &&($a['target_edition']??null)===[$input['target']['year'],$input['target']['month'],$input['target']['course']]);
+        self::check(is_array($packet['paid_original_candidate']??null));
+        self::assertPaidFacts($packet['paid_original_candidate'],$a);
         $baseline=[$source['enrollment_id']=>['idpag'=>$source['idpag'],'before_cents'=>$source['payment_cents']],
             $target['enrollment_id']=>['idpag'=>$target['idpag'],'before_cents'=>$target['payment_cents']]];
         self::check(is_array($a['baseline']??null)
@@ -409,13 +543,25 @@ final class TransitionalCourseChangeEvidenceContext
                         &&($scope['target_edition']??null)===[$intent['input']['target']['year'],
                             $intent['input']['target']['month'],$intent['input']['target']['course']]
                         &&($job['request_hash']??null)===TransitionalCourseChangeEventBinding::digest($scope));
+                    $rows=[];
+                    foreach ([$origin,$destination] as $i) {
+                        $row=self::one($web,'SELECT ID,IDPAG,DNI,ANY,MES,CURS,Grup,usuari,PERENNE,CERTIFICAT,
+                            `INSC CURS` AS state,FRACCIONAT,FRACCIO,DATA_BAIXA FROM inscripcions WHERE ID=? FOR UPDATE',[$i]);
+                        self::check($row!==null);$rows[$i]=$row;
+                    }
+                    $packet['paid_original_candidate']=self::paidStageFacts($packet,$job,$scope,$rows[$origin],
+                        $rows[$destination],TransitionalCourseChangePaidNoticeRuntime::originalDigest($web,$request))
+                        +self::paidReceiptFacts($packet);
                     $scoped=($scope['requires_invoice_scope']??false)===true;
                     TransitionalCourseChangeFiscalResolution::requireReceiptScope($groups,$scoped);
                     if ($scoped) {
                         $fiscal=TransitionalCourseChangeFiscalResolution::discoverPaidLocked($sif,$scope,$amounts,
                             $destination,$groups);
                         if ($fiscal===null) $packet['status']='AWAITING_FISCAL_DOCUMENTS';
-                        else $packet['paid_fiscal_candidate']=$fiscal;
+                        else {
+                            $packet['paid_fiscal_candidate']=$fiscal;
+                            $packet['paid_original_candidate']+=self::paidFiscalFacts($packet,$packet['paid_original_candidate'],$fiscal);
+                        }
                     }
                 }
                 $checkpoint();

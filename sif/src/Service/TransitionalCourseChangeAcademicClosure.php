@@ -203,6 +203,7 @@ final class TransitionalCourseChangeAcademicClosure
             ||!in_array($academic['source_state']??null,['0','1'],true)
             ||!in_array($academic['source_perenne']??null,['0','1'],true)
             ||!self::sha($academic['source_identity_sha256']??null)
+            ||(array_key_exists('destination_identity_sha256',$academic)&&!self::sha($academic['destination_identity_sha256']))
             ||!self::sha($academic['moodle_plan_sha256']??null)
             ||!self::sha($academic['preparation_request_hash']??null)||!self::sha($academic['preparation_snapshot_hash']??null)
             ||!in_array($job['phase']??null,$completed?['PAID_MOODLE_ACKNOWLEDGED','COMPLETE']:['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
@@ -291,19 +292,33 @@ final class TransitionalCourseChangeAcademicClosure
     public static function assertStageProof(array $a,array $job):void
     {
         $scope=self::preparedScope($a,$job);
+        self::assertStageProofScope($scope,$job,$a['destination'],$a['baseline'][$a['destination']]['idpag'],
+            $a['academic']['stage_sha256']??null);
+    }
+
+    /** Read-only validation of the persisted preparation reservation.
+     * Used by evidence discovery before the monetary/fiscal signatures exist;
+     * assertStageProof above still checks the entire approved scope at execution. */
+    public static function assertStageProofScope(array $scope,array $job,int $destination,int $destinationIdpag,mixed $stageHash):void
+    {
+        if (!self::sha($job['request_hash']??null)||!self::sha($job['snapshot_hash']??null)
+            ||TransitionalCourseChangeEventBinding::digest($scope)!==$job['request_hash']
+            ||$destination<1||$destinationIdpag<1||$scope['origin']===$destination
+            ||$scope['source_idpag']===$destinationIdpag)
+            throw new \DomainException('REVIEW: original reservation differs');
         $reservation=['schema'=>'UC071_STAGE_RESERVATION_V1','operation_key'=>$scope['operation_key'],
-            'origin'=>$a['origin'],'actor'=>$a['actor'],'source_idpag'=>$a['baseline'][$a['origin']]['idpag'],
-            'reserved_idpag'=>$a['baseline'][$a['destination']]['idpag'],'request_hash'=>$job['request_hash'],
+            'origin'=>$scope['origin'],'actor'=>$scope['actor'],'source_idpag'=>$scope['source_idpag'],
+            'reserved_idpag'=>$destinationIdpag,'request_hash'=>$job['request_hash'],
             'snapshot_hash'=>$job['snapshot_hash']];
         $proof=json_decode((string)($job['paid_stage']??''),true,16,JSON_THROW_ON_ERROR);
         if (!is_array($proof)||count($proof)!==5||($proof['schema']??null)!=='UC071_STAGE_PROOF_V1'
             ||($proof['reservation_sha256']??null)!==TransitionalCourseChangeEventBinding::digest($reservation)
-            ||($proof['destination']??null)!==$a['destination']
+            ||($proof['destination']??null)!==$destination
             ||($proof['destination_idpag']??null)!==$reservation['reserved_idpag']
             ||!is_string($proof['evidence_ref']??null)||trim($proof['evidence_ref'])!==$proof['evidence_ref']
             ||$proof['evidence_ref']===''||strlen($proof['evidence_ref'])>160
             ||preg_match('/[\x00-\x1f\x7f]/',$proof['evidence_ref'])
-            ||($a['academic']['stage_sha256']??null)!==TransitionalCourseChangeEventBinding::digest($proof))
+            ||$stageHash!==TransitionalCourseChangeEventBinding::digest($proof))
             throw new \DomainException('REVIEW: original fenced staging proof differs');
     }
 

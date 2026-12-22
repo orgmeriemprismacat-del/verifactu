@@ -576,3 +576,38 @@ UC004/005/074 (HTTP 503 original no alterat), les autoritats tècniques
 independents i la prova real DEV. Aquesta candidata de codi no
 resol la conservació de factura quan correspon ni multi-scope;
 no és una autorització per rectificar qualsevol factura. Controls OFF.
+
+### 22/12 — Evidència pagada exacta i release privat de correus
+
+El context de generació pagada `paid_original_candidate` materialitza
+els fets de la petició confirmada i la preparació staged: ID/IDPAG,
+edicions, hashes d'identitat acadèmica de totes dues matrícules,
+fracció original, pla Moodle, motiu, reserva/fence de staging i digest
+dels destinataris i dades d'avís originals. Reutilitza el validador
+propietari del stage; la signatura i la recaptura han de coincidir.
+L'executor torna a verificar la identitat del destí abans del dèbit.
+Els originals ja compromesos que no tenien el nou digest es recuperen
+sense modificar les seves signatures.
+
+Es materialitzen els hashes dels rebuts i parts exactes quan no hi ha
+romanent o quan hi ha un sol lot verificat. Si hi ha romanent i diversos
+lots, l'autoritat independent ha de seleccionar exactament els lots;
+no es decideix FIFO ni es genera un nou owner. Amb factures reals
+acreditades i parts unívoques, el mateix constructor del writer #1986
+genera la proposta original amb estat REVIEW, les referències de
+rectificació i mode de cobertura. Cap efecte econòmic/fiscal, signatura,
+consentiment, concessió FAC044 ni UUID d'operació ficticis.
+Aquesta informació permet als productors tècnics consumir dades
+canòniques en comptes d'introduir-les a mà; no provisiona les claus
+privades, autoritats independents o el transport del hosting.
+
+Defecte verificat: el SHA-256 de `CanviCursMail.php` al manifest privat
+havia quedat obsolet en l'anterior correcció d'impagades amb despesa zero.
+Actualitzat només el hash corresponent; Template.php i la resta de
+fonts originals intactes. Builder: PASS dels 17 fitxers i nova regressió
+Node de còpia i no-sobreescriptura; 579 comprovacions UI Node PASS.
+Proves PHP de context, fraccions, stage, receipts, signatura, manifest
+i mutacions preparades, NV (PHP CLI absent). Pendent qualificació del
+productor/signants reals, emissió fiscal propietària, multi-scope i la
+conservació de factura quan correspongui. QA funcional DEV pendent;
+sense desplegament, migracions, merge o activació de flags.
