@@ -35,4 +35,29 @@ $context=['enrollment_state'=>'M','pending_amount'=>'80.20','payer_type'=>'INDIV
 check($policy->evaluate('DEFAULTER',$last,false,new DateTimeImmutable('2026-01-31 09:59:59',$tz),$context)['allowed']===false,'too early');
 check($policy->evaluate('DEFAULTER',$last,false,new DateTimeImmutable('2026-01-31 10:00:00',$tz),$context)['allowed']===true,'due');
 check($policy->evaluate('DEFAULTER',$last,true,new DateTimeImmutable('2026-01-31 10:00:00',$tz),$context)['allowed']===false,'extension');
+$shared=\Prisma\Sif\Service\DebtClaimDefaulterSharedScope::class;
+check($shared::identity(7,88,'I','')===['INDIVIDUAL',hash('sha256','INSC|7')],'sole identity unchanged');
+check($shared::identity(7,88,'G','')===['GROUP',hash('sha256','GRUP|88')],'group payer identity');
+check($shared::identity(9,88,'P','')===['PACK',hash('sha256','PACK|88')],'pack payer identity');
+check($shared::identity(9,88,'G','e123')===['ENTITY',hash('sha256','ENTITY|E123')],'entity precedence');
+$repo=\Prisma\Sif\Repository\DebtClaimCaseRepository::class;
+$uuid='11111111-1111-4111-8111-111111111111';
+check($repo::paymentLinkKey($uuid)==='UC012|PAYMENT|'.$uuid,'sole replay key unchanged');
+check($repo::paymentLinkKey($uuid,7)!==$repo::paymentLinkKey($uuid,9),'shared allocations scoped');
+check($repo::paymentLinkKey($uuid,7)!==$repo::paymentLinkKey($uuid),'shared receipt cannot replay sole case');
+check($policy->evaluate('DEFAULTER',$last,false,new DateTimeImmutable('2026-01-31 10:00:00',$tz),
+    array_replace($context,['payer_type'=>'GROUP']))['allowed']===true,'shared group still eligible by category');
+require_once __DIR__.'/../app/IntranetDebtClaimReminderMail.php';
+$renderer=new IntranetDebtClaimReminderMail();
+$facts=['name'=>'Pagador','email'=>'qa@example.invalid','student_name'=>'Alumne <prova>','student_surname'=>'Cognom',
+    'student_email'=>'alumne@example.invalid','course'=>'Curs & aula','course_date'=>'2026-01-01','pending_decimal'=>'80.20',
+    'reason_code'=>'DEFAULTER_STUDENT_NO_CERT','third_payer'=>false];
+$preview=$renderer->preview('DEFAULTER',$facts);
+check($preview['preview'] && str_contains($preview['subject'],'certificat'),'original no cert subject');
+check(str_contains($preview['html'],'80,20 €') && str_contains($preview['html'],'&lt;prova&gt;'),'escaped amount and student');
+check(!str_contains($preview['html'],'[URL_PAGAMENT]') && !str_contains($preview['html'],'/pagament/#'),'preview has no token');
+$cert=$renderer->preview('DEFAULTER',array_replace($facts,['reason_code'=>'DEFAULTER_STUDENT_CERT']));
+check(!str_contains($cert['subject'],'certificat'),'existing certificate does not become a debt consequence');
+$entity=$renderer->preview('DEFAULTER',array_replace($facts,['reason_code'=>'DEFAULTER_ENTITY','third_payer'=>true]));
+check(str_contains($entity['html'],'Pagador') && str_contains($entity['html'],'Alumne'),'responsible recipient');
 echo "UC012 FAC028 pure tests PASS\n";

@@ -147,6 +147,15 @@ final class DebtClaimLifecycleService
             'policy_version' => $this->policy->version(),
         ];
 
+        if (array_key_exists('source_evidence_sha256',$input)) {
+            if ($stage!=='DEFAULTER' || !is_string($input['source_evidence_sha256'])
+                || !preg_match('/^[a-f0-9]{64}$/D',$input['source_evidence_sha256'])
+                || !is_int($input['source_idpag']??null) || $input['source_idpag']<=0)
+                throw SifException::validation('Invalid defaulter source evidence');
+            $eventPayload['source_evidence_sha256']=$input['source_evidence_sha256'];
+            $eventPayload['source_idpag']=$input['source_idpag'];
+        }
+
         $now = new \DateTimeImmutable(
             'now',
             new \DateTimeZone('Europe/Madrid')
@@ -848,6 +857,37 @@ final class DebtClaimLifecycleService
         }
     }
 
+    /** Internal-only projection of an existing owner-verified shared receipt.
+     * Caller has already matched receipt/operation/member and the complete
+     * SIF ledger with WEB under the shared FLOW locks. No HTTP caller can
+     * supply a shared flag to resolveAfterPayment. */
+    public function resolveVerifiedSharedPayment(array $actor,int $sourceId,string $uuidPayment,
+        string $uuidFactura,string $pending): array
+    {
+        $this->assertManageRole($actor);
+        if (!$this->db->inTransaction() || $sourceId<=0 || $this->amountCents($pending,'shared pending')<0)
+            throw SifException::conflict('Shared payment proof requires locked scope');
+        $key=DebtClaimCaseRepository::paymentLinkKey($uuidPayment,$sourceId);
+        $existing=$this->cases->findEventByIdempotencyKey($this->db,$key,true);
+        if ($existing!==null) {
+            $case=$this->cases->findByUuid($this->db,(string)$existing['UUID_CASE'],true)
+                ?? throw SifException::conflict('Shared claim case disappeared');
+            $event=$this->cases->verifyHistoricalPaymentLink($this->db,(string)$case['UUID_CASE'],$uuidPayment,$uuidFactura,$sourceId);
+        } else {
+            $case=$this->cases->findOpenBySource($this->db,'LEGACY_INSCRIPTION',(string)$sourceId,true);
+            if (!$case) return ['ok'=>true,'case_found'=>false,'case_closed'=>false];
+            if (!in_array($case['PAYER_TYPE'],['GROUP','PACK','ENTITY'],true))
+                throw SifException::conflict('Shared payer case requires review');
+            $event=$this->cases->recordPaymentLink($this->db,(string)$case['UUID_CASE'],$uuidPayment,$uuidFactura,
+                (string)($actor['request_id']??$key),(string)$actor['actor_id'],$this->primaryRole($actor),
+                (string)($actor['source_channel']??'INTERNAL_API'),$pending,
+                $case['NEXT_ACTION_AT']??null,(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s.u'),$sourceId);
+            $case=$this->cases->findByUuid($this->db,(string)$case['UUID_CASE'],true)
+                ?? throw SifException::conflict('Shared claim case disappeared');
+        }
+        return ['ok'=>true,'case_found'=>true,'case_closed'=>$case['STATE']==='CLOSED','event'=>$this->eventResult($event)];
+    }
+
     public function viewOpen(array $actor, array $input): array
     {
         $this->assertManageRole($actor);
@@ -924,6 +964,11 @@ final class DebtClaimLifecycleService
             );
         }
         return $value;
+    }
+
+    public function assertReminderDeliveryAccess(array $actor): void
+    {
+        $this->assertManageRole($actor);
     }
 
     private function assertManageRole(array $actor): void

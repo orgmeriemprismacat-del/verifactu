@@ -85,7 +85,7 @@ final class Uc012DefaulterReadModel
                 } else {
                     $matches = [];
                     // The enrollment contact is not proof of authorized current payer.
-                    $row['payer_type'] = 'INDIVIDUAL';
+                    $row['payer_type'] = $row['enrollment_type']==='P'?'PACK':'INDIVIDUAL';
                 }
                 $row['legacy_contact'] = count($matches) === 1 ? $matches[0] : null;
                 $row['category'] = self::category($row);

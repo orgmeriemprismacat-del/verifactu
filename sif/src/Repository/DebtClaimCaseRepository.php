@@ -352,7 +352,8 @@ final class DebtClaimCaseRepository
         string $sourceChannel,
         string $outstandingAfter,
         ?string $nextActionAt,
-        string $occurredAt
+        string $occurredAt,
+        ?int $verifiedSharedSource = null
     ): array {
         $uuidCase = $this->uuid($uuidCase, 'case UUID');
         $uuidPayment = $this->uuid($uuidPayment, 'payment UUID');
@@ -370,7 +371,18 @@ final class DebtClaimCaseRepository
             $outstandingAfter,
             'outstanding balance'
         );
-        $idempotencyKey = 'UC012|PAYMENT|' . $uuidPayment;
+        $idempotencyKey = self::paymentLinkKey($uuidPayment,$verifiedSharedSource);
+        if ($verifiedSharedSource===null) {
+            $q=$db->prepare('SELECT UUID_EVENT FROM debt_claim_event WHERE IDEMPOTENCY_KEY LIKE ? LIMIT 1 FOR UPDATE');
+            $q->execute([self::paymentLinkKey($uuidPayment).'|INSC|%']);
+            if ($q->fetchColumn()!==false) throw SifException::conflict('Receipt already linked through shared allocation');
+        } else {
+            $scope=$this->findByUuid($db,$uuidCase,true);
+            if (!$scope) throw SifException::notFound('Shared claim case missing');
+            DebtClaimPaymentReplayInvariant::assertCaseSource($scope,(string)$verifiedSharedSource);
+            if ($this->findEventByIdempotencyKey($db,self::paymentLinkKey($uuidPayment),true)!==null)
+                throw SifException::conflict('Receipt already linked through sole payment circuit');
+        }
         $payload = [
             'uuid_payment' => $uuidPayment,
             'uuid_factura' => $uuidFactura,
@@ -481,7 +493,8 @@ final class DebtClaimCaseRepository
         \PDO $db,
         string $uuidCase,
         string $uuidPayment,
-        string $uuidFactura
+        string $uuidFactura,
+        ?int $verifiedSharedSource = null
     ): array {
         $uuidCase = $this->uuid($uuidCase, 'case UUID');
         $uuidPayment = $this->uuid($uuidPayment, 'payment UUID');
@@ -489,7 +502,7 @@ final class DebtClaimCaseRepository
 
         $existing = $this->findEventByIdempotencyKey(
             $db,
-            'UC012|PAYMENT|' . $uuidPayment,
+            self::paymentLinkKey($uuidPayment,$verifiedSharedSource),
             true
         );
         if ($existing === null) {
@@ -498,6 +511,11 @@ final class DebtClaimCaseRepository
             );
         }
 
+        if ($verifiedSharedSource!==null) {
+            $scope=$this->findByUuid($db,$uuidCase,true);
+            if (!$scope) throw SifException::notFound('Shared claim case missing');
+            DebtClaimPaymentReplayInvariant::assertCaseSource($scope,(string)$verifiedSharedSource);
+        }
         $raw = $existing['PAYLOAD_JSON'] ?? null;
         $payload = is_string($raw) ? json_decode($raw, true) : null;
         if (!is_array($payload)) {
@@ -516,6 +534,15 @@ final class DebtClaimCaseRepository
 
         $existing['_reused'] = true;
         return $existing;
+    }
+
+    /** The sole-payment key remains unchanged. Shared allocations may link
+     * only to the independently verified enrollment that received the lot. */
+    public static function paymentLinkKey(string $uuidPayment,?int $verifiedSharedSource=null): string
+    {
+        if ($verifiedSharedSource!==null && $verifiedSharedSource<=0)
+            throw SifException::validation('Invalid shared claim source');
+        return 'UC012|PAYMENT|'.$uuidPayment.($verifiedSharedSource===null?'':'|INSC|'.$verifiedSharedSource);
     }
 
     public function findOpenBySource(

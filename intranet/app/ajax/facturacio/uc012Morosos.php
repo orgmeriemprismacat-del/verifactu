@@ -15,10 +15,47 @@ try {
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
     $input=Uc002PaymentAccess::readJson((string)file_get_contents('php://input'),(string)($_SERVER['CONTENT_TYPE']??''));
     $action=$input['action']??null;
-    if (!in_array($action,['list','preview','prepare','register'],true)) throw new RuntimeException('Acció no vàlida',422);
-    [$user,$canWrite,$actor,$roles]=Uc012DefaulterAccess::open($action==='prepare'||$action==='register');
+    if (!in_array($action,['list','preview','prepare','register','deliver','reconcile_receipt'],true)) throw new RuntimeException('Acció no vàlida',422);
+    [$user,$canWrite,$actor,$roles]=Uc012DefaulterAccess::open(in_array($action,['prepare','register','deliver','reconcile_receipt'],true));
     IntranetMutationCsrf::assertValid(ClaimLegacyMutationGuard::CSRF_SCOPE,$_SERVER);
     $_SESSION['dev_seen_at']=time();
+    if ($action==='deliver') {
+        if (count($input)!==4 || ($input['confirmed']??null)!==true
+            || !is_string($input['uuid_notification']??null)
+            || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$input['uuid_notification'])
+            || !in_array($input['mode']??null,['dry_run','send_qa','reconcile'],true)
+            || ($input['mode']==='send_qa' && getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'))
+            throw new RuntimeException('Avís no vàlid o lliurament QA desactivat',422);
+        $out=(new SifInternalApiClient())->deliverDefaulterNotice($actor,$roles,$input['uuid_notification'],$input['mode']);
+        $status=(int)($out['_http_status']??503);
+        http_response_code($status>=200&&$status<=599?$status:503);
+        echo json_encode(['ok'=>($out['ok']??false)===true,'status'=>$out['status']??'UNCONFIRMED'],JSON_THROW_ON_ERROR);
+        return;
+    }
+    if ($action==='reconcile_receipt') {
+        if (count($input)!==6 || !in_array($input['scope']??null,['single','shared'],true) || ($input['confirmed']??null)!==true || getenv('SIF_CLAIM_PAYMENT_UI_ENABLED')!=='1'
+            || !is_string($input['amount']??null) || !preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$input['amount']) || $input['amount']==='0.00'
+            || !is_string($input['receipt']??null) || !preg_match('/^[A-Za-z0-9._:\/-]{1,120}$/D',$input['receipt']))
+            throw new RuntimeException('Conciliació no vàlida',422);
+        $id=ClaimLegacyMutationGuard::positiveInscriptionId($input['id']??null);
+        if ($input['scope']==='shared') {
+            $out=(new SifInternalApiClient())->reconcileSharedDefaulterReceipt($actor,$roles,$id,$input['receipt'],$input['amount']);
+            $ok=($out['ok']??false)===true && ($out['status']??null)==='RECONCILED';
+            http_response_code($ok?200:409);
+            echo json_encode(['ok'=>$ok,'status'=>$ok?'RECONCILED':'RECONCILIATION_REQUIRED',
+                'payment_id'=>$ok?($out['payment_id']??null):null,'case_closed'=>$ok&&($out['case_closed']??false)===true],JSON_THROW_ON_ERROR);
+            return;
+        }
+        $out=(new SifInternalApiClient())->reconcileDefaulterReceipt($actor,$roles,$id,$input['receipt'],$input['amount']);
+        $payment=$out['payment']??null;
+        $ok=($out['ok']??false)===true && is_array($payment) && ($payment['reconciled_existing']??false)===true
+            && in_array($payment['legacy_payment_sync']['status']??null,['PAID','PARTIALLY_PAID'],true)
+            && ($payment['debt_claim_resolution']['ok']??false)===true;
+        http_response_code($ok?200:409);
+        echo json_encode(['ok'=>$ok,'status'=>$ok?'RECONCILED':'RECONCILIATION_REQUIRED',
+            'payment_id'=>$ok?$payment['uuid_payment']:null],JSON_THROW_ON_ERROR);
+        return;
+    }
     $category=$input['category']??null;
     if (!is_string($category)||!isset(Uc012DefaulterReadModel::LABELS[$category])) throw new RuntimeException('Casuística no vàlida',422);
     if ($action==='list') {

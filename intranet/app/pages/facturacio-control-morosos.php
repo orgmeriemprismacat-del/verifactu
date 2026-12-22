@@ -26,6 +26,28 @@ try {
             <div class="col-md-4"><label for="morosos-sort">Ordena per</label><select id="morosos-sort" class="form-select"><option value="date">Edició</option><option value="course">Curs</option><option value="name">Cognoms i nom</option><option value="pending">Import pendent</option><option value="last">Data reclamat</option></select></div>
             <div class="col-md-4"><button class="boto-blau px-4 py-2" type="submit">Cerca / actualitza</button></div>
         </form>
+        <?php if ($canWrite): ?>
+        <details class="mt-3"><summary>Conciliació d’operacions confirmades</summary>
+            <?php if (getenv('SIF_CLAIM_PAYMENT_UI_ENABLED')==='1'): ?>
+            <form id="morosos-reconcile" class="mt-2">
+                <p>Recupera una transferència ja registrada al SIF, encara que la inscripció ja no aparegui al llistat. No crea cap cobrament.</p>
+                <div class="row g-2">
+                    <div class="col-md-4"><label for="morosos-reconcile-id">ID inscripció</label><input id="morosos-reconcile-id" type="number" min="1" step="1" required class="form-control"></div>
+                    <div class="col-md-4"><label for="morosos-reconcile-ref">Referència bancària original</label><input id="morosos-reconcile-ref" maxlength="120" required class="form-control"></div>
+                    <div class="col-md-4"><label for="morosos-reconcile-amount">Import original (EUR)</label><input id="morosos-reconcile-amount" inputmode="decimal" pattern="[0-9]+[.,][0-9]{2}" required class="form-control"></div>
+                </div>
+                <label for="morosos-reconcile-scope" class="mt-2">Àmbit del rebut</label>
+                <select id="morosos-reconcile-scope" class="form-select"><option value="single">Individual</option><option value="shared">PACK / grup (import total del rebut, WEB ja projectat)</option></select>
+                <button type="submit" class="btn btn-outline-primary mt-2">Conciliar cobrament existent</button>
+            </form>
+            <?php endif; ?>
+            <form id="morosos-notice-reconcile" class="mt-3">
+                <label for="morosos-notice-ref">UUID de notificació amb acceptació QA confirmada</label>
+                <input id="morosos-notice-ref" maxlength="36" required class="form-control">
+                <button type="submit" class="btn btn-outline-primary mt-2">Recuperar projecció de l’avís (sense enviar)</button>
+            </form>
+            <p id="morosos-reconcile-result" role="status" aria-live="polite"></p>
+        </details><?php endif; ?>
         <p id="morosos-status" role="status" aria-live="polite"></p>
         <?php foreach (Uc012DefaulterReadModel::LABELS as $key=>$label): ?>
         <section class="morosos-section mt-4" data-category="<?= $e($key) ?>">
@@ -44,6 +66,10 @@ try {
             <h3 id="morosos-detail-title" tabindex="-1">Verificació SIF</h3>
             <p id="morosos-summary" role="status" aria-live="polite"></p>
             <button type="button" id="morosos-prepare" class="boto-blau px-3 py-2" disabled>Preparar reclamació (sense enviar)</button>
+            <div id="morosos-notice" hidden class="mt-3">
+                <button type="button" class="btn btn-outline-primary" id="morosos-dry-run">Verificar lliurament (sense enviar)</button>
+                <?php if ($canWrite && getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button type="button" class="btn btn-outline-secondary" id="morosos-send-qa">Lliurar a bústia QA</button><?php endif; ?>
+            </div>
             <form id="morosos-receipt" hidden class="mt-3">
                 <h4>Registrar una transferència ja rebuda</h4>
                 <p>No emet cap factura. Utilitza la referència bancària única del moviment real.</p>
@@ -57,7 +83,7 @@ try {
             </form>
             <p id="morosos-action-result" role="status" aria-live="polite"></p>
             <p>Si el resultat no es pot confirmar, revisa l’expedient i la conciliació abans de repetir. No facis un altre cobrament.</p>
-            <a href="/alumnes/pagaments/">Circuit de pagaments</a> · <a href="/alumnes-pagaments-compartits.php">Pagaments compartits</a>
+            <a href="/alumnes/pagaments/">Circuit de pagaments</a> · <a id="morosos-shared-route" href="/alumnes-pagaments-compartits.php">Pagaments compartits</a>
         </section>
     </div>
 </section>

@@ -94,6 +94,10 @@ try {
         $payload['claim_case_id'] ?? null,
         $sourceInscriptionId
     );
+    $reconcileOnly = $payload['reconcile_only'] ?? false;
+    if (!is_bool($reconcileOnly) || ($reconcileOnly && !str_ends_with($claimCaseId, ':DEFAULTER'))) {
+        throw SifException::validation('Invalid defaulter reconciliation command');
+    }
     $externalReceiptType = claimPaymentExternalReceiptType(
         $payload['external_receipt_type'] ?? null
     );
@@ -106,6 +110,10 @@ try {
     if (!is_array($paymentInput)) {
         throw SifException::validation('Invalid claim payment input');
     }
+
+    if (str_ends_with($claimCaseId, ':DEFAULTER') &&
+        (!is_string($paymentInput['amount']??null) || !preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$paymentInput['amount'])
+        || $paymentInput['amount']==='0.00')) throw SifException::validation('Invalid defaulter receipt amount');
 
     // The new API contract separates case identity from the external economic
     // fact. Legacy ambiguous reference fields are deliberately ignored here.
@@ -192,7 +200,8 @@ try {
             $externalReceiptType,
             $externalReceiptId,
             $paymentInput,
-            $claimCaseId
+            $claimCaseId,
+            $reconcileOnly
         ): array {
             if ($uuidFactura !== '') {
                 $resolved = $invoiceLinks->assertUuidMatches(
@@ -224,6 +233,19 @@ try {
             $effectivePaymentInput = $paymentInput;
             $effectivePaymentInput['idpag'] = $relationIdpag;
 
+            if (str_ends_with($claimCaseId, ':DEFAULTER')) {
+                $q=$legacyDb->prepare('SELECT ID,IDPAG,TIPUS_INSC,A_PAGAR,PAGAMENT,`INSC CURS`
+                    FROM inscripcions WHERE ID=? AND IDPAG=? LIMIT 2');
+                $q->execute([$sourceInscriptionId,$relationIdpag]);
+                $defaulterRows=$q->fetchAll(PDO::FETCH_ASSOC);
+                $q=$legacyDb->prepare('SELECT COUNT(*) FROM inscripcions WHERE IDPAG=?');
+                $q->execute([$relationIdpag]);
+                if (count($defaulterRows)!==1 || $defaulterRows[0]['TIPUS_INSC']!=='I' || !in_array((string)$defaulterRows[0]['INSC CURS'],['M','1'],true) || (int)$q->fetchColumn()!==1)
+                    throw SifException::conflict('Shared defaulter requires explicit allocation');
+                $unique=$invoiceLinks->resolveUniqueOriginForInscription($transactionDb,$sourceInscriptionId);
+                if ($unique['UUID_FACTURA']!==$targetUuid || (int)$unique['IDPAG']!==$relationIdpag)
+                    throw SifException::conflict('Defaulter receipt origin changed');
+            }
             $existing = $receiptResolver->resolveExisting(
                 $transactionDb,
                 $externalReceiptType,
@@ -243,6 +265,9 @@ try {
                 return $existing;
             }
 
+            // The recovery command can never create a second economic effect,
+            // even if the inscription disappeared from the original M list.
+            if ($reconcileOnly) throw SifException::conflict('No matching confirmed receipt to reconcile');
             $receiptResolver->assertMayCreateNew($externalReceiptType);
 
             $legacySyncService->assertBaselineSynchronized(
@@ -263,15 +288,7 @@ try {
             // commercial outstanding and fiscal outstanding describe the same
             // sole enrollment. Historic receipt replay above is unchanged.
             if (str_ends_with($claimCaseId, ':DEFAULTER')) {
-                $q=$legacyDb->prepare('SELECT ID,IDPAG,TIPUS_INSC,A_PAGAR,PAGAMENT,`INSC CURS`
-                    FROM inscripcions WHERE ID=? AND IDPAG=? LIMIT 2');
-                $q->execute([$sourceInscriptionId,$relationIdpag]);
-                $rows=$q->fetchAll(PDO::FETCH_ASSOC);
-                $q=$legacyDb->prepare('SELECT COUNT(*) FROM inscripcions WHERE IDPAG=?');
-                $q->execute([$relationIdpag]);
-                if (count($rows)!==1 || $rows[0]['TIPUS_INSC']!=='I' || (int)$q->fetchColumn()!==1)
-                    throw SifException::conflict('Shared defaulter requires explicit allocation');
-                [,,$commercial]=\Prisma\Sif\Service\DebtClaimDefaulterSource::money($rows[0]);
+                [,,$commercial]=\Prisma\Sif\Service\DebtClaimDefaulterSource::money($defaulterRows[0]);
                 if ($commercial!==$outstandingBefore)
                     throw SifException::conflict('WEB and fiscal defaulter balances differ');
             }
@@ -307,6 +324,15 @@ try {
                 $db,
                 (string) ($legacySyncContext['uuid_factura'] ?? '')
             );
+            if (str_ends_with($claimCaseId, ':DEFAULTER')) {
+                $legacyDue=$legacyDb->prepare('SELECT A_PAGAR FROM inscripcions WHERE ID=? AND IDPAG=?');
+                $legacyDue->execute([$sourceInscriptionId,(int)$legacySyncContext['idpag']]);
+                $total=$legacyDue->fetchColumn();
+                $verifiedTotal=$balanceGuard->outstandingBalance($db,(string)$legacySyncContext['uuid_factura']);
+                // Invoice net and WEB contractual total must be the same before
+                // a fiscal settlement may close the commercial case.
+                $legacySyncService->assertCommercialContractMatches($db,(string)$legacySyncContext['uuid_factura'],(string)$total,$verifiedTotal);
+            }
             $debtClaimResolution = (new DebtClaimLifecycleService(
                 $db,
                 new DebtClaimCaseRepository(

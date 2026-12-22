@@ -12,6 +12,8 @@
     const status = get('morosos-status');
     const summary = get('morosos-summary');
     const outcome = get('morosos-action-result');
+    const notice = get('morosos-notice');
+    let noticeId = null;
     let active = null, busy = false, generation = 0, selection = 0;
     async function request(body) {
         const res = await fetch('/ajax/facturacio/uc012Morosos.php', {
@@ -37,7 +39,7 @@
     }
     function money(value) { return value == null ? '—' : String(value) + ' €'; }
     function closeDetail() {
-        active = null; selection++; detail.hidden = true; prepare.disabled = true; form.hidden = true; form.reset();
+        active = null; noticeId = null; notice.hidden=true; selection++; detail.hidden = true; prepare.disabled = true; form.hidden = true; form.reset();
     }
     function render(section, data) {
         const tbody = section.querySelector('tbody');
@@ -88,7 +90,7 @@
         if (generation===epoch) status.textContent='Consulta completada. Revisa el resultat de cada llista.';
     }
     const explanations={
-        SHARED_SCOPE_REVIEW:'Pagament compartit o àmbit no verificat: utilitza el circuit de pagaments compartits.',
+        SHARED_SCOPE_REVIEW:'Àmbit compartit no verificat: revisa el pagador, l’enllaç vigent i els saldos al circuit de pagaments compartits.',
         PAYER_CHANGED:'Identitat del reclamant o pagador ha canviat: requereix revisió.',
         EXTENSION_UNVERIFIED:'No es pot descartar una pròrroga o excepció activa.',
         PAYER_REVIEW:'No hi ha prova suficient del pagador actual.',
@@ -111,6 +113,11 @@
             summary.textContent='Inscripció '+row.id+' · WEB: '+money(data.pending)+' pendent · SIF factura: '+money(data.fiscal_pending)
                 +' · Expedient: '+(data.case_state||'no obert')+' · '+(explanations[data.reason]||data.reason)
                 +(data.next_action_at?' · Següent acció: '+data.next_action_at:'');
+            get('morosos-shared-route').href=/^[a-f0-9-]{36}$/.test(data.shared_invoice_uuid||'')
+                ? '/alumnes-pagaments-compartits.php?uuid_factura='+encodeURIComponent(data.shared_invoice_uuid)
+                : '/alumnes-pagaments-compartits.php';
+            noticeId=data.notification?.uuid || null;
+            notice.hidden=root.dataset.write!=='1'||data.notification?.status!=='PENDING'||!noticeId;
             prepare.disabled=root.dataset.write!=='1'||data.can_prepare!==true;
             form.hidden=root.dataset.write!=='1'||data.can_register!==true;
         } catch(e) {
@@ -126,7 +133,7 @@
             const result=await request({action,...snapshot,confirmed:true,...extra});
             if (action==='prepare') {
                 outcome.textContent=result.status==='QUEUED' && result.event?.result==='REQUESTED' && result.notification?.uuid_notification
-                    ? 'Reclamació preparada a la cua SIF (no enviada). Referència: '+result.event.uuid_event
+                    ? 'Reclamació preparada a la cua SIF (no enviada). Notificació: '+result.notification.uuid_notification
                     : 'No consta una nova reclamació preparada. Revisa l’expedient: '+(result.reason||'REVIEW_REQUIRED');
             } else {
                 outcome.textContent=result.status==='REGISTERED' && result.payment_id
@@ -140,6 +147,43 @@
             const epoch=++generation; await Promise.all(sections.map(s=>list(s,epoch)));
         }
     }
+    const noticeStatus = value => ({
+        READY:'Avís verificat. No s’ha enviat.',
+        QA_ACCEPTED_PROJECTED:'Acceptació QA i projecció DEV confirmades. No és enviament a l’alumne.',
+        ACCEPTED_UNPROJECTED_REVIEW:'Acceptació QA confirmada; projecció pendent. Concilia la notificació.',
+        ACCEPTED_UNRECORDED_REVIEW:'Acceptació confirmada; registre pendent. Concilia la notificació.',
+        AMBIGUOUS_REVIEW:'Resultat del lliurament desconegut. No tornis a enviar.',
+        FAILED_PRE_SEND:'Error abans de SMTP. Cal revisió abans de reintentar.',
+        SENDING:'Lliurament pendent de conciliació; no reenvïis.',
+        SENT:'Avís ja acceptat. No s’ha reenviat.'
+    })[value] || value;
+    async function deliver(mode,uuid,target) {
+        if (busy||!uuid||!window.confirm(mode==='send_qa'?'Confirmes el lliurament exclusiu a QA?':'Confirmes aquesta verificació sense enviar?')) return;
+        busy=true;
+        try {
+            const result=await request({action:'deliver',uuid_notification:uuid,mode,confirmed:true});
+            target.textContent=noticeStatus(result.status);
+            if (mode!=='dry_run') notice.hidden=true;
+        } catch(e) { target.textContent=e.message; }
+        finally { busy=false; }
+    }
+    get('morosos-dry-run').addEventListener('click',()=>deliver('dry_run',noticeId,outcome));
+    get('morosos-send-qa')?.addEventListener('click',()=>deliver('send_qa',noticeId,outcome));
+    get('morosos-notice-reconcile')?.addEventListener('submit',e=>{
+        e.preventDefault(); deliver('reconcile',get('morosos-notice-ref').value.trim(),get('morosos-reconcile-result'));
+    });
+    get('morosos-reconcile')?.addEventListener('submit',async e=>{
+        e.preventDefault();
+        if (busy || !window.confirm('Confirma que el cobrament ja existeix i vols recuperar-lo, sense cap moviment nou.')) return;
+        busy=true;
+        const result=get('morosos-reconcile-result');
+        try {
+            const data=await request({action:'reconcile_receipt',confirmed:true,id:Number(get('morosos-reconcile-id').value),
+                scope:get('morosos-reconcile-scope').value,receipt:get('morosos-reconcile-ref').value.trim(),amount:get('morosos-reconcile-amount').value.replace(',','.')});
+            result.textContent='Conciliació confirmada: '+data.payment_id;
+        } catch(err) { result.textContent=err.message; }
+        finally { busy=false; }
+    });
     get('morosos-filters').addEventListener('submit',e=>{e.preventDefault(); sections.forEach(s=>pages.set(s.dataset.category,1)); refresh();});
     for (const s of sections) for (const [selector,delta] of [['.morosos-prev',-1],['.morosos-next',1]]) {
         s.querySelector(selector).addEventListener('click',()=>{if(busy)return;pages.set(s.dataset.category,Math.max(1,pages.get(s.dataset.category)+delta));refresh();});

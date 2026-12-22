@@ -50,7 +50,7 @@ final class DebtClaimDefaulterSource
         return [self::decimal($due), self::decimal($paid), self::decimal($due-$paid)];
     }
 
-    private static function noticeDate(mixed $value): ?\DateTimeImmutable
+    public static function noticeDate(mixed $value): ?\DateTimeImmutable
     {
         if ($value === null || $value === '') return null;
         if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?)?$/D', $value)) {
@@ -62,6 +62,24 @@ final class DebtClaimDefaulterSource
             throw SifException::conflict('Invalid last notice date');
         }
         return $date;
+    }
+
+    public static function singleEvidence(PDO $db,array $r): string
+    {
+        $id=(int)$r['ID'];$order=(int)$r['IDPAG'];
+        $contacts=self::query($db,"SELECT ID_INSC,UUID_AUTHORIZATION,PAYER_EMAIL,EMAIL_SHA256
+            FROM payment_access_contact WHERE SOURCE_TYPE='CURS' AND IDPAG=? AND STATUS='ACTIVE' LIMIT 2",[$order])->fetchAll(PDO::FETCH_ASSOC);
+        if (count($contacts)>1 || ($contacts!==[] && (int)$contacts[0]['ID_INSC']!==$id))
+            throw new \DomainException('Payer association changed');
+        $contact=$contacts[0]??null;
+        $email=strtolower(trim((string)($contact['PAYER_EMAIL']??$r['CORREU'])));
+        $hash=hash('sha256',$email);
+        if (!filter_var($email,FILTER_VALIDATE_EMAIL) || ($contact && !hash_equals((string)$contact['EMAIL_SHA256'],$hash)))
+            throw new \DomainException('Payer email changed');
+        if (!$contact && (int)self::query($db,"SELECT COUNT(*) FROM payment_access_contact WHERE SOURCE_TYPE='CURS' AND IDPAG=?",[$order])->fetchColumn()>0)
+            throw new \DomainException('Payer revoked');
+        $link=CoursePayerEvents::latest($db,$order,'LINK');
+        return hash('sha256',json_encode([$id,$order,$hash,$contact['UUID_AUTHORIZATION']??null,$link],JSON_THROW_ON_ERROR));
     }
 
     /** Only the exact source id, fixed category and a preview fingerprint are client-selected. */
@@ -79,14 +97,15 @@ final class DebtClaimDefaulterSource
         try {
             // Same order as payer/current invitation and PR #2219. WEB is locked until
             // the SIF lifecycle commits its REQUESTED event and outbox atomically.
-            foreach (['prisma:payment-otp:'.$id, 'sif:uc014:course:'.$id] as $lock) {
+            [$shared,$lockedOrder,$sharedLocks]=DebtClaimDefaulterSharedScope::lockNames($this->web,$id);
+            foreach (array_merge($sharedLocks,['prisma:payment-otp:'.$id, 'sif:uc014:course:'.$id]) as $lock) {
                 if ((int)self::query($this->db,'SELECT GET_LOCK(?,3)',[$lock])->fetchColumn() !== 1)
                     throw SifException::conflict('UC012 source busy');
                 $locks[]=$lock;
             }
             if (!$this->web->beginTransaction()) throw SifException::conflict('WEB snapshot unavailable');
             $rows=self::query($this->web,'SELECT ID,IDPAG,TIPUS_INSC,ENTITAT,CERTIFICAT,`INSC CURS`,
-                A_PAGAR,PAGAMENT,`ANY`,MES,CURS,DATA_INSC,data_reclamacio,reclamat,pag_observacions
+                A_PAGAR,PAGAMENT,`ANY`,MES,CURS,DATA_INSC,data_reclamacio,reclamat,pag_observacions,NOM,COGNOMS,CORREU
                 FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
             if (count($rows)!==1) throw SifException::conflict('Enrollment unavailable');
             $r=$rows[0]; $reason=self::reason($r);
@@ -97,11 +116,12 @@ final class DebtClaimDefaulterSource
             $caseLast=self::noticeDate($case['LAST_NOTICE_AT']??null);
             $effective=$caseLast!==null && ($last===null || $caseLast>$last) ? $caseLast : $last;
             $entity=trim((string)$r['ENTITAT']);
-            $payerType=$entity!=='' ? 'ENTITY' : 'INDIVIDUAL';
+            [$payerType,$payerHash]=DebtClaimDefaulterSharedScope::identity($id,(int)$r['IDPAG'],(string)$r['TIPUS_INSC'],$entity);
             // Original #224 identity contract, also used by #2219. A group
             // without entity must not be addressed as an individual.
-            $payerHash=hash('sha256',$entity!==''?'ENTITY|'.strtoupper($entity):'INSC|'.$id);
+
             $order=(int)$r['IDPAG'];
+            if ($order!==$lockedOrder || DebtClaimDefaulterSharedScope::source((string)$r['TIPUS_INSC'])!==$shared) throw SifException::conflict('Payment scope changed');
             $single=$order>0 && $r['TIPUS_INSC']==='I' &&
                 (int)self::query($this->web,'SELECT COUNT(*) FROM inscripcions WHERE IDPAG=?',[$order])->fetchColumn()===1;
             $course=self::query($this->web,'SELECT DATAI,DATAF FROM curs WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',
@@ -120,6 +140,13 @@ final class DebtClaimDefaulterSource
                     }
                 } catch (SifException) { /* No unique fiscal scope, not necessarily zero debt. */ }
             }
+            $sharedInvoice=null;
+            if ($shared!==null) {
+                $seeds=self::query($this->db,"SELECT DISTINCT UUID_FACTURA FROM fact_rels
+                    WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? AND IDPAG=? AND RELATION_TYPE='ORIGIN' LIMIT 2",
+                    [$id,$order])->fetchAll(PDO::FETCH_COLUMN);
+                if (count($seeds)===1) $sharedInvoice=(string)$seeds[0];
+            }
             $context=[
                 'source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,'stage'=>'DEFAULTER',
                 'reason_code'=>$reason,'enrollment_state'=>'M','certificate_present'=>$r['CERTIFICAT']!==null && $r['CERTIFICAT']!=='',
@@ -135,7 +162,7 @@ final class DebtClaimDefaulterSource
                 new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')),$context);
             $identityMatches=($reason==='DEFAULTER_ENTITY')===($payerType==='ENTITY')
                 && ($case===null || ($case['PAYER_TYPE']===$payerType && hash_equals((string)$case['PAYER_KEY_HASH'],$payerHash)));
-            $contactVerified=false;
+            $contactVerified=false; $evidence=null;
             if ($single && $extensionsKnown) {
                 // Outbox does not include raw addresses. Verify responsibility for a
                 // sole entity before reserving; the future #2219 DEFAULTER delivery
@@ -153,19 +180,37 @@ final class DebtClaimDefaulterSource
                         && strtoupper(trim((string)($assigned['entity']??'')))===strtoupper($entity);
                 }
             }
+            if ($single && $contactVerified) {
+                try { $evidence=self::singleEvidence($this->db,$r); }
+                catch (\DomainException) { $contactVerified=false; }
+            } elseif ($shared!==null && $entity==='' && $extensionsKnown) {
+                try {
+                    $scope=DebtClaimDefaulterSharedScope::read($this->db,$this->web,$id,$order,$shared);
+                    $evidence=$scope['scope_hash']; $contactVerified=true;
+                } catch (\DomainException|\RuntimeException) { $contactVerified=false; }
+            }
+            $context['source_evidence_sha256']=$evidence;
+            $context['source_idpag']=$order;
             $pendingNotice=$case ? $this->cases->findRequestedNoticeForCase($this->db,(string)$case['UUID_CASE']) : null;
-            $canPrepare=$pendingNotice===null && $single && $contactVerified && $identityMatches && ($decision['allowed']??false)===true;
+            $notification=null;
+            if (($pendingNotice['STAGE']??null)==='DEFAULTER') {
+                $n=self::query($this->db,'SELECT UUID_NOTIFICATION,STATUS FROM notification_outbox
+                    WHERE IDEMPOTENCY_KEY=? AND TEMPLATE_CODE=? LIMIT 2',
+                    ['NOTIFY|UC012|'.$pendingNotice['UUID_EVENT'],'UC012_DEBT_CLAIM_DEFAULTER'])->fetchAll(PDO::FETCH_ASSOC);
+                if (count($n)===1) $notification=['uuid'=>$n[0]['UUID_NOTIFICATION'],'status'=>$n[0]['STATUS']];
+            }
+            $canPrepare=$pendingNotice===null && ($case===null||$case['STATE']==='OPEN') && ($single||$shared!==null) && $contactVerified && $identityMatches && ($decision['allowed']??false)===true;
             $canRegister=$identityMatches && $single && $fiscal!==null && StrictMoneyCents::parse($fiscal)===StrictMoneyCents::parse($pending)
                 && ($case===null || $case['UUID_FACTURA']===null || $case['UUID_FACTURA']===$invoice);
             $sourceFingerprint=hash('sha256',json_encode([$context,$order,$r['TIPUS_INSC'],$case['UUID_CASE']??null,
                 $case['LOCK_VERSION']??null,$invoice,$fiscal,$contactVerified], JSON_THROW_ON_ERROR));
             $view=['ok'=>true,'status'=>'PREVIEW','id'=>$id,'category'=>$reason,
                 'pending'=>$pending,'paid'=>$paid,'due'=>$due,'fiscal_pending'=>$fiscal,
-                'scope'=>$single?'SINGLE':'SHARED_OR_UNRESOLVED','case_state'=>$case['STATE']??null,
+                'scope'=>$single?'SINGLE':($shared??'UNRESOLVED'),'case_state'=>$case['STATE']??null,
                 'last_notice_at'=>$effective?->format('Y-m-d H:i:s'),'next_action_at'=>$decision['next_action_at']??null,
-                'reason'=>$pendingNotice!==null?'NOTICE_PENDING_REVIEW':(!$single?'SHARED_SCOPE_REVIEW':(!$identityMatches?'PAYER_CHANGED':(!$extensionsKnown?'EXTENSION_UNVERIFIED':
+                'reason'=>$pendingNotice!==null?'NOTICE_PENDING_REVIEW':(!$extensionsKnown?'EXTENSION_UNVERIFIED':(!$identityMatches?'PAYER_CHANGED':(!$single&&!$contactVerified?'SHARED_SCOPE_REVIEW':
                     (!$contactVerified?'PAYER_REVIEW':$decision['reason'])))),
-                'can_prepare'=>$canPrepare,'can_register'=>$canRegister,'invoice_uuid'=>$canRegister?$invoice:null,'fingerprint'=>$sourceFingerprint];
+                'notification'=>$notification,'shared_invoice_uuid'=>$sharedInvoice,'can_prepare'=>$canPrepare,'can_register'=>$canRegister,'invoice_uuid'=>$canRegister?$invoice:null,'fingerprint'=>$sourceFingerprint];
             if ($fingerprint===null) return $view;
             if (!$canPrepare || !hash_equals($sourceFingerprint,$fingerprint)) {
                 throw SifException::conflict('UC012 preview changed or notice blocked');

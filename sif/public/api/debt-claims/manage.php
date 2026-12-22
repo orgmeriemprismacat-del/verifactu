@@ -21,6 +21,10 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\DebtClaimLifecycleService;
 use Prisma\Sif\Service\DebtClaimDefaulterSource;
+use Prisma\Sif\Service\DebtClaimDefaulterSharedScope;
+use Prisma\Sif\Service\DebtClaimReminderSource;
+use Prisma\Sif\Service\DebtClaimReminderDeliveryWorker;
+use Prisma\Sif\Service\NotificationPhpMailerTransport;
 use Prisma\Sif\Service\DebtClaimNotificationService;
 use Prisma\Sif\Service\DebtClaimPolicy;
 use Prisma\Sif\Service\InternalApiAuthenticator;
@@ -94,6 +98,16 @@ try {
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
 
+    if ($action==='reconcile_shared_defaulter') {
+        if (count($payload)!==4 || !is_int($payload['id']??null) || $payload['id']<=0
+            || !is_string($payload['receipt']??null) || !preg_match('/^[A-Za-z0-9._:\/-]{1,120}$/D',$payload['receipt'])
+            || !is_string($payload['amount']??null) || !preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$payload['amount'])
+            || $payload['amount']==='0.00') throw SifException::validation('Invalid shared receipt reconciliation');
+        JsonResponse::send(DebtClaimDefaulterSharedScope::reconcile($db,ConnectionFactory::makeLegacy($config),$service,$actor,
+            $payload['id'],$payload['receipt'],$payload['amount']));
+        return;
+    }
+
     if (in_array($action, ['preview_defaulter', 'prepare_defaulter'], true)) {
         $prepare = $action === 'prepare_defaulter';
         if (count($payload)!==($prepare?4:3) || !is_int($payload['id']??null) || $payload['id']<=0
@@ -108,19 +122,59 @@ try {
         return;
     }
 
-    // FAC-028 must not reach a generic browser/legacy delivery writer.
-    // The dedicated DEFAULTER delivery in coordination with #2219 remains
-    // pending; a queued event is never evidence of a sent notice.
-    if (in_array($action,['claim_delivery','complete_delivery'],true)) {
-        $q=$db->prepare('SELECT TEMPLATE_CODE FROM notification_outbox WHERE UUID_NOTIFICATION=?');
-        $q->execute([(string)($payload['uuid_notification']??'')]);
-        if ($q->fetchColumn()==='UC012_DEBT_CLAIM_DEFAULTER') {
-            throw SifException::conflict('Dedicated defaulter delivery unavailable');
+    // UC012 communication-only composition. The unconditional consolidation
+    // fence above remains unchanged. This branch is reached only after
+    // approved cutover, signed actor authentication and the lifecycle gate.
+    if ($action === 'deliver_reminder') {
+        $service->assertReminderDeliveryAccess($actor);
+        if (count($payload)!==4 || !is_string($payload['uuid_notification']??null)
+            || !in_array($payload['stage']??null,['FIRST','COURSE_END','DEFAULTER'],true)
+            || !in_array($payload['mode']??null,['dry_run','send_qa','reconcile'],true)) {
+            throw SifException::validation('Invalid UC012 reminder command');
         }
+        if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
+            || ($payload['mode']!=='reconcile' && ($claimConfig['extension_guard_mode']??null)!=='LEGACY_NONE')) {
+            throw SifException::conflict('UC012 DEV reminder unavailable');
+        }
+        $send=$payload['mode']==='send_qa';
+        if ($payload['mode']==='reconcile' && $payload['stage']!=='DEFAULTER') throw SifException::validation('Invalid notice reconciliation');
+        if ($send && getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1') {
+            throw SifException::conflict('UC012 QA SMTP disabled');
+        }
+        // Same private co-installation as the cancellation QA worker. Never
+        // include a public WEB template or fall back to a second renderer.
+        $template=dirname(__DIR__,4).'/intranet/app/IntranetDebtClaimReminderMail.php';
+        if (!is_file($template)) throw SifException::conflict('UC012 template unavailable');
+        require_once $template;
+        $providers=require dirname(__DIR__,3).'/config/course-terms.php';
+        $web=ConnectionFactory::makeLegacy($config);
+        $transport=$send?new NotificationPhpMailerTransport([
+            'env'=>'development','host'=>getenv('SIF_SMTP_HOST'),'port'=>getenv('SIF_SMTP_PORT')?:587,
+            'username'=>getenv('SIF_SMTP_USERNAME'),'password'=>getenv('SIF_SMTP_PASSWORD'),
+            'security'=>getenv('SIF_SMTP_ENCRYPTION')?:'tls','from_email'=>getenv('SIF_SMTP_FROM_EMAIL'),
+            'from_name'=>getenv('SIF_SMTP_FROM_NAME')?:'PrisMa',
+            'dev_test_recipient'=>getenv('SIF_DEV_SMTP_TEST_RECIPIENT')
+        ]):null;
+        $worker=new DebtClaimReminderDeliveryWorker($db,$cases,$service,
+            new DebtClaimReminderSource($db,$web,$policy,$providers),
+            new \IntranetDebtClaimReminderMail(),$transport);
+        JsonResponse::send(['ok'=>true]+$worker->process($actor,$payload['uuid_notification'],$payload['stage'],$payload['mode']==='reconcile'));
+        return;
     }
-    if ($action==='complete_notice') {
-        $event=$cases->findEventByUuid($db,(string)($payload['uuid_event']??''));
-        if (($event['STAGE']??null)==='DEFAULTER') throw SifException::conflict('Dedicated defaulter delivery unavailable');
+
+    if (in_array($action,['claim_delivery','complete_delivery','complete_notice'],true)) {
+        $service->assertReminderDeliveryAccess($actor);
+        if ($action==='complete_notice') {
+            $event=$cases->findEventByUuid($db,(string)($payload['uuid_event']??''));
+            $code=$event?'UC012_DEBT_CLAIM_'.$event['STAGE']:null;
+        } else {
+            $lookup=$db->prepare('SELECT TEMPLATE_CODE FROM notification_outbox WHERE UUID_NOTIFICATION=?');
+            $lookup->execute([(string)($payload['uuid_notification']??'')]);
+            $code=$lookup->fetchColumn();
+        }
+        if (in_array($code,DebtClaimReminderDeliveryWorker::CODES,true)) {
+            throw SifException::conflict('Use the dedicated UC012 reminder delivery or private reconciliation');
+        }
     }
 
     if ($action === 'prepare_notice') {
