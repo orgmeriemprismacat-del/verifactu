@@ -7,6 +7,8 @@ use PDO;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\DebtClaimCaseRepository;
 use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
+use Prisma\Sif\Repository\EnrollmentCancellationCaseRepository;
+use Prisma\Sif\Domain\UuidGenerator;
 
 /**
  * FAC027: the M transition is not a UC006 economic cancellation.
@@ -91,7 +93,7 @@ final class FinalDebtClaimExecution
     private function source(int $id,bool $cancellation=false): array
     {
         $rows=self::query($this->web,"SELECT ID,IDPAG,TIPUS_INSC,ENTITAT,`ANY`,MES,CURS,Grup,usuari,DNI,CORREU,
-            CERTIFICAT,GENERAT,`INSC CURS` AS state,A_PAGAR,PAGAMENT,FRACCIONAT,FRACCIO,TIPUS_DESC,USOC_PAYMENT_MODEL,
+            CERTIFICAT,GENERAT,PERENNE,`INSC CURS` AS state,A_PAGAR,PAGAMENT,FRACCIONAT,FRACCIO,TIPUS_DESC,USOC_PAYMENT_MODEL,
             reclamat,data_reclamacio,DATA_BAIXA,QUI_BAIXA,MOTIU_BAIXA,pag_observacions,OBSERVACIONS
             FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE",[$id])->fetchAll(PDO::FETCH_ASSOC);
         if(count($rows)!==1) throw SifException::conflict('FINAL enrollment unavailable');
@@ -275,23 +277,183 @@ final class FinalDebtClaimExecution
 
     /** Gate the handoff, not the UC006 economics. UC006 independently
      * resolves NONE/paid and any fiscal decision with its existing journal. */
-    public function previewCancellation(int $id): array
+    private function cancellationEvidence(int $id,array $r): array
     {
-        return $this->scope($id,function()use($id):array{
+        if($r['state']!=='1'||!in_array((string)$r['DATA_BAIXA'],['','0000-00-00','0000-00-00 00:00:00'],true)
+            ||str_contains((string)$r['OBSERVACIONS'],'[SIF_UC006:'))
+            throw SifException::conflict('FINAL cancellation requires reconciliation');
+        $total=TransitionalCourseTerms::cents((string)$r['A_PAGAR']);
+        $paid=TransitionalCourseTerms::cents((string)$r['PAGAMENT']);
+        if($paid<0||$paid>=$total) throw SifException::conflict('FINAL candidate changed');
+        $now=new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid'));
+        $context=['enrollment_state'=>'1','course_end_at'=>(string)$r['DATAF'],
+            'pending_amount'=>sprintf('%d.%02d',intdiv($total-$paid,100),($total-$paid)%100)];
+        if(!$this->policy->evaluate('FINAL',null,false,$now,$context)['allowed']) throw SifException::conflict('FINAL window not reached');
+        $payer=$this->payerProof($id,$r,$total-$paid);
+        if($payer['payer_type']!=='INDIVIDUAL') throw SifException::conflict('FINAL cancellation payer differs');
+        return $context+$payer+['target'=>'X','source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,
+            'stage'=>'FINAL','reason_code'=>'FINAL_NOT_APPROVED','policy_version'=>$this->policy->version(),
+            'extension_active'=>false,'idpag'=>(int)$r['IDPAG'],'paid_amount'=>(string)$r['PAGAMENT'],
+            'total_due'=>(string)$r['A_PAGAR'],'web_hash'=>self::hash($r),'academic_hash'=>self::academicHash($r),
+            'perennial'=>$r['PERENNE'],'tutor_hash'=>self::tutorDue((string)$r['DATAF'],$now)?$this->tutorHash($r):null];
+    }
+
+    public function previewCancellation(int $id,array $actor): array
+    {
+        return $this->scope($id,function()use($id,$actor):array{
             $this->begin($id);
             $r=$this->source($id,true);
-            if($r['state']!=='1'||$this->prior($id)!==null
-                ||!in_array((string)$r['DATA_BAIXA'],['','0000-00-00','0000-00-00 00:00:00'],true))
-                throw SifException::conflict('FINAL cancellation requires reconciliation');
-            $total=TransitionalCourseTerms::cents((string)$r['A_PAGAR']);
-            $paid=TransitionalCourseTerms::cents((string)$r['PAGAMENT']);
-            if($paid<0||$paid>=$total) throw SifException::conflict('FINAL candidate changed');
-            $policy=$this->policy->evaluate('FINAL',null,false,new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')),[
-                'enrollment_state'=>'1','course_end_at'=>(string)$r['DATAF'],
-                'pending_amount'=>sprintf('%d.%02d',intdiv($total-$paid,100),($total-$paid)%100)]);
-            if(!$policy['allowed']) throw SifException::conflict('FINAL window not reached');
-            return ['ok'=>true,'status'=>'UC006_REQUIRED','source_id'=>(string)$id,'target'=>'X',
-                'ticket'=>self::hash($r)];
+            $p=$this->cancellationEvidence($id,$r);
+            $prior=$this->prior($id);
+            if($prior!==null){
+                $old=json_decode($prior['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+                if($prior['RESULT']!=='REQUESTED'||$prior['ACTOR_ID']!==$actor['actor_id']||($old['target']??null)!=='X'
+                    ||($old['web_hash']??null)!==$p['web_hash'])
+                    throw SifException::conflict('FINAL cancellation already registered; reconcile it');
+            }
+            return ['ok'=>true,'status'=>'UC006_REQUIRED','source_id'=>(string)$id,'target'=>'X','ticket'=>$p['web_hash']];
+        });
+    }
+
+    /** Source-bound UC006 case, never a request ID chosen by the browser. */
+    public function bindCancellation(int $id,string $ticket,string $request,array $actor,bool $checkOnly=false): array
+    {
+        if(!preg_match('/^[a-f0-9]{64}$/D',$ticket)||!preg_match('/^CANCEL-[a-f0-9]{32}$/D',$request))
+            throw SifException::validation('Invalid FINAL cancellation binding');
+        return $this->scope($id,function()use($id,$ticket,$request,$actor,$checkOnly):array{
+            $this->begin($id);
+            $r=$this->source($id,true);
+            $p=$this->cancellationEvidence($id,$r);
+            if(!hash_equals($p['web_hash'],$ticket)) throw SifException::conflict('FINAL cancellation source changed');
+            $uc006=$this->cancellationCase($id,$request,$actor['actor_id']);
+            if(!in_array($uc006['STATE'],['DECISION_REQUIRED','ECONOMIC_FISCAL_APPLIED','ACADEMIC_REVIEW_REQUIRED'],true))
+                throw SifException::conflict('FINAL UC006 preparation unavailable');
+            $event=$this->prior($id);
+            if($event!==null){
+                $old=json_decode($event['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+                if($event['ACTOR_ID']!==$actor['actor_id']||$event['RESULT']!=='REQUESTED'
+                    ||($old['target']??null)!=='X'||($old['uc006_request_id']??null)!==$request
+                    ||($old['web_hash']??null)!==$ticket||($old['payer_proof_hash']??null)!==$p['payer_proof_hash']
+                    ||(($old['tutor_hash']??null)!==null&&!hash_equals($old['tutor_hash'],$this->tutorHash($r))))
+                    throw SifException::conflict('FINAL UC006 journal differs');
+            }else{
+                if($checkOnly||$uc006['STATE']!=='DECISION_REQUIRED') throw SifException::conflict('FINAL UC006 binding missing');
+                $case=$this->cases->findOpenBySource($this->sif,'LEGACY_INSCRIPTION',(string)$id,true);
+                if($case===null) $case=$this->cases->openOrReuse($this->sif,'LEGACY_INSCRIPTION',(string)$id,'FINAL',
+                    $this->policy->version(),$p['reason_code'],$actor['actor_id'],$actor['roles'],null,$p['payer_type'],$p['payer_key_hash']);
+                if($case['STATE']!=='OPEN'||$case['PAYER_TYPE']!==$p['payer_type']||$case['PAYER_KEY_HASH']!==$p['payer_key_hash']
+                    ||(TransitionalCourseTerms::cents($p['paid_amount'])===0 && $uc006['SNAPSHOT_JSON']!==null
+                        && (json_decode($uc006['SNAPSHOT_JSON'],true,16,JSON_THROW_ON_ERROR)['related_invoice_count']??null)===0 && $case['UUID_FACTURA']!==null)
+                    ||$this->cases->findRequestedNoticeForCase($this->sif,$case['UUID_CASE'],true)!==null)
+                    throw SifException::conflict('FINAL UC006 case requires reconciliation');
+                $reason='Baixa no aprovat i no pagat';
+                $append=static fn($old)=>((string)$old===''?'':$old.'. ').$reason;
+                $p+=['uc006_request_id'=>$request,'uc006_case_uuid'=>$uc006['UUID_CASE'],
+                    'expected_reason_hash'=>hash('sha256',$append($r['MOTIU_BAIXA'])),
+                    'expected_paynotes_hash'=>hash('sha256',$append($r['pag_observacions'])),
+                    'original_observations_hash'=>hash('sha256',(string)$r['OBSERVACIONS'])];
+                $event=$this->cases->prepareNotice($this->sif,$case['UUID_CASE'],'FINAL|'.$id,$actor['request_id'],'FINAL',$p,
+                    $actor['actor_id'],null,'INTERNAL_API',(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s.u'));
+            }
+            $this->web->rollBack();$this->sif->commit();
+            return ['ok'=>true,'source_id'=>(string)$id,'status'=>'UC006_BOUND','uuid_event'=>$event['UUID_EVENT']];
+        });
+    }
+
+    private function cancellationCase(int $id,string $request,string $actor): array
+    {
+        $case=(new EnrollmentCancellationCaseRepository(new UuidGenerator()))->findByRequestId($this->sif,$request,true);
+        if(!$case||$case['REASON_CODE']!=='UC012_FINAL'||$case['ACTOR_ID']!==$actor||(int)$case['ENROLLMENT_ID']!==$id)
+            throw SifException::conflict('FINAL UC006 case identity differs');
+        return $case;
+    }
+
+    /** Defense in depth inside the existing UC006 writers. Do not let a
+     * direct ordinary execute request bypass the durable FINAL origin. */
+    public static function requireCancellationBinding(PDO $db,array $uc006): array
+    {
+        if(!$db->inTransaction()||getenv('SIF_ENV')!=='development'
+            ||strtoupper(trim((string)getenv('SIF_DEBT_CLAIM_EXTENSION_GUARD_MODE')))!=='LEGACY_NONE'
+            ||$uc006['REASON_CODE']!=='UC012_FINAL')
+            throw SifException::conflict('FINAL UC006 binding unavailable');
+        $rows=self::query($db,"SELECT e.*,c.STATE AS CLAIM_STATE FROM debt_claim_event e JOIN debt_claim_case c
+            ON c.UUID_CASE=e.UUID_CASE WHERE c.SOURCE_TYPE='LEGACY_INSCRIPTION' AND c.SOURCE_ID=?
+            AND e.STAGE='FINAL' AND e.EVENT_TYPE='NOTICE' LIMIT 2 FOR UPDATE",[(string)$uc006['ENROLLMENT_ID']])->fetchAll(PDO::FETCH_ASSOC);
+        if(count($rows)!==1) throw SifException::conflict('FINAL UC006 binding missing or ambiguous');
+        $event=$rows[0];$p=json_decode($event['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+        if(($p['target']??null)!=='X'||($p['uc006_request_id']??null)!==$uc006['REQUEST_ID']
+            ||($p['uc006_case_uuid']??null)!==$uc006['UUID_CASE']||$event['ACTOR_ID']!==$uc006['ACTOR_ID']
+            ||$event['CLAIM_STATE']!=='OPEN'||!in_array($event['RESULT'],['REQUESTED','APPLIED'],true)
+            ||TransitionalCourseTerms::cents((string)($p['paid_amount']??''))!==0)
+            throw SifException::conflict('FINAL UC006 requires the bound zero-payment decision; partially paid reservation needs its own approval');
+        return $event;
+    }
+
+    /** Queue FINAL X only after UC006 persisted economics and academic ACK.
+     * Both UC012 outbox and UC006 communication completion commit together. */
+    public function queueCancellation(int $id,string $ticket,string $request,array $actor): array
+    {
+        return $this->scope($id,function()use($id,$ticket,$request,$actor):array{
+            $this->begin($id);
+            $r=$this->source($id,true);
+            $uc006=$this->cancellationCase($id,$request,$actor['actor_id']);
+            $event=self::requireCancellationBinding($this->sif,$uc006);
+            $p=json_decode($event['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+            $result=json_decode((string)$uc006['RESULT_JSON'],true,32,JSON_THROW_ON_ERROR);
+            $decision=json_decode((string)$uc006['DECISION_JSON'],true,16,JSON_THROW_ON_ERROR);
+            $snapshot=json_decode((string)$uc006['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+            $ack=$result['academic']??[];
+            if(!in_array($uc006['STATE'],['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true)
+                ||($p['web_hash']??null)!==$ticket||($decision['economic_action']??null)!=='NO_RETURN'
+                ||($decision['fiscal_action']??null)!=='NO_FISCAL_EFFECT'||($decision['administrative_reason']??null)!=='Baixa no aprovat i no pagat'
+                ||($snapshot['related_invoice_count']??null)!==0||($snapshot['available_funds']??null)!=='0.00'
+                ||($snapshot['net_paid_allocated']??null)!=='0.00'||empty($result['uuid_operational_event'])
+                ||empty($ack['uuid_academic_event'])||!in_array($ack['legacy_status']??null,['CANCELLED','ALREADY_CANCELLED'],true)
+                ||!in_array($ack['moodle_status']??null,['REVOKED','NOT_ENROLLED'],true)
+                ||($ack['recipient_hash']??null)!==$p['recipient_hash']||$r['state']!=='X'
+                ||$r['QUI_BAIXA']!==$actor['actor_id']||$p['academic_hash']!==self::academicHash($r)||$r['PERENNE']!==$p['perennial']
+                ||$p['paid_amount']!==(string)$r['PAGAMENT']||$p['total_due']!==(string)$r['A_PAGAR']
+                ||!hash_equals($p['expected_reason_hash'],hash('sha256',(string)$r['MOTIU_BAIXA']))
+                ||!hash_equals($p['expected_paynotes_hash'],hash('sha256',(string)$r['pag_observacions'])))
+                throw SifException::conflict('FINAL UC006 academic/economic acknowledgement differs');
+            // Exact shared UC006 marker, including the FINAL-only access scope.
+            $identity=[];
+            foreach(['ID','ANY','MES','CURS','Grup','usuari','CORREU'] as $field) $identity[$field]=$r[$field];
+            $identity['notes']='Reclamació final de pagament (UC012).';
+            $identity['original_idpag']=(int)$r['IDPAG'];$identity['final_claim']=true;
+            $marker='[SIF_UC006:'.self::hash([$request,$actor['actor_id'],'Baixa no aprovat i no pagat',$identity]).':10]';
+            $suffix=' '.$marker."\nObservacions de baixa: Reclamació final de pagament (UC012).";
+            if(substr_count((string)$r['OBSERVACIONS'],$marker)!==1||!str_ends_with((string)$r['OBSERVACIONS'],$suffix)
+                ||!hash_equals($p['original_observations_hash'],hash('sha256',substr((string)$r['OBSERVACIONS'],0,-strlen($suffix)))))
+                throw SifException::conflict('FINAL UC006 WEB trace differs');
+            $block=self::query($this->sif,"SELECT REASON_CODE FROM payment_link_source_block
+                WHERE SOURCE_TYPE='CURS' AND SOURCE_ID=? AND IDPAG=? LIMIT 2 FOR UPDATE",[(string)$id,$p['idpag']])->fetchAll(PDO::FETCH_COLUMN);
+            if($block!==['WITHDRAWAL']) throw SifException::conflict('FINAL original PAY block missing');
+            if(self::query($this->sif,"SELECT UUID_INTENT FROM redsys_payment_intent WHERE IDPAG=? AND STATUS IN ('PENDING','REVIEW') LIMIT 1 FOR UPDATE",[$p['idpag']])->fetchColumn()!==false)
+                throw SifException::conflict('FINAL late or in-flight payment requires reconciliation');
+            if($p['tutor_hash']!==null&&!hash_equals($p['tutor_hash'],$this->tutorHash($r))) throw SifException::conflict('FINAL tutor changed');
+            $case=$this->cases->findByUuid($this->sif,$event['UUID_CASE'],true);
+            if(!$case||$case['STATE']!=='OPEN'||$case['PAYER_KEY_HASH']!==$p['payer_key_hash']||$case['PAYER_TYPE']!=='INDIVIDUAL')
+                throw SifException::conflict('FINAL UC012 case differs');
+            // A prior ordinary cancellation message is a reconciliation
+            // conflict, never silently replaced or sent in addition.
+            $ordinary=self::query($this->sif,"SELECT COUNT(*) FROM notification_outbox WHERE
+                IDEMPOTENCY_KEY=? OR IDEMPOTENCY_KEY LIKE ?",['NOTIFY|ENROLLMENT_CANCELLATION|'.$request,'NOTIFY|ENROLLMENT_CANCELLATION|'.$request.'|%'])->fetchColumn();
+            if((int)$ordinary!==0) throw SifException::conflict('FINAL ordinary cancellation communication already exists');
+            $repo=new EnrollmentCancellationCaseRepository(new UuidGenerator());
+            $bundle=$this->notifications->enqueueFinalBundle($this->sif,$case,$event);
+            $communication=['status'=>'UC012_FINAL_QUEUED','uuid_event'=>$event['UUID_EVENT'],
+                'destinations'=>array_map(static fn(array $n)=>$n['uuid_notification'],$bundle)];
+            if($uc006['STATE']==='ACADEMIC_APPLIED') $repo->markCommunicationQueued($this->sif,$request,$communication);
+            elseif(($result['communication']??null)!==$communication) {
+                // MySQL JSON order is not stable; compare canonical objects.
+                if(!EnrollmentCancellationPreviewService::sameSnapshot($result['communication']??null,$communication))
+                    throw SifException::conflict('FINAL UC006 communication differs on replay');
+            }
+            $done=$repo->complete($this->sif,$request);
+            if($done['STATE']!=='COMPLETED') throw SifException::conflict('FINAL UC006 communication not completed');
+            $this->web->rollBack();$this->sif->commit();
+            return ['ok'=>true,'source_id'=>(string)$id,'request_id'=>$request,'state'=>'COMPLETED','communication'=>$communication];
         });
     }
 
@@ -327,6 +489,7 @@ final class FinalDebtClaimExecution
             $ordered[$key]=$p[$key];
         }
         $p=$ordered;
+        if($p['target']!=='M') throw SifException::conflict('FINAL journal belongs to UC006');
         return $p;
     }
 

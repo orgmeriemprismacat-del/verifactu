@@ -1106,17 +1106,20 @@ class SifInternalApiClient
 
     /** Only the fixed FINAL actions from the authenticated FAC027 adapter. */
     public function finalDebtClaimCommand(string $actorId,array $roles,int $id,string $action,
-        ?string $ticket=null,?array $moodle=null): array
+        ?string $ticket=null,?array $moodle=null,?string $cancellationRequest=null): array
     {
-        if($id<1||!in_array($action,['preview_final','preview_final_cancellation','execute_final','queue_final'],true)
+        if($id<1||!in_array($action,['preview_final','preview_final_cancellation','execute_final','queue_final','bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true)
             ||(in_array($action,['preview_final','preview_final_cancellation'],true)?($ticket!==null||$moodle!==null):(!is_string($ticket)||preg_match('/^[a-f0-9]{64}$/D',$ticket)!==1))
-            ||(($action==='queue_final')!==($moodle!==null))) throw new InvalidArgumentException('Invalid FINAL command',422);
+            ||(($action==='queue_final')!==($moodle!==null))
+            || (in_array($action,['bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true) !== (is_string($cancellationRequest)&&preg_match('/^CANCEL-[a-f0-9]{32}$/D',$cancellationRequest)===1))
+            || ($cancellationRequest!==null && !in_array($action,['bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true))) throw new InvalidArgumentException('Invalid FINAL command',422);
         $path='/api/debt-claims/manage.php';
         $url=$this->urlWithPath($this->url,$path,$this->signedPath);
         $this->assertSecureUrl($url);
         $payload=['action'=>$action,'source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id];
         if($ticket!==null) $payload['ticket']=$ticket;
         if($moodle!==null) $payload['moodle']=$moodle;
+        if($cancellationRequest!==null) $payload['cancellation_request']=$cancellationRequest;
         return $this->requestTo($url,$path,$actorId,$roles,$payload);
     }
 

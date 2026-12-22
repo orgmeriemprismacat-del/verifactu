@@ -123,10 +123,14 @@ final class DebtClaimNotificationService
         $p=json_decode((string)($event['PAYLOAD_JSON']??''),true,16,JSON_THROW_ON_ERROR);
         if(($event['STAGE']??null)!=='FINAL'||($event['EVENT_TYPE']??null)!=='NOTICE'
             ||($event['UUID_CASE']??null)!==($case['UUID_CASE']??null)||($case['SOURCE_TYPE']??null)!=='LEGACY_INSCRIPTION'
-            ||($p['target']??null)!=='M'||($p['source_id']??null)!==$case['SOURCE_ID']
+            ||!in_array($p['target']??null,['M','X'],true)||($p['source_id']??null)!==$case['SOURCE_ID']
             ||($p['payer_type']??null)!==$case['PAYER_TYPE']||($p['payer_key_hash']??null)!==$case['PAYER_KEY_HASH']
             ||!array_key_exists('tutor_hash',$p))
             throw SifException::conflict('FINAL communication journal differs');
+        if($p['target']==='X'&&($case['PAYER_TYPE']!=='INDIVIDUAL'
+            ||!preg_match('/^CANCEL-[a-f0-9]{32}$/D',$p['uc006_request_id']??'')
+            ||TransitionalCourseTerms::cents((string)($p['paid_amount']??''))!==0))
+            throw SifException::conflict('FINAL X communication requires bound UC006 no-payment case');
         // Original FAC027 resguard, independent of the primary and tutor.
         // #2219 must resolve/validate the approved mailbox at delivery.
         $archive=hash('sha256','resguard.gestio@formacio.prisma.cat');

@@ -37,6 +37,7 @@ final class EnrollmentCancellationFinalizeService
         array $academic
     ): array {
         $case = $this->caseForActor($requestId, $actorId);
+        if (($case['REASON_CODE']??null)==='UC012_FINAL') FinalDebtClaimExecution::requireCancellationBinding($this->db,$case);
         $state = (string) $case['STATE'];
 
         if (in_array(
@@ -158,6 +159,8 @@ final class EnrollmentCancellationFinalizeService
         ?array $notices
     ): array {
         $case = $this->caseForActor($requestId, $actorId);
+        if (($case['REASON_CODE']??null)==='UC012_FINAL')
+            throw SifException::conflict('Use the bound UC012 FINAL communication command, never ordinary cancellation mail');
         $state = (string) $case['STATE'];
 
         // A transitional cancellation keeps the original student notification

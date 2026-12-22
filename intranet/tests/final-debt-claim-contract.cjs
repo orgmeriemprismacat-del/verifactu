@@ -68,3 +68,22 @@ assert.match(notification,/function reconcileFinalDelivery[\s\S]*?notification_d
 assert.match(history,/ARCHIVE_STATUS[\s\S]*?TUTOR_ARCHIVE_STATUS/);
 assert.doesNotMatch(notification,/MailSMTP|->send\(/);
 console.log('FAC-027 source contracts: PASS');
+
+// UC006 FINAL zero-payment route: a bound reason code, no ordinary copies,
+// original academic scope (including PERENNE), and a durable post-ACK bundle.
+const uc006=read('intranet/app/IntranetCancellationCommand.php');
+const academic=read('intranet/app/EnrollmentCancellationAcademicService.php');
+const finalize=read('sif/src/Service/EnrollmentCancellationFinalizeService.php');
+const execute=read('sif/src/Service/EnrollmentCancellationExecutionService.php');
+assert.match(uc006,/final_ticket/);
+assert.match(uc006,/bind_final_cancellation[\s\S]*?self::phase\(\$db,\$request,\$phase\)/);
+assert.match(uc006,/check_final_cancellation/);
+assert.match(uc006,/queue_final_cancellation/);
+assert.match(command,/function bindCancellation[\s\S]*?uc006_request_id[\s\S]*?prepareNotice/);
+assert.match(command,/function queueCancellation[\s\S]*?requireCancellationBinding[\s\S]*?enqueueFinalBundle[\s\S]*?markCommunicationQueued/);
+assert.match(academic,/\$perennial = !\$finalClaim/);
+assert.match(academic,/\$finalClaim[\s\S]*?data_reclamacio=CURRENT_TIME[\s\S]*?pag_observacions=\?/);
+assert.match(finalize,/Use the bound UC012 FINAL communication command/);
+assert.match(execute,/requireCancellationBinding/);
+assert.match(api,/queue_final_cancellation/);
+console.log('FAC-027 UC006 X source contracts: PASS');

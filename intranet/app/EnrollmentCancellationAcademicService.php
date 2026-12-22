@@ -13,7 +13,7 @@ final class EnrollmentCancellationAcademicService
     }
 
     public function complete(int $id, string $request, string $actor, string $reason, string $notes = '', ?Closure $guard = null,
-        ?Closure $afterWebCommit = null, ?int $originalPaymentId = null): array
+        ?Closure $afterWebCommit = null, ?int $originalPaymentId = null, bool $finalClaim = false): array
     {
         if ($id < 1 || preg_match('/^[A-Za-z0-9._:-]{1,120}$/D', $request) !== 1
             || trim($actor) === '' || strlen($actor) > 120 || trim($reason) === '' || mb_strlen($reason, 'UTF-8') > 80) {
@@ -23,6 +23,8 @@ final class EnrollmentCancellationAcademicService
             || ($originalPaymentId !== null && ($originalPaymentId < 1 || $guard === null))) {
             throw new InvalidArgumentException('La revocació PAY requereix identitat original i validació WEB');
         }
+        if ($finalClaim && ($reason!=='Baixa no aprovat i no pagat' || $notes!=='Reclamació final de pagament (UC012).' || $guard===null || $afterWebCommit===null))
+            throw new InvalidArgumentException('La baixa FINAL requereix el circuit FAC027 vinculat');
         if ($this->web->inTransaction()) { throw new LogicException('La baixa acadèmica requereix transacció pròpia'); }
         $schema = $this->web->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'");
         if ($schema->fetchColumn() !== 'InnoDB') { throw new RuntimeException('La inscripció ha de permetre transaccions', 503); }
@@ -31,7 +33,7 @@ final class EnrollmentCancellationAcademicService
         if ((int) $stmt->fetchColumn() !== 1) { throw new RuntimeException('Hi ha una altra operació acadèmica en curs', 409); }
         try {
             $this->begin();
-            $source = $this->source($id, true);
+            $source = $this->source($id, true,$finalClaim);
             if ($guard !== null) $guard($this->web, $source);
             $identity = [];
             foreach (['ID', 'ANY', 'MES', 'CURS', 'Grup', 'usuari', 'CORREU'] as $field) { $identity[$field] = $source[$field]; }
@@ -42,6 +44,7 @@ final class EnrollmentCancellationAcademicService
             // Bind the durable WEB marker to the original PAY identity for this flow.
             // Old in-progress markers without that binding must be reconciled, not guessed.
             if ($originalPaymentId !== null) $identity['original_idpag'] = $originalPaymentId;
+            if ($finalClaim) $identity['final_claim']=true;
             $key = hash('sha256', json_encode([$request, $actor, $reason, $identity], JSON_THROW_ON_ERROR));
             $observations = (string) ($source['OBSERVACIONS'] ?? '');
             $matched = preg_match('/\[SIF_UC006:([a-f0-9]{64}):([01])([01])\]/', $observations, $old);
@@ -49,25 +52,33 @@ final class EnrollmentCancellationAcademicService
             if ($matched && !hash_equals($old[1], $key)) { throw new RuntimeException('La baixa acadèmica està vinculada a una altra petició o identitat', 409); }
             if (!$matched && !in_array($source['INSC CURS'], ['0', '1', 'M'], true)) { throw new RuntimeException('La inscripció ja estava tancada sense traça d’aquesta baixa', 409); }
             $enrolled = $matched ? $old[2] === '1' : in_array($source['INSC CURS'], ['1', 'M'], true);
-            $perennial = $matched ? $old[3] === '1' : (string) $source['PERENNE'] === '1';
+            $perennial = !$finalClaim && ($matched ? $old[3] === '1' : (string) $source['PERENNE'] === '1');
+            if ($finalClaim && (!$matched && $source['INSC CURS']!=='1' || $matched && ($old[2]!=='1'||$old[3]!=='0')))
+                throw new RuntimeException('La baixa FINAL ha canviat d’identitat acadèmica',409);
             if (!$matched) {
                 $marker = '[SIF_UC006:' . $key . ':' . (int) $enrolled . (int) $perennial . ']';
-                $stmt = $this->web->prepare("UPDATE inscripcions SET `INSC CURS`='X', PERENNE='X', DATA_BAIXA=UTC_TIMESTAMP(), QUI_BAIXA=?, MOTIU_BAIXA=?, OBSERVACIONS=CONCAT(COALESCE(OBSERVACIONS,''),' ',?) WHERE ID=?");
+                $stmt = $this->web->prepare($finalClaim
+                    ? "UPDATE inscripcions SET `INSC CURS`='X', data_reclamacio=CURRENT_TIME, DATA_BAIXA=UTC_TIMESTAMP(), QUI_BAIXA=?, MOTIU_BAIXA=?, pag_observacions=?, OBSERVACIONS=CONCAT(COALESCE(OBSERVACIONS,''),' ',?) WHERE ID=? AND `INSC CURS`='1'"
+                    : "UPDATE inscripcions SET `INSC CURS`='X', PERENNE='X', DATA_BAIXA=UTC_TIMESTAMP(), QUI_BAIXA=?, MOTIU_BAIXA=?, OBSERVACIONS=CONCAT(COALESCE(OBSERVACIONS,''),' ',?) WHERE ID=?");
+                $appendReason=static fn($old)=>((string)$old===''?'':$old.'. ').$reason;
+                $savedReason=$finalClaim?$appendReason($source['MOTIU_BAIXA']):$reason;
+                $savedPayNotes=$finalClaim?$appendReason($source['pag_observacions']):null;
                 $append = $marker;
-                if ($guard !== null && trim((string)$source['MOTIU_BAIXA']) !== '') {
+                if (!$finalClaim && $guard !== null && trim((string)$source['MOTIU_BAIXA']) !== '') {
                     $append .= "\nMotiu anterior: ".$source['MOTIU_BAIXA'];
                 }
                 if ($notes !== '') $append .= "\nObservacions de baixa: ".$notes;
-                $stmt->execute([$actor, $reason, $append, $id]);
+                $stmt->execute($finalClaim?[$actor,$savedReason,$savedPayNotes,$append,$id]:[$actor,$reason,$append,$id]);
                 if ($stmt->rowCount() !== 1) { throw new RuntimeException('La baixa WEB no s’ha confirmat', 503); }
                 if ($guard !== null) {
-                    $saved = $this->source($id, true);
-                    if ($saved['MOTIU_BAIXA'] !== $reason || $saved['QUI_BAIXA'] !== $actor
+                    $saved = $this->source($id, true,$finalClaim);
+                    if ($saved['MOTIU_BAIXA'] !== $savedReason || $saved['QUI_BAIXA'] !== $actor
+                        || ($finalClaim && ($saved['PERENNE']!==$source['PERENNE']||$saved['pag_observacions']!==$savedPayNotes))
                         || $saved['OBSERVACIONS'] !== $observations.' '.$append) {
                         throw new RuntimeException('La traça no s’ha pogut desar íntegrament',409);
                     }
                 }
-            } elseif ($source['INSC CURS'] !== 'X' || $source['QUI_BAIXA'] !== $actor || $source['MOTIU_BAIXA'] !== $reason) {
+            } elseif ($source['INSC CURS'] !== 'X' || $source['QUI_BAIXA'] !== $actor || ($finalClaim ? (!str_ends_with((string)$source['MOTIU_BAIXA'],$reason)||!str_ends_with((string)$source['pag_observacions'],$reason)) : $source['MOTIU_BAIXA'] !== $reason)) {
                 throw new RuntimeException('La traça acadèmica i la baixa WEB no coincideixen', 409);
             }
             $this->commit();
@@ -105,9 +116,9 @@ final class EnrollmentCancellationAcademicService
         }
     }
 
-    private function source(int $id, bool $lock = false): array
+    private function source(int $id, bool $lock = false,bool $finalClaim=false): array
     {
-        $stmt = $this->web->prepare('SELECT ID,`ANY`,MES,CURS,Grup,usuari,CORREU,`INSC CURS`,PERENNE,TIPUS_DESC,USOC_PAYMENT_MODEL,OBSERVACIONS,QUI_BAIXA,MOTIU_BAIXA FROM inscripcions WHERE ID=?' . ($lock ? ' FOR UPDATE' : ''));
+        $stmt = $this->web->prepare('SELECT ID,`ANY`,MES,CURS,Grup,usuari,CORREU,`INSC CURS`,PERENNE,TIPUS_DESC,USOC_PAYMENT_MODEL,OBSERVACIONS,QUI_BAIXA,MOTIU_BAIXA'.($finalClaim?',pag_observacions':'').' FROM inscripcions WHERE ID=?' . ($lock ? ' FOR UPDATE' : ''));
         $stmt->execute([$id]); $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows) !== 1) { throw new RuntimeException('Inscripció absent o ambigua', 409); }
         $row = $rows[0];

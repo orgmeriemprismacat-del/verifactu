@@ -75,7 +75,12 @@ final class IntranetCancellationCommand
         };
         $keys=['reason','notes','skip','choice','paid','refund','keep','hold'];
         $hasMail=array_key_exists('mail',$stored) || array_key_exists('notices',$stored);
-        $intent=$order($stored,$hasMail?array_merge($keys,['notices','mail']):$keys);
+        if ($hasMail) $keys=array_merge($keys,['notices','mail']);
+        if (array_key_exists('final_ticket',$stored)) {
+            self::ensure(is_string($stored['final_ticket']) && preg_match('/^[a-f0-9]{64}$/D',$stored['final_ticket'])===1);
+            $keys[]='final_ticket';
+        }
+        $intent=$order($stored,$keys);
         if ($hasMail) {
             self::ensure(is_array($intent['notices']) && is_array($intent['mail']));
             $intent['notices']=$order($intent['notices'],['tutor_hash']);
@@ -207,9 +212,10 @@ final class IntranetCancellationCommand
      */
     public static function acknowledged(array $case,array $job,array $row,array $intent,string $actor): bool
     {
+        $final=isset($intent['final_ticket']);
         if (!in_array($job['phase']??null,['ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true)
-            || ($row['state']??null)!=='X' || ($row['PERENNE']??null)!=='X'
-            || ($row['MOTIU_BAIXA']??null)!==$intent['reason']
+            || ($row['state']??null)!=='X' || (!$final && ($row['PERENNE']??null)!=='X')
+            || ($final ? !str_ends_with((string)($row['MOTIU_BAIXA']??''),$intent['reason']) : ($row['MOTIU_BAIXA']??null)!==$intent['reason'])
             || !in_array($case['state']??null,['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true)
             || ($job['actor']??null)!==$actor
             || (int)($row['ID']??0)!==(int)$job['enrollment_id']
@@ -234,6 +240,7 @@ final class IntranetCancellationCommand
         }
         if ($intent['notes']!=='') $identity['notes']=$intent['notes'];
         $identity['original_idpag']=(int)$row['IDPAG'];
+        if ($final) $identity['final_claim']=true;
         $key=self::fingerprint([$job['request_id'],$actor,$intent['reason'],$identity]);
         return ($row['QUI_BAIXA']??null)===$actor
             && is_string($row['OBSERVACIONS']??null)
@@ -250,7 +257,7 @@ final class IntranetCancellationCommand
         return $rows[0]??null;
     }
 
-    private static function notices(PDO $db,array $row): array
+    private static function notices(PDO $db,array $row,?array $finalFrozen=null): array
     {
         if ((string)$row['state']==='0') return ['tutor_hash'=>null];
         self::ensure((string)$row['state']==='1');
@@ -259,7 +266,7 @@ final class IntranetCancellationCommand
             JOIN aula a ON a.ID_AULA=c.ID_AULA WHERE c.ID_CURS=? AND a.AULA=? LIMIT 2",$edition);
         self::ensure($course!==null && IntranetCancellationModal::day((string)$course['DATAF'])!==null);
         $tutor=null;
-        if (IntranetCancellationModal::tutorDue((string)$row['state'],(string)$course['DATAF'],new DateTimeImmutable())) {
+        if ($finalFrozen!==null ? $finalFrozen['tutor_hash']!==null : IntranetCancellationModal::tutorDue((string)$row['state'],(string)$course['DATAF'],new DateTimeImmutable())) {
             $recipient=self::one($db,self::TUTOR_SQL,[$course['ID_CUHO']]);
             self::ensure(trim((string)($recipient['NOM']??''))!=='','Cal verificar la tutoria.');
             $mail=strtolower(trim((string)$recipient['MAIL_PRISMA']));
@@ -312,7 +319,7 @@ final class IntranetCancellationCommand
         } catch (Throwable) { return false; }
     }
 
-    public static function run(Usuari $user,int $id,string $dni,string $action,array $payload): array
+    public static function run(Usuari $user,int $id,string $dni,string $action,array $payload,?string $finalTicket=null): array
     {
         if (!self::enabled()) throw new RuntimeException('Baixa no habilitada',503);
         self::ensure(in_array($action,['prepare','resume','confirm'],true)
@@ -325,6 +332,18 @@ final class IntranetCancellationCommand
             $row=self::one($db,self::SOURCE,[$id,$dni]);
             self::ensure($row!==null);
             $job=self::one($db,'SELECT * FROM '.self::TABLE.' WHERE enrollment_id=?',[$id]);
+            if ($finalTicket!==null) {
+                self::ensure($action==='prepare' && preg_match('/^[a-f0-9]{64}$/D',$finalTicket)===1);
+            }
+            if ($job) {
+                $savedIntent=self::restoreIntent(json_decode($job['decision_json'],true,16,JSON_THROW_ON_ERROR),$job['input_hash']);
+                $savedFinal=$savedIntent['final_ticket']??null;
+                // Do not transform an ordinary cancellation into FINAL, or
+                // remove a FINAL origin by editing a resumed ordinary form.
+                self::ensure($finalTicket===null || ($savedFinal!==null && hash_equals($savedFinal,$finalTicket)),
+                    'Ja existeix una baixa amb un altre origen. Cal conciliar-la.');
+                $finalTicket=$savedFinal;
+            }
             self::ensure(!$job || $job['actor']===$actor,'Un altre operador ja està gestionant la baixa.');
             if ($job && $job['phase']==='COMPLETE' && $row['state']==='X') return ['ok'=>true,'phase'=>'COMPLETE'];
             $recovery=$job && in_array($job['phase'],['ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true);
@@ -350,9 +369,11 @@ final class IntranetCancellationCommand
                         if ($action==='resume') return ['ok'=>true,'phase'=>'FINALIZING','ticket'=>$ticket];
                         self::ensure(array_keys($payload)===['ticket'] && is_string($payload['ticket']) && hash_equals($ticket,$payload['ticket']));
                         if ($case['state']!=='COMPLETED') {
-                            $reply=$client->manageEnrollmentCancellation($actor,$roles,['action'=>'communicate',
-                                'request_id'=>$job['request_id'],'id_insc'=>$id,
-                                'suppress_student_notification'=>$intent['skip'],'intra_2008'=>$intent['notices']]);
+                            $reply=$finalTicket!==null
+                                ?$client->finalDebtClaimCommand($actor,$roles,$id,'queue_final_cancellation',$finalTicket,null,$job['request_id'])
+                                :$client->manageEnrollmentCancellation($actor,$roles,['action'=>'communicate',
+                                    'request_id'=>$job['request_id'],'id_insc'=>$id,
+                                    'suppress_student_notification'=>$intent['skip'],'intra_2008'=>$intent['notices']]);
                             self::ensure(($reply['_http_status']??null)===200 && ($reply['ok']??false)===true
                                 && ($reply['request_id']??null)===$job['request_id'] && ($reply['state']??null)==='COMPLETED');
                         }
@@ -388,11 +409,15 @@ final class IntranetCancellationCommand
                     'El pagament ha canviat. Torna a obrir la matrícula.');
                 unset($payload['expectedPaid']);
                 $intent=self::normalize($payload,$paid);
+                if ($finalTicket!==null) self::ensure($intent['reason']==='Baixa no aprovat i no pagat'
+                    && $intent['notes']==='Reclamació final de pagament (UC012).' && !$intent['skip'],
+                    'La baixa FINAL conserva el motiu i el destinatari originals.');
                 if ($paid===0 || getenv('INTRA_CANCELLATION_2008_PAID')==='1') {
                     self::ensure($intent['skip'] || filter_var(trim((string)$row['CORREU']),FILTER_VALIDATE_EMAIL)!==false);
-                    $intent['notices']=self::notices($db,$row);
+                    $intent['notices']=self::notices($db,$row,$finalTicket!==null?($savedIntent['notices']??null):null);
                     $intent['mail']=self::mailContext($db,$row,$user,$intent['notices']);
                 }
+                if ($finalTicket!==null) $intent['final_ticket']=$finalTicket;
                 $digest=self::fingerprint($intent);
                 if (!$job) {
                     $request='CANCEL-'.bin2hex(random_bytes(16));
@@ -463,9 +488,11 @@ final class IntranetCancellationCommand
             $client=new SifInternalApiClient();
             $links=new SifPaymentLinkAdminService($client);
             $workflow=new EnrollmentCancellationWorkflow(
-                static function($a,$r,$p) use($client,$intent,$approved,$job,$row,$action,$request) {
+                static function($a,$r,$p) use($client,$intent,$approved,$job,$row,$action,$request,$finalTicket,$id) {
                     if ($p['action']==='communicate') $p['intra_2008']=$intent['notices'];
-                    $reply=$client->manageEnrollmentCancellation($a,$r,$p);
+                    $reply=$p['action']==='communicate' && $finalTicket!==null
+                        ?$client->finalDebtClaimCommand($a,$r,$id,'queue_final_cancellation',$finalTicket,null,$request)
+                        :$client->manageEnrollmentCancellation($a,$r,$p);
                     if ($p['action']==='status') {
                         $case=$reply['case']??[];
                         if ($approved) {
@@ -485,12 +512,17 @@ final class IntranetCancellationCommand
                     }
                     return $reply;
                 },
-                function($i,$q,$a,$reason) use($intent,$id,$dni,$job,$links,$user,$idpag,$db,$request) {
+                function($i,$q,$a,$reason) use($intent,$id,$dni,$job,$links,$user,$idpag,$db,$request,$finalTicket) {
                     return EnrollmentCancellationRuntime::academic()->complete($i,$q,$a,$reason,$intent['notes'],
-                        static function(PDO $connection,array $source) use($id,$dni,$job,$idpag): void {
+                        static function(PDO $connection,array $source) use($id,$dni,$job,$idpag,$finalTicket): void {
                             $locked=self::one($connection,self::SOURCE.' FOR UPDATE',[$id,$dni]);
                             self::ensure($locked!==null && (string)$locked['IDPAG']===(string)$idpag
                                 && ($source['INSC CURS']==='X' || self::fingerprint($locked)===$job['source_hash']));
+                            if ($finalTicket!==null) {
+                                $academic=self::one($connection,'SELECT CERTIFICAT FROM inscripcions WHERE ID=? FOR UPDATE',[$id]);
+                                self::ensure(($academic['CERTIFICAT']??null)==='no aprovat' && $locked['ENTITAT']===null,
+                                    'El resultat acadèmic FINAL ha canviat.');
+                            }
                         },
                         static function() use($db,$request,$links,$user,$id,$idpag): void {
                             // Only after the WEB commit: the canonical WITHDRAWAL reason requires DATA_BAIXA.
@@ -500,9 +532,10 @@ final class IntranetCancellationCommand
                             $links->blockOriginalCourseLink($user,$id,$idpag,'WITHDRAWAL');
                             self::ensure(($links->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===true,
                                 'Revocació PAY no confirmada. Recupera la mateixa baixa.');
-                        },$idpag);
+                        },$idpag,$finalTicket!==null);
                 },
-                fn($i)=>EnrollmentCancellationRuntime::academic()->assertEligible($i)
+                fn($i)=>EnrollmentCancellationRuntime::academic()->assertEligible($i),
+                $finalTicket!==null?'UC012_FINAL':'ADMIN_CANCELLATION'
             );
             $requests=[$id=>$request];
             if ($action==='prepare') {
@@ -519,6 +552,12 @@ final class IntranetCancellationCommand
                     if (($link['link_blocked']??null)!==false) $phase='REVIEW';
                 }
                 $review=$phase==='REVIEW'?self::review($row,$snapshot,$intent):null;
+                if ($finalTicket!==null) {
+                    $binding=$client->finalDebtClaimCommand($actor,$roles,$id,'bind_final_cancellation',$finalTicket,null,$request);
+                    self::ensure(($binding['_http_status']??null)===200 && ($binding['ok']??null)===true
+                        && ($binding['status']??null)==='UC006_BOUND' && ($binding['source_id']??null)===(string)$id,
+                        'No s’ha confirmat el vincle UC012. Recupera la preparació.');
+                }
                 self::phase($db,$request,$phase);
                 return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>self::publicDraft($intent),'review'=>$review,'invoices'=>$snapshot['related_invoice_count']??null,
                     'prior_invoice'=>$snapshot['invoice_before_payment_detected']??null];
@@ -527,10 +566,18 @@ final class IntranetCancellationCommand
                 && (($approved && ($phase==='APPROVED' || $recovery))
                     || (in_array($phase,['READY','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW'],true)
                         && $intent['choice']==='NO_PAYMENT' && $paid===0)));
+            if ($finalTicket!==null) {
+                self::ensure($intent['paid']===0,'La reserva FINAL de l’import parcial requereix la decisió econòmica acreditada.');
+                if ($row['state']!=='X') {
+                    $binding=$client->finalDebtClaimCommand($actor,$roles,$id,'check_final_cancellation',$finalTicket,null,$request);
+                    self::ensure(($binding['_http_status']??null)===200 && ($binding['ok']??null)===true
+                        && ($binding['status']??null)==='UC006_BOUND','La prova de reclamació FINAL ha canviat.');
+                }
+            }
             if ($recovery && $row['state']!=='X') {
                 self::ensure(($links->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===false);
             }
-            if ($row['state']!=='X') self::ensure(self::notices($db,$row)===$intent['notices']);
+            if ($row['state']!=='X') self::ensure(self::notices($db,$row,$finalTicket!==null?$intent['notices']:null)===$intent['notices']);
             if (!$recovery) {
                 $liveMail=self::mailContext($db,$row,$user,$intent['notices']);
                 self::ensure(isset($intent['mail']) && $liveMail==$intent['mail'],'Torna a preparar la baixa per verificar els correus.');

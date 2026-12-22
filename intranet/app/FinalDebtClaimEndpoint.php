@@ -83,7 +83,7 @@ final class FinalDebtClaimEndpoint
                     $draft=IntranetCancellationCommand::run($user,$id,(string)$row['DNI'],'prepare',[
                         'expectedPaid'=>$p['paid'],'reason'=>'Baixa no aprovat i no pagat',
                         'notes'=>'Reclamació final de pagament (UC012).','choice'=>$p['paid']===0?'NO_PAYMENT':'REVIEW',
-                        'partial'=>'','skip'=>false]);
+                        'partial'=>'','skip'=>false],$gate['ticket']);
                     if(($draft['ok']??null)!==true||!in_array($draft['phase']??null,['READY','REVIEW'],true))
                         throw new RuntimeException('La preparació UC006 requereix revisió',409);
                     $result=['id'=>(string)$id,'status'=>'UC006_PREPARED','phase'=>$draft['phase'],
