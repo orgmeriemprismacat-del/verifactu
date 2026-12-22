@@ -1061,6 +1061,24 @@
   function showLinkedResult(target,data){
     target.replaceChildren();
     if(data?.status==='COLLECTION_COMMITTED'&&data.can_repeat===false&&data.new_invoice===false
+        &&Array.isArray(data.invoices)&&data.invoices.length>0){
+      target.append(node('h5','Cobrament registrat'),node('p','Import total: '+data.amount+' € · Assignat a factures existents.'));
+      for(const invoice of data.invoices){
+        if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(invoice.uuid_factura))continue;
+        const item=node('div',null,'manual-enrollment-member');
+        item.append(node('p',invoice.num_visible+' · '+invoice.amount+' € · '+linkedPaymentStatus(invoice.payment_status)));
+        const link=node('a','Veure factura');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(invoice.uuid_factura);
+        link.target='_blank';link.rel='noopener noreferrer';item.append(link);
+        appendLinkedDocument(item,{...invoice,payment_registered:false});target.append(item);
+      }
+      target.append(node('p','Cap factura nova. Projecció WEB: '+(data.web_projection_status==='PROJECTED'?'Confirmada':'Pendent')+'. Comunicació pendent de verificar.','manual-note'));
+      if(data.postcommit_recovery_available===true&&data.web_projection_status!=='PROJECTED'&&validLinkedCommand(data.command_id)){
+        const recover=node('button','Recuperar projecció del cobrament','manual-button');recover.type='button';
+        recover.addEventListener('click',async()=>{recover.disabled=true;try{
+          showLinkedResult(target,await callApi('SHARED_WORKSPACE_RECOVER_PROJECTION',{command_id:data.command_id}));
+        }catch(error){target.append(node('p',error.message,'manual-alert'));recover.disabled=false;}});target.append(recover);
+      }
+    }else if(data?.status==='COLLECTION_COMMITTED'&&data.can_repeat===false&&data.new_invoice===false
         &&typeof data.uuid_factura==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(data.uuid_factura)){
       target.append(node('h5','Cobrament registrat'),node('p','Import: '+data.amount+' € · Factura '+data.num_visible+' · '+linkedPaymentStatus(data.payment_status)),
         node('p','S’ha imputat a la factura original. No s’ha emès cap factura nova.','manual-note'));
@@ -1217,6 +1235,10 @@
         appendDefinition(dl,'Total factura',data.total+' €');output.append(dl);
         const showResult=noPayment?showUc004Result:showUc023Result;
         const uncertain=noPayment?'UC004_OUTCOME_UNCERTAIN':'UC023_OUTCOME_UNCERTAIN';
+        if(shared&&m==='TRANSFER'&&p.owner==='SHARED_RECEIPT'&&p.action==='REGISTER_COLLECTION_ON_ISSUED_INVOICES'){
+          payerBox.hidden=false;
+          if(!payer.value.trim())result.append(node('p','Indica el document del pagador que figura al rebut per preparar el cobrament del pack/grup. No ha de coincidir necessàriament amb el destinatari fiscal.','manual-note'));
+        }else{payerBox.hidden=true;payer.value='';}
         if(validLinkedCommand(data.pending_command)){
           const item=node('div');output.append(item);showResult(item,{command_id:data.pending_command,status:uncertain});
         }else if(validLinkedCommand(data.execution_command)){
@@ -1295,7 +1317,10 @@
     const date=node('input');date.type='date';
     const amount=node('input');amount.type='text';amount.inputMode='decimal';amount.value=scope.pending;
     const fields=[labelled('Banc',bank),labelled('Data del cobrament',date),labelled('Import del cobrament (€)',amount)];
-    details.append(referenceLabel,...fields);controls.append(details);
+    const payer=node('input');payer.maxLength=40;payer.type='text';
+    const payerBox=labelled('NIF/DNI del pagador que consta a la transferència',payer);payerBox.hidden=true;
+    const shared=['PACK','GRUP'].includes(scope.kind);
+    details.append(referenceLabel,...fields,payerBox);controls.append(details);
     const confirm=node('button','Comprovar i previsualitzar','manual-button');confirm.type='submit';
     const result=node('div',null,'manual-subsection');result.setAttribute('aria-live','polite');
     controls.append(confirm);panel.append(controls,result);
@@ -1307,6 +1332,7 @@
       reference.required=m!=='NONE';reference.value='';
       reference.placeholder=m==='TPV'?'DS_ORDER':m==='EXISTING'?'Referència, DS_ORDER o UUID':'Referència bancària';
       for(const fieldBox of fields)fieldBox.hidden=m!=='TRANSFER';
+      payerBox.hidden=true;payer.value='';
       date.required=m==='TRANSFER';amount.required=m==='TRANSFER';date.value='';amount.value=scope.pending;
     }
     select.addEventListener('change',sync);controls.addEventListener('input',reset);sync();
@@ -1321,7 +1347,9 @@
       if(m==='TRANSFER')Object.assign(collection,{bank:bank.value,date:date.value,amount:amount.value.trim().replace(',','.')});
       confirm.disabled=true;result.replaceChildren(node('p','Comprovant els rebuts i les factures al SIF…'));
       try{
-        const data=await callApi('PREVIEW_LINKED_SETTLEMENT',{search_id:enrollmentSearchId,scope_key:scope.key,collection});
+        const request={search_id:enrollmentSearchId,scope_key:scope.key,collection};
+        if(shared&&m==='TRANSFER'&&payer.value.trim())request.payer_document=payer.value.trim();
+        const data=await callApi('PREVIEW_LINKED_SETTLEMENT',request);
         if(!current())return;
         const p=data.plan;
         if(data.status!=='LINKED_SETTLEMENT_SIMULATION'||p?.simulation!==true||p.can_issue_invoice!==false
@@ -1355,6 +1383,10 @@
         if(p.owner==='UC023'&&p.action==='ISSUE_INVOICE_FOR_UNBILLED_RECEIPT'&&scope.kind==='CURS'&&m==='TRANSFER'
           ||p.owner==='UC004'&&p.action==='PREINVOICE_CANDIDATE'&&scope.kind==='CURS'&&scope.paid==='0.00'&&m==='NONE')
           appendUc023Fiscal(result,scope,collection,current);
+        if(shared&&m==='TRANSFER'&&p.owner==='SHARED_RECEIPT'&&p.action==='REGISTER_COLLECTION_ON_ISSUED_INVOICES'){
+          payerBox.hidden=false;
+          if(!payer.value.trim())result.append(node('p','Indica el document del pagador que figura al rebut per preparar el cobrament del pack/grup. No ha de coincidir necessàriament amb el destinatari fiscal.','manual-note'));
+        }else{payerBox.hidden=true;payer.value='';}
         if(validLinkedCommand(data.pending_command)){
           const previous=node('div');result.append(previous);showLinkedResult(previous,{command_id:data.pending_command,status:'OUTCOME_UNCERTAIN'});
         }else if(validLinkedCommand(data.execution_command)){

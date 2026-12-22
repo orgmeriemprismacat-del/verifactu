@@ -122,7 +122,7 @@ try {
             }
             $response=$result;
         }
-    } elseif(in_array($action,['EXECUTE_LINKED_COLLECTION','LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT'],true)){
+    } elseif(in_array($action,['EXECUTE_LINKED_COLLECTION','LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT','SHARED_WORKSPACE_RECOVER_PROJECTION'],true)){
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
         require_once $root.'/app/ManualLinkedCollectionSession.php';
         require_once $root.'/app/SifInternalApiClient.php';
@@ -152,7 +152,7 @@ try {
                 try{$ack=$client->registerManualLinkedCollection($actor,$roles,$payload);}
                 catch(Throwable $error){error_log('INTRA_LINKED_COLLECTION_ACK_UNCERTAIN');}
             }
-            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>'LINKED_COLLECTION_STATUS','command_id'=>$id]);
+            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$action==='SHARED_WORKSPACE_RECOVER_PROJECTION'?$action:'LINKED_COLLECTION_STATUS','command_id'=>$id]);
             if(($result['_http_status']??null)!==200||($result['ok']??null)!==true
                 ||($result['command_id']??null)!==$id||($result['can_repeat']??null)!==false
                 ||!in_array($result['status']??null,['COLLECTION_COMMITTED','OUTCOME_UNCERTAIN','REJECTED_REVIEW_REQUIRED'],true))
@@ -164,7 +164,7 @@ try {
             // Only verified durable status establishes that CHARGE committed.
             if(($result['status']??null)==='COLLECTION_COMMITTED'&&($ack['ok']??null)===true
                 &&($ack['uuid_payment']??null)===($result['uuid_payment']??null)){
-                $result['web_projection_status']=$ack['web_projection']['status']??'PENDING';
+                $result['web_projection_status']=$ack['web_projection']['status']??$result['web_projection_status']??'PENDING';
                 $result['notification_status']=$ack['manual_receipt_notice']['status']??'PENDING';
             }
             $response=$result;
@@ -236,7 +236,7 @@ try {
             ManualInvoiceEnrollmentReadModel::validateSearch($input['criterion'],$input['term']);
         } else {
             if(array_keys($input)!==match($action){
-                'PREVIEW_LINKED_SETTLEMENT'=>['action','search_id','scope_key','collection'],
+                'PREVIEW_LINKED_SETTLEMENT'=>array_key_exists('payer_document',$input)?['action','search_id','scope_key','collection','payer_document']:['action','search_id','scope_key','collection'],
                 'UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW'=>['action','search_id','scope_key','collection','billing'],
                 default=>['action','search_id','scope_key']
             })
@@ -320,6 +320,21 @@ try {
                 $scope=$reader->select($selection);
                 $result=(new SifInternalApiClient())->previewManualLinkedSettlement(
                     $actor,(array)$identity['roles'],$scope['root_id'],$input['collection']);
+                // A shared transfer needs the actual declared payer only if
+                // all receipt money can cover existing invoices. Do not infer
+                // payer ownership from the fiscal recipient.
+                if(($result['plan']['owner']??null)==='SHARED_RECEIPT'
+                    &&($result['plan']['action']??null)==='REGISTER_COLLECTION_ON_ISSUED_INVOICES'
+                    &&in_array($scope['kind'],['PACK','GRUP'],true)&&($input['collection']['mode']??null)==='TRANSFER'
+                    &&is_string($input['payer_document']??null)&&trim($input['payer_document'])!==''){
+                    $prepared=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                        'action'=>'SHARED_WORKSPACE_PREVIEW','anchor'=>$scope['root_id'],'collection'=>$input['collection'],
+                        'payer_document'=>$input['payer_document']]);
+                    if(($prepared['_http_status']??null)!==200||($prepared['status']??null)!=='SHARED_WORKSPACE_PREVIEW'
+                        ||($prepared['scope']??null)!==($result['scope']??null)||($prepared['plan']??null)!==($result['plan']??null))
+                        throw new RuntimeException('La proposta de cobrament del pack o grup ha canviat.',409);
+                    $result['execution_candidate']=$prepared['execution_candidate']??null;
+                }
                 $ids=array_column($scope['members'],'enrollment_id');sort($ids,SORT_NUMERIC);
                 $observed=$result['scope']??[];
                 if(($observed['member_ids']??null)!==$ids||($observed['idpag']??null)!==$scope['idpag']

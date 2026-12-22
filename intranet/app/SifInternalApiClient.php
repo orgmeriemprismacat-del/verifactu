@@ -950,6 +950,8 @@ class SifInternalApiClient
      * to the generic configured URL if the exact target is not PAY-DEV. */
     public function registerManualLinkedCollection(string $actorId,array $roles,array $payload):array
     {
+        if(($payload['action']??null)==='CONFIRM_SHARED_WORKSPACE_COLLECTION')
+            return $this->manualInvoiceWorkspace($actorId,$roles,$payload);
         $p=parse_url($this->paymentUrl);
         if(getenv('SIF_ENV')!=='development'||!is_array($p)||($p['scheme']??null)!=='https'
             ||($p['host']??null)!=='pay-dev.prisma.cat'||($p['path']??null)!=='/api/payments/register.php'
@@ -1093,7 +1095,7 @@ class SifInternalApiClient
             || isset($target['query']) || isset($target['fragment'])) {
             throw new RuntimeException('Manual invoice SIF origin mismatch');
         }
-        if (in_array($request['action']??null,['LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT','UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT','UC023_LATER_WORKSPACE_PREVIEW','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT','UC023_WORKSPACE_POSTCOMMIT_RECOVERY'],true)
+        if (in_array($request['action']??null,['SHARED_WORKSPACE_RECOVER_PROJECTION','SHARED_WORKSPACE_PREVIEW','CONFIRM_SHARED_WORKSPACE_COLLECTION','LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT','UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT','UC023_LATER_WORKSPACE_PREVIEW','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT','UC023_WORKSPACE_POSTCOMMIT_RECOVERY'],true)
             && (getenv('SIF_ENV')!=='development'||($target['host']??null)!=='pay-dev.prisma.cat'
                 ||($target['scheme']??null)!=='https'||isset($target['user'])||isset($target['pass'])
                 ||(isset($target['port'])&&$target['port']!==443))) {

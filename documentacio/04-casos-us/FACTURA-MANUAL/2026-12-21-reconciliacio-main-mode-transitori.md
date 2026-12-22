@@ -213,3 +213,35 @@ amunt, exclusivament per al CURS individual acreditat:
   no conciliats, les cobertures mixtes o rectificades, l'associació efectiva
   d'altres rebuts i els recorreguts de rectificació i comunicació encara no
   acreditats. Es mantenen en revisió, sense habilitar cap circuit alternatiu.
+
+### Cobrament de la F1 UC004 amb descomptes i cobrament de PACK/GRUP ja facturat (2026-12-22)
+
+- La F1 UC004 del workspace manté el producte original i els descomptes
+  com a línies independents. L'assignació UC002 i la projecció WEB recuperen
+  la capacitat neta de la línia original a partir del snapshot UC069,
+  l'auditoria, la cobertura UC004 i el journal de la comanda original.
+  No s'atribueix cap cobrament a una línia negativa ni es modifica la
+  classificació d'altres factures UC002. Es comprova l'IDPAG i el tipus
+  individual `I` només en aquest circuit acreditat.
+- PACK/GRUP amb factures existents: el workspace prepara un rebut íntegre
+  de la família, amb l'ordre fiscal per inscripció i el document del
+  pagador declarat a partir del rebut (hash segons el contracte del
+  propietari canònic; no deduït del destinatari de la factura). Només es
+  demana quan cal, i no constitueix un certificat de titularitat bancària.
+  La comanda signada és opaca al navegador i es reserva a la sessió
+  abans d'enviar-la. UC086 conserva REQUESTED i terminal atòmic amb el
+  CHARGE, les assignacions i l'evidència dels lots. Es revalida el graf
+  complet sota els bloquejos FLOW ordenats, i es bloquegen els intents
+  TPV no conciliats. El circuit reusa ManualSharedIntranetReceiptAdapter
+  i ManualSharedExistingInvoicePaymentService, incloent banc i actor.
+- Recuperació de múltiples factures amb número, import assignat, estat,
+  consulta i PDF si està disponible; projecció WEB absoluta del UUID
+  original del rebut, sense inventar un DS_ORDER ni tornar a registrar
+  diners. ACK separat de projecció després del commit WEB, sense SMTP.
+- Constants de release i flags nous OFF; es conserva el bloqueig original.
+  Cap emissió nova de PACK/GRUP en aquest terminal, ni DDL, ni desplegament,
+  ni escriptures reals. Queden pendents els circuits de nova cobertura
+  PACK/GRUP (també mixta), assignació efectiva de cobraments històrics
+  no assignats o parcialment assignats, rectificatives/canvi fiscal i
+  comunicacions vinculades. Requereix QA MySQL/HTTP i concurrència real
+  abans d'obrir qualsevol terminal.

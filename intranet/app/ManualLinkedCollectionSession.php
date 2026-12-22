@@ -12,20 +12,26 @@ final class ManualLinkedCollectionSession
         $old=$session[self::SLOT]??null;
         if(is_array($old)&&($old['actor']??null)===$actor&&($old['state']??null)==='DISPATCHED')return null;
         unset($session[self::SLOT]);
-        if(getenv('INTRA_MANUAL_LINKED_COLLECTION_DEV_ENABLED')!=='1'||!is_array($candidate))return null;
+        if(!is_array($candidate))return null;
         $id=$candidate['command_id']??null;$payload=$candidate['payload']??null;
-        if(!self::uuid($id)||!is_array($payload)||($payload['correlation_id']??null)!==$id
+        $shared=($payload['action']??null)==='CONFIRM_SHARED_WORKSPACE_COLLECTION';
+        if(getenv($shared?'INTRA_MANUAL_SHARED_WORKSPACE_WRITE_ENABLED':'INTRA_MANUAL_LINKED_COLLECTION_DEV_ENABLED')!=='1')return null;
+        if($shared){
+            if(!self::uuid($id)||($payload['command_id']??null)!==$id||!is_int($payload['anchor']??null)
+                ||!is_array($payload['member_ids']??null)||!is_string($payload['fingerprint']??null))
+                throw new RuntimeException('Proposta de cobrament de pack/grup no vàlida',503);
+        }elseif(!self::uuid($id)||!is_array($payload)||($payload['correlation_id']??null)!==$id
             ||($payload['idempotency_key']??null)!=='INTRANET|PAGAMENT|COMMAND:'.$id||($payload['created_by']??null)!==$actor
             ||!is_array($payload['manual_linked_scope']??null))throw new RuntimeException('Proposta de cobrament no vàlida',503);
         $session[self::SLOT]=['actor'=>$actor,'search'=>$search,'scope'=>$scope,'command'=>$id,'payload'=>$payload,
-            'at'=>time(),'state'=>'PREPARED'];
+            'at'=>time(),'state'=>'PREPARED','shared'=>$shared];
         return $id;
     }
 
     public static function reserve(array &$session,string $actor,mixed $id):array
     {
         $e=$session[self::SLOT]??null;
-        if(getenv('INTRA_MANUAL_LINKED_COLLECTION_DEV_ENABLED')!=='1'||!self::uuid($id)||!is_array($e)
+        if(getenv(($e['shared']??false)?'INTRA_MANUAL_SHARED_WORKSPACE_WRITE_ENABLED':'INTRA_MANUAL_LINKED_COLLECTION_DEV_ENABLED')!=='1'||!self::uuid($id)||!is_array($e)
             ||($e['actor']??null)!==$actor||($e['command']??null)!==$id||($e['state']??null)!=='PREPARED'
             ||!is_int($e['at']??null)||$e['at']>time()||time()-$e['at']>self::TTL)
             throw new RuntimeException('La comanda ha caducat o ja s’ha enviat. Consulta el resultat.',409);

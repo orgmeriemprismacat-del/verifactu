@@ -69,6 +69,39 @@ final class SharedReceiptLegacyProjectionService
         if ($scopedPayment !== null && $uuidPayment !== $scopedPayment) {
             throw SifException::conflict('Recipient legacy projection has a different original CHARGE');
         }
+        return $this->syncVerified($sifDb,$legacyDb,$uuidOperation,$uuidPayment,$type,$idpag,$movementDate,$selectedIds);
+    }
+
+    /** The signed manual workspace verifies the actor-bound terminal audit
+     * and actual payment/lots first. Use the actual receipt UUID, never
+     * manufacture a Redsys DS_ORDER for a bank movement. */
+    public function syncManual(\PDO $sifDb,\PDO $legacyDb,array $receipt):array
+    {
+        if(!ManualWorkspaceSharedCollection::TERMINAL_RELEASED||getenv('SIF_MANUAL_SHARED_WORKSPACE_PROJECTION_ENABLED')!=='1'
+            ||getenv('SIF_ENV')!=='development'||$sifDb->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+            ||$legacyDb->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            throw SifException::unavailable('Manual shared projection is DEV only');
+        $uuid=$receipt['uuid_payment']??null;$op=$receipt['uuid_operation']??null;
+        $type=$receipt['source_type']??null;$idpag=$receipt['idpag']??null;$date=$receipt['movement_date']??null;
+        foreach([$uuid,$op] as $v)if(!is_string($v)||!preg_match('/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/D',$v))
+            throw SifException::validation('Invalid original manual shared receipt identity');
+        if(!is_int($idpag)||$idpag<=0||!in_array($type,['PACK','GRUP'],true)||!is_string($date)
+            ||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date))
+            throw SifException::validation('Invalid manual shared projection scope');
+        $stmt=$sifDb->prepare("SELECT IDPAG,IMPORT,DATA_MOVIMENT,REFERENCIA_BANCARIA,IDEMPOTENCY_KEY
+            FROM payment_transaction WHERE UUID_PAYMENT=? AND ESTAT='CONFIRMED' AND TIPUS_MOVIMENT='CHARGE'
+            AND METODE='TRANSFERENCIA' AND SOURCE_CHANNEL='INTRANET'");
+        $stmt->execute([$uuid]);$row=$stmt->fetch(\PDO::FETCH_ASSOC);
+        if(!is_array($row)||(string)$row['IDPAG']!==(string)$idpag||$row['IMPORT']!==($receipt['amount']??null)
+            ||substr((string)$row['DATA_MOVIMENT'],0,10)!==$date
+            ||hash('sha256',(string)$row['REFERENCIA_BANCARIA'])!==($receipt['reference_sha256']??null)
+            ||$row['IDEMPOTENCY_KEY']!=='MANUAL_SHARED|'.hash('sha256','BANK_REFERENCE|'.$row['REFERENCIA_BANCARIA']))
+            throw SifException::conflict('Manual shared projection receipt does not match ledger');
+        return $this->syncVerified($sifDb,$legacyDb,$op,$uuid,$type,$idpag,$date,null);
+    }
+
+    private function syncVerified(\PDO $sifDb,\PDO $legacyDb,string $uuidOperation,string $uuidPayment,string $type,int $idpag,string $movementDate,?array $selectedIds):array
+    {
         $operationStmt = $sifDb->prepare(
             'SELECT SOURCE_TYPE, SOURCE_ID, NET_AMOUNT FROM commercial_operation
              WHERE UUID_OPERATION = ?'

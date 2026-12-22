@@ -49,17 +49,44 @@ try {
     if (!is_array($payload) || array_is_list($payload)) {
         throw SifException::validation('Expected JSON command object');
     }
+    if (($payload['action']??null)==='SHARED_WORKSPACE_PREVIEW'
+        &&array_keys($payload)===['action','anchor','collection','payer_document']
+        &&is_int($payload['anchor'])&&is_array($payload['collection'])&&is_string($payload['payer_document'])) {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceSharedCollection())->preview(
+            $sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload['anchor'],$payload['collection'],$payload['payer_document']),200);
+        return;
+    }
+    if (($payload['action']??null)==='CONFIRM_SHARED_WORKSPACE_COLLECTION') {
+        JsonResponse::send(['ok'=>true]+(new \Prisma\Sif\Service\ManualWorkspaceSharedCollection())->execute(
+            $sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload),200);
+        return;
+    }
+    if (($payload['action']??null)==='SHARED_WORKSPACE_RECOVER_PROJECTION'
+        &&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])) {
+        if(!\Prisma\Sif\Service\ManualWorkspaceSharedCollection::TERMINAL_RELEASED
+            ||getenv('SIF_MANUAL_SHARED_WORKSPACE_PROJECTION_ENABLED')!=='1')throw SifException::unavailable('Shared projection recovery disabled');
+        $writerConfig=\Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime::writerConfig($config);
+        JsonResponse::send(['ok'=>true]+(new \Prisma\Sif\Service\ManualWorkspaceSharedCollection())->recoverProjection(
+            $sif,ConnectionFactory::makeLegacy($writerConfig),$config,$actor,$payload['command_id']),200);
+        return;
+    }
     // Actor-bound durable recovery is available even after write flags
     // are switched OFF. No invoice or payment can be emitted by STATUS.
     if (($payload['action']??null)==='LINKED_COLLECTION_STATUS'
         && array_keys($payload)===['action','command_id'] && is_string($payload['command_id'])) {
-        JsonResponse::send(['ok'=>true]+(new \Prisma\Sif\Service\ManualLinkedCollectionCommand())
-            ->status($sif,$config,$actor,$payload['command_id']),200);
+        $status=(new \Prisma\Sif\Service\ManualLinkedCollectionCommand())->status($sif,$config,$actor,$payload['command_id']);
+        if($status['status']==='OUTCOME_UNCERTAIN'){
+            try{$status=(new \Prisma\Sif\Service\ManualWorkspaceSharedCollection())->status($sif,$config,$actor,$payload['command_id']);}
+            catch(SifException $e){if($e->getCode()!==403)throw $e;}
+        }
+        JsonResponse::send(['ok'=>true]+$status,200);
         return;
     }
     if (array_keys($payload)===['action']&&$payload['action']==='LINKED_COLLECTION_RECENT') {
-        JsonResponse::send(['ok'=>true,'commands'=>(new \Prisma\Sif\Service\ManualLinkedCollectionCommand())
-            ->recent($sif,$config,$actor)],200);
+        $commands=(new \Prisma\Sif\Service\ManualLinkedCollectionCommand())->recent($sif,$config,$actor);
+        try{$commands=array_merge($commands,(new \Prisma\Sif\Service\ManualWorkspaceSharedCollection())->recent($sif,$config,$actor));}
+        catch(SifException $e){if($e->getCode()!==403)throw $e;}
+        JsonResponse::send(['ok'=>true,'commands'=>$commands],200);
         return;
     }
     if (array_keys($payload)===['action']&&$payload['action']==='UC004_WORKSPACE_RECENT') {

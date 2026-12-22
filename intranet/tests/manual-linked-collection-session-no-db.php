@@ -29,3 +29,14 @@ denied(fn()=>ManualLinkedCollectionSession::reserve($session,$actor,$cmd));
 putenv('INTRA_MANUAL_LINKED_COLLECTION_DEV_ENABLED=0');
 check(ManualLinkedCollectionSession::remember($session,$actor,$search,'I:31',$c)===null,'flag OFF');
 echo "PASS linked collection session\n";
+putenv('INTRA_MANUAL_SHARED_WORKSPACE_WRITE_ENABLED=1');
+$session=[];
+$search=ManualInvoiceEnrollmentSelection::remember($session,$actor,[['key'=>'I:31','root_id'=>31,'fingerprint'=>str_repeat('a',64)]]);
+$shared=['action'=>'CONFIRM_SHARED_WORKSPACE_COLLECTION','command_id'=>$cmd,'anchor'=>31,
+    'collection'=>['reference'=>'secret-shared-fixture'],'member_ids'=>[31,32],
+    'payer'=>['type'=>'PERSON','ref'=>'DOC-SHA256:'.str_repeat('a',64)],'fingerprint'=>str_repeat('b',64)];
+check(ManualLinkedCollectionSession::remember($session,$actor,$search,'I:31',['command_id'=>$cmd,'payload'=>$shared])===$cmd,'Shared candidate separate gate');
+check(ManualLinkedCollectionSession::reserve($session,$actor,$cmd)===$shared+['manual_linked_confirmed'=>true],'Shared opaque command dispatch');
+check(strpos(json_encode($session),'secret-shared-fixture')===false,'Shared sensitive payload removed');
+denied(fn()=>ManualLinkedCollectionSession::reserve($session,$actor,$cmd));
+echo "PASS shared collection session\n";

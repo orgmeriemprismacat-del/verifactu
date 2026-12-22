@@ -34,7 +34,25 @@ final class ManualLinkedSettlementReader
         return $this->observe($web,$db,$anchor,$request,true,true);
     }
 
-    private function observe(PDO $web,PDO $db,int $anchor,array $request,bool $includeCoverage,bool $locked):array
+    /** Shared caller has acquired all expected FLOW locks in numeric order.
+     * Re-observe the entire family under the same SIF transaction. */
+    public function readLockedShared(PDO $web,PDO $db,int $anchor,array $request,array $expectedIds):array
+    {
+        if(!$db->inTransaction()||$expectedIds===[]||!in_array($anchor,$expectedIds,true))
+            throw new DomainException('Shared read requires owning family transaction');
+        $relations=[];
+        foreach($expectedIds as $id){
+            if(!is_int($id)||$id<1)throw new DomainException('Invalid shared member');
+            $relations[]=['source_type'=>'INSCRIPCIO','source_id'=>$id,'relation_type'=>'ORIGIN'];
+        }
+        (new EnrollmentPaymentFlowLockRepository())->lockRelations($db,$relations);
+        $result=$this->observe($web,$db,$anchor,$request,true,true,true);
+        if(!in_array($result['scope']['kind'],['PACK','GRUP'],true)||$result['scope']['member_ids']!==$expectedIds)
+            throw new DomainException('Shared family changed under FLOW');
+        return $result;
+    }
+
+    private function observe(PDO $web,PDO $db,int $anchor,array $request,bool $includeCoverage,bool $locked,bool $shared=false):array
     {
         $request=Policy::request($request);
         if($anchor<1||$anchor>2147483647||$web===$db||$web->inTransaction()||$db->inTransaction()!==$locked)
@@ -46,7 +64,7 @@ final class ManualLinkedSettlementReader
         $members=$readMembers();$map=ManualInvoiceOriginalPricingReader::validateScope($root,$members);
         $kind=['I'=>'CURS','P'=>'PACK','G'=>'GRUP'][$root['TIPUS_INSC']];
         $family=null;
-        if($locked&&$kind!=='CURS')throw new DomainException('Locked course read excludes shared families');
+        if($locked&&!$shared&&$kind!=='CURS')throw new DomainException('Locked course read excludes shared families');
         if($kind!=='CURS'){
             $family=(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$db,$anchor);
             ManualInvoiceOriginalPricingReader::assertFamily($family,$members,$map);
