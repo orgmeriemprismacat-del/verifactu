@@ -376,6 +376,13 @@ final class TransitionalCourseChangeFiscalResolution
      * and in PAY; do not create a claim or reassign a receipt here. */
     public static function assertCollectibleFeeInvoice(PDO $db,string $invoice,int $destination,int $course,int $fee,int $feeLine):int
     {
+        self::check($fee>0&&$feeLine>0);
+        return self::assertCollectibleUnpaidInvoice($db,$invoice,$destination,$course,$fee,$feeLine);
+    }
+
+    public static function assertCollectibleUnpaidInvoice(PDO $db,string $invoice,int $destination,int $course,int $fee,?int $feeLine):int
+    {
+        self::check($course>0&&$fee>=0&&($fee===0?$feeLine===null:($feeLine!==null&&$feeLine>0)));
         self::check($db->inTransaction()&&getenv('SIF_ENV')==='development');
         $row=self::one($db,'SELECT f.UUID_FACTURA,f.ESTAT_FACTURA,f.NUM_VISIBLE,f.DATA_EMISSIO,
             f.TOTAL,f.TIPUS_SERIE,f.TIPUS_FACTURA,f.EMESA_ABANS_COBRAMENT,
@@ -399,9 +406,50 @@ final class TransitionalCourseChangeFiscalResolution
                 AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?)
             LIMIT 2 FOR UPDATE",[$destination,$destination]);
         self::check($docs===[['UUID_FACTURA'=>$invoice]]);
-        return self::assertFeeLines(self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
-            FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$invoice]),
-            $destination,$course,$fee,$feeLine,true);
+        $lines=self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
+            FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$invoice]);
+        return $fee===0?self::assertCourseOnlyLine($lines,$destination,$course):
+            self::assertFeeLines($lines,$destination,$course,$fee,$feeLine,true);
+    }
+
+    /** No fee components in the original zero-fee scope. Only a real
+     * previous invoice can enter this fiscal replacement route without fees. */
+    public static function unpaidFeeComponents(array $scope):array
+    {
+        if (!array_key_exists('fee_prior_cents',$scope)&&!array_key_exists('fee_increment_cents',$scope)) {
+            self::check(($scope['fiscal_plan']??null)==='MANUAL_UNPAID_REPLACEMENT'
+                &&self::uuid($scope['source_invoice']??null));
+            return [0,0];
+        }
+        $prior=$scope['fee_prior_cents']??null;$increment=$scope['fee_increment_cents']??null;
+        self::check(is_int($prior)&&is_int($increment)&&$prior>=0&&$increment>=0&&$prior+$increment>0);
+        return [$prior,$increment];
+    }
+
+    /** Course-only issued F1: one linked product plus the ordinary
+     * explicit negative discount rows. No fees or unrelated products. */
+    public static function assertCourseOnlyLine(array $lines,int $enrollment,int $course):int
+    {
+        self::check(array_is_list($lines)&&count($lines)>0&&count($lines)<=21&&$course>0&&$enrollment>0);
+        $anchor=null;$sum=0;$seen=[];
+        foreach ($lines as $l) {
+            $id=(int)($l['ID']??0);$amount=self::cents($l['TOTAL']??null);
+            $concept=trim((string)($l['CONCEPTE']??''));
+            self::check($id>0&&(string)$id===(string)$l['ID']&&!isset($seen[$id])&&$concept!==''
+                &&preg_match('/^despeses\s+(?:de\s+)?gesti[oó]/iu',$concept)===0);
+            $seen[$id]=true;
+            if (($l['SOURCE_TYPE']??null)==='INSCRIPCIO'&&(string)($l['SOURCE_ID']??'')===(string)$enrollment) {
+                self::check($anchor===null&&$amount>0&&self::cents($l['DESC_IMPORT']??null)===0);
+                $anchor=$id;
+            } else {
+                self::check($amount<0&&trim((string)($l['SOURCE_TYPE']??''))===''
+                    &&array_key_exists('SOURCE_ID',$l)&&$l['SOURCE_ID']===null
+                    &&self::cents($l['IMPORT_BASE']??null)===0&&self::cents($l['DESC_IMPORT']??null)===-$amount);
+            }
+            $sum+=$amount;
+        }
+        self::check($anchor!==null&&$sum===$course);
+        return $anchor;
     }
 
     /** Independent final fiscal proof for a staged unpaid fee obligation.
@@ -411,19 +459,21 @@ final class TransitionalCourseChangeFiscalResolution
     {
         $mode=$scope['fiscal_plan']??null;$origin=$scope['origin']??null;
         $source=$scope['source_invoice']??null;$total=$scope['destination_price_cents']??null;
-        $prior=$scope['fee_prior_cents']??null;$increment=$scope['fee_increment_cents']??null;
+        [$prior,$increment]=self::unpaidFeeComponents($scope);
         self::check(($scope['schema']??null)==='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1'
             &&($scope['paid_cents']??null)===0&&($scope['requires_invoice_scope']??null)===true
             &&is_int($origin)&&$origin>0&&is_int($scope['source_price_cents']??null)&&$scope['source_price_cents']>0
             &&is_int($total)&&$total>0&&$total<=9999999999
             &&is_int($prior)&&is_int($increment)&&$prior>=0&&$increment>=0
-            &&$prior<$scope['source_price_cents']&&$prior+$increment>0&&$prior+$increment<$total
+            &&$prior<$scope['source_price_cents']&&$prior+$increment<$total
             &&in_array($mode,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
             &&array_key_exists('source_invoice',$scope)&&($mode==='MANUAL_UNPAID_NEW'?$source===null:self::uuid($source))
             &&($proof['schema']??null)==='UC071_UNPAID_FISCAL_RESOLUTION_V1'
             &&array_key_exists('source_invoice',$proof)&&$proof['source_invoice']===$source
             &&self::uuid($proof['destination_invoice']??null)
-            &&is_int($proof['destination_fee_line_id']??null)&&$proof['destination_fee_line_id']>0);
+            &&array_key_exists('destination_fee_line_id',$proof)
+            &&($prior+$increment===0?$proof['destination_fee_line_id']===null:
+                (is_int($proof['destination_fee_line_id'])&&$proof['destination_fee_line_id']>0)));
         if ($mode==='MANUAL_UNPAID_NEW') {
             // No invented source/rectification identifiers. A fee carried
             // in the commercial chain stays a component, not a document.
@@ -489,13 +539,11 @@ final class TransitionalCourseChangeFiscalResolution
             &&is_int($scope['origin']??null)&&$scope['origin']>0&&$destination>0&&$destination!==$scope['origin']
             &&is_int($scope['source_price_cents']??null)&&$scope['source_price_cents']>0
             &&is_int($scope['destination_price_cents']??null)&&$scope['destination_price_cents']>0
-            &&is_int($scope['fee_prior_cents']??null)&&$scope['fee_prior_cents']>=0
-            &&is_int($scope['fee_increment_cents']??null)&&$scope['fee_increment_cents']>=0
             &&array_key_exists('source_invoice',$scope));
         $source=$scope['source_invoice'];$origin=$scope['origin'];
-        $prior=$scope['fee_prior_cents'];$fee=$prior+$scope['fee_increment_cents'];
+        [$prior,$increment]=self::unpaidFeeComponents($scope);$fee=$prior+$increment;
         $course=$scope['destination_price_cents']-$fee;
-        self::check($fee>0&&$course>0&&$prior<$scope['source_price_cents']
+        self::check($fee>=0&&$course>0&&$prior<$scope['source_price_cents']
             &&($source===null?$scope['fiscal_plan']==='MANUAL_UNPAID_NEW':
                 (self::uuid($source)&&$scope['fiscal_plan']==='MANUAL_UNPAID_REPLACEMENT')));
         $claims=(new InvoiceBeforePaymentCoverageRepository())->findClaims($db,[[
@@ -513,7 +561,7 @@ final class TransitionalCourseChangeFiscalResolution
         $read=static fn(string $id):array=>self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
             FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 3 FOR UPDATE',[$id]);
         $proof=['schema'=>'UC071_UNPAID_FISCAL_RESOLUTION_V1','source_invoice'=>$source,
-            'destination_invoice'=>$invoice,'destination_fee_line_id'=>self::identifyFeeLine(
+            'destination_invoice'=>$invoice,'destination_fee_line_id'=>$fee===0?null:self::identifyFeeLine(
                 $read($invoice),$destination,$course,$fee,true)];
         if ($source!==null) {
             $rectification=self::discoverRectificationLocked($db,$source);
@@ -742,7 +790,7 @@ final class TransitionalCourseChangeFiscalResolution
             &&$db->query('SELECT DATABASE()')->fetchColumn()==='sif_dev');
         $p=self::unpaidEnvelope($scope,$proof);$origin=$scope['origin'];
         self::check($destination>0&&$destination!==$origin);
-        $prior=$scope['fee_prior_cents'];$fee=$prior+$scope['fee_increment_cents'];
+        [$prior,$increment]=self::unpaidFeeComponents($scope);$fee=$prior+$increment;
         $total=$scope['destination_price_cents'];$course=$total-$fee;
         $invoice=$p['destination_invoice'];$source=$p['source_invoice'];
         // Exact source documents, irrespective of how a legacy relation
@@ -766,13 +814,15 @@ final class TransitionalCourseChangeFiscalResolution
             if ($prior>0) self::assertFeeLines(self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
                 FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$source]),$origin,
                 $scope['source_price_cents']-$prior,$prior,$p['source_fee_line_id']);
+            elseif ($fee===0) self::assertCourseOnlyLine(self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
+                FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$source]),$origin,$scope['source_price_cents']);
             else {
                 $line=(new EnrollmentFundMovementRepository(new UuidGenerator()))
                     ->findNetInvoiceLineForInscription($db,$source,$origin);
                 self::check((int)($line['ID']??0)>0);
             }
         }
-        $anchor=self::assertCollectibleFeeInvoice($db,$invoice,$destination,$course,$fee,$p['destination_fee_line_id']);
+        $anchor=self::assertCollectibleUnpaidInvoice($db,$invoice,$destination,$course,$fee,$p['destination_fee_line_id']);
         // Reuse existing UC069 fiscal acceptance from actual issuance.
         // This is a read of the operator's previous fiscal confirmation,
         // never a new consent field, a synthesized audit or a UC004 bypass.
@@ -785,7 +835,7 @@ final class TransitionalCourseChangeFiscalResolution
         $recipient=self::one($db,'SELECT BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
         self::check(self::nif($snapshot['billing']['nif']??null)===self::nif($recipient['BILLING_NIF_CIF']??null));
         return ['invoice_uuid'=>$invoice,'course_price_cents'=>$course,'fee_prior_cents'=>$prior,
-            'fee_increment_cents'=>$scope['fee_increment_cents'],'total_cents'=>$total,
+            'fee_increment_cents'=>$increment,'total_cents'=>$total,
             'course_line_id'=>$anchor,'fee_line_id'=>$p['destination_fee_line_id']];
     }
 

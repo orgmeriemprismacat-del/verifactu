@@ -25,11 +25,13 @@ final class TransitionalCourseChangeUnpaidFiscalEvent
     {
         $m=$a['amounts'];$p=$a['unpaid_fiscal_resolution'];
         self::check(($a['schema']??null)==='UC071_UNPAID_FISCAL_FINAL_V1'&&$m['paid']===0
-            &&$m['price']>0&&$m['fee']>0&&$m['fee_prior']+$m['fee_increment']===$m['fee']
+            &&$m['price']>0&&is_int($m['fee'])&&$m['fee']>=0&&$m['fee_prior']+$m['fee_increment']===$m['fee']
+            &&($m['fee']>0||self::uuid($p['source_invoice']??null))
             &&$m['due']===$m['price']+$m['fee']&&count($fiscal)===7&&($fiscal['invoice_uuid']??null)===$p['destination_invoice']
             &&($fiscal['course_price_cents']??null)===$m['price']&&($fiscal['total_cents']??null)===$m['due']
             &&($fiscal['fee_prior_cents']??null)===$m['fee_prior']&&($fiscal['fee_increment_cents']??null)===$m['fee_increment']
-            &&($fiscal['fee_line_id']??null)===$p['destination_fee_line_id']
+            &&array_key_exists('fee_line_id',$fiscal)&&$fiscal['fee_line_id']===$p['destination_fee_line_id']
+            &&($m['fee']===0?$fiscal['fee_line_id']===null:(is_int($fiscal['fee_line_id'])&&$fiscal['fee_line_id']>0))
             &&is_int($fiscal['course_line_id']??null)&&$fiscal['course_line_id']>0
             &&$fiscal['course_line_id']!==$fiscal['fee_line_id']&&self::uuid($fiscal['invoice_uuid'])
             &&self::sha($a['notice_data_sha256']??null));
@@ -103,17 +105,25 @@ final class TransitionalCourseChangeUnpaidFiscalEvent
             &&is_int($f['course_price_cents']??null)&&$f['course_price_cents']>0
             &&is_int($f['fee_prior_cents']??null)&&$f['fee_prior_cents']>=0
             &&is_int($f['fee_increment_cents']??null)&&$f['fee_increment_cents']>=0
-            &&$f['fee_prior_cents']+$f['fee_increment_cents']>0
+            &&($f['fee_prior_cents']+$f['fee_increment_cents']>0||self::uuid($p['source_invoice']??null))
             &&$f['total_cents']===$f['course_price_cents']+$f['fee_prior_cents']+$f['fee_increment_cents']
             &&$f['total_cents']<=9999999999
             &&array_key_exists('source_invoice',$p)&&($p['source_invoice']===null||
                 (self::uuid($p['source_invoice'])&&$p['source_invoice']!==$f['invoice_uuid']))
             &&!array_key_exists('uuid_operation',$decision)&&!array_key_exists('parts',$decision)
             &&is_int($f['course_line_id']??null)&&$f['course_line_id']>0
-            &&is_int($f['fee_line_id']??null)&&$f['fee_line_id']>0&&$f['fee_line_id']!==$f['course_line_id']
-            &&$p['destination_fee_line_id']===$f['fee_line_id']
+            &&array_key_exists('fee_line_id',$f)&&($f['fee_prior_cents']+$f['fee_increment_cents']===0
+                ?$f['fee_line_id']===null:(is_int($f['fee_line_id'])&&$f['fee_line_id']>0&&$f['fee_line_id']!==$f['course_line_id']))
+            &&array_key_exists('destination_fee_line_id',$p)&&$p['destination_fee_line_id']===$f['fee_line_id']
             &&in_array($status,$requireAcademic?['COMMUNICATION_PENDING','COMPLETED']:
                 ['ACADEMIC_PENDING','COMMUNICATION_PENDING','COMPLETED'],true));
+        if ($f['fee_prior_cents']+$f['fee_increment_cents']===0) {
+            self::check(count($p)===9&&array_key_exists('source_fee_line_id',$p)&&$p['source_fee_line_id']===null);
+            foreach (['classification_event_uuid','rectification_invoice_uuid','rectification_audit_event_uuid',
+                'rectification_operational_event_uuid'] as $name) self::check(self::uuid($p[$name]??null));
+            self::check(count(array_unique([$p['source_invoice'],$p['destination_invoice'],$p['rectification_invoice_uuid']]))===3
+                &&$p['classification_event_uuid']!==$p['rectification_audit_event_uuid']);
+        }
         if ($a!==null) {
             self::check($a['origin']===$origin&&$a['destination']===$destination&&$a['actor']===$actor
                 &&$a['operation_key']===$key&&self::digest(self::decision($a,$f))===self::digest($decision)
@@ -148,8 +158,9 @@ final class TransitionalCourseChangeUnpaidFiscalEvent
     {
         $c=$decision['commercial'];$f=$c['fiscal'];
         return ['event'=>$event,'idpag'=>$c['destination_idpag'],'destination'=>$c['destination'],
-            'already_paid_cents'=>0,'invoice_uuid'=>$f['invoice_uuid'],'movement_uuids'=>[],'zero_fiscal'=>true,
-            'fee_collection'=>['price'=>$f['course_price_cents'],'fee'=>$f['fee_prior_cents']+$f['fee_increment_cents'],
-                'total'=>$f['total_cents'],'fee_line_id'=>$f['fee_line_id'],'course_line_id'=>$f['course_line_id'],'course_first'=>true]];
+            'already_paid_cents'=>0,'invoice_uuid'=>$f['invoice_uuid'],'movement_uuids'=>[],'zero_fiscal'=>true]+
+            ($f['fee_prior_cents']+$f['fee_increment_cents']===0?['course_only_collection'=>[
+                'price'=>$f['course_price_cents'],'total'=>$f['total_cents'],'course_line_id'=>$f['course_line_id']]]:['fee_collection'=>['price'=>$f['course_price_cents'],'fee'=>$f['fee_prior_cents']+$f['fee_increment_cents'],
+                'total'=>$f['total_cents'],'fee_line_id'=>$f['fee_line_id'],'course_line_id'=>$f['course_line_id'],'course_first'=>true]]);
     }
 }

@@ -218,7 +218,7 @@ final class CanviCursMail
             default=>false,
         };
         $case=$c['surplus_case_id']??null;
-        if (!$valid||!$feesValid||$price<=0||($unpaidFiscal&&$fee<=0)||(($unpaid||$unpaidFiscal)?($paid!==0||$destination_paid!==0||$reserved!==0||$refund!==0||$treatment!==''):($paid<=0||$destination_paid<=0))
+        if (!$valid||!$feesValid||$price<=0||(($unpaid||$unpaidFiscal)?($paid!==0||$destination_paid!==0||$reserved!==0||$refund!==0||$treatment!==''):($paid<=0||$destination_paid<=0))
             ||$destination_paid+$reserved!==$paid||!array_key_exists('surplus_case_id',$c)
             ||($reserved===0?$case!==null:(!is_string($case)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$case))))
             throw new DomainException('REVIEW: notice payment partition differs');

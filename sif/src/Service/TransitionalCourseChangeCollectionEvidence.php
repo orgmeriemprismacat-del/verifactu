@@ -136,9 +136,11 @@ final class TransitionalCourseChangeCollectionEvidence
             ||($proof['destination']??null)!==$destination||($proof['idpag']??null)!==$idpag
             ||($proof['invoice_uuid']??null)!==$uuid
             ||!is_int($transferred)||$transferred<0
-            ||($transferred===0&&(($proof['zero_fiscal']??null)!==true||!isset($proof['fee_collection'])))
+            ||($transferred===0&&(($proof['zero_fiscal']??null)!==true
+                ||(!isset($proof['fee_collection'])&&!isset($proof['course_only_collection']))))
             ||$paid<$transferred||$paid>=$contract
-            ||(isset($proof['fee_collection'])&&($proof['fee_collection']['total']??null)!==$contract))
+            ||(isset($proof['fee_collection'])&&($proof['fee_collection']['total']??null)!==$contract)
+            ||(isset($proof['course_only_collection'])&&($proof['course_only_collection']['total']??null)!==$contract))
             throw new \DomainException('REVIEW: Alumne PrisMa invoice collection lacks exact UC071 scope');
         return $uuid;
     }
@@ -209,11 +211,12 @@ final class TransitionalCourseChangeCollectionEvidence
     public static function invoicePaid(?array $proof,string $invoice,int $direct,int $coverage):int
     {
         if ($proof===null||$invoice!==$proof['invoice_uuid']) {
-            if (isset($proof['fee_collection'])) throw new \DomainException('REVIEW: additional fee invoice coverage');
+            if (isset($proof['fee_collection'])||isset($proof['course_only_collection'])) throw new \DomainException('REVIEW: additional course-change invoice coverage');
             return $direct;
         }
         $total=$direct+$proof['already_paid_cents'];
-        if (isset($proof['fee_collection'])&&$coverage!==$proof['fee_collection']['total'])
+        if ((isset($proof['fee_collection'])&&$coverage!==$proof['fee_collection']['total'])
+            ||(isset($proof['course_only_collection'])&&$coverage!==$proof['course_only_collection']['total']))
             throw new \DomainException('REVIEW: fee-bearing invoice coverage changed');
         if ($direct<0||$total>$coverage)
             throw new \DomainException('REVIEW: course change invoice paid amount exceeds coverage');
@@ -275,6 +278,16 @@ final class TransitionalCourseChangeCollectionEvidence
                 throw new \DomainException('REVIEW: zero-paid course invoice anchor changed');
             $proof['fee_collection']['course_line_id']=$anchor;
             $proof['fee_collection']['direct_by_payment']=self::feeDirectMovements($proof,$rows);
+        } elseif (isset($proof['course_only_collection'])) {
+            $f=$proof['course_only_collection'];
+            if (($proof['zero_fiscal']??null)!==true||$f['price']!==$f['total']
+                ||TransitionalCourseChangeFiscalResolution::assertCollectibleUnpaidInvoice(
+                    $db,$proof['invoice_uuid'],$destination,$f['price'],0,null)!==$f['course_line_id'])
+                throw new \DomainException('REVIEW: original course-only invoice anchor changed');
+            // The ordinary callback may already have registered its
+            // payment_allocation before its movement. Reuse its original
+            // exact coverage checks, not the special fee allocation path.
+            self::feeDirectMovements($proof,$rows);
         }
         return $proof;
     }
@@ -577,7 +590,7 @@ final class TransitionalCourseChangeCollectionEvidence
      * confirmed invoice allocations, regardless of commercial fee coverage. */
     public static function feeDirectMovements(array $proof,array $rows):array
     {
-        $map=[];$total=0;$f=$proof['fee_collection'];
+        $map=[];$total=0;$f=$proof['fee_collection']??$proof['course_only_collection'];
         foreach ($rows as $row) {
             if (($row['MOVEMENT_TYPE']??null)!=='EXTERNAL_ALLOCATION') continue;
             $payment=$row['UUID_PAYMENT']??null;

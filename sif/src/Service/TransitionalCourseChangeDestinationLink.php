@@ -25,10 +25,11 @@ final class TransitionalCourseChangeDestinationLink
         $unpaid=$schema==='UC071_UNPAID_NOTICE_CONTEXT_V1';
         $unpaidFiscal=$schema==='UC071_UNPAID_FISCAL_NOTICE_CONTEXT_V1';
         if ($unpaid||$unpaidFiscal) {
-            if ($unpaid?$context['fee_cents']!==0:($context['fee_cents']<=0
-                ||!is_int($context['fee_prior_cents']??null)||$context['fee_prior_cents']<0
+            if ($unpaid?$context['fee_cents']!==0:($context['fee_cents']===0
+                ?(array_key_exists('fee_prior_cents',$context)||array_key_exists('fee_increment_cents',$context))
+                :(!is_int($context['fee_prior_cents']??null)||$context['fee_prior_cents']<0
                 ||!is_int($context['fee_increment_cents']??null)||$context['fee_increment_cents']<0
-                ||$context['fee_prior_cents']+$context['fee_increment_cents']!==$context['fee_cents']))
+                ||$context['fee_prior_cents']+$context['fee_increment_cents']!==$context['fee_cents'])))
                 throw new \DomainException('REVIEW: invalid unpaid fiscal fee');
             foreach (['original_paid_cents','destination_paid_cents','reserved_at_origin_cents','refund_cents'] as $k)
                 if (($context[$k]??null)!==0) throw new \DomainException('REVIEW: invalid unpaid notice');

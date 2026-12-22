@@ -66,9 +66,16 @@ function uc071Generate(array $config,Closure $produce,int $id,string $key,string
 /** Produces the exact existing INTRA publisher intake. No locks remain
  * held across external signing or transmission; the WEB consumer checks
  * the independently signed scope again under its own owner locks. */
-function uc071Prepare(array $config,Closure $produce,int $id,string $key,string $actor):array
+function uc071Prepare(array $config,Closure $produce,int $id,string $key,string $actor):?array
 {
     $packet=uc071Capture($config,$id,$key,$actor,true);
+    // No prior fiscal document and zero fee: keep the original unpaid owner.
+    // Only skip after locked evidence proves that exact route, never for a
+    // legacy reference, receipt, ambiguous history or a staged fiscal job.
+    if (($packet['intent']['amounts']['paid']??null)===0&&($packet['intent']['amounts']['fee']??null)===0
+        &&$packet['status']==='INDEPENDENT_APPROVAL_REQUIRED'&&$packet['preparation_phase']===null
+        &&($packet['unpaid_no_money']??null)===true&&($packet['unpaid_legacy_invoice_present']??null)===false
+        &&($packet['source_documents']??null)===[]) return null;
     $request=Preparation::request($packet);
     $record=$produce($packet);
     $pem=getenv('SIF_DEV_COURSE_CHANGE_PREPARATION_PUBLIC_KEY');
@@ -195,6 +202,7 @@ try {
             fwrite(STDOUT,json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).PHP_EOL);
         } elseif ($argv[1]==='prepare') {
             $packet=uc071Prepare($config,uc071Producer('course-change-preparation-producer.php'),(int)$argv[2],$argv[3],$argv[4]);
+            if ($packet===null) {fwrite(STDOUT,"SKIPPED\n");exit(0);}
             fwrite(STDOUT,json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).PHP_EOL);
         } elseif ($argv[1]==='renew-paid') {
             $result=uc071RenewPaid($config,uc071Producer(),(int)$argv[2],$argv[3],$argv[4]);
@@ -243,6 +251,7 @@ try {
                     if ($result['status']==='CURRENT') {++$current;continue;}
                 } elseif ($preparation) {
                     $intake=uc071Prepare($config,$produce,$work['id'],$work['key'],$work['actor']);
+                    if ($intake===null) {++$skipped;continue;}
                     $pem=getenv('SIF_DEV_COURSE_CHANGE_PREPARATION_PUBLIC_KEY');
                     if (!is_string($pem)) throw new DomainException('Missing preparation key');
                     $approval=Preparation::verify($intake['request'],$intake['record'],$pem,time());

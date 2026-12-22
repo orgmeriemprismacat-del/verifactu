@@ -107,7 +107,14 @@ assert.equal(unpaidFiscalWork(staged,8),null);
 assert.equal(unpaidFiscalWork({...staged,target_id:13},7),null);
 for(const [k,v] of [['rectification_required','false'],['course_cents',8001],['fee_cents',0],['total_cents',9499],['origin_id',12],['destination_id',7]])
     assert.equal(unpaidFiscalWork({...staged,unpaid_fiscal_work:{...fiscalWork,[k]:v}},7),null);
-console.log('PASS 12 staged fiscal-work scope checks (no DOM/DB)');
+for(const price of [6000,8000,10000]) {
+    const w={...fiscalWork,rectification_required:true,course_cents:price,fee_cents:0,total_cents:price};
+    const c={...staged,unpaid_fiscal_work:w};
+    assert.equal(unpaidFiscalWork(c,7),w);
+    assert.equal(unpaidFiscalWork({...c,unpaid_fiscal_work:{...w,rectification_required:false}},7),null);
+    assert.equal(unpaidFiscalWork({...c,unpaid_fiscal_work:{...w,total_cents:price+1}},7),null);
+}
+console.log('PASS 21 staged fiscal-work scope checks (no DOM/DB)');
 
 const {paidFiscalWork}=scope.window.PrismaCourseChange;
 let paidWorkChecks=0;

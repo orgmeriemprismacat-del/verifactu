@@ -54,13 +54,13 @@ final class TransitionalCourseChangePreparationPacket
     {
         $m=$p['intent']['amounts']??null;$docs=$p['source_documents']??null;
         self::check(is_array($m)&&($m['paid']??null)===0&&is_int($m['price']??null)&&$m['price']>0
-            &&is_int($m['fee']??null)&&$m['fee']>0&&($m['due']??null)===$m['price']+$m['fee']
+            &&is_int($m['fee']??null)&&$m['fee']>=0&&($m['due']??null)===$m['price']+$m['fee']
             &&($m['destination_paid']??null)===0&&($m['reserved_at_origin']??null)===0
             &&($m['refund']??null)===0&&($m['treatment']??null)===''
             &&($p['unpaid_no_money']??null)===true&&is_bool($p['unpaid_legacy_invoice_present']??null)
             &&is_array($docs)&&array_is_list($docs));
         if ($docs===[]) {
-            self::check($p['unpaid_legacy_invoice_present']===false);
+            self::check($p['unpaid_legacy_invoice_present']===false&&$m['fee']>0);
             return ['MANUAL_UNPAID_NEW',null];
         }
         self::check(count($docs)===1&&is_array($docs[0]));
@@ -147,7 +147,8 @@ final class TransitionalCourseChangePreparationPacket
                 &&($prior===0||$m['paid']<=$o['price_cents'])
                 &&($a['fee_prior_cents']??null)===$prior&&($a['fee_increment_cents']??null)===$increment);
             $scope['fee_prior_cents']=$prior;$scope['fee_increment_cents']=$increment;
-        } else self::check(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a));
+        } else self::check(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a)
+            &&!array_key_exists('fee_prior',$m)&&!array_key_exists('fee_increment',$m));
         if ($manual) $scope['fiscal_plan']=$mode;
         if ($unpaid) $scope['source_invoice']=$invoice;
         if (array_key_exists('source_fraction_sha256',$a)||$p['source_fraction_requires_attestation']) {

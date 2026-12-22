@@ -542,3 +542,37 @@ i distinció entre intent marcat i no marcat. PHP CLI no disponible: NV;
 Node 570 PASS (regressió UI sense DB), sintaxi JS PASS.
 Validació del productor privat, signatura, journals MySQL, recuperació
 terminal i QA DEV pendents. No es modifica el motor compartit ni V5.
+
+### 22/12 — Factura prèvia, matrícula impagada i despesa zero
+
+El selector de preparació UC071 inclou ara el cobrament zero també
+sense despeses. Només s'omet el worker si la captura bloquejada
+acredita absència de factures, rebuts i referència fiscal antiga.
+Per a una factura prèvia real acreditada amb pla independent de
+substitució, es reutilitza el propietari de l'obligació impagada:
+destí staged, revocació PAY, rectificativa i nova F1 verificades,
+event ECONOMIC SKIPPED, tancament WEB, Moodle, PAY i correus.
+No s'inventa cap línia de despesa zero ni cap lot, moviment o saldo;
+la nova F1 conté únicament el curs i, si escau, els descomptes
+negatius originals compatibles amb el contracte normal de PAY.
+Es verifica la cadena de despeses per no perdre recàrrecs anteriors.
+El cobrament posterior segueix els controls normals de rebuts,
+sense aplicar l'excepció específica de línia de despesa.
+
+| Escenari amb factura prèvia i import pagat zero | Resultat revisat |
+| --- | --- |
+| Destí 50 €, origen 60 € | 50 € pendent, zero traspàs/retorn/despesa |
+| Destí 60 €, origen 60 € | 60 € pendent, zero traspàs/retorn/despesa, si correspon substitució |
+| Destí 80 €, origen 60 € | 80 € pendent, zero traspàs/retorn/despesa |
+| Sense factura prèvia ni despeses | Circuit impagat original, sense rectificativa |
+| Factura amb descompte Alumne PrisMa | Una línia positiva vinculada + ajustos negatius explícits; net verificat |
+| Document aliè, rectificativa absent, imports discrepants | REVIEW; no efecte ni aprovació fictícia |
+
+Proves Node: 579 PASS (+9 per als tres preus), sintaxi JS PASS.
+Regressions PHP preparades de scope, paquet, event, PAY, correu i
+línies fiscals amb mutacions, NV (PHP CLI absent). No es modifica el
+motor compartit, V5 ni Template.php. Es preserva l'emissió controlada
+UC004/005/074 (HTTP 503 original no alterat), les autoritats tècniques
+independents i la prova real DEV. Aquesta candidata de codi no
+resol la conservació de factura quan correspon ni multi-scope;
+no és una autorització per rectificar qualsevol factura. Controls OFF.

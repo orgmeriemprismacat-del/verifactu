@@ -98,7 +98,7 @@ try {
     $open=static fn():array=>['sif'=>ConnectionFactory::make($config),'web'=>$openWeb()];
     $amounts=json_decode($rows[0]['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
     $audit=(new PaymentAuditContextFactory())->build($config,$actor,[], 'REALLOCATE','INTRANET','UC071_COURSE_CHANGE_TRANSITIONAL');
-    if (($amounts['paid']??null)===0&&($amounts['fee']??0)>0) {
+    if (($amounts['paid']??null)===0) {
         $result=(new TransitionalCourseChangeUnpaidFiscalOwner())->advanceSigned($journal,$p['origin'],$open,$audit,
             $channelProof,TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config));
     } else {

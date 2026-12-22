@@ -45,7 +45,7 @@ final class TransitionalCourseChangeUnpaidFiscalOwner
             $j=self::one($journal,'SELECT * FROM intra_course_change_2007 WHERE source_id=?',[$origin]);
             self::check($r!==null&&$j!==null&&($audit['actor_id']??null)===$r['actor']&&(int)$j['target_id']>0);
             $intent=TransitionalCourseChangeEvidenceContext::intent($r,$origin,$r['operation_key'],$r['actor']);
-            self::check($intent['amounts']['paid']===0&&$intent['amounts']['fee']>0);
+            self::check($intent['amounts']['paid']===0&&$intent['amounts']['fee']>=0);
             $seen=new \WeakMap();$seen[$journal]=true;
             $fresh=static function()use($open,$seen):array {
                 $pair=$open();
@@ -141,9 +141,9 @@ final class TransitionalCourseChangeUnpaidFiscalOwner
             // actual frozen zero obligation digest, not a FLOW projection.
             'projection_sha256'=>$decision['commercial_sha256'],'notice_data_sha256'=>$a['notice_data_sha256'],
             'source_state'=>$a['academic']['source_state'],'price_cents'=>$m['price'],'fee_cents'=>$m['fee'],
-            'fee_prior_cents'=>$m['fee_prior'],'fee_increment_cents'=>$m['fee_increment'],
             'original_paid_cents'=>0,'destination_paid_cents'=>0,'reserved_at_origin_cents'=>0,
-            'refund_cents'=>0,'treatment'=>'','surplus_case_id'=>null];
+            'refund_cents'=>0,'treatment'=>'','surplus_case_id'=>null]+($m['fee']===0?[]:[
+                'fee_prior_cents'=>$m['fee_prior'],'fee_increment_cents'=>$m['fee_increment']]);
     }
 
     /** A zero-money event may outlive the 15-minute signed packet (Moodle,
@@ -171,7 +171,7 @@ final class TransitionalCourseChangeUnpaidFiscalOwner
         $a=TransitionalCourseChangeUnpaidFiscalPacket::bind($signed,$job);
         $scope=TransitionalCourseChangeAcademicClosure::assertJob($a,$job);
         TransitionalCourseChangeAcademicClosure::assertStageProof($a,$job);
-        foreach ($a['amounts'] as $field=>$value) self::check(($intent['amounts'][$field]??null)===$value);
+        self::check(self::eq($a['amounts'],TransitionalCourseChangeUnpaidFiscalPacket::finalAmounts($intent['amounts'])));
         self::check($a['academic']['reason']===$intent['input']['draft']['reason']
             &&$scope['source_price_cents']===$intent['input']['draft']['expected'][2]);
         $a['event']=$row['UUID_EVENT'];
@@ -285,7 +285,7 @@ final class TransitionalCourseChangeUnpaidFiscalOwner
             $a=TransitionalCourseChangeUnpaidFiscalPacket::bind($a,$job);
             $scope=TransitionalCourseChangeAcademicClosure::assertJob($a,$job,$job['phase']==='COMPLETE');
             TransitionalCourseChangeAcademicClosure::assertStageProof($a,$job);
-            foreach ($a['amounts'] as $field=>$value) self::check(($intent['amounts'][$field]??null)===$value);
+            self::check(self::eq($a['amounts'],TransitionalCourseChangeUnpaidFiscalPacket::finalAmounts($intent['amounts'])));
             self::check($a['academic']['reason']===$intent['input']['draft']['reason']
                 &&$scope['source_price_cents']===$intent['input']['draft']['expected'][2]);
             SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);

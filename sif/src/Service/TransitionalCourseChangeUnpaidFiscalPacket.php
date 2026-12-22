@@ -18,6 +18,18 @@ final class TransitionalCourseChangeUnpaidFiscalPacket
         return is_string($v)&&preg_match('/^[a-f0-9]{64}$/D',$v)===1;
     }
 
+    public static function finalAmounts(array $m):array
+    {
+        $fee=$m['fee']??null;
+        self::check(is_int($fee)&&$fee>=0&&($m['paid']??null)===0&&is_int($m['price']??null)&&$m['price']>0
+            &&($m['due']??null)===$m['price']+$fee);
+        $prior=$m['fee_prior']??0;$increment=$m['fee_increment']??0;
+        self::check(is_int($prior)&&is_int($increment)&&$prior>=0&&$increment>=0&&$prior+$increment===$fee
+            &&($fee>0?(array_key_exists('fee_prior',$m)&&array_key_exists('fee_increment',$m)):
+                (!array_key_exists('fee_prior',$m)&&!array_key_exists('fee_increment',$m))));
+        return ['price'=>$m['price'],'fee'=>$fee,'paid'=>0,'due'=>$m['due'],'fee_prior'=>$prior,'fee_increment'=>$increment];
+    }
+
     /** Validate the actual WEB preparation, never regenerate the reserved IDPAG. */
     public static function staged(array $job,array $request,array $intent,array $source,array $target):array
     {
@@ -41,12 +53,11 @@ final class TransitionalCourseChangeUnpaidFiscalPacket
             &&is_array($s['source_edition']??null)&&$s['source_edition']!==$s['target_edition']
             &&($s['requires_invoice_scope']??null)===true
             &&($m['paid']??null)===0&&is_int($m['price']??null)&&$m['price']>0
-            &&is_int($m['fee']??null)&&$m['fee']>0&&$m['due']===$m['price']+$m['fee']
+            &&is_int($m['fee']??null)&&$m['fee']>=0&&$m['due']===$m['price']+$m['fee']
             &&$m['destination_paid']===0&&$m['reserved_at_origin']===0&&$m['refund']===0&&$m['treatment']===''
             &&$m['price']+$m['fee']===$target['price_cents']
-            &&is_int($m['fee_prior']??null)&&is_int($m['fee_increment']??null)
-            &&$m['fee_prior']>=0&&$m['fee_increment']>=0&&$m['fee_prior']+$m['fee_increment']===$m['fee']
-            &&($s['fee_prior_cents']??null)===$m['fee_prior']&&($s['fee_increment_cents']??null)===$m['fee_increment']
+            &&TransitionalCourseChangeFiscalResolution::unpaidFeeComponents($s)===
+                [self::finalAmounts($m)['fee_prior'],self::finalAmounts($m)['fee_increment']]
             &&self::sha($job['request_hash']??null)&&self::sha($job['snapshot_hash']??null)
             &&TransitionalCourseChangeEventBinding::digest($s)===$job['request_hash']);
         $reservation=['schema'=>'UC071_STAGE_RESERVATION_V1','operation_key'=>$s['operation_key'],
@@ -96,7 +107,7 @@ final class TransitionalCourseChangeUnpaidFiscalPacket
         self::check(is_array($stored)&&count($stored)===2&&is_array($s)&&is_array($stage)
             &&($a['schema']??null)==='UC071_UNPAID_FISCAL_FINAL_V1'&&$a['approved']===true
             &&$a['origin_kind']==='COURSE_CHANGE'&&$a['fiscal_resolved']===true&&$a['fiscal_action']==='NONE'
-            &&$a['requires_invoice_scope']===true&&$m['paid']===0&&$m['fee']>0
+            &&$a['requires_invoice_scope']===true&&$m['paid']===0&&is_int($m['fee'])&&$m['fee']>=0
             &&$m['due']===$m['price']+$m['fee']&&$m['fee_prior']+$m['fee_increment']===$m['fee']
             &&($job['actor']??null)===$a['actor']&&(int)$job['source_id']===$o&&(int)$job['target_id']===$d
             &&$o!==$d&&$a['source_idpag']!==$a['destination_idpag']
@@ -105,7 +116,7 @@ final class TransitionalCourseChangeUnpaidFiscalPacket
             &&($s['origin']??null)===$o&&($s['actor']??null)===$a['actor']
             &&($s['source_idpag']??null)===$a['source_idpag']&&($s['operation_key']??null)===$a['operation_key']
             &&($s['destination_price_cents']??null)===$m['due']
-            &&($s['fee_prior_cents']??null)===$m['fee_prior']&&($s['fee_increment_cents']??null)===$m['fee_increment']
+            &&TransitionalCourseChangeFiscalResolution::unpaidFeeComponents($s)===[$m['fee_prior'],$m['fee_increment']]
             &&($s['source_edition']??null)===$a['source_edition']&&($s['target_edition']??null)===$a['target_edition']
             &&$a['prepared_scope_sha256']===TransitionalCourseChangeEventBinding::digest($s)
             &&$a['prepared_scope_sha256']===$job['request_hash']
@@ -137,7 +148,7 @@ final class TransitionalCourseChangeUnpaidFiscalPacket
             'prepared_scope_sha256'=>TransitionalCourseChangeEventBinding::digest($p['unpaid_preparation_scope']),
             'fiscal_resolved'=>true,'requires_invoice_scope'=>true,'fiscal_action'=>'NONE',
             'notice_data_sha256'=>$p['notice_data_sha256'],'academic'=>$p['unpaid_academic'],
-            'amounts'=>array_intersect_key($m,array_flip(['price','fee','paid','due','fee_prior','fee_increment'])),
+            'amounts'=>self::finalAmounts($m),
             'unpaid_fiscal_resolution'=>TransitionalCourseChangeFiscalResolution::unpaidEnvelope($p['unpaid_preparation_scope'],$proof)];
         // Validate the shape, not authority. The unsigned candidate contains
         // no approval marker; the verifier below is also used after signing.
@@ -215,8 +226,9 @@ final class TransitionalCourseChangeUnpaidFiscalPacket
                 TransitionalCourseChangeEventBinding::digest($academic)
             &&!array_key_exists('event',$a)&&!array_key_exists('parts',$a)&&!array_key_exists('reserve_parts',$a)
             &&!array_key_exists('uuid_operation',$a)&&is_array($a['unpaid_fiscal_resolution']??null));
-        $expected=['price'=>$m['price'],'fee'=>$m['fee'],'paid'=>0,'due'=>$m['due'],
-            'fee_prior'=>$m['fee_prior'],'fee_increment'=>$m['fee_increment']];
+        $expected=self::finalAmounts($m);
+        self::check(TransitionalCourseChangeFiscalResolution::unpaidFeeComponents($s)===
+            [$expected['fee_prior'],$expected['fee_increment']]);
         self::check(is_array($a['amounts']??null)&&count($a['amounts'])===count($expected));
         foreach ($expected as $field=>$value) self::check(($a['amounts'][$field]??null)===$value);
         TransitionalCourseChangeFiscalResolution::unpaidEnvelope($s,$a['unpaid_fiscal_resolution']);

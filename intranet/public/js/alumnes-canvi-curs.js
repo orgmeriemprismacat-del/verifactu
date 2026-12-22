@@ -159,7 +159,7 @@
             &&work.destination_id!==origin&&work.destination_id===confirmation.target_id
             &&typeof work.rectification_required==='boolean'
             &&Number.isSafeInteger(work.course_cents)&&work.course_cents>0
-            &&Number.isSafeInteger(work.fee_cents)&&work.fee_cents>0
+            &&Number.isSafeInteger(work.fee_cents)&&work.fee_cents>=0&&(work.fee_cents>0||work.rectification_required)
             &&work.total_cents===work.course_cents+work.fee_cents&&work.total_cents<=9999999999 ? work : null;
     }
     function paidFiscalWork(confirmation,origin) {
@@ -353,8 +353,8 @@
                 if(work) {
                     const fiscal=block(from,'cc-paper','Facturació pendent');
                     if(work.rectification_required) row(fiscal,'Origen · matrícula '+work.origin_id,'Rectificar la factura anterior pel circuit fiscal existent.');
-                    row(fiscal,'Destí · matrícula '+work.destination_id,'Nova factura abans del cobrament. El curs i les despeses han de constar en línies separades.');
-                    grid(fiscal,[['Curs',money(work.course_cents)],['Despeses de gestió acumulades',money(work.fee_cents)],
+                    row(fiscal,'Destí · matrícula '+work.destination_id,work.fee_cents>0?'Nova factura abans del cobrament. El curs i les despeses han de constar en línies separades.':'Nova factura del curs abans del cobrament.');
+                    grid(fiscal,[['Curs',money(work.course_cents)],...(work.fee_cents>0?[['Despeses de gestió acumulades',money(work.fee_cents)]]:[]),
                         ['Total pendent',money(work.total_cents)]]);
                     fiscal.append(E('small','','Quan els documents estiguin emesos, reprèn el canvi. El SIF els verifica; no tornis a emetre una factura que ja existeix.'));
                 }

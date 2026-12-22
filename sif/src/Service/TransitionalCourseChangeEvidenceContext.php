@@ -48,7 +48,7 @@ final class TransitionalCourseChangeEvidenceContext
             JOIN inscripcions i ON i.ID=r.source_id AND i.IDPAG=r.source_idpag
             LEFT JOIN intra_course_change_2007 j ON j.source_id=r.source_id
             WHERE r.source_id>? AND r.sif_attempted_at IS NULL
-              AND (i.PAGAMENT>0 OR (i.PAGAMENT=0 AND JSON_EXTRACT(r.reviewed_amounts,'$.fee')>0))
+              AND i.PAGAMENT>=0
               AND (j.source_id IS NULL OR (j.phase IN ('PAID_PREPARED','PAID_PAY_BLOCKED')
                    AND j.target_id IS NULL AND j.paid_preparation IS NOT NULL
                    AND j.actor=r.actor AND j.old_idpag=r.source_idpag))
@@ -57,7 +57,7 @@ final class TransitionalCourseChangeEvidenceContext
             JOIN intra_course_change_2007 j ON j.source_id=r.source_id
             JOIN inscripcions i ON i.ID=r.source_id AND i.IDPAG=r.source_idpag
             WHERE r.source_id>? AND r.sif_attempted_at ".($paidRenewal?"IS NOT NULL":"IS NULL")." AND ".($unpaidFiscal
-                  ?"i.PAGAMENT=0 AND JSON_EXTRACT(r.reviewed_amounts,'$.fee')>0":($paidRenewal
+                  ?"i.PAGAMENT=0 AND JSON_UNQUOTE(JSON_EXTRACT(j.paid_preparation,'$.scope.schema'))='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1'":($paidRenewal
                     ?"JSON_EXTRACT(r.reviewed_amounts,'$.paid')>0":"i.PAGAMENT>0"))."
               AND j.phase ".(($renewal||$paidRenewal)?"IN ('PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED')":"='PAID_DESTINATION_STAGED'")."
               AND j.target_id IS NOT NULL AND j.paid_stage IS NOT NULL AND j.actor=r.actor AND j.old_idpag=r.source_idpag
@@ -231,8 +231,7 @@ final class TransitionalCourseChangeEvidenceContext
             // or send the raw fraction history or student's identity to a signer.
             $prep=[];
             if ($preparation) {
-                self::check($destination===0&&($source['payment_cents']>0
-                    ||($source['payment_cents']===0&&$amounts['fee']>0))
+                self::check($destination===0&&$source['payment_cents']>=0
                     &&($job===null||in_array($job['phase'],['PAID_PREPARED','PAID_PAY_BLOCKED'],true)));
                 $row=self::one($web,'SELECT ANY,MES,CURS,FRACCIONAT,FRACCIO,DATA_BAIXA,CERTIFICAT,PERENNE,
                     FACTURA_RELACIONADA,`DATA PAG` AS paid_at FROM inscripcions WHERE ID=? FOR UPDATE',[$origin]);
@@ -278,7 +277,7 @@ final class TransitionalCourseChangeEvidenceContext
                     &&$target['price_cents']===$amounts['price']+$amounts['fee']);
             }
             if ($unpaidFiscal) {
-                self::check($job!==null&&$target!==null&&$source['payment_cents']===0&&$amounts['fee']>0);
+                self::check($job!==null&&$target!==null&&$source['payment_cents']===0&&$amounts['fee']>=0);
                 $prep=TransitionalCourseChangeUnpaidFiscalPacket::staged($job,$request,$intent,$source,$target);
                 $s=$prep['unpaid_preparation_scope'];
                 $rows=[];

@@ -107,6 +107,15 @@ $preparedZero=array_replace($priorZero,['preparation_phase'=>'PAID_PAY_BLOCKED',
 Packet::assertCandidate($preparedZero,$priorApproval);$ok(true);
 $refuse(fn()=>Packet::assertCandidate($preparedZero,array_replace($priorApproval,['approval_ref'=>'new-ref'])));
 
+$noFee=$priorZero;
+$noFee['intent']['amounts']['fee']=0;$noFee['intent']['amounts']['due']=8000;
+unset($noFee['intent']['amounts']['fee_prior'],$noFee['intent']['amounts']['fee_increment']);
+$approvalNoFee=array_replace($priorApproval,['destination_price_cents'=>8000]);
+unset($approvalNoFee['fee_prior_cents'],$approvalNoFee['fee_increment_cents']);
+Packet::assertCandidate($noFee,$approvalNoFee);$ok(true);
+$refuse(fn()=>Packet::request(array_replace($noFee,['source_documents'=>[],'unpaid_legacy_invoice_present'=>false])));
+$refuse(fn()=>Packet::assertCandidate($noFee,$approvalNoFee+['fee_prior_cents'=>0,'fee_increment_cents'=>0]));
+
 // Ephemeral test key only. No signing material used by the real CLI.
 $private=openssl_pkey_new(['private_key_type'=>OPENSSL_KEYTYPE_RSA,'private_key_bits'=>2048]);
 if ($private===false) throw new RuntimeException('OpenSSL fixture unavailable');

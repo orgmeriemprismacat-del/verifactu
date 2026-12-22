@@ -238,11 +238,14 @@ final class IntranetCourseChangeCommand
         self::check(($s['schema']??null)==='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1'
             &&is_int($origin)&&$origin>0&&$target>0&&$origin!==$target&&($s['paid_cents']??null)===0
             &&($s['requires_invoice_scope']??null)===true
-            &&($m['paid']??null)===0&&is_int($price)&&$price>0&&is_int($fee)&&$fee>0
-            &&is_int($m['fee_prior']??null)&&$m['fee_prior']>=0
-            &&is_int($m['fee_increment']??null)&&$m['fee_increment']>=0
-            &&$m['fee_prior']+$m['fee_increment']===$fee
-            &&($s['fee_prior_cents']??null)===$m['fee_prior']&&($s['fee_increment_cents']??null)===$m['fee_increment']
+            &&($m['paid']??null)===0&&is_int($price)&&$price>0&&is_int($fee)&&$fee>=0
+            &&($fee===0?($mode==='MANUAL_UNPAID_REPLACEMENT'
+                &&!array_key_exists('fee_prior',$m)&&!array_key_exists('fee_increment',$m)
+                &&!array_key_exists('fee_prior_cents',$s)&&!array_key_exists('fee_increment_cents',$s)):
+                (is_int($m['fee_prior']??null)&&$m['fee_prior']>=0
+                &&is_int($m['fee_increment']??null)&&$m['fee_increment']>=0
+                &&$m['fee_prior']+$m['fee_increment']===$fee
+                &&($s['fee_prior_cents']??null)===$m['fee_prior']&&($s['fee_increment_cents']??null)===$m['fee_increment']))
             &&$price+$fee<=9999999999&&($s['destination_price_cents']??null)===$price+$fee
             &&($m['due']??null)===$price+$fee&&array_key_exists('source_invoice',$s)
             &&(($mode==='MANUAL_UNPAID_NEW'&&$invoice===null)
@@ -413,7 +416,7 @@ final class IntranetCourseChangeCommand
                     $confirmedAmounts=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
                     // The authenticated SIF endpoint selects the dedicated
                     // zero-funds owner from the immutable reviewed amounts.
-                    $fiscalUnpaid=($confirmedAmounts['paid']??null)===0&&($confirmedAmounts['fee']??0)>0;
+                    $fiscalUnpaid=($confirmedAmounts['paid']??null)===0&&self::isUnpaidFiscalJob($job);
                     if ((($confirmedAmounts['paid']??null)>0||$fiscalUnpaid)&&$job!==null&&$job['paid_preparation']!==null&&in_array($job['phase'],
                         ['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
                         &&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')) {
@@ -482,6 +485,16 @@ final class IntranetCourseChangeCommand
             ||(in_array($before,[null,'PAY_PENDING','MOODLE_PENDING'],true)&&$after==='UNPAID_MOODLE_ACKNOWLEDGED');
     }
 
+    /** Routing from the persisted preparation only. Owner verifies the
+     * independent envelope, original key, stage proof and actual fiscal docs. */
+    public static function isUnpaidFiscalJob(?array $job):bool
+    {
+        if ($job===null||($job['paid_preparation']??null)===null) return false;
+        $prepared=json_decode((string)$job['paid_preparation'],true,16,JSON_THROW_ON_ERROR);
+        return ($prepared['scope']['schema']??null)==='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1'
+            &&($prepared['scope']['paid_cents']??null)===0;
+    }
+
     /**
      * Fixed server-owned provider location; deliberately no sample provider
      * returning true. Absence of provider or evidence leaves the confirmed
@@ -502,9 +515,26 @@ final class IntranetCourseChangeCommand
         $id=(int)$request['source_id'];$actor=$request['actor'];$key=$request['operation_key'];$d=$input['draft'];
         self::check(hash_equals($request['input_hash'],self::hash($input,$actor,$id,(int)$request['source_idpag']))
             &&is_array($amounts)&&count($amounts)===count(self::recordAmounts($amounts)));
-        $job=self::one($db,'SELECT phase FROM intra_course_change_2007 WHERE source_id=?',[$id]);
-        $unpaidFiscal=($amounts['paid']??null)===0&&($amounts['fee']??0)>0;
+        $job=self::one($db,'SELECT phase,paid_preparation FROM intra_course_change_2007 WHERE source_id=?',[$id]);
+        $unpaidFiscal=($amounts['paid']??null)===0&&(($amounts['fee']??0)>0||self::isUnpaidFiscalJob($job));
+        if (!$unpaidFiscal&&$job===null&&($amounts['paid']??null)===0
+            &&is_file(dirname(__DIR__).'/private/course-change-evidence/'.hash('sha256',$key).'.json')) {
+            // A real SIF discovery may find an invoice even if WEB has no
+            // legacy invoice label. Only a current independently signed
+            // plan selects fiscal staging; browser fields never do.
+            $unpaidFiscal=IntranetCourseChangePreparationEvidence::withApproval($request,
+                static function(Closure $read):bool {
+                    $a=$read();
+                    return ($a['paid_cents']??null)===0&&($a['fiscal_plan']??null)==='MANUAL_UNPAID_REPLACEMENT';
+                });
+        }
         if (($amounts['paid']??null)===0&&!$unpaidFiscal) {
+            if ($job===null) {
+                // A legacy preissued invoice must not enter the no-document
+                // route while its independent fiscal scope is being prepared.
+                $source=self::one($db,'SELECT FACTURA_RELACIONADA FROM inscripcions WHERE ID=?',[$id]);
+                if ($source===null||!in_array((string)$source['FACTURA_RELACIONADA'],['','0'],true)) return;
+            }
             if (($job['phase']??null)==='COMPLETE') return;
             if (($job['phase']??null)==='UNPAID_MOODLE_ACKNOWLEDGED') {
                 if (!(($providers['unpaidFence']??null) instanceof Closure)) return;
@@ -625,7 +655,10 @@ final class IntranetCourseChangeCommand
                                 :($a['fiscal_plan']??null)==='MANUAL_REPLACEMENT')
                             &&($a['fee_prior_cents']??null)===$amounts['fee_prior']
                             &&($a['fee_increment_cents']??null)===$amounts['fee_increment']);
-                    } else self::check(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a));
+                    } else {
+                        self::check(!array_key_exists('fee_prior_cents',$a)&&!array_key_exists('fee_increment_cents',$a));
+                        if ($amounts['paid']===0) self::check(($a['fiscal_plan']??null)==='MANUAL_UNPAID_REPLACEMENT');
+                    }
                     return $a;
                 };
                 $prep=new IntranetPaidCourseChangePreparation();

@@ -74,7 +74,8 @@ final class IntranetPaidCourseChangePreparation
         if ($unpaid) {
             // Reserve and stage only. No positive monetary approval, no
             // payment/transfer and no implicit fiscal resolution.
-            if (!$hasFees) throw new DomainException('REVIEW: unpaid fiscal fee scope required');
+            if (!$hasFees&&$mode!=='MANUAL_UNPAID_REPLACEMENT')
+                throw new DomainException('REVIEW: unpaid fiscal obligation requires fees or prior invoice');
             $scope['source_invoice']=$a['source_invoice'];
         }
         // Optional independent attestation of the immutable original legacy
@@ -418,10 +419,10 @@ final class IntranetPaidCourseChangePreparation
             throw new DomainException('REVIEW: source scope changed or unsupported');
         // A carried fee must still be the same immutable completed chain
         // when preparing/staging, not merely when the modal was confirmed.
-        if (array_key_exists('fee_prior_cents',$scope)) {
+        if (array_key_exists('fee_prior_cents',$scope)||($scope['schema']==='UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1')) {
             require_once __DIR__.'/IntranetCourseChangeFeeHistory.php';
             $history=IntranetCourseChangeFeeHistory::read($db,$id,$dni,$scope['source_price_cents'],true);
-            if ($history['cents']!==$scope['fee_prior_cents'])
+            if ($history['cents']!==($scope['fee_prior_cents']??0))
                 throw new DomainException('REVIEW: previous management fees changed');
         }
         if ($scope['paid_cents']===0&&($row['paid_at']!==null

@@ -238,4 +238,66 @@ $phases[]=$makePhase('COMMUNICATIONS','COMPLETED',$details);
 $row['STATUS']='COMPLETED';
 $ok(fn()=>Event::validate($row,$phases,20,202,$bound));
 $reject(fn()=>Event::validate($row,array_slice($phases,0,4),20,202));
+// A prior issued invoice with no money and no management expense.
+// Same, cheaper and dearer courses retain the same zero-money semantics.
+foreach ([5000,6000,8000] as $course) {
+    $zScope=array_replace($s,['fiscal_plan'=>'MANUAL_UNPAID_REPLACEMENT','source_invoice'=>$from,
+        'destination_price_cents'=>$course]);
+    unset($zScope['fee_prior_cents'],$zScope['fee_increment_cents']);
+    $zHash=Binding::digest($zScope);
+    $zRes=array_replace($reservation,['request_hash'=>$zHash]);
+    $zStage=array_replace($stage,['reservation_sha256'=>Binding::digest($zRes)]);
+    $zJob=array_replace($j,['request_hash'=>$zHash,'paid_preparation'=>json_encode(['scope'=>$zScope,'reserved_idpag'=>202],JSON_THROW_ON_ERROR),
+        'paid_stage'=>json_encode($zStage,JSON_THROW_ON_ERROR)]);
+    $zMoney=array_replace($m,['price'=>$course,'fee'=>0,'due'=>$course]);
+    unset($zMoney['fee_prior'],$zMoney['fee_increment']);
+    $zIntent=array_replace($i,['amounts'=>$zMoney]);
+    $zDest=array_replace($d,['price_cents'=>$course]);
+    $zActual=Packet::staged($zJob,$r,$zIntent,$o,$zDest);
+    $zPacket=array_replace($p,$zActual,['destination'=>$zDest,'intent'=>$zIntent,
+        'stage_sha256'=>Binding::digest($zStage),'unpaid_academic'=>array_replace($academic,['preparation_request_hash'=>$zHash])]);
+    $zFiscalProof=['schema'=>'UC071_UNPAID_FISCAL_RESOLUTION_V1','source_invoice'=>$from,'destination_invoice'=>$to,
+        'destination_fee_line_id'=>null,'source_fee_line_id'=>null,
+        'classification_event_uuid'=>'44444444-4444-4444-8444-444444444444',
+        'rectification_invoice_uuid'=>'55555555-5555-4555-8555-555555555555',
+        'rectification_audit_event_uuid'=>'66666666-6666-4666-8666-666666666666',
+        'rectification_operational_event_uuid'=>'77777777-7777-4777-8777-777777777777'];
+    $zApproval=Packet::unsignedCandidate($zPacket,$zFiscalProof)+['approved'=>true];
+    $ok(fn()=>Packet::assertFinal($zPacket,$zApproval));
+    $zBound=Packet::bind($zApproval,$zJob)+['event'=>$event];
+    $zFiscal=['invoice_uuid'=>$to,'course_price_cents'=>$course,'fee_prior_cents'=>0,'fee_increment_cents'=>0,
+        'total_cents'=>$course,'course_line_id'=>21,'fee_line_id'=>null];
+    $zDec=Event::decision($zBound,$zFiscal);
+    $zCtx=Owner::context($zBound,$zDec);
+    $zProof=Event::collectionProof($zDec,$event);
+    $ok(function()use($zCtx,$zProof,$course,$to,$event):void {
+        if (isset($zProof['fee_collection'])||$zProof['movement_uuids']!==[]||$zProof['already_paid_cents']!==0
+            ||$zProof['course_only_collection']['total']!==$course
+            ||Collection::invoicePaid($zProof,$to,100,$course)!==100
+            ||Collection::preissuedStudentClaim($zProof,[['UUID_FACTURA'=>$to]],20,202,0,$course)!==$to)
+            throw new RuntimeException('Unexpected receipt or fee');
+        Link::assertScope($zCtx,['event'=>$event,'destination'=>20,'idpag'=>202,'due_cents'=>$course,'recipient_sha256'=>str_repeat('9',64)]);
+        $amounts=CanviCursMail::confirmedAmounts($zCtx);
+        if ($amounts['fee']!==0||$amounts['paid']!==0||$amounts['price']!==$course)
+            throw new RuntimeException('Unexpected zero fee notice');
+    });
+    foreach (['source_invoice'=>null,'rectification_invoice_uuid'=>$from,'source_fee_line_id'=>22,'destination_fee_line_id'=>22] as $f=>$v)
+        $reject(fn()=>Packet::unsignedCandidate($zPacket,array_replace($zFiscalProof,[$f=>$v])));
+    $reject(fn()=>Collection::invoicePaid($zProof,$to,$course+1,$course));
+    $reject(fn()=>Collection::invoicePaid($zProof,$from,100,$course));
+    $reject(fn()=>Packet::staged($zJob,$r,array_replace($zIntent,['amounts'=>$zMoney+['fee_prior'=>0,'fee_increment'=>0]]),$o,$zDest));
+    $reject(fn()=>Packet::assertFinal($zPacket,array_replace($zApproval,['amounts'=>array_replace($zApproval['amounts'],['fee_increment'=>1])])));
+}
+$base=['ID'=>'21','CONCEPTE'=>'Curs','TOTAL'=>'80.00','DESC_IMPORT'=>'0.00','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'20','IMPORT_BASE'=>'80.00'];
+$discount=['ID'=>'22','CONCEPTE'=>'Alumne PrisMa','TOTAL'=>'-10.00','DESC_IMPORT'=>'10.00','SOURCE_TYPE'=>null,'SOURCE_ID'=>null,'IMPORT_BASE'=>'0.00'];
+$ok(function()use($base,$discount):void {
+    if (Fiscal::assertCourseOnlyLine([$base],20,8000)!==21
+        ||Fiscal::assertCourseOnlyLine([$base,$discount],20,7000)!==21
+        ||Fiscal::assertCourseOnlyLine([$discount,$base],20,7000)!==21)
+        throw new RuntimeException('Wrong ordinary course anchor');
+});
+foreach (['ID'=>'21','TOTAL'=>'10.00','DESC_IMPORT'=>'1.00','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'22',
+    'IMPORT_BASE'=>'1.00','CONCEPTE'=>'Despeses de gestió'] as $f=>$v)
+    $reject(fn()=>Fiscal::assertCourseOnlyLine([$base,array_replace($discount,[$f=>$v])],20,7000));
+$reject(fn()=>Fiscal::assertCourseOnlyLine([$base,$discount],20,8000));
 echo "PASS $n unpaid fiscal packet / event / collection / notification assertions (no DB)\n";

@@ -150,4 +150,11 @@ $zeroJob=array_replace($job,['request_hash'=>Prep::digest($zeroScope),
     'paid_preparation'=>json_encode(['reserved_idpag'=>102,'scope'=>$zeroScope],JSON_THROW_ON_ERROR)]);
 Prep::assertPrepared($zeroJob,$zeroScope,$snapshot);$check(true);
 $reject(fn()=>Prep::assertPrepared($zeroJob,$rectifyScope,$snapshot));
+$noFee=array_replace($rectify,['destination_price_cents'=>5000]);
+unset($noFee['fee_prior_cents'],$noFee['fee_increment_cents']);
+$noFeeScope=Prep::scope($noFee,'secretaria',11,$edition);
+$check($noFeeScope['source_invoice']===$invoice&&$noFeeScope['paid_cents']===0
+    &&!array_key_exists('fee_prior_cents',$noFeeScope)&&!array_key_exists('fee_increment_cents',$noFeeScope));
+$reject(fn()=>Prep::scope(array_replace($noFee,['fiscal_plan'=>'MANUAL_UNPAID_NEW','source_invoice'=>null]),'secretaria',11,$edition));
+$reject(fn()=>Prep::scope($noFee+['fee_prior_cents'=>0,'fee_increment_cents'=>0],'secretaria',11,$edition));
 echo "PASS $n paid preparation assertions\n";
