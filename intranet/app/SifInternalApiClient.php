@@ -1113,6 +1113,21 @@ class SifInternalApiClient
         );
     }
 
+    /** Read the original CUR010 child using the existing signed UC006
+     * boundary. No manifest, amounts or approval supplied by the caller. */
+    public function readCourseCancellationChild(string $actorId,array $roles,string $event,string $edition,int $id):array
+    {
+        if (getenv('SIF_ENV')!=='development' || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$event)
+            || !preg_match('/^20[0-9]{2}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',$edition) || $id<1 || $id>2147483647)
+            throw new RuntimeException('CUR010 child lookup unavailable',503);
+        $reply=$this->manageEnrollmentCancellation($actorId,$roles,
+            ['action'=>'course_cancellation_child','event_id'=>$event,'edition'=>$edition,'id_insc'=>$id]);
+        if (($reply['_http_status']??null)!==200 || ($reply['ok']??null)!==true || ($reply['read_only']??null)!==true
+            || !is_array($reply['child']??null))
+            throw new RuntimeException('CUR010 original child unavailable',409);
+        return $reply['child'];
+    }
+
     /** UC-075 uses the existing HMAC transport and a dedicated fiscal path. */
     public function manageFiscalRecordCorrection(string $actorId, array $roles, array $payload): array
     {

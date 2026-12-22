@@ -75,10 +75,20 @@ final class IntranetCancellationCommand
         };
         $keys=['reason','notes','skip','choice','paid','refund','keep','hold'];
         $hasMail=array_key_exists('mail',$stored) || array_key_exists('notices',$stored);
-        $intent=$order($stored,$hasMail?array_merge($keys,['notices','mail']):$keys);
+        $hasBatch=array_key_exists('course_cancellation',$stored);
+        if ($hasMail) $keys=array_merge($keys,['notices','mail']);
+        if ($hasBatch) $keys[]='course_cancellation';
+        $intent=$order($stored,$keys);
+        if ($hasBatch) {
+            self::ensure($hasMail && is_array($intent['course_cancellation'])
+                && $intent['reason']==='CURS ANUL·LAT' && $intent['skip']===true
+                && in_array($intent['choice'],['NO_PAYMENT','REVIEW'],true) && $intent['notes']==='');
+            $intent['course_cancellation']=self::restoreBatchBinding($intent['course_cancellation']);
+        }
         if ($hasMail) {
             self::ensure(is_array($intent['notices']) && is_array($intent['mail']));
             $intent['notices']=$order($intent['notices'],['tutor_hash']);
+            if ($hasBatch) self::ensure($intent['notices']['tutor_hash']===null);
             $intent['mail']=$order($intent['mail'],['student_hash','author','department','course','more']);
             self::ensure(is_array($intent['mail']['course']));
             $course=$intent['mail']['course'];
@@ -307,12 +317,117 @@ final class IntranetCancellationCommand
         try {
             $db=EnrollmentCancellationRuntime::webForCancellation();
             return self::one($db,"SELECT enrollment_id FROM ".self::TABLE."
-                WHERE enrollment_id=? AND BINARY actor=BINARY ? AND phase IN ('BLOCKING_PAY','ACADEMIC','MOODLE_REVIEW')",
+                WHERE enrollment_id=? AND BINARY actor=BINARY ? AND phase IN ('BLOCKING_PAY','ACADEMIC','MOODLE_REVIEW')
+                AND JSON_EXTRACT(decision_json,'$.course_cancellation') IS NULL",
                 [$id,$actor])!==null;
         } catch (Throwable) { return false; }
     }
 
+    /** Exact immutable child identity returned by the existing SIF root.
+     * This is not a request ID allocated by the modal or accepted from POST.
+     * Both sides bind the same operation, actor, roster and request digest. */
+    public static function batchBinding(array $handoff,int $id,string $actor):array
+    {
+        $manifest=$handoff['manifest']??null;
+        self::ensure(is_array($manifest) && ($manifest['actor']??null)===$actor
+            && ($manifest['reason']??null)==='CURS ANUL·LAT' && ($manifest['target_state']??null)==='ANUL·LAT'
+            && in_array($manifest['previous_state']??null,['ACTIU','PENDENT'],true)
+            && is_array($manifest['children']??null) && array_is_list($manifest['children']));
+        $digest=$manifest['digest']??null;unset($manifest['digest']);
+        self::ensure(is_string($digest) && hash_equals($digest,hash('sha256',json_encode($manifest,JSON_THROW_ON_ERROR))));
+        $op=$manifest['operation_id']??null;$event=$manifest['event_uuid']??null;$edition=$manifest['edition_id']??null;
+        self::ensure(is_string($op) && is_string($event) && is_string($edition) && $id>0);
+        $child='CUR010-'.hash('sha256',$op.':'.$id);$matches=0;$last=0;
+        foreach ($manifest['children'] as $entry) {
+            self::ensure(is_array($entry) && is_int($entry['enrollment_id']??null)
+                && $entry['enrollment_id']>$last && ($entry['original_state']??null)==='0'
+                && ($entry['child_key']??null)==='CUR010-'.hash('sha256',$op.':'.$entry['enrollment_id']));
+            $last=$entry['enrollment_id'];
+            if ($last===$id) $matches++;
+        }
+        $request='CANCEL-'.substr(hash('sha256','CUR010:UC006:'.$event.':'.$child),0,32);
+        self::ensure($matches===1 && ($handoff['child_key']??null)===$child && ($handoff['baixa_request']??null)===$request);
+        return self::restoreBatchBinding(['operation_id'=>$op,'event_uuid'=>$event,'manifest_digest'=>$digest,
+            'edition_id'=>$edition,'child_key'=>$child,'baixa_request'=>$request]);
+    }
+
+    private static function restoreBatchBinding(array $value):array
+    {
+        $patterns=['operation_id'=>'/^[a-f0-9]{32}$/D','event_uuid'=>'/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',
+            'manifest_digest'=>'/^[a-f0-9]{64}$/D','edition_id'=>'/^20[0-9]{2}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',
+            'child_key'=>'/^CUR010-[a-f0-9]{64}$/D','baixa_request'=>'/^CANCEL-[a-f0-9]{32}$/D'];
+        self::ensure(count($value)===count($patterns));
+        $out=[];
+        foreach ($patterns as $key=>$pattern) {
+            self::ensure(is_string($value[$key]??null) && preg_match($pattern,$value[$key])===1);
+            $out[$key]=$value[$key];
+        }
+        return $out;
+    }
+
+    /** Check existing WEB journal ownership even for COMPLETE/recovery.
+     * Ordinary UI cannot edit, confirm or recover a mass-operation child. */
+    public static function assertBatchJob(?array $job,?array $binding):void
+    {
+        if ($job===null) return;
+        $saved=json_decode((string)($job['decision_json']??''),true,32,JSON_THROW_ON_ERROR);
+        self::ensure(is_array($saved));
+        $intent=self::restoreIntent($saved,(string)($job['input_hash']??''));
+        $stored=$intent['course_cancellation']??null;
+        self::ensure($stored===$binding && ($binding===null || ($job['request_id']??null)===$binding['baixa_request']),
+            'La baixa pertany a un altre circuit. Recupera el lot original.');
+    }
+
+    /** Internal CUR010 entry into the SAME #2008 intent, payment, academic,
+     * PAY/Moodle and notification workflow. No public controller registers
+     * this method. The owner must continuously prove the edition fence;
+     * per-enrollment locks within this command are not that fence.
+     * $readChild reads the stored SIF child under that owner (not browser).
+     * Paid proposals only request REVIEW/hold; signed approval and the
+     * existing fiscal gates are still required before academic effects. */
+    public static function runCourseCancellationChild(Usuari $user,int $id,string $action,?string $ticket,
+        Closure $readChild,Closure $assertEditionFence):array
+    {
+        if (!self::enabled() || getenv('SIF_ENV')!=='development') throw new RuntimeException('Baixa DEV no habilitada',503);
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+        $binding=self::batchBinding($readChild($id,$actor),$id,$actor);
+        $guard=static function()use($id,$actor,$binding,$readChild,$assertEditionFence):void {
+            self::ensure($assertEditionFence($binding,$id,$actor)===true
+                && self::batchBinding($readChild($id,$actor),$id,$actor)===$binding,
+                'El lot o la protecció transversal ha canviat.');
+        };
+        $guard();
+        // DNI is resolved from the original WEB enrollment, not accepted
+        // from the operator or a different child in a reused snapshot.
+        $db=EnrollmentCancellationRuntime::webForCancellation();
+        $row=self::one($db,'SELECT DNI FROM inscripcions WHERE ID=?',[$id]);
+        self::ensure(is_string($row['DNI']??null) && $row['DNI']!=='');
+        self::ensure(in_array($action,['prepare','resume','confirm'],true)
+            && ($action==='confirm'?is_string($ticket)&&preg_match('/^[a-f0-9]{64}$/D',$ticket):$ticket===null));
+        $result=self::runInternal($user,$id,$row['DNI'],$action,$action==='confirm'?['ticket'=>$ticket]:[],$binding,$guard);
+        $guard();
+        return $result+['baixa_request'=>$binding['baixa_request'],'child_key'=>$binding['child_key']];
+    }
+
+    /** Actual signed composition for the canonical batch owner. The lease
+     * remains independently owned by the edition coordinator; this reader
+     * cannot acquire or assert it by itself. */
+    public static function runSignedCourseCancellationChild(Usuari $user,int $id,string $event,string $edition,
+        string $action,?string $ticket,SifInternalApiClient $client,Closure $assertEditionFence):array
+    {
+        [, $roles]=SifAuthenticatedActor::fromUser($user);
+        return self::runCourseCancellationChild($user,$id,$action,$ticket,
+            static fn(int $enrollment,string $actor):array=>$client->readCourseCancellationChild($actor,$roles,$event,$edition,$enrollment),
+            $assertEditionFence);
+    }
+
     public static function run(Usuari $user,int $id,string $dni,string $action,array $payload): array
+    {
+        return self::runInternal($user,$id,$dni,$action,$payload,null,null);
+    }
+
+    private static function runInternal(Usuari $user,int $id,string $dni,string $action,array $payload,
+        ?array $batch,?Closure $batchGuard): array
     {
         if (!self::enabled()) throw new RuntimeException('Baixa no habilitada',503);
         self::ensure(in_array($action,['prepare','resume','confirm'],true)
@@ -322,10 +437,17 @@ final class IntranetCancellationCommand
         $lock='intra-cancel-2008:'.$id;
         self::ensure((int)self::one($db,'SELECT GET_LOCK(?,2) AS acquired',[$lock])['acquired']===1,'Baixa en curs.');
         try {
+            if ($batchGuard!==null) $batchGuard();
             $row=self::one($db,self::SOURCE,[$id,$dni]);
             self::ensure($row!==null);
             $job=self::one($db,'SELECT * FROM '.self::TABLE.' WHERE enrollment_id=?',[$id]);
             self::ensure(!$job || $job['actor']===$actor,'Un altre operador ja està gestionant la baixa.');
+            self::assertBatchJob($job,$batch);
+            if ($batch!==null) {
+                self::ensure(sprintf('%s:%02d:%s',$row['ANY'],(int)$row['MES'],$row['CURS'])===$batch['edition_id']
+                    && ($row['state']==='0' || ($job!==null && $row['state']==='X')),
+                    'La matrícula no pertany al cens original del lot.');
+            }
             if ($job && $job['phase']==='COMPLETE' && $row['state']==='X') return ['ok'=>true,'phase'=>'COMPLETE'];
             $recovery=$job && in_array($job['phase'],['ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true);
             // Once the academic ACK is durable, recover notifications without
@@ -350,6 +472,7 @@ final class IntranetCancellationCommand
                         if ($action==='resume') return ['ok'=>true,'phase'=>'FINALIZING','ticket'=>$ticket];
                         self::ensure(array_keys($payload)===['ticket'] && is_string($payload['ticket']) && hash_equals($ticket,$payload['ticket']));
                         if ($case['state']!=='COMPLETED') {
+                            if ($batchGuard!==null) $batchGuard();
                             $reply=$client->manageEnrollmentCancellation($actor,$roles,['action'=>'communicate',
                                 'request_id'=>$job['request_id'],'id_insc'=>$id,
                                 'suppress_student_notification'=>$intent['skip'],'intra_2008'=>$intent['notices']]);
@@ -384,6 +507,10 @@ final class IntranetCancellationCommand
                 // Reject edits before touching a journal whose confirmation may have committed.
                 self::ensure(!$job || in_array($job['phase'],['PREPARING','READY','REVIEW'],true),
                     'Recupera la mateixa baixa iniciada.');
+                if ($batch!==null) {
+                    self::ensure($payload===[]);
+                    $payload=['expectedPaid'=>$paid,'reason'=>'CURS ANUL·LAT','notes'=>'','choice'=>$paid===0?'NO_PAYMENT':'REVIEW','partial'=>'','skip'=>true];
+                }
                 self::ensure(array_key_exists('expectedPaid',$payload) && $payload['expectedPaid']===$paid,
                     'El pagament ha canviat. Torna a obrir la matrícula.');
                 unset($payload['expectedPaid']);
@@ -393,14 +520,21 @@ final class IntranetCancellationCommand
                     $intent['notices']=self::notices($db,$row);
                     $intent['mail']=self::mailContext($db,$row,$user,$intent['notices']);
                 }
+                if ($batch!==null) {
+                    self::ensure(isset($intent['mail'],$intent['notices']) && $intent['notices']['tutor_hash']===null,
+                        'Cal el circuit canònic de revisió de la baixa.');
+                    $intent['course_cancellation']=$batch;
+                    if ($batchGuard!==null) $batchGuard();
+                }
                 $digest=self::fingerprint($intent);
                 if (!$job) {
-                    $request='CANCEL-'.bin2hex(random_bytes(16));
+                    $request=$batch['baixa_request']??('CANCEL-'.bin2hex(random_bytes(16)));
                     $db->prepare('INSERT INTO '.self::TABLE.' (enrollment_id,request_id,actor,source_hash,input_hash,decision_json,phase)
                         VALUES (?,?,?,?,?,?,?)')->execute([$id,$request,$actor,$hash,$digest,json_encode($intent,JSON_THROW_ON_ERROR),'PREPARING']);
                 } else {
                     $request=$job['request_id'];
                     if ($digest!==$job['input_hash']) {
+                        self::ensure($batch===null,'La preparació original del lot ha canviat. Cal conciliar-la.');
                         if ($job['phase']==='REVIEW') {
                             $status=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
                                 ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
@@ -463,7 +597,8 @@ final class IntranetCancellationCommand
             $client=new SifInternalApiClient();
             $links=new SifPaymentLinkAdminService($client);
             $workflow=new EnrollmentCancellationWorkflow(
-                static function($a,$r,$p) use($client,$intent,$approved,$job,$row,$action,$request) {
+                static function($a,$r,$p) use($client,$intent,$approved,$job,$row,$action,$request,$batchGuard) {
+                    if ($batchGuard!==null) $batchGuard();
                     if ($p['action']==='communicate') $p['intra_2008']=$intent['notices'];
                     $reply=$client->manageEnrollmentCancellation($a,$r,$p);
                     if ($p['action']==='status') {
@@ -485,14 +620,17 @@ final class IntranetCancellationCommand
                     }
                     return $reply;
                 },
-                function($i,$q,$a,$reason) use($intent,$id,$dni,$job,$links,$user,$idpag,$db,$request) {
+                function($i,$q,$a,$reason) use($intent,$id,$dni,$job,$links,$user,$idpag,$db,$request,$batchGuard) {
+                    if ($batchGuard!==null) $batchGuard();
                     return EnrollmentCancellationRuntime::academic()->complete($i,$q,$a,$reason,$intent['notes'],
-                        static function(PDO $connection,array $source) use($id,$dni,$job,$idpag): void {
+                        static function(PDO $connection,array $source) use($id,$dni,$job,$idpag,$batchGuard): void {
+                            if ($batchGuard!==null) $batchGuard();
                             $locked=self::one($connection,self::SOURCE.' FOR UPDATE',[$id,$dni]);
                             self::ensure($locked!==null && (string)$locked['IDPAG']===(string)$idpag
                                 && ($source['INSC CURS']==='X' || self::fingerprint($locked)===$job['source_hash']));
                         },
-                        static function() use($db,$request,$links,$user,$id,$idpag): void {
+                        static function() use($db,$request,$links,$user,$id,$idpag,$batchGuard): void {
+                            if ($batchGuard!==null) $batchGuard();
                             // Only after the WEB commit: the canonical WITHDRAWAL reason requires DATA_BAIXA.
                             // Persist recovery before contacting PAY. Always repeat the canonical block
                             // (same actor/reason/identity), even if preview already shows a block.
@@ -500,6 +638,7 @@ final class IntranetCancellationCommand
                             $links->blockOriginalCourseLink($user,$id,$idpag,'WITHDRAWAL');
                             self::ensure(($links->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===true,
                                 'Revocació PAY no confirmada. Recupera la mateixa baixa.');
+                            if ($batchGuard!==null) $batchGuard();
                         },$idpag);
                 },
                 fn($i)=>EnrollmentCancellationRuntime::academic()->assertEligible($i)
@@ -553,6 +692,7 @@ final class IntranetCancellationCommand
                 }
                 self::phase($db,$request,'ACADEMIC');
             }
+            if ($batchGuard!==null) $batchGuard();
             $reply=$workflow->handle('complete',$id,$actor,$roles,[
                 'motiu'=>$intent['reason'],'suppress_student_notification'=>$intent['skip']
             ],$requests);

@@ -55,6 +55,7 @@ final class EnrollmentCancellationApprovalContext
                 throw new DomainException('Cancellation evidence context not eligible');
             $checkpoint();
             $draft=EnrollmentCancellationWebApproval::lockedIntent($web,$request,$id,$actor);
+            EnrollmentCancellationWebApproval::assertCourseCancellation($sif,$draft,$request,$id,$actor);
             $source=$draft['source'];
             $snapshot=$this->snapshots->resolve($id);
             $snapshotHash=hash('sha256',json_encode($snapshot,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES
@@ -178,3 +179,4 @@ final class EnrollmentCancellationApprovalContext
             'requires_no_funds_attestation'=>$source['payment_cents']===0];
     }
 }
+

@@ -37,7 +37,82 @@ interface CourseCancellationBatchOwner
 
 final class CourseCancellationBatchExecutor implements IntranetCourseCancellationPort
 {
-    public function __construct(private CourseCancellationBatchOwner $owner) {}
+    public function __construct(private CourseCancellationBatchOwner $owner,private ?Closure $canonicalChildStep=null) {}
+
+    /** Concrete composition of the two existing child commands. The
+     * deployment-owned coordinator still supplies the real edition lease,
+     * durable root/facts, approvals and notice/edition owners. No public
+     * registration or control activation. */
+    public static function withCanonicalChildren(CourseCancellationBatchOwner $owner,Usuari $user,
+        SifInternalApiClient $client,Closure $assertEditionFence):self
+    {
+        require_once __DIR__.'/IntranetCancellationCommand.php';
+        require_once __DIR__.'/PendingRefundInbox.php';
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+        $name=trim($user->getNom()->get().' '.$user->getCognom()->get());
+        return new self($owner,static function(array $manifest,array $action,array $facts)use($user,$client,$actor,$roles,$name,$assertEditionFence):bool {
+            if (($manifest['actor']??null)!==$actor) throw new DomainException('CUR010 actor differs',403);
+            $id=$action['enrollment_id']??null;
+            return self::canonicalChildStep($manifest,$action,$facts,
+                static fn(string $phase,?string $ticket):array=>IntranetCancellationCommand::runSignedCourseCancellationChild(
+                    $user,$id,$manifest['event_uuid'],$manifest['edition_id'],$phase,$ticket,$client,$assertEditionFence),
+                static function()use($actor,$roles,$name,$manifest,$id,$assertEditionFence):array {
+                    // Same exact SIF persisted child and current lease just
+                    // before calling the canonical FAC044 inbox. Its native
+                    // ACL/projection owner continues to enforce its own gate.
+                    $child=null;
+                    foreach ($manifest['children'] as $entry) if ($entry['enrollment_id']===$id) $child=$entry;
+                    if ($child===null) throw new DomainException('CUR010 child absent',409);
+                    $binding=['operation_id'=>$manifest['operation_id'],'event_uuid'=>$manifest['event_uuid'],
+                        'manifest_digest'=>$manifest['digest'],'edition_id'=>$manifest['edition_id'],'child_key'=>$child['child_key'],
+                        'baixa_request'=>'CANCEL-'.substr(hash('sha256','CUR010:UC006:'.$manifest['event_uuid'].':'.$child['child_key']),0,32)];
+                    if ($assertEditionFence($binding,$id,$actor)!==true) throw new DomainException('CUR010 fence lost',409);
+                    $result=PendingRefundInbox::reconcileCourseCancellationChild($actor,$roles,$name,
+                        $manifest['event_uuid'],$manifest['edition_id'],$id);
+                    if ($assertEditionFence($binding,$id,$actor)!==true) throw new DomainException('CUR010 fence lost',409);
+                    return $result;
+                });
+        });
+    }
+
+    /** Dispatch a single canonical step. Only fresh owner facts may move
+     * the coordinator forward; an HTTP 200 or COMPLETE result is not ACK. */
+    public static function canonicalChildStep(array $manifest,array $action,array $facts,Closure $baixa,Closure $fac044):bool
+    {
+        $kind=$action['action']??null;
+        if (!in_array($kind,['OWNER_PREPARE_CANONICAL_HANDOFF','OWNER_RECOVER_HANDOFF','OWNER_RECONCILE_CHILD'],true))
+            return false;
+        $plan=CourseCancellationBatchPlan::next($manifest,$facts);
+        if ($plan['action']!=='CHILDREN_PENDING' || ($plan['pending'][0]??null)!==$action)
+            throw new DomainException('CUR010 child action differs from verified plan',409);
+        $id=$action['enrollment_id']??null;
+        $row=is_int($id)?($facts['children'][$id]??null):null;
+        if (!is_array($row) || ($row['pay']??null)!=='VERIFIED' || ($row['enrollment_id']??null)!==$id
+            || ($row['child_key']??null)!==CourseCancellationPreview::childKey($manifest['operation_id'],$id))
+            throw new DomainException('CUR010 child fence unavailable',409);
+        if ($kind==='OWNER_PREPARE_CANONICAL_HANDOFF') {
+            if (($row['handoff']??null)!=='NOT_STARTED') throw new DomainException('CUR010 handoff history differs',409);
+            $baixa('prepare',null);
+            return true;
+        }
+        if ($kind==='OWNER_RECOVER_HANDOFF') {
+            $baixa('resume',null);
+            return true;
+        }
+        if (($row['handoff']??null)!=='VERIFIED') throw new DomainException('CUR010 handoff unverified',409);
+        if (($row['academic']??null)==='COMMITTED') {
+            if (!in_array($row['reservation']??null,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)) $fac044();
+            return true;
+        }
+        $status=$baixa('resume',null);
+        $phase=$status['phase']??null;
+        if ($phase==='COMPLETE') return true; // re-read the canonical ACK
+        if (!in_array($phase,['READY','APPROVED','APPLYING','ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW','FINALIZING'],true)
+            || !is_string($status['ticket']??null) || !preg_match('/^[a-f0-9]{64}$/D',$status['ticket']))
+            return true; // paid/fiscal REVIEW: independent approval required
+        $baixa('confirm',$status['ticket']);
+        return true;
+    }
 
     public function preview(array $command): array
     {
@@ -89,11 +164,14 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             // Never execute the same action for the same child twice in one
             // invocation, even if an owner returns inconsistent evidence.
             $key=$action.':'.($candidate['enrollment_id']??'-');
+            if ($this->canonicalChildStep!==null && $action==='OWNER_RECONCILE_CHILD')
+                $key.=(($facts['children'][$candidate['enrollment_id']]['academic']??null)==='COMMITTED'?':FAC044':':UC006');
             if (isset($seen[$key]))
                 return ['status'=>'OWNER_ACK_PENDING','http_status'=>409,'pending'=>$candidate];
             $seen[$key]=true;
             try {
-                $this->owner->step($manifest,$candidate);
+                if ($this->canonicalChildStep===null || ($this->canonicalChildStep)($manifest,$candidate,$facts)!==true)
+                    $this->owner->step($manifest,$candidate);
             } catch (Throwable $e) {
                 // Transport/commit failure is not proof of no effect. Stop,
                 // re-enter through the root lookup, do not continue to mail.
