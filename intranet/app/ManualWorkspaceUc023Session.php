@@ -24,12 +24,18 @@ final class ManualWorkspaceUc023Session
             ||($candidate['command_id']??null)!==$id||($candidate['anchor']??null)!==$selection['root_id']
             ||array_keys($candidate)!==$expected)
             throw new RuntimeException('Proposta fiscal vinculada no vàlida',503);
+        $choices=[];
+        foreach(['GESTIO','CONTACT'] as $destination){
+            $hash=$preview['mail_previews'][$destination]['fingerprint']??null;
+            if(is_string($hash)&&preg_match('/^[a-f0-9]{64}$/D',$hash))$choices[$destination]=$hash;
+        }
+        if(!isset($choices['GESTIO']))throw new RuntimeException('Falta previsualització del correu de factura',503);
         $session[self::SLOT]=['actor'=>$actor,'search'=>$search,'scope'=>$scope,'id'=>$id,
-            'payload'=>$candidate,'mode'=>$mode,'state'=>'PREPARED','at'=>time()];
+            'payload'=>$candidate,'mail_choices'=>$choices,'mode'=>$mode,'state'=>'PREPARED','at'=>time()];
         return $id;
     }
 
-    public static function reserve(array &$session,string $actor,string $id,string $mode='UC023'):array
+    public static function reserve(array &$session,string $actor,string $id,string $mode='UC023',?string $destination=null):array
     {
         $entry=$session[self::SLOT]??null;
         $flag=$mode==='UC004'?'INTRA_MANUAL_UC004_WORKSPACE_DEV_ENABLED':'INTRA_MANUAL_LINKED_UC023_DEV_ENABLED';
@@ -41,9 +47,11 @@ final class ManualWorkspaceUc023Session
         if(ManualLinkedCollectionSession::pending($session,$actor)!==null)
             throw new RuntimeException('Hi ha un cobrament anterior pendent de recuperar.',409);
         ManualInvoiceEnrollmentSelection::resolve($session,$actor,$entry['search'],$entry['scope']);
+        $fingerprint=$entry['mail_choices'][$destination??'']??null;
+        if(!is_string($fingerprint))throw new RuntimeException('Selecciona el destinatari del correu abans d’emetre',422);
         $session[self::SLOT]['state']='DISPATCHED';
         unset($session[self::SLOT]['payload']);
-        return $entry['payload']+['confirmed'=>true];
+        return $entry['payload']+['confirmed'=>true,'delivery'=>['destination'=>$destination,'fingerprint'=>$fingerprint]];
     }
 
     public static function pending(array $session,string $actor,?string $mode=null):?string

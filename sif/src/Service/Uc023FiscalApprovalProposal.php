@@ -118,6 +118,12 @@ final class Uc023FiscalApprovalProposal
         }
 
         $billing = self::resolveBilling($intranet, $enrollment, $request, ($request['workspace_verified_contact']??false)===true);
+        $detail='Formació docent: '.$name.". Operació exempta d'IVA segons l'article 20.Uno.9 de la Llei 37/1992.";
+        if(($request['workspace_verified_contact']??false)===true){
+            // Dates from the existing frozen commercial tax snapshot take
+            // precedence over mutable WEB edition dates.
+            $detail=ManualWorkspaceInvoiceMail::withCoursePeriod($detail,$tax['course_start_date']??null,$tax['course_end_date']??null);
+        }
         $snapshot = [
             'origin'=>'SIF_FROZEN_APPROVED',
             'approval_source'=>'SIF_VERIFIED_INTRANET_FISCAL',
@@ -128,8 +134,7 @@ final class Uc023FiscalApprovalProposal
             'billing'=>$billing,
             'product'=>[
                 'concept'=>'Curs ' . $name,
-                'detail'=>'Formació docent: ' . $name
-                    . ". Operació exempta d'IVA segons l'article 20.Uno.9 de la Llei 37/1992."
+                'detail'=>$detail
             ],
             'tax'=>$frozenTax
         ];

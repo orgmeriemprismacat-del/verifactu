@@ -30,7 +30,7 @@ final class ManualWorkspaceLaterInstallmentCommand
 
     public static function validate(array $c):void
     {
-        if(array_keys($c)!==['action','command_id','anchor','collection','billing','fingerprint','fiscal_fingerprint','uuid_operation','confirmed']
+        if(array_keys($c)!==['action','command_id','anchor','collection','billing','fingerprint','fiscal_fingerprint','uuid_operation','confirmed','delivery']
             ||$c['action']!=='CONFIRM_WORKSPACE_LATER_MANUAL'||$c['confirmed']!==true
             ||!is_int($c['anchor'])||$c['anchor']<1||!is_array($c['collection'])||!is_array($c['billing']))
             throw SifException::validation('UC023 exact later command required');
@@ -40,6 +40,7 @@ final class ManualWorkspaceLaterInstallmentCommand
         foreach(['fingerprint','fiscal_fingerprint'] as $k)
             if(!is_string($c[$k])||!preg_match('/^[a-f0-9]{64}$/D',$c[$k]))
                 throw SifException::validation('UC023 invalid later fingerprint');
+        if(!is_array($c['delivery']))throw SifException::validation('Later mail choice required');
         self::receipt($c['collection']);
         ManualWorkspaceUc023Command::billingRequest($c['billing']);
     }
@@ -67,6 +68,7 @@ final class ManualWorkspaceLaterInstallmentCommand
         $issued=(new ManualFirstFractionApprovedSettlement())->executeHumanReviewed($db,$scope,$receipt,$p['fiscal'],$actor,$guard);
         if(($issued['ok']??null)!==true||($issued['audit_evidence_verified']??null)!==true)
             throw SifException::conflict('UC023 later settlement not verified');
+        ManualWorkspaceInvoiceMail::continueCommitted($db,$config,$actor,'UC023',$command['command_id'],$issued['uuid_factura']);
         return ['ok'=>true,'status'=>'SIF_ATOMIC_LATER_MANUAL_SETTLEMENT_COMMITTED',
             'uuid_operation'=>$scope['uuid_operation'],'uuid_factura'=>$issued['uuid_factura'],
             'uuid_payment'=>$issued['uuid_payment'],'idempotency_reused'=>false,'fiscal_postcondition_verified'=>true]
@@ -81,6 +83,7 @@ final class ManualWorkspaceLaterInstallmentCommand
         $commitAttempted=false;
         try{
             $p=$guard->observeLocked($db);
+            $delivery=ManualWorkspaceInvoiceMail::confirmSelection($p['preview'],$c['delivery']);
             $scope=$p['proposal']['scope'];$uuid=$scope['uuid_operation'];
             $prior=self::rows($db,"SELECT RESOURCE_ID,CHANGESET_JSON FROM sif_audit_event
                 WHERE RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND ACTION='DISPATCH' AND RESULT='REQUESTED'
@@ -108,7 +111,7 @@ final class ManualWorkspaceLaterInstallmentCommand
                     'kind'=>'LATER','uuid_operation'=>$uuid,'inscription_id'=>$scope['inscription_id'],'idpag'=>$scope['idpag'],
                     'amount'=>$c['collection']['amount'],'paid_before'=>$scope['paid_before'],
                     'receipt_reference_hash'=>hash('sha256',$c['collection']['reference']),
-                    'fiscal_fingerprint'=>$c['fiscal_fingerprint'],'commercial_snapshot_sha256'=>$p['proposal']['snapshot_sha256'],
+                    'fiscal_fingerprint'=>$c['fiscal_fingerprint'],'commercial_snapshot_sha256'=>$p['proposal']['snapshot_sha256'],'delivery'=>$delivery,
                 ]]);
             $commitAttempted=true;
             if(!$db->commit())throw SifException::unavailable('UC023 later dispatch ACK uncertain');

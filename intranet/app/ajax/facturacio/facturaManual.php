@@ -164,11 +164,14 @@ try {
             foreach($result['commands'] as $entry)ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$entry);
             $response=['ok'=>true,'commands'=>$result['commands'],'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,'UC004')];
         }else{
-            if(array_keys($input)!==['action','command_id']||!ManualLinkedCollectionSession::uuid($input['command_id']))
+            $execution=$action==='EXECUTE_UC004_WORKSPACE';
+            if(array_keys($input)!==($execution?['action','command_id','delivery']:['action','command_id'])
+                ||!ManualLinkedCollectionSession::uuid($input['command_id']??null)
+                ||($execution&&!in_array($input['delivery']??null,['GESTIO','CONTACT'],true)))
                 throw new InvalidArgumentException('Comanda UC004 no vàlida',422);
             $id=$input['command_id'];
             if($action==='EXECUTE_UC004_WORKSPACE'){
-                $payload=ManualWorkspaceUc023Session::reserve($_SESSION,$actor,$id,'UC004');
+                $payload=ManualWorkspaceUc023Session::reserve($_SESSION,$actor,$id,'UC004',$input['delivery']);
                 if(!session_write_close())throw new RuntimeException('No es pot reservar la factura',503);
                 $dispatchStarted=true;
                 try{$client->settleWorkspaceUc004($actor,$roles,$payload);}
@@ -201,11 +204,14 @@ try {
             unset($entry);
             $response=['ok'=>true,'commands'=>$result['commands'],'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,'UC023')];
         }else{
-            if(array_keys($input)!==['action','command_id']||!ManualLinkedCollectionSession::uuid($input['command_id']))
+            $execution=$action==='EXECUTE_UC023_WORKSPACE';
+            if(array_keys($input)!==($execution?['action','command_id','delivery']:['action','command_id'])
+                ||!ManualLinkedCollectionSession::uuid($input['command_id']??null)
+                ||($execution&&!in_array($input['delivery']??null,['GESTIO','CONTACT'],true)))
                 throw new InvalidArgumentException('Comanda UC023 no vàlida',422);
             $id=$input['command_id'];$ack=null;
             if($action==='EXECUTE_UC023_WORKSPACE'){
-                $payload=ManualWorkspaceUc023Session::reserve($_SESSION,$actor,$id);
+                $payload=ManualWorkspaceUc023Session::reserve($_SESSION,$actor,$id,'UC023',$input['delivery']);
                 if(!session_write_close())throw new RuntimeException('No es pot reservar la factura',503);
                 $dispatchStarted=true;
                 try{$ack=$client->settleWorkspaceUc023($actor,$roles,$payload);}

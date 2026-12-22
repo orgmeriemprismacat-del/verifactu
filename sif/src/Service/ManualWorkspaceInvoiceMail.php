@@ -64,15 +64,110 @@ final class ManualWorkspaceInvoiceMail
         return self::compose($payload,$type,$invoice['num_visible'],$destination);
     }
 
+    /** Dates are descriptive, not the fiscal operation date. Freeze only
+     * complete valid course periods from the server-owned course snapshot. */
+    public static function withCoursePeriod(string $detail,mixed $start,mixed $end):string
+    {
+        $day=static function(mixed $v):?string{
+            if(!is_string($v)||!preg_match('/^([0-9]{4}-[0-9]{2}-[0-9]{2})(?: [0-9]{2}:[0-9]{2}:[0-9]{2})?$/D',$v,$m))return null;
+            $d=\DateTimeImmutable::createFromFormat('!Y-m-d',$m[1],new \DateTimeZone('Europe/Madrid'));
+            return $d&&$d->format('Y-m-d')===$m[1]?$m[1]:null;
+        };
+        $from=$day($start);$to=$day($end);
+        if($from===null||$to===null||$from>$to)return $detail;
+        return rtrim($detail).' Període del curs: '.$from.' a '.$to.'.';
+    }
+
+    /** UC023 math draft has no concept/detail; obtain them from the
+     * separately verified fiscal product and discount provenance. No
+     * customer-supplied descriptions enter the delivery template. */
+    public static function previewLines(array $lines,array $product=[]):array
+    {
+        foreach($lines as &$line){
+            if(!isset($line['concept'])){
+                if(($line['source_type']??null)==='INSCRIPCIO'){
+                    $line['concept']=$product['concept']??null;
+                    $line['detail']=$product['detail']??null;
+                }else $line['concept']=$line['discount_text']??null;
+            }
+        }
+        unset($line);
+        return $lines;
+    }
+
     /** Preview the same template before a fiscal number exists. No notice
      * is reserved and no invented number can be sent by this method. */
     public static function draftPreviews(array $billing,array $lines,string $total):array
     {
         $p=['billing'=>$billing,'lines'=>$lines,'totals'=>['total'=>$total]];
         $gestio=self::compose($p,'Factura','Pendent d’emissió','GESTIO');
-        $out=['GESTIO'=>$gestio,'copy'=>self::ARCHIVE];
-        if($gestio['contact_available'])$out['CONTACT']=self::compose($p,'Factura','Pendent d’emissió','CONTACT');
+        $out=['GESTIO'=>$gestio+['fingerprint'=>self::messageHash($gestio)],'copy'=>self::ARCHIVE];
+        if($gestio['contact_available']){
+            $contact=self::compose($p,'Factura','Pendent d’emissió','CONTACT');
+            $out['CONTACT']=$contact+['fingerprint'=>self::messageHash($contact)];
+        }
         return $out;
+    }
+
+    /** Match the exact previously displayed template (including recipient and
+     * dates). Only a destination enum and digest cross the browser boundary. */
+    public static function confirmSelection(array $preview,mixed $choice):array
+    {
+        if(!is_array($choice)||array_keys($choice)!==['destination','fingerprint']
+            ||!in_array($choice['destination'],['GESTIO','CONTACT'],true)
+            ||!is_string($choice['fingerprint'])||!preg_match('/^[a-f0-9]{64}$/D',$choice['fingerprint']))
+            throw SifException::validation('Choose the invoice mail destination before issue');
+        $drafts=self::draftPreviews($preview['billing'],self::previewLines($preview['lines'],$preview['product']??[]),$preview['total']);
+        $selected=$drafts[$choice['destination']]??null;
+        if(!is_array($selected)||!hash_equals($selected['fingerprint'],$choice['fingerprint']))
+            throw SifException::conflict('Original invoice mail preview changed');
+        return $choice+['recipient_hash'=>hash('sha256',$selected['to'])];
+    }
+
+    /** Dispatch is already durable when fiscal issuance begins. Old
+     * commands without a preference retain the post-issue choice path. */
+    private static function preference(PDO $db,array $actor,string $mode,string $command,bool $locked=false):?array
+    {
+        if(!in_array($mode,['UC004','UC023','SHARED_FISCAL'],true))return null;
+        $type=$mode==='SHARED_FISCAL'?'MANUAL_SHARED_FISCAL_COMMAND':$mode.'_WORKSPACE_COMMAND';
+        $q=$db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND REQUEST_ID=?
+            AND BINARY ACTOR_ID=BINARY ? AND ACTION='DISPATCH' AND RESULT='REQUESTED'
+            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2".($locked?' FOR UPDATE':''));
+        if(!$q||!$q->execute([$type,$command,$command,$actor['actor_id']]))
+            throw SifException::unavailable('Original mail preference cannot be read');
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if(count($rows)!==1)throw SifException::conflict('Original mail dispatch is ambiguous');
+        $j=json_decode($rows[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $choice=$j['delivery']??null;
+        if($choice===null)return null;
+        if(!is_array($choice)||!in_array($choice['destination']??null,['GESTIO','CONTACT'],true)
+            ||!is_string($choice['fingerprint']??null)||!preg_match('/^[a-f0-9]{64}$/D',$choice['fingerprint'])
+            ||!is_string($choice['recipient_hash']??null)||!preg_match('/^[a-f0-9]{64}$/D',$choice['recipient_hash']))
+            throw SifException::conflict('Invalid original mail preference');
+        return $choice;
+    }
+
+    private static function assertPreference(array $frozen,?array $choice,string $destination):void
+    {
+        if($choice===null)return;
+        $p=$frozen['payload'];
+        $verified=self::confirmSelection(['billing'=>$p['billing'],'lines'=>$p['lines'],'total'=>$p['totals']['total']],
+            ['destination'=>$choice['destination'],'fingerprint'=>$choice['fingerprint']]);
+        if($destination!==$choice['destination']||!hash_equals($choice['recipient_hash'],$verified['recipient_hash']))
+            throw SifException::conflict('Already confirmed invoice delivery destination differs');
+    }
+
+    /** Postcommit only. A failed outbox reservation cannot turn a committed
+     * fiscal operation into a retryable invoice. The journal supports recovery. */
+    public static function continueCommitted(PDO $db,array $cfg,array $actor,string $mode,string $command,string $invoice):void
+    {
+        if(!self::enabled())return;
+        try{
+            $self=new self();$choice=self::preference($db,$actor,$mode,$command);
+            if($choice===null)return;
+            $p=$self->preview($db,$cfg,$actor,$mode,$command,$invoice,$choice['destination']);
+            $self->queue($db,$cfg,$actor,$mode,$command,$invoice,$choice['destination'],$p['fingerprint']);
+        }catch(\Throwable){error_log('MANUAL_LINKED_MAIL_RESERVATION_REQUIRES_RECOVERY');}
     }
 
     private static function compose(array $payload,string $type,string $number,string $destination):array
@@ -91,6 +186,11 @@ final class ManualWorkspaceInvoiceMail
                 ||preg_match('/[\x00-\x1f\x7f]/',$line['concept'])||!preg_match('/^-?(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$line['total']))
                 throw SifException::conflict('Invalid frozen invoice line for notification');
             $text.=$line['concept'].' · '.$line['total']." €\n";
+            if(is_string($line['detail']??null)&&preg_match('/Període del curs: ([0-9]{4}-[0-9]{2}-[0-9]{2}) a ([0-9]{4}-[0-9]{2}-[0-9]{2})\.$/D',$line['detail'],$period)
+                &&self::withCoursePeriod('',$period[1],$period[2])!==''){
+                $format=static fn(string $d)=>substr($d,8,2).'/'.substr($d,5,2).'/'.substr($d,0,4);
+                $text.='Dates del curs: '.$format($period[1]).' – '.$format($period[2])."\n";
+            }
         }
         $text.="Adjunt: factura.pdf\nPrisMa";
         $html='<p>'.nl2br(htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')).'</p>';
@@ -113,12 +213,15 @@ final class ManualWorkspaceInvoiceMail
         self::authorize($db,$cfg,$actor,$mode,$command,$invoice);
         if(!in_array($destination,['CONTACT','GESTIO'],true))throw SifException::validation('Choose invoice recipient');
         $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);
+        $preferred=self::preference($db,$actor,$mode,$command);
+        if($preferred!==null)$destination=$preferred['destination'];
+        self::assertPreference($f,$preferred,$destination);
         $r=self::render($f,$destination);$repo=new NotificationOutboxRepository(new UuidGenerator());
         $p=$repo->findByIdempotencyKey($db,'MANUAL_LINKED_MAIL|'.$invoice.'|PRIMARY');
         $c=$repo->findByIdempotencyKey($db,'MANUAL_LINKED_MAIL|'.$invoice.'|COPY');
-        $chosen=$p===null?null:(json_decode($p['PAYLOAD_JSON'],true)['destination']??null);
+        $chosen=$p===null?($preferred['destination']??null):(json_decode($p['PAYLOAD_JSON'],true)['destination']??null);
         return ['ok'=>true,'status'=>'LINKED_INVOICE_MAIL_PREVIEW','to'=>$r['to'],'copy'=>self::ARCHIVE,'subject'=>$r['subject'],'text'=>$r['text'],
-            'contact_email'=>$r['contact_email'],'primary_status'=>$p['STATUS']??null,'copy_status'=>$c['STATUS']??null,'chosen_destination'=>$chosen,
+            'contact_email'=>$r['contact_email'],'destination'=>$destination,'selection_locked'=>$preferred!==null,'primary_status'=>$p['STATUS']??null,'copy_status'=>$c['STATUS']??null,'chosen_destination'=>$chosen,
             'execution_available'=>self::enabled()&&($chosen===null||$chosen===$destination),'fingerprint'=>self::messageHash($r)];
     }
     public function queue(PDO $db,array $cfg,array $actor,string $mode,string $command,string $invoice,string $destination,string $fingerprint):array
@@ -131,6 +234,7 @@ final class ManualWorkspaceInvoiceMail
             $q=$db->prepare('SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE');$q->execute([$invoice]);
             if($q->fetchColumn()!==$invoice)throw SifException::conflict('Invoice disappeared');
             $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);$r=self::render($f,$destination);
+            self::assertPreference($f,self::preference($db,$actor,$mode,$command,true),$destination);
             if(!hash_equals($fingerprint,self::messageHash($r)))throw SifException::conflict('Mail preview changed');
             $repo=new NotificationOutboxRepository(new UuidGenerator());
             $primary=$repo->enqueue($db,self::identity($f,$r,$destination,$command,$mode));

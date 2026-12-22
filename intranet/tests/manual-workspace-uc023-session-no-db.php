@@ -7,7 +7,8 @@ function check(bool $v,string $why):void {if(!$v)throw new RuntimeException($why
 function denied(callable $fn):void {try{$fn();}catch(RuntimeException){return;}throw new RuntimeException('Unexpected command accepted');}
 $session=[];$id='a7663007-0c54-4f4e-9e97-e62132473a05';
 $search=ManualInvoiceEnrollmentSelection::remember($session,'adam',[['key'=>'k','root_id'=>31,'fingerprint'=>str_repeat('a',64)]]);
-$preview=['command_id'=>$id,'execution_available'=>true,'candidate'=>['action'=>'CONFIRM_WORKSPACE_FIRST_MANUAL','command_id'=>$id,'anchor'=>31,
+$mail=['GESTIO'=>['fingerprint'=>str_repeat('d',64)],'CONTACT'=>['fingerprint'=>str_repeat('e',64)]];
+$preview=['mail_previews'=>$mail,'command_id'=>$id,'execution_available'=>true,'candidate'=>['action'=>'CONFIRM_WORKSPACE_FIRST_MANUAL','command_id'=>$id,'anchor'=>31,
     'collection'=>['reference'=>'secret-test'], 'billing'=>['mode'=>'ORIGINAL'],'fingerprint'=>str_repeat('a',64),'fiscal_fingerprint'=>str_repeat('b',64),'uuid_operation'=>'original']];
 putenv('INTRA_MANUAL_LINKED_UC023_DEV_ENABLED=0');
 check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$preview)===null,'flag OFF');
@@ -16,7 +17,9 @@ $blocked=$preview;$blocked['execution_available']=false;
 check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$blocked)===null,'server terminal closed');
 check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$preview)===$id,'opaque candidate');
 denied(fn()=>ManualWorkspaceUc023Session::reserve($session,'pablo',$id));
-$payload=ManualWorkspaceUc023Session::reserve($session,'adam',$id);
+denied(fn()=>ManualWorkspaceUc023Session::reserve($session,'adam',$id));
+$payload=ManualWorkspaceUc023Session::reserve($session,'adam',$id,'UC023','CONTACT');
+check($payload['delivery']===['destination'=>'CONTACT','fingerprint'=>str_repeat('e',64)],'exact selected delivery');
 check($payload['confirmed']===true&&$payload['anchor']===31,'original immutable server payload');
 check(!str_contains(json_encode($session),'secret-test'),'no sensitive receipt after dispatch');
 denied(fn()=>ManualWorkspaceUc023Session::reserve($session,'adam',$id));
@@ -27,7 +30,7 @@ ManualWorkspaceUc023Session::reconcile($session,'adam',['command_id'=>$id,'statu
 check(ManualWorkspaceUc023Session::pending($session,'adam')===null,'durable commit clears reservation');
 echo "PASS UC023 session command contract\n";
 
-$u4=['command_id'=>$id,'status'=>'UC004_FISCAL_PREVIEW','execution_available'=>true,
+$u4=['mail_previews'=>$mail,'command_id'=>$id,'status'=>'UC004_FISCAL_PREVIEW','execution_available'=>true,
     'candidate'=>['action'=>'CONFIRM_WORKSPACE_UC004','command_id'=>$id,'anchor'=>31,
         'billing'=>['mode'=>'ORIGINAL'],'fingerprint'=>str_repeat('c',64)]];
 putenv('INTRA_MANUAL_UC004_WORKSPACE_DEV_ENABLED=0');
@@ -35,7 +38,7 @@ check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$u4)===n
 putenv('INTRA_MANUAL_UC004_WORKSPACE_DEV_ENABLED=1');
 check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$u4)===$id,'UC004 prepared');
 denied(fn()=>ManualWorkspaceUc023Session::reserve($session,'adam',$id,'UC023'));
-$payload=ManualWorkspaceUc023Session::reserve($session,'adam',$id,'UC004');
+$payload=ManualWorkspaceUc023Session::reserve($session,'adam',$id,'UC004','GESTIO');
 check(!isset($payload['collection'])&&$payload['confirmed']===true,'UC004 never constructs collection');
 check(ManualWorkspaceUc023Session::pending($session,'adam','UC023')===null,'distinct recovery route');
 check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$preview)===null,'cross-mode unresolved barrier');
@@ -45,5 +48,5 @@ ManualWorkspaceUc023Session::reconcile($session,'adam',['command_id'=>$id,'statu
 check(ManualWorkspaceUc023Session::pending($session,'adam')===null,'UC004 verified outcome clears');
 $later=$preview;$later['status']='UC023_LATER_FISCAL_PREVIEW';$later['candidate']['action']='CONFIRM_WORKSPACE_LATER_MANUAL';
 check(ManualWorkspaceUc023Session::remember($session,'adam',$search,'k',$later)===$id,'later same fiscal reservation');
-check(ManualWorkspaceUc023Session::reserve($session,'adam',$id)['action']==='CONFIRM_WORKSPACE_LATER_MANUAL','later distinct terminal action');
+check(ManualWorkspaceUc023Session::reserve($session,'adam',$id,'UC023','GESTIO')['action']==='CONFIRM_WORKSPACE_LATER_MANUAL','later distinct terminal action');
 echo "PASS UC004 and later fiscal reservation separation\n";

@@ -32,3 +32,17 @@ if(\Prisma\Sif\Service\Uc023FiscalApprovalProposal::verifiedContact('  RESPONSAB
     ||\Prisma\Sif\Service\Uc023FiscalApprovalProposal::verifiedContact('gestio@prisma.cat')!==null)
     throw new RuntimeException('Verified contact validation');
 echo "PASS invoice mail draft and contact\n";
+
+$detail=Mail::withCoursePeriod('Curs de prova','2026-12-01 08:00:00','2027-01-02');
+check(str_ends_with($detail,'2026-12-01 a 2027-01-02.'));
+check(Mail::withCoursePeriod('Original','2026-02-30','2026-03-01')==='Original');
+$lines=Mail::previewLines([['source_type'=>'INSCRIPCIO','total'=>'110.00'],['source_type'=>'DESCOMPTE','discount_text'=>'Promoció','total'=>'-15.00']],['concept'=>'Curs','detail'=>$detail]);
+$pv=['billing'=>['email'=>'contact@example.test'],'lines'=>$lines,'total'=>'95.00'];
+$d=Mail::draftPreviews($pv['billing'],$lines,'95.00');
+check(str_contains($d['CONTACT']['text'],'01/12/2026 – 02/01/2027'));
+check(str_contains($d['CONTACT']['text'],'Promoció · -15.00'));
+$choice=['destination'=>'CONTACT','fingerprint'=>$d['CONTACT']['fingerprint']];
+check(Mail::confirmSelection($pv,$choice)['recipient_hash']===hash('sha256','contact@example.test'));
+$bad=$choice;$bad['fingerprint']=str_repeat('0',64);reject(fn()=>Mail::confirmSelection($pv,$bad));
+$pv['billing']['email']='other@example.test';reject(fn()=>Mail::confirmSelection($pv,$choice));
+echo "PASS bound invoice mail preference and frozen dates\n";

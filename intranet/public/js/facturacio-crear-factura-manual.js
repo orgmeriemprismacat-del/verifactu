@@ -1071,7 +1071,8 @@
         select.replaceChildren();
         const gestio=node('option','Gestió · '+r.to);gestio.value='GESTIO';gestio.textContent='Gestió · gestio@prisma.cat';select.append(gestio);
         if(r.contact_email){const option=node('option','Responsable / destinatari habitual · '+r.contact_email);option.value='CONTACT';select.append(option);}
-        select.value=destination;
+        destination=r.destination||destination;args.destination=destination;
+        select.value=destination;select.disabled=r.selection_locked===true;
         const label=node('label','Enviar factura a');label.append(select);
         result.replaceChildren(label,node('p','Per a: '+r.to),node('p','Còpia interna: '+r.copy),node('strong','Assumpte: '+r.subject),
           node('pre',r.text,'manual-mail-sample'));
@@ -1087,7 +1088,7 @@
             if(gen!==revision||send.disabled)return;send.disabled=true;select.disabled=true;
             try{await callApi('LINKED_INVOICE_MAIL_QUEUE',{...args,fingerprint:r.fingerprint});}
             catch(error){if(panel.isConnected)result.append(node('p','Resultat incert. Revisa l’estat del correu original.','manual-alert'));}
-            finally{select.disabled=false;if(panel.isConnected)await preview(destination);}
+            finally{select.disabled=r.selection_locked===true;if(panel.isConnected)await preview(destination);}
           });result.append(send);
         }else if(!r.primary_status)result.append(node('p','Mode transitori: mostra del correu; enviament desactivat.','manual-note'));
       }catch(error){if(gen===revision&&panel.isConnected)result.replaceChildren(node('p',error.message,'manual-alert'));}
@@ -1279,6 +1280,7 @@
         const dl=node('dl');
         data.lines.forEach((line,i)=>appendDefinition(dl,'Línia '+(i+1)+' · '+(line.concept||(i===0?data.product.concept:line.discount_text)),line.total+' €'));
         appendDefinition(dl,'Total factura',data.total+' €');output.append(dl);
+        let delivery='GESTIO';
         if(data.mail_previews?.GESTIO&&data.mail_previews.copy==='resguard.gestio@formacio.prisma.cat'){
           const mail=node('section',null,'manual-subsection'),recipient=node('select'),sample=node('div');
           mail.append(node('h5','Correu de la factura'));
@@ -1288,13 +1290,13 @@
             const option=node('option',label+' · '+choices[key].to);option.value=key;recipient.append(option);
           }
           function showDraftMail(){
-            const message=choices[recipient.value];
+            delivery=recipient.value;const message=choices[recipient.value];
             sample.replaceChildren(node('p','Per a: '+message.to),node('p','Còpia interna: '+choices.copy),
               node('strong','Assumpte: '+message.subject),node('pre',message.text,'manual-mail-sample'));
           }
           recipient.addEventListener('change',showDraftMail);mail.append(labelled('Enviar factura a',recipient),sample);
           showDraftMail();
-          mail.append(node('p','Mostra abans d’emetre. El número real i la reserva del destinatari es confirmen al lliurament de la factura emesa.','manual-note'));
+          mail.append(node('p','El número real s’assignarà en emetre. El destinatari quedarà reservat amb la comanda original.','manual-note'));
           output.append(mail);
         }
 
@@ -1310,7 +1312,7 @@
             linkedDispatching=true;confirm.disabled=true;
             const item=node('div');output.replaceChildren(node('p','Enviant la comanda original…'),item);
             for(const input of form.querySelectorAll('input,select,button'))input.disabled=true;
-            try{showResult(item,await callApi(noPayment?'EXECUTE_UC004_WORKSPACE':'EXECUTE_UC023_WORKSPACE',{command_id:id}));}
+            try{showResult(item,await callApi(noPayment?'EXECUTE_UC004_WORKSPACE':'EXECUTE_UC023_WORKSPACE',{command_id:id,delivery}));}
             catch(error){showResult(item,{command_id:id,status:uncertain});}
             finally{linkedDispatching=false;loadLinkedHistory();}
           });

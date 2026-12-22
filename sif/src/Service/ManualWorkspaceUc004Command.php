@@ -56,7 +56,7 @@ final class ManualWorkspaceUc004Command
                 !==ManualLinkedSettlementPolicy::cents($net))
             throw SifException::conflict('UC004 original course and price do not reconcile');
         $concept='Curs '.$name;
-        $detail="Operació exempta d'IVA segons l'article 20.Uno.9 de la Llei 37/1992.";
+        $detail=ManualWorkspaceInvoiceMail::withCoursePeriod("Operació exempta d'IVA segons l'article 20.Uno.9 de la Llei 37/1992.",$course['DATAI']??null,$course['DATAF']??null);
         $tax=['iva_regim'=>'EXEMPT','iva_pct'=>'0.00','iva_import'=>'0.00','exemption_reason'=>'E1'];
         $input=[
             'idempotency_key'=>'INTRANET|FACTURA_ABANS_COBRAR|WORKSPACE:'.$id.':'.$idpag,
@@ -124,7 +124,7 @@ final class ManualWorkspaceUc004Command
      * MySQL/HTTP acceptance remains required before release.
      * All actual invoice, sequence, coverage and PDF writes belong to UC004. */
     public function confirm(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing,
-        string $expectedFingerprint,bool $confirmed,InvoiceBeforePaymentService $issuer,string $commandId):array
+        string $expectedFingerprint,bool $confirmed,InvoiceBeforePaymentService $issuer,string $commandId,array $delivery):array
     {
         if(!self::enabled($config))
             throw SifException::unavailable('UC004 workspace terminal disabled');
@@ -132,18 +132,22 @@ final class ManualWorkspaceUc004Command
             throw SifException::validation('UC069 explicit fiscal acceptance required');
         $actor=self::authorize($sif,$config,$actor);
         $actor['request_id']=$commandId;
-        $this->reserve($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$commandId);
+        $this->reserve($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$commandId,$delivery);
         [$scope,$prepared,$confirmation]=$this->prepare($sif,$web,$intra,$config,$actor,$anchor,$billing);
         if(!hash_equals($prepared['fingerprint'],$expectedFingerprint))
             throw SifException::conflict('UC004 preview changed');
         $input=$prepared['input'];
         $input['actor_type']='HUMAN';$input['actor_role']=$confirmation['actor_role'];$input['request_id']=$confirmation['request_id'];
-        $result=$issuer->issueBeforePayment($input,static function(PDO $db,array $invoice) use($sif,$web,$intra,$scope,$billing,$prepared,$confirmation,$actor,$commandId):void {
+        $result=$issuer->issueBeforePayment($input,static function(PDO $db,array $invoice) use($sif,$web,$intra,$scope,$billing,$prepared,$confirmation,$actor,$commandId,$delivery):void {
             if($db!==$sif||!$db->inTransaction())throw SifException::conflict('UC004 requires owned SIF transaction');
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$scope['member_ids'][0]]);
             $journal=self::dispatch($db,$actor,$commandId,true);
             if($journal===null||$journal['AFTER_HASH']!==$prepared['fingerprint'])
                 throw SifException::conflict('UC004 original dispatch missing before commit');
+            $j=json_decode($journal['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+            $verified=ManualWorkspaceInvoiceMail::confirmSelection(['billing'=>$prepared['payload']['billing'],
+                'lines'=>$prepared['payload']['lines'],'total'=>$prepared['payload']['totals']['total']],$delivery);
+            if(($j['delivery']??null)!==$verified)throw SifException::conflict('UC004 mail preference changed');
             $contract=Uc023ManualCommercialSnapshotProducer::observeUnpaidContract($db,$web,$scope);
             $fresh=Uc023FiscalApprovalProposal::resolveBilling($intra,$contract['context']['inscription'],
                 ManualWorkspaceUc023Command::billingRequest($billing),true);
@@ -152,11 +156,12 @@ final class ManualWorkspaceUc004Command
                 throw SifException::conflict('UC004 purchase or receiver changed before commit');
             (new InvoiceBeforePaymentFiscalConfirmationRepository())->record($db,$confirmation,$invoice);
         });
+        ManualWorkspaceInvoiceMail::continueCommitted($sif,$config,$actor,'UC004',$commandId,$result['uuid_factura']);
         return $result+['payment_registered'=>false,'command_id'=>$commandId];
     }
     /** Reserve original intent before the canonical terminal is called. No
      * second command may replace an uncertain ACK for this enrollment. */
-    private function reserve(PDO $db,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing,string $hash,string $cmd):void
+    private function reserve(PDO $db,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing,string $hash,string $cmd,array $delivery):void
     {
         if($db->inTransaction()||$db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false||!$db->beginTransaction())
             throw SifException::unavailable('UC004 dispatch unavailable');
@@ -167,6 +172,8 @@ final class ManualWorkspaceUc004Command
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$anchor]);
             [$scope,$prepared]=$this->prepare($db,$web,$intra,$config,$actor,$anchor,$billing);
             if(!hash_equals($prepared['fingerprint'],$hash))throw SifException::conflict('UC004 preview changed');
+            $delivery=ManualWorkspaceInvoiceMail::confirmSelection(['billing'=>$prepared['payload']['billing'],
+                'lines'=>$prepared['payload']['lines'],'total'=>$prepared['payload']['totals']['total']],$delivery);
             $prior=self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event
                 WHERE RESOURCE_TYPE='UC004_WORKSPACE_COMMAND' AND ACTION='DISPATCH' AND RESULT='REQUESTED'
                 AND (RESOURCE_ID=? OR JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.inscription_id'))=?) LIMIT 2 FOR UPDATE",[$cmd,(string)$anchor]);
@@ -177,7 +184,7 @@ final class ManualWorkspaceUc004Command
                 'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
                 'actor_role'=>$actor['invoice_before_payment_write_role'],'reason_code'=>'UC004_WORKSPACE_DISPATCH','after_hash'=>$hash,
                 'changeset'=>['inscription_id'=>$anchor,'idpag'=>$scope['idpag'],'amount'=>$scope['net'],
-                    'idempotency_key'=>$prepared['input']['idempotency_key']]]);
+                    'idempotency_key'=>$prepared['input']['idempotency_key'],'delivery'=>$delivery]]);
             $committing=true;
             if(!$db->commit())throw SifException::unavailable('UC004 dispatch ACK uncertain');
         }catch(\Throwable $e){

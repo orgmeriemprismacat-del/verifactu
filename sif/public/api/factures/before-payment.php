@@ -134,13 +134,13 @@ try {
     );
     // Same signed UC004 terminal; unconditional 503 above remains intact.
     if (($payload['action']??null)==='CONFIRM_WORKSPACE_UC004') {
-        if(array_keys($payload)!==['action','command_id','anchor','billing','fingerprint','confirmed']
+        if(array_keys($payload)!==['action','command_id','anchor','billing','fingerprint','confirmed','delivery']
             ||!is_int($payload['anchor'])||!is_array($payload['billing'])||!is_string($payload['fingerprint'])
-            ||!is_string($payload['command_id'])||$payload['confirmed']!==true)
+            ||!is_string($payload['command_id'])||$payload['confirmed']!==true||!is_array($payload['delivery']))
             throw SifException::validation('Invalid UC004 workspace command');
         JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceUc004Command())->confirm(
             $sifDb,$legacyWebDb,$legacyIntranetDb,$config,$actor,$payload['anchor'],$payload['billing'],
-            $payload['fingerprint'],true,$issuer,$payload['command_id']),200);
+            $payload['fingerprint'],true,$issuer,$payload['command_id'],$payload['delivery']),200);
         return;
     }
     $commands = new InvoiceBeforePaymentCommandService(

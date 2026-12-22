@@ -133,7 +133,7 @@ final class ManualWorkspaceUc023Command
         return [['ok'=>true,'status'=>'UC023_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
             'creates_payment'=>false,'execution_available'=>self::TERMINAL_RELEASED&&self::enabled($config)
                 &&($producer===null||getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED')==='1'),'scope'=>$scope,'billing'=>$snapshot['billing'],
-            'product'=>$snapshot['product'],'lines'=>$draft['lines'],'total'=>$draft['totals']['total'],
+            'product'=>$snapshot['product'],'lines'=>ManualWorkspaceInvoiceMail::previewLines($draft['lines'],$snapshot['product']),'total'=>$draft['totals']['total'],
             'command_id'=>$command,'fingerprint'=>$fingerprint,
             'candidate'=>['action'=>'CONFIRM_WORKSPACE_FIRST_MANUAL','command_id'=>$command,'anchor'=>$anchor,
                 'collection'=>$collection,'billing'=>$billing,'fingerprint'=>$fingerprint,
@@ -146,7 +146,7 @@ final class ManualWorkspaceUc023Command
     public function execute(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,array $command):array
     {
         self::authorize($sif,$config,$actor,true);
-        if(array_keys($command)!==['action','command_id','anchor','collection','billing','fingerprint','fiscal_fingerprint','uuid_operation','confirmed']
+        if(array_keys($command)!==['action','command_id','anchor','collection','billing','fingerprint','fiscal_fingerprint','uuid_operation','confirmed','delivery']
             ||$command['action']!=='CONFIRM_WORKSPACE_FIRST_MANUAL'||$command['confirmed']!==true
             ||!self::uuid4($command['command_id'])||!is_int($command['anchor'])
             ||!is_array($command['collection'])||!is_array($command['billing']))
@@ -169,6 +169,7 @@ final class ManualWorkspaceUc023Command
             if(!is_string($command[$key])||!hash_equals($expected,$command[$key]))
                 throw SifException::conflict('UC023 preview changed; no new settlement');
         }
+        $command['delivery']=ManualWorkspaceInvoiceMail::confirmSelection($fresh,$command['delivery']);
         $scope=$fresh['scope'];$collection=$fresh['candidate']['collection'];
         $request=self::fiscalRequest($scope,$collection,$command['billing']);
         $guard=new ManualWorkspaceUc023Guard($web,$scope,$collection,$command['uuid_operation'],$producer);
@@ -199,6 +200,7 @@ final class ManualWorkspaceUc023Command
             foreach(['web_projection_status','web_summary_status','notification_status','notification_queued'] as $key)
                 $result[$key]=$ack[$key]??null;
         }
+        if(($result['status']??null)==='UC023_COMMITTED')ManualWorkspaceInvoiceMail::continueCommitted($sif,$config,$actor,'UC023',$id,$result['uuid_factura']);
         return $result;
     }
 
@@ -242,7 +244,7 @@ final class ManualWorkspaceUc023Command
                     'fiscal_fingerprint'=>$command['fiscal_fingerprint'],
                     'commercial_snapshot_sha256'=>$producer?->digest(),
                     'historical_base_sha256'=>$producer?->historicalAddendum()['base_sha256']??null,
-                    'historical_addendum'=>$producer?->historicalAddendum()
+                    'historical_addendum'=>$producer?->historicalAddendum(),'delivery'=>$command['delivery']
                 ]
             ]);
             $guard->beforeCommit($db);

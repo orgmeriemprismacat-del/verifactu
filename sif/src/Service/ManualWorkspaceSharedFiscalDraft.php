@@ -115,6 +115,12 @@ final class ManualWorkspaceSharedFiscalDraft
             $id=(int)$item['inscription']['ID'];if(isset($titles[$id]))throw SifException::conflict('Shared member repeated');
             $titles[$id]=$item['course']['NOM_CURS']??null;
         }
+        $periods=[];foreach($snapshot['items'] as $item)$periods[(int)$item['inscription']['ID']]=$item['course'];
+        foreach($canonical['lines'] as &$line){
+            $course=$periods[(int)$line['source_id']]??[];
+            $line['detail']=ManualWorkspaceInvoiceMail::withCoursePeriod((string)($line['detail']??''),$course['DATAI']??null,$course['DATAF']??null);
+        }
+        unset($line);
         $draft=self::compose($scope,$pricing,$canonical,$titles);
         $choice=ManualWorkspaceUc023Command::billingRequest($billing);
         if($choice['billing_mode']==='ORIGINAL'){

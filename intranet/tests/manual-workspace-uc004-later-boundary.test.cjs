@@ -20,7 +20,7 @@ assert.match(later,/Uc023LaterCommercialSnapshotProducer::build\(/);
 assert.match(read('sif/src/Service/Uc023LaterCommercialSnapshotProducer.php'),/->buildLater\(/);
 assert.doesNotMatch(later,/->issueInvoice\(|->registerPayment\(|->execute\(\$sif/);
 assert.match(ajax,/\$command=ManualLinkedCollectionSession::pending/);
-assert.match(ajax,/ManualWorkspaceUc023Session::reserve\(\$_SESSION,\$actor,\$id,'UC004'\)/);
+assert.match(ajax,/ManualWorkspaceUc023Session::reserve\(\$_SESSION,\$actor,\$id,'UC004',\$input\['delivery'\]\)/);
 assert.match(ajax,/->settleWorkspaceUc004/);
 assert.match(js,/noPayment\?'EXECUTE_UC004_WORKSPACE':'EXECUTE_UC023_WORKSPACE'/);
 const fiscalForm=js.slice(js.indexOf('function appendUc023Fiscal'),js.indexOf('function appendExistingInvoiceAction'));

@@ -145,7 +145,7 @@ final class ManualWorkspaceLaterInstallmentPreview
             'context'=>$webContext,'fingerprint'=>$fingerprint,'preview'=>[
             'ok'=>true,'status'=>'UC023_LATER_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
             'creates_payment'=>false,'execution_available'=>ManualWorkspaceLaterInstallmentCommand::enabled($config),
-            'scope'=>$scope,'billing'=>$billing,'product'=>$fiscal['product'],'lines'=>$draft['lines'],
+            'scope'=>$scope,'billing'=>$billing,'product'=>$fiscal['product'],'lines'=>ManualWorkspaceInvoiceMail::previewLines($draft['lines'],$fiscal['product']),
             'total'=>$draft['totals']['total']]];
 
     }

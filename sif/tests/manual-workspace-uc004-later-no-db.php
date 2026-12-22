@@ -3,7 +3,7 @@ declare(strict_types=1);
 foreach (['Exception/SifException','Service/ManualLinkedSettlementPolicy','Service/ConfirmedReceiptInvoiceRoutingPolicy',
     'Service/ManualUncoveredInstallmentPreflight','Service/CourseInstallmentDiscountAllocator',
     'Service/CourseInstallmentDiscountComponentsAllocator','Service/ManualFirstFractionFiscalDraftBuilder',
-    'Service/ManualWorkspaceUc004Command','Service/ManualWorkspaceLaterInstallmentPreview',
+    'Service/ManualWorkspaceInvoiceMail','Service/ManualWorkspaceUc004Command','Service/ManualWorkspaceLaterInstallmentPreview',
     'Service/InvoiceDiscountLineSplitter','Service/InvoiceBeforePaymentPayloadBuilder'] as $file) require __DIR__.'/../src/'.$file.'.php';
 use Prisma\Sif\Service\ManualLinkedSettlementPolicy as P;
 use Prisma\Sif\Service\ManualWorkspaceUc004Command as U4;
@@ -89,7 +89,7 @@ require_once __DIR__.'/../src/Service/ManualWorkspaceUc023Command.php';
 require_once __DIR__.'/../src/Service/ManualFirstFractionCommercialAmountGuard.php';
 $terminal=['action'=>'CONFIRM_WORKSPACE_LATER_MANUAL','command_id'=>'37102ea8-5cc1-4c67-bd75-82fe4e4cb850','anchor'=>31,
     'collection'=>$collection,'billing'=>['mode'=>'ORIGINAL','province'=>'Barcelona'],'fingerprint'=>str_repeat('a',64),
-    'fiscal_fingerprint'=>str_repeat('b',64),'uuid_operation'=>$laterUuid,'confirmed'=>true];
+    'fiscal_fingerprint'=>str_repeat('b',64),'uuid_operation'=>$laterUuid,'confirmed'=>true,'delivery'=>['destination'=>'GESTIO','fingerprint'=>str_repeat('c',64)]];
 Prisma\Sif\Service\ManualWorkspaceLaterInstallmentCommand::validate($terminal);
 $bad=$terminal;$bad['confirmed']=false;denied(fn()=>Prisma\Sif\Service\ManualWorkspaceLaterInstallmentCommand::validate($bad));
 $bad=$terminal;$bad['collection']=['mode'=>'NONE'];denied(fn()=>Prisma\Sif\Service\ManualWorkspaceLaterInstallmentCommand::validate($bad));

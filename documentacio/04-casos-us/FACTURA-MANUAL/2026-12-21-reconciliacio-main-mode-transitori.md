@@ -381,3 +381,21 @@ amunt, exclusivament per al CURS individual acreditat:
   vincular la tria a la comanda original de manera atòmica, també per a
   rectificatives, i incloure dates de curs congelades quan siguin disponibles.
   Els flags i totes les portes d'escriptura/SMTP continuen OFF.
+
+### Elecció durable del destinatari UC004/UC023 (2026-12-22)
+
+- La comanda autenticada només accepta GESTIO o CONTACT i l'empremta
+  de la mostra generada al servidor; la sessió conserva les empremtes,
+  no adreces aportades pel client. El diari DISPATCH conserva l'elecció,
+  l'empremta i el hash del destinatari. UC004 i fraccions posteriors
+  contrasten també el diari dins de la transacció terminal.
+- La plantilla incorpora períodes del curs només quan es disposa de
+  dues dates vàlides del snapshot comercial, congelades al detall fiscal.
+  No es dedueixen dates de factures històriques ni es confonen amb la
+  data fiscal d'operació.
+- Després del commit es pot reservar el lliurament original i la còpia
+  fixa a resguard.gestio@formacio.prisma.cat pel circuit outbox canònic;
+  la fallada de la reserva no autoritza una segona factura. Reintents
+  recuperen el destinatari original. Els enviaments continuen tancats.
+- La selecció durable encara no s'estén a l'emissor compartit de nova
+  cobertura ni a les rectificatives. Proves de BD/SMTP no executades.
