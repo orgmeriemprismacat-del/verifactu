@@ -407,6 +407,14 @@ final class SifPaymentWorkspace
         ) as $field => $value) {
             $payload[$field] = $value;
         }
+        if (array_key_exists('bank_reviewed', $input)) {
+            if ($input['bank_reviewed'] !== true) {
+                throw new InvalidArgumentException('Confirmació de revisió bancària invàlida',422);
+            }
+            // Server HMAC signs the authenticated human declaration.
+            // The SIF decides from a locked F1 audit whether it is required.
+            $payload['bank_reviewed'] = true;
+        }
 
         return $payload;
     }

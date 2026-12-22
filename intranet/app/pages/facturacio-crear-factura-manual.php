@@ -1,0 +1,314 @@
+<?php
+declare(strict_types=1);
+
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
+$root = dirname(__DIR__, 2);
+$level = ob_get_level();
+try {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+        header('Allow: GET');
+        throw new RuntimeException('Mètode no permès',405);
+    }
+    if ($_GET !== []) throw new InvalidArgumentException('No s’admeten paràmetres a la URL',422);
+    require_once $root . '/app/ManualInvoiceWorkspaceAccess.php';
+    require_once $root . '/app/IntranetMutationCsrf.php';
+    require_once $root . '/app/IntranetDevHome.php';
+    require_once $root . '/app/IntranetDevAccess.php';
+
+    $identity = ManualInvoiceWorkspaceAccess::open(true);
+    $user = $identity['user'];
+    $csrf = htmlspecialchars(
+        IntranetMutationCsrf::token(ManualInvoiceWorkspaceAccess::CSRF_SCOPE),
+        ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
+    );
+    $logoutCsrf = htmlspecialchars((string) ($_SESSION['dev_csrf'] ?? ''), ENT_QUOTES, 'UTF-8');
+    if ($logoutCsrf==='') throw new RuntimeException('Sessió incompleta',401);
+
+    ob_start();
+    ?>
+<section id="manual-invoice-workspace" class="manual-invoice" data-api="/ajax/facturacio/facturaManual.php" data-csrf="<?= $csrf ?>" data-entity-write-enabled="<?= getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1' ? '1':'0' ?>">
+  <div class="manual-invoice-heading">
+    <p class="manual-eyebrow">FACTURACIÓ · SIF PRISMA</p>
+    <h2>Crear factura manual</h2>
+    <p>Cerca el destinatari fiscal, introdueix els conceptes i revisa la proposta abans d'emetre.</p>
+  </div>
+  <p class="manual-alert" role="status"><strong>Preparació DEV:</strong> l'emissió fiscal i el correu continuen protegits fins a completar la validació SIF. L'alta i edició d'entitats requereix el seu permís, la migració i l'escriptor dedicat.</p>
+  <div class="manual-subsection" id="manual-invoice-type-panel">
+    <label>Tipus de factura
+      <select id="manual-invoice-type" disabled>
+        <option value="POSITIVE">Factura positiva</option>
+        <option value="RECTIFICATION">Factura rectificativa</option>
+      </select>
+    </label>
+    <label id="manual-origin-label">Origen de la factura
+      <select id="manual-origin" disabled>
+        <option value="LINKED">Vinculada a una inscripció, pack o grup</option>
+        <option value="INDEPENDENT">Factura independent</option>
+      </select>
+    </label>
+    <button type="button" class="manual-button manual-outline" id="manual-recover-current" hidden>Recuperar l’operació anterior</button>
+  </div>
+  <section class="manual-panel" id="manual-rectification-entry" hidden>
+    <h3>Cercar la factura original</h3>
+    <p>Selecciona la factura que cal rectificar. Consulta de factures aplicarà el permís i les comprovacions del circuit de rectificació existent.</p>
+    <form id="manual-original-invoice-search">
+      <div class="manual-grid">
+        <label>Cercar per
+          <select id="manual-original-criterion">
+            <option value="factNum">Número de factura</option>
+            <option value="dni">DNI / NIF</option>
+            <option value="factRel">Factura relacionada</option>
+          </select>
+        </label>
+        <label id="manual-original-search-label">Número de factura
+          <input id="manual-original-term" type="search" maxlength="80" required>
+        </label>
+      </div>
+      <button type="submit" class="manual-button" id="manual-original-search-btn">Cercar factura</button>
+    </form>
+    <p id="manual-original-status" class="manual-note" role="status" aria-live="polite"></p>
+    <div id="manual-original-results" aria-label="Factures trobades"></div>
+    <p class="manual-note">Accés al circuit UC-005 existent. En mode transitori la rectificació integrada en aquest assistent encara està pendent; no es generarà una nova factura positiva.</p>
+  </section>
+  <section class="manual-panel" id="manual-linked-enrollment" hidden>
+    <h3>Cercar inscripcions pendents</h3>
+    <form id="manual-enrollment-search-form">
+      <div class="manual-grid manual-enrollment-search">
+        <label>Cercar per
+          <select id="manual-enrollment-criterion">
+            <option value="NAME">Nom</option>
+            <option value="SURNAME">Cognoms</option>
+            <option value="DNI">DNI / NIE</option>
+            <option value="SCHOOL">Escola / entitat</option>
+            <option value="IDPAG">IDPAG</option>
+            <option value="PHONE">Telèfon</option>
+          </select>
+        </label>
+        <label><span id="manual-enrollment-term-label">Nom</span>
+          <input id="manual-enrollment-term" type="search" maxlength="80" placeholder="Nom de l’alumne" required>
+        </label>
+        <button type="submit" class="manual-button" id="manual-enrollment-search-btn">Cercar</button>
+      </div>
+    </form>
+    <p id="manual-enrollment-status" class="manual-note" role="status" aria-live="polite"></p>
+    <div id="manual-enrollment-results" aria-label="Inscripcions pendents"></div>
+    <section id="manual-enrollment-detail" class="manual-subsection" hidden aria-live="polite"></section>
+    <section class="manual-subsection">
+      <div class="manual-between">
+        <h4>Recuperar cobraments enviats</h4>
+        <button type="button" class="manual-button" id="manual-linked-recover">Consultar operacions</button>
+      </div>
+      <div id="manual-linked-history" aria-live="polite"></div>
+    </section>
+    <p class="manual-note">Els imports són la projecció WEB del mode transitori. La selecció no autoritza una factura ni el registre de diners; cal contrastar la cobertura fiscal i el cobrament amb el SIF.</p>
+  </section>
+  <nav class="manual-steps" id="manual-positive-steps" aria-label="Passos de la factura" hidden>
+    <span data-step-label="1" aria-current="step">1 · Destinatari</span>
+    <span data-step-label="2">2 · Conceptes i cobrament</span>
+    <span data-step-label="3">3 · Revisió</span>
+    <span data-step-label="4">4 · Correu</span>
+    <span data-step-label="5">5 · Emissió</span>
+  </nav>
+  <form id="manual-invoice-form" novalidate hidden>
+    <section class="manual-panel" data-step="1">
+      <h3>Destinatari fiscal</h3>
+      <p>El destinatari de la factura és l'entitat. La persona responsable és únicament el contacte per a les comunicacions.</p>
+      <div class="manual-search">
+        <label for="manual-search-term">Cercar entitat per raó social o CIF</label>
+        <div class="manual-inline">
+          <input id="manual-search-term" type="search" minlength="2" maxlength="80" placeholder="Nom de l'entitat o CIF">
+          <button type="button" id="manual-search-btn" class="manual-button">Cercar</button>
+          <button type="button" id="manual-new-entity" class="manual-button manual-outline">Nova entitat</button>
+        </div>
+        <div id="manual-search-results" role="list" aria-label="Resultats d'entitats"></div>
+      </div>
+      <p id="manual-entity-state" class="manual-note" role="status">Cap entitat seleccionada. Pots preparar una fitxa nova o seleccionar-ne una d'existent.</p>
+      <div class="manual-grid">
+        <label>Raó social / nom fiscal <input name="name" maxlength="160" required></label>
+        <label>CIF/NIF <input name="nif" maxlength="32" required></label>
+        <label>Adreça <input name="address" maxlength="150" required></label>
+        <label>Codi postal <input name="cp" maxlength="20" required></label>
+        <label>Població <input name="city" maxlength="100" required></label>
+        <label>Província <input name="province" maxlength="100" required></label>
+        <label>País (ISO 3166-1 alfa-2) <input name="country" maxlength="2" value="ES" required></label>
+        <label>Tipus d'identificació <select name="id_type">
+          <option value="NIF">NIF/CIF espanyol</option>
+          <option value="02">NIF-IVA estranger (02)</option>
+          <option value="03">Passaport (03)</option>
+          <option value="04">Document oficial (04)</option>
+          <option value="05">Certificat de residència (05)</option>
+          <option value="06">Altre document (06)</option>
+        </select></label>
+        <label>País emissor del document (quan correspongui) <input name="id_country" maxlength="2" placeholder="FR"></label>
+      </div>
+      <div class="manual-subsection">
+        <h4>Persona responsable de l'entitat · contacte</h4>
+        <div class="manual-grid">
+          <label>Nom <input name="contact_name" maxlength="150"></label>
+          <label>Cognoms <input name="contact_surname" maxlength="150"></label>
+          <label>Correu electrònic <input name="contact_email" type="email" maxlength="150"></label>
+        </div>
+        <p class="manual-note">Pots confirmar les dades exclusivament per a aquesta factura, o desar l'alta/edició permanent de la fitxa quan el manteniment d'entitats està autoritzat.</p>
+        <button type="button" id="manual-save-entity" class="manual-button manual-outline" <?= getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1' ? '' : 'disabled' ?>>Desar dades a la fitxa d'entitat</button>
+        <button type="button" id="manual-check-entity" class="manual-button manual-outline" hidden>Comprovar l'última alta/edició</button>
+        <p id="manual-save-entity-status" class="manual-note" role="status"></p>
+      </div>
+    </section>
+
+    <section class="manual-panel" data-step="2" hidden>
+      <h3>Operació i conceptes</h3>
+      <div class="manual-grid">
+        <label>Origen de l'operació
+          <select name="operation_kind">
+            <option value="INDEPENDENT">Independent</option>
+          </select>
+        </label>
+        <label>Descripció de l'operació facturada
+          <input name="operation_reference" maxlength="80" required placeholder="Ex.: Formació al professorat del centre">
+        </label>
+        <label id="manual-service-date-field" hidden>Data en què s'ha prestat el servei
+          <input name="operation_date" type="date">
+        </label>
+      </div>
+      <label class="manual-check"><input name="service_completed" type="checkbox"> El servei ja s'ha realitzat</label>
+      <p class="manual-note">Si la factura és pendent de cobrament, cal que el servei ja s'hagi realitzat i indicar-ne la data.</p>
+      <div class="manual-subsection">
+        <div class="manual-inline manual-between"><h4>Línies de la factura</h4><button type="button" id="manual-add-line" class="manual-button manual-outline">Afegir concepte</button><button type="button" id="manual-add-discount" class="manual-button manual-outline">Afegir descompte</button></div>
+        <div id="manual-invoice-lines" class="manual-lines"></div>
+        <p class="manual-note">Per defecte, formació exempta d'IVA (E1, article 20.Uno.9 LIVA). Per a altres serveis, cal confirmar el tractament fiscal; la previsualització no acredita l'exempció.</p>
+      </div>
+      <div class="manual-subsection">
+        <h4>Situació del cobrament</h4>
+        <div class="manual-grid">
+          <label>Estat del cobrament
+            <select name="receipt_mode">
+              <option value="BANK_DECLARED">Registrar un pagament efectuat · transferència</option>
+              <option value="SIF_EXISTING">Associar un pagament existent</option>
+              <option value="NONE">Factura sense registrar cap cobrament</option>
+            </select>
+          </label>
+        </div>
+        <div class="manual-grid manual-conditional-fields" id="manual-receipt-details">
+          <label id="manual-bank-field">Banc <select name="bank"><option value="BBVA">BBVA</option><option value="CAIXA">Caixa</option></select></label>
+          <label id="manual-reference-field"><span id="manual-reference-label">Referència de la transferència</span><input name="receipt_reference" maxlength="120"></label>
+          <label id="manual-date-field">Data del cobrament <input name="receipt_date" type="date"></label>
+          <label id="manual-amount-field">Import cobrat (€) <input name="receipt_amount" inputmode="decimal" value="0.00"></label>
+        </div>
+        <div id="manual-receipt-lookup" hidden>
+          <button type="button" class="manual-button manual-outline" id="manual-find-receipt">Cercar pagament al SIF</button>
+          <div id="manual-receipt-result" class="manual-receipt-result" role="status" aria-live="polite"></div>
+        </div>
+        <p class="manual-note" id="manual-receipt-help">Les transferències s’han de comprovar al banc abans d’emetre la factura.</p>
+      </div>
+    </section>
+
+    <section class="manual-panel" data-step="3" hidden>
+      <h3>Previsualització abans d'emetre</h3>
+      <div id="manual-preview-status" role="status" class="manual-note">Revisa els conceptes i confirma les dades.</div>
+      <article id="manual-preview" class="manual-paper" aria-label="Mostra del PDF sense número fiscal"></article>
+      <div id="manual-preview-warnings-outside" class="manual-preview-warnings" role="note"></div>
+      <p class="manual-note">Vista orientativa de la plantilla del PDF. El número fiscal, el QR real i el document definitiu només es generen després de l'emissió.</p>
+      <label class="manual-check"><input id="manual-confirm-draft" type="checkbox" required> He revisat expressament el destinatari fiscal, les línies i la classificació proposada. Aquesta confirmació no autoritza encara l'emissió SIF.</label>
+    </section>
+
+    <section class="manual-panel" data-step="4" hidden>
+      <h3>Enviament de la factura</h3>
+      <label>On vols enviar la factura?
+        <select id="manual-mail-destination" required>
+          <option value="">Selecciona el destinatari</option>
+          <option value="CONTACT">Responsable / destinatari habitual</option>
+          <option value="GESTIO">Gestió · gestio@prisma.cat</option>
+        </select>
+      </label>
+      <p class="manual-note">Còpia interna obligatòria: <strong>resguard.gestio@formacio.prisma.cat</strong>. S'envia per separat.</p>
+      <div id="manual-mail-preview" class="manual-email-preview" hidden aria-label="Previsualització del correu"></div>
+      <p class="manual-note">El número i el PDF definitius s’incorporaran després de l’emissió. Els enviaments només es processen quan el PDF fiscal està preparat.</p>
+    </section>
+
+    <section class="manual-panel" data-step="5" hidden>
+      <h3>Emissió de la factura</h3>
+      <p class="manual-note">Confirma les dades i genera la factura. El SIF processarà el PDF i el registre AEAT, cadascun amb el seu estat.</p>
+      <details class="manual-issue-sample"><summary>Veure de nou la mostra de la factura</summary><div id="manual-issue-preview" class="manual-paper manual-issue-preview"></div></details>
+      <p id="manual-sif-availability" class="manual-alert"><strong>Emissió condicionada:</strong> el SIF ha de confirmar l’entitat, el cobrament i l’absència de duplicats. CURS, PACK i GRUP conserven el seu circuit fiscal especialitzat.</p>
+      <div class="manual-final-grid">
+        <div><strong>Factura i PDF</strong><span id="manual-pdf-status">No generats</span></div>
+        <div><strong>Registre AEAT</strong><span id="manual-aeat-status">No encolat</span></div>
+        <div><strong>Correu de resguard</strong><span id="manual-resguard-status">No enviat</span></div>
+      </div>
+      <p id="manual-mail-confirmation" class="manual-note">Destinatari de la factura pendent de confirmar.</p>
+      <div class="manual-review-confirmations">
+        <label class="manual-check"><input id="manual-confirm-sif" type="checkbox"> <span id="manual-confirm-sif-text">Confirmo les dades, els imports i el destinatari del correu.</span></label>
+      </div>
+      <div class="manual-inline">
+        <button type="button" id="manual-issue" class="manual-button" disabled>Emetre factura amb el SIF</button>
+        <button type="button" id="manual-reconcile" class="manual-button manual-outline" hidden>Comprovar resultat de l’emissió</button>
+      </div>
+      <button type="button" id="manual-new-invoice" class="manual-button manual-outline" hidden>Preparar una altra factura</button>
+      <section id="manual-invoice-issued-result" class="manual-subsection" hidden aria-live="polite">
+        <h4>Factura emesa pel SIF</h4>
+        <p id="manual-issued-number"></p>
+        <p id="manual-issued-identity"></p>
+        <div class="manual-inline" id="manual-issued-actions">
+          <a id="manual-view-issued" class="manual-button manual-outline" hidden>Veure factura</a>
+          <button type="button" id="manual-download-pdf" class="manual-button manual-outline" disabled>Descarregar PDF</button>
+          <a href="/alumnes/factura/" class="manual-button manual-outline">Consultar factures</a>
+        </div>
+        <p id="manual-document-result" class="manual-note" role="status"></p>
+        <p id="manual-economic-status" class="manual-note"></p>
+        <p id="manual-primary-mail-status" class="manual-note" hidden></p>
+        <p>Consulta la factura i el PDF immutable a «Consulta de factures». El PDF, l’AEAT i el correu tenen estats independents que actualitzen els workers corresponents.</p>
+        <p id="manual-optional-mail-pending" class="manual-note" hidden>Quan el PDF estigui preparat, podràs decidir si vols enviar una còpia addicional. Actualitza l'estat amb el botó de comprovació.</p>
+        <section id="manual-optional-mail" class="manual-subsection" hidden>
+          <h4>Vols enviar una còpia de la factura?</h4>
+          <label>Destinatari autoritzat
+            <select id="manual-optional-destination">
+              <option value="">Selecciona una opció</option>
+              <option value="NONE">No enviar cap correu addicional</option>
+              <option value="CONTACT">Responsable fiscal confirmat</option>
+              <option value="GESTIO">gestio@prisma.cat</option>
+            </select>
+          </label>
+          <div id="manual-optional-preview" class="manual-email-preview" hidden aria-label="Mostra orientativa del correu"></div>
+          <p class="manual-note">La còpia addicional adjuntarà el PDF definitiu i només pot anar a un destinatari autoritzat. El resguard intern s'envia per separat.</p>
+          <button type="button" id="manual-send-optional" class="manual-button" disabled>Confirmar opció de correu</button>
+          <p id="manual-optional-result" class="manual-note" role="status"></p>
+        </section>
+      </section>
+      <p><a href="/alumnes/factura/">Consultar factures existents</a> · <span>Passar pagaments i Factura abans de pagar no són operatius en aquest circuit transitori.</span></p>
+    </section>
+
+    <div class="manual-actions">
+      <button type="button" id="manual-back" class="manual-button manual-outline" hidden>Anterior</button>
+      <button type="button" id="manual-next" class="manual-button">Continuar</button>
+    </div>
+  </form>
+  <p id="manual-status" class="manual-result" role="alert" aria-live="polite" hidden></p>
+</section>
+    <?php
+    $content=(string)ob_get_clean();
+    $reader=new ConnexioIntranet();
+    try {
+        $reader->connectarBD();
+        $shell=IntranetDevHome::render(
+            $reader,$user,'',
+            '<input type="hidden" name="csrf" value="' . $logoutCsrf . '">',
+            null,['route'=>ManualInvoiceWorkspaceAccess::ROUTE,'content'=>$content]
+        );
+    } finally {
+        try { $reader->closeStmt(); } catch (Throwable) {}
+        $reader->desconectarBD();
+    }
+    IntranetDevAccess::renderManualInvoicePortal($shell);
+} catch (Throwable $error) {
+    while (ob_get_level()>$level) ob_end_clean();
+    $code=(int)$error->getCode();
+    http_response_code(in_array($code,[401,403,404,405,422],true)?$code:503);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo $code===401 ? 'La sessió ha caducat o no està iniciada. Torna a entrar a la intranet.'
+        : ($code===403 ? 'No tens permís per crear factures manuals.'
+        : 'La pantalla de factura manual no està disponible.');
+}
+

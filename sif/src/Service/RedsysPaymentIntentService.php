@@ -430,6 +430,10 @@ final class RedsysPaymentIntentService
         try{
             SensitiveDiscountPaymentFence::beforeIntent($db,[
                 'source_type'=>$sourceType,'source_id'=>$sourceId,'idpag'=>$idpag,'snapshot'=>$snapshot]);
+            if(in_array(getenv('SIF_ENV'),['development','dev'],true)&&in_array($sourceType,['CURS','USOC_ALUMNE'],true)){
+                (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,(int)$sourceId);
+                Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($db,(int)$sourceId);
+            }
             // Preserve UC090's older-enrollment review gate as well as the
             // canonical UC020b price-projection fence. Both cover replays.
             $persist = fn(): array => $this->persistFencedIntent($db,$intent,$responseContract);
@@ -1014,3 +1018,4 @@ final class RedsysPaymentIntentService
         return $terminal;
     }
 }
+

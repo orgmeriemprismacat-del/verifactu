@@ -19,7 +19,7 @@ final class Uc002ManualInvoiceScopeGuard
 {
     private const ORDINARY_SOURCE_TYPES = ['INSCRIPCIO', 'CURS', 'COURSE'];
 
-    public function assertOrdinary(PDO $db, array $payload): void
+    public function assertOrdinary(PDO $db, array $payload): string
     {
         if (!$db->inTransaction()) {
             throw new \LogicException('UC002 manual fiscal source guard requires SIF transaction');
@@ -27,7 +27,7 @@ final class Uc002ManualInvoiceScopeGuard
 
         if (($payload['source_channel'] ?? null) !== 'INTRANET'
             || !in_array($payload['method'] ?? null, ['MANUAL', 'TRANSFERENCIA'], true)) {
-            return; // Other channels are governed independently.
+            return 'OTHER_CHANNEL'; // Other channels are governed independently.
         }
 
         $variant = $payload['flow_variant'] ?? 'CURS';
@@ -60,8 +60,10 @@ final class Uc002ManualInvoiceScopeGuard
         // Lock and revalidate the invoice on the SIF writer transaction, not
         // against the possibly stale INTRANET preview.
         $invoiceStmt = $db->prepare(
-            'SELECT ESTAT_FACTURA, TIPUS_FACTURA, TIPUS_SERIE
-             FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
+            'SELECT ESTAT_FACTURA, TIPUS_FACTURA, TIPUS_SERIE,'
+            . ' SOURCE_CHANNEL, IDEMPOTENCY_KEY, EMESA_ABANS_COBRAMENT,'
+            . ' TOTAL, DATA_OPERACIO'
+            . ' FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
         );
         if ($invoiceStmt === false || !$invoiceStmt->execute([$invoice])) {
             throw SifException::conflict('Cannot verify existing fiscal invoice state');
@@ -75,6 +77,31 @@ final class Uc002ManualInvoiceScopeGuard
             throw SifException::conflict(
                 'Manual ordinary CHARGE requires an already issued F1/A invoice'
             );
+        }
+
+        // A genuinely independent prior F1 has deliberately no enrollment
+        // graph. It is admitted only through the audited manual-specific
+        // policy, with a separate DEV flag. All original UC002 rules remain.
+        if (ManualIndependentPendingPaymentScope::isCandidate($fiscal)) {
+            (new ManualIndependentPendingPaymentScope())->assertEligible(
+                $db, $payload, $fiscal, $invoice
+            );
+            return 'MANUAL_INDEPENDENT';
+        }
+
+        // A separate discount line has no enrollment source. Only admit the
+        // new UC004 workspace family through the signed linked command, and
+        // only after its immutable acceptance confirms EXACTLY one product.
+        if (ManualUc004NetCoverage::isWorkspace($fiscal['IDEMPOTENCY_KEY'] ?? null)) {
+            $scope=$payload['manual_linked_scope']??null;
+            if (($payload['manual_linked_confirmed']??null)!==true
+                || !is_array($scope)||!is_int($scope['id_insc']??null)) {
+                throw SifException::conflict('Workspace UC004 requires its linked collection command');
+            }
+            $capacity=ManualUc004NetCoverage::read($db,$invoice,$scope['id_insc'],true);
+            if($capacity===null||$capacity['TOTAL']!==($scope['net']??null))
+                throw SifException::conflict('Workspace UC004 fiscal net differs from command');
+            return 'ORDINARY';
         }
 
         $any = false;
@@ -103,5 +130,7 @@ final class Uc002ManualInvoiceScopeGuard
         if (!$any) {
             throw SifException::conflict('Manual receipt has no proven fiscal source');
         }
+        return 'ORDINARY';
     }
 }
+

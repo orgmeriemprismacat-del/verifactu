@@ -58,9 +58,7 @@ final class ManualFirstFractionHumanReviewedEvidenceReader
         if (!is_array($facts)
             || !is_string($row['FACTS_SHA256'] ?? null)
             || preg_match('/^[a-f0-9]{64}$/D', $row['FACTS_SHA256']) !== 1
-            || !hash_equals($row['FACTS_SHA256'], hash('sha256', json_encode(
-                $facts, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
-            )))
+            || !hash_equals($row['FACTS_SHA256'], ManualHumanBankReceiptReviewPolicy::digestFacts($facts))
             || ($facts['version'] ?? null) !== 'UC023-HUMAN-BANK-REVIEW-v1'
             || ($facts['source'] ?? null) !== 'OPERATOR_BANK_VIEWED'
             || ($row['REVIEW_KIND'] ?? null) !== 'OPERATOR_BANK_VIEWED'
@@ -170,3 +168,4 @@ final class ManualFirstFractionHumanReviewedEvidenceReader
         return $date instanceof \DateTimeImmutable && $date->format('Y-m-d') === $v;
     }
 }
+

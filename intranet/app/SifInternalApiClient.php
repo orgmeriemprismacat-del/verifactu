@@ -483,6 +483,42 @@ class SifInternalApiClient
         ]);
     }
 
+    /** Only the original session-reserved server proposal may reach this
+     * canonical UC023 terminal. Its hard 503 remains part of release control. */
+    public function settleWorkspaceUc023(string $actorId,array $roles,array $request):array
+    {
+        if(!in_array($request['action']??null,['CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL'],true)
+            ||($request['confirmed']??null)!==true)
+            throw new InvalidArgumentException('Comanda UC023 no confirmada',422);
+        $path='/api/payments/uc023-first-manual-settlement.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $target=parse_url($url);
+        if(getenv('SIF_ENV')!=='development'||($target['host']??null)!=='pay-dev.prisma.cat'
+            ||($target['scheme']??null)!=='https'||($target['path']??null)!==$path
+            ||isset($target['user'])||isset($target['pass'])||isset($target['query'])||isset($target['fragment'])
+            ||(isset($target['port'])&&$target['port']!==443))
+            throw new RuntimeException('UC023 necessita SIF DEV',503);
+        return $this->requestTo($url,$path,$actorId,$roles,$request);
+    }
+
+    /** Exact session-reserved before-payment command on the original UC004
+     * signed terminal; no browser can supply a fiscal payload. */
+    public function settleWorkspaceUc004(string $actorId,array $roles,array $request):array
+    {
+        if(($request['action']??null)!=='CONFIRM_WORKSPACE_UC004'||($request['confirmed']??null)!==true)
+            throw new InvalidArgumentException('Comanda UC004 no confirmada',422);
+        $path='/api/factures/before-payment.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);$target=parse_url($url);
+        if(getenv('SIF_ENV')!=='development'||($target['host']??null)!=='pay-dev.prisma.cat'
+            ||($target['scheme']??null)!=='https'||($target['path']??null)!==$path
+            ||isset($target['user'])||isset($target['pass'])||isset($target['query'])||isset($target['fragment'])
+            ||(isset($target['port'])&&$target['port']!==443))
+            throw new RuntimeException('UC004 necessita SIF DEV',503);
+        return $this->requestTo($url,$path,$actorId,$roles,$request);
+    }
+
     public function viewStudentEconomics(
         string $actorId,
         array $roles,
@@ -655,6 +691,46 @@ class SifInternalApiClient
             'contact_fingerprint'=>$reply['contact_fingerprint']];
     }
 
+    /** Original commercial pricing only, through the FULL SIF read boundary. */
+    public function readManualInvoiceOriginalPricing(string $actorId,array $roles,int $anchor):array
+    {
+        $url=parse_url($this->studentEconomicsUrl);
+        if($anchor<1||$anchor>2147483647||getenv('SIF_ENV')!=='development'
+            ||!is_array($url)||($url['scheme']??'')!=='https'||($url['host']??'')!=='pay-dev.prisma.cat'
+            ||($url['path']??'')!=='/api/students/economics.php'
+            ||$this->studentEconomicsSignedPath!=='/api/students/economics.php'
+            ||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])
+            ||(isset($url['port'])&&$url['port']!==443))
+            throw new RuntimeException('SIF original commercial pricing unavailable',503);
+        $reply=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,$actorId,$roles,
+            ['action'=>'manual_invoice_original_pricing','id_insc'=>$anchor]);
+        if(($reply['_http_status']??null)!==200||($reply['ok']??null)!==true
+            ||($reply['coverage']??null)!=='MANUAL_INVOICE_ORIGINAL_PRICING'||($reply['id_insc']??null)!==$anchor
+            ||($reply['can_issue_invoice']??null)!==false||($reply['can_register_payment']??null)!==false)
+            throw new RuntimeException('Original price evidence unavailable',503);
+        return $reply;
+    }
+
+    /** Linked collection simulation only, through the FULL SIF read boundary. */
+    public function previewManualLinkedSettlement(string $actorId,array $roles,int $anchor,array $collection):array
+    {
+        $url=parse_url($this->studentEconomicsUrl);
+        if($anchor<1||$anchor>2147483647||getenv('SIF_ENV')!=='development'
+            ||!is_array($url)||($url['scheme']??'')!=='https'||($url['host']??'')!=='pay-dev.prisma.cat'
+            ||($url['path']??'')!=='/api/students/economics.php'
+            ||$this->studentEconomicsSignedPath!=='/api/students/economics.php'
+            ||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])
+            ||(isset($url['port'])&&$url['port']!==443))
+            throw new RuntimeException('SIF linked settlement unavailable',503);
+        $reply=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,$actorId,$roles,
+            ['action'=>'manual_linked_settlement_preview','id_insc'=>$anchor,'collection'=>$collection]);
+        if(($reply['_http_status']??null)!==200||($reply['ok']??null)!==true
+            ||($reply['coverage']??null)!=='MANUAL_LINKED_SETTLEMENT_PREVIEW'||($reply['id_insc']??null)!==$anchor
+            ||($reply['plan']['simulation']??null)!==true||($reply['plan']['can_issue_invoice']??null)!==false||($reply['plan']['can_register_payment']??null)!==false)
+            throw new RuntimeException('No es pot verificar el cobrament. Cal revisar la conciliació.',503);
+        return $reply;
+    }
+
     /** #2030: selected WEB enrollment and gift IDs only; never send a gift code. */
     public function readGiftRedemptionEvidence(string $actorId, array $roles, int $idInsc, ?int $giftId): string
     {
@@ -822,6 +898,19 @@ class SifInternalApiClient
         );
     }
 
+    /** Exact signed DEV UC005/UC074 workspace bridge, same fiscal owner. */
+    public function manualWorkspaceRectification(string $actorId,array $roles,array $payload):array
+    {
+        $path='/api/factures/rectify.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $p=parse_url($url);
+        if(getenv('SIF_ENV')!=='development'||!is_array($p)||($p['scheme']??null)!=='https'
+            ||($p['host']??null)!=='pay-dev.prisma.cat'||($p['path']??null)!==$path
+            ||isset($p['user'])||isset($p['pass'])||isset($p['query'])||isset($p['fragment'])
+            ||(isset($p['port'])&&$p['port']!==443))throw new RuntimeException('Rectificació manual necessita PAY DEV',503);
+        return $this->requestTo($url,$path,$actorId,$roles,$payload+['manual_workspace'=>true]);
+    }
+
     public function previewRectification(
         string $actorId,
         array $roles,
@@ -868,6 +957,22 @@ class SifInternalApiClient
                 'expected_fingerprint' => strtolower(trim($expectedFingerprint)),
             ]
         );
+    }
+
+    /** Only the DEV manual collection bridge; never send a bank payload
+     * to the generic configured URL if the exact target is not PAY-DEV. */
+    public function registerManualLinkedCollection(string $actorId,array $roles,array $payload):array
+    {
+        if(($payload['action']??null)==='CONFIRM_SHARED_WORKSPACE_COLLECTION')
+            return $this->manualInvoiceWorkspace($actorId,$roles,$payload);
+        $p=parse_url($this->paymentUrl);
+        if(getenv('SIF_ENV')!=='development'||!is_array($p)||($p['scheme']??null)!=='https'
+            ||($p['host']??null)!=='pay-dev.prisma.cat'||($p['path']??null)!=='/api/payments/register.php'
+            ||$this->paymentSignedPath!=='/api/payments/register.php'||isset($p['user'])||isset($p['pass'])
+            ||isset($p['query'])||isset($p['fragment'])||(isset($p['port'])&&$p['port']!==443)
+            ||!is_array($payload['manual_linked_scope']??null))
+            throw new RuntimeException('El registre vinculat necessita el SIF DEV',503);
+        return $this->registerPayment($actorId,$roles,$payload);
     }
 
     public function registerPayment(
@@ -983,6 +1088,33 @@ class SifInternalApiClient
                 'payment' => $payment,
             ]
         );
+    }
+
+    /**
+     * DEV-only manual invoice route, signed with the existing SIF HMAC
+     * credentials. Intranet never constructs or writes fiscal invoice rows.
+     */
+    public function manualInvoiceWorkspace(
+        string $actorId, array $roles, array $request
+    ): array {
+        $path='/api/factures/manual-workspace.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $base=parse_url($this->url);
+        $target=parse_url($url);
+        if (!is_array($base) || !is_array($target)
+            || ($base['host']??null)!==($target['host']??null)
+            || ($target['path']??null)!==$path
+            || isset($target['query']) || isset($target['fragment'])) {
+            throw new RuntimeException('Manual invoice SIF origin mismatch');
+        }
+        if (in_array($request['action']??null,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE','TPV_WORKSPACE_INSPECT','TPV_WORKSPACE_ENQUEUE','SHARED_WORKSPACE_RECOVER_PROJECTION','SHARED_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','CONFIRM_SHARED_WORKSPACE_FISCAL','SHARED_WORKSPACE_FISCAL_STATUS','SHARED_WORKSPACE_FISCAL_RECENT','HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT','HISTORICAL_RECEIPT_ASSIGNMENT_STATUS','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT','CONFIRM_SHARED_WORKSPACE_COLLECTION','LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT','UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT','UC023_LATER_WORKSPACE_PREVIEW','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT','UC023_WORKSPACE_POSTCOMMIT_RECOVERY'],true)
+            && (getenv('SIF_ENV')!=='development'||($target['host']??null)!=='pay-dev.prisma.cat'
+                ||($target['scheme']??null)!=='https'||isset($target['user'])||isset($target['pass'])
+                ||(isset($target['port'])&&$target['port']!==443))) {
+            throw new RuntimeException('La recuperació vinculada necessita el SIF DEV',503);
+        }
+        return $this->requestTo($url,$path,$actorId,$roles,$request);
     }
 
     public function issueInvoiceWithPayment(
@@ -1578,3 +1710,4 @@ class SifInternalApiClient
         );
     }
 }
+

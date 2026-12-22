@@ -70,7 +70,9 @@ final class OrderedEnrollmentPaymentPlan
         $pending = [];
         $capacitySum = $fundedSum = 0;
         foreach (array_keys($ids) as $id) {
-            $line = $this->funds->findNetInvoiceLineForInscription($db, $uuid, $id);
+            $line = isset($payload['manual_linked_scope'])
+                ? ManualUc004NetCoverage::read($db,$uuid,$id,true) : null;
+            $line ??= $this->funds->findNetInvoiceLineForInscription($db, $uuid, $id);
             $capacity = self::cents($line['TOTAL'] ?? null);
             $funded = 0;
             foreach ($this->funds->findFundAllocationsForInvoiceLine($db, self::id($line['ID'] ?? null), true) as $movement) {
