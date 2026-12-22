@@ -4,6 +4,8 @@ require_once __DIR__.'/IntranetCourseStateManager.php';
 require_once __DIR__.'/CourseCancellationBatchPlan.php';
 require_once __DIR__.'/CourseCancellationPreviewView.php';
 
+use Prisma\Sif\Service\CourseCancellationOperationSummary;
+
 /**
  * Private coordinator for CUR010. The canonical owner supplies the durable
  * operation and its current lease; this class does not create another journal,
@@ -156,7 +158,8 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             $plan=CourseCancellationBatchPlan::next($manifest,$facts);
             if ($plan['action']==='ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE')
                 return ['status'=>$plan['action'],'academic'=>'COMMITTED','communications'=>'ACKNOWLEDGED',
-                    'economic'=>'SEPARATE_DECISIONS','request_id'=>$manifest['operation_id'],'http_status'=>200];
+                    'economic'=>'SEPARATE_DECISIONS','request_id'=>$manifest['operation_id'],'http_status'=>200,
+                    'summary'=>CourseCancellationOperationSummary::fromFacts($manifest,$facts)];
             $candidates=$plan['action']==='CHILDREN_PENDING'?$plan['pending']:[$plan];
             $candidate=null;$key=null;
             foreach ($candidates as $possible) {
@@ -199,6 +202,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
         return ['status'=>$status,'http_status'=>409,'execution_allowed'=>false,
             'request_id'=>$m['operation_id'],'academic'=>$facts['edition_commit']??'UNKNOWN',
             'economic'=>'SEPARATE_DECISIONS','communications'=>$facts['notifications']??'UNKNOWN',
+            'summary'=>CourseCancellationOperationSummary::fromFacts($m,$facts),
             'notice_counts'=>$notices,'children_total'=>count($m['children']),'children_verified'=>$completed,'pending'=>$pending];
     }
 

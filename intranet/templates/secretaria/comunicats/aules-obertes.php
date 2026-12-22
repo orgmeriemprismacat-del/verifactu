@@ -11,12 +11,11 @@ l’<a href='https://campus.prisma.cat/course/view.php?id=[ID_MDL_AULA_BERTA]' t
 un espai <strong>gratuït</strong> i <strong>autoregulat</strong> que oferim als alumnes de totes les edicions d’aquest curs.</p>
 
 <p style='font-size:18px; font-weight:bold;'>Per a què serveixen les Aules Obertes?</p>
-<p>A les Aules Obertes podreu:
+<p>A les Aules Obertes podreu:</p>
 <ul>
    <li>✅ <strong>Continuar aprenent</strong> amb els materials i recursos més recents.</li>
    <li>🤝 <strong>Compartir experiències</strong> i recursos amb altres participants que han completat el mateix curs.</li>
 </ul>
-</p>
 
 <p style='font-size:18px; font-weight:bold;'>Què hi trobareu?</p>
 <ul>
@@ -34,7 +33,7 @@ color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>Tots els meus cursos</
 <a href='https://campus.prisma.cat/alumnes/contacte' target='_blank'
    class='d-flex justify-content-center align-items-center mx-auto px-3 py-2 my-2'
    style='cursor: pointer;border: 1px solid #ccc;border-radius: 5px;
-   background-color: #496baa;color: #fff !important;font-weight: bold; margin-bottom: 20px !important; max-width: 220px'' >
+   background-color: #496baa;color: #fff !important;font-weight: bold; margin-bottom: 20px !important; max-width: 220px' >
    <img title='La meva Intranet' alt='La meva Intranet'
    src='https://campus.prisma.cat/documents/imatges/icones/my-intranet-alumnes.svg'
    style='margin-right: 5px; width: 20px; vertical-align: middle;'>La meva intranet

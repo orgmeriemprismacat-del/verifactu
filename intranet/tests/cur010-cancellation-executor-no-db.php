@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require __DIR__.'/../../sif/src/autoload.php';
 require __DIR__.'/../app/CourseCancellationBatchExecutor.php';
 putenv('SIF_ENV=development');
 $id=str_repeat('a',32);

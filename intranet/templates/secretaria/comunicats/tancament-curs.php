@@ -28,12 +28,12 @@ l’<strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>[NO
 
 <p>Si no hi esteu inscrits, podeu visitar la vostra
 <a href='https://campus.prisma.cat/alumnes/' style='font-weight: bold; text-decoration: none;
-color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>Intranet</strong></a> per demanar-ne l’accés:</p>
+color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>Intranet</a> per demanar-ne l’accés:</p>
 
 <a href='https://campus.prisma.cat/alumnes/contacte' target='_blank'
    class='d-flex justify-content-center align-items-center mx-auto px-3 py-2 my-2'
    style='cursor: pointer;border-radius: 5px;
-   background-color: #496baa;color: #fff !important;font-weight: bold; margin-bottom: 20px !important; max-width: 220px'' >
+   background-color: #496baa;color: #fff !important;font-weight: bold; margin-bottom: 20px !important; max-width: 220px' >
    <img title='La meva Intranet' alt='La meva Intranet'
    src='https://campus.prisma.cat/documents/imatges/icones/my-intranet-alumnes.svg'
    style='margin-right: 5px; width: 20px; vertical-align: middle;'>La meva intranet

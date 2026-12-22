@@ -25998,62 +25998,31 @@ class Intranet
 	* @return Boolean Comprova si s'ha enviat el comunicat amb el nom $nameComunicate al curs $idCourseMdl
 	*/
 	public function hasBeenSentComunicate($idCourseMdl, $nameComunicate ) {
-	   $hasBeen = 0;
-
-	   // Comprova si s'ha enviat el comunicat amb el nom $nameComunicate al curs $idCourseMdl
-	   require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+	   require_once __DIR__ . '/ConnexioMoodle.php';
 	   $connMdl = new ConnexioMoodle();
 	   $connMdl->connectarBD();
-	   $connMdl2 = new ConnexioMoodle();
-	   $connMdl2->connectarBD();
-	   $connMdl3 = new ConnexioMoodle();
-	   $connMdl3->connectarBD();
-
-	   //Busco si existeix el idCurs en el moodle nou.
-	   if ( $stmt=$connMdl->prepare( $this->consultesBD_Moodle["cnsForum"] ) ) {
-	      $stmt->bind_param("ds", $idCourseMdl, $nameComunicate);
-	      if ( $stmt2=$connMdl2->prepare( $this->consultesBD_Moodle["cnsForumPost"] ) ) {
-	         $stmt2->bind_param("d", $idDiscussions);
-	         $stmt->execute();
-	         $stmt->store_result();
-	         if ( $stmt->num_rows() > 0 ) { //num_Rows
-	            $stmt->bind_result($idDiscus);
-	            $stmt->fetch();
-
-	            $idDiscussions = $idDiscus;
-	            $stmt2->execute();
-	            $stmt2->store_result();
-	            if ( $stmt2->num_rows() > 0 ) { //num_Rows
-	               $stmt2->bind_result($idDiscus);
-	               $stmt2->fetch();
-	               $hasBeen = 1;
-	            }
-	            else {
-	               // eliminar missatge comunicat
-	               if ( $stmt3=$connMdl3->prepare( $this->consultesBD_Moodle["deleteMdlForum"] ) ) {
-	                  $stmt3->bind_param("d", $idDiscus);
-	                  $stmt3->execute();
-	               }
-	               else {
-	                  throw new Exception('', 4535);
-	               }
-	            }
+	   try {
+	      // Comprovem totes les discussions coincidents, sense modificar Moodle.
+	      $sql = "SELECT 1 FROM mdl_forum_discussions AS d
+	              WHERE d.course = ? AND d.name = ?
+	              AND EXISTS (SELECT 1 FROM mdl_forum_posts AS p WHERE p.discussion = d.id)
+	              LIMIT 1";
+	      $stmt = $connMdl->prepare($sql);
+	      if (!$stmt) throw new Exception('', 4537);
+	      try {
+	         if (!$stmt->bind_param("is", $idCourseMdl, $nameComunicate) ||
+	             !$stmt->execute() || !$stmt->store_result()) {
+	            throw new Exception('', 4536);
 	         }
+	         return $stmt->num_rows() > 0 ? 1 : 0;
+	      } finally {
+	         $stmt->close();
 	      }
-	      else {
-	         throw new Exception('', 4536);
-	      }
+	   } finally {
+	      $connMdl->desconectarBD();
 	   }
-	   else {
-	      throw new Exception('', 4537);
-	   }
-
-	   $connMdl3->desconectarBD();
-	   $connMdl2->desconectarBD();
-	   $connMdl->desconectarBD();
-
-	   return $hasBeen;
 	}
+
 
 	/**
 	* @brief Array amb la info del id del curs del moodle, si existeix el curs i si és visible
@@ -26062,67 +26031,27 @@ class Intranet
 	*					 L'element 2, conté si el curs és visible. Si no existeix null.
 	*/
 	private function __getVariablesMdl($shortname) {
-	   require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+	   require_once __DIR__ . '/ConnexioMoodle.php';
 	   $connMdl = new ConnexioMoodle();
 	   $connMdl->connectarBD();
-
-	   $idCursMoodle = $existCursMoodle = $visibleCourseMdl = $idCourseMdl = null;
-
-	   //Busco si existeix el idCurs en el moodle nou.
-	   if ( $stmt=$connMdl->prepare( $this->consultesBD_Moodle["buscarCursVisble"] ) ) {
-	      $stmt->bind_param("s", $shortname);
-	      $stmt->execute();
-	      $stmt->store_result();
-	      if ( $stmt->num_rows() > 0 ) { //num_Rows
-	         $existCursMoodle = 1;
-	         $stmt->bind_result($idCursMoodle, $visible);
-	         $stmt->fetch();
-
-	         //Busco el camp visible i el id del curs del moodle nou del curs $idCurs
-	         $visibleCourseMdl = $visible == 1;
-
-	         $idCourseMdl = 'linkAulaCurs-nou-'.$idCursMoodle;
+	   try {
+	      $stmt = $connMdl->prepare($this->consultesBD_Moodle["buscarCursVisble"]);
+	      if (!$stmt) throw new Exception('', 4538);
+	      try {
+	         if (!$stmt->bind_param("s", $shortname) || !$stmt->execute() || !$stmt->store_result()) {
+	            throw new Exception('', 4538);
+	         }
+	         if ($stmt->num_rows() === 0) return [null, null, null];
+	         if (!$stmt->bind_result($idCursMoodle, $visible) || !$stmt->fetch()) {
+	            throw new Exception('', 4538);
+	         }
+	         return ['linkAulaCurs-nou-'.$idCursMoodle, 1, $visible == 1];
+	      } finally {
+	         $stmt->close();
 	      }
-			else {
-				$idCourseMdl = null;
-			}
-	      /*else {
-	         require_once dirname(__DIR__) . '/app/ConnexioMoodleAntic.php';
-
-	         $connMdl2 = new ConnexioMoodleAntic();
-	         $connMdl2->connectarBD();
-
-	         //Busco si existeix el idCurs en el moodle antic.
-	         if ( $stmt2=$connMdl2->prepare( $this->consultesBD_MoodleAntic["buscarCursVisble"] ) ) {
-	            $stmt2->bind_param("s", $shortname);
-	            $stmt2->execute();
-	            $stmt2->store_result();
-	            if ( $stmt2->num_rows() > 0 ) { //num_Rows
-	               $existCursMoodle = 1;
-	               $stmt2->bind_result($idCursMoodle, $visible);
-	               $stmt2->fetch();
-
-	               //Busco el camp visible i el id del curs del moodle antic del curs $idCurs
-	               $visibleCourseMdl = $visible == 1;
-
-	               $idCourseMdl = 'linkAulaCurs-antic-'.$idCursMoodle;
-	            }
-					else {
-						$idCourseMdl = null;
-					}
-	         }
-	         else {
-	            throw new Exception('', 4541);
-	         }
-	      }*/
+	   } finally {
+	      $connMdl->desconectarBD();
 	   }
-	   else {
-	      throw new Exception('', 4538);
-	   }
-
-	   $variables = [$idCourseMdl, $existCursMoodle, $visibleCourseMdl];
-
-	   return $variables;
 	}
 
 
@@ -26242,6 +26171,8 @@ class Intranet
    * @return string Mostra els cursos que són de l'any $year, del mes $month i de les hores $hours o tots
    */
    public function viewCourses_Comunicate_OberturaAules($year, $month, $hours, $orderBy, $asc) {
+		// Només es permet ordenar per les columnes previstes.
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) $orderBy = '';
       $table = "";
       $infoTable = "";
       $button = "";
@@ -26381,7 +26312,7 @@ class Intranet
       }
 
       if ( count($resultats) > 0 ) {
-         $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".$i."</strong> resultats.</p>";
+         $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".count($resultats)."</strong> resultats.</p>";
 
          $table .= "<table class='table table-striped table-hover table-order table-xl-responsive text-center mt-2 mb-0'>
          <thead><tr>
@@ -26450,7 +26381,8 @@ class Intranet
    * ascendent o descendentment depenedent de $asc
    */
    public function viewCourses_Comunicate_OberturaAulesOrderBy($titolsInscr, $resultats, $orderBy, $asc) {
-      function cmpCodi($a, $b) {
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) return '';
+      $cmpCodi = static function($a, $b) {
           if ($a[3] == $b[3]) {
             if ($a[4] == $b[4]) {
                 return 0;
@@ -26458,9 +26390,9 @@ class Intranet
             return ($a[4] < $b[4]) ? -1 : 1;
           }
           return ($a[3] < $b[3]) ? -1 : 1;
-      }
+      };
 
-      function cmpHores($a, $b) {
+      $cmpHores = static function($a, $b) {
           if ($a[6] == $b[6]) {
              if ($a[3] == $b[3]) {
                if ($a[4] == $b[4]) {
@@ -26474,9 +26406,9 @@ class Intranet
             return ($a[3] < $b[3]) ? -1 : 1;
           }
           return ($a[6] < $b[6]) ? -1 : 1;
-      }
+      };
 
-      function cmpTitle($a, $b) {
+      $cmpTitle = static function($a, $b) {
           if ($a[5] == $b[5]) {
             if ($a[4] == $b[4]) {
                return 0;
@@ -26484,12 +26416,12 @@ class Intranet
             return ($a[4] < $b[4]) ? -1 : 1;
           }
           return ($a[5] < $b[5]) ? -1 : 1;
-      }
+      };
 
       $cntOrderBy = 0;
-      if ($orderBy == 'codi') { usort($resultats, "cmpCodi"); $cntOrderBy = 0; }
-      else if ($orderBy == 'hores') { usort($resultats, "cmpHores"); $cntOrderBy = 1; }
-      else if ($orderBy == 'title') { usort($resultats, "cmpTitle"); $cntOrderBy = 2; }
+      if ($orderBy == 'codi') { usort($resultats, $cmpCodi); $cntOrderBy = 0; }
+      else if ($orderBy == 'hores') { usort($resultats, $cmpHores); $cntOrderBy = 1; }
+      else if ($orderBy == 'title') { usort($resultats, $cmpTitle); $cntOrderBy = 2; }
 
       $classes = ['', '', ''];
 
@@ -26609,7 +26541,7 @@ class Intranet
 
 		$msg = $templates->getTemplate_Comunicat_OberturaAules( $cas1, $cas2 );
 
-		require_once dirname(__DIR__) . '/Text.php';
+		require_once __DIR__ . '/Text.php';
 		$objCodiCursMin = new Text($curs);
 		$codiCursMin = $objCodiCursMin->setMin();
 
@@ -26632,7 +26564,7 @@ class Intranet
 			throw new Exception('',4579);
 		}
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$dataSessio1 = $horaSessio1 = '';
 		if ( $cas1 == 1 ) {
 			$numSessio = 1;
@@ -26946,6 +26878,8 @@ class Intranet
    * @return string Mostra els cursos que són de l'any $year, del mes $month i de les hores $hours o tots
    */
    public function viewCourses_Comunicate_PuntComencar($year, $month, $hours, $orderBy, $asc) {
+		// Només es permet ordenar per les columnes previstes.
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) $orderBy = '';
       $table = "";
       $infoTable = "";
       $button = "";
@@ -27086,7 +27020,7 @@ class Intranet
       }
 
       if ( count($resultats) > 0 ) {
-         $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".$i."</strong> resultats.</p>";
+         $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".count($resultats)."</strong> resultats.</p>";
 
          $table .= "<table class='table table-striped table-hover table-order table-xl-responsive text-center mt-2 mb-0'>
          <thead><tr>
@@ -27156,7 +27090,8 @@ class Intranet
 	* ascendent o descendentment depenedent de $asc
 	*/
 	public function viewCourses_Comunicate_PuntComencarOrderBy($titolsInscr, $resultats, $orderBy, $asc) {
-		function cmpCodi($a, $b) {
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) return '';
+		$cmpCodi = static function($a, $b) {
 			 if ($a[3] == $b[3]) {
 				if ($a[4] == $b[4]) {
 					 return 0;
@@ -27164,9 +27099,9 @@ class Intranet
 				return ($a[4] < $b[4]) ? -1 : 1;
 			 }
 			 return ($a[3] < $b[3]) ? -1 : 1;
-		}
+		};
 
-		function cmpHores($a, $b) {
+		$cmpHores = static function($a, $b) {
 			 if ($a[6] == $b[6]) {
 				 if ($a[3] == $b[3]) {
 					if ($a[4] == $b[4]) {
@@ -27180,9 +27115,9 @@ class Intranet
 				return ($a[3] < $b[3]) ? -1 : 1;
 			 }
 			 return ($a[6] < $b[6]) ? -1 : 1;
-		}
+		};
 
-		function cmpTitle($a, $b) {
+		$cmpTitle = static function($a, $b) {
 			 if ($a[5] == $b[5]) {
 				if ($a[4] == $b[4]) {
 					return 0;
@@ -27190,12 +27125,12 @@ class Intranet
 				return ($a[4] < $b[4]) ? -1 : 1;
 			 }
 			 return ($a[5] < $b[5]) ? -1 : 1;
-		}
+		};
 
 		$cntOrderBy = 0;
-		if ($orderBy == 'codi') { usort($resultats, "cmpCodi"); $cntOrderBy = 0; }
-		else if ($orderBy == 'hores') { usort($resultats, "cmpHores"); $cntOrderBy = 1; }
-		else if ($orderBy == 'title') { usort($resultats, "cmpTitle"); $cntOrderBy = 2; }
+		if ($orderBy == 'codi') { usort($resultats, $cmpCodi); $cntOrderBy = 0; }
+		else if ($orderBy == 'hores') { usort($resultats, $cmpHores); $cntOrderBy = 1; }
+		else if ($orderBy == 'title') { usort($resultats, $cmpTitle); $cntOrderBy = 2; }
 
 		$classes = ['', '', ''];
 
@@ -27310,7 +27245,7 @@ class Intranet
 		if ( $curs == 'SDA' || $curs == 'SUI' ) $cas1 = 1;
       $msg = $templates->getTemplate_Comunicat_aPuntComencar($cas1);
 
-		require_once dirname(__DIR__) . '/Text.php';
+		require_once __DIR__ . '/Text.php';
 		$objCodiCursMin = new Text($curs);
 		$objCodiCursMin->setMin();
 		$codiCursMin = $objCodiCursMin->get();
@@ -27342,7 +27277,7 @@ class Intranet
 			throw new Exception('',4578);
 		}
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$dataSessio1 = $horaSessio1 = '';
 		if ( $cas1 == 1 ) {
 			$numSessio = 1;
@@ -27404,7 +27339,7 @@ class Intranet
 		}
 		$conWeb->desconectarBD();
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataI = new Date($datai);
 		$dataI = $objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>";
 		$objDiaSet = new Text($objDataI->getDiaSetmana());
@@ -27665,6 +27600,8 @@ class Intranet
 	* @return string Mostra els cursos que són de l'any $year, del mes $month i de les hores $hours o tots
 	*/
 	public function viewCourses_Comunicate_ServeiAtencio($year, $month, $hours, $orderBy, $asc) {
+		// Només es permet ordenar per les columnes previstes.
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) $orderBy = '';
 	   $table = "";
 	   $infoTable = "";
 	   $button = "";
@@ -27804,7 +27741,7 @@ class Intranet
 	   }
 
 	   if ( count($resultats) > 0 ) {
-	      $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".$i."</strong> resultats.</p>";
+	      $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".count($resultats)."</strong> resultats.</p>";
 
 	      $table .= "<table class='table table-striped table-hover table-order table-xl-responsive text-center mt-2 mb-0'>
 	      <thead><tr>
@@ -27873,7 +27810,8 @@ class Intranet
 	* ascendent o descendentment depenedent de $asc
 	*/
 	public function viewCourses_Comunicate_ServeiAtencioOrderBy($titolsInscr, $resultats, $orderBy, $asc) {
-	   function cmpCodi($a, $b) {
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) return '';
+	   $cmpCodi = static function($a, $b) {
 	       if ($a[3] == $b[3]) {
 	         if ($a[4] == $b[4]) {
 	             return 0;
@@ -27881,9 +27819,9 @@ class Intranet
 	         return ($a[4] < $b[4]) ? -1 : 1;
 	       }
 	       return ($a[3] < $b[3]) ? -1 : 1;
-	   }
+	   };
 
-	   function cmpHores($a, $b) {
+	   $cmpHores = static function($a, $b) {
 	       if ($a[6] == $b[6]) {
 	          if ($a[3] == $b[3]) {
 	            if ($a[4] == $b[4]) {
@@ -27897,9 +27835,9 @@ class Intranet
 	         return ($a[3] < $b[3]) ? -1 : 1;
 	       }
 	       return ($a[6] < $b[6]) ? -1 : 1;
-	   }
+	   };
 
-	   function cmpTitle($a, $b) {
+	   $cmpTitle = static function($a, $b) {
 	       if ($a[5] == $b[5]) {
 	         if ($a[4] == $b[4]) {
 	            return 0;
@@ -27907,12 +27845,12 @@ class Intranet
 	         return ($a[4] < $b[4]) ? -1 : 1;
 	       }
 	       return ($a[5] < $b[5]) ? -1 : 1;
-	   }
+	   };
 
 	   $cntOrderBy = 0;
-	   if ($orderBy == 'codi') { usort($resultats, "cmpCodi"); $cntOrderBy = 0; }
-	   else if ($orderBy == 'hores') { usort($resultats, "cmpHores"); $cntOrderBy = 1; }
-	   else if ($orderBy == 'title') { usort($resultats, "cmpTitle"); $cntOrderBy = 2; }
+	   if ($orderBy == 'codi') { usort($resultats, $cmpCodi); $cntOrderBy = 0; }
+	   else if ($orderBy == 'hores') { usort($resultats, $cmpHores); $cntOrderBy = 1; }
+	   else if ($orderBy == 'title') { usort($resultats, $cmpTitle); $cntOrderBy = 2; }
 
 	   $classes = ['', '', ''];
 
@@ -28257,6 +28195,8 @@ class Intranet
    * @return string Mostra els cursos que són de l'any $year, del mes $month i de les hores $hours o tots
    */
    public function viewCourses_Comunicate_AulesObertes($year, $month, $hours, $orderBy, $asc) {
+		// Només es permet ordenar per les columnes previstes.
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) $orderBy = '';
       $table = "";
       $infoTable = "";
       $button = "";
@@ -28397,7 +28337,7 @@ class Intranet
       }
 
       if ( count($resultats) > 0 ) {
-         $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".$i."</strong> resultats.</p>";
+         $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".count($resultats)."</strong> resultats.</p>";
 
          $table .= "<table class='table table-striped table-hover table-order table-xl-responsive text-center mt-2 mb-0'>
          <thead><tr>
@@ -28466,7 +28406,8 @@ class Intranet
    * ascendent o descendentment depenedent de $asc
    */
    public function viewCourses_Comunicate_AulesObertesOrderBy($titolsInscr, $resultats, $orderBy, $asc) {
-      function cmpCodi($a, $b) {
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) return '';
+      $cmpCodi = static function($a, $b) {
           if ($a[3] == $b[3]) {
             if ($a[4] == $b[4]) {
                 return 0;
@@ -28474,9 +28415,9 @@ class Intranet
             return ($a[4] < $b[4]) ? -1 : 1;
           }
           return ($a[3] < $b[3]) ? -1 : 1;
-      }
+      };
 
-      function cmpHores($a, $b) {
+      $cmpHores = static function($a, $b) {
           if ($a[6] == $b[6]) {
              if ($a[3] == $b[3]) {
                if ($a[4] == $b[4]) {
@@ -28490,9 +28431,9 @@ class Intranet
             return ($a[3] < $b[3]) ? -1 : 1;
           }
           return ($a[6] < $b[6]) ? -1 : 1;
-      }
+      };
 
-      function cmpTitle($a, $b) {
+      $cmpTitle = static function($a, $b) {
           if ($a[5] == $b[5]) {
             if ($a[4] == $b[4]) {
                return 0;
@@ -28500,12 +28441,12 @@ class Intranet
             return ($a[4] < $b[4]) ? -1 : 1;
           }
           return ($a[5] < $b[5]) ? -1 : 1;
-      }
+      };
 
       $cntOrderBy = 0;
-      if ($orderBy == 'codi') { usort($resultats, "cmpCodi"); $cntOrderBy = 0; }
-      else if ($orderBy == 'hores') { usort($resultats, "cmpHores"); $cntOrderBy = 1; }
-      else if ($orderBy == 'title') { usort($resultats, "cmpTitle"); $cntOrderBy = 2; }
+      if ($orderBy == 'codi') { usort($resultats, $cmpCodi); $cntOrderBy = 0; }
+      else if ($orderBy == 'hores') { usort($resultats, $cmpHores); $cntOrderBy = 1; }
+      else if ($orderBy == 'title') { usort($resultats, $cmpTitle); $cntOrderBy = 2; }
 
       $classes = ['', '', ''];
 
@@ -28641,7 +28582,7 @@ class Intranet
 			throw new Exception('',4612);
 		}
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataTancament = new Date($dataf);
 		$objDataTancament->addMonths(3);
 		$dataTancament = $objDataTancament->getDataLlarga();
@@ -28923,6 +28864,8 @@ class Intranet
    * @return string Mostra els cursos que són de l'any $year, del mes $month i de les hores $hours o tots
    */
    public function viewCourses_Comunicate_Certificat($year, $month, $hours, $orderBy, $asc) {
+		// Només es permet ordenar per les columnes previstes.
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) $orderBy = '';
       $table = "";
       $infoTable = "";
       $button = "";
@@ -29062,7 +29005,7 @@ class Intranet
       }
 
       if ( count($resultats) > 0 ) {
-         $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".$i."</strong> resultats.</p>";
+         $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".count($resultats)."</strong> resultats.</p>";
 
          $table .= "<table class='table table-striped table-hover table-order table-xl-responsive text-center mt-2 mb-0'>
          <thead><tr>
@@ -29131,7 +29074,8 @@ class Intranet
    * ascendent o descendentment depenedent de $asc
    */
    public function viewCourses_Comunicate_CertificatOrderBy($titolsInscr, $resultats, $orderBy, $asc) {
-      function cmpCodi($a, $b) {
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) return '';
+      $cmpCodi = static function($a, $b) {
           if ($a[3] == $b[3]) {
             if ($a[4] == $b[4]) {
                 return 0;
@@ -29139,9 +29083,9 @@ class Intranet
             return ($a[4] < $b[4]) ? -1 : 1;
           }
           return ($a[3] < $b[3]) ? -1 : 1;
-      }
+      };
 
-      function cmpHores($a, $b) {
+      $cmpHores = static function($a, $b) {
           if ($a[6] == $b[6]) {
              if ($a[3] == $b[3]) {
                if ($a[4] == $b[4]) {
@@ -29155,9 +29099,9 @@ class Intranet
             return ($a[3] < $b[3]) ? -1 : 1;
           }
           return ($a[6] < $b[6]) ? -1 : 1;
-      }
+      };
 
-      function cmpTitle($a, $b) {
+      $cmpTitle = static function($a, $b) {
           if ($a[5] == $b[5]) {
             if ($a[4] == $b[4]) {
                return 0;
@@ -29165,12 +29109,12 @@ class Intranet
             return ($a[4] < $b[4]) ? -1 : 1;
           }
           return ($a[5] < $b[5]) ? -1 : 1;
-      }
+      };
 
       $cntOrderBy = 0;
-      if ($orderBy == 'codi') { usort($resultats, "cmpCodi"); $cntOrderBy = 0; }
-      else if ($orderBy == 'hores') { usort($resultats, "cmpHores"); $cntOrderBy = 1; }
-      else if ($orderBy == 'title') { usort($resultats, "cmpTitle"); $cntOrderBy = 2; }
+      if ($orderBy == 'codi') { usort($resultats, $cmpCodi); $cntOrderBy = 0; }
+      else if ($orderBy == 'hores') { usort($resultats, $cmpHores); $cntOrderBy = 1; }
+      else if ($orderBy == 'title') { usort($resultats, $cmpTitle); $cntOrderBy = 2; }
 
       $classes = ['', '', ''];
 
@@ -29285,7 +29229,7 @@ class Intranet
 
 		$msg = $templates->getTemplate_Comunicat_Certificat();
 
-		require_once dirname(__DIR__) . '/Text.php';
+		require_once __DIR__ . '/Text.php';
 		$objCodiCursMin = new Text($curs);
 		$objCodiCursMin->setMin();
 		$codiCursMin = $objCodiCursMin->get();
@@ -29309,7 +29253,7 @@ class Intranet
 			throw new Exception('',4611);
 		}
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		$objDataI = new Date($datai);
 		$dataI = $objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>";
@@ -29596,6 +29540,8 @@ class Intranet
    * @return string Mostra els cursos que són de l'any $year, del mes $month i de les hores $hours o tots
    */
    public function viewCourses_Comunicate_Tancament($year, $month, $hours, $orderBy, $asc) {
+		// Només es permet ordenar per les columnes previstes.
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) $orderBy = '';
       $table = "";
       $infoTable = "";
       $button = "";
@@ -29735,7 +29681,7 @@ class Intranet
       }
 
       if ( count($resultats) > 0 ) {
-         $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".$i."</strong> resultats.</p>";
+         $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".count($resultats)."</strong> resultats.</p>";
 
          $table .= "<table class='table table-striped table-hover table-order table-xl-responsive text-center mt-2 mb-0'>
          <thead><tr>
@@ -29804,7 +29750,8 @@ class Intranet
    * ascendent o descendentment depenedent de $asc
    */
    public function viewCourses_Comunicate_TancamentOrderBy($titolsInscr, $resultats, $orderBy, $asc) {
-      function cmpCodi($a, $b) {
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) return '';
+      $cmpCodi = static function($a, $b) {
           if ($a[3] == $b[3]) {
             if ($a[4] == $b[4]) {
                 return 0;
@@ -29812,9 +29759,9 @@ class Intranet
             return ($a[4] < $b[4]) ? -1 : 1;
           }
           return ($a[3] < $b[3]) ? -1 : 1;
-      }
+      };
 
-      function cmpHores($a, $b) {
+      $cmpHores = static function($a, $b) {
           if ($a[6] == $b[6]) {
              if ($a[3] == $b[3]) {
                if ($a[4] == $b[4]) {
@@ -29828,9 +29775,9 @@ class Intranet
             return ($a[3] < $b[3]) ? -1 : 1;
           }
           return ($a[6] < $b[6]) ? -1 : 1;
-      }
+      };
 
-      function cmpTitle($a, $b) {
+      $cmpTitle = static function($a, $b) {
           if ($a[5] == $b[5]) {
             if ($a[4] == $b[4]) {
                return 0;
@@ -29838,12 +29785,12 @@ class Intranet
             return ($a[4] < $b[4]) ? -1 : 1;
           }
           return ($a[5] < $b[5]) ? -1 : 1;
-      }
+      };
 
       $cntOrderBy = 0;
-      if ($orderBy == 'codi') { usort($resultats, "cmpCodi"); $cntOrderBy = 0; }
-      else if ($orderBy == 'hores') { usort($resultats, "cmpHores"); $cntOrderBy = 1; }
-      else if ($orderBy == 'title') { usort($resultats, "cmpTitle"); $cntOrderBy = 2; }
+      if ($orderBy == 'codi') { usort($resultats, $cmpCodi); $cntOrderBy = 0; }
+      else if ($orderBy == 'hores') { usort($resultats, $cmpHores); $cntOrderBy = 1; }
+      else if ($orderBy == 'title') { usort($resultats, $cmpTitle); $cntOrderBy = 2; }
 
       $classes = ['', '', ''];
 
@@ -29960,7 +29907,7 @@ class Intranet
 		if ( $curs == 'SDA' || $curs == 'SUI' || $curs == 'GED' ) $cas1 = 1;
 		$msg = $templates->getTemplate_Comunicat_Tancament($cas1);
 
-		require_once dirname(__DIR__) . '/Text.php';
+		require_once __DIR__ . '/Text.php';
 		$objCodiCursMin = new Text($curs);
 		$objCodiCursMin->setMin();
 		$codiCursMin = $objCodiCursMin->get();
@@ -29984,7 +29931,7 @@ class Intranet
 			throw new Exception('',4620);
 		}
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		$objDataI = new Date($datai);
 		$dataI = "<strong>".$objDataI->getDataLlarga()."</strong>";
@@ -30265,6 +30212,8 @@ class Intranet
 	* @return string Mostra els cursos que són de l'any $year, del mes $month i de les hores $hours o tots
 	*/
 	public function viewCourses_Comunicate_IA($year, $month, $hours, $orderBy, $asc) {
+		// Només es permet ordenar per les columnes previstes.
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) $orderBy = '';
 	   $table = "";
 	   $infoTable = "";
 	   $button = "";
@@ -30409,7 +30358,7 @@ class Intranet
 	   }
 
 	   if ( count($resultats) > 0 ) {
-	      $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".$i."</strong> resultats.</p>";
+	      $table .= "<p class='text-center'>S'han trobat <strong class='badge bg-pris fs-6 mx-1'>".count($resultats)."</strong> resultats.</p>";
 
 	      $table .= "<table class='table table-striped table-hover table-order table-xl-responsive text-center mt-2 mb-0'>
 	      <thead><tr>
@@ -30478,7 +30427,8 @@ class Intranet
 	* ascendent o descendentment depenedent de $asc
 	*/
 	public function viewCourses_Comunicate_IAOrderBy($titolsInscr, $resultats, $orderBy, $asc) {
-	   function cmpCodi($a, $b) {
+		if (!in_array($orderBy, ['codi', 'hores', 'title'], true)) return '';
+	   $cmpCodi = static function($a, $b) {
 	       if ($a[3] == $b[3]) {
 	         if ($a[4] == $b[4]) {
 	             return 0;
@@ -30486,9 +30436,9 @@ class Intranet
 	         return ($a[4] < $b[4]) ? -1 : 1;
 	       }
 	       return ($a[3] < $b[3]) ? -1 : 1;
-	   }
+	   };
 
-	   function cmpHores($a, $b) {
+	   $cmpHores = static function($a, $b) {
 	       if ($a[6] == $b[6]) {
 	          if ($a[3] == $b[3]) {
 	            if ($a[4] == $b[4]) {
@@ -30502,9 +30452,9 @@ class Intranet
 	         return ($a[3] < $b[3]) ? -1 : 1;
 	       }
 	       return ($a[6] < $b[6]) ? -1 : 1;
-	   }
+	   };
 
-	   function cmpTitle($a, $b) {
+	   $cmpTitle = static function($a, $b) {
 	       if ($a[5] == $b[5]) {
 	         if ($a[4] == $b[4]) {
 	            return 0;
@@ -30512,12 +30462,12 @@ class Intranet
 	         return ($a[4] < $b[4]) ? -1 : 1;
 	       }
 	       return ($a[5] < $b[5]) ? -1 : 1;
-	   }
+	   };
 
 	   $cntOrderBy = 0;
-	   if ($orderBy == 'codi') { usort($resultats, "cmpCodi"); $cntOrderBy = 0; }
-	   else if ($orderBy == 'hores') { usort($resultats, "cmpHores"); $cntOrderBy = 1; }
-	   else if ($orderBy == 'title') { usort($resultats, "cmpTitle"); $cntOrderBy = 2; }
+	   if ($orderBy == 'codi') { usort($resultats, $cmpCodi); $cntOrderBy = 0; }
+	   else if ($orderBy == 'hores') { usort($resultats, $cmpHores); $cntOrderBy = 1; }
+	   else if ($orderBy == 'title') { usort($resultats, $cmpTitle); $cntOrderBy = 2; }
 
 	   $classes = ['', '', ''];
 
@@ -30577,7 +30527,7 @@ class Intranet
 	      $labelEstatMoodle = $this->obtenirLabelVisibleMoodle($visibleCourseMdl, $existCourseMdl);
 
 	      // Label marcar per enviar
-	      $labelMarcat = $this->__getLabelSendComunicate_IA($idCourseMdl, $idCourse, $aulaCourse, $estat);
+	      $labelMarcat = $this->__getLabelSendComunicate_IA($idCourseMdl, $idCourse, $aulaCourse, in_array($course, ['MPIA', 'CEMI', 'IA', 'DOL', 'CANVA', 'SIST', 'ART', 'MED'], true) ? 'P' : $estat);
 
 	      // Botó per enllaçar el comunicat
 	      if ( $existCourseMdl == 1 ) {
