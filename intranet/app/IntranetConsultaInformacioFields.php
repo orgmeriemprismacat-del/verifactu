@@ -1,0 +1,96 @@
+<?php
+declare(strict_types=1);
+
+/** Read-only presentation and exact source selection for Consulta informació.
+ * Codes are WEB codes, not inferred financial or Moodle states.
+ */
+final class IntranetConsultaInformacioFields
+{
+    public const ENROLLMENT_SQL = 'SELECT ID, ANY, MES, CURS, Grup, NOM, COGNOMS, DNI, CORREU,
+        TELEFON, ADRECA, Codi_Postal, Poblacio, PERFIL, Titulacio, DATA_INSC,
+        `INSC CURS` AS INSCRIT, TIPUS_INSC, PERENNE, INSC_MAILING, CERTIFICAT,
+        `OBS CERT` AS OBS_CERT, GENERAT, OBSERVACIONS, COMENTARIS, DATA_BAIXA,
+        MOTIU_BAIXA, QUI_BAIXA, USUARI AS MOODLE_USERNAME
+        FROM inscripcions WHERE ID = ? AND BINARY DNI = BINARY ? LIMIT 2';
+
+    public const OPTIONAL_COLUMNS_SQL = "SELECT COLUMN_NAME FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?
+        AND COLUMN_NAME IN ('TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','PAIS_DOMICILI')";
+    public static function enrollmentSql(array $columns): string
+    {
+        $select=[];
+        foreach (['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','PAIS_DOMICILI'] as $name) {
+            $select[]=in_array($name,$columns,true)?'`'.$name.'`':'NULL AS `'.$name.'`';
+        }
+        return str_replace('FROM inscripcions',', '.implode(', ',$select).' FROM inscripcions',self::ENROLLMENT_SQL);
+    }
+
+    // Do not require a tutor to retrieve an edition. A missing/mismatched
+    // classroom must not turn a course into a jornada or attribute another tutor.
+    public const COURSE_SQL = 'SELECT c.ID_CURS,c.NOM_CURS AS TITOL,c.HORES,c.DATAI,c.DATAF,
+        a.GTAF_AULA AS GTAF,c.CURS_ESCOLAR,c.ESTAT,a.AULA AS ROOM
+        FROM curs c LEFT JOIN aula a ON a.ID_AULA=c.ID_AULA AND BINARY a.AULA=BINARY ?
+        WHERE BINARY c.ID_CURS=BINARY ? AND c.ANY=? AND BINARY c.MES=BINARY ?
+        AND BINARY c.CURS=BINARY ? LIMIT 2';
+    public const TUTOR_SQL = "SELECT DISTINCT p.DNI,p.NOM,p.COGNOMS FROM curs c
+        JOIN aula a ON a.ID_AULA=c.ID_AULA
+        JOIN rel_cuho r ON a.ID_CUHO=r.id_cuho
+        JOIN honoraris h ON h.ID=r.id_hono JOIN personal p ON p.DNI=h.DNI_TUTOR
+        WHERE BINARY c.ID_CURS=BINARY ? AND BINARY a.AULA=BINARY ? AND h.PERFIL='tutor'
+        ORDER BY p.DNI";
+    public const JOURNAL_SQL = 'SELECT TITOL,HORES,DATAI,DATAF,GTAF,CURS_ESCOLAR
+        FROM jornades WHERE ANY=? AND BINARY MES=BINARY ? AND BINARY CODI_CURS=BINARY ?
+        AND ESTAT=1 LIMIT 2';
+    public const MOODLE_COURSE_SQL = 'SELECT id FROM mdl_course WHERE BINARY shortname=BINARY ? LIMIT 2';
+    public const MOODLE_USER_SQL = 'SELECT id FROM mdl_user WHERE BINARY username=BINARY ? AND deleted=0 LIMIT 2';
+    public const MOODLE_MEMBERSHIP_SQL = 'SELECT u.id FROM mdl_user u WHERE u.id=? AND u.deleted=0
+        AND (EXISTS (SELECT 1 FROM mdl_user_enrolments ue JOIN mdl_enrol e ON e.id=ue.enrolid
+            WHERE ue.userid=u.id AND e.courseid=?)
+        OR EXISTS (SELECT 1 FROM mdl_grade_grades gg JOIN mdl_grade_items gi ON gi.id=gg.itemid
+            WHERE gg.userid=u.id AND gi.courseid=?)) LIMIT 2';
+
+    public static function label(string $field, mixed $value): string
+    {
+        if ($value === null || $value === '') return '—';
+        $code = (string)$value;
+        $labels = match($field) {
+            'INSCRIT'=>['0'=>'No inscrit','1'=>'Inscrit','X'=>'Baixa','C'=>'Canvi','D'=>'Duplicat','M'=>'Morós'],
+            'PERENNE'=>['0'=>'Pendent de pujada a l’aula oberta','1'=>'Pujat a l’aula oberta','X'=>'Estat X (inicial o de canvi/baixa)'],
+            'INSC_MAILING'=>['0'=>'No consta marcat','1'=>'Casella de mailing marcada'],
+            'GENERAT'=>['0'=>'No generat (flag WEB)','1'=>'Generat (registre de certificació; no acredita emissió PDF)',
+                '2'=>'Estat 2: bloqueja canvi i baixa; significat exacte no acreditat'],
+            'TIPUS_INSC'=>['I'=>'Individual','R'=>'Regal','P'=>'Pack','G'=>'Grup'],
+            'ESTAT'=>['0'=>'Anul·lat','1'=>'Actiu','T'=>'Tancat','P'=>'Pendent','I'=>'Intensiu'],
+            default=>null,
+        };
+        if ($labels === null) return $code;
+        return isset($labels[$code]) ? $labels[$code].' ['.$code.']' : 'Valor original no interpretat ['.$code.']';
+    }
+
+    /** Exact edition link: main already owns this route, including its READ ACL.
+     * The destination shows the edition and available classrooms, not a purported
+     * group-specific route. No link for ambiguous or journal-only records.
+     */
+    public static function editionUrl(array $e, array $course): ?string
+    {
+        if (($course['SOURCE']??null)!=='curs' || ($course['ROOM']??null)!==($e['Grup']??null)
+            || !is_string($course['ROOM']??null)) return null;
+        $year=(string)($e['ANY']??''); $month=(string)($e['MES']??''); $code=(string)($e['CURS']??'');
+        if (!preg_match('/^[1-9][0-9]{3}$/D',$year) || !preg_match('/^(0[1-9]|1[0-2])$/D',$month)
+            || !preg_match('/^[A-Za-z0-9_-]{1,10}$/D',$code)
+            || ($course['ID_CURS']??null)!==$year.$code.$month) return null;
+        return '/curs/mostrar-curs/?'.http_build_query(['any'=>$year,'mes'=>$month,'curs'=>$code],'','&',PHP_QUERY_RFC3986);
+    }
+
+    public static function tutorNames(array $rows): string
+    {
+        return implode(' | ',array_filter(array_map(static fn(array $r): string =>
+            trim(($r['NOM']??'').' '.($r['COGNOMS']??'')), $rows),static fn(string $v): bool=>$v!==''));
+    }
+
+    /** The caller must re-read after external lookup; no cross-DB snapshot claim. */
+    public static function sameEnrollment(array $before, array $after): bool
+    {
+        return $before === $after;
+    }
+}
