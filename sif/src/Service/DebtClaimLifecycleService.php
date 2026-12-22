@@ -921,7 +921,7 @@ final class DebtClaimLifecycleService
             );
         }
 
-        if (strtoupper((string)$row['TEMPLATE_CODE'])==='UC012_DEBT_CLAIM_FINAL') {
+        if (str_starts_with(strtoupper((string)$row['TEMPLATE_CODE']),'UC012_DEBT_CLAIM_FINAL')) {
             throw SifException::conflict('FINAL delivery requires the post-academic adapter of UC012');
         }
         return $row;

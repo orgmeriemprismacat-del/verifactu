@@ -30,4 +30,8 @@ $expectConflict(fn()=>$evaluate($enrollment,$invoice,$lines,$payments,$funds,fal
 $withdrawn=array_replace($enrollment,['INSC CURS'=>'M','DATA_BAIXA'=>'2026-12-22 10:00:00']);
 if($evaluate($withdrawn,$invoice,$lines,$payments,$funds,true,false,false,false)['pending_cents']!==7500)
     throw new RuntimeException('Withdrawal regression');
-echo "FAC027 original F1 policy PASS\n";
+$tz=new DateTimeZone('Europe/Madrid');
+if(!\Prisma\Sif\Service\FinalDebtClaimExecution::tutorDue('2026-12-01',new DateTimeImmutable('2026-12-16 23:59:59',$tz))
+    ||\Prisma\Sif\Service\FinalDebtClaimExecution::tutorDue('2026-12-01',new DateTimeImmutable('2026-12-17 00:00:00',$tz)))
+    throw new RuntimeException('Original tutor day 15/16 boundary');
+echo "FAC027 original F1 policy and tutor window PASS\n";

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/Template.php';
+require_once __DIR__.'/IntranetCancellationModal.php';
 
 /** Read-only preview of original FINAL templates. No mail transport, link
  * issuance, outbox claim or commercial decision. #2219 remains the sender. */
@@ -16,6 +17,7 @@ final class FinalDebtClaimMailPreview
         $date=DateTimeImmutable::createFromFormat('!Y-m-d',substr((string)$candidate['end'],0,10));
         if(!$date) return [];
         $contact=$responsible['contact']??null;
+        $tutorDue=IntranetCancellationModal::tutorDue('1',(string)$candidate['end'],new DateTimeImmutable('now',new DateTimeZone('Europe/Madrid')));
         $escape=static fn($s)=>htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         $fields=[
             '[DATAF]'=>$date->format('d/m/Y'),'[TITOL]'=>$title,'[NOM_ALUMNE]'=>$name,'[COG_ALUMNE]'=>$surname,
@@ -34,12 +36,12 @@ final class FinalDebtClaimMailPreview
             $add('Responsable','Pagament pendent del curs '.$title,$template->getTemplate_LastClaimPay_Responsable());
         } elseif($plan['target']==='M') {
             $add('Alumne','Pagament pendent per a la tramitació del certificat del curs '.$title,$template->getTemplate_LastClaimPayApproveAlumn());
-            $add('Tutor',"Suspensió de l’accés de l'alumne ".$name.' '.$surname.' al curs '.$title,$template->getTemplate_LastClaimPayApproveTut());
+            if($tutorDue) $add('Tutor',"Suspensió de l’accés de l'alumne ".$name.' '.$surname.' al curs '.$title,$template->getTemplate_LastClaimPayApproveTut());
         } else {
             $partial=$plan['paid_notice_variant']==='RESERVATION';
             $add('Alumne','Baixa del curs '.$title.($partial?' i reserva de l’import':''),$partial
                 ?$template->getTemplate_LastClaimPayNoApproveAlumnPay():$template->getTemplate_LastClaimPayNoApproveAlumnPayNothing());
-            $add('Tutor',"Baixa de l'alumne: ".$name.' '.$surname.' al curs '.$title,$template->getTemplate_LastClaimPayNoApproveTut());
+            if($tutorDue) $add('Tutor',"Baixa de l'alumne: ".$name.' '.$surname.' al curs '.$title,$template->getTemplate_LastClaimPayNoApproveTut());
         }
         // Original resguard is an independent delivery, not a second primary.
         return $drafts;

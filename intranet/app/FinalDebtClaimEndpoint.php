@@ -19,8 +19,10 @@ final class FinalDebtClaimEndpoint
 
     private static function recipientMatches(FinalDebtClaimReader $reader,array $row,array $proof): bool
     {
-        if(($proof['payer_type']??null)==='INDIVIDUAL') return $row['ENTITAT']===null;
-        if(($proof['payer_type']??null)!=='ENTITY'||$row['ENTITAT']===null||!is_string($proof['recipient_hash']??null)) return false;
+        if(($proof['payer_type']??null)==='INDIVIDUAL') return $row['TIPUS_INSC']==='I'&&$row['ENTITAT']===null;
+        $type=$proof['payer_type']??null;
+        if(!is_string($proof['recipient_hash']??null)
+            ||($type==='GROUP'?($row['TIPUS_INSC']!=='G'||$row['ENTITAT']!==null):($type!=='ENTITY'||$row['TIPUS_INSC']!=='I'||$row['ENTITAT']===null))) return false;
         $responsible=$reader->responsible($row);
         $email=strtolower(trim((string)($responsible['contact']['CORREU']??'')));
         return ($responsible['status']??null)==='LEGACY_CONTACT_ONLY'&&filter_var($email,FILTER_VALIDATE_EMAIL)!==false
@@ -107,7 +109,7 @@ final class FinalDebtClaimEndpoint
                     // two-campus idempotent withdrawal primitive.
                     $web->beginTransaction();
                     try {
-                        $q=$web->prepare('SELECT ID,IDPAG,ENTITAT,`ANY`,MES,CURS,Grup,usuari,QUI_BAIXA,OBSERVACIONS,`INSC CURS` AS state FROM inscripcions WHERE ID=? FOR UPDATE');
+                        $q=$web->prepare('SELECT ID,IDPAG,TIPUS_INSC,ENTITAT,`ANY`,MES,CURS,Grup,usuari,QUI_BAIXA,OBSERVACIONS,`INSC CURS` AS state FROM inscripcions WHERE ID=? FOR UPDATE');
                         $q->execute([$id]); $fresh=$q->fetchAll(PDO::FETCH_ASSOC);
                         if(count($fresh)!==1||$fresh[0]['state']!=='M'||$fresh[0]['QUI_BAIXA']!==$actor
                             ||substr_count((string)$fresh[0]['OBSERVACIONS'],'[SIF_UC012_FINAL:'.$reply['uuid_event'].']')!==1)
@@ -116,17 +118,18 @@ final class FinalDebtClaimEndpoint
                         if(!is_string($reply['academic_identity']??null)||!hash_equals($reply['academic_identity'],
                             hash('sha256',json_encode([$f['ANY'],$f['CURS'],$f['MES'],$f['Grup'],$f['usuari']],JSON_THROW_ON_ERROR))))
                             throw new RuntimeException('FINAL campus identity changed',409);
-                        if(($f['ENTITAT']!==null)!==($pre['payer_type']==='ENTITY')) throw new RuntimeException('FINAL payer scope changed',409);
-                        $moodle=$pre['payer_type']==='ENTITY'?['applicable'=>false]:EnrollmentCancellationRuntime::finalCampusWithdrawal($web,
+                        if(($f['ENTITAT']!==null)!==($pre['payer_type']==='ENTITY')||($f['TIPUS_INSC']==='G')!==($pre['payer_type']==='GROUP'))
+                            throw new RuntimeException('FINAL payer scope changed',409);
+                        $moodle=in_array($pre['payer_type'],['ENTITY','GROUP'],true)?['applicable'=>false]:EnrollmentCancellationRuntime::finalCampusWithdrawal($web,
                             (string)$f['ANY'].$f['CURS'].$f['MES'].$f['Grup'],(string)$f['usuari']);
                         $web->commit();
                     } finally { if($web->inTransaction()) $web->rollBack(); }
                     $queue=$getClient()->finalDebtClaimCommand($actor,$roles,$id,'queue_final',$ticket,$moodle);
                     if(($queue['_http_status']??null)!==200||($queue['ok']??null)!==true
                         ||($queue['source_id']??null)!==(string)$id||($queue['uuid_event']??null)!==$reply['uuid_event']
-                        ||($queue['status']??null)!=='COMMUNICATION_PENDING')
+                        ||!in_array($queue['status']??null,['COMMUNICATION_PENDING','APPLIED'],true))
                         throw new RuntimeException('FINAL committed; reconcile communication',409);
-                    $result=['id'=>(string)$id,'status'=>'COMMUNICATION_PENDING','uuid_event'=>$reply['uuid_event'],
+                    $result=['id'=>(string)$id,'status'=>$queue['status'],'uuid_event'=>$reply['uuid_event'],
                         'notification_status'=>$queue['notification_status']??null,'mutation_attempted'=>true];
                 } else {
                 $result=FinalDebtClaimReview::inspect($row,$_POST['fingerprint'],
@@ -139,7 +142,7 @@ final class FinalDebtClaimEndpoint
                 try { $result['mail_preview']=FinalDebtClaimMailPreview::render($p,$result['responsible']); }
                 catch(Throwable $ignored) { $result['mail_preview']=[]; }
                 $result['final_ticket']=null;
-                if($p['legacy_plan']['target']==='M'&&$p['type']==='I'&&(int)$row['MEMBERS']===1) {
+                if($p['legacy_plan']['target']==='M'&&(($p['type']==='I'&&(int)$row['MEMBERS']===1)||$p['type']==='G')) {
                     try {
                         $preview=$getClient()->finalDebtClaimCommand($actor,$roles,$id,'preview_final');
                         if(($preview['_http_status']??null)===200&&($preview['ok']??null)===true

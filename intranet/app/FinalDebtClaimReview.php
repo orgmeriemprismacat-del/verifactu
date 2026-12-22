@@ -20,7 +20,13 @@ final class FinalDebtClaimReview
                 if(($entry['UUID_EVENT']??null)!==null) {
                     $reasons[]='FINAL_JOURNAL_EXISTS';
                     if(($entry['EVENT_RESULT']??null)==='APPLIED'&&($entry['DELIVERY_STATUS']??null)==='SENT'&&$p['state']==='1') $reasons[]='SIF_APPLIED_WEB_ACTIVE';
-                    if(($entry['EVENT_RESULT']??null)==='APPLIED'&&($entry['DELIVERY_STATUS']??null)!=='SENT') $reasons[]='DELIVERY_NOT_CONFIRMED';
+                    if(($entry['EVENT_RESULT']??null)==='APPLIED'){
+                        $tutor=$entry['TUTOR_REQUIRED']??null;
+                        if(($entry['DELIVERY_STATUS']??null)!=='SENT'||($entry['ARCHIVE_STATUS']??null)!=='SENT'
+                            ||!in_array((string)$tutor,['0','1'],true)
+                            ||((string)$tutor==='1'&&(($entry['TUTOR_STATUS']??null)!=='SENT'||($entry['TUTOR_ARCHIVE_STATUS']??null)!=='SENT')))
+                            $reasons[]='DELIVERY_NOT_CONFIRMED';
+                    }
                 }
                 if(($entry['STATE']??null)==='REVIEW_REQUIRED'||($entry['STATE']??null)==='PAUSED') $reasons[]='CASE_REVIEW';
             }

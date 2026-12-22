@@ -54,4 +54,17 @@ assert.match(command,/function queue[\s\S]*?payerProof[\s\S]*?notifications->enq
 assert.match(read('intranet/app/FinalDebtClaimMailPreview.php'),/getTemplate_LastClaimPayApproveAlumn/);
 assert.doesNotMatch(read('intranet/app/FinalDebtClaimMailPreview.php'),/MailSMTP|->send\(/);
 
+assert.match(command,/GroupedPaymentInvitationPolicy::lockName\('GRUP'/);
+assert.match(command,/GroupSchoolTakeoverLockedSnapshotReader[\s\S]*?GroupSchoolDebtReadModel/);
+assert.match(command,/FINAL group WEB\/SIF member balance differs/);
+assert.match(command,/if\(\$p\['payer_type'\]!=='GROUP'\)\{[\s\S]*?PaymentLinkSourceBlockService/);
+assert.match(endpoint,/\['ENTITY','GROUP'\],true/);
+const notification=read('sif/src/Service/DebtClaimNotificationService.php');
+assert.match(command,/tutorDue[\s\S]*?modify\('\+16 days'\)/);
+assert.match(command,/tutor_hash[\s\S]*?enqueueFinalBundle/);
+assert.match(notification,/function enqueueFinalBundle[\s\S]*?NOTIFY\|UC012\|/);
+assert.match(notification,/RESGUARD_TUTOR/);
+assert.match(notification,/function reconcileFinalDelivery[\s\S]*?notification_delivery_attempt[\s\S]*?count\(\$receipts\)!==count\(\$targets\)[\s\S]*?completeNotice/);
+assert.match(history,/ARCHIVE_STATUS[\s\S]*?TUTOR_ARCHIVE_STATUS/);
+assert.doesNotMatch(notification,/MailSMTP|->send\(/);
 console.log('FAC-027 source contracts: PASS');

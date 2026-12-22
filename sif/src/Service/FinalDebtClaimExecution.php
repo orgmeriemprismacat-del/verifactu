@@ -10,9 +10,9 @@ use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
 
 /**
  * FAC027: the M transition is not a UC006 economic cancellation.
- * The automatic scope is a sole enrollment original F1 (individual or
- * current attributed entity), whose
- * obligation and all allocations reconcile. All other scopes require their
+ * The automatic scope is an exclusive original F1 (individual or current
+ * attributed entity), or a simple fully-invoiced GRUP fiscal family, whose
+ * obligation and all allocations reconcile. Other scopes require their
  * existing payer/cancellation authority, never a guess from WEB.
  * The writer is a separately provisioned academic connection, not SIF's
  * shared readonly WEB account. No money or certificate field is written.
@@ -22,6 +22,8 @@ final class FinalDebtClaimExecution
     public function __construct(private PDO $sif, private PDO $web,
         private DebtClaimCaseRepository $cases, private DebtClaimPolicy $policy,
         private DebtClaimNotificationService $notifications) {}
+
+    private ?array $lockedGroup=null;
 
     private static function query(PDO $db,string $sql,array $args=[]): \PDOStatement
     {
@@ -40,7 +42,23 @@ final class FinalDebtClaimExecution
             throw SifException::conflict('FINAL environment or extension evidence unavailable');
         $locks=[]; $academicLock=false;
         try {
-            foreach (['prisma:payment-otp:'.$id,'sif:uc014:course:'.$id] as $lock) {
+            $scope=self::query($this->web,'SELECT IDPAG,TIPUS_INSC FROM inscripcions WHERE ID=? LIMIT 2',[$id])->fetchAll(PDO::FETCH_ASSOC);
+            if(count($scope)!==1||(int)$scope[0]['IDPAG']<=0) throw SifException::conflict('FINAL source identity unavailable');
+            $courseLocks=['prisma:payment-otp:'.$id,'sif:uc014:course:'.$id];
+            if($scope[0]['TIPUS_INSC']==='G'){
+                $order=(int)$scope[0]['IDPAG'];
+                // Shared invitation/checkout scope, not the selected member's OTP.
+                $groupLock=GroupedPaymentInvitationPolicy::lockName('GRUP',$order);
+                if((int)self::query($this->sif,'SELECT GET_LOCK(?,5)',[$groupLock])->fetchColumn()!==1)
+                    throw SifException::conflict('FINAL group scope busy');
+                $locks[]=$groupLock;
+                $ids=array_map('intval',self::query($this->web,'SELECT ID FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001',[$order])->fetchAll(PDO::FETCH_COLUMN));
+                if($ids===[]||count($ids)>2000||!in_array($id,$ids,true)) throw SifException::conflict('FINAL group members unavailable');
+                $this->lockedGroup=['order'=>$order,'ids'=>$ids];
+                // Same ascending enrollment order as the canonical FLOW repository.
+                $courseLocks=array_map(static fn(int $member):string=>'sif:uc014:course:'.$member,$ids);
+            }
+            foreach ($courseLocks as $lock) {
                 if ((int)self::query($this->sif,'SELECT GET_LOCK(?,5)',[$lock])->fetchColumn()!==1)
                     throw SifException::conflict('FINAL scope busy');
                 $locks[]=$lock;
@@ -55,6 +73,7 @@ final class FinalDebtClaimExecution
                 if ($this->sif->inTransaction()) $this->sif->rollBack();
                 if($academicLock) self::query($this->web,'SELECT RELEASE_LOCK(?)',['uc013-academic-source:'.$id]);
                 foreach(array_reverse($locks) as $lock) self::query($this->sif,'SELECT RELEASE_LOCK(?)',[$lock]);
+                $this->lockedGroup=null;
             }
         }
     }
@@ -62,7 +81,10 @@ final class FinalDebtClaimExecution
     private function begin(int $id): void
     {
         if (!$this->sif->beginTransaction()) throw SifException::unavailable('FINAL SIF transaction unavailable');
-        (new EnrollmentPaymentFlowLockRepository())->lockInscription($this->sif,$id);
+        $flow=new EnrollmentPaymentFlowLockRepository();
+        if($this->lockedGroup!==null) $flow->lockRelations($this->sif,array_map(static fn(int $member):array=>[
+            'source_type'=>'INSCRIPCIO','source_id'=>$member,'relation_type'=>'ORIGIN'], $this->lockedGroup['ids']));
+        else $flow->lockInscription($this->sif,$id);
         if (!$this->web->beginTransaction()) throw SifException::unavailable('FINAL WEB transaction unavailable');
     }
 
@@ -81,9 +103,21 @@ final class FinalDebtClaimExecution
         $day=substr((string)$r['DATAF'],0,10);
         $end=\DateTimeImmutable::createFromFormat('!Y-m-d',$day,new \DateTimeZone('Europe/Madrid'));
         if(!$end||$end->format('Y-m-d')!==$day) throw SifException::conflict('FINAL course date invalid');
-        $members=self::query($this->web,'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE',[$r['IDPAG']])->fetchAll(PDO::FETCH_COLUMN);
-        if ($r['TIPUS_INSC']!=='I' || ($cancellation && $r['ENTITAT']!==null) || (int)$r['IDPAG']<=0 || count($members)!==1
-            || (int)$members[0]!==$id || (int)$r['TIPUS_DESC']===4 || trim((string)$r['USOC_PAYMENT_MODEL'])!==''
+        $group=$r['TIPUS_INSC']==='G';
+        if($group!==($this->lockedGroup!==null)) throw SifException::conflict('FINAL payer scope changed');
+        if($group){
+            $members=self::query($this->web,'SELECT ID,TIPUS_INSC,ENTITAT,`INSC CURS` AS state,A_PAGAR,PAGAMENT FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001 FOR UPDATE',[$r['IDPAG']])->fetchAll(PDO::FETCH_ASSOC);
+            if($this->lockedGroup['order']!==(int)$r['IDPAG']||$this->lockedGroup['ids']!==array_map('intval',array_column($members,'ID')))
+                throw SifException::conflict('FINAL group scope changed');
+            foreach($members as $member) if($member['TIPUS_INSC']!=='G'||$member['ENTITAT']!==null||!in_array($member['state'],['0','1','M'],true))
+                throw SifException::conflict('FINAL transformed group requires review');
+            $r['GROUP_MEMBERS']=$members;
+        }else{
+            $members=self::query($this->web,'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE',[$r['IDPAG']])->fetchAll(PDO::FETCH_COLUMN);
+            if(count($members)!==1||(int)$members[0]!==$id) throw SifException::conflict('FINAL individual payable scope changed');
+        }
+        if (!in_array($r['TIPUS_INSC'],['I','G'],true) || ($cancellation && ($r['ENTITAT']!==null||$group)) || (int)$r['IDPAG']<=0
+            || (int)$r['TIPUS_DESC']===4 || trim((string)$r['USOC_PAYMENT_MODEL'])!==''
             || self::query($this->web,'SELECT USAT FROM regal WHERE USAT=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn()!==false
             || (!$cancellation&&(!empty($r['FRACCIONAT'])||!empty($r['FRACCIO'])))
             || trim((string)$r['CERTIFICAT'])==='' || ($cancellation ? $r['CERTIFICAT']!=='no aprovat' : $r['CERTIFICAT']==='no aprovat')
@@ -108,11 +142,12 @@ final class FinalDebtClaimExecution
             || str_contains((string)$r['OBSERVACIONS'],'[SIF_UC012_FINAL:'))
             throw SifException::conflict('FINAL not a fresh active course');
         $order=(int)$r['IDPAG'];
-        $proof=(new WithdrawalDebtEligibilityService())->inspectActiveFinal($this->sif,$this->web,$id);
+        $proof=$r['TIPUS_INSC']==='G'?$this->groupEvidence($id,$r):(new WithdrawalDebtEligibilityService())->inspectActiveFinal($this->sif,$this->web,$id);
         $payer=$this->payerProof($id,$r,$proof['pending_cents']);
         $context=['enrollment_state'=>'1','course_end_at'=>(string)$r['DATAF'],'pending_amount'=>$proof['amount'],
             'total_due'=>(string)$r['A_PAGAR'],'paid_amount'=>(string)$r['PAGAMENT']];
-        $decision=$this->policy->evaluate('FINAL',null,false,new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')),$context);
+        $now=new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid'));
+        $decision=$this->policy->evaluate('FINAL',null,false,$now,$context);
         if (!$decision['allowed']) throw SifException::conflict('FINAL policy no longer eligible');
         return $context+['source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,'stage'=>'FINAL',
             'reason_code'=>'FINAL_APPROVED_DEBT','policy_version'=>$this->policy->version(),'extension_active'=>false,
@@ -120,7 +155,72 @@ final class FinalDebtClaimExecution
             'payer_key_hash'=>$payer['payer_key_hash'],'idpag'=>$order,'target'=>'M',
             'web_hash'=>self::hash($r),'economic_hash'=>$proof['fingerprint'],
             'recipient_hash'=>$payer['recipient_hash'],'payer_proof_hash'=>$payer['payer_proof_hash'],
-            'academic_hash'=>self::academicHash($r)];
+            'academic_hash'=>self::academicHash($r),
+            'tutor_hash'=>$payer['payer_type']==='INDIVIDUAL'&&self::tutorDue((string)$r['DATAF'],$now)?$this->tutorHash($r):null];
+    }
+
+    /** Original __sendMsgTutor_LastClaimPay_Approve: through day 15.
+     * Freeze this decision in the journal so a resume on day 16 cannot
+     * silently lose a previously due tutor notice. */
+    public static function tutorDue(string $end, \DateTimeImmutable $now): bool
+    {
+        $day=\DateTimeImmutable::createFromFormat('!Y-m-d',substr($end,0,10),new \DateTimeZone('Europe/Madrid'));
+        if(!$day||$day->format('Y-m-d')!==substr($end,0,10)) throw SifException::conflict('FINAL tutor course date invalid');
+        return $now < $day->modify('+16 days');
+    }
+
+    private function tutorHash(array $r): string
+    {
+        // Same edition/tutor relation as the UC006 academic reader. The
+        // demonstration address in the old writer is NOT the recipient.
+        $rows=self::query($this->web,"SELECT p.MAIL_PRISMA,p.NOM FROM curs c
+            JOIN aula a ON a.ID_AULA=c.ID_AULA JOIN rel_cuho rel ON rel.id_cuho=a.ID_CUHO
+            JOIN honoraris h ON h.ID=rel.id_hono JOIN personal p ON p.DNI=h.DNI_TUTOR
+            WHERE c.ID_CURS=? AND a.AULA=? AND h.PERFIL='tutor' LIMIT 2 FOR UPDATE",
+            [$r['ANY'].$r['CURS'].$r['MES'],$r['Grup']])->fetchAll(PDO::FETCH_ASSOC);
+        $email=strtolower(trim((string)($rows[0]['MAIL_PRISMA']??'')));
+        if(count($rows)!==1||trim((string)$rows[0]['NOM'])===''||!filter_var($email,FILTER_VALIDATE_EMAIL))
+            throw SifException::conflict('FINAL tutor recipient requires review');
+        return hash('sha256',$email);
+    }
+
+    /** Reuse the canonical fully-invoiced GRUP reader. Its proof is the
+     * per-enrollment net coverage of the entire immutable fiscal family,
+     * not the total of a representative member or an invented split. */
+    private function groupEvidence(int $id,array $r): array
+    {
+        $order=(int)$r['IDPAG'];
+        if($this->lockedGroup===null||$this->lockedGroup['order']!==$order||!isset($r['GROUP_MEMBERS']))
+            throw SifException::conflict('FINAL group scope not locked');
+        // A committed school takeover is a different payer circuit.
+        (new GroupSchoolPayerTakeoverGuard())->assertOriginalGroupCheckoutAllowed($this->sif,$order);
+        $ops=self::query($this->sif,"SELECT UUID_OPERATION FROM commercial_operation
+            WHERE SOURCE_TYPE='GRUP_INVOICE' AND SOURCE_ID=? AND PRODUCT_TYPE='GRUP' LIMIT 2 FOR UPDATE",['IDPAG:'.$order])->fetchAll(PDO::FETCH_COLUMN);
+        if(count($ops)!==1) throw SifException::conflict('FINAL group commercial family unavailable');
+        $locked=(new GroupSchoolTakeoverLockedSnapshotReader())->read($this->sif,(string)$ops[0],$order);
+        $proof=(new GroupSchoolDebtReadModel())->project($locked);
+        $parts=[];
+        foreach($proof['enrollments'] as $part) $parts[$part['id_insc']]=$part;
+        if(array_keys($parts)!==$this->lockedGroup['ids']) throw SifException::conflict('FINAL group fiscal membership differs');
+        // A group-wide PENDING intent cannot race the selected academic
+        // change. The group reader keeps these rows locked in this transaction;
+        // it does not cancel them, since the obligation is shared.
+        $pending=self::query($this->sif,"SELECT UUID_INTENT FROM redsys_payment_intent WHERE IDPAG=? AND STATUS IN ('PENDING','REVIEW') LIMIT 1 FOR UPDATE",[$order]);
+        if($pending->fetchColumn()!==false) throw SifException::conflict('FINAL group has an in-flight payment');
+        foreach($r['GROUP_MEMBERS'] as $member){
+            $part=$parts[(int)$member['ID']];
+            if(TransitionalCourseTerms::cents((string)$member['A_PAGAR'])!==TransitionalCourseTerms::cents($part['obligation'])
+                ||TransitionalCourseTerms::cents((string)$member['PAGAMENT'])!==TransitionalCourseTerms::cents($part['historic_confirmed']))
+                throw SifException::conflict('FINAL group WEB/SIF member balance differs');
+        }
+        $part=$parts[$id]??null;
+        $amount=$part['outstanding']??'0.00';
+        $cents=TransitionalCourseTerms::cents($amount);
+        if($cents<=0) throw SifException::conflict('FINAL group participant has no pending obligation');
+        // The case is scoped to one enrollment; a group can have several
+        // invoices. Do not select an arbitrary invoice UUID.
+        return ['uuid_factura'=>null,'amount'=>$amount,'pending_cents'=>$cents,
+            'idpag'=>$order,'fingerprint'=>$proof['family_identity_hash']];
     }
 
     /** Same identity and current DEBT/contact relationship as #2219.
@@ -129,6 +229,16 @@ final class FinalDebtClaimExecution
     private function payerProof(int $id,array $r,int $pending): array
     {
         $order=(int)$r['IDPAG']; $entity=trim((string)$r['ENTITAT']);
+        if($r['TIPUS_INSC']==='G'){
+            // Canonical grouped checkout contact (scope, authorization,
+            // previous revocation and responsible identity); no bearer token.
+            $contacts=self::query($this->web,'SELECT IDPAG FROM respGrups WHERE IDPAG=? LIMIT 2 FOR UPDATE',[$order])->fetchAll(PDO::FETCH_COLUMN);
+            if(count($contacts)!==1) throw SifException::conflict('FINAL group responsible unavailable');
+            $contact=GroupedPaymentAccessIdentity::contact($this->sif,$this->web,['source'=>'GRUP','idpag'=>$order],false);
+            return ['payer_type'=>'GROUP','payer_key_hash'=>hash('sha256','GRUP|'.$order),
+                'recipient_hash'=>$contact['email_hash'],'payer_proof_hash'=>self::hash([$contact['id_insc'],$contact['uuid'],
+                    hash('sha256',$contact['document']),$contact['email_hash']])];
+        }
         if(!CoursePayerEvents::enforce($this->sif)) throw SifException::conflict('FINAL payer journal unavailable');
         $debt=CoursePayerEvents::latest($this->sif,$order,'DEBT');
         $contacts=self::query($this->sif,"SELECT UUID_AUTHORIZATION,PAYER_EMAIL,EMAIL_SHA256 FROM payment_access_contact
@@ -210,7 +320,7 @@ final class FinalDebtClaimExecution
         // MySQL JSON order is not a stable serialization. Rebuild the
         // canonical ticket in the same order used by evidence().
         $keys=['enrollment_state','course_end_at','pending_amount','total_due','paid_amount','source_type','source_id','stage',
-            'reason_code','policy_version','extension_active','uuid_factura','payer_type','payer_key_hash','idpag','target','web_hash','economic_hash','recipient_hash','payer_proof_hash','academic_hash'];
+            'reason_code','policy_version','extension_active','uuid_factura','payer_type','payer_key_hash','idpag','target','web_hash','economic_hash','recipient_hash','payer_proof_hash','academic_hash','tutor_hash'];
         $ordered=[];
         foreach($keys as $key) {
             if(!is_array($p)||!array_key_exists($key,$p)) throw SifException::conflict('FINAL journal has another contract');
@@ -285,14 +395,25 @@ final class FinalDebtClaimExecution
                 ||$p['total_due']!==(string)$r['A_PAGAR']||$p['paid_amount']!==(string)$r['PAGAMENT']
                 ||$p['academic_hash']!==self::academicHash($r))
                 throw SifException::conflict('FINAL WEB replay requires reconciliation');
+            if($p['payer_type']==='GROUP'){
+                $proof=$this->groupEvidence($id,$r);
+                if($p['economic_hash']!==$proof['fingerprint']||$p['pending_amount']!==$proof['amount'])
+                    throw SifException::conflict('FINAL group changed before commit');
+                foreach($this->payerProof($id,$r,$proof['pending_cents']) as $field=>$value)
+                    if($p[$field]!==$value) throw SifException::conflict('FINAL group payer changed before commit');
+            }
             $this->web->commit();
             $this->sif->commit();
             // The canonical blocker demands a committed DATA_BAIXA. Retain
             // named CURS/OTP locks across the commits and use the same service.
+            // Group M does not retire the shared link or change any other
+            // member's access; the original checkout supports state M.
+            if($p['payer_type']!=='GROUP'){
             $block=(new PaymentLinkSourceBlockService())->block($this->sif,$this->web,[
                 'source_type'=>'CURS','source_id'=>(string)$id,'idpag'=>$p['idpag'],
                 'reason_code'=>'WITHDRAWAL','actor_id'=>$actor['actor_id']]);
             if(($block['blocked']??null)!==true) throw SifException::conflict('FINAL original link not blocked');
+            }
             return ['ok'=>true,'source_id'=>(string)$id,'status'=>'ACADEMIC_WEB_APPLIED',
                 'uuid_event'=>$event['UUID_EVENT'],'ticket'=>$ticket,
                 'payer_type'=>$p['payer_type'],'recipient_hash'=>$p['recipient_hash'],
@@ -318,19 +439,32 @@ final class FinalDebtClaimExecution
                 ||$r['QUI_BAIXA']!==$actor['actor_id']||$p['academic_hash']!==self::academicHash($r)
                 ||$p['total_due']!==(string)$r['A_PAGAR']||$p['paid_amount']!==(string)$r['PAGAMENT'])
                 throw SifException::conflict('FINAL academic acknowledgement differs');
-            $proof=(new WithdrawalDebtEligibilityService())->inspect($this->sif,$this->web,$id);
+            $proof=$r['TIPUS_INSC']==='G'?$this->groupEvidence($id,$r):(new WithdrawalDebtEligibilityService())->inspect($this->sif,$this->web,$id);
+            if($p['payer_type']==='GROUP'&&!hash_equals($p['economic_hash'],$proof['fingerprint']))
+                throw SifException::conflict('FINAL group fiscal family changed after academic effect');
             if($proof['uuid_factura']!==$p['uuid_factura']||$proof['amount']!==$p['pending_amount']||$proof['idpag']!==$p['idpag'])
                 throw SifException::conflict('FINAL original outstanding debt changed');
             $payer=$this->payerProof($id,$r,$proof['pending_cents']);
             foreach($payer as $key=>$value) if($p[$key]!==$value) throw SifException::conflict('FINAL payer changed before communication');
-            if(($p['payer_type']==='ENTITY')!==($moodle===['applicable'=>false])) throw SifException::conflict('FINAL campus scope differs');
+            if(in_array($p['payer_type'],['ENTITY','GROUP'],true)!==($moodle===['applicable'=>false])) throw SifException::conflict('FINAL campus scope differs');
             $case=$this->cases->findByUuid($this->sif,$event['UUID_CASE'],true);
-            if($case===null||$case['STATE']!=='OPEN'||$case['PAYER_KEY_HASH']!==$p['payer_key_hash']||($case['UUID_FACTURA']!==null&&$case['UUID_FACTURA']!==$p['uuid_factura'])) throw SifException::conflict('FINAL case not open');
-            $notification=$this->notifications->enqueue($this->sif,$case,$event);
+            if($case===null||$case['STATE']!=='OPEN'||$case['PAYER_KEY_HASH']!==$p['payer_key_hash']||$case['PAYER_TYPE']!==$p['payer_type']||($case['UUID_FACTURA']!==null&&$case['UUID_FACTURA']!==$p['uuid_factura'])) throw SifException::conflict('FINAL case not open');
+            if($p['tutor_hash']!==null&&($p['payer_type']!=='INDIVIDUAL'||!hash_equals($p['tutor_hash'],$this->tutorHash($r))))
+                throw SifException::conflict('FINAL tutor changed before communication');
+            $bundle=$this->notifications->enqueueFinalBundle($this->sif,$case,$event);
             $this->web->rollBack();
             $this->sif->commit();
-            return ['ok'=>true,'source_id'=>(string)$id,'status'=>'COMMUNICATION_PENDING',
-                'uuid_event'=>$event['UUID_EVENT'],'notification_status'=>$notification['status']??null];
+            $statuses=array_map(static fn(array $n)=>$n['status'],$bundle);
+            // Recover a fully accepted bundle without a new mail claim.
+            // #2219 can invoke the same reconciler after its last receipt.
+            $result='COMMUNICATION_PENDING';
+            if(count(array_filter($statuses,static fn(string $s)=>$s==='SENT'))===count($statuses)){
+                $reconciled=$this->notifications->reconcileFinalDelivery($this->sif,$this->cases,$event['UUID_EVENT']);
+                if(($reconciled['status']??null)==='APPLIED') $result='APPLIED';
+            }
+            return ['ok'=>true,'source_id'=>(string)$id,'status'=>$result,
+                'uuid_event'=>$event['UUID_EVENT'],'notification_status'=>$bundle['PRIMARY']['status']??null,
+                'notification_bundle'=>$statuses];
         });
     }
 

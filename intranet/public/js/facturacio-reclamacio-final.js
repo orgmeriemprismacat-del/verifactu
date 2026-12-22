@@ -80,7 +80,11 @@
         const ul=node('ul');for(const code of data.reasons)ul.append(node('li',labels[code]||code)); article.append(ul);
         article.append(node('h4','Registre UC012')); if(data.journal===null)article.append(node('p','No disponible; no es pot afirmar que no hi hagi reclamacions.'));
         else if(data.journal.length===0)article.append(node('p','Sense registres a la consulta SIF. Això no acredita absència de deute ni habilita un enviament.'));
-        else for(const event of data.journal)article.append(node('p',`${event.UUID_CASE} · ${event.STATE} · ${event.CURRENT_STAGE} · FINAL ${event.EVENT_RESULT||'sense esdeveniment'} · comunicació ${event.DELIVERY_STATUS||'no acreditada'}`));
+        else for(const event of data.journal){article.append(node('p',`${event.UUID_CASE} · ${event.STATE} · ${event.CURRENT_STAGE} · FINAL ${event.EVENT_RESULT||'sense esdeveniment'} · comunicació ${event.DELIVERY_STATUS||'no acreditada'}`));
+            if(event.UUID_EVENT){
+                article.append(node('p',`Resguard: ${event.ARCHIVE_STATUS||'no acreditat'}. Tutoria: ${String(event.TUTOR_REQUIRED)==='0'?'no correspon':event.TUTOR_STATUS||'no acreditada'}. Resguard tutoria: ${String(event.TUTOR_REQUIRED)==='0'?'no correspon':event.TUTOR_ARCHIVE_STATUS||'no acreditat'}.`));
+            }
+        }
         if(data.economic) article.append(node('p',`Fons disponibles SIF: ${money(data.economic.available_funds)} (no equivalen al pagat ni al deute exigible).`));
         if(data.responsible) {
             const r=data.responsible;article.append(node('h4','Responsable (referència legacy, no autorització de cobrament)'));
@@ -127,8 +131,8 @@
                 busy=true;controls();button.disabled=true;
                 try {
                     const reply=await json(endpoint,{method:'POST',headers:{'X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'execute',id_insc:row.id,fingerprint:row.fingerprint,ticket:data.final_ticket})});
-                    if(reply.id!==row.id||reply.status!=='COMMUNICATION_PENDING'||reply.mutation_attempted!==true)throw new Error('Confirmació no verificable');
-                    article.append(node('p',`Estat acadèmic confirmat. Comunicació pendent de lliurament autoritzat. Referència UC012: ${reply.uuid_event}.`));
+                    if(reply.id!==row.id||!['COMMUNICATION_PENDING','APPLIED'].includes(reply.status)||reply.mutation_attempted!==true)throw new Error('Confirmació no verificable');
+                    article.append(node('p',reply.status==='APPLIED'?`Reclamació FINAL conciliada amb tots els lliuraments acreditats. Referència UC012: ${reply.uuid_event}.`:`Estat acadèmic confirmat. Comunicació pendent de lliurament autoritzat. Referència UC012: ${reply.uuid_event}.`));
                 } catch(e) {
                     article.append(node('p',`${e.message} Consulta Candidats o Històric abans d’intentar recuperar la mateixa operació.`));
                 } finally {busy=false;controls();}
