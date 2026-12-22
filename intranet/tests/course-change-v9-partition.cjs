@@ -7,7 +7,7 @@ const source=fs.readFileSync(path.join(__dirname,'../public/js/alumnes-canvi-cur
 const anchor='root.PrismaCourseChange={mount};';
 assert.equal(source.split(anchor).length,2);
 const scope={window:{}};
-vm.runInNewContext(source.replace(anchor,'root.PrismaCourseChange={mount,partition,feePlan,adjustmentFlags,fiscalPlan,courseFirst,unpaidFiscalWork};'),scope);
+vm.runInNewContext(source.replace(anchor,'root.PrismaCourseChange={mount,partition,feePlan,adjustmentFlags,fiscalPlan,courseFirst,unpaidFiscalWork,paidFiscalWork};'),scope);
 const partition=scope.window.PrismaCourseChange.partition;
 let n=0;
 for (const paid of [0,3000,6000,8000]) {
@@ -108,3 +108,21 @@ assert.equal(unpaidFiscalWork({...staged,target_id:13},7),null);
 for(const [k,v] of [['rectification_required','false'],['course_cents',8001],['fee_cents',0],['total_cents',9499],['origin_id',12],['destination_id',7]])
     assert.equal(unpaidFiscalWork({...staged,unpaid_fiscal_work:{...fiscalWork,[k]:v}},7),null);
 console.log('PASS 12 staged fiscal-work scope checks (no DOM/DB)');
+
+const {paidFiscalWork}=scope.window.PrismaCourseChange;
+let paidWorkChecks=0;
+for(const course of [6000,8000,10000]) for(const fee of [0,1500]) for(const paid of [3000,6000,9500,12000]) {
+    const total=course+fee,transfer=Math.min(paid,total);
+    const paidWork={origin_id:7,destination_id:12,course_cents:course,fee_cents:fee,total_cents:total,
+        paid_cents:paid,transfer_cents:transfer,pending_cents:total-transfer,reserved_at_origin_cents:paid-transfer};
+    const c={status:'PAID_DESTINATION_STAGED',target_id:12,manual_fiscal_review:true,paid_fiscal_work:paidWork};
+    assert.equal(paidFiscalWork(c,7),paidWork);paidWorkChecks++;
+    for(const [k,v] of [['transfer_cents',transfer+1],['pending_cents',total-transfer+1],['reserved_at_origin_cents',paid-transfer+1],
+        ['paid_cents',0],['fee_cents',-1],['total_cents',total+1],['destination_id',7]]) {
+        assert.equal(paidFiscalWork({...c,paid_fiscal_work:{...paidWork,[k]:v}},7),null);paidWorkChecks++;
+    }
+    assert.equal(paidFiscalWork({...c,status:'COMPLETE'},7),null);paidWorkChecks++;
+    assert.equal(paidFiscalWork({...c,manual_fiscal_review:false},7),null);paidWorkChecks++;
+    assert.equal(paidFiscalWork(c,8),null);paidWorkChecks++;
+}
+console.log('PASS '+paidWorkChecks+' staged paid fiscal-work checks (no DOM/DB)');

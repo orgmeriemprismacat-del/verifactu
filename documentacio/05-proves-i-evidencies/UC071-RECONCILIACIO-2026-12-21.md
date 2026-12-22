@@ -489,3 +489,22 @@ cèntims, IDs i rebuts divergents, cobertura total/parcial, excés,
 despeses i coincidència del paquet signat. NV (PHP CLI absent).
 Node 306 PASS; sintaxi JS PASS. Emissió fiscal operativa UC004/005/074,
 productors independents i QA DEV pendents; no flags/deploy/merge.
+
+### 22/12 · Guia de facturació en espera del canvi pagat
+
+El modal UC071 mostra la tasca fiscal del destí staged també quan hi ha
+diners cobrats: matrícula d'origen i destí, curs, despeses acumulades
+si n'hi ha, total comercial, diners ja cobrats, **traspàs previst**,
+pendent de cobrament i excés a tractar a l'origen (només si existeix).
+El servidor materialitza els imports exclusivament de la sol·licitud
+confirmada, amb comprovació del hash de preparació i ID del destí,
+sense determinar en el modal l'import fiscal de la nova factura
+(receipt-only/full obligation). No mostra el traspàs com a efectuat
+ni l'excés com a retornat. Manté la represa existent i no exposa
+identificadors fiscals, titularitat personal o tokens. Si la
+partició anterior no encaixa en el contracte del writer, es conserva
+l'avís genèric i no se simula la tasca de facturació.
+
+Node: 306 + 264 comprovacions del nou context de guia pagada = 570 PASS,
+sintaxi JS PASS; prova PHP/DOM ampliada, NV. Cap canvi a la interfície
+general de Consulta alumne, Template.php o serveis compartits.

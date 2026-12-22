@@ -101,4 +101,23 @@ foreach (['paid_cents'=>1,'source_invoice'=>'11111111-1111-4111-8111-11111111111
 foreach (['due'=>9499,'fee'=>0,'paid'=>1,'price'=>8001] as $k=>$v)
     $reject(fn()=>Command::unpaidFiscalWork($unpaidScope,array_replace($unpaidAmounts,[$k=>$v]),12));
 $reject(fn()=>Command::unpaidFiscalWork($unpaidScope,$unpaidAmounts,11));
+// Paid staged document task is commercial context, not a fiscal
+// decision or assertion that a transfer/refund has occurred.
+foreach ([0,1500] as $fee) foreach ([3000,8000,9500,12000] as $paid) {
+    $total=8000+$fee;$transfer=min($total,$paid);
+    $scope=['schema'=>'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>11,'paid_cents'=>$paid,
+        'requires_invoice_scope'=>true,'destination_price_cents'=>$total,'fiscal_plan'=>'MANUAL_REPLACEMENT'];
+    $money=['price'=>8000,'fee'=>$fee,'paid'=>$paid,'due'=>$total-$paid,'destination_paid'=>$transfer,
+        'reserved_at_origin'=>$paid-$transfer,'pending'=>max(0,$total-$paid),'excess'=>max(0,$paid-$total)];
+    if ($fee>0) {$scope+=['fee_prior_cents'=>500,'fee_increment_cents'=>1000];$money+=['fee_prior'=>500,'fee_increment'=>1000];}
+    $check(Command::paidFiscalWork($scope,$money,12)===['origin_id'=>11,'destination_id'=>12,
+        'course_cents'=>8000,'fee_cents'=>$fee,'total_cents'=>$total,'paid_cents'=>$paid,
+        'transfer_cents'=>$transfer,'pending_cents'=>max(0,$total-$paid),'reserved_at_origin_cents'=>$paid-$transfer]);
+    foreach (['paid_cents'=>0,'requires_invoice_scope'=>false,'fiscal_plan'=>'OTHER','destination_price_cents'=>$total+1] as $k=>$v)
+        $reject(fn()=>Command::paidFiscalWork(array_replace($scope,[$k=>$v]),$money,12));
+    foreach (['destination_paid'=>$transfer+1,'reserved_at_origin'=>$paid-$transfer+1,'pending'=>max(0,$total-$paid)+1,
+        'excess'=>max(0,$paid-$total)+1,'due'=>$total-$paid+1] as $k=>$v)
+        $reject(fn()=>Command::paidFiscalWork($scope,array_replace($money,[$k=>$v]),12));
+    $reject(fn()=>Command::paidFiscalWork($scope,$money,11));
+}
 echo "PASS $n command and preparation evidence assertions\n";
