@@ -509,7 +509,7 @@ final class TransitionalCourseChangeEvidenceContext
                 }
                 // Discovery is exact and read-only; the producer no longer
                 // has to obtain undisclosed document/audit IDs elsewhere.
-                $discovered=TransitionalCourseChangeFiscalResolution::discoverUnpaidLocked($sif,$s,$destination);
+                $discovered=TransitionalCourseChangeFiscalResolution::discoverUnpaidLocked($sif,$s,$destination,$fiscalWait);
             }
             $checkpoint();
             $packet=['schema'=>'UC071_EVIDENCE_CONTEXT_V1',
@@ -556,8 +556,12 @@ final class TransitionalCourseChangeEvidenceContext
                     TransitionalCourseChangeFiscalResolution::requireReceiptScope($groups,$scoped);
                     if ($scoped) {
                         $fiscal=TransitionalCourseChangeFiscalResolution::discoverPaidLocked($sif,$scope,$amounts,
-                            $destination,$groups);
-                        if ($fiscal===null) $packet['status']='AWAITING_FISCAL_DOCUMENTS';
+                            $destination,$groups,$fiscalWait);
+                        if ($fiscal===null) {
+                            $packet['status']='AWAITING_FISCAL_DOCUMENTS';
+                            $packet['fiscal_document_wait']=$fiscalWait;
+                            TransitionalCourseChangeFiscalResolution::pendingCaptureStatus($packet);
+                        }
                         else {
                             $packet['paid_fiscal_candidate']=$fiscal;
                             $packet['paid_original_candidate']+=self::paidFiscalFacts($packet,$packet['paid_original_candidate'],$fiscal);
@@ -571,6 +575,8 @@ final class TransitionalCourseChangeEvidenceContext
                     self::check($unpaidApproval===null);
                     $packet['status']='AWAITING_FISCAL_DOCUMENTS';
                     $packet['unpaid_fiscal_candidate']=null;
+                    $packet['fiscal_document_wait']=$fiscalWait;
+                    TransitionalCourseChangeFiscalResolution::pendingCaptureStatus($packet);
                 } else {
                     $packet['unpaid_fiscal_candidate']=TransitionalCourseChangeUnpaidFiscalPacket::unsignedCandidate(
                         $packet,$discovered['proof']);

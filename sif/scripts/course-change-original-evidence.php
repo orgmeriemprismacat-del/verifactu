@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use Prisma\Sif\Service\TransitionalCourseChangeOriginalApproval as Approval;
 use Prisma\Sif\Service\TransitionalCourseChangeEvidenceContext as Context;
+use Prisma\Sif\Service\TransitionalCourseChangeFiscalResolution as Fiscal;
 use Prisma\Sif\Service\RefundRegistrationEvidenceSource;
 use Prisma\Sif\Service\TransitionalCourseChangePreparationPacket as Preparation;
 use Prisma\Sif\Service\TransitionalCourseChangeUnpaidFiscalPacket as UnpaidFiscal;
@@ -41,11 +42,14 @@ function uc071Producer(string $file='course-change-evidence-producer.php'):Closu
  * and immutable publisher. A source change while the services are signing
  * must not publish the stale candidate. The executor still repeats all
  * checks under its own transactions. */
-function uc071Generate(array $config,Closure $produce,int $id,string $key,string $actor):string
+function uc071Generate(array $config,Closure $produce,int $id,string $key,string $actor):array
 {
     $packet=uc071Capture($config,$id,$key,$actor);
-    if ($packet['status']!=='INDEPENDENT_APPROVAL_REQUIRED'||$packet['preparation_phase']!=='PAID_DESTINATION_STAGED'
-        ||($packet['origin']['payment_cents']??0)<=0) throw new DomainException('Evidence not ready');
+    if ($packet['preparation_phase']!=='PAID_DESTINATION_STAGED'||($packet['origin']['payment_cents']??0)<=0)
+        throw new DomainException('Evidence not ready');
+    $wait=Fiscal::pendingCaptureStatus($packet);
+    if ($wait!==null) return ['status'=>$wait];
+    if ($packet['status']!=='INDEPENDENT_APPROVAL_REQUIRED') throw new DomainException('Evidence not ready');
     $record=$produce($packet);
     if (!is_array($record)||count($record)!==3||!is_string($record['json']??null)
         ||!is_string($record['commercial']??null)||!is_string($record['ownership']??null))
@@ -60,7 +64,7 @@ function uc071Generate(array $config,Closure $produce,int $id,string $key,string
     if (Prisma\Sif\Service\TransitionalCourseChangeEventBinding::digest($fresh)!==
         Prisma\Sif\Service\TransitionalCourseChangeEventBinding::digest($packet))
         throw new DomainException('Evidence changed during independent signing');
-    return Approval::publish($key,$actor,$record);
+    return ['status'=>'PUBLISHED','digest'=>Approval::publish($key,$actor,$record)];
 }
 
 /** Produces the exact existing INTRA publisher intake. No locks remain
@@ -94,9 +98,11 @@ function uc071Prepare(array $config,Closure $produce,int $id,string $key,string 
 /** Staged zero-paid fiscal plan. Two independent existing authorities sign
  * actual document references; recapture verifies the real UC004/005/074
  * records and absence of receipts before publishing the immutable proof. */
-function uc071GenerateUnpaidFiscal(array $config,Closure $produce,int $id,string $key,string $actor):string
+function uc071GenerateUnpaidFiscal(array $config,Closure $produce,int $id,string $key,string $actor):array
 {
     $packet=uc071Capture($config,$id,$key,$actor,false,true);
+    $wait=Fiscal::pendingCaptureStatus($packet);
+    if ($wait!==null) return ['status'=>$wait];
     if ($packet['status']!=='INDEPENDENT_APPROVAL_REQUIRED'||!is_array($packet['unpaid_fiscal_candidate']??null)
         ||!is_array($packet['verified_fiscal']??null)) throw new DomainException('Unpaid fiscal documents not ready');
     $record=$produce($packet);
@@ -112,7 +118,7 @@ function uc071GenerateUnpaidFiscal(array $config,Closure $produce,int $id,string
     if (Binding::digest($fresh)!==Binding::digest($packet))
         throw new DomainException('Unpaid fiscal scope changed during independent signing');
     Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
-    return Approval::publish($key,$actor,$record);
+    return ['status'=>'PUBLISHED','digest'=>Approval::publish($key,$actor,$record)];
 }
 
 /** Routing hint only, not a financial or academic authorization. The
@@ -212,11 +218,12 @@ try {
                 (int)$argv[2],$argv[3],$argv[4]);
             fwrite(STDOUT,$result['status']." ".$result['digest'].PHP_EOL);
         } elseif ($argv[1]==='generate-unpaid-fiscal') {
-            $digest=uc071GenerateUnpaidFiscal($config,uc071Producer('course-change-unpaid-fiscal-producer.php'),(int)$argv[2],$argv[3],$argv[4]);
-            fwrite(STDOUT,"PUBLISHED ".$digest.PHP_EOL);
+            $result=uc071GenerateUnpaidFiscal($config,
+                static fn(array $p)=>uc071Producer('course-change-unpaid-fiscal-producer.php')($p),(int)$argv[2],$argv[3],$argv[4]);
+            fwrite(STDOUT,$result['status'].(isset($result['digest'])?" ".$result['digest']:'').PHP_EOL);
         } else {
-            $digest=uc071Generate($config,uc071Producer(),(int)$argv[2],$argv[3],$argv[4]);
-            fwrite(STDOUT,"PUBLISHED ".$digest.PHP_EOL);
+            $result=uc071Generate($config,static fn(array $p)=>uc071Producer()($p),(int)$argv[2],$argv[3],$argv[4]);
+            fwrite(STDOUT,$result['status'].(isset($result['digest'])?" ".$result['digest']:'').PHP_EOL);
         }
     } elseif (in_array($argc,[3,4],true)&&in_array($argv[1],['generate-pending','prepare-pending','generate-unpaid-fiscal-pending','renew-unpaid-fiscal-pending','renew-paid-pending'],true)) {
         // Private scheduler entry, NOT a new economic worker or a public
@@ -230,13 +237,18 @@ try {
         $renewal=$argv[1]==='renew-unpaid-fiscal-pending';
         $paidRenewal=$argv[1]==='renew-paid-pending';
         $unpaidFiscal=$renewal||$argv[1]==='generate-unpaid-fiscal-pending';
+        // Document waits are observable even when no signer is provisioned.
+        // Load the private producer lazily, only on an actual signing path.
         $produce=$preparation?uc071Producer('course-change-preparation-producer.php'):
-            ($unpaidFiscal?uc071Producer('course-change-unpaid-fiscal-producer.php'):uc071Producer());
+            ($unpaidFiscal?static fn(array $p)=>uc071Producer('course-change-unpaid-fiscal-producer.php')($p):
+                static fn(array $p)=>uc071Producer()($p));
         // Deployment-owned transport invokes the existing private INTRA
         // publisher. It must return that publisher's verified digest.
         $publish=$preparation?uc071Producer('course-change-preparation-publisher.php'):null;
         $page=Context::pending(ConnectionFactory::makeLegacy($config),(int)($argv[3]??0),(int)$argv[2],$preparation,$unpaidFiscal,$renewal,$paidRenewal);
         $published=0;$review=0;$current=0;$skipped=0;
+        $waiting=['AWAITING_RECTIFICATION_AND_DESTINATION'=>0,'AWAITING_RECTIFICATION'=>0,
+            'AWAITING_DESTINATION_INVOICE'=>0];
         foreach ($page['work'] as $work) {
             try {
                 if ($unpaidFiscal) {
@@ -258,8 +270,13 @@ try {
                     $received=$publish($intake);
                     if (!is_string($received)||!hash_equals(Binding::digest($approval),$received))
                         throw new DomainException('INTRA publication not acknowledged');
-                } elseif ($unpaidFiscal) uc071GenerateUnpaidFiscal($config,$produce,$work['id'],$work['key'],$work['actor']);
-                else uc071Generate($config,$produce,$work['id'],$work['key'],$work['actor']);
+                } else {
+                    $result=$unpaidFiscal
+                        ?uc071GenerateUnpaidFiscal($config,$produce,$work['id'],$work['key'],$work['actor'])
+                        :uc071Generate($config,$produce,$work['id'],$work['key'],$work['actor']);
+                    if (isset($waiting[$result['status']])) {++$waiting[$result['status']];continue;}
+                    if ($result['status']!=='PUBLISHED') throw new DomainException('Unknown evidence result');
+                }
                 ++$published;
             } catch (Throwable $e) {
                 // A failed task retains its original key and intent. Every
@@ -269,7 +286,7 @@ try {
             }
         }
         fwrite(STDOUT,json_encode(['selected'=>count($page['work']),'published'=>$published,'review'=>$review,'current'=>$current,'skipped'=>$skipped,
-            'next_after'=>$page['next_after'],'full_page'=>$page['full_page']],JSON_THROW_ON_ERROR).PHP_EOL);
+            'waiting_fiscal'=>$waiting,'next_after'=>$page['next_after'],'full_page'=>$page['full_page']],JSON_THROW_ON_ERROR).PHP_EOL);
         if ($review>0) exit(2);
     } elseif ($argc===3&&$argv[1]==='withdraw') {
         Approval::withdraw($argv[2]);

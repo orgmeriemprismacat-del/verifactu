@@ -524,12 +524,34 @@ final class TransitionalCourseChangeFiscalResolution
         return $matches[0];
     }
 
+    /** Progress is an observation of both document slots, never an
+     * authorization to issue or to skip final UC004/005/074 verification.
+     * With no original invoice no rectification is expected. */
+    public static function pendingDocumentStatus(bool $requiresRectification,bool $hasRectification,bool $hasDestination):?string
+    {
+        self::check($requiresRectification||!$hasRectification);
+        if ($requiresRectification&&!$hasRectification)
+            return $hasDestination?'AWAITING_RECTIFICATION':'AWAITING_RECTIFICATION_AND_DESTINATION';
+        return $hasDestination?null:'AWAITING_DESTINATION_INVOICE';
+    }
+
+    /** Only an explicit pending observation from a successful capture is
+     * a retryable wait. Other REVIEW states must not be hidden as waiting. */
+    public static function pendingCaptureStatus(array $packet):?string
+    {
+        if (($packet['status']??null)!=='AWAITING_FISCAL_DOCUMENTS') return null;
+        $status=$packet['fiscal_document_wait']??null;
+        self::check(in_array($status,['AWAITING_RECTIFICATION','AWAITING_RECTIFICATION_AND_DESTINATION',
+            'AWAITING_DESTINATION_INVOICE'],true));
+        return $status;
+    }
+
     /** Read actual fiscal owner output under the UC071 enrollment/checkout
      * mutexes. Null means the required ordinary document or rectification is
      * not yet issued. Ambiguous or malformed evidence is REVIEW, not null.
      * This never invokes an issuer, builds a tax classification or records
      * consent. Every discovered identifier is revalidated by assertUnpaidLocked. */
-    public static function discoverUnpaidLocked(PDO $db,array $scope,int $destination):?array
+    public static function discoverUnpaidLocked(PDO $db,array $scope,int $destination,?string &$wait=null):?array
     {
         self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
             &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
@@ -554,18 +576,31 @@ final class TransitionalCourseChangeFiscalResolution
               OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
                 AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?)
             LIMIT 2 FOR UPDATE",[$destination,$destination]);
-        if ($claims===[]&&$docs===[]) return null;
-        self::check(count($claims)===1&&self::uuid($claims[0]['UUID_FACTURA']??null)
-            &&$docs===[['UUID_FACTURA'=>$claims[0]['UUID_FACTURA']]]);
-        $invoice=$claims[0]['UUID_FACTURA'];
+        $hasDestination=$claims!==[]||$docs!==[];
+        $invoice=null;$destinationFeeLine=null;
+        if ($hasDestination) {
+            self::check(count($claims)===1&&self::uuid($claims[0]['UUID_FACTURA']??null)
+                &&$docs===[['UUID_FACTURA'=>$claims[0]['UUID_FACTURA']]]);
+            $invoice=$claims[0]['UUID_FACTURA'];
+            if ($fee>0) $destinationFeeLine=self::identifyFeeLine(self::rows($db,
+                'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
+                 FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 3 FOR UPDATE',[$invoice]),
+                $destination,$course,$fee,true);
+            self::assertCollectibleUnpaidInvoice($db,$invoice,$destination,$course,$fee,$destinationFeeLine);
+        }
+        // Read BOTH slots even when the new F1 is missing. In particular,
+        // never tell a recovering operator that the rectifier is missing
+        // just because the next invoice has not been issued yet.
+        $rectification=$source===null?null:self::discoverRectificationLocked($db,$source);
+        $wait=self::pendingDocumentStatus($source!==null,$rectification!==null,$hasDestination);
+        if ($wait!==null) return null;
+        self::check($invoice!==null);
         $read=static fn(string $id):array=>self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID
             FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 3 FOR UPDATE',[$id]);
         $proof=['schema'=>'UC071_UNPAID_FISCAL_RESOLUTION_V1','source_invoice'=>$source,
-            'destination_invoice'=>$invoice,'destination_fee_line_id'=>$fee===0?null:self::identifyFeeLine(
-                $read($invoice),$destination,$course,$fee,true)];
+            'destination_invoice'=>$invoice,'destination_fee_line_id'=>$destinationFeeLine];
         if ($source!==null) {
-            $rectification=self::discoverRectificationLocked($db,$source);
-            if ($rectification===null) return null;
+            self::check($rectification!==null);
             $proof+=$rectification+['source_fee_line_id'=>$prior===0?null:self::identifyFeeLine($read($source),
                 $origin,$scope['source_price_cents']-$prior,$prior,false)];
         }
@@ -579,9 +614,23 @@ final class TransitionalCourseChangeFiscalResolution
     {
         $rects=self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
             WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 2 FOR UPDATE',[$source]);
+        $row=self::fiscalInvoiceLocked($db,$source);
+        self::exactInvoice($row,$source,$rects===[]?['ISSUED']:['ISSUED','RECTIFIED']);
+        self::check($row['TIPUS_SERIE']==='A'&&$row['TIPUS_FACTURA']==='F1'&&self::cents($row['TOTAL'])>0);
+        // Missing relation on a corrected/historical source is REVIEW,
+        // never permission to rectify it a second time.
         if ($rects===[]) return null;
         self::check(count($rects)===1&&self::uuid($rects[0]['UUID_FACTURA_RECTIFICATIVA']??null));
         $rect=$rects[0]['UUID_FACTURA_RECTIFICATIVA'];
+        $corrected=self::fiscalInvoiceLocked($db,$rect);
+        self::exactInvoice($corrected,$rect,['ISSUED']);
+        self::check(in_array($corrected['TIPUS_FACTURA'],['R1','R3','R4'],true)
+            &&self::cents($corrected['TOTAL'])===-self::cents($row['TOTAL'])
+            &&self::nif($corrected['BILLING_NIF_CIF'])===self::nif($row['BILLING_NIF_CIF'])
+            &&self::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio
+                WHERE UUID_FACTURA_RECTIFICATIVA=? LIMIT 2 FOR UPDATE',[$rect])===[['UUID_FACTURA_RECTIFICADA'=>$source]]
+            &&self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
+                WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$rect])===[]);
         $terminal=self::originalEvidence(self::rows($db,"SELECT UUID_EVENT,RESULT AS evidence_status,CORRELATION_ID,CHANGESET_JSON
             FROM sif_audit_event WHERE ACTION='RECTIFICATION_CONFIRM' AND RESOURCE_TYPE='FACTURA'
             AND RESOURCE_ID=? AND SOURCE_ENVIRONMENT='DEV' AND RESULT IN ('SUCCEEDED','REUSED')
@@ -660,7 +709,7 @@ final class TransitionalCourseChangeFiscalResolution
     /** Existing fiscal documents for a staged paid change. No slot is
      * chosen by price alone: all physical lots must share current scope,
      * destination has exactly one F1, and UC005/074 are revalidated. */
-    public static function discoverPaidLocked(PDO $db,array $scope,array $m,int $destination,array $groups):?array
+    public static function discoverPaidLocked(PDO $db,array $scope,array $m,int $destination,array $groups,?string &$wait=null):?array
     {
         self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
             &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
@@ -693,13 +742,16 @@ final class TransitionalCourseChangeFiscalResolution
               OR EXISTS(SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
                 AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?)
             LIMIT 2 FOR UPDATE",[$destination,$destination]);
-        if ($docs===[]) return null;
-        self::check(count($docs)===1&&self::uuid($docs[0]['UUID_FACTURA']??null)
-            &&$docs[0]['ESTAT_FACTURA']==='ISSUED'&&$docs[0]['TIPUS_FACTURA']==='F1');
-        $dest=$docs[0]['UUID_FACTURA'];
-        $coverage=self::paidCoverage($m,$docs[0]['EMESA_ABANS_COBRAMENT'],self::cents($docs[0]['TOTAL']));
+        if ($docs!==[]) {
+            self::check(count($docs)===1&&self::uuid($docs[0]['UUID_FACTURA']??null)
+                &&$docs[0]['ESTAT_FACTURA']==='ISSUED'&&$docs[0]['TIPUS_FACTURA']==='F1');
+            $coverage=self::paidCoverage($m,$docs[0]['EMESA_ABANS_COBRAMENT'],self::cents($docs[0]['TOTAL']));
+        }
         $rectification=self::discoverRectificationLocked($db,$source);
-        if ($rectification===null) return null;
+        $wait=self::pendingDocumentStatus(true,$rectification!==null,$docs!==[]);
+        if ($wait!==null) return null;
+        self::check($rectification!==null&&isset($coverage));
+        $dest=$docs[0]['UUID_FACTURA'];
         $fee=$m['fee'];$prior=$m['fee_prior']??0;$increment=$m['fee_increment']??0;
         self::check(is_int($prior)&&is_int($increment)&&$prior>=0&&$increment>=0&&$prior+$increment===$fee
             &&$prior<$scope['source_price_cents']
@@ -876,16 +928,20 @@ final class TransitionalCourseChangeFiscalResolution
         self::assertFeePairLocked($db,$a,$originalPrice);
     }
 
+    private static function fiscalInvoiceLocked(PDO $db,string $id):array
+    {
+        return self::one($db,'SELECT f.UUID_FACTURA,f.ESTAT_FACTURA,f.NUM_VISIBLE,f.DATA_EMISSIO,f.TOTAL,f.TIPUS_SERIE,
+            f.TIPUS_FACTURA,f.BILLING_NIF_CIF,f.EMESA_ABANS_COBRAMENT,
+            (SELECT MIN(fr.FISCAL_ORDER) FROM factura_registres fr WHERE fr.UUID_FACTURA=f.UUID_FACTURA) AS ISSUE_ORDER
+            FROM factura f WHERE f.UUID_FACTURA=? FOR UPDATE',[$id]);
+    }
+
     private static function assertReplacementLocked(PDO $db,array $p,array $m,array $partition,
         int $originalPrice,mixed $paid,?array $unpaidScope):void
     {
         $ids=[$m['source_invoice'],$m['destination_invoice'],$p['rectification_invoice_uuid']];
         sort($ids,SORT_STRING);$invoices=[];
-        foreach ($ids as $id) $invoices[$id]=self::one($db,
-            'SELECT f.UUID_FACTURA,f.ESTAT_FACTURA,f.NUM_VISIBLE,f.DATA_EMISSIO,f.TOTAL,f.TIPUS_SERIE,
-                f.TIPUS_FACTURA,f.BILLING_NIF_CIF,f.EMESA_ABANS_COBRAMENT,
-                (SELECT MIN(fr.FISCAL_ORDER) FROM factura_registres fr WHERE fr.UUID_FACTURA=f.UUID_FACTURA) AS ISSUE_ORDER
-             FROM factura f WHERE f.UUID_FACTURA=? FOR UPDATE',[$id]);
+        foreach ($ids as $id) $invoices[$id]=self::fiscalInvoiceLocked($db,$id);
         $source=$m['source_invoice'];$dest=$m['destination_invoice'];$rect=$p['rectification_invoice_uuid'];
         $relations=static fn(string $id):array=>self::rows($db,
             'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$id]);

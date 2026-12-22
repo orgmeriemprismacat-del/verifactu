@@ -611,3 +611,45 @@ i mutacions preparades, NV (PHP CLI absent). Pendent qualificació del
 productor/signants reals, emissió fiscal propietària, multi-scope i la
 conservació de factura quan correspongui. QA funcional DEV pendent;
 sense desplegament, migracions, merge o activació de flags.
+
+### 22/12 — Recuperació de documentació fiscal parcial i cua privada
+
+La comparació oficial de GitHub confirma base/merge-base main
+`5db10a512eba430ceeaaecd2ebfaa75c943cd223`, zero commits pendents
+d'incorporar des de main. No s'ha fusionat cap PR a main.
+
+La captura privada de facturació UC071 (pagada i impagada) comprova ara
+les dues peces, fins i tot si la factura de destí encara no existeix.
+No identifica cap rectificativa per import o data: reutilitza
+factura_rectificacio i els events UC005/074 originals amb els
+identificadors exactes. Rebutja l'origen corregit sense relació,
+documents múltiples o inconsistents; els documents parcials es comproven
+amb el lector fiscal original i la verificació completa continua
+essent obligatòria abans de signar, publicar i executar.
+
+| Evidència observada en canvi amb substitució | Estat privat |
+| --- | --- |
+| Cap document nou | AWAITING_RECTIFICATION_AND_DESTINATION |
+| Rectificativa vinculada, falta F1 | AWAITING_DESTINATION_INVOICE |
+| F1 de destí, falta rectificativa | AWAITING_RECTIFICATION |
+| Totes dues presents | Verificació completa, encara no és aprovació |
+| Sense F1 prèvia (alta nova amb despesa) | Només s'espera la F1; mai s'inventa rectificativa |
+| Relació fiscal inconsistent, factura històrica o duplicada | REVIEW |
+
+`generate` i `generate-unpaid-fiscal` retornen l'estat d'espera
+observat sense carregar l'autoritat signant, publicar o generar efectes.
+En èxit mantenen `PUBLISHED <digest>`. Les variants `*-pending`
+comptabilitzen separadament `waiting_fiscal` per cada estat (no són
+errors ni publicacions); conserven la clau original i reintenten
+amb connexions noves en una execució posterior. REVIEW continua
+com a error. No exposa identificadors ni dades fiscals noves al log.
+No canvia l'ordre d'emissió autoritzat, ni crea un endpoint fiscal,
+ni modifica el motor compartit/V5; no és una instrucció d'emissió.
+Continua pendent habilitació/connexió dels emissors originals i
+autoritats independents, conservació pertinent de factura, execució
+atòmica multi-scope i proves integrals DEV.
+
+Proves: 579 comprovacions UI Node PASS, sintaxi JS PASS i manifest
+privat d'avisos 17 PASS. Afegides 17 comprovacions PHP no-DB de la
+matriu d'espera i rebuig d'estats fraudulents (NV, PHP CLI absent).
+Cap desplegament, migració o activació de flags.

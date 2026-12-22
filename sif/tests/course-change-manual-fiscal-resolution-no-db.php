@@ -185,6 +185,24 @@ $changed=$approved;$changed['manual_fiscal_resolution']['rectification_invoice_u
 $no(fn()=>Fiscal::assertPaidCandidate($packet,$changed,$partition));
 $no(fn()=>Fiscal::assertPaidCandidate($packet,$approved,array_replace($partition,['parts'=>[$lot1=>1500,$lot2=>1499]])));
 $no(fn()=>Fiscal::assertPaidCandidate($packet,$approved,array_replace($partition,['invoice_destination_coverage'=>['mode'=>'FULL_OBLIGATION','destination_line_cents'=>5000]])));
+// Recovery of either fiscal document in any order. The waiting
+// classification is never a proof, grant, or instruction to issue.
+$yes(Fiscal::pendingDocumentStatus(true,false,false)==='AWAITING_RECTIFICATION_AND_DESTINATION');
+$yes(Fiscal::pendingDocumentStatus(true,false,true)==='AWAITING_RECTIFICATION');
+$yes(Fiscal::pendingDocumentStatus(true,true,false)==='AWAITING_DESTINATION_INVOICE');
+$yes(Fiscal::pendingDocumentStatus(true,true,true)===null);
+$yes(Fiscal::pendingDocumentStatus(false,false,false)==='AWAITING_DESTINATION_INVOICE');
+$yes(Fiscal::pendingDocumentStatus(false,false,true)===null);
+$no(fn()=>Fiscal::pendingDocumentStatus(false,true,false));
+$no(fn()=>Fiscal::pendingDocumentStatus(false,true,true));
+foreach (['AWAITING_RECTIFICATION_AND_DESTINATION','AWAITING_RECTIFICATION','AWAITING_DESTINATION_INVOICE'] as $wait) {
+    $packet=['status'=>'AWAITING_FISCAL_DOCUMENTS','fiscal_document_wait'=>$wait];
+    $yes(Fiscal::pendingCaptureStatus($packet)===$wait);
+    $yes(Fiscal::pendingCaptureStatus(array_replace($packet,['status'=>'REVIEW']))===null);
+}
+$yes(Fiscal::pendingCaptureStatus(['status'=>'INDEPENDENT_APPROVAL_REQUIRED'])===null);
+$no(fn()=>Fiscal::pendingCaptureStatus(['status'=>'AWAITING_FISCAL_DOCUMENTS']));
+$no(fn()=>Fiscal::pendingCaptureStatus(['status'=>'AWAITING_FISCAL_DOCUMENTS','fiscal_document_wait'=>'PUBLISHED']));
 echo "PASS $checks paid receipt scope and fiscal discovery assertions (no DB)\n";
 echo "PASS $n manual fiscal resolution assertions (no DB)\n";
 echo "PASS $unpaidChecks unpaid fiscal resolution assertions (no DB)\n";
