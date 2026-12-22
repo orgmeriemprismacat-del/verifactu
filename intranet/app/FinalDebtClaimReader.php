@@ -14,9 +14,10 @@ final class FinalDebtClaimReader
     private const CANDIDATE = "i.`INSC CURS`='1' AND i.A_PAGAR-i.PAGAMENT>0 AND DATEDIFF(?,c.DATAF)>7";
     // A separate reconciliation list, not a second eligible-candidate list.
     // Legacy text alone does not establish that SIF or communication was applied.
-    private const HISTORICAL = "i.`INSC CURS` IN ('X','M') AND DATEDIFF(?,c.DATAF)>7 AND
+    private const HISTORICAL = "(LOCATE('[SIF_UC012_FINAL:',COALESCE(i.OBSERVACIONS,''))>0 OR
+        (i.`INSC CURS` IN ('X','M') AND DATEDIFF(?,c.DATAF)>7 AND
         (LOCATE('Baixa no aprovat i no pagat',COALESCE(i.MOTIU_BAIXA,''))>0 OR
-         LOCATE('Deutor',COALESCE(i.MOTIU_BAIXA,''))>0)";
+         LOCATE('Deutor',COALESCE(i.MOTIU_BAIXA,''))>0)))";
     private const SORT = ['codi'=>'i.CURS,i.`ANY`,i.MES,i.COGNOMS','nom'=>'i.NOM,i.COGNOMS,i.`ANY`,i.MES',
         'cog'=>'i.COGNOMS,i.NOM,i.`ANY`,i.MES,i.CURS','pendent'=>'(i.A_PAGAR-i.PAGAMENT)'];
     public const PAGE_SIZE = 100;
@@ -42,7 +43,8 @@ final class FinalDebtClaimReader
         $academic=$cert===''?'UNKNOWN':($cert==='no aprovat'?'NOT_APPROVED':'APPROVED');
         $shared=$type==='G'||$entity!==''||$row['ENTITAT']!==null;
         $issues=[];
-        if ($total===null||$paid===null||$total<=$paid) $issues[]='WEB_BALANCE';
+        if ($total===null||$paid===null||$paid>$total) $issues[]='WEB_BALANCE';
+        elseif($total===$paid) $issues[]='NO_WEB_PENDING';
         if ($academic==='UNKNOWN') $issues[]='ACADEMIC_UNKNOWN';
         if ($shared||$type!=='I'||(int)($row['MEMBERS']??0)!==1) $issues[]='PAYER_ATTRIBUTION';
         if($academic==='NOT_APPROVED'&&($shared||$type!=='I'||(int)($row['MEMBERS']??0)!==1)) $issues[]='SHARED_X_REQUIRES_PAY_SCOPE';
@@ -91,11 +93,22 @@ final class FinalDebtClaimReader
     public static function reviewable(array $row): bool
     {
         $p=self::project($row);
+        // An original FINAL can have been paid/reactivated or the edition
+        // rescheduled since acceptance. The durable WEB marker admits only
+        // review/history; the signed SIF journal still owns every action.
+        if(self::hasFinalMarker($row)) return true;
         $raw=substr((string)$row['DATAF'],0,10);
         $date=DateTimeImmutable::createFromFormat('!Y-m-d',$raw,new DateTimeZone('Europe/Madrid'));
         if (!$date||$date->format('Y-m-d')!==$raw||$date->modify('+8 days')->format('Y-m-d')>self::today()) return false;
         if($p['state']==='1') return $p['pending']!==null&&$p['pending']>0;
         return in_array($p['state'],['X','M'],true)&& (str_contains($p['withdrawal_reason'],'Baixa no aprovat i no pagat')||str_contains($p['withdrawal_reason'],'Deutor'));
+    }
+
+    public static function hasFinalMarker(array $row): bool
+    {
+        $observations=(string)($row['OBSERVACIONS']??'');
+        return substr_count($observations,'[SIF_UC012_FINAL:')===1
+            &&preg_match('/\[SIF_UC012_FINAL:[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\]/D',$observations)===1;
     }
 
     public function source(int $id): array

@@ -175,6 +175,27 @@ class SifInternalApiClient
         return $this->requestTo($url, $path, $actorId, $roles, $request);
     }
 
+    /** UC012 delivery of an already committed reminder, behind the existing
+     * internal signed route. The caller must supply the fixed server-side
+     * stage and session user; no recipient, amount or URL is accepted. */
+    public function deliverDebtClaimReminder($user,$intranet,string $stage,string $uuid,bool $sendQa=false): array
+    {
+        if (!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)) {
+            throw new InvalidArgumentException('Invalid UC012 notification UUID');
+        }
+        require_once __DIR__.'/ClaimLegacyMutationGuard.php';
+        require_once __DIR__.'/SifAuthenticatedActor.php';
+        if (!in_array($stage,['FIRST','COURSE_END'],true)) throw new InvalidArgumentException('Invalid UC012 reminder stage');
+        ClaimLegacyMutationGuard::assertAllowed($user,$intranet,$stage);
+        [$actorId,$roles]=SifAuthenticatedActor::fromUser($user);
+        $path='/api/debt-claims/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'action'=>'deliver_reminder','stage'=>$stage,'uuid_notification'=>$uuid,'mode'=>$sendQa?'send_qa':'dry_run'
+        ]);
+    }
+
     /** Signed DEV read-only route, separate from contact administration. */
     public function readCurrentCoursePayerInvitation(string $actorId,array $roles,array $request): array
     {
@@ -1121,6 +1142,20 @@ class SifInternalApiClient
         if($moodle!==null) $payload['moodle']=$moodle;
         if($cancellationRequest!==null) $payload['cancellation_request']=$cancellationRequest;
         return $this->requestTo($url,$path,$actorId,$roles,$payload);
+    }
+
+    /** Only the two non-SMTP operations exposed by the FINAL page. */
+    public function inspectFinalDebtClaimDelivery(string $actorId,array $roles,int $id,string $uuid,bool $reconcile): array
+    {
+        if($id<1||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$uuid)!==1)
+            throw new InvalidArgumentException('Invalid FINAL delivery identity',422);
+        $path='/api/debt-claims/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'action'=>'deliver_final','source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,
+            'uuid_notification'=>$uuid,'mode'=>$reconcile?'reconcile':'dry_run'
+        ]);
     }
 
     /** UC-075 uses the existing HMAC transport and a dedicated fiscal path. */

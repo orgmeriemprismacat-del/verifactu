@@ -134,8 +134,23 @@ console.log('FAC-027 payable M CURS link source contracts: PASS');
 assert.match(command,/function payableOriginalProof[\s\S]*?CourseReceiptCoveragePlanner[\s\S]*?InvoiceBeforePaymentCoverageRepository/);
 assert.match(command,/function payableOriginalProof[\s\S]*?initializeLock:false/);
 assert.match(command,/unset\(\$plan\['invoice_idempotency_key'\]\)/);
-assert.match(delivery,/if\(\$reconcileOnly\) return \$this->reconcileRecorded/);
+assert.match(delivery,/if\(\$reconcileOnly\) return self::reconcileRecorded/);
 assert.match(delivery,/function reconcileRecorded[\s\S]*?assertFinalEnvelope[\s\S]*?reconcileFinalDelivery/);
 assert.match(notification,/\['OPEN','CLOSED'\][\s\S]*?count\(\$receipts\)!==count\(\$targets\)/);
 assert.match(reader,/SHARED_X_REQUIRES_PAY_SCOPE/);
 console.log('FAC-027 canonical coverage and delivery-only reconciliation contracts: PASS');
+
+// Operator can verify and reconcile exact recorded bundles, but never send.
+assert.match(history,/ARCHIVE_NOTIFICATION[\s\S]*TUTOR_ARCHIVE_NOTIFICATION/);
+assert.match(reader,/HISTORICAL = "\(LOCATE\('\[SIF_UC012_FINAL:/);
+assert.match(reader,/function reviewable[\s\S]*hasFinalMarker\(\$row\)/);
+assert.match(review,/function deliveryActions[\s\S]*count\(\$events\)!==1[\s\S]*if\(\$sent\)/);
+assert.match(endpoint,/viewFinalDebtClaimHistory[\s\S]*FinalDebtClaimReview::deliveryActions[\s\S]*inspectFinalDebtClaimDelivery/);
+assert.match(client,/function inspectFinalDebtClaimDelivery[\s\S]*'mode'=>\$reconcile\?'reconcile':'dry_run'/);
+assert.doesNotMatch(endpoint,/send_qa|->send\(/);
+assert.match(js,/uuid_notification:task.uuid_notification/);
+assert.match(api,/if\(\$payload\['mode'\]==='reconcile'\)[\s\S]*FinalDebtClaimDelivery::reconcileRecorded[\s\S]*return;[\s\S]*makeFinalAcademicWriter/);
+assert.equal((api.match(/DebtClaimQaTransportFactory::make\(/g)||[]).length,2);
+assert.doesNotMatch(api,/new NotificationPhpMailerTransport/);
+assert.match(notification,/if\(\(\$event\['RESULT'\]\?\?null\)==='APPLIED'\)[\s\S]*assertFinalEnvelope[\s\S]*return \$bundle/);
+console.log('FAC-027 operator receipt reconciliation and shared #2219 delivery contracts: PASS');

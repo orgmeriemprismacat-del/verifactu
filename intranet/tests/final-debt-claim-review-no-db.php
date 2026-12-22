@@ -39,3 +39,24 @@ foreach([['TIPUS_INSC'=>'G','MEMBERS'=>2],['ENTITAT'=>'X']] as $scope){
         &&$shared['legacy_plan']['paid_notice_variant']===null&&in_array('SHARED_X_REQUIRES_PAY_SCOPE',$shared['issues'],true),
         'Original shared X demands responsible payment, no student reserve promise');
 }
+
+// A paid/reactivated M remains accessible for receipt-only reconciliation.
+$marked=array_replace($row,['STATE'=>'1','PAGAMENT'=>'100.00','OBSERVACIONS'=>'[SIF_UC012_FINAL:01234567-89ab-4cde-8f01-234567890abc]']);
+check(FinalDebtClaimReader::reviewable($marked),'paid FINAL marker preserves history');
+check(!FinalDebtClaimReader::reviewable(array_replace($marked,['OBSERVACIONS'=>'[SIF_UC012_FINAL:invalid]'])),'malformed marker never permits unrelated review');
+$r=FinalDebtClaimReview::inspect($marked,FinalDebtClaimReader::project($marked)['fingerprint'],$history,$economics);
+check(!in_array('SIF_APPLIED_WEB_ACTIVE',$r['reasons'],true),'settled active enrollment not false-positive divergence');
+$primary='01234567-89ab-4cde-8f01-234567890abc';
+$archive='01234567-89ab-4cde-8f01-234567890abd';
+$event=['UUID_EVENT'=>'e','STATE'=>'OPEN','EVENT_RESULT'=>'REQUESTED','TUTOR_REQUIRED'=>'0','UUID_NOTIFICATION'=>$primary,
+    'DELIVERY_STATUS'=>'PENDING','ARCHIVE_NOTIFICATION'=>$archive,'ARCHIVE_STATUS'=>'PENDING'];
+$actions=FinalDebtClaimReview::deliveryActions([$event]);
+check(count($actions)===2&&$actions[0]===['action'=>'check_delivery','uuid_notification'=>$primary,'destination'=>'PRIMARY'],'two distinct non-SMTP checks');
+check(FinalDebtClaimReview::deliveryActions([array_replace($event,['ARCHIVE_NOTIFICATION'=>$primary])])===[],'duplicate UUID blocked');
+check(FinalDebtClaimReview::deliveryActions([array_replace($event,['TUTOR_REQUIRED'=>'1'])])===[],'missing required tutor bundle blocked');
+check(FinalDebtClaimReview::deliveryActions([$event,'malformed'])===[],'malformed history blocked');
+check(FinalDebtClaimReview::deliveryActions([array_replace($event,['STATE'=>'CLOSED'])])===[],'closed pending delivery blocked');
+$sent=array_replace($event,['STATE'=>'CLOSED','DELIVERY_STATUS'=>'SENT','ARCHIVE_STATUS'=>'SENT']);
+check(FinalDebtClaimReview::deliveryActions([$sent])===[['action'=>'reconcile_delivery','uuid_notification'=>$primary,'destination'=>'PRIMARY']],'closed all-sent bundle can reconcile without resending');
+check(FinalDebtClaimReview::deliveryActions([array_replace($sent,['ARCHIVE_STATUS'=>'SENDING'])])===[],'ambiguous receipt never reconciled or retried');
+check(FinalDebtClaimReview::deliveryActions([array_replace($sent,['EVENT_RESULT'=>'APPLIED'])])===[],'applied history has no new actions');

@@ -27,7 +27,7 @@ final class FinalDebtClaimDelivery
         // but before the last reconciliation. For reconcile only, find the
         // exact durable outbox/event under the signed source scope. Do not
         // read a live payment invitation, render or claim/transport anything.
-        if($reconcileOnly) return $this->reconcileRecorded($id,$uuid);
+        if($reconcileOnly) return self::reconcileRecorded($this->db,$this->cases,$this->notifications,$id,$uuid);
         return $this->source->withFinalDelivery($id,$uuid,$this->intra,
             function(array $row,array $event,string $destination,?array $facts)use($uuid):array{
                 $response=['uuid_notification'=>$uuid,'destination'=>$destination];
@@ -72,13 +72,13 @@ final class FinalDebtClaimDelivery
             });
     }
 
-    private function reconcileRecorded(int $id,string $uuid): array
+    public static function reconcileRecorded(PDO $db,DebtClaimCaseRepository $cases,DebtClaimNotificationService $notifications,int $id,string $uuid): array
     {
-        if($id<=0||$this->db->inTransaction()
+        if(getenv('SIF_ENV')!=='development'||$id<=0||$db->inTransaction()
             ||!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$uuid)
-            ||$this->db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
+            ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
             throw SifException::conflict('FINAL reconciliation scope unavailable');
-        $q=$this->db->prepare('SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION=? LIMIT 2');
+        $q=$db->prepare('SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION=? LIMIT 2');
         if(!$q||!$q->execute([$uuid])) throw SifException::unavailable('FINAL outbox unavailable');
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
         if(count($rows)!==1) throw SifException::notFound('FINAL outbox unavailable');
@@ -86,15 +86,15 @@ final class FinalDebtClaimDelivery
         if(($p['source_type']??null)!=='LEGACY_INSCRIPTION'||($p['source_id']??null)!==(string)$id
             ||($p['stage']??null)!=='FINAL'||!is_string($p['uuid_event']??null))
             throw SifException::conflict('FINAL reconciliation source differs');
-        $event=$this->cases->findEventByUuid($this->db,$p['uuid_event']);
-        $case=$event?$this->cases->findByUuid($this->db,$event['UUID_CASE']):null;
+        $event=$cases->findEventByUuid($db,$p['uuid_event']);
+        $case=$event?$cases->findByUuid($db,$event['UUID_CASE']):null;
         if(!$case||$case['SOURCE_TYPE']!=='LEGACY_INSCRIPTION'||$case['SOURCE_ID']!==(string)$id)
             throw SifException::conflict('FINAL reconciliation identity differs');
-        $destination=$this->notifications->assertFinalEnvelope($row,$case,$event);
+        $destination=$notifications->assertFinalEnvelope($row,$case,$event);
         // Reconciler re-reads both event and every envelope/receipt under
         // locks, and will not mark APPLIED without all acknowledged sends.
         return ['uuid_notification'=>$uuid,'destination'=>$destination]
-            +$this->notifications->reconcileFinalDelivery($this->db,$this->cases,$event['UUID_EVENT']);
+            +$notifications->reconcileFinalDelivery($db,$cases,$event['UUID_EVENT']);
     }
 
 }

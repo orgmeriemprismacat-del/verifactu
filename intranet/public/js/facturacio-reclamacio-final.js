@@ -16,7 +16,7 @@
     const reviews = document.getElementById('reviews');
     const money = n => Number.isSafeInteger(n) ? new Intl.NumberFormat('ca-ES', {style:'currency',currency:'EUR'}).format(n/100) : 'No disponible';
     const labels = {I:'Individual',G:'Grup',P:'Pack',R:'Regal',APPROVED:'Aprovat',NOT_APPROVED:'No aprovat',UNKNOWN:'Pendent de verificar',
-        WEB_BALANCE:'Saldo WEB inconsistent',ACADEMIC_UNKNOWN:'Resultat acadèmic no acreditat',PAYER_ATTRIBUTION:'Cal atribuir el pagador i l’obligació a cada inscripció',
+        WEB_BALANCE:'Saldo WEB inconsistent',NO_WEB_PENDING:'El saldo WEB ja no és pendent; consulta els rebuts i l’històric',ACADEMIC_UNKNOWN:'Resultat acadèmic no acreditat',PAYER_ATTRIBUTION:'Cal atribuir el pagador i l’obligació a cada inscripció',
         SHARED_X_REQUIRES_PAY_SCOPE:'Baixa X amb pagador compartit: el missatge original reclama el deute al responsable. Cal conciliar el circuit PAY de l’abast original; no aplicar la baixa individual ni prometre una reserva.',
         PARTIAL_PAYMENT:'Hi ha pagaments parcials',INSTALLMENTS:'Fraccionament per revisar',CERTIFICATE_GENERATED:'Consta certificat generat: cal preservar-lo i conciliar el seu estat',
         EXTENSION_UNVERIFIED:'Pròrroga no contrastada amb registre autoritzat',FINAL_JOURNAL_EXISTS:'Ja hi ha traça FINAL a SIF: no repetir',CASE_REVIEW:'Expedient pausat o en revisió',
@@ -76,7 +76,7 @@
         if(data.id!==row.id||!['REVIEW_REQUIRED','READY','RESUME'].includes(data.status)||typeof data.can_execute!=='boolean'||data.mutation_attempted!==false) throw new Error('Resposta de conciliació no verificable');
         const p=data.candidate;article.append(node('p',`Pendent WEB: ${money(p.pending)}. Resultat acadèmic: ${labels[p.academic]||p.academic}. Certificat generat (WEB): ${p.certificate||'no acreditat'}.`));
         const plan=p.legacy_plan;const target=plan.target==='X'?'Baixa per no aprovat i no pagat':plan.target==='M'?'Deutor amb curs aprovat':'Sense resultat acadèmic acreditat';
-        article.append(node('p',`Conseqüència original prevista (no aplicada): ${target}. ${plan.withdraw_campus?'Retirada del campus':'Sense retirada automàtica del campus (pagador compartit)'}. Destinatari previst: ${plan.recipient==='STUDENT_AND_TUTOR'?'alumne i tutor':plan.recipient==='GROUP_RESPONSIBLE'?'responsable del grup':'responsable de l’entitat'}.`));
+        article.append(node('p',`Conseqüència original: ${target}. ${plan.withdraw_campus?'Retirada del campus':'Sense retirada automàtica del campus (pagador compartit)'}. Destinatari previst: ${plan.recipient==='STUDENT_AND_TUTOR'?'alumne i tutor':plan.recipient==='GROUP_RESPONSIBLE'?'responsable del grup':'responsable de l’entitat'}.`));
         if(plan.paid_notice_variant==='RESERVATION')article.append(node('p','El correu original reserva l’import per a una futura edició. A Consulta alumne, conserva el pagament (KEEP), documenta l’acord o les condicions aplicables sota el text UC012 i obtén l’aprovació econòmica/fiscal de Gestió. Fins aleshores no s’ha confirmat cap reserva.'));
         const ul=node('ul');for(const code of data.reasons)ul.append(node('li',labels[code]||code)); article.append(ul);
         article.append(node('h4','Registre UC012')); if(data.journal===null)article.append(node('p','No disponible; no es pot afirmar que no hi hagi reclamacions.'));
@@ -84,6 +84,31 @@
         else for(const event of data.journal){article.append(node('p',`${event.UUID_CASE} · ${event.STATE} · ${event.CURRENT_STAGE} · FINAL ${event.EVENT_RESULT||'sense esdeveniment'} · comunicació ${event.DELIVERY_STATUS||'no acreditada'}`));
             if(event.UUID_EVENT){
                 article.append(node('p',`Resguard: ${event.ARCHIVE_STATUS||'no acreditat'}. Tutoria: ${String(event.TUTOR_REQUIRED)==='0'?'no correspon':event.TUTOR_STATUS||'no acreditada'}. Resguard tutoria: ${String(event.TUTOR_REQUIRED)==='0'?'no correspon':event.TUTOR_ARCHIVE_STATUS||'no acreditat'}.`));
+            }
+        }
+        if(Array.isArray(data.delivery_actions)&&data.delivery_actions.length){
+            article.append(node('h4','Comunicacions pendents de verificació'));
+            const destinations={PRIMARY:'Principal',RESGUARD:'Resguard',TUTOR:'Tutor',RESGUARD_TUTOR:'Resguard tutor'};
+            for(const task of data.delivery_actions){
+                if(!task||!['check_delivery','reconcile_delivery'].includes(task.action)
+                    ||!Object.hasOwn(destinations,task.destination)
+                    ||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(task.uuid_notification)) throw new Error('Registre de comunicacions no verificable');
+                const reconcile=task.action==='reconcile_delivery';
+                const button=node('button',reconcile?'Conciliar rebuts registrats':`Verificar ${destinations[task.destination]} (sense enviar)`);
+                button.type='button';
+                button.addEventListener('click',async()=>{
+                    if(busy||button.disabled)return;
+                    if(reconcile&&!window.confirm('Concilia únicament els rebuts ja acreditats. No es contactarà cap servidor de correu ni es repetirà cap enviament.'))return;
+                    busy=true;controls();button.disabled=true;
+                    try{
+                        const reply=await json(endpoint,{method:'POST',headers:{'X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:task.action,id_insc:row.id,fingerprint:row.fingerprint,uuid_notification:task.uuid_notification})});
+                        if(reply.id!==row.id||reply.uuid_notification!==task.uuid_notification||reply.destination!==task.destination||reply.mutation_attempted!==reconcile
+                            ||!(reconcile?['APPLIED','COMMUNICATION_PENDING']:['READY_DRY_RUN','PENDING','SENDING','SENT','FAILED','CANCELLED']).includes(reply.status))throw new Error('Resultat de comunicació no verificable');
+                        article.append(node('p',reply.status==='READY_DRY_RUN'?'Comunicació verificada sense enviament.':reply.status==='APPLIED'?'Rebuts acreditats: reclamació final conciliada.':`Estat de comunicació: ${reply.status}. Actualitza l’històric abans de repetir.`));
+                    }catch(e){article.append(node('p',`${e.message} No es repetirà cap enviament. Actualitza l’històric.`));}
+                    finally{busy=false;controls();}
+                });
+                article.append(button);
             }
         }
         if(data.economic) article.append(node('p',`Fons disponibles SIF: ${money(data.economic.available_funds)} (no equivalen al pagat ni al deute exigible).`));

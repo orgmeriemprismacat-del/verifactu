@@ -19,7 +19,7 @@ final class FinalDebtClaimReview
                 if(!is_array($entry)||!in_array($entry['STATE']??null,['OPEN','PAUSED','REVIEW_REQUIRED','CLOSED'],true)) throw new RuntimeException();
                 if(($entry['UUID_EVENT']??null)!==null) {
                     $reasons[]='FINAL_JOURNAL_EXISTS';
-                    if(($entry['EVENT_RESULT']??null)==='APPLIED'&&($entry['DELIVERY_STATUS']??null)==='SENT'&&$p['state']==='1') $reasons[]='SIF_APPLIED_WEB_ACTIVE';
+                    if(($entry['EVENT_RESULT']??null)==='APPLIED'&&($entry['DELIVERY_STATUS']??null)==='SENT'&&$p['state']==='1'&&is_int($p['pending'])&&$p['pending']>0) $reasons[]='SIF_APPLIED_WEB_ACTIVE';
                     if(($entry['EVENT_RESULT']??null)==='APPLIED'){
                         $tutor=$entry['TUTOR_REQUIRED']??null;
                         if(($entry['DELIVERY_STATUS']??null)!=='SENT'||($entry['ARCHIVE_STATUS']??null)!=='SENT'
@@ -45,13 +45,44 @@ final class FinalDebtClaimReview
             $economic=['available_funds'=>$available,'pending_review'=>$pendingReview];
             if($pendingReview) $reasons[]='SIF_REVIEW';
         } catch(Throwable $e) { $economic=null; $reasons[]='SIF_ECONOMICS_UNAVAILABLE'; }
-        if($p['state']!=='1'&&is_array($journal)&&!array_filter($journal,static fn($r)=>($r['UUID_EVENT']??null)!==null)) $reasons[]='WEB_CLOSED_WITHOUT_FINAL_EVENT';
+        if(($p['state']!=='1'||FinalDebtClaimReader::hasFinalMarker($row))&&is_array($journal)&&!array_filter($journal,static fn($r)=>($r['UUID_EVENT']??null)!==null)) $reasons[]='WEB_CLOSED_WITHOUT_FINAL_EVENT';
         // DEC-PAY-DEUTE-ENLLAC: no claim solely from A_PAGAR-PAGAMENT. The
         // current read model is not a contractual debt / attribution authority.
         $reasons[]='DEBT_RECONCILIATION_REQUIRED';
         $reasons[]='FINAL_DELIVERY_ACADEMIC_CUTOVER_PENDING';
         return ['id'=>$p['id'],'candidate'=>$p,'journal'=>$journal,'economic'=>$economic,
             'status'=>'REVIEW_REQUIRED','reasons'=>array_values(array_unique($reasons)),
-            'can_execute'=>false,'mutation_attempted'=>false];
+            'can_execute'=>false,'mutation_attempted'=>false,'delivery_actions'=>self::deliveryActions($journal)];
+    }
+
+    /** Presentation and server-side allowlist from the same signed history.
+     * An action never means the receipt/recipient is valid: SIF rechecks the
+     * entire envelope under its locks before any operation. No send mode. */
+    public static function deliveryActions(?array $journal): array
+    {
+        if($journal===null) return [];
+        foreach($journal as $entry) if(!is_array($entry)||!in_array($entry['STATE']??null,['OPEN','PAUSED','REVIEW_REQUIRED','CLOSED'],true)) return [];
+        $events=array_values(array_filter($journal,static fn($e)=>($e['UUID_EVENT']??null)!==null));
+        if(count($events)!==1) return [];
+        $e=$events[0];
+        if(($e['EVENT_RESULT']??null)!=='REQUESTED'||!in_array($e['STATE']??null,['OPEN','CLOSED'],true)
+            ||!in_array((string)($e['TUTOR_REQUIRED']??''),['0','1'],true)) return [];
+        $fields=['PRIMARY'=>['UUID_NOTIFICATION','DELIVERY_STATUS'],'RESGUARD'=>['ARCHIVE_NOTIFICATION','ARCHIVE_STATUS']];
+        if((string)$e['TUTOR_REQUIRED']==='1'){
+            $fields['TUTOR']=['TUTOR_NOTIFICATION','TUTOR_STATUS'];
+            $fields['RESGUARD_TUTOR']=['TUTOR_ARCHIVE_NOTIFICATION','TUTOR_ARCHIVE_STATUS'];
+        }elseif(($e['TUTOR_NOTIFICATION']??null)!==null||($e['TUTOR_ARCHIVE_NOTIFICATION']??null)!==null) return [];
+        $ids=[];$actions=[];$sent=true;
+        foreach($fields as $destination=>[$uuidKey,$statusKey]){
+            $uuid=$e[$uuidKey]??null;$state=$e[$statusKey]??null;
+            if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$uuid)
+                ||in_array($uuid,$ids,true)||!in_array($state,['PENDING','SENDING','SENT','FAILED','CANCELLED'],true)) return [];
+            $ids[]=$uuid;$sent=$sent&&$state==='SENT';
+            if($state==='PENDING'&&$e['STATE']==='OPEN')
+                $actions[]=['action'=>'check_delivery','uuid_notification'=>$uuid,'destination'=>$destination];
+        }
+        // Never allow reconciliation to be mistaken for an SMTP retry.
+        if($sent) $actions[]=['action'=>'reconcile_delivery','uuid_notification'=>$ids[0],'destination'=>'PRIMARY'];
+        return $actions;
     }
 }
