@@ -106,21 +106,31 @@
             article.append(node('h4','Comunicacions pendents de verificació'));
             const destinations={PRIMARY:'Principal',RESGUARD:'Resguard',TUTOR:'Tutor',RESGUARD_TUTOR:'Resguard tutor'};
             for(const task of data.delivery_actions){
-                if(!task||!['check_delivery','reconcile_delivery'].includes(task.action)
+                if(!task||!['check_delivery','reconcile_delivery','send_qa_delivery'].includes(task.action)
                     ||!Object.hasOwn(destinations,task.destination)
                     ||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(task.uuid_notification)) throw new Error('Registre de comunicacions no verificable');
-                const reconcile=task.action==='reconcile_delivery';
-                const button=node('button',reconcile?'Conciliar rebuts registrats':`Verificar ${destinations[task.destination]} (sense enviar)`);
+                const reconcile=task.action==='reconcile_delivery', qa=task.action==='send_qa_delivery';
+                const button=node('button',reconcile?'Conciliar rebuts registrats':qa?`Lliurar ${destinations[task.destination]} a QA`:`Verificar ${destinations[task.destination]} (sense enviar)`);
                 button.type='button';
                 button.addEventListener('click',async()=>{
                     if(busy||button.disabled)return;
                     if(reconcile&&!window.confirm('Concilia únicament els rebuts ja acreditats. No es contactarà cap servidor de correu ni es repetirà cap enviament.'))return;
+                    if(qa&&!window.confirm('Confirma el lliurament exclusiu a la bústia de proves QA. No s’enviarà cap missatge a l’alumne, responsable, tutor o resguard real.'))return;
                     busy=true;controls();button.disabled=true;
                     try{
-                        const reply=await json(endpoint,{method:'POST',headers:{'X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:task.action,id_insc:row.id,fingerprint:row.fingerprint,uuid_notification:task.uuid_notification})});
-                        if(reply.id!==row.id||reply.uuid_notification!==task.uuid_notification||reply.destination!==task.destination||reply.mutation_attempted!==reconcile
-                            ||!(reconcile?['APPLIED','COMMUNICATION_PENDING']:['READY_DRY_RUN','PENDING','SENDING','SENT','FAILED','CANCELLED']).includes(reply.status))throw new Error('Resultat de comunicació no verificable');
-                        article.append(node('p',reply.status==='READY_DRY_RUN'?'Comunicació verificada sense enviament.':reply.status==='APPLIED'?'Rebuts acreditats: reclamació final conciliada.':`Estat de comunicació: ${reply.status}. Actualitza l’històric abans de repetir.`));
+                        const request=new URLSearchParams({action:task.action,id_insc:row.id,fingerprint:row.fingerprint,uuid_notification:task.uuid_notification});
+                        if(qa)request.set('confirmed','1');
+                        const reply=await json(endpoint,{method:'POST',headers:{'X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest','Content-Type':'application/x-www-form-urlencoded'},body:request});
+                        const statuses=reconcile?['APPLIED','COMMUNICATION_PENDING']:qa?['APPLIED','COMMUNICATION_PENDING','PENDING','SENDING','SENT','FAILED','CANCELLED','AMBIGUOUS_REVIEW','ACCEPTED_UNRECORDED_REVIEW']:['READY_DRY_RUN','PENDING','SENDING','SENT','FAILED','CANCELLED'];
+                        if(reply.id!==row.id||reply.uuid_notification!==task.uuid_notification||reply.destination!==task.destination||reply.mutation_attempted!==(reconcile||qa)
+                            ||!statuses.includes(reply.status)||reply.qa_delivery_confirmed!==(qa&&['APPLIED','COMMUNICATION_PENDING'].includes(reply.status)))throw new Error('Resultat de comunicació no verificable');
+                        if(qa&&reply.qa_delivery_confirmed){
+                            article.append(node('p',reply.status==='APPLIED'?'Lliurament a QA acreditat; tots els rebuts del lot FINAL conciliats.':'Lliurament a QA acreditat per a aquesta destinació; resten altres comunicacions del lot.'));
+                        }else if(qa&&['AMBIGUOUS_REVIEW','ACCEPTED_UNRECORDED_REVIEW','SENDING'].includes(reply.status)){
+                            article.append(node('p','Resultat QA incert. No repeteixis el lliurament: concilia’l amb el registre de comunicacions.'));
+                        }else{
+                            article.append(node('p',reply.status==='READY_DRY_RUN'?'Comunicació verificada sense enviament.':reply.status==='APPLIED'?'Rebuts acreditats: reclamació final conciliada.':`Estat de comunicació: ${reply.status}. Actualitza l’històric abans de repetir.`));
+                        }
                     }catch(e){article.append(node('p',`${e.message} No es repetirà cap enviament. Actualitza l’històric.`));}
                     finally{busy=false;controls();}
                 });
@@ -133,9 +143,21 @@
             article.append(node('p',r.contact?[r.contact.RAO,r.contact.NOM,r.contact.COGNOMS,r.contact.CORREU].filter(Boolean).join(' · '):'Contacte no acreditat'));
             if(Array.isArray(r.members)) {const list=node('ul');for(const m of r.members)list.append(node('li',`#${m.ID} ${m.NOM} ${m.COGNOMS} · ${m.CURS} ${m.ANY}/${m.MES} · pagat ${m.PAGAMENT} / ${m.A_PAGAR} €`));article.append(list);}
         }
+        if(data.shared_cancellation_review){
+            const s=data.shared_cancellation_review;
+            if(plan.target!=='X'||!Number.isSafeInteger(s.current_pending)||s.current_pending<=0||s.current_pending!==p.pending
+                ||!['GROUP','PACK','ENTITY'].includes(s.payer_type)||!['LEGACY_NONE','UNVERIFIED'].includes(s.extension_guard)
+                ||typeof s.policy_context_allowed!=='boolean'||data.can_execute||data.cancellation_ticket)
+                throw new Error('Revisió econòmica compartida no verificable');
+            article.append(node('h4','Obligació compartida abans de la baixa'));
+            article.append(node('p',`Pendent original acreditat per SIF: ${money(s.current_pending)}. Pagador: ${{GROUP:'responsable del grup',PACK:'alumne del pack',ENTITY:'responsable de l’entitat'}[s.payer_type]}.`));
+            article.append(node('p',s.extension_guard==='UNVERIFIED'?'Pròrroga no contrastada amb registre autoritzat.':`Règim transitori LEGACY_NONE declarat al servei, sense registre UC096 integrat. Finestra FINAL: ${s.policy_context_allowed?'assolida':'no acreditada'}.`));
+            article.append(node('p','Només és el saldo de l’obligació actual. La quantitat exigible després de X, la disposició dels imports, el nou abast de PAY i el lliurament al responsable requereixen la decisió UC006 corresponent. No es pot confirmar aquí.'));
+        }
         if(data.cancellation_review_url==='/alumnes/mostrar-alumne/') {
-            const a=node('a','Obrir Consulta alumne (revisar circuit de baixa UC006)');a.href=data.cancellation_review_url;article.append(a);
-            article.append(node('p','No equival a autoritzar una baixa ni a aplicar una reserva o devolució.'));
+            const sharedX=plan.target==='X'&&(p.type==='G'||p.type==='P'||p.entity);
+            const a=node('a',sharedX?'Obrir Consulta alumne (revisar imports i expedient)':'Obrir Consulta alumne (revisar circuit de baixa UC006)');a.href=data.cancellation_review_url;article.append(a);
+            article.append(node('p',sharedX?'Consulta de l’expedient: la baixa compartida no està autoritzada des d’aquest apartat.':'No equival a autoritzar una baixa ni a aplicar una reserva o devolució.'));
         }
         if(Array.isArray(data.mail_preview)&&data.mail_preview.length) {
             const details=node('details');details.append(node('summary','Previsualització de les comunicacions originals (no enviables)'));

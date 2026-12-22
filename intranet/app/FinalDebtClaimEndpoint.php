@@ -17,6 +17,11 @@ final class FinalDebtClaimEndpoint
         if(getenv('SIF_ENV')!=='development'||getenv('SIF_CLAIM_PAYMENT_UI_ENABLED')!=='1') throw new RuntimeException('Disponible només en DEV',503);
     }
 
+    public static function qaEnabled(): bool
+    {
+        return getenv('SIF_ENV')==='development'&&getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1';
+    }
+
     private static function recipientMatches(FinalDebtClaimReader $reader,array $row,array $proof): bool
     {
         if(($proof['payer_type']??null)==='INDIVIDUAL') return $row['TIPUS_INSC']==='I'&&$row['ENTITAT']===null;
@@ -53,9 +58,11 @@ final class FinalDebtClaimEndpoint
                     'review'=>['action','id_insc','fingerprint'],
                     'execute','prepare_cancellation'=>['action','id_insc','fingerprint','ticket'],
                     'check_delivery','reconcile_delivery'=>['action','id_insc','fingerprint','uuid_notification'],
+                    'send_qa_delivery'=>['action','id_insc','fingerprint','uuid_notification','confirmed'],
                     default=>[],
                 };
                 if($keys===[]||count($keys)!==count($_POST)||array_diff($keys,array_keys($_POST))!==[]
+                    ||($action==='send_qa_delivery'&&(!self::qaEnabled()||($_POST['confirmed']??null)!=='1'))
                     || (in_array('ticket',$keys,true)&&(!is_string($_POST['ticket'])||preg_match('/^[a-f0-9]{64}$/D',$_POST['ticket'])!==1))
                     || (in_array('uuid_notification',$keys,true)&&(!is_string($_POST['uuid_notification'])
                         ||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$_POST['uuid_notification'])!==1))
@@ -71,31 +78,44 @@ final class FinalDebtClaimEndpoint
                 if(!hash_equals($p['fingerprint'],$_POST['fingerprint'])) throw new RuntimeException('La inscripció ha canviat. Actualitza el llistat.',409);
                 $client=null;
                 $getClient=static function()use(&$client): SifInternalApiClient { return $client??=new SifInternalApiClient(); };
-                if(in_array($action,['check_delivery','reconcile_delivery'],true)){
+                if(in_array($action,['check_delivery','reconcile_delivery','send_qa_delivery'],true)){
                     // Never accept a delivery UUID merely because it has the
                     // right shape; prove it belongs to this inscription now.
                     $history=$getClient()->viewFinalDebtClaimHistory($actor,$roles,$id);
                     if(($history['_http_status']??null)!==200||($history['ok']??null)!==true
                         ||($history['source_id']??null)!==(string)$id||!is_array($history['history']??null))
                         throw new RuntimeException('Històric FINAL no verificable',409);
-                    $allowed=array_values(array_filter(FinalDebtClaimReview::deliveryActions($history['history']),
+                    $allowed=array_values(array_filter(FinalDebtClaimReview::deliveryActions($history['history'],self::qaEnabled()),
                         static fn(array $a):bool=>$a['action']===$action&&hash_equals($a['uuid_notification'],$_POST['uuid_notification'])));
                     if(count($allowed)!==1||!hash_equals($p['fingerprint'],FinalDebtClaimReader::project($reader->source($id))['fingerprint']))
                         throw new RuntimeException('El registre de comunicació ha canviat',409);
-                    // The client has exactly two non-SMTP modes. No accepted
-                    // flag, provider receipt, actor, address or URL is posted.
-                    $reply=$getClient()->inspectFinalDebtClaimDelivery($actor,$roles,$id,$_POST['uuid_notification'],$action==='reconcile_delivery');
+                    // Only the canonical worker may claim/acknowledge a delivery.
+                    // Confirmation is not a provider receipt. No address, URL,
+                    // manual acceptance or provider reference comes from HTTP.
+                    $qa=$action==='send_qa_delivery';$reconcile=$action==='reconcile_delivery';
+                    $reply=$getClient()->inspectFinalDebtClaimDelivery($actor,$roles,$id,$_POST['uuid_notification'],$reconcile,$qa);
+                    $states=match($action){
+                        'check_delivery'=>['READY_DRY_RUN','PENDING','SENDING','SENT','FAILED','CANCELLED'],
+                        'reconcile_delivery'=>['APPLIED','COMMUNICATION_PENDING'],
+                        'send_qa_delivery'=>['APPLIED','COMMUNICATION_PENDING','PENDING','SENDING','SENT','FAILED','CANCELLED','AMBIGUOUS_REVIEW','ACCEPTED_UNRECORDED_REVIEW'],
+                    };
                     if(($reply['_http_status']??null)!==200||($reply['ok']??null)!==true
                         ||($reply['uuid_notification']??null)!==$_POST['uuid_notification']
                         ||($reply['destination']??null)!==$allowed[0]['destination']
-                        ||!in_array($reply['status']??null,$action==='check_delivery'?['READY_DRY_RUN','PENDING','SENDING','SENT','FAILED','CANCELLED']:['APPLIED','COMMUNICATION_PENDING'],true))
+                        ||!in_array($reply['status']??null,$states,true))
                         throw new RuntimeException('Resultat de comunicació no verificable',409);
+                    // Only the canonical bundle reconciler proves that this
+                    // exact destination has a recorded delivery acknowledgement.
+                    $qaConfirmed=$qa&&in_array($reply['status'],['APPLIED','COMMUNICATION_PENDING'],true)
+                        &&is_array($reply['destinations']??null)&&($reply['destinations'][$reply['destination']]??null)==='SENT';
+                    if($qa&&in_array($reply['status'],['APPLIED','COMMUNICATION_PENDING'],true)&&!$qaConfirmed)
+                        throw new RuntimeException('Rebut QA no verificable',409);
                     $result=['id'=>(string)$id,'status'=>$reply['status'],'uuid_notification'=>$_POST['uuid_notification'],
-                        'destination'=>$reply['destination'],'mutation_attempted'=>$action==='reconcile_delivery'];
+                        'destination'=>$reply['destination'],'mutation_attempted'=>$qa||$reconcile,'qa_delivery_confirmed'=>$qaConfirmed];
                 } elseif($action==='prepare_cancellation') {
                     // Same two URL permissions as the ordinary UC006 modal.
                     Uc012DefaulterAccess::assertFinalCancellationAccess($user);
-                    if($p['legacy_plan']['target']!=='X'||$p['state']!=='1'||($p['pending']??0)<=0||FinalDebtClaimReader::hasFinalMarker($row)||$p['type']!=='I'||$row['ENTITAT']!==null
+                    if($p['legacy_plan']['target']!=='X'||$p['state']!=='1'||($p['pending']??0)<=0||FinalDebtClaimReader::hasFinalMarker($row)||FinalDebtClaimReader::hasFinalCancellationTrace($row)||$p['type']!=='I'||$row['ENTITAT']!==null
                         ||(int)$row['MEMBERS']!==1||$p['paid']===null)
                         throw new RuntimeException('Cal revisar aquesta baixa pel circuit específic',409);
                     $gate=$getClient()->finalDebtClaimCommand($actor,$roles,$id,'preview_final_cancellation');
@@ -161,7 +181,7 @@ final class FinalDebtClaimEndpoint
                 } else {
                 $result=FinalDebtClaimReview::inspect($row,$_POST['fingerprint'],
                     static fn(int $id)=>$getClient()->viewFinalDebtClaimHistory($actor,$roles,$id),
-                    static fn(int $id)=>$getClient()->viewStudentEconomics($actor,$roles,$id));
+                    static fn(int $id)=>$getClient()->viewStudentEconomics($actor,$roles,$id),self::qaEnabled());
                 // A concurrent WEB change is not a valid preview, even if the SIF read succeeded.
                 if(!hash_equals($p['fingerprint'],FinalDebtClaimReader::project($reader->source($id))['fingerprint'])) throw new RuntimeException('La inscripció ha canviat durant la consulta.',409);
                 try { $result['responsible']=$reader->responsible($row); }
@@ -186,10 +206,43 @@ final class FinalDebtClaimEndpoint
                         }
                     } catch(Throwable $ignored) {}
                 }
-                // No automatic UC006 command; that workflow requires its own access and
-                // economic/fiscal decision. Offer navigation only for an individual X plan.
+                // Explain the current shared obligation without issuing a
+                // withdrawal ticket or assuming what survives X. The operator
+                // can inspect the existing UC006/economic record with its URL
+                // permission; no shared cancellation writer is enabled.
+                $result['shared_cancellation_review']=null;
                 $result['cancellation_review_url']=null;
-                if($p['legacy_plan']['target']==='X'&&$p['state']==='1'&&($p['pending']??0)>0&&!FinalDebtClaimReader::hasFinalMarker($row)&&$p['type']==='I'&&$row['ENTITAT']===null&&(int)$row['MEMBERS']===1) {
+                $sharedX=$p['legacy_plan']['target']==='X'&&$p['state']==='1'&&($p['pending']??0)>0
+                    &&(in_array($p['type'],['G','P'],true)||$row['ENTITAT']!==null);
+                if($sharedX){
+                    try {
+                        $gate=$getClient()->finalDebtClaimCommand($actor,$roles,$id,'review_shared_final_cancellation');
+                        $pending=FinalDebtClaimReader::cents($gate['pending_amount']??null);
+                        if(($gate['_http_status']??null)===200&&($gate['ok']??null)===true
+                            &&($gate['status']??null)==='SHARED_X_REVIEW_REQUIRED'&&($gate['source_id']??null)===(string)$id
+                            &&($gate['read_only']??null)===true&&$pending===$p['pending']
+                            &&in_array($gate['extension_guard']??null,['LEGACY_NONE','UNVERIFIED'],true)
+                            &&is_bool($gate['policy_context_allowed']??null)&&!array_key_exists('ticket',$gate)
+                            &&self::recipientMatches($reader,$row,$gate)
+                            &&hash_equals($p['fingerprint'],FinalDebtClaimReader::project($reader->source($id))['fingerprint'])){
+                            $result['shared_cancellation_review']=['current_pending'=>$pending,'payer_type'=>$gate['payer_type'],
+                                'extension_guard'=>$gate['extension_guard'],'policy_context_allowed'=>$gate['policy_context_allowed']];
+                            // Attribution is proven only for the current original
+                            // obligation; the post-X debt/disposition remains review.
+                            $result['reasons']=array_values(array_diff($result['reasons'],['PAYER_ATTRIBUTION']));
+                            if($gate['extension_guard']==='LEGACY_NONE'){
+                                $result['reasons']=array_values(array_diff($result['reasons'],['EXTENSION_UNVERIFIED']));
+                            }
+                        }
+                    } catch(Throwable $ignored) {}
+                    try {
+                        Uc012DefaulterAccess::assertFinalCancellationAccess($user);
+                        $result['cancellation_review_url']='/alumnes/mostrar-alumne/';
+                    } catch(Throwable $ignored) {}
+                }
+                // The individual X handoff additionally needs UC006's own proof.
+
+                if($p['legacy_plan']['target']==='X'&&$p['state']==='1'&&($p['pending']??0)>0&&!FinalDebtClaimReader::hasFinalMarker($row)&&!FinalDebtClaimReader::hasFinalCancellationTrace($row)&&$p['type']==='I'&&$row['ENTITAT']===null&&(int)$row['MEMBERS']===1) {
                     try {
                         Uc012DefaulterAccess::assertFinalCancellationAccess($user);
                         $result['cancellation_review_url']='/alumnes/mostrar-alumne/';

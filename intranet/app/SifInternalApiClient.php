@@ -1282,8 +1282,8 @@ class SifInternalApiClient
     public function finalDebtClaimCommand(string $actorId,array $roles,int $id,string $action,
         ?string $ticket=null,?array $moodle=null,?string $cancellationRequest=null): array
     {
-        if($id<1||!in_array($action,['preview_final','preview_final_cancellation','execute_final','queue_final','bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true)
-            ||(in_array($action,['preview_final','preview_final_cancellation'],true)?($ticket!==null||$moodle!==null):(!is_string($ticket)||preg_match('/^[a-f0-9]{64}$/D',$ticket)!==1))
+        if($id<1||!in_array($action,['preview_final','preview_final_cancellation','review_shared_final_cancellation','execute_final','queue_final','bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true)
+            ||(in_array($action,['preview_final','preview_final_cancellation','review_shared_final_cancellation'],true)?($ticket!==null||$moodle!==null):(!is_string($ticket)||preg_match('/^[a-f0-9]{64}$/D',$ticket)!==1))
             ||(($action==='queue_final')!==($moodle!==null))
             || (in_array($action,['bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true) !== (is_string($cancellationRequest)&&preg_match('/^CANCEL-[a-f0-9]{32}$/D',$cancellationRequest)===1))
             || ($cancellationRequest!==null && !in_array($action,['bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true))) throw new InvalidArgumentException('Invalid FINAL command',422);
@@ -1297,9 +1297,11 @@ class SifInternalApiClient
         return $this->requestTo($url,$path,$actorId,$roles,$payload);
     }
 
-    /** Only the two non-SMTP operations exposed by the FINAL page. */
-    public function inspectFinalDebtClaimDelivery(string $actorId,array $roles,int $id,string $uuid,bool $reconcile): array
+    /** Only receipt inspection/reconciliation, or an explicit DEV QA handoff. */
+    public function inspectFinalDebtClaimDelivery(string $actorId,array $roles,int $id,string $uuid,bool $reconcile,bool $sendQa=false): array
     {
+        if($sendQa&&($reconcile||getenv('SIF_ENV')!=='development'||getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'))
+            throw new RuntimeException('FINAL QA delivery unavailable',503);
         if($id<1||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$uuid)!==1)
             throw new InvalidArgumentException('Invalid FINAL delivery identity',422);
         $path='/api/debt-claims/manage.php';
@@ -1307,7 +1309,7 @@ class SifInternalApiClient
         $this->assertSecureUrl($url);
         return $this->requestTo($url,$path,$actorId,$roles,[
             'action'=>'deliver_final','source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,
-            'uuid_notification'=>$uuid,'mode'=>$reconcile?'reconcile':'dry_run'
+            'uuid_notification'=>$uuid,'mode'=>$sendQa?'send_qa':($reconcile?'reconcile':'dry_run')
         ]);
     }
 

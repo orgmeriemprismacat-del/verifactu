@@ -140,14 +140,14 @@ assert.match(notification,/\['OPEN','CLOSED'\][\s\S]*?count\(\$receipts\)!==coun
 assert.match(reader,/SHARED_X_REQUIRES_PAY_SCOPE/);
 console.log('FAC-027 canonical coverage and delivery-only reconciliation contracts: PASS');
 
-// Operator can verify and reconcile exact recorded bundles, but never send.
+// Operator can verify/reconcile and explicitly hand off to gated DEV QA only.
 assert.match(history,/ARCHIVE_NOTIFICATION[\s\S]*TUTOR_ARCHIVE_NOTIFICATION/);
 assert.match(reader,/HISTORICAL = "\(LOCATE\('\[SIF_UC012_FINAL:/);
 assert.match(reader,/function reviewable[\s\S]*hasFinalMarker\(\$row\)/);
 assert.match(review,/function deliveryActions[\s\S]*count\(\$events\)!==1[\s\S]*if\(\$sent\)/);
 assert.match(endpoint,/viewFinalDebtClaimHistory[\s\S]*FinalDebtClaimReview::deliveryActions[\s\S]*inspectFinalDebtClaimDelivery/);
-assert.match(client,/function inspectFinalDebtClaimDelivery[\s\S]*'mode'=>\$reconcile\?'reconcile':'dry_run'/);
-assert.doesNotMatch(endpoint,/send_qa|->send\(/);
+assert.match(client,/function inspectFinalDebtClaimDelivery[\s\S]*'mode'=>\$sendQa\?'send_qa':\(\$reconcile\?'reconcile':'dry_run'\)/);
+assert.doesNotMatch(endpoint,/->send\(|new NotificationPhpMailerTransport/);
 assert.match(js,/uuid_notification:task.uuid_notification/);
 assert.match(api,/if\(\$payload\['mode'\]==='reconcile'\)[\s\S]*FinalDebtClaimDelivery::reconcileRecorded[\s\S]*return;[\s\S]*makeFinalAcademicWriter/);
 assert.equal((api.match(/DebtClaimQaTransportFactory::make\(/g)||[]).length,2);
@@ -241,3 +241,38 @@ assert.match(finalMail,/\['PACK','ENTITY'\],true\)[^\n]*gp4\[.\]PACK/);
 assert.match(api,/static fn\(\)=>ConnectionFactory::makeLegacyIntranet\(\$config\)/);
 assert.match(command,/\$this->entityIntra->rollBack\(\)/);
 console.log('FAC-027 shared entity original recipient, generation, locks and template contracts: PASS');
+
+// Distinct operator modes; the signed worker alone owns the actual QA receipt.
+assert.match(endpoint,/function qaEnabled[\s\S]*?SIF_ENV'\)==='development'&&getenv\('SIF_NOTIFICATION_SMTP_ENABLED'\)==='1'/);
+assert.match(endpoint,/'send_qa_delivery'=>\['action','id_insc','fingerprint','uuid_notification','confirmed'\]/);
+assert.match(endpoint,/\$action==='send_qa_delivery'&&\(!self::qaEnabled\(\)\|\|\(\$_POST\['confirmed'\]\?\?null\)!=='1'\)/);
+assert.match(endpoint,/FinalDebtClaimReview::deliveryActions\(\$history\['history'\],self::qaEnabled\(\)\)/);
+assert.match(review,/\$state==='PENDING'&&\$e\['STATE'\]==='OPEN'[\s\S]*?if\(\$qaEnabled\) \$actions\[\]=\['action'=>'send_qa_delivery'/);
+assert.match(endpoint,/\$qaConfirmed=\$qa&&in_array\(\$reply\['status'\][\s\S]*?\$reply\['destinations'\]\[\$reply\['destination'\]\][\s\S]*?==='SENT'/);
+assert.match(js,/if\(qa&&!window.confirm\([\s\S]*?if\(qa\)request.set\('confirmed','1'\)/);
+assert.match(js,/AMBIGUOUS_REVIEW[\s\S]*?No repeteixis el lliurament/);
+assert.match(api,/\$payload\['mode'\]!=='reconcile'&&\(\$claimConfig\['extension_guard_mode'\]/);
+assert.match(command,/function assertAcademicNotQueued[\s\S]*?IDEMPOTENCY_KEY IN \(\?,\?,\?,\?\)[\s\S]*?FOR UPDATE/);
+assert.match(command,/function preview\([\s\S]*?assertAcademicNotQueued\(\$event\)/);
+assert.match(command,/function execute\([\s\S]*?assertAcademicNotQueued\(\$event\)[\s\S]*?UPDATE inscripcions/);
+console.log('FAC-027 explicit QA handoff and communication-only recovery: PASS');
+
+// No writer, ticket, notice or new authorization in shared X evidence.
+const sharedReview=command.slice(command.indexOf('public function previewSharedCancellationReview'),command.indexOf('private function cancellationEvidence'));
+assert.match(sharedReview,/source\(\$id,true,true\)/);
+assert.match(sharedReview,/groupEvidence[\s\S]*?packEvidence[\s\S]*?payableOriginalProof/);
+assert.match(sharedReview,/payerProof[\s\S]*?policy->evaluate\('FINAL',null,!\$extensionsKnown/);
+assert.match(sharedReview,/'status'=>'SHARED_X_REVIEW_REQUIRED'[\s\S]*?'read_only'=>true/);
+assert.match(sharedReview,/\},false\);/);
+assert.doesNotMatch(sharedReview,/prepareNotice|enqueue|\bcommit\(|UPDATE inscripcions|'ticket'=>/);
+assert.match(command,/\$cancellation&&!\$sharedReview&&\(\$r\['ENTITAT'\]!==null\|\|\$group\)/);
+assert.match(api,/'review_shared_final_cancellation'=>\$final->previewSharedCancellationReview\(\$id\)/);
+assert.match(endpoint,/\$sharedX[\s\S]*?review_shared_final_cancellation[\s\S]*?!array_key_exists\('ticket',\$gate\)[\s\S]*?recipientMatches/);
+assert.match(js,/data.shared_cancellation_review[\s\S]*?data.can_execute\|\|data.cancellation_ticket/);
+assert.match(endpoint,/if\(\$p\['legacy_plan'\]\['target'\]==='X'[^\n]*?\$p\['type'\]==='I'&&\$row\['ENTITAT'\]===null/);
+console.log('FAC-027 shared X read-only original economic evidence and UC096 negative guard: PASS');
+
+assert.match(reader,/function hasFinalCancellationTrace[\s\S]*?Baixa no aprovat i no pagat[\s\S]*?\{64\}:10/);
+assert.match(reader,/function reviewable[\s\S]*?hasFinalCancellationTrace\(\$row\)/);
+assert.match(endpoint,/hasFinalCancellationTrace\(\$row\)/);
+console.log('FAC-027 historical FINAL X recovery after a course reschedule: PASS');

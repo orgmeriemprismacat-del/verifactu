@@ -15,6 +15,8 @@ final class FinalDebtClaimReader
     // A separate reconciliation list, not a second eligible-candidate list.
     // Legacy text alone does not establish that SIF or communication was applied.
     private const HISTORICAL = "(LOCATE('[SIF_UC012_FINAL:',COALESCE(i.OBSERVACIONS,''))>0 OR
+        (LOCATE('[SIF_UC006:',COALESCE(i.OBSERVACIONS,''))>0 AND
+         LOCATE('Baixa no aprovat i no pagat',COALESCE(i.MOTIU_BAIXA,''))>0) OR
         (i.`INSC CURS` IN ('X','M') AND DATEDIFF(?,c.DATAF)>7 AND
         (LOCATE('Baixa no aprovat i no pagat',COALESCE(i.MOTIU_BAIXA,''))>0 OR
          LOCATE('Deutor',COALESCE(i.MOTIU_BAIXA,''))>0)))";
@@ -100,7 +102,7 @@ final class FinalDebtClaimReader
         // An original FINAL can have been paid/reactivated or the edition
         // rescheduled since acceptance. The durable WEB marker admits only
         // review/history; the signed SIF journal still owns every action.
-        if(self::hasFinalMarker($row)) return true;
+        if(self::hasFinalMarker($row)||self::hasFinalCancellationTrace($row)) return true;
         $raw=substr((string)$row['DATAF'],0,10);
         $date=DateTimeImmutable::createFromFormat('!Y-m-d',$raw,new DateTimeZone('Europe/Madrid'));
         if (!$date||$date->format('Y-m-d')!==$raw||$date->modify('+8 days')->format('Y-m-d')>self::today()) return false;
@@ -113,6 +115,18 @@ final class FinalDebtClaimReader
         $observations=(string)($row['OBSERVACIONS']??'');
         return substr_count($observations,'[SIF_UC012_FINAL:')===1
             &&preg_match('/\[SIF_UC012_FINAL:[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\]/D',$observations)===1;
+    }
+
+    /** The original FINAL X keeps the UC006 academic marker, not a second
+     * independent FINAL marker. Admit historical review after a reschedule
+     * without inferring SIF acceptance from WEB. The signed journal still
+     * verifies the exact digest, request and outbox before any action. */
+    public static function hasFinalCancellationTrace(array $row): bool
+    {
+        $observations=(string)($row['OBSERVACIONS']??'');
+        return str_contains((string)($row['MOTIU_BAIXA']??''),'Baixa no aprovat i no pagat')
+            &&substr_count($observations,'[SIF_UC006:')===1
+            &&preg_match('/\[SIF_UC006:[a-f0-9]{64}:10\]/D',$observations)===1;
     }
 
     public function source(int $id): array

@@ -6,7 +6,7 @@ require_once __DIR__.'/FinalDebtClaimReader.php';
 /** Read/reconcile only. The output is not authorization for a notice or baixa. */
 final class FinalDebtClaimReview
 {
-    public static function inspect(array $row, string $fingerprint, callable $history, callable $economics): array
+    public static function inspect(array $row, string $fingerprint, callable $history, callable $economics, bool $qaEnabled=false): array
     {
         $p=FinalDebtClaimReader::project($row);
         if(!hash_equals($p['fingerprint'],$fingerprint)) throw new RuntimeException('Les dades WEB han canviat. Actualitza el llistat.',409);
@@ -45,20 +45,20 @@ final class FinalDebtClaimReview
             $economic=['available_funds'=>$available,'pending_review'=>$pendingReview];
             if($pendingReview) $reasons[]='SIF_REVIEW';
         } catch(Throwable $e) { $economic=null; $reasons[]='SIF_ECONOMICS_UNAVAILABLE'; }
-        if(($p['state']!=='1'||FinalDebtClaimReader::hasFinalMarker($row))&&is_array($journal)&&!array_filter($journal,static fn($r)=>($r['UUID_EVENT']??null)!==null)) $reasons[]='WEB_CLOSED_WITHOUT_FINAL_EVENT';
+        if(($p['state']!=='1'||FinalDebtClaimReader::hasFinalMarker($row)||FinalDebtClaimReader::hasFinalCancellationTrace($row))&&is_array($journal)&&!array_filter($journal,static fn($r)=>($r['UUID_EVENT']??null)!==null)) $reasons[]='WEB_CLOSED_WITHOUT_FINAL_EVENT';
         // DEC-PAY-DEUTE-ENLLAC: no claim solely from A_PAGAR-PAGAMENT. The
         // current read model is not a contractual debt / attribution authority.
         $reasons[]='DEBT_RECONCILIATION_REQUIRED';
         $reasons[]='FINAL_DELIVERY_ACADEMIC_CUTOVER_PENDING';
         return ['id'=>$p['id'],'candidate'=>$p,'journal'=>$journal,'economic'=>$economic,
             'status'=>'REVIEW_REQUIRED','reasons'=>array_values(array_unique($reasons)),
-            'can_execute'=>false,'mutation_attempted'=>false,'delivery_actions'=>self::deliveryActions($journal)];
+            'can_execute'=>false,'mutation_attempted'=>false,'delivery_actions'=>self::deliveryActions($journal,$qaEnabled)];
     }
 
     /** Presentation and server-side allowlist from the same signed history.
      * An action never means the receipt/recipient is valid: SIF rechecks the
-     * entire envelope under its locks before any operation. No send mode. */
-    public static function deliveryActions(?array $journal): array
+     * entire envelope under its locks before any operation. QA is explicit and separately gated. */
+    public static function deliveryActions(?array $journal,bool $qaEnabled=false): array
     {
         if($journal===null) return [];
         foreach($journal as $entry) if(!is_array($entry)||!in_array($entry['STATE']??null,['OPEN','PAUSED','REVIEW_REQUIRED','CLOSED'],true)) return [];
@@ -78,8 +78,10 @@ final class FinalDebtClaimReview
             if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$uuid)
                 ||in_array($uuid,$ids,true)||!in_array($state,['PENDING','SENDING','SENT','FAILED','CANCELLED'],true)) return [];
             $ids[]=$uuid;$sent=$sent&&$state==='SENT';
-            if($state==='PENDING'&&$e['STATE']==='OPEN')
+            if($state==='PENDING'&&$e['STATE']==='OPEN'){
                 $actions[]=['action'=>'check_delivery','uuid_notification'=>$uuid,'destination'=>$destination];
+                if($qaEnabled) $actions[]=['action'=>'send_qa_delivery','uuid_notification'=>$uuid,'destination'=>$destination];
+            }
         }
         // Never allow reconciliation to be mistaken for an SMTP retry.
         if($sent) $actions[]=['action'=>'reconcile_delivery','uuid_notification'=>$ids[0],'destination'=>'PRIMARY'];

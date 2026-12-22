@@ -38,10 +38,10 @@ final class FinalDebtClaimExecution
         return $q;
     }
 
-    private function scope(int $id, \Closure $run): array
+    private function scope(int $id, \Closure $run,bool $requiresExtensionGuard=true): array
     {
         if ($id<1 || getenv('SIF_ENV')!=='development'
-            || strtoupper(trim((string)getenv('SIF_DEBT_CLAIM_EXTENSION_GUARD_MODE')))!=='LEGACY_NONE'
+            || ($requiresExtensionGuard&&strtoupper(trim((string)getenv('SIF_DEBT_CLAIM_EXTENSION_GUARD_MODE')))!=='LEGACY_NONE')
             || $this->sif===$this->web || $this->sif->inTransaction() || $this->web->inTransaction()
             || self::query($this->sif,'SELECT DATABASE()')->fetchColumn()!=='sif_dev'
             || self::query($this->web,'SELECT DATABASE()')->fetchColumn()!=='web_dev')
@@ -139,7 +139,7 @@ final class FinalDebtClaimExecution
         return self::hash($r);
     }
 
-    private function source(int $id,bool $cancellation=false): array
+    private function source(int $id,bool $cancellation=false,bool $sharedReview=false): array
     {
         $r=self::readBase($this->web,$id);
         $group=in_array($r['TIPUS_INSC'],['G','P'],true);
@@ -155,7 +155,8 @@ final class FinalDebtClaimExecution
             $members=self::query($this->web,'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE',[$r['IDPAG']])->fetchAll(PDO::FETCH_COLUMN);
             if(count($members)!==1||(int)$members[0]!==$id) throw SifException::conflict('FINAL individual payable scope changed');
         }
-        if (!in_array($r['TIPUS_INSC'],['I','G','P'],true) || ($cancellation && ($r['ENTITAT']!==null||$group)) || (int)$r['IDPAG']<=0
+        if (!in_array($r['TIPUS_INSC'],['I','G','P'],true) || ($cancellation&&!$sharedReview&&($r['ENTITAT']!==null||$group))
+            || ($sharedReview&&(!$cancellation||($r['ENTITAT']===null&&!$group))) || (int)$r['IDPAG']<=0
             || (int)$r['TIPUS_DESC']===4 || trim((string)$r['USOC_PAYMENT_MODEL'])!==''
             || self::query($this->web,'SELECT USAT FROM regal WHERE USAT=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn()!==false
             || trim((string)$r['CERTIFICAT'])==='' || ($cancellation ? $r['CERTIFICAT']!=='no aprovat' : $r['CERTIFICAT']==='no aprovat')
@@ -567,6 +568,35 @@ final class FinalDebtClaimExecution
             LIMIT 2 FOR UPDATE",[(string)$id])->fetchAll(PDO::FETCH_ASSOC);
         if(count($rows)>1) throw SifException::conflict('Ambiguous FINAL history');
         return $rows[0]??null;
+    }
+
+    /** The shared X decision is not available in the transitional UC006
+     * writer. Give Gestió the current original obligation and payer proof,
+     * not a ticket authorizing X, a residual post-X debt or an invitation.
+     * Same locks/ledger as M; both transactions always roll back, including
+     * when UC096 is not yet attested. No notice, fiscal or campus mutation. */
+    public function previewSharedCancellationReview(int $id): array
+    {
+        return $this->scope($id,function()use($id):array{
+            $this->begin($id);
+            $r=$this->source($id,true,true);
+            if($r['state']!=='1'||!in_array((string)$r['DATA_BAIXA'],['','0000-00-00','0000-00-00 00:00:00'],true)
+                ||str_contains((string)$r['OBSERVACIONS'],'[SIF_UC006:')||$this->prior($id)!==null)
+                throw SifException::conflict('FINAL shared cancellation history requires review');
+            $proof=match($r['TIPUS_INSC']){
+                'G'=>$this->groupEvidence($id,$r),'P'=>$this->packEvidence($id,$r),
+                default=>$this->payableOriginalProof($id,$r)
+            };
+            $payer=$this->payerProof($id,$r,$proof['pending_cents']);
+            $extensionsKnown=strtoupper(trim((string)getenv('SIF_DEBT_CLAIM_EXTENSION_GUARD_MODE')))==='LEGACY_NONE';
+            $context=['enrollment_state'=>'1','course_end_at'=>(string)$r['DATAF'],'pending_amount'=>$proof['amount'],
+                'total_due'=>(string)$r['A_PAGAR'],'paid_amount'=>(string)$r['PAGAMENT']];
+            $decision=$this->policy->evaluate('FINAL',null,!$extensionsKnown,
+                new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')),$context);
+            return ['ok'=>true,'status'=>'SHARED_X_REVIEW_REQUIRED','source_id'=>(string)$id,'read_only'=>true,
+                'pending_amount'=>$proof['amount'],'payer_type'=>$payer['payer_type'],'recipient_hash'=>$payer['recipient_hash'],
+                'extension_guard'=>$extensionsKnown?'LEGACY_NONE':'UNVERIFIED','policy_context_allowed'=>$decision['allowed']];
+        },false);
     }
 
     /** Gate the handoff, not the UC006 economics. UC006 independently
@@ -1007,6 +1037,18 @@ final class FinalDebtClaimExecution
         return $deliver($row,$event,$destination,$facts);
     }
 
+    /** The outbox bundle is created only after the campus acknowledgement.
+     * Once any envelope exists, recover via its delivery journal, not by
+     * re-running the academic workflow. A partial/corrupt bundle is review. */
+    private function assertAcademicNotQueued(array $event): void
+    {
+        $key='NOTIFY|UC012|'.$event['UUID_EVENT'];
+        $existing=self::query($this->sif,'SELECT UUID_NOTIFICATION FROM notification_outbox
+            WHERE IDEMPOTENCY_KEY IN (?,?,?,?) LIMIT 1 FOR UPDATE',
+            [$key,$key.'|RESGUARD',$key.'|TUTOR',$key.'|RESGUARD_TUTOR'])->fetchColumn();
+        if($existing!==false) throw SifException::conflict('FINAL already queued; reconcile delivery');
+    }
+
     public function preview(int $id,array $actor): array
     {
         return $this->scope($id,function()use($id,$actor):array{
@@ -1016,6 +1058,7 @@ final class FinalDebtClaimExecution
             if($event!==null) {
                 if($event['RESULT']!=='REQUESTED'||$event['ACTOR_ID']!==$actor['actor_id'])
                     throw SifException::conflict('FINAL already registered; reconcile it');
+                $this->assertAcademicNotQueued($event);
                 $p=self::payload($event);
                 if($r['TIPUS_INSC']==='G'&&!isset($p['group_generation_hash']))
                     throw SifException::conflict('FINAL historical group generation requires reconciliation');
@@ -1103,6 +1146,7 @@ final class FinalDebtClaimExecution
                 $event=$this->prior($id);
                 if($event===null) throw SifException::conflict('FINAL journal not durable');
             }
+            $this->assertAcademicNotQueued($event);
             $p=self::payload($event);
             $case=$this->cases->findByUuid($this->sif,$event['UUID_CASE'],true);
             if($case===null||$case['STATE']!=='OPEN'||$case['PAYER_KEY_HASH']!==$p['payer_key_hash']||$case['PAYER_TYPE']!==$p['payer_type']

@@ -78,3 +78,21 @@ foreach(['G','P'] as $type){
         if($target==='X') check(in_array('SHARED_X_REQUIRES_PAY_SCOPE',$entityShared['issues'],true),'Shared X remains subject to financial authorization');
     }
 }
+
+$qaActions=FinalDebtClaimReview::deliveryActions([$event],true);
+check(count($qaActions)===4&&$qaActions[1]===['action'=>'send_qa_delivery','uuid_notification'=>$primary,'destination'=>'PRIMARY']
+    &&$qaActions[3]===['action'=>'send_qa_delivery','uuid_notification'=>$archive,'destination'=>'RESGUARD'],'Explicit QA for exact pending envelopes');
+check(!in_array('send_qa_delivery',array_column(FinalDebtClaimReview::deliveryActions([$event]),'action'),true),'QA off by default');
+$uncertain=array_replace($event,['DELIVERY_STATUS'=>'SENDING','ARCHIVE_STATUS'=>'PENDING']);
+$remaining=FinalDebtClaimReview::deliveryActions([$uncertain],true);
+check(count($remaining)===2&&$remaining[1]['uuid_notification']===$archive&&$remaining[1]['action']==='send_qa_delivery','Uncertain primary is never retried; independent pending archive remains');
+check(FinalDebtClaimReview::deliveryActions([$sent],true)===[['action'=>'reconcile_delivery','uuid_notification'=>$primary,'destination'=>'PRIMARY']],'Completed bundle reconciles without transport even when QA enabled');
+check(FinalDebtClaimReview::deliveryActions([array_replace($event,['ARCHIVE_NOTIFICATION'=>$primary])],true)===[],'Duplicate destinations cannot send QA');
+check(FinalDebtClaimReview::deliveryActions([array_replace($event,['STATE'=>'CLOSED'])],true)===[],'Closed pending case cannot send QA');
+
+$historicalX=array_replace($row,['STATE'=>'X','MOTIU_BAIXA'=>'Baixa no aprovat i no pagat','DATAF'=>FinalDebtClaimReader::today(),
+    'OBSERVACIONS'=>'[SIF_UC006:'.str_repeat('a',64).':10]']);
+check(FinalDebtClaimReader::hasFinalCancellationTrace($historicalX)&&FinalDebtClaimReader::reviewable($historicalX),'FINAL X remains visible after changed course end');
+check(!FinalDebtClaimReader::reviewable(array_replace($historicalX,['OBSERVACIONS'=>'[SIF_UC006:'.str_repeat('a',64).':11]'])),'ordinary UC006 marker is not a FINAL X trace');
+check(!FinalDebtClaimReader::reviewable(array_replace($historicalX,['MOTIU_BAIXA'=>'Baixa administrativa'])),'ordinary UC006 reason does not imply FINAL');
+check(!FinalDebtClaimReader::reviewable(array_replace($historicalX,['OBSERVACIONS'=>$historicalX['OBSERVACIONS'].$historicalX['OBSERVACIONS']])),'duplicate trace does not prove FINAL X');

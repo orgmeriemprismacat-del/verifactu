@@ -100,17 +100,17 @@ try {
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
 
-    if (in_array($action, ['preview_final', 'preview_final_cancellation', 'execute_final', 'queue_final','bind_final_cancellation','check_final_cancellation','queue_final_cancellation'], true)) {
+    if (in_array($action, ['preview_final', 'preview_final_cancellation', 'review_shared_final_cancellation', 'execute_final', 'queue_final','bind_final_cancellation','check_final_cancellation','queue_final_cancellation'], true)) {
         // Existing UC012 authorization (including role and canonical source ID).
         $service->viewFinalHistory($actor, $payload);
         $keys = match ($action) {
-            'preview_final','preview_final_cancellation' => ['action','source_type','source_id'],
+            'preview_final','preview_final_cancellation','review_shared_final_cancellation' => ['action','source_type','source_id'],
             'execute_final' => ['action','source_type','source_id','ticket'],
             'queue_final' => ['action','source_type','source_id','ticket','moodle'],
             'bind_final_cancellation','check_final_cancellation','queue_final_cancellation'=>['action','source_type','source_id','ticket','cancellation_request'],
         };
         if (count($keys)!==count($payload)||array_diff($keys,array_keys($payload))!==[]
-            || (!in_array($action,['preview_final','preview_final_cancellation'],true) && !is_string($payload['ticket']??null))
+            || (!in_array($action,['preview_final','preview_final_cancellation','review_shared_final_cancellation'],true) && !is_string($payload['ticket']??null))
             || ($action==='queue_final' && !is_array($payload['moodle']??null))
             || (in_array($action,['bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true)
                 && (!is_string($payload['cancellation_request']??null)||preg_match('/^CANCEL-[a-f0-9]{32}$/D',$payload['cancellation_request'])!==1))) {
@@ -128,6 +128,7 @@ try {
         JsonResponse::send(match($action) {
             'preview_final'=>$final->preview($id,$actor),
             'preview_final_cancellation'=>$final->previewCancellation($id,$actor),
+            'review_shared_final_cancellation'=>$final->previewSharedCancellationReview($id),
             'bind_final_cancellation'=>$final->bindCancellation($id,$payload['ticket'],$payload['cancellation_request'],$actor),
             'check_final_cancellation'=>$final->bindCancellation($id,$payload['ticket'],$payload['cancellation_request'],$actor,true),
             'queue_final_cancellation'=>$final->queueCancellation($id,$payload['ticket'],$payload['cancellation_request'],$actor),
@@ -145,8 +146,11 @@ try {
         if (count($payload)!==5
             || !is_string($payload['uuid_notification']??null)
             || !in_array($payload['mode']??null,['dry_run','send_qa','reconcile'],true)
-            || ($config['env']??null)!=='development'
-            || ($claimConfig['extension_guard_mode']??null)!=='LEGACY_NONE') {
+            || ($config['env']??null)!=='development'||getenv('SIF_ENV')!=='development'
+            // Registering already accepted receipts cannot grant another
+            // claim or reopen an obsolete payment link. Keep it independent
+            // of the current extension source, like FAC028 reconciliation.
+            || ($payload['mode']!=='reconcile'&&($claimConfig['extension_guard_mode']??null)!=='LEGACY_NONE')) {
             throw SifException::conflict('FINAL DEV delivery unavailable');
         }
         $cases=new DebtClaimCaseRepository(new UuidGenerator(),new PayloadIdempotencyValidator());

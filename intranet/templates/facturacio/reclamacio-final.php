@@ -1,7 +1,7 @@
 <section id="final-claims" class="card card-blau mt-4 w-100" data-editable="<?= $editable?'1':'0' ?>" data-csrf="<?= $escape($token) ?>">
     <header class="card-header text-center"><h2 class="title py-3 mb-0">Reclamació final de pagament</h2></header>
     <div class="card-body">
-        <p>Mode transitori: cal verificar el pendent WEB al SIF abans de preparar una baixa UC006 o confirmar el pas a deutor. Cap correu FINAL s’envia des d’aquesta pantalla.</p>
+        <p>Mode transitori: cal verificar el pendent WEB al SIF abans de preparar una baixa UC006 o confirmar el pas a deutor. No s’envia cap correu a destinataris reals.<?php if ($editable && FinalDebtClaimEndpoint::qaEnabled()): ?> El lliurament a la bústia de proves QA requereix confirmació explícita.<?php endif; ?></p>
         <?php if ($canReconcile): ?><p><a href="/facturacio/morosos/">Control de morosos i conciliació de cobraments existents</a></p><?php endif; ?>
         <form id="filters" class="row g-2 align-items-end">
             <div class="col-md-4"><label for="final-search">Cerca alumne, curs o inscripció</label><input id="final-search" name="search" class="form-control" maxlength="120" type="search"></div>
