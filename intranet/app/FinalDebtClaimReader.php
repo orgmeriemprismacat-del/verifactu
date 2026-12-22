@@ -6,7 +6,7 @@ final class FinalDebtClaimReader
 {
     private const SELECT = "SELECT i.ID,i.`ANY`,i.MES,i.CURS,i.NOM,i.COGNOMS,CAST(i.A_PAGAR AS CHAR) AS A_PAGAR,CAST(i.PAGAMENT AS CHAR) AS PAGAMENT,
         i.TIPUS_INSC,i.ENTITAT,i.IDPAG,i.CERTIFICAT,i.GENERAT,i.reclamat,i.data_reclamacio,
-        i.pag_observacions,i.`INSC CURS` AS STATE,i.FRACCIONAT,i.FRACCIO,i.MOTIU_BAIXA,i.DATA_BAIXA,
+        i.pag_observacions,i.OBSERVACIONS,i.QUI_BAIXA,i.Grup,i.usuari,i.DNI,i.`INSC CURS` AS STATE,i.FRACCIONAT,i.FRACCIO,i.MOTIU_BAIXA,i.DATA_BAIXA,
         c.DATAF,c.NOM_CURS,c.HORES,
         (SELECT COUNT(*) FROM inscripcions m WHERE m.IDPAG=i.IDPAG) AS MEMBERS
         FROM inscripcions i JOIN curs c ON c.`ANY`=i.`ANY` AND c.MES=i.MES AND c.CURS=i.CURS";

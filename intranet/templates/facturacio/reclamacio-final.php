@@ -7,7 +7,7 @@ body{font:15px/1.5 system-ui,sans-serif;background:#f4f7f9;color:#173043;margin:
 </style><script defer src="/js/facturacio-reclamacio-final.js"></script></head>
 <body><main id="final-claims" data-editable="<?= $editable?'1':'0' ?>">
 <a href="/home/">Inici</a><h1>Reclamació final i baixes</h1>
-<p class="warn">Mode transitori: llistat de candidats WEB, no deute conciliat. La tramitació, la baixa efectiva i els correus FINAL continuen bloquejats fins a la confirmació del circuit UC012 i les seves dependències.</p>
+<p class="warn">Mode transitori: el pendent WEB no és deute conciliat. La revisió del SIF determinarà si es pot preparar una baixa UC006 o confirmar el pas a deutor. Cap correu FINAL s’envia des d’aquesta pantalla. Els bloquejos de consolidació es mantenen.</p>
 <form id="filters" class="filters"><label>Cerca<input name="search" maxlength="120" placeholder="Alumne, curs o inscripció"></label>
 <label>Àmbit<select name="scope"><option value="candidate">Candidats actius</option><option value="historical">Traça WEB de baixa/deutor</option></select></label>
 <label>Tipus<select name="type"><option value="">Tots</option><option value="I">Individual</option><option value="G">Grup</option><option value="E">Entitat</option><option value="P">Pack</option><option value="R">Regal</option></select></label>

@@ -24,21 +24,35 @@ final class EnrollmentCancellationRuntime
 
     public static function academic(): EnrollmentCancellationAcademicService
     {
-        $withdrawal = null;
-        $web = self::connection('WEB');
-        return new EnrollmentCancellationAcademicService($web, static function (string $course, string $user) use (&$withdrawal, $web): array {
-            if ($withdrawal === null) {
-                $current = self::connection('MOODLE'); $previous = self::connection('MOODLE_PREVIOUS');
-                $seen = [];
-                foreach ([$web, $current, $previous] as $db) {
-                    $identity = json_encode($db->query('SELECT @@server_uuid,DATABASE()')->fetch(PDO::FETCH_NUM), JSON_THROW_ON_ERROR);
-                    if (isset($seen[$identity])) { throw new RuntimeException('WEB i els dos campus han de ser bases diferents', 503); }
-                    $seen[$identity] = true;
+        $web=self::connection('WEB');
+        return new EnrollmentCancellationAcademicService($web,self::campusWithdrawal($web));
+    }
+
+    /** Reuse precisely the existing two-campus withdrawal implementation
+     * for the FINAL M projection, without applying an ordinary UC006 X. */
+    public static function finalCampusWithdrawal(PDO $web,string $shortname,string $username): array
+    {
+        if(getenv('SIF_ENV')!=='development'||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            throw new RuntimeException('Final campus scope unavailable',503);
+        return (self::campusWithdrawal($web))($shortname,$username);
+    }
+
+    private static function campusWithdrawal(PDO $web): Closure
+    {
+        $withdrawal=null;
+        return static function (string $course,string $user) use (&$withdrawal,$web):array {
+            if ($withdrawal===null) {
+                $current=self::connection('MOODLE'); $previous=self::connection('MOODLE_PREVIOUS');
+                $seen=[];
+                foreach([$web,$current,$previous] as $db) {
+                    $identity=json_encode($db->query('SELECT @@server_uuid,DATABASE()')->fetch(PDO::FETCH_NUM),JSON_THROW_ON_ERROR);
+                    if(isset($seen[$identity])) throw new RuntimeException('WEB i els dos campus han de ser bases diferents',503);
+                    $seen[$identity]=true;
                 }
-                $withdrawal = new UsocMoodleCourseWithdrawal($current, $previous);
+                $withdrawal=new UsocMoodleCourseWithdrawal($current,$previous);
             }
-            return $withdrawal->withdraw($course, $user);
-        });
+            return $withdrawal->withdraw($course,$user);
+        };
     }
 
     private static function connection(string $name): PDO

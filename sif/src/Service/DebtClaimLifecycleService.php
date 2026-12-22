@@ -28,6 +28,7 @@ final class DebtClaimLifecycleService
         $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
         $sourceId = trim((string) ($input['source_id'] ?? ''));
         $stage = strtoupper(trim((string) ($input['stage'] ?? '')));
+        if ($stage === 'FINAL') throw SifException::conflict('Use the FAC027 academic lifecycle');
         $idempotencyKey = trim((string) ($input['idempotency_key'] ?? ''));
         $reasonCode = strtoupper(trim((string) ($input['reason_code'] ?? 'LEGACY_CLAIM_NOTICE')));
 
@@ -427,6 +428,9 @@ final class DebtClaimLifecycleService
                 );
             }
 
+            if (strtoupper((string)$before['STAGE'])==='FINAL') {
+                throw SifException::conflict('FINAL completion requires its dedicated communication adapter');
+            }
             $nextActionAt = null;
             if ((bool) $input['accepted']
                 && strtoupper((string) $before['STAGE']) === 'DEFAULTER'
@@ -917,6 +921,9 @@ final class DebtClaimLifecycleService
             );
         }
 
+        if (strtoupper((string)$row['TEMPLATE_CODE'])==='UC012_DEBT_CLAIM_FINAL') {
+            throw SifException::conflict('FINAL delivery requires the post-academic adapter of UC012');
+        }
         return $row;
     }
 

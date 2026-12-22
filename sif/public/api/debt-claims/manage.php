@@ -20,6 +20,7 @@ use Prisma\Sif\Repository\DebtClaimCaseRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\DebtClaimLifecycleService;
+use Prisma\Sif\Service\FinalDebtClaimExecution;
 use Prisma\Sif\Service\DebtClaimNotificationService;
 use Prisma\Sif\Service\DebtClaimPolicy;
 use Prisma\Sif\Service\InternalApiAuthenticator;
@@ -95,6 +96,36 @@ try {
     );
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
+
+    if (in_array($action, ['preview_final', 'preview_final_cancellation', 'execute_final', 'queue_final'], true)) {
+        // Existing UC012 authorization (including role and canonical source ID).
+        $service->viewFinalHistory($actor, $payload);
+        $keys = match ($action) {
+            'preview_final','preview_final_cancellation' => ['action','source_type','source_id'],
+            'execute_final' => ['action','source_type','source_id','ticket'],
+            'queue_final' => ['action','source_type','source_id','ticket','moodle'],
+        };
+        if (count($keys)!==count($payload)||array_diff($keys,array_keys($payload))!==[]
+            || (!in_array($action,['preview_final','preview_final_cancellation'],true) && !is_string($payload['ticket']??null))
+            || ($action==='queue_final' && !is_array($payload['moodle']??null))) {
+            throw SifException::validation('Invalid FINAL command');
+        }
+        $final = new FinalDebtClaimExecution(
+            $db, ConnectionFactory::makeFinalAcademicWriter($config),
+            new DebtClaimCaseRepository(new UuidGenerator(), new PayloadIdempotencyValidator()),
+            new DebtClaimPolicy((string)($claimConfig['policy_version']??'UC012-2026-10-V1'),
+                (int)($claimConfig['defaulter_repeat_days']??30)),
+            new DebtClaimNotificationService(new NotificationOutboxRepository(new UuidGenerator()))
+        );
+        $id=(int)$payload['source_id'];
+        JsonResponse::send(match($action) {
+            'preview_final'=>$final->preview($id,$actor),
+            'preview_final_cancellation'=>$final->previewCancellation($id),
+            'execute_final'=>$final->execute($id,$payload['ticket'],$actor),
+            'queue_final'=>$final->queue($id,$payload['ticket'],$payload['moodle'],$actor),
+        });
+        return;
+    }
 
     if ($action === 'prepare_notice') {
         $extensionGuardMode = strtoupper(trim((string) (

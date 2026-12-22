@@ -28,13 +28,24 @@ final class WithdrawalDebtEligibilityService
 
     public function inspect(\PDO $sifDb, \PDO $webDb, int $idInsc): array
     {
+        return $this->inspectOriginal($sifDb, $webDb, $idInsc, false);
+    }
+
+    /** Read the same fiscal family before a FINAL transition. Never authorizes payment. */
+    public function inspectActiveFinal(\PDO $sifDb, \PDO $webDb, int $idInsc): array
+    {
+        return $this->inspectOriginal($sifDb, $webDb, $idInsc, true);
+    }
+
+    private function inspectOriginal(\PDO $sifDb, \PDO $webDb, int $idInsc, bool $activeFinal): array
+    {
         if ($idInsc <= 0 || !$sifDb->inTransaction()) {
             throw new \LogicException('Withdrawn debt inspection requires a valid SIF transaction');
         }
 
         (new EnrollmentPaymentFlowLockRepository())->lockInscription($sifDb, $idInsc);
         $stmt = $webDb->prepare(
-            'SELECT ID, IDPAG, ANY, MES, CURS, DATA_BAIXA, PAGAMENT
+            'SELECT ID, IDPAG, `ANY`, MES, CURS, DATA_BAIXA, PAGAMENT, A_PAGAR, `INSC CURS`
              FROM inscripcions WHERE ID = ?'
         );
         $stmt->execute([$idInsc]);
@@ -43,7 +54,7 @@ final class WithdrawalDebtEligibilityService
             throw SifException::conflict('Original withdrawn-course enrollment cannot be identified');
         }
         $idpag = (int) ($enrollment['IDPAG'] ?? 0);
-        if ($idpag <= 0 || trim((string) ($enrollment['DATA_BAIXA'] ?? '')) === '') {
+        if ($idpag <= 0 || ($activeFinal ? ($enrollment['INSC CURS'] !== '1') : trim((string) ($enrollment['DATA_BAIXA'] ?? '')) === '')) {
             throw SifException::conflict('Course has no recorded withdrawal or payable scope');
         }
 
@@ -138,7 +149,7 @@ final class WithdrawalDebtEligibilityService
 
         $decision = (new WithdrawalDebtEligibilityPolicy())->evaluate(
             $enrollment, $invoices, $lines, $allocations, $movements,
-            $withdrawnBlock, $credit, $hasUnresolvedIntent
+            $withdrawnBlock, $credit, $hasUnresolvedIntent, $activeFinal
         );
 
         // WEB PAGAMENT is a projection, never a debt source. If an opening
@@ -189,7 +200,7 @@ final class WithdrawalDebtEligibilityService
                 'curs' => (string) $enrollment['CURS'],
             ],
             'read_only' => true,
-            'can_prepare_payment_authorization' => true,
+            'can_prepare_payment_authorization' => !$activeFinal,
             'can_start_redsys' => false,
         ];
     }

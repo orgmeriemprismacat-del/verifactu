@@ -1104,6 +1104,22 @@ class SifInternalApiClient
         ]);
     }
 
+    /** Only the fixed FINAL actions from the authenticated FAC027 adapter. */
+    public function finalDebtClaimCommand(string $actorId,array $roles,int $id,string $action,
+        ?string $ticket=null,?array $moodle=null): array
+    {
+        if($id<1||!in_array($action,['preview_final','preview_final_cancellation','execute_final','queue_final'],true)
+            ||(in_array($action,['preview_final','preview_final_cancellation'],true)?($ticket!==null||$moodle!==null):(!is_string($ticket)||preg_match('/^[a-f0-9]{64}$/D',$ticket)!==1))
+            ||(($action==='queue_final')!==($moodle!==null))) throw new InvalidArgumentException('Invalid FINAL command',422);
+        $path='/api/debt-claims/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $payload=['action'=>$action,'source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id];
+        if($ticket!==null) $payload['ticket']=$ticket;
+        if($moodle!==null) $payload['moodle']=$moodle;
+        return $this->requestTo($url,$path,$actorId,$roles,$payload);
+    }
+
     /** UC-075 uses the existing HMAC transport and a dedicated fiscal path. */
     public function manageFiscalRecordCorrection(string $actorId, array $roles, array $payload): array
     {

@@ -28,13 +28,13 @@ final class WithdrawalDebtEligibilityPolicy
     public function evaluate(
         array $enrollment, array $invoices, array $lines, array $allocations,
         array $movements, bool $hasWithdrawnSourceBlock, bool $hasCredit,
-        bool $hasUnresolvedIntent
+        bool $hasUnresolvedIntent, bool $activeFinal = false
     ): array {
         $id = (int) ($enrollment['ID'] ?? 0);
         $idpag = (int) ($enrollment['IDPAG'] ?? 0);
         if ($id <= 0 || $idpag <= 0
-            || trim((string) ($enrollment['DATA_BAIXA'] ?? '')) === ''
-            || !$hasWithdrawnSourceBlock
+            || ($activeFinal ? (($enrollment['INSC CURS'] ?? null) !== '1' || $hasWithdrawnSourceBlock)
+                : (trim((string) ($enrollment['DATA_BAIXA'] ?? '')) === '' || !$hasWithdrawnSourceBlock))
             || $hasCredit || $hasUnresolvedIntent
         ) {
             throw SifException::conflict('Original withdrawn-course obligation is not ready for payment authorization');
@@ -45,6 +45,9 @@ final class WithdrawalDebtEligibilityPolicy
         $invoice = $invoices[0];
         $uuid = (string) ($invoice['UUID_FACTURA'] ?? '');
         $total = $this->cents($invoice['TOTAL'] ?? null);
+        if ($activeFinal && $total !== $this->cents($enrollment['A_PAGAR'] ?? null)) {
+            throw SifException::conflict('Active course price does not reconcile with the original invoice');
+        }
         if (!preg_match('/^[0-9a-f-]{36}$/iD', $uuid)
             || (string) ($invoice['TIPUS_SERIE'] ?? '') !== 'A'
             || (string) ($invoice['TIPUS_FACTURA'] ?? '') !== 'F1'
