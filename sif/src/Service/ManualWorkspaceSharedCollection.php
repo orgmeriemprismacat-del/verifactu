@@ -21,7 +21,7 @@ final class ManualWorkspaceSharedCollection
 {
     public const TERMINAL_RELEASED=false;
     public const REASON='MANUAL_SHARED_WORKSPACE_COLLECTION';
-    private const PREFIX='INTRANET|SHARED|COMMAND:';
+    public const PREFIX='INTRANET|SHARED|COMMAND:';
 
     private static function enabled(array $config):bool
     {
@@ -209,7 +209,7 @@ final class ManualWorkspaceSharedCollection
         return (new PayloadIdempotencyValidator())->calculateHash($rows);
     }
 
-    private function verifyReceipt(PDO $db,string $uuid,array $audit,bool $locked):array
+    public function verifyReceipt(PDO $db,string $uuid,array $audit,bool $locked):array
     {
         $suffix=$locked?' FOR UPDATE':'';$scope=$audit['scope'];
         $p=self::rows($db,'SELECT IDEMPOTENCY_KEY,IMPORT,TIPUS_MOVIMENT,METODE,ESTAT,SOURCE_CHANNEL,IDPAG,REFERENCIA_BANCARIA,BANK_NAME,DATA_MOVIMENT

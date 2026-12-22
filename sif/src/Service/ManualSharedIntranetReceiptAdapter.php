@@ -104,6 +104,10 @@ final class ManualSharedIntranetReceiptAdapter
             if($receiptType!=='BANK_REFERENCE'||!in_array($receipt['bank'],['BBVA','CAIXA'],true))
                 throw SifException::validation('Invalid shared bank metadata');
             $receipt['created_by']=$actorId;
+            // Financial capture has day precision, while canonical
+            // settlement stores DATETIME. Preserve the declared day.
+            if(is_string($receipt['movement_date']??null)&&preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$receipt['movement_date']))
+                $receipt['movement_date'].=' 00:00:00';
         }
         // The resolver reads the persisted source under the SAME transaction.
         // It does not bless values received from an arbitrary public POST.

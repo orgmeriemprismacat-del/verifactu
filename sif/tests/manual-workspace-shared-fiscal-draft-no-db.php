@@ -25,3 +25,20 @@ reject(fn()=>Draft::scope(array_replace($obs,['plan'=>array_replace($plan,['new_
 $group=Draft::compose(array_replace($scope,['kind'=>'GRUP']),array_replace($pricing,['kind'=>'GRUP']),array_replace($canonical,['source_type'=>'GRUP']),[11=>'A',12=>'B']);
 assertThat($group['lines'][2]['concept']==='Descompte del grup','group discount');
 echo "PASS shared manual fiscal draft\n";
+
+use Prisma\Sif\Service\ManualWorkspaceSharedFiscalCommand as Cmd;
+$op='645025fc-10d7-4e44-8000-1151265bfccd';
+$frozen=['fiscal'=>['uuid_operation'=>$op,'source_type'=>'PACK','issued_coverage'=>[],'paid_before'=>'0.00','contract_total'=>'150.00'],
+    'recipient_key'=>'NIF:12345678Z','lines'=>[]];
+foreach([11,12] as $idx=>$id)$frozen['lines'][]=['id_insc'=>$id,'uuid_line'=>sprintf('645025fc-10d7-4e44-8000-1151265bfc%02d',$idx),
+    'gross_amount'=>'100.00','discount_amount'=>'25.00','net_amount'=>'75.00','covered_before'=>'0.00',
+    'discount_materialized_before'=>'0.00','recipient_key'=>'NIF:12345678Z','tax_regime'=>'EXEMPT','exemption_reason'=>'E1'];
+$payload=['uuid_operation'=>$op,'billing'=>['nif'=>'12345678Z'],'lines'=>$draft['lines'],'totals'=>$canonical['totals']];
+$bound=Cmd::bindFullCoverage($payload,$scope,$draft['shares'],$frozen);
+assertThat(array_column($bound['shared_net_line_links'],'net_amount')===['75.00','75.00'],'exact shared net links');
+assertThat(!isset($bound['lines'][2]['uuid_operation_line']),'discount not assigned');
+$bad=$frozen;$bad['lines'][0]['covered_before']='1.00';reject(fn()=>Cmd::bindFullCoverage($payload,$scope,$draft['shares'],$bad));
+$bad=$frozen;$bad['lines'][0]['discount_amount']='24.00';reject(fn()=>Cmd::bindFullCoverage($payload,$scope,$draft['shares'],$bad));
+$bad=$frozen;$bad['lines'][0]['recipient_key']='NIF:OTHER';reject(fn()=>Cmd::bindFullCoverage($payload,$scope,$draft['shares'],$bad));
+assertThat(!Cmd::enabled(['env'=>'development']),'terminal release off');
+echo "PASS shared manual full graph and fail closed policy\n";

@@ -167,6 +167,40 @@ final class EnrollmentFamilyHistoryEvidenceReader
         return $ids;
     }
 
+    /** Manual PACK has no Redsys intent. Only a paired, committed fiscal
+     * command with exact original members can replace that evidence. */
+    public static function manualPackMembers(array $members):array
+    {
+        $out=[];
+        foreach($members as $id=>$row){
+            $out[(string)$id]=hash('sha256',json_encode([(string)$id,(string)$row['DNI'],self::edition($row)],
+                JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+        }
+        ksort($out,SORT_NUMERIC);return $out;
+    }
+
+    private static function assertManualPack(PDO $sif,string $uuid,int $idpag,array $members):void
+    {
+        $rows=self::rows($sif,"SELECT a.CHANGESET_JSON,d.CHANGESET_JSON AS DISPATCH_JSON
+            FROM sif_audit_event a JOIN sif_audit_event d ON d.RESOURCE_TYPE=a.RESOURCE_TYPE AND d.RESOURCE_ID=a.RESOURCE_ID
+                AND d.REQUEST_ID=a.REQUEST_ID AND BINARY d.ACTOR_ID=BINARY a.ACTOR_ID AND d.AFTER_HASH=a.AFTER_HASH
+                AND d.ACTION='DISPATCH' AND d.RESULT='REQUESTED' AND d.SOURCE_ENVIRONMENT='DEVELOPMENT' AND d.SOURCE_CHANNEL='INTRANET'
+            JOIN factura f ON f.UUID_FACTURA=JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.uuid_factura'))
+                AND f.IDEMPOTENCY_KEY=JSON_UNQUOTE(JSON_EXTRACT(d.CHANGESET_JSON,'$.idempotency_key'))
+                AND f.ESTAT_FACTURA='ISSUED' AND f.TIPUS_FACTURA='F1'
+            WHERE a.RESOURCE_TYPE='MANUAL_SHARED_FISCAL_COMMAND' AND a.ACTION='COMPLETE' AND a.RESULT='SUCCEEDED'
+              AND a.SOURCE_ENVIRONMENT='DEVELOPMENT' AND a.SOURCE_CHANNEL='INTRANET'
+              AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.uuid_operation'))=? LIMIT 2",[$uuid]);
+        if(count($rows)!==1)throw new \DomainException('Missing original manual PACK command');
+        $done=json_decode($rows[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $dispatch=json_decode($rows[0]['DISPATCH_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $ids=array_keys($members);sort($ids,SORT_NUMERIC);
+        if(($dispatch['scope']??null)!==($done['scope']??null)||($done['scope']['kind']??null)!=='PACK'
+            ||($done['scope']['idpag']??null)!==$idpag||($done['scope']['member_ids']??null)!==$ids
+            ||($done['member_evidence']??null)!==self::manualPackMembers($members))
+            throw new \DomainException('Manual PACK original members differ');
+    }
+
     private static function readCanonical(PDO $web, PDO $sif, array $members, int $idpag, string $kind): array
     {
         // Look up BOTH types to detect IDPAG reuse/collision, not just the type
@@ -247,7 +281,8 @@ final class EnrollmentFamilyHistoryEvidenceReader
         // separate commercial participants, when bank intents exist.
         $intents=self::rows($sif,"SELECT SOURCE_TYPE,SOURCE_ID,SNAPSHOT_JSON FROM redsys_payment_intent
             WHERE IDPAG=? AND SOURCE_TYPE IN ('PACK','GRUP') ORDER BY UUID_INTENT LIMIT 101",[$idpag]);
-        if (($kind==='P' && $intents===[]) || count($intents)>self::MAX_INTENTS)
+        if($kind==='P'&&$intents===[])self::assertManualPack($sif,$uuid,$idpag,$members);
+        if (count($intents)>self::MAX_INTENTS)
             throw new \DomainException('Missing bounded original snapshot');
         foreach ($intents as $intent) {
             $s=json_decode((string)$intent['SNAPSHOT_JSON'],true,512,JSON_THROW_ON_ERROR);

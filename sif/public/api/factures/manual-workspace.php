@@ -74,6 +74,16 @@ try {
             $service->inspect($sif,$web,$config,$actor,$payload['anchor'],$payload['collection']),200);
         return;
     }
+    if (($payload['action']??null)==='CONFIRM_SHARED_WORKSPACE_FISCAL') {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalCommand())->execute(
+            $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),$config,$actor,$payload),200);
+        return;
+    }
+    if (($payload['action']??null)==='SHARED_WORKSPACE_FISCAL_STATUS'
+        &&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])) {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalCommand())->status($sif,$config,$actor,$payload['command_id']),200);
+        return;
+    }
     if (($payload['action']??null)==='SHARED_WORKSPACE_FISCAL_PREVIEW'
         &&array_keys($payload)===['action','anchor','collection','billing']
         &&is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {

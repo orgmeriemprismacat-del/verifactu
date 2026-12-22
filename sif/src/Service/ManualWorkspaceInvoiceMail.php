@@ -40,12 +40,13 @@ final class ManualWorkspaceInvoiceMail
             return;
         }
         if($mode==='UC004')$r=(new ManualWorkspaceUc004Command())->status($db,$cfg,$actor,$command);
+        elseif($mode==='SHARED_FISCAL')$r=(new ManualWorkspaceSharedFiscalCommand())->status($db,$cfg,$actor,$command);
         elseif($mode==='UC023')$r=(new ManualWorkspaceUc023Command())->status($db,$cfg,$actor,$command);
         elseif($mode==='COLLECTION'){
             $r=(new ManualLinkedCollectionCommand())->status($db,$cfg,$actor,$command);
             if(($r['status']??null)==='OUTCOME_UNCERTAIN')$r=(new ManualWorkspaceSharedCollection())->status($db,$cfg,$actor,$command);
         }else throw SifException::validation('Unsupported original invoice delivery owner');
-        $expected=match($mode){'UC004'=>'UC004_COMMITTED','UC023'=>'UC023_COMMITTED',default=>'COLLECTION_COMMITTED'};
+        $expected=match($mode){'UC004'=>'UC004_COMMITTED','UC023'=>'UC023_COMMITTED','SHARED_FISCAL'=>'SHARED_FISCAL_COMMITTED',default=>'COLLECTION_COMMITTED'};
         if(($r['status']??null)!==$expected||($r['command_id']??null)!==$command
             ||($r['can_repeat']??null)!==false
             ||(!(($r['uuid_factura']??null)===$invoice)&&!in_array($invoice,array_column($r['invoices']??[],'uuid_factura'),true)))

@@ -18,14 +18,22 @@ final class ManualInvoiceOriginalPricingReader
     private const MAX_MEMBERS=500;
 
     public function read(PDO $web,PDO $sif,int $anchor):array
+    {return $this->observe($web,$sif,$anchor,false);}
+
+    /** Caller owns the SIF transaction and holds the entire family's FLOW. */
+    public function readLockedShared(PDO $web,PDO $sif,int $anchor):array
+    {return $this->observe($web,$sif,$anchor,true);}
+
+    private function observe(PDO $web,PDO $sif,int $anchor,bool $locked):array
     {
-        if($anchor<1||$anchor>2147483647||$web===$sif||$web->inTransaction()||$sif->inTransaction())
+        if($anchor<1||$anchor>2147483647||$web===$sif||$web->inTransaction()||$sif->inTransaction()!==$locked)
             throw new DomainException('Invalid original price read scope');
         $root=self::rows($web,'SELECT '.self::FIELDS.' FROM inscripcions WHERE ID=? LIMIT 2',[$anchor]);
         if(count($root)!==1)throw new DomainException('Unknown enrollment');
         $root=$root[0];
         $idpag=self::id($root['IDPAG']??null);
         $kind=$root['TIPUS_INSC']??null;
+        if($locked&&!in_array($kind,['P','G'],true))throw new DomainException('Locked price read requires shared purchase');
         $members=self::members($web,$idpag);
         $map=self::validateScope($root,$members);
         if($kind!=='I'){

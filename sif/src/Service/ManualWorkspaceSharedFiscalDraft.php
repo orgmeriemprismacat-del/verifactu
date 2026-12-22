@@ -83,13 +83,22 @@ final class ManualWorkspaceSharedFiscalDraft
 
     public function preview(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $collection,array $billing):array
     {
+        return $this->prepare($sif,$web,$intra,$config,$actor,$anchor,$collection,$billing)['preview'];
+    }
+
+    /** Internal typed preparation; never expose raw WEB snapshots to the client. */
+    public function prepare(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $collection,array $billing,?array $lockedIds=null):array
+    {
         ManualLinkedCollectionCommand::authorize($sif,$config,$actor,false);
         (new InternalInvoiceBeforePaymentScopeResolver((array)($config['invoice_before_payment']['write_roles']??[])))->resolve($actor);
         if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'||$intra->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev')
             throw SifException::unavailable('Shared draft requires DEV sources');
         $reader=new ManualLinkedSettlementReader();
-        $obs=$reader->read($web,$sif,$anchor,$collection,true);$scope=self::scope($obs);
-        $prices=new ManualInvoiceOriginalPricingReader();$pricing=$prices->read($web,$sif,$anchor);
+        $observe=fn()=>$lockedIds===null?$reader->read($web,$sif,$anchor,$collection,true):$reader->readLockedShared($web,$sif,$anchor,$collection,$lockedIds);
+        $obs=$observe();$scope=self::scope($obs);
+        $prices=new ManualInvoiceOriginalPricingReader();
+        $priceRead=fn()=>$lockedIds===null?$prices->read($web,$sif,$anchor):$prices->readLockedShared($web,$sif,$anchor);
+        $pricing=$priceRead();
         $pack=$scope['kind']==='PACK';
         $load=fn()=>$pack?(new LegacyPackSnapshotRepository())->loadCommercialByIdpag($web,$scope['idpag']):
             (new LegacyGroupSnapshotRepository())->loadCommercialByIdpag($web,$scope['idpag']);
@@ -132,17 +141,20 @@ final class ManualWorkspaceSharedFiscalDraft
                 'province'=>$choice['billing_province'],'country'=>$b['country']]]);
             if(($mail=Uc023FiscalApprovalProposal::verifiedContact($b['email']??null))!==null)$recipient['email']=$mail;
         }else $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,[],$choice,true);
+        $sourcePayload=$canonical;
         $canonical['billing']=$recipient;$canonical['lines']=$draft['lines'];
         $canonical['source_channel']='INTRANET';$canonical['created_by']=$actor['actor_id'];
         // A preview-only identity deliberately cannot share the original
         // legacy Redsys invoice's idempotency key.
         $canonical['idempotency_key']='INTRANET|SHARED_WORKSPACE_DRAFT|'.$scope['kind'].'|'.$scope['idpag'];
         (new InvoicePayloadValidator())->validate($canonical);
-        if($reader->read($web,$sif,$anchor,$collection,true)!==$obs||$prices->read($web,$sif,$anchor)!==$pricing||$load()!==$snapshot)
+        if($observe()!==$obs||$priceRead()!==$pricing||$load()!==$snapshot)
             throw SifException::conflict('Shared original purchase changed during preview');
-        return ['ok'=>true,'status'=>'SHARED_WORKSPACE_FISCAL_PREVIEW','scope'=>$scope,'simulation'=>true,
+        $preview=['ok'=>true,'status'=>'SHARED_WORKSPACE_FISCAL_PREVIEW','scope'=>$scope,'simulation'=>true,
             'creates_invoice'=>false,'creates_payment'=>false,'execution_available'=>false,
             'billing'=>$recipient,'lines'=>$draft['lines'],'total'=>$draft['total'],
-            'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$canonical,$draft['shares'],$obs])];
+            'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$canonical,$draft['shares'],$obs,$pricing,$snapshot])];
+        return ['preview'=>$preview,'payload'=>$canonical,'snapshot'=>$snapshot,'fiscal_snapshot'=>$fiscalSnapshot,
+            'source_payload'=>$sourcePayload,'shares'=>$draft['shares'],'pricing'=>$pricing,'observation'=>$obs];
     }
 }

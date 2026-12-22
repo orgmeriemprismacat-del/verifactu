@@ -399,3 +399,29 @@ amunt, exclusivament per al CURS individual acreditat:
   recuperen el destinatari original. Els enviaments continuen tancats.
 - La selecció durable encara no s'estén a l'emissor compartit de nova
   cobertura ni a les rectificatives. Proves de BD/SMTP no executades.
+
+### Terminal de primera cobertura completa PACK/GRUP (2026-12-22)
+
+- Nou terminal intern signat `CONFIRM_SHARED_WORKSPACE_FISCAL` i recuperació
+  `SHARED_WORKSPACE_FISCAL_STATUS`: només compra completa, sense cobertura
+  anterior, receptor fiscal original i comanda confirmada amb fingerprint.
+  `TERMINAL_RELEASED=false` i els flags continuen tancats; la maqueta
+  manté la simulació, sense activar cap botó d'emissió.
+- Reserva durable única per IDPAG i tipus; segona observació sota FLOW de
+  totes les matrícules. Una única transacció SIF per staging comercial,
+  numeració, hash, ALTA, enllaços nets, PDF i (si s'ha seleccionat
+  transferència) CHARGE, assignacions, moviments i auditories UC086.
+  Sense cobrament es crea la cobertura UC004 i l'acceptació UC069,
+  no un moviment de pagament. La data de transferència d'un dia passa
+  al format DATETIME sense presentar l'hora com a hora real de cobrament.
+- La línia agregada negativa del pack/grup no adquireix cap assignació.
+  L'origen canònic del PACK manual es pot verificar amb el diari complet
+  i l'empremta dels membres originals, sense un DS_ORDER inventat.
+  La ruta Redsys ja existent també reserva el PDF dins la seva transacció.
+- Els imports i la identitat comercial es tornen a contrastar abans del
+  commit. STATUS no reemet, i contrasta el CHARGE i la seva auditoria.
+  El lliurament original reutilitza l'elecció durable i la còpia obligatòria.
+- Encara no cobreix una nova part de cobertura parcial/mixta, receptors
+  fiscals alternatius en PACK/GRUP, ni l'associació de CHARGE històric
+  sense assignació comprovada. La sessió/UI executable del nou terminal
+  queda pendent. No s'han executat proves MySQL ni enviaments SMTP.
