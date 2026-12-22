@@ -240,16 +240,78 @@ final class CourseCancellationNoticeOutbox
         foreach ($rows as $key=>$row) {
             $r=(new NotificationOutboxStatusInspector())->inspect($db,$row['UUID_NOTIFICATION']);
             $ok=($row['STATUS']??null)==='SENT' && self::accepted($r);
-            if ($ok) $accepted[$key]=true;
+            if ($ok) $accepted[$key]=$r['recent_attempts'][0];
             $status[$key]=$ok?'ACCEPTED':(($row['STATUS']??null)==='PENDING'?'PENDING':'REVIEW');
         }
         foreach ($seal['plan'] as $i) if ($i['kind']==='TUTOR' && isset($accepted[$i['key']]))
-            foreach ($i['student_ack_keys'] as $key) if (!isset($accepted[$key]))
+            foreach ($i['student_ack_keys'] as $key) if (!isset($accepted[$key])
+                || !is_string($accepted[$i['key']]['started_at']??null)
+                || $accepted[$i['key']]['started_at'] < $accepted[$key]['finished_at'])
                 throw new \DomainException('CUR010 tutor accepted without student ACK');
         self::scope($db,$m,$assertEdition);
         return ['notifications'=>count($accepted)===count($rows)?'ACKNOWLEDGED':'STAGED',
             'notification_ack_ref'=>count($accepted)===count($rows)?$seal['uuid']:null,
             'notice_stage_ref'=>$seal['uuid'],'messages'=>$status];
+    }
+
+    /** Private delivery port. The owner provides the *re-resolved* actual
+     * envelope digest and mailbox hash, never browser fields. The native
+     * delivery service owns locking, attempt allocation and uncertain-state
+     * recovery. No worker/API is registered here and no send is performed. */
+    public function claimNatural(PDO $db,array $m,string $key,string $recipientHash,string $envelopeHash,Closure $assertEdition):array
+    {
+        $scope=$this->deliveryScope($db,$m,$key,$recipientHash,$envelopeHash,$assertEdition);
+        $guard=function(PDO $locked,array $row)use($m,$key,$recipientHash,$envelopeHash,$assertEdition,$scope):bool {
+            return $this->deliveryScope($locked,$m,$key,$recipientHash,$envelopeHash,$assertEdition)===$scope
+                && ($row['UUID_NOTIFICATION']??null)===$scope['uuid'] && ($row['RECIPIENT_HASH']??null)===$recipientHash;
+        };
+        $claim=(new NotificationOutboxDeliveryService(new UuidGenerator()))->claim($db,$scope['uuid'],'SMTP',
+            $recipientHash,$scope['template_code'],$guard);
+        // If the lease is lost after claim, do not return a send permission;
+        // the native SENDING attempt remains for manual reconciliation.
+        self::scope($db,$m,$assertEdition);
+        return $claim;
+    }
+
+    /** Only after the original transport positively acknowledges natural SMTP
+     * acceptance (provider reference), or definitively fails. An ambiguous
+     * response must leave SENDING; no automatic replay and no QA ACK. */
+    public function completeNatural(PDO $db,array $m,string $key,string $recipientHash,string $envelopeHash,string $attempt,
+        bool $accepted,?string $providerRef,?string $errorCode,Closure $assertEdition):array
+    {
+        if (!NotificationOutboxStatusInspector::validUuid($attempt)
+            || ($accepted && (!is_string($providerRef) || trim($providerRef)===''))
+            || (!$accepted && (!is_string($errorCode) || trim($errorCode)==='')))
+            throw new \DomainException('CUR010 unverified delivery outcome');
+        $scope=$this->deliveryScope($db,$m,$key,$recipientHash,$envelopeHash,$assertEdition);
+        $guard=function(PDO $locked,array $row)use($m,$key,$recipientHash,$envelopeHash,$assertEdition,$scope):bool {
+            return $this->deliveryScope($locked,$m,$key,$recipientHash,$envelopeHash,$assertEdition)===$scope
+                && ($row['UUID_NOTIFICATION']??null)===$scope['uuid'] && ($row['RECIPIENT_HASH']??null)===$recipientHash;
+        };
+        $result=(new NotificationOutboxDeliveryService(new UuidGenerator()))->complete($db,$scope['uuid'],$attempt,$accepted,$providerRef,$errorCode,$guard);
+        self::scope($db,$m,$assertEdition);
+        return $result;
+    }
+
+    public function deliveryScope(PDO $db,array $m,string $key,string $recipientHash,string $envelopeHash,Closure $assertEdition):array
+    {
+        self::scope($db,$m,$assertEdition);self::root($db,$m,false);
+        $seal=$this->seal($db,$m);
+        if ($seal===null) throw new \DomainException('CUR010 notice not staged');
+        $rows=$this->verifyRows($db,$m,$seal);$intent=null;
+        foreach ($seal['plan'] as $i) if ($i['key']===$key) $intent=$i;
+        if ($intent===null || !hash_equals($intent['recipient_hash'],$recipientHash)
+            || !hash_equals($intent['envelope_hash'],$envelopeHash))
+            throw new \DomainException('CUR010 stored envelope or recipient differs');
+        // Check real student ACK at the exact claim boundary, not just
+        // after sending the tutor. Pending, QA and uncertain are not ACK.
+        foreach ($intent['student_ack_keys'] as $dep) {
+            $r=$rows[$dep]??null;
+            if (($r['STATUS']??null)!=='SENT' || !self::accepted((new NotificationOutboxStatusInspector())->inspect($db,$r['UUID_NOTIFICATION'])))
+                throw new \DomainException('CUR010 student acceptance pending');
+        }
+        self::scope($db,$m,$assertEdition);
+        return ['uuid'=>$rows[$key]['UUID_NOTIFICATION'],'template_code'=>$rows[$key]['TEMPLATE_CODE']];
     }
 
     public static function accepted(?array $r):bool

@@ -26,7 +26,8 @@ final class NotificationOutboxDeliveryService
         string $uuidNotification,
         string $channel = 'SMTP',
         ?string $expectedRecipientHash = null,
-        ?string $expectedTemplateCode = null
+        ?string $expectedTemplateCode = null,
+        ?\Closure $courseCancellationGuard = null
     ): array {
         $uuidNotification = trim($uuidNotification);
         $channel = strtoupper(trim($channel));
@@ -101,7 +102,9 @@ final class NotificationOutboxDeliveryService
                 }
             }
 
-            if (CourseCancellationNoticeOutbox::guarded($row)) {
+            if (CourseCancellationNoticeOutbox::guarded($row)
+                && ($courseCancellationGuard===null || $channel!=='SMTP' || $expectedRecipientHash===null
+                    || $expectedTemplateCode===null || $courseCancellationGuard($db,$row)!==true)) {
                 throw SifException::conflict('CUR010 notice requires private edition delivery owner');
             }
 
@@ -409,7 +412,8 @@ final class NotificationOutboxDeliveryService
         string $uuidAttempt,
         bool $accepted,
         ?string $providerRef = null,
-        ?string $errorCode = null
+        ?string $errorCode = null,
+        ?\Closure $courseCancellationGuard = null
     ): array {
         $uuidNotification = trim($uuidNotification);
         $uuidAttempt = trim($uuidAttempt);
@@ -428,13 +432,13 @@ final class NotificationOutboxDeliveryService
         try {
             $outbox = $this->one(
                 $db,
-                'SELECT STATUS FROM notification_outbox
+                'SELECT STATUS, UUID_NOTIFICATION, IDEMPOTENCY_KEY, TEMPLATE_CODE, TEMPLATE_VERSION, RECIPIENT_HASH, CORRELATION_ID, PAYLOAD_JSON FROM notification_outbox
                  WHERE UUID_NOTIFICATION = ? FOR UPDATE',
                 [$uuidNotification]
             );
             $attempt = $this->one(
                 $db,
-                'SELECT STATUS FROM notification_delivery_attempt
+                'SELECT STATUS, CHANNEL FROM notification_delivery_attempt
                  WHERE UUID_DELIVERY_ATTEMPT = ?
                    AND UUID_NOTIFICATION = ?
                  FOR UPDATE',
@@ -443,6 +447,12 @@ final class NotificationOutboxDeliveryService
 
             if ($outbox === null || $attempt === null) {
                 throw SifException::notFound('Notification delivery claim not found');
+            }
+
+            if (CourseCancellationNoticeOutbox::guarded($outbox)
+                && ($courseCancellationGuard===null || ($attempt['CHANNEL']??null)!=='SMTP'
+                    || ($accepted && $providerRef===null) || $courseCancellationGuard($db,$outbox)!==true)) {
+                throw SifException::conflict('CUR010 notice completion requires private edition delivery owner');
             }
 
             $outboxStatus = strtoupper((string) $outbox['STATUS']);

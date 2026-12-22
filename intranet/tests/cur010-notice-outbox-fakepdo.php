@@ -52,9 +52,9 @@ class NoticeDb extends PDO {
         'SNAPSHOT_AFTER_HASH'=>$m['digest'],'AFFECTED_OPERATION_COUNT'=>0,'METADATA_JSON'=>Root::metadata($m)];}
     public function getAttribute(int $a):mixed{return PDO::ERRMODE_EXCEPTION;}
     public function inTransaction():bool{return $this->tx;}
-    public function beginTransaction():bool{$this->backup=[$this->events,$this->out];$this->tx=true;return true;}
+    public function beginTransaction():bool{$this->backup=[$this->events,$this->out,$this->attempt];$this->tx=true;return true;}
     public function commit():bool{$this->tx=false;return true;}
-    public function rollBack():bool{[$this->events,$this->out]=$this->backup;$this->tx=false;return true;}
+    public function rollBack():bool{[$this->events,$this->out,$this->attempt]=$this->backup;$this->tx=false;return true;}
     public function prepare(string $q,array $options=[]):PDOStatement|false{return new NoticeStmt($this,$q);}
     public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false {$s=$this->prepare($query);$s->execute();return $s;}
 }
@@ -82,7 +82,24 @@ class NoticeStmt extends PDOStatement {
             $this->rows=isset($d->out[$p[0]])?[$d->out[$p[0]]]:[];
         }elseif(str_contains($s,'FROM notification_outbox')&&str_contains($s,'WHERE UUID_NOTIFICATION = ?')){
             $this->rows=array_values(array_filter($d->out,fn($r)=>$r['UUID_NOTIFICATION']===$p[0]));
-        }elseif(str_contains($s,'FROM enrollment_cancellation_case WHERE REQUEST_ID=?')){$this->rows=isset($d->cases[$p[0]])?[$d->cases[$p[0]]]:[];}elseif(str_contains($s,'FROM notification_delivery_attempt')){$this->rows=$d->attempt[$p[0]]??[];}
+        }elseif(str_contains($s,'FROM enrollment_cancellation_case WHERE REQUEST_ID=?')){$this->rows=isset($d->cases[$p[0]])?[$d->cases[$p[0]]]:[]; }elseif(str_contains($s,'FROM novice_secretary_decision_journal')){$this->rows=[];}
+        elseif(str_contains($s,'COALESCE(MAX(ATTEMPT_NO)')){$this->rows=[['n'=>count($d->attempt[$p[0]]??[])+1]];}
+        elseif(str_starts_with($s,'INSERT INTO notification_delivery_attempt')){
+            $d->attempt[$p[1]][]=['UUID_DELIVERY_ATTEMPT'=>$p[0],'ATTEMPT_NO'=>$p[2],'CHANNEL'=>$p[3],'STATUS'=>$p[4],'STARTED_AT'=>'2026-12-22 10:00:00','FINISHED_AT'=>null,'ERROR_CODE'=>null,'PROVIDER_REF_PRESENT'=>0];$this->count=1;
+        }elseif(str_starts_with($s,'UPDATE notification_outbox')){
+            foreach($d->out as &$row) if($row['UUID_NOTIFICATION']===$p[0]){
+                if(str_contains($s,"SET STATUS = 'SENDING'"))$row['STATUS']='SENDING';
+                elseif(str_contains($s,"SET STATUS = 'SENT'")){$row['STATUS']='SENT';$row['SENT_AT']='2026-12-22 10:01:00';}
+                else $row['STATUS']='FAILED';
+                $this->count=1;
+            }unset($row);
+        }elseif(str_starts_with($s,'UPDATE notification_delivery_attempt')){
+            foreach($d->attempt[$p[4]] as &$a)if($a['UUID_DELIVERY_ATTEMPT']===$p[3]){
+                $a['STATUS']=$p[0];$a['PROVIDER_REF_PRESENT']=$p[1]!==null?1:0;$a['ERROR_CODE']=$p[2];$a['FINISHED_AT']='2026-12-22 10:01:00';$this->count=1;
+            }unset($a);
+        }elseif(str_contains($s,'FROM notification_delivery_attempt')&&str_contains($s,'WHERE UUID_DELIVERY_ATTEMPT = ?')){
+            $this->rows=array_values(array_filter($d->attempt[$p[1]]??[],fn($a)=>$a['UUID_DELIVERY_ATTEMPT']===$p[0]));
+        }elseif(str_contains($s,'FROM notification_delivery_attempt')){$this->rows=$d->attempt[$p[0]]??[];}
         else throw new RuntimeException('Unexpected SQL '.$s);
         return true;
     }
@@ -102,6 +119,20 @@ ck($o->stage($db,$m,[],$yes)===$seal && count($db->events)===2 && count($db->out
 $bad=$plan;$bad[0]['envelope_hash']=str_repeat('e',64);
 rejected(fn()=>$o->stage($db,$m,$bad,$yes));
 ck($o->facts($db,$m,$yes)['notifications']==='STAGED');
+// Native dispatch path is still guarded; the private claim/complete use
+// exactly the existing attempt transaction, not a local status writer.
+$i=$plan[0];$uuid=$seal['uuids'][$i['key']];
+$delivery=new Prisma\Sif\Service\NotificationOutboxDeliveryService(new Prisma\Sif\Domain\UuidGenerator());
+try {$delivery->claim($db,$uuid);ck(false);}catch(Prisma\Sif\Exception\SifException){ck(true);}
+$claim=$o->claimNatural($db,$m,$i['key'],$i['recipient_hash'],$i['envelope_hash'],$yes);
+ck($claim['should_send']===true && $claim['status']==='SENDING');
+ck($o->claimNatural($db,$m,$i['key'],$i['recipient_hash'],$i['envelope_hash'],$yes)['should_send']===false);
+try {$delivery->complete($db,$uuid,$claim['uuid_delivery_attempt'],true,'provider-fixture');ck(false);}catch(Prisma\Sif\Exception\SifException){ck(true);}
+rejected(fn()=>$o->completeNatural($db,$m,$i['key'],$i['recipient_hash'],$i['envelope_hash'],$claim['uuid_delivery_attempt'],true,null,null,$yes));
+ck($o->completeNatural($db,$m,$i['key'],$i['recipient_hash'],$i['envelope_hash'],$claim['uuid_delivery_attempt'],true,'provider-fixture',null,$yes)['status']==='SENT');
+
+$i=$plan[0];ck($o->deliveryScope($db,$m,$i['key'],$i['recipient_hash'],$i['envelope_hash'],$yes)['uuid']===$seal['uuids'][$i['key']]);
+rejected(fn()=>$o->deliveryScope($db,$m,$i['key'],$i['recipient_hash'],str_repeat('f',64),$yes));
 $first=array_key_first($db->out);$saved=$db->out[$first];$db->out[$first]['RECIPIENT_HASH']=str_repeat('f',64);
 rejected(fn()=>$o->facts($db,$m,$yes));$db->out[$first]=$saved;
 foreach ($db->out as &$row) {
@@ -139,6 +170,7 @@ $db2->cases[$req]['RESULT_JSON']=json_encode(['academic'=>['uuid_academic_event'
     'communication'=>['status'=>'SUPPRESSED']]);
 $seal2=$o->stage($db2,$m2,$plan2,$yes);ck(count($db2->out)===7);
 foreach ($plan2 as $i) if ($i['kind']==='TUTOR') {
+    rejected(fn()=>$o->deliveryScope($db2,$m2,$i['key'],$i['recipient_hash'],$i['envelope_hash'],$yes));
     $id=$seal2['uuids'][$i['key']];
     foreach ($db2->out as &$row) if ($row['UUID_NOTIFICATION']===$id) {$row['STATUS']='SENT';$row['SENT_AT']='2026-12-22';}unset($row);
     $db2->attempt[$id]=[['UUID_DELIVERY_ATTEMPT'=>'attempt','ATTEMPT_NO'=>1,'CHANNEL'=>'SMTP','STATUS'=>'SENT',

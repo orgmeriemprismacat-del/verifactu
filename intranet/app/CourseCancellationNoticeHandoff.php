@@ -178,6 +178,32 @@ final class CourseCancellationNoticeHandoff
         return self::prepare($manifest,$facts,$snapshot);
     }
 
+    /** Re-resolve one PENDING envelope under the actual private owner. This
+     * is verification against the immutable sealed hashes, not restaging or
+     * retrying SENDING/UNKNOWN. No SMTP here. A changed date, recipient or
+     * body blocks the claim and requires reconciliation. */
+    public static function pendingEnvelope(PDO $web,array $manifest,array $facts,array $sealedPlan,string $key,
+        object $intranet,object $operator,Closure $assertFence):array
+    {
+        if (($facts['notifications']??null)!=='STAGED' || ($facts['messages'][$key]??null)!=='PENDING'
+            || !is_array($sealedPlan['plan']??null) || !is_string($sealedPlan['uuid']??null)
+            || ($facts['notice_stage_ref']??null)!==$sealedPlan['uuid']
+            || $assertFence($web,$manifest)!==true) throw new DomainException('CUR010_PENDING_ENVELOPE_REVIEW');
+        // On this guarded read only, run the original formatter for byte
+        // comparison. The persisted plan remains the sole send identity.
+        $read=$facts;$read['notifications']='NOT_STARTED';
+        $prepared=self::prepareFromWeb($web,$manifest,$read,$intranet,$operator,$assertFence);
+        $plan=self::outboxPlan($manifest,$prepared);
+        if ($plan!==$sealedPlan['plan']) throw new DomainException('CUR010_SEALED_ENVELOPE_CHANGED');
+        foreach ($plan as $i) if ($i['key']===$key) {
+            foreach ($prepared['messages'] as $message) if ($message['idempotency_key']===$key) {
+                if ($assertFence($web,$manifest)!==true) throw new DomainException('CUR010_PENDING_ENVELOPE_REVIEW');
+                return ['intent'=>$i,'envelope'=>$message];
+            }
+        }
+        throw new DomainException('CUR010_PENDING_ENVELOPE_REVIEW');
+    }
+
     public static function describe(array $manifest,array $facts):array
     {
         $next=CourseCancellationBatchPlan::next($manifest,$facts);
