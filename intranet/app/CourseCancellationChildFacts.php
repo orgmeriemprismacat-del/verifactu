@@ -46,6 +46,8 @@ final class CourseCancellationChildFacts
                 || !is_string($ack['uuid']??null) || $ack['uuid']==='')
                 throw new DomainException('CUR010 FAC044 receipt differs from original UC006');
             $facts['reservation']=$p['reservation'];
+            $facts['reservation_case_id']=$p['case_id'];
+            $facts['initial_reserved_cents']=$p['released_cents'];
             $facts['terminal_evidence']=['individual_notice_excluded'=>true,'baixa_request'=>$request,
                 'baixa_decision_hash'=>$verified['baixa_decision_hash'],'uuid_academic_event'=>$verified['uuid_academic_event'],
                 'fac044_evidence_ref'=>$ack['uuid']];

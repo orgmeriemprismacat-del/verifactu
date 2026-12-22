@@ -206,7 +206,7 @@ final class EditionCancellationManifestRepository
             $ack=$this->terminal($db,$root);
             if ($ack!==null) {
                 $fence();
-                return self::completed($root,$ack);
+                return $this->completed($db,$root,$ack,$fence);
             }
             $result=$run($root);
             $fence();
@@ -221,7 +221,7 @@ final class EditionCancellationManifestRepository
             $proof=self::terminalProof($root,$evidence);
             if ($db->inTransaction()) throw new \LogicException('CUR010 completion reader changed transaction');
             $ack=$this->appendTerminal($db,$root,$proof,$fence);
-            return self::completed($root,$ack);
+            return $this->completed($db,$root,$ack,$fence);
         } finally {
             // Do not silently release a root lock while an owner transaction
             // remains open; rollback only the uncommitted local work.
@@ -409,11 +409,33 @@ final class EditionCancellationManifestRepository
         return $ack;
     }
 
-    private static function completed(array $root,array $ack):array
+    private function completed(PDO $db,array $root,array $ack,Closure $fence):array
     {
+        $m=$root['manifest'];$facts=$ack['proof'];
+        // Use the immutable terminal receipts, not today's WEB state (the
+        // edition might have been reopened since). Supplemental summary
+        // read errors never turn a completed operation into a new mutation.
+        try {
+            foreach ($m['children'] as $c) {
+                $id=$c['enrollment_id'];$row=$facts['children'][$id];
+                $saved=$this->childAck($db,['manifest'=>$m,'child_key'=>$c['child_key'],'baixa_request'=>$root['baixa_requests'][$id]]);
+                if ($saved!==null && $saved['uuid']===$row['fac044_evidence_ref']
+                    && ($saved['proof']['reservation']??null)===$row['reservation']) {
+                    $facts['children'][$id]['reservation_case_id']=$saved['proof']['case_id']??null;
+                    $facts['children'][$id]['initial_reserved_cents']=$saved['proof']['released_cents']??null;
+                }
+            }
+            if (array_key_exists('notice_tutors',$m)) {
+                $mail=(new \Prisma\Sif\Service\CourseCancellationNoticeOutbox())->facts($db,$m,static function()use($fence):bool {$fence();return true;});
+                if (($mail['notification_ack_ref']??null)===$facts['notification_ack_ref'])
+                    $facts['notice_groups']=$mail['notice_groups']??null;
+            }
+            $fence();
+        } catch (\Throwable) { /* Only optional summary enrichment is unavailable. */ }
         return ['status'=>self::COMPLETE,'academic'=>'COMMITTED','communications'=>'ACKNOWLEDGED',
-            'economic'=>'SEPARATE_DECISIONS','request_id'=>$root['manifest']['operation_id'],
-            'terminal_ack_uuid'=>$ack['uuid'],'http_status'=>200];
+            'economic'=>'SEPARATE_DECISIONS','request_id'=>$m['operation_id'],
+            'terminal_ack_uuid'=>$ack['uuid'],'http_status'=>200,
+            'summary'=>\Prisma\Sif\Service\CourseCancellationOperationSummary::fromFacts($m,$facts)];
     }
 
     /** Read actual root and child identity inside the existing SIF transaction. */
