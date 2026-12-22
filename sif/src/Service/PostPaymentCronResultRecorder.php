@@ -21,6 +21,9 @@ final class PostPaymentCronResultRecorder
         'COURSE_SMTP_QA' => 'postpayment-course-mail-last.json',
         'RECEIPT_SMTP_QA' => 'postpayment-receipt-mail-last.json',
         'GIFT_SMTP_QA' => 'postpayment-gift-mail-last.json',
+        'MANUAL_INVOICE_SMTP_QA' => 'manual-invoice-mail-last.json',
+        'MANUAL_INVOICE_PREFLIGHT' => 'manual-invoice-preflight-last.json',
+        'MANUAL_INVOICE_PURE_QA' => 'manual-invoice-pure-qa-last.json',
         'PAYMENT_DENIED_MAIL_QA' => 'postpayment-denied-mail-last.json',
         'COURSE_LEGACY_PLAN' => 'course-legacy-notice-plan-last.json',
         'COURSE_LEGACY_SMTP_QA' => 'course-legacy-notice-mail-last.json',
@@ -39,6 +42,9 @@ final class PostPaymentCronResultRecorder
         'COURSE_SMTP_QA' => 'correus-confirmacio-pagament-curs',
         'RECEIPT_SMTP_QA' => 'correus-resguards-pack-grup',
         'GIFT_SMTP_QA' => 'correus-confirmacio-pagament-regal',
+        'MANUAL_INVOICE_SMTP_QA' => 'correus-factures-manuals',
+        'MANUAL_INVOICE_PREFLIGHT' => 'factures-manuals-preflight',
+        'MANUAL_INVOICE_PURE_QA' => 'factures-manuals-qa-pura',
         'PAYMENT_DENIED_MAIL_QA' => 'correus-pagaments-denegats',
         'COURSE_LEGACY_PLAN' => 'avisos-interns-curs-preparar-cua',
         'COURSE_LEGACY_SMTP_QA' => 'correus-avisos-interns-curs',
@@ -93,7 +99,11 @@ final class PostPaymentCronResultRecorder
             $success = $isAeatReadiness
                 ? (($payload['ready_to_send'] ?? null) === true)
                 : (($payload['ok'] ?? null) === true);
-            if ($role === 'AEAT_INCIDENT_MAIL' || $role === 'AEAT_BATCH20_DEV') {
+            if (in_array($role, [
+                'AEAT_INCIDENT_MAIL', 'AEAT_BATCH20_DEV',
+                'MANUAL_INVOICE_SMTP_QA', 'MANUAL_INVOICE_PREFLIGHT',
+                'MANUAL_INVOICE_PURE_QA',
+            ], true)) {
                 // A fatal after an apparent CLI success must not be recorded
                 // as a successful fiscal/SMTP run.
                 $lastError = error_get_last();

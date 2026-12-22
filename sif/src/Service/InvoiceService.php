@@ -218,7 +218,10 @@ final class InvoiceService
             $this->paymentValidator, $this->payments, $this->commercialOperations, $this->fiscalYears,
             function (\PDO $db, array $payload, array $result): void {
                 $audit = $this->withStatusProjection($db, $result);
+                $audit = $this->withPdfJob($db, $audit);
                 $this->appendIssueAudit($db, $payload, $audit, false);
+                $result['document_status'] = $audit['document_status'];
+                $result['document_job'] = $audit['document_job'];
             },
             function (\PDO $db, array $result): array {
                 $jobs = [];
@@ -654,6 +657,59 @@ final class InvoiceService
         });
     }
 
+    /** New complete PACK/GRUP coverage ordered by an authenticated manual
+     * command. The command owns the transaction (including any CHARGE);
+     * use the same fiscal graph, sequence, chain and document queue as Redsys. */
+    public function issueManualSharedFullInTransaction(\PDO $db,array $config,array $payload,
+        array $scope,array $shares,?array $confirmation,callable $settle):array
+    {
+        if(!ManualWorkspaceSharedFiscalCommand::enabled($config)||!$db->inTransaction())
+            throw SifException::unavailable('Manual shared fiscal terminal disabled');
+        (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
+        if(isset($payload['payment'])||($payload['type']??null)!=='F1'||($payload['source_channel']??null)!=='INTRANET'
+            ||($payload['source_type']??null)!==$scope['kind'])
+            throw SifException::conflict('Invalid shared manual fiscal scope');
+        $this->paymentFlowLocks->lockRelations($db,$payload['relations']);
+        SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$payload['relations']);
+        $this->beforePaymentRedsysGuard->assertNoExistingSifInvoices($db,$payload['relations'],true);
+        $coverage=$this->beforePaymentCoverage??new InvoiceBeforePaymentCoverageRepository();
+        if($coverage->findClaims($db,$payload['relations'],true)!==[])
+            throw SifException::conflict('Existing invoice before payment claim');
+        $frozen=(new SharedInstallmentCommercialCoverageRepository())->lockForNewInvoice($db,$payload['uuid_operation'],$scope['idpag']);
+        $payload=ManualWorkspaceSharedFiscalCommand::bindFullCoverage($payload,$scope,$shares,$frozen);
+        $payload=$this->validator->validate($payload);
+        (new SharedInstallmentFiscalLinkPolicy())->validate($payload);
+        $before=$this->requiresBeforePaymentCoverage($payload);
+        // Consent is bound to the exact materialized graph, not to an
+        // earlier preview without the server-generated operation UUIDs.
+        if($before!==($confirmation!==null))throw SifException::conflict('Missing shared preinvoice confirmation');
+        if($this->invoices->findByIdempotencyKey($db,$payload['idempotency_key'],true)!==null)
+            throw SifException::conflict('Original shared fiscal command already issued');
+        if($before){
+            $confirmation=InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+                ['payload'=>$payload,'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash($payload)],
+                (new PayloadIdempotencyValidator())->calculateHash($payload),$confirmation['actor_id'],
+                ['actor_role'=>$confirmation['actor_role'],'request_id'=>$confirmation['request_id']]);
+        }
+        $payload['year']=$this->fiscalYears->resolveNewInvoiceYear($payload['year']??null);
+        $seq=$this->sequences->next($db,'A',(int)$payload['year']);
+        $created=$this->invoices->createInvoiceGraph($db,$payload,$seq,$this->invoices->lockChainState($db),true);
+        $this->commercialOperations->linkOrVerifyFiscalInvoice($db,$payload['uuid_operation'],$created['uuid_factura']);
+        $result=['ok'=>true,'idempotency_reused'=>false,'uuid_factura'=>$created['uuid_factura'],'num_visible'=>$created['num_visible']];
+        if($before){
+            $coverage->claim($db,$payload['relations'],$created['uuid_factura'],$payload['idempotency_key']);
+            $consents=new \Prisma\Sif\Repository\InvoiceBeforePaymentFiscalConfirmationRepository();
+            $consents->record($db,$confirmation,$result);
+            $consents->assertRecorded($db,$result,$confirmation['snapshot_hash']);
+        }
+        $result=$settle($db,$result);
+        if($before?isset($result['uuid_payment']):!isset($result['uuid_payment']))
+            throw SifException::conflict('Shared command did not settle the selected collection mode');
+        $result=$this->withPdfJob($db,$result);
+        $result=$this->withStatusProjection($db,$result);
+        return $this->appendIssueAudit($db,$payload,$result,false);
+    }
+
     /**
      * Build group/pack links exclusively from locked SIF operation and lines.
      */
@@ -990,6 +1046,24 @@ final class InvoiceService
         ];
         if (isset($payload['course_receipt_existing_allocations'])) {
             $result['inscription_id'] = (int) ($firstRelation['source_id'] ?? 0);
+        }
+        // Independent manual F1 is a NEW gated invoice family. Retain the
+        // human-reviewed bank name in payment_transaction.BANK_NAME without
+        // changing payload hashes for existing CURS/PACK/GRUP or historic
+        // InvoiceService callers that do not belong to this family.
+        $manualKey=$payload['idempotency_key']??null;
+        if (($payload['source_channel']??null)==='INTRANET'
+            && ($payload['source_type']??null)==='MANUAL'
+            && is_string($manualKey)
+            && preg_match(
+                '/^INTRANET\\|INDEPENDENT\\|[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+                $manualKey
+            )===1) {
+            $bank=$payment['bank']??null;
+            if (!in_array($bank,['BBVA','CAIXA'],true)) {
+                throw SifException::validation('Independent bank receipt lacks reviewed bank identity');
+            }
+            $result['bank']=$bank;
         }
         return $result;
     }

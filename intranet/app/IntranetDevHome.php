@@ -55,9 +55,14 @@ final class IntranetDevHome
         if ($a['URL'] === '/home/') return self::BASE_PATH;
         if (IntranetAccessManagerRoute::isProtected((string)$a['URL'])) return IntranetAccessManagerRoute::CANONICAL;
         if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';
+        if ($a['URL'] === '/facturacio/morosos/') return '/facturacio/morosos/';
         if ($a['URL'] === '/facturacio-sif-bloquejar-enllac.php') {
             $file = dirname(__DIR__) . '/public/facturacio-sif-bloquejar-enllac.php';
             return is_file($file) && !is_link($file) ? self::PAYMENT_LINK_ADMIN_PATH : null;
+        }
+        if ($a['URL'] === '/facturacio/factures/crear-factura-manual/') {
+            $file = dirname(__DIR__) . '/public/facturacio-crear-factura-manual.php';
+            return is_file($file) && !is_link($file) ? $a['URL'] : null;
         }
         if ($a['URL'] === '/notificacions/') {
             // The name and visibility come from apartats; the request is dispatched
@@ -285,10 +290,12 @@ final class IntranetDevHome
             $pageTitles = [
                 '/cursos/ultimes-tasques/fer-informes-educacio/' => 'Fer informes Educació',
                 '/cursos/fi-cursos/curs-superat-no-superat/' => 'Curs superat / no superat',
+                '/facturacio/morosos/' => 'Control de morosos',
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
                 '/curs/mostrar-curs/' => 'Consulta del curs',
                 '/cursos/previ-inici-cursos/estat-cursos/' => 'Estat dels cursos',
                 '/cursos/previ-inici-cursos/duplicats/' => 'Duplicats',
+                '/facturacio/factures/crear-factura-manual/' => 'Crear factura manual',
                 '/alumnes/validar-descomptes/' => 'Validar descomptes',
                 '/alumnes/validar-descomptes-alternatiu/' => 'Validar descomptes · alternativa',
                 '/dades/historic/validacio-descomptes/' => 'Històric de validació de descomptes',

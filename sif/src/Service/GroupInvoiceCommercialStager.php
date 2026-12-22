@@ -41,9 +41,10 @@ final class GroupInvoiceCommercialStager
         array $snapshot,
         array $invoicePayload,
         int $idpag,
-        bool $allowSharedPartialCoverage = false
+        bool $allowSharedPartialCoverage = false,
+        string $sourceChannel = 'REDSYS'
     ): array {
-        if ($idpag <= 0) {
+        if ($idpag <= 0 || !in_array($sourceChannel, ['REDSYS','INTRANET'], true)) {
             throw SifException::validation('Invalid group IDPAG');
         }
 
@@ -97,7 +98,7 @@ final class GroupInvoiceCommercialStager
                     'uuid_operation' => $uuidOperation,
                     'idempotency_key' => $idempotencyKey,
                     'operation_type' => 'GROUP_INVOICE',
-                    'source_channel' => 'REDSYS',
+                    'source_channel' => $sourceChannel,
                     'source_type' => 'GRUP_INVOICE',
                     'source_id' => $sourceId,
                     'product_type' => 'GRUP',
@@ -816,3 +817,4 @@ final class GroupInvoiceCommercialStager
         );
     }
 }
+

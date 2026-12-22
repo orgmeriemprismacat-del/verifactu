@@ -92,6 +92,13 @@ final class RectificationCommandService
             );
         }
 
+        $workspaceDelivery = null;
+        if (array_key_exists('manual_workspace_delivery', $context)) {
+            $workspaceDelivery = ManualWorkspaceInvoiceMail::confirmSelection(
+                ManualWorkspaceInvoiceMail::rectificationMailPreview($prepared['payload'],$prepared['input']),
+                $context['manual_workspace_delivery'], 'Factura rectificativa'
+            );
+        }
         $audit = $this->auditBase($resolved, $context, $prepared['classification']);
         $this->auditEvents->append($this->db, array_merge($audit, [
             'action' => 'RECTIFICATION_CONFIRM',
@@ -102,7 +109,7 @@ final class RectificationCommandService
             'changeset' => [
                 'classification' => $prepared['classification'],
                 'fingerprint' => $prepared['fingerprint'],
-            ],
+            ] + ($workspaceDelivery!==null?['manual_workspace_delivery'=>$workspaceDelivery]:[]),
         ]));
 
         $terminal = [];
@@ -123,6 +130,7 @@ final class RectificationCommandService
                     $audit,
                     $resolved,
                     $context,
+                    $workspaceDelivery,
                     &$terminal
                 ): void {
                     // USOC two-payer cancellation is a single economic/fiscal
@@ -203,6 +211,19 @@ final class RectificationCommandService
                         );
                     }
 
+                    if($workspaceDelivery!==null){
+                        $verified=ManualWorkspaceInvoiceMail::confirmSelection(
+                            ManualWorkspaceInvoiceMail::rectificationMailPreview($lockedPayload,$lockedInput),
+                            $context['manual_workspace_delivery'],'Factura rectificativa'
+                        );
+                        if(!ManualWorkspaceInvoiceMail::sameSelection($workspaceDelivery,$verified))
+                            throw SifException::conflict('Rectification delivery changed under fiscal lock');
+                        // Do not bind a new delivery choice to an existing
+                        // canonical rectification that was already issued.
+                        if(($issued['idempotency_reused']??false)===true)
+                            throw SifException::conflict('Already issued rectification: recover original delivery');
+                    }
+
                     $confirmedClassification = array_merge(
                         $prepared['classification'],
                         (new RectificationConfirmationSourceEvidence())->capture(
@@ -259,7 +280,7 @@ final class RectificationCommandService
                             'classification' => $confirmedClassification,
                             'fingerprint' => $lockedFingerprint,
                             'idempotency_reused' => (bool) ($issued['idempotency_reused'] ?? false),
-                        ],
+                        ] + ($workspaceDelivery!==null?['manual_workspace_delivery'=>$workspaceDelivery]:[]),
                     ]));
                 }
             );

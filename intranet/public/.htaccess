@@ -26,6 +26,7 @@ RewriteRule ^gestio/devolucions/?$ gestio-devolucions.php [END,QSA]
 RewriteRule ^alumnes/mostrar-alumne/?$ alumnes-mostrar-alumne.php [END,QSA]
 RewriteRule ^alumnes/factura/?$ alumnes-factura.php [END,QSA]
 RewriteRule ^regals/gestio/?$ regals-gestio.php [END,QSA]
+RewriteRule ^facturacio/morosos/?$ facturacio-control-morosos.php [END,QSA]
 RewriteRule ^alumnes/pagaments/?$ alumnes-pagaments.php [END,QSA]
 # Validar descomptes: ruta historica amb gateway autenticat a public/.
 RewriteRule ^alumnes/validar-descomptes/?$ alumnes-validar-descomptes.php [END,QSA]
@@ -48,3 +49,5 @@ RewriteRule ^curs/mostrar-curs/?$ curs-mostrar-curs.php [END,QSA]
 RewriteRule ^cursos/fi-cursos/curs-superat-no-superat/?$ cursos-fi-cursos-curs-superat-no-superat.php [END,QSA]
 # CUR-026, fixed authenticated academic gateway.
 RewriteRule ^cursos/ultimes-tasques/fer-informes-educacio/?$ cursos-ultimes-tasques-fer-informes-educacio.php [END,QSA]
+# Manual invoice workspace: fixed protected gateway; fiscal issuance stays SIF-only.
+RewriteRule ^facturacio/factures/crear-factura-manual/?$ facturacio-crear-factura-manual.php [END,QSA]

@@ -6,9 +6,9 @@ hem rebut el pagament corresponent a la teva inscripció al curs
 <strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>
 [TITOL]</strong>, que va acabar [DATAF].</p>
 <p>Per poder tramitar el teu certificat, necessitem que completis
-el pagament al més aviat possible. Un cop l’hàgim rebut, et
-tornarem a donar d’alta en el curs, gestionarem el teu certificat,
-i a més podràs sol·licitar l’accés a l’aula oberta
+el pagament al més aviat possible. Un cop confirmat el cobrament, revisarem la regularització de la teva inscripció
+i la tramitació del certificat segons els requisits acadèmics.
+També podràs sol·licitar l’accés a l’aula oberta
 (on tindràs accés permanent als recursos del curs).</p>
 <p>Pots fer el pagament a través de l’enllaç següent:
 <a href='[URL_PAGAMENT]' style='font-weight: bold; text-decoration: none;

@@ -138,7 +138,7 @@ final class ManualFirstFractionEvidenceAuditRecorder
             'actor_type' => 'HUMAN',
             'actor_id' => $actorId,
             'actor_role' => $role,
-            'reason_code' => 'UC023_FIRST_MANUAL_F1',
+            'reason_code' => ($prepared['later_installment']??false)===true?'UC023_LATER_MANUAL_F1':'UC023_FIRST_MANUAL_F1',
             'changeset' => [
                 'uuid_factura' => $invoice,
                 'uuid_payment' => $payment,
@@ -167,3 +167,4 @@ final class ManualFirstFractionEvidenceAuditRecorder
             && preg_match('/[\x00-\x1F\x7F]/', $value) !== 1;
     }
 }
+

@@ -28,7 +28,7 @@ final class ManualSharedIntranetReceiptAdapter
         $allowedFields = [
             'action', 'source_type', 'uuid_operation', 'idpag',
             'external_receipt_type', 'external_receipt_id',
-            'amount', 'movement_date', 'invoice_uuids', 'recorded_payer',
+            'amount', 'movement_date', 'invoice_uuids', 'recorded_payer', 'bank',
         ];
         if (array_diff(array_keys($receipt), $allowedFields) !== []) {
             throw SifException::validation('Unrecognized or browser-controlled shared receipt field');
@@ -97,6 +97,18 @@ final class ManualSharedIntranetReceiptAdapter
             }
         }
 
+        // A newly captured transfer must retain the bank and actor as
+        // immutable payment metadata, not confuse the fiscal PAYER with
+        // independent evidence supplied by the recording operator.
+        if(array_key_exists('bank',$receipt)){
+            if($receiptType!=='BANK_REFERENCE'||!in_array($receipt['bank'],['BBVA','CAIXA'],true))
+                throw SifException::validation('Invalid shared bank metadata');
+            $receipt['created_by']=$actorId;
+            // Financial capture has day precision, while canonical
+            // settlement stores DATETIME. Preserve the declared day.
+            if(is_string($receipt['movement_date']??null)&&preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$receipt['movement_date']))
+                $receipt['movement_date'].=' 00:00:00';
+        }
         // The resolver reads the persisted source under the SAME transaction.
         // It does not bless values received from an arbitrary public POST.
         return $this->bank->registerOrderedShared(
@@ -136,3 +148,4 @@ final class ManualSharedIntranetReceiptAdapter
         return trim($value);
     }
 }
+

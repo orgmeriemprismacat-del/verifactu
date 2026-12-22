@@ -33,6 +33,13 @@ final class NotificationMailComposer
             ))->prepareResend($sif,$legacy,$row);
         }
         if ($code === GiftFiscalDeliveryPlanner::TEMPLATE) return (new GiftFiscalInvoiceMailComposer())->prepare($sif, $row, $documentRoot);
+        if (in_array($code, [
+            ManualIndependentInvoiceNotice::TEMPLATE,
+            ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE,
+        ], true)) {
+            return (new ManualIndependentInvoiceResguardMailComposer())->prepare($sif, $row, $documentRoot);
+        }
+        if(in_array($code,[ManualWorkspaceInvoiceMail::PRIMARY,ManualWorkspaceInvoiceMail::COPY],true))return (new ManualWorkspaceInvoiceMail())->prepare($sif,$row,$documentRoot);
         if ($code === 'UC049_DEV_INVOICE_QA') return (new Uc049DevQaInvoiceMailComposer())->prepare($sif, $row, $documentRoot);
         if ($code === 'UC049_FISCAL_INVOICE') return (new Uc049DevQaInvoiceMailComposer(Uc049InvoiceMailScope::FISCAL))->prepare($sif, $row, $documentRoot);
         if ($code === 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED') return (new RecipientScopedReceiptMailComposer())->prepare($sif, $row, $documentRoot);
@@ -537,3 +544,4 @@ final class NotificationMailComposer
         return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
+

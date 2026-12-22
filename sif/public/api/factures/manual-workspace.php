@@ -1,0 +1,225 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__,3) . '/src/autoload.php';
+
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Http\JsonResponse;
+use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\ManualWorkspaceIndependentIssueService;
+
+// Fixed, signed, DEV-only backoffice boundary. No browser CORS or PHP CLI.
+// Courses, PACK, GROUP and invoices-before-payment are never dispatched
+// through this invoice family.
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+
+if (strtoupper((string)($_SERVER['REQUEST_METHOD']??''))!=='POST') {
+    JsonResponse::send(['ok'=>false,'status'=>'METHOD_NOT_ALLOWED'],405);
+    return;
+}
+$raw=file_get_contents('php://input',false,null,0,200001);
+if (!is_string($raw) || strlen($raw)>200000
+    || strtolower(trim(explode(';',(string)($_SERVER['CONTENT_TYPE']??''),2)[0]))
+        !== 'application/json') {
+    JsonResponse::send(['ok'=>false,'status'=>'INVALID_BODY'],400);
+    return;
+}
+try {
+    $config=require dirname(__DIR__,3).'/config/sif.php';
+    if (getenv('SIF_ENV')!=='development'
+        || ($config['env']??null)!=='development') {
+        throw SifException::unavailable('Manual invoice workspace is DEV only');
+    }
+    $sif=ConnectionFactory::make($config);
+    $api=$config['internal_api']??[];
+    $actor=(new InternalApiAuthenticator(
+        $sif,new InternalApiRequestRepository(),
+        (string)($api['key_id']??''),(string)($api['secret']??''),
+        (int)($api['max_clock_skew_seconds']??300)
+    ))->authenticate(
+        $_SERVER,$raw,'POST','/api/factures/manual-workspace.php'
+    );
+    $payload=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+    if (!is_array($payload) || array_is_list($payload)) {
+        throw SifException::validation('Expected JSON command object');
+    }
+    $withMailDraft=static function(array $result):array{
+        return $result+['mail_previews'=>\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(
+            $result['billing'],$result['lines'],$result['total'])];
+    };
+    if(in_array($payload['action']??null,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE'],true)){
+        $queue=$payload['action']==='LINKED_INVOICE_MAIL_QUEUE';
+        if(array_keys($payload)!==($queue?['action','mode','command_id','uuid_factura','destination','fingerprint']:
+            ['action','mode','command_id','uuid_factura','destination']))throw SifException::validation('Invalid linked invoice mail request');
+        foreach(array_slice($payload,1) as $v)if(!is_string($v))throw SifException::validation('Invalid linked invoice mail value');
+        $service=new \Prisma\Sif\Service\ManualWorkspaceInvoiceMail();
+        JsonResponse::send($queue?$service->queue($sif,$config,$actor,$payload['mode'],$payload['command_id'],$payload['uuid_factura'],$payload['destination'],$payload['fingerprint']):
+            $service->preview($sif,$config,$actor,$payload['mode'],$payload['command_id'],$payload['uuid_factura'],$payload['destination']),200);
+        return;
+    }
+    if(in_array($payload['action']??null,['TPV_WORKSPACE_INSPECT','TPV_WORKSPACE_ENQUEUE'],true)){
+        $enqueue=$payload['action']==='TPV_WORKSPACE_ENQUEUE';
+        if(array_keys($payload)!==($enqueue?['action','anchor','collection','fingerprint']:['action','anchor','collection'])
+            ||!is_int($payload['anchor'])||!is_array($payload['collection'])||($enqueue&&!is_string($payload['fingerprint'])))
+            throw SifException::validation('Invalid original TPV recovery request');
+        $service=new \Prisma\Sif\Service\ManualWorkspaceTpvRecovery();
+        $web=ConnectionFactory::makeLegacy($config);
+        JsonResponse::send($enqueue?$service->enqueue($sif,$web,$config,$actor,$payload['anchor'],$payload['collection'],$payload['fingerprint']):
+            $service->inspect($sif,$web,$config,$actor,$payload['anchor'],$payload['collection']),200);
+        return;
+    }
+    if (($payload['action']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW'
+        &&array_keys($payload)===['action','anchor','reference']&&is_int($payload['anchor'])&&is_string($payload['reference'])) {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand())->preview(
+            $sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload['anchor'],$payload['reference']),200);
+        return;
+    }
+    if (($payload['action']??null)==='CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT') {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand())->execute(
+            $sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload),200);
+        return;
+    }
+    if (($payload['action']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_RECENT'&&array_keys($payload)===['action']) {
+        JsonResponse::send(['ok'=>true,'commands'=>(new \Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand())->recent($sif,$config,$actor)],200);
+        return;
+    }
+    if (($payload['action']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_STATUS'
+        &&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])) {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand())->status($sif,$config,$actor,$payload['command_id']),200);
+        return;
+    }
+    if (($payload['action']??null)==='CONFIRM_SHARED_WORKSPACE_FISCAL') {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalCommand())->execute(
+            $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),$config,$actor,$payload),200);
+        return;
+    }
+    if (($payload['action']??null)==='SHARED_WORKSPACE_FISCAL_STATUS'
+        &&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])) {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalCommand())->status($sif,$config,$actor,$payload['command_id']),200);
+        return;
+    }
+    if (($payload['action']??null)==='SHARED_WORKSPACE_FISCAL_RECENT'&&array_keys($payload)===['action']) {
+        JsonResponse::send(['ok'=>true,'commands'=>(new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalCommand())->recent($sif,$config,$actor)],200);
+        return;
+    }
+    if (($payload['action']??null)==='SHARED_WORKSPACE_FISCAL_PREVIEW'
+        &&array_keys($payload)===(array_key_exists('payer_document',$payload)?['action','anchor','collection','billing','payer_document']:['action','anchor','collection','billing'])
+        &&(!array_key_exists('payer_document',$payload)||is_string($payload['payer_document']))
+        &&is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {
+        JsonResponse::send($withMailDraft((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalDraft())->preview(
+            $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),
+            $config,$actor,$payload['anchor'],$payload['collection'],$payload['billing'],$payload['payer_document']??null)),200);
+        return;
+    }
+    if (($payload['action']??null)==='SHARED_WORKSPACE_PREVIEW'
+        &&array_keys($payload)===['action','anchor','collection','payer_document']
+        &&is_int($payload['anchor'])&&is_array($payload['collection'])&&is_string($payload['payer_document'])) {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceSharedCollection())->preview(
+            $sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload['anchor'],$payload['collection'],$payload['payer_document']),200);
+        return;
+    }
+    if (($payload['action']??null)==='CONFIRM_SHARED_WORKSPACE_COLLECTION') {
+        JsonResponse::send(['ok'=>true]+(new \Prisma\Sif\Service\ManualWorkspaceSharedCollection())->execute(
+            $sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload),200);
+        return;
+    }
+    if (($payload['action']??null)==='SHARED_WORKSPACE_RECOVER_PROJECTION'
+        &&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])) {
+        if(!\Prisma\Sif\Service\ManualWorkspaceSharedCollection::TERMINAL_RELEASED
+            ||getenv('SIF_MANUAL_SHARED_WORKSPACE_PROJECTION_ENABLED')!=='1')throw SifException::unavailable('Shared projection recovery disabled');
+        $writerConfig=\Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime::writerConfig($config);
+        JsonResponse::send(['ok'=>true]+(new \Prisma\Sif\Service\ManualWorkspaceSharedCollection())->recoverProjection(
+            $sif,ConnectionFactory::makeLegacy($writerConfig),$config,$actor,$payload['command_id']),200);
+        return;
+    }
+    // Actor-bound durable recovery is available even after write flags
+    // are switched OFF. No invoice or payment can be emitted by STATUS.
+    if (($payload['action']??null)==='LINKED_COLLECTION_STATUS'
+        && array_keys($payload)===['action','command_id'] && is_string($payload['command_id'])) {
+        $status=(new \Prisma\Sif\Service\ManualLinkedCollectionCommand())->status($sif,$config,$actor,$payload['command_id']);
+        if($status['status']==='OUTCOME_UNCERTAIN'){
+            try{$status=(new \Prisma\Sif\Service\ManualWorkspaceSharedCollection())->status($sif,$config,$actor,$payload['command_id']);}
+            catch(SifException $e){if($e->getCode()!==403)throw $e;}
+        }
+        JsonResponse::send(['ok'=>true]+$status,200);
+        return;
+    }
+    if (array_keys($payload)===['action']&&$payload['action']==='LINKED_COLLECTION_RECENT') {
+        $commands=(new \Prisma\Sif\Service\ManualLinkedCollectionCommand())->recent($sif,$config,$actor);
+        try{$commands=array_merge($commands,(new \Prisma\Sif\Service\ManualWorkspaceSharedCollection())->recent($sif,$config,$actor));}
+        catch(SifException $e){if($e->getCode()!==403)throw $e;}
+        JsonResponse::send(['ok'=>true,'commands'=>$commands],200);
+        return;
+    }
+    if (array_keys($payload)===['action']&&$payload['action']==='UC004_WORKSPACE_RECENT') {
+        JsonResponse::send(['ok'=>true,'commands'=>(new \Prisma\Sif\Service\ManualWorkspaceUc004Command())->recent($sif,$config,$actor)],200);
+        return;
+    }
+    if (($payload['action']??null)==='UC004_WORKSPACE_STATUS'
+        &&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])) {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceUc004Command())->status($sif,$config,$actor,$payload['command_id']),200);
+        return;
+    }
+    if (array_keys($payload)===['action']&&$payload['action']==='UC023_WORKSPACE_RECENT') {
+        JsonResponse::send(['ok'=>true,'commands'=>(new \Prisma\Sif\Service\ManualWorkspaceUc023Command())
+            ->recent($sif,$config,$actor)],200);
+        return;
+    }
+    if (($payload['action']??null)==='UC023_WORKSPACE_STATUS'
+        && array_keys($payload)===['action','command_id'] && is_string($payload['command_id'])) {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceUc023Command())
+            ->status($sif,$config,$actor,$payload['command_id']),200);
+        return;
+    }
+    if (($payload['action']??null)==='UC023_WORKSPACE_POSTCOMMIT_RECOVERY'
+        && array_keys($payload)===['action','command_id'] && is_string($payload['command_id'])) {
+        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceUc023Command())
+            ->recoverPostcommit($sif,$config,$actor,$payload['command_id']),200);
+        return;
+    }
+    if (in_array($payload['action']??null,['UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW'],true)
+        && array_keys($payload)===['action','anchor','collection','billing']
+        && is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {
+        $web=ConnectionFactory::makeLegacy($config);
+        $intra=ConnectionFactory::makeLegacyIntranet($config);
+        $collection=\Prisma\Sif\Service\ManualLinkedSettlementPolicy::request($payload['collection']);
+        if($payload['action']==='UC004_WORKSPACE_PREVIEW'){
+            if($collection!==['mode'=>'NONE'])throw SifException::validation('UC004 does not accept a collection');
+            $result=(new \Prisma\Sif\Service\ManualWorkspaceUc004Command())->preview(
+                $sif,$web,$intra,$config,$actor,$payload['anchor'],$payload['billing']);
+        }else{
+            $result=(new \Prisma\Sif\Service\ManualWorkspaceLaterInstallmentPreview())->preview(
+                $sif,$web,$intra,$config,$actor,$payload['anchor'],$collection,$payload['billing']);
+        }
+        JsonResponse::send($withMailDraft($result),200);
+        return;
+    }
+    if (($payload['action']??null)==='UC023_WORKSPACE_PREVIEW'
+        && array_keys($payload)===['action','anchor','collection','billing']
+        && is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {
+        JsonResponse::send($withMailDraft((new \Prisma\Sif\Service\ManualWorkspaceUc023Command())->preview(
+            $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),
+            $config,$actor,$payload['anchor'],$payload['collection'],$payload['billing'])),200);
+        return;
+    }
+    // The legacy INTRA connection has read privileges only. Neither it nor
+    // this HTTP route may write the entity record.
+    $intra=ConnectionFactory::makeLegacyIntranet($config);
+    $result=(new ManualWorkspaceIndependentIssueService())
+        ->handle($sif,$intra,$config,$actor,$payload);
+    JsonResponse::send($result,200);
+} catch (SifException $error) {
+    JsonResponse::fromThrowable($error);
+} catch (\Throwable $error) {
+    // Never expose DB/table names, credentials, private paths or native
+    // exception messages from a financial API, even to signed callers.
+    error_log('SIF_MANUAL_WORKSPACE_ERROR ' . get_class($error));
+    JsonResponse::send(['ok'=>false,'error'=>'Manual invoice service unavailable'],500);
+}
+

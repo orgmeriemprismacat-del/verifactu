@@ -17,7 +17,7 @@ use Prisma\Sif\Exception\SifException;
  */
 final class ManualFirstFractionCommercialAmountGuard
 {
-    public function assertMatches(array $operation, array $resolved, array $payload): void
+    public function assertMatches(array $operation, array $resolved, array $payload,?string $paidBefore='0.00'): void
     {
         $type = $operation['SOURCE_TYPE'] ?? null;
         if ($type === 'CURS') {
@@ -49,8 +49,12 @@ final class ManualFirstFractionCommercialAmountGuard
             throw SifException::conflict('UC023 fiscal totals have no matching frozen commercial contract');
         }
 
+        if($paidBefore===null||($paidBefore==='0.00'&&($price['schema']??null)==='UC023_MANUAL_LATER_V1')
+            ||($paidBefore!=='0.00'&&(($price['schema']??null)!==Uc023LaterCommercialSnapshotProducer::SCHEMA
+            ||($price['paid_before']??null)!==$paidBefore)))
+            throw SifException::conflict('UC023 later paid baseline differs from frozen source');
         $slice = (new CourseInstallmentDiscountAllocator())->allocate(
-            $gross, $discount, $net, '0.00', $payload['payment']['amount']
+            $gross, $discount, $net, $paidBefore, $payload['payment']['amount']
         );
         $totals = $payload['totals'] ?? [];
         if (($totals['import_base'] ?? null) !== $slice['import_base']
@@ -67,3 +71,4 @@ final class ManualFirstFractionCommercialAmountGuard
         }
     }
 }
+
