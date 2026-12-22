@@ -179,10 +179,44 @@ final class IntranetConsultaInformacioEdit
         } finally {$stmt->close();}
     }
 
-    private static function anchor(array $row,string $dni,string $actor,?array $postal=null): string
+    /** The shared editor uses a separate connection and legacy collation.
+     * Independently read its fixed allowlist on the exact selected row. */
+    private static function personalValues(mysqli $db,int $id,string $dni): array
     {
-        // Note changes and certification state invalidate the prior editor.
-        return hash_hmac('sha256',json_encode([$actor,$dni,$row,$postal],JSON_THROW_ON_ERROR),self::secret());
+        $fields=IntranetStudentPersonalEditor::fields('enrollment');
+        $columns=array_map(static fn(array $f):string=>'i.`'.$f[0].'`',$fields);
+        $stmt=self::execute($db,'SELECT '.implode(',',$columns).' FROM inscripcions i
+            WHERE i.ID=? AND BINARY i.DNI=BINARY ? LIMIT 2','is',[$id,$dni]);
+        try {
+            if (!$stmt->store_result()||$stmt->num_rows!==1) throw new RuntimeException('La matrícula ha canviat',409);
+            $values=array_fill_keys(array_keys($fields),null);$refs=[];
+            foreach ($values as &$v) $refs[]=&$v;unset($v);
+            if (!$stmt->bind_result(...$refs)||$stmt->fetch()!==true)
+                throw new RuntimeException('Lectura no disponible',503);
+            return array_map(static fn(mixed $v):?string=>$v===null?null:(string)$v,$values);
+        } finally {$stmt->close();}
+    }
+
+    /** Do not trust a snapshot returned by another connection unless its
+     * editable bytes match the independently verified exact row. */
+    public static function matchesPersonalSnapshot(array $data,array $values): bool
+    {
+        if (!is_array($data['fields']??null)) return false;
+        $seen=[];
+        foreach ($data['fields'] as $field) {
+            $key=$field['key']??null;
+            if (!is_string($key)||!array_key_exists($key,$values)||isset($seen[$key])
+                || !is_bool($field['editable']??null)||!array_key_exists('value',$field)) return false;
+            if ($field['editable'] && $field['value']!==$values[$key]) return false;
+            $seen[$key]=true;
+        }
+        return count($seen)===count($values);
+    }
+
+    private static function anchor(array $row,string $dni,string $actor,?array $postal,array $personal): string
+    {
+        // Note, certification, address and personal field changes invalidate the prior editor.
+        return hash_hmac('sha256',json_encode([$actor,$dni,$row,$postal,$personal],JSON_THROW_ON_ERROR),self::secret());
     }
 
     private static function text(mixed $value,bool $old=false): ?string
@@ -205,7 +239,11 @@ final class IntranetConsultaInformacioEdit
         $db=self::connect();
         try {
             $row=self::exact($db->connexio,$id,$dni);
+            $personal=self::personalValues($db->connexio,$id,$dni);
+            $postal=IntranetConsultaInformacioPostal::read($db->connexio,$id,$dni);
             $data=IntranetStudentPersonalEditor::snapshot('enrollment',$id,$dni);
+            if (!self::matchesPersonalSnapshot($data,$personal))
+                throw new RuntimeException('La matrícula ha canviat durant l’edició.',409);
             // Legacy observations can be machine-readable. Keep original bytes read-only.
             $data['fields']=array_values(array_filter($data['fields'],static fn(array $f):bool=>
                 $f['key']!=='observacions' && !($f['key']==='comentaris' && self::technical($f['value']??null))));
@@ -223,14 +261,16 @@ final class IntranetConsultaInformacioEdit
             } catch(Throwable $error) {
                 // Missing owner ACL/config or evidence does not block unrelated safe edit fields.
             }
-            $postal=IntranetConsultaInformacioPostal::read($db->connexio,$id,$dni);
             if ($postal!==null) {
                 $data['fields']=array_values(array_filter($data['fields'],static fn(array $f):bool=>
                     !array_key_exists($f['key'],IntranetConsultaInformacioPostal::COLUMNS)));
                 $data['fields']=array_merge($data['fields'],IntranetConsultaInformacioPostal::fields($postal));
             }
-            if ($row!==self::exact($db->connexio,$id,$dni)) throw new RuntimeException('La matrícula ha canviat durant l’edició.',409);
-            $data['edit_token']=self::anchor($row,$dni,$actor,$postal);
+            if ($row!==self::exact($db->connexio,$id,$dni)
+                || $personal!==self::personalValues($db->connexio,$id,$dni)
+                || $postal!==IntranetConsultaInformacioPostal::read($db->connexio,$id,$dni))
+                throw new RuntimeException('La matrícula ha canviat durant l’edició.',409);
+            $data['edit_token']=self::anchor($row,$dni,$actor,$postal,$personal);
             return $data;
         } finally {$db->desconectarBD();}
     }
@@ -317,7 +357,8 @@ final class IntranetConsultaInformacioEdit
             } finally {$stmt->close();}
             $row=self::exact($conn,$id,$dni);
             $postal=IntranetConsultaInformacioPostal::read($conn,$id,$dni);
-            if (!preg_match('/^[a-f0-9]{64}$/D',$token)||!hash_equals(self::anchor($row,$dni,$actor,$postal),$token))
+            $personal=self::personalValues($conn,$id,$dni);
+            if (!preg_match('/^[a-f0-9]{64}$/D',$token)||!hash_equals(self::anchor($row,$dni,$actor,$postal,$personal),$token))
                 throw new RuntimeException('La matrícula ha canviat. Torna a obrir l’edició.',409);
             $certificate=array_key_exists(IntranetConsultaInformacioCertificate::FIELD,$changes);
             $writer=null;

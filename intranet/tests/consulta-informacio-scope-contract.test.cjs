@@ -135,3 +135,30 @@ test('operator audit inspection is CLI-only, authenticated, no write or automati
   assert.match(cli,/PHP_SAPI!=='cli'/);
   assert.doesNotMatch(cli,/\['dni'\]|\['changes'\]/);
 });
+
+test('personal links and academic follow-up are withheld if another DNI shares the exact edition account',()=>{
+  assert.match(fields,/CAMPUS_IDENTITY_CONFLICT_SQL = 'SELECT ID FROM inscripcions/);
+  assert.match(fields,/BINARY Grup=BINARY \? AND NOT \(BINARY DNI <=> BINARY \?\) LIMIT 1/);
+  assert.match(mainRead,/campusIdentityVerified\(\$web,\$e,\$dni\)/);
+  assert.match(mainRead,/campusIdentityVerified\(\$web,\$fresh\[0\],\$dni\)/);
+  assert.match(mainRead,/restrictCampus\(\$campus,\$identityStillVerified\)/);
+  assert.match(mainRead,/Seguiment acadèmic no atribuïble/);
+  assert.match(fields,/unset\(\$campus\['user_id'\]\)/);
+});
+test('editor token binds exact personal snapshot and rechecks postal tuple before display',()=>{
+  const edit=readFileSync(join(app,'IntranetConsultaInformacioEdit.php'),'utf8');
+  assert.match(edit,/WHERE i.ID=\? AND BINARY i.DNI=BINARY \? LIMIT 2/);
+  assert.match(edit,/matchesPersonalSnapshot\(\$data,\$personal\)/);
+  assert.match(edit,/\$personal!==self::personalValues/);
+  assert.match(edit,/\$postal!==IntranetConsultaInformacioPostal::read/);
+  assert.match(edit,/json_encode\(\[\$actor,\$dni,\$row,\$postal,\$personal\]/);
+  assert.match(edit,/hash_equals\(self::anchor\(\$row,\$dni,\$actor,\$postal,\$personal\),\$token\)/);
+});
+test('only modal dates distinguish missing, zero and impossible historical values',()=>{
+  assert.match(fields,/No consta \(NULL\)/);
+  assert.match(fields,/No consta \(data zero\)/);
+  assert.match(fields,/checkdate\(/);
+  assert.match(fields,/Data original no vàlida/);
+  const render=reader.slice(reader.indexOf('public static function render(array'));
+  assert.match(render,/IntranetConsultaInformacioFields::dateLabel/);
+});

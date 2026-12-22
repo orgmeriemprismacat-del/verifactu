@@ -63,3 +63,14 @@ if(function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')) {
     rejects(fn()=>IntranetConsultaInformacioEdit::openEnvelope($secret,$request,'other',$id,$fields,$nonce,$cipher),503);
 }
 echo "OK Consulta informació postal and audit review policy\n";
+
+$verified=['nom'=>'Nom','cognoms'=>null];
+$editable=['fields'=>[['key'=>'nom','editable'=>true,'value'=>'Nom'],['key'=>'cognoms','editable'=>true,'value'=>null]]];
+check(IntranetConsultaInformacioEdit::matchesPersonalSnapshot($editable,$verified),'exact editor snapshot');
+$wrong=$editable;$wrong['fields'][0]['value']='Altres';
+check(!IntranetConsultaInformacioEdit::matchesPersonalSnapshot($wrong,$verified),'reject different identity fields');
+$duplicate=$editable;$duplicate['fields'][1]=$duplicate['fields'][0];
+check(!IntranetConsultaInformacioEdit::matchesPersonalSnapshot($duplicate,$verified),'reject duplicate/missing source fields');
+$readonly=$editable;$readonly['fields'][0]=['key'=>'nom','editable'=>false,'value'=>null];
+check(IntranetConsultaInformacioEdit::matchesPersonalSnapshot($readonly,$verified),'read-only historical values never become editable');
+echo "OK Consulta informació exact snapshot policy\n";

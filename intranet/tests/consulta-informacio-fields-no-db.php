@@ -47,4 +47,16 @@ $check(!str_contains($html,'mode=grade') && !str_contains($html,'outline/user.ph
 $bad=IntranetEnrollmentAcademicReader::render(array_replace($low,['GENERAT'=>'<script>']),$c,[],2);
 $check(str_contains($bad,'Baixa [X]') && str_contains($bad,'&lt;script&gt;') && !str_contains($bad,'<script>'),'Historical and escaped');
 $check(substr_count($html,'>DATA INSC</p>')===1 && str_contains($html,'id="prisma-academic-field-nom"'),'Shared tabs/editor contract intact');
+$ready=['status'=>'ready','course_id'=>'42','user_id'=>'17'];
+$restricted=Fields::restrictCampus($ready,false);
+$check($restricted===['status'=>'course','course_id'=>'42'],'Ambiguous personal account preserves only course links');
+$check(Fields::restrictCampus($ready,true)===$ready,'Verified personal account retains links');
+$html=IntranetEnrollmentAcademicReader::render($e,$c,[],2,$restricted);
+$check(!str_contains($html,'mode=grade') && !str_contains($html,'outline/user.php') && str_contains($html,'/course/view.php?id=42'),'Only course navigation remains');
+$check(Fields::dateLabel('')==='No consta (buit)','Empty date');
+$check(Fields::dateLabel(null)==='No consta (NULL)','Null date');
+$check(Fields::dateLabel('0000-00-00')==='No consta (data zero)','Zero date');
+$check(Fields::dateLabel('2026-02-29')==='Data original no vàlida [2026-02-29]','Impossible date not normalized');
+$check(Fields::dateLabel('2026-12-01 25:00:00')==='Data original no vàlida [2026-12-01 25:00:00]','Invalid time');
+$check(Fields::dateLabel('2024-02-29 12:01:02')==='29/02/2024 12:01:02','Valid leap date and time');
 echo "CONSULTA_INFORMACIO_FIELDS: $count PASS (no DB)\n";

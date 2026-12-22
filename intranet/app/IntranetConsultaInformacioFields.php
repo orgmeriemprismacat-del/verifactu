@@ -49,6 +49,12 @@ final class IntranetConsultaInformacioFields
         OR EXISTS (SELECT 1 FROM mdl_grade_grades gg JOIN mdl_grade_items gi ON gi.id=gg.itemid
             WHERE gg.userid=u.id AND gi.courseid=?)) LIMIT 2';
 
+    /** An account with another DNI for this exact edition/group is ambiguous.
+     * Same-DNI duplicate enrollments are not a different identity. */
+    public const CAMPUS_IDENTITY_CONFLICT_SQL = 'SELECT ID FROM inscripcions
+        WHERE USUARI=? AND ANY=? AND BINARY MES=BINARY ? AND BINARY CURS=BINARY ?
+        AND BINARY Grup=BINARY ? AND NOT (BINARY DNI <=> BINARY ?) LIMIT 1';
+
     public const FOLLOWUP_SQL = 'SELECT s.seguiment FROM suspesos s
         WHERE BINARY s.codicurs=BINARY ? AND s.usuari=?
         AND EXISTS (SELECT 1 FROM cursos c WHERE BINARY c.id_Curs=BINARY s.codicurs)
@@ -56,11 +62,34 @@ final class IntranetConsultaInformacioFields
             AND BINARY CONCAT(i.ANY,i.CURS,i.MES,i.Grup)=BINARY s.codicurs
             AND NOT (BINARY i.DNI <=> BINARY ?))
         ORDER BY s.ids LIMIT 101';
+    public static function restrictCampus(array $campus,bool $identityVerified): array
+    {
+        if (!$identityVerified && ($campus['status']??null)==='ready') {
+            unset($campus['user_id']);
+            $campus['status']='course';
+        }
+        return $campus;
+    }
+
     public static function followup(array $rows): string
     {
         if (count($rows)>100) return 'Seguiment no disponible: cal revisar l’històric.';
         if (!$rows) return 'No consta seguiment acreditat per a aquest curs i usuari.';
         return implode("\n",array_column($rows,'seguiment'));
+    }
+
+    /** Distinguish missing, zero, invalid and valid historical dates. Do not repair bytes. */
+    public static function dateLabel(mixed $value): string
+    {
+        if ($value===null) return 'No consta (NULL)';
+        $raw=(string)$value;
+        if ($raw==='') return 'No consta (buit)';
+        if (in_array($raw,['0000-00-00','0000-00-00 00:00:00'],true)) return 'No consta (data zero)';
+        if (preg_match('/^([1-9][0-9]{3})-([0-9]{2})-([0-9]{2})(?: ([0-9]{2}):([0-9]{2}):([0-9]{2}))?$/D',$raw,$m)!==1
+            || !checkdate((int)$m[2],(int)$m[3],(int)$m[1])
+            || (isset($m[4]) && ((int)$m[4]>23 || (int)$m[5]>59 || (int)$m[6]>59)))
+            return 'Data original no vàlida ['.$raw.']';
+        return $m[3].'/'.$m[2].'/'.$m[1].(isset($m[4])?' '.$m[4].':'.$m[5].':'.$m[6]:'');
     }
 
     public static function label(string $field, mixed $value): string

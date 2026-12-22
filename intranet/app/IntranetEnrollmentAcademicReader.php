@@ -103,7 +103,8 @@ final class IntranetEnrollmentAcademicReader
                 ? [] : self::rows($web, self::PROFILE_SQL, 'sss', [$e['CURS'],$course['CURS_ESCOLAR'],$course['GTAF']]);
             // Keep the original 0/1 count, scoped to the selected group.
             $counts = self::rows($web, self::COUNT_SQL, 'isss', [(int)$e['ANY'],$e['MES'],$e['CURS'],$e['Grup']]);
-            $campus = self::readCampus($code . $e['Grup'], $e['MOODLE_USERNAME'] ?? null);
+            $identityVerified = self::campusIdentityVerified($web,$e,$dni);
+            $campus = self::readCampus($code . $e['Grup'], $identityVerified ? ($e['MOODLE_USERNAME'] ?? null) : null);
             $paymentHtml = $payment === null ? null : $payment($id, $dni);
             // Follow-up belongs to the COURSE+USER, not the latest profile or another enrollment.
             $followup='No consta seguiment acreditat per a aquest curs i usuari.';
@@ -117,10 +118,26 @@ final class IntranetEnrollmentAcademicReader
             if (count($fresh)!==1 || !$fields::sameEnrollment($e,$fresh[0])) {
                 throw new RuntimeException('La matrícula ha canviat durant la consulta. Torna a obrir-la.',409);
             }
+            // Another enrollment may change independently of this row while Moodle is read.
+            $identityStillVerified=$identityVerified && self::campusIdentityVerified($web,$fresh[0],$dni);
+            $campus=$fields::restrictCampus($campus,$identityStillVerified);
+            if (!$identityStillVerified && IntranetEnrollmentCourseNavigation::positiveId($e['MOODLE_USERNAME']??null)!==null)
+                $followup='Seguiment acadèmic no atribuïble amb seguretat al curs i usuari.';
             return self::render($e+['SEGUIMENT_ACADEMIC'=>$followup,'HUMAN_NOTES_AVAILABLE'=>in_array('OBSERVACIONS_HUMANES',array_column($columns,'COLUMN_NAME'),true)],$course,$profiles,$counts[0]['TOTAL']??null,$campus,$paymentHtml);
         } finally {
             if ($web->connexio instanceof mysqli) $web->desconectarBD();
         }
+    }
+
+    /** Only the modal read uses this guard; cancellation preview is unchanged. */
+    private static function campusIdentityVerified(LegacyConnexioWeb $web,array $e,string $dni): bool
+    {
+        if (IntranetEnrollmentCourseNavigation::positiveId($e['MOODLE_USERNAME']??null)===null
+            || !is_string($e['Grup']??null) || $e['Grup']==='') return false;
+        try {
+            return self::rows($web,IntranetConsultaInformacioFields::CAMPUS_IDENTITY_CONFLICT_SQL,'sissss',
+                [(string)$e['MOODLE_USERNAME'],(int)$e['ANY'],$e['MES'],$e['CURS'],$e['Grup'],$dni])===[];
+        } catch(Throwable $error) {return false;}
     }
 
     /**
@@ -308,7 +325,7 @@ final class IntranetEnrollmentAcademicReader
             (string) ($course['CURS_ESCOLAR'] ?? ''), $profile], static fn ($v) => $v !== ''));
         $html = self::section('prisma-academic-course', 'Dades del curs «' . $title . '»', [
             'CODI CURS' => $code, 'HORES' => $course['HORES'] ?? '',
-            'DATES' => trim(self::date($course['DATAI'] ?? '') . ' - ' . self::date($course['DATAF'] ?? ''), ' -'),
+            'DATES' => IntranetConsultaInformacioFields::dateLabel($course['DATAI'] ?? null) . ' - ' . IntranetConsultaInformacioFields::dateLabel($course['DATAF'] ?? null),
             'GTAF' => $gtaf, 'TUTOR' => $course['TUTORS'] ?? trim(($course['TUTOR_NOM'] ?? '') . ' ' . ($course['TUTOR_COG'] ?? '')),
             'AULA' => $e['Grup'] ?? '',
             'ESTAT DE L’EDICIÓ (WEB)' => IntranetConsultaInformacioFields::label('ESTAT',$course['ESTAT']??null),
@@ -333,7 +350,7 @@ final class IntranetEnrollmentAcademicReader
         $values = [];
         foreach ($fields as $label => $key) {
             $values[$label] = $key==='PROVINCIA_NO_ACREDITADA' ? 'No consta una font pròpia de la matrícula' : (in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
-                ? self::date($e[$key] ?? '') : (in_array($key,['INSCRIT','PERENNE','INSC_MAILING','GENERAT','CERTIFICAT'],true)
+                ? IntranetConsultaInformacioFields::dateLabel($e[$key] ?? null) : (in_array($key,['INSCRIT','PERENNE','INSC_MAILING','GENERAT','CERTIFICAT'],true)
                     ? IntranetConsultaInformacioFields::label($key,$e[$key]??null)
                     : (in_array($key,['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','PAIS_DOMICILI'],true)
                         ? ($e[$key]??'No consta') : ($key==='OBSERVACIONS_HUMANES' && !($e['HUMAN_NOTES_AVAILABLE']??false)
