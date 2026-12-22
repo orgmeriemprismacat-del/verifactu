@@ -32,3 +32,13 @@ RewriteRule ^alumnes/validar-descomptes-alternatiu/?$ alumnes-validar-descomptes
 RewriteRule ^dades/historic/validacio-descomptes/?$ dades-historic-validacio-descomptes.php [END,QSA]
 # UC-006/021: nested Facturacio URL, same authenticated fixed PHP gateway.
 RewriteRule ^facturacio/gestio-pagaments/anullar-enllac-pagament/?$ facturacio-sif-bloquejar-enllac.php [END,QSA]
+
+# Comunicats: accessos fixos amb ACL privada.
+RewriteRule ^comunicats/a-punt-comencar/?$ comunicat-a-punt-comencar.php [END,QSA]
+RewriteRule ^comunicats/aules-obertes/?$ comunicat-aules-obertes.php [END,QSA]
+RewriteRule ^comunicats/obertura-aules/?$ comunicat-presentacio-secretaria.php [END,QSA]
+RewriteRule ^comunicats/servei-atencio/?$ comunicat-servei-atencio.php [END,QSA]
+RewriteRule ^comunicats/ia/?$ comunicat-ia.php [END,QSA]
+RewriteRule ^comunicats/certificat/?$ comunicat-certificat.php [END,QSA]
+RewriteRule ^comunicats/tancament-curs/?$ comunicat-tancament-curs.php [END,QSA]
+RewriteRule ^cursos/fi-cursos/correu-comunicat-certificat/?$ cursos-fi-cursos-correu-comunicat-certificat.php [END,QSA]
