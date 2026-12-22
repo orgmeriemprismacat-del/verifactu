@@ -542,6 +542,7 @@
     "src/Service/ManualLinkedCollectionCommand.php",
     "src/Service/ManualUc004NetCoverage.php",
     "src/Service/ManualWorkspaceSharedCollection.php",
+    "src/Service/ManualWorkspaceSharedFiscalDraft.php",
     "src/Service/ManualWorkspaceTpvRecovery.php",
     "src/Service/ManualWorkspaceInvoiceMail.php",
     "src/Service/ManualWorkspaceRectificationGate.php",

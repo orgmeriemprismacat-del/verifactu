@@ -342,3 +342,24 @@ amunt, exclusivament per al CURS individual acreditat:
   encara que el snapshot contingui tots els membres de la compra.
 - Proves sense BD de relacions arrel, IDPAG aliè, membres incomplets,
   descomptes negatius, imports i atribució històrica. Cap canvi de flags.
+
+### Preparador fiscal de la compra completa PACK/GRUP (2026-12-22)
+
+- El workspace connecta la previsualització fiscal de compra completa sense
+  pagaments i sense cobertura fiscal prèvia, tant pendent de cobrament com
+  amb una transferència per tot el net. Es reobserven els membres, els
+  imports i el snapshot original; els preus de GRUP provenen de la quote
+  UC091 acceptada, no de la tarifa actual.
+- Una línia per curs al preu original i una línia negativa de descompte
+  del pack/grup. Els imports nets per inscripció es mantenen per separat
+  i formen part del fingerprint intern. La línia de descompte no és una
+  matrícula ni genera una assignació de fons. No s'inclou el nom de
+  l'alumne al concepte; el receptor original d'un GRUP és el responsable.
+- Dades originals, entitat guardada o dades fiscals alternatives es
+  resolen al servidor i passen el validador fiscal canònic; la selecció
+  HMAC està vinculada al conjunt complet de membres.
+- És una proposta fiscal estrictament de lectura. Encara no connecta el
+  terminal de nova cobertura PACK/GRUP a l'emissor únic, ni cobreix la
+  nova cobertura parcial/mixta. Cal adaptar conjuntament l'enllaç comercial
+  i l'atribució econòmica neta perquè les línies brutes no canviïn els lots.
+  No hi ha cap comanda executable ni nous flags activats.

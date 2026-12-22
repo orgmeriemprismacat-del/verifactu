@@ -1209,13 +1209,14 @@
   }
   function appendUc023Fiscal(target,scope,collection,current){
     const noPayment=collection.mode==='NONE',later=!noPayment&&scope.paid!=='0.00';
-    const action=noPayment?'UC004_WORKSPACE_PREVIEW':later?'UC023_LATER_WORKSPACE_PREVIEW':'UC023_WORKSPACE_PREVIEW';
-    const expectedStatus=noPayment?'UC004_FISCAL_PREVIEW':later?'UC023_LATER_FISCAL_PREVIEW':'UC023_FISCAL_PREVIEW';
+    const shared=scope.kind==='PACK'||scope.kind==='GRUP';
+    const action=shared?'SHARED_WORKSPACE_FISCAL_PREVIEW':noPayment?'UC004_WORKSPACE_PREVIEW':later?'UC023_LATER_WORKSPACE_PREVIEW':'UC023_WORKSPACE_PREVIEW';
+    const expectedStatus=shared?'SHARED_WORKSPACE_FISCAL_PREVIEW':noPayment?'UC004_FISCAL_PREVIEW':later?'UC023_LATER_FISCAL_PREVIEW':'UC023_FISCAL_PREVIEW';
     const wrapper=node('section',null,'manual-subsection');
     wrapper.append(node('h5','Dades fiscals de la nova factura'));
     const form=node('form',null,'manual-grid');
     const mode=node('select');
-    for(const [key,label] of [['ORIGINAL','Dades de l’alumne'],['SAVED_ENTITY','Entitat guardada'],['CUSTOM','Altres dades fiscals']]){
+    for(const [key,label] of [['ORIGINAL',scope.kind==='GRUP'?'Dades del responsable del grup':'Dades de l’alumne'],['SAVED_ENTITY','Entitat guardada'],['CUSTOM','Altres dades fiscals']]){
       const option=node('option',label);option.value=key;mode.append(option);
     }
     function labelled(text,input){const label=node('label',text);label.append(input);return label;}
@@ -1476,6 +1477,9 @@
         result.append(node('p','Simulació en mode transitori. No s’ha registrat cap cobrament ni emès cap factura.','manual-note'));
         if(p.owner==='UC023'&&p.action==='ISSUE_INVOICE_FOR_UNBILLED_RECEIPT'&&scope.kind==='CURS'&&m==='TRANSFER'
           ||p.owner==='UC004'&&p.action==='PREINVOICE_CANDIDATE'&&scope.kind==='CURS'&&scope.paid==='0.00'&&m==='NONE')
+          appendUc023Fiscal(result,scope,collection,current);
+        if(shared&&scope.paid==='0.00'&&p.new_invoice_amount===scope.net&&
+          (m==='NONE'&&p.action==='PREINVOICE_CANDIDATE'||m==='TRANSFER'&&p.action==='ISSUE_INVOICE_FOR_UNBILLED_RECEIPT'&&p.collection_amount===scope.net))
           appendUc023Fiscal(result,scope,collection,current);
         if(shared&&m==='TRANSFER'&&p.owner==='SHARED_RECEIPT'&&p.action==='REGISTER_COLLECTION_ON_ISSUED_INVOICES'){
           payerBox.hidden=false;
