@@ -64,11 +64,11 @@ final class ReservedTransferWorkflow
             return (new PendingRefundCases($db))->ownTransferStatus($cmd,$identity['actor_id']);
         }
         if (($private['signed_approval']??false)===true) $private=SignedReservedTransferApproval::providers($private);
-        foreach (['selection','authorization','all_channel_fence'] as $name)
+        foreach (['selection','authorization','all_channel_fence','assert_fence_held','release_fence'] as $name)
             if (!($private[$name]??null) instanceof \Closure) throw new \LogicException('Missing private transfer reader');
         $web=ConnectionFactory::makeLegacy(['legacy_db'=>$private['web_db']]);
         $ids=[$cmd['origin'],$cmd['destination']];sort($ids,SORT_NUMERIC);
-        $locks=[];$failure=null;
+        $locks=[];$failure=null;$leaseAttempted=false;$leaseScope=null;
         try {
             foreach ($ids as $id) {
                 $name='SIF.CURS.'.substr(hash('sha256',(string)$id),0,40);
@@ -77,7 +77,7 @@ final class ReservedTransferWorkflow
                 $locks[]=$name;
             }
             if (!$web->beginTransaction()) throw new \RuntimeException();
-            $run=static function(PDO $db) use ($web,$base,$identity,$private,$ids,$cmd,$locks):array {
+            $run=static function(PDO $db) use ($web,$base,$identity,$private,$ids,$cmd,$locks,&$leaseAttempted,&$leaseScope):array {
                 CourseReceiptOwnershipJournal::assertEvidenceConnections($db,$web);
                 SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
                 $actor=$identity['actor_id'];$origin=$cmd['origin'];$dest=$cmd['destination'];
@@ -104,8 +104,8 @@ final class ReservedTransferWorkflow
                 $choice=$private['selection']($db,$web,$scope,$dest,$baseline,$source);
                 $plan=self::proposal($scope,$baseline,$source,$queue->reservations($origin),$choice,$dest);
                 $a=$plan['approval'];$preview=$plan['preview'];
-                $fence=static function(PDO $sif,PDO $web,array $approval) use ($private,$locks):bool {
-                    if ($private['all_channel_fence']($sif,$web,$approval)!==true) return false;
+                $checkpoint=static function(PDO $sif,PDO $web,array $approval,string $phase) use ($private,$locks):bool {
+                    if ($private[$phase]($sif,$web,$approval)!==true) return false;
                     CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
                     foreach ($locks as $name) {
                         $q=$sif->prepare('SELECT IS_USED_LOCK(?)=CONNECTION_ID()');$q->execute([$name]);
@@ -113,11 +113,17 @@ final class ReservedTransferWorkflow
                     }
                     return true;
                 };
+                $fence=static function(PDO $sif,PDO $web,array $a) use ($checkpoint,&$leaseAttempted,&$leaseScope):bool {
+                    if ($leaseAttempted) throw new \LogicException('Transfer lease already attempted');
+                    $leaseAttempted=true;$leaseScope=$a;
+                    return $checkpoint($sif,$web,$a,'all_channel_fence');
+                };
+                $held=static fn(PDO $sif,PDO $web,array $a):bool=>$checkpoint($sif,$web,$a,'assert_fence_held');
                 if ($cmd['action']==='transfer_preview') {
                     $proof=$private['authorization']($db,$web,$a);
                     if (($proof['approved']??null)!==true||($proof['approval_ref']??null)!==$a['approval_ref']
                         ||($proof['scope_sha256']??null)!==$preview['digest']||($proof['fiscal_resolved']??null)!==true
-                        ||($proof['requires_invoice_scope']??null)!==false||!$fence($db,$web,$a)) throw new \DomainException();
+                        ||($proof['requires_invoice_scope']??null)!==false||!$fence($db,$web,$a)||!$held($db,$web,$a)) throw new \DomainException();
                     return $preview;
                 }
                 if (!hash_equals($preview['digest'],$cmd['digest'])) throw new \DomainException();
@@ -126,7 +132,7 @@ final class ReservedTransferWorkflow
                     new EnrollmentFundMovementRepository(new UuidGenerator()),new EnrollmentFundTransferPayloadBuilder());
                 $guard=new TransitionalEnrollmentFundTransferGuard($writer,$snapshot);
                 $result=$guard->transferReservedBatchAndPrepareProjectionInTransaction($db,$web,$plan['input'],$a['parts'],
-                    $a['roots'],$evidence,$scope['case_id'],$version,$actor,$actor,$a['approval_ref'],$audit,$private['authorization'],$fence);
+                    $a['roots'],$evidence,$scope['case_id'],$version,$actor,$actor,$a['approval_ref'],$audit,$private['authorization'],$fence,$held);
                 return ['status'=>$result['status'],'operation'=>$result['projection']['operation'],'amount'=>$preview['amount'],'remaining'=>$preview['remaining']];
             };
             if ($cmd['action']==='transfer_preview') {
@@ -141,6 +147,10 @@ final class ReservedTransferWorkflow
             $bad=false;
             foreach ([$db,$web] as $connection) {
                 try { if ($connection->inTransaction()&&!$connection->rollBack()) $bad=true; }
+                catch (\Throwable) { $bad=true; }
+            }
+            if ($leaseAttempted&&!$bad) {
+                try { if ($private['release_fence']($db,$web,$leaseScope)!==true) $bad=true; }
                 catch (\Throwable) { $bad=true; }
             }
             foreach (array_reverse($locks) as $name) {

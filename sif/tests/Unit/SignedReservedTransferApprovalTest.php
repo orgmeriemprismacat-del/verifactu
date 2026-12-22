@@ -39,4 +39,16 @@ final class SignedReservedTransferApprovalTest
             Assert::throws(\DomainException::class,fn()=>Approval::bind($verified,$approval));
         } finally {unlink($config);}
     }
+    public function testSignedApprovalRequiresSeparateNonAcquiringCheckpoint():void
+    {
+        $acquire=static fn()=>true;
+        $held=static fn()=>false;
+        Assert::throws(\LogicException::class,fn()=>Approval::providers(['all_channel_fence'=>$acquire]));
+        Assert::throws(\LogicException::class,fn()=>Approval::providers([
+            'all_channel_fence'=>$acquire,'assert_fence_held'=>$held,'selection'=>static fn()=>[]]));
+        $providers=Approval::providers(['all_channel_fence'=>$acquire,'assert_fence_held'=>$held]);
+        Assert::same(true,$providers['all_channel_fence'] instanceof \Closure);
+        Assert::same(true,$providers['assert_fence_held'] instanceof \Closure);
+        Assert::notSame($providers['all_channel_fence'],$providers['assert_fence_held']);
+    }
 }

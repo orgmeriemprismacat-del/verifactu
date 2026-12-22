@@ -322,7 +322,7 @@ final class TransitionalEnrollmentFundTransferGuard
     public function transferReservedBatchAndPrepareProjectionInTransaction(PDO $db,PDO $web,
         array $input,array $parts,array $rootsByLot,TransitionalEnrollmentCommercialEvidence $commercialEvidence,
         string $caseId,int $version,string $actor,string $actorName,string $approvalRef,array $audit,
-        \Closure $readAuthorization,\Closure $allChannelFence):array
+        \Closure $readAuthorization,\Closure $allChannelFence,\Closure $assertFenceHeld):array
     {
         if (getenv('SIF_TRANSITIONAL_RESERVED_TRANSFER_DEV')!=='1'
             ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
@@ -393,6 +393,8 @@ final class TransitionalEnrollmentFundTransferGuard
                 ||($proof['approval_ref']??null)!==$approvalRef||($proof['fiscal_resolved']??null)!==true
                 ||($proof['requires_invoice_scope']??null)!==false||$allChannelFence($db,$web,$authorizationScope)!==true)
                 throw new \DomainException('REVIEW: missing reserved transfer fiscal/operative authority');
+            if ($assertFenceHeld($db,$web,$authorizationScope)!==true)
+                throw new \DomainException('REVIEW: reserved transfer fence not held');
             CourseReceiptOwnershipJournal::assertEvidenceConnections($db,$web);
             if ($queue->lockedOwnTransferReservation($caseId,$version,$actor,$origin)!==$scope
                 ||$projection->capturePreEffectBaseline($db,$web,$ids)!==$baseline)
@@ -403,7 +405,7 @@ final class TransitionalEnrollmentFundTransferGuard
                 $origin,$destination,$scope['own'],$parts,$plan,$authorizationHash);
             $queue->consumeOwnTransferReservation($scope,$event,$result['reservation_before']['gross'],
                 $result['reservation_before']['held'],$actorName);
-            if ($allChannelFence($db,$web,$authorizationScope)!==true)
+            if ($assertFenceHeld($db,$web,$authorizationScope)!==true)
                 throw new \DomainException('REVIEW: continuous reserved transfer fence lost');
             CourseReceiptOwnershipJournal::assertEvidenceConnections($db,$web);
             self::sql($db,'RELEASE SAVEPOINT '.$savepoint);

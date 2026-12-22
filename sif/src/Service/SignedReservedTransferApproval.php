@@ -76,7 +76,8 @@ final class SignedReservedTransferApproval
     public static function providers(array $private):array
     {
         if (isset($private['selection'])||isset($private['authorization'])
-            ||!($private['all_channel_fence']??null) instanceof \Closure) throw new \LogicException('Conflicting transfer authority');
+            ||!($private['all_channel_fence']??null) instanceof \Closure
+            ||!($private['assert_fence_held']??null) instanceof \Closure) throw new \LogicException('Conflicting transfer authority');
         $private['selection']=static function(PDO $sif,PDO $web,array $scope,int $dest):array {
             $r=self::read($sif,$web,$scope,$dest);
             return ['parts'=>$r['parts'],'approval_ref'=>$r['approval_ref']];
@@ -87,12 +88,17 @@ final class SignedReservedTransferApproval
             return self::bind($r,$approval);
         };
         $private['authorization']=$authorize;
-        $fence=$private['all_channel_fence'];
-        $private['all_channel_fence']=static function(PDO $sif,PDO $web,array $approval) use ($fence,$authorize):bool {
-            if ($fence($sif,$web,$approval)!==true) return false;
-            $authorize($sif,$web,$approval);
-            return true;
-        };
+        // Acquire and check are different operations. Both revalidate
+        // live signed authority, but only the acquisition may take locks.
+        foreach (['all_channel_fence','assert_fence_held'] as $phase) {
+            $check=$private[$phase];
+            $private[$phase]=static function(PDO $sif,PDO $web,array $approval) use ($check,$authorize):bool {
+                $authorize($sif,$web,$approval);
+                if ($check($sif,$web,$approval)!==true) return false;
+                $authorize($sif,$web,$approval);
+                return true;
+            };
+        }
         return $private;
     }
 }
