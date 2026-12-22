@@ -14,7 +14,7 @@ use Prisma\Sif\Domain\UuidGenerator;
  * FAC027: the M transition is not a UC006 economic cancellation.
  * The automatic scope is an exclusive original F1 (individual or current
  * attributed entity), other proven ordinary CURS receipt coverage, or a
- * simple fully-invoiced GRUP family. All use the original obligation and
+ * simple GRUP family with canonical commercial/fiscal coverage. All use the original obligation and
  * authorized PAY link. Other scopes require their
  * existing payer/cancellation authority, never a guess from WEB.
  * The writer is a separately provisioned academic connection, not SIF's
@@ -89,6 +89,9 @@ final class FinalDebtClaimExecution
         if($this->lockedGroup!==null) $flow->lockRelations($this->sif,array_map(static fn(int $member):array=>[
             'source_type'=>'INSCRIPCIO','source_id'=>$member,'relation_type'=>'ORIGIN'], $this->lockedGroup['ids']));
         else $flow->lockInscription($this->sif,$id);
+        // Original GRUP price custody requires the same WEB isolation as PAY.
+        if($this->lockedGroup!==null&&$this->web->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')===false)
+            throw SifException::unavailable('FINAL frozen group WEB read unavailable');
         if (!$this->web->beginTransaction()) throw SifException::unavailable('FINAL WEB transaction unavailable');
     }
 
@@ -144,7 +147,6 @@ final class FinalDebtClaimExecution
         if (!in_array($r['TIPUS_INSC'],['I','G'],true) || ($cancellation && ($r['ENTITAT']!==null||$group)) || (int)$r['IDPAG']<=0
             || (int)$r['TIPUS_DESC']===4 || trim((string)$r['USOC_PAYMENT_MODEL'])!==''
             || self::query($this->web,'SELECT USAT FROM regal WHERE USAT=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn()!==false
-            || (!$cancellation&&$group&&(!empty($r['FRACCIONAT'])||!empty($r['FRACCIO'])))
             || trim((string)$r['CERTIFICAT'])==='' || ($cancellation ? $r['CERTIFICAT']!=='no aprovat' : $r['CERTIFICAT']==='no aprovat')
             || trim((string)$r['usuari'])==='' || trim((string)$r['Grup'])===''
             || filter_var(trim((string)$r['CORREU']),FILTER_VALIDATE_EMAIL)===false)
@@ -193,7 +195,7 @@ final class FinalDebtClaimExecution
             // The original group checkout keeps all payable members. Do not
             // strand a new FINAL case before the existing invitation circuit
             // has supplied an authorized, current group generation.
-            $this->groupInvitation($order);
+            $payload['group_invitation_hash']=hash('sha256',$this->groupInvitation($order));
         }
         return $payload;
     }
@@ -204,6 +206,14 @@ final class FinalDebtClaimExecution
         if($invitation['status']!=='ROTATED'||!is_string($invitation['url'])||$invitation['url']==='')
             throw SifException::conflict('FINAL group requires an existing valid authorized PAY invitation');
         return $invitation['url'];
+    }
+
+    private function assertGroupInvitation(array $p): string
+    {
+        $url=$this->groupInvitation((int)$p['idpag']);
+        if(isset($p['group_invitation_hash'])&&!hash_equals($p['group_invitation_hash'],hash('sha256',$url)))
+            throw SifException::conflict('FINAL group invitation generation changed; review without restoring old link');
+        return $url;
     }
 
     /** Same private provider composition used by #2219 reminders and the
@@ -360,7 +370,8 @@ final class FinalDebtClaimExecution
         return ['name'=>trim((string)$rows[0]['NOM']),'email'=>$email,'hash'=>hash('sha256',$email)];
     }
 
-    /** Reuse the canonical fully-invoiced GRUP reader. Its proof is the
+    /** Reuse the canonical fully-invoiced GRUP reader or the accepted UC091
+     * quote and partial shared-receipt ledger. The proof is the
      * per-enrollment net coverage of the entire immutable fiscal family,
      * not the total of a representative member or an invented split. */
     private function groupEvidence(int $id,array $r): array
@@ -372,7 +383,15 @@ final class FinalDebtClaimExecution
         (new GroupSchoolPayerTakeoverGuard())->assertOriginalGroupCheckoutAllowed($this->sif,$order);
         $ops=self::query($this->sif,"SELECT UUID_OPERATION FROM commercial_operation
             WHERE SOURCE_TYPE='GRUP_INVOICE' AND SOURCE_ID=? AND PRODUCT_TYPE='GRUP' LIMIT 2 FOR UPDATE",['IDPAG:'.$order])->fetchAll(PDO::FETCH_COLUMN);
-        if(count($ops)!==1) throw SifException::conflict('FINAL group commercial family unavailable');
+        if(count($ops)>1) throw SifException::conflict('FINAL group commercial family ambiguous');
+        // A missing/partially materialized fiscal family is not evidence that
+        // the whole ORIGINAL obligation is unknown. Use the existing UC091
+        // quote and shared-receipt coverage only on the matching PAY route.
+        // Never catch a failed full-family proof and fall back to WEB amounts.
+        if($ops===[]||FinalGroupPayableDebtEvidence::incompleteCoverage($this->sif,(string)$ops[0])){
+            return (new FinalGroupPayableDebtEvidence())->inspect($this->sif,$this->web,$id,$order,$r['GROUP_MEMBERS'],
+                $ops===[]?null:(string)$ops[0]);
+        }
         $locked=(new GroupSchoolTakeoverLockedSnapshotReader())->read($this->sif,(string)$ops[0],$order);
         $proof=(new GroupSchoolDebtReadModel())->project($locked);
         $parts=[];
@@ -839,7 +858,7 @@ final class FinalDebtClaimExecution
             if(!in_array($destination,['PRIMARY','RESGUARD'],true)) throw SifException::conflict('FINAL group destination differs');
             $responsible=GroupedPaymentAccessIdentity::contact($this->sif,$this->web,['source'=>'GRUP','idpag'=>$p['idpag']],false);
             if(!hash_equals($p['recipient_hash'],$responsible['email_hash'])) throw SifException::conflict('FINAL group responsible changed');
-            $url=$this->groupInvitation($p['idpag']);
+            $url=$this->assertGroupInvitation($p);
             // Minimum data needed by the mail renderer, not payer document IDs.
             $legacy=self::query($this->web,'SELECT NOM,COGNOMS,CORREU FROM respGrups WHERE IDPAG=? LIMIT 2 FOR UPDATE',[$p['idpag']])->fetchAll(PDO::FETCH_ASSOC);
             if(count($legacy)!==1||!hash_equals($p['recipient_hash'],hash('sha256',strtolower(trim((string)$legacy[0]['CORREU'])))))
@@ -910,6 +929,11 @@ final class FinalDebtClaimExecution
                 throw SifException::conflict('FINAL invitation journal differs');
             $keys[]='link_policy';$keys[]='invitation_hash';
         }
+        if(array_key_exists('group_invitation_hash',$p)){
+            if(($p['payer_type']??null)!=='GROUP'||!preg_match('/^[a-f0-9]{64}$/D',$p['group_invitation_hash']??''))
+                throw SifException::conflict('FINAL group invitation journal differs');
+            $keys[]='group_invitation_hash';
+        }
         $ordered=[];
         foreach($keys as $key) {
             if(!is_array($p)||!array_key_exists($key,$p)) throw SifException::conflict('FINAL journal has another contract');
@@ -961,7 +985,9 @@ final class FinalDebtClaimExecution
                 throw SifException::conflict('FINAL confirmation does not match pending journal');
             $marker='[SIF_UC012_FINAL:'.$event['UUID_EVENT'].']';
             if($r['state']==='1'){
-                if(!hash_equals(self::hash($this->evidence($id,$r)),$ticket))
+                $freshEvidence=$this->evidence($id,$r);
+                if(!isset($p['group_invitation_hash'])) unset($freshEvidence['group_invitation_hash']);
+                if(!hash_equals(self::hash($freshEvidence),$ticket))
                     throw SifException::conflict('FINAL evidence changed after preparation');
                 $engine=self::query($this->web,"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'")->fetchColumn();
                 if($engine!=='InnoDB') throw SifException::conflict('FINAL WEB writer not transactional');
@@ -993,7 +1019,7 @@ final class FinalDebtClaimExecution
                     throw SifException::conflict('FINAL group changed before commit');
                 foreach($this->payerProof($id,$r,$proof['pending_cents']) as $field=>$value)
                     if($p[$field]!==$value) throw SifException::conflict('FINAL group payer changed before commit');
-                $this->groupInvitation($p['idpag']);
+                $this->assertGroupInvitation($p);
             }
             $this->web->commit();
             $this->sif->commit();
@@ -1036,7 +1062,7 @@ final class FinalDebtClaimExecution
             $proof=$this->approvedProof($id,$r,$p);
             $this->assertApprovedProof($p,$proof);
             if(isset($p['link_policy'])) $this->assertPayableInvitation($id,$r,$p,$proof);
-            elseif($p['payer_type']==='GROUP'&&$event['RESULT']==='REQUESTED') $this->groupInvitation($p['idpag']);
+            elseif($p['payer_type']==='GROUP'&&$event['RESULT']==='REQUESTED') $this->assertGroupInvitation($p);
             $payer=$this->payerProof($id,$r,$proof['pending_cents']);
             foreach($payer as $key=>$value) if($p[$key]!==$value) throw SifException::conflict('FINAL payer changed before communication');
             if(in_array($p['payer_type'],['ENTITY','GROUP'],true)!==($moodle===['applicable'=>false])) throw SifException::conflict('FINAL campus scope differs');
