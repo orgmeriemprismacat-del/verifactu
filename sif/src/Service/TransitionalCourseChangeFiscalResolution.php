@@ -459,6 +459,30 @@ final class TransitionalCourseChangeFiscalResolution
         return $anchor;
     }
 
+    /** An older already-issued F1 can have the verified discount on
+     * its single original linked tuition line rather than a separate
+     * negative line. This exception is ONLY for the source invoice; new
+     * invoices still require the canonical split/fee contract. The caller
+     * must independently prove exclusive relations, original fiscal record,
+     * the paid/prior-issue amount, and UC074/005 rectification evidence. */
+    public static function assertOriginalCourseLine(array $lines,int $enrollment,int $course):int
+    {
+        if (array_is_list($lines)&&count($lines)===1) {
+            $l=$lines[0];
+            $discount=self::cents($l['DESC_IMPORT']??null);
+            if ($discount>0) {
+                $id=(int)($l['ID']??0);$concept=trim((string)($l['CONCEPTE']??''));
+                $amount=self::cents($l['TOTAL']??null);$gross=self::cents($l['IMPORT_BASE']??null);
+                self::check($id>0&&(string)$id===(string)$l['ID']&&$enrollment>0&&$course>0
+                    &&($l['SOURCE_TYPE']??null)==='INSCRIPCIO'&&(string)($l['SOURCE_ID']??'')===(string)$enrollment
+                    &&$concept!==''&&preg_match('/^despeses\s+(?:de\s+)?gesti[oó]/iu',$concept)===0
+                    &&$amount===$course&&$gross===$amount+$discount);
+                return $id;
+            }
+        }
+        return self::assertCourseOnlyLine($lines,$enrollment,$course);
+    }
+
     /** Independent final fiscal proof for a staged unpaid fee obligation.
      * Deliberately separate from feePlan/envelope for positive receipt
      * transfers. An amount of zero cannot become a transfer part. */
@@ -660,7 +684,8 @@ final class TransitionalCourseChangeFiscalResolution
     public static function sourceForDraftLocked(PDO $db,array $stage):array
     {
         self::check(getenv('SIF_ENV')==='development'&&$db->inTransaction()
-            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION);
+            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&$db->query('SELECT DATABASE()')->fetchColumn()==='sif_dev');
         $scope=$stage['scope'];$origin=$stage['origin'];$paid=$stage['paid_cents'];
         $dest=$stage['destination'];
         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$origin,$dest]);
@@ -710,6 +735,17 @@ final class TransitionalCourseChangeFiscalResolution
             &&self::exclusive(self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE FROM fact_rels
                 WHERE UUID_FACTURA=? FOR UPDATE',[$source]),$origin));
         $nif=self::nif($row['BILLING_NIF_CIF']);
+        // Verify the exact original tuition/fees before proposing a new
+        // invoice. A matching total or NIF alone is not a commercial line.
+        // Partial receipt invoices have only the actually received tuition;
+        // prior carried fees, on the other hand, require the full obligation.
+        $lines=self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
+            FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 22 FOR UPDATE',[$source]);
+        $prior=$stage['fee_prior_cents'];
+        if ($prior>0) {
+            self::check($amount===$scope['source_price_cents']&&$prior<$amount);
+            self::identifyFeeLine($lines,$origin,$amount-$prior,$prior,false);
+        } else self::assertOriginalCourseLine($lines,$origin,$amount);
         $proof=self::discoverRectificationLocked($db,$source);
         if ($proof===null) return ['original_invoice'=>$source,'billing_nif'=>$nif,
             'rectification_ready'=>false,'rectification'=>null];
@@ -953,13 +989,8 @@ final class TransitionalCourseChangeFiscalResolution
             if ($prior>0) self::assertFeeLines(self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
                 FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$source]),$origin,
                 $scope['source_price_cents']-$prior,$prior,$p['source_fee_line_id']);
-            elseif ($fee===0) self::assertCourseOnlyLine(self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
+            else self::assertOriginalCourseLine(self::rows($db,'SELECT ID,CONCEPTE,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID,IMPORT_BASE
                 FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$source]),$origin,$scope['source_price_cents']);
-            else {
-                $line=(new EnrollmentFundMovementRepository(new UuidGenerator()))
-                    ->findNetInvoiceLineForInscription($db,$source,$origin);
-                self::check((int)($line['ID']??0)>0);
-            }
         }
         $anchor=self::assertCollectibleUnpaidInvoice($db,$invoice,$destination,$course,$fee,$p['destination_fee_line_id']);
         // Reuse existing UC069 fiscal acceptance from actual issuance.

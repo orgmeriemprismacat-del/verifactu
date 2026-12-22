@@ -78,7 +78,15 @@ final class TransitionalCourseChangeInvoiceDraft
             &&array_key_exists('DATA_BAIXA',$d)&&$d['DATA_BAIXA']===null
             &&array_key_exists('FACTURA_RELACIONADA',$d)&&in_array((string)$d['FACTURA_RELACIONADA'],['','0'],true));
         $intent=TransitionalCourseChangeEvidenceContext::intent($request,$origin,$request['operation_key'],$request['actor']);
-        $m=$intent['amounts'];$t=$intent['input']['target'];
+        $m=$intent['amounts'];$t=$intent['input']['target'];$draft=$intent['input']['draft'];
+        // The authoritative course-change request records the amount before
+        // the operator's manual adjustment. Reconcile it independently of
+        // carried/incremental management fees; never price these as tuition.
+        $reviewed=$draft['expected'][0]??null;$adjustment=$m['adjustment']??null;
+        $why=$draft['why']??null;
+        self::check(is_int($reviewed)&&$reviewed>0&&$reviewed<=9999999999
+            &&is_int($adjustment)&&$adjustment===$reviewed-$m['price']
+            &&is_string($why)&&($adjustment===0||trim($why)!==''));
         $prepared=json_decode((string)($job['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
         $s=$prepared['scope']??null;
         $proof=json_decode((string)($job['paid_stage']??''),true,16,JSON_THROW_ON_ERROR);
@@ -114,8 +122,48 @@ final class TransitionalCourseChangeInvoiceDraft
         TransitionalCourseChangeAcademicClosure::assertStageProofScope($s,$job,$destination,$new,$stageHash);
         return ['origin'=>$origin,'destination'=>$destination,'source_idpag'=>$old,'destination_idpag'=>$new,
             'scope'=>$s,'input_hash'=>$request['input_hash'],'stage_sha256'=>$stageHash,
-            'course_cents'=>$m['price'],'fee_prior_cents'=>$prior,'fee_increment_cents'=>$increment,
+            'course_cents'=>$m['price'],'reviewed_target_cents'=>$reviewed,'price_adjustment_cents'=>$adjustment,
+            'adjustment_reason_sha256'=>$adjustment===0?null:hash('sha256',$why),
+            'fee_prior_cents'=>$prior,'fee_increment_cents'=>$increment,
             'total_cents'=>$m['price']+$m['fee'],'paid_cents'=>$m['paid']];
+    }
+
+    /** Apply ONLY the previously reviewed commercial adjustment to a
+     * verified standard/AP course tariff. No pricing rule is invented:
+     * reductions below the original net are an explicit separate discount;
+     * increases consume the original discount, never exceed the gross.
+     * The unmodified original tariff remains part of the fiscal snapshot. */
+    public static function adjustedPrice(array $base,array $stage):array
+    {
+        $gross=ManualLinkedSettlementPolicy::cents($base['gross']??null);
+        $discount=ManualLinkedSettlementPolicy::cents($base['discount']??null);
+        $net=$gross-$discount;$actual=$stage['course_cents']??null;
+        $adjustment=$stage['price_adjustment_cents']??null;
+        $reason=$stage['adjustment_reason_sha256']??null;
+        self::check($gross>0&&$discount>=0&&$net>0
+            &&($stage['reviewed_target_cents']??null)===$net
+            &&is_int($actual)&&$actual>0&&$actual<=$gross
+            &&is_int($adjustment)&&$adjustment===$net-$actual
+            &&($adjustment===0?$reason===null:(is_string($reason)&&preg_match('/^[a-f0-9]{64}$/D',$reason)===1)));
+        if ($adjustment===0) return $base;
+        $source=$base['source']??null;
+        self::check(in_array($source,['WEB_EXPLICIT_ORDINARY_NO_DISCOUNT','LEGACY_AP_TARIFF_AT_ENROLLMENT_V1'],true)
+            &&is_array($base['components']??null)
+            &&($source==='LEGACY_AP_TARIFF_AT_ENROLLMENT_V1'
+                ?($discount>0&&count($base['components'])===1
+                    &&($base['components'][0]['origin']??null)==='ALUMNE_PRISMA'
+                    &&ManualLinkedSettlementPolicy::cents($base['components'][0]['amount']??null)===$discount)
+                :($discount===0&&$base['components']===[])));
+        $finalDiscount=$gross-$actual;$parts=[];
+        $ap=min($discount,$finalDiscount);
+        if ($ap>0) $parts[]=['origin'=>'ALUMNE_PRISMA','amount'=>ManualLinkedSettlementPolicy::money($ap),
+            'text'=>$ap===$discount?'Descompte Alumne PrisMa':'Descompte Alumne PrisMa ajustat'];
+        if ($finalDiscount>$ap) $parts[]=['origin'=>'DESCOMPTE','amount'=>ManualLinkedSettlementPolicy::money($finalDiscount-$ap),
+            'text'=>'Ajust comercial canvi de curs'];
+        return ['gross'=>$base['gross'],'discount'=>ManualLinkedSettlementPolicy::money($finalDiscount),
+            'components'=>$parts,'source'=>'UC071_REVIEWED_COURSE_PRICE_ADJUSTMENT_V1',
+            'source_snapshot'=>['original'=>$base,'reviewed_target_cents'=>$net,
+                'final_course_cents'=>$actual,'adjustment_cents'=>$adjustment,'reason_sha256'=>$reason]];
     }
 
     /** Under the original command, CUR010 and UC071 named locks. No SQL
@@ -137,11 +185,10 @@ final class TransitionalCourseChangeInvoiceDraft
             $take($web,'intra-cc-command-2007:'.$o);
             return CourseCancellationIngressFence::withStagedCourseChange($sif,$web,$o,$d,
                 static function(array $editionScope)use($sif,$web,$stage,$o,$d,$run,$take,&$held):mixed {
-                    $native=[];
                     try {
                         foreach(TransitionalCourseChangeOwner::lockPlan($o,$d) as [$side,$name]) {
                             $db=$side==='sif'?$sif:$web;
-                            $take($db,$name);$native[]=[$db,$name];
+                            $take($db,$name);
                         }
                         self::check(self::find($web,$d)===$stage);
                         $validate=static function()use($sif,$web,$stage,$editionScope,$o,$d,&$held):void {
@@ -155,8 +202,12 @@ final class TransitionalCourseChangeInvoiceDraft
                         $validate();
                         return $run($validate);
                     } finally {
-                        foreach(array_reverse($native) as [$db,$name]) {
-                            array_pop($held);
+                        // The command lock is the first entry. Unwind
+                        // ALL later entries, including a GET_LOCK whose ACK
+                        // was lost before the next statement could execute.
+                        // Release native locks before the outer edition fence.
+                        while(count($held)>1) {
+                            [$db,$name]=array_pop($held);
                             self::release($db,$name);
                         }
                     }
@@ -217,6 +268,9 @@ final class TransitionalCourseChangeInvoiceDraft
             'stage_sha256'=>TransitionalCourseChangeEventBinding::digest($stage),
             'source_fiscal_sha256'=>TransitionalCourseChangeEventBinding::digest($source),
             'fee_classification_ref'=>$ref,'course_cents'=>$course,
+            'reviewed_target_cents'=>$stage['reviewed_target_cents'],
+            'price_adjustment_cents'=>$stage['price_adjustment_cents'],
+            'adjustment_reason_sha256'=>$stage['adjustment_reason_sha256'],
             'fee_prior_cents'=>$stage['fee_prior_cents'],'fee_increment_cents'=>$stage['fee_increment_cents']];
         return $input;
     }

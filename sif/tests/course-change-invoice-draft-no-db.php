@@ -26,14 +26,14 @@ $uuid='11111111-1111-4111-8111-111111111111';
 $fixture=static function(int $paid,int $fee,int $prior,bool $invoice)use($actor,$key,$uuid):array{
     $course=10000;$total=$course+$fee;$price=12000;
     $target=['year'=>2026,'month'=>'12','course'=>'DEST'];
-    $draft=['price'=>$course,'fee'=>$fee,'paid'=>$paid,'expected'=>[0,0,$price],'reason'=>'Fixture'];
+    $draft=['price'=>$course,'fee'=>$fee,'paid'=>$paid,'expected'=>[$course,$fee,$price],'reason'=>'Fixture','why'=>''];
     ksort($draft,SORT_STRING);
     $input=['target'=>$target,'draft'=>$draft];
     $hash=hash('sha256',json_encode(['UC071_REQUEST_V1',$actor,10,101,$input],
         JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
     $amounts=['price'=>$course,'fee'=>$fee,'paid'=>$paid,'destination_paid'=>min($paid,$total),
         'reserved_at_origin'=>max(0,$paid-$total),'refund'=>0,'pending'=>max(0,$total-$paid),
-        'excess'=>max(0,$paid-$total),'due'=>$total-$paid,'treatment'=>''];
+        'excess'=>max(0,$paid-$total),'due'=>$total-$paid,'treatment'=>'','adjustment'=>0];
     if ($fee>0) $amounts+=['fee_prior'=>$prior,'fee_increment'=>$fee-$prior];
     $request=['source_id'=>10,'source_idpag'=>101,'actor'=>$actor,'operation_key'=>$key,'input_hash'=>$hash,
         'sif_attempted_at'=>null,'reviewed_input'=>json_encode($input,JSON_THROW_ON_ERROR),
@@ -126,5 +126,41 @@ foreach([[0,1500,500,false],[0,1500,0,true],[0,0,0,true],[8000,1500,500,true],
         $ok($hashes->calculateHash($waiting)!==$hashes->calculateHash($payload));
     }
 }
+$ap=['gross'=>'120.00','discount'=>'20.00','components'=>[
+    ['origin'=>'ALUMNE_PRISMA','amount'=>'20.00','text'=>'Descompte Alumne PrisMa']],
+    'source'=>'LEGACY_AP_TARIFF_AT_ENROLLMENT_V1','source_snapshot'=>['id_preu'=>1]];
+$normal=['gross'=>'100.00','discount'=>'0.00','components'=>[],'source'=>'WEB_EXPLICIT_ORDINARY_NO_DISCOUNT'];
+$adjust=static fn(array $p,int $actual):array=>Draft::adjustedPrice($p,[
+    'reviewed_target_cents'=>10000,'course_cents'=>$actual,'price_adjustment_cents'=>10000-$actual,
+    'adjustment_reason_sha256'=>$actual===10000?null:str_repeat('a',64)]);
+$ok($adjust($ap,10000)===$ap&&$adjust($normal,10000)===$normal);
+$lower=$adjust($ap,8500);
+$ok($lower['gross']==='120.00'&&$lower['discount']==='35.00'&&count($lower['components'])===2
+    &&$lower['components'][0]['amount']==='20.00'&&$lower['components'][1]['amount']==='15.00'
+    &&$lower['source_snapshot']['original']===$ap);
+$upper=$adjust($ap,11000);
+$ok($upper['gross']==='120.00'&&$upper['discount']==='10.00'&&count($upper['components'])===1
+    &&$upper['components'][0]['text']==='Descompte Alumne PrisMa ajustat');
+$full=$adjust($ap,12000);
+$ok($full['discount']==='0.00'&&$full['components']===[]);
+$discounted=$adjust($normal,8500);
+$ok($discounted['gross']==='100.00'&&$discounted['discount']==='15.00'
+    &&$discounted['components']===[['origin'=>'DESCOMPTE','amount'=>'15.00','text'=>'Ajust comercial canvi de curs']]);
+$reject(fn()=>$adjust($ap,12001));
+$reject(fn()=>$adjust($normal,10001));
+$reject(fn()=>Draft::adjustedPrice($ap,['reviewed_target_cents'=>10000,'course_cents'=>9500,
+    'price_adjustment_cents'=>500,'adjustment_reason_sha256'=>null]));
+$reject(fn()=>$adjust(array_replace($ap,['source'=>'OTHER']),8500));
+$reject(fn()=>Draft::adjustedPrice($ap,['reviewed_target_cents'=>9999,'course_cents'=>9500,
+    'price_adjustment_cents'=>499,'adjustment_reason_sha256'=>str_repeat('a',64)]));
+// Historical format: original F1 has an inline discount. Never
+// accept it as a new destination line or ignore its commercial arithmetic.
+$inline=['ID'=>77,'CONCEPTE'=>'Curs original','TOTAL'=>'100.00','DESC_IMPORT'=>'20.00',
+    'IMPORT_BASE'=>'120.00','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>10];
+$ok(Fiscal::assertOriginalCourseLine([$inline],10,10000)===77);
+$reject(fn()=>Fiscal::assertCourseOnlyLine([$inline],10,10000));
+foreach(['TOTAL'=>'99.99','DESC_IMPORT'=>'19.99','IMPORT_BASE'=>'120.01','SOURCE_ID'=>11,
+    'CONCEPTE'=>'Despeses de gestió','SOURCE_TYPE'=>'ALTRE'] as $field=>$value)
+    $reject(fn()=>Fiscal::assertOriginalCourseLine([array_replace($inline,[$field=>$value])],10,10000));
 $ok(Workspace::TERMINAL_RELEASED===false);
 echo "PASS $n UC071 fiscal draft binding/composition checks (synthetic no DB)\n";

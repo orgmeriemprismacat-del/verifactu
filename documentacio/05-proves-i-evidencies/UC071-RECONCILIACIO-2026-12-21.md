@@ -774,3 +774,44 @@ la PR a main abans de complir la condició de Meriem.
   existents), classificació aprovada de despeses, diversos àmbits
   documentals, supòsits històrics sense prova canònica i conservació
   de factura. No s'ha provat amb MySQL/HTTP DEV. No GO ni merge.
+
+### 22/12 · Tarifa revisada i ajust manual del destí fiscal
+
+- Conciliació de main `a66b53bdfeb0` (4 commits, comunicats/estat
+  de cursos): merge a la candidata `9803c4723877`; l'únic
+  solapament és l'inventari, conciliat a tres vies. No s'ha alterat
+  el circuit CUR010 ni la pública Consulta alumne.
+- Vinculació del preu automàtic de curs i de l'ajust manual:
+  `expected[0]`, `reviewed_amounts.adjustment`, preu final i hash
+  de la justificació de la petició persistent UC071. La suma amb
+  les despeses segueix separada. No es copia una dada del navegador
+  com si fos una aprovació fiscal.
+- Reutilització del lector AP de tarifa històrica a la data d'alta
+  per verificar el preu automàtic, no el preu final ajustat; el
+  productor propietari desglossa el net final sense perdre el
+  descompte acreditat. Baixada: conserva descompte AP i explicita
+  ajust addicional. Pujada: ajusta el descompte aplicat, fins al
+  brut verificat. Curs ordinari: ajust a la baixa separat. No
+  modifica el productor ordinari ni cap motor de diners.
+- F1 original ja emesa amb descompte a la mateixa línia: admesa
+  només si concepte, ID, vinculació exclusiva i equació
+  brut - descompte = net coincideixen amb l'import original
+  verificat pel propietari. La F1 nova continua requerint línies
+  canòniques separades. No es modifica el document històric ni
+  s'admet una factura sense evidència fiscal original.
+- Correcció de neteja de locks: si GET_LOCK perd l'ACK després
+  d'adquirir-se, es desenrotllen totes les entrades natives en ordre
+  invers sota el fence d'edició, abans de la lock de comanda.
+- Proves: 579 comprovacions UI Node, 17 manifest privat i prova
+  estàtica del cablejat/ampliació PASS. Test PHP sense BD ampliat:
+  ajust AP a la baixa/a l'alça, tarifa ordinària, límits,
+  justificació, descompte original antic i rebuig de document aliè.
+  PHP CLI/MySQL no disponibles: NV.
+- Resten explícitament pendents el writer multi-scope (la signatura i
+  API canònica de transferScopedChildInTransaction exigeixen un únic
+  invoice_scope_proposal i writerContract exigeix UUID origen/destí
+  diferents), conservació de la mateixa factura, emissors fiscals
+  hard-503/TERMINAL_RELEASED=false, documents històrics sense prova
+  UC074/005 i política fiscal aprovada de despeses. No es fan N
+  transaccions o una aprovació inventada per esquivar el propietari.
+  Sense GO, flags, migracions reals ni merge de #2221 a main.

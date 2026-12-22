@@ -133,12 +133,13 @@ final class Uc023ManualCommercialSnapshotProducer
             return ['context'=>$context,'price'=>$price,
                 'source_sha256'=>self::digestValue([$scope,$context,$price])];
         }
-        $net=ManualLinkedSettlementPolicy::money($stage['course_cents']);
+        $net=ManualLinkedSettlementPolicy::money($stage['reviewed_target_cents']);
         if ((string)($context['inscription']['TIPUS_DESC']??'')==='1'
             &&(string)($context['inscription']['VALID_DESC']??'')==='1') {
             // Reuse the canonical AP tariff-at-enrollment resolver. Only the
-            // independently staged *course* amount replaces the full obligation
-            // in this in-memory projection. The original WEB row stays intact.
+            // independently reviewed tariff BEFORE the manual adjustment
+            // replaces the full obligation in this in-memory projection.
+            // The original WEB row stays intact.
             if ($context['promotion_snapshot_present']!==false||isset($context['discount'])
                 ||($context['qualification']??null)!=='NOT_DOCUMENTARY')
                 throw SifException::conflict('UC071 competing AP discount source');
@@ -152,6 +153,7 @@ final class Uc023ManualCommercialSnapshotProducer
                     'text'=>'Descompte Alumne PrisMa']],
                 'source'=>$trusted['price_rule_version'],'source_snapshot'=>$trusted['price_source']];
         } else $price=self::price($context,$net);
+        $price=TransitionalCourseChangeInvoiceDraft::adjustedPrice($price,$stage);
         return ['context'=>$context,'price'=>$price,
             'source_sha256'=>self::digestValue([$scope,$context,$price,$stage])];
     }

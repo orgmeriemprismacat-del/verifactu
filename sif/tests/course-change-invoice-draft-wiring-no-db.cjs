@@ -35,17 +35,22 @@ ordered(issue,'self::assertCourseChangeReady','$this->reserve','self::assertCour
     'InvoiceBeforePaymentFiscalConfirmationRepository())->record','continueCommitted');
 const lock=section(owner,'public static function withOwnerLocks(','private static function release(');
 ordered(lock,'intra-cc-command-2007:','CourseCancellationIngressFence::withStagedCourseChange','TransitionalCourseChangeOwner::lockPlan',
-    'self::find','assertStagedCourseChangeApproval','$validate();','return $run($validate)');
+    'self::find','assertStagedCourseChangeApproval','$validate();','return $run($validate)','while(count($held)>1)','array_pop($held)');
 const compose=section(owner,'public static function compose(','private static function feeApproval(');
 ordered(compose,'$gross-$discount===$course','ManualWorkspaceUc004Command::buildInput','self::feeApproval','Despeses de gestió acumulades','uc071_course_change');
 assert.ok(!compose.includes("'payment'=>"));
 ordered(producer,'public static function observeUnpaidContract','public static function observeCourseChangeUnpaidContract',
     'TransitionalCourseChangeInvoiceDraft::find','private static function observeUnpaidFiscalContract','self::readContext',
-    'LegacyPrismaStudentPriceSnapshotResolver','self::digestValue([$scope,$context,$price,$stage])');
+    'LegacyPrismaStudentPriceSnapshotResolver','TransitionalCourseChangeInvoiceDraft::adjustedPrice','self::digestValue([$scope,$context,$price,$stage])');
 const source=section(fiscal,'public static function sourceForDraftLocked','public static function receiptScopes(');
 ordered(source,'assertNoPending','assertOriginalBlock','findUnnotifiedBySource','reservations','count($docs)===1',
-    'discoverRectificationLocked','verifyRectificationEvidence','FiscalCorrectionSourceFingerprint');
+    'identifyFeeLine','assertOriginalCourseLine','discoverRectificationLocked','verifyRectificationEvidence','FiscalCorrectionSourceFingerprint');
 assert.match(source,/MANUAL_UNPAID_NEW/);
+assert.match(fiscal,/public static function assertOriginalCourseLine/);
+assert.match(fiscal,/\$gross===\$amount\+\$discount/);
 assert.match(manual,/SIF_UC071_MANAGEMENT_FEE_FISCAL_CLASSIFICATION/);
 assert.match(owner,/UC071 management fee requires approved fiscal classification/);
+assert.match(owner,/\$adjustment===\$reviewed-\$m\['price'\]/);
+assert.match(owner,/\$actual<=\$gross/);
+assert.match(owner,/Ajust comercial canvi de curs/);
 console.log('PASS UC071 draft scope, fiscal owner gates, lock/recheck ordering and no initial payment (static)');

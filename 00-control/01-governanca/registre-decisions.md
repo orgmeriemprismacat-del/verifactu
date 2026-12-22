@@ -4824,3 +4824,14 @@ compatible amb la família UC004 vigent; sense ella, REVIEW. Es mantenen
 les portes d'emissió i rectificació (hard-503, TERMINAL_RELEASED=false).
 No s'ha configurat cap política ni activat cap flag; no s'incorpora cap
 consentiment addicional de l'alumne. Validació fiscal i DEV pendents.
+
+### 22/12/2026 · Evidència tècnica UC071 — ajust comercial revisat
+
+Es materialitza la petició persistent del modal V9 i el criteri
+d'ajust justificat ja existent: tarifa acreditada, import final i
+ajust es concilien i preserven separadament de les despeses
+acumulades, sense canviar el règim fiscal o crear consentiment.
+S'admet la línia antiga amb descompte intern només al document
+d'origen, sota verificació de l'evidència fiscal canònica. No és
+una nova decisió fiscal ni un GO; els emissors i controls OFF
+es mantenen. [Evidència i límits #2221](../../documentacio/05-proves-i-evidencies/UC071-RECONCILIACIO-2026-12-21.md).
