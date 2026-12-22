@@ -37,9 +37,9 @@ assert.match(read('intranet/app/IntranetPublicBoundary.php'),/case 'facturacio-r
 const command=read('sif/src/Service/FinalDebtClaimExecution.php');
 assert.match(command,/EnrollmentPaymentFlowLockRepository/);
 assert.match(command,/prepareNotice[\s\S]*?\$this->sif->commit\(\)[\s\S]*?UPDATE inscripcions/);
-assert.match(command,/inspectActiveFinal/);
+assert.match(command,/inspectPayableFinal/);
 assert.match(command,/PaymentLinkSourceBlockService\(\)/);
-assert.match(command,/function queue[\s\S]*?WithdrawalDebtEligibilityService[\s\S]*?notifications->enqueue/);
+assert.match(command,/function queue\(.*[\s\S]*?approvedProof[\s\S]*?notifications->enqueue/);
 assert.doesNotMatch(command,/UPDATE (?:factura|payment_transaction|enrollment_fund_movement)|SET PAGAMENT|new MailSMTP/);
 assert.match(lifecycle,/stage === 'FINAL'\) throw SifException::conflict/);
 assert.match(lifecycle,/FINAL delivery requires the post-academic adapter/);
@@ -57,7 +57,7 @@ assert.doesNotMatch(read('intranet/app/FinalDebtClaimMailPreview.php'),/MailSMTP
 assert.match(command,/GroupedPaymentInvitationPolicy::lockName\('GRUP'/);
 assert.match(command,/GroupSchoolTakeoverLockedSnapshotReader[\s\S]*?GroupSchoolDebtReadModel/);
 assert.match(command,/FINAL group WEB\/SIF member balance differs/);
-assert.match(command,/if\(\$p\['payer_type'\]!=='GROUP'\)\{[\s\S]*?PaymentLinkSourceBlockService/);
+assert.match(command,/if\(\$p\['payer_type'\]!=='GROUP'&&!isset\(\$p\['link_policy'\]\)\)\{[\s\S]*?PaymentLinkSourceBlockService/);
 assert.match(endpoint,/\['ENTITY','GROUP'\],true/);
 const notification=read('sif/src/Service/DebtClaimNotificationService.php');
 assert.match(command,/tutorDue[\s\S]*?modify\('\+16 days'\)/);
@@ -100,7 +100,8 @@ assert.match(finalMail,/getTemplate_LastClaimPayNoApproveTut/);
 assert.match(finalMail,/'archive_payment_copy'=>false/);
 assert.doesNotMatch(finalMail,/MailSMTP|->send\(/);
 console.log('FAC-027 FINAL X delivery contracts: PASS');
-assert.match(command,/function approvedDelivery[\s\S]*?groupEvidence[\s\S]*?GroupedPaymentInvitationPolicy::readLocked/);
+assert.match(command,/function groupInvitation[\s\S]*?GroupedPaymentInvitationPolicy::readLocked/);
+assert.match(command,/function approvedDelivery[\s\S]*?approvedProof[\s\S]*?groupInvitation/);
 const invitation=read('sif/src/Service/GroupedPaymentInvitationPolicy.php');
 assert.match(invitation,/function readLocked[\s\S]*?IS_USED_LOCK\(\?\) = CONNECTION_ID\(\)[\s\S]*?return self::describe/);
 assert.match(finalMail,/getTemplate_LastClaimPay_Responsable/);
@@ -116,3 +117,25 @@ assert.match(command,/traceMatches[\s\S]*?EnrollmentCancellationReservation::cur
 assert.match(command,/function cancellationAcknowledgement[\s\S]*?matchesIntentDigest/);
 assert.match(finalMail,/getTemplate_LastClaimPayNoApproveAlumnPay\(\)/);
 console.log('FAC-027 FINAL partial payment approval source contracts: PASS');
+
+const courseInvitation=read('sif/src/Service/CoursePayerInvitation.php');
+const withdrawalPolicy=read('sif/src/Service/WithdrawalDebtEligibilityPolicy.php');
+assert.match(command,/KEEP_CURRENT_PAYABLE[\s\S]*?invitation_hash/);
+assert.match(command,/function assertPayableInvitation[\s\S]*?hash_equals\(\$p\['invitation_hash'\]/);
+assert.match(command,/function execute[\s\S]*?assertPayableInvitation[\s\S]*?\$this->web->commit\(\)/);
+assert.match(command,/function queue\([\s\S]*?assertPayableInvitation[\s\S]*?enqueueFinalBundle/);
+assert.match(command,/function approvedDelivery[\s\S]*?assertPayableInvitation[\s\S]*?\$deliver/);
+assert.match(courseInvitation,/function issueFinalLocked[\s\S]*?noticeInvitation[\s\S]*?proveAndResolve/);
+assert.match(courseInvitation,/function eligible\([\s\S]*?eligibleForState\(\$row,\$job,\$profile,false\)/);
+assert.match(withdrawalPolicy,/\$payableFinal\?\['1','M'\]:\['1'\]/);
+assert.match(finalMail,/getTemplate_LastClaimPayApproveAlumn\(\)/);
+console.log('FAC-027 payable M CURS link source contracts: PASS');
+
+assert.match(command,/function payableOriginalProof[\s\S]*?CourseReceiptCoveragePlanner[\s\S]*?InvoiceBeforePaymentCoverageRepository/);
+assert.match(command,/function payableOriginalProof[\s\S]*?initializeLock:false/);
+assert.match(command,/unset\(\$plan\['invoice_idempotency_key'\]\)/);
+assert.match(delivery,/if\(\$reconcileOnly\) return \$this->reconcileRecorded/);
+assert.match(delivery,/function reconcileRecorded[\s\S]*?assertFinalEnvelope[\s\S]*?reconcileFinalDelivery/);
+assert.match(notification,/\['OPEN','CLOSED'\][\s\S]*?count\(\$receipts\)!==count\(\$targets\)/);
+assert.match(reader,/SHARED_X_REQUIRES_PAY_SCOPE/);
+console.log('FAC-027 canonical coverage and delivery-only reconciliation contracts: PASS');

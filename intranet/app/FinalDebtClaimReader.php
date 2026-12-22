@@ -45,6 +45,7 @@ final class FinalDebtClaimReader
         if ($total===null||$paid===null||$total<=$paid) $issues[]='WEB_BALANCE';
         if ($academic==='UNKNOWN') $issues[]='ACADEMIC_UNKNOWN';
         if ($shared||$type!=='I'||(int)($row['MEMBERS']??0)!==1) $issues[]='PAYER_ATTRIBUTION';
+        if($academic==='NOT_APPROVED'&&($shared||$type!=='I'||(int)($row['MEMBERS']??0)!==1)) $issues[]='SHARED_X_REQUIRES_PAY_SCOPE';
         if ($paid!==null&&$paid>0) $issues[]='PARTIAL_PAYMENT';
         if (!empty($row['FRACCIONAT'])||!empty($row['FRACCIO'])) $issues[]='INSTALLMENTS';
         if (!empty($row['GENERAT'])) $issues[]='CERTIFICATE_GENERATED';
@@ -61,7 +62,7 @@ final class FinalDebtClaimReader
             'notes'=>(string)($row['pag_observacions']??''),'withdrawal_reason'=>(string)($row['MOTIU_BAIXA']??''),'withdrawal_date'=>(string)($row['DATA_BAIXA']??''),'issues'=>$issues,
             'legacy_plan'=>['target'=>$academic==='UNKNOWN'?null:($academic==='NOT_APPROVED'?'X':'M'),
                 'reason'=>$academic==='UNKNOWN'?null:($academic==='NOT_APPROVED'?'Baixa no aprovat i no pagat':'Deutor'),
-                'paid_notice_variant'=>$academic==='NOT_APPROVED'&&$paid!==null?($paid===0?'NO_PAYMENT':'RESERVATION'):null,
+                'paid_notice_variant'=>$academic==='NOT_APPROVED'&&!$shared&&$type==='I'&&(int)($row['MEMBERS']??0)===1&&$paid!==null?($paid===0?'NO_PAYMENT':'RESERVATION'):null,
                 'withdraw_campus'=>!$shared,'recipient'=>$shared?($type==='G'?'GROUP_RESPONSIBLE':'ENTITY_RESPONSIBLE'):'STUDENT_AND_TUTOR'],
             'fingerprint'=>hash('sha256',json_encode($row,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE))];
     }

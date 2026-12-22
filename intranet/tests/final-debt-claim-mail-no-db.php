@@ -37,7 +37,7 @@ foreach([null,'-1.00','1e2'] as $invalid){
     throw new RuntimeException('Invalid original amount accepted');
 }
 echo "FINAL X mail no-db: PASS\n";
-$approved=$facts+['target'=>'M','responsible'=>['name'=>'Responsable','email'=>'payer@example.test'],
+$approved=$facts+['target'=>'M','payer_type'=>'GROUP','idpag'=>27,'responsible'=>['name'=>'Responsable','email'=>'payer@example.test'],
     'url'=>'https://pay-dev.prisma.cat/pagaments/gp3.EXAMPLE'];
 $group=IntranetFinalDebtClaimMail::renderApproved('PRIMARY',$approved);
 $groupArchive=IntranetFinalDebtClaimMail::renderApproved('RESGUARD',$approved);
@@ -51,3 +51,17 @@ foreach(['https://www.prisma.cat/pagament/test','https://pay-dev.prisma.cat/paga
     throw new RuntimeException('Invalid group URL accepted');
 }
 echo "FINAL approved mail no-db: PASS\n";
+$individual=array_replace($approved,['payer_type'=>'INDIVIDUAL','url'=>'https://pay-dev.prisma.cat/pagament/#ci2.27.'.str_repeat('a',64)]);
+$entity=array_replace($approved,['payer_type'=>'ENTITY','url'=>'https://pay-dev.prisma.cat/pagament/#cp2.27.'.str_repeat('b',64)]);
+$primary=IntranetFinalDebtClaimMail::renderApproved('PRIMARY',$individual);
+$copy=IntranetFinalDebtClaimMail::renderApproved('RESGUARD',$individual);
+check($primary['to']===$facts['email']&&$primary['subject']==='Pagament pendent per a la tramitació del certificat del curs Curs & aula','Original approved individual envelope');
+check(str_contains($primary['html'],$individual['url'])&&$copy['html']===$primary['html']&&$copy['to']===$facts['archive'],'Same native CURS link and independent resguard');
+$primary=IntranetFinalDebtClaimMail::renderApproved('PRIMARY',$entity);
+check($primary['to']==='payer@example.test'&&str_contains($primary['html'],$entity['url']),'Original approved entity recipient and link');
+foreach(['https://pay-dev.prisma.cat/pagament/#ci2.28.'.str_repeat('a',64),'https://pay-dev.prisma.cat/deute-baixa?token=x','https://pay-pre.prisma.cat/pagament/#ci2.27.'.str_repeat('a',64)] as $url){
+    try { IntranetFinalDebtClaimMail::renderApproved('PRIMARY',array_replace($individual,['url'=>$url])); }
+    catch(DomainException) { continue; }
+    throw new RuntimeException('Wrong course invitation accepted');
+}
+echo "FINAL approved CURS mail no-db: PASS\n";

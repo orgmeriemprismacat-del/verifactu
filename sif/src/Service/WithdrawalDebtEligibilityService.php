@@ -37,7 +37,14 @@ final class WithdrawalDebtEligibilityService
         return $this->inspectOriginal($sifDb, $webDb, $idInsc, true);
     }
 
-    private function inspectOriginal(\PDO $sifDb, \PDO $webDb, int $idInsc, bool $activeFinal): array
+    /** Only the FINAL reader can use this read-only scope for a payable M.
+     * It never authorizes a withdrawn-course link or bypasses a revocation. */
+    public function inspectPayableFinal(\PDO $sifDb, \PDO $webDb, int $idInsc): array
+    {
+        return $this->inspectOriginal($sifDb,$webDb,$idInsc,true,true);
+    }
+
+    private function inspectOriginal(\PDO $sifDb, \PDO $webDb, int $idInsc, bool $activeFinal, bool $payableFinal=false): array
     {
         if ($idInsc <= 0 || !$sifDb->inTransaction()) {
             throw new \LogicException('Withdrawn debt inspection requires a valid SIF transaction');
@@ -54,7 +61,7 @@ final class WithdrawalDebtEligibilityService
             throw SifException::conflict('Original withdrawn-course enrollment cannot be identified');
         }
         $idpag = (int) ($enrollment['IDPAG'] ?? 0);
-        if ($idpag <= 0 || ($activeFinal ? ($enrollment['INSC CURS'] !== '1') : trim((string) ($enrollment['DATA_BAIXA'] ?? '')) === '')) {
+        if ($idpag <= 0 || ($activeFinal ? !in_array($enrollment['INSC CURS'],$payableFinal?['1','M']:['1'],true) : trim((string) ($enrollment['DATA_BAIXA'] ?? '')) === '')) {
             throw SifException::conflict('Course has no recorded withdrawal or payable scope');
         }
 
@@ -149,7 +156,7 @@ final class WithdrawalDebtEligibilityService
 
         $decision = (new WithdrawalDebtEligibilityPolicy())->evaluate(
             $enrollment, $invoices, $lines, $allocations, $movements,
-            $withdrawnBlock, $credit, $hasUnresolvedIntent, $activeFinal
+            $withdrawnBlock, $credit, $hasUnresolvedIntent, $activeFinal, $payableFinal
         );
 
         // WEB PAGAMENT is a projection, never a debt source. If an opening

@@ -17,8 +17,22 @@ final class CoursePayerInvitation
 
     public static function eligible(array $row,array $job,array $profile): bool
     {
-        if ((($profile['rotate']??null)!==false && (!class_exists(CoursePayerEvents::class)||!CoursePayerEvents::canRotate())) || ($profile['send']??null)!==true
-            || !CoursePayerV2::currentBalance($row,$job)) return false;
+        return self::eligibleForState($row,$job,$profile,false);
+    }
+
+    /** M is payable in the existing CURS checkout, but never expand the
+     * ordinary Payer V2 send/rotate workflow to M. Only the bound FINAL reader
+     * uses this additional, non-mutating invitation consultation. */
+    private static function eligibleForState(array $row,array $job,array $profile,bool $final): bool
+    {
+        $balance=CoursePayerV2::currentBalance($row,$job);
+        if ($final && ($row['active']??null)==='M') {
+            $balance=(int)$row['ID']===(int)$job['enrollment_id'] && (int)$row['IDPAG']===(int)$job['idpag']
+                && $row['TIPUS_INSC']==='I' && (int)$job['pending_cents']>0
+                && TransitionalCourseTerms::cents((string)$row['A_PAGAR'])-TransitionalCourseTerms::cents((string)$row['PAGAMENT'])===(int)$job['pending_cents'];
+        }
+        if ((($profile['rotate']??null)!==false && (!class_exists(CoursePayerEvents::class)||!CoursePayerEvents::canRotate()))
+            || ($profile['send']??null)!==true || !$balance) return false;
         $type=(string)($row['TIPUS_DESC']??'');
         $state=(string)($row['VALID_DESC']??'');
         // USOC and its rejected-discount handoff have their own route.
@@ -30,33 +44,71 @@ final class CoursePayerInvitation
     public static function issue(PDO $db,PDO $web,array $job,array $profile,array $providers): ?string
     {
         if (!self::enabled()||$db===$web||$db->inTransaction()||!$web->inTransaction()) return null;
+        $row=self::readEligible($db,$web,$job,$profile,false);
+        if ($row===null||!$db->beginTransaction()) return null;
+        try {
+            return self::proveAndResolve($db,$web,$row,$job,$profile,$providers);
+        } finally {
+            if ($db->inTransaction()) $db->rollBack();
+        }
+    }
+
+    /** FINAL already owns FLOW, CURS, OTP and WEB locks. Reuse this issuer
+     * without mutating payer authorization, starting a second transaction
+     * or reviving any revoked link. The caller verifies the exact FINAL
+     * journal/actor, recipient and same debt before/after the academic ACK. */
+    public static function issueFinalLocked(PDO $db,PDO $web,array $job,string $recipientHash,array $providers): ?string
+    {
+        if (!self::enabled()||$db===$web||!$db->inTransaction()||!$web->inTransaction()
+            || !CourseTermsFundEvidence::supported($providers)
+            || !preg_match('/^[a-f0-9]{64}$/D',$recipientHash)) return null;
+        $id=(int)$job['enrollment_id'];$order=(int)$job['idpag'];
+        foreach (['prisma:payment-otp:'.$id,'sif:uc014:course:'.$id] as $lock) {
+            $q=$db->prepare('SELECT IS_USED_LOCK(?) = CONNECTION_ID()');
+            if (!$q||!$q->execute([$lock])||(int)$q->fetchColumn()!==1) return null;
+        }
+        // OTP owns the recipient and current generation/revocation rules.
+        $rotated=(new PaymentAccessOtpService($db,$web,[]))->noticeInvitation($id,$order,$recipientHash);
+        $profile=['send'=>true,'rotate'=>$rotated!==null];
+        $row=self::readEligible($db,$web,$job,$profile,true);
+        if ($row===null) return null;
+        $url=self::proveAndResolve($db,$web,$row,$job,$profile,$providers);
+        if (!is_string($url)||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#(?:ci2|cp2)[.]'.$order.'[.][a-f0-9]{64}$~D',$url)
+            || ($rotated!==null&&!hash_equals($rotated,$url))) return null;
+        return $url;
+    }
+
+    private static function readEligible(PDO $db,PDO $web,array $job,array $profile,bool $final): ?array
+    {
         $id=(int)$job['enrollment_id'];
         $order=(int)$job['idpag'];
         $q=$web->prepare('SELECT i.*,i.`INSC CURS` AS active FROM inscripcions i WHERE IDPAG=? LIMIT 2 FOR UPDATE');
         if (!$q||!$q->execute([$order])) return null;
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
-        if (count($rows)!==1||!self::eligible($rows[0],$job,$profile)) return null;
+        if (count($rows)!==1||!self::eligibleForState($rows[0],$job,$profile,$final)) return null;
         $row=$rows[0];
         $q=$web->prepare('SELECT VALIDAT FROM recent_titulat WHERE ID_INSC=? LIMIT 2 FOR UPDATE');
         if (!$q||!$q->execute([$id])) return null;
         $novice=$q->fetchAll(PDO::FETCH_COLUMN);
         if (count($novice)>1||($novice!==[]&&!in_array((string)$novice[0],['1','2'],true))) return null;
         NoviceSecretaryPaymentReadiness::assertReady($db,$web,$id);
-        if (!$db->beginTransaction()) return null;
-        try {
-            (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
-            SensitiveDiscountPaymentFence::assertOpen($db,$id);
-            $proof=(new DiscountEvidenceCheckoutProvenanceGuard())->verify($db,$web,$row);
-            if (in_array((string)$row['TIPUS_DESC'],['5','6','7','8'],true)
-                && !in_array($proof['provenance']??null,['UC020B_VERIFIED','UC116_VERIFIED'],true)) return null;
-            $funds=CourseTermsFundEvidence::read($db,$web,$row,$providers,[]);
-            CourseTermsSharedChecks::verify($db,$row,$funds,['price'=>(string)$row['A_PAGAR']]);
-            if (!$web->inTransaction()||!$db->inTransaction()) return null;
-            if ($profile['rotate']) return CoursePayerEvents::url($db,$order,$job['authorization_uuid']);
-            if (CoursePayerEvents::latest($db,$order,'LINK')) return null;
-            return (new CoursePaymentContinuationLink())->bookmarkableInvitationUrl($web,$order,'development');
-        } finally {
-            if ($db->inTransaction()) $db->rollBack();
-        }
+        return $row;
+    }
+
+    private static function proveAndResolve(PDO $db,PDO $web,array $row,array $job,array $profile,array $providers): ?string
+    {
+        $id=(int)$job['enrollment_id'];
+        $order=(int)$job['idpag'];
+        (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
+        SensitiveDiscountPaymentFence::assertOpen($db,$id);
+        $proof=(new DiscountEvidenceCheckoutProvenanceGuard())->verify($db,$web,$row);
+        if (in_array((string)$row['TIPUS_DESC'],['5','6','7','8'],true)
+            && !in_array($proof['provenance']??null,['UC020B_VERIFIED','UC116_VERIFIED'],true)) return null;
+        $funds=CourseTermsFundEvidence::read($db,$web,$row,$providers,[]);
+        CourseTermsSharedChecks::verify($db,$row,$funds,['price'=>(string)$row['A_PAGAR']]);
+        if (!$web->inTransaction()||!$db->inTransaction()) return null;
+        if ($profile['rotate']) return CoursePayerEvents::url($db,$order,$job['authorization_uuid']);
+        if (CoursePayerEvents::latest($db,$order,'LINK')) return null;
+        return (new CoursePaymentContinuationLink())->bookmarkableInvitationUrl($web,$order,'development');
     }
 }

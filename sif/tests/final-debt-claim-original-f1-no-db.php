@@ -35,3 +35,15 @@ if(!\Prisma\Sif\Service\FinalDebtClaimExecution::tutorDue('2026-12-01',new DateT
     ||\Prisma\Sif\Service\FinalDebtClaimExecution::tutorDue('2026-12-01',new DateTimeImmutable('2026-12-17 00:00:00',$tz)))
     throw new RuntimeException('Original tutor day 15/16 boundary');
 echo "FAC027 original F1 policy and tutor window PASS\n";
+
+// The payable FINAL scope is separately opt-in. M retains the same fiscal
+// fingerprint and the old link may not be revived after revocation.
+$payable=static fn(array $e,bool $block=false)=>
+    $policy->evaluate($e,$invoice,$lines,$payments,$funds,$block,false,false,true,true);
+$from=$payable($enrollment);
+$to=$payable($withdrawn);
+if($from!==$to || $to['pending_cents']!==7500) throw new RuntimeException('M changed original due');
+$expectConflict(fn()=>$payable($withdrawn,true));
+$expectConflict(fn()=>$payable(array_replace($withdrawn,['INSC CURS'=>'X'])));
+$expectConflict(fn()=>$evaluate($withdrawn,$invoice,$lines,$payments,$funds));
+echo "FAC027 payable M same fiscal debt and no revival PASS\n";

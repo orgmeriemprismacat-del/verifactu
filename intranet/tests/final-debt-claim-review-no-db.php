@@ -33,3 +33,9 @@ $closed=array_replace($row,['STATE'=>'X','MOTIU_BAIXA'=>'Baixa no aprovat i no p
 check(FinalDebtClaimReader::reviewable($closed),'historical legacy trace accessible');
 $r=FinalDebtClaimReview::inspect($closed,FinalDebtClaimReader::project($closed)['fingerprint'],static fn($id)=>['_http_status'=>200,'ok'=>true,'source_id'=>(string)$id,'history'=>[]],$economics);
 check(in_array('WEB_CLOSED_WITHOUT_FINAL_EVENT',$r['reasons'],true),'closed WEB without FINAL event requires review');
+foreach([['TIPUS_INSC'=>'G','MEMBERS'=>2],['ENTITAT'=>'X']] as $scope){
+    $shared=FinalDebtClaimReader::project(array_replace($row,$scope));
+    check($shared['legacy_plan']['target']==='X'&&!$shared['legacy_plan']['withdraw_campus']
+        &&$shared['legacy_plan']['paid_notice_variant']===null&&in_array('SHARED_X_REQUIRES_PAY_SCOPE',$shared['issues'],true),
+        'Original shared X demands responsible payment, no student reserve promise');
+}

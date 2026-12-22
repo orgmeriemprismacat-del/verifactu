@@ -62,7 +62,7 @@ final class IntranetFinalDebtClaimMail
             'attachments'=>[],'archive_payment_copy'=>false];
     }
 
-    /** Original approved tutor or responsible group, only with the
+    /** Original approved student, tutor or responsible payer, only with the
      * current PAY-provided URL. No URL construction occurs here. */
     public static function renderApproved(string $destination,array $facts): array
     {
@@ -83,15 +83,31 @@ final class IntranetFinalDebtClaimMail
                 '[NOM_TUTOR]'=>$escape(self::label($contact['name']??null))];
             $body=$template->getTemplate_LastClaimPayApproveTut();
         }else{
-            $contact=$facts['responsible']??null;
+            $type=$facts['payer_type']??null;
             $url=self::label($facts['url']??null);
-            // The upstream invitation policy is sole issuer. Defense in depth:
-            // accept only the native PAY-DEV grouped checkout URL.
-            if(!preg_match('~^https://pay-dev\.prisma\.cat/pagaments/[A-Za-z0-9._%+=-]+$~D',$url))
-                throw new DomainException('FINAL authorized group invitation unavailable');
-            $subject='Pagament pendent del curs '.$title;
-            $fields+=['[NOM_RESPONSABLE]'=>$escape(self::label($contact['name']??null)),'[URL_PAGAMENT]'=>$escape($url)];
-            $body=$template->getTemplate_LastClaimPay_Responsable();
+            // The upstream invitation policy is sole issuer. No URL from
+            // HTTP, legacy CBC or a new payment authorization is accepted.
+            if($type==='GROUP'){
+                if(!preg_match('~^https://pay-dev\.prisma\.cat/pagaments/[A-Za-z0-9._%+=-]+$~D',$url))
+                    throw new DomainException('FINAL authorized group invitation unavailable');
+            }elseif(in_array($type,['INDIVIDUAL','ENTITY'],true)){
+                $order=$facts['idpag']??null;
+                if(!is_int($order)||$order<=0
+                    ||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#(?:ci2|cp2)[.]'.$order.'[.][a-f0-9]{64}$~D',$url))
+                    throw new DomainException('FINAL authorized original course invitation unavailable');
+            }else throw new DomainException('FINAL payer unavailable');
+            $fields+=['[URL_PAGAMENT]'=>$escape($url)];
+            if($type==='INDIVIDUAL'){
+                $contact=['name'=>$name.' '.$surname,'email'=>self::email($facts['email']??null)];
+                $fields+=['[CORREU_ALUMNE]'=>$escape($contact['email'])];
+                $subject='Pagament pendent per a la tramitació del certificat del curs '.$title;
+                $body=$template->getTemplate_LastClaimPayApproveAlumn();
+            }else{
+                $contact=$facts['responsible']??null;
+                $subject='Pagament pendent del curs '.$title;
+                $fields+=['[NOM_RESPONSABLE]'=>$escape(self::label($contact['greeting']??$contact['name']??null))];
+                $body=$template->getTemplate_LastClaimPay_Responsable();
+            }
         }
         $reply=self::email($contact['email']??null);$replyName=self::label($contact['name']??null);
         if($archive){

@@ -28,12 +28,12 @@ final class WithdrawalDebtEligibilityPolicy
     public function evaluate(
         array $enrollment, array $invoices, array $lines, array $allocations,
         array $movements, bool $hasWithdrawnSourceBlock, bool $hasCredit,
-        bool $hasUnresolvedIntent, bool $activeFinal = false
+        bool $hasUnresolvedIntent, bool $activeFinal = false, bool $payableFinal = false
     ): array {
         $id = (int) ($enrollment['ID'] ?? 0);
         $idpag = (int) ($enrollment['IDPAG'] ?? 0);
-        if ($id <= 0 || $idpag <= 0
-            || ($activeFinal ? (($enrollment['INSC CURS'] ?? null) !== '1' || $hasWithdrawnSourceBlock)
+        if ($id <= 0 || $idpag <= 0 || ($payableFinal && !$activeFinal)
+            || ($activeFinal ? (!in_array($enrollment['INSC CURS'] ?? null,$payableFinal?['1','M']:['1'],true) || $hasWithdrawnSourceBlock)
                 : (trim((string) ($enrollment['DATA_BAIXA'] ?? '')) === '' || !$hasWithdrawnSourceBlock))
             || $hasCredit || $hasUnresolvedIntent
         ) {
@@ -152,7 +152,9 @@ final class WithdrawalDebtEligibilityPolicy
                 'mes' => (string) ($enrollment['MES'] ?? ''),
                 'curs' => (string) ($enrollment['CURS'] ?? ''),
             ],
-            'withdrawal_recorded_at' => (string) $enrollment['DATA_BAIXA'],
+            // A payable FINAL M keeps the exact original obligation. The
+            // academic suspension timestamp is deliberately not a fiscal fact.
+            'withdrawal_recorded_at' => $payableFinal?'':(string) $enrollment['DATA_BAIXA'],
             'uuid_factura' => $uuid,
             'fiscal_total_cents' => $total,
             'paid_cents' => $paid,

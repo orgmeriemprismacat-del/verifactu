@@ -184,7 +184,7 @@ final class DebtClaimNotificationService
             if(!$event) throw SifException::notFound('FINAL event not found');
             $case=$cases->findByUuid($db,$event['UUID_CASE'],true);
             $event=$cases->findEventByUuid($db,$uuidEvent,true);
-            if(!$case||!$event||$case['STATE']!=='OPEN'||!in_array($event['RESULT'],['REQUESTED','APPLIED'],true))
+            if(!$case||!$event||!in_array($case['STATE'],['OPEN','CLOSED'],true)||!in_array($event['RESULT'],['REQUESTED','APPLIED'],true))
                 throw SifException::conflict('FINAL case requires reconciliation');
             $targets=$this->finalDestinations($case,$event);
             $receipts=[];$states=[];
@@ -206,7 +206,8 @@ final class DebtClaimNotificationService
                 $receipts[$destination]=['uuid_notification'=>$row['UUID_NOTIFICATION'],'uuid_delivery_attempt'=>$attempts[0]['UUID_DELIVERY_ATTEMPT']];
             }
             if(count($receipts)!==count($targets)){
-                if($event['RESULT']==='APPLIED') throw SifException::conflict('FINAL APPLIED without all delivery receipts');
+                if($event['RESULT']==='APPLIED'||$case['STATE']==='CLOSED')
+                    throw SifException::conflict('FINAL historical bundle has missing delivery receipts');
                 $db->commit();
                 return ['status'=>'COMMUNICATION_PENDING','destinations'=>$states];
             }

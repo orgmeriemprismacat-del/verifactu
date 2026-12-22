@@ -17,6 +17,7 @@
     const money = n => Number.isSafeInteger(n) ? new Intl.NumberFormat('ca-ES', {style:'currency',currency:'EUR'}).format(n/100) : 'No disponible';
     const labels = {I:'Individual',G:'Grup',P:'Pack',R:'Regal',APPROVED:'Aprovat',NOT_APPROVED:'No aprovat',UNKNOWN:'Pendent de verificar',
         WEB_BALANCE:'Saldo WEB inconsistent',ACADEMIC_UNKNOWN:'Resultat acadèmic no acreditat',PAYER_ATTRIBUTION:'Cal atribuir el pagador i l’obligació a cada inscripció',
+        SHARED_X_REQUIRES_PAY_SCOPE:'Baixa X amb pagador compartit: el missatge original reclama el deute al responsable. Cal conciliar el circuit PAY de l’abast original; no aplicar la baixa individual ni prometre una reserva.',
         PARTIAL_PAYMENT:'Hi ha pagaments parcials',INSTALLMENTS:'Fraccionament per revisar',CERTIFICATE_GENERATED:'Consta certificat generat: cal preservar-lo i conciliar el seu estat',
         EXTENSION_UNVERIFIED:'Pròrroga no contrastada amb registre autoritzat',FINAL_JOURNAL_EXISTS:'Ja hi ha traça FINAL a SIF: no repetir',CASE_REVIEW:'Expedient pausat o en revisió',
         SIF_APPLIED_WEB_ACTIVE:'Possible divergència: SIF aplicat i WEB encara actiu',DELIVERY_NOT_CONFIRMED:'Esdeveniment aplicat sense lliurament acreditat',WEB_CLOSED_WITHOUT_FINAL_EVENT:'Traça WEB tancada sense esdeveniment FINAL a la consulta SIF',
