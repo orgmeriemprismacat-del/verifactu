@@ -17,7 +17,7 @@ href='https://campus.prisma.cat/alumnes/contacte/incidencies' target='_blank' st
 color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>formulari de suport</a>:</p>
 
 <a href='https://campus.prisma.cat/alumnes/contacte/incidencies' target='_blank'
-style='display: flex;align-items: center;min-height: 55px;padding: 10px 20px;cursor: pointer;border: 1px solid #ccc;border-radius: 5px;background-color: #8c7a9b!important;color: #fff!important;font-weight: bold;margin-bottom:15px;max-width: fit-content;max-width: --moz-fit-content;'>
+style='display: flex;align-items: center;min-height: 55px;padding: 10px 20px;cursor: pointer;border: 1px solid #ccc;border-radius: 5px;background-color: #8c7a9b!important;color: #fff!important;font-weight: bold;margin-bottom:15px;max-width: fit-content;max-width: -moz-fit-content;'>
 <img title='Suport informàtic' alt='Suport informàtic'
 src='https://campus.prisma.cat/documents/imatges/icones/my-suport.svg'
 style='margin-right: 5px; width: 20px; vertical-align: middle;'>Suport informàtic
@@ -29,8 +29,8 @@ style='font-weight: bold; text-decoration: none;
 color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>La meva intranet</a>», dins del vostre espai d’usuari:</p>
 
 <a href='https://campus.prisma.cat/alumnes/contacte' target='_blank'
-style='display: flex;align-items: center;min-height: 55px;padding: 10px 20px;cursor: pointer;border: 1px solid #ccc;border-radius: 5px;background-color: #496baa!important;color: #fff!important;font-weight: bold;margin-bottom:15px;max-width: fit-content;max-width: --moz-fit-content;''>
-<img title='Preguntes freqüents' alt='Preguntes freqüents'
+style='display: flex;align-items: center;min-height: 55px;padding: 10px 20px;cursor: pointer;border: 1px solid #ccc;border-radius: 5px;background-color: #496baa!important;color: #fff!important;font-weight: bold;margin-bottom:15px;max-width: fit-content;max-width: -moz-fit-content;'>
+<img title='La meva intranet' alt='La meva intranet'
 src='https://campus.prisma.cat/documents/imatges/icones/my-intranet-alumnes.svg'
 style='margin-right: 5px; width: 20px; vertical-align: middle;'>La meva intranet
 </a>

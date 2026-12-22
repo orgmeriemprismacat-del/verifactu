@@ -18,12 +18,11 @@ if ( $cas1 == 1 ) {
 if ( $cas2 == 1 ) {
    /*  CURSOS SDA SUI GED */
    $materialCurs = "<p>A partir d’ara ja podeu entrar al vostre curs per
-   <strong>presentar-vos</strong>, i a més a més podeu:
+   <strong>presentar-vos</strong>, i a més a més podeu:</p>
       <ul>
       <li>Llegir la <strong>Guia general</strong>.</li>
       <li>Visitar els enllaços de la <strong>Mediateca</strong>.</li>
-      </ul>
-   </p>";
+      </ul>";
 }
 else {
    $apartatLectures = "";
@@ -32,13 +31,12 @@ else {
    }
 
    $materialCurs = "<p>A partir d’ara ja podeu entrar al vostre curs per
-   <strong>presentar-vos</strong>, i a més a més podeu:
+   <strong>presentar-vos</strong>, i a més a més podeu:</p>
       <ul>
          ".$apartatLectures."
          <li>Consultar la <strong>Bibliografia</strong>.</li>
          <li>Visitar els enllaços de la <strong>Mediateca</strong>.</li>
-      </ul>
-   </p>";
+      </ul>";
 }
 
 $missatge = "<p>Bon dia,</p>
@@ -66,7 +64,7 @@ $missatge = "<p>Bon dia,</p>
    </p>
    <p>Un cop dins del campus, trobareu els cursos actius a l’apartat
    «<strong>Tots els meus cursos</strong>». Només cal clicar-hi per començar.</p>
-   <p>Si teniu qualsevol dubte o incidència sobre el funcionament del curs, estem a la vostra disposició:
+   <p>Si teniu qualsevol dubte o incidència sobre el funcionament del curs, estem a la vostra disposició:</p>
       <ul>
          <li>
             📧 <a href='mailto:secretaria@prisma.cat' style='font-weight: bold; text-decoration: none;
@@ -77,7 +75,6 @@ $missatge = "<p>Bon dia,</p>
             (de dilluns a divendres, de 8 h a 15 h)
          </li>
       </ul>
-   </p>
    <p>Rebeu una salutació ben cordial,</p>
    <p>Pablo Martori</p>
    <p>Secretari Pedagògic</p>";
