@@ -50,6 +50,14 @@ final class IntranetPublicBoundary
                 $allowed[] = '/comunicats/certificat/';
                 $allowed[] = '/comunicats/certificat';
                 break;
+            case 'tutors-proposta-tutoritzacio.php':
+                $allowed[] = '/tutors/proposta-tutoritzacio/';
+                $allowed[] = '/tutors/proposta-tutoritzacio';
+                break;
+            case 'tutors-confirmacio-tutoritzacio.php':
+                $allowed[] = '/tutors/confirmacio-tutoritzacio/';
+                $allowed[] = '/tutors/confirmacio-tutoritzacio';
+                break;
             case 'comunicat-tancament-curs.php':
                 $allowed[] = '/comunicats/tancament-curs/';
                 $allowed[] = '/comunicats/tancament-curs';

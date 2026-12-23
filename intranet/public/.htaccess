@@ -61,3 +61,7 @@ RewriteRule ^comunicats/ia/?$ comunicat-ia.php [END,QSA]
 RewriteRule ^comunicats/certificat/?$ comunicat-certificat.php [END,QSA]
 RewriteRule ^comunicats/tancament-curs/?$ comunicat-tancament-curs.php [END,QSA]
 RewriteRule ^cursos/fi-cursos/correu-comunicat-certificat/?$ cursos-fi-cursos-correu-comunicat-certificat.php [END,QSA]
+
+RewriteRule ^tutors/proposta-tutoritzacio/?$ tutors-proposta-tutoritzacio.php [END,QSA]
+
+RewriteRule ^tutors/confirmacio-tutoritzacio/?$ tutors-confirmacio-tutoritzacio.php [END,QSA]
