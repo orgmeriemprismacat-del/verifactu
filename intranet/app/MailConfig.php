@@ -3,6 +3,14 @@
 final class MailConfig {
     // Activar NOMÉS després de validar Google Workspace i les IP de sortida.
     const WORKSPACE_ENABLED = false;
+    const WORKSPACE_RELAY_ENABLED = false;
+    // Bloqueig global durant la migració. No activar fins a validar l'entorn.
+    const SEND_ENABLED = false;
+    // Opt-in independent: no habilita enviaments de producció.
+    const TEST_SEND_ENABLED = false;
+    const TEST_WORKSPACE_ENABLED = false;
+    // Llista explícita de bústies internes de prova. Buida = bloqueig.
+    const TEST_RECIPIENTS = array();
     const WORKSPACE_HOST = 'smtp-relay.gmail.com';
     const COMVIVE_HOST = 'formacio.prisma.cat';
     const PORT = 587;
@@ -16,10 +24,10 @@ final class MailConfig {
      * No exposa ni desa les credencials fora de la petició.
      */
     private static function externalFormCredentials() {
-        require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
-        $db = new ConnexioBBDDSTMT();
-        $db->connectarBD();
+        require_once __DIR__ . '/LegacyConnexioWeb.php';
+        $db = new LegacyConnexioWeb();
         try {
+            $db->connectarBD();
             $stmt = $db->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)');
             if (!$stmt) return self::failure('Mail: consulta autenticacio Formacio fallida');
             try {
@@ -38,7 +46,9 @@ final class MailConfig {
                 $db->closeStmt();
             }
         } finally {
-            $db->desconectarBD();
+            if ($db->connexio instanceof mysqli && !$db->connexio->connect_errno) {
+                $db->desconectarBD();
+            }
         }
     }
 
@@ -84,7 +94,7 @@ final class MailConfig {
             return self::failure('remitent no autoritzat');
         }
         if ($domain === 'prisma.cat') {
-            if (!self::WORKSPACE_ENABLED) return self::failure('Workspace encara no activat');
+            if (!(self::WORKSPACE_ENABLED && self::WORKSPACE_RELAY_ENABLED) && !(self::TEST_WORKSPACE_ENABLED && self::testMode())) return self::failure('Workspace encara no activat');
             if ($fromDomain !== 'prisma.cat') return self::failure('remitent fora del domini Workspace');
         } elseif (!is_string($password) || $password === '') {
             return self::failure('falta credencial Comvive');
@@ -124,8 +134,43 @@ final class MailConfig {
         return false;
     }
 
+    private static function testMode() {
+        return self::TEST_SEND_ENABLED && in_array(getenv('SIF_ENV'),
+            array('development', 'test', 'preproduction'), true);
+    }
+
+    /** No redirigim correus: tots els destinataris han de ser de prova. */
+    private static function testRecipientsAllowed($mailer) {
+        $allowed = array();
+        foreach (self::TEST_RECIPIENTS as $address) {
+            if (!in_array(self::domain($address), array('prisma.cat', 'formacio.prisma.cat'), true)) return false;
+            $allowed[] = strtolower(trim($address));
+        }
+        $count = 0;
+        foreach (array('getToAddresses', 'getCcAddresses', 'getBccAddresses') as $method) {
+            if (!is_callable(array($mailer, $method))) return false;
+            $rows = $mailer->$method();
+            if (!is_array($rows)) return false;
+            foreach ($rows as $row) {
+                if (!is_array($row) || !isset($row[0]) || !is_string($row[0]) ||
+                    !in_array(strtolower(trim($row[0])), $allowed, true)) return false;
+                ++$count;
+            }
+        }
+        return $count > 0;
+    }
+
     public static function send($mailer) {
         try {
+            if (self::testMode()) {
+                if (!self::testRecipientsAllowed($mailer)) return self::failure('destinataris de prova no autoritzats');
+                if ($mailer->Host === self::WORKSPACE_HOST && !self::TEST_WORKSPACE_ENABLED) return self::failure('Workspace de prova bloquejat');
+                if (!in_array($mailer->Host, array(self::WORKSPACE_HOST, self::COMVIVE_HOST), true)) return self::failure('transport de prova no autoritzat');
+            } elseif (!self::SEND_ENABLED || getenv('SIF_ENV') !== 'production') {
+                return self::failure('enviament SMTP bloquejat per configuracio o entorn');
+            }
+            if (!in_array($mailer->Host, array(self::WORKSPACE_HOST, self::COMVIVE_HOST), true)) return self::failure('transport no autoritzat');
+            if (!self::testMode() && $mailer->Host === self::WORKSPACE_HOST && (!self::WORKSPACE_ENABLED || !self::WORKSPACE_RELAY_ENABLED)) return self::failure('relay Workspace bloquejat');
             if (!$mailer->send()) return self::failure('enviament SMTP fallit');
             error_log('MailConfig: resultat=OK; transport=' .
                 ($mailer->Host === self::WORKSPACE_HOST ? 'Workspace' : 'Comvive'));

@@ -4,6 +4,7 @@
     * @brief Conté tota la informació relacionada amb un MailSMTP
 */
 class MailSMTPComvive {
+    private $enviat = false;
     private $mailer; /**< Text PHPMailerAutoload*/
     private $firma; /**< Text firma del missatge */
 
@@ -21,102 +22,13 @@ class MailSMTPComvive {
       date_default_timezone_set('Europe/Madrid');
 
       require_once dirname(__DIR__) . '/private/vendor/PHPMailerAutoload.php';
+      require_once __DIR__ . '/MailConfig.php';
       $this->mailer = new PHPMailer;
       $this->mailer->CharSet = 'UTF-8';
-      $this->mailer->isSMTP();
-      $this->mailer->SMTPDebug = 0;
-      $this->mailer->Debugoutput = 'html';
-      $this->mailer->Host = 'prisma.cat';
-      $this->mailer->Port = 587;
-      $this->mailer->SMTPSecure = 'tls';
-      $this->mailer->SMTPAuth = true;
-
-      $this->firma = self::signatura($qui, $departament);
-
-      $this->mailer->Username = $username;
-   	$this->mailer->Password = $password;
-      $this->mailer->setFrom($correuFrom, $nomFrom);
-      $this->mailer->addReplyTo($correuReply, $nomReply);
-      $this->mailer->addAddress($correuTo, $nomTo);
-      $this->mailer->Subject = $subject;
-      $missatges = $missatge.$this->firma->get();
-      $this->mailer->msgHTML($missatges);
-      $this->mailer->send();
-   }
-
-   /** Prepare the existing signed HTML envelope without constructing PHPMailer,
-    * opening a connection, accessing credentials or sending a message. */
-   public static function prepareEnvelope(array $message): array {
-      require_once __DIR__.'/Text.php';
-      foreach (['recipient','from','reply_to'] as $field) {
-         if (!is_string($message[$field]??null) || !filter_var($message[$field],FILTER_VALIDATE_EMAIL))
-            throw new InvalidArgumentException('CUR010_MAIL_ADDRESS_REVIEW');
+      if (!MailConfig::configure($this->mailer, $username, $password, $correuFrom)) {
+         return;
       }
-      foreach (['recipient_name','from_name','reply_to_name','subject','signature_name','signature_department'] as $field) {
-         if (!is_string($message[$field]??null) || trim($message[$field])==='' ||
-             preg_match('/[\x00-\x1f\x7f]/',$message[$field]))
-            throw new InvalidArgumentException('CUR010_MAIL_HEADER_REVIEW');
-      }
-      if (!is_string($message['html']??null) || trim($message['html'])==='' ||
-          str_contains($message['html'],'[URL_PAGAMENT_CONFIRMADA]'))
-         throw new InvalidArgumentException('CUR010_MAIL_BODY_REVIEW');
-      $name=htmlspecialchars($message['signature_name'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-      $department=htmlspecialchars($message['signature_department'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-      $message['html'].=self::signatura($name,$department)->get();
-      return $message;
-   }
 
-   /** QA-only envelope routing. The original signed HTML stays unchanged;
-    * no real recipient or Reply-To survives the transport boundary. */
-   public static function qaEnvelope(array $message, string $qa): array {
-      if (!filter_var($qa,FILTER_VALIDATE_EMAIL)
-          || !is_string($message['recipient']??null)
-          || !filter_var($message['recipient'],FILTER_VALIDATE_EMAIL)
-          || strcasecmp(trim($message['recipient']),$qa)===0
-          || !is_string($message['subject']??null) || trim($message['subject'])===''
-          || preg_match('/[\x00-\x1f\x7f]/',$message['subject'])
-          || !is_string($message['html']??null) || trim($message['html'])===''
-          || str_contains($message['html'],'[URL_PAGAMENT_CONFIRMADA]'))
-         throw new InvalidArgumentException('CUR010_MAIL_QA_REVIEW');
-      return ['recipient'=>$qa, 'recipient_name'=>'QA PrisMa',
-         'reply_to'=>$qa, 'reply_to_name'=>'QA PrisMa',
-         'subject'=>'[DEV QA CUR010] '.$message['subject'], 'html'=>$message['html']];
-   }
-
-   /**
-    * Explicitly composed DEV transport. Reuses candidate shared MailConfig
-    * without changing the historical constructor or enabling Workspace.
-    * Never call with natural recipients, never retry uncertain SMTP.
-    */
-   public static function sendQaEnvelope(array $message, object $intranet): string {
-      if (getenv('SIF_ENV')!=='development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1')
-         return 'not_sent';
-      $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
-      if (!filter_var($qa,FILTER_VALIDATE_EMAIL)) return 'not_sent';
-      $envelope=self::qaEnvelope($message,$qa);
-      $auth=$intranet->getAuthSMTP_Secretaria();
-      if (!is_array($auth) || !is_string($auth[0]??null) || !is_string($auth[1]??null)
-          || !is_string($auth[2]??null) || !filter_var($auth[0],FILTER_VALIDATE_EMAIL)
-          || strcasecmp($auth[0],(string)($message['from']??''))!==0
-          || $auth[2]!==($message['from_name']??null)) return 'not_sent';
-      require_once __DIR__.'/MailConfig.php';
-      require_once dirname(__DIR__).'/private/vendor/PHPMailerAutoload.php';
-      $mailer=new PHPMailer;
-      $mailer->CharSet='UTF-8';
-      if (!MailConfig::configure($mailer,$auth[0],$auth[1],$auth[0])) return 'not_sent';
-      if (!$mailer->setFrom($auth[0],$auth[2])
-          || !$mailer->addReplyTo($envelope['reply_to'],$envelope['reply_to_name'])
-          || !$mailer->addAddress($envelope['recipient'],$envelope['recipient_name']))
-         return 'not_sent';
-      $mailer->Subject=$envelope['subject'];
-      $mailer->msgHTML($envelope['html']);
-      if (getenv('SIF_ENV')!=='development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
-          || trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'))!==$qa) return 'not_sent';
-      return MailConfig::send($mailer)?'qa':'review';
-   }
-
-   // Shared by delivery and preview. Never construct a mailer to preview.
-   public static function signatura($qui, $departament): Text {
       $depart = $qui."<br>".$departament."<br>
    	Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa<br>
    	972 21 75 65 - 678 12 36 87<br>";
@@ -139,14 +51,34 @@ class MailSMTPComvive {
 
    	$priv = "<p style='font-size:10px' align=justify><br />Aquest missatge es dirigeix exclusivament al seu destinatari; si no &eacute;s aix&iacute;, et preguem que ens ho comuniquis i l’esborris. La informaci&oacute; tractada pot ser confidencial i no est&agrave; permesa la seva comunicaci&oacute;, reproducci&oacute; o distribuci&oacute;. De conformitat amb el que disposa la normativa vigent en protecció de dades (<em>RGPD</em> i <em>LOPD</em>), les teves dades personals estan incorporades als nostres fitxers amb la finalitat de dur a terme correctament les gestions acad&eacute;miques i administratives i mantenir el contacte amb tu per via correu electr&ograve;nic. En qualsevol moment pots exercir els teus drets d'acc&eacute;s, rectificaci&oacute;, cancel·laci&oacute; i oposici&oacute; escrivint a l'Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa a atencio.usuari@formacio.prisma.cat. Consulta l’<a title=\"Avís legal\" name=\"Avís legal\" href=\"https://www.prisma.cat/avis-legal\" target=\"_blank\">Av&iacute;s legal</a> per a més informaci&oacute;.</p>";
 
-      $firma = new Text("<div style='font: 13px/ 1.5 Arial,Helvetica,sans-serif; '>");
-      $firma->addLast($depart);
-      $firma->addLast($urlPrisma);
-      $firma->addLast($xarxes);
-      $firma->addLast($priv);
-      $firma->addLast('</div>');
+      $this->firma = new Text("<div style='font: 13px/ 1.5 Arial,Helvetica,sans-serif; '>");
+      $this->firma->addLast($depart);
+      $this->firma->addLast($urlPrisma);
+      $this->firma->addLast($xarxes);
+      $this->firma->addLast($priv);
+      $this->firma->addLast('</div>');
 
-      return $firma;
+      if (!$this->mailer->setFrom($correuFrom, $nomFrom) ||
+          !$this->mailer->addAddress($correuTo, $nomTo)) {
+         MailConfig::failure('From o destinatari invalid');
+         return;
+      }
+      if (trim((string)$correuReply) !== '' && !$this->mailer->addReplyTo($correuReply, $nomReply)) {
+         MailConfig::failure('Reply-To invalid');
+         return;
+      }
+      $this->mailer->Subject = $subject;
+      $missatges = $missatge.$this->firma->get();
+      $this->mailer->msgHTML($missatges);
+      $this->enviat = MailConfig::send($this->mailer);
+   }
+
+   /**
+    * Indica si el servidor SMTP ha acceptat el correu.
+    * No garanteix el lliurament final al destinatari.
+    */
+   public function isSent(): bool {
+       return $this->enviat;
    }
 }
 ?>
