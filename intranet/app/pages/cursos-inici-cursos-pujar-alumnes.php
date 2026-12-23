@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/Intranet.php';
 require_once dirname(__DIR__) . '/Date.php';
 require_once dirname(__DIR__) . '/IntranetSectionAccess.php';
+require_once dirname(__DIR__) . '/IntranetMutationCsrf.php';
 require_once dirname(__DIR__) . '/inc/comprovarSessio.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
@@ -12,6 +13,7 @@ try {
     }
     $route = '/cursos/inici-cursos/generar-fitxer-pujada-alumnes/';
     $user = IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route);
+    $csrf = IntranetMutationCsrf::token('pujada_alumnes');
     $intranet = new Intranet(serialize($user));
     $intranet->setUrl($route);
     $pageContent = '<div class="p-3"><button type="button" class="btn-menu btn btn-primary" aria-label="Obre/tanca el menú">☰</button></div><div id="content-page" class="px-3 py-2">' . $intranet->mostrarPage($user) . '</div>';
@@ -26,6 +28,7 @@ try {
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
+        <meta name="pujada-csrf" content="<?php echo htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8'); ?>">
 		<meta charset="utf-8">
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -59,7 +62,7 @@ try {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/cursos-inici-cursos-pujar-alumnes.css?ver=1.0"/>
 		<script src="/js/general_v5.js?ver=1.0"></script>
-		<script src="/js/cursos-inici-cursos-pujar-alumnes.js?ver=1.3"></script>
+		<script src="/js/cursos-inici-cursos-pujar-alumnes.js?ver=1.4"></script>
 
 	</body>
 </html>

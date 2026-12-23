@@ -81,16 +81,22 @@ requestMain.done(function( message ) {
 		$(idCnt+"").on("click", "#confirmar-pujada-inscr", function(e) {
 			if ( tePermisEdicio ) {
 				var existeixAlgunCanvi = false;
+                var pending = $(idCnt+" button.marcat").length;
+                var completed = 0;
+                if (!pending || $(this).prop("disabled")) return;
+                var button = $(this).prop("disabled", true);
 				$('#modalActualitzarPujadaInscripcions .modal-body').html('');
 
 				var createInscr = $.ajax({
 					url: path + "inici/crearFitxerPujadaInscripcions.php",
 					method: "POST",
+                    headers: { "X-CSRF-Token": $('meta[name="pujada-csrf"]').attr("content") },
 					dataType: "html"
 				});
 
 				createInscr.done(function( msgInsc ) {
 					if ( msgInsc.toLowerCase().includes("error") ) {
+                        button.prop("disabled", false);
 						afegirHeaderModalError("Alerta");
 						afegirTextModalError("Hi ha hagut un error a l'hora de crear el fitxer");
 						mostrarModalError();
@@ -126,6 +132,7 @@ requestMain.done(function( message ) {
 								var updInscr = $.ajax({
 									url: path + "inici/pujarInscripcions.php",
 									method: "POST",
+                    headers: { "X-CSRF-Token": $('meta[name="pujada-csrf"]').attr("content") },
 									data: {
 										any : anyUsuariInscrit,
 										mes : mesUsuariInscrit,
@@ -154,13 +161,18 @@ requestMain.done(function( message ) {
 										esPrimerCanviCert = false;
 										$('#modalActualitzarPujadaInscripcions .modal-body').append(msg);
 									}
-									if ($(idCnt+" button.marcat").length === i+1) {
-										var msgF = "Descàrrega pendent de validació segura.";
-										$('#modalActualitzarPujadaInscripcions .modal-body').append(msgF);
-									}
+									if (msgInscr === fitxerPujada) completed++;
 								});
 
-								updInscr.fail(function( jqXHR, textStatus, errorThrown ) {
+								updInscr.always(function() {
+                                    if (--pending === 0) {
+                                        button.prop('disabled', false);
+                                        if (completed > 0) {
+                                            $('#modalActualitzarPujadaInscripcions .modal-body').append($('<a>').attr('href', path + 'inici/descarregarFitxerPujada.php?fitxer=' + encodeURIComponent(fitxerPujada)).text('Descarregar CSV'));
+                                        }
+                                    }
+                                });
+                                updInscr.fail(function( jqXHR, textStatus, errorThrown ) {
 									rerrorFunction( jqXHR, textStatus, errorThrown, "Hi ha hagut algun error al actualitzar el registre <strong>"+idCurs+"</strong>: " );
 								});
 							}
@@ -175,6 +187,7 @@ requestMain.done(function( message ) {
 				});
 
 				createInscr.fail(function( jqXHR, textStatus, errorThrown ) {
+                    button.prop("disabled", false);
 					rerrorFunction( jqXHR, textStatus, errorThrown, "Hi ha hagut algun error a l'hora de crear el fitxer: " );
 				});
 
@@ -279,7 +292,8 @@ function mostrarInformacioAlumne( idInscripcio, idCurs, idUser ) {
 
 					var requestSavePers = $.ajax({
 						url: path + "inici/actualitzaDadesPersonals.php",
-						method: "GET",
+						method: "POST",
+                    headers: { "X-CSRF-Token": $('meta[name="pujada-csrf"]').attr("content") },
 						data: {
 							idinsc : idinsc,
 							nom : nominsc,

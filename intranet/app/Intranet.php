@@ -4115,28 +4115,21 @@ class Intranet
 	* 			$email, TELEFON per $telefon, ADRECA per $adreca, Codi_Postal per $cp,
 	*			Poblacio per $poblacio on la id d'inscripció és $idInsc
    */
-	public function actualitzaDadesPersonals_pujadaAlumnes( $idInsc, $nom, $cog, $email, $tel, $adreca, $cp, $poblacio) {
+	public function actualitzaDadesPersonals_pujadaAlumnes($idInsc, $nom, $cog, $email, $tel, $adreca, $cp, $poblacio) {
 		$this->assertAcademicEnrollmentAvailable($idInsc);
+		if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new Exception('', 4221);
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-
-		echo $idInsc." ".$nom." ".$cog." ".$email." ".$tel." ".$adreca." ".$cp." ".$poblacio."<br />";
-		echo $this->consultesBD_Web["updInscDadesPers_Pujada"]."<br />";
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updInscDadesPers_Pujada"] ) ) {
-			$stmt->bind_param("sssdsssd", $nom, $cog, $email,
-			$tel, $adreca, $cp, $poblacio, $idInsc);
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
+		try {
+			$stmt = $conWeb->prepare($this->consultesBD_Web["updInscDadesPers_Pujada"]);
+			if (!$stmt) throw new Exception('', 4221);
+			$stmt->bind_param("sssssssi", $nom, $cog, $email, $tel, $adreca, $cp, $poblacio, $idInsc);
+			if (!$stmt->execute()) throw new Exception('', 4221);
+			return "OK";
+		} finally {
+			if (!empty($stmt)) $conWeb->closeStmt();
+			$conWeb->desconectarBD();
 		}
-		else {
-			throw new Exception('', 4221);
-		}
-		$conWeb->desconectarBD();
-
-		return $mostrar;
 	}
 
 	/**
@@ -4165,30 +4158,20 @@ class Intranet
    * @return Es crea un fitxer per la pujada de les inscripcions
    */
 	public function crearFitxerPujadaInscripcions() {
-		$fecha = new DateTime();
-		$tmp = $fecha->getTimestamp();
-		$dataHora = $fecha->format('d-m-Y_H:i:s');
-
-		$csv_file = "pujada-inscripcions-".$dataHora.".csv";
+		$csv_file = "pujada-inscripcions-".(new DateTime())->format('d-m-Y_H-i-s')."-".bin2hex(random_bytes(16)).".csv";
 		$path_file = IntranetPrivateFilePaths::file($csv_file);
-
-		//Posem la capçalera del fitxer de la puajda de les inscripcions
-		$csv="username;password;firstname;lastname;email;city;lang;course1;autosubscribe;maildisplay";
-		//Generem el fitxer
-		if (!$handle = fopen($path_file, "a+")) {
-		    echo "Cannot open file";
-		    exit;
-		}
-		//Omplim el fitxer
-		if (fwrite($handle, mb_convert_encoding($csv, 'ISO-8859-1', 'UTF-8')) === FALSE) {
-		    echo "Cannot write to file";
-		    exit;
+		$csv = "username;password;firstname;lastname;email;city;lang;course1;autosubscribe;maildisplay\n";
+		$handle = fopen($path_file, "xb");
+		if (!$handle) throw new RuntimeException('CSV_CREATE_FAILED');
+		try {
+			if (fwrite($handle, $csv) !== strlen($csv) || !fflush($handle)) throw new RuntimeException('CSV_WRITE_FAILED');
+		} catch (Throwable $e) {
+			fclose($handle);
+			unlink($path_file);
+			throw $e;
 		}
 		fclose($handle);
-
-		$mostrar = $csv_file;
-
-		return $mostrar;
+		return $csv_file;
 	}
 
 	/**
@@ -4199,53 +4182,46 @@ class Intranet
 	* per la pujada de les inscripcions en el fitxer $fitxer
    */
 	public function pujar_Inscripcions($usuari, $any, $mes, $curs, $aula, $fitxer, $nom, $cognoms, $email, $poblacio) {
-		$incCurs = '0';
-
-		echo $this->consultesBD_Web["updPujadaInsc"]."<br />";
+		if (!preg_match('/^pujada-inscripcions-[0-9-]+_[0-9-]+-[a-f0-9]{32}\.csv$/D', $fitxer)) throw new Exception('', 4215);
+		if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $usuari === '') throw new Exception('', 4215);
+		$path = IntranetPrivateFilePaths::file($fitxer);
+		if (!is_file($path) || is_link($path)) throw new Exception('', 4215);
+		$handle = fopen($path, 'r+b');
+		if (!$handle) throw new Exception('', 4215);
 		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updPujadaInsc"] ) ) {
-			$stmt->bind_param("sssdss", $aula, $usuari, $curs, $any, $mes, $incCurs);
-			if (!$stmt->execute() || $stmt->affected_rows < 1) {
-				$conWeb->closeStmt();
-				$conWeb->desconectarBD();
-				throw new Exception('', 4215);
-			}
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
+		$transaction = false;
+		$offset = null;
+		$connected = false;
+		try {
+			if (!flock($handle, LOCK_EX) || fseek($handle, 0, SEEK_END) !== 0) throw new Exception('', 4215);
+			$offset = ftell($handle);
+			if ($offset === false) throw new Exception('', 4215);
+			$conWeb->connectarBD();
+			$connected = true;
+			if (!$conWeb->connexio->begin_transaction()) throw new Exception('', 4215);
+			$transaction = true;
+			$incCurs = '0';
+			$sql = str_replace('USUARI LIKE ?', 'USUARI = ?', $this->consultesBD_Web["updPujadaInsc"]);
+			$stmt = $conWeb->prepare($sql);
+			if (!$stmt) throw new Exception('', 4215);
+			$stmt->bind_param("sssiss", $aula, $usuari, $curs, $any, $mes, $incCurs);
+			if (!$stmt->execute() || $stmt->affected_rows !== 1) throw new Exception('', 4215);
+			$fields = [$usuari, '', $nom, $cognoms, $email, $poblacio, 'ca', $any.$curs.$mes.$aula, '0', '2'];
+			$fields = array_map(static function ($value) { return mb_convert_encoding((string)$value, 'ISO-8859-1', 'UTF-8'); }, $fields);
+			if (fputcsv($handle, $fields, ';', '"', '') === false || !fflush($handle)) throw new Exception('', 4215);
+			if (!$conWeb->connexio->commit()) throw new Exception('', 4215);
+			$transaction = false;
+			return $fitxer;
+		} catch (Throwable $e) {
+			if ($transaction) $conWeb->connexio->rollback();
+			if (is_int($offset) && (!ftruncate($handle, $offset) || !fflush($handle))) throw new RuntimeException('CSV_ROLLBACK_FAILED', 0, $e);
+			throw $e;
+		} finally {
+			if (!empty($stmt)) $conWeb->closeStmt();
+			if ($connected) $conWeb->desconectarBD();
+			flock($handle, LOCK_UN);
+			fclose($handle);
 		}
-		else {
-			throw new Exception('', 4215);
-		}
-
-		$conWeb->desconectarBD();
-
-		$idCurs = $any.$curs.$mes.$aula;
-
-		$csv_end = "";
-		$csv_sep = ";";
-		$csv_file = $fitxer;
-		$path_file = IntranetPrivateFilePaths::file($csv_file);
-		$csv.= "
-		".$usuari.$csv_sep."".$csv_sep.$nom.$csv_sep.$cognoms.$csv_sep;
-		$csv.= $email.$csv_sep.$poblacio.$csv_sep."ca".$csv_sep.$idCurs.$csv_sep."0".$csv_sep."2".$csv_end;
-
-		// //Generamos el csv de todos los datos
-		if (!$handle = fopen($path_file, "a+")) {
-		    echo "Cannot open file";
-		    exit;
-		}
-		if (fwrite($handle, mb_convert_encoding($csv, 'ISO-8859-1', 'UTF-8')) === FALSE) {
-		    echo "Cannot write to file";
-		    exit;
-		}
-		fclose($handle);
-
-		$mostrar = $csv_file;
-
-		return $mostrar;
 	}
 
 	/* ############################## INTRANET D'ALUMNES ############################## */
