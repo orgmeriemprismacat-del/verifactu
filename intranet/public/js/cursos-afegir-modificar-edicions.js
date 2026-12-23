@@ -220,26 +220,36 @@ function enviaFitxer( fitxer, orderby, asc ) {
                 button.prop('disabled', true);
                 $('#modalInsertCurs .modal-body').empty();
                 let completed = 0;
-                try {
-                    for (const row of rows) {
-                        const data = {};
-                        for (const key of ['cursEscolar','codiGtaf','nomCurs','dataI','dataF','aula','idAula','any','mes','idCurs','codiCurs','idPreu','public','hores']) data[key] = row[key];
-                        data.dataRes = dataRes;
+                const failed = [];
+                for (const row of rows) {
+                    const data = {};
+                    for (const key of ['cursEscolar','codiGtaf','nomCurs','dataI','dataF','aula','idAula','any','mes','idCurs','codiCurs','idPreu','public','hores']) data[key] = row[key];
+                    data.dataRes = dataRes;
+                    try {
                         const result = await $.ajax({url: path + 'cursos/inserirCurs.php', method: 'POST', headers, data, dataType: 'json'});
                         if (!result || result.ok !== true) throw new Error('INSERT_FAILED');
                         completed++;
                         $('<p>').text('Curs creat: ' + row.nomCurs + ' — GTAF ' + row.codiGtaf).appendTo('#modalInsertCurs .modal-body');
+                    } catch (error) {
+                        failed.push(row);
+                        $('<p>').text('Curs no confirmat: ' + row.nomCurs + ' — GTAF ' + row.codiGtaf).appendTo('#modalInsertCurs .modal-body');
+                        // Una fallada individual no impedeix intentar els cursos següents.
                     }
-                    const result = await $.ajax({url: path + 'cursos/inserirNumTramit.php', method: 'POST', headers, data: {dataRes, numTramit: tramit}, dataType: 'json'});
-                    if (!result || result.ok !== true) throw new Error('TRAMIT_FAILED');
-                    $('<p>').text('S’ha generat correctament el tràmit.').appendTo('#modalInsertCurs .modal-body');
-                    $('#prev-add-edicions').modal('hide');
-                    $('#modalInsertCurs').modal('show');
-                } catch (error) {
-                    afegirHeaderModalError('Alerta');
-                    afegirTextModalError('Importació interrompuda. Cursos confirmats: ' + completed + '/' + rows.length + '. Revisa la BD abans de repetir: una resposta perduda pot ocultar una inserció correcta.');
-                    mostrarModalError();
                 }
+                $('<p>').text('Cursos confirmats: ' + completed + '/' + rows.length + '. No confirmats: ' + failed.length).appendTo('#modalInsertCurs .modal-body');
+                if (failed.length === 0) {
+                    try {
+                        const result = await $.ajax({url: path + 'cursos/inserirNumTramit.php', method: 'POST', headers, data: {dataRes, numTramit: tramit}, dataType: 'json'});
+                        if (!result || result.ok !== true) throw new Error('TRAMIT_FAILED');
+                        $('<p>').text('S’ha generat correctament el tràmit.').appendTo('#modalInsertCurs .modal-body');
+                    } catch (error) {
+                        $('<p>').text('Cursos confirmats, però el registre del tràmit no s’ha pogut confirmar. Revisa la BD.').appendTo('#modalInsertCurs .modal-body');
+                    }
+                } else {
+                    $('<p>').text('Tràmit no registrat. Revisa la BD i torna a analitzar el CSV abans de repetir: una resposta perduda pot ocultar una inserció correcta.').appendTo('#modalInsertCurs .modal-body');
+                }
+                $('#prev-add-edicions').modal('hide');
+                $('#modalInsertCurs').modal('show');
                 // No permetre repetir la mateixa previsualització, ni després d’un error ambigu.
             });
 		});

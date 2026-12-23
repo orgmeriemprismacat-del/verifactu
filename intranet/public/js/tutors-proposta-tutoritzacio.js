@@ -232,7 +232,8 @@ function mostrarCursosPropostaTutoritzacio(any, mes, orderBy, asc) {
 					/* CHANGED Canviar GET per POST */
 					var sendMsg = $.ajax({
 						url: path + "tutors/enviarMsgPropostaTutoritzacio.php",
-						method: "GET",
+						method: "POST",
+        headers: { "X-CSRF-Token": $('meta[name="tutors-csrf"]').attr("content") },
 						data: {
 							any: any,
 							mes: mes,
@@ -323,7 +324,8 @@ function assignarTutor(codiCurs, idCurs, aula, idCuho, any, mes) {
 	mostrarModalLoading();
 	var req = $.ajax({
 		url: path + "tutors/assignarTutorCurs.php",
-		method: "GET",
+		method: "POST",
+        headers: { "X-CSRF-Token": $('meta[name="tutors-csrf"]').attr("content") },
 		data: {
 			any : any,
 			mes : mes,

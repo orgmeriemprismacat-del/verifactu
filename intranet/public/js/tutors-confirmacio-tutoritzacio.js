@@ -149,6 +149,7 @@ function confirmaTutoritzacio( any, mes, codiCurs, aula ) {
 	var updConfCurs = $.ajax({
 		url: path + "tutors/confirmarTutoritzacio.php",
 		method: "POST",
+        headers: { "X-CSRF-Token": $('meta[name="tutors-csrf"]').attr("content") },
 		data: {
 			any : any,
 			mes : mes,

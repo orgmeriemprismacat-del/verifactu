@@ -22948,6 +22948,8 @@ class Intranet
 	public function updCursos_PreviIniciCursos_AssignarTutors($codiCurs, $idCurs, $aula, $idCuho, $any, $mes) {
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
+		try {
+			if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException("TRANSACTION_FAILED");
 
 		/* Busco el dni tutor relacionat amb el id_cuho i el codicurs */
 		// echo $this->consultesBD_Web["cnsInfoByIdCuhoCurs"]."<br />";
@@ -22955,10 +22957,10 @@ class Intranet
 		// echo $idCuho."<br /><br />";
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInfoByIdCuhoCurs"] ) ) {
 			$stmt->bind_param("sd", $codiCurs, $idCuho);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->store_result();
 			$stmt->bind_result($dniTutor);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -22975,7 +22977,7 @@ class Intranet
 		// echo $aula."<br /><br />";
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCursosIdCuho"] ) ) {
 			$stmt->bind_param("sdss", $dniTutor, $idCuho, $idCursLike, $aula);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -22987,10 +22989,10 @@ class Intranet
 		// echo $idCurs."<br /><br />";
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsIdAula"] ) ) {
 			$stmt->bind_param("s", $idCurs);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->store_result();
 			$stmt->bind_result($idAula);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -23002,7 +23004,7 @@ class Intranet
 		// echo $aula."<br /><br />";
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updAulaIdCuho"] ) ) {
 			$stmt->bind_param("sds", $idCuho, $idAula, $aula);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -23011,9 +23013,9 @@ class Intranet
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInfoTutor"] ) ) {
 			$stmt->bind_param("s", $dniTutor);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->bind_result($nomTutor, $cogTutor, $mailPrsima, $mailPersonal, $curriculum, $titulacio, $idImgLarge, $idImgSmall, $idUrl);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -23022,16 +23024,22 @@ class Intranet
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarCursSegEd"] ) ) {
 			$stmt->bind_param("dss", $any, $mes, $codiCurs);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->bind_result($nomCurs, $dataI, $dataF, $hores, $idPreu);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 			$conWeb->closeStmt();
 		}
 		else {
 			throw new Exception('', 4393);
 		}
 
-		$conWeb->desconectarBD();
+		if (!$conWeb->connexio->commit()) throw new RuntimeException("COMMIT_FAILED");
+		} catch (Throwable $e) {
+			$conWeb->connexio->rollback();
+			throw $e;
+		} finally {
+			$conWeb->desconectarBD();
+		}
 
 		$mostrar = "S'ha assignat el tutor <strong>".$nomTutor." ".$cogTutor."</strong> en el curs <strong>".$nomCurs."</strong> correctament!";
 
@@ -23376,7 +23384,7 @@ class Intranet
 		/* Buscar el nombre d'inscirts a partir de l'any, el mes i el codi curs i l'aula */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["nInscritsEdicio"] ) ) {
 			$stmt->bind_param("dsss", $any, $mes, $codiCurs, $aula);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->store_result();
 			$numInscrits = $stmt->num_rows();
 		}
@@ -23399,16 +23407,16 @@ class Intranet
 		/* Buscar el nom del curs, la data d'inici i la data de fi a partir de l'any, el mes i el codi curs */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarCursSegEd"] ) ) {
 			$stmt->bind_param("dss", $any, $mes, $codiCurs);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->bind_result($nomCurs, $dataI, $dataF, $hores, $idPreu);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 		}
 		else {
 			throw new Exception('', 4397	);
 		}
 		$conWeb->closeStmt();
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		/* Buscar la data d'obertura */
 		$objDateOpen = new Date( $this->getDataObertura( $dataI ) );
@@ -23436,9 +23444,9 @@ class Intranet
 		/* Buscar el dni del tutor a partir del id cuho i el codi curs */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInfoByIdCuhoCurs"] ) ) {
 			$stmt->bind_param("sd", $codiCurs, $idCuho);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->bind_result($dniTutor);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 		}
 		else {
 			throw new Exception('', 4398	);
@@ -23448,9 +23456,9 @@ class Intranet
 		/* Buscar info del tutor a partir del dni del tutor */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInfoTutor"] ) ) {
 			$stmt->bind_param("s", $dniTutor);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->bind_result($nomTutor, $cogTutor, $mailPrismaTutor, $mailPersonalTutor, $curriculum, $titulacio, $idImgLarge, $idImgSmall, $idUrl);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -31350,50 +31358,58 @@ class Intranet
 	public function updCursos_Tutors_ConfirmacioTutoritzacio( $any, $mes, $codiCurs, $aula ) {
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
+		try {
+			if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException("TRANSACTION_FAILED");
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCursosSetConf"] ) ) {
 			$stmt->bind_param("ds", $confirmat, $idCurs);
 			$confirmat = 1;
 			$idCurs = $any.$codiCurs.$mes.$aula;
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$conWeb->closeStmt();
 		}
 		else {
 			throw new Exception('', 4408);
 		}
-		echo $this->consultesBD_Web["updCursosSetConf"]."<br />";
-		echo $confirmat."<br />";
-		echo $idCurs."<br />";
+
+
+
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsIdAula"] ) ) {
 			$stmt->bind_param("s", $idCursSenseAula);
 			$idCursSenseAula = $any.$codiCurs.$mes;
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->bind_result($idAula);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 			$conWeb->closeStmt();
 		}
 		else {
 			throw new Exception('', 4409);
 		}
-		echo $this->consultesBD_Web["cnsIdAula"]."<br />";
-		echo $idCursSenseAula."<br />";
-		echo $idAula."<br />";
+
+
+
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updAulaSetConf"] ) ) {
 			$stmt->bind_param("dds",  $confirmat, $idAula, $aula);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$conWeb->closeStmt();
 		}
 		else {
 			throw new Exception('', 4410);
 		}
-		echo $this->consultesBD_Web["updAulaSetConf"]."<br />";
-		echo $confirmat."<br />";
-		echo $idAula."<br />";
-		echo $aula."<br />";
 
-		$conWeb->desconectarBD();
+
+
+
+
+		if (!$conWeb->connexio->commit()) throw new RuntimeException("COMMIT_FAILED");
+		} catch (Throwable $e) {
+			$conWeb->connexio->rollback();
+			throw $e;
+		} finally {
+			$conWeb->desconectarBD();
+		}
 
 		$mostrar = "";
 
