@@ -19671,10 +19671,12 @@ class Intranet
 
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
+		try {
+			if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException("TRANSACTION_FAILED");
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertCurs"] ) ) {
-			$stmt->bind_param("sdssdsssddsssd", $idCurs, $any, $mes, $codiCurs, $idAula, $nomCurs,
-			$dataI, $dataF, $hores, $idPreu, $cursEscolar, $codiGtaf, $dataRes, $public );
-			$stmt->execute();
+			if (!$stmt->bind_param("sdssdsssddsssd", $idCurs, $any, $mes, $codiCurs, $idAula, $nomCurs,
+			$dataI, $dataF, $hores, $idPreu, $cursEscolar, $codiGtaf, $dataRes, $public )) throw new RuntimeException("BIND_FAILED");
+			if (!$stmt->execute()) throw new RuntimeException("INSERT_FAILED");
 			// $idInserit = $conWeb->lastInsertId();
 			$conWeb->closeStmt();
 		}
@@ -19683,8 +19685,8 @@ class Intranet
 		}
 		// echo $this->consultesBD_Web["insertCurs"]."<br />".$idCurs."<br />".$any."<br />".$mes."<br />".$codiCurs."<br />".$idAula."<br />".$nomCurs."<br />".$dataI."<br />".$dataF."<br />".$hores."<br />".$idPreu."<br />".$cursEscolar."<br />".$codiGtaf."<br />".$public."<br />".$dataRes."<br /><br />";
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertAula"] ) ) {
-			$stmt->bind_param("ds", $idAula, $aula );
-			$stmt->execute();
+			if (!$stmt->bind_param("ds", $idAula, $aula )) throw new RuntimeException("BIND_FAILED");
+			if (!$stmt->execute()) throw new RuntimeException("INSERT_FAILED");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -19700,17 +19702,23 @@ class Intranet
 		$dataLLargaResol = $objDataRes->getDataLlarga();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertCursos"] ) ) {
-			$stmt->bind_param("sdssssssssddssss", $idCursAmbAula, $any, $mes, $codiCurs, $aula, $nomCurs,
-			$dataI, $dataLlargaI, $dataF, $dataLLargaF, $hores, $idPreu, $cursEscolar, $codiGtaf, $dataRes, $dataLLargaResol);
+			if (!$stmt->bind_param("sdssssssssddssss", $idCursAmbAula, $any, $mes, $codiCurs, $aula, $nomCurs,
+			$dataI, $dataLlargaI, $dataF, $dataLLargaF, $hores, $idPreu, $cursEscolar, $codiGtaf, $dataRes, $dataLLargaResol)) throw new RuntimeException("BIND_FAILED");
 			$idCursAmbAula = $idCurs.$aula;
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("INSERT_FAILED");
 			$conWeb->closeStmt();
 		}
 		else {
 			throw new Exception('', 4326);
 		}
 		// echo $this->consultesBD_Web["insertCursos"]."<br />".$idCurs."<br />".$any."<br />".$mes."<br />".$codiCurs."<br />".$aula."<br />".$nomCurs."<br />".$dataI."<br />".$dataLlargaI."<br />".$dataF."<br />".$dataLLargaF."<br />".$hores."<br />".$idPreu."<br />".$cursEscolar."<br />".$codiGtaf."<br />".$dataRes."<br />".$dataLLargaResol."<br />";
-		$conWeb->desconectarBD();
+		if (!$conWeb->connexio->commit()) throw new RuntimeException("COMMIT_FAILED");
+		} catch (Throwable $e) {
+			$conWeb->connexio->rollback();
+			throw $e;
+		} finally {
+			$conWeb->desconectarBD();
+		}
 	}
 	/**
 	* @brief Creo un curs a la tual curs i cursos de la base de dades de gstió.
@@ -19722,10 +19730,11 @@ class Intranet
 
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
+		try {
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertNumTramit"] ) ) {
-			$stmt->bind_param("ssd", $dataRes, $numTramit, $estat );
+			if (!$stmt->bind_param("ssd", $dataRes, $numTramit, $estat )) throw new RuntimeException("BIND_FAILED");
 			$estat = 1;
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("INSERT_FAILED");
 			$idInserit = $conWeb->lastInsertId();
 			$conWeb->closeStmt();
 		}
@@ -19733,7 +19742,9 @@ class Intranet
 			throw new Exception('', 4328);
 		}
 		// echo $this->consultesBD_Web["insertNumTramit"]."<br />".$dataRes."<br />".$numTramit."<br />".$estat."<br />";
-		$conWeb->desconectarBD();
+		} finally {
+			$conWeb->desconectarBD();
+		}
 	}
 
 	/* ############################## INTRANET CURSOS ############################## */

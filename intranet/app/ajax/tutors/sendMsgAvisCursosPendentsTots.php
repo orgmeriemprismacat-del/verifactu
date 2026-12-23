@@ -1,4 +1,4 @@
 <?php
-// Escriptura legacy bloquejada fins a validació funcional.
+// Escriptura o enviament pendent de validació.
 http_response_code(503);
-exit('TUTORS_WRITE_DISABLED');
+exit('Operació pendent de validació.');

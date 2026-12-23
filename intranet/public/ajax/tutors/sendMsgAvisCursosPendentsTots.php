@@ -1,12 +1,10 @@
 <?php
 
-
 declare(strict_types=1);
 
-// Punt d'entrada públic per a la cerca de cursos.
+// Punt d'entrada públic per a l'ordenació dels cursos.
 $intranetRoot = dirname(__DIR__, 3);
 
-// Protecció comuna de la nova intranet.
 require_once $intranetRoot . '/app/IntranetPublicBoundary.php';
 
 IntranetPublicBoundary::enforce(__FILE__);
@@ -15,7 +13,6 @@ IntranetPublicBoundary::enforce(__FILE__);
 $privateFile = $intranetRoot
     . '/app/ajax/tutors/sendMsgAvisCursosPendentsTots.php';
 
-// Comprovem que el controlador està disponible.
 if (
     !is_dir($intranetRoot)
     || !is_file($privateFile)
@@ -26,7 +23,7 @@ if (
     exit('INTRANET_RUNTIME_UNAVAILABLE');
 }
 
-// Executem el controlador privat.
 require $privateFile;
+
 
 ?>

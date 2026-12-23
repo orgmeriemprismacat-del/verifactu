@@ -1,0 +1,65 @@
+<?php
+// Pàgina privada: ruta fixa i autorització de lectura abans de renderitzar.
+declare(strict_types=1);
+require_once dirname(__DIR__) . '/Intranet.php';
+require_once dirname(__DIR__) . '/Date.php';
+require_once dirname(__DIR__) . '/IntranetSectionAccess.php';
+require_once dirname(__DIR__) . '/inc/comprovarSessio.php';
+try {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+        header('Allow: GET');
+        throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
+    }
+    $route = '/cursos/fi-cursos/pujar-gtaf/';
+    $user = IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route);
+    $intranet = new Intranet(serialize($user));
+    $intranet->setUrl($route);
+    $pageContent = '<div class="p-3"><button type="button" class="btn-menu btn btn-primary" aria-label="Obre/tanca el menú">☰</button></div><div id="content-page" class="px-3 py-2">' . $intranet->mostrarPage($user) . '</div>';
+    $pageContent = str_replace('https://intranet.prisma.cat/', '/', $pageContent);
+    $_SESSION['intranet'] = serialize($intranet);
+} catch (Throwable $error) {
+    $status = in_array($error->getCode(), [401, 403, 405], true) ? $error->getCode() : 503;
+    http_response_code($status);
+    exit('No s’ha pogut carregar l’apartat.');
+}
+?>
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
+	<head>
+		<meta charset="utf-8">
+		<meta http-equiv="X-UA-Compatible" content="IE=edge">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+
+		<title>Pujar gtaf | Intranet</title>
+
+		<!-- Bootstrap CSS -->
+		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+		<!-- CSS General -->
+		<link rel="stylesheet" href="/css/general.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/assets/css/general_v5.min.css?ver=1.0"/>
+
+		<!-- jQuery-->
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+		<!-- Popper JS -->
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js"></script>
+		<!-- Bootstrap JS -->
+		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+		<!-- Fontawesome -->
+		<script src="https://kit.fontawesome.com/efc6febcf3.js" crossorigin="anonymous"></script>
+	</head>
+	<body>
+		<div class="contingut">
+			<div class="sidebar h-100 position-fixed bg-white"></div>
+			<div class="mainpanel h-100 position-relative float-end ps"><?php echo $pageContent; ?></div>
+		</div>
+		<link rel="stylesheet" href="/css/forms.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/table.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/table-responsive.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/cursos-fi-cursos-pujar-gtaf.css?ver=1.0"/>
+		<script src="/js/general_v5.js?ver=1.0"></script>
+		<script src="/js/cursos-fi-cursos-pujar-gtaf.js?ver=1.3"></script>
+
+	</body>
+</html>
