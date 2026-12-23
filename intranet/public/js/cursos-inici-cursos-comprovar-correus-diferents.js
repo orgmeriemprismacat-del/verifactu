@@ -151,7 +151,8 @@ function mostrarAlumnesCorreuDiferent(any, mes, orderBy, asc) {
 						var request = $.ajax({
 							url: path + "alumnes/sendMsgAvisCorreuDiferentBDCampus.php",
 							global: false,
-							method: "GET",
+							method: "POST",
+                        headers: { "X-CSRF-Token": $('meta[name="avis-csrf"]').attr("content") },
 							data: {
 								idInsc: idInsc
 							},

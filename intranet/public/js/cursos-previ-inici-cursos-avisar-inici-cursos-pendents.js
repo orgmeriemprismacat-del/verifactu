@@ -106,7 +106,8 @@ requestMain.done(function( message ) {
 			var request = $.ajax({
 				url: path + "alumnes/saveObservacionsInscripcio.php",
 				global: false,
-				method: "GET",
+				method: "POST",
+                        headers: { "X-CSRF-Token": $('meta[name="avis-csrf"]').attr("content") },
 				data: {
 					idInsc: idInsc,
 					obsInsc: obsInsc
@@ -158,7 +159,8 @@ requestMain.done(function( message ) {
 				var request = $.ajax({
 					url: path + "alumnes/sendMsgAvisCursosPendents.php",
 					global: false,
-					method: "GET",
+					method: "POST",
+                        headers: { "X-CSRF-Token": $('meta[name="avis-csrf"]').attr("content") },
 					data: {
 						idInsc: idInsc
 					},

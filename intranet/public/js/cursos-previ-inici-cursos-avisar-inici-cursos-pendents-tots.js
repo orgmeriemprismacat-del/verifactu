@@ -130,7 +130,8 @@ requestMain.done(function( message ) {
 					var request = $.ajax({
 						url: path + "alumnes/sendMsgAvisCursosPendentsTots.php",
 						global: false,
-						method: "GET",
+						method: "POST",
+                        headers: { "X-CSRF-Token": $('meta[name="avis-csrf"]').attr("content") },
 						data: {
 							idInsc: idInsc,
 							dataMaxim: dataMaxim,
@@ -174,7 +175,8 @@ requestMain.done(function( message ) {
 					var request = $.ajax({
 						url: path + "tutors/sendMsgAvisCursosPendentsTots.php",
 						global: false,
-						method: "GET",
+						method: "POST",
+                        headers: { "X-CSRF-Token": $('meta[name="avis-csrf"]').attr("content") },
 						data: {
 							dniTutor: dniTutor,
 							any: any,
