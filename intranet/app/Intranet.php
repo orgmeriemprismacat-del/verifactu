@@ -21024,6 +21024,10 @@ class Intranet
   * @return Substitueix $observacio per les observacions de les inscripcion on la id de la inscripció és $idInsc
   */
   public function saveObservacionsInscripcio( $idInsc, $observacio ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
+		if (strpos($observacio, "_###_") !== false || strpos($observacio, "_||_") !== false) {
+			throw new RuntimeException("INVALID_OBSERVATION", 400);
+		}
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -21074,6 +21078,11 @@ class Intranet
 		// 	throw new Exception('', 4374);
 		// }
 
+		if (!filter_var($correu ?? "", FILTER_VALIDATE_EMAIL)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("INVALID_RECIPIENT", 400);
+		}
+
 		/* Generar fitxer observacions */
 
 		$csvFitxer = $idInsc."_###_".$observacio."_||_";
@@ -21081,18 +21090,11 @@ class Intranet
 		$csv_file = "observacions-cursos-pendents-".$any."-".$mes."-".$curs.".txt";
 		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
-		//Si el fitxer no existeix, generem el fitxer
-		if (!$handle = fopen($path_file, "a+")) {
-		    echo "Cannot open file observacions cursos pendents (generar)";
-		    exit;
+		// Conservem el format original, amb bloqueig durant l'escriptura.
+		if (file_put_contents($path_file, $csvFitxer, FILE_APPEND | LOCK_EX) !== strlen($csvFitxer)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("OBSERVATION_WRITE_FAILED", 503);
 		}
-
-		//Omplim el fitxer
-		if (fwrite($handle, $csvFitxer) === FALSE) {
-		    echo "Cannot write to file";
-		    exit;
-		}
-		fclose($handle);
 
 		/* Fi de Generar fitxer observacions */
 
@@ -21161,6 +21163,9 @@ class Intranet
 			error_log('[SMTP] saveObservacionsInscripcio enviament 2 no confirmat; revisio manual');
 		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			return "<p>Observació desada. Enviament no confirmat o parcial. Cal revisió manual.</p>";
+		}
 		$mostrar = "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nom." ".$cognoms."</strong>.</p>";
 		return $mostrar;
   }
@@ -21226,6 +21231,11 @@ class Intranet
 		$objDataI = new Date($datai);
 		$dataLlargaInici = $objDataI->getDataLlarga();
 
+		if (!filter_var($correu ?? "", FILTER_VALIDATE_EMAIL)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("INVALID_RECIPIENT", 400);
+		}
+
 		$subject = "Curs ".$nomCurs." pendent de començar (".$mes."/".$any.")";
 
 		$message = "<p>Benvolgut/da ".$nom.",</>
@@ -21288,7 +21298,11 @@ class Intranet
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCorreuPendentInici"] ) ) {
 			$stmt->bind_param("dd", $avis, $idInsc);
 			$avis = 1;
-			$stmt->execute();
+			if (!$stmt->execute()) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				return "<p>Enviament confirmat, però no s’ha pogut registrar l’avís. Cal revisió manual; no el tornis a enviar.</p>";
+			}
 
 			$conWeb->closeStmt();
 		}
@@ -21583,6 +21597,15 @@ class Intranet
 		}
 		$connexioMdlUser->desconectarBD();
 
+		if (!filter_var($email_bd ?? "", FILTER_VALIDATE_EMAIL)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("INVALID_RECIPIENT", 400);
+		}
+
+		if (!filter_var($email_mdl ?? "", FILTER_VALIDATE_EMAIL) || strcasecmp($email_bd, $email_mdl) === 0 || empty($idUserMdl)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("EMAIL_DISCREPANCY_UNAVAILABLE", 409);
+		}
 		$subject = "E-mail de contacte en el Campus Virtual PrisMa";
 		$subjectCopiaResguard = "E-mail de contacte en el Campus Virtual PrisMa ".date('d')."-".date('m')."-".date('Y')." ".date('H').":".date('i');
 
@@ -21653,7 +21676,11 @@ class Intranet
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCorreuInfoCorreuConf"] ) ) {
 			$stmt->bind_param("dd", $avis, $idInsc);
 			$avis = 1;
-			$stmt->execute();
+			if (!$stmt->execute()) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				return "<p>Enviament confirmat, però no s’ha pogut registrar l’avís. Cal revisió manual; no el tornis a enviar.</p>";
+			}
 			$conWeb->closeStmt();
 		}
 		else {
@@ -21941,14 +21968,19 @@ class Intranet
 				$stmt->fetch();
 			}
 			else {
-				throw new Exception('',xxx);
+				throw new RuntimeException("ENROLLMENT_UNAVAILABLE", 503);
 			}
 			$conWeb->closeStmt();
 		}
 		else {
-			throw new Exception('',xxx);
+			throw new RuntimeException("ENROLLMENT_UNAVAILABLE", 503);
 		}
 
+
+		if (!filter_var($email_bd ?? "", FILTER_VALIDATE_EMAIL)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("INVALID_RECIPIENT", 400);
+		}
 
 		$subject = "Posa-hi cara!";
 		$subjectCopiaResguard = "Posa-hi cara! ".date('d')."-".date('m')."-".date('Y')." ".date('H').":".date('i');
@@ -22346,6 +22378,11 @@ class Intranet
 			$textPagat = "";
 		}
 
+		if (!filter_var($correu ?? "", FILTER_VALIDATE_EMAIL)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("INVALID_RECIPIENT", 400);
+		}
+
 		$subject = "Curs ".$nomCurs." pendent de començar (".$mes."/".$any.")";
 
 		$message = "<p>Benvolgut/da ".$nom.",</>
@@ -22473,7 +22510,11 @@ class Intranet
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCorreuPendentIniciGen"] ) ) {
 			$stmt->bind_param("dd", $avis, $idInsc);
 			$avis = 1;
-			$stmt->execute();
+			if (!$stmt->execute()) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				return "<p>Enviament confirmat, però no s’ha pogut registrar l’avís. Cal revisió manual; no el tornis a enviar.</p>";
+			}
 
 			$conWeb->closeStmt();
 		}
@@ -22555,6 +22596,11 @@ class Intranet
 
 		$objMes = new Date("01-".$mes."-2021");
 		$nomTextMes = $objMes->getNomMesArticle();
+
+		if (!filter_var($correuTutorPrisma ?? "", FILTER_VALIDATE_EMAIL)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("INVALID_RECIPIENT", 400);
+		}
 
 		$subject = "Curs ".$nomCurs." pendent de començar (".$mes."/".$any.")";
 
