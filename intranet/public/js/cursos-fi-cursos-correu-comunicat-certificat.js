@@ -114,12 +114,12 @@ function mostrarAlumnesEnviarCertificat(any, mes, hores, orderBy, asc) {
 				if ( $(this).hasClass("lightGreen") ) {
 					$(this).addClass('lightRed');
 					$(this).removeClass('lightGreen');
-					$(this).html('NO ENVIA');
+					$(this).html('NO ENVIAR');
 				}
 				else if ( $(this).hasClass("lightRed") ) {
 					$(this).addClass('lightGreen');
 					$(this).removeClass('lightRed');
-					$(this).html('ENVIA');
+					$(this).html('ENVIAR');
 				}
 			});
 
@@ -165,12 +165,12 @@ function mostrarAlumnesEnviarCertificatCurs(any, mes, curs, aula) {
 				if ( $(this).hasClass("lightGreen") ) {
 					$(this).addClass('lightRed');
 					$(this).removeClass('lightGreen');
-					$(this).html('NO ENVIA');
+					$(this).html('NO ENVIAR');
 				}
 				else if ( $(this).hasClass("lightRed") ) {
 					$(this).addClass('lightGreen');
 					$(this).removeClass('lightRed');
-					$(this).html('ENVIA');
+					$(this).html('ENVIAR');
 				}
 			});
 

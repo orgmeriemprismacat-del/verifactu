@@ -7706,6 +7706,11 @@ class Intranet
 		$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subjectCopiaResguard, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailTut->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] enviarNotificacioObsPagament_modalsresultatCerca enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nomInsc." ".$cogInsc;
 		$correuTo = $emailInsc;
@@ -7715,6 +7720,11 @@ class Intranet
 		$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailTut->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] enviarNotificacioObsPagament_modalsresultatCerca enviament 2 no confirmat; revisio manual');
+		}
 
 		$mostrar = "OK";
 		return $mostrar;
@@ -9009,6 +9019,10 @@ class Intranet
 				$mailTut = new MailSMTPComvive($usernameCons, $passwordCons, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+				// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+				if (!$mailTut->isSent()) {
+					error_log('[SMTP] canvi_curs enviament 1 no confirmat; revisio manual');
+				}
 
 				$nomTo = $nomTutor;
 				$correuTo = $to;
@@ -9016,6 +9030,10 @@ class Intranet
 				$mailTut = new MailSMTPComvive($usernameCons, $passwordCons, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+				// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+				if (!$mailTut->isSent()) {
+					error_log('[SMTP] canvi_curs enviament 2 no confirmat; revisio manual');
+				}
 			}
 		}
 		else
@@ -9116,6 +9134,10 @@ class Intranet
 			$mailInscripcions = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+			// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+			if (!$mailInscripcions->isSent()) {
+				error_log('[SMTP] canvi_curs enviament 3 no confirmat; revisio manual');
+			}
 
 			$nomTo = "PrisMa Secretaria";
 			$correuTo = "resguard.secretaria@prisma.cat";
@@ -9123,6 +9145,10 @@ class Intranet
 			$mailInscripcions = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subjectCopiaResguard, $missatge, $qui, $depart);
+			// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+			if (!$mailInscripcions->isSent()) {
+				error_log('[SMTP] canvi_curs enviament 4 no confirmat; revisio manual');
+			}
 
 			$nomTo = $nom;
 			$correuTo = $correu;
@@ -9131,6 +9157,10 @@ class Intranet
 			$mailAlumne = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+			// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+			if (!$mailAlumne->isSent()) {
+				error_log('[SMTP] canvi_curs enviament 5 no confirmat; revisio manual');
+			}
 		}
 
 		$conIntra->desconectarBD();
@@ -9810,6 +9840,10 @@ class Intranet
 						$mailAlumne = new MailSMTPComvive($usernameCons, $passwordCons, $nomFromHead, $correuFromHead,
 															$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 															$subject, $missatge, $qui, $depart);
+						// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+						if (!$mailAlumne->isSent()) {
+							error_log('[SMTP] baixa enviament 1 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nomTutor;
 						$correuTo = $to;
@@ -9818,6 +9852,10 @@ class Intranet
 						$mailAlumne = new MailSMTPComvive($usernameCons, $passwordCons, $nomFromHead, $correuFromHead,
 															$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 															$subject, $missatge, $qui, $depart);
+						// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+						if (!$mailAlumne->isSent()) {
+							error_log('[SMTP] baixa enviament 2 no confirmat; revisio manual');
+						}
 					}
 
 				}
@@ -9932,6 +9970,10 @@ class Intranet
 			$mailCopiaResguard = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subjectCopiaResguard, $missatge, $qui, $depart);
+			// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+			if (!$mailCopiaResguard->isSent()) {
+				error_log('[SMTP] baixa enviament 3 no confirmat; revisio manual');
+			}
 
 			$nomTo = $nameUserSecre;
 			$correuTo = 'inscripcions@prisma.cat';
@@ -9940,6 +9982,10 @@ class Intranet
 			$mailInscripcions = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+			// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+			if (!$mailInscripcions->isSent()) {
+				error_log('[SMTP] baixa enviament 4 no confirmat; revisio manual');
+			}
 
 			$nomTo = $nom;
 			$correuTo = $correu;
@@ -9948,6 +9994,10 @@ class Intranet
 			$mailAlumne = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+			// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+			if (!$mailAlumne->isSent()) {
+				error_log('[SMTP] baixa enviament 5 no confirmat; revisio manual');
+			}
 		}
 
 		$conWeb->desconectarBD();
@@ -12030,6 +12080,11 @@ class Intranet
 			$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+			// No repetir l’operació de negoci per una incidència SMTP.
+			$smtpConfirmat1 = $mailAlumne->isSent();
+			if (!$smtpConfirmat1) {
+				error_log('[SMTP] efectuarPagamentRegal enviament 1 no confirmat; revisio manual');
+			}
 
 			$nomTo = $nomC;
 			$correuTo = $mailC;
@@ -12038,6 +12093,11 @@ class Intranet
 			$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+			// No repetir l’operació de negoci per una incidència SMTP.
+			$smtpConfirmat2 = $mailAlumne->isSent();
+			if (!$smtpConfirmat2) {
+				error_log('[SMTP] efectuarPagamentRegal enviament 2 no confirmat; revisio manual');
+			}
 		}
 
 		$conWeb->desconectarBD();
@@ -12321,6 +12381,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailAlumne->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] efectuarPagamentGrupal enviament 1 no confirmat; revisio manual');
+		}
 
 		/* ################## Enviar confirmació a l'alumne ################## */
 		$nomTo = $nomResp;
@@ -12330,6 +12395,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] efectuarPagamentGrupal enviament 2 no confirmat; revisio manual');
+		}
 	}
 
 	private function efectuarPagamentPack($idPag, $obs,
@@ -12778,6 +12848,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailAlumne->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] efectuarPagamentPack enviament 1 no confirmat; revisio manual');
+		}
 
 		/* ################## Enviar confirmació a l'alumne ################## */
 		$nomTo = $nom;
@@ -12788,6 +12863,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] efectuarPagamentPack enviament 2 no confirmat; revisio manual');
+		}
 
 	}
 	private function efectuarPagamentInscripcio($idPag, $obs,
@@ -13149,6 +13229,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailAlumne->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] efectuarPagamentInscripcio enviament 1 no confirmat; revisio manual');
+		}
 
 		/* ################## Enviar confirmació a l'alumne ################## */
 		$nomTo = $nom;
@@ -13158,6 +13243,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] efectuarPagamentInscripcio enviament 2 no confirmat; revisio manual');
+		}
 
 		echo $mostrar;
 	}
@@ -13556,6 +13646,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailAlumne->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] efectuarPagamentFacturaGenerada enviament 1 no confirmat; revisio manual');
+		}
 
 		/* ################## Enviar confirmació a l'alumne ################## */
 		$nomTo = $nomResp;
@@ -13566,6 +13661,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] efectuarPagamentFacturaGenerada enviament 2 no confirmat; revisio manual');
+		}
 	}
 
 
@@ -16739,6 +16839,11 @@ class Intranet
 		$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailTut->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgValidatCurosDescomptes enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $email;
@@ -16749,6 +16854,11 @@ class Intranet
 		$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailTut->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgValidatCurosDescomptes enviament 2 no confirmat; revisio manual');
+		}
 
 		$mostrar = "OK";
 		return $mostrar;
@@ -17299,6 +17409,11 @@ class Intranet
 			$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+			// No repetir l’operació de negoci per una incidència SMTP.
+			$smtpConfirmat1 = $mailTut->isSent();
+			if (!$smtpConfirmat1) {
+				error_log('[SMTP] sendMsgValidatCurosProfessorNovell enviament 1 no confirmat; revisio manual');
+			}
 
 			$nomTo = $nom." ".$cognoms;
 			$correuTo = $email;
@@ -17309,6 +17424,11 @@ class Intranet
 			$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+			// No repetir l’operació de negoci per una incidència SMTP.
+			$smtpConfirmat2 = $mailTut->isSent();
+			if (!$smtpConfirmat2) {
+				error_log('[SMTP] sendMsgValidatCurosProfessorNovell enviament 2 no confirmat; revisio manual');
+			}
 	  }
 
 		if ( $tipusDesc == 4 ) {
@@ -17346,6 +17466,11 @@ class Intranet
 			$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+			// No repetir l’operació de negoci per una incidència SMTP.
+			$smtpConfirmat3 = $mailTut->isSent();
+			if (!$smtpConfirmat3) {
+				error_log('[SMTP] sendMsgValidatCurosProfessorNovell enviament 3 no confirmat; revisio manual');
+			}
 
 			$nomTo = $nom." ".$cog;
 			$correuTo = $email;
@@ -17356,6 +17481,11 @@ class Intranet
 			$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+			// No repetir l’operació de negoci per una incidència SMTP.
+			$smtpConfirmat4 = $mailTut->isSent();
+			if (!$smtpConfirmat4) {
+				error_log('[SMTP] sendMsgValidatCurosProfessorNovell enviament 4 no confirmat; revisio manual');
+			}
 		}
 		$mostrar = "OK";
 		return $mostrar;
@@ -19781,6 +19911,11 @@ class Intranet
 						$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											 $subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat1 = $mailSecre->isSent();
+						if (!$smtpConfirmat1) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 1 no confirmat; revisio manual');
+						}
 
 						$nomTo = "Suport PrisMa";
 						$correuTo = "suport@prisma.cat";
@@ -19788,6 +19923,11 @@ class Intranet
 						$mailSuport = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											 $subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat2 = $mailSuport->isSent();
+						if (!$smtpConfirmat2) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 2 no confirmat; revisio manual');
+						}
 
 						$nomTo = "Suport Informàtic PrisMa";
 						$correuTo = "suport.informatic@prisma.cat";
@@ -19795,6 +19935,11 @@ class Intranet
 						$mailSuportInfo = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat3 = $mailSuportInfo->isSent();
+						if (!$smtpConfirmat3) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 3 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nomTutor." ".$cogTutor;
 						$correuTo = $correuTutorPrisma;
@@ -19805,6 +19950,11 @@ class Intranet
 						$mailTutor1 = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											 $subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat4 = $mailTutor1->isSent();
+						if (!$smtpConfirmat4) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 4 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nomTutor." ".$cogTutor;
 						$correuTo = $correuTutorPers;
@@ -19812,6 +19962,11 @@ class Intranet
 						$mailTutor2 = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat5 = $mailTutor2->isSent();
+						if (!$smtpConfirmat5) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 5 no confirmat; revisio manual');
+						}
 
 						$mostrar .= "<p>S'ha enviat un missatge d'avís al tutor <strong>".$nomTo."</strong> sobre l'anul·lació del curs <strong>".$nomCurs."</strong>.</p>";
 
@@ -20080,6 +20235,11 @@ class Intranet
 					$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											 $subjectCopiaResguard, $message, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat6 = $mailSecre->isSent();
+					if (!$smtpConfirmat6) {
+						error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 6 no confirmat; revisio manual');
+					}
 
 					$nomTo = $nom." ".$cognoms;
 					$correuTo = $correu;
@@ -20090,6 +20250,11 @@ class Intranet
 					$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											 $subject, $message, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat7 = $mailAlumne->isSent();
+					if (!$smtpConfirmat7) {
+						error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 7 no confirmat; revisio manual');
+					}
 
 					$mostrar .= "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nomTo."</strong> sobre l'anul·lació del curs <strong>".$nomCurs."</strong>.</p>";
 				}
@@ -20218,6 +20383,11 @@ class Intranet
 						$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 												 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												 $subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat8 = $mailSecre->isSent();
+						if (!$smtpConfirmat8) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 8 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nomTutor." ".$cogTutor;
 						$correuTo = $correuTutorPrisma;
@@ -20228,6 +20398,11 @@ class Intranet
 						$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 												 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												 $subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat9 = $mailAlumne->isSent();
+						if (!$smtpConfirmat9) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 9 no confirmat; revisio manual');
+						}
 
 						echo $subject."<br>".$message."<br><hr>";
 
@@ -20374,6 +20549,11 @@ class Intranet
 							$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 								$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 								$subject, $message, $qui, $depart);
+							// No repetir l’operació de negoci per una incidència SMTP.
+							$smtpConfirmat10 = $mailSecre->isSent();
+							if (!$smtpConfirmat10) {
+								error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 10 no confirmat; revisio manual');
+							}
 
 							$nomTo = "Suport PrisMa";
 							$correuTo = "suport@prisma.cat";
@@ -20381,6 +20561,11 @@ class Intranet
 							$mailSuport = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 								$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 								$subject, $message, $qui, $depart);
+							// No repetir l’operació de negoci per una incidència SMTP.
+							$smtpConfirmat11 = $mailSuport->isSent();
+							if (!$smtpConfirmat11) {
+								error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 11 no confirmat; revisio manual');
+							}
 
 							$nomTo = "Suport Informàtic PrisMa";
 							$correuTo = "suport.informatic@prisma.cat";
@@ -20388,6 +20573,11 @@ class Intranet
 							$mailSuportInfo = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 								$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 								$subject, $message, $qui, $depart);
+							// No repetir l’operació de negoci per una incidència SMTP.
+							$smtpConfirmat12 = $mailSuportInfo->isSent();
+							if (!$smtpConfirmat12) {
+								error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 12 no confirmat; revisio manual');
+							}
 
 							$nomTo = $nomTutor." ".$cogTutor;
 							$correuTo = $correuTutorPrisma;
@@ -20396,6 +20586,11 @@ class Intranet
 							$mailTutor1 = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 								$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 								$subject, $message, $qui, $depart);
+							// No repetir l’operació de negoci per una incidència SMTP.
+							$smtpConfirmat13 = $mailTutor1->isSent();
+							if (!$smtpConfirmat13) {
+								error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 13 no confirmat; revisio manual');
+							}
 
 							$nomTo = $nomTutor." ".$cogTutor;
 							$correuTo = $correuTutorPers;
@@ -20404,6 +20599,11 @@ class Intranet
 							$mailTutor1 = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 								$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 								$subject, $message, $qui, $depart);
+							// No repetir l’operació de negoci per una incidència SMTP.
+							$smtpConfirmat14 = $mailTutor1->isSent();
+							if (!$smtpConfirmat14) {
+								error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 14 no confirmat; revisio manual');
+							}
 
 							$mostrar .= "<p>S'ha enviat un missatge d'avís al tutor <strong>".$nomTo."</strong> sobre l'inici del curs <strong>".$nomCurs."</strong>.</p>";
 
@@ -20550,6 +20750,11 @@ class Intranet
 						$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 						$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 						$subjectCopiaResguard, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat15 = $mailSecre->isSent();
+						if (!$smtpConfirmat15) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 15 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nom." ".$cognoms;
 						$correuTo = $correu;
@@ -20558,6 +20763,11 @@ class Intranet
 						$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 						$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 						$subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat16 = $mailAlumne->isSent();
+						if (!$smtpConfirmat16) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 16 no confirmat; revisio manual');
+						}
 
 						$mostrar .= "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nomTo."</strong> sobre l'anul·lació del curs <strong>".$nomCurs."</strong>.</p>";
 					}
@@ -20920,6 +21130,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] saveObservacionsInscripcio enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $correu;
@@ -20929,6 +21144,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] saveObservacionsInscripcio enviament 2 no confirmat; revisio manual');
+		}
 
 		$mostrar = "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nom." ".$cognoms."</strong>.</p>";
 		return $mostrar;
@@ -21028,6 +21248,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgAvisCursosPendents enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $correu;
@@ -21037,7 +21262,16 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgAvisCursosPendents enviament 2 no confirmat; revisio manual');
+		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			$conWeb->desconectarBD();
+			return "<p>Enviament no confirmat o parcial. Cal revisió manual.</p>";
+		}
 		$mostrar .= "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nom." ".$cognoms."</strong>.</p>";
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCorreuPendentInici"] ) ) {
@@ -21378,6 +21612,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subjectCopiaResguard, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgAvisCorreuDiferentBDCampus enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $email_bd;
@@ -21388,7 +21627,16 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgAvisCorreuDiferentBDCampus enviament 2 no confirmat; revisio manual');
+		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			$conWeb->desconectarBD();
+			return "<p>Enviament no confirmat o parcial. Cal revisió manual.</p>";
+		}
 		$mostrar .= "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nom." ".$cognoms."</strong>.</p>";
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCorreuInfoCorreuConf"] ) ) {
@@ -21740,6 +21988,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subjectCopiaResguard, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgAvisCorreuFotoPerfil enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $email_bd;
@@ -21750,7 +22003,16 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgAvisCorreuFotoPerfil enviament 2 no confirmat; revisio manual');
+		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			$conWeb->desconectarBD();
+			return "<p>Enviament no confirmat o parcial. Cal revisió manual.</p>";
+		}
 		$mostrar .= "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nom." ".$cognoms."</strong>.</p>";
 
 		$conWeb->desconectarBD();
@@ -22171,6 +22433,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgAvisCursosPendentsTots enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cog;
 		$correuTo = $correu;
@@ -22180,7 +22447,16 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgAvisCursosPendentsTots enviament 2 no confirmat; revisio manual');
+		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			$conWeb->desconectarBD();
+			return "<p>Enviament no confirmat o parcial. Cal revisió manual.</p>";
+		}
 		$mostrar = "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nom." ".$cog."</strong>.</p>";
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCorreuPendentIniciGen"] ) ) {
@@ -22303,6 +22579,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgTutorAvisCursosPendentsTots enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nomTutor." ".$cogTutor;
 		$correuTo = $correuTutorPrisma;
@@ -22312,7 +22593,16 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgTutorAvisCursosPendentsTots enviament 2 no confirmat; revisio manual');
+		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			$conWeb->desconectarBD();
+			return "<p>Enviament no confirmat o parcial. Cal revisió manual.</p>";
+		}
 		$mostrar = "<p>S'ha enviat un missatge d'avís al tutor <strong>".$nomTutor." ".$cogTutor."</strong>.</p>";
 
 		$conWeb->desconectarBD();
@@ -23189,7 +23479,10 @@ class Intranet
 
 		$mailCoord->addBCC($mailPersonalTutor, $nomTutor." ".$cogTutor);
 		$mailCoord->addBCC($userCoord, $nameUserCoord);
-		$mailCoord->send();
+		if (!$mailCoord->send()) {
+			error_log('[SMTP] proposta tutoritzacio no confirmada');
+			return "<p>Enviament no confirmat. Cal revisió manual.</p>";
+		}
 
 		$mostrar = "<p>S'ha enviat un missatge al tutor/a <strong>".$nomTutor." ".$cogTutor."</strong> sobre el curs <strong>".$nomCurs."</strong></p>";
 
@@ -23452,7 +23745,7 @@ class Intranet
 						$stmt2->bind_param("dss",  $any, $mes, $codiCurs);
 						$stmt2->execute();
 						$stmt2->store_result();
-						$existeixenCursos = $stmt2->num_rows() > 0;
+						$existeixenCursos = $existeixenCursos || $stmt2->num_rows() > 0;
 						if ( $stmt2->num_rows() > 0 ) {
 							$tableAlumnes = "<table class='table table-striped table-hover table-order text-center'>
 								<thead>
@@ -23479,11 +23772,11 @@ class Intranet
 								}
 
 								$tableAlumnes .= "<tr class='".$classAlumnes."'>
-									<td>".$certificat."</td>
-									<td>".$obsCert."</td>
-									<td>".$nom."</td>
-									<td>".$cognoms."</td>
-									<td>".$correu."</td>
+									<td>".htmlspecialchars((string) $certificat, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $obsCert, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $nom, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $cognoms, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $correu, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
 									<td>".$labelConfirmacio."</td>
 								</tr>";
 							}
@@ -23501,7 +23794,7 @@ class Intranet
 
 					$apartats .= "<div class='d-flex flex-column
 					justify-content-center align-items-center my-2'>
-						<p class='titol-curs text-blue text-center'><strong>".$titolCurs."</strong> - <strong>".$codiCurs."</strong></p>
+						<p class='titol-curs text-blue text-center'><strong>".htmlspecialchars((string) $titolCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</strong> - <strong>".htmlspecialchars((string) $codiCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</strong></p>
 						<div class='apartat d-flex flex-column flex-md-row align-items-center justify-content-center w-100 my-2'>
 							".$tableAlumnes."
 						</div>
@@ -23564,7 +23857,7 @@ class Intranet
 						$stmt2->bind_param("dsss",  $any, $mes, $codiCurs, $aula);
 						$stmt2->execute();
 						$stmt2->store_result();
-						$existeixenCursos = $stmt2->num_rows() > 0;
+						$existeixenCursos = $existeixenCursos || $stmt2->num_rows() > 0;
 						if ( $stmt2->num_rows() > 0 ) {
 							$tableAlumnes = "<table class='table table-striped table-hover table-order text-center'>
 								<thead>
@@ -23591,11 +23884,11 @@ class Intranet
 								}
 
 								$tableAlumnes .= "<tr class='".$classAlumnes."'>
-									<td>".$certificat."</td>
-									<td>".$obsCert."</td>
-									<td>".$nom."</td>
-									<td>".$cognoms."</td>
-									<td>".$correu."</td>
+									<td>".htmlspecialchars((string) $certificat, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $obsCert, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $nom, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $cognoms, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $correu, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
 									<td>".$labelConfirmacio."</td>
 								</tr>";
 							}
@@ -23613,7 +23906,7 @@ class Intranet
 
 					$apartats .= "<div class='d-flex flex-column
 					justify-content-center align-items-center my-2'>
-						<p class='titol-curs text-blue text-center'><strong>".$titolCurs."</strong> - <strong>".$codiCurs."</strong></p>
+						<p class='titol-curs text-blue text-center'><strong>".htmlspecialchars((string) $titolCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</strong> - <strong>".htmlspecialchars((string) $codiCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</strong></p>
 						<div class='apartat d-flex flex-column flex-md-row align-items-center justify-content-center w-100 my-2'>
 							".$tableAlumnes."
 						</div>
@@ -23662,6 +23955,7 @@ class Intranet
 		$conWeb = new LegacyConnexioWeb();
 
 		$conWeb->connectarBD();
+		try {
 
 		// Cal obtenir el nom, cognoms, any, mes, curs, correu
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoMostraInfo"] ) ) {
@@ -23714,7 +24008,7 @@ class Intranet
 		permanent del curs <strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>".$nomCurs."</strong> que va acabar
 		".$objDataF->getPronomEl()."<strong>".$dataLlargaFi."</strong> a la pàgina de la XTEC clicant damunt la imatge següent:</p>
 		<p><a target=\"_blank\" href=\"https://aplicacions.ensenyament.gencat.cat/pls/e13_cert_pub/certificacio_formacio.menu_opcions\">
-			<img src=\"http://intranet.prisma.cat/img/secretaria/consulta-certificat.jpg\"
+			<img src=\"https://intranet.prisma.cat/img/secretaria/consulta-certificat.jpg\"
 			style='width: 100%; min-width: 400px; max-width: 584px;'/>
 		</a></p>
 		<p>Si no teniu un compte d'usuari XTEC o no recordeu les claus,
@@ -23747,6 +24041,9 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subjectCopiaResguard, $message, $qui, $depart);
+		if (!$mailSecre->isSent()) {
+			throw new RuntimeException("No s’ha pogut enviar el resguard; no s’ha intentat enviar el correu a l’alumne.");
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $correu;
@@ -23757,6 +24054,9 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		if (!$mailAlumne->isSent()) {
+			throw new RuntimeException("Resguard acceptat per SMTP, però correu de l’alumne no confirmat. Revisar abans de repetir.");
+		}
 
 		$mostrar .= "<p>S'ha enviat un missatge d'informació del certificat
 		a l'alumne <strong>".$nom." ".$cognoms."</strong> sobre el curs
@@ -23765,16 +24065,22 @@ class Intranet
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCorreuInfoCertificat"] ) ) {
 			$stmt->bind_param("dd", $avis, $idInsc);
 			$avis = 1;
-			$stmt->execute();
-			$conWeb->closeStmt();
+			try {
+				if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+					throw new RuntimeException("Correus acceptats per SMTP però registre no confirmat. No repetir automàticament.");
+				}
+			} finally {
+				$conWeb->closeStmt();
+			}
 		}
 		else {
-			throw new Exception('', 4425);
+			throw new RuntimeException("Correus acceptats per SMTP però registre no confirmat. No repetir automàticament.", 4425);
 		}
 
-		$conWeb->desconectarBD();
-
 		return $mostrar;
+		} finally {
+			$conWeb->desconectarBD();
+		}
 	}
 
 
@@ -25210,6 +25516,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subjectPrisMa, $mgMail, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgAvisAlumneCursSuperat enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nomActual." ".$cognomsActual;
 		$correuTo = $correuActual;
@@ -25220,7 +25531,15 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $mgMail, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgAvisAlumneCursSuperat enviament 2 no confirmat; revisio manual');
+		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			return false;
+		}
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -25325,6 +25644,11 @@ class Intranet
 						$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectPrisMa, $mgMail, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat1 = $mailSecre->isSent();
+						if (!$smtpConfirmat1) {
+							error_log('[SMTP] sendMsgAvisTutorCursSuperat enviament 1 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nomTutor." ".$cogTutor;
 						$correuTo = $correuTutorPrisma;
@@ -25335,6 +25659,11 @@ class Intranet
 						$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $mgMail, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat2 = $mailAlumne->isSent();
+						if (!$smtpConfirmat2) {
+							error_log('[SMTP] sendMsgAvisTutorCursSuperat enviament 2 no confirmat; revisio manual');
+						}
 					}
 				}
 				else //no existeix el tutor/a a la taula personal
@@ -25916,6 +26245,11 @@ class Intranet
 						$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectPrisMa, $mgMail, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat1 = $mailSecre->isSent();
+						if (!$smtpConfirmat1) {
+							error_log('[SMTP] sendMsgAvisTutorCursNoSuperat enviament 1 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nomTutor." ".$cogTutor;
 						$correuTo = $correuTutorPrisma;
@@ -25926,6 +26260,11 @@ class Intranet
 						$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $mgMail, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat2 = $mailAlumne->isSent();
+						if (!$smtpConfirmat2) {
+							error_log('[SMTP] sendMsgAvisTutorCursNoSuperat enviament 2 no confirmat; revisio manual');
+						}
 					}
 				}
 				else //no existeix el tutor/a a la taula personal
@@ -31596,7 +31935,10 @@ class Intranet
 				$emailAlumne->setSubject($subject);
 				$emailAlumne->setTo($to);
 				$emailAlumne->setMissatge($missatge);
-				$emailAlumne->sendMessage();
+				if (!$emailAlumne->sendMessage()) {
+					error_log('[SMTP] avis trobada no confirmat');
+					continue;
+				}
 
 				echo $missatge."<br />";
 
@@ -32788,6 +33130,11 @@ class Intranet
 		$mailCopy = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subjectCopy, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailCopy->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] __updateSendMsg_Facturacio_Primera_Reclamacio enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $email;
@@ -32798,6 +33145,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] __updateSendMsg_Facturacio_Primera_Reclamacio enviament 2 no confirmat; revisio manual');
+		}
 
 		echo "OK";
 	}
@@ -33634,6 +33986,11 @@ class Intranet
 					$mailAlumne = new MailSMTPComvive($usernameGestio, $passwordGestio, $nomFromHead, $correuFromHead,
 														$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 														$subject, $missatge, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat1 = $mailAlumne->isSent();
+					if (!$smtpConfirmat1) {
+						error_log('[SMTP] updateSendMsg_Facturacio_Baixes_Segona_Setmana enviament 1 no confirmat; revisio manual');
+					}
 
 					$nomTo = $nomTutor;
 					$correuTo = $to;
@@ -33642,6 +33999,11 @@ class Intranet
 					$mailAlumne = new MailSMTPComvive($usernameGestio, $passwordGestio, $nomFromHead, $correuFromHead,
 														$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 														$subject, $missatge, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat2 = $mailAlumne->isSent();
+					if (!$smtpConfirmat2) {
+						error_log('[SMTP] updateSendMsg_Facturacio_Baixes_Segona_Setmana enviament 2 no confirmat; revisio manual');
+					}
 				}
 			}
 			else //no existeix el tutor/a a la taula personal
@@ -33704,6 +34066,11 @@ class Intranet
 		$mailCopiaResguard = new MailSMTPComvive($usernameGestio, $passwordGestio, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectCopiaResguard, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat3 = $mailCopiaResguard->isSent();
+		if (!$smtpConfirmat3) {
+			error_log('[SMTP] updateSendMsg_Facturacio_Baixes_Segona_Setmana enviament 3 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom;
 		$correuTo = $correu;
@@ -33712,6 +34079,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($usernameGestio, $passwordGestio, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat4 = $mailAlumne->isSent();
+		if (!$smtpConfirmat4) {
+			error_log('[SMTP] updateSendMsg_Facturacio_Baixes_Segona_Setmana enviament 4 no confirmat; revisio manual');
+		}
 
 		$mostrar = 'OK';
 
@@ -34439,6 +34811,11 @@ class Intranet
 		$mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectCopiaResguard, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailCopiaResguard->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] updateSendMsg_Facturacio_Recordatori_Pagament enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nomEnviar." ".$cogEnviar;
 		$correuTo = $correuEnviar;
@@ -34446,6 +34823,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] updateSendMsg_Facturacio_Recordatori_Pagament enviament 2 no confirmat; revisio manual');
+		}
 
 		$mostrar = 'OK';
 
@@ -35308,6 +35690,11 @@ class Intranet
 					$mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 														$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 														$subjectCopiaResguard, $missatge, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat1 = $mailAlumne->isSent();
+					if (!$smtpConfirmat1) {
+						error_log('[SMTP] __sendMsgTutor_LastClaimPay_NoApprove enviament 1 no confirmat; revisio manual');
+					}
 
 					$nomTo = $nomTutor." ".$cognomsTutor;
 					$correuTo = $mailPrsimaTutor;
@@ -35317,6 +35704,11 @@ class Intranet
 					$mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 														$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 														$subject, $missatge, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat2 = $mailAlumne->isSent();
+					if (!$smtpConfirmat2) {
+						error_log('[SMTP] __sendMsgTutor_LastClaimPay_NoApprove enviament 2 no confirmat; revisio manual');
+					}
 				}
 			}
 			else //no existeix el tutor/a a la taula personal
@@ -35395,6 +35787,11 @@ class Intranet
 		$mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectCopiaResguard, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailCopiaResguard->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] __sendMsgAlumnn_LastClaimPay_NoApprove enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nomEnviar." ".$cogEnviar;
 		$correuTo = $correuEnviar;
@@ -35404,6 +35801,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] __sendMsgAlumnn_LastClaimPay_NoApprove enviament 2 no confirmat; revisio manual');
+		}
 	}
 
 	/* --------------------------------- APROVAT ------------------------------- */
@@ -35577,6 +35979,11 @@ class Intranet
 					$mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 														$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 														$subjectCopiaResguard, $missatge, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat1 = $mailCopiaResguard->isSent();
+					if (!$smtpConfirmat1) {
+						error_log('[SMTP] __sendMsgTutor_LastClaimPay_Approve enviament 1 no confirmat; revisio manual');
+					}
 
 					$nomTo = $nomTutor." ".$cognomsTutor;
 					$correuTo = $mailPrsimaTutor;
@@ -35586,6 +35993,11 @@ class Intranet
 					$mailTut = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 														$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 														$subject, $missatge, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat2 = $mailTut->isSent();
+					if (!$smtpConfirmat2) {
+						error_log('[SMTP] __sendMsgTutor_LastClaimPay_Approve enviament 2 no confirmat; revisio manual');
+					}
 				}
 			}
 			else //no existeix el tutor/a a la taula personal
@@ -35665,6 +36077,11 @@ class Intranet
 		$mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectCopiaResguard, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailCopiaResguard->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] __sendMsgAlumnn_LastClaimPay_Approve enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nomEnviar." ".$cogEnviar;
 		$correuTo = $correuEnviar;
@@ -35674,6 +36091,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] __sendMsgAlumnn_LastClaimPay_Approve enviament 2 no confirmat; revisio manual');
+		}
 	}
 
 	/* --------------------------------- ENTITAT ------------------------------- */
@@ -35790,6 +36212,11 @@ class Intranet
 		   $mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 		                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 		                              $subjectCopiaResguard, $missatge, $qui, $depart);
+		   // No repetir l’operació de negoci per una incidència SMTP.
+		   $smtpConfirmat1 = $mailCopiaResguard->isSent();
+		   if (!$smtpConfirmat1) {
+		   	error_log('[SMTP] __sendMsgRespGrup_LastClaimPay enviament 1 no confirmat; revisio manual');
+		   }
 
 		   $nomTo = $nomEnviar." ".$cogEnviar;
 		   $correuTo = $correuEnviar;
@@ -35799,6 +36226,11 @@ class Intranet
 		   $mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 		                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 		                              $subject, $missatge, $qui, $depart);
+		   // No repetir l’operació de negoci per una incidència SMTP.
+		   $smtpConfirmat2 = $mailAlumne->isSent();
+		   if (!$smtpConfirmat2) {
+		   	error_log('[SMTP] __sendMsgRespGrup_LastClaimPay enviament 2 no confirmat; revisio manual');
+		   }
 		}
 	}
 
@@ -37242,6 +37674,11 @@ class Intranet
 		   $mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 		                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 		                              $subjectCopiaResguard, $missatge, $qui, $depart);
+		   // No repetir l’operació de negoci per una incidència SMTP.
+		   $smtpConfirmat1 = $mailCopiaResguard->isSent();
+		   if (!$smtpConfirmat1) {
+		   	error_log('[SMTP] __sendMsgRespEntity_EntityClaimPayDefaulter enviament 1 no confirmat; revisio manual');
+		   }
 
 		   $nomTo = $nomEnviar." ".$cogEnviar;
 		   $correuTo = $correuEnviar;
@@ -37251,6 +37688,11 @@ class Intranet
 		   $mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 		                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 		                              $subject, $missatge, $qui, $depart);
+		   // No repetir l’operació de negoci per una incidència SMTP.
+		   $smtpConfirmat2 = $mailAlumne->isSent();
+		   if (!$smtpConfirmat2) {
+		   	error_log('[SMTP] __sendMsgRespEntity_EntityClaimPayDefaulter enviament 2 no confirmat; revisio manual');
+		   }
 		}
 	}
 
@@ -37323,6 +37765,11 @@ class Intranet
 	   $mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 	                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 	                              $subjectCopiaResguard, $missatge, $qui, $depart);
+	   // No repetir l’operació de negoci per una incidència SMTP.
+	   $smtpConfirmat1 = $mailCopiaResguard->isSent();
+	   if (!$smtpConfirmat1) {
+	   	error_log('[SMTP] __sendMsgAlumnn_AlumnNoCertClaimPayDefaulter enviament 1 no confirmat; revisio manual');
+	   }
 
 	   $nomTo = $nomEnviar." ".$cogEnviar;
 	   $correuTo = $correuEnviar;
@@ -37332,6 +37779,11 @@ class Intranet
 	   $mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 	                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 	                              $subject, $missatge, $qui, $depart);
+	   // No repetir l’operació de negoci per una incidència SMTP.
+	   $smtpConfirmat2 = $mailAlumne->isSent();
+	   if (!$smtpConfirmat2) {
+	   	error_log('[SMTP] __sendMsgAlumnn_AlumnNoCertClaimPayDefaulter enviament 2 no confirmat; revisio manual');
+	   }
 	}
 
 	/**
@@ -37403,6 +37855,11 @@ class Intranet
 	   $mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 	                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 	                              $subjectCopiaResguard, $missatge, $qui, $depart);
+	   // No repetir l’operació de negoci per una incidència SMTP.
+	   $smtpConfirmat1 = $mailCopiaResguard->isSent();
+	   if (!$smtpConfirmat1) {
+	   	error_log('[SMTP] __sendMsgAlumnn_AlumnCertClaimPayDefaulter enviament 1 no confirmat; revisio manual');
+	   }
 
 	   $nomTo = $nomEnviar." ".$cogEnviar;
 	   $correuTo = $correuEnviar;
@@ -37412,6 +37869,11 @@ class Intranet
 	   $mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 	                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 	                              $subject, $missatge, $qui, $depart);
+	   // No repetir l’operació de negoci per una incidència SMTP.
+	   $smtpConfirmat2 = $mailAlumne->isSent();
+	   if (!$smtpConfirmat2) {
+	   	error_log('[SMTP] __sendMsgAlumnn_AlumnCertClaimPayDefaulter enviament 2 no confirmat; revisio manual');
+	   }
 	}
 
 	/* ############################################################################## */
@@ -38805,24 +39267,39 @@ class Intranet
    * @return Busca les dades d'autentificació del correu SMTP de secretaria
    */
 	private function __getAuthSMTP( $tipus ) {
+		require_once __DIR__ . '/MailConfig.php';
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-
- 	  if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
- 		  $stmt->bind_param("s", $tipus);
- 		  $stmt->execute();
- 		  $stmt->bind_result($valor);
- 		  $stmt->fetch();
-
- 		  $autentificacio = explode('|',$valor);
- 		  $conWeb->closeStmt();
- 	  }
- 	  else
- 		  throw new Exception('',4375);
-
-	  $conWeb->desconectarBD();
-	  return $autentificacio;
+		try {
+			$stmt = $conWeb->prepare($this->consultesBD_Web["buscarParam"]);
+			if (!$stmt) throw new Exception('', 4375);
+			try {
+				if (!$stmt->bind_param("s", $tipus) || !$stmt->execute() ||
+					!$stmt->bind_result($valor) || $stmt->fetch() !== true) {
+					throw new Exception('', 4375);
+				}
+				$parts = explode('|', (string) $valor, 3);
+				if ($stmt->fetch() !== null || count($parts) !== 3) {
+					throw new Exception('', 4375);
+				}
+				$user = trim($parts[0]);
+				$name = trim($parts[2]);
+				$domain = MailConfig::domain($user);
+				if ($name === '' || !in_array($domain, array('prisma.cat', 'formacio.prisma.cat'), true)) {
+					throw new Exception('', 4375);
+				}
+				if ($domain === 'formacio.prisma.cat' && $parts[1] === '') {
+					throw new Exception('', 4375);
+				}
+				return array($user, $domain === 'prisma.cat' ? '' : $parts[1], $name);
+			} finally {
+				$conWeb->closeStmt();
+			}
+		} finally {
+			$conWeb->desconectarBD();
+		}
 	}
+
 
 	/* ############################## COMPONENTS ############################## */
 
