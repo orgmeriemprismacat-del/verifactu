@@ -67,6 +67,7 @@ final class FiscalInvoiceDocumentModelBuilderTest
     public function testTransitionalMailRequiresFrozenPauseAndAnUntouchedQueue(): void
     {
         $db = TestDatabase::fresh();
+        require_once dirname(__DIR__, 2) . '/config/load-runtime-secrets.php';
         $oldAeat = getenv('SIF_AEAT_ENABLED');
         $oldQr = getenv('SIF_FISCAL_QR_ENABLED');
         $guard = \Prisma\Sif\Service\CoursePaymentFiscalMailAttachment::class;
@@ -79,10 +80,22 @@ final class FiscalInvoiceDocumentModelBuilderTest
             putenv('SIF_AEAT_ENABLED=0');
             putenv('SIF_FISCAL_QR_ENABLED=1');
             $paused = IssueInvoiceTest::serviceFor($db)->issueInvoice(
-                Fixtures::invoicePayload(['idempotency_key' => 'TEST|DOCUMENT-MODEL|AEAT-OFF'])
+                Fixtures::invoicePayload([
+                    'idempotency_key' => 'TEST|DOCUMENT-MODEL|AEAT-OFF',
+                    'lines' => [['source_id' => 11]],
+                    'relations' => [[
+                        'source_id' => 11, 'factura_relacionada' => 501,
+                        'idpag' => 124, 'ds_order' => '999998',
+                    ]],
+                ])
             );
             Assert::same(false, $guard::canDeliverDuringPause($db, $old['uuid_factura'], 'PENDING'));
             Assert::same(true, $guard::canDeliverDuringPause($db, $paused['uuid_factura'], 'PENDING'));
+            $attachment = new $guard();
+            Assert::same(['ready' => false, 'reason' => 'WAIT_AEAT'],
+                $attachment->prepare($db, $old['uuid_factura'], 'billing@example.test', ''));
+            Assert::same(['ready' => false, 'reason' => 'WAIT_PDF'],
+                $attachment->prepare($db, $paused['uuid_factura'], 'billing@example.test', ''));
             Assert::same(false, $guard::canDeliverDuringPause($db, $paused['uuid_factura'], 'REVIEW'));
             putenv('SIF_AEAT_ENABLED=1');
             Assert::same(false, $guard::canDeliverDuringPause($db, $paused['uuid_factura'], 'PENDING'));
@@ -90,6 +103,8 @@ final class FiscalInvoiceDocumentModelBuilderTest
             $db->prepare('UPDATE fiscal_queue SET ATTEMPTS = 1 WHERE UUID_FACTURA = ?')
                 ->execute([$paused['uuid_factura']]);
             Assert::same(false, $guard::canDeliverDuringPause($db, $paused['uuid_factura'], 'PENDING'));
+            Assert::same(['ready' => false, 'reason' => 'WAIT_AEAT'],
+                $attachment->prepare($db, $paused['uuid_factura'], 'billing@example.test', ''));
         } finally {
             putenv($oldAeat === false ? 'SIF_AEAT_ENABLED' : 'SIF_AEAT_ENABLED=' . $oldAeat);
             putenv($oldQr === false ? 'SIF_FISCAL_QR_ENABLED' : 'SIF_FISCAL_QR_ENABLED=' . $oldQr);

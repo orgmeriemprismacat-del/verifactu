@@ -52,7 +52,7 @@ final class CoursePaymentFiscalMailAttachment
         // AEAT has registered both statuses. ACCEPTED_WITH_ERRORS still
         // requires fiscal subsanation, but must not withhold the already
         // confirmed payment receipt and verified, immutable invoice PDF.
-        // REJECTED / REVIEW / PENDING remain blocked from fiscal PDF mail.
+        // REJECTED / REVIEW and historical/attempted PENDING remain blocked.
         if (!self::isAeatRegistered($aeat) && !self::canDeliverDuringPause($sif, $uuid, $aeat)) {
             return ['ready' => false, 'reason' => self::aeatHoldReason($aeat)];
         }

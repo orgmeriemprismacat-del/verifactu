@@ -384,11 +384,20 @@ final class PostPaymentPipelineInspector
         }
         $mode = strtolower(trim((string) ($aeat['mode'] ?? 'disabled')));
 
-        $aeatCheck = ['ready' => false, 'failed_checks' => ['AEAT_PREFLIGHT_NOT_EXECUTED']];
+        // A paused sender is not necessarily technically unready. Preserve
+        // the canonical preflight dimensions instead of collapsing them.
+        $aeatCheck = [
+            'ready' => false, 'technical_ready' => false,
+            'aeat_send_enabled' => null, 'ready_to_send' => false,
+            'failed_checks' => ['AEAT_PREFLIGHT_NOT_EXECUTED'],
+        ];
         try {
             $c = (new AeatPreflight())->check($aeat + ['runtime_environment' => 'development']);
             $aeatCheck = [
                 'ready' => ($c['ready'] ?? false) === true,
+                'technical_ready' => ($c['technical_ready'] ?? false) === true,
+                'aeat_send_enabled' => $c['aeat_send_enabled'] ?? null,
+                'ready_to_send' => ($c['ready_to_send'] ?? false) === true,
                 'failed_checks' => array_values(array_keys(
                     array_filter($c['checks'] ?? [], static fn ($v, $k) =>
                         in_array($k, $c['required_checks'] ?? [], true) && $v !== true,
@@ -397,7 +406,7 @@ final class PostPaymentPipelineInspector
                 )),
             ];
         } catch (\Throwable) {
-            $aeatCheck = ['ready' => false, 'failed_checks' => ['AEAT_PREFLIGHT_FAILED']];
+            $aeatCheck['failed_checks'] = ['AEAT_PREFLIGHT_FAILED'];
         }
 
         // A prior REVIEW/DEAD_LETTER or throttled queue head can prevent
@@ -422,6 +431,15 @@ final class PostPaymentPipelineInspector
             // Error remains visible as UNKNOWN; do not promote a false READY.
         }
 
+        // This is the runtime policy for NEW invoices only; some frozen
+        // historical invoices may still require an encoder during a pause.
+        $qrForNewInvoices = null;
+        try {
+            $qrForNewInvoices = FiscalRuntimeFlags::qrEnabled();
+        } catch (\Throwable) {
+            // Unknown/invalid policy is not proof that QR is disabled.
+        }
+
         return [
             'aeat' => [
                 'mode' => $mode,
@@ -435,6 +453,7 @@ final class PostPaymentPipelineInspector
                 'pdf_engine_initialized' => $pdfEngineReady,
                 'qr_encoder' => (string) ($docs['qr_encoder'] ?? 'php'),
                 'qr_encoder_initialized' => $qrEncoderReady,
+                'fiscal_qr_enabled_for_new_invoices' => $qrForNewInvoices,
             ],
             'smtp' => [
                 'dev_test_inbox_valid' =>
