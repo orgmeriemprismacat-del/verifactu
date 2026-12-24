@@ -1,7 +1,7 @@
 'use strict';
 
 const assert=require('node:assert/strict');
-const uc=require('../js/uc023-fiscal-approval.js');
+const uc=require('../public/js/uc023-fiscal-approval.js');
 function element() {
     return {
         checked:false,disabled:false,hidden:false,textContent:'',

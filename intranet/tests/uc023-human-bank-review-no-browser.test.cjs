@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const moduleUnderTest=require('../js/uc023-human-bank-review.js');
+const moduleUnderTest=require('../public/js/uc023-human-bank-review.js');
 function element() {
     return {disabled:true,textContent:'',handlers:{},addEventListener(name,fn){this.handlers[name]=fn;}};
 }

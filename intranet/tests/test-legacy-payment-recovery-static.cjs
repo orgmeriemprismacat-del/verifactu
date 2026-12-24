@@ -4,9 +4,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
-const conf=fs.readFileSync(path.join(root,'intranet/LegacyPaymentRecoveryIntranetGate.php'),'utf8');
-const backend=fs.readFileSync(path.join(root,'intranet/ajax/alumnes/sifRecuperacioPagamentV1.php'),'utf8');
-const page=fs.readFileSync(path.join(root,'intranet/alumnes-recuperacio-pagaments-v1.php'),'utf8');
+const conf=fs.readFileSync(path.join(root,'intranet/app/LegacyPaymentRecoveryIntranetGate.php'),'utf8');
+const backend=fs.readFileSync(path.join(root,'intranet/app/ajax/alumnes/sifRecuperacioPagamentV1.php'),'utf8');
+const page=fs.readFileSync(path.join(root,'intranet/app/pages/alumnes-recuperacio-pagaments-v1.php'),'utf8');
 const js=fs.readFileSync(path.join(root,'intranet/public/js/alumnes-recuperacio-pagaments-v1.js'),'utf8');
 for (const f of ['INTRANET_LEGACY_RECOVERY_PREVIEW_ENABLED','SIF_ENV','INTRANET_LEGACY_RECOVERY_EXPECTED_HOST'])
  assert.ok(conf.includes(f));

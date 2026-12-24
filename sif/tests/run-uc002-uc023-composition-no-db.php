@@ -45,11 +45,11 @@ $early = static function (string $source, int $status): bool {
 
 try {
     $page = $read('intranet/alumnes-pagaments.php');
-    $write = $read('intranet/ajax/alumnes/efectuarPagament.php');
-    $modal = $read('intranet/ajax/alumnes/uc002ModalConsulta.php');
-    $notes = $read('intranet/ajax/alumnes/uc002ObservacionsPagament.php');
-    $oldSave = $read('intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
-    $oldSend = $read('intranet/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php');
+    $write = $read('intranet/app/ajax/alumnes/efectuarPagament.php');
+    $modal = $read('intranet/app/ajax/alumnes/uc002ModalConsulta.php');
+    $notes = $read('intranet/app/ajax/alumnes/uc002ObservacionsPagament.php');
+    $oldSave = $read('intranet/app/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
+    $oldSend = $read('intranet/app/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php');
     $guard = $read('intranet/Uc023FirstFractionIssueGuard.php');
     $signed = $read('intranet/SifInternalInstallmentClient.php');
     $dedicated = $read('sif/public/api/payments/installment.php');

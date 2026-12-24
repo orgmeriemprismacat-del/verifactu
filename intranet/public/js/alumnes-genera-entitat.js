@@ -12,18 +12,35 @@ $(function () {
   const createStatus = $('<p>').attr('role','status').addClass('mt-2').appendTo(create.find('.card-footer'));
   create.find('.apartat').first().append($('<label>').addClass('w-100').text('Província').append($('<input>').attr({id:'provincia-insert',type:'text'}).addClass('form-control')));
   create.find(':input').prop('disabled', !canEdit);
-  createButton.text('Valida l’alta');
+  createButton.text($('meta[name="entitats-save"]').attr('content') === '1' ? 'Desa l’alta' : 'Valida l’alta');
   modal.find('[data-dismiss="modal"]').attr('data-bs-dismiss','modal').removeAttr('data-dismiss');
-  const editButton = modal.find('.save-edicio').replaceWith($('<button>').attr({type:'button'}).addClass('btn btn-info save-edicio').text('Valida els canvis')).end().find('.save-edicio');
+  const editButton = modal.find('.save-edicio').replaceWith($('<button>').attr({type:'button'}).addClass('btn btn-info save-edicio').text($('meta[name="entitats-save"]').attr('content') === '1' ? 'Desa els canvis' : 'Valida els canvis')).end().find('.save-edicio');
   let detail = null, generation = 0;
+  const saveEnabled = $('meta[name="entitats-save"]').attr('content') === '1';
+  const pending = new Map();
   function request(data) { return $.ajax({url:endpoint,method:'POST',contentType:'application/json',dataType:'json',headers:{'X-CSRF-Token':csrf},data:JSON.stringify(data)}); }
   function command(action, id, revision, billing, contact) { return {action,command_id:crypto.randomUUID(),entity_id:id,expected_revision:revision,billing:{...billing,country:'ES',id_type:'NIF',id_country:''},contact}; }
   function validate(button,status,build) {
     if (!canEdit || button.prop('disabled')) return;
     let payload;
     try { payload=build(); } catch(e) { status.text('No es pot preparar la validació.'); return; }
-    button.prop('disabled',true); status.text('Validant…');
-    request({action:'VALIDATE',command:payload}).done(function(r){status.text(r.ok && r.result.status==='VALIDATED_NOT_SAVED'?'Dades validades. No s’ha desat res.':'No s’ha pogut validar.');}).fail(function(xhr){status.text(xhr.responseJSON?.error || 'No s’ha pogut validar.');}).always(function(){button.prop('disabled',false);});
+    const key = JSON.stringify({...payload,command_id:null});
+    if (pending.has(key)) payload.command_id = pending.get(key);
+    else pending.set(key,payload.command_id);
+    button.prop('disabled',true); status.text(saveEnabled?'Desant…':'Validant…');
+    const submit = () => request({action:saveEnabled?'SAVE':'VALIDATE',command:payload}).done(function(r){
+      if (r.ok && ['ENTITY_CREATED','ENTITY_UPDATED','ENTITY_REUSED'].includes(r.result.status) && saveEnabled) {
+        status.text('Entitat desada. Actualitzant el llistat…');
+        window.location.reload(); return;
+      }
+      status.text(r.ok && r.result.status==='VALIDATED_NOT_SAVED'?'Dades validades. No s’ha desat res.':'Resposta no confirmada.');
+    }).fail(function(xhr){status.text(xhr.responseJSON?.error || 'No s’ha pogut validar.');}).always(function(){button.prop('disabled',false);});
+    if (payload.action !== 'CREATE_ENTITY') { submit(); return; }
+    request({action:'CHECK_NIF',nif:payload.billing.nif.toUpperCase()}).done(function(r){
+      if (!r.ok || !Array.isArray(r.result)) { status.text('No s’ha pogut comprovar el CIF.'); button.prop('disabled',false); return; }
+      if (r.result.length && !window.confirm('Ja existeixen entitats amb aquest CIF:\n'+r.result.map(e=>[e.name,e.address,e.city,e.responsible_name ? 'Responsable: '+e.responsible_name : 'Responsable no disponible','ID '+e.id].filter(Boolean).join(' · ')).join('\n')+'\n\nVols continuar amb un centre diferent?')) { status.text('Alta cancel·lada.'); button.prop('disabled',false); return; }
+      submit();
+    }).fail(function(xhr){status.text(xhr.responseJSON?.error || 'No s’ha pogut comprovar el CIF.');button.prop('disabled',false);});
   }
   function values(mapping,read) { return Object.fromEntries(Object.entries(mapping).map(([k,v])=>[k,String(read(v)??'').trim()])); }
   createButton.on('click.entitats',function(){validate(createButton,createStatus,()=>command('CREATE_ENTITY',null,null,values(ids,v=>$('#'+v+'-insert').val()),values(contactIds,v=>$('#'+v+'-insert').val())));});

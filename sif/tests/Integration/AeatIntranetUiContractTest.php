@@ -11,7 +11,7 @@ final class AeatIntranetUiContractTest
         $root = dirname(__DIR__, 3);
         $page = $this->read($root . '/intranet/sif-registres-aeat.php');
         $js = $this->read($root . '/intranet/js/sif-registres-aeat.js');
-        $bridge = $this->read($root . '/intranet/ajax/sif/sifAeat.php');
+        $bridge = $this->read($root . '/intranet/app/ajax/sif/sifAeat.php');
         $client = $this->read($root . '/intranet/SifInternalAeatClient.php');
         $api = $this->read($root . '/sif/public/api/aeat/operations.php');
         $config = $this->read($root . '/sif/config/sif.php');

@@ -15,6 +15,9 @@ try {
     $user = IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route);
      $canEdit = false;
     try { IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route, IntranetSectionAccess::WRITE); $canEdit = true; } catch (RuntimeException $e) { if ($e->getCode() !== 403) throw $e; }
+    require_once dirname(__DIR__) . '/IntranetRuntimeEnvironment.php';
+    IntranetRuntimeEnvironment::load();
+    $saveEnabled = $canEdit && (getenv('SIF_ENV') === 'development' && getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1' && getenv('INTRA_INDEPENDENT_ENTITY_WRITE_DEV_ENABLED') === '1');
     $csrf = IntranetMutationCsrf::token('entitats_independent');
     $intranet = new Intranet(serialize($user));
     $intranet->setUrl($route);
@@ -31,8 +34,7 @@ try {
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
 		<meta charset="utf-8">
-        <!-- Release fence: keep disabled until server acceptance. -->
-        <meta name="entitats-save" content="0">
+        <meta name="entitats-save" content="<?php echo $saveEnabled ? '1' : '0'; ?>">
         <meta name="entitats-edit" content="<?php echo $canEdit ? '1' : '0'; ?>">
         <meta name="entitats-csrf" content="<?php echo htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8'); ?>">
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">

@@ -10,9 +10,9 @@ $paths=[
     'api'=>'sif/public/api/discount-sensitive/intake.php',
     'ddl'=>'sif/database/migrations/2026_10_17_000020_uc020b_operation_request_grant.sql',
     'client'=>'intranet/SifInternalSensitiveDiscountIntakeClient.php',
-    'handler'=>'intranet/ajax/alumnes/requestSensitiveDiscountCase.php',
+    'handler'=>'intranet/app/ajax/alumnes/requestSensitiveDiscountCase.php',
     'gate'=>'intranet/UC020bSecretaryEvidenceGate.php',
-    'evidence'=>'intranet/ajax/alumnes/manageSensitiveDiscountEvidence.php',
+    'evidence'=>'intranet/app/ajax/alumnes/manageSensitiveDiscountEvidence.php',
     'page'=>'intranet/validar-descomptes-sensibles.php',
 ];
 $source=[];

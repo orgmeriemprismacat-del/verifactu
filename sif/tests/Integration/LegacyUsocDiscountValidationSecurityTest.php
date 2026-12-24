@@ -6,7 +6,7 @@ final class LegacyUsocDiscountValidationSecurityTest
 {
     public function testAlreadyAppliedActiveUsocCannotSkipSifReconciliation(): void
     {
-        $endpoint=Source::contains('intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php',[
+        $endpoint=Source::contains('intranet/app/ajax/alumnes/sendMsgValidatCurosDescomptes.php',[
             'UC019SecretaryAccess::actor(', 'secretaryValidationApply(', "['state'] ?? null) !== 'COMMITTED'",
             "'notificationSent' => false", "'paymentLinkCreated' => false",
         ]);
@@ -20,7 +20,7 @@ final class LegacyUsocDiscountValidationSecurityTest
     }
     public function testLegacyDiscountValidationUsesPostCsrfAndEditPermission(): void
     {
-        $endpoint=Source::contains('intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php',[
+        $endpoint=Source::contains('intranet/app/ajax/alumnes/sendMsgValidatCurosDescomptes.php',[
             "REQUEST_METHOD", "!== 'POST'", 'comprovarSessio.php', 'hash_equals', 'csrf_validar_descomptes',
             'UC019SecretaryAccess::actor(', 'UC019SecretaryAccess::assertEnabled()',
         ]);

@@ -6,6 +6,7 @@ require_once $root . '/IntranetMutationCsrf.php';
 require_once $root . '/ManualInvoiceEntityReadModel.php';
 require_once $root . '/ManualInvoiceEntityWriter.php';
 require_once $root . '/ManualInvoiceEntityWriterConnection.php';
+require_once $root . '/SifAuthenticatedActor.php';
 require_once $root . '/inc/comprovarSessio.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store');
@@ -22,6 +23,18 @@ try {
         $db = new ConnexioIntranet();
         $db->connectarBD();
         $result = (new ManualInvoiceEntityReadModel())->detail($db,$data['entity_id'] ?? null);
+    } elseif (($data['action'] ?? '') === 'CHECK_NIF') {
+        IntranetSectionAccess::authorize((bool)($configOk ?? false), '/alumnes/genera-entitat/', IntranetSectionAccess::WRITE);
+        $nif = $data['nif'] ?? null;
+        if (!is_string($nif) || !preg_match('/^[A-Za-z0-9]{2,32}$/D', $nif)) throw new InvalidArgumentException('CIF/NIF invàlid',422);
+        $db = new ConnexioIntranet(); $db->connectarBD();
+        $stmt = $db->prepare('SELECT e.ID, e.RAO, e.ADRECA, e.POBLACIO, CASE WHEN COUNT(r.ID)=1 THEN MAX(r.NOM) ELSE NULL END, CASE WHEN COUNT(r.ID)=1 THEN MAX(r.COGNOMS) ELSE NULL END FROM entitats e LEFT JOIN entitats_resp r ON r.ID_RESP=e.ID_RESP AND r.DATAI<=CURRENT_TIMESTAMP AND (r.DATAF IS NULL OR r.DATAF>=CURRENT_TIMESTAMP) WHERE e.CIF = ? GROUP BY e.ID,e.RAO,e.ADRECA,e.POBLACIO ORDER BY e.ID LIMIT 26');
+        if (!$stmt || !$stmt->bind_param('s',$nif) || !$stmt->execute() || !$stmt->store_result() || !$stmt->bind_result($id,$name,$address,$city,$first,$surname)) throw new RuntimeException('Consulta no disponible',503);
+        if ($stmt->num_rows > 25) throw new RuntimeException('Massa coincidències; revisa el llistat d’entitats.',422);
+        $result = [];
+        while (($ok = $stmt->fetch()) === true) $result[] = ['id'=>(int)$id,'name'=>$name,'address'=>$address,'city'=>$city,'responsible_name'=>trim((string)$first.' '.(string)$surname) ?: null];
+        if ($ok !== null) throw new RuntimeException('Consulta incompleta',503);
+        $db->closeStmt();
     } elseif (($data['action'] ?? '') === 'VALIDATE') {
         IntranetSectionAccess::authorize((bool)($configOk ?? false), '/alumnes/genera-entitat/', IntranetSectionAccess::WRITE);
         $command = $data['command'] ?? null;
@@ -41,8 +54,9 @@ try {
         $user = IntranetSectionAccess::authorize((bool)($configOk ?? false), '/alumnes/genera-entitat/', IntranetSectionAccess::WRITE);
         $command = $data['command'] ?? null;
         if (!is_array($command)) throw new InvalidArgumentException('Comanda invàlida',422);
-        // Release fence: do not remove until DEV acceptance and legacy writer audit.
-        if (true) throw new RuntimeException('Desament d’entitats temporalment desactivat',503);
+        require_once $root . '/IntranetRuntimeEnvironment.php';
+        IntranetRuntimeEnvironment::load();
+        if (!(getenv('SIF_ENV') === 'development' && getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1' && getenv('INTRA_INDEPENDENT_ENTITY_WRITE_DEV_ENABLED') === '1')) throw new RuntimeException('Desament d’entitats temporalment desactivat',503);
         [$actor] = SifAuthenticatedActor::fromUser($user);
         $result = (new ManualInvoiceEntityWriter())->save(ManualInvoiceEntityWriterConnection::open(),$command,$actor);
     } else {

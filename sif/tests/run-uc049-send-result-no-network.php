@@ -12,15 +12,15 @@ if (PHP_SAPI !== 'cli' || !function_exists('proc_open')) {
 }
 $repo = dirname(__DIR__, 2);
 $scratch = sys_get_temp_dir() . '/uc049-send-results-' . bin2hex(random_bytes(12));
-foreach (['sif/public/api/notifications', 'sif/src/Service', 'sif/config', 'intranet/ajax/alumnes'] as $path) {
+foreach (['sif/public/api/notifications', 'sif/src/Service', 'sif/config', 'intranet/app/ajax/alumnes'] as $path) {
     if (!mkdir($scratch . '/' . $path, 0700, true) && !is_dir($scratch . '/' . $path)) {
         throw new RuntimeException('Could not create isolated endpoint fixture');
     }
 }
 $payPath = '/sif/public/api/notifications/uc049-send-dev.php';
-$intranetPath = '/intranet/ajax/alumnes/sifUc049QaSend.php';
+$intranetPath = '/intranet/app/ajax/alumnes/sifUc049QaSend.php';
 $payFiscalPath = '/sif/public/api/notifications/uc049-send-fiscal.php';
-$intranetFiscalPath = '/intranet/ajax/alumnes/sifUc049InvoiceSend.php';
+$intranetFiscalPath = '/intranet/app/ajax/alumnes/sifUc049InvoiceSend.php';
 foreach ([$payPath, $intranetPath, $payFiscalPath, $intranetFiscalPath] as $path) {
     copy($repo . $path, $scratch . $path);
 }
@@ -124,7 +124,7 @@ namespace {
     });
 }
 PAY);
-file_put_contents($scratch . '/intranet/LegacyInvoiceReadContext.php', <<<'INTRANET'
+file_put_contents($scratch . '/intranet/app/LegacyInvoiceReadContext.php', <<<'INTRANET'
 <?php
 class LegacyInvoiceReadContext {
     public static function open():array{
@@ -167,7 +167,7 @@ class SifInternalApiClient {
 }
 INTRANET);
 foreach (['LegacyInvoiceMutationAuthorization','SifAuthenticatedActor','SifRectificationAccess','SifInternalApiClient'] as $file) {
-    file_put_contents($scratch . '/intranet/' . $file . '.php', '<?php');
+    file_put_contents($scratch . '/intranet/app/' . $file . '.php', '<?php');
 }
 $driver = <<<'DRIVER'
 $GLOBALS['qa_fixture']=json_decode(getenv('UC049_FIXTURE'),true,32,JSON_THROW_ON_ERROR);

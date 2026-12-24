@@ -6,7 +6,7 @@ final class UsocCourseChangeLegacyHandoffContractTest
 {
     public function testCurrentLegacyAdapterIsWrappedByDurableUsocHandoff(): void
     {
-        Source::contains('intranet/ajax/alumnes/sifUsoc.php',[
+        Source::contains('intranet/app/ajax/alumnes/sifUsoc.php',[
             "'complete_course_change_academic'", 'UsocCourseChangeAcademicRuntime::assertAllowed(', 'UsocCourseChangeAcademicRuntime::create($client)->complete(',
         ]);
         $academic=Source::contains('intranet/UsocCourseChangeAcademicService.php',[

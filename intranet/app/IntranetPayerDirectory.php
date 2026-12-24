@@ -15,6 +15,17 @@ final class IntranetPayerDirectory
         return hash('sha256',json_encode(array_map(static fn($v)=>(string)$v,$row),JSON_THROW_ON_ERROR));
     }
 
+    public const FISCAL_EDIT_MESSAGE = 'Les dades fiscals d’aquesta entitat s’han de modificar a Alumnes → Generar i editar entitats.';
+
+    public static function fiscalEditBlocked(array $current,array $profile,bool $hasFiscal): bool
+    {
+        if (!$hasFiscal) return false;
+        foreach (['nif','address','zip','city'] as $field) {
+            if ((string)$current[$field] !== $profile[$field]) return true;
+        }
+        return false;
+    }
+
     public function __construct(private PDO $db,private Closure $authorize,private ?Closure $allocate=null) {}
 
     public function canCreate(): bool
@@ -61,15 +72,18 @@ final class IntranetPayerDirectory
         ksort($profile);
         $digest=hash('sha256',json_encode([$job['actor'],$job['authorization_uuid'],(int)$job['enrollment_id'],
             (int)$job['idpag'],$profile],JSON_THROW_ON_ERROR));
-        // Protect the absent CIF as well as a matching row during concurrent registration.
+        // Serialize with the manual invoice entity writer before opening a transaction.
+        self::check((int)$this->query("SELECT GET_LOCK('prisma_intra_manual_entity_writer',10)")->fetchColumn()===1);
+        try {
+        // Preserve transactional isolation for directory updates and responsible allocation.
         self::check($db->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE')!==false);
         self::check($db->beginTransaction());
         try {
             self::check(($this->authorize)($db,$job,$profile)===true && $db->inTransaction());
             $storage=$this->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()
                 AND table_schema='intra_dev' AND ENGINE='InnoDB'
-                AND table_name IN ('entitats','entitats_resp','intra_payer_directory_receipt')")->fetchColumn();
-            self::check((int)$storage===3);
+                AND table_name IN ('entitats','entitats_resp','intra_payer_directory_receipt','intra_manual_invoice_entity_fiscal')")->fetchColumn();
+            self::check((int)$storage===4);
             $previous=$this->query('SELECT digest FROM intra_payer_directory_receipt WHERE request_key=? FOR UPDATE',[$key])->fetchColumn();
             if ($previous!==false) {
                 self::check(hash_equals($previous,$digest));
@@ -77,8 +91,7 @@ final class IntranetPayerDirectory
                 return $key;
             }
             $id=(int)$profile['entity'];
-            $ids=$this->query('SELECT ID FROM entitats WHERE CIF=? LIMIT 2 FOR UPDATE',[$profile['nif']])->fetchAll(PDO::FETCH_COLUMN);
-            self::check(!$ids || (count($ids)===1 && $id>0 && (int)$ids[0]===$id));
+            // CIF identifies the fiscal recipient, not a unique centre. Updates bind to ID and revision.
             $values=array_map(static fn($k)=>$profile[$k],$fields);
             $company=array_slice($values,0,5);
             $person=array_slice($values,5);
@@ -99,6 +112,12 @@ final class IntranetPayerDirectory
                 $resp=(int)$row['responsible'];
                 self::check($resp>0 && hash_equals(self::revision($row),$profile['revision']??'')
                     && ($profile['responsible']===''||(int)$profile['responsible']===$resp));
+                // The payer form cannot edit the complementary fiscal snapshot.
+                // Route fiscal identity/address changes through the full entity editor.
+                $fiscal=$this->query('SELECT ID_ENTITAT FROM intra_manual_invoice_entity_fiscal WHERE ID_ENTITAT=? FOR UPDATE',[$id])->fetchColumn();
+                if (self::fiscalEditBlocked($row,$profile,$fiscal!==false)) {
+                    throw new DomainException(self::FISCAL_EDIT_MESSAGE);
+                }
                 $replace=[$row['name'],$row['surname'],$row['email']]!==$person;
                 if ($replace) {
                     $dates=$this->query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE()
@@ -125,6 +144,10 @@ final class IntranetPayerDirectory
             return $key;
         } finally {
             if ($db->inTransaction()) $db->rollBack();
+        }
+        } finally {
+            try { $this->query("SELECT RELEASE_LOCK('prisma_intra_manual_entity_writer')"); }
+            catch (Throwable) { error_log('INTRA_PAYER_ENTITY_ADVISORY_RELEASE_UNCERTAIN'); }
         }
     }
 }
