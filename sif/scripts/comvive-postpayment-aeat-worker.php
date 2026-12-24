@@ -69,6 +69,17 @@ try {
     $config = require $root . '/config/sif.php';
     require_once $root . '/src/autoload.php';
 
+    if (($config['aeat']['send_enabled'] ?? true) !== true) {
+        require_once $root . '/src/Service/AeatComviveWorkerResultRecorder.php';
+        $recorder = \Prisma\Sif\Service\AeatComviveWorkerResultRecorder::class;
+        $environment = $bootstrapEnv;
+        $mode = $environment === 'production' ? 'production' : 'test';
+        if (!$recorder::blocked($root, $environment, $mode, 'AEAT_SEND_DISABLED')) {
+            throw new \RuntimeException('AEAT_CRON_REPORT_UNAVAILABLE');
+        }
+        exit(0);
+    }
+
     $settings = [];
     foreach ([
         'SIF_ENV', 'SIF_DB_DSN', 'SIF_DB_USER', 'SIF_DB_PASSWORD',

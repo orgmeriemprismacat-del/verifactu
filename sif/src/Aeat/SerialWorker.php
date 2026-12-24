@@ -45,6 +45,9 @@ final class SerialWorker
 
     public function runOnce(bool $recoverStale = false): array
     {
+        if (!\Prisma\Sif\Service\FiscalRuntimeFlags::aeatEnabled()) {
+            return ['ok' => true, 'processed' => false, 'reason' => 'AEAT_SEND_DISABLED'];
+        }
         $lock = 'prisma-aeat-' . substr(hash('sha256', (string) $this->db->query('SELECT DATABASE()')->fetchColumn()), 0, 40);
         $stmt = $this->db->prepare('SELECT GET_LOCK(?, 0)');
         $stmt->execute([$lock]);

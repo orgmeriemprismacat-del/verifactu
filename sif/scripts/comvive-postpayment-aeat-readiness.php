@@ -66,6 +66,8 @@ try {
     }
     echo json_encode([
         'ok' => false,
+        'technical_ready' => false,
+        'aeat_send_enabled' => null,
         'ready_to_send' => false,
         'status' => 'BLOCKED_OR_FAILED',
         'stage' => $stage,

@@ -12,6 +12,10 @@ final class FlowControlledTransport implements AeatTransport
 
     public function send(array $fiscalPayload): array
     {
+        if (!\Prisma\Sif\Service\FiscalRuntimeFlags::aeatEnabled()) {
+            throw new AeatNotSentException('AEAT_SEND_DISABLED');
+        }
+
         // Persist an operational HOLD before network I/O. If the process dies
         // or the response-dependent wait cannot be saved, a later worker must
         // NEVER fall back to the outdated 60-second deadline.

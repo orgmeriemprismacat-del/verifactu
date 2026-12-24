@@ -45,7 +45,7 @@ final class AeatQueueOperationalAlerts
         return $seconds;
     }
 
-    public function evaluate(array $metrics, int $deadLetterThreshold = 1, int $dueThreshold = 100, int $maxAttempts = 3): array
+    public function evaluate(array $metrics, int $deadLetterThreshold = 1, int $dueThreshold = 100, int $maxAttempts = 3, bool $aeatEnabled = true): array
     {
         if ($deadLetterThreshold < 1 || $dueThreshold < 1 || $maxAttempts < 1) {
             throw new \InvalidArgumentException('AEAT alert thresholds must be positive.');
@@ -163,8 +163,30 @@ final class AeatQueueOperationalAlerts
         if (in_array($headStatus, ['PENDING', 'RETRY'], true) && $headAttempts >= $maxAttempts) {
             $alerts[] = 'AEAT_HEAD_ATTEMPTS_EXHAUSTED';
         }
-        if ((int) ($metrics['due'] ?? 0) >= $dueThreshold) {
-            $alerts[] = 'DUE_QUEUE_THRESHOLD';
+        if ($aeatEnabled) {
+            if ((int) $metrics['due'] >= $dueThreshold) {
+                $alerts[] = 'DUE_QUEUE_THRESHOLD';
+            }
+        } else {
+            // Suppress only the ordinary backlog threshold. A paused snapshot
+            // must explicitly prove the prior-attempt counters are available.
+            foreach (['previously_attempted_pending', 'unreconciled_attempts'] as $field) {
+                if (!array_key_exists($field, $metrics) || !$this->isNonNegativeCounter($metrics[$field])) {
+                    throw new \InvalidArgumentException('Invalid paused AEAT queue metric.');
+                }
+            }
+            if ((int) $metrics['previously_attempted_pending'] > 0
+                || (int) $counts['RETRY'] > 0
+                || $headStatus === 'RETRY'
+                || ($headStatus === 'PENDING' && $headAttempts > 0)) {
+                $alerts[] = 'AEAT_PREVIOUS_ATTEMPT_PENDING';
+            }
+            if ((int) $metrics['unreconciled_attempts'] > 0) {
+                $alerts[] = 'AEAT_ATTEMPT_RECONCILIATION_REQUIRED';
+            }
+            if ((int) $counts['PROCESSING'] > 0 || $headStatus === 'PROCESSING') {
+                $alerts[] = 'AEAT_PROCESSING_DURING_PAUSE';
+            }
         }
         if ((int) ($metrics['stale_locks'] ?? 0) > 0) {
             $alerts[] = 'STALE_WORKER_LOCK';

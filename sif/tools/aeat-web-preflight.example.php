@@ -89,7 +89,12 @@ try {
 }
 
 $result = [
-    'ok' => ($preflight['ready'] ?? false) === true && getenv('SIF_RUNTIME_SECRETS_LOADED') === '1',
+    'ok' => ($preflight['technical_ready'] ?? false) === true && getenv('SIF_RUNTIME_SECRETS_LOADED') === '1',
+    'technical_ready' => ($preflight['technical_ready'] ?? false) === true
+        && getenv('SIF_RUNTIME_SECRETS_LOADED') === '1',
+    'aeat_send_enabled' => $preflight['aeat_send_enabled'],
+    'ready_to_send' => false, // No database, queue or fiscal chain checks here.
+    'readiness_scope' => 'CONFIGURATION_ONLY',
     'runtime_secrets_loaded' => getenv('SIF_RUNTIME_SECRETS_LOADED') === '1',
     'sif_environment' => $environment,
     'aeat_mode' => (string) ($aeat['mode'] ?? 'disabled'),

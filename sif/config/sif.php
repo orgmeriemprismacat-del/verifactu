@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/load-runtime-secrets.php';
+require_once dirname(__DIR__) . '/src/Service/FiscalRuntimeFlags.php';
 
 // TEST/local fixtures remain supported. Deployed DEV/PRE/PROD never fall
 // back to credentials intended for sif_test.
@@ -229,6 +230,7 @@ $configuration = [
         'max_enrollments' => (int) (getenv('SIF_STUDENT_ECONOMIC_MAX_ENROLLMENTS') ?: 200),
     ],
     'documents' => [
+        'fiscal_qr_enabled' => \Prisma\Sif\Service\FiscalRuntimeFlags::qrEnabled(),
         'root' => $resolveRuntimePath(getenv('SIF_DOCUMENT_ROOT') ?: ''),
         'max_bytes' => (int) (getenv('SIF_DOCUMENT_MAX_BYTES') ?: 20971520),
         'generator_version' => getenv('SIF_DOCUMENT_GENERATOR_VERSION') ?: 'uc004-fiscal-pdf-v1',
@@ -513,6 +515,7 @@ $configuration = [
         ),
     ],
     'aeat' => [
+        'send_enabled' => \Prisma\Sif\Service\FiscalRuntimeFlags::aeatEnabled(),
         'mode' => strtolower(trim(getenv('SIF_AEAT_MODE') ?: getenv('SIF_AEAT_TRANSPORT_MODE') ?: 'disabled')),
         'wsdl' => getenv('SIF_AEAT_WSDL') ?: '',
         'endpoint' => getenv('SIF_AEAT_ENDPOINT') ?: '',

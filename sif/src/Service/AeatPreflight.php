@@ -108,10 +108,26 @@ final class AeatPreflight
             $required[$name] = $value;
         }
 
-        return [
-            'ready' => !in_array(false, $required, true),
+        // The extra runtime stop switch is not a technical check or release approval.
+        $sendEnabled = FiscalRuntimeFlags::aeatEnabled()
+            && ($config['send_enabled'] ?? true) === true;
+
+        return self::readiness(!in_array(false, $required, true), $sendEnabled) + [
             'checks' => $checks,
             'required_checks' => array_keys($required),
+        ];
+    }
+
+    /** Project readiness without bypassing any caller's technical checks. */
+    public static function readiness(bool $technicalReady, bool $sendEnabled): array
+    {
+        $readyToSend = $technicalReady && $sendEnabled;
+        return [
+            'technical_ready' => $technicalReady,
+            'aeat_send_enabled' => $sendEnabled,
+            'ready_to_send' => $readyToSend,
+            // Legacy readiness consumers must not mistake a paused system for send-ready.
+            'ready' => $readyToSend,
         ];
     }
 

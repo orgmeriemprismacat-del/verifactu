@@ -32,6 +32,9 @@ final class FiscalQueueProcessor
 
     public function processNext(): array
     {
+        if (!FiscalRuntimeFlags::aeatEnabled()) {
+            return ['ok' => true, 'processed' => false, 'reason' => 'AEAT_SEND_DISABLED'];
+        }
         $item = $this->transactions->run(
             fn (\PDO $db): ?array => $this->queue->claimNext($db, $this->maxAttempts)
         );
@@ -334,6 +337,10 @@ final class FiscalQueueProcessor
             throw new \InvalidArgumentException('Batch limit must be between 1 and 100.');
         }
 
+        if (!FiscalRuntimeFlags::aeatEnabled()) {
+            return ['ok' => true, 'processed' => 0, 'results' => [], 'reason' => 'AEAT_SEND_DISABLED'];
+        }
+
         $results = [];
         for ($index = 0; $index < $limit; $index++) {
             $result = $this->processNext();
@@ -357,6 +364,10 @@ final class FiscalQueueProcessor
     {
         if ($olderThanSeconds < 60) {
             throw new \InvalidArgumentException('Stale lock threshold must be at least 60 seconds.');
+        }
+
+        if (!FiscalRuntimeFlags::aeatEnabled()) {
+            return 0;
         }
 
         return $this->transactions->run(function (\PDO $db) use ($olderThanSeconds, $now): int {
