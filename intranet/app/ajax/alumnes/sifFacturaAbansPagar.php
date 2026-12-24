@@ -1,11 +1,13 @@
 <?php
-// DRAFT boundary: dependencies and cutover remain pending.
-header("Content-Type: application/json; charset=utf-8");
-header("Cache-Control: private, no-store, max-age=0");
-http_response_code(503);
-echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
-return;
-
+// UC004: configurable DEV release, before authentication or any SQL.
+require_once dirname(__DIR__, 2) . '/SifInvoiceBeforePaymentAccess.php';
+if (!SifInvoiceBeforePaymentAccess::devEnabled()) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: private, no-store, max-age=0');
+    http_response_code(503);
+    echo json_encode(['ok'=>false,'status'=>'UNAVAILABLE','code'=>'UC004_DEV_FLAG_OFF']);
+    return;
+}
 
 $root = dirname(__DIR__, 3);
 chdir($root);
@@ -23,33 +25,23 @@ ob_start();
 require_once $root . '/app/inc/comprovarSessio.php';
 ob_end_clean();
 
-if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['intranet'])) {
+if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
     http_response_code(401);
     echo json_encode(['ok' => false, 'error' => 'Session not authorized']);
     return;
 }
 
-// The legacy session stores serialized Intranet instances; load their class
-// definitions before decoding the legacy session in this AJAX request.
-require_once $root . '/app/Date.php';
-require_once $root . '/app/Intranet.php';
-require_once $root . '/app/SifUc004SessionContext.php';
-require_once $root . '/app/SifInvoiceBeforePaymentAccess.php';
 require_once $root . '/app/SifUc004IssueRequestValidator.php';
 require_once $root . '/app/SifUc004IssueCommand.php';
 require_once $root . '/app/SifInternalApiClient.php';
 
 $user = null;
-$intranet = null;
 
 try {
-    [$user, $intranet] = SifUc004SessionContext::decode($_SESSION);
-
-    if (!is_object($user) || !is_object($intranet)) {
-        throw new RuntimeException('Invalid authenticated session', 401);
-    }
-
-    $actor = SifInvoiceBeforePaymentAccess::resolve($user, $intranet);
+    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    $user = SifInvoiceBeforePaymentAccess::devUser(true);
+    $actor = SifInvoiceBeforePaymentAccess::devActor($user);
     SifInvoiceBeforePaymentAccess::assertCsrf($_SERVER);
 
     $contentType = strtolower(trim((string) ($_SERVER['CONTENT_TYPE'] ?? '')));
@@ -83,6 +75,10 @@ try {
         getenv('SIF_INTERNAL_UC004_SIGNED_PATH') ?: '/api/factures/before-payment.php'
     ));
 
+    if ($url !== 'https://pay-dev.prisma.cat/api/factures/before-payment.php'
+        || $signedPath !== '/api/factures/before-payment.php') {
+        throw new RuntimeException('UC004 requires exact PAY DEV target', 503);
+    }
     $client = new SifInternalApiClient($url, $signedPath);
 
     $response = SifUc004IssueCommand::dispatch($client, $actor, $validated);
@@ -119,9 +115,5 @@ try {
 } finally {
     if (is_object($user)) {
         $_SESSION['usuari'] = serialize($user);
-    }
-    // Never reserialize legacy INTRANET strings with incomplete cached classes.
-    if ($intranet instanceof Intranet && !is_string($_SESSION['intranet'] ?? null)) {
-        $_SESSION['intranet'] = serialize($intranet);
     }
 }

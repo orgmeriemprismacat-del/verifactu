@@ -1,5 +1,9 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Accés transitori DEV · 24/12/2026
+
+[DEC-UC004-DEV-RELEASE-2026-12-24-02](../../../00-control/01-governanca/DEC-UC004-DEV-RELEASE-2026-12-24-02.md): la candidata #2234 substitueix els hard-503 UC004 per un únic switch `SIF_UC004_TRANSITIONAL_DEV_ENABLED=1` a INTRA i PAY DEV; PAY amb `SIF_AEAT_ENABLED=0`. Inclou menú, ruta, cerca, entitats, token, emissió i document. QA ajornat, sense desplegament, ni activació, ni GO de fiscalitat real. Les evidències antigues de 503 són històriques.
+
 ## Mode transitori · 24/12/2026 — E_FACT independent
 
 [DEC-UC004-EFACT-TRANSITORI-2026-12-24-01](../../../00-control/01-governanca/DEC-UC004-EFACT-TRANSITORI-2026-12-24-01.md): una casella opcional desmarcada per defecte, mateix circuit i PDF, EMESA_ABANS_COBRAMENT sempre 1, E_FACT 0/1. Contracte signat UC004-V3, preview vinculat a la marca i ID d'operació inalterat; no crea CHARGE ni nou emissor. V1/V2 sense marca continuen compatibles. 40 comprovacions Node passades (parcials), PHP CLI/MySQL/HTTP no executats, hard-503 intacte. #1982 i #781 continuen amb validació funcional/fiscal i d'entorn pendents, format electrònic estructurat separat futur.

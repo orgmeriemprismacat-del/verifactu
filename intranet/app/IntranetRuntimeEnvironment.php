@@ -25,6 +25,9 @@ final class IntranetRuntimeEnvironment
         // Listing a key does not enable any feature or grant a SIF case right.
         foreach ([
             'SIF_INTERNAL_API_KEY_ID', 'SIF_INTERNAL_API_SECRET',
+            'SIF_UC004_TRANSITIONAL_DEV_ENABLED',
+            'SIF_INTERNAL_UC004_URL', 'SIF_INTERNAL_UC004_SIGNED_PATH',
+            'SIF_INTERNAL_UC004_DOCUMENT_API_URL', 'SIF_INTERNAL_UC004_DOCUMENT_SIGNED_PATH',
             'SIF_INTERNAL_NOVICE_PROMOTION_URL', 'SIF_INTERNAL_NOVICE_PROMOTION_SIGNED_PATH',
             'SIF_NOVICE_SECRETARY_DECISION_ENABLED',
             'SIF_NOVICE_SECRETARY_CUTOVER_QUALIFIED',

@@ -25,6 +25,7 @@ RewriteRule ^superadministracio/gestionar-accessos/?$ gestionar-accessos.php [EN
 RewriteRule ^gestio/devolucions/?$ gestio-devolucions.php [END,QSA]
 RewriteRule ^alumnes/mostrar-alumne/?$ alumnes-mostrar-alumne.php [END,QSA]
 RewriteRule ^alumnes/factura/?$ alumnes-factura.php [END,QSA]
+RewriteRule ^alumnes/genera-factura-abans-pagar/?$ alumnes-genera-factura-abans-pagar.php [END,QSA]
 RewriteRule ^regals/gestio/?$ regals-gestio.php [END,QSA]
 RewriteRule ^facturacio/morosos/?$ facturacio-control-morosos.php [END,QSA]
 RewriteRule ^alumnes/pagaments/?$ alumnes-pagaments.php [END,QSA]

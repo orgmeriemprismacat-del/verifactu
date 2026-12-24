@@ -1,4 +1,4 @@
-let urlPagina = window.location.pathname.split('?')[0];
+let urlPagina = '/alumnes/genera-factura-abans-pagar/';
 let path = "/ajax/";
 let idsInsc = [];
 let uc004EntityId = 0;
@@ -27,7 +27,7 @@ $(document).bind("ajaxSend", function(){
 });
 
 var requestMain = $.ajax({
-    url: path + "mostrarMain.php?url=" + encodeURIComponent(urlPagina),
+    url: path + "mostrarMain.php",
     method: "GET",
     data: { url: urlPagina },
     dataType: "html"
@@ -334,6 +334,8 @@ function initializeSecureUc004() {
         }
 
         uc004CsrfToken = String(tokenResponse.csrf_token);
+        // Server issues a token only after exact READ and EDIT checks.
+        tePermisEdicio = true;
 
         if (!entitiesResponse || entitiesResponse.ok !== true) {
             disableUc004Mutation("No s'han pogut carregar les entitats autoritzades.");
@@ -921,6 +923,7 @@ function refreshUc004DocumentStatus() {
         signal: controller.signal,
         headers: {
             'Content-Type': 'application/json; charset=utf-8',
+            'X-Requested-With': 'XMLHttpRequest',
             'X-CSRF-Token': uc004CsrfToken
         },
         body: JSON.stringify({
@@ -1001,6 +1004,7 @@ function downloadUc004Document(uuidFactura, documentId) {
         signal: controller.signal,
         headers: {
             'Content-Type': 'application/json; charset=utf-8',
+            'X-Requested-With': 'XMLHttpRequest',
             'X-CSRF-Token': uc004CsrfToken
         },
         body: JSON.stringify({

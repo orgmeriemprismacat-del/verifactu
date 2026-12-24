@@ -1,12 +1,11 @@
 <?php
-// DRAFT boundary: dependencies and cutover remain pending.
-header("Content-Type: application/json; charset=utf-8");
-header("Cache-Control: private, no-store, max-age=0");
-http_response_code(503);
-echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
-return;
-
-
+require_once dirname(__DIR__) . '/SifInvoiceBeforePaymentAccess.php';
+if (!SifInvoiceBeforePaymentAccess::devEnabled()) {
+    http_response_code(503);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'UC004_DEV_FLAG_OFF';
+    return;
+}
 require dirname(__DIR__) . '/inc/comprovarSessio.php';
 
 if (!$configOk) {
@@ -15,6 +14,8 @@ if (!$configOk) {
 	<?php
 }
 else {
+    try { SifInvoiceBeforePaymentAccess::devUser(); }
+    catch (Throwable $error) { http_response_code(403); return; }
 ?>
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
@@ -50,7 +51,7 @@ else {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alumnes-genera-factura-abans-pagar.css?ver=1.0"/>
 		<script src="/js/general.js?ver=1.0"></script>
-		<script src="/js/alumnes-genera-factura-abans-pagar.js?ver=20261224-uc004-efact-v3"></script>
+		<script src="/js/alumnes-genera-factura-abans-pagar.js?ver=20261224-uc004-dev-v3"></script>
 
 	</body>
 </html>

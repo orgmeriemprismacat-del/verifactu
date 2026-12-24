@@ -4826,3 +4826,7 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 ## 2026-12-24 · DEC-UC004-EFACT-TRANSITORI-2026-12-24-01 · Casella de factura electrònica
 
 **ACORDADA expressament per Meriem.** UC004/FAC-009/FAC-037: mateix circuit transitori, pregunta opcional E_FACT, emissió abans de cobrament sempre 1; sense format/canal electrònic específic ara, ni CHARGE inicial. Reutilitzar l'emissor amb extensió signada i hash de preview; preservar IDPAG i contractes existents. [Decisió, alternativa, criteris i proves](DEC-UC004-EFACT-TRANSITORI-2026-12-24-01.md). Codi candidat, QA parcial JS; PHP/MySQL/HTTP NV; PENDENT VALIDACIÓ FISCAL; cap activació, merge ni desplegament.
+
+## 2026-12-24 · DEC-UC004-DEV-RELEASE-2026-12-24-02 — Accés transitori DEV
+
+Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contracte candidat](DEC-UC004-DEV-RELEASE-2026-12-24-02.md): switch únic UC004 a INTRA/PAY DEV, AEAT explícitament pausada, QR independent, ACL i HMAC preservats; no obrir altres emissions. Supera únicament els hard-503 UC004 en la candidata #2234. Sense activació, merge ni desplegament; QA i acceptació fiscal pendents.
