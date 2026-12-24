@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/Intranet.php';
 require_once dirname(__DIR__) . '/Date.php';
 require_once dirname(__DIR__) . '/IntranetSectionAccess.php';
+require_once dirname(__DIR__) . '/IntranetMutationCsrf.php';
 require_once dirname(__DIR__) . '/inc/comprovarSessio.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
@@ -12,6 +13,9 @@ try {
     }
     $route = '/alumnes/genera-entitat/';
     $user = IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route);
+     $canEdit = false;
+    try { IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route, IntranetSectionAccess::WRITE); $canEdit = true; } catch (RuntimeException $e) { if ($e->getCode() !== 403) throw $e; }
+    $csrf = IntranetMutationCsrf::token('entitats_independent');
     $intranet = new Intranet(serialize($user));
     $intranet->setUrl($route);
     $pageContent = '<div class="p-3"><button type="button" class="btn-menu btn btn-primary" aria-label="Obre/tanca el menú">☰</button></div><div id="content-page" class="px-3 py-2">' . $intranet->mostrarPage($user) . '</div>';
@@ -27,6 +31,10 @@ try {
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
 		<meta charset="utf-8">
+        <!-- Release fence: keep disabled until server acceptance. -->
+        <meta name="entitats-save" content="0">
+        <meta name="entitats-edit" content="<?php echo $canEdit ? '1' : '0'; ?>">
+        <meta name="entitats-csrf" content="<?php echo htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8'); ?>">
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -50,7 +58,7 @@ try {
 	<body>
 		<div class="contingut">
 			<div class="sidebar h-100 position-fixed bg-white"></div>
-			<div class="mainpanel h-100 position-relative float-end ps"><p class="alert alert-info m-3">Consulta disponible. Alta i edició temporalment desactivades.</p><?php echo $pageContent; ?></div>
+			<div class="mainpanel h-100 position-relative float-end ps"><p class="alert alert-info m-3">Consulta i validació disponibles. Desament temporalment desactivat.</p><?php echo $pageContent; ?></div>
 		</div>
 		<link rel="stylesheet" href="/css/forms.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/table.css?ver=1.0"/>
@@ -59,7 +67,7 @@ try {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alumnes-genera-entitat.css?ver=1.0"/>
 		<script src="/js/general_v5.js?ver=1.0"></script>
-		<script src="/js/alumnes-genera-entitat.js?ver=1.0"></script>
+		<script src="/js/alumnes-genera-entitat.js?ver=1.2"></script>
 
 	</body>
 </html>
