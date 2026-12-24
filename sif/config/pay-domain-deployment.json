@@ -728,6 +728,7 @@
     "src/Service/GiftBillingConfirmationPolicy.php",
     "src/Service/GiftCheckoutFiscalEvidence.php",
     "src/Service/FiscalRuntimeFlags.php",
+    "src/Service/TransitionalCronEnvironment.php",
     "src/Service/FiscalInvoiceDeliveryFence.php",
     "src/Service/GiftFiscalDeliveryEvidence.php",
     "src/Service/GiftFiscalDeliveryPlanner.php",

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Permanent PAY-DEV Redsys queue launcher for Comvive's "execute a PHP file"
+ * Private PAY Redsys queue launcher for Comvive's "execute a PHP file"
  * cron interface (no command-line argument field).
  *
  * One scheduled invocation drains BOTH QUEUED and due RETRY jobs, and invokes
@@ -14,7 +14,8 @@ declare(strict_types=1);
  * No HTTP access, no new fiscal handler, no new bank callback or payment.
  *
  * Default mode PREFLIGHT is read-only. RUN must be explicitly enabled using
- * private SIF_REDSYS_CRON_DEV_MODE=RUN and SIF_REDSYS_CRON_DEV_ENABLED=1.
+ * private SIF_REDSYS_CRON_{DEV,PRE,PROD}_MODE and matching ENABLED flag.
+ * PRE/PROD require explicit transitional fiscal flags; PROD also needs the canonical worker gate.
  * This is an integration adapter, not authorization to enable a live cron.
  */
 if (PHP_SAPI !== 'cli') {
@@ -32,34 +33,44 @@ try {
         throw new \RuntimeException('Missing private SIF config');
     }
     $config = require $configPath;
-    if (!is_array($config) || ($config['env'] ?? null) !== 'development') {
-        fwrite(STDERR, "REDSYS_CRON_DEV_ONLY\n");
-        exit(1);
+    require_once $root . '/src/autoload.php';
+    $policy = \Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $env = $policy::environment($config);
+    if ($env !== 'development') {
+        $policy::assertTransitional($config);
     }
+    $suffix = ['development' => 'DEV', 'preproduction' => 'PRE', 'production' => 'PROD'][$env];
 } catch (\Throwable) {
     fwrite(STDERR, "REDSYS_CRON_CONFIG_UNAVAILABLE\n");
     exit(1);
 }
 
-$mode = strtoupper(trim((string) (getenv('SIF_REDSYS_CRON_DEV_MODE') ?: 'PREFLIGHT')));
+$mode = strtoupper(trim((string) (getenv('SIF_REDSYS_CRON_' . $suffix . '_MODE') ?: 'PREFLIGHT')));
 if ($mode === 'PREFLIGHT') {
+    try {
+        if ($env !== 'development') $policy::assertDatabases($config, true);
+    } catch (\Throwable) {
+        fwrite(STDERR, "REDSYS_CRON_DATABASE_MISMATCH\n");
+        exit(1);
+    }
     // The canonical preflight calls exit(0/1) itself. Register a shutdown
     // recorder BEFORE including it so both successful and failed results
     // are saved as sanitized JSON in htdocs/private/logs/ via atomic rename.
     // STDOUT and the preflight exit status are preserved.
     require_once $root . '/src/Service/RedsysPreflightResultRecorder.php';
-    \Prisma\Sif\Service\RedsysPreflightResultRecorder::captureOnShutdown($root);
+    \Prisma\Sif\Service\RedsysPreflightResultRecorder::captureOnShutdown($root, $env);
     require __DIR__ . '/preflight-redsys-callback-queue.php';
     exit(0);
 }
 
-if ($mode !== 'RUN' || getenv('SIF_REDSYS_CRON_DEV_ENABLED') !== '1') {
+if ($mode !== 'RUN' || getenv('SIF_REDSYS_CRON_' . $suffix . '_ENABLED') !== '1'
+    || ($env === 'production' && getenv('SIF_REDSYS_WORKER_ALLOW_PRODUCTION') !== '1')) {
     // If RUN was requested but the enable flag is missing, leave a private
     // diagnostic without claiming a payment, even before loading the worker.
     $recorderPath = $root . '/src/Service/RedsysQueueCronRunRecorder.php';
     if ($mode === 'RUN' && is_file($recorderPath)) {
         require_once $recorderPath;
-        \Prisma\Sif\Service\RedsysQueueCronRunRecorder::blocked($root);
+        \Prisma\Sif\Service\RedsysQueueCronRunRecorder::blocked($root, $env);
     }
     fwrite(STDERR, "REDSYS_CRON_DISABLED\n");
     exit(1);
@@ -68,6 +79,12 @@ if ($mode !== 'RUN' || getenv('SIF_REDSYS_CRON_DEV_ENABLED') !== '1') {
 // Never filter by DS_ORDER for the permanent cron; the same queue handles
 // all validated, eligible receipts and the retry/backoff of prior attempts.
 // The production worker enforces its own job locks and fiscal idempotency.
+try {
+    if ($env !== 'development') $policy::assertDatabases($config, true);
+} catch (\Throwable) {
+    fwrite(STDERR, "REDSYS_CRON_DATABASE_MISMATCH\n");
+    exit(1);
+}
 $workerPath = __DIR__ . '/process-redsys-callback-queue.php';
 if (!is_file($workerPath)) {
     fwrite(STDERR, "REDSYS_CRON_WORKER_UNAVAILABLE\n");
@@ -76,7 +93,7 @@ if (!is_file($workerPath)) {
 
 try {
     // Distinct worker identity per invocation even when scheduled runs overlap.
-    $workerId = 'pay-dev-comvive-' . bin2hex(random_bytes(8));
+    $workerId = 'pay-' . strtolower($suffix) . '-comvive-' . bin2hex(random_bytes(8));
 } catch (\Throwable) {
     fwrite(STDERR, "REDSYS_CRON_WORKER_ID_UNAVAILABLE\n");
     exit(1);
@@ -89,7 +106,7 @@ if (!is_file($recorderPath)) {
     exit(1);
 }
 require_once $recorderPath;
-if (!\Prisma\Sif\Service\RedsysQueueCronRunRecorder::start($root)) {
+if (!\Prisma\Sif\Service\RedsysQueueCronRunRecorder::start($root, $env)) {
     fwrite(STDERR, "REDSYS_CRON_RUN_RECORD_UNAVAILABLE\n");
     exit(1);
 }

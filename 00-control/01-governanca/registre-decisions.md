@@ -4847,3 +4847,6 @@ Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contrac
 ## 2026-12-24 · DEC-SIF-CRON-AEAT-RUTES-2026-12-24-01 — Reconciliació de crons AEAT
 
 **ACORDADA expressament per Meriem:** corregir rutes i dependències de la reorganització de crons AEAT i integrar amb main, mantenint el mode transitori i cap flag activat. [Decisió i límits](DEC-SIF-CRON-AEAT-RUTES-2026-12-24-01.md). Es conserven els motors, gates, informes i #2119; sense desplegament ni canvi funcional INTRANET. Es descarten duplicats i ampliació de paths arbitraris.
+
+### DEC-SIF-CRON-PRE-PROD-TRANSITORI-2026-12-24-01
+- [Decisió expressa i abast](./DEC-SIF-CRON-PRE-PROD-TRANSITORI-2026-12-24-01.md): corregir incidència 4 i preparar PRE/PROD transitori; integració sense activació; gates i NO-GO conservats, cap desplegament o execució real.

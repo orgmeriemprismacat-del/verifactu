@@ -18,8 +18,18 @@ try {
     require_once $root.'/src/autoload.php';
     require_once $root.'/src/Service/PostPaymentCronResultRecorder.php';
     $recorder=\Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
-    if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development') {
-        throw new \RuntimeException('DEV_ONLY');
+    $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $env=$policy::environment($config);
+    if ($env==='production') {
+        throw new \RuntimeException('LEGACY_NOTICE_PROD_NOT_RELEASED');
+    }
+    if ($env==='preproduction') {
+        if (getenv('SIF_COURSE_LEGACY_NOTICE_PLAN_PRE_ENABLED')!=='1') {
+            $recorder::blocked($root,'COURSE_LEGACY_PLAN','LEGACY_NOTICE_PLAN_PRE_DISABLED');
+            exit(0);
+        }
+        $policy::assertTransitional($config);
+        $policy::assertDatabases($config);
     }
     $cutoff=(string)(getenv('SIF_COURSE_LEGACY_NOTICES_START_AT')?:'');
     if (!\Prisma\Sif\Service\CourseLegacyNoticePolicy::validCutoff($cutoff)) {
