@@ -26,6 +26,7 @@ RewriteRule ^gestio/devolucions/?$ gestio-devolucions.php [END,QSA]
 RewriteRule ^alumnes/mostrar-alumne/?$ alumnes-mostrar-alumne.php [END,QSA]
 RewriteRule ^alumnes/factura/?$ alumnes-factura.php [END,QSA]
 RewriteRule ^regals/gestio/?$ regals-gestio.php [END,QSA]
+RewriteRule ^facturacio/analitzador-tpv/?$ facturacio-analitzador-tpv.php [END,QSA]
 RewriteRule ^facturacio/morosos/?$ facturacio-control-morosos.php [END,QSA]
 RewriteRule ^alumnes/pagaments/?$ alumnes-pagaments.php [END,QSA]
 # Validar descomptes: ruta historica amb gateway autenticat a public/.
