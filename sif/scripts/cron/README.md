@@ -109,3 +109,36 @@ Proves offline: `php sif/tests/cron-worker-alert-monitor-no-db.php`, `php sif/te
 Els tres àlies fiscals es troben ara a `htdocs/scripts/cron/aeat/`. El manifest PAY declara les tres rutes noves i els àlies deleguen dos nivells enrere a `htdocs/scripts/`; es conserven els motors, els gates i els noms dels informes JSON privats. No s'ha de copiar el motor dins d'`aeat/` ni programar-lo per separat. Els noms antics de reports continuen reservats als llançadors directes i els àlies plans ja desplegats poden conservar el mateix nom de report mentre es reconcilia FTP.
 
 **Mode transitori: els tres crons AEAT romanen pausats.** En revisar FTP i les tasques, editar la mateixa tasca pausada amb la ruta nova, mai crear-ne una de duplicada ni reactivar-la. No incloure-les a `SIF_WORKER_ALERT_EXPECTED` mentre estan pausades. No modificar els flags ni secrets. La reactivació fiscal i el backlog continuen pendents de #2119; LOT20 continua exclusiu DEV TEST, amb els mateixos gates. Deixar sense canvis les incidències fiscals, cues, hashes i logs privats.
+
+## Incidència 4 — PRE/PROD transitori (2026-12-24)
+
+Aquest apartat actualitza l'abast històric de les files anteriors. **Preparar fitxers no és autoritzar execució:** sense canviar cap flag, cap cron ni cap secret. Totes les rutes són relatives a `htdocs/scripts/cron/`; s'ha de mantenir una sola tasca per cua i domini. DEV continua amb QA. PRE usa exclusivament `sif_pre/web_pre/intra_pre`, PROD `factures/gestio/intranet_prisma`; PRE/PROD no redirigeixen al destinatari QA.
+
+| Àlies | Proposta de ritme un cop autoritzat | PRE transitori | PROD transitori |
+|---|---|---|---|
+| pagaments-redsys-processar-cua.php | 1 min (lot 10) | Nou mode PRE; PREFLIGHT per defecte | Nou mode PROD; PREFLIGHT per defecte |
+| factures-generar-pdf.php | 1–5 min (lot 10) | Gate PDF existent | Nou gate PDF PROD, OFF |
+| correus-confirmacio-pagament-curs.php | 5 min (lot 20) | Gate existent, perfil WEB PRE | Nou gate CURS PROD, OFF; SMTP privat existent |
+| correus-confirmacio-pagament-regal.php | 5 min (lot 20) | Gates REGAL existents | Només l'àlies REGAL exacte i gates propis |
+| correus-resguards-pack-grup.php | 5 min (lot 20) | Gates existents | NO-GO: perfil i abast PACK/GRUP no alliberats |
+| correus-pagaments-denegats.php | 5 min (lot 20) | Gates i cutoff existents | Només REGAL KO autoritzat per la política existent; altres orígens NO-GO |
+| avisos-interns-curs-preparar-cua.php | 5 min (lot 20) | Nou gate PRE; INSPECT si enqueue OFF | NO-GO: planner DEV/PRE |
+| correus-avisos-interns-curs.php | 5 min (lot 20) | Gates existents + cutoff | NO-GO: política/worker DEV/PRE |
+| correus-descomptes-documentals.php | 5 min (lot 20) | Gates existents | NO-GO: productor/worker DEV/PRE |
+| correus-validacions-usoc.php | 5 min (lot 20) | Gates existents | NO-GO: productor/worker DEV/PRE |
+| correus-docent-novell.php | 5 min (lot 20) | Gates existents | NO-GO: productor/worker DEV/PRE |
+| correus-factures-manuals.php | 5 min (lot 20) | NO-GO: emissor i worker DEV-only | NO-GO: emissor i worker DEV-only |
+| alertes-errors-workers.php | 5 min | Gate supervisor existent | Gate supervisor existent, SMTP privat |
+| proves/factures-manuals-preflight.php | Puntual | DEV-only; no programar | DEV-only; no programar |
+| proves/factures-manuals-qa-pura.php | Puntual | DEV-only; no programar | DEV-only; no programar |
+| aeat/factures-enviar-registres-aeat.php | Pausat | Pausat | Pausat |
+| aeat/factures-enviar-registres-aeat-lot20.php | Pausat | DEV TEST exclusiu | DEV TEST exclusiu |
+| aeat/correus-incidencies-aeat.php | Pausat | Pausat | Pausat |
+
+**Redsys:** `SIF_REDSYS_CRON_PRE_MODE` / `SIF_REDSYS_CRON_PROD_MODE` per defecte PREFLIGHT, flags `SIF_REDSYS_CRON_PRE_ENABLED` / `SIF_REDSYS_CRON_PROD_ENABLED` absents/0. RUN necessita el seu flag i, a PROD, `SIF_REDSYS_WORKER_ALLOW_PRODUCTION=1` i tots els gates d'origen del worker existent. Les BDs es contrasten amb SELECT DATABASE(), sense canviar cap estat abans del worker. La prova PREFLIGHT PROD pot reportar el gate de producció OFF, no s'ha d'activar per obtenir verd.
+
+**PDF:** `SIF_POSTPAYMENT_PDF_PROD_ENABLED` absent/0. PRE conserva el gate existent. En mode transitori PRE/PROD només es renderitzen snapshots amb `fiscal_qr_enabled=false` explícit; si hi ha PDF pendents/retry/processing de la fase fiscal (o sense congelació vàlida) el batch queda bloquejat abans de reclamar feina. No modificar snapshots ni esborrar cues antigues. El renderitzador rep també el límit transitori com a defensa addicional. El motor és només PDF, mai cron QR separat.
+
+**CURS:** `SIF_POSTPAYMENT_COURSE_SMTP_PROD_ENABLED` absent/0; exigeix els gates SMTP i destinatari existent de PROD i el worker canònic amb el seu control de PDF/custòdia i estat fiscal congelat. PRE conserva el perfil original WEB PRE. No fer convivir amb el sender genèric dels mateixos templates. **Planner PRE:** `SIF_COURSE_LEGACY_NOTICE_PLAN_PRE_ENABLED` absent/0; encara requereix cutoff i gate enqueue existent. No s'amplia PROD.
+
+Les noves vies PRE/PROD Redsys, PROD PDF/CURS i planner PRE exigeixen `SIF_AEAT_ENABLED=0` i `SIF_FISCAL_QR_ENABLED=0` explícits (les vies PDF/CURS PRE preexistents mantenen el seu mode fiscal anterior). Els reports dels llançadors es marquen amb l'entorn real, no DEV per defecte amb entorn configurat. Les plantilles runtime només afegeixen nous gates a 0/PREFLIGHT; **no copiar cap plantilla sobre secrets reals**. La producció dels circuits NO-GO necessita revisar els productors, l'autorització, origen, recipients i idempotència de cada UC, no substituir el llançador per un worker genèric. Les proves de hosting, SMTP, FTP, Redsys i DB continuen pendents. No programar ni activar cap tasca per aquesta PR.

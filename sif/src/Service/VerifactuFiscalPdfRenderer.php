@@ -15,7 +15,8 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         private AeatInvoiceQrUrlBuilder $qrUrlBuilder,
         private string $issuerNif,
         private string $issuerName,
-        private int $qrSizeMm = 35
+        private int $qrSizeMm = 35,
+        private bool $transitionalOnly = false
     ) {
         $this->issuerNif = strtoupper(trim($this->issuerNif));
         $this->issuerName = trim($this->issuerName);
@@ -46,6 +47,9 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         }
         $qr = [];
         $png = '';
+        if ($this->transitionalOnly && ($payload['fiscal_qr_enabled'] ?? null) !== false) {
+            throw SifException::conflict('Non-transitional PDF requires separate review');
+        }
         if (FiscalRuntimeFlags::qrForFrozenPayload($payload)) {
             $qr = $this->qrUrlBuilder->build(
                 $frozenIssuer['nif'],

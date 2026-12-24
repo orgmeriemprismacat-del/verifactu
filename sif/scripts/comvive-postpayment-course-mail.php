@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Comvive no-argument wrapper for redirected DEV course SMTP notifications.
  * Default OFF; never sends to the fiscal recipient in DEV. The canonical
- * worker must also wait for AEAT ACCEPTED + private verified invoice PDF.
+ * worker owns the frozen transitional/AEAT readiness and verified private PDF checks.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -16,19 +16,25 @@ try {
     $config = require $root . '/config/sif.php';
     require_once $root . '/src/Service/PostPaymentCronResultRecorder.php';
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
-    if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
-        || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
-        throw new \RuntimeException('DEV_ONLY');
-    }
-    if (getenv('SIF_POSTPAYMENT_COURSE_SMTP_DEV_ENABLED') !== '1') {
-        $recorder::blocked($root, 'COURSE_SMTP_QA', 'SMTP_QA_DEV_DISABLED');
+    require_once $root . '/src/autoload.php';
+    $policy = \Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $env = $policy::environment($config);
+    $flag = $env === 'production' ? 'SIF_POSTPAYMENT_COURSE_SMTP_PROD_ENABLED' : 'SIF_POSTPAYMENT_COURSE_SMTP_DEV_ENABLED';
+    if (getenv($flag) !== '1') {
+        $recorder::blocked($root, 'COURSE_SMTP_QA', $env === 'production' ? 'SMTP_COURSE_PROD_DISABLED' : 'SMTP_QA_DEV_DISABLED');
         exit(0);
     }
     // The QA recipient policy is a SIF class: register its autoloader first.
     require_once $root . '/src/autoload.php';
-    $testInbox = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+    if ($env !== 'development') {
+        if ($env === 'production') $policy::assertTransitional($config);
+        $policy::assertDatabases($config, true);
+    }
+    $recipientReady = $env === 'production'
+        ? getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1'
+        : \Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady();
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()) {
+        || !$recipientReady) {
         $recorder::blocked($root, 'COURSE_SMTP_QA', 'SMTP_QA_RECIPIENT_NOT_READY');
         exit(1);
     }

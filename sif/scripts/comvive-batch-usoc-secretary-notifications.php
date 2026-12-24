@@ -23,7 +23,7 @@ try {
     require_once $root . '/src/autoload.php';
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
     $role = 'USOC_SECRETARY_SMTP_QA';
-    if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true) || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+    if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true) || ($config['env'] ?? null) !== getenv('SIF_ENV')) {
         throw new \RuntimeException('DEV_ONLY');
     }
     foreach (['SIF_UC019_SECRETARIA_DEV_ENABLED','SIF_UC019_NOTIFICATION_SMTP_DEV_ENABLED'] as $flag) {

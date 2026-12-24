@@ -21,7 +21,7 @@ try {
     require_once $root.'/src/autoload.php';
     require_once $root.'/src/Service/PostPaymentCronResultRecorder.php';
     $recorder=\Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
-    if (!in_array(($config['env']??null), ['development', 'preproduction'], true) || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+    if (!in_array(($config['env']??null), ['development', 'preproduction'], true) || ($config['env'] ?? null) !== getenv('SIF_ENV')) {
         throw new \RuntimeException('DEV_ONLY');
     }
     if (getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED')!=='1') {
