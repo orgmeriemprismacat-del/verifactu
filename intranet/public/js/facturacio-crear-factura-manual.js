@@ -274,7 +274,7 @@
         resultBox.appendChild(node('p','No s’han trobat entitats.','manual-note'));
       }
       for (const e of res.entities) {
-        const button = node('button',e.name + (e.nif ? ' · ' + e.nif : ''),'manual-entity-item');
+        const button = node('button',[e.name,e.nif,e.address,e.city,e.responsible_name ? 'Responsable: '+e.responsible_name : 'Responsable no disponible','ID '+e.id].filter(Boolean).join(' · '),'manual-entity-item');
         button.type='button';
         button.addEventListener('click', () => loadEntity(e.id));
         resultBox.appendChild(button);
@@ -1302,7 +1302,7 @@
         if(!current()||gen!==revision||mode.value!=='SAVED_ENTITY')return;
         const empty=node('option','Selecciona una entitat');empty.value='';entities.append(empty);
         for(const e of found.entities||[]){if(!Number.isInteger(e.id)||e.id<1)continue;
-          const option=node('option',e.name+(e.nif?' · '+e.nif:''));option.value=String(e.id);entities.append(option);}
+          const option=node('option',[e.name,e.nif,e.address,e.city,e.responsible_name ? 'Responsable: '+e.responsible_name : 'Responsable no disponible','ID '+e.id].filter(Boolean).join(' · '));option.value=String(e.id);entities.append(option);}
       }catch(error){if(current()&&gen===revision)output.replaceChildren(node('p',error.message,'manual-alert'));}
       finally{find.disabled=false;}
     });
@@ -1332,6 +1332,7 @@
         const dl=node('dl');
         data.lines.forEach((line,i)=>appendDefinition(dl,'Línia '+(i+1)+' · '+(line.concept||(i===0?data.product?.concept:line.discount_text)),line.total+' €'));
         appendDefinition(dl,'Total factura',data.total+' €');output.append(dl);
+        if(data.recipient_compatible===false)output.append(node('p','La factura anterior fixa un destinatari fiscal diferent. Per canviar-lo cal rectificar-la; no es pot emetre una segona factura amb aquestes dades.','manual-alert'));
         let delivery=null,mailConfirm=null;
         if(data.mail_previews?.GESTIO&&data.mail_previews.copy==='resguard.gestio@formacio.prisma.cat'){
           const mail=node('section',null,'manual-subsection'),recipient=node('select'),sample=node('div');
@@ -1531,10 +1532,13 @@
             node('p','Import: '+p.receipt.total+' € · Ja assignat: '+p.receipt.assigned+' €'),
             node('p','No conciliat: '+p.receipt.unreconciled+' € · Disponible autoritzat: 0,00 €','manual-note'));
           const attributionMessages={
+            UNLINKED_ORIGINAL_LOTS:'El cobrament i les matrícules ja estan registrats, però falta el vincle fiscal original. No registris el cobrament de nou.',
             HISTORICAL_FISCAL_ONLY:'Imputació fiscal històrica acreditada; manca l’atribució econòmica original de les matrícules.',
             HISTORICAL_PARTIAL_EVIDENCE:'L’atribució històrica és incompleta. No tornis a registrar el cobrament.',
             LOT_ASSIGNMENT_REVIEW:'Els lots originals i les assignacions fiscals no coincideixen. Cal conciliar-los.'
           };
+          if(p.receipt.unlinked_lots_amount&&p.receipt.unlinked_lots_amount!=='0.00')
+            result.append(node('p','Import amb atribució econòmica sense vincle fiscal: '+p.receipt.unlinked_lots_amount+' €','manual-note'));
           if(attributionMessages[p.receipt.attribution_state])
             result.append(node('p',attributionMessages[p.receipt.attribution_state],'manual-note'));
           if(Array.isArray(data.historical?.assignments)&&data.historical.assignments.length){

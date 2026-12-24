@@ -26,6 +26,110 @@ final class IntranetPublicBoundary
         $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($gateway, strlen($public) + 1));
         $allowed = [self::PREFIX . $relative];
         switch ($relative) {
+            case 'cursos-nous.php':
+                $allowed[] = '/cursos/cursos-nous/';
+                $allowed[] = '/cursos/cursos-nous';
+                break;
+            case 'cursos-afegir-edicions.php':
+                $allowed[] = '/cursos/afegir-edicions/';
+                $allowed[] = '/cursos/afegir-edicions';
+                break;
+            case 'cursos-cursos-oberts.php':
+                $allowed[] = '/cursos/cursos-oberts/';
+                $allowed[] = '/cursos/cursos-oberts';
+                break;
+            case 'cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php':
+                $allowed[] = '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents/';
+                $allowed[] = '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents';
+                break;
+            case 'cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.php':
+                $allowed[] = '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents-tots/';
+                $allowed[] = '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents-tots';
+                break;
+            case 'cursos-inici-cursos-comprovar-correus-diferents.php':
+                $allowed[] = '/cursos/inici-cursos/comprovar-correus-diferents/';
+                $allowed[] = '/cursos/inici-cursos/comprovar-correus-diferents';
+                break;
+            case 'cursos-inici-cursos-foto-perfil.php':
+                $allowed[] = '/cursos/inici-cursos/foto-perfil/';
+                $allowed[] = '/cursos/inici-cursos/foto-perfil';
+                break;
+            case 'cursos-fi-cursos-curs-superat-no-superat-curs-aula.php':
+                $allowed[] = '/cursos/fi-cursos/curs-superat-no-superat-curs-aula/';
+                $allowed[] = '/cursos/fi-cursos/curs-superat-no-superat-curs-aula';
+                break;
+            case 'cursos-fi-cursos-canviar-forums-debat-simple.php':
+                $allowed[] = '/cursos/fi-cursos/canviar-forums-debat-simple/';
+                $allowed[] = '/cursos/fi-cursos/canviar-forums-debat-simple';
+                break;
+            case 'cursos-fi-cursos-pujar-aules-obertes.php':
+                $allowed[] = '/cursos/fi-cursos/pujar-aules-obertes/';
+                $allowed[] = '/cursos/fi-cursos/pujar-aules-obertes';
+                break;
+            case 'alumnes-genera-entitat.php':
+                $allowed[] = '/alumnes/genera-entitat/';
+                $allowed[] = '/alumnes/genera-entitat';
+                break;
+            case 'cursos-fi-cursos-pujar-gtaf.php':
+                $allowed[] = '/cursos/fi-cursos/pujar-gtaf/';
+                $allowed[] = '/cursos/fi-cursos/pujar-gtaf';
+                break;
+            case 'cursos-ultimes-tasques-fer-informes-fiss.php':
+                $allowed[] = '/cursos/ultimes-tasques/fer-informes-fiss/';
+                $allowed[] = '/cursos/ultimes-tasques/fer-informes-fiss';
+                break;
+            case 'cursos-ultimes-tasques-bloquejar-cursos.php':
+                $allowed[] = '/cursos/ultimes-tasques/bloquejar-cursos/';
+                $allowed[] = '/cursos/ultimes-tasques/bloquejar-cursos';
+                break;
+            case 'cursos-ultimes-tasques-curs-superat.php':
+                $allowed[] = '/cursos/ultimes-tasques/curs-superat/';
+                $allowed[] = '/cursos/ultimes-tasques/curs-superat';
+                break;
+            case 'cursos-inici-cursos-pujar-alumnes.php':
+                $allowed[] = '/cursos/inici-cursos/generar-fitxer-pujada-alumnes/';
+                $allowed[] = '/cursos/inici-cursos/generar-fitxer-pujada-alumnes';
+                break;
+            case 'comunicat-a-punt-comencar.php':
+                $allowed[] = '/comunicats/a-punt-comencar/';
+                $allowed[] = '/comunicats/a-punt-comencar';
+                break;
+            case 'comunicat-aules-obertes.php':
+                $allowed[] = '/comunicats/aules-obertes/';
+                $allowed[] = '/comunicats/aules-obertes';
+                break;
+            case 'comunicat-presentacio-secretaria.php':
+                $allowed[] = '/comunicats/obertura-aules/';
+                $allowed[] = '/comunicats/obertura-aules';
+                break;
+            case 'comunicat-servei-atencio.php':
+                $allowed[] = '/comunicats/servei-atencio/';
+                $allowed[] = '/comunicats/servei-atencio';
+                break;
+            case 'comunicat-ia.php':
+                $allowed[] = '/comunicats/ia/';
+                $allowed[] = '/comunicats/ia';
+                break;
+            case 'comunicat-certificat.php':
+                $allowed[] = '/comunicats/certificat/';
+                $allowed[] = '/comunicats/certificat';
+                break;
+            case 'tutors-proposta-tutoritzacio.php':
+                $allowed[] = '/tutors/proposta-tutoritzacio/';
+                $allowed[] = '/tutors/proposta-tutoritzacio';
+                break;
+            case 'tutors-confirmacio-tutoritzacio.php':
+                $allowed[] = '/tutors/confirmacio-tutoritzacio/';
+                $allowed[] = '/tutors/confirmacio-tutoritzacio';
+                break;
+            case 'comunicat-tancament-curs.php':
+                $allowed[] = '/comunicats/tancament-curs/';
+                $allowed[] = '/comunicats/tancament-curs';
+                break;
+            case 'cursos-fi-cursos-correu-comunicat-certificat.php':
+                $allowed[] = '/cursos/fi-cursos/correu-comunicat-certificat/';
+                $allowed[] = '/cursos/fi-cursos/correu-comunicat-certificat';
+                break;
             case 'cursos-fi-cursos-curs-superat-no-superat.php':
                 $allowed[] = '/cursos/fi-cursos/curs-superat-no-superat/';
                 $allowed[] = '/cursos/fi-cursos/curs-superat-no-superat';

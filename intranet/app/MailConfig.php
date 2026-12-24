@@ -1,0 +1,182 @@
+<?php
+/** Configuració permanent del correu de PrisMa. Compatible amb PHP 7.2. */
+final class MailConfig {
+    // Activar NOMÉS després de validar Google Workspace i les IP de sortida.
+    const WORKSPACE_ENABLED = false;
+    const WORKSPACE_RELAY_ENABLED = false;
+    // Bloqueig global durant la migració. No activar fins a validar l'entorn.
+    const SEND_ENABLED = false;
+    // Opt-in independent: no habilita enviaments de producció.
+    const TEST_SEND_ENABLED = false;
+    const TEST_WORKSPACE_ENABLED = false;
+    // Llista explícita de bústies internes de prova. Buida = bloqueig.
+    const TEST_RECIPIENTS = array();
+    const WORKSPACE_HOST = 'smtp-relay.gmail.com';
+    const COMVIVE_HOST = 'formacio.prisma.cat';
+    const PORT = 587;
+    // Opcions: atencio.usuari@formacio.prisma.cat (Comvive) o secretaria@prisma.cat (Workspace).
+    const EXTERNAL_FORM_FROM = 'atencio.usuari@formacio.prisma.cat';
+    const EXTERNAL_FORM_COMVIVE_FROM = 'atencio.usuari@formacio.prisma.cat';
+    const EXTERNAL_FORM_COMVIVE_USER = 'atencio.usuari@formacio.prisma.cat';
+    const EXTERNAL_FORM_COMVIVE_PARAM = 'autentificacioNoReplyFormacio';
+
+    /** Recupera només l'autenticació vigent del remitent de formularis.
+     * No exposa ni desa les credencials fora de la petició.
+     */
+    private static function externalFormCredentials() {
+        require_once __DIR__ . '/LegacyConnexioWeb.php';
+        $db = new LegacyConnexioWeb();
+        try {
+            $db->connectarBD();
+            $stmt = $db->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)');
+            if (!$stmt) return self::failure('Mail: consulta autenticacio Formacio fallida');
+            try {
+                $key = self::EXTERNAL_FORM_COMVIVE_PARAM;
+                if (!$stmt->bind_param('s', $key) || !$stmt->execute() || !$stmt->bind_result($value)) {
+                    return self::failure('Mail: consulta autenticacio Formacio fallida');
+                }
+                if ($stmt->fetch() !== true) return self::failure('Mail: autenticacio Formacio no vigent');
+                $parts = explode('|', (string)$value);
+                if ($stmt->fetch() !== null) return self::failure('Mail: autenticacio Formacio ambigua o error de lectura');
+                if (count($parts) < 2 || strcasecmp(trim($parts[0]), self::EXTERNAL_FORM_COMVIVE_USER) !== 0 || $parts[1] === '') {
+                    return self::failure('Mail: autenticacio Formacio incorrecta');
+                }
+                return array(trim($parts[0]), $parts[1]);
+            } finally {
+                $db->closeStmt();
+            }
+        } finally {
+            if ($db->connexio instanceof mysqli && !$db->connexio->connect_errno) {
+                $db->desconectarBD();
+            }
+        }
+    }
+
+    /** Retorna la identitat visible i les credencials per als usos de Mail.php. */
+    public static function nativeIdentity($from, &$reply) {
+        $domain = self::domain($from);
+        if ($domain === '') return self::failure('Mail: From invalid');
+        if ($domain !== 'prisma.cat' && $domain !== 'formacio.prisma.cat') {
+            if ($reply === '') $reply = $from;
+            $from = self::EXTERNAL_FORM_FROM;
+            if (!in_array($from, array(self::EXTERNAL_FORM_COMVIVE_FROM, 'secretaria@prisma.cat'), true)) {
+                return self::failure('Mail: remitent de formularis no configurat');
+            }
+        }
+        if (self::domain($from) === 'prisma.cat') return array($from, $from, '');
+        // Compatibilitat amb crides antigues al remitent no-reply de Formacio.
+        // El remitent visible ha de coincidir amb el compte autenticat.
+        if (strcasecmp($from, 'no-reply@formacio.prisma.cat') === 0) {
+            $from = self::EXTERNAL_FORM_COMVIVE_FROM;
+        }
+        // Mail.php no rep credencials: només el compte acordat pot usar aquest paràmetre.
+        if (!in_array(strtolower($from), array(self::EXTERNAL_FORM_COMVIVE_FROM, self::EXTERNAL_FORM_COMVIVE_USER), true)) {
+            return self::failure('Mail: Formacio requereix classe SMTP amb credencial propia');
+        }
+        $auth = self::externalFormCredentials();
+        if ($auth === false) return false;
+        return array($from, $auth[0], $auth[1]);
+    }
+
+    public static function domain($address) {
+        $address = trim((string)$address);
+        if (!filter_var($address, FILTER_VALIDATE_EMAIL)) return '';
+        return strtolower(substr(strrchr($address, '@'), 1));
+    }
+
+    public static function configure($mailer, $username, $password, $from) {
+        $domain = self::domain($username);
+        $fromDomain = self::domain($from);
+        if (!in_array($domain, array('prisma.cat', 'formacio.prisma.cat'), true)) {
+            return self::failure('compte SMTP no configurat');
+        }
+        if (!in_array($fromDomain, array('prisma.cat', 'formacio.prisma.cat'), true)) {
+            return self::failure('remitent no autoritzat');
+        }
+        if ($domain === 'prisma.cat') {
+            if (!(self::WORKSPACE_ENABLED && self::WORKSPACE_RELAY_ENABLED) && !(self::TEST_WORKSPACE_ENABLED && self::testMode())) return self::failure('Workspace encara no activat');
+            if ($fromDomain !== 'prisma.cat') return self::failure('remitent fora del domini Workspace');
+        } elseif (!is_string($password) || $password === '') {
+            return self::failure('falta credencial Comvive');
+        }
+        $mailer->isSMTP();
+        $mailer->Port = self::PORT;
+        $mailer->SMTPSecure = 'tls';
+        $mailer->SMTPDebug = 0;
+        $mailer->Debugoutput = 'error_log';
+        $mailer->AuthType = '';
+        // PHPMailer 5.2.9 no exposa SMTPOptions; PHP 7.2 verifica TLS per defecte.
+        if (property_exists($mailer, 'SMTPOptions')) {
+            $mailer->SMTPOptions = array('ssl' => array(
+                'verify_peer' => true, 'verify_peer_name' => true, 'allow_self_signed' => false
+            ));
+        }
+        if ($domain === 'prisma.cat') {
+            $mailer->Host = self::WORKSPACE_HOST;
+            $mailer->SMTPAuth = false;
+            $mailer->Username = '';
+            $mailer->Password = '';
+            $mailer->Helo = 'prisma.cat';
+            // MAIL FROM explícit: no substituir-lo pel compte d'autenticació.
+            $mailer->Sender = trim($from);
+        } else {
+            $mailer->Host = self::COMVIVE_HOST;
+            $mailer->SMTPAuth = true;
+            $mailer->Username = trim($username);
+            $mailer->Password = $password;
+        }
+        return true;
+    }
+
+    /** Sense credencials, destinataris ni continguts al log. */
+    public static function failure($reason) {
+        error_log('MailConfig: ' . $reason);
+        return false;
+    }
+
+    private static function testMode() {
+        return self::TEST_SEND_ENABLED && in_array(getenv('SIF_ENV'),
+            array('development', 'test', 'preproduction'), true);
+    }
+
+    /** No redirigim correus: tots els destinataris han de ser de prova. */
+    private static function testRecipientsAllowed($mailer) {
+        $allowed = array();
+        foreach (self::TEST_RECIPIENTS as $address) {
+            if (!in_array(self::domain($address), array('prisma.cat', 'formacio.prisma.cat'), true)) return false;
+            $allowed[] = strtolower(trim($address));
+        }
+        $count = 0;
+        foreach (array('getToAddresses', 'getCcAddresses', 'getBccAddresses') as $method) {
+            if (!is_callable(array($mailer, $method))) return false;
+            $rows = $mailer->$method();
+            if (!is_array($rows)) return false;
+            foreach ($rows as $row) {
+                if (!is_array($row) || !isset($row[0]) || !is_string($row[0]) ||
+                    !in_array(strtolower(trim($row[0])), $allowed, true)) return false;
+                ++$count;
+            }
+        }
+        return $count > 0;
+    }
+
+    public static function send($mailer) {
+        try {
+            if (self::testMode()) {
+                if (!self::testRecipientsAllowed($mailer)) return self::failure('destinataris de prova no autoritzats');
+                if ($mailer->Host === self::WORKSPACE_HOST && !self::TEST_WORKSPACE_ENABLED) return self::failure('Workspace de prova bloquejat');
+                if (!in_array($mailer->Host, array(self::WORKSPACE_HOST, self::COMVIVE_HOST), true)) return self::failure('transport de prova no autoritzat');
+            } elseif (!self::SEND_ENABLED || getenv('SIF_ENV') !== 'production') {
+                return self::failure('enviament SMTP bloquejat per configuracio o entorn');
+            }
+            if (!in_array($mailer->Host, array(self::WORKSPACE_HOST, self::COMVIVE_HOST), true)) return self::failure('transport no autoritzat');
+            if (!self::testMode() && $mailer->Host === self::WORKSPACE_HOST && (!self::WORKSPACE_ENABLED || !self::WORKSPACE_RELAY_ENABLED)) return self::failure('relay Workspace bloquejat');
+            if (!$mailer->send()) return self::failure('enviament SMTP fallit');
+            error_log('MailConfig: resultat=OK; transport=' .
+                ($mailer->Host === self::WORKSPACE_HOST ? 'Workspace' : 'Comvive'));
+            return true;
+        } catch (Throwable $e) {
+            return self::failure('excepcio durant enviament SMTP');
+        }
+    }
+}

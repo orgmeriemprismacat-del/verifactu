@@ -7,6 +7,40 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class AeatPreflightTest
 {
+    public function testTechnicalReadinessAndSendFlagAreIndependent(): void
+    {
+        foreach ([false, true] as $technical) {
+            foreach ([false, true] as $enabled) {
+                $result = AeatPreflight::readiness($technical, $enabled);
+                Assert::same($technical, $result['technical_ready']);
+                Assert::same($enabled, $result['aeat_send_enabled']);
+                Assert::same($technical && $enabled, $result['ready_to_send']);
+                Assert::same($technical && $enabled, $result['ready']);
+            }
+        }
+
+        $old = getenv('SIF_AEAT_ENABLED');
+        try {
+            putenv('SIF_AEAT_ENABLED=0');
+            $result = (new AeatPreflight())->check(['send_enabled' => true]);
+            Assert::same(false, $result['aeat_send_enabled']);
+            Assert::same(false, $result['ready_to_send']);
+            putenv('SIF_AEAT_ENABLED=1');
+            $result = (new AeatPreflight())->check(['send_enabled' => false]);
+            Assert::same(false, $result['aeat_send_enabled']);
+            putenv('SIF_AEAT_ENABLED=invalid');
+            $rejected = false;
+            try {
+                (new AeatPreflight())->check([]);
+            } catch (\InvalidArgumentException) {
+                $rejected = true;
+            }
+            Assert::same(true, $rejected);
+        } finally {
+            putenv($old === false ? 'SIF_AEAT_ENABLED' : 'SIF_AEAT_ENABLED=' . $old);
+        }
+    }
+
     public function testRejectsMissingOrInsecureConfiguration(): void
     {
         $result = (new AeatPreflight())->check([

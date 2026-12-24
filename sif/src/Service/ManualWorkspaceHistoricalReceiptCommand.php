@@ -88,6 +88,17 @@ final class ManualWorkspaceHistoricalReceiptCommand
         return ['before'=>$complete,'after'=>$complete,'append'=>[]];
     }
 
+    /** Missing assignments in another receipt do not defeat a complete,
+     * immutable target plan. They count towards the same fiscal/economic
+     * caps, but are never written by the target command. */
+    public static function siblingEvidence(string $amount,array $allocated,array $lots):array
+    {
+        $complete=self::plan($amount,[],$lots)['after'];
+        if(self::allocations($allocated)===$complete)
+            return ['before'=>$complete,'after'=>$complete,'append'=>[]];
+        return self::plan($amount,$allocated,$lots);
+    }
+
     private function prepare(PDO $db,PDO $web,int $anchor,string $reference,?array $lockedIds=null):array
     {
         if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
@@ -151,9 +162,9 @@ final class ManualWorkspaceHistoricalReceiptCommand
             $original=$byReceipt[$owner]??[];
             if($owner===$uuid)$plans[$owner]=self::plan($r['IMPORT'],$allocated,$original);
             else{
-                // Derive every original allocation from immutable lots and
-                // compare it to completed sibling receipts without changes.
-                $plans[$owner]=self::fullyAssignedSibling($r['IMPORT'],$allocated,$original);
+                // Derive every original allocation from immutable lots.
+                // Independently incomplete sibling receipts remain unchanged.
+                $plans[$owner]=self::siblingEvidence($r['IMPORT'],$allocated,$original);
             }
             foreach($plans[$owner]['after'] as $a)
                 $invoiceCaps[$a['uuid_factura']]=($invoiceCaps[$a['uuid_factura']]??0)+$a['amount_cents'];
@@ -243,44 +254,47 @@ final class ManualWorkspaceHistoricalReceiptCommand
             throw SifException::validation('Invalid original historical assignment command');
         $id=$command['command_id'];$p=$this->prepare($db,$web,$command['anchor'],$command['reference']);
         if(!hash_equals($p['fingerprint'],$command['fingerprint']))throw SifException::conflict('Historical receipt preview changed');
-        $runner=new TransactionRunner($db);
-        if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
-            throw SifException::unavailable('Historical receipt isolation unavailable');
-        $runner->run(function(PDO $tx)use($web,$actor,$id,$p,$command):void{
-            $ids=$p['scope']['member_ids'];SensitiveDiscountPaymentFence::lockAndAssertIds($tx,$ids);
-            if($this->prepare($tx,$web,$command['anchor'],$command['reference'],$ids)!==$p)
-                throw SifException::conflict('Original historical dispatch changed');
-            $old=self::rows($tx,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=?
-                AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND (RESOURCE_ID=? OR REQUEST_ID=?) LIMIT 2 FOR UPDATE",
-                [self::RESOURCE,$p['uuid_payment'],$id],1);
-            if($old!==[])throw SifException::conflict('Original historical command exists; recover by status');
-            (new SifAuditEventRepository())->append($tx,['request_id'=>$id,'correlation_id'=>$id,'action'=>'DISPATCH',
-                'result'=>'REQUESTED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>'DEVELOPMENT',
-                'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
-                'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan']]]);
-        });
-        if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
-            throw SifException::unavailable('Historical terminal isolation unavailable');
-        $runner->run(function(PDO $tx)use($web,$config,$actor,$id,$p,$command):void{
-            $ids=$p['scope']['member_ids'];SensitiveDiscountPaymentFence::lockAndAssertIds($tx,$ids);
-            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($tx,$ids);
-            foreach($ids as $member)TransitionalProjectionIngress::assertNoForeignOwner($tx,$member);
-            $dispatch=self::rows($tx,"SELECT AFTER_HASH FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=?
-                AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ? AND ACTION='DISPATCH' AND RESULT='REQUESTED'
-                AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2 FOR UPDATE",
-                [self::RESOURCE,$p['uuid_payment'],$id,$actor['actor_id']],1);
-            if(count($dispatch)!==1||$dispatch[0]['AFTER_HASH']!==$p['fingerprint'])
-                throw SifException::conflict('Historical original dispatch unavailable');
-            $fresh=$this->prepare($tx,$web,$command['anchor'],$command['reference'],$ids);
-            if($fresh!==$p)throw SifException::conflict('Historical receipt changed under FLOW');
-            $repo=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());
-            $repo->appendHistoricalFiscalAllocations($tx,$config,$p['uuid_payment'],$p['payment_hash'],$p['plan']);
-            (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($tx,$p['uuid_payment']);
-            (new SifAuditEventRepository())->append($tx,['request_id'=>$id,'correlation_id'=>$id,'action'=>'ASSIGN_ORIGINAL',
-                'result'=>'SUCCEEDED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>'DEVELOPMENT',
-                'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
-                'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan']]]);
-        });
+        CourseCancellationIngressFence::withIdpag($db,$web,$p['scope']['idpag'],
+            function()use($db,$web,$config,$actor,$id,$p,$command):void{
+            $runner=new TransactionRunner($db);
+            if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
+                throw SifException::unavailable('Historical receipt isolation unavailable');
+            $runner->run(function(PDO $tx)use($web,$actor,$id,$p,$command):void{
+                $ids=$p['scope']['member_ids'];SensitiveDiscountPaymentFence::lockAndAssertIds($tx,$ids);
+                if($this->prepare($tx,$web,$command['anchor'],$command['reference'],$ids)!==$p)
+                    throw SifException::conflict('Original historical dispatch changed');
+                $old=self::rows($tx,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=?
+                    AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND (RESOURCE_ID=? OR REQUEST_ID=?) LIMIT 2 FOR UPDATE",
+                    [self::RESOURCE,$p['uuid_payment'],$id],1);
+                if($old!==[])throw SifException::conflict('Original historical command exists; recover by status');
+                (new SifAuditEventRepository())->append($tx,['request_id'=>$id,'correlation_id'=>$id,'action'=>'DISPATCH',
+                    'result'=>'REQUESTED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>'DEVELOPMENT',
+                    'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
+                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan']]]);
+            });
+            if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
+                throw SifException::unavailable('Historical terminal isolation unavailable');
+            $runner->run(function(PDO $tx)use($web,$config,$actor,$id,$p,$command):void{
+                $ids=$p['scope']['member_ids'];SensitiveDiscountPaymentFence::lockAndAssertIds($tx,$ids);
+                (new TransitionalEnrollmentPaymentProjection())->assertNoPending($tx,$ids);
+                foreach($ids as $member)TransitionalProjectionIngress::assertNoForeignOwner($tx,$member);
+                $dispatch=self::rows($tx,"SELECT AFTER_HASH FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=?
+                    AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ? AND ACTION='DISPATCH' AND RESULT='REQUESTED'
+                    AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2 FOR UPDATE",
+                    [self::RESOURCE,$p['uuid_payment'],$id,$actor['actor_id']],1);
+                if(count($dispatch)!==1||$dispatch[0]['AFTER_HASH']!==$p['fingerprint'])
+                    throw SifException::conflict('Historical original dispatch unavailable');
+                $fresh=$this->prepare($tx,$web,$command['anchor'],$command['reference'],$ids);
+                if($fresh!==$p)throw SifException::conflict('Historical receipt changed under FLOW');
+                $repo=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());
+                $repo->appendHistoricalFiscalAllocations($tx,$config,$p['uuid_payment'],$p['payment_hash'],$p['plan']);
+                (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($tx,$p['uuid_payment']);
+                (new SifAuditEventRepository())->append($tx,['request_id'=>$id,'correlation_id'=>$id,'action'=>'ASSIGN_ORIGINAL',
+                    'result'=>'SUCCEEDED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>'DEVELOPMENT',
+                    'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
+                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan']]]);
+            });
+            });
         return $this->status($db,$config,$actor,$id);
     }
 

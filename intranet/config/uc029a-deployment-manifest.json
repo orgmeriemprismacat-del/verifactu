@@ -16,13 +16,22 @@
       "sha256": "d02913f2d3861b5d97efa84dbe569bd28bd7d25b861fca0ac991a6defe91ac16"
     },
     {
-      "source": "intranet/ajax/alumnes/compensarSaldo.php",
-      "destination": "intranet/ajax/alumnes/compensarSaldo.php",
+      "source": "intranet/public/ajax/alumnes/compensarSaldo.php",
+      "destination": "intranet/public/ajax/alumnes/compensarSaldo.php",
       "origin": "canonical_checkout",
       "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
       "priority": "required",
-      "status": "IMPLEMENTED_TESTED_LOCAL",
-      "sha256": "7253be020d5b871ddbeb35e39112e75c6f7f2b2cf14f0ca2ded3785e2fd24cdf"
+      "status": "IMPLEMENTED_PENDING_VALIDATION",
+      "sha256": "f15503961b6e803568ea5229e1100e088704d3f36684b3bb3e4f04f47c2ac996"
+    },
+    {
+      "source": "intranet/app/ajax/alumnes/compensarSaldo.php",
+      "destination": "intranet/app/ajax/alumnes/compensarSaldo.php",
+      "origin": "canonical_checkout",
+      "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
+      "priority": "required",
+      "status": "IMPLEMENTED_PENDING_VALIDATION",
+      "sha256": "108d44bf32798b4a333313daedbec04089e84bfaa1d7e21645e2ced83c45ff84"
     },
     {
       "source": "intranet/Uc029aCompensationWorkflow.php",

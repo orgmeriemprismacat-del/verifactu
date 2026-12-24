@@ -1,0 +1,209 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/IntranetCourseStateManager.php';
+require_once __DIR__.'/CourseCancellationBatchPlan.php';
+require_once __DIR__.'/CourseCancellationPreviewView.php';
+
+use Prisma\Sif\Service\CourseCancellationOperationSummary;
+
+/**
+ * Private coordinator for CUR010. The canonical owner supplies the durable
+ * operation and its current lease; this class does not create another journal,
+ * accept an approval from HTTP, or write WEB/SIF itself.
+ */
+interface CourseCancellationBatchOwner
+{
+    /** Read-only original impact reader, scoped to the authorized command. */
+    public function previewSource(array $command): array;
+
+    /**
+     * Atomically locate or persist the root and frozen roster under the
+     * canonical edition lease; validate optional fingerprint before any
+     * effect on a new operation. On recovery never rebuild the roster.
+     * Hold the owner lease for the entire callback; exception = unknown result.
+     */
+    public function withOperation(array $command,string $requestId,string $fingerprint,Closure $run): array;
+
+    /** Fresh canonical, durable evidence, including verification of lease. */
+    public function facts(array $manifest): array;
+
+    /**
+     * Perform ONE owner operation under the same lease and exact identities.
+     * RECOVER/LOOKUP actions are lookup only: never repeat an unknown effect.
+     * Reconcile child through original UC006 and FAC044, not a local writer.
+     * No mail retry unless the shared owner has proved absence of acceptance.
+     * No return ACK is trusted: the coordinator re-reads durable evidence.
+     */
+    public function step(array $manifest,array $action): void;
+}
+
+final class CourseCancellationBatchExecutor implements IntranetCourseCancellationPort
+{
+    public function __construct(private CourseCancellationBatchOwner $owner,private ?Closure $canonicalChildStep=null) {}
+
+    /** Concrete composition of the two existing child commands. The
+     * deployment-owned coordinator still supplies the real edition lease,
+     * durable root/facts, approvals and notice/edition owners. No public
+     * registration or control activation. */
+    public static function withCanonicalChildren(CourseCancellationBatchOwner $owner,Usuari $user,
+        SifInternalApiClient $client,Closure $assertEditionFence):self
+    {
+        require_once __DIR__.'/IntranetCancellationCommand.php';
+        require_once __DIR__.'/PendingRefundInbox.php';
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+        $name=trim($user->getNom()->get().' '.$user->getCognom()->get());
+        return new self($owner,static function(array $manifest,array $action,array $facts)use($user,$client,$actor,$roles,$name,$assertEditionFence):bool {
+            if (($manifest['actor']??null)!==$actor) throw new DomainException('CUR010 actor differs',403);
+            $id=$action['enrollment_id']??null;
+            return self::canonicalChildStep($manifest,$action,$facts,
+                static fn(string $phase,?string $ticket):array=>IntranetCancellationCommand::runSignedCourseCancellationChild(
+                    $user,$id,$manifest['event_uuid'],$manifest['edition_id'],$phase,$ticket,$client,$assertEditionFence),
+                static function()use($actor,$roles,$name,$manifest,$id,$assertEditionFence):array {
+                    // Same exact SIF persisted child and current lease just
+                    // before calling the canonical FAC044 inbox. Its native
+                    // ACL/projection owner continues to enforce its own gate.
+                    $child=null;
+                    foreach ($manifest['children'] as $entry) if ($entry['enrollment_id']===$id) $child=$entry;
+                    if ($child===null) throw new DomainException('CUR010 child absent',409);
+                    $binding=['operation_id'=>$manifest['operation_id'],'event_uuid'=>$manifest['event_uuid'],
+                        'manifest_digest'=>$manifest['digest'],'edition_id'=>$manifest['edition_id'],'child_key'=>$child['child_key'],
+                        'baixa_request'=>'CANCEL-'.substr(hash('sha256','CUR010:UC006:'.$manifest['event_uuid'].':'.$child['child_key']),0,32)];
+                    if ($assertEditionFence($binding,$id,$actor)!==true) throw new DomainException('CUR010 fence lost',409);
+                    $result=PendingRefundInbox::reconcileCourseCancellationChild($actor,$roles,$name,
+                        $manifest['event_uuid'],$manifest['edition_id'],$id);
+                    if ($assertEditionFence($binding,$id,$actor)!==true) throw new DomainException('CUR010 fence lost',409);
+                    return $result;
+                });
+        });
+    }
+
+    /** Dispatch a single canonical step. Only fresh owner facts may move
+     * the coordinator forward; an HTTP 200 or COMPLETE result is not ACK. */
+    public static function canonicalChildStep(array $manifest,array $action,array $facts,Closure $baixa,Closure $fac044):bool
+    {
+        $kind=$action['action']??null;
+        if (!in_array($kind,['OWNER_PREPARE_CANONICAL_HANDOFF','OWNER_RECOVER_HANDOFF','OWNER_RECONCILE_CHILD'],true))
+            return false;
+        $plan=CourseCancellationBatchPlan::next($manifest,$facts);
+        if ($plan['action']!=='CHILDREN_PENDING' || !in_array($action,$plan['pending'],true))
+            throw new DomainException('CUR010 child action differs from verified plan',409);
+        $id=$action['enrollment_id']??null;
+        $row=is_int($id)?($facts['children'][$id]??null):null;
+        if (!is_array($row) || ($row['pay']??null)!=='VERIFIED' || ($row['enrollment_id']??null)!==$id
+            || ($row['child_key']??null)!==CourseCancellationPreview::childKey($manifest['operation_id'],$id))
+            throw new DomainException('CUR010 child fence unavailable',409);
+        if ($kind==='OWNER_PREPARE_CANONICAL_HANDOFF') {
+            if (($row['handoff']??null)!=='NOT_STARTED') throw new DomainException('CUR010 handoff history differs',409);
+            $baixa('prepare',null);
+            return true;
+        }
+        if ($kind==='OWNER_RECOVER_HANDOFF') {
+            $baixa('resume',null);
+            return true;
+        }
+        if (($row['handoff']??null)!=='VERIFIED') throw new DomainException('CUR010 handoff unverified',409);
+        if (($row['academic']??null)==='COMMITTED') {
+            if (!in_array($row['reservation']??null,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)) $fac044();
+            return true;
+        }
+        $status=$baixa('resume',null);
+        $phase=$status['phase']??null;
+        if ($phase==='COMPLETE') return true; // re-read the canonical ACK
+        if (!in_array($phase,['READY','APPROVED','APPLYING','ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW','FINALIZING'],true)
+            || !is_string($status['ticket']??null) || !preg_match('/^[a-f0-9]{64}$/D',$status['ticket']))
+            return true; // paid/fiscal REVIEW: independent approval required
+        $baixa('confirm',$status['ticket']);
+        return true;
+    }
+
+    public function preview(array $command): array
+    {
+        $plan=CourseCancellationPreview::build($this->owner->previewSource($command));
+        self::assertEdition($command,$plan['edition']['key'],
+            ['1'=>'ACTIU','P'=>'PENDENT'][$plan['edition']['state']]??'');
+        return ['status'=>'PREVIEW_ONLY','execution_allowed'=>false,
+            'fingerprint'=>$plan['fingerprint'],'html'=>renderCourseCancellationPreview($plan)];
+    }
+
+    private static function assertEdition(array $command,string $edition,string $from): void
+    {
+        $e=$command['edition'];
+        if ($edition!==$e['any'].':'.$e['mes'].':'.$e['curs']
+            || $from!==$command['from'] || $command['to']!=='ANUL·LAT')
+            throw new DomainException('CUR010_OPERATION_SCOPE_REVIEW',409);
+    }
+
+    public function confirm(array $command,string $requestId,string $fingerprint): array
+    {
+        if (getenv('SIF_ENV')!=='development') throw new DomainException('CUR010_DEV_REQUIRED',503);
+        IntranetCourseStateManager::requestId($requestId);
+        if ($fingerprint!=='' && !preg_match('/^[a-f0-9]{64}$/D',$fingerprint))
+            throw new DomainException('CUR010_FINGERPRINT_REVIEW',422);
+        return $this->owner->withOperation($command,$requestId,$fingerprint,
+            function(array $manifest) use($command,$requestId):array {
+                self::assertEdition($command,$manifest['edition_id']??'',$manifest['previous_state']??'');
+                if (($manifest['operation_id']??null)!==$requestId || ($manifest['actor']??null)!==$command['actor']
+                    || ($manifest['reason']??null)!=='CURS ANUL·LAT' || ($manifest['target_state']??null)!=='ANUL·LAT')
+                    throw new DomainException('CUR010_OPERATION_SCOPE_REVIEW',409);
+                return $this->advance($manifest);
+            });
+    }
+
+    private function advance(array $manifest): array
+    {
+        // The budget bounds synchronous requests; recovery uses the same root.
+        $seen=[];
+        for ($i=0;$i<128;$i++) {
+            $facts=$this->owner->facts($manifest);
+            $plan=CourseCancellationBatchPlan::next($manifest,$facts);
+            if ($plan['action']==='ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE')
+                return ['status'=>$plan['action'],'academic'=>'COMMITTED','communications'=>'ACKNOWLEDGED',
+                    'economic'=>'SEPARATE_DECISIONS','request_id'=>$manifest['operation_id'],'http_status'=>200,
+                    'summary'=>CourseCancellationOperationSummary::fromFacts($manifest,$facts)];
+            $candidates=$plan['action']==='CHILDREN_PENDING'?$plan['pending']:[$plan];
+            $candidate=null;$key=null;
+            foreach ($candidates as $possible) {
+                $action=$possible['action']??'REVIEW';
+                if (!str_starts_with($action,'OWNER_'))
+                    return self::progress($manifest,$facts,$action);
+                // Independent children can progress even if a different
+                // child has no new evidence. Never repeat an action locally.
+                $k=$action.':'.($possible['enrollment_id']??'-');
+                if ($this->canonicalChildStep!==null && $action==='OWNER_RECONCILE_CHILD')
+                    $k.=(($facts['children'][$possible['enrollment_id']]['academic']??null)==='COMMITTED'?':FAC044':':UC006');
+                if ($action==='OWNER_RECOVER_NOTICES') $k.=':'.hash('sha256',json_encode($facts['messages']??[],JSON_THROW_ON_ERROR));
+                if (!isset($seen[$k])) {$candidate=$possible;$key=$k;break;}
+            }
+            if ($candidate===null)
+                return self::progress($manifest,$facts,'OWNER_ACK_PENDING',$candidates);
+            $seen[$key]=true;
+            try {
+                if ($this->canonicalChildStep===null || ($this->canonicalChildStep)($manifest,$candidate,$facts)!==true)
+                    $this->owner->step($manifest,$candidate);
+            } catch (Throwable $e) {
+                // Transport/commit failure is not proof of no effect. Stop,
+                // re-enter through the root lookup, do not continue to mail.
+                return self::progress($manifest,$facts,'OWNER_RESULT_UNKNOWN',[$candidate]);
+            }
+        }
+        return self::progress($manifest,$this->owner->facts($manifest),'OWNER_CONTINUATION_REQUIRED');
+    }
+    private static function progress(array $m,array $facts,string $status,array $pending=[]):array
+    {
+        $completed=0;
+        foreach ($facts['children']??[] as $child)
+            if (($child['academic']??null)==='COMMITTED'
+                && in_array($child['reservation']??null,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)) $completed++;
+        $notices=['accepted'=>0,'qa'=>0,'pending'=>0,'review'=>0];
+        foreach ($facts['messages']??[] as $message) {
+            $key=match($message){'ACCEPTED'=>'accepted','QA'=>'qa','PENDING'=>'pending',default=>'review'};
+            $notices[$key]++;
+        }
+        return ['status'=>$status,'http_status'=>409,'execution_allowed'=>false,
+            'request_id'=>$m['operation_id'],'academic'=>$facts['edition_commit']??'UNKNOWN',
+            'economic'=>'SEPARATE_DECISIONS','communications'=>$facts['notifications']??'UNKNOWN',
+            'summary'=>CourseCancellationOperationSummary::fromFacts($m,$facts),
+            'notice_counts'=>$notices,'children_total'=>count($m['children']),'children_verified'=>$completed,'pending'=>$pending];
+    }
+
+}

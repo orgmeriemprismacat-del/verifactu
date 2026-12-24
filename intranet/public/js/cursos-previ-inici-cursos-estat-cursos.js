@@ -14,6 +14,267 @@
     let edition = null;
     let impactRequest = null;
     let impact = null;
+    let saving = false;
+    const uncertain = new Map(); // No automatic repeat after ambiguous results.
+    const saveButton = () => root.querySelector('#guardar-canvis-envia');
+    const canConfirm = () => saveButton()?.dataset.courseStatusConfirmReady === '1';
+    const operationKey = code => edition + ':' + code;
+    const updateSaveButton = () => {
+        const button = saveButton();
+        if (button) button.disabled = !canConfirm() || saving || proposals.size === 0 || !edition
+            || [...proposals.keys()].some(code => uncertain.has(operationKey(code)));
+    };
+    const count = v => Number.isSafeInteger(v) && v >= 0;
+    const validSummary = (summary, original) => {
+        if (!original || original.to!=='ANUL·LAT' || !summary || summary.version!==1 ||
+            summary.request_id!==original.request_id ||
+            summary.edition_id!==[original.edition.any,original.edition.mes,original.edition.curs].join(':')) return false;
+        const a=summary.academic, m=summary.money, c=summary.communications;
+        if (!a || !m || !c || !['COMMITTED','NOT_STARTED','UNKNOWN'].includes(a.edition_commit) ||
+            !count(a.enrollments_total) || !count(a.enrollments_withdrawn) || a.enrollments_withdrawn>a.enrollments_total ||
+            !count(m.reserved_enrollments) || m.reserved_enrollments>a.enrollments_withdrawn ||
+            !count(m.children_to_review) || m.children_to_review>a.enrollments_total ||
+            (m.linked_cases!==null && (!count(m.linked_cases) || m.linked_cases>a.enrollments_withdrawn)) ||
+            (m.initial_reserved_cents!==null && !count(m.initial_reserved_cents)) ||
+            (m.pending_decision_cases!=null && (!count(m.pending_decision_cases) || m.pending_decision_cases>m.reserved_enrollments)) ||
+            !['ACKNOWLEDGED','STAGED','NOT_STARTED','UNKNOWN'].includes(c.state)) return false;
+        if (c.groups===null) return true;
+        return !!c.groups && ['students','tutors','archives','internal'].every(g=>
+            c.groups[g] && ['accepted','qa','pending','review'].every(k=>count(c.groups[g][k]))) &&
+            ['accepted','qa','pending','review'].reduce((n,k)=>n+c.groups.students[k],0)===a.enrollments_total;
+    };
+    const element = (tag, cls, value) => {
+        const node=document.createElement(tag);
+        if(cls) node.className=cls;
+        if(value!==undefined) node.textContent=value;
+        return node;
+    };
+    const summaryLine = (label, value, tone='neutral') => {
+        const row=element('div','course-summary-line');
+        row.append(element('span','',label),element('span','course-summary-badge '+tone,value));
+        return row;
+    };
+    const summaryMetric = (value,label) => {
+        const card=element('div','course-summary-metric');
+        card.append(element('strong','',value),element('span','',label));
+        return card;
+    };
+    const noticeLine = (label, counts, state) => {
+        if (!counts) return summaryLine(label,state==='NOT_STARTED'?'No preparat':state==='ACKNOWLEDGED'?'Detall no disponible':'En revisió');
+        const total=counts.accepted+counts.qa+counts.pending+counts.review;
+        if (!total) return summaryLine(label,'No correspon');
+        const details=[counts.accepted+' acceptats',counts.qa+' QA',counts.pending+' en cua',counts.review+' en revisió'];
+        return summaryLine(label+' · '+details.join(' · '),counts.accepted===total?'Acceptats':
+            counts.qa===total?'QA (no real)':counts.review?'En revisió':'Pendents',counts.accepted===total?'good':counts.review?'warn':'neutral');
+    };
+    const cancellationSummary = (code, summary, original, status, retry) => {
+        const {academic:a,money:m,communications:c}=summary;
+        const done=a.edition_commit==='COMMITTED';
+        const card=element('article','course-cancellation-summary');
+        card.append(element('h3','course-summary-banner '+(done?'good':'warn'),
+            done?(c.state==='ACKNOWLEDGED'?'✓ Curs anul·lat correctament':'✓ Curs anul·lat · comunicacions pendents'):a.edition_commit==='UNKNOWN'?'Anul·lació en revisió':'Anul·lació pendent de completar'));
+        const body=element('div','course-summary-body');
+        const current=edition===JSON.stringify([original.edition.any,original.edition.mes])?rows.get(code):null;
+        body.append(element('h4','course-summary-title',current?.title||'Curs '+code));
+        const month=new Intl.DateTimeFormat('ca-ES',{month:'long',year:'numeric',timeZone:'UTC'})
+            .format(new Date(Date.UTC(Number(original.edition.any),Number(original.edition.mes)-1,1)));
+        body.append(element('p','course-summary-subtitle','Edició '+month+' · Referència '+original.request_id));
+        const metrics=element('div','course-summary-metrics');
+        metrics.append(summaryMetric(a.enrollments_withdrawn+'/'+a.enrollments_total,'Matrícules donades de baixa'),
+            summaryMetric(m.linked_cases===null?'—':String(m.linked_cases),'Expedients vinculats'),
+            summaryMetric(c.groups?c.groups.students.accepted+'/'+a.enrollments_total:'—','Alumnes amb avís acceptat'));
+        body.append(metrics,element('h4','course-summary-heading','Gestió del curs'),
+            summaryLine('Estat de l’edició'+(done?': ANUL·LAT':''),done?'Desat':a.edition_commit==='UNKNOWN'?'En revisió':'Pendent',done?'good':'warn'),
+            summaryLine('Tutor desassignat · aula actualitzada',done?'Completat':'Pendent',done?'good':'neutral'),
+            summaryLine(a.enrollments_withdrawn+' de '+a.enrollments_total+' baixes acreditades',a.enrollments_withdrawn===a.enrollments_total?'Completat':'Pendent',a.enrollments_withdrawn===a.enrollments_total?'good':'warn'),
+            element('h4','course-summary-heading','Gestió dels diners'));
+        const amount=element('div','course-summary-money');
+        const amountValue=m.initial_reserved_cents===null?'Import no acreditat':
+            new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'}).format(m.initial_reserved_cents/100);
+        amount.append(element('strong','',amountValue),element('span','',m.initial_reserved_cents===null?'Consulta els expedients per verificar el total.':
+            'Reserva inicial acreditada de '+m.reserved_enrollments+' matrícules. No és una devolució executada.'));
+        body.append(amount);
+        if (m.pending_decision_cases==null) {
+            body.append(summaryLine('Estat actual de la decisió econòmica','No acreditat','warn'));
+        } else if (m.pending_decision_cases>0) {
+            body.append(summaryLine(m.pending_decision_cases+' expedients amb diners per decidir','Pendent de decidir','neutral'));
+        } else {
+            body.append(summaryLine('Cap expedient amb diners pendents de decidir','Sense decisions pendents','neutral'));
+        }
+        if(m.children_to_review>0) body.append(summaryLine(m.children_to_review+' matrícules amb evidència econòmica pendent','En revisió','warn'));
+        if(m.linked_cases===null || m.linked_cases>0 || m.children_to_review>0) {
+            const link=element('a','course-summary-action','Veure els expedients de devolucions');
+            link.href='/gestio/devolucions/';link.target='_blank';link.rel='noopener noreferrer';
+            body.append(link);
+        }
+        body.append(element('h4','course-summary-heading','Comunicacions'),
+            noticeLine('Avisos a alumnes',c.groups?.students,c.state),noticeLine('Avisos a tutors',c.groups?.tutors,c.state),
+            noticeLine('Resguards de Secretaria',c.groups?.archives,c.state),noticeLine('Altres avisos interns',c.groups?.internal,c.state));
+        if (status==='OWNER_RESULT_UNKNOWN') body.append(element('p','course-summary-warning','El darrer pas té un resultat incert; conserva la referència original. El resum mostra els darrers rebuts verificats.'));
+        const actions=element('div','course-summary-actions');
+        if (retry && canConfirm()) {
+            const button=element('button','boto-blau','Recuperar anul·lació original');
+            button.type='button';button.addEventListener('click',()=>retry(button));actions.append(button);
+        }
+        const close=element('button','course-summary-action','Tancar resum');
+        close.type='button';close.addEventListener('click',()=>{
+            const li=card.closest('li');
+            if (li) li.remove();
+            const list=root.querySelector('#course-status-operation-rows');
+            if (!list?.children.length) root.querySelector('#course-status-operation-results').hidden=true;
+        });
+        actions.append(close);body.append(actions);card.append(body);
+        return card;
+    };
+    const operationResult = (code, text, retry = null, result = null, original = null) => {
+        const panel = root.querySelector('#course-status-operation-results');
+        const list = root.querySelector('#course-status-operation-rows');
+        if (!panel || !list) return;
+        panel.hidden = false;
+        const row = document.createElement('li');
+        if (validSummary(result?.summary,original)) {
+            row.className='course-summary-item';
+            row.dataset.operationId=original.request_id;
+            row.append(cancellationSummary(code,result.summary,original,result.status,retry));
+            const existing=[...list.children].find(r=>r.dataset.operationId===original.request_id);
+            if(existing) {existing.replaceWith(row);return;}
+        } else {
+            row.textContent = code + ': ' + text;
+            if (retry && canConfirm()) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = 'Recuperar anul·lació original';
+                button.addEventListener('click', () => retry(button));
+                row.append(' ',button);
+            }
+        }
+        list.append(row);
+    };
+    const describeResult = (result, change, requestId) => {
+        if (result?.status === 'ACADEMIC_APPLIED' && result.changed === true &&
+            result.request_id === requestId && result.state === labels[change.to] && change.to !== '0') {
+            const c = result.communications;
+            const fields = ['accepted','qa','review','not_sent'];
+            if (c && Number.isSafeInteger(c.selected) && c.selected >= 0 &&
+                fields.every(k => Number.isSafeInteger(c[k]) && c[k] >= 0) &&
+                fields.reduce((n,k) => n+c[k],0) === c.selected)
+                return {done:true, text:'Acadèmic: canvi confirmat. Economia: sense canvi. Comunicacions: '+
+                    c.accepted+' acceptades, '+c.qa+' QA (no reals), '+c.not_sent+' no enviades, '+c.review+' en revisió.'};
+            return {done:false, text:'Acadèmic: canvi confirmat. Comunicacions: resultat incomplet; no repetir.'};
+        }
+        if (change.to === '0' && result?.status === 'ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE' &&
+            result.academic === 'COMMITTED' && result.economic === 'SEPARATE_DECISIONS' &&
+            result.communications === 'ACKNOWLEDGED' && result.request_id === requestId)
+            return {done:true,text:'Acadèmic: anul·lació confirmada. Economia: decisions separades, no devolució confirmada. Comunicacions: ACK del propietari.'};
+        if (change.to === '0' && result?.request_id === requestId &&
+            Number.isSafeInteger(result.children_total) && Number.isSafeInteger(result.children_verified) &&
+            result.children_verified >= 0 && result.children_verified <= result.children_total &&
+            result.economic === 'SEPARATE_DECISIONS') {
+            const academic = result.academic === 'COMMITTED' ? 'edició anul·lada' :
+                result.academic === 'NOT_STARTED' ? 'edició encara no anul·lada' : 'estat de l’edició en revisió';
+            const mail = result.communications === 'ACKNOWLEDGED' ? 'acceptades' :
+                result.communications === 'STAGED' ? 'preparades, no confirmades' : 'pendents o en revisió';
+            const n = result.notice_counts;
+            const counts = n && ['accepted','qa','pending','review'].every(k => Number.isSafeInteger(n[k]) && n[k] >= 0) ?
+                ' ('+n.accepted+' acceptades, '+n.qa+' QA, '+n.pending+' pendents, '+n.review+' en revisió)' : '';
+            return {done:false,text:'Acadèmic: '+academic+'; '+result.children_verified+'/'+result.children_total+
+                ' matrícules conciliades. Economia: decisions separades. Comunicacions: '+mail+counts+
+                '. Conserva la referència original; no generis una anul·lació nova.'};
+        }
+        if (result?.status === 'STALE_EDITION' || result?.status === 'ALREADY_TARGET')
+            return {done:false,text:'Estat obsolet o ja assolit; no acredita l’execució ni l’enviament. Revisa la lectura.'};
+        return {done:false,text:'Resultat no acreditat. Revisa la referència de l’operació abans de repetir.'};
+    };
+    const recoverCancellation = async (original, change, key, button, manual=false) => {
+        if (!canConfirm() || saving || (!manual && uncertain.get(key)!==original.request_id) ||
+            (manual && uncertain.has(key) && uncertain.get(key)!==original.request_id) ||
+            !window.confirm('Recuperar la referència original '+original.request_id+'? No es crearà cap anul·lació nova.')) return;
+        const csrf=root.querySelector('#course-status-preview-csrf')?.value;
+        if (!/^[a-f0-9]{64}$/.test(csrf??'')) return;
+        uncertain.set(key,original.request_id);
+        saving=true; button.disabled=true; updateSaveButton();
+        const code=original.edition.curs;
+        try {
+            const response=await fetch('/ajax/cursos/desarCanvisEstatEnviarMsg.php',{
+                method:'POST',credentials:'same-origin',cache:'no-store',
+                headers:{'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
+                body:JSON.stringify({...original,action:'resume_cancellation',fingerprint:null})
+            });
+            if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('unverified');
+            const result=await response.json();
+            const description=describeResult(result,change,original.request_id);
+            operationResult(code,description.text+' Referència: '+original.request_id, response.ok && description.done?null:b=>recoverCancellation(original,change,key,b),result,original);
+            if (response.ok && description.done) {
+                uncertain.delete(key);
+                if (operationKey(code)===key) proposals.delete(code);
+                if (manual) button.disabled=false; else button.remove();
+            } else button.disabled=false;
+        } catch {
+            operationResult(code,'Resultat incert. Conserva la referència original: '+original.request_id);
+            button.disabled=false;
+        } finally {
+            saving=false;updateSaveButton();await search();
+        }
+    };
+    const confirmProposals = async () => {
+        // The current public view never advertises this capability; the
+        // server's HTTP confirmation is independently fenced to 503.
+        if (!canConfirm() || saving || saveButton()?.disabled || !edition || !proposals.size) return;
+        const csrf = root.querySelector('#course-status-preview-csrf')?.value;
+        const [any,mes] = JSON.parse(edition);
+        if (!/^[a-f0-9]{64}$/.test(csrf??'') || !/^20[0-9]{2}$/.test(any) ||
+            !/^(0[1-9]|1[0-2])$/.test(mes) || !globalThis.crypto?.getRandomValues) return;
+        const batch = [...proposals];
+        if (batch.some(([code,change]) => !/^[A-Za-z0-9_-]{1,50}$/.test(code) ||
+            rows.get(code)?.from !== change.from || uncertain.has(operationKey(code)))) return;
+        if (!window.confirm('Confirmes '+batch.length+' canvi(s) d’estat? Es gestionaran un per un; no es repetirà cap resultat incert.')) return;
+        saving = true; updateSaveButton();
+        const button = saveButton();
+        button?.setAttribute('aria-busy','true');
+        active?.abort();
+        impactRequest?.abort();
+        const frozenImpact = impact;
+        root.querySelector('#course-status-operation-rows')?.replaceChildren();
+        const controls = [...root.querySelectorAll('button,input,select')].filter(el=>el!==button);
+        const states = controls.map(el=>el.disabled);
+        controls.forEach(el=>{el.disabled=true;});
+        try {
+            for (const [code,change] of batch) {
+                const requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+                const key = operationKey(code);
+                const fingerprint = change.to === '0' && frozenImpact?.code===code &&
+                    frozenImpact.edition===edition && frozenImpact.from===change.from ? frozenImpact.fingerprint : null;
+                uncertain.set(key,requestId);
+                const original={action:'confirm',edition:{any,mes,curs:code},from:labels[change.from],
+                    to:labels[change.to],reason:'',request_id:requestId,fingerprint,confirmed:true};
+                const retry=change.to==='0'?button=>recoverCancellation(original,change,key,button):null;
+                try {
+                    const response = await fetch('/ajax/cursos/desarCanvisEstatEnviarMsg.php',{
+                        method:'POST', credentials:'same-origin',cache:'no-store',
+                        headers:{'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
+                        body:JSON.stringify(original)
+                    });
+                    if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('unverified');
+                    const result=await response.json();
+                    const description=describeResult(result,change,requestId);
+                    operationResult(code,description.text+' Referència: '+requestId,response.ok && description.done?null:retry,result,original);
+                    if (!response.ok || !description.done) {
+                        if (change.to === '0' && result.request_id === requestId && result.status === 'OWNER_ACK_PENDING') continue;
+                        break;
+                    }
+                    uncertain.delete(key); proposals.delete(code);
+                } catch {
+                    operationResult(code,'Resultat incert. No repetir; referència: '+requestId,retry);
+                    break;
+                }
+            }
+        } finally {
+            controls.forEach((el,i)=>{el.disabled=states[i];});
+            saving=false; button?.removeAttribute('aria-busy'); updateSaveButton();
+            // Always reload authoritative state, never paint proposed results.
+            await search();
+        }
+    };
     const clearImpact = () => {
         impactRequest?.abort(); impactRequest = null; impact = null;
         const panel = root.querySelector('#course-status-impact');
@@ -33,7 +294,7 @@
             !edition || !/^[a-f0-9]{64}$/.test(csrf ?? '') || !panel || !message || !body) return;
         const [any,mes] = JSON.parse(edition);
         // Match the exact intersection of the manager and impact reader identity contracts.
-        if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,40}$/.test(code)) {
+        if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,50}$/.test(code)) {
             clearImpact(); panel.hidden = false; message.textContent = 'Identitat d’edició no compatible amb el lector d’impacte.'; return;
         }
         clearImpact();
@@ -96,13 +357,14 @@
                 action.append(button);
             } else {
                 action.textContent = change.from === '0'
-                    ? 'Reactivació: handler pendent'
-                    : 'Canvi acadèmic: integració pendent';
+                    ? 'Reactivació acadèmica: execució bloquejada'
+                    : 'Canvi acadèmic: execució bloquejada';
             }
             tr.append(action); tbody.append(tr);
         }
         count.textContent = proposals.size + ' proposta/es locals · cap canvi desat';
         preview.hidden = proposals.size === 0;
+        updateSaveButton();
     };
     const paintStates = () => {
         const enabled = root.querySelector('#course-status-simulation')?.checked === true;
@@ -135,7 +397,7 @@
             const from = Object.keys(labels).find(key => labels[key] === state);
             if (!code || !from) continue;
             if (next.has(code)) duplicates.add(code);
-            else next.set(code, {from, cell: tr.cells[5]});
+            else next.set(code, {from, cell: tr.cells[5],title:tr.cells[1].textContent.trim()});
         }
         for (const code of duplicates) next.delete(code);
         let invalid = 0;
@@ -167,7 +429,7 @@
         const form = root.querySelector('#course-status-search');
         const result = root.querySelector('#resultats-cerca');
         const status = root.querySelector('#course-status-loading');
-        if (!form || !result || !status || !form.reportValidity()) return;
+        if (saving || !form || !result || !status || !form.reportValidity()) return;
         active?.abort();
         const controller = new AbortController();
         active = controller;
@@ -224,11 +486,24 @@
         }
     };
     root.addEventListener('submit', event => {
+        if (event.target.id === 'course-status-recover') {
+            event.preventDefault();
+            if (!canConfirm() || saving || !event.target.reportValidity()) return;
+            const data=new FormData(event.target);
+            const [any,mes,curs,from,request_id]=['any','mes','curs','from','request_id'].map(k=>String(data.get(k)));
+            if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,50}$/.test(curs) ||
+                !['ACTIU','PENDENT'].includes(from) || !/^[a-f0-9]{32}$/.test(request_id)) return;
+            const original={action:'resume_cancellation',edition:{any,mes,curs},from,to:'ANUL·LAT',reason:'',request_id,fingerprint:null,confirmed:true};
+            recoverCancellation(original,{from:from==='ACTIU'?'1':'P',to:'0'},JSON.stringify([any,mes])+':'+curs,event.target.querySelector('button'),true);
+            return;
+        }
         if (event.target.id !== 'course-status-search') return;
         event.preventDefault();
         order = 'codi'; asc = '1'; search();
     });
     root.addEventListener('click', event => {
+        if (saving) return;
+        if (event.target.closest('#guardar-canvis-envia')) { confirmProposals(); return; }
         const impactButton = event.target.closest('button[data-course-impact-code]');
         if (impactButton) { previewCancellation(impactButton.dataset.courseImpactCode); return; }
         if (event.target.closest('#course-status-reset')) {
@@ -255,6 +530,7 @@
         asc = next === order && asc === '1' ? '0' : '1'; order = next; search();
     });
     root.addEventListener('change', event => {
+        if (saving) return;
         if (event.target.id === 'course-status-simulation') {
             if (!event.target.checked) resetProposals('Simulació desactivada. Cap canvi desat.');
             else { paintStates(); notice('Clica un estat per simular ACTIU → PENDENT → ANUL·LAT → ACTIU.'); }

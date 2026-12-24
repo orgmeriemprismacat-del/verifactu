@@ -55,6 +55,12 @@ final class IntranetPayerV2
             || ($data['responsible']!=='' && $rows[0]['responsible']!==$data['responsible'])) {
             throw new RuntimeException('La fitxa ha canviat o és ambigua. Torna a cercar l’entitat.',409);
         }
+        $fiscal=self::rows(new ConnexioIntranet(),
+            'SELECT ID_ENTITAT FROM intra_manual_invoice_entity_fiscal WHERE ID_ENTITAT=? LIMIT 1',
+            'i',[(int)$data['entity']]);
+        if (IntranetPayerDirectory::fiscalEditBlocked($rows[0],$data,$fiscal!==[])) {
+            throw new RuntimeException(IntranetPayerDirectory::FISCAL_EDIT_MESSAGE,422);
+        }
         $data['revision']=$revision;
         return $data;
     }
@@ -153,6 +159,10 @@ final class IntranetPayerV2
                     || ($pending===0 && $saved['command']['action']!=='WITHDRAW_ACCESS'))
                     throw new RuntimeException('Revisa de nou la proposta.',409);
                 IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+                if ($saved['command']['action']==='SET') {
+                    $profile=$saved['command']['profile'];
+                    self::bindDirectory($profile,$profile['revision']??null);
+                }
                 $result=$send($saved['command']);
             } elseif (($result['found']??null)!==true) throw new RuntimeException('Falta el resguard.',503);
             if (($result['payer_receipt']??null)!==$saved['ticket']) throw new RuntimeException('Falta el resguard.',503);
@@ -231,6 +241,7 @@ final class IntranetPayerV2
 
         if ($op!=='preview'||!is_array($in['data']??null)) throw new RuntimeException('Operació invàlida.',422);
         if (($in['version']??null)!==$previewVersion) throw new RuntimeException('Han canviat la matrícula, el pagador o l’enviament. Torna a obrir la fitxa.',409);
+        unset($_SESSION['payer_v2'][$id]);
         $data=self::bindDirectory(self::clean($in['data']),$in['revision']??null);
         if ($data['debt'] && ($current['capabilities']['debt_requires_nif']??false)===true && $data['nif']==='') {
             throw new RuntimeException('Indica el NIF de l’entitat que assumeix el pendent.',422);

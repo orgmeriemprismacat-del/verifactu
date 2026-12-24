@@ -105,15 +105,20 @@ final class CourseCancellationPendingDecision
             throw new \DomainException('CUR010 edition differs');
         $handoff=$readHandoff($this->db,$web,$eventId,$edition,$enrollment);
         if (!is_array($handoff)) throw new \DomainException('CUR010 handoff unavailable');
-        $request=self::childRequest($handoff,$eventId,$edition,$enrollment,$actor);
-        $case=(new \Prisma\Sif\Repository\EnrollmentCancellationCaseRepository(new \Prisma\Sif\Domain\UuidGenerator()))
-            ->findByRequestId($this->db,$request,true);
-        if (!is_array($case)) throw new \DomainException('CUR010 original cancellation unavailable');
-        $decision=json_decode((string)($case['DECISION_JSON']??''),true,16,JSON_THROW_ON_ERROR);
-        $result=json_decode((string)($case['RESULT_JSON']??''),true,32,JSON_THROW_ON_ERROR);
-        $approved=self::committedApproval($handoff,$case,$decision,$result,$enrollment,$actor);
-        if (!EnrollmentCancellationReservation::traceMatches($this->db,$case,$decision,$result))
-            throw new \DomainException('CUR010 durable UC006 trace differs');
+        // An approval/provider response is not authority for the frozen roster.
+        // Match it against the durable edition event before touching FAC044.
+        $root=(new \Prisma\Sif\Repository\EditionCancellationManifestRepository())
+            ->child($this->db,$eventId,$edition,$enrollment,$actor);
+        foreach (['manifest','child_key','baixa_request'] as $field)
+            if (($handoff[$field]??null)!==$root[$field])
+                throw new \DomainException('CUR010 handoff differs from persisted root');
+        self::childRequest($handoff,$eventId,$edition,$enrollment,$actor);
+        $committed=$this->readCommittedChild($eventId,$edition,$enrollment,$actor);
+        foreach (['baixa_request','baixa_decision_hash','uuid_academic_event'] as $field)
+            if (($handoff[$field]??null)!==$committed[$field])
+                throw new \DomainException('CUR010 provider differs from committed UC006');
+        $approved=self::committedApproval($handoff,$committed['case'],$committed['decision'],
+            $committed['result'],$enrollment,$actor);
         $redsys=CourseTermsFundEvidence::verifiedReceiptReader($receiptApproval);
         $ownership=static function(PDO $s,PDO $w,string $lot,array $root,array $row,?array $target)use($redsys,$receiptApproval):array {
             if ($target!==null) return [];
@@ -125,13 +130,189 @@ final class CourseCancellationPendingDecision
                 ?PendingRefundBankReceiptEvidence::read($s,$w,$lot,$root,$row,$proof):[];
         };
         $commercial=new TransitionalEnrollmentCommercialEvidence($web,$protection,$ownership);
+        if (!isset($committed['decision']['mode'])) {
+            // The ordinary zero-payment UC006 path has no V5 reservation.
+            // Recheck actual current funds and fiscal documents under the
+            // same lease; a late receipt or invoice must enter REVIEW.
+            $reader=new TransitionalEnrollmentFundSnapshot();
+            if ($source['payment_cents']!==0 || $reader->inspectInvoiceReceipts($this->db,$enrollment)!==[])
+                throw new \DomainException('CUR010 ordinary zero child has fiscal/payment evidence');
+            $live=$reader->read($this->db,$enrollment,$commercial);
+            if (($live['ledger_cents']??null)!==0 || ($live['web_cents']??null)!==0
+                || ($live['receipts_verified']??null)!==true || ($live['eligible_lots']??null)!==[])
+                throw new \DomainException('CUR010 ordinary zero child has unverified funds');
+        }
         $id=(new PendingRefundCases($this->db))->reserveCourseCancellation($enrollment,$edition,$actor,$name,
             static fn()=>$approved,$commercial,$refundConfig);
         if ($readHandoff($this->db,$web,$eventId,$edition,$enrollment)!==$handoff
             || $fenceCurrent($this->db,$web,$scope)!==true)
             throw new \DomainException('CUR010 handoff or continuous fence changed');
         CourseReceiptOwnershipJournal::assertEvidenceConnections($this->db,$web);
+        // Same transaction as the original FAC044 reconciliation; a lost
+        // reply is recoverable without making a second financial decision.
+        (new \Prisma\Sif\Repository\EditionCancellationManifestRepository())
+            ->recordChildAck($this->db,$root,$committed,$id,$approved['released_cents']);
         return $id;
+    }
+
+    /** Restore the exact serialization used by the existing UC006 paid
+     * executor. MySQL JSON normalizes object keys (not list ordering).
+     * Reject unknown extensions instead of hashing a different decision. */
+    public static function restoreDecision(array $stored,string $hash):array
+    {
+        $required=['release_hash','authority_hash','mode','administrative_reason','economic_action',
+            'paid','refund','keep','hold','skip','tutor_hash','input_hash','source_hash','parts_hash',
+            'fiscal_action','classification_event_uuid','uuid_original','uuid_rectifying_invoice'];
+        $optional=['accredited_by','fiscal_coverage','rectification_amounts',
+            'obligation_disposition','price_cents','protected_cents'];
+        $out=[];
+        foreach ($required as $key) {
+            if (!array_key_exists($key,$stored)) throw new \DomainException('CUR010 incomplete UC006 decision');
+            $out[$key]=$stored[$key];
+        }
+        foreach ($optional as $key) if (array_key_exists($key,$stored)) $out[$key]=$stored[$key];
+        if (count($out)!==count($stored) || !preg_match('/^[a-f0-9]{64}$/D',$hash)
+            || !hash_equals($hash,hash('sha256',json_encode($out,
+                JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR))))
+            throw new \DomainException('CUR010 UC006 decision hash differs');
+        return $out;
+    }
+
+    /** Read actual root and committed case, not provider-supplied academic
+     * identifiers. The original owner must already hold the shared lease and
+     * FLOW. No independent cancellation, fiscal approval, or reserve here. */
+    public function readCommittedChild(string $event,string $edition,int $enrollment,string $actor):array
+    {
+        $this->assertTransaction($enrollment);
+        (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($this->db,$enrollment);
+        $root=(new \Prisma\Sif\Repository\EditionCancellationManifestRepository())
+            ->child($this->db,$event,$edition,$enrollment,$actor);
+        $request=self::childRequest($root,$event,$edition,$enrollment,$actor);
+        $case=(new \Prisma\Sif\Repository\EnrollmentCancellationCaseRepository(new \Prisma\Sif\Domain\UuidGenerator()))
+            ->findByRequestId($this->db,$request,true);
+        if (!is_array($case) || ($case['REQUEST_ID']??null)!==$request
+            || (string)($case['ENROLLMENT_ID']??'')!==(string)$enrollment || ($case['ACTOR_ID']??null)!==$actor
+            || !in_array($case['STATE']??null,['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true))
+            throw new \DomainException('CUR010 committed UC006 case unavailable');
+        $stored=json_decode((string)($case['DECISION_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+        $result=json_decode((string)($case['RESULT_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+        if (!is_array($stored) || !is_array($result))
+            throw new \DomainException('CUR010 case evidence unavailable');
+        $academic=$result['academic']??[];
+        if (array_key_exists('mode',$stored)) {
+            $decision=self::restoreDecision($stored,(string)($case['DECISION_HASH']??''));
+            if ($decision['mode']!=='INTRA_2008' || $decision['skip']!==true || $decision['tutor_hash']!==null
+                || !EnrollmentCancellationReservation::traceMatches($this->db,$case,$decision,$result))
+                throw new \DomainException('CUR010 durable UC006 transitional trace differs');
+        } else {
+            // Ordinary #2211 zero/no-invoice cancellation is deliberately
+            // not an INTRA_2008 V5 case. Reuse its canonical validator and
+            // original operational event; never synthesize reservation_id.
+            $snapshot=json_decode((string)($case['SNAPSHOT_JSON']??''),true,64,JSON_THROW_ON_ERROR);
+            if (!is_array($snapshot)) throw new \DomainException('CUR010 ordinary snapshot missing');
+            $decision=(new EnrollmentCancellationDecisionValidator())->validate($snapshot,$stored);
+            if (!self::ordinaryZeroMatches($case,$snapshot,$stored,$decision,$result,$enrollment)
+                || !$this->ordinaryZeroTraceMatches($case,$decision,$result))
+                throw new \DomainException('CUR010 durable ordinary zero UC006 trace differs');
+        }
+        if (($decision['administrative_reason']??null)!==$root['manifest']['reason']
+            || ($academic['result']??null)!=='SUCCEEDED'
+            || !in_array($academic['legacy_status']??null,['CANCELLED','ALREADY_CANCELLED'],true)
+            || !in_array($academic['moodle_status']??null,['REVOKED','NOT_ENROLLED','NOT_APPLICABLE'],true)
+            || !CourseReceiptOwnershipJournal::uuid($academic['uuid_academic_event']??null))
+            throw new \DomainException('CUR010 durable UC006 academic trace differs');
+        $q=$this->db->prepare('SELECT * FROM academic_economic_state_event WHERE UUID_EVENT=? FOR UPDATE');
+        $q->execute([$academic['uuid_academic_event']]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1 || !self::academicEventMatches($rows[0],$case,$academic))
+            throw new \DomainException('CUR010 original academic event differs');
+        $student=(new \Prisma\Sif\Repository\NotificationOutboxRepository(new \Prisma\Sif\Domain\UuidGenerator()))
+            ->findByIdempotencyKey($this->db,'NOTIFY|ENROLLMENT_CANCELLATION|'.$request);
+        if ($student!==null) throw new \DomainException('CUR010 individual student notification already exists');
+        return $root+['baixa_decision_hash'=>$case['DECISION_HASH'],'uuid_academic_event'=>$academic['uuid_academic_event'],
+            'case'=>$case,'decision'=>$decision,'result'=>$result,
+            'individual_notice_excluded'=>($result['communication']['status']??null)==='SUPPRESSED'];
+    }
+
+    public static function ordinaryZeroMatches(array $case,array $snapshot,array $stored,array $decision,array $result,int $enrollment):bool
+    {
+        if (array_key_exists('mode',$stored) || !self::sameJson($stored,$decision)
+            || ($case['STATE']??null)!=='COMPLETED'
+            || !is_string($case['DECISION_HASH']??null) || !hash_equals($case['DECISION_HASH'],hash('sha256',json_encode($decision,
+                JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR)))
+            || ($snapshot['enrollment_id']??null)!==$enrollment || ($snapshot['invoice_count']??null)!==0
+            || ($snapshot['related_invoice_count']??null)!==0 || ($snapshot['fiscal_status']??null)!=='NO_ISSUED_INVOICE'
+            || ($snapshot['fund_source']??null)!=='SIF_PAYMENT_ALLOCATION_FALLBACK'
+            || ($snapshot['fund_attribution_review_required']??null)!==false
+            || ($snapshot['invoice_before_payment_detected']??null)!==false
+            || ($snapshot['available_funds']??null)!=='0.00' || ($snapshot['net_paid_allocated']??null)!=='0.00'
+            || ($decision['economic_action']??null)!=='NO_RETURN' || ($decision['fiscal_action']??null)!=='NO_FISCAL_EFFECT'
+            || ($decision['requires_review']??null)!==false || ($decision['refund_confirmed']??null)!==false
+            || ($decision['classification_event_uuid']??null)!==null || ($decision['uuid_rectifying_invoice']??null)!==null
+            || ($result['economic']??null)!==[] || !array_key_exists('fund_reconciliation',$result)
+            || $result['fund_reconciliation']!==null || ($result['remaining_enrollment_funds']??null)!=='0.00'
+            || ($result['can_apply_academic']??null)!==true
+            || ($result['fiscal']['status']??null)!=='RESOLVED' || ($result['fiscal']['action']??null)!=='NO_FISCAL_EFFECT'
+            || ($result['communication']['status']??null)!=='SUPPRESSED'
+            || !CourseReceiptOwnershipJournal::uuid($result['uuid_operational_event']??null)
+            || array_key_exists('reservation_id',$result)) return false;
+        foreach (['return_amount','credit_amount','compensation_amount','non_return_amount'] as $key)
+            if (($decision[$key]??null)!=='0.00') return false;
+        return true;
+    }
+
+    private function ordinaryZeroTraceMatches(array $case,array $decision,array $result):bool
+    {
+        $q=$this->db->prepare("SELECT o.AFTER_HASH,o.AFTER_SNAPSHOT_JSON,c.CANCELLATION_REASON
+            FROM operational_event o JOIN enrollment_cancellation_event c
+              ON c.UUID_OPERATIONAL_EVENT=o.UUID_OPERATIONAL_EVENT
+            WHERE o.UUID_OPERATIONAL_EVENT=? AND o.OPERATION_TYPE='ENROLLMENT_CANCELLATION'
+              AND o.SOURCE_TYPE='INSCRIPCIO' AND o.SOURCE_ID=? AND o.ACTOR_ID=? AND o.CORRELATION_ID=?
+              AND o.UUID_FACTURA IS NULL AND o.UUID_PAYMENT IS NULL AND o.STATUS='COMPLETED'
+              AND o.FISCAL_IMPACT='NO_FISCAL_EFFECT' AND o.ECONOMIC_IMPACT='NO_RETURN'
+              AND c.ENROLLMENT_ID=? AND c.ECONOMIC_DECISION='NO_RETURN' AND c.FISCAL_DECISION='NO_FISCAL_EFFECT'
+              AND c.UUID_RECTIFYING_INVOICE IS NULL AND c.UUID_REFUND_PAYMENT IS NULL AND c.UUID_CREDIT IS NULL
+              AND c.RETURN_AMOUNT=0 AND c.CREDIT_AMOUNT=0 LIMIT 2 FOR UPDATE");
+        $q->execute([$result['uuid_operational_event'],$case['ENROLLMENT_ID'],$case['ACTOR_ID'],
+            'CANCELLATION|'.$case['REQUEST_ID'],$case['ENROLLMENT_ID']]);
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1 || $rows[0]['CANCELLATION_REASON']!==$decision['administrative_reason']) return false;
+        $after=json_decode((string)$rows[0]['AFTER_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        // Same immutable decision/result, ignoring later appended academic
+        // and communication ACKs and MySQL object key ordering.
+        $original=['economic'=>[],'fund_reconciliation'=>null,'remaining_enrollment_funds'=>'0.00',
+            'fiscal'=>['status'=>'RESOLVED','action'=>'NO_FISCAL_EFFECT','classification_event_uuid'=>$decision['classification_event_uuid'],
+                'uuid_rectifying_invoice'=>$decision['uuid_rectifying_invoice']],'can_apply_academic'=>true];
+        $expected=['decision'=>$decision,'result'=>$original];
+        return is_array($after) && self::sameJson($after,$expected)
+            && hash_equals((string)$rows[0]['AFTER_HASH'],hash('sha256',json_encode($expected,
+                JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)));
+    }
+
+    private static function sameJson(mixed $a,mixed $b):bool
+    {
+        if (!is_array($a) || !is_array($b)) return $a===$b;
+        if (array_is_list($a)!==array_is_list($b) || count($a)!==count($b)) return false;
+        foreach ($a as $k=>$v) if (!array_key_exists($k,$b)||!self::sameJson($v,$b[$k])) return false;
+        return true;
+    }
+
+    public static function academicEventMatches(array $row,array $case,array $academic):bool
+    {
+        $meta=json_decode((string)($row['METADATA_JSON']??''),true);
+        return is_array($meta) && ($row['UUID_EVENT']??null)===($academic['uuid_academic_event']??null)
+            && (string)($row['ENROLLMENT_KEY']??'')===(string)$case['ENROLLMENT_ID']
+            && ($row['ACTION']??null)==='CANCELLATION_APPLIED' && ($row['RESULT']??null)==='SUCCEEDED'
+            && ($row['ACADEMIC_STATE_AFTER']??null)==='CANCELLED'
+            && ($row['ACCESS_STATE_AFTER']??null)===($academic['access_state_after']??null)
+            && in_array($row['ACCESS_STATE_AFTER']??null,['REVOKED','NOT_APPLICABLE'],true)
+            && ($row['ECONOMIC_STATE_SNAPSHOT']??null)==='CANCELLATION_RESOLVED'
+            && ($row['RULE_VERSION']??null)==='UC095-CANCELLATION-V1'
+            && ($row['ACTOR_TYPE']??null)==='INTERNAL_USER'
+            && ($row['ACTOR_ID']??null)===$case['ACTOR_ID']
+            && ($row['CORRELATION_ID']??null)==='CANCELLATION|'.$case['REQUEST_ID']
+            && ($row['REASON_CODE']??null)===$case['REASON_CODE']
+            && ($meta['legacy_status']??null)===($academic['legacy_status']??null)
+            && ($meta['moodle_status']??null)===($academic['moodle_status']??null);
     }
 
     /** Exact #2193 roster/child identity; do not reconstruct it from WEB. */
@@ -172,7 +353,7 @@ final class CourseCancellationPendingDecision
             || ($case['REQUEST_ID']??null)!==($handoff['baixa_request']??null)
             || (string)($case['ENROLLMENT_ID']??'')!==(string)$enrollment || ($case['ACTOR_ID']??null)!==$actor
             || !in_array($case['STATE']??null,['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true)
-            || ($decision['mode']??null)!=='INTRA_2008'
+            || (array_key_exists('mode',$decision) && $decision['mode']!=='INTRA_2008')
             || !is_string($case['DECISION_HASH']??null)
             || ($handoff['baixa_decision_hash']??null)!==$case['DECISION_HASH']
             || !hash_equals($case['DECISION_HASH'],hash('sha256',json_encode($decision,
@@ -185,8 +366,17 @@ final class CourseCancellationPendingDecision
             || ($a['edition']??null)!==($handoff['manifest']['edition_id']??null)
             || ($a['cancellation_event']??null)!==($handoff['manifest']['event_uuid']??null)
             || !is_int($a['released_cents']??null) || $a['released_cents']<0
-            || !array_key_exists('reservation_id',$result))
+            || (isset($decision['mode']) && !array_key_exists('reservation_id',$result)))
             throw new \DomainException('CUR010 committed UC006 approval differs');
+        if (!array_key_exists('mode',$decision)) {
+            if (($case['STATE']??null)!=='COMPLETED' || ($decision['economic_action']??null)!=='NO_RETURN'
+                || ($decision['fiscal_action']??null)!=='NO_FISCAL_EFFECT'
+                || ($result['communication']['status']??null)!=='SUPPRESSED'
+                || $a['released_cents']!==0 || isset($a['reuse']) || ($a['lots']??null)!==[]
+                || ($a['fiscal_status']??null)!=='NOT_REQUIRED' || !empty($a['display']['invoices']))
+                throw new \DomainException('CUR010 ordinary child can only verify absence of case');
+            return $a;
+        }
         $reservation=$result['reservation_id'];
         if ($reservation!==null) {
             if (!CourseReceiptOwnershipJournal::uuid($reservation)||($case['UUID_CASE']??null)!==$reservation

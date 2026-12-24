@@ -51,3 +51,35 @@ RewriteRule ^cursos/fi-cursos/curs-superat-no-superat/?$ cursos-fi-cursos-curs-s
 RewriteRule ^cursos/ultimes-tasques/fer-informes-educacio/?$ cursos-ultimes-tasques-fer-informes-educacio.php [END,QSA]
 # Manual invoice workspace: fixed protected gateway; fiscal issuance stays SIF-only.
 RewriteRule ^facturacio/factures/crear-factura-manual/?$ facturacio-crear-factura-manual.php [END,QSA]
+
+# Comunicats: accessos fixos amb ACL privada.
+RewriteRule ^comunicats/a-punt-comencar/?$ comunicat-a-punt-comencar.php [END,QSA]
+RewriteRule ^comunicats/aules-obertes/?$ comunicat-aules-obertes.php [END,QSA]
+RewriteRule ^comunicats/obertura-aules/?$ comunicat-presentacio-secretaria.php [END,QSA]
+RewriteRule ^comunicats/servei-atencio/?$ comunicat-servei-atencio.php [END,QSA]
+RewriteRule ^comunicats/ia/?$ comunicat-ia.php [END,QSA]
+RewriteRule ^comunicats/certificat/?$ comunicat-certificat.php [END,QSA]
+RewriteRule ^comunicats/tancament-curs/?$ comunicat-tancament-curs.php [END,QSA]
+RewriteRule ^cursos/fi-cursos/correu-comunicat-certificat/?$ cursos-fi-cursos-correu-comunicat-certificat.php [END,QSA]
+
+RewriteRule ^tutors/proposta-tutoritzacio/?$ tutors-proposta-tutoritzacio.php [END,QSA]
+
+RewriteRule ^tutors/confirmacio-tutoritzacio/?$ tutors-confirmacio-tutoritzacio.php [END,QSA]
+
+# Migracio Cursos: accessos fixos, sense rutes generiques.
+RewriteRule ^cursos/cursos-nous/?$ cursos-nous.php [END,QSA]
+RewriteRule ^cursos/afegir-edicions/?$ cursos-afegir-edicions.php [END,QSA]
+RewriteRule ^cursos/cursos-oberts/?$ cursos-cursos-oberts.php [END,QSA]
+RewriteRule ^cursos/previ-inici-cursos/avisar-inici-cursos-pendents/?$ cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php [END,QSA]
+RewriteRule ^cursos/previ-inici-cursos/avisar-inici-cursos-pendents-tots/?$ cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.php [END,QSA]
+RewriteRule ^cursos/inici-cursos/comprovar-correus-diferents/?$ cursos-inici-cursos-comprovar-correus-diferents.php [END,QSA]
+RewriteRule ^cursos/inici-cursos/foto-perfil/?$ cursos-inici-cursos-foto-perfil.php [END,QSA]
+RewriteRule ^cursos/fi-cursos/curs-superat-no-superat-curs-aula/?$ cursos-fi-cursos-curs-superat-no-superat-curs-aula.php [END,QSA]
+RewriteRule ^cursos/fi-cursos/canviar-forums-debat-simple/?$ cursos-fi-cursos-canviar-forums-debat-simple.php [END,QSA]
+RewriteRule ^cursos/fi-cursos/pujar-aules-obertes/?$ cursos-fi-cursos-pujar-aules-obertes.php [END,QSA]
+RewriteRule ^alumnes/genera-entitat/?$ alumnes-genera-entitat.php [END,QSA]
+RewriteRule ^cursos/fi-cursos/pujar-gtaf/?$ cursos-fi-cursos-pujar-gtaf.php [END,QSA]
+RewriteRule ^cursos/ultimes-tasques/fer-informes-fiss/?$ cursos-ultimes-tasques-fer-informes-fiss.php [END,QSA]
+RewriteRule ^cursos/ultimes-tasques/bloquejar-cursos/?$ cursos-ultimes-tasques-bloquejar-cursos.php [END,QSA]
+RewriteRule ^cursos/ultimes-tasques/curs-superat/?$ cursos-ultimes-tasques-curs-superat.php [END,QSA]
+RewriteRule ^cursos/inici-cursos/generar-fitxer-pujada-alumnes/?$ cursos-inici-cursos-pujar-alumnes.php [END,QSA]

@@ -11,7 +11,7 @@ $sources = [
     'page' => $root . '/sif-registres-aeat.php',
     'script' => $root . '/public/js/sif-registres-aeat.js',
     'css' => $root . '/public/css/sif-registres-aeat.css',
-    'bridge' => $root . '/ajax/sif/sifAeat.php',
+    'bridge' => $root . '/app/ajax/sif/sifAeat.php',
     'client' => $root . '/SifInternalAeatClient.php',
     'actor' => $root . '/SifAuthenticatedActor.php',
 ];

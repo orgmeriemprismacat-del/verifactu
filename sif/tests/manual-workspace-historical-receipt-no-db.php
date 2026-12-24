@@ -28,3 +28,8 @@ check($sibling['append']===[]&&$sibling['before']===$p['after']);
 reject(fn()=>H::fullyAssignedSibling('95.00',$old,$lots));
 reject(fn()=>H::fullyAssignedSibling('95.00',array_replace($complete,[1=>array_replace($complete[1],['IMPORT_ASSIGNAT'=>'44.99'])]),$lots));
 echo "PASS multiple historical receipts: complete sibling unchanged, incomplete sibling rejected\n";
+$incompleteSibling=H::siblingEvidence('95.00',$old,$lots);
+check($incompleteSibling===$p);
+check(H::siblingEvidence('95.00',$complete,$lots)['append']===[]);
+reject(fn()=>H::siblingEvidence('95.00',array_replace($old,[0=>array_replace($old[0],['IMPORT_ASSIGNAT'=>'49.99'])]),$lots));
+echo "PASS multiple independently incomplete original receipts can be reconciled separately\n";

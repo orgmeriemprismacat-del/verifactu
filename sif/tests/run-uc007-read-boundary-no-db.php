@@ -17,7 +17,7 @@ $previousFlag = getenv('SIF_UC007_QUERY_ENABLED');
 putenv('SIF_UC007_QUERY_ENABLED=0');
 ob_start();
 try {
-    require $repoRoot . '/intranet/ajax/alumnes/sifFactures.php';
+    require $repoRoot . '/intranet/app/ajax/alumnes/sifFactures.php';
 } finally {
     ob_end_clean();
     putenv($previousFlag === false ? 'SIF_UC007_QUERY_ENABLED' : 'SIF_UC007_QUERY_ENABLED=' . $previousFlag);
@@ -124,7 +124,7 @@ try {
         uc007Case('search.reject_' . $name, fn () => uc007Throws(502, fn () => mergeInvoiceSearchResponses([$response], 50)));
     }
     uc007Case('search.guard_wired_before_enrollment_resolution', function () use ($repoRoot): void {
-        $code = file_get_contents($repoRoot . '/intranet/ajax/alumnes/sifFactures.php');
+        $code = file_get_contents($repoRoot . '/intranet/app/ajax/alumnes/sifFactures.php');
         $guard = strpos($code, 'assertUc007InvoiceSearchResponse($matches);');
         $resolution = strpos($code, "'resolution' => 'NO_SIF'");
         if ($guard === false || $resolution === false || $guard >= $resolution) throw new RuntimeException('Enrollment search guard missing');

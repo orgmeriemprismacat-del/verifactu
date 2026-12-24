@@ -3,7 +3,7 @@
 declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 
-$endpoint = dirname(__DIR__, 2) . '/intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php';
+$endpoint = dirname(__DIR__, 2) . '/intranet/app/ajax/alumnes/sendMsgValidatCurosDescomptes.php';
 $passed = 0;
 foreach (['GET', 'POST', 'PUT'] as $method) {
     $code = '$_SERVER["REQUEST_METHOD"]=' . var_export($method, true) . ';'

@@ -9,7 +9,7 @@ if (!mkdir($fixture . '/ajax/alumnes', 0700, true)) exit(2);
 $sources = ['sifUc049QaStatus.php', 'sifUc049QaCancel.php',
     'sifUc049InvoiceStatus.php', 'sifUc049InvoiceCancel.php'];
 foreach ($sources as $source) {
-    $bytes = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/' . $source);
+    $bytes = file_get_contents(dirname(__DIR__) . '/app/ajax/alumnes/' . $source);
     if (!is_string($bytes) || file_put_contents($fixture . '/ajax/alumnes/' . $source, $bytes) !== strlen($bytes)) exit(2);
 }
 $doubles = [

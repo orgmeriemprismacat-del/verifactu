@@ -40,7 +40,7 @@ foreach ($invalid as $value) {
 }
 
 // Static contract safeguards the integration with old Intranet implementation.
-$endpoint = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php');
+$endpoint = file_get_contents(dirname(__DIR__) . '/app/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php');
 if (!is_string($endpoint)) {
     throw new RuntimeException('UC-004 inscription search endpoint not found');
 }

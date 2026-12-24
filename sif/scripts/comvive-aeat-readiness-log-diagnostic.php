@@ -29,6 +29,8 @@ $report = [
     'diagnostic_version' => 'AEAT_READINESS_LOG_PROBE_V1',
     'checked_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
     'mode' => 'DIAGNOSTIC_ONLY',
+    'technical_ready' => null, // This log probe does not evaluate technical fiscal readiness.
+    'aeat_send_enabled' => null,
     'ready_to_send' => false,
     'ok' => false,
     'status' => 'CHECKING',
@@ -64,6 +66,8 @@ set_error_handler(static function (int $severity): never {
 try {
     $config = require $root . '/config/sif.php';
     $report['checks']['runtime_config_loaded'] = is_array($config);
+    $report['aeat_send_enabled'] = is_bool($config['aeat']['send_enabled'] ?? null)
+        ? $config['aeat']['send_enabled'] : null;
     $report['checks']['dev_environment'] = is_array($config)
         && ($config['env'] ?? null) === 'development'
         && getenv('SIF_ENV') === 'development';

@@ -63,3 +63,16 @@ const historical=read('sif/src/Service/ManualWorkspaceHistoricalReceiptCommand.p
 assert.match(historical,/fullyAssignedSibling/);
 assert.match(historical,/TERMINAL_RELEASED=false/);
 console.log('manual shared fractions and historical receipt boundary: PASS');
+assert.match(terminal,/CourseCancellationIngressFence::withIdpag/);
+assert.match(historical,/CourseCancellationIngressFence::withIdpag/);
+assert.match(read('sif/src/Service/ManualWorkspaceSharedCollection.php'),/CourseCancellationIngressFence::withIdpag/);
+console.log('manual terminals share CUR-010 edition cancellation fence: PASS');
+assert.match(service,/recipient_compatible/);
+assert.match(terminal,/audit\('BIND_RECIPIENT','SUCCEEDED'/);
+assert.match(terminal,/CourseCancellationIngressFence::withIdpag/);
+assert.match(read('sif/src/Service/ManualWorkspaceSharedCollection.php'),/CourseCancellationIngressFence::withIdpag/);
+assert.match(historical,/CourseCancellationIngressFence::withIdpag/);
+assert.match(read('sif/src/Service/SharedCheckoutFiscalRecipientPreflightGuard.php'),/recipientBinding/);
+assert.match(read('sif/src/Service/SharedSifReceiptRoutePreparationService.php'),/recipientBinding/);
+assert.match(js,/rectificar-la/);
+console.log('manual recipient, CUR010 and shared checkout boundaries: PASS');

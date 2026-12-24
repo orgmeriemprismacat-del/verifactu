@@ -152,41 +152,47 @@ final class ManualWorkspaceSharedCollection
         if($ids!==$sorted||count($ids)<2||count($ids)>100||count(array_unique($ids))!==count($ids))
             throw SifException::validation('Invalid ordered shared membership');
         foreach($ids as $member)if(!is_int($member)||$member<=0)throw SifException::validation('Invalid shared member');
-        if(self::rows($db,'SELECT UUID_EVENT FROM payment_action_event WHERE PAYMENT_IDEMPOTENCY_KEY=? LIMIT 1',[$key],1)!==[])
-            throw SifException::conflict('Original shared command already dispatched; recover by status');
-        $context=(new PaymentAuditContextFactory())->build($config,$actor,['idempotency_key'=>$key,'correlation_id'=>$id],
-            'CREATE','INTRANET',self::REASON);
-        $gateway=new PaymentActionGateway($db,new TransactionRunner($db),new PaymentActionEventRepository(new UuidGenerator()));
-        $attempt=$gateway->begin($context);
-        if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
-            throw SifException::unavailable('Shared receipt isolation unavailable');
-        $result=$gateway->runStarted($attempt,function(PDO $tx)use($db,$web,$actor,$command,$id,$ids,$key):array{
-            SensitiveDiscountPaymentFence::lockAndAssertIds($tx,$ids);
-            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($tx,$ids);
-            foreach($ids as $member)TransitionalProjectionIngress::assertNoForeignOwner($tx,$member);
-            if(count(self::rows($tx,'SELECT UUID_EVENT FROM payment_action_event WHERE PAYMENT_IDEMPOTENCY_KEY=? LIMIT 2 FOR UPDATE',[$key],2))!==1)
-                throw SifException::conflict('Shared command already dispatched');
-            $p=$this->prepare($tx,$web,$command['anchor'],$command['collection'],$command['payer'],$ids);
-            if(!hash_equals($command['fingerprint'],$p['fingerprint']))throw SifException::conflict('Shared collection preview changed');
-            $receipt=$p['receipt'];
-            $payments=new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator()));
-            $service=new BankReceiptPaymentService(new ManualPaymentInvoiceRepository(),$payments);
-            $result=(new ManualSharedIntranetReceiptAdapter($service))->register($tx,$receipt,$actor);
-            if(($result['idempotency_reused']??null)!==false||!self::uuid($result['uuid_payment']??null))
-                throw SifException::conflict('Shared receipt already registered; recover original instead');
-            // Compare durable allocations and independently owned lots BEFORE
-            // the gateway records SUCCEEDED in the same transaction.
-            $audit=['command_id'=>$id,'scope'=>$p['obs']['scope'],'uuid_operation'=>$receipt['uuid_operation'],
-                'amount'=>$receipt['amount'],'bank'=>$receipt['bank'],'date'=>$receipt['movement_date'],
-                'reference_sha256'=>hash('sha256',$receipt['external_receipt_id']),
-                'payer'=>$receipt['recorded_payer'],'allocations'=>$p['obs']['plan']['invoice_allocations']];
-            $this->verifyReceipt($tx,$result['uuid_payment'],$audit,true);
-            if($this->webFingerprint($web,$p['obs']['scope'])!==$p['web_hash'])
-                throw SifException::conflict('Shared WEB member identity changed before commit');
-            $result['payment_idempotency_key']=$key;
-            $result['payment_audit_changeset']=array_merge($result['payment_audit_changeset']??[],['manual_shared_workspace'=>$audit]);
-            return $result;
-        });
+        $initial=$this->prepare($db,$web,$command['anchor'],$command['collection'],$command['payer']);
+        if($initial['obs']['scope']['member_ids']!==$ids||!hash_equals($initial['fingerprint'],$command['fingerprint']))
+            throw SifException::conflict('Original shared scope changed');
+        CourseCancellationIngressFence::withIdpag($db,$web,$initial['obs']['scope']['idpag'],
+            function()use($db,$web,$config,$actor,$command,$id,$ids,$key):void{
+            if(self::rows($db,'SELECT UUID_EVENT FROM payment_action_event WHERE PAYMENT_IDEMPOTENCY_KEY=? LIMIT 1',[$key],1)!==[])
+                throw SifException::conflict('Original shared command already dispatched; recover by status');
+            $context=(new PaymentAuditContextFactory())->build($config,$actor,['idempotency_key'=>$key,'correlation_id'=>$id],
+                'CREATE','INTRANET',self::REASON);
+            $gateway=new PaymentActionGateway($db,new TransactionRunner($db),new PaymentActionEventRepository(new UuidGenerator()));
+            $attempt=$gateway->begin($context);
+            if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
+                throw SifException::unavailable('Shared receipt isolation unavailable');
+            $result=$gateway->runStarted($attempt,function(PDO $tx)use($db,$web,$actor,$command,$id,$ids,$key):array{
+                SensitiveDiscountPaymentFence::lockAndAssertIds($tx,$ids);
+                (new TransitionalEnrollmentPaymentProjection())->assertNoPending($tx,$ids);
+                foreach($ids as $member)TransitionalProjectionIngress::assertNoForeignOwner($tx,$member);
+                if(count(self::rows($tx,'SELECT UUID_EVENT FROM payment_action_event WHERE PAYMENT_IDEMPOTENCY_KEY=? LIMIT 2 FOR UPDATE',[$key],2))!==1)
+                    throw SifException::conflict('Shared command already dispatched');
+                $p=$this->prepare($tx,$web,$command['anchor'],$command['collection'],$command['payer'],$ids);
+                if(!hash_equals($command['fingerprint'],$p['fingerprint']))throw SifException::conflict('Shared collection preview changed');
+                $receipt=$p['receipt'];
+                $payments=new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator()));
+                $service=new BankReceiptPaymentService(new ManualPaymentInvoiceRepository(),$payments);
+                $result=(new ManualSharedIntranetReceiptAdapter($service))->register($tx,$receipt,$actor);
+                if(($result['idempotency_reused']??null)!==false||!self::uuid($result['uuid_payment']??null))
+                    throw SifException::conflict('Shared receipt already registered; recover original instead');
+                // Compare durable allocations and independently owned lots BEFORE
+                // the gateway records SUCCEEDED in the same transaction.
+                $audit=['command_id'=>$id,'scope'=>$p['obs']['scope'],'uuid_operation'=>$receipt['uuid_operation'],
+                    'amount'=>$receipt['amount'],'bank'=>$receipt['bank'],'date'=>$receipt['movement_date'],
+                    'reference_sha256'=>hash('sha256',$receipt['external_receipt_id']),
+                    'payer'=>$receipt['recorded_payer'],'allocations'=>$p['obs']['plan']['invoice_allocations']];
+                $this->verifyReceipt($tx,$result['uuid_payment'],$audit,true);
+                if($this->webFingerprint($web,$p['obs']['scope'])!==$p['web_hash'])
+                    throw SifException::conflict('Shared WEB member identity changed before commit');
+                $result['payment_idempotency_key']=$key;
+                $result['payment_audit_changeset']=array_merge($result['payment_audit_changeset']??[],['manual_shared_workspace'=>$audit]);
+                return $result;
+            });
+            });
         // Once the SIF transaction has committed this recovery is optional.
         // Its failure must not turn a committed CHARGE into a failed reply.
         if(getenv('SIF_MANUAL_SHARED_WORKSPACE_PROJECTION_ENABLED')==='1'){

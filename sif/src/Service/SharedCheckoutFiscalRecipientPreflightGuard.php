@@ -37,6 +37,13 @@ final class SharedCheckoutFiscalRecipientPreflightGuard
         if (!is_array($parties) || count($parties) !== 1) {
             throw SifException::conflict('Shared preflight requires one frozen fiscal recipient');
         }
+        $binding=\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::recipientBinding($db,$uuidOperation);
+        if($binding!==null){
+            $confirmed=\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::billingIdentity($confirmedBilling);
+            if($binding!==$confirmed||$recipientKey!==$binding['recipient_key'])
+                throw SifException::conflict('Confirmed shared recipient differs from original manual fiscal selection');
+            return;
+        }
         $this->assertCompatible($parties[0], $confirmedBilling, $recipientKey);
     }
 

@@ -14,6 +14,8 @@ final class AeatRuntimeTemplatesTest
         foreach (['development', 'test', 'preproduction', 'production'] as $environment) {
             $values = $this->values($environment);
             Assert::same($environment, $values['SIF_ENV']);
+            Assert::same('0', $values['SIF_AEAT_ENABLED'] ?? null);
+            Assert::same('0', $values['SIF_FISCAL_QR_ENABLED'] ?? null);
             Assert::same($environment === 'production' ? 'production' : 'test', $values['SIF_AEAT_MODE']);
             Assert::same(
                 $environment === 'production' ? SoapTransport::PRODUCTION_ENDPOINT : SoapTransport::TEST_ENDPOINT,

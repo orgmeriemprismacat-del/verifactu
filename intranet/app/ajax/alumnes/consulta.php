@@ -182,8 +182,16 @@ try {
             return;
         }
         if ($action === 'personal_save') {
-            if (!$hasExactFields($input, ['scope', 'id', 'dni', 'changes'])
-                || !is_string($input['scope']) || !is_array($input['changes'])) {
+            // Modal-only wiring; the general and payment scopes retain their original contract.
+            $auditedEnrollment=false;
+            if (($input['scope']??null)==='enrollment') {
+                require_once $root.'/app/IntranetConsultaInformacioEdit.php';
+                $auditedEnrollment=IntranetConsultaInformacioEdit::enabled();
+            }
+            $expected=$auditedEnrollment?['scope','id','dni','changes','edit_token']:['scope','id','dni','changes'];
+            if (!$hasExactFields($input,$expected)
+                || !is_string($input['scope']) || !is_array($input['changes'])
+                || ($auditedEnrollment && !is_string($input['edit_token']))) {
                 throw new RuntimeException('Camps d’edició invàlids', 422);
             }
             $id = $positiveId($input['id']);
@@ -195,7 +203,9 @@ try {
                 IntranetStudentPersonalEditor::snapshot('payment', $id, $dni);
                 IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id, $user);
             }
-            if ($input['scope']==='payment' && (getenv('INTRA_PAYMENT_AUDIT_DEV')==='1'
+            if ($auditedEnrollment) {
+                IntranetConsultaInformacioEdit::save($actor,$id,$dni,$input['changes'],$input['edit_token']);
+            } elseif ($input['scope']==='payment' && (getenv('INTRA_PAYMENT_AUDIT_DEV')==='1'
                 || getenv('INTRA_COURSE_TERMS_DEV')==='1')) {
                 require_once $root.'/app/IntranetPaymentNoteAudit.php';
                 IntranetPaymentNoteAudit::save($actor,$id,$dni,$input['changes']);
@@ -390,6 +400,13 @@ try {
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetStudentPersonalEditor.php';
+        if ($input['scope']==='enrollment') {
+            require_once $root.'/app/IntranetConsultaInformacioEdit.php';
+            if (IntranetConsultaInformacioEdit::enabled()) {
+                $renderJson(IntranetConsultaInformacioEdit::snapshot($actor,$id,$dni));
+                return;
+            }
+        }
         $snapshot = IntranetStudentPersonalEditor::snapshot($input['scope'], $id, $dni);
         if ($input['scope'] === 'payment') {
             require_once $root . '/app/IntranetEnrollmentPaymentReader.php';

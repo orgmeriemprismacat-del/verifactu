@@ -9,7 +9,7 @@ $read=static function (string $path) use ($root): string {
     if (!is_file($full) || is_link($full)) throw new RuntimeException('Missing or unsafe '.$path);
     return (string)file_get_contents($full);
 };
-$endpoint=$read('intranet/ajax/alumnes/uc023HumanBankReview.php');
+$endpoint=$read('intranet/app/ajax/alumnes/uc023HumanBankReview.php');
 $journal=$read('intranet/Uc023BankReviewSessionJournal.php');
 $page=$read('intranet/alumnes-pagaments.php');
 $mount=$read('intranet/public/js/uc023-passar-pagaments-page-mount.js');

@@ -225,15 +225,15 @@ $checks['fiscal_approval_service'] = class_exists(\Prisma\Sif\Service\UsocCourse
 
 $files = [
     'usoc_api_endpoint_file' => 'sif/public/api/usoc/manage.php',
-    'intranet_usoc_proxy_file' => 'intranet/ajax/alumnes/sifUsoc.php',
+    'intranet_usoc_proxy_file' => 'intranet/public/ajax/alumnes/sifUsoc.php',
     'intranet_usoc_client_file' =>
-        'intranet/SifInternalUsocClient.php',
+        'intranet/app/SifInternalUsocClient.php',
     'authoritative_pricing_reader_file' =>
         'sif/src/Repository/UsocCourseChangePricingReader.php',
     'intranet_course_change_ui_file' =>
-        'intranet/js/alumnes-usoc-canvi-curs.js',
+        'intranet/public/js/alumnes-usoc-canvi-curs.js',
     'intranet_runtime_preflight_file' =>
-        'intranet/preflight-sif-usoc-runtime.php',
+        'intranet/cli/preflight-sif-usoc-runtime.php',
     'preflight_evidence_comparator_file' =>
         'sif/scripts/compare-usoc-preflight-evidence.php',
 ];
@@ -266,7 +266,7 @@ $result = [
     'required_evidence_comparator' => 'sif/scripts/compare-usoc-preflight-evidence.php',
     'academic_schema_preflight' => 'intranet/preflight-usoc-academic.php',
     'required_external_preflight' => [
-        'intranet/preflight-sif-usoc-runtime.php',
+        'intranet/cli/preflight-sif-usoc-runtime.php',
     ],
     'required_intranet_env' => [
         'SIF_INTERNAL_USOC_URL',

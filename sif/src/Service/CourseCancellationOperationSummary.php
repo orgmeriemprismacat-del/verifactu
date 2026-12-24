@@ -1,0 +1,119 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+/** Read-only presentation of one original cancellation's receipts. This is
+ * not a new ledger, refund decision, notification ACK or operational gate. */
+final class CourseCancellationOperationSummary
+{
+    public static function fromFacts(array $manifest,array $facts):array
+    {
+        $scope=($facts['operation_id']??null)===$manifest['operation_id']
+            && ($facts['event_uuid']??null)===$manifest['event_uuid']
+            && ($facts['manifest_digest']??null)===$manifest['digest'];
+        $total=count($manifest['children']);$academic=0;$review=0;$reserved=0;$cases=[];$amount=0;$amountKnown=true;$casesKnown=true;$pending=0;$pendingKnown=true;
+        foreach ($manifest['children'] as $c) {
+            $id=$c['enrollment_id'];$row=$scope?($facts['children'][$id]??null):null;
+            if (!is_array($row) || ($row['enrollment_id']??null)!==$id
+                || ($row['child_key']??null)!==$c['child_key'] || ($row['academic']??null)!=='COMMITTED') {$review++;continue;}
+            $academic++;
+            $kind=$row['reservation']??null;
+            if ($kind==='NO_CASE_VERIFIED') continue;
+            if (!in_array($kind,['RESERVED','FISCAL_ONLY'],true)) {$review++;continue;}
+            $case=$row['reservation_case_id']??null;
+            $cents=$row['initial_reserved_cents']??null;
+            if (!is_string($case) || $case==='' || isset($cases[$case])) {$casesKnown=false;$amountKnown=false;}
+            else $cases[$case]=true;
+            if ($kind==='RESERVED') {
+                $reserved++;
+                $decision=$row['decision_pending']??null;
+                if (!is_bool($decision)) $pendingKnown=false;
+                elseif ($decision) $pending++;
+                if (!is_int($cents) || $cents<=0 || $cents>9007199254740991-$amount) $amountKnown=false;
+                else $amount+=$cents;
+            } elseif ($cents!==0) $amountKnown=false;
+        }
+        // No guessed zeros or totals for unverified children.
+        $money=['linked_cases'=>$scope && $casesKnown && $review===0?count($cases):null,'reserved_enrollments'=>$reserved,
+            'pending_decision_cases'=>$scope && $casesKnown && $amountKnown && $review===0 && $pendingKnown?$pending:null,
+            'initial_reserved_cents'=>$scope && $amountKnown && $review===0?$amount:null,'children_to_review'=>$review];
+        $communications=$scope?($facts['notifications']??'UNKNOWN'):'UNKNOWN';
+        $groups=$scope?($facts['notice_groups']??null):null;
+        $safeGroups=null;
+        if (is_array($groups)) {
+            $safeGroups=[];
+            foreach (['students','tutors','archives','internal'] as $group) {
+                $row=$groups[$group]??null;$clean=[];
+                if (!is_array($row)) {$safeGroups=null;break;}
+                foreach (['accepted','qa','pending','review'] as $key) {
+                    if (!is_int($row[$key]??null) || $row[$key]<0) {$safeGroups=null;break 2;}
+                    $clean[$key]=$row[$key];
+                }
+                $safeGroups[$group]=$clean;
+            }
+            if ($safeGroups!==null && array_sum($safeGroups['students'])!==$total) $safeGroups=null;
+        }
+        return ['version'=>1,'request_id'=>$manifest['operation_id'],'edition_id'=>$manifest['edition_id'],
+            'academic'=>['edition_commit'=>$scope?($facts['edition_commit']??'UNKNOWN'):'UNKNOWN',
+                'enrollments_total'=>$total,'enrollments_withdrawn'=>$academic],
+            'money'=>$money,'communications'=>['state'=>$communications,'groups'=>$safeGroups]];
+    }
+
+    /** Optional fresh FAC044 read, restricted to the exact receipt case and
+     * the same per-actor visibility as the refund inbox. No money or identity
+     * leaves the case reader and no failure changes the academic outcome. */
+    public static function decisionPending(\PDO $db,string $actor,int $enrollment,mixed $caseId):?bool
+    {
+        if (!is_string($caseId) || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$caseId)
+            || $actor==='' || $enrollment<=0) return null;
+        try {
+            $q=$db->prepare('SELECT c.state,c.requested_cents,c.authorized_cents,c.confirmed_cents,c.reserved_cents,c.display_json
+                FROM pending_refund_case c JOIN pending_refund_access a ON a.case_id=c.case_id
+                WHERE c.case_id=? AND a.actor_id=?');
+            $q->execute([$caseId,$actor]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($rows)!==1) return null;
+            $r=$rows[0];$display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
+            if (($display['enrollment_ids']??null)!==[$enrollment]) return null;
+            return self::pendingFromCase($r);
+        } catch (\Throwable) {return null;}
+    }
+
+    /** FAC044 policy distinguishes authorized unpaid amounts from undecided
+     * holds, including partially authorized cases. Review is not a decision. */
+    public static function pendingFromCase(array $r):?bool
+    {
+        try {
+            $n=[];
+            foreach (['requested_cents','authorized_cents','confirmed_cents','reserved_cents'] as $k) {
+                $v=$r[$k]??null;
+                if ((!is_int($v) && !is_string($v)) || !preg_match('/^(0|[1-9][0-9]{0,11})$/D',(string)$v)) return null;
+                $n[]=(int)$v;
+            }
+            $state=$r['state']??null;
+            if (!is_string($state)) return null;
+            $p=\Prisma\Sif\Domain\PendingRefundCasePolicy::project($state,...$n);
+            return match($state) {
+                'DECISION_REQUIRED'=>true,
+                'AUTHORIZED','IN_PROGRESS','PARTIAL'=>$p['reserved_cents']>$p['pending_cents'],
+                'COMPLETED','CANCELLED'=>false,
+                default=>null,
+            };
+        } catch (\Throwable) {return null;}
+    }
+
+    /** The sealed original plan distinguishes student mail, tutor mail,
+     * archives and internal copies. No address or message key leaves here. */
+    public static function noticeGroups(array $plan,array $status):array
+    {
+        $counts=array_fill_keys(['students','tutors','archives','internal'],array_fill_keys(['accepted','qa','pending','review'],0));
+        foreach ($plan as $i) {
+            $group=match($i['role']??null) {
+                'STUDENT'=>'students','TUTOR_CORPORATE','TUTOR_PERSONAL'=>'tutors','ARCHIVE'=>'archives',default=>'internal'
+            };
+            $key=match($status[$i['key']]??null) {'ACCEPTED'=>'accepted','QA'=>'qa','PENDING'=>'pending',default=>'review'};
+            $counts[$group][$key]++;
+        }
+        return $counts;
+    }
+}

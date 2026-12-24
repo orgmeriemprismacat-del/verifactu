@@ -13,13 +13,12 @@ al correu electrònic amb què vau fer la inscripció.</p>
 style='font-weight: bold; text-decoration: none;
 color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>Tots els meus cursos</a>» de «
 <a href='https://campus.prisma.cat/alumnes/' target='_blank' style='font-weight: bold; text-decoration: none;
-color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>La meva intranet</a>» podeu comprovar si:
+color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>La meva intranet</a>» podeu comprovar si:</p>
    <ul>
       <li>El certificat consta ja a la XTEC.</li>
       <li>S’ha enviat per correu electrònic.</li>
       <li>O encara s’està tramitant.</li>
    </ul>
-</p>
 
 <p style='font-size:18px; font-weight:bold;'>📚 Encara podeu accedir al curs?</p>
 <p>Sí! Tindreu accés al curs fins al <strong>[DATAF_INCR_3MONTHS]</strong>,

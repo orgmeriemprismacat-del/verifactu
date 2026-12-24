@@ -195,7 +195,7 @@ final class ManualWorkspaceSharedFiscalDraft
         if($payerDocument!==null&&(!$bank||strlen($payerDocument)>40))
             throw SifException::validation('Unexpected shared payer document');
         if($payerDocument!==null)SharedDeclaredPayerIdentityPolicy::classify($payerDocument);
-        if(ManualWorkspaceSharedFiscalCommand::enabled($config)&&($billing['mode']??null)==='ORIGINAL'
+        if(ManualWorkspaceSharedFiscalCommand::enabled($config)&&($preview['recipient_compatible']??null)===true
             &&(!$bank||$payerDocument!==null)){
             $id=(new \Prisma\Sif\Domain\UuidGenerator())->generate();
             $preview['command_id']=$id;$preview['execution_available']=true;
@@ -271,6 +271,10 @@ final class ManualWorkspaceSharedFiscalDraft
             if(($mail=Uc023FiscalApprovalProposal::verifiedContact($b['email']??null))!==null)$recipient['email']=$mail;
         }else $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,[],$choice,true);
         $sourcePayload=$canonical;
+        $identity=\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::billingIdentity($recipient);
+        $original=\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::billingIdentity($sourcePayload['billing']);
+        $compatible=\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::canSelect($identity,$original,$frozen);
+
         $canonical['billing']=$recipient;$canonical['lines']=$draft['lines'];
         $canonical['totals']=array_replace($canonical['totals'],$draft['totals']);
         $canonical['source_channel']='INTRANET';$canonical['created_by']=$actor['actor_id'];
@@ -283,9 +287,10 @@ final class ManualWorkspaceSharedFiscalDraft
         $preview=['ok'=>true,'status'=>'SHARED_WORKSPACE_FISCAL_PREVIEW','scope'=>$scope,'simulation'=>true,
             'creates_invoice'=>false,'creates_payment'=>false,'execution_available'=>false,
             'billing'=>$recipient,'lines'=>$draft['lines'],'total'=>$draft['total'],
+            'recipient_compatible'=>$compatible,
             'collection_amount'=>$obs['plan']['collection_amount']??null,'prior_allocations'=>$obs['plan']['invoice_allocations'],
             'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$canonical,$draft['shares'],$obs,$pricing,$snapshot,$frozen])];
         return ['preview'=>$preview,'payload'=>$canonical,'snapshot'=>$snapshot,'fiscal_snapshot'=>$fiscalSnapshot,
-            'source_payload'=>$sourcePayload,'shares'=>$draft['shares'],'pricing'=>$pricing,'observation'=>$obs,'full_draft'=>$full,'frozen'=>$frozen];
+            'source_payload'=>$sourcePayload,'recipient_identity'=>$identity,'original_identity'=>$original,'shares'=>$draft['shares'],'pricing'=>$pricing,'observation'=>$obs,'full_draft'=>$full,'frozen'=>$frozen];
     }
 }

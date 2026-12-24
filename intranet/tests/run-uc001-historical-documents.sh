@@ -9,7 +9,7 @@ for file in intranet/Uc001HistoricalDocumentReader.php \
   intranet/Uc001HistoricalFullReadGate.php \
   intranet/tests/test-uc001-historical-full-read-gate.php \
   intranet/Uc001HistoricalDocumentRuntime.php intranet/Uc001InvoicePageView.php \
-  intranet/factures-historiques.php intranet/ajax/alumnes/sifDocumentsHistorics.php \
+  intranet/factures-historiques.php intranet/app/ajax/alumnes/sifDocumentsHistorics.php \
   intranet/tests/test-uc001-historical-document-reader.php; do
   php -l "$file"
 done

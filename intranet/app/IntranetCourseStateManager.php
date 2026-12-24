@@ -12,6 +12,8 @@ declare(strict_types=1);
 interface IntranetCourseCancellationPort
 {
     public function preview(array $command): array;
+    // Empty fingerprint means no optional UI preview was requested. In both
+    // cases the owner builds and validates a fresh internal plan under its fences.
     public function confirm(array $command, string $requestId, string $fingerprint): array;
 }
 
@@ -19,21 +21,87 @@ final class IntranetCourseStateManager
 {
     private const STATES = ['1'=>'ACTIU','P'=>'PENDENT','0'=>'ANUL·LAT'];
     // Candidate pairs implemented by the corresponding owners, not new policy.
-    private const PAIRS = ['ACTIU>PENDENT','PENDENT>ACTIU','ACTIU>ANUL·LAT','PENDENT>ANUL·LAT'];
+    private const PAIRS = ['ACTIU>PENDENT','PENDENT>ACTIU','ACTIU>ANUL·LAT','PENDENT>ANUL·LAT',
+        'ANUL·LAT>ACTIU','ANUL·LAT>PENDENT'];
 
     /**
-     * stageNotice is the approved shared notification staging port, not a
-     * second queue. It must persist intentions in the same WEB transaction
-     * as the local change, per #2192. No remote call or independent commit.
-     * assertReady checks the actual schemas and shared writer fences; until
-     * the adapters exist and are verified both are deliberately absent.
+     * Meriem 16/12: no atomic notice register for ordinary transitions.
+     * deliverNotices runs only after a successful academic commit and receives
+     * the in-memory selection, not a durable queue. A missing/failed sender
+     * is reported separately. The ordinary path uses the local edition lock;
+     * assertReady is an optional additional academic fence, never a notice
+     * registry or a durable request-ID requirement.
+     * No automatic replay of mail after an uncertain result.
      */
     public function __construct(
         private PDO $web,
-        private ?Closure $stageNotice = null,
+        private ?Closure $deliverNotices = null,
         private ?Closure $assertReady = null,
         private ?IntranetCourseCancellationPort $cancellation = null
     ) {}
+
+    /**
+     * Compose the existing producer and shared mailer for the current DEV
+     * request. No registry. Without an already approved QA transport, DEV
+     * renders the original envelope but never performs SMTP.
+     * PAY/transport dependencies are touched only after the academic commit.
+     */
+    public static function withCommunications(PDO $web,object $intranet,object $operator,
+        ?Closure $readPayment=null,?Closure $resolvePaymentLink=null,?Closure $qaTransport=null,
+        ?Closure $assertReady=null,?IntranetCourseCancellationPort $cancellation=null):self
+    {
+        $delivery=static function(PDO $db,array $command,array $notices)
+            use($intranet,$operator,$readPayment,$resolvePaymentLink,$qaTransport):array {
+            require_once __DIR__.'/Cur010ActivationNoticeSnapshot.php';
+            require_once __DIR__.'/MailSMTPComvive.php';
+            $prepare=static function(array $message) use($qaTransport):string {
+                $envelope=MailSMTPComvive::prepareEnvelope($message);
+                // No default SMTP transport, nor natural delivery in DEV.
+                return $qaTransport===null?'not_sent':$qaTransport($envelope);
+            };
+            return Cur010ActivationNoticeSnapshot::deliverAfterCommit($db,$command,$notices,
+                $intranet,$operator,'development',$readPayment,
+                $resolvePaymentLink??static fn()=>throw new DomainException('CUR010_PAY_UNAVAILABLE'),
+                $prepare);
+        };
+        return new self($web,$delivery,$assertReady,$cancellation);
+    }
+
+    /** Compose the exact signed PAY consumer with the existing ordinary owner.
+     * The endpoint owner and actor-bound transport must be supplied by the
+     * authorized composition; no direct HTTP dispatch or credentials here.
+     */
+    public static function withPaymentOwner(PDO $web,object $intranet,object $operator,
+        Closure $readOwner,?Closure $qaTransport=null,?Closure $assertReady=null,
+        ?IntranetCourseCancellationPort $cancellation=null):self
+    {
+        require_once __DIR__.'/Cur010ActivationPaymentAdapter.php';
+        $payment=new Cur010ActivationPaymentAdapter($readOwner);
+        return self::withCommunications($web,$intranet,$operator,
+            $payment->read(...),$payment->resolve(...),$qaTransport,$assertReady,$cancellation);
+    }
+
+    /**
+     * Private runtime composition for the authenticated operator, using the
+     * canonical HMAC client and the shared DEV QA mail transport. The public
+     * confirmation route is intentionally NOT registered here. A caller must
+     * provide the authoritative current academic fence; no implicit approval.
+     */
+    public static function withSignedPaymentClient(PDO $web,object $intranet,object $operator,
+        SifInternalApiClient $client,Closure $assertReady,
+        ?IntranetCourseCancellationPort $cancellation=null):self
+    {
+        require_once __DIR__.'/SifAuthenticatedActor.php';
+        require_once __DIR__.'/MailSMTPComvive.php';
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($operator);
+        $ready=static function(PDO $db,array $command) use($actor,$assertReady):bool {
+            return ($command['actor']??null)===$actor && $assertReady($db,$command)===true;
+        };
+        return self::withPaymentOwner($web,$intranet,$operator,
+            static fn(array $request):array=>$client->readCourseActivationNotice($actor,$roles,$request),
+            static fn(array $envelope):string=>MailSMTPComvive::sendQaEnvelope($envelope,$intranet),
+            $ready,$cancellation);
+    }
 
     private static function fail(string $message, int $code): never
     { throw new RuntimeException($message,$code); }
@@ -99,16 +167,14 @@ final class IntranetCourseStateManager
 
     private function ordinary(array $command,string $requestId): array
     {
-        // Do not turn missing integrations into an executable local fallback.
-        if ($this->stageNotice===null || $this->assertReady===null
-            || !is_file(__DIR__.'/Cur010ActivationPendingEffects.php'))
-            self::fail('Servei acadèmic o comunicacions pendents d’integració',503);
+        // A missing mail integration does not block the academic operation.
+        if (!is_file(__DIR__.'/Cur010ActivationPendingEffects.php'))
+            self::fail('Servei acadèmic pendent d’integració',503);
         require_once __DIR__.'/Cur010ActivationPendingEffects.php';
         $this->assertDev();
         $engines=$this->sql("SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('curs','cursos','aula','inscripcions')")->fetchAll(PDO::FETCH_KEY_PAIR);
         foreach (['curs','cursos','aula','inscripcions'] as $name)
             if (($engines[$name]??null)!=='InnoDB') self::fail('Taules acadèmiques no transaccionals',503);
-        if (($this->assertReady)($this->web,$command)!==true) self::fail('Dependències no acreditades',503);
         if (!$this->web->beginTransaction()) self::fail('Transacció no disponible',503);
         try {
             $edition=$command['edition'];
@@ -119,24 +185,56 @@ final class IntranetCourseStateManager
                 $this->web->rollBack();
                 return ['status'=>$state===$command['to']?'ALREADY_TARGET':'STALE_EDITION','state'=>$state,'changed'=>false];
             }
+            if (($this->assertReady!==null && ($this->assertReady)($this->web,$command+['request_id'=>$requestId])!==true)
+                || !$this->web->inTransaction()) self::fail('Bloqueig acadèmic no acreditat',503);
             $states=array_flip(self::STATES);
+            $notices=[];
             $result=Cur010ActivationPendingEffects::stage(
                 $this->web,$requestId,(int)$edition['any'],$edition['mes'],$edition['curs'],
-                (string)$states[$command['from']],(string)$states[$command['to']],$this->stageNotice
+                (string)$states[$command['from']],(string)$states[$command['to']],
+                static function(PDO $tx,array $notice) use (&$notices):void {
+                    // In-memory selection only: no I/O, persistence or SMTP.
+                    if (!$tx->inTransaction()) self::fail('Transacció acadèmica no disponible',503);
+                    $notices[]=$notice;
+                }
             );
             if (($result['changed']??null)!==true || !is_int($result['notices']??null)
-                || $result['notices']<0 || $this->state($edition)!==$command['to'])
+                || $result['notices']!==count($notices) || $this->state($edition)!==$command['to'])
                 self::fail('Canvi acadèmic no acreditat',409);
             if (!$this->web->inTransaction() || !$this->web->commit()) self::fail('Commit no acreditat',503);
-            return ['status'=>'ACADEMIC_APPLIED','state'=>$command['to'],'changed'=>true,
-                'notices_staged'=>$result['notices'],'request_id'=>$requestId];
         } catch (Throwable $e) {
             if ($this->web->inTransaction()) $this->web->rollBack();
             throw $e;
         }
+        // Outside the write transaction: an SMTP/PAY failure cannot undo the
+        // committed state or turn this result into a failed academic command.
+        $communication=['selected'=>count($notices),'accepted'=>0,'qa'=>0,
+            'review'=>0,'not_sent'=>count($notices)];
+        if ($notices!==[] && $this->deliverNotices!==null) {
+            try {
+                $report=($this->deliverNotices)($this->web,$command+['request_id'=>$requestId],$notices);
+                if (!is_array($report) || $this->web->inTransaction())
+                    throw new RuntimeException('Invalid postcommit report');
+                $counts=[];
+                foreach (['accepted','qa','review','not_sent'] as $field) {
+                    if (!is_int($report[$field]??null) || $report[$field]<0
+                        || $report[$field]>count($notices)) throw new RuntimeException('Invalid postcommit counts');
+                    $counts[$field]=$report[$field];
+                }
+                if (array_sum($counts)!==count($notices)) throw new RuntimeException('Incomplete postcommit report');
+                $communication=array_replace($communication,$counts);
+            } catch (Throwable $e) {
+                if ($this->web->inTransaction()) $this->web->rollBack();
+                // Unknown/partial transport acceptance is not a safe retry.
+                $communication['review']=count($notices);
+                $communication['not_sent']=0;
+            }
+        }
+        return ['status'=>'ACADEMIC_APPLIED','state'=>$command['to'],'changed'=>true,
+            'communications'=>$communication,'request_id'=>$requestId];
     }
 
-    /** Preview only where the agreed mass-cancellation circuit requires it. */
+    /** Optional read-only visualization; never a prerequisite to save. */
     public function previewCancellation(string $actor,array $edition,string $from): array
     {
         $command=self::command($actor,$edition,$from,'ANUL·LAT','');
@@ -152,14 +250,14 @@ final class IntranetCourseStateManager
         $command=self::command($actor,$edition,$from,$to,$reason);
         $requestId=self::requestId($requestId);
         if ($to==='ANUL·LAT') {
-            if ($fingerprint===null || !preg_match('/^[a-f0-9]{64}$/D',$fingerprint))
-                self::fail('Cal confirmar la vista prèvia vigent',422);
+            if ($fingerprint!==null && !preg_match('/^[a-f0-9]{64}$/D',$fingerprint))
+                self::fail('Fingerprint invàlid',422);
             if ($this->cancellation===null) self::fail('Circuit d’anul·lació pendent d’integració',503);
             $this->assertDev();
             // The cancellation owner checks the real edition, fingerprint,
             // locks, idempotency and recovery of canonical services. No
             // wrapping remote commits in an unrelated WEB transaction here.
-            return $this->cancellation->confirm($command,$requestId,$fingerprint);
+            return $this->cancellation->confirm($command,$requestId,$fingerprint??'');
         }
         if ($fingerprint!==null) self::fail('Camp no aplicable',422);
         return $this->ordinary($command,$requestId);

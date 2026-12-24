@@ -27,13 +27,13 @@ $read = static function (string $file) use ($root): string {
     }
     return (string) file_get_contents($absolute);
 };
-$page = $read('alumnes-pagaments.php');
+$page = $read('app/pages/alumnes-pagaments.php');
 $integration = $read('app/Uc023PassarPagamentsPageIntegration.php');
 $bridge = $read('Uc023PassarPagamentsPageIntegration.php');
 $js = $read('public/js/uc023-passar-pagaments-page-mount.js');
 $fragment = $read('templates/inscripcions/pagaments/uc023-passar-pagaments-form.fragment.html');
 $at503 = strpos($page, 'http_response_code(503);');
-$atReturn = strpos($page, "return;\n\nrequire_once");
+$atReturn = preg_match("~return;\\s+require_once~", $page, $match, PREG_OFFSET_CAPTURE) ? $match[0][1] : false;
 $atGate = strpos($page, 'Uc023PassarPagamentsPageIntegration::render()');
 $cases = [
     'Page is still 503 before any integration load' =>
@@ -45,12 +45,12 @@ $cases = [
         && str_contains($integration, "['development', 'test', 'preproduction']"),
     'Template remains in private templates/ and resolves without cwd' =>
         str_contains($integration, "realpath(\$file)")
-        && str_contains($integration, '!is_link($file)')
+        && str_contains($integration, '|| is_link($file)')
         && str_contains($integration, "realpath(dirname(__DIR__) . '/templates')")
         && str_contains($integration, '$templateRoot !== $root'),
     'Class has only one canonical app definition' =>
         str_contains($bridge, "require_once __DIR__ . '/app/Uc023PassarPagamentsPageIntegration.php';")
-        && str_contains($page, "require_once __DIR__ . '/app/Uc023PassarPagamentsPageIntegration.php';"),
+        && str_contains($page, "require_once dirname(__DIR__, 2) . '/app/Uc023PassarPagamentsPageIntegration.php';"),
     'Feature-gated scripts never alter main payment JS' =>
         str_contains($page, "<?php if (\$uc023Panel !== ''): ?>")
         && str_contains($page, '/js/passar-pagaments-uc023-form.js')

@@ -1,7 +1,7 @@
 'use strict';
 
 const assert=require('node:assert/strict');
-const terminal=require('../js/uc023-first-manual-settlement.js');
+const terminal=require('../public/js/uc023-first-manual-settlement.js');
 
 function item() {
     return {disabled:true,textContent:'',handlers:{},

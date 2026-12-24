@@ -4,6 +4,8 @@
     * @brief Conté tota la informació relacionada amb un MailSMTP
 */
 class MailSMTPComviveBBCC {
+    private $preparat = false;
+    private $enviat = false;
     private $mailer; /**< Text PHPMailerAutoload*/
     private $firma; /**< Text firma del missatge */
 
@@ -23,13 +25,11 @@ class MailSMTPComviveBBCC {
       require_once dirname(__DIR__) . '/private/vendor/PHPMailerAutoload.php';
       $this->mailer = new PHPMailer;
       $this->mailer->CharSet = 'UTF-8';
-      $this->mailer->isSMTP();
-      $this->mailer->SMTPDebug = 0;
-      $this->mailer->Debugoutput = 'html';
-      $this->mailer->Host = 'prisma.cat';
-      $this->mailer->Port = 587;
-      $this->mailer->SMTPSecure = 'tls';
-      $this->mailer->SMTPAuth = true;
+      require_once __DIR__ . '/MailConfig.php';
+      require_once __DIR__ . '/Text.php';
+      if (!MailConfig::configure($this->mailer, $username, $password, $correuFrom)) {
+         return;
+      }
 
       $depart = $qui."<br>".$departament."<br>
    	Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa<br>
@@ -60,22 +60,41 @@ class MailSMTPComviveBBCC {
       $this->firma->addLast($priv);
       $this->firma->addLast('</div>');
 
-      $this->mailer->Username = $username;
-   	$this->mailer->Password = $password;
-      $this->mailer->setFrom($correuFrom, $nomFrom);
-      $this->mailer->addReplyTo($correuReply, $nomReply);
-      $this->mailer->addAddress($correuTo, $nomTo);
+      if (!$this->mailer->setFrom($correuFrom, $nomFrom) ||
+          !$this->mailer->addAddress($correuTo, $nomTo)) {
+         MailConfig::failure('From o destinatari invalid');
+         return;
+      }
+      if (trim((string)$correuReply) !== '' && !$this->mailer->addReplyTo($correuReply, $nomReply)) {
+         MailConfig::failure('Reply-To invalid');
+         return;
+      }
       $this->mailer->Subject = $subject;
       $missatges = $missatge.$this->firma->get();
       $this->mailer->msgHTML($missatges);
+      $this->preparat = true;
    }
 
+   /** Afegeix un destinatari en copia oculta abans de l'enviament. */
    public function addBCC($email, $name) {
-      $this->mailer->addAddress($email, $name);
+      if (!$this->preparat || $this->enviat) return false;
+      if (!$this->mailer->addBCC($email, $name)) {
+         $this->preparat = false;
+         return MailConfig::failure('BCC invalid o duplicat');
+      }
+      return true;
    }
 
+   /** Retorna si el servidor SMTP ha acceptat el missatge. */
    public function send() {
-      $this->mailer->send();
+      if ($this->enviat) return true;
+      if (!$this->preparat) return false;
+      $this->enviat = MailConfig::send($this->mailer);
+      return $this->enviat;
+   }
+
+   public function isSent(): bool {
+      return $this->enviat;
    }
 }
 ?>

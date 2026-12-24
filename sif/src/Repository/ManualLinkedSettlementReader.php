@@ -334,7 +334,8 @@ final class ManualLinkedSettlementReader
         ksort($byInvoice,SORT_STRING);
         $allocations=[];foreach($byInvoice as $f=>$n)$allocations[]=['uuid_factura'=>$f,'amount'=>Policy::money($n)];
         return ['method'=>$p['METODE'],'date'=>(string)$p['DATA_MOVIMENT'],'total'=>Policy::money($total),
-            'assigned'=>Policy::money($assigned),'available'=>'0.00','attribution_state'=>$attribution,'invoice_assignments'=>$allocations];
+            'assigned'=>Policy::money($assigned),'available'=>'0.00','attribution_state'=>$attribution,
+            'attributed_amount'=>Policy::money($attributed),'unlinked_lots_amount'=>Policy::money($unlinked),'invoice_assignments'=>$allocations];
     }
 
     /** Exact fiscal assignment evidence and economic attribution are separate.
@@ -345,7 +346,7 @@ final class ManualLinkedSettlementReader
         if($total<=0||$allocated>$total||$attributed>$total||$unlinked<0||$unlinked+array_sum($funds)!==$attributed)
             throw new DomainException('Receipt totals inconsistent');
         if($attributed===$total&&$funds===$assigned&&$unlinked===$total-$allocated)
-            return 'RECONCILED_ORIGINAL_LOTS';
+            return $unlinked>0?'UNLINKED_ORIGINAL_LOTS':'RECONCILED_ORIGINAL_LOTS';
         if($allocated>0&&$attributed===0)return 'HISTORICAL_FISCAL_ONLY';
         if($attributed===$total)return 'LOT_ASSIGNMENT_REVIEW';
         if($allocated>0)return 'HISTORICAL_PARTIAL_EVIDENCE';

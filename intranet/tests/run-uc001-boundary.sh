@@ -45,9 +45,9 @@ php intranet/tests/test-uc001-page-browser-assets.php
 php intranet/tests/test-uc001-invoice-page-actor-mode.php
 php intranet/tests/test-uc001-invoice-page-mock-runtime.php
 php -l intranet/Uc001LegacyInvoiceDetail.php
-php -l intranet/ajax/alumnes/mostraModalConsultaInformacio_Factures.php
-php -l intranet/ajax/alumnes/mostraModalPrevFactura_Factures.php
-php -l intranet/ajax/alumnes/descarregaFactura.php
+php -l intranet/app/ajax/alumnes/mostraModalConsultaInformacio_Factures.php
+php -l intranet/app/ajax/alumnes/mostraModalPrevFactura_Factures.php
+php -l intranet/app/ajax/alumnes/descarregaFactura.php
 php -l intranet/tests/test-uc001-browser-history-boundary.php
 php intranet/tests/test-uc001-browser-history-boundary.php
 php -l intranet/tests/test-uc001-history-presenter-no-db.php

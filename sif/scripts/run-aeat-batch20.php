@@ -14,6 +14,11 @@ try {
     require dirname(__DIR__) . '/config/load-runtime-secrets.php';
     $config = require dirname(__DIR__) . '/config/sif.php';
     $aeat = $config['aeat'] ?? [];
+    if (($aeat['send_enabled'] ?? true) !== true) {
+        echo json_encode(['ok' => true, 'status' => 'DISABLED', 'processed' => 0,
+            'reason' => 'AEAT_SEND_DISABLED'], JSON_THROW_ON_ERROR), PHP_EOL;
+        exit(0);
+    }
     if (($config['env'] ?? null) !== 'development'
         || getenv('SIF_ENV') !== 'development'
         || ($aeat['mode'] ?? null) !== 'test'

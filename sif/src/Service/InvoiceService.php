@@ -463,21 +463,9 @@ final class InvoiceService
             }
             if (is_string($route['new_invoice_amount'] ?? null)) {
                 $frozen = $frozenGlobal;
-                $payerStmt = $db->prepare(
-                    "SELECT NOM_RAO, NIF_CIF FROM commercial_operation_party
-                     WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER' FOR UPDATE"
+                (new SharedCheckoutFiscalRecipientPreflightGuard())->assertLockedCompatible(
+                    $db,$uuidOperation,$trustedBilling,$route['fiscal_recipient_key']
                 );
-                $payerStmt->execute([$uuidOperation]);
-                $payerRows = $payerStmt->fetchAll(\PDO::FETCH_ASSOC);
-                $billingNif = strtoupper((string) preg_replace('/[\s.\-]/u', '',
-                    (string) ($trustedBilling['nif'] ?? '')));
-                if (count($payerRows) !== 1
-                    || $billingNif === ''
-                    || 'NIF:' . $billingNif !== $route['fiscal_recipient_key']
-                    || trim((string) ($trustedBilling['name'] ?? ''))
-                        !== trim((string) $payerRows[0]['NOM_RAO'])) {
-                    throw SifException::conflict('Invoice recipient is not the frozen SIF fiscal payer');
-                }
                 $built = (new SharedInstallmentFiscalLineBuilder())->buildOrderedFromLockedCoverage(
                     $frozen['lines'],
                     $route['new_invoice_amount'],
@@ -688,6 +676,8 @@ final class InvoiceService
         if($coverage->findClaims($db,$payload['relations'],true)!==[])
             throw SifException::conflict('Existing invoice before payment claim');
         $frozen=(new SharedInstallmentCommercialCoverageRepository())->lockForNewInvoice($db,$payload['uuid_operation'],$scope['idpag']);
+        if(SharedInstallmentCommercialCoverageRepository::billingIdentity($payload['billing'])!==$frozen['recipient_identity'])
+            throw SifException::conflict('Manual shared command fiscal identity differs from bound commercial scope');
         $payload=$fraction?ManualWorkspaceSharedFiscalCommand::bindFraction($payload,$scope,$commercial,$frozen)
             :ManualWorkspaceSharedFiscalCommand::bindFullCoverage($payload,$scope,$commercial,$frozen);
         $payload=$this->validator->validate($payload);

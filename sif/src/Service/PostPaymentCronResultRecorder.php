@@ -229,6 +229,16 @@ final class PostPaymentCronResultRecorder
             }
             if ($isAeatReadiness) {
                 $summary['worker_result']['ready_to_send'] = $success;
+                $summary['worker_result']['technical_ready'] =
+                    ($payload['technical_ready'] ?? false) === true;
+                $summary['worker_result']['aeat_send_enabled'] =
+                    is_bool($payload['aeat_send_enabled'] ?? null) ? $payload['aeat_send_enabled'] : null;
+                if ($summary['worker_result']['technical_ready']
+                    && $summary['worker_result']['aeat_send_enabled'] === false
+                    && !$success) {
+                    $summary['status'] = 'AEAT_SEND_DISABLED';
+                    $summary['worker_result']['status'] = 'AEAT_SEND_DISABLED';
+                }
                 // Explicitly label the limited DEV/TEST path without exposing
                 // filenames, data, certificates, private paths or DB values.
                 $summary['worker_result']['aeat_operational_ready'] =

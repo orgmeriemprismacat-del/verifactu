@@ -18,7 +18,7 @@ for file in web/inc/Uc111*.php web/inc/SifNovice*.php web/inc/CourseRegistration
     sif/tests/support/Uc111FaultPdo.php \
     sif/tests/run-uc019-secretaria-outbox-no-db.php sif/tests/run-uc019-secretaria-request-boundary-no-db.php \
     sif/tests/run-uc002-manual-notice-offline.php \
-    intranet/*Novice*.php intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php \
+    intranet/*Novice*.php intranet/app/ajax/alumnes/sendMsgValidatProfessorNovell.php \
     intranet/tests/*uc111*.php intranet-alumne/titulacio-docent-novell.php \
     intranet-alumne/ajax/cursos/enviarTitulacioNovell.php intranet-alumne/tests/uc111*.php; do
     "$fake_php" -n -l "$file"

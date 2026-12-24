@@ -90,7 +90,7 @@ $cases += [
             array_replace($base, ['id_insc' => true])
         )),
     'staged PREVIEW and HOLD routes use shared exact ID validator' => static function (): bool {
-        $source = file_get_contents(__DIR__ . '/../ajax/alumnes/uc002ObservacionsPagament.php');
+        $source = file_get_contents(__DIR__ . '/../app/ajax/alumnes/uc002ObservacionsPagament.php');
         return is_string($source)
             && substr_count($source, 'Uc002LegacyPaymentNoteCommand::enrollmentId(') === 2
             && str_contains($source, "sort(\$fields, SORT_STRING);")

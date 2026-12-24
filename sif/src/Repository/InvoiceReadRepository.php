@@ -160,6 +160,32 @@ final class InvoiceReadRepository
         return $row ?: null;
     }
 
+    /** Read original ALTA, never a later correction, for frozen QR policy. */
+    public function firstAltaPayload(\PDO $db, string $uuidFactura): array
+    {
+        $stmt = $db->prepare(
+            "SELECT PAYLOAD_JSON, HASH_FACT, HASH_FACT_ANT FROM factura_registres
+             WHERE UUID_FACTURA = ? AND TIPUS_REGISTRE = 'ALTA'
+             ORDER BY FISCAL_ORDER ASC LIMIT 1"
+        );
+        $stmt->execute([$uuidFactura]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($row)) {
+            throw SifException::conflict('Original ALTA missing for fiscal QR policy');
+        }
+        $payload = json_decode((string) $row['PAYLOAD_JSON'], true);
+        if (!is_array($payload) || array_is_list($payload)
+            || strtolower((string) ($payload['uuid_factura'] ?? '')) !== strtolower($uuidFactura)) {
+            throw SifException::conflict('Invalid original ALTA for fiscal QR policy');
+        }
+        $previousHash = $row['HASH_FACT_ANT'] === null ? null : strtolower((string) $row['HASH_FACT_ANT']);
+        $actual = (new \Prisma\Sif\Domain\HashCalculator())->calculate($payload, $previousHash);
+        if (!hash_equals(strtolower((string) $row['HASH_FACT']), $actual)) {
+            throw SifException::conflict('Original ALTA hash mismatch for fiscal QR policy');
+        }
+        return $payload;
+    }
+
     public function latestFiscalCorrectionDecision(\PDO $db, string $uuidFactura): ?array
     {
         $stmt = $db->prepare(

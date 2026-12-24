@@ -10,8 +10,8 @@ $paths = [
     'developed_js' => 'codi-drive/intranet-actual/js/alumnes-factura.js',
     'student_js' => 'codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js',
     'developed_page' => 'codi-drive/intranet-actual/alumnes-factura.php',
-    'edit_tombstone' => 'intranet/ajax/alumnes/guardarDadesFactura_Factures.php',
-    'cancel_tombstone' => 'intranet/ajax/alumnes/anularFactura_Factures.php',
+    'edit_tombstone' => 'intranet/app/ajax/alumnes/guardarDadesFactura_Factures.php',
+    'cancel_tombstone' => 'intranet/app/ajax/alumnes/anularFactura_Factures.php',
 ];
 
 $sources = [];

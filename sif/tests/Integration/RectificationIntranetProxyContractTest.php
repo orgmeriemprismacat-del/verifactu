@@ -10,7 +10,7 @@ final class RectificationIntranetProxyContractTest
     {
         $root = dirname(__DIR__, 3);
         $proxy = (string) file_get_contents(
-            $root . '/intranet/ajax/alumnes/sifRectificarFactura.php'
+            $root . '/intranet/app/ajax/alumnes/sifRectificarFactura.php'
         );
 
         Assert::stringContainsString("REQUEST_METHOD", $proxy);

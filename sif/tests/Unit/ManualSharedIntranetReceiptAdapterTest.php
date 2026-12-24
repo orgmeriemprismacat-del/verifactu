@@ -77,7 +77,7 @@ final class ManualSharedIntranetReceiptAdapterTest
     {
         $root = dirname(__DIR__, 2);
         $api = (string) file_get_contents($root . '/public/api/payments/bank-receipt.php');
-        $intranet = (string) file_get_contents(dirname($root) . '/intranet/ajax/alumnes/sifCobramentCompartit.php');
+        $intranet = (string) file_get_contents(dirname($root) . '/intranet/app/ajax/alumnes/sifCobramentCompartit.php');
         $adapter = (string) file_get_contents($root . '/src/Service/ManualSharedIntranetReceiptAdapter.php');
         $schema = (string) file_get_contents($root . '/database/migrations/2026_10_12_000008_manual_shared_receipt_payer_source.sql');
         foreach (['InternalApiAuthenticator', 'PaymentActionGateway', 'ManualSharedIntranetReceiptAdapter',

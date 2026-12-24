@@ -20,9 +20,16 @@
       "owner": "INTRANET"
     },
     {
-      "source": "intranet/ajax/uc130/groups.php",
+      "source": "intranet/public/ajax/uc130/groups.php",
       "destination": "public-intranet/ajax/uc130/groups.php",
       "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/app/ajax/uc130/groups.php",
+      "destination": "private-intranet/app/ajax/uc130/groups.php",
+      "category": "private-intranet",
       "role": "runtime",
       "owner": "INTRANET"
     },

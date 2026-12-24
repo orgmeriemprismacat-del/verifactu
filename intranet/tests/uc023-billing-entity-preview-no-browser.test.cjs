@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const reader = require('../js/uc023-billing-entity-preview.js');
+const reader = require('../public/js/uc023-billing-entity-preview.js');
 
 function el(value = '') {
     const obj = {

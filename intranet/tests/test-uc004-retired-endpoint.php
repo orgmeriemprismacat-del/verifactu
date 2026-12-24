@@ -6,7 +6,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-$endpoint = dirname(__DIR__) . '/ajax/alumnes/generaFacturaElectronica_Factures.php';
+$endpoint = dirname(__DIR__) . '/app/ajax/alumnes/generaFacturaElectronica_Factures.php';
 $passed = 0;
 foreach (['GET', 'POST'] as $method) {
     try {

@@ -167,12 +167,14 @@ final class SharedSifReceiptRoutePreparationService
         $lineStmt->execute([$uuidOperation]);
         $lines = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
 
+        $binding=\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::recipientBinding($db,$uuidOperation);
         $scope = (new SharedReceiptCommercialParticipantPolicy())->resolve(
             $fiscal,
             (string) $operation['SOURCE_ID'],
             $payers[0],
             $lines,
-            $idpag
+            $idpag,
+            $binding['recipient_key']??null
         );
         return [$scope['participants'], $scope['recipient_key']];
     }

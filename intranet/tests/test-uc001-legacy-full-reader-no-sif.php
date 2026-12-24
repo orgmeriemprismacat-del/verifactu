@@ -95,7 +95,7 @@ try {
               'mostrarTaulaUsuaris2.php' => 'candidates',
               'mostrarTotesFacturesUsuari_Factures.php' => 'invoices'] as $file => $action) {
         $check('legacy route ' . $action . ' uses common gate', static function () use ($root, $file, $action, $ensure): void {
-            $source = file_get_contents($root . '/ajax/alumnes/' . $file);
+            $source = file_get_contents($root . '/app/ajax/alumnes/' . $file);
             $ensure(is_string($source) && str_contains($source, "Uc001LegacyLookupEndpoint::serve('" . $action . "')"),
                 'Route bypasses common authorization');
         });

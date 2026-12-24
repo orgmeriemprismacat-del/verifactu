@@ -62,10 +62,10 @@ $result = SifPaymentCommandResult::execute(fn () => $client->registerWorkspace('
 Assert::same(null, $result['mutation_performed']); ++$passed;
 Assert::same(true, $result['recovery_required']); ++$passed;
 
-$source = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/efectuarPagament.php');
+$source = file_get_contents(dirname(__DIR__) . '/app/ajax/alumnes/efectuarPagament.php');
 Assert::stringContainsString('$installmentClient->registerWorkspace(', $source); ++$passed;
 Assert::stringContainsString('$client->registerPayment(', $source); ++$passed;
-ob_start(); include dirname(__DIR__) . '/ajax/alumnes/efectuarPagament.php'; $body = ob_get_clean();
+ob_start(); include dirname(__DIR__) . '/app/ajax/alumnes/efectuarPagament.php'; $body = ob_get_clean();
 Assert::same(503, http_response_code()); ++$passed;
 Assert::same(false, json_decode($body, true, 512, JSON_THROW_ON_ERROR)['ok']); ++$passed;
 restore_error_handler();

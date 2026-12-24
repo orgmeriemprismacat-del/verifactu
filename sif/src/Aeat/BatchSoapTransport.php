@@ -48,6 +48,9 @@ final class BatchSoapTransport
      */
     public function send(array $items, array $attempts, ?string $expectedEnvelopeXml = null): array
     {
+        if (!\Prisma\Sif\Service\FiscalRuntimeFlags::aeatEnabled()) {
+            throw new AeatNotSentException('AEAT_SEND_DISABLED');
+        }
         (new BatchTwentyPolicy())->assertEnvelope($items);
         if (!array_is_list($attempts) || count($attempts) !== count($items)) {
             throw new AeatNotSentException('AEAT batch attempts must match every fiscal record.');

@@ -981,23 +981,46 @@
                     personalStatus('No s’han pogut verificar les dades de la matrícula.', true);
                     return;
                 }
+                if (scope === 'enrollment' && Object.prototype.hasOwnProperty.call(response, 'edit_token')) {
+                    if (typeof response.edit_token !== 'string' || !/^[a-f0-9]{64}$/.test(response.edit_token)) {
+                        personalStatus('No s’ha pogut verificar l’edició auditada de la matrícula.', true);
+                        return;
+                    }
+                    context.editToken = response.edit_token;
+                }
                 var unavailable = 0;
                 response.fields.forEach(function (field) {
                     var key = field.key;
                     var generalId = Object.prototype.hasOwnProperty.call(personalGeneralFields, key) ? personalGeneralFields[key] : '';
                     if (scope === 'payment') {
                         if (key !== 'pag_observacions' && key !== 'reclamat' && key !== 'data_reclamacio') return;
-                    } else if (!generalId && !(scope === 'enrollment' && (key === 'observacions' || key === 'comentaris' || key === 'obs_cert'))) return;
+                    } else if (!generalId && !(scope === 'enrollment' && (key === 'observacions' || key === 'comentaris' || key === 'obs_cert'
+                        || (context.editToken && (key === 'observacions_humanes' || key === 'certificat_resultat' || key === 'pais_domicili'))))) return;
                     if (!field.editable || (field.value !== null && typeof field.value !== 'string')) { unavailable += 1; return; }
+                    var certificateAction = scope === 'enrollment' && key === 'certificat_resultat' && !!context.editToken;
                     var appendOnly = scope === 'enrollment' && key === 'obs_cert';
-                    if (appendOnly && field.append_only !== true) { unavailable += 1; return; }
+                    if ((appendOnly && field.append_only !== true)
+                        || (certificateAction && ['Marca com a superat','Marca com a no aprovat'].indexOf(field.action_label) < 0)) { unavailable += 1; return; }
                     var target = context.section.find('#' + (scope === 'general' ? generalId : (scope === 'payment' ? 'prisma-payment-field-' : 'prisma-academic-field-') + key));
                     if (target.length !== 1) { unavailable += 1; return; }
-                    var control = field.multiline ? $('<textarea rows="4" class="form-control prisma-personal-control"></textarea>')
-                        : $('<input type="text" class="form-control prisma-personal-control" autocomplete="off">');
+                    var countryAction = scope === 'enrollment' && key === 'pais_domicili' && !!context.editToken;
+                    if (countryAction && (!Array.isArray(field.country_options) || !field.country_options.every(function (code) { return /^[A-Z]{2}$/.test(code); }))) { unavailable += 1; return; }
+                    var control = certificateAction
+                        ? $('<select class="form-control prisma-personal-control"></select>').append(
+                            $('<option value=""></option>').text('No modifica el resultat'),
+                            $('<option value="correct"></option>').text(field.action_label))
+                        : (field.multiline ? $('<textarea rows="4" class="form-control prisma-personal-control"></textarea>')
+                            : $('<input type="text" class="form-control prisma-personal-control" autocomplete="off">'));
+                    if (countryAction) {
+                        control = $('<select class="form-control prisma-personal-control"></select>')
+                            .append($('<option value=""></option>').text('No consta / selecciona el país'));
+                        field.country_options.forEach(function (code) {
+                            control.append($('<option></option>').val(code).text(code));
+                        });
+                    }
                     control.attr('id', 'prisma-personal-' + key).attr('aria-label', field.label)
                         .attr('maxlength', String(field.max)).prop('required', !!field.required)
-                        .val(appendOnly || field.value === null ? '' : field.value);
+                        .val(certificateAction || appendOnly || field.value === null ? '' : field.value);
                     if (appendOnly) control.attr('placeholder','Afegeix una nota sense alterar l’històric')
                         .attr('title','L’observació s’afegeix al registre. Es conserva espai per a una emissió posterior.');
                     if (key === 'telefon') control.attr('inputmode', 'numeric');
@@ -1006,8 +1029,9 @@
                             .attr('title', 'Data (AAAA-MM-DD) o data i hora (AAAA-MM-DD HH:MM:SS). Buida per eliminar-la.');
                     }
                     if (appendOnly) target.after(control);
+                    else if (certificateAction) target.after(control);
                     else target.addClass('prisma-personal-original').hide().after(control);
-                    context.fields.push({key: key, old: field.value, multiline: !!field.multiline, appendOnly: appendOnly});
+                    context.fields.push({key: key, old: field.value, multiline: !!field.multiline, appendOnly: appendOnly || certificateAction});
                 });
                 if (scope === 'payment' && context.fields.length && window.PrismaPaymentPreview) {
                     window.PrismaPaymentPreview.mount($, context.section, function (fields) { mountTerms(context, fields); });
@@ -1041,13 +1065,23 @@
             personalStatus('No hi ha canvis per desar.', false);
             return;
         }
+        if (context.scope === 'enrollment' && context.editToken &&
+            Object.prototype.hasOwnProperty.call(changes, 'certificat_resultat') && Object.keys(changes).length !== 1) {
+            personalStatus('Desa la correcció del resultat acadèmic separadament de les altres dades.', true);
+            return;
+        }
         personalSaveInFlight = true;
         $('#prisma-personal-save, #prisma-personal-cancel, .prisma-personal-control').prop('disabled', true);
         personalStatus('Desant les dades…', false);
-        write('personal_save', {scope: context.scope, id: context.id, dni: context.dni, changes: changes})
+        var payload = {scope: context.scope, id: context.id, dni: context.dni, changes: changes};
+        if (context.scope === 'enrollment' && context.editToken) payload.edit_token = context.editToken;
+        write('personal_save', payload)
             .done(function (response) {
                 if (!personalContextCurrent(context)) return;
-                if (!response || response.ok !== true) { personalStatus('No s’ha pogut confirmar l’edició.', true); return; }
+                if (!response || response.ok !== true) {
+                    if (context.scope === 'enrollment' && context.editToken) context.conflict = true;
+                    personalStatus('No s’ha pogut confirmar l’edició.', true); return;
+                }
                 var resume = context.scope === 'enrollment' ? {
                     id: context.id,
                     tab: academicModal().find('.v3-tabs button').eq(2).attr('aria-pressed') === 'true'
@@ -1061,12 +1095,17 @@
                     openAcademicDetail(context.id, false, 'payment');
                     notice('Dades administratives de pagament desades correctament.', false);
                 } else {
-                    showStudent(context.dni, undefined, 'Dades personals desades correctament.', resume);
+                    showStudent(context.dni, undefined, context.scope === 'enrollment' && context.editToken
+                        ? 'Dades de la matrícula desades correctament.' : 'Dades personals desades correctament.', resume);
                 }
             }).fail(function (xhr) {
                 if (!personalContextCurrent(context)) return;
                 personalStatus(errorMessage(xhr, 'No s’han pogut desar les dades.'), true);
                 if (xhr && xhr.status === 409) context.conflict = true;
+                if (context.scope === 'enrollment' && context.editToken && (!xhr || xhr.status === 0 || xhr.status >= 500)) {
+                    context.conflict = true;
+                    personalStatus('Resultat de l’edició no confirmat. Tanca i torna a obrir la matrícula; no reintentar sense revisar l’auditoria.', true);
+                }
             }).always(function () {
                 personalSaveInFlight = false;
                 if (personalContextCurrent(context)) {

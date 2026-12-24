@@ -507,6 +507,7 @@ try {
                         ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$result):null;
                     $response=['ok'=>true,'status'=>$action,'billing'=>$result['billing'],'lines'=>$result['lines'],'total'=>$result['total'],
                         'mail_previews'=>$result['mail_previews']??null,'execution_command'=>$command,
+                        'recipient_compatible'=>$result['recipient_compatible']??false,
                         'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,'SHARED_FISCAL'),'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
                 }else{
                 $expectedStatus=match($action){

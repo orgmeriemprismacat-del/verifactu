@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // HTTP release boundary for UC002 observations. Requires PHP CLI only; no DB.
 if (PHP_SAPI !== 'cli') { exit(2); }
-$target = dirname(__DIR__) . '/ajax/alumnes/uc002ObservacionsPagament.php';
+$target = dirname(__DIR__) . '/app/ajax/alumnes/uc002ObservacionsPagament.php';
 $results = [];
 foreach (['GET', 'POST', 'PUT', 'HEAD', 'DELETE'] as $method) {
     $_SERVER['REQUEST_METHOD'] = $method;

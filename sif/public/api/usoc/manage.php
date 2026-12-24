@@ -215,9 +215,10 @@ try {
                     new UsocCaseReconciler($cases),
                     novicePostcommit: \Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)
                 );
-                $result = ['ok' => true, 'payment' => $service->registerByEntityInvoiceUuid(
-                    $db, $uuidFactura, $paymentInput, $auditContext, $attempt
-                )];
+                $result = ['ok' => true, 'payment' => getenv('SIF_ENV')==='development'
+                    ? $service->registerFencedEntityInvoice($db, ConnectionFactory::makeLegacy($config),
+                        $uuidFactura, $paymentInput, $auditContext, $attempt)
+                    : $service->registerByEntityInvoiceUuid($db, $uuidFactura, $paymentInput, $auditContext, $attempt)];
             } catch (\Throwable $exception) {
                 $attempt->fail($exception);
                 throw $exception;

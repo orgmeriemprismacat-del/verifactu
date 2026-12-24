@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const uc = require('../js/passar-pagaments-uc023-form.js');
+const uc = require('../public/js/passar-pagaments-uc023-form.js');
 let pass = 0, fail = 0;
 
 function check(name, fn) {

@@ -4,6 +4,7 @@
     * @brief Conté tota la informació relacionada amb un MailSMTP
 */
 class MailSMTPComvive {
+    private $enviat = false;
     private $mailer; /**< Text PHPMailerAutoload*/
     private $firma; /**< Text firma del missatge */
 
@@ -21,31 +22,13 @@ class MailSMTPComvive {
       date_default_timezone_set('Europe/Madrid');
 
       require_once dirname(__DIR__) . '/private/vendor/PHPMailerAutoload.php';
+      require_once __DIR__ . '/MailConfig.php';
       $this->mailer = new PHPMailer;
       $this->mailer->CharSet = 'UTF-8';
-      $this->mailer->isSMTP();
-      $this->mailer->SMTPDebug = 0;
-      $this->mailer->Debugoutput = 'html';
-      $this->mailer->Host = 'prisma.cat';
-      $this->mailer->Port = 587;
-      $this->mailer->SMTPSecure = 'tls';
-      $this->mailer->SMTPAuth = true;
+      if (!MailConfig::configure($this->mailer, $username, $password, $correuFrom)) {
+         return;
+      }
 
-      $this->firma = self::signatura($qui, $departament);
-
-      $this->mailer->Username = $username;
-   	$this->mailer->Password = $password;
-      $this->mailer->setFrom($correuFrom, $nomFrom);
-      $this->mailer->addReplyTo($correuReply, $nomReply);
-      $this->mailer->addAddress($correuTo, $nomTo);
-      $this->mailer->Subject = $subject;
-      $missatges = $missatge.$this->firma->get();
-      $this->mailer->msgHTML($missatges);
-      $this->mailer->send();
-   }
-
-   // Shared by delivery and preview. Never construct a mailer to preview.
-   public static function signatura($qui, $departament): Text {
       $depart = $qui."<br>".$departament."<br>
    	Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa<br>
    	972 21 75 65 - 678 12 36 87<br>";
@@ -68,14 +51,34 @@ class MailSMTPComvive {
 
    	$priv = "<p style='font-size:10px' align=justify><br />Aquest missatge es dirigeix exclusivament al seu destinatari; si no &eacute;s aix&iacute;, et preguem que ens ho comuniquis i l’esborris. La informaci&oacute; tractada pot ser confidencial i no est&agrave; permesa la seva comunicaci&oacute;, reproducci&oacute; o distribuci&oacute;. De conformitat amb el que disposa la normativa vigent en protecció de dades (<em>RGPD</em> i <em>LOPD</em>), les teves dades personals estan incorporades als nostres fitxers amb la finalitat de dur a terme correctament les gestions acad&eacute;miques i administratives i mantenir el contacte amb tu per via correu electr&ograve;nic. En qualsevol moment pots exercir els teus drets d'acc&eacute;s, rectificaci&oacute;, cancel·laci&oacute; i oposici&oacute; escrivint a l'Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa a atencio.usuari@formacio.prisma.cat. Consulta l’<a title=\"Avís legal\" name=\"Avís legal\" href=\"https://www.prisma.cat/avis-legal\" target=\"_blank\">Av&iacute;s legal</a> per a més informaci&oacute;.</p>";
 
-      $firma = new Text("<div style='font: 13px/ 1.5 Arial,Helvetica,sans-serif; '>");
-      $firma->addLast($depart);
-      $firma->addLast($urlPrisma);
-      $firma->addLast($xarxes);
-      $firma->addLast($priv);
-      $firma->addLast('</div>');
+      $this->firma = new Text("<div style='font: 13px/ 1.5 Arial,Helvetica,sans-serif; '>");
+      $this->firma->addLast($depart);
+      $this->firma->addLast($urlPrisma);
+      $this->firma->addLast($xarxes);
+      $this->firma->addLast($priv);
+      $this->firma->addLast('</div>');
 
-      return $firma;
+      if (!$this->mailer->setFrom($correuFrom, $nomFrom) ||
+          !$this->mailer->addAddress($correuTo, $nomTo)) {
+         MailConfig::failure('From o destinatari invalid');
+         return;
+      }
+      if (trim((string)$correuReply) !== '' && !$this->mailer->addReplyTo($correuReply, $nomReply)) {
+         MailConfig::failure('Reply-To invalid');
+         return;
+      }
+      $this->mailer->Subject = $subject;
+      $missatges = $missatge.$this->firma->get();
+      $this->mailer->msgHTML($missatges);
+      $this->enviat = MailConfig::send($this->mailer);
+   }
+
+   /**
+    * Indica si el servidor SMTP ha acceptat el correu.
+    * No garanteix el lliurament final al destinatari.
+    */
+   public function isSent(): bool {
+       return $this->enviat;
    }
 }
 ?>

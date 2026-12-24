@@ -178,7 +178,7 @@ try {
     $controller->dispatch('POST',[],['action'=>'stage','enrollment_ids'=>[18]],$identity);
     $assert(end($service->calls)[1] === 'authenticated-staff','mutation principal cannot be supplied by browser');
 
-    $endpoint = $root . '/ajax/uc130/groups.php';
+    $endpoint = $root . '/app/ajax/uc130/groups.php';
     $program = '$_SERVER["REQUEST_METHOD"]="DELETE"; include ' . var_export($endpoint,true) . '; echo "\\nHTTP=".http_response_code();';
     $output = shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($program));
     $assert(is_string($output) && str_contains($output,'UC130_METHOD') && str_contains($output,'HTTP=405'),'actual endpoint rejects method before session/runtime');

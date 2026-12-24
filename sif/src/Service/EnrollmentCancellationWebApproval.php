@@ -47,7 +47,9 @@ final class EnrollmentCancellationWebApproval
             foreach ($keys as $key) $out[$key]=$input[$key];
             return $out;
         };
-        $canonical=$ordered($intent,['reason','notes','skip','choice','paid','refund','keep','hold','notices','mail']);
+        $keys=['reason','notes','skip','choice','paid','refund','keep','hold','notices','mail'];
+        if (array_key_exists('course_cancellation',$intent)) $keys[]='course_cancellation';
+        $canonical=$ordered($intent,$keys);
         if (!$canonical || !is_array($canonical['notices']) || !is_array($canonical['mail'])) return false;
         $canonical['notices']=$ordered($canonical['notices'],['tutor_hash']);
         $canonical['mail']=$ordered($canonical['mail'],['student_hash','author','department','course','more']);
@@ -56,7 +58,40 @@ final class EnrollmentCancellationWebApproval
         $canonical['mail']['course']=$ordered($course,array_key_exists('TUTOR_NOM',$course)
             ? ['TITOL','DATAI','TUTOR_NOM']:['TITOL','DATAI']);
         if (!$canonical['mail']['course']) return false;
+        if (array_key_exists('course_cancellation',$canonical)) {
+            if (!is_array($canonical['course_cancellation'])) return false;
+            $canonical['course_cancellation']=$ordered($canonical['course_cancellation'],
+                ['operation_id','event_uuid','manifest_digest','edition_id','child_key','baixa_request']);
+            if (!$canonical['course_cancellation'] || $canonical['reason']!=='CURS ANUL·LAT'
+                || $canonical['skip']!==true || $canonical['notices']['tutor_hash']!==null
+                || $canonical['notes']!=='' || !in_array($canonical['choice'],['NO_PAYMENT','REVIEW'],true)) return false;
+        }
         return hash_equals($digest,hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR)));
+    }
+
+    /** Independent SIF root lookup before treating a locked mass draft as
+     * an approval context. The marker is part of the original WEB digest;
+     * it never supplies economic authority, grants or selected receipts. */
+    public static function assertCourseCancellation(PDO $sif,array $draft,string $request,int $id,string $actor):void
+    {
+        $intent=$draft['intent']??[];
+        if (!array_key_exists('course_cancellation',$intent)) return;
+        $binding=$intent['course_cancellation'];
+        if (!$sif->inTransaction() || !is_array($binding) || count($binding)!==6
+            || ($binding['baixa_request']??null)!==$request
+            || !is_string($binding['event_uuid']??null) || !is_string($binding['edition_id']??null)
+            || ($draft['source']['state']??null)!=='0')
+            throw new DomainException('Invalid course cancellation draft binding');
+        $child=(new \Prisma\Sif\Repository\EditionCancellationManifestRepository())
+            ->child($sif,$binding['event_uuid'],$binding['edition_id'],$id,$actor);
+        $m=$child['manifest'];
+        $expected=['operation_id'=>$m['operation_id'],'event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],
+            'edition_id'=>$m['edition_id'],'child_key'=>$child['child_key'],'baixa_request'=>$child['baixa_request']];
+        foreach ($expected as $key=>$value) if (($binding[$key]??null)!==$value)
+            throw new DomainException('Batch draft differs from original SIF child');
+        if ($intent['reason']!==$m['reason'] || $intent['skip']!==true || $intent['notes']!==''
+            || $intent['notices']['tutor_hash']!==null || !in_array($intent['choice'],['NO_PAYMENT','REVIEW'],true))
+            throw new DomainException('Invalid batch withdrawal intent');
     }
 
     /** Same ordered source projection as IntranetCancellationCommand::SOURCE.
@@ -124,7 +159,7 @@ final class EnrollmentCancellationWebApproval
     {
         if (!$web->inTransaction() || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
             throw new \LogicException('Locked WEB session required');
-        $stmt=$web->prepare("SELECT j.actor,j.request_id,j.input_hash,j.source_hash,j.decision_json
+        $stmt=$web->prepare("SELECT j.actor,j.request_id,j.input_hash,j.source_hash,j.decision_json,i.`ANY` AS edition_year,i.MES AS edition_month,i.CURS AS edition_course
             FROM intra_course_cancellation_2008 j JOIN inscripcions i ON i.ID=j.enrollment_id
             WHERE j.enrollment_id=? AND j.request_id=? AND j.phase='REVIEW'
             AND i.TIPUS_INSC='I' AND i.`INSC CURS` IN ('0','1')
@@ -148,6 +183,9 @@ final class EnrollmentCancellationWebApproval
         if (!is_array($intent) || !self::matchesIntentDigest($intent,$row['input_hash'])) {
             throw new DomainException('Cancellation intent does not match the persisted digest');
         }
+        if (isset($intent['course_cancellation']) && $intent['course_cancellation']['edition_id']!==
+            sprintf('%04d:%02d:%s',(int)$row['edition_year'],(int)$row['edition_month'],$row['edition_course']))
+            throw new DomainException('Cancellation edition differs from original source');
         // A saved proposal is not proof of consent. Require a recorded agreement
         // before any new authorization that retains funds, including old drafts.
         if (in_array($intent['choice']??null,['KEEP','REFUND_PARTIAL'],true)
@@ -176,6 +214,7 @@ final class EnrollmentCancellationWebApproval
         if ($id!==$this->enrollment) throw new DomainException('Cancellation lock mismatch');
         $this->source = $this->plan = null;
         $draft=self::lockedIntent($this->web,$request,$id,$actor);
+        self::assertCourseCancellation($sif,$draft,$request,$id,$actor);
         $source=$draft['source'];
         $intent=$draft['intent'];
         $row=$draft;
@@ -294,3 +333,4 @@ final class EnrollmentCancellationWebApproval
         return ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,'verified_lots'=>$verified];
     }
 }
+

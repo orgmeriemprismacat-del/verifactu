@@ -13,6 +13,7 @@ final class DirectoryFixture extends PDO
         return $statement==='SET TRANSACTION ISOLATION LEVEL SERIALIZABLE'?0:parent::exec($statement);
     }
     public function prepare(string $query,array $options=[]): PDOStatement|false {
+        if (str_contains($query,'GET_LOCK(') || str_contains($query,'RELEASE_LOCK(')) $query='SELECT 1';
         if (str_contains($query,'information_schema.columns')) $query='SELECT 2';
         if (str_contains($query,'information_schema.tables')) $query='SELECT 3';
         return parent::prepare(str_replace([' FOR UPDATE','CURRENT_TIMESTAMP - INTERVAL 1 SECOND'],
@@ -53,8 +54,17 @@ expectReview(fn()=>$writer($next,$j,$p));
 $new=['entity'=>'','responsible'=>'','nif'=>'TEST2']+$p;
 expectReview(fn()=>$writer($next,$j,$new));
 $create=new IntranetPayerDirectory($db,static fn()=>true,static fn()=>8);
-expectReview(fn()=>$create($next,$j,['nif'=>'TEST']+$new));
+// A second centre may share the same NIF; replay must not create another centre.
+$new=['nif'=>'TEST','company'=>'Segon centre']+$new;
 ensureDirectory($create($next,$j,$new)===$next && $create($next,$j,$new)===$next);
+ensureDirectory($db->query("SELECT COUNT(*) FROM entitats WHERE CIF='TEST'")->fetchColumn()===2);
+$row=$db->query(IntranetPayerDirectory::SQL.' AND e.ID=2')->fetch(PDO::FETCH_ASSOC);
+$edit=['entity'=>'2','responsible'=>'8','revision'=>IntranetPayerDirectory::revision($row),'company'=>'Segon centre editat']+$new;
+$editKey=str_repeat('d',32);
+$j['request_key']=$editKey;
+ensureDirectory($writer($editKey,$j,$edit)===$editKey);
+ensureDirectory($db->query('SELECT RAO FROM entitats WHERE ID=1')->fetchColumn()==='Nou centre');
+ensureDirectory($db->query('SELECT RAO FROM entitats WHERE ID=2')->fetchColumn()==='Segon centre editat');
 ensureDirectory(!$db->inTransaction() && $db->query('SELECT COUNT(*) FROM entitats')->fetchColumn()===2);
 $db->exec("CREATE TRIGGER stop_receipt BEFORE INSERT ON intra_payer_directory_receipt BEGIN SELECT RAISE(ABORT,'test'); END");
 $last=str_repeat('c',32);

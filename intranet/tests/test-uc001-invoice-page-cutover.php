@@ -52,10 +52,10 @@ $write = static function (string $relative, string $body) use ($root): void {
 $fixturePinned = [
     'js/alumnes-factura.js' => 'intranet/public/js/alumnes-factura.js',
     'js/uc001-read-ui.js' => 'intranet/public/js/uc001-read-ui.js',
-    'ajax/alumnes/guardarDadesFactura_Factures.php'
-        => 'intranet/ajax/alumnes/guardarDadesFactura_Factures.php',
-    'ajax/alumnes/anularFactura_Factures.php'
-        => 'intranet/ajax/alumnes/anularFactura_Factures.php',
+    'app/ajax/alumnes/guardarDadesFactura_Factures.php'
+        => 'intranet/app/ajax/alumnes/guardarDadesFactura_Factures.php',
+    'app/ajax/alumnes/anularFactura_Factures.php'
+        => 'intranet/app/ajax/alumnes/anularFactura_Factures.php',
 ];
 
 $cleanup = static function (string $directory): void {
@@ -76,13 +76,13 @@ try {
     $empty = $inspect($flags);
     $check('missing files fail closed', !$empty['ready_for_authenticated_runtime']);
     $check('missing files state NO_GO', $empty['state'] === 'NO_GO_INCOMPLETE_PAGE');
-    $check('SIF proxy required', in_array('ajax/alumnes/sifFactures.php', $empty['missing_files'], true));
+    $check('SIF proxy required', in_array('app/ajax/alumnes/sifFactures.php', $empty['missing_files'], true));
     $check('FULL reader helper required', in_array('Uc001HistoricalFullReadGate.php', $empty['missing_files'], true));
-    $check('UC005 proxy required', in_array('ajax/alumnes/sifRectificarFactura.php', $empty['missing_files'], true));
+    $check('UC005 proxy required', in_array('app/ajax/alumnes/sifRectificarFactura.php', $empty['missing_files'], true));
     $check('session bootstrap required', in_array('inc/comprovarSessio.php', $empty['missing_files'], true));
     $check('staged JS required', in_array('js/alumnes-factura.js', $empty['missing_files'], true));
     foreach ([
-        'ajax/mostrarMain.php',
+        'app/ajax/mostrarMain.php',
         'js/uc001-read-ui.js',
         'css/general.min.css',
         'css/forms.min.css',
@@ -208,7 +208,7 @@ try {
 
     // With UC-005 OFF, the read-only page must not need the edit service or
     // write endpoint at all, even if they have never been promoted.
-    foreach (['SifRectificationAccess.php', 'ajax/alumnes/sifRectificarFactura.php'] as $optionalFile) {
+    foreach (['SifRectificationAccess.php', 'app/ajax/alumnes/sifRectificarFactura.php'] as $optionalFile) {
         $actual = $root . '/' . $optionalFile;
         $saved = file_get_contents($actual);
         if (!is_string($saved) || !unlink($actual)) {
@@ -251,7 +251,7 @@ try {
         $write($path, $valid);
     }
 
-    $requiredPath = 'ajax/alumnes/sifFactures.php';
+    $requiredPath = 'app/ajax/alumnes/sifFactures.php';
     $write($requiredPath, '');
     $check('zero-byte API dependency rejected',
         in_array($requiredPath, $inspect($flags)['missing_files'], true));
