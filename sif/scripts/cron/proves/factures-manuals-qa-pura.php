@@ -8,15 +8,31 @@ declare(strict_types=1);
  *
  * This only checks PHP/pure guards. A green result NEVER authorizes GO.
  */
-if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) {
+if (PHP_SAPI !== 'cli' || (($cliArgv = $argv ?? ($_SERVER['argv'] ?? null)) !== null
+    && (!is_array($cliArgv) || count($cliArgv) !== 1))) {
     if (PHP_SAPI !== 'cli') http_response_code(404);
     else fwrite(STDERR, "MANUAL_PURE_QA_CLI_NO_ARGS_ONLY\n");
     exit(1);
 }
-$root=dirname(__DIR__,2);
+$root=dirname(__DIR__,3);
 require_once $root.'/src/Service/PostPaymentCronResultRecorder.php';
 $recorder=\Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
 $role='MANUAL_INVOICE_PURE_QA';
+// Comvive CLI need not inherit the PHP-FPM environment. Resolve the same
+// private runtime as other workers before checking DEV. No DB/config factory.
+try {
+    $loader=$root.'/config/load-runtime-secrets.php';
+    if (!is_file($loader) || !is_readable($loader) || is_link($loader)) {
+        throw new RuntimeException('Runtime loader unavailable');
+    }
+    @require_once $loader;
+    if (!defined('PRISMA_SIF_RUNTIME_CONFIGURATION_INITIALIZED')) {
+        throw new RuntimeException('Runtime configuration not initialized');
+    }
+} catch (Throwable) {
+    $recorder::blocked($root,$role,'PURE_QA_RUNTIME_CONFIG_UNAVAILABLE');
+    exit(1);
+}
 if (getenv('SIF_ENV')!=='development') {
     $recorder::blocked($root,$role,'PURE_QA_DEV_ONLY');
     exit(1);
@@ -123,8 +139,8 @@ $parsePaths=[
     'src/Service/Uc002ManualInvoiceScopeGuard.php',
     'public/api/factures/manual-workspace.php',
     'public/api/payments/register.php',
-    'scripts/cron/factures-manuals-preflight.php',
-    'scripts/cron/factures-manuals-qa-pura.php',
+    'scripts/cron/proves/factures-manuals-preflight.php',
+    'scripts/cron/proves/factures-manuals-qa-pura.php',
 ];
 $syntaxCheck=static function() use($root,$parsePaths,$check):void {
     foreach($parsePaths as $relative){
