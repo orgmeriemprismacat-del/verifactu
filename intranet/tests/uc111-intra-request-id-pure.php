@@ -62,7 +62,7 @@ NoviceValidationRequestMemo::rememberSuccess($memo, 'req-111', 77, 1, 'secretary
 $check(NoviceValidationRequestMemo::cachedResponse($memo, 'req-111', 77, 1, 'secretary') === 'ok',
     'valid memo replay');
 $check(count($memo) === 1 && isset($memo['req-111']), 'single canonical memo key');
-$handlerPath = dirname(__DIR__).'/ajax/alumnes/sendMsgValidatProfessorNovell.php';
+$handlerPath = dirname(__DIR__).'/app/ajax/alumnes/sendMsgValidatProfessorNovell.php';
 if (is_file($handlerPath)) {
     $handler = file_get_contents($handlerPath);
     $check(is_string($handler)

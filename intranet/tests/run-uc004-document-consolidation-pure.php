@@ -5,11 +5,11 @@ declare(strict_types=1);
 $root = dirname(__DIR__, 2);
 $paths = [
     'intranet/alumnes-genera-factura-abans-pagar.php',
-    'intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php',
-    'intranet/ajax/alumnes/sifFacturaAbansPagar.php',
-    'intranet/ajax/alumnes/sifFacturaAbansPagarToken.php',
-    'intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php',
-    'intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php',
+    'intranet/app/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php',
+    'intranet/app/ajax/alumnes/sifFacturaAbansPagar.php',
+    'intranet/app/ajax/alumnes/sifFacturaAbansPagarToken.php',
+    'intranet/app/ajax/alumnes/sifFacturaAbansPagarEntitats.php',
+    'intranet/app/ajax/alumnes/sifFacturaAbansPagarDocument.php',
     'sif/public/api/factures/before-payment-document.php',
 ];
 $passed = 0;

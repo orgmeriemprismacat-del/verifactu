@@ -170,7 +170,7 @@ if (!is_string($frontend)
 }
 $passed++;
 
-$proxy = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagar.php');
+$proxy = file_get_contents(dirname(__DIR__) . '/app/ajax/alumnes/sifFacturaAbansPagar.php');
 if (!is_string($proxy)
     || !str_contains($proxy, 'SifUc004IssueRequestValidator::normalize($payload)')
     || str_contains($proxy, '$entityId = (int) ($payload[' . "'entity_id'" . '] ?? 0)')

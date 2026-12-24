@@ -39,7 +39,7 @@ foreach ([
     }
 }
 $reader = file_get_contents(dirname(__DIR__) . '/UC116DiscountSummaryReader.php');
-$api = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/uc116ResumDescompte.php');
+$api = file_get_contents(dirname(__DIR__) . '/app/ajax/alumnes/uc116ResumDescompte.php');
 $check(str_contains($reader, 'WHERE DNI=? ORDER BY ID DESC LIMIT 21'),
     'Lookup retains exact prepared and bounded DNI predicate');
 $check(str_contains($api, 'UC116DiscountSummaryReader::documentQuery('),

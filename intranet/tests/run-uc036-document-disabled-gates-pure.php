@@ -12,8 +12,8 @@ if (PHP_SAPI !== 'cli') {
 
 $root = dirname(__DIR__);
 $paths = [
-    'document' => $root . '/ajax/alumnes/sifDocument.php',
-    'query' => $root . '/ajax/alumnes/sifFactures.php',
+    'document' => $root . '/app/ajax/alumnes/sifDocument.php',
+    'query' => $root . '/app/ajax/alumnes/sifFactures.php',
 ];
 foreach ($paths as $path) {
     if (!is_file($path)) {

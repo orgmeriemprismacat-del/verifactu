@@ -47,7 +47,7 @@ $deny(fn()=>$client->prepare('secretaria',['SECRETARIA'],['action'=>'refund']),
     'unrelated command still rejected');
 
 $root=sys_get_temp_dir().'/uc090-credit-recovery-'.bin2hex(random_bytes(8));
-if(!mkdir($root.'/ajax',0700,true)||!mkdir($root.'/inc',0700)||!mkdir($root.'/sessions',0700)){
+if(!mkdir($root.'/app/ajax',0700,true)||!mkdir($root.'/app/inc',0700)||!mkdir($root.'/sessions',0700)){
     throw new RuntimeException('Cannot create isolated test workspace.');
 }
 $write=static function(string $path,string $bytes):void{
@@ -62,12 +62,12 @@ $remove=static function(string $dir)use(&$remove):void{
 };
 try {
     foreach(['ajax/uc090-liquidacio-saldo.php','UC090SecretaryCreditAccess.php'] as $path){
-        if(!copy(dirname(__DIR__).'/'.$path,$root.'/'.$path))throw new RuntimeException('Source copy failed.');
-        $ok(hash_file('sha256',dirname(__DIR__).'/'.$path)===hash_file('sha256',$root.'/'.$path),
+        if(!copy(dirname(__DIR__).'/app/'.$path,$root.'/app/'.$path))throw new RuntimeException('Source copy failed.');
+        $ok(hash_file('sha256',dirname(__DIR__).'/app/'.$path)===hash_file('sha256',$root.'/app/'.$path),
             'fixture executes byte-identical '.$path);
     }
-    $write($root.'/inc/comprovarSessio.php',"<?php \$configOk=\$GLOBALS['fixture']['session_ok']??true;\n");
-    $write($root.'/UC090SecretaryApprovalAccess.php', <<<'STUB'
+    $write($root.'/app/inc/comprovarSessio.php',"<?php \$configOk=\$GLOBALS['fixture']['session_ok']??true;\n");
+    $write($root.'/app/UC090SecretaryApprovalAccess.php', <<<'STUB'
 <?php
 final class UC090SecretaryApprovalAccess {
     public static function actor(bool $verified):array {
@@ -76,7 +76,7 @@ final class UC090SecretaryApprovalAccess {
     }
 }
 STUB);
-    $write($root.'/SifInternalLateDiscountCreditClient.php', <<<'STUB'
+    $write($root.'/app/SifInternalLateDiscountCreditClient.php', <<<'STUB'
 <?php
 final class SifInternalLateDiscountCreditClient {
     public function __construct(string $key,string $secret){}
@@ -103,7 +103,7 @@ session_save_path(__DIR__.'/sessions');session_start();
 $_SESSION=$fixture['session'];$_POST=$fixture['post'];
 $_SERVER['REQUEST_METHOD']=$fixture['method']??'POST';
 http_response_code(200);ob_start();
-require __DIR__.'/ajax/uc090-liquidacio-saldo.php';
+require __DIR__.'/app/ajax/uc090-liquidacio-saldo.php';
 $body=ob_get_clean();session_write_close();
 echo json_encode(['http'=>http_response_code(),'body'=>json_decode($body,true,32,JSON_THROW_ON_ERROR),
     'calls'=>$GLOBALS['calls']],JSON_THROW_ON_ERROR);

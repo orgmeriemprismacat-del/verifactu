@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Static boundary on gated INTRANET AJAX source. Never bypass its early 503
 // or contact legacy MySQL in this test.
-$path = dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagarEntitats.php';
+$path = dirname(__DIR__) . '/app/ajax/alumnes/sifFacturaAbansPagarEntitats.php';
 $source = file_get_contents($path);
 if (!is_string($source)) {
     throw new RuntimeException('UC087 entity source is missing');

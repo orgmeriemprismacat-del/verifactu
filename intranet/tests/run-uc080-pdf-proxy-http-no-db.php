@@ -8,13 +8,13 @@ if (PHP_SAPI !== 'cli' || !function_exists('proc_open') || !function_exists('str
     fwrite(STDERR, "[NOT EXECUTED] PHP CLI/process/socket required\n");
     exit(2);
 }
-$source = dirname(__DIR__) . '/ajax/alumnes/sifDocument.php';
+$source = dirname(__DIR__) . '/app/ajax/alumnes/sifDocument.php';
 if (!is_file($source)) throw new RuntimeException('Missing canonical UC-080 proxy');
 
 $root = sys_get_temp_dir() . '/uc080-intranet-pdf-' . bin2hex(random_bytes(8));
 $intranet = $root . '/intranet';
-$ajax = $intranet . '/ajax/alumnes';
-foreach ([$root, $intranet, $intranet . '/ajax', $ajax] as $dir) {
+$ajax = $intranet . '/app/ajax/alumnes';
+foreach ([$root, $intranet, $intranet . '/app', $intranet . '/app/ajax', $ajax] as $dir) {
     if (!is_dir($dir) && !mkdir($dir, 0700)) throw new RuntimeException('Fixture directory unavailable');
 }
 $endpoint = $ajax . '/sifDocument.php';
@@ -89,7 +89,7 @@ final class SifInternalDocumentClient {
 PHP
 ];
 foreach ($stubs as $name => $text) {
-    if (file_put_contents($intranet . '/' . $name, $text) === false) {
+    if (file_put_contents($intranet . '/app/' . $name, $text) === false) {
         throw new RuntimeException('Could not stage synthetic source: ' . $name);
     }
 }
@@ -100,7 +100,7 @@ preg_match('/:(\d+)$/D', (string) stream_socket_get_name($socket, false), $match
 $port = (int) ($match[1] ?? 0);
 fclose($socket);
 if ($port < 1) throw new RuntimeException('Unresolved test port');
-$process = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', $intranet],
+$process = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', $intranet . '/app'],
     [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes, $root,
     ['SIF_UC080_DOCUMENT_ENABLED' => '1', 'PATH' => (string) (getenv('PATH') ?: '/usr/bin:/bin')]);
 if (!is_resource($process)) throw new RuntimeException('Local server failed to start');
@@ -191,6 +191,6 @@ try {
     }
     proc_close($process);
     unlink($endpoint);
-    foreach (array_keys($stubs) as $name) unlink($intranet . '/' . $name);
-    foreach ([$ajax, dirname($ajax), $intranet, $root] as $dir) if (is_dir($dir)) rmdir($dir);
+    foreach (array_keys($stubs) as $name) unlink($intranet . '/app/' . $name);
+    foreach ([$ajax, dirname($ajax), $intranet . '/app', $intranet, $root] as $dir) if (is_dir($dir)) rmdir($dir);
 }

@@ -4,7 +4,8 @@
   "new_files": [
     "CreditCreationAccess.php",
     "CreditCreationClient.php",
-    "ajax/alumnes/sifCrearSaldo.php",
+    "public/ajax/alumnes/sifCrearSaldo.php",
+    "app/ajax/alumnes/sifCrearSaldo.php",
     "saldos-crear.php",
     "js/credit-creation.js",
     "css/credit-creation.css",

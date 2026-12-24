@@ -12,7 +12,7 @@ foreach (['GET','POST','PUT'] as $method) {
     $_SESSION=['uc111_test_sentinel'=>'unchanged'];
     http_response_code(200);
     ob_start();
-    include dirname(__DIR__) . '/ajax/alumnes/sendMsgValidatProfessorNovell.php';
+    include dirname(__DIR__) . '/app/ajax/alumnes/sendMsgValidatProfessorNovell.php';
     $response=json_decode((string) ob_get_clean(),true);
     if (http_response_code()!==503
         || ($response['error_code']??'')!=='UC111_SECRETARY_CUTOVER_PENDING'

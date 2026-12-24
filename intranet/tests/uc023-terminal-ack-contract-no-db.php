@@ -6,7 +6,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') exit(2);
 $root=dirname(__DIR__);
 $js=(string)file_get_contents($root.'/public/js/uc023-first-manual-settlement.js');
-$api=(string)file_get_contents($root.'/ajax/alumnes/uc023FirstManualSettlement.php');
+$api=(string)file_get_contents($root.'/app/ajax/alumnes/uc023FirstManualSettlement.php');
 $notice=(string)file_get_contents(dirname($root).'/sif/src/Service/Uc023PostcommitManualNoticeRuntime.php');
 $cases=[
  'Exact invoice UUID type'=>str_contains($js,"typeof result.uuid_factura!=='string'")

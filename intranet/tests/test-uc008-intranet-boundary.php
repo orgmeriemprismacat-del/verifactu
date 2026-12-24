@@ -170,8 +170,8 @@ try {
         && str_contains($clientSource, "'follow_location' => 0")
         && str_contains($clientSource, "'max_redirects' => 0"));
 
-    $incidentsAjax = file_get_contents($root . '/ajax/sif/sifIncidents.php');
-    $launchAjax = file_get_contents($root . '/ajax/sif/sifPanelLaunch.php');
+    $incidentsAjax = file_get_contents($root . '/app/ajax/sif/sifIncidents.php');
+    $launchAjax = file_get_contents($root . '/app/ajax/sif/sifPanelLaunch.php');
     $css = file_get_contents($root . '/public/css/sif-verifactu.css');
     checkUc008('New AJAX and CSS dependencies exist', static fn () =>
         is_string($incidentsAjax) && is_string($launchAjax) && is_string($css) && trim($css) !== '');

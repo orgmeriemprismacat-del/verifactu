@@ -7,7 +7,7 @@ for uc028_file in \
   intranet/RefundRegistrationAccess.php \
   intranet/RefundRegistrationClient.php \
   intranet/alumnes-devolucio-sif.php \
-  intranet/ajax/alumnes/sifRefundRegistration.php \
+  intranet/app/ajax/alumnes/sifRefundRegistration.php \
   intranet/tests/test-refund-registration-boundary.php; do
   "$uc028_php" -l "$uc028_root/$uc028_file"
 done

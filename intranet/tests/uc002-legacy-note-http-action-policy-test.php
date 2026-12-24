@@ -33,7 +33,7 @@ foreach ($cases as $label => [$payload, $expected]) {
 
 // The release gate remains first, and action authorization precedes WEB
 // connection or the transactional repository's apply() dispatch.
-$route = (string) file_get_contents(dirname(__DIR__) . '/ajax/alumnes/uc002ObservacionsPagament.php');
+$route = (string) file_get_contents(dirname(__DIR__) . '/app/ajax/alumnes/uc002ObservacionsPagament.php');
 $positions = [
     '503' => strpos($route, 'http_response_code(503);'),
     'return' => strpos($route, "return;\n\n// Staged"),

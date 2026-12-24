@@ -9,7 +9,7 @@ $read=static function(string $p)use($root):string {
     if (!is_file($file)||is_link($file)) throw new RuntimeException('Missing/unsafe '.$p);
     return (string)file_get_contents($file);
 };
-$intra=$read('intranet/ajax/alumnes/uc023FirstManualSettlement.php');
+$intra=$read('intranet/app/ajax/alumnes/uc023FirstManualSettlement.php');
 $pay=$read('sif/public/api/payments/uc023-first-manual-settlement.php');
 $client=$read('intranet/SifInternalApiClient.php');
 $session=$read('intranet/Uc023FirstManualSettlementSessionJournal.php');

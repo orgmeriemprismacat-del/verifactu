@@ -38,7 +38,7 @@ foreach ([
     'UsocCourseChangeAcademicRuntime.php', 'UsocCourseChangeAcademicService.php',
     'UsocMoodleCourseWithdrawal.php', 'UsocCancellationAcademicService.php', 'preflight-usoc-academic.php',
     'LegacyInvoiceMutationAuthorization.php', 'SifAuthenticatedActor.php',
-    'ajax/alumnes/usocFinancament.php', 'ajax/alumnes/sifUsoc.php',
+    'app/ajax/alumnes/usocFinancament.php', 'app/ajax/alumnes/sifUsoc.php',
     'alumnes-usoc-financament.php', 'js/alumnes-mostrar-alumne-usoc.js',
     'js/alumnes-usoc-financament.js', 'js/alumnes-usoc-canvi-curs.js', 'js/alumnes-usoc-canvi-curs-fiscal.js', 'js/alumnes-usoc-cancellation.js',
 ] as $file) {

@@ -10,7 +10,7 @@ if (PHP_SAPI !== 'cli') {
     exit(2);
 }
 
-$endpoint = dirname(__DIR__) . '/ajax/alumnes/descarregaFactura.php';
+$endpoint = dirname(__DIR__) . '/app/ajax/alumnes/descarregaFactura.php';
 $passed = 0;
 $failed = 0;
 $messages = [];

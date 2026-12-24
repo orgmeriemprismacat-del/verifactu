@@ -55,16 +55,18 @@ foreach ([['effective_at'=>[]],['effective_at'=>'2026-02-30 12:00:00'],['effecti
 // Real PHP HTTP controllers with an isolated session and signed-client fixture.
 // No database or external request; verify what reaches the signer.
 $root = sys_get_temp_dir() . '/uc013-' . bin2hex(random_bytes(8));
-mkdir($root . '/ajax/alumnes', 0700, true);
+mkdir($root . '/app/ajax/alumnes', 0700, true);
 foreach (['sifUsoc.php', 'usocFinancament.php'] as $file) {
-    copy(dirname(__DIR__) . '/ajax/alumnes/' . $file, $root . '/ajax/alumnes/' . $file);
+    copy(dirname(__DIR__) . '/app/ajax/alumnes/' . $file, $root . '/app/ajax/alumnes/' . $file);
 }
-copy(dirname(__DIR__) . '/UsocInput.php', $root . '/UsocInput.php');
-copy(dirname(__DIR__) . '/alumnes-usoc-financament.php', $root . '/alumnes-usoc-financament.php');
-foreach (['UsocCourseChangeAcademicRuntime.php','UsocCourseChangeAcademicService.php','UsocMoodleCourseWithdrawal.php'] as $file) copy(dirname(__DIR__).'/'.$file,$root.'/'.$file);
-copy(dirname(__DIR__) . '/SifAuthenticatedActor.php', $root . '/SifAuthenticatedActor.php');
-copy(dirname(__DIR__) . '/LegacyInvoiceMutationAuthorization.php', $root . '/LegacyInvoiceMutationAuthorization.php');
-file_put_contents($root . '/LegacyUsocContext.php', <<<'STUB'
+copy(dirname(__DIR__) . '/app/UsocInput.php', $root . '/app/UsocInput.php');
+mkdir($root . '/app/pages', 0700, true);
+copy(dirname(__DIR__) . '/app/pages/alumnes-usoc-financament.php', $root . '/app/pages/alumnes-usoc-financament.php');
+file_put_contents($root . '/app/alumnes-usoc-financament.php', '<?php require __DIR__."/pages/alumnes-usoc-financament.php";');
+foreach (['UsocCourseChangeAcademicRuntime.php','UsocCourseChangeAcademicService.php','UsocMoodleCourseWithdrawal.php'] as $file) copy(dirname(__DIR__).'/app/'.$file,$root.'/app/'.$file);
+copy(dirname(__DIR__) . '/app/SifAuthenticatedActor.php', $root . '/app/SifAuthenticatedActor.php');
+copy(dirname(__DIR__) . '/app/LegacyInvoiceMutationAuthorization.php', $root . '/app/LegacyInvoiceMutationAuthorization.php');
+file_put_contents($root . '/app/LegacyUsocContext.php', <<<'STUB'
 <?php
 class FixtureUser {
     function getUsuari() { return 'server-actor'; }
@@ -84,7 +86,7 @@ class LegacyUsocContext {
     static function persist($user, $intranet) {}
 }
 STUB);
-file_put_contents($root . '/SifInternalUsocClient.php', <<<'STUB'
+file_put_contents($root . '/app/SifInternalUsocClient.php', <<<'STUB'
 <?php
 class SifInternalUsocClient {
     function __call($name, $args) {
@@ -99,7 +101,7 @@ $address = stream_socket_get_name($socket, false);
 fclose($socket);
 $process = null;
 try {
-    $process = proc_open([PHP_BINARY, '-S', $address, '-t', $root],
+    $process = proc_open([PHP_BINARY, '-S', $address, '-t', $root . '/app'],
         [['pipe', 'r'], ['file', $root . '/server.log', 'a'], ['file', $root . '/server.log', 'a']],
         $pipes, $root, array_merge(getenv(), ['SIF_USOC_UI_ENABLED' => '1', 'INTRANET_ALLOWED_ORIGINS' => 'http://localhost']));
     if (!is_resource($process)) throw new RuntimeException('Could not start fixture server');
@@ -129,7 +131,7 @@ try {
     $payment = ['action' => 'register_entity_payment', 'uuid_entity_invoice' => 'entity', 'payment' => ['amount' => '20.01', 'movement_date' => '2026-10-26', 'method' => 'TRANSFERENCIA']];
     [$status, $body] = $request('sifUsoc.php', $payment);
     $check($status === 200 && $body['args'][3]['amount'] === '20.01', 'Payment keeps exact amount');
-    $baseline = file_get_contents($root . '/calls');
+    $baseline = file_get_contents($root . '/app/calls');
     $payment['payment']['amount'] = 20.01;
     [$status] = $request('sifUsoc.php', $payment);
     $check($status === 422, 'JSON payment floats rejected before signing');
@@ -142,22 +144,22 @@ try {
     $check($status === 403, 'Modal requires CSRF');
     [$status] = $request('sifUsoc.php', $payload, true, 'POST', 'https://attacker.invalid');
     $check($status === 403, 'Real same-origin guard rejects foreign origin');
-    touch($root . '/deny-edit');
+    touch($root . '/app/deny-edit');
     [$status] = $request('sifUsoc.php', $payload);
     $check($status === 403, 'Modal requires edit permission');
-    unlink($root . '/deny-edit');
-    touch($root . '/deny-session');
+    unlink($root . '/app/deny-edit');
+    touch($root . '/app/deny-session');
     [$status] = $request('sifUsoc.php', $payload);
     $check($status === 401, 'Modal requires valid session');
-    unlink($root . '/deny-session');
+    unlink($root . '/app/deny-session');
     [$status] = $request('sifUsoc.php', [], true, 'GET');
     $check($status === 405, 'Modal POST only');
-    $check(file_get_contents($root . '/calls') === $baseline, 'Rejections never call signer');
+    $check(file_get_contents($root . '/app/calls') === $baseline, 'Rejections never call signer');
     $form = ['action' => 'issue_entity_invoice', 'csrfToken' => 'token', 'id_insc' => '12', 'idpag' => '13',
         'student_invoice_uuid' => 'student', 'student_amount' => '10.00', 'amount' => '90.25', 'billing_name' => 'USOC', 'billing_nif' => 'G00000000'];
     [$status, $body] = $request('usocFinancament.php', $form);
     $check($status === 200 && $body['args'][2]['amount'] === '90.25', 'Form signed dispatch');
-    $baseline = file_get_contents($root . '/calls');
+    $baseline = file_get_contents($root . '/app/calls');
     foreach (['90.251', '9e1'] as $amount) {
         $invalid = $form; $invalid['amount'] = $amount;
         [$status] = $request('usocFinancament.php', $invalid);
@@ -169,26 +171,26 @@ try {
     $form['id_insc'] = '1.5';
     [$status] = $request('usocFinancament.php', $form);
     $check($status === 422, 'Form rejects fractional identity');
-    $check(file_get_contents($root . '/calls') === $baseline, 'Invalid forms never call signer');
+    $check(file_get_contents($root . '/app/calls') === $baseline, 'Invalid forms never call signer');
     $change = ['action' => 'course_change_preview', 'id_insc' => '12', 'idpag' => '13',
         'target' => ['year' => '2027', 'month' => '01', 'course' => 'CURS-B', 'change_number' => 4]];
     [$status, $body] = $request('sifUsoc.php', $change);
     $check($status === 200 && $body['fixture_method'] === 'courseChangePreview', 'Course change preview dispatch');
     $check($body['args'][0] === 'server-actor' && $body['args'][4]['change_number'] === 4, 'Change actor and edition from validated proxy');
-    $baseline = file_get_contents($root . '/calls');
+    $baseline = file_get_contents($root . '/app/calls');
     $bad = $change; $bad['target']['management_fee'] = '0.01';
     [$status] = $request('sifUsoc.php', $bad);
-    $check($status === 422 && file_get_contents($root . '/calls') === $baseline, 'Browser cannot price its own change');
+    $check($status === 422 && file_get_contents($root . '/app/calls') === $baseline, 'Browser cannot price its own change');
     $change['action'] = 'prepare_course_change';
     $change['request_id'] = 'change-test';
     $change['expected_pricing_fingerprint'] = str_repeat('a',64);
     [$status, $body] = $request('sifUsoc.php', $change);
     $check($status === 200 && $body['fixture_method'] === 'prepareCourseChange', 'Prepare dispatch');
     $check($body['args'][6] === str_repeat('a',64), 'Preview fingerprint preserved');
-    $baseline = file_get_contents($root . '/calls');
+    $baseline = file_get_contents($root . '/app/calls');
     $change['expected_pricing_fingerprint'] = 'bad';
     [$status] = $request('sifUsoc.php', $change);
-    $check($status === 422 && file_get_contents($root . '/calls') === $baseline, 'Invalid fingerprint never reaches signer');
+    $check($status === 422 && file_get_contents($root . '/app/calls') === $baseline, 'Invalid fingerprint never reaches signer');
     $academic=['action'=>'complete_course_change_academic','request_id'=>'change-test','reason'=>'Motiu'];
     [$status] = $request('sifUsoc.php',$academic);
     $check($status === 503,'Academic effects are OFF by default');
@@ -200,26 +202,26 @@ try {
     $execute=['action'=>'execute_course_change','request_id'=>'change-test','destination_id_insc'=>'89','input'=>$validExecution];
     [$status,$body]=$request('sifUsoc.php',$execute);
     $check($status===200 && $body['args'][4]===$validExecution,'Fiscal execution keeps approved references and UTC seconds');
-    $baseline=file_get_contents($root.'/calls');
+    $baseline=file_get_contents($root.'/app/calls');
     $bad=$execute; $bad['input']['effective_at']=[];
     [$status]=$request('sifUsoc.php',$bad);
-    $check($status===422 && file_get_contents($root.'/calls')===$baseline,'Malformed date never reaches signer');
+    $check($status===422 && file_get_contents($root.'/app/calls')===$baseline,'Malformed date never reaches signer');
     $approval=['action'=>'course_change_approve_fiscal','request_id'=>'change-test','payer_role'=>'student','approval_request_id'=>'approval-test',
         'proposal_fingerprint'=>str_repeat('a',64),'invoice_type'=>'R4','legal_basis'=>'Explicit synthetic legal basis','business_facts'=>'Explicit documented synthetic facts'];
     [$status,$body]=$request('sifUsoc.php',$approval);
     $check($status===200 && $body['args'][0]==='server-actor' && $body['args'][2]['invoice_type']==='R4','Human classification uses authenticated actor');
-    $baseline=file_get_contents($root.'/calls');
+    $baseline=file_get_contents($root.'/app/calls');
     $bad=$approval;$bad['correction']=['amount'=>'-1.00'];
     [$status]=$request('sifUsoc.php',$bad);
-    $check($status===422 && file_get_contents($root.'/calls')===$baseline,'Browser cannot approve its own correction amount');
+    $check($status===422 && file_get_contents($root.'/app/calls')===$baseline,'Browser cannot approve its own correction amount');
     [$status]=$request('sifUsoc.php',$approval,false);
     $check($status===403,'Fiscal approval requires CSRF');
     $html=file_get_contents('http://'.$address.'/alumnes-usoc-financament.php');
     $check(!str_contains($html,'id="usoc-change-fiscal"'),'Fiscal UI hidden by default');
-    touch($root.'/fiscal-ui-enabled');
+    touch($root.'/app/fiscal-ui-enabled');
     $html=file_get_contents('http://'.$address.'/alumnes-usoc-financament.php');
     $check(str_contains($html,'id="usoc-change-fiscal"') && str_contains($html,'id="usoc-fiscal-student-type"'),'Fiscal UI renders human classification when enabled');
-    unlink($root.'/fiscal-ui-enabled');
+    unlink($root.'/app/fiscal-ui-enabled');
     [$status, $body] = $request('sifUsoc.php', ['action'=>'course_change_execution_status','request_id'=>'change-test']);
     $check($status === 200 && $body['fixture_method'] === 'courseChangeExecutionStatus', 'Status dispatch');
 } finally {
