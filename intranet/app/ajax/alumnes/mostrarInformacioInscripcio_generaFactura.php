@@ -1,11 +1,13 @@
 <?php
-// DRAFT boundary: dependencies and cutover remain pending.
-header("Content-Type: application/json; charset=utf-8");
-header("Cache-Control: private, no-store, max-age=0");
-http_response_code(503);
-echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
-return;
-
+// UC004: configurable DEV release, before authentication or any SQL.
+require_once dirname(__DIR__, 2) . '/SifInvoiceBeforePaymentAccess.php';
+if (!SifInvoiceBeforePaymentAccess::devEnabled()) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: private, no-store, max-age=0');
+    http_response_code(503);
+    echo json_encode(['ok'=>false,'status'=>'UNAVAILABLE','code'=>'UC004_DEV_FLAG_OFF']);
+    return;
+}
 
 // UC-004 P06: read-only inscription search protected by the same edit role as
 // invoice preview/confirmation. Historical original/ and codi-drive/ stay intact.
@@ -28,32 +30,21 @@ ob_start();
 require_once $root . '/app/inc/comprovarSessio.php';
 ob_end_clean();
 
-if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['intranet'])) {
+if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
     http_response_code(401);
     echo 'Session not authorized';
     return;
 }
 
-// Intranet may be serialized in the session; its class must exist before
-// decoding. The session bootstrap loads Usuari, not Intranet.
-require_once $root . '/app/Date.php';
-require_once $root . '/app/Intranet.php';
-require_once $root . '/app/SifUc004SessionContext.php';
-require_once $root . '/app/SifInvoiceBeforePaymentAccess.php';
 require_once $root . '/app/SifUc004InscriptionSearchInput.php';
 require_once $root . '/app/SifUc004InscriptionSearchHtml.php';
 
 $user = null;
-$intranet = null;
 $connection = null;
 try {
-    [$user, $intranet] = SifUc004SessionContext::decode($_SESSION);
-
-    if (!is_object($user) || !is_object($intranet)) {
-        throw new RuntimeException('Invalid authenticated session', 401);
-    }
-
-    SifInvoiceBeforePaymentAccess::resolve($user, $intranet);
+    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    $user = SifInvoiceBeforePaymentAccess::devUser(true);
 
     $dni = SifUc004InscriptionSearchInput::normalize($_GET['dni'] ?? null);
 
@@ -70,7 +61,7 @@ try {
          INNER JOIN curs AS c
            ON i.ANY = c.ANY AND i.MES = c.MES AND i.CURS = c.CURS
          WHERE i.DNI = ?
-           AND (i.FACTURA_RELACIONADA IS NULL OR i.FACTURA_RELACIONADA = \'\')
+           AND (i.FACTURA_RELACIONADA IS NULL OR i.FACTURA_RELACIONADA = \'\' OR i.FACTURA_RELACIONADA = \'0\')
          ORDER BY i.DATA_INSC DESC
          LIMIT 500'
     );
@@ -130,9 +121,5 @@ try {
     }
     if (is_object($user)) {
         $_SESSION['usuari'] = serialize($user);
-    }
-    // Never reserialize legacy INTRANET strings with incomplete cached classes.
-    if ($intranet instanceof Intranet && !is_string($_SESSION['intranet'] ?? null)) {
-        $_SESSION['intranet'] = serialize($intranet);
     }
 }

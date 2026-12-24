@@ -1,11 +1,13 @@
 <?php
-// DRAFT boundary: dependencies and cutover remain pending.
-header("Content-Type: application/json; charset=utf-8");
-header("Cache-Control: private, no-store, max-age=0");
-http_response_code(503);
-echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
-return;
-
+// UC004: configurable DEV release, before authentication or any SQL.
+require_once dirname(__DIR__, 2) . '/SifInvoiceBeforePaymentAccess.php';
+if (!SifInvoiceBeforePaymentAccess::devEnabled()) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: private, no-store, max-age=0');
+    http_response_code(503);
+    echo json_encode(['ok'=>false,'status'=>'UNAVAILABLE','code'=>'UC004_DEV_FLAG_OFF']);
+    return;
+}
 
 $root = dirname(__DIR__, 3);
 chdir($root);
@@ -23,33 +25,23 @@ ob_start();
 require_once $root . '/app/inc/comprovarSessio.php';
 ob_end_clean();
 
-if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['intranet'])) {
+if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
     http_response_code(401);
     echo json_encode(['ok' => false, 'error' => 'Session not authorized']);
     return;
 }
 
-// The legacy session stores serialized Intranet instances; load their class
-// definitions before decoding the legacy session in this AJAX request.
-require_once $root . '/app/Date.php';
-require_once $root . '/app/Intranet.php';
-require_once $root . '/app/SifUc004SessionContext.php';
-require_once $root . '/app/SifInvoiceBeforePaymentAccess.php';
 require_once $root . '/app/SifUc004IssueRequestValidator.php';
 require_once $root . '/app/SifUc004IssueCommand.php';
 require_once $root . '/app/SifInternalApiClient.php';
 
 $user = null;
-$intranet = null;
 
 try {
-    [$user, $intranet] = SifUc004SessionContext::decode($_SESSION);
-
-    if (!is_object($user) || !is_object($intranet)) {
-        throw new RuntimeException('Invalid authenticated session', 401);
-    }
-
-    $actor = SifInvoiceBeforePaymentAccess::resolve($user, $intranet);
+    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    $user = SifInvoiceBeforePaymentAccess::devUser(true);
+    $actor = SifInvoiceBeforePaymentAccess::devActor($user);
     SifInvoiceBeforePaymentAccess::assertCsrf($_SERVER);
 
     $contentType = strtolower(trim((string) ($_SERVER['CONTENT_TYPE'] ?? '')));
@@ -64,6 +56,63 @@ try {
     if (!is_array($payload)) {
         http_response_code(400);
         echo json_encode(['ok' => false, 'error' => 'Invalid JSON']);
+        return;
+    }
+
+    // Dedicated contact-only use of the existing manual entity writer; never
+    // submit fiscal data or create an entity through this path.
+    if (in_array($payload['action'] ?? null, ['contact_detail','contact_save'], true)) {
+        require_once $root . '/app/ManualInvoiceWorkspaceAccess.php';
+        require_once $root . '/app/ManualInvoiceEntityWriterConnection.php';
+        require_once $root . '/app/ManualInvoiceEntityWriter.php';
+        require_once $root . '/app/ManualInvoiceEntitySessionJournal.php';
+        $identity = ManualInvoiceWorkspaceAccess::open(true);
+        $actorId = (string) $identity['actor_id'];
+        if ($actorId !== $actor['actor_id']) throw new RuntimeException('Identitat inconsistent',403);
+        $id = $payload['entity_id'] ?? null;
+        if (!is_int($id) || $id < 1 || $id > 2147483647) throw new InvalidArgumentException('Entitat invàlida',422);
+        $detail = $payload['action'] === 'contact_detail';
+        if (array_keys($payload) !== ($detail ? ['action','entity_id'] :
+            ['action','entity_id','command_id','expected_revision','contact'])) {
+            throw new InvalidArgumentException('Petició de responsable invàlida',422);
+        }
+        $db=ManualInvoiceEntityWriterConnection::open();
+        $writer=new ManualInvoiceEntityWriter();
+        $current=ManualInvoiceEntitySessionJournal::current($_SESSION,$actorId);
+        if ($detail) {
+            if ($current !== null && $current['state']==='DISPATCHED') {
+                $recovered=$writer->confirmedCommand($db,$current['command_id'],$actorId);
+                if ($recovered===null) throw new RuntimeException('Edició anterior pendent de conciliació; recupera la comanda original.',409);
+                ManualInvoiceEntitySessionJournal::reconcile($_SESSION,$actorId,$current['command_id'],$recovered);
+            }
+            $state=$writer->readState($db,$id);
+            if ($state===null) throw new RuntimeException('Entitat no trobada',404);
+            echo json_encode(['ok'=>true,'status'=>'CONTACT_DETAIL','entity_id'=>$id,
+                'revision'=>$state['revision'],'contact'=>$state['contact']],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+            return;
+        }
+        if (!is_array($payload['contact']) || !is_string($payload['expected_revision'])
+            || preg_match('/^[a-f0-9]{64}$/D',$payload['expected_revision'])!==1) {
+            throw new InvalidArgumentException('Contacte o revisió no vàlids',422);
+        }
+        $contact=ManualInvoiceEntitySnapshot::contact($payload['contact']);
+        $request=['action'=>'UPDATE_ENTITY','command_id'=>$payload['command_id'],
+            'entity_id'=>$id,'expected_revision'=>$payload['expected_revision'],'billing'=>[],'contact'=>$contact];
+        if ($current===null || $current['command_id']!==$request['command_id']) {
+            $state=$writer->readState($db,$id);
+            if ($state===null || !hash_equals($state['revision'],$request['expected_revision'])) {
+                throw new RuntimeException('La fitxa ha canviat; torna a carregar-la.',409);
+            }
+        }
+        ManualInvoiceEntitySessionJournal::reserve($_SESSION,$actorId,$request);
+        $saved=$writer->save($db,$request,$actorId,true);
+        ManualInvoiceEntitySessionJournal::complete($_SESSION,$actorId,$request,$saved);
+        $state=$writer->readState($db,$id);
+        if ($state===null || !hash_equals($saved['revision'],$state['revision'])) {
+            throw new RuntimeException('La fitxa ha canviat després del desament; cal revisar-la.',409);
+        }
+        echo json_encode(['ok'=>true,'status'=>'CONTACT_SAVED','entity_id'=>$id,
+            'revision'=>$state['revision'],'contact'=>$state['contact']],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
         return;
     }
 
@@ -83,6 +132,10 @@ try {
         getenv('SIF_INTERNAL_UC004_SIGNED_PATH') ?: '/api/factures/before-payment.php'
     ));
 
+    if ($url !== 'https://pay-dev.prisma.cat/api/factures/before-payment.php'
+        || $signedPath !== '/api/factures/before-payment.php') {
+        throw new RuntimeException('UC004 requires exact PAY DEV target', 503);
+    }
     $client = new SifInternalApiClient($url, $signedPath);
 
     $response = SifUc004IssueCommand::dispatch($client, $actor, $validated);
@@ -103,7 +156,10 @@ try {
     echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $exception) {
     $status = (int) $exception->getCode();
-    if ($status === 401) {
+    if (in_array($status, [404,409,422], true)) {
+        http_response_code($status);
+        echo json_encode(['ok'=>false,'error'=>$exception->getMessage()],JSON_UNESCAPED_UNICODE);
+    } elseif ($status === 401) {
         http_response_code(401);
         echo json_encode(['ok' => false, 'error' => 'Invoice-before-payment session not authorized']);
     } elseif ($status === 503) {
@@ -119,9 +175,5 @@ try {
 } finally {
     if (is_object($user)) {
         $_SESSION['usuari'] = serialize($user);
-    }
-    // Never reserialize legacy INTRANET strings with incomplete cached classes.
-    if ($intranet instanceof Intranet && !is_string($_SESSION['intranet'] ?? null)) {
-        $_SESSION['intranet'] = serialize($intranet);
     }
 }

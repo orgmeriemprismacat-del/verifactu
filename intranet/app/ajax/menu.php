@@ -167,6 +167,10 @@ try {
                 '/alumnes/validar-descomptes/' => '/alumnes/validar-descomptes/',
                 '/dades/historic/validacio-descomptes/' => '/dades/historic/validacio-descomptes/',
             ];
+            if ($route === '/alumnes/genera-factura-abans-pagar/' || $route === '/alumnes-genera-factura-abans-pagar.php') {
+                require_once $intranetRoot . '/app/SifInvoiceBeforePaymentAccess.php';
+                return SifInvoiceBeforePaymentAccess::devEnabled() ? '/alumnes/genera-factura-abans-pagar/' : null;
+            }
             if (isset($known[$route])) return $known[$route];
             $shared = IntranetNavigationRoutes::href($route, $intranetRoot);
             if ($shared !== null) return $shared;

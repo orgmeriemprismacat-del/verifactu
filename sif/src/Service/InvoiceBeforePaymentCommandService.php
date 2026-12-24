@@ -51,11 +51,29 @@ final class InvoiceBeforePaymentCommandService
             $confirmationError = ['code' => $error->getCode(), 'message' => $error->getMessage()];
         }
 
+        $mail = null;
+        $mailDrafts = [];
+        $mailUnavailable = false;
+        if (array_key_exists('e_fact', $context)) {
+            try {
+                $mailDrafts=ManualWorkspaceInvoiceMail::directDrafts($prepared);
+                $mail=isset($mailDrafts['CONTACT'])?$mailDrafts['CONTACT']+['preview_only'=>true]:null;
+            } catch (\Throwable) {
+                $mailUnavailable = true;
+                $mailDrafts=['NONE'=>['fingerprint'=>hash('sha256','UC004_NO_MAIL|'.$prepared['fingerprint'])]];
+            }
+        }
         return [
+            'mail_preview' => $mail,
+            'mail_preview_unavailable' => $mailUnavailable,
+            'mail_previews' => $mailDrafts,
+            'mail_delivery_available' => ($context['mail_review']??null)===true && ManualWorkspaceInvoiceMail::directEnabled(),
             'fiscal_confirmation_ready' => $confirmationError === null,
             'fiscal_confirmation_error' => $confirmationError,
             'ok' => true,
             'action' => 'preview',
+            'emesa_abans_cobrament' => 1,
+            'e_fact' => InvoiceBeforePaymentPayloadBuilder::electronicFlag($prepared['payload']),
             'fingerprint' => $prepared['fingerprint'],
             'selection' => $prepared['selection'],
             'billing' => $prepared['billing'],
@@ -109,7 +127,7 @@ final class InvoiceBeforePaymentCommandService
         // Consent authorizes this invocation; it must not alter the immutable
         // commercial/fiscal payload or the preview fingerprint.
         $preparationContext = $context;
-        unset($preparationContext['confirmed_fiscal_snapshot']);
+        unset($preparationContext['confirmed_fiscal_snapshot'],$preparationContext['mail_review'],$preparationContext['delivery']);
 
         $prepared = $this->preparation->prepare(
             $this->legacyWebDb,
@@ -142,17 +160,24 @@ final class InvoiceBeforePaymentCommandService
         $prepared['input']['actor_role'] = $confirmation['actor_role'];
         $prepared['input']['request_id'] = $confirmation['request_id'];
 
+        $deliveryChoice=($context['mail_review']??null)===true
+            ? ManualWorkspaceInvoiceMail::directSelection($prepared,$context['delivery']??null) : null;
+        $mailStatus=null;
         $recorder = new InvoiceBeforePaymentFiscalConfirmationRepository();
         $result = $this->issuer->issueBeforePayment(
             $prepared['input'],
-            static function (\PDO $db, array $invoice) use ($recorder, $confirmation): void {
+            static function (\PDO $db, array $invoice) use ($recorder, $confirmation, $deliveryChoice, &$mailStatus): void {
                 $recorder->record($db, $confirmation, $invoice);
+                if($deliveryChoice!==null)$mailStatus=ManualWorkspaceInvoiceMail::reserveDirectUc004($db,$invoice,$confirmation,$deliveryChoice);
             }
         );
 
+        if($deliveryChoice!==null)$result['mail_delivery']=$mailStatus;
         $result['fiscal_confirmation_hash'] = $prepared['fingerprint'];
         $result['fiscal_confirmation_version'] = 1;
         $result['action'] = 'confirm';
+        $result['emesa_abans_cobrament'] = 1;
+        $result['e_fact'] = InvoiceBeforePaymentPayloadBuilder::electronicFlag($prepared['payload']);
         $result['fingerprint'] = $prepared['fingerprint'];
         $result['fingerprint_verified'] = true;
         $result['payment_registered'] = false;

@@ -11,6 +11,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\GroupInvoiceDiscountLineSplitter;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Service\InvoiceBeforePaymentPayloadBuilder;
 use Prisma\Sif\Service\SharedInstallmentFiscalLinkPolicy;
 
 final class InvoiceRepository
@@ -215,7 +216,7 @@ final class InvoiceRepository
                 CAUSA_EXEMPCIO_NO_SUBJECTA, TOTAL, SOURCE_CHANNEL, CREATED_BY,
                 EMISSOR_NIF, EMISSOR_NOM, DESCRIPCIO_OPERACIO, SIF_CODE, SIF_VERSION,
                 PRODUCTOR_NIF, GENERATED_TIMEZONE
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, \'ISSUED\', \'PENDING\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'ISSUED\', \'PENDING\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
 
         $stmt->execute([
@@ -232,6 +233,8 @@ final class InvoiceRepository
                 ? null
                 : $fiscalSnapshot['invoice']['operation_date'] . ' 00:00:00',
             !empty($payload['emesa_abans_cobrament']) ? 1 : 0,
+            ($payload['uc004_invoice_before_payment'] ?? null) === 1
+                ? InvoiceBeforePaymentPayloadBuilder::electronicFlag($payload) : 0,
             isset($payload['payment']) ? 'PAID' : 'PENDING',
             $payload['billing']['name'],
             $payload['billing']['nif'],

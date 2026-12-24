@@ -39,9 +39,9 @@ final class FiscalInvoiceDeliveryFence
     /** Must be called under the shared lock before a manual fiscal enqueue. */
     public static function assertNoAutomaticCommand(\PDO $db, string $invoiceUuid): void
     {
-        $stmt = $db->prepare("SELECT UUID_NOTIFICATION FROM notification_outbox
-            WHERE UUID_FACTURA=? AND TEMPLATE_CODE=? LIMIT 1");
-        if (!$stmt || $stmt->execute([$invoiceUuid, GiftFiscalDeliveryPlanner::TEMPLATE]) !== true) {
+        $stmt = $db->prepare("SELECT UUID_NOTIFICATION, TEMPLATE_CODE FROM notification_outbox
+            WHERE UUID_FACTURA=? AND TEMPLATE_CODE IN (?,?,?) LIMIT 1");
+        if (!$stmt || $stmt->execute([$invoiceUuid, GiftFiscalDeliveryPlanner::TEMPLATE, ManualWorkspaceInvoiceMail::DIRECT_PRIMARY, ManualWorkspaceInvoiceMail::DIRECT_COPY]) !== true) {
             throw SifException::unavailable('Fiscal delivery reconciliation unavailable');
         }
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -51,7 +51,9 @@ final class FiscalInvoiceDeliveryFence
         // Do not infer safety from CANCELLED/FAILED/SENT; reconcile the
         // earlier automatic command before admitting a different producer.
         if ($rows !== []) {
-            throw SifException::conflict('REGAL automatic fiscal command requires reconciliation');
+            throw SifException::conflict(($rows[0]['TEMPLATE_CODE'] ?? null) === GiftFiscalDeliveryPlanner::TEMPLATE
+                ? 'REGAL automatic fiscal command requires reconciliation'
+                : 'UC004 direct fiscal command requires reconciliation');
         }
     }
 

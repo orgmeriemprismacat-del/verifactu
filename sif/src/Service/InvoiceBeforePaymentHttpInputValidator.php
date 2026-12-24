@@ -24,7 +24,7 @@ final class InvoiceBeforePaymentHttpInputValidator
     public static function normalize(array $payload): array
     {
         $version = $payload['contract_version'] ?? null;
-        if (!is_string($version) || !in_array(trim($version), ['UC004-V1', 'UC004-V2'], true)) {
+        if (!is_string($version) || !in_array(trim($version), ['UC004-V1', 'UC004-V2', 'UC004-V3', 'UC004-V4'], true)) {
             throw SifException::validation('Unsupported invoice-before-payment contract version');
         }
 
@@ -49,6 +49,16 @@ final class InvoiceBeforePaymentHttpInputValidator
         $entityId = self::positiveId($payload['entity_id'] ?? null, 'entity_id');
 
         $context = [];
+        // Version the signed extension: an older SIF must reject V3 instead
+        // of silently discarding the operator's electronic-invoice marker.
+        if (in_array($version, ['UC004-V3','UC004-V4'], true)) {
+            if (!array_key_exists('e_fact', $payload)) {
+                throw SifException::validation('UC004-V3 requires e_fact');
+            }
+            $context['e_fact'] = InvoiceBeforePaymentPayloadBuilder::electronicFlag($payload);
+        } elseif (array_key_exists('e_fact', $payload)) {
+            throw SifException::validation('UC004-V3 is required for e_fact');
+        }
         if (array_key_exists('observations', $payload)) {
             if (!is_string($payload['observations'])) {
                 throw SifException::validation('Invalid invoice before payment observations');
@@ -101,13 +111,27 @@ final class InvoiceBeforePaymentHttpInputValidator
             throw SifException::validation('Unknown invoice-before-payment action');
         }
 
-        if (($version === 'UC004-V2' || $action === 'confirm') && !isset($context['billing_country'])) {
+        if (($version !== 'UC004-V1' || $action === 'confirm') && !isset($context['billing_country'])) {
             throw SifException::validation('UC069 explicit fiscal country is required');
         }
 
+        if ($version === 'UC004-V4') {
+            if (($payload['mail_review'] ?? null) !== true) throw SifException::validation('UC004 mail review required');
+            $context['mail_review'] = true;
+            if ($action === 'confirm') {
+                $choice = $payload['delivery'] ?? null;
+                if (!is_array($choice) || array_keys($choice) !== ['destination','fingerprint']
+                    || !in_array($choice['destination'], ['CONTACT','GESTIO','NONE'], true)
+                    || !is_string($choice['fingerprint']) || !preg_match('/^[a-f0-9]{64}$/D',$choice['fingerprint']))
+                    throw SifException::validation('Invalid UC004 delivery choice');
+                $context['delivery'] = $choice;
+            } elseif (array_key_exists('delivery',$payload)) throw SifException::validation('Unexpected UC004 delivery choice');
+        } elseif (array_key_exists('mail_review',$payload) || array_key_exists('delivery',$payload)) {
+            throw SifException::validation('UC004-V4 required for delivery review');
+        }
         $fingerprint = null;
         if ($action === 'confirm') {
-            if ($version !== 'UC004-V2') {
+            if ($version === 'UC004-V1') {
                 throw SifException::validation('UC069 fiscal confirmation requires UC004-V2; V1 is preview-only');
             }
             // UC-069: verify consent at the SIF trust boundary, not solely

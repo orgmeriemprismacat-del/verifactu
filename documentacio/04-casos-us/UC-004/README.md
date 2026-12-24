@@ -1,5 +1,21 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Confirmació del correu · 24/12/2026
+
+[DEC-UC004-CORREU-EMISSIO-2026-12-24-04](../../../00-control/01-governanca/DEC-UC004-CORREU-EMISSIO-2026-12-24-04.md): UC004-V4 permet seleccionar responsable, gestió o sense correu, revisar i confirmar amb l'emissió; reserva atòmica i worker DEV dedicat, PDF verificat. La previsualització continua sense efectes. QA ajornat, sense activació ni desplegament.
+
+## UI, responsable i correu · 24/12/2026
+
+[DEC-UC004-CONTACTE-CORREU-2026-12-24-03](../../../00-control/01-governanca/DEC-UC004-CONTACTE-CORREU-2026-12-24-03.md): mateix estil dels apartats nous; escriptor d'entitats de Factura manual reutilitzat, amb edició només de nom, cognoms i correu del contacte i historial persistent. La mostra de correu usa el compositor de Factura manual; la previsualització no envia ni reserva cap notificació. `INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED=1` i permís de Factura manual si cal desar. No es canvien dades fiscals ni es bloqueja l'emissor pel fet que el writer no estigui disponible. QA ajornat, no desplegat.
+
+## Accés transitori DEV · 24/12/2026
+
+[DEC-UC004-DEV-RELEASE-2026-12-24-02](../../../00-control/01-governanca/DEC-UC004-DEV-RELEASE-2026-12-24-02.md): la candidata #2234 substitueix els hard-503 UC004 per un únic switch `SIF_UC004_TRANSITIONAL_DEV_ENABLED=1` a INTRA i PAY DEV; PAY amb `SIF_AEAT_ENABLED=0`. Inclou menú, ruta, cerca, entitats, token, emissió i document. QA ajornat, sense desplegament, ni activació, ni GO de fiscalitat real. Les evidències antigues de 503 són històriques.
+
+## Mode transitori · 24/12/2026 — E_FACT independent
+
+[DEC-UC004-EFACT-TRANSITORI-2026-12-24-01](../../../00-control/01-governanca/DEC-UC004-EFACT-TRANSITORI-2026-12-24-01.md): una casella opcional desmarcada per defecte, mateix circuit i PDF, EMESA_ABANS_COBRAMENT sempre 1, E_FACT 0/1. Contracte signat UC004-V3, preview vinculat a la marca i ID d'operació inalterat; no crea CHARGE ni nou emissor. V1/V2 sense marca continuen compatibles. 40 comprovacions Node passades (parcials), PHP CLI/MySQL/HTTP no executats, hard-503 intacte. #1982 i #781 continuen amb validació funcional/fiscal i d'entorn pendents, format electrònic estructurat separat futur.
+
 ## Integració de codi sobre main — 21/12/2026
 
 La responsable ha autoritzat integrar les PR pròpies de Generar factura abans de pagar abans de reprendre la revisió funcional. La candidata recupera #1143 (27 rutes: 26 blobs exactes i aquest README amb la present nota) sobre `main@65b1043f5dd5230880f2a7c4ce910f4533b70ab5` i la precisió documental #1436 de la UC-069. **NO-GO d'activació:** no es retiren hard-503/410 ni es canvien flags, fiscalitat, AEAT/QR, entorns o DDL. Les indicacions anteriors «en branca» són històriques i queden superades només pel resultat de fusió que es verifici a GitHub. Les proves passades del 18–24/10 són evidència històrica, no proves reexecutades el 21/12. [Dossier de conciliació](2026-12-21-integracio-1143-1436.md). #1982 queda obert per a la revisió funcional conjunta.
