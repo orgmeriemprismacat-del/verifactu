@@ -58,7 +58,7 @@ assert.match(sliceSchema,/enrollment_fund_movement_fiscal_attribution/);
 assert.match(links,/function project\(/);
 assert.match(links,/INSERT INTO historical_fund_fiscal_slice/);
 assert.match(links,/Historical slices do not conserve original lot/);
-assert.match(read('sif/src/Repository/EnrollmentFundMovementRepository.php'),/assertNoSplitOrigin/);
+assert.match(read('sif/src/Repository/EnrollmentFundMovementRepository.php'),/HistoricalFiscalLotProvenanceRepository::lockEnrollment/);
 assert.match(read('sif/src/Repository/ManualLinkedSettlementReader.php'),/fiscalSource/);
 assert.match(read('sif/src/Service/PaymentFundAttributionIntegrityGuard.php'),/fiscalSource/);
 assert.equal(JSON.parse(read('sif/config/pay-domain-deployment.json')).sifFiles.filter(f=>f==='database/migrations/2026_12_24_999002_historical_fund_fiscal_slice.sql').length,1);

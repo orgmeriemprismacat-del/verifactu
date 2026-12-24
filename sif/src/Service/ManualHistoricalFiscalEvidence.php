@@ -26,7 +26,7 @@ final class ManualHistoricalFiscalEvidence
         $route=ManualHistoricalReceiptFamily::route($uuid,$ev['family'],$ev['lines']);
         $plan=$route['uncovered'];
         if($plan===[])throw SifException::conflict('No uncovered original funds; assign existing invoice');
-        if($route['requires_split']&&!\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::sliceInstalled($db))
+        if($route['requires_split']&&!\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::installed($db))
             throw SifException::conflict('Original historical lot requires fiscal slice reconciliation');
         if(!$route['prior_complete'])throw SifException::conflict('Existing invoice remains pending after original receipt routing');
         foreach($ev['family']['linked'] as $receipt=>$invoices)foreach($invoices as $f=>$linked)

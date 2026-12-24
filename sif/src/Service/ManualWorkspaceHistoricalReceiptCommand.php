@@ -130,7 +130,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
         $ev=ManualHistoricalReceiptFamily::read($db,$web,$anchor,['mode'=>'EXISTING','reference'=>$reference]);
         $uuid=$ev['payment']['UUID_PAYMENT'];
         $route=ManualHistoricalReceiptFamily::route($uuid,$ev['family'],$ev['lines']);
-        $sliceReady=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::sliceInstalled($db);
+        $sliceReady=\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::installed($db);
         if(($route['requires_split']&&!$sliceReady)||$route['uncovered']!==[]){
             if(ManualHistoricalReceiptFamily::read($db,$web,$anchor,['mode'=>'EXISTING','reference'=>$reference])!==$ev)
                 throw SifException::conflict('Original historical proposal changed');

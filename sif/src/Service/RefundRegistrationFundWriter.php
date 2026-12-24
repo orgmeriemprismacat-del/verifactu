@@ -44,9 +44,8 @@ final class RefundRegistrationFundWriter
             [$uuid, $key, 'REFUND_EXIT', $order, $uuidPayment, $part['uuid_factura'], $part['source_enrollment_id'],
                 $part['amount'], 'EUR', null, $caseId, 'UC028 verified monetary lineage']);
         foreach ($plan['selection'] as $index => $edge) {
-            RefundRegistrationSql::execute($db, 'INSERT INTO enrollment_fund_movement_provenance (
-                UUID_MOVEMENT, UUID_SOURCE_MOVEMENT, RELATION_TYPE, ORDRE, IMPORT) VALUES (?, ?, ?, ?, ?)',
-                [$uuid, $edge['uuid_source_movement'], 'CONSUMES', $index + 1, $edge['amount']]);
+            \Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::append(
+                $db,$uuid,$edge['uuid_source_movement'],$edge['amount'],$index+1);
         }
         $stored = RefundRegistrationSql::one($db, 'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE', [$uuid]);
         if ($stored === null) throw SifException::unavailable('Refund exit could not be read after persistence');
@@ -75,10 +74,10 @@ final class RefundRegistrationFundWriter
         if (count($matches) !== 1) throw SifException::conflict('Refund shared-consumer compatibility requires its exact exit');
         $row = $matches[0];
         $indirect = false;
-        $edges = RefundRegistrationSql::rows($db, "SELECT * FROM enrollment_fund_movement_provenance
-            WHERE UUID_MOVEMENT=? AND RELATION_TYPE='CONSUMES' ORDER BY ORDRE,ID FOR UPDATE", [$row['UUID_MOVEMENT']]);
+        $edges = RefundRegistrationSql::rows($db, \Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::sql($db,"SELECT * FROM enrollment_fund_movement_provenance
+            WHERE UUID_MOVEMENT=? AND RELATION_TYPE='CONSUMES' ORDER BY ORDRE,ID FOR UPDATE"), [$row['UUID_MOVEMENT']]);
         foreach ($edges as $edge) {
-            $source = RefundRegistrationSql::one($db, 'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE', [$edge['UUID_SOURCE_MOVEMENT']]);
+            $source = RefundRegistrationSql::one($db, \Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::sql($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE'), [$edge['UUID_SOURCE_MOVEMENT']]);
             if (($source['MOVEMENT_TYPE'] ?? null) !== 'EXTERNAL_ALLOCATION') $indirect = true;
         }
         try {

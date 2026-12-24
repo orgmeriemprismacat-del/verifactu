@@ -28,3 +28,26 @@ foreach(['PACK','GRUP'] as $kind){
 }
 check(Tpv::TERMINAL_RELEASED===false);
 echo "manual TPV signed evidence scope: PASS\n";
+
+$receipt=['UUID_PAYMENT'=>'11111111-1111-4111-8111-111111111111','DS_ORDER'=>'TESTORDER',
+    'METODE'=>'REDSYS','TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','IDPAG'=>123,'IMPORT'=>'95.00'];
+$ev=['amount'=>'95.00','idpag'=>123];
+$alloc=['UUID_FACTURA'=>'22222222-2222-4222-8222-222222222222','IMPORT_ASSIGNAT'=>'95.00',
+    'TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','TIPUS_FACTURA'=>'F1','ESTAT_FACTURA'=>'ISSUED'];
+$states=[
+    ['SIGNED_WITHOUT_JOB',[],[],null,'SIGNED_WITHOUT_JOB'],
+    ['SIGNED_WITHOUT_JOB',[$receipt],[],null,'RECEIPT_WITHOUT_FISCAL_RESULT'],
+    ['INCIDENT',[$receipt],[$alloc],null,'RECEIPT_WITH_FISCAL_RESULT'],
+    ['INCIDENT',[$receipt],[array_replace($alloc,['IMPORT_ASSIGNAT'=>'25.00'])],null,'RECEIPT_PARTIALLY_INVOICED'],
+    ['PROCESSED',[$receipt],[],null,'REVIEW_REQUIRED'],
+    ['PROCESSED',[$receipt],[$alloc],['UUID_PAYMENT'=>$receipt['UUID_PAYMENT'],'UUID_FACTURA'=>$alloc['UUID_FACTURA']],'PROCESSED'],
+    ['QUEUED',[$receipt],[],null,'QUEUED'],
+    ['INCIDENT',[$receipt,$receipt],[],null,'REVIEW_REQUIRED'],
+    ['INCIDENT',[array_replace($receipt,['IDPAG'=>1])],[],null,'REVIEW_REQUIRED'],
+    ['INCIDENT',[$receipt],[array_replace($alloc,['IMPORT_ASSIGNAT'=>'95.01'])],null,'REVIEW_REQUIRED'],
+];
+foreach($states as [$state,$payments,$allocs,$job,$want]){
+    $actual=\Prisma\Sif\Service\ManualWorkspaceTpvRecovery::receiptState($ev,'TESTORDER',$state,$payments,$allocs,$job);
+    if($actual!==$want)throw new RuntimeException("TPV state: $actual != $want");
+}
+echo "PASS confirmed TPV receipt is never re-enqueued or falsely marked processed\n";

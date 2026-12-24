@@ -74,6 +74,27 @@ final class EnrollmentFundMovementRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+    /** Exact attributed lots for ownership/reservation, never payment creation replay. */
+    public function findLogicalExternalAllocationsForPayment(
+        \PDO $db, string $uuidPayment, bool $forUpdate = false
+    ): array {
+        if (trim($uuidPayment) === '') throw SifException::validation('Missing payment UUID');
+        if ($forUpdate) {
+            $q = $db->prepare("SELECT ID_INSC_DESTI FROM enrollment_fund_movement WHERE UUID_PAYMENT=?
+                AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION' ORDER BY ID FOR UPDATE");
+            $q->execute([$uuidPayment]);
+            $ids=array_unique(array_map('intval',$q->fetchAll(\PDO::FETCH_COLUMN)));sort($ids,SORT_NUMERIC);
+            foreach($ids as $id) HistoricalFiscalLotProvenanceRepository::lockEnrollment($db,$id);
+        }
+        $q=HistoricalFiscalLotProvenanceRepository::prepareRead($db,
+            "SELECT ID, UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+            UUID_PAYMENT, UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_DESTI, IMPORT, CURRENCY, CORRELATION_ID
+            FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION'
+            ORDER BY ID, UUID_MOVEMENT");
+        $q->execute([$uuidPayment]);
+        return $q->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public function findFundAllocationsForInvoiceLine(
         \PDO $db,
         int $invoiceLineId,
@@ -116,10 +137,12 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        // Only read-only invoice views use fiscal slices. Locked consumers
-        // still need raw movement provenance and cannot silently spend a slice.
-        if(!$forUpdate)$sql=preg_replace('/\benrollment_fund_movement\b/',HistoricalFundFiscalLinkRepository::fiscalSource($db),$sql);
-        $stmt = $forUpdate?HistoricalFundFiscalLinkRepository::prepareRead($db,$sql):$db->prepare($sql);
+        if($forUpdate){
+            $raw=$db->prepare('SELECT m.UUID_MOVEMENT FROM enrollment_fund_movement m JOIN factura_linia f
+                ON f.ID=? WHERE m.UUID_FACTURA=f.UUID_FACTURA OR m.ID_INSC_DESTI=f.SOURCE_ID ORDER BY m.ID FOR UPDATE');
+            $raw->execute([$invoiceLineId]);$raw->fetchAll(\PDO::FETCH_COLUMN);
+        }
+        $stmt=HistoricalFiscalLotProvenanceRepository::prepareRead($db,$sql);
         $stmt->execute([$invoiceLineId]);
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -610,7 +633,9 @@ final class EnrollmentFundMovementRepository
         ) {
             throw SifException::conflict('Payment changed while reconciling its invoice lots');
         }
-        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
+        $raw=$db->prepare('SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID FOR UPDATE');
+        $raw->execute([$uuidPayment]);$raw->fetchAll(\PDO::FETCH_COLUMN);
+        $stmt = HistoricalFiscalLotProvenanceRepository::prepareRead($db,
             'SELECT UUID_FACTURA, IMPORT_ASSIGNAT
              FROM payment_allocation
              WHERE UUID_PAYMENT = ?
@@ -647,7 +672,7 @@ final class EnrollmentFundMovementRepository
 
         // Read the authoritative payment allocation. It may contain several
         // rows for the same payment and invoice, so never trust one row alone.
-        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
+        $stmt = HistoricalFiscalLotProvenanceRepository::prepareRead($db,
             'SELECT IMPORT_ASSIGNAT
              FROM payment_allocation
              WHERE UUID_PAYMENT = ? AND UUID_FACTURA = ?
@@ -664,7 +689,7 @@ final class EnrollmentFundMovementRepository
             );
         }
 
-        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
+        $stmt = HistoricalFiscalLotProvenanceRepository::prepareRead($db,
             'SELECT *
              FROM enrollment_fund_movement
              WHERE UUID_PAYMENT = ?
@@ -726,7 +751,7 @@ final class EnrollmentFundMovementRepository
         // Only reconstruct a completely unassigned historical payment when
         // exactly one enrollment owns all positive commercial invoice lines.
         // Discount lines are negative and may not have enrollment identifiers.
-        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
+        $stmt = HistoricalFiscalLotProvenanceRepository::prepareRead($db,
             'SELECT ID, SOURCE_TYPE, SOURCE_ID, TOTAL
              FROM factura_linia WHERE UUID_FACTURA = ? FOR UPDATE'
         );
@@ -754,7 +779,7 @@ final class EnrollmentFundMovementRepository
             throw SifException::conflict('No single confirmed enrollment line for historical payment');
         }
 
-        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
+        $stmt = HistoricalFiscalLotProvenanceRepository::prepareRead($db,
             "SELECT DISTINCT SOURCE_ID
              FROM fact_rels
              WHERE UUID_FACTURA = ?
@@ -785,8 +810,8 @@ final class EnrollmentFundMovementRepository
         string $movementType,
         array $allocatedByInvoice
     ): void {
-        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
-            "SELECT UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_ORIGEN,
+        $stmt = HistoricalFiscalLotProvenanceRepository::prepareRead($db,
+            "SELECT UUID_MOVEMENT, UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_ORIGEN,
                     ID_INSC_DESTI, MOVEMENT_TYPE, IMPORT
              FROM enrollment_fund_movement
              WHERE UUID_PAYMENT = ?
@@ -824,12 +849,14 @@ final class EnrollmentFundMovementRepository
                 }
                 $key = $invoice . '|' . $lineId . '|' . $destination;
                 if (isset($seen[$key])) {
-                    throw SifException::conflict(
-                        'Duplicate invoice-line enrollment share for one payment'
-                    );
+                    // Only the durable historical reconciliation can justify
+                    // several distinct original lots on the same fiscal line.
+                    if($movementType!=='EXTERNAL_ALLOCATION'||HistoricalFundFiscalLinkRepository::source($db)!=='enrollment_fund_movement_fiscal')
+                        throw SifException::conflict('Duplicate invoice-line enrollment share for one payment');
+                    (new \Prisma\Sif\Service\PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuidPayment);
                 }
                 $seen[$key] = true;
-                $lineStmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
+                $lineStmt = HistoricalFiscalLotProvenanceRepository::prepareRead($db,
                     'SELECT UUID_FACTURA, SOURCE_TYPE, SOURCE_ID
                      FROM factura_linia WHERE ID = ? FOR UPDATE'
                 );
@@ -843,7 +870,7 @@ final class EnrollmentFundMovementRepository
                 if (strtoupper((string) ($line['SOURCE_TYPE'] ?? '')) !== 'INSCRIPCIO'
                     || (int) ($line['SOURCE_ID'] ?? 0) !== $destination
                 ) {
-                    $link = HistoricalFundFiscalLinkRepository::prepareRead($db,
+                    $link = HistoricalFiscalLotProvenanceRepository::prepareRead($db,
                         "SELECT ID FROM fact_rels
                          WHERE UUID_FACTURA = ? AND ID_FACTURA_LINIA = ?
                            AND SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ?
@@ -1753,8 +1780,8 @@ final class EnrollmentFundMovementRepository
         string $throughMovementUuid,
         ?array $exactParts = null
     ): array {
-        HistoricalFundFiscalLinkRepository::assertNoSplitOrigin($db,$originEnrollmentId);
-        $through = HistoricalFundFiscalLinkRepository::prepareRead($db,
+        HistoricalFiscalLotProvenanceRepository::lockEnrollment($db,$originEnrollmentId);
+        $through = HistoricalFiscalLotProvenanceRepository::prepareRead($db,
             'SELECT ID
              FROM enrollment_fund_movement
              WHERE UUID_MOVEMENT = ?
@@ -1768,7 +1795,7 @@ final class EnrollmentFundMovementRepository
             );
         }
 
-        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
+        $stmt = HistoricalFiscalLotProvenanceRepository::prepareRead($db,
             "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, IMPORT, CURRENCY, UUID_FACTURA, SOURCE_UUID_FACTURA
              FROM enrollment_fund_movement
              WHERE ID_INSC_ORIGEN = ?
@@ -1955,10 +1982,8 @@ final class EnrollmentFundMovementRepository
             return $existing;
         }
 
-        $sources = HistoricalFundFiscalLinkRepository::prepareRead($db,
-            "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE,
-                    UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, DESTINATION_UUID_FACTURA,
-                    ID_FACTURA_LINIA, IMPORT, CURRENCY
+        $sources = HistoricalFiscalLotProvenanceRepository::prepareRead($db,
+            "SELECT *
              FROM enrollment_fund_movement
              WHERE ID < ?
                AND CURRENCY = ?
@@ -2009,7 +2034,7 @@ final class EnrollmentFundMovementRepository
             // generic FIFO; UC090 consumes the exact reviewed sources.
             if (($source['MOVEMENT_TYPE'] ?? null) === 'EXTERNAL_ALLOCATION'
                 && LateDiscountFamilyReservedLotFence::isReserved(
-                    $db, (string)($source['UUID_MOVEMENT'] ?? '')
+                    $db, (string)($source['ORIGINAL_UUID_MOVEMENT'] ?? $source['UUID_MOVEMENT'] ?? '')
                 )) {
                 continue;
             }
@@ -2053,18 +2078,7 @@ final class EnrollmentFundMovementRepository
                 $allocated = min($available, $remaining);
             }
             $order++;
-            $db->prepare(
-                'INSERT INTO enrollment_fund_movement_provenance (
-                    UUID_MOVEMENT, UUID_SOURCE_MOVEMENT,
-                    RELATION_TYPE, ORDRE, IMPORT
-                 ) VALUES (?, ?, ?, ?, ?)'
-            )->execute([
-                $uuidConsumer,
-                (string) $source['UUID_MOVEMENT'],
-                'CONSUMES',
-                $order,
-                $this->amount($allocated),
-            ]);
+            HistoricalFiscalLotProvenanceRepository::append($db,$uuidConsumer,$lot,$this->amount($allocated),$order);
             $remaining -= $allocated;
         }
 
@@ -2087,7 +2101,7 @@ final class EnrollmentFundMovementRepository
     private function lockedConsumedAmountForSource(\PDO $db, string $uuidSourceMovement): int
     {
         if (!$db->inTransaction()) throw new \LogicException('Locked provenance requires transaction');
-        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
+        $stmt = HistoricalFiscalLotProvenanceRepository::prepareRead($db,
             "SELECT p.IMPORT
              FROM enrollment_fund_movement_provenance p
              JOIN enrollment_fund_movement c ON c.UUID_MOVEMENT=p.UUID_MOVEMENT
@@ -2116,7 +2130,7 @@ final class EnrollmentFundMovementRepository
         \PDO $db,
         string $uuidSourceMovement
     ): int {
-        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
+        $stmt = HistoricalFiscalLotProvenanceRepository::prepareRead($db,
             "SELECT COALESCE(SUM(p.IMPORT), 0)
              FROM enrollment_fund_movement_provenance p
              JOIN enrollment_fund_movement c
@@ -2170,7 +2184,7 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
+        $stmt = HistoricalFiscalLotProvenanceRepository::prepareRead($db,$sql);
         $stmt->execute([$uuidMovement]);
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];

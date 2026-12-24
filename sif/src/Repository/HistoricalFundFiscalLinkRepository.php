@@ -183,6 +183,15 @@ final class HistoricalFundFiscalLinkRepository
                 ||$raw['ID_INSC_ORIGEN']!==null||$raw['UUID_CREDIT']!==null||$raw['REVERSES_UUID_MOVEMENT']!==null)
                 throw SifException::conflict('Original historical fiscal target changed');
             self::project([$raw],$parts);
+            if(\Prisma\Sif\Service\LateDiscountFamilyReservedLotFence::isReserved($db,$movement))
+                throw SifException::conflict('Historical receipt reserved for original payer');
+            $meta=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='pending_refund_lot'");
+            if(!$meta)throw SifException::unavailable('Historical receipt reservation metadata unavailable');
+            if((int)$meta->fetchColumn()===1){
+                $q=$db->prepare('SELECT case_id FROM pending_refund_lot WHERE lot_uuid=? AND reserved_cents>0 LIMIT 1 FOR UPDATE');
+                $q->execute([$movement]);
+                if($q->fetchColumn()!==false)throw SifException::conflict('Historical receipt has an active refund reservation');
+            }
             $q=$db->prepare('SELECT UUID_MOVEMENT FROM historical_fund_fiscal_link WHERE UUID_MOVEMENT=? FOR UPDATE');
             $q->execute([$movement]);if($q->fetchColumn()!==false)throw SifException::conflict('Historical lot already bound');
             $slices=self::sliceInstalled($db);
@@ -198,8 +207,12 @@ final class HistoricalFundFiscalLinkRepository
                     ||(string)$r['SOURCE_ID']!==(string)$b['id_insc'])
                     throw SifException::conflict('Historical slice target line changed');
                 if(count($parts)>1){
-                    $q=$db->prepare('INSERT INTO historical_fund_fiscal_slice (UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,IMPORT,COMMAND_ID) VALUES (?,?,?,?,?)');
-                    $args=[$movement,$b['uuid_factura'],$b['invoice_line_id'],$b['amount'],$command];
+                    HistoricalFiscalLotProvenanceRepository::assertInstalled($db);
+                    $logical=HistoricalFiscalLotProvenanceRepository::lotUuid($movement,$b['invoice_line_id']);
+                    $collision=$db->prepare('SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? LIMIT 1 FOR UPDATE');
+                    $collision->execute([$logical]);if($collision->fetchColumn()!==false)throw SifException::conflict('Historical fiscal lot identity collision');
+                    $q=$db->prepare('INSERT INTO historical_fund_fiscal_slice (UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,IMPORT,COMMAND_ID,UUID_LOT) VALUES (?,?,?,?,?,?)');
+                    $args=[$movement,$b['uuid_factura'],$b['invoice_line_id'],$b['amount'],$command,$logical];
                 }else{
                     $q=$db->prepare('INSERT INTO historical_fund_fiscal_link (UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,COMMAND_ID) VALUES (?,?,?,?)');
                     $args=[$movement,$b['uuid_factura'],$b['invoice_line_id'],$command];

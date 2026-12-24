@@ -89,6 +89,38 @@ final class ManualWorkspaceTpvRecovery
             'signed_hash'=>$signed['PAYLOAD_HASH'],'snapshot_hash'=>hash('sha256',$intent['SNAPSHOT_JSON'])];
     }
 
+    /** Never replay a known receipt as a new charge, even if its queue ACK
+     * is missing. Fiscal absence and a real existing allocation are distinct. */
+    public static function receiptState(array $e,string $order,string $state,array $payments,array $allocations,?array $job):string
+    {
+        if(count($payments)!==1)return $payments===[]&&$state!=='PROCESSED'?$state:'REVIEW_REQUIRED';
+        $p=array_values($payments)[0];
+        if(($p['DS_ORDER']??null)!==$order||($p['METODE']??null)!=='REDSYS'
+            ||($p['TIPUS_MOVIMENT']??null)!=='CHARGE'||($p['ESTAT']??null)!=='CONFIRMED'
+            ||(string)($p['IDPAG']??'')!==(string)$e['idpag']
+            ||($p['IMPORT']??null)!==$e['amount'])return 'REVIEW_REQUIRED';
+        if(in_array($state,['QUEUED','PROCESSING','RETRY'],true))return $state;
+        $sum=0;$invoices=[];
+        foreach($allocations as $a){
+            if(!in_array($a['TIPUS_ASSIGNACIO']??null,['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true)
+                ||($a['TIPUS_FACTURA']??null)!=='F1'||($a['ESTAT_FACTURA']??null)!=='ISSUED'
+                ||!is_string($a['UUID_FACTURA']??null)||isset($invoices[$a['UUID_FACTURA']]))
+                return 'REVIEW_REQUIRED';
+            try{$n=ManualLinkedSettlementPolicy::cents($a['IMPORT_ASSIGNAT']);}catch(\Throwable){return 'REVIEW_REQUIRED';}
+            if($n<=0)return 'REVIEW_REQUIRED';
+            $sum+=$n;$invoices[$a['UUID_FACTURA']]=true;
+        }
+        $amount=ManualLinkedSettlementPolicy::cents($e['amount']);
+        if($state==='PROCESSED'){
+            return ($job['UUID_PAYMENT']??null)===$p['UUID_PAYMENT']&&isset($invoices[$job['UUID_FACTURA']??''])
+                &&$sum===$amount?'PROCESSED':'REVIEW_REQUIRED';
+        }
+        if($sum>$amount)return 'REVIEW_REQUIRED';
+        if($sum===$amount)return 'RECEIPT_WITH_FISCAL_RESULT';
+        if($sum===0)return 'RECEIPT_WITHOUT_FISCAL_RESULT';
+        return 'RECEIPT_PARTIALLY_INVOICED';
+    }
+
     private function observe(PDO $db,array $scope,string $order,bool $locked=false):array
     {
         $intent=(new RedsysPaymentIntentRepository())->findByDsOrder($db,$order,$locked);
@@ -111,13 +143,21 @@ final class ManualWorkspaceTpvRecovery
         $payments=[];$repo=new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator());
         foreach(['ds_order','reference','provider_ref'] as $key){
             $payment=$repo->findByExternalReceipt($db,[$key=>$order],$locked);
-            if($payment!==null)$payments[(string)$payment['UUID_PAYMENT']]=true;
+            if($payment!==null)$payments[(string)$payment['UUID_PAYMENT']]=$payment;
         }
         ksort($payments,SORT_STRING);
-        $can=$state==='SIGNED_WITHOUT_JOB'&&$payments===[]&&in_array($intent['STATUS'],['CREATED','PENDING','VALIDATED'],true)
+        $allocations=[];
+        if(count($payments)===1){
+            $q=$db->prepare('SELECT a.UUID_FACTURA,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,f.TIPUS_FACTURA,f.ESTAT_FACTURA
+                FROM payment_allocation a LEFT JOIN factura f ON f.UUID_FACTURA=a.UUID_FACTURA
+                WHERE a.UUID_PAYMENT=? ORDER BY a.ID LIMIT 501'.($locked?' FOR UPDATE':''));
+            $q->execute([array_key_first($payments)]);$allocations=$q->fetchAll(PDO::FETCH_ASSOC);
+        }
+        $state=count($allocations)>500?'REVIEW_REQUIRED':self::receiptState($e,$order,$state,$payments,$allocations,$job);
+        $can=$state==='SIGNED_WITHOUT_JOB' &&$payments===[]&&in_array($intent['STATUS'],['CREATED','PENDING','VALIDATED'],true)
             &&ManualLinkedSettlementPolicy::cents($e['amount'])<=ManualLinkedSettlementPolicy::cents($scope['net'])-ManualLinkedSettlementPolicy::cents($scope['paid']);
         return ['state'=>$state,'amount'=>$e['amount'],'execution_available'=>$can&&self::enabled(),
-            'fingerprint'=>hash('sha256',json_encode([$scope,$e,$state,$payments],JSON_THROW_ON_ERROR)),
+            'fingerprint'=>hash('sha256',json_encode([$scope,$e,$state,array_keys($payments),$allocations],JSON_THROW_ON_ERROR)),
             'evidence'=>$e,'job'=>$job,'can_enqueue'=>$can];
     }
     private static function projection(array $data):array

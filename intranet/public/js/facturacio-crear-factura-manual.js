@@ -1650,7 +1650,10 @@
             REVIEW_REQUIRED:'La notificació requereix revisió.',SIGNED_WITHOUT_JOB:'Notificació signada sense tasca de processament.',
             QUEUED:'Cobrament a la cua Redsys.',PROCESSING:'Redsys està processant el cobrament.',
             RETRY:'La cua Redsys té un reintent programat.',PROCESSED:'Redsys ha processat el cobrament. Consulta les factures relacionades.',
-            INCIDENT:'Incidència de Redsys: cal revisar-la al seu circuit original.'};
+            INCIDENT:'Incidència de Redsys: cal revisar-la al seu circuit original.',
+            RECEIPT_WITH_FISCAL_RESULT:'El cobrament ja té assignació fiscal. Consulta el pagament existent; no el tornis a registrar.',
+            RECEIPT_WITHOUT_FISCAL_RESULT:'Cobrament confirmat sense factura. Cal reconciliar el resultat fiscal amb el circuit original de Redsys; no el tornis a cobrar.',
+            RECEIPT_PARTIALLY_INVOICED:'Cobrament confirmat i facturat parcialment. Revisa les assignacions existents abans de continuar.' };
           result.append(node('p',states[t.state]||'Estat TPV no verificat.','manual-note'));
           if(t.amount)result.append(node('p','Import de la notificació: '+t.amount+' €'));
           if(t.execution_available===true&&typeof t.fingerprint==='string'&&/^[a-f0-9]{64}$/.test(t.fingerprint)){

@@ -6,6 +6,7 @@ namespace Prisma\Sif\Service;
 use PDO;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository;
 
 /**
  * #1986 trusted server-side snapshot for FAC044 lockedAvailability/reserve.
@@ -57,7 +58,7 @@ final class TransitionalEnrollmentFundSnapshot
             }
         }
         foreach ($lots as $id => $amount) {
-            if (LateDiscountFamilyReservedLotFence::isReserved($db, $id)) {
+            if (LateDiscountFamilyReservedLotFence::isReserved($db,(string)($view['credit_rows'][$id]['ORIGINAL_UUID_MOVEMENT']??$id))) {
                 throw new \DomainException('REVIEW: UC090 frozen receipt');
             }
             $roots[$id]['remaining_cents'] = $amount;
@@ -300,13 +301,14 @@ final class TransitionalEnrollmentFundSnapshot
      * Dynamic ancestor row locks require real MySQL deadlock/rollback testing. */
     private function reconcileEnrollment(PDO $db,EnrollmentFundMovementRepository $repo,int $enrollment):array
     {
+        HistoricalFiscalLotProvenanceRepository::lockEnrollment($db,$enrollment);
         $ledger=self::cents($repo->availableAmountForInscription($db,$enrollment,true));
         $rows=self::rows($db,"SELECT m.* FROM enrollment_fund_movement m
             WHERE (m.ID_INSC_ORIGEN=? OR m.ID_INSC_DESTI=?)
             AND m.MOVEMENT_TYPE<>'REVERSAL'
             AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r
                 WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT)
-            ORDER BY m.ID LIMIT 1001 FOR UPDATE",[$enrollment,$enrollment]);
+            ORDER BY m.ID,m.UUID_MOVEMENT LIMIT 1001 FOR UPDATE",[$enrollment,$enrollment]);
         if (count($rows)>1000) throw new \DomainException('REVIEW: enrollment provenance exceeds bounded reconciliation');
         $credits=$debits=$creditRows=$links=$types=[];
         foreach ($rows as $row) {
@@ -433,7 +435,7 @@ final class TransitionalEnrollmentFundSnapshot
             throw new \DomainException('REVIEW: receipt or invoice line not attributed');
         }
 
-        if (LateDiscountFamilyReservedLotFence::isReserved($db, $id)) {
+        if (LateDiscountFamilyReservedLotFence::isReserved($db,(string)($row['ORIGINAL_UUID_MOVEMENT']??$id))) {
             throw new \DomainException('REVIEW: UC090 frozen receipt root');
         }
         return ['uuid_payment'=>$payment, 'uuid_factura'=>$invoice, 'line_id'=>$line,
@@ -479,7 +481,7 @@ final class TransitionalEnrollmentFundSnapshot
             $seen[$consumer] = true;
             $used = self::add($used, $n);
         }
-        if ($used > $amount || LateDiscountFamilyReservedLotFence::isReserved($db, $id)) {
+        if ($used > $amount || LateDiscountFamilyReservedLotFence::isReserved($db,(string)($row['ORIGINAL_UUID_MOVEMENT']??$id))) {
             throw new \DomainException('REVIEW: ancestry lot overdrawn or frozen');
         }
         if ($row['MOVEMENT_TYPE'] === 'EXTERNAL_ALLOCATION') {
@@ -706,7 +708,7 @@ final class TransitionalEnrollmentFundSnapshot
 
     private static function rows(PDO $db, string $sql, array $params): array
     {
-        $q = $db->prepare($sql);
+        $q = HistoricalFiscalLotProvenanceRepository::prepareRead($db,$sql);
         if (!$q || !$q->execute($params)) throw new \RuntimeException('Fund evidence unavailable');
         return $q->fetchAll(PDO::FETCH_ASSOC);
     }
