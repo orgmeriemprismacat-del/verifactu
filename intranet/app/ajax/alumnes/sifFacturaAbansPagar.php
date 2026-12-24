@@ -59,6 +59,63 @@ try {
         return;
     }
 
+    // Dedicated contact-only use of the existing manual entity writer; never
+    // submit fiscal data or create an entity through this path.
+    if (in_array($payload['action'] ?? null, ['contact_detail','contact_save'], true)) {
+        require_once $root . '/app/ManualInvoiceWorkspaceAccess.php';
+        require_once $root . '/app/ManualInvoiceEntityWriterConnection.php';
+        require_once $root . '/app/ManualInvoiceEntityWriter.php';
+        require_once $root . '/app/ManualInvoiceEntitySessionJournal.php';
+        $identity = ManualInvoiceWorkspaceAccess::open(true);
+        $actorId = (string) $identity['actor_id'];
+        if ($actorId !== $actor['actor_id']) throw new RuntimeException('Identitat inconsistent',403);
+        $id = $payload['entity_id'] ?? null;
+        if (!is_int($id) || $id < 1 || $id > 2147483647) throw new InvalidArgumentException('Entitat invàlida',422);
+        $detail = $payload['action'] === 'contact_detail';
+        if (array_keys($payload) !== ($detail ? ['action','entity_id'] :
+            ['action','entity_id','command_id','expected_revision','contact'])) {
+            throw new InvalidArgumentException('Petició de responsable invàlida',422);
+        }
+        $db=ManualInvoiceEntityWriterConnection::open();
+        $writer=new ManualInvoiceEntityWriter();
+        $current=ManualInvoiceEntitySessionJournal::current($_SESSION,$actorId);
+        if ($detail) {
+            if ($current !== null && $current['state']==='DISPATCHED') {
+                $recovered=$writer->confirmedCommand($db,$current['command_id'],$actorId);
+                if ($recovered===null) throw new RuntimeException('Edició anterior pendent de conciliació; recupera la comanda original.',409);
+                ManualInvoiceEntitySessionJournal::reconcile($_SESSION,$actorId,$current['command_id'],$recovered);
+            }
+            $state=$writer->readState($db,$id);
+            if ($state===null) throw new RuntimeException('Entitat no trobada',404);
+            echo json_encode(['ok'=>true,'status'=>'CONTACT_DETAIL','entity_id'=>$id,
+                'revision'=>$state['revision'],'contact'=>$state['contact']],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+            return;
+        }
+        if (!is_array($payload['contact']) || !is_string($payload['expected_revision'])
+            || preg_match('/^[a-f0-9]{64}$/D',$payload['expected_revision'])!==1) {
+            throw new InvalidArgumentException('Contacte o revisió no vàlids',422);
+        }
+        $contact=ManualInvoiceEntitySnapshot::contact($payload['contact']);
+        $request=['action'=>'UPDATE_ENTITY','command_id'=>$payload['command_id'],
+            'entity_id'=>$id,'expected_revision'=>$payload['expected_revision'],'billing'=>[],'contact'=>$contact];
+        if ($current===null || $current['command_id']!==$request['command_id']) {
+            $state=$writer->readState($db,$id);
+            if ($state===null || !hash_equals($state['revision'],$request['expected_revision'])) {
+                throw new RuntimeException('La fitxa ha canviat; torna a carregar-la.',409);
+            }
+        }
+        ManualInvoiceEntitySessionJournal::reserve($_SESSION,$actorId,$request);
+        $saved=$writer->save($db,$request,$actorId,true);
+        ManualInvoiceEntitySessionJournal::complete($_SESSION,$actorId,$request,$saved);
+        $state=$writer->readState($db,$id);
+        if ($state===null || !hash_equals($saved['revision'],$state['revision'])) {
+            throw new RuntimeException('La fitxa ha canviat després del desament; cal revisar-la.',409);
+        }
+        echo json_encode(['ok'=>true,'status'=>'CONTACT_SAVED','entity_id'=>$id,
+            'revision'=>$state['revision'],'contact'=>$state['contact']],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+        return;
+    }
+
     // Normalize all invoice-critical identifiers before any signed SIF call.
     // Never rely on PHP casts of booleans, arrays or numeric prefixes.
     try {
@@ -99,7 +156,10 @@ try {
     echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $exception) {
     $status = (int) $exception->getCode();
-    if ($status === 401) {
+    if (in_array($status, [404,409,422], true)) {
+        http_response_code($status);
+        echo json_encode(['ok'=>false,'error'=>$exception->getMessage()],JSON_UNESCAPED_UNICODE);
+    } elseif ($status === 401) {
         http_response_code(401);
         echo json_encode(['ok' => false, 'error' => 'Invoice-before-payment session not authorized']);
     } elseif ($status === 503) {

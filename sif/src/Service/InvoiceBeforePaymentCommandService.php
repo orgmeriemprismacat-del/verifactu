@@ -51,7 +51,30 @@ final class InvoiceBeforePaymentCommandService
             $confirmationError = ['code' => $error->getCode(), 'message' => $error->getMessage()];
         }
 
+        $mail = null;
+        $mailUnavailable = false;
+        // Reuse the same source template as Factura manual. This is a draft,
+        // never an outbox reservation or an authorization to send.
+        if (array_key_exists('e_fact', $context)) {
+            try {
+                $drafts = ManualWorkspaceInvoiceMail::draftPreviews(
+                    $prepared['payload']['billing'], $prepared['payload']['lines'],
+                    $prepared['payload']['totals']['total']
+                );
+                if (isset($drafts['CONTACT'])) {
+                    $draft=$drafts['CONTACT'];
+                    $mail = ['to'=>$draft['to'],'subject'=>$draft['subject'],'text'=>$draft['text'],
+                        'attachment'=>'factura.pdf','preview_only'=>true];
+                } else {
+                    $mailUnavailable = true;
+                }
+            } catch (\Throwable) {
+                $mailUnavailable = true;
+            }
+        }
         return [
+            'mail_preview' => $mail,
+            'mail_preview_unavailable' => $mailUnavailable,
             'fiscal_confirmation_ready' => $confirmationError === null,
             'fiscal_confirmation_error' => $confirmationError,
             'ok' => true,

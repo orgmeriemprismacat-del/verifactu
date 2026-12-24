@@ -4830,3 +4830,7 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 ## 2026-12-24 · DEC-UC004-DEV-RELEASE-2026-12-24-02 — Accés transitori DEV
 
 Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contracte candidat](DEC-UC004-DEV-RELEASE-2026-12-24-02.md): switch únic UC004 a INTRA/PAY DEV, AEAT explícitament pausada, QR independent, ACL i HMAC preservats; no obrir altres emissions. Supera únicament els hard-503 UC004 en la candidata #2234. Sense activació, merge ni desplegament; QA i acceptació fiscal pendents.
+
+## 2026-12-24 · DEC-UC004-CONTACTE-CORREU-2026-12-24-03 — Estètica i contacte mestre
+
+**ACORDADA expressament per Meriem:** adaptar estètica, mostrar el correu i permetre editar/desar responsable també a fitxa mestre (com Factura manual). [Contracte candidat](DEC-UC004-CONTACTE-CORREU-2026-12-24-03.md). Reutilitzar escriptor i historial amb canvis exclusius de contacte, sense alterar fiscalitat; mostra del compositor compartit, sense enviar ni encolar el correu directe. #2234, QA ajornat, sense merge ni desplegament.

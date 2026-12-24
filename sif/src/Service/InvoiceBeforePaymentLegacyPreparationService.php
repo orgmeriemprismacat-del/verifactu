@@ -99,6 +99,7 @@ final class InvoiceBeforePaymentLegacyPreparationService
                 'province' => $billing['province'] ?? null,
                 'country' => $billing['country'] ?? 'ES',
                 'email' => $billing['email'] ?? null,
+                'responsible' => $billing['responsible'] ?? null,
                 'id_type' => $payload['billing']['id_type'] ?? null,
                 'id_country' => $payload['billing']['id_country'] ?? null,
             ],

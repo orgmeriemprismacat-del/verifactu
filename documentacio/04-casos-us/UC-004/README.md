@@ -1,5 +1,9 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## UI, responsable i correu · 24/12/2026
+
+[DEC-UC004-CONTACTE-CORREU-2026-12-24-03](../../../00-control/01-governanca/DEC-UC004-CONTACTE-CORREU-2026-12-24-03.md): mateix estil dels apartats nous; escriptor d'entitats de Factura manual reutilitzat, amb edició només de nom, cognoms i correu del contacte i historial persistent. La mostra de correu usa el compositor de Factura manual; la previsualització no envia ni reserva cap notificació. `INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED=1` i permís de Factura manual si cal desar. No es canvien dades fiscals ni es bloqueja l'emissor pel fet que el writer no estigui disponible. QA ajornat, no desplegat.
+
 ## Accés transitori DEV · 24/12/2026
 
 [DEC-UC004-DEV-RELEASE-2026-12-24-02](../../../00-control/01-governanca/DEC-UC004-DEV-RELEASE-2026-12-24-02.md): la candidata #2234 substitueix els hard-503 UC004 per un únic switch `SIF_UC004_TRANSITIONAL_DEV_ENABLED=1` a INTRA i PAY DEV; PAY amb `SIF_AEAT_ENABLED=0`. Inclou menú, ruta, cerca, entitats, token, emissió i document. QA ajornat, sense desplegament, ni activació, ni GO de fiscalitat real. Les evidències antigues de 503 són històriques.
