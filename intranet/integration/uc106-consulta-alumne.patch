@@ -1,6 +1,0 @@
---- a/intranet/alumnes-mostrar-alumne.php
-+++ b/intranet/alumnes-mostrar-alumne.php
-@@ -70,2 +70,3 @@
- <?php } ?>
-+		<script defer src="/js/uc106-course-payment-navigation.js?ver=uc106-1"></script>
- 	</body>
