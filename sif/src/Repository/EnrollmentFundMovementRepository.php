@@ -24,7 +24,7 @@ final class EnrollmentFundMovementRepository
             );
         }
 
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             "SELECT (
                 EXISTS (
                     SELECT 1
@@ -68,7 +68,7 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
         $stmt->execute([$uuidPayment]);
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -116,7 +116,7 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
         $stmt->execute([$invoiceLineId]);
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -124,7 +124,7 @@ final class EnrollmentFundMovementRepository
 
     public function lockPayment(\PDO $db, string $uuidPayment): array
     {
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             'SELECT UUID_PAYMENT, IDEMPOTENCY_KEY, TIPUS_MOVIMENT, IMPORT, ESTAT, PROVIDER_REF
              FROM payment_transaction
              WHERE UUID_PAYMENT = ?
@@ -145,7 +145,7 @@ final class EnrollmentFundMovementRepository
         string $uuidFactura,
         int $idInsc
     ): array {
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             "SELECT ID, ORDRE, TOTAL
              FROM factura_linia
              WHERE UUID_FACTURA = ?
@@ -165,7 +165,7 @@ final class EnrollmentFundMovementRepository
             );
         }
 
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             "SELECT fl.ID, fl.ORDRE, fl.TOTAL
              FROM fact_rels fr
              JOIN factura_linia fl
@@ -194,7 +194,7 @@ final class EnrollmentFundMovementRepository
     public function findNetInvoiceLineForInscription(\PDO $db, string $uuidFactura, int $idInsc): array
     {
         if (!$db->inTransaction()) throw new \RuntimeException('Net enrollment coverage requires an active transaction');
-        $stmt = $db->prepare("SELECT ID, ORDRE, TOTAL, SOURCE_TYPE, SOURCE_ID
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,"SELECT ID, ORDRE, TOTAL, SOURCE_TYPE, SOURCE_ID
             FROM factura_linia WHERE UUID_FACTURA = ? AND SOURCE_TYPE = 'INSCRIPCIO'
             AND SOURCE_ID = ? ORDER BY ID FOR UPDATE");
         $stmt->execute([$uuidFactura, $idInsc]);
@@ -607,7 +607,7 @@ final class EnrollmentFundMovementRepository
         ) {
             throw SifException::conflict('Payment changed while reconciling its invoice lots');
         }
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             'SELECT UUID_FACTURA, IMPORT_ASSIGNAT
              FROM payment_allocation
              WHERE UUID_PAYMENT = ?
@@ -644,7 +644,7 @@ final class EnrollmentFundMovementRepository
 
         // Read the authoritative payment allocation. It may contain several
         // rows for the same payment and invoice, so never trust one row alone.
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             'SELECT IMPORT_ASSIGNAT
              FROM payment_allocation
              WHERE UUID_PAYMENT = ? AND UUID_FACTURA = ?
@@ -661,7 +661,7 @@ final class EnrollmentFundMovementRepository
             );
         }
 
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             'SELECT *
              FROM enrollment_fund_movement
              WHERE UUID_PAYMENT = ?
@@ -723,7 +723,7 @@ final class EnrollmentFundMovementRepository
         // Only reconstruct a completely unassigned historical payment when
         // exactly one enrollment owns all positive commercial invoice lines.
         // Discount lines are negative and may not have enrollment identifiers.
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             'SELECT ID, SOURCE_TYPE, SOURCE_ID, TOTAL
              FROM factura_linia WHERE UUID_FACTURA = ? FOR UPDATE'
         );
@@ -751,7 +751,7 @@ final class EnrollmentFundMovementRepository
             throw SifException::conflict('No single confirmed enrollment line for historical payment');
         }
 
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             "SELECT DISTINCT SOURCE_ID
              FROM fact_rels
              WHERE UUID_FACTURA = ?
@@ -782,7 +782,7 @@ final class EnrollmentFundMovementRepository
         string $movementType,
         array $allocatedByInvoice
     ): void {
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             "SELECT UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_ORIGEN,
                     ID_INSC_DESTI, MOVEMENT_TYPE, IMPORT
              FROM enrollment_fund_movement
@@ -826,7 +826,7 @@ final class EnrollmentFundMovementRepository
                     );
                 }
                 $seen[$key] = true;
-                $lineStmt = $db->prepare(
+                $lineStmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
                     'SELECT UUID_FACTURA, SOURCE_TYPE, SOURCE_ID
                      FROM factura_linia WHERE ID = ? FOR UPDATE'
                 );
@@ -840,7 +840,7 @@ final class EnrollmentFundMovementRepository
                 if (strtoupper((string) ($line['SOURCE_TYPE'] ?? '')) !== 'INSCRIPCIO'
                     || (int) ($line['SOURCE_ID'] ?? 0) !== $destination
                 ) {
-                    $link = $db->prepare(
+                    $link = HistoricalFundFiscalLinkRepository::prepareRead($db,
                         "SELECT ID FROM fact_rels
                          WHERE UUID_FACTURA = ? AND ID_FACTURA_LINIA = ?
                            AND SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ?
@@ -903,7 +903,7 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
         $stmt->execute([$idInsc, $idInsc]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
@@ -1338,7 +1338,7 @@ final class EnrollmentFundMovementRepository
             return $result;
         }
 
-        $creditStmt = $db->prepare(
+        $creditStmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             'SELECT UUID_CREDIT, IMPORT_ORIGINAL, ESTAT
              FROM credit_balance
              WHERE UUID_CREDIT = ?
@@ -1708,7 +1708,7 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
         $stmt->execute([$uuidPayment]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
@@ -1750,7 +1750,7 @@ final class EnrollmentFundMovementRepository
         string $throughMovementUuid,
         ?array $exactParts = null
     ): array {
-        $through = $db->prepare(
+        $through = HistoricalFundFiscalLinkRepository::prepareRead($db,
             'SELECT ID
              FROM enrollment_fund_movement
              WHERE UUID_MOVEMENT = ?
@@ -1764,7 +1764,7 @@ final class EnrollmentFundMovementRepository
             );
         }
 
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, IMPORT, CURRENCY, UUID_FACTURA, SOURCE_UUID_FACTURA
              FROM enrollment_fund_movement
              WHERE ID_INSC_ORIGEN = ?
@@ -1951,7 +1951,7 @@ final class EnrollmentFundMovementRepository
             return $existing;
         }
 
-        $sources = $db->prepare(
+        $sources = HistoricalFundFiscalLinkRepository::prepareRead($db,
             "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE,
                     UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, DESTINATION_UUID_FACTURA,
                     ID_FACTURA_LINIA, IMPORT, CURRENCY
@@ -2083,7 +2083,7 @@ final class EnrollmentFundMovementRepository
     private function lockedConsumedAmountForSource(\PDO $db, string $uuidSourceMovement): int
     {
         if (!$db->inTransaction()) throw new \LogicException('Locked provenance requires transaction');
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             "SELECT p.IMPORT
              FROM enrollment_fund_movement_provenance p
              JOIN enrollment_fund_movement c ON c.UUID_MOVEMENT=p.UUID_MOVEMENT
@@ -2112,7 +2112,7 @@ final class EnrollmentFundMovementRepository
         \PDO $db,
         string $uuidSourceMovement
     ): int {
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             "SELECT COALESCE(SUM(p.IMPORT), 0)
              FROM enrollment_fund_movement_provenance p
              JOIN enrollment_fund_movement c
@@ -2166,7 +2166,7 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
         $stmt->execute([$uuidMovement]);
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
@@ -2204,7 +2204,7 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
         $stmt->execute([$uuidMovement]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
@@ -2228,7 +2228,7 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
         $stmt->execute([$uuidMovement]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
@@ -2416,7 +2416,7 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
         $stmt->execute([$key]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
@@ -2447,7 +2447,7 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
         $stmt->execute([
             $movement['uuid_payment'],
             $movement['uuid_factura'],
@@ -2477,7 +2477,7 @@ final class EnrollmentFundMovementRepository
             );
         }
 
-        $stmt = $db->prepare(
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             "SELECT COALESCE(SUM(m.IMPORT), 0)
              FROM enrollment_fund_movement m
              WHERE m.UUID_PAYMENT = ?
@@ -2520,7 +2520,7 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
         $stmt->execute([
             $movement['uuid_payment'],
             $movement['uuid_credit'],
@@ -2558,7 +2558,7 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
         $stmt->execute([
             $movement['uuid_payment'],
             $movement['uuid_factura'],
@@ -2587,7 +2587,7 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
+        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
         $stmt->execute([$uuidPayment, $movementType]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
@@ -2626,7 +2626,7 @@ final class EnrollmentFundMovementRepository
         \PDO $db,
         string $uuidCredit
     ): void {
-        $creditStmt = $db->prepare(
+        $creditStmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             'SELECT IMPORT_ORIGINAL
              FROM credit_balance
              WHERE UUID_CREDIT = ?
@@ -2640,7 +2640,7 @@ final class EnrollmentFundMovementRepository
             );
         }
 
-        $movementStmt = $db->prepare(
+        $movementStmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             "SELECT m.ID, m.IMPORT
              FROM enrollment_fund_movement m
              WHERE m.UUID_CREDIT = ?

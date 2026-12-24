@@ -146,7 +146,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
         $marks=implode(',',array_fill(0,count($ids),'?'));
         $lots=self::rows($db,"SELECT UUID_MOVEMENT,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,
             IMPORT,CURRENCY,MOVEMENT_TYPE,UUID_CREDIT,REVERSES_UUID_MOVEMENT
-            FROM enrollment_fund_movement WHERE UUID_PAYMENT IN
+            FROM ".\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db)." WHERE UUID_PAYMENT IN
                 (SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=?)
                 OR ID_INSC_DESTI IN ($marks) OR ID_INSC_ORIGEN IN ($marks)
             ORDER BY UUID_MOVEMENT LIMIT 501".$suffix,[$scope['idpag'],...$ids,...$ids]);
@@ -303,6 +303,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
         self::authorize($db,$config,$actor);
         $rows=self::rows($db,"SELECT REQUEST_ID FROM sif_audit_event WHERE RESOURCE_TYPE=?
             AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+            AND REASON_CODE<>'MANUAL_HISTORICAL_FISCAL'
             AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ? ORDER BY ID DESC LIMIT 20",
             [self::RESOURCE,$actor['actor_id']],20);
         return array_map(fn($row)=>$this->status($db,$config,$actor,$row['REQUEST_ID']),$rows);

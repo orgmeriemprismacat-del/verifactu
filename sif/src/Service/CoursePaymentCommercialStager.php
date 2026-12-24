@@ -268,6 +268,15 @@ final class CoursePaymentCommercialStager
         return $this->stageManualGraph($db,$prepared['proposal']['operation'],$prepared['context'],$actor,'uc023-manual-later-v1');
     }
 
+    /** Materialize the separately attested existing receipt, not a payment intent. */
+    public function stageHistorical(\PDO $db,\PDO $web,array $config,array $scope,array $payment,string $uuid,string $actor):array
+    {
+        if(!ManualWorkspaceHistoricalFiscalCommand::enabled($config)||!$db->inTransaction())
+            throw SifException::unavailable('Historical course commercial staging disabled');
+        $p=Uc023ManualCommercialSnapshotProducer::observeHistorical($db,$web,$scope,$payment,$uuid);
+        return $this->stageManualGraph($db,$p['operation'],$p['context'],$actor,'uc023-historical-fiscal-v1');
+    }
+
     private function stageManualGraph(\PDO $db,array $op,array $context,string $actor,string $version):array
     {
         $i=$context['inscription'];

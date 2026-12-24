@@ -206,7 +206,7 @@ final class ManualWorkspaceSharedFiscalDraft
     }
 
     /** Internal typed preparation; never expose raw WEB snapshots to the client. */
-    public function prepare(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $collection,array $billing,?array $lockedIds=null):array
+    public function prepare(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $collection,array $billing,?array $lockedIds=null,?array $historical=null):array
     {
         ManualLinkedCollectionCommand::authorize($sif,$config,$actor,false);
         (new InternalInvoiceBeforePaymentScopeResolver((array)($config['invoice_before_payment']['write_roles']??[])))->resolve($actor);
@@ -214,7 +214,16 @@ final class ManualWorkspaceSharedFiscalDraft
             throw SifException::unavailable('Shared draft requires DEV sources');
         $reader=new ManualLinkedSettlementReader();
         $observe=fn()=>$lockedIds===null?$reader->read($web,$sif,$anchor,$collection,true):$reader->readLockedShared($web,$sif,$anchor,$collection,$lockedIds);
-        $obs=$observe();$scope=self::scope($obs);
+        $obs=$observe();
+        if($historical===null)$scope=self::scope($obs);
+        else{
+            if($obs!==$historical['observation']||($collection['mode']??null)!=='EXISTING'
+                ||!in_array($obs['scope']['kind']??null,['PACK','GRUP'],true))
+                throw SifException::conflict('Historical shared draft changed');
+            $scope=$obs['scope'];
+            // This is the fiscal coverage BEFORE the already recorded receipt.
+            $scope['paid']='0.00';
+        }
         $prices=new ManualInvoiceOriginalPricingReader();
         $priceRead=fn()=>$lockedIds===null?$prices->read($web,$sif,$anchor):$prices->readLockedShared($web,$sif,$anchor);
         $pricing=$priceRead();
@@ -251,6 +260,7 @@ final class ManualWorkspaceSharedFiscalDraft
         unset($line);
         $full=self::compose($scope,$pricing,$canonical,$titles);
         $frozen=$this->fiscalCoverage($sif,$scope,$lockedIds!==null);
+        if($historical!==null&&$frozen!==null)throw SifException::conflict('Historical shared receipt has a prior commercial operation');
         if($frozen===null&&($obs['verified_coverage']??[])!==[])throw SifException::conflict('Missing shared fiscal operation');
         if($frozen!==null){
             $actual=$frozen['fiscal']['issued_coverage'];foreach($actual as &$r)unset($r['recipient_key']);unset($r);
@@ -259,7 +269,7 @@ final class ManualWorkspaceSharedFiscalDraft
             usort($expected,static fn($a,$b)=>strcmp($a['uuid_factura'],$b['uuid_factura']));
             if($actual!=$expected)throw SifException::conflict('Shared fiscal observation differs from immutable graph');
         }
-        $draft=self::fraction($scope,$full,$obs['plan']['new_invoice_amount'],$frozen);
+        $draft=self::fraction($scope,$full,$historical===null?$obs['plan']['new_invoice_amount']:$historical['payment']['IMPORT'],$frozen);
         $choice=ManualWorkspaceUc023Command::billingRequest($billing);
         if($choice['billing_mode']==='ORIGINAL'){
             $b=$canonical['billing'];
@@ -284,13 +294,13 @@ final class ManualWorkspaceSharedFiscalDraft
         (new InvoicePayloadValidator())->validate($canonical);
         if($observe()!==$obs||$priceRead()!==$pricing||$load()!==$snapshot||$this->fiscalCoverage($sif,$scope,$lockedIds!==null)!==$frozen)
             throw SifException::conflict('Shared original purchase changed during preview');
-        $preview=['ok'=>true,'status'=>'SHARED_WORKSPACE_FISCAL_PREVIEW','scope'=>$scope,'simulation'=>true,
+        $preview=['ok'=>true,'status'=>'SHARED_WORKSPACE_FISCAL_PREVIEW','scope'=>$historical===null?$scope:$obs['scope'],'simulation'=>true,
             'creates_invoice'=>false,'creates_payment'=>false,'execution_available'=>false,
             'billing'=>$recipient,'lines'=>$draft['lines'],'total'=>$draft['total'],
             'recipient_compatible'=>$compatible,
             'collection_amount'=>$obs['plan']['collection_amount']??null,'prior_allocations'=>$obs['plan']['invoice_allocations'],
             'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$canonical,$draft['shares'],$obs,$pricing,$snapshot,$frozen])];
         return ['preview'=>$preview,'payload'=>$canonical,'snapshot'=>$snapshot,'fiscal_snapshot'=>$fiscalSnapshot,
-            'source_payload'=>$sourcePayload,'recipient_identity'=>$identity,'original_identity'=>$original,'shares'=>$draft['shares'],'pricing'=>$pricing,'observation'=>$obs,'full_draft'=>$full,'frozen'=>$frozen];
+            'source_payload'=>$sourcePayload,'recipient_identity'=>$identity,'original_identity'=>$original,'shares'=>$draft['shares'],'fiscal_scope'=>$scope,'pricing'=>$pricing,'observation'=>$obs,'full_draft'=>$full,'frozen'=>$frozen];
     }
 }

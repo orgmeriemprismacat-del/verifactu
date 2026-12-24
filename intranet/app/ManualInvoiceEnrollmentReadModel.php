@@ -27,7 +27,7 @@ final class ManualInvoiceEnrollmentReadModel
     public function __construct(private Closure $web,private Closure $intra,private Closure $familyEvidence,private Closure $requireEconomicRead,private ?Closure $identityAliases=null) {}
 
     /** Caller owns a manual-invoice authenticated read-only POST boundary. */
-    public function search(mixed $criterion,mixed $raw):array
+    public function search(mixed $criterion,mixed $raw,bool $historical=false):array
     {
         [$criterion,$term]=self::validateSearch($criterion,$raw);
         $where='';$params=[];$types='';
@@ -78,14 +78,16 @@ final class ManualInvoiceEnrollmentReadModel
         }
         // A matched participant can be fully paid while another member of
         // their PACK/GRUP still owes money. Scope net is checked below.
+        $balanceCondition=$historical?'m.PAGAMENT>0':'m.A_PAGAR>0 AND m.A_PAGAR>m.PAGAMENT';
+        $rootCondition=$historical?'i.PAGAMENT>0':'i.A_PAGAR>0 AND i.A_PAGAR>i.PAGAMENT';
         $roots=($this->web)('SELECT '.self::FIELDS.' FROM inscripcions i'.self::JOIN_COURSE
             ." WHERE ($where) AND i.TIPUS_INSC IN ('I','P','G')
                AND i.`INSC CURS` IN ('0','1','M')
-               AND ((i.A_PAGAR>0 AND i.A_PAGAR>i.PAGAMENT)
+               AND (($rootCondition)
                  OR (i.TIPUS_INSC IN ('P','G') AND i.IDPAG>0 AND EXISTS
                     (SELECT 1 FROM inscripcions m WHERE m.IDPAG=i.IDPAG
                        AND m.TIPUS_INSC=i.TIPUS_INSC AND m.`INSC CURS` IN ('0','1','M')
-                       AND m.A_PAGAR>0 AND m.A_PAGAR>m.PAGAMENT)))
+                       AND $balanceCondition)))
                ORDER BY i.COGNOMS,i.NOM,i.ID LIMIT ".(self::LIMIT+1),$types,$params);
         if(count($roots)>self::LIMIT) throw new InvalidArgumentException('Massa inscripcions; afina la cerca',422);
         // Maintain the FULL economic read boundary used by Consulta informació.
@@ -108,7 +110,7 @@ final class ManualInvoiceEnrollmentReadModel
             if(isset($seen[$key]))continue;
             $seen[$key]=true;
             try {
-                $scope=$this->scope($root);
+                $scope=$this->scope($root,$historical);
                 if($scope!==null)$scopes[]=$scope;
             } catch (RuntimeException $error) {
                 // Inconsistent or unavailable family evidence never exposes
@@ -127,7 +129,7 @@ final class ManualInvoiceEnrollmentReadModel
         $rows=($this->web)('SELECT '.self::FIELDS.' FROM inscripcions i'.self::JOIN_COURSE
             .' WHERE i.ID=? LIMIT 2','i',[$id]);
         if(count($rows)!==1)throw new RuntimeException('La inscripció ja no és inequívoca',409);
-        $scope=$this->scope($rows[0]);
+        $scope=$this->scope($rows[0],($selection['historical_search']??false)===true);
         if($scope===null || $scope['key']!==($selection['key']??null)
             || !is_string($selection['fingerprint']??null)
             || !hash_equals($scope['fingerprint'],$selection['fingerprint'])) {
@@ -136,7 +138,7 @@ final class ManualInvoiceEnrollmentReadModel
         return $scope;
     }
 
-    private function scope(array $root):?array
+    private function scope(array $root,bool $historical=false):?array
     {
         $kind=$root['TIPUS_INSC']??null;
         $id=self::id($root['ID']??null);
@@ -210,7 +212,7 @@ final class ManualInvoiceEnrollmentReadModel
                 'original_price'=>null,'discount'=>null,
             ];
         }
-        if($net<=$paid)return null;
+        if($historical?($paid===0||$net===0):($net<=$paid))return null;
         return ['key'=>$kind==='I'?'I:'.$id:$kind.':'.$idpag,'root_id'=>$id,'idpag'=>$idpag,
             'kind'=>['I'=>'CURS','P'=>'PACK','G'=>'GRUP'][$kind],
             'subject'=>$kind==='G'?trim((string)$responsible['NOM'].' '.(string)$responsible['COGNOMS']):
@@ -218,7 +220,7 @@ final class ManualInvoiceEnrollmentReadModel
             'net'=>self::money($net),'paid'=>self::money($paid),'pending'=>self::money($net-$paid),
             'members'=>$items,'has_legacy_invoice_reference'=>$hasInvoice,
             'fingerprint'=>hash('sha256',json_encode([$root,$members,$responsible,$evidence],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)),
-            'source'=>'WEB_PROJECTION','can_issue_invoice'=>false,'can_register_payment'=>false];
+            'source'=>'WEB_PROJECTION','can_issue_invoice'=>false,'can_register_payment'=>false]+($historical?['historical_search'=>true]:[]);
     }
 
     private function members(int $idpag):array
@@ -290,3 +292,4 @@ final class ManualInvoiceEnrollmentReadModel
         } finally {$stmt->close();}
     }
 }
+

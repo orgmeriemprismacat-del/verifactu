@@ -119,7 +119,7 @@ final class Uc023ManualCommercialSnapshotProducer
 
     /** Verified WEB context; price source is explicit, never a current
      * catalogue tariff or a browser-supplied gross/discount. */
-    private static function readContext(PDO $sif,PDO $web,array $scope):array
+    private static function readContext(PDO $sif,PDO $web,array $scope,string $expectedPaid='0.00'):array
     {
         if($web->inTransaction())throw SifException::conflict('UC023 requires fresh WEB reads');
         $id=$scope['member_ids'][0];$idpag=$scope['idpag'];
@@ -152,7 +152,7 @@ final class Uc023ManualCommercialSnapshotProducer
         if(count($members)!==1||(string)($r['ID']??'')!==(string)$id||($r['TIPUS_INSC']??null)!=='I'
             ||!in_array((string)($r['ESTAT']??''),['0','1','M'],true)
             ||!in_array(trim((string)($r['FACTURA_RELACIONADA']??'')),['','0'],true)
-            ||self::amount($r['NET']??null)!==$scope['net']||self::amount($r['PAID']??null)!=='0.00'
+            ||self::amount($r['NET']??null)!==$scope['net']||self::amount($r['PAID']??null)!==$expectedPaid
             ||(string)($r['ESTAT']??'')!==(string)($i['INSC CURS']??'')
             ||(string)($r['FACTURA_RELACIONADA']??'')!==(string)($i['FACTURA_RELACIONADA']??''))
             throw SifException::conflict('UC023 current WEB enrollment no longer matches the original scope');
@@ -174,16 +174,46 @@ final class Uc023ManualCommercialSnapshotProducer
     public static function build(array $context,array $scope,array $collection,string $uuid):array
     {
         $collection=ManualLinkedSettlementPolicy::request($collection);
+        if($collection['mode']!=='TRANSFER')throw SifException::conflict('UC023 requires a new transfer');
+        return self::buildFromReceipt($context,$scope,$collection['amount'],$collection['date'],$uuid,'0.00',null);
+    }
+
+    /** Historical receipt source is distinct from a new transfer. Price and
+     * tax snapshots refer to an existing CHARGE; never construct a receipt. */
+    public static function observeHistorical(PDO $sif,PDO $web,array $scope,array $payment,string $uuid):array
+    {
+        self::assertTarget($sif,$web);
+        if(($scope['kind']??null)!=='CURS'||count($scope['member_ids']??[])!==1
+            ||($scope['paid']??null)!==($payment['IMPORT']??null)
+            ||!\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::uuid($payment['UUID_PAYMENT']??null)
+            ||($payment['ESTAT']??null)!=='CONFIRMED'||($payment['TIPUS_MOVIMENT']??null)!=='CHARGE')
+            throw SifException::conflict('Unproven historical course receipt');
+        self::assertNoIntent($sif,$scope['member_ids'][0],$scope['idpag'],$sif->inTransaction());
+        if(self::rows($sif,"SELECT UUID_OPERATION FROM commercial_operation WHERE
+             (SOURCE_TYPE='CURS' AND SOURCE_ID=?) OR
+             (SOURCE_TYPE='CURS_PAYMENT' AND SOURCE_ID LIKE CONCAT('ID_INSC:',?,'|IDPAG:%'))
+             LIMIT 1".($sif->inTransaction()?' FOR UPDATE':''),[(string)$scope['member_ids'][0],(string)$scope['member_ids'][0]])!==[])
+            throw SifException::conflict('Historical course has an existing commercial source');
+        if(getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_READ_ENABLED')!=='1')
+            throw SifException::unavailable('Manual original price source disabled');
+        $context=self::readContext($sif,$web,$scope,$scope['paid']);
+        $day=self::courseDay($payment['DATA_MOVIMENT']);
+        return ['context'=>$context,'price'=>self::price($context,$scope['net']),
+            'operation'=>self::buildFromReceipt($context,$scope,$payment['IMPORT'],$day,$uuid,$scope['paid'],$payment['UUID_PAYMENT'])];
+    }
+
+    private static function buildFromReceipt(array $context,array $scope,string $amount,string $day,string $uuid,string $expectedPaid,?string $historicalPayment):array
+    {
         $i=$context['inscription']??[];$course=$context['course']??[];
         $id=$scope['member_ids'][0]??null;$idpag=$scope['idpag']??null;
-        $amount=self::amount($collection['amount']??null);$net=self::amount($scope['net']??null);
+        $amount=self::amount($amount);$net=self::amount($scope['net']??null);
         if(!is_int($id)||$id<1||!is_int($idpag)||$idpag<1||($scope['kind']??null)!=='CURS'
-            ||(!is_array($scope['member_ids']??null)||count($scope['member_ids'])!==1)||($scope['paid']??null)!=='0.00'
+            ||(!is_array($scope['member_ids']??null)||count($scope['member_ids'])!==1)||($scope['paid']??null)!==$expectedPaid
             ||(string)($i['ID']??'')!==(string)$id||(string)($i['IDPAG']??'')!==(string)$idpag
-            ||self::amount($i['A_PAGAR']??null)!==$net||self::amount($i['PAGAMENT']??null)!=='0.00'
+            ||self::amount($i['A_PAGAR']??null)!==$net||self::amount($i['PAGAMENT']??null)!==$expectedPaid
             ||!in_array((string)($i['INSC CURS']??''),['0','1','M'],true)
             ||!in_array(trim((string)($i['FACTURA_RELACIONADA']??'')),['','0'],true)
-            ||($collection['mode']??null)!=='TRANSFER'||$amount==='0.00'
+            ||$amount==='0.00'
             ||ManualLinkedSettlementPolicy::cents($amount)>ManualLinkedSettlementPolicy::cents($net)
             ||!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$uuid))
             throw SifException::conflict('UC023 no exact first course receipt source');
@@ -199,8 +229,8 @@ final class Uc023ManualCommercialSnapshotProducer
             throw SifException::conflict('UC023 ambiguous course edition');
         $start=self::courseDay($course['DATAI']??null);$end=self::courseDay($course['DATAF']??null);
         if($end<$start)throw SifException::conflict('UC023 invalid course date interval');
-        $receiptDay=self::courseDay($collection['date']??null);
-        if($receiptDay!==($collection['date']??null))throw SifException::validation('UC023 needs exact receipt day');
+        $receiptDay=self::courseDay($day);
+        if($receiptDay!==$day)throw SifException::validation('UC023 needs exact receipt day');
         $price=self::price($context,$net);
         $tax=['schema'=>self::TAX_POLICY,'iva_regim'=>'EXEMPT','exemption_reason'=>'E1',
             'rate'=>'0.00','tax_amount'=>'0.00','legal_basis'=>'LIVA_20_UNO_9',
@@ -218,6 +248,7 @@ final class Uc023ManualCommercialSnapshotProducer
             'contract_gross'=>$price['gross'],'contract_discount'=>$price['discount'],'discount_components'=>$price['components'],
             'price_source'=>$price['source'],'source_sha256'=>self::digestValue([$identity,$course,$context['discount']??null,
                 $context['promotion_snapshot_present'],$context['qualification']])];
+        if($historicalPayment!==null)$priceSnapshot['historical_payment_uuid']=$historicalPayment;
         // Same commercial identity and receipt-net graph as UC014. Keep
         // original full contract gross and reductions in the frozen snapshot;
         // the canonical allocator produces the fiscal fraction's exact lines.

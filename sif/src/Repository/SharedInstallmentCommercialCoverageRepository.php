@@ -41,7 +41,7 @@ final class SharedInstallmentCommercialCoverageRepository
                 AND d.REQUEST_ID=a.REQUEST_ID AND d.RESOURCE_ID=d.REQUEST_ID AND d.ACTOR_TYPE='HUMAN' AND BINARY d.ACTOR_ID=BINARY a.ACTOR_ID AND d.AFTER_HASH=a.AFTER_HASH
                 AND d.ACTION='DISPATCH' AND d.RESULT='REQUESTED' AND d.SOURCE_ENVIRONMENT='DEVELOPMENT' AND d.SOURCE_CHANNEL='INTRANET'
             LEFT JOIN commercial_operation co ON co.UUID_OPERATION=JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.uuid_operation'))
-            WHERE a.RESOURCE_TYPE='MANUAL_SHARED_FISCAL_COMMAND' AND a.ACTION='BIND_RECIPIENT' AND a.RESULT='SUCCEEDED'
+            WHERE a.RESOURCE_TYPE IN ('MANUAL_SHARED_FISCAL_COMMAND','MANUAL_HISTORICAL_FISCAL_COMMAND') AND a.ACTION='BIND_RECIPIENT' AND a.RESULT='SUCCEEDED'
               AND a.SOURCE_ENVIRONMENT='DEVELOPMENT' AND a.SOURCE_CHANNEL='INTRANET' AND a.ACTOR_TYPE='HUMAN' AND a.RESOURCE_ID=a.REQUEST_ID
               AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.uuid_operation'))=? LIMIT 2".($lock?' FOR UPDATE':''));
         $q->execute([$operation]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);
@@ -62,7 +62,7 @@ final class SharedInstallmentCommercialCoverageRepository
             ($kind==='GRUP'&&$sourceType==='GRUP_INVOICE'&&$sourceId==='IDPAG:'.$idpag)
             ||($kind==='PACK'&&$sourceType==='PACK_PAYMENT'&&preg_match('/^IDPAG:'.$idpag.'\|PACK:[1-9][0-9]*$/D',$sourceId)));
         $identity=$binding['identity']??null;
-        if(!$validSource||!is_array($dispatch)||($binding['uuid_operation']??null)!==$operation||($binding['scope']??null)!==($dispatch['scope']??null)
+        if(!$validSource||!is_array($dispatch)||($binding['uuid_operation']??null)!==$operation||($binding['scope']??null)!==($dispatch['fiscal_scope']??$dispatch['scope']??null)
             ||($binding['scope']['paid']??null)!=='0.00'||($dispatch['prior_allocations']??null)!==[]
             ||!is_array($identity)||$identity!=($dispatch['recipient_identity']??null)
             ||!preg_match('/^NIF:[A-Z0-9]{1,30}$/D',(string)($identity['recipient_key']??''))

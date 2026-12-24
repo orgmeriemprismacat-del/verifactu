@@ -40,13 +40,14 @@ final class ManualWorkspaceInvoiceMail
             return;
         }
         if($mode==='UC004')$r=(new ManualWorkspaceUc004Command())->status($db,$cfg,$actor,$command);
+        elseif($mode==='HISTORICAL_FISCAL')$r=(new ManualWorkspaceHistoricalFiscalCommand())->status($db,$cfg,$actor,$command);
         elseif($mode==='SHARED_FISCAL')$r=(new ManualWorkspaceSharedFiscalCommand())->status($db,$cfg,$actor,$command);
         elseif($mode==='UC023')$r=(new ManualWorkspaceUc023Command())->status($db,$cfg,$actor,$command);
         elseif($mode==='COLLECTION'){
             $r=(new ManualLinkedCollectionCommand())->status($db,$cfg,$actor,$command);
             if(($r['status']??null)==='OUTCOME_UNCERTAIN')$r=(new ManualWorkspaceSharedCollection())->status($db,$cfg,$actor,$command);
         }else throw SifException::validation('Unsupported original invoice delivery owner');
-        $expected=match($mode){'UC004'=>'UC004_COMMITTED','UC023'=>'UC023_COMMITTED','SHARED_FISCAL'=>'SHARED_FISCAL_COMMITTED',default=>'COLLECTION_COMMITTED'};
+        $expected=match($mode){'UC004'=>'UC004_COMMITTED','UC023'=>'UC023_COMMITTED','SHARED_FISCAL'=>'SHARED_FISCAL_COMMITTED','HISTORICAL_FISCAL'=>'HISTORICAL_FISCAL_COMMITTED',default=>'COLLECTION_COMMITTED'};
         if(($r['status']??null)!==$expected||($r['command_id']??null)!==$command
             ||($r['can_repeat']??null)!==false
             ||(!(($r['uuid_factura']??null)===$invoice)&&!in_array($invoice,array_column($r['invoices']??[],'uuid_factura'),true)))
@@ -168,8 +169,8 @@ final class ManualWorkspaceInvoiceMail
             }
             return $choice;
         }
-        if(!in_array($mode,['UC004','UC023','SHARED_FISCAL'],true))return null;
-        $type=$mode==='SHARED_FISCAL'?'MANUAL_SHARED_FISCAL_COMMAND':$mode.'_WORKSPACE_COMMAND';
+        if(!in_array($mode,['UC004','UC023','SHARED_FISCAL','HISTORICAL_FISCAL'],true))return null;
+        $type=match($mode){'SHARED_FISCAL'=>'MANUAL_SHARED_FISCAL_COMMAND','HISTORICAL_FISCAL'=>ManualWorkspaceHistoricalFiscalCommand::RESOURCE,default=>$mode.'_WORKSPACE_COMMAND'};
         $q=$db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND REQUEST_ID=?
             AND BINARY ACTOR_ID=BINARY ? AND ACTION='DISPATCH' AND RESULT='REQUESTED'
             AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2".($locked?' FOR UPDATE':''));

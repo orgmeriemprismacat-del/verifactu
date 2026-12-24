@@ -229,7 +229,7 @@ final class StudentEconomicReadRepository
                     UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_ORIGEN, ID_INSC_DESTI,
                     IMPORT, CURRENCY, UUID_OPERATION, CORRELATION_ID,
                     REVERSES_UUID_MOVEMENT, NOTES, CREATED_AT
-             FROM enrollment_fund_movement
+             FROM " . \Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db) . "
              WHERE ID_INSC_ORIGEN IN ({$marks})
                 OR ID_INSC_DESTI IN ({$marks})
              ORDER BY ID ASC"
@@ -245,7 +245,7 @@ final class StudentEconomicReadRepository
                         UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_ORIGEN, ID_INSC_DESTI,
                         IMPORT, CURRENCY, UUID_OPERATION, CORRELATION_ID,
                         REVERSES_UUID_MOVEMENT, NOTES, CREATED_AT
-                 FROM enrollment_fund_movement
+                 FROM " . \Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db) . "
                  WHERE REVERSES_UUID_MOVEMENT IN ({$marksMovements})
                  ORDER BY ID ASC"
             );

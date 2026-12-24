@@ -660,10 +660,54 @@ final class InvoiceService
         return $this->issueManualSharedInTransaction($db,$config,$payload,$scope,$fullDraft,null,$settle,true);
     }
 
-    private function issueManualSharedInTransaction(\PDO $db,array $config,array $payload,
-        array $scope,array $commercial,?array $confirmation,callable $settle,bool $fraction):array
+    /** First historical fiscal coverage: existing verified CHARGE and original
+     * enrollment lots are linked by the command's atomic settlement callback.
+     * No payment block or new monetary writer is accepted by this entrypoint. */
+    public function issueHistoricalReceiptInTransaction(\PDO $db,array $config,array $payload,
+        array $fiscalScope,array $commercial,callable $settle):array
     {
-        if(!ManualWorkspaceSharedFiscalCommand::enabled($config)||!$db->inTransaction())
+        if(!ManualWorkspaceHistoricalFiscalCommand::enabled($config)||!$db->inTransaction()
+            ||isset($payload['payment'])||($payload['type']??null)!=='F1'||($payload['source_channel']??null)!=='INTRANET'
+            ||$this->requiresBeforePaymentCoverage($payload)||($fiscalScope['paid']??null)!=='0.00')
+            throw SifException::unavailable('Historical receipt fiscal terminal disabled');
+        \Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::assertInstalled($db);
+        if(in_array($fiscalScope['kind'],['PACK','GRUP'],true))
+            return $this->issueManualSharedInTransaction($db,$config,$payload,$fiscalScope,$commercial,null,$settle,true,true);
+        if($fiscalScope['kind']!=='CURS'||count($fiscalScope['member_ids'])!==1||count($payload['relations']??[])!==1
+            ||($payload['relations'][0]['source_type']??null)!=='INSCRIPCIO'
+            ||(int)$payload['relations'][0]['source_id']!==$fiscalScope['member_ids'][0])
+            throw SifException::conflict('Invalid historical course fiscal scope');
+        $this->paymentFlowLocks->lockRelations($db,$payload['relations']);
+        SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$payload['relations']);
+        $this->beforePaymentRedsysGuard->assertNoExistingSifInvoices($db,$payload['relations'],true);
+        if(($this->beforePaymentCoverage??new InvoiceBeforePaymentCoverageRepository())->findClaims($db,$payload['relations'],true)!==[]
+            ||$this->invoices->findByIdempotencyKey($db,$payload['idempotency_key'],true)!==null)
+            throw SifException::conflict('Historical course already fiscally covered');
+        $op=$this->commercialOperations->findByUuid($db,$payload['uuid_operation'],true);
+        $price=json_decode($op['PRICE_SNAPSHOT_JSON']??'null',true,32,JSON_THROW_ON_ERROR);
+        if(!$op||!is_array($price)||($price['historical_payment_uuid']??null)!==($commercial['uuid_payment']??null)
+            ||($price['contract_total']??null)!==$fiscalScope['net']||($price['paid_before']??null)!=='0.00'
+            ||($price['requested_amount']??null)!==$payload['totals']['total'])
+            throw SifException::conflict('Historical course commercial evidence changed');
+        $payload=$this->validator->validate($payload);
+        $payload['year']=$this->fiscalYears->resolveNewInvoiceYear($payload['year']??null);
+        $seq=$this->sequences->next($db,'A',(int)$payload['year']);
+        $created=$this->invoices->createInvoiceGraph($db,$payload,$seq,$this->invoices->lockChainState($db),false);
+        (new CommercialCourseInvoiceCoverageRepository($this->commercialOperations))->claim($db,[
+            'uuid_operation'=>$payload['uuid_operation'],'source_type'=>'CURS','source_id'=>(string)$fiscalScope['member_ids'][0],
+            'amount'=>$payload['totals']['total'],'billing_nif'=>$payload['billing']['nif'],'issue_key'=>$payload['idempotency_key'],
+        ],$created['uuid_factura']);
+        $this->commercialOperations->linkFirstInvoiceIfAbsent($db,$payload['uuid_operation'],$created['uuid_factura']);
+        $result=$settle($db,['ok'=>true,'idempotency_reused'=>false,'uuid_factura'=>$created['uuid_factura'],'num_visible'=>$created['num_visible']]);
+        if(($result['uuid_payment']??null)!==$commercial['uuid_payment'])
+            throw SifException::conflict('Historical fiscal command did not conserve original payment');
+        return $this->appendIssueAudit($db,$payload,$this->withStatusProjection($db,$this->withPdfJob($db,$result)),false);
+    }
+
+    private function issueManualSharedInTransaction(\PDO $db,array $config,array $payload,
+        array $scope,array $commercial,?array $confirmation,callable $settle,bool $fraction,bool $historical=false):array
+    {
+        if(!($historical?ManualWorkspaceHistoricalFiscalCommand::enabled($config):ManualWorkspaceSharedFiscalCommand::enabled($config))||!$db->inTransaction())
             throw SifException::unavailable('Manual shared fiscal terminal disabled');
         (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
         if(isset($payload['payment'])||($payload['type']??null)!=='F1'||($payload['source_channel']??null)!=='INTRANET'

@@ -90,7 +90,8 @@ try {
         <label><span id="manual-enrollment-term-label">Nom</span>
           <input id="manual-enrollment-term" type="search" maxlength="80" placeholder="Nom de l’alumne" required>
         </label>
-        <button type="submit" class="manual-button" id="manual-enrollment-search-btn">Cercar</button>
+        <button type="submit" class="manual-button" id="manual-enrollment-search-btn">Cercar pendents</button>
+        <button type="submit" class="manual-button manual-outline" id="manual-historical-search-btn">Cercar cobraments existents</button>
       </div>
     </form>
     <p id="manual-enrollment-status" class="manual-note" role="status" aria-live="polite"></p>

@@ -242,18 +242,27 @@ final class PaymentRepository
     /** Append ONLY missing fiscal allocation rows for the original CHARGE.
      * The workspace has already locked and independently verified fund lots,
      * fiscal family and WEB projection. Never rewrite its immutable hash. */
-    public function appendHistoricalFiscalAllocations(\PDO $db,array $config,string $uuid,string $hash,array $plan):void
+    public function appendHistoricalFiscalAllocations(\PDO $db,array $config,string $uuid,string $hash,array $plan,?string $historicalCommand=null):void
     {
-        if(!\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::enabled($config)||!$db->inTransaction())
+        $enabled=$historicalCommand===null?\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::enabled($config):\Prisma\Sif\Service\ManualWorkspaceHistoricalFiscalCommand::enabled($config);
+        if(!$enabled||!$db->inTransaction())
             throw SifException::unavailable('Historical fiscal allocation terminal disabled');
         $q=$db->prepare("SELECT UUID_PAYMENT,PAYLOAD_HASH,IMPORT,IDPAG,TIPUS_MOVIMENT,ESTAT FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE");
         $q->execute([$uuid]);$p=$q->fetch(\PDO::FETCH_ASSOC);
         if(!is_array($p)||$p['PAYLOAD_HASH']!==$hash||$p['TIPUS_MOVIMENT']!=='CHARGE'||$p['ESTAT']!=='CONFIRMED')
             throw SifException::conflict('Original historical CHARGE changed');
+        if($historicalCommand!==null){
+            HistoricalFundFiscalLinkRepository::assertInstalled($db);
+            $q=$db->prepare('SELECT l.UUID_MOVEMENT,l.COMMAND_ID FROM historical_fund_fiscal_link l JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
+                WHERE m.UUID_PAYMENT=? ORDER BY l.UUID_MOVEMENT FOR UPDATE');
+            $q->execute([$uuid]);$links=$q->fetchAll(\PDO::FETCH_ASSOC);
+            if($links===[]||array_unique(array_column($links,'COMMAND_ID'))!==[$historicalCommand])
+                throw SifException::conflict('Original historical command does not own all fiscal links');
+        }
         $q=$db->prepare("SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA FOR UPDATE");
         $q->execute([$uuid]);$current=$q->fetchAll(\PDO::FETCH_ASSOC);
         $q=$db->prepare("SELECT UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_DESTI,ID_INSC_ORIGEN,IMPORT,CURRENCY,MOVEMENT_TYPE,UUID_CREDIT,REVERSES_UUID_MOVEMENT
-            FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT FOR UPDATE");
+            FROM ".HistoricalFundFiscalLinkRepository::source($db)." WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT FOR UPDATE");
         $q->execute([$uuid]);$lots=$q->fetchAll(\PDO::FETCH_ASSOC);
         $expected=\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::plan($p['IMPORT'],$current,$lots);
         if($expected!==$plan||$expected['append']===[])throw SifException::conflict('Original historical allocation plan changed');

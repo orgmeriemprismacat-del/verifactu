@@ -50,7 +50,7 @@ final class PaymentFundAttributionIntegrityGuard
 
         $movements = $db->prepare("SELECT UUID_FACTURA, ID_FACTURA_LINIA,
                 ID_INSC_DESTI, IMPORT
-            FROM enrollment_fund_movement
+            FROM ".\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db)."
             WHERE UUID_PAYMENT = ? AND MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
             ORDER BY ID FOR UPDATE");
         $movements->execute([$uuidPayment]);
@@ -122,3 +122,4 @@ final class PaymentFundAttributionIntegrityGuard
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+
