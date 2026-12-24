@@ -7,8 +7,8 @@ Aquesta carpeta conté **àlies llegibles**, no workers duplicats. Els fitxers s
 | Fitxer nou (dins de `cron/`) | Què fa | Llançador que executa (dins de `scripts/`) | Abast i ritme |
 | --- | --- | --- | --- |
 | `pagaments-redsys-processar-cua.php` | Processa cobraments Redsys confirmats i reintents vençuts | `comvive-redsys-queue-cron.php` | DEV; per defecte PREFLIGHT; 10 per execució |
-| `factures-enviar-registres-aeat-lot20.php` | Nova prova AEAT TEST: **20 registres dins una sola petició SOAP**. Worker nou, separat i OFF per defecte | `comvive-aeat-batch20.php` | Només DEV amb dos flags, no validar a PROD |
-| `factures-enviar-registres-aeat.php` | Envia els registres fiscals a l'AEAT segons l'entorn | `comvive-postpayment-aeat-worker.php` | DEV/TEST/PRE/PROD amb autorització; 1 per crida |
+| `aeat/factures-enviar-registres-aeat-lot20.php` | Nova prova AEAT TEST: **20 registres dins una sola petició SOAP**. Worker nou, separat i OFF per defecte | `comvive-aeat-batch20.php` | Només DEV amb dos flags, no validar a PROD |
+| `aeat/factures-enviar-registres-aeat.php` | Envia els registres fiscals a l'AEAT segons l'entorn | `comvive-postpayment-aeat-worker.php` | DEV/TEST/PRE/PROD amb autorització; 1 per crida |
 | `factures-generar-pdf.php` | Genera PDF de factures amb QR i custòdia immutable | `comvive-batch-postpayment-pdf.php` | DEV; fins a 10 per execució |
 | `correus-confirmacio-pagament-curs.php` | Confirmació fiscal de pagament CURS | `comvive-postpayment-course-mail.php` | DEV QA; fins a 20 |
 | `correus-confirmacio-pagament-regal.php` | Targeta privada i confirmació de compra REGAL | `comvive-postpayment-receipt-mail.php` (scope REGAL separat) | DEV QA/PRE/PROD autoritzat; fins a 20 |
@@ -19,11 +19,11 @@ Aquesta carpeta conté **àlies llegibles**, no workers duplicats. Els fitxers s
 | `correus-descomptes-documentals.php` | Correus de validació i preus de descomptes documentals | `comvive-batch-discount-evidence-notices.php` | DEV QA; fins a 20 |
 | `correus-validacions-usoc.php` | Correus de resolució USOC a alumne i Secretaria | `comvive-batch-usoc-secretary-notifications.php` | DEV QA; fins a 20 |
 | `correus-docent-novell.php` | Correus de promoció docent novell | `comvive-batch-novice-secretary-notifications.php` | DEV QA; fins a 20 |
-| `correus-incidencies-aeat.php` | Correus d'incidències i resolucions AEAT | `comvive-aeat-incident-mail.php` | DEV/PRE/PROD amb autorització; en lots |
+| `aeat/correus-incidencies-aeat.php` | Correus d'incidències i resolucions AEAT | `comvive-aeat-incident-mail.php` | DEV/PRE/PROD amb autorització; en lots |
 
 ## JSON privat amb el nom del cron
 
-Quan Comvive executa `htdocs/scripts/cron/<nom>.php`, es grava `htdocs/private/logs/<nom>-last.json`, amb el mateix esquema, registre de fase i proteccions que tenia el llançador anterior. Si s'executa directament el fitxer antic `htdocs/scripts/comvive-*.php`, es continua utilitzant el seu JSON antic. No s'hi migra, esborra ni copia informació històrica. Aquest canvi no activa cap cron, SMTP, PDF ni enviament AEAT.
+Quan Comvive executa l'àlies exacte, a `htdocs/scripts/cron/`, `htdocs/scripts/cron/aeat/` o `htdocs/scripts/cron/proves/` segons el catàleg, es grava `htdocs/private/logs/<nom>-last.json`, amb el mateix esquema, registre de fase i proteccions que tenia el llançador anterior. Si s'executa directament el fitxer antic `htdocs/scripts/comvive-*.php`, es continua utilitzant el seu JSON antic. No s'hi migra, esborra ni copia informació històrica. Aquest canvi no activa cap cron, SMTP, PDF ni enviament AEAT.
 
 | Cron amb nom llegible | JSON privat resultant |
 | --- | --- |
@@ -31,18 +31,18 @@ Quan Comvive executa `htdocs/scripts/cron/<nom>.php`, es grava `htdocs/private/l
 | `correus-descomptes-documentals.php` | `correus-descomptes-documentals-last.json` |
 | `correus-validacions-usoc.php` | `correus-validacions-usoc-last.json` |
 | `correus-docent-novell.php` | `correus-docent-novell-last.json` |
-| `factures-enviar-registres-aeat-lot20.php` | `factures-enviar-registres-aeat-lot20-last.json` |
-| `factures-enviar-registres-aeat.php` | `factures-enviar-registres-aeat-last.json` (DEV i TEST/PRE/PROD) |
+| `aeat/factures-enviar-registres-aeat-lot20.php` | `factures-enviar-registres-aeat-lot20-last.json` |
+| `aeat/factures-enviar-registres-aeat.php` | `factures-enviar-registres-aeat-last.json` (DEV i TEST/PRE/PROD) |
 | `correus-confirmacio-pagament-curs.php` | `correus-confirmacio-pagament-curs-last.json` |
 | `correus-resguards-pack-grup.php` | `correus-resguards-pack-grup-last.json` |
 | `correus-confirmacio-pagament-regal.php` | `correus-confirmacio-pagament-regal-last.json` |
 | `correus-pagaments-denegats.php` | `correus-pagaments-denegats-last.json` |
 | `avisos-interns-curs-preparar-cua.php` | `avisos-interns-curs-preparar-cua-last.json` |
 | `correus-avisos-interns-curs.php` | `correus-avisos-interns-curs-last.json` |
-| `correus-incidencies-aeat.php` | `correus-incidencies-aeat-last.json` |
+| `aeat/correus-incidencies-aeat.php` | `correus-incidencies-aeat-last.json` |
 | `pagaments-redsys-processar-cua.php` | `pagaments-redsys-processar-cua-preflight-last.json` en mode PREFLIGHT o `pagaments-redsys-processar-cua-run-last.json` en mode RUN |
 
-Per Redsys es mantenen dos noms diferents, perquè PREFLIGHT és una inspecció sense cobrament i RUN és el processament real. No s'han de sobreescriure mútuament. El nom nou només s'activa si la tasca executa efectivament el fitxer exacte d'`scripts/cron/`. No s'accepten paths arbitraris ni àlies amb enllaços simbòlics per escollir el nom del fitxer; en qualsevol altre cas es conserva l'antic.
+Per Redsys es mantenen dos noms diferents, perquè PREFLIGHT és una inspecció sense cobrament i RUN és el processament real. No s'han de sobreescriure mútuament. El nom nou només s'activa si la tasca executa efectivament el fitxer exacte de la carpeta autoritzada del catàleg. No s'accepten paths arbitraris ni àlies amb enllaços simbòlics per escollir el nom del fitxer; en qualsevol altre cas es conserva l'antic.
 
 ## Canviar el nom al panell Comvive, sense duplicar tasques
 
@@ -61,7 +61,7 @@ Els fitxers `*-preflight.php`, `*-inspect.php`, `*-diagnose.php`, `*-recovery.ph
 
 ### Nou enviament AEAT en lot de 20: NO ACTIVAR ENCARA
 
-La ruta antiga `cron/factures-enviar-registres-aeat.php` conserva el worker d'**una sola factura**. La nova ruta **diferent** `cron/factures-enviar-registres-aeat-lot20.php` executa `comvive-aeat-batch20.php` → `run-aeat-batch20.php`. La capacitat és 20 si existeixen 20 registres elegibles. Amb menys elegibles envia el paquet parcial quan l'AEAT ho permet; si la resposta exigeix un temps superior a 60 segons no es promet una petició cada minut. [Procediment de preparació](../../../documentacio/07-operacio-i-desplegaments/AEAT-LOT20-DEV-2026-11-17.md). **No programar encara els dos cron en paral·lel.**
+La ruta `cron/aeat/factures-enviar-registres-aeat.php` conserva el worker d'**una sola factura**. La ruta **diferent** `cron/aeat/factures-enviar-registres-aeat-lot20.php` executa `comvive-aeat-batch20.php` → `run-aeat-batch20.php`. La capacitat és 20 si existeixen 20 registres elegibles. Amb menys elegibles envia el paquet parcial quan l'AEAT ho permet; si la resposta exigeix un temps superior a 60 segons no es promet una petició cada minut. [Procediment de preparació](../../../documentacio/07-operacio-i-desplegaments/AEAT-LOT20-DEV-2026-11-17.md). **No programar encara els dos cron en paral·lel.**
 
 
 ## Supervisor privat de fallades dels workers (candidat 18/11/2026)
@@ -103,3 +103,9 @@ Prova offline sense BD ni SMTP: `php sif/tests/cron-worker-alert-monitor-no-db.p
 - Les tasques Comvive antigues que encara apuntin a `scripts/cron/factures-manuals-*.php` s'han d'editar (no duplicar) després de pujar els fitxers revisats. Cap flag, tasca o enviament s'activa per aquesta correcció.
 
 Proves offline: `php sif/tests/cron-worker-alert-monitor-no-db.php`, `php sif/tests/run-cron-alias-report-names-no-db.php`, `php sif/tests/run-manual-pure-qa-bootstrap-no-db.php`. La validació de PHP natiu i del hosting és posterior al lliurament del codi.
+
+## Reorganització AEAT — 24/12/2026
+
+Els tres àlies fiscals es troben ara a `htdocs/scripts/cron/aeat/`. El manifest PAY declara les tres rutes noves i els àlies deleguen dos nivells enrere a `htdocs/scripts/`; es conserven els motors, els gates i els noms dels informes JSON privats. No s'ha de copiar el motor dins d'`aeat/` ni programar-lo per separat. Els noms antics de reports continuen reservats als llançadors directes i els àlies plans ja desplegats poden conservar el mateix nom de report mentre es reconcilia FTP.
+
+**Mode transitori: els tres crons AEAT romanen pausats.** En revisar FTP i les tasques, editar la mateixa tasca pausada amb la ruta nova, mai crear-ne una de duplicada ni reactivar-la. No incloure-les a `SIF_WORKER_ALERT_EXPECTED` mentre estan pausades. No modificar els flags ni secrets. La reactivació fiscal i el backlog continuen pendents de #2119; LOT20 continua exclusiu DEV TEST, amb els mateixos gates. Deixar sense canvis les incidències fiscals, cues, hashes i logs privats.

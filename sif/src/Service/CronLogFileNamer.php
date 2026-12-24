@@ -6,7 +6,8 @@ namespace Prisma\Sif\Service;
 
 /**
  * Keep legacy cron reports untouched. Only a named, exact, non-symlinked
- * scripts/cron/*.php entrypoint writes a report matching its readable name.
+ * scripts/cron entrypoint (including fixed, allowlisted folders) writes a report
+ * matching its readable name.
  * No arbitrary filename or path is ever accepted from the environment.
  */
 final class CronLogFileNamer
@@ -26,10 +27,17 @@ final class CronLogFileNamer
             return $legacyName;
         }
         $candidates = [$root . '/scripts/cron/' . $alias . '.php'];
-        // Only the two relocated manual QA jobs may use this fixed subfolder.
+        // Only the relocated AEAT jobs and manual QA jobs may use their fixed folders.
         // Old flat deployments retain the same name until FTP is reconciled.
         if (in_array($alias, ['factures-manuals-preflight', 'factures-manuals-qa-pura'], true)) {
             $candidates[] = $root . '/scripts/cron/proves/' . $alias . '.php';
+        }
+        if (in_array($alias, [
+            'factures-enviar-registres-aeat',
+            'factures-enviar-registres-aeat-lot20',
+            'correus-incidencies-aeat',
+        ], true)) {
+            $candidates[] = $root . '/scripts/cron/aeat/' . $alias . '.php';
         }
         $realEntrypoint = realpath($entry);
         if ($realEntrypoint === false || is_link($entry)) {

@@ -96,8 +96,47 @@ try {
         throw new RuntimeException('UNAPPROVED_PROVES_ALIAS_ACCEPTED');
     }
     $checks++;
-    // The same AEAT alias covers the non-DEV recorder, with identical naming.
-    $_SERVER['SCRIPT_FILENAME'] = $root . '/scripts/cron/factures-enviar-registres-aeat.php';
+    // Relocated aliases keep the same report name even without flat files.
+    mkdir($root . '/scripts/cron/aeat', 0700);
+    foreach (['AEAT_TEST', 'AEAT_BATCH20_DEV', 'AEAT_INCIDENT_MAIL'] as $role) {
+        [$alias, $legacy] = $aliases[$role];
+        unlink($root . '/scripts/cron/' . $alias . '.php');
+        $entry = $root . '/scripts/cron/aeat/' . $alias . '.php';
+        file_put_contents($entry, "<?php\n");
+        unlink($root . '/private/logs/' . $alias . '-last.json');
+        unlink($root . '/private/logs/' . $legacy);
+        $_SERVER['SCRIPT_FILENAME'] = $entry;
+        PostPaymentCronResultRecorder::blocked($root, $role, 'AEAT_SEND_DISABLED');
+        requireReport($root . '/private/logs/' . $alias . '-last.json', 'BLOCKED');
+        if (is_file($root . '/private/logs/' . $legacy)) {
+            throw new RuntimeException('RELOCATED_AEAT_LEGACY_OVERWRITTEN_' . $role);
+        }
+        $checks++;
+    }
+    // A non-AEAT alias must never become eligible merely by using aeat/.
+    $wrongAe = $root . '/scripts/cron/aeat/factures-generar-pdf.php';
+    file_put_contents($wrongAe, "<?php\n");
+    $_SERVER['SCRIPT_FILENAME'] = $wrongAe;
+    if (CronLogFileNamer::forAlias($root, 'factures-generar-pdf', 'postpayment-pdf-last.json')
+        !== 'postpayment-pdf-last.json') {
+        throw new RuntimeException('UNAPPROVED_AEAT_ALIAS_ACCEPTED');
+    }
+    $checks++;
+    // Symlinked aliases must not redirect reports even if the target is valid.
+    $wrongEntry = $root . '/scripts/cron/aeat/correus-incidencies-aeat.php';
+    $link = $root . '/scripts/cron/correus-incidencies-aeat.php';
+    if (function_exists('symlink') && @symlink($wrongEntry, $link)) {
+        $_SERVER['SCRIPT_FILENAME'] = $link;
+        if (CronLogFileNamer::forAlias($root, 'correus-incidencies-aeat', 'aeat-incident-mail-last.json')
+            !== 'aeat-incident-mail-last.json') {
+            throw new RuntimeException('AEAT_SYMLINK_ENTRYPOINT_ACCEPTED');
+        }
+        unlink($link);
+        $checks++;
+    }
+    // The same nested alias covers the non-DEV recorder, with identical naming.
+    $_SERVER['SCRIPT_FILENAME'] = $root . '/scripts/cron/aeat/factures-enviar-registres-aeat.php';
+    unlink($root . '/private/logs/factures-enviar-registres-aeat-last.json');
     if (!AeatComviveWorkerResultRecorder::blocked($root, 'preproduction', 'test', 'OFFLINE_TEST')) {
         throw new RuntimeException('AEAT_NAMED_REPORT_FAILED');
     }
@@ -161,6 +200,10 @@ try {
         @unlink($path);
     }
     @rmdir($root . '/scripts/cron/proves');
+    foreach (glob($root . '/scripts/cron/aeat/*.php') ?: [] as $path) {
+        @unlink($path);
+    }
+    @rmdir($root . '/scripts/cron/aeat');
     foreach (glob($root . '/scripts/cron/*.php') ?: [] as $path) {
         @unlink($path);
     }

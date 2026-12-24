@@ -11,4 +11,4 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit(1);
 }
-require dirname(__DIR__) . '/comvive-postpayment-aeat-worker.php';
+require dirname(__DIR__, 2) . '/comvive-postpayment-aeat-worker.php';
