@@ -11,4 +11,4 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit(1);
 }
-require dirname(__DIR__) . '/comvive-aeat-incident-mail.php';
+require dirname(__DIR__, 2) . '/comvive-aeat-incident-mail.php';

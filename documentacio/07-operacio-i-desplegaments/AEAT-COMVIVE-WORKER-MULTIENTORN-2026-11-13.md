@@ -112,3 +112,6 @@ ja incorporades en FiscalQueueSchedulingHead.
 
 No equivalen a una connexió AEAT ni a proves E2E. Validar primer en DEV i TEST,
 després PRE; per a PROD requerir validació operativa expressa.
+
+### Actualització de ruta (24/12/2026)
+La tasca llegible individual de Comvive és `htdocs/scripts/cron/aeat/factures-enviar-registres-aeat.php`; delega al llançador multientorn documentat, sense modificar les autoritzacions. Els exemples anteriors de llançador directe són històrics/compatibilitat, no una segona tasca. En mode transitori la tasca continua pausada i no s'activa cap flag. S'ha de conservar la separació DEV/TEST/PRE/PROD i resoldre el backlog (#2119) abans d'autoritzar reactivació fiscal.
