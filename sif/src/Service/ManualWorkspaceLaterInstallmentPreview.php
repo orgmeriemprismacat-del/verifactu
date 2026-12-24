@@ -100,9 +100,10 @@ final class ManualWorkspaceLaterInstallmentPreview
             throw SifException::conflict('UC023 original receipt does not own first F1');
         $originalPrice=json_decode($row['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
         if(!is_array($originalPrice))throw SifException::conflict('UC023 first commercial price is corrupt');
-        if(array_key_exists('historical_payment_uuid',$originalPrice)){
+        if(array_key_exists('historical_payment_uuid',$originalPrice)||ManualWorkspaceHistoricalFiscalCommand::hasHistoricalCourseJournal($sif,$prior['uuid_factura'],$allocation['UUID_PAYMENT'])){
             $fiscal=ManualWorkspaceHistoricalFiscalCommand::firstCourseFiscal($sif,$row,$id,$idpag,
-                $prior['uuid_factura'],$allocation['UUID_PAYMENT'],$prior['covered_amount']);
+                $prior['uuid_factura'],$allocation['UUID_PAYMENT'],$prior['covered_amount'],$effective);
+            $row=$effective;
         }else{
             $approval=self::one($sif,'SELECT * FROM uc023_fiscal_approval WHERE UUID_OPERATION=? LIMIT 2',[$row['UUID_OPERATION']]);
             $fiscal=json_decode($approval['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);

@@ -547,7 +547,7 @@ try {
                     $command=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
                         ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$result):null;
                     $response=['ok'=>true,'status'=>$action,'billing'=>$result['billing'],'lines'=>$result['lines'],'total'=>$result['total'],
-                        'mail_previews'=>$result['mail_previews']??null,'execution_command'=>$command,
+                        'mail_previews'=>$result['mail_previews']??null,'historical_routing'=>$historicalFiscal?($result['historical_routing']??null):null,'execution_command'=>$command,
                         'recipient_compatible'=>$historicalFiscal?true:($result['recipient_compatible']??false),
                         'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,$historicalFiscal?'HISTORICAL_FISCAL':'SHARED_FISCAL'),'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
                 }else{
@@ -654,7 +654,15 @@ try {
                             $h=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                                 'action'=>'HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','anchor'=>$scope['root_id'],
                                 'reference'=>$input['collection']['reference']]);
-                            if(($h['_http_status']??null)===200&&($h['status']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW'
+                            if(($h['_http_status']??null)===200&&($h['status']??null)==='HISTORICAL_RECEIPT_ROUTING_REVIEW'
+                                &&($h['scope']??null)===$observed&&($h['amount']??null)===$plan['receipt']['total']
+                                &&($h['execution_available']??null)===false
+                                &&in_array($h['reason']??null,['FISCAL_SLICE_REQUIRED','ALLOCATION_EXTENSION_REQUIRED','UNCOVERED_FISCAL_AMOUNT','PRIOR_FISCAL_PENDING'],true)
+                                &&is_string($h['existing_amount']??null)&&preg_match('/^[0-9]+\.[0-9]{2}$/D',$h['existing_amount'])
+                                &&is_string($h['uncovered_amount']??null)&&preg_match('/^[0-9]+\.[0-9]{2}$/D',$h['uncovered_amount'])){
+                                $historical=['routing_review'=>['reason'=>$h['reason'],'existing_amount'=>$h['existing_amount'],
+                                    'uncovered_amount'=>$h['uncovered_amount']],'execution_available'=>false];
+                            }elseif(($h['_http_status']??null)===200&&($h['status']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW'
                                 &&($h['scope']??null)===$observed&&($h['amount']??null)===$plan['receipt']['total']
                                 &&($h['creates_payment']??null)===false&&($h['creates_invoice']??null)===false){
                                 $items=[];$visibleItems=array_column($visible['items']??[],null,'uuid_factura');$sum=0;

@@ -188,18 +188,43 @@ final class Uc023ManualCommercialSnapshotProducer
             ||!\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::uuid($payment['UUID_PAYMENT']??null)
             ||($payment['ESTAT']??null)!=='CONFIRMED'||($payment['TIPUS_MOVIMENT']??null)!=='CHARGE')
             throw SifException::conflict('Unproven historical course receipt');
-        self::assertNoIntent($sif,$scope['member_ids'][0],$scope['idpag'],$sif->inTransaction());
-        if(self::rows($sif,"SELECT UUID_OPERATION FROM commercial_operation WHERE
+        $id=$scope['member_ids'][0];$idpag=$scope['idpag'];
+        $existing=self::rows($sif,"SELECT * FROM commercial_operation WHERE
              (SOURCE_TYPE='CURS' AND SOURCE_ID=?) OR
              (SOURCE_TYPE='CURS_PAYMENT' AND SOURCE_ID LIKE CONCAT('ID_INSC:',?,'|IDPAG:%'))
-             LIMIT 1".($sif->inTransaction()?' FOR UPDATE':''),[(string)$scope['member_ids'][0],(string)$scope['member_ids'][0]])!==[])
-            throw SifException::conflict('Historical course has an existing commercial source');
+             LIMIT 2".($sif->inTransaction()?' FOR UPDATE':''),[(string)$id,(string)$id]);
+        if(count($existing)>1)throw SifException::conflict('Historical course has competing commercial sources');
         if(getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_READ_ENABLED')!=='1')
             throw SifException::unavailable('Manual original price source disabled');
         $context=self::readContext($sif,$web,$scope,$scope['paid']);
         $day=self::courseDay($payment['DATA_MOVIMENT']);
-        return ['context'=>$context,'price'=>self::price($context,$scope['net']),
-            'operation'=>self::buildFromReceipt($context,$scope,$payment['IMPORT'],$day,$uuid,$scope['paid'],$payment['UUID_PAYMENT'])];
+        $old=$existing[0]??null;
+        $candidate=self::buildFromReceipt($context,$scope,$payment['IMPORT'],$day,$old['UUID_OPERATION']??$uuid,$scope['paid'],$payment['UUID_PAYMENT']);
+        $source=['context'=>$context,'price'=>self::price($context,$scope['net']),'operation'=>$candidate,'original_operation'=>null];
+        if($old===null){self::assertNoIntent($sif,$id,$idpag,$sif->inTransaction());return $source;}
+        if(getenv('SIF_UC023_HISTORICAL_SNAPSHOT_RECONCILIATION_ENABLED')!=='1')
+            throw SifException::unavailable('Historical commercial graph reconciliation disabled');
+        $own=!$sif->inTransaction();
+        if($own&&!$sif->beginTransaction())throw SifException::unavailable('Historical commercial observation unavailable');
+        try{
+            $locked=(new \Prisma\Sif\Repository\CommercialOperationRepository())->findByUuid($sif,$old['UUID_OPERATION'],true);
+            if(!$locked||self::immutableDigest($locked)!==self::immutableDigest($old)||$locked['STATUS']!=='READY_FOR_PAYMENT')
+                throw SifException::conflict('Original historical commercial graph changed');
+            foreach(['UUID_FACTURA','UUID_PAYMENT','UUID_INTENT'] as $field)
+                if(!in_array($locked[$field]??null,[null,''],true))throw SifException::conflict('Original historical graph already used');
+            Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($sif,$id);
+            if(self::rows($sif,'SELECT UUID_OPERATION FROM uc023_fiscal_approval WHERE UUID_OPERATION=? LIMIT 1 FOR UPDATE',[$locked['UUID_OPERATION']])!==[])
+                throw SifException::conflict('Existing course fiscal approval requires its original command');
+            $proofs=Uc023HistoricalCommercialReconciliation::retirementProofs($sif,$candidate,$id,$idpag);
+            $effective=Uc023HistoricalCommercialReconciliation::supplement($locked,$candidate,$proofs);
+            $line=(new CoursePaymentCommercialStager(new UuidGenerator()))->assertHistoricalManualGraph($sif,$locked,$context);
+            $source['operation']=$effective;$source['original_operation']=$locked;
+            $source['original_line']=$line;
+            $source['historical_addendum']=['base_sha256'=>self::immutableDigest($locked),
+                'price'=>json_decode($effective['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR),
+                'tax'=>json_decode($effective['TAX_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR)];
+            return $source;
+        }finally{if($own&&$sif->inTransaction())$sif->rollBack();}
     }
 
     private static function buildFromReceipt(array $context,array $scope,string $amount,string $day,string $uuid,string $expectedPaid,?string $historicalPayment):array

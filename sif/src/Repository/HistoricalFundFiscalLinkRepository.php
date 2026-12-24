@@ -95,9 +95,9 @@ final class HistoricalFundFiscalLinkRepository
 
     /** The family command has locked and reconciled all original lots and
      * existing fiscal line capacities before this append. */
-    public function appendExisting(PDO $db,array $config,string $command,string $payment,array $bindings):void
+    public function appendExisting(PDO $db,array $config,string $command,string $payment,array $bindings,bool $historicalFiscal=false):void
     {
-        if(!\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::enabled($config)||!$db->inTransaction()
+        if(!($historicalFiscal?ManualWorkspaceHistoricalFiscalCommand::enabled($config):\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::enabled($config))||!$db->inTransaction()
             ||!self::uuid($command)||!self::uuid($payment)||$bindings===[])
             throw SifException::unavailable('Historical existing fiscal binding terminal disabled');
         self::assertInstalled($db);

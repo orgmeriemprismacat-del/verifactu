@@ -1363,6 +1363,14 @@
         const dl=node('dl');
         data.lines.forEach((line,i)=>appendDefinition(dl,'Línia '+(i+1)+' · '+(line.concept||(i===0?data.product?.concept:line.discount_text)),line.total+' €'));
         appendDefinition(dl,'Total factura',data.total+' €');output.append(dl);
+        if(historicalFiscal&&data.historical_routing){
+          const route=data.historical_routing,summary=node('dl');
+          appendDefinition(summary,'Cobrament original (ja registrat)',route.original_amount+' €');
+          if(route.already_assigned_amount&&route.already_assigned_amount!=='0.00')appendDefinition(summary,'Import ja assignat',route.already_assigned_amount+' €');
+          appendDefinition(summary,'Assignació a factures existents',route.existing_amount+' €');
+          appendDefinition(summary,'Nova factura (import descobert)',route.new_amount+' €');
+          output.append(summary,node('p','No es registrarà cap moviment bancari nou.','manual-note'));
+        }
         if(data.recipient_compatible===false)output.append(node('p','La factura anterior fixa un destinatari fiscal diferent. Per canviar-lo cal rectificar-la; no es pot emetre una segona factura amb aquestes dades.','manual-alert'));
         let delivery=null,mailConfirm=null;
         if(data.mail_previews?.GESTIO&&data.mail_previews.copy==='resguard.gestio@formacio.prisma.cat'){
@@ -1616,7 +1624,18 @@
               });
             }else result.append(node('p','Mode transitori: assignació encara desactivada.','manual-note'));
           }
-          if(m==='EXISTING'&&p.receipt.attribution_state==='UNLINKED_ORIGINAL_LOTS'&&!data.historical?.assignments?.length){
+          const review=data.historical?.routing_review;
+          if(review){
+            const dl=node('dl');
+            appendDefinition(dl,'Import a assignar a factures existents',review.existing_amount+' €');
+            appendDefinition(dl,'Import sense cobertura fiscal',review.uncovered_amount+' €');
+            result.append(dl);
+            const reasons={FISCAL_SLICE_REQUIRED:'Cal distribuir un mateix lot original entre línies fiscals; aquesta operació encara requereix revisió.',
+              ALLOCATION_EXTENSION_REQUIRED:'Cal ampliar una assignació original sense modificar-ne el registre. Encara requereix revisió.',
+              PRIOR_FISCAL_PENDING:'La factura anterior continua amb import pendent. Revisa l’atribució abans d’emetre.'};
+            if(reasons[review.reason])result.append(node('p',reasons[review.reason],'manual-alert'));
+          }
+          if(m==='EXISTING'&&['UNLINKED_ORIGINAL_LOTS','LOT_ASSIGNMENT_REVIEW'].includes(p.receipt.attribution_state)&&!data.historical?.assignments?.length&&(!review||review.reason==='UNCOVERED_FISCAL_AMOUNT')){
             result.append(node('p','Prepara la factura del cobrament original. No es tornarà a cobrar.','manual-note'));
             appendUc023Fiscal(result,scope,collection,current);
           }

@@ -127,6 +127,23 @@ final class ManualWorkspaceHistoricalReceiptCommand
     public function preview(PDO $db,PDO $web,array $config,array $actor,int $anchor,string $reference):array
     {
         self::authorize($db,$config,$actor);
+        if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')throw SifException::unavailable('Historical reconciliation requires DEV WEB');
+        // A split/row enlargement requires a new fiscal-slice ownership model.
+        // Expose an exact proposal, not a fictional writable assignment.
+        $ev=ManualHistoricalReceiptFamily::read($db,$web,$anchor,['mode'=>'EXISTING','reference'=>$reference]);
+        $uuid=$ev['payment']['UUID_PAYMENT'];
+        $route=ManualHistoricalReceiptFamily::route($uuid,$ev['family'],$ev['lines']);
+        if($route['requires_split']||$route['requires_enlargement']||$route['uncovered']!==[]){
+            if(ManualHistoricalReceiptFamily::read($db,$web,$anchor,['mode'=>'EXISTING','reference'=>$reference])!==$ev)
+                throw SifException::conflict('Original historical proposal changed');
+            $uncovered=0;foreach($route['uncovered'] as $lot)$uncovered+=ManualLinkedSettlementPolicy::cents($lot['amount']);
+            $reason=$route['requires_split']?'FISCAL_SLICE_REQUIRED':($route['requires_enlargement']?'ALLOCATION_EXTENSION_REQUIRED':
+                ($route['prior_complete']?'UNCOVERED_FISCAL_AMOUNT':'PRIOR_FISCAL_PENDING'));
+            return ['ok'=>true,'status'=>'HISTORICAL_RECEIPT_ROUTING_REVIEW','scope'=>$ev['scope'],'amount'=>$ev['payment']['IMPORT'],
+                'reason'=>$reason,'existing_amount'=>ManualLinkedSettlementPolicy::money(array_sum($route['prior_delta'])),
+                'uncovered_amount'=>ManualLinkedSettlementPolicy::money($uncovered),
+                'creates_payment'=>false,'creates_invoice'=>false,'execution_available'=>false];
+        }
         $p=$this->prepare($db,$web,$anchor,$reference);
         $preview=['ok'=>true,'status'=>'HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','scope'=>$p['scope'],'uuid_payment'=>$p['uuid_payment'],
             'amount'=>$p['amount'],'allocations'=>$p['plan']['append'],'fingerprint'=>$p['fingerprint'],

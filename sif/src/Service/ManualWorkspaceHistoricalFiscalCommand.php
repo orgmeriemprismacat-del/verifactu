@@ -69,7 +69,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
             throw SifException::unavailable('Historical fiscal source must be DEV');
         $ev=ManualHistoricalFiscalEvidence::observe($db,$web,$anchor,$collection,$lockedIds);
         $scope=$ev['scope'];$payment=$ev['payment'];$shared=$scope['kind']!=='CURS';
-        $fiscalScope=$scope;$fiscalScope['paid']=$ev['fiscal_before'];
+        $fiscalScope=$scope;$fiscalScope['paid']=$shared?$ev['route']['collection_before']:$ev['fiscal_before'];
         if($shared){
             $draft=(new ManualWorkspaceSharedFiscalDraft())->prepare($db,$web,$intra,$config,$actor,$anchor,$collection,$billing,$lockedIds,$ev);
             self::compareShares($ev['plan'],$draft['shares']);
@@ -123,13 +123,14 @@ final class ManualWorkspaceHistoricalFiscalCommand
         if(isset($payload['payment'])||$payload['totals']['total']!==$ev['new_amount'])
             throw SifException::conflict('Historical fiscal amount must equal original CHARGE');
         $payload=(new InvoicePayloadValidator())->validate($payload);
-        foreach($ev['existing_allocations'] as $a)if($ev['invoices'][$a['UUID_FACTURA']]['recipient']!==SharedCoverage::billingIdentity($payload['billing']))
+        foreach(array_unique(array_merge(array_column($ev['existing_allocations'],'UUID_FACTURA'),array_keys($ev['route']['prior_delta']))) as $f)if($ev['invoices'][$f]['recipient']!==SharedCoverage::billingIdentity($payload['billing']))
             throw SifException::conflict('Historical residual cannot change fiscal recipient of original receipt');
         if(ManualHistoricalFiscalEvidence::observe($db,$web,$anchor,$collection,$lockedIds)!==$ev)
             throw SifException::conflict('Historical receipt changed during fiscal preparation');
         $preview=['ok'=>true,'status'=>'HISTORICAL_FISCAL_PREVIEW','scope'=>$scope,'simulation'=>true,
             'creates_invoice'=>false,'creates_payment'=>false,'execution_available'=>self::enabled($config),
             'billing'=>$payload['billing'],'lines'=>$payload['lines'],'total'=>$ev['new_amount'],
+            'historical_routing'=>['original_amount'=>$payment['IMPORT'],'already_assigned_amount'=>ManualLinkedSettlementPolicy::money(array_sum($ev['family']['allocated'][$payment['UUID_PAYMENT']]??[])),'existing_amount'=>ManualLinkedSettlementPolicy::money(array_sum($ev['route']['prior_delta'])),'new_amount'=>$ev['new_amount']],
             'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$ev,$payload,$source])];
         return ['preview'=>$preview,'payload'=>$payload,'evidence'=>$ev,'source'=>$source,'fiscal_scope'=>$fiscalScope];
     }
@@ -161,12 +162,16 @@ final class ManualWorkspaceHistoricalFiscalCommand
         $delivery=ManualWorkspaceInvoiceMail::confirmSelection($initial['preview'],$c['delivery']);
         $ev=$initial['evidence'];$scope=$ev['scope'];$ids=$scope['member_ids'];$payment=$ev['payment'];$uuid=$payment['UUID_PAYMENT'];
         $journal=['scope'=>$scope,'fiscal_scope'=>$initial['fiscal_scope'],'payment_uuid'=>$uuid,'payment_hash'=>$payment['PAYLOAD_HASH'],
-            'amount'=>$payment['IMPORT'],'new_amount'=>$ev['new_amount'],'original_lots'=>$ev['plan'],'idempotency_key'=>$initial['payload']['idempotency_key'],'delivery'=>$delivery,'prior_allocations'=>$ev['existing_allocations'],
+            'amount'=>$payment['IMPORT'],'new_amount'=>$ev['new_amount'],'original_lots'=>$ev['plan'],'idempotency_key'=>$initial['payload']['idempotency_key'],'delivery'=>$delivery,'prior_allocations'=>$ev['existing_allocations'],'existing_bindings'=>$ev['route']['existing'],'prior_delta'=>$ev['route']['prior_delta'],
             'recipient_identity'=>SharedCoverage::billingIdentity($initial['payload']['billing'])];
         if($scope['kind']==='CURS'){
             $op=$initial['source']['operation'];
             $journal['uuid_operation']=$op['UUID_OPERATION'];
             $journal['commercial_snapshot_sha256']=Uc023ManualCommercialSnapshotProducer::immutableDigest($op);
+            if(isset($initial['source']['historical_addendum'])){
+                $journal['historical_addendum']=$initial['source']['historical_addendum'];
+                $journal['historical_base_sha256']=$journal['historical_addendum']['base_sha256'];
+            }
             $journal['course_fiscal_sha256']=Uc023FrozenFiscalApprovalRepository::digest(
                 self::courseFiscalSnapshot($initial['payload'],array_replace($scope,['paid'=>$ev['new_amount']]),$op['UUID_OPERATION'],$actor['actor_id']));
         }
@@ -223,7 +228,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
                 }else{
                     $stager=new CoursePaymentCommercialStager($uuids);
                     $staged=$fs['paid']==='0.00'?$stager->stageHistorical($tx,$web,$config,$scope,$ev['payment'],$source['operation']['UUID_OPERATION'],$actor['actor_id']):
-                        $stager->stageHistoricalLater($tx,$config,$source,$ev['payment'],$actor['actor_id']);
+                        $stager->stageHistoricalLater($tx,$config,$source,$ev['payment'],$actor['actor_id'],$ev);
                     $op=$staged['uuid_operation'];
                     $products=0;
                     foreach($payload['lines'] as &$line){
@@ -241,15 +246,19 @@ final class ManualWorkspaceHistoricalFiscalCommand
                 $issuer=new InvoiceService(new TransactionRunner($tx),new InvoicePayloadValidator(),new FiscalSequenceRepository(),
                     new InvoiceRepository($uuids,new HashCalculator()),new PaymentPayloadValidator(),$payments);
                 $settle=function(PDO $owner,array $invoice)use($config,$id,$uuid,$ev,$shared,$payments,$events,$audit):array{
+                    if($ev['route']['existing']!==[])(new Links())->appendExisting($owner,$config,$id,$uuid,$ev['route']['existing'],true);
                     $links=(new Links())->append($owner,$config,$id,$uuid,$invoice['uuid_factura'],$ev['plan'],$shared);
                     $effective=$ev['lots'];foreach($effective as &$lot){
+                        foreach($ev['route']['existing'] as $b)if($lot['UUID_MOVEMENT']===$b['uuid_movement']){
+                            $lot=array_replace($lot,['UUID_FACTURA'=>$b['uuid_factura'],'ID_FACTURA_LINIA'=>$b['invoice_line_id']]);break;
+                        }
                         foreach($links as $link)if($lot['UUID_MOVEMENT']===$link['uuid_movement']){
                             $lot=array_replace($lot,['UUID_FACTURA'=>$invoice['uuid_factura'],'ID_FACTURA_LINIA'=>$link['invoice_line_id']]);break;
                         }
                     }
                     unset($lot);
                     $plan=ManualWorkspaceHistoricalReceiptCommand::plan($ev['payment']['IMPORT'],$ev['existing_allocations'],$effective);
-                    $record=['payment_hash'=>$ev['payment']['PAYLOAD_HASH'],'scope'=>$ev['scope'],'plan'=>$plan];
+                    $record=['payment_hash'=>$ev['payment']['PAYLOAD_HASH'],'scope'=>$ev['scope'],'plan'=>$plan,'bindings'=>$ev['route']['existing']];
                     // Preserve exact replay semantics of the original immutable payment.
                     $resource=ManualWorkspaceHistoricalReceiptCommand::RESOURCE;
                     $events->append($owner,$audit('DISPATCH','REQUESTED',$record,$resource,$uuid));
@@ -304,15 +313,42 @@ final class ManualWorkspaceHistoricalFiscalCommand
         return $snapshot;
     }
 
+    public static function verifiedCourseOperation(PDO $db,array $op,string $command,string $actor,string $payment):array
+    {
+        if(!$db->inTransaction())throw SifException::conflict('Historical course source requires locked dispatch');
+        $d=self::dispatch($db,['actor_id'=>$actor],$command,true);
+        if(!$d)throw SifException::conflict('Historical course dispatch missing');
+        $j=json_decode($d['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+        if(($j['uuid_operation']??null)!==$op['UUID_OPERATION']||($j['payment_uuid']??null)!==$payment)
+            throw SifException::conflict('Historical course dispatch identity changed');
+        if(isset($j['historical_addendum']))$op=Uc023ManualCommercialSnapshotProducer::restoreHistorical($op,$j);
+        if(($j['commercial_snapshot_sha256']??null)!==Uc023ManualCommercialSnapshotProducer::immutableDigest($op))
+            throw SifException::conflict('Historical course dispatch commercial digest changed');
+        return $op;
+    }
+
+    /** Legacy reused graphs have no historical marker in the immutable row.
+     * Discover only a completed canonical journal, never infer from WEB. */
+    public static function hasHistoricalCourseJournal(PDO $db,string $invoice,string $payment):bool
+    {
+        return ManualHistoricalFiscalEvidence::rows($db,"SELECT c.RESOURCE_ID FROM sif_audit_event c JOIN sif_audit_event d
+            ON c.RESOURCE_TYPE=d.RESOURCE_TYPE AND c.RESOURCE_ID=d.RESOURCE_ID AND c.REQUEST_ID=d.REQUEST_ID
+            AND c.AFTER_HASH=d.AFTER_HASH AND BINARY c.ACTOR_ID=BINARY d.ACTOR_ID
+            WHERE c.RESOURCE_TYPE=? AND c.ACTION='COMPLETE' AND c.RESULT='SUCCEEDED'
+            AND d.ACTION='DISPATCH' AND d.RESULT='REQUESTED' AND c.SOURCE_CHANNEL='INTRANET' AND d.SOURCE_CHANNEL='INTRANET'
+            AND c.SOURCE_ENVIRONMENT='DEVELOPMENT' AND d.SOURCE_ENVIRONMENT='DEVELOPMENT'
+            AND JSON_UNQUOTE(JSON_EXTRACT(c.CHANGESET_JSON,'$.uuid_factura'))=?
+            AND JSON_UNQUOTE(JSON_EXTRACT(d.CHANGESET_JSON,'$.payment_uuid'))=? LIMIT 2",
+            [self::RESOURCE,$invoice,$payment],1)!==[];
+    }
+
     /** Read-only bridge to later CURS installments. Accept the historical
      * first invoice only through its own committed fiscal journal, original
      * receipt and exact sidecar. Do not impersonate a new payment CREATE. */
-    public static function firstCourseFiscal(PDO $db,array $op,int $id,int $idpag,string $invoice,string $payment,string $amount):array
+    public static function firstCourseFiscal(PDO $db,array $op,int $id,int $idpag,string $invoice,string $payment,string $amount,?array &$effectiveOperation=null):array
     {
         Links::assertInstalled($db);
-        $price=json_decode($op['PRICE_SNAPSHOT_JSON']??'null',true,32,JSON_THROW_ON_ERROR);
-        if(($price['historical_payment_uuid']??null)!==$payment||($price['requested_amount']??null)!==$amount
-            ||($op['UUID_FACTURA']??null)!==$invoice||!Links::uuid($op['UUID_OPERATION']??null))
+        if(($op['UUID_FACTURA']??null)!==$invoice||!Links::uuid($op['UUID_OPERATION']??null))
             throw SifException::conflict('Historical first course commercial identity changed');
         $suffix=$db->inTransaction()?' FOR UPDATE':'';
         $events=ManualHistoricalFiscalEvidence::rows($db,"SELECT d.RESOURCE_ID,d.ACTOR_ID,d.CHANGESET_JSON AS DISPATCH_JSON,
@@ -330,6 +366,11 @@ final class ManualWorkspaceHistoricalFiscalCommand
         $event=$events[0]??null;
         if(!$event)throw SifException::conflict('Historical first course command not committed');
         $j=json_decode($event['DISPATCH_JSON'],true,32,JSON_THROW_ON_ERROR);
+        if(isset($j['historical_addendum']))$op=Uc023ManualCommercialSnapshotProducer::restoreHistorical($op,$j);
+        $price=json_decode($op['PRICE_SNAPSHOT_JSON']??'null',true,32,JSON_THROW_ON_ERROR);
+        if(($price['historical_payment_uuid']??null)!==$payment||($price['requested_amount']??null)!==$amount)
+            throw SifException::conflict('Original historical receipt differs from commercial approval');
+        $effectiveOperation=$op;
         $done=json_decode($event['COMPLETE_JSON'],true,32,JSON_THROW_ON_ERROR);
         $scope=$j['scope']??[];
         if(($scope['kind']??null)!=='CURS'||($scope['member_ids']??null)!==[$id]
@@ -413,7 +454,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
             m.UUID_PAYMENT,m.ID_INSC_DESTI,m.IMPORT,m.UUID_FACTURA AS ORIGINAL_FACTURA,m.ID_FACTURA_LINIA AS ORIGINAL_LINE,
             fl.SOURCE_ID,fl.SOURCE_TYPE,fl.UUID_FACTURA AS LINE_FACTURA
             FROM historical_fund_fiscal_link l JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
-            JOIN factura_linia fl ON fl.ID=l.ID_FACTURA_LINIA WHERE l.COMMAND_ID=? ORDER BY m.ID_INSC_DESTI LIMIT 501",[$id]);
+            JOIN factura_linia fl ON fl.ID=l.ID_FACTURA_LINIA WHERE l.COMMAND_ID=? AND l.UUID_FACTURA=? ORDER BY m.ID_INSC_DESTI LIMIT 501",[$id,$f['UUID_FACTURA']]);
         $actual=[];
         foreach($links as $l){
             if($l['UUID_FACTURA']!==$f['UUID_FACTURA']||$l['LINE_FACTURA']!==$f['UUID_FACTURA']||$l['UUID_PAYMENT']!==$done['uuid_payment']

@@ -222,7 +222,7 @@ final class ManualWorkspaceSharedFiscalDraft
                 throw SifException::conflict('Historical shared draft changed');
             $scope=$obs['scope'];
             // This is the fiscal coverage BEFORE the already recorded receipt.
-            $scope['paid']=$historical['fiscal_before'];
+            $scope['paid']=$historical['route']['collection_before'];
         }
         $prices=new ManualInvoiceOriginalPricingReader();
         $priceRead=fn()=>$lockedIds===null?$prices->read($web,$sif,$anchor):$prices->readLockedShared($web,$sif,$anchor);
@@ -262,6 +262,10 @@ final class ManualWorkspaceSharedFiscalDraft
         $frozen=$this->fiscalCoverage($sif,$scope,$lockedIds!==null);
         $expected=$historical===null?($obs['verified_coverage']??[]):$historical['family']['coverage'];
         if($frozen===null&&$expected!==[])throw SifException::conflict('Missing shared fiscal operation');
+        if($historical!==null)foreach($historical['retirements'] as $r)
+            if($frozen===null||$r['uuid_operation']!==$frozen['fiscal']['uuid_operation'])
+                throw SifException::conflict('Retired shared intent belongs to another original commercial graph');
+
         if($frozen!==null){
             $actual=$frozen['fiscal']['issued_coverage'];foreach($actual as &$r)unset($r['recipient_key']);unset($r);
             

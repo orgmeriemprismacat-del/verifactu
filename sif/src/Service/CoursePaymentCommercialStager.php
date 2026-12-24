@@ -274,11 +274,12 @@ final class CoursePaymentCommercialStager
         if(!ManualWorkspaceHistoricalFiscalCommand::enabled($config)||!$db->inTransaction())
             throw SifException::unavailable('Historical course commercial staging disabled');
         $p=Uc023ManualCommercialSnapshotProducer::observeHistorical($db,$web,$scope,$payment,$uuid);
+        if($p['original_operation']!==null)return ['uuid_operation'=>$p['operation']['UUID_OPERATION'],'uuid_operation_line'=>$p['original_line'],'operation_created'=>false];
         return $this->stageManualGraph($db,$p['operation'],$p['context'],$actor,'uc023-historical-fiscal-v1');
     }
 
     /** Server-rebuilt historical later proposal, inside the locked family terminal. */
-    public function stageHistoricalLater(\PDO $db,array $config,array $source,array $payment,string $actor):array
+    public function stageHistoricalLater(\PDO $db,array $config,array $source,array $payment,string $actor,array $verifiedFamily):array
     {
         if(!ManualWorkspaceHistoricalFiscalCommand::enabled($config)||!$db->inTransaction())
             throw SifException::unavailable('Historical later course commercial staging disabled');
@@ -287,16 +288,20 @@ final class CoursePaymentCommercialStager
             ||($price['historical_payment_uuid']??null)!==$payment['UUID_PAYMENT']
             ||($price['requested_amount']??null)!==$payment['IMPORT'])
             throw SifException::conflict('Historical later commercial proposal changed');
-        return $this->stageManualGraph($db,$source['operation'],$source['context'],$actor,'uc023-historical-later-v1');
+        $id=(int)$source['context']['inscription']['ID'];$idpag=(int)$source['context']['inscription']['IDPAG'];
+        $q=$db->prepare("SELECT * FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=?) ORDER BY UUID_INTENT LIMIT 501 FOR UPDATE");
+        if(!$q->execute([$idpag,(string)$id])||$q->fetchAll(\PDO::FETCH_ASSOC)!==$verifiedFamily['intents']
+            ||$verifiedFamily['payment']!==$payment)throw SifException::conflict('Historical TPV family changed before staging');
+        return $this->stageManualGraph($db,$source['operation'],$source['context'],$actor,'uc023-historical-later-v1',true);
     }
 
-    private function stageManualGraph(\PDO $db,array $op,array $context,string $actor,string $version):array
+    private function stageManualGraph(\PDO $db,array $op,array $context,string $actor,string $version,bool $verifiedHistoricalFamily=false):array
     {
         $i=$context['inscription'];
         $id=(int)$i['ID'];$idpag=(int)$i['IDPAG'];
         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$id]);
         TransitionalProjectionIngress::assertNoForeignOwner($db,$id);
-        Uc023ManualCommercialSnapshotProducer::assertNoIntent($db,$id,$idpag,true);
+        if(!$verifiedHistoricalFamily)Uc023ManualCommercialSnapshotProducer::assertNoIntent($db,$id,$idpag,true);
         if($this->operations->findByIdempotencyKey($db,$op['IDEMPOTENCY_KEY'],true)!==null
             ||$this->operations->findByUuid($db,$op['UUID_OPERATION'],true)!==null)
             throw SifException::conflict('UC023 operation already staged; recover original command');
@@ -320,7 +325,7 @@ final class CoursePaymentCommercialStager
     }
 
     /** Reuse exact legacy graph checks without ever repairing an old graph. */
-    public function assertHistoricalManualGraph(\PDO $db,array $op,array $context):void
+    public function assertHistoricalManualGraph(\PDO $db,array $op,array $context):string
     {
         if(!$db->inTransaction())throw SifException::conflict('UC023 historical graph requires locked read');
         $i=$context['inscription'];$party=$this->participantPartyKey($i);
@@ -329,7 +334,7 @@ final class CoursePaymentCommercialStager
         if(!$q||!$q->execute([$uuid])||count($q->fetchAll(\PDO::FETCH_ASSOC))!==1)
             throw SifException::conflict('UC023 historical product graph is ambiguous');
         $this->ensureParticipant($db,$uuid,$party,$i,$op['PRODUCT_CODE'],$op['PRODUCT_EDITION'],$op['NET_AMOUNT'],(int)$i['ID'],false);
-        $this->ensureLine($db,$uuid,$party,$op['PRODUCT_CODE'],$op['PRODUCT_EDITION'],trim($context['course']['NOM_CURS']),
+        return $this->ensureLine($db,$uuid,$party,$op['PRODUCT_CODE'],$op['PRODUCT_EDITION'],trim($context['course']['NOM_CURS']),
             $op['NET_AMOUNT'],$op['PRICE_SNAPSHOT_JSON'],'legacy-pending-balance-v1',false);
     }
 

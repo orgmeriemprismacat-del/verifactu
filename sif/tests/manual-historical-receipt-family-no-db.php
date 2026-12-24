@@ -66,3 +66,36 @@ check($later['price']['gross']==='47.37'&&$later['price']['discount']==='2.37','
 check(!isset($later['payment']),'no synthetic new payment in proposal');
 reject(fn()=>\Prisma\Sif\Service\Uc023LaterCommercialSnapshotProducer::buildHistorical($original,$scope,array_replace($payment,['IMPORT'=>'45.01']),$j));
 echo "PASS subsequent historical course receipt uses the frozen cumulative discount and no new CHARGE\n";
+
+// PACK/GRUP mixed: two distinct original lots, 50 to existing F1, 45 to new F1.
+$payments=[$a=>['IMPORT'=>'95.00']];
+$lots=[$lot($u,$a,1,'50.00'),$lot($v,$a,2,'45.00')];
+$line=[11=>['uuid_factura'=>$i,'id_insc'=>1,'net_cents'=>5000]];
+$invoice=[$i=>['net_cents'=>5000,'issue_order'=>1]];
+$r=F::reconcile($payments,$lots,[],[1=>'50.00',2=>'45.00'],$line,$invoice);
+$mix=F::route($a,$r,$line);
+check($mix['prior_complete']&&$mix['collection_before']==='0.00'&&$mix['collection_after_existing']==='50.00','mixed prior settlement exact');
+check($mix['existing'][0]['uuid_movement']===$u&&$mix['uncovered'][0]['uuid_movement']===$v,'mixed original lots stay distinct');
+check(!$mix['requires_split']&&!$mix['requires_enlargement']&&$mix['prior_delta']===[$i=>5000],'mixed can settle in one original command');
+$effective=[array_replace($lots[0],['UUID_FACTURA'=>$i,'ID_FACTURA_LINIA'=>11]),
+    array_replace($lots[1],['UUID_FACTURA'=>$j,'ID_FACTURA_LINIA'=>12])];
+$plan=H::plan('95.00',[],$effective);
+check(count($plan['append'])===2&&array_sum(array_column($plan['append'],'amount_cents'))===9500,'no duplicate CHARGE for mixed plan');
+// One original lot spanning two F1s: immutable issue order, no guessing, read-only split.
+$lots=[$lot($u,$a,1,'95.00')];
+$lines=[12=>['uuid_factura'=>$j,'id_insc'=>1,'net_cents'=>4500],11=>['uuid_factura'=>$i,'id_insc'=>1,'net_cents'=>5000]];
+$invoices=[$j=>['net_cents'=>4500,'issue_order'=>2],$i=>['net_cents'=>5000,'issue_order'=>1]];
+$r=F::reconcile($payments,$lots,[],[1=>'95.00'],$lines,$invoices);
+$split=F::route($a,$r,$lines);
+check($split['requires_split']&&$split['existing'][0]['uuid_factura']===$i&&$split['existing'][1]['uuid_factura']===$j,'FIFO original fiscal order and split detection');
+check($split['existing'][0]['amount']==='50.00'&&$split['existing'][1]['amount']==='45.00','split preserves amount');
+reject(fn()=>F::assignExisting($a,$r,$lines));
+// Original allocation already exists; extension needs a separate immutable fact.
+$lots=[$lot($u,$a,1,'50.00',$i,11),$lot($v,$a,1,'45.00')];
+$lines=[11=>['uuid_factura'=>$i,'id_insc'=>1,'net_cents'=>9500]];
+$invoices=[$i=>['net_cents'=>9500,'issue_order'=>1]];
+$r=F::reconcile($payments,$lots,[$a=>[['UUID_FACTURA'=>$i,'IMPORT_ASSIGNAT'=>'50.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']]],[1=>'95.00'],$lines,$invoices);
+$ext=F::route($a,$r,$lines);
+check($ext['requires_enlargement']&&$ext['prior_delta'][$i]===4500,'extension detected without rewriting allocation');
+reject(fn()=>F::assignExisting($a,$r,$lines));
+echo "PASS atomic whole-lot mixed routing, canonical fiscal FIFO, split and extension review\n";

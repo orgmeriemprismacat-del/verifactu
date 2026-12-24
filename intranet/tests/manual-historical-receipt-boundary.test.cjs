@@ -37,3 +37,7 @@ assert.match(ajax,/unset\(\$entry\['allocations'\],\$entry\['_http_status'\],\$e
 assert.match(js,/showHistoricalReceiptResult/);
 assert.match(js,/callApi\('HISTORICAL_RECEIPT_ASSIGNMENT_RECENT'/);
 console.log('manual historical reconciliation session and read-only recovery: PASS');
+
+assert.match(c,/HISTORICAL_RECEIPT_ROUTING_REVIEW/);
+assert.match(ajax,/routing_review/);
+assert.match(js,/FISCAL_SLICE_REQUIRED/);

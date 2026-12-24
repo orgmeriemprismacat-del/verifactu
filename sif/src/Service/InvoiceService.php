@@ -684,6 +684,8 @@ final class InvoiceService
             ||$this->invoices->findByIdempotencyKey($db,$payload['idempotency_key'],true)!==null)
             throw SifException::conflict('Historical course already fiscally covered');
         $op=$this->commercialOperations->findByUuid($db,$payload['uuid_operation'],true);
+        if(!$op)throw SifException::conflict('Original historical commercial operation missing');
+        $op=ManualWorkspaceHistoricalFiscalCommand::verifiedCourseOperation($db,$op,$payload['request_id'],$payload['created_by'],$commercial['uuid_payment']);
         $price=json_decode($op['PRICE_SNAPSHOT_JSON']??'null',true,32,JSON_THROW_ON_ERROR);
         if(!$op||!is_array($price)||($price['historical_payment_uuid']??null)!==($commercial['uuid_payment']??null)
             ||($price['contract_total']??null)!==$fiscalScope['net']||($price['paid_before']??null)!==$fiscalScope['paid']
