@@ -42,7 +42,7 @@ try {
     $action=$input['action']??null;
     require_once $root.'/app/ManualWorkspaceRectificationSession.php';
     $rectActor=(string)$identity['actor_id'];
-    if(in_array($action,['ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE','EXECUTE_SHARED_WORKSPACE_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT','TPV_WORKSPACE_ENQUEUE'],true)
+    if(in_array($action,['ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE','EXECUTE_SHARED_WORKSPACE_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT','EXECUTE_HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'],true)
         &&ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor)!==null)
         throw new RuntimeException('Recupera primer la rectificativa enviada.',409);
     if(in_array($action,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE'],true)){
@@ -226,6 +226,43 @@ try {
             if(($result['_http_status']??null)!==200||($result['ok']??null)!==true||($result['command_id']??null)!==$id
                 ||($result['can_repeat']??null)!==false||!in_array($result['status']??null,['SHARED_FISCAL_COMMITTED','SHARED_FISCAL_OUTCOME_UNCERTAIN'],true))
                 throw new RuntimeException('Resultat PACK/GRUP no verificat. Recupera la comanda original.',503);
+            if(session_status()===PHP_SESSION_NONE&&!session_start())throw new RuntimeException('No es pot recuperar la sessió original',503);
+            ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$result);
+            unset($result['_http_status']);$response=$result;
+        }
+    } elseif(in_array($action,['EXECUTE_HISTORICAL_FISCAL','HISTORICAL_FISCAL_STATUS','HISTORICAL_FISCAL_RECENT'],true)){
+        require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
+        require_once $root.'/app/ManualLinkedCollectionSession.php';
+        require_once $root.'/app/ManualWorkspaceUc023Session.php';
+        require_once $root.'/app/SifInternalApiClient.php';
+        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=new SifInternalApiClient();
+        if($action==='HISTORICAL_FISCAL_RECENT'){
+            if(array_keys($input)!==['action'])throw new InvalidArgumentException('Consulta històrica no vàlida',422);
+            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$action]);
+            if(($result['_http_status']??null)!==200||($result['ok']??null)!==true||!is_array($result['commands']??null))
+                throw new RuntimeException('No es poden recuperar les factures històrica',503);
+            foreach($result['commands'] as $entry)ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$entry);
+            $response=['ok'=>true,'commands'=>$result['commands'],'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,'HISTORICAL_FISCAL')];
+        }else{
+            $execution=$action==='EXECUTE_HISTORICAL_FISCAL';
+            if(array_keys($input)!==($execution?['action','command_id','delivery']:['action','command_id'])
+                ||!ManualLinkedCollectionSession::uuid($input['command_id']??null)
+                ||($execution&&!in_array($input['delivery']??null,['GESTIO','CONTACT'],true)))
+                throw new InvalidArgumentException('Comanda històrica no vàlida',422);
+            $id=$input['command_id'];
+            if($execution){
+                if((ManualInvoiceIssueSessionJournal::current($_SESSION,$actor)['state']??null)==='DISPATCHED')
+                    throw new RuntimeException('Recupera primer la factura manual enviada.',409);
+                $payload=ManualWorkspaceUc023Session::reserve($_SESSION,$actor,$id,'HISTORICAL_FISCAL',$input['delivery']);
+                if(!session_write_close())throw new RuntimeException('No es pot reservar la factura històrica',503);
+                $dispatchStarted=true;
+                try{$client->manualInvoiceWorkspace($actor,$roles,$payload);}
+                catch(Throwable $error){error_log('INTRA_HISTORICAL_FISCAL_ACK_UNCERTAIN');}
+            }
+            $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>'HISTORICAL_FISCAL_STATUS','command_id'=>$id]);
+            if(($result['_http_status']??null)!==200||($result['ok']??null)!==true||($result['command_id']??null)!==$id
+                ||($result['can_repeat']??null)!==false||!in_array($result['status']??null,['HISTORICAL_FISCAL_COMMITTED','HISTORICAL_FISCAL_OUTCOME_UNCERTAIN'],true))
+                throw new RuntimeException('Resultat històrica no verificat. Recupera la comanda original.',503);
             if(session_status()===PHP_SESSION_NONE&&!session_start())throw new RuntimeException('No es pot recuperar la sessió original',503);
             ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$result);
             unset($result['_http_status']);$response=$result;
@@ -419,14 +456,14 @@ try {
         $response=['ok'=>true,'status'=>'RECTIFICATION_ORIGINALS_READ_ONLY']
             +ManualInvoiceRectificationSearch::project($result);
         ManualWorkspaceRectificationSession::search($_SESSION,$rectActor,$response['items']);
-    } elseif ($action==='SEARCH_ENROLLMENTS' || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || $action==='TPV_WORKSPACE_ENQUEUE' || in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW'],true)) {
+    } elseif (in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS'],true) || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || $action==='TPV_WORKSPACE_ENQUEUE' || in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','HISTORICAL_FISCAL_PREVIEW'],true)) {
         require_once $root.'/app/ManualInvoiceEnrollmentReadModel.php';
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
         require_once $root.'/app/LegacyConnexioWeb.php';
         require_once $root.'/app/SifInternalApiClient.php';
         require_once $root.'/app/IntranetAcademicIdentityProjection.php';
         $actor=(string)$identity['actor_id'];
-        if($action==='SEARCH_ENROLLMENTS') {
+        if(in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS'],true)) {
             ManualInvoiceEnrollmentSelection::clear($_SESSION);
             if(array_keys($input)!==['action','criterion','term'])
                 throw new InvalidArgumentException('Cerca d’inscripcions no vàlida',422);
@@ -436,13 +473,18 @@ try {
                 'TPV_WORKSPACE_ENQUEUE'=>['action','search_id','scope_key','collection','fingerprint'],
                 'PREVIEW_LINKED_SETTLEMENT'=>array_key_exists('payer_document',$input)?['action','search_id','scope_key','collection','payer_document']:['action','search_id','scope_key','collection'],
                 'SHARED_WORKSPACE_FISCAL_PREVIEW'=>array_key_exists('payer_document',$input)?['action','search_id','scope_key','collection','billing','payer_document']:['action','search_id','scope_key','collection','billing'],
-                'UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW'=>['action','search_id','scope_key','collection','billing'],
+                'UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','HISTORICAL_FISCAL_PREVIEW'=>['action','search_id','scope_key','collection','billing'],
                 default=>['action','search_id','scope_key']
             })
                 throw new InvalidArgumentException('Selecció d’inscripció no vàlida',422);
             $selection=ManualInvoiceEnrollmentSelection::resolve(
                 $_SESSION,$actor,$input['search_id'],$input['scope_key']
             );
+            if(($selection['historical_search']??false)===true&&$action!=='SELECT_ENROLLMENT_SCOPE'
+                &&($input['collection']['mode']??null)!=='EXISTING'
+                &&!(in_array($action,['PREVIEW_LINKED_SETTLEMENT','TPV_WORKSPACE_ENQUEUE'],true)
+                    &&($input['collection']['mode']??null)==='TPV'))
+                throw new RuntimeException('La cerca històrica només permet cobraments existents.',409);
         }
         $web=new LegacyConnexioWeb();$web->connectarBD();
         try {
@@ -465,8 +507,8 @@ try {
                 },
                 static fn(string $term):array => IntranetAcademicIdentityProjection::searchAliases('dni',$term)
             );
-            if($action==='SEARCH_ENROLLMENTS') {
-                $read=$reader->search($input['criterion'],$input['term']);
+            if(in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS'],true)) {
+                $read=$reader->search($input['criterion'],$input['term'],$action==='SEARCH_HISTORICAL_ENROLLMENTS');
                 $searchId=ManualInvoiceEnrollmentSelection::remember($_SESSION,$actor,$read['scopes']);
                 // Only list summaries; member detail requires a second exact,
                 // session-bound selection and complete scope revalidation.
@@ -478,16 +520,17 @@ try {
                 },$read['scopes']);
                 $response=['ok'=>true,'status'=>'ENROLLMENT_CANDIDATES_READ_ONLY',
                     'search_id'=>$searchId,'scopes'=>$summaries,'requires_review'=>$read['requires_review']];
-            } elseif(in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW'],true)) {
+            } elseif(in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','HISTORICAL_FISCAL_PREVIEW'],true)) {
                 require_once $root.'/app/ManualLinkedCollectionSession.php';
                 require_once $root.'/app/ManualWorkspaceUc023Session.php';
                 if(!is_array($input['collection']??null)||!is_array($input['billing']??null))
                     throw new InvalidArgumentException('Dades UC023 no vàlides',422);
                 $scope=$reader->select($selection);
-                if($action==='SHARED_WORKSPACE_FISCAL_PREVIEW'){
-                    if(!in_array($scope['kind'],['PACK','GRUP'],true)||$scope['paid']!=='0.00'
-                        ||!in_array($input['collection']['mode']??null,['NONE','TRANSFER'],true))
-                        throw new RuntimeException('La situació no correspon a una compra completa sense cobraments.',409);
+                if(($scope['historical_search']??false)===true&&($input['collection']['mode']??null)!=='EXISTING')throw new RuntimeException('La cerca històrica només permet un cobrament existent.',409);
+                if(in_array($action,['SHARED_WORKSPACE_FISCAL_PREVIEW','HISTORICAL_FISCAL_PREVIEW'],true)){
+                    $historicalFiscal=$action==='HISTORICAL_FISCAL_PREVIEW';
+                    if($historicalFiscal?($input['collection']['mode']??null)!=='EXISTING':(!in_array($scope['kind'],['PACK','GRUP'],true)||!in_array($input['collection']['mode']??null,['NONE','TRANSFER'],true)))
+                        throw new RuntimeException('La situació no correspon a una compra PACK/GRUP verificable.',409);
                     $request=['action'=>$action,'anchor'=>$scope['root_id'],'collection'=>$input['collection'],'billing'=>$input['billing']];
                     if(array_key_exists('payer_document',$input)){
                         if(!is_string($input['payer_document'])||strlen($input['payer_document'])>40||($input['collection']['mode']??null)!=='TRANSFER')
@@ -502,13 +545,14 @@ try {
                         ||($observed['member_ids']??null)!==$ids||($observed['kind']??null)!==$scope['kind']
                         ||($observed['idpag']??null)!==$scope['idpag']||($observed['net']??null)!==$scope['net']
                         ||($observed['paid']??null)!==$scope['paid'])
-                        throw new RuntimeException('No es pot preparar la factura de la compra completa amb els preus originals verificats.',409);
+                        throw new RuntimeException('No es pot preparar la factura amb la cobertura i els preus originals verificats.',409);
                     $reader->select($selection);
                     $command=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
                         ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$result):null;
                     $response=['ok'=>true,'status'=>$action,'billing'=>$result['billing'],'lines'=>$result['lines'],'total'=>$result['total'],
-                        'mail_previews'=>$result['mail_previews']??null,'execution_command'=>$command,
-                        'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,'SHARED_FISCAL'),'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
+                        'tpv_handoff'=>$historicalFiscal&&($result['tpv_handoff']??false)===true,'mail_previews'=>$result['mail_previews']??null,'historical_routing'=>$historicalFiscal?($result['historical_routing']??null):null,'execution_command'=>$command,
+                        'recipient_compatible'=>$historicalFiscal?true:($result['recipient_compatible']??false),
+                        'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,$historicalFiscal?'HISTORICAL_FISCAL':'SHARED_FISCAL'),'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
                 }else{
                 $expectedStatus=match($action){
                     'UC004_WORKSPACE_PREVIEW'=>'UC004_FISCAL_PREVIEW',
@@ -552,6 +596,15 @@ try {
                     ||!is_string($input['fingerprint']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['fingerprint']))
                     throw new RuntimeException('Recuperació TPV desactivada o proposta no vàlida.',503);
                 $scope=$reader->select($selection);
+                if(($scope['historical_search']??false)===true){
+                    $status=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                        'action'=>'TPV_WORKSPACE_INSPECT','anchor'=>$scope['root_id'],'collection'=>$input['collection']]);
+                    if(($status['_http_status']??null)!==200||($status['status']??null)!=='TPV_WORKSPACE_STATUS'
+                        ||($status['state']??null)!=='RECEIPT_WITH_FISCAL_RESULT'
+                        ||($status['recovery_action']??null)!=='ACK_EXISTING_FISCAL_RESULT'
+                        ||($status['execution_available']??null)!==true||($status['fingerprint']??null)!==$input['fingerprint'])
+                        throw new RuntimeException('La cerca històrica només pot recuperar la confirmació d’un cobrament ja facturat.',409);
+                }
                 $response=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                     'action'=>'TPV_WORKSPACE_ENQUEUE','anchor'=>$scope['root_id'],'collection'=>$input['collection'],'fingerprint'=>$input['fingerprint']]);
                 if(($response['_http_status']??null)!==200||($response['status']??null)!=='TPV_WORKSPACE_STATUS')
@@ -607,13 +660,21 @@ try {
                         static fn(array $criteria):array=>(new SifInternalApiClient())->searchInvoices(
                             $actor,(array)$identity['roles'],$criteria,100));
                     $plan['receipt']=ManualInvoiceRelatedInvoiceReadModel::receipt($plan['receipt'],$visible);
-                    if(($plan['receipt']['attribution_state']??null)==='LOT_ASSIGNMENT_REVIEW'
+                    if(in_array($plan['receipt']['attribution_state']??null,['LOT_ASSIGNMENT_REVIEW','UNLINKED_ORIGINAL_LOTS'],true)
                         &&($input['collection']['mode']??null)==='EXISTING'){
                         try{
                             $h=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                                 'action'=>'HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','anchor'=>$scope['root_id'],
                                 'reference'=>$input['collection']['reference']]);
-                            if(($h['_http_status']??null)===200&&($h['status']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW'
+                            if(($h['_http_status']??null)===200&&($h['status']??null)==='HISTORICAL_RECEIPT_ROUTING_REVIEW'
+                                &&($h['scope']??null)===$observed&&($h['amount']??null)===$plan['receipt']['total']
+                                &&($h['execution_available']??null)===false
+                                &&in_array($h['reason']??null,['FISCAL_SLICE_REQUIRED','ALLOCATION_EXTENSION_REQUIRED','UNCOVERED_FISCAL_AMOUNT','PRIOR_FISCAL_PENDING'],true)
+                                &&is_string($h['existing_amount']??null)&&preg_match('/^[0-9]+\.[0-9]{2}$/D',$h['existing_amount'])
+                                &&is_string($h['uncovered_amount']??null)&&preg_match('/^[0-9]+\.[0-9]{2}$/D',$h['uncovered_amount'])){
+                                $historical=['routing_review'=>['reason'=>$h['reason'],'existing_amount'=>$h['existing_amount'],
+                                    'uncovered_amount'=>$h['uncovered_amount']],'execution_available'=>false];
+                            }elseif(($h['_http_status']??null)===200&&($h['status']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW'
                                 &&($h['scope']??null)===$observed&&($h['amount']??null)===$plan['receipt']['total']
                                 &&($h['creates_payment']??null)===false&&($h['creates_invoice']??null)===false){
                                 $items=[];$visibleItems=array_column($visible['items']??[],null,'uuid_factura');$sum=0;
@@ -627,7 +688,7 @@ try {
                                     require_once $root.'/app/ManualWorkspaceUc023Session.php';
                                     $candidate=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
                                         ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$h):null;
-                                    $historical=['assignments'=>$items,'execution_available'=>$candidate!==null,
+                                    $historical=['assignments'=>$items,'tpv_handoff'=>($h['tpv_handoff']??false)===true,'execution_available'=>$candidate!==null,
                                         'execution_command'=>$candidate,'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,'HISTORICAL_RECEIPT')];
                                 }
                             }
@@ -637,14 +698,25 @@ try {
                 $command=ManualLinkedCollectionSession::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],
                     $result['execution_candidate']??null);
                 $tpv=null;
-                if(($plan['mode']??null)==='TPV'&&($plan['receipt']??null)===null){
+                // Read canonical TPV state even when the original receipt is
+                // already found: a payment without F1 and a queue ACK are distinct.
+                // The terminal still independently requires receipt absence.
+                if(($plan['mode']??null)==='TPV'){
                     try{
                         $tpv=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                             'action'=>'TPV_WORKSPACE_INSPECT','anchor'=>$scope['root_id'],'collection'=>$input['collection']]);
                         if(($tpv['_http_status']??null)!==200||($tpv['status']??null)!=='TPV_WORKSPACE_STATUS')$tpv=null;
                         else{
                             unset($tpv['_http_status']);
-                            if(getenv('INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')!=='1'){
+                            $ackOnly=($tpv['state']??null)==='RECEIPT_WITH_FISCAL_RESULT'
+                                &&($tpv['recovery_action']??null)==='ACK_EXISTING_FISCAL_RESULT'
+                                &&($plan['action']??null)==='ALREADY_INVOICED'
+                                &&($plan['receipt']['method']??null)==='REDSYS'
+                                &&($plan['receipt']['attribution_state']??null)==='RECONCILED_ORIGINAL_LOTS'
+                                &&($plan['receipt']['total']??null)===($tpv['amount']??null)
+                                &&($plan['receipt']['unreconciled']??null)==='0.00';
+                            if(getenv('INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')!=='1'
+                                ||((($plan['receipt']??null)!==null||($scope['historical_search']??false)===true)&&!$ackOnly)){
                                 $tpv['execution_available']=false;$tpv['fingerprint']=null;
                             }
                         }

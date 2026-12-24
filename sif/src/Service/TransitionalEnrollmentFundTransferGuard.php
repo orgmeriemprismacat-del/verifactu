@@ -376,7 +376,7 @@ final class TransitionalEnrollmentFundTransferGuard
             if (!$q||!$q->execute([$uuid])) throw new \RuntimeException('Scoped reversal check unavailable');
             $reversed=$q->fetchColumn()!==false;
             // Do not JOIN away orphan provenance or collapse duplicate edges.
-            $q=$db->prepare("SELECT UUID_MOVEMENT,UUID_SOURCE_MOVEMENT,RELATION_TYPE,IMPORT
+            $q=\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::prepareRead($db,"SELECT UUID_MOVEMENT,UUID_SOURCE_MOVEMENT,RELATION_TYPE,IMPORT
                 FROM enrollment_fund_movement_provenance WHERE UUID_MOVEMENT=?
                 AND RELATION_TYPE='CONSUMES' ORDER BY ID LIMIT 257 FOR UPDATE");
             if (!$q||!$q->execute([$uuid])) throw new \RuntimeException('Scoped provenance unavailable');
@@ -477,7 +477,7 @@ final class TransitionalEnrollmentFundTransferGuard
             || $rows[0]['SOURCE_UUID_FACTURA']!==null || $rows[0]['DESTINATION_UUID_FACTURA']!==null) {
             throw new \DomainException('REVIEW: transfer reversed, scoped or missing');
         }
-        $q = $db->prepare("SELECT UUID_SOURCE_MOVEMENT,IMPORT FROM enrollment_fund_movement_provenance
+        $q = \Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::prepareRead($db,"SELECT UUID_SOURCE_MOVEMENT,IMPORT FROM enrollment_fund_movement_provenance
             WHERE UUID_MOVEMENT=? AND RELATION_TYPE='CONSUMES' ORDER BY ID FOR UPDATE");
         if (!$q || !$q->execute([$movement])) throw new \RuntimeException('Transfer provenance unavailable');
         $actual = [];

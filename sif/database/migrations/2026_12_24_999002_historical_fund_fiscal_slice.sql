@@ -1,0 +1,56 @@
+-- Additive exact-cent fiscal disaggregation. Original economic ledger and
+-- original payment rows remain unchanged. Apply only after 999001 in DEV.
+CREATE TABLE IF NOT EXISTS historical_fund_fiscal_slice (
+    UUID_MOVEMENT CHAR(36) NOT NULL,
+    UUID_FACTURA CHAR(36) NOT NULL,
+    ID_FACTURA_LINIA BIGINT NOT NULL,
+    IMPORT DECIMAL(12,2) NOT NULL,
+    COMMAND_ID CHAR(36) NOT NULL,
+    CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (UUID_MOVEMENT, ID_FACTURA_LINIA),
+    KEY idx_historical_slice_invoice (UUID_FACTURA, ID_FACTURA_LINIA),
+    KEY idx_historical_slice_command (COMMAND_ID),
+    CONSTRAINT fk_historical_slice_original FOREIGN KEY (UUID_MOVEMENT)
+        REFERENCES enrollment_fund_movement(UUID_MOVEMENT),
+    CONSTRAINT fk_historical_slice_invoice FOREIGN KEY (UUID_FACTURA)
+        REFERENCES factura(UUID_FACTURA),
+    CONSTRAINT fk_historical_slice_line FOREIGN KEY (ID_FACTURA_LINIA)
+        REFERENCES factura_linia(ID),
+    CONSTRAINT chk_historical_slice_positive CHECK (IMPORT > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE OR REPLACE ALGORITHM=MERGE SQL SECURITY INVOKER VIEW enrollment_fund_movement_fiscal AS
+SELECT m.ID,m.UUID_MOVEMENT,m.IDEMPOTENCY_KEY,m.MOVEMENT_TYPE,m.ORDRE,
+       m.UUID_PAYMENT,m.UUID_CREDIT,
+       COALESCE(m.UUID_FACTURA,l.UUID_FACTURA) AS UUID_FACTURA,
+       COALESCE(m.ID_FACTURA_LINIA,l.ID_FACTURA_LINIA) AS ID_FACTURA_LINIA,
+       m.ID_INSC_ORIGEN,m.ID_INSC_DESTI,m.IMPORT,m.CURRENCY,m.UUID_OPERATION,
+       m.CORRELATION_ID,m.REVERSES_UUID_MOVEMENT,m.NOTES,m.CREATED_AT,m.SOURCE_UUID_FACTURA,m.DESTINATION_UUID_FACTURA
+FROM enrollment_fund_movement m
+LEFT JOIN historical_fund_fiscal_link l ON l.UUID_MOVEMENT=m.UUID_MOVEMENT;
+
+-- One raw economic row must remain one row for provenance/availability.
+-- Fiscal consumers deliberately opt in to this separate projection.
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW historical_fund_fiscal_binding AS
+SELECT l.UUID_MOVEMENT,l.UUID_FACTURA,l.ID_FACTURA_LINIA,m.IMPORT,l.COMMAND_ID
+FROM historical_fund_fiscal_link l JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
+UNION ALL
+SELECT UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,IMPORT,COMMAND_ID
+FROM historical_fund_fiscal_slice;
+
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW enrollment_fund_movement_fiscal_attribution AS
+SELECT m.ID,m.UUID_MOVEMENT,m.IDEMPOTENCY_KEY,m.MOVEMENT_TYPE,m.ORDRE,
+       m.UUID_PAYMENT,m.UUID_CREDIT,m.UUID_FACTURA,m.ID_FACTURA_LINIA,
+       m.ID_INSC_ORIGEN,m.ID_INSC_DESTI,m.IMPORT,m.CURRENCY,m.UUID_OPERATION,
+       m.CORRELATION_ID,m.REVERSES_UUID_MOVEMENT,m.NOTES,m.CREATED_AT,
+       m.IMPORT AS ORIGINAL_AMOUNT,CAST(NULL AS CHAR(80)) AS FISCAL_SLICE_ID
+FROM enrollment_fund_movement_fiscal m
+WHERE NOT EXISTS (SELECT 1 FROM historical_fund_fiscal_slice s WHERE s.UUID_MOVEMENT=m.UUID_MOVEMENT)
+UNION ALL
+SELECT m.ID,m.UUID_MOVEMENT,m.IDEMPOTENCY_KEY,m.MOVEMENT_TYPE,m.ORDRE,
+       m.UUID_PAYMENT,m.UUID_CREDIT,s.UUID_FACTURA,s.ID_FACTURA_LINIA,
+       m.ID_INSC_ORIGEN,m.ID_INSC_DESTI,s.IMPORT,m.CURRENCY,m.UUID_OPERATION,
+       m.CORRELATION_ID,m.REVERSES_UUID_MOVEMENT,m.NOTES,m.CREATED_AT,
+       m.IMPORT,CONCAT(m.UUID_MOVEMENT,':',s.ID_FACTURA_LINIA)
+FROM enrollment_fund_movement_fiscal m
+JOIN historical_fund_fiscal_slice s ON s.UUID_MOVEMENT=m.UUID_MOVEMENT;

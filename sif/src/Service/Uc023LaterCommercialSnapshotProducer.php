@@ -48,7 +48,7 @@ final class Uc023LaterCommercialSnapshotProducer
                 'reference'=>$collection['reference'],'movement_date'=>$collection['date'],
                 'bank'=>$collection['bank'],'amount'=>$collection['amount']],$coverage);
         $source='ID_INSC:'.$id.'|IDPAG:'.$idpag.'|PAID_BEFORE:'.$before;
-        unset($price['historical_base_sha256'],$price['retirement_proofs_sha256']);
+        unset($price['historical_base_sha256'],$price['retirement_proofs_sha256'],$price['historical_payment_uuid']);
         $price['schema']=self::SCHEMA;
         $price['paid_before']=ManualLinkedSettlementPolicy::money($before);
         $price['requested_amount']=$collection['amount'];
@@ -71,4 +71,50 @@ final class Uc023LaterCommercialSnapshotProducer
         return ['operation'=>$op,'scope'=>$newScope,'draft'=>$draft,
             'snapshot_sha256'=>Uc023ManualCommercialSnapshotProducer::immutableDigest($op)];
     }
+    /** Historic receipt snapshot: calculate only fiscal lines and commercial
+     * identity from the frozen contract. Do not construct a new CHARGE. */
+    public static function buildHistorical(array $original,array $scope,array $payment,string $uuid,?string $residual=null):array
+    {
+        $row=$original['row'];$frozen=$original['frozen'];$coverage=$original['coverage'];
+        $prior=$scope['paid'];$amount=$residual??$payment['IMPORT'];$id=$scope['member_ids'][0];$idpag=$scope['idpag'];
+        $before=ManualLinkedSettlementPolicy::cents($prior);
+        if($before<=0||ManualLinkedSettlementPolicy::cents($amount)<=0
+            ||ManualLinkedSettlementPolicy::cents($amount)>ManualLinkedSettlementPolicy::cents($payment['IMPORT'])
+            ||$prior!==ManualLinkedSettlementPolicy::money(array_sum(array_map(
+            static fn($c)=>ManualLinkedSettlementPolicy::cents($c['covered_amount']),$coverage)))
+            ||($payment['ESTAT']??null)!=='CONFIRMED'||($payment['TIPUS_MOVIMENT']??null)!=='CHARGE'
+            ||!\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::uuid($payment['UUID_PAYMENT']??null)
+            ||!\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::uuid($uuid))
+            throw SifException::conflict('Invalid historical later commercial scope');
+        $price=json_decode($row['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $tax=json_decode($row['TAX_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $day=InvoiceOperationDate::fromVerifiedManualAdvance($payment['DATA_MOVIMENT']);
+        $slice=(new CourseInstallmentDiscountAllocator())->allocate($frozen['contract_gross'],
+            $frozen['contract_discount'],$frozen['contract_total'],$prior,$amount);
+        $components=$slice['discount_amount']==='0.00'?[]:(new CourseInstallmentDiscountComponentsAllocator())->allocate(
+            $frozen['discount_components'],$frozen['contract_total'],$prior,$amount,$slice['discount_amount'],$frozen['contract_discount']);
+        unset($price['historical_base_sha256'],$price['retirement_proofs_sha256']);
+        $price['historical_payment_uuid']=$payment['UUID_PAYMENT'];
+        $price['historical_original_amount']=$payment['IMPORT'];
+        $price['schema']=self::SCHEMA;$price['paid_before']=$prior;$price['requested_amount']=$amount;
+        $price['first_operation_uuid']=$row['UUID_OPERATION'];
+        $price['original_contract_sha256']=Uc023ManualCommercialSnapshotProducer::immutableDigest($row);
+        $price['prior_coverage_sha256']=Uc023FrozenFiscalApprovalRepository::digest($coverage);
+        $tax['receipt_day']=$day;
+        $tax['fiscal_classification']=Uc023ManualCommercialSnapshotProducer::classification($tax['course_start_date'],$day);
+        $source='ID_INSC:'.$id.'|IDPAG:'.$idpag.'|PAID_BEFORE:'.$before;
+        $encode=static fn(array $v):string=>json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+        $op=['UUID_OPERATION'=>$uuid,'IDEMPOTENCY_KEY'=>'UC014|CURS_PAYMENT|'.$source,
+            'OPERATION_TYPE'=>'COURSE_PAYMENT','SOURCE_CHANNEL'=>'INTRANET','SOURCE_TYPE'=>'CURS_PAYMENT','SOURCE_ID'=>$source,
+            'PRODUCT_TYPE'=>'CURS','PRODUCT_CODE'=>$row['PRODUCT_CODE'],'PRODUCT_EDITION'=>$row['PRODUCT_EDITION'],
+            'CLASSIFICATION'=>'BILLABLE','CLASSIFICATION_REASON'=>'INSTALLMENT_PAYMENT_DUE','STATUS'=>'READY_FOR_PAYMENT','CURRENCY'=>'EUR',
+            'GROSS_AMOUNT'=>$amount,'DISCOUNT_AMOUNT'=>'0.00','NET_AMOUNT'=>$amount,
+            'PRICE_SNAPSHOT_JSON'=>$encode($price),'TAX_SNAPSHOT_JSON'=>$encode($tax),
+            'UUID_FACTURA'=>null,'UUID_PAYMENT'=>null,'UUID_INTENT'=>null];
+        (new CourseCommercialReceiptScope())->resolve($op,$id,$idpag,$amount);
+        return ['operation'=>$op,'context'=>$original['context'],'price'=>['source'=>'FROZEN_UC023_CONTRACT',
+            'gross'=>$slice['import_base'],'discount'=>$slice['discount_amount'],'components'=>$components],
+            'billing'=>$original['billing'],'fiscal'=>$original['fiscal']];
+    }
+
 }

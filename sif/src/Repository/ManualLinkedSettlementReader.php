@@ -146,7 +146,7 @@ final class ManualLinkedSettlementReader
         if($readMembers()!==$members||($family!==null&&(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$db,$anchor)!==$family)
             ||$readMembers()!==$members)throw new DomainException('Purchase changed during observation');
         return ['scope'=>$scope,'coverage_state'=>$coverage['state'],'plan'=>$plan]
-            +($includeCoverage?['verified_coverage'=>$coverage['invoices']??[]]:[]);
+            +($includeCoverage?['verified_coverage'=>$coverage['invoices']??[],'related_invoice_ids'=>$invoiceIds]:[]);
     }
 
     private function coverage(PDO $db,array $ids,array $invoiceIds,array $scope,array $paidByMember,array $legacy,?int $packId):array
@@ -162,7 +162,7 @@ final class ManualLinkedSettlementReader
         }
         $marks=implode(',',array_fill(0,count($ids),'?'));
         $movements=self::rows($db,"SELECT UUID_PAYMENT,UUID_FACTURA,MOVEMENT_TYPE,ID_INSC_DESTI,IMPORT
-            FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN IN ($marks) OR ID_INSC_DESTI IN ($marks) LIMIT 2001",
+            FROM ".HistoricalFundFiscalLinkRepository::fiscalSource($db)." WHERE ID_INSC_ORIGEN IN ($marks) OR ID_INSC_DESTI IN ($marks) LIMIT 2001",
             array_merge($ids,$ids),2000);
         $receipts=self::rows($db,'SELECT UUID_PAYMENT,ESTAT,TIPUS_MOVIMENT,IMPORT FROM payment_transaction WHERE IDPAG=? LIMIT 501',[$idpag],500);
         $found=[];foreach($receipts as $r){
@@ -172,6 +172,7 @@ final class ManualLinkedSettlementReader
         }
         $coverage=[];$fundByMember=array_fill_keys($ids,0);$fundByInvoice=[];$allocByInvoice=[];
         foreach($movements as $m){
+            if(($m['UUID_FACTURA']??null)===null||($m['UUID_PAYMENT']??null)===null)return $review;
             $p=self::uuid($m['UUID_PAYMENT']??null);$f=self::uuid($m['UUID_FACTURA']??null);
             $id=(int)$m['ID_INSC_DESTI'];$amount=Policy::cents($m['IMPORT']);
             if($m['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||!isset($found[$p],$fundByMember[$id])
@@ -269,7 +270,11 @@ final class ManualLinkedSettlementReader
                 ||(string)(int)$id!==$id||Policy::cents($l['TOTAL'])<=0)return false;
             $products[(int)$id]=true;$sum+=Policy::cents($l['TOTAL']);
         }
-        ksort($origin);ksort($products);return $origin!==[]&&$origin===$products
+        ksort($origin);ksort($products);
+        // A shared installment retains the whole family in its ORIGIN relations,
+        // but only materializes the products covered by that fraction.
+        $family=array_fill_keys($scope['member_ids'],true);ksort($family);
+        return $products!==[]&&($origin===$products||($kind!=='CURS'&&$root&&$origin===$family))
             &&$sum>0&&$sum===Policy::cents($total);
     }
 
@@ -309,7 +314,7 @@ final class ManualLinkedSettlementReader
         // Never fabricate lots or expose a remainder as available. With no
         // exact fiscal allocation, enrollment attribution remains mandatory.
         $lots=self::rows($db,'SELECT MOVEMENT_TYPE,ID_INSC_ORIGEN,ID_INSC_DESTI,UUID_FACTURA,ID_FACTURA_LINIA,IMPORT
-            FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 2001',[$uuid],2000);
+            FROM '.HistoricalFundFiscalLinkRepository::fiscalSource($db).' WHERE UUID_PAYMENT=? LIMIT 2001',[$uuid],2000);
         $attributed=0;$fundByInvoice=[];$unlinked=0;
         foreach($lots as $lot){
             $id=(int)$lot['ID_INSC_DESTI'];$amount=Policy::cents($lot['IMPORT']);
@@ -330,7 +335,8 @@ final class ManualLinkedSettlementReader
         ksort($byInvoice,SORT_STRING);
         $allocations=[];foreach($byInvoice as $f=>$n)$allocations[]=['uuid_factura'=>$f,'amount'=>Policy::money($n)];
         return ['method'=>$p['METODE'],'date'=>(string)$p['DATA_MOVIMENT'],'total'=>Policy::money($total),
-            'assigned'=>Policy::money($assigned),'available'=>'0.00','attribution_state'=>$attribution,'invoice_assignments'=>$allocations];
+            'assigned'=>Policy::money($assigned),'available'=>'0.00','attribution_state'=>$attribution,
+            'attributed_amount'=>Policy::money($attributed),'unlinked_lots_amount'=>Policy::money($unlinked),'invoice_assignments'=>$allocations];
     }
 
     /** Exact fiscal assignment evidence and economic attribution are separate.
@@ -341,7 +347,7 @@ final class ManualLinkedSettlementReader
         if($total<=0||$allocated>$total||$attributed>$total||$unlinked<0||$unlinked+array_sum($funds)!==$attributed)
             throw new DomainException('Receipt totals inconsistent');
         if($attributed===$total&&$funds===$assigned&&$unlinked===$total-$allocated)
-            return 'RECONCILED_ORIGINAL_LOTS';
+            return $unlinked>0?'UNLINKED_ORIGINAL_LOTS':'RECONCILED_ORIGINAL_LOTS';
         if($allocated>0&&$attributed===0)return 'HISTORICAL_FISCAL_ONLY';
         if($attributed===$total)return 'LOT_ASSIGNMENT_REVIEW';
         if($allocated>0)return 'HISTORICAL_PARTIAL_EVIDENCE';

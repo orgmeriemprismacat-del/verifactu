@@ -21,7 +21,7 @@ final class SharedCommercialInvoiceCoverageRepository
      *   paid_before:string,recipient_key:?string,
      *   issued_coverage:list<array{uuid_factura:string,issue_order:int,covered_amount:string,allocated_before:string,recipient_key:string}>}
      */
-    public function lockCoverage(\PDO $db, string $uuidOperation): array
+    public function lockCoverage(\PDO $db, string $uuidOperation, bool $lock = true): array
     {
         if (!$db->inTransaction()) {
             throw new \RuntimeException('Shared fiscal coverage requires an active SIF transaction');
@@ -33,7 +33,7 @@ final class SharedCommercialInvoiceCoverageRepository
 
         $operationStmt = $db->prepare(
             'SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, NET_AMOUNT, UUID_FACTURA
-             FROM commercial_operation WHERE UUID_OPERATION = ? FOR UPDATE'
+             FROM commercial_operation WHERE UUID_OPERATION = ?' . ($lock ? ' FOR UPDATE' : '')
         );
         $operationStmt->execute([$uuidOperation]);
         $operation = $operationStmt->fetch(\PDO::FETCH_ASSOC);
@@ -52,7 +52,7 @@ final class SharedCommercialInvoiceCoverageRepository
         $lineStmt = $db->prepare(
             'SELECT UUID_LINE, NET_AMOUNT
              FROM commercial_operation_line
-             WHERE UUID_OPERATION = ? ORDER BY UUID_LINE FOR UPDATE'
+             WHERE UUID_OPERATION = ? ORDER BY UUID_LINE' . ($lock ? ' FOR UPDATE' : '')
         );
         $lineStmt->execute([$uuidOperation]);
         $lineRows = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -83,7 +83,7 @@ final class SharedCommercialInvoiceCoverageRepository
              JOIN operation_line_invoice_link l ON l.UUID_LINE = col.UUID_LINE
              JOIN factura_linia fl ON fl.ID = l.FACTURA_LINE_ID
              WHERE col.UUID_OPERATION = ?
-             ORDER BY col.UUID_LINE, l.FACTURA_LINE_ID FOR UPDATE'
+             ORDER BY col.UUID_LINE, l.FACTURA_LINE_ID' . ($lock ? ' FOR UPDATE' : '')
         );
         $linkStmt->execute([$uuidOperation]);
         $linkRows = $linkStmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -144,7 +144,7 @@ final class SharedCommercialInvoiceCoverageRepository
                          WHERE fr.UUID_FACTURA = f.UUID_FACTURA) AS ISSUE_ORDER,
                         EXISTS(SELECT 1 FROM factura_rectificacio x
                                WHERE x.UUID_FACTURA_RECTIFICADA = f.UUID_FACTURA) AS HAS_RECTIFICATION
-                 FROM factura f WHERE f.UUID_FACTURA = ? FOR UPDATE'
+                 FROM factura f WHERE f.UUID_FACTURA = ?' . ($lock ? ' FOR UPDATE' : '')
             );
             $fiscalStmt->execute([$uuid]);
             $fiscal = $fiscalStmt->fetch(\PDO::FETCH_ASSOC);
@@ -170,7 +170,7 @@ final class SharedCommercialInvoiceCoverageRepository
                  FROM payment_allocation pa
                  JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
                  WHERE pa.UUID_FACTURA = ?
-                 ORDER BY pt.ID, pa.ID FOR UPDATE'
+                 ORDER BY pt.ID, pa.ID' . ($lock ? ' FOR UPDATE' : '')
             );
             $paidStmt->execute([$uuid]);
             $payments = $paidStmt->fetchAll(\PDO::FETCH_ASSOC);

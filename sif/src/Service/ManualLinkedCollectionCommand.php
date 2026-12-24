@@ -172,7 +172,7 @@ final class ManualLinkedCollectionCommand
             $other=self::rows($db,'SELECT UUID_FACTURA FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$p],500);
             if(count($other)!==1||$other[0]['UUID_FACTURA']!==$invoice)throw SifException::conflict('Shared receipt requires reconciliation');
         }
-        $movements=self::rows($db,'SELECT UUID_PAYMENT,UUID_FACTURA,ID_INSC_DESTI,MOVEMENT_TYPE,IMPORT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? FOR UPDATE',[$id,$id],500);
+        $movements=self::rows($db,'SELECT UUID_PAYMENT,UUID_FACTURA,ID_INSC_DESTI,MOVEMENT_TYPE,IMPORT FROM '.\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db).' WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? FOR UPDATE',[$id,$id],500);
         $funded=[];
         foreach($movements as $m){
             $p=$m['UUID_PAYMENT'];$amount=ManualLinkedSettlementPolicy::cents($m['IMPORT']);
@@ -285,7 +285,7 @@ final class ManualLinkedCollectionCommand
             ||($audit['attestation']??null)!=='HUMAN_BANK_RECEIPT_CONFIRMED')return $unknown;
         $p=self::rows($db,'SELECT UUID_PAYMENT,IDEMPOTENCY_KEY,IMPORT,TIPUS_MOVIMENT,METODE,ESTAT,SOURCE_CHANNEL,IDPAG,REFERENCIA_BANCARIA,BANK_NAME,DATA_MOVIMENT FROM payment_transaction WHERE UUID_PAYMENT=?',[$e['UUID_PAYMENT']],1)[0]??[];
         $a=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=?',[$e['UUID_PAYMENT']],2);
-        $m=self::rows($db,"SELECT UUID_FACTURA,ID_INSC_DESTI,IMPORT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION'",[$e['UUID_PAYMENT']],2);
+        $m=self::rows($db,"SELECT UUID_FACTURA,ID_INSC_DESTI,IMPORT FROM " . \Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db) . " WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION'",[$e['UUID_PAYMENT']],2);
         if(($p['IDEMPOTENCY_KEY']??null)!==$key||($p['TIPUS_MOVIMENT']??null)!=='CHARGE'||($p['METODE']??null)!=='TRANSFERENCIA'
             ||($p['ESTAT']??null)!=='CONFIRMED'||($p['SOURCE_CHANNEL']??null)!=='INTRANET'
             ||(string)($p['IDPAG']??'')!==(string)$audit['idpag']||($p['IMPORT']??null)!==$audit['amount']

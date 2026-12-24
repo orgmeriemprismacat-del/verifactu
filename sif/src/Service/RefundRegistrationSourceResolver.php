@@ -126,6 +126,7 @@ final class RefundRegistrationSourceResolver
         }
         foreach ($directByEnrollment as $enrollment => $requested) {
             $available = 0;
+            $snapshot['funds'][$enrollment]=array_map([\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::class,'stableRow'],$snapshot['funds'][$enrollment]);
             foreach ($snapshot['funds'][$enrollment] as $row) {
                 $amount = self::cents($row['IMPORT']);
                 $type = $row['MOVEMENT_TYPE'];
@@ -215,11 +216,13 @@ final class RefundRegistrationSourceResolver
             $enrollments[$part['source_enrollment_id']] = true;
         }
         ksort($payments, SORT_STRING); ksort($enrollments, SORT_NUMERIC);
+        foreach (array_keys($enrollments) as $enrollment) \Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::lockEnrollment($db,$enrollment);
         foreach (array_keys($payments) as $uuid) {
             $row = RefundRegistrationSql::one($db, 'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE', [$uuid]);
             if ($row === null || $row['TIPUS_MOVIMENT'] !== 'CHARGE' || $row['ESTAT'] !== 'CONFIRMED') throw SifException::conflict('Refund origin is not a confirmed money charge');
             $allocations = RefundRegistrationSql::rows($db, 'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA, ID FOR UPDATE', [$uuid]);
-            $lots = RefundRegistrationSql::rows($db, "SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION' ORDER BY ID FOR UPDATE", [$uuid]);
+            $lots = RefundRegistrationSql::rows($db, \Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::sql($db,"SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION' ORDER BY ID,UUID_MOVEMENT FOR UPDATE"), [$uuid]);
+            $lots=array_map([\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::class,'stableRow'],$lots);
             $allocationAmounts = []; $lotAmounts = []; $total = 0;
             foreach ($allocations as $allocation) {
                 if (!in_array($allocation['TIPUS_ASSIGNACIO'], ['INVOICE_PAYMENT', 'INSTALLMENT_PAYMENT'], true)) throw SifException::conflict('Refund origin has an incompatible payment allocation');
@@ -237,10 +240,11 @@ final class RefundRegistrationSourceResolver
             $snapshot['payments'][$uuid] = ['payment' => $row, 'allocations' => $allocations, 'lots' => $lots];
         }
         foreach (array_keys($enrollments) as $enrollment) {
-            $snapshot['funds'][$enrollment] = RefundRegistrationSql::rows($db, "SELECT m.* FROM enrollment_fund_movement m
+            $snapshot['funds'][$enrollment] = RefundRegistrationSql::rows($db, \Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::sql($db,"SELECT m.* FROM enrollment_fund_movement m
                 WHERE (m.ID_INSC_ORIGEN=? OR m.ID_INSC_DESTI=?) AND m.MOVEMENT_TYPE <> 'REVERSAL'
                 AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r WHERE r.MOVEMENT_TYPE='REVERSAL'
-                    AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT) ORDER BY m.ID FOR UPDATE", [$enrollment, $enrollment]);
+                    AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT) ORDER BY m.ID,m.UUID_MOVEMENT FOR UPDATE"), [$enrollment, $enrollment]);
+            $snapshot['funds'][$enrollment]=array_map([\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::class,'stableRow'],$snapshot['funds'][$enrollment]);
             foreach ($snapshot['funds'][$enrollment] as $row) {
                 if ($row['CURRENCY'] !== 'EUR') throw SifException::conflict('Enrollment money currency is inconsistent');
             }

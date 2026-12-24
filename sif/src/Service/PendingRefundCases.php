@@ -1191,7 +1191,7 @@ final class PendingRefundCases
         $request=PendingRefundDirectRequest::normalize($approved,$enrollment,$payment,$actor);
         (new Locks())->lockInscription($this->db,$enrollment);
         $rows=(new EnrollmentFundMovementRepository(new UuidGenerator()))
-            ->findExternalAllocationsForPayment($this->db,$payment,true);
+            ->findLogicalExternalAllocationsForPayment($this->db,$payment,true);
         $roots=PendingRefundDirectRequest::originalLotIds($request,$rows);
         $priorCases=$this->originalReceiptCases($enrollment,$roots);
         $occupied=$this->occupiedDirectReceipt($enrollment,$payment);
@@ -1264,7 +1264,7 @@ final class PendingRefundCases
                 // cases or a different original lot of the same CHARGE.
                 // This executes only for a new origin, not for exact replay.
                 $rows=(new EnrollmentFundMovementRepository(new UuidGenerator()))
-                    ->findExternalAllocationsForPayment($db,$payment,true);
+                    ->findLogicalExternalAllocationsForPayment($db,$payment,true);
                 $roots=PendingRefundDirectRequest::originalLotIds($request,$rows);
                 if ($this->originalReceiptCases($enrollment,$roots)!==[]) {
                     // Do not leak an existing case identifier from a receipt
