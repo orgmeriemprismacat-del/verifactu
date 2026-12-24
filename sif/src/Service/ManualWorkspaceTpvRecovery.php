@@ -89,8 +89,59 @@ final class ManualWorkspaceTpvRecovery
             'signed_hash'=>$signed['PAYLOAD_HASH'],'snapshot_hash'=>hash('sha256',$intent['SNAPSHOT_JSON'])];
     }
 
-    private function observe(PDO $db,array $scope,string $order,bool $locked=false):array
+    /** Never replay a known receipt as a new charge, even if its queue ACK
+     * is missing. Fiscal absence and a real existing allocation are distinct. */
+    public static function receiptState(array $e,string $order,string $state,array $payments,array $allocations,?array $job):string
     {
+        if(count($payments)!==1)return $payments===[]&&$state!=='PROCESSED'?$state:'REVIEW_REQUIRED';
+        $p=array_values($payments)[0];
+        if(($p['DS_ORDER']??null)!==$order||($p['METODE']??null)!=='REDSYS'
+            ||($p['TIPUS_MOVIMENT']??null)!=='CHARGE'||($p['ESTAT']??null)!=='CONFIRMED'
+            ||(string)($p['IDPAG']??'')!==(string)$e['idpag']
+            ||($p['IMPORT']??null)!==$e['amount'])return 'REVIEW_REQUIRED';
+        if($state==='PROCESSING')return $state;
+        $sum=0;$invoices=[];
+        foreach($allocations as $a){
+            if(!in_array($a['TIPUS_ASSIGNACIO']??null,['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true)
+                ||($a['TIPUS_FACTURA']??null)!=='F1'||($a['ESTAT_FACTURA']??null)!=='ISSUED'
+                ||(int)($a['OWNED']??0)!==1||(int)($a['FISCAL_ALTA']??0)!==1
+                ||!is_string($a['UUID_FACTURA']??null)
+                ||(isset($invoices[$a['UUID_FACTURA']])&&$invoices[$a['UUID_FACTURA']]!==$a['TIPUS_ASSIGNACIO']))
+                return 'REVIEW_REQUIRED';
+            try{$n=ManualLinkedSettlementPolicy::cents($a['IMPORT_ASSIGNAT']);}catch(\Throwable){return 'REVIEW_REQUIRED';}
+            if($n<=0)return 'REVIEW_REQUIRED';
+            $sum+=$n;$invoices[$a['UUID_FACTURA']]=$a['TIPUS_ASSIGNACIO'];
+        }
+        $amount=ManualLinkedSettlementPolicy::cents($e['amount']);
+        if($state==='PROCESSED'){
+            return ($job['UUID_PAYMENT']??null)===$p['UUID_PAYMENT']&&isset($invoices[$job['UUID_FACTURA']??''])
+                &&$sum===$amount?'PROCESSED':'REVIEW_REQUIRED';
+        }
+        if($sum>$amount)return 'REVIEW_REQUIRED';
+        if($sum===$amount)return 'RECEIPT_WITH_FISCAL_RESULT';
+        if(in_array($state,['QUEUED','RETRY'],true))return $state;
+        if($sum===0)return 'RECEIPT_WITHOUT_FISCAL_RESULT';
+        return 'RECEIPT_PARTIALLY_INVOICED';
+    }
+
+    /** One explicit retry of the original incident is admissible only when
+     * neither economic/fiscal result nor a worker lease exists. */
+    public static function retryableIncident(?array $job,array $e):bool
+    {
+        if($job===null||($job['STATUS']??null)!=='INCIDENT'
+            ||($job['UUID_INTENT']??null)!==$e['uuid_intent']
+            ||(int)($job['NOTIFICATION_ID']??0)!==$e['notification_id']
+            ||(int)($job['ID']??0)<1||(int)($job['ATTEMPTS']??0)<1
+            ||!is_string($job['UUID_JOB']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$job['UUID_JOB']))
+            return false;
+        foreach(['UUID_FACTURA','UUID_PAYMENT','LOCKED_AT','LOCKED_BY','RESULT_JSON','PROCESSED_AT'] as $field)
+            if(!array_key_exists($field,$job)||$job[$field]!==null)return false;
+        return true;
+    }
+
+    private function observe(PDO $db,PDO $web,array $config,int $anchor,array $scope,string $order,?array $lockedIds=null):array
+    {
+        $locked=$lockedIds!==null;
         $intent=(new RedsysPaymentIntentRepository())->findByDsOrder($db,$order,$locked);
         $notification=(new RedsysNotificationRepository())->findByDsOrder($db,$order,$locked);
         if(!$intent||!$notification)return ['state'=>'NOT_VERIFIED','execution_available'=>false];
@@ -102,7 +153,7 @@ final class ManualWorkspaceTpvRecovery
             (new RedsysSignedCallbackEvidenceRepository())->assertWorkerMaySettle($db,$order);
             $e=self::evidence($scope,$intent,$notification,$rows[0],$order);
         }catch(SifException|\DomainException|\JsonException){return ['state'=>'REVIEW_REQUIRED','execution_available'=>false];}
-        $job=(new RedsysCallbackQueueRepository(new UuidGenerator()))->findByNotificationId($db,$e['notification_id']);
+        $job=(new RedsysCallbackQueueRepository(new UuidGenerator()))->findByNotificationId($db,$e['notification_id'],$locked);
         if($job!==null&&($job['UUID_INTENT']??null)!==$e['uuid_intent'])return ['state'=>'REVIEW_REQUIRED','execution_available'=>false];
         $state=$job===null?'SIGNED_WITHOUT_JOB':(string)$job['STATUS'];
         if(!in_array($state,['SIGNED_WITHOUT_JOB','QUEUED','PROCESSING','RETRY','PROCESSED','INCIDENT'],true))
@@ -111,20 +162,74 @@ final class ManualWorkspaceTpvRecovery
         $payments=[];$repo=new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator());
         foreach(['ds_order','reference','provider_ref'] as $key){
             $payment=$repo->findByExternalReceipt($db,[$key=>$order],$locked);
-            if($payment!==null)$payments[(string)$payment['UUID_PAYMENT']]=true;
+            if($payment!==null)$payments[(string)$payment['UUID_PAYMENT']]=$payment;
         }
         ksort($payments,SORT_STRING);
-        $can=$state==='SIGNED_WITHOUT_JOB'&&$payments===[]&&in_array($intent['STATUS'],['CREATED','PENDING','VALIDATED'],true)
+        $allocations=[];
+        if(count($payments)===1){
+            $marks=implode(',',array_fill(0,count($e['member_ids']),'?'));
+            $q=$db->prepare("SELECT a.UUID_FACTURA,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,f.TIPUS_FACTURA,f.ESTAT_FACTURA,
+                EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=a.UUID_FACTURA AND r.IDPAG=?
+                    AND r.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND r.SOURCE_ID IN ($marks)) AS OWNED,
+                EXISTS (SELECT 1 FROM factura_registres g WHERE g.UUID_FACTURA=a.UUID_FACTURA AND g.TIPUS_REGISTRE='ALTA') AS FISCAL_ALTA
+                FROM payment_allocation a LEFT JOIN factura f ON f.UUID_FACTURA=a.UUID_FACTURA
+                WHERE a.UUID_PAYMENT=? ORDER BY a.ID LIMIT 501".($locked?' FOR UPDATE':''));
+            $q->execute([$e['idpag'],...$e['member_ids'],array_key_first($payments)]);$allocations=$q->fetchAll(PDO::FETCH_ASSOC);
+        }
+        $state=count($allocations)>500?'REVIEW_REQUIRED':self::receiptState($e,$order,$state,$payments,$allocations,$job);
+        $acknowledged=false;$ack=null;$ackReview=false;
+        if($state==='PROCESSED'&&count($payments)===1&&$job!==null){
+            $manifest=json_decode((string)($job['RESULT_JSON']??''),true);
+            try{
+                if(!is_array($manifest)||(new RedsysWorkerResultClassifier())->classify($manifest)!=='PROCESSED'
+                    ||($manifest['uuid_payment']??null)!==$job['UUID_PAYMENT']
+                    ||($manifest['uuid_factura']??null)!==$job['UUID_FACTURA'])$state='REVIEW_REQUIRED';
+            }catch(\UnexpectedValueException){$state='REVIEW_REQUIRED';}
+            if($state==='PROCESSED'&&($manifest['completion_mode']??null)===ManualHistoricalTpvHandoff::ACK_MODE){
+                $acknowledged=ManualHistoricalTpvHandoff::acknowledgementRecorded($db,$e,reset($payments),$allocations,$job);
+                if(!$acknowledged)$state='REVIEW_REQUIRED';
+            }
+        }
+        // Already complete fiscal result: no queue re-enqueue, no worker
+        // replay, no new payment or F1. Verify the original full ledger.
+        if($state==='RECEIPT_WITH_FISCAL_RESULT'&&($job===null||in_array($job['STATUS'],['INCIDENT','QUEUED','RETRY'],true))){
+            try{
+                $ack=ManualHistoricalTpvHandoff::prepareAcknowledgement($db,$web,$anchor,$order,$lockedIds);
+                if($ack['scope']!==$scope||$ack['proof']['uuid_payment']!==array_key_first($payments)
+                    ||$ack['proof']['uuid_intent']!==$e['uuid_intent']||$ack['proof']['signed_hash']!==$e['signed_hash']
+                    ||$ack['proof']['uuid_job']!==($job['UUID_JOB']??null)
+                    ||$ack['proof']['job_status']!==($job['STATUS']??null))
+                    throw SifException::conflict('Original TPV ACK preview differs');
+            }catch(SifException|\DomainException|\JsonException){$ack=null;$ackReview=true;}
+        }
+        $clear=$payments===[]&&in_array($intent['STATUS'],['CREATED','PENDING','VALIDATED'],true)
             &&ManualLinkedSettlementPolicy::cents($e['amount'])<=ManualLinkedSettlementPolicy::cents($scope['net'])-ManualLinkedSettlementPolicy::cents($scope['paid']);
-        return ['state'=>$state,'amount'=>$e['amount'],'execution_available'=>$can&&self::enabled(),
-            'fingerprint'=>hash('sha256',json_encode([$scope,$e,$state,$payments],JSON_THROW_ON_ERROR)),
-            'evidence'=>$e,'job'=>$job,'can_enqueue'=>$can];
+        $action=$clear&&$state==='SIGNED_WITHOUT_JOB'?'ENQUEUE_MISSING_JOB':null;
+        if($clear&&$state==='INCIDENT'&&self::retryableIncident($job,$e)){
+            // One audited manual re-arm per job. Another incident belongs to
+            // the reconciliation circuit rather than an unbounded retry loop.
+            $audit=$db->prepare("SELECT UUID_EVENT FROM sif_audit_event
+                WHERE RESOURCE_TYPE='REDSYS_CALLBACK_JOB' AND RESOURCE_ID=? AND ACTION='TPV_QUEUE_INCIDENT_RETRY'
+                AND RESULT='SUCCEEDED' LIMIT 1".($locked?' FOR UPDATE':''));
+            $audit->execute([$job['UUID_JOB']]);
+            if($audit->fetchColumn()===false)$action='RETRY_ORIGINAL_INCIDENT';
+        }
+        $can=$action!==null;
+        if($ack!==null)$action='ACK_EXISTING_FISCAL_RESULT';
+        return ['state'=>$state,'amount'=>$e['amount'],'execution_available'=>self::enabled()
+                &&($can||($ack!==null&&ManualHistoricalTpvHandoff::enabled($config))),
+            'fingerprint'=>hash('sha256',json_encode([$scope,$e,$state,array_keys($payments),$allocations,$action,
+                $job['UUID_JOB']??null,$job['ATTEMPTS']??null,$job['UPDATED_AT']??null,$ack['fingerprint']??null],JSON_THROW_ON_ERROR)),
+            'evidence'=>$e,'job'=>$job,'can_enqueue'=>$can,'ack'=>$ack,'acknowledgement_recovered'=>$acknowledged,
+            'acknowledgement_review_required'=>$ackReview,'recovery_action'=>$action];
     }
     private static function projection(array $data):array
     {
         return ['ok'=>true,'status'=>'TPV_WORKSPACE_STATUS','state'=>$data['state'],'amount'=>$data['amount']??null,
             'execution_available'=>$data['execution_available'],'fingerprint'=>$data['execution_available']?($data['fingerprint']??null):null,
-            'simulation'=>true,'payment_registered'=>false];
+            'recovery_action'=>$data['recovery_action']??null,'acknowledgement_recovered'=>$data['acknowledgement_recovered']??false,
+            'acknowledgement_review_required'=>$data['acknowledgement_review_required']??false,
+            'simulation'=>true,'payment_registered'=>false,'invoice_created'=>false];
     }
 
     public function inspect(PDO $db,PDO $web,array $config,array $actor,int $anchor,array $collection):array
@@ -133,11 +238,11 @@ final class ManualWorkspaceTpvRecovery
         $collection=ManualLinkedSettlementPolicy::request($collection);
         if($collection['mode']!=='TPV')throw SifException::validation('TPV order is required');
         $obs=(new ManualLinkedSettlementReader())->read($web,$db,$anchor,$collection);
-        return self::projection($this->observe($db,$obs['scope'],$collection['reference']));
+        return self::projection($this->observe($db,$web,$config,$anchor,$obs['scope'],$collection['reference']));
     }
 
-    /** Only the missing original job may be queued. Existing, processing,
-     * incident and processed jobs retain their canonical owner and state. */
+    /** Recover the original task. Only unmaterialized receipts return to
+     * the worker; fully covered receipts take the separate ACK-only branch. */
     public function enqueue(PDO $db,PDO $web,array $config,array $actor,int $anchor,array $collection,string $fingerprint):array
     {
         self::authorize($db,$config,$actor,true);
@@ -155,21 +260,34 @@ final class ManualWorkspaceTpvRecovery
                 (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,$ids);
                 foreach($ids as $id)TransitionalProjectionIngress::assertNoForeignOwner($db,$id);
                 $fresh=count($ids)===1?$reader->readLockedCourse($web,$db,$anchor,$collection):$reader->readLockedShared($web,$db,$anchor,$collection,$ids);
-                if($fresh['scope']!==$obs['scope']||($fresh['plan']['receipt']??null)!==null)
+                if($fresh['scope']!==$obs['scope']||($fresh['plan']['receipt']??null)!==($obs['plan']['receipt']??null))
                     throw SifException::conflict('TPV purchase or receipt already changed');
-                $data=$this->observe($db,$fresh['scope'],$order,true);
-                if(($data['can_enqueue']??false)!==true||!hash_equals($fingerprint,$data['fingerprint']))
+                $data=$this->observe($db,$web,$config,$anchor,$fresh['scope'],$order,$ids);
+                if(!is_string($data['fingerprint']??null)||!hash_equals($fingerprint,$data['fingerprint']))
                     throw SifException::conflict('TPV recovery preview changed; inspect original job');
-                $e=$data['evidence'];
-                $job=(new RedsysCallbackQueueRepository(new UuidGenerator()))->enqueue($db,$e['notification_id'],$e['uuid_intent']);
-                if(($job['UUID_INTENT']??null)!==$e['uuid_intent']||($job['STATUS']??null)!=='QUEUED')
-                    throw SifException::conflict('Canonical TPV queue job changed');
-                (new SifAuditEventRepository())->append($db,[
-                    'request_id'=>$actor['request_id'],'correlation_id'=>$job['UUID_JOB'],'action'=>'TPV_QUEUE_RECOVERY',
-                    'result'=>'SUCCEEDED','resource_type'=>'REDSYS_CALLBACK_JOB','resource_id'=>$job['UUID_JOB'],
-                    'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
-                    'reason_code'=>'MANUAL_WORKSPACE_TPV_RECOVERY','changeset'=>['intent'=>$e['uuid_intent'],'idpag'=>$e['idpag'],'signed_hash'=>$e['signed_hash']]
-                ]);
+                if(($data['recovery_action']??null)==='ACK_EXISTING_FISCAL_RESULT'){
+                    if(($fresh['plan']['action']??null)!=='ALREADY_INVOICED'||!is_array($data['ack']??null)
+                        ||!ManualHistoricalTpvHandoff::enabled($config))
+                        throw SifException::conflict('Original TPV ACK is not admissible');
+                    ManualHistoricalTpvHandoff::acknowledgeExisting($db,$config,$data['ack'],$actor);
+                }else{
+                    if(($fresh['plan']['receipt']??null)!==null||($data['can_enqueue']??false)!==true)
+                        throw SifException::conflict('Original TPV queue replay forbidden for materialized payment');
+                    $e=$data['evidence'];
+                    $queue=new RedsysCallbackQueueRepository(new UuidGenerator());
+                    $retry=$data['recovery_action']==='RETRY_ORIGINAL_INCIDENT';
+                    $job=$retry?$queue->retryVerifiedUnmaterializedIncident($db,$data['job']):
+                        $queue->enqueue($db,$e['notification_id'],$e['uuid_intent']);
+                    if(($job['UUID_INTENT']??null)!==$e['uuid_intent']||($job['STATUS']??null)!==($retry?'RETRY':'QUEUED')
+                        ||($retry&&$job['UUID_JOB']!==$data['job']['UUID_JOB']))
+                        throw SifException::conflict('Canonical TPV queue job changed');
+                    (new SifAuditEventRepository())->append($db,[
+                        'request_id'=>$actor['request_id'],'correlation_id'=>$job['UUID_JOB'],'action'=>$retry?'TPV_QUEUE_INCIDENT_RETRY':'TPV_QUEUE_RECOVERY',
+                        'result'=>'SUCCEEDED','resource_type'=>'REDSYS_CALLBACK_JOB','resource_id'=>$job['UUID_JOB'],
+                        'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
+                        'reason_code'=>'MANUAL_WORKSPACE_TPV_RECOVERY','changeset'=>['intent'=>$e['uuid_intent'],'idpag'=>$e['idpag'],'signed_hash'=>$e['signed_hash'],'recovery_action'=>$data['recovery_action'],'attempts'=>(int)$job['ATTEMPTS']]
+                    ]);
+                }
                 if(!$db->commit())throw SifException::unavailable('TPV queue ACK uncertain; inspect original order');
             }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
         }finally{RedsysOrderCriticalSection::release($db,$lock);}

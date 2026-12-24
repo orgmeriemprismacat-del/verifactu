@@ -56,7 +56,7 @@ final class SharedReceiptFundCoverageRepository
                 throw SifException::conflict('Shared invoice has no immutable commercial line links');
             }
 
-            $fundStmt = $db->prepare(
+            $fundStmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
                 'SELECT fm.ID_FACTURA_LINIA, fm.ID_INSC_DESTI, fm.IMPORT,
                         fm.MOVEMENT_TYPE, pt.ESTAT, pt.TIPUS_MOVIMENT,
                         own.UUID_MOVEMENT AS VERIFIED_OWNERSHIP
@@ -159,3 +159,4 @@ final class SharedReceiptFundCoverageRepository
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

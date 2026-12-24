@@ -24,7 +24,8 @@ final class SharedReceiptCommercialParticipantPolicy
         string $sourceId,
         array $payer,
         array $lines,
-        int $idpag
+        int $idpag,
+        ?string $boundRecipientKey = null
     ): array {
         $type = (string) ($coverage['source_type'] ?? '');
         if (!in_array($type, ['PACK', 'GRUP'], true) || $idpag <= 0
@@ -45,7 +46,9 @@ final class SharedReceiptCommercialParticipantPolicy
         if ($payerRole !== 'PAYER' || $payerKey === '' || $nif === '') {
             throw SifException::conflict('Missing unique SIF fiscal billing party');
         }
-        $recipientKey = 'NIF:' . $nif;
+        if($boundRecipientKey!==null&&!preg_match('/^NIF:[A-Z0-9]{1,30}$/D',$boundRecipientKey))
+            throw SifException::conflict('Invalid independently bound fiscal recipient');
+        $recipientKey = $boundRecipientKey ?? 'NIF:' . $nif;
         if (isset($coverage['recipient_key']) && $coverage['recipient_key'] !== null
             && (string) $coverage['recipient_key'] !== $recipientKey) {
             throw SifException::conflict('Issued invoice fiscal recipient differs from frozen commercial party');

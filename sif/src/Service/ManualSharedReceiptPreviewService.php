@@ -137,7 +137,7 @@ final class ManualSharedReceiptPreviewService
             "SELECT fm.UUID_MOVEMENT, fm.ID_FACTURA_LINIA, fm.ID_INSC_DESTI,
                     fm.IMPORT, fm.MOVEMENT_TYPE, pt.ESTAT, pt.TIPUS_MOVIMENT,
                     own.UUID_MOVEMENT AS OWNERSHIP_MOVEMENT
-             FROM enrollment_fund_movement fm
+             FROM " . \Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db) . " fm
              LEFT JOIN payment_transaction pt ON pt.UUID_PAYMENT = fm.UUID_PAYMENT
              LEFT JOIN shared_receipt_fund_ownership own
                ON own.UUID_MOVEMENT = fm.UUID_MOVEMENT
@@ -283,3 +283,4 @@ final class ManualSharedReceiptPreviewService
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

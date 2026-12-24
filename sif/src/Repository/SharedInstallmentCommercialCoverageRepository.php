@@ -17,21 +17,87 @@ use Prisma\Sif\Service\SharedReceiptCommercialParticipantPolicy;
  */
 final class SharedInstallmentCommercialCoverageRepository
 {
+    /** An explicit fiscal recipient selection is independent of the
+     * historical commercial PAYER and of the receipt's money owner.
+     * Only the first manual command can establish it. The audit event and
+     * first F1 share one transaction; the original party is never rewritten. */
+    public static function billingIdentity(array $billing):array
+    {
+        $raw=$billing['nif']??null;$name=$billing['name']??null;
+        $nif=is_string($raw)?strtoupper((string)preg_replace('/[\s.\-]/u','',trim($raw))):'';
+        if(!preg_match('/^[A-Z0-9]{1,30}$/D',$nif)||!is_string($name)||trim($name)==='')
+            throw SifException::conflict('Invalid shared fiscal identity');
+        return ['recipient_key'=>'NIF:'.$nif,'name_sha256'=>hash('sha256',trim($name))];
+    }
+
+    /** Read only an actor-bound, hash-matched original manual dispatch.
+     * This is a separate fiscal choice, not a PAYER party or a bank receipt.
+     * The writer has already locked commercial operation and family FLOW. */
+    public static function recipientBinding(\PDO $db,string $operation,bool $lock=true):?array
+    {
+        if(!$db->inTransaction())throw SifException::conflict('Shared recipient requires owning transaction');
+        $q=$db->prepare("SELECT a.CHANGESET_JSON,d.CHANGESET_JSON AS DISPATCH_JSON,co.SOURCE_TYPE,co.SOURCE_ID
+            FROM sif_audit_event a LEFT JOIN sif_audit_event d ON d.RESOURCE_TYPE=a.RESOURCE_TYPE AND d.RESOURCE_ID=a.RESOURCE_ID
+                AND d.REQUEST_ID=a.REQUEST_ID AND d.RESOURCE_ID=d.REQUEST_ID AND d.ACTOR_TYPE='HUMAN' AND BINARY d.ACTOR_ID=BINARY a.ACTOR_ID AND d.AFTER_HASH=a.AFTER_HASH
+                AND d.ACTION='DISPATCH' AND d.RESULT='REQUESTED' AND d.SOURCE_ENVIRONMENT='DEVELOPMENT' AND d.SOURCE_CHANNEL='INTRANET'
+            LEFT JOIN commercial_operation co ON co.UUID_OPERATION=JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.uuid_operation'))
+            WHERE a.RESOURCE_TYPE IN ('MANUAL_SHARED_FISCAL_COMMAND','MANUAL_HISTORICAL_FISCAL_COMMAND') AND a.ACTION='BIND_RECIPIENT' AND a.RESULT='SUCCEEDED'
+              AND a.SOURCE_ENVIRONMENT='DEVELOPMENT' AND a.SOURCE_CHANNEL='INTRANET' AND a.ACTOR_TYPE='HUMAN' AND a.RESOURCE_ID=a.REQUEST_ID
+              AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.uuid_operation'))=? LIMIT 2".($lock?' FOR UPDATE':''));
+        $q->execute([$operation]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);
+        if($rows===[])return null;
+        if(count($rows)!==1)throw SifException::conflict('Ambiguous shared fiscal recipient binding');
+        $binding=json_decode($rows[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $dispatch=is_string($rows[0]['DISPATCH_JSON']??null)?json_decode($rows[0]['DISPATCH_JSON'],true,32,JSON_THROW_ON_ERROR):null;
+        return self::validateRecipientBinding($operation,$binding,$dispatch,$rows[0]['SOURCE_TYPE'],$rows[0]['SOURCE_ID']);
+    }
+
+    /** Pure validation of the durable journal, including source identity.
+     * Exposes no mutable fields or new fiscal data to the client. */
+    public static function validateRecipientBinding(string $operation,mixed $binding,mixed $dispatch,mixed $sourceType,mixed $sourceId):array
+    {
+        $scope=$binding['scope']??null;
+        $idpag=$scope['idpag']??null;$kind=$scope['kind']??null;
+        $validSource=is_int($idpag)&&$idpag>0&&is_string($sourceId)&&(
+            ($kind==='GRUP'&&$sourceType==='GRUP_INVOICE'&&$sourceId==='IDPAG:'.$idpag)
+            ||($kind==='PACK'&&$sourceType==='PACK_PAYMENT'&&preg_match('/^IDPAG:'.$idpag.'\|PACK:[1-9][0-9]*$/D',$sourceId)));
+        $identity=$binding['identity']??null;
+        if(!$validSource||!is_array($dispatch)||($binding['uuid_operation']??null)!==$operation||($binding['scope']??null)!==($dispatch['fiscal_scope']??$dispatch['scope']??null)
+            ||($binding['scope']['paid']??null)!=='0.00'||($dispatch['prior_allocations']??null)!==[]
+            ||!is_array($identity)||$identity!=($dispatch['recipient_identity']??null)
+            ||!preg_match('/^NIF:[A-Z0-9]{1,30}$/D',(string)($identity['recipient_key']??''))
+            ||!preg_match('/^[a-f0-9]{64}$/D',(string)($identity['name_sha256']??'')))
+            throw SifException::conflict('Shared recipient binding differs from original dispatch');
+        return ['recipient_key'=>$identity['recipient_key'],'name_sha256'=>$identity['name_sha256']];
+    }
+
+    /** Only zero covered/paid cents admit the first binding. A different
+     * recipient of an issued invoice is a rectification, not a new F1. */
+    public static function canSelect(array $chosen,array $original,?array $frozen):bool
+    {
+        if($frozen===null)return true;
+        if(($frozen['recipient_identity']??null)===$chosen)return true;
+        return ($frozen['recipient_binding']??null)===null
+            &&($frozen['recipient_identity']??null)===$original
+            &&($frozen['fiscal']['issued_coverage']??null)===[]
+            &&($frozen['fiscal']['paid_before']??null)==='0.00';
+    }
+
     /**
      * @return array{fiscal:array<string,mixed>,recipient_key:string,lines:list<array<string,mixed>>}
      */
-    public function lockForNewInvoice(\PDO $db, string $uuidOperation, int $idpag): array
+    public function lockForNewInvoice(\PDO $db, string $uuidOperation, int $idpag, bool $lock = true): array
     {
         if (!$db->inTransaction() || $idpag <= 0) {
             throw SifException::conflict('Installment coverage requires an active trusted SIF transaction');
         }
         $fiscal = (new SharedCommercialInvoiceCoverageRepository())
-            ->lockCoverage($db, $uuidOperation);
+            ->lockCoverage($db, $uuidOperation, $lock);
         $uuidOperation = (string) $fiscal['uuid_operation'];
 
         $sourceStmt = $db->prepare(
             'SELECT SOURCE_ID FROM commercial_operation
-             WHERE UUID_OPERATION = ? FOR UPDATE'
+             WHERE UUID_OPERATION = ?' . ($lock ? ' FOR UPDATE' : '')
         );
         $sourceStmt->execute([$uuidOperation]);
         $sourceId = $sourceStmt->fetchColumn();
@@ -40,10 +106,10 @@ final class SharedInstallmentCommercialCoverageRepository
         }
 
         $payerStmt = $db->prepare(
-            "SELECT PARTY_KEY, PARTY_ROLE, NIF_CIF
+            "SELECT PARTY_KEY, PARTY_ROLE, NIF_CIF, NOM_RAO
              FROM commercial_operation_party
              WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER'
-             ORDER BY PARTY_KEY FOR UPDATE"
+             ORDER BY PARTY_KEY" . ($lock ? " FOR UPDATE" : "")
         );
         $payerStmt->execute([$uuidOperation]);
         $payers = $payerStmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -61,7 +127,7 @@ final class SharedInstallmentCommercialCoverageRepository
              JOIN commercial_operation_party p
                ON p.UUID_OPERATION = l.UUID_OPERATION
               AND p.PARTY_KEY = l.PARTICIPANT_PARTY_KEY
-             WHERE l.UUID_OPERATION = ? ORDER BY l.ORDRE FOR UPDATE'
+             WHERE l.UUID_OPERATION = ? ORDER BY l.ORDRE' . ($lock ? ' FOR UPDATE' : '')
         );
         $lineStmt->execute([$uuidOperation]);
         $rows = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -69,8 +135,11 @@ final class SharedInstallmentCommercialCoverageRepository
             throw SifException::conflict('Shared installment has no bounded commercial line snapshot');
         }
 
+        $binding=self::recipientBinding($db,$uuidOperation,$lock);
+        $original=self::billingIdentity(['nif'=>$payers[0]['NIF_CIF'],'name'=>$payers[0]['NOM_RAO']]);
+        $identity=$binding??$original;
         $scope = (new SharedReceiptCommercialParticipantPolicy())->resolve(
-            $fiscal, $sourceId, $payers[0], $rows, $idpag
+            $fiscal, $sourceId, $payers[0], $rows, $idpag,$binding['recipient_key']??null
         );
         $recipientKey = $scope['recipient_key'];
         $linksStmt = $db->prepare(
@@ -81,7 +150,7 @@ final class SharedInstallmentCommercialCoverageRepository
              JOIN commercial_operation_line col ON col.UUID_LINE = l.UUID_LINE
              JOIN factura_linia fl ON fl.ID = l.FACTURA_LINE_ID
              WHERE col.UUID_OPERATION = ?
-             ORDER BY l.UUID_LINE, l.FACTURA_LINE_ID FOR UPDATE'
+             ORDER BY l.UUID_LINE, l.FACTURA_LINE_ID' . ($lock ? ' FOR UPDATE' : '')
         );
         $linksStmt->execute([$uuidOperation]);
         $priorLinks = $linksStmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -119,7 +188,7 @@ final class SharedInstallmentCommercialCoverageRepository
         foreach ($linkedFiscalIdsByInvoice as $invoice => $linkedIds) {
             $invoiceLines = $db->prepare(
                 'SELECT ID, TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
-                 FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ID FOR UPDATE'
+                 FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ID' . ($lock ? ' FOR UPDATE' : '')
             );
             $invoiceLines->execute([$invoice]);
             $negativeTotal = 0;
@@ -209,7 +278,8 @@ final class SharedInstallmentCommercialCoverageRepository
                 throw SifException::conflict('Orphan immutable fiscal line materialization');
             }
         }
-        return ['fiscal' => $fiscal, 'recipient_key' => $recipientKey, 'lines' => $commercial];
+        return ['fiscal' => $fiscal, 'recipient_key' => $recipientKey, 'lines' => $commercial,
+            'recipient_identity'=>$identity,'recipient_binding'=>$binding];
     }
 
     private function cents(mixed $value): int
@@ -238,3 +308,4 @@ final class SharedInstallmentCommercialCoverageRepository
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

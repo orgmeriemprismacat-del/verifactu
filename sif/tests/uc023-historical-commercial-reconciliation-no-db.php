@@ -50,3 +50,11 @@ $badSnapshot=$snapshot;$badSnapshot['discount']=['origin'=>'CODI_PROMO','base'=>
 $bad['SNAPSHOT_JSON']=json_encode($badSnapshot);$badProof['SNAPSHOT_SHA256']=hash('sha256',$bad['SNAPSHOT_JSON']);
 denied(fn()=>H::validateRetirementSet($op,31,12,[$bad],[$badProof]));
 echo "PASS UC023 append-only legacy supplement and retired order identity checks (no bank DB verification)\n";
+$historic=$op;$historicPrice=json_decode($historic['PRICE_SNAPSHOT_JSON'],true);
+$historicPrice['historical_payment_uuid']='10000000-0000-4000-8000-000000000001';
+$historic['PRICE_SNAPSHOT_JSON']=json_encode($historicPrice);
+$reused=H::supplement($original,$historic,$manifest);
+$add=['historical_base_sha256'=>$originalDigest,'commercial_snapshot_sha256'=>P::immutableDigest($reused),
+    'historical_addendum'=>['base_sha256'=>$originalDigest,'price'=>json_decode($reused['PRICE_SNAPSHOT_JSON'],true),'tax'=>json_decode($reused['TAX_SNAPSHOT_JSON'],true)]];
+check(P::immutableDigest($original)===$originalDigest&&json_decode(P::restoreHistorical($original,$add)['PRICE_SNAPSHOT_JSON'],true)['historical_payment_uuid']===$historicPrice['historical_payment_uuid'],'existing commercial graph historically issued through immutable addendum');
+echo "PASS already registered original payment bound to old graph without changing stored commercial JSON\n";

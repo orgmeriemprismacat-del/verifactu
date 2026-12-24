@@ -21,7 +21,7 @@ final class PendingRefundReservedTransferProof
 
     private static function rows(PDO $db,string $sql,array $args):array
     {
-        $q=$db->prepare($sql);
+        $q=\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::prepareRead($db,$sql);
         if (!$q instanceof \PDOStatement || !$q->execute($args))
             throw new \RuntimeException('FAC044 transfer proof unavailable');
         return $q->fetchAll(PDO::FETCH_ASSOC);

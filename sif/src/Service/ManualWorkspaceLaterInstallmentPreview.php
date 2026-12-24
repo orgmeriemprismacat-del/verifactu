@@ -55,80 +55,9 @@ final class ManualWorkspaceLaterInstallmentPreview
             :$reader->read($web,$sif,$anchor,$collection,true));
         $obs=$observe();
         $scope=self::scope($obs,$collection);$coverage=$obs['verified_coverage'];
-        // Original F1 must have a proven frozen UC023 contract. All
-        // subsequent earlier F1s must match the SAME cumulative allocation
-        // and be completely collected before another uncovered receipt.
-        if($coverage===[])throw SifException::conflict('UC023 missing prior fiscal coverage');
-        usort($coverage,static fn(array $a,array $b):int=>$a['issue_order']<=>$b['issue_order']);
-        $id=$scope['member_ids'][0];$idpag=$scope['idpag'];$prior=$coverage[0];
-        $row=self::one($sif,"SELECT o.*,c.UUID_FACTURA AS COVERAGE_INVOICE,c.COVERED_AMOUNT,c.BILLING_NIF_CIF
-            FROM commercial_course_invoice_coverage c JOIN commercial_operation o ON o.UUID_OPERATION=c.UUID_OPERATION
-            WHERE c.SOURCE_TYPE='CURS' AND c.SOURCE_ID=? AND c.UUID_FACTURA=? LIMIT 2",[(string)$id,$prior['uuid_factura']]);
-        if($row['UUID_FACTURA']!==$prior['uuid_factura']||$row['COVERED_AMOUNT']!==$prior['covered_amount'])
-            throw SifException::conflict('UC023 first invoice and commercial receipt differ');
-        $allocation=self::one($sif,'SELECT UUID_PAYMENT,IMPORT_ASSIGNAT FROM payment_allocation
-            WHERE UUID_FACTURA=? LIMIT 2',[$prior['uuid_factura']]);
-        if((!in_array($row['UUID_PAYMENT']??null,[null,''],true)&&$allocation['UUID_PAYMENT']!==$row['UUID_PAYMENT'])
-            ||$allocation['IMPORT_ASSIGNAT']!==$prior['covered_amount'])
-            throw SifException::conflict('UC023 original receipt does not own first F1');
-        $approval=self::one($sif,'SELECT * FROM uc023_fiscal_approval WHERE UUID_OPERATION=? LIMIT 2',[$row['UUID_OPERATION']]);
-        $fiscal=json_decode($approval['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
-        if(!is_array($fiscal)||$approval['STATUS']!=='APPROVED'
-            ||!hash_equals($approval['SNAPSHOT_HASH'],Uc023FrozenFiscalApprovalRepository::digest($fiscal))
-            ||$approval['RECEIPT_AMOUNT']!==$prior['covered_amount']
-            ||($fiscal['billing']['nif']??null)!==$row['BILLING_NIF_CIF'])
-            throw SifException::conflict('UC023 original fiscal approval missing or altered');
-        Uc023FrozenFiscalApprovalRepository::validateFiscalPayload($fiscal);
-        $approvalAudit=self::one($sif,"SELECT AFTER_HASH FROM sif_audit_event WHERE
-            RESOURCE_TYPE='UC023_FISCAL_APPROVAL' AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ?
-            AND ACTION='CONFIRM_UC023_FISCAL_RECEIVER' AND RESULT='SUCCEEDED'
-            AND REASON_CODE='UC023_FISCAL_RECIPIENT_CONFIRMED' LIMIT 2",
-            [$row['UUID_OPERATION'],$approval['REQUEST_ID'],$approval['ACTOR_ID']]);
-        if($approvalAudit['AFTER_HASH']!==$approval['SNAPSHOT_HASH'])
-            throw SifException::conflict('UC023 original fiscal acceptance is not evidenced');
-        // UUID_PAYMENT on commercial_operation is not populated by every
-        // canonical receipt writer. The exact allocation and terminal
-        // evidence audit, not a nullable legacy projection, prove ownership.
-        $terminal=self::one($sif,"SELECT CHANGESET_JSON FROM sif_audit_event
-            WHERE RESOURCE_TYPE='PAYMENT' AND RESOURCE_ID=? AND ACTION='CREATE'
-            AND RESULT='SUCCEEDED' AND REASON_CODE='UC023_FIRST_MANUAL_F1'
-            AND BINARY ACTOR_ID=BINARY ? LIMIT 2",[$allocation['UUID_PAYMENT'],$approval['ACTOR_ID']]);
-        $proof=json_decode($terminal['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
-        if(($proof['uuid_factura']??null)!==$prior['uuid_factura']||($proof['uuid_operation']??null)!==$row['UUID_OPERATION']
-            ||($proof['uuid_payment']??null)!==$allocation['UUID_PAYMENT']||($proof['amount']??null)!==$prior['covered_amount'])
-            throw SifException::conflict('UC023 first receipt has no matching terminal evidence');
-        $dispatch=self::one($sif,"SELECT CHANGESET_JSON FROM sif_audit_event WHERE
-            RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ?
-            AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND REASON_CODE='UC023_WORKSPACE_DISPATCH'
-            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2",
-            [$approval['REQUEST_ID'],$approval['REQUEST_ID'],$approval['ACTOR_ID']]);
-        $journal=json_decode($dispatch['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
-        if(($journal['uuid_operation']??null)!==$row['UUID_OPERATION']
-            ||($journal['fiscal_fingerprint']??null)!==$approval['SNAPSHOT_HASH'])
-            throw SifException::conflict('UC023 original dispatch differs from approval');
-        if(($journal['historical_base_sha256']??null)!==null)
-            $row=Uc023ManualCommercialSnapshotProducer::restoreHistorical($row,$journal);
-        if(($journal['commercial_snapshot_sha256']??null)!==Uc023ManualCommercialSnapshotProducer::immutableDigest($row))
-            throw SifException::conflict('UC023 frozen commercial snapshot does not match dispatch');
-        $p=json_decode($row['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
-        $tax=json_decode($row['TAX_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
-        if(($p['schema']??null)!==Uc023ManualCommercialSnapshotProducer::SCHEMA||($p['fractional']??null)!==true
-            ||($tax['schema']??null)!==Uc023ManualCommercialSnapshotProducer::TAX_POLICY)
-            throw SifException::conflict('UC023 original fractional contract not proven');
-        $frozen=Uc023FirstManualSettlementDispatcher::scopeFromFrozenOperation($row,$fiscal,$id,$idpag,$prior['covered_amount']);
-        if($frozen['contract_total']!==$scope['net'])
-            throw SifException::conflict('UC023 contract changed since first invoice');
-        self::assertPriorSlices($sif,$id,$coverage,$frozen,$fiscal['product']);
-        $webContext=(new LegacyCourseSnapshotRepository())->loadCourseContextByIdpag($web,$idpag);
-        $i=$webContext['inscription'];
-        if((string)$i['ID']!==(string)$id||(string)$i['FRACCIONAT']!=='1'
-            ||(string)$i['CURS']!==$row['PRODUCT_CODE']
-            ||'Curs '.trim((string)($webContext['course']['NOM_CURS']??''))!==$fiscal['product']['concept']
-            ||(string)$i['ANY'].'/'.str_pad((string)$i['MES'],2,'0',STR_PAD_LEFT)!==$row['PRODUCT_EDITION'])
-            throw SifException::conflict('UC023 current course edition or fractional authorization changed');
-        $billing=Uc023FiscalApprovalProposal::resolveBilling($intra,$i,ManualWorkspaceUc023Command::billingRequest($choice),array_key_exists('email',$fiscal['billing']));
-        if(Uc023FrozenFiscalApprovalRepository::digest($billing)!==Uc023FrozenFiscalApprovalRepository::digest($fiscal['billing']))
-            throw SifException::conflict('UC023 fiscal receiver changed; review fiscal details before issuing');
+        $original=self::originalContract($sif,$web,$intra,$scope,$coverage,$choice);
+        $row=$original['row'];$frozen=$original['frozen'];$fiscal=$original['fiscal'];
+        $webContext=$original['context'];$billing=$original['billing'];$coverage=$original['coverage'];
         $frozen['paid_before']=$scope['paid'];
         $proposal=Uc023LaterCommercialSnapshotProducer::build($row,$frozen,$coverage,$collection,
             $uuid);
@@ -148,6 +77,94 @@ final class ManualWorkspaceLaterInstallmentPreview
             'scope'=>$scope,'billing'=>$billing,'product'=>$fiscal['product'],'lines'=>ManualWorkspaceInvoiceMail::previewLines($draft['lines'],$fiscal['product']),
             'total'=>$draft['totals']['total']]];
 
+    }
+
+    /** Same frozen approval for later new or independently registered receipts. */
+    public static function originalContract(PDO $sif,PDO $web,PDO $intra,array $scope,array $coverage,array $choice):array
+    {
+        // Original F1 must have a proven frozen UC023 contract. All
+        // subsequent earlier F1s must match the SAME cumulative allocation
+        // and be completely collected before another uncovered receipt.
+        if($coverage===[])throw SifException::conflict('UC023 missing prior fiscal coverage');
+        usort($coverage,static fn(array $a,array $b):int=>$a['issue_order']<=>$b['issue_order']);
+        $id=$scope['member_ids'][0];$idpag=$scope['idpag'];$prior=$coverage[0];
+        $row=self::one($sif,"SELECT o.*,c.UUID_FACTURA AS COVERAGE_INVOICE,c.COVERED_AMOUNT,c.BILLING_NIF_CIF
+            FROM commercial_course_invoice_coverage c JOIN commercial_operation o ON o.UUID_OPERATION=c.UUID_OPERATION
+            WHERE c.SOURCE_TYPE='CURS' AND c.SOURCE_ID=? AND c.UUID_FACTURA=? LIMIT 2",[(string)$id,$prior['uuid_factura']]);
+        if($row['UUID_FACTURA']!==$prior['uuid_factura']||$row['COVERED_AMOUNT']!==$prior['covered_amount'])
+            throw SifException::conflict('UC023 first invoice and commercial receipt differ');
+        $allocation=self::one($sif,"SELECT UUID_PAYMENT,SUM(IMPORT_ASSIGNAT) AS IMPORT_ASSIGNAT FROM payment_allocation
+            WHERE UUID_FACTURA=? AND TIPUS_ASSIGNACIO IN ('INVOICE_PAYMENT','INSTALLMENT_PAYMENT') GROUP BY UUID_PAYMENT LIMIT 2",[$prior['uuid_factura']]);
+        if((!in_array($row['UUID_PAYMENT']??null,[null,''],true)&&$allocation['UUID_PAYMENT']!==$row['UUID_PAYMENT'])
+            ||$allocation['IMPORT_ASSIGNAT']!==$prior['covered_amount'])
+            throw SifException::conflict('UC023 original receipt does not own first F1');
+        $originalPrice=json_decode($row['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        if(!is_array($originalPrice))throw SifException::conflict('UC023 first commercial price is corrupt');
+        if(array_key_exists('historical_payment_uuid',$originalPrice)||ManualWorkspaceHistoricalFiscalCommand::hasHistoricalCourseJournal($sif,$prior['uuid_factura'],$allocation['UUID_PAYMENT'])){
+            $fiscal=ManualWorkspaceHistoricalFiscalCommand::firstCourseFiscal($sif,$row,$id,$idpag,
+                $prior['uuid_factura'],$allocation['UUID_PAYMENT'],$prior['covered_amount'],$effective);
+            $row=$effective;
+        }else{
+            $approval=self::one($sif,'SELECT * FROM uc023_fiscal_approval WHERE UUID_OPERATION=? LIMIT 2',[$row['UUID_OPERATION']]);
+            $fiscal=json_decode($approval['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+            if(!is_array($fiscal)||$approval['STATUS']!=='APPROVED'
+                ||!hash_equals($approval['SNAPSHOT_HASH'],Uc023FrozenFiscalApprovalRepository::digest($fiscal))
+                ||$approval['RECEIPT_AMOUNT']!==$prior['covered_amount']
+                ||($fiscal['billing']['nif']??null)!==$row['BILLING_NIF_CIF'])
+                throw SifException::conflict('UC023 original fiscal approval missing or altered');
+            Uc023FrozenFiscalApprovalRepository::validateFiscalPayload($fiscal);
+            $approvalAudit=self::one($sif,"SELECT AFTER_HASH FROM sif_audit_event WHERE
+                RESOURCE_TYPE='UC023_FISCAL_APPROVAL' AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ?
+                AND ACTION='CONFIRM_UC023_FISCAL_RECEIVER' AND RESULT='SUCCEEDED'
+                AND REASON_CODE='UC023_FISCAL_RECIPIENT_CONFIRMED' LIMIT 2",
+                [$row['UUID_OPERATION'],$approval['REQUEST_ID'],$approval['ACTOR_ID']]);
+            if($approvalAudit['AFTER_HASH']!==$approval['SNAPSHOT_HASH'])
+                throw SifException::conflict('UC023 original fiscal acceptance is not evidenced');
+            // UUID_PAYMENT on commercial_operation is not populated by every
+            // canonical receipt writer. The exact allocation and terminal
+            // evidence audit, not a nullable legacy projection, prove ownership.
+            $terminal=self::one($sif,"SELECT CHANGESET_JSON FROM sif_audit_event
+                WHERE RESOURCE_TYPE='PAYMENT' AND RESOURCE_ID=? AND ACTION='CREATE'
+                AND RESULT='SUCCEEDED' AND REASON_CODE='UC023_FIRST_MANUAL_F1'
+                AND BINARY ACTOR_ID=BINARY ? LIMIT 2",[$allocation['UUID_PAYMENT'],$approval['ACTOR_ID']]);
+            $proof=json_decode($terminal['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+            if(($proof['uuid_factura']??null)!==$prior['uuid_factura']||($proof['uuid_operation']??null)!==$row['UUID_OPERATION']
+                ||($proof['uuid_payment']??null)!==$allocation['UUID_PAYMENT']||($proof['amount']??null)!==$prior['covered_amount'])
+                throw SifException::conflict('UC023 first receipt has no matching terminal evidence');
+            $dispatch=self::one($sif,"SELECT CHANGESET_JSON FROM sif_audit_event WHERE
+                RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ?
+                AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND REASON_CODE='UC023_WORKSPACE_DISPATCH'
+                AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2",
+                [$approval['REQUEST_ID'],$approval['REQUEST_ID'],$approval['ACTOR_ID']]);
+            $journal=json_decode($dispatch['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+            if(($journal['uuid_operation']??null)!==$row['UUID_OPERATION']
+                ||($journal['fiscal_fingerprint']??null)!==$approval['SNAPSHOT_HASH'])
+                throw SifException::conflict('UC023 original dispatch differs from approval');
+            if(($journal['historical_base_sha256']??null)!==null)
+                $row=Uc023ManualCommercialSnapshotProducer::restoreHistorical($row,$journal);
+            if(($journal['commercial_snapshot_sha256']??null)!==Uc023ManualCommercialSnapshotProducer::immutableDigest($row))
+                throw SifException::conflict('UC023 frozen commercial snapshot does not match dispatch');
+        }
+        $p=json_decode($row['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $tax=json_decode($row['TAX_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        if(($p['schema']??null)!==Uc023ManualCommercialSnapshotProducer::SCHEMA||($p['fractional']??null)!==true
+            ||($tax['schema']??null)!==Uc023ManualCommercialSnapshotProducer::TAX_POLICY)
+            throw SifException::conflict('UC023 original fractional contract not proven');
+        $frozen=Uc023FirstManualSettlementDispatcher::scopeFromFrozenOperation($row,$fiscal,$id,$idpag,$prior['covered_amount']);
+        if($frozen['contract_total']!==$scope['net'])
+            throw SifException::conflict('UC023 contract changed since first invoice');
+        self::assertPriorSlices($sif,$id,$coverage,$frozen,$fiscal['product']);
+        $webContext=(new LegacyCourseSnapshotRepository())->loadCourseContextByIdpag($web,$idpag);
+        $i=$webContext['inscription'];
+        if((string)$i['ID']!==(string)$id||(string)$i['FRACCIONAT']!=='1'
+            ||(string)$i['CURS']!==$row['PRODUCT_CODE']
+            ||'Curs '.trim((string)($webContext['course']['NOM_CURS']??''))!==$fiscal['product']['concept']
+            ||(string)$i['ANY'].'/'.str_pad((string)$i['MES'],2,'0',STR_PAD_LEFT)!==$row['PRODUCT_EDITION'])
+            throw SifException::conflict('UC023 current course edition or fractional authorization changed');
+        $billing=Uc023FiscalApprovalProposal::resolveBilling($intra,$i,ManualWorkspaceUc023Command::billingRequest($choice),array_key_exists('email',$fiscal['billing']));
+        if(Uc023FrozenFiscalApprovalRepository::digest($billing)!==Uc023FrozenFiscalApprovalRepository::digest($fiscal['billing']))
+            throw SifException::conflict('UC023 fiscal receiver changed; review fiscal details before issuing');
+        return ['row'=>$row,'frozen'=>$frozen,'fiscal'=>$fiscal,'context'=>$webContext,'billing'=>$billing,'coverage'=>$coverage];
     }
 
     /** Bind participant/edition and discount provenance as well as receiver

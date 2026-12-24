@@ -19,7 +19,7 @@ final class ManualInvoiceEnrollmentSelection
                 ||!is_string($scope['fingerprint']??null)
                 ||preg_match('/^[a-f0-9]{64}$/D',$scope['fingerprint'])!==1)
                 throw new RuntimeException('Candidats d’inscripció ambigus',409);
-            $map[$key]=['key'=>$key,'root_id'=>$scope['root_id'],'fingerprint'=>$scope['fingerprint']];
+            $map[$key]=['key'=>$key,'root_id'=>$scope['root_id'],'fingerprint'=>$scope['fingerprint']]+(($scope['historical_search']??false)===true?['historical_search'=>true]:[]);
         }
         $session[self::SLOT]=['actor'=>$actor,'search'=>$search,'at'=>time(),'scopes'=>$map];
         return $search;
@@ -37,3 +37,4 @@ final class ManualInvoiceEnrollmentSelection
         return $entry['scopes'][$key];
     }
 }
+

@@ -1,0 +1,376 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Domain\PaymentStatusCalculator;
+use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Repository\ManualLinkedSettlementReader;
+use Prisma\Sif\Repository\ManualInvoiceOriginalPricingReader;
+use Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository as Links;
+use Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository;
+use Prisma\Sif\Service\ManualLinkedSettlementPolicy as Money;
+
+/** Exact family evidence. The effective fiscal pointer may be additive;
+ * the money, lot identity, receipt and WEB projection are never rewritten. */
+final class ManualHistoricalReceiptFamily
+{
+    /** Pure family validation and capacities. Missing fiscal pointers on
+     * independent siblings are not assumed to be available money. */
+    public static function reconcile(array $payments,array $lots,array $allocations,array $paid,array $lines,array $invoices):array
+    {
+        $byReceipt=[];$byMember=[];$seen=[];$originals=[];$linked=[];$used=[];$unlinked=[];
+        foreach($lots as $lot){
+            $u=$lot['UUID_MOVEMENT']??null;$p=$lot['UUID_PAYMENT']??null;$id=(int)($lot['ID_INSC_DESTI']??0);
+            $n=Money::cents($lot['IMPORT']??null);
+            $slice=$lot['FISCAL_SLICE_ID']??null;$key=$slice??$u;
+            if($slice!==null&&($slice!==$u.':'.$lot['ID_FACTURA_LINIA']||$lot['UUID_FACTURA']===null))
+                throw SifException::conflict('Invalid historical slice identity');
+            $original=Money::cents($lot['ORIGINAL_AMOUNT']??$lot['IMPORT']);
+            $signature=[$p,$id,$original,$slice!==null];
+            if(isset($originals[$u])&&($originals[$u]['signature']!==$signature||$slice===null))
+                throw SifException::conflict('Duplicate or mismatched original lot');
+            $originals[$u]['signature']=$signature;$originals[$u]['sum']=($originals[$u]['sum']??0)+$n;
+            if(!Links::uuid($u)||isset($seen[$key])||!isset($payments[$p])||!array_key_exists($id,$paid)||$n<=0
+                ||($lot['MOVEMENT_TYPE']??null)!=='EXTERNAL_ALLOCATION'||($lot['CURRENCY']??null)!=='EUR')
+                throw SifException::conflict('Invalid original family lot');
+            foreach(['ID_INSC_ORIGEN','UUID_CREDIT','REVERSES_UUID_MOVEMENT'] as $field)
+                if(!array_key_exists($field,$lot)||$lot[$field]!==null)throw SifException::conflict('Original fund lineage is not direct');
+            $seen[$key]=true;$byReceipt[$p]=($byReceipt[$p]??0)+$n;$byMember[$id]=($byMember[$id]??0)+$n;
+            $f=$lot['UUID_FACTURA'];$l=$lot['ID_FACTURA_LINIA'];
+            if($f===null&&$l===null){
+                $unlinked[$p][]=['uuid_movement'=>$u,'id_insc'=>$id,'amount'=>Money::money($n)];
+                continue;
+            }
+            $line=$lines[(int)$l]??null;
+            if(!$line||$line['uuid_factura']!==$f||$line['id_insc']!==$id)
+                throw SifException::conflict('Historical original fiscal line ambiguous');
+            $linked[$p][$f]['line_ids'][(int)$l]=true;
+            $linked[$p][$f]['cents']=($linked[$p][$f]['cents']??0)+$n;
+            $used[(int)$l]=($used[(int)$l]??0)+$n;
+            if($used[(int)$l]>$line['net_cents'])throw SifException::conflict('Original funds exceed fiscal line capacity');
+        }
+        foreach($originals as $o)if($o['signature'][2]!==$o['sum'])throw SifException::conflict('Fiscal slices do not conserve original lot');
+        foreach($paid as $id=>$v)if(Money::cents($v)!==($byMember[$id]??0))
+            throw SifException::conflict('Historical family does not match WEB per member');
+        $allocated=[];$invoiceAllocated=[];$types=[];
+        foreach($payments as $p=>$receipt){
+            if(($byReceipt[$p]??0)!==Money::cents($receipt['IMPORT']))throw SifException::conflict('Historical receipt does not conserve original amount');
+            foreach($allocations[$p]??[] as $a){
+                $f=$a['UUID_FACTURA']??null;$n=Money::cents($a['IMPORT_ASSIGNAT']??null);
+                if(!isset($invoices[$f])||$n<=0
+                    ||!in_array($a['TIPUS_ASSIGNACIO']??null,['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true)
+                    ||($types[$p][$f]??$a['TIPUS_ASSIGNACIO'])!==$a['TIPUS_ASSIGNACIO'])
+                    throw SifException::conflict('Original allocation differs from original fiscal lots');
+                $types[$p][$f]=$a['TIPUS_ASSIGNACIO'];$allocated[$p][$f]=($allocated[$p][$f]??0)+$n;$invoiceAllocated[$f]=($invoiceAllocated[$f]??0)+$n;
+            }
+        }
+        foreach($allocated as $p=>$rows)foreach($rows as $f=>$n)if(($linked[$p][$f]['cents']??null)!==$n)
+            throw SifException::conflict('Original allocation differs from original fiscal lots');
+        $coverage=[];$total=0;
+        foreach($invoices as $f=>$invoice){
+            $n=$invoice['net_cents'];$total+=$n;$already=$invoiceAllocated[$f]??0;
+            $lineNet=0;$fundNet=0;foreach($lines as $lid=>$l)if($l['uuid_factura']===$f){$lineNet+=$l['net_cents'];$fundNet+=$used[$lid]??0;}
+            if($lineNet!==$n||$already>$n||$fundNet>$n)throw SifException::conflict('Invoice line or allocation cap mismatch');
+            $coverage[]=['uuid_factura'=>$f,'issue_order'=>$invoice['issue_order'],'covered_amount'=>Money::money($n),
+                'allocated_before'=>Money::money($already)];
+        }
+        foreach($unlinked as &$rows)usort($rows,static fn($a,$b)=>$a['id_insc']<=>$b['id_insc']?:strcmp($a['uuid_movement'],$b['uuid_movement']));
+        unset($rows);
+        return ['unlinked'=>$unlinked,'linked'=>$linked,'used'=>$used,'allocated'=>$allocated,
+            'coverage'=>$coverage,'fiscal_total'=>Money::money($total)];
+    }
+
+    /** Fiscal FIFO order is the immutable ALTA order, the same priority as
+     * the confirmed-receipt router. A lot never crosses enrollment identity.
+     * The plan may describe a split, but the original economic ledger is
+     * untouched. The terminal must independently support every disposition. */
+    public static function route(string $payment,array $family,array $lines):array
+    {
+        $used=$family['used'];$linked=$family['linked'][$payment]??[];$existing=$family['allocated'][$payment]??[];
+        $order=[];foreach($family['coverage'] as $c){
+            if(isset($order[$c['uuid_factura']])||!is_int($c['issue_order'])||$c['issue_order']<1)
+                throw SifException::conflict('Invalid historical fiscal order');
+            $order[$c['uuid_factura']]=$c['issue_order'];
+        }
+        $ids=array_keys($lines);usort($ids,static fn($a,$b)=>($order[$lines[$a]['uuid_factura']]??0)<=>($order[$lines[$b]['uuid_factura']]??0)?:$a<=>$b);
+        $seen=[];foreach($ids as $id){
+            $l=$lines[$id];$f=$l['uuid_factura'];$key=$f.'|'.$l['id_insc'];
+            if(!isset($order[$f])||isset($seen[$key])||($used[$id]??0)>$l['net_cents'])
+                throw SifException::conflict('Ambiguous historical fiscal line');
+            $seen[$key]=true;
+        }
+        if(count(array_unique($order))!==count($order))throw SifException::conflict('Ambiguous historical fiscal ALTA order');
+        $bindings=[];$uncovered=[];$split=false;$enlarge=false;$priorDelta=[];
+        foreach($linked as $f=>$l)if(!isset($existing[$f]))$priorDelta[$f]=$l['cents'];
+        foreach($family['unlinked'][$payment]??[] as $lot){
+            $left=Money::cents($lot['amount']);$count=0;
+            foreach($ids as $id){
+                $l=$lines[$id];$f=$l['uuid_factura'];
+                if($left===0)break;
+                if($l['id_insc']!==$lot['id_insc'])continue;
+                $available=$l['net_cents']-($used[$id]??0);
+                if($available<=0)continue;
+                $n=min($left,$available);$left-=$n;$count++;
+                if(isset($existing[$f])||isset($linked[$f]['line_ids'][$id]))$enlarge=true;
+                $used[$id]=($used[$id]??0)+$n;$linked[$f]['line_ids'][$id]=true;
+                $priorDelta[$f]=($priorDelta[$f]??0)+$n;
+                $bindings[]=array_replace($lot,['amount'=>Money::money($n),'uuid_factura'=>$f,'invoice_line_id'=>$id]);
+            }
+            if($left>0){$count++;$uncovered[]=array_replace($lot,['amount'=>Money::money($left)]);}
+            if($count>1)$split=true;
+        }
+        ksort($priorDelta,SORT_STRING);
+        $before=0;$after=0;$priorComplete=true;
+        foreach($family['coverage'] as $c){
+            $n=Money::cents($c['allocated_before']);$before+=$n;$after+=$n+($priorDelta[$c['uuid_factura']]??0);
+            if($n+($priorDelta[$c['uuid_factura']]??0)>Money::cents($c['covered_amount']))
+                throw SifException::conflict('Historical plan exceeds fiscal invoice cap');
+            if($n+($priorDelta[$c['uuid_factura']]??0)!==Money::cents($c['covered_amount']))$priorComplete=false;
+        }
+        return ['existing'=>$bindings,'uncovered'=>$uncovered,'prior_delta'=>$priorDelta,'prior_complete'=>$priorComplete,
+            'collection_before'=>Money::money($before),'collection_after_existing'=>Money::money($after),
+            'requires_split'=>$split,'requires_enlargement'=>$enlarge];
+    }
+
+    /** Existing-only terminal: all original funds must have prior fiscal coverage. */
+    public static function assignExisting(string $payment,array $family,array $lines):array
+    {
+        $route=self::route($payment,$family,$lines);
+        if($route['uncovered']!==[])
+            throw SifException::conflict('Original lots require fiscal slice reconciliation or new coverage');
+        return $route['existing'];
+    }
+
+    /** Confirmed callback proof is accepted only for an already materialized
+     * exact original receipt and F1. Never acknowledge/retire a live intent. */
+    public static function validateTerminalIntent(array $intent,array $jobs,array $payments,array $invoices):void
+    {
+        if(count($jobs)!==1)throw SifException::conflict('TPV attempt has no unique terminal evidence');
+        $j=$jobs[0];$p=$payments[$j['UUID_PAYMENT']??'']??null;
+        if(!$p||($j['STATUS']??null)!=='PROCESSED'||!isset($invoices[$j['UUID_FACTURA']??''])
+            ||($j['UUID_INTENT']??null)!==($intent['UUID_INTENT']??null)
+            ||($p['METODE']??null)!=='REDSYS'||($p['DS_ORDER']??null)!==($intent['DS_ORDER']??null)
+            ||($intent['EXPECTED_AMOUNT']??null)!==($p['IMPORT']??null)
+            ||($intent['CURRENCY']??null)!=='EUR'
+            ||!in_array($intent['STATUS']??null,['CREATED','PENDING','VALIDATED','PAID','PROCESSED','CONFIRMED'],true))
+            throw SifException::conflict('TPV attempt remains unresolved');
+    }
+
+    /** A cancelled DS_ORDER never becomes proof just because it has expired.
+     * Reuse the canonical UC112 retirement ledger and late callback guard. */
+    private static function retiredProof(PDO $db,array $scope,array $intent,?int $packId):array
+    {
+        $sourceId=match($scope['kind']){'CURS'=>$scope['member_ids'][0],'PACK'=>$packId,'GRUP'=>$intent['SOURCE_ID']};
+        if($sourceId===null||($intent['SOURCE_TYPE']??null)!==$scope['kind']
+            ||(string)$intent['SOURCE_ID']!==(string)$sourceId||(string)$intent['IDPAG']!==(string)$scope['idpag'])
+            throw SifException::conflict('Retired TPV requires its original purchase owner');
+        $own=!$db->inTransaction();
+        if($own&&!$db->beginTransaction())throw SifException::unavailable('Retired TPV proof unavailable');
+        try{
+            $p=ManualHistoricalFiscalEvidence::rows($db,'SELECT * FROM redsys_verified_intent_retirement WHERE UUID_INTENT=? LIMIT 2 FOR UPDATE',[$intent['UUID_INTENT']],1)[0]??null;
+            if(!$p||$p['DS_ORDER']!==$intent['DS_ORDER']||$p['SOURCE_TYPE']!==$scope['kind']
+                ||(string)$p['SOURCE_ID']!==(string)$sourceId||(string)$p['IDPAG']!==(string)$scope['idpag']
+                ||$p['SNAPSHOT_SHA256']!==hash('sha256',$intent['SNAPSHOT_JSON'])
+                ||!Links::uuid($p['UUID_OPERATION']??null))
+                throw SifException::conflict('Retired TPV proof does not identify original order');
+            $snapshot=json_decode($intent['SNAPSHOT_JSON'],true,64,JSON_THROW_ON_ERROR);
+            if($scope['kind']==='GRUP'&&$sourceId!=='IDPAG:'.$scope['idpag'].'|PAID_BEFORE:'.Money::cents($snapshot['payment']['paid_before']??null))
+                throw SifException::conflict('Original group retired receipt event differs');
+            if(($snapshot['operation']['uuid']??null)!==$p['UUID_OPERATION']
+                ||(string)($snapshot['payment']['idpag']??'')!==(string)$scope['idpag']
+                ||($snapshot['payment']['amount']??null)!==$intent['EXPECTED_AMOUNT'])
+                throw SifException::conflict('Retired TPV graph differs');
+            $bank=new RedsysPaymentIntentService(new \Prisma\Sif\Repository\RedsysPaymentIntentRepository(),new UuidGenerator());
+            if($scope['kind']==='CURS'){
+                if((string)($snapshot['inscription']['ID']??'')!==(string)$sourceId)throw SifException::conflict('Retired course differs');
+                $bank->assertVerifiedIndividualRetirementStillUnpaid($db,['UUID_OPERATION'=>$p['UUID_OPERATION']],$scope['idpag'],$sourceId,'CURS');
+            }else{
+                $members=[];foreach($snapshot['items']??[] as $item){
+                    if((string)($item['inscription']['IDPAG']??'')!==(string)$scope['idpag'])throw SifException::conflict('Retired shared member differs');
+                    $members[]=(int)($item['inscription']['ID']??0);
+                }
+                sort($members,SORT_NUMERIC);
+                if($members!==$scope['member_ids'])throw SifException::conflict('Retired shared members differ');
+                foreach(['recipient_scoped_protocol','recipient_payment_scope','confirmed_recipient_payment_scope','selected_inscription_ids','recipient_key'] as $field)
+                    if(array_key_exists($field,$snapshot)||array_key_exists($field,$snapshot['payment']))throw SifException::conflict('Retired recipient-specific scope requires original owner');
+                $bank->assertVerifiedSharedHistoricalRetirement($db,$intent,$p,$scope);
+            }
+            return ['uuid_intent'=>$intent['UUID_INTENT'],'uuid_operation'=>$p['UUID_OPERATION'],
+                'proof_sha256'=>(new PayloadIdempotencyValidator())->calculateHash($p)];
+        }finally{if($own&&$db->inTransaction())$db->rollBack();}
+    }
+
+    public static function read(PDO $db,PDO $web,int $anchor,array $collection,?array $lockedIds=null,bool $ackOnly=false):array
+    {
+        $collection=Money::request($collection);$locked=$lockedIds!==null;$suffix=$locked?' FOR UPDATE':'';
+        if($collection['mode']!=='EXISTING'||$db->inTransaction()!==$locked)
+            throw SifException::conflict('Historical family requires original receipt observation');
+        $reader=new ManualLinkedSettlementReader();
+        $obs=$locked?($lockedIds===[$anchor]?$reader->readLockedCourse($web,$db,$anchor,$collection):
+            $reader->readLockedShared($web,$db,$anchor,$collection,$lockedIds)):$reader->read($web,$db,$anchor,$collection,true);
+        $scope=$obs['scope'];$ids=$scope['member_ids'];$idpag=$scope['idpag'];
+        $r=$obs['plan']['receipt']??null;
+        if($ackOnly){
+            if(!is_array($r)||($r['method']??null)!=='REDSYS'||($r['attribution_state']??null)!=='RECONCILED_ORIGINAL_LOTS'
+                ||($obs['plan']['action']??null)!=='ALREADY_INVOICED'||($r['unreconciled']??null)!=='0.00')
+                throw SifException::conflict('Original TPV fiscal and economic coverage is incomplete');
+        }elseif(!is_array($r)||!in_array($r['attribution_state'],['LOT_ASSIGNMENT_REVIEW','UNLINKED_ORIGINAL_LOTS'],true)
+            ||!in_array($obs['plan']['action'],['EXISTING_UNALLOCATED_REVIEW','EXISTING_PARTIAL_REVIEW'],true))
+            throw SifException::conflict('No missing original fiscal assignment');
+        $q=static fn(PDO $d,string $sql,array $args,int $limit=500)=>ManualHistoricalFiscalEvidence::rows($d,$sql,$args,$limit);
+        $repo=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());
+        $matches=[];$reference=$collection['reference'];
+        foreach(['reference','ds_order','provider_ref'] as $field){
+            $p=$repo->findByExternalReceipt($db,[$field=>$reference],$locked);
+            if($p!==null)$matches[$p['UUID_PAYMENT']]=true;
+        }
+        if(Links::uuid($reference))foreach($q($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE UUID_PAYMENT=?'.$suffix,[$reference],1) as $p)$matches[$p['UUID_PAYMENT']]=true;
+        if(count($matches)!==1)throw SifException::conflict('Historical receipt reference ambiguous');
+        $uuid=array_key_first($matches);
+        $payments=[];
+        foreach($q($db,'SELECT * FROM payment_transaction WHERE IDPAG=? ORDER BY DATA_MOVIMENT,UUID_PAYMENT LIMIT 501'.$suffix,[$idpag]) as $p){
+            $key=$p['UUID_PAYMENT'];
+            if(!Links::uuid($key)||$p['ESTAT']!=='CONFIRMED'||$p['TIPUS_MOVIMENT']!=='CHARGE'
+                ||!in_array($p['METODE'],['TRANSFERENCIA','REDSYS'],true)
+                ||!preg_match('/^[a-f0-9]{64}$/D',(string)$p['PAYLOAD_HASH'])
+                ||$q($db,'SELECT UUID_CREDIT FROM credit_balance WHERE SOURCE_ID=? LIMIT 1'.$suffix,[$key],1)!==[])
+                throw SifException::conflict('Original family receipt has uncertain economic lineage');
+            $payments[$key]=$p;
+        }
+        if(!isset($payments[$uuid])||$payments[$uuid]['IMPORT']!==$r['total']||$payments[$uuid]['METODE']!==$r['method'])
+            throw SifException::conflict('Historical receipt not owned by purchase');
+        $marks=implode(',',array_fill(0,count($ids),'?'));
+        if($locked)$q($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT IN
+            (SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=?) OR ID_INSC_DESTI IN ($marks) OR ID_INSC_ORIGEN IN ($marks)
+            ORDER BY UUID_MOVEMENT LIMIT 501 FOR UPDATE",[$idpag,...$ids,...$ids]);
+        $lots=$q($db,"SELECT * FROM ".Links::fiscalSource($db)." WHERE UUID_PAYMENT IN
+            (SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=?) OR ID_INSC_DESTI IN ($marks) OR ID_INSC_ORIGEN IN ($marks)
+            ORDER BY UUID_MOVEMENT,ID_FACTURA_LINIA LIMIT 501",[$idpag,...$ids,...$ids]);
+        foreach($lots as $lot){
+            $u=$lot['UUID_MOVEMENT'];
+            if($q($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_SOURCE_MOVEMENT=? OR UUID_MOVEMENT=? LIMIT 1'.$suffix,[$u,$u],1)!==[]
+                ||$q($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1'.$suffix,[$u],1)!==[])
+                throw SifException::conflict('Original lot consumed or reversed');
+            if($scope['kind']!=='CURS'&&$q($db,'SELECT UUID_MOVEMENT FROM shared_receipt_fund_ownership WHERE UUID_MOVEMENT=? AND UUID_PAYMENT=? LIMIT 1'.$suffix,[$u,$lot['UUID_PAYMENT']],1)===[])
+                throw SifException::conflict('Historical shared ownership not proven');
+        }
+        $webRows=$q($web,"SELECT ID,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 501",[$idpag]);
+        $paid=[];foreach($webRows as $row)$paid[(int)$row['ID']]=$row['PAID'];
+        if(array_keys($paid)!==$ids)throw SifException::conflict('WEB historical member scope changed');
+        $packId=null;if($scope['kind']==='PACK'){
+            $markers=$q($web,'SELECT OBSERVACIONS FROM inscripcions WHERE ID=?',[$anchor],1);
+            $packId=ManualInvoiceOriginalPricingReader::packMarkers($markers[0]['OBSERVACIONS']??null)['pack'];
+        }
+        $lines=[];$invoices=[];$allocations=[];$invoiceIds=$obs['related_invoice_ids']??[];sort($invoiceIds,SORT_STRING);
+        foreach($invoiceIds as $f){
+            $invoice=$q($db,"SELECT UUID_FACTURA,TOTAL,ESTAT_FACTURA,TIPUS_FACTURA,TIPUS_SERIE,
+                (SELECT MIN(FISCAL_ORDER) FROM factura_registres WHERE UUID_FACTURA=factura.UUID_FACTURA AND TIPUS_REGISTRE='ALTA') AS ISSUE_ORDER
+                FROM factura WHERE UUID_FACTURA=?".$suffix,[$f],1)[0]??null;
+            $rel=$q($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG FROM fact_rels WHERE UUID_FACTURA=? ORDER BY SOURCE_TYPE,SOURCE_ID LIMIT 501'.$suffix,[$f]);
+            $rows=$q($db,'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL,DESC_IMPORT FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 501'.$suffix,[$f]);
+            if(!$invoice||$invoice['ESTAT_FACTURA']!=='ISSUED'||$invoice['TIPUS_FACTURA']!=='F1'||$invoice['TIPUS_SERIE']!=='A'||(int)$invoice['ISSUE_ORDER']<1
+                ||!ManualLinkedSettlementReader::invoiceGraphMatches($scope,$packId,$rel,$rows,$invoice['TOTAL'])
+                ||$q($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1'.$suffix,[$f,$f],1)!==[]
+                ||$q($db,'SELECT UUID_CREDIT FROM credit_balance WHERE UUID_FACTURA_ORIGEN=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1'.$suffix,[$f,$f],1)!==[]
+                ||$q($db,'SELECT UUID_MOVEMENT FROM '.Links::fiscalSource($db).' WHERE UUID_FACTURA=? AND (UUID_PAYMENT IS NULL OR UUID_PAYMENT NOT IN (SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=?)) LIMIT 1',[$f,$idpag],1)!==[])
+                throw SifException::conflict('Prior fiscal invoice no longer available for historical assignment');
+            $frozen=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$f);
+            $invoices[$f]=['net_cents'=>Money::cents($invoice['TOTAL']),'issue_order'=>(int)$invoice['ISSUE_ORDER'],
+                'recipient'=>\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::billingIdentity($frozen['payload']['billing'])];
+            foreach($rows as $line)if(in_array($line['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)){
+                $n=$invoice['TOTAL'];
+                if($scope['kind']!=='CURS'){
+                    $link=$q($db,'SELECT LINKED_AMOUNT FROM operation_line_invoice_link WHERE FACTURA_LINE_ID=? LIMIT 2'.$suffix,[$line['ID']],1);
+                    if(count($link)!==1)throw SifException::conflict('Historical shared net line unavailable');
+                    $n=$link[0]['LINKED_AMOUNT'];
+                }
+                $lines[(int)$line['ID']]=['uuid_factura'=>$f,'id_insc'=>(int)$line['SOURCE_ID'],'net_cents'=>Money::cents($n)];
+            }
+            foreach($q($db,'SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_FACTURA=? ORDER BY UUID_PAYMENT,ID LIMIT 501'.$suffix,[$f]) as $a){
+                if(!isset($payments[$a['UUID_PAYMENT']]))throw SifException::conflict('Foreign invoice receipt');
+                $allocations[$a['UUID_PAYMENT']][]=$a;
+            }
+        }
+        // No hidden allocation to another fiscal family.
+        foreach($payments as $p=>$payment){
+            $actual=$q($db,'SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID LIMIT 501'.$suffix,[$p]);
+            $expected=$allocations[$p]??[];usort($expected,static fn($a,$b)=>strcmp($a['UUID_FACTURA'],$b['UUID_FACTURA']));
+            if($actual!==$expected)throw SifException::conflict('Original payment has foreign fiscal assignment');
+        }
+        $family=self::reconcile($payments,$lots,$allocations,$paid,$lines,$invoices);
+        if(Money::cents($family['fiscal_total'])>Money::cents($scope['net']))throw SifException::conflict('Historical fiscal coverage exceeds purchase');
+        foreach($webRows as $row){
+            $ref=trim((string)$row['FACTURA_RELACIONADA']);
+            if(!in_array($ref,['','0'],true)){
+                $match=$q($db,"SELECT DISTINCT UUID_FACTURA FROM fact_rels WHERE SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND SOURCE_ID=? AND FACTURA_RELACIONADA=? LIMIT 2".$suffix,[(string)$row['ID'],$ref],2);
+                if(count($match)!==1||!isset($invoices[$match[0]['UUID_FACTURA']]))throw SifException::conflict('Unresolved legacy invoice reference');
+            }
+        }
+        $intents=$q($db,"SELECT * FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID IN ($marks)) ORDER BY UUID_INTENT LIMIT 501".$suffix,[$idpag,...$ids]);
+        $retirements=[];$handoff=null;foreach($intents as $i){
+            // An ACK-only recovery does not claim another attempt or mutate
+            // any family money. Other orders remain independently fenced.
+            if($ackOnly&&(string)$i['DS_ORDER']!==(string)$payments[$uuid]['DS_ORDER'])continue;
+            if($i['STATUS']==='CANCELLED'){$retirements[]=self::retiredProof($db,$scope,$i,$packId);continue;}
+            $jobs=$q($db,'SELECT * FROM redsys_callback_queue WHERE UUID_INTENT=? LIMIT 2'.$suffix,[$i['UUID_INTENT']],1);
+            // A confirmed CHARGE may already have been materialised before the
+            // fiscal terminal failed. Only its own idle incident (or absent
+            // job) is eligible; live jobs and foreign attempts remain fenced.
+            $target=($payments[$uuid]['METODE']??null)==='REDSYS'&&($payments[$uuid]['DS_ORDER']??null)===$i['DS_ORDER'];
+            if($target&&($jobs===[]||in_array($jobs[0]['STATUS']??null,$ackOnly?['INCIDENT','QUEUED','RETRY']:['INCIDENT'],true))){
+                if($handoff!==null)throw SifException::conflict('Ambiguous original TPV handoff');
+                $n=$q($db,'SELECT * FROM redsys_notifications WHERE DS_ORDER=? LIMIT 2'.$suffix,[$i['DS_ORDER']],1);
+            }else{
+                self::validateTerminalIntent($i,$jobs,$payments,$invoices);
+                $n=$q($db,'SELECT * FROM redsys_notifications WHERE ID=?'.$suffix,[$jobs[0]['NOTIFICATION_ID']],1);
+            }
+            $signed=$q($db,'SELECT DS_ORDER,PAYLOAD_HASH,IMPORT,RESPONSE_CODE,STATUS FROM redsys_signed_callback_evidence WHERE DS_ORDER=? LIMIT 2'.$suffix,[$i['DS_ORDER']],1);
+            if(count($n)!==1||count($signed)!==1)throw SifException::conflict('Original signed TPV evidence missing');
+            (new \Prisma\Sif\Repository\RedsysSignedCallbackEvidenceRepository())->assertWorkerMaySettle($db,$i['DS_ORDER']);
+            if($target&&($jobs===[]||in_array($jobs[0]['STATUS']??null,$ackOnly?['INCIDENT','QUEUED','RETRY']:['INCIDENT'],true))){
+                $handoff=ManualHistoricalTpvHandoff::proof($scope,$i,$n[0],$signed[0],$payments[$uuid],$jobs[0]??null,$allocations[$uuid]??[],$ackOnly);
+                $handoff['family_payment_ids']=array_keys($payments);sort($handoff['family_payment_ids'],SORT_STRING);
+                $op=$q($db,'SELECT * FROM commercial_operation WHERE UUID_OPERATION=?'.$suffix,[$handoff['uuid_operation']],1)[0]??null;
+                if(!$op)throw SifException::conflict('Original TPV owner missing');
+                if($ackOnly){
+                    // The commercial operation may point to a prior checkout
+                    // for the same contract. Prove that pointer using its own
+                    // original snapshot; do not overwrite it for this ACK.
+                    $handoff['family_operation_intent_ids']=[];
+                    foreach($intents as $other){
+                        $frozen=json_decode((string)($other['SNAPSHOT_JSON']??''),true);
+                        if(($other['SOURCE_TYPE']??null)===$scope['kind']
+                            &&(string)$other['IDPAG']===(string)$idpag
+                            &&($frozen['operation']['uuid']??null)===$handoff['uuid_operation']
+                            &&($scope['kind']!=='CURS'||(string)$other['SOURCE_ID']===(string)$anchor))
+                            $handoff['family_operation_intent_ids'][]=$other['UUID_INTENT'];
+                    }
+                    sort($handoff['family_operation_intent_ids'],SORT_STRING);
+                }
+                ManualHistoricalTpvHandoff::assertOperation($handoff,$op,$ackOnly);
+                if($scope['kind']==='PACK'&&((string)$i['SOURCE_ID']!==(string)$packId||$op['SOURCE_ID']!=='IDPAG:'.$idpag.'|PACK:'.$packId))throw SifException::conflict('Original TPV pack identity differs');
+            }else{
+                ManualWorkspaceTpvRecovery::evidence($scope,$i,$n[0],$signed[0],$i['DS_ORDER']);
+                if(!isset($family['allocated'][$jobs[0]['UUID_PAYMENT']][$jobs[0]['UUID_FACTURA']]))
+                    throw SifException::conflict('Processed TPV lacks its original fiscal allocation');
+            }
+        }
+        // Oldest unlinked receipt first; a later selection cannot consume a
+        // pending fiscal/commercial slice belonging to an earlier receipt.
+        if($ackOnly&&($handoff===null||!empty($family['unlinked'][$uuid])
+            ||array_sum($family['allocated'][$uuid]??[])!==Money::cents($payments[$uuid]['IMPORT'])))
+            throw SifException::conflict('Original TPV already has a terminal or incomplete fiscal coverage');
+        foreach($payments as $p=>$unused){
+            if($ackOnly||$p===$uuid)break;
+            if(!empty($family['unlinked'][$p]))throw SifException::conflict('Reconcile earlier original receipt first');
+        }
+        $targetLots=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']===$uuid));
+        return ['observation'=>$obs,'scope'=>$scope,'payment'=>$payments[$uuid],'payments'=>$payments,'lots'=>$targetLots,
+            'all_lots'=>$lots,'family'=>$family,'allocations'=>$allocations,'lines'=>$lines,'invoices'=>$invoices,
+            'web_rows'=>$webRows,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff];
+    }
+}
