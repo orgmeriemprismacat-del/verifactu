@@ -20,12 +20,12 @@ final class ManualFirstFractionRuntimeDatabaseGuard
         'preproduction' => 'sif_pre',
     ];
 
-    public function assertSafeTarget(PDO $db, string $environment): void
+    public function assertSafeTarget(PDO $db, string $environment, bool $recovery=false): void
     {
         if ($db->inTransaction()) {
             throw SifException::conflict('UC023 must validate its database target before fiscal transaction');
         }
-        $this->assertDatabase($db, $environment);
+        $this->assertDatabase($db, $environment,$recovery);
     }
 
     /** Reject a PDO USE <other_db> inside the same fiscal transaction. */
@@ -37,9 +37,9 @@ final class ManualFirstFractionRuntimeDatabaseGuard
         $this->assertDatabase($db, $environment);
     }
 
-    private function assertDatabase(PDO $db, string $environment): void
+    private function assertDatabase(PDO $db, string $environment,bool $recovery=false): void
     {
-        $expected = $environment==='production'&&(ManualLinkedRuntime::active('UC023',true)||ManualLinkedRuntime::active('LATER',true))?'factures':(self::DATABASES[$environment]??null);
+        $expected = $environment==='production'&&(ManualLinkedRuntime::active('UC023',true)||ManualLinkedRuntime::active('LATER',true)||($recovery&&ManualLinkedRuntime::active('RECOVERY',true)))?'factures':(self::DATABASES[$environment]??null);
         if ($expected === null) {
             throw SifException::unavailable('UC023 first-manual target environment is not authorized');
         }

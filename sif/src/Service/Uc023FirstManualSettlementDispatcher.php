@@ -20,7 +20,7 @@ final class Uc023FirstManualSettlementDispatcher
 {
     public function execute(
         PDO $sif, array $authenticatedActor, string $uuidReview, array $config = [],
-        ?ManualWorkspaceUc023Guard $workspaceGuard = null
+        ?ManualWorkspaceUc023Guard $workspaceGuard = null, bool $deferPostcommit=false
     ): array
     {
         $environment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
@@ -150,7 +150,7 @@ final class Uc023FirstManualSettlementDispatcher
             'uuid_payment'=>$issued['uuid_payment'],
             'idempotency_reused'=>false,
             'fiscal_postcondition_verified'=>true,
-        ]+$this->continueCommittedReceipt($sif,$config,$issued['uuid_payment'],$issued['uuid_factura'],$idInsc);
+        ]+($deferPostcommit?[]:$this->continueCommittedReceipt($sif,$config,$issued['uuid_payment'],$issued['uuid_factura'],$idInsc));
     }
 
     /** Idempotent continuation ONLY. A same-payment lock avoids concurrent
@@ -168,7 +168,7 @@ final class Uc023FirstManualSettlementDispatcher
         $lock='sif:uc023:postcommit:'.$payment;
         $owned=false;
         try{
-            (new ManualFirstFractionRuntimeDatabaseGuard())->assertSafeTarget($sif,(string)getenv('SIF_ENV'));
+            (new ManualFirstFractionRuntimeDatabaseGuard())->assertSafeTarget($sif,(string)getenv('SIF_ENV'),true);
             $q=$sif->prepare('SELECT GET_LOCK(?,0)');
             if(!$q||!$q->execute([$lock])||(int)$q->fetchColumn()!==1)return $pending;
             $owned=true;

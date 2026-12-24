@@ -345,3 +345,5 @@ El recompte és de files agrupades de treball, **no** una mesura percentual de c
 | 27/11/2026 | Seguiment continu acordat; conciliació d'issues del 26/11 i PR #1954, #1956, #1957, #1987, #2000; noves files amb IDs estables | main encara `b9c1e99dcee15bce9e81a1c109898b61333c87a4`; PR i issues com a evidència de branca/requisit, no de desplegament. |
 | 08/12/2026 | 20 files REGAL i referències transversals, conciliació de custòdia WEB, ajornaments i dependències | #2032/#2078/#2149 integrades; #2082/#2081/#2089/#2108/#2145 obertes; issues #2033/#2102/#2143/#2136/#2076. Sense QA, DDL, flags, desplegament ni autorització de merge. |
 
+
+> **25/12/2026 · FAC-036/FAC-037 (concurrència):** preparada frontera comuna WEB/PAY/INTRA PRE/PROD, reserva durable UC004/UC023 i separació postcommit. Sense GO, flags ni desplegament; validació MySQL de sessions independents i inventari d'escriptors directes pendents. Vegeu DEC-SIF-CONCURRENCIA-WEB-PAY-INTRA-2026-12-25-01.

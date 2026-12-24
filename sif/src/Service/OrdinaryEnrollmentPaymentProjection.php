@@ -29,16 +29,8 @@ final class OrdinaryEnrollmentPaymentProjection
         foreach ($expectedIdpags as $id => $idpag) {
             if (!in_array($id, $ids, true) || !is_int($idpag) || $idpag <= 0) throw SifException::conflict('Course invoice identity mismatch');
         }
-        $locks = [];
-        try {
-            foreach ($ids as $id) {
-                $name = 'SIF.CURS.' . substr(hash('sha256', (string) $id), 0, 40);
-                $lock = $sif->prepare('SELECT GET_LOCK(?, 10)');
-                $lock->execute([$name]);
-                if ((string) $lock->fetchColumn() !== '1') throw SifException::conflict('Enrollment projection lock unavailable');
-                $locks[] = $name;
-            }
-            $lease=TransitionalProjectionIngress::admitOrdinary($sif,$ids);
+        ManualLinkedRuntime::assertCoherentFence();
+        $project=function(callable $checkpoint)use($sif,$web,$ids,$invoice,$workspace,$expectedIdpags):array{
             if (!$web->beginTransaction()) throw SifException::conflict('WEB projection transaction unavailable');
             $rows = [];
             foreach ($ids as $id) {
@@ -98,10 +90,24 @@ final class OrdinaryEnrollmentPaymentProjection
                 $result[] = ['inscription_id' => $id, 'projected_payment' => self::money($target),
                     'status' => $paid ? 'PAID' : ($target === 0 ? 'UNPAID' : 'PARTIALLY_PAID')];
             }
-            TransitionalProjectionIngress::assertStillOwned($sif,$ids,$lease);
+            $checkpoint();
             if (!$web->commit()) throw SifException::conflict('WEB projection commit acknowledgement unavailable');
-            TransitionalProjectionIngress::assertStillOwned($sif,$ids,$lease);
+            $checkpoint();
             return ['ok' => true, 'uuid_factura' => $invoice, 'enrollments' => $result];
+        };
+        if(ManualLinkedRuntime::fenceEnabled())return TransitionalProjectionIngress::runOrdinaryScope($sif,$web,$ids,$project);
+        $locks = [];
+        try {
+            foreach ($ids as $id) {
+                $name = 'SIF.CURS.' . substr(hash('sha256', (string) $id), 0, 40);
+                $lock = $sif->prepare('SELECT GET_LOCK(?, 10)');
+                $lock->execute([$name]);
+                if ((string) $lock->fetchColumn() !== '1') throw SifException::conflict('Enrollment projection lock unavailable');
+                $locks[] = $name;
+            }
+            $lease=TransitionalProjectionIngress::admitOrdinary($sif,$ids);
+            return $project(static fn()=>TransitionalProjectionIngress::assertStillOwned($sif,$ids,$lease));
+
         } catch (\Throwable $error) {
             if ($sif->inTransaction()) $sif->rollBack();
             if ($web->inTransaction()) $web->rollBack();

@@ -253,6 +253,7 @@ final class ManualWorkspaceTpvRecovery
         $obs=$reader->read($web,$db,$anchor,$collection);$ids=$obs['scope']['member_ids'];$order=$collection['reference'];
         $lock=RedsysOrderCriticalSection::acquire($db,$order);
         try{
+            CourseCancellationIngressFence::withIdpag($db,$web,(int)$obs['scope']['idpag'],function()use($db,$web,$config,$actor,$anchor,$collection,$fingerprint,$reader,$obs,$ids,$order){
             if($db->inTransaction()||$db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false||!$db->beginTransaction())
                 throw SifException::unavailable('TPV recovery transaction unavailable');
             try{
@@ -290,6 +291,7 @@ final class ManualWorkspaceTpvRecovery
                 }
                 if(!$db->commit())throw SifException::unavailable('TPV queue ACK uncertain; inspect original order');
             }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
+            });
         }finally{RedsysOrderCriticalSection::release($db,$lock);}
         return $this->inspect($db,$web,$config,$actor,$anchor,$collection);
     }

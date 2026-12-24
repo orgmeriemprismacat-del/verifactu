@@ -126,6 +126,13 @@ final class ManualWorkspaceUc004Command
     public function confirm(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing,
         string $expectedFingerprint,bool $confirmed,InvoiceBeforePaymentService $issuer,string $commandId,array $delivery):array
     {
+        if(ManualLinkedRuntime::fenceEnabled())return CourseCancellationIngressFence::withAnchor($sif,$web,$anchor,
+            fn()=>$this->confirmUnderLease($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$confirmed,$issuer,$commandId,$delivery));
+        return $this->confirmUnderLease($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$confirmed,$issuer,$commandId,$delivery);
+    }
+    private function confirmUnderLease(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing,
+        string $expectedFingerprint,bool $confirmed,InvoiceBeforePaymentService $issuer,string $commandId,array $delivery):array
+    {
         if(!self::enabled($config))
             throw SifException::unavailable('UC004 workspace terminal disabled');
         if(!$confirmed||!self::uuid($commandId)||!preg_match('/^[a-f0-9]{64}$/D',$expectedFingerprint))

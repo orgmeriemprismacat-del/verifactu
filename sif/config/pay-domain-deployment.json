@@ -540,6 +540,7 @@
     "src/Service/ManualLinkedSettlementPolicy.php",
     "src/Service/PendingRefundRegistration.php",
     "src/Service/TransitionalProjectionIngress.php",
+    "src/Service/CrossChannelEnrollmentLease.php",
     "src/Service/TransitionalEnrollmentPaymentProjection.php",
     "src/Service/ManualLinkedCollectionCommand.php",
     "src/Service/ManualLinkedRuntime.php",

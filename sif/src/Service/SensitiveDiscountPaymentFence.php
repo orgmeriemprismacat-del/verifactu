@@ -68,6 +68,7 @@ final class SensitiveDiscountPaymentFence
     /** All bank entrypoints, including internal callers and group/pack snapshots. */
     public static function beforeIntent(\PDO $db,array $input):void
     {
+        ManualLinkedRuntime::assertCoherentFence();
         $ids=[];
         if(in_array($input['source_type']??null,['CURS','USOC_ALUMNE','WITHDRAWN_COURSE_DEBT'],true))$ids[]=self::id($input['source_id']??null);
         $relations=$input['snapshot']['invoice_payload']['relations']??[];
@@ -81,11 +82,16 @@ final class SensitiveDiscountPaymentFence
             }
         }
         self::lockRelevant($db,$ids,$input['idpag']??null);
+        if(ManualLinkedRuntime::fenceEnabled()){
+            $ids=array_values(array_unique($ids));sort($ids,SORT_NUMERIC);
+            foreach($ids as $id)Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($db,$id);
+        }
     }
 
     /** Central CHARGE/COMPENSATION persistence, independent of UI or payment method. */
     public static function beforePayment(\PDO $db,array $payload):void
     {
+        ManualLinkedRuntime::assertCoherentFence();
         if(!in_array(strtoupper(trim((string)($payload['movement_type']??''))),['CHARGE','COMPENSATION'],true))return;
         $ids=[];$invoices=[];
         foreach((array)($payload['allocations']??[]) as $allocation){
@@ -110,6 +116,7 @@ final class SensitiveDiscountPaymentFence
 
     public static function lockAndAssertIds(\PDO $db,array $ids):void
     {
+        ManualLinkedRuntime::assertCoherentFence();
         self::transaction($db);
         $ids=array_values(array_unique($ids));sort($ids,SORT_NUMERIC);
         // Reject an already pending source without waiting behind its writer

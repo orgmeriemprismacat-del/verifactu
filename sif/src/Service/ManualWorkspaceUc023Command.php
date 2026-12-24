@@ -145,6 +145,15 @@ final class ManualWorkspaceUc023Command
      * original UC023 terminal endpoint; no parallel HTTP writer. */
     public function execute(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,array $command):array
     {
+        if(!ManualLinkedRuntime::fenceEnabled())return $this->executeUnderLease($sif,$web,$intra,$config,$actor,$command,false);
+        if(!is_int($command['anchor']??null))throw SifException::validation('Missing manual anchor');
+        $result=CourseCancellationIngressFence::withAnchor($sif,$web,$command['anchor'],
+            fn()=>$this->executeUnderLease($sif,$web,$intra,$config,$actor,$command,true));
+        if(($result['status']??null)==='UC023_COMMITTED')$result=array_replace($result,(new Uc023FirstManualSettlementDispatcher())->continueCommittedReceipt($sif,$config,$result['uuid_payment'],$result['uuid_factura'],$command['anchor']));
+        return $result;
+    }
+    private function executeUnderLease(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,array $command,bool $deferPostcommit):array
+    {
         self::authorize($sif,$config,$actor,true);
         if(array_keys($command)!==['action','command_id','anchor','collection','billing','fingerprint','fiscal_fingerprint','uuid_operation','confirmed','delivery']
             ||$command['action']!=='CONFIRM_WORKSPACE_FIRST_MANUAL'||$command['confirmed']!==true
@@ -193,9 +202,9 @@ final class ManualWorkspaceUc023Command
         ]);
         if(($review['ok']??null)!==true||($review['idempotency_reused']??null)!==false||!self::uuid($review['uuid_review']??null))
             throw SifException::conflict('UC023 bank review not newly recorded; recover original command');
-        $ack=(new Uc023FirstManualSettlementDispatcher())->execute($sif,$actor,$review['uuid_review'],$config,$guard);
+        $ack=(new Uc023FirstManualSettlementDispatcher())->execute($sif,$actor,$review['uuid_review'],$config,$guard,$deferPostcommit);
         $result=$this->status($sif,$config,$actor,$id);
-        if(($result['status']??null)==='UC023_COMMITTED'&&($result['uuid_payment']??null)===($ack['uuid_payment']??null)
+        if(!$deferPostcommit&&($result['status']??null)==='UC023_COMMITTED'&&($result['uuid_payment']??null)===($ack['uuid_payment']??null)
             &&($result['uuid_factura']??null)===($ack['uuid_factura']??null)){
             foreach(['web_projection_status','web_summary_status','notification_status','notification_queued'] as $key)
                 $result[$key]=$ack[$key]??null;

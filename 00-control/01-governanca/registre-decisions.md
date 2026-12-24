@@ -4859,3 +4859,6 @@ Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contrac
 
 ### DEC-SIF-MANUAL-LINKED-PRE-PROD-2026-12-25-01
 - [Decisió expressa i límits](./DEC-SIF-MANUAL-LINKED-PRE-PROD-2026-12-25-01.md): frontera de terminal vinculat PRE/PROD, gates independents OFF, mode transitori i NO-GO operacional; no allibera l'emissor independent ni els endpoints genèrics.
+
+### DEC-SIF-CONCURRENCIA-WEB-PAY-INTRA-2026-12-25-01
+- [Decisió expressa i límits](./DEC-SIF-CONCURRENCIA-WEB-PAY-INTRA-2026-12-25-01.md): reforçar concurrència transversal i recuperació del terminal vinculat; mode transitori, flags OFF, qualificació física pendent.
