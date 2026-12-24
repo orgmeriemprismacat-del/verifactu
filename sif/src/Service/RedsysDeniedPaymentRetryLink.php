@@ -20,7 +20,8 @@ final class RedsysDeniedPaymentRetryLink
         \PDO $sif, \PDO $web, array $bank, array $snapshot,
         string $notificationUuid
     ): string {
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+        if ((!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+                && !RedsysDeniedPaymentNoticePolicy::productionCommercialReady(true))
             || $sif->inTransaction() || $web->inTransaction()
             || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[a-f0-9]{12}$/Di', $notificationUuid) !== 1) {
             throw SifException::forbidden('Denied retry link requires committed DEV notification');
@@ -35,8 +36,12 @@ final class RedsysDeniedPaymentRetryLink
             throw SifException::conflict('Denied retry link original payer identity inconsistent');
         }
         $db = $web->query('SELECT DATABASE()');
-        if (!$db instanceof \PDOStatement || $db->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
+        if (!$db instanceof \PDOStatement || $db->fetchColumn() !== TransitionalCronEnvironment::expectedSchema('web')) {
             throw SifException::forbidden('Denied retry link requires verified web_dev');
+        }
+        if (getenv('SIF_ENV')==='production') {
+            TransitionalCronEnvironment::assertConnectedDatabases($sif,$web);
+            if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1') throw SifException::forbidden('Production retry link revocation unavailable');
         }
         $this->assertPayable($sif, $web, $type, (int) $idpag, $sourceId, $snapshot);
         if ($type === 'CURS') {
@@ -65,7 +70,7 @@ final class RedsysDeniedPaymentRetryLink
             ? \GroupedPaymentTokenPolicy::expiryFromEnvironment()
             : \GroupedPaymentTokenPolicy::expiryForSeconds('604800');
         $token = \GroupedPaymentAccessToken::encodeNative((int) $idpag, $type, $expires);
-        $url = (getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat/pagaments/' : 'https://pay-dev.prisma.cat/pagaments/') . $token;
+        $url = (match(getenv('SIF_ENV')) {'development'=>'https://pay-dev.prisma.cat/pagaments/','preproduction'=>'https://pay-pre.prisma.cat/pagaments/','production'=>'https://pay.prisma.cat/pagaments/',default=>throw SifException::forbidden('PAY environment invalid')}) . $token;
         self::$withinWorker[$cacheKey] = $url;
         return $url;
     }

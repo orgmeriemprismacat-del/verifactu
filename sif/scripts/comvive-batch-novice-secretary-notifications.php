@@ -10,12 +10,17 @@ try {
     require_once $root.'/src/autoload.php';
     $recorder=\Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
     $role='NOVICE_SECRETARY_SMTP_QA';
-    if (!in_array(($config['env']??null), ['development', 'preproduction'], true) || ($config['env']??null)!==getenv('SIF_ENV')) throw new RuntimeException('DEV_ONLY');
-    foreach (['SIF_NOVICE_SECRETARY_DECISION_ENABLED','SIF_UC111_SECRETARY_SMTP_ENABLED'] as $flag) {
+    $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $env=$policy::environment($config);
+    if ($env==='production' && !$policy::productionMailReady('NOVICE')) {
+        $recorder::blocked($root,$role,'NOVICE_PROD_DISABLED'); exit(0);
+    }
+    if ($env==='production') { $policy::assertTransitional($config); $policy::assertDatabases($config,true); }
+    if ($env!=='production') foreach (['SIF_NOVICE_SECRETARY_DECISION_ENABLED','SIF_UC111_SECRETARY_SMTP_ENABLED'] as $flag) {
         if (getenv($flag)!=='1') {$recorder::blocked($root,$role,'DISCOUNT_NOTICE_SMTP_DISABLED');exit(0);}
     }
     $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
-    if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1' || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
+    if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1' || !$policy::mailReady('NOVICE')
         || (getenv('SIF_ENV') === 'development' && strpbrk($qa,"\r\n\0")!==false)
         || (getenv('SIF_ENV') === 'development' && !\Prisma\Sif\Service\CourseLegacyNoticePolicy::webRuntimeQaCompatible(
             getenv('WEB_DEV_SMTP_MODE'),getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),$qa))) {

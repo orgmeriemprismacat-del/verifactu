@@ -21,7 +21,10 @@ try {
     $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
     $env=$policy::environment($config);
     if ($env==='production') {
-        throw new \RuntimeException('LEGACY_NOTICE_PROD_NOT_RELEASED');
+        if (!$policy::productionMailReady('LEGACY_COURSE', false)) {
+            $recorder::blocked($root,'COURSE_LEGACY_PLAN','LEGACY_NOTICE_PLAN_PROD_DISABLED'); exit(0);
+        }
+        $policy::assertTransitional($config); $policy::assertDatabases($config);
     }
     if ($env==='preproduction') {
         if (getenv('SIF_COURSE_LEGACY_NOTICE_PLAN_PRE_ENABLED')!=='1') {
@@ -41,7 +44,7 @@ try {
     }
     $armed=true;
     $db=\Prisma\Sif\Database\ConnectionFactory::make($config);
-    $apply=getenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED')==='1';
+    $apply=getenv($env==='production'?'SIF_COURSE_LEGACY_NOTICE_ENQUEUE_PROD_ENABLED':'SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED')==='1';
     $result=(new \Prisma\Sif\Service\CourseLegacyNoticeOutboxPlanner())
         ->run($db,$cutoff,$apply,20);
     echo json_encode($result,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),PHP_EOL;

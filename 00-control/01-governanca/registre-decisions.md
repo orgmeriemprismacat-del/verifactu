@@ -4850,3 +4850,6 @@ Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contrac
 
 ### DEC-SIF-CRON-PRE-PROD-TRANSITORI-2026-12-24-01
 - [Decisió expressa i abast](./DEC-SIF-CRON-PRE-PROD-TRANSITORI-2026-12-24-01.md): corregir incidència 4 i preparar PRE/PROD transitori; integració sense activació; gates i NO-GO conservats, cap desplegament o execució real.
+
+### DEC-SIF-CRON-PRE-PROD-CONSUMIDORS-2026-12-24-01
+- [Decisió expressa i abast](./DEC-SIF-CRON-PRE-PROD-CONSUMIDORS-2026-12-24-01.md): completar els consumidors Comvive PRE/PROD transitoris amb gates i drenatges independents; sense autoritzar emissió, terminal de negoci, desplegament o execució real.

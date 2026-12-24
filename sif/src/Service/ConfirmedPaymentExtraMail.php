@@ -45,7 +45,8 @@ final class ConfirmedPaymentExtraMail
         array $settled,
         bool $recipientScoped = false
     ): array {
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+        if ((!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+                && !TransitionalCronEnvironment::productionMailReady('RECEIPT', false))
             || getenv('SIF_POSTPAYMENT_POSITIVE_EXTRA_NOTICES_ENABLED') !== '1'
             || ($settled['idempotency_reused'] ?? null) !== false) {
             return [];
@@ -96,7 +97,8 @@ final class ConfirmedPaymentExtraMail
     ): array {
         // Enabling delivery is separate from enabling new outbox producers.
         // A replay of a pre-cutover order cannot silently send old staff mail.
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+        if ((!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+                && !TransitionalCronEnvironment::productionMailReady('RECEIPT', false))
             || getenv('SIF_POSTPAYMENT_POSITIVE_EXTRA_NOTICES_ENABLED') !== '1'
             || ($settled['idempotency_reused'] ?? null) !== false) {
             return [];

@@ -16,12 +16,12 @@ final class RedsysDeniedPaymentNoticeEvidence
      * @return list<array<string,mixed>>
      * No invoices/CHARGE are created or updated here.
      */
-    public function scan(\PDO $db, string $startAt, int $limit = 20): array
+    public function scan(\PDO $db, string $startAt, int $limit = 20, bool $apply = false): array
     {
         if ($limit < 1 || $limit > 30) {
             throw SifException::validation('Denied-payment mail scan limit invalid');
         }
-        return $this->rows($db, $this->sql() . "
+        return $this->rows($db, $this->sql($apply) . "
              AND (
                 SELECT COUNT(DISTINCT o.TEMPLATE_CODE)
                   FROM notification_outbox o
@@ -62,14 +62,13 @@ final class RedsysDeniedPaymentNoticeEvidence
         return $rows[0] ?? null;
     }
 
-    private function sql(): string
+    private function sql(bool $apply = false): string
     {
         if (getenv('SIF_ENV') === 'production' && !RedsysDeniedPaymentNoticePolicy::environmentAllowed()) {
             throw SifException::forbidden('Denied-payment evidence environment unavailable');
         }
-        $types = getenv('SIF_ENV') === 'production' ? "'REGAL'"
-            : (RedsysDeniedPaymentNoticePolicy::giftEnabled()
-                ? "'CURS','PACK','GRUP','REGAL'" : "'CURS','PACK','GRUP'");
+        $types = implode(',',array_map(static fn(string $type): string => "'".$type."'", RedsysDeniedPaymentNoticePolicy::types($apply)));
+        if ($types === '') throw SifException::forbidden('No authorized denied-payment lane');
         return "SELECT n.ID AS BANK_ID, n.DS_ORDER, n.STATUS AS BANK_STATUS,
                     n.SIGNATURE_VALID, n.RESPONSE_CODE, n.IMPORT AS BANK_AMOUNT,
                     n.PAYLOAD_HASH, n.CURRENCY_CODE, n.TERMINAL,

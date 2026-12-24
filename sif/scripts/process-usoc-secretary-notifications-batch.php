@@ -42,14 +42,19 @@ if ($uuid !== '' && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
 try {
     $cfg = require dirname(__DIR__) . '/config/sif.php';
     // CLI cron must read private runtime secrets before feature gates.
-    if (!in_array(($cfg['env'] ?? null), ['development', 'preproduction'], true) || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-        || getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1') {
+    $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $env=$policy::environment($cfg);
+    if ($env==='production' ? !$policy::productionMailReady('USOC',$send) : getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1') {
         throw SifException::unavailable('USOC delivery is available only in activated DEV');
+    }
+    if ($env==='production') {
+        $policy::assertTransitional($cfg);
+        if (getenv('SIF_UC019_PAYMENT_HANDOFF_PROD_ENABLED') !== '1') throw SifException::unavailable('USOC production handoff disabled');
     }
     $sif = ConnectionFactory::make($cfg);
     $web = ConnectionFactory::makeLegacy($cfg);
-    if ((string) $sif->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
-        || (string) $web->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
+    if ((string) $sif->query('SELECT DATABASE()')->fetchColumn() !== $policy::expectedSchema('sif')
+        || (string) $web->query('SELECT DATABASE()')->fetchColumn() !== $policy::expectedSchema('web')) {
         throw SifException::unavailable('USOC delivery database boundary does not match DEV');
     }
     // The selected notice is processed with the same claim/ACK journal as before.
@@ -130,18 +135,18 @@ try {
         exit(0);
     }
 
-    if (getenv('SIF_UC019_NOTIFICATION_SMTP_DEV_ENABLED') !== '1') {
+    if ($env!=='production' && getenv('SIF_UC019_NOTIFICATION_SMTP_DEV_ENABLED') !== '1') {
         throw SifException::unavailable('UC-019 SMTP delivery has not been enabled');
     }
     $qaEmail = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
+        || !$policy::mailReady('USOC')
         || (getenv('SIF_ENV') === 'development' && strpbrk($qaEmail, "\r\n") !== false)
         || (getenv('SIF_ENV') === 'development' && !CourseLegacyNoticePolicy::webRuntimeQaCompatible(
             getenv('WEB_DEV_SMTP_MODE'), getenv('WEB_DEV_SMTP_TEST_RECIPIENT'), $qaEmail))) {
         throw SifException::unavailable('UC-019 DEV SMTP recipient is not configured');
     }
-    $smtp = (new DiscountSecretaryLegacySmtpProfile())->resolve($web, (string)getenv('SIF_ENV'));
+    $smtp = (new DiscountSecretaryLegacySmtpProfile())->resolve($web, (string)getenv('SIF_ENV'),'USOC');
     $smtp['env'] = (string)getenv('SIF_ENV');
     $smtp['dev_test_recipient'] = $qaEmail;
     $transport = new NotificationPhpMailerTransport($smtp);

@@ -1,0 +1,8 @@
+# DEC-SIF-CRON-PRE-PROD-CONSUMIDORS-2026-12-24-01
+
+- **Aprovació expressa de Meriem (2026-12-24):** «doncs acaba de corregir tots els pendents dels crons per a PRE i PROD i integra-ho amb el main, mantenint el mode transitori i sense activar cap flag.»
+- **Abast:** completar les vies de consumidors Comvive, separant scopes, gestio/factures, perfils originals, autorització de destinataris, cua i drenatge. PRE manual independent/directe; PROD set scopes de correu amb gates OFF. Planner de CURS i KO amb enqueue independent. Els crons no emeten factures, creen cobraments ni inventen outbox.
+- **Motiu:** la decisió DEC-SIF-CRON-PRE-PROD-TRANSITORI-2026-12-24-01 deixava consumers bloquejats per checks DEV/PRE. Se supera parcialment només per preparar aquests consumers amb noves barreres d'activació; els terminals i funcionalitats de negoci no s'alliberen.
+- **Alternatives descartades:** reutilitzar flags DEV a PROD, perfil SMTP genèric amb abast indiscriminat, obrir REGAL amb gates KO comercials, ometre proves d'origen o substituir els productors. Els flags de drenatge són autorització explícita futura per evitar dobles enviaments, no verificació de fets reals per aquesta PR.
+- **Traçabilitat:** [matriu Comvive](../../sif/scripts/cron/README.md), DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01, DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01. No s'altera el NO-GO #2119 ni la política fiscal. El context del token USOC PROD és separat; no es canvia la identitat de DEV/PRE.
+- **Estat:** codi candidat, proves de política sense BD preparades. PHP i entorns reals no comprovats; sense desplegament ni activació. La font de negoci de cada UC continua subjecta al seu gate i al registre durable que ja existia.

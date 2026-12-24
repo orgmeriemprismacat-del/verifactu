@@ -17,27 +17,25 @@ try {
     require_once $root.'/src/Service/PostPaymentCronResultRecorder.php';
     $recorder=\Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
     $config=require $root.'/config/sif.php';
-    if (($config['env']??null)!=='development'
-        || getenv('SIF_ENV')!=='development') {
-        throw new \RuntimeException('MANUAL_INVOICE_DEV_ONLY');
-    }
-    if (getenv('SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED')!=='1') {
+    require_once $root.'/src/autoload.php';
+    $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $env=$policy::environment($config);
+    if (!$policy::mailReady('MANUAL')) {
         $recorder::blocked($root,'MANUAL_INVOICE_SMTP_QA','MANUAL_SMTP_DEV_DISABLED');
         exit(0);
     }
     require_once $root.'/src/autoload.php';
     $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
-    if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
-        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
-        || !filter_var($qa,FILTER_VALIDATE_EMAIL)
-        || strpbrk($qa,"\r\n\0")!==false) {
+    if ($env==='development' && (!filter_var($qa,FILTER_VALIDATE_EMAIL)
+        || strpbrk($qa,"\r\n\0")!==false)) {
         $recorder::blocked($root,'MANUAL_INVOICE_SMTP_QA','MANUAL_SMTP_QA_NOT_READY');
         exit(1);
     }
+    if ($env!=='development') { $policy::assertTransitional($config); $policy::assertDatabases($config,true); }
     $web=\Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
     $smtp=(new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-        ->resolve($web,'development');
-    $smtp['env']='development';
+        ->resolve($web,$env,false,false,false,'MANUAL');
+    $smtp['env']=$env;
     $smtp['dev_test_recipient']=$qa;
     $transport=new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
     if (!$recorder::arm($root,'MANUAL_INVOICE_SMTP_QA')) {
