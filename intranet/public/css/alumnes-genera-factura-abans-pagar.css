@@ -13,3 +13,34 @@
 #modalConsultaFactura .modal-dialog {
 	max-width: 700px;
 }
+
+/* UC004: same visual system as the new Factura manual workspace. Scoped. */
+.uc004-workspace {max-width:1260px;margin:24px auto 58px;color:#27324a;}
+#uc004-steps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #dbe3f3;border-radius:10px;overflow:hidden;background:#f4f7fc;margin:0 0 16px;}
+#uc004-steps span{font-size:13px;font-weight:600;text-align:center;padding:13px 8px;color:#576b90;border-right:1px solid #dbe3f3;}
+#uc004-steps span:last-child{border:0;} #uc004-steps span[aria-current=step]{background:#496baa;color:white;}
+.uc004-workspace .uc004-panel{border:1px solid #dbe3f3;border-radius:12px;background:white;box-shadow:0 2px 8px rgba(27,45,78,.045);overflow:visible;}
+.uc004-panel .card-header{background:white!important;color:#36548e!important;border-radius:12px 12px 0 0;}
+.uc004-panel .card-header .title{color:#36548e!important;font-size:20px;font-weight:750;}
+.uc004-panel .card-body{padding:18px 26px!important;}
+.uc004-panel .card-footer{background:#f8faff;border-top:1px solid #e3e9f4;border-radius:0 0 12px 12px;}
+.uc004-panel .boto-blau,.uc004-button{border:1px solid #496baa;background:#496baa;color:white;border-radius:7px;min-height:40px;padding:9px 16px;font-weight:700;font-size:13px;cursor:pointer;}
+.uc004-button:disabled,.uc004-panel button:disabled{background:#e4e8ef;color:#7b8699;border-color:#d3dbe6;cursor:not-allowed;}
+.uc004-outline{background:white;color:#496baa;border-color:#9eafd0;}
+.uc004-subsection,.uc004-mail-preview{margin:20px 0;padding:18px;border:1px solid #dce5f3;border-radius:8px;background:#f8faff;}
+.uc004-subsection h3,.uc004-paper h3,.uc004-mail-preview h3{color:#36548e;font-size:17px;font-weight:700;margin:0 0 12px;}
+.uc004-note{font-size:13px;color:#667795;margin:8px 0;}
+.uc004-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;}
+.uc004-grid label{font-size:13px;font-weight:600;color:#41536d;display:flex;flex-direction:column;gap:5px;margin:0;}
+.uc004-grid input{width:100%;min-height:41px;border:1px solid #c8d2e5;border-radius:6px;padding:8px 10px;color:#243753;background:white;}
+.uc004-grid input:disabled{background:#edf1f7;color:#52637c;}
+.uc004-grid input:focus,.uc004-button:focus-visible{outline:3px solid rgba(73,107,170,.32);outline-offset:2px;}
+.uc004-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;}
+.uc004-paper{border:1px solid #cbd5e5;padding:24px;border-radius:8px;background:white;box-shadow:0 7px 20px rgba(39,56,84,.07);margin-top:20px;}
+.uc004-paper>div{line-height:1.55;overflow-wrap:anywhere;}
+.uc004-lines{width:100%;border-collapse:collapse;font-size:13px;margin:14px 0;}
+.uc004-lines td,.uc004-lines th{padding:10px 6px;border-bottom:1px solid #e1e7ef;text-align:left;}
+.uc004-lines th{background:#f3f6fa;color:#324d7c;} .uc004-lines td:last-child,.uc004-lines th:last-child{text-align:right;white-space:nowrap;}
+.uc004-total{text-align:right;font-size:18px;font-weight:700;color:#36548e;}
+.uc004-mail-body{white-space:pre-wrap;overflow-wrap:anywhere;background:white;border:1px solid #e1e7ef;border-radius:6px;padding:16px;margin-top:12px;}
+@media(max-width:750px){.uc004-grid{grid-template-columns:1fr;}.uc004-panel .card-body,.uc004-paper{padding:14px!important;}#uc004-steps span{font-size:11px;}}

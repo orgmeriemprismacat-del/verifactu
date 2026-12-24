@@ -15,6 +15,22 @@ require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/app/inc/missatgesError.php';
 
 try {
+    if (($_GET['url'] ?? null) === '/alumnes/genera-factura-abans-pagar/') {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
+        if (array_keys($_GET) !== ['url']) throw new RuntimeException('INVALID_ROUTE', 422);
+        require_once $root . '/app/SifInvoiceBeforePaymentAccess.php';
+        if (!SifInvoiceBeforePaymentAccess::devEnabled()) throw new RuntimeException('UC004_DEV_FLAG_OFF', 503);
+        LegacyInvoiceMutationAuthorization::assertSameOrigin();
+        require $root . '/app/inc/comprovarSessio.php';
+        if (!($configOk ?? false)) throw new RuntimeException('SESSION_REQUIRED', 401);
+        $user = SifInvoiceBeforePaymentAccess::devUser();
+        require_once $root . '/app/Intranet.php';
+        $intranet = new Intranet(serialize($user));
+        session_write_close();
+        header('Content-Type: text/html; charset=utf-8');
+        echo $intranet->mostrarFacturaAbansPagarDev();
+        exit;
+    }
     // CUR-002: independent READ ACL, no generic legacy dispatch.
     if (($_GET['url']??null)==='/curs/mostrar-curs/') {
         if (($_SERVER['REQUEST_METHOD']??'')!=='GET') {

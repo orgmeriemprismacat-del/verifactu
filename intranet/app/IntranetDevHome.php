@@ -53,6 +53,10 @@ final class IntranetDevHome
         if ($a['URL'] === '/gestio/devolucions/') {
             return getenv('INTRA_PENDING_REFUNDS_DEV') === '1' ? '/gestio/devolucions/' : null;
         }
+        if ($a['URL'] === '/alumnes/genera-factura-abans-pagar/') {
+            require_once __DIR__ . '/SifInvoiceBeforePaymentAccess.php';
+            return SifInvoiceBeforePaymentAccess::devEnabled() ? $a['URL'] : null;
+        }
         if ($a['URL'] === '/home/') return self::BASE_PATH;
         if (IntranetAccessManagerRoute::isProtected((string)$a['URL'])) return IntranetAccessManagerRoute::CANONICAL;
         if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';

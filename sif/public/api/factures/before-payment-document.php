@@ -1,11 +1,23 @@
 <?php
-// DRAFT boundary: dependencies and cutover remain pending.
-header("Content-Type: application/json; charset=utf-8");
-header("Cache-Control: private, no-store, max-age=0");
-http_response_code(503);
-echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
-return;
-
+// UC004 transitional DEV only. The AEAT pause must be explicit, not implicit.
+try {
+    require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
+    $uc004Enabled = getenv('SIF_ENV') === 'development'
+        && getenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED') === '1'
+        && getenv('SIF_AEAT_ENABLED') === '0'
+        && in_array($_SERVER['HTTP_HOST'] ?? '', ['pay-dev.prisma.cat', 'pay-dev.prisma.cat:443'], true)
+        && (in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on', '1'], true)
+            || (string) ($_SERVER['SERVER_PORT'] ?? '') === '443');
+} catch (Throwable) {
+    $uc004Enabled = false;
+}
+if (!$uc004Enabled) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, max-age=0');
+    http_response_code(503);
+    echo json_encode(['ok'=>false,'status'=>'UNAVAILABLE','code'=>'UC004_TRANSITIONAL_DEV_REQUIRED']);
+    return;
+}
 
 require dirname(__DIR__, 3) . '/src/autoload.php';
 

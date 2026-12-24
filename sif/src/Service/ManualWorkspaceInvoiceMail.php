@@ -16,11 +16,110 @@ final class ManualWorkspaceInvoiceMail
     public const TERMINAL_RELEASED=false;
     public const PRIMARY='MANUAL_LINKED_INVOICE_PRIMARY';
     public const COPY='MANUAL_LINKED_INVOICE_COPY';
+    public const DIRECT_PRIMARY='UC004_DIRECT_INVOICE_PRIMARY';
+    public const DIRECT_COPY='UC004_DIRECT_INVOICE_COPY';
     public const GESTIO='gestio@prisma.cat';
     public const ARCHIVE='resguard.gestio@formacio.prisma.cat';
 
     public static function enabled():bool
     {return self::TERMINAL_RELEASED&&getenv('SIF_ENV')==='development'&&getenv('SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED')==='1';}
+    // Separate DEV release: do not open the manual workspace terminal.
+    public static function directEnabled():bool
+    {
+        return getenv('SIF_ENV')==='development'
+            && getenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED')==='1'
+            && getenv('SIF_AEAT_ENABLED')==='0'
+            && getenv('SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED')==='1';
+    }
+
+    public static function directDrafts(array $prepared):array
+    {
+        $p=$prepared['payload'];
+        $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total']);
+        $out=[];
+        foreach (['CONTACT','GESTIO'] as $destination) {
+            if(!isset($drafts[$destination]))continue;
+            $d=$drafts[$destination];
+            $out[$destination]=['to'=>$d['to'],'subject'=>$d['subject'],'text'=>$d['text'],
+                'attachment'=>'factura.pdf','copy'=>$drafts['copy'],'fingerprint'=>$d['fingerprint']];
+        }
+        $out['NONE']=['fingerprint'=>hash('sha256','UC004_NO_MAIL|'.$prepared['fingerprint'])];
+        return $out;
+    }
+
+    public static function directSelection(array $prepared,mixed $choice):array
+    {
+        if(!is_array($choice)||array_keys($choice)!==['destination','fingerprint']
+            ||!in_array($choice['destination'],['CONTACT','GESTIO','NONE'],true)
+            ||!is_string($choice['fingerprint'])||!preg_match('/^[a-f0-9]{64}$/D',$choice['fingerprint']))
+            throw SifException::validation('Choose the invoice mail destination before issue');
+        if($choice['destination']==='NONE'){
+            if(!hash_equals(hash('sha256','UC004_NO_MAIL|'.$prepared['fingerprint']),$choice['fingerprint']))
+                throw SifException::conflict('No-mail decision preview changed');
+            return $choice;
+        }
+        if(!self::directEnabled())throw SifException::unavailable('UC004 mail delivery disabled; choose no mail to issue only');
+        $p=$prepared['payload'];
+        return self::confirmSelection(['billing'=>$p['billing'],'lines'=>$p['lines'],'total'=>$p['totals']['total']],$choice);
+    }
+
+    /** In the issuer's transaction, after fiscal acceptance and ALTA. SMTP
+     * is never attempted here; both durable notices or neither commit. */
+    public static function reserveDirectUc004(PDO $db,array $invoice,array $confirmation,array $choice):array
+    {
+        if(!$db->inTransaction()||getenv('SIF_ENV')!=='development'
+            ||getenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED')!=='1'||getenv('SIF_AEAT_ENABLED')!=='0'
+            ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+            ||!self::uuid($invoice['uuid_factura']??null))
+            throw SifException::unavailable('UC004 mail reservation outside fiscal transaction');
+        $uuid=$invoice['uuid_factura'];$mode='UC004_DIRECT';$destination=$choice['destination'];
+        $repo=new NotificationOutboxRepository(new UuidGenerator());
+        $query=$db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event
+            WHERE RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? AND ACTION='UC004_DIRECT_MAIL_DECISION'
+                AND RESULT='SUCCEEDED' AND SOURCE_CHANNEL='INTRANET' AND SOURCE_ENVIRONMENT='DEVELOPMENT' LIMIT 2 FOR UPDATE");
+        $query->execute([$uuid]);$rows=$query->fetchAll(PDO::FETCH_ASSOC);
+        if(count($rows)>1)throw SifException::conflict('Ambiguous UC004 delivery decision');
+        if(($invoice['idempotency_reused']??null)===true){
+            $prior=count($rows)===1?json_decode($rows[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR):null;
+            if(!is_array($prior)||!self::sameSelection($prior['choice']??null,$choice))
+                throw SifException::conflict('Original UC004 delivery decision differs or is missing');
+            if($destination==='NONE')return ['status'=>'NOT_REQUESTED','destination'=>'NONE'];
+            $a=$repo->findByIdempotencyKey($db,'MANUAL_LINKED_MAIL|'.$uuid.'|PRIMARY');
+            $b=$repo->findByIdempotencyKey($db,'MANUAL_LINKED_MAIL|'.$uuid.'|COPY');
+            if(!$a||!$b||($a['UUID_NOTIFICATION']??null)!==($prior['primary']??null)
+                ||($b['UUID_NOTIFICATION']??null)!==($prior['copy']??null)
+                ||($a['TEMPLATE_CODE']??null)!==self::DIRECT_PRIMARY||($b['TEMPLATE_CODE']??null)!==self::DIRECT_COPY)
+                throw SifException::conflict('Original UC004 delivery reservation missing');
+            return ['status'=>'QUEUED','destination'=>$destination,'primary_status'=>$a['STATUS'],'copy_status'=>$b['STATUS']];
+        }
+        if($rows!==[])throw SifException::conflict('Existing UC004 mail decision');
+        $primary=null;$copy=null;
+        if($destination!=='NONE'){
+            if(!self::directEnabled())throw SifException::unavailable('UC004 mail delivery disabled');
+            $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$uuid);
+            $payload=$f['payload'];
+            $verified=self::confirmSelection(['billing'=>$payload['billing'],'lines'=>$payload['lines'],'total'=>$payload['totals']['total']],
+                ['destination'=>$destination,'fingerprint'=>$choice['fingerprint']]);
+            if(!self::sameSelection($verified,$choice))throw SifException::conflict('UC004 frozen mail preview changed');
+            $primary=$repo->enqueue($db,self::identity($f,self::render($f,$destination),$destination,$uuid,$mode));
+            $copy=$repo->enqueue($db,self::identity($f,self::render($f,'COPY'),'COPY',$uuid,$mode));
+            if(($primary['idempotency_reused']??null)!==false||($copy['idempotency_reused']??null)!==false)
+                throw SifException::conflict('Existing fiscal delivery reservation');
+        }
+        $base=['request_id'=>$confirmation['request_id'],'correlation_id'=>$uuid,'result'=>'SUCCEEDED',
+            'resource_type'=>'FACTURA','resource_id'=>$uuid,'source_environment'=>'DEVELOPMENT',
+            'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$confirmation['actor_id']];
+        $evidence=['mode'=>$mode,'destination'=>$destination,'choice'=>$choice,
+            'primary'=>$primary['uuid_notification']??null,'copy'=>$copy['uuid_notification']??null];
+        $audit=new SifAuditEventRepository();
+        $audit->append($db,$base+['action'=>'UC004_DIRECT_MAIL_DECISION','reason_code'=>'EXPLICIT_PREVIEW','changeset'=>$evidence]);
+        if($destination!=='NONE'){
+            $audit->append($db,$base+['action'=>'MANUAL_LINKED_INVOICE_MAIL','reason_code'=>'PRIMARY_AND_ARCHIVE','changeset'=>$evidence]);
+        }
+        return $destination==='NONE'?['status'=>'NOT_REQUESTED','destination'=>'NONE']:
+            ['status'=>'QUEUED','destination'=>$destination,'primary_status'=>'PENDING','copy_status'=>'PENDING'];
+    }
+
     private static function uuid(mixed $v):bool
     {return is_string($v)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$v)===1;}
     private static function authorize(PDO $db,array $cfg,array $actor,string $mode,string $command,string $invoice):void
@@ -241,7 +340,7 @@ final class ManualWorkspaceInvoiceMail
     private static function identity(array $frozen,array $rendered,string $destination,string $command,string $mode):array
     {
         $invoice=$frozen['invoice']['uuid_factura'];$copy=$destination==='COPY';$key='MANUAL_LINKED_MAIL|'.$invoice.'|'.($copy?'COPY':'PRIMARY');
-        return ['idempotency_key'=>$key,'template_code'=>$copy?self::COPY:self::PRIMARY,'template_version'=>'v1',
+        return ['idempotency_key'=>$key,'template_code'=>$mode==='UC004_DIRECT'?($copy?self::DIRECT_COPY:self::DIRECT_PRIMARY):($copy?self::COPY:self::PRIMARY),'template_version'=>'v1',
             'recipient_type'=>$copy?'GESTIO_RESGUARD':($destination==='GESTIO'?'GESTIO':'FISCAL_CONTACT'),
             'recipient_hash'=>hash('sha256',$rendered['to']),
             'payload'=>['invoice_uuid'=>$invoice,'command_id'=>$command,'mode'=>$mode,'destination'=>$destination,
@@ -296,12 +395,15 @@ final class ManualWorkspaceInvoiceMail
      * Delivery worker re-runs this after its exclusive SMTP claim. */
     public function prepare(PDO $db,array $row,string $root):array
     {
-        if(!self::enabled()||!in_array($row['TEMPLATE_CODE']??null,[self::PRIMARY,self::COPY],true)
+        $direct=in_array($row['TEMPLATE_CODE']??null,[self::DIRECT_PRIMARY,self::DIRECT_COPY],true);
+        if(!($direct?self::directEnabled():self::enabled())||!in_array($row['TEMPLATE_CODE']??null,[self::PRIMARY,self::COPY,self::DIRECT_PRIMARY,self::DIRECT_COPY],true)
             ||($row['TEMPLATE_VERSION']??null)!=='v1'||!in_array($row['STATUS']??null,['PENDING','SENDING'],true))
             throw SifException::conflict('Linked invoice delivery is disabled or not trusted');
         $p=json_decode((string)($row['PAYLOAD_JSON']??''),true,32,JSON_THROW_ON_ERROR);
         if(!is_array($p)||!self::uuid($p['invoice_uuid']??null)||!self::uuid($p['command_id']??null))
             throw SifException::conflict('Invalid linked invoice notice identity');
+        if($direct!== (($p['mode']??null)==='UC004_DIRECT') || ($direct && $p['command_id']!==$p['invoice_uuid']))
+            throw SifException::conflict('UC004 delivery mode mismatch');
         $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$p['invoice_uuid']);$r=self::render($f,$p['destination']);
         $m=self::identity($f,$r,$p['destination'],$p['command_id'],$p['mode']);
         foreach(['idempotency_key','template_code','template_version','recipient_type','recipient_hash','uuid_factura','uuid_payment','correlation_id'] as $k)

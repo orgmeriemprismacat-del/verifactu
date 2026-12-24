@@ -4821,3 +4821,21 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 ## 2026-12-24 · DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01 — Consolidació AEAT/QR
 
 **ACORDADA** per Meriem («fes» a la proposta de consolidar les cinc PR i completar previsualització, correus, manifests i proves en branca). [Contracte, límits i alternatives](DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01.md). Complement acotat de DEC-UC014-POSTPAYMENT-PIPELINE-2026-11-10-01: lliurament de factures noves emeses amb pausa acreditada, mai reclassificar ACCEPTED ni relaxar custòdia/destinatari. No autoritza reactivació #2119, merge, desplegament ni efectes reals. PENDENT VALIDACIÓ FISCAL.
+
+
+## 2026-12-24 · DEC-UC004-EFACT-TRANSITORI-2026-12-24-01 · Casella de factura electrònica
+
+**ACORDADA expressament per Meriem.** UC004/FAC-009/FAC-037: mateix circuit transitori, pregunta opcional E_FACT, emissió abans de cobrament sempre 1; sense format/canal electrònic específic ara, ni CHARGE inicial. Reutilitzar l'emissor amb extensió signada i hash de preview; preservar IDPAG i contractes existents. [Decisió, alternativa, criteris i proves](DEC-UC004-EFACT-TRANSITORI-2026-12-24-01.md). Codi candidat, QA parcial JS; PHP/MySQL/HTTP NV; PENDENT VALIDACIÓ FISCAL; cap activació, merge ni desplegament.
+
+## 2026-12-24 · DEC-UC004-DEV-RELEASE-2026-12-24-02 — Accés transitori DEV
+
+Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contracte candidat](DEC-UC004-DEV-RELEASE-2026-12-24-02.md): switch únic UC004 a INTRA/PAY DEV, AEAT explícitament pausada, QR independent, ACL i HMAC preservats; no obrir altres emissions. Supera únicament els hard-503 UC004 en la candidata #2234. Sense activació, merge ni desplegament; QA i acceptació fiscal pendents.
+
+## 2026-12-24 · DEC-UC004-CONTACTE-CORREU-2026-12-24-03 — Estètica i contacte mestre
+
+**ACORDADA expressament per Meriem:** adaptar estètica, mostrar el correu i permetre editar/desar responsable també a fitxa mestre (com Factura manual). [Contracte candidat](DEC-UC004-CONTACTE-CORREU-2026-12-24-03.md). Reutilitzar escriptor i historial amb canvis exclusius de contacte, sense alterar fiscalitat; mostra del compositor compartit, sense enviar ni encolar el correu directe. #2234, QA ajornat, sense merge ni desplegament.
+
+
+## 2026-12-24 · DEC-UC004-CORREU-EMISSIO-2026-12-24-04 — Confirmació del correu UC004
+
+**ACORDADA expressament per Meriem:** com a Factura manual, triar destinatari, revisar i confirmar enviament amb l'emissió; autoritzats canvis acotats a UC004 en els serveis compartits. [Decisió](DEC-UC004-CORREU-EMISSIO-2026-12-24-04.md). SUPERADA PARCIALMENT la limitació de DEC-UC004-CONTACTE-CORREU-2026-12-24-03. #2234, QA ajornat, sense merge ni desplegament.
