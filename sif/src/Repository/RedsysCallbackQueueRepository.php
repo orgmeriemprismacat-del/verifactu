@@ -41,13 +41,35 @@ final class RedsysCallbackQueueRepository
             ?? throw new \RuntimeException('Could not reload queued Redsys callback');
     }
 
-    public function findByNotificationId(\PDO $db, int $notificationId): ?array
+    public function findByNotificationId(\PDO $db, int $notificationId, bool $forUpdate = false): ?array
     {
-        $stmt = $db->prepare('SELECT * FROM redsys_callback_queue WHERE NOTIFICATION_ID = ?');
+        $stmt = $db->prepare('SELECT * FROM redsys_callback_queue WHERE NOTIFICATION_ID = ?' . ($forUpdate ? ' FOR UPDATE' : ''));
         $stmt->execute([$notificationId]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return $row ?: null;
+    }
+
+    /** Re-arm only an unclaimed terminal incident, preserving original job,
+     * attempts and failure evidence. Caller owns the order lock, verified
+     * signed receipt and payment-absence proof. Never acknowledge settlement. */
+    public function retryVerifiedUnmaterializedIncident(\PDO $db, array $job): array
+    {
+        if (!\Prisma\Sif\Service\ManualWorkspaceTpvRecovery::TERMINAL_RELEASED
+            || getenv('SIF_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')!=='1')
+            throw SifException::unavailable('Manual TPV incident retry disabled');
+        if (!$db->inTransaction()) throw SifException::conflict('TPV incident retry requires transaction');
+        $stmt=$db->prepare("UPDATE redsys_callback_queue SET STATUS='RETRY', AVAILABLE_AT=CURRENT_TIMESTAMP
+            WHERE ID=? AND UUID_JOB=? AND UUID_INTENT=? AND NOTIFICATION_ID=? AND STATUS='INCIDENT' AND ATTEMPTS=?
+            AND LOCKED_AT IS NULL AND LOCKED_BY IS NULL AND RESULT_JSON IS NULL
+            AND UUID_PAYMENT IS NULL AND UUID_FACTURA IS NULL AND PROCESSED_AT IS NULL
+            AND NOT EXISTS (SELECT 1 FROM redsys_payment_intent i JOIN payment_transaction p
+                ON (p.DS_ORDER=i.DS_ORDER OR p.PROVIDER_REF=i.DS_ORDER OR p.REFERENCIA_BANCARIA=i.DS_ORDER)
+                WHERE i.UUID_INTENT=redsys_callback_queue.UUID_INTENT)");
+        $stmt->execute([(int)$job['ID'],$job['UUID_JOB'],$job['UUID_INTENT'],(int)$job['NOTIFICATION_ID'],(int)$job['ATTEMPTS']]);
+        if($stmt->rowCount()!==1)throw SifException::conflict('Original TPV incident changed');
+        return $this->findByNotificationId($db,(int)$job['NOTIFICATION_ID'],true)
+            ?? throw SifException::conflict('Original TPV incident unavailable after retry');
     }
 
     public function claimNext(\PDO $db, string $workerId, \DateTimeImmutable $now): ?array

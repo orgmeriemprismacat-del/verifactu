@@ -2008,7 +2008,7 @@ final class EnrollmentFundMovementRepository
                      AND r.REVERSES_UUID_MOVEMENT =
                          enrollment_fund_movement.UUID_MOVEMENT
                )
-             ORDER BY ID
+             ORDER BY ID, ID_FACTURA_LINIA, UUID_MOVEMENT
              FOR UPDATE"
         );
         $sources->execute([

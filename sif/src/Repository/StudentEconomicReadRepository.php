@@ -232,7 +232,7 @@ final class StudentEconomicReadRepository
              FROM " . (HistoricalFiscalLotProvenanceRepository::installed($db) ? 'enrollment_fund_movement_logical_lot' : HistoricalFundFiscalLinkRepository::source($db)) . "
              WHERE ID_INSC_ORIGEN IN ({$marks})
                 OR ID_INSC_DESTI IN ({$marks})
-             ORDER BY ID ASC"
+             ORDER BY ID ASC, UUID_MOVEMENT ASC"
         );
         $stmt->execute(array_merge($ids, $ids));
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -247,7 +247,7 @@ final class StudentEconomicReadRepository
                         REVERSES_UUID_MOVEMENT, NOTES, CREATED_AT
                  FROM " . (HistoricalFiscalLotProvenanceRepository::installed($db) ? 'enrollment_fund_movement_logical_lot' : HistoricalFundFiscalLinkRepository::source($db)) . "
                  WHERE REVERSES_UUID_MOVEMENT IN ({$marksMovements})
-                 ORDER BY ID ASC"
+                 ORDER BY ID ASC, UUID_MOVEMENT ASC"
             );
             $reverseStmt->execute($movementUuids);
             $rows = array_merge($rows, $reverseStmt->fetchAll(\PDO::FETCH_ASSOC));

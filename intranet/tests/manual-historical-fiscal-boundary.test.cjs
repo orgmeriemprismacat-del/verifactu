@@ -63,3 +63,15 @@ assert.match(read('sif/src/Repository/ManualLinkedSettlementReader.php'),/fiscal
 assert.match(read('sif/src/Service/PaymentFundAttributionIntegrityGuard.php'),/fiscalSource/);
 assert.equal(JSON.parse(read('sif/config/pay-domain-deployment.json')).sifFiles.filter(f=>f==='database/migrations/2026_12_24_999002_historical_fund_fiscal_slice.sql').length,1);
 console.log('PASS fiscal slices, original economic identity, append-only allocation and release fence');
+const provenanceSchema=read('sif/database/migrations/2026_12_24_999003_historical_fiscal_lot_provenance.sql');
+const provenanceOwner=read('sif/src/Repository/HistoricalFiscalLotProvenanceRepository.php');
+assert.match(provenanceSchema,/FOREIGN KEY \(UUID_SOURCE_MOVEMENT,SOURCE_FISCAL_LINE_ID\)/);
+assert.match(provenanceSchema,/historical_fiscal_provenance_insert_guard/);
+assert.match(provenanceSchema,/historical_fiscal_raw_reversal_guard/);
+assert.match(provenanceSchema,/enrollment_fund_movement_logical_lot/);
+assert.match(provenanceOwner,/Historical fiscal source lot capacity exceeded/);
+assert.match(provenanceOwner,/c.UUID_FACTURA=s.UUID_FACTURA/);
+assert.match(provenanceOwner,/c.SOURCE_UUID_FACTURA=s.UUID_FACTURA/);
+assert.match(provenanceOwner,/FOR UPDATE/);
+assert.equal(JSON.parse(read('sif/config/pay-domain-deployment.json')).sifFiles.filter(f=>f==='database/migrations/2026_12_24_999003_historical_fiscal_lot_provenance.sql').length,1);
+console.log('PASS exact fiscal provenance storage, physical locking and scoped consumers');

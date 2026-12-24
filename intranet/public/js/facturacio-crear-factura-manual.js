@@ -1657,7 +1657,7 @@
           result.append(node('p',states[t.state]||'Estat TPV no verificat.','manual-note'));
           if(t.amount)result.append(node('p','Import de la notificació: '+t.amount+' €'));
           if(t.execution_available===true&&typeof t.fingerprint==='string'&&/^[a-f0-9]{64}$/.test(t.fingerprint)){
-            const recover=node('button','Recuperar a la cua Redsys','manual-button');recover.type='button';
+            const recover=node('button',t.recovery_action==='RETRY_ORIGINAL_INCIDENT'?'Reintentar la incidència original de Redsys':'Recuperar a la cua Redsys','manual-button');recover.type='button';
             recover.addEventListener('click',async()=>{
               if(!current()||linkedDispatching)return;
               linkedDispatching=true;recover.disabled=true;

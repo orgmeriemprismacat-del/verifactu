@@ -14,4 +14,10 @@ for(const f of ['sif/public/api/factures/manual-workspace.php','intranet/app/aja
  assert.match(read(f),/TPV_WORKSPACE_ENQUEUE/);
 assert.match(read('sif/config/manual-invoice.runtime.example.ini'),/SIF_MANUAL_TPV_QUEUE_RECOVERY_ENABLED="0"/);
 assert.match(read('intranet/config/manual-invoice.runtime.example.ini'),/INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED="0"/);
-console.log('manual TPV queue scope: PASS');
+assert.match(owner,/->retryVerifiedUnmaterializedIncident/);
+assert.match(owner,/ACTION='TPV_QUEUE_INCIDENT_RETRY'/);
+assert.match(owner,/\$clear=\$payments===\[\]/);
+const queue=read('sif/src/Repository/RedsysCallbackQueueRepository.php');
+assert.match(queue,/STATUS='INCIDENT' AND ATTEMPTS=\?/);
+assert.match(queue,/UUID_PAYMENT IS NULL AND UUID_FACTURA IS NULL AND PROCESSED_AT IS NULL/);
+console.log('manual TPV queue scope and bounded original incident retry: PASS');

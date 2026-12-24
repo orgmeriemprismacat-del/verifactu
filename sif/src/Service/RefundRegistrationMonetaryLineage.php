@@ -66,7 +66,7 @@ final class RefundRegistrationMonetaryLineage
                 OR (m.MOVEMENT_TYPE='INTERNAL_TRANSFER' AND (m.DESTINATION_UUID_FACTURA=?
                     OR (m.SOURCE_UUID_FACTURA IS NULL AND m.DESTINATION_UUID_FACTURA IS NULL))))
             AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r WHERE r.MOVEMENT_TYPE='REVERSAL'
-                AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT) ORDER BY m.ID FOR UPDATE", [$enrollment, $invoice, $invoice]);
+                AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT) ORDER BY m.ID,m.ID_FACTURA_LINIA,m.UUID_MOVEMENT FOR UPDATE", [$enrollment, $invoice, $invoice]);
         $sources = []; $remaining = RefundRegistrationSourceResolver::cents($this->part['amount']); $selection = [];
         foreach ($rows as $row) {
             if ($reservedCaps !== null && ($reservedCaps[$row['UUID_MOVEMENT']] ?? 0) <= 0) continue;
@@ -303,7 +303,7 @@ final class RefundRegistrationMonetaryLineage
     private function paymentCoverage(array $payment, array $node, string $type): void
     {
         $allocations = self::rows($this->db, 'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA, ID FOR UPDATE', [$payment['UUID_PAYMENT']]);
-        $lots = self::rows($this->db, 'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE=? ORDER BY ID FOR UPDATE', [$payment['UUID_PAYMENT'], $type]);
+        $lots = self::rows($this->db, 'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE=? ORDER BY ID,ID_FACTURA_LINIA,UUID_MOVEMENT FOR UPDATE', [$payment['UUID_PAYMENT'], $type]);
         $allocationAmounts = []; $lotAmounts = []; $sum = 0;
         foreach ($allocations as $allocation) {
             $kind = $allocation['TIPUS_ASSIGNACIO'] ?? null;

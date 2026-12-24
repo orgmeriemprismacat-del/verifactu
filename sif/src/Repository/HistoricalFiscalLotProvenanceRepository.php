@@ -118,11 +118,16 @@ final class HistoricalFiscalLotProvenanceRepository
                 if(self::lotUuid($physical,$line)!==$logical)throw SifException::conflict('Historical source identity changed');
                 $q=$db->prepare("SELECT m.UUID_MOVEMENT FROM enrollment_fund_movement m
                     JOIN enrollment_fund_movement c ON c.UUID_MOVEMENT=?
+                    JOIN historical_fund_fiscal_slice s ON s.UUID_MOVEMENT=m.UUID_MOVEMENT AND s.UUID_LOT=?
                     WHERE m.UUID_MOVEMENT=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'
+                    AND c.MOVEMENT_TYPE IN ('REFUND_EXIT','INTERNAL_TRANSFER','CREDIT_CREATE','NON_RETURN_EXIT')
                     AND m.ID<c.ID AND m.ID_INSC_DESTI=c.ID_INSC_ORIGEN AND m.CURRENCY=c.CURRENCY
+                    AND (c.MOVEMENT_TYPE<>'REFUND_EXIT' OR c.UUID_FACTURA=s.UUID_FACTURA)
+                    AND (c.MOVEMENT_TYPE<>'CREDIT_CREATE' OR c.UUID_FACTURA IS NULL OR c.UUID_FACTURA=s.UUID_FACTURA)
+                    AND (c.MOVEMENT_TYPE<>'INTERNAL_TRANSFER' OR c.SOURCE_UUID_FACTURA IS NULL OR c.SOURCE_UUID_FACTURA=s.UUID_FACTURA)
                     AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT)
                     FOR UPDATE");
-                $q->execute([$consumer,$physical]);if($q->fetchColumn()!==$physical)throw SifException::conflict('Original fund movement unavailable in consumer scope');
+                $q->execute([$consumer,$logical,$physical]);if($q->fetchColumn()!==$physical)throw SifException::conflict('Original fund movement unavailable in consumer scope');
                 $q=$db->prepare("SELECT p.IMPORT FROM enrollment_fund_movement_provenance p
                     JOIN enrollment_fund_movement c ON c.UUID_MOVEMENT=p.UUID_MOVEMENT
                     WHERE p.UUID_SOURCE_MOVEMENT=? AND p.SOURCE_FISCAL_LINE_ID=? AND p.RELATION_TYPE='CONSUMES'
