@@ -22,7 +22,7 @@ final class ManualWorkspaceInvoiceMail
     public const ARCHIVE='resguard.gestio@formacio.prisma.cat';
 
     public static function enabled():bool
-    {return self::TERMINAL_RELEASED&&getenv('SIF_ENV')==='development'&&getenv('SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED')==='1';}
+    {return (self::TERMINAL_RELEASED||ManualLinkedRuntime::writeEnabled('MAIL'))&&getenv('SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED')==='1';}
     // Separate DEV release: do not open the manual workspace terminal.
     public static function directEnabled():bool
     {
@@ -83,7 +83,7 @@ final class ManualWorkspaceInvoiceMail
         $repo=new NotificationOutboxRepository(new UuidGenerator());
         $query=$db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event
             WHERE RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? AND ACTION='UC004_DIRECT_MAIL_DECISION'
-                AND RESULT='SUCCEEDED' AND SOURCE_CHANNEL='INTRANET' AND SOURCE_ENVIRONMENT='DEVELOPMENT' LIMIT 2 FOR UPDATE");
+                AND RESULT='SUCCEEDED' AND SOURCE_CHANNEL='INTRANET' AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' LIMIT 2 FOR UPDATE");
         $query->execute([$uuid]);$rows=$query->fetchAll(PDO::FETCH_ASSOC);
         if(count($rows)>1)throw SifException::conflict('Ambiguous UC004 delivery decision');
         if(($invoice['idempotency_reused']??null)===true){
@@ -114,7 +114,7 @@ final class ManualWorkspaceInvoiceMail
                 throw SifException::conflict('Existing fiscal delivery reservation');
         }
         $base=['request_id'=>$confirmation['request_id'],'correlation_id'=>$uuid,'result'=>'SUCCEEDED',
-            'resource_type'=>'FACTURA','resource_id'=>$uuid,'source_environment'=>'DEVELOPMENT',
+            'resource_type'=>'FACTURA','resource_id'=>$uuid,'source_environment'=>ManualLinkedRuntime::auditEnvironment(),
             'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$confirmation['actor_id']];
         $evidence=['mode'=>$mode,'destination'=>$destination,'choice'=>$choice,
             'primary'=>$primary['uuid_notification']??null,'copy'=>$copy['uuid_notification']??null];
@@ -131,15 +131,15 @@ final class ManualWorkspaceInvoiceMail
     {return is_string($v)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$v)===1;}
     private static function authorize(PDO $db,array $cfg,array $actor,string $mode,string $command,string $invoice):void
     {
-        if(($cfg['env']??null)!=='development'||getenv('SIF_ENV')!=='development'
-            ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'||!self::uuid($command)||!self::uuid($invoice))
+        if(!((($cfg['env']??null)==='development'&&getenv('SIF_ENV')==='development')||ManualLinkedRuntime::active())
+            ||$db->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('sif')||!self::uuid($command)||!self::uuid($invoice))
             throw SifException::unavailable('Manual linked invoice mail requires DEV identity');
         (new InternalInvoiceIssueScopeResolver((array)($cfg['invoice_issue']['write_roles']??[])))->resolve($actor);
         if($mode==='RECTIFICATION'){
             (new InternalRectificationScopeResolver((array)($cfg['rectification']['write_roles']??[])))->resolve($actor);
             $q=$db->prepare("SELECT UUID_EVENT FROM sif_audit_event
                 WHERE ACTION='RECTIFICATION_CONFIRM' AND RESULT IN ('SUCCEEDED','REUSED') AND RESOURCE_TYPE='FACTURA'
-                AND RESOURCE_ID=? AND BINARY ACTOR_ID=BINARY ? AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+                AND RESOURCE_ID=? AND BINARY ACTOR_ID=BINARY ? AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."'
                 AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.classification.decision_event_uuid'))=? LIMIT 1");
             $q->execute([$invoice,$actor['actor_id'],$command]);
             if($q->fetchColumn()===false)throw SifException::forbidden('Rectification command result not verified');
@@ -261,7 +261,7 @@ final class ManualWorkspaceInvoiceMail
             if(!self::uuid($invoice))throw SifException::validation('Missing rectification delivery invoice');
             $q=$db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=?
                 AND BINARY ACTOR_ID=BINARY ? AND ACTION='RECTIFICATION_CONFIRM' AND RESULT IN ('SUCCEEDED','REUSED')
-                AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+                AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."'
                 AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.classification.decision_event_uuid'))=? ORDER BY ID LIMIT 101".($locked?' FOR UPDATE':''));
             $q->execute([$invoice,$actor['actor_id'],$command]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
             if(count($rows)>100)throw SifException::conflict('Rectification delivery history requires review');
@@ -279,7 +279,7 @@ final class ManualWorkspaceInvoiceMail
         $type=match($mode){'SHARED_FISCAL'=>'MANUAL_SHARED_FISCAL_COMMAND','HISTORICAL_FISCAL'=>ManualWorkspaceHistoricalFiscalCommand::RESOURCE,default=>$mode.'_WORKSPACE_COMMAND'};
         $q=$db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND REQUEST_ID=?
             AND BINARY ACTOR_ID=BINARY ? AND ACTION='DISPATCH' AND RESULT='REQUESTED'
-            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2".($locked?' FOR UPDATE':''));
+            AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET' LIMIT 2".($locked?' FOR UPDATE':''));
         if(!$q||!$q->execute([$type,$command,$command,$actor['actor_id']]))
             throw SifException::unavailable('Original mail preference cannot be read');
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
@@ -390,7 +390,7 @@ final class ManualWorkspaceInvoiceMail
             if(($primary['idempotency_reused']??null)===false){
                 (new SifAuditEventRepository())->append($db,['request_id'=>$actor['request_id'],'correlation_id'=>$command,
                     'action'=>'MANUAL_LINKED_INVOICE_MAIL','result'=>'SUCCEEDED','resource_type'=>'FACTURA','resource_id'=>$invoice,
-                    'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
+                    'source_environment'=>ManualLinkedRuntime::auditEnvironment(),'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
                     'reason_code'=>'PRIMARY_AND_ARCHIVE','changeset'=>['primary'=>$primary['uuid_notification'],'copy'=>$copy['uuid_notification'],'mode'=>$mode,'destination'=>$destination]]);
             }
             if(!$db->commit())throw SifException::unavailable('Mail ACK uncertain; recheck outbox status');
@@ -403,7 +403,7 @@ final class ManualWorkspaceInvoiceMail
     public function prepare(PDO $db,array $row,string $root):array
     {
         $direct=in_array($row['TEMPLATE_CODE']??null,[self::DIRECT_PRIMARY,self::DIRECT_COPY],true);
-        if(!($direct?self::directDeliveryEnabled():self::enabled())||!in_array($row['TEMPLATE_CODE']??null,[self::PRIMARY,self::COPY,self::DIRECT_PRIMARY,self::DIRECT_COPY],true)
+        if(!($direct?self::directDeliveryEnabled():(ManualLinkedRuntime::suffix()!==null?TransitionalCronEnvironment::mailReady('MANUAL'):self::enabled()))||!in_array($row['TEMPLATE_CODE']??null,[self::PRIMARY,self::COPY,self::DIRECT_PRIMARY,self::DIRECT_COPY],true)
             ||($row['TEMPLATE_VERSION']??null)!=='v1'||!in_array($row['STATUS']??null,['PENDING','SENDING'],true))
             throw SifException::conflict('Linked invoice delivery is disabled or not trusted');
         $p=json_decode((string)($row['PAYLOAD_JSON']??''),true,32,JSON_THROW_ON_ERROR);

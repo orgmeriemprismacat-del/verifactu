@@ -80,6 +80,7 @@ try {
     $grantedRoles = array_values(array_intersect($allowedRoles, $roles));
     if ($grantedRoles !== []) { $actor['effective_role'] = $grantedRoles[0]; }
     $linkedCommand = is_array($payload) && array_key_exists('manual_linked_scope',$payload);
+    if ($linkedCommand && getenv('SIF_ENV')!=='development') \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$db,$actor,'COLLECTION',true);
     $auditMetadataError = null;
     try {
         $auditContext = (new PaymentAuditContextFactory())->build(
@@ -348,7 +349,7 @@ try {
         return $result;
     };
     try {
-        if (getenv('SIF_ENV')==='development' && is_array($payload)
+        if ((getenv('SIF_ENV')==='development'||\Prisma\Sif\Service\ManualLinkedRuntime::active('COLLECTION',true)) && is_array($payload)
             && $allowedRoles!==[] && array_intersect($roles,$allowedRoles)!==[]
             && $auditMetadataError===null) {
             // Only select the original invoice identities here. The native

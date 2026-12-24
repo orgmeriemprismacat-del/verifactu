@@ -25,7 +25,7 @@ final class ManualWorkspaceSharedCollection
 
     private static function enabled(array $config):bool
     {
-        return self::TERMINAL_RELEASED&&($config['env']??null)==='development'
+        return ((self::TERMINAL_RELEASED&&($config['env']??null)==='development'&&getenv('SIF_ENV')==='development')||ManualLinkedRuntime::writeEnabled('SHARED_COLLECTION',$config))
             &&getenv('SIF_MANUAL_SHARED_WORKSPACE_WRITE_ENABLED')==='1'
             &&getenv('SIF_MANUAL_SHARED_RECEIPT_ENABLED')==='1'
             &&SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled();
@@ -37,7 +37,7 @@ final class ManualWorkspaceSharedCollection
         $roles=array_map(static fn($v)=>strtoupper(trim((string)$v)),(array)($actor['roles']??[]));
         $allowed=array_map(static fn($v)=>strtoupper(trim((string)$v)),(array)($config['payments']['reconcile_roles']??[]));
         if(!array_intersect($roles,array_filter($allowed)))throw SifException::forbidden('Shared collection reconciliation role required');
-        if($write&&!self::enabled($config))throw SifException::unavailable('Shared workspace terminal disabled');
+        if($write&&!self::enabled($config)&&!ManualLinkedRuntime::active('RECOVERY',true))throw SifException::unavailable('Shared workspace terminal disabled');
     }
 
     /** Only full families whose new receipt can be fully allocated to their
@@ -91,7 +91,7 @@ final class ManualWorkspaceSharedCollection
 
     private function prepare(PDO $db,PDO $web,int $anchor,array $collection,array $payer,?array $lockedIds=null):array
     {
-        if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+        if($web->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web'))
             throw SifException::unavailable('Shared workspace requires DEV WEB');
         $reader=new ManualLinkedSettlementReader();
         $obs=$lockedIds===null?$reader->read($web,$db,$anchor,$collection,true):
@@ -283,7 +283,7 @@ final class ManualWorkspaceSharedCollection
         return ['command_id'=>$id,'status'=>'COLLECTION_COMMITTED' ,'can_repeat'=>false,'uuid_payment'=>$events[1]['UUID_PAYMENT'],
             'invoices'=>$documents,'amount'=>$audit['amount'],'new_invoice'=>false,
             'web_projection_status'=>$this->projectionStatus($db,$actor,$id,$events[1]['UUID_PAYMENT']),
-            'postcommit_recovery_available'=>self::enabled($config)&&getenv('SIF_MANUAL_SHARED_WORKSPACE_PROJECTION_ENABLED')==='1',
+            'postcommit_recovery_available'=>(ManualLinkedRuntime::writeEnabled('RECOVERY',$config)||self::enabled($config))&&getenv('SIF_MANUAL_SHARED_WORKSPACE_PROJECTION_ENABLED')==='1',
             'notification_status'=>'PENDING_OR_REVIEW'];
     }
 
@@ -309,7 +309,7 @@ final class ManualWorkspaceSharedCollection
         // only after it commits; a lost ACK can run the same projection again.
         (new \Prisma\Sif\Repository\SifAuditEventRepository())->append($db,[
             'request_id'=>$id,'correlation_id'=>$id,'action'=>'PROJECT','result'=>'SUCCEEDED',
-            'resource_type'=>'MANUAL_SHARED_WORKSPACE_PROJECTION','resource_id'=>$id,'source_environment'=>'DEVELOPMENT',
+            'resource_type'=>'MANUAL_SHARED_WORKSPACE_PROJECTION','resource_id'=>$id,'source_environment'=>ManualLinkedRuntime::auditEnvironment(),
             'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
             'actor_role'=>$actor['effective_role']??$actor['roles'][0],'reason_code'=>'MANUAL_SHARED_WEB_PROJECTED',
             'after_hash'=>hash('sha256',$status['uuid_payment']),'changeset'=>['uuid_payment'=>$status['uuid_payment']]]);

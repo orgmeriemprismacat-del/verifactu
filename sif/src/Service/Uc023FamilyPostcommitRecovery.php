@@ -36,7 +36,7 @@ final class Uc023FamilyPostcommitRecovery
         try {
             $environment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
             $familyIdpag = self::positiveId($family['idpag'] ?? null);
-            if (!in_array($environment, ['development', 'test', 'preproduction'], true)
+            if ((!in_array($environment, ['development', 'test', 'preproduction'], true)&&!ManualLinkedRuntime::active(null,true))
                 || $familyIdpag === null
                 || $sif->inTransaction() || $inscriptionId <= 0
                 || ($family['ok'] ?? null) !== true

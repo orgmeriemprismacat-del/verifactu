@@ -29,8 +29,8 @@ final class ManualWorkspaceUc023Command
 
     public static function enabled(array $config):bool
     {
-        if(($config['env']??null)!=='development'||!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled())return false;
-        foreach(self::FLAGS as $flag)if(getenv($flag)!=='1')return false;
+        if((($config['env']??null)!=='development'&&!ManualLinkedRuntime::writeEnabled('UC023',$config)&&!ManualLinkedRuntime::writeEnabled('LATER',$config))||!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled())return false;
+        foreach(self::FLAGS as $flag)if(!(ManualLinkedRuntime::suffix()!==null&&$flag==='SIF_MANUAL_LINKED_UC023_DEV_ENABLED')&&getenv($flag)!=='1')return false;
         return true;
     }
 
@@ -44,7 +44,7 @@ final class ManualWorkspaceUc023Command
                 explode(',',(string)getenv($setting)))));
         }
         if(!$roles)throw SifException::forbidden('UC023 requires fiscal and bank review permissions');
-        if($write&&(!self::TERMINAL_RELEASED||!self::enabled($config)))throw SifException::unavailable('UC023 workspace execution disabled');
+        if($write&&!ManualLinkedRuntime::active('RECOVERY',true)&&((!self::TERMINAL_RELEASED&&!ManualLinkedRuntime::active(null,true))||!self::enabled($config)))throw SifException::unavailable('UC023 workspace execution disabled');
     }
 
     /** Normalize only a typed billing choice; never accept fiscal amount,
@@ -103,8 +103,8 @@ final class ManualWorkspaceUc023Command
     {
         self::authorize($sif,$config,$actor,false);
         if(getenv('SIF_UC023_FISCAL_APPROVAL_PREVIEW_ENABLED')!=='1'
-            ||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
-            ||$intra->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev')
+            ||$web->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web')
+            ||$intra->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('intranet'))
             throw SifException::unavailable('UC023 preview disabled or target unavailable');
         $collection=ManualLinkedSettlementPolicy::request($collection);
         $scope=self::firstScope((new ManualLinkedSettlementReader())->read($web,$sif,$anchor,$collection),$collection);
@@ -131,7 +131,7 @@ final class ManualWorkspaceUc023Command
             JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
         $command=(new UuidGenerator())->generate();
         return [['ok'=>true,'status'=>'UC023_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
-            'creates_payment'=>false,'execution_available'=>self::TERMINAL_RELEASED&&self::enabled($config)
+            'creates_payment'=>false,'execution_available'=>(self::TERMINAL_RELEASED||ManualLinkedRuntime::writeEnabled('UC023',$config))&&self::enabled($config)
                 &&($producer===null||getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED')==='1'),'scope'=>$scope,'billing'=>$snapshot['billing'],
             'product'=>$snapshot['product'],'lines'=>ManualWorkspaceInvoiceMail::previewLines($draft['lines'],$snapshot['product']),'total'=>$draft['totals']['total'],
             'command_id'=>$command,'fingerprint'=>$fingerprint,
@@ -235,7 +235,7 @@ final class ManualWorkspaceUc023Command
             (new SifAuditEventRepository())->append($db,[
                 'request_id'=>$id,'correlation_id'=>$id,'action'=>'DISPATCH','result'=>'REQUESTED',
                 'resource_type'=>'UC023_WORKSPACE_COMMAND','resource_id'=>$id,
-                'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN',
+                'source_environment'=>ManualLinkedRuntime::auditEnvironment(),'source_channel'=>'INTRANET','actor_type'=>'HUMAN',
                 'actor_id'=>$actor['actor_id'],'actor_role'=>$role,'reason_code'=>'UC023_WORKSPACE_DISPATCH',
                 'after_hash'=>$command['fingerprint'],'changeset'=>[
                     'uuid_operation'=>$command['uuid_operation'],'inscription_id'=>$scope['member_ids'][0],
@@ -270,7 +270,7 @@ final class ManualWorkspaceUc023Command
         $dispatch=self::rows($db,"SELECT AFTER_HASH,CHANGESET_JSON FROM sif_audit_event
             WHERE RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND RESOURCE_ID=? AND REQUEST_ID=?
                 AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND REASON_CODE='UC023_WORKSPACE_DISPATCH'
-                AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET'
+                AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET'
                 AND BINARY ACTOR_ID=BINARY ? LIMIT 2",[$id,$id,$actor['actor_id']]);
         if(count($dispatch)!==1)return $base;
         $intent=json_decode($dispatch[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
@@ -304,7 +304,7 @@ final class ManualWorkspaceUc023Command
         $approvalAudit=self::rows($db,"SELECT AFTER_HASH FROM sif_audit_event
             WHERE REQUEST_ID=? AND RESOURCE_TYPE='UC023_FISCAL_APPROVAL' AND RESOURCE_ID=?
                 AND ACTION='CONFIRM_UC023_FISCAL_RECEIVER' AND RESULT='SUCCEEDED'
-                AND REASON_CODE='UC023_FISCAL_RECIPIENT_CONFIRMED' AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+                AND REASON_CODE='UC023_FISCAL_RECIPIENT_CONFIRMED' AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."'
                 AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ? LIMIT 2",[$id,$a['UUID_OPERATION'],$actor['actor_id']]);
         if(count($approvalAudit)!==1||($approvalAudit[0]['AFTER_HASH']??null)!==$a['SNAPSHOT_HASH'])return $base;
         $base['preparation']='FISCAL_APPROVAL_RECORDED';
@@ -321,13 +321,13 @@ final class ManualWorkspaceUc023Command
         $reviewAudit=self::rows($db,"SELECT AFTER_HASH FROM sif_audit_event
             WHERE REQUEST_ID=? AND RESOURCE_TYPE='MANUAL_BANK_REVIEW' AND RESOURCE_ID=?
                 AND ACTION='VERIFY_MANUAL_BANK_RECEIPT' AND RESULT='SUCCEEDED'
-                AND REASON_CODE='UC023_OPERATOR_BANK_REVIEW' AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+                AND REASON_CODE='UC023_OPERATOR_BANK_REVIEW' AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."'
                 AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ? LIMIT 2",[$id,$r['UUID_REVIEW'],$actor['actor_id']]);
         if(count($reviewAudit)!==1||($reviewAudit[0]['AFTER_HASH']??null)!==$r['FACTS_SHA256'])return $base;
         $base['preparation']='BANK_REVIEW_RECORDED';
         $events=self::rows($db,"SELECT RESOURCE_ID,CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE='PAYMENT'
             AND ACTION='CREATE' AND RESULT='SUCCEEDED' AND REASON_CODE=?
-            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ?
+            AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ?
             AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.evidence_id'))=? LIMIT 2",
             [($intent['kind']??null)==='LATER'?'UC023_LATER_MANUAL_F1':'UC023_FIRST_MANUAL_F1',$actor['actor_id'],$r['UUID_REVIEW']]);
         if(count($events)!==1)return $base;
@@ -377,7 +377,7 @@ final class ManualWorkspaceUc023Command
      * independent cutover gate never relaxes the hard-503 fiscal endpoint. */
     private static function postcommitRecoveryEnabled():bool
     {
-        return self::TERMINAL_RELEASED&&getenv('SIF_UC023_WORKSPACE_POSTCOMMIT_RECOVERY_ENABLED')==='1';
+        return (self::TERMINAL_RELEASED||ManualLinkedRuntime::writeEnabled('RECOVERY'))&&getenv('SIF_UC023_WORKSPACE_POSTCOMMIT_RECOVERY_ENABLED')==='1';
     }
 
     public function recoverPostcommit(PDO $db,array $config,array $actor,string $id):array
@@ -391,7 +391,7 @@ final class ManualWorkspaceUc023Command
         $dispatch=self::rows($db,"SELECT CHANGESET_JSON FROM sif_audit_event
             WHERE RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND RESOURCE_ID=? AND REQUEST_ID=?
                 AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND REASON_CODE='UC023_WORKSPACE_DISPATCH'
-                AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET'
+                AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET'
                 AND BINARY ACTOR_ID=BINARY ? LIMIT 2",[$id,$id,$actor['actor_id']]);
         $intent=count($dispatch)===1?json_decode($dispatch[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR):null;
         $anchor=$intent['inscription_id']??null;
@@ -414,7 +414,7 @@ final class ManualWorkspaceUc023Command
         self::authorize($db,$config,$actor,false);
         $rows=self::rows($db,"SELECT RESOURCE_ID AS REQUEST_ID FROM sif_audit_event
             WHERE RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND ACTION='DISPATCH' AND RESULT='REQUESTED'
-            AND REASON_CODE='UC023_WORKSPACE_DISPATCH' AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+            AND REASON_CODE='UC023_WORKSPACE_DISPATCH' AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."'
             AND BINARY ACTOR_ID=BINARY ? ORDER BY ID DESC LIMIT 20",[$actor['actor_id']]);
         $commands=[];
         foreach($rows as $row)if(self::uuid4($row['REQUEST_ID']??null))

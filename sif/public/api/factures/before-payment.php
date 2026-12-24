@@ -2,6 +2,7 @@
 // UC004 transitional DEV only. The AEAT pause must be explicit, not implicit.
 try {
     require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
+    require_once dirname(__DIR__, 3) . '/src/autoload.php';
     $uc004Enabled = getenv('SIF_ENV') === 'development'
         && getenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED') === '1'
         && getenv('SIF_AEAT_ENABLED') === '0'
@@ -11,7 +12,7 @@ try {
 } catch (Throwable) {
     $uc004Enabled = false;
 }
-if (!$uc004Enabled) {
+if (!$uc004Enabled && !(\Prisma\Sif\Service\ManualLinkedRuntime::writeEnabled('UC004') && \Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store, max-age=0');
     http_response_code(503);
@@ -19,7 +20,7 @@ if (!$uc004Enabled) {
     return;
 }
 
-require dirname(__DIR__, 3) . '/src/autoload.php';
+require_once dirname(__DIR__, 3) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Database\TransactionRunner;
@@ -91,8 +92,11 @@ try {
     }
 
     // Do not open the independently owned manual-workspace emitter or old HTTP contracts.
-    if (($payload['action'] ?? null) === 'CONFIRM_WORKSPACE_UC004'
-        || !in_array($payload['contract_version'] ?? null, ['UC004-V3','UC004-V4'], true)) {
+    if (getenv('SIF_ENV')!=='development') {
+        if (($payload['action']??null)!=='CONFIRM_WORKSPACE_UC004')
+            throw SifException::unavailable('Only linked UC004 command allowed');
+        \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sifDb,$actor,'UC004',true);
+    } elseif (($payload['action']??null)==='CONFIRM_WORKSPACE_UC004') {
         JsonResponse::send(['ok'=>false,'status'=>'UNAVAILABLE','code'=>'UC004_V3_V4_ONLY'],503);
         return;
     }

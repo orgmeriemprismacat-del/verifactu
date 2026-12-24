@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/SifAuthenticatedActor.php';
 require_once __DIR__ . '/ConnexioIntranet.php';
+require_once __DIR__ . '/ManualLinkedRuntime.php';
 
 /**
  * Separate read/edit ACL for the manual invoice workspace.
@@ -15,12 +16,12 @@ final class ManualInvoiceWorkspaceAccess
 
     public static function open(bool $edit = false): array
     {
-        if (getenv('SIF_ENV') !== 'development'
-            || !in_array((string) ($_SERVER['HTTP_HOST'] ?? ''), [
-                'intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'
-            ], true)) {
-            throw new RuntimeException('Pantalla disponible només a Intranet DEV', 404);
-        }
+        IntranetRuntimeEnvironment::load();
+        $host=ManualLinkedRuntime::intraHost();
+        $dev=getenv('SIF_ENV')==='development';
+        if ((!$dev&&!ManualLinkedRuntime::readEnabled()) || !in_array($_SERVER['HTTP_HOST']??'',[$host,$host.':443'],true)
+            || (!$dev&&!in_array(strtolower((string)($_SERVER['HTTPS']??'')),['on','1'],true)&&(string)($_SERVER['SERVER_PORT']??'')!=='443'))
+            throw new RuntimeException('Terminal vinculat no disponible',404);
 
         $root = dirname(__DIR__);
         if (!@chdir($root)) throw new RuntimeException('Arrel Intranet indisponible', 503);
@@ -38,7 +39,7 @@ final class ManualInvoiceWorkspaceAccess
             throw new RuntimeException('Sessió no autoritzada', 401);
         }
 
-        $seen = $_SESSION['dev_seen_at'] ?? null;
+        $seen = $dev?($_SESSION['dev_seen_at']??null):($_SESSION['manual_workspace_seen_at']??time());
         if (!is_int($seen) || $seen > time() || time() - $seen > 1800) {
             throw new RuntimeException('La sessió ha caducat', 401);
         }
@@ -76,7 +77,7 @@ final class ManualInvoiceWorkspaceAccess
             try { $reader->closeStmt(); } catch (Throwable) {}
             $reader->desconectarBD();
         }
-        $_SESSION['dev_seen_at'] = time();
+        $_SESSION[$dev?'dev_seen_at':'manual_workspace_seen_at'] = time();
         return [
             'user' => $user, 'actor_id' => $actorId,
             'roles' => $roles, 'can_edit' => $canEdit,
@@ -103,9 +104,8 @@ final class ManualInvoiceWorkspaceAccess
 
     public static function assertSameOrigin(array $server): void
     {
-        if (!in_array((string) ($server['HTTP_HOST'] ?? ''), [
-            'intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'
-        ], true)
+        $host=ManualLinkedRuntime::intraHost();
+        if (!in_array((string) ($server['HTTP_HOST'] ?? ''), [$host,$host.':443'], true)
             || strtolower(trim((string) ($server['HTTP_X_REQUESTED_WITH'] ?? ''))) !== 'xmlhttprequest') {
             throw new RuntimeException('Petició d’Intranet no autoritzada', 403);
         }
@@ -114,13 +114,13 @@ final class ManualInvoiceWorkspaceAccess
         if ($origin === '' && $referer === '') {
             throw new RuntimeException('Origen desconegut', 403);
         }
-        if ($origin !== '' && $origin !== 'https://intranet-dev.prisma.cat') {
+        if ($origin !== '' && $origin !== 'https://'.$host) {
             throw new RuntimeException('Origen no autoritzat', 403);
         }
         if ($referer !== '') {
             $p = parse_url($referer);
             if (!is_array($p) || ($p['scheme'] ?? null) !== 'https'
-                || ($p['host'] ?? null) !== 'intranet-dev.prisma.cat'
+                || ($p['host'] ?? null) !== $host
                 || isset($p['user']) || isset($p['pass']) || isset($p['fragment'])
                 || (isset($p['port']) && $p['port'] !== 443)) {
                 throw new RuntimeException('Referència no autoritzada', 403);

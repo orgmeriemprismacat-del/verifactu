@@ -45,8 +45,8 @@ final class ManualWorkspaceLaterInstallmentPreview
     public function prepare(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $collection,array $choice,string $uuid):array
     {
         ManualWorkspaceUc023Command::authorize($sif,$config,$actor,false);
-        if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
-            ||$intra->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev')
+        if($web->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web')
+            ||$intra->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('intranet'))
             throw SifException::unavailable('UC023 later fraction requires isolated DEV sources');
         $collection=ManualLinkedSettlementPolicy::request($collection);
         $reader=new ManualLinkedSettlementReader();
@@ -134,7 +134,7 @@ final class ManualWorkspaceLaterInstallmentPreview
             $dispatch=self::one($sif,"SELECT CHANGESET_JSON FROM sif_audit_event WHERE
                 RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ?
                 AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND REASON_CODE='UC023_WORKSPACE_DISPATCH'
-                AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2",
+                AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET' LIMIT 2",
                 [$approval['REQUEST_ID'],$approval['REQUEST_ID'],$approval['ACTOR_ID']]);
             $journal=json_decode($dispatch['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
             if(($journal['uuid_operation']??null)!==$row['UUID_OPERATION']

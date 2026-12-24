@@ -21,8 +21,8 @@ final class ManualWorkspaceHistoricalReceiptCommand
 
     public static function enabled(array $config):bool
     {
-        return self::TERMINAL_RELEASED&&($config['env']??null)==='development'
-            &&getenv('SIF_ENV')==='development'&&getenv('SIF_MANUAL_LINKED_COLLECTION_DEV_ENABLED')==='1'
+        return ((self::TERMINAL_RELEASED&&($config['env']??null)==='development'&&getenv('SIF_ENV')==='development')||ManualLinkedRuntime::writeEnabled('HISTORICAL_RECEIPT',$config))
+            &&(ManualLinkedRuntime::writeEnabled('HISTORICAL_RECEIPT',$config)||getenv('SIF_MANUAL_LINKED_COLLECTION_DEV_ENABLED')==='1')
             &&SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled();
     }
     private static function uuid(mixed $v):bool
@@ -100,7 +100,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
 
     private function prepare(PDO $db,PDO $web,int $anchor,string $reference,?array $lockedIds=null):array
     {
-        if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+        if($web->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web'))
             throw SifException::unavailable('Historical reconciliation requires DEV WEB');
         $collection=ManualLinkedSettlementPolicy::request(['mode'=>'EXISTING','reference'=>$reference]);
         $ev=ManualHistoricalReceiptFamily::read($db,$web,$anchor,$collection,$lockedIds);
@@ -126,7 +126,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
     public function preview(PDO $db,PDO $web,array $config,array $actor,int $anchor,string $reference):array
     {
         self::authorize($db,$config,$actor);
-        if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')throw SifException::unavailable('Historical reconciliation requires DEV WEB');
+        if($web->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web'))throw SifException::unavailable('Historical reconciliation requires DEV WEB');
         // A split/row enlargement requires a new fiscal-slice ownership model.
         // Expose an exact proposal, not a fictional writable assignment.
         $ev=ManualHistoricalReceiptFamily::read($db,$web,$anchor,['mode'=>'EXISTING','reference'=>$reference]);
@@ -181,7 +181,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
                     [self::RESOURCE,$p['uuid_payment'],$id],1);
                 if($old!==[])throw SifException::conflict('Original historical command exists; recover by status');
                 (new SifAuditEventRepository())->append($tx,['request_id'=>$id,'correlation_id'=>$id,'action'=>'DISPATCH',
-                    'result'=>'REQUESTED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>'DEVELOPMENT',
+                    'result'=>'REQUESTED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>ManualLinkedRuntime::auditEnvironment(),
                     'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
                     'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'tpv_handoff'=>$p['tpv_handoff']]]);
             });
@@ -193,7 +193,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 foreach($ids as $member)TransitionalProjectionIngress::assertNoForeignOwner($tx,$member);
                 $dispatch=self::rows($tx,"SELECT AFTER_HASH FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=?
                     AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ? AND ACTION='DISPATCH' AND RESULT='REQUESTED'
-                    AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2 FOR UPDATE",
+                    AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET' LIMIT 2 FOR UPDATE",
                     [self::RESOURCE,$p['uuid_payment'],$id,$actor['actor_id']],1);
                 if(count($dispatch)!==1||$dispatch[0]['AFTER_HASH']!==$p['fingerprint'])
                     throw SifException::conflict('Historical original dispatch unavailable');
@@ -209,7 +209,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
                     ManualHistoricalTpvHandoff::complete($tx,$config,$p['tpv_handoff'],$p['plan']['after'],null,null,$id,$actor);
                 }
                 (new SifAuditEventRepository())->append($tx,['request_id'=>$id,'correlation_id'=>$id,'action'=>'ASSIGN_ORIGINAL',
-                    'result'=>'SUCCEEDED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>'DEVELOPMENT',
+                    'result'=>'SUCCEEDED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>ManualLinkedRuntime::auditEnvironment(),
                     'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
                     'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'tpv_handoff'=>$p['tpv_handoff']]]);
             });
@@ -221,7 +221,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
     {
         self::authorize($db,$config,$actor);
         $rows=self::rows($db,"SELECT REQUEST_ID FROM sif_audit_event WHERE RESOURCE_TYPE=?
-            AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+            AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."'
             AND REASON_CODE<>'MANUAL_HISTORICAL_FISCAL'
             AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ? ORDER BY ID DESC LIMIT 20",
             [self::RESOURCE,$actor['actor_id']],20);
@@ -236,9 +236,9 @@ final class ManualWorkspaceHistoricalReceiptCommand
         $events=self::rows($db,"SELECT a.RESOURCE_ID,a.CHANGESET_JSON FROM sif_audit_event a JOIN sif_audit_event d
             ON d.RESOURCE_TYPE=a.RESOURCE_TYPE AND d.RESOURCE_ID=a.RESOURCE_ID AND d.REQUEST_ID=a.REQUEST_ID
             AND d.AFTER_HASH=a.AFTER_HASH AND BINARY d.ACTOR_ID=BINARY a.ACTOR_ID AND d.ACTION='DISPATCH' AND d.RESULT='REQUESTED'
-            AND d.SOURCE_ENVIRONMENT='DEVELOPMENT' AND d.SOURCE_CHANNEL='INTRANET'
+            AND d.SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND d.SOURCE_CHANNEL='INTRANET'
             WHERE a.RESOURCE_TYPE=? AND a.ACTION='ASSIGN_ORIGINAL' AND a.RESULT='SUCCEEDED' AND a.REQUEST_ID=? AND BINARY a.ACTOR_ID=BINARY ?
-            AND a.SOURCE_ENVIRONMENT='DEVELOPMENT' AND a.SOURCE_CHANNEL='INTRANET' LIMIT 2",[self::RESOURCE,$id,$actor['actor_id']],1);
+            AND a.SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND a.SOURCE_CHANNEL='INTRANET' LIMIT 2",[self::RESOURCE,$id,$actor['actor_id']],1);
         if(count($events)!==1)return $unknown;
         $event=$events[0];$j=json_decode($event['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
         $payment=self::rows($db,'SELECT UUID_PAYMENT,IMPORT,PAYLOAD_HASH FROM payment_transaction WHERE UUID_PAYMENT=?',[$event['RESOURCE_ID']],1)[0]??null;
@@ -283,13 +283,13 @@ final class ManualWorkspaceHistoricalReceiptCommand
 
     public static function permitsOriginalReplay(PDO $db,array $payment,array $expected,array $actual):bool
     {
-        if(getenv('SIF_ENV')!=='development'||!$db->inTransaction()||!self::uuid($payment['UUID_PAYMENT']??null))return false;
+        if((getenv('SIF_ENV')!=='development'&&!ManualLinkedRuntime::active())||!$db->inTransaction()||!self::uuid($payment['UUID_PAYMENT']??null))return false;
         $j=self::rows($db,"SELECT a.CHANGESET_JSON FROM sif_audit_event a JOIN sif_audit_event d
             ON d.RESOURCE_TYPE=a.RESOURCE_TYPE AND d.RESOURCE_ID=a.RESOURCE_ID AND d.REQUEST_ID=a.REQUEST_ID
             AND d.AFTER_HASH=a.AFTER_HASH AND BINARY d.ACTOR_ID=BINARY a.ACTOR_ID AND d.ACTION='DISPATCH' AND d.RESULT='REQUESTED'
-            AND d.SOURCE_ENVIRONMENT='DEVELOPMENT' AND d.SOURCE_CHANNEL='INTRANET'
+            AND d.SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND d.SOURCE_CHANNEL='INTRANET'
             WHERE a.RESOURCE_TYPE=? AND a.RESOURCE_ID=? AND a.ACTION='ASSIGN_ORIGINAL' AND a.RESULT='SUCCEEDED'
-            AND a.SOURCE_ENVIRONMENT='DEVELOPMENT' AND a.SOURCE_CHANNEL='INTRANET' LIMIT 2 FOR UPDATE",[self::RESOURCE,$payment['UUID_PAYMENT']],1);
+            AND a.SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND a.SOURCE_CHANNEL='INTRANET' LIMIT 2 FOR UPDATE",[self::RESOURCE,$payment['UUID_PAYMENT']],1);
         if(count($j)!==1)return false;
         $event=json_decode($j[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
         $actualRows=[];foreach($actual as $a)$actualRows[]=['UUID_FACTURA'=>$a['uuid_factura'],

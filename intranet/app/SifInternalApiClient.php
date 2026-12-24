@@ -511,6 +511,8 @@ class SifInternalApiClient
      * canonical UC023 terminal. Its hard 503 remains part of release control. */
     public function settleWorkspaceUc023(string $actorId,array $roles,array $request):array
     {
+        require_once __DIR__.'/ManualLinkedRuntime.php';
+        ManualLinkedRuntime::assertWrite((($request['action']??null)==='CONFIRM_WORKSPACE_LATER_MANUAL'?'LATER':'UC023'));
         if(!in_array($request['action']??null,['CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL'],true)
             ||($request['confirmed']??null)!==true)
             throw new InvalidArgumentException('Comanda UC023 no confirmada',422);
@@ -518,7 +520,7 @@ class SifInternalApiClient
         $url=$this->urlWithPath($this->url,$path,$this->signedPath);
         $this->assertSecureUrl($url);
         $target=parse_url($url);
-        if(getenv('SIF_ENV')!=='development'||($target['host']??null)!=='pay-dev.prisma.cat'
+        if(($target['host']??null)!==ManualLinkedRuntime::payHost()
             ||($target['scheme']??null)!=='https'||($target['path']??null)!==$path
             ||isset($target['user'])||isset($target['pass'])||isset($target['query'])||isset($target['fragment'])
             ||(isset($target['port'])&&$target['port']!==443))
@@ -530,12 +532,14 @@ class SifInternalApiClient
      * signed terminal; no browser can supply a fiscal payload. */
     public function settleWorkspaceUc004(string $actorId,array $roles,array $request):array
     {
+        require_once __DIR__.'/ManualLinkedRuntime.php';
+        ManualLinkedRuntime::assertWrite('UC004');
         if(($request['action']??null)!=='CONFIRM_WORKSPACE_UC004'||($request['confirmed']??null)!==true)
             throw new InvalidArgumentException('Comanda UC004 no confirmada',422);
         $path='/api/factures/before-payment.php';
         $url=$this->urlWithPath($this->url,$path,$this->signedPath);
         $this->assertSecureUrl($url);$target=parse_url($url);
-        if(getenv('SIF_ENV')!=='development'||($target['host']??null)!=='pay-dev.prisma.cat'
+        if(($target['host']??null)!==ManualLinkedRuntime::payHost()
             ||($target['scheme']??null)!=='https'||($target['path']??null)!==$path
             ||isset($target['user'])||isset($target['pass'])||isset($target['query'])||isset($target['fragment'])
             ||(isset($target['port'])&&$target['port']!==443))
@@ -718,9 +722,10 @@ class SifInternalApiClient
     /** Original commercial pricing only, through the FULL SIF read boundary. */
     public function readManualInvoiceOriginalPricing(string $actorId,array $roles,int $anchor):array
     {
+        require_once __DIR__.'/ManualLinkedRuntime.php';
         $url=parse_url($this->studentEconomicsUrl);
         if($anchor<1||$anchor>2147483647||getenv('SIF_ENV')!=='development'
-            ||!is_array($url)||($url['scheme']??'')!=='https'||($url['host']??'')!=='pay-dev.prisma.cat'
+            ||!is_array($url)||($url['scheme']??'')!=='https'||($url['host']??'')!==ManualLinkedRuntime::payHost()
             ||($url['path']??'')!=='/api/students/economics.php'
             ||$this->studentEconomicsSignedPath!=='/api/students/economics.php'
             ||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])
@@ -738,9 +743,10 @@ class SifInternalApiClient
     /** Linked collection simulation only, through the FULL SIF read boundary. */
     public function previewManualLinkedSettlement(string $actorId,array $roles,int $anchor,array $collection):array
     {
+        require_once __DIR__.'/ManualLinkedRuntime.php';
         $url=parse_url($this->studentEconomicsUrl);
         if($anchor<1||$anchor>2147483647||getenv('SIF_ENV')!=='development'
-            ||!is_array($url)||($url['scheme']??'')!=='https'||($url['host']??'')!=='pay-dev.prisma.cat'
+            ||!is_array($url)||($url['scheme']??'')!=='https'||($url['host']??'')!==ManualLinkedRuntime::payHost()
             ||($url['path']??'')!=='/api/students/economics.php'
             ||$this->studentEconomicsSignedPath!=='/api/students/economics.php'
             ||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])
@@ -946,11 +952,12 @@ class SifInternalApiClient
     /** Exact signed DEV UC005/UC074 workspace bridge, same fiscal owner. */
     public function manualWorkspaceRectification(string $actorId,array $roles,array $payload):array
     {
+        require_once __DIR__.'/ManualLinkedRuntime.php';
         $path='/api/factures/rectify.php';
         $url=$this->urlWithPath($this->url,$path,$this->signedPath);
         $p=parse_url($url);
-        if(getenv('SIF_ENV')!=='development'||!is_array($p)||($p['scheme']??null)!=='https'
-            ||($p['host']??null)!=='pay-dev.prisma.cat'||($p['path']??null)!==$path
+        if(!is_array($p)||($p['scheme']??null)!=='https'
+            ||($p['host']??null)!==ManualLinkedRuntime::payHost()||($p['path']??null)!==$path
             ||isset($p['user'])||isset($p['pass'])||isset($p['query'])||isset($p['fragment'])
             ||(isset($p['port'])&&$p['port']!==443))throw new RuntimeException('Rectificació manual necessita PAY DEV',503);
         return $this->requestTo($url,$path,$actorId,$roles,$payload+['manual_workspace'=>true]);
@@ -1008,11 +1015,13 @@ class SifInternalApiClient
      * to the generic configured URL if the exact target is not PAY-DEV. */
     public function registerManualLinkedCollection(string $actorId,array $roles,array $payload):array
     {
+        require_once __DIR__.'/ManualLinkedRuntime.php';
+        ManualLinkedRuntime::assertWrite('COLLECTION');
         if(($payload['action']??null)==='CONFIRM_SHARED_WORKSPACE_COLLECTION')
             return $this->manualInvoiceWorkspace($actorId,$roles,$payload);
         $p=parse_url($this->paymentUrl);
-        if(getenv('SIF_ENV')!=='development'||!is_array($p)||($p['scheme']??null)!=='https'
-            ||($p['host']??null)!=='pay-dev.prisma.cat'||($p['path']??null)!=='/api/payments/register.php'
+        if(!is_array($p)||($p['scheme']??null)!=='https'
+            ||($p['host']??null)!==ManualLinkedRuntime::payHost()||($p['path']??null)!=='/api/payments/register.php'
             ||$this->paymentSignedPath!=='/api/payments/register.php'||isset($p['user'])||isset($p['pass'])
             ||isset($p['query'])||isset($p['fragment'])||(isset($p['port'])&&$p['port']!==443)
             ||!is_array($payload['manual_linked_scope']??null))
@@ -1155,9 +1164,11 @@ class SifInternalApiClient
         }
         if (in_array(getenv('SIF_ENV'),['preproduction','production'],true)) {
             require_once __DIR__.'/TransitionalBusinessRuntime.php';
-            if (!TransitionalBusinessRuntime::enabled('MANUAL_UC004')
-                || !in_array($request['action']??null,['UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT'],true)
-                || $url!=='https://'.TransitionalBusinessRuntime::payHost().$path)
+            require_once __DIR__.'/ManualLinkedRuntime.php';
+            $action=$request['action']??null;
+            $legacy=in_array($action,['UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT'],true)&&TransitionalBusinessRuntime::enabled('MANUAL_UC004');
+            $linked=in_array($action,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE','TPV_WORKSPACE_INSPECT','TPV_WORKSPACE_ENQUEUE','SHARED_WORKSPACE_RECOVER_PROJECTION','SHARED_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','CONFIRM_SHARED_WORKSPACE_FISCAL','SHARED_WORKSPACE_FISCAL_STATUS','SHARED_WORKSPACE_FISCAL_RECENT','HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT','HISTORICAL_RECEIPT_ASSIGNMENT_STATUS','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT','HISTORICAL_FISCAL_PREVIEW','CONFIRM_HISTORICAL_FISCAL','HISTORICAL_FISCAL_STATUS','HISTORICAL_FISCAL_RECENT','CONFIRM_SHARED_WORKSPACE_COLLECTION','LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT','UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT','UC023_LATER_WORKSPACE_PREVIEW','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT','UC023_WORKSPACE_POSTCOMMIT_RECOVERY'],true);
+            if ((!$legacy&&!(ManualLinkedRuntime::readEnabled()&&$linked))||$url!=='https://'.TransitionalBusinessRuntime::payHost().$path)
                 throw new RuntimeException('Manual linked terminal not qualified',503);
             return $this->requestTo($url,$path,$actorId,$roles,$request);
         }

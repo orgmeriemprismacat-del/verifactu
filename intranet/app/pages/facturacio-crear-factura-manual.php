@@ -29,13 +29,13 @@ try {
 
     ob_start();
     ?>
-<section id="manual-invoice-workspace" class="manual-invoice" data-api="/ajax/facturacio/facturaManual.php" data-csrf="<?= $csrf ?>" data-entity-write-enabled="<?= getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1' ? '1':'0' ?>">
+<section id="manual-invoice-workspace" class="manual-invoice" data-api="/ajax/facturacio/facturaManual.php" data-csrf="<?= $csrf ?>" data-entity-write-enabled="<?= (getenv('SIF_ENV')==='development'&&getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1') ? '1':'0' ?>">
   <div class="manual-invoice-heading">
     <p class="manual-eyebrow">FACTURACIÓ · SIF PRISMA</p>
     <h2>Crear factura manual</h2>
     <p>Cerca el destinatari fiscal, introdueix els conceptes i revisa la proposta abans d'emetre.</p>
   </div>
-  <p class="manual-alert" role="status"><strong>Preparació DEV:</strong> l'emissió fiscal i el correu continuen protegits fins a completar la validació SIF. L'alta i edició d'entitats requereix el seu permís, la migració i l'escriptor dedicat.</p>
+  <p class="manual-alert" role="status"><strong>Mode transitori (<?= htmlspecialchars((string)getenv('SIF_ENV'),ENT_QUOTES,'UTF-8') ?>):</strong> l'emissió fiscal i el correu continuen protegits fins a completar la validació SIF. L'alta i edició d'entitats requereix el seu permís, la migració i l'escriptor dedicat.</p>
   <div class="manual-subsection" id="manual-invoice-type-panel">
     <label>Tipus de factura
       <select id="manual-invoice-type" disabled>
@@ -153,7 +153,7 @@ try {
           <label>Correu electrònic <input name="contact_email" type="email" maxlength="150"></label>
         </div>
         <p class="manual-note">Pots confirmar les dades exclusivament per a aquesta factura, o desar l'alta/edició permanent de la fitxa quan el manteniment d'entitats està autoritzat.</p>
-        <button type="button" id="manual-save-entity" class="manual-button manual-outline" <?= getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1' ? '' : 'disabled' ?>>Desar dades a la fitxa d'entitat</button>
+        <button type="button" id="manual-save-entity" class="manual-button manual-outline" <?= (getenv('SIF_ENV')==='development'&&getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1') ? '' : 'disabled' ?>>Desar dades a la fitxa d'entitat</button>
         <button type="button" id="manual-check-entity" class="manual-button manual-outline" hidden>Comprovar l'última alta/edició</button>
         <p id="manual-save-entity-status" class="manual-note" role="status"></p>
       </div>

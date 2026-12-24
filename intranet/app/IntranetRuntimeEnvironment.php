@@ -17,7 +17,7 @@ final class IntranetRuntimeEnvironment
             'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
             'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
         ];
-        foreach (['USOC','NOVICE','DISCOUNT','DISCOUNT_PROJECTION','DISCOUNT_INTAKE','DISCOUNT_PAYMENT','MANUAL_UC004'] as $scope) {
+        foreach (['USOC','NOVICE','DISCOUNT','DISCOUNT_PROJECTION','DISCOUNT_INTAKE','DISCOUNT_PAYMENT','MANUAL_UC004','MANUAL_WORKSPACE','MANUAL_UC023','MANUAL_LATER','MANUAL_COLLECTION','MANUAL_SHARED_COLLECTION','MANUAL_SHARED_FISCAL','MANUAL_HISTORICAL_RECEIPT','MANUAL_HISTORICAL_FISCAL','MANUAL_TPV','MANUAL_RECTIFICATION','MANUAL_MAIL','MANUAL_RECOVERY','PAYMENT_PROJECTION_FENCE','PAYMENT_PROJECTION_FENCE_QUALIFIED','MANUAL_UC004_WRITE'] as $scope) {
             foreach (['PRE','PROD'] as $target) $keys[]='SIF_TRANSITIONAL_'.$scope.'_'.$target.'_ENABLED';
         }
         foreach (['SIF_LEGACY_INTRANET_DB', 'SIF_LEGACY_DB', 'SIF_LEGACY_HISTORY_DB'] as $prefix) {
@@ -219,7 +219,8 @@ final class IntranetRuntimeEnvironment
                 throw new RuntimeException('INTRA_RUNTIME_VALUE_INVALID', 503);
             }
         }
-        if (!isset($values['SIF_ENV']) || !in_array($values['SIF_ENV'], ['development', 'test', 'preproduction'], true)) {
+        if (!isset($values['SIF_ENV']) || (!in_array($values['SIF_ENV'], ['development', 'test', 'preproduction'], true)
+            && !($values['SIF_ENV']==='production'&&getenv('SIF_ENV')==='production'))) {
             throw new RuntimeException('INTRA_RUNTIME_DEV_FILE_REQUIRED', 503);
         }
         $existingMode = getenv('SIF_ENV');

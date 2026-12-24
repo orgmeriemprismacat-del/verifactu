@@ -20,10 +20,21 @@ final class IntranetPublicBoundary
         $value = $req['DOCUMENT_ROOT'] ?? null;
         $document = is_string($value) && $value !== '' ? realpath($value) : false;
         if ($document !== $public) return 'PRIVATE_DOCUMENT_ROOT';
-        if (!in_array($req['HTTP_HOST'] ?? null, self::HOSTS, true)) return 'HOST_ONLY';
+
         $uri = $req['REQUEST_URI'] ?? null;
         $path = is_string($uri) ? parse_url($uri, PHP_URL_PATH) : false;
         $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($gateway, strlen($public) + 1));
+        $hosts=self::HOSTS;
+        if (in_array($relative,['facturacio-crear-factura-manual.php','ajax/facturacio/facturaManual.php'],true)
+            && !in_array($req['HTTP_HOST']??null,$hosts,true)) {
+            require_once __DIR__.'/IntranetRuntimeEnvironment.php';
+            require_once __DIR__.'/ManualLinkedRuntime.php';
+            try {
+                IntranetRuntimeEnvironment::load();
+                if (ManualLinkedRuntime::readEnabled()) {$host=ManualLinkedRuntime::intraHost();$hosts=[$host,$host.':443'];}
+            } catch (Throwable) {return 'HOST_ONLY';}
+        }
+        if (!in_array($req['HTTP_HOST']??null,$hosts,true)) return 'HOST_ONLY';
         $allowed = [self::PREFIX . $relative];
         switch ($relative) {
             case 'cursos-nous.php':

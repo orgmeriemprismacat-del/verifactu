@@ -31,8 +31,8 @@ final class CourseCancellationIngressFence
      * No production/preproduction change and no new gate. */
     public static function withEditions(PDO $sif,array $editions,callable $run):mixed
     {
-        if (getenv('SIF_ENV')!=='development') return $run();
-        self::authority($sif,'sif_dev');
+        if (getenv('SIF_ENV')!=='development'&&!ManualLinkedRuntime::active('COLLECTION',true)) return $run();
+        self::authority($sif,ManualLinkedRuntime::schema('sif'));
         if ($sif->inTransaction() || $editions===[] || !array_is_list($editions))
             throw SifException::unavailable('CUR010 ingress requires independent SIF session');
         $names=[];
@@ -219,8 +219,8 @@ final class CourseCancellationIngressFence
      * No inference of payer, price, allocation or eligibility from the lock. */
     public static function withInvoiceDebt(PDO $sif,array $invoices,callable $connectWeb,callable $run):mixed
     {
-        if (getenv('SIF_ENV')!=='development') return $run(static fn()=>null);
-        self::authority($sif,'sif_dev');
+        if (getenv('SIF_ENV')!=='development'&&!ManualLinkedRuntime::active('COLLECTION',true)) return $run(static fn()=>null);
+        self::authority($sif,ManualLinkedRuntime::schema('sif'));
         if ($sif->inTransaction() || $invoices===[] || count($invoices)>200)
             throw SifException::conflict('CUR010 invoice scope invalid');
         $keys=[];
@@ -247,7 +247,7 @@ final class CourseCancellationIngressFence
             $web=$connectWeb();
             if (!$web instanceof PDO || $web===$sif || $web->inTransaction())
                 throw SifException::unavailable('CUR010 invoice WEB authority unavailable');
-            self::authority($web,'web_dev');$members=$readMembers();
+            self::authority($web,ManualLinkedRuntime::schema('web'));
         }
         $verify=static function(PDO $tx)use($sif,$keys,$fiscal,$members,$readMembers):void {
             if ($tx!==$sif||!$tx->inTransaction()) throw SifException::conflict('CUR010 invoice verification requires original transaction');

@@ -210,7 +210,7 @@ final class ManualWorkspaceSharedFiscalDraft
     {
         ManualLinkedCollectionCommand::authorize($sif,$config,$actor,false);
         (new InternalInvoiceBeforePaymentScopeResolver((array)($config['invoice_before_payment']['write_roles']??[])))->resolve($actor);
-        if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'||$intra->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev')
+        if($web->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web')||$intra->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('intranet'))
             throw SifException::unavailable('Shared draft requires DEV sources');
         $reader=new ManualLinkedSettlementReader();
         $observe=fn()=>$lockedIds===null?$reader->read($web,$sif,$anchor,$collection,true):$reader->readLockedShared($web,$sif,$anchor,$collection,$lockedIds);

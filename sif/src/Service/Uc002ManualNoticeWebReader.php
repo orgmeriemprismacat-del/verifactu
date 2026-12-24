@@ -19,6 +19,7 @@ final class Uc002ManualNoticeWebReader
         $expected = match (strtolower(trim($environment))) {
             'development' => ['sif_dev', 'web_dev'],
             'preproduction' => ['sif_pre', 'web_pre'],
+            'production' => ManualLinkedRuntime::active(null,true)?['factures','gestio']:throw SifException::unavailable('Workspace notice context required'),
             'test' => ['sif_test_uc002_notice', 'sif_test_uc002_notice_web'],
             default => throw SifException::unavailable('UC002 WEB notice reader prohibited in this environment'),
         };

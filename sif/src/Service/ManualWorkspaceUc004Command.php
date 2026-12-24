@@ -16,7 +16,7 @@ final class ManualWorkspaceUc004Command
 
     public static function enabled(array $config):bool
     {
-        return self::TERMINAL_RELEASED&&($config['env']??null)==='development'
+        return ((self::TERMINAL_RELEASED&&($config['env']??null)==='development'&&getenv('SIF_ENV')==='development')||ManualLinkedRuntime::writeEnabled('UC004',$config))
             &&SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()
             &&getenv('SIF_MANUAL_UC004_WORKSPACE_WRITE_ENABLED')==='1';
     }

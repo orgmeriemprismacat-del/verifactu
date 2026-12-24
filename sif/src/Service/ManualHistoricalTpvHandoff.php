@@ -25,8 +25,7 @@ final class ManualHistoricalTpvHandoff
 
     public static function enabled(array $config):bool
     {
-        return self::TERMINAL_RELEASED&&($config['env']??null)==='development'
-            &&getenv('SIF_ENV')==='development'
+        return ((self::TERMINAL_RELEASED&&($config['env']??null)==='development'&&getenv('SIF_ENV')==='development')||ManualLinkedRuntime::writeEnabled('TPV',$config))
             &&getenv('SIF_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')==='1'
             &&SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled();
     }
@@ -201,7 +200,7 @@ final class ManualHistoricalTpvHandoff
         $queue=(new RedsysCallbackQueueRepository(new UuidGenerator()))->completeHistoricalFiscalHandoff($db,$config,$proof,$result);
         (new SifAuditEventRepository())->append($db,['request_id'=>$command,'correlation_id'=>$command,
             'action'=>'COMPLETE','result'=>'SUCCEEDED','resource_type'=>self::RESOURCE,'resource_id'=>$proof['uuid_payment'],
-            'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
+            'source_environment'=>ManualLinkedRuntime::auditEnvironment(),'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
             'reason_code'=>'MANUAL_HISTORICAL_TPV_FISCAL_HANDOFF','changeset'=>['proof'=>$proof,'result'=>$result,'uuid_job'=>$queue['UUID_JOB']]]);
         return $result;
     }
@@ -309,7 +308,7 @@ final class ManualHistoricalTpvHandoff
         $queue=(new RedsysCallbackQueueRepository(new UuidGenerator()))->completeHistoricalFiscalHandoff($db,$config,$proof,$result);
         (new SifAuditEventRepository())->append($db,['request_id'=>$actor['request_id'],'correlation_id'=>$queue['UUID_JOB'],
             'action'=>'COMPLETE','result'=>'SUCCEEDED','resource_type'=>self::ACK_RESOURCE,'resource_id'=>$proof['uuid_payment'],
-            'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
+            'source_environment'=>ManualLinkedRuntime::auditEnvironment(),'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
             'reason_code'=>'MANUAL_TPV_EXISTING_FISCAL_ACK','after_hash'=>$prepared['fingerprint'],
             'changeset'=>['proof'=>$proof,'result'=>$result,'uuid_job'=>$queue['UUID_JOB']]]);
         return $result;
@@ -326,7 +325,7 @@ final class ManualHistoricalTpvHandoff
             ||($result['payment_registered']??null)!==false||($result['invoice_created']??null)!==false)return false;
         $rows=ManualHistoricalFiscalEvidence::rows($db,"SELECT CHANGESET_JSON FROM sif_audit_event
             WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND CORRELATION_ID=? AND ACTION='COMPLETE' AND RESULT='SUCCEEDED'
-            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' AND ACTOR_TYPE='HUMAN' LIMIT 2",
+            AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET' AND ACTOR_TYPE='HUMAN' LIMIT 2",
             [self::ACK_RESOURCE,$payment['UUID_PAYMENT'],$job['UUID_JOB']],1);
         if(count($rows)!==1)return false;
         $audit=json_decode($rows[0]['CHANGESET_JSON'],true,64,JSON_THROW_ON_ERROR);
@@ -351,7 +350,7 @@ final class ManualHistoricalTpvHandoff
     {
         $rows=ManualHistoricalFiscalEvidence::rows($db,"SELECT CHANGESET_JSON FROM sif_audit_event
             WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ?
-            AND ACTION='COMPLETE' AND RESULT='SUCCEEDED' AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2",
+            AND ACTION='COMPLETE' AND RESULT='SUCCEEDED' AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET' LIMIT 2",
             [self::RESOURCE,$proof['uuid_payment'],$command,$actor['actor_id']],1);
         if(count($rows)!==1)return false;
         $event=json_decode($rows[0]['CHANGESET_JSON'],true,64,JSON_THROW_ON_ERROR);

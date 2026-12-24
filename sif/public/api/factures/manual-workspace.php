@@ -34,7 +34,7 @@ try {
     $config=require dirname(__DIR__,3).'/config/sif.php';
     $dev=getenv('SIF_ENV')==='development' && ($config['env']??null)==='development';
     if (!$dev && !(\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('MANUAL_UC004',$config)
-        && \Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))) {
+        && \Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER)) && !(\Prisma\Sif\Service\ManualLinkedRuntime::readEnabled($config)&&\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))) {
         throw SifException::unavailable('Manual invoice workspace release disabled');
     }
     $sif=ConnectionFactory::make($config);
@@ -51,9 +51,17 @@ try {
     if (!is_array($payload) || array_is_list($payload)) {
         throw SifException::validation('Expected JSON command object');
     }
-    if (!$dev && !in_array($payload['action']??null,
-        ['UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT'],true))
-        throw SifException::unavailable('Manual workspace terminal not qualified in this environment');
+    if (!$dev) {
+        $action=$payload['action']??null;
+        $route=is_string($action)?\Prisma\Sif\Service\ManualLinkedRuntime::action($action):null;
+        if ($route===null || in_array($action,['CONFIRM_WORKSPACE_UC004','CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL','manual_invoice_original_pricing','manual_linked_settlement_preview'],true))
+            throw SifException::unavailable('Unsupported linked workspace action');
+        if (\Prisma\Sif\Service\ManualLinkedRuntime::readEnabled($config)) {
+            \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sif,$actor,$route[0],$route[1]);
+        } elseif (!in_array($action,['UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT'],true)) {
+            throw SifException::unavailable('Manual workspace terminal disabled');
+        }
+    }
     $withMailDraft=static function(array $result):array{
         return $result+['mail_previews'=>\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(
             $result['billing'],$result['lines'],$result['total'])];
@@ -158,7 +166,7 @@ try {
     }
     if (($payload['action']??null)==='SHARED_WORKSPACE_RECOVER_PROJECTION'
         &&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])) {
-        if(!\Prisma\Sif\Service\ManualWorkspaceSharedCollection::TERMINAL_RELEASED
+        if((!\Prisma\Sif\Service\ManualWorkspaceSharedCollection::TERMINAL_RELEASED&&!\Prisma\Sif\Service\ManualLinkedRuntime::active('RECOVERY',true))
             ||getenv('SIF_MANUAL_SHARED_WORKSPACE_PROJECTION_ENABLED')!=='1')throw SifException::unavailable('Shared projection recovery disabled');
         $writerConfig=\Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime::writerConfig($config);
         JsonResponse::send(['ok'=>true]+(new \Prisma\Sif\Service\ManualWorkspaceSharedCollection())->recoverProjection(

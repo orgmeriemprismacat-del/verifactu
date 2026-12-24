@@ -4856,3 +4856,6 @@ Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contrac
 
 ### DEC-SIF-BUSINESS-PRE-PROD-2026-12-25-01
 - [Decisió expressa i abast parcial](./DEC-SIF-BUSINESS-PRE-PROD-2026-12-25-01.md): productors de negoci PRE/PROD i terminal manual; gates OFF, AEAT/QR pausats; UC004 lectura preparada, escriptures i validació física pendents. No autoritza activació o desplegament.
+
+### DEC-SIF-MANUAL-LINKED-PRE-PROD-2026-12-25-01
+- [Decisió expressa i límits](./DEC-SIF-MANUAL-LINKED-PRE-PROD-2026-12-25-01.md): frontera de terminal vinculat PRE/PROD, gates independents OFF, mode transitori i NO-GO operacional; no allibera l'emissor independent ni els endpoints genèrics.

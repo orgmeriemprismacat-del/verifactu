@@ -50,8 +50,8 @@ final class Uc047PostcommitInvoiceSummaryRuntime
         }
         try {
             if ($sif->inTransaction()
-                || !in_array(strtolower(trim((string) (getenv('SIF_ENV')?:''))),
-                    ['development','test','preproduction'],true)) {
+                || (!in_array(strtolower(trim((string) (getenv('SIF_ENV')?:''))),
+                    ['development','test','preproduction'],true)&&!ManualLinkedRuntime::active(null,true))) {
                 throw new \LogicException('UC047 summary cannot run inside fiscal transaction');
             }
             if ($this->apply !== null) {

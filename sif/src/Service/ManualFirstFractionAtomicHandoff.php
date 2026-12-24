@@ -46,7 +46,7 @@ final class ManualFirstFractionAtomicHandoff
         ManualWorkspaceUc023Guard|ManualWorkspaceLaterInstallmentGuard|null $workspaceGuard = null
     ): array {
         $environment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
-        if (!in_array($environment, ['development', 'test', 'preproduction'], true)
+        if ((!in_array($environment, ['development', 'test', 'preproduction'], true)&&!(ManualLinkedRuntime::active('UC023',true)||ManualLinkedRuntime::active('LATER',true)))
             || getenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED') !== '1') {
             throw SifException::unavailable('UC023 first-manual fiscal atomic issuer has not been approved');
         }

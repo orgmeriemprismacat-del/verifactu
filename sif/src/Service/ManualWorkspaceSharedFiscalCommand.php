@@ -26,8 +26,7 @@ final class ManualWorkspaceSharedFiscalCommand
 
     public static function enabled(array $config):bool
     {
-        return self::TERMINAL_RELEASED&&($config['env']??null)==='development'
-            &&getenv('SIF_ENV')==='development'
+        return ((self::TERMINAL_RELEASED&&($config['env']??null)==='development'&&getenv('SIF_ENV')==='development')||ManualLinkedRuntime::writeEnabled('SHARED_FISCAL',$config))
             &&getenv('SIF_MANUAL_SHARED_WORKSPACE_WRITE_ENABLED')==='1'
             &&getenv('SIF_MANUAL_SHARED_RECEIPT_ENABLED')==='1'
             &&SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled();
@@ -115,7 +114,7 @@ final class ManualWorkspaceSharedFiscalCommand
     {
         $q=$db->prepare("SELECT AFTER_HASH,CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=?
             AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ? AND ACTION='DISPATCH' AND RESULT='REQUESTED'
-            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2".($locked?' FOR UPDATE':''));
+            AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET' LIMIT 2".($locked?' FOR UPDATE':''));
         $q->execute([self::RESOURCE,$id,$id,$actor['actor_id']]);return $q->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -161,7 +160,7 @@ final class ManualWorkspaceSharedFiscalCommand
             $events=new SifAuditEventRepository();
             $audit=static fn(string $action,string $result,array $changes)=>[
                 'request_id'=>$id,'correlation_id'=>$id,'action'=>$action,'result'=>$result,'resource_type'=>self::RESOURCE,
-                'resource_id'=>$id,'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN',
+                'resource_id'=>$id,'source_environment'=>ManualLinkedRuntime::auditEnvironment(),'source_channel'=>'INTRANET','actor_type'=>'HUMAN',
                 'actor_id'=>$actor['actor_id'],'actor_role'=>$actor['invoice_before_payment_write_role'],
                 'reason_code'=>'MANUAL_SHARED_FISCAL_WORKSPACE','after_hash'=>$hash,'changeset'=>$changes];
             $lock=function(PDO $tx)use($ids,$scope):void{
@@ -301,7 +300,7 @@ final class ManualWorkspaceSharedFiscalCommand
     {
         $actor=self::authorize($db,$config,$actor);
         $q=$db->prepare("SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=?
-            AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+            AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."'
             AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ? ORDER BY ID DESC LIMIT 20");
         $q->execute([self::RESOURCE,$actor['actor_id']]);
         return array_map(fn($id)=>$this->status($db,$config,$actor,$id),$q->fetchAll(PDO::FETCH_COLUMN));
@@ -316,7 +315,7 @@ final class ManualWorkspaceSharedFiscalCommand
         if(count($dispatch)!==1)return $unknown;
         $intent=json_decode($dispatch[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
         $q=$db->prepare("SELECT CHANGESET_JSON,AFTER_HASH FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND REQUEST_ID=?
-            AND BINARY ACTOR_ID=BINARY ? AND ACTION='COMPLETE' AND RESULT='SUCCEEDED' AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+            AND BINARY ACTOR_ID=BINARY ? AND ACTION='COMPLETE' AND RESULT='SUCCEEDED' AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."'
             AND SOURCE_CHANNEL='INTRANET' LIMIT 2");
         $q->execute([self::RESOURCE,$id,$id,$actor['actor_id']]);$r=$q->fetchAll(PDO::FETCH_ASSOC);
         if(count($r)!==1||$r[0]['AFTER_HASH']!==$dispatch[0]['AFTER_HASH'])return $unknown;

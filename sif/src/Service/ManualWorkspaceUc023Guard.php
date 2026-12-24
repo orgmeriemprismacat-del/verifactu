@@ -22,7 +22,7 @@ final class ManualWorkspaceUc023Guard
     public function assertWeb():void
     {
         if(!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()
-            ||$this->web->inTransaction()||$this->web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            ||$this->web->inTransaction()||$this->web->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web'))
             throw SifException::unavailable('UC023 transitional WEB target/fence unavailable');
         $rows=self::rows($this->web,
             'SELECT ID,IDPAG,TIPUS_INSC,`INSC CURS` AS ESTAT,CAST(A_PAGAR AS CHAR) AS NET,

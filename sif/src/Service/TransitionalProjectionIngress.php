@@ -96,11 +96,11 @@ final class TransitionalProjectionIngress
             $names[$id]=self::lockName($id);
         }
         ksort($names,SORT_NUMERIC);$ids=array_keys($names);
-        $pair=PendingRefundRegistration::devSessionIdentity($sif,$web);
+        $pair=self::pairIdentity($sif,$web);
         $requested=[];
         try {
             foreach ($names as $name) {
-                PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$pair);
+                self::assertPairIdentity($sif,$web,$pair);
                 if (self::scalar($sif,'SELECT IS_USED_LOCK(?)',[$name])!==null)
                     throw SifException::conflict('Enrollment projection already busy');
                 // Track even a missing acquisition reply; never reenter.
@@ -118,7 +118,7 @@ final class TransitionalProjectionIngress
             $checkpoint=static function()use($sif,$web,$ids,$session,$pair):void {
                 if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled())
                     throw new \RuntimeException('Shared projection gate lost');
-                PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$pair);
+                self::assertPairIdentity($sif,$web,$pair);
                 self::assertStillOwned($sif,$ids,$session);
             };
             $result=$project($checkpoint);
@@ -138,7 +138,7 @@ final class TransitionalProjectionIngress
                 } catch (\Throwable $e) { $cleanup??=$e; }
             }
             if ($cleanup===null && $requested!==[]) {
-                PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$pair);
+                self::assertPairIdentity($sif,$web,$pair);
                 foreach (array_reverse($requested,true) as $name=>$confirmed) {
                     try {
                         if ((string)self::scalar($sif,'SELECT IS_USED_LOCK(?)',[$name])===$pair[0]) {
@@ -153,10 +153,25 @@ final class TransitionalProjectionIngress
         }
     }
 
+    private static function pairIdentity(PDO $sif,PDO $web):array
+    {
+        if(getenv('SIF_ENV')==='development')return PendingRefundRegistration::devSessionIdentity($sif,$web);
+        if(!ManualLinkedRuntime::fenceEnabled()||$web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+            ||self::scalar($web,'SELECT DATABASE()')!==ManualLinkedRuntime::schema('web'))throw new \LogicException('Projection pair mismatch');
+        $id=self::scalar($web,'SELECT CONNECTION_ID()');
+        if(!self::validSession($id))throw new \RuntimeException('WEB connection unavailable');
+        return [self::session($sif),(string)$id];
+    }
+    private static function assertPairIdentity(PDO $sif,PDO $web,array $pair):void
+    {
+        if(getenv('SIF_ENV')==='development'){PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$pair);return;}
+        if(self::pairIdentity($sif,$web)!==$pair)throw new \RuntimeException('Projection pair changed');
+    }
+
     private static function session(PDO $db):string
     {
         if ($db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
-            || self::scalar($db,'SELECT DATABASE()')!=='sif_dev')
+            || self::scalar($db,'SELECT DATABASE()')!==ManualLinkedRuntime::schema('sif'))
             throw new \LogicException('Physical DEV SIF fence required');
         $session=self::scalar($db,'SELECT CONNECTION_ID()');
         if (!self::validSession($session)) throw new \RuntimeException('Projection session unavailable');

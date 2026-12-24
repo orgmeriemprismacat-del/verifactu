@@ -171,7 +171,7 @@ try {
     // register a payment, assign funds or create a fiscal document.
     if (($payload['action'] ?? null) === 'manual_invoice_original_pricing') {
         if (($config['env'] ?? null) !== 'development') {
-            throw SifException::forbidden('Manual invoice pricing read is DEV only');
+            \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sifDb,$actor,'UC004',false);
         }
         $queryConfig=$config['student_economics']??[];
         (new InternalStudentEconomicScopeResolver(
@@ -200,7 +200,7 @@ try {
     // UC004 or UC023 HTTP cutover gate is opened by this action.
     if (($payload['action'] ?? null) === 'manual_linked_settlement_preview') {
         if (($config['env'] ?? null)!=='development'||getenv('SIF_ENV')!=='development') {
-            throw SifException::forbidden('Linked manual settlement preview is DEV only');
+            \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sifDb,$actor,'COLLECTION',false);
         }
         $queryConfig=$config['student_economics']??[];
         (new InternalStudentEconomicScopeResolver(

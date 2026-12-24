@@ -79,7 +79,7 @@ final class ManualFirstFractionTrustedReceiptGate
         };
         if ($this->configuredSourceEnvironment === null
             || $this->configuredSourceEnvironment !== $env
-            || !in_array($env, ['development', 'test', 'preproduction'], true)
+            || (!in_array($env, ['development', 'test', 'preproduction'], true)&&!($this->configuredSourceType==='HUMAN_BANK_REVIEW'&&ManualLinkedRuntime::active('UC023',true)))
             || !$authorizedSource) {
             throw SifException::unavailable('UC023 independent signed receipt source is not authorized');
         }

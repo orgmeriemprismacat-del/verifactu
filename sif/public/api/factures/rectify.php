@@ -89,6 +89,7 @@ try {
     if(array_key_exists('manual_workspace',$payload)){
         if(!$workspace)throw SifException::validation('Invalid manual workspace contract');
         unset($payload['manual_workspace']);
+        if (getenv('SIF_ENV')!=='development') \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$db,$actor,'RECTIFICATION',in_array($action,['confirm','approve_proposal','propose_recipient_correction'],true));
         \Prisma\Sif\Service\ManualWorkspaceRectificationGate::assert($db,$config,$action);
     }
     $workspaceWrite=$workspace&&\Prisma\Sif\Service\ManualWorkspaceRectificationGate::enabled($config);
