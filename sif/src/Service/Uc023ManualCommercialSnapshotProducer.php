@@ -184,7 +184,7 @@ final class Uc023ManualCommercialSnapshotProducer
     {
         self::assertTarget($sif,$web);
         if(($scope['kind']??null)!=='CURS'||count($scope['member_ids']??[])!==1
-            ||($scope['paid']??null)!==($payment['IMPORT']??null)
+            ||ManualLinkedSettlementPolicy::cents($scope['paid']??null)<ManualLinkedSettlementPolicy::cents($payment['IMPORT']??null)
             ||!\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::uuid($payment['UUID_PAYMENT']??null)
             ||($payment['ESTAT']??null)!=='CONFIRMED'||($payment['TIPUS_MOVIMENT']??null)!=='CHARGE')
             throw SifException::conflict('Unproven historical course receipt');

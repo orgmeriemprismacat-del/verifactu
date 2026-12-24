@@ -55,6 +55,33 @@ final class ManualWorkspaceLaterInstallmentPreview
             :$reader->read($web,$sif,$anchor,$collection,true));
         $obs=$observe();
         $scope=self::scope($obs,$collection);$coverage=$obs['verified_coverage'];
+        $original=self::originalContract($sif,$web,$intra,$scope,$coverage,$choice);
+        $row=$original['row'];$frozen=$original['frozen'];$fiscal=$original['fiscal'];
+        $webContext=$original['context'];$billing=$original['billing'];$coverage=$original['coverage'];
+        $frozen['paid_before']=$scope['paid'];
+        $proposal=Uc023LaterCommercialSnapshotProducer::build($row,$frozen,$coverage,$collection,
+            $uuid);
+        $draft=$proposal['draft'];
+        if($observe()!==$obs)
+            throw SifException::conflict('UC023 later receipt scope changed during preview');
+        $fiscal['uuid_operation']=$uuid;
+        $fiscal['receipt_amount']=$collection['amount'];
+        $fiscal['created_by']=$actor['actor_id'];
+        Uc023FrozenFiscalApprovalRepository::validateFiscalPayload($fiscal);
+        $fingerprint=Uc023FrozenFiscalApprovalRepository::digest([$scope,$collection,$choice,
+            $proposal['snapshot_sha256'],$fiscal,$coverage,self::webIdentity($webContext)]);
+        return ['observation'=>$obs,'coverage'=>$coverage,'proposal'=>$proposal,'fiscal'=>$fiscal,
+            'context'=>$webContext,'fingerprint'=>$fingerprint,'preview'=>[
+            'ok'=>true,'status'=>'UC023_LATER_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
+            'creates_payment'=>false,'execution_available'=>ManualWorkspaceLaterInstallmentCommand::enabled($config),
+            'scope'=>$scope,'billing'=>$billing,'product'=>$fiscal['product'],'lines'=>ManualWorkspaceInvoiceMail::previewLines($draft['lines'],$fiscal['product']),
+            'total'=>$draft['totals']['total']]];
+
+    }
+
+    /** Same frozen approval for later new or independently registered receipts. */
+    public static function originalContract(PDO $sif,PDO $web,PDO $intra,array $scope,array $coverage,array $choice):array
+    {
         // Original F1 must have a proven frozen UC023 contract. All
         // subsequent earlier F1s must match the SAME cumulative allocation
         // and be completely collected before another uncovered receipt.
@@ -136,25 +163,7 @@ final class ManualWorkspaceLaterInstallmentPreview
         $billing=Uc023FiscalApprovalProposal::resolveBilling($intra,$i,ManualWorkspaceUc023Command::billingRequest($choice),array_key_exists('email',$fiscal['billing']));
         if(Uc023FrozenFiscalApprovalRepository::digest($billing)!==Uc023FrozenFiscalApprovalRepository::digest($fiscal['billing']))
             throw SifException::conflict('UC023 fiscal receiver changed; review fiscal details before issuing');
-        $frozen['paid_before']=$scope['paid'];
-        $proposal=Uc023LaterCommercialSnapshotProducer::build($row,$frozen,$coverage,$collection,
-            $uuid);
-        $draft=$proposal['draft'];
-        if($observe()!==$obs)
-            throw SifException::conflict('UC023 later receipt scope changed during preview');
-        $fiscal['uuid_operation']=$uuid;
-        $fiscal['receipt_amount']=$collection['amount'];
-        $fiscal['created_by']=$actor['actor_id'];
-        Uc023FrozenFiscalApprovalRepository::validateFiscalPayload($fiscal);
-        $fingerprint=Uc023FrozenFiscalApprovalRepository::digest([$scope,$collection,$choice,
-            $proposal['snapshot_sha256'],$fiscal,$coverage,self::webIdentity($webContext)]);
-        return ['observation'=>$obs,'coverage'=>$coverage,'proposal'=>$proposal,'fiscal'=>$fiscal,
-            'context'=>$webContext,'fingerprint'=>$fingerprint,'preview'=>[
-            'ok'=>true,'status'=>'UC023_LATER_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
-            'creates_payment'=>false,'execution_available'=>ManualWorkspaceLaterInstallmentCommand::enabled($config),
-            'scope'=>$scope,'billing'=>$billing,'product'=>$fiscal['product'],'lines'=>ManualWorkspaceInvoiceMail::previewLines($draft['lines'],$fiscal['product']),
-            'total'=>$draft['totals']['total']]];
-
+        return ['row'=>$row,'frozen'=>$frozen,'fiscal'=>$fiscal,'context'=>$webContext,'billing'=>$billing,'coverage'=>$coverage];
     }
 
     /** Bind participant/edition and discount provenance as well as receiver

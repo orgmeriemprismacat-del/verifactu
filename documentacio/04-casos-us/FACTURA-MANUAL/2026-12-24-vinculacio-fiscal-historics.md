@@ -7,16 +7,11 @@ La cerca ordinària continua mostrant pendents; una acció explícita permet cer
 cobraments existents, també si ja estan íntegrament pagats.
 
 ### Admissió actual
-
-- CURS, PACK o GRUP: primer rebut històric confirmat i identificat inequívocament
-  per UUID o referència original, d'import total o parcial acreditat.
-- Tots els lots originals del rebut estan sense vinculació fiscal, són positius,
-  directes i sense reversió, traspassos o crèdits; imports i membres concorden
-  exactament amb WEB, amb el contracte comercial i amb el titular acreditat.
-- No hi ha factura anterior relacionada, assignació fiscal, intenció TPV activa
-  ni graf comercial preexistent que requereixi reconciliació.
-- Rebut TPV migrat verificable o transferència confirmada: no s'inicia cap
-  operació bancària. El destinatari fiscal i el del correu són independents.
+- CURS, PACK o GRUP: cada rebut confirmat identificat inequívocament per UUID o referència original, amb lots directes positius i evidència de propietat. Es concilia tota la família IDPAG, per matrícula i per factura; els rebuts germans no es modifiquen.
+- Diversos rebuts sense vinculació: primer el més antic; les fraccions posteriors reutilitzen el contracte aprovat i el descompte acumulat. El total ja cobrat a WEB pot incloure rebuts pendents de vincular fiscalment.
+- F1 anterior: s'assignen lots sencers a l'única línia fiscal amb capacitat disponible, sense nova factura ni cobrament. Un rebut parcialment assignat conserva totes les assignacions existents.
+- PACK/GRUP: si tota la cobertura fiscal anterior està cobrada i conciliada, només s'emet sobre els lots descoberts del rebut. Es reutilitza el graf comercial inequívoc i es comproven preus, titular, descomptes i cobertura congelats.
+- TPV: es valida el job PROCESSED, l'original rebut, la factura, l'assignació i l'evidència signada capturada; no es reactiva ni es retira cap intent.
 
 ### Persistència, emissió i recuperació
 
@@ -38,18 +33,9 @@ original; no s’arrossega el UUID de cobrament històric a una nova operació.
 Les lectures econòmiques i de cobertura adaptades consulten la vista efectiva
 si l'esquema està complet; si només existeix una part, fallen tancades.
 
-### Casos encara no alliberats
-
-Els rebuts parcialment vinculats, els conjunts de diversos rebuts històrics
-sense vinculació, una F1 anterior amb lots no vinculats, una intenció TPV
-preexistent i un graf comercial anterior no es resolen automàticament amb aquest
-camí: requereixen reconciliació addicional. Tampoc es converteix una factura
-existent en una segona factura positiva: correspon al circuit d'assignació
-o de rectificació segons el cas.
-
-Terminal de codi i flags DEV bloquejats per defecte. No hi ha activació,
-desplegament, migració aplicada, escriptura de dades reals, consulta bancària
-ni enviament de correus. Abans d'alliberar: inventari complet de consumidors
-SQL de lots, validació de la migració MySQL 8 i permisos, proves de bloquejos,
-rollback, idempotència i E2E amb dades de prova (CURS/PACK/GRUP, devolucions,
-baixes, fraccions, document i SMTP).
+### Límits explícits i verificació abans d'alliberar
+- Si cal dividir un lot immutable entre dues línies, ampliar una assignació preexistent, o triar entre diverses línies compatibles, no es pressuposa una atribució. Requereix conciliació especialitzada.
+- Si una part dels lots sense vincle ha de cobrar una factura anterior i una altra part requereix una nova F1, es manté el bloqueig fins disposar d'una política d'atribució inequívoca i provada.
+- La reutilització de grafs CURS previs sense aprovació fiscal verificable, els intents TPV presos per altres circuits, revocats o sense evidència signada terminal, i la coexistència amb una reserva fiscal activa continuen bloquejats. No es canvien titularitat, matrícula, dades fiscals emeses ni imports.
+- Terminal i flags DEV bloquejats per defecte. No hi ha desplegament, migració aplicada, escriptura de dades reals, consulta bancària ni enviament de correus.
+- Abans d'alliberar: inventari complet de consumidors SQL de lots, proves MySQL 8 i permisos, concurrència, rollback i E2E amb dades de prova (CURS/PACK/GRUP, rectificatives, devolucions, baixes, fraccions, document i SMTP).

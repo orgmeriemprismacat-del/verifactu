@@ -93,6 +93,31 @@ final class HistoricalFundFiscalLinkRepository
         return $out;
     }
 
+    /** The family command has locked and reconciled all original lots and
+     * existing fiscal line capacities before this append. */
+    public function appendExisting(PDO $db,array $config,string $command,string $payment,array $bindings):void
+    {
+        if(!\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::enabled($config)||!$db->inTransaction()
+            ||!self::uuid($command)||!self::uuid($payment)||$bindings===[])
+            throw SifException::unavailable('Historical existing fiscal binding terminal disabled');
+        self::assertInstalled($db);
+        foreach($bindings as $b){
+            $q=$db->prepare("SELECT m.UUID_PAYMENT,m.UUID_FACTURA,m.ID_FACTURA_LINIA,m.ID_INSC_DESTI,m.IMPORT,m.MOVEMENT_TYPE,
+                f.SOURCE_TYPE,f.SOURCE_ID,f.UUID_FACTURA AS TARGET
+                FROM enrollment_fund_movement m JOIN factura_linia f ON f.ID=?
+                WHERE m.UUID_MOVEMENT=? FOR UPDATE");
+            $q->execute([$b['invoice_line_id'],$b['uuid_movement']]);$r=$q->fetch(PDO::FETCH_ASSOC);
+            if(!$r||$r['UUID_PAYMENT']!==$payment||$r['UUID_FACTURA']!==null||$r['ID_FACTURA_LINIA']!==null
+                ||$r['TARGET']!==$b['uuid_factura']||$r['IMPORT']!==$b['amount']||(int)$r['ID_INSC_DESTI']!==$b['id_insc']
+                ||$r['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||!in_array($r['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)
+                ||(string)$r['SOURCE_ID']!==(string)$b['id_insc'])
+                throw SifException::conflict('Original existing historical fiscal target changed');
+            $q=$db->prepare('INSERT INTO historical_fund_fiscal_link (UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,COMMAND_ID) VALUES (?,?,?,?)');
+            if(!$q->execute([$b['uuid_movement'],$b['uuid_factura'],$b['invoice_line_id'],$command])||$q->rowCount()!==1)
+                throw SifException::conflict('Historical fiscal binding not persisted');
+        }
+    }
+
     public function append(PDO $db,array $config,string $command,string $payment,string $invoice,array $plan,bool $shared):array
     {
         if(!ManualWorkspaceHistoricalFiscalCommand::enabled($config)||!$db->inTransaction()

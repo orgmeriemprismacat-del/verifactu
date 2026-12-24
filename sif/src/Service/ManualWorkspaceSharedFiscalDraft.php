@@ -222,7 +222,7 @@ final class ManualWorkspaceSharedFiscalDraft
                 throw SifException::conflict('Historical shared draft changed');
             $scope=$obs['scope'];
             // This is the fiscal coverage BEFORE the already recorded receipt.
-            $scope['paid']='0.00';
+            $scope['paid']=$historical['fiscal_before'];
         }
         $prices=new ManualInvoiceOriginalPricingReader();
         $priceRead=fn()=>$lockedIds===null?$prices->read($web,$sif,$anchor):$prices->readLockedShared($web,$sif,$anchor);
@@ -260,16 +260,16 @@ final class ManualWorkspaceSharedFiscalDraft
         unset($line);
         $full=self::compose($scope,$pricing,$canonical,$titles);
         $frozen=$this->fiscalCoverage($sif,$scope,$lockedIds!==null);
-        if($historical!==null&&$frozen!==null)throw SifException::conflict('Historical shared receipt has a prior commercial operation');
-        if($frozen===null&&($obs['verified_coverage']??[])!==[])throw SifException::conflict('Missing shared fiscal operation');
+        $expected=$historical===null?($obs['verified_coverage']??[]):$historical['family']['coverage'];
+        if($frozen===null&&$expected!==[])throw SifException::conflict('Missing shared fiscal operation');
         if($frozen!==null){
             $actual=$frozen['fiscal']['issued_coverage'];foreach($actual as &$r)unset($r['recipient_key']);unset($r);
-            $expected=$obs['verified_coverage'];
+            
             usort($actual,static fn($a,$b)=>strcmp($a['uuid_factura'],$b['uuid_factura']));
             usort($expected,static fn($a,$b)=>strcmp($a['uuid_factura'],$b['uuid_factura']));
             if($actual!=$expected)throw SifException::conflict('Shared fiscal observation differs from immutable graph');
         }
-        $draft=self::fraction($scope,$full,$historical===null?$obs['plan']['new_invoice_amount']:$historical['payment']['IMPORT'],$frozen);
+        $draft=self::fraction($scope,$full,$historical===null?$obs['plan']['new_invoice_amount']:$historical['new_amount'],$frozen);
         $choice=ManualWorkspaceUc023Command::billingRequest($billing);
         if($choice['billing_mode']==='ORIGINAL'){
             $b=$canonical['billing'];

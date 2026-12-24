@@ -3,6 +3,17 @@
   const root = document.getElementById('manual-invoice-workspace');
   if (!root) return;
   const form = document.getElementById('manual-invoice-form');
+  // Referència orientativa de l’analitzador: mai acredita un cobrament.
+  const tpvMatch = /^#tpv=([A-Za-z0-9]{1,32})$/.exec(window.location.hash);
+  const suggestedTpvOrder = tpvMatch && !/^0+$/.test(tpvMatch[1]) ? tpvMatch[1] : null;
+  if (tpvMatch) history.replaceState(history.state, '', location.pathname + location.search);
+  if (suggestedTpvOrder) {
+    const hint = document.createElement('p');
+    hint.className = 'manual-note';
+    hint.textContent = 'Referència suggerida per l’Analitzador TPV: ' + suggestedTpvOrder + '. Selecciona la matrícula i comprova el cobrament.';
+    root.querySelector('.manual-invoice-heading').append(hint);
+  }
+
   const apiUrl = root.dataset.api;
   const csrf = root.dataset.csrf;
   const status = document.getElementById('manual-status');
@@ -1524,6 +1535,16 @@
       date.required=m==='TRANSFER';amount.required=m==='TRANSFER';date.value='';amount.value=scope.pending;
     }
     select.addEventListener('change',sync);controls.addEventListener('input',reset);sync();
+    if (suggestedTpvOrder) {
+      const useOrder = node('button','Utilitzar DS_ORDER suggerit: '+suggestedTpvOrder,'manual-button manual-outline');
+      useOrder.type='button';
+      useOrder.addEventListener('click',()=>{
+        if(selectedScopeKey!==scope.key||!enrollmentSearchId||linked.hidden||issueRecoveryPending||issueDispatched||linkedDispatching||busy)return;
+        select.value='TPV';sync();reference.value=suggestedTpvOrder;reference.focus();
+      });
+      controls.insertBefore(useOrder,confirm);
+    }
+
     controls.addEventListener('submit',async e=>{
       e.preventDefault();
       if(selectedScopeKey!==scope.key||!enrollmentSearchId||linked.hidden||issueRecoveryPending||issueDispatched||linkedDispatching)return;
@@ -1595,7 +1616,7 @@
               });
             }else result.append(node('p','Mode transitori: assignació encara desactivada.','manual-note'));
           }
-          if(m==='EXISTING'&&p.receipt.attribution_state==='UNLINKED_ORIGINAL_LOTS'&&p.receipt.assigned==='0.00'){
+          if(m==='EXISTING'&&p.receipt.attribution_state==='UNLINKED_ORIGINAL_LOTS'&&!data.historical?.assignments?.length){
             result.append(node('p','Prepara la factura del cobrament original. No es tornarà a cobrar.','manual-note'));
             appendUc023Fiscal(result,scope,collection,current);
           }

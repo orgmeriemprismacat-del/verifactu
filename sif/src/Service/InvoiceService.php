@@ -668,7 +668,7 @@ final class InvoiceService
     {
         if(!ManualWorkspaceHistoricalFiscalCommand::enabled($config)||!$db->inTransaction()
             ||isset($payload['payment'])||($payload['type']??null)!=='F1'||($payload['source_channel']??null)!=='INTRANET'
-            ||$this->requiresBeforePaymentCoverage($payload)||($fiscalScope['paid']??null)!=='0.00')
+            ||$this->requiresBeforePaymentCoverage($payload))
             throw SifException::unavailable('Historical receipt fiscal terminal disabled');
         \Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::assertInstalled($db);
         if(in_array($fiscalScope['kind'],['PACK','GRUP'],true))
@@ -679,14 +679,14 @@ final class InvoiceService
             throw SifException::conflict('Invalid historical course fiscal scope');
         $this->paymentFlowLocks->lockRelations($db,$payload['relations']);
         SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$payload['relations']);
-        $this->beforePaymentRedsysGuard->assertNoExistingSifInvoices($db,$payload['relations'],true);
+        if($fiscalScope['paid']==='0.00')$this->beforePaymentRedsysGuard->assertNoExistingSifInvoices($db,$payload['relations'],true);
         if(($this->beforePaymentCoverage??new InvoiceBeforePaymentCoverageRepository())->findClaims($db,$payload['relations'],true)!==[]
             ||$this->invoices->findByIdempotencyKey($db,$payload['idempotency_key'],true)!==null)
             throw SifException::conflict('Historical course already fiscally covered');
         $op=$this->commercialOperations->findByUuid($db,$payload['uuid_operation'],true);
         $price=json_decode($op['PRICE_SNAPSHOT_JSON']??'null',true,32,JSON_THROW_ON_ERROR);
         if(!$op||!is_array($price)||($price['historical_payment_uuid']??null)!==($commercial['uuid_payment']??null)
-            ||($price['contract_total']??null)!==$fiscalScope['net']||($price['paid_before']??null)!=='0.00'
+            ||($price['contract_total']??null)!==$fiscalScope['net']||($price['paid_before']??null)!==$fiscalScope['paid']
             ||($price['requested_amount']??null)!==$payload['totals']['total'])
             throw SifException::conflict('Historical course commercial evidence changed');
         $resolved=(new CourseCommercialReceiptScope())->resolve($op,$fiscalScope['member_ids'][0],

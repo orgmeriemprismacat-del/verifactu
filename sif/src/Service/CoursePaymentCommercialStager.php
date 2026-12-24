@@ -277,6 +277,19 @@ final class CoursePaymentCommercialStager
         return $this->stageManualGraph($db,$p['operation'],$p['context'],$actor,'uc023-historical-fiscal-v1');
     }
 
+    /** Server-rebuilt historical later proposal, inside the locked family terminal. */
+    public function stageHistoricalLater(\PDO $db,array $config,array $source,array $payment,string $actor):array
+    {
+        if(!ManualWorkspaceHistoricalFiscalCommand::enabled($config)||!$db->inTransaction())
+            throw SifException::unavailable('Historical later course commercial staging disabled');
+        $price=json_decode($source['operation']['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        if(($price['schema']??null)!==Uc023LaterCommercialSnapshotProducer::SCHEMA
+            ||($price['historical_payment_uuid']??null)!==$payment['UUID_PAYMENT']
+            ||($price['requested_amount']??null)!==$payment['IMPORT'])
+            throw SifException::conflict('Historical later commercial proposal changed');
+        return $this->stageManualGraph($db,$source['operation'],$source['context'],$actor,'uc023-historical-later-v1');
+    }
+
     private function stageManualGraph(\PDO $db,array $op,array $context,string $actor,string $version):array
     {
         $i=$context['inscription'];

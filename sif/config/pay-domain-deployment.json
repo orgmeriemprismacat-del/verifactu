@@ -547,6 +547,7 @@
     "src/Service/ManualWorkspaceSharedFiscalCommand.php",
     "src/Service/ManualWorkspaceHistoricalReceiptCommand.php",
     "src/Service/ManualHistoricalFiscalEvidence.php",
+    "src/Service/ManualHistoricalReceiptFamily.php",
     "src/Service/ManualWorkspaceHistoricalFiscalCommand.php",
     "src/Service/ManualWorkspaceTpvRecovery.php",
     "src/Service/ManualWorkspaceInvoiceMail.php",

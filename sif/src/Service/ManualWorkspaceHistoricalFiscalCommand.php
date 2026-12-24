@@ -69,10 +69,11 @@ final class ManualWorkspaceHistoricalFiscalCommand
             throw SifException::unavailable('Historical fiscal source must be DEV');
         $ev=ManualHistoricalFiscalEvidence::observe($db,$web,$anchor,$collection,$lockedIds);
         $scope=$ev['scope'];$payment=$ev['payment'];$shared=$scope['kind']!=='CURS';
-        $fiscalScope=$scope;$fiscalScope['paid']='0.00';
+        $fiscalScope=$scope;$fiscalScope['paid']=$ev['fiscal_before'];
         if($shared){
             $draft=(new ManualWorkspaceSharedFiscalDraft())->prepare($db,$web,$intra,$config,$actor,$anchor,$collection,$billing,$lockedIds,$ev);
             self::compareShares($ev['plan'],$draft['shares']);
+            if(($draft['preview']['recipient_compatible']??null)!==true)throw SifException::conflict('Original historical shared fiscal recipient differs');
             $payload=$draft['payload'];$source=$draft;
             // Classification is based on the original receipt day and the
             // actual covered editions, never the day the operator clicks.
@@ -86,22 +87,32 @@ final class ManualWorkspaceHistoricalFiscalCommand
             if(count($timings)!==1)throw SifException::conflict('Historical shared receipt spans incompatible fiscal timing');
             if(isset($timings['ADVANCE']))$payload['operation_date']=$day;
         }else{
-            $source=Uc023ManualCommercialSnapshotProducer::observeHistorical($db,$web,$scope,$payment,self::operationUuid($payment['UUID_PAYMENT']));
             $choice=ManualWorkspaceUc023Command::billingRequest($billing);
-            $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,$source['context']['inscription'],$choice,true);
-            $contract=$source;$contract['source_sha256']=Uc023ManualCommercialSnapshotProducer::immutableDigest($source['operation']);
-            $contractNet=$scope['net'];$amount=$payment['IMPORT'];$price=$source['price'];
-            if($amount!==$contractNet){
-                $math=new CourseInstallmentDiscountAllocator();
-                $delta=$math->prorateCents(ManualLinkedSettlementPolicy::cents($price['discount']),ManualLinkedSettlementPolicy::cents($amount),ManualLinkedSettlementPolicy::cents($contractNet));
-                $discount=ManualLinkedSettlementPolicy::money($delta);
-                $components=$price['components']===[]?[]:(new CourseInstallmentDiscountComponentsAllocator())->allocate($price['components'],$contractNet,'0.00',$amount,$discount,$price['discount']);
-                $contract['price']=array_replace($price,['gross'=>ManualLinkedSettlementPolicy::money(ManualLinkedSettlementPolicy::cents($amount)+$delta),
-                    'discount'=>$discount,'components'=>$components]);
+            $amount=$ev['new_amount'];$opUuid=self::operationUuid($payment['UUID_PAYMENT']);
+            if($ev['fiscal_before']!=='0.00'){
+                $original=ManualWorkspaceLaterInstallmentPreview::originalContract($db,$web,$intra,$scope,$ev['family']['coverage'],$billing);
+                $source=Uc023LaterCommercialSnapshotProducer::buildHistorical($original,$fiscalScope,$payment,$opUuid);
+                $recipient=$source['billing'];$contract=$source;
+            }else{
+                $source=Uc023ManualCommercialSnapshotProducer::observeHistorical($db,$web,$scope,$payment,$opUuid);
+                $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,$source['context']['inscription'],$choice,true);
+                $contract=$source;$contractNet=$scope['net'];$price=$source['price'];
+                if($amount!==$contractNet){
+                    $math=new CourseInstallmentDiscountAllocator();
+                    $delta=$math->prorateCents(ManualLinkedSettlementPolicy::cents($price['discount']),ManualLinkedSettlementPolicy::cents($amount),ManualLinkedSettlementPolicy::cents($contractNet));
+                    $discount=ManualLinkedSettlementPolicy::money($delta);
+                    $components=$price['components']===[]?[]:(new CourseInstallmentDiscountComponentsAllocator())->allocate($price['components'],$contractNet,'0.00',$amount,$discount,$price['discount']);
+                    $contract['price']=array_replace($price,['gross'=>ManualLinkedSettlementPolicy::money(ManualLinkedSettlementPolicy::cents($amount)+$delta),
+                        'discount'=>$discount,'components'=>$components]);
+                }
             }
+            $contract['source_sha256']=Uc023ManualCommercialSnapshotProducer::immutableDigest($source['operation']);
             $forInvoice=$scope;$forInvoice['net']=$amount;
             $payload=ManualWorkspaceUc004Command::buildInput($forInvoice,$contract,$recipient,$choice,$actor['actor_id']);
             unset($payload['uc004_context']);
+            if($ev['fiscal_before']!=='0.00')foreach($payload['lines'] as &$line)
+                if(($line['source_type']??null)==='INSCRIPCIO'){$line['concept']=$source['fiscal']['product']['concept'];$line['detail']=$source['fiscal']['product']['detail'];}
+            unset($line);
             $payload['uuid_operation']=$source['operation']['UUID_OPERATION'];
             $tax=json_decode($source['operation']['TAX_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
             if($tax['fiscal_classification']==='ADVANCE')
@@ -109,14 +120,16 @@ final class ManualWorkspaceHistoricalFiscalCommand
         }
         $payload['idempotency_key']='INTRANET|HISTORICAL_FISCAL|'.$payment['UUID_PAYMENT'];
         $payload['source_channel']='INTRANET';$payload['created_by']=$actor['actor_id'];
-        if(isset($payload['payment'])||$payload['totals']['total']!==$payment['IMPORT'])
+        if(isset($payload['payment'])||$payload['totals']['total']!==$ev['new_amount'])
             throw SifException::conflict('Historical fiscal amount must equal original CHARGE');
         $payload=(new InvoicePayloadValidator())->validate($payload);
+        foreach($ev['existing_allocations'] as $a)if($ev['invoices'][$a['UUID_FACTURA']]['recipient']!==SharedCoverage::billingIdentity($payload['billing']))
+            throw SifException::conflict('Historical residual cannot change fiscal recipient of original receipt');
         if(ManualHistoricalFiscalEvidence::observe($db,$web,$anchor,$collection,$lockedIds)!==$ev)
             throw SifException::conflict('Historical receipt changed during fiscal preparation');
         $preview=['ok'=>true,'status'=>'HISTORICAL_FISCAL_PREVIEW','scope'=>$scope,'simulation'=>true,
             'creates_invoice'=>false,'creates_payment'=>false,'execution_available'=>self::enabled($config),
-            'billing'=>$payload['billing'],'lines'=>$payload['lines'],'total'=>$payment['IMPORT'],
+            'billing'=>$payload['billing'],'lines'=>$payload['lines'],'total'=>$ev['new_amount'],
             'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$ev,$payload,$source])];
         return ['preview'=>$preview,'payload'=>$payload,'evidence'=>$ev,'source'=>$source,'fiscal_scope'=>$fiscalScope];
     }
@@ -148,14 +161,14 @@ final class ManualWorkspaceHistoricalFiscalCommand
         $delivery=ManualWorkspaceInvoiceMail::confirmSelection($initial['preview'],$c['delivery']);
         $ev=$initial['evidence'];$scope=$ev['scope'];$ids=$scope['member_ids'];$payment=$ev['payment'];$uuid=$payment['UUID_PAYMENT'];
         $journal=['scope'=>$scope,'fiscal_scope'=>$initial['fiscal_scope'],'payment_uuid'=>$uuid,'payment_hash'=>$payment['PAYLOAD_HASH'],
-            'amount'=>$payment['IMPORT'],'original_lots'=>$ev['plan'],'idempotency_key'=>$initial['payload']['idempotency_key'],'delivery'=>$delivery,'prior_allocations'=>[],
+            'amount'=>$payment['IMPORT'],'new_amount'=>$ev['new_amount'],'original_lots'=>$ev['plan'],'idempotency_key'=>$initial['payload']['idempotency_key'],'delivery'=>$delivery,'prior_allocations'=>$ev['existing_allocations'],
             'recipient_identity'=>SharedCoverage::billingIdentity($initial['payload']['billing'])];
         if($scope['kind']==='CURS'){
             $op=$initial['source']['operation'];
             $journal['uuid_operation']=$op['UUID_OPERATION'];
             $journal['commercial_snapshot_sha256']=Uc023ManualCommercialSnapshotProducer::immutableDigest($op);
             $journal['course_fiscal_sha256']=Uc023FrozenFiscalApprovalRepository::digest(
-                self::courseFiscalSnapshot($initial['payload'],$scope,$op['UUID_OPERATION'],$actor['actor_id']));
+                self::courseFiscalSnapshot($initial['payload'],array_replace($scope,['paid'=>$ev['new_amount']]),$op['UUID_OPERATION'],$actor['actor_id']));
         }
         $events=new SifAuditEventRepository();
         $audit=static fn(string $action,string $result,array $data,string $resource=self::RESOURCE,string $resourceId=""):array=>[
@@ -192,7 +205,9 @@ final class ManualWorkspaceHistoricalFiscalCommand
                 $uuids=new UuidGenerator();$shared=$scope['kind']!=='CURS';
                 if($shared){
                     $snapshot=$source['fiscal_snapshot'];$native=$source['source_payload'];
-                    if($scope['kind']==='PACK'){
+                    if($source['frozen']!==null){
+                        $op=$source['frozen']['fiscal']['uuid_operation'];
+                    }elseif($scope['kind']==='PACK'){
                         $snapshot['billing']=$native['billing'];
                         $op=(new PackPaymentCommercialStager($uuids))->stage($tx,$snapshot,$scope['idpag'],$scope['net'],$actor['actor_id'])['uuid_operation'];
                     }else{
@@ -206,7 +221,9 @@ final class ManualWorkspaceHistoricalFiscalCommand
                         $events->append($tx,$audit('BIND_RECIPIENT','SUCCEEDED',['uuid_operation'=>$op,'scope'=>$fs,'identity'=>$journal['recipient_identity']]));
                     $commercial=$source['full_draft'];
                 }else{
-                    $staged=(new CoursePaymentCommercialStager($uuids))->stageHistorical($tx,$web,$config,$scope,$ev['payment'],$source['operation']['UUID_OPERATION'],$actor['actor_id']);
+                    $stager=new CoursePaymentCommercialStager($uuids);
+                    $staged=$fs['paid']==='0.00'?$stager->stageHistorical($tx,$web,$config,$scope,$ev['payment'],$source['operation']['UUID_OPERATION'],$actor['actor_id']):
+                        $stager->stageHistoricalLater($tx,$config,$source,$ev['payment'],$actor['actor_id']);
                     $op=$staged['uuid_operation'];
                     $products=0;
                     foreach($payload['lines'] as &$line){
@@ -225,12 +242,13 @@ final class ManualWorkspaceHistoricalFiscalCommand
                     new InvoiceRepository($uuids,new HashCalculator()),new PaymentPayloadValidator(),$payments);
                 $settle=function(PDO $owner,array $invoice)use($config,$id,$uuid,$ev,$shared,$payments,$events,$audit):array{
                     $links=(new Links())->append($owner,$config,$id,$uuid,$invoice['uuid_factura'],$ev['plan'],$shared);
-                    $effective=[];foreach($ev['lots'] as $lot){
+                    $effective=$ev['lots'];foreach($effective as &$lot){
                         foreach($links as $link)if($lot['UUID_MOVEMENT']===$link['uuid_movement']){
-                            $effective[]=array_replace($lot,['UUID_FACTURA'=>$invoice['uuid_factura'],'ID_FACTURA_LINIA'=>$link['invoice_line_id']]);break;
+                            $lot=array_replace($lot,['UUID_FACTURA'=>$invoice['uuid_factura'],'ID_FACTURA_LINIA'=>$link['invoice_line_id']]);break;
                         }
                     }
-                    $plan=ManualWorkspaceHistoricalReceiptCommand::plan($ev['payment']['IMPORT'],[],$effective);
+                    unset($lot);
+                    $plan=ManualWorkspaceHistoricalReceiptCommand::plan($ev['payment']['IMPORT'],$ev['existing_allocations'],$effective);
                     $record=['payment_hash'=>$ev['payment']['PAYLOAD_HASH'],'scope'=>$ev['scope'],'plan'=>$plan];
                     // Preserve exact replay semantics of the original immutable payment.
                     $resource=ManualWorkspaceHistoricalReceiptCommand::RESOURCE;
@@ -243,7 +261,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
                 $result=$issuer->issueHistoricalReceiptInTransaction($tx,$config,$payload,$fs,$commercial,$settle);
                 if(!$shared){
                     $frozen=(new InvoiceDocumentSnapshotRepository())->loadFrozen($tx,$result['uuid_factura']);
-                    $snapshot=self::courseFiscalSnapshot($frozen['payload'],$scope,$op,$actor['actor_id']);
+                    $snapshot=self::courseFiscalSnapshot($frozen['payload'],array_replace($scope,['paid'=>$ev['new_amount']]),$op,$actor['actor_id']);
                     if(!hash_equals($journal['course_fiscal_sha256'],Uc023FrozenFiscalApprovalRepository::digest($snapshot)))
                         throw SifException::conflict('Issued historical course fiscal snapshot differs from approval');
                 }
@@ -315,7 +333,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
         $done=json_decode($event['COMPLETE_JSON'],true,32,JSON_THROW_ON_ERROR);
         $scope=$j['scope']??[];
         if(($scope['kind']??null)!=='CURS'||($scope['member_ids']??null)!==[$id]
-            ||($scope['idpag']??null)!==$idpag||($scope['paid']??null)!==$amount
+            ||($scope['idpag']??null)!==$idpag||ManualLinkedSettlementPolicy::cents($scope['paid']??null)<ManualLinkedSettlementPolicy::cents($amount)
             ||($scope['net']??null)!==$price['contract_total']||($j['amount']??null)!==$amount
             ||($done['scope']??null)!=$scope||($done['uuid_operation']??null)!==$op['UUID_OPERATION']
             ||($j['uuid_operation']??null)!==$op['UUID_OPERATION']||($done['uuid_payment']??null)!==$payment
@@ -343,7 +361,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
         $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);
         if($f['invoice']['invoice_status']!=='ISSUED'||$f['invoice']['type']!=='F1')
             throw SifException::conflict('Historical first invoice is no longer issued');
-        $snapshot=self::courseFiscalSnapshot($f['payload'],$scope,$op['UUID_OPERATION'],$event['ACTOR_ID']);
+        $snapshot=self::courseFiscalSnapshot($f['payload'],array_replace($scope,['paid'=>$amount]),$op['UUID_OPERATION'],$event['ACTOR_ID']);
         if(($j['course_fiscal_sha256']??null)!==Uc023FrozenFiscalApprovalRepository::digest($snapshot)
             ||($snapshot['billing']['nif']??null)!==($op['BILLING_NIF_CIF']??null))
             throw SifException::conflict('Historical first course recipient approval changed');
@@ -388,7 +406,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
             AND EMESA_ABANS_COBRAMENT=0 AND EXISTS (SELECT 1 FROM factura_registres x WHERE x.UUID_FACTURA=factura.UUID_FACTURA AND x.TIPUS_REGISTRE='ALTA')",
             [$done['uuid_factura'],$intent['idempotency_key'],$actor['actor_id']],1)[0]??null;
         $receipt=ManualHistoricalFiscalEvidence::rows($db,'SELECT PAYLOAD_HASH,IMPORT FROM payment_transaction WHERE UUID_PAYMENT=?',[$done['uuid_payment']],1)[0]??null;
-        if(!$f||!$receipt||$receipt['PAYLOAD_HASH']!==$intent['payment_hash']||$receipt['IMPORT']!==$intent['amount']||$f['TOTAL']!==$intent['amount']
+        if(!$f||!$receipt||$receipt['PAYLOAD_HASH']!==$intent['payment_hash']||$receipt['IMPORT']!==$intent['amount']||$f['TOTAL']!==($intent['new_amount']??$intent['amount'])
             ||SharedCoverage::billingIdentity(['name'=>$f['BILLING_NOM_RAO'],'nif'=>$f['BILLING_NIF_CIF']])!=$intent['recipient_identity'])return $unknown;
         Links::assertInstalled($db);
         $links=ManualHistoricalFiscalEvidence::rows($db,"SELECT l.UUID_MOVEMENT,l.UUID_FACTURA,l.ID_FACTURA_LINIA,
@@ -406,7 +424,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
         if(!ManualWorkspaceHistoricalReceiptCommand::sameAllocations($actual,$intent['original_lots']??null))return $unknown;
         $alloc=(new ManualWorkspaceHistoricalReceiptCommand())->status($db,$config,$actor,$id);
         if($alloc['status']!=='HISTORICAL_RECEIPT_COMMITTED'||($alloc['uuid_payment']??null)!==$done['uuid_payment']
-            ||count($alloc['allocations'])!==1||$alloc['allocations'][0]['uuid_factura']!==$f['UUID_FACTURA'])return $unknown;
+            ||count(array_filter($alloc['allocations'],static fn($a)=>$a['uuid_factura']===$f['UUID_FACTURA']&&$a['amount_cents']===ManualLinkedSettlementPolicy::cents($f['TOTAL'])))!==1)return $unknown;
         $document=['document_status'=>'PENDING_OR_REVIEW','pdf_document_id'=>null];
         try{$doc=ManualHistoricalFiscalEvidence::rows($db,"SELECT ID,UUID_FACTURA,TIPUS,ESTAT FROM factura_documents
             WHERE UUID_FACTURA=? AND TIPUS='PDF' ORDER BY ID DESC LIMIT 1",[$f['UUID_FACTURA']],1)[0]??null;

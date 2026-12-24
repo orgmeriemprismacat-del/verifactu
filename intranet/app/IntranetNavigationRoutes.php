@@ -4,6 +4,7 @@
 final class IntranetNavigationRoutes
 {
     private const ROUTES = [
+        '/facturacio/analitzador-tpv/' => 'facturacio-analitzador-tpv.php',
         '/facturacio/morosos/' => 'facturacio-control-morosos.php',
         '/dades/nombre-alumnes/' => 'dades-nombre-alumnes.php',
         '/cursos/previ-inici-cursos/duplicats/' => 'cursos-previ-inici-cursos-duplicats.php',

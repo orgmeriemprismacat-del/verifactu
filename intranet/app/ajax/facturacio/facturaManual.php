@@ -648,7 +648,7 @@ try {
                         static fn(array $criteria):array=>(new SifInternalApiClient())->searchInvoices(
                             $actor,(array)$identity['roles'],$criteria,100));
                     $plan['receipt']=ManualInvoiceRelatedInvoiceReadModel::receipt($plan['receipt'],$visible);
-                    if(($plan['receipt']['attribution_state']??null)==='LOT_ASSIGNMENT_REVIEW'
+                    if(in_array($plan['receipt']['attribution_state']??null,['LOT_ASSIGNMENT_REVIEW','UNLINKED_ORIGINAL_LOTS'],true)
                         &&($input['collection']['mode']??null)==='EXISTING'){
                         try{
                             $h=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
