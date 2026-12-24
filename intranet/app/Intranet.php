@@ -13608,7 +13608,21 @@ class Intranet
    * @brief Mostra l'estructura de la pàgina '/intranet/alumnes/genera-factura-abans-pagar/'.
    * @return Mostra l'estructura de la pàgina '/intranet/alumnes/genera-factura-abans-pagar/'.
    */
-	private function __mostrarPage_Alumnes_GeneraFacturaAbansPagar() {
+	public function mostrarFacturaAbansPagarDev(): string {
+        if (getenv('SIF_ENV') !== 'development' || getenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED') !== '1') {
+            throw new RuntimeException('UC004_DEV_FLAG_OFF', 503);
+        }
+        return "<div class='p-3'><div class='breadcrump d-flex align-items-center pb-2 border-bottom'>"
+            . "<button type='button' class='btn-menu d-flex text-white border-0 background-prisma align-items-center justify-content-center mr-3 rounded-circle' aria-label='Obre/tanca el menú'><i class='material-icons'>more_vert</i></button>"
+            . "<h1>Alumnes / Generar factura abans de pagar</h1></div></div><div id='content-page' class='px-3 py-2'>"
+            . $this->__mostrarPage_Alumnes_GeneraFacturaAbansPagar(false)
+            . str_replace('https://intranet.prisma.cat/img/', '/img/', $this->__mostrarModalLoading() . $this->__mostrarModalError() . $this->__mostrarModalSuccess())
+            . "</div>";
+    }
+
+    private function __mostrarPage_Alumnes_GeneraFacturaAbansPagar(bool $legacyEntities = true) {
+        $entitatsDispo = [];
+        if ($legacyEntities) {
 		$conIntra = new ConnexioIntranet();
 		$conIntra->connectarBD();
 		if ( $stmt=$conIntra->prepare( $this->consultesBD_Intra["buscarTotesEntitats"] ) ) {
@@ -13630,10 +13644,12 @@ class Intranet
 			throw new Exception('',4135);
 		}
 
-		$entitatsDispo = explode('|', $entitats);
+		$entitatsDispo = explode('|', $entitats ?? '');
 
 		$conIntra->desconectarBD();
 
+        }
+        // DEV loads authorized entities via the protected JSON endpoint; no raw legacy HTML.
 		$mostrar = "<div id='genera-factura-pas-1' class='card card-blau'>
 			<div class='d-flex flex-column justify-content-center align-items-center
 			w-100 text-center border-0 card-header'>

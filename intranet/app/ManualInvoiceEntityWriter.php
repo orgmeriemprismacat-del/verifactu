@@ -9,7 +9,7 @@ require_once __DIR__ . '/ManualInvoiceEntitySnapshot.php';
  */
 final class ManualInvoiceEntityWriter
 {
-    public function save(PDO $db, array $input, string $actorId): array
+    public function save(PDO $db, array $input, string $actorId, bool $contactOnly = false): array
     {
         if (getenv('SIF_ENV') !== 'development'
             || getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') !== '1') {
@@ -33,7 +33,10 @@ final class ManualInvoiceEntityWriter
             throw new InvalidArgumentException('Comanda d’entitat no identificada',422);
         }
         $commandId=strtolower($commandId);
-        $normalized=ManualInvoiceEntitySnapshot::input([
+        if ($contactOnly && ($action !== 'UPDATE_ENTITY' || $input['billing'] !== [] || !is_array($input['contact']))) {
+            throw new InvalidArgumentException('Edició exclusiva del contacte no vàlida',422);
+        }
+        $normalized=$contactOnly ? ['billing'=>[], 'contact'=>ManualInvoiceEntitySnapshot::contact($input['contact'])] : ManualInvoiceEntitySnapshot::input([
             'billing'=>$input['billing'],'contact'=>$input['contact']
         ]);
         $id=$input['entity_id'];
@@ -97,19 +100,33 @@ final class ManualInvoiceEntityWriter
                 }
                 $previousSha=$previousState['revision'];
                 $group=$previousState['contact_group'];
-                $stmt=$db->prepare(
-                    'UPDATE entitats SET RAO=?, CIF=?, ADRECA=?, CP=?, POBLACIO=? WHERE ID=?'
-                );
-                $stmt->execute([
-                    $billing['name'],$billing['nif'],$billing['address'],
-                    $billing['cp'],$billing['city'],$id
-                ]);
-                if ($previousState['contact']!==$contact) {
-                    // A shared contact group must not be changed for other centres.
+                if ($contactOnly) {
+                    // Preserve all fiscal fields and extensions, even an incomplete legacy card.
+                    $billing=$previousState['billing'];
                     $owners=$db->prepare('SELECT ID FROM entitats WHERE ID_RESP=? LIMIT 2 FOR UPDATE');
                     $owners->execute([$group]);
-                    if (count($owners->fetchAll(PDO::FETCH_COLUMN))!==1) {
-                        throw new RuntimeException('Responsable compartit entre centres: cal revisar-lo abans de modificar-lo',409);
+                    $ids=$owners->fetchAll(PDO::FETCH_COLUMN);
+                    if (count($ids)!==1 || (int)$ids[0]!==$id) {
+                        throw new RuntimeException('Responsable compartit entre entitats: revisió manual necessària',409);
+                    }
+                } else {
+                    $stmt=$db->prepare(
+                        'UPDATE entitats SET RAO=?, CIF=?, ADRECA=?, CP=?, POBLACIO=? WHERE ID=?'
+                    );
+                    $stmt->execute([
+                        $billing['name'],$billing['nif'],$billing['address'],
+                        $billing['cp'],$billing['city'],$id
+                    ]);
+                }
+                if ($previousState['contact']!==$contact) {
+                    // Preserve main's shared-contact protection for the full entity editor.
+                    // UC004 already validates ownership in the contact-only branch above.
+                    if (!$contactOnly) {
+                        $owners=$db->prepare('SELECT ID FROM entitats WHERE ID_RESP=? LIMIT 2 FOR UPDATE');
+                        $owners->execute([$group]);
+                        if (count($owners->fetchAll(PDO::FETCH_COLUMN))!==1) {
+                            throw new RuntimeException('Responsable compartit entre centres: cal revisar-lo abans de modificar-lo',409);
+                        }
                     }
                     if ($previousState['active_contact_id']!==null) {
                         $close=$db->prepare(
@@ -138,6 +155,7 @@ final class ManualInvoiceEntityWriter
                 if ($id<1) throw new RuntimeException('Identificador de nova entitat no generat',503);
                 $this->insertContact($db,$group,$contact);
             }
+            if (!$contactOnly) {
             $extension=$db->prepare(
                 'INSERT INTO intra_manual_invoice_entity_fiscal '
                 . '(ID_ENTITAT,PROVINCIA,PAIS,IDENT_TIPUS,IDENT_PAIS) '
@@ -148,6 +166,7 @@ final class ManualInvoiceEntityWriter
             $extension->execute([
                 $id,$billing['province'],$billing['country'],$billing['id_type']
             ]);
+            }
             $saved=$this->readState($db,$id,true);
             if ($saved===null || $saved['billing']!==$billing
                 || $saved['contact']!==$contact) {

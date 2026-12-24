@@ -5,10 +5,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../js/alumnes-genera-factura-abans-pagar.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../public/js/alumnes-genera-factura-abans-pagar.js'), 'utf8');
 function fixture() {
     const values = { '#observacions': '', '#uc069-billing-province': ' Girona ', '#uc069-billing-country': 'ES', '#uc069-billing-id-type': 'NIF', '#uc069-billing-id-country': '' };
-    const state = { fiscalAccepted: true };
+    const state = { fiscalAccepted: true, electronic: false };
     const requests = [], renders = [], errors = [], handlers = new Map();
     function $(selector) {
         return {
@@ -21,7 +21,7 @@ function fixture() {
                 return this;
             },
             val(value) { if (arguments.length) { values[selector] = value; return this; } return values[selector] || ''; },
-            is() { return selector === '#uc069-accept-fiscal-preview' ? state.fiscalAccepted : true; }, prev() { return this; }, addClass() { return this; }
+            is() { return selector === '#uc069-accept-fiscal-preview' ? state.fiscalAccepted : (selector === '#uc004-e-fact' ? state.electronic : true); }, prev() { return this; }, addClass() { return this; }
         };
     }
     $.ajax = options => {
@@ -46,7 +46,7 @@ function fixture() {
     requests.length = 0;
     const run = code => vm.runInContext(code, ctx);
     const preview = () => { run('refreshUc004Preview(false)'); return requests.at(-1); };
-    const response = province => ({ ok: true, fingerprint: 'b'.repeat(64), selection: { ids: [11] },
+    const response = province => ({ ok: true, contract_version: 'UC004-V3', emesa_abans_cobrament: 1, e_fact: state.electronic ? 1 : 0, fingerprint: 'b'.repeat(64), selection: { ids: [11] },
         billing: { entity_id: 7, province, country: 'ES', id_type: 'NIF' }, context: { billing_country_source: 'OPERATOR_DECLARED', billing_province_source: 'OPERATOR_DECLARED' } });
     return { state, values, requests, renders, errors, handlers, run, preview, response };
 }
@@ -111,7 +111,7 @@ test('Actual confirm click sends the same province and explicit boolean consent'
 test('Typing revokes acceptance immediately before any blur or request', () => {
     const f = fixture(); f.preview().resolve(f.response('Girona'));
     f.values['#uc069-billing-province'] = 'Barcelona';
-    f.handlers.get('#observacions, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country|input|')();
+    f.handlers.get('#observacions, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country, #uc069-billing-document|input|')();
     assert.equal(f.run('uc004Fingerprint'), ''); assert.equal(f.run('uc004Preview'), null);
     assert.equal(f.requests.length, 1);
 });
@@ -161,6 +161,25 @@ test('Fiscal document changed during pending preview invalidates that result', (
     f.values['#uc069-billing-document'] = 'B12345674';
     pending.resolve(f.response('Girona'));
     assert.equal(f.renders.length, 0);
+    assert.equal(f.run('uc004Fingerprint'), '');
+});
+test('Actual checked confirm sends the same electronic marker', () => {
+    const f = fixture();
+    f.state.electronic = true;
+    f.preview().resolve(f.response('Girona'));
+    f.handlers.get('#genera-factura-pas-2|click|#continue-pas-3')();
+    const payload = JSON.parse(f.requests.at(-1).options.data);
+    assert.equal(payload.action, 'confirm');
+    assert.equal(payload.e_fact, 1);
+});
+test('Switching the checkbox invalidates the old preview and never confirms it', () => {
+    const f = fixture();
+    f.preview().resolve(f.response('Girona'));
+    f.state.electronic = true;
+    f.handlers.get('#genera-factura-pas-2|change|#uc004-e-fact')();
+    const payload = JSON.parse(f.requests.at(-1).options.data);
+    assert.equal(payload.action, 'preview');
+    assert.equal(payload.e_fact, 1);
     assert.equal(f.run('uc004Fingerprint'), '');
 });
 console.log('UC-069 preview runtime seams: ' + passed + ' PASS / 0 FAIL');

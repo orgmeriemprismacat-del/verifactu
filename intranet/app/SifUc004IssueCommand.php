@@ -30,11 +30,26 @@ final class SifUc004IssueCommand
             throw new RuntimeException('UC004 signed fiscal context client unavailable', 503);
         }
         $context = [];
+        if (array_key_exists('e_fact', $validated)) {
+            $electronicCapability = SifInternalApiClient::class . '::UC004_E_FACT_CONTEXT_VERSION';
+            if (!defined($electronicCapability) || constant($electronicCapability) !== 3) {
+                throw new RuntimeException('UC004 signed E_FACT context client unavailable', 503);
+            }
+            $context['e_fact'] = $validated['e_fact'];
+        }
         foreach (['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document'] as $field) {
             if (array_key_exists($field, $validated)) $context[$field] = $validated[$field];
         }
         if (array_key_exists('billing_province', $validated)) {
             $context['billing_province'] = $validated['billing_province'];
+        }
+        if (($validated['mail_review'] ?? null) === true) {
+            $mailCapability = SifInternalApiClient::class . '::UC004_MAIL_CONTEXT_VERSION';
+            if (!defined($mailCapability) || constant($mailCapability) !== 4) {
+                throw new RuntimeException('UC004 signed mail context unavailable',503);
+            }
+            $context['mail_review'] = true;
+            if ($validated['action'] === 'confirm') $context['delivery'] = $validated['delivery'];
         }
         if ($validated['action'] === 'preview') {
             return $client->previewInvoiceBeforePayment(
