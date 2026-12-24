@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-require_once dirname(__DIR__).'/UC090SecretaryFiscalAccess.php';
+require_once dirname(__DIR__).'/app/UC090SecretaryFiscalAccess.php';
 $pass=0;
 $ok=static function(bool $condition,string $label)use(&$pass):void{
     if(!$condition)throw new RuntimeException('FAIL '.$label);++$pass;
@@ -12,12 +12,19 @@ $reject=static function(callable $call,int $expected,string $label)use($ok):void
 };
 $env=getenv('SIF_ENV');$flag=getenv('SIF_UC090_FISCAL_DEV_ENABLED');
 try {
-    putenv('SIF_ENV=development');putenv('SIF_UC090_FISCAL_DEV_ENABLED');
-    $reject(fn()=>UC090SecretaryFiscalAccess::assertEnabled(),503,'off by default');
-    putenv('SIF_UC090_FISCAL_DEV_ENABLED=1');UC090SecretaryFiscalAccess::assertEnabled();$ok(true,'explicit DEV only');
-    foreach(['production','preproduction','test',''] as $other){
-        putenv('SIF_ENV='.$other);$reject(fn()=>UC090SecretaryFiscalAccess::assertEnabled(),503,'not enabled in '.$other);
+    foreach (['development', 'preproduction', 'production', 'test', ''] as $environment) {
+        putenv('SIF_ENV='.$environment);
+        foreach ([null, '0', 'true', '1'] as $enabled) {
+            putenv($enabled === null ? 'SIF_UC090_FISCAL_DEV_ENABLED' : 'SIF_UC090_FISCAL_DEV_ENABLED='.$enabled);
+            $label = $environment.' flag='.($enabled ?? 'unset');
+            if (in_array($environment, ['development', 'preproduction'], true) && $enabled === '1') {
+                UC090SecretaryFiscalAccess::assertEnabled(); $ok(true, $label);
+            } else {
+                $reject(fn()=>UC090SecretaryFiscalAccess::assertEnabled(), 503, $label);
+            }
+        }
     }
+    putenv('SIF_ENV=development'); putenv('SIF_UC090_FISCAL_DEV_ENABLED=1');
     $reject(fn()=>UC090SecretaryFiscalAccess::csrf(),401,'no session no csrf');
     ini_set('session.use_cookies','0');
     if(!session_start())throw new RuntimeException('test session unavailable');

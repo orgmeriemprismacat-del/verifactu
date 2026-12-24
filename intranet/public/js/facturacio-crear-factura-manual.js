@@ -274,7 +274,7 @@
         resultBox.appendChild(node('p','No s’han trobat entitats.','manual-note'));
       }
       for (const e of res.entities) {
-        const button = node('button',e.name + (e.nif ? ' · ' + e.nif : ''),'manual-entity-item');
+        const button = node('button',[e.name,e.nif,e.address,e.city,e.responsible_name ? 'Responsable: '+e.responsible_name : 'Responsable no disponible','ID '+e.id].filter(Boolean).join(' · '),'manual-entity-item');
         button.type='button';
         button.addEventListener('click', () => loadEntity(e.id));
         resultBox.appendChild(button);
@@ -1293,7 +1293,7 @@
         if(!current()||gen!==revision||mode.value!=='SAVED_ENTITY')return;
         const empty=node('option','Selecciona una entitat');empty.value='';entities.append(empty);
         for(const e of found.entities||[]){if(!Number.isInteger(e.id)||e.id<1)continue;
-          const option=node('option',e.name+(e.nif?' · '+e.nif:''));option.value=String(e.id);entities.append(option);}
+          const option=node('option',[e.name,e.nif,e.address,e.city,e.responsible_name ? 'Responsable: '+e.responsible_name : 'Responsable no disponible','ID '+e.id].filter(Boolean).join(' · '));option.value=String(e.id);entities.append(option);}
       }catch(error){if(current()&&gen===revision)output.replaceChildren(node('p',error.message,'manual-alert'));}
       finally{find.disabled=false;}
     });

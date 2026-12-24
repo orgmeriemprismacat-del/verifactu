@@ -144,7 +144,7 @@ final class VersionPanelUiContractTest
         // Canonical consumer, never the frozen codi-drive comparison snapshot.
         $page = $this->read('../intranet/sif-verifactu.php');
         $js = $this->read('../intranet/js/sif-verifactu.js');
-        $launcher = $this->read('../intranet/ajax/sif/sifPanelLaunch.php');
+        $launcher = $this->read('../intranet/app/ajax/sif/sifPanelLaunch.php');
 
         Assert::stringContainsString('SifIncidentPanelRuntimeGate::allowRequest', $page);
         Assert::stringContainsString('SifIncidentPanelRuntimeGate::allowRequest', $launcher);

@@ -9,7 +9,7 @@ final class NovicePromotionInternalApiContractTest
     public function testSecretaryDecisionBridgeKeepsIdentityAndSigningServerSide(): void
     {
         $root = dirname(__DIR__, 3);
-        $endpoint = file_get_contents($root . '/intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php');
+        $endpoint = file_get_contents($root . '/intranet/app/ajax/alumnes/sendMsgValidatProfessorNovell.php');
         $client = file_get_contents($root . '/intranet/SifInternalNovicePromotionClient.php');
         $transport = file_get_contents($root . '/intranet/SifInternalUsocClient.php');
         $lookup = file_get_contents($root . '/intranet/LegacyNoviceValidationLookup.php');

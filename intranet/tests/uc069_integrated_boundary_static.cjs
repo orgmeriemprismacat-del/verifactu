@@ -6,12 +6,12 @@ let checks = 0;
 function content(p) { return fs.readFileSync(path.join(root, p), 'utf8'); }
 function check(ok, label) { if (!ok) { console.error('FAIL ' + label); process.exitCode = 1; } else { checks++; console.log('PASS ' + label); } }
 const endpoints = [
- 'intranet/ajax/alumnes/sifFacturaAbansPagar.php',
- 'intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php',
- 'intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php',
- 'intranet/ajax/alumnes/sifFacturaAbansPagarToken.php',
- 'intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php',
- 'intranet/alumnes-genera-factura-abans-pagar.php'
+ 'intranet/app/ajax/alumnes/sifFacturaAbansPagar.php',
+ 'intranet/app/ajax/alumnes/sifFacturaAbansPagarDocument.php',
+ 'intranet/app/ajax/alumnes/sifFacturaAbansPagarEntitats.php',
+ 'intranet/app/ajax/alumnes/sifFacturaAbansPagarToken.php',
+ 'intranet/app/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php',
+ 'intranet/app/pages/alumnes-genera-factura-abans-pagar.php'
 ];
 for (const p of endpoints) {
  const code = content(p);
@@ -30,13 +30,29 @@ const sifAutoload = sifHttp.indexOf('require dirname(', sifReturn);
 check(sif503 >= 0 && sifReturn > sif503 && sifAutoload > sifReturn
       && sifHttp.slice(0, sifReturn).includes('UC069_SIF_HTTP_RELEASE_PENDING'),
   'SIF HTTP 503 before any autoload, configuration, authentication or DB');
-const proxy = content('intranet/ajax/alumnes/sifFacturaAbansPagar.php');
+const proxy = content('intranet/app/ajax/alumnes/sifFacturaAbansPagar.php');
 check(proxy.includes('SifUc004IssueCommand::dispatch('), 'staged proxy dispatches through typed V2 command');
 check(proxy.includes('assertRawJsonSelectionArray('), 'staged proxy preserves JSON list/object shape');
-const sender = content('intranet/SifInternalApiClient.php');
+const sender = content('intranet/app/SifInternalApiClient.php');
 check(sender.includes("'UC004-V2'") && sender.includes('uc004FiscalContext(') && sender.includes("'confirmed_fiscal_snapshot'"),
   'sender includes V2 context and literal fiscal acceptance');
-check(!sender.includes('function manageGroupSchoolPayer('), 'F-03 school admin does not leak into this integration');
+const schoolRoute = '/api/groups/school-payer.php';
+const schoolMethod = sender.match(/public function manageGroupSchoolPayer\([\s\S]*?(?=\n    (?:public function|\/\*\*))/);
+const uc004Methods = ['settleWorkspaceUc004', 'previewInvoiceBeforePayment', 'confirmInvoiceBeforePayment'];
+const isolated = code => !/manageGroupSchoolPayer|SifPaymentLinkAdminService|sifPagadorEscola|school-payer\.php/.test(code);
+check(schoolMethod && schoolMethod[0].includes(schoolRoute) &&
+  uc004Methods.every(name => {
+    const method = sender.match(new RegExp('public function ' + name + '\\([\\s\\S]*?(?=\\n    (?:public function|private function|\\/\\*\\*)|$)'));
+    return method && isolated(method[0]);
+  }) && endpoints.every(p => isolated(content(p))) &&
+  isolated(content('intranet/app/SifUc004IssueCommand.php')) && isolated(sifHttp),
+  'F-03 school admin uses separate route and is not called by UC004');
+const schoolAdmin = content('intranet/app/SifPaymentLinkAdminService.php');
+const schoolHttp = content('sif/public/api/groups/school-payer.php');
+check([schoolAdmin, schoolHttp].every(code => code.includes('SIF_GROUP_SCHOOL_ADMIN_ENABLED') &&
+  code.includes("['dev', 'development', 'test']") && code.includes("in_array('PAYMENT_CHANNEL', $roles, true)") &&
+  code.includes('array_intersect($allowed, $roles)')),
+  'F-03 independent school admin environment and role guards');
 const receiver = content('sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php');
 check(receiver.includes("'UC004-V2'") && receiver.includes("!== true") && receiver.includes('assertRawJsonSelectionArray('),
   'SIF receiver validates typed V2, literal consent and original JSON shape');
@@ -64,7 +80,7 @@ const preparation = confirmPart.indexOf("->preparation->prepare(");
 check(strictConsent >= 0 && preparation > strictConsent,
   'direct command rejects consent absent before DB preparation');
 check(confirmPart.includes("unset($preparationContext['confirmed_fiscal_snapshot']);")
-      && confirmPart.includes('$preparationContext\n        );'),
+      &&  /\$preparationContext\s*\);/.test(confirmPart),
   'consent is kept out of the fiscal preview fingerprint');
 check(content('sif/tests/run-uc069-direct-command-consent-no-db.php')
        .includes('InvoiceBeforePaymentCommandService'),
@@ -98,13 +114,13 @@ check(pdoRequired.every((name) => offlineRunner.includes('php sif/tests/' + name
 // The legacy Intranet class still contains historic UC004 page/writer code.
 // Do not mistake it for a live route: the canonical AJAX dispatcher is strictly
 // UC001 read-only, and the old mutating endpoint is permanently HTTP 410.
-const viewDispatcher = content('intranet/ajax/mostrarMain.php');
+const viewDispatcher = content('intranet/app/ajax/mostrarMain.php');
 check(viewDispatcher.includes('Uc001InvoicePageView::ROUTE')
       && viewDispatcher.includes('route !== Uc001InvoicePageView::ROUTE')
       && !viewDispatcher.includes('->mostrarPage(')
       && !viewDispatcher.includes('unserialize('),
   'legacy general Intranet AJAX dispatcher is not a callable UC004 route');
-const legacyWriter = content('intranet/ajax/alumnes/generaFacturaElectronica_Factures.php');
+const legacyWriter = content('intranet/app/ajax/alumnes/generaFacturaElectronica_Factures.php');
 // Its historical comment names Intranet::generarFacturaElectronica_Alumnes()
 // without invoking it. A comment must not be mistaken for a live PHP call.
 const legacyExecutable = legacyWriter

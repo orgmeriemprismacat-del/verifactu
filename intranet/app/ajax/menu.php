@@ -29,6 +29,7 @@ $discountRoutes = ['/alumnes/validar-descomptes/', '/alumnes/validar-descomptes-
 
 try {
     require_once $intranetRoot . '/app/IntranetRuntimeEnvironment.php';
+    require_once $intranetRoot . '/app/IntranetNavigationRoutes.php';
     IntranetRuntimeEnvironment::load();
     require $intranetRoot . '/app/inc/comprovarSessio.php';
     if (!($configOk ?? false)) $deny(401);
@@ -171,6 +172,8 @@ try {
                 return SifInvoiceBeforePaymentAccess::devEnabled() ? '/alumnes/genera-factura-abans-pagar/' : null;
             }
             if (isset($known[$route])) return $known[$route];
+            $shared = IntranetNavigationRoutes::href($route, $intranetRoot);
+            if ($shared !== null) return $shared;
             if (preg_match('~^/[a-z0-9-]+\.php$~iD', $route) !== 1) return null;
             $file = $intranetRoot . '/public' . $route;
             return is_file($file) && !is_link($file) ? $route : null;

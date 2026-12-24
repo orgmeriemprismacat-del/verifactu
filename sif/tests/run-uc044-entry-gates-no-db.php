@@ -4,7 +4,7 @@ $root=dirname(__DIR__,2);
 $cases=[
     ['pay_disabled','sif/public/api/fact-relations/manage.php','POST',503],
     ['pay_get_denied','sif/public/api/fact-relations/manage.php','GET',405],
-    ['proxy_disabled','intranet/ajax/sif/sifFactRelations.php','POST',503],
+    ['proxy_disabled','intranet/public/ajax/sif/sifFactRelations.php','POST',503],
     ['page_disabled','intranet/facturacio-relacions.php','GET',503],
 ];
 $failed=0;

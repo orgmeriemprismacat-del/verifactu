@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/LegacyMenuRoleVisibility.php';
+require_once __DIR__ . '/IntranetNavigationRoutes.php';
 require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
 require_once __DIR__ . '/IntranetHomeTopic.php';
 require_once __DIR__ . '/IntranetProfileImages.php';
@@ -84,7 +85,7 @@ final class IntranetDevHome
         if ($a['URL'] === '/cursos/fi-cursos/curs-superat-no-superat/') return '/cursos/fi-cursos/curs-superat-no-superat/';
         if ($a['URL'] === '/cursos/ultimes-tasques/fer-informes-educacio/') return '/cursos/ultimes-tasques/fer-informes-educacio/';
         if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
-        return null;
+        return IntranetNavigationRoutes::href((string)$a['URL'], dirname(__DIR__));
     }
 
     /**

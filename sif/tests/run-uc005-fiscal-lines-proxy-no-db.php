@@ -2,7 +2,7 @@
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(1); }
 // Exact proxy helpers only, not the HTTP/session/bootstrap path.
-$source = file_get_contents(dirname(__DIR__, 2) . '/intranet/ajax/alumnes/sifRectificarFactura.php');
+$source = file_get_contents(dirname(__DIR__, 2) . '/intranet/app/ajax/alumnes/sifRectificarFactura.php');
 $pos = strpos($source, 'function normalizeCorrection(');
 if ($pos === false) throw new RuntimeException('Proxy helpers missing');
 eval(substr($source, $pos));

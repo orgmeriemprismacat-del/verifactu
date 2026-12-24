@@ -10,7 +10,7 @@ for file in \
   "$root/sif/scripts/queue-uc002-manual-receipt-notice.php" \
   "$root/sif/scripts/process-uc002-manual-receipt-notice.php" \
   "$root/sif/public/api/payments/manual-notice.php" \
-  "$root/intranet/ajax/alumnes/enviarRebutManual.php" \
+  "$root/intranet/app/ajax/alumnes/enviarRebutManual.php" \
   "$root/sif/tests/run-uc002-manual-notice-offline.php"; do
   php -l "$file"
 done
@@ -18,7 +18,7 @@ done
 # Every public method must fail before dependencies, sessions, SQL or SMTP.
 for file in \
   "$root/sif/public/api/payments/manual-notice.php" \
-  "$root/intranet/ajax/alumnes/enviarRebutManual.php"; do
+  "$root/intranet/app/ajax/alumnes/enviarRebutManual.php"; do
   for method in GET POST PUT HEAD; do
     php -r '
       $_SERVER["REQUEST_METHOD"]=$argv[2];

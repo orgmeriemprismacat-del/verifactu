@@ -13,7 +13,7 @@ $read=static function (string $path) use ($repo): string {
     return (string) file_get_contents($file);
 };
 $pay=$read('sif/public/api/payments/uc023-fiscal-approval.php');
-$intra=$read('intranet/ajax/alumnes/uc023FiscalApproval.php');
+$intra=$read('intranet/app/ajax/alumnes/uc023FiscalApproval.php');
 $writer=$read('sif/src/Service/Uc023FiscalApprovalRecorder.php');
 $proposal=$read('sif/src/Service/Uc023FiscalApprovalProposal.php');
 $journal=$read('intranet/Uc023FiscalApprovalSessionJournal.php');

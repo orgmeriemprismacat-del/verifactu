@@ -24,10 +24,10 @@ $register = $read('sif/public/api/payments/register.php');
 $pilot = $read('sif/src/Service/Uc002OrdinaryPilotPolicy.php');
 $allocation = $read('sif/src/Service/PaymentEnrollmentFundAllocationService.php');
 $legacy = $read('sif/src/Service/CourseLegacyPaymentSyncService.php');
-$controller = $read('intranet/ajax/alumnes/efectuarPagament.php');
-$notes = $read('intranet/ajax/alumnes/uc002ObservacionsPagament.php');
-$oldGet = $read('intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
-$oldSend = $read('intranet/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php');
+$controller = $read('intranet/app/ajax/alumnes/efectuarPagament.php');
+$notes = $read('intranet/app/ajax/alumnes/uc002ObservacionsPagament.php');
+$oldGet = $read('intranet/app/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
+$oldSend = $read('intranet/app/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php');
 // Missing substrings produce strpos() === false and must never satisfy an
 // apparent before/after ordering: a static release fence must fail closed.
 $orderedDeniedAt = strpos($register, 'UC002 ordered registration is not activated');

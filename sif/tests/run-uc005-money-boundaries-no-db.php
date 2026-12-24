@@ -128,7 +128,7 @@ $cwd = getcwd();
 $server = $_SERVER;
 ob_start();
 $_SERVER['REQUEST_METHOD'] = 'GET';
-(static function (string $file): void { require $file; })($repository . '/intranet/ajax/alumnes/sifRectificarFactura.php');
+(static function (string $file): void { require $file; })($repository . '/intranet/public/ajax/alumnes/sifRectificarFactura.php');
 $body = ob_get_clean();
 $endpointStatus = http_response_code();
 $_SERVER = $server;

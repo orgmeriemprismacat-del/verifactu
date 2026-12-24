@@ -14,7 +14,7 @@ foreach (['run-uc002-receipt-unit.php', 'Contract/uc012-payment-replay-invariant
     if ($exit !== 0 || $errors !== '') throw new RuntimeException('Pure suite failed: ' . $suite);
 }
 $root = dirname(__DIR__, 2);
-$boundaries = ['intranet/alumnes-pagaments.php', 'intranet/ajax/alumnes/efectuarPagament.php',
+$boundaries = ['intranet/alumnes-pagaments.php', 'intranet/app/ajax/alumnes/efectuarPagament.php',
     'sif/public/api/claim-payments/register.php', 'sif/public/api/debt-claims/manage.php'];
 $count = 0;
 foreach ($boundaries as $path) {

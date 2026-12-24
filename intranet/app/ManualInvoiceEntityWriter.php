@@ -53,8 +53,8 @@ final class ManualInvoiceEntityWriter
             $action,$id,$expected,$normalized
         ],JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
-        // The advisory lock serializes THIS writer's group-ID allocation and
-        // NIF duplicate tests; legacy writers must be disabled/checked on cutover.
+        // Serialize contact-group allocation; CIF is shared by legitimate centres.
+        // Legacy writers must be disabled/checked on cutover.
         $lock=$db->query("SELECT GET_LOCK('prisma_intra_manual_entity_writer',10)")->fetchColumn();
         if ((int)$lock!==1) throw new RuntimeException('Entitats ocupades: torna-ho a provar',503);
         $attemptCommit=false;
@@ -92,7 +92,6 @@ final class ManualInvoiceEntityWriter
                 ];
             }
             $billing=$normalized['billing'];$contact=$normalized['contact'];
-            if (!$contactOnly) $this->assertNifAvailable($db,$billing['nif'],$id);
             $previousSha=null;
             if ($action==='UPDATE_ENTITY') {
                 $previousState=$this->readState($db,$id,true);
@@ -120,6 +119,15 @@ final class ManualInvoiceEntityWriter
                     ]);
                 }
                 if ($previousState['contact']!==$contact) {
+                    // Preserve main's shared-contact protection for the full entity editor.
+                    // UC004 already validates ownership in the contact-only branch above.
+                    if (!$contactOnly) {
+                        $owners=$db->prepare('SELECT ID FROM entitats WHERE ID_RESP=? LIMIT 2 FOR UPDATE');
+                        $owners->execute([$group]);
+                        if (count($owners->fetchAll(PDO::FETCH_COLUMN))!==1) {
+                            throw new RuntimeException('Responsable compartit entre centres: cal revisar-lo abans de modificar-lo',409);
+                        }
+                    }
                     if ($previousState['active_contact_id']!==null) {
                         $close=$db->prepare(
                             'UPDATE entitats_resp SET DATAF=CURRENT_TIMESTAMP - INTERVAL 1 SECOND '
@@ -278,15 +286,6 @@ final class ManualInvoiceEntityWriter
         return ['entity_id'=>$id,'contact_group'=>$group,
             'active_contact_id'=>$activeId,'active_contact_from'=>$from,
             'billing'=>$billing,'contact'=>$contact,'revision'=>$revision];
-    }
-
-    private function assertNifAvailable(PDO $db,string $nif,?int $allowedId): void
-    {
-        $stmt=$db->prepare('SELECT ID FROM entitats WHERE UPPER(CIF)=? LIMIT 3 FOR UPDATE');
-        $stmt->execute([$nif]);$ids=$stmt->fetchAll(PDO::FETCH_COLUMN);
-        if(count($ids)>2)throw new RuntimeException('CIF duplicat al catàleg',409);
-        foreach($ids as $id)if((int)$id!==$allowedId)
-            throw new RuntimeException('Ja existeix una entitat amb aquest CIF',409);
     }
 
     private function reserveNewContactGroup(PDO $db): int
