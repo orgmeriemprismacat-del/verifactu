@@ -1733,6 +1733,7 @@
     "database/migrations/2026_11_23_0001851_workshop_gift_payment_access_code.sql",
     "database/migrations/2026_11_28_0002038_gift_verified_intent_retirement.sql",
     "database/migrations/2026_12_24_999001_historical_fund_fiscal_link.sql",
+    "database/migrations/2026_12_24_999002_historical_fund_fiscal_slice.sql",
     "scripts/comvive-manual-invoice-mail.php",
     "src/Service/ManualWorkspaceIndependentInvoiceBuilder.php",
     "src/Service/ManualWorkspaceIndependentIssueService.php",

@@ -46,3 +46,38 @@ si l'esquema està complet; si només existeix una part, fallen tancades.
 - Es reutilitza el graf CURS UC014 exactament compatible quan està lliure d'altres aprovacions/reserves i el graf de participant/producte concorda. Un addendum al journal completa el snapshot comercial i fiscal, manté les dades originals i vincula l'UUID del cobrament ja existent. La continuïtat en fraccions posteriors reconstrueix aquest addendum.
 - Intents retirats UC112 de CURS/PACK/GRUP: prova durable, identitat i hash original, comprovació de recepcions bancàries tardanes i graf original. Una negativa signada CURS es revalida mitjançant el mateix verificador canònic; per PACK/GRUP s'exigeix la retirada verificada sense evidència bancària posterior. Els intents actius, en revisió o amb callback sense finalitzar no es retiren ni se substitueixen.
 - La proposta visual distingeix import a atribuir a F1 existents i import descobert. Si cal partir un mateix lot o ampliar una assignació preexistent, mostra el resultat calculat en mode només lectura: no activa cap terminal fins que el model de procedència fiscal per trams sigui compatible amb devolucions, baixes i traspassos.
+
+### Trams fiscals persistents (ampliació de la PR #2227)
+
+Substitueix els límits anteriors de lots sencers quan existeix evidència exacta:
+- Nova migració `2026_12_24_999002_historical_fund_fiscal_slice.sql`: trams fiscals
+  immutables per moviment original i línia F1, amb import, comandament i
+  referències a factura i línia. Els lots sencers conserven el seu vincle
+  original. La vista econòmica no multiplica els diners; la vista
+  d'atribució fiscal separada permet sumar els trams al cèntim.
+- El terminal d'assignació existent prepara els trams FIFO, sense canviar
+  la matrícula o l'UUID del CHARGE. Si hi ha import descobert PACK/GRUP,
+  l'emissor únic vincula la F1 anterior i la nova dins la mateixa transacció.
+  Es comprova que tots els trams d'un lot sumen exactament l'import original
+  abans de persistir-ne cap. Una assignació preexistent només s'amplia
+  afegint la diferència a `payment_allocation`, sense UPDATE de cap import.
+  L'esquema base de la taula té ID autoincremental, no una clau única
+  pagament/factura. El journal conserva els totals lògics abans i després.
+- CURS amb cobertura anterior: el productor de fracció històrica diferencia
+  l'import total original de la part fiscal nova i conserva el contracte
+  aprovat, el descompte acumulat i la identitat immutable del rebut. La
+  primera aprovació original ha de ser comprovable de manera independent.
+  No es fabrica una aprovació prèvia ni una nova recepció.
+- Les lectures de conciliació, assignació i control de totals opten per la
+  vista fiscal. Les sortides econòmiques que encara no disposen de
+  procedència per tram (traspàs, devolució, baixa o crèdit) fallen de forma
+  segura a la frontera del registre de procedència. No es considera complet
+  el suport transversal de consum de trams.
+
+**Acceptació pendent:** aplicar migracions en MySQL 8 DEV, verificar permisos
+i recuperació després de rollback, concurrència, proves E2E i consumidors
+transversals de procedència. Els cobraments TPV amb evidència insuficient,
+job actiu o cobrament materialitzat sense resultat fiscal terminal continuen
+a càrrec del circuit canònic de recuperació; no s'autoritza cap F1 duplicada.
+Els terminals continuen explícitament desactivats; no s'ha desplegat,
+ni activat Passar pagaments, ni fet enviaments, ni registrat a AEAT.

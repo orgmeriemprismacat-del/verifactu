@@ -286,7 +286,8 @@ final class CoursePaymentCommercialStager
         $price=json_decode($source['operation']['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
         if(($price['schema']??null)!==Uc023LaterCommercialSnapshotProducer::SCHEMA
             ||($price['historical_payment_uuid']??null)!==$payment['UUID_PAYMENT']
-            ||($price['requested_amount']??null)!==$payment['IMPORT'])
+            ||($price['historical_original_amount']??null)!==$payment['IMPORT']
+            ||($price['requested_amount']??null)!==$verifiedFamily['new_amount'])
             throw SifException::conflict('Historical later commercial proposal changed');
         $id=(int)$source['context']['inscription']['ID'];$idpag=(int)$source['context']['inscription']['IDPAG'];
         $q=$db->prepare("SELECT * FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=?) ORDER BY UUID_INTENT LIMIT 501 FOR UPDATE");

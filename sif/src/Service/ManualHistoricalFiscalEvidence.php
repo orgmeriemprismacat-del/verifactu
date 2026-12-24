@@ -26,23 +26,29 @@ final class ManualHistoricalFiscalEvidence
         $route=ManualHistoricalReceiptFamily::route($uuid,$ev['family'],$ev['lines']);
         $plan=$route['uncovered'];
         if($plan===[])throw SifException::conflict('No uncovered original funds; assign existing invoice');
-        if($route['requires_split']||$route['requires_enlargement'])
+        if($route['requires_split']&&!\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::sliceInstalled($db))
             throw SifException::conflict('Original historical lot requires fiscal slice reconciliation');
         if(!$route['prior_complete'])throw SifException::conflict('Existing invoice remains pending after original receipt routing');
         foreach($ev['family']['linked'] as $receipt=>$invoices)foreach($invoices as $f=>$linked)
             if($receipt!==$uuid&&($ev['family']['allocated'][$receipt][$f]??null)!==$linked['cents'])
                 throw SifException::conflict('Reconcile linked original sibling lots before issuing new coverage');
-        $new=0;$members=[];
+        $new=0;
         foreach($plan as $lot){
-            if(isset($members[$lot['id_insc']]))throw SifException::conflict('Multiple immutable lots for same fiscal product require specialist review');
-            $members[$lot['id_insc']]=true;$new+=ManualLinkedSettlementPolicy::cents($lot['amount']);
+            $new+=ManualLinkedSettlementPolicy::cents($lot['amount']);
         }
         $prior=$ev['family']['fiscal_total'];
         if($new+ManualLinkedSettlementPolicy::cents($prior)>ManualLinkedSettlementPolicy::cents($scope['net']))
             throw SifException::conflict('Historical uncovered original funds exceed remaining fiscal purchase');
-        if($scope['kind']==='CURS'&&(ManualLinkedSettlementPolicy::money($new)!==$ev['payment']['IMPORT']||$route['collection_before']!==$prior))
-            throw SifException::conflict('Historical mixed course requires specialist review');
+        if($scope['kind']==='CURS'&&$prior==='0.00'&&count($plan)!==1)
+            throw SifException::conflict('Historical first-course approval requires a unique original lot');
+        // A residual course F1 may use the post-assignment coverage only if
+        // the first immutable UC023 approval and every prior fiscal slice
+        // can be proved by the originalContract reader.
+        $after=$ev['family']['coverage'];
+        foreach($after as &$c)$c['allocated_before']=ManualLinkedSettlementPolicy::money(
+            ManualLinkedSettlementPolicy::cents($c['allocated_before'])+($route['prior_delta'][$c['uuid_factura']]??0));
+        unset($c);
         return $ev+['plan'=>$plan,'new_amount'=>ManualLinkedSettlementPolicy::money($new),'fiscal_before'=>$prior,
-            'existing_allocations'=>$ev['allocations'][$uuid]??[],'route'=>$route];
+            'existing_allocations'=>$ev['allocations'][$uuid]??[],'route'=>$route,'coverage_after_existing'=>$after];
     }
 }

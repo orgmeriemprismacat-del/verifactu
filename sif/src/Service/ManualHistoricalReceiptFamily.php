@@ -22,44 +22,54 @@ final class ManualHistoricalReceiptFamily
      * independent siblings are not assumed to be available money. */
     public static function reconcile(array $payments,array $lots,array $allocations,array $paid,array $lines,array $invoices):array
     {
-        $byReceipt=[];$byMember=[];$seen=[];$linked=[];$used=[];$unlinked=[];
+        $byReceipt=[];$byMember=[];$seen=[];$originals=[];$linked=[];$used=[];$unlinked=[];
         foreach($lots as $lot){
             $u=$lot['UUID_MOVEMENT']??null;$p=$lot['UUID_PAYMENT']??null;$id=(int)($lot['ID_INSC_DESTI']??0);
             $n=Money::cents($lot['IMPORT']??null);
-            if(!Links::uuid($u)||isset($seen[$u])||!isset($payments[$p])||!array_key_exists($id,$paid)||$n<=0
+            $slice=$lot['FISCAL_SLICE_ID']??null;$key=$slice??$u;
+            if($slice!==null&&($slice!==$u.':'.$lot['ID_FACTURA_LINIA']||$lot['UUID_FACTURA']===null))
+                throw SifException::conflict('Invalid historical slice identity');
+            $original=Money::cents($lot['ORIGINAL_AMOUNT']??$lot['IMPORT']);
+            $signature=[$p,$id,$original,$slice!==null];
+            if(isset($originals[$u])&&($originals[$u]['signature']!==$signature||$slice===null))
+                throw SifException::conflict('Duplicate or mismatched original lot');
+            $originals[$u]['signature']=$signature;$originals[$u]['sum']=($originals[$u]['sum']??0)+$n;
+            if(!Links::uuid($u)||isset($seen[$key])||!isset($payments[$p])||!array_key_exists($id,$paid)||$n<=0
                 ||($lot['MOVEMENT_TYPE']??null)!=='EXTERNAL_ALLOCATION'||($lot['CURRENCY']??null)!=='EUR')
                 throw SifException::conflict('Invalid original family lot');
             foreach(['ID_INSC_ORIGEN','UUID_CREDIT','REVERSES_UUID_MOVEMENT'] as $field)
                 if(!array_key_exists($field,$lot)||$lot[$field]!==null)throw SifException::conflict('Original fund lineage is not direct');
-            $seen[$u]=true;$byReceipt[$p]=($byReceipt[$p]??0)+$n;$byMember[$id]=($byMember[$id]??0)+$n;
+            $seen[$key]=true;$byReceipt[$p]=($byReceipt[$p]??0)+$n;$byMember[$id]=($byMember[$id]??0)+$n;
             $f=$lot['UUID_FACTURA'];$l=$lot['ID_FACTURA_LINIA'];
             if($f===null&&$l===null){
                 $unlinked[$p][]=['uuid_movement'=>$u,'id_insc'=>$id,'amount'=>Money::money($n)];
                 continue;
             }
             $line=$lines[(int)$l]??null;
-            if(!$line||$line['uuid_factura']!==$f||$line['id_insc']!==$id
-                ||isset($linked[$p][$f]['line_ids'][(int)$l]))
+            if(!$line||$line['uuid_factura']!==$f||$line['id_insc']!==$id)
                 throw SifException::conflict('Historical original fiscal line ambiguous');
             $linked[$p][$f]['line_ids'][(int)$l]=true;
             $linked[$p][$f]['cents']=($linked[$p][$f]['cents']??0)+$n;
             $used[(int)$l]=($used[(int)$l]??0)+$n;
             if($used[(int)$l]>$line['net_cents'])throw SifException::conflict('Original funds exceed fiscal line capacity');
         }
+        foreach($originals as $o)if($o['signature'][2]!==$o['sum'])throw SifException::conflict('Fiscal slices do not conserve original lot');
         foreach($paid as $id=>$v)if(Money::cents($v)!==($byMember[$id]??0))
             throw SifException::conflict('Historical family does not match WEB per member');
-        $allocated=[];$invoiceAllocated=[];
+        $allocated=[];$invoiceAllocated=[];$types=[];
         foreach($payments as $p=>$receipt){
             if(($byReceipt[$p]??0)!==Money::cents($receipt['IMPORT']))throw SifException::conflict('Historical receipt does not conserve original amount');
             foreach($allocations[$p]??[] as $a){
                 $f=$a['UUID_FACTURA']??null;$n=Money::cents($a['IMPORT_ASSIGNAT']??null);
-                if(!isset($invoices[$f])||isset($allocated[$p][$f])||$n<=0
+                if(!isset($invoices[$f])||$n<=0
                     ||!in_array($a['TIPUS_ASSIGNACIO']??null,['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true)
-                    ||($linked[$p][$f]['cents']??null)!==$n)
+                    ||($types[$p][$f]??$a['TIPUS_ASSIGNACIO'])!==$a['TIPUS_ASSIGNACIO'])
                     throw SifException::conflict('Original allocation differs from original fiscal lots');
-                $allocated[$p][$f]=$n;$invoiceAllocated[$f]=($invoiceAllocated[$f]??0)+$n;
+                $types[$p][$f]=$a['TIPUS_ASSIGNACIO'];$allocated[$p][$f]=($allocated[$p][$f]??0)+$n;$invoiceAllocated[$f]=($invoiceAllocated[$f]??0)+$n;
             }
         }
+        foreach($allocated as $p=>$rows)foreach($rows as $f=>$n)if(($linked[$p][$f]['cents']??null)!==$n)
+            throw SifException::conflict('Original allocation differs from original fiscal lots');
         $coverage=[];$total=0;
         foreach($invoices as $f=>$invoice){
             $n=$invoice['net_cents'];$total+=$n;$already=$invoiceAllocated[$f]??0;
@@ -126,11 +136,11 @@ final class ManualHistoricalReceiptFamily
             'requires_split'=>$split,'requires_enlargement'=>$enlarge];
     }
 
-    /** Existing-only terminal may consume whole original lots. */
+    /** Existing-only terminal: all original funds must have prior fiscal coverage. */
     public static function assignExisting(string $payment,array $family,array $lines):array
     {
         $route=self::route($payment,$family,$lines);
-        if($route['uncovered']!==[]||$route['requires_split']||$route['requires_enlargement'])
+        if($route['uncovered']!==[])
             throw SifException::conflict('Original lots require fiscal slice reconciliation or new coverage');
         return $route['existing'];
     }
@@ -230,9 +240,12 @@ final class ManualHistoricalReceiptFamily
         if(!isset($payments[$uuid])||$payments[$uuid]['IMPORT']!==$r['total']||$payments[$uuid]['METODE']!==$r['method'])
             throw SifException::conflict('Historical receipt not owned by purchase');
         $marks=implode(',',array_fill(0,count($ids),'?'));
-        $lots=$q($db,"SELECT * FROM ".Links::source($db)." WHERE UUID_PAYMENT IN
+        if($locked)$q($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT IN
             (SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=?) OR ID_INSC_DESTI IN ($marks) OR ID_INSC_ORIGEN IN ($marks)
-            ORDER BY UUID_MOVEMENT LIMIT 501".$suffix,[$idpag,...$ids,...$ids]);
+            ORDER BY UUID_MOVEMENT LIMIT 501 FOR UPDATE",[$idpag,...$ids,...$ids]);
+        $lots=$q($db,"SELECT * FROM ".Links::fiscalSource($db)." WHERE UUID_PAYMENT IN
+            (SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=?) OR ID_INSC_DESTI IN ($marks) OR ID_INSC_ORIGEN IN ($marks)
+            ORDER BY UUID_MOVEMENT,ID_FACTURA_LINIA LIMIT 501",[$idpag,...$ids,...$ids]);
         foreach($lots as $lot){
             $u=$lot['UUID_MOVEMENT'];
             if($q($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_SOURCE_MOVEMENT=? OR UUID_MOVEMENT=? LIMIT 1'.$suffix,[$u,$u],1)!==[]
@@ -259,7 +272,7 @@ final class ManualHistoricalReceiptFamily
                 ||!ManualLinkedSettlementReader::invoiceGraphMatches($scope,$packId,$rel,$rows,$invoice['TOTAL'])
                 ||$q($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1'.$suffix,[$f,$f],1)!==[]
                 ||$q($db,'SELECT UUID_CREDIT FROM credit_balance WHERE UUID_FACTURA_ORIGEN=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1'.$suffix,[$f,$f],1)!==[]
-                ||$q($db,'SELECT UUID_MOVEMENT FROM '.Links::source($db).' WHERE UUID_FACTURA=? AND (UUID_PAYMENT IS NULL OR UUID_PAYMENT NOT IN (SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=?)) LIMIT 1'.$suffix,[$f,$idpag],1)!==[])
+                ||$q($db,'SELECT UUID_MOVEMENT FROM '.Links::fiscalSource($db).' WHERE UUID_FACTURA=? AND (UUID_PAYMENT IS NULL OR UUID_PAYMENT NOT IN (SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=?)) LIMIT 1',[$f,$idpag],1)!==[])
                 throw SifException::conflict('Prior fiscal invoice no longer available for historical assignment');
             $frozen=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$f);
             $invoices[$f]=['net_cents'=>Money::cents($invoice['TOTAL']),'issue_order'=>(int)$invoice['ISSUE_ORDER'],
@@ -273,14 +286,14 @@ final class ManualHistoricalReceiptFamily
                 }
                 $lines[(int)$line['ID']]=['uuid_factura'=>$f,'id_insc'=>(int)$line['SOURCE_ID'],'net_cents'=>Money::cents($n)];
             }
-            foreach($q($db,'SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_FACTURA=? ORDER BY UUID_PAYMENT LIMIT 501'.$suffix,[$f]) as $a){
+            foreach($q($db,'SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_FACTURA=? ORDER BY UUID_PAYMENT,ID LIMIT 501'.$suffix,[$f]) as $a){
                 if(!isset($payments[$a['UUID_PAYMENT']]))throw SifException::conflict('Foreign invoice receipt');
                 $allocations[$a['UUID_PAYMENT']][]=$a;
             }
         }
         // No hidden allocation to another fiscal family.
         foreach($payments as $p=>$payment){
-            $actual=$q($db,'SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA LIMIT 501'.$suffix,[$p]);
+            $actual=$q($db,'SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID LIMIT 501'.$suffix,[$p]);
             $expected=$allocations[$p]??[];usort($expected,static fn($a,$b)=>strcmp($a['UUID_FACTURA'],$b['UUID_FACTURA']));
             if($actual!==$expected)throw SifException::conflict('Original payment has foreign fiscal assignment');
         }

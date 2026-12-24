@@ -73,12 +73,14 @@ final class Uc023LaterCommercialSnapshotProducer
     }
     /** Historic receipt snapshot: calculate only fiscal lines and commercial
      * identity from the frozen contract. Do not construct a new CHARGE. */
-    public static function buildHistorical(array $original,array $scope,array $payment,string $uuid):array
+    public static function buildHistorical(array $original,array $scope,array $payment,string $uuid,?string $residual=null):array
     {
         $row=$original['row'];$frozen=$original['frozen'];$coverage=$original['coverage'];
-        $prior=$scope['paid'];$amount=$payment['IMPORT'];$id=$scope['member_ids'][0];$idpag=$scope['idpag'];
+        $prior=$scope['paid'];$amount=$residual??$payment['IMPORT'];$id=$scope['member_ids'][0];$idpag=$scope['idpag'];
         $before=ManualLinkedSettlementPolicy::cents($prior);
-        if($before<=0||$prior!==ManualLinkedSettlementPolicy::money(array_sum(array_map(
+        if($before<=0||ManualLinkedSettlementPolicy::cents($amount)<=0
+            ||ManualLinkedSettlementPolicy::cents($amount)>ManualLinkedSettlementPolicy::cents($payment['IMPORT'])
+            ||$prior!==ManualLinkedSettlementPolicy::money(array_sum(array_map(
             static fn($c)=>ManualLinkedSettlementPolicy::cents($c['covered_amount']),$coverage)))
             ||($payment['ESTAT']??null)!=='CONFIRMED'||($payment['TIPUS_MOVIMENT']??null)!=='CHARGE'
             ||!\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::uuid($payment['UUID_PAYMENT']??null)
@@ -93,6 +95,7 @@ final class Uc023LaterCommercialSnapshotProducer
             $frozen['discount_components'],$frozen['contract_total'],$prior,$amount,$slice['discount_amount'],$frozen['contract_discount']);
         unset($price['historical_base_sha256'],$price['retirement_proofs_sha256']);
         $price['historical_payment_uuid']=$payment['UUID_PAYMENT'];
+        $price['historical_original_amount']=$payment['IMPORT'];
         $price['schema']=self::SCHEMA;$price['paid_before']=$prior;$price['requested_amount']=$amount;
         $price['first_operation_uuid']=$row['UUID_OPERATION'];
         $price['original_contract_sha256']=Uc023ManualCommercialSnapshotProducer::immutableDigest($row);

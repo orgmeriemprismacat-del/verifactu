@@ -43,22 +43,21 @@ final class ManualWorkspaceHistoricalReceiptCommand
         return $r;
     }
 
-    /** Existing rows are immutable. If the missing amount would require
-     * replacing an existing allocation row, stop rather than edit or split. */
-    public static function plan(string $amount,array $allocated,array $lots):array
+    /** Existing allocation rows remain immutable; only positive deltas are appended. */
+    public static function plan(string $amount,array $allocated,array $lots,bool $allowExtension=false):array
     {
         $total=ManualLinkedSettlementPolicy::cents($amount);
         $before=[];$fund=[];$seen=[];$types=[];
         foreach($allocated as $a){
             $f=$a['UUID_FACTURA']??null;$n=ManualLinkedSettlementPolicy::cents($a['IMPORT_ASSIGNAT']??null);
-            if(!self::uuid($f)||isset($before[$f])||$n<=0||!in_array($a['TIPUS_ASSIGNACIO']??null,['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true))
+            if(!self::uuid($f)||($types[$f]??$a['TIPUS_ASSIGNACIO']??null)!==($a['TIPUS_ASSIGNACIO']??null)||$n<=0||!in_array($a['TIPUS_ASSIGNACIO']??null,['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true))
                 throw SifException::conflict('Historical existing allocation is ambiguous');
-            $before[$f]=$n;$types[$f]=$a['TIPUS_ASSIGNACIO'];
+            $before[$f]=($before[$f]??0)+$n;$types[$f]=$a['TIPUS_ASSIGNACIO'];
         }
         foreach($lots as $lot){
             $f=$lot['UUID_FACTURA']??null;$line=(int)($lot['ID_FACTURA_LINIA']??0);$id=(int)($lot['ID_INSC_DESTI']??0);
             $n=ManualLinkedSettlementPolicy::cents($lot['IMPORT']??null);
-            $key=$f.'|'.$line.'|'.$id;
+            $key=$f.'|'.$line.'|'.$id.'|'.($lot['UUID_MOVEMENT']??'');
             if(!self::uuid($f)||$line<=0||$id<=0||$n<=0||isset($seen[$key])
                 ||($lot['MOVEMENT_TYPE']??null)!=='EXTERNAL_ALLOCATION'||($lot['ID_INSC_ORIGEN']??null)!==null
                 ||($lot['UUID_CREDIT']??null)!==null||($lot['REVERSES_UUID_MOVEMENT']??null)!==null
@@ -68,13 +67,14 @@ final class ManualWorkspaceHistoricalReceiptCommand
         }
         if($total<=0||array_sum($fund)!==$total||array_sum($before)>=$total)
             throw SifException::conflict('Historical charge must be fully attributed and not yet fully assigned');
-        foreach($before as $f=>$n)if(($fund[$f]??null)!==$n)
+        foreach($before as $f=>$n)if(($fund[$f]??0)<$n||(!$allowExtension&&($fund[$f]??0)!==$n))
             throw SifException::conflict('Historical allocation differs from original lot; amendment required');
         ksort($before,SORT_STRING);ksort($fund,SORT_STRING);
         $pack=static function(array $map)use($types):array{
             $result=[];foreach($map as $f=>$n)$result[]=['uuid_factura'=>$f,'amount_cents'=>$n,'allocation_type'=>$types[$f]??'INVOICE_PAYMENT'];return $result;
         };
-        return ['before'=>$pack($before),'after'=>$pack($fund),'append'=>$pack(array_diff_key($fund,$before))];
+        $delta=[];foreach($fund as $f=>$n)if($n>($before[$f]??0))$delta[$f]=$n-($before[$f]??0);
+        return ['before'=>$pack($before),'after'=>$pack($fund),'append'=>$pack($delta)];
     }
 
     /** A sibling receipt participates only as evidence. Its existing
@@ -106,11 +106,8 @@ final class ManualWorkspaceHistoricalReceiptCommand
         $ev=ManualHistoricalReceiptFamily::read($db,$web,$anchor,$collection,$lockedIds);
         $scope=$ev['scope'];$p=$ev['payment'];$uuid=$p['UUID_PAYMENT'];$lots=$ev['lots'];
         $bindings=ManualHistoricalReceiptFamily::assignExisting($uuid,$ev['family'],$ev['lines']);
-        foreach($lots as &$lot)foreach($bindings as $b)if($lot['UUID_MOVEMENT']===$b['uuid_movement']){
-            $lot['UUID_FACTURA']=$b['uuid_factura'];$lot['ID_FACTURA_LINIA']=$b['invoice_line_id'];
-        }
-        unset($lot);
-        $plan=self::plan($p['IMPORT'],$ev['allocations'][$uuid]??[],$lots);
+        $lots=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::project($lots,$bindings);
+        $plan=self::plan($p['IMPORT'],$ev['allocations'][$uuid]??[],$lots,true);
         $identities=[];foreach($plan['after'] as $a)$identities[]=$ev['invoices'][$a['uuid_factura']]['recipient'];
         foreach($identities as $identity)if($identity!==$identities[0])
             throw SifException::conflict('Historical receipt crosses fiscal recipients');
@@ -133,12 +130,13 @@ final class ManualWorkspaceHistoricalReceiptCommand
         $ev=ManualHistoricalReceiptFamily::read($db,$web,$anchor,['mode'=>'EXISTING','reference'=>$reference]);
         $uuid=$ev['payment']['UUID_PAYMENT'];
         $route=ManualHistoricalReceiptFamily::route($uuid,$ev['family'],$ev['lines']);
-        if($route['requires_split']||$route['requires_enlargement']||$route['uncovered']!==[]){
+        $sliceReady=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::sliceInstalled($db);
+        if(($route['requires_split']&&!$sliceReady)||$route['uncovered']!==[]){
             if(ManualHistoricalReceiptFamily::read($db,$web,$anchor,['mode'=>'EXISTING','reference'=>$reference])!==$ev)
                 throw SifException::conflict('Original historical proposal changed');
             $uncovered=0;foreach($route['uncovered'] as $lot)$uncovered+=ManualLinkedSettlementPolicy::cents($lot['amount']);
-            $reason=$route['requires_split']?'FISCAL_SLICE_REQUIRED':($route['requires_enlargement']?'ALLOCATION_EXTENSION_REQUIRED':
-                ($route['prior_complete']?'UNCOVERED_FISCAL_AMOUNT':'PRIOR_FISCAL_PENDING'));
+            $reason=$route['requires_split']&&!$sliceReady?'FISCAL_SLICE_REQUIRED':
+                ($route['prior_complete']?'UNCOVERED_FISCAL_AMOUNT':'PRIOR_FISCAL_PENDING');
             return ['ok'=>true,'status'=>'HISTORICAL_RECEIPT_ROUTING_REVIEW','scope'=>$ev['scope'],'amount'=>$ev['payment']['IMPORT'],
                 'reason'=>$reason,'existing_amount'=>ManualLinkedSettlementPolicy::money(array_sum($route['prior_delta'])),
                 'uncovered_amount'=>ManualLinkedSettlementPolicy::money($uncovered),
@@ -239,9 +237,9 @@ final class ManualWorkspaceHistoricalReceiptCommand
         if(!$payment||$payment['PAYLOAD_HASH']!==($j['payment_hash']??null))return $unknown;
         $a=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA',[$payment['UUID_PAYMENT']]);
         foreach($j['bindings']??[] as $b){
-            $link=self::rows($db,"SELECT l.UUID_FACTURA,l.ID_FACTURA_LINIA,m.UUID_PAYMENT,m.ID_INSC_DESTI,m.IMPORT,m.UUID_FACTURA AS ORIGINAL_F,m.ID_FACTURA_LINIA AS ORIGINAL_L
-                FROM historical_fund_fiscal_link l JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
-                WHERE l.COMMAND_ID=? AND l.UUID_MOVEMENT=?",[$id,$b['uuid_movement']],1)[0]??null;
+            $link=self::rows($db,"SELECT l.UUID_FACTURA,l.ID_FACTURA_LINIA,m.UUID_PAYMENT,m.ID_INSC_DESTI,l.IMPORT,m.UUID_FACTURA AS ORIGINAL_F,m.ID_FACTURA_LINIA AS ORIGINAL_L
+                FROM ".\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::bindingSource($db)." l JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
+                WHERE l.COMMAND_ID=? AND l.UUID_MOVEMENT=? AND l.ID_FACTURA_LINIA=?",[$id,$b['uuid_movement'],$b['invoice_line_id']],1)[0]??null;
             if(!$link||$link['UUID_FACTURA']!==$b['uuid_factura']||(int)$link['ID_FACTURA_LINIA']!==$b['invoice_line_id']
                 ||$link['UUID_PAYMENT']!==$payment['UUID_PAYMENT']||(int)$link['ID_INSC_DESTI']!==$b['id_insc']
                 ||$link['IMPORT']!==$b['amount']||$link['ORIGINAL_F']!==null||$link['ORIGINAL_L']!==null)return $unknown;
@@ -254,8 +252,12 @@ final class ManualWorkspaceHistoricalReceiptCommand
 
     public static function allocations(array $rows):array
     {
-        $out=[];foreach($rows as $a)$out[]=['uuid_factura'=>$a['UUID_FACTURA'],'amount_cents'=>ManualLinkedSettlementPolicy::cents($a['IMPORT_ASSIGNAT']),
-            'allocation_type'=>$a['TIPUS_ASSIGNACIO']];
+        $map=[];foreach($rows as $a){
+            $f=$a['UUID_FACTURA'];$type=$a['TIPUS_ASSIGNACIO'];$key=$f.'|'.$type;
+            if(!isset($map[$key]))$map[$key]=['uuid_factura'=>$f,'amount_cents'=>0,'allocation_type'=>$type];
+            $map[$key]['amount_cents']+=ManualLinkedSettlementPolicy::cents($a['IMPORT_ASSIGNAT']);
+        }
+        $out=array_values($map);
         usort($out,static fn($a,$b)=>strcmp($a['uuid_factura'],$b['uuid_factura'])?:($a['amount_cents']<=>$b['amount_cents'])?:strcmp($a['allocation_type'],$b['allocation_type']));
         return $out;
     }
@@ -281,6 +283,9 @@ final class ManualWorkspaceHistoricalReceiptCommand
             AND a.SOURCE_ENVIRONMENT='DEVELOPMENT' AND a.SOURCE_CHANNEL='INTRANET' LIMIT 2 FOR UPDATE",[self::RESOURCE,$payment['UUID_PAYMENT']],1);
         if(count($j)!==1)return false;
         $event=json_decode($j[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $actualRows=[];foreach($actual as $a)$actualRows[]=['UUID_FACTURA'=>$a['uuid_factura'],
+            'IMPORT_ASSIGNAT'=>ManualLinkedSettlementPolicy::money($a['amount_cents']),'TIPUS_ASSIGNACIO'=>$a['allocation_type']];
+        $actual=self::allocations($actualRows);
         return ($event['payment_hash']??null)===$payment['PAYLOAD_HASH']
             &&self::sameAllocations($expected,$event['plan']['before']??null)&&self::sameAllocations($actual,$event['plan']['after']??null);
     }

@@ -116,7 +116,10 @@ final class EnrollmentFundMovementRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,$sql);
+        // Only read-only invoice views use fiscal slices. Locked consumers
+        // still need raw movement provenance and cannot silently spend a slice.
+        if(!$forUpdate)$sql=preg_replace('/\benrollment_fund_movement\b/',HistoricalFundFiscalLinkRepository::fiscalSource($db),$sql);
+        $stmt = $forUpdate?HistoricalFundFiscalLinkRepository::prepareRead($db,$sql):$db->prepare($sql);
         $stmt->execute([$invoiceLineId]);
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -1750,6 +1753,7 @@ final class EnrollmentFundMovementRepository
         string $throughMovementUuid,
         ?array $exactParts = null
     ): array {
+        HistoricalFundFiscalLinkRepository::assertNoSplitOrigin($db,$originEnrollmentId);
         $through = HistoricalFundFiscalLinkRepository::prepareRead($db,
             'SELECT ID
              FROM enrollment_fund_movement

@@ -27,6 +27,77 @@ final class HistoricalFundFiscalLinkRepository
         return 'enrollment_fund_movement_fiscal';
     }
 
+    /** Fiscal decomposition is opt-in: never multiply raw availability or
+     * replace a real movement UUID with an artificial economic identity. */
+    public static function sliceInstalled(PDO $db):bool
+    {
+        $q=$db->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+            AND TABLE_NAME IN ('historical_fund_fiscal_slice','historical_fund_fiscal_binding','enrollment_fund_movement_fiscal_attribution')");
+        if(!$q)throw SifException::unavailable('Historical slice schema unavailable');
+        $names=$q->fetchAll(PDO::FETCH_COLUMN);sort($names,SORT_STRING);
+        if($names===[])return false;
+        if($names!==['enrollment_fund_movement_fiscal_attribution','historical_fund_fiscal_binding','historical_fund_fiscal_slice'])
+            throw SifException::unavailable('Incomplete historical slice schema');
+        self::assertInstalled($db);
+        return true;
+    }
+
+    public static function fiscalSource(PDO $db):string
+    {
+        return self::sliceInstalled($db)?'enrollment_fund_movement_fiscal_attribution':self::source($db);
+    }
+
+    public static function bindingSource(PDO $db):string
+    {
+        return self::sliceInstalled($db)?'historical_fund_fiscal_binding':
+            '(SELECT l.*,m.IMPORT FROM historical_fund_fiscal_link l JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT)';
+    }
+
+    /** Existing economic exit consumers do not yet have slice-level provenance.
+     * Fail before writing any ambiguous ownership rather than guessing a line. */
+    public static function assertNoSplitOrigin(PDO $db,int $id):void
+    {
+        if(!self::sliceInstalled($db))return;
+        $q=$db->prepare('SELECT s.UUID_MOVEMENT FROM historical_fund_fiscal_slice s
+            JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=s.UUID_MOVEMENT
+            WHERE m.ID_INSC_DESTI=? LIMIT 1 FOR UPDATE');
+        $q->execute([$id]);
+        if($q->fetchColumn()!==false)throw SifException::conflict('Original historical fiscal slices require exact exit provenance');
+    }
+
+    /** Pure projection and conservation check for all dispositions of a lot.
+     * Every touched lot is fully assigned in the same transaction. */
+    public static function project(array $lots,array $bindings):array
+    {
+        $byMovement=[];
+        foreach($bindings as $b){
+            $u=$b['uuid_movement']??null;$f=$b['uuid_factura']??null;$line=$b['invoice_line_id']??null;
+            if(!self::uuid($u)||!self::uuid($f)||!is_int($line)||$line<1||!is_int($b['id_insc']??null)
+                ||Money::cents($b['amount']??null)<=0||isset($byMovement[$u][$line]))
+                throw SifException::conflict('Invalid or duplicate historical slice target');
+            $byMovement[$u][$line]=$b;
+        }
+        $out=[];
+        foreach($lots as $lot){
+            $u=$lot['UUID_MOVEMENT']??null;$parts=$byMovement[$u]??null;
+            if($parts===null){$out[]=$lot;continue;}
+            if(($lot['UUID_FACTURA']??null)!==null||($lot['ID_FACTURA_LINIA']??null)!==null)
+                throw SifException::conflict('Historical slice would replace an original fiscal pointer');
+            $total=0;
+            foreach($parts as $b){
+                if((int)$lot['ID_INSC_DESTI']!==$b['id_insc'])throw SifException::conflict('Historical slice crosses enrollment');
+                $total+=Money::cents($b['amount']);
+                $part=array_replace($lot,['UUID_FACTURA'=>$b['uuid_factura'],'ID_FACTURA_LINIA'=>$b['invoice_line_id'],'IMPORT'=>$b['amount']]);
+                if(count($parts)>1){$part['ORIGINAL_AMOUNT']=$lot['IMPORT'];$part['FISCAL_SLICE_ID']=$u.':'.$b['invoice_line_id'];}
+                $out[]=$part;
+            }
+            if($total!==Money::cents($lot['IMPORT']))throw SifException::conflict('Historical slices do not conserve original lot');
+            unset($byMovement[$u]);
+        }
+        if($byMovement!==[])throw SifException::conflict('Historical slice has no original lot');
+        return $out;
+    }
+
     /** Apply fiscal projection only to read statements; writes always use
      * the original immutable ledger. The fixed table name is not user input. */
     public static function prepareRead(PDO $db,string $sql):PDOStatement|false
@@ -82,14 +153,15 @@ final class HistoricalFundFiscalLinkRepository
                 ||Money::cents($p['net']??null)<=0)throw SifException::conflict('Invalid historical fiscal target');
             $byMember[$id]=$p;
         }
-        $out=[];
+        $out=[];$totals=[];
         foreach($plan as $lot){
-            $p=$byMember[$lot['id_insc']]??null;
-            if(!$p||$p['net']!==$lot['amount'])throw SifException::conflict('Historical receipt differs from fiscal net line');
+            $id=$lot['id_insc'];$p=$byMember[$id]??null;
+            if(!$p)throw SifException::conflict('Original historical lot has no fiscal target');
+            $totals[$id]=($totals[$id]??0)+Money::cents($lot['amount']);
             $out[]=$lot+['invoice_line_id'=>$p['invoice_line_id']];
-            unset($byMember[$lot['id_insc']]);
         }
-        if($byMember!==[])throw SifException::conflict('New fiscal products lack original funds');
+        foreach($byMember as $id=>$p)if(($totals[$id]??0)!==Money::cents($p['net']))
+            throw SifException::conflict('Historical receipt differs from fiscal net line');
         return $out;
     }
 
@@ -101,24 +173,43 @@ final class HistoricalFundFiscalLinkRepository
             ||!self::uuid($command)||!self::uuid($payment)||$bindings===[])
             throw SifException::unavailable('Historical existing fiscal binding terminal disabled');
         self::assertInstalled($db);
-        foreach($bindings as $b){
-            $q=$db->prepare("SELECT m.UUID_PAYMENT,m.UUID_FACTURA,m.ID_FACTURA_LINIA,m.ID_INSC_DESTI,m.IMPORT,m.MOVEMENT_TYPE,
-                f.SOURCE_TYPE,f.SOURCE_ID,f.UUID_FACTURA AS TARGET
-                FROM enrollment_fund_movement m JOIN factura_linia f ON f.ID=?
-                WHERE m.UUID_MOVEMENT=? FOR UPDATE");
-            $q->execute([$b['invoice_line_id'],$b['uuid_movement']]);$r=$q->fetch(PDO::FETCH_ASSOC);
-            if(!$r||$r['UUID_PAYMENT']!==$payment||$r['UUID_FACTURA']!==null||$r['ID_FACTURA_LINIA']!==null
-                ||$r['TARGET']!==$b['uuid_factura']||$r['IMPORT']!==$b['amount']||(int)$r['ID_INSC_DESTI']!==$b['id_insc']
-                ||$r['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||!in_array($r['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)
-                ||(string)$r['SOURCE_ID']!==(string)$b['id_insc'])
-                throw SifException::conflict('Original existing historical fiscal target changed');
-            $q=$db->prepare('INSERT INTO historical_fund_fiscal_link (UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,COMMAND_ID) VALUES (?,?,?,?)');
-            if(!$q->execute([$b['uuid_movement'],$b['uuid_factura'],$b['invoice_line_id'],$command])||$q->rowCount()!==1)
-                throw SifException::conflict('Historical fiscal binding not persisted');
+        $groups=[];foreach($bindings as $b)$groups[$b['uuid_movement']][]=$b;
+        ksort($groups,SORT_STRING);
+        foreach($groups as $movement=>$parts){
+            $q=$db->prepare('SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE');
+            $q->execute([$movement]);$raw=$q->fetch(PDO::FETCH_ASSOC);
+            if(!$raw||$raw['UUID_PAYMENT']!==$payment||$raw['UUID_FACTURA']!==null||$raw['ID_FACTURA_LINIA']!==null
+                ||$raw['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||$raw['CURRENCY']!=='EUR'
+                ||$raw['ID_INSC_ORIGEN']!==null||$raw['UUID_CREDIT']!==null||$raw['REVERSES_UUID_MOVEMENT']!==null)
+                throw SifException::conflict('Original historical fiscal target changed');
+            self::project([$raw],$parts);
+            $q=$db->prepare('SELECT UUID_MOVEMENT FROM historical_fund_fiscal_link WHERE UUID_MOVEMENT=? FOR UPDATE');
+            $q->execute([$movement]);if($q->fetchColumn()!==false)throw SifException::conflict('Historical lot already bound');
+            $slices=self::sliceInstalled($db);
+            if($slices){
+                $q=$db->prepare('SELECT UUID_MOVEMENT FROM historical_fund_fiscal_slice WHERE UUID_MOVEMENT=? FOR UPDATE');
+                $q->execute([$movement]);if($q->fetchColumn()!==false)throw SifException::conflict('Historical lot already divided');
+            }
+            if(count($parts)>1&&!$slices)throw SifException::unavailable('Historical fiscal slice migration required');
+            foreach($parts as $b){
+                $q=$db->prepare('SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE ID=? FOR UPDATE');
+                $q->execute([$b['invoice_line_id']]);$r=$q->fetch(PDO::FETCH_ASSOC);
+                if(!$r||$r['UUID_FACTURA']!==$b['uuid_factura']||!in_array($r['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)
+                    ||(string)$r['SOURCE_ID']!==(string)$b['id_insc'])
+                    throw SifException::conflict('Historical slice target line changed');
+                if(count($parts)>1){
+                    $q=$db->prepare('INSERT INTO historical_fund_fiscal_slice (UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,IMPORT,COMMAND_ID) VALUES (?,?,?,?,?)');
+                    $args=[$movement,$b['uuid_factura'],$b['invoice_line_id'],$b['amount'],$command];
+                }else{
+                    $q=$db->prepare('INSERT INTO historical_fund_fiscal_link (UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,COMMAND_ID) VALUES (?,?,?,?)');
+                    $args=[$movement,$b['uuid_factura'],$b['invoice_line_id'],$command];
+                }
+                if(!$q->execute($args)||$q->rowCount()!==1)throw SifException::conflict('Historical fiscal binding not persisted');
+            }
         }
     }
 
-    public function append(PDO $db,array $config,string $command,string $payment,string $invoice,array $plan,bool $shared):array
+    public function append(PDO $db,array $config,string $command,string $payment,string $invoice,array $plan,bool $shared,array $existing=[]):array
     {
         if(!ManualWorkspaceHistoricalFiscalCommand::enabled($config)||!$db->inTransaction()
             ||!self::uuid($command)||!self::uuid($payment)||!self::uuid($invoice))
@@ -141,15 +232,8 @@ final class HistoricalFundFiscalLinkRepository
             $products[]=['id_insc'=>(int)$l['SOURCE_ID'],'invoice_line_id'=>(int)$l['ID'],'net'=>$net];
         }
         $links=self::bind($plan,$products);
-        foreach($links as $l){
-            $q=$db->prepare('SELECT UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_DESTI,IMPORT,MOVEMENT_TYPE FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE');
-            $q->execute([$l['uuid_movement']]);$raw=$q->fetch(PDO::FETCH_ASSOC);
-            if(!$raw||$raw['UUID_PAYMENT']!==$payment||$raw['UUID_FACTURA']!==null||$raw['ID_FACTURA_LINIA']!==null
-                ||(int)$raw['ID_INSC_DESTI']!==$l['id_insc']||$raw['IMPORT']!==$l['amount']||$raw['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION')
-                throw SifException::conflict('Original historical lot changed');
-            $db->prepare('INSERT INTO historical_fund_fiscal_link (UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,COMMAND_ID) VALUES (?,?,?,?)')
-                ->execute([$l['uuid_movement'],$invoice,$l['invoice_line_id'],$command]);
-        }
+        $new=array_map(static fn(array $l):array=>$l+['uuid_factura'=>$invoice],$links);
+        $this->appendExisting($db,$config,$command,$payment,array_merge($existing,$new),true);
         return $links;
     }
 }

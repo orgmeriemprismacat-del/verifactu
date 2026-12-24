@@ -253,18 +253,18 @@ final class PaymentRepository
             throw SifException::conflict('Original historical CHARGE changed');
         if($historicalCommand!==null){
             HistoricalFundFiscalLinkRepository::assertInstalled($db);
-            $q=$db->prepare('SELECT l.UUID_MOVEMENT,l.COMMAND_ID FROM historical_fund_fiscal_link l JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
-                WHERE m.UUID_PAYMENT=? ORDER BY l.UUID_MOVEMENT FOR UPDATE');
+            $q=$db->prepare('SELECT l.UUID_MOVEMENT,l.COMMAND_ID FROM '.HistoricalFundFiscalLinkRepository::bindingSource($db).' l JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
+                WHERE m.UUID_PAYMENT=? ORDER BY l.UUID_MOVEMENT');
             $q->execute([$uuid]);$links=$q->fetchAll(\PDO::FETCH_ASSOC);
             if($links===[]||array_unique(array_column($links,'COMMAND_ID'))!==[$historicalCommand])
                 throw SifException::conflict('Original historical command does not own all fiscal links');
         }
         $q=$db->prepare("SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA FOR UPDATE");
         $q->execute([$uuid]);$current=$q->fetchAll(\PDO::FETCH_ASSOC);
-        $q=$db->prepare("SELECT UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_DESTI,ID_INSC_ORIGEN,IMPORT,CURRENCY,MOVEMENT_TYPE,UUID_CREDIT,REVERSES_UUID_MOVEMENT
-            FROM ".HistoricalFundFiscalLinkRepository::source($db)." WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT FOR UPDATE");
+        $q=$db->prepare("SELECT UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_DESTI,ID_INSC_ORIGEN,IMPORT,CURRENCY,MOVEMENT_TYPE,UUID_CREDIT,REVERSES_UUID_MOVEMENT
+            FROM ".HistoricalFundFiscalLinkRepository::fiscalSource($db)." WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT,ID_FACTURA_LINIA");
         $q->execute([$uuid]);$lots=$q->fetchAll(\PDO::FETCH_ASSOC);
-        $expected=\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::plan($p['IMPORT'],$current,$lots);
+        $expected=\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::plan($p['IMPORT'],$current,$lots,true);
         if($expected!==$plan||$expected['append']===[])throw SifException::conflict('Original historical allocation plan changed');
         $toAllocation=static fn(array $a):array=>['uuid_factura'=>$a['uuid_factura'],'amount'=>intdiv($a['amount_cents'],100).'.'.str_pad((string)($a['amount_cents']%100),2,'0',STR_PAD_LEFT),
             'allocation_type'=>$a['allocation_type']];

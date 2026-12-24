@@ -56,8 +56,8 @@ final class ManualWorkspaceHistoricalFiscalCommand
 
     private static function compareShares(array $lots,array $shares):void
     {
-        $expected=[];foreach($lots as $lot)$expected[$lot['id_insc']]=$lot['amount'];
-        $actual=[];foreach($shares as $share)$actual[$share['enrollment_id']]=$share['net'];
+        $expected=[];foreach($lots as $lot)$expected[$lot['id_insc']]=($expected[$lot['id_insc']]??0)+ManualLinkedSettlementPolicy::cents($lot['amount']);
+        $actual=[];foreach($shares as $share)$actual[$share['enrollment_id']]=ManualLinkedSettlementPolicy::cents($share['net']);
         ksort($expected);ksort($actual);
         if($expected!==$actual)throw SifException::conflict('Original historical distribution differs from canonical fiscal order');
     }
@@ -90,8 +90,8 @@ final class ManualWorkspaceHistoricalFiscalCommand
             $choice=ManualWorkspaceUc023Command::billingRequest($billing);
             $amount=$ev['new_amount'];$opUuid=self::operationUuid($payment['UUID_PAYMENT']);
             if($ev['fiscal_before']!=='0.00'){
-                $original=ManualWorkspaceLaterInstallmentPreview::originalContract($db,$web,$intra,$scope,$ev['family']['coverage'],$billing);
-                $source=Uc023LaterCommercialSnapshotProducer::buildHistorical($original,$fiscalScope,$payment,$opUuid);
+                $original=ManualWorkspaceLaterInstallmentPreview::originalContract($db,$web,$intra,$scope,$ev['coverage_after_existing'],$billing);
+                $source=Uc023LaterCommercialSnapshotProducer::buildHistorical($original,$fiscalScope,$payment,$opUuid,$amount);
                 $recipient=$source['billing'];$contract=$source;
             }else{
                 $source=Uc023ManualCommercialSnapshotProducer::observeHistorical($db,$web,$scope,$payment,$opUuid);
@@ -246,18 +246,10 @@ final class ManualWorkspaceHistoricalFiscalCommand
                 $issuer=new InvoiceService(new TransactionRunner($tx),new InvoicePayloadValidator(),new FiscalSequenceRepository(),
                     new InvoiceRepository($uuids,new HashCalculator()),new PaymentPayloadValidator(),$payments);
                 $settle=function(PDO $owner,array $invoice)use($config,$id,$uuid,$ev,$shared,$payments,$events,$audit):array{
-                    if($ev['route']['existing']!==[])(new Links())->appendExisting($owner,$config,$id,$uuid,$ev['route']['existing'],true);
-                    $links=(new Links())->append($owner,$config,$id,$uuid,$invoice['uuid_factura'],$ev['plan'],$shared);
-                    $effective=$ev['lots'];foreach($effective as &$lot){
-                        foreach($ev['route']['existing'] as $b)if($lot['UUID_MOVEMENT']===$b['uuid_movement']){
-                            $lot=array_replace($lot,['UUID_FACTURA'=>$b['uuid_factura'],'ID_FACTURA_LINIA'=>$b['invoice_line_id']]);break;
-                        }
-                        foreach($links as $link)if($lot['UUID_MOVEMENT']===$link['uuid_movement']){
-                            $lot=array_replace($lot,['UUID_FACTURA'=>$invoice['uuid_factura'],'ID_FACTURA_LINIA'=>$link['invoice_line_id']]);break;
-                        }
-                    }
-                    unset($lot);
-                    $plan=ManualWorkspaceHistoricalReceiptCommand::plan($ev['payment']['IMPORT'],$ev['existing_allocations'],$effective);
+                    $links=(new Links())->append($owner,$config,$id,$uuid,$invoice['uuid_factura'],$ev['plan'],$shared,$ev['route']['existing']);
+                    $new=array_map(static fn(array $l):array=>$l+['uuid_factura'=>$invoice['uuid_factura']],$links);
+                    $effective=Links::project(array_values(array_filter($ev['lots'],static fn($l)=>$l['UUID_PAYMENT']===$uuid)),array_merge($ev['route']['existing'],$new));
+                    $plan=ManualWorkspaceHistoricalReceiptCommand::plan($ev['payment']['IMPORT'],$ev['existing_allocations'],$effective,true);
                     $record=['payment_hash'=>$ev['payment']['PAYLOAD_HASH'],'scope'=>$ev['scope'],'plan'=>$plan,'bindings'=>$ev['route']['existing']];
                     // Preserve exact replay semantics of the original immutable payment.
                     $resource=ManualWorkspaceHistoricalReceiptCommand::RESOURCE;
@@ -451,10 +443,10 @@ final class ManualWorkspaceHistoricalFiscalCommand
             ||SharedCoverage::billingIdentity(['name'=>$f['BILLING_NOM_RAO'],'nif'=>$f['BILLING_NIF_CIF']])!=$intent['recipient_identity'])return $unknown;
         Links::assertInstalled($db);
         $links=ManualHistoricalFiscalEvidence::rows($db,"SELECT l.UUID_MOVEMENT,l.UUID_FACTURA,l.ID_FACTURA_LINIA,
-            m.UUID_PAYMENT,m.ID_INSC_DESTI,m.IMPORT,m.UUID_FACTURA AS ORIGINAL_FACTURA,m.ID_FACTURA_LINIA AS ORIGINAL_LINE,
+            m.UUID_PAYMENT,m.ID_INSC_DESTI,l.IMPORT,m.UUID_FACTURA AS ORIGINAL_FACTURA,m.ID_FACTURA_LINIA AS ORIGINAL_LINE,
             fl.SOURCE_ID,fl.SOURCE_TYPE,fl.UUID_FACTURA AS LINE_FACTURA
-            FROM historical_fund_fiscal_link l JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
-            JOIN factura_linia fl ON fl.ID=l.ID_FACTURA_LINIA WHERE l.COMMAND_ID=? AND l.UUID_FACTURA=? ORDER BY m.ID_INSC_DESTI LIMIT 501",[$id,$f['UUID_FACTURA']]);
+            FROM ".Links::bindingSource($db)." l JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
+            JOIN factura_linia fl ON fl.ID=l.ID_FACTURA_LINIA WHERE l.COMMAND_ID=? AND l.UUID_FACTURA=? ORDER BY m.ID_INSC_DESTI,m.UUID_MOVEMENT LIMIT 501",[$id,$f['UUID_FACTURA']]);
         $actual=[];
         foreach($links as $l){
             if($l['UUID_FACTURA']!==$f['UUID_FACTURA']||$l['LINE_FACTURA']!==$f['UUID_FACTURA']||$l['UUID_PAYMENT']!==$done['uuid_payment']

@@ -65,6 +65,11 @@ check($snapshot['historical_payment_uuid']===$b&&$snapshot['paid_before']==='50.
 check($later['price']['gross']==='47.37'&&$later['price']['discount']==='2.37','remaining cumulative discount exactly closes contract');
 check(!isset($later['payment']),'no synthetic new payment in proposal');
 reject(fn()=>\Prisma\Sif\Service\Uc023LaterCommercialSnapshotProducer::buildHistorical($original,$scope,array_replace($payment,['IMPORT'=>'45.01']),$j));
+$mixedPayment=array_replace($payment,['IMPORT'=>'60.00']);
+$residual=\Prisma\Sif\Service\Uc023LaterCommercialSnapshotProducer::buildHistorical($original,$scope,$mixedPayment,$j,'45.00');
+$rp=json_decode($residual['operation']['PRICE_SNAPSHOT_JSON'],true);
+check($rp['historical_original_amount']==='60.00'&&$rp['requested_amount']==='45.00','mixed course residual preserves original receipt identity and total');
+reject(fn()=>\Prisma\Sif\Service\Uc023LaterCommercialSnapshotProducer::buildHistorical($original,$scope,$mixedPayment,$j,'60.01'));
 echo "PASS subsequent historical course receipt uses the frozen cumulative discount and no new CHARGE\n";
 
 // PACK/GRUP mixed: two distinct original lots, 50 to existing F1, 45 to new F1.
@@ -89,7 +94,13 @@ $r=F::reconcile($payments,$lots,[],[1=>'95.00'],$lines,$invoices);
 $split=F::route($a,$r,$lines);
 check($split['requires_split']&&$split['existing'][0]['uuid_factura']===$i&&$split['existing'][1]['uuid_factura']===$j,'FIFO original fiscal order and split detection');
 check($split['existing'][0]['amount']==='50.00'&&$split['existing'][1]['amount']==='45.00','split preserves amount');
-reject(fn()=>F::assignExisting($a,$r,$lines));
+check(F::assignExisting($a,$r,$lines)===$split['existing'],'exact split can be prepared');
+$projected=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::project($lots,$split['existing']);
+check(count($projected)===2&&$projected[0]['UUID_MOVEMENT']===$u&&$projected[1]['UUID_MOVEMENT']===$u,'no new economic UUID');
+check(H::plan('95.00',[],$projected)['append'][1]['amount_cents']===4500,'split fiscal amounts');
+check(F::reconcile($payments,$projected,[],[1=>'95.00'],$lines,$invoices)['used']===[11=>5000,12=>4500],'persisted fiscal projection preserves exact lots');
+reject(fn()=>\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::project($lots,[$split['existing'][0]]));
+reject(fn()=>F::reconcile($payments,[$projected[0]],[],[1=>'50.00'],$lines,$invoices));
 // Original allocation already exists; extension needs a separate immutable fact.
 $lots=[$lot($u,$a,1,'50.00',$i,11),$lot($v,$a,1,'45.00')];
 $lines=[11=>['uuid_factura'=>$i,'id_insc'=>1,'net_cents'=>9500]];
@@ -97,5 +108,11 @@ $invoices=[$i=>['net_cents'=>9500,'issue_order'=>1]];
 $r=F::reconcile($payments,$lots,[$a=>[['UUID_FACTURA'=>$i,'IMPORT_ASSIGNAT'=>'50.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']]],[1=>'95.00'],$lines,$invoices);
 $ext=F::route($a,$r,$lines);
 check($ext['requires_enlargement']&&$ext['prior_delta'][$i]===4500,'extension detected without rewriting allocation');
-reject(fn()=>F::assignExisting($a,$r,$lines));
-echo "PASS atomic whole-lot mixed routing, canonical fiscal FIFO, split and extension review\n";
+$extended=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::project($lots,F::assignExisting($a,$r,$lines));
+$before=[['UUID_FACTURA'=>$i,'IMPORT_ASSIGNAT'=>'50.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']];
+$delta=H::plan('95.00',$before,$extended,true);
+check($delta['append']=== [['uuid_factura'=>$i,'amount_cents'=>4500,'allocation_type'=>'INVOICE_PAYMENT']],'append only original missing delta');
+$after=array_merge($before,[['UUID_FACTURA'=>$i,'IMPORT_ASSIGNAT'=>'45.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']]);
+check(H::allocations($after)===$delta['after'],'multiple append-only rows aggregate to the original fiscal allocation');
+check(F::reconcile($payments,$extended,[$a=>$after],[1=>'95.00'],$lines,$invoices)['allocated'][$a][$i]===9500,'append-only allocation reconciles');
+echo "PASS atomic whole-lot mixed routing, canonical fiscal FIFO, split and append-only extension\n";

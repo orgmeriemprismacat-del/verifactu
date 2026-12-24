@@ -162,7 +162,7 @@ final class ManualLinkedSettlementReader
         }
         $marks=implode(',',array_fill(0,count($ids),'?'));
         $movements=self::rows($db,"SELECT UUID_PAYMENT,UUID_FACTURA,MOVEMENT_TYPE,ID_INSC_DESTI,IMPORT
-            FROM ".HistoricalFundFiscalLinkRepository::source($db)." WHERE ID_INSC_ORIGEN IN ($marks) OR ID_INSC_DESTI IN ($marks) LIMIT 2001",
+            FROM ".HistoricalFundFiscalLinkRepository::fiscalSource($db)." WHERE ID_INSC_ORIGEN IN ($marks) OR ID_INSC_DESTI IN ($marks) LIMIT 2001",
             array_merge($ids,$ids),2000);
         $receipts=self::rows($db,'SELECT UUID_PAYMENT,ESTAT,TIPUS_MOVIMENT,IMPORT FROM payment_transaction WHERE IDPAG=? LIMIT 501',[$idpag],500);
         $found=[];foreach($receipts as $r){
@@ -314,7 +314,7 @@ final class ManualLinkedSettlementReader
         // Never fabricate lots or expose a remainder as available. With no
         // exact fiscal allocation, enrollment attribution remains mandatory.
         $lots=self::rows($db,'SELECT MOVEMENT_TYPE,ID_INSC_ORIGEN,ID_INSC_DESTI,UUID_FACTURA,ID_FACTURA_LINIA,IMPORT
-            FROM '.HistoricalFundFiscalLinkRepository::source($db).' WHERE UUID_PAYMENT=? LIMIT 2001',[$uuid],2000);
+            FROM '.HistoricalFundFiscalLinkRepository::fiscalSource($db).' WHERE UUID_PAYMENT=? LIMIT 2001',[$uuid],2000);
         $attributed=0;$fundByInvoice=[];$unlinked=0;
         foreach($lots as $lot){
             $id=(int)$lot['ID_INSC_DESTI'];$amount=Policy::cents($lot['IMPORT']);
