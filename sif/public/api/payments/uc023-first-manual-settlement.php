@@ -7,14 +7,6 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
-http_response_code(503);
-echo json_encode([
-    'ok'=>false,'status'=>'UNAVAILABLE','retry_payment'=>false,
-    'invoice_issued'=>false,'payment_registered'=>false,
-    'notification_queued'=>false,
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-return;
-
 require dirname(__DIR__,3) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
@@ -36,6 +28,9 @@ try {
         throw SifException::validation('Invalid UC023 settlement request');
     }
     $config=require dirname(__DIR__,3) . '/config/sif.php';
+    if (!(\Prisma\Sif\Service\ManualLinkedRuntime::writeEnabled('UC023',$config)||\Prisma\Sif\Service\ManualLinkedRuntime::writeEnabled('LATER',$config))
+        || !\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))
+        throw SifException::unavailable('UC023 linked workspace terminal disabled');
     $sif=ConnectionFactory::make($config);
     $internal=$config['internal_api']??[];
     $actor=(new InternalApiAuthenticator($sif,new InternalApiRequestRepository(),
@@ -43,8 +38,10 @@ try {
         (int)($internal['max_clock_skew_seconds']??300)
     ))->authenticate($_SERVER,$body,'POST','/api/payments/uc023-first-manual-settlement.php');
     $request=json_decode($body,true,16,JSON_THROW_ON_ERROR);
-    // Staged workspace consumer; intentionally unreachable above until the
-    // joint release review removes the original hard 503 AND authorizes it.
+    $route=is_array($request)&&is_string($request['action']??null)?\Prisma\Sif\Service\ManualLinkedRuntime::action($request['action']):null;
+    if ($route===null||!in_array($request['action'],['CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL'],true))
+        throw SifException::unavailable('Only linked manual commands allowed');
+    \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sif,$actor,$route[0],true);
     if (is_array($request)&&($request['action']??null)==='CONFIRM_WORKSPACE_FIRST_MANUAL') {
         $result=(new \Prisma\Sif\Service\ManualWorkspaceUc023Command())->execute(
             $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),

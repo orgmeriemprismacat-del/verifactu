@@ -39,7 +39,7 @@ final class ManualFirstFractionRuntimeDatabaseGuard
 
     private function assertDatabase(PDO $db, string $environment): void
     {
-        $expected = self::DATABASES[$environment] ?? null;
+        $expected = $environment==='production'&&(ManualLinkedRuntime::active('UC023',true)||ManualLinkedRuntime::active('LATER',true))?'factures':(self::DATABASES[$environment]??null);
         if ($expected === null) {
             throw SifException::unavailable('UC023 first-manual target environment is not authorized');
         }

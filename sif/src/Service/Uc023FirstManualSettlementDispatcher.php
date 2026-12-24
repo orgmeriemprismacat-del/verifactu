@@ -24,7 +24,7 @@ final class Uc023FirstManualSettlementDispatcher
     ): array
     {
         $environment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
-        if (!in_array($environment, ['development', 'test', 'preproduction'], true)
+        if ((!in_array($environment, ['development', 'test', 'preproduction'], true)&&!ManualLinkedRuntime::active(null,true))
             || getenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED') !== '1'
             || getenv('SIF_UC023_HUMAN_BANK_REVIEW_SETTLEMENT_ENABLED') !== '1'
             || getenv('SIF_UC023_HUMAN_BANK_REVIEW_ENABLED') !== '1') {
@@ -164,7 +164,7 @@ final class Uc023FirstManualSettlementDispatcher
             'notification_idempotency_reused'=>null,'smtp_attempted'=>false,'retry_payment'=>false,
             'safe_to_repeat_settlement'=>false];
         if($sif->inTransaction()||!self::uuid($payment)||!self::uuid($invoice)||$idInsc<1
-            ||!in_array(getenv('SIF_ENV'),['development','test','preproduction'],true))return $pending;
+            ||(!in_array(getenv('SIF_ENV'),['development','test','preproduction'],true)&&!ManualLinkedRuntime::active(null,true)))return $pending;
         $lock='sif:uc023:postcommit:'.$payment;
         $owned=false;
         try{

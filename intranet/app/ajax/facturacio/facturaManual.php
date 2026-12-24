@@ -40,6 +40,11 @@ try {
         throw new InvalidArgumentException('La petició ha de ser un objecte JSON',400);
     }
     $action=$input['action']??null;
+    if(getenv('SIF_ENV')!=='development') {
+        if(in_array($action,['ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CREATE_ENTITY','UPDATE_ENTITY','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
+        $scope=match($action){'EXECUTE_UC004_WORKSPACE'=>'UC004','EXECUTE_SHARED_WORKSPACE_FISCAL'=>'SHARED_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT'=>'HISTORICAL_RECEIPT','EXECUTE_HISTORICAL_FISCAL'=>'HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'=>'TPV','LINKED_INVOICE_MAIL_QUEUE'=>'MAIL','UC023_WORKSPACE_POSTCOMMIT_RECOVERY','SHARED_WORKSPACE_RECOVER_PROJECTION'=>'RECOVERY','RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_APPROVE'=>'RECTIFICATION',default=>null};
+        if($scope!==null)ManualLinkedRuntime::assertWrite($scope);
+    }
     require_once $root.'/app/ManualWorkspaceRectificationSession.php';
     $rectActor=(string)$identity['actor_id'];
     if(in_array($action,['ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE','EXECUTE_SHARED_WORKSPACE_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT','EXECUTE_HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'],true)
@@ -315,7 +320,7 @@ try {
             if(($result['_http_status']??null)!==200||($result['ok']??null)!==true||!is_array($result['commands']??null))
                 throw new RuntimeException('No es poden recuperar les factures vinculades UC023',503);
             foreach($result['commands'] as &$entry){
-                if(getenv('INTRA_MANUAL_UC023_POSTCOMMIT_RECOVERY_DEV_ENABLED')!=='1')$entry['postcommit_recovery_available']=false;
+                if((getenv('SIF_ENV')==='development'?getenv('INTRA_MANUAL_UC023_POSTCOMMIT_RECOVERY_DEV_ENABLED')!=='1':!ManualLinkedRuntime::writeEnabled('RECOVERY')))$entry['postcommit_recovery_available']=false;
                 ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$entry);
             }
             unset($entry);
@@ -335,7 +340,7 @@ try {
                 catch(Throwable $error){error_log('INTRA_UC023_ACK_UNCERTAIN');}
             }
             $postcommit=$action==='UC023_WORKSPACE_POSTCOMMIT_RECOVERY';
-            if($postcommit&&getenv('INTRA_MANUAL_UC023_POSTCOMMIT_RECOVERY_DEV_ENABLED')!=='1')
+            if($postcommit&&(getenv('SIF_ENV')==='development'?getenv('INTRA_MANUAL_UC023_POSTCOMMIT_RECOVERY_DEV_ENABLED')!=='1':!ManualLinkedRuntime::writeEnabled('RECOVERY')))
                 throw new RuntimeException('Recuperació posterior a l’emissió desactivada.',503);
             if($postcommit&&!session_write_close())throw new RuntimeException('No es pot iniciar la recuperació.',503);
             $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$postcommit?'UC023_WORKSPACE_POSTCOMMIT_RECOVERY':'UC023_WORKSPACE_STATUS','command_id'=>$id]);
@@ -347,7 +352,7 @@ try {
                 throw new RuntimeException('No es pot recuperar la sessió original',503);
             ManualWorkspaceUc023Session::reconcile($_SESSION,$actor,$result);
             unset($result['_http_status']);
-            if(getenv('INTRA_MANUAL_UC023_POSTCOMMIT_RECOVERY_DEV_ENABLED')!=='1')$result['postcommit_recovery_available']=false;
+            if((getenv('SIF_ENV')==='development'?getenv('INTRA_MANUAL_UC023_POSTCOMMIT_RECOVERY_DEV_ENABLED')!=='1':!ManualLinkedRuntime::writeEnabled('RECOVERY')))$result['postcommit_recovery_available']=false;
             if(($result['status']??null)==='UC023_COMMITTED'&&($ack['status']??null)==='UC023_COMMITTED'
                 &&($ack['uuid_factura']??null)===$result['uuid_factura']&&($ack['uuid_payment']??null)===$result['uuid_payment']){
                 foreach(['web_projection_status','web_summary_status','notification_status','notification_queued'] as $key)

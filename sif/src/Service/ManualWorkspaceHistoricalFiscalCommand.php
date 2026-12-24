@@ -29,9 +29,8 @@ final class ManualWorkspaceHistoricalFiscalCommand
 
     public static function enabled(array $config):bool
     {
-        return self::TERMINAL_RELEASED&&($config['env']??null)==='development'
-            &&getenv('SIF_ENV')==='development'
-            &&getenv('SIF_MANUAL_HISTORICAL_FISCAL_DEV_ENABLED')==='1'
+        return ((self::TERMINAL_RELEASED&&($config['env']??null)==='development'&&getenv('SIF_ENV')==='development')||ManualLinkedRuntime::writeEnabled('HISTORICAL_FISCAL',$config))
+            &&(ManualLinkedRuntime::writeEnabled('HISTORICAL_FISCAL',$config)||getenv('SIF_MANUAL_HISTORICAL_FISCAL_DEV_ENABLED')==='1')
             &&SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled();
     }
 
@@ -65,7 +64,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
     private function prepare(PDO $db,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $collection,array $billing,?array $lockedIds=null):array
     {
         $actor=self::authorize($db,$config,$actor);
-        if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'||$intra->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev')
+        if($web->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web')||$intra->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('intranet'))
             throw SifException::unavailable('Historical fiscal source must be DEV');
         $ev=ManualHistoricalFiscalEvidence::observe($db,$web,$anchor,$collection,$lockedIds);
         $scope=$ev['scope'];$payment=$ev['payment'];$shared=$scope['kind']!=='CURS';
@@ -231,7 +230,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
         $events=new SifAuditEventRepository();
         $audit=static fn(string $action,string $result,array $data,string $resource=self::RESOURCE,string $resourceId=""):array=>[
             'request_id'=>$id,'correlation_id'=>$id,'action'=>$action,'result'=>$result,'resource_type'=>$resource,
-            'resource_id'=>$resourceId!==""?$resourceId:$id,'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN',
+            'resource_id'=>$resourceId!==""?$resourceId:$id,'source_environment'=>ManualLinkedRuntime::auditEnvironment(),'source_channel'=>'INTRANET','actor_type'=>'HUMAN',
             'actor_id'=>$actor['actor_id'],'actor_role'=>$actor['invoice_before_payment_write_role'],
             'reason_code'=>'MANUAL_HISTORICAL_FISCAL','after_hash'=>$hash,'changeset'=>$data];
         $read=function(PDO $tx)use($ids,$web,$intra,$config,$actor,$c,$hash,$delivery):array{
@@ -396,7 +395,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
             AND c.AFTER_HASH=d.AFTER_HASH AND BINARY c.ACTOR_ID=BINARY d.ACTOR_ID
             WHERE c.RESOURCE_TYPE=? AND c.ACTION='COMPLETE' AND c.RESULT='SUCCEEDED'
             AND d.ACTION='DISPATCH' AND d.RESULT='REQUESTED' AND c.SOURCE_CHANNEL='INTRANET' AND d.SOURCE_CHANNEL='INTRANET'
-            AND c.SOURCE_ENVIRONMENT='DEVELOPMENT' AND d.SOURCE_ENVIRONMENT='DEVELOPMENT'
+            AND c.SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND d.SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."'
             AND JSON_UNQUOTE(JSON_EXTRACT(c.CHANGESET_JSON,'$.uuid_factura'))=?
             AND JSON_UNQUOTE(JSON_EXTRACT(d.CHANGESET_JSON,'$.payment_uuid'))=? LIMIT 2",
             [self::RESOURCE,$invoice,$payment],1)!==[];
@@ -416,9 +415,9 @@ final class ManualWorkspaceHistoricalFiscalCommand
               ON c.RESOURCE_TYPE=d.RESOURCE_TYPE AND c.RESOURCE_ID=d.RESOURCE_ID AND c.REQUEST_ID=d.REQUEST_ID
              AND c.AFTER_HASH=d.AFTER_HASH AND BINARY c.ACTOR_ID=BINARY d.ACTOR_ID
              AND c.ACTION='COMPLETE' AND c.RESULT='SUCCEEDED'
-             AND c.SOURCE_ENVIRONMENT='DEVELOPMENT' AND c.SOURCE_CHANNEL='INTRANET'
+             AND c.SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND c.SOURCE_CHANNEL='INTRANET'
             WHERE d.RESOURCE_TYPE=? AND d.ACTION='DISPATCH' AND d.RESULT='REQUESTED'
-              AND d.SOURCE_ENVIRONMENT='DEVELOPMENT' AND d.SOURCE_CHANNEL='INTRANET'
+              AND d.SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND d.SOURCE_CHANNEL='INTRANET'
               AND d.RESOURCE_ID=d.REQUEST_ID AND d.REASON_CODE='MANUAL_HISTORICAL_FISCAL'
               AND JSON_UNQUOTE(JSON_EXTRACT(c.CHANGESET_JSON,'$.uuid_factura'))=?
               AND JSON_UNQUOTE(JSON_EXTRACT(d.CHANGESET_JSON,'$.payment_uuid'))=? LIMIT 2".$suffix,
@@ -495,7 +494,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
     {
         $r=ManualHistoricalFiscalEvidence::rows($db,"SELECT AFTER_HASH,CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=?
             AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ? AND ACTION='DISPATCH' AND RESULT='REQUESTED'
-            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2".($locked?' FOR UPDATE':''),[self::RESOURCE,$id,$id,$actor['actor_id']],1);
+            AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET' LIMIT 2".($locked?' FOR UPDATE':''),[self::RESOURCE,$id,$id,$actor['actor_id']],1);
         return $r[0]??null;
     }
 
@@ -503,7 +502,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
     {
         $actor=self::authorize($db,$config,$actor);
         $rows=ManualHistoricalFiscalEvidence::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=?
-            AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET'
+            AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET'
             AND BINARY ACTOR_ID=BINARY ? ORDER BY ID DESC LIMIT 20",[self::RESOURCE,$actor['actor_id']],20);
         return array_map(fn($r)=>$this->status($db,$config,$actor,$r['RESOURCE_ID']),$rows);
     }
@@ -518,7 +517,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
         $intent=json_decode($d['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
         $rows=ManualHistoricalFiscalEvidence::rows($db,"SELECT CHANGESET_JSON,AFTER_HASH FROM sif_audit_event
             WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ?
-            AND ACTION='COMPLETE' AND RESULT='SUCCEEDED' AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2",
+            AND ACTION='COMPLETE' AND RESULT='SUCCEEDED' AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET' LIMIT 2",
             [self::RESOURCE,$id,$id,$actor['actor_id']],1);
         if(count($rows)!==1||$rows[0]['AFTER_HASH']!==$d['AFTER_HASH'])return $unknown;
         $done=json_decode($rows[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);

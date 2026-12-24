@@ -428,7 +428,7 @@ final class Uc023ManualCommercialSnapshotProducer
         $rows=self::rows($db,"SELECT CHANGESET_JSON FROM sif_audit_event
             WHERE RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND ACTION='DISPATCH' AND RESULT='REQUESTED'
                 AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ?
-                AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET'
+                AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET'
                 AND REASON_CODE='UC023_WORKSPACE_DISPATCH' LIMIT 2 FOR UPDATE",[$command,$command,$actor]);
         $journal=count($rows)===1?json_decode($rows[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR):null;
         if(!is_array($journal)||($journal['uuid_operation']??null)!==$this->operation['UUID_OPERATION']
@@ -495,7 +495,7 @@ final class Uc023ManualCommercialSnapshotProducer
 
     private static function assertTarget(PDO $sif,PDO $web,bool $unpaidRead=false):void
     {
-        if((getenv('SIF_ENV')!=='development' && !($unpaidRead && TransitionalBusinessRuntime::enabled('MANUAL_UC004')))||$sif===$web
+        if((getenv('SIF_ENV')!=='development' && !ManualLinkedRuntime::active() && !($unpaidRead && TransitionalBusinessRuntime::enabled('MANUAL_UC004')))||$sif===$web
             ||$sif->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('sif')
             ||$web->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('web'))
             throw SifException::unavailable('UC023 producer requires isolated DEV targets');

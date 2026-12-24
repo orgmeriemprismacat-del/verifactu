@@ -30,7 +30,7 @@ final class ManualWorkspaceTpvRecovery
 
     private static function enabled():bool
     {
-        return self::TERMINAL_RELEASED&&getenv('SIF_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')==='1'
+        return (self::TERMINAL_RELEASED||ManualLinkedRuntime::writeEnabled('TPV'))&&getenv('SIF_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')==='1'
             &&SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled();
     }
 
@@ -284,7 +284,7 @@ final class ManualWorkspaceTpvRecovery
                     (new SifAuditEventRepository())->append($db,[
                         'request_id'=>$actor['request_id'],'correlation_id'=>$job['UUID_JOB'],'action'=>$retry?'TPV_QUEUE_INCIDENT_RETRY':'TPV_QUEUE_RECOVERY',
                         'result'=>'SUCCEEDED','resource_type'=>'REDSYS_CALLBACK_JOB','resource_id'=>$job['UUID_JOB'],
-                        'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
+                        'source_environment'=>ManualLinkedRuntime::auditEnvironment(),'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
                         'reason_code'=>'MANUAL_WORKSPACE_TPV_RECOVERY','changeset'=>['intent'=>$e['uuid_intent'],'idpag'=>$e['idpag'],'signed_hash'=>$e['signed_hash'],'recovery_action'=>$data['recovery_action'],'attempts'=>(int)$job['ATTEMPTS']]
                     ]);
                 }

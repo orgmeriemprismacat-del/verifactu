@@ -131,13 +131,13 @@ final class Uc023HistoricalCommercialReconciliation
      * is unresolved. Durable even if feature flags are later turned off. */
     public static function assertCheckoutUnreserved(PDO $db,int $id):void
     {
-        if(!in_array(getenv('SIF_ENV'),['development','dev'],true))return;
-        if(!$db->inTransaction()||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
+        if(!in_array(getenv('SIF_ENV'),['development','dev','preproduction','production'],true))return;
+        if(!$db->inTransaction()||$db->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV')==='dev'?'sif_dev':ManualLinkedRuntime::schema('sif')))
             throw SifException::conflict('UC023 checkout reservation requires DEV transaction');
         $rows=self::rows($db,"SELECT e.UUID_EVENT FROM sif_audit_event e
             WHERE e.RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND e.ACTION='DISPATCH' AND e.RESULT='REQUESTED'
               AND JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.inscription_id'))=?
-              AND e.SOURCE_ENVIRONMENT='DEVELOPMENT' AND e.SOURCE_CHANNEL='INTRANET'
+              AND e.SOURCE_ENVIRONMENT='".(getenv('SIF_ENV')==='dev'?'DEVELOPMENT':ManualLinkedRuntime::auditEnvironment())."' AND e.SOURCE_CHANNEL='INTRANET'
               AND NOT EXISTS (
                 SELECT 1 FROM commercial_operation o
                 JOIN factura f ON f.UUID_FACTURA=o.UUID_FACTURA

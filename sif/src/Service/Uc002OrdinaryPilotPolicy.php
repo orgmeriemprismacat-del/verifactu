@@ -14,7 +14,7 @@ final class Uc002OrdinaryPilotPolicy
     public static function enabled(array $config, array $payload): bool
     {
         return getenv('SIF_UC002_ORDINARY_CORE_ENABLED') === '1'
-            && in_array($config['env'] ?? null, ['development', 'test', 'preproduction'], true)
+            && (in_array($config['env'] ?? null, ['development', 'test', 'preproduction'], true)||ManualLinkedRuntime::active('COLLECTION',true))
             && ($payload['source_channel'] ?? null) === 'INTRANET'
             && in_array($payload['method'] ?? null, ['MANUAL', 'TRANSFERENCIA'], true)
             && ($payload['movement_type'] ?? null) === 'CHARGE'

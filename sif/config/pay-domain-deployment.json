@@ -542,6 +542,7 @@
     "src/Service/TransitionalProjectionIngress.php",
     "src/Service/TransitionalEnrollmentPaymentProjection.php",
     "src/Service/ManualLinkedCollectionCommand.php",
+    "src/Service/ManualLinkedRuntime.php",
     "src/Service/ManualUc004NetCoverage.php",
     "src/Service/ManualWorkspaceSharedCollection.php",
     "src/Service/ManualWorkspaceSharedFiscalDraft.php",

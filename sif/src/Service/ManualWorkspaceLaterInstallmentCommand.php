@@ -15,7 +15,7 @@ final class ManualWorkspaceLaterInstallmentCommand
 
     public static function enabled(array $config):bool
     {
-        return self::TERMINAL_RELEASED&&ManualWorkspaceUc023Command::enabled($config)
+        return (self::TERMINAL_RELEASED||ManualLinkedRuntime::writeEnabled('LATER',$config))&&ManualWorkspaceUc023Command::enabled($config)
             &&getenv('SIF_UC023_LATER_MANUAL_ATOMIC_ENABLED')==='1'
             &&getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED')==='1';
     }
@@ -57,8 +57,8 @@ final class ManualWorkspaceLaterInstallmentCommand
             $roles=array_values(array_intersect($roles,array_map(static fn($v)=>strtoupper(trim($v)),explode(',',(string)getenv($setting)))));
         if($roles===[])throw SifException::forbidden('UC023 later fiscal/bank role missing');
         $actor['actor_role']=$roles[0];$actor['authenticated_internal']=true;
-        (new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'development');
-        (new ManualFirstFractionRuntimeDatabaseGuard())->assertSafeTarget($db,'development');
+        (new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,(string)getenv('SIF_ENV'));
+        (new ManualFirstFractionRuntimeDatabaseGuard())->assertSafeTarget($db,(string)getenv('SIF_ENV'));
         $guard=new ManualWorkspaceLaterInstallmentGuard($web,$intra,$config,$actor,$command);
         // Commit the original dispatch before any staging / money. The
         // subsequent transaction either writes ALL graphs or none of them.
@@ -105,7 +105,7 @@ final class ManualWorkspaceLaterInstallmentCommand
             (new SifAuditEventRepository())->append($db,[
                 'request_id'=>$c['command_id'],'correlation_id'=>$c['command_id'],'action'=>'DISPATCH','result'=>'REQUESTED',
                 'resource_type'=>'UC023_WORKSPACE_COMMAND','resource_id'=>$c['command_id'],
-                'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN',
+                'source_environment'=>ManualLinkedRuntime::auditEnvironment(),'source_channel'=>'INTRANET','actor_type'=>'HUMAN',
                 'actor_id'=>$actor['actor_id'],'actor_role'=>$actor['actor_role'],'reason_code'=>'UC023_WORKSPACE_DISPATCH',
                 'after_hash'=>$c['fingerprint'],'changeset'=>[
                     'kind'=>'LATER','uuid_operation'=>$uuid,'inscription_id'=>$scope['inscription_id'],'idpag'=>$scope['idpag'],
@@ -128,7 +128,7 @@ final class ManualWorkspaceLaterInstallmentCommand
         $r=self::rows($db,"SELECT AFTER_HASH,CHANGESET_JSON FROM sif_audit_event
             WHERE RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ?
             AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND REASON_CODE='UC023_WORKSPACE_DISPATCH'
-            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2".($locked?' FOR UPDATE':''),[$id,$id,$actor['actor_id']]);
+            AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET' LIMIT 2".($locked?' FOR UPDATE':''),[$id,$id,$actor['actor_id']]);
         if(count($r)!==1)return null;
         $intent=json_decode($r[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
         return ($intent['kind']??null)==='LATER'?$r[0]+['intent'=>$intent]:null;

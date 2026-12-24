@@ -23,8 +23,7 @@ final class ManualLinkedCollectionCommand
 
     public static function enabled(array $config):bool
     {
-        return ($config['env']??null)==='development'&&getenv('SIF_ENV')==='development'
-            &&getenv('SIF_MANUAL_LINKED_COLLECTION_DEV_ENABLED')==='1'
+        return ((($config['env']??null)==='development'&&getenv('SIF_ENV')==='development'&&getenv('SIF_MANUAL_LINKED_COLLECTION_DEV_ENABLED')==='1')||ManualLinkedRuntime::writeEnabled('COLLECTION',$config))
             &&getenv('SIF_UC002_ORDINARY_CORE_ENABLED')==='1'
             &&SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled();
     }
@@ -32,7 +31,7 @@ final class ManualLinkedCollectionCommand
     public static function authorize(PDO $db,array $config,array $actor,bool $write,bool $uc004Read=false):void
     {
         if(!((($config['env']??null)==='development' && getenv('SIF_ENV')==='development')
-                || ($uc004Read && !$write && TransitionalBusinessRuntime::enabled('MANUAL_UC004',$config)))
+                || ManualLinkedRuntime::active(null,$write) || ($uc004Read && !$write && TransitionalBusinessRuntime::enabled('MANUAL_UC004',$config)))
             ||$db->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('sif')
             ||($write&&!self::enabled($config)))
             throw SifException::unavailable('Manual linked collection is not enabled');
@@ -190,7 +189,7 @@ final class ManualLinkedCollectionCommand
     /** Check WEB again before UC086 terminal/commit, no WEB mutation here. */
     public function assertWeb(PDO $web,array $payload):void
     {
-        if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+        if($web->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web'))
             throw SifException::unavailable('Manual collection WEB target is not DEV');
         $scope=$payload['manual_linked_scope'];$id=$scope['id_insc'];
         $rows=self::rows($web,'SELECT ID,IDPAG,TIPUS_INSC,`INSC CURS` AS ESTAT,CAST(A_PAGAR AS CHAR) AS NET,CAST(PAGAMENT AS CHAR) AS PAID FROM inscripcions WHERE IDPAG=? LIMIT 2',[$payload['idpag']],2);

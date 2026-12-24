@@ -40,7 +40,7 @@ final class ManualFirstFractionCanonicalIssuer
     {
         if (!$db->inTransaction()
             || getenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED') !== '1'
-            || !in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction'], true)) {
+            || (!in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction'], true)&&!(ManualLinkedRuntime::active('UC023',true)||ManualLinkedRuntime::active('LATER',true)))) {
             throw SifException::unavailable('UC023 canonical MANUAL issuer is disabled or has no owned transaction');
         }
         if (($prepared['status'] ?? null) !== 'VALIDATED_FISCAL_PAYLOAD_NOT_ISSUED'
