@@ -1072,6 +1072,11 @@ final class EnrollmentFundMovementRepository
             return $result;
         }
 
+        if (\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()) {
+            (new \Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection())->assertNoPending($db,
+                [$normalized['id_insc_origin'],$normalized['id_insc_destination']]);
+        }
+
         $available = $this->availableAmountForInscription(
             $db,
             $normalized['id_insc_origin'],
@@ -1197,6 +1202,16 @@ final class EnrollmentFundMovementRepository
             );
         }
 
+        \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
+        $lockedIds=null;
+        if (\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()) {
+            $selector=$this->findMovementByUuid($db,$normalized['reverses_uuid_movement']);
+            if ($selector===null || $selector['MOVEMENT_TYPE']!=='INTERNAL_TRANSFER')
+                throw SifException::conflict('Original transfer scope unavailable');
+            $lockedIds=[(int)$selector['ID_INSC_ORIGEN'],(int)$selector['ID_INSC_DESTI']];
+            \Prisma\Sif\Service\SensitiveDiscountPaymentFence::lockAndAssertIds($db,$lockedIds);
+        }
+
         $existing = $this->findByIdempotencyKey(
             $db,
             $normalized['idempotency_key'],
@@ -1224,6 +1239,9 @@ final class EnrollmentFundMovementRepository
         $normalized['id_insc_origin'] = (int) $original['ID_INSC_ORIGEN'];
         $normalized['id_insc_destination'] = (int) $original['ID_INSC_DESTI'];
 
+        if ($lockedIds!==null && $lockedIds!==[$normalized['id_insc_origin'],$normalized['id_insc_destination']])
+            throw SifException::conflict('Original transfer scope changed');
+
         $this->ensureOriginConsumptionProvenance(
             $db,
             $normalized['id_insc_origin'],
@@ -1238,6 +1256,11 @@ final class EnrollmentFundMovementRepository
             $this->assertInternalTransferReversalMatches($existing, $normalized);
 
             return $this->reversalResult($existing, $original, true);
+        }
+
+        if (\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()) {
+            (new \Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection())->assertNoPending($db,
+                [$normalized['id_insc_origin'],$normalized['id_insc_destination']]);
         }
 
         $alreadyReversed = $this->findReversalOf(

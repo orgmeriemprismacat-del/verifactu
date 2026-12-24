@@ -31,6 +31,13 @@ final class ManualLinkedRuntime
                 && ($config['aeat']['send_enabled']??null)===false
                 && ($config['documents']['fiscal_qr_enabled']??null)===false));
     }
+    /** Request bit closes the legacy channels even before qualification. */
+    public static function fenceRequested():bool
+    {return self::flag('PAYMENT_PROJECTION_FENCE')||self::flag('PAYMENT_PROJECTION_FENCE_QUALIFIED');}
+    public static function assertCoherentFence():void
+    {
+        if(self::fenceRequested()&&!self::fenceEnabled())throw SifException::unavailable('Cross-channel fence not qualified; retry original operation');
+    }
     public static function fenceEnabled():bool
     {
         return self::flag('PAYMENT_PROJECTION_FENCE') && self::flag('PAYMENT_PROJECTION_FENCE_QUALIFIED')

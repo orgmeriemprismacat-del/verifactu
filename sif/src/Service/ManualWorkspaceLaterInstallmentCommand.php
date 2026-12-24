@@ -47,6 +47,13 @@ final class ManualWorkspaceLaterInstallmentCommand
 
     public function execute(PDO $db,PDO $web,PDO $intra,array $config,array $actor,array $command):array
     {
+        if(!ManualLinkedRuntime::fenceEnabled())return $this->executeUnderLease($db,$web,$intra,$config,$actor,$command,false);
+        self::validate($command);
+        $result=CourseCancellationIngressFence::withAnchor($db,$web,$command['anchor'],fn()=>$this->executeUnderLease($db,$web,$intra,$config,$actor,$command,true));
+        return $result+(new Uc023FirstManualSettlementDispatcher())->continueCommittedReceipt($db,$config,$result['uuid_payment'],$result['uuid_factura'],$command['anchor']);
+    }
+    private function executeUnderLease(PDO $db,PDO $web,PDO $intra,array $config,array $actor,array $command,bool $deferPostcommit):array
+    {
         if(!self::enabled($config))throw SifException::unavailable('UC023 later terminal disabled');
         ManualWorkspaceUc023Command::authorize($db,$config,$actor,false);
         self::validate($command);
@@ -72,8 +79,8 @@ final class ManualWorkspaceLaterInstallmentCommand
         return ['ok'=>true,'status'=>'SIF_ATOMIC_LATER_MANUAL_SETTLEMENT_COMMITTED',
             'uuid_operation'=>$scope['uuid_operation'],'uuid_factura'=>$issued['uuid_factura'],
             'uuid_payment'=>$issued['uuid_payment'],'idempotency_reused'=>false,'fiscal_postcondition_verified'=>true]
-            +(new Uc023FirstManualSettlementDispatcher())->continueCommittedReceipt(
-                $db,$config,$issued['uuid_payment'],$issued['uuid_factura'],$scope['inscription_id']);
+            +($deferPostcommit?[]:(new Uc023FirstManualSettlementDispatcher())->continueCommittedReceipt(
+                $db,$config,$issued['uuid_payment'],$issued['uuid_factura'],$scope['inscription_id']));
     }
 
     private function reserve(PDO $db,array $actor,array $c,ManualWorkspaceLaterInstallmentGuard $guard):array

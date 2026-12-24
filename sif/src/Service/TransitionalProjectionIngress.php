@@ -21,6 +21,7 @@ final class TransitionalProjectionIngress
      * and retry the original operation, not wait retaining FLOW. */
     public static function assertNoForeignOwner(PDO $db,int $id):void
     {
+        ManualLinkedRuntime::assertCoherentFence();
         if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()) return;
         $session=self::session($db);
         $owner=self::scalar($db,'SELECT IS_USED_LOCK(?)',[self::lockName($id)]);
@@ -33,6 +34,7 @@ final class TransitionalProjectionIngress
      * FLOW before opening WEB. No new monetary operation or new lock. */
     public static function admitOrdinary(PDO $sif,array $ids):?string
     {
+        ManualLinkedRuntime::assertCoherentFence();
         if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()) return null;
         if ($sif->inTransaction() || $ids===[]) throw new \LogicException('Fresh ordinary projection required');
         $session=self::session($sif);
@@ -79,6 +81,7 @@ final class TransitionalProjectionIngress
      * money/adjustment reads span the family. Take all locks before such reads. */
     public static function runOrdinaryScope(PDO $sif,PDO $web,array $ids,\Closure $project):array
     {
+        ManualLinkedRuntime::assertCoherentFence();
         if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled())
             return $project(static function():void {});
         if ($sif===$web || $sif->inTransaction() || $web->inTransaction()
@@ -97,7 +100,7 @@ final class TransitionalProjectionIngress
         }
         ksort($names,SORT_NUMERIC);$ids=array_keys($names);
         $pair=self::pairIdentity($sif,$web);
-        $requested=[];
+        $requested=[];$webLease=null;
         try {
             foreach ($names as $name) {
                 self::assertPairIdentity($sif,$web,$pair);
@@ -113,13 +116,17 @@ final class TransitionalProjectionIngress
                 if (!in_array($got,[1,'1'],true)) throw new \RuntimeException('Projection acquisition uncertain');
                 $requested[$name]=true;
             }
+            // The PRE/PROD lease also excludes INTRA academic writers and
+            // preserves an outer callback lock on the same physical WEB session.
+            if(ManualLinkedRuntime::fenceEnabled())$webLease=CrossChannelEnrollmentLease::acquire($web,$ids);
             $session=self::admitOrdinary($sif,$ids);
             if ($session===null) throw new \RuntimeException('Shared projection gate lost');
-            $checkpoint=static function()use($sif,$web,$ids,$session,$pair):void {
+            $checkpoint=static function()use($sif,$web,$ids,$session,$pair,$webLease):void {
                 if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled())
                     throw new \RuntimeException('Shared projection gate lost');
                 self::assertPairIdentity($sif,$web,$pair);
                 self::assertStillOwned($sif,$ids,$session);
+                $webLease?->checkpoint();
             };
             $result=$project($checkpoint);
             $checkpoint();
@@ -137,7 +144,9 @@ final class TransitionalProjectionIngress
                         throw new \RuntimeException('Projection rollback uncertain');
                 } catch (\Throwable $e) { $cleanup??=$e; }
             }
-            if ($cleanup===null && $requested!==[]) {
+            $transactionsClosed=$cleanup===null;
+            if($transactionsClosed&&$webLease!==null){try{$webLease->release();}catch(\Throwable $e){$cleanup??=$e;}}
+            if ($transactionsClosed && $requested!==[]) {
                 self::assertPairIdentity($sif,$web,$pair);
                 foreach (array_reverse($requested,true) as $name=>$confirmed) {
                     try {
@@ -156,7 +165,9 @@ final class TransitionalProjectionIngress
     private static function pairIdentity(PDO $sif,PDO $web):array
     {
         if(getenv('SIF_ENV')==='development')return PendingRefundRegistration::devSessionIdentity($sif,$web);
-        if(!ManualLinkedRuntime::fenceEnabled()||$web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+        if($sif===$web||$web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+            ||$web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            ||!in_array($web->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
             ||self::scalar($web,'SELECT DATABASE()')!==ManualLinkedRuntime::schema('web'))throw new \LogicException('Projection pair mismatch');
         $id=self::scalar($web,'SELECT CONNECTION_ID()');
         if(!self::validSession($id))throw new \RuntimeException('WEB connection unavailable');
@@ -171,6 +182,7 @@ final class TransitionalProjectionIngress
     private static function session(PDO $db):string
     {
         if ($db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+            || (ManualLinkedRuntime::suffix()!==null&&($db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION||!in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)))
             || self::scalar($db,'SELECT DATABASE()')!==ManualLinkedRuntime::schema('sif'))
             throw new \LogicException('Physical DEV SIF fence required');
         $session=self::scalar($db,'SELECT CONNECTION_ID()');

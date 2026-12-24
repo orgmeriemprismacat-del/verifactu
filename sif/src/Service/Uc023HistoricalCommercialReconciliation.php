@@ -162,6 +162,32 @@ final class Uc023HistoricalCommercialReconciliation
               )
             LIMIT 1 FOR UPDATE",[(string)$id]);
         if($rows!==[])throw SifException::conflict('Manual first collection already reserved; recover original command');
+        if(ManualLinkedRuntime::fenceEnabled()){
+            // UC004 dispatch has its own durable transaction. A lost ACK
+            // cannot be treated as absence of the original preinvoice.
+            $reserved=self::rows($db,"SELECT e.UUID_EVENT FROM sif_audit_event e
+                WHERE e.RESOURCE_TYPE='UC004_WORKSPACE_COMMAND' AND e.ACTION='DISPATCH' AND e.RESULT='REQUESTED'
+                AND e.REASON_CODE='UC004_WORKSPACE_DISPATCH' AND e.SOURCE_ENVIRONMENT=? AND e.SOURCE_CHANNEL='INTRANET'
+                AND JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.inscription_id'))=?
+                AND NOT EXISTS (
+                    SELECT 1 FROM invoice_before_payment_coverage c JOIN factura f ON f.UUID_FACTURA=c.UUID_FACTURA
+                    JOIN billing_profile_history h ON h.SUBJECT_TYPE='FACTURA' AND h.SUBJECT_ID=f.UUID_FACTURA AND h.VERSION_NO=1
+                    JOIN sif_audit_event a ON a.RESOURCE_TYPE='FACTURA' AND a.RESOURCE_ID=f.UUID_FACTURA
+                        AND a.ACTION='CONFIRM_FISCAL_SNAPSHOT' AND a.RESULT='SUCCEEDED'
+                        AND a.REASON_CODE='UC069_FISCAL_CONFIRMED' AND a.AFTER_HASH=h.SNAPSHOT_HASH
+                        AND a.REQUEST_ID=e.REQUEST_ID AND BINARY a.ACTOR_ID=BINARY e.ACTOR_ID
+                    WHERE c.SOURCE_TYPE='INSCRIPCIO' AND c.SOURCE_ID=?
+                        AND c.IDEMPOTENCY_KEY=JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.idempotency_key'))
+                        AND f.IDEMPOTENCY_KEY=c.IDEMPOTENCY_KEY AND h.SNAPSHOT_HASH=e.AFTER_HASH
+                        AND f.TIPUS_FACTURA='F1' AND f.ESTAT_FACTURA='ISSUED'
+                        AND f.TOTAL=CAST(JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.amount')) AS DECIMAL(18,2))
+                        AND EXISTS (SELECT 1 FROM factura_registres x WHERE x.UUID_FACTURA=f.UUID_FACTURA AND x.TIPUS_REGISTRE='ALTA')
+                        AND EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA AND r.SOURCE_TYPE='INSCRIPCIO'
+                            AND r.SOURCE_ID=c.SOURCE_ID AND r.IDPAG=CAST(JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.idpag')) AS UNSIGNED)
+                            AND r.RELATION_TYPE='ORIGIN')
+                ) LIMIT 1 FOR UPDATE",[ManualLinkedRuntime::auditEnvironment(),(string)$id,(string)$id]);
+            if($reserved!==[])throw SifException::conflict('Manual preinvoice already reserved; recover original command');
+        }
     }
 
     private static function digest(array $v):string

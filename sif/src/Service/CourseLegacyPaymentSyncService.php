@@ -36,6 +36,11 @@ final class CourseLegacyPaymentSyncService
         // to WEB. Reacquiring it here serializes both settlements and projections
         // and ensures the SIF total is read only AFTER winning the mutex.
         // Never use GREATEST(PAGAMENT, ...): legitimate refunds can lower totals.
+        ManualLinkedRuntime::assertCoherentFence();
+        if(ManualLinkedRuntime::fenceEnabled()){
+            $result=TransitionalProjectionIngress::runOrdinary($sifDb,$legacyDb,$idInsc,
+                fn(callable $checkpoint)=>$this->syncWhileLocked($sifDb,$legacyDb,$idpag,$idInsc,$uuidFactura,$numVisible,$uc130DsOrder,$checkpoint));
+        }else{
         $lockName = 'SIF.CURS.' . substr(hash('sha256', (string) $idInsc), 0, 40);
         $lock = $sifDb->prepare('SELECT GET_LOCK(?, 10)');
         $lock->execute([$lockName]);
@@ -56,12 +61,13 @@ final class CourseLegacyPaymentSyncService
                 throw new \RuntimeException('Course legacy projection lock release failed; retry original callback');
             }
         }
+        }
         if (isset($result['ordinary_projection_required'])) {
             if ($result['ordinary_projection_required'] !== $uuidFactura) {
                 throw SifException::conflict('Manual receipt belongs to another fiscal family; callback reconciliation required');
             }
             if (getenv('SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED') !== '1'
-                || !in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction'], true)) {
+                || (!in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction'], true)&&!ManualLinkedRuntime::fenceEnabled())) {
                 throw SifException::conflict('Manual receipt projection is pending qualification; IDPAG-only overwrite refused');
             }
             // The IDPAG-only total cannot see a UC-002 manual receipt. Release
@@ -88,7 +94,7 @@ final class CourseLegacyPaymentSyncService
         int $idInsc,
         string $uuidFactura,
         string $numVisible,
-        ?string $uc130DsOrder
+        ?string $uc130DsOrder, ?callable $checkpoint=null
     ): array {
         // This is a post-COMMIT SIF -> WEB projection. A transaction opened
         // earlier on SIF could hold an old REPEATABLE READ snapshot even after
@@ -102,7 +108,8 @@ final class CourseLegacyPaymentSyncService
         if ($legacyDb->inTransaction()) {
             throw SifException::conflict('Course WEB projection requires its own WEB transaction');
         }
-        $lease=TransitionalProjectionIngress::admitOrdinary($sifDb,[$idInsc]);
+        $lease=$checkpoint===null?TransitionalProjectionIngress::admitOrdinary($sifDb,[$idInsc]):null;
+        $checkpoint??=static fn()=>TransitionalProjectionIngress::assertStillOwned($sifDb,[$idInsc],$lease);
         if (!$legacyDb->beginTransaction()) {
             throw SifException::conflict('Course WEB projection could not start WEB transaction');
         }
@@ -125,7 +132,7 @@ final class CourseLegacyPaymentSyncService
             // course projection SQL and result path byte-identical in behavior.
             // Even an accidentally enabled production flag must not run this path.
             if (getenv('SIF_UC002_ORDINARY_CORE_ENABLED') === '1'
-                && in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction'], true)) {
+                && (in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction'], true)||ManualLinkedRuntime::fenceEnabled())) {
                 // Recheck AFTER the WEB lock, while holding the course mutex.
                 // A manual projector cannot already have published a later value
                 // between this check and the legacy IDPAG-only update below.
@@ -219,11 +226,11 @@ final class CourseLegacyPaymentSyncService
                 throw SifException::conflict('Legacy course sync updated more than one inscription');
             }
 
-            TransitionalProjectionIngress::assertStillOwned($sifDb,[$idInsc],$lease);
+            $checkpoint();
             if (!$legacyDb->commit()) {
                 throw SifException::conflict('Course WEB projection could not commit WEB transaction');
             }
-            TransitionalProjectionIngress::assertStillOwned($sifDb,[$idInsc],$lease);
+            $checkpoint();
 
             return [
                 'idpag' => $idpag,

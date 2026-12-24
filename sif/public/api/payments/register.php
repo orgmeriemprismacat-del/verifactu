@@ -302,54 +302,14 @@ try {
                     $paymentResult['payment_audit_changeset']??[],ManualLinkedCollectionCommand::audit($payload)
                 );
             }
+            $verifyCoverage($txDb);
             return $paymentResult;
         });
 
-        // PaymentActionGateway has committed here. Never let a WEB outage turn
-        // an acknowledged SIF receipt into a failed charge response.
-        if ($uc002Pilot && !$manualIndependentSettlement) {
-            // A WEB failure after COMMIT is an incident, never a failed SIF charge.
-            try {
-                $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())
-                    ->afterCommit($db, $config, $payload, $result);
-            } catch (\Throwable) {
-                $result['web_projection'] = [
-                    'status' => 'PENDING',
-                    'retry_payment' => false,
-                    'code' => 'UC002_WEB_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
-                ];
-            }
-            // Queue the original verified manual receipt; do not send SMTP inline.
-            try {
-                $result['manual_receipt_notice'] = (new Uc002OrdinaryManualReceiptPostcommitRuntime())
-                    ->afterCommit($db, $config, $payload, $result, $result['web_projection']);
-            } catch (\Throwable) {
-                $result['manual_receipt_notice'] = [
-                    'status' => 'PENDING',
-                    'web_summary_status' => 'PENDING_OR_REVIEW',
-                    'notification_queued' => false,
-                    'smtp_attempted' => false,
-                    'retry_payment' => false,
-                    'code' => 'UC058_ORDINARY_POSTCOMMIT_REQUIRES_REVIEW',
-                ];
-            }
-        }
-        if ($manualIndependentSettlement) {
-            // The original F1/CHARGE and bank claim are already COMMITTED.
-            // An independent invoice has no WEB enrollment or original CURS
-            // receipt message: never project fictitious academia or claim SMTP.
-            $result['independent_manual_invoice'] = [
-                'status' => 'ALLOCATED_TO_EXISTING_F1',
-                'uuid_factura' => (string)($payload['allocations'][0]['uuid_factura'] ?? ''),
-                'no_new_invoice' => true,
-                'web_projection' => 'NOT_APPLICABLE',
-                'receipt_email' => 'NOT_QUEUED',
-            ];
-        }
         return $result;
     };
     try {
-        if ((getenv('SIF_ENV')==='development'||\Prisma\Sif\Service\ManualLinkedRuntime::active('COLLECTION',true)) && is_array($payload)
+        if ((getenv('SIF_ENV')==='development'||\Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested()) && is_array($payload)
             && $allowedRoles!==[] && array_intersect($roles,$allowedRoles)!==[]
             && $auditMetadataError===null) {
             // Only select the original invoice identities here. The native
@@ -371,6 +331,47 @@ try {
     } catch (\Throwable $e) {
         $attempt->fail($e);
         throw $e;
+    }
+    // PaymentActionGateway has committed here. Never let a WEB outage turn
+    // an acknowledged SIF receipt into a failed charge response.
+    if ($uc002Pilot && !$manualIndependentSettlement) {
+        // A WEB failure after COMMIT is an incident, never a failed SIF charge.
+        try {
+            $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())
+                ->afterCommit($db, $config, $payload, $result);
+        } catch (\Throwable) {
+            $result['web_projection'] = [
+                'status' => 'PENDING',
+                'retry_payment' => false,
+                'code' => 'UC002_WEB_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+            ];
+        }
+        // Queue the original verified manual receipt; do not send SMTP inline.
+        try {
+            $result['manual_receipt_notice'] = (new Uc002OrdinaryManualReceiptPostcommitRuntime())
+                ->afterCommit($db, $config, $payload, $result, $result['web_projection']);
+        } catch (\Throwable) {
+            $result['manual_receipt_notice'] = [
+                'status' => 'PENDING',
+                'web_summary_status' => 'PENDING_OR_REVIEW',
+                'notification_queued' => false,
+                'smtp_attempted' => false,
+                'retry_payment' => false,
+                'code' => 'UC058_ORDINARY_POSTCOMMIT_REQUIRES_REVIEW',
+            ];
+        }
+    }
+    if ($manualIndependentSettlement) {
+        // The original F1/CHARGE and bank claim are already COMMITTED.
+        // An independent invoice has no WEB enrollment or original CURS
+        // receipt message: never project fictitious academia or claim SMTP.
+        $result['independent_manual_invoice'] = [
+            'status' => 'ALLOCATED_TO_EXISTING_F1',
+            'uuid_factura' => (string)($payload['allocations'][0]['uuid_factura'] ?? ''),
+            'no_new_invoice' => true,
+            'web_projection' => 'NOT_APPLICABLE',
+            'receipt_email' => 'NOT_QUEUED',
+        ];
     }
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');

@@ -296,6 +296,12 @@ final class SifLegacyInvoiceMutationGuard
      */
     private function assertProtectionEnabled(): void
     {
+        $suffix=match(getenv('SIF_ENV')){'preproduction'=>'PRE','production'=>'PROD',default=>null};
+        if($suffix!==null && (getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')==='1'
+            ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')==='1')) {
+            throw new RuntimeException('Mutació econòmica llegada bloquejada: utilitza el flux SIF autoritzat', 409);
+        }
+
         if (!$this->enabled()) {
             throw new RuntimeException(
                 'La protecció de mutacions llegades SIF no està habilitada',
