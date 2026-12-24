@@ -7,12 +7,13 @@ declare(strict_types=1);
  * the same PostPaymentCronResultRecorder as other trusted cron workers.
  * A green result is NOT an authorization to release any financial endpoint.
  */
-if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) {
+if (PHP_SAPI !== 'cli' || (($cliArgv = $argv ?? ($_SERVER['argv'] ?? null)) !== null
+    && (!is_array($cliArgv) || count($cliArgv) !== 1))) {
     if (PHP_SAPI !== 'cli') http_response_code(404);
     else fwrite(STDERR, "MANUAL_INVOICE_PREFLIGHT_NO_ARGUMENTS\n");
     exit(1);
 }
-$root=dirname(__DIR__,2);
+$root=dirname(__DIR__,3);
 $recorder=null;
 $armed=false;
 try {
@@ -63,8 +64,8 @@ try {
         'public/api/factures/manual-workspace.php',
         'scripts/comvive-manual-invoice-mail.php',
         'scripts/cron/correus-factures-manuals.php',
-        'scripts/cron/factures-manuals-preflight.php',
-        'scripts/cron/factures-manuals-qa-pura.php',
+        'scripts/cron/proves/factures-manuals-preflight.php',
+        'scripts/cron/proves/factures-manuals-qa-pura.php',
     ];
     $declared=is_array($manifest['sifFiles']??null)?$manifest['sifFiles']:[];
     $missingManifest=array_values(array_diff($needed,$declared));

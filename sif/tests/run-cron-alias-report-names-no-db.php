@@ -69,6 +69,33 @@ try {
         requireReport($root . '/private/logs/' . $legacyName, 'BLOCKED');
         $checks++;
     }
+    // Manual mail remains flat; punctual QA jobs are now under proves/.
+    $manual = [
+        'MANUAL_INVOICE_SMTP_QA' => ['correus-factures-manuals', 'manual-invoice-mail-last.json', ''],
+        'MANUAL_INVOICE_PREFLIGHT' => ['factures-manuals-preflight', 'manual-invoice-preflight-last.json', 'proves/'],
+        'MANUAL_INVOICE_PURE_QA' => ['factures-manuals-qa-pura', 'manual-invoice-pure-qa-last.json', 'proves/'],
+    ];
+    mkdir($root . '/scripts/cron/proves', 0700);
+    foreach ($manual as $role => [$alias, $legacy, $folder]) {
+        $entry = $root . '/scripts/cron/' . $folder . $alias . '.php';
+        file_put_contents($entry, "<?php\n");
+        $_SERVER['SCRIPT_FILENAME'] = $entry;
+        PostPaymentCronResultRecorder::blocked($root, $role, 'OFFLINE_TEST');
+        requireReport($root . '/private/logs/' . $alias . '-last.json', 'BLOCKED');
+        if (is_file($root . '/private/logs/' . $legacy)) {
+            throw new RuntimeException('MANUAL_LEGACY_OVERWRITTEN_' . $role);
+        }
+        $checks++;
+    }
+    // A non-manual alias in proves/ is not an allowed report entrypoint.
+    $unapproved = $root . '/scripts/cron/proves/factures-generar-pdf.php';
+    file_put_contents($unapproved, "<?php\n");
+    $_SERVER['SCRIPT_FILENAME'] = $unapproved;
+    if (CronLogFileNamer::forAlias($root, 'factures-generar-pdf', 'postpayment-pdf-last.json')
+        !== 'postpayment-pdf-last.json') {
+        throw new RuntimeException('UNAPPROVED_PROVES_ALIAS_ACCEPTED');
+    }
+    $checks++;
     // The same AEAT alias covers the non-DEV recorder, with identical naming.
     $_SERVER['SCRIPT_FILENAME'] = $root . '/scripts/cron/factures-enviar-registres-aeat.php';
     if (!AeatComviveWorkerResultRecorder::blocked($root, 'preproduction', 'test', 'OFFLINE_TEST')) {
@@ -130,6 +157,10 @@ try {
     foreach (glob($root . '/private/logs/*.json') ?: [] as $path) {
         @unlink($path);
     }
+    foreach (glob($root . '/scripts/cron/proves/*.php') ?: [] as $path) {
+        @unlink($path);
+    }
+    @rmdir($root . '/scripts/cron/proves');
     foreach (glob($root . '/scripts/cron/*.php') ?: [] as $path) {
         @unlink($path);
     }

@@ -4839,3 +4839,7 @@ Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contrac
 ## 2026-12-24 · DEC-UC004-CORREU-EMISSIO-2026-12-24-04 — Confirmació del correu UC004
 
 **ACORDADA expressament per Meriem:** com a Factura manual, triar destinatari, revisar i confirmar enviament amb l'emissió; autoritzats canvis acotats a UC004 en els serveis compartits. [Decisió](DEC-UC004-CORREU-EMISSIO-2026-12-24-04.md). SUPERADA PARCIALMENT la limitació de DEC-UC004-CONTACTE-CORREU-2026-12-24-03. #2234, QA ajornat, sense merge ni desplegament.
+
+## 2026-12-24 · DEC-SIF-CRON-MANUAL-2026-12-24-01 — Correcció dels crons manuals
+
+**ACORDADA expressament per Meriem:** corregir incidències de monitorització i bootstrap i integrar a main, mode transitori i cap flag activat. [Decisió i límits](DEC-SIF-CRON-MANUAL-2026-12-24-01.md). Es preserva DEC-SIF-CRON-ALERTA-WORKERS-2026-11-18-01 i DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01; es descarta duplicar els crons o saltar la validació DEV. No afecta decisions fiscals, #2119, migracions, dades ni funcionalitats INTRANET. Proves natives i desplegament pendents de verificació.
