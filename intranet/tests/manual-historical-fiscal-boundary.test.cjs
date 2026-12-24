@@ -30,3 +30,12 @@ assert.match(api,/CONFIRM_HISTORICAL_FISCAL/);
 assert.match(read('intranet/app/SifInternalApiClient.php'),/'HISTORICAL_FISCAL_PREVIEW','CONFIRM_HISTORICAL_FISCAL'/);
 assert.match(read('sif/src/Service/ManualWorkspaceInvoiceMail.php'),/HISTORICAL_FISCAL_COMMITTED/);
 console.log('PASS historical fiscal workspace: explicit existing receipt, original money, atomic link and recovery');
+
+const historicCommand=read('sif/src/Service/ManualWorkspaceHistoricalFiscalCommand.php');
+const laterPreview=read('sif/src/Service/ManualWorkspaceLaterInstallmentPreview.php');
+assert.match(laterPreview,/ManualWorkspaceHistoricalFiscalCommand::firstCourseFiscal/);
+assert.match(historicCommand,/course_fiscal_sha256/);
+assert.match(historicCommand,/commercial_snapshot_sha256/);
+assert.match(historicCommand,/il\.LINKED_AMOUNT=m\.IMPORT/);
+assert.match(historicCommand,/\$line\['uuid_operation_line'\]=\$staged\['uuid_operation_line'\]/);
+console.log('historic first-course approval and later bridge boundary: PASS');

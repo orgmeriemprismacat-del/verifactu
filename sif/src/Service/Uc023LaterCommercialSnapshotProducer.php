@@ -48,7 +48,7 @@ final class Uc023LaterCommercialSnapshotProducer
                 'reference'=>$collection['reference'],'movement_date'=>$collection['date'],
                 'bank'=>$collection['bank'],'amount'=>$collection['amount']],$coverage);
         $source='ID_INSC:'.$id.'|IDPAG:'.$idpag.'|PAID_BEFORE:'.$before;
-        unset($price['historical_base_sha256'],$price['retirement_proofs_sha256']);
+        unset($price['historical_base_sha256'],$price['retirement_proofs_sha256'],$price['historical_payment_uuid']);
         $price['schema']=self::SCHEMA;
         $price['paid_before']=ManualLinkedSettlementPolicy::money($before);
         $price['requested_amount']=$collection['amount'];

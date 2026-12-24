@@ -28,6 +28,13 @@ confirmació i el destinatari a l'empremta. L'executor central crea el graf
 comercial, emet amb l'emissor únic del SIF, vincula els lots i annexa l'assignació
 fiscal al rebut original en una transacció. La comanda durable permet recuperar
 el resultat sense tornar a emetre, amb document i continuació de correu.
+Per a CURS fraccionat, la primera F1 històrica materialitza la línia comercial
+i congela l’empremta del receptor a partir del registre ALTA. El productor de
+fraccions posteriors pot reconstruir la prova des del journal històric, el lot
+original i el rebut confirmat, sense exigir cap esdeveniment fictici de creació
+de pagament. La continuïtat exigeix les mateixes dades fiscals i el contracte
+original; no s’arrossega el UUID de cobrament històric a una nova operació.
+
 Les lectures econòmiques i de cobertura adaptades consulten la vista efectiva
 si l'esquema està complet; si només existeix una part, fallen tancades.
 

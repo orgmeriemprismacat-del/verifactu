@@ -689,10 +689,18 @@ final class InvoiceService
             ||($price['contract_total']??null)!==$fiscalScope['net']||($price['paid_before']??null)!=='0.00'
             ||($price['requested_amount']??null)!==$payload['totals']['total'])
             throw SifException::conflict('Historical course commercial evidence changed');
+        $resolved=(new CourseCommercialReceiptScope())->resolve($op,$fiscalScope['member_ids'][0],
+            $fiscalScope['idpag'],$payload['totals']['total']);
+        if($resolved['contract_total']!==$fiscalScope['net'])
+            throw SifException::conflict('Historical course commercial scope differs');
+        $products=array_values(array_filter($payload['lines'],static fn($l)=>($l['source_type']??null)==='INSCRIPCIO'));
+        if(count($products)!==1||empty($products[0]['uuid_operation_line'])
+            ||(int)$products[0]['source_id']!==$fiscalScope['member_ids'][0])
+            throw SifException::conflict('Historical course has no exact commercial product line');
         $payload=$this->validator->validate($payload);
         $payload['year']=$this->fiscalYears->resolveNewInvoiceYear($payload['year']??null);
         $seq=$this->sequences->next($db,'A',(int)$payload['year']);
-        $created=$this->invoices->createInvoiceGraph($db,$payload,$seq,$this->invoices->lockChainState($db),false);
+        $created=$this->invoices->createInvoiceGraph($db,$payload,$seq,$this->invoices->lockChainState($db),true);
         (new CommercialCourseInvoiceCoverageRepository($this->commercialOperations))->claim($db,[
             'uuid_operation'=>$payload['uuid_operation'],'source_type'=>'CURS','source_id'=>(string)$fiscalScope['member_ids'][0],
             'amount'=>$payload['totals']['total'],'billing_nif'=>$payload['billing']['nif'],'issue_key'=>$payload['idempotency_key'],
