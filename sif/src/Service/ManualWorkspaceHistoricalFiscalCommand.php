@@ -372,25 +372,24 @@ final class ManualWorkspaceHistoricalFiscalCommand
             ||($j['uuid_operation']??null)!==$op['UUID_OPERATION']||($done['uuid_payment']??null)!==$payment
             ||($j['commercial_snapshot_sha256']??null)!==Uc023ManualCommercialSnapshotProducer::immutableDigest($op))
             throw SifException::conflict('Historical first course durable scope changed');
-        $lots=ManualHistoricalFiscalEvidence::rows($db,"SELECT m.UUID_MOVEMENT,m.ID_INSC_DESTI,m.IMPORT,p.PAYLOAD_HASH
+        $lots=ManualHistoricalFiscalEvidence::rows($db,"SELECT m.UUID_MOVEMENT,m.ID_INSC_DESTI,m.IMPORT,p.PAYLOAD_HASH,p.IMPORT AS ORIGINAL_RECEIPT
             FROM historical_fund_fiscal_link l JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
             JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
             JOIN factura_linia f ON f.ID=l.ID_FACTURA_LINIA AND f.UUID_FACTURA=l.UUID_FACTURA
-            JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT AND a.UUID_FACTURA=l.UUID_FACTURA
+            JOIN (SELECT UUID_PAYMENT,UUID_FACTURA,SUM(IMPORT_ASSIGNAT) AS ASSIGNED_AMOUNT
+                  FROM payment_allocation WHERE TIPUS_ASSIGNACIO='INVOICE_PAYMENT'
+                  GROUP BY UUID_PAYMENT,UUID_FACTURA) a ON a.UUID_PAYMENT=p.UUID_PAYMENT AND a.UUID_FACTURA=l.UUID_FACTURA
             JOIN operation_line_invoice_link il ON il.FACTURA_LINE_ID=f.ID
             JOIN commercial_operation_line cl ON cl.UUID_LINE=il.UUID_LINE
             WHERE l.COMMAND_ID=? AND l.UUID_FACTURA=? AND m.UUID_PAYMENT=? AND m.ID_INSC_DESTI=?
               AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' AND m.UUID_FACTURA IS NULL AND m.ID_FACTURA_LINIA IS NULL
-              AND p.ESTAT='CONFIRMED' AND p.TIPUS_MOVIMENT='CHARGE' AND p.IDPAG=? AND p.IMPORT=m.IMPORT
-              AND a.IMPORT_ASSIGNAT=m.IMPORT AND a.TIPUS_ASSIGNACIO='INVOICE_PAYMENT'
+              AND p.ESTAT='CONFIRMED' AND p.TIPUS_MOVIMENT='CHARGE' AND p.IDPAG=?
+              AND a.ASSIGNED_AMOUNT=p.IMPORT
               AND f.SOURCE_TYPE='INSCRIPCIO' AND f.SOURCE_ID=CAST(m.ID_INSC_DESTI AS CHAR)
-              AND cl.UUID_OPERATION=? AND il.LINKED_AMOUNT=m.IMPORT LIMIT 2".$suffix,
-            [$event['RESOURCE_ID'],$invoice,$payment,$id,$idpag,$op['UUID_OPERATION']],1);
-        $lot=$lots[0]??null;
-        if(!$lot||$lot['IMPORT']!==$amount||$lot['PAYLOAD_HASH']!==($j['payment_hash']??null)
-            ||!ManualWorkspaceHistoricalReceiptCommand::sameAllocations(
-                [['uuid_movement'=>$lot['UUID_MOVEMENT'],'id_insc'=>$id,'amount'=>$amount]],$j['original_lots']??null))
-            throw SifException::conflict('Historical first course original fiscal link not proven');
+              AND cl.UUID_OPERATION=? AND il.LINKED_AMOUNT=p.IMPORT ORDER BY m.UUID_MOVEMENT LIMIT 501".$suffix,
+            [$event['RESOURCE_ID'],$invoice,$payment,$id,$idpag,$op['UUID_OPERATION']]);
+        self::assertOriginalCourseLots($lots,$j,$id,$amount);
+
         $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);
         if($f['invoice']['invoice_status']!=='ISSUED'||$f['invoice']['type']!=='F1')
             throw SifException::conflict('Historical first invoice is no longer issued');
@@ -399,6 +398,29 @@ final class ManualWorkspaceHistoricalFiscalCommand
             ||($snapshot['billing']['nif']??null)!==($op['BILLING_NIF_CIF']??null))
             throw SifException::conflict('Historical first course recipient approval changed');
         return $snapshot;
+    }
+
+    /** Prove that the original first-course receipt is fully linked to
+     * the fiscal line, even when WEB materialized multiple economic lots. */
+    public static function assertOriginalCourseLots(array $rows,array $journal,int $id,string $amount):void
+    {
+        $actual=[];$seen=[];$cents=0;
+        foreach($rows as $lot){
+            $u=$lot['UUID_MOVEMENT']??null;
+            $n=ManualLinkedSettlementPolicy::cents($lot['IMPORT']??null);
+            if(!Links::uuid($u)||isset($seen[$u])||$n<=0||(int)$lot['ID_INSC_DESTI']!==$id
+                ||$lot['ORIGINAL_RECEIPT']!==$amount||$lot['PAYLOAD_HASH']!==($journal['payment_hash']??null))
+                throw SifException::conflict('Historical first course original lot changed');
+            $seen[$u]=true;$cents+=$n;
+            $actual[]=['uuid_movement'=>$u,'id_insc'=>$id,'amount'=>$lot['IMPORT']];
+        }
+        usort($actual,static fn($a,$b)=>strcmp($a['uuid_movement'],$b['uuid_movement']));
+        $expected=$journal['original_lots']??null;
+        if(!is_array($expected))throw SifException::conflict('Historical first course journal lacks original lots');
+        usort($expected,static fn($a,$b)=>strcmp($a['uuid_movement'],$b['uuid_movement']));
+        if($cents!==ManualLinkedSettlementPolicy::cents($amount)
+            ||!ManualWorkspaceHistoricalReceiptCommand::sameAllocations($actual,$expected))
+            throw SifException::conflict('Historical first course original fiscal link not proven');
     }
 
     private static function dispatch(PDO $db,array $actor,string $id,bool $locked=false):?array

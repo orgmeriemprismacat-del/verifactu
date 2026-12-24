@@ -47,7 +47,7 @@ const laterPreview=read('sif/src/Service/ManualWorkspaceLaterInstallmentPreview.
 assert.match(laterPreview,/ManualWorkspaceHistoricalFiscalCommand::firstCourseFiscal/);
 assert.match(historicCommand,/course_fiscal_sha256/);
 assert.match(historicCommand,/commercial_snapshot_sha256/);
-assert.match(historicCommand,/il\.LINKED_AMOUNT=m\.IMPORT/);
+assert.match(historicCommand,/il\.LINKED_AMOUNT=p\.IMPORT/);
 assert.match(historicCommand,/\$line\['uuid_operation_line'\]=\$staged\['uuid_operation_line'\]/);
 console.log('historic first-course approval and later bridge boundary: PASS');
 

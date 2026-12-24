@@ -93,8 +93,8 @@ final class ManualWorkspaceLaterInstallmentPreview
             WHERE c.SOURCE_TYPE='CURS' AND c.SOURCE_ID=? AND c.UUID_FACTURA=? LIMIT 2",[(string)$id,$prior['uuid_factura']]);
         if($row['UUID_FACTURA']!==$prior['uuid_factura']||$row['COVERED_AMOUNT']!==$prior['covered_amount'])
             throw SifException::conflict('UC023 first invoice and commercial receipt differ');
-        $allocation=self::one($sif,'SELECT UUID_PAYMENT,IMPORT_ASSIGNAT FROM payment_allocation
-            WHERE UUID_FACTURA=? LIMIT 2',[$prior['uuid_factura']]);
+        $allocation=self::one($sif,"SELECT UUID_PAYMENT,SUM(IMPORT_ASSIGNAT) AS IMPORT_ASSIGNAT FROM payment_allocation
+            WHERE UUID_FACTURA=? AND TIPUS_ASSIGNACIO IN ('INVOICE_PAYMENT','INSTALLMENT_PAYMENT') GROUP BY UUID_PAYMENT LIMIT 2",[$prior['uuid_factura']]);
         if((!in_array($row['UUID_PAYMENT']??null,[null,''],true)&&$allocation['UUID_PAYMENT']!==$row['UUID_PAYMENT'])
             ||$allocation['IMPORT_ASSIGNAT']!==$prior['covered_amount'])
             throw SifException::conflict('UC023 original receipt does not own first F1');

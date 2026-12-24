@@ -39,8 +39,6 @@ final class ManualHistoricalFiscalEvidence
         $prior=$ev['family']['fiscal_total'];
         if($new+ManualLinkedSettlementPolicy::cents($prior)>ManualLinkedSettlementPolicy::cents($scope['net']))
             throw SifException::conflict('Historical uncovered original funds exceed remaining fiscal purchase');
-        if($scope['kind']==='CURS'&&$prior==='0.00'&&count($plan)!==1)
-            throw SifException::conflict('Historical first-course approval requires a unique original lot');
         // A residual course F1 may use the post-assignment coverage only if
         // the first immutable UC023 approval and every prior fiscal slice
         // can be proved by the originalContract reader.

@@ -116,3 +116,14 @@ $after=array_merge($before,[['UUID_FACTURA'=>$i,'IMPORT_ASSIGNAT'=>'45.00','TIPU
 check(H::allocations($after)===$delta['after'],'multiple append-only rows aggregate to the original fiscal allocation');
 check(F::reconcile($payments,$extended,[$a=>$after],[1=>'95.00'],$lines,$invoices)['allocated'][$a][$i]===9500,'append-only allocation reconciles');
 echo "PASS atomic whole-lot mixed routing, canonical fiscal FIFO, split and append-only extension\n";
+
+// First course fiscal approval can be recovered when one original monetary
+// receipt was materialized as multiple direct lots for the same enrollment.
+$rows=[['UUID_MOVEMENT'=>$u,'ID_INSC_DESTI'=>1,'IMPORT'=>'50.00','ORIGINAL_RECEIPT'=>'95.00','PAYLOAD_HASH'=>str_repeat('a',64)],
+       ['UUID_MOVEMENT'=>$v,'ID_INSC_DESTI'=>1,'IMPORT'=>'45.00','ORIGINAL_RECEIPT'=>'95.00','PAYLOAD_HASH'=>str_repeat('a',64)]];
+$journal=['payment_hash'=>str_repeat('a',64),'original_lots'=>[
+    ['uuid_movement'=>$u,'id_insc'=>1,'amount'=>'50.00'],['uuid_movement'=>$v,'id_insc'=>1,'amount'=>'45.00']]];
+\Prisma\Sif\Service\ManualWorkspaceHistoricalFiscalCommand::assertOriginalCourseLots($rows,$journal,1,'95.00');
+reject(fn()=>\Prisma\Sif\Service\ManualWorkspaceHistoricalFiscalCommand::assertOriginalCourseLots([$rows[0]],$journal,1,'95.00'));
+reject(fn()=>\Prisma\Sif\Service\ManualWorkspaceHistoricalFiscalCommand::assertOriginalCourseLots([$rows[0],$rows[0]],$journal,1,'95.00'));
+echo "PASS multiple direct lots recover first course fiscal approval without a synthetic receipt\n";

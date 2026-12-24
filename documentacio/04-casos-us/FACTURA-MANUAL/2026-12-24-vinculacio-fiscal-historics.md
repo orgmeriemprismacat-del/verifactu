@@ -81,3 +81,10 @@ job actiu o cobrament materialitzat sense resultat fiscal terminal continuen
 a càrrec del circuit canònic de recuperació; no s'autoritza cap F1 duplicada.
 Els terminals continuen explícitament desactivats; no s'ha desplegat,
 ni activat Passar pagaments, ni fet enviaments, ni registrat a AEAT.
+
+La recuperació de l'aprovació de la primera F1 CURS també admet un rebut
+original materialitzat amb diversos lots directes de la mateixa matrícula:
+es verifica el conjunt exacte del journal, la suma dels imports, el hash
+del rebut, el vincle comercial de la línia i l'assignació fiscal total.
+La lectura del contracte posterior agrega les files append-only per rebut,
+sense acceptar rebuts de titularitat desconeguda.
