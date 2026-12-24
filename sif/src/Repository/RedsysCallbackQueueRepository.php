@@ -72,6 +72,45 @@ final class RedsysCallbackQueueRepository
             ?? throw SifException::conflict('Original TPV incident unavailable after retry');
     }
 
+    /** Terminal accounting handoff, distinct from a worker lease ACK. The
+     * historical command proves complete allocations before calling this. */
+    public function completeHistoricalFiscalHandoff(\PDO $db,array $config,array $proof,array $result):array
+    {
+        if(!\Prisma\Sif\Service\ManualHistoricalTpvHandoff::enabled($config)||!$db->inTransaction()
+            ||($result['completion_mode']??null)!=='MANUAL_HISTORICAL_FISCAL'||($result['status']??null)!=='PROCESSED'
+            ||($result['ok']??null)!==true||($result['uuid_payment']??null)!==$proof['uuid_payment']
+            ||!HistoricalFundFiscalLinkRepository::uuid($result['uuid_factura']??null))
+            throw SifException::conflict('Invalid historical TPV terminal handoff');
+        $job=$this->findByNotificationId($db,$proof['notification_id'],true);
+        $json=json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+        if($proof['uuid_job']===null){
+            if($job!==null)throw SifException::conflict('Original TPV task appeared during handoff');
+            $uuid=$this->uuidGenerator->generate();
+            $q=$db->prepare("INSERT INTO redsys_callback_queue
+                (UUID_JOB,NOTIFICATION_ID,UUID_INTENT,STATUS,RESULT_JSON,UUID_FACTURA,UUID_PAYMENT,PROCESSED_AT)
+                VALUES (?,?,?,'PROCESSED',?,?,?,CURRENT_TIMESTAMP)");
+            $args=[$uuid,$proof['notification_id'],$proof['uuid_intent'],$json,$result['uuid_factura'],$result['uuid_payment']];
+        }else{
+            if(!$job||$job['UUID_JOB']!==$proof['uuid_job']||$job['UUID_INTENT']!==$proof['uuid_intent']
+                ||(int)$job['ID']!==$proof['job_id']||(int)$job['ATTEMPTS']!==$proof['attempts']
+                ||$job['UPDATED_AT']!==$proof['job_updated_at']||$job['STATUS']!=='INCIDENT'
+                ||$job['LOCKED_BY']!==null||$job['LOCKED_AT']!==null||$job['RESULT_JSON']!==null||$job['PROCESSED_AT']!==null
+                ||$job['UUID_PAYMENT']!==$proof['job_payment']||$job['UUID_FACTURA']!==$proof['job_invoice'])
+                throw SifException::conflict('Original TPV incident changed during fiscal handoff');
+            // Preserve attempts and previous failure diagnostic; do not
+            // claim a worker performed the accounting operation.
+            $q=$db->prepare("UPDATE redsys_callback_queue SET STATUS='PROCESSED',RESULT_JSON=?,UUID_FACTURA=?,UUID_PAYMENT=?,PROCESSED_AT=CURRENT_TIMESTAMP
+                WHERE ID=? AND UUID_JOB=? AND UUID_INTENT=? AND NOTIFICATION_ID=? AND STATUS='INCIDENT' AND ATTEMPTS=?
+                AND UPDATED_AT <=> ? AND LOCKED_BY IS NULL AND LOCKED_AT IS NULL AND RESULT_JSON IS NULL AND PROCESSED_AT IS NULL
+                AND UUID_PAYMENT <=> ? AND UUID_FACTURA <=> ?");
+            $args=[$json,$result['uuid_factura'],$result['uuid_payment'],$proof['job_id'],$proof['uuid_job'],$proof['uuid_intent'],
+                $proof['notification_id'],$proof['attempts'],$proof['job_updated_at'],$proof['job_payment'],$proof['job_invoice']];
+        }
+        if(!$q->execute($args)||$q->rowCount()!==1)throw SifException::conflict('Original TPV handoff not persisted');
+        return $this->findByNotificationId($db,$proof['notification_id'],true)
+            ?? throw SifException::conflict('Original TPV terminal result unavailable');
+    }
+
     public function claimNext(\PDO $db, string $workerId, \DateTimeImmutable $now): ?array
     {
         // A direct repository caller must not acquire a lease without an identity.

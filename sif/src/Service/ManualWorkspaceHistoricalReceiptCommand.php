@@ -111,6 +111,8 @@ final class ManualWorkspaceHistoricalReceiptCommand
         $identities=[];foreach($plan['after'] as $a)$identities[]=$ev['invoices'][$a['uuid_factura']]['recipient'];
         foreach($identities as $identity)if($identity!==$identities[0])
             throw SifException::conflict('Historical receipt crosses fiscal recipients');
+        if($ev['tpv_handoff']!==null&&$identities[0]!==$ev['tpv_handoff']['recipient_identity'])
+            throw SifException::conflict('Original TPV invoice recipient differs');
         $suffix=$lockedIds===null?'':' FOR UPDATE';
         if(self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION='ASSIGN_ORIGINAL' AND RESULT='SUCCEEDED' LIMIT 1".$suffix,
             [self::RESOURCE,$uuid],1)!==[])throw SifException::conflict('Historical receipt already reconciled');
@@ -118,7 +120,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
             throw SifException::conflict('Historical receipt changed during preparation');
         $fingerprint=(new PayloadIdempotencyValidator())->calculateHash([$ev,$bindings,$plan]);
         return ['scope'=>$scope,'uuid_payment'=>$uuid,'payment_hash'=>$p['PAYLOAD_HASH'],'amount'=>$p['IMPORT'],
-            'plan'=>$plan,'bindings'=>$bindings,'fingerprint'=>$fingerprint,'web_paid'=>$ev['web_rows']];
+            'plan'=>$plan,'bindings'=>$bindings,'fingerprint'=>$fingerprint,'web_paid'=>$ev['web_rows'],'tpv_handoff'=>$ev['tpv_handoff']];
     }
 
     public function preview(PDO $db,PDO $web,array $config,array $actor,int $anchor,string $reference):array
@@ -145,7 +147,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
         $p=$this->prepare($db,$web,$anchor,$reference);
         $preview=['ok'=>true,'status'=>'HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','scope'=>$p['scope'],'uuid_payment'=>$p['uuid_payment'],
             'amount'=>$p['amount'],'allocations'=>$p['plan']['append'],'fingerprint'=>$p['fingerprint'],
-            'creates_payment'=>false,'creates_invoice'=>false,'execution_available'=>self::enabled($config)&&($p['bindings']===[]||\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db)==='enrollment_fund_movement_fiscal')];
+            'creates_payment'=>false,'creates_invoice'=>false,'tpv_handoff'=>$p['tpv_handoff']!==null,'execution_available'=>self::enabled($config)&&($p['tpv_handoff']===null||ManualHistoricalTpvHandoff::enabled($config))&&($p['bindings']===[]||\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db)==='enrollment_fund_movement_fiscal')];
         if($preview['execution_available']){
             $id=(new UuidGenerator())->generate();$preview['command_id']=$id;
             $preview['candidate']=['action'=>'CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT','command_id'=>$id,'anchor'=>$anchor,
@@ -164,7 +166,8 @@ final class ManualWorkspaceHistoricalReceiptCommand
             throw SifException::validation('Invalid original historical assignment command');
         $id=$command['command_id'];$p=$this->prepare($db,$web,$command['anchor'],$command['reference']);
         if(!hash_equals($p['fingerprint'],$command['fingerprint']))throw SifException::conflict('Historical receipt preview changed');
-        CourseCancellationIngressFence::withIdpag($db,$web,$p['scope']['idpag'],
+        if($p['tpv_handoff']!==null&&!ManualHistoricalTpvHandoff::enabled($config))throw SifException::unavailable('Manual historical TPV handoff disabled');
+        ManualHistoricalTpvHandoff::withOrder($db,$p['tpv_handoff'],fn()=>CourseCancellationIngressFence::withIdpag($db,$web,$p['scope']['idpag'],
             function()use($db,$web,$config,$actor,$id,$p,$command):void{
             $runner=new TransactionRunner($db);
             if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
@@ -180,7 +183,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 (new SifAuditEventRepository())->append($tx,['request_id'=>$id,'correlation_id'=>$id,'action'=>'DISPATCH',
                     'result'=>'REQUESTED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>'DEVELOPMENT',
                     'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
-                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings']]]);
+                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'tpv_handoff'=>$p['tpv_handoff']]]);
             });
             if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
                 throw SifException::unavailable('Historical terminal isolation unavailable');
@@ -200,12 +203,17 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 if($p['bindings']!==[])(new \Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository())->appendExisting($tx,$config,$id,$p['uuid_payment'],$p['bindings']);
                 $repo->appendHistoricalFiscalAllocations($tx,$config,$p['uuid_payment'],$p['payment_hash'],$p['plan']);
                 (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($tx,$p['uuid_payment']);
+                if($p['tpv_handoff']!==null){
+                    $freshWeb=ManualHistoricalFiscalEvidence::rows($web,"SELECT ID,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 501",[$p['scope']['idpag']]);
+                    if($freshWeb!==$p['web_paid'])throw SifException::conflict('Original TPV WEB attribution changed');
+                    ManualHistoricalTpvHandoff::complete($tx,$config,$p['tpv_handoff'],$p['plan']['after'],null,null,$id,$actor);
+                }
                 (new SifAuditEventRepository())->append($tx,['request_id'=>$id,'correlation_id'=>$id,'action'=>'ASSIGN_ORIGINAL',
                     'result'=>'SUCCEEDED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>'DEVELOPMENT',
                     'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
-                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings']]]);
+                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'tpv_handoff'=>$p['tpv_handoff']]]);
             });
-            });
+            }));
         return $this->status($db,$config,$actor,$id);
     }
 
@@ -246,8 +254,9 @@ final class ManualWorkspaceHistoricalReceiptCommand
         }
         $actual=self::allocations($a);
         if(!self::sameAllocations($actual,$j['plan']['after']??null))return $unknown;
+        if(isset($j['tpv_handoff'])&&!ManualHistoricalTpvHandoff::committed($db,$j['tpv_handoff'],$id,$actor,$actual))return $unknown;
         return array_replace($unknown,['status'=>'HISTORICAL_RECEIPT_COMMITTED','uuid_payment'=>$payment['UUID_PAYMENT'],
-            'amount'=>$payment['IMPORT'],'allocations'=>$actual,'creates_invoice'=>false,'creates_payment'=>false]);
+            'amount'=>$payment['IMPORT'],'allocations'=>$actual,'tpv_reconciled'=>isset($j['tpv_handoff']),'creates_invoice'=>false,'creates_payment'=>false]);
     }
 
     public static function allocations(array $rows):array

@@ -547,7 +547,7 @@ try {
                     $command=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
                         ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$result):null;
                     $response=['ok'=>true,'status'=>$action,'billing'=>$result['billing'],'lines'=>$result['lines'],'total'=>$result['total'],
-                        'mail_previews'=>$result['mail_previews']??null,'historical_routing'=>$historicalFiscal?($result['historical_routing']??null):null,'execution_command'=>$command,
+                        'tpv_handoff'=>$historicalFiscal&&($result['tpv_handoff']??false)===true,'mail_previews'=>$result['mail_previews']??null,'historical_routing'=>$historicalFiscal?($result['historical_routing']??null):null,'execution_command'=>$command,
                         'recipient_compatible'=>$historicalFiscal?true:($result['recipient_compatible']??false),
                         'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,$historicalFiscal?'HISTORICAL_FISCAL':'SHARED_FISCAL'),'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
                 }else{
@@ -676,7 +676,7 @@ try {
                                     require_once $root.'/app/ManualWorkspaceUc023Session.php';
                                     $candidate=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
                                         ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$h):null;
-                                    $historical=['assignments'=>$items,'execution_available'=>$candidate!==null,
+                                    $historical=['assignments'=>$items,'tpv_handoff'=>($h['tpv_handoff']??false)===true,'execution_available'=>$candidate!==null,
                                         'execution_command'=>$candidate,'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,'HISTORICAL_RECEIPT')];
                                 }
                             }

@@ -307,17 +307,35 @@ final class ManualHistoricalReceiptFamily
             }
         }
         $intents=$q($db,"SELECT * FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID IN ($marks)) ORDER BY UUID_INTENT LIMIT 501".$suffix,[$idpag,...$ids]);
-        $retirements=[];foreach($intents as $i){
+        $retirements=[];$handoff=null;foreach($intents as $i){
             if($i['STATUS']==='CANCELLED'){$retirements[]=self::retiredProof($db,$scope,$i,$packId);continue;}
-            $jobs=$q($db,'SELECT UUID_INTENT,STATUS,UUID_FACTURA,UUID_PAYMENT,NOTIFICATION_ID FROM redsys_callback_queue WHERE UUID_INTENT=? LIMIT 2'.$suffix,[$i['UUID_INTENT']],2);
-            self::validateTerminalIntent($i,$jobs,$payments,$invoices);
-            $n=$q($db,'SELECT * FROM redsys_notifications WHERE ID=?'.$suffix,[$jobs[0]['NOTIFICATION_ID']],1);
+            $jobs=$q($db,'SELECT * FROM redsys_callback_queue WHERE UUID_INTENT=? LIMIT 2'.$suffix,[$i['UUID_INTENT']],1);
+            // A confirmed CHARGE may already have been materialised before the
+            // fiscal terminal failed. Only its own idle incident (or absent
+            // job) is eligible; live jobs and foreign attempts remain fenced.
+            $target=($payments[$uuid]['METODE']??null)==='REDSYS'&&($payments[$uuid]['DS_ORDER']??null)===$i['DS_ORDER'];
+            if($target&&($jobs===[]||($jobs[0]['STATUS']??null)==='INCIDENT')){
+                if($handoff!==null)throw SifException::conflict('Ambiguous original TPV handoff');
+                $n=$q($db,'SELECT * FROM redsys_notifications WHERE DS_ORDER=? LIMIT 2'.$suffix,[$i['DS_ORDER']],1);
+            }else{
+                self::validateTerminalIntent($i,$jobs,$payments,$invoices);
+                $n=$q($db,'SELECT * FROM redsys_notifications WHERE ID=?'.$suffix,[$jobs[0]['NOTIFICATION_ID']],1);
+            }
             $signed=$q($db,'SELECT DS_ORDER,PAYLOAD_HASH,IMPORT,RESPONSE_CODE,STATUS FROM redsys_signed_callback_evidence WHERE DS_ORDER=? LIMIT 2'.$suffix,[$i['DS_ORDER']],1);
             if(count($n)!==1||count($signed)!==1)throw SifException::conflict('Original signed TPV evidence missing');
             (new \Prisma\Sif\Repository\RedsysSignedCallbackEvidenceRepository())->assertWorkerMaySettle($db,$i['DS_ORDER']);
-            ManualWorkspaceTpvRecovery::evidence($scope,$i,$n[0],$signed[0],$i['DS_ORDER']);
-            if(!isset($family['allocated'][$jobs[0]['UUID_PAYMENT']][$jobs[0]['UUID_FACTURA']]))
-                throw SifException::conflict('Processed TPV lacks its original fiscal allocation');
+            if($target&&($jobs===[]||($jobs[0]['STATUS']??null)==='INCIDENT')){
+                $handoff=ManualHistoricalTpvHandoff::proof($scope,$i,$n[0],$signed[0],$payments[$uuid],$jobs[0]??null,$allocations[$uuid]??[]);
+                $handoff['family_payment_ids']=array_keys($payments);sort($handoff['family_payment_ids'],SORT_STRING);
+                $op=$q($db,'SELECT * FROM commercial_operation WHERE UUID_OPERATION=?'.$suffix,[$handoff['uuid_operation']],1)[0]??null;
+                if(!$op)throw SifException::conflict('Original TPV owner missing');
+                ManualHistoricalTpvHandoff::assertOperation($handoff,$op);
+                if($scope['kind']==='PACK'&&((string)$i['SOURCE_ID']!==(string)$packId||$op['SOURCE_ID']!=='IDPAG:'.$idpag.'|PACK:'.$packId))throw SifException::conflict('Original TPV pack identity differs');
+            }else{
+                ManualWorkspaceTpvRecovery::evidence($scope,$i,$n[0],$signed[0],$i['DS_ORDER']);
+                if(!isset($family['allocated'][$jobs[0]['UUID_PAYMENT']][$jobs[0]['UUID_FACTURA']]))
+                    throw SifException::conflict('Processed TPV lacks its original fiscal allocation');
+            }
         }
         // Oldest unlinked receipt first; a later selection cannot consume a
         // pending fiscal/commercial slice belonging to an earlier receipt.
@@ -328,6 +346,6 @@ final class ManualHistoricalReceiptFamily
         $targetLots=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']===$uuid));
         return ['observation'=>$obs,'scope'=>$scope,'payment'=>$payments[$uuid],'payments'=>$payments,'lots'=>$targetLots,
             'all_lots'=>$lots,'family'=>$family,'allocations'=>$allocations,'lines'=>$lines,'invoices'=>$invoices,
-            'web_rows'=>$webRows,'intents'=>$intents,'retirements'=>$retirements];
+            'web_rows'=>$webRows,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff];
     }
 }

@@ -1370,6 +1370,7 @@
           appendDefinition(summary,'Assignació a factures existents',route.existing_amount+' €');
           appendDefinition(summary,'Nova factura (import descobert)',route.new_amount+' €');
           output.append(summary,node('p','No es registrarà cap moviment bancari nou.','manual-note'));
+          if(data.tpv_handoff===true)output.append(node('p','Es completarà la vinculació de l’operació original de Redsys.','manual-note'));
         }
         if(data.recipient_compatible===false)output.append(node('p','La factura anterior fixa un destinatari fiscal diferent. Per canviar-lo cal rectificar-la; no es pot emetre una segona factura amb aquestes dades.','manual-alert'));
         let delivery=null,mailConfirm=null;
@@ -1603,6 +1604,7 @@
           if(Array.isArray(data.historical?.assignments)&&data.historical.assignments.length){
             result.append(node('h5','Assignacions fiscals originals verificades'),
               node('p','Es conservaria el mateix cobrament i les factures existents. No es registraria cap moviment nou.','manual-note'));
+            if(data.historical.tpv_handoff===true)result.append(node('p','Es conservarà el DS_ORDER original i es completarà el resultat fiscal de Redsys.','manual-note'));
             for(const invoice of data.historical.assignments){
               result.append(node('p','Import pendent d’assignar: '+invoice.amount+' €'));
               appendExistingInvoiceAction(result,invoice,false,current);
@@ -1652,9 +1654,16 @@
             RETRY:'La cua Redsys té un reintent programat.',PROCESSED:'Redsys ha processat el cobrament. Consulta les factures relacionades.',
             INCIDENT:'Incidència de Redsys: cal revisar-la al seu circuit original.',
             RECEIPT_WITH_FISCAL_RESULT:'El cobrament ja té assignació fiscal. Consulta el pagament existent; no el tornis a registrar.',
-            RECEIPT_WITHOUT_FISCAL_RESULT:'Cobrament confirmat sense factura. Cal reconciliar el resultat fiscal amb el circuit original de Redsys; no el tornis a cobrar.',
-            RECEIPT_PARTIALLY_INVOICED:'Cobrament confirmat i facturat parcialment. Revisa les assignacions existents abans de continuar.' };
+            RECEIPT_WITHOUT_FISCAL_RESULT:'Cobrament confirmat sense factura. Recupera el pagament existent per completar la facturació; no el tornis a cobrar.',
+            RECEIPT_PARTIALLY_INVOICED:'Cobrament confirmat i facturat parcialment. Recupera el pagament existent per revisar les assignacions i l’import descobert.' };
           result.append(node('p',states[t.state]||'Estat TPV no verificat.','manual-note'));
+          if(['RECEIPT_WITHOUT_FISCAL_RESULT','RECEIPT_PARTIALLY_INVOICED'].includes(t.state)){
+            const existing=node('button','Recuperar el cobrament existent','manual-button manual-outline');existing.type='button';
+            existing.addEventListener('click',()=>{
+              if(!current()||linkedDispatching)return;
+              select.value='EXISTING';sync();reference.value=collection.reference;controls.requestSubmit();
+            });result.append(existing);
+          }
           if(t.amount)result.append(node('p','Import de la notificació: '+t.amount+' €'));
           if(t.execution_available===true&&typeof t.fingerprint==='string'&&/^[a-f0-9]{64}$/.test(t.fingerprint)){
             const recover=node('button',t.recovery_action==='RETRY_ORIGINAL_INCIDENT'?'Reintentar la incidència original de Redsys':'Recuperar a la cua Redsys','manual-button');recover.type='button';

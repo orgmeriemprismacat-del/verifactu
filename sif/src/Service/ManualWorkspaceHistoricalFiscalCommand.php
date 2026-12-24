@@ -70,11 +70,20 @@ final class ManualWorkspaceHistoricalFiscalCommand
         $ev=ManualHistoricalFiscalEvidence::observe($db,$web,$anchor,$collection,$lockedIds);
         $scope=$ev['scope'];$payment=$ev['payment'];$shared=$scope['kind']!=='CURS';
         $fiscalScope=$scope;$fiscalScope['paid']=$shared?$ev['route']['collection_before']:$ev['fiscal_before'];
+        $handoff=$ev['tpv_handoff'];$tpvSnapshot=null;
+        if($handoff!==null){
+            foreach($ev['intents'] as $intent)if($intent['UUID_INTENT']===$handoff['uuid_intent'])
+                $tpvSnapshot=json_decode($intent['SNAPSHOT_JSON'],true,64,JSON_THROW_ON_ERROR);
+            if(!is_array($tpvSnapshot))throw SifException::conflict('Original TPV frozen commercial snapshot missing');
+        }
         if($shared){
             $draft=(new ManualWorkspaceSharedFiscalDraft())->prepare($db,$web,$intra,$config,$actor,$anchor,$collection,$billing,$lockedIds,$ev);
             self::compareShares($ev['plan'],$draft['shares']);
             if(($draft['preview']['recipient_compatible']??null)!==true)throw SifException::conflict('Original historical shared fiscal recipient differs');
             $payload=$draft['payload'];$source=$draft;
+            if($handoff!==null&&($draft['frozen']===null||$draft['frozen']['fiscal']['uuid_operation']!==$handoff['uuid_operation']
+                ||SharedCoverage::billingIdentity($payload['billing'])!==$handoff['recipient_identity']))
+                throw SifException::conflict('Original TPV shared commercial recipient or owner changed');
             // Classification is based on the original receipt day and the
             // actual covered editions, never the day the operator clicks.
             $day=InvoiceOperationDate::fromVerifiedManualAdvance($payment['DATA_MOVIMENT']);
@@ -85,7 +94,48 @@ final class ManualWorkspaceHistoricalFiscalCommand
                 $timings[Uc023ManualCommercialSnapshotProducer::classification($start,$day)]=true;
             }
             if(count($timings)!==1)throw SifException::conflict('Historical shared receipt spans incompatible fiscal timing');
-            if(isset($timings['ADVANCE']))$payload['operation_date']=$day;
+            if(isset($timings['ADVANCE'])){
+                if($handoff!==null&&$handoff['signed_receipt_date']===null)throw SifException::conflict('Original TPV advance lacks signed date');
+                $payload['operation_date']=$handoff===null?$day:InvoiceOperationDate::fromConfirmedAdvance($handoff['signed_receipt_date']);
+            }
+        }elseif($handoff!==null){
+            $choice=ManualWorkspaceUc023Command::billingRequest($billing);
+            $op=ManualHistoricalFiscalEvidence::rows($db,'SELECT * FROM commercial_operation WHERE UUID_OPERATION=?'.($lockedIds!==null?' FOR UPDATE':''),[$handoff['uuid_operation']],1)[0]??null;
+            if(!$op)throw SifException::conflict('Original TPV course owner unavailable');
+            ManualHistoricalTpvHandoff::assertOperation($handoff,$op);
+            $ctx=(new \Prisma\Sif\Repository\LegacyCourseSnapshotRepository())->loadCourseContextByIdpag($web,$scope['idpag']);
+            // The native frozen order defines the price, edition and discount
+            // allocation. Native prior F1s need not pretend to be UC023 manual
+            // approvals. Existing fiscal graph and recipient are checked above.
+            foreach(['CURS','ANY','MES'] as $field)if((string)($ctx['inscription'][$field]??'')!==(string)($tpvSnapshot['inscription'][$field]??''))
+                throw SifException::conflict('Original TPV edition differs from the current enrollment');
+            $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,$ctx['inscription'],$choice,true);
+            $payload=ManualHistoricalTpvHandoff::coursePayload($handoff,$tpvSnapshot,$ev,$recipient);
+            if($ev['fiscal_before']==='0.00'){
+                $source=Uc023ManualCommercialSnapshotProducer::observeHistorical($db,$web,$scope,$payment,$op['UUID_OPERATION'],$handoff);
+                $full=$tpvSnapshot;$full['payment']['amount']=$scope['net'];$full['payment']['paid_before']='0.00';
+                $fullPayload=(new LegacyCourseInvoicePayloadBuilder())->build($full);
+                $gross=ManualLinkedSettlementPolicy::cents($fullPayload['totals']['import_base']);
+                $net=ManualLinkedSettlementPolicy::cents($scope['net']);
+                $discount=ManualLinkedSettlementPolicy::cents($source['price']['discount']);
+                if($gross!==$net+$discount)throw SifException::conflict('Original TPV frozen contract discount differs');
+            }else{
+                $ordered=$ev['invoices'];uasort($ordered,static fn($a,$b)=>$a['issue_order']<=>$b['issue_order']);
+                $prior='0.00';
+                foreach($ordered as $f=>$invoice){
+                    if($invoice['recipient']!==$handoff['recipient_identity'])throw SifException::conflict('Original TPV prior fiscal recipient differs');
+                    $slice=$tpvSnapshot;$slice['payment']['amount']=ManualLinkedSettlementPolicy::money($invoice['net_cents']);$slice['payment']['paid_before']=$prior;
+                    $expected=(new LegacyCourseInvoicePayloadBuilder())->build($slice)['totals'];
+                    $frozen=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$f)['payload']['totals'];
+                    foreach(['total','import_base','discount','taxable_base','iva_regim','exemption_reason'] as $key)if(($frozen[$key]??null)!==($expected[$key]??null))
+                        throw SifException::conflict('Original TPV prior fiscal amounts differ from frozen contract');
+                    $prior=ManualLinkedSettlementPolicy::money(ManualLinkedSettlementPolicy::cents($prior)+$invoice['net_cents']);
+                }
+                if($prior!==$ev['fiscal_before'])throw SifException::conflict('Original TPV prior fiscal coverage differs');
+                $source=['operation'=>$op,'context'=>$ctx,'original_operation'=>$op,'original_line'=>$tpvSnapshot['operation']['line_uuid']??null];
+            }
+            if(!Links::uuid($source['original_line']??null))throw SifException::conflict('Original TPV course line missing');
+            $payload['uuid_operation']=$op['UUID_OPERATION'];
         }else{
             $choice=ManualWorkspaceUc023Command::billingRequest($billing);
             $amount=$ev['new_amount'];$opUuid=self::operationUuid($payment['UUID_PAYMENT']);
@@ -123,12 +173,14 @@ final class ManualWorkspaceHistoricalFiscalCommand
         if(isset($payload['payment'])||$payload['totals']['total']!==$ev['new_amount'])
             throw SifException::conflict('Historical fiscal amount must equal original CHARGE');
         $payload=(new InvoicePayloadValidator())->validate($payload);
+        if($handoff!==null&&SharedCoverage::billingIdentity($payload['billing'])!==$handoff['recipient_identity'])
+            throw SifException::conflict('Original TPV fiscal recipient differs');
         foreach(array_unique(array_merge(array_column($ev['existing_allocations'],'UUID_FACTURA'),array_keys($ev['route']['prior_delta']))) as $f)if($ev['invoices'][$f]['recipient']!==SharedCoverage::billingIdentity($payload['billing']))
             throw SifException::conflict('Historical residual cannot change fiscal recipient of original receipt');
         if(ManualHistoricalFiscalEvidence::observe($db,$web,$anchor,$collection,$lockedIds)!==$ev)
             throw SifException::conflict('Historical receipt changed during fiscal preparation');
         $preview=['ok'=>true,'status'=>'HISTORICAL_FISCAL_PREVIEW','scope'=>$scope,'simulation'=>true,
-            'creates_invoice'=>false,'creates_payment'=>false,'execution_available'=>self::enabled($config),
+            'creates_invoice'=>false,'creates_payment'=>false,'tpv_handoff'=>$handoff!==null,'execution_available'=>self::enabled($config)&&($handoff===null||ManualHistoricalTpvHandoff::enabled($config)),
             'billing'=>$payload['billing'],'lines'=>$payload['lines'],'total'=>$ev['new_amount'],
             'historical_routing'=>['original_amount'=>$payment['IMPORT'],'already_assigned_amount'=>ManualLinkedSettlementPolicy::money(array_sum($ev['family']['allocated'][$payment['UUID_PAYMENT']]??[])),'existing_amount'=>ManualLinkedSettlementPolicy::money(array_sum($ev['route']['prior_delta'])),'new_amount'=>$ev['new_amount']],
             'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$ev,$payload,$source])];
@@ -163,7 +215,8 @@ final class ManualWorkspaceHistoricalFiscalCommand
         $ev=$initial['evidence'];$scope=$ev['scope'];$ids=$scope['member_ids'];$payment=$ev['payment'];$uuid=$payment['UUID_PAYMENT'];
         $journal=['scope'=>$scope,'fiscal_scope'=>$initial['fiscal_scope'],'payment_uuid'=>$uuid,'payment_hash'=>$payment['PAYLOAD_HASH'],
             'amount'=>$payment['IMPORT'],'new_amount'=>$ev['new_amount'],'original_lots'=>$ev['plan'],'idempotency_key'=>$initial['payload']['idempotency_key'],'delivery'=>$delivery,'prior_allocations'=>$ev['existing_allocations'],'existing_bindings'=>$ev['route']['existing'],'prior_delta'=>$ev['route']['prior_delta'],
-            'recipient_identity'=>SharedCoverage::billingIdentity($initial['payload']['billing'])];
+            'recipient_identity'=>SharedCoverage::billingIdentity($initial['payload']['billing']),'tpv_handoff'=>$ev['tpv_handoff']];
+        if($ev['tpv_handoff']!==null&&!ManualHistoricalTpvHandoff::enabled($config))throw SifException::unavailable('Manual historical TPV handoff disabled');
         if($scope['kind']==='CURS'){
             $op=$initial['source']['operation'];
             $journal['uuid_operation']=$op['UUID_OPERATION'];
@@ -190,7 +243,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
                 throw SifException::conflict('Historical fiscal approval changed under lock');
             return $p;
         };
-        $issued=CourseCancellationIngressFence::withIdpag($db,$web,$scope['idpag'],function()use($db,$web,$config,$actor,$id,$uuid,$hash,$scope,$journal,$events,$audit,$read):array{
+        $issued=ManualHistoricalTpvHandoff::withOrder($db,$ev['tpv_handoff'],fn()=>CourseCancellationIngressFence::withIdpag($db,$web,$scope['idpag'],function()use($db,$web,$config,$actor,$id,$uuid,$hash,$scope,$journal,$events,$audit,$read):array{
             $runner=new TransactionRunner($db);
             if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)throw SifException::unavailable('Historical fiscal dispatch isolation unavailable');
             $runner->run(function(PDO $tx)use($id,$uuid,$journal,$events,$audit,$read):void{
@@ -227,7 +280,14 @@ final class ManualWorkspaceHistoricalFiscalCommand
                     $commercial=$source['full_draft'];
                 }else{
                     $stager=new CoursePaymentCommercialStager($uuids);
-                    $staged=$fs['paid']==='0.00'?$stager->stageHistorical($tx,$web,$config,$scope,$ev['payment'],$source['operation']['UUID_OPERATION'],$actor['actor_id']):
+                    if($ev['tpv_handoff']!==null){
+                        $frozenOp=ManualHistoricalFiscalEvidence::rows($tx,'SELECT * FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',[$ev['tpv_handoff']['uuid_operation']],1)[0]??null;
+                        if(!$frozenOp)throw SifException::conflict('Original TPV course graph unavailable');
+                        ManualHistoricalTpvHandoff::assertOperation($ev['tpv_handoff'],$frozenOp);
+                        $line=ManualHistoricalFiscalEvidence::rows($tx,'SELECT UUID_LINE FROM commercial_operation_line WHERE UUID_OPERATION=? AND UUID_LINE=? FOR UPDATE',[$frozenOp['UUID_OPERATION'],$source['original_line']],1);
+                        if(count($line)!==1)throw SifException::conflict('Original TPV course line changed');
+                        $staged=['uuid_operation'=>$frozenOp['UUID_OPERATION'],'uuid_operation_line'=>$source['original_line']];
+                    }else $staged=$fs['paid']==='0.00'?$stager->stageHistorical($tx,$web,$config,$scope,$ev['payment'],$source['operation']['UUID_OPERATION'],$actor['actor_id']):
                         $stager->stageHistoricalLater($tx,$config,$source,$ev['payment'],$actor['actor_id'],$ev);
                     $op=$staged['uuid_operation'];
                     $products=0;
@@ -238,19 +298,21 @@ final class ManualWorkspaceHistoricalFiscalCommand
                     }
                     unset($line);
                     if($products!==1)throw SifException::conflict('Historical course product line must be unique');
-                    $commercial=['uuid_payment'=>$uuid];
+                    $commercial=['uuid_payment'=>$uuid,'tpv_handoff'=>$ev['tpv_handoff']];
                 }
                 $payload['uuid_operation']=$op;$payload['actor_type']='HUMAN';
                 $payload['actor_role']=$actor['invoice_before_payment_write_role'];$payload['request_id']=$id;
                 $payments=new PaymentRepository($uuids,new PaymentStatusCalculator());
                 $issuer=new InvoiceService(new TransactionRunner($tx),new InvoicePayloadValidator(),new FiscalSequenceRepository(),
                     new InvoiceRepository($uuids,new HashCalculator()),new PaymentPayloadValidator(),$payments);
-                $settle=function(PDO $owner,array $invoice)use($config,$id,$uuid,$ev,$shared,$payments,$events,$audit):array{
+                $completePlan=null;
+                $settle=function(PDO $owner,array $invoice)use($config,$id,$uuid,$ev,$shared,$payments,$events,$audit,&$completePlan):array{
                     $links=(new Links())->append($owner,$config,$id,$uuid,$invoice['uuid_factura'],$ev['plan'],$shared,$ev['route']['existing']);
                     $new=array_map(static fn(array $l):array=>$l+['uuid_factura'=>$invoice['uuid_factura']],$links);
                     $effective=Links::project(array_values(array_filter($ev['lots'],static fn($l)=>$l['UUID_PAYMENT']===$uuid)),array_merge($ev['route']['existing'],$new));
                     $plan=ManualWorkspaceHistoricalReceiptCommand::plan($ev['payment']['IMPORT'],$ev['existing_allocations'],$effective,true);
-                    $record=['payment_hash'=>$ev['payment']['PAYLOAD_HASH'],'scope'=>$ev['scope'],'plan'=>$plan,'bindings'=>$ev['route']['existing']];
+                    $completePlan=$plan['after'];
+                    $record=['payment_hash'=>$ev['payment']['PAYLOAD_HASH'],'scope'=>$ev['scope'],'plan'=>$plan,'bindings'=>$ev['route']['existing'],'tpv_handoff'=>$ev['tpv_handoff']];
                     // Preserve exact replay semantics of the original immutable payment.
                     $resource=ManualWorkspaceHistoricalReceiptCommand::RESOURCE;
                     $events->append($owner,$audit('DISPATCH','REQUESTED',$record,$resource,$uuid));
@@ -275,10 +337,16 @@ final class ManualWorkspaceHistoricalFiscalCommand
                 $fresh=ManualHistoricalFiscalEvidence::rows($web,"SELECT ID,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA FROM inscripcions
                     WHERE IDPAG=? ORDER BY ID LIMIT 501",[$scope['idpag']]);
                 if($fresh!==$ev['web_rows'])throw SifException::conflict('Original WEB payment changed before commit');
+                if($ev['tpv_handoff']!==null){
+                    $classification=isset($payload['operation_date'])?'ADVANCE':
+                        ($ev['fiscal_before']==='0.00'&&$ev['new_amount']===$scope['net']?'FULL_PAYMENT_INVOICE':'INSTALLMENT_INVOICE');
+                    if($completePlan===null)throw SifException::conflict('Original TPV fiscal allocation was not materialised');
+                    $done['tpv_result']=ManualHistoricalTpvHandoff::complete($tx,$config,$ev['tpv_handoff'],$completePlan,$result['uuid_factura'],$classification,$id,$actor);
+                }
                 $events->append($tx,$audit('COMPLETE','SUCCEEDED',$done));
                 return $result;
             });
-        },$scope['kind']==='CURS'?null:$initial['source']['snapshot']['items']);
+        },$scope['kind']==='CURS'?null:$initial['source']['snapshot']['items']));
         ManualWorkspaceInvoiceMail::continueCommitted($db,$config,$actor,'HISTORICAL_FISCAL',$id,$issued['uuid_factura']);
         return $this->status($db,$config,$actor,$id);
     }
@@ -305,13 +373,13 @@ final class ManualWorkspaceHistoricalFiscalCommand
         return $snapshot;
     }
 
-    public static function verifiedCourseOperation(PDO $db,array $op,string $command,string $actor,string $payment):array
+    public static function verifiedCourseOperation(PDO $db,array $op,string $command,string $actor,string $payment,?array $handoff=null):array
     {
         if(!$db->inTransaction())throw SifException::conflict('Historical course source requires locked dispatch');
         $d=self::dispatch($db,['actor_id'=>$actor],$command,true);
         if(!$d)throw SifException::conflict('Historical course dispatch missing');
         $j=json_decode($d['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
-        if(($j['uuid_operation']??null)!==$op['UUID_OPERATION']||($j['payment_uuid']??null)!==$payment)
+        if(($j['uuid_operation']??null)!==$op['UUID_OPERATION']||($j['payment_uuid']??null)!==$payment||($j['tpv_handoff']??null)!=$handoff)
             throw SifException::conflict('Historical course dispatch identity changed');
         if(isset($j['historical_addendum']))$op=Uc023ManualCommercialSnapshotProducer::restoreHistorical($op,$j);
         if(($j['commercial_snapshot_sha256']??null)!==Uc023ManualCommercialSnapshotProducer::immutableDigest($op))
@@ -486,6 +554,6 @@ final class ManualWorkspaceHistoricalFiscalCommand
             $document=ManualLinkedInvoiceResultReadModel::document($doc,$f['UUID_FACTURA']);}catch(\Throwable){}
         return array_replace($unknown,['status'=>'HISTORICAL_FISCAL_COMMITTED','uuid_factura'=>$f['UUID_FACTURA'],
             'num_visible'=>$f['NUM_VISIBLE'],'amount'=>$f['TOTAL'],'uuid_payment'=>$done['uuid_payment'],
-            'payment_registered'=>false,'payment_reused'=>true,'payment_status'=>$f['ESTAT_COBRAMENT']],$document);
+            'tpv_reconciled'=>$alloc['tpv_reconciled']??false,'payment_registered'=>false,'payment_reused'=>true,'payment_status'=>$f['ESTAT_COBRAMENT']],$document);
     }
 }

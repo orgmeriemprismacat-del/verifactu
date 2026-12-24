@@ -685,14 +685,25 @@ final class InvoiceService
             throw SifException::conflict('Historical course already fiscally covered');
         $op=$this->commercialOperations->findByUuid($db,$payload['uuid_operation'],true);
         if(!$op)throw SifException::conflict('Original historical commercial operation missing');
-        $op=ManualWorkspaceHistoricalFiscalCommand::verifiedCourseOperation($db,$op,$payload['request_id'],$payload['created_by'],$commercial['uuid_payment']);
+        $handoff=$commercial['tpv_handoff']??null;
+        $actualOperation=$op;
+        $op=ManualWorkspaceHistoricalFiscalCommand::verifiedCourseOperation($db,$op,$payload['request_id'],$payload['created_by'],$commercial['uuid_payment'],$handoff);
         $price=json_decode($op['PRICE_SNAPSHOT_JSON']??'null',true,32,JSON_THROW_ON_ERROR);
-        if(!$op||!is_array($price)||($price['historical_payment_uuid']??null)!==($commercial['uuid_payment']??null)
-            ||($price['contract_total']??null)!==$fiscalScope['net']||($price['paid_before']??null)!==$fiscalScope['paid']
-            ||($price['requested_amount']??null)!==$payload['totals']['total'])
-            throw SifException::conflict('Historical course commercial evidence changed');
-        $resolved=(new CourseCommercialReceiptScope())->resolve($op,$fiscalScope['member_ids'][0],
-            $fiscalScope['idpag'],$payload['totals']['total']);
+        if($handoff!==null){
+            if(!ManualHistoricalTpvHandoff::enabled($config)||$handoff['uuid_payment']!==$commercial['uuid_payment']
+                ||$handoff['member_ids']!==$fiscalScope['member_ids']||$handoff['idpag']!==$fiscalScope['idpag']
+                ||$handoff['contract_total']!==$fiscalScope['net']
+                ||ManualLinkedSettlementPolicy::cents($payload['totals']['total'])>ManualLinkedSettlementPolicy::cents($handoff['amount']))
+                throw SifException::conflict('Historical TPV fiscal residual differs from original charge');
+            ManualHistoricalTpvHandoff::assertOperation($handoff,$actualOperation);
+            $resolved=(new CourseCommercialReceiptScope())->resolve($actualOperation,$fiscalScope['member_ids'][0],$fiscalScope['idpag'],$handoff['amount']);
+        }else{
+            if(!$op||!is_array($price)||($price['historical_payment_uuid']??null)!==($commercial['uuid_payment']??null)
+                ||($price['contract_total']??null)!==$fiscalScope['net']||($price['paid_before']??null)!==$fiscalScope['paid']
+                ||($price['requested_amount']??null)!==$payload['totals']['total'])
+                throw SifException::conflict('Historical course commercial evidence changed');
+            $resolved=(new CourseCommercialReceiptScope())->resolve($op,$fiscalScope['member_ids'][0],$fiscalScope['idpag'],$payload['totals']['total']);
+        }
         if($resolved['contract_total']!==$fiscalScope['net'])
             throw SifException::conflict('Historical course commercial scope differs');
         $products=array_values(array_filter($payload['lines'],static fn($l)=>($l['source_type']??null)==='INSCRIPCIO'));
