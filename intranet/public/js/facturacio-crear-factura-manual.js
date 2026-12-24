@@ -1512,8 +1512,8 @@
     const select=node('select');
     for(const [key,label] of [['NONE','Factura pendent de cobrament'],['EXISTING','Associar un pagament existent'],
       ['TRANSFER','Registrar una transferència efectuada'],['TPV','Registrar un cobrament per TPV']]){
-      if(scope.historical_search===true&&key!=='EXISTING')continue;
-      const option=node('option',label);option.value=key;select.append(option);
+      if(scope.historical_search===true&&key!=='EXISTING'&&key!=='TPV')continue;
+      const option=node('option',scope.historical_search===true&&key==='TPV'?'Consultar un cobrament TPV existent':label);option.value=key;select.append(option);
     }
     function labelled(label,input){const box=node('label',label);box.append(input);return box;}
     controls.append(labelled('Situació',select));
@@ -1653,10 +1653,15 @@
             QUEUED:'Cobrament a la cua Redsys.',PROCESSING:'Redsys està processant el cobrament.',
             RETRY:'La cua Redsys té un reintent programat.',PROCESSED:'Redsys ha processat el cobrament. Consulta les factures relacionades.',
             INCIDENT:'Incidència de Redsys: cal revisar-la al seu circuit original.',
-            RECEIPT_WITH_FISCAL_RESULT:'El cobrament ja té assignació fiscal. Consulta el pagament existent; no el tornis a registrar.',
+            RECEIPT_WITH_FISCAL_RESULT:'El cobrament ja està íntegrament facturat. No es generarà cap factura ni es registrarà cap cobrament nou.',
             RECEIPT_WITHOUT_FISCAL_RESULT:'Cobrament confirmat sense factura. Recupera el pagament existent per completar la facturació; no el tornis a cobrar.',
             RECEIPT_PARTIALLY_INVOICED:'Cobrament confirmat i facturat parcialment. Recupera el pagament existent per revisar les assignacions i l’import descobert.' };
           result.append(node('p',states[t.state]||'Estat TPV no verificat.','manual-note'));
+          if(t.acknowledgement_recovered===true)result.append(node('p','Confirmació de Redsys recuperada. Es mantenen el cobrament i les factures originals.','manual-note'));
+          if(t.recovery_action==='ACK_EXISTING_FISCAL_RESULT')
+            result.append(node('p','Falta només la confirmació de processament de Redsys. Es pot recuperar sense repetir l’operació.','manual-note'));
+          if(t.acknowledgement_review_required===true)
+            result.append(node('p','La confirmació de Redsys requereix revisió de les evidències originals. No tornis a cobrar ni a facturar.','manual-alert'));
           if(['RECEIPT_WITHOUT_FISCAL_RESULT','RECEIPT_PARTIALLY_INVOICED'].includes(t.state)){
             const existing=node('button','Recuperar el cobrament existent','manual-button manual-outline');existing.type='button';
             existing.addEventListener('click',()=>{
@@ -1666,13 +1671,20 @@
           }
           if(t.amount)result.append(node('p','Import de la notificació: '+t.amount+' €'));
           if(t.execution_available===true&&typeof t.fingerprint==='string'&&/^[a-f0-9]{64}$/.test(t.fingerprint)){
-            const recover=node('button',t.recovery_action==='RETRY_ORIGINAL_INCIDENT'?'Reintentar la incidència original de Redsys':'Recuperar a la cua Redsys','manual-button');recover.type='button';
+            const ackOnly=t.recovery_action==='ACK_EXISTING_FISCAL_RESULT';
+            const recover=node('button',ackOnly?'Recuperar confirmació de Redsys':t.recovery_action==='RETRY_ORIGINAL_INCIDENT'?'Reintentar la incidència original de Redsys':'Recuperar a la cua Redsys','manual-button');recover.type='button';
             recover.addEventListener('click',async()=>{
               if(!current()||linkedDispatching)return;
               linkedDispatching=true;recover.disabled=true;
               try{
-                await callApi('TPV_WORKSPACE_ENQUEUE',{search_id:enrollmentSearchId,scope_key:scope.key,collection,fingerprint:t.fingerprint});
-                if(current())result.append(node('p','Comanda remesa a la cua original. Torna a comprovar aquest DS_ORDER.'));
+                const recovered=await callApi('TPV_WORKSPACE_ENQUEUE',{search_id:enrollmentSearchId,scope_key:scope.key,collection,fingerprint:t.fingerprint});
+                if(current()){
+                  if(ackOnly){
+                    if(recovered?.state==='PROCESSED'&&recovered?.acknowledgement_recovered===true)
+                      result.append(node('p','Confirmació recuperada. No s’ha creat cap factura ni cap moviment nou.','manual-note'));
+                    else result.append(node('p','Resultat incert. Consulta de nou el mateix DS_ORDER.','manual-alert'));
+                  }else result.append(node('p','Comanda remesa a la cua original. Torna a comprovar aquest DS_ORDER.'));
+                }
               }catch(error){if(current())result.append(node('p','Resultat incert. Consulta el mateix DS_ORDER, no registris un altre cobrament.','manual-alert'));}
               finally{linkedDispatching=false;}
             });result.append(recover);

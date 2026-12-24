@@ -32,7 +32,7 @@ final class ManualHistoricalTpvHandoff
     }
 
     /** Frozen owner and original recorded receipt, not a new payment intent. */
-    public static function proof(array $scope,array $intent,array $notification,array $signed,array $payment,?array $job,array $existing):array
+    public static function proof(array $scope,array $intent,array $notification,array $signed,array $payment,?array $job,array $existing,bool $ackOnly=false):array
     {
         $order=$intent['DS_ORDER']??'';
         $e=ManualWorkspaceTpvRecovery::evidence($scope,$intent,$notification,$signed,$order);
@@ -52,9 +52,9 @@ final class ManualHistoricalTpvHandoff
         if($allocated>ManualLinkedSettlementPolicy::cents($e['amount']))
             throw SifException::conflict('Original TPV charge overallocated');
         if($job!==null){
-            if(($job['STATUS']??null)!=='INCIDENT'||!Links::uuid($job['UUID_JOB']??null)
+            if(!in_array($job['STATUS']??null,$ackOnly?['INCIDENT','QUEUED','RETRY']:['INCIDENT'],true)||!Links::uuid($job['UUID_JOB']??null)
                 ||($job['UUID_INTENT']??null)!==$e['uuid_intent']||(int)($job['NOTIFICATION_ID']??0)!==$e['notification_id']
-                ||(int)($job['ID']??0)<1||(int)($job['ATTEMPTS']??0)<1)
+                ||(int)($job['ID']??0)<1||(int)($job['ATTEMPTS']??-1)<(($ackOnly&&$job['STATUS']==='QUEUED')?0:1))
                 throw SifException::conflict('Original TPV task is not a terminal incident');
             foreach(['LOCKED_AT','LOCKED_BY','RESULT_JSON','PROCESSED_AT'] as $field)
                 if(!array_key_exists($field,$job)||$job[$field]!==null)throw SifException::conflict('Original TPV task already has a lease or result');
@@ -89,20 +89,23 @@ final class ManualHistoricalTpvHandoff
         return $e+['order'=>$order,'uuid_operation'=>$operation,'uuid_payment'=>$payment['UUID_PAYMENT'],
             'payment_hash'=>$payment['PAYLOAD_HASH'],'family_payment_ids'=>[$payment['UUID_PAYMENT']],'recipient_identity'=>$recipient,'contract_total'=>$scope['net'],'receipt_day'=>$receiptDay,
             'signed_receipt_date'=>$day,'job_id'=>$job===null?null:(int)$job['ID'],
-            'uuid_job'=>$job['UUID_JOB']??null,'attempts'=>$job===null?null:(int)$job['ATTEMPTS'],
+            'uuid_job'=>$job['UUID_JOB']??null,'job_status'=>$job['STATUS']??null,'attempts'=>$job===null?null:(int)$job['ATTEMPTS'],
             'job_updated_at'=>$job['UPDATED_AT']??null,'job_payment'=>$job['UUID_PAYMENT']??null,'job_invoice'=>$job['UUID_FACTURA']??null,'prior_allocated_cents'=>$allocated];
     }
 
     /** Links to the same frozen original commercial event. */
-    public static function assertOperation(array $proof,array $op):void
+    public static function assertOperation(array $proof,array $op,bool $ackOnly=false):void
     {
         if(($op['UUID_OPERATION']??null)!==$proof['uuid_operation']||($op['CURRENCY']??null)!=='EUR'
             ||!in_array($op['STATUS']??null,['READY_FOR_PAYMENT','INTENT_CREATED','PAID','INVOICED','COMPLETED'],true)
-            ||(!in_array($op['UUID_PAYMENT']??null,[null,'',...($proof['type']==='CURS'?[$proof['uuid_payment']]:$proof['family_payment_ids'])],true)))
+            ||(!in_array($op['UUID_PAYMENT']??null,[null,'',...($proof['type']==='CURS'&&!$ackOnly?[$proof['uuid_payment']]:$proof['family_payment_ids'])],true)))
             throw SifException::conflict('Original TPV operation changed');
         if($proof['type']==='CURS'){
             $scope=(new CourseCommercialReceiptScope())->resolve($op,$proof['member_ids'][0],$proof['idpag'],$proof['amount']);
-            if($scope['contract_total']!==$proof['contract_total']||($op['UUID_INTENT']??null)!==$proof['uuid_intent'])
+            $intentMatches=($op['UUID_INTENT']??null)===$proof['uuid_intent']
+                ||($ackOnly&&($op['SOURCE_TYPE']??null)==='CURS'
+                    &&in_array($op['UUID_INTENT']??null,$proof['family_operation_intent_ids']??[],true));
+            if($scope['contract_total']!==$proof['contract_total']||!$intentMatches)
                 throw SifException::conflict('Original TPV course event differs');
         }else{
             $prefix='IDPAG:'.$proof['idpag'];
@@ -201,6 +204,145 @@ final class ManualHistoricalTpvHandoff
             'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
             'reason_code'=>'MANUAL_HISTORICAL_TPV_FISCAL_HANDOFF','changeset'=>['proof'=>$proof,'result'=>$result,'uuid_job'=>$queue['UUID_JOB']]]);
         return $result;
+    }
+
+    public const ACK_MODE='MANUAL_EXISTING_FISCAL_ACK';
+    public const ACK_RESOURCE='MANUAL_TPV_EXISTING_FISCAL_ACK';
+
+    /** A terminal ACK describes the actual pre-existing result. No allocation
+     * type is inferred from invoice order or from the current date. */
+    public static function acknowledgementResult(array $proof,array $plan,array $invoices,?array $header,array $splits):array
+    {
+        $amounts=[];
+        foreach($plan as $a){
+            $f=$a['uuid_factura']??null;$n=$a['amount_cents']??null;
+            if(!Links::uuid($f)||!is_int($n)||$n<=0||isset($amounts[$f])||!isset($invoices[$f])
+                ||($invoices[$f]['recipient']??null)!==$proof['recipient_identity']
+                ||$n>$invoices[$f]['net_cents']||!in_array($a['allocation_type']??null,['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true))
+                throw SifException::conflict('Original TPV fiscal ACK has foreign or invalid coverage');
+            $amounts[$f]=$n;
+        }
+        if($amounts===[]||array_sum($amounts)!==ManualLinkedSettlementPolicy::cents($proof['amount'])
+            ||($proof['prior_allocated_cents']??null)!==array_sum($amounts))
+            throw SifException::conflict('Original TPV fiscal ACK does not conserve the payment');
+        if(($proof['job_invoice']??null)!==null&&!isset($amounts[$proof['job_invoice']]))
+            throw SifException::conflict('Original TPV task points to foreign invoice');
+        $types=[];$classification=null;
+        if($proof['type']==='CURS'){
+            // Native CURS completion persists the receipt header and split
+            // in the same transaction as the original economic result.
+            // Missing/contradictory projection is not a missing queue ACK.
+            $valid=['ADVANCE','INSTALLMENT_INVOICE','FULL_PAYMENT_INVOICE','INVOICE_COLLECTION'];
+            if($header===null||($header['DS_ORDER']??null)!==$proof['order']
+                ||(int)($header['ID_INSC']??0)!==$proof['member_ids'][0]||(int)($header['IDPAG']??0)!==$proof['idpag']
+                ||($header['UUID_PAYMENT']??null)!==$proof['uuid_payment']||!isset($amounts[$header['UUID_FACTURA']??''])
+                ||($header['IMPORT']??null)!==$proof['amount']||($header['TOTAL_CONTRACTE']??null)!==$proof['contract_total']
+                ||!in_array($header['FISCAL_TYPE']??null,$valid,true))
+                throw SifException::conflict('Original course fiscal receipt projection is missing or inconsistent');
+            $primary=$header['UUID_FACTURA'];$classification=$header['FISCAL_TYPE'];
+            if(($proof['job_invoice']??null)!==null&&$proof['job_invoice']!==$primary)
+                throw SifException::conflict('Original course job and fiscal primary invoice differ');
+            foreach($splits as $a){
+                $f=$a['UUID_FACTURA']??null;$type=$a['FISCAL_TYPE']??null;
+                if(!isset($amounts[$f])||isset($types[$f])||ManualLinkedSettlementPolicy::cents($a['IMPORT_ASSIGNAT']??null)!==$amounts[$f]
+                    ||$type!==($f===$primary?$classification:'INVOICE_COLLECTION'))
+                    throw SifException::conflict('Original course fiscal ACK split differs');
+                $types[$f]=$type;
+            }
+            if(count($types)!==count($amounts))throw SifException::conflict('Original course fiscal ACK split incomplete');
+        }else{
+            // Shared receipts do not use the CURS-only projection. Preserve
+            // a known job invoice; select an actual F1 deterministically if
+            // the absent ACK never recorded a primary.
+            if($header!==null||$splits!==[])throw SifException::conflict('Shared TPV has a foreign course projection');
+            $ids=array_keys($amounts);
+            usort($ids,static fn($a,$b)=>$invoices[$a]['issue_order']<=>$invoices[$b]['issue_order']?:strcmp($a,$b));
+            $primary=$proof['job_invoice']??$ids[0];
+        }
+        ksort($amounts,SORT_STRING);$rows=[];
+        foreach($amounts as $f=>$n){
+            $row=['uuid_factura'=>$f,'amount'=>ManualLinkedSettlementPolicy::money($n)];
+            if(isset($types[$f]))$row['fiscal_type']=$types[$f];
+            $rows[]=$row;
+        }
+        $r=['ok'=>true,'status'=>'PROCESSED','completion_mode'=>self::ACK_MODE,'uuid_factura'=>$primary,
+            'uuid_payment'=>$proof['uuid_payment'],'invoice_allocations'=>$rows,'idempotency_reused'=>true,
+            'payment_registered'=>false,'invoice_created'=>false];
+        if($classification!==null)$r['fiscal_payment_type']=$classification;
+        return $r;
+    }
+
+    /** Preview exact family, signed charge, immutable F1 graph and native
+     * course projection. Re-run under original DS_ORDER and FLOW at confirm. */
+    public static function prepareAcknowledgement(PDO $db,PDO $web,int $anchor,string $order,?array $lockedIds=null):array
+    {
+        $ev=ManualHistoricalReceiptFamily::read($db,$web,$anchor,['mode'=>'EXISTING','reference'=>$order],$lockedIds,true);
+        $proof=$ev['tpv_handoff'];
+        if($proof===null||$proof['order']!==$order)throw SifException::conflict('Original TPV ACK unavailable');
+        $plan=ManualWorkspaceHistoricalReceiptCommand::allocations($ev['allocations'][$proof['uuid_payment']]??[]);
+        $suffix=$lockedIds===null?'':' FOR UPDATE';
+        $header=ManualHistoricalFiscalEvidence::rows($db,'SELECT DS_ORDER,ID_INSC,IDPAG,UUID_FACTURA,UUID_PAYMENT,IMPORT,TOTAL_CONTRACTE,FISCAL_TYPE
+            FROM course_payment_fiscal_link WHERE DS_ORDER=?'.$suffix,[$order],1)[0]??null;
+        $splits=ManualHistoricalFiscalEvidence::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,FISCAL_TYPE FROM course_payment_fiscal_allocation
+            WHERE DS_ORDER=? ORDER BY UUID_FACTURA'.$suffix,[$order]);
+        $result=self::acknowledgementResult($proof,$plan,$ev['invoices'],$header,$splits);
+        $f=ManualHistoricalFiscalEvidence::rows($db,"SELECT NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? AND TIPUS_FACTURA='F1' AND ESTAT_FACTURA='ISSUED'".$suffix,
+            [$result['uuid_factura']],1)[0]??null;
+        if(!$f||!is_string($f['NUM_VISIBLE'])||trim($f['NUM_VISIBLE'])==='')throw SifException::conflict('Original TPV invoice number unavailable');
+        $result['num_visible']=$f['NUM_VISIBLE'];
+        return ['scope'=>$ev['scope'],'proof'=>$proof,'plan'=>$plan,'result'=>$result,'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$ev,$plan,$header,$splits,$result])];
+    }
+
+    /** ACK only: the sole writes are the original queue terminal and its
+     * audit event. The canonical economic and fiscal result is read-only. */
+    public static function acknowledgeExisting(PDO $db,array $config,array $prepared,array $actor):array
+    {
+        if(!self::enabled($config)||!$db->inTransaction())throw SifException::unavailable('Manual original TPV ACK disabled');
+        $proof=$prepared['proof'];$result=$prepared['result'];
+        if(($result['completion_mode']??null)!==self::ACK_MODE)throw SifException::conflict('Invalid original TPV ACK');
+        (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$proof['uuid_payment']);
+        $actual=ManualWorkspaceHistoricalReceiptCommand::allocations(ManualHistoricalFiscalEvidence::rows($db,
+            'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID FOR UPDATE',[$proof['uuid_payment']]));
+        if($actual!==$prepared['plan'])throw SifException::conflict('Original TPV ACK allocations changed');
+        if((new RedsysWorkerResultClassifier())->classify($result)!=='PROCESSED')
+            throw SifException::conflict('Invalid original TPV ACK result');
+        $queue=(new RedsysCallbackQueueRepository(new UuidGenerator()))->completeHistoricalFiscalHandoff($db,$config,$proof,$result);
+        (new SifAuditEventRepository())->append($db,['request_id'=>$actor['request_id'],'correlation_id'=>$queue['UUID_JOB'],
+            'action'=>'COMPLETE','result'=>'SUCCEEDED','resource_type'=>self::ACK_RESOURCE,'resource_id'=>$proof['uuid_payment'],
+            'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
+            'reason_code'=>'MANUAL_TPV_EXISTING_FISCAL_ACK','after_hash'=>$prepared['fingerprint'],
+            'changeset'=>['proof'=>$proof,'result'=>$result,'uuid_job'=>$queue['UUID_JOB']]]);
+        return $result;
+    }
+
+    /** An uncertain response is recovered from the same signed order, not
+     * by sending the old worker through an already materialised receipt. */
+    public static function acknowledgementRecorded(PDO $db,array $e,array $payment,array $allocations,array $job):bool
+    {
+        $result=json_decode((string)($job['RESULT_JSON']??''),true);
+        if(!is_array($result)||($result['completion_mode']??null)!==self::ACK_MODE
+            ||($result['ok']??null)!==true||($result['status']??null)!=='PROCESSED'
+            ||($result['uuid_payment']??null)!==$payment['UUID_PAYMENT']||($result['uuid_factura']??null)!==$job['UUID_FACTURA']
+            ||($result['payment_registered']??null)!==false||($result['invoice_created']??null)!==false)return false;
+        $rows=ManualHistoricalFiscalEvidence::rows($db,"SELECT CHANGESET_JSON FROM sif_audit_event
+            WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND CORRELATION_ID=? AND ACTION='COMPLETE' AND RESULT='SUCCEEDED'
+            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' AND ACTOR_TYPE='HUMAN' LIMIT 2",
+            [self::ACK_RESOURCE,$payment['UUID_PAYMENT'],$job['UUID_JOB']],1);
+        if(count($rows)!==1)return false;
+        $audit=json_decode($rows[0]['CHANGESET_JSON'],true,64,JSON_THROW_ON_ERROR);
+        $proof=$audit['proof']??[];
+        if(($audit['result']??null)!=$result||($audit['uuid_job']??null)!==$job['UUID_JOB']
+            ||($proof['uuid_payment']??null)!==$payment['UUID_PAYMENT']||($proof['payment_hash']??null)!==$payment['PAYLOAD_HASH']
+            ||($proof['order']??null)!==$payment['DS_ORDER']||($proof['uuid_intent']??null)!==$e['uuid_intent']
+            ||($proof['notification_id']??null)!==$e['notification_id']||($proof['signed_hash']??null)!==$e['signed_hash']
+            ||($proof['snapshot_hash']??null)!==$e['snapshot_hash'])return false;
+        $actual=[];foreach($allocations as $a)$actual[$a['UUID_FACTURA']]=($actual[$a['UUID_FACTURA']]??0)+ManualLinkedSettlementPolicy::cents($a['IMPORT_ASSIGNAT']);
+        $expected=[];foreach($result['invoice_allocations']??[] as $a){
+            if(isset($expected[$a['uuid_factura']]))return false;
+            $expected[$a['uuid_factura']]=ManualLinkedSettlementPolicy::cents($a['amount']);
+        }
+        ksort($actual);ksort($expected);
+        return $actual===$expected&&array_sum($actual)===ManualLinkedSettlementPolicy::cents($e['amount']);
     }
 
     /** Never report a recovered operation unless both immutable journal and

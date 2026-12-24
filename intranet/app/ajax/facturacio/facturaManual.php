@@ -481,7 +481,10 @@ try {
                 $_SESSION,$actor,$input['search_id'],$input['scope_key']
             );
             if(($selection['historical_search']??false)===true&&$action!=='SELECT_ENROLLMENT_SCOPE'
-                &&($input['collection']['mode']??null)!=='EXISTING')throw new RuntimeException('La cerca històrica només permet cobraments existents.',409);
+                &&($input['collection']['mode']??null)!=='EXISTING'
+                &&!(in_array($action,['PREVIEW_LINKED_SETTLEMENT','TPV_WORKSPACE_ENQUEUE'],true)
+                    &&($input['collection']['mode']??null)==='TPV'))
+                throw new RuntimeException('La cerca històrica només permet cobraments existents.',409);
         }
         $web=new LegacyConnexioWeb();$web->connectarBD();
         try {
@@ -593,6 +596,15 @@ try {
                     ||!is_string($input['fingerprint']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['fingerprint']))
                     throw new RuntimeException('Recuperació TPV desactivada o proposta no vàlida.',503);
                 $scope=$reader->select($selection);
+                if(($scope['historical_search']??false)===true){
+                    $status=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                        'action'=>'TPV_WORKSPACE_INSPECT','anchor'=>$scope['root_id'],'collection'=>$input['collection']]);
+                    if(($status['_http_status']??null)!==200||($status['status']??null)!=='TPV_WORKSPACE_STATUS'
+                        ||($status['state']??null)!=='RECEIPT_WITH_FISCAL_RESULT'
+                        ||($status['recovery_action']??null)!=='ACK_EXISTING_FISCAL_RESULT'
+                        ||($status['execution_available']??null)!==true||($status['fingerprint']??null)!==$input['fingerprint'])
+                        throw new RuntimeException('La cerca històrica només pot recuperar la confirmació d’un cobrament ja facturat.',409);
+                }
                 $response=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                     'action'=>'TPV_WORKSPACE_ENQUEUE','anchor'=>$scope['root_id'],'collection'=>$input['collection'],'fingerprint'=>$input['fingerprint']]);
                 if(($response['_http_status']??null)!==200||($response['status']??null)!=='TPV_WORKSPACE_STATUS')
@@ -696,7 +708,15 @@ try {
                         if(($tpv['_http_status']??null)!==200||($tpv['status']??null)!=='TPV_WORKSPACE_STATUS')$tpv=null;
                         else{
                             unset($tpv['_http_status']);
-                            if(getenv('INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')!=='1'||($plan['receipt']??null)!==null){
+                            $ackOnly=($tpv['state']??null)==='RECEIPT_WITH_FISCAL_RESULT'
+                                &&($tpv['recovery_action']??null)==='ACK_EXISTING_FISCAL_RESULT'
+                                &&($plan['action']??null)==='ALREADY_INVOICED'
+                                &&($plan['receipt']['method']??null)==='REDSYS'
+                                &&($plan['receipt']['attribution_state']??null)==='RECONCILED_ORIGINAL_LOTS'
+                                &&($plan['receipt']['total']??null)===($tpv['amount']??null)
+                                &&($plan['receipt']['unreconciled']??null)==='0.00';
+                            if(getenv('INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')!=='1'
+                                ||((($plan['receipt']??null)!==null||($scope['historical_search']??false)===true)&&!$ackOnly)){
                                 $tpv['execution_available']=false;$tpv['fingerprint']=null;
                             }
                         }

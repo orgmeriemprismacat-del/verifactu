@@ -204,7 +204,7 @@ final class ManualHistoricalReceiptFamily
         }finally{if($own&&$db->inTransaction())$db->rollBack();}
     }
 
-    public static function read(PDO $db,PDO $web,int $anchor,array $collection,?array $lockedIds=null):array
+    public static function read(PDO $db,PDO $web,int $anchor,array $collection,?array $lockedIds=null,bool $ackOnly=false):array
     {
         $collection=Money::request($collection);$locked=$lockedIds!==null;$suffix=$locked?' FOR UPDATE':'';
         if($collection['mode']!=='EXISTING'||$db->inTransaction()!==$locked)
@@ -214,7 +214,11 @@ final class ManualHistoricalReceiptFamily
             $reader->readLockedShared($web,$db,$anchor,$collection,$lockedIds)):$reader->read($web,$db,$anchor,$collection,true);
         $scope=$obs['scope'];$ids=$scope['member_ids'];$idpag=$scope['idpag'];
         $r=$obs['plan']['receipt']??null;
-        if(!is_array($r)||!in_array($r['attribution_state'],['LOT_ASSIGNMENT_REVIEW','UNLINKED_ORIGINAL_LOTS'],true)
+        if($ackOnly){
+            if(!is_array($r)||($r['method']??null)!=='REDSYS'||($r['attribution_state']??null)!=='RECONCILED_ORIGINAL_LOTS'
+                ||($obs['plan']['action']??null)!=='ALREADY_INVOICED'||($r['unreconciled']??null)!=='0.00')
+                throw SifException::conflict('Original TPV fiscal and economic coverage is incomplete');
+        }elseif(!is_array($r)||!in_array($r['attribution_state'],['LOT_ASSIGNMENT_REVIEW','UNLINKED_ORIGINAL_LOTS'],true)
             ||!in_array($obs['plan']['action'],['EXISTING_UNALLOCATED_REVIEW','EXISTING_PARTIAL_REVIEW'],true))
             throw SifException::conflict('No missing original fiscal assignment');
         $q=static fn(PDO $d,string $sql,array $args,int $limit=500)=>ManualHistoricalFiscalEvidence::rows($d,$sql,$args,$limit);
@@ -308,13 +312,16 @@ final class ManualHistoricalReceiptFamily
         }
         $intents=$q($db,"SELECT * FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID IN ($marks)) ORDER BY UUID_INTENT LIMIT 501".$suffix,[$idpag,...$ids]);
         $retirements=[];$handoff=null;foreach($intents as $i){
+            // An ACK-only recovery does not claim another attempt or mutate
+            // any family money. Other orders remain independently fenced.
+            if($ackOnly&&(string)$i['DS_ORDER']!==(string)$payments[$uuid]['DS_ORDER'])continue;
             if($i['STATUS']==='CANCELLED'){$retirements[]=self::retiredProof($db,$scope,$i,$packId);continue;}
             $jobs=$q($db,'SELECT * FROM redsys_callback_queue WHERE UUID_INTENT=? LIMIT 2'.$suffix,[$i['UUID_INTENT']],1);
             // A confirmed CHARGE may already have been materialised before the
             // fiscal terminal failed. Only its own idle incident (or absent
             // job) is eligible; live jobs and foreign attempts remain fenced.
             $target=($payments[$uuid]['METODE']??null)==='REDSYS'&&($payments[$uuid]['DS_ORDER']??null)===$i['DS_ORDER'];
-            if($target&&($jobs===[]||($jobs[0]['STATUS']??null)==='INCIDENT')){
+            if($target&&($jobs===[]||in_array($jobs[0]['STATUS']??null,$ackOnly?['INCIDENT','QUEUED','RETRY']:['INCIDENT'],true))){
                 if($handoff!==null)throw SifException::conflict('Ambiguous original TPV handoff');
                 $n=$q($db,'SELECT * FROM redsys_notifications WHERE DS_ORDER=? LIMIT 2'.$suffix,[$i['DS_ORDER']],1);
             }else{
@@ -324,12 +331,27 @@ final class ManualHistoricalReceiptFamily
             $signed=$q($db,'SELECT DS_ORDER,PAYLOAD_HASH,IMPORT,RESPONSE_CODE,STATUS FROM redsys_signed_callback_evidence WHERE DS_ORDER=? LIMIT 2'.$suffix,[$i['DS_ORDER']],1);
             if(count($n)!==1||count($signed)!==1)throw SifException::conflict('Original signed TPV evidence missing');
             (new \Prisma\Sif\Repository\RedsysSignedCallbackEvidenceRepository())->assertWorkerMaySettle($db,$i['DS_ORDER']);
-            if($target&&($jobs===[]||($jobs[0]['STATUS']??null)==='INCIDENT')){
-                $handoff=ManualHistoricalTpvHandoff::proof($scope,$i,$n[0],$signed[0],$payments[$uuid],$jobs[0]??null,$allocations[$uuid]??[]);
+            if($target&&($jobs===[]||in_array($jobs[0]['STATUS']??null,$ackOnly?['INCIDENT','QUEUED','RETRY']:['INCIDENT'],true))){
+                $handoff=ManualHistoricalTpvHandoff::proof($scope,$i,$n[0],$signed[0],$payments[$uuid],$jobs[0]??null,$allocations[$uuid]??[],$ackOnly);
                 $handoff['family_payment_ids']=array_keys($payments);sort($handoff['family_payment_ids'],SORT_STRING);
                 $op=$q($db,'SELECT * FROM commercial_operation WHERE UUID_OPERATION=?'.$suffix,[$handoff['uuid_operation']],1)[0]??null;
                 if(!$op)throw SifException::conflict('Original TPV owner missing');
-                ManualHistoricalTpvHandoff::assertOperation($handoff,$op);
+                if($ackOnly){
+                    // The commercial operation may point to a prior checkout
+                    // for the same contract. Prove that pointer using its own
+                    // original snapshot; do not overwrite it for this ACK.
+                    $handoff['family_operation_intent_ids']=[];
+                    foreach($intents as $other){
+                        $frozen=json_decode((string)($other['SNAPSHOT_JSON']??''),true);
+                        if(($other['SOURCE_TYPE']??null)===$scope['kind']
+                            &&(string)$other['IDPAG']===(string)$idpag
+                            &&($frozen['operation']['uuid']??null)===$handoff['uuid_operation']
+                            &&($scope['kind']!=='CURS'||(string)$other['SOURCE_ID']===(string)$anchor))
+                            $handoff['family_operation_intent_ids'][]=$other['UUID_INTENT'];
+                    }
+                    sort($handoff['family_operation_intent_ids'],SORT_STRING);
+                }
+                ManualHistoricalTpvHandoff::assertOperation($handoff,$op,$ackOnly);
                 if($scope['kind']==='PACK'&&((string)$i['SOURCE_ID']!==(string)$packId||$op['SOURCE_ID']!=='IDPAG:'.$idpag.'|PACK:'.$packId))throw SifException::conflict('Original TPV pack identity differs');
             }else{
                 ManualWorkspaceTpvRecovery::evidence($scope,$i,$n[0],$signed[0],$i['DS_ORDER']);
@@ -339,8 +361,11 @@ final class ManualHistoricalReceiptFamily
         }
         // Oldest unlinked receipt first; a later selection cannot consume a
         // pending fiscal/commercial slice belonging to an earlier receipt.
+        if($ackOnly&&($handoff===null||!empty($family['unlinked'][$uuid])
+            ||array_sum($family['allocated'][$uuid]??[])!==Money::cents($payments[$uuid]['IMPORT'])))
+            throw SifException::conflict('Original TPV already has a terminal or incomplete fiscal coverage');
         foreach($payments as $p=>$unused){
-            if($p===$uuid)break;
+            if($ackOnly||$p===$uuid)break;
             if(!empty($family['unlinked'][$p]))throw SifException::conflict('Reconcile earlier original receipt first');
         }
         $targetLots=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']===$uuid));

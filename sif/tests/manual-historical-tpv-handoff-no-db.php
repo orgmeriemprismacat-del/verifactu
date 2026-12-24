@@ -28,6 +28,12 @@ $proof=Handoff::proof($scope,$i,$n,$s,$p,$j,$a);
 check($proof['prior_allocated_cents']===2500&&$proof['uuid_payment']===$payment&&$proof['uuid_job']===$jobUuid);
 check(Handoff::proof($scope,$i,$n,$s,$p,null,[])['uuid_job']===null);
 foreach(['QUEUED','PROCESSING','RETRY','PROCESSED'] as $state)reject(fn()=>Handoff::proof($scope,$i,$n,$s,$p,array_replace($j,['STATUS'=>$state]),$a));
+foreach(['QUEUED','RETRY'] as $state){
+    $idle=array_replace($j,['STATUS'=>$state,'ATTEMPTS'=>$state==='QUEUED'?0:3]);
+    check(Handoff::proof($scope,$i,$n,$s,$p,$idle,$a,true)['job_status']===$state);
+    reject(fn()=>Handoff::proof($scope,$i,$n,$s,$p,array_replace($idle,['LOCKED_BY'=>'worker']),$a,true));
+}
+reject(fn()=>Handoff::proof($scope,$i,$n,$s,$p,array_replace($j,['STATUS'=>'PROCESSING']),$a,true));
 foreach(['LOCKED_AT','LOCKED_BY','RESULT_JSON','PROCESSED_AT','UUID_PAYMENT','UUID_FACTURA'] as $field)
     reject(fn()=>Handoff::proof($scope,$i,$n,$s,$p,array_replace($j,[$field=>'foreign']),$a));
 reject(fn()=>Handoff::proof($scope,$i,$n,$s,array_replace($p,['IMPORT'=>'96.00']),$j,$a));
