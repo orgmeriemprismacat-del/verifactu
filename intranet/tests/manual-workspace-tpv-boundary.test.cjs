@@ -21,3 +21,8 @@ const queue=read('sif/src/Repository/RedsysCallbackQueueRepository.php');
 assert.match(queue,/STATUS='INCIDENT' AND ATTEMPTS=\?/);
 assert.match(queue,/UUID_PAYMENT IS NULL AND UUID_FACTURA IS NULL AND PROCESSED_AT IS NULL/);
 console.log('manual TPV queue scope and bounded original incident retry: PASS');
+
+const gateway=read('intranet/app/ajax/facturacio/facturaManual.php');
+assert.match(gateway,/if\(\(\$plan\['mode'\]\?\?null\)==='TPV'\)\{/);
+assert.match(gateway,/INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED'\)!=='1'\|\|\(\$plan\['receipt'\]\?\?null\)!==null/);
+console.log('PASS existing receipt status reaches workspace while terminal remains blocked');

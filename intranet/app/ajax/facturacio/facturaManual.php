@@ -686,14 +686,17 @@ try {
                 $command=ManualLinkedCollectionSession::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],
                     $result['execution_candidate']??null);
                 $tpv=null;
-                if(($plan['mode']??null)==='TPV'&&($plan['receipt']??null)===null){
+                // Read canonical TPV state even when the original receipt is
+                // already found: a payment without F1 and a queue ACK are distinct.
+                // The terminal still independently requires receipt absence.
+                if(($plan['mode']??null)==='TPV'){
                     try{
                         $tpv=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                             'action'=>'TPV_WORKSPACE_INSPECT','anchor'=>$scope['root_id'],'collection'=>$input['collection']]);
                         if(($tpv['_http_status']??null)!==200||($tpv['status']??null)!=='TPV_WORKSPACE_STATUS')$tpv=null;
                         else{
                             unset($tpv['_http_status']);
-                            if(getenv('INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')!=='1'){
+                            if(getenv('INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')!=='1'||($plan['receipt']??null)!==null){
                                 $tpv['execution_available']=false;$tpv['fingerprint']=null;
                             }
                         }
