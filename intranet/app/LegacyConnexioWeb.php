@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/TransitionalLegacyWriterGuard.php';
 /**
 * @class LegacyConnexioWeb
 * @brief Contó tota la informació relacionada amb la connexió a la base de dades Intranet
@@ -27,6 +28,7 @@ class LegacyConnexioWeb {
       $this->nomUsuari=$usuari;
       $this->password=$pw;
       $this->numRows=0;
+      TransitionalLegacyWriterGuard::assertWebConfig((string)$this->nomBD,(string)$this->servidor,(string)$this->nomUsuari);
    }
 
    /*
@@ -43,6 +45,7 @@ class LegacyConnexioWeb {
          throw new Exception("No es pot connectar: " . mysqli_connect_error());
       }
 
+      TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
       $this->connexio->set_charset("utf8");
    }
 
@@ -53,6 +56,7 @@ class LegacyConnexioWeb {
    */
    function consultarBD($sentenciaSQL)
    {
+      TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
       $this->sentencia =$this->connexio->prepare($sentenciaSQL);
       return $this->sentencia;
    }
@@ -64,6 +68,7 @@ class LegacyConnexioWeb {
    */
    function prepare($sentenciaSQL)
    {
+      TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
       $this->sentencia = $this->connexio->prepare($sentenciaSQL);
       return $this->sentencia;
    }
@@ -89,6 +94,7 @@ class LegacyConnexioWeb {
       }
       $lockHeld = false;
       try {
+         TransitionalLegacyWriterGuard::assertWebSession($db);
          $db->set_charset('utf8mb4');
          $lockName = 'prisma_inscripcions_idpag_allocator';
          $stmt = $db->prepare('SELECT GET_LOCK(?, ?)');

@@ -120,6 +120,8 @@ try {
     $db = ConnectionFactory::make($config);
     $stage = 'WEB_DATABASE';
     $legacyDb = ConnectionFactory::makeLegacy($config);
+    $projectionDb = \Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()
+        ? ConnectionFactory::makeRedsysProjectionWriter($config) : $legacyDb;
     $stage = 'WORKER_SETUP';
     $notifications = new RedsysNotificationRepository();
     // Fraccionament i cobertura mixta es van consolidar selectivament a main via #655.
@@ -247,7 +249,7 @@ try {
     $stage = 'WORKER_SETUP_PROCESSOR';
     $processor = new RedsysLegacySyncingProcessor(
         $dispatcher,
-        $legacyDb,
+        $projectionDb,
         new LegacySyncService(new LegacySyncRepository()),
         new CourseLegacyPaymentSyncService(),
         new CoursePaymentNotificationService(

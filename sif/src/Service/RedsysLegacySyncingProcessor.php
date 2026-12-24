@@ -179,6 +179,10 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                 $this->summaryWriterDb, $relations, $uuidFactura, $numVisible,
                 $estatCobrament, $sifDb, $result['uuid_payment']
             );
+        } elseif (ManualLinkedRuntime::fenceEnabled()) {
+            // No direct historical summary update through the payment account.
+            // Keep the original callback recoverable; never replay a new charge.
+            throw SifException::unavailable('UC047 dedicated summary projection requires recovery');
         } else {
             $this->legacySync->syncAfterSifSuccess(
                 $this->legacyDb, $relations, $uuidFactura, $numVisible, $estatCobrament

@@ -21,6 +21,10 @@ final class Uc047LegacyWebWriterConnection
             'preproduction' => 'web_pre',
         ];
         $environment = (string) ($config['env'] ?? '');
+        if(in_array($environment,['preproduction','production'],true)&&\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()){
+            $allowed['production']='gestio';
+            ConnectionFactory::assertDedicatedWebWriter($config,$credentials);
+        }
         if (!isset($allowed[$environment])) {
             throw SifException::forbidden('UC047_WEB_WRITER_ENVIRONMENT_DISABLED');
         }
@@ -64,6 +68,8 @@ final class Uc047LegacyWebWriterConnection
                 || $writer === $reader) {
                 throw SifException::conflict('UC047_WEB_WRITER_DATABASE_MISMATCH');
             }
+            if(in_array($config['env']??null,['preproduction','production'],true)&&\Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested())
+                TransitionalWebGrantBoundary::assertSession($writer,'web','invoice_summary');
             return $writer;
         } catch (\Throwable $error) {
             if ($error instanceof SifException) throw $error;

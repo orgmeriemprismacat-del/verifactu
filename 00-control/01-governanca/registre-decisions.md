@@ -4862,3 +4862,6 @@ Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contrac
 
 ### DEC-SIF-CONCURRENCIA-WEB-PAY-INTRA-2026-12-25-01
 - [Decisió expressa i límits](./DEC-SIF-CONCURRENCIA-WEB-PAY-INTRA-2026-12-25-01.md): reforçar concurrència transversal i recuperació del terminal vinculat; mode transitori, flags OFF, qualificació física pendent.
+
+### DEC-SIF-ESCRIPTORS-LEGACY-GRANTS-PRE-PROD-2026-12-25-01
+- [Decisió expressa, inventari i límits](./DEC-SIF-ESCRIPTORS-LEGACY-GRANTS-PRE-PROD-2026-12-25-01.md): frontera SQL llegat, separació de comptes, plantilles de grants i comprovació readonly. NO-GO operacional; no desplegament ni activació.
