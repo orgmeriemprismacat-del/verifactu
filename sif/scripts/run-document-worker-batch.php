@@ -43,7 +43,7 @@ try {
     $stage = 'RENDERER_SETUP';
     $renderer = new VerifactuFiscalPdfRenderer(
         PdfEngineFactory::fromConfig($documents),
-        QrCodePngEncoderFactory::fromConfig($documents),
+        QrCodePngEncoderFactory::lazyFromConfig($documents),
         new AeatInvoiceQrUrlBuilder(
             (string) ($documents['verifactu_qr_base_url'] ?? ''),
             (string) ($documents['qr_spec_version'] ?? '0.5.0')
