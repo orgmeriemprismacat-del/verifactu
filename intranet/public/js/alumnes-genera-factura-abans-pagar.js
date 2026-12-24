@@ -9,6 +9,7 @@ let uc004PreviewObservations = '';
 let uc004PreviewProvince = '';
 let uc004PreviewRecipient = '';
 let uc004Preview = null;
+let uc004MailChoice = null;
 let uc004PreviewElectronicFlag = null;
 let uc004IssuedUuid = '';
 let uc004ContactRevision = '';
@@ -258,8 +259,14 @@ requestMain.done(function(message) {
             return;
         }
 
+        if (!uc004MailChoice) {
+            showUc004Error('Tria el destinatari o confirma que no vols enviar correu.');
+            return;
+        }
         secureUc004Request(Object.assign({
             action: 'confirm',
+            mail_review: true,
+            delivery: uc004MailChoice,
             confirmed_fiscal_snapshot: true,
             inscription_ids: idsInsc,
             entity_id: uc004EntityId,
@@ -276,7 +283,7 @@ requestMain.done(function(message) {
                 return;
             }
 
-            if (response.contract_version !== 'UC004-V3' || response.e_fact !== electronicFlag || response.emesa_abans_cobrament !== 1) {
+            if (response.contract_version !== 'UC004-V4' || response.e_fact !== electronicFlag || response.emesa_abans_cobrament !== 1) {
                 invalidateUc004Preview();
                 showUc004Error('Resposta d’emissió no conciliada. Revisa la factura existent abans de reintentar.');
                 return;
@@ -291,7 +298,7 @@ requestMain.done(function(message) {
             afegirHeaderModalSuccess("Factura SIF creada!");
             afegirTextModalSuccess(
                 "S'ha emès la factura " + String(response.num_visible || '') +
-                " i queda pendent de cobrament."
+                " i queda pendent de cobrament." + (response.mail_delivery?.status==='QUEUED' ? ' Correu reservat, pendent de lliurament.' : ' Sense enviament de correu.')
             );
             mostrarModalSuccess();
         }).fail(function(jqXHR) {
@@ -467,17 +474,43 @@ function saveUc004Contact(){
     });
 }
 function renderUc004MailPreview(response, wrapper){
+    uc004MailChoice=null;
     const panel=$('<section>').addClass('uc004-mail-preview');
     panel.append($('<h3>').text('Previsualització del correu'));
-    const mail=response.mail_preview;
-    if(!mail||mail.preview_only!==true){
-        panel.append($('<p>').addClass('uc004-note').text('La mostra del correu no està disponible. La factura no s’enviarà des d’aquesta pantalla.'));
-    }else{
-        panel.append($('<div>').append($('<strong>').text('A: '),$('<span>').text(String(mail.to||''))),
+    const drafts=response.mail_previews||{};
+    const select=$('<select>').attr('id','uc004-mail-destination').addClass('form-control');
+    select.append($('<option>').val('').text('Tria el destinatari'));
+    const labels={CONTACT:'Responsable de l’entitat',GESTIO:'Gestió',NONE:'Emetre sense enviar correu'};
+    for(const key of ['CONTACT','GESTIO','NONE']){
+        if(drafts[key] && /^[a-f0-9]{64}$/.test(drafts[key].fingerprint||'')
+            && (key==='NONE'||response.mail_delivery_available===true)){
+            select.append($('<option>').val(key).text(labels[key]));
+        }
+    }
+    const preview=$('<div>');
+    select.on('change',function(){
+        const key=String(select.val()||'');
+        const mail=drafts[key];
+        uc004MailChoice=null;
+        preview.empty();
+        if(!mail||!Object.hasOwn(labels,key))return;
+        uc004MailChoice={destination:key,fingerprint:mail.fingerprint};
+        if(key==='NONE'){preview.append($('<p>').text('No es reservarà cap correu.'));return;}
+        preview.append($('<div>').append($('<strong>').text('A: '),$('<span>').text(String(mail.to||''))),
+            $('<div>').append($('<strong>').text('Còpia d’arxiu: '),$('<span>').text(String(mail.copy||''))),
             $('<div>').append($('<strong>').text('Assumpte: '),$('<span>').text(String(mail.subject||''))),
             $('<div>').addClass('uc004-mail-body').text(String(mail.text||'')),
-            $('<p>').addClass('uc004-note').text('Adjunt previst: '+String(mail.attachment||'factura.pdf')+' · Només previsualització; no s’envia cap correu.'));
+            $('<p>').addClass('uc004-note').text('Adjunt: factura.pdf · En confirmar l’emissió es reserva el correu, pendent del PDF.'));
+    });
+    if(response.mail_delivery_available!==true){
+        panel.append($('<p>').addClass('uc004-note').text('Enviament no disponible; pots emetre sense correu.'));
+        const sample=drafts.CONTACT||drafts.GESTIO;
+        if(sample)panel.append($('<div>').append($('<strong>').text('Mostra sense enviament: '),$('<span>').text(String(sample.to||''))),
+            $('<div>').append($('<strong>').text('Assumpte: '),$('<span>').text(String(sample.subject||''))),
+            $('<div>').addClass('uc004-mail-body').text(String(sample.text||'')));
     }
+    panel.append($('<label>').attr('for','uc004-mail-destination').text('Destinatari'),select,preview);
+    if(response.mail_delivery_available!==true && drafts.NONE){select.val('NONE').trigger('change');}
     wrapper.append(panel);
 }
 
@@ -753,6 +786,7 @@ function refreshUc004Preview(requireReviewAgain) {
 
     secureUc004Request(Object.assign({
         action: 'preview',
+        mail_review: true,
         inscription_ids: requestIds,
         entity_id: requestEntityId,
         e_fact: requestElectronicFlag,
@@ -782,7 +816,7 @@ function refreshUc004Preview(requireReviewAgain) {
         var returnedEntityId = Number((response.billing || {}).entity_id || 0);
         if (JSON.stringify(returnedIds) !== JSON.stringify(requestIds)
             || returnedEntityId !== requestEntityId
-            || response.contract_version !== 'UC004-V3'
+            || response.contract_version !== 'UC004-V4'
             || response.emesa_abans_cobrament !== 1
             || response.e_fact !== requestElectronicFlag
             || String((response.billing || {}).country || '') !== requestRecipient.billing_country
@@ -1281,6 +1315,7 @@ function secureUc004Request(payload) {
 }
 
 function invalidateUc004Preview() {
+    uc004MailChoice=null;
     uc004PreviewGeneration++;
     uc004Fingerprint = '';
     uc004PreviewObservations = '';

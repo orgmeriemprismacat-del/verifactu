@@ -92,8 +92,8 @@ try {
 
     // Do not open the independently owned manual-workspace emitter or old HTTP contracts.
     if (($payload['action'] ?? null) === 'CONFIRM_WORKSPACE_UC004'
-        || ($payload['contract_version'] ?? null) !== 'UC004-V3') {
-        JsonResponse::send(['ok'=>false,'status'=>'UNAVAILABLE','code'=>'UC004_V3_ONLY'],503);
+        || !in_array($payload['contract_version'] ?? null, ['UC004-V3','UC004-V4'], true)) {
+        JsonResponse::send(['ok'=>false,'status'=>'UNAVAILABLE','code'=>'UC004_V3_V4_ONLY'],503);
         return;
     }
     if (($payload['action']??null)!=='CONFIRM_WORKSPACE_UC004') {

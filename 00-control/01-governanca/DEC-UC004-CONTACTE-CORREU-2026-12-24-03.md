@@ -9,3 +9,5 @@
 **Flags:** `SIF_UC004_TRANSITIONAL_DEV_ENABLED=1` INTRA/PAY DEV i `SIF_AEAT_ENABLED=0` PAY. Per desar el responsable, reutilitzar `INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED=1`, credencials de l'escriptor privat `INTRA_MANUAL_ENTITY_WRITE_{DSN,USER,PASSWORD}`, les taules/historial ja requerides per Factura manual i el seu permís EDIT. Si l'escriptor no està disponible, no es bloqueja l'emissió per aquest motiu; l'edició queda indisponible i es pot llegir el contacte de la previsualització fiscal. No es canvien flags reals.
 
 **Alternatives descartades:** modificació temporal només per factura (rebutjada expressament); duplicar el writer o donar permís implícit al manteniment; alterar fiscalitat o enviar correu només per mostrar la mostra. QA ajornat a indicació de la responsable, sense PHP/MySQL/HTTP/SMTP ni validació visual real. Sense merge/deploy. PENDENT VALIDACIÓ FISCAL en els criteris preexistents.
+
+**SUPERADA PARCIALMENT PER [DEC-UC004-CORREU-EMISSIO-2026-12-24-04](DEC-UC004-CORREU-EMISSIO-2026-12-24-04.md)**: després de confirmació explícita, reserva del correu directe UC004; la previsualització continua sense efectes.

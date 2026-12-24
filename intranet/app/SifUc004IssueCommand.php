@@ -43,6 +43,14 @@ final class SifUc004IssueCommand
         if (array_key_exists('billing_province', $validated)) {
             $context['billing_province'] = $validated['billing_province'];
         }
+        if (($validated['mail_review'] ?? null) === true) {
+            $mailCapability = SifInternalApiClient::class . '::UC004_MAIL_CONTEXT_VERSION';
+            if (!defined($mailCapability) || constant($mailCapability) !== 4) {
+                throw new RuntimeException('UC004 signed mail context unavailable',503);
+            }
+            $context['mail_review'] = true;
+            if ($validated['action'] === 'confirm') $context['delivery'] = $validated['delivery'];
+        }
         if ($validated['action'] === 'preview') {
             return $client->previewInvoiceBeforePayment(
                 $actor['actor_id'], $actor['roles'],

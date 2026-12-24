@@ -1,5 +1,9 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Confirmació del correu · 24/12/2026
+
+[DEC-UC004-CORREU-EMISSIO-2026-12-24-04](../../../00-control/01-governanca/DEC-UC004-CORREU-EMISSIO-2026-12-24-04.md): UC004-V4 permet seleccionar responsable, gestió o sense correu, revisar i confirmar amb l'emissió; reserva atòmica i worker DEV dedicat, PDF verificat. La previsualització continua sense efectes. QA ajornat, sense activació ni desplegament.
+
 ## UI, responsable i correu · 24/12/2026
 
 [DEC-UC004-CONTACTE-CORREU-2026-12-24-03](../../../00-control/01-governanca/DEC-UC004-CONTACTE-CORREU-2026-12-24-03.md): mateix estil dels apartats nous; escriptor d'entitats de Factura manual reutilitzat, amb edició només de nom, cognoms i correu del contacte i historial persistent. La mostra de correu usa el compositor de Factura manual; la previsualització no envia ni reserva cap notificació. `INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED=1` i permís de Factura manual si cal desar. No es canvien dades fiscals ni es bloqueja l'emissor pel fet que el writer no estigui disponible. QA ajornat, no desplegat.

@@ -4834,3 +4834,8 @@ Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contrac
 ## 2026-12-24 · DEC-UC004-CONTACTE-CORREU-2026-12-24-03 — Estètica i contacte mestre
 
 **ACORDADA expressament per Meriem:** adaptar estètica, mostrar el correu i permetre editar/desar responsable també a fitxa mestre (com Factura manual). [Contracte candidat](DEC-UC004-CONTACTE-CORREU-2026-12-24-03.md). Reutilitzar escriptor i historial amb canvis exclusius de contacte, sense alterar fiscalitat; mostra del compositor compartit, sense enviar ni encolar el correu directe. #2234, QA ajornat, sense merge ni desplegament.
+
+
+## 2026-12-24 · DEC-UC004-CORREU-EMISSIO-2026-12-24-04 — Confirmació del correu UC004
+
+**ACORDADA expressament per Meriem:** com a Factura manual, triar destinatari, revisar i confirmar enviament amb l'emissió; autoritzats canvis acotats a UC004 en els serveis compartits. [Decisió](DEC-UC004-CORREU-EMISSIO-2026-12-24-04.md). SUPERADA PARCIALMENT la limitació de DEC-UC004-CONTACTE-CORREU-2026-12-24-03. #2234, QA ajornat, sense merge ni desplegament.

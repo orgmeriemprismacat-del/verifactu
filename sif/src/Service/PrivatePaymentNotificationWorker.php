@@ -149,6 +149,8 @@ final class PrivatePaymentNotificationWorker
         ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE,
         ManualWorkspaceInvoiceMail::PRIMARY,
         ManualWorkspaceInvoiceMail::COPY,
+        ManualWorkspaceInvoiceMail::DIRECT_PRIMARY,
+        ManualWorkspaceInvoiceMail::DIRECT_COPY,
     ];
 
     public function __construct(
@@ -258,6 +260,9 @@ final class PrivatePaymentNotificationWorker
             throw new \LogicException('REGAL SMTP requires explicit environment authorization');
         }
         $eligible = $this->allowedCodes;
+        if ($this->manualInvoiceScope && !ManualWorkspaceInvoiceMail::directEnabled()) {
+            $eligible = array_values(array_diff($eligible, [ManualWorkspaceInvoiceMail::DIRECT_PRIMARY, ManualWorkspaceInvoiceMail::DIRECT_COPY]));
+        }
         if (!GiftFiscalDeliveryProducer::enabled()) {
             $eligible = array_values(array_diff($eligible,[GiftFiscalDeliveryPlanner::TEMPLATE]));
         }
@@ -390,6 +395,10 @@ final class PrivatePaymentNotificationWorker
         }
         if (!in_array((string) $row['TEMPLATE_CODE'], $this->allowedCodes, true)) {
             return ['uuid_notification' => $uuid, 'status' => 'UNSUPPORTED_TEMPLATE_REVIEW', 'sent' => false];
+        }
+        if ($this->manualInvoiceScope && in_array($row['TEMPLATE_CODE'], [ManualWorkspaceInvoiceMail::DIRECT_PRIMARY, ManualWorkspaceInvoiceMail::DIRECT_COPY], true)
+            && !ManualWorkspaceInvoiceMail::directEnabled()) {
+            return ['uuid_notification'=>$uuid,'status'=>'UC004_MAIL_DISABLED','sent'=>false];
         }
         if ($row['TEMPLATE_CODE']==='COURSE_CHANGE_CONFIRMED' && (json_decode((string)$row['PAYLOAD_JSON'],true)['usoc'] ?? null)!==true) {
             return ['uuid_notification'=>$uuid,'status'=>'UNSUPPORTED_TEMPLATE_REVIEW','sent'=>false];
