@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/inc/TransitionalLegacyWriterGuard.php';
 require_once __DIR__ . '/PrismaWebLayout.php';
 
 /**
@@ -61,6 +62,7 @@ class ConnexioBBDDSTMT {
          throw new Exception("No es pot connectar: " . mysqli_connect_error());
       }
 
+      TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
       if (!$this->connexio->set_charset("utf8mb4")) {
          throw new RuntimeException("WEB_DB_CHARSET_UTF8MB4_FAILED");
       }
@@ -73,6 +75,7 @@ class ConnexioBBDDSTMT {
    */
    function prepare($sentenciaSQL)
    {
+      TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
       $this->sentencia =$this->connexio->prepare($sentenciaSQL);
       return $this->sentencia;
    }
@@ -230,6 +233,7 @@ class ConnexioBBDDSTMT {
       $lockName = 'prisma_inscripcions_idpag_allocator';
       $lockHeld = false;
       try {
+         TransitionalLegacyWriterGuard::assertWebSession($db);
          if (!$db->set_charset('utf8mb4')) {
             throw new Exception('No es pot configurar charset IDPAG');
          }

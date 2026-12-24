@@ -10,6 +10,12 @@ if (filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE
     header('Cache-Control: private, no-store, max-age=0');
     exit('Aquest circuit antic de pagament de regal està desactivat.');
 }
+require_once PrismaWebLayout::path('inc/TransitionalLegacyWriterGuard.php');
+if (TransitionalLegacyWriterGuard::requested()) {
+    http_response_code(503);
+    header('Cache-Control: private, no-store, max-age=0');
+    exit('Circuit de regal antic pendent de reconciliació.');
+}
 ?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">

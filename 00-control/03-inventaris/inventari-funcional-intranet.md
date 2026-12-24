@@ -347,3 +347,5 @@ El recompte és de files agrupades de treball, **no** una mesura percentual de c
 
 
 > **25/12/2026 · FAC-036/FAC-037 (concurrència):** preparada frontera comuna WEB/PAY/INTRA PRE/PROD, reserva durable UC004/UC023 i separació postcommit. Sense GO, flags ni desplegament; validació MySQL de sessions independents i inventari d'escriptors directes pendents. Vegeu DEC-SIF-CONCURRENCIA-WEB-PAY-INTRA-2026-12-25-01.
+
+> **25/12/2026 · FAC-009/FAC-028/FAC-036/FAC-037 (escriptors):** tripwire SQL de connexió WEB antiga i comprovació de perfils de grants PAY PRE/PROD; reclamació i cobrament projectats des de comptes separats. Estat codi candidat; gates OFF, permisos efectius i escriptors raw pendents de qualificació. No implica retirada de permisos ni validació d'entorn.

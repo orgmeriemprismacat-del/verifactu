@@ -11,12 +11,16 @@ final class ConnectionFactory
 
     public static function makeLegacy(array $config): \PDO
     {
-        return self::makeFromConfig($config['legacy_db'] ?? [], 'Legacy DB');
+        $db=self::makeFromConfig($config['legacy_db'] ?? [], 'Legacy DB');
+        if(self::crossChannelFenceRequested())TransitionalWebGrantBoundary::assertSession($db,'web',$config['legacy_db_profile']??'reader');
+        return $db;
     }
 
     public static function makeLegacyIntranet(array $config): \PDO
     {
-        return self::makeFromConfig($config['legacy_intranet_db'] ?? [], 'Legacy intranet DB');
+        $db=self::makeFromConfig($config['legacy_intranet_db'] ?? [], 'Legacy intranet DB');
+        if(self::crossChannelFenceRequested())TransitionalWebGrantBoundary::assertSession($db,'intranet');
+        return $db;
     }
 
     /**
@@ -47,7 +51,54 @@ final class ConnectionFactory
         }
         $pdo=self::makeFromConfig($writer, 'UC-019 WEB writer');
         \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($pdo,'web');
+        if(self::crossChannelFenceRequested())TransitionalWebGrantBoundary::assertSession($pdo,'web','usoc_secretary');
         return $pdo;
+    }
+
+    private static function crossChannelFenceRequested():bool
+    {
+        $suffix=match(getenv('SIF_ENV')){'preproduction'=>'PRE','production'=>'PROD',default=>null};
+        return $suffix!==null&&(getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')==='1'
+            ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')==='1');
+    }
+
+    /** Separate reconciliation writer; never grant UPDATE to the reader. */
+    public static function makeClaimProjectionWriter(array $config): \PDO
+    {
+        if(!\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled())
+            throw new \LogicException('Claim projection writer requires qualified fence');
+        $writer=['dsn'=>(string)getenv('SIF_CLAIM_WEB_WRITER_DSN'),
+            'user'=>(string)getenv('SIF_CLAIM_WEB_WRITER_USER'),
+            'password'=>(string)getenv('SIF_CLAIM_WEB_WRITER_PASSWORD')];
+        self::assertDedicatedWebWriter($config,$writer);
+        $config['legacy_db']=$writer;
+        $config['legacy_db_profile']='claim_projection';
+        return self::makeLegacy($config);
+    }
+
+    public static function makeRedsysProjectionWriter(array $config): \PDO
+    {
+        if(!\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled())
+            throw new \LogicException('Redsys projection writer requires qualified fence');
+        $writer=['dsn'=>(string)getenv('SIF_REDSYS_WEB_WRITER_DSN'),
+            'user'=>(string)getenv('SIF_REDSYS_WEB_WRITER_USER'),
+            'password'=>(string)getenv('SIF_REDSYS_WEB_WRITER_PASSWORD')];
+        self::assertDedicatedWebWriter($config,$writer);
+        $config['legacy_db']=$writer;
+        $config['legacy_db_profile']='redsys_projection';
+        return self::makeLegacy($config);
+    }
+
+    public static function assertDedicatedWebWriter(array $config,array $writer):void
+    {
+        if(empty($writer['dsn'])||empty($writer['user'])||empty($writer['password'])
+            ||($writer['dsn']??null)!==($config['legacy_db']['dsn']??null))
+            throw new \RuntimeException('Dedicated WEB writer configuration required');
+        foreach(['db','legacy_db','legacy_intranet_db'] as $role){
+            $other=$config[$role]??[];
+            if($writer['user']===($other['user']??null)||$writer['password']===($other['password']??null))
+                throw new \RuntimeException('Dedicated WEB writer credential reused');
+        }
     }
 
     private static function makeFromConfig(array $dbConfig, string $label): \PDO

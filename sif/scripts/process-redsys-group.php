@@ -51,6 +51,8 @@ if ($dsOrder === '') {
 
 try {
     $sifDb = ConnectionFactory::make($config);
+    if(\Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested())
+        throw new RuntimeException('Use the canonical Redsys queue and recover the original order');
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
     $invoiceService = new InvoiceService(
