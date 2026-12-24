@@ -322,12 +322,23 @@ final class ManualWorkspaceSharedFiscalCommand
         if(count($r)!==1||$r[0]['AFTER_HASH']!==$dispatch[0]['AFTER_HASH'])return $unknown;
         $done=json_decode($r[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
         if(($done['scope']??null)!==($intent['scope']??null)||!self::uuid($done['uuid_factura']??null))return $unknown;
-        $f=$db->prepare("SELECT UUID_FACTURA,NUM_VISIBLE,TOTAL,ESTAT_COBRAMENT,EMESA_ABANS_COBRAMENT FROM factura
+        $f=$db->prepare("SELECT UUID_FACTURA,NUM_VISIBLE,TOTAL,ESTAT_COBRAMENT,EMESA_ABANS_COBRAMENT,BILLING_NOM_RAO,BILLING_NIF_CIF FROM factura
             WHERE UUID_FACTURA=? AND IDEMPOTENCY_KEY=? AND BINARY CREATED_BY=BINARY ? AND ESTAT_FACTURA='ISSUED' AND TIPUS_FACTURA='F1'
             AND EXISTS (SELECT 1 FROM factura_registres x WHERE x.UUID_FACTURA=factura.UUID_FACTURA AND x.TIPUS_REGISTRE='ALTA')");
         $f->execute([$done['uuid_factura'],$intent['idempotency_key'],$actor['actor_id']]);$invoice=$f->fetch(PDO::FETCH_ASSOC);
         $bank=($intent['mode']??null)==='TRANSFER';
         if(!is_array($invoice)||$invoice['TOTAL']!==($intent['new_invoice_amount']??$intent['scope']['net'])||(int)$invoice['EMESA_ABANS_COBRAMENT']!==($bank?0:1))return $unknown;
+        // Older already committed commands have no separate identity field.
+        // For new commands, recovery must attest the original chosen fiscal
+        // receiver as well as the amount and payment. Never send a receipt
+        // based on an ACK for a different fiscal identity.
+        if(isset($intent['recipient_identity'])){
+            try{
+                $identity=\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::billingIdentity([
+                    'name'=>$invoice['BILLING_NOM_RAO'],'nif'=>$invoice['BILLING_NIF_CIF']]);
+                if($identity!=$intent['recipient_identity'])return $unknown;
+            }catch(SifException){return $unknown;}
+        }
         if($bank){
             if(!self::uuid($done['uuid_payment']??null))return $unknown;
             $settlement=(new ManualWorkspaceSharedCollection())->status($db,$config,$actor,$id);
