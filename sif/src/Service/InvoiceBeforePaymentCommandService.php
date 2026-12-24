@@ -56,6 +56,8 @@ final class InvoiceBeforePaymentCommandService
             'fiscal_confirmation_error' => $confirmationError,
             'ok' => true,
             'action' => 'preview',
+            'emesa_abans_cobrament' => 1,
+            'e_fact' => InvoiceBeforePaymentPayloadBuilder::electronicFlag($prepared['payload']),
             'fingerprint' => $prepared['fingerprint'],
             'selection' => $prepared['selection'],
             'billing' => $prepared['billing'],
@@ -153,6 +155,8 @@ final class InvoiceBeforePaymentCommandService
         $result['fiscal_confirmation_hash'] = $prepared['fingerprint'];
         $result['fiscal_confirmation_version'] = 1;
         $result['action'] = 'confirm';
+        $result['emesa_abans_cobrament'] = 1;
+        $result['e_fact'] = InvoiceBeforePaymentPayloadBuilder::electronicFlag($prepared['payload']);
         $result['fingerprint'] = $prepared['fingerprint'];
         $result['fingerprint_verified'] = true;
         $result['payment_registered'] = false;

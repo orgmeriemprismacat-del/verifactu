@@ -7,7 +7,7 @@ const vm = require('node:vm');
 
 /** UC-069 browser wiring contract. No DOM, network or payment. */
 const source = fs.readFileSync(
-  path.join(__dirname, '../js/alumnes-genera-factura-abans-pagar.js'),
+  path.join(__dirname, '../public/js/alumnes-genera-factura-abans-pagar.js'),
   'utf8'
 );
 let passed = 0;

@@ -157,6 +157,12 @@ final class SifUc004IssueRequestValidator
             // derive it later from the existence of a fingerprint alone.
             'confirmed_fiscal_snapshot' => $action === 'confirm',
         ];
+        if (array_key_exists('e_fact', $payload)) {
+            if (!in_array($payload['e_fact'], [0, 1], true)) {
+                throw new InvalidArgumentException('Invalid e_fact; expected integer 0 or 1', 422);
+            }
+            $normalized['e_fact'] = $payload['e_fact'];
+        }
         if ($province !== null) {
             $normalized['billing_province'] = $province;
         }

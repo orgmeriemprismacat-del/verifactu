@@ -50,7 +50,7 @@ else {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alumnes-genera-factura-abans-pagar.css?ver=1.0"/>
 		<script src="/js/general.js?ver=1.0"></script>
-		<script src="/js/alumnes-genera-factura-abans-pagar.js?ver=20261017-uc069-v2"></script>
+		<script src="/js/alumnes-genera-factura-abans-pagar.js?ver=20261224-uc004-efact-v3"></script>
 
 	</body>
 </html>

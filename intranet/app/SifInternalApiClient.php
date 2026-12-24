@@ -6,6 +6,8 @@ class SifInternalApiClient
     private const UC004_RECIPIENT_CONTRACT_VERSION = 'UC004-V2';
     public const UC004_FISCAL_CONTEXT_VERSION = 1;
     public const UC004_RECIPIENT_CONTEXT_VERSION = 2;
+    public const UC004_E_FACT_CONTEXT_VERSION = 3;
+    private const UC004_E_FACT_CONTRACT_VERSION = 'UC004-V3';
     private string $url;
     private string $signedPath;
     private string $keyId;
@@ -789,9 +791,11 @@ class SifInternalApiClient
         array $fiscalContext = []
     ): array {
         return $this->request($actorId, $roles, array_merge([
-            'contract_version' => array_intersect(array_keys($fiscalContext),
-                ['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document']) !== []
-                ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION,
+            'contract_version' => array_key_exists('e_fact', $fiscalContext)
+                ? self::UC004_E_FACT_CONTRACT_VERSION
+                : (array_intersect(array_keys($fiscalContext),
+                    ['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document']) !== []
+                    ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION),
             'action' => 'preview',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
@@ -809,7 +813,8 @@ class SifInternalApiClient
         array $fiscalContext = []
     ): array {
         return $this->request($actorId, $roles, array_merge([
-            'contract_version' => self::UC004_RECIPIENT_CONTRACT_VERSION,
+            'contract_version' => array_key_exists('e_fact', $fiscalContext)
+                ? self::UC004_E_FACT_CONTRACT_VERSION : self::UC004_RECIPIENT_CONTRACT_VERSION,
             'action' => 'confirm',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
@@ -821,10 +826,16 @@ class SifInternalApiClient
     /** UC-069: only explicitly accepted fiscal context enters the signed body. */
     private function uc004FiscalContext(array $input, bool $confirm): array
     {
-        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country', 'billing_document']) !== []) {
+        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country', 'billing_document', 'e_fact']) !== []) {
             throw new InvalidArgumentException('Unsupported UC004 fiscal context', 422);
         }
         $result = [];
+        if (array_key_exists('e_fact', $input)) {
+            if (!in_array($input['e_fact'], [0, 1], true)) {
+                throw new InvalidArgumentException('Invalid UC004 e_fact', 422);
+            }
+            $result['e_fact'] = $input['e_fact'];
+        }
         if (array_key_exists('billing_province', $input)) {
             if (!is_string($input['billing_province'])) {
                 throw new InvalidArgumentException('Invalid UC004 billing province', 422);

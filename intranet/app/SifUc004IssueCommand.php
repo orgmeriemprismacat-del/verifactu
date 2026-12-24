@@ -30,6 +30,13 @@ final class SifUc004IssueCommand
             throw new RuntimeException('UC004 signed fiscal context client unavailable', 503);
         }
         $context = [];
+        if (array_key_exists('e_fact', $validated)) {
+            $electronicCapability = SifInternalApiClient::class . '::UC004_E_FACT_CONTEXT_VERSION';
+            if (!defined($electronicCapability) || constant($electronicCapability) !== 3) {
+                throw new RuntimeException('UC004 signed E_FACT context client unavailable', 503);
+            }
+            $context['e_fact'] = $validated['e_fact'];
+        }
         foreach (['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document'] as $field) {
             if (array_key_exists($field, $validated)) $context[$field] = $validated[$field];
         }

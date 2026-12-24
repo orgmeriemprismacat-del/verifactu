@@ -9,6 +9,7 @@ let uc004PreviewObservations = '';
 let uc004PreviewProvince = '';
 let uc004PreviewRecipient = '';
 let uc004Preview = null;
+let uc004PreviewElectronicFlag = null;
 let uc004IssuedUuid = '';
 let uc004DocumentPollTimer = null;
 let uc004DocumentPollAttempts = 0;
@@ -189,6 +190,14 @@ requestMain.done(function(message) {
         }
     });
 
+    $('#genera-factura-pas-2').on('change', '#uc004-e-fact', function() {
+        invalidateUc004Preview();
+        clearUc004PreviewFields();
+        if (uc004EntityId > 0 && selectedInscriptionIds().length > 0) {
+            refreshUc004Preview(false);
+        }
+    });
+
     $('#genera-factura-pas-2').on('click', '#continue-pas-3', function() {
         if (!tePermisEdicio) {
             mostrarModalNoTensPermisos();
@@ -209,12 +218,14 @@ requestMain.done(function(message) {
 
         var observations = $('#observacions').val().trim();
         var province = uc069DeclaredProvince();
+        var electronicFlag = uc004ElectronicFlag();
 
         if (
             uc004Fingerprint === ''
             || uc004Preview === null
             || observations !== uc004PreviewObservations
             || province !== uc004PreviewProvince
+            || electronicFlag !== uc004PreviewElectronicFlag
             || JSON.stringify(uc069RecipientFields()) !== uc004PreviewRecipient
         ) {
             refreshUc004Preview(true);
@@ -234,6 +245,7 @@ requestMain.done(function(message) {
             inscription_ids: idsInsc,
             entity_id: uc004EntityId,
             expected_fingerprint: uc004Fingerprint,
+            e_fact: electronicFlag,
             observations: observations
         }, uc069RecipientFields(), province === '' ? {} : { billing_province: province })).done(function(response) {
             if (!response || response.ok !== true) {
@@ -245,6 +257,11 @@ requestMain.done(function(message) {
                 return;
             }
 
+            if (response.contract_version !== 'UC004-V3' || response.e_fact !== electronicFlag || response.emesa_abans_cobrament !== 1) {
+                invalidateUc004Preview();
+                showUc004Error('Resposta d’emissió no conciliada. Revisa la factura existent abans de reintentar.');
+                return;
+            }
             renderUc004IssuedInvoice(response);
             startUc004DocumentTracking(String(response.uuid_factura || ''));
             $('#genera-factura-pas-2').fadeOut('fast', function() {
@@ -351,7 +368,18 @@ function uc069DeclaredProvince() {
     return String($('#uc069-billing-province').val() || '').trim();
 }
 
+function uc004ElectronicFlag() {
+    return $('#uc004-e-fact').is(':checked') ? 1 : 0;
+}
+
 function setUc004AuthoritativeFields() {
+    if ($('#uc004-e-fact').length === 0) {
+        var electronic = $('<label>').addClass('d-block mt-3').attr('for', 'uc004-e-fact');
+        electronic.append($('<input>').attr({id: 'uc004-e-fact', type: 'checkbox'})
+            .addClass('mr-2').prop('checked', false));
+        electronic.append($('<span>').text('Es farà factura electrònica?'));
+        $('#genera-factura-pas-2 .card-body').append(electronic);
+    }
     // Keep the editable declaration outside the preview that is invalidated
     // on every input. Never fill it from another entity or a student's address.
     if ($('#uc069-billing-province').length === 0) {
@@ -539,6 +567,7 @@ function refreshUc004Preview(requireReviewAgain) {
     var requestEntityId = uc004EntityId;
     var requestProvince = uc069DeclaredProvince();
     var requestRecipient = uc069RecipientFields();
+    var requestElectronicFlag = uc004ElectronicFlag();
 
     // A new preview invalidates any prior operator acceptance immediately.
     // Sequence fencing also prevents late responses from restoring stale data.
@@ -550,11 +579,13 @@ function refreshUc004Preview(requireReviewAgain) {
         action: 'preview',
         inscription_ids: requestIds,
         entity_id: requestEntityId,
+        e_fact: requestElectronicFlag,
         observations: observations
     }, requestRecipient, requestProvince === '' ? {} : { billing_province: requestProvince })).done(function(response) {
         if (requestGeneration !== uc004PreviewGeneration
             || requestEntityId !== uc004EntityId
             || requestProvince !== uc069DeclaredProvince()
+            || requestElectronicFlag !== uc004ElectronicFlag()
             || JSON.stringify(requestRecipient) !== JSON.stringify(uc069RecipientFields())
             || observations !== $('#observacions').val().trim()
             || JSON.stringify(requestIds) !== JSON.stringify(selectedInscriptionIds())) {
@@ -575,6 +606,9 @@ function refreshUc004Preview(requireReviewAgain) {
         var returnedEntityId = Number((response.billing || {}).entity_id || 0);
         if (JSON.stringify(returnedIds) !== JSON.stringify(requestIds)
             || returnedEntityId !== requestEntityId
+            || response.contract_version !== 'UC004-V3'
+            || response.emesa_abans_cobrament !== 1
+            || response.e_fact !== requestElectronicFlag
             || String((response.billing || {}).country || '') !== requestRecipient.billing_country
             || (response.context || {}).billing_country_source !== 'OPERATOR_DECLARED'
             || (requestRecipient.billing_id_type !== undefined
@@ -596,6 +630,7 @@ function refreshUc004Preview(requireReviewAgain) {
         uc004Fingerprint = String(response.fingerprint || '');
         uc004PreviewObservations = observations;
         uc004PreviewProvince = requestProvince;
+        uc004PreviewElectronicFlag = requestElectronicFlag;
         uc004PreviewRecipient = JSON.stringify(requestRecipient);
 
         if (!/^[a-f0-9]{64}$/.test(uc004Fingerprint)) {
@@ -650,6 +685,7 @@ function renderUc004Preview(response) {
 
     wrapper.empty();
     wrapper.append($('<strong>').text('Preview SIF autoritatiu'));
+    wrapper.append($('<div>').text('Factura abans de pagar · Factura electrònica: ' + (response.e_fact === 1 ? 'Sí' : 'No')));
     wrapper.append($('<div>').text(
         'Receptor fiscal: ' + String(billing.name || '') + ' · ' + String(billing.nif || '')
     ));
@@ -749,6 +785,7 @@ function renderUc004IssuedInvoice(response) {
     appendUc004Definition(list, 'UUID', response.uuid_factura || '');
     appendUc004Definition(list, 'Reutilitzada', response.idempotency_reused ? 'Sí' : 'No');
     appendUc004Definition(list, 'Cobrament', 'PENDING');
+    appendUc004Definition(list, 'Factura electrònica', response.e_fact === 1 ? 'Sí' : 'No');
     appendUc004Definition(
         list,
         'Receptor',
@@ -1063,6 +1100,7 @@ function invalidateUc004Preview() {
     uc004PreviewObservations = '';
     uc004PreviewProvince = '';
     uc004PreviewRecipient = '';
+    uc004PreviewElectronicFlag = null;
     uc004Preview = null;
     $('#uc004-sif-preview-info').remove();
 }

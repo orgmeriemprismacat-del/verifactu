@@ -26,6 +26,7 @@ final class InvoiceBeforePaymentLegacyPreparationService
         // Parse and validate the signed operator declaration before any
         // legacy DB reads. An empty legacy CIF is accepted only when a
         // replacement document is explicitly supplied for this invoice.
+        $electronicFlag = InvoiceBeforePaymentPayloadBuilder::electronicFlag($context);
         $recipient = InvoiceBeforePaymentRecipientInput::normalize($context);
         $selection = $this->selection->loadByIds($legacyWebDb, $inscriptionIds);
         $billing = $this->billing->loadByEntityId(
@@ -54,6 +55,9 @@ final class InvoiceBeforePaymentLegacyPreparationService
             $billing['nif'] = $recipient['billing_document'];
         }
         $input = $this->assembler->buildInput($selection, $billing, $context);
+        if ($electronicFlag === 1) {
+            $input['e_fact'] = 1;
+        }
         // Preserve the identification after the shared monetary assembler,
         // without touching that file or changing totals/lines owned by #871.
         foreach (['billing_country' => 'country', 'billing_id_type' => 'id_type', 'billing_id_country' => 'id_country'] as $key => $field) {
