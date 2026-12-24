@@ -31,6 +31,10 @@ final class BatchSerialWorker
 
     public function runOnce(): array
     {
+        if (!\Prisma\Sif\Service\FiscalRuntimeFlags::aeatEnabled()) {
+            return ['ok' => true, 'status' => 'DISABLED', 'processed' => 0,
+                'reason' => 'AEAT_SEND_DISABLED'];
+        }
         if (getenv('SIF_ENV') !== 'development'
             || getenv('SIF_AEAT_MODE') !== 'test'
             || getenv('SIF_AEAT_BATCH20_DEV_ENABLED') !== '1'

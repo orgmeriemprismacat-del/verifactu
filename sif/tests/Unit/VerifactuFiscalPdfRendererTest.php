@@ -105,6 +105,17 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('<strong>Associacio PrisMa</strong><br>NIF:', $pdf->html);
         Assert::stringContainsString('Carrer de Prova 12', $pdf->html);
 
+        // Frozen opt-out does not call the QR encoder and is stable on retry.
+        $withoutQr = $this->withFrozenAeat($invoiceSnapshot);
+        $withoutQr['payload']['fiscal_qr_enabled'] = false;
+        $qr->payload = '';
+        $renderer->render($withoutQr, ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::same('', $qr->payload);
+        Assert::same(false, str_contains($pdf->html, 'QR tributario:'));
+        Assert::same(false, str_contains($pdf->html, 'VERI*FACTU'));
+        Assert::stringContainsString('data-fiscal-qr="0"', $pdf->html);
+        Assert::stringContainsString('Total factura:', $pdf->html);
+
         // The recipient retains one bold name line, one street line and
         // one CP + locality (province) line. The frozen AEAT recipient and
         // billing snapshot must continue to match exactly.

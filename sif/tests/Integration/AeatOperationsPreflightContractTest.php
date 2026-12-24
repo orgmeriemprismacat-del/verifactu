@@ -261,7 +261,7 @@ final class AeatOperationsPreflightContractTest
 
         Assert::stringContainsString("\$aeat['max_attempts']", $worker);
         Assert::stringContainsString('$maxAttempts = $config[\'aeat\'][\'max_attempts\'] ?? 3;', $cli);
-        Assert::stringContainsString('->evaluate($metrics, $deadLetterThreshold, $dueThreshold, $maxAttempts)', $cli);
+        Assert::stringContainsString('->evaluate($metrics, $deadLetterThreshold, $dueThreshold, $maxAttempts, $aeatEnabled)', $cli);
         Assert::stringContainsString("\$config['aeat']['max_attempts'] ?? 3", $api);
         Assert::stringContainsString('AEAT_HEAD_ATTEMPTS_EXHAUSTED', $policy);
 

@@ -40,6 +40,7 @@ foreach (['tfpdf', 'dompdf'] as $mode) {
     $engine = PdfEngineFactory::fromConfig($documents);
     $renderer = new VerifactuFiscalPdfRenderer($engine, $encoder, $urlBuilder, $issuerNif, $issuerName, 35);
     foreach (['F1', 'R1-I', 'R1-S', 'F1-MULTI'] as $variant) {
+    foreach ([true, false] as $qrEnabled) {
     try {
         $frozenIssuer = [
             'name' => $issuerName,
@@ -145,46 +146,51 @@ foreach (['tfpdf', 'dompdf'] as $mode) {
             unset($line);
         }
         $payload['aeat'] = ['record' => $record];
+        if (!$qrEnabled) $payload['fiscal_qr_enabled'] = false;
 
 
         $pdf = $renderer->render(['invoice' => ['type' => $type, 'num_visible' => $number,
             'issued_at' => $when->format('Y-m-d H:i:s')], 'payload' => $payload], ['DOCUMENT_TYPE' => 'PDF'])['contents'];
-        $key = $mode . '/' . $variant . '.pdf';
+        $key = $mode . '/' . $variant . ($qrEnabled ? '' : '-NO-QR') . '.pdf';
         $written = $writer->writeVerified($key, $pdf);
         $stored = $store->readVerified($key, $written['hash']);
         if ($stored !== $pdf || strlen($stored) !== $written['size']) {
             throw new RuntimeException('Custodied PDF size or bytes differ');
         }
-        $url = $urlBuilder->build($issuerNif, $number, $when, $base)['url'];
+        $url = $qrEnabled ? $urlBuilder->build($issuerNif, $number, $when, $base)['url'] : null;
         $optical = null;
         $rejected = null;
         if (!$renderOnly) {
-        $optical = $reader->verify($stored, $url, 35);
+        $optical = $qrEnabled ? $reader->verify($stored, $url, 35) : $reader->verifyWithoutFiscalQr($stored);
         if (($optical['ok'] ?? false) !== true || $optical['pdf_hash'] !== $written['hash']
-            || $optical['payload_hash'] !== hash('sha256', $url)) {
+            || ($qrEnabled && $optical['payload_hash'] !== hash('sha256', $url))
+            || (!$qrEnabled && ($optical['qr_absence_verified'] ?? false) !== true)) {
             throw new RuntimeException('Optical evidence differs from stored PDF or frozen URL');
         }
         if (str_ends_with($variant, 'MULTI') && $optical['page_count'] < 2) {
             throw new RuntimeException('Multipage fixture did not produce multiple pages');
         }
+        if ($qrEnabled) {
         // Guard against accidental reader bypass: wrong expected URL must fail.
         $rejected = false;
         try { $reader->verify($stored, $url . 'x', 35); }
         catch (\Prisma\Sif\Exception\SifException) { $rejected = true; }
         if (!$rejected) throw new RuntimeException('Reader accepted a different URL');
         }
-        $results[] = ['engine' => $mode, 'variant' => $variant, 'ok' => true, 'expected_url' => $url,
-            'url_utf8' => preg_match('//u', $url) === 1,
-            'number_roundtrip_utf8' => str_contains($url, rawurlencode($number)),
+        }
+        $results[] = ['engine' => $mode, 'variant' => $variant, 'fiscal_qr_enabled' => $qrEnabled, 'ok' => true, 'expected_url' => $url,
+            'url_utf8' => $qrEnabled ? preg_match('//u', $url) === 1 : null,
+            'number_roundtrip_utf8' => $qrEnabled ? str_contains($url, rawurlencode($number)) : null,
             'storage_key' => $key, 'pdf_bytes' => strlen($stored),
             'generated_sha256' => hash('sha256', $pdf), 'stored_sha256' => $written['hash'],
             'reopened_sha256' => hash('sha256', $stored), 'wrong_url_rejected' => $rejected,
             'readback' => $optical];
-        echo $mode . ' ' . $variant . ($renderOnly ? " RENDER_AND_CUSTODY_PASS; OPTICAL_NOT_VERIFIED\n" : " PASS\n");
+        echo $mode . ' ' . $variant . ($qrEnabled ? ' QR' : ' NO-QR') . ($renderOnly ? " RENDER_AND_CUSTODY_PASS; OPTICAL_NOT_VERIFIED\n" : " PASS\n");
     } catch (Throwable $error) {
-        $results[] = ['engine' => $mode, 'variant' => $variant, 'ok' => false,
+        $results[] = ['engine' => $mode, 'variant' => $variant, 'fiscal_qr_enabled' => $qrEnabled, 'ok' => false,
             'error' => get_class($error) . ': ' . $error->getMessage()];
-        echo $mode . ' ' . $variant . " FAIL: " . $error->getMessage() . "\n";
+        echo $mode . ' ' . $variant . ($qrEnabled ? ' QR' : ' NO-QR') . " FAIL: " . $error->getMessage() . "\n";
+    }
     }
     }
 }

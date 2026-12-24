@@ -165,7 +165,17 @@ final class PostPaymentPipelineInspector
         $aeatRegistered = CoursePaymentFiscalMailAttachment::isAeatRegistered(
             (string) ($intent['ESTAT_AEAT'] ?? '')
         );
-        $firstBlocker = !$aeatRegistered
+        $transitionalMail = false;
+        if (!$aeatRegistered) {
+            try {
+                $transitionalMail = CoursePaymentFiscalMailAttachment::canDeliverDuringPause(
+                    $db, $invoice, (string) ($intent['ESTAT_AEAT'] ?? '')
+                );
+            } catch (\Throwable) {
+                // Diagnostic remains fail-closed; the delivery guard is authoritative.
+            }
+        }
+        $firstBlocker = !$aeatRegistered && !$transitionalMail
             ? 'AEAT'
             : ($readyPdfCount === 0 ? 'PDF' : (
                 $mailStatus === 'MISSING_MAIL_OUTBOX' ? 'MAIL_OUTBOX' : (
@@ -187,6 +197,7 @@ final class PostPaymentPipelineInspector
             'aeat' => [
                 'invoice_state' => (string) ($intent['ESTAT_AEAT'] ?? 'UNKNOWN'),
                 'registered' => $aeatRegistered,
+                'transitional_mail_eligible' => $transitionalMail,
                 'requires_subsanation' => ($intent['ESTAT_AEAT'] ?? null) === 'ACCEPTED_WITH_ERRORS',
                 'queue_state' => $aeatStatus,
                 'jobs' => array_map(static fn(array $v): array => [
@@ -214,6 +225,7 @@ final class PostPaymentPipelineInspector
             'next_steps' => [
                 'aeat' => $aeatStatus === 'MISSING_AEAT_JOB'
                     ? 'RECONCILE_FISCAL_QUEUE' : (
+                    $transitionalMail ? 'AEAT_SEND_DISABLED' : (
                     $aeatRegistered
                     ? (($intent['ESTAT_AEAT'] ?? null) === 'ACCEPTED_WITH_ERRORS'
                         ? 'AEAT_ACCEPTED_WITH_ERRORS_REVIEW_SUBSANATION'
@@ -221,9 +233,9 @@ final class PostPaymentPipelineInspector
                         getenv('SIF_POSTPAYMENT_AEAT_TEST_DEV_ENABLED') !== '1'
                         ? 'AEAT_TEST_WORKER_DISABLED'
                         : 'CHECK_AEAT_READINESS_AND_QUEUE'
-                    )),
+                    ))),
                 'pdf' => $readyPdfCount > 0
-                    ? 'CHECK_PDF_CUSTODY_AND_QR_READBACK' : (
+                    ? 'CHECK_PDF_CUSTODY_AND_FROZEN_QR_POLICY' : (
                     $pdfStatus === 'MISSING_PDF_JOB'
                         ? 'INSPECT_MISSING_PDF_JOB_RECOVERY' : (
                         getenv('SIF_POSTPAYMENT_PDF_DEV_ENABLED') !== '1'
@@ -234,7 +246,7 @@ final class PostPaymentPipelineInspector
                     $mailStatus === 'SENT' ? 'ALREADY_SENT' : (
                     in_array($mailStatus, ['SENDING','FAILED'], true)
                         ? 'MAIL_DELIVERY_REQUIRES_REVIEW' : (
-                    !$aeatRegistered
+                    !$aeatRegistered && !$transitionalMail
                         ? 'WAIT_AEAT_ACCEPTANCE' : (
                     $readyPdfCount === 0 ? 'WAIT_PRIVATE_PDF' : (
                     getenv('SIF_POSTPAYMENT_COURSE_SMTP_DEV_ENABLED') !== '1'
@@ -372,11 +384,20 @@ final class PostPaymentPipelineInspector
         }
         $mode = strtolower(trim((string) ($aeat['mode'] ?? 'disabled')));
 
-        $aeatCheck = ['ready' => false, 'failed_checks' => ['AEAT_PREFLIGHT_NOT_EXECUTED']];
+        // A paused sender is not necessarily technically unready. Preserve
+        // the canonical preflight dimensions instead of collapsing them.
+        $aeatCheck = [
+            'ready' => false, 'technical_ready' => false,
+            'aeat_send_enabled' => null, 'ready_to_send' => false,
+            'failed_checks' => ['AEAT_PREFLIGHT_NOT_EXECUTED'],
+        ];
         try {
             $c = (new AeatPreflight())->check($aeat + ['runtime_environment' => 'development']);
             $aeatCheck = [
                 'ready' => ($c['ready'] ?? false) === true,
+                'technical_ready' => ($c['technical_ready'] ?? false) === true,
+                'aeat_send_enabled' => $c['aeat_send_enabled'] ?? null,
+                'ready_to_send' => ($c['ready_to_send'] ?? false) === true,
                 'failed_checks' => array_values(array_keys(
                     array_filter($c['checks'] ?? [], static fn ($v, $k) =>
                         in_array($k, $c['required_checks'] ?? [], true) && $v !== true,
@@ -385,7 +406,7 @@ final class PostPaymentPipelineInspector
                 )),
             ];
         } catch (\Throwable) {
-            $aeatCheck = ['ready' => false, 'failed_checks' => ['AEAT_PREFLIGHT_FAILED']];
+            $aeatCheck['failed_checks'] = ['AEAT_PREFLIGHT_FAILED'];
         }
 
         // A prior REVIEW/DEAD_LETTER or throttled queue head can prevent
@@ -410,6 +431,15 @@ final class PostPaymentPipelineInspector
             // Error remains visible as UNKNOWN; do not promote a false READY.
         }
 
+        // This is the runtime policy for NEW invoices only; some frozen
+        // historical invoices may still require an encoder during a pause.
+        $qrForNewInvoices = null;
+        try {
+            $qrForNewInvoices = FiscalRuntimeFlags::qrEnabled();
+        } catch (\Throwable) {
+            // Unknown/invalid policy is not proof that QR is disabled.
+        }
+
         return [
             'aeat' => [
                 'mode' => $mode,
@@ -423,6 +453,7 @@ final class PostPaymentPipelineInspector
                 'pdf_engine_initialized' => $pdfEngineReady,
                 'qr_encoder' => (string) ($docs['qr_encoder'] ?? 'php'),
                 'qr_encoder_initialized' => $qrEncoderReady,
+                'fiscal_qr_enabled_for_new_invoices' => $qrForNewInvoices,
             ],
             'smtp' => [
                 'dev_test_inbox_valid' =>

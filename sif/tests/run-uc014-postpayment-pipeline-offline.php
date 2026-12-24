@@ -42,6 +42,9 @@ $invoice = static fn(string $aeat): array => [
     'UUID_FACTURA'=>$uuid,'NUM_VISIBLE'=>'A2026/002922',
     'ESTAT_FACTURA'=>'ISSUED', 'ESTAT_AEAT'=>$aeat
 ];
+// Explicit process-local flag avoids dependence on the developer's runtime.
+require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
+putenv('SIF_AEAT_ENABLED=1');
 $guard = new CoursePaymentFiscalMailAttachment();
 $test = static fn(array $responses) => new Uc014MailReadyPdo($responses);
 
@@ -51,16 +54,18 @@ foreach(['PENDING','RETRY','PROCESSING'] as $aeat) {
     $check('AEAT ' . $aeat . ' waits without claiming PDF or SMTP',
         $r === ['ready'=>false,'reason'=>'WAIT_AEAT'] && $db->queries === 1);
 }
-foreach(['REJECTED','ACCEPTED_WITH_ERRORS','DEAD_LETTER','REVIEW'] as $aeat) {
+foreach(['REJECTED','DEAD_LETTER','REVIEW'] as $aeat) {
     $db=$test(['invoice'=>[$invoice($aeat)]]);
     $r=$guard->prepare($db,$uuid,'billing@example.test','');
     $check('AEAT ' . $aeat . ' requires manual fiscal review',
         $r === ['ready'=>false,'reason'=>'REVIEW_AEAT'] && $db->queries===1);
 }
-$db=$test(['invoice'=>[$invoice('ACCEPTED')],'document'=>[]]);
-$check('ACCEPTED invoice waits for missing PDF (not generated inside SMTP)',
-    $guard->prepare($db,$uuid,'billing@example.test','') ===
-    ['ready'=>false,'reason'=>'WAIT_PDF'] && $db->queries===2);
+foreach (['ACCEPTED', 'ACCEPTED_WITH_ERRORS'] as $aeat) {
+    $db=$test(['invoice'=>[$invoice($aeat)],'document'=>[]]);
+    $check($aeat . ' invoice waits for missing PDF (not generated inside SMTP)',
+        $guard->prepare($db,$uuid,'billing@example.test','') ===
+        ['ready'=>false,'reason'=>'WAIT_PDF'] && $db->queries===2);
+}
 
 $blocked = static function (Uc014MailReadyPdo $db, string $uuid, string $email) use ($guard): bool {
     try { $guard->prepare($db,$uuid,$email,''); }
@@ -115,7 +120,9 @@ $cronScripts=[
 foreach($cronScripts as $file=>$markers){
     $body=(string)file_get_contents($root.'/scripts/'.$file);
     $ok=str_contains($body,"PHP_SAPI !== 'cli'")
-        &&str_contains($body,"getenv('SIF_ENV') !== 'development'")
+        &&($file === 'comvive-postpayment-aeat-test.php'
+            ? str_contains($body,"getenv('SIF_ENV') !== 'development'")
+            : str_contains($body,"!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)"))
         &&str_contains($body,"!== '1'")
         &&str_contains($body,'PostPaymentCronResultRecorder');
     foreach($markers as $marker) $ok=$ok&&str_contains($body,$marker);
@@ -129,6 +136,12 @@ $check('inspector reads AEAT canonical global head/hold without queue writes',
     && str_contains($inspector, "'unresolved_dead_letter'")
     && str_contains($inspector, "'flow_control_hold'")
     && !str_contains($inspector, 'runOnce('));
+$check('inspector preserves independent AEAT readiness and QR policy',
+    str_contains($inspector, "'technical_ready' =>")
+    && str_contains($inspector, "'aeat_send_enabled' =>")
+    && str_contains($inspector, "'ready_to_send' =>")
+    && str_contains($inspector, "'fiscal_qr_enabled_for_new_invoices' =>")
+    && str_contains($inspector, 'FiscalRuntimeFlags::qrEnabled()'));
 $launch=(string)file_get_contents($root.'/scripts/comvive-postpayment-pipeline-inspect.php');
 $check('combined triage is read-only and CLI-only',
     str_contains($launch,"PHP_SAPI !== 'cli'")

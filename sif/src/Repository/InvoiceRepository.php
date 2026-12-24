@@ -156,6 +156,16 @@ final class InvoiceRepository
             $fiscalSnapshot,
             $issuedAt
         );
+        // Freeze the PDF presentation at issuance, not at asynchronous render time.
+        // Missing marker retains the historical QR-on contract and existing hashes.
+        if (!\Prisma\Sif\Service\FiscalRuntimeFlags::qrEnabled()) {
+            $recordPayload['fiscal_qr_enabled'] = false;
+        }
+        // Distinct immutable issuance provenance for transitional PDF delivery.
+        // This is not a classification of the backlog or an AEAT release authorization.
+        if (!\Prisma\Sif\Service\FiscalRuntimeFlags::aeatEnabled()) {
+            $recordPayload['aeat_send_enabled_at_issue'] = false;
+        }
         $hash = $this->hashCalculator->calculate($recordPayload, $previousHash);
         $jsonPayload = $this->encodePayload($recordPayload);
         $metadata = FiscalInvoiceMetadata::fromFrozenRecord($recordPayload);

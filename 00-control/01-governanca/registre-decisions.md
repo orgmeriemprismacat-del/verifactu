@@ -4804,3 +4804,20 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 ## DEC-INTRA-CONSULTA-INFORMACIO-INTEGRACIO-2026-12-22-04 — Integració de #2229 a main
 
 **ACORDADA 22/12/2026 per la responsable:** «integra en el main doncs.» després de comunicar-li el tancament de la implementació, 17/17 contractes propis, 94/94 seguretat, 12/14 suites compartides (dues fallades preexistents) i els límits de verificació. Supera únicament la restricció anterior de no fusionar aquesta PR #2229. S'autoritza integrar el codi revisat a main sense esperar Actions, amb gates i mode transitori preservats i sense activar flags, executar DDL, desplegar, ni modificar circuits propietaris; no autoritza fusionar #2208 en bloc. Alternativa descartada: mantenir aquesta candidata sense integrar. PHP/MySQL/Moodle/HTTP/UI real NV; semàntica nominal de GENERAT=2 pendent. La fusió de codi no acredita QA real ni producció. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-22-consulta-informacio-paritat.md).
+
+## 2026-12-02 — DEC-DOC-QR-ABSENCIA-2026-12-02-01 · Verificació de factures amb i sense QR
+
+**ACORDADA** expressament per la responsable: verificar amb QR exactament un QR fiscal correcte; sense QR, absència acreditada per ALTA immutable. [Contracte, límits i proves](DEC-DOC-QR-ABSENCIA-2026-12-02-01.md). Complement de DEC-DOC-2026-10-12-01, PR #2000. Codi candidat, proves i desplegament pendents.
+
+
+## 2026-12-02 · DEC-AEAT-FLOW-GUARD-2026-12-02-01 — Barrera pròpia de FlowControlledTransport
+
+**ACORDADA tècnicament** per instrucció expressa de la responsable (auditoria 01: comprovar `FiscalRuntimeFlags::aeatEnabled()` abans de qualsevol SQL o delegació). A la PR #2000 es corregeix el bypass de la pausa AEAT en invocació directa: excepció `AeatNotSentException('AEAT_SEND_DISABLED')` abans del HOLD i fora de les captures. Es descarta confiar únicament en el worker o SOAP perquè el primer UPDATE ja hauria ocorregut. Es preserven DEC-UC077-WORKER-2026-10-26-01, els gates, l'espera, el QR independent i els registres immutables. [Contracte i proves candidates](../../sif/docs/fiscal-runtime-flags.md#auditoria-01--barrera-pròpia-de-flowcontrolledtransport-02122026). Implementat en candidata; proves pendents, sense autorització fiscal nova, merge, activació o desplegament. La política del backlog transitori resta pendent.
+
+## 2026-12-02 · DEC-AEAT-PREFLIGHT-FLAG-2026-12-02-01 — Separació de preparació tècnica i activació fiscal
+
+**ACORDADA tècnicament** per instrucció expressa de la responsable (auditoria 03). El preflight CLI/API/Comvive/Intranet ha de distingir preparació tècnica d'enviament fiscal activat; es descarta tant mostrar fals GO amb flag 0 com ometre els diagnòstics tècnics durant la pausa. Contracte candidat [flags fiscals](../../sif/docs/fiscal-runtime-flags.md). Es mantenen la resta de gates, el QR independent i la decisió pendent sobre el backlog; els codis de sortida i aliases conservadors són una elecció tècnica de la implementació, pendent de revisió. No autoritza enviar, activar flags ni desplegar. Implementació candidata sobre #2000; proves i hosting pendents.
+
+## 2026-12-24 · DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01 — Consolidació AEAT/QR
+
+**ACORDADA** per Meriem («fes» a la proposta de consolidar les cinc PR i completar previsualització, correus, manifests i proves en branca). [Contracte, límits i alternatives](DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01.md). Complement acotat de DEC-UC014-POSTPAYMENT-PIPELINE-2026-11-10-01: lliurament de factures noves emeses amb pausa acreditada, mai reclassificar ACCEPTED ni relaxar custòdia/destinatari. No autoritza reactivació #2119, merge, desplegament ni efectes reals. PENDENT VALIDACIÓ FISCAL.
