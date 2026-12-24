@@ -72,6 +72,12 @@ final class DiscountSectionIntranetAcl
     public static function authorize(array $config, array $actor, string $scope, string $action): self
     {
         self::assertSignedActor($actor, self::permissionFor($scope, $action));
+        if (in_array($config['env'] ?? null,['preproduction','production'],true)) {
+            $release=match($scope){'uc019'=>'USOC','uc111'=>'NOVICE',default=>'DISCOUNT'};
+            if (!TransitionalBusinessRuntime::enabled($release,$config)
+                || !TransitionalBusinessRuntime::payRequest($_SERVER))
+                throw SifException::unavailable('Intranet discount release disabled');
+        }
         try {
             $intranet = ConnectionFactory::makeLegacyIntranet($config);
             return self::fromDatabase($intranet, $actor, $scope, $action, (string) ($config['env'] ?? ''));
@@ -92,6 +98,10 @@ final class DiscountSectionIntranetAcl
             $expected = match ($environment) {
                 'development' => 'intra_dev',
                 'test' => 'sif_test_uc001_identity_intra',
+                'preproduction', 'production' => $environment===getenv('SIF_ENV')
+                    && TransitionalBusinessRuntime::enabled(match($scope){'uc019'=>'USOC','uc111'=>'NOVICE',default=>'DISCOUNT'})
+                    ? TransitionalBusinessRuntime::schema('intranet')
+                    : throw SifException::forbidden('Intranet discount release disabled'),
                 default => throw SifException::forbidden('Intranet discount ACL is outside isolated DEV/TEST.'),
             };
             if ($identity->fetchColumn() !== $expected) {

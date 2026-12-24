@@ -11,11 +11,15 @@ final class IntranetRuntimeEnvironment
     {
         $keys = [
             'SIF_ENV', 'SIF_INTRANET_PREPARED_IDENTITY_ENABLED',
+            'SIF_AEAT_ENABLED', 'SIF_FISCAL_QR_ENABLED',
             'SIF_INTRANET_APPROVED_IDENTITY_CONNECTIONS_SHA256',
             'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
             'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
             'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
         ];
+        foreach (['USOC','NOVICE','DISCOUNT','DISCOUNT_PROJECTION','DISCOUNT_INTAKE','DISCOUNT_PAYMENT','MANUAL_UC004'] as $scope) {
+            foreach (['PRE','PROD'] as $target) $keys[]='SIF_TRANSITIONAL_'.$scope.'_'.$target.'_ENABLED';
+        }
         foreach (['SIF_LEGACY_INTRANET_DB', 'SIF_LEGACY_DB', 'SIF_LEGACY_HISTORY_DB'] as $prefix) {
             foreach (['DSN', 'USER', 'PASSWORD'] as $suffix) $keys[] = $prefix . '_' . $suffix;
         }

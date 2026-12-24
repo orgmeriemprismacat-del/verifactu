@@ -29,10 +29,11 @@ final class ManualLinkedCollectionCommand
             &&SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled();
     }
 
-    public static function authorize(PDO $db,array $config,array $actor,bool $write):void
+    public static function authorize(PDO $db,array $config,array $actor,bool $write,bool $uc004Read=false):void
     {
-        if(($config['env']??null)!=='development'||getenv('SIF_ENV')!=='development'
-            ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+        if(!((($config['env']??null)==='development' && getenv('SIF_ENV')==='development')
+                || ($uc004Read && !$write && TransitionalBusinessRuntime::enabled('MANUAL_UC004',$config)))
+            ||$db->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('sif')
             ||($write&&!self::enabled($config)))
             throw SifException::unavailable('Manual linked collection is not enabled');
         $q=$config['student_economics']??[];

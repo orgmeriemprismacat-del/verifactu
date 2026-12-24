@@ -32,11 +32,13 @@ if (!is_string($raw) || strlen($raw)>200000
 }
 try {
     $config=require dirname(__DIR__,3).'/config/sif.php';
-    if (getenv('SIF_ENV')!=='development'
-        || ($config['env']??null)!=='development') {
-        throw SifException::unavailable('Manual invoice workspace is DEV only');
+    $dev=getenv('SIF_ENV')==='development' && ($config['env']??null)==='development';
+    if (!$dev && !(\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('MANUAL_UC004',$config)
+        && \Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))) {
+        throw SifException::unavailable('Manual invoice workspace release disabled');
     }
     $sif=ConnectionFactory::make($config);
+    if(!$dev) \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($sif,'sif');
     $api=$config['internal_api']??[];
     $actor=(new InternalApiAuthenticator(
         $sif,new InternalApiRequestRepository(),
@@ -49,6 +51,9 @@ try {
     if (!is_array($payload) || array_is_list($payload)) {
         throw SifException::validation('Expected JSON command object');
     }
+    if (!$dev && !in_array($payload['action']??null,
+        ['UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT'],true))
+        throw SifException::unavailable('Manual workspace terminal not qualified in this environment');
     $withMailDraft=static function(array $result):array{
         return $result+['mail_previews'=>\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(
             $result['billing'],$result['lines'],$result['total'])];

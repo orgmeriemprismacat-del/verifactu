@@ -257,6 +257,14 @@ final class SifInternalUsocClient
 
     public function request(string $actorId, array $roles, array $payload): array
     {
+        if (str_starts_with((string)($payload['action'] ?? ''),'secretary_')
+            && in_array(getenv('SIF_ENV'),['preproduction','production'],true)) {
+            require_once __DIR__.'/TransitionalBusinessRuntime.php';
+            if (!TransitionalBusinessRuntime::enabled('USOC')
+                || $this->signedPath!=='/api/usoc/manage.php'
+                || $this->url!=='https://'.TransitionalBusinessRuntime::payHost().$this->signedPath)
+                throw new RuntimeException('UC019 secretary endpoint mismatch',503);
+        }
         $actorId = trim($actorId);
         if ($actorId === '') {
             throw new InvalidArgumentException('Missing SIF USOC actor id');

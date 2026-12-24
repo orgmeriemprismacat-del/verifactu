@@ -8,15 +8,21 @@ final class NoviceSecretaryWebWriterConnection
     {
         require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
         IntranetRuntimeEnvironment::load();
+        require_once __DIR__.'/NoviceSecretaryRuntimeGate.php';
         $expected = match ((string) getenv('SIF_ENV')) {
             'development' => 'web_dev',
             'test' => 'sif_test_uc001_identity_web',
+            'preproduction','production' => NoviceSecretaryRuntimeGate::fromEnvironment()
+                ? (getenv('SIF_ENV')==='preproduction'?'web_pre':'gestio')
+                : throw new RuntimeException('UC111_WEB_WRITER_ENVIRONMENT_DENIED',503),
             default => throw new RuntimeException('UC111_WEB_WRITER_ENVIRONMENT_DENIED', 503),
         };
         $dsn = (string) (getenv('SIF_NOVICE_WEB_WRITE_DSN') ?: '');
         $user = (string) (getenv('SIF_NOVICE_WEB_WRITE_USER') ?: '');
         $password = getenv('SIF_NOVICE_WEB_WRITE_PASSWORD');
-        if (!str_starts_with($dsn, 'mysql:') || $user === '' || !is_string($password)) {
+        if (!str_starts_with($dsn, 'mysql:') || $user === '' || !is_string($password)
+            || (in_array(getenv('SIF_ENV'),['preproduction','production'],true) && ($password===''
+                || $user===getenv('SIF_LEGACY_DB_USER') || $password===getenv('SIF_LEGACY_DB_PASSWORD')))) {
             throw new RuntimeException('UC111_WEB_WRITER_CONFIGURATION_REQUIRED', 503);
         }
         $parts = [];

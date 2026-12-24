@@ -1153,6 +1153,14 @@ class SifInternalApiClient
             || isset($target['query']) || isset($target['fragment'])) {
             throw new RuntimeException('Manual invoice SIF origin mismatch');
         }
+        if (in_array(getenv('SIF_ENV'),['preproduction','production'],true)) {
+            require_once __DIR__.'/TransitionalBusinessRuntime.php';
+            if (!TransitionalBusinessRuntime::enabled('MANUAL_UC004')
+                || !in_array($request['action']??null,['UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT'],true)
+                || $url!=='https://'.TransitionalBusinessRuntime::payHost().$path)
+                throw new RuntimeException('Manual linked terminal not qualified',503);
+            return $this->requestTo($url,$path,$actorId,$roles,$request);
+        }
         if (in_array($request['action']??null,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE','TPV_WORKSPACE_INSPECT','TPV_WORKSPACE_ENQUEUE','SHARED_WORKSPACE_RECOVER_PROJECTION','SHARED_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','CONFIRM_SHARED_WORKSPACE_FISCAL','SHARED_WORKSPACE_FISCAL_STATUS','SHARED_WORKSPACE_FISCAL_RECENT','HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT','HISTORICAL_RECEIPT_ASSIGNMENT_STATUS','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT','HISTORICAL_FISCAL_PREVIEW','CONFIRM_HISTORICAL_FISCAL','HISTORICAL_FISCAL_STATUS','HISTORICAL_FISCAL_RECENT','CONFIRM_SHARED_WORKSPACE_COLLECTION','LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT','UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT','UC023_LATER_WORKSPACE_PREVIEW','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT','UC023_WORKSPACE_POSTCOMMIT_RECOVERY'],true)
             && (getenv('SIF_ENV')!=='development'||($target['host']??null)!=='pay-dev.prisma.cat'
                 ||($target['scheme']??null)!=='https'||isset($target['user'])||isset($target['pass'])

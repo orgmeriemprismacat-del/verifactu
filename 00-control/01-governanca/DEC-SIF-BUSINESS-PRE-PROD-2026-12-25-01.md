@@ -1,0 +1,8 @@
+# DEC-SIF-BUSINESS-PRE-PROD-2026-12-25-01
+
+- **Aprovació expressa de Meriem:** «doncs acaba de preparar els productors de negoci pendents i el terminal vinculat de factura manual per a PRE i PROD i integra-ho amb el main, mantenint el mode transitori i sense activar cap flag.»
+- Abast implementat en aquest increment: UC019 Secretaria (validació i outbox), UC111 Secretaria (journal, WEB writer i outbox), UC116/UC020b (preparació documental, projecció i accés), UC004 vinculat (previsualització/recuperació signada). No implica autorització d'operació real.
+- Motiu: els consumidors de #2238 no poden inventar operacions, i alguns productors/ACL només admetien DEV. Separar PRE i PROD, identificar la BD física i conservar HMAC, ACL i journals.
+- Alternatives descartades: disfressar PRE/PROD de DEV, reutilitzar els flags DEV per obrir PROD, canviar globalment TERMINAL_RELEASED a true, ometre la reconciliació de cobertura o bypass de fiscal consent.
+- Traçabilitat: DEC-SIF-CRON-PRE-PROD-CONSUMIDORS-2026-12-24-01; DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01; DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01. No se supera el NO-GO fiscal #2119 ni l'acord de bloqueig dels terminals no qualificats. Cap canvi de regla fiscal, cap DDL, ús real ni FTP.
+- Estat: implementació parcial preparada, PHP WASM lint i matriu de gates sense BD PASS, no validació funcional. Els gates nous estan OFF; el terminal vinculat d’escriptura (UC004/UC023/UC002/històric/PACK/GRUP/TPV/rectificació i reserva de correu vinculat) segueix bloquejat. El fence transversal encara exigeix sessions DEV i la pantalla manual conserva sessió DEV. No donar el terminal per tancat. Vegeu [matriu i proves pendents](../../documentacio/07-operacio-i-desplegaments/PRODUCTORS-NEGOCI-PRE-PROD-2026-12-25.md).

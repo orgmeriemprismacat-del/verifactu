@@ -1747,7 +1747,8 @@
     "src/Service/ManualIndependentInvoiceNotice.php",
     "src/Service/ManualIndependentInvoiceResguardMailComposer.php",
     "src/Service/ManualIndependentPendingPaymentScope.php",
-    "src/Service/ManualIndependentPendingInvoiceIssuePolicy.php"
+    "src/Service/ManualIndependentPendingInvoiceIssuePolicy.php",
+    "src/Service/TransitionalBusinessRuntime.php"
   ],
   "webFiles": [
     ".htaccess",

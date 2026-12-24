@@ -29,6 +29,9 @@ final class NoviceSecretaryRuntimeGate
 
     public static function fromEnvironment(): bool
     {
+        require_once __DIR__.'/TransitionalBusinessRuntime.php';
+        if (in_array(getenv('SIF_ENV'),['preproduction','production'],true)
+            && !TransitionalBusinessRuntime::enabled('NOVICE')) return false;
         return self::enabled(
             (string) (getenv('SIF_ENV') ?: ''),
             getenv('SIF_NOVICE_SECRETARY_DECISION_ENABLED') === '1',

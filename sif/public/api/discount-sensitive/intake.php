@@ -27,8 +27,10 @@ try {
     // Load the private SIF runtime before reading DEV-only activation flags.
     // config/sif.php later uses require_once, so secrets are not reloaded.
     require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
-    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-        || getenv('SIF_UC020B_INTAKE_DEV_ENABLED') !== '1') {
+    if (!(getenv('SIF_ENV')==='development' && getenv('SIF_UC020B_INTAKE_DEV_ENABLED')==='1')
+        && !(\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('DISCOUNT')
+            && \Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('DISCOUNT_INTAKE')
+            && \Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))) {
         throw SifException::unavailable('UC020b private intake not enabled.');
     }
     $raw=file_get_contents('php://input',false,null,0,4097);
@@ -37,6 +39,12 @@ try {
     }
     $config=require dirname(__DIR__,3).'/config/sif.php';
     $db=ConnectionFactory::make($config);
+    if (getenv('SIF_ENV')!=='development') {
+        if (!\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('DISCOUNT',$config)
+            || !\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('DISCOUNT_INTAKE',$config))
+            throw SifException::unavailable('Documentary release disabled');
+        \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($db,'sif');
+    }
     $api=$config['internal_api']??[];
     $identity=(new InternalApiAuthenticator(
         $db, new InternalApiRequestRepository(),

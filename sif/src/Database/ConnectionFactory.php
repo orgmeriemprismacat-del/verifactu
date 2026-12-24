@@ -25,11 +25,29 @@ final class ConnectionFactory
      */
     public static function makeUsocSecretaryWriter(array $config): \PDO
     {
-        if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
-            || getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1') {
+        if (!(($config['env'] ?? null)==='development' && getenv('SIF_ENV')==='development'
+            && getenv('SIF_UC019_SECRETARIA_DEV_ENABLED')==='1')
+            && !\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('USOC',$config)) {
             throw new \RuntimeException('UC-019 secretary writer unavailable');
         }
-        return self::makeFromConfig($config['uc019_secretary_web_write_db'] ?? [], 'UC-019 WEB writer');
+        $writer=$config['uc019_secretary_web_write_db'] ?? [];
+        if (($config['env'] ?? null)!=='development') {
+            $dsn=$writer['dsn']??'';
+            if (!is_string($dsn) || !str_starts_with($dsn,'mysql:')
+                || preg_match_all('/(?:^|;)\s*dbname\s*=\s*([^;]+)(?=;|$)/i',substr($dsn,6),$matches)!==1
+                || trim($matches[1][0])!==\Prisma\Sif\Service\TransitionalBusinessRuntime::schema('web')
+                || empty($writer['user']) || empty($writer['password']))
+                throw new \RuntimeException('UC-019 dedicated writer required');
+            foreach (['db','legacy_db','legacy_intranet_db'] as $role) {
+                $reader=$config[$role]??[];
+                if (($writer['user']??null)===($reader['user']??null)
+                    || ($writer['password']??null)===($reader['password']??null))
+                    throw new \RuntimeException('UC-019 dedicated writer required');
+            }
+        }
+        $pdo=self::makeFromConfig($writer, 'UC-019 WEB writer');
+        \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($pdo,'web');
+        return $pdo;
     }
 
     private static function makeFromConfig(array $dbConfig, string $label): \PDO
