@@ -33,6 +33,9 @@ final class TransitionalEnrollmentFundTransferGuard
             throw new \DomainException('REVIEW: invoice scoped transfer not supported here');
         }
         $payload = (new EnrollmentFundTransferPayloadBuilder())->build($input);
+        if (str_starts_with(strtoupper($payload['idempotency_key']),'FAC044|TRANSFER|')
+            ||str_starts_with(strtoupper($payload['idempotency_key']),'UC006|MULTISCOPE|'))
+            throw new \DomainException('REVIEW: managed transfer requires original owner');
         $expected = self::normalizeParts($parts);
         if (self::total($expected) !== self::cents($payload['amount'])) {
             throw new \DomainException('REVIEW: transfer differs from approved lot plan');
@@ -52,6 +55,7 @@ final class TransitionalEnrollmentFundTransferGuard
                 throw new \DomainException('REVIEW: operation key already used by batch');
             }
             $this->assertReplayAuthorization($db,$existing,$payload,$expected,null,$courseChangeContext);
+            self::assertPersistedTransferPayload($existing, $payload);
             // Validate the persisted lot plan before any legacy replay can try to
             // reconstruct provenance. An already committed result is not a new debit.
             $this->assertPersistedPlan($db, (string)$existing['UUID_MOVEMENT'], $expected);
@@ -80,6 +84,7 @@ final class TransitionalEnrollmentFundTransferGuard
                 throw new \DomainException('REVIEW: single transfer identity collides with batch');
             }
             self::assertSingleTransferIdentity($persisted, $result, $existing !== null);
+            self::assertPersistedTransferPayload($persisted, $payload);
             $this->assertPersistedPlan($db, (string)$result['uuid_movement'], $expected);
             if (($result['idempotency_reused'] ?? null) === true) {
                 // Replay is a read of an existing result, not a chance to backfill
@@ -198,6 +203,9 @@ final class TransitionalEnrollmentFundTransferGuard
             throw new \DomainException('REVIEW: invoice scoped batch not supported');
         }
         $payload=(new EnrollmentFundTransferPayloadBuilder())->build($input);
+        if (str_starts_with(strtoupper($payload['idempotency_key']),'FAC044|TRANSFER|')
+            ||str_starts_with(strtoupper($payload['idempotency_key']),'UC006|MULTISCOPE|'))
+            throw new \DomainException('REVIEW: managed transfer requires original owner');
         $expected=self::normalizeParts($parts);
         if (self::total($expected)!==self::cents($payload['amount'])) {
             throw new \DomainException('REVIEW: batch total differs from approved plan');
@@ -256,6 +264,7 @@ final class TransitionalEnrollmentFundTransferGuard
                     if ($row===null || ($row['CORRELATION_ID']??null)!==$expectedManifest) {
                         throw new \DomainException('REVIEW: missing or changed batch child');
                     }
+                    self::assertPersistedTransferPayload($row,(new EnrollmentFundTransferPayloadBuilder())->build($child['input']));
                     $this->assertPersistedPlan($db,(string)$row['UUID_MOVEMENT'],$child['parts']);
                 }
                 $result=$this->writer->transferInTransaction($db,$child['input'],$child['parts']);
@@ -267,6 +276,7 @@ final class TransitionalEnrollmentFundTransferGuard
                     || ($persisted['UUID_MOVEMENT']??null)!==$result['uuid_movement']) {
                     throw new \DomainException('REVIEW: batch child postcondition failed');
                 }
+                self::assertPersistedTransferPayload($persisted,(new EnrollmentFundTransferPayloadBuilder())->build($child['input']));
                 $this->assertPersistedPlan($db,(string)$result['uuid_movement'],$child['parts']);
                 $results[]=$result+['receipt_root'=>$child['root']];
             }
@@ -487,6 +497,17 @@ final class TransitionalEnrollmentFundTransferGuard
             $actual[$id] = self::cents($row['IMPORT']);
         }
         self::assertSamePlan($expected, $actual);
+    }
+
+    /** Strict shared-command metadata; the legacy repository compares only economic fields. */
+    public static function assertPersistedTransferPayload(array $movement,array $payload):void
+    {
+        foreach (['CORRELATION_ID'=>'correlation_id','NOTES'=>'notes','UUID_OPERATION'=>'uuid_operation']
+            as $stored=>$approved) {
+            if (!array_key_exists($stored,$movement)||!array_key_exists($approved,$payload)
+                ||$movement[$stored]!==$payload[$approved])
+                throw new \DomainException('REVIEW: persisted transfer metadata differs from approved command');
+        }
     }
 
     /** A single write/replay must return the exact persisted movement identity. */
