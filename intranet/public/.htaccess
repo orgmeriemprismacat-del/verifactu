@@ -14,21 +14,6 @@ RewriteRule ^(?:Intranet|Connexio|InvoiceRead|Legacy|Text|Usuari|Date)[^/]*\.php
 
 # Explicit allowlisted legacy deep links. These controllers retain private auth/RBAC.
 # Do not expose catch-all legacy routes or private PHP directories.
-RewriteRule ^cursos/cursos-nous/?$ cursos-nous.php [END,QSA]
-RewriteRule ^cursos/afegir-edicions/?$ cursos-afegir-edicions.php [END,QSA]
-RewriteRule ^cursos/cursos-oberts/?$ cursos-cursos-oberts.php [END,QSA]
-RewriteRule ^cursos/previ-inici-cursos/avisar-inici-cursos-pendents/?$ cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php [END,QSA]
-RewriteRule ^cursos/previ-inici-cursos/avisar-inici-cursos-pendents-tots/?$ cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.php [END,QSA]
-RewriteRule ^cursos/inici-cursos/comprovar-correus-diferents/?$ cursos-inici-cursos-comprovar-correus-diferents.php [END,QSA]
-RewriteRule ^cursos/inici-cursos/foto-perfil/?$ cursos-inici-cursos-foto-perfil.php [END,QSA]
-RewriteRule ^cursos/fi-cursos/curs-superat-no-superat-curs-aula/?$ cursos-fi-cursos-curs-superat-no-superat-curs-aula.php [END,QSA]
-RewriteRule ^cursos/fi-cursos/canviar-forums-debat-simple/?$ cursos-fi-cursos-canviar-forums-debat-simple.php [END,QSA]
-RewriteRule ^cursos/fi-cursos/pujar-aules-obertes/?$ cursos-fi-cursos-pujar-aules-obertes.php [END,QSA]
-RewriteRule ^cursos/fi-cursos/pujar-gtaf/?$ cursos-fi-cursos-pujar-gtaf.php [END,QSA]
-RewriteRule ^cursos/ultimes-tasques/fer-informes-fiss/?$ cursos-ultimes-tasques-fer-informes-fiss.php [END,QSA]
-RewriteRule ^cursos/ultimes-tasques/bloquejar-cursos/?$ cursos-ultimes-tasques-bloquejar-cursos.php [END,QSA]
-RewriteRule ^cursos/ultimes-tasques/curs-superat/?$ cursos-ultimes-tasques-curs-superat.php [END,QSA]
-RewriteRule ^cursos/inici-cursos/generar-fitxer-pujada-alumnes/?$ cursos-inici-cursos-pujar-alumnes.php [END,QSA]
 RewriteRule ^home/?$ index.php [END,QSA]
 RewriteRule ^perfil/mostra-perfil/?$ index.php?vista=perfil [END,QSA]
 # Notificacions: URL de l'apartat sense .php, resolta pel dispatcher autenticat.
@@ -80,3 +65,21 @@ RewriteRule ^cursos/fi-cursos/correu-comunicat-certificat/?$ cursos-fi-cursos-co
 RewriteRule ^tutors/proposta-tutoritzacio/?$ tutors-proposta-tutoritzacio.php [END,QSA]
 
 RewriteRule ^tutors/confirmacio-tutoritzacio/?$ tutors-confirmacio-tutoritzacio.php [END,QSA]
+
+# Migracio Cursos: accessos fixos, sense rutes generiques.
+RewriteRule ^cursos/cursos-nous/?$ cursos-nous.php [END,QSA]
+RewriteRule ^cursos/afegir-edicions/?$ cursos-afegir-edicions.php [END,QSA]
+RewriteRule ^cursos/cursos-oberts/?$ cursos-cursos-oberts.php [END,QSA]
+RewriteRule ^cursos/previ-inici-cursos/avisar-inici-cursos-pendents/?$ cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php [END,QSA]
+RewriteRule ^cursos/previ-inici-cursos/avisar-inici-cursos-pendents-tots/?$ cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.php [END,QSA]
+RewriteRule ^cursos/inici-cursos/comprovar-correus-diferents/?$ cursos-inici-cursos-comprovar-correus-diferents.php [END,QSA]
+RewriteRule ^cursos/inici-cursos/foto-perfil/?$ cursos-inici-cursos-foto-perfil.php [END,QSA]
+RewriteRule ^cursos/fi-cursos/curs-superat-no-superat-curs-aula/?$ cursos-fi-cursos-curs-superat-no-superat-curs-aula.php [END,QSA]
+RewriteRule ^cursos/fi-cursos/canviar-forums-debat-simple/?$ cursos-fi-cursos-canviar-forums-debat-simple.php [END,QSA]
+RewriteRule ^cursos/fi-cursos/pujar-aules-obertes/?$ cursos-fi-cursos-pujar-aules-obertes.php [END,QSA]
+RewriteRule ^alumnes/genera-entitat/?$ alumnes-genera-entitat.php [END,QSA]
+RewriteRule ^cursos/fi-cursos/pujar-gtaf/?$ cursos-fi-cursos-pujar-gtaf.php [END,QSA]
+RewriteRule ^cursos/ultimes-tasques/fer-informes-fiss/?$ cursos-ultimes-tasques-fer-informes-fiss.php [END,QSA]
+RewriteRule ^cursos/ultimes-tasques/bloquejar-cursos/?$ cursos-ultimes-tasques-bloquejar-cursos.php [END,QSA]
+RewriteRule ^cursos/ultimes-tasques/curs-superat/?$ cursos-ultimes-tasques-curs-superat.php [END,QSA]
+RewriteRule ^cursos/inici-cursos/generar-fitxer-pujada-alumnes/?$ cursos-inici-cursos-pujar-alumnes.php [END,QSA]

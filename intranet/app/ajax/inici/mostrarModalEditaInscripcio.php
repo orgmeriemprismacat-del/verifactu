@@ -5,11 +5,12 @@ require_once __DIR__ . '/../../IntranetSectionAccess.php';
 require_once __DIR__ . '/../../inc/comprovarSessio.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
-    $user = IntranetSectionAccess::authorize((bool) ($configOk ?? false), '/cursos/inici-cursos/generar-fitxer-pujada-alumnes/');
+    $route = ($_GET['origen'] ?? '') === 'ao' ? '/cursos/fi-cursos/pujar-aules-obertes/' : '/cursos/inici-cursos/generar-fitxer-pujada-alumnes/';
+    $user = IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route);
     $id = filter_var($_GET['idInsc'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     if ($id === false) throw new RuntimeException('INVALID_ID', 400);
     $intranet = new Intranet(serialize($user));
-    $intranet->setUrl('/cursos/inici-cursos/generar-fitxer-pujada-alumnes/');
+    $intranet->setUrl($route);
     header('Cache-Control: no-store');
     echo $intranet->modalEditaInscripcio_pujadaAlumnes($id);
 } catch (Throwable $e) {

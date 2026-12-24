@@ -4,9 +4,10 @@ require_once __DIR__ . '/../../IntranetPrivateFilePaths.php';
 require_once __DIR__ . '/../../inc/comprovarSessio.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
-    IntranetSectionAccess::authorize((bool) ($configOk ?? false), '/cursos/inici-cursos/generar-fitxer-pujada-alumnes/', IntranetSectionAccess::WRITE);
+    $route = ($_GET['origen'] ?? '') === 'ao' ? '/cursos/fi-cursos/pujar-aules-obertes/' : '/cursos/inici-cursos/generar-fitxer-pujada-alumnes/';
+    IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route, IntranetSectionAccess::WRITE);
     $file = $_GET['fitxer'] ?? '';
-    if (!is_string($file) || !preg_match('/^pujada-inscripcions-[0-9-]+_[0-9-]+-[a-f0-9]{32}\.csv$/D', $file) || empty($_SESSION['pujada_fitxers'][$file])) throw new RuntimeException('FILE_DENIED', 403);
+    if (!is_string($file) || !preg_match('/^pujada-inscripcions-[0-9-]+_[0-9-]+-[a-f0-9]{32}\.csv$/D', $file) || ($_SESSION['pujada_fitxers'][$file] ?? null) !== $route) throw new RuntimeException('FILE_DENIED', 403);
     $path = IntranetPrivateFilePaths::file($file);
     if (!is_file($path) || is_link($path)) throw new RuntimeException('FILE_NOT_FOUND', 404);
     $handle = fopen($path, 'rb');

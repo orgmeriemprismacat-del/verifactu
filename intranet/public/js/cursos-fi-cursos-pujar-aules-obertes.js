@@ -55,107 +55,40 @@ requestMain.done(function( message ) {
 			window.location.reload();
 		})
 
-		var fitxerPujada = "";
-		$("#pujar-ao").on("click", "#confirmar-pujada-ao", function(e) {
-			if ( tePermisEdicio ) {
-				var existeixAlgunCanvi = false;
-				$('#modalActualitzarPerenne .modal-body').html('');
-
-				var createAO = $.ajax({
-					url: path + "inici/crearFitxerAO.php",
-					method: "POST",
-					dataType: "html"
-				});
-
-				createAO.done(function( msgAO ) {
-					if ( msgAO.toLowerCase().includes("error") ) {
-						afegirHeaderModalError("Alerta");
-						afegirTextModalError("Hi ha hagut un error a l'hora de crear el fitxer");
-						mostrarModalError();
-					}
-					else {
-						fitxerPujada = msgAO;
-
-						$('#pujar-ao button.marcat').each(function(i,v) {
-							var idButton = $(this).attr('id');
-							var idCurs = idButton.split("-")[2];
-							var usuari = idButton.split("-")[3];
-
-							if ( idCurs != '' ) {
-								existeixAlgunCanvi = true;
-								var esPrimerCanviCert = true;
-
-								var msg = "<p>S'ha actualitzat el perenne de l'usuari <strong>"+usuari+"</strong> del curs ";
-								msg += " <strong>"+idCurs+"</strong></p>";
-
-								var anyUsuariAO = $('#pujar-ao #any-'+idCurs+'-'+usuari).html().trim();
-								var mesUsuariAO = $('#pujar-ao #mes-'+idCurs+'-'+usuari).html().trim();
-								var cursUsuariAO = $('#pujar-ao #curs-'+idCurs+'-'+usuari).html().trim();
-								var nomUsuariAO = $('#pujar-ao #nom-'+idCurs+'-'+usuari).html().trim();
-								var cognomsUsuariAO = $('#pujar-ao #cognoms-'+idCurs+'-'+usuari).html().trim();
-								var emailUsuariAO = $('#pujar-ao #email-'+idCurs+'-'+usuari).html().trim();
-								var poblacioUsuariAO = $('#pujar-ao #poblacio-'+idCurs+'-'+usuari).html().trim();
-
-								var updAO = $.ajax({
-									url: path + "inici/pujarAulesObertes.php",
-									method: "POST",
-									data: {
-										any : anyUsuariAO,
-										mes : mesUsuariAO,
-										curs : cursUsuariAO,
-										usuari : usuari,
-										fitxer: fitxerPujada,
-										nom: nomUsuariAO,
-										cognoms: cognomsUsuariAO,
-										email: emailUsuariAO,
-										poblacio: poblacioUsuariAO
-									},
-									dataType: "html"
-								});
-
-								updAO.done(function( msgAO ) {
-									if ( msgAO.toLowerCase().includes("error") ) {
-										afegirHeaderModalError("Alerta");
-										afegirTextModalError("Hi ha hagut un error a l'hora d'actualitzar el registre <strong>"+idCurs+"</strong> de l'usuari <strong>"+usuari+"</strong>");
-										mostrarModalError();
-									}
-									else {
-										if (esPrimerCanviCert) {
-											$('#modalActualitzarPerenne').modal('show');
-										}
-										esPrimerCanviCert = false;
-										$('#modalActualitzarPerenne .modal-body').append(msg);
-									}
-									if ($("#pujar-ao button.marcat").length === i+1) {
-										var msgF = "<a href='/fitxers/"+fitxerPujada+"' target='_blank'>Fitxer pujada aules obertes</a>";
-										$('#modalActualitzarPerenne .modal-body').append(msgF);
-									}
-								});
-
-								updAO.fail(function( jqXHR, textStatus, errorThrown ) {
-									rerrorFunction( jqXHR, textStatus, errorThrown, "Hi ha hagut algun error al actualitzar el registre <strong>"+idCurs+"</strong>: " );
-								});
-							}
-
-						});
-						if ( !existeixAlgunCanvi ) {
-							afegirHeaderModalError("Alerta");
-							afegirTextModalError("No has marcat cap canvi");
-							mostrarModalError();
-						}
-					}
-				});
-
-				createAO.fail(function( jqXHR, textStatus, errorThrown ) {
-					rerrorFunction( jqXHR, textStatus, errorThrown, "Hi ha hagut algun error a l'hora de crear el fitxer: " );
-				});
-
-			}
-			else {
-			   mostrarModalNoTensPermisos();
-			}
-
-		});
+        var fitxerPujada = "";
+        $("#pujar-ao").on("click", "#confirmar-pujada-ao", async function () {
+            if (!tePermisEdicio) { mostrarModalNoTensPermisos(); return; }
+            const button = $(this);
+            const rows = $('#pujar-ao button.marcat').toArray();
+            if (!rows.length) { afegirHeaderModalError("Alerta"); afegirTextModalError("No has marcat cap canvi"); mostrarModalError(); return; }
+            button.prop('disabled', true);
+            const body = $('#modalActualitzarPerenne .modal-body').empty();
+            const headers = {'X-CSRF-Token': $('meta[name="csrf-pujada-ao"]').attr('content')};
+            let ok = 0, errors = 0;
+            try {
+                const file = (await $.ajax({url:path+'inici/crearFitxerAO.php',method:'POST',headers,dataType:'text'})).trim();
+                if (!/^pujada-ao-[0-9-]+_[0-9-]+-[a-f0-9]{32}\.csv$/.test(file)) throw new Error('CSV invàlid');
+                for (const row of rows) {
+                    try {
+                        const [, , idCurs, usuari] = row.id.split('-');
+                        if (!idCurs || !usuari) throw new Error('Identificador invàlid');
+                        const data = {usuari,fitxer:file};
+                        for (const key of ['any','mes','curs','nom','cognoms','email','poblacio']) {
+                            const el = document.getElementById(key+'-'+idCurs+'-'+usuari);
+                            if (!el) throw new Error('Camp absent');
+                            data[key] = el.textContent.trim();
+                        }
+                        const result = await $.ajax({url:path+'inici/pujarAulesObertes.php',method:'POST',headers,data,dataType:'text'});
+                        if (result.trim() !== file) throw new Error('Resposta invàlida');
+                        ok++; $(row).removeClass('marcat').addClass('no_marcat');
+                    } catch (_) { errors++; }
+                }
+                body.append($('<p>').text('Actualitzats: '+ok+'. Errors: '+errors+'.'));
+                if (ok) body.append($('<a>').attr('href',path+'inici/descarregarFitxerAO.php?fitxer='+encodeURIComponent(file)).text('Fitxer pujada aules obertes'));
+                $('#modalActualitzarPerenne').modal('show');
+            } catch (_) { afegirHeaderModalError('Alerta'); afegirTextModalError('No s’ha pogut crear el fitxer.'); mostrarModalError(); }
+            finally { button.prop('disabled',false); }
+        });
 
 		/* ### FUNCIONALITATS PUJADA CURSOS - CREAR FITXER PUJADA ### */
 		var idCnt = "#pujada-inscr";
@@ -208,16 +141,23 @@ requestMain.done(function( message ) {
 		$(idCnt+"").on("click", "#confirmar-pujada-inscr", function(e) {
 			if ( tePermisEdicio ) {
 				var existeixAlgunCanvi = false;
+                var pending = $(idCnt+" button.marcat").length;
+                var completed = 0;
+                if (!pending || $(this).prop("disabled")) return;
+                var button = $(this).prop("disabled", true);
 				$('#modalActualitzarPujadaInscripcions .modal-body').html('');
 
 				var createInscr = $.ajax({
 					url: path + "inici/crearFitxerPujadaInscripcions.php",
+                    data: {origen: "ao"},
 					method: "POST",
+                    headers: { "X-CSRF-Token": $('meta[name="csrf-pujada-ao"]').attr("content") },
 					dataType: "html"
 				});
 
 				createInscr.done(function( msgInsc ) {
 					if ( msgInsc.toLowerCase().includes("error") ) {
+                        button.prop("disabled", false);
 						afegirHeaderModalError("Alerta");
 						afegirTextModalError("Hi ha hagut un error a l'hora de crear el fitxer");
 						mostrarModalError();
@@ -253,8 +193,10 @@ requestMain.done(function( message ) {
 								var updInscr = $.ajax({
 									url: path + "inici/pujarInscripcions.php",
 									method: "POST",
+                    headers: { "X-CSRF-Token": $('meta[name="csrf-pujada-ao"]').attr("content") },
 									data: {
-										any : anyUsuariInscrit,
+										origen: "ao",
+                                        any : anyUsuariInscrit,
 										mes : mesUsuariInscrit,
 										curs : cursUsuariInscrit,
 										aula : aulaUsuariInscrit,
@@ -281,13 +223,18 @@ requestMain.done(function( message ) {
 										esPrimerCanviCert = false;
 										$('#modalActualitzarPujadaInscripcions .modal-body').append(msg);
 									}
-									if ($(idCnt+" button.marcat").length === i+1) {
-										var msgF = "<a href='/fitxers/"+fitxerPujada+"' target='_blank'>Fitxer pujada inscripcions</a>";
-										$('#modalActualitzarPujadaInscripcions .modal-body').append(msgF);
-									}
+									if (msgInscr === fitxerPujada) completed++;
 								});
 
-								updInscr.fail(function( jqXHR, textStatus, errorThrown ) {
+								updInscr.always(function() {
+                                    if (--pending === 0) {
+                                        button.prop('disabled', false);
+                                        if (completed > 0) {
+                                            $('#modalActualitzarPujadaInscripcions .modal-body').append($('<a>').attr('href', path + 'inici/descarregarFitxerPujada.php?origen=ao&fitxer=' + encodeURIComponent(fitxerPujada)).text('Descarregar CSV'));
+                                        }
+                                    }
+                                });
+                                updInscr.fail(function( jqXHR, textStatus, errorThrown ) {
 									rerrorFunction( jqXHR, textStatus, errorThrown, "Hi ha hagut algun error al actualitzar el registre <strong>"+idCurs+"</strong>: " );
 								});
 							}
@@ -302,14 +249,16 @@ requestMain.done(function( message ) {
 				});
 
 				createInscr.fail(function( jqXHR, textStatus, errorThrown ) {
+                    button.prop("disabled", false);
 					rerrorFunction( jqXHR, textStatus, errorThrown, "Hi ha hagut algun error a l'hora de crear el fitxer: " );
 				});
+
 			}
 			else {
-			   mostrarModalNoTensPermisos();
+			   afegirHeaderModalError("Oops!");
+			   afegirTextModalError("No tens permisos per realitzar aquesta acció");
+			   mostrarModalError();
 			}
-
-
 
 		});
 
@@ -347,7 +296,7 @@ function mostrarInformacioAlumne( idInscripcio, idCurs, idUser ) {
 		url: path + "inici/mostrarModalEditaInscripcio.php",
 		method: "GET",
 		data: {
-			idInsc : idInscripcio
+			origen: "ao", idInsc : idInscripcio
 		},
 		dataType: "html"
 	});
@@ -406,9 +355,10 @@ function mostrarInformacioAlumne( idInscripcio, idCurs, idUser ) {
 
 					var requestSavePers = $.ajax({
 						url: path + "inici/actualitzaDadesPersonals.php",
-						method: "GET",
+						method: "POST",
+                    headers: { "X-CSRF-Token": $('meta[name="csrf-pujada-ao"]').attr("content") },
 						data: {
-							idinsc : idinsc,
+							origen: "ao", idinsc : idinsc,
 							nom : nominsc,
 							cog : coginsc,
 							email : emailinsc,

@@ -192,8 +192,9 @@ function mostrarAlumnesCursSuperat(any, mes, hores) {
 
 					var updNoSuperat = $.ajax({
 						url: path + "cursos/marcaInscripcioNoSuperat.php",
-						method: "GET",
-						data: { id : id },
+						method: "POST",
+                        headers: { "X-CSRF-Token": $('meta[name="course-outcome-csrf"]').attr("content") },
+                        data: { id: id, any: any, mes: mes, hores: hores },
 						dataType: "html"
 					});
 					updNoSuperat.done(function( res ) {
@@ -249,7 +250,8 @@ function mostrarAlumnesCursSuperat(any, mes, hores) {
 						var request = $.ajax({
 							url: path + "alumnes/sendMsgAvisAlumneCursSuperat.php",
 							global: false,
-							method: "GET",
+							method: "POST",
+                            headers: { "X-CSRF-Token": $('meta[name="course-outcome-csrf"]').attr("content") },
 							data: {
 								idInsc: idInsc,
 								data: dataDispo
@@ -293,7 +295,8 @@ function mostrarAlumnesCursSuperat(any, mes, hores) {
 						var request = $.ajax({
 							url: path + "alumnes/sendMsgAvisTutorCursSuperat.php",
 							global: false,
-							method: "GET",
+							method: "POST",
+                            headers: { "X-CSRF-Token": $('meta[name="course-outcome-csrf"]').attr("content") },
 							data: {
 								idInsc: idInsc
 							},
@@ -431,8 +434,9 @@ function mostrarAlumnesCursSuperatCursAula(any, mes, hores, curs, aula) {
 
 					var updNoSuperat = $.ajax({
 						url: path + "cursos/marcaInscripcioNoSuperat.php",
-						method: "GET",
-						data: { id : id },
+						method: "POST",
+                        headers: { "X-CSRF-Token": $('meta[name="course-outcome-csrf"]').attr("content") },
+                        data: { id: id, any: any, mes: mes, hores: hores, curs: curs, aula: aula },
 						dataType: "html"
 					});
 					updNoSuperat.done(function( res ) {
@@ -488,7 +492,8 @@ function mostrarAlumnesCursSuperatCursAula(any, mes, hores, curs, aula) {
 						var request = $.ajax({
 							url: path + "alumnes/sendMsgAvisAlumneCursSuperat.php",
 							global: false,
-							method: "GET",
+							method: "POST",
+                            headers: { "X-CSRF-Token": $('meta[name="course-outcome-csrf"]').attr("content") },
 							data: {
 								idInsc: idInsc,
 								data: dataDispo
@@ -532,7 +537,8 @@ function mostrarAlumnesCursSuperatCursAula(any, mes, hores, curs, aula) {
 						var request = $.ajax({
 							url: path + "alumnes/sendMsgAvisTutorCursSuperat.php",
 							global: false,
-							method: "GET",
+							method: "POST",
+                            headers: { "X-CSRF-Token": $('meta[name="course-outcome-csrf"]').attr("content") },
 							data: {
 								idInsc: idInsc
 							},
@@ -652,8 +658,9 @@ function mostrarAlumnesCursNoSuperat(any, mes, hores) {
 
 					var updNoSuperat = $.ajax({
 						url: path + "cursos/marcaInscripcioSuperat.php",
-						method: "GET",
-						data: { id : id },
+						method: "POST",
+                        headers: { "X-CSRF-Token": $('meta[name="course-outcome-csrf"]').attr("content") },
+                        data: { id: id, any: any, mes: mes, hores: hores },
 						dataType: "html"
 					});
 					updNoSuperat.done(function( res ) {
@@ -707,7 +714,8 @@ function mostrarAlumnesCursNoSuperat(any, mes, hores) {
 						var request = $.ajax({
 							url: path + "alumnes/sendMsgAvisTutorCursNoSuperat.php",
 							global: false,
-							method: "GET",
+							method: "POST",
+                            headers: { "X-CSRF-Token": $('meta[name="course-outcome-csrf"]').attr("content") },
 							data: {
 								idInsc: idInsc,
 								data: dataDispo

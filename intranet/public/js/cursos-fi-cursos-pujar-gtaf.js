@@ -56,67 +56,39 @@ requestMain.done(function( message ) {
 			$(this).parent().parent().prev().remove();
 		});
 
-		$("#pujar-gtaf").on("click", "#confirmar-pujada-gtaf", function(e) {
-			if ( tePermisEdicio ) {
-				var existeixAlgunCanvi = false;
-				var esPrimerCanviCert = true;
-				$('#modalActualitzarCertificat .modal-body').html('');
-				$('#pujar-gtaf .select .element-selected').each(function() {
-					var textCertGTAF = $(this).html().trim();
-					var idCertGTAF = $(this).parent().attr('id');
-					var numGTAF = idCertGTAF.split("-")[2];
+        $("#pujar-gtaf").on("click", "#confirmar-pujada-gtaf", function(e) {
+            e.preventDefault();
+            if (!tePermisEdicio) { mostrarModalNoTensPermisos(); return; }
+            const button = $(this);
+            if (button.prop('disabled')) return;
+            const changes = [];
+            $('#pujar-gtaf .select .element-selected').each(function() {
+                const cert = $(this).text().trim();
+                const id = ($(this).parent().attr('id') || '').split('-')[2];
+                if (/^\d+$/.test(id || '') && ['PUJAT','NO TROBAT','DIGITAL','ESTUDIANT','DEMANAT','ALTA','GTAF'].includes(cert)) changes.push({id, certificat: cert});
+            });
+            if (!changes.length) {
+                afegirHeaderModalError('Alerta'); afegirTextModalError('No has marcat cap canvi'); mostrarModalError(); return;
+            }
+            button.prop('disabled', true);
+            const body = $('#modalActualitzarCertificat .modal-body').empty();
+            let pending = changes.length;
+            changes.forEach(function(change) {
+                $.ajax({url: path + 'inici/actualitzaCertificatInscripcions.php', method: 'POST',
+                    headers: {'X-CSRF-Token': $('meta[name="gtaf-csrf"]').attr('content')}, data: change, dataType: 'text'})
+                    .done(function(result) {
+                        $('<p>').text((result.trim() === 'OK' ? 'Certificat actualitzat: ' : 'Error: ') + change.id + ' — ' + change.certificat).appendTo(body);
+                    }).fail(function() {
+                        $('<p>').text('No s’ha actualitzat el registre ' + change.id).appendTo(body);
+                    }).always(function() {
+                        if (--pending === 0) {
+                            button.prop('disabled', false);
+                            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalActualitzarCertificat')).show();
+                        }
+                    });
+            });
+        });
 
-					if ( textCertGTAF != '' ) {
-						existeixAlgunCanvi = true;
-
-						var msg = "<p>S'ha actualitzat el certificat del registre de l'alumne ";
-						msg += "<strong>"+$('#nom-'+numGTAF).html().trim();
-						msg += " "+$('#cognom-'+numGTAF).html().trim()+"</strong>";
-						msg += " de l'edició "+$('#any-'+numGTAF).html().trim();
-						msg += $('#curs-'+numGTAF).html().trim()+$('#mes-'+numGTAF).html().trim();
-						msg += " amb <strong>"+textCertGTAF+"</strong></p>";
-
-						var updCert = $.ajax({
-							url: path + "inici/actualitzaCertificatInscripcions.php",
-							method: "POST",
-							data: {
-								id : numGTAF,
-								certificat : textCertGTAF
-							},
-							dataType: "html"
-						});
-
-						updCert.done(function( msgUpd ) {
-							if ( msgUpd.toLowerCase().includes("error") ) {
-								afegirHeaderModalError("Alerta");
-								afegirTextModalError("Hi ha hagut un error a l'hora d'actualitzar el registre <strong>"+numGTAF+"</strong>");
-								mostrarModalError();
-							}
-							else {
-								if (esPrimerCanviCert) {
-									$('#modalActualitzarCertificat').modal('show');
-								}
-								esPrimerCanviCert = false;
-								$('#modalActualitzarCertificat .modal-body').append(msg);
-							}
-						});
-
-						updCert.fail(function( jqXHR, textStatus, errorThrown ) {
-							rerrorFunction( jqXHR, textStatus, errorThrown, "Hi ha hagut algun error al actualitzar el registre: " );
-						});
-					}
-
-				});
-				if ( !existeixAlgunCanvi ) {
-					afegirHeaderModalError("Alerta");
-					afegirTextModalError("No has marcat cap canvi");
-					mostrarModalError();
-				}
-			}
-			else {
-			   mostrarModalNoTensPermisos();
-			}
-		});
 });
 
 requestMain.fail(function( jqXHR, textStatus, errorThrown ) {

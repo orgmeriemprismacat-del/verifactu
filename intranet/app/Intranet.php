@@ -2081,92 +2081,56 @@ class Intranet
    * @return S'actualitza la data de bloqueig a la taula de cursos el registre amb id $id amb la data actual
    */
 	public function actualitzaDataBloqueig($id, $codiGTAF) {
-		$id2 = substr($id, 0, -1);
-		/* Calcular aula a partir de $id */
-		$aula = substr($id, strlen($id2));
-
-		// esperant confirmació pero s'hauria de  canviar data bloqueig per aula
-		// hauria de  duplicar l'actualització per cada aula amb el mateix codi gtaf que l'aula $aula
-		// si es aixi, millor rebre aula i codigtaf com a arguments
-
-		echo $id2;
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-		$conWeb2 = new LegacyConnexioWeb();
-		$conWeb2->connectarBD();
-		$conWeb3 = new LegacyConnexioWeb();
-		$conWeb3->connectarBD();
-
-		/* Obtenir id aula */
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsIdAula"] ) ) {
-			$stmt->bind_param("s", $id2);
-			$stmt->execute();
-			$stmt->store_result();
-			$stmt->bind_result($idAula);
-			$stmt->fetch();
-			$conWeb->closeStmt();
-		}
-		else {
-			throw new Exception('', 4635);
-		}
-
-		echo $this->consultesBD_Web["cnsCursosCertGtafById"]."<br />";
-		echo $this->consultesBD_Web["updDataBloqueigAula"]."<br />";
-		echo $this->consultesBD_Web["updDataBloqueigVella"]."<br />";
-		/* cerco totes les aules de idcurs $id amb codigtaf $codigtaf*/
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursosCertGtafById"] ) ) {
-			if ( $stmt3=$conWeb3->prepare( $this->consultesBD_Web["updDataBloqueigVella"] ) ) {
-				if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["updDataBloqueigAula"] ) ) {
-					$stmt->bind_param("ss", $id2, $codiGTAF);
-					$stmt->execute();
-					$stmt->store_result();
-					$stmt->bind_result($aula);
-					/* per cada cerca de aula trobada, actualitzar data de bloqueig per aula */
-					while ( $stmt->fetch() ) {
-						$stmt2->bind_param("ds", $idAula, $aula);
-						$stmt2->execute();
-
-						$idCursAula = $id2.$aula;
-
-						$stmt3->bind_param("s", $idCursAula);
-						$stmt3->execute();
-
-						$mostrar = "OK";
-					}
-					$conWeb3->closeStmt();
-					$conWeb2->closeStmt();
-					$conWeb->closeStmt();
-				}
-				else {
-					throw new Exception('', 4637);
-				}
-			}
-			else {
-				throw new Exception('', 4202);
-			}
-		}
-		else {
-			throw new Exception('', 4636);
-		}
-		$conWeb3->desconectarBD();
-		$conWeb2->desconectarBD();
-
-		/* segueixo actualitzant la data de bloqueig per curs mentre fem el canvi per aula */
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDataBloqueig"] ) ) {
-			$stmt->bind_param("s", $id2);
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
-		}
-		else {
-			throw new Exception('', 4203);
-		}
-
-		$conWeb->desconectarBD();
-
-		return $mostrar;
-	}
+        if (!is_string($id) || strlen($id) < 2 || !is_string($codiGTAF) || trim($codiGTAF) === '') {
+            throw new RuntimeException('INVALID_INPUT', 400);
+        }
+        $id2 = substr($id, 0, -1);
+        $aulaOrigen = substr($id, -1);
+        $conWeb = new LegacyConnexioWeb();
+        $conWeb->connectarBD();
+        $transaction = false;
+        $stmt = null;
+        try {
+            if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException('LOCK_TRANSACTION_FAILED', 503);
+            $transaction = true;
+            $stmt = $conWeb->prepare($this->consultesBD_Web['cnsIdAula'] . ' FOR UPDATE');
+            if (!$stmt || !$stmt->bind_param('s', $id2) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1 || !$stmt->bind_result($idAula) || !$stmt->fetch()) {
+                throw new RuntimeException('COURSE_NOT_FOUND', 409);
+            }
+            $conWeb->closeStmt();
+            $stmt = null;
+            $stmt = $conWeb->prepare($this->consultesBD_Web['cnsCursosCertGtafById'] . ' FOR UPDATE');
+            if (!$stmt || !$stmt->bind_param('ss', $id2, $codiGTAF) || !$stmt->execute() || !$stmt->store_result() || !$stmt->bind_result($aula)) {
+                throw new RuntimeException('CLASSROOM_QUERY_FAILED', 503);
+            }
+            $aules = [];
+            while (($result = $stmt->fetch()) === true) $aules[] = (string) $aula;
+            if ($result === false) throw new RuntimeException('CLASSROOM_FETCH_FAILED', 503);
+            $conWeb->closeStmt();
+            $stmt = null;
+            if (!in_array($aulaOrigen, $aules, true)) throw new RuntimeException('GTAF_CLASSROOM_MISMATCH', 409);
+            foreach ($aules as $aula) {
+                $stmt = $conWeb->prepare($this->consultesBD_Web['updDataBloqueigAula']);
+                if (!$stmt || !$stmt->bind_param('is', $idAula, $aula) || !$stmt->execute()) throw new RuntimeException('CLASSROOM_LOCK_FAILED', 503);
+                $conWeb->closeStmt();
+                $stmt = null;
+                $idCursAula = $id2 . $aula;
+                $stmt = $conWeb->prepare(str_replace('LIKE ?', '= ?', $this->consultesBD_Web['updDataBloqueigVella']));
+                if (!$stmt || !$stmt->bind_param('s', $idCursAula) || !$stmt->execute()) throw new RuntimeException('LEGACY_LOCK_FAILED', 503);
+                $conWeb->closeStmt();
+                $stmt = null;
+            }
+            $stmt = $conWeb->prepare(str_replace('LIKE ?', '= ?', $this->consultesBD_Web['updDataBloqueig']));
+            if (!$stmt || !$stmt->bind_param('s', $id2) || !$stmt->execute()) throw new RuntimeException('COURSE_LOCK_FAILED', 503);
+            if (!$conWeb->connexio->commit()) throw new RuntimeException('LOCK_COMMIT_FAILED', 503);
+            $transaction = false;
+            return 'OK';
+        } finally {
+            if ($stmt) $conWeb->closeStmt();
+            if ($transaction) $conWeb->connexio->rollback();
+            $conWeb->desconectarBD();
+        }
+    }
 
 	/**
 	* @brief Mostra una taula amb tota la informació necessària per la consulta diària «Bloqueig cursos»
@@ -2326,39 +2290,45 @@ class Intranet
    * @return S'actualitza la data de qualificació a la taula de cursos el registre amb id $id amb la data actual
    */
 	public function actualitzaCursSuperat($id) {
-		$id2 = substr($id, 0, -1)."%";
-
-		echo $id2;
-		echo $this->consultesBD_Web["updDataQualificacioVella"]."<br />";
-		echo $this->consultesBD_Web["updDataQualificacio"]."<br />";
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDataQualificacioVella"] ) ) {
-			$stmt->bind_param("s", $id2);
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
-		}
-		else {
-			throw new Exception('', 4212);
-		}
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDataQualificacio"] ) ) {
-			$stmt->bind_param("s", $id2);
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
-		}
-		else {
-			throw new Exception('', 4213);
-		}
-
-		$conWeb->desconectarBD();
-
-		return $mostrar;
-	}
+        if (!is_string($id) || !preg_match('/^[A-Za-z0-9_]{2,64}$/D', $id)) {
+            throw new RuntimeException('INVALID_INPUT', 400);
+        }
+        $id2 = substr($id, 0, -1);
+        $conWeb = new LegacyConnexioWeb();
+        $conWeb->connectarBD();
+        $transaction = false;
+        $stmt = null;
+        try {
+            if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException('QUALIFICATION_TRANSACTION_FAILED', 503);
+            $transaction = true;
+            $stmt = $conWeb->prepare('SELECT ID_CURS FROM curs WHERE ID_CURS = ? FOR UPDATE');
+            if (!$stmt || !$stmt->bind_param('s', $id2) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) {
+                throw new RuntimeException('COURSE_NOT_FOUND', 409);
+            }
+            $conWeb->closeStmt();
+            $stmt = null;
+            $stmt = $conWeb->prepare('SELECT id_Curs FROM cursos WHERE id_Curs = ? FOR UPDATE');
+            if (!$stmt || !$stmt->bind_param('s', $id) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) {
+                throw new RuntimeException('LEGACY_COURSE_NOT_FOUND', 409);
+            }
+            $conWeb->closeStmt();
+            $stmt = null;
+            // Mateix grup de curs, amb exactament un caracter final d'aula.
+            $stmt = $conWeb->prepare('UPDATE cursos SET data_qualificacions=CURRENT_DATE WHERE LEFT(id_Curs, CHAR_LENGTH(id_Curs)-1) = ?');
+            if (!$stmt || !$stmt->bind_param('s', $id2) || !$stmt->execute()) throw new RuntimeException('LEGACY_QUALIFICATION_FAILED', 503);
+            $conWeb->closeStmt();
+            $stmt = null;
+            $stmt = $conWeb->prepare(str_replace('LIKE ?', '= ?', $this->consultesBD_Web['updDataQualificacio']));
+            if (!$stmt || !$stmt->bind_param('s', $id2) || !$stmt->execute()) throw new RuntimeException('QUALIFICATION_FAILED', 503);
+            if (!$conWeb->connexio->commit()) throw new RuntimeException('QUALIFICATION_COMMIT_FAILED', 503);
+            $transaction = false;
+            return 'OK';
+        } finally {
+            if ($stmt) $conWeb->closeStmt();
+            if ($transaction) $conWeb->connexio->rollback();
+            $conWeb->desconectarBD();
+        }
+    }
 
 	/**
 	* @brief Mostra una taula amb tota la informació necessària per la consulta diària «Bloqueig cursos»
@@ -2950,39 +2920,35 @@ class Intranet
    * @return S'actualitza la data de valoracio fiss a la taula de cursos el registre amb id $id amb la data actual
    */
 	public function actualitzaDataValoracioFISS($id) {
-		$id2 = substr($id, 0, -1)."%";
-
-		echo $id2;
-		echo $this->consultesBD_Web["updDataValoracioFISSVella"]."<br />";
-		echo $this->consultesBD_Web["updDataValoracioFISS"]."<br />";
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDataValoracioFISSVella"] ) ) {
-			$stmt->bind_param("s", $id2);
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
-		}
-		else {
-			throw new Exception('', 4208);
-		}
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDataValoracioFISS"] ) ) {
-			$stmt->bind_param("s", $id2);
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
-		}
-		else {
-			throw new Exception('', 4209);
-		}
-
-		$conWeb->desconectarBD();
-
-		return $mostrar;
-	}
+        if (!is_string($id) || !preg_match('/^[A-Za-z0-9]{2,64}$/D', $id)) throw new RuntimeException('INVALID_INPUT', 400);
+        $id2 = substr($id, 0, -1);
+        $prefix = $id2 . '%';
+        $conWeb = new LegacyConnexioWeb();
+        $conWeb->connectarBD();
+        $transaction = false;
+        $stmt = null;
+        try {
+            if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException('FISS_TRANSACTION_FAILED', 503);
+            $transaction = true;
+            $stmt = $conWeb->prepare('SELECT id_Curs FROM cursos WHERE id_Curs = ? FOR UPDATE');
+            if (!$stmt || !$stmt->bind_param('s', $id) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) throw new RuntimeException('FISS_COURSE_NOT_FOUND', 409);
+            $conWeb->closeStmt();
+            $stmt = null;
+            $stmt = $conWeb->prepare($this->consultesBD_Web['updDataValoracioFISSVella']);
+            if (!$stmt || !$stmt->bind_param('s', $prefix) || !$stmt->execute()) throw new RuntimeException('FISS_LEGACY_UPDATE_FAILED', 503);
+            $conWeb->closeStmt();
+            $stmt = null;
+            $stmt = $conWeb->prepare(str_replace('LIKE ?', '= ?', $this->consultesBD_Web['updDataValoracioFISS']));
+            if (!$stmt || !$stmt->bind_param('s', $id2) || !$stmt->execute()) throw new RuntimeException('FISS_UPDATE_FAILED', 503);
+            if (!$conWeb->connexio->commit()) throw new RuntimeException('FISS_COMMIT_FAILED', 503);
+            $transaction = false;
+            return 'OK';
+        } finally {
+            if ($stmt) $conWeb->closeStmt();
+            if ($transaction) $conWeb->connexio->rollback();
+            $conWeb->desconectarBD();
+        }
+    }
 
 	/**
    * @brief Es crea un fitxer per indicar quan s'ha generat el fitxer de valoracions d'ensenyament
@@ -3021,27 +2987,28 @@ class Intranet
 	* és el paràmetre $any i el MES és el paràmetre $mes
    */
 	public function generatFitxerValoracionsFISS($any, $mes, $idCurs) {
-		$csv_file = "valoracions-fiss-".$any."-".$mes.".txt";
-		$path_file = IntranetPrivateFilePaths::file($csv_file);
-
-		$csv.= $idCurs."|";
-
-		//Si el fitxer no existeix, generem el fitxer
-		if (!$handle = fopen($path_file, "a")) {
-		    echo "Cannot open file valoraciones fiss (generar)";;
-		    exit;
-		}
-		//Omplim el fitxer
-		if (fwrite($handle, mb_convert_encoding($csv, 'ISO-8859-1', 'UTF-8')) === FALSE) {
-		    echo "Cannot write to file";
-		    exit;
-		}
-		fclose($handle);
-
-		$mostrar = $csv_file;
-
-		return $mostrar;
-	}
+        if (!preg_match('/^[0-9]{4}$/D', (string) $any) || !preg_match('/^(0?[1-9]|1[0-2])$/D', (string) $mes) || !is_string($idCurs) || !preg_match('/^[A-Za-z0-9]{2,64}$/D', $idCurs)) throw new RuntimeException('INVALID_INPUT', 400);
+        $csv_file = 'valoracions-fiss-' . $any . '-' . $mes . '.txt';
+        $handle = fopen(IntranetPrivateFilePaths::file($csv_file), 'c+b');
+        if (!$handle) throw new RuntimeException('FISS_FILE_OPEN_FAILED', 503);
+        try {
+            if (!flock($handle, LOCK_EX)) throw new RuntimeException('FISS_FILE_LOCK_FAILED', 503);
+            $content = stream_get_contents($handle);
+            if ($content === false) throw new RuntimeException('FISS_FILE_READ_FAILED', 503);
+            if (in_array($idCurs, explode('|', $content), true)) return $csv_file;
+            if ($content !== '' && substr($content, -1) !== '|') throw new RuntimeException('FISS_FILE_INVALID', 409);
+            $record = $idCurs . '|';
+            if (fseek($handle, 0, SEEK_END) !== 0) throw new RuntimeException('FISS_FILE_SEEK_FAILED', 503);
+            if (fwrite($handle, $record) !== strlen($record) || !fflush($handle)) {
+                ftruncate($handle, strlen($content));
+                throw new RuntimeException('FISS_FILE_WRITE_FAILED', 503);
+            }
+            return $csv_file;
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
 
 	/**
 	* @brief Mostra una taula amb tota la informació necessària per la consulta diària «Bloqueig cursos»
@@ -3258,26 +3225,29 @@ class Intranet
    * @return S'actualitza a la taula inscripcions el registre amb id $id amb certificat $cert
    */
 	public function actualitzaCertificatInscripcions($id, $cert) {
-		$this->assertAcademicEnrollmentAvailable($id);
-		echo $id;
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCertInscr"] ) ) {
-			$stmt->bind_param("sdd", $cert, $generat, $id);
-			$generat = 1;
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
-		}
-		else {
-			throw new Exception('', 4200);
-		}
-		$conWeb->desconectarBD();
-
-		return $mostrar;
-	}
+        $this->assertAcademicEnrollmentAvailable($id);
+        if (!in_array($cert, ['PUJAT','NO TROBAT','DIGITAL','ESTUDIANT','DEMANAT','ALTA','GTAF'], true)) {
+            throw new RuntimeException('INVALID_CERTIFICATE', 400);
+        }
+        $id = (int) $id;
+        $generat = 1;
+        $conWeb = new LegacyConnexioWeb();
+        $conWeb->connectarBD();
+        $stmt = null;
+        try {
+            $stmt = $conWeb->prepare($this->consultesBD_Web['updCertInscr'] . " AND (CERTIFICAT IS NULL OR CERTIFICAT = '')");
+            if (!$stmt || !$stmt->bind_param('sii', $cert, $generat, $id) || !$stmt->execute()) {
+                throw new RuntimeException('CERTIFICATE_UPDATE_FAILED', 503);
+            }
+            if ($stmt->affected_rows !== 1) {
+                throw new RuntimeException('CERTIFICATE_NOT_UPDATED', 409);
+            }
+            return 'OK';
+        } finally {
+            if ($stmt) $conWeb->closeStmt();
+            $conWeb->desconectarBD();
+        }
+    }
 
 	/**
 	* @brief Mostra una taula amb tota la informació necessària per la consulta diària «Bloqueig cursos»
@@ -3494,30 +3464,20 @@ class Intranet
    * @return Es crea un fitxer per la pujada de les aules obertes
    */
 	public function crearFitxerAO() {
-		$fecha = new DateTime();
-		$tmp = $fecha->getTimestamp();
-		$dataHora = $fecha->format('d-m-Y_H:i:s');
-
-		$csv_file = "pujada-ao-".$dataHora.".csv";
+		$csv_file = "pujada-ao-".(new DateTime())->format('d-m-Y_H-i-s')."-".bin2hex(random_bytes(16)).".csv";
 		$path_file = IntranetPrivateFilePaths::file($csv_file);
-
-		//Posem la capçalera de ¡l fitxer de les aules obertes
-		$csv="username;password;firstname;lastname;email;city;lang;course1;autosubscribe;maildisplay";
-		//Generem el fitxer
-		if (!$handle = fopen($path_file, "a+")) {
-		    echo "Cannot open file";
-		    exit;
-		}
-		//Omplim el fitxer
-		if (fwrite($handle, mb_convert_encoding($csv, 'ISO-8859-1', 'UTF-8')) === FALSE) {
-		    echo "Cannot write to file";
-		    exit;
+		$csv = "username;password;firstname;lastname;email;city;lang;course1;autosubscribe;maildisplay\n";
+		$handle = fopen($path_file, "xb");
+		if (!$handle) throw new RuntimeException('CSV_CREATE_FAILED');
+		try {
+			if (fwrite($handle, $csv) !== strlen($csv) || !fflush($handle)) throw new RuntimeException('CSV_WRITE_FAILED');
+		} catch (Throwable $e) {
+			fclose($handle);
+			unlink($path_file);
+			throw $e;
 		}
 		fclose($handle);
-
-		$mostrar = $csv_file;
-
-		return $mostrar;
+		return $csv_file;
 	}
 
 	/**
@@ -3558,52 +3518,47 @@ class Intranet
 	}
 
 	public function pujar_AO($usuari, $any, $mes, $curs, $fitxer, $nom, $cognoms, $email, $poblacio) {
-		$perenne = '0';
-		$incCurs = '1';
-
-		echo $this->consultesBD_Web["updPujadaAO"]."<br />";
+		if (!preg_match('/^pujada-ao-[0-9-]+_[0-9-]+-[a-f0-9]{32}\.csv$/D', $fitxer)) throw new Exception('', 4215);
+		if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $usuari === '') throw new Exception('', 4215);
+		$path = IntranetPrivateFilePaths::file($fitxer);
+		if (!is_file($path) || is_link($path)) throw new Exception('', 4215);
+		$handle = fopen($path, 'r+b');
+		if (!$handle) throw new Exception('', 4215);
 		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updPujadaAO"] ) ) {
-			$stmt->bind_param("ssdsss", $usuari, $curs, $any, $mes, $incCurs, $perenne);
-			if (!$stmt->execute() || $stmt->affected_rows < 1) {
-				$conWeb->closeStmt();
-				$conWeb->desconectarBD();
-				throw new Exception('', 4213);
-			}
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
+		$transaction = false;
+		$offset = null;
+		$connected = false;
+		try {
+			if (!flock($handle, LOCK_EX) || fseek($handle, 0, SEEK_END) !== 0) throw new Exception('', 4215);
+			$offset = ftell($handle);
+			if ($offset === false) throw new Exception('', 4215);
+			$conWeb->connectarBD();
+			$connected = true;
+			if (!$conWeb->connexio->begin_transaction()) throw new Exception('', 4215);
+			$transaction = true;
+			$incCurs = '1';
+			$perenne = '0';
+			$sql = str_replace('USUARI LIKE ?', 'USUARI = ?', $this->consultesBD_Web["updPujadaAO"]);
+			$stmt = $conWeb->prepare($sql);
+			if (!$stmt) throw new Exception('', 4215);
+			$stmt->bind_param("ssisss", $usuari, $curs, $any, $mes, $incCurs, $perenne);
+			if (!$stmt->execute() || $stmt->affected_rows !== 1) throw new Exception('', 4215);
+			$fields = [$usuari, '', $nom, $cognoms, $email, $poblacio, 'ca', $curs, '0', '2'];
+			$fields = array_map(static function ($value) { return mb_convert_encoding((string)$value, 'ISO-8859-1', 'UTF-8'); }, $fields);
+			if (fputcsv($handle, $fields, ';', '"', '') === false || !fflush($handle)) throw new Exception('', 4215);
+			if (!$conWeb->connexio->commit()) throw new Exception('', 4215);
+			$transaction = false;
+			return $fitxer;
+		} catch (Throwable $e) {
+			if ($transaction) $conWeb->connexio->rollback();
+			if (is_int($offset) && (!ftruncate($handle, $offset) || !fflush($handle))) throw new RuntimeException('CSV_ROLLBACK_FAILED', 0, $e);
+			throw $e;
+		} finally {
+			if (!empty($stmt)) $conWeb->closeStmt();
+			if ($connected) $conWeb->desconectarBD();
+			flock($handle, LOCK_UN);
+			fclose($handle);
 		}
-		else {
-			throw new Exception('', 4213);
-		}
-
-		$conWeb->desconectarBD();
-
-		$csv_end = "";
-		$csv_sep = ";";
-		$csv_file = $fitxer;
-		$path_file = IntranetPrivateFilePaths::file($csv_file);
-		$csv.= "
-		".$usuari.$csv_sep."".$csv_sep.$nom.$csv_sep.$cognoms.$csv_sep;
-		$csv.= $email.$csv_sep.$poblacio.$csv_sep."ca".$csv_sep.$curs.$csv_sep."0".$csv_sep."2".$csv_end;
-
-		// //Generamos el csv de todos los datos
-		if (!$handle = fopen($path_file, "a+")) {
-		    echo "Cannot open file";
-		    exit;
-		}
-		if (fwrite($handle, mb_convert_encoding($csv, 'ISO-8859-1', 'UTF-8')) === FALSE) {
-		    echo "Cannot write to file";
-		    exit;
-		}
-		fclose($handle);
-
-		$mostrar = $csv_file;
-
-		return $mostrar;
 	}
 
 	/**
@@ -14420,6 +14375,9 @@ class Intranet
 					<tbody>";
 
 				while ($stmt->fetch()) {
+                    foreach (['id','idResp','cif','rao','adreca','cp','poblacio','nom','cog','correu'] as $field) {
+                        $$field = htmlspecialchars((string) $$field, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                    }
 					$textNom = $nom;
 					$textCog = $cog;
 					$textCorreu = $correu;
@@ -14438,7 +14396,7 @@ class Intranet
 						<td>".$textNom."</td>
 						<td>".$textCog."</td>
 						<td>".$textCorreu."</td>
-						<td><i id='edita-".$id."-".$idResp."' class='material-icons edita-entitat'
+						<td><i id='edita-".$id."-".$idResp."' class='material-icons edita-entitat d-none'
 							title=\"Edita la informació de l'entitat\">edit</i></td>
 					</tr>";
 				}
@@ -14492,7 +14450,7 @@ class Intranet
 				</div>
 			</div>
 			<div class='card-footer d-flex flex-column justify-content-center align-items-center'>
-				<button id='afegeix-entitat' role='button' class='boto-blau px-4 d-flex'>
+				<button disabled id='afegeix-entitat' role='button' class='boto-blau px-4 d-flex'>
 					Afegeix
 					<i class='material-icons ml-1'>add_circle</i>
 				</button>
@@ -24360,64 +24318,61 @@ class Intranet
 		}
 
 		public function updateCanvisForumsPreguntesRespostes($idCurs, $idForum) {
-			//canvio el tipus forum idforum per el tipus debat simple
-
+			// Validem el curs i el fòrum abans de modificar Moodle.
 			require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
-			$conMdl = new ConnexioMoodle();
-			$conMdl->connectarBD();
-
-			if ( $stmtUpd=$conMdl->prepare( $this->consultesBD_Moodle["updForumSingle"] ) ) {
-				$stmtUpd->bind_param("d", $idForum);
-				$stmtUpd->execute();
-				$conMdl->closeStmt();
-			}
-			else {
-				throw new Exception('',4476);
-			}
-
-			$conMdl->desconectarBD();
-
 			$conWeb = new LegacyConnexioWeb();
+			$conMdl = new ConnexioMoodle();
 			$conWeb->connectarBD();
-
-			//actualitzo la data del canvi de forum de la taula de cursos
-			if ( $stmtUpd=$conWeb->prepare( $this->consultesBD_Web["updCursosDataCanvi"] ) ) {
-				$stmtUpd->bind_param("d", $idCurs);
-				$stmtUpd->execute();
-				$conWeb->closeStmt();
-			}
-			else {
-				throw new Exception('',4477);
-			}
-
-			//busquem el idAula del curs $idCurs
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsIdAula"] ) ) {
-				$stmt->bind_param("s", $idCurs);
-				$stmt->execute();
-				$stmt->store_result();
-				$stmt->bind_result($idAula);
+			try {
+				$stmt = $conWeb->prepare("SELECT curs.ANY, curs.MES, curs.CURS, aula.AULA, aula.ID_AULA FROM curs INNER JOIN aula ON curs.ID_AULA = aula.ID_AULA WHERE curs.ID_CURS = ?");
+				if (!$stmt || !$stmt->bind_param('s', $idCurs) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) {
+					throw new Exception('No s’ha trobat el curs', 4478);
+				}
+				$stmt->bind_result($any, $mes, $codiCurs, $aula, $idAula);
 				$stmt->fetch();
-				$conWeb->closeStmt();
+				$stmt->close();
+				$shortname = $any.$codiCurs.$mes.$aula;
+				$conMdl->connectarBD();
+				try {
+					$stmt = $conMdl->prepare("SELECT f.name, f.type, (SELECT COUNT(*) FROM mdl_forum_discussions d WHERE d.forum = f.id) FROM mdl_forum f INNER JOIN mdl_course c ON c.id = f.course WHERE f.id = ? AND c.shortname = ? AND (c.shortname NOT LIKE '%PRIMAT%' OR f.name NOT LIKE 'SIGUES FELIÇ%')");
+					if (!$stmt || !$stmt->bind_param('is', $idForum, $shortname) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) {
+						throw new Exception('El fòrum no pertany al curs o està exclòs', 4476);
+					}
+					$stmt->bind_result($nomActivitat, $tipus, $numPreguntes);
+					$stmt->fetch();
+					$stmt->close();
+					if (!in_array($tipus, ['qanda', 'single'], true) || $numPreguntes > 1) {
+						throw new Exception('El fòrum requereix revisió manual', 4476);
+					}
+					// El tipus single permet reintentar si Moodle ja s’ha actualitzat.
+					if ($tipus === 'qanda') {
+						$stmt = $conMdl->prepare("UPDATE mdl_forum SET type='single' WHERE id = ? AND type='qanda'");
+						if (!$stmt || !$stmt->bind_param('i', $idForum) || !$stmt->execute() || $stmt->affected_rows !== 1) {
+							throw new Exception('No s’ha pogut actualitzar el fòrum', 4476);
+						}
+						$stmt->close();
+					}
+					$stmt = $conMdl->prepare($this->consultesBD_Moodle['buscarActivitatsPregRes']);
+					if (!$stmt || !$stmt->bind_param('s', $shortname) || !$stmt->execute() || !$stmt->store_result()) {
+						throw new Exception('No s’han pogut comprovar els fòrums pendents', 4476);
+					}
+					$pendents = $stmt->num_rows;
+					$stmt->close();
+					// Només marquem l’aula quan no queden fòrums pendents.
+					if ($pendents === 0) {
+						$stmt = $conWeb->prepare($this->consultesBD_Web['updCursDataCanvi']);
+						if (!$stmt || !$stmt->bind_param('i', $idAula) || !$stmt->execute()) {
+							throw new Exception('Fòrum actualitzat a Moodle; falta registrar la data a WEB', 4479);
+						}
+						$stmt->close();
+					}
+				} finally {
+					$conMdl->desconectarBD();
+				}
+			} finally {
+				$conWeb->desconectarBD();
 			}
-			else {
-				throw new Exception('', 4478);
-			}
-
-			//actualitzo la data del canvi de forum de la taula de curs
-			if ( $stmtUpd=$conWeb->prepare( $this->consultesBD_Web["updCursDataCanvi"] ) ) {
-				$stmtUpd->bind_param("d", $idAula);
-				$stmtUpd->execute();
-				$conWeb->closeStmt();
-			}
-			else {
-				throw new Exception('',4479);
-			}
-			$conWeb->desconectarBD();
-
-			$msgMostrar = "<p>S'ha canviat el tipus de fòrum de l'activitat
-			<strong class='text-primary'>".$nomActivitat."</strong> del curs
-			<strong class='text-secondary'>".$idCurs."</strong> de preguntes i respostes a debat simple.</p>";
-			return $msgMostrar;
+			return "<p>Fòrum <strong class='text-primary'>".htmlspecialchars($nomActivitat, ENT_QUOTES, 'UTF-8')."</strong> del curs <strong class='text-secondary'>".htmlspecialchars((string)$idCurs, ENT_QUOTES, 'UTF-8')."</strong> en debat simple. Fòrums pendents: ".$pendents.".</p>";
 		}
 
 	/* #########################      INTRANET CURSOS       ######################### */

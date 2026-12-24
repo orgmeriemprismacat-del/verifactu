@@ -56,59 +56,43 @@ requestMain.fail(function( jqXHR, textStatus, errorThrown ) {
 
 
 function canviarForumsPreg() {
-	mostrarModalLoading();
-	var nElements = $("#resultats-cerca .changeAct.lightGreen").length;
-	var nElementActual = 1;
-	var nElementSendOK = 0;
-
-	if ( nElements <= 0 ) {
-		afegirHeaderModalError("Oops...!");
-		afegirTextModalError("Has de marcar com a mínim a una pregunta! ");
-		mostrarModalError();
-	}
-	else {
-		$("#resultats-cerca .changeAct.lightGreen").each(function() {
-			var idCurs = $(this).attr('id').split('-')[2];
-			var idForum = $(this).attr('id').split('-')[1];
-			var idsError = "";
-			var msgMostrar = "";
-			var request = $.ajax({
-				url: path + "cursos/updateCanvisForumsPreguntesRespostes.php",
-				global: false,
-				method: "GET",
-				data: {
-					idCurs: idCurs,
-					idForum: idForum
-				},
-				dataType: "html"
-			});
-			request.done(function( msg ) {
-				if ( !msg.toLowerCase().includes("error") ) {
-					nElementSendOK++;
-				}
-				else {
-					msgMostrar += msg;
-				}
-
-				if ( nElementActual == nElements ) {
-					amagarLoadingModal();
-					if ( nElementSendOK == nElements ) {
-						afegirHeaderModalSuccess("Canvis aplicats!");
-						afegirTextModalSuccess( );
-						mostrarModalSuccess();
-					}
-					else {
-						afegirHeaderModalError("Alerta!");
-						afegirTextModalError("<p>Hi ha hagut un error a l'hora de canviar algun fòrum</p><p>Els que han donat problemes són: </p><ul>"+msgMostrar+"</ul>");
-						mostrarModalError();
-					}
-				}
-				nElementActual++;
-			});
-			request.fail(function( jqXHR, textStatus, errorThrown ) {
-				errorFunction( jqXHR, textStatus, errorThrown,
-						"Hi ha hagut un error a l'hora d'enviar el missatge d'avís': ");
-			});
-		});
-	}
+    const selected = $("#resultats-cerca .changeAct.lightGreen");
+    if (!selected.length) {
+        amagarLoadingModal();
+        afegirHeaderModalError("Oops...!");
+        afegirTextModalError("Has de marcar com a mínim una pregunta!");
+        mostrarModalError();
+        return;
+    }
+    const button = $('#canviarForumsPreg');
+    if (button.prop('disabled')) return;
+    button.prop('disabled', true);
+    mostrarModalLoading();
+    let pending = selected.length, errors = 0;
+    selected.each(function () {
+        const ids = this.id.split('-');
+        $.ajax({
+            url: path + "cursos/updateCanvisForumsPreguntesRespostes.php",
+            global: false,
+            method: "POST",
+            headers: {"X-CSRF-Token": $('meta[name="forums-csrf"]').attr('content')},
+            data: {idCurs: ids[2], idForum: ids[1]},
+            dataType: "html"
+        }).done(function (msg) {
+            if (msg.toLowerCase().includes('error')) errors++;
+        }).fail(function () { errors++; }).always(function () {
+            if (--pending !== 0) return;
+            button.prop('disabled', false);
+            amagarLoadingModal();
+            if (errors) {
+                afegirHeaderModalError("Alerta!");
+                afegirTextModalError("Operacions no confirmades: " + errors);
+                mostrarModalError();
+            } else {
+                afegirHeaderModalSuccess("Canvis aplicats!");
+                afegirTextModalSuccess();
+                mostrarModalSuccess();
+            }
+        });
+    });
 }

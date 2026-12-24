@@ -66,6 +66,10 @@ final class IntranetPublicBoundary
                 $allowed[] = '/cursos/fi-cursos/pujar-aules-obertes/';
                 $allowed[] = '/cursos/fi-cursos/pujar-aules-obertes';
                 break;
+            case 'alumnes-genera-entitat.php':
+                $allowed[] = '/alumnes/genera-entitat/';
+                $allowed[] = '/alumnes/genera-entitat';
+                break;
             case 'cursos-fi-cursos-pujar-gtaf.php':
                 $allowed[] = '/cursos/fi-cursos/pujar-gtaf/';
                 $allowed[] = '/cursos/fi-cursos/pujar-gtaf';

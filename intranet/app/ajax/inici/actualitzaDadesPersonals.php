@@ -6,9 +6,9 @@ require_once __DIR__ . '/../../IntranetSectionAccess.php';
 require_once __DIR__ . '/../../IntranetMutationCsrf.php';
 require_once __DIR__ . '/../../inc/comprovarSessio.php';
 try {
-    $route = '/cursos/inici-cursos/generar-fitxer-pujada-alumnes/';
+    $route = ($_POST['origen'] ?? '') === 'ao' ? '/cursos/fi-cursos/pujar-aules-obertes/' : '/cursos/inici-cursos/generar-fitxer-pujada-alumnes/';
     $user = IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route, IntranetSectionAccess::WRITE);
-    IntranetMutationCsrf::assertValid('pujada_alumnes', $_SERVER);
+    IntranetMutationCsrf::assertValid($route === '/cursos/fi-cursos/pujar-aules-obertes/' ? 'pujada_ao' : 'pujada_alumnes', $_SERVER);
     header('Cache-Control: no-store');
     $intranet = new Intranet(serialize($user));
     $intranet->setUrl($route);
