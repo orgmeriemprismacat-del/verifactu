@@ -20,28 +20,31 @@ $stage='CONFIGURATION';
 try{
     // Cron inherits no web environment: load the private runtime before gates.
     $config=require dirname(__DIR__).'/config/sif.php';
-    if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)||($send && getenv('SIF_UC116_SMTP_DEV_ENABLED')!=='1')){
+    $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $env=$policy::environment($config);
+    if($env==='production' ? !$policy::productionMailReady('DISCOUNT',$send) : ($send && getenv('SIF_UC116_SMTP_DEV_ENABLED')!=='1')){
         throw new RuntimeException('UC116 SMTP remains disabled.');
     }
+    if($env==='production') $policy::assertTransitional($config);
     $stage='DATABASE_CONNECT';
     $sif=ConnectionFactory::make($config);$web=ConnectionFactory::makeLegacy($config);
     $stage='DATABASE_SCOPE';
-    if((string)$sif->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
-        ||(string)$web->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')){
+    if((string)$sif->query('SELECT DATABASE()')->fetchColumn()!==$policy::expectedSchema('sif')
+        ||(string)$web->query('SELECT DATABASE()')->fetchColumn()!==$policy::expectedSchema('web')){
         throw new RuntimeException('UC116 notification schemas are not DEV.');
     }
     $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     $smtp=null;$source=null;$factory=null;$delivery=null;
-    $configure=static function()use($send,$qa,$web,&$smtp,&$source,&$factory,&$delivery,&$stage):void{
+    $configure=static function()use($send,$qa,$web,$policy,&$smtp,&$source,&$factory,&$delivery,&$stage):void{
       if($smtp!==null)return;
       if($send&&(getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
-        ||!\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()||(getenv('SIF_ENV') === 'development' && strpbrk($qa,"\r\n")!==false)
+        ||!$policy::mailReady('DISCOUNT')||(getenv('SIF_ENV') === 'development' && strpbrk($qa,"\r\n")!==false)
         ||(getenv('SIF_ENV') === 'development' && !CourseLegacyNoticePolicy::webRuntimeQaCompatible(
             getenv('WEB_DEV_SMTP_MODE'),getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),$qa)))){
         throw new RuntimeException('UC116 QA SMTP address is required.');
     }
       $stage='SMTP_PROFILE';
-      $smtp=(new DiscountSecretaryLegacySmtpProfile())->resolve($web,(string)getenv('SIF_ENV'));
+      $smtp=(new DiscountSecretaryLegacySmtpProfile())->resolve($web,(string)getenv('SIF_ENV'),'DISCOUNT');
       $smtp['env']=(string)getenv('SIF_ENV');$smtp['dev_test_recipient']=$qa;
       $delivery=new NotificationOutboxDeliveryService(new UuidGenerator());
       $source=new DiscountEvidenceNoticeDeliverySource();

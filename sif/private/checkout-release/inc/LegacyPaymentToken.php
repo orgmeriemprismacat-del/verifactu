@@ -146,7 +146,14 @@ final class UsocPaymentHandoffToken
 
     private static function context(): string
     {
-        // Keep this initial cutover DEV-only, like the secretary/SMTP producer.
+        // Production token context is independent; keep previously issued DEV/PRE
+        // tokens compatible. This is access-only, not payment authorization.
+        if (getenv('SIF_ENV') === 'production') {
+            if (getenv('SIF_UC019_PAYMENT_HANDOFF_PROD_ENABLED') !== '1') {
+                throw new RuntimeException('USOC_HANDOFF_NOT_ENABLED', 503);
+            }
+            return 'UC019|ENROLLMENT_ACCESS|production|v2';
+        }
         if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1') {
             throw new RuntimeException('USOC_HANDOFF_NOT_ENABLED', 503);

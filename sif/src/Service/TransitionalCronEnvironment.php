@@ -45,6 +45,64 @@ final class TransitionalCronEnvironment
         }
     }
 
+    /** Separate opt-ins; no generic production SMTP authorization widens a scope. */
+    private const MAIL_FLAGS = [
+        'MANUAL' => 'SIF_CRON_MANUAL_MAIL',
+        'RECEIPT' => 'SIF_CRON_PACK_GROUP_MAIL',
+        'LEGACY_COURSE' => 'SIF_CRON_LEGACY_COURSE_MAIL',
+        'DENIED' => 'SIF_CRON_DENIED_MAIL',
+        'DISCOUNT' => 'SIF_CRON_DISCOUNT_MAIL',
+        'USOC' => 'SIF_CRON_USOC_MAIL',
+        'NOVICE' => 'SIF_CRON_NOVICE_MAIL',
+    ];
+
+    public static function runtimeTransitional(): bool
+    {
+        return getenv('SIF_AEAT_ENABLED') === '0' && getenv('SIF_FISCAL_QR_ENABLED') === '0';
+    }
+
+    public static function productionMailReady(string $scope, bool $send = true): bool
+    {
+        $prefix = self::MAIL_FLAGS[$scope] ?? null;
+        return $prefix !== null && getenv('SIF_ENV') === 'production'
+            && self::runtimeTransitional()
+            && getenv($prefix . '_PROD_ENABLED') === '1'
+            && getenv($prefix . '_PROD_LEGACY_DRAIN_CONFIRMED') === '1'
+            && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1'
+            && (!$send || getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1');
+    }
+
+    public static function mailReady(string $scope): bool
+    {
+        if (!isset(self::MAIL_FLAGS[$scope])) return false;
+        $env = getenv('SIF_ENV');
+        if ($env === 'production') return self::productionMailReady($scope);
+        if (!in_array($env, ['development', 'preproduction'], true)
+            || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
+            || !CourseLegacyNoticePolicy::smtpRecipientPolicyReady()) return false;
+        if ($scope === 'MANUAL') {
+            return $env === 'development'
+                ? getenv('SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED') === '1'
+                : self::runtimeTransitional() && getenv('SIF_CRON_MANUAL_MAIL_PRE_ENABLED') === '1';
+        }
+        return true;
+    }
+
+    public static function expectedSchema(string $kind): string
+    {
+        $env = getenv('SIF_ENV');
+        if (!isset(self::SCHEMAS[$env]) || !in_array($kind, ['sif','web'], true)) {
+            throw new \RuntimeException('CRON_ENVIRONMENT_MISMATCH');
+        }
+        return self::SCHEMAS[$env][$kind === 'sif' ? 0 : 1];
+    }
+
+    public static function assertConnectedDatabases(\PDO $sif, \PDO $web): void
+    {
+        self::assertSchema($sif, self::expectedSchema('sif'));
+        self::assertSchema($web, self::expectedSchema('web'));
+    }
+
     private static function assertSchema(\PDO $db, string $expected): void
     {
         $stmt = $db->query('SELECT DATABASE()');

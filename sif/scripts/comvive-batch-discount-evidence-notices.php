@@ -23,10 +23,13 @@ try {
     require_once $root . '/src/autoload.php';
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
     $role = 'DISCOUNT_EVIDENCE_SMTP_QA';
-    if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true) || ($config['env'] ?? null) !== getenv('SIF_ENV')) {
-        throw new \RuntimeException('DEV_ONLY');
+    $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $env=$policy::environment($config);
+    if ($env==='production' && !$policy::productionMailReady('DISCOUNT')) {
+        $recorder::blocked($root,$role,'DISCOUNT_PROD_DISABLED'); exit(0);
     }
-    foreach (['SIF_UC116_SMTP_DEV_ENABLED'] as $flag) {
+    if ($env==='production') { $policy::assertTransitional($config); $policy::assertDatabases($config,true); }
+    if ($env!=='production') foreach (['SIF_UC116_SMTP_DEV_ENABLED'] as $flag) {
         if (getenv($flag) !== '1') {
             $recorder::blocked($root, $role, 'DISCOUNT_NOTICE_SMTP_DISABLED');
             exit(0);
@@ -34,7 +37,7 @@ try {
     }
     $qa = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady() || (getenv('SIF_ENV') === 'development' && strpbrk($qa, "\r\n") !== false)
+        || !$policy::mailReady('DISCOUNT') || (getenv('SIF_ENV') === 'development' && strpbrk($qa, "\r\n") !== false)
         || (getenv('SIF_ENV') === 'development' && !\Prisma\Sif\Service\CourseLegacyNoticePolicy::webRuntimeQaCompatible(
             getenv('WEB_DEV_SMTP_MODE'), getenv('WEB_DEV_SMTP_TEST_RECIPIENT'), $qa
         ))) {

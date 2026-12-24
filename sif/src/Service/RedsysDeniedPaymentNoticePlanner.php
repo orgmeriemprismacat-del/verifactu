@@ -48,7 +48,7 @@ final class RedsysDeniedPaymentNoticePlanner
             'enqueued' => 0, 'reused' => 0, 'review' => 0,
         ];
 
-        foreach ($this->evidence->scan($sif, $cutoff, $limit) as $row) {
+        foreach ($this->evidence->scan($sif, $cutoff, $limit, $apply) as $row) {
             ++$stats['scanned'];
             try {
                 $snapshot = RedsysDeniedPaymentNoticePolicy::verifyBankRow($row);
@@ -95,7 +95,7 @@ final class RedsysDeniedPaymentNoticePlanner
         $order = (string) $source['DS_ORDER'];
         $type = (string) $source['SOURCE_TYPE'];
         $idpag = (int) $source['IDPAG'];
-        if ((getenv('SIF_ENV') === 'production' && $type !== 'REGAL')
+        if ((getenv('SIF_ENV') === 'production' && !in_array($type,RedsysDeniedPaymentNoticePolicy::types(),true))
             || ($type === 'REGAL' && !RedsysDeniedPaymentNoticePolicy::giftEnabled())) {
             throw SifException::forbidden('Denied-payment message scope unavailable');
         }

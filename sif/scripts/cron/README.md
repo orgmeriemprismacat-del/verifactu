@@ -142,3 +142,24 @@ Aquest apartat actualitza l'abast històric de les files anteriors. **Preparar f
 **CURS:** `SIF_POSTPAYMENT_COURSE_SMTP_PROD_ENABLED` absent/0; exigeix els gates SMTP i destinatari existent de PROD i el worker canònic amb el seu control de PDF/custòdia i estat fiscal congelat. PRE conserva el perfil original WEB PRE. No fer convivir amb el sender genèric dels mateixos templates. **Planner PRE:** `SIF_COURSE_LEGACY_NOTICE_PLAN_PRE_ENABLED` absent/0; encara requereix cutoff i gate enqueue existent. No s'amplia PROD.
 
 Les noves vies PRE/PROD Redsys, PROD PDF/CURS i planner PRE exigeixen `SIF_AEAT_ENABLED=0` i `SIF_FISCAL_QR_ENABLED=0` explícits (les vies PDF/CURS PRE preexistents mantenen el seu mode fiscal anterior). Els reports dels llançadors es marquen amb l'entorn real, no DEV per defecte amb entorn configurat. Les plantilles runtime només afegeixen nous gates a 0/PREFLIGHT; **no copiar cap plantilla sobre secrets reals**. La producció dels circuits NO-GO necessita revisar els productors, l'autorització, origen, recipients i idempotència de cada UC, no substituir el llançador per un worker genèric. Les proves de hosting, SMTP, FTP, Redsys i DB continuen pendents. No programar ni activar cap tasca per aquesta PR.
+
+## Continuació incidència 4 — promoció de consumidors PRE/PROD (2026-12-24)
+
+Aquest apartat **supera només les restriccions de llançador/consumidor NO-GO de la matriu anterior**. No allibera automàticament cap emissor econòmic o terminal de negoci. No es canvien flags efectius, cap tasca de Comvive, BD, SMTP, FTP, AEAT o QR.
+
+| Àlies pendent anterior | PRE | PROD (sempre OFF) | Dependència addicional |
+|---|---|---|---|
+| correus-factures-manuals.php | Nou SIF_CRON_MANUAL_MAIL_PRE_ENABLED | MANUAL_MAIL | F1 independent i directa amb reserva/auditoria del mateix entorn, PDF immutable; terminal vinculat conserva TERMINAL_RELEASED=false |
+| correus-resguards-pack-grup.php | existent | PACK_GROUP_MAIL | scope exclusiu, prova destinatari i documents; exclòs del genèric quan el gate de cutover és actiu |
+| correus-pagaments-denegats.php | existent | DENIED_MAIL | SIF_PAYMENT_DENIED_NOTICE_ENQUEUE_PROD_ENABLED; cutoff, link revocació; REGAL té els seus gates independents |
+| avisos-interns-curs-preparar-cua.php | existent | LEGACY_COURSE_MAIL | cutoff i SIF_COURSE_LEGACY_NOTICE_ENQUEUE_PROD_ENABLED, INSPECT si enqueue OFF |
+| correus-avisos-interns-curs.php | existent | LEGACY_COURSE_MAIL | mateix cutoff, desduplicació arxiu amb confirmació fiscal |
+| correus-descomptes-documentals.php | existent | DISCOUNT_MAIL | outbox compromès i verificació de font |
+| correus-validacions-usoc.php | existent | USOC_MAIL | SIF_UC019_PAYMENT_HANDOFF_PROD_ENABLED; secret propi, codec privat i ruta PROD |
+| correus-docent-novell.php | existent | NOVICE_MAIL | decisió durable, destinatari i font verificats |
+
+Per cada valor de la columna PROD caldran **ambdós** `SIF_CRON_<SCOPE>_PROD_ENABLED=1` i `SIF_CRON_<SCOPE>_PROD_LEGACY_DRAIN_CONFIRMED=1`, autorització SMTP global i `SIF_AEAT_ENABLED=0` / `SIF_FISCAL_QR_ENABLED=0` explícits. Els nous valors de les plantilles són tots **0**, sense secrets nous actius. El drain exigeix verificar que el sender anterior no competeixi; no copiar la plantilla sobre el runtime. Cap permís d'una línia obre una altra. REGAL OK/KO conserva els seus gates anteriors i no rep autorització per la nova línia DENIED. Els nous perfils PROD només llegeixen `gestio.params` amb el perfil original i únic de Pagament o Secretaria; la BD SIF ha de ser `factures`. PRE usa els seus esquemes i destinataris originals, DEV conserva QA.
+
+USOC: el codec privat de PAY té context PROD propi, conserva els tokens DEV/PRE anteriors i no autoritza cobraments. Les rutes de redempció, fonts de decisió i secrets del hosting requereixen acceptació E2E abans de cutover. Els crons consumeixen únicament outbox compromès; si no hi ha productor alliberat en un entorn, quedaran IDLE o bloquejats per la seva autorització de negoci. **No** canviar TERMINAL_RELEASED, els permisos dels emissors, ni reconstruir outbox que falta. No fer proves amb dades, diners o SMTP reals. Els dos crons QA manual continuen puntuals només DEV i els tres AEAT continuen pausats. Ritmes anteriors i una tasca per cua/domini.
+
+Prova de política sense BD: `php sif/tests/run-cron-mail-production-scopes-no-db.php`. Proves PHP, MySQL, SMTP, rutes privades de PAY i desplegament pendents; una fusió de codi no implica GO.

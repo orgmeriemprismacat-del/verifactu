@@ -29,8 +29,10 @@ final class CourseLegacyNoticeOutboxPlanner
     /** @return array<string,int|bool|string> */
     public function run(\PDO $sif, string $startAt, bool $apply = false, int $limit = 20): array
     {
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || ($apply && getenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED') !== '1')
+        $prod=getenv('SIF_ENV')==='production';
+        if ((!in_array(getenv('SIF_ENV'), ['development','preproduction'], true)
+                && !TransitionalCronEnvironment::productionMailReady('LEGACY_COURSE', false))
+            || ($apply && getenv($prod?'SIF_COURSE_LEGACY_NOTICE_ENQUEUE_PROD_ENABLED':'SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED') !== '1')
             || $sif->inTransaction()
             || $sif->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
             || $limit < 1 || $limit > 30
@@ -38,7 +40,7 @@ final class CourseLegacyNoticeOutboxPlanner
             throw SifException::forbidden('Course legacy notices require a bounded DEV postcommit cutoff');
         }
         $schema = $sif->query('SELECT DATABASE()');
-        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
+        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== TransitionalCronEnvironment::expectedSchema('sif')) {
             throw SifException::forbidden('Legacy notice planner is restricted to sif_dev');
         }
         $counts = [

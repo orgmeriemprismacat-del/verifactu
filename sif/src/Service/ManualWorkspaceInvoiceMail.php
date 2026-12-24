@@ -32,6 +32,13 @@ final class ManualWorkspaceInvoiceMail
             && getenv('SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED')==='1';
     }
 
+    /** Mail consumption is distinct from authorization to issue or reserve a new invoice. */
+    public static function directDeliveryEnabled():bool
+    {
+        return getenv('SIF_ENV')==='development' ? self::directEnabled()
+            : TransitionalCronEnvironment::mailReady('MANUAL') && getenv('SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED')==='1';
+    }
+
     public static function directDrafts(array $prepared):array
     {
         $p=$prepared['payload'];
@@ -396,7 +403,7 @@ final class ManualWorkspaceInvoiceMail
     public function prepare(PDO $db,array $row,string $root):array
     {
         $direct=in_array($row['TEMPLATE_CODE']??null,[self::DIRECT_PRIMARY,self::DIRECT_COPY],true);
-        if(!($direct?self::directEnabled():self::enabled())||!in_array($row['TEMPLATE_CODE']??null,[self::PRIMARY,self::COPY,self::DIRECT_PRIMARY,self::DIRECT_COPY],true)
+        if(!($direct?self::directDeliveryEnabled():self::enabled())||!in_array($row['TEMPLATE_CODE']??null,[self::PRIMARY,self::COPY,self::DIRECT_PRIMARY,self::DIRECT_COPY],true)
             ||($row['TEMPLATE_VERSION']??null)!=='v1'||!in_array($row['STATUS']??null,['PENDING','SENDING'],true))
             throw SifException::conflict('Linked invoice delivery is disabled or not trusted');
         $p=json_decode((string)($row['PAYLOAD_JSON']??''),true,32,JSON_THROW_ON_ERROR);
@@ -404,7 +411,11 @@ final class ManualWorkspaceInvoiceMail
             throw SifException::conflict('Invalid linked invoice notice identity');
         if($direct!== (($p['mode']??null)==='UC004_DIRECT') || ($direct && $p['command_id']!==$p['invoice_uuid']))
             throw SifException::conflict('UC004 delivery mode mismatch');
-        $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$p['invoice_uuid']);$r=self::render($f,$p['destination']);
+        $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$p['invoice_uuid']);
+        if(getenv('SIF_ENV')!=='development' && (($f['payload']['fiscal_qr_enabled']??null)!==false
+            || ($f['payload']['aeat_send_enabled_at_issue']??null)!==false))
+            throw SifException::conflict('Original direct invoice is not transitional');
+        $r=self::render($f,$p['destination']);
         $m=self::identity($f,$r,$p['destination'],$p['command_id'],$p['mode']);
         foreach(['idempotency_key','template_code','template_version','recipient_type','recipient_hash','uuid_factura','uuid_payment','correlation_id'] as $k)
             if(($row[strtoupper($k)]??null)!==$m[$k])throw SifException::conflict('Linked invoice delivery identity differs');
@@ -413,9 +424,9 @@ final class ManualWorkspaceInvoiceMail
         $field=$p['destination']==='COPY'?'copy':'primary';
         $audit=$db->prepare("SELECT UUID_EVENT FROM sif_audit_event WHERE ACTION='MANUAL_LINKED_INVOICE_MAIL'
             AND RESULT='SUCCEEDED' AND RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? AND CORRELATION_ID=?
-            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND REASON_CODE='PRIMARY_AND_ARCHIVE'
+            AND SOURCE_ENVIRONMENT=? AND REASON_CODE='PRIMARY_AND_ARCHIVE'
             AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,?))=? LIMIT 1");
-        $audit->execute([$p['invoice_uuid'],$p['command_id'],'$.'.$field,$row['UUID_NOTIFICATION']]);
+        $audit->execute([$p['invoice_uuid'],$p['command_id'],strtoupper((string)getenv('SIF_ENV')),'$.'.$field,$row['UUID_NOTIFICATION']]);
         if($audit->fetchColumn()===false)throw SifException::conflict('Original linked delivery reservation unavailable');
         $q=$db->prepare("SELECT STORAGE_REF,PATH_FITXER,HASH_FITXER FROM factura_documents WHERE UUID_FACTURA=? AND TIPUS='PDF' AND ESTAT IN ('READY','ARCHIVED') ORDER BY ID DESC LIMIT 1");
         $q->execute([$p['invoice_uuid']]);$doc=$q->fetch(PDO::FETCH_ASSOC);

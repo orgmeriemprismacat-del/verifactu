@@ -11,6 +11,7 @@ $files = [
     'src/autoload.php',
     'src/Exception/SifException.php', 'src/Service/CourseLegacyNoticePolicy.php',
     'src/Service/PostPaymentCronResultRecorder.php',
+    'src/Service/TransitionalCronEnvironment.php',
     'src/Service/DiscountEvidenceNoticeQueue.php',
     'src/Service/NotificationOutboxDeliveryService.php',
     'src/Service/NoviceSecretaryOutboxDeliveryGate.php',

@@ -67,7 +67,12 @@ final class UsocSecretaryPaymentAccessService
             throw SifException::conflict('USOC payment access waits for the other enrollment validation');
         }
         $token = self::issueToken($idInsc, $idpag, $model, hash('sha256', $email), (string) $journal['REQUEST_ID']);
-        return ['url' => (getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat/pagament/' : 'https://pay-dev.prisma.cat/pagament/') . $token,
+        return ['url' => (match(getenv('SIF_ENV')) {
+                'development'=>'https://pay-dev.prisma.cat/pagament/',
+                'preproduction'=>'https://pay-pre.prisma.cat/pagament/',
+                'production'=>'https://pay.prisma.cat/pagament/',
+                default=>throw SifException::forbidden('Unrecognized PAY environment'),
+            }) . $token,
             'id_insc' => $idInsc, 'expires_in_seconds' => 86400,
             'purpose' => 'ENROLLMENT_ACCESS_ONLY', 'payment_created' => false,
             'notification_sent' => false];
