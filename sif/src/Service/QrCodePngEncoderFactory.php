@@ -7,6 +7,12 @@ use Prisma\Sif\Exception\SifException;
 
 final class QrCodePngEncoderFactory
 {
+    /** Worker dependency: resolve the concrete encoder only on the first encode. */
+    public static function lazyFromConfig(array $documents): QrCodePngEncoderInterface
+    {
+        return new LazyQrCodePngEncoder(static fn (): QrCodePngEncoderInterface => self::fromConfig($documents));
+    }
+
     public static function fromConfig(array $documents): QrCodePngEncoderInterface
     {
         $mode = strtolower(trim((string) ($documents['qr_encoder'] ?? 'php')));

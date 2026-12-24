@@ -27,6 +27,10 @@ try {
         || getenv('SIF_ENV') !== 'development') {
         throw new \RuntimeException('DEV_ONLY');
     }
+    if (($config['aeat']['send_enabled'] ?? true) !== true) {
+        $recorder::blocked($root, 'AEAT_TEST', 'AEAT_SEND_DISABLED');
+        exit(0);
+    }
     if (getenv('SIF_POSTPAYMENT_AEAT_TEST_DEV_ENABLED') !== '1') {
         $recorder::blocked($root, 'AEAT_TEST', 'AEAT_TEST_DEV_DISABLED');
         exit(0);

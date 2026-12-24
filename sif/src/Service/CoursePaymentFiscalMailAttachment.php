@@ -8,7 +8,8 @@ use Prisma\Sif\Exception\SifException;
 
 /**
  * UC-014/049/058. Payment email is allowed to leave the outbox only when
- * its existing invoice has an acknowledged VERI*FACTU registration and its
+ * its existing invoice has an acknowledged registration (or proven, never-attempted
+ * transitional issuance while AEAT is explicitly paused) and its
  * original immutable fiscal PDF is present and hash-verified in private custody.
  *
  * Do not create or send anything here. Not-ready is a read-only PENDING result.
@@ -52,7 +53,7 @@ final class CoursePaymentFiscalMailAttachment
         // requires fiscal subsanation, but must not withhold the already
         // confirmed payment receipt and verified, immutable invoice PDF.
         // REJECTED / REVIEW / PENDING remain blocked from fiscal PDF mail.
-        if (!self::isAeatRegistered($aeat)) {
+        if (!self::isAeatRegistered($aeat) && !self::canDeliverDuringPause($sif, $uuid, $aeat)) {
             return ['ready' => false, 'reason' => self::aeatHoldReason($aeat)];
         }
 
@@ -110,6 +111,50 @@ final class CoursePaymentFiscalMailAttachment
             'bytes' => $bytes,
             'sha256' => strtolower(trim($hash)),
         ];
+    }
+
+    /**
+     * Read-only, fail-closed exception for new transitional invoices.
+     * Never treat an old pending, rejected, uncertain or previously attempted
+     * submission as registered. The immutable ALTA marker and current pause
+     * are separate from QR policy. Existing recipient/custody gates still run.
+     */
+    public static function canDeliverDuringPause(\PDO $db, string $uuid, string $status): bool
+    {
+        if ($status !== 'PENDING' || FiscalRuntimeFlags::aeatEnabled()) {
+            return false;
+        }
+        $frozen = (new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db, $uuid);
+        if (($frozen['invoice']['invoice_status'] ?? null) !== 'ISSUED'
+            || ($frozen['invoice']['aeat_status'] ?? null) !== 'PENDING'
+            || ($frozen['payload']['aeat_send_enabled_at_issue'] ?? null) !== false) {
+            return false;
+        }
+        $stmt = $db->prepare(
+            "SELECT q.STATUS, q.ATTEMPTS, q.LOCKED_AT,
+                    (SELECT COUNT(*) FROM aeat_submission_attempt a WHERE a.FISCAL_QUEUE_ID = q.ID) AS PRIOR_ATTEMPTS,
+                    (SELECT COUNT(*) FROM factura_registres r WHERE r.UUID_FACTURA = q.UUID_FACTURA) AS RECORD_COUNT
+             FROM fiscal_queue q WHERE q.UUID_FACTURA = ? ORDER BY q.ID LIMIT 2"
+        );
+        if (!$stmt instanceof \PDOStatement || !$stmt->execute([$uuid])) {
+            throw SifException::unavailable('Transitional fiscal mail queue proof unavailable');
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        return is_array($rows) && self::isNeverAttemptedQueue($rows);
+    }
+
+    /** Pure queue predicate; missing/null/ambiguous evidence is never accepted. */
+    public static function isNeverAttemptedQueue(array $rows): bool
+    {
+        if (count($rows) !== 1 || !is_array($rows[0] ?? null)) {
+            return false;
+        }
+        $row = $rows[0];
+        return ($row['STATUS'] ?? null) === 'PENDING'
+            && in_array($row['ATTEMPTS'] ?? null, [0, '0'], true)
+            && in_array($row['PRIOR_ATTEMPTS'] ?? null, [0, '0'], true)
+            && in_array($row['RECORD_COUNT'] ?? null, [1, '1'], true)
+            && array_key_exists('LOCKED_AT', $row) && $row['LOCKED_AT'] === null;
     }
 
     /**

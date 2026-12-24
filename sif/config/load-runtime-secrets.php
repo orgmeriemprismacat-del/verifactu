@@ -52,6 +52,10 @@ if (is_string($explicit) && trim($explicit) !== '') {
 
 if (!is_file($runtimeSecretsFile)) {
     $applyDevelopmentMailPolicy();
+    // Missing files remain supported for local/test and env-only deployments.
+    if (!defined('PRISMA_SIF_RUNTIME_CONFIGURATION_INITIALIZED')) {
+        define('PRISMA_SIF_RUNTIME_CONFIGURATION_INITIALIZED', true);
+    }
     return false;
 }
 
@@ -102,5 +106,8 @@ foreach ($values as $name => $value) {
 
 $applyDevelopmentMailPolicy();
 putenv('SIF_RUNTIME_SECRETS_LOADED=1');
+if (!defined('PRISMA_SIF_RUNTIME_CONFIGURATION_INITIALIZED')) {
+    define('PRISMA_SIF_RUNTIME_CONFIGURATION_INITIALIZED', true);
+}
 
 return true;

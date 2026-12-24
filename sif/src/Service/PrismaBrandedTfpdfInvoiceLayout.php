@@ -49,10 +49,13 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->SetTextColor(...self::INK);
         // Shorten the header without shrinking the 30–40mm fiscal QR.
         // The minimum preserves room for three frozen date lines.
-        $qrSize = $this->qrSizeMm($html);
+        $hasFiscalQr = $body->getAttribute('data-fiscal-qr') !== '0';
+        $qrSize = $hasFiscalQr ? $this->qrSizeMm($html) : 0.0;
         $headerBottom = max($qrSize + 24.0, 54.5);
         $this->header($pdf, $type, $number, $dates, $headerBottom);
-        $this->qr($pdf, $xpath, $html, $qrSize, $headerBottom);
+        if ($hasFiscalQr) {
+            $this->qr($pdf, $xpath, $html, $qrSize, $headerBottom);
+        }
 
         $top = $headerBottom + 8.0; // 8mm consistent handoff into issuer/recipient cards
         $leftHeight = $this->cardHeight($pdf, $issuer, 89.0);

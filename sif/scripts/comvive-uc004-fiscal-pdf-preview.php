@@ -217,7 +217,7 @@ try {
     $issuer = $config['issuer'] ?? [];
     $renderer = new \Prisma\Sif\Service\VerifactuFiscalPdfRenderer(
         \Prisma\Sif\Service\PdfEngineFactory::fromConfig($documents),
-        \Prisma\Sif\Service\QrCodePngEncoderFactory::fromConfig($documents),
+        \Prisma\Sif\Service\QrCodePngEncoderFactory::lazyFromConfig($documents),
         new \Prisma\Sif\Service\AeatInvoiceQrUrlBuilder(
             (string) ($documents['verifactu_qr_base_url'] ?? ''),
             (string) ($documents['qr_spec_version'] ?? '0.5.0')
