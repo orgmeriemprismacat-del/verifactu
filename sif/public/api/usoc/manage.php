@@ -380,15 +380,15 @@ try {
     if (in_array($action, ['secretary_validation_list', 'secretary_payment_access', 'secretary_validation_preview', 'secretary_validation_apply'], true)) {
         // A source-controlled implementation is not an authorization to
         // mutate DEV/TEST/PROD. Real cutover remains explicitly gated.
-        if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
-            || getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1') {
+        if (!(($config['env'] ?? null)==='development' && getenv('SIF_ENV')==='development'
+            && getenv('SIF_UC019_SECRETARIA_DEV_ENABLED')==='1')
+            && !(\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('USOC',$config)
+                && \Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))) {
             throw SifException::unavailable('UC-019 secretary validation is not enabled');
         }
         $legacyDb = ConnectionFactory::makeLegacy($config);
-        if ((string) $db->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
-            || (string) $legacyDb->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
-            throw SifException::unavailable('UC-019 secretary databases are not the DEV pair');
-        }
+        \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($db,'sif');
+        \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($legacyDb,'web');
         $secretary = new UsocSecretaryValidationService(
             new UsocValidationDecisionService(
                 new UsocValidationDecisionRepository(new UuidGenerator())
@@ -428,9 +428,7 @@ try {
         // Never escalate the shared SIF_LEGACY_DB read-only account.
         // This additional WEB credential may update only VALID_DESC in DEV.
         $writerDb = ConnectionFactory::makeUsocSecretaryWriter($config);
-        if ((string) $writerDb->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
-            throw SifException::unavailable('UC-019 writer database is not web_dev');
-        }
+        \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($writerDb,'web');
         JsonResponse::send([
             'ok' => true,
             'decision' => $secretary->decide(

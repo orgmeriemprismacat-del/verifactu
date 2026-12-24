@@ -12,8 +12,8 @@ final class SensitiveDiscountProjectionWebConnection
     /** @param array{dsn:string,user:string,password:string} $config */
     public static function open(array $config): \PDO
     {
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || getenv('SIF_UC020B_PROJECTION_DEV_ENABLED') !== '1') {
+        if (!(getenv('SIF_ENV')==='development' && getenv('SIF_UC020B_PROJECTION_DEV_ENABLED')==='1')
+            && !(TransitionalBusinessRuntime::enabled('DISCOUNT') && TransitionalBusinessRuntime::enabled('DISCOUNT_PROJECTION'))) {
             throw SifException::unavailable('UC020b WEB projection not enabled.');
         }
         if (!is_string($config['dsn'] ?? null)
@@ -39,7 +39,7 @@ final class SensitiveDiscountProjectionWebConnection
         }
         $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
         if (!is_array($rows) || count($rows) !== 1
-            || ($rows[0]['schema_name'] ?? null) !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
+            || ($rows[0]['schema_name'] ?? null) !== TransitionalBusinessRuntime::schema('web')
             || (string)($rows[0]['autocommit_enabled'] ?? '') !== '1'
             || $db->inTransaction()) {
             throw SifException::unavailable('UC020b writer is not bound to transactional WEB DEV.');

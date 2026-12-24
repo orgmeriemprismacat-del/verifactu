@@ -23,7 +23,7 @@ final class ManualWorkspaceUc004Command
 
     private static function authorize(PDO $sif,array $config,array $actor):array
     {
-        ManualLinkedCollectionCommand::authorize($sif,$config,$actor,false);
+        ManualLinkedCollectionCommand::authorize($sif,$config,$actor,false,true);
         return (new InternalInvoiceBeforePaymentScopeResolver((array)($config['invoice_before_payment']['write_roles']??[])))->resolve($actor);
     }
 
@@ -86,7 +86,7 @@ final class ManualWorkspaceUc004Command
     private function prepare(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing):array
     {
         $actor=self::authorize($sif,$config,$actor);
-        if($intra->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev')
+        if($intra->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('intranet'))
             throw SifException::unavailable('UC004 requires DEV recipient source');
         $reader=new ManualLinkedSettlementReader();
         $observe=fn()=>($sif->inTransaction()?$reader->readLockedCourse($web,$sif,$anchor,['mode'=>'NONE']):$reader->read($web,$sif,$anchor,['mode'=>'NONE']));
@@ -180,7 +180,7 @@ final class ManualWorkspaceUc004Command
             if($prior!==[])throw SifException::conflict('UC004 original command already reserved; recover it');
             (new \Prisma\Sif\Repository\SifAuditEventRepository())->append($db,[
                 'request_id'=>$cmd,'correlation_id'=>$cmd,'action'=>'DISPATCH','result'=>'REQUESTED',
-                'resource_type'=>'UC004_WORKSPACE_COMMAND','resource_id'=>$cmd,'source_environment'=>'DEVELOPMENT',
+                'resource_type'=>'UC004_WORKSPACE_COMMAND','resource_id'=>$cmd,'source_environment'=>TransitionalBusinessRuntime::auditEnvironment(),
                 'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
                 'actor_role'=>$actor['invoice_before_payment_write_role'],'reason_code'=>'UC004_WORKSPACE_DISPATCH','after_hash'=>$hash,
                 'changeset'=>['inscription_id'=>$anchor,'idpag'=>$scope['idpag'],'amount'=>$scope['net'],
@@ -246,8 +246,8 @@ final class ManualWorkspaceUc004Command
         self::authorize($db,$config,$actor);
         $rows=self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE='UC004_WORKSPACE_COMMAND'
             AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND REASON_CODE='UC004_WORKSPACE_DISPATCH'
-            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ?
-            ORDER BY ID DESC LIMIT 20",[$actor['actor_id']]);
+            AND SOURCE_ENVIRONMENT=? AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ?
+            ORDER BY ID DESC LIMIT 20",[TransitionalBusinessRuntime::auditEnvironment(),$actor['actor_id']]);
         return array_map(fn($row)=>$this->status($db,$config,$actor,$row['RESOURCE_ID']),$rows);
     }
 
@@ -255,8 +255,8 @@ final class ManualWorkspaceUc004Command
     {
         $r=self::rows($db,"SELECT CHANGESET_JSON,AFTER_HASH FROM sif_audit_event WHERE RESOURCE_TYPE='UC004_WORKSPACE_COMMAND'
             AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ? AND ACTION='DISPATCH' AND RESULT='REQUESTED'
-            AND REASON_CODE='UC004_WORKSPACE_DISPATCH' AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET'
-            LIMIT 2".($locked?' FOR UPDATE':''),[$cmd,$cmd,$actor['actor_id']]);
+            AND REASON_CODE='UC004_WORKSPACE_DISPATCH' AND SOURCE_ENVIRONMENT=? AND SOURCE_CHANNEL='INTRANET'
+            LIMIT 2".($locked?' FOR UPDATE':''),[$cmd,$cmd,$actor['actor_id'],TransitionalBusinessRuntime::auditEnvironment()]);
         return count($r)===1?$r[0]:null;
     }
 

@@ -34,8 +34,10 @@ try {
     // Load the private SIF runtime before reading DEV-only activation flags.
     // config/sif.php later uses require_once, so secrets are not reloaded.
     require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
-    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-        || getenv('SIF_UC020B_PROJECTION_DEV_ENABLED') !== '1') {
+    if (!(getenv('SIF_ENV')==='development' && getenv('SIF_UC020B_PROJECTION_DEV_ENABLED')==='1')
+        && !(\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('DISCOUNT')
+            && \Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('DISCOUNT_PROJECTION')
+            && \Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))) {
         throw SifException::unavailable('UC020b signed projection disabled.');
     }
     $uc020bProjectionPhase = 'CONTENT_TYPE';
@@ -53,6 +55,12 @@ try {
     $config = require dirname(__DIR__,3).'/config/sif.php';
     $uc020bProjectionPhase = 'SIF_DATABASE';
     $sif = ConnectionFactory::make($config);
+    if (getenv('SIF_ENV')!=='development') {
+        if (!\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('DISCOUNT',$config)
+            || !\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('DISCOUNT_PROJECTION',$config))
+            throw SifException::unavailable('Documentary release disabled');
+        \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($sif,'sif');
+    }
     $auth = $config['internal_api'] ?? [];
     $uc020bProjectionPhase = 'HMAC_AUTH';
     $identity = (new InternalApiAuthenticator(

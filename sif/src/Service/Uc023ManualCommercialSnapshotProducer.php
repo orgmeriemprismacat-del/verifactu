@@ -93,7 +93,7 @@ final class Uc023ManualCommercialSnapshotProducer
      * monetary balance is still zero. Never overwrite or retire it here. */
     public static function observeUnpaidContract(PDO $sif, PDO $web, array $scope): array
     {
-        self::assertTarget($sif,$web);
+        self::assertTarget($sif,$web,true);
         if (($scope['kind']??null)!=='CURS'||count($scope['member_ids']??[])!==1
             ||($scope['paid']??null)!=='0.00'||!is_int($scope['member_ids'][0]??null)
             ||!is_int($scope['idpag']??null)||$scope['idpag']<1)
@@ -493,10 +493,11 @@ final class Uc023ManualCommercialSnapshotProducer
             throw SifException::conflict('UC023 existing TPV attempt requires canonical reconciliation, including retired attempts');
     }
 
-    private static function assertTarget(PDO $sif,PDO $web):void
+    private static function assertTarget(PDO $sif,PDO $web,bool $unpaidRead=false):void
     {
-        if(getenv('SIF_ENV')!=='development'||$sif===$web
-            ||$sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+        if((getenv('SIF_ENV')!=='development' && !($unpaidRead && TransitionalBusinessRuntime::enabled('MANUAL_UC004')))||$sif===$web
+            ||$sif->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('sif')
+            ||$web->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('web'))
             throw SifException::unavailable('UC023 producer requires isolated DEV targets');
     }
     private static function courseDay(mixed $v):string

@@ -14,8 +14,9 @@ final class UC019SecretaryAccess
         // This loads no grants and never makes the feature enabled by default.
         require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
         IntranetRuntimeEnvironment::load();
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1') {
+        require_once __DIR__ . '/TransitionalBusinessRuntime.php';
+        if (!(getenv('SIF_ENV')==='development' && getenv('SIF_UC019_SECRETARIA_DEV_ENABLED')==='1')
+            && !TransitionalBusinessRuntime::enabled('USOC')) {
             throw new RuntimeException('UC-019 secretaria no habilitada en aquest entorn', 503);
         }
     }

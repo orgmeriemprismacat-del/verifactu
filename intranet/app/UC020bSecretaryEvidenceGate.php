@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__.'/TransitionalBusinessRuntime.php';
 
 /**
  * UC-020b INTRANET authority for documentary cases, independent from USOC.
@@ -25,8 +26,9 @@ final class UC020bSecretaryEvidenceGate
     {
         require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
         IntranetRuntimeEnvironment::load();
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || getenv('SIF_UC020B_SECRETARIA_DEV_ENABLED') !== '1') {
+        require_once __DIR__.'/TransitionalBusinessRuntime.php';
+        if (!(getenv('SIF_ENV')==='development' && getenv('SIF_UC020B_SECRETARIA_DEV_ENABLED')==='1')
+            && !TransitionalBusinessRuntime::enabled('DISCOUNT')) {
             throw new RuntimeException('UC020b secretary evidence route is not enabled.',503);
         }
     }
@@ -254,7 +256,7 @@ final class UC020bSecretaryEvidenceGate
             return $safe+['available'=>false,'reason'=>$result['reason'],'url'=>null,'payment_created'=>false,'notification_sent'=>false];
         }
         $url=$result['url']??null;$parts=is_string($url)?parse_url($url):false;
-        if(!is_array($parts)||($parts['scheme']??null)!=='https'||($parts['host']??null)!==(getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat')
+        if(!is_array($parts)||($parts['scheme']??null)!=='https'||($parts['host']??null)!==TransitionalBusinessRuntime::payHost()
             ||isset($parts['user'])||isset($parts['pass'])||isset($parts['port'])
             ||strlen($url)>8192||strpbrk($url,"\r\n\0")!==false
             ||!is_int($result['expires_in_seconds']??null)
