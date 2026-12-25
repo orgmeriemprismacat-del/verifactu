@@ -76,7 +76,7 @@ final class CourseCancellationWebAdmissionFence
     private function qualified():bool
     {
         try {
-            return (string)$this->web->query('SELECT (cur010_admission_guard_ready() AND cur010_gift_admission_guard_ready())')->fetchColumn()==='1';
+            return (string)$this->web->query('SELECT (cur010_admission_guard_ready() AND cur010_gift_admission_guard_ready() AND cur010_group_payer_admission_guard_ready())')->fetchColumn()==='1';
         } catch (Throwable) {return false;}
     }
 

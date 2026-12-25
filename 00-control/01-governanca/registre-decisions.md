@@ -4930,3 +4930,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-CUR010-FAC044-NATIVE-2026-12-25-01
 
 **ACORDADA** la integració exclusiva de codi per corregir escriptors i connectar propietaris CUR-010/FAC-044, mode transitori i cap flag activat. Increment parcial: handoff FAC044 natiu de baixa ordinària acreditada sense diners ni factura, desvinculació del master manual, revalidació connectors WEB/INTRA/PAY. Especialistes econòmics, retenció, reutilització positiva i verificació física pendents. [Decisió i evidència](DEC-CUR010-FAC044-NATIVE-2026-12-25-01.md). NO GO operatiu.
+
+## 2026-12-25 · DEC-CUR010-FAC044-RESERVA-2026-12-25-01
+
+**ACORDADA** integració exclusiva de codi, mode transitori i cap flag activat. Increment parcial: reutilització nativa de reserva ordinària acreditada, revalidació del hash dels lots originals i ACK UC028, protecció directa de taules comercials i candidata respGrups. Especialistes econòmics, split posterior, escriptors externs i QA física pendents. [Decisió](DEC-CUR010-FAC044-RESERVA-2026-12-25-01.md). NO GO operatiu.

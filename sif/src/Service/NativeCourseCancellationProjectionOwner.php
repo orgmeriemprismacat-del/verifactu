@@ -5,24 +5,35 @@ namespace Prisma\Sif\Service;
 
 use PDO;
 
-/** Native FAC044 composition for the committed ordinary zero-payment child.
- * The existing UC006 journal is the authority. Positive reservations and
+/** Native FAC044 composition for committed ordinary UC006 children.
+ * The existing UC006 journal is the authority. Existing positive reservations require current independent evidence;
  * specialist commercial graphs still require their independent owner.
  */
 final class NativeCourseCancellationProjectionOwner extends SharedTransitionalProjectionFence
     implements PendingRefundCourseCancellationHandoffProvider
 {
+    public function __construct(array $config,array $writer,\Closure $coverage,
+        private ?\Closure $protection=null,private ?\Closure $receiptApproval=null)
+    {parent::__construct($config,$writer,$coverage);}
+
     public function readCommittedCourseCancellation(PDO $sif,PDO $web,string $event,string $edition,
         int $enrollment,string $actor):array
     {
         $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$enrollment);
         $scope=[$enrollment=>['idpag'=>$source['idpag'],'before_cents'=>$source['payment_cents']]];
-        if (!$this->held($sif,$web,$scope) || $source['state']!=='X' || $source['payment_cents']!==0)
-            throw new \DomainException('CUR010 native zero handoff unavailable');
+        if (!$this->held($sif,$web,$scope) || $source['state']!=='X')
+            throw new \DomainException('CUR010 native handoff unavailable');
         $committed=(new CourseCancellationPendingDecision($sif))->readCommittedChild($event,$edition,$enrollment,$actor);
-        $handoff=self::zeroHandoff($committed,$event,$edition,$enrollment,$actor);
+        if (isset($committed['decision']['mode'])) {
+            if ($this->protection===null || $this->receiptApproval===null)
+                throw new \DomainException('CUR010 independent current commercial evidence unavailable');
+            $handoff=NativeCourseCancellationReservation::read($sif,$committed,$event,$edition,$enrollment,$actor);
+        } else {
+            if ($source['payment_cents']!==0) throw new \DomainException('CUR010 late payment requires review');
+            $handoff=self::zeroHandoff($committed,$event,$edition,$enrollment,$actor);
+        }
         if (!$this->held($sif,$web,$scope))
-            throw new \DomainException('CUR010 native zero handoff lease changed');
+            throw new \DomainException('CUR010 native handoff lease changed');
         return $handoff;
     }
 
@@ -57,10 +68,28 @@ final class NativeCourseCancellationProjectionOwner extends SharedTransitionalPr
         return $handoff;
     }
 
-    // No retention or receipt authority is manufactured by a zero handoff.
+    // Only the independently provisioned current evidence readers attest money.
     public function courseCancellationProtection(PDO $sif,PDO $web,array $source,string $event,string $actor):array
-    {return [];}
+    {
+        if ($this->protection===null || ($source['payment_cents']??null)===0) return [];
+        $scope=[$source['enrollment_id']=>['idpag'=>$source['idpag'],'before_cents'=>$source['payment_cents']]];
+        if (!$this->held($sif,$web,$scope)) throw new \DomainException('CUR010 current protection lease lost');
+        $proof=($this->protection)($sif,$web,$source,$event,$actor);
+        if (!$this->held($sif,$web,$scope)) throw new \DomainException('CUR010 current protection lease lost');
+        return is_array($proof)?$proof:[];
+    }
 
     public function courseCancellationReceiptApproval(PDO $sif,PDO $web,array $scope,string $event,string $actor):bool
-    {return false;}
+    {
+        if ($this->receiptApproval===null) return false;
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+        $id=$scope['current_enrollment_id']??null;
+        if (!is_int($id) || $id<1) return false;
+        $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+        $lease=[$id=>['idpag'=>$row['idpag'],'before_cents'=>$row['payment_cents']]];
+        if (($scope['current_idpag']??null)!==$row['idpag'] || !$this->held($sif,$web,$lease)) return false;
+        $ok=($this->receiptApproval)($sif,$web,$scope,$event,$actor);
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+        return $ok===true && $this->held($sif,$web,$lease);
+    }
 }

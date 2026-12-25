@@ -43,6 +43,15 @@ TransitionalLegacyWriterGuard::assertWebConfig('web_dev','localhost','legacy_tes
 reject(fn()=>TransitionalLegacyWriterGuard::assertWebConfig('web_pre','localhost','legacy_test'));
 reject(fn()=>TransitionalLegacyWriterGuard::assertSql('UPDATE inscripcions SET PAGAMENT=? WHERE ID=?'));
 TransitionalLegacyWriterGuard::assertSql('SELECT ID FROM inscripcions');
+foreach (['respGrups','idpag_sequence','usoc_enrollment_contract_quote','course_enrollment_pricing_snapshot',
+    'promocions','pending_refund_lot','intra_course_cancellation_2008','edition_lifecycle_event'] as $table) {
+    reject(fn()=>TransitionalLegacyWriterGuard::assertSql("UPDATE $table SET ID=? WHERE ID=?"));
+    reject(fn()=>TransitionalLegacyWriterGuard::assertSql("INSERT INTO $table (ID) VALUES (?)"));
+    reject(fn()=>TransitionalLegacyWriterGuard::assertSql("DELETE FROM $table WHERE ID=?"));
+    TransitionalLegacyWriterGuard::assertSql("SELECT * FROM $table WHERE ID=?");
+}
+verify(hash_file('sha256',dirname(__DIR__,2).'/web/app/inc/TransitionalLegacyWriterGuard.php')===
+    hash_file('sha256',dirname(__DIR__).'/private/checkout-release/inc/TransitionalLegacyWriterGuard.php'),'PAY guard mirror');
 $usage='GRANT USAGE ON *.* TO `x`@`localhost`';
 $pre='GRANT SELECT ON `web\\_pre`.* TO `x`@`localhost`';
 $prod='GRANT SELECT ON `gestio`.* TO `x`@`localhost`';

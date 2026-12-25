@@ -383,6 +383,9 @@ final class CourseCancellationPendingDecision
                 || ($a['case_id']??null)!==$reservation || ($a['reuse']['case_id']??null)!==$reservation
                 || ($a['reuse']['baixa_event']??null)!==$reservation || $a['released_cents']<=0)
                 throw new \DomainException('CUR010 must reuse canonical UC006 case');
+            if (array_key_exists('original_reservation',$a['reuse'])
+                && $a['reuse']['original_reservation']!==['request_id'=>$case['REQUEST_ID'],'decision_hash'=>$case['DECISION_HASH']])
+                throw new \DomainException('CUR010 original reservation approval differs');
         } elseif ($a['released_cents']!==0 || isset($a['reuse']) || ($decision['paid']??null)!==0) {
             throw new \DomainException('CUR010 cannot infer a new financial disposition');
         }

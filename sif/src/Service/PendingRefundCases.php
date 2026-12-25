@@ -814,6 +814,17 @@ final class PendingRefundCases
             $input[]=['retention'=>['request_id'=>$retention['request_id'],
                 'decision_hash'=>$retention['decision_hash']]];
         }
+        $originalReservation=$reuse['original_reservation']??null;
+        if (array_key_exists('original_reservation',$reuse)) {
+            self::requireValid(is_array($originalReservation) && count($originalReservation)===2
+                && is_string($originalReservation['request_id']??null)
+                && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$originalReservation['request_id'])===1
+                && is_string($originalReservation['decision_hash']??null)
+                && preg_match('/^[a-f0-9]{64}$/D',$originalReservation['decision_hash'])===1
+                && !array_key_exists('split_version',$reuse));
+            $input[]=['original_reservation'=>['request_id'=>$originalReservation['request_id'],
+                'decision_hash'=>$originalReservation['decision_hash']]];
+        }
         $splitVersion=$reuse['split_version']??null;
         if (array_key_exists('split_version',$reuse)) {
             self::requireValid($retention===null && is_int($splitVersion)
@@ -849,6 +860,8 @@ final class PendingRefundCases
         $lots=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
             WHERE case_id=? ORDER BY enrollment_id,lot_uuid FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
         $consumed=$this->verifiedReuseConsumption($row,$enrollment,$registrations,$actor,$refundConfig);
+        if ($originalReservation!==null)
+            $this->verifyNativeOriginalReservation($row,$enrollment,$actor,$originalReservation,$parts,$consumed);
         $retained=$this->verifiedReuseRetention($row,$enrollment,$reuse['baixa_event'],$retention,$parts,$consumed);
         $splitRetained=$this->verifiedReuseSplit($row,$enrollment,$splitVersion,$parts,$consumed);
         if ($splitRetained!==[]) $retained=array_sum($splitRetained);
@@ -884,6 +897,37 @@ final class PendingRefundCases
         $this->event($id,$reuse['version']+1,$actor,$name,'note','Vinculació a anul·lació de curs (expedient existent)',$proof);
         $this->transactionRequired();
         return $id;
+    }
+
+    /** A native handoff never treats today's remaining balance as the original
+     * authorized lots. Reconstruct the original selection from the remaining
+     * parts and independently checked UC028 settlements, then compare its hash. */
+    private function verifyNativeOriginalReservation(array $row,int $enrollment,string $actor,
+        array $reference,array $parts,array $consumed):void
+    {
+        $repo=new \Prisma\Sif\Repository\EnrollmentCancellationCaseRepository(new UuidGenerator());
+        $original=$repo->findByRequestId($this->db,$reference['request_id'],true);
+        self::requireValid(is_array($original) && ($original['UUID_CASE']??null)===$row['case_id']
+            && ($original['ACTOR_ID']??null)===$actor && ($original['DECISION_HASH']??null)===$reference['decision_hash']
+            && self::persistedCents($original['ENROLLMENT_ID']??null)===$enrollment
+            && in_array($original['STATE']??null,['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true));
+        $stored=json_decode((string)($original['DECISION_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+        $result=json_decode((string)($original['RESULT_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+        self::requireValid(is_array($stored) && is_array($result));
+        $decision=CourseCancellationPendingDecision::restoreDecision($stored,$reference['decision_hash']);
+        self::requireValid(($result['reservation_id']??null)===$row['case_id']
+            && EnrollmentCancellationReservation::traceMatches($this->db,$original,$decision,$result));
+        $selection=[];
+        foreach ($parts as $lot=>$part) {
+            self::requireValid(is_int($part['cents']??null) && $part['cents']>0);
+            $selection[$lot]=$part['cents'];
+        }
+        foreach ($consumed as $lot=>$n) $selection[$lot]=($selection[$lot]??0)+$n;
+        ksort($selection,SORT_STRING);
+        self::requireValid(array_sum($selection)===self::persistedCents($row['requested_cents'])
+            && array_sum($selection)===($decision['refund']??-1)+($decision['hold']??-1)
+            && hash_equals($decision['parts_hash'],hash('sha256',json_encode($selection,JSON_THROW_ON_ERROR))));
+        $this->transactionRequired();
     }
 
     /** Read the original UC028 effects and durable projection ACKs, not an
