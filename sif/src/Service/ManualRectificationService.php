@@ -82,6 +82,8 @@ final class ManualRectificationService
                 if ($beforeCommit !== null) {
                     $beforeCommit($db, $issued, $lockedOriginal, $input);
                 }
+                if(isset($payload['grouped_uc004_correction']))
+                    GroupedUc004Coverage::refreshEconomicProjection($db,(string)$invoice['UUID_FACTURA']);
             }
         );
         $result['uuid_factura_rectificada'] = $invoice['UUID_FACTURA'];

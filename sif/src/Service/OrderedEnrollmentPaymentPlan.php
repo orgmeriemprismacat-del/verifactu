@@ -94,10 +94,10 @@ final class OrderedEnrollmentPaymentPlan
                     default => throw SifException::conflict('Unknown historical fund movement'),
                 };
             }
-            if ($funded < 0 || $funded > $capacity) throw SifException::conflict('Enrollment funding and fiscal capacity disagree');
-            $capacitySum += $capacity;
+            if ($funded < 0 || ($grouped===[]&&$funded > $capacity)) throw SifException::conflict('Enrollment funding and fiscal capacity disagree');
+            $capacitySum += $grouped===[]?$capacity:self::cents($line['ORIGINAL_TOTAL']??$line['TOTAL']);
             $fundedSum += $funded;
-            $pending[] = ['id' => $id, 'pending' => $capacity - $funded];
+            $pending[] = ['id' => $id, 'pending' => max(0,$capacity - $funded)];
         }
         if ($capacitySum !== $total) throw SifException::conflict('Invoice contains unassigned fiscal coverage');
         $stmt = $db->prepare("SELECT COALESCE(SUM(CASE WHEN pt.TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION') THEN pa.IMPORT_ASSIGNAT WHEN pt.TIPUS_MOVIMENT = 'REFUND' THEN -pa.IMPORT_ASSIGNAT ELSE 0 END),0)

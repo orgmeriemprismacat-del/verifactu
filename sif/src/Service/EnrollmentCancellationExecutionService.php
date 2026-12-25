@@ -367,13 +367,12 @@ final class EnrollmentCancellationExecutionService
         if (!is_int($protected) || $protected<0 || ($noEffect && ($protected!==$price
             || ($decision['choice']??null)!=='KEEP')))
             throw SifException::conflict('Unverified cancellation obligation');
-        $docCount=count($coverage)*($noEffect?1:2);
+        $docCount=count($coverage);
         if (!hash_equals((string)$case['SNAPSHOT_HASH'], $this->hash($live))
             || ($live['enrollment_id'] ?? null) !== $id
             || ($live['fund_source'] ?? null) !== 'ENROLLMENT_FUND_LEDGER'
             || ($live['fund_attribution_review_required'] ?? null) !== false
             || ($live['invoice_count'] ?? null) !== count($coverage)
-            || ($live['related_invoice_count'] ?? null) !== $docCount
             || ($live['fiscal_status'] ?? null) !== ($noEffect?'REVIEW_REQUIRED':'RECTIFICATION_PRESENT')
             || !is_int($paid) || $paid<=0 || !is_int($price) || $price<$paid
             || $this->cents($live['available_funds'] ?? '') !== $paid
@@ -394,37 +393,44 @@ final class EnrollmentCancellationExecutionService
             if ($uuid==='' || isset($docs[$uuid])) throw SifException::conflict('Ambiguous cancellation fiscal document');
             $docs[$uuid]=$doc;
         }
-        if (count($roots)!==count($coverage) || count($docs)!==$docCount)
+        if (count($roots)!==count($coverage) || count($docs)!==($live['related_invoice_count']??null))
             throw SifException::conflict('Incomplete cancellation fiscal coverage');
         $totals=[];$documented=0;$allocated=0;
         foreach ($coverage as $entry) {
             [$original,$rectifying,$event]=$entry;
             $root=$roots[$original]??[];
             $rectification=$noEffect?[]:($docs[$rectifying]??[]);
-            $relation=$root['rectifications'][0]??[];
+            $relations=array_column($root['rectifications']??[],null,'UUID_FACTURA_RECTIFICATIVA');
+            $relation=$relations[$rectifying]??[];
             $total=$this->cents($root['total']??'');
             $net=$this->cents($root['net_paid']??'');
             $expectedRectification=$amounts[$original]??$total;
             $grouped=($root['enrollment_attribution']??null)==='GROUPED_UC004_MEMBER';
             if($grouped){
                 if($noEffect)throw SifException::conflict('Grouped cancellation requires scoped fiscal evidence');
-                $members=GroupedUc004Coverage::readAll($this->db,$original,true,true);
-                $state=GroupedUc004Coverage::correctionState($this->db,$original,$members,true);
-                $proof=$state['history'][$rectifying]??null;
-                if(!$proof||($proof['before'][$id]??null)!==$root['total']
-                    ||$this->cents($proof['before'][$id])-$this->cents($proof['after'][$id])!==$expectedRectification
-                    ||($proof['after'][$id]??null)!==($root['member_fiscal_net']??null))
+                $effect=GroupedUc004Coverage::cancellationEffect($this->db,$original,$id,$rectifying);
+                if($effect['reduction']!==$expectedRectification||$effect['net']!==($root['member_fiscal_net']??null)
+                    ||array_diff_key($effect['effects'],$relations)||array_diff_key($relations,$effect['effects']))
                     throw SifException::conflict('Grouped cancellation fiscal effect does not match member');
+                foreach($effect['effects'] as $rUuid=>$reduction){
+                    $rDoc=$docs[$rUuid]??[];
+                    if(($rDoc['total']??null)!=='-'.GroupedUc004Coverage::money($reduction)
+                        ||($rDoc['net_paid']??null)!=='0.00'||($rDoc['fiscal_role']??null)!=='RECTIFICATIVE'
+                        ||($rDoc['rectifies']??null)!==[$relations[$rUuid]]||!empty($rDoc['rectifications']))
+                        throw SifException::conflict('Incomplete grouped member fiscal history');
+                }
+                $docCount+=count($effect['effects']);
+            }elseif(!$noEffect){$docCount++;
             }
             $actualRectification=$rectification['total']??null;
-            $exactRectification=$noEffect || ($expectedRectification<=$total
+            $exactRectification=$noEffect || $grouped || ($expectedRectification<=$total
                 && is_string($actualRectification) && str_starts_with($actualRectification,'-')
                 && $this->cents(substr($actualRectification,1))===$expectedRectification);
             if ($total<=0 || $net>$total || ($docs[$original]??null)!==$root
                 || ($root['fiscal_role']??null)!=='ROOT'
                 || (!$grouped&&($root['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT')
                 || !empty($root['rectifies'])
-                || ($noEffect ? !empty($root['rectifications']) : (count($root['rectifications']??[])!==1
+                || ($noEffect ? !empty($root['rectifications']) : ((!$grouped&&count($root['rectifications']??[])!==1)
                 || !in_array($relation['MODE_RECTIFICACIO']??null,$grouped?['DIFERENCIES','SUBSTITUCIO']:['DIFERENCIES'],true)
                 || ($relation['UUID_FACTURA_RECTIFICADA']??null)!==$original
                 || ($relation['UUID_FACTURA_RECTIFICATIVA']??null)!==$rectifying
@@ -458,7 +464,7 @@ final class EnrollmentCancellationExecutionService
                 ['fiscal_action'=>$fiscal['fiscal_action'],'uuid_original'=>$original,
                     'uuid_rectifying_invoice'=>$rectifying,'classification_event_uuid'=>$event]);
         }
-        if ($allocated!==$paid || !in_array($documented,[$paid,$price],true))
+        if (count($docs)!==$docCount||$allocated!==$paid || !in_array($documented,[$paid,$price],true))
             throw SifException::conflict('Cancellation document totals require reconciliation');
         $directEvidence = static function (\PDO $db, int $enrollment, array $roots, ?int $destination)
             use ($commercialEvidence, $id, $totals): array {

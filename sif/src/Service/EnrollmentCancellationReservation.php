@@ -110,25 +110,31 @@ final class EnrollmentCancellationReservation
                 || count($docs)!==1 || $docs[0]!==$root || !empty($root['rectifications'])) return false;
         } elseif ($action==='RECTIFICATION_COMPLETED') {
             if (!is_string($rectifying) || $rectifying==='' || $rectifying===$original
-                || ($live['related_invoice_count']??null)!==2 || count($docs)!==2
-                || count($root['rectifications']??[])!==1) return false;
-            $link=$root['rectifications'][0];
+                || ($live['related_invoice_count']??null)!==count($docs)
+                || (!$grouped&&(count($docs)!==2||count($root['rectifications']??[])!==1))) return false;
+            $links=array_column($root['rectifications']??[],null,'UUID_FACTURA_RECTIFICATIVA');
+            $link=$links[$rectifying]??[];
             if (($link['UUID_FACTURA_RECTIFICADA']??null)!==$original
                 || ($link['UUID_FACTURA_RECTIFICATIVA']??null)!==$rectifying
                 || !in_array($link['MODE_RECTIFICACIO']??null,$grouped?['DIFERENCIES','SUBSTITUCIO']:['DIFERENCIES'],true)) return false;
             $indexed=array_column($docs,null,'uuid_factura');
             $r=$indexed[$rectifying]??[];
             if (($indexed[$original]??null)!==$root || ($r['fiscal_role']??null)!=='RECTIFICATIVE'
-                || ($r['total']??null)!=='-'.$root['total']
+                || (!$grouped&&($r['total']??null)!=='-'.$root['total'])
                 || ($r['enrollment_attribution']??null)!==($grouped?'GROUPED_UC004_MEMBER':'EXCLUSIVE_OR_SINGLE_ENROLLMENT')
                 || ($r['net_paid']??null)!=='0.00' || !empty($r['rectifications'])
                 || ($r['rectifies']??null)!==[$link]) return false;
         } else return false;
         if($grouped){
-            $members=GroupedUc004Coverage::readAll($db,$original,true,true);
-            $state=GroupedUc004Coverage::correctionState($db,$original,$members,true);
-            $proof=$state['history'][$rectifying]??null;
-            if(!$proof||($proof['before'][$id]??null)!==$root['total']||($proof['after'][$id]??null)!=='0.00')return false;
+            $effect=GroupedUc004Coverage::cancellationEffect($db,$original,$id,$rectifying);
+            if($effect['net']!=='0.00'||$effect['reduction']!==$total||count($docs)!==1+count($effect['effects'])
+                ||array_diff_key($effect['effects'],$links)||array_diff_key($links,$effect['effects']))return false;
+            foreach($effect['effects'] as $rUuid=>$reduction){
+                $doc=$indexed[$rUuid]??[];
+                if(($doc['total']??null)!=='-'.GroupedUc004Coverage::money($reduction)
+                    ||($doc['net_paid']??null)!=='0.00'||($doc['fiscal_role']??null)!=='RECTIFICATIVE'
+                    ||($doc['rectifies']??null)!==[$links[$rUuid]]||!empty($doc['rectifications']))return false;
+            }
             $q=$db->prepare('SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE');
             $q->execute([$id,$id]);
             return $q->fetchColumn()===false;

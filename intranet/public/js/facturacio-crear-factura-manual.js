@@ -2309,6 +2309,12 @@
         node('p','La rectificació fiscal no implica una devolució ni un nou cobrament.','manual-note'));
       if(preview.fiscal_effect?.amount!==null&&preview.fiscal_effect?.amount!==undefined)
         target.append(node('p','Diferència fiscal: '+preview.fiscal_effect.amount+' €'));
+      if(preview.member_effect){
+        const changes=node('div',null,'manual-subsection');changes.append(node('h5','Imports modificats per matrícula'));
+        for(const [id,value] of Object.entries(preview.member_effect.after||{}))if(value!==preview.member_effect.before?.[id])
+          changes.append(node('p','Matrícula '+id+': '+preview.member_effect.before[id]+' € → '+value+' €'));
+        target.append(changes);
+      }
       let delivery=null,emit=null;
       if(preview.mail_previews?.GESTIO&&preview.mail_previews.copy==='resguard.gestio@formacio.prisma.cat'){
         const section=node('section',null,'manual-subsection'),choice=node('select'),sample=node('div',null,'manual-email-preview');
@@ -2330,7 +2336,7 @@
         section.append(label,sample);target.append(section);showMail();
       }
       if(preview.proposal_uuid)
-        action('Confirmar les dades fiscals correctes',async()=>showManualRectificationResult(target,
+        action(preview.member_effect?'Confirmar la classificació i els imports':'Confirmar les dades fiscals correctes',async()=>showManualRectificationResult(target,
           await callApi('RECTIFICATION_WORKSPACE_APPROVE',{uuid_factura:original,proposal_uuid:preview.proposal_uuid}),original,active));
       else if(preview.execution_command){
         emit=action('Emetre rectificativa',async()=>{
@@ -2340,7 +2346,7 @@
         });
         emit.disabled=!delivery;
       }
-      else target.append(node('p','Simulació en mode transitori. No s’ha emès cap factura.','manual-note'));
+      else target.append(node('p','Previsualització en mode transitori. No s’ha emès cap factura.','manual-note'));
       return;
     }
     if(data.status==='RECTIFICATION_NEEDS_CLASSIFICATION'){
@@ -2362,6 +2368,45 @@
       finally{open.disabled=false;}
     });
     if(inv.rectified||inv.rectificative)return;
+    if(inv.before_payment){
+      const grouped=node('button','Rectificar matrícules agrupades','manual-button manual-outline');grouped.type='button';target.append(grouped);
+      grouped.addEventListener('click',async()=>{
+        if(!active())return;grouped.disabled=true;content.replaceChildren(node('p','Comprovant les matrícules…'));
+        try{
+          const data=await callApi('RECTIFICATION_WORKSPACE_GROUP_MEMBERS',{uuid_factura:inv.uuid_factura});
+          if(!active())return;content.replaceChildren();
+          if(!data.members?.length||!data.modes?.length){content.append(node('p','No hi ha una rectificació agrupada disponible.','manual-note'));return;}
+          const form=node('form',null,'manual-grid'),items=[];
+          form.append(node('h5','Selecciona les matrícules i indica l’import fiscal final'));
+          for(const member of data.members){
+            if(member.current_amount==='0.00')continue;
+            const row=node('div',null,'manual-subsection');
+            const check=node('input');check.type='checkbox';
+            const label=node('label','Matrícula '+member.id_insc+' · IDPAG '+member.idpag+' · Vigent: '+member.current_amount+' € · Cobrat: '+member.paid+' €');
+            label.prepend(check);const amount=node('input');amount.type='text';amount.inputMode='decimal';amount.value=member.current_amount;amount.disabled=true;
+            const amountLabel=node('label','Import final (€)');amountLabel.append(amount);row.append(label,amountLabel);form.append(row);
+            check.addEventListener('change',()=>{amount.disabled=!check.checked;if(check.checked){amount.value='0.00';amount.focus();}else amount.value=member.current_amount;});
+            items.push({member,check,amount});
+          }
+          function selectField(label,values){const l=node('label',label),sel=node('select');sel.required=true;const blank=node('option','Selecciona');blank.value='';sel.append(blank);
+            for(const [value,name] of values){const o=node('option',name);o.value=value;sel.append(o);}l.append(sel);form.append(l);return sel;}
+          const mode=selectField('Modalitat',data.modes.map(v=>[v,v==='DIFERENCIES'?'Per diferències':'Per substitució']));
+          const type=selectField('Classificació fiscal',[['R1','R1'],['R3','R3'],['R4','R4']]);
+          const facts=node('textarea');facts.required=true;facts.minLength=12;facts.maxLength=4000;const why=node('label','Motiu documentat');why.append(facts);form.append(why);
+          const submit=node('button','Previsualitzar rectificativa','manual-button');submit.type='submit';form.append(submit);const result=node('div');content.append(form,result);
+          form.addEventListener('submit',async e=>{e.preventDefault();if(!active()||!form.isConnected)return;submit.disabled=true;
+            try{
+              const members=items.filter(x=>x.check.checked).map(x=>{const amount=x.amount.value.trim().replace(',','.');
+                if(!/^(0|[1-9][0-9]{0,9})(\\.[0-9]{1,2})?$/.test(amount))throw new Error('Indica un import vàlid per matrícula.');
+                const parts=amount.split('.');return {id_insc:x.member.id_insc,final_amount:parts[0]+'.'+(parts[1]||'').padEnd(2,'0')};});
+              if(!members.length)throw new Error('Selecciona com a mínim una matrícula.');
+              const response=await callApi('RECTIFICATION_WORKSPACE_GROUPED',{uuid_factura:inv.uuid_factura,members,mode:mode.value,type:type.value,facts:facts.value.trim()});
+              if(form.isConnected)showManualRectificationResult(result,response,inv.uuid_factura,active);
+            }catch(error){if(form.isConnected)result.replaceChildren(node('p',error.message,'manual-alert'));}finally{submit.disabled=false;}
+          });
+        }catch(error){if(active())content.replaceChildren(node('p',error.message,'manual-alert'));}finally{grouped.disabled=false;}
+      });
+    }
     const change=node('button','Corregir dades fiscals del destinatari','manual-button manual-outline');change.type='button';target.append(change);
     change.addEventListener('click',()=>{
       if(!active())return;content.replaceChildren();

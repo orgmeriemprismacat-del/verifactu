@@ -74,3 +74,18 @@ rejects(fn()=>G::correctionPlan('original',$before,[$one[0],$one[0]],scoped('-15
 rejects(fn()=>G::correctionPlan('original',$before,[['id_insc'=>20,'final_amount'=>'150.01']],scoped('-0.01','DIFERENCIES')),'capacity increase rejected');
 check(G::sameCorrection($proof,array_reverse($proof,true)),'JSON object key order does not change proof');
 check(G::reconcilePaid($members,$a,$l)===[10=>8000,20=>2000,30=>7000],'fiscal reduction does not invent an economic refund');
+
+$netMembers=G::netMembers($members,$proof['after'],'original');
+check(G::balances($netMembers,[10=>8000,20=>2000,30=>7000])===['pending'=>15000,'excess'=>2000,'members'=>[10=>2000,20=>0,30=>13000]],'overpaid canceled member does not offset other members');
+check($netMembers[20]['ORIGINAL_TOTAL']==='150.00'&&$netMembers[20]['TOTAL']==='0.00','immutable origin and fiscal capacity are distinct');
+check(G::reconcilePaid($netMembers,$a,$l)===[10=>8000,20=>2000,30=>7000],'corrected member can retain actual paid funds pending refund');
+$charge=['movement_type'=>'CHARGE','source_channel'=>'INTRANET','method'=>'TRANSFERENCIA','allocations'=>[['uuid_factura'=>'original','allocation_type'=>'INVOICE_PAYMENT','amount'=>'50.00']],
+'enrollment_allocations'=>[['inscription_id'=>30,'uuid_factura'=>'original','amount'=>'50.00']]];
+G::assertCorrectedCharge($charge,'original',$netMembers,[10=>8000,20=>2000,30=>7000],5000);check(true,'remaining member collection allowed after partial rectification');
+$wrong=$charge;$wrong['enrollment_allocations'][0]['inscription_id']=20;
+rejects(fn()=>G::assertCorrectedCharge($wrong,'original',$netMembers,[10=>8000,20=>2000,30=>7000],5000),'canceled member collection rejected');
+$subMembers=G::netMembers($members,$sub['after'],'replacement');
+check($subMembers[30]['FISCAL_DOCUMENT']==='replacement'&&$subMembers[30]['ID']===50,'substitution preserves original monetary anchor');
+$redsys=['movement_type'=>'CHARGE','source_channel'=>'REDSYS','method'=>'REDSYS','inscription_id'=>30,'idpag'=>1030,'allocations'=>[['uuid_factura'=>'original','allocation_type'=>'INSTALLMENT_PAYMENT','amount'=>'130.00']]];
+G::assertCorrectedCharge($redsys,'original',$subMembers,[10=>8000,20=>2000,30=>7000],13000);check(true,'Redsys member collection after substitution');
+rejects(fn()=>G::assertCorrectedCharge(array_replace($redsys,['idpag'=>1020]),'original',$subMembers,[10=>8000,20=>2000,30=>7000],13000),'Redsys member identity mismatch');

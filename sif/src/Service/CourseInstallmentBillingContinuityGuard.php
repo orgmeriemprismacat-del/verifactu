@@ -86,11 +86,22 @@ final class CourseInstallmentBillingContinuityGuard
         }
 
         foreach ($previous as $invoice) {
+            $root=(string)($invoice['UUID_FACTURA']??'');
+            $grouped=GroupedUc004Coverage::isShared($db,$root,$db->inTransaction());
+            if($grouped){
+                $members=GroupedUc004Coverage::readAll($db,$root,$db->inTransaction());
+                if(!isset($members[$enrollmentId])||(string)$members[$enrollmentId]['IDPAG']!==(string)$idpag
+                    ||$members[$enrollmentId]['TOTAL']==='0.00')throw SifException::conflict(self::REVIEW_REASON);
+                $effective=$members[$enrollmentId]['FISCAL_DOCUMENT']??$root;
+                $q=$db->prepare('SELECT BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA=?'.$lock);
+                $q->execute([$effective]);$invoice['BILLING_NIF_CIF']=$q->fetchColumn();
+                $invoice['UUID_FACTURA']=$effective;
+            }
             if (($invoice['TIPUS_SERIE'] ?? null) !== 'A'
                 || ($invoice['TIPUS_FACTURA'] ?? null) !== 'F1'
-                || ($invoice['ESTAT_FACTURA'] ?? null) !== 'ISSUED'
+                || (!$grouped&&(($invoice['ESTAT_FACTURA'] ?? null) !== 'ISSUED'
                 || (int) ($invoice['HAS_RECTIFICATION'] ?? 1) !== 0
-                || (int) ($invoice['HAS_OTHER_RELATIONS'] ?? 1) !== 0) {
+                || (int) ($invoice['HAS_OTHER_RELATIONS'] ?? 1) !== 0))) {
                 throw SifException::conflict(self::REVIEW_REASON);
             }
             $uuid = (string) ($invoice['UUID_FACTURA'] ?? '');

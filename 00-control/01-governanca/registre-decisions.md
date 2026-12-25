@@ -5169,3 +5169,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 ## 2026-12-25 · DEC-UC004-RECTIFICACIO-MEMBRES-2026-12-25-01 — Rectificatives agrupades per matrícula
 **ACORDADA expressament per Meriem.** [Decisió i límits](./DEC-UC004-RECTIFICACIO-MEMBRES-2026-12-25-01.md). Contracte I/S individual signat, prova ALTA i UC005, baixes i UC028 amb atribució individual. Cobrament posterior, UI i QA matriculació/retorn pendents. Mode transitori, cap flag, NO GO.
+
+
+## 2026-12-25 · DEC-UC004-RECTIFICACIO-CONTINUITAT-2026-12-25-01
+**Acord Meriem:** completar continuïtat del circuit agrupat, mode transitori, cap flag. [Abast, implementació i pendents](./DEC-UC004-RECTIFICACIO-CONTINUITAT-2026-12-25-01.md). QA física i validació fiscal pendents; NO GO operatiu.

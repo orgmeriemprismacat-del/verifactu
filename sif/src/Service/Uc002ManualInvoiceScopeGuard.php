@@ -70,7 +70,7 @@ final class Uc002ManualInvoiceScopeGuard
         }
         $fiscal = $invoiceStmt->fetch(PDO::FETCH_ASSOC);
         if (!is_array($fiscal)
-            || strtoupper(trim((string) ($fiscal['ESTAT_FACTURA'] ?? ''))) !== 'ISSUED'
+            || (!in_array($fiscal['ESTAT_FACTURA']??null,['ISSUED','RECTIFIED'],true))
             || strtoupper(trim((string) ($fiscal['TIPUS_FACTURA'] ?? ''))) !== 'F1'
             || strtoupper(trim((string) ($fiscal['TIPUS_SERIE'] ?? ''))) !== 'A'
         ) {
@@ -79,6 +79,8 @@ final class Uc002ManualInvoiceScopeGuard
             );
         }
 
+        if($fiscal['ESTAT_FACTURA']==='RECTIFIED'&&!GroupedUc004Coverage::isShared($db,$invoice,true))
+            throw SifException::conflict('Rectified invoice requires fiscal family collection');
         // A genuinely independent prior F1 has deliberately no enrollment
         // graph. It is admitted only through the audited manual-specific
         // policy, with a separate DEV flag. All original UC002 rules remain.

@@ -18,9 +18,9 @@ final class ManualWorkspaceRectificationGate
         if(!((($config['env']??null)==='development'&&getenv('SIF_ENV')==='development')||ManualLinkedRuntime::active('RECTIFICATION'))
             ||$db->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('sif'))
             throw SifException::unavailable('Manual rectification workspace requires DEV');
-        if(!in_array($action,['approved_rectification_context','preview','propose_recipient_correction','approve_proposal','proposal_status','confirm'],true))
+        if(!in_array($action,['approved_rectification_context','preview','propose_recipient_correction','grouped_members','propose_grouped_correction','approve_proposal','proposal_status','confirm'],true))
             throw SifException::validation('Unsupported manual rectification action');
-        if((in_array($action,['confirm','approve_proposal'],true)||(ManualLinkedRuntime::suffix()!==null&&$action==='propose_recipient_correction'))&&!self::enabled($config))
+        if((in_array($action,['confirm','approve_proposal'],true)||(ManualLinkedRuntime::suffix()!==null&&in_array($action,['propose_recipient_correction','propose_grouped_correction'],true)))&&!self::enabled($config))
             throw SifException::unavailable('Manual rectification terminal disabled');
     }
 }

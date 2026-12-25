@@ -56,7 +56,7 @@ try {
     };
     if(getenv('SIF_ENV')!=='development') {
         if(in_array($action,['ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CHECK_BANK_REFERENCE','CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
-        $scope=match($action){'EXECUTE_UC004_WORKSPACE'=>'UC004','EXECUTE_SHARED_WORKSPACE_FISCAL'=>'SHARED_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT'=>'HISTORICAL_RECEIPT','EXECUTE_HISTORICAL_FISCAL'=>'HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'=>'TPV','LINKED_INVOICE_MAIL_QUEUE'=>'MAIL','UC023_WORKSPACE_POSTCOMMIT_RECOVERY','SHARED_WORKSPACE_RECOVER_PROJECTION'=>'RECOVERY','RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_APPROVE'=>'RECTIFICATION',default=>null};
+        $scope=match($action){'EXECUTE_UC004_WORKSPACE'=>'UC004','EXECUTE_SHARED_WORKSPACE_FISCAL'=>'SHARED_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT'=>'HISTORICAL_RECEIPT','EXECUTE_HISTORICAL_FISCAL'=>'HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'=>'TPV','LINKED_INVOICE_MAIL_QUEUE'=>'MAIL','UC023_WORKSPACE_POSTCOMMIT_RECOVERY','SHARED_WORKSPACE_RECOVER_PROJECTION'=>'RECOVERY','RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_GROUPED','RECTIFICATION_WORKSPACE_APPROVE'=>'RECTIFICATION',default=>null};
         if($scope!==null)ManualLinkedRuntime::assertWrite($scope);
     }
     require_once $root.'/app/ManualWorkspaceRectificationSession.php';
@@ -123,7 +123,7 @@ try {
             throw new RuntimeException('No es pot verificar el correu de la factura original',409);
         unset($response['_http_status']);
         if(getenv('INTRA_MANUAL_LINKED_INVOICE_MAIL_ENABLED')!=='1')$response['execution_available']=false;
-    }else if(in_array($action,['RECTIFICATION_WORKSPACE_OPEN','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_APPROVE',
+    }else if(in_array($action,['RECTIFICATION_WORKSPACE_OPEN','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_GROUP_MEMBERS','RECTIFICATION_WORKSPACE_GROUPED','RECTIFICATION_WORKSPACE_APPROVE',
         'RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECOVER'],true)){
         require_once $root.'/app/SifInternalApiClient.php';
         require_once $root.'/app/ManualWorkspaceUc023Session.php';
@@ -193,13 +193,24 @@ try {
         }else{
             if($pending!==null)throw new RuntimeException('Recupera primer la rectificativa original.',409);
             $allowed=match($action){
-                'RECTIFICATION_WORKSPACE_OPEN'=>['action','uuid_factura'],
+                'RECTIFICATION_WORKSPACE_OPEN','RECTIFICATION_WORKSPACE_GROUP_MEMBERS'=>['action','uuid_factura'],
+                'RECTIFICATION_WORKSPACE_GROUPED'=>['action','uuid_factura','members','mode','type','facts'],
                 'RECTIFICATION_WORKSPACE_RECIPIENT'=>['action','uuid_factura','billing','facts'],
                 default=>['action','uuid_factura','proposal_uuid']};
             if(array_keys($input)!==$allowed)throw new InvalidArgumentException('Dades rectificatives no vàlides',422);
             $uuid=ManualWorkspaceRectificationSession::selected($_SESSION,$rectActor,$input['uuid_factura']);
             if($action==='RECTIFICATION_WORKSPACE_OPEN')$response=$present($uuid,$getContext($uuid));
-            elseif($action==='RECTIFICATION_WORKSPACE_RECIPIENT'){
+            elseif($action==='RECTIFICATION_WORKSPACE_GROUP_MEMBERS'){
+                $response=$call(['action'=>'grouped_members','uuid_factura'=>$uuid]);
+            }elseif($action==='RECTIFICATION_WORKSPACE_GROUPED'){
+                if(!is_array($input['members'])||!is_string($input['mode'])||!is_string($input['type'])||!is_string($input['facts']))
+                    throw new InvalidArgumentException('Dades de rectificació agrupada no vàlides',422);
+                $r=$call(['action'=>'propose_grouped_correction','uuid_factura'=>$uuid,'members'=>$input['members'],
+                    'mode'=>$input['mode'],'type'=>$input['type'],'facts'=>$input['facts']]);
+                $response=['ok'=>true,'status'=>'RECTIFICATION_RECIPIENT_PREVIEW','uuid_factura'=>$uuid,'billing'=>$r['billing'],
+                    'totals'=>$r['totals'],'lines'=>$r['lines'],'member_effect'=>$r['member_effect']??null,
+                    'proposal_uuid'=>($r['state']??null)==='PROPOSED'&&getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')==='1'?$r['proposal_uuid']:null];
+            }elseif($action==='RECTIFICATION_WORKSPACE_RECIPIENT'){
                 if(!is_array($input['billing'])||!is_string($input['facts']))throw new InvalidArgumentException('Dades fiscals no vàlides',422);
                 foreach(['name','nif','address','cp','city','province','country'] as $field)
                     if(!is_string($input['billing'][$field]??null)||trim($input['billing'][$field])==='')throw new InvalidArgumentException('Completa les dades fiscals correctes',422);

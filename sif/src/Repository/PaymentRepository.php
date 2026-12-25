@@ -523,6 +523,14 @@ final class PaymentRepository
             $invoiceStatus = strtoupper(trim((string) ($invoice['ESTAT_FACTURA'] ?? '')));
             $series = strtoupper(trim((string) ($invoice['TIPUS_SERIE'] ?? '')));
             $invoiceType = strtoupper(trim((string) ($invoice['TIPUS_FACTURA'] ?? '')));
+            if (\Prisma\Sif\Service\GroupedUc004Coverage::isShared($db,$uuidFactura,true)){
+                $members=\Prisma\Sif\Service\GroupedUc004Coverage::readAll($db,$uuidFactura,true);
+                if(isset(reset($members)['ORIGINAL_TOTAL'])){
+                    $paid=\Prisma\Sif\Service\GroupedUc004Coverage::paidByMember($db,$uuidFactura,$members,true);
+                    \Prisma\Sif\Service\GroupedUc004Coverage::assertCorrectedCharge($payload,$uuidFactura,$members,$paid,$requestedCents);
+                    continue;
+                }
+            }
             if ($invoiceStatus === 'RECTIFIED'
                 || $series === 'R'
                 || str_starts_with($invoiceType, 'R')
@@ -532,13 +540,6 @@ final class PaymentRepository
                 );
             }
 
-            // Until the successor/partial collection projection is reconciled,
-            // no generic positive writer may use the immutable original total.
-            if(\Prisma\Sif\Service\GroupedUc004Coverage::isShared($db,$uuidFactura,true)){
-                $members=\Prisma\Sif\Service\GroupedUc004Coverage::readAll($db,$uuidFactura,true,true);
-                $state=\Prisma\Sif\Service\GroupedUc004Coverage::correctionState($db,$uuidFactura,$members,true);
-                if($state['history']!==[])throw SifException::conflict('Grouped correction requires consolidated collection route');
-            }
             if ($isInstallment) {
                 // The invoice row was locked FOR UPDATE above. A separate
                 // locking read of the fiscal relation prevents assigning fresh

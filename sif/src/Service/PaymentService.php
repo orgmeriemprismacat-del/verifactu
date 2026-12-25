@@ -249,6 +249,29 @@ final class PaymentService
             $afterPersist($db, $payload, $result);
         }
 
+        // Only a scope-certified new grouped correction may collect against
+        // the immutable economic origin. Bare payment writes roll back.
+        if(($result['idempotency_reused']??false)===false&&($payload['movement_type']??null)==='CHARGE'){
+            foreach($payload['allocations']??[] as $allocation){
+                $uuid=$allocation['uuid_factura'];
+                if(!GroupedUc004Coverage::isShared($db,$uuid,true))continue;
+                $members=GroupedUc004Coverage::readAll($db,$uuid,true);
+                if(!isset(reset($members)['ORIGINAL_TOTAL']))continue;
+                $paid=GroupedUc004Coverage::paidByMember($db,$uuid,$members,true);
+                $part=$payload['enrollment_allocations']??[];
+                if($part===[])$part=[['inscription_id'=>$payload['inscription_id'],'amount'=>$allocation['amount']]];
+                $expected=[];foreach($part as $row)$expected[(int)$row['inscription_id']]=$this->toCents($row['amount']);
+                $q=$db->prepare("SELECT ID_INSC_DESTI,IMPORT FROM enrollment_fund_movement
+                    WHERE UUID_FACTURA=? AND UUID_PAYMENT=? AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION' FOR UPDATE");
+                $q->execute([$uuid,$result['uuid_payment']]);
+                $actual=[];foreach($q->fetchAll(\PDO::FETCH_ASSOC) as $row){
+                    $id=(int)$row['ID_INSC_DESTI'];$actual[$id]=($actual[$id]??0)+$this->toCents($row['IMPORT']);
+                }
+                ksort($expected);ksort($actual);
+                if($actual!==$expected)throw \Prisma\Sif\Exception\SifException::conflict('Corrected grouped receipt lacks its exact committed member lots');
+                GroupedUc004Coverage::refreshEconomicProjection($db,$uuid);
+            }
+        }
         return $result;
     }
 

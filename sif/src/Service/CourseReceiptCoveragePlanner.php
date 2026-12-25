@@ -44,8 +44,7 @@ final class CourseReceiptCoveragePlanner
         foreach ($rows as $row) {
             if ((string) $row['TIPUS_SERIE'] !== 'A'
                 || (string) $row['TIPUS_FACTURA'] !== 'F1'
-                || (string) $row['ESTAT_FACTURA'] !== 'ISSUED'
-                || (int) $row['HAS_RECTIFICATION'] !== 0
+                || (!in_array($row['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true))
             ) {
                 throw SifException::conflict('Course invoice has a fiscal status requiring manual reconciliation');
             }
@@ -55,7 +54,7 @@ final class CourseReceiptCoveragePlanner
                     throw SifException::conflict('Shared commercial invoice requires its owner');
                 $members=GroupedUc004Coverage::readAll($db,$row['UUID_FACTURA'],true);
                 $member=$members[$idInsc]??null;
-                if(!$member||(string)$member['IDPAG']!==(string)$idpag)
+                if(!$member||(string)$member['IDPAG']!==(string)$idpag||$this->cents($member['TOTAL'])!==$contractCents)
                     throw SifException::conflict('Grouped receipt membership or IDPAG changed');
                 $paid=GroupedUc004Coverage::paidByMember($db,$row['UUID_FACTURA'],$members,true);
                 $coverage[]=['uuid_factura'=>(string)$row['UUID_FACTURA'],'issue_order'=>(int)$row['ISSUE_ORDER'],
@@ -64,6 +63,8 @@ final class CourseReceiptCoveragePlanner
                 continue;
             }
 
+            if($row['ESTAT_FACTURA']!=='ISSUED'||(int)$row['HAS_RECTIFICATION']!==0)
+                throw SifException::conflict('Course invoice has a fiscal status requiring manual reconciliation');
             // F1 for one enrolment can contain 1 positive course line and
             // multiple negative discount rows (PR #622). It is NOT a group
             // invoice merely because it has more than one factura_linia.

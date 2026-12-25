@@ -124,8 +124,14 @@ final class PaymentEnrollmentFundAllocationService
 
         $this->assertPlanMatchesInvoiceAllocations($paymentPayload, $plan);
 
+        $existing = $this->movements->findExternalAllocationsForPayment($db,$uuidPayment,true);
+        $replay=($paymentResult['idempotency_reused']??false)===true;
         foreach ($plan as &$item) {
-            $line = $uc002Ordinary && isset($paymentPayload['manual_linked_scope'])
+            $groupedReplay=$replay&&GroupedUc004Coverage::isShared($db,$item['uuid_factura'],true);
+            if($groupedReplay&&$existing===[])throw SifException::conflict('Grouped replay lacks original member lots');
+            $line=$groupedReplay?(GroupedUc004Coverage::readAll($db,$item['uuid_factura'],true,true)[$item['id_insc']]??null):null;
+            if($groupedReplay&&$line===null)throw SifException::conflict('Grouped replay member missing');
+            $line ??= $uc002Ordinary && isset($paymentPayload['manual_linked_scope'])
                 ? ManualUc004NetCoverage::read($db,$item['uuid_factura'],$item['id_insc'],true) : null;
             $line ??= $uc002Ordinary
                 ? $this->movements->findNetInvoiceLineForInscription(
@@ -159,11 +165,6 @@ final class PaymentEnrollmentFundAllocationService
         }
         unset($item);
 
-        $existing = $this->movements->findExternalAllocationsForPayment(
-            $db,
-            $uuidPayment,
-            true
-        );
         if ($existing !== []) {
             $this->assertExistingPlanMatches($existing, $plan, $uc002Ordinary);
 

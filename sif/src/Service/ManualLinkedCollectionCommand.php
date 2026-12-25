@@ -214,7 +214,7 @@ final class ManualLinkedCollectionCommand
         $net=ManualLinkedSettlementPolicy::cents($payload['manual_linked_scope']['net']);
         $rows=self::rows($db,'SELECT TIPUS_FACTURA,TIPUS_SERIE,ESTAT_FACTURA,EMESA_ABANS_COBRAMENT,TOTAL,IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=?'.$suffix,[$invoice],1);
         $f=$rows[0]??[];
-        if(($f['TIPUS_FACTURA']??null)!=='F1'||($f['TIPUS_SERIE']??null)!=='A'||($f['ESTAT_FACTURA']??null)!=='ISSUED'
+        if(($f['TIPUS_FACTURA']??null)!=='F1'||($f['TIPUS_SERIE']??null)!=='A'||!in_array($f['ESTAT_FACTURA']??null,['ISSUED','RECTIFIED'],true)
             ||(string)($f['EMESA_ABANS_COBRAMENT']??'')!=='1')
             throw SifException::conflict('A full ordinary pre-invoice is required');
         if(GroupedUc004Coverage::isCandidateKey($f['IDEMPOTENCY_KEY']??null)&&GroupedUc004Coverage::isShared($db,$invoice,$locked)){
@@ -222,7 +222,7 @@ final class ManualLinkedCollectionCommand
                 ManualLinkedSettlementPolicy::cents($payload['manual_linked_scope']['paid']),$locked);
             return;
         }
-        if(ManualLinkedSettlementPolicy::cents($f['TOTAL']??null)!==$net)
+        if($f['ESTAT_FACTURA']!=='ISSUED'||ManualLinkedSettlementPolicy::cents($f['TOTAL']??null)!==$net)
             throw SifException::conflict('A full ordinary pre-invoice is required');
         $claim=self::rows($db,"SELECT SOURCE_ID,UUID_FACTURA FROM invoice_before_payment_coverage WHERE SOURCE_TYPE='INSCRIPCIO' AND (SOURCE_ID=? OR UUID_FACTURA=?)".$suffix,[$id,$invoice],2);
         if(count($claim)!==1||(string)$claim[0]['SOURCE_ID']!==(string)$id||$claim[0]['UUID_FACTURA']!==$invoice)
