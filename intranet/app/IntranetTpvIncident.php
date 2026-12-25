@@ -1,0 +1,130 @@
+<?php
+declare(strict_types=1);
+
+/** FAC-001: manual report of a CSV row, never an accounting mutation. */
+final class IntranetTpvIncident
+{
+    private const SLOT = 'tpv_incident_analysis';
+    private const RATE = 'tpv_incident_attempts';
+    public const SUPPORT = 'suport.informatic@prisma.cat';
+
+    public static function clear(array &$session): void { unset($session[self::SLOT]); }
+
+    public static function remember(array &$session, string $actor, array &$result, ?int $now=null): void
+    {
+        $items=[];
+        foreach ($result['rows'] as &$row) {
+            $token=bin2hex(random_bytes(16));
+            $snapshot=[];
+            foreach (['record','date','time','type','order','source_status','terminal','currency','source_date','source_time','source_type','amount_cents','eur_cents','returned_cents',
+                'holder','concept','status','legacy_status','sif_status','sif_movement_count','difference_code'] as $field) {
+                $v=$row[$field]??null;
+                $snapshot[$field]=is_string($v)?self::bounded($v,$field==='concept'?4000:512):(is_int($v)?$v:null);
+            }
+            $snapshot['reasons']=array_map(static fn($v)=>self::bounded((string)$v,100),array_slice($row['reasons']??[],0,20));
+            $items[$token]=['row'=>$snapshot,'state'=>'ready'];
+            $row['incident_token']=$token;
+        }
+        unset($row);
+        $session[self::SLOT]=['actor'=>$actor,'expires'=>($now??time())+900,'items'=>$items,
+            'sif_available'=>($result['sif_available']??false)===true,
+            'history_available'=>($result['history_available']??false)===true,'diagnostic'=>$result['sif_diagnostic']??null];
+    }
+
+    private static function bounded(string $s,int $max): string
+    {
+        if (strlen($s)<=$max) return $s;
+        $s=substr($s,0,$max);
+        while ($s!==''&&!preg_match('//u',$s)) $s=substr($s,0,-1);
+        return $s.' [truncat]';
+    }
+
+    /** The caller holds the session lock throughout delivery. A repeated POST
+     * cannot send twice for the same analysis row, including uncertain SMTP. */
+    public static function report(array &$session,string $actor,mixed $token,mixed $notes,callable $deliver,?int $now=null): array
+    {
+        $now??=time();
+        $batch=$session[self::SLOT]??null;
+        if (!is_string($token)||!preg_match('/^[a-f0-9]{32}$/D',$token)||!is_array($batch)
+            ||($batch['actor']??null)!==$actor||($batch['expires']??0)<=$now||!isset($batch['items'][$token]))
+            throw new RuntimeException('Torna a analitzar el fitxer abans de comunicar la incidència.',409);
+        if (!is_string($notes)||strlen($notes)>8000||!preg_match('//u',$notes)||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/',$notes))
+            throw new InvalidArgumentException('Observacions no vàlides (màxim 2.000 caràcters).',422);
+        if (preg_match_all('/./us',$notes)>2000)
+            throw new InvalidArgumentException('Observacions massa llargues (màxim 2.000 caràcters).',422);
+        $item=&$session[self::SLOT]['items'][$token];
+        if ($item['state']!=='ready') return ['status'=>$item['state'],'reference'=>$item['reference']];
+        $attempts=array_values(array_filter($session[self::RATE]??[],static fn($t)=>is_int($t)&&$t>$now-60));
+        if (count($attempts)>=10) throw new RuntimeException('Massa enviaments seguits. Espera un minut.',429);
+        $attempts[]=$now;
+        $session[self::RATE]=$attempts;
+        $ref=bin2hex(random_bytes(8));
+        $item['reference']=$ref;
+        $item['state']='review';
+        $mail=self::message($batch,$item['row'],$actor,trim($notes),$ref,$now);
+        try { $state=$deliver($mail); } catch (Throwable $e) { $state='review'; }
+        if ($state==='blocked') $item['state']='ready'; // no SMTP call was made
+        elseif ($state==='sent') $item['state']='sent';
+        error_log('INTRA_TPV_INCIDENT ref='.$ref.' status='.($state==='blocked'?'blocked':$item['state']));
+        return ['status'=>$state==='blocked'?'blocked':$item['state'],'reference'=>$ref];
+    }
+
+    private static function message(array $batch,array $r,string $actor,string $notes,string $ref,int $now): array
+    {
+        $money=static fn($v)=>is_int($v)?number_format($v/100,2,',','.').' €':'—';
+        $diagnostic=$batch['diagnostic']??[];
+        $fields=[
+            'Destinatari operatiu'=>self::SUPPORT,'Referència incidència'=>$ref,'Data de comunicació'=>(new DateTimeImmutable('@'.$now))->setTimezone(new DateTimeZone('Europe/Madrid'))->format('d/m/Y H:i:s'),
+            'Usuari Intranet'=>$actor,'Registre CSV'=>$r['record'],'Comanda Redsys'=>$r['order'],'Titular / DNI-NIE'=>$r['holder'],
+            'Concepte'=>$r['concept'],'Data CSV'=>$r['source_date']??$r['date'],'Hora CSV'=>$r['source_time']??$r['time'],
+            'Terminal'=>$r['terminal'],'Moneda'=>$r['currency'],'Tipus moviment'=>$r['source_type']??$r['type'],'Estat original Redsys'=>$r['source_status'],
+            'Import EUR'=>$money($r['eur_cents']),'Import original (unitats menors)'=>$r['amount_cents'],'Import retornat (unitats menors)'=>$r['returned_cents'],
+            'Resultat de l’anàlisi'=>$r['status'],'SIF'=>$r['sif_status'],'GESTIÓ històrica'=>$r['legacy_status'],
+            'Moviments SIF'=>$r['sif_movement_count'],'Discrepància'=>$r['difference_code'],'Motius CSV'=>implode(', ',$r['reasons']),
+            'Cobertura SIF'=>$batch['sif_available']?'Completa':'No disponible','Cobertura GESTIÓ'=>$batch['history_available']?'Completa':'No disponible',
+            'Diagnòstic SIF'=>$diagnostic['code']??null,'HTTP SIF'=>$diagnostic['http_status']??null,
+            'Referència consulta'=>$diagnostic['reference']??null,'Referència PAY'=>$diagnostic['pay_reference']??null,
+            'Observacions de Secretaria'=>$notes,
+        ];
+        $e=static fn($v)=>nl2br(htmlspecialchars((string)($v===null||$v===''?'—':$v),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'));
+        $html='<h2 style="color:#496baa">Incidència — Analitzador TPV</h2><p>Comunicació manual. No acredita cap cobrament ni modifica factures.</p><table style="border-collapse:collapse;width:100%">';
+        foreach ($fields as $label=>$value) $html.='<tr><th style="text-align:left;padding:6px;border:1px solid #d6e0ef">'.$e($label).'</th><td style="padding:6px;border:1px solid #d6e0ef">'.$e($value).'</td></tr>';
+        return ['recipient'=>self::SUPPORT,'subject'=>'Incidència Analitzador TPV · '.$ref,'html'=>$html.'</table>'];
+    }
+
+    /** DEV keeps the existing QA and MailConfig gates; no alternate transport.
+     * Returning blocked means no SMTP attempt, review means outcome uncertain. */
+    public static function deliver(array $message): string
+    {
+        require_once __DIR__.'/MailConfig.php';
+        $env=getenv('SIF_ENV');
+        $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+        if ($env!=='development'||getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
+            ||!MailConfig::TEST_SEND_ENABLED||!in_array(MailConfig::domain($qa),['prisma.cat','formacio.prisma.cat'],true)
+            ||!in_array(strtolower($qa),array_map(static fn($v)=>strtolower(trim($v)),MailConfig::TEST_RECIPIENTS),true))
+            return 'blocked';
+        // Same private Secretariat credential source used by Intranet::getAuthSMTP_Secretaria.
+        require_once __DIR__.'/LegacyConnexioWeb.php';
+        require_once __DIR__.'/IntranetPrivateDependencies.php';
+        try {
+            $db=new LegacyConnexioWeb();
+            $db->connectarBD();
+            try {
+                $stmt=$db->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)');
+                $key='autentificacioSecretaria';
+                if (!$stmt||!$stmt->bind_param('s',$key)||!$stmt->execute()||!$stmt->bind_result($raw)||$stmt->fetch()!==true) return 'blocked';
+                $auth=explode('|',(string)$raw,3);
+                if ($stmt->fetch()!==null||count($auth)!==3||trim($auth[2])==='') return 'blocked';
+            } finally { $db->closeStmt(); $db->desconectarBD(); }
+            $mailer=IntranetPrivateDependencies::newMailer();
+            $mailer->CharSet='UTF-8';
+            $mailer->Timeout=15;
+            $from=trim($auth[0]); $name=trim($auth[2]);
+            if (!MailConfig::configure($mailer,$from,$auth[1],$from)
+                ||!$mailer->setFrom($from,$name)||!$mailer->addAddress($qa,'QA PrisMa')) return 'blocked';
+            $mailer->Subject='[DEV QA] '.$message['subject'];
+            $mailer->msgHTML($message['html']);
+        } catch (Throwable $e) { return 'blocked'; }
+        return MailConfig::send($mailer)?'sent':'review';
+    }
+}

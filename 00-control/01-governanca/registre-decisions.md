@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FAC001-INCIDENCIES-2026-12-25-01 — Comunicar incidències TPV
+
+**ACORDADA per Meriem:** quarta icona per qualsevol registre, avís manual a Suport Informàtic via política SMTP DEV QA existent, snapshot de sessió i confirmació, sense escriptures fiscals ni flags. PHP WASM/Node PASS offline; correu real bloquejat amb MailConfig OFF, SMTP/HTTP/MySQL/visual/FTP NV. [Decisió](./DEC-INTRA-FAC001-INCIDENCIES-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-SIS-PASSOS-2026-12-25-01 — Separació del cobrament i factura, comprovació bancària i previsualització
 
 **ACORDADA per Meriem:** sis passos, comprovació exacta de banc read-only, previsualització PrisMa, diagnòstic WEB de comptes separats i transport DEV canònic. Sense canvi fiscal, flags ni desplegament. PHP WASM i Node PASS offline; hosting NV. [Decisió](./DEC-INTRA-FACTURA-MANUAL-SIS-PASSOS-2026-12-25-01.md).

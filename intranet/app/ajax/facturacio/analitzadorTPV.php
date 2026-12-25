@@ -6,6 +6,7 @@ require_once $root.'/IntranetMutationCsrf.php';
 require_once $root.'/IntranetTpvCsvReader.php';
 require_once $root.'/IntranetTpvInspection.php';
 require_once $root.'/IntranetTpvManualHandoff.php';
+require_once $root.'/IntranetTpvIncident.php';
 require_once $root.'/inc/comprovarSessio.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store');
@@ -15,9 +16,19 @@ try {
     $route='/facturacio/analitzador-tpv/';
     $user=IntranetSectionAccess::authorize((bool)($configOk??false),$route);
     [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+    if (($_SERVER['REQUEST_METHOD']??'')!=='POST') throw new InvalidArgumentException('Acció no vàlida.',422);
+    if (($_POST['action']??'')==='REPORT_INCIDENT') {
+        if (array_diff(array_keys($_POST),['action','incident_token','observations'])||$_FILES)
+            throw new InvalidArgumentException('Petició no vàlida.',422);
+        $report=IntranetTpvIncident::report($_SESSION,$actor,$_POST['incident_token']??null,
+            $_POST['observations']??'', [IntranetTpvIncident::class,'deliver']);
+        echo json_encode(['ok'=>true,'report'=>$report],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+        return;
+    }
     // Retire stale two-step session state; reject the former mutation action.
     unset($_SESSION['tpv_analysis']);
     IntranetTpvManualHandoff::clear($_SESSION);
+    IntranetTpvIncident::clear($_SESSION);
     if (($_SERVER['REQUEST_METHOD']??'')!=='POST' || ($_POST['action']??'')!=='ANALYZE')
         throw new InvalidArgumentException('Acció no vàlida.',422);
     $file=$_FILES['csv']??null;
@@ -62,6 +73,7 @@ try {
     }
     $result=IntranetTpvInspection::project($parsed['rows'],$reply,$historyAvailable);
     IntranetTpvManualHandoff::remember($_SESSION,$actor,$result);
+    IntranetTpvIncident::remember($_SESSION,$actor,$result);
     echo json_encode(['ok'=>true,'result'=>$result],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
     $status=(int)$e->getCode();
