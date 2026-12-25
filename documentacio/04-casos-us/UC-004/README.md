@@ -2,6 +2,8 @@
 
 ## Càrrega inicial i 503 · 25/12/2026
 
+**Seguiment #2265:** log DEV amb stage RENDER i hook fallback; el bootstrap compartit sobreescrivia `$root` i generava `app/app/`. Includes UC004 ancorats al directori del controlador, fases de diagnòstic diferenciades; Node 10/10 PASS offline, prova PHP preparada NV, retest DEV pendent. Increment FTP només `app/ajax/mostrarMain.php` si la vista privada anterior ja hi és.
+
 [DEC-UC004-INITIAL-VIEW-503-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-INITIAL-VIEW-503-2026-12-25-01.md): correcció del render inicial sense Intranet.php, diagnòstic segur `INTRA_UC004_INITIAL_VIEW_FAIL` i panell d'error visible. 9 Node PASS offline, PHP/hosting NV; cap canvi de flags, permisos ni emissor. #2234 ja fusionada (GitHub; no acredita QA). FTP dels quatre fitxers runtime pendent.
 
 ## Confirmació del correu · 24/12/2026

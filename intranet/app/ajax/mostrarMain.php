@@ -22,13 +22,13 @@ if (($_GET['url'] ?? null) === '/alumnes/genera-factura-abans-pagar/') {
         $stage = 'ROUTE';
         if (array_keys($_GET) !== ['url']) throw new RuntimeException('INVALID_ROUTE', 422);
         $stage = 'DEV_GATE';
-        require_once $root . '/app/SifInvoiceBeforePaymentAccess.php';
+        require_once dirname(__DIR__) . '/SifInvoiceBeforePaymentAccess.php';
         if (!SifInvoiceBeforePaymentAccess::devEnabled()) throw new RuntimeException('UC004_DEV_FLAG_OFF', 503);
         $stage = 'ORIGIN';
-        require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+        require_once dirname(__DIR__) . '/LegacyInvoiceMutationAuthorization.php';
         LegacyInvoiceMutationAuthorization::assertSameOrigin();
         $stage = 'SESSION';
-        require $root . '/app/inc/comprovarSessio.php';
+        require dirname(__DIR__) . '/inc/comprovarSessio.php';
         if (!($configOk ?? false) || session_status() !== PHP_SESSION_ACTIVE) {
             // The session bootstrap records a controlled stage and distinguishes
             // an unavailable backend from a genuinely absent/invalid session.
@@ -43,8 +43,19 @@ if (($_GET['url'] ?? null) === '/alumnes/genera-factura-abans-pagar/') {
         $stage = 'ACL_READ';
         SifInvoiceBeforePaymentAccess::devUser();
         session_write_close();
+        // comprovarSessio.php executes in this scope and assigns $root to app/.
+        // Resolve paths against this file, never against a mutable include variable.
+        $stage = 'RENDER_INCLUDE';
+        $viewFile = dirname(__DIR__) . '/Uc004InvoiceBeforePaymentPageView.php';
+        if (!is_file($viewFile) || !is_readable($viewFile)) {
+            throw new RuntimeException('UC004_VIEW_FILE_UNAVAILABLE', 503);
+        }
+        require_once $viewFile;
+        $stage = 'RENDER_CLASS';
+        if (!class_exists(Uc004InvoiceBeforePaymentPageView::class, false)) {
+            throw new RuntimeException('UC004_VIEW_CLASS_UNAVAILABLE', 503);
+        }
         $stage = 'RENDER';
-        require_once $root . '/app/Uc004InvoiceBeforePaymentPageView.php';
         $html = Uc004InvoiceBeforePaymentPageView::render();
         while (ob_get_level() > $level) ob_end_clean();
         header('Content-Type: text/html; charset=utf-8');
@@ -56,10 +67,12 @@ if (($_GET['url'] ?? null) === '/alumnes/genera-factura-abans-pagar/') {
         $reference = bin2hex(random_bytes(8));
         $cause = $error->getPrevious() ?? $error;
         // Never log arbitrary messages, stacks, credentials, DNI, URLs or SQL.
-        $kind = $cause instanceof Error ? 'PHP_ERROR'
-            : ($cause instanceof mysqli_sql_exception ? 'DB_ERROR' : 'EXCEPTION');
+        $kind = $cause instanceof ParseError ? 'PHP_PARSE_ERROR'
+            : ($cause instanceof Error ? 'PHP_ERROR'
+                : ($cause instanceof mysqli_sql_exception ? 'DB_ERROR' : 'EXCEPTION'));
         $reason = in_array($cause->getMessage(), [
             'UC004_DEV_FLAG_OFF', 'SESSION_REQUIRED', 'METHOD_NOT_ALLOWED', 'INVALID_ROUTE',
+            'UC004_VIEW_FILE_UNAVAILABLE', 'UC004_VIEW_CLASS_UNAVAILABLE',
             'INTRA_LEGACY_DB_CREDENTIALS_NOT_SEPARATE', 'INTRA_LEGACY_DB_INCOMPLETE',
             'INTRA_LEGACY_DB_INVALID', 'INTRA_LEGACY_DB_ENVIRONMENT',
             'INTRA_LEGACY_DB_PRIVATE_CONFIG_UNAVAILABLE', 'INTRA_LEGACY_DB_PRIVATE_CONFIG_INVALID',
@@ -70,7 +83,7 @@ if (($_GET['url'] ?? null) === '/alumnes/genera-factura-abans-pagar/') {
         header('X-UC004-Reference: ' . $reference);
         // Preserve the existing error notification hook when it is available.
         try {
-            require_once $root . '/app/inc/missatgesError.php';
+            require_once dirname(__DIR__) . '/inc/missatgesError.php';
             missatgeError($status);
         } catch (Throwable $ignored) {
             echo '<div role="alert">No es pot carregar Generar factura abans de pagar.</div>';
