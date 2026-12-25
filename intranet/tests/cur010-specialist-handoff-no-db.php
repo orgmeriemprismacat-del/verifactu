@@ -20,6 +20,16 @@ $unconfigured=new CourseCancellationSpecialistBridge();
 $noDb=new class extends PDO {public function __construct(){}};
 $held=$unconfigured->facts($noDb,$noDb,$m,$m['children'][0],static fn()=>true);
 check(($held['specialist']??null)==='PACK'&&!isset($held['specialist_phase']),'factory with no native port remains held without DB writes');
+check(CourseCancellationSpecialistBridge::missingOwners($m,null)===['GRUP','PACK','REGAL','USOC'],'new root refuses all missing native owners');
+$ordinary=['children'=>[['commercial_owner'=>'ORDINARY']]];
+check(CourseCancellationSpecialistBridge::missingOwners($ordinary,null)===[],'ordinary roster available without specialist registry');
+check(CourseCancellationSpecialistBridge::missingOwners(['children'=>[[],['commercial_owner'=>'CERTIFICATE_REVIEW']]],$unconfigured)===['REVIEW'],'unknown ownership and certificate require review before fresh root');
+$port=new class implements CourseCancellationSpecialistPort {
+    public function owner():string{return 'PACK';}
+    public function read(PDO $sif,PDO $web,array $binding,Closure $assertFence):array{throw new LogicException('not expected');}
+    public function step(PDO $sif,PDO $web,array $binding,string $phase,string $proofHash,Closure $assertFence):void{throw new LogicException('not expected');}
+};
+check(CourseCancellationSpecialistBridge::missingOwners($m,new CourseCancellationSpecialistBridge([$port]))===['GRUP','REGAL','USOC'],'only unregistered owners are rejected');
 $fixture=static function(array $m,array $child,string $phase):array {
     $b=CourseCancellationSpecialistBridge::binding($m,$child);
     return ['binding'=>$b,'phase'=>$phase,'pay_verified'=>true,'approval_ref'=>'approval-'.$b['owner'],

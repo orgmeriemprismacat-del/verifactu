@@ -123,8 +123,8 @@ SQL;
     public static function render(array $rows, int $year, string $month, string $order, int $asc): string
     {
         $e = static fn(mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $html = "<div class='card-header'><h2 class='title course-status-result-title'>RESULTATS DE LA CERCA ".$e($month)."/".$e($year)."</h2></div>"
-            ."<div class='card-body course-status-result-body'><p class='course-status-source small'>Recompte operatiu WEB (mode transitori). PAGATS: matrícula amb pagament projectat positiu i preu positiu; no implica liquidació completa ni conciliació SIF.</p>"
+        $html = "<header class='course-status-result-header'><h2 class='course-status-result-title'>RESULTATS DE LA CERCA ".$e($month)."/".$e($year)."</h2></header>"
+            ."<div class='course-status-result-body'><p class='course-status-source small'>Recompte operatiu WEB (mode transitori). PAGATS: matrícula amb pagament projectat positiu i preu positiu; no implica liquidació completa ni conciliació SIF.</p>"
             ."<div class='table-responsive course-status-table-scroll' tabindex='0' role='region' aria-label='Taula d’estat dels cursos'><table class='table table-striped table-bordered table-hover table-order text-center align-middle'><thead><tr>";
         foreach (['codi'=>'CURS','titol'=>'TÍTOL','inscrits'=>'INSCRITS','pagats'=>'PAGATS','altres'=>'ALTRES','estat'=>'ESTAT','accio'=>'ACCIÓ'] as $key=>$label) {
             $attr = in_array($key, ['codi','titol','estat'], true)

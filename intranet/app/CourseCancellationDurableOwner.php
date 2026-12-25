@@ -77,7 +77,15 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
                 $this->requireGuard();
                 return (new EditionCancellationManifestRepository())->withRoot($this->sif,$requestId,$scope['edition_id'],$scope['actor'],
                     $command['from'],$fingerprint,
-                    fn(string $uuid):array=>CourseCancellationBatchPlan::freezeConfirmed($command,$requestId,$uuid,$this->previewSource($command)),
+                    function(string $uuid)use($command,$requestId):array {
+                        $candidate=CourseCancellationBatchPlan::freezeConfirmed($command,$requestId,$uuid,$this->previewSource($command));
+                        // Only the fresh-root builder: don't strand an edition
+                        // with ordinary children already withdrawn and a missing
+                        // specialist. The admission fence cleans proven orphans.
+                        if (CourseCancellationSpecialistBridge::missingOwners($candidate['manifest'],$this->specialists)!==[])
+                            throw new DomainException('CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE',409);
+                        return $candidate;
+                    },
                     fn(PDO $db,string $edition,string $request):bool=>$db===$this->sif && $edition===$scope['edition_id']
                         && $request===$requestId && $this->guard(),
                     function(array $root)use($run):array {$this->manifest=$root['manifest'];return $run($this->manifest);},
