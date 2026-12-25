@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/IntranetLegacyDatabaseConfig.php';
 /**
 * @class ConnexioMoodle
 * @brief Contó tota la informació relacionada amb la connexió a la base de dades Intranet
@@ -7,6 +8,7 @@ class ConnexioMoodleAntic {
    public $servidor; /**< string Nom de la maquina on es troba la BD, generalment es localhost */
    public $nomBD; /**< string Nom de la BD  */
    public $nomUsuari; /**< string Nom del usuari autoritzat a entrar a la BD  */
+   public $port;
    public $password; /**< string Contrasenyaa de l'usuari */
    public $numRows; /**< string Numero files de la consulta */
 
@@ -20,7 +22,8 @@ class ConnexioMoodleAntic {
    */
    public function __construct()
    {
-      require dirname(__DIR__) . '/private/config/parametres-connexio-moodle-antic.php'; //Fitxer que conté el user, password, server, dbname
+      ['host'=>$servidor,'name'=>$bbdd,'user'=>$usuari,'password'=>$pw,'port'=>$port] = IntranetLegacyDatabaseConfig::read('MOODLE_OLD');
+      $this->port=$port;
 
       $this->servidor=$servidor;
       $this->nomBD=$bbdd;
@@ -36,7 +39,7 @@ class ConnexioMoodleAntic {
    public function connectarBD()
    {
       /* Obrim la connexió */
-      $this->connexio = new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD);
+      $this->connexio = new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD, $this->port);
 
       /* Comprovem la connexió */
       if (mysqli_connect_errno()) {
