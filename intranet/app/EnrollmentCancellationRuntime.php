@@ -70,6 +70,11 @@ final class EnrollmentCancellationRuntime
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false]);
             if ($db->query('SELECT DATABASE()')->fetchColumn() !== $expected) { throw new RuntimeException('Identitat de base acadèmica incorrecta', 503); }
             $db->exec("SET time_zone='+00:00'");
+            if ($name==='WEB') {
+                require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
+                TransitionalDedicatedWebWriter::assertIndependent($user,(string)getenv($prefix.'_PASSWORD'),'CANCELLATION');
+                TransitionalDedicatedWebWriter::assertPdo($db,'CANCELLATION');
+            }
             return $db;
         } catch (PDOException $error) { throw new RuntimeException('No es pot connectar a la base acadèmica', 503, $error); }
     }

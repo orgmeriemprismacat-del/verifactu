@@ -445,7 +445,7 @@ final class IntranetAcademicCertificateService
         if (isset($expected['projection_revision'])) {
             $updateSql .= ' AND COALESCE((SELECT MAX(p.REVISION) FROM academic_identity_projection_history p WHERE p.ENROLLMENT_ID=i.ID),0)=?';
         }
-        $db = new LegacyConnexioWeb();
+        $db = new LegacyConnexioWeb('CERTIFICATE');
         $db->connectarBD();
         try {
             if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) throw new RuntimeException('Registre acadèmic no disponible',503);

@@ -68,6 +68,9 @@ final class NoviceSecretaryWebWriterConnection
                 static fn(array $row): bool => strtoupper((string)$row['ENGINE']) !== 'INNODB')) {
                 throw new RuntimeException('UC111_WEB_WRITER_TRANSACTIONAL_TABLES_REQUIRED', 503);
             }
+            require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
+            \TransitionalDedicatedWebWriter::assertIndependent($s['user'],$s['password'],'DISCOUNT_NOVICE');
+            \TransitionalDedicatedWebWriter::assertMysqli($db,'DISCOUNT_NOVICE');
             return $db;
         } catch (Throwable $error) {
             $db->close();

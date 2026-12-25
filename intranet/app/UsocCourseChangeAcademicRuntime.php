@@ -15,8 +15,8 @@ final class UsocCourseChangeAcademicRuntime
 
     public static function create(SifInternalUsocClient $client): UsocCourseChangeAcademicService
     {
-        $web=self::connection('WEB_WRITER');
-        $allocator=self::connection('WEB_WRITER'); // Autocommit sequence reservation, as in the original.
+        $web=self::connection('WEB_WRITER','USOC_CHANGE');
+        $allocator=self::connection('WEB_WRITER','INTRA_ALLOCATOR'); // Autocommit sequence reservation, as in the original.
         $current=self::connection('MOODLE'); $previous=self::connection('MOODLE_PREVIOUS');
         $identities=[];
         foreach ([$web,$current,$previous] as $db) {
@@ -34,7 +34,7 @@ final class UsocCourseChangeAcademicRuntime
         $allowed=array_filter(array_map('strtoupper',array_map('trim',explode(',',(string)getenv('SIF_USOC_CANCELLATION_ACADEMIC_ROLES')))));
         if ($allowed===[] || array_intersect($allowed,array_map('strtoupper',$roles))===[]) throw new RuntimeException('Academic cancellation role unavailable',403);
         require_once __DIR__ . '/UsocCancellationAcademicService.php';
-        $web=self::connection('WEB_WRITER');$current=self::connection('MOODLE');$previous=self::connection('MOODLE_PREVIOUS');$seen=[];
+        $web=self::connection('WEB_WRITER','CANCELLATION');$current=self::connection('MOODLE');$previous=self::connection('MOODLE_PREVIOUS');$seen=[];
         foreach ([$web,$current,$previous] as $db) {
             $key=json_encode($db->query('SELECT @@server_uuid,DATABASE()')->fetch(PDO::FETCH_NUM));
             if(isset($seen[$key]))throw new RuntimeException('Academic databases must be distinct',503);$seen[$key]=true;
@@ -42,7 +42,7 @@ final class UsocCourseChangeAcademicRuntime
         return new UsocCancellationAcademicService($web,new UsocMoodleCourseWithdrawal($current,$previous),$client);
     }
 
-    private static function connection(string $name): PDO
+    private static function connection(string $name,?string $profile=null): PDO
     {
         $environment=(string)getenv('SIF_ENV');
         if (!in_array($environment,['development','test', 'preproduction'],true)) throw new RuntimeException('USOC academic adapter is restricted to DEV/TEST',503);
@@ -68,11 +68,18 @@ final class UsocCourseChangeAcademicRuntime
                 if ((string)getenv($other) !== '' && strcasecmp($user,(string)getenv($other))===0) throw new RuntimeException('Academic writer must use an independent account',503);
             }
         }
+        $password=(string)getenv($prefix.'_PASSWORD');
+        if ($profile!==null) {
+            require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
+            $settings=TransitionalDedicatedWebWriter::settings($profile,['host'=>$options['host'],'name'=>$expected,'user'=>$user,'password'=>$password]);
+            $user=$settings['user'];$password=$settings['password'];
+        }
         try {
-            $db=new PDO($dsn,$user,(string)getenv($prefix.'_PASSWORD'),[
+            $db=new PDO($dsn,$user,$password,[
                 PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
             $db->exec("SET time_zone = '+00:00'");
             if ($db->query('SELECT DATABASE()')->fetchColumn() !== $expected) throw new RuntimeException('Academic database differs from pin',503);
+            if ($profile!==null) TransitionalDedicatedWebWriter::assertPdo($db,$profile);
             return $db;
         } catch (PDOException $error) { throw new RuntimeException('Academic database connection unavailable',503,$error); }
     }

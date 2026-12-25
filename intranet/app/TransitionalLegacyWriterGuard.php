@@ -45,6 +45,8 @@ final class TransitionalLegacyWriterGuard
         try{$row=$r->fetch_row();}
         finally{$r->free();}
         if(($row[0]??null)!==(getenv('SIF_ENV')==='preproduction'?'web_pre':'gestio'))self::blocked();
+        require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
+        TransitionalDedicatedWebWriter::assertMysqli($db,'LEGACY_SHARED');
     }
 
     public static function assertSql(string $sql):void

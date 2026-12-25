@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/TransitionalLegacyWriterGuard.php';
+require_once __DIR__ . '/inc/TransitionalDedicatedWebWriter.php';
 require_once __DIR__ . '/PrismaWebLayout.php';
 
 /**
@@ -29,10 +30,17 @@ class ConnexioBBDDSTMT {
    * @brief Constructor de la classe
    * @return Connexi� de la base de dades.
    */
-   public function __construct()
+   private ?string $writerProfile = null;
+   private ?mysqli $verifiedWriter = null;
+   private ?int $verifiedWriterThread = null;
+   private array $writerBase = [];
+
+   public function __construct(?string $profile = null)
    {
       require_once PrismaWebLayout::path('inc/WebDatabaseConfig.php');
-      $webConfig = WebDatabaseConfig::read();
+      $this->writerBase = WebDatabaseConfig::read();
+      $this->writerProfile = $profile;
+      $webConfig = $profile === null ? $this->writerBase : TransitionalDedicatedWebWriter::settings($profile,$this->writerBase);
       $servidor = $webConfig['host'];
       $bbdd = $webConfig['name'];
       $usuari = $webConfig['user'];
@@ -62,7 +70,14 @@ class ConnexioBBDDSTMT {
          throw new Exception("No es pot connectar: " . mysqli_connect_error());
       }
 
-      TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
+      $this->verifiedWriter = null;
+      $this->verifiedWriterThread = null;
+      if (TransitionalDedicatedWebWriter::requested() && $this->writerProfile !== null) {
+         try { TransitionalDedicatedWebWriter::assertMysqli($this->connexio,$this->writerProfile); }
+         catch (Throwable $e) { $this->connexio->close(); throw $e; }
+         $this->verifiedWriter = $this->connexio;
+         $this->verifiedWriterThread = (int)$this->connexio->thread_id;
+      } else TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
       if (!$this->connexio->set_charset("utf8mb4")) {
          throw new RuntimeException("WEB_DB_CHARSET_UTF8MB4_FAILED");
       }
@@ -75,7 +90,11 @@ class ConnexioBBDDSTMT {
    */
    function prepare($sentenciaSQL)
    {
-      TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
+      if (TransitionalDedicatedWebWriter::requested() && $this->writerProfile !== null) {
+         if ($this->verifiedWriter !== $this->connexio || $this->verifiedWriterThread !== (int)$this->connexio->thread_id)
+            throw new RuntimeException('Dedicated WEB session changed',503);
+         TransitionalDedicatedWebWriter::assertPrepared($sentenciaSQL,$this->writerProfile);
+      } else TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
       $this->sentencia =$this->connexio->prepare($sentenciaSQL);
       return $this->sentencia;
    }
@@ -226,14 +245,20 @@ class ConnexioBBDDSTMT {
    {
       // La connexio de negoci pot tenir una transaccio oberta encara que
       // @@autocommit = 1; nomes una connexio nova garanteix el commit de reserva.
-      $db = new mysqli($this->servidor, $this->nomUsuari, $this->password, $this->nomBD, $this->port);
+      if (TransitionalDedicatedWebWriter::requested()) {
+         if ($this->writerProfile === null) throw new RuntimeException('IDPAG requires an authorized writer',503);
+         $allocator = TransitionalDedicatedWebWriter::settings('WEB_ALLOCATOR',$this->writerBase);
+         $db = new mysqli($allocator['host'],$allocator['user'],$allocator['password'],$allocator['name'],$this->port);
+      } else {
+         $db = new mysqli($this->servidor, $this->nomUsuari, $this->password, $this->nomBD, $this->port);
+      }
       if ($db->connect_errno) {
          throw new Exception('No es pot obrir connexio independent per reservar IDPAG');
       }
       $lockName = 'prisma_inscripcions_idpag_allocator';
       $lockHeld = false;
       try {
-         TransitionalLegacyWriterGuard::assertWebSession($db);
+         TransitionalDedicatedWebWriter::assertMysqli($db,'WEB_ALLOCATOR');
          if (!$db->set_charset('utf8mb4')) {
             throw new Exception('No es pot configurar charset IDPAG');
          }

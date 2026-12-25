@@ -60,7 +60,7 @@ final class UC020bPendingEnrollmentWriter
         }
         return new self($db,UC020bPendingCatalogPolicy::fromEnvironment(),static function():int {
             require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-            return (new ConnexioBBDDSTMT())->reserveIdPag();
+            return (new ConnexioBBDDSTMT('SENSITIVE_ENROLLMENT'))->reserveIdPag();
         });
     }
 

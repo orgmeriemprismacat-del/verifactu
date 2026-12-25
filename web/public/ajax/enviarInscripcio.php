@@ -181,7 +181,7 @@ try {
 	$textCodiCurs = new Text($_POST['codiCurs']);
 	$textTitolCurs = new Text($_POST['titolCurs']);
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('ENROLLMENT');
 	$connexio->connectarBD();
 	// DEV-only: promotions use non-unique coupon indexes with FOR UPDATE.
 	// READ COMMITTED disables the InnoDB gap locks required for a safe claim.
