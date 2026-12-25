@@ -341,12 +341,13 @@
                             r.origin!==Number(id)||r.destination!==Number(command.destination)||!Number.isSafeInteger(r.amount_cents)||
                             r.amount_cents<=0||r.amount_cents!==requested||r.remaining_cents!==item.reserved-requested||!Number.isSafeInteger(r.receipt_count)||r.receipt_count<1||r.receipt_count>chosen.length||
                             !Number.isSafeInteger(r.source_invoice_count)||r.source_invoice_count<1||r.source_invoice_count>chosen.length||typeof r.approval_ready!=='boolean'||
+                            (r.invoice_scope_count!==undefined&&(!Number.isSafeInteger(r.invoice_scope_count)||r.invoice_scope_count<0||r.invoice_scope_count>chosen.length))||
                             typeof r.scope_sha256!=='string'||!/^[a-f0-9]{64}$/.test(r.scope_sha256)) {
                             status.text('La revisió no és verificable. Torna a consultar l’expedient.');return;
                         }
                         if (r.approval_ready) {
                             review={destination:command.destination,digest:r.scope_sha256,amount:r.amount_cents,selection:chosen.slice()};
-                            status.text('Traspàs '+(r.remaining_cents>0?'parcial':'íntegre')+' verificat: '+money(r.amount_cents)+'. Romanent reservat: '+money(r.remaining_cents)+'. Cobraments d’origen: '+r.receipt_count+' · Factures d’origen: '+r.source_invoice_count+'.');
+                            status.text('Traspàs '+(r.remaining_cents>0?'parcial':'íntegre')+' verificat: '+money(r.amount_cents)+'. Romanent reservat: '+money(r.remaining_cents)+'. Cobraments d’origen: '+r.receipt_count+' · Factures d’origen: '+r.source_invoice_count+(r.invoice_scope_count>0?' · Reassignacions fiscals: '+r.invoice_scope_count:'')+'.');
                             confirm.prop('disabled',false);
                         } else status.text('Import revisat: '+money(r.amount_cents)+' · Factures d’origen: '+r.source_invoice_count+'. Falta l’aprovació independent; encara no es pot confirmar.');
                     }).fail(function(){if(current())status.text('No s’ha pogut acreditar el traspàs. No s’ha modificat cap import.');})
@@ -502,7 +503,8 @@
                     var metrics = $('<div class="v12-refund-grid"></div>').appendTo(card);
                     [['Import de l’expedient', item.requested], ['Import reservat', item.reserved],
                         ['Pendent de decidir', item.pending_decision], ['Autoritzat', item.authorized],
-                        ['Pendent de retornar', item.pending_return], ['Retorn confirmat', item.confirmed]].forEach(function (pair) {
+                        ['Pendent de retornar', item.pending_return], ['Retorn confirmat', item.confirmed],
+                        ['Traspassat', item.transferred], ['Conservat per acord', item.retained]].forEach(function (pair) {
                         if (Number.isSafeInteger(pair[1]) && pair[1] >= 0) {
                             metrics.append($('<div></div>').append($('<small></small>').text(pair[0]),
                                 $('<strong></strong>').text((pair[1] / 100).toFixed(2).replace('.', ',') + ' €')));

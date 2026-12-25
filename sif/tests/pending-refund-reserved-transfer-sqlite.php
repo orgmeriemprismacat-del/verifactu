@@ -34,6 +34,11 @@ final class ReservedTransferFixture extends PDO {
         if ($this->mysqlMetadata && $attribute===PDO::ATTR_PERSISTENT) return false;
         return parent::getAttribute($attribute);
     }
+    public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false {
+        // This fixture deliberately omits optional historical fiscal views.
+        if (str_starts_with($query,'SELECT TABLE_NAME FROM information_schema.')) $query='SELECT NULL WHERE 0';
+        return $fetchMode===null?parent::query($query):parent::query($query,$fetchMode,...$fetchModeArgs);
+    }
     public function prepare(string $sql,array $options=[]):PDOStatement|false {
         if ($this->mysqlMetadata && str_contains($sql,'information_schema.TABLES'))
             $sql="SELECT 'InnoDB' AS ENGINE";

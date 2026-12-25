@@ -38,7 +38,7 @@ final class PendingRefundReservedTransferProof
     /** An approved full own-hold disposition. No foreign reservation
      * becomes spendable, and no part of a prior REFUND enters this plan. */
     public static function allocation(string $caseId,int $version,int $origin,int $destination,
-        string $uuidOperation,array $parts,array $roots,array $baseline,array $projection,bool $withdrawal=false,?array $approvalSeal=null,?array $reservation=null):array
+        string $uuidOperation,array $parts,array $roots,array $baseline,array $projection,bool $withdrawal=false,?array $approvalSeal=null,?array $reservation=null,?array $invoiceScope=null):array
     {
         self::check(CourseReceiptOwnershipJournal::uuid($caseId) && $version>0
             && $origin>0 && $destination>0 && $origin!==$destination
@@ -65,7 +65,7 @@ final class PendingRefundReservedTransferProof
             && CourseReceiptOwnershipJournal::sha($approvalSeal['scope_sha256']??null)
             && is_string($approvalSeal['approval_ref']??null) && trim($approvalSeal['approval_ref'])!==''
             && strlen($approvalSeal['approval_ref'])<=160) : $approvalSeal===null);
-        $proof=['schema'=>$reservation!==null?'FAC044_WITHDRAWAL_PARTIAL_TRANSFER_V1':($withdrawal?'FAC044_WITHDRAWAL_TRANSFER_V1':'FAC044_COURSE_CANCELLATION_TRANSFER_V1'),'case_id'=>$caseId,'case_version'=>$version,
+        $proof=['schema'=>$invoiceScope!==null?'FAC044_WITHDRAWAL_SCOPED_TRANSFER_V1':($reservation!==null?'FAC044_WITHDRAWAL_PARTIAL_TRANSFER_V1':($withdrawal?'FAC044_WITHDRAWAL_TRANSFER_V1':'FAC044_COURSE_CANCELLATION_TRANSFER_V1')),'case_id'=>$caseId,'case_version'=>$version,
             'origin'=>$origin,'destination'=>$destination,'uuid_operation'=>$uuidOperation,
             'parts'=>$parts,'roots'=>$roots,'baseline'=>$baseline,'projection'=>$plan,'transferred_cents'=>$sum];
         if ($withdrawal) $proof['approval']=$approvalSeal;
@@ -81,20 +81,26 @@ final class PendingRefundReservedTransferProof
                 && ($after!==[] || $reservation['prior_transferred_cents']>0));
             $proof['reservation']=['prior_transferred_cents'=>$reservation['prior_transferred_cents'],'before'=>$before,'after'=>$after];
         }
+        if ($invoiceScope!==null) {
+            self::check($withdrawal);
+            PendingRefundScopedTransfer::decode($proof,$invoiceScope);
+            $proof['invoice_scope']=['manifest_json'=>$invoiceScope['manifest_json'],'decision_event_uuid'=>$invoiceScope['decision_event_uuid'],
+                'decision_sha256'=>$invoiceScope['decision_sha256']];
+        }
         return $proof;
     }
 
     /** Verify a stored event anchor without depending on JSON object ordering. */
     public static function decode(array $proof):array
     {
-        self::check(in_array($proof['schema']??null,['FAC044_COURSE_CANCELLATION_TRANSFER_V1','FAC044_WITHDRAWAL_TRANSFER_V1','FAC044_WITHDRAWAL_PARTIAL_TRANSFER_V1'],true)
+        self::check(in_array($proof['schema']??null,['FAC044_COURSE_CANCELLATION_TRANSFER_V1','FAC044_WITHDRAWAL_TRANSFER_V1','FAC044_WITHDRAWAL_PARTIAL_TRANSFER_V1','FAC044_WITHDRAWAL_SCOPED_TRANSFER_V1'],true)
             && is_string($proof['case_id']??null) && is_int($proof['case_version']??null)
             && is_int($proof['origin']??null) && is_int($proof['destination']??null)
             && is_string($proof['uuid_operation']??null) && is_array($proof['parts']??null)
             && is_array($proof['roots']??null) && is_array($proof['baseline']??null)
             && is_array($proof['projection']??null));
         $canonical=self::allocation($proof['case_id'],$proof['case_version'],$proof['origin'],$proof['destination'],
-            $proof['uuid_operation'],$proof['parts'],$proof['roots'],$proof['baseline'],$proof['projection'],$proof['schema']!=='FAC044_COURSE_CANCELLATION_TRANSFER_V1',$proof['approval']??null,$proof['reservation']??null);
+            $proof['uuid_operation'],$proof['parts'],$proof['roots'],$proof['baseline'],$proof['projection'],$proof['schema']!=='FAC044_COURSE_CANCELLATION_TRANSFER_V1',$proof['approval']??null,$proof['reservation']??null,$proof['invoice_scope']??null);
         self::check(count($canonical)===count($proof) && array_diff_key($proof,$canonical)===[]
             && TransitionalCourseChangeEventBinding::digest($canonical)===TransitionalCourseChangeEventBinding::digest($proof));
         return $canonical;
@@ -111,6 +117,12 @@ final class PendingRefundReservedTransferProof
             WHERE UUID_OPERATION=? ORDER BY UUID_MOVEMENT LIMIT 101'.$lock,[$p['uuid_operation']]),'UUID_MOVEMENT');
         self::check($actual===$p['projection']['movements']);
         $selected=[];$effects=[];
+        $scoped=isset($p['invoice_scope']);
+        $scopeChildren=[];
+        if ($scoped) {
+            [$original]=PendingRefundScopedTransfer::decode($p,$p['invoice_scope']);
+            $scopeChildren=PendingRefundScopedTransfer::verify($sif,$p,$original,$locked);
+        }
         foreach ($p['projection']['movements'] as $id) {
             $rows=self::rows($sif,"SELECT m.* FROM enrollment_fund_movement m WHERE m.UUID_MOVEMENT=?
                 AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r
@@ -121,16 +133,17 @@ final class PendingRefundReservedTransferProof
                 && $m['UUID_OPERATION']===$p['uuid_operation'] && $m['CURRENCY']==='EUR'
                 && (string)$m['ID_INSC_ORIGEN']===(string)$p['origin']
                 && (string)$m['ID_INSC_DESTI']===(string)$p['destination']
-                && $m['SOURCE_UUID_FACTURA']===null && $m['DESTINATION_UUID_FACTURA']===null);
-            $n=self::cents($m['IMPORT']);$total=0;$root=null;
+                && ($scoped?isset($scopeChildren[$id]):($m['SOURCE_UUID_FACTURA']===null && $m['DESTINATION_UUID_FACTURA']===null)));
+            $n=self::cents($m['IMPORT']);$total=0;$root=null;$consumed=[];
             foreach (self::rows($sif,"SELECT UUID_SOURCE_MOVEMENT,IMPORT FROM enrollment_fund_movement_provenance
                 WHERE UUID_MOVEMENT=? AND RELATION_TYPE='CONSUMES' ORDER BY ID".$lock,[$id]) as $edge) {
                 $lot=$edge['UUID_SOURCE_MOVEMENT'];$amount=self::cents($edge['IMPORT']);
                 self::check(isset($p['parts'][$lot]) && !isset($selected[$lot])
                     && $amount===$p['parts'][$lot] && ($root===null || $root===$p['roots'][$lot]));
-                $root=$p['roots'][$lot];$selected[$lot]=$amount;$total+=$amount;
+                $root=$p['roots'][$lot];$selected[$lot]=$amount;$consumed[$lot]=$amount;$total+=$amount;
             }
             self::check($root!==null && $total===$n);
+            if ($scoped) TransitionalEnrollmentInvoiceScopePlan::assertPersistedChild($scopeChildren[$id],$m,$consumed);
             $effects[]=['movement_uuid'=>$id,'origin'=>$p['origin'],'destination'=>$p['destination'],'cents'=>$n];
         }
         ksort($selected,SORT_STRING);
