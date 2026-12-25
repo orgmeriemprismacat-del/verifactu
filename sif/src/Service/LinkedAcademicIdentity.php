@@ -74,16 +74,29 @@ final class LinkedAcademicIdentity
             self::check(is_int($id)&&$id>0&&is_string($base)&&preg_match('/^[1-9][0-9]{0,19}$/D',$base)===1);
             $out[$id]=['revision'=>$base,'email'=>null,'linked'=>false];
         }
+        // Pending ownership also binds the original payment scope, even if
+        // legacy membership has changed since the pending event was created.
+        $pending=$sif->prepare("SELECT 1 FROM sif_audit_event a
+            WHERE a.RESOURCE_TYPE='ACADEMIC_IDENTITY_LINKED' AND a.ACTION='LINKED_IDENTITY_PENDING'
+              AND a.RESULT='PENDING'
+              AND JSON_UNQUOTE(JSON_EXTRACT(JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.canonical_json')),'$.idpag'))=?
+              AND NOT EXISTS (SELECT 1 FROM sif_audit_event b WHERE b.RESOURCE_TYPE=a.RESOURCE_TYPE
+                AND b.RESOURCE_ID=a.RESOURCE_ID AND b.CAUSATION_ID=a.UUID_EVENT
+                AND b.ACTION='LINKED_IDENTITY_COMMITTED' AND b.RESULT='SUCCESS')
+              LIMIT 1");
+        $pending->execute([(string)$idpag]);
+        self::check($pending->fetchColumn()===false);
         $ids=array_map('strval',array_keys($members));
         $in=implode(',',array_fill(0,count($ids),'?'));
         $q=$sif->prepare("SELECT e.UUID_EVENT,e.RESULT,e.RESOURCE_ID,e.AFTER_HASH,e.CHANGESET_JSON
             FROM sif_audit_event e JOIN (SELECT RESOURCE_ID,MAX(ID) AS latest_id FROM sif_audit_event
-                WHERE RESOURCE_TYPE='ACADEMIC_IDENTITY_LINKED' AND ACTION='LINKED_IDENTITY_COMMITTED'
+                WHERE RESOURCE_TYPE='ACADEMIC_IDENTITY_LINKED' AND ACTION IN ('LINKED_IDENTITY_PENDING','LINKED_IDENTITY_COMMITTED')
                 AND RESOURCE_ID IN ($in) GROUP BY RESOURCE_ID) latest ON e.ID=latest.latest_id");
         $q->execute($ids);
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $event) {
             $id=(int)$event['RESOURCE_ID'];
             self::check(isset($members[$id])&&!$out[$id]['linked']);
+            self::check(($event['RESULT']??null)==='SUCCESS'); // no checkout while native Moodle receipt is pending
             $out[$id]=self::project($web,$event,$id,$idpag,$members[$id],$source);
         }
         return $out;

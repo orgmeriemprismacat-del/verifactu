@@ -150,8 +150,15 @@ final class IntranetAcademicIdentityProjection
             $latest=self::rows($db,'SELECT ID FROM inscripcions WHERE DNI=? ORDER BY DATA_INSC DESC,ID DESC LIMIT 1','s',[$dni]);
             if (($latest[0]['ID']??null)!==(string)$id) self::conflict();
         });
+        $linkedAvailable=IntranetLinkedAcademicIdentityWriter::available();
+        $pending=false;$pendingUnknown=false;
+        if ($linkedAvailable) {
+            try {$pending=IntranetLinkedAcademicIdentityWriter::pending(self::writer(true),$id)!==null;}
+            catch (Throwable $e) {$pendingUnknown=true;}
+        }
         return $row+['ok'=>true,'scope'=>$scope,'mode'=>'ACADEMIC_PROJECTION','can_save'=>false,
-            'limits'=>['dni'=>30,'correu'=>254],'document_editable'=>true,'linked_available'=>IntranetLinkedAcademicIdentityWriter::available()];
+            'limits'=>['dni'=>30,'correu'=>254],'document_editable'=>true,'linked_available'=>$linkedAvailable,
+            'linked_pending'=>$pending,'linked_pending_unknown'=>$pendingUnknown];
     }
 
     public static function searchAliases(string $field,string $value): array
@@ -213,9 +220,10 @@ final class IntranetAcademicIdentityProjection
         return $expires>=$now && $expires<=$now+300 && hash_equals(self::ticket($command,$expires,$key),$ticket);
     }
 
-    public static function run(string $scope,int $id,string $dni,array $expected,array $proposed,string $reason,string $actor,?string $ticket=null,bool $linked=false): array
+    public static function run(string $scope,int $id,string $dni,array $expected,array $proposed,string $reason,string $actor,?string $ticket=null,bool $linked=false,bool $resume=false): array
     {
-        IntranetStudentIdentityEditor::assertReason($reason);
+        if (!$resume) IntranetStudentIdentityEditor::assertReason($reason);
+        if ($resume&&!$linked) self::conflict();
         if (!in_array($scope,['general','enrollment'],true)||$id<1||$actor===''||strlen($actor)>150)
             throw new RuntimeException('Àmbit acadèmic invàlid',422);
         $key=getenv('INTRA_ACADEMIC_PROJECTION_AUDIT_KEY');
@@ -233,7 +241,6 @@ final class IntranetAcademicIdentityProjection
             if ($engines[self::TABLE]!=='InnoDB'||!in_array($engines['inscripcions'],['InnoDB','MyISAM'],true))
                 throw new RuntimeException('Autoritat transaccional acadèmica no disponible',503);
             if ($linked) {
-                if ($engines['inscripcions']!=='InnoDB') throw new RuntimeException('La identitat vinculada requereix WEB InnoDB.',409);
                 $discovery=IntranetLinkedAcademicIdentityWriter::lockPlan($db,$id);
                 foreach ($discovery['locks'] as $name) {
                     if ((int)self::query($db,'SELECT GET_LOCK(?,3)',[$name])->fetchColumn()!==1) self::conflict();
@@ -244,13 +251,19 @@ final class IntranetAcademicIdentityProjection
             $share=' FOR SHARE';
             if ($engines['inscripcions']==='MyISAM') {
                 // In the legacy schema FOR SHARE is not a transaction fence.
-                // Keep a physical READ lock on WEB, and lock only the new
-                // journal for its append. Explicit aliases match every query.
+                // Keep a physical READ lock on WEB, and lock the InnoDB
+                // journals and PAY tables needed by the linked owner. Explicit aliases match every query.
                 // No legacy UPDATE, table conversion or economic write.
                 $db->exec('SET autocommit=0');
                 $manualTransaction=true;
-                $db->exec('LOCK TABLES inscripcions AS i READ, '.self::TABLE.' WRITE, '.self::TABLE.' AS p WRITE, '.self::TABLE.' AS n WRITE');
+                $tables='inscripcions AS i READ, '.self::TABLE.' WRITE, '.self::TABLE.' AS p WRITE, '.self::TABLE.' AS n WRITE';
+                if ($linked) $tables.=', '.IntranetLinkedAcademicIdentityWriter::physicalTables($discovery);
+                $db->exec('LOCK TABLES '.$tables);
                 $tableLocked=true;
+                if ($linked) IntranetLinkedAcademicIdentityWriter::physicalOwner($db);
+                foreach (['inscripcions','academic_identity_projection_history'] as $table) {
+                    if (self::query($db,'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$table])->fetchColumn()!==$engines[$table]) self::conflict();
+                }
                 $share='';
             } else {
                 $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
@@ -263,6 +276,13 @@ final class IntranetAcademicIdentityProjection
             }
             $source=self::query($db,'SELECT '.$sourceSql.' FROM inscripcions i WHERE i.ID=?'.$share,[$id])->fetch(PDO::FETCH_ASSOC);
             if (!is_array($source)||$source['DNI']!==$dni||!is_string($source['ANCHOR_SHA256'])) self::conflict();
+            if ($resume) {
+                IntranetLinkedAcademicIdentityWriter::finish($db,$id,$source,$discovery,$actor);
+                if ($manualTransaction) {$db->exec('COMMIT');$manualTransaction=false;}
+                elseif (!$db->commit()) throw new RuntimeException('Resultat vinculat no confirmat',503);
+                return ['ok'=>true,'id'=>(string)$id,'scope'=>$scope,'mode'=>'ACADEMIC_PROJECTION',
+                    'historical_dni'=>$dni,'linked_committed'=>true];
+            }
             // The general profile edits exactly the latest enrollment, never its entire group.
             if ($scope==='general' && self::query($db,'SELECT i.ID FROM inscripcions i WHERE i.DNI=? ORDER BY i.DATA_INSC DESC,i.ID DESC LIMIT 1'.$share,[$dni])->fetchColumn()!==(string)$id) self::conflict();
             if (self::query($db,'SELECT i.ID FROM inscripcions i WHERE i.DNI=? AND BINARY i.DNI<>BINARY ? LIMIT 1'.$share,[$dni,$dni])->fetchColumn()!==false) self::conflict();
@@ -297,14 +317,18 @@ final class IntranetAcademicIdentityProjection
                 ||$after['SCOPE_NAME']!==$scope||$after['CHANGE_REASON']!==$reason)
                 throw new RuntimeException('No es pot verificar l’auditoria acadèmica',503);
             if ($linked) {
-                IntranetLinkedAcademicIdentityWriter::commit($db,$id,$source,$change,$revision+1,$actor,$plan);
-                $response['linked_committed']=true;
+                $confirmed=IntranetLinkedAcademicIdentityWriter::commit($db,$id,$source,$change,$revision+1,$actor,$plan);
+                $response['linked_committed']=$confirmed;
+                $response['linked_pending']=!$confirmed;
             }
             if ($manualTransaction) {
                 $db->exec('COMMIT');
                 $manualTransaction=false;
             } elseif (!$db->commit()) throw new RuntimeException('Resultat acadèmic no confirmat',503);
-            return $response+['saved'=>true,'current'=>$change,'revision'=>$revision+1];
+            $result=$response+['saved'=>true,'current'=>$change,'revision'=>$revision+1];
+            if (!($result['linked_pending']??false)) return $result;
+            // Exit the original transaction and release all locks before
+            // calling the separate resumable owner. The pending seal is durable.
         } finally {
             // Non-persistent connection is abandoned even if cleanup fails.
             // UNLOCK TABLES may implicitly commit: never issue it after a
@@ -312,11 +336,26 @@ final class IntranetAcademicIdentityProjection
             if ($manualTransaction) $db->exec('ROLLBACK');
             elseif ($db->inTransaction()) $db->rollBack();
             if ($tableLocked) $db->exec('UNLOCK TABLES');
+            IntranetLinkedAcademicIdentityWriter::physicalOwner(null);
             foreach (array_reverse($linkedLocks) as $name) {
                 try { self::query($db,'SELECT RELEASE_LOCK(?)',[$name]); } catch (Throwable $ignored) {}
             }
             try { self::query($db,'SELECT RELEASE_LOCK(?)',[self::LOCK]); } catch (Throwable $ignored) {}
         }
+        // Try completion immediately. On timeout, transport failure or owner
+        // conflict the durable pending seal remains visible and resumable.
+        try {
+            self::resume($id,$dni,$actor);
+            $result['linked_committed']=true;$result['linked_pending']=false;
+        } catch (Throwable $e) {
+            error_log('INTRA_LINKED_IDENTITY_PENDING enrollment='.(string)$id.' class='.get_class($e));
+        }
+        return $result;
+    }
+
+    public static function resume(int $id,string $dni,string $actor):array
+    {
+        return self::run('enrollment',$id,$dni,[],[],'',$actor,null,true,true);
     }
 
     /** Keep historical navigation identifiers and financial HTML intact. */
