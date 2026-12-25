@@ -47,6 +47,7 @@ class ConnexioBBDD {
 	*/
 	public function connectarBD()
 	{
+    TransitionalLegacyWriterGuard::assertWebConfig((string)$this->nomBD,(string)$this->servidor,(string)$this->nomUsuari);
     if(!$this->connexio=mysqli_connect($this->servidor,$this->nomUsuari,$this->password, $this->nomBD, $this->port))
     {
     	throw new Exception("No es pot connectar: " . mysqli_connect_error());
@@ -64,6 +65,7 @@ class ConnexioBBDD {
 	*/
 	function consultarBD($sentenciaSQL)
 	{
+      TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
       TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
     $this->consulta=mysqli_query($this->connexio,$sentenciaSQL);
 		$this->numRows = $this->consulta->num_rows;
@@ -104,6 +106,7 @@ class ConnexioBBDD {
 	*/
 	function actualitzarRegistre($sentenciaSQL)
 	{
+      TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
       TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
     if(!mysqli_query($this->connexio,$sentenciaSQL)) {
     	throw new Exception("Problema al actualitzar el registre: " . mysqli_error($this->connexio));

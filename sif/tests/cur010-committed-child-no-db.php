@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/../src/autoload.php';
 require_once __DIR__.'/../src/Service/CourseCancellationPendingDecision.php';
 require_once __DIR__.'/../src/Service/EnrollmentCancellationDecisionValidator.php';
 require_once __DIR__.'/../src/Service/CourseReceiptOwnershipJournal.php';
@@ -46,3 +47,30 @@ $row=['UUID_EVENT'=>$event,'ENROLLMENT_KEY'=>'42','ACTION'=>'CANCELLATION_APPLIE
 check(Child::academicEventMatches($row,$case,$academic),'canonical academic event exact');
 foreach (['ENROLLMENT_KEY'=>'43','ACTOR_ID'=>'other','CORRELATION_ID'=>'foreign','RESULT'=>'REVIEW_REQUIRED','ACCESS_STATE_AFTER'=>'UNKNOWN_REQUIRES_REVIEW'] as $key=>$value)
     check(!Child::academicEventMatches(array_replace($row,[$key=>$value]),$case,$academic),'reject mismatched '.$key);
+
+$case['UUID_CASE']='22222222-2222-4333-8444-555555555555';
+$case['COMPLETED_AT']='2026-12-25 01:02:03.123456';
+$case['SNAPSHOT_JSON']=json_encode($zero,JSON_THROW_ON_ERROR);
+$case['DECISION_JSON']=json_encode($z,JSON_THROW_ON_ERROR);
+$result['academic']['result']='SUCCEEDED';
+$operation='test-operation';$key='CUR010-'.hash('sha256',$operation.':42');
+$manifest=['event_uuid'=>$event,'edition_id'=>'2027:01:ACO','actor'=>'operator',
+    'reason'=>'CURS ANUL·LAT','target_state'=>'ANUL·LAT','operation_id'=>$operation,
+    'children'=>[['enrollment_id'=>42,'original_state'=>'0','child_key'=>$key]]];
+$manifest['digest']=hash('sha256',json_encode($manifest,JSON_THROW_ON_ERROR));
+$committed=['manifest'=>$manifest,'child_key'=>$key,'baixa_request'=>$request,
+    'baixa_decision_hash'=>$case['DECISION_HASH'],'uuid_academic_event'=>$event,
+    'case'=>$case,'decision'=>$z,'result'=>$result,'individual_notice_excluded'=>true];
+$native=Prisma\Sif\Service\NativeCourseCancellationProjectionOwner::class;
+$owner=Prisma\Sif\Service\SharedTransitionalProjectionFence::fromPrivateConfiguration(
+    ['legacy_db'=>['user'=>'reader']],['web_writer'=>['dsn'=>'mysql:dbname=web_dev','user'=>'writer','password'=>'fake-test'],
+    'all_channel_coverage'=>static fn()=>false]);
+check($owner instanceof Prisma\Sif\Service\PendingRefundCourseCancellationHandoffProvider,'standard FAC044 owner exposes native CUR010 handoff');
+$handoff=$native::zeroHandoff($committed,$event,'2027:01:ACO',42,'operator');
+check($handoff['approval']['released_cents']===0 && $handoff['approval']['lots']===[]
+    && $handoff['approval']['grants']===[] && $handoff['approval']['fiscal_status']==='NOT_REQUIRED'
+    && $handoff['approval']['cancellation_date']==='2026-12-25','native handoff only verifies original zero disposition');
+check(rejects(fn()=>$native::zeroHandoff($committed,$event,'2027:01:ACO',42,'other')),'foreign actor rejected');
+check(rejects(fn()=>$native::zeroHandoff(array_replace($committed,['decision'=>$d]),$event,'2027:01:ACO',42,'operator')),'paid specialist requires independent approval');
+check(rejects(fn()=>$native::zeroHandoff(array_replace($committed,['case'=>array_replace($case,['SNAPSHOT_JSON'=>json_encode(array_replace($zero,['invoice_count'=>1]))])]),$event,'2027:01:ACO',42,'operator')),'invoice evidence rejected');
+check(rejects(fn()=>$native::zeroHandoff(array_replace($committed,['individual_notice_excluded'=>false]),$event,'2027:01:ACO',42,'operator')),'individual notification not excluded rejected');

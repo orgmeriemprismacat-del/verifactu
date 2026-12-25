@@ -46,7 +46,7 @@ class SharedTransitionalProjectionFence implements PendingRefundRuntimeFence
             || !is_string($writer['password']??null) || $writer['password']===''
             || $writer['user']===($base['legacy_db']['user']??null))
             throw new \LogicException('Shared projection writer not provisioned');
-        return new self($base,$writer,$private['all_channel_coverage']);
+        return new NativeCourseCancellationProjectionOwner($base,$writer,$private['all_channel_coverage']);
     }
 
     final public function openWeb(bool $projectionWriter):PDO
