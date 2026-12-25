@@ -59,8 +59,10 @@ class SifInternalApiClient
         $this->url = trim((string) ($url ?? getenv('SIF_INTERNAL_API_URL') ?: ''));
         $this->signedPath = trim((string) ($signedPath ?? getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
         if($url===null && $this->url==='' && getenv('SIF_ENV')==='development'
-            && getenv('SIF_INTERNAL_QUERY_API_URL')==='https://pay-dev.prisma.cat/api/factures/query.php'
-            && $this->signedPath==='/api/factures/query.php') {
+            && in_array(getenv('SIF_INTERNAL_QUERY_API_URL'),[false,'','https://pay-dev.prisma.cat/api/factures/query.php'],true)
+            && $this->signedPath==='/api/factures/query.php'
+            && is_string(getenv('SIF_INTERNAL_API_KEY_ID')) && getenv('SIF_INTERNAL_API_KEY_ID')!==''
+            && is_string(getenv('SIF_INTERNAL_API_SECRET')) && getenv('SIF_INTERNAL_API_SECRET')!=='') {
             $this->url='https://pay-dev.prisma.cat/api/factures/query.php';
         }
         $this->keyId = trim((string) ($keyId ?? getenv('SIF_INTERNAL_API_KEY_ID') ?: ''));
@@ -1263,6 +1265,10 @@ class SifInternalApiClient
         string $actorId, array $roles, array $request
     ): array {
         $path='/api/factures/manual-workspace.php';
+        if(getenv('SIF_ENV')==='development' && ($this->url!=='https://pay-dev.prisma.cat/api/factures/query.php'
+            || $this->signedPath!=='/api/factures/query.php' || $this->keyId==='' || $this->secret==='')) {
+            throw new RuntimeException('Transport de factura manual DEV no configurat',503);
+        }
         $url=$this->urlWithPath($this->url,$path,$this->signedPath);
         $this->assertSecureUrl($url);
         $base=parse_url($this->url);

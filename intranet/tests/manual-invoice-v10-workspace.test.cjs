@@ -23,14 +23,14 @@ assert.match(model,/r\.CORREU = \?/);
 // Exercise the actual stage and native radio mirroring functions with isolated DOM nodes.
 function node(tag,text){return {tag,textContent:text,children:[],events:{},append(...children){this.children.push(...children);},
   addEventListener(event,cb){this.events[event]=cb;}};}
-const steps=Array.from({length:5},(_,i)=>({dataset:{stepLabel:String(i+1)},attrs:{},done:false,
+const steps=Array.from({length:6},(_,i)=>({dataset:{stepLabel:String(i+1)},attrs:{},done:false,
   setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},
   classList:{toggle(k,v){steps[i].done=v;}}}));
 const root={querySelectorAll:()=>steps};
 const stage=js.slice(js.indexOf('function setWorkflowStage('),js.indexOf('function markLinkedStage('));
 const receipt=js.slice(js.indexOf('let receiptChoiceId=0;'),js.indexOf('let independentChoices=null;'));
 const {setWorkflowStage,receiptChoices}=new Function('root','node',stage+receipt+'return {setWorkflowStage,receiptChoices};')(root,node);
-for(const n of [1,2,3,4,5,1]){
+for(const n of [1,2,3,4,5,6,1]){
   setWorkflowStage(n);
   assert.deepEqual(steps.map(s=>s.attrs['aria-current']==='step'),steps.map((_,i)=>i===n-1));
   assert.deepEqual(steps.map(s=>s.done),steps.map((_,i)=>i<n-1));
