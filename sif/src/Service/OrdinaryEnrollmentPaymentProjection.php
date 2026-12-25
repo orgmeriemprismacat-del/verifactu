@@ -134,6 +134,7 @@ final class OrdinaryEnrollmentPaymentProjection
         $stmt->execute([$invoice]);
         $ids = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) $ids[] = self::id($row['SOURCE_ID'] ?? null);
+        if ($ids === []) $ids = array_keys(GroupedUc004Coverage::readAll($db,$invoice,false));
         if ($ids === [] || count($ids) > 200 || count(array_unique($ids)) !== count($ids)) throw SifException::conflict('Invalid bounded enrollment coverage');
         sort($ids, SORT_NUMERIC);
         return $ids;
@@ -157,8 +158,13 @@ final class OrdinaryEnrollmentPaymentProjection
         }
         $stmt = $db->prepare('SELECT ID, ORDRE, TOTAL, SOURCE_TYPE, SOURCE_ID FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ID');
         $stmt->execute([$invoice]);
-        $lines = [];
+        $lines = [];$grouped=[];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $line) {
+            if (($line['SOURCE_TYPE']??null)==='CURS' && ($line['SOURCE_ID']??null)===null) {
+                $grouped=GroupedUc004Coverage::readAll($db,$invoice,false);
+                if(array_keys($grouped)!==array_keys($web))throw SifException::conflict('Grouped WEB scope changed');
+                continue;
+            }
             // The UC004 proof below explicitly checks ALL unassigned rows
             // against its immutable acceptance; generic projection still
             // rejects every untyped fiscal line.
@@ -171,7 +177,7 @@ final class OrdinaryEnrollmentPaymentProjection
         $total = 0;
         foreach ($web as $id => $row) {
             $net = $workspace?ManualUc004NetCoverage::read($db,$invoice,$id,false)
-                :EnrollmentInvoiceNetCapacity::resolve($lines[$id] ?? [], $id);
+                :($grouped[$id]??EnrollmentInvoiceNetCapacity::resolve($lines[$id] ?? [], $id));
             if($net===null)throw SifException::conflict('Missing UC004 projection proof');
             if($workspace){
                 // Match the exact agreed IDPAG before changing WEB.
@@ -180,13 +186,20 @@ final class OrdinaryEnrollmentPaymentProjection
             }
             $due = self::cents($net['TOTAL']);
             if ($due !== self::cents($row['A_PAGAR'] ?? null)) throw SifException::conflict('WEB contract differs from immutable fiscal net');
-            $anchors[self::id($net['ID'])] = $id;
+            if ($grouped!==[] && (string)($net['IDPAG']??'')!==(string)$row['IDPAG']) throw SifException::conflict('Grouped UC004 IDPAG changed');
+            $anchors[self::id($net['ID'])][$id] = true;
             $targets[$id] = ['paid' => 0, 'due' => $due, 'date' => null];
             $total = self::add($total, $due);
             $stmt = $db->prepare("SELECT COUNT(*) FROM factura_linia fl JOIN factura f ON f.UUID_FACTURA = fl.UUID_FACTURA
                 WHERE fl.SOURCE_TYPE = 'INSCRIPCIO' AND fl.SOURCE_ID = ? AND fl.UUID_FACTURA <> ? AND f.ESTAT_FACTURA = 'ISSUED'");
             $stmt->execute([$id, $invoice]);
             if ((string) $stmt->fetchColumn() !== '0') throw SifException::conflict('Enrollment has another issued invoice; lifecycle reconciliation required');
+            if ($grouped!==[]) {
+                $other=$db->prepare("SELECT COUNT(*) FROM fact_rels r JOIN factura f ON f.UUID_FACTURA=r.UUID_FACTURA
+                    WHERE r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=? AND r.UUID_FACTURA<>? AND f.ESTAT_FACTURA='ISSUED'");
+                $other->execute([$id,$invoice]);
+                if((string)$other->fetchColumn()!=='0')throw SifException::conflict('Grouped enrollment has other fiscal coverage');
+            }
             $stmt = $db->prepare("SELECT COUNT(*) FROM payment_transaction pt WHERE pt.IDPAG = ? AND pt.ESTAT = 'CONFIRMED'
                 AND NOT EXISTS (SELECT 1 FROM payment_allocation pa WHERE pa.UUID_PAYMENT = pt.UUID_PAYMENT AND pa.UUID_FACTURA = ?)");
             $stmt->execute([self::id($row['IDPAG']), $invoice]);
@@ -234,7 +247,7 @@ final class OrdinaryEnrollmentPaymentProjection
             if (isset($seen[$key]) || $payment === null || $type !== $expected[$payment['TIPUS_MOVIMENT']] || ($fund['CURRENCY'] ?? null) !== 'EUR') throw SifException::conflict('Unconfirmed or lifecycle fund needs reconciliation');
             $seen[$key] = true;
             $id = self::id($fund[$type === 'REFUND_EXIT' ? 'ID_INSC_ORIGEN' : 'ID_INSC_DESTI'] ?? null);
-            if (($anchors[self::id($fund['ID_FACTURA_LINIA'] ?? null)] ?? null) !== $id) throw SifException::conflict('Fund is not on its original enrollment anchor');
+            if (!isset($anchors[self::id($fund['ID_FACTURA_LINIA'] ?? null)][$id])) throw SifException::conflict('Fund is not on its original enrollment anchor');
             $amount = self::cents($fund['IMPORT'] ?? null);
             if ($amount <= 0) throw SifException::conflict('Invalid fund amount');
             $targets[$id]['paid'] = self::add($targets[$id]['paid'], $type === 'REFUND_EXIT' ? -$amount : $amount);

@@ -149,4 +149,13 @@ test('entity fiscal profile is read-only and selected by authorised internal ID'
     assert.match(proxy,/::dispatch\(\$client, \$actor, \$validated\)/);
     assert.doesNotMatch(proxy,/SIF fiscal confirmation contract unavailable/);
 });
+test('grouped V5 requires a single signed fiscal line and binds editable detail to consent',()=>{
+    assert.match(view,/id='uc004-participant-detail'/);
+    assert.match(view,/id='uc004-additional-detail'/);
+    assert.match(js,/response\.contract_version !== 'UC004-V5'/);
+    assert.match(js,/response\.lines\.length !== 1/);
+    assert.match(js,/additionalDetail !== uc004PreviewAdditionalDetail/);
+    assert.match(js,/additional_detail: additionalDetail/);
+    assert.match(js,/participant_detail \+ \(additionalDetail/);
+});
 console.log(count+' UC004 initial-view checks passed (offline; no PHP/DB/HTTP).');

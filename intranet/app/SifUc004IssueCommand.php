@@ -51,6 +51,11 @@ final class SifUc004IssueCommand
             $context['mail_review'] = true;
             if ($validated['action'] === 'confirm') $context['delivery'] = $validated['delivery'];
         }
+        if (array_key_exists('additional_detail', $validated)) {
+            $capability = SifInternalApiClient::class . '::UC004_GROUPED_CONTEXT_VERSION';
+            if (!defined($capability) || constant($capability) !== 5) throw new RuntimeException('UC004 grouped signer unavailable',503);
+            $context['additional_detail'] = $validated['additional_detail'];
+        }
         if ($validated['action'] === 'preview') {
             return $client->previewInvoiceBeforePayment(
                 $actor['actor_id'], $actor['roles'],

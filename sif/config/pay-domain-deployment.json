@@ -548,6 +548,7 @@
     "src/Service/ManualLinkedCollectionCommand.php",
     "src/Service/ManualLinkedRuntime.php",
     "src/Service/ManualUc004NetCoverage.php",
+    "src/Service/GroupedUc004Coverage.php",
     "src/Service/ManualWorkspaceSharedCollection.php",
     "src/Service/ManualWorkspaceSharedFiscalDraft.php",
     "src/Service/ManualWorkspaceSharedFiscalCommand.php",

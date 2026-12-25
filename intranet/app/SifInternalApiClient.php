@@ -8,6 +8,7 @@ class SifInternalApiClient
     public const UC004_RECIPIENT_CONTEXT_VERSION = 2;
     public const UC004_E_FACT_CONTEXT_VERSION = 3;
     public const UC004_MAIL_CONTEXT_VERSION = 4;
+    public const UC004_GROUPED_CONTEXT_VERSION = 5;
     private const UC004_E_FACT_CONTRACT_VERSION = 'UC004-V3';
     private string $url;
     private string $signedPath;
@@ -870,11 +871,11 @@ class SifInternalApiClient
         array $fiscalContext = []
     ): array {
         return $this->request($actorId, $roles, array_merge([
-            'contract_version' => ($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
+            'contract_version' => array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
                 ? self::UC004_E_FACT_CONTRACT_VERSION
                 : (array_intersect(array_keys($fiscalContext),
                     ['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document']) !== []
-                    ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION)),
+                    ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION))),
             'action' => 'preview',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
@@ -892,8 +893,8 @@ class SifInternalApiClient
         array $fiscalContext = []
     ): array {
         return $this->request($actorId, $roles, array_merge([
-            'contract_version' => ($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
-                ? self::UC004_E_FACT_CONTRACT_VERSION : self::UC004_RECIPIENT_CONTRACT_VERSION),
+            'contract_version' => array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
+                ? self::UC004_E_FACT_CONTRACT_VERSION : self::UC004_RECIPIENT_CONTRACT_VERSION)),
             'action' => 'confirm',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
@@ -905,7 +906,7 @@ class SifInternalApiClient
     /** UC-069: only explicitly accepted fiscal context enters the signed body. */
     private function uc004FiscalContext(array $input, bool $confirm): array
     {
-        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country', 'billing_document', 'e_fact', 'mail_review', 'delivery']) !== []) {
+        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country', 'billing_document', 'e_fact', 'mail_review', 'delivery', 'additional_detail']) !== []) {
             throw new InvalidArgumentException('Unsupported UC004 fiscal context', 422);
         }
         $result = [];
@@ -927,6 +928,14 @@ class SifInternalApiClient
                 $result['delivery'] = $choice;
             } elseif (array_key_exists('delivery',$input)) throw new InvalidArgumentException('Unexpected UC004 delivery choice',422);
         } elseif (array_key_exists('delivery',$input)) throw new InvalidArgumentException('UC004 mail review required',422);
+        if (array_key_exists('additional_detail', $input)) {
+            $detail = $input['additional_detail'];
+            if (($result['mail_review'] ?? null) !== true || !is_string($detail)
+                || preg_match('//u', $detail) !== 1 || strlen($detail) > 500
+                || preg_match('/[\x00-\x09\x0b-\x1f\x7f<>]|\p{Cf}/u', $detail) === 1)
+                throw new InvalidArgumentException('Invalid UC004 additional detail',422);
+            $result['additional_detail'] = trim($detail);
+        }
         if (array_key_exists('billing_province', $input)) {
             if (!is_string($input['billing_province'])) {
                 throw new InvalidArgumentException('Invalid UC004 billing province', 422);

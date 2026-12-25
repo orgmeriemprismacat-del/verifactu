@@ -148,6 +148,7 @@ final class InvoicePayloadValidator
             $this->assertOperationLineHasOperation($payload, $line);
         }
 
+        if (isset($payload['uc004_context']['line_schema'])) GroupedUc004Coverage::validate($payload);
         $this->assertLineTotalsMatchHeader($payload);
 
         // UC-088: a builder may omit per-line identity because this payload is

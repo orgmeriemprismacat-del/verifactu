@@ -24,7 +24,7 @@ final class InvoiceBeforePaymentHttpInputValidator
     public static function normalize(array $payload): array
     {
         $version = $payload['contract_version'] ?? null;
-        if (!is_string($version) || !in_array(trim($version), ['UC004-V1', 'UC004-V2', 'UC004-V3', 'UC004-V4'], true)) {
+        if (!is_string($version) || !in_array(trim($version), ['UC004-V1', 'UC004-V2', 'UC004-V3', 'UC004-V4', 'UC004-V5'], true)) {
             throw SifException::validation('Unsupported invoice-before-payment contract version');
         }
 
@@ -51,7 +51,7 @@ final class InvoiceBeforePaymentHttpInputValidator
         $context = [];
         // Version the signed extension: an older SIF must reject V3 instead
         // of silently discarding the operator's electronic-invoice marker.
-        if (in_array($version, ['UC004-V3','UC004-V4'], true)) {
+        if (in_array($version, ['UC004-V3','UC004-V4','UC004-V5'], true)) {
             if (!array_key_exists('e_fact', $payload)) {
                 throw SifException::validation('UC004-V3 requires e_fact');
             }
@@ -115,7 +115,7 @@ final class InvoiceBeforePaymentHttpInputValidator
             throw SifException::validation('UC069 explicit fiscal country is required');
         }
 
-        if ($version === 'UC004-V4') {
+        if (in_array($version, ['UC004-V4','UC004-V5'], true)) {
             if (($payload['mail_review'] ?? null) !== true) throw SifException::validation('UC004 mail review required');
             $context['mail_review'] = true;
             if ($action === 'confirm') {
@@ -128,6 +128,12 @@ final class InvoiceBeforePaymentHttpInputValidator
             } elseif (array_key_exists('delivery',$payload)) throw SifException::validation('Unexpected UC004 delivery choice');
         } elseif (array_key_exists('mail_review',$payload) || array_key_exists('delivery',$payload)) {
             throw SifException::validation('UC004-V4 required for delivery review');
+        }
+        if ($version === 'UC004-V5') {
+            if (!array_key_exists('additional_detail', $payload)) throw SifException::validation('UC004-V5 requires additional_detail');
+            $context['additional_detail'] = GroupedUc004Coverage::normalizeAdditionalDetail($payload['additional_detail']);
+        } elseif (array_key_exists('additional_detail', $payload)) {
+            throw SifException::validation('UC004-V5 required for grouped detail');
         }
         $fingerprint = null;
         if ($action === 'confirm') {

@@ -65,6 +65,8 @@ final class OrderedEnrollmentPaymentPlan
         $stmt->execute([$uuid]);
         $ids = [];
         foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) $ids[self::id($row['SOURCE_ID'] ?? null)] = true;
+        $grouped = $ids === [] ? GroupedUc004Coverage::readAll($db,$uuid,true) : [];
+        if ($grouped !== []) $ids = array_fill_keys(array_keys($grouped),true);
         if ($ids === []) throw SifException::conflict('Invoice has no explicit enrollment coverage');
         ksort($ids, SORT_NUMERIC);
         $pending = [];
@@ -72,10 +74,11 @@ final class OrderedEnrollmentPaymentPlan
         foreach (array_keys($ids) as $id) {
             $line = isset($payload['manual_linked_scope'])
                 ? ManualUc004NetCoverage::read($db,$uuid,$id,true) : null;
-            $line ??= $this->funds->findNetInvoiceLineForInscription($db, $uuid, $id);
+            $line ??= $grouped[$id] ?? $this->funds->findNetInvoiceLineForInscription($db, $uuid, $id);
             $capacity = self::cents($line['TOTAL'] ?? null);
             $funded = 0;
             foreach ($this->funds->findFundAllocationsForInvoiceLine($db, self::id($line['ID'] ?? null), true) as $movement) {
+                if (($line['SHARED_UC004'] ?? false) && !GroupedUc004Coverage::belongsToMember($movement,$id)) continue;
                 $value = self::cents($movement['IMPORT'] ?? null);
                 if ($value <= 0) throw SifException::conflict('Invalid historical enrollment fund movement');
                 $funded += match ($movement['MOVEMENT_TYPE'] ?? '') {

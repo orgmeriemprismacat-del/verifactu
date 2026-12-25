@@ -64,7 +64,8 @@ final class Uc004InvoiceBeforePaymentPageView
         <div class='uc004-body'>
                 <section class='uc004-form-section uc004-invoice-fields'>
                     <h3>Informació de la factura</h3>
-                    <div class='apartat uc004-field uc004-wide'><label for='concepte1'>Resum del curs i participants</label><output class='form-control uc004-course-summary' id='concepte1' aria-readonly='true'></output></div>
+                    <div class='apartat uc004-field uc004-wide'><label for='concepte1'>Concepte (curs)</label><output class='form-control uc004-course-summary' id='concepte1' aria-readonly='true'></output></div>
+                    <div class='uc004-field uc004-wide'><label for='uc004-participant-detail'>Detalls (participants)</label><output class='form-control uc004-course-summary' id='uc004-participant-detail' aria-readonly='true'></output><label for='uc004-additional-detail'>Detalls addicionals (opcional)</label><textarea class='form-control' id='uc004-additional-detail' rows='3' maxlength='500'></textarea></div>
                     <div class='uc004-field uc004-total-field'><label for='preu'>Import</label><output class='form-control' id='preu' aria-readonly='true'></output></div>
                     <label class='uc004-check'><input type='checkbox' checked disabled><span>Emesa abans de pagar</span></label>
                     <label class='uc004-check' for='uc004-e-fact'><input id='uc004-e-fact' type='checkbox'><span>Factura electrònica</span></label>

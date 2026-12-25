@@ -121,8 +121,11 @@ final class EnrollmentFundMovementRepository
                     OR
                     (
                         m.UUID_FACTURA = fl.UUID_FACTURA
-                        AND m.ID_INSC_ORIGEN = fl.SOURCE_ID
-                        AND fl.SOURCE_TYPE = 'INSCRIPCIO'
+                        AND ((m.ID_INSC_ORIGEN = fl.SOURCE_ID AND fl.SOURCE_TYPE = 'INSCRIPCIO')
+                            OR (fl.SOURCE_TYPE = 'CURS' AND fl.SOURCE_ID IS NULL AND EXISTS (
+                                SELECT 1 FROM fact_rels fr WHERE fr.UUID_FACTURA=fl.UUID_FACTURA
+                                AND fr.ID_FACTURA_LINIA=fl.ID AND fr.SOURCE_TYPE='INSCRIPCIO'
+                                AND fr.RELATION_TYPE='ORIGIN' AND fr.SOURCE_ID=m.ID_INSC_ORIGEN)))
                         AND m.MOVEMENT_TYPE = 'REFUND_EXIT'
                     )
                )
@@ -192,7 +195,7 @@ final class EnrollmentFundMovementRepository
         }
 
         $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
-            "SELECT fl.ID, fl.ORDRE, fl.TOTAL
+            "SELECT fl.ID, fl.ORDRE, fl.TOTAL, fl.SOURCE_TYPE, fl.SOURCE_ID
              FROM fact_rels fr
              JOIN factura_linia fl
                ON fl.ID = fr.ID_FACTURA_LINIA
@@ -213,6 +216,12 @@ final class EnrollmentFundMovementRepository
             );
         }
 
+        if (($rows[0]['SOURCE_TYPE'] ?? null) === 'CURS' && ($rows[0]['SOURCE_ID'] ?? null) === null) {
+            $members = \Prisma\Sif\Service\GroupedUc004Coverage::readAll($db,$uuidFactura,true);
+            if (!isset($members[$idInsc]) || (int)$members[$idInsc]['ID'] !== (int)$rows[0]['ID'])
+                throw SifException::conflict('No grouped UC004 capacity for selected member');
+            return $members[$idInsc];
+        }
         return $rows[0];
     }
 
