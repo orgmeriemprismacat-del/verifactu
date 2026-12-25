@@ -18,35 +18,55 @@ final class Uc004InvoiceBeforePaymentPageView
     <div id='uc004-init-status' class='alert alert-info' role='status'>Preparant el circuit segur de factura…</div>
     <div id='modalLoading' class='uc004-loading' role='status' aria-live='polite' hidden>Processant la consulta…</div>
     <p id='uc004-feedback' role='status' aria-live='polite' hidden></p>
-    <section id='genera-factura-pas-1' class='card card-blau'>
-        <header class='card-header'><h2 class='title'>Cerca les inscripcions</h2></header>
-        <div class='card-body'>
-            <p>Busca les inscripcions pel NIF/NIE i afegeix-les amb el botó de l’última columna.</p>
-            <div class='uc004-search'><div><label for='dni'>NIF/NIE</label><input type='text' class='form-control' id='dni' name='dni' autocomplete='off'/></div>
+    <section id='genera-factura-pas-1' class='uc004-panel'>
+        <header class='uc004-panel-heading'><h2>Cerca les inscripcions</h2></header>
+        <div class='uc004-body'>
+            <p class='uc004-search-help'>Busca les <strong>inscripcions relacionades amb la factura</strong> pel <strong>NIF/NIE</strong> i afegeix-les amb el botó + de l’última columna.</p>
+            <div class='uc004-search'><div class='uc004-field'><label for='dni'>NIF/NIE</label><input type='text' class='form-control' id='dni' name='dni' autocomplete='off' placeholder='Introdueix el NIF o NIE'/></div>
                 <button id='cercar-alumne' type='button' class='uc004-button' disabled>Cerca</button>
             </div>
-            <div id='resultats-cerca' class='uc004-table-wrap'></div>
+            <div id='resultats-cerca' class='uc004-table-wrap uc004-results' tabindex='0' aria-label='Resultats de la cerca'></div>
         </div>
-        <div class='card-footer'>
+        <div class='uc004-footer uc004-selection'>
             <h3>Inscripcions relacionades amb la factura</h3>
-            <div id='insc-rel-fact-rel' class='uc004-table-wrap'><p>No hi ha inscripcions relacionades amb la factura a generar.</p></div>
-            <button id='continue-pas-2' type='button' class='uc004-button' disabled>Continua</button>
+            <div id='insc-rel-fact-rel' class='uc004-table-wrap' tabindex='0' aria-label='Inscripcions seleccionades'><p class='uc004-empty'>Encara no has afegit cap inscripció.</p></div>
+            <div class='uc004-footer-actions'><button id='continue-pas-2' type='button' class='uc004-button' disabled>Continua <span aria-hidden='true'>→</span></button></div>
         </div>
     </section>
-    <section id='genera-factura-pas-2' class='card card-blau' hidden>
-        <header class='card-header'><h2 class='title'>Dades i previsualització de la factura</h2></header>
-        <div class='card-body'>
-            <div class='apartat'><label for='entitat-dispo'>Entitat</label><select id='entitat-dispo' class='form-select'><option value=''>Selecciona una entitat</option></select></div>
-            <div class='apartat'><label for='concepte1'>Concepte</label><textarea class='form-control' id='concepte1' readonly></textarea></div>
-            <div class='apartat'><label for='preu'>Import</label><output class='form-control' id='preu' aria-readonly='true'></output></div>
-            <div class='apartat'><label for='observacions'>Observacions</label><input type='text' class='form-control' id='observacions' name='observacions' value='Factura abans de realitzar pagament'/></div>
+    <section id='genera-factura-pas-2' class='uc004-panel' hidden>
+        <header class='uc004-panel-heading'><h2>Dades i previsualització de la factura</h2></header>
+        <div class='uc004-body'>
+            <div class='uc004-form-layout'>
+                <section class='uc004-form-section'>
+                    <h3>Entitat i responsable</h3>
+                    <div class='apartat uc004-field'><label for='entitat-dispo'>Entitat</label><select id='entitat-dispo' class='form-select'><option value=''>Selecciona una entitat</option></select></div>
+                </section>
+                <section class='uc004-form-section uc004-invoice-fields'>
+                    <h3>Dades de la factura</h3>
+                    <div class='apartat uc004-field uc004-wide'><label for='concepte1'>Concepte</label><textarea class='form-control' id='concepte1' readonly rows='2'></textarea></div>
+                    <div class='uc004-field uc004-total-field'><label for='preu'>Import</label><output class='form-control' id='preu' aria-readonly='true'></output></div>
+                    <label class='uc004-check' for='uc004-e-fact'><input id='uc004-e-fact' type='checkbox'><span>Factura electrònica</span></label>
+                    <div class='apartat uc004-field uc004-wide'><label for='observacions'>Observacions</label><input type='text' class='form-control' id='observacions' name='observacions' value='Factura abans de realitzar pagament'/></div>
+                </section>
+                <section class='uc004-form-section uc004-wide' id='uc004-fiscal-fields'>
+                    <h3>Dades fiscals de l’entitat</h3>
+                    <div class='uc004-fiscal-grid'>
+                        <div class='uc004-field'><label for='uc069-billing-province'>Província fiscal (declarada per l’operador)</label><input class='form-control' id='uc069-billing-province' type='text' minlength='2' maxlength='100' autocomplete='off'></div>
+                        <div class='uc004-field'><label for='uc069-billing-country'>País fiscal (codi de dues lletres)</label><input class='form-control' id='uc069-billing-country' type='text' maxlength='2' value='ES'></div>
+                        <div class='uc004-field'><label for='uc069-billing-id-type'>Tipus d’identificació fiscal</label><select class='form-select' id='uc069-billing-id-type'><option value=''>Selecciona el tipus de document</option><option value='NIF' selected>NIF espanyol</option><option value='02'>Identificació AEAT 02 · pendent d’habilitació fiscal</option><option value='03'>Identificació AEAT 03 · pendent d’habilitació fiscal</option><option value='04'>Identificació AEAT 04 · pendent d’habilitació fiscal</option><option value='05'>Identificació AEAT 05 · pendent d’habilitació fiscal</option><option value='06'>Identificació AEAT 06 · pendent d’habilitació fiscal</option></select></div>
+                        <div class='uc004-field'><label for='uc069-billing-id-country'>País del document estranger (no és el país del domicili)</label><input class='form-control' id='uc069-billing-id-country' type='text' maxlength='2'></div>
+                        <div class='uc004-field uc004-wide'><label for='uc069-billing-document'>Número de document fiscal (opcional, només si cal corregir-lo en aquesta factura)</label><input class='form-control' id='uc069-billing-document' type='text' maxlength='20' autocomplete='off' spellcheck='false'></div>
+                    </div>
+                    <p class='uc004-note'>Indica la província fiscal i revisa una nova previsualització abans de confirmar. La correcció del document és exclusiva d’aquesta factura i obliga a revisar una nova previsualització signada. El país fiscal i el document de l’entitat són independents. Els identificadors estrangers resten pendents de validació fiscal.</p>
+                </section>
+            </div>
         </div>
-        <div class='card-footer'><button id='continue-pas-3' type='button' class='uc004-button' disabled>Genera factura</button></div>
+        <div class='uc004-footer uc004-footer-actions'><button id='continue-pas-3' type='button' class='uc004-button' disabled>Genera factura</button></div>
     </section>
-    <section id='genera-factura-pas-3' class='card card-blau' hidden>
-        <header class='card-header'><h2 class='title'>Factura emesa</h2></header>
-        <div class='card-body'></div>
-        <div class='card-footer'></div>
+    <section id='genera-factura-pas-3' class='uc004-panel' hidden>
+        <header class='uc004-panel-heading'><h2>Factura emesa</h2></header>
+        <div class='uc004-body'></div>
+        <div class='uc004-footer'></div>
     </section>
     <dialog id='modalConsultaFactura' class='uc004-dialog' aria-label='Consulta factura'><div class='modal-body'></div><form method='dialog'><button class='uc004-button'>Tanca</button></form></dialog>
     <dialog id='modalErrors' class='uc004-dialog uc004-dialog-error' aria-labelledby='modalErrorsTitle'>

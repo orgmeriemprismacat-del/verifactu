@@ -33,7 +33,7 @@ test('gate, origin, session and READ precede render; no legacy renderer',()=>{
 });
 test('UC004 paths survive the real session bootstrap assigning its own $root',()=>{
     const session = read('app/inc/comprovarSessio.php');
-    assert.match(session,/\$root = dirname\(__DIR__\);/);
+    assert.match(session,/\$(?:root|intraSessionAppRoot) = dirname\(__DIR__\);/);
     assert.doesNotMatch(route,/\$root\s*\./);
     assert.match(route,/require dirname\(__DIR__\) \. '\/inc\/comprovarSessio\.php';/);
     assert.match(route,/\$viewFile = dirname\(__DIR__\) \. '\/Uc004InvoiceBeforePaymentPageView\.php';/);
@@ -86,5 +86,18 @@ test('safe init failure distinguishes auth, HTTP and timeout',()=>{
     assert.match(ctx.failure({status:503,responseText:'SECRET'},'error'),/HTTP 503/);
     assert.doesNotMatch(ctx.failure({status:503,responseText:'SECRET'},'error'),/SECRET/);
     assert.match(ctx.failure({status:0},'timeout'),/temps previst/);
+});
+test('workspace separates homepage cards, fiscal fields and scoped tables',()=>{
+    assert.doesNotMatch(view,/class='card(?: |')|card-blau|card-header|card-body|card-footer/);
+    const css = read('public/css/alumnes-genera-factura-abans-pagar.css');
+    assert.match(css,/#uc004-workspace \.uc004-form-layout\{display:grid/);
+    assert.match(css,/linear-gradient\(105deg,#496baa,#264987\)/);
+    assert.match(css,/#uc004-workspace \.uc004-inscription-table/);
+    for(const id of ['uc004-e-fact','uc069-billing-province','uc069-billing-country','uc069-billing-id-type','uc069-billing-id-country','uc069-billing-document']) assert.equal(view.split("id='"+id+"'").length-1,1,id);
+    assert.match(view,/id='uc069-billing-country'[^>]*value='ES'/);
+    assert.match(view,/<option value='NIF' selected>/);
+    assert.match(read('app/SifUc004InscriptionSearchHtml.php'),/class="uc004-inscription-table"/);
+    assert.match(js,/uc004-inscription-table/);
+    assert.match(js,/confirmed_fiscal_snapshot: true/);
 });
 console.log(count+' UC004 initial-view checks passed (offline; no PHP/DB/HTTP).');
