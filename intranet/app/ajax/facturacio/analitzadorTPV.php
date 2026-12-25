@@ -4,67 +4,65 @@ $root = dirname(__DIR__, 2);
 require_once $root.'/IntranetSectionAccess.php';
 require_once $root.'/IntranetMutationCsrf.php';
 require_once $root.'/IntranetTpvCsvReader.php';
-require_once $root.'/IntranetTpvReconciliationInput.php';
-require_once $root.'/IntranetTpvReconciliationResult.php';
+require_once $root.'/IntranetTpvInspection.php';
 require_once $root.'/inc/comprovarSessio.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 try {
     IntranetMutationCsrf::assertValid('analitzador_tpv', $_SERVER);
-    $route = '/facturacio/analitzador-tpv/';
-    $user = IntranetSectionAccess::authorize((bool)($configOk ?? false), $route);
-    [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-    $action = $_POST['action'] ?? '';
-    $enabled = getenv('SIF_ENV') === 'development' && getenv('INTRA_TPV_RECONCILE_DEV_ENABLED') === '1';
-    if ($action === 'ANALYZE') {
-        unset($_SESSION['tpv_analysis']);
-        $file = $_FILES['csv'] ?? null;
-        if (!is_array($file) || ($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($file['tmp_name'] ?? null) || !is_uploaded_file($file['tmp_name'])) {
-            throw new InvalidArgumentException('Fitxer CSV no vàlid.', 422);
-        }
-        $parsed = IntranetTpvCsvReader::read($file['tmp_name']);
-        require_once $root.'/ConnexioGestio.php';
-        require_once $root.'/IntranetTpvLegacyReader.php';
-        if (count($parsed['rows']) > 5000) throw new InvalidArgumentException('Màxim 5.000 registres per consulta històrica.', 422);
-        // Historical factures belong to GESTIO, never to the session WEB reader.
-        // Use the independently configured read-only history connection; no fallback.
+    $route='/facturacio/analitzador-tpv/';
+    $user=IntranetSectionAccess::authorize((bool)($configOk??false),$route);
+    [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+    // Retire stale two-step session state; reject the former mutation action.
+    unset($_SESSION['tpv_analysis']);
+    if (($_SERVER['REQUEST_METHOD']??'')!=='POST' || ($_POST['action']??'')!=='ANALYZE')
+        throw new InvalidArgumentException('Acció no vàlida.',422);
+    $file=$_FILES['csv']??null;
+    if (!is_array($file)||($file['error']??null)!==UPLOAD_ERR_OK||!is_string($file['tmp_name']??null)||!is_uploaded_file($file['tmp_name']))
+        throw new InvalidArgumentException('Fitxer CSV no vàlid.',422);
+    $parsed=IntranetTpvCsvReader::read($file['tmp_name']);
+    if (count($parsed['rows'])>5000) throw new InvalidArgumentException('Màxim 5.000 registres per consulta.',422);
+
+    require_once $root.'/ConnexioGestio.php';
+    require_once $root.'/IntranetTpvLegacyReader.php';
+    $historyAvailable=false;
+    try {
         $historyReader = new ConnexioGestio();
         try {
             $historyReader->connectarBD();
-            $historical = (new IntranetTpvLegacyReader($historyReader))->findMany($parsed['rows']);
+            $historical=(new IntranetTpvLegacyReader($historyReader))->findMany($parsed['rows']);
+            foreach ($parsed['rows'] as $i=>&$row) $row=array_replace($row,$historical[$i]);
+            unset($row);
+            $historyAvailable=true;
         } finally {
             $historyReader->desconectarBD();
         }
-        foreach ($parsed['rows'] as $i => &$row) {
-            $row = array_replace($row, $historical[$i]);
+    } catch (Throwable $error) {
+        error_log('INTRA_TPV_HISTORY_INSPECTION_UNAVAILABLE class='.get_class($error));
+        foreach ($parsed['rows'] as &$row) {
+            $row['legacy_status']='NOT_CHECKED';
+            $row['invoice_issuance_allowed']=false;
         }
         unset($row);
-        $attempt = bin2hex(random_bytes(16));
-        $prepared = IntranetTpvReconciliationInput::build($parsed, $attempt);
-        $_SESSION['tpv_analysis'] = ['actor'=>$actor,'attempt'=>$attempt,'expires'=>time()+900,'payload'=>$prepared['payload']];
-        $result = ['attempt_id'=>$attempt,'rows'=>$parsed['rows'],'can_reconcile'=>$enabled && $prepared['payload'] !== null,'has_movements'=>$prepared['payload'] !== null];
-    } elseif ($action === 'RECONCILE') {
-        IntranetSectionAccess::authorize((bool)($configOk ?? false), $route, IntranetSectionAccess::WRITE);
-        $entry = $_SESSION['tpv_analysis'] ?? null;
-        if (!is_array($entry) || $entry['actor'] !== $actor || $entry['expires'] < time() || !is_string($_POST['attempt_id'] ?? null) || !hash_equals($entry['attempt'], $_POST['attempt_id']) || !is_array($entry['payload'])) {
-            throw new RuntimeException('Torna a analitzar el fitxer.', 409);
-        }
-        // Release fence: UC-086 persists reconciliation results. Enable only after DEV acceptance.
-        if (!$enabled) throw new RuntimeException('Conciliació temporalment desactivada.', 503);
-        require_once $root.'/SifInternalApiClient.php';
-        $reply = (new SifInternalApiClient())->reconcileTpvFile($actor, $roles, $entry['payload']);
-        $result = IntranetTpvReconciliationResult::project($reply, $entry['payload']);
-        // Retain the same payload and idempotency key for retries within this session.
-
-    } else {
-        throw new InvalidArgumentException('Acció no vàlida.', 422);
+        $historyAvailable=false;
     }
-    echo json_encode(['ok'=>true,'result'=>$result], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    $payload=IntranetTpvInspection::payload($parsed['rows']);
+    $reply=null;
+    if ($payload['rows']) {
+        try {
+            require_once $root.'/SifInternalApiClient.php';
+            $reply=(new SifInternalApiClient(timeout:30))->inspectTpvFile($actor,$roles,$payload);
+        } catch (Throwable $error) {
+            error_log('INTRA_TPV_SIF_INSPECTION_UNAVAILABLE class='.get_class($error));
+        }
+    }
+    $result=IntranetTpvInspection::project($parsed['rows'],$reply,$historyAvailable);
+    echo json_encode(['ok'=>true,'result'=>$result],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
-    $status = (int)$e->getCode();
-    if ($e instanceof InvalidArgumentException && $status === 0) $status = 422;
-    if ($status < 400 || $status > 599) $status = 503;
+    $status=(int)$e->getCode();
+    if ($e instanceof InvalidArgumentException && $status===0) $status=422;
+    if ($status<400||$status>599) $status=503;
     http_response_code($status);
-    echo json_encode(['ok'=>false,'error'=>$status>=500?'Operació temporalment no disponible':$e->getMessage()], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['ok'=>false,'error'=>$status>=500?'Operació temporalment no disponible':$e->getMessage()],JSON_UNESCAPED_UNICODE);
 }

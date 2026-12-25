@@ -31,12 +31,12 @@ try {
             <h2 id="tpv-import-title" class="title">Importar fitxer TPV de Redsys</h2>
         </header>
         <div class="card-body">
-            <p>Selecciona el CSV d'operacions exportat de Redsys per identificar els moviments i les coincidències a GESTIÓ històrica.</p>
+            <p>Selecciona el CSV d'operacions exportat de Redsys per comprovar si cada moviment consta al SIF o a GESTIÓ històrica.</p>
             <form id="tpv-form" method="post" enctype="multipart/form-data">
                 <div class="tpv-field">
                     <label for="tpv-csv">Fitxer CSV Redsys</label>
                     <input class="form-control" id="tpv-csv" name="csv" type="file" accept=".csv,text/csv" required aria-describedby="tpv-file-help">
-                    <small id="tpv-file-help">Màxim 5.000 registres per consulta històrica.</small>
+                    <small id="tpv-file-help">Màxim 5.000 registres per consulta.</small>
                 </div>
                 <button class="btn btn-primary" type="submit">Analitzar fitxer</button>
             </form>
@@ -45,15 +45,15 @@ try {
     </section>
     <div class="tpv-notice">
         <strong>Mode de treball</strong>
-        <span>Analitzar només consulta GESTIÓ històrica. Conciliar amb SIF és una comprovació opcional que desa el diagnòstic al SIF, sense crear cobraments ni factures.</span>
+        <span>L’anàlisi consulta el SIF i GESTIÓ històrica en un únic pas. No registra cobraments ni factures.</span>
     </div>
     <section id="tpv-results" class="card card-blau tpv-card" hidden aria-labelledby="tpv-results-title">
         <header class="card-header">
             <h2 id="tpv-results-title" class="title">Resultats de l’anàlisi</h2>
         </header>
         <div class="card-body">
-            <p class="tpv-summary-label">Lectura i SIF · recomptes del fitxer</p>
-            <div id="tpv-counts" class="tpv-summary" aria-label="Filtrar per estat de lectura o SIF"></div>
+            <p class="tpv-summary-label">Resultat de l’anàlisi · recomptes del fitxer</p>
+            <div id="tpv-counts" class="tpv-summary" aria-label="Filtrar pel resultat de l’anàlisi"></div>
             <p class="tpv-summary-label">GESTIÓ històrica · recomptes del fitxer</p>
             <div id="tpv-legacy-counts" class="tpv-summary" aria-label="Filtrar per estat històric"></div>
             <div class="tpv-review-actions">
@@ -66,9 +66,9 @@ try {
                     <input id="tpv-search" type="search" class="form-control" autocomplete="off" placeholder="Comanda, titular o concepte">
                 </div>
                 <div class="tpv-field">
-                    <label for="tpv-filter">Estat SIF / lectura</label>
+                    <label for="tpv-filter">Resultat de l’anàlisi</label>
                     <select id="tpv-filter" class="form-select">
-                        <option value="">Tots</option><option value="PARSED">Llegits</option><option value="REVIEW">Per revisar</option><option value="IGNORED">Ignorats</option><option value="MATCHED">Conciliats</option><option value="PENDING">Pendents</option><option value="CONFLICT">Discrepàncies</option><option value="MISSING_SOURCE">Origen no localitzat</option>
+                        <option value="">Tots</option><option value="MATCHED">Correctes al SIF</option><option value="HISTORICAL">Històrics</option><option value="MISSING_SOURCE">No registrats</option><option value="PENDING">Pendents</option><option value="CONFLICT">Discrepàncies</option><option value="DUPLICATE">Duplicats</option><option value="SIF_UNAVAILABLE">SIF no consultat</option><option value="INCOMPLETE">Consulta incompleta</option><option value="REVIEW">Per revisar</option><option value="IGNORED">Ignorats</option>
                     </select>
                 </div>
                 <div class="tpv-field">
@@ -82,7 +82,7 @@ try {
                 <table class="table table-striped table-hover tpv-table">
                     <caption class="visually-hidden">Moviments analitzats del fitxer CSV</caption>
                     <thead><tr>
-                        <th scope="col">Registre</th><th scope="col">Data i hora</th><th scope="col">Comanda</th><th scope="col">Tipus</th><th scope="col">Titular</th><th scope="col">Concepte</th><th scope="col">Import EUR</th><th scope="col">Estat SIF / lectura</th><th scope="col">GESTIÓ històrica</th><th scope="col">Motius</th><th scope="col">Acció</th>
+                        <th scope="col">Registre</th><th scope="col">Data i hora</th><th scope="col">Comanda</th><th scope="col">Tipus</th><th scope="col">Titular</th><th scope="col">Concepte</th><th scope="col">Import EUR</th><th scope="col">Resultat</th><th scope="col">SIF</th><th scope="col">GESTIÓ històrica</th><th scope="col">Motius</th><th scope="col">Acció</th>
                     </tr></thead>
                     <tbody id="tpv-rows"></tbody>
                 </table>
@@ -93,11 +93,6 @@ try {
                 <button id="tpv-prev" class="btn btn-outline-secondary" type="button" disabled>Anterior</button>
                 <span id="tpv-page" role="status"></span>
                 <button id="tpv-next" class="btn btn-outline-secondary" type="button" disabled>Següent</button>
-            </div>
-            <div class="tpv-reconcile-area">
-                <button id="tpv-reconcile" type="button" class="btn btn-primary" disabled aria-describedby="tpv-reconcile-help tpv-reconcile-info">Conciliar amb SIF</button>
-                <small id="tpv-reconcile-help">Comprova tots els moviments vàlids del CSV amb les evidències i registres del SIF i desa el resultat de la comprovació. Els filtres no limiten la conciliació.</small>
-                <p id="tpv-reconcile-info" role="status" aria-live="polite"></p>
             </div>
         </div>
     </section>

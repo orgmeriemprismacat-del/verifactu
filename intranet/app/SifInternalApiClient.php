@@ -1101,6 +1101,18 @@ class SifInternalApiClient
         return $this->requestTo($url, $path, $actorId, $roles, $receipt);
     }
 
+    /** FAC-001 signed observation, never the durable reconciliation command. */
+    public function inspectTpvFile(string $actorId,array $roles,array $payload): array
+    {
+        $path='/api/payments/inspect-tpv.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        if (getenv('SIF_ENV')!=='development' || $url!=='https://pay-dev.prisma.cat'.$path) {
+            throw new RuntimeException('TPV inspection endpoint unavailable',503);
+        }
+        return $this->requestTo($url,$path,$actorId,$roles,$payload);
+    }
+
     public function reconcileTpvFile(
         string $actorId,
         array $roles,
