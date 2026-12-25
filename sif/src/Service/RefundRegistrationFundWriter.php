@@ -78,6 +78,7 @@ final class RefundRegistrationFundWriter
             if(!isset($members[$part['source_enrollment_id']]))
                 throw SifException::conflict('Grouped refund has no original member proof');
             GroupedUc004Coverage::paidByMember($db,$part['uuid_factura'],$members,true);
+            GroupedUc004Coverage::refreshEconomicProjection($db,$part['uuid_factura']);
         }
         $indirect = false;
         $edges = RefundRegistrationSql::rows($db, \Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::sql($db,"SELECT * FROM enrollment_fund_movement_provenance

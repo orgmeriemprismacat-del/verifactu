@@ -128,7 +128,13 @@ final class CourseEnrollmentFundAllocationService
                 );
             }
 
-            $line = $this->movements->findInvoiceLineForInscription(
+            $groupedReplay=($invoiceResult['idempotency_reused']??false)===true&&GroupedUc004Coverage::isShared($db,$uuidFactura,true);
+            if($groupedReplay){
+                $line=GroupedUc004Coverage::readAll($db,$uuidFactura,true,true)[$idInsc]??null;
+                $existing=$this->movements->findExternalAllocationsForPayment($db,$uuidPayment,true);
+                $matches=array_filter($existing,static fn($r)=>$r['UUID_FACTURA']===$uuidFactura&&(int)$r['ID_INSC_DESTI']===$idInsc);
+                if(!$line||count($matches)!==1)throw SifException::conflict('Grouped replay lacks original member lot');
+            }else $line = $this->movements->findInvoiceLineForInscription(
                 $db,
                 $uuidFactura,
                 $idInsc
@@ -203,7 +209,7 @@ final class CourseEnrollmentFundAllocationService
             );
 
             if (($line['SHARED_UC004']??false)===true) {
-                $members=GroupedUc004Coverage::readAll($db,$uuidFactura,true);
+                $members=GroupedUc004Coverage::readAll($db,$uuidFactura,true,$groupedReplay);
                 GroupedUc004Coverage::paidByMember($db,$uuidFactura,$members,true);
             }
             if ($ownsTransaction) {

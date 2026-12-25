@@ -64,12 +64,25 @@ final class CourseBeforePaymentCollectionGuard
         if (!is_array($invoice)
             || (string) $invoice['TIPUS_SERIE'] !== 'A'
             || (string) $invoice['TIPUS_FACTURA'] !== 'F1'
-            || (string) $invoice['ESTAT_FACTURA'] !== 'ISSUED'
+            || !in_array($invoice['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)
             || (int) $invoice['EMESA_ABANS_COBRAMENT'] !== 1
-            || (int) $invoice['HAS_RECTIFICATION'] !== 0
             || (int) ($invoice['ISSUE_ORDER'] ?? 0) < 1
             ) {
             throw SifException::conflict('Course prior invoice is not an unrectified full-coverage F1');
+        }
+
+        $grouped=GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)
+            &&GroupedUc004Coverage::isShared($db,$uuid,$db->inTransaction());
+        if(!$grouped&&($invoice['ESTAT_FACTURA']!=='ISSUED'||(int)$invoice['HAS_RECTIFICATION']!==0))
+            throw SifException::conflict('Course prior invoice requires fiscal reconciliation');
+        $recipient=$invoice;
+        if($grouped){
+            $effective=GroupedUc004Coverage::effectiveDocument($db,$uuid,$db->inTransaction());
+            if($effective!==$uuid){
+                $q=$db->prepare('SELECT * FROM factura WHERE UUID_FACTURA=?'.$suffix);
+                $q->execute([$effective]);$recipient=$q->fetch(\PDO::FETCH_ASSOC);
+                if(!$recipient)throw SifException::conflict('Replacement fiscal recipient unavailable');
+            }
         }
 
         // A different PAY recipient must not silently replace the legally
@@ -84,7 +97,7 @@ final class CourseBeforePaymentCollectionGuard
             if (!is_string($expected)) {
                 throw SifException::conflict('Course prior invoice needs confirmed original billing data');
             }
-            $actual = trim((string) ($invoice[$column] ?? ''));
+            $actual = trim((string) ($recipient[$column] ?? ''));
             $expected = trim($expected);
             if ($key === 'nif') {
                 $actual = strtoupper((string) preg_replace('/[\s.\-]+/', '', $actual));
@@ -95,7 +108,7 @@ final class CourseBeforePaymentCollectionGuard
             }
         }
 
-        if (GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)&&GroupedUc004Coverage::isShared($db,$uuid,$db->inTransaction())) {
+        if ($grouped) {
             $members=GroupedUc004Coverage::readAll($db,$uuid,$db->inTransaction());
             $member=$members[$idInsc]??null;
             $paid=GroupedUc004Coverage::paidByMember($db,$uuid,$members,$db->inTransaction());

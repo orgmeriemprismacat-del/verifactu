@@ -837,6 +837,13 @@ final class FiscalCorrectionClassifier
                     'exemption_reason' => $invoice['CAUSA_EXEMPCIO_NO_SUBJECTA'] ?? null,
                 ],
             ]);
+            if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)&&GroupedUc004Coverage::isShared($db,$uuid,true)){
+                $members=GroupedUc004Coverage::readAll($db,$uuid,true,true);
+                $state=GroupedUc004Coverage::correctionState($db,$uuid,$members,true);
+                if($state['history']!==[])throw SifException::conflict('Recipient substitution after grouped correction requires review');
+                $correction['grouped_uc004_members']=[];
+                foreach($members as $id=>$member)$correction['grouped_uc004_members'][]=['id_insc'=>$id,'final_amount'=>$member['TOTAL']];
+            }
             if (count($aeat['record']['Desglose']['DetalleDesglose'] ?? []) > 1) {
                 // Copy only explicitly classified frozen lines. Do not infer
                 // per-line tax from a commercial total or browser fields.
@@ -860,6 +867,7 @@ final class FiscalCorrectionClassifier
             $payload = $this->rectificationBuilder->forOriginalInvoice(
                 $invoice, array_merge($correction, ['type' => 'R4']), $aeat
             );
+            if(isset($correction['grouped_uc004_members']))$payload=GroupedUc004Coverage::prepareRectification($db,$uuid,$payload,$correction,true);
             if (str_starts_with((string) $payload['totals']['total'],'-')) throw SifException::validation('Substitution requires a nonnegative final total');
             $this->assertClassificationSpecificPolicy($invoice, $correction, $classification, $payload);
             $fiscalChanged = false;
@@ -891,6 +899,75 @@ final class FiscalCorrectionClassifier
             return ['ok' => true, 'state' => 'PROPOSED', 'proposal_uuid' => $event,
                 'expires_at' => $expires, 'classification' => $classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
                 'totals' => $payload['totals'], 'billing' => $payload['billing'], 'lines'=>$payload['lines'], 'facts' => trim($facts)];
+        });
+    }
+
+    public function groupedMembers(array $actor,string $uuid):array
+    {
+        $this->assertActor($actor);
+        return $this->transactions->run(function(\PDO $db)use($uuid):array{
+            if(!GroupedUc004Coverage::isShared($db,$uuid,true))return ['ok'=>true,'members'=>[],'modes'=>[]];
+            $old=GroupedUc004Coverage::readAll($db,$uuid,true,true);
+            $state=GroupedUc004Coverage::correctionState($db,$uuid,$old,true);
+            $paid=GroupedUc004Coverage::paidByMember($db,$uuid,$old,true);
+            $members=[];
+            foreach($old as $id=>$row)$members[]=['id_insc'=>$id,'idpag'=>$row['IDPAG'],'original_amount'=>$row['TOTAL'],
+                'current_amount'=>$state['balances'][$id],'paid'=>GroupedUc004Coverage::money($paid[$id])];
+            return ['ok'=>true,'members'=>$members,'modes'=>$state['terminal']?[]:($state['history']===[]?['DIFERENCIES','SUBSTITUCIO']:['DIFERENCIES'])];
+        });
+    }
+
+    /** The browser selects members and final values; SIF derives the single
+     * fiscal line and freezes the exact approval. No money movement here. */
+    public function proposeGroupedCorrection(array $actor,string $uuid,array $scope,string $mode,string $type,string $facts,bool $previewOnly):array
+    {
+        $actor=$this->assertActor($actor);
+        if(mb_strlen(trim($facts),'UTF-8')<12||mb_strlen($facts,'UTF-8')>4000)
+            throw SifException::validation('Document the member correction facts');
+        return $this->transactions->run(function(\PDO $db)use($actor,$uuid,$scope,$mode,$type,$facts,$previewOnly):array{
+            $invoice=$this->invoices->findByUuid($db,$uuid,true);
+            if(!$invoice||!GroupedUc004Coverage::isShared($db,$uuid,true))throw SifException::conflict('Grouped original required');
+            $record=$this->originalFiscalRecord($db,$uuid,true);
+            $this->sourceGuard->assertUsable($invoice,$record);
+            $this->typeCompatibility->assertCompatible($invoice,$type);
+            $original=GroupedUc004Coverage::readAll($db,$uuid,true,true);
+            $state=GroupedUc004Coverage::correctionState($db,$uuid,$original,true);
+            if($state['terminal']||($mode==='SUBSTITUCIO'&&$state['history']!==[]))
+                throw SifException::conflict('Grouped correction base already closed');
+            $after=$state['balances'];$seen=[];$reduction=0;
+            foreach($scope as $row){
+                $id=$row['id_insc']??null;$value=$row['final_amount']??null;
+                if(!is_int($id)||!isset($after[$id])||isset($seen[$id])||!is_string($value)||preg_match('/^(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$value)!==1)
+                    throw SifException::validation('Invalid correction member');
+                $before=(int)str_replace('.','',$after[$id]);$next=(int)str_replace('.','',$value);
+                if($next>=$before)throw SifException::validation('Selected member must have a reduced amount');
+                $seen[$id]=true;$reduction+=$before-$next;$after[$id]=$value;
+            }
+            if($reduction===0)throw SifException::validation('Select a member reduction');
+            $final=array_sum(array_map(static fn($v)=>(int)str_replace('.','',$v),$after));
+            $amount=$mode==='DIFERENCIES'?'-'.GroupedUc004Coverage::money($reduction):GroupedUc004Coverage::money($final);
+            usort($scope,static fn($a,$b)=>$a['id_insc']<=>$b['id_insc']);
+            $reference='UC004-MEMBER:'.$this->fingerprints->calculate(['uuid'=>$uuid,'before'=>$state['balances'],'scope'=>$scope,'mode'=>$mode,'invoice_type'=>$type]);
+            $correction=self::normalizeCorrection(['amount'=>$amount,'reason'=>'GROUPED_MEMBER_CORRECTION','reference'=>$reference,'mode'=>$mode,
+                'concept'=>'Rectificació: '.mb_substr((string)reset($original)['CONCEPTE'],0,165,'UTF-8'),'grouped_uc004_members'=>$scope]);
+            $classification=$this->classification(['reason_code'=>'GROUPED_MEMBER_CORRECTION','invoice_type'=>$type,'rectification_mode'=>$mode],$correction);
+            $payload=$this->rectificationBuilder->forOriginalInvoice($invoice,array_merge($correction,['type'=>$type]),$this->aeatSnapshot($record));
+            $payload=GroupedUc004Coverage::prepareRectification($db,$uuid,$payload,$correction,true);
+            $payload=(new InvoicePayloadValidator())->validate($payload);
+            $result=['ok'=>true,'state'=>'PREVIEW_ONLY','classification'=>$classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
+                'billing'=>$payload['billing'],'totals'=>$payload['totals'],'lines'=>$payload['lines'],'facts'=>trim($facts),'member_effect'=>$payload['grouped_uc004_correction']];
+            if($previewOnly)return $result;
+            $expires=time()+900;
+            $event=$this->auditEvents->append($db,[
+                'request_id'=>$actor['request_id'],'correlation_id'=>$actor['request_id'],
+                'action'=>'FISCAL_CORRECTION_PROPOSED','result'=>'SUCCEEDED','resource_type'=>'FACTURA','resource_id'=>$uuid,
+                'source_environment'=>$this->sourceEnvironment,'source_channel'=>'INTERNAL_API','actor_type'=>'HUMAN',
+                'actor_id'=>$actor['actor_id'],'actor_role'=>$actor['fiscal_correction_role'],'reason_code'=>'GROUPED_MEMBER_CORRECTION',
+                'changeset'=>['proposal_version'=>1,'classification'=>$classification,'correction'=>$correction,
+                    'source_fingerprint'=>$this->sourceFingerprints->calculate($invoice,$record),
+                    'correction_fingerprint'=>$this->fingerprints->calculate($correction),'expires_at'=>$expires,'facts'=>trim($facts)],
+            ]);
+            return array_replace($result,['state'=>'PROPOSED','proposal_uuid'=>$event,'expires_at'=>$expires]);
         });
     }
 

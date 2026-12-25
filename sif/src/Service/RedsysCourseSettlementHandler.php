@@ -485,7 +485,8 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         );
         $stmt->execute([$receipt['UUID_FACTURA']]);
         $invoice = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if ($invoice === false || (string) $invoice['ESTAT_FACTURA'] !== 'ISSUED') {
+        if ($invoice === false || ((string) $invoice['ESTAT_FACTURA'] !== 'ISSUED'
+            && !((string)$invoice['ESTAT_FACTURA']==='RECTIFIED'&&GroupedUc004Coverage::isShared($db,$receipt['UUID_FACTURA'],$db->inTransaction())))) {
             throw SifException::conflict('Payment invoice is missing or not issued');
         }
 
