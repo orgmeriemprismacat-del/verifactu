@@ -22,6 +22,7 @@ final class FiscalCorrectionClassifier
         'billing',
         'fiscal',
         'fiscal_lines',
+        'grouped_uc004_members',
     ];
 
     public function __construct(
@@ -91,6 +92,8 @@ final class FiscalCorrectionClassifier
                     'created_by' => $actor['actor_id']]),
                 $this->aeatSnapshot($record)
             );
+            if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)||isset($correction['grouped_uc004_members']))
+                $payload=GroupedUc004Coverage::prepareRectification($db,$uuidFactura,$payload,$correction,true);
             $this->assertClassificationSpecificPolicy($invoice, $correction, $classification, $payload);
             $payload = (new InvoicePayloadValidator())->validate($payload);
 
@@ -174,6 +177,8 @@ final class FiscalCorrectionClassifier
                 $validationInput,
                 $originalAeat
             );
+            if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)||isset($correction['grouped_uc004_members']))
+                $validationPayload=GroupedUc004Coverage::prepareRectification($db,$uuidFactura,$validationPayload,$correction,true);
             $this->assertClassificationSpecificPolicy(
                 $invoice,
                 $correction,
@@ -513,6 +518,19 @@ final class FiscalCorrectionClassifier
             throw SifException::validation('Invalid UC-074 fiscal_lines list');
         }
 
+        if(array_key_exists('grouped_uc004_members',$correction)){
+            $members=$correction['grouped_uc004_members'];
+            if(!is_array($members)||!array_is_list($members)||$members===[]||count($members)>200)
+                throw SifException::validation('Invalid UC004 correction members');
+            $seen=[];
+            foreach($members as $member){
+                $id=$member['id_insc']??null;$value=$member['final_amount']??null;
+                if(!is_array($member)||count($member)!==2||!is_int($id)||$id<1||isset($seen[$id])
+                    ||!is_string($value)||preg_match('/^(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$value)!==1)
+                    throw SifException::validation('Invalid UC004 correction member amount');
+                $seen[$id]=true;
+            }
+        }
         return $correction;
     }
 

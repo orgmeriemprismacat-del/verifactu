@@ -192,20 +192,153 @@ final class GroupedUc004Coverage
         return $paid;
     }
 
-    /** Check any existing rectification against the immutable idempotency
-     * key. Replays can see their own link, but a second fiscal reversal cannot
-     * debit the same grouped family twice.
-     */
+    /** Calculate explicit member fiscal effects without modifying money or the original. */
+    public static function sameCorrection(mixed $left,mixed $right):bool
+    {
+        if(!is_array($left)||!is_array($right))return false;
+        $hashes=new PayloadIdempotencyValidator();
+        return hash_equals($hashes->calculateHash($left),$hashes->calculateHash($right));
+    }
+
+    public static function correctionPlan(string $uuid,array $before,array $requested,array $payload):array
+    {
+        if(!array_is_list($requested)||$requested===[]||count($requested)>count($before))
+            throw SifException::conflict('Grouped correction requires explicit members');
+        $after=$before;$seen=[];
+        foreach($requested as $row){
+            $id=$row['id_insc']??null;
+            if(!is_int($id)||!isset($before[$id])||isset($seen[$id])||!is_array($row)
+                ||count($row)!==2||!array_key_exists('final_amount',$row))
+                throw SifException::conflict('Invalid grouped correction member');
+            if(self::cents($row['final_amount'])>self::cents($before[$id]))
+                throw SifException::conflict('Grouped correction cannot increase member capacity');
+            $seen[$id]=true;$after[$id]=$row['final_amount'];
+        }
+        $old=array_sum(array_map([self::class,'cents'],$before));
+        $new=array_sum(array_map([self::class,'cents'],$after));
+        $mode=$payload['rectification']['mode']??null;
+        $t=$payload['totals']??[];$lines=$payload['lines']??[];
+        $expected=$mode==='DIFERENCIES'?'-'.self::money($old-$new):self::money($new);
+        if(!in_array($mode,['DIFERENCIES','SUBSTITUCIO'],true)||($mode==='DIFERENCIES'&&$new===$old)
+            ||($t['total']??null)!==$expected||($t['taxable_base']??$expected)!==$expected||($t['import_base']??$expected)!==$expected||($t['iva_regim']??null)!=='EXEMPT'
+            ||($t['iva_import']??null)!=='0.00'||($t['exemption_reason']??null)!=='E1'
+            ||count($lines)!==1||($lines[0]['total']??null)!==$expected
+            ||($lines[0]['iva_regim']??null)!=='EXEMPT'||($lines[0]['exemption_reason']??null)!=='E1'
+            ||($lines[0]['iva_import']??null)!=='0.00')
+            throw SifException::conflict('Grouped correction fiscal amount does not match member effect');
+        return ['schema'=>'UC004_MEMBER_CORRECTION_V1','original'=>$uuid,'mode'=>$mode,'before'=>$before,'after'=>$after];
+    }
+
+    /** Read ALTA-linked corrections in issuance order. Legacy full differences
+     * are terminal, and a substitution may only replace the untouched original. */
+    public static function correctionState(PDO $db,string $uuid,array $members,bool $locked,?string $replayKey=null):array
+    {
+        $balances=[];foreach($members as $id=>$row)$balances[$id]=$row['TOTAL'];
+        $history=[];$terminal=false;$replay=null;
+        $suffix=$locked?' FOR UPDATE':'';
+        $rows=self::rows($db,"SELECT r.UUID_FACTURA_RECTIFICATIVA,r.MODE_RECTIFICACIO,f.IDEMPOTENCY_KEY,
+            f.TOTAL,f.ESTAT_FACTURA,f.TIPUS_SERIE,a.PAYLOAD_JSON
+            FROM factura_rectificacio r JOIN factura f ON f.UUID_FACTURA=r.UUID_FACTURA_RECTIFICATIVA
+            JOIN factura_registres a ON a.UUID_FACTURA=f.UUID_FACTURA AND a.TIPUS_REGISTRE='ALTA'
+            WHERE r.UUID_FACTURA_RECTIFICADA=? ORDER BY a.FISCAL_ORDER".$suffix,[$uuid],500);
+        $links=self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=?'.$suffix,[$uuid],500);
+        if(count($links)!==count($rows))throw SifException::conflict('Incomplete grouped correction fiscal record');
+        foreach($rows as $row){
+            if($terminal||$row['TIPUS_SERIE']!=='R'||$row['ESTAT_FACTURA']!=='ISSUED'||isset($history[$row['UUID_FACTURA_RECTIFICATIVA']]))
+                throw SifException::conflict('Invalid grouped correction chain');
+            $record=json_decode((string)$row['PAYLOAD_JSON'],true,64,JSON_THROW_ON_ERROR);
+            $payload=['rectification'=>['mode'=>$row['MODE_RECTIFICACIO']],'totals'=>$record['totals']??[],'lines'=>$record['lines']??[]];
+            if(($record['uuid_factura']??null)!==$row['UUID_FACTURA_RECTIFICATIVA']||($record['totals']['total']??null)!==$row['TOTAL'])
+                throw SifException::conflict('Grouped correction record mismatch');
+            $proof=$record['grouped_uc004_correction']??null;
+            if($proof===null){
+                if($history!==[])throw SifException::conflict('Unscoped grouped correction after another correction');
+                self::assertWholeRectification($members,$payload);
+                $proof=['schema'=>'LEGACY_FULL','original'=>$uuid,'mode'=>'DIFERENCIES','before'=>$balances,'after'=>array_fill_keys(array_keys($balances),'0.00')];
+            }else{
+                $requested=[];
+                foreach(($proof['after']??[]) as $id=>$amount)$requested[]=['id_insc'=>$id,'final_amount'=>$amount];
+                if(($proof['mode']??null)==='SUBSTITUCIO'&&$history!==[])throw SifException::conflict('Substitution after prior grouped correction requires review');
+                if(!self::sameCorrection(self::correctionPlan($uuid,$balances,$requested,$payload),$proof))
+                    throw SifException::conflict('Grouped correction proof differs from fiscal chain');
+            }
+            $history[$row['UUID_FACTURA_RECTIFICATIVA']]=$proof;
+            if($row['IDEMPOTENCY_KEY']===$replayKey)$replay=$proof;
+            $balances=$proof['after'];
+            $terminal=$proof['mode']==='SUBSTITUCIO'||array_sum(array_map([self::class,'cents'],$balances))===0;
+        }
+        return ['balances'=>$balances,'history'=>$history,'terminal'=>$terminal,'replay'=>$replay];
+    }
+
+    public static function prepareRectification(PDO $db,string $uuid,array $payload,array $input,bool $locked):array
+    {
+        if(!self::isShared($db,$uuid,$locked)){
+            if(isset($input['grouped_uc004_members']))throw SifException::conflict('Member correction requires grouped UC004');
+            return $payload;
+        }
+        if(($payload['rectification']['original_invoice_uuid']??null)!==$uuid)
+            throw SifException::conflict('Grouped correction original mismatch');
+        $members=self::readAll($db,$uuid,$locked,true);
+        $state=self::correctionState($db,$uuid,$members,$locked,$payload['idempotency_key']??null);
+        $replay=$state['replay'];
+        if(!array_key_exists('grouped_uc004_members',$input)){
+            self::assertWholeRectification($members,$payload);
+            if($state['history']!==[]&&($replay['schema']??null)!=='LEGACY_FULL')
+                throw SifException::conflict('Grouped original already has a fiscal correction');
+            return $payload;
+        }
+        if(!is_array($input['grouped_uc004_members'])||!str_starts_with($payload['idempotency_key']??'','RECTIFICATIVA|REF:'))
+            throw SifException::conflict('Scoped grouped correction needs a unique reference');
+        if($replay===null&&($state['terminal']||(($payload['rectification']['mode']??null)==='SUBSTITUCIO'&&$state['history']!==[])))
+            throw SifException::conflict('Grouped correction would overlap a terminal or prior substitution base');
+        $proof=self::correctionPlan($uuid,$replay['before']??$state['balances'],$input['grouped_uc004_members'],$payload);
+        if($replay!==null&&!self::sameCorrection($replay,$proof))throw SifException::conflict('Grouped correction replay changed');
+        $payload['grouped_uc004_correction']=$proof;
+        return $payload;
+    }
+
     public static function assertRectification(PDO $db,string $uuid,array $payload,bool $locked):void
     {
-        if(!self::isShared($db,$uuid,$locked))return;
-        $members=self::readAll($db,$uuid,$locked,true);
-        self::assertWholeRectification($members,$payload);
-        $previous=self::rows($db,"SELECT r.UUID_FACTURA_RECTIFICATIVA,f.IDEMPOTENCY_KEY
-            FROM factura_rectificacio r JOIN factura f ON f.UUID_FACTURA=r.UUID_FACTURA_RECTIFICATIVA
-            WHERE r.UUID_FACTURA_RECTIFICADA=?".($locked?' FOR UPDATE':''),[$uuid],2);
-        if(count($previous)>1||($previous!==[]&&$previous[0]['IDEMPOTENCY_KEY']!==($payload['idempotency_key']??null)))
-            throw SifException::conflict('Grouped original already has a fiscal correction');
+        $input=[];
+        if(isset($payload['grouped_uc004_correction'])){
+            foreach($payload['grouped_uc004_correction']['after'] as $id=>$value)
+                $input['grouped_uc004_members'][]=['id_insc'=>$id,'final_amount'=>$value];
+        }
+        if(self::prepareRectification($db,$uuid,$payload,$input,$locked)!==$payload)
+            throw SifException::conflict('Grouped fiscal correction changed');
+    }
+
+    /** A classification of the same original/type is insufficient: require
+     * the scoped correction confirmed by UC005, not another member's approval. */
+    public static function assertApprovedMemberCorrection(PDO $db,string $original,string $rectifying,int $id,array $event):void
+    {
+        $members=self::readAll($db,$original,true,true);
+        $state=self::correctionState($db,$original,$members,true);
+        $proof=$state['history'][$rectifying]??null;
+        if(!$proof||!isset($proof['before'][$id])||self::cents($proof['before'][$id])<=self::cents($proof['after'][$id]))
+            throw SifException::conflict('Grouped rectification does not reduce this member');
+        // Legacy whole reversals have no scoped approval; leave them to review.
+        $approval=json_decode((string)($event['CHANGESET_JSON']??''),true,64,JSON_THROW_ON_ERROR);
+        $fingerprint=$approval['correction_fingerprint']??null;
+        $input=$approval['correction']??null;
+        if($proof['schema']!=='UC004_MEMBER_CORRECTION_V1'||!is_array($input)||!is_string($fingerprint)
+            ||!hash_equals($fingerprint,(new RectificationDecisionFingerprint())->calculate($input))
+            ||!is_array($input['grouped_uc004_members']??null))
+            throw SifException::conflict('Grouped rectification lacks scope-bound classification');
+        $rows=self::rows($db,"SELECT CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=?
+            AND ACTION='RECTIFICATION_CONFIRM' AND RESULT='SUCCEEDED' FOR UPDATE",[$rectifying],2);
+        if(count($rows)!==1)throw SifException::conflict('Grouped correction confirmation evidence missing');
+        $confirmed=json_decode((string)$rows[0]['CHANGESET_JSON'],true,64,JSON_THROW_ON_ERROR);
+        if(($confirmed['classification']['correction_fingerprint']??null)!==$fingerprint
+            ||($confirmed['classification']['source_fingerprint']??null)!==($approval['source_fingerprint']??null)
+            ||!self::sameCorrection($confirmed['grouped_uc004_correction']??null,$proof))
+            throw SifException::conflict('Grouped correction confirmation differs from approved scope');
+    }
+
+    public static function closesOriginal(array $payload):bool
+    {
+        $proof=$payload['grouped_uc004_correction']??null;
+        return $proof===null||$proof['mode']==='SUBSTITUCIO'||array_sum(array_map([self::class,'cents'],$proof['after']))===0;
     }
 
     /** Single-member manual collection is deliberately narrower than

@@ -52,3 +52,25 @@ $tax=$f;$tax['totals']['exemption_reason']='E2';
 rejects(fn()=>G::assertWholeRectification($members,$tax),'changed fiscal classification rejected');
 $split=$f;$split['lines']=[['total'=>'-200.00'],['total'=>'-250.00']];
 rejects(fn()=>G::assertWholeRectification($members,$split),'multiple correction lines require dedicated attribution');
+
+
+$before=[10=>'100.00',20=>'150.00',30=>'200.00'];
+function scoped(string $amount,string $mode):array {
+    $tax=['total'=>$amount,'iva_regim'=>'EXEMPT','iva_import'=>'0.00','exemption_reason'=>'E1'];
+    return ['rectification'=>['mode'=>$mode],'totals'=>$tax,'lines'=>[$tax]];
+}
+$one=[['id_insc'=>20,'final_amount'=>'0.00']];
+$proof=G::correctionPlan('original',$before,$one,scoped('-150.00','DIFERENCIES'));
+check($proof['after']===[10=>'100.00',20=>'0.00',30=>'200.00'],'partial difference changes only selected member');
+check(!G::closesOriginal(['grouped_uc004_correction'=>$proof]),'partial difference does not close original');
+$second=G::correctionPlan('original',$proof['after'],[['id_insc'=>10,'final_amount'=>'25.00']],scoped('-75.00','DIFERENCIES'));
+check($second['after'][10]==='25.00'&&$second['after'][30]==='200.00','successive differences use remaining fiscal amounts');
+rejects(fn()=>G::correctionPlan('original',$proof['after'],$one,scoped('-150.00','DIFERENCIES')),'cannot debit same member twice');
+$sub=G::correctionPlan('original',$before,$one,scoped('300.00','SUBSTITUCIO'));
+check($sub['after']===$proof['after']&&G::closesOriginal(['grouped_uc004_correction'=>$sub]),'substitution uses corrected whole total and closes original');
+rejects(fn()=>G::correctionPlan('original',$before,$one,scoped('150.00','SUBSTITUCIO')),'substitution rejects delta instead of final total');
+rejects(fn()=>G::correctionPlan('original',$before,[['id_insc'=>99,'final_amount'=>'0.00']],scoped('-150.00','DIFERENCIES')),'foreign member rejected');
+rejects(fn()=>G::correctionPlan('original',$before,[$one[0],$one[0]],scoped('-150.00','DIFERENCIES')),'duplicate correction member rejected');
+rejects(fn()=>G::correctionPlan('original',$before,[['id_insc'=>20,'final_amount'=>'150.01']],scoped('-0.01','DIFERENCIES')),'capacity increase rejected');
+check(G::sameCorrection($proof,array_reverse($proof,true)),'JSON object key order does not change proof');
+check(G::reconcilePaid($members,$a,$l)===[10=>8000,20=>2000,30=>7000],'fiscal reduction does not invent an economic refund');

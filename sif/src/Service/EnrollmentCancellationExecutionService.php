@@ -405,21 +405,32 @@ final class EnrollmentCancellationExecutionService
             $total=$this->cents($root['total']??'');
             $net=$this->cents($root['net_paid']??'');
             $expectedRectification=$amounts[$original]??$total;
+            $grouped=($root['enrollment_attribution']??null)==='GROUPED_UC004_MEMBER';
+            if($grouped){
+                if($noEffect)throw SifException::conflict('Grouped cancellation requires scoped fiscal evidence');
+                $members=GroupedUc004Coverage::readAll($this->db,$original,true,true);
+                $state=GroupedUc004Coverage::correctionState($this->db,$original,$members,true);
+                $proof=$state['history'][$rectifying]??null;
+                if(!$proof||($proof['before'][$id]??null)!==$root['total']
+                    ||$this->cents($proof['before'][$id])-$this->cents($proof['after'][$id])!==$expectedRectification
+                    ||($proof['after'][$id]??null)!==($root['member_fiscal_net']??null))
+                    throw SifException::conflict('Grouped cancellation fiscal effect does not match member');
+            }
             $actualRectification=$rectification['total']??null;
             $exactRectification=$noEffect || ($expectedRectification<=$total
                 && is_string($actualRectification) && str_starts_with($actualRectification,'-')
                 && $this->cents(substr($actualRectification,1))===$expectedRectification);
             if ($total<=0 || $net>$total || ($docs[$original]??null)!==$root
                 || ($root['fiscal_role']??null)!=='ROOT'
-                || ($root['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
+                || (!$grouped&&($root['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT')
                 || !empty($root['rectifies'])
                 || ($noEffect ? !empty($root['rectifications']) : (count($root['rectifications']??[])!==1
-                || ($relation['MODE_RECTIFICACIO']??null)!=='DIFERENCIES'
+                || !in_array($relation['MODE_RECTIFICACIO']??null,$grouped?['DIFERENCIES','SUBSTITUCIO']:['DIFERENCIES'],true)
                 || ($relation['UUID_FACTURA_RECTIFICADA']??null)!==$original
                 || ($relation['UUID_FACTURA_RECTIFICATIVA']??null)!==$rectifying
                 || ($rectification['fiscal_role']??null)!=='RECTIFICATIVE'
                 || !$exactRectification
-                || ($rectification['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
+                || ($rectification['enrollment_attribution']??null)!==($grouped?'GROUPED_UC004_MEMBER':'EXCLUSIVE_OR_SINGLE_ENROLLMENT')
                 || ($rectification['net_paid']??null)!=='0.00'
                 || count($rectification['rectifies']??[])!==1
                 || ($rectification['rectifies'][0]['UUID_FACTURA_RECTIFICADA']??null)!==$original
@@ -429,7 +440,7 @@ final class EnrollmentCancellationExecutionService
             // The invoice-level summary counts distinct enrollment lines.
             // A mixed document can still contain unrelated or unattributed
             // lines; its entire total is not an exclusive cancellation root.
-            foreach ($noEffect?[$original]:[$original,$rectifying] as $document) {
+            foreach ($grouped?[]:($noEffect?[$original]:[$original,$rectifying]) as $document) {
                 $lines=$this->db->prepare('SELECT SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? FOR UPDATE');
                 $lines->execute([$document]);
                 $rows=$lines->fetchAll(\PDO::FETCH_ASSOC);
@@ -443,7 +454,7 @@ final class EnrollmentCancellationExecutionService
             $documented+=$total;$allocated+=$net;
             // Each original has its own existing UC-074 classification and
             // linked rectification. Never classify or emit documents here.
-            $this->assertFiscalEvidence(['invoice_count'=>1,'fiscal_roots'=>[$root]],
+            $this->assertFiscalEvidence(['invoice_count'=>1,'enrollment_id'=>$id,'fiscal_roots'=>[$root]],
                 ['fiscal_action'=>$fiscal['fiscal_action'],'uuid_original'=>$original,
                     'uuid_rectifying_invoice'=>$rectifying,'classification_event_uuid'=>$event]);
         }
@@ -925,6 +936,12 @@ final class EnrollmentCancellationExecutionService
             );
         }
 
+        if(($root['enrollment_attribution']??null)==='GROUPED_UC004_MEMBER'){
+            if(($decision['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'
+                ||!in_array($decision['uuid_rectifying_invoice']??null,array_column($root['rectifications']??[],'UUID_FACTURA_RECTIFICATIVA'),true))
+                throw SifException::conflict('Grouped cancellation requires a rectification of this member');
+        }
+
         if ($decision['fiscal_action'] === 'NO_FISCAL_EFFECT') {
             $event = $this->fiscalDecisions->findApprovedByUuid(
                 $this->db,
@@ -973,6 +990,8 @@ final class EnrollmentCancellationExecutionService
                 $rectification,
                 (string) ($matchingRelation['MODE_RECTIFICACIO'] ?? '')
             );
+            if(($root['enrollment_attribution']??null)==='GROUPED_UC004_MEMBER')
+                GroupedUc004Coverage::assertApprovedMemberCorrection($this->db,$uuidOriginal,(string)$decision['uuid_rectifying_invoice'],(int)($snapshot['enrollment_id']??0),$event);
             return;
         }
 

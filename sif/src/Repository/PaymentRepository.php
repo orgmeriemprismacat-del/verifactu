@@ -532,6 +532,13 @@ final class PaymentRepository
                 );
             }
 
+            // Until the successor/partial collection projection is reconciled,
+            // no generic positive writer may use the immutable original total.
+            if(\Prisma\Sif\Service\GroupedUc004Coverage::isShared($db,$uuidFactura,true)){
+                $members=\Prisma\Sif\Service\GroupedUc004Coverage::readAll($db,$uuidFactura,true,true);
+                $state=\Prisma\Sif\Service\GroupedUc004Coverage::correctionState($db,$uuidFactura,$members,true);
+                if($state['history']!==[])throw SifException::conflict('Grouped correction requires consolidated collection route');
+            }
             if ($isInstallment) {
                 // The invoice row was locked FOR UPDATE above. A separate
                 // locking read of the fiscal relation prevents assigning fresh

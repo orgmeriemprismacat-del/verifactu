@@ -5161,3 +5161,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 
 **Seguiment tècnic · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01:** preflight intern de l'àmbit de cobrament (origins UC004 nous, una o diverses matrícules, capacitat fiscal individual i conciliació WEB/SIF, intents Redsys). USOC finançat requereix propietari específic; no es revoca ni publica cap enllaç. Terminal TPV, liquidació, projecció, gestió i verificació de concurrència pendents; mode transitori i flags intactes. [Decisió](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-UC004-RECTIFICACIO-MEMBRES-2026-12-25-01 — Rectificatives agrupades per matrícula
+**ACORDADA expressament per Meriem.** [Decisió i límits](./DEC-UC004-RECTIFICACIO-MEMBRES-2026-12-25-01.md). Contracte I/S individual signat, prova ALTA i UC005, baixes i UC028 amb atribució individual. Cobrament posterior, UI i QA matriculació/retorn pendents. Mode transitori, cap flag, NO GO.

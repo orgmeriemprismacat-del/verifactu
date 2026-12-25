@@ -112,15 +112,33 @@ final class RefundRegistrationCancellationBinding
             self::reject('Cancellation root invoice does not match its frozen invoice list');
         }
         $invoice = $this->issuedInvoice($original);
+        $grouped=($root['enrollment_attribution']??null)==='GROUPED_UC004_MEMBER';
+        if($grouped){
+            $members=GroupedUc004Coverage::readAll($this->db,$original,true,true);
+            $state=GroupedUc004Coverage::correctionState($this->db,$original,$members,true);
+            if(($members[$source]['TOTAL']??null)!==($root['total']??null)
+                ||($invoice['TOTAL']??null)!==($root['document_total']??null)
+                ||($state['balances'][$source]??null)!==($root['member_fiscal_net']??null))
+                self::reject('Grouped cancellation root differs from frozen member evidence');
+        }
         if (!in_array($invoice['TIPUS_FACTURA'] ?? null, ['F1', 'F2', 'F3'], true)
             || ($invoice['NUM_VISIBLE'] ?? null) !== ($root['num_visible'] ?? null)
-            || self::amount($invoice['TOTAL'] ?? null) !== self::amount($root['total'] ?? null)
+            || (!$grouped&&self::amount($invoice['TOTAL'] ?? null) !== self::amount($root['total'] ?? null))
             || (string) ($invoice['BILLING_NOM_RAO'] ?? '') !== ($root['billing_name'] ?? null)
             || (string) ($invoice['BILLING_NIF_CIF'] ?? '') !== ($root['billing_nif'] ?? null)) {
             self::reject('Cancellation root differs from the immutable issued invoice');
         }
         try { $decision = (new EnrollmentCancellationDecisionValidator())->validate($snapshot, $storedDecision); }
         catch (SifException) { self::reject('Cancellation decision no longer satisfies its canonical validator'); }
+        if($grouped){
+            $event=$this->one('SELECT * FROM sif_audit_event WHERE UUID_EVENT=? LIMIT 2 FOR UPDATE',[$decision['classification_event_uuid']??'']);
+            if(!$event)self::reject('Grouped cancellation requires fiscal classification');
+            GroupedUc004Coverage::assertApprovedMemberCorrection($this->db,$original,(string)($decision['uuid_rectifying_invoice']??''),$source,$event);
+            $proof=$state['history'][$decision['uuid_rectifying_invoice']??'']??null;
+            if(($decision['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'||!$proof
+                ||($proof['before'][$source]??null)===($proof['after'][$source]??null))
+                self::reject('Cancellation refund does not concern this grouped member');
+        }
         if (!self::same($decision, $storedDecision) || $decision['requires_review'] !== false
             || !hash_equals($case['DECISION_HASH'], self::producerHash($decision))) {
             self::reject('Cancellation decision hash or normalized content is inconsistent');
