@@ -134,7 +134,7 @@ try {
     require_once $root . '/app/Date.php';
     require_once $root . '/app/ConnexioMoodle.php';
     require_once $root . '/app/ConnexioMoodleAntic.php';
-    $intranet = new Intranet(serialize($user));
+    $intranet = new Intranet(serialize($user), !$write);
     $intranet->setUrl(IntranetStudentConsultationAccess::ROUTE);
     if ($write) {
         $input = $body($action === 'personal_save' ? 100000 : 16384);

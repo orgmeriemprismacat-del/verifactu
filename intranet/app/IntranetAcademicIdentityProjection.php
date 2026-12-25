@@ -97,8 +97,8 @@ final class IntranetAcademicIdentityProjection
 
     private static function read(callable $work): mixed
     {
-        require_once __DIR__.'/LegacyConnexioWeb.php';
-        $legacy=new LegacyConnexioWeb();
+        require_once __DIR__.'/ConnexioWeb.php';
+        $legacy=new ConnexioWeb();
         $legacy->connectarBD();
         try {
             $db=$legacy->connexio;

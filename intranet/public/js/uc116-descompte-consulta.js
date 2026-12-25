@@ -168,6 +168,39 @@
         if (event.target?.id === 'modalConsultaInformacio') ++modalRequest;
     });
 
+    // The V12 modal is hydrated after Bootstrap's shown event. Its owner
+    // passes the exact server-validated enrollment and a navigation lease.
+    function mountContext(parent, rawId, isCurrent) {
+        const id = String(rawId);
+        if (!parent || !/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > 2147483647 ||
+            typeof isCurrent !== 'function' || !isCurrent()) return;
+        const region = el('section');
+        region.className = 'v12-discount-context border rounded p-3 w-100 text-start';
+        const button = el('button', 'Consultar descompte');
+        button.type = 'button';
+        button.className = 'btn btn-outline-primary btn-sm';
+        const output = el('div');
+        output.setAttribute('aria-live', 'polite');
+        region.append(button, output);
+        parent.append(region);
+        let busy = false;
+        button.addEventListener('click', async () => {
+            if (busy || !isCurrent() || !region.isConnected) return;
+            busy = true;
+            button.disabled = true;
+            output.textContent = 'Consultant el descompte registrat…';
+            try {
+                const result = await request('detail', {id_insc: id});
+                if (!isCurrent() || !region.isConnected) return;
+                if (String(result.entry?.id_insc) !== id) throw new Error('UC116_SCOPE');
+                output.replaceChildren(content(result.entry));
+            } catch (_) {
+                if (isCurrent() && region.isConnected) output.textContent = 'No es pot consultar ara el resum del descompte.';
+            } finally { busy = false; button.disabled = false; }
+        });
+    }
+    window.PrismaDiscountSummary = Object.freeze({mountContext});
+
     const list = document.getElementById('uc116-historic-list');
     if (!list) return;
     const status = document.getElementById('uc116-historic-status');

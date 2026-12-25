@@ -5,16 +5,19 @@ declare(strict_types=1);
 /** Query-only entry from Consulta alumne; the invoice page rechecks its own ACL. */
 final class Uc007InvoiceEntryPageTag
 {
-    public static function render(?array $settings = null): string
+    public static function enabled(?array $settings = null): bool
     {
         $settings ??= [
             'SIF_UC007_QUERY_ENABLED' => getenv('SIF_UC007_QUERY_ENABLED'),
             'SIF_UC001_INVOICE_PAGE_ENABLED' => getenv('SIF_UC001_INVOICE_PAGE_ENABLED'),
         ];
-        if (($settings['SIF_UC007_QUERY_ENABLED'] ?? null) !== '1'
-            || ($settings['SIF_UC001_INVOICE_PAGE_ENABLED'] ?? null) !== '1') {
-            return '';
-        }
+        return ($settings['SIF_UC007_QUERY_ENABLED'] ?? null) === '1'
+            && ($settings['SIF_UC001_INVOICE_PAGE_ENABLED'] ?? null) === '1';
+    }
+
+    public static function render(?array $settings = null): string
+    {
+        if (!self::enabled($settings)) return '';
 
         // No actor, role, fiscal data, CSRF or release approval is minted here.
         // The numeric ID stays in a browser fragment until the canonical POST.

@@ -411,10 +411,10 @@ assert.deepEqual(navigations, ['/alumnes/factura/#/enrollment/3000037']);
 click(invoiceSelector, 'factura-2147483648');
 click(invoiceSelector, 'factura-1/2');
 click(invoiceSelector, {mockid: 'factura-123', classes: ['no-disponible']});
-values.set('#uc007-invoice-entry:length', 0);
+values.set('meta[name="prisma-uc007-invoice-entry"]:length', 0);
 click(invoiceSelector, 'factura-3000042');
 assert.equal(navigations.length, 1, 'invalid IDs, disabled controls and disabled UC007 never navigate');
-values.delete('#uc007-invoice-entry:length');
+values.delete('meta[name="prisma-uc007-invoice-entry"]:length');
 
 // The certificate modal must also use private read-only POST and ignore
 // previews from an earlier format selection.

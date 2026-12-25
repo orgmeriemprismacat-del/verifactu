@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/ConnexioWeb.php';
 
 require_once __DIR__ . '/IntranetEnrollmentCourseNavigation.php';
 require_once __DIR__ . '/IntranetConsultaInformacioFields.php';
@@ -39,9 +40,9 @@ final class IntranetEnrollmentAcademicReader
         AND ANY = ? AND MES = ? AND CURS = ? AND Grup = ?';
 
     /** Prepared read, compatible with mysqli without mysqlnd/get_result. */
-    private static function rows(LegacyConnexioWeb|ConnexioMoodle $web, string $sql, string $types, array $params): array
+    private static function rows(ConnexioWeb|ConnexioMoodle $web, string $sql, string $types, array $params): array
     {
-        $stmt = $web->prepare($sql);
+        $stmt = $web instanceof ConnexioWeb ? $web->prepareIndependent($sql) : $web->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Consulta acadèmica no disponible', 503);
         try {
             if (!$stmt->bind_param($types, ...$params) || !$stmt->execute() || !$stmt->store_result()) {
@@ -77,7 +78,7 @@ final class IntranetEnrollmentAcademicReader
 
     public static function read(int $id, string $dni, ?callable $payment = null): string
     {
-        $web = new LegacyConnexioWeb();
+        $web = new ConnexioWeb();
         $web->connectarBD();
         try {
             $fields = IntranetConsultaInformacioFields::class;
@@ -130,7 +131,7 @@ final class IntranetEnrollmentAcademicReader
     }
 
     /** Only the modal read uses this guard; cancellation preview is unchanged. */
-    private static function campusIdentityVerified(LegacyConnexioWeb $web,array $e,string $dni): bool
+    private static function campusIdentityVerified(ConnexioWeb $web,array $e,string $dni): bool
     {
         if (IntranetEnrollmentCourseNavigation::positiveId($e['MOODLE_USERNAME']??null)===null
             || !is_string($e['Grup']??null) || $e['Grup']==='') return false;
@@ -148,7 +149,7 @@ final class IntranetEnrollmentAcademicReader
      */
     public static function readCancellationContext(int $id, string $dni, callable $payment, callable $linkPreview, ?Usuari $actor = null): string
     {
-        $web = new LegacyConnexioWeb();
+        $web = new ConnexioWeb();
         $web->connectarBD();
         try {
             $rows = self::rows($web, self::ENROLLMENT_SQL, 'is', [$id, $dni]);

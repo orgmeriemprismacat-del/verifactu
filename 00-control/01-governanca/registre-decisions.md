@@ -4950,3 +4950,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-UC004-INITIAL-VIEW-503-2026-12-25-01 — Renderitzat inicial i diagnòstic UC004
 
 **ACORDADA per Meriem:** vista inicial sense monòlit legacy, diagnòstic segur correlacionat i error al panell; integració a main autoritzada, mode transitori i gates/ACL/flags intactes. [Decisió i evidència](DEC-UC004-INITIAL-VIEW-503-2026-12-25-01.md). Node 9/9 PASS; PHP i HTTP/hosting NV, cap desplegament.
+
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-V12-READ-2026-12-25-01 — Recuperació de Consulta alumne V12
+
+**ACORDADA expressament per Meriem:** «corregeix la connexió i recupera la pantalla de Consulta alumne segons la maqueta V12, integrant totes les funcionalitats com havíem acordat. integra-ho amb el main, mantenint el mode transitori i sense activar cap flag». Es preserven DEC-INTRA-2006-V3-20261212-01 i DEC-UC002-CONSULTA-ALUMNE-MINIMA-2026-10-23-01. La lectura no necessita credencials d'escriptura; UC007/UC116/UC002 s'exposen contextualment amb els permisos i gates existents. No es recuperen writers GET, saldo fictici ni migracions. [Decisió i abast](DEC-INTRA-CONSULTA-V12-READ-2026-12-25-01.md) · [Dossier](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-25-consulta-alumne-v12-connexio.md). Proves Node offline; QA DEV/BD/PHP/HTTP/desplegament NV.

@@ -10,10 +10,11 @@ final class IntranetCourseTermsHistory
         'SENT'=>'Correu acceptat pel transport',
     ];
 
-    public static function read(LegacyConnexioWeb $web,int $id,string $dni): string
+    public static function read(LegacyConnexioWeb|ConnexioWeb $web,int $id,string $dni): string
     {
         try {
-            $stmt=$web->prepare("SELECT t.created_at,t.command_json,t.result_json,t.mail_state,t.actor,
+            $prepare = $web instanceof ConnexioWeb ? $web->prepareIndependent(...) : $web->prepare(...);
+            $stmt=$prepare("SELECT t.created_at,t.command_json,t.result_json,t.mail_state,t.actor,
                 i.DNI,c.NOM_CURS,i.ANY,i.MES,i.CURS
                 FROM inscripcions i JOIN intra_course_terms t ON t.enrollment_id=i.ID AND t.idpag=i.IDPAG
                 JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
