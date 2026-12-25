@@ -1,0 +1,9 @@
+# DEC-INTRA-UC004-MAIL-PAY-2026-12-25-01 — Correu UC004 i cobrament per factura
+
+25/12/2026 · Meriem autoritza plantilla, circuit PAY per factura i integració main en mode transitori, sense activar flags. Implementació parcial: plantilla directa UC004 v2, no terminal econòmic nou.
+
+- UC004 directe manté PDF immutable, selecció CONTACT/GESTIO/NONE i còpia separada. Nova versió amb detall de participants congelat, import total, concepte «Factura [número]», dades bancàries de la plantilla original WEB i signatura corporativa comuna. Els avisos v1 reservats es continuen renderitzant amb v1. Previsualització sense número fictici ni URL activa; no afirmar saldo actual a partir de l'ALTA. La resta de correus manté la versió anterior.
+- El botó TPV per factura queda pendent: no publicar cap URL falsa o reutilitzar l'enllaç CURS/PACK/GRUP. El terminal ha de verificar la factura, el saldo i l'àmbit de cada matrícula, congelar l'assignació, adquirir els mateixos locks i reserves de tots els canals, generar intenció específica, comprovar callback signat, deduplicar DS_ORDER, registrar CHARGE i assignar a la factura original sense nova F1, i projectar cada matrícula.
+- Proposta per debat amb Meriem: substituir l'enllaç de cobrament només pel deute cobert, sense anul·lar l'accés acadèmic; si hi ha TPV en curs, reconciliar abans de reassignar. USOC: separar la responsabilitat de l'alumne i de l'entitat; conservar enllaç de la quota de l'alumne si és aliena a la factura de l'entitat. No inferir cobertura per afiliació ni anul·lar automàticament en casos ambigus. Cap revocació implementada fins a confirmar política i terminal.
+- No s'activen flags, no s'envien correus ni es fan cobraments, cap canvi DDL ni AEAT.
+- Proves PHP WASM: lint dels dos serveis, regressió manual-workspace-invoice-mail-no-db i uc004-before-payment-mail-v2-no-db PASS. MySQL, SMTP, web/HTTP i TPV hosting no verificats.
