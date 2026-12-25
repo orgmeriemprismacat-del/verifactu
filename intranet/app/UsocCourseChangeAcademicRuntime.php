@@ -17,15 +17,21 @@ final class UsocCourseChangeAcademicRuntime
     {
         $web=self::connection('WEB_WRITER','USOC_CHANGE');
         $allocator=self::connection('WEB_WRITER','INTRA_ALLOCATOR'); // Autocommit sequence reservation, as in the original.
-        $current=self::connection('MOODLE'); $previous=self::connection('MOODLE_PREVIOUS');
-        $identities=[];
-        foreach ([$web,$current,$previous] as $db) {
-            $identity=$db->query('SELECT @@server_uuid, DATABASE()')->fetch(PDO::FETCH_NUM);
-            $key=json_encode($identity);
-            if (isset($identities[$key])) throw new RuntimeException('Academic databases must be distinct',503);
-            $identities[$key]=true;
-        }
-        return new UsocCourseChangeAcademicService($web,$allocator,new UsocMoodleCourseWithdrawal($current,$previous),$client);
+        return new UsocCourseChangeAcademicService($web,$allocator,self::withdrawal($web),$client);
+    }
+
+    private static function withdrawal(PDO $web): UsocMoodleCourseWithdrawal
+    {
+        return new UsocMoodleCourseWithdrawal(static function () use ($web): array {
+            $current=self::connection('MOODLE'); $previous=self::connection('MOODLE_PREVIOUS');
+            $identities=[];
+            foreach ([$web,$current,$previous] as $db) {
+                $key=json_encode($db->query('SELECT @@server_uuid, DATABASE()')->fetch(PDO::FETCH_NUM),JSON_THROW_ON_ERROR);
+                if (isset($identities[$key])) throw new RuntimeException('Academic databases must be distinct',503);
+                $identities[$key]=true;
+            }
+            return [$current,$previous];
+        });
     }
 
     public static function createCancellation(SifInternalUsocClient $client,array $roles): UsocCancellationAcademicService
@@ -34,12 +40,8 @@ final class UsocCourseChangeAcademicRuntime
         $allowed=array_filter(array_map('strtoupper',array_map('trim',explode(',',(string)getenv('SIF_USOC_CANCELLATION_ACADEMIC_ROLES')))));
         if ($allowed===[] || array_intersect($allowed,array_map('strtoupper',$roles))===[]) throw new RuntimeException('Academic cancellation role unavailable',403);
         require_once __DIR__ . '/UsocCancellationAcademicService.php';
-        $web=self::connection('WEB_WRITER','CANCELLATION');$current=self::connection('MOODLE');$previous=self::connection('MOODLE_PREVIOUS');$seen=[];
-        foreach ([$web,$current,$previous] as $db) {
-            $key=json_encode($db->query('SELECT @@server_uuid,DATABASE()')->fetch(PDO::FETCH_NUM));
-            if(isset($seen[$key]))throw new RuntimeException('Academic databases must be distinct',503);$seen[$key]=true;
-        }
-        return new UsocCancellationAcademicService($web,new UsocMoodleCourseWithdrawal($current,$previous),$client);
+        $web=self::connection('WEB_WRITER','CANCELLATION');
+        return new UsocCancellationAcademicService($web,self::withdrawal($web),$client);
     }
 
     private static function connection(string $name,?string $profile=null): PDO

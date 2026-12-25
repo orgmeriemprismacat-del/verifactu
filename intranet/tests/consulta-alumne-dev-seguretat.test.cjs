@@ -35,7 +35,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261220-11"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261225-v12-campus-independent"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -52,7 +52,7 @@ check(source.boundary.includes('cns-informacio') && source.boundary.includes('mo
     'Server replaces original information control only for the student view and strips legacy modal');
 check(source.boundary.includes("$class === 'editar-apartat'"), 'Server strips general personal-edit buttons');
 check(source.endpoint.includes("$getActions = ['page']"), 'Only the public skeleton is loaded by GET');
-check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context']"), 'Personal-data searches, lists, students and notes are READ-only POST');
+check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'enrollment_campus']"), 'Personal-data searches, lists, students and notes are READ-only POST');
 check(source.endpoint.includes("$write = $method === 'POST' && in_array($action, $postActions, true)"),
     'List read-only POST does not require WRITE ACL');
 check(source.endpoint.includes("in_array($action, $postReadActions, true)") &&
@@ -100,8 +100,8 @@ check(source.academicFields.includes("SELECT id FROM mdl_course WHERE BINARY sho
     source.academicFields.includes('mdl_user_enrolments') && source.academicFields.includes('mdl_grade_grades') &&
     source.academicFields.includes('NOT (BINARY DNI <=> BINARY ?) LIMIT 1') &&
     source.academicReader.includes('IntranetConsultaInformacioFields::MOODLE_MEMBERSHIP_SQL') &&
-    modalRead.includes("self::readCampus($code . $e['Grup'], $identityVerified ? ($e['MOODLE_USERNAME'] ?? null) : null)") &&
-    modalRead.includes('restrictCampus($campus,'),
+    source.academicReader.includes("self::readCampus($code.$e['Grup'],$verified?($e['MOODLE_USERNAME']??null):null)") &&
+    source.academicReader.includes('restrictCampus($campus,'),
     'Campus identifiers resolved from the selected enrollment only');
 check(source.academicReader.includes("return ['status' => 'unavailable']") &&
     source.academicReader.includes("No s’ha pogut consultar el Moodle") &&

@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-MOODLE-DEPENDENCIA-OPCIONAL-2026-12-25-01 — Moodle només quan és necessari acadèmicament
+
+**ACORDADA per Meriem:** consulta de campus independent de la fitxa econòmica; connexió USOC a demanda per retirada real, mantenint controls i flags. [Decisió](./DEC-INTRA-MOODLE-DEPENDENCIA-OPCIONAL-2026-12-25-01.md). Node parcial PASS; QA física NV.
+
 ## 2026-12-25 · DEC-INTRA-2023-MOODLE-INDEPENDENT-PAY-2026-12-25-01 — Moodle independent del circuit econòmic i fiscal
 
 **ACORDADA per Meriem:** correu Moodle independent; retirar revisió manual, dependència i bloqueig PAY de campus. Només canvi del destinatari efectiu CURS sense pagador autoritzat rota l'autenticació vinculada. PACK/GRUP i pagador explícit preservats; segells anteriors PENDING validen projecció local sense requisit campus, no es ressusciten OTP invalidats. Sense flags ni desplegament; QA física NV. [Decisió](DEC-INTRA-2023-MOODLE-INDEPENDENT-PAY-2026-12-25-01.md).

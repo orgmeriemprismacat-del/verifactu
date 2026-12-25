@@ -5,7 +5,7 @@ const test=require('node:test');
 const app=join(__dirname,'../app');
 const fields=readFileSync(join(app,'IntranetConsultaInformacioFields.php'),'utf8');
 const reader=readFileSync(join(app,'IntranetEnrollmentAcademicReader.php'),'utf8');
-const mainRead=reader.slice(reader.indexOf('public static function read('),reader.indexOf('public static function readCancellationContext('));
+const mainRead=reader.slice(reader.indexOf('public static function read('),reader.indexOf('private static function campusFingerprint('));
 test('exact selected enrollment and reread after payment projection',()=>{
   assert.match(fields,/WHERE ID = \? AND BINARY DNI = BINARY \? LIMIT 2/);
   assert.match(mainRead,/\$fresh = self::rows\(\$web, \$enrollmentSql/);
@@ -141,7 +141,10 @@ test('personal links and academic follow-up are withheld if another DNI shares t
   assert.match(fields,/BINARY Grup=BINARY \? AND NOT \(BINARY DNI <=> BINARY \?\) LIMIT 1/);
   assert.match(mainRead,/campusIdentityVerified\(\$web,\$e,\$dni\)/);
   assert.match(mainRead,/campusIdentityVerified\(\$web,\$fresh\[0\],\$dni\)/);
-  assert.match(mainRead,/restrictCampus\(\$campus,\$identityStillVerified\)/);
+  const campusRead=reader.slice(reader.indexOf('public static function readCampusLinks('),reader.indexOf('private static function campusIdentityVerified('));
+  assert.match(campusRead,/restrictCampus\(\$campus,\s*\$verified && self::campusIdentityVerified\(\$web,\$fresh\[0\],\$dni\)/);
+  assert.doesNotMatch(mainRead,/self::readCampus\(/);
+  assert.match(campusRead,/hash_equals\(self::campusFingerprint\(\$fresh\[0\]\),\$fingerprint\)/);
   assert.match(mainRead,/Seguiment acadèmic no atribuïble/);
   assert.match(fields,/unset\(\$campus\['user_id'\]\)/);
 });

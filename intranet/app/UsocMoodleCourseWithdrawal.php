@@ -4,10 +4,33 @@ declare(strict_types=1);
 /** Reviewed adaptation of Intranet::__donarBaixaMoodleNou/Antic. */
 final class UsocMoodleCourseWithdrawal
 {
-    public function __construct(private PDO $current, private PDO $previous) {}
+    private ?PDO $current;
+    private ?PDO $previous;
+    private ?Closure $connect;
+
+    public function __construct(PDO|Closure $current, ?PDO $previous=null)
+    {
+        if ($current instanceof Closure) {
+            if ($previous!==null) throw new InvalidArgumentException('Unexpected eager campus connection');
+            $this->connect=$current; $this->current=$this->previous=null;
+        } else {
+            if ($previous===null) throw new InvalidArgumentException('Both campus connections required');
+            $this->current=$current; $this->previous=$previous; $this->connect=null;
+        }
+    }
+
+    private function ensureConnected(): void
+    {
+        if ($this->connect===null) return;
+        [$current,$previous]=($this->connect)();
+        if (!$current instanceof PDO || !$previous instanceof PDO)
+            throw new RuntimeException('Both campus connections required',503);
+        $this->current=$current; $this->previous=$previous; $this->connect=null;
+    }
 
     public function inspectSchema(): void
     {
+        $this->ensureConnected();
         foreach ([$this->current,$this->previous] as $db) {
             foreach (['mdl_course'=>['id','shortname'],'mdl_user'=>['id','username'],
                 'mdl_enrol'=>['id','enrol','courseid'],'mdl_user_enrolments'=>['id','enrolid','userid'],
