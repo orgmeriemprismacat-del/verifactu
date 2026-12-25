@@ -9,7 +9,7 @@ use PDO;
  * The existing UC006 journal is the authority. Existing positive reservations require current independent evidence;
  * specialist commercial graphs still require their independent owner.
  */
-final class NativeCourseCancellationProjectionOwner extends SharedTransitionalProjectionFence
+class NativeCourseCancellationProjectionOwner extends SharedTransitionalProjectionFence
     implements PendingRefundCourseCancellationHandoffProvider
 {
     public function __construct(array $config,array $writer,\Closure $coverage,

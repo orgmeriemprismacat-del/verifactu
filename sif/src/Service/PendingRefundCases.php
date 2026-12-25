@@ -820,8 +820,7 @@ final class PendingRefundCases
                 && is_string($originalReservation['request_id']??null)
                 && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$originalReservation['request_id'])===1
                 && is_string($originalReservation['decision_hash']??null)
-                && preg_match('/^[a-f0-9]{64}$/D',$originalReservation['decision_hash'])===1
-                && !array_key_exists('split_version',$reuse));
+                && preg_match('/^[a-f0-9]{64}$/D',$originalReservation['decision_hash'])===1);
             $input[]=['original_reservation'=>['request_id'=>$originalReservation['request_id'],
                 'decision_hash'=>$originalReservation['decision_hash']]];
         }
@@ -860,10 +859,10 @@ final class PendingRefundCases
         $lots=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
             WHERE case_id=? ORDER BY enrollment_id,lot_uuid FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
         $consumed=$this->verifiedReuseConsumption($row,$enrollment,$registrations,$actor,$refundConfig);
-        if ($originalReservation!==null)
-            $this->verifyNativeOriginalReservation($row,$enrollment,$actor,$originalReservation,$parts,$consumed);
         $retained=$this->verifiedReuseRetention($row,$enrollment,$reuse['baixa_event'],$retention,$parts,$consumed);
-        $splitRetained=$this->verifiedReuseSplit($row,$enrollment,$splitVersion,$parts,$consumed);
+        $splitRetained=$this->verifiedReuseSplit($row,$enrollment,$splitVersion,$parts,$consumed,$originalReservation!==null);
+        if ($originalReservation!==null)
+            $this->verifyNativeOriginalReservation($row,$enrollment,$actor,$originalReservation,$parts,$consumed,$splitRetained);
         if ($splitRetained!==[]) $retained=array_sum($splitRetained);
         $own=self::validateCancellationReuse($row,$lots,$enrollment,$reuse['version'],$a['released_cents'],$parts,$display,$consumed,$retained,$splitRetained);
         // No ACL expansion. Every grant requested by the mass producer must
@@ -903,7 +902,7 @@ final class PendingRefundCases
      * authorized lots. Reconstruct the original selection from the remaining
      * parts and independently checked UC028 settlements, then compare its hash. */
     private function verifyNativeOriginalReservation(array $row,int $enrollment,string $actor,
-        array $reference,array $parts,array $consumed):void
+        array $reference,array $parts,array $consumed,array $splitRetained=[]):void
     {
         $repo=new \Prisma\Sif\Repository\EnrollmentCancellationCaseRepository(new UuidGenerator());
         $original=$repo->findByRequestId($this->db,$reference['request_id'],true);
@@ -923,6 +922,8 @@ final class PendingRefundCases
             $selection[$lot]=$part['cents'];
         }
         foreach ($consumed as $lot=>$n) $selection[$lot]=($selection[$lot]??0)+$n;
+        if ($splitRetained!==[]) self::requireValid(($decision['economic_action']??null)==='REVIEW' && ($decision['keep']??null)===0);
+        foreach ($splitRetained as $lot=>$n) $selection[$lot]=($selection[$lot]??0)+$n;
         ksort($selection,SORT_STRING);
         self::requireValid(array_sum($selection)===self::persistedCents($row['requested_cents'])
             && array_sum($selection)===($decision['refund']??-1)+($decision['hold']??-1)
@@ -1068,7 +1069,7 @@ final class PendingRefundCases
      * The caller separately verifies UC028 consumption and live protection.
      */
     private function verifiedReuseSplit(array $row,int $enrollment,?int $version,
-        array $parts,array $consumed):array
+        array $parts,array $consumed,bool $requireSealed=false):array
     {
         $this->transactionRequired();
         if ($version===null) return [];
@@ -1079,6 +1080,7 @@ final class PendingRefundCases
             && $version>=2 && $version<=self::persistedCents($row['version'])
             && self::hasAgreementReference($events[0]['reason']));
         $proof=json_decode((string)$events[0]['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+        if ($requireSealed) self::requireValid(($proof['schema']??null)==='FAC044_SPLIT_V2');
         if (($proof['schema']??null)==='FAC044_SPLIT_V2') {
             $scope=self::decodeRetentionEvent($row['case_id'],$events[0]);
             self::requireValid($scope['enrollment_id']===$enrollment);

@@ -368,7 +368,7 @@ function bindPayment(c) {
 }
 const token=$('inbox').dataset.csrf || '';
 const editable=/^[a-f0-9]{64}$/.test(token);
-function splitDecision(panel,c,submit) {
+function splitDecision(panel,c,submit,protectedSplit=false) {
     const lots=c.decision_lots;
     const inputs=lots.map((lot,i)=>{
         const label=document.createElement('label');
@@ -391,8 +391,8 @@ function splitDecision(panel,c,submit) {
         const total=selected.reduce((a,b)=>a+b,0);
         const valid=selected.every((v,i)=>v>=0&&v<=lots[i].cents)&&total>0&&total<c.reserved_cents;
         if(submit) submit.disabled=!valid;
-        $('splitInfo').textContent=valid?'A autoritzar per retornar · '+eur(total)+' · Pendent de decidir · '+
-            eur(c.reserved_cents-total)+' (continua reservat en aquest expedient).':'Introdueix un import parcial dins dels límits de cada cobrament.';
+        $('splitInfo').textContent=valid?'A autoritzar per retornar · '+eur(total)+(protectedSplit?' · A conservar a origen · ':' · Pendent de decidir · ')+
+            eur(c.reserved_cents-total)+(protectedSplit?' (requereix protecció acreditada).':' (continua reservat en aquest expedient).'):'Introdueix un import parcial dins dels límits de cada cobrament.';
         return valid?selected:null;
     }
     inputs.forEach(input=>input.oninput=update);
@@ -464,6 +464,9 @@ function bindWorkflow(c) {
         commands.push(['change_pending','Modificar l’opció del canvi pendent']);
     if(canDecide(c) && c.reserved_cents>1 && c.decision_lots?.length>0 && c.decision_lots.length<=100)
         commands.push(['authorize_partial','Autoritzar una devolució parcial']);
+    if(protectedRetention && c.protected_split_available===true && c.confirmed_cents===0 && c.reserved_cents>1
+        && c.decision_lots?.length>0 && c.decision_lots.length<=100)
+        commands.push(['split_protected','Retornar una part i conservar-ne la resta']);
     if(c.manage && c.g<3 && c.state!=='REQUESTED') commands.push(['note','Afegir observació']);
     if (['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution)) {
         // The transfer owner already wrote the movement. This action only
@@ -503,20 +506,21 @@ function bindWorkflow(c) {
                 resolve:'La reserva continua vigent. Comprova que el retorn no s’hagi fet abans de tornar-lo a tramitar.',
                 retain:'La reserva només es reduirà si es verifica una protecció econòmica independent per tota la resta i l’acord acreditat. Els diners continuaran vinculats a la inscripció d’origen. No es farà cap moviment bancari.',
                 authorize:'S’autoritzarà el retorn de '+eur(c.reserved_cents)+'. No es farà cap moviment bancari.',
+                split_protected:'S’autoritzarà només la part seleccionada i es conservarà la resta a la matrícula original si l’acord i la protecció es verifiquen. No es farà cap moviment bancari.',
                 authorize_partial:'Només s’autoritzarà l’import indicat. La resta seguirà reservada i pendent de decidir en aquest expedient. No es farà cap moviment bancari. Quan s’acrediti el retorn autoritzat, es podrà decidir sobre la resta.',
                 change_pending:'Es mantindrà l’expedient obert i la reserva intacta. El canvi s’ha de confirmar i conciliar al nou circuit de Consulta alumne. No es reactiva la matrícula ni es traspassa cap import ara.',
                 note:'L’observació es desarà a l’historial intern.',
                 start:'El retorn quedarà en tramitació i l’import continuarà reservat.',
                 confirm_transfer:'Es comprovarà que el traspàs original i la projecció WEB estiguin conciliats. Només es tancarà l’expedient: no es farà cap altre moviment de diners.'
             };
-            const needsAgreement=['Anul·lació de curs','Baixa'].includes(c.origin)&&action==='retain';
+            const needsAgreement=['Anul·lació de curs','Baixa'].includes(c.origin)&&['retain','split_protected'].includes(action);
             panel.innerHTML='<div class="hint">'+messages[action]+'</div>'+
                 (needsAgreement?'<label>Referència de l’acord acreditat<input id="agreement" maxlength="160" required></label>':'')+
                 (action==='change_pending'?'<label>Tipus de canvi acordat<select id="changeDiscount" required>'+
                     '<option value="">Selecciona l’opció</option><option value="0">Canvi de curs normal</option>'+
                     '<option value="25">Canvi de curs amb oferta exclusiva (25%)</option></select></label>'+
                     '<p class="hint" id="changeInfo"></p>':'')+
-                (action==='authorize_partial'?'<div id="allocation"></div><p id="splitInfo" class="hint" role="status"></p>':'')+
+                (['authorize_partial','split_protected'].includes(action)?'<div id="allocation"></div><p id="splitInfo" class="hint" role="status"></p>':'')+
                 (action==='incident'?'<label>Motiu<select id="issueKind"><option value="">Selecciona el motiu</option><option>Redsys</option><option>Transferència</option><option>Titularitat</option><option>Altres</option></select></label>':'')+
                 (action==='start'?'':'<label>'+(action==='change_pending'?'Observacions (opcionals)':'Explica el motiu')+
                     '<textarea maxlength="900" id="reason"></textarea></label>')+
@@ -524,7 +528,7 @@ function bindWorkflow(c) {
             options.hidden=true;
             $('backCase').onclick=()=>{panel.textContent='';options.hidden=false;};
             const submit=$('submitCase'), feedback=$('feedback');
-            const split=action==='authorize_partial'?splitDecision(panel,c,submit):null;
+            const split=['authorize_partial','split_protected'].includes(action)?splitDecision(panel,c,submit,action==='split_protected'):null;
             if(split) $('reason').maxLength=850;
             if(action==='change_pending'){
                 const option=$('changeDiscount');

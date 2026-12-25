@@ -54,7 +54,7 @@ try {
     $recover=in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)||$transferRecovery;
     $link=($cmd['action']??null)==='link_receipt';
     $direct=in_array($cmd['action']??null,['preview_direct_request','create_direct_request','list_direct_requests'],true);
-    $protectedRetention=($cmd['action']??null)==='retain_protected';
+    $protectedRetention=in_array($cmd['action']??null,['retain_protected','split_protected'],true);
     $courseCancellation=($cmd['action']??null)==='reconcile_course_cancellation_child';
     $owner=null;
     if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && ($db->beginTransaction()!==true || !$db->inTransaction())) {
@@ -165,7 +165,11 @@ try {
         $result=['ok'=>true]+$service->page($actor,$cmd['after']??'',$summary);
         if (!$summary && PendingRefundRuntimeOwner::retentionAvailable($base)) {
             foreach ($result['cases'] as &$case) {
-                if (PendingRefundRuntimeOwner::canOfferRetention($case)) $case['retention_preview_only']=false;
+                if (PendingRefundRuntimeOwner::canOfferRetention($case)) {
+                    $case['retention_preview_only']=false;
+                    $case['protected_split_available']=($case['confirmed_cents']??null)===0 && ($case['reserved_cents']??0)>1
+                        && is_array($case['decision_lots']??null) && count($case['decision_lots'])>0 && count($case['decision_lots'])<=100;
+                }
             }
             unset($case);
         }
