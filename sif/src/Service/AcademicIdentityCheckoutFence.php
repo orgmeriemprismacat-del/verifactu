@@ -21,7 +21,7 @@ final class AcademicIdentityCheckoutFence
     public static function proof(int $id, int $idpag, mixed $revision): array
     {
         if ($id < 1 || $idpag < 1 || !is_string($revision)
-            || preg_match('/^[1-9][0-9]{0,19}$/D', $revision) !== 1) {
+            || !LinkedAcademicIdentity::validRevision($revision)) {
             throw SifException::conflict('Academic identity verification is stale');
         }
         return ['enrollment_id'=>$id,'idpag'=>$idpag,'revision'=>$revision];
@@ -33,7 +33,7 @@ final class AcademicIdentityCheckoutFence
             && ($proof['enrollment_id'] ?? null) === $id
             && ($proof['idpag'] ?? null) === $idpag
             && ($proof['revision'] ?? null) === $revision
-            && preg_match('/^[1-9][0-9]{0,19}$/D', $revision) === 1;
+            && LinkedAcademicIdentity::validRevision($revision);
     }
 
     private static function query(\PDO $db, string $sql, array $params = []): \PDOStatement
@@ -103,12 +103,12 @@ final class AcademicIdentityCheckoutFence
         }
         self::assertAuthority($sif,$web);
         $id=$proof['enrollment_id'];
-        return self::withLocks($sif,[self::admission(),'prisma:payment-otp:'.$id],static function() use ($web,$id,$idpag,$proof,$operation) {
+        return self::withLocks($sif,[self::admission(),'prisma:payment-otp:'.$id],static function() use ($sif,$web,$id,$idpag,$proof,$operation) {
             $rows=self::query($web,'SELECT ID,IDPAG,TIPUS_INSC,ACADEMIC_IDENTITY_REVISION
                 FROM inscripcions WHERE IDPAG=? LIMIT 2',[$idpag])->fetchAll(\PDO::FETCH_ASSOC);
             if (count($rows)!==1 || (int)$rows[0]['ID']!==$id
                 || in_array($rows[0]['TIPUS_INSC']??null,['P','G','T'],true)
-                || !self::matches($proof,$id,$idpag,(string)($rows[0]['ACADEMIC_IDENTITY_REVISION']??''))) {
+                || !self::matches($proof,$id,$idpag,LinkedAcademicIdentity::resolve($sif,$web,$id,$idpag,(string)($rows[0]['ACADEMIC_IDENTITY_REVISION']??''))['revision'])) {
                 throw SifException::conflict('Academic identity verification is stale');
             }
             return $operation();

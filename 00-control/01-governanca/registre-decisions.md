@@ -5075,3 +5075,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-CONSULTA-TRANSFER-MULTIFACTURA-2026-12-25-01 — Reassignació multifactura i disposició del romanent
 
 **ACORDADA per Meriem:** integració de codi en main transitori, sense activar flags. Increment PARCIAL: propietari de baixa ordinària amb aprovació fiscal privada exacta per lot i parella de factures, journal de decisió/manifest i verificació de recuperació; conservació/split protegits sobre romanent post-ACK i V12/V5. No modifica documents emesos. Identitat vinculada #2208 pendent; PENDENT VALIDACIÓ FISCAL, QA MySQL/HTTP/visual i provisioning NV. [Decisió](DEC-INTRA-CONSULTA-TRANSFER-MULTIFACTURA-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-2023-IDENTITAT-VINCULADA-2026-12-25-01 — Correcció acadèmica explícita vinculada
+
+**ACORDADA per Meriem:** escriptors reals Moodle, PAY i SIF, integració transitoria sense activar flags. Candidata DEV de primari únic InnoDB: correu Moodle inequívoc amb CAS, revocació OTP PAY, revisió d'accés vinculada i auditoria SIF transaccionals; identitat fiscal i pagador immutable. Manté la correcció local separada. Límit: sense propietari de campus remot ni acreditació de caches/sessions Moodle; MyISAM vinculat i conflictes es bloquegen, no simulacions. Proves de contracte PHP i 11 suites Node PASS; MySQL/HTTP/campus, grants i desplegament NV. [Decisió](DEC-INTRA-2023-IDENTITAT-VINCULADA-2026-12-25-01.md).

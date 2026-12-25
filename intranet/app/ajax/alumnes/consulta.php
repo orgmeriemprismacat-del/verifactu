@@ -95,6 +95,10 @@ try {
         $preview = in_array($action,['identity_preview','identity_projection_preview'],true);
         $fields = $save || $preview ? ['scope','id','dni','expected','proposed','reason'] : ['scope','id','dni'];
         if ($save) $fields[] = 'ticket';
+        if ($projection && ($preview || $save) && array_key_exists('linked',$input)) {
+            if (!is_bool($input['linked'])) throw new RuntimeException('Àmbit vinculat invàlid',422);
+            $fields[]='linked';
+        }
         if (!$hasExactFields($input, $fields)
             || !is_string($input['scope']) || (($preview || $save) && (!is_array($input['expected'])
                 || !is_array($input['proposed']) || !is_string($input['reason'])))
@@ -104,7 +108,7 @@ try {
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
         if ($projection) {
-            $renderJson($save || $preview ? IntranetAcademicIdentityProjection::run($input['scope'],$id,$dni,$input['expected'],$input['proposed'],$input['reason'],$actor,$save?$input['ticket']:null)
+            $renderJson($save || $preview ? IntranetAcademicIdentityProjection::run($input['scope'],$id,$dni,$input['expected'],$input['proposed'],$input['reason'],$actor,$save?$input['ticket']:null,$input['linked']??false)
                 : IntranetAcademicIdentityProjection::snapshot($input['scope'],$id,$dni));
             return;
         }
@@ -632,4 +636,3 @@ try {
     // SQL errors may contain private values; expose only a correlation reference.
     $fail($status, $status >= 500 ? 'Consulta d’alumne temporalment no disponible. Referència: '.$reference : $error->getMessage());
 }
-
