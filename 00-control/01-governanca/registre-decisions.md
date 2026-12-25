@@ -1,3 +1,8 @@
+## 2026-12-25 · DEC-CUR010-DESAMENT-TRANSITORI-2026-12-25-01 — Connexió de desament preparada
+
+**ACORDADA expressament per Meriem:** completar i integrar el circuit de desament i enviament, mantenint el mode transitori i sense activar cap flag. S'integra la frontera HTTP amb gate OFF i factory privada qualificada pendent; no equival a autorització operativa ni a qualificació dels propietaris. [Decisió i límits](DEC-CUR010-DESAMENT-TRANSITORI-2026-12-25-01.md).
+
+
 ## 2026-12-25 · DEC-INTRA-CONNEXIONS-RUNTIME-2026-12-25-01 — Connexions legacy per entorn amb compatibilitat privada
 
 **ACORDADA expressament per Meriem** («implementa-ho per totes les connexions i integra-ho amb el main, mantenint el mode transitori i sense activar cap flag»). Els connectors legacy WEB i Moodle actual/antic d'INTRANET accepten grups complets de variables de procés o runtime-secrets.ini, amb fallback a l'anterior PHP privat únicament si no hi ha cap variable del grup. No barrejar comptes ni inferir destinacions: WEB i Moodle es validen per entorn, els lectors i perfils dedicats existents romanen independents, els guards/pins i gates inalterats. No habilita mutacions, dades ni privilegis. Complementa la correcció 25/12 de dependències i allowlist. [Contracte, paràmetres i migracions condicionals FAC044](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONNEXIONS-RUNTIME-2026-12-25.md). Implementació candidata, proves PHP preparades, QA/DDL/FTP NV.

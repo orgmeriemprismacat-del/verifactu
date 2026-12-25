@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Original endpoint name. This candidate serves PREVIEW ONLY; no mutation.
+// Original endpoint: read-only preview or independently gated private execution.
 header('Cache-Control: private, no-store, max-age=0');
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -13,8 +13,18 @@ try {
     }
     $body=file_get_contents('php://input',false,null,0,8193);
     if (!is_string($body) || strlen($body)>8192) throw new RuntimeException('BODY_TOO_LARGE',413);
-    require_once dirname(__DIR__,2).'/CourseStatusPreviewBridge.php';
-    $result=CourseStatusPreviewBridge::run($_SERVER,$body);
+    $app=dirname(__DIR__,2);
+    require_once $app.'/IntranetCourseStateCommand.php';
+    IntranetCourseStateCommand::checkRequest($_SERVER);
+    $input=IntranetCourseStateCommand::parse($body);
+    if ($input['action']==='preview_cancellation') {
+        require_once $app.'/CourseStatusPreviewBridge.php';
+        $result=CourseStatusPreviewBridge::run($_SERVER,$body);
+    } else {
+        require_once $app.'/CourseStatusExecutionBridge.php';
+        $result=CourseStatusExecutionBridge::run($_SERVER,$body);
+    }
+    if (($result['http_status']??null)===409 || ($result['status']??null)==='STALE_EDITION') http_response_code(409);
     echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
 } catch (Throwable $e) {
     $code=(int)$e->getCode();

@@ -217,8 +217,8 @@
         }
     };
     const confirmProposals = async () => {
-        // The current public view never advertises this capability; the
-        // server's HTTP confirmation is independently fenced to 503.
+        // Server-rendered readiness is advisory only. Every POST still
+        // reauthorizes and checks the private execution bridge.
         if (!canConfirm() || saving || saveButton()?.disabled || !edition || !proposals.size) return;
         const csrf = root.querySelector('#course-status-preview-csrf')?.value;
         const [any,mes] = JSON.parse(edition);
@@ -325,7 +325,7 @@
             for (const control of body.querySelectorAll('button,input,select,textarea,fieldset')) control.disabled = true;
             for (const link of body.querySelectorAll('a[href]')) link.removeAttribute('href');
             impact = {code, edition, from:change.from, fingerprint:result.fingerprint};
-            message.textContent = 'Impacte consultat de ' + code + '. Cap operació executada; desament bloquejat.';
+            message.textContent = 'Impacte consultat de ' + code + '. Cap operació executada.' + (canConfirm() ? '' : ' Desament bloquejat.');
         } catch (error) {
             if (impactRequest !== controller || error.name === 'AbortError') return;
             impact = null; body.replaceChildren();
