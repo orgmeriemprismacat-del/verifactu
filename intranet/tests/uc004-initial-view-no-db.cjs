@@ -11,13 +11,13 @@ const page = read('app/pages/alumnes-genera-factura-abans-pagar.php');
 const js = read('public/js/alumnes-genera-factura-abans-pagar.js');
 let count = 0;
 const test = (name, f) => { f(); ++count; console.log('PASS '+name); };
-const ids = ['content-page','genera-factura-pas-1','genera-factura-pas-2','genera-factura-pas-3',
-    'dni','cercar-alumne','resultats-cerca','insc-rel-fact-rel','continue-pas-2','continue-pas-3',
+const ids = ['content-page','genera-factura-pas-1','genera-factura-pas-2','genera-factura-pas-3','genera-factura-pas-4',
+    'dni','cercar-alumne','resultats-cerca','insc-rel-fact-rel','continue-pas-2','continue-pas-3','continue-pas-4',
     'entitat-dispo','concepte1','preu','observacions','modalConsultaFactura','modalLoading','modalErrors','modalSuccess'];
 test('initial view preserves all existing DOM hooks exactly once',()=>{
     for(const id of ids) assert.equal(view.split("id='"+id+"'").length-1,1,id);
     assert.match(view, /<select id='entitat-dispo'/);
-    assert.match(view, /id='concepte1' readonly/);
+    assert.match(view, /id='concepte1' aria-readonly='true'/);
     assert.doesNotMatch(view,/\b(?:new Intranet|new Connexio|new LegacyConnexio|require_once|SELECT |INSERT |UPDATE )/);
     assert.doesNotMatch(view,/https:\/\/intranet\.prisma\.cat/);
 });
@@ -94,8 +94,8 @@ test('workspace separates homepage cards, fiscal fields and scoped tables',()=>{
     assert.match(css,/linear-gradient\(105deg,#496baa,#264987\)/);
     assert.match(css,/#uc004-workspace \.uc004-inscription-table/);
     for(const id of ['uc004-e-fact','uc069-billing-province','uc069-billing-country','uc069-billing-id-type','uc069-billing-id-country','uc069-billing-document']) assert.equal(view.split("id='"+id+"'").length-1,1,id);
-    assert.match(view,/id='uc069-billing-country'[^>]*value='ES'/);
-    assert.match(view,/<option value='NIF' selected>/);
+    assert.doesNotMatch(view,/id='uc069-billing-country'[^>]*value='ES'/);
+    assert.match(view,/<option value='NIF'>NIF espanyol/);
     assert.match(read('app/SifUc004InscriptionSearchHtml.php'),/class="uc004-inscription-table"/);
     assert.match(js,/uc004-inscription-table/);
     assert.match(js,/confirmed_fiscal_snapshot: true/);
@@ -122,5 +122,31 @@ test('search loading stays in the reserved results line, not in global status',(
     assert.doesNotMatch(js.match(/const ownRequest[^;]+/)[0],/mostrarInformacioInscripcio/);
     assert.match(handler,/selectedInscriptionIds\(\)\.forEach/);
     assert.doesNotMatch(handler,/includes\("error"\)/);
+});
+test('four steps: fiscal selection does not preview, invoice step requires explicit acceptance',()=>{
+    assert.match(js,/\['Inscripcions','Dades fiscals','Dades de la factura','Factura emesa'\]/);
+    const change = js.slice(js.indexOf("$('#entitat-dispo').on('change'"),js.indexOf("$('#dni').on('keydown'"));
+    assert.match(change,/loadUc004FiscalProfile\(\)/);
+    assert.doesNotMatch(change,/refreshUc004Preview/);
+    assert.match(js,/if \(uc004Step !== 3\) \{ invalidateUc004Preview\(\); return; \}/);
+    assert.match(js,/uc004SetStep\(4\)/);
+    assert.match(js,/uc069-accept-fiscal-preview/);
+    assert.match(view,/Emesa abans de pagar/);
+    assert.match(js,/line\.unit_price/);
+    assert.match(js,/line\.detail/);
+    assert.doesNotMatch(view,/pendent d’habilitació fiscal|primers 3 caràcters/);
+    assert.match(js,/showUc004Error\('Introdueix com a mínim 3 caràcters/);
+});
+test('entity fiscal profile is read-only and selected by authorised internal ID',()=>{
+    const source=read('app/ajax/alumnes/sifFacturaAbansPagarEntitats.php');
+    assert.match(source,/::devUser\(true\)/);
+    assert.match(source,/WHERE e.ID = \? AND EXISTS/);
+    assert.match(source,/intra_manual_invoice_entity_fiscal WHERE ID_ENTITAT = \?/);
+    assert.doesNotMatch(source,/INSERT INTO|UPDATE entitats|DELETE FROM/);
+    const proxy=read('app/ajax/alumnes/sifFacturaAbansPagar.php');
+    assert.match(proxy,/\$url !== 'https:\/\/pay-dev\.prisma\.cat\/api\/factures\/before-payment\.php'/);
+    assert.match(proxy,/::assertCsrf\(/);
+    assert.match(proxy,/::dispatch\(\$client, \$actor, \$validated\)/);
+    assert.doesNotMatch(proxy,/SIF fiscal confirmation contract unavailable/);
 });
 console.log(count+' UC004 initial-view checks passed (offline; no PHP/DB/HTTP).');

@@ -149,3 +149,7 @@ La #822 ja està fusionada; la UI i l'API documental específiques existeixen a 
 **Nota de coordinació:** abans de qualsevol merge, comparar de nou amb `main`, amb les PR obertes, i validar especialment `InvoiceService`, cobertura entre canals i el pipeline documental; els HEAD poden canviar per treball simultani de ChatGPT/Codex.
 
 </details>
+
+### 25/12/2026 · Circuit de quatre passos (revisió Meriem)
+
+[DEC-UC004-QUATRE-PASSOS-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-QUATRE-PASSOS-2026-12-25-01.md): Inscripcions → Dades fiscals → Dades de la factura → Factura emesa. El responsable i la fitxa fiscal es carreguen abans de demanar preview V4; proposta CP només revisable, no domicili verificat. Curs i participants del resum autoritatiu, desglossament per matrícula i imports SIF, observacions automàtiques i marca abans del cobrament. Identificadors amb nom funcional, confirmació fiscal sense canvis. Target DEV canònic si falta URL explícita; mai PRE/PROD. Proves offline Node 13/13, PHP WASM 7/7 i lint PASS. QA HTTP/BD/PAY/FTP pendent; no s'activa cap flag.
