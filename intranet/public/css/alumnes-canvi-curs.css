@@ -44,3 +44,25 @@
  .cc9 .cc-line {flex-wrap:wrap;gap:3px}
  .cc9 .cc-from,.cc9 .cc-to {padding:10px}
 }
+
+/* V9 uses stacked blue-origin and green-destination cards, then fiscal
+   documents and review. Keep the existing server-produced figures. */
+#prisma-modal-academic-enrollment.cc9-modal .modal-dialog { max-width:min(1090px,96vw); }
+#prisma-modal-academic-enrollment .cc9 { padding:18px 0 4px; }
+.cc9 .cc-from { background:#f4f8fc; }
+.cc9 .cc-to { background:#f1faf7; }
+.cc9 .cc-grid { grid-template-columns:1.75fr 1.25fr 1.45fr 1.2fr 1.4fr; gap:10px 16px; }
+.cc9 .cc-grid > * { min-width:0; }
+.cc9 .cc-grid b { font-size:14px; overflow-wrap:anywhere; }
+.cc9 .cc-grid :is(.price,.paid,.due) b { font-size:16px; }
+.cc9 .cc-select { grid-template-columns:1fr 1.5fr 4fr; }
+.cc9 .cc-doc { border:1px solid #d4e0ea; border-radius:6px; overflow:hidden; padding:12px 14px; background:white; }
+.cc9 .cc-doc.cc-from { background:#edf5fc; }
+.cc9 .cc-doc.cc-rect { background:#fff1ed; }
+.cc9 .cc-doc.cc-to { background:#e7f7f1; }
+.cc9 .cc-doc .cc-line { border-bottom:1px solid #e6edf2; }
+.cc9 .cc-doc .sum { border:0; background:#f8fafc; padding:8px; }
+.cc9 .cc-compare { border:1px solid #dce7ee; border-radius:6px; overflow:hidden; }
+.cc9 .cc-compare > :nth-child(-n+3) { background:#e8f2fc; }
+.cc9 .cc-compare > :nth-child(3) { background:#d9efed; color:#145f5c; }
+@media(max-width:740px) { .cc9 .cc-grid,.cc9 .cc-select { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } }

@@ -142,9 +142,10 @@ try {
         <div class="modal modal-info" id="prisma-modal-academic-enrollment" tabindex="-1"
              aria-labelledby="prisma-academic-title" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-                <div class="modal-content p-3">
+                <div class="modal-content">
                     <div class="modal-header border-0">
-                        <h2 class="modal-title h5" id="prisma-academic-title">Informació de la matrícula</h2>
+                        <div class="v12-dialog-title"><p id="prisma-academic-context" class="mb-1"></p>
+                        <h2 class="modal-title h5" id="prisma-academic-title">Consulta informació</h2></div>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tanca"></button>
                     </div>
                     <div class="modal-body" aria-live="polite"></div>
@@ -159,15 +160,15 @@ try {
 		<link rel="stylesheet" href="/css/table-responsive.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261225-v12-shell"/>
+		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261225-v12-html"/>
 		<script src="/js/general_v5.js?ver=qa-20261225-shell"></script>
-		<link rel="stylesheet" href="/css/baixa-curs.css?v=2008-1">
+		<link rel="stylesheet" href="/css/baixa-curs.css?v=2008-v4">
         <script src="/js/baixa-curs.js?v=2008-4"></script>
-		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=9"/>
+		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=9-html"/>
         <script src="/js/alumnes-canvi-curs.js?ver=9.5"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261220-11"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261225-v12-paritat"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261225-v12-html"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261220-11"></script>

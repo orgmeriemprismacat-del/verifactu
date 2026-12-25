@@ -4991,3 +4991,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-CONSULTA-V12-PARITAT-2026-12-25-01 — Paritat Consulta alumne
 
 **ACORDADA per Meriem:** completar original/V12 i integrar main transitori sense activar flags. Correcció d'accions sobre vuit columnes, lectura parcial diners, runtime Moodle i certificats segregats. Increment PARCIAL (9 suites Node PASS; DOM/PHP/MySQL/HTTP NV); #2208/#2210 no fusionades en bloc. [Decisió](DEC-INTRA-CONSULTA-V12-PARITAT-2026-12-25-01.md). NO GO operatiu.
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-CINC-HTML-2026-12-25-01 — Referència visual Consulta alumne i modals
+
+**ACORDADA per Meriem:** seguir els cinc HTML lliurats i completar les diferències sobre l'aplicació real, main transitori i flags intactes. Selects natius, sis controls, pestanyes/camps, expedients per cas i altres matrícules en lectura. 10 suites Node PASS; visual/PHP/MySQL/HTTP NV, #2208/#2210 continuen pendents. [Decisió](DEC-INTRA-CONSULTA-CINC-HTML-2026-12-25-01.md).
