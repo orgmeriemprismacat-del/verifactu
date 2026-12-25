@@ -1124,12 +1124,22 @@ class SifInternalApiClient
     public function inspectTpvFile(string $actorId,array $roles,array $payload): array
     {
         $path='/api/payments/inspect-tpv.php';
-        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
-        $this->assertSecureUrl($url);
-        if (getenv('SIF_ENV')!=='development' || $url!=='https://pay-dev.prisma.cat'.$path) {
-            throw new RuntimeException('TPV inspection endpoint unavailable',503);
+        $base=parse_url($this->url);
+        // Use the canonical PAY-DEV root, regardless of a legacy query-path
+        // prefix. Never change host, accept credentials or bypass HTTPS.
+        if (getenv('SIF_ENV')!=='development' || !is_array($base)
+            || strtolower((string)($base['scheme']??''))!=='https'
+            || strtolower((string)($base['host']??''))!=='pay-dev.prisma.cat'
+            || (isset($base['port']) && $base['port']!==443)
+            || isset($base['user']) || isset($base['pass']) || isset($base['query']) || isset($base['fragment'])) {
+            return ['ok'=>false,'_tpv_failure'=>'CLIENT_ENVIRONMENT'];
         }
-        return $this->requestTo($url,$path,$actorId,$roles,$payload);
+        try {
+            return $this->requestTo('https://pay-dev.prisma.cat'.$path,$path,$actorId,$roles,$payload,true);
+        } catch (Throwable $error) {
+            // Do not surface transport messages (URLs, headers or secrets).
+            return ['ok'=>false,'_tpv_failure'=>'TRANSPORT'];
+        }
     }
 
     public function reconcileTpvFile(
@@ -1631,7 +1641,7 @@ class SifInternalApiClient
         ]);
     }
 
-    private function requestTo(string $url, string $signedPath, string $actorId, array $roles, array $payload): array
+    private function requestTo(string $url, string $signedPath, string $actorId, array $roles, array $payload, bool $tpvDiagnostic = false): array
     {
         $actorId = trim($actorId);
         if ($actorId === '') {
@@ -1681,6 +1691,7 @@ class SifInternalApiClient
 
         $decoded = json_decode($response, true);
         if (!is_array($decoded)) {
+            if ($tpvDiagnostic) return ['ok'=>false,'_http_status'=>$status,'_tpv_failure'=>'NON_JSON'];
             throw new RuntimeException('Invalid SIF internal API response');
         }
 
