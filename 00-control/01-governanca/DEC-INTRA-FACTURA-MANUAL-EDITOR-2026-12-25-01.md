@@ -14,3 +14,5 @@
 ## Evidència i promoció
 
 PHP WASM lint dels cinc fitxers PHP, `node --check` i `node intranet/tests/manual-invoice-editor-no-db.cjs` PASS: estructura, modes, càlcul enter, descompte, IVA, fraccions de cèntim, recuperació i contractes. Render local intentat, Chromium no té el binari; visual real NV. HMAC/HTTP/MySQL/FTP DEV i acceptació física NV, no GO operatiu. Desplegar coordinadament INTRA i PAY-DEV (fitxers PHP, JS i CSS modificats), comprovar cerca i recuperar amb la sessió real; si falla, correlacionar `INTRA_MANUAL_PAGE ref=...` del log PHP. No activar cap flag.
+
+Regressions prèvies: `manual-invoice-enrollment-search.test.cjs`, `manual-invoice-page-diagnostic.test.cjs` i `manual-invoice-v10-workspace.test.cjs` PASS. S'han actualitzat les assercions dels contractes substituïts. `manual-invoice-mail-workspace.test.cjs` no s'ha pogut executar completament en la còpia QA local: no s'han pogut recuperar totes les seves dependències originals (inclòs el runner de cron pur). No es considera provat el correu.
