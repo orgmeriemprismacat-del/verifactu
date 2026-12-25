@@ -35,7 +35,7 @@ final class ConnectionFactory
             throw new \RuntimeException('UC-019 secretary writer unavailable');
         }
         $writer=$config['uc019_secretary_web_write_db'] ?? [];
-        if (($config['env'] ?? null)!=='development') {
+        if (($config['env'] ?? null)!=='development' || self::crossChannelFenceRequested()) {
             $dsn=$writer['dsn']??'';
             if (!is_string($dsn) || !str_starts_with($dsn,'mysql:')
                 || preg_match_all('/(?:^|;)\s*dbname\s*=\s*([^;]+)(?=;|$)/i',substr($dsn,6),$matches)!==1
@@ -57,9 +57,7 @@ final class ConnectionFactory
 
     private static function crossChannelFenceRequested():bool
     {
-        $suffix=match(getenv('SIF_ENV')){'preproduction'=>'PRE','production'=>'PROD',default=>null};
-        return $suffix!==null&&(getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')==='1'
-            ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')==='1');
+        return \Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested();
     }
 
     /** Separate reconciliation writer; never grant UPDATE to the reader. */

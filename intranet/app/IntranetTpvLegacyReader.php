@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-/** Read-only historical lookup. Candidates never authorize issuance. */
+/** Read-only lookup of GESTIO.factures. Candidates never authorize issuance. */
 final class IntranetTpvLegacyReader
 {
-    public function __construct(private readonly ConnexioWeb $web) {}
+    public function __construct(private readonly ConnexioGestio $history) {}
     public function find(array $row): array { return $this->findMany([$row])[0]; }
     public function findMany(array $rows): array
     {
@@ -50,13 +50,13 @@ final class IntranetTpvLegacyReader
             $parts[]="SELECT * FROM (SELECT ".(int)$i." AS row_index, id, import, data_pagament FROM factures WHERE tipus = ? AND $where".($fallback?" AND data_pagament >= ? AND data_pagament < ?":"")." LIMIT 2) AS q".(int)$i;
             array_push($params,$r['type'],...($fallback?[$r['decimal'],$r['holder'],$r['day'],$r['end']]:[$r['order']]));
         }
-        $stmt=$this->web->prepare(implode(' UNION ALL ',$parts));
+        $stmt=$this->history->prepare(implode(' UNION ALL ',$parts));
         try {
             $stmt->bind_param(str_repeat('s',count($params)),...$params);
             if (!$stmt->execute()) throw new RuntimeException('Consulta històrica no disponible',503);
             $result=$stmt->get_result(); if ($result===false) throw new RuntimeException('Consulta històrica no disponible',503);
             $out=[]; while ($r=$result->fetch_assoc()) $out[(int)$r['row_index']][]=$r;
             return $out;
-        } finally { $this->web->closeStmt(); }
+        } finally { $this->history->closeStmt(); }
     }
 }

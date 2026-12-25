@@ -61,8 +61,8 @@ final class SensitiveDiscountPaymentFence
      * proof that WEB/INTRANET direct writers participate in the same fence. */
     public static function transitionalProjectionFenceEnabled():bool
     {
-        return (getenv('SIF_ENV')==='development'
-            && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1') || ManualLinkedRuntime::fenceEnabled();
+        ManualLinkedRuntime::assertCoherentFence();
+        return ManualLinkedRuntime::fenceEnabled();
     }
 
     /** All bank entrypoints, including internal callers and group/pack snapshots. */

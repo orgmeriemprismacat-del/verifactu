@@ -8,13 +8,14 @@ use Prisma\Sif\Database\TransitionalWebGrantBoundary;
 try {
     $env=getenv('SIF_ENV');
     $schema=match($env){
+        'development'=>['web'=>'web_dev','intranet'=>'intra_dev'],
         'preproduction'=>['web'=>'web_pre','intranet'=>'intra_pre'],
         'production'=>['web'=>'gestio','intranet'=>'intranet_prisma'],
         default=>throw new RuntimeException('Invalid environment')
     };
     if($argc!==3||!isset($schema[$argv[1]]))throw new RuntimeException('Usage: kind profile');
     $kind=$argv[1];$profile=$argv[2];
-    if(!in_array($profile,array_merge(['reader','payment_projection','redsys_projection','claim_projection','invoice_summary','usoc_secretary','legacy_guarded'],TransitionalDedicatedWebWriter::profiles()),true)
+    if(!in_array($profile,array_merge(['reader','shared_projection','payment_projection','redsys_projection','claim_projection','invoice_summary','usoc_secretary','legacy_guarded'],TransitionalDedicatedWebWriter::profiles()),true)
         ||($kind!=='web'&&$profile!=='reader'))throw new RuntimeException('Invalid profile');
     $dsn=(string)getenv('AUDIT_DB_DSN');$user=(string)getenv('AUDIT_DB_USER');$password=(string)getenv('AUDIT_DB_PASSWORD');
     if($user===''||$password===''||!str_starts_with($dsn,'mysql:')
