@@ -59,3 +59,5 @@ L'endpoint SIF ja és el registre canònic existent, **no hi ha nou money writer
 - **DOCUMENTAT / IMPLEMENTAT (codi main amb pilot OFF):** sí pel subflux ordinari sobre F1/A existent. **PROVAT E2E / VERIFICAT EN ENTORN / DESPLEGAT:** no. **GO fiscal/operatiu:** no.
 
 Seguiment i decisió: [DECISIONS-FRACCIONAMENT-2026-10-11](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md), [protocol de decisions](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md), i dossier de [nucli selectiu](2026-10-23-sif-core-selective-pilot-off.md).
+
+[DEC-UC004-COBRAMENT-RECTIFICACIO-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-COBRAMENT-RECTIFICACIO-2026-12-25-01.md): continuació de #2322, capçalera agrupada immutable, saldos i rebuts per matrícula, cobrament CURS i manual seleccionat, comprovació de sortides i rectificació total per diferències. Rectificació parcial/substitució i baixes que exigeixen cobertura exclusiva no resoltes; no GO, flags ni desplegament. 36 comprovacions PHP pures i lint PASS, QA física pendent.

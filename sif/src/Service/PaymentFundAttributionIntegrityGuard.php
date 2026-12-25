@@ -95,7 +95,7 @@ final class PaymentFundAttributionIntegrityGuard
                 throw SifException::conflict('Fund lot points to an unrelated invoice line');
             }
             if (($invoiceLine['SOURCE_TYPE']??null)==='CURS' && ($invoiceLine['SOURCE_ID']??null)===null) {
-                $grouped[$uuid] ??= GroupedUc004Coverage::readAll($db,$uuid,true);
+                $grouped[$uuid] ??= GroupedUc004Coverage::readAll($db,$uuid,true,true);
                 $member=$grouped[$uuid][$idInsc]??null;
                 $groupedPaid[$uuid][$idInsc]=($groupedPaid[$uuid][$idInsc]??0)+$amount;
                 if(!$member||(int)$member['ID']!==$idLine||$groupedPaid[$uuid][$idInsc]>$this->cents($member['TOTAL']))

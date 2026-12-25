@@ -73,6 +73,12 @@ final class RefundRegistrationFundWriter
             && (int) $row['ID_INSC_ORIGEN'] === $part['source_enrollment_id'] && $row['IMPORT'] === $part['amount']));
         if (count($matches) !== 1) throw SifException::conflict('Refund shared-consumer compatibility requires its exact exit');
         $row = $matches[0];
+        if(GroupedUc004Coverage::isShared($db,$part['uuid_factura'],true)){
+            $members=GroupedUc004Coverage::readAll($db,$part['uuid_factura'],true,true);
+            if(!isset($members[$part['source_enrollment_id']]))
+                throw SifException::conflict('Grouped refund has no original member proof');
+            GroupedUc004Coverage::paidByMember($db,$part['uuid_factura'],$members,true);
+        }
         $indirect = false;
         $edges = RefundRegistrationSql::rows($db, \Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::sql($db,"SELECT * FROM enrollment_fund_movement_provenance
             WHERE UUID_MOVEMENT=? AND RELATION_TYPE='CONSUMES' ORDER BY ORDRE,ID FOR UPDATE"), [$row['UUID_MOVEMENT']]);

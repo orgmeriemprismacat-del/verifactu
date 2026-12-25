@@ -49,7 +49,7 @@ final class CourseBeforePaymentCollectionGuard
         $suffix = $db->inTransaction() ? ' FOR UPDATE' : '';
         $stmt = $db->prepare(
             "SELECT f.UUID_FACTURA, f.TOTAL, f.TIPUS_SERIE, f.TIPUS_FACTURA,
-                    f.ESTAT_FACTURA, f.EMESA_ABANS_COBRAMENT,
+                    f.ESTAT_FACTURA, f.EMESA_ABANS_COBRAMENT, f.IDEMPOTENCY_KEY,
                     f.BILLING_NOM_RAO, f.BILLING_NIF_CIF, f.BILLING_ADRECA,
                     f.BILLING_CP, f.BILLING_POBLACIO, f.BILLING_PROVINCIA,
                     f.BILLING_PAIS, f.BILLING_EMAIL,
@@ -68,7 +68,7 @@ final class CourseBeforePaymentCollectionGuard
             || (int) $invoice['EMESA_ABANS_COBRAMENT'] !== 1
             || (int) $invoice['HAS_RECTIFICATION'] !== 0
             || (int) ($invoice['ISSUE_ORDER'] ?? 0) < 1
-            || $this->cents($invoice['TOTAL']) !== $contractCents) {
+            ) {
             throw SifException::conflict('Course prior invoice is not an unrectified full-coverage F1');
         }
 
@@ -94,6 +94,18 @@ final class CourseBeforePaymentCollectionGuard
                 throw SifException::conflict('Confirmed recipient differs from the issued course invoice');
             }
         }
+
+        if (GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)&&GroupedUc004Coverage::isShared($db,$uuid,$db->inTransaction())) {
+            $members=GroupedUc004Coverage::readAll($db,$uuid,$db->inTransaction());
+            $member=$members[$idInsc]??null;
+            $paid=GroupedUc004Coverage::paidByMember($db,$uuid,$members,$db->inTransaction());
+            if(!$member||$this->cents($member['TOTAL'])!==$contractCents
+                ||$paid[$idInsc]!==$paidCents||$paidCents+$requestedCents>$contractCents)
+                throw SifException::conflict('Grouped prior invoice does not match member contract and confirmed funds');
+            return $uuid;
+        }
+        if($this->cents($invoice['TOTAL'])!==$contractCents)
+            throw SifException::conflict('Course prior invoice does not cover the contract');
 
         // A multi-enrolment/grup invoice must be routed by its shared-payment
         // service, never by the single-enrolment CURS worker.

@@ -160,6 +160,19 @@ final class ManualLinkedSettlementReader
                 WHERE SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND SOURCE_ID=? AND FACTURA_RELACIONADA=? LIMIT 2",[(string)$id,$ref],2);
             if(count($matched)!==1||!in_array(self::uuid($matched[0]['UUID_FACTURA']),$invoiceIds,true))return $review;
         }
+        if($scope['kind']==='CURS'&&count($ids)===1&&count($invoiceIds)===1
+            &&\Prisma\Sif\Service\GroupedUc004Coverage::isShared($db,$invoiceIds[0],false)){
+            $uuid=$invoiceIds[0];$id=$ids[0];
+            try{
+                \Prisma\Sif\Service\GroupedUc004Coverage::assertMemberCollection($db,$uuid,$id,$idpag,
+                    Policy::cents($scope['net']),$paidByMember[$id],false);
+                $f=self::rows($db,"SELECT MIN(FISCAL_ORDER) AS ISSUE_ORDER FROM factura_registres WHERE UUID_FACTURA=? AND TIPUS_REGISTRE='ALTA'",[$uuid],1)[0]??null;
+                if((int)($f['ISSUE_ORDER']??0)<1)return $review;
+                return ['state'=>'RECONCILED_OBSERVATION','invoices'=>[['uuid_factura'=>$uuid,
+                    'issue_order'=>(int)$f['ISSUE_ORDER'],'covered_amount'=>$scope['net'],'allocated_before'=>$scope['paid']]],
+                    'shared_lines'=>[]];
+            }catch(\Prisma\Sif\Exception\SifException $e){return $review;}
+        }
         $marks=implode(',',array_fill(0,count($ids),'?'));
         $movements=self::rows($db,"SELECT UUID_PAYMENT,UUID_FACTURA,MOVEMENT_TYPE,ID_INSC_DESTI,IMPORT
             FROM ".HistoricalFundFiscalLinkRepository::fiscalSource($db)." WHERE ID_INSC_ORIGEN IN ($marks) OR ID_INSC_DESTI IN ($marks) LIMIT 2001",

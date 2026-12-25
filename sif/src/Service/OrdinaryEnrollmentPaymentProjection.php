@@ -247,7 +247,10 @@ final class OrdinaryEnrollmentPaymentProjection
             if (isset($seen[$key]) || $payment === null || $type !== $expected[$payment['TIPUS_MOVIMENT']] || ($fund['CURRENCY'] ?? null) !== 'EUR') throw SifException::conflict('Unconfirmed or lifecycle fund needs reconciliation');
             $seen[$key] = true;
             $id = self::id($fund[$type === 'REFUND_EXIT' ? 'ID_INSC_ORIGEN' : 'ID_INSC_DESTI'] ?? null);
-            if (!isset($anchors[self::id($fund['ID_FACTURA_LINIA'] ?? null)][$id])) throw SifException::conflict('Fund is not on its original enrollment anchor');
+            $anchor=$fund['ID_FACTURA_LINIA']??null;
+            if($grouped!==[]&&$type==='REFUND_EXIT'&&$anchor===null&&isset($grouped[$id]))
+                $anchor=$grouped[$id]['ID']; // Refund exit preserves origin, not a second fiscal line.
+            if (!isset($anchors[self::id($anchor)][$id])) throw SifException::conflict('Fund is not on its original enrollment anchor');
             $amount = self::cents($fund['IMPORT'] ?? null);
             if ($amount <= 0) throw SifException::conflict('Invalid fund amount');
             $targets[$id]['paid'] = self::add($targets[$id]['paid'], $type === 'REFUND_EXIT' ? -$amount : $amount);

@@ -237,6 +237,12 @@ final class RefundRegistrationSourceResolver
             foreach ($lotAmounts as $invoice => $amount) {
                 if ($amount > ($allocationAmounts[$invoice] ?? 0)) throw SifException::conflict('Refund source lots exceed their invoice allocation');
             }
+            foreach(array_keys($lotAmounts) as $invoice){
+                if(GroupedUc004Coverage::isShared($db,$invoice,true)){
+                    (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuid);
+                    break;
+                }
+            }
             $snapshot['payments'][$uuid] = ['payment' => $row, 'allocations' => $allocations, 'lots' => $lots];
         }
         foreach (array_keys($enrollments) as $enrollment) {

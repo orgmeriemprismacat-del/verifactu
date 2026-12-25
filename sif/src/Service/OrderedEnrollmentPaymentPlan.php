@@ -57,6 +57,11 @@ final class OrderedEnrollmentPaymentPlan
                 $plan[] = ['uuid_factura' => $uuid, 'inscription_id' => self::id($row['ID_INSC_DESTI'] ?? null),
                     'amount' => self::money(self::cents($row['IMPORT'] ?? null)), 'order' => self::id($row['ORDRE'] ?? null)];
             }
+            if(isset($payload['manual_linked_scope'])&&GroupedUc004Coverage::isShared($db,$uuid,true)){
+                $id=self::id($payload['manual_linked_scope']['id_insc']??null);
+                if(count($plan)!==1||$plan[0]['inscription_id']!==$id||self::cents($plan[0]['amount'])!==$amount)
+                    throw SifException::conflict('Original grouped receipt does not match selected member');
+            }
             $payload['enrollment_allocations'] = $plan;
             return $payload; // PaymentService still checks the receipt's full economic identity.
         }
@@ -69,6 +74,7 @@ final class OrderedEnrollmentPaymentPlan
         if ($grouped !== []) $ids = array_fill_keys(array_keys($grouped),true);
         if ($ids === []) throw SifException::conflict('Invoice has no explicit enrollment coverage');
         ksort($ids, SORT_NUMERIC);
+        $groupPaid=$grouped===[]?null:GroupedUc004Coverage::paidByMember($db,$uuid,$grouped,true);
         $pending = [];
         $capacitySum = $fundedSum = 0;
         foreach (array_keys($ids) as $id) {
@@ -77,7 +83,8 @@ final class OrderedEnrollmentPaymentPlan
             $line ??= $grouped[$id] ?? $this->funds->findNetInvoiceLineForInscription($db, $uuid, $id);
             $capacity = self::cents($line['TOTAL'] ?? null);
             $funded = 0;
-            foreach ($this->funds->findFundAllocationsForInvoiceLine($db, self::id($line['ID'] ?? null), true) as $movement) {
+            if($groupPaid!==null){$funded=$groupPaid[$id];}
+            else foreach ($this->funds->findFundAllocationsForInvoiceLine($db, self::id($line['ID'] ?? null), true) as $movement) {
                 if (($line['SHARED_UC004'] ?? false) && !GroupedUc004Coverage::belongsToMember($movement,$id)) continue;
                 $value = self::cents($movement['IMPORT'] ?? null);
                 if ($value <= 0) throw SifException::conflict('Invalid historical enrollment fund movement');
@@ -98,6 +105,18 @@ final class OrderedEnrollmentPaymentPlan
             WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED'");
         $stmt->execute([$uuid]);
         if (self::cents($stmt->fetchColumn()) !== $fundedSum) throw SifException::conflict('Payment ledger and enrollment ledger require reconciliation');
+        if($grouped!==[]&&isset($payload['manual_linked_scope'])){
+            $id=self::id($payload['manual_linked_scope']['id_insc']??null);
+            $member=$grouped[$id]??null;
+            if(!$member||(string)$member['IDPAG']!==(string)($payload['idpag']??null)
+                ||self::cents($payload['manual_linked_scope']['net']??null)!==self::cents($member['TOTAL'])
+                ||self::cents($payload['manual_linked_scope']['paid']??null)!==$groupPaid[$id])
+                throw SifException::conflict('Selected grouped collection member changed');
+            $pending=array_values(array_filter($pending,static fn(array $p):bool=>$p['id']===$id));
+        }
+        if($grouped!==[]&&!isset($payload['manual_linked_scope'])&&isset($payload['idpag'])&&(int)$payload['idpag']>0){
+            throw SifException::conflict('Grouped payment with individual IDPAG requires explicit member command');
+        }
         $plan = self::distribute($uuid, $pending, $amount);
         $payload['enrollment_allocations'] = $plan;
         return $payload;

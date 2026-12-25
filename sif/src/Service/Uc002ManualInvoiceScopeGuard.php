@@ -104,6 +104,17 @@ final class Uc002ManualInvoiceScopeGuard
             return 'ORDINARY';
         }
 
+        if(GroupedUc004Coverage::isCandidateKey($fiscal['IDEMPOTENCY_KEY']??null)&&GroupedUc004Coverage::isShared($db,$invoice,true)){
+            $members=GroupedUc004Coverage::readAll($db,$invoice,true);
+            if(isset($payload['manual_linked_scope'])){
+                $scope=$payload['manual_linked_scope'];
+                if(($payload['manual_linked_confirmed']??null)!==true||!is_array($scope)||!is_int($scope['id_insc']??null))
+                    throw SifException::conflict('Grouped member collection requires confirmed command');
+                GroupedUc004Coverage::assertMemberCollection($db,$invoice,$scope['id_insc'],(int)($payload['idpag']??0),
+                    ManualLinkedSettlementPolicy::cents($scope['net']??null),ManualLinkedSettlementPolicy::cents($scope['paid']??null),true);
+            }
+            return 'ORDINARY';
+        }
         $any = false;
         foreach ([
             'SELECT SOURCE_TYPE FROM fact_rels WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 201 FOR UPDATE',
