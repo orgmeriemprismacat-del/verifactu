@@ -5029,3 +5029,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-SHELL-COMU-2026-12-25-01 — Regla transversal de disseny i navegació INTRANET
 
 **ACORDADA expressament per Meriem:** shell comú, hamburguesa circular i títol, sidebar inicialment ocult segons ACL, sessió i logout, fons gris clar complet, sense breadcrumbs/avisos redundants; CSS interior encapsulat i alertes operatives intactes. Aplicar a totes les pantalles noves i redissenyades, mantenint diferenciació d'entorns. Primera aplicació FAC044 / #2290; Node PASS offline, PHP lint/visual/HTTP/BD/FTP NV, sense flags ni desplegament. [Decisió](DEC-INTRA-SHELL-COMU-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-OWNERS-2026-12-25-01 — Traspàs reservat ordinari i identitat vinculada
+
+**ACORDADA per Meriem:** completar propietaris reals i substituir #154f78 per #496baa, main transitori, cap flag activat. Increment PARCIAL: propietari natiu FAC044 de traspàs íntegre de baixa ordinària, PREPARE/ACK, evidència i signatura fiscal privada, ruta HMAC interna; revisió d'identitat PAY PACK/GRUP vinculada a revisions WEB sota gate existent. No s'actualitzen comptes Moodle ni titularitats fiscals; segueixen pendents escriptors d'identitat vinculada i casos parcials/multiàmbit/especialistes. PENDENT VALIDACIÓ FISCAL. Node, contractes PHP WASM i regressió handoff/runtime PASS; MySQL/HTTP/visual i provisioning NV. [Decisió](DEC-INTRA-CONSULTA-OWNERS-2026-12-25-01.md).
