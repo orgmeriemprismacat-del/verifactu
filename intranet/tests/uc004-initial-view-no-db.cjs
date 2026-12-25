@@ -31,6 +31,17 @@ test('gate, origin, session and READ precede render; no legacy renderer',()=>{
     assert.match(route,/INTRA_UC004_INITIAL_VIEW_FAIL ref=/);
     assert.doesNotMatch(route,/getTraceAsString|getFile\(\)|\$error->getMessage\(\)/);
 });
+test('UC004 paths survive the real session bootstrap assigning its own $root',()=>{
+    const session = read('app/inc/comprovarSessio.php');
+    assert.match(session,/\$root = dirname\(__DIR__\);/);
+    assert.doesNotMatch(route,/\$root\s*\./);
+    assert.match(route,/require dirname\(__DIR__\) \. '\/inc\/comprovarSessio\.php';/);
+    assert.match(route,/\$viewFile = dirname\(__DIR__\) \. '\/Uc004InvoiceBeforePaymentPageView\.php';/);
+    assert.match(route,/require_once dirname\(__DIR__\) \. '\/inc\/missatgesError\.php';/);
+    assert.match(route,/UC004_VIEW_FILE_UNAVAILABLE/);
+    assert.match(route,/UC004_VIEW_CLASS_UNAVAILABLE/);
+    assert.match(route,/PHP_PARSE_ERROR/);
+});
 test('initial HTML has visible fallback and revised asset cache key',()=>{
     assert.match(page,/role="status">Carregant/);
     assert.match(page,/alumnes-genera-factura-abans-pagar\.js\?ver=20261225-uc004-initial-view/);
