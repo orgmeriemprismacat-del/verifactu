@@ -9,3 +9,6 @@
 - **Alternatives descartades:** marcar CANCELLED, canviar la rectificativa, reobrir un retorn confirmat, liberar diners, crear un expedient nou o executar una devolució. El tractament fiscal d'una futura decisió sobre l'obligació rectificada continua independent; PENDENT VALIDACIÓ FISCAL si aquesta decisió altera l'operació fiscal.
 - **Traçabilitat:** [dossier FAC044](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md), `intranet/app/pages/gestio-devolucions.php`, `intranet/public/js/gestio-devolucions.js`, `sif/src/Service/PendingRefundCases.php`, `intranet/tests/refund-inbox-v53-change-option-no-dom.cjs` i `sif/tests/pending-refund-cases-mysql.php`.
 - **Lliurament:** DOCUMENTAT / IMPLEMENTAT en candidata. PROVAT: Node syntax i workflow sense DOM PASS. Proves PHP/MySQL de persistència i reautorització preparades, no executades (PHP/MySQL no disponibles). VERIFICAT / DESPLEGAT: NV. Gates existents sense canvi; NO GO operatiu fins a QA física.
+
+
+**Autorització d'integració 25/12/2026:** Meriem demana explícitament integrar #2245 a main, mantenint mode transitori i sense activar cap flag. Contrast base `feccbc73`, HEAD de codi `d13235c8`; 3/3 tests Node no-DOM + sintaxi PASS. PHP/MySQL/HTTP i QA d'entorn NV. GO integració exclusiva de codi, NO GO operatiu; cap desplegament ni activació.
