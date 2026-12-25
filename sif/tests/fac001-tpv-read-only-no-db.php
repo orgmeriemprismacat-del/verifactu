@@ -29,6 +29,13 @@ $status=static fn(array $payments=[],array $notifs=[],array $signed=[],array $al
 same($status()['status'],'MISSING_SOURCE','no movements');
 same($status([$p])['sif_movement_count'],1,'payment found even without notification');
 same($status([$p],[],[],$a)['difference_code'],'SIF_CHARGE_WITH_UNCONFIRMED_SOURCE','existing payment not hidden');
+$migration=array_replace($p,['SOURCE_CHANNEL'=>'MIGRATION']);
+same($status([$migration],[],[],$a)['status'],'MATCHED','verified historical import');
+same($status([$migration],[],[],$a)['difference_code'],'SIF_HISTORICAL_NO_TPV_EVIDENCE','historical reason');
+same($status([$migration],[],[],[])['status'],'CONFLICT','historical allocation still required');
+same($status([array_replace($migration,['IMPORT'=>'49.99'])],[],[],$a)['status'],'CONFLICT','historical amount still checked');
+same($status([$migration],[array_replace($n,['SIGNATURE_VALID'=>0])],[],$a)['status'],'CONFLICT','invalid historical evidence not ignored');
+same($status([array_replace($p,['SOURCE_CHANNEL'=>'REDSYS_CALLBACK'])],[],[],$a)['difference_code'],'SIF_CHARGE_WITH_UNCONFIRMED_SOURCE','new payment warning');
 same($status([],[$n])['status'],'PENDING','worker pending');
 same($status([],[],[$e])['status'],'PENDING','signed evidence pending');
 same($status([$p],[$n],[$e],$a)['status'],'MATCHED','multi-invoice full allocation');
@@ -53,7 +60,7 @@ $base=['record'=>2,'status'=>'PARSED','order'=>'00001234','type'=>'AUTHORIZATION
 $reply=['_http_status'=>200,'ok'=>true,'status'=>'INSPECTED','mutation_performed'=>false,'items'=>[$status()]];
 $project=static fn(array $rows,?array $reply,bool $history=true)=>IntranetTpvInspection::project($rows,$reply,$history);
 same($project([$base],$reply)['rows'][0]['status'],'HISTORICAL','exact historical only');
-same($project([array_replace($base,['legacy_status'=>'HOLDER_CANDIDATE'])],$reply)['rows'][0]['status'],'CONFLICT','holder candidate is not exact');
+same($project([array_replace($base,['legacy_status'=>'HOLDER_CANDIDATE'])],$reply)['rows'][0]['status'],'POSSIBLE_MATCH','holder candidate is not exact');
 same($project([array_replace($base,['legacy_status'=>'NOT_FOUND'])],$reply)['rows'][0]['status'],'MISSING_SOURCE','both sources checked absent');
 same($project([array_replace($base,['legacy_status'=>'NOT_CHECKED'])],$reply,false)['rows'][0]['status'],'INCOMPLETE','GESTIO unavailable');
 same($project([$base],null)['rows'][0]['status'],'SIF_UNAVAILABLE','no SIF coverage');
@@ -61,6 +68,9 @@ same($project([$base],array_replace($reply,['items'=>[]]))['rows'][0]['status'],
 same($project([$base],array_replace($reply,['mutation_performed'=>true]))['rows'][0]['status'],'SIF_UNAVAILABLE','mutation response rejected');
 same($project([array_replace($base,['legacy_status'=>'NOT_FOUND'])],array_replace($reply,['items'=>[$status([$p],[$n],[$e],$a)]]))['rows'][0]['status'],'MATCHED','SIF sufficient, no historical movement required');
 same($project([array_replace($base,['legacy_status'=>'AMOUNT_CONFLICT'])],array_replace($reply,['items'=>[$status([$p],[$n],[$e],$a)]]))['rows'][0]['status'],'CONFLICT','cross-source amount conflict');
+$imported=$project([$base],array_replace($reply,['items'=>[$status([$migration],[],[],$a)]]))['rows'][0];
+same($imported['status'],'MATCHED','imported row registered');
+same($imported['difference_code'],'SIF_HISTORICAL_NO_TPV_EVIDENCE','retain historical explanation');
 $unconfirmed=array_replace($reply,['items'=>[$status([$p],[],[],$a)]]);
 $warning=$project([$base],$unconfirmed)['rows'][0];
 same($warning['status'],'REGISTERED_EVIDENCE_PENDING','historic registered vs missing callback');

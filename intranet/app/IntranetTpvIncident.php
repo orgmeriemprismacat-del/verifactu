@@ -26,9 +26,15 @@ final class IntranetTpvIncident
             $row['incident_token']=$token;
         }
         unset($row);
-        $session[self::SLOT]=['actor'=>$actor,'expires'=>($now??time())+900,'items'=>$items,
+        $session[self::SLOT]=['actor'=>$actor,'created_at'=>$now??time(),'session_binding'=>self::binding($session),'items'=>$items,
             'sif_available'=>($result['sif_available']??false)===true,
             'history_available'=>($result['history_available']??false)===true,'diagnostic'=>$result['sif_diagnostic']??null];
+    }
+
+    private static function binding(array $session): ?string
+    {
+        $csrf=$session['dev_csrf']??null;
+        return is_string($csrf)&&$csrf!==''?hash('sha256',$csrf):null;
     }
 
     private static function bounded(string $s,int $max): string
@@ -39,15 +45,18 @@ final class IntranetTpvIncident
         return $s.' [truncat]';
     }
 
-    /** The caller holds the session lock throughout delivery. A repeated POST
+    /** The snapshot lasts exactly as long as the authenticated session and
+     * current analysis. Never extend authentication or reuse a replaced analysis.
+     * The caller holds the session lock throughout delivery. A repeated POST
      * cannot send twice for the same analysis row, including uncertain SMTP. */
     public static function report(array &$session,string $actor,mixed $token,mixed $notes,callable $deliver,?int $now=null): array
     {
         $now??=time();
         $batch=$session[self::SLOT]??null;
         if (!is_string($token)||!preg_match('/^[a-f0-9]{32}$/D',$token)||!is_array($batch)
-            ||($batch['actor']??null)!==$actor||($batch['expires']??0)<=$now||!isset($batch['items'][$token]))
-            throw new RuntimeException('Torna a analitzar el fitxer abans de comunicar la incidència.',409);
+            ||($batch['actor']??null)!==$actor||self::binding($session)===null
+            ||($batch['session_binding']??null)!==self::binding($session)||!isset($batch['items'][$token]))
+            throw new RuntimeException('Aquesta anàlisi ja no està disponible a la sessió. Torna a analitzar el fitxer; conserva les observacions abans de fer-ho.',409);
         if (!is_string($notes)||strlen($notes)>8000||!preg_match('//u',$notes)||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/',$notes))
             throw new InvalidArgumentException('Observacions no vàlides (màxim 2.000 caràcters).',422);
         if (preg_match_all('/./us',$notes)>2000)

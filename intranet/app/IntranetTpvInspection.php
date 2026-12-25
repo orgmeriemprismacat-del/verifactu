@@ -105,6 +105,9 @@ final class IntranetTpvInspection
                     $r['status']='INCOMPLETE';
                 } elseif ($legacy==='ORDER_CANDIDATE') {
                     $r['status']='HISTORICAL';
+                } elseif ($legacy==='HOLDER_CANDIDATE') {
+                    // Same holder, amount and day, but no provable order.
+                    $r['status']='POSSIBLE_MATCH';
                 } elseif ($legacy!=='NOT_FOUND') {
                     $r['status']='CONFLICT';
                 }

@@ -12,3 +12,5 @@
 
 ## Evidència
 DOCUMENTAT/IMPLEMENTAT: FAC-001, projecció, CSS, JS, pàgina, incident i política MailConfig. PROVAT: PHP WASM 8.5 lint i proves locals de classificació (inclosa discrepància real preservada), SQLite només lectura, handoff, incidències i política QA amb transport doble; Node shell/DOM PASS. Cap SMTP real. Chromium local no disponible (binari absent), visual/HTTP/MySQL/SMTP/FTP i desplegament NV. No modificar flags físics ni garantir resultats del CSV real sense reanàlisi.
+
+**SUPERADA PARCIALMENT PER [DEC-INTRA-FAC001-HISTORIC-INCIDENCIES-2026-12-26-01](./DEC-INTRA-FAC001-HISTORIC-INCIDENCIES-2026-12-26-01.md)** pel que fa a classificació històrica i dimensions dels modals. La resta de controls continua vigent.
