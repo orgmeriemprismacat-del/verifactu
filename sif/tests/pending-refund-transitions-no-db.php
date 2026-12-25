@@ -7,6 +7,13 @@ require dirname(__DIR__).'/src/Service/PendingRefundCases.php';
 foreach ([
     ['AUTHORIZED','start',0,'IN_PROGRESS'],
     ['AUTHORIZED','incident',0,'REVIEW'],
+    ['AUTHORIZED','cancel_return',0,'DECISION_REQUIRED'],
+    ['IN_PROGRESS','cancel_return',0,'DECISION_REQUIRED'],
+    ['PARTIAL','cancel_return',3500,'DECISION_REQUIRED'],
+    ['DECISION_REQUIRED','cancel_return',0,null],
+    ['REVIEW','cancel_return',0,null],
+    ['COMPLETED','cancel_return',10000,null],
+    ['CANCELLED','cancel_return',0,null],
     ['IN_PROGRESS','incident',0,'REVIEW'],
     ['PARTIAL','incident',3500,'REVIEW'],
     ['REVIEW','resolve',3500,'PARTIAL'],

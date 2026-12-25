@@ -4877,3 +4877,9 @@ Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contrac
 ## 2026-12-25 · DEC-INTRA-RUNTIME-ALLOWLIST-2026-12-25-01
 
 **ACORDADA expressament** per Meriem: reconciliar els consumidors INTRA amb 249 noms exactes nous i plantilla inert de configuració; preserva mode transitori, cap valor real o flag activat. [Decisió i evidència](DEC-INTRA-RUNTIME-ALLOWLIST-2026-12-25-01.md). SUPERADA PARCIALMENT només l'allowlist de DEC-INTRA-RUNTIME-EXTRA-KEYS-2026-12-25-01; resta vigent la seva política de desconegudes i diagnòstic. ACC-001, PHP/hosting NV, NO-GO operatiu.
+
+## 2026-12-25 · DEC-INTRA-FAC044-CANCEL-RETURN-2026-12-25-01 — Cancelar retorn i tornar a pendent de decidir
+
+**ACORDADA expressament per Meriem (25/12/2026):** afegir «Cancelar retorn» al costat d'«Indicar un problema» de Gestió de devolucions, tornar el retorn a pendent de decidir i respectar la rectificativa ja emesa. Abast FAC-044/UC028, mode transitori. [Contracte i límits](DEC-INTRA-FAC044-CANCEL-RETURN-2026-12-25-01.md). No anul·lar la factura, repetir el retorn ni alliberar reserves. Controls existents, sense activació ni desplegament.
+
+**Autorització d'integració 25/12/2026:** Meriem demana explícitament integrar #2245 a main, mantenint mode transitori i sense activar cap flag. Contrast base `feccbc73`, HEAD de codi `d13235c8`; 3/3 tests Node no-DOM + sintaxi PASS. PHP/MySQL/HTTP i QA d'entorn NV. GO integració exclusiva de codi, NO GO operatiu; cap desplegament ni activació.

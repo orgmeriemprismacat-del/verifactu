@@ -63,6 +63,26 @@ const command=name=>buttons().find(b=>b.dataset.command===name);
  assert.ok(command('change_pending'));
  reset();context.run({...item,confirmed_cents:3500,projection_status:'PENDING'});
  assert.equal(command('change_pending'),undefined);
+ // Cancellation is an economic decision, not an incident or a refund.
+ const cancellable={...item,requested_cents:6500,authorized_cents:6500,state:'AUTHORIZED',g:0};
+ reset();context.run(cancellable);
+ assert.ok(command('incident')&&command('cancel_return'));
+ assert.equal(command('cancel_return').textContent,'Cancelar retorn');
+ command('cancel_return').onclick();
+ assert.match(nodes.workflow.children[1].html,/factura rectificativa ja emesa/);
+ await nodes.submitCase.onclick();assert.equal(requests.length,0);
+ nodes.reason.value='Revisar el retorn';
+ await nodes.submitCase.onclick();
+ assert.deepEqual(JSON.parse(requests[0].params.body),{
+    case_id:item.case_id,version:3,action:'cancel_return',selected:[],reason:'Revisar el retorn'});
+ for(const patch of [{manage:false},{decide:false},{state:'COMPLETED',g:4},{state:'REVIEW',g:3},
+     {state:'DECISION_REQUIRED',g:2,authorized_cents:0},{reserved_cents:3000},
+     {state:'PARTIAL',g:1,requested_cents:10000,confirmed_cents:3500,projection_status:'PENDING'}]){
+    reset();context.run({...cancellable,...patch});assert.equal(command('cancel_return'),undefined);
+ }
+ reset();context.run({...cancellable,state:'PARTIAL',g:1,requested_cents:10000,
+     confirmed_cents:3500,authorized_cents:10000,projection_status:'ACKNOWLEDGED'});
+ assert.ok(command('cancel_return'));
  const transferred={...item,version:8,state:'REVIEW',g:1,resolution:'TRANSFER_PROJECTION_PENDING',
     transferred_cents:6500,reserved_cents:0,decide:false,transfer_projection_status:'PENDING'};
  reset();context.run(transferred);assert.equal(buttons().length,0);
