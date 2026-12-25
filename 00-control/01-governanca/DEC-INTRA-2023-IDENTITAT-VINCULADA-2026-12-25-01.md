@@ -1,5 +1,7 @@
 # DEC-INTRA-2023-IDENTITAT-VINCULADA-2026-12-25-01
 
+> **SUPERADA PARCIALMENT PER [DEC-INTRA-2023-IDENTITAT-CAMPUS-REMOT-MYISAM-2026-12-25-01](DEC-INTRA-2023-IDENTITAT-CAMPUS-REMOT-MYISAM-2026-12-25-01.md)** pel que fa a campus remot, API nativa/caches/sessions i font MyISAM. Les garanties d'immobilitat històrica i fiscal continuen vigents. No es dona per acreditat DEV ni desplegat el plugin.
+
 Data: 25/12/2026. Abast: #2208, AL-002/003/025, UC-2023, UC-1764/1765.
 Aprovació expressa de Meriem: «doncs acaba d'implementar els escriptors reals d'identitat vinculada a Moodle, PAY i SIF i integra-ho amb el main, mantenint el mode transitori i sense activar cap flag.»
 

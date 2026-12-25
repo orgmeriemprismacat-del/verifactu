@@ -168,7 +168,7 @@ try {
         <script src="/js/alumnes-canvi-curs.js?ver=9.5"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261220-11"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261225-v12-screenshot-linked-identity"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261225-v12-screenshot-linked-campus-recovery"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261220-11"></script>

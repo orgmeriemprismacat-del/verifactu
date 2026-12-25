@@ -1180,6 +1180,31 @@
                     typeof result.current.dni!=='string' || (result.current.correu!==null && typeof result.current.correu!=='string')) {
                     report('No es pot acreditar la identitat de la matrícula.'); return;
                 }
+                if(projection&&result.linked_pending===true){
+                    report('La correcció acadèmica està registrada. Pendent de confirmació del campus Moodle; PAY queda bloquejat fins al tancament.');
+                    var resume=$('<button type="button" class="btn btn-primary btn-sm mb-3"></button>').text('Finalitza la correcció vinculada');
+                    form.append(resume);
+                    resume.on('click',function(){
+                        if(!current()||personalSaveInFlight||resume.prop('disabled'))return;
+                        if(!window.confirm('Confirma que vols reprendre la correcció vinculada ja registrada, sense crear-ne una de nova.'))return;
+                        personalSaveInFlight=true;resume.add(cancel).prop('disabled',true);
+                        report('Verificant el propietari Moodle i tancant la correcció…');
+                        write('identity_projection_resume',{id:id,dni:context.dni}).done(function(reply){
+                            if(!current())return;
+                            if(!reply||reply.ok!==true||reply.id!==id||reply.historical_dni!==context.dni||reply.linked_committed!==true){
+                                report('No es pot confirmar el tancament. Reobre la revisió abans de continuar.');return;
+                            }
+                            clearPersonalEditor();
+                            showStudent(context.dni,undefined,'Correcció vinculada completada i verificada.',scope==='enrollment'?{id:id,tab:'identity'}:null);
+                        }).fail(function(xhr){if(current())report(errorMessage(xhr,'La correcció continua pendent.'));})
+                          .always(function(){personalSaveInFlight=false;if(current())resume.add(cancel).prop('disabled',false);enableVisibleEditors();});
+                    });
+                    return;
+                }
+                if(projection&&result.linked_pending_unknown===true){
+                    result.linked_available=false;
+                    form.append($('<p class="alert alert-warning small"></p>').text('No es pot acreditar l’estat vinculat. Només es pot revisar la correcció local.'));
+                }
                 var expected=result.current;
                 function field(label,value,max,disabled){
                     var wrap=$('<label class="d-block mb-2"></label>').text(label);
@@ -1277,7 +1302,7 @@
                     report('Desant i verificant la correcció…');
                     write(actionPrefix+'save',operation.command).done(function(reply){
                         if(!current())return;
-                        if(!reply||reply.ok!==true||reply.saved!==true||reply.id!==id||reply.scope!==scope||(operation.command.linked&&reply.linked_committed!==true)||
+                        if(!reply||reply.ok!==true||reply.saved!==true||reply.id!==id||reply.scope!==scope||(operation.command.linked&&((reply.linked_committed===true)===(reply.linked_pending===true)))||
                             (projection&&(reply.mode!=='ACADEMIC_PROJECTION'||reply.historical_dni!==context.dni||!reply.current||reply.current.document_type!==operation.current.document_type||reply.current.issuer_country!==operation.current.issuer_country))||!reply.current||reply.current.dni!==operation.current.dni||reply.current.correu!==operation.current.correu){
                             context.conflict=true;
                             report('Resultat no confirmat. Tanca la revisió i torna a cercar els documents antic i corregit.');
@@ -1286,7 +1311,7 @@
                         clearPersonalEditor();
                         // Reload from the authoritative server under the new DNI.
                         // Never patch the previous student, list or PAY HTML locally.
-                        showStudent(projection?context.dni:reply.current.dni,undefined,projection?(operation.command.linked?'Correcció vinculada registrada. Referències històriques i fiscals preservades.':'Identitat acadèmica corregida. Referències històriques preservades; Moodle, PAY i SIF no modificats.'):'Identitat acadèmica corregida.',
+                        showStudent(projection?context.dni:reply.current.dni,undefined,projection?(operation.command.linked?(reply.linked_pending===true?'Correcció acadèmica registrada; Moodle pendent. Reobre l’editor per finalitzar-la. PAY bloquejat fins a la confirmació.':'Correcció vinculada registrada. Referències històriques i fiscals preservades.'):'Identitat acadèmica corregida. Referències històriques preservades; Moodle, PAY i SIF no modificats.'):'Identitat acadèmica corregida.',
                             scope==='enrollment'?{id:id,tab:'identity'}:null);
                     }).fail(function(xhr){
                         if(!current())return;

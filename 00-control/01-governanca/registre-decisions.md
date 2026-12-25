@@ -5088,3 +5088,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-FAC044-EXEMPLES-DEV-2026-12-25-01 — Expedients ficticis FAC044
 
 [Decisió](DEC-INTRA-FAC044-EXEMPLES-DEV-2026-12-25-01.md): mostra GET DEV explícita i separada amb 17 projeccions sintètiques, sense escriptures, SIF, Redsys, correus, flags o dades reals. Proves offline PASS; HTTP/visual/desplegament NV.
+
+## 2026-12-25 · DEC-INTRA-2023-IDENTITAT-CAMPUS-REMOT-MYISAM-2026-12-25-01 — Campus Moodle natius i font MyISAM
+
+**ACORDADA per Meriem:** propietari remot, invalidació de sessions i memòria cau i MyISAM, main transitori sense activar flags. Candidata DEV: plugin Moodle amb HMAC/HTTPS i rebut idempotent APPLIED/DONE, API nativa, segell PENDING i recuperació V12, bloqueig PAY fins a seal causal, font MyISAM READ amb journals InnoDB. Supera les limitacions de primari Moodle i WEB InnoDB de #2306; immutabilitat fiscal/històrica i pagador intactes. Instal·lació plugin, permisos, QA MySQL/Moodle/HTTP i desplegament NV, proves PHP/SQLite/Node PASS. [Decisió](DEC-INTRA-2023-IDENTITAT-CAMPUS-REMOT-MYISAM-2026-12-25-01.md).
