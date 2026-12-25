@@ -128,6 +128,8 @@ final class InvoiceRepository
             &&strtoupper((string)($r['source_type']??''))==='INSCRIPCIO'
             &&strtoupper((string)($r['relation_type']??'ORIGIN'))==='ORIGIN');
         if($enrollmentOrigins!==[])\Prisma\Sif\Service\SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$enrollmentOrigins);
+        $original=$payload['rectification']['original_invoice_uuid']??null;
+        if(is_string($original))\Prisma\Sif\Service\InvoicePaymentReservationGuard::assertAvailable($db,$original);
         $uuid = $this->uuidGenerator->generate();
         $year = (int) ($payload['year'] ?? date('Y'));
         $numVisible = FiscalInvoiceNumber::format((string) $payload['series'], $year, $seq);

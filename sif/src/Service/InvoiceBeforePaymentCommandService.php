@@ -184,6 +184,20 @@ final class InvoiceBeforePaymentCommandService
         $result['selection'] = $prepared['selection'];
         $result['billing'] = $prepared['billing'];
 
+        // Fiscal issuance is already committed. Publication is a separate,
+        // recoverable postcommit operation; do not report the F1 as failed.
+        if($this->sifDb!==null&&InvoicePaymentLinkRuntime::enabled()){
+            try{
+                $service=new InvoicePaymentLinkService();
+                $invoiceUuid=(string)$result['uuid_factura'];
+                $result['invoice_payment_link']=$service->publishAfterIssue($this->sifDb,$this->legacyWebDb,$invoiceUuid,$actorId);
+                if(($deliveryChoice['destination']??null)==='CONTACT'&&InvoicePaymentLinkMail::enabled()&&($result['invoice_payment_link']['state']??null)==='ACTIVE'){
+                    $mail=$service->manage($this->sifDb,$this->legacyWebDb,$invoiceUuid,'RESEND',$result['invoice_payment_link']['version'],$actorId,$invoiceUuid);
+                    $result['invoice_payment_link']['mail']=$mail['mail'];
+                }
+            }
+            catch(\Throwable $e){$result['invoice_payment_link']=['state'=>'REVIEW_REQUIRED'];error_log('UC004 invoice link postcommit review '.get_class($e));}
+        }
         return $result;
     }
 }

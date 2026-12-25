@@ -6,6 +6,7 @@ final class RectificationRepository
 {
     public function linkRectification(\PDO $db, string $uuidRectification, string $uuidOriginal, array $input): void
     {
+        \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertAvailable($db,$uuidOriginal);
         $db->prepare(
             'INSERT INTO factura_rectificacio (
                 UUID_FACTURA_RECTIFICATIVA, UUID_FACTURA_RECTIFICADA, MOTIU, MODE_RECTIFICACIO, DETAILS

@@ -200,6 +200,7 @@ final class PaymentRepository
         // Includes canonical issuers and credit compensation that call the
         // repository directly instead of the generic PaymentService facade.
         \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$payload);
+        \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$payload);
         $this->assertAllocationsWithinOutstanding($db, $payload);
         $this->assertInstallmentAllocationsAllowed($db, $payload);
         $uuid = $this->uuidGenerator->generate();
@@ -271,6 +272,7 @@ final class PaymentRepository
         $new=['movement_type'=>'CHARGE','idpag'=>(int)$p['IDPAG'],'allocations'=>array_map($toAllocation,$plan['append'])];
         \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$new);
         (new \Prisma\Sif\Service\PaymentSingleRecipientGuard())->assertLocked($db,array_replace($new,['allocations'=>array_map($toAllocation,$plan['after'])]));
+        \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$new);
         $this->assertAllocationsWithinOutstanding($db,$new);
         foreach($new['allocations'] as $a){
             $this->createAllocation($db,$uuid,$a);

@@ -239,6 +239,12 @@ try {
                 )
             );
     }
+    // Existing authorizations remain consumable when new publication is disabled.
+    if (getenv('SIF_ENV') === 'development') {
+        $handlerFactories['INVOICE_COLLECTION'] = static fn () => new \Prisma\Sif\Service\RedsysInvoiceCollectionHandler(
+            $legacyDb, new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator())),
+            new \Prisma\Sif\Service\PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator())), $notifications);
+    }
     $dispatcher = new RedsysDeferredCallbackDispatcher($handlerFactories);
     // UC-047 is strictly opt-in. OFF preserves the existing callback and
     // WEB commercial behavior, without opening summary-writer credentials.

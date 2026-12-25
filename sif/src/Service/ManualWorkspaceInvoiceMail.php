@@ -43,7 +43,7 @@ final class ManualWorkspaceInvoiceMail
     public static function directDrafts(array $prepared):array
     {
         $p=$prepared['payload'];
-        $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura','v2');
+        $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura',InvoicePaymentLinkRuntime::enabled()?'v3':'v2');
         $out=[];
         foreach (['CONTACT','GESTIO'] as $destination) {
             if(!isset($drafts[$destination]))continue;
@@ -75,7 +75,7 @@ final class ManualWorkspaceInvoiceMail
     private static function confirmDirectSelection(array $p,array $choice):array
     {
         $preview=['billing'=>$p['billing'],'lines'=>$p['lines'],'total'=>$p['totals']['total']];
-        foreach(['v2','v1'] as $version){
+        foreach(['v3','v2','v1'] as $version){
             $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura',$version);
             if(hash_equals($drafts[$choice['destination']]['fingerprint']??'', $choice['fingerprint']))
                 return self::confirmSelection($preview,$choice,'Factura',$version);
@@ -85,8 +85,11 @@ final class ManualWorkspaceInvoiceMail
 
     private static function directVersion(array $p,array $choice):string
     {
-        $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura','v2');
-        return hash_equals($drafts[$choice['destination']]['fingerprint']??'', $choice['fingerprint'])?'v2':'v1';
+        foreach(['v3','v2','v1'] as $v){
+            $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura',$v);
+            if(hash_equals($drafts[$choice['destination']]['fingerprint']??'', $choice['fingerprint']))return $v;
+        }
+        throw SifException::conflict('Original direct invoice template not found');
     }
 
     /** In the issuer's transaction, after fiscal acceptance and ALTA. SMTP
@@ -362,9 +365,9 @@ final class ManualWorkspaceInvoiceMail
                 $text.='Dates del curs: '.$format($period[1]).' – '.$format($period[2])."\n";
             }
         }
-        if($version==='v2'){
+        if(in_array($version,['v2','v3'],true)){
             if($type!=='Factura')throw SifException::conflict('Before-payment template requires ordinary invoice');
-            return BeforePaymentInvoiceMailTemplate::compose($payload,$number,$to,$contact,$email);
+            return BeforePaymentInvoiceMailTemplate::compose($payload,$number,$to,$contact,$email,$version==='v3');
         }
         if($version!=='v1')throw SifException::conflict('Unknown invoice mail template');
         $text.="Adjunt: factura.pdf\nPrisMa";
@@ -431,7 +434,7 @@ final class ManualWorkspaceInvoiceMail
     {
         $direct=in_array($row['TEMPLATE_CODE']??null,[self::DIRECT_PRIMARY,self::DIRECT_COPY],true);
         if(!($direct?self::directDeliveryEnabled():(ManualLinkedRuntime::suffix()!==null?TransitionalCronEnvironment::mailReady('MANUAL'):self::enabled()))||!in_array($row['TEMPLATE_CODE']??null,[self::PRIMARY,self::COPY,self::DIRECT_PRIMARY,self::DIRECT_COPY],true)
-            ||!in_array($row['TEMPLATE_VERSION']??null,$direct?['v1','v2']:['v1'],true)||!in_array($row['STATUS']??null,['PENDING','SENDING'],true))
+            ||!in_array($row['TEMPLATE_VERSION']??null,$direct?['v1','v2','v3']:['v1'],true)||!in_array($row['STATUS']??null,['PENDING','SENDING'],true))
             throw SifException::conflict('Linked invoice delivery is disabled or not trusted');
         $p=json_decode((string)($row['PAYLOAD_JSON']??''),true,32,JSON_THROW_ON_ERROR);
         if(!is_array($p)||!self::uuid($p['invoice_uuid']??null)||!self::uuid($p['command_id']??null))

@@ -151,6 +151,7 @@ final class PrivatePaymentNotificationWorker
         ManualWorkspaceInvoiceMail::COPY,
         ManualWorkspaceInvoiceMail::DIRECT_PRIMARY,
         ManualWorkspaceInvoiceMail::DIRECT_COPY,
+        InvoicePaymentLinkMail::CODE,
     ];
 
     public function __construct(
@@ -279,6 +280,7 @@ final class PrivatePaymentNotificationWorker
         if ($this->manualInvoiceScope && !ManualWorkspaceInvoiceMail::directDeliveryEnabled()) {
             $eligible = array_values(array_diff($eligible, [ManualWorkspaceInvoiceMail::DIRECT_PRIMARY, ManualWorkspaceInvoiceMail::DIRECT_COPY]));
         }
+        if (!InvoicePaymentLinkMail::enabled()) $eligible=array_values(array_diff($eligible,[InvoicePaymentLinkMail::CODE]));
         if (!GiftFiscalDeliveryProducer::enabled()) {
             $eligible = array_values(array_diff($eligible,[GiftFiscalDeliveryPlanner::TEMPLATE]));
         }
@@ -439,6 +441,7 @@ final class PrivatePaymentNotificationWorker
             && !ManualWorkspaceInvoiceMail::directDeliveryEnabled()) {
             return ['uuid_notification'=>$uuid,'status'=>'UC004_MAIL_DISABLED','sent'=>false];
         }
+        if ($row['TEMPLATE_CODE']===InvoicePaymentLinkMail::CODE&&!InvoicePaymentLinkMail::enabled())return ['uuid_notification'=>$uuid,'status'=>'INVOICE_LINK_MAIL_DISABLED','sent'=>false];
         if ($row['TEMPLATE_CODE']==='COURSE_CHANGE_CONFIRMED' && (json_decode((string)$row['PAYLOAD_JSON'],true)['usoc'] ?? null)!==true) {
             return ['uuid_notification'=>$uuid,'status'=>'UNSUPPORTED_TEMPLATE_REVIEW','sent'=>false];
         }

@@ -5173,3 +5173,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 ## 2026-12-25 · DEC-UC004-RECTIFICACIO-CONTINUITAT-2026-12-25-01
 **Acord Meriem:** completar continuïtat del circuit agrupat, mode transitori, cap flag. [Abast, implementació i pendents](./DEC-UC004-RECTIFICACIO-CONTINUITAT-2026-12-25-01.md). QA física i validació fiscal pendents; NO GO operatiu.
+
+- **25/12/2026 · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (seguiment)**: [terminal candidat DEV i gestió d'enllaços](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md), sense activar flags ni executar DDL. Quota finançada USOC i cobertura parcial no autoritzades; pendent validació real.
