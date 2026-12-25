@@ -635,3 +635,46 @@
 #resultats-cerca > .table-order th { font-size:11px; color:#57728a; letter-spacing:.5px; padding:10px; }
 #resultats-cerca > .table-order td { padding:9px; border-bottom:1px solid #deebf2; }
 #resultats-cerca > .table-order .seleccionar { background:#186293; color:white; border:1px solid #186293; box-shadow:none; border-radius:6px; padding:8px 11px; }
+
+/* Native V12 search: do not inherit card-blau/legacy centered form rules.
+   The common authenticated sidebar and hamburger remain untouched. */
+body[data-consulta-alumne-shell="1"] .mainpanel {
+    background:#edf2f6!important; background-image:none!important;
+}
+body[data-consulta-alumne-shell="1"] #content-page {
+    background:#edf2f6!important; background-image:none!important;
+}
+body[data-consulta-alumne-shell="1"] .consulta-alumne-v12 {
+    background:transparent; padding:clamp(8px,1.4vw,16px);
+}
+.consulta-alumne-heading { margin-bottom:14px; }
+.consulta-alumne-heading .v12-breadcrumb {
+    text-transform:uppercase; font-weight:700; font-size:11px; letter-spacing:.6px;
+}
+body[data-consulta-alumne-shell="1"] #consulta-alumne-content #mostrar-alumne {
+    padding:16px 20px 24px; text-align:left!important; margin:0 0 14px!important;
+}
+body[data-consulta-alumne-shell="1"] #mostrar-alumne .v12-search-title {
+    text-align:left!important; text-transform:none!important; margin:0 0 8px;
+}
+#mostrar-alumne .v12-filter-row {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px;
+}
+#mostrar-alumne .v12-filter-row.cerca-av { margin-top:10px; }
+body[data-consulta-alumne-shell="1"] #mostrar-alumne .card-body .v12-filter-row > .v12-native-field {
+    display:flex!important; flex-direction:column; align-items:stretch!important;
+    gap:0; width:100%; min-width:0; margin:0!important;
+}
+body[data-consulta-alumne-shell="1"] #mostrar-alumne .v12-native-field label {
+    text-align:left!important; text-transform:none!important;
+    font-weight:600; margin-bottom:4px;
+}
+#mostrar-alumne .v12-search-actions { display:flex; align-items:center; gap:8px; padding-top:16px!important; }
+body[data-consulta-alumne-shell="1"] #mostrar-alumne .v12-search-actions button {
+    min-height:40px; text-transform:none!important; letter-spacing:normal; font-weight:600;
+}
+body[data-consulta-alumne-shell="1"] #mostrar-alumne .v12-search-actions #cercar-alumne:hover {
+    background:#124c72!important; color:white!important;
+}
+@media(max-width:900px) { #mostrar-alumne .v12-filter-row { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:520px) { #mostrar-alumne .v12-filter-row { grid-template-columns:1fr; } }

@@ -5008,3 +5008,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-CONSULTA-2208-2210-READ-2026-12-25-01 — Reconciliació incremental #2208/#2210 i cerca 503
 
 **ACORDADA per Meriem:** completar PRs i corregir 503, main transitori, cap flag activat. Increment parcial: cerca/selector WEB independent, audit general sota gate existent, font comptable amb aprovació privada independent i verificació multifactura REVIEW. 11 Node, PHP WASM contractes PASS; Sodium positiu/QA MySQL/HTTP/visual i propietaris/evidència fiscal NV. [Decisió](DEC-INTRA-CONSULTA-2208-2210-READ-2026-12-25-01.md). NO GO operatiu.
+
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-V12-CSS-2026-12-25-01 — Cerca V12 i navegació comuna
+
+**ACORDADA per Meriem:** mantenir sidebar i hamburguesa del shell; contingut interior segons V12. Cerca nativa sense classes centrades legacy, layout responsive, fons uniforme, cache bust. 11 suites Node i un contracte PHP WASM sense BD PASS; navegador no disponible, DEV/MySQL/HTTP NV. Propietaris econòmics i d'identitat #2208/#2210 encara pendents; cap flag activat. [Decisió](DEC-INTRA-CONSULTA-V12-CSS-2026-12-25-01.md).

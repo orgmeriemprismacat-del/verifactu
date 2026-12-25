@@ -90,30 +90,30 @@ final class IntranetStudentSearchReader
     {
         $esc=static fn(string $v):string=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         $field=static function(string $id,string $label,?array $options=null,bool $disabled=false) use($esc):string {
-            $html='<div class="field-wrap"><label for="'.$esc($id).'">'.$esc($label).'</label>';
+            $html='<div class="field-wrap v12-native-field"><label for="'.$esc($id).'">'.$esc($label).'</label>';
             if ($options===null && !$disabled) return $html.'<input type="'.($id==='data-baixa'?'date':'text').'" class="form-control" id="'.$esc($id).'"></div>';
             $html.='<select class="form-select v12-native-filter" id="'.$esc($id).'"'.($disabled?' disabled':'').'><option value="">'.($disabled?'No disponible':'Qualsevol').'</option>';
             foreach ($options??[] as $option) $html.='<option value="'.$esc($option).'">'.$esc($option).'</option>';
             return $html.'</select></div>';
         };
         $row=static function(array $fields,bool $advanced=false):string {
-            $html='<div class="'.($advanced?'cerca-av':'d-flex').' flex-column flex-md-row justify-content-center align-items-center"'.($advanced?' style="display:none"':'').'>';
-            foreach (array_chunk($fields,2) as $pair) $html.='<div class="d-flex flex-column flex-sm-row justify-content-center align-items-center w-100">'.implode('',$pair).'</div>';
+            $html='<div class="'.($advanced?'v12-filter-row cerca-av':'v12-filter-row').'"'.($advanced?' style="display:none"':'').'>';
+            $html.=implode('',$fields);
             return $html.'</div>';
         };
         $select=static fn(string $id,string $label):string=>$field($id,$label,$data['options'][$id]??[],in_array($id,$data['unavailable'],true));
-        $html='<div id="mostrar-alumne" class="card card-blau mt-0"><div class="card-body px-0">';
+        $html='<div id="mostrar-alumne" class="v12-search-card"><div class="card-body"><h3 class="v12-search-title">Cerca d’alumnes</h3>';
         if ($data['unavailable']!==[]) $html.='<p role="status" class="alert alert-warning">Alguns selectors avançats no estan disponibles. Pots fer la cerca amb els altres camps; els resultats no es simulen.</p>';
         $html.=$row([$field('dni','NIF/NIE'),$field('email','Email'),$field('nom','Nom'),$field('cog','Cognoms')]);
         $html.=$row([$field('poblacio','Població'),$field('tel','Telèfon'),$field('perfil','Perfil'),$field('titol','Titulació')],true);
         $html.=$row([$select('anys-dispo','Any'),$select('mesos-dispo','Mes'),$select('cursos-dispo','Curs'),$field('cert','Certificat')],true);
         $html.=$row([$select('inscrit','Inscrit'),$select('com-ha-pagat','Com ha pagat'),$field('reclamat','Reclamat'),$field('obs-pag','Observacions pagament')],true);
         $html.=$row([$field('obs','Observacions'),$field('comentaris','Comentaris'),$field('data-baixa','Data baixa'),$select('perenne','Inscrit aula oberta')],true);
-        return $html.'</div><div class="card-footer d-flex justify-content-center align-items-center">'
-            .'<button type="button" id="cercar-alumne" class="boto-blau px-4 d-flex">Cercar</button>'
-            .'<button type="button" id="mostra-cerca-avancada" class="cerca-av2 no-button border-0 bg-white px-4 py-2">Cerca avançada</button>'
-            .'<button type="button" id="amaga-cerca-avancada" class="cerca-av no-button border-0 bg-white px-4 py-2" style="display:none">Amaga la cerca avançada</button>'
-            .'<button type="button" id="eliminar-filtres" class="no-button border-0 bg-white px-4 py-2">Elimina filtres</button>'
+        return $html.'</div><div class="card-footer v12-search-actions">'
+            .'<button type="button" id="cercar-alumne" class="v12-search-primary">Cercar</button>'
+            .'<button type="button" id="mostra-cerca-avancada" class="cerca-av2 v12-search-secondary" aria-expanded="false">Cerca avançada</button>'
+            .'<button type="button" id="amaga-cerca-avancada" class="cerca-av v12-search-secondary" style="display:none">Amaga la cerca avançada</button>'
+            .'<button type="button" id="eliminar-filtres" class="v12-search-secondary">Elimina filtres</button>'
             .'</div></div><div id="resultats-cerca" class="card card-blau mt-5" style="display:none"></div>';
     }
 }
