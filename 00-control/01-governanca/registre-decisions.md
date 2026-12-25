@@ -5100,3 +5100,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-2023-IDENTITAT-CAMPUS-REMOT-MYISAM-2026-12-25-01 — Campus Moodle natius i font MyISAM
 
 **ACORDADA per Meriem:** propietari remot, invalidació de sessions i memòria cau i MyISAM, main transitori sense activar flags. Candidata DEV: plugin Moodle amb HMAC/HTTPS i rebut idempotent APPLIED/DONE, API nativa, segell PENDING i recuperació V12, bloqueig PAY fins a seal causal, font MyISAM READ amb journals InnoDB. Supera les limitacions de primari Moodle i WEB InnoDB de #2306; immutabilitat fiscal/històrica i pagador intactes. Instal·lació plugin, permisos, QA MySQL/Moodle/HTTP i desplegament NV, proves PHP/SQLite/Node PASS. [Decisió](DEC-INTRA-2023-IDENTITAT-CAMPUS-REMOT-MYISAM-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-UC004-QUATRE-PASSOS-2026-12-25-01 — Quatre passos i preemplenament fiscal
+
+**ACORDADA expressament per Meriem:** UX de quatre passos, alerta de cerca mínima, dades fiscals preemplenades i línies autoritatives, previsualització només al pas de factura; gate/ACL/contracte V4/flags intactes. Node 13/13, PHP WASM 7/7 i lint PASS, QA DEV NV. [Decisió](./DEC-UC004-QUATRE-PASSOS-2026-12-25-01.md).

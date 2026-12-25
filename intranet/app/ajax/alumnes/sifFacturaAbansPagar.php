@@ -35,6 +35,7 @@ require_once dirname(__DIR__, 2) . '/SifUc004IssueCommand.php';
 require_once dirname(__DIR__, 2) . '/SifInternalApiClient.php';
 
 $user = null;
+$uc004Stage = 'AUTHORIZATION';
 
 try {
     require_once dirname(__DIR__, 2) . '/LegacyInvoiceMutationAuthorization.php';
@@ -126,7 +127,11 @@ try {
         return;
     }
 
-    $url = trim((string) (getenv('SIF_INTERNAL_UC004_URL') ?: ''));
+    $uc004Stage = 'TARGET';
+    // Same exact DEV target as the endpoint gate; never fallback to PRE/PROD.
+    $configuredUrl = getenv('SIF_INTERNAL_UC004_URL');
+    $url = trim((string) ($configuredUrl === false || $configuredUrl === ''
+        ? 'https://pay-dev.prisma.cat/api/factures/before-payment.php' : $configuredUrl));
     $signedPath = trim((string) (
         getenv('SIF_INTERNAL_UC004_SIGNED_PATH') ?: '/api/factures/before-payment.php'
     ));
@@ -135,6 +140,7 @@ try {
         || $signedPath !== '/api/factures/before-payment.php') {
         throw new RuntimeException('UC004 requires exact PAY DEV target', 503);
     }
+    $uc004Stage = 'SIGNED_TRANSPORT';
     $client = new SifInternalApiClient($url, $signedPath);
 
     $response = SifUc004IssueCommand::dispatch($client, $actor, $validated);
@@ -146,7 +152,7 @@ try {
         http_response_code(502);
         echo json_encode([
             'ok' => false,
-            'error' => 'SIF internal service unavailable',
+            'error' => 'El servei de facturació no ha respost correctament. Torna-ho a provar més endavant.',
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         return;
     }
@@ -163,7 +169,9 @@ try {
         echo json_encode(['ok' => false, 'error' => 'Invoice-before-payment session not authorized']);
     } elseif ($status === 503) {
         http_response_code(503);
-        echo json_encode(['ok' => false, 'error' => 'SIF fiscal confirmation contract unavailable']);
+        error_log('INTRA_UC004_UNAVAILABLE stage=' . $uc004Stage);
+        echo json_encode(['ok' => false, 'code' => 'UC004_' . $uc004Stage . '_UNAVAILABLE',
+            'error' => 'No es pot preparar la factura segura ara mateix. Revisa la configuració del servei de facturació.'], JSON_UNESCAPED_UNICODE);
     } elseif ($status === 403) {
         http_response_code(403);
         echo json_encode(['ok' => false, 'error' => 'Invoice-before-payment access denied']);
