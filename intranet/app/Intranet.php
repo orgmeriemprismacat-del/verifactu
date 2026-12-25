@@ -6779,8 +6779,8 @@ class Intranet
 					$dataFormat=$day."/".$month."/".$year;
 
 					$mostrar .= "<div class='datacol text-center p-2'>".$dataFormat."</div>";
-					$mostrar .= "<div class='quicol text-center p-2'>".$qui."</div>";
-					$mostrar .= "<div class='obscol text-center p-2'>".$observacio."</div>";
+					$mostrar .= "<div class='quicol text-center p-2'>".$this->__escapeHtmlValue($qui)."</div>";
+					$mostrar .= "<div class='obscol text-center p-2'>".$this->__escapeHtmlValue($observacio)."</div>";
 					$mostrar .= "<div class='ocultcol text-center p-2'><i id='amagar-".$id."' class='fas fa-eye amagar-observacio' aria-hidden='true'></i></div>";
 
 					$mostrar .= "</div>";
@@ -10515,9 +10515,10 @@ class Intranet
 			}
 		}
 
-		$conWeb = new LegacyConnexioWeb();
+		$readOnly = !$descarrega || $returnPrintHtmlOnly;
+		$conWeb = $readOnly ? new ConnexioWeb() : new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new LegacyConnexioWeb();
+		$conWeb2 = $readOnly ? new ConnexioWeb() : new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		if (  $tipus == 'DIGITAL' || $tipus == 'PAPER' || $tipus == 'APROFITAMENT' || $tipus == 'INSCRIT' ) {
@@ -10849,6 +10850,7 @@ class Intranet
 				$mostrar = $filename;
 			}
 		}
+		$conWeb2->desconectarBD();
 		$conWeb->desconectarBD();
 
 		return $mostrar;

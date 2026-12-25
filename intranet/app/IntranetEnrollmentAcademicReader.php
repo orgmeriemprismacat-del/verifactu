@@ -252,8 +252,8 @@ final class IntranetEnrollmentAcademicReader
             . '<p>Un retorn autoritzat necessita reserva i seguiment a Devolucions pendents (#2178); '
             . 'PAGAMENT no es redueix fins al retorn acreditat. Si correspon una rectificativa obligatòria, '
             . 'cal resoldre-la pel procediment fiscal autoritzat. En PACK, GRUP o pagador tercer cal atribució verificada.</p>'
-            . '<p class="mb-0">La confirmació només és possible per a un curs individual sense pagament, '
-            . 'sense factura ni fraccions i amb el circuit habilitat.</p></div>'
+            . '<p class="mb-0">La disponibilitat de cada opció depèn de l’estat acadèmic, '
+            . 'l’atribució econòmica i la validació del coordinador de baixes. No es confirma cap baixa des d’aquest resum.</p></div>'
             . '</details>'.($commands?'':'<button type="button" class="btn btn-secondary mt-2" disabled aria-disabled="true">Confirma la baixa (pendent de validació)</button>');
     }
 
@@ -265,10 +265,8 @@ final class IntranetEnrollmentAcademicReader
     private static function readCampus(string $shortname, mixed $username): array
     {
         if ($shortname === '' || strlen($shortname) > 255) return ['status' => 'absent'];
-        // The private runtime config is supplied outside Git. Avoid a
-        // require warning (and a broken HTML response) on unconfigured DEV.
-        $config = dirname(__DIR__) . '/private/config/parametres-connexio-moodle.php';
-        if (!is_file($config) || !is_readable($config)) return ['status' => 'unavailable'];
+        // ConnexioMoodle owns environment-specific runtime configuration.
+        // An absent legacy config file must not veto an authorized runtime reader.
         try {
             $moodle = new ConnexioMoodle();
             try {
@@ -368,7 +366,7 @@ final class IntranetEnrollmentAcademicReader
                 'OBSERVACIONS HUMANES'=>'observacions_humanes', 'CERTIFICAT'=>'certificat_resultat',
             ]);
         return $html . ($paymentHtml ?? ('<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
-            . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>'));
+            . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">No s’ha pogut acreditar la situació de pagament WEB d’aquesta matrícula.</p></div>'));
     }
 
     private static function renderCampus(array $campus, ?string $editionUrl = null): string
