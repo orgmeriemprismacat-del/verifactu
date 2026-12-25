@@ -38,7 +38,7 @@ final class PendingRefundReservedTransferProof
     /** An approved full own-hold disposition. No foreign reservation
      * becomes spendable, and no part of a prior REFUND enters this plan. */
     public static function allocation(string $caseId,int $version,int $origin,int $destination,
-        string $uuidOperation,array $parts,array $roots,array $baseline,array $projection,bool $withdrawal=false,?array $approvalSeal=null):array
+        string $uuidOperation,array $parts,array $roots,array $baseline,array $projection,bool $withdrawal=false,?array $approvalSeal=null,?array $reservation=null):array
     {
         self::check(CourseReceiptOwnershipJournal::uuid($caseId) && $version>0
             && $origin>0 && $destination>0 && $origin!==$destination
@@ -65,24 +65,36 @@ final class PendingRefundReservedTransferProof
             && CourseReceiptOwnershipJournal::sha($approvalSeal['scope_sha256']??null)
             && is_string($approvalSeal['approval_ref']??null) && trim($approvalSeal['approval_ref'])!==''
             && strlen($approvalSeal['approval_ref'])<=160) : $approvalSeal===null);
-        $proof=['schema'=>$withdrawal?'FAC044_WITHDRAWAL_TRANSFER_V1':'FAC044_COURSE_CANCELLATION_TRANSFER_V1','case_id'=>$caseId,'case_version'=>$version,
+        $proof=['schema'=>$reservation!==null?'FAC044_WITHDRAWAL_PARTIAL_TRANSFER_V1':($withdrawal?'FAC044_WITHDRAWAL_TRANSFER_V1':'FAC044_COURSE_CANCELLATION_TRANSFER_V1'),'case_id'=>$caseId,'case_version'=>$version,
             'origin'=>$origin,'destination'=>$destination,'uuid_operation'=>$uuidOperation,
             'parts'=>$parts,'roots'=>$roots,'baseline'=>$baseline,'projection'=>$plan,'transferred_cents'=>$sum];
         if ($withdrawal) $proof['approval']=$approvalSeal;
+        if ($reservation!==null) {
+            self::check($withdrawal && count($reservation)===3 && is_int($reservation['prior_transferred_cents']??null)
+                && $reservation['prior_transferred_cents']>=0 && is_array($reservation['before']??null)
+                && is_array($reservation['after']??null));
+            $before=$reservation['before'];$after=$reservation['after'];
+            foreach ($before as $lot=>$n) self::check(CourseReceiptOwnershipJournal::uuid($lot) && is_int($n) && $n>0);
+            ksort($before,SORT_STRING);ksort($after,SORT_STRING);
+            $partition=TransitionalMassCancellationFundPlan::reservationPartition($before,$before,$before,$parts,'TRANSFER',false);
+            self::check($partition['pending_by_lot']===$after && array_sum($before)<=999999999999-$reservation['prior_transferred_cents']
+                && ($after!==[] || $reservation['prior_transferred_cents']>0));
+            $proof['reservation']=['prior_transferred_cents'=>$reservation['prior_transferred_cents'],'before'=>$before,'after'=>$after];
+        }
         return $proof;
     }
 
     /** Verify a stored event anchor without depending on JSON object ordering. */
     public static function decode(array $proof):array
     {
-        self::check(in_array($proof['schema']??null,['FAC044_COURSE_CANCELLATION_TRANSFER_V1','FAC044_WITHDRAWAL_TRANSFER_V1'],true)
+        self::check(in_array($proof['schema']??null,['FAC044_COURSE_CANCELLATION_TRANSFER_V1','FAC044_WITHDRAWAL_TRANSFER_V1','FAC044_WITHDRAWAL_PARTIAL_TRANSFER_V1'],true)
             && is_string($proof['case_id']??null) && is_int($proof['case_version']??null)
             && is_int($proof['origin']??null) && is_int($proof['destination']??null)
             && is_string($proof['uuid_operation']??null) && is_array($proof['parts']??null)
             && is_array($proof['roots']??null) && is_array($proof['baseline']??null)
             && is_array($proof['projection']??null));
         $canonical=self::allocation($proof['case_id'],$proof['case_version'],$proof['origin'],$proof['destination'],
-            $proof['uuid_operation'],$proof['parts'],$proof['roots'],$proof['baseline'],$proof['projection'],$proof['schema']==='FAC044_WITHDRAWAL_TRANSFER_V1',$proof['approval']??null);
+            $proof['uuid_operation'],$proof['parts'],$proof['roots'],$proof['baseline'],$proof['projection'],$proof['schema']!=='FAC044_COURSE_CANCELLATION_TRANSFER_V1',$proof['approval']??null,$proof['reservation']??null);
         self::check(count($canonical)===count($proof) && array_diff_key($proof,$canonical)===[]
             && TransitionalCourseChangeEventBinding::digest($canonical)===TransitionalCourseChangeEventBinding::digest($proof));
         return $canonical;

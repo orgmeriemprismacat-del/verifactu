@@ -56,4 +56,17 @@ $reserved=\Prisma\Sif\Service\PendingRefundReservedTransferProof::allocation($id
 check($reserved['schema']==='FAC044_WITHDRAWAL_TRANSFER_V1' && \Prisma\Sif\Service\PendingRefundReservedTransferProof::decode($reserved)===$reserved);
 reject(fn()=>\Prisma\Sif\Service\PendingRefundReservedTransferProof::decode(array_diff_key($reserved,['approval'=>true])));
 reject(fn()=>\Prisma\Sif\Service\PendingRefundReservedTransferProof::decode(array_replace($reserved,['schema'=>'FAC044_COURSE_CANCELLATION_TRANSFER_V1'])));
+$lot2='55555555-5555-4555-8555-555555555555';
+check(Cases::withdrawalSelection([$lot2=>1000,$lot=>4000],[1300,500])===[$lot=>1300,$lot2=>500]);
+check(Cases::withdrawalSelection([$lot=>5000],[1500])===[$lot=>1500]);
+foreach ([[0],[5001],[-1],['1500'],[],[100,200]] as $bad) reject(fn()=>Cases::withdrawalSelection([$lot=>5000],$bad));
+check(Owner::withdrawalTransferCommand($cmd+['selection'=>[1500]])[7]===[1500]);
+foreach ([[0],[-1],['1500'],null] as $bad) reject(fn()=>Owner::withdrawalTransferCommand($cmd+['selection'=>$bad]));
+$partialPlan=\Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection::plan('TRANSFER',
+    [['movement_uuid'=>$move,'origin'=>42,'destination'=>43,'cents'=>1500]],$baseline);
+$partial=\Prisma\Sif\Service\PendingRefundReservedTransferProof::allocation($id,3,42,43,$operation,[$lot=>1500],[$lot=>$lot],$baseline,$partialPlan,true,$seal,
+    ['prior_transferred_cents'=>0,'before'=>[$lot=>5000],'after'=>[$lot=>3500]]);
+check($partial['schema']==='FAC044_WITHDRAWAL_PARTIAL_TRANSFER_V1' && \Prisma\Sif\Service\PendingRefundReservedTransferProof::decode($partial)===$partial);
+$bad=$partial;$bad['reservation']['after'][$lot]=3501;
+reject(fn()=>\Prisma\Sif\Service\PendingRefundReservedTransferProof::decode($bad));
 echo "PASS withdrawal scope, strict preview/confirm, independent approval binding and grouped identity revision (no DB)\n";

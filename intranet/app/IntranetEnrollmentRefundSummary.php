@@ -118,11 +118,11 @@ final class IntranetEnrollmentRefundSummary
                 $status=$case['transfer_projection_status']??null;
                 $n=$case['transferred_cents']??null;
                 $terminal=$confirmed>0?'COMPLETED':'CANCELLED';
-                $valid=$individual && $reserved===0 && $authorized===$confirmed
-                    && is_int($n) && $n>0 && $n===$requested-$confirmed
+                $valid=$individual && is_int($n) && $n>0 && $n+$confirmed+$reserved===$requested
                     && in_array($status,['PENDING','ACKNOWLEDGED'],true)
-                    && (($resolution==='TRANSFER_PROJECTION_PENDING' && $state==='REVIEW')
-                        || ($resolution==='TRANSFERRED' && $state===$terminal));
+                    && (($resolution==='TRANSFER_PROJECTION_PENDING' && $state==='REVIEW' && $authorized===$confirmed)
+                        || ($resolution==='TRANSFERRED' && $state===$terminal && $reserved===0 && $authorized===$confirmed)
+                        || ($resolution==='TRANSFER_PARTIAL' && $status==='ACKNOWLEDGED' && $authorized-$confirmed<=$reserved));
                 $awaitingAck=true;
                 $label='Traspàs pendent de revisió';
                 if ($valid) {
@@ -133,7 +133,10 @@ final class IntranetEnrollmentRefundSummary
                     } elseif ($status==='PENDING') {
                         $label='Traspàs de '.$amount.' registrat · Projecció WEB pendent';
                     } elseif ($resolution==='TRANSFER_PROJECTION_PENDING') {
-                        $label='Traspàs de '.$amount.' conciliat · Pendent de tancar';
+                        $label='Traspàs de '.$amount.' conciliat · '.($reserved>0?'Pendent de tancar el moviment':'Pendent de tancar');
+                    } elseif ($resolution==='TRANSFER_PARTIAL') {
+                        $label='Traspàs de '.$amount.' conciliat · '.self::STATES[$state];
+                        $awaitingAck=$state==='COMPLETED' && $projection!=='ACKNOWLEDGED';
                     } else {
                         $label='Traspàs de '.$amount.' conciliat'.($confirmed>0?' · Retorn parcial conciliat':' · Tancat sense retorn');
                         $awaitingAck=false;
@@ -165,7 +168,7 @@ final class IntranetEnrollmentRefundSummary
                 if ($transfer) $item['transferred']=$transferred;
                 if ($individual && $state==='DECISION_REQUIRED' && $item['case_id']!==null
                     && is_int($case['withdrawal_transfer_version']??null) && $case['withdrawal_transfer_version']>0
-                    && $reserved>0 && $requested===$reserved && $authorized===0 && $confirmed===0)
+                    && $reserved>0 && $requested===$reserved+($transferred??0) && $authorized===0 && $confirmed===0)
                     $item['withdrawal_transfer_version']=$case['withdrawal_transfer_version'];
                 // Only the explicit course-change entry requests this bounded
                 // detail. Never return payment lots or the rest of the history.

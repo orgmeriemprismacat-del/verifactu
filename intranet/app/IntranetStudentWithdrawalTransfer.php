@@ -13,7 +13,10 @@ final class IntranetStudentWithdrawalTransfer
     public static function command(array $input,string $action):array
     {
         $fields=['dni','id','case_id','version'];
-        if ($action!=='withdrawal_transfer_options') $fields[]='destination';
+        if ($action!=='withdrawal_transfer_options') {
+            $fields[]='destination';
+            if (array_key_exists('selection',$input)) $fields[]='selection';
+        }
         if ($action==='withdrawal_transfer_confirm') $fields[]='scope_sha256';
         if (!in_array($action,['withdrawal_transfer_options','withdrawal_transfer_preview','withdrawal_transfer_confirm'],true)
             || count($input)!==count($fields)||array_diff($fields,array_keys($input))
@@ -30,6 +33,14 @@ final class IntranetStudentWithdrawalTransfer
         if (($input['destination']??null)===$input['id'] || ($action==='withdrawal_transfer_confirm'
             && (!is_string($input['scope_sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['scope_sha256']))))
             throw new RuntimeException('Proposta de traspàs invàlida',422);
+        if (array_key_exists('selection',$input)) {
+            if (!is_array($input['selection'])||!array_is_list($input['selection'])||$input['selection']===[]||count($input['selection'])>100)
+                throw new RuntimeException('Selecció de lots invàlida',422);
+            foreach ($input['selection'] as $n) if (!is_int($n)||$n<0||$n>999999999999)
+                throw new RuntimeException('Import de traspàs invàlid',422);
+            if (array_sum($input['selection'])<=0||array_sum($input['selection'])>999999999999)
+                throw new RuntimeException('Import de traspàs invàlid',422);
+        }
         return $input;
     }
 
@@ -42,7 +53,7 @@ final class IntranetStudentWithdrawalTransfer
                 && ($case['withdrawal_transfer_version']??null)===$input['version']
                 && ($case['state']??null)==='DECISION_REQUIRED'
                 && is_int($case['reserved_cents']??null) && $case['reserved_cents']>0
-                && ($case['requested_cents']??null)===$case['reserved_cents']
+                && ($case['requested_cents']??null)===$case['reserved_cents']+($case['transferred_cents']??0)
                 && ($case['authorized_cents']??null)===0 && ($case['confirmed_cents']??null)===0)
                 return $case;
         }
@@ -81,18 +92,31 @@ final class IntranetStudentWithdrawalTransfer
             throw new RuntimeException('No tens permís per gestionar aquest traspàs.',403);
         $grants=array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE'])));
         $cases=PendingRefundInbox::dispatch($actor,$grants,['action'=>'list','view'=>'summary'])['cases']??[];
-        self::authorizedCase($cases,$input);
+        $case=self::authorizedCase($cases,$input);
+        $lots=$case['withdrawal_transfer_lots']??null;
+        if (!is_array($lots)||!array_is_list($lots)||$lots===[]||count($lots)>100) throw new RuntimeException('Lots de reserva no disponibles.',503);
+        $caps=[];
+        foreach ($lots as $lot) {
+            if (!is_string($lot['reference']??null)||!preg_match('/^[a-f0-9]{8}$/D',$lot['reference'])
+                ||!is_int($lot['cents']??null)||$lot['cents']<=0||$lot['cents']>999999999999) throw new RuntimeException('Lots de reserva no disponibles.',503);
+            $caps[]=$lot['cents'];
+        }
+        if (array_sum($caps)!==$case['reserved_cents']) throw new RuntimeException('Reserva no verificable.',503);
         $options=self::destinations($input);
-        if ($action==='withdrawal_transfer_options') return ['ok'=>true,'destinations'=>$options];
+        if ($action==='withdrawal_transfer_options') return ['ok'=>true,'destinations'=>$options,'lots'=>$lots];
+        $selection=$input['selection']??$caps;
+        if (count($selection)!==count($caps)) throw new RuntimeException('La reserva ha canviat.',409);
+        foreach ($selection as $i=>$n) if ($n>$caps[$i]) throw new RuntimeException('Import superior a la reserva.',409);
+        $amount=array_sum($selection);$remaining=$case['reserved_cents']-$amount;
         if (!in_array((string)$input['destination'],array_column($options,'id'),true))
             throw new RuntimeException('Matrícula de destinació no disponible.',409);
         $preview=$action==='withdrawal_transfer_preview';
         $cmd=['action'=>$preview?'preview_reserved_withdrawal_transfer':'confirm_reserved_withdrawal_transfer',
             'case_id'=>$input['case_id'],'version'=>$input['version'],'origin'=>$input['id'],'destination'=>$input['destination'],
-            'name'=>$actor];
+            'name'=>$actor,'selection'=>$selection];
         // Consume a short-lived, session-bound REVIEW before sending a write.
         // On unknown response never retry automatically; query the original case.
-        $key=hash('sha256',json_encode([$actor,$input['dni'],$input['case_id'],$input['version'],$input['id'],$input['destination']],JSON_THROW_ON_ERROR));
+        $key=hash('sha256',json_encode([$actor,$input['dni'],$input['case_id'],$input['version'],$input['id'],$input['destination'],$selection],JSON_THROW_ON_ERROR));
         if (!$preview) {
             $ticket=$_SESSION['fac044_withdrawal_preview']??null;
             unset($_SESSION['fac044_withdrawal_preview']);
@@ -106,12 +130,14 @@ final class IntranetStudentWithdrawalTransfer
             if (($result['status']??null)!=='REVIEW'||($result['case_id']??null)!==$input['case_id']
                 ||($result['version']??null)!==$input['version']||($result['origin']??null)!==$input['id']
                 ||($result['destination']??null)!==$input['destination']
-                ||!is_int($result['amount_cents']??null)||$result['amount_cents']<=0
+                ||($result['amount_cents']??null)!==$amount||($result['remaining_cents']??null)!==$remaining
+                ||!is_int($result['receipt_count']??null)||$result['receipt_count']<1||$result['receipt_count']>count($selection)
+                ||!is_int($result['source_invoice_count']??null)||$result['source_invoice_count']<1||$result['source_invoice_count']>count($selection)
                 ||!is_string($result['scope_sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$result['scope_sha256'])
                 ||!is_bool($result['approval_ready']??null))
                 throw new RuntimeException('Resposta de revisió no verificable',503);
             if ($result['approval_ready']) $_SESSION['fac044_withdrawal_preview']=['key'=>$key,'digest'=>$result['scope_sha256'],'expires'=>time()+300];
-            return array_intersect_key($result,array_flip(['ok','status','case_id','version','origin','destination','amount_cents','scope_sha256','approval_ready']));
+            return array_intersect_key($result,array_flip(['ok','status','case_id','version','origin','destination','amount_cents','remaining_cents','receipt_count','source_invoice_count','scope_sha256','approval_ready']));
         }
         if (($result['status']??null)!=='PROJECTION_PENDING'||($result['case_id']??null)!==$input['case_id']
             ||($result['version']??null)!==$input['version']+1)
