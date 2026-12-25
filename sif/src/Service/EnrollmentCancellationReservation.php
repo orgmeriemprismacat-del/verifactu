@@ -95,9 +95,11 @@ final class EnrollmentCancellationReservation
         $original=$fiscal['uuid_original']??null;
         $rectifying=$fiscal['uuid_rectifying_invoice']??null;
         $action=$fiscal['fiscal_action']??null;
+        $grouped=($root['enrollment_attribution']??null)==='GROUPED_UC004_MEMBER';
+        if($grouped&&($action!=='RECTIFICATION_COMPLETED'||($root['member_fiscal_net']??null)!=='0.00'))return false;
         if (!is_string($original) || $original==='' || ($root['uuid_factura']??null)!==$original
             || ($root['fiscal_role']??null)!=='ROOT'
-            || ($root['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
+            || (!$grouped&&($root['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT')
             || ($root['net_paid']??null)!=='0.00' || !empty($root['rectifies'])
             || !preg_match('/^([0-9]{1,10})\.([0-9]{2})$/D',$root['total']??'',$m)) return false;
         $total=(int)$m[1]*100+(int)$m[2];
@@ -113,15 +115,24 @@ final class EnrollmentCancellationReservation
             $link=$root['rectifications'][0];
             if (($link['UUID_FACTURA_RECTIFICADA']??null)!==$original
                 || ($link['UUID_FACTURA_RECTIFICATIVA']??null)!==$rectifying
-                || ($link['MODE_RECTIFICACIO']??null)!=='DIFERENCIES') return false;
+                || !in_array($link['MODE_RECTIFICACIO']??null,$grouped?['DIFERENCIES','SUBSTITUCIO']:['DIFERENCIES'],true)) return false;
             $indexed=array_column($docs,null,'uuid_factura');
             $r=$indexed[$rectifying]??[];
             if (($indexed[$original]??null)!==$root || ($r['fiscal_role']??null)!=='RECTIFICATIVE'
                 || ($r['total']??null)!=='-'.$root['total']
-                || ($r['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
+                || ($r['enrollment_attribution']??null)!==($grouped?'GROUPED_UC004_MEMBER':'EXCLUSIVE_OR_SINGLE_ENROLLMENT')
                 || ($r['net_paid']??null)!=='0.00' || !empty($r['rectifications'])
                 || ($r['rectifies']??null)!==[$link]) return false;
         } else return false;
+        if($grouped){
+            $members=GroupedUc004Coverage::readAll($db,$original,true,true);
+            $state=GroupedUc004Coverage::correctionState($db,$original,$members,true);
+            $proof=$state['history'][$rectifying]??null;
+            if(!$proof||($proof['before'][$id]??null)!==$root['total']||($proof['after'][$id]??null)!=='0.00')return false;
+            $q=$db->prepare('SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE');
+            $q->execute([$id,$id]);
+            return $q->fetchColumn()===false;
+        }
         foreach ($docs as $doc) {
             $uuid=$doc['uuid_factura'];
             $q=$db->prepare('SELECT SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? FOR UPDATE');

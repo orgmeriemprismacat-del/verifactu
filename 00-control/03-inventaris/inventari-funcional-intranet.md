@@ -361,3 +361,6 @@ El recompte és de files agrupades de treball, **no** una mesura percentual de c
 
 
 > **25/12/2026 · FAC-009/FAC-021:** preflight SIF intern del cobrament per factura UC004 nova, simple o agrupada, amb capacitat per matrícula i detecció conservadora d'intents TPV. No és operatiu al PAY ni a Consulta factures: terminal, revocació automàtica, quota USOC finançada i gestió d'enllaços pendents. Prova pura PHP WASM PASS; SQL MySQL i concurrència NV. Cap flag ni GO.
+
+
+> **25/12/2026 · FAC-009/FAC-028/FAC-037/FAC-044:** [DEC-UC004-RECTIFICACIO-MEMBRES-2026-12-25-01](../01-governanca/DEC-UC004-RECTIFICACIO-MEMBRES-2026-12-25-01.md). Rectificatives I/S d'UC004 agrupada amb atribució de membre i consum de prova en baixes i devolucions. Codi candidat: selector UI, cobrament posterior i proves físiques pendents; no GO, cap flag.

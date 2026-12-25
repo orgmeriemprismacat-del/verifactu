@@ -15,3 +15,7 @@
 ## Evidència i estat
 
 IMPLEMENTAT parcialment: canvis en serveis existents del manifest PAY i test nou. PHP WASM: 17 proves agrupació existents i 19 proves de cicle noves PASS; lint dels 19 fitxers PHP PASS. Proves de funcions pures, no acrediten SQL, MySQL/InnoDB, HTTP, TPV, AEAT, PDF o funcionalitat real; no declarats verificats/desplegats. PENDENT VALIDACIÓ FISCAL i QA DEV de concurrència entre dos membres, cobrament individual i factura, lots d'origen/retorns, rectificativa sencera i reintents, projecció WEB i terminal manual. No GO de release.
+
+
+## Seguiment posterior
+[DEC-UC004-RECTIFICACIO-MEMBRES-2026-12-25-01](DEC-UC004-RECTIFICACIO-MEMBRES-2026-12-25-01.md): contracte I/S explícit i consum de prova a baixes/UC028; projecció de cobrament posterior i selector UI encara pendents. No GO.

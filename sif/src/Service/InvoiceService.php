@@ -881,6 +881,7 @@ final class InvoiceService
                 $replayPayload = $this->withOriginalInvoiceFiscalYear($payload, $existing);
                 $result = $this->existingResultWithPaymentIfPresent($db, $replayPayload, $existing, $courseInstallment);
                 $this->runBeforeCommit($beforeCommit, $db, $result);
+            $this->assertGroupedCorrectionCommitted($db,$payload,$result);
 
                 return $result;
             }
@@ -954,9 +955,39 @@ final class InvoiceService
 
             $result = $this->appendIssueAudit($db, $payload, $result, false);
             $this->runBeforeCommit($beforeCommit, $db, $result);
+            $this->assertGroupedCorrectionCommitted($db,$payload,$result);
 
             return $result;
         });
+    }
+
+    private function assertGroupedCorrectionCommitted(\PDO $db,array $payload,array $result):void
+    {
+        $scope=$payload['grouped_uc004_correction']??null;
+        $uuid=$payload['rectification']['original_invoice_uuid']??null;
+        if(!is_string($uuid)||$uuid===''){
+            if($scope!==null)throw SifException::conflict('Grouped correction requires original invoice');
+            return;
+        }
+        if(!GroupedUc004Coverage::isShared($db,$uuid,true)){
+            if($scope!==null)throw SifException::conflict('Grouped correction requires grouped original');
+            return;
+        }
+        $members=GroupedUc004Coverage::readAll($db,$uuid,true,true);
+        $state=GroupedUc004Coverage::correctionState($db,$uuid,$members,true);
+        $committed=$state['history'][$result['uuid_factura']]??null;
+        if(!$committed||($scope===null?($committed['schema']??null)!=='LEGACY_FULL':!GroupedUc004Coverage::sameCorrection($committed,$scope)))
+            throw SifException::conflict('Grouped rectification requires atomic original link and fiscal evidence');
+        if($scope!==null){
+            $q=$db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE='FACTURA'
+                AND RESOURCE_ID=? AND ACTION='RECTIFICATION_CONFIRM' AND RESULT='SUCCEEDED' LIMIT 2 FOR UPDATE");
+            $q->execute([$result['uuid_factura']]);$rows=$q->fetchAll(\PDO::FETCH_COLUMN);
+            if(count($rows)!==1)throw SifException::conflict('Grouped scoped rectification requires canonical confirmation');
+            $audit=json_decode((string)$rows[0],true,64,JSON_THROW_ON_ERROR);
+            if(!GroupedUc004Coverage::sameCorrection($audit['grouped_uc004_correction']??null,$scope)
+                ||!is_string($audit['classification']['correction_fingerprint']??null))
+                throw SifException::conflict('Grouped scoped rectification requires scope-bound approval');
+        }
     }
 
     private function runBeforeCommit(?callable $beforeCommit, \PDO $db, array $result): void
@@ -1168,6 +1199,7 @@ final class InvoiceService
             $replayPayload = $this->withOriginalInvoiceFiscalYear($payload, $existing);
             $result = $this->existingResultWithPaymentIfPresent($db, $replayPayload, $existing, $courseInstallment);
             $this->runBeforeCommit($beforeCommit, $db, $result);
+            $this->assertGroupedCorrectionCommitted($db,$payload,$result);
 
             return $result;
         });
