@@ -1216,15 +1216,17 @@
                     report('No es pot acreditar la identitat de la matrícula.'); return;
                 }
                 if(projection&&result.linked_pending===true){
-                    report('La correcció acadèmica està registrada. Pendent de confirmació del campus Moodle; PAY queda bloquejat fins al tancament.');
+                    report('La correcció acadèmica està registrada. PAY queda bloquejat fins que es verifiqui el correu de Moodle.');
+                    var campus=result.linked_pending_campus==='CURRENT'?'actual':result.linked_pending_campus==='OLD'?'antic':'corresponent';
+                    form.append($('<p class="small"></p>').text('Revisa el compte al campus '+campus+' des de l’administració habitual. Correu acadèmic: '+result.current.correu+'. Actualitza’l si escau, revisa les sessions i la memòria cau amb les eines natives del campus, i després torna a aquesta pantalla.'));
                     var resume=$('<button type="button" class="btn btn-primary btn-sm mb-3"></button>').text('Finalitza la correcció vinculada');
                     form.append(resume);
                     resume.on('click',function(){
                         if(!current()||personalSaveInFlight||resume.prop('disabled'))return;
-                        if(!window.confirm('Confirma que vols reprendre la correcció vinculada ja registrada, sense crear-ne una de nova.'))return;
+                        if(!window.confirm('Confirmes que has revisat el compte, les sessions i la memòria cau amb les eines natives del campus? La intranet comprovarà que el correu coincideix abans de tancar.'))return;
                         personalSaveInFlight=true;resume.add(cancel).prop('disabled',true);
-                        report('Verificant el propietari Moodle i tancant la correcció…');
-                        write('identity_projection_resume',{id:id,dni:context.dni}).done(function(reply){
+                        report('Comprovant el correu del campus i tancant la correcció…');
+                        write('identity_projection_resume',{id:id,dni:context.dni,campus_reviewed:true}).done(function(reply){
                             if(!current())return;
                             if(!reply||reply.ok!==true||reply.id!==id||reply.historical_dni!==context.dni||reply.linked_committed!==true){
                                 report('No es pot confirmar el tancament. Reobre la revisió abans de continuar.');return;
@@ -1257,7 +1259,7 @@
                 var linked=$('<input type="checkbox" class="form-check-input me-2">');
                 if(projection&&result.linked_available===true){
                     form.append($('<label class="form-check-label d-block mb-3"></label>').append(linked,
-                        document.createTextNode('Aplica també la correcció vinculada a Moodle, PAY i SIF')));
+                        document.createTextNode('Coordina la correcció amb Moodle, PAY i SIF (Moodle es revisa separadament)')));
                 }
                 var reason=field('Motiu de la correcció', '',255,false);
                 var check=$('<button type="button" class="btn btn-outline-primary btn-sm mb-3"></button>').text('Comprova la proposta');
@@ -1310,7 +1312,7 @@
                                     NONE:''
                                 };
                                 if(command.linked)reviewed.append(document.createTextNode(' · Moodle: '+reply.linked_effects.moodle_accounts+
-                                    ' compte(s), '+reply.linked_effects.moodle_members+' matrícula(es) vinculades. SIF: auditoria acadèmica, sense reescriure factures.'));
+                                    ' compte(s), '+reply.linked_effects.moodle_members+' matrícula(es) vinculades. Si cal, revisió manual al campus. SIF: auditoria acadèmica, sense reescriure factures.'));
                                 report('Proposta validada pel servidor. Confirma la correcció; caduca en cinc minuts.'
                                     +(Object.prototype.hasOwnProperty.call(payContactText,reply.pay_contact)
                                         ?payContactText[reply.pay_contact]:(reply.requires_pay_otp===true?payContactText.ACADEMIC:'')));
@@ -1328,7 +1330,7 @@
                 save.on('click',function(){
                     if(!current()||!approved||personalSaveInFlight||context.conflict)return;
                     if(!window.confirm(approved.command.linked
-                        ?'Confirma la correcció vinculada, inclòs el compte Moodle si escau, la revocació de verificacions PAY anteriors i l’auditoria SIF. Es preserven les factures i el pagador.'
+                        ?'Confirma la correcció vinculada i la revocació de verificacions PAY anteriors. Si cal modificar Moodle, ho faràs al campus habitual i després verificaràs el correu aquí. Es preserven les factures i el pagador.'
                         :'Confirma que vols corregir només aquesta matrícula amb els valors revisats.'))return;
                     var operation=approved;
                     // Do not resend a mutation if the transport result is uncertain.

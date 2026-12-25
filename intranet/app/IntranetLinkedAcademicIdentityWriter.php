@@ -5,7 +5,7 @@ require_once __DIR__.'/IntranetMoodleIdentityOwner.php';
 /** #2208. Explicit linked correction on a single DEV MySQL authority.
  * The existing academic journal remains the source. Never rewrite historical
  * WEB identity, fiscal documents, receipt ownership or an appointed payer.
- * Local effects are atomic; remote Moodle uses a durable pending seal and native receipt. */
+ * Local effects are atomic; remote Moodle uses a durable pending seal and read-only reconciliation. */
 final class IntranetLinkedAcademicIdentityWriter
 {
     private const RESOURCE='ACADEMIC_IDENTITY_LINKED';
@@ -182,14 +182,14 @@ final class IntranetLinkedAcademicIdentityWriter
             self::check(is_string($oldEmail)&&is_string($newEmail)&&filter_var($newEmail,FILTER_VALIDATE_EMAIL)!==false
                 && strlen($user)<=100);
             $accounts=[];$inspections=[];
-            self::check(IntranetMoodleIdentityOwner::site('CURRENT')!==IntranetMoodleIdentityOwner::site('OLD'),'Els campus Moodle DEV han de ser diferents.');
             foreach (['CURRENT','OLD'] as $campus) {
                 $inspections[$campus]=IntranetMoodleIdentityOwner::inspect($campus,$user,$newEmail);
                 foreach ($inspections[$campus]['accounts'] as $r) {
                     self::check(($r['username']??null)===$user);
-                    $accounts[]=$r+['campus'=>$campus,'site'=>IntranetMoodleIdentityOwner::site($campus)];
+                    $accounts[]=$r+['campus'=>$campus,'site'=>$inspections[$campus]['site']];
                 }
             }
+            self::check($inspections['CURRENT']['site']!==$inspections['OLD']['site'],'Els campus Moodle DEV han de ser diferents.');
             $members=self::q($db,'SELECT ID,DNI,usuari FROM inscripcions WHERE usuari=? ORDER BY ID LIMIT 2001 FOR SHARE',[$user])->fetchAll(PDO::FETCH_ASSOC);
             self::check(count($members)<=2000&&in_array($id,array_map('intval',array_column($members,'ID')),true));
             foreach ($members as $member) self::check($member['usuari']===$user);
@@ -198,6 +198,7 @@ final class IntranetLinkedAcademicIdentityWriter
             foreach ($inspections as $campus=>$inspection) foreach ($inspection['duplicates'] as $other)
                 self::check($campus===$account['campus']&&$other===$account['id'],'El correu ja està vinculat a un altre compte Moodle.');
             $account['fingerprint']=IntranetMoodleIdentityOwner::fingerprint($account);
+            $account['identity_fingerprint']=IntranetMoodleIdentityOwner::identityFingerprint($account);
             $account['members_sha256']=hash('sha256',json_encode($members,JSON_THROW_ON_ERROR));
         }
         // OTP challenges can expire/create between preview and confirm:
@@ -233,9 +234,10 @@ final class IntranetLinkedAcademicIdentityWriter
             'moodle'=>$account===null?($binding['previous']['moodle']??null):[
                 'campus'=>$account['campus'],'account_id'=>$account['id'],'members'=>$account['members'],
                 'site'=>$account['site'],'username_sha256'=>hash('sha256',$account['username']),
-                'expected_fingerprint'=>$account['fingerprint'],'members_sha256'=>$account['members_sha256']]];
+                'expected_fingerprint'=>$account['fingerprint'],'members_sha256'=>$account['members_sha256'],
+                'method'=>'LEGACY_MANUAL_V1','identity_fingerprint'=>$account['identity_fingerprint']]];
         self::append($db,$id,$actor,$body,$binding['previous']['event']??null,$account!==null);
-        // A remote call MUST NOT happen before the local transaction commits.
+        // A native campus correction is performed separately by an authorized operator.
         return $account===null;
     }
 
@@ -280,8 +282,8 @@ final class IntranetLinkedAcademicIdentityWriter
     }
 
     /** Run only after the durable pending event committed. Under the original
-     * enrollment/admission locks, revalidate the anchors, call the native
-     * owner using the original UUID, then publish the final seal. */
+     * enrollment/admission locks, verify the campus through the original
+     * read-only connectors after explicit operator confirmation. */
     public static function finish(PDO $db,int $id,array $source,array $discovery,string $actor):void
     {
         self::check(self::owns($db)&&self::available()&&strlen($actor)<=120);
@@ -289,6 +291,7 @@ final class IntranetLinkedAcademicIdentityWriter
         $pending=self::pending($db,$id);
         self::check($pending!==null,'No consta cap correcció vinculada pendent.');
         $body=$pending['body'];$m=$body['moodle'];
+        self::check(($m['method']??null)==='LEGACY_MANUAL_V1','Correcció d’un contracte anterior: cal conciliació manual abans de tancar.');
         self::check($body['anchor_sha256']===$source['ANCHOR_SHA256']&&$body['idpag']===(int)$source['IDPAG']
             &&$body['source']===$discovery['source']);
         $raw=self::q($db,'SELECT ID,IDPAG,TIPUS_INSC,usuari,DNI,CORREU FROM inscripcions WHERE ID=? FOR SHARE',[$id])->fetch(PDO::FETCH_ASSOC);
@@ -298,27 +301,25 @@ final class IntranetLinkedAcademicIdentityWriter
             WHERE ENROLLMENT_ID=? AND REVISION=? AND ANCHOR_SHA256=? FOR SHARE',
             [$id,$body['projection_revision'],$source['ANCHOR_SHA256']])->fetch(PDO::FETCH_ASSOC);
         self::check(is_array($row)&&self::identityHash($row['ACADEMIC_DNI'],$row['ACADEMIC_EMAIL'],$row['DOCUMENT_TYPE'],$row['ISSUER_COUNTRY'])===$body['identity_sha256']);
+        self::check((int)self::q($db,'SELECT REVISION FROM academic_identity_projection_history WHERE ENROLLMENT_ID=? ORDER BY REVISION DESC LIMIT 1 FOR SHARE',[$id])->fetchColumn()===$body['projection_revision']);
         $members=self::q($db,'SELECT ID,DNI,usuari FROM inscripcions WHERE usuari=? ORDER BY ID LIMIT 2001 FOR SHARE',[$raw['usuari']])->fetchAll(PDO::FETCH_ASSOC);
         self::check(hash('sha256',json_encode($members,JSON_THROW_ON_ERROR))===$m['members_sha256']);
-        // Verify both campus bindings again before the native CAS. The target
-        // may show the new email already after a lost response: its receipt,
-        // not an email equality shortcut, proves the original operation.
+        // Read both existing campus connections. Native UI operations are
+        // performed externally. No SQL UPDATE, simulated receipt or session purge.
+        $sites=[];
         foreach (['CURRENT','OLD'] as $campus) {
             $r=IntranetMoodleIdentityOwner::inspect($campus,$raw['usuari'],$row['ACADEMIC_EMAIL']);
+            $sites[]=$r['site'];
             if ($campus===$m['campus']) {
-                self::check(count($r['accounts'])===1&&$r['accounts'][0]['id']===$m['account_id']);
+                self::check(IntranetMoodleIdentityOwner::verified($r,$m,$row['ACADEMIC_EMAIL']),
+                    'El correu del campus encara no coincideix o el compte ha canviat. Revisa Moodle abans de finalitzar.');
             } else self::check($r['accounts']===[]);
             foreach ($r['duplicates'] as $other) self::check($campus===$m['campus']&&$other===$m['account_id']);
         }
-        IntranetMoodleIdentityOwner::apply($m['campus'],$raw['usuari'],$row['ACADEMIC_EMAIL'],$m['account_id'],
-            $m['expected_fingerprint'],$pending['uuid'],$m['site']);
-        foreach (['CURRENT','OLD'] as $campus) {
-            $r=IntranetMoodleIdentityOwner::inspect($campus,$raw['usuari'],$row['ACADEMIC_EMAIL']);
-            if ($campus===$m['campus']) self::check(count($r['accounts'])===1
-                &&$r['accounts'][0]['id']===$m['account_id']&&$r['accounts'][0]['email']===$row['ACADEMIC_EMAIL']);
-            else self::check($r['accounts']===[]);
-            foreach ($r['duplicates'] as $other) self::check($campus===$m['campus']&&$other===$m['account_id']);
-        }
+        self::check($sites[0]!==$sites[1]);
+        // The authorized operator attests native session/cache handling in the
+        // explicit resume action; only account/email are verified by SQL.
+        $body['moodle_verification']=['method'=>'LEGACY_DB_READBACK','native_session_cache'=>'OPERATOR_ATTESTED'];
         self::append($db,$id,$actor,$body,$pending['uuid'],false);
     }
 }

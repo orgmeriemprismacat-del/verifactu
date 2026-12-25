@@ -151,14 +151,18 @@ final class IntranetAcademicIdentityProjection
             if (($latest[0]['ID']??null)!==(string)$id) self::conflict();
         });
         $linkedAvailable=IntranetLinkedAcademicIdentityWriter::available();
-        $pending=false;$pendingUnknown=false;
+        $pending=false;$pendingUnknown=false;$pendingCampus=null;
         if ($linkedAvailable) {
-            try {$pending=IntranetLinkedAcademicIdentityWriter::pending(self::writer(true),$id)!==null;}
+            try {
+                $event=IntranetLinkedAcademicIdentityWriter::pending(self::writer(true),$id);
+                $pending=$event!==null;
+                $pendingCampus=$event['body']['moodle']['campus']??null;
+            }
             catch (Throwable $e) {$pendingUnknown=true;}
         }
         return $row+['ok'=>true,'scope'=>$scope,'mode'=>'ACADEMIC_PROJECTION','can_save'=>false,
             'limits'=>['dni'=>30,'correu'=>254],'document_editable'=>true,'linked_available'=>$linkedAvailable,
-            'linked_pending'=>$pending,'linked_pending_unknown'=>$pendingUnknown];
+            'linked_pending'=>$pending,'linked_pending_unknown'=>$pendingUnknown,'linked_pending_campus'=>$pendingCampus];
     }
 
     public static function searchAliases(string $field,string $value): array
@@ -326,9 +330,8 @@ final class IntranetAcademicIdentityProjection
                 $manualTransaction=false;
             } elseif (!$db->commit()) throw new RuntimeException('Resultat acadèmic no confirmat',503);
             $result=$response+['saved'=>true,'current'=>$change,'revision'=>$revision+1];
-            if (!($result['linked_pending']??false)) return $result;
-            // Exit the original transaction and release all locks before
-            // calling the separate resumable owner. The pending seal is durable.
+            // Pending campus work is manual; no automatic resume or acknowledgement.
+            return $result;
         } finally {
             // Non-persistent connection is abandoned even if cleanup fails.
             // UNLOCK TABLES may implicitly commit: never issue it after a
@@ -342,15 +345,6 @@ final class IntranetAcademicIdentityProjection
             }
             try { self::query($db,'SELECT RELEASE_LOCK(?)',[self::LOCK]); } catch (Throwable $ignored) {}
         }
-        // Try completion immediately. On timeout, transport failure or owner
-        // conflict the durable pending seal remains visible and resumable.
-        try {
-            self::resume($id,$dni,$actor);
-            $result['linked_committed']=true;$result['linked_pending']=false;
-        } catch (Throwable $e) {
-            error_log('INTRA_LINKED_IDENTITY_PENDING enrollment='.(string)$id.' class='.get_class($e));
-        }
-        return $result;
     }
 
     public static function resume(int $id,string $dni,string $actor):array

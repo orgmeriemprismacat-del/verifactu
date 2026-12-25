@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-2023-IDENTITAT-MOODLE-LEGACY-2026-12-25-01 — Preservar arquitectura Moodle original
+
+**ACORDADA per Meriem:** retirar el plugin candidat #2310 i mantenir els dos connectors legacy per lectura. Els editors originals només escriuen WEB; la discrepància del campus es resol separadament. PENDING es conserva fins a la verificació del compte i confirmació explícita de l'operador; no acreditar invalidació automàtica de sessions/MUC. MyISAM READ, PAY, immutabilitat i gates intactes. [Decisió](DEC-INTRA-2023-IDENTITAT-MOODLE-LEGACY-2026-12-25-01.md). QA física NV; cap flag activat.
+
 ## 2026-12-25 · DEC-INTRA-FAC001-INCIDENCIES-2026-12-25-01 — Comunicar incidències TPV
 
 **ACORDADA per Meriem:** quarta icona per qualsevol registre, avís manual a Suport Informàtic via política SMTP DEV QA existent, snapshot de sessió i confirmació, sense escriptures fiscals ni flags. PHP WASM/Node PASS offline; correu real bloquejat amb MailConfig OFF, SMTP/HTTP/MySQL/visual/FTP NV. [Decisió](./DEC-INTRA-FAC001-INCIDENCIES-2026-12-25-01.md).
