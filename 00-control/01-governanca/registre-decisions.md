@@ -4957,3 +4957,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 **ACORDADA expressament per Meriem:** «corregeix la connexió i recupera la pantalla de Consulta alumne segons la maqueta V12, integrant totes les funcionalitats com havíem acordat. integra-ho amb el main, mantenint el mode transitori i sense activar cap flag». Es preserven DEC-INTRA-2006-V3-20261212-01 i DEC-UC002-CONSULTA-ALUMNE-MINIMA-2026-10-23-01. La lectura no necessita credencials d'escriptura; UC007/UC116/UC002 s'exposen contextualment amb els permisos i gates existents. No es recuperen writers GET, saldo fictici ni migracions. [Decisió i abast](DEC-INTRA-CONSULTA-V12-READ-2026-12-25-01.md) · [Dossier](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-25-consulta-alumne-v12-connexio.md). Proves Node offline; QA DEV/BD/PHP/HTTP/desplegament NV.
 
 **Seguiment DEC-UC004-INITIAL-VIEW-503-2026-12-25-01 (25/12)**: correcció de regressió #2265 detectada amb referència DEV, `$root` reassignat pel bootstrap → `app/app/`. Includes UC004 independents del scope, 10 Node PASS offline, PHP i retest DEV NV; sense canvi de decisió, flags ni desplegament. [Contracte i evidència](DEC-UC004-INITIAL-VIEW-503-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-V12-SHELL-2026-12-25-01 — Shell comú i cerca DEV
+
+**ACORDADA per Meriem:** correcció del menú i consulta V12, integració mode transitori sense activar flags. Lector base independent, fallada del journal acadèmic opcional explícita, diagnòstic SQL correlacionat. 8 suites Node PASS; MySQL/PHP/HTTP/visual i desplegament NV. [Decisió](DEC-INTRA-CONSULTA-V12-SHELL-2026-12-25-01.md) · [Dossier](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-25-consulta-alumne-v12-shell-cerca.md). NO GO operatiu.
