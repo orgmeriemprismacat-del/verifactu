@@ -396,7 +396,9 @@ final class IntranetCancellationCommand
         self::assertBatchJob($job,$binding);
         if ($job===null) {
             self::ensure($row['state']==='0');
-            return ['row'=>$row,'job'=>null,'intent'=>null,'source_current'=>true];
+            $hint=self::one($web,'SELECT OBSERVACIONS FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ?',[$id,$identity['DNI']]);
+            self::ensure($hint!==null);
+            return ['row'=>$row+$hint,'job'=>null,'intent'=>null,'source_current'=>true];
         }
         self::ensure($job['actor']===$actor && (int)$job['enrollment_id']===$id);
         $intent=self::restoreIntent(json_decode($job['decision_json'],true,32,JSON_THROW_ON_ERROR),$job['input_hash']);
@@ -485,6 +487,12 @@ final class IntranetCancellationCommand
             self::ensure(!$job || $job['actor']===$actor,'Un altre operador ja està gestionant la baixa.');
             self::assertBatchJob($job,$batch);
             if ($batch!==null) {
+                if ($job===null) {
+                    require_once __DIR__.'/CourseCancellationCommercialOwner.php';
+                    $hint=self::one($db,'SELECT OBSERVACIONS FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ?',[$id,$dni]);
+                    self::ensure($hint!==null && CourseCancellationCommercialOwner::supported($row+$hint),
+                        'La matrícula requereix un propietari especialitzat.');
+                }
                 self::ensure(sprintf('%s:%02d:%s',$row['ANY'],(int)$row['MES'],$row['CURS'])===$batch['edition_id']
                     && ($row['state']==='0' || ($job!==null && $row['state']==='X')),
                     'La matrícula no pertany al cens original del lot.');

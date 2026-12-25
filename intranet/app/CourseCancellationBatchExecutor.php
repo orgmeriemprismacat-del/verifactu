@@ -152,14 +152,22 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
     private function advance(array $manifest): array
     {
         // The budget bounds synchronous requests; recovery uses the same root.
-        $seen=[];
+        $seen=[];$lastFacts=[];
         for ($i=0;$i<128;$i++) {
-            $facts=$this->owner->facts($manifest);
+            try {$facts=$this->owner->facts($manifest);$lastFacts=$facts;}
+            catch (Throwable $e) {
+                error_log('CUR010 owner evidence unavailable class='.get_class($e));
+                return self::progress($manifest,$lastFacts,'OWNER_RESULT_UNKNOWN');
+            }
             $plan=CourseCancellationBatchPlan::next($manifest,$facts);
             if ($plan['action']==='ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE')
                 return ['status'=>$plan['action'],'academic'=>'COMMITTED','communications'=>'ACKNOWLEDGED',
                     'economic'=>'SEPARATE_DECISIONS','request_id'=>$manifest['operation_id'],'http_status'=>200,
                     'summary'=>CourseCancellationOperationSummary::fromFacts($manifest,$facts)];
+            // Test delivery is a successful DEV transport outcome, never the
+            // natural ACK that releases the root or permits reopening.
+            if ($plan['action']==='OWNER_RECOVER_NOTICES' && self::allTestDelivered($facts))
+                return array_replace(self::progress($manifest,$facts,'ACADEMIC_COMPLETED_TEST_NOTICES'),['http_status'=>200]);
             $candidates=$plan['action']==='CHILDREN_PENDING'?$plan['pending']:[$plan];
             $candidate=null;$key=null;$specialist=false;
             foreach ($candidates as $possible) {
@@ -188,8 +196,19 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
                 return self::progress($manifest,$facts,'OWNER_RESULT_UNKNOWN',[$candidate]);
             }
         }
-        return self::progress($manifest,$this->owner->facts($manifest),'OWNER_CONTINUATION_REQUIRED');
+        try {return self::progress($manifest,$this->owner->facts($manifest),'OWNER_CONTINUATION_REQUIRED');}
+        catch (Throwable $e) {
+            error_log('CUR010 owner continuation evidence unavailable class='.get_class($e));
+            return self::progress($manifest,$lastFacts,'OWNER_RESULT_UNKNOWN');
+        }
     }
+    public static function allTestDelivered(array $facts):bool
+    {
+        $messages=$facts['messages']??null;
+        return ($facts['edition_commit']??null)==='COMMITTED' && ($facts['notifications']??null)==='STAGED'
+            && is_array($messages) && $messages!==[] && array_unique(array_values($messages))===['QA'];
+    }
+
     private static function progress(array $m,array $facts,string $status,array $pending=[]):array
     {
         $completed=0;
@@ -205,7 +224,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             'request_id'=>$m['operation_id'],'academic'=>$facts['edition_commit']??'UNKNOWN',
             'economic'=>'SEPARATE_DECISIONS','communications'=>$facts['notifications']??'UNKNOWN',
             'summary'=>CourseCancellationOperationSummary::fromFacts($m,$facts),
-            'notice_counts'=>$notices,'children_total'=>count($m['children']),'children_verified'=>$completed,'pending'=>$pending];
+            'notice_counts'=>$facts===[]?null:$notices,'children_total'=>count($m['children']),'children_verified'=>$completed,'pending'=>$pending];
     }
 
 }

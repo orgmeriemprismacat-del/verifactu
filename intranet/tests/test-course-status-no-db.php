@@ -44,9 +44,10 @@ check(str_contains($giftHtml,'no implica liquidació completa ni conciliació SI
 $sql = CourseStatusReader::sql();
 check(substr_count($sql,'?') === 2,'prepared period only');
 check(str_contains($sql,'PAGAMENT > 0 AND A_PAGAR > 0'),'legacy paid partial');
-check(str_contains($sql,'g.USAT = inscripcions.ID') && str_contains($sql,'g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA'),'gift authority guard');
-check(str_contains($sql,'inscripcions.A_PAGAR = 0') && str_contains($sql,'SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1'),'gift eligibility uniqueness and zero amount');
-check(str_contains($sql,"OBSERVACIONS LIKE '%CURS REGAL%' OR TIPUS_INSC = 'R'"),'legacy gift count');
-check(str_contains($sql,"ENTITAT NOT LIKE '' and ENTITAT IS NOT NULL"),'legacy entities');
+check(str_contains($sql,'g.USAT=i.ID') && str_contains($sql,'g.FACT_REL <=> i.FACTURA_RELACIONADA'),'gift authority guard');
+check(str_contains($sql,'i.A_PAGAR=0') && str_contains($sql,'COUNT(*) FROM regal g WHERE BINARY g.CODI=BINARY i.pag_observacions)=1') && str_contains($sql,'COUNT(*) FROM regal g WHERE g.USAT=i.ID)=1'),'gift eligibility uniqueness and zero amount');
+check(str_contains($sql,"LIKE '%CURS REGAL%'") && str_contains($sql,'gift_candidate=1 AND valid_gift=1'),'only valid gifts in the common census');
+check(str_contains($sql,"TRIM(COALESCE(ENTITAT,''))<>''") && str_contains($sql,"USOC_PAYMENT_MODEL='ENTITY_FINANCING'"),'entity and USOC financing enrollment');
+$gift['regals_revisio']=2;check(str_contains(CourseStatusReader::render([$gift],2026,'01','codi',1),'2 regals en revisió'),'unverified gifts visibly separate');
 check(!preg_match('/\b(UPDATE|DELETE|INSERT|REPLACE)\b/i',$sql),'read only');
 echo "CUR-010 no-db checks OK\n";

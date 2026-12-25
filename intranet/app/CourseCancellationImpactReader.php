@@ -58,7 +58,7 @@ final class CourseCancellationImpactReader
             $future=[]; $futureStatus='REVIEW';
         }
         $enrollments = [];
-        foreach ($this->read('SELECT i.ID, i.`INSC CURS` AS state, i.A_PAGAR, i.PAGAMENT, i.FACTURA_RELACIONADA, i.IDPAG, i.TIPUS_INSC, i.TIPUS_DESC, i.USOC_PAYMENT_MODEL, i.GENERAT, (SELECT COUNT(*) FROM inscripcions o WHERE o.IDPAG=i.IDPAG) AS members, (SELECT COUNT(*) FROM regal g WHERE g.USAT=i.ID) AS gifts FROM inscripcions i WHERE i.`ANY`=? AND i.MES=? AND i.CURS=? ORDER BY i.ID', $key) as $row) {
+        foreach ($this->read('SELECT i.ID, i.`INSC CURS` AS state, i.A_PAGAR, i.PAGAMENT, i.FACTURA_RELACIONADA, i.IDPAG, i.TIPUS_INSC, i.TIPUS_DESC, i.USOC_PAYMENT_MODEL, i.GENERAT, i.OBSERVACIONS, (SELECT COUNT(*) FROM inscripcions o WHERE o.IDPAG=i.IDPAG) AS members, (SELECT COUNT(*) FROM regal g WHERE g.USAT=i.ID) AS gifts FROM inscripcions i WHERE i.`ANY`=? AND i.MES=? AND i.CURS=? ORDER BY i.ID', $key) as $row) {
             $enrollments[] = ['id'=>(int)$row['ID'], 'state'=>(string)$row['state'],
                 'web_paid_cents'=>self::cents($row['PAGAMENT']), 'web_due_cents'=>self::cents($row['A_PAGAR']),
                 'invoice_hint'=>!in_array(trim((string)$row['FACTURA_RELACIONADA']),['','0'],true),

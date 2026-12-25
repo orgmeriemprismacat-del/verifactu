@@ -143,3 +143,12 @@
 #course-status-content #course-status-selection{margin-top:1rem}
 #course-status-content #course-status-operation-results{margin-top:1rem}
 @media(max-width:600px){#course-status-content .course-status-results-card{padding:0 .75rem 1rem}#course-status-content .course-status-result-header{padding:0 .5rem;min-height:3.75rem}#course-status-content .course-status-submit .boto-blau{max-width:100%}}
+
+/* Shared workspace palette and compact, stable status messages. */
+#course-status-content .course-status-result-header{background:linear-gradient(105deg,#496baa,#264987);margin:0 0 1.25rem;box-shadow:none;border-radius:6px;min-height:3.75rem}
+#course-status-content .course-status-results-card{margin-top:0;padding:1.25rem 1.5rem 1.5rem}
+#course-status-content .course-status-gift-review{display:block;color:#9a580a;font-weight:600;font-size:.75rem;margin-top:.25rem}
+#course-status-content .course-status-summary-warning{overflow-wrap:anywhere}
+#course-status-content .course-status-impact h4{font-size:1rem;color:#496baa;font-weight:650}
+#course-status-content .course-status-note{color:#596777;text-align:left}
+@media(max-width:600px){#course-status-content .course-status-results-card{padding:.75rem}}

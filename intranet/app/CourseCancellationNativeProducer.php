@@ -104,6 +104,33 @@ final class CourseCancellationNativeProducer implements CourseCancellationSpecia
         $repo=new Roots();$r=$repo->child($sif,$b['event_uuid'],$b['edition_id'],$b['enrollment_id'],$b['actor']);
         self::need($r['manifest']['digest']===$b['manifest_digest'] && $r['child_key']===$b['child_key'] && $r['baixa_request']===$b['baixa_request']);
     }
+    /** After FAC044's exact original ACK, amounts may change through a later
+     * authorized decision. Before ACK, every cent must match the approval. */
+    public static function sameCommercialScope(array $frozen,array $current,bool $acknowledged):bool
+    {
+        if (!$acknowledged) return $frozen===$current;
+        foreach (array_keys($frozen['members']) as $id) unset($frozen['members'][$id]['payment_cents']);
+        foreach (array_keys($current['members']) as $id) unset($current['members'][$id]['payment_cents']);
+        return $frozen===$current;
+    }
+    private static function originalAck(PDO $sif,array $b,array $a,array $j):?array
+    {
+        self::need(!$sif->inTransaction() && $sif->beginTransaction());
+        try {
+            (new Locks())->lockInscription($sif,$b['enrollment_id']);
+            $repo=new Roots();
+            $root=$repo->child($sif,$b['event_uuid'],$b['edition_id'],$b['enrollment_id'],$b['actor']);
+            self::need($root['manifest']['digest']===$b['manifest_digest'] && $root['child_key']===$b['child_key']
+                && $root['baixa_request']===$b['baixa_request']);
+            $ack=$repo->childAck($sif,$root);
+            if ($ack!==null) {
+                $p=$ack['proof'];
+                self::need(($p['specialist_owner']??null)===$b['owner'] && isset($p['specialist_cases'])
+                    && $p['baixa_decision_hash']===$a['decision_hash'] && $p['uuid_academic_event']===$j['uuid_academic_event']);
+            }
+            return $ack;
+        } finally {self::need($sif->rollBack());}
+    }
     public function read(PDO $sif,PDO $web,array $b,Closure $fence):array
     {
         $this->guard($b,$fence);
@@ -118,14 +145,19 @@ final class CourseCancellationNativeProducer implements CourseCancellationSpecia
             // entire commercial lease before it can become ACADEMIC_READY.
             $n=['phase'=>'ECONOMIC_READY','approval_ref'=>$b['event_uuid'],'decision_hash'=>self::digest([$b,$scope,'PENDING_DECISION'])];
         } else {
-            self::need($a['scope']===$scope);
             $w=self::webReceipt($web,$b,$a,$r);$j=self::academic($sif,$b,$a);
             self::need($j===null || $w!==null);
+            $ack=$j===null?null:self::originalAck($sif,$b,$a,$j);
+            self::need(self::sameCommercialScope($a['scope'],$scope,$ack!==null));
+            if ($ack===null) Lease::assertIdlePay($sif,$scope);
             $n=['phase'=>$j===null?'ACADEMIC_READY':'FAC044_READY','approval_ref'=>$a['approval_ref'],
                 'decision_hash'=>$a['decision_hash'],'economic_ref'=>$a['approval_ref'],'academic_web_committed'=>$w!==null];
             if ($j!==null) $n+=$j+['individual_notice_excluded'=>true,'economic_snapshot_confirmed'=>true,
                 'recipient_money_scope'=>'THIRD_PARTY_REVIEW','paid_cents'=>null,'payment_method_label'=>''];
-            else Lease::assertIdlePay($sif,$scope);
+            if ($ack!==null) {
+                $n['phase']='ACKNOWLEDGED';$n['fac044_evidence_ref']=$ack['uuid'];
+                $n['case_id']=$ack['proof']['case_id'];$n['released_cents']=$ack['proof']['released_cents'];
+            }
         }
         self::need($fence()===true);
         return ['binding'=>$b,'pay_verified'=>true,'proof_hash'=>self::digest([$b,$n])]+$n;
@@ -149,7 +181,7 @@ final class CourseCancellationNativeProducer implements CourseCancellationSpecia
             $r=self::source($web,$b);$a=self::approval($sif,$b);
             self::need((new PendingRefundCases($sif))->reservations($b['enrollment_id'])===[]);
             if ($phase==='ECONOMIC_READY') {
-                self::need($a===null && $r['state']==='0' && !str_contains((string)$r['OBSERVACIONS'],'[SIF_'));
+                self::need($a===null && $r['state']==='0' && !preg_match('/\[SIF_(?:UC006:|CUR010_NATIVE:|USOC_CANCELLATION_)/i',(string)$r['OBSERVACIONS']));
                 $plan=Receiver::nativePlan($sif,$web,$b,$scope,$r);
                 $a=['binding'=>$b,'scope'=>$scope,'approval_ref'=>(new UuidGenerator())->generate(),
                     'identity'=>self::identity($r),'perennial'=>(string)$r['PERENNE'],'notes_hash'=>self::digest([(string)$r['OBSERVACIONS']]),

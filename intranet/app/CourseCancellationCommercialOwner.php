@@ -15,6 +15,9 @@ final class CourseCancellationCommercialOwner
         if (($row['TIPUS_DESC']??null)!==null && (int)$row['TIPUS_DESC']===4
             || trim((string)($row['USOC_PAYMENT_MODEL']??''))!=='') $matches[]='USOC';
         if ($type==='R' || (int)($row['gifts']??0)>0) $matches[]='REGAL';
+        elseif (stripos((string)($row['OBSERVACIONS']??''),'CURS REGAL')!==false)
+            return 'UNVERIFIED_COMMERCIAL_OWNER'; // never send an unlinked gift hint to UC006
+
         if (count($matches)>1) return 'AMBIGUOUS_COMMERCIAL_OWNER';
         if ($matches!==[]) return $matches[0];
         if ((int)($row['members']??0)>1) return 'SHARED_RECEIPT_REVIEW';
@@ -27,7 +30,7 @@ final class CourseCancellationCommercialOwner
         $idpag=(int)($row['IDPAG']??0);
         return ($row['TIPUS_INSC']??null)==='I' && isset($row['TIPUS_DESC']) && (int)$row['TIPUS_DESC']!==4
             && trim((string)($row['USOC_PAYMENT_MODEL']??''))==='' && (int)($row['members']??0)===1
-            && isset($row['gifts']) && (int)$row['gifts']===0 && isset($row['GENERAT'])
+            && stripos((string)($row['OBSERVACIONS']??''),'CURS REGAL')===false && isset($row['gifts']) && (int)$row['gifts']===0 && isset($row['GENERAT'])
             && !in_array((string)$row['GENERAT'],['1','2'],true)
             && $idpag>0 && (string)$idpag===(string)$row['IDPAG'];
     }
