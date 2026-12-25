@@ -23,6 +23,8 @@
   const lineBox = document.getElementById('manual-invoice-lines');
   let step = 2;
   let selectedEntity = null;
+  let savedContacts=[],additionalContactsAvailable=false,addingContact=false;
+  let chosenContactIndex=0;
   let selectedRevision = null;
   let entityCommand = null;
   // Retain the ORIGINAL save payload when an ACK or the confirming reread is lost.
@@ -113,6 +115,9 @@
     document.getElementById('manual-amount-field').hidden=!bankMode;
     document.getElementById('manual-method-field').hidden=!bankMode;
     document.getElementById('manual-reference-help').hidden=mode==='NONE';
+    const notesField=document.getElementById('manual-receipt-notes-field');
+    notesField.hidden=!bankMode;
+    if(clear||!bankMode)field('receipt_notes').value='';
     document.getElementById('manual-reference-field').hidden=mode==='NONE';
     document.getElementById('manual-reference-label').textContent=
       existing?'Referència bancària, DS_ORDER o UUID':'Referència de la transferència';
@@ -195,6 +200,7 @@
       }
     }
     if (step === 2) {
+      if(addingContact){alertMessage('Desa o cancel·la el responsable nou abans de continuar.');return false;}
       if (!value('operation_reference')) {
         alertMessage('Cal indicar el motiu o la referència de l’operació abans de previsualitzar.');
         field('operation_reference').focus();
@@ -260,6 +266,7 @@
       return;
     }
     selectedEntity = null;
+    savedContacts=[];additionalContactsAvailable=false;addingContact=false;chosenContactIndex=0;syncContactControls();
     selectedRevision = null;
     entityCommand = null;
     for (const key of ['name','nif','address','cp','city','province','contact_name',
@@ -283,12 +290,52 @@
     }
     // Always show the canonical NIF and contact as read from Intranet,
     // not the unnormalized values that were submitted before the COMMIT.
-    setForm('contact_name',p.contact?.name || '');
-    setForm('contact_surname',p.contact?.surname || '');
-    setForm('contact_email',p.contact?.email || '');
+    savedContacts=Array.isArray(p.contacts)?p.contacts:(p.contact?[{...p.contact,primary:true}]:[]);
+    additionalContactsAvailable=p.additional_contacts_available===true;
+    chosenContactIndex=0;addingContact=false;
+    setContactFields(savedContacts[0]||p.contact);
+    syncContactControls();
     document.getElementById('manual-entity-state').textContent =
       'Entitat #' + selectedEntity + ' seleccionada. Revisa i confirma la província, el país i el NIF.';
     resultBox.replaceChildren();
+  }
+  function setContactFields(c){
+    setForm('contact_name',c?.name||'');setForm('contact_surname',c?.surname||'');setForm('contact_email',c?.email||'');
+  }
+  function syncContactControls(){
+    const area=document.getElementById('manual-contact-selector'),select=document.getElementById('manual-responsible');
+    const writable=root.dataset.entityWriteEnabled==='1';
+    area.hidden=selectedEntity===null;
+    select.replaceChildren();
+    for(const [index,c] of savedContacts.entries())select.add(new Option([c.name,c.surname,c.email].filter(Boolean).join(' · ')+(c.primary?' (principal)':''),String(index)));
+    if(savedContacts.length===0)select.add(new Option('Cap responsable desat',''));
+    select.value=savedContacts.length?String(chosenContactIndex):'';
+    select.disabled=addingContact||!!entityPendingRequest||savedContacts.length===0;
+    document.getElementById('manual-add-contact').disabled=!(writable&&additionalContactsAvailable&&selectedEntity!==null&&!addingContact&&!entityPendingRequest);
+    document.getElementById('manual-contact-add-actions').hidden=!addingContact;
+    const secondary=savedContacts[chosenContactIndex]?.primary===false;
+    for(const f of ['contact_name','contact_surname','contact_email'])field(f).readOnly=secondary&&!addingContact;
+    document.getElementById('manual-save-entity').disabled=!writable||addingContact||secondary;
+    document.getElementById('manual-save-contact').disabled=!writable;
+    document.getElementById('manual-contact-availability').textContent=!additionalContactsAvailable&&selectedEntity!==null
+      ?'La consulta de responsables complementaris no està disponible. Cal la migració i permisos SELECT.'
+      :secondary&&!addingContact?'Responsable complementari desat. Per modificar la fitxa fiscal, selecciona el principal.'
+      :'';
+  }
+  function selectResponsible(index) {
+    if(busy||addingContact||entityPendingRequest||!savedContacts[index])return;
+    chosenContactIndex=index;setContactFields(savedContacts[index]);syncContactControls();
+    preview=null;sifPreview=null;issueCommand=null;entityCommand=null;clearReceiptLookup();
+  }
+  function startAdditionalContact(){
+    if(busy||entityPendingRequest||entityRecoveryPending||!additionalContactsAvailable||root.dataset.entityWriteEnabled!=='1'||selectedEntity===null)return;
+    addingContact=true;setContactFields(null);syncContactControls();field('contact_name').focus();
+    preview=null;sifPreview=null;issueCommand=null;entityCommand=null;
+  }
+  function cancelAdditionalContact(){
+    if(busy||entityPendingRequest)return;
+    addingContact=false;setContactFields(savedContacts[chosenContactIndex]);syncContactControls();
+    preview=null;sifPreview=null;issueCommand=null;entityCommand=null;
   }
   async function loadEntity(id) {
     if (busy) return;
@@ -330,12 +377,13 @@
 
   async function saveEntity() {
     if (busy || root.dataset.entityWriteEnabled !== '1') return;
+    if(!entityPendingRequest&&!addingContact&&savedContacts[chosenContactIndex]?.primary===false)return;
     if (entityRecoveryPending && !entityPendingRequest) {
       alertMessage('Després de la recàrrega només queda l’identificador opac al servidor: consulta l’auditoria, no generis una altra alta.');
       return;
     }
     if (!entityPendingRequest) {
-      for (const required of ['name','nif','address','cp','city','province','country']) {
+      for (const required of (addingContact?[]:['name','nif','address','cp','city','province','country'])) {
         const input=field(required);
         if(!input.checkValidity()){input.reportValidity();return;}
       }
@@ -343,7 +391,11 @@
         if(!value(required)){alertMessage('Per desar l’entitat, completa el contacte responsable.');return;}
       }
       const data=collectDraft();
-      const action=selectedEntity===null?'CREATE_ENTITY':'UPDATE_ENTITY';
+      if(addingContact&&savedContacts.some(c=>c.email.toLowerCase()===data.contact.email.toLowerCase())){
+        alertMessage('Aquest correu ja correspon a un responsable desat. Selecciona’l de la llista.');return;
+      }
+      if(!field('contact_email').checkValidity()){field('contact_email').reportValidity();return;}
+      const action=addingContact?'ADD_ENTITY_CONTACT':selectedEntity===null?'CREATE_ENTITY':'UPDATE_ENTITY';
       if(!entityCommand) {
         if(!globalThis.crypto || typeof globalThis.crypto.randomUUID !== 'function'){
           alertMessage('No es pot generar un identificador segur d’operació.');return;
@@ -354,12 +406,12 @@
       // uncertain ACK must not create another entity or change the command.
       entityPendingRequest={
         action,command_id:entityCommand,entity_id:selectedEntity,
-        expected_revision:selectedRevision,billing:data.billing,contact:data.contact
+        expected_revision:selectedRevision,billing:addingContact?{}:data.billing,contact:data.contact
       };
     }
     busy=true;
-    const button=document.getElementById('manual-save-entity');
-    button.disabled=true;
+    const button=document.getElementById(entityPendingRequest.action==='ADD_ENTITY_CONTACT'?'manual-save-contact':'manual-save-entity');
+    button.disabled=true;syncContactControls();button.disabled=true;
     try {
       const {action,...originalPayload}=entityPendingRequest;
       const response=await callApi(action,originalPayload);
@@ -376,7 +428,13 @@
           || refreshed.proposal?.revision!==response.revision) {
         throw new Error('La fitxa desada no coincideix amb la revisió confirmada. Cal conciliar la comanda original.');
       }
+      const addedEmail=action==='ADD_ENTITY_CONTACT'?originalPayload.contact.email.toLowerCase():null;
       applySavedEntity(refreshed.proposal);
+      if(addedEmail){
+        const index=savedContacts.findIndex(c=>c.email===addedEmail);
+        if(index<0)throw new Error('El responsable desat no consta a la lectura confirmada.');
+        chosenContactIndex=index;setContactFields(savedContacts[index]);
+      }
       document.getElementById('manual-save-entity-status').textContent=
         response.idempotency_reused?'Operació recuperada sense duplicar dades.':'Alta/edició confirmada i dades fiscals recarregades.';
       entityPendingRequest=null;
@@ -389,7 +447,7 @@
       document.getElementById('manual-check-entity').hidden=false;
       alertMessage(error.message+' No generis una altra comanda: comprova l’auditoria o utilitza «Desar dades» per reintentar exactament l’operació original.');
     } finally {
-      busy=false;button.disabled=false;
+      busy=false;syncContactControls();
     }
   }
 
@@ -525,7 +583,8 @@
         bank:value('receipt_mode')==='BANK_DECLARED' ? value('bank') : '',
         reference:value('receipt_mode')==='NONE' ? '' : value('receipt_reference'),
         date:value('receipt_mode')==='BANK_DECLARED' ? value('receipt_date') : '',
-        amount:value('receipt_mode')==='BANK_DECLARED' ? decimalText(value('receipt_amount')) : ''
+        amount:value('receipt_mode')==='BANK_DECLARED' ? decimalText(value('receipt_amount')) : '',
+        notes:value('receipt_mode')==='BANK_DECLARED'?value('receipt_notes').replace(/\r\n/g,'\n'):''
       },
       send_preference:document.getElementById('manual-mail-destination').value||'ASK_AFTER_READY'
     };
@@ -600,6 +659,9 @@
     const list=document.createElement('ul');
     for(const w of p.warnings)list.appendChild(node('li',w));
     warnings.appendChild(list);
+    if(p.receipt?.notes){
+      warnings.append(node('strong','Observacions internes del cobrament'),node('p',p.receipt.notes,'manual-internal-notes'));
+    }
     const issuePreview=document.getElementById('manual-issue-preview');
     issuePreview.replaceChildren(...Array.from(paper.childNodes).map(x=>x.cloneNode(true)));
     document.getElementById('manual-preview-status').textContent=
@@ -723,6 +785,9 @@
           ? 'Proposta fiscal de factura pendent validada. Confirma les dades i emet sense registrar cap cobrament.'
           : 'El SIF ha validat aquesta proposta. Confirma la transferència bancària i les dades fiscals abans d’emetre.')
         : 'El SIF ha validat la proposta però aquesta modalitat d’emissió no està activada en l’entorn.';
+      if(!res.eligible_for_issue&&Array.isArray(res.blocking_flags)&&res.blocking_flags.length){
+        availability.append(node('p','Flags encara desactivats a PAY: '+res.blocking_flags.join(' · '),'manual-note'));
+      }
       document.getElementById('manual-confirm-sif').checked=false;
       document.getElementById('manual-confirm-sif-text').textContent=mode==='BANK_DECLARED'
         ? 'Confirmo les dades i els imports, el destinatari del correu i que he comprovat que la transferència indicada està rebuda per l’import i data declarats.'
@@ -933,6 +998,7 @@
     document.getElementById('manual-new-invoice').hidden=true;
     optionalResult.textContent='';
     document.getElementById('manual-entity-state').textContent='Cap entitat seleccionada.';
+    savedContacts=[];additionalContactsAvailable=false;addingContact=false;chosenContactIndex=0;syncContactControls();
     resultBox.replaceChildren();
     lineBox.replaceChildren();
     addLine();
@@ -1000,7 +1066,7 @@
         '. Comprova la mateixa comanda abans de continuar.');
     } finally {
       button.disabled=false;
-      recoveringEntity=false;
+      recoveringEntity=false;syncContactControls();
     }
   }
   const invoiceType=document.getElementById('manual-invoice-type');
@@ -2303,6 +2369,11 @@
   });
   document.getElementById('manual-new-entity').addEventListener('click',newEntity);
   document.getElementById('manual-save-entity').addEventListener('click',saveEntity);
+  document.getElementById('manual-responsible').addEventListener('change',e=>selectResponsible(Number(e.target.value)));
+  document.getElementById('manual-add-contact').addEventListener('click',startAdditionalContact);
+  document.getElementById('manual-save-contact').addEventListener('click',saveEntity);
+  document.getElementById('manual-cancel-contact').addEventListener('click',cancelAdditionalContact);
+  syncContactControls();
   document.getElementById('manual-check-entity').addEventListener('click',recoverEntityFromAudit);
   for (const name of ['name','nif','address','cp','city','province','country',
       'id_type','id_country','contact_name','contact_surname','contact_email']) {

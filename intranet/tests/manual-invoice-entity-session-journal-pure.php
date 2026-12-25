@@ -63,4 +63,16 @@ entityJournalCheck(ManualInvoiceEntitySessionJournal::current($session,'operator
 $session[$journalKey]['at']=time()-10000;
 entityJournalCheck(ManualInvoiceEntitySessionJournal::current($session,'operator')===null,
     'completed recovery expires but uncertain one does not');
+$extra=$request;$extra['action']='ADD_ENTITY_CONTACT';$extra['billing']=[];
+$extra['entity_id']=42;$extra['expected_revision']=$result['revision'];
+$extra['command_id']='33333333-3333-4333-8333-333333333333';
+ManualInvoiceEntitySessionJournal::reserve($session,'operator',$extra);
+$changed=$extra;$changed['contact']['email']='different@example.org';
+entityJournalReject(static function()use(&$session,$changed){
+    ManualInvoiceEntitySessionJournal::reserve($session,'operator',$changed);
+},'contact command cannot be changed');
+$extraResult=$result+['contact_hash'=>hash('sha256','contact')];
+ManualInvoiceEntitySessionJournal::complete($session,'operator',$extra,$extraResult);
+entityJournalCheck(ManualInvoiceEntitySessionJournal::current($session,'operator')['state']==='COMPLETED','additional contact recovery journal');
+entityJournalCheck(ManualInvoiceEntitySessionJournal::current($session,'operator')['contact_hash']===$extraResult['contact_hash'],'additional contact audit proof retained');
 echo "Manual invoice entity session journal: PASS\n";

@@ -101,6 +101,12 @@ final class ManualInvoiceEntitySnapshot
         return $outContact;
     }
 
+    public static function contactHash(array $contact): string
+    {
+        $canonical=self::contact($contact);
+        return hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+    }
+
     private static function text(mixed $v, int $max, string $name, bool $optional=false): string
     {
         if (!is_string($v) || (!$optional && trim($v)==='')

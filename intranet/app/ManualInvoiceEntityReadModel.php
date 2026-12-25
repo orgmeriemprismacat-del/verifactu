@@ -74,6 +74,32 @@ final class ManualInvoiceEntityReadModel
         ],$fiscal);
         $proposal['billing']=$billing;
         $proposal['contact']=$contact;
+        $proposal['contacts']=$contact===null?[]:[$contact+['primary'=>true]];
+        $proposal['additional_contacts_available']=false;
+        // A missing migration or SELECT grant must not block reading the established principal.
+        try {
+            $q=$db->prepare('SELECT NOM,COGNOMS,CORREU FROM intra_manual_invoice_entity_contact '
+                .'WHERE ID_ENTITAT=? ORDER BY NOM,COGNOMS,CORREU LIMIT 51');
+            if(!$q->bind_param('i',$id)||!$q->execute()||!$q->store_result()||$q->num_rows>50
+                ||!$q->bind_result($extraName,$extraSurname,$extraEmail))
+                throw new RuntimeException('Responsables complementaris no disponibles',503);
+            $extras=[];
+            while(($fetched=$q->fetch())===true) {
+                $extra=ManualInvoiceEntitySnapshot::contact([
+                    'name'=>$extraName,'surname'=>$extraSurname,'email'=>$extraEmail
+                ]);
+                if(($contact['email']??null)===$extra['email'])continue;
+                $extras[]=$extra+['primary'=>false];
+            }
+            if($fetched!==null)throw new RuntimeException('Consulta de responsables incompleta',503);
+            $proposal['contacts']=array_merge($proposal['contacts'],$extras);
+            $proposal['additional_contacts_available']=true;
+        } catch (Throwable $error) {
+            // Do not infer that missing results mean there are no other responsible contacts.
+            error_log('INTRA_MANUAL_ADDITIONAL_CONTACT_READ_UNAVAILABLE '.get_class($error));
+        } finally {
+            $db->closeStmt();
+        }
         $proposal['revision']=ManualInvoiceEntitySnapshot::revision(
             $id,$group,$activeId,$activeFrom,$billing,$contact
         );
