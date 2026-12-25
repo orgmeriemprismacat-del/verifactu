@@ -7,11 +7,15 @@ final class UsocCancellationAcademicService
     public function __construct(private PDO $web,private UsocMoodleCourseWithdrawal $moodle,private object $sif) {}
     public function inspectSchema(): array
     {
+        $this->inspectWebSchema();
+        $this->moodle->inspectSchema();
+        return ['web_schema'=>true,'web_transactions'=>true,'both_moodle_schemas'=>true];
+    }
+    private function inspectWebSchema(): void
+    {
         $this->web->query('SELECT ID,IDPAG,DNI,`ANY`,MES,CURS,Grup,usuari,PERENNE,`INSC CURS`,TIPUS_DESC,VALID_DESC,USOC_PAYMENT_MODEL,OBSERVACIONS,DATA_BAIXA,QUI_BAIXA,MOTIU_BAIXA FROM inscripcions WHERE 1=0');
         $stmt=$this->web->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'");
         if ($stmt->fetchColumn()!=='InnoDB') throw new RuntimeException('Cancellation requires transactional WEB enrollment storage',503);
-        $this->moodle->inspectSchema();
-        return ['web_schema'=>true,'web_transactions'=>true,'both_moodle_schemas'=>true];
     }
     public function complete(string $actor,array $roles,string $requestId,string $reason): array
     {
@@ -25,7 +29,7 @@ final class UsocCancellationAcademicService
             || ($execution['REQUEST_ID'] ?? null)!==$requestId || ($execution['ACTOR_ID'] ?? null)!==$actor) throw new RuntimeException('SIF cancellation must be completed first',409);
         $id=UsocInput::positiveInt($execution['ID_INSC'] ?? null,'Missing cancellation enrollment');
         $idpag=UsocInput::positiveInt($execution['IDPAG'] ?? null,'Missing cancellation IDPAG');
-        $this->inspectSchema();
+        $this->inspectWebSchema();
         $marker='[SIF_USOC_CANCELLATION_COMPLETE:'.hash('sha256',$requestId.'|'.$id.'|'.$idpag).']';
         $lock='uc013-academic-source:'.$id;
         $stmt=$this->web->prepare('SELECT GET_LOCK(?,5)');$stmt->execute([$lock]);
@@ -46,7 +50,6 @@ final class UsocCancellationAcademicService
                 $stmt=$this->web->prepare("UPDATE inscripcions SET OBSERVACIONS=CONCAT(COALESCE(OBSERVACIONS,''),' ',?) WHERE ID=? AND IDPAG=?");$stmt->execute([$pending,$id,$idpag]);$this->web->commit();
                 $source=$this->source($id,$idpag);
             }
-            $this->moodle->inspectSchema();
             if (in_array($source['INSC CURS'],['1','M'],true)) $this->moodle->withdraw((string)$source['ANY'].$source['CURS'].$source['MES'].$source['Grup'],trim((string)$source['usuari']));
             if ((string)$source['PERENNE']==='1') $this->moodle->withdraw((string)$source['CURS'],trim((string)$source['usuari']));
             $this->web->beginTransaction();

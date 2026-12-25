@@ -65,7 +65,7 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'enrollment_campus'];
     $postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'withdrawal_transfer_confirm'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
@@ -608,6 +608,20 @@ try {
                 }
                 return $result['link_blocked'];
             }, $user);
+        return;
+    }
+    if ($action === 'enrollment_campus') {
+        $input=$body(1000);
+        if (!$hasExactFields($input,['id','dni','fingerprint']) || !is_string($input['fingerprint'])
+            || !preg_match('/^[a-f0-9]{64}$/D',$input['fingerprint']))
+            throw new RuntimeException('Camps de matrícula invàlids',422);
+        $id=$positiveId($input['id']);
+        $dni=$studentId($input['dni']);
+        // Authentication and CSRF have completed. The optional campus read must
+        // not hold the PHP session lock while other financial actions are used.
+        if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
+        require_once $root.'/app/IntranetEnrollmentAcademicReader.php';
+        echo IntranetEnrollmentAcademicReader::readCampusLinks($id,$dni,$input['fingerprint']);
         return;
     }
     if ($action === 'enrollment_academic') {

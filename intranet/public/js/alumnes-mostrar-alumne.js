@@ -1002,6 +1002,7 @@
     var noteMutationInFlight = false;
     var academicDetailVersion = 0;
     var academicDetailRequest = null;
+    var campusRequest = null;
     var academicDetailActive = false;
     var academicEnrollmentId = '';
     var personalEditor = null;
@@ -1509,6 +1510,8 @@
         academicDetailVersion += 1;
         cancelPending(academicDetailRequest);
         academicDetailRequest = null;
+        cancelPending(campusRequest);
+        campusRequest = null;
         cancelPending(economicRequest);
         economicRequest = null;
         academicModal().removeClass('cc9-modal').find('.modal-body').empty();
@@ -1594,6 +1597,15 @@
                         return academicDetailActive && version === academicDetailVersion &&
                             navigation === navigationVersion && currentDni === dni && String(academicEnrollmentId) === String(id);
                     };
+                    var campus=$body.find('[data-campus-fingerprint]');
+                    if (campus.length===1) {
+                        campusRequest=read('enrollment_campus',{id:id,dni:dni,fingerprint:campus.attr('data-campus-fingerprint')})
+                            .done(function (links) {
+                                if (current()) campus.html(links);
+                            }).fail(function () {
+                                if (current()) campus.find('[role="status"]').text('No s’han pogut verificar els accessos de Moodle. Les dades de pagament continuen disponibles.');
+                            });
+                    }
                     var paymentContext = $body.find('#prisma-academic-payment, #prisma-academic-payment-pending');
                     var enrollmentContext = $body.find('#prisma-academic-enrollment');
                     if (paymentContext.length === 1 && window.Uc002LegacyModalReadOnly &&

@@ -117,7 +117,7 @@ final class IntranetEnrollmentAcademicReader
             // Keep the original 0/1 count, scoped to the selected group.
             $counts = $optional('RECOMPTE',fn()=>self::rows($web, self::COUNT_SQL, 'isss', [(int)$e['ANY'],$e['MES'],$e['CURS'],$e['Grup']]))??[];
             $identityVerified = self::campusIdentityVerified($web,$e,$dni);
-            $campus = self::readCampus($code . $e['Grup'], $identityVerified ? ($e['MOODLE_USERNAME'] ?? null) : null);
+            $campus = ['status'=>'pending','fingerprint'=>self::campusFingerprint($e)];
             $paymentHtml = $payment === null ? null : $optional('PAGAMENT',fn()=> $payment($id, $dni));
             // Follow-up belongs to the COURSE+USER, not the latest profile or another enrollment.
             $followup='No consta seguiment acreditat per a aquest curs i usuari.';
@@ -131,14 +131,45 @@ final class IntranetEnrollmentAcademicReader
             if (count($fresh)!==1 || !$fields::sameEnrollment($e,$fresh[0])) {
                 throw new RuntimeException('La matrícula ha canviat durant la consulta. Torna a obrir-la.',409);
             }
-            // Another enrollment may change independently of this row while Moodle is read.
+            // Another enrollment may change independently of this row while WEB is read.
             $identityStillVerified=$identityVerified && self::campusIdentityVerified($web,$fresh[0],$dni);
-            $campus=$fields::restrictCampus($campus,$identityStillVerified);
             if (!$identityStillVerified && IntranetEnrollmentCourseNavigation::positiveId($e['MOODLE_USERNAME']??null)!==null)
                 $followup='Seguiment acadèmic no atribuïble amb seguretat al curs i usuari.';
             $html=self::render($e+['PROVINCIA_DOMICILI'=>$province,'SEGUIMENT_ACADEMIC'=>$followup,'HUMAN_NOTES_AVAILABLE'=>in_array('OBSERVACIONS_HUMANES',array_column($columns,'COLUMN_NAME'),true)],$course,$profiles,$counts[0]['TOTAL']??null,$campus,$paymentHtml);
             if ($warnings!==[]) $html='<p role="status" class="alert alert-warning">Consulta parcial: alguns camps complementaris no s’han pogut verificar ('.htmlspecialchars(implode(', ',$warnings),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').').</p>'.$html;
             return $html;
+        } finally {
+            if ($web->connexio instanceof mysqli) $web->desconectarBD();
+        }
+    }
+
+    /** Bind the independent campus read to the exact WEB identity shown in the modal. */
+    private static function campusFingerprint(array $e): string
+    {
+        return hash('sha256',json_encode(array_map(static fn(string $key): string =>
+            (string)($e[$key]??''),['DNI','ANY','CURS','MES','Grup','MOODLE_USERNAME']),JSON_THROW_ON_ERROR));
+    }
+
+    public static function readCampusLinks(int $id,string $dni,string $fingerprint): string
+    {
+        $web=new ConnexioWeb();
+        $web->connectarBD();
+        try {
+            $sql='SELECT DNI,`ANY`,MES,CURS,Grup,USUARI AS MOODLE_USERNAME FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2';
+            $rows=self::rows($web,$sql,'is',[$id,$dni]);
+            if (count($rows)!==1 || (string)$rows[0]['DNI']!==$dni
+                || !hash_equals(self::campusFingerprint($rows[0]),$fingerprint))
+                throw new RuntimeException('La matrícula ha canviat. Torna a obrir-la.',409);
+            $e=$rows[0];
+            $verified=self::campusIdentityVerified($web,$e,$dni);
+            $code=$e['ANY'].$e['CURS'].$e['MES'];
+            $campus=self::readCampus($code.$e['Grup'],$verified?($e['MOODLE_USERNAME']??null):null);
+            $fresh=self::rows($web,$sql,'is',[$id,$dni]);
+            if (count($fresh)!==1 || !hash_equals(self::campusFingerprint($fresh[0]),$fingerprint))
+                throw new RuntimeException('La matrícula ha canviat. Torna a obrir-la.',409);
+            $campus=IntranetConsultaInformacioFields::restrictCampus($campus,
+                $verified && self::campusIdentityVerified($web,$fresh[0],$dni));
+            return self::renderMoodleLinks($campus);
         } finally {
             if ($web->connexio instanceof mysqli) $web->desconectarBD();
         }
@@ -387,32 +418,44 @@ final class IntranetEnrollmentAcademicReader
 
     private static function renderCampus(array $campus, ?string $editionUrl = null): string
     {
-        $html = '<div class="w-100 d-flex flex-column align-items-center gap-2 my-2">'
-            . '<p class="small text-muted mb-0">Accessos al curs</p>'
-            . '<div class="d-flex flex-wrap justify-content-center gap-2">';
-        foreach (IntranetEnrollmentCourseNavigation::links($campus) as $link) {
-            if ($link['label']==='Dades del curs a la intranet' && $editionUrl!==null) $link['url']=$editionUrl;
-            $label = self::escape($link['label']);
-            if ($link['url'] === null) {
-                $html .= '<button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true"'
-                    . ' title="' . $label . ' no disponible"><i class="' . $link['icon'] . '" aria-hidden="true"></i> '
-                    . $label . '</button>';
-            } else {
-                $html .= '<a class="btn btn-outline-primary" href="' . self::escape($link['url']) . '"'
-                    . ' target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">'
-                    . '<i class="' . $link['icon'] . '" aria-hidden="true"></i> ' . $label . '</a>';
-            }
+        $pending=($campus['status']??'')==='pending';
+        $marker=$pending?' data-campus-fingerprint="'.self::escape($campus['fingerprint']).'"':'';
+        $html='<div class="w-100 d-flex flex-column align-items-center gap-2 my-2">'
+            .'<p class="small text-muted mb-0">Accessos al curs</p>'
+            .'<div class="w-100 text-center"'.$marker.'>'.self::renderMoodleLinks($campus).'</div>';
+        $edition=IntranetEnrollmentCourseNavigation::links([])[4];
+        $edition['url']=$editionUrl;
+        return $html.self::renderCourseLink($edition)
+            .($editionUrl===null?'<p class="small text-muted mb-0">Accés a les dades de l’edició no verificat per a aquesta matrícula.</p>'
+            :'<p class="small text-muted mb-0">Dades de l’edició i aules. L’accés requereix permís de lectura del gestor de cursos.</p>').'</div>';
+    }
+
+    private static function renderCourseLink(array $link): string
+    {
+        $label=self::escape($link['label']);
+        if ($link['url']===null) return '<button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true"'
+            .' title="'.$label.' no disponible"><i class="'.$link['icon'].'" aria-hidden="true"></i> '.$label.'</button>';
+        return '<a class="btn btn-outline-primary" href="'.self::escape($link['url']).'"'
+            .' target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">'
+            .'<i class="'.$link['icon'].'" aria-hidden="true"></i> '.$label.'</a>';
+    }
+
+    private static function renderMoodleLinks(array $campus): string
+    {
+        $html='<div class="d-flex flex-wrap justify-content-center gap-2">';
+        foreach (array_slice(IntranetEnrollmentCourseNavigation::links($campus),0,4) as $link)
+            $html.=self::renderCourseLink($link);
+        $html.='</div>';
+        if (($campus['status']??'')==='pending') {
+            $html.='<p role="status" class="small text-muted mb-0">Carregant els accessos de Moodle…</p>';
+        } elseif (($campus['status']??'')==='unavailable') {
+            $html.='<p class="small text-muted mb-0">No s’ha pogut consultar el Moodle. Les dades de la matrícula continuen disponibles.</p>';
+        } elseif (($campus['status']??'')==='course') {
+            $html.='<p class="small text-muted mb-0">No s’ha acreditat la relació de l’usuari amb el curs de Moodle. Els accessos personals no estan disponibles.</p>';
+        } elseif (($campus['status']??'')!=='ready') {
+            $html.='<p class="small text-muted mb-0">Curs no localitzat al Moodle actual.</p>';
         }
-        $html .= '</div>';
-        if (($campus['status'] ?? '') === 'unavailable') {
-            $html .= '<p class="small text-muted mb-0">No s’ha pogut consultar el Moodle. Les dades de la matrícula continuen disponibles.</p>';
-        } elseif (($campus['status'] ?? '') === 'course') {
-            $html .= '<p class="small text-muted mb-0">No s’ha acreditat la relació de l’usuari amb el curs de Moodle. Els accessos personals no estan disponibles.</p>';
-        } elseif (($campus['status'] ?? '') !== 'ready') {
-            $html .= '<p class="small text-muted mb-0">Curs no localitzat al Moodle actual.</p>';
-        }
-        return $html . ($editionUrl===null ? '<p class="small text-muted mb-0">Accés a les dades de l’edició no verificat per a aquesta matrícula.</p>'
-            : '<p class="small text-muted mb-0">Dades de l’edició i aules. L’accés requereix permís de lectura del gestor de cursos.</p>') . '</div>';
+        return $html;
     }
 
     private static function section(string $id, string $title, array $fields, string $extraHtml = '', array $fieldIds = []): string
