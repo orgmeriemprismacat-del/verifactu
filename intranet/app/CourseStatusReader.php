@@ -123,9 +123,9 @@ SQL;
     public static function render(array $rows, int $year, string $month, string $order, int $asc): string
     {
         $e = static fn(mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $html = "<div class='card-header'><p class='title font-weight-bold text-center'>RESULTATS DE LA CERCA ".$e($month)."/".$e($year)."</p></div>"
-            ."<div class='card-body px-0'><p class='small'>Recompte operatiu WEB (mode transitori). PAGATS: matrícula amb pagament projectat positiu i preu positiu; no implica liquidació completa ni conciliació SIF.</p>"
-            ."<table class='table table-striped table-hover table-order text-center'><thead><tr>";
+        $html = "<div class='card-header'><h2 class='title course-status-result-title'>RESULTATS DE LA CERCA ".$e($month)."/".$e($year)."</h2></div>"
+            ."<div class='card-body course-status-result-body'><p class='course-status-source small'>Recompte operatiu WEB (mode transitori). PAGATS: matrícula amb pagament projectat positiu i preu positiu; no implica liquidació completa ni conciliació SIF.</p>"
+            ."<div class='table-responsive course-status-table-scroll' tabindex='0' role='region' aria-label='Taula d’estat dels cursos'><table class='table table-striped table-bordered table-hover table-order text-center align-middle'><thead><tr>";
         foreach (['codi'=>'CURS','titol'=>'TÍTOL','inscrits'=>'INSCRITS','pagats'=>'PAGATS','altres'=>'ALTRES','estat'=>'ESTAT','accio'=>'ACCIÓ'] as $key=>$label) {
             $attr = in_array($key, ['codi','titol','estat'], true)
                 ? " id='th-".$key."' class='sorting".($key === $order ? ($asc === 1 ? ' asc' : ' desc') : '')."'" : '';
@@ -143,6 +143,6 @@ SQL;
                 ."<td><span id='estat-".$e($year)."-".$e($month)."-".$code."' class='".$color."'>".$e($row['estat_label'])."</span></td>"
                 ."<td><i id='cns-info-".$code."' class='infoCurs material-icons'>info</i></td></tr>";
         }
-        return $html."</tbody></table></div>";
+        return $html."</tbody></table></div></div>";
     }
 }

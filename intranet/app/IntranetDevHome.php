@@ -308,7 +308,7 @@ final class IntranetDevHome
                 '/facturacio/morosos/' => 'Control de morosos',
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
                 '/curs/mostrar-curs/' => 'Consulta del curs',
-                '/cursos/previ-inici-cursos/estat-cursos/' => 'Estat dels cursos',
+                '/cursos/previ-inici-cursos/estat-cursos/' => 'Gestió de cursos / Previ Inici Cursos / Estat dels cursos',
                 '/cursos/previ-inici-cursos/duplicats/' => 'Duplicats',
                 '/facturacio/factures/crear-factura-manual/' => 'Crear factura manual',
                 '/alumnes/validar-descomptes/' => 'Validar descomptes',
