@@ -32,6 +32,7 @@ final class CourseCancellationBatchPlan
             $id=$row['id'];
             $children[]=['enrollment_id'=>$id,'original_state'=>'0',
                 'child_key'=>CourseCancellationPreview::childKey($operation,$id)];
+            if (isset($row['commercial_owner'])) $children[array_key_last($children)]['commercial_owner']=$row['commercial_owner'];
         }
         $manifest=['operation_id'=>$operation,'event_uuid'=>$eventUuid,'actor'=>$actor,
             'edition_id'=>$edition['key'],'year'=>$m[1],'month'=>$m[2],'course_code'=>$m[3],
@@ -144,10 +145,25 @@ final class CourseCancellationBatchPlan
             if ($r===null) {$held[]=self::action('OWNER_LOOKUP_CHILD',$id);continue;}
             if (in_array($r['specialist']??null,['PACK','GRUP','USOC','REGAL','AMBIGUOUS_COMMERCIAL_OWNER',
                 'SHARED_RECEIPT_REVIEW','CERTIFICATE_REVIEW','UNVERIFIED_COMMERCIAL_OWNER'],true)) {
-                // Explicit review is not an executable owner step, nor a
-                // reason to invent a per-participant allocation.
-                $held[]=self::action('SPECIALIST_REVIEW_REQUIRED',$id)+['owner'=>$r['specialist']];
+                $owner=$r['specialist'];
+                // Only an exact frozen owner can expose a native ready phase.
+                // Never route an old root or ambiguous ownership to a writer.
+                if (!$laterPhase && ($child['commercial_owner']??null)===$owner
+                    && in_array($owner,['PACK','GRUP','USOC','REGAL'],true)
+                    && in_array($r['specialist_phase']??null,['ECONOMIC_READY','ACADEMIC_READY','FAC044_READY'],true)
+                    && is_string($r['specialist_proof_hash']??null) && preg_match('/^[a-f0-9]{64}$/D',$r['specialist_proof_hash'])) {
+                    $held[]=self::action('OWNER_ADVANCE_SPECIALIST',$id)+['owner'=>$owner,'phase'=>$r['specialist_phase'],
+                        'proof_hash'=>$r['specialist_proof_hash']];
+                } else $held[]=self::action('SPECIALIST_REVIEW_REQUIRED',$id)+['owner'=>$owner];
                 continue;
+            }
+            $frozen=$child['commercial_owner']??null;
+            if ($frozen!==null && $frozen!=='ORDINARY'
+                && (!in_array($frozen,['PACK','GRUP','USOC','REGAL'],true) || ($r['specialist_owner']??null)!==$frozen
+                    || ($r['academic']??null)!=='COMMITTED' || ($r['pay']??null)!=='VERIFIED' || ($r['handoff']??null)!=='VERIFIED'
+                    || !in_array($r['reservation']??null,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)
+                    || !is_array($r['terminal_evidence']??null))) {
+                $held[]=self::action('SPECIALIST_REVIEW_REQUIRED',$id)+['owner'=>$frozen];continue;
             }
             $pay=$r['pay']??null;
             $handoff=$r['handoff']??null;

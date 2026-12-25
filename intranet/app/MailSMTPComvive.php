@@ -29,34 +29,8 @@ class MailSMTPComvive {
          return;
       }
 
-      $depart = $qui."<br>".$departament."<br>
-   	Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa<br>
-   	972 21 75 65 - 678 12 36 87<br>";
-
-      $urlPrisma = "<a style='text-decoration:none; font-size: 16px; color: #496baa!important' href='https://www.prisma.cat' target='_blank'>www.prisma.cat</a><br />";
-
-      $xarxes = "<div style='padding-top: 6px; border-bottom: 1px solid #7a7a7b; padding-bottom: 6px; max-width: 352px'>
-   		<a title='Instagram' name='Instagram' href='https://www.instagram.com/prisma.educacio/' target='_blank' style='text-decoration: none!important;'>
-   			<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/instagram.png'>
-   		</a><a title='YouTube' name='YouTube' href='https://www.youtube.com/channel/UCy5M8DYXgHm5IjI4MIUCXqg' target='_blank' style='text-decoration: none!important;'>
-   			<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/youtube.png'>
-   		</a><a title='Facebook' name='Facebook' href='https://www.facebook.com/PrisMaFormacio' target='_blank' style='text-decoration: none!important;'>
-   			<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/facebook.png'>
-   		</a><a title='X' name='X' href='https://x.com/PrisMaFormacio' target='_blank' style='text-decoration: none!important;'>
-   			<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/x.png'>
-   		</a><a title='Tiktok' name='Tiktok' href='https://www.tiktok.com/@prisma.educacio' target='_blank' style='text-decoration: none!important;'>
-   			<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/tiktok.png'>
-   		</a>
-   	</div>";
-
-   	$priv = "<p style='font-size:10px' align=justify><br />Aquest missatge es dirigeix exclusivament al seu destinatari; si no &eacute;s aix&iacute;, et preguem que ens ho comuniquis i l’esborris. La informaci&oacute; tractada pot ser confidencial i no est&agrave; permesa la seva comunicaci&oacute;, reproducci&oacute; o distribuci&oacute;. De conformitat amb el que disposa la normativa vigent en protecció de dades (<em>RGPD</em> i <em>LOPD</em>), les teves dades personals estan incorporades als nostres fitxers amb la finalitat de dur a terme correctament les gestions acad&eacute;miques i administratives i mantenir el contacte amb tu per via correu electr&ograve;nic. En qualsevol moment pots exercir els teus drets d'acc&eacute;s, rectificaci&oacute;, cancel·laci&oacute; i oposici&oacute; escrivint a l'Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa a atencio.usuari@formacio.prisma.cat. Consulta l’<a title=\"Avís legal\" name=\"Avís legal\" href=\"https://www.prisma.cat/avis-legal\" target=\"_blank\">Av&iacute;s legal</a> per a més informaci&oacute;.</p>";
-
-      $this->firma = new Text("<div style='font: 13px/ 1.5 Arial,Helvetica,sans-serif; '>");
-      $this->firma->addLast($depart);
-      $this->firma->addLast($urlPrisma);
-      $this->firma->addLast($xarxes);
-      $this->firma->addLast($priv);
-      $this->firma->addLast('</div>');
+      require_once __DIR__.'/Text.php';
+      $this->firma=self::signatura($qui,$departament);
 
       if (!$this->mailer->setFrom($correuFrom, $nomFrom) ||
           !$this->mailer->addAddress($correuTo, $nomTo)) {
@@ -79,6 +53,111 @@ class MailSMTPComvive {
     */
    public function isSent(): bool {
        return $this->enviat;
+   }
+
+   /** Prepare the existing signed HTML envelope without constructing PHPMailer,
+    * opening a connection, accessing credentials or sending a message. */
+   public static function prepareEnvelope(array $message): array {
+      require_once __DIR__.'/Text.php';
+      foreach (['recipient','from','reply_to'] as $field) {
+         if (!is_string($message[$field]??null) || !filter_var($message[$field],FILTER_VALIDATE_EMAIL))
+            throw new InvalidArgumentException('CUR010_MAIL_ADDRESS_REVIEW');
+      }
+      foreach (['recipient_name','from_name','reply_to_name','subject','signature_name','signature_department'] as $field) {
+         if (!is_string($message[$field]??null) || trim($message[$field])==='' ||
+             preg_match('/[\x00-\x1f\x7f]/',$message[$field]))
+            throw new InvalidArgumentException('CUR010_MAIL_HEADER_REVIEW');
+      }
+      if (!is_string($message['html']??null) || trim($message['html'])==='' ||
+          str_contains($message['html'],'[URL_PAGAMENT_CONFIRMADA]'))
+         throw new InvalidArgumentException('CUR010_MAIL_BODY_REVIEW');
+      $name=htmlspecialchars($message['signature_name'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+      $department=htmlspecialchars($message['signature_department'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+      $message['html'].=self::signatura($name,$department)->get();
+      return $message;
+   }
+
+   /** QA-only envelope routing. The original signed HTML stays unchanged;
+    * no real recipient or Reply-To survives the transport boundary. */
+   public static function qaEnvelope(array $message, string $qa): array {
+      if (!filter_var($qa,FILTER_VALIDATE_EMAIL)
+          || !is_string($message['recipient']??null)
+          || !filter_var($message['recipient'],FILTER_VALIDATE_EMAIL)
+          || strcasecmp(trim($message['recipient']),$qa)===0
+          || !is_string($message['subject']??null) || trim($message['subject'])===''
+          || preg_match('/[\x00-\x1f\x7f]/',$message['subject'])
+          || !is_string($message['html']??null) || trim($message['html'])===''
+          || str_contains($message['html'],'[URL_PAGAMENT_CONFIRMADA]'))
+         throw new InvalidArgumentException('CUR010_MAIL_QA_REVIEW');
+      return ['recipient'=>$qa, 'recipient_name'=>'QA PrisMa',
+         'reply_to'=>$qa, 'reply_to_name'=>'QA PrisMa',
+         'subject'=>'[DEV QA CUR010] '.$message['subject'], 'html'=>$message['html']];
+   }
+
+   /**
+    * Explicitly composed DEV transport. Reuses candidate shared MailConfig
+    * without changing the historical constructor or enabling Workspace.
+    * Never call with natural recipients, never retry uncertain SMTP.
+    */
+   public static function sendQaEnvelope(array $message, object $intranet): string {
+      if (getenv('SIF_ENV')!=='development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1')
+         return 'not_sent';
+      $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+      if (!filter_var($qa,FILTER_VALIDATE_EMAIL)) return 'not_sent';
+      $envelope=self::qaEnvelope($message,$qa);
+      $auth=$intranet->getAuthSMTP_Secretaria();
+      if (!is_array($auth) || !is_string($auth[0]??null) || !is_string($auth[1]??null)
+          || !is_string($auth[2]??null) || !filter_var($auth[0],FILTER_VALIDATE_EMAIL)
+          || strcasecmp($auth[0],(string)($message['from']??''))!==0
+          || $auth[2]!==($message['from_name']??null)) return 'not_sent';
+      require_once __DIR__.'/MailConfig.php';
+      require_once dirname(__DIR__).'/private/vendor/PHPMailerAutoload.php';
+      $mailer=new PHPMailer;
+      $mailer->CharSet='UTF-8';
+      if (!MailConfig::configure($mailer,$auth[0],$auth[1],$auth[0])) return 'not_sent';
+      if (!$mailer->setFrom($auth[0],$auth[2])
+          || !$mailer->addReplyTo($envelope['reply_to'],$envelope['reply_to_name'])
+          || !$mailer->addAddress($envelope['recipient'],$envelope['recipient_name']))
+         return 'not_sent';
+      $mailer->Subject=$envelope['subject'];
+      $mailer->msgHTML($envelope['html']);
+      if (getenv('SIF_ENV')!=='development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
+          || trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'))!==$qa) return 'not_sent';
+      return MailConfig::send($mailer)?'qa':'review';
+   }
+
+   // Shared by delivery and preview. Never construct a mailer to preview.
+   public static function signatura($qui, $departament): Text {
+      $depart = $qui."<br>".$departament."<br>
+   	Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa<br>
+   	972 21 75 65 - 678 12 36 87<br>";
+
+      $urlPrisma = "<a style='text-decoration:none; font-size: 16px; color: #496baa!important' href='https://www.prisma.cat' target='_blank'>www.prisma.cat</a><br />";
+
+      $xarxes = "<div style='padding-top: 6px; border-bottom: 1px solid #7a7a7b; padding-bottom: 6px; max-width: 352px'>
+   		<a title='Instagram' name='Instagram' href='https://www.instagram.com/prisma.educacio/' target='_blank' style='text-decoration: none!important;'>
+   			<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/instagram.png'>
+   		</a><a title='YouTube' name='YouTube' href='https://www.youtube.com/channel/UCy5M8DYXgHm5IjI4MIUCXqg' target='_blank' style='text-decoration: none!important;'>
+   			<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/youtube.png'>
+   		</a><a title='Facebook' name='Facebook' href='https://www.facebook.com/PrisMaFormacio' target='_blank' style='text-decoration: none!important;'>
+   			<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/facebook.png'>
+   		</a><a title='X' name='X' href='https://x.com/PrisMaFormacio' target='_blank' style='text-decoration: none!important;'>
+   			<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/x.png'>
+   		</a><a title='Tiktok' name='Tiktok' href='https://www.tiktok.com/@prisma.educacio' target='_blank' style='text-decoration: none!important;'>
+   			<img border='0' style='height: 30px;' src='https://www.prisma.cat/img/social/firma/tiktok.png'>
+   		</a>
+   	</div>";
+
+   	$priv = "<p style='font-size:10px' align=justify><br />Aquest missatge es dirigeix exclusivament al seu destinatari; si no &eacute;s aix&iacute;, et preguem que ens ho comuniquis i l’esborris. La informaci&oacute; tractada pot ser confidencial i no est&agrave; permesa la seva comunicaci&oacute;, reproducci&oacute; o distribuci&oacute;. De conformitat amb el que disposa la normativa vigent en protecció de dades (<em>RGPD</em> i <em>LOPD</em>), les teves dades personals estan incorporades als nostres fitxers amb la finalitat de dur a terme correctament les gestions acad&eacute;miques i administratives i mantenir el contacte amb tu per via correu electr&ograve;nic. En qualsevol moment pots exercir els teus drets d'acc&eacute;s, rectificaci&oacute;, cancel·laci&oacute; i oposici&oacute; escrivint a l'Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa a atencio.usuari@formacio.prisma.cat. Consulta l’<a title=\"Avís legal\" name=\"Avís legal\" href=\"https://www.prisma.cat/avis-legal\" target=\"_blank\">Av&iacute;s legal</a> per a més informaci&oacute;.</p>";
+
+      $firma = new Text("<div style='font: 13px/ 1.5 Arial,Helvetica,sans-serif; '>");
+      $firma->addLast($depart);
+      $firma->addLast($urlPrisma);
+      $firma->addLast($xarxes);
+      $firma->addLast($priv);
+      $firma->addLast('</div>');
+
+      return $firma;
    }
 }
 ?>

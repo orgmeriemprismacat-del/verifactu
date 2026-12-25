@@ -37,7 +37,10 @@ final class CourseCancellationNoticeHandoff
             $row=$students[$id]??[];
             $paid=$e['paid_cents']??null;
             $method=$e['payment_method_label']??null;
-            if (!is_int($paid) || $paid<0 || !is_string($method) || ($paid>0 && trim($method)==='')
+            $scope=$e['recipient_money_scope']??null;
+            $neutral=$scope==='THIRD_PARTY_REVIEW';
+            if (($neutral?($paid!==null || $method!==''):(!is_int($paid) || $paid<0 || !is_string($method) || ($paid>0 && trim($method)==='')))
+                || ($row['recipient_money_scope']??null)!==$scope
                 || ($row['paid_cents']??null)!==$paid || ($row['payment_method_label']??null)!==$method
                 || ($row['payment_enrollment_id']??null)!==(string)$id)
                 $child['economic_snapshot_confirmed']=false;
@@ -168,6 +171,7 @@ final class CourseCancellationNoticeHandoff
             $students[]=['id'=>(string)$id,'payment_enrollment_id'=>(string)$id,'name'=>(string)$a['NOM'],
                 'surname'=>(string)$a['COGNOMS'],'document'=>(string)$a['DNI'],'email'=>(string)$a['CORREU'],
                 'phone'=>(string)$a['TELEFON'],'paid_cents'=>$economic['paid_cents']??null,'payment_method_label'=>$economic['payment_method_label']??null];
+            if (isset($economic['recipient_money_scope'])) $students[array_key_last($students)]['recipient_money_scope']=$economic['recipient_money_scope'];
         }
         $snapshot=array_intersect_key($manifest,array_flip(['operation_id','edition_id','year','month','course_code','previous_state','target_state']))+[
             'course_title'=>(string)$e['NOM_CURS'],'month_text'=>$month->getNomMesArticle(),

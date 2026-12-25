@@ -50,6 +50,12 @@ final class CourseCancellationPreview
                 'fiscal_action' => 'CHECK_COVERAGE',
                 'available_cents' => null,
             ];
+            if (array_key_exists('commercial_owner',$row)) {
+                if (!in_array($row['commercial_owner'],['ORDINARY','PACK','GRUP','USOC','REGAL','AMBIGUOUS_COMMERCIAL_OWNER',
+                    'SHARED_RECEIPT_REVIEW','CERTIFICATE_REVIEW','UNVERIFIED_COMMERCIAL_OWNER'],true))
+                    throw new InvalidArgumentException('CUR010 owner classification unavailable',409);
+                $rows[$row['id']]['commercial_owner']=$row['commercial_owner'];
+            }
         }
         ksort($rows, SORT_NUMERIC);
         $items = array_values($rows);

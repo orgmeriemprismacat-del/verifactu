@@ -26,7 +26,7 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
 
     public function __construct(private PDO $sif,private PDO $web,private object $intranet,private object $operator,
         private Closure $withEditionLease,private Closure $assertEditionLease,private Closure $readCanonicalChildren,
-        private Closure $stepCanonicalChild,private ?Closure $deliverPending=null,private bool $qaDelivery=false,private bool $resumeOnly=false) {}
+        private Closure $stepCanonicalChild,private ?Closure $deliverPending=null,private bool $qaDelivery=false,private bool $resumeOnly=false,private ?CourseCancellationSpecialistBridge $specialists=null) {}
 
     /** Wire the original signed UC006 and FAC044 commands to this owner. */
     public function executor(SifInternalApiClient $client):CourseCancellationBatchExecutor
@@ -124,7 +124,7 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
                 } catch (RuntimeException) {return null;}
                 if ($e['review']!==[] || $e['matched']===[] || array_diff($e['matched'],['TPV','Transferència'])!==[]) return null;
                 return implode(' i ',array_map(static fn(string $method):string=>$method==='TPV'?'targeta de dèbit o crèdit':'transferència bancària',$e['matched']));
-            });
+            },$this->specialists);
         $edition=(new CourseCancellationEditionCommit())->facts($this->sif,$manifest);
         if ($edition['edition_commit']==='COMMITTED') {
             if (CourseCancellationAcademicEffects::committedSnapshot($this->web,$manifest)!==$edition['web_snapshot'])
@@ -147,7 +147,13 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
         if ($next['action']==='CHILDREN_PENDING'? !in_array($action,$next['pending'],true):$next!==$action)
             throw new DomainException('CUR010 owner step differs from fresh evidence',409);
         $kind=$action['action'];
-        if ($kind==='OWNER_FINALIZE_ACADEMIC_EDITION') {
+        if ($kind==='OWNER_ADVANCE_SPECIALIST') {
+            if ($this->specialists===null) throw new DomainException('CUR010 native specialist unavailable',503);
+            $child=null;
+            foreach ($manifest['children'] as $entry) if ($entry['enrollment_id']===$action['enrollment_id']) $child=$entry;
+            if ($child===null) throw new DomainException('CUR010 native specialist child missing',409);
+            $this->specialists->step($this->sif,$this->web,$manifest,$child,$action,fn()=> $this->guard());
+        } elseif ($kind==='OWNER_FINALIZE_ACADEMIC_EDITION') {
             (new CourseCancellationEditionCommit())->run($this->sif,$this->web,$manifest,fn()=> $this->guard(),
                 function(PDO $web,array $m):void {
                     $this->finalizing=true;

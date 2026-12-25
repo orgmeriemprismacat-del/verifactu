@@ -84,6 +84,9 @@ final class EditionCancellationManifestRepository
             if (!is_array($c) || !is_int($id) || $id<=$last || ($c['original_state']??null)!=='0'
                 || ($c['child_key']??null)!=='CUR010-'.hash('sha256',$m['operation_id'].':'.$id))
                 throw new \DomainException('CUR010 invalid durable roster');
+            if (array_key_exists('commercial_owner',$c) && !in_array($c['commercial_owner'],['ORDINARY','PACK','GRUP','USOC','REGAL',
+                'AMBIGUOUS_COMMERCIAL_OWNER','SHARED_RECEIPT_REVIEW','CERTIFICATE_REVIEW','UNVERIFIED_COMMERCIAL_OWNER'],true))
+                throw new \DomainException('CUR010 invalid durable commercial owner');
             $request='CANCEL-'.substr(hash('sha256','CUR010:UC006:'.$m['event_uuid'].':'.$c['child_key']),0,32);
             if (in_array($request,$requests,true)) throw new \DomainException('CUR010 child identity collision');
             $requests[$id]=$request; $last=$id;

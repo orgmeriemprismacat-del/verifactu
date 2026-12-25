@@ -11,7 +11,7 @@ use Prisma\Sif\Service\ManualLinkedRuntime;
  * is only provisioned after all ingress paths are qualified by that owner. */
 final class CourseStatusPrivateFactory
 {
-    public static function build(Usuari $operator,PDO $sif,PDO $web):CourseStatusRuntime
+    public static function build(Usuari $operator,PDO $sif,PDO $web,?CourseCancellationSpecialistBridge $specialists=null):CourseStatusRuntime
     {
         if (getenv('SIF_ENV')!=='development' || getenv('INTRA_COURSE_STATUS_EXECUTION_DEV')!=='1'
             || !ManualLinkedRuntime::fenceEnabled() || getenv('SIF_AEAT_ENABLED')!=='0'
@@ -24,6 +24,6 @@ final class CourseStatusPrivateFactory
         $intranet=new Intranet(serialize($operator));
         $lease=new CourseStatusEditionLease($sif,$web);
         return new CourseStatusRuntime($sif,$web,$intranet,$operator,new SifInternalApiClient(),
-            $lease->withLease(...),$lease->assertHeld(...));
+            $lease->withLease(...),$lease->assertHeld(...),null,$specialists);
     }
 }
