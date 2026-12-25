@@ -217,9 +217,3 @@
 #refund-workspace #rows .link{padding:0;text-align:left}
 #refund-workspace #modal .choose button[aria-pressed=true]{background:#e5f1fc;color:#195589;border-color:#267ab0}
 #refund-workspace #bar button:disabled{opacity:.65;cursor:not-allowed}
-
-/* Explicit, isolated visual QA; keep the notice on the sample view only. */
-#refund-workspace .fixture-entry{text-align:right;margin:4px 0 12px;font-size:13px}
-#refund-workspace .fixture-entry a,#refund-workspace .fixture-notice a{color:#496baa;font-weight:600}
-#refund-workspace .fixture-notice{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin:4px 0 15px;border:1px solid #e3c991;border-radius:8px;background:#fff8e9;color:#624a20}
-#refund-workspace .fixture-notice a{margin-left:auto}

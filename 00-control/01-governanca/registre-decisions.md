@@ -5121,3 +5121,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-CUR010-LECTURA-ESTIL-2026-12-25-01
 
 **ACORDADA per Meriem:** recuperar paritat funcional/visual de la intranet original i el patró de les pantalles adaptades; es corregeix incompatibilitat WITH/SELECT-only del cens #2308 i es mantenen ACL, flags, mode transitori i desament real sense simulació. [Decisió i evidència](DEC-CUR010-LECTURA-ESTIL-2026-12-25-01.md). Proves PHP/Node i fixture SQL locals PASS; QA visual i MySQL/HTTP, migracions i desplegament NV. NO GO operatiu.
+
+
+## 2026-12-25 · DEC-INTRA-FAC044-SIF-DEV-2026-12-25-01
+
+**ACORDADA per Meriem:** retirar mostra alternativa #2309/#2316 i taules QA intra_dev; SQL manuals sobre taules reals SIF DEV sense flags ni devolucions. [Decisió](./DEC-INTRA-FAC044-SIF-DEV-2026-12-25-01.md) · [SQL i límits](../../sif/database/dev-fixtures/fac044/README.md). Node i lint PASS; MySQL/HTTP/FTP NV. Els casos de conciliació absent són negatius, no completen el flux fiscal.

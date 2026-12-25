@@ -226,18 +226,18 @@ function payment(c) {
         <div class="panel"><h3>${glyph.CreditCard}Com s’ha fet el retorn?</h3>
         <div class="choose"><button id="redsys">Redsys</button><button id="bank">Transferència</button></div>
         <div id="method"></div></div></div><div><div class="panel"><h3>${glyph.FileText}Justificant del retorn</h3>
-        ${(fixtureMode || (canLink(c)&&$('inbox').dataset.register==='1'))?`<label>Operació<select id="receiptMode">
+        ${canLink(c)&&$('inbox').dataset.register==='1'?`<label>Operació<select id="receiptMode">
             <option value="link">Vincular un retorn ja registrat al SIF</option>
             <option value="register">Registrar un retorn ja efectuat</option></select></label>
             <p id="registrationFields" class="hint" hidden>El SIF buscarà la prova signada a partir del justificant. Només es registrarà un retorn ja efectuat.</p>`:''}
-        <div class="drop" id="drop">${fixtureMode?`Adjunció desactivada en la mostra. PDF, JPG o PNG · 4 MiB.<input type="file" disabled aria-label="Justificant fictici">`:canLink(c)?`Selecciona el justificant original del retorn. PDF, JPG o PNG · 4 MiB.
+        <div class="drop" id="drop">${canLink(c)?`Selecciona el justificant original del retorn. PDF, JPG o PNG · 4 MiB.
         <input id="proof" type="file" accept="image/png,image/jpeg,application/pdf" aria-label="Justificant">
         <b id="attached"></b><button id="removeProof" hidden>Treure</button>`:'La verificació privada del justificant encara no està habilitada.'}</div>
         <p id="proofStatus" class="hint" role="status"></p></div>
         <div class="panel">${context}</div></div></div>`;
 }
 function bindReceipt(c) {
-    if (fixtureMode || !$('proof')) return;
+    if (!$('proof')) return;
     const field=$('proof'), msg=$('proofStatus'), submit=$('reviewReturn'), region=$('inside');
     let file=null, approval='', issued=0, busy=false, proposal=null, previewOnly=false;
     const registering=()=>$('receiptMode')?.value==='register';
@@ -292,7 +292,7 @@ function bindReceipt(c) {
         busy=true;
         let retry=true;
         try{
-            const res=await postRefund({method:'POST',credentials:'same-origin',redirect:'error',
+            const res=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
                 headers:{'X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},body});
             if(!res.ok) throw new Error();
             const review=await res.json();
@@ -358,7 +358,7 @@ function bindPayment(c) {
         $('method').innerHTML=(i?'<small>Beneficiari verificat amb el justificant · No introdueixis l’IBAN complet</small>':
             '<small>Comanda original de Redsys</small>'+c.charges.filter(p=>p.method==='Redsys').map(p=>esc(p.reference)).join(', '))+
             '<label>'+(i?'Referència de la transferència':'Referència del retorn de Redsys')+
-            '<input maxlength="120" id="returnRef" '+(canLink(c)||fixtureMode?'':'disabled')+'></label>';
+            '<input maxlength="120" id="returnRef" '+(canLink(c)?'':'disabled')+'></label>';
     }
     $('total').onclick=()=>amount(0);
     $('partial').onclick=()=>amount(1);
@@ -370,11 +370,7 @@ function bindPayment(c) {
     method($('redsys').disabled?1:0);
 }
 const token=$('inbox').dataset.csrf || '';
-const fixtureMode=$('inbox').dataset.fixture==='1';
-const editable=!fixtureMode && /^[a-f0-9]{64}$/.test(token);
-// Even if a future example renders a command button, never issue a network request.
-const postRefund=options=>fixtureMode ? Promise.reject(new Error('DEV_EXAMPLES_READ_ONLY'))
-    : fetch('/gestio/devolucions/',options);
+const editable=/^[a-f0-9]{64}$/.test(token);
 function splitDecision(panel,c,submit,protectedSplit=false) {
     const lots=c.decision_lots;
     const inputs=lots.map((lot,i)=>{
@@ -441,11 +437,10 @@ function pendingCourseChangeLink(c) {
 }
 function bindWorkflow(c) {
     const target=$('workflow');
-    if ((!editable && !fixtureMode) || c.state==='COMPLETED' || staleCases.has(c.case_id) || !Number.isSafeInteger(c.version)) return;
+    if (!editable || c.state==='COMPLETED' || staleCases.has(c.case_id) || !Number.isSafeInteger(c.version)) return;
     const commands=[];
     const changeLink=pendingCourseChangeLink(c);
-    if(changeLink || (fixtureMode && c.resolution==='CHANGE_PENDING' && c.origin==='Anul·lació de curs'))
-        commands.push(['open_course_change','Tramitar canvi de curs']);
+    if(changeLink) commands.push(['open_course_change','Tramitar canvi de curs']);
     const protectedRetention=canDecide(c) && c.retention_preview_only===false && ['Baixa','Anul·lació de curs'].includes(c.origin)
         && Array.isArray(c.enrollment_ids) && c.enrollment_ids.length===1 && Number.isSafeInteger(c.enrollment_ids[0])
         && c.enrollment_ids[0]>0 && Number.isSafeInteger(c.reserved_cents) && c.reserved_cents>0
@@ -497,9 +492,7 @@ function bindWorkflow(c) {
         options.append(button);
         button.onclick=()=>{
             if(action==='open_course_change') {
-                if(fixtureMode) {
-                    panel.textContent='Exemple de navegació: no s’obre cap matrícula real.';
-                } else if(!staleCases.has(c.case_id)) window.location.assign(changeLink);
+                if(!staleCases.has(c.case_id)) window.location.assign(changeLink);
                 return;
             }
             if(action==='retain' && !protectedRetention){
@@ -552,10 +545,6 @@ function bindWorkflow(c) {
                 option.onchange=update;update();
             }
             submit.onclick=async()=>{
-                if(fixtureMode){
-                    feedback.textContent='Acció de prova: no s’ha modificat l’expedient ni enviat cap petició.';
-                    return;
-                }
                 const selected=split?split():[];
                 if(!selected)return;
                 let reason=action==='start'?'':$('reason').value.trim();
@@ -579,7 +568,7 @@ function bindWorkflow(c) {
                 const request=beginCaseRequest(c);
                 if(!request) return;
                 try {
-                    const response=await postRefund({
+                    const response=await fetch('/gestio/devolucions/',{
                         method:'POST',credentials:'same-origin',redirect:'error',
                         headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
                         body:JSON.stringify(command)
@@ -604,7 +593,7 @@ function bindWorkflow(c) {
 function openCase(c) {
     if(directIntakeBusy||activeRequest!==null) return;
     $('title').textContent=c.reference+' · '+c.student;
-    const entries=!fixtureMode && $('inbox').dataset.invoices==='1' && Array.isArray(c.enrollment_ids)
+    const entries=$('inbox').dataset.invoices==='1' && Array.isArray(c.enrollment_ids)
         ? c.enrollment_ids.filter(id=>Number.isSafeInteger(id)&&id>0&&id<=2147483647)
             .map(id=>'<a target="_blank" rel="noopener noreferrer" href="/alumnes/factura/#/enrollment/'+id+'">Obrir el visor de factures · Matrícula '+id+'</a>').join('<br>')
         : '';
@@ -641,12 +630,12 @@ function openCase(c) {
         <div data-panel><div id="workflow"></div>${c.state==='COMPLETED'&&c.g!==4?'<p class="hint">No hi ha cap import pendent de retornar. L’expedient es tancarà quan totes les projeccions WEB estiguin confirmades. No registris un altre retorn.</p>':''}${c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'?'<p class="hint">El tram autoritzat ja està acreditat. Cal confirmar la projecció WEB abans de decidir sobre la resta reservada.</p>':''}${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel nou circuit de canvi de curs de Consulta alumne; no es pot tancar des d’aquesta pantalla.</p>':''}${c.resolution==='TRANSFER_PROJECTION_PENDING'?'<p class="hint">Traspàs registrat sense nou retorn. '+(c.transfer_projection_status==='ACKNOWLEDGED'?(c.reserved_cents>0?'La projecció WEB està confirmada; confirma el moviment i mantén el romanent reservat.':'La projecció WEB està confirmada; es pot tancar l’expedient.'):(c.transfer_projection_status==='PENDING'&&editable&&$('inbox').dataset.transferRecovery==='1'&&c.manage?'Pots recuperar la projecció del traspàs des de l’historial, sense repetir el moviment.':'Cal verificar la projecció WEB abans de tancar l’expedient.'))+'</p>':''}${c.transferAmountValid&&c.reserved_cents>0?'<p class="hint">Traspassat: '+eur(c.transferred_cents)+' · Romanent reservat: '+eur(c.reserved_cents)+'</p>':''}${facts(c)}${payment(c)}</div>
         <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div>${c.fiscal_status==='PENDING_REVIEW'?'<p class="hint">Cal revisar els documents al circuit fiscal autoritzat. Aquesta pantalla no emet rectificatives.</p>':''}<table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
         <div data-panel hidden>${recoverGap}${log||'Sense anotacions visibles'}</div></div>
-        <footer id="bar">${fixtureMode?'Mostra DEV: no es registrarà cap moviment ni cap canvi.':'No es poden registrar moviments bancaris des d’aquesta pantalla.'}${canSettle(c)?'<button id="reviewReturn" class="primary right" disabled>Comprovar el justificant</button>':''}</footer>`;
+        <footer id="bar">No es poden registrar moviments bancaris des d’aquesta pantalla.${canSettle(c)?'<button id="reviewReturn" class="primary right" disabled>Comprovar el justificant</button>':''}</footer>`;
     $('inside').querySelectorAll('[data-proof]').forEach(button=>button.onclick=async()=>{
         button.disabled=true;
         const version=Number(button.dataset.proof);
         try {
-            const response=await postRefund({method:'POST',credentials:'same-origin',redirect:'error',
+            const response=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
                 headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
                 body:JSON.stringify({action:'download_receipt',case_id:c.case_id,version})});
             if(!response.ok) throw Error();
@@ -668,7 +657,7 @@ function openCase(c) {
         if(!request) return;
         const status=$('gapStatus');
         try {
-            const response=await postRefund({method:'POST',credentials:'same-origin',redirect:'error',
+            const response=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
                 headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
                 body:JSON.stringify({action:'recover_unlinked_registration',case_id:c.case_id,version:c.version})});
             if(response.status===204){location.reload();return;}
@@ -687,7 +676,7 @@ function openCase(c) {
         const request=beginCaseRequest(c);
         if(!request) return;
         try {
-            const response=await postRefund({method:'POST',credentials:'same-origin',redirect:'error',
+            const response=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
                 headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
                 body:JSON.stringify({action:button.dataset.transfer==='1'?'recover_transfer_projection':'recover_projection',case_id:c.case_id,version:Number(button.dataset.recover)})});
             if(response.status!==204) throw Error();
@@ -759,7 +748,7 @@ if(editable && $('inbox').dataset.direct==='1'){
         directIntakeBusy=true;queueButton.disabled=queueMore.disabled=true;
         const cursor=reset?'':after;
         try{
-            const res=await postRefund({method:'POST',credentials:'same-origin',redirect:'error',
+            const res=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
                 headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
                 body:JSON.stringify({action:'list_direct_requests',after:cursor})});
             if(res.status!==200)throw Error();
@@ -816,7 +805,7 @@ if(editable && $('inbox').dataset.direct==='1'){
         directIntakeBusy=true;
         submit.disabled=input.disabled=true;
         try{
-            const res=await postRefund({method:'POST',credentials:'same-origin',redirect:'error',
+            const res=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
                 headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
                 body:JSON.stringify({action:incorporate?'create_direct_request':'preview_direct_request',request_id:id,...(incorporate?{review_token:reviewed.token}:{})})});
             if(res.status!==200)throw Error();
@@ -873,7 +862,7 @@ if(editable && $('inbox').dataset.intake==='1'){
         submit.disabled=input.disabled=true;
         status.textContent='Verificant la prova…';
         try{
-            const res=await postRefund({method:'POST',credentials:'same-origin',redirect:'error',
+            const res=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
                 headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
                 body:JSON.stringify({action:'import_staged',evidence_id:id})});
             if(res.status!==204)throw Error();

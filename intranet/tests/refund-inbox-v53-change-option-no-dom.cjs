@@ -19,11 +19,11 @@ class Element {
 const reset=()=>{nodes={workflow:new Element()};requests=[];navigations=[];};
 const context={
     document:{getElementById:id=>nodes[id],createElement:()=>new Element()},
-    editable:true,fixtureMode:false,staleCases:new Set(),token:'test',
+    editable:true,staleCases:new Set(),token:'test',
     window:{location:{assign:url=>navigations.push(url)}},
     location:{reload:()=>navigations.push('reload')},history:{replaceState:(_a,_b,hash)=>navigations.push(hash)},
     eur:v=>String(v),beginCaseRequest:()=>({}),endCaseRequest:()=>{},
-    postRefund:async(params)=>{requests.push({url:'/gestio/devolucions/',params});return {status:409};},
+    fetch:async(url,params)=>{requests.push({url,params});return {status:409};},
 };
 const code='const $=id=>document.getElementById(id);'+
     source.slice(source.indexOf('const canDecide ='),source.indexOf('function choice('))+
