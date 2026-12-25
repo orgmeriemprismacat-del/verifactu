@@ -49,4 +49,12 @@ $account=['id'=>'42','username'=>'stable','email'=>'old@example.invalid','auth'=
 $proof=IntranetMoodleIdentityOwner::fingerprint($account);
 verifyPending($proof===hash('sha256',json_encode($account,JSON_THROW_ON_ERROR)),'native account fingerprint interoperable');
 verifyPending($proof!==IntranetMoodleIdentityOwner::fingerprint(array_replace($account,['email'=>'new@example.invalid'])),'CAS detects changed account');
-echo "PASS SQLite pending scope, causal completion, native account fingerprint and MyISAM lock contract\n";
+$after=array_replace($account,['email'=>'new@example.invalid','timemodified'=>'11']);
+$expected=['method'=>'LEGACY_MANUAL_V1','site'=>'campus','account_id'=>'42','identity_fingerprint'=>IntranetMoodleIdentityOwner::identityFingerprint($account)];
+$inspection=['site'=>'campus','accounts'=>[$after],'duplicates'=>['42']];
+verifyPending(IntranetMoodleIdentityOwner::verified($inspection,$expected,'new@example.invalid'),'native UI readback matches stable account');
+verifyPending(!IntranetMoodleIdentityOwner::verified($inspection,$expected,'old@example.invalid'),'incorrect email rejected');
+verifyPending(!IntranetMoodleIdentityOwner::verified(array_replace($inspection,['site'=>'other']),$expected,'new@example.invalid'),'wrong campus rejected');
+verifyPending(!IntranetMoodleIdentityOwner::verified($inspection,array_replace($expected,['method'=>'PLUGIN']),'new@example.invalid'),'old pending contract cannot be falsely closed');
+verifyPending(!IntranetMoodleIdentityOwner::verified(array_replace($inspection,['accounts'=>[array_replace($after,['username'=>'other'])]]),$expected,'new@example.invalid'),'changed account rejected');
+echo "PASS SQLite pending scope, causal completion, manual account readback and MyISAM lock contract\n";

@@ -89,7 +89,8 @@ try {
     if ($action==='identity_projection_resume') {
         IntranetStudentConsultationAccess::requireEditPermission($user);
         $input=$body(1000);
-        if (!$hasExactFields($input,['id','dni'])) throw new RuntimeException('Camps d’identitat invàlids',422);
+        if (!$hasExactFields($input,['id','dni','campus_reviewed']) || $input['campus_reviewed']!==true)
+            throw new RuntimeException('Confirma la revisió manual del campus Moodle i les sessions.',422);
         $renderJson(IntranetAcademicIdentityProjection::resume($positiveId($input['id']),$studentId($input['dni']),$actor));
         return;
     }

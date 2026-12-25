@@ -1,5 +1,7 @@
 # DEC-INTRA-2023-IDENTITAT-CAMPUS-REMOT-MYISAM-2026-12-25-01
 
+> **SUPERADA PARCIALMENT PER [DEC-INTRA-2023-IDENTITAT-MOODLE-LEGACY-2026-12-25-01](DEC-INTRA-2023-IDENTITAT-MOODLE-LEGACY-2026-12-25-01.md)**: retirat el plugin candidat i la instal·lació/configuració descrita més avall. La resta del document és històric; es conserven els locks MyISAM READ, PENDING causal i garanties fiscals/PAY. No executar les instruccions de desplegament del plugin.
+
 Data 25/12/2026. Abast #2208/#2306, AL-002/003/025, UC-2023 i UC-1764/1765.
 Aprovació expressa de Meriem: «doncs acaba d'implementar el propietari de campus Moodle remots, la invalidació de memòria cau i sessions i les correccions vinculades amb MyISAM. integra-ho amb el main, mantenint el mode transitori i sense activar cap flag.»
 
