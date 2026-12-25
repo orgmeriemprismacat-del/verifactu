@@ -22,8 +22,9 @@ class MailSMTPComviveBBCC {
    public function __construct($username, $password, $nomFrom, $correuFrom, $nomReply, $correuReply, $nomTo, $correuTo, $subject, $missatge, $qui, $departament) {
       date_default_timezone_set('Europe/Madrid');
 
-      require_once dirname(__DIR__) . '/private/vendor/PHPMailerAutoload.php';
-      $this->mailer = new PHPMailer;
+      require_once __DIR__ . '/IntranetPrivateDependencies.php';
+      try { $this->mailer = IntranetPrivateDependencies::newMailer(); }
+      catch (RuntimeException) { return; }
       $this->mailer->CharSet = 'UTF-8';
       require_once __DIR__ . '/MailConfig.php';
       require_once __DIR__ . '/Text.php';

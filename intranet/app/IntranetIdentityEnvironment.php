@@ -6,6 +6,7 @@ final class IntranetIdentityEnvironment
 {
     private const SOURCES = [
         'IntranetIdentityEnvironment.php', 'InvoiceReadDatabaseConnection.php',
+        'IntranetMysqliConnection.php',
         'ConnexioWeb.php', 'ConnexioIntranet.php',
         'IntranetRuntimeEnvironment.php',
         'IntranetRbacAuthorization.php',

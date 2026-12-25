@@ -171,12 +171,12 @@ class Mail {
    public function sendMessage() {
       try {
          require_once __DIR__ . '/MailConfig.php';
-         require_once dirname(__DIR__) . '/private/vendor/PHPMailerAutoload.php';
+         require_once __DIR__ . '/IntranetPrivateDependencies.php';
          $reply = $this->correuReply;
          $identity = MailConfig::nativeIdentity($this->correuFrom, $reply);
          if ($identity === false) return false;
          list($from, $username, $password) = $identity;
-         $mailer = new PHPMailer;
+         $mailer = IntranetPrivateDependencies::newMailer();
          $mailer->CharSet = 'UTF-8';
          if (!MailConfig::configure($mailer, $username, $password, $from)) return false;
          if (!$mailer->setFrom($from, $this->nomFrom)) return MailConfig::failure('Mail: remitent invalid');

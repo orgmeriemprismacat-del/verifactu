@@ -540,9 +540,22 @@ final class IntranetRuntimeEnvironment
         $values = array_intersect_key($values, $allowed);
         // Process configuration wins as a whole bundle. A partial override remains
         // incomplete and fails only when its legacy connector is requested.
+        $bundles = [];
         foreach (self::LEGACY_CONNECTION_PREFIXES as $prefix) {
-            $bundle = array_map(static fn(string $suffix): string => $prefix . '_' . $suffix,
+            $bundles[] = array_map(static fn(string $suffix): string => $prefix . '_' . $suffix,
                 ['HOST','NAME','USER','PASSWORD','PORT']);
+        }
+        $bundles[] = ['GESTIO_ADMIN_DB_HOST','GESTIO_ADMIN_DB_NAME','GESTIO_ADMIN_DB_USER',
+            'GESTIO_ADMIN_DB_PASSWORD','GESTIO_ADMIN_DB_PORT','GESTIO_ADMIN_DB_SOCKET'];
+        // Only group DSNs already admitted by the explicit allowlist, including dedicated writers.
+        foreach (array_keys($allowed) as $key) {
+            if (!str_ends_with($key, '_DSN')) continue;
+            $prefix = substr($key, 0, -4);
+            if (isset($allowed[$prefix . '_USER'], $allowed[$prefix . '_PASSWORD'])) {
+                $bundles[] = [$key, $prefix . '_USER', $prefix . '_PASSWORD'];
+            }
+        }
+        foreach ($bundles as $bundle) {
             if (array_filter($bundle, static fn(string $key): bool => getenv($key) !== false) !== []) {
                 foreach ($bundle as $key) unset($values[$key]);
             }

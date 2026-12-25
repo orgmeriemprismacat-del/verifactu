@@ -9,12 +9,12 @@ declare(strict_types=1);
 if(realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__){http_response_code(404);return;}
 $public=realpath((string)(getenv('SIF_UC130_PAY_DOCUMENT_ROOT')?:($_SERVER['DOCUMENT_ROOT']??'')));
 $secret=getenv('SIF_UC130_GRANT_SECRET');
-$dsn=getenv('SIF_UC130_COMMERCIAL_DB_DSN');$user=getenv('SIF_UC130_COMMERCIAL_DB_USER');
+$dsn=getenv('SIF_UC130_COMMERCIAL_DB_DSN');$user=getenv('SIF_UC130_COMMERCIAL_DB_USER');$password=getenv('SIF_UC130_COMMERCIAL_DB_PASSWORD');
 if(!in_array(getenv('SIF_ENV'),['development','preproduction'],true)||!$public||!is_dir($public)
     ||str_starts_with((string)realpath(__FILE__),rtrim($public,'/').'/')
     ||!is_string($secret)||strlen($secret)<32||!is_string($dsn)||!str_starts_with($dsn,'mysql:')
-    ||!is_string($user)||$user==='')throw new RuntimeException('UC130_PAY_PRIVATE_RUNTIME_UNAVAILABLE',503);
-$commercial=new PDO($dsn,$user,getenv('SIF_UC130_COMMERCIAL_DB_PASSWORD')?:'',[
+    ||!is_string($user)||$user===''||!is_string($password)||$password==='')throw new RuntimeException('UC130_PAY_PRIVATE_RUNTIME_UNAVAILABLE',503);
+$commercial=new PDO($dsn,$user,$password,[
     PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,
 ]);
 if($commercial->query('SELECT DATABASE()')->fetchColumn()!==

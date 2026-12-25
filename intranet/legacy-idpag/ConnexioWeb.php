@@ -1,5 +1,7 @@
 <?php
 require_once dirname(__DIR__).'/app/TransitionalLegacyWriterGuard.php';
+require_once dirname(__DIR__).'/app/IntranetLegacyDatabaseConfig.php';
+require_once dirname(__DIR__).'/app/IntranetMysqliConnection.php';
 /**
 * @class ConnexioWeb
 * @brief Contó tota la informació relacionada amb la connexió a la base de dades Intranet
@@ -8,6 +10,7 @@ class ConnexioWeb {
    public $servidor; /**< string Nom de la maquina on es troba la BD, generalment es localhost */
    public $nomBD; /**< string Nom de la BD  */
    public $nomUsuari; /**< string Nom del usuari autoritzat a entrar a la BD  */
+   public $port;
    public $password; /**< string Contrasenyaa de l'usuari */
    public $numRows; /**< string Numero files de la consulta */
 
@@ -29,7 +32,8 @@ class ConnexioWeb {
    public function __construct()
    {
       self::assertLegacyAvailable();
-      require __DIR__ . '/parametres-connexio-web.php'; //Fitxer que conté el user, password, server, dbname
+      ['host'=>$servidor,'name'=>$bbdd,'user'=>$usuari,'password'=>$pw,'port'=>$port] = IntranetLegacyDatabaseConfig::read('WEB');
+      $this->port = $port;
 
       $this->servidor=$servidor;
       $this->nomBD=$bbdd;
@@ -46,14 +50,8 @@ class ConnexioWeb {
    {
       self::assertLegacyAvailable();
       /* Obrim la connexió */
-      $this->connexio = new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD);
-
-      /* Comprovem la connexió */
-      if (mysqli_connect_errno()) {
-         throw new Exception("No es pot connectar: " . mysqli_connect_error());
-      }
-
-      $this->connexio->set_charset("utf8");
+      $this->desconectarBD();
+      $this->connexio = IntranetMysqliConnection::open($this->servidor, $this->nomUsuari, $this->password, $this->nomBD, $this->port, 'utf8');
    }
 
    /*
@@ -96,13 +94,9 @@ class ConnexioWeb {
    function reserveIdPag($timeoutSeconds = 10)
    {
       self::assertLegacyAvailable();
-      $db = new mysqli($this->servidor, $this->nomUsuari, $this->password, $this->nomBD);
-      if ($db->connect_errno) {
-         throw new Exception('No es pot obrir la connexio WEB per reservar IDPAG');
-      }
+      $db = IntranetMysqliConnection::open($this->servidor, $this->nomUsuari, $this->password, $this->nomBD, $this->port, 'utf8mb4');
       $lockHeld = false;
       try {
-         $db->set_charset('utf8mb4');
          $lockName = 'prisma_inscripcions_idpag_allocator';
          $stmt = $db->prepare('SELECT GET_LOCK(?, ?)');
          if (!$stmt) {
@@ -184,7 +178,7 @@ class ConnexioWeb {
    */
    function closeStmt()
    {
-      $this->sentencia->close();
+      if ($this->sentencia) { $statement = $this->sentencia; $this->sentencia = null; $statement->close(); }
    }
 
    /*
@@ -194,7 +188,8 @@ class ConnexioWeb {
    function desconectarBD()
    {
       $this->releaseIdPag();
-      $this->connexio->close();
+      $this->sentencia = null;
+      if ($this->connexio) { $connection = $this->connexio; $this->connexio = null; $connection->close(); }
    }
 }
 ?>

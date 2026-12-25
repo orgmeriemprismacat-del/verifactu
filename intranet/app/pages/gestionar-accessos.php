@@ -58,10 +58,8 @@ function accessManagerDb(): mysqli {
                 throw new RuntimeException('Connexió d’escriptura no configurada', 503);
             }
             $stage = 'WRITER_CONNECTION';
-            $db = new mysqli($writer['host'], $writer['user'], $writer['password'], 'intra_dev', $writer['port']);
-            if (!$db->set_charset('utf8mb4')) {
-                throw new RuntimeException('Connexió d’escriptura no disponible', 503);
-            }
+            require_once dirname(__DIR__) . '/IntranetMysqliConnection.php';
+            $db = IntranetMysqliConnection::open($writer['host'], $writer['user'], $writer['password'], 'intra_dev', $writer['port'], 'utf8mb4');
         } else {
             $stage = 'READER_CONNECTION';
             // Use the already configured intranet read channel while every POST

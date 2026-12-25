@@ -36,16 +36,19 @@ final class CourseStatusPreviewBridge
         $host=$parts['host']??'';
         $port=$parts['port']??'3306';
         $user=(string)(getenv('SIF_LEGACY_DB_USER')?:'');
+        $password=getenv('SIF_LEGACY_DB_PASSWORD');
         if (($parts['dbname']??'')!=='web_dev' || $host==='' || str_contains($host,"\0")
-            || $user==='' || !ctype_digit($port) || (int)$port<1 || (int)$port>65535
+            || $user==='' || !is_string($password) || $password==='' || !ctype_digit($port) || (int)$port<1 || (int)$port>65535
             || ($parts['charset']??'utf8mb4')!=='utf8mb4')
             throw new RuntimeException('WEB_READ_UNAVAILABLE',503);
-        return new PDO('mysql:host='.$host.';port='.$port.';dbname=web_dev;charset=utf8mb4',
-            $user,(string)(getenv('SIF_LEGACY_DB_PASSWORD')?:''),[
+        $db = new PDO('mysql:host='.$host.';port='.$port.';dbname=web_dev;charset=utf8mb4',
+            $user,$password,[
                 PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_EMULATE_PREPARES=>false,
                 PDO::ATTR_PERSISTENT=>false,
             ]);
+        if ($db->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') throw new RuntimeException('WEB_READ_UNAVAILABLE',503);
+        return $db;
     }
 
     public static function run(array $server,string $body): array

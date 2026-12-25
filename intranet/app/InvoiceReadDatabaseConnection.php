@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
+require_once __DIR__ . '/IntranetMysqliConnection.php';
 
 /** Prepared reader for the UC-001 identity/lookup path; not a legacy writer. */
 abstract class InvoiceReadDatabaseConnection
@@ -15,6 +16,7 @@ abstract class InvoiceReadDatabaseConnection
 
     public function connectarBD(): void
     {
+        $this->desconectarBD();
         IntranetRuntimeEnvironment::load();
         $environment = getenv('SIF_ENV');
         $prefix = $this->configurationPrefix();
@@ -49,18 +51,12 @@ abstract class InvoiceReadDatabaseConnection
             || ($environment === 'test' && !in_array($host, ['127.0.0.1', 'localhost', '::1'], true))) {
             throw new RuntimeException('Connexio de lectura fora de la frontera autoritzada', 503);
         }
-        $this->openReadConnection($host, $user, (string) (getenv($prefix . '_PASSWORD') ?: ''), $expected, (int) $port);
+        $this->openReadConnection($host, $user, (string) getenv($prefix . '_PASSWORD'), $expected, (int) $port);
     }
 
     private function openReadConnection(string $host, string $user, string $password, string $database, int $port): void
     {
-        try {
-            $connection = new mysqli($host, $user, $password, $database, $port);
-            $connection->set_charset('utf8mb4');
-            $this->connexio = $connection;
-        } catch (Throwable $exception) {
-            throw new RuntimeException('No es pot obrir la connexio de lectura', 503, $exception);
-        }
+        $this->connexio = IntranetMysqliConnection::open($host, $user, $password, $database, $port, 'utf8mb4');
     }
 
     /** Caller owns the returned statement; use for nested read-only queries. */
@@ -85,16 +81,18 @@ abstract class InvoiceReadDatabaseConnection
     public function closeStmt(): void
     {
         if ($this->statement !== null) {
-            $this->statement->close();
+            $statement = $this->statement;
             $this->statement = null;
+            try { $statement->close(); } catch (Error) { /* already closed by the caller */ }
         }
     }
     public function desconectarBD(): void
     {
         $this->closeStmt();
         if ($this->connexio !== null) {
-            $this->connexio->close();
+            $connection = $this->connexio;
             $this->connexio = null;
+            try { $connection->close(); } catch (Error) { /* already closed by the caller */ }
         }
     }
 }

@@ -1857,24 +1857,9 @@ class IntranetProva
 	}
 
 	public function getAllCalendarsGoogle() {
-		require_once dirname(__DIR__) . '/private/vendor/google-api-php-client/vendor/autoload.php';
-
-		$client = new Google_Client();
-		$client->setAuthConfig(IntranetPrivateFilePaths::googleClientConfig());
-		$client->addScope(Google_Service_Calendar::CALENDAR_READONLY);
-
-		$tokenPath = IntranetPrivateFilePaths::googleToken((string) $this->usuari->getUsuari()->get());
-		if (file_exists($tokenPath)) {
-			 $accessToken = json_decode(file_get_contents($tokenPath), true);
-			 $client->setAccessToken($accessToken);
-		}
-		else {
-			$mostrar .= "<p>
-			No existeix el token ".$tokenPath."
-			</p>";
-		}
-
-		$service = new Google_Service_Calendar($client);
+		require_once __DIR__ . '/IntranetPrivateDependencies.php';
+		$client = IntranetPrivateDependencies::googleCalendarClient((string) $this->usuari->getUsuari()->get());
+		$service = IntranetPrivateDependencies::newGoogleCalendar($client);
 
 		$dateToday1 = "2010-".date("m")."-".date('d')." 00:00:00";
 		$dateFirstNow = new DateTime($dateToday1);
@@ -17798,7 +17783,13 @@ class IntranetProva
 	private function __mostrarPage_Cursos_CursosNous() {
 		// $mostrar = "__mostrarPage_Cursos_CursosNous<br />";
 
-		$calendari = $this->getEventsCalendarCursosNous();
+		try {
+			$calendari = $this->getEventsCalendarCursosNous();
+		} catch (Throwable $error) {
+			$reference = bin2hex(random_bytes(8));
+			error_log('INTRA_GOOGLE_CALENDAR_FAILED ref=' . $reference);
+			return "<div role='alert' class='alert alert-warning'>No s’ha pogut carregar el calendari de cursos nous. Referència: ".$reference."</div>";
+		}
 		$mostrar = "<div id='cursos-nous' class='card card-blau'>
 			<div class='d-flex flex-column justify-content-center align-items-center w-100 text-center border-bottom card-header'>
 				<p class='title font-weight-bold text-center py-3 mb-0 align-items-center justify-content-center d-flex'>
@@ -17821,22 +17812,9 @@ class IntranetProva
 	*/
 	public function getEventsCalendarCursosNous() {
 
-		require_once dirname(__DIR__) . '/private/vendor/google-api-php-client/vendor/autoload.php';
-
-		$client = new Google_Client();
-		$client->setAuthConfig(IntranetPrivateFilePaths::googleClientConfig());
-		$client->addScope(Google_Service_Calendar::CALENDAR_READONLY);
-
-		$tokenPath = IntranetPrivateFilePaths::googleToken((string) $this->usuari->getUsuari()->get());
-		if (file_exists($tokenPath)) {
-			 $accessToken = json_decode(file_get_contents($tokenPath), true);
-			 $client->setAccessToken($accessToken);
-		}
-		else {
-			$mostrar .= "<p>No existeix el token ".$tokenPath."</p>";
-		}
-
-		$service = new Google_Service_Calendar($client);
+		require_once __DIR__ . '/IntranetPrivateDependencies.php';
+		$client = IntranetPrivateDependencies::googleCalendarClient((string) $this->usuari->getUsuari()->get());
+		$service = IntranetPrivateDependencies::newGoogleCalendar($client);
 
 		$dateToday1 = "2010-".date("m")."-".date('d')." 00:00:00";
 		$dateFirstNow = new DateTime($dateToday1);
@@ -17928,24 +17906,9 @@ class IntranetProva
 
 	public function mostrarModal_Previsualitzacio_Calendar($calendarId, $eventId) {
 
-		require_once dirname(__DIR__) . '/private/vendor/google-api-php-client/vendor/autoload.php';
-
-		$client = new Google_Client();
-		$client->setAuthConfig(IntranetPrivateFilePaths::googleClientConfig());
-		$client->addScope(Google_Service_Calendar::CALENDAR_READONLY);
-
-		$tokenPath = IntranetPrivateFilePaths::googleToken((string) $this->usuari->getUsuari()->get());
-		if (file_exists($tokenPath)) {
-			 $accessToken = json_decode(file_get_contents($tokenPath), true);
-			 $client->setAccessToken($accessToken);
-		}
-		else {
-			$mostrar .= "<p>
-			No existeix el token ".$tokenPath."
-			</p>";
-		}
-
-		$service = new Google_Service_Calendar($client);
+		require_once __DIR__ . '/IntranetPrivateDependencies.php';
+		$client = IntranetPrivateDependencies::googleCalendarClient((string) $this->usuari->getUsuari()->get());
+		$service = IntranetPrivateDependencies::newGoogleCalendar($client);
 
 		$calendar = $service->calendarList->get($calendarId);
 		$calendarColorId = $calendar->getColorId();
