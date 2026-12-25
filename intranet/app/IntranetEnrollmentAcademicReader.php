@@ -325,6 +325,7 @@ final class IntranetEnrollmentAcademicReader
                 $result = ['status' => 'course', 'course_id' => $courseId];
                 $username = (string) ($username ?? '');
                 if ($username !== '' && strlen($username) <= 100) {
+                    try {
                     $users = self::rows($moodle,
                         IntranetConsultaInformacioFields::MOODLE_USER_SQL, 's', [$username]);
                     if (count($users) === 1) {
@@ -334,6 +335,10 @@ final class IntranetEnrollmentAcademicReader
                             $result['status'] = 'ready';
                             $result['user_id'] = $userId;
                         }
+                    }
+                    } catch (Throwable $error) {
+                        error_log('INTRA_DEV_ACADEMIC_CAMPUS_USER_READ_UNAVAILABLE class='.get_class($error));
+                        $result['user_lookup_unavailable']=true;
                     }
                 }
                 return $result;
@@ -449,9 +454,9 @@ final class IntranetEnrollmentAcademicReader
         if (($campus['status']??'')==='pending') {
             $html.='<p role="status" class="small text-muted mb-0">Carregant els accessos de Moodle…</p>';
         } elseif (($campus['status']??'')==='unavailable') {
-            $html.='<p class="small text-muted mb-0">No s’ha pogut consultar el Moodle. Les dades de la matrícula continuen disponibles.</p>';
+            $html.='<p data-campus-retry="1" class="small text-muted mb-0">No s’ha pogut consultar el Moodle. Les dades de la matrícula continuen disponibles.</p>';
         } elseif (($campus['status']??'')==='course') {
-            $html.='<p class="small text-muted mb-0">No s’ha acreditat la relació de l’usuari amb el curs de Moodle. Els accessos personals no estan disponibles.</p>';
+            $html.='<p'.(($campus['user_lookup_unavailable']??false)?' data-campus-retry="1"':'').' class="small text-muted mb-0">'.(($campus['user_lookup_unavailable']??false)?'No s’ha pogut consultar la vinculació personal al Moodle.':'No s’ha acreditat la relació de l’usuari amb el curs de Moodle.').' Els accessos personals no estan disponibles.</p>';
         } elseif (($campus['status']??'')!=='ready') {
             $html.='<p class="small text-muted mb-0">Curs no localitzat al Moodle actual.</p>';
         }

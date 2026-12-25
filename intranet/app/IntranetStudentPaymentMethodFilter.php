@@ -36,7 +36,7 @@ final class IntranetStudentPaymentMethodFilter
         if ($candidates === []) return [];
         require_once __DIR__ . '/SifInternalApiClient.php';
         [$actor,$roles] = SifAuthenticatedActor::fromUser($user);
-        $client = new SifInternalApiClient();
+        $client = SifInternalApiClient::forStudentConsultation();
         $connection = new ConnexioWeb();
         $connection->connectarBD();
         try {

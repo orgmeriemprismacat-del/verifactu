@@ -17,7 +17,8 @@ $response=['ok'=>true,'read_only'=>true,'projection'=>'FULL',
         $invoice('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',42,[
             $pdf,$pdf,['ID'=>12,'TIPUS'=>'XML','ESTAT'=>'READY'],
             ['ID'=>13,'TIPUS'=>'PDF','ESTAT'=>'PENDING'],['ID'=>14,'TIPUS'=>[],'ESTAT'=>'READY'],
-            ['ID'=>2147483648,'TIPUS'=>'PDF','ESTAT'=>'READY']]),
+            ['ID'=>2147483648,'TIPUS'=>'PDF','ESTAT'=>'READY'],
+            ['ID'=>15,'TIPUS'=>'PDF','ESTAT'=>'READY','UUID_FACTURA'=>'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb']]),
         $invoice('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',43,[['ID'=>99,'TIPUS'=>'PDF','ESTAT'=>'READY']]),
     ],
     'fund_movements'=>[],'payments'=>[],'payment_allocations'=>[],'invoice_outstanding'=>[],
@@ -25,6 +26,16 @@ $response=['ok'=>true,'read_only'=>true,'projection'=>'FULL',
 $result=IntranetEnrollmentEconomicHistory::project($response,42,'TEST');
 if (count($result['documents'])!==1 || $result['documents'][0]['pdf_ids']!==[11])
     throw new RuntimeException('Unexpected contextual PDF scope');
+$partial=$response;
+unset($partial['fund_movements'],$partial['payment_allocations'],$partial['pending_review']);
+$documents=IntranetEnrollmentEconomicHistory::project($partial,42,'TEST',true);
+if ($documents['coverage']!=='SELECTED_DOCUMENTS'||$documents['documents'][0]['pdf_ids']!==[11]
+    ||$documents['documents'][0]['pending']!==null||$documents['payments']!==[]||$documents['movements']!==[])
+    throw new RuntimeException('Unexpected invoice-only projection');
+try {
+    IntranetEnrollmentEconomicHistory::project($partial,42,'TEST');
+    throw new LogicException('Incomplete full history accepted');
+} catch (UnexpectedValueException) {}
 if (Uc007InvoiceEntryPageTag::pageReady() || Uc007InvoiceEntryPageTag::documentReady())
     throw new RuntimeException('Test must not run with an approved release channel');
 echo "CONTEXTUAL_INVOICE_PDF: exact linked document, PDF-only metadata, absent channel stays closed PASS\n";

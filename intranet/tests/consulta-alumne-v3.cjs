@@ -21,7 +21,7 @@ for (const key of ['A_PAGAR','PAGAMENT','FRACCIONAT'])
 for (const hook of ['#mostra-cerca-avancada','#eliminar-filtres','#mostra-tots-registres','.prisma-enrollment-kind','.cns-factura','.cns-certificat','prisma:alumne:loaded','personal_save'])
     assert(js.includes(hook));
 const presentation = js.slice(js.indexOf('function decorateStudent'), js.indexOf('function enableVisibleEditors'));
-assert(presentation.includes('result.movements') && presentation.includes("read('economic_history',{id:id,dni:student})"));
+assert(presentation.includes('result.movements') && presentation.includes("read(invoicesOnly?'enrollment_invoices':'economic_history',{id:id,dni:student})"));
 assert(!presentation.includes('invoice_outstanding_total') && !presentation.includes('result.fund_movements'));
 assert(!/\bwrite\(|credit_balance|registerPayment|issueInvoice/.test(presentation));
 assert(css.includes('.v3-off') && css.includes('.v3-rows[hidden]'));

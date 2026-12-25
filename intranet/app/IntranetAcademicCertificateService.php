@@ -72,10 +72,10 @@ final class IntranetAcademicCertificateService
         $stmt = $db instanceof ConnexioWeb ? $db->prepareIndependent($sql) : $db->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura acadèmica no disponible', 503);
         try {
-            $stmt->bind_param('is', $id, $dni);
-            if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) {
-                throw new RuntimeException('Matrícula acadèmica no trobada o ambigua', 404);
+            if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()) {
+                throw new RuntimeException('Lectura acadèmica no disponible',503);
             }
+            if ($stmt->num_rows!==1) throw new RuntimeException('Matrícula acadèmica no trobada o ambigua',$stmt->num_rows===0?404:409);
             $stmt->bind_result($storedDni, $inscrit, $certificat, $generat, $apagar, $pagament,
                 $obsCert, $estat, $futur, $actiu, $acabat, $snapshot);
             if ($stmt->fetch() !== true || $storedDni !== $dni || !is_string($snapshot) || preg_match('/^[a-f0-9]{64}$/D',$snapshot)!==1) throw new RuntimeException('Lectura acadèmica incompleta', 503);

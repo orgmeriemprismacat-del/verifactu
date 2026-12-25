@@ -10,7 +10,7 @@ final class IntranetCourseChangeEconomicEvidence
         try {
             require_once __DIR__.'/SifInternalApiClient.php';
             [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-            $rows=(new SifInternalApiClient())->readEnrollmentDirectChargeMethods($actor,$roles,[$id]);
+            $rows=(SifInternalApiClient::forStudentConsultation())->readEnrollmentDirectChargeMethods($actor,$roles,[$id]);
             return $rows===[] ? 'NO_DIRECT_MATCH' : 'DIRECT_CHARGE';
         } catch (Throwable) {
             return 'UNAVAILABLE';
@@ -22,7 +22,7 @@ final class IntranetCourseChangeEconomicEvidence
         try {
             require_once __DIR__ . '/SifInternalApiClient.php';
             [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-            $result = (new SifInternalApiClient())->viewStudentEconomics($actor, $roles, $id);
+            $result = (SifInternalApiClient::forStudentConsultation())->viewStudentEconomics($actor, $roles, $id);
             if (($result['_http_status'] ?? null) !== 200) return ['status' => 'UNAVAILABLE'];
             return self::project($result, $id, $dni);
         } catch (Throwable) {

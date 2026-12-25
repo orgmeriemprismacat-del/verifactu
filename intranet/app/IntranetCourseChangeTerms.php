@@ -12,7 +12,7 @@ final class IntranetCourseChangeTerms
             require_once $reader;
             require_once __DIR__.'/SifInternalApiClient.php';
             [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-            $client=new SifInternalApiClient();
+            $client=SifInternalApiClient::forStudentConsultation();
             $e=IntranetEnrollmentPaymentReader::methodEvidence($id,
                 static fn(string $method):array=>$client->searchEnrollmentPaymentMethods($actor,$roles,$method,0,[$id]));
             if (($e['review']??null)!==[] || !is_array($e['matched']??null)) return 'REVIEW';

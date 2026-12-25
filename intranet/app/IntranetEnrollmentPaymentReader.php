@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/ConnexioWeb.php';
+require_once __DIR__ . '/SifAuthenticatedActor.php';
 
 /**
  * Transitional #2006. Selected enrollment WEB projection and positive SIF
@@ -29,7 +30,7 @@ final class IntranetEnrollmentPaymentReader
             // checks instead of duplicating them or inferring from invoices.
             require_once __DIR__ . '/SifInternalApiClient.php';
             [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-            $client = new SifInternalApiClient();
+            $client = SifInternalApiClient::forStudentConsultation();
             $evidence = self::methodEvidence($id,
                 static fn (string $method): array =>
                     $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id]));
@@ -126,7 +127,7 @@ final class IntranetEnrollmentPaymentReader
     {
         require_once __DIR__ . '/SifInternalApiClient.php';
         [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-        $client = new SifInternalApiClient();
+        $client = SifInternalApiClient::forStudentConsultation();
         $evidence = self::methodEvidence($id,
             static fn (string $method): array =>
                 $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id]));
