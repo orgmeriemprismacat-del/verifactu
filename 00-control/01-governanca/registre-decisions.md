@@ -5151,3 +5151,6 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-FAC044-REUTILITZAR-CATALEG-DEV-2026-12-25-01
 
 **ACORDADA expressament per Meriem:** reutilitzar cursos i tarifes existents del WEB DEV; només matrícules fictícies i reserva d'IDPAG. Supera la creació de catàleg fictici de #2323. [Decisió](./DEC-INTRA-FAC044-REUTILITZAR-CATALEG-DEV-2026-12-25-01.md). Sense flags ni canvi runtime. MySQL/HTTP/FTP NV.
+
+## 2026-12-25 · DEC-UC004-COBRAMENT-RECTIFICACIO-2026-12-25-01 — Cobraments i rectificació agrupada UC004
+**ACORDADA per Meriem:** completar revisió del circuit agrupat, mode transitori, flags intactes. [Seguiment implementat parcialment](./DEC-UC004-COBRAMENT-RECTIFICACIO-2026-12-25-01.md): cobertura de membre, CURS/terminal vinculat i comprovacions de devolució, rectificació total negativa inequívoca; parcial/substitució i baixes especialistes pendents, NO GO fiscal ni QA física.

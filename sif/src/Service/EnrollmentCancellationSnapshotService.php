@@ -32,7 +32,7 @@ final class EnrollmentCancellationSnapshotService
             $uuid = (string) $invoice['UUID_FACTURA'];
             $payments = $this->invoices->findPayments($this->db, $uuid);
             $invoiceNet = $this->netPayments($payments);
-            $netAllocated += $invoiceNet;
+
 
             $rectifications = $this->invoices->findRectifications(
                 $this->db,
@@ -52,9 +52,21 @@ final class EnrollmentCancellationSnapshotService
 
             $exclusiveAttribution =
                 $this->isExclusiveEnrollmentInvoice($uuid, $idInsc);
-            if (!$exclusiveAttribution && $invoiceNet > 0) {
-                $attributionReviewRequired = true;
+            $grouped=false;
+            $memberTotal=null;
+            if(!$isRectificative&&GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)&&GroupedUc004Coverage::isShared($this->db,$uuid,$this->db->inTransaction())){
+                try {
+                    $members=GroupedUc004Coverage::readAll($this->db,$uuid,$this->db->inTransaction(),true);
+                    if(!isset($members[$idInsc]))throw SifException::conflict('Grouped cancellation member missing');
+                    $paid=GroupedUc004Coverage::paidByMember($this->db,$uuid,$members,$this->db->inTransaction());
+                    $invoiceNet=$paid[$idInsc];$memberTotal=$members[$idInsc]['TOTAL'];$grouped=true;
+                }catch(\Throwable $e){
+                    $invoiceNet=0;$attributionReviewRequired=true;
+                }
+            } elseif(!$exclusiveAttribution&&$invoiceNet>0) {
+                $attributionReviewRequired=true;
             }
+            $netAllocated += $invoiceNet;
 
             $summary = [
                 'uuid_factura' => $uuid,
@@ -81,10 +93,11 @@ final class EnrollmentCancellationSnapshotService
                     : 'ROOT',
                 'enrollment_attribution' => $exclusiveAttribution
                     ? 'EXCLUSIVE_OR_SINGLE_ENROLLMENT'
-                    : 'REVIEW_REQUIRED',
+                    : ($grouped?'GROUPED_UC004_MEMBER':'REVIEW_REQUIRED'),
                 'rectifications' => $outgoingRectifications,
                 'rectifies' => $incomingRectifications,
             ];
+            if($grouped)$summary['member_fiscal_capacity']=$memberTotal;
             $invoiceSummaries[] = $summary;
 
             if (!$isRectificative) {

@@ -57,15 +57,19 @@ final class ManualRectificationService
             (string) $invoice['UUID_FACTURA']
         );
         $payload = $this->builder->forOriginalInvoice($invoice, $input, $originalAeat);
+        if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null))
+            GroupedUc004Coverage::assertRectification($sifDb,(string)$invoice['UUID_FACTURA'],$payload,false);
         $result = $this->invoiceService->issueInvoice(
             $payload,
-            function (\PDO $db, array $issued) use ($invoice, $input, $beforeCommit): void {
+            function (\PDO $db, array $issued) use ($invoice, $input, $beforeCommit, $payload): void {
                 $lockedOriginal = $this->invoices->findByUuid($db, $invoice['UUID_FACTURA'], true);
                 if ($lockedOriginal === null) {
                     throw SifException::conflict('Original SIF invoice disappeared during rectification');
                 }
 
                 $this->assertOriginalSnapshotUnchanged($invoice, $lockedOriginal);
+                if(GroupedUc004Coverage::isCandidateKey($lockedOriginal['IDEMPOTENCY_KEY']??null))
+                    GroupedUc004Coverage::assertRectification($db,(string)$invoice['UUID_FACTURA'],$payload,true);
                 $this->rectifications->linkRectification(
                     $db,
                     $issued['uuid_factura'],

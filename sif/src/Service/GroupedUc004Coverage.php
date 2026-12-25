@@ -84,13 +84,13 @@ final class GroupedUc004Coverage
      * degrade to assigning the full invoice total to a single enrollment.
      * Lock all relevant records if the invoking receipt owns a transaction.
      */
-    public static function readAll(PDO $db,string $uuid,bool $locked):array
+    public static function readAll(PDO $db,string $uuid,bool $locked,bool $historical=false):array
     {
         if($locked&&!$db->inTransaction())throw SifException::conflict('Grouped coverage requires owning transaction');
         $suffix=$locked?' FOR UPDATE':'';
         $f=self::rows($db,'SELECT IDEMPOTENCY_KEY,IDEMPOTENCY_PAYLOAD_HASH,ESTAT_FACTURA,TIPUS_FACTURA,TIPUS_SERIE,EMESA_ABANS_COBRAMENT,TOTAL
             FROM factura WHERE UUID_FACTURA=?'.$suffix,[$uuid],1)[0]??null;
-        if(!$f||!str_starts_with((string)$f['IDEMPOTENCY_KEY'],self::PREFIX)||$f['ESTAT_FACTURA']!=='ISSUED'
+        if(!$f||!str_starts_with((string)$f['IDEMPOTENCY_KEY'],self::PREFIX)||!in_array($f['ESTAT_FACTURA'],$historical?['ISSUED','RECTIFIED']:['ISSUED'],true)
             ||$f['TIPUS_FACTURA']!=='F1'||$f['TIPUS_SERIE']!=='A'||(string)$f['EMESA_ABANS_COBRAMENT']!=='1')
             throw SifException::conflict('Invalid grouped UC004 invoice');
         $profile=self::rows($db,"SELECT SNAPSHOT_HASH,BILLING_SNAPSHOT_JSON,VERSION_NO FROM billing_profile_history
@@ -107,7 +107,7 @@ final class GroupedUc004Coverage
         if(count(self::rows($db,"SELECT AFTER_HASH FROM sif_audit_event WHERE RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=?
             AND ACTION='CONFIRM_FISCAL_SNAPSHOT' AND RESULT='SUCCEEDED' AND AFTER_HASH=?".$suffix,[$uuid,$hash],1))!==1
             ||count(self::rows($db,"SELECT UUID_FACTURA FROM factura_registres WHERE UUID_FACTURA=? AND TIPUS_REGISTRE='ALTA'".$suffix,[$uuid],1))!==1
-            ||self::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1'.$suffix,[$uuid,$uuid],1)!==[])
+            ||(!$historical&&self::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1'.$suffix,[$uuid,$uuid],1)!==[]))
             throw SifException::conflict('Grouped fiscal evidence requires reconciliation');
         $line=self::rows($db,'SELECT ID,ORDRE,SOURCE_TYPE,SOURCE_ID,CONCEPTE,DETALL,TOTAL FROM factura_linia WHERE UUID_FACTURA=?'.$suffix,[$uuid],1)[0]??null;
         $approved=$p['lines'][0];
@@ -118,6 +118,135 @@ final class GroupedUc004Coverage
         $claims=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDEMPOTENCY_KEY FROM invoice_before_payment_coverage WHERE UUID_FACTURA=?'.$suffix,[$uuid],200);
         $rels=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,RELATION_TYPE,ID_FACTURA_LINIA FROM fact_rels WHERE UUID_FACTURA=?'.$suffix,[$uuid],200);
         return self::bind($map,$claims,$rels,$line,$f['IDEMPOTENCY_KEY']);
+    }
+
+    /** Only the exact shared course shape enters this path, never PACK/GRUP.
+     * An invalid proof for that shape is not a legacy fallback.
+     */
+    public static function isCandidateKey(mixed $key):bool
+    { return is_string($key)&&str_starts_with($key,self::PREFIX); }
+
+    public static function isShared(PDO $db,string $uuid,bool $locked):bool
+    {
+        $rows=self::rows($db,"SELECT l.SOURCE_TYPE,l.SOURCE_ID,f.IDEMPOTENCY_KEY FROM factura_linia l JOIN factura f ON f.UUID_FACTURA=l.UUID_FACTURA WHERE l.UUID_FACTURA=? AND LEFT(f.IDEMPOTENCY_KEY,?)=?"
+            .($locked?' FOR UPDATE':''),[$uuid,strlen(self::PREFIX),self::PREFIX],500);
+        foreach($rows as $row)if($row['SOURCE_TYPE']==='CURS'&&$row['SOURCE_ID']===null){
+            if(count($rows)!==1||!str_starts_with((string)$row['IDEMPOTENCY_KEY'],self::PREFIX))
+                throw SifException::conflict('Grouped fiscal line shape changed');
+            return true;
+        }
+        return false;
+    }
+
+    /** Reconcile every confirmed invoice allocation against its attributed
+     * member lots, including independently registered refund exits. Historical
+     * ownership remains readable after rectification, not collectible.
+     */
+    public static function paidByMember(PDO $db,string $uuid,array $members,bool $locked):array
+    {
+        $suffix=$locked?' FOR UPDATE':'';
+        if($locked&&!$db->inTransaction())throw SifException::conflict('Grouped balance requires transaction');
+        $alloc=self::rows($db,"SELECT a.UUID_PAYMENT,a.IMPORT_ASSIGNAT,p.TIPUS_MOVIMENT,p.ESTAT
+            FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
+            WHERE a.UUID_FACTURA=? ORDER BY a.ID".$suffix,[$uuid],10000);
+        if($locked)self::rows($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE",[$uuid],20000);
+        $reversed=self::rows($db,"SELECT r.UUID_MOVEMENT FROM enrollment_fund_movement r JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=r.REVERSES_UUID_MOVEMENT WHERE m.UUID_FACTURA=? AND m.MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION','REFUND_EXIT') AND r.MOVEMENT_TYPE='REVERSAL' LIMIT 1".$suffix,[$uuid],1);
+        if($reversed!==[])throw SifException::conflict('Grouped reversed funds require lifecycle reconciliation');
+        $source=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::fiscalSource($db);
+        $lots=self::rows($db,"SELECT UUID_MOVEMENT,UUID_PAYMENT,ID_FACTURA_LINIA,ID_INSC_DESTI,ID_INSC_ORIGEN,
+            MOVEMENT_TYPE,IMPORT,CURRENCY FROM ".$source." WHERE UUID_FACTURA=? AND MOVEMENT_TYPE IN
+            ('EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION','REFUND_EXIT') ORDER BY ID",[$uuid],20000);
+        return self::reconcilePaid($members,$alloc,$lots);
+    }
+
+    public static function reconcilePaid(array $members,array $alloc,array $lots):array
+    {
+        $expected=[];$actual=[];$seen=[];$paid=array_fill_keys(array_keys($members),0);
+        foreach($alloc as $a){
+            $p=$a['UUID_PAYMENT'];$type=$a['TIPUS_MOVIMENT'];
+            if(!is_string($p)||$p===''||$a['ESTAT']!=='CONFIRMED'
+                ||!in_array($type,['CHARGE','COMPENSATION','REFUND'],true)
+                ||isset($expected[$p]))throw SifException::conflict('Unresolved grouped receipt');
+            $expected[$p]=[self::cents($a['IMPORT_ASSIGNAT']),$type];
+        }
+        foreach($lots as $l){
+            $p=$l['UUID_PAYMENT'];$key=$l['UUID_MOVEMENT'];
+            if(!isset($expected[$p])||!is_string($key)||$key===''||isset($seen[$key]))
+                throw SifException::conflict('Orphan grouped fund movement');
+            $seen[$key]=true;$type=$expected[$p][1];
+            $kind=['CHARGE'=>'EXTERNAL_ALLOCATION','COMPENSATION'=>'COMPENSATION_ALLOCATION','REFUND'=>'REFUND_EXIT'][$type];
+            $id=(int)($l[$type==='REFUND'?'ID_INSC_ORIGEN':'ID_INSC_DESTI']??0);
+            $amount=self::cents($l['IMPORT']);
+            if(!isset($members[$id])||$l['MOVEMENT_TYPE']!==$kind||($l['CURRENCY']??null)!=='EUR'||$amount<=0
+                ||($type!=='REFUND'&&(int)$l['ID_FACTURA_LINIA']!==(int)$members[$id]['ID'])
+                ||($type==='REFUND'&&$l['ID_FACTURA_LINIA']!==null&&(int)$l['ID_FACTURA_LINIA']!==(int)$members[$id]['ID']))
+                throw SifException::conflict('Grouped receipt does not identify its member');
+            $actual[$p]=($actual[$p]??0)+$amount;
+            $paid[$id]+=($type==='REFUND'?-$amount:$amount);
+        }
+        foreach($expected as $p=>$e)if(($actual[$p]??0)!==$e[0]||$e[0]<=0)
+            throw SifException::conflict('Grouped receipts and attributed lots disagree');
+        foreach($paid as $id=>$v)if($v<0||$v>self::cents($members[$id]['TOTAL']))
+            throw SifException::conflict('Grouped member balance exceeds frozen capacity');
+        return $paid;
+    }
+
+    /** Check any existing rectification against the immutable idempotency
+     * key. Replays can see their own link, but a second fiscal reversal cannot
+     * debit the same grouped family twice.
+     */
+    public static function assertRectification(PDO $db,string $uuid,array $payload,bool $locked):void
+    {
+        if(!self::isShared($db,$uuid,$locked))return;
+        $members=self::readAll($db,$uuid,$locked,true);
+        self::assertWholeRectification($members,$payload);
+        $previous=self::rows($db,"SELECT r.UUID_FACTURA_RECTIFICATIVA,f.IDEMPOTENCY_KEY
+            FROM factura_rectificacio r JOIN factura f ON f.UUID_FACTURA=r.UUID_FACTURA_RECTIFICATIVA
+            WHERE r.UUID_FACTURA_RECTIFICADA=?".($locked?' FOR UPDATE':''),[$uuid],2);
+        if(count($previous)>1||($previous!==[]&&$previous[0]['IDEMPOTENCY_KEY']!==($payload['idempotency_key']??null)))
+            throw SifException::conflict('Grouped original already has a fiscal correction');
+    }
+
+    /** Single-member manual collection is deliberately narrower than
+     * receipt-wide collection. Do not assign a member's bank receipt by FIFO
+     * across other persons, or silently reuse unrelated money.
+     */
+    public static function assertMemberCollection(PDO $db,string $uuid,int $id,int $idpag,int $net,int $paid,bool $locked):array
+    {
+        $members=self::readAll($db,$uuid,$locked);
+        $balance=self::paidByMember($db,$uuid,$members,$locked);
+        if(!isset($members[$id])||(string)$members[$id]['IDPAG']!==(string)$idpag
+            ||self::cents($members[$id]['TOTAL'])!==$net||$balance[$id]!==$paid)
+            throw SifException::conflict('Grouped member commercial and fiscal balances differ');
+        $suffix=$locked?' FOR UPDATE':'';
+        $other=self::rows($db,"SELECT p.UUID_PAYMENT FROM payment_transaction p WHERE p.IDPAG=?
+            AND (p.ESTAT<>'CONFIRMED' OR p.TIPUS_MOVIMENT<>'CHARGE' OR NOT EXISTS
+                (SELECT 1 FROM payment_allocation a WHERE a.UUID_PAYMENT=p.UUID_PAYMENT AND a.UUID_FACTURA=?))
+            LIMIT 1".$suffix,[$idpag,$uuid],1);
+        $foreign=self::rows($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE
+            (ID_INSC_ORIGEN=? OR ID_INSC_DESTI=?) AND
+            (MOVEMENT_TYPE<>'EXTERNAL_ALLOCATION' OR UUID_FACTURA IS NULL OR UUID_FACTURA<>?)
+            LIMIT 1".$suffix,[$id,$id,$uuid],1);
+        if($other!==[]||$foreign!==[])throw SifException::conflict('Grouped member money needs lifecycle reconciliation');
+        return $members[$id];
+    }
+
+    public static function money(int $cents):string
+    { return intdiv($cents,100).'.'.str_pad((string)($cents%100),2,'0',STR_PAD_LEFT); }
+
+    /** Full negative difference has unambiguous membership. Other fiscal
+     * corrections must not infer the affected participant from an amount.
+     */
+    public static function assertWholeRectification(array $members,array $payload):void
+    {
+        $sum=0;foreach($members as $m)$sum+=self::cents($m['TOTAL']);
+        $t=$payload['totals']??[];$lines=$payload['lines']??[];
+        if(($payload['rectification']['mode']??null)!=='DIFERENCIES'
+            ||($t['total']??null)!=='-'.self::money($sum)
+            ||($t['iva_regim']??null)!=='EXEMPT'||($t['iva_import']??null)!=='0.00'
+            ||($t['exemption_reason']??null)!=='E1'||count($lines)!==1
+            ||($lines[0]['total']??null)!==$t['total'])
+            throw SifException::conflict('Grouped UC004 rectification needs explicit member attribution; only whole negative difference is unambiguous');
     }
 
     public static function bind(array $map,array $claims,array $rels,array $line,string $key):array

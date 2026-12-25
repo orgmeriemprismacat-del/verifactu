@@ -149,6 +149,11 @@ final class ManualLinkedCollectionCommand
             foreach(self::rows($db,$sql,$params,500) as $row)
                 if(($row['UUID_FACTURA']??null)!==$invoice)throw SifException::conflict('Other fiscal coverage appeared');
         }
+        if(GroupedUc004Coverage::isShared($db,$invoice,true)){
+            GroupedUc004Coverage::assertMemberCollection($db,$invoice,$id,$idpag,
+                ManualLinkedSettlementPolicy::cents($payload['manual_linked_scope']['net']),$paid,true);
+            return;
+        }
         // Every prior receipt must be an ordinary complete CHARGE and match
         // the attributed immutable fund lot; partial/unallocated/shared
         // historical money is outside this exact execution path.
@@ -210,7 +215,14 @@ final class ManualLinkedCollectionCommand
         $rows=self::rows($db,'SELECT TIPUS_FACTURA,TIPUS_SERIE,ESTAT_FACTURA,EMESA_ABANS_COBRAMENT,TOTAL,IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=?'.$suffix,[$invoice],1);
         $f=$rows[0]??[];
         if(($f['TIPUS_FACTURA']??null)!=='F1'||($f['TIPUS_SERIE']??null)!=='A'||($f['ESTAT_FACTURA']??null)!=='ISSUED'
-            ||(string)($f['EMESA_ABANS_COBRAMENT']??'')!=='1'||ManualLinkedSettlementPolicy::cents($f['TOTAL']??null)!==$net)
+            ||(string)($f['EMESA_ABANS_COBRAMENT']??'')!=='1')
+            throw SifException::conflict('A full ordinary pre-invoice is required');
+        if(GroupedUc004Coverage::isCandidateKey($f['IDEMPOTENCY_KEY']??null)&&GroupedUc004Coverage::isShared($db,$invoice,$locked)){
+            GroupedUc004Coverage::assertMemberCollection($db,$invoice,$id,$idpag,$net,
+                ManualLinkedSettlementPolicy::cents($payload['manual_linked_scope']['paid']),$locked);
+            return;
+        }
+        if(ManualLinkedSettlementPolicy::cents($f['TOTAL']??null)!==$net)
             throw SifException::conflict('A full ordinary pre-invoice is required');
         $claim=self::rows($db,"SELECT SOURCE_ID,UUID_FACTURA FROM invoice_before_payment_coverage WHERE SOURCE_TYPE='INSCRIPCIO' AND (SOURCE_ID=? OR UUID_FACTURA=?)".$suffix,[$id,$invoice],2);
         if(count($claim)!==1||(string)$claim[0]['SOURCE_ID']!==(string)$id||$claim[0]['UUID_FACTURA']!==$invoice)

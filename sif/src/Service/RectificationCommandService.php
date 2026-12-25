@@ -339,6 +339,9 @@ final class RectificationCommandService
         $originalAeat = $this->originalAeatSnapshot($this->db, $invoice, false);
         $payload = $this->builder->forOriginalInvoice($invoice, $input, $originalAeat);
 
+        if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null))
+            GroupedUc004Coverage::assertRectification($this->db,$uuidFactura,$payload,false);
+
         // In substitution mode the value is the corrected FINAL amount, not a refund delta.
         if ($decision['rectification_mode'] === 'SUBSTITUCIO'
             && str_starts_with((string) $payload['totals']['total'], '-')

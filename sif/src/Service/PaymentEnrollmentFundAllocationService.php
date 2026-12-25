@@ -238,6 +238,13 @@ final class PaymentEnrollmentFundAllocationService
             );
         }
 
+        $verified=[];
+        foreach($plan as $item)if($item['shared_uc004']&&!isset($verified[$item['uuid_factura']])){
+            $uuid=$item['uuid_factura'];
+            $members=GroupedUc004Coverage::readAll($db,$uuid,true);
+            GroupedUc004Coverage::paidByMember($db,$uuid,$members,true);
+            $verified[$uuid]=true;
+        }
         return [
             'count' => count($results),
             'amount' => $this->amount($planCents),

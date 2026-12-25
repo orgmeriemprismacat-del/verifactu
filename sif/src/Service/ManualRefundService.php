@@ -62,6 +62,11 @@ final class ManualRefundService
 
         $idInsc = (int) ($payload['source_enrollment_id'] ?? 0);
         $operation = function (\PDO $db) use ($invoice, $payload, $idInsc): array {
+            if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)&&GroupedUc004Coverage::isShared($db,(string)$invoice['UUID_FACTURA'],true)){
+                $members=GroupedUc004Coverage::readAll($db,(string)$invoice['UUID_FACTURA'],true,true);
+                if($idInsc<=0||!isset($members[$idInsc]))
+                    throw SifException::conflict('Grouped refund needs its exact origin enrollment');
+            }
             // PaymentService encloses this hook in the same savepoint as a
             // new payment or an idempotent/external-receipt replay. A caller
             // may catch a fund/provenance failure and commit unrelated work;
@@ -69,6 +74,10 @@ final class ManualRefundService
             $afterPersist = $idInsc > 0
                 ? function (\PDO $paymentDb, array $registeredPayload, array $payment) use ($invoice, $idInsc): void {
                     $this->recordRefundExit($paymentDb, $invoice, $registeredPayload, $payment, $idInsc);
+                    if(GroupedUc004Coverage::isShared($paymentDb,(string)$invoice['UUID_FACTURA'],true)){
+                        $members=GroupedUc004Coverage::readAll($paymentDb,(string)$invoice['UUID_FACTURA'],true,true);
+                        GroupedUc004Coverage::paidByMember($paymentDb,(string)$invoice['UUID_FACTURA'],$members,true);
+                    }
                 }
                 : null;
             $result = $this->payments->registerPaymentInTransaction($db, $payload, $afterPersist);
