@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FAC001-SIF-CONSULTA-UNICA-2026-12-25-01 — FAC-001 consulta econòmica única
+
+**ACORDADA per Meriem:** consulta de SIF i GESTIÓ amb Analitzar fitxer, sense botó ni comandament RECONCILE a FAC-001. **SUPERADA** la separació anterior de FAC-001; UC-086 durable independent intacta. HMAC/rol i ACL READ, snapshot de consulta DEV i classificació sense absències falses. Cap flag, DDL, escriptura fiscal/econòmica ni desplegament. [Decisió, contracte i proves](./DEC-INTRA-FAC001-SIF-CONSULTA-UNICA-2026-12-25-01.md). PHP WASM/Node/SQLite fixture PASS; MySQL/HTTP/FTP NV.
+
 ## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-ACCESS-2026-12-25-01 — Càrrega i diagnòstic factura manual
 
 **ACORDADA expressament per Meriem:** corregir la pantalla i integrar amb main, mode transitori i sense activar cap flag. Revalidació 401/503, preflight de fitxers i diagnòstic segur per fases amb referència, HTML DEV i JSON bootstrap; ACL VIEW+EDIT, HMAC, CSRF i gates inalterats. [Decisió i límits](./DEC-INTRA-FACTURA-MANUAL-ACCESS-2026-12-25-01.md) · [Guia](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-FACTURA-MANUAL-DIAGNOSTIC-2026-12-25.md). Node estàtic PASS; PHP/HTTP/MySQL/FTP NV; causa original de hosting pendent.
