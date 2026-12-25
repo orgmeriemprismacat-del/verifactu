@@ -68,6 +68,8 @@ try {
     } elseif ($write) {
         $csrf=IntranetMutationCsrf::token('pending_refund_cases');
     }
+    $logoutCsrf = htmlspecialchars((string) ($_SESSION['dev_csrf'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    if (!$post && $logoutCsrf === '') throw new RuntimeException('Session incomplete', 401);
     $stage = 'SESSION_CLOSE';
     $_SESSION['dev_seen_at'] = time();
     session_write_close();
@@ -294,16 +296,9 @@ try {
     $diagnostic = PendingRefundDiagnostic::report($stage, $status, $e);
     $payload='null';
 }
+ob_start();
 ?>
-<!doctype html>
-<html lang="ca"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gestió de devolucions · Intranet DEV</title>
-<link rel="stylesheet" href="/css/gestio-devolucions.css">
-<script defer src="/js/gestio-devolucions.js?v=20261225-protected-split"></script>
-</head><body>
-<main><header><div><small>PrisMa　 /　 Intranet DEV　 /　 Gestió</small><h1>Gestió de devolucions</h1></div>
-<a href="/">Tornar a la intranet</a></header>
+<div id="refund-workspace">
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.<?php if ($diagnostic !== ''): ?> Diagnòstic: <?= htmlspecialchars($diagnostic, ENT_QUOTES, 'UTF-8') ?><?php endif; ?></p>
 <div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-direct="<?= (int)$direct ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="cards" id="cards"></div>
@@ -313,7 +308,32 @@ try {
 <select id="originFilter" aria-label="Origen"><option value="">Tots els orígens</option><option>Baixa</option><option>Anul·lació de curs</option><option>Canvi de curs</option><option>Excés</option><option>Reducció de preu</option><option>Pagament duplicat</option><option>Consulta alumne</option></select>
 <select id="sort" aria-label="Ordenació"><option>Més antics</option><option>Més recents</option><option>Import més alt</option></select></nav>
 <table><thead><tr><th>Alumne i curs</th><th>Estat</th><th>Antiguitat</th><th id="amount">Import</th></tr></thead><tbody id="rows"></tbody></table>
-<footer id="foot"></footer></article></div></div></main>
-<dialog id="modal" aria-labelledby="title"><header><div><small>PrisMa　 /　 Gestió de devolucions</small><h1 id="title"></h1></div><button id="close" class="right" aria-label="Tancar">✕</button></header><div id="detail"></div></dialog>
+<footer id="foot"></footer></article></div></div>
+<dialog id="modal" aria-labelledby="title"><header><div><h1 id="title"></h1></div><button id="close" class="right" aria-label="Tancar">✕</button></header><div id="detail"></div></dialog>
 <script type="application/json" id="cases"><?= $payload ?></script>
-</body></html>
+</div>
+<?php
+$content = (string) ob_get_clean();
+try {
+    require_once dirname(__DIR__) . '/IntranetDevHome.php';
+    $stage = 'SHELL_CONNECTION';
+    $reader = new ConnexioIntranet();
+    try {
+        $reader->connectarBD();
+        $stage = 'SHELL_RENDER';
+        $shell = IntranetDevHome::render(
+            $reader, $user, '',
+            '<input type="hidden" name="csrf" value="' . $logoutCsrf . '">',
+            null, ['route' => PendingRefundRoute::FACTURACIO, 'content' => $content, 'sidebarInitiallyOpen' => false]
+        );
+    } finally {
+        try { $reader->closeStmt(); } catch (Throwable) {}
+        $reader->desconectarBD();
+    }
+    IntranetDevAccess::renderPendingRefundPortal($shell);
+} catch (Throwable $e) {
+    $status = in_array($e->getCode(), [401, 403], true) ? $e->getCode() : 503;
+    http_response_code($status);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('Accés no disponible. Diagnòstic: ' . PendingRefundDiagnostic::report($stage, $status, $e));
+}
