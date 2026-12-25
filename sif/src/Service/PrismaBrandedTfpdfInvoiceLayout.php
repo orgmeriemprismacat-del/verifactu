@@ -16,6 +16,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
     private const BLUE = [73, 107, 170];
     private const INK = [42, 59, 82];
     private const MUTED = [96, 117, 154];
+    private bool $draft=false;
 
     public function render(\tFPDF $pdf, \DOMXPath $xpath, string $html): void
     {
@@ -24,6 +25,8 @@ final class PrismaBrandedTfpdfInvoiceLayout
             || $body->getAttribute('data-prisma-fiscal') !== 'v2') {
             throw SifException::validation('Unknown invoice PDF layout');
         }
+        $this->draft=$body->getAttribute('data-prisma-draft')==='1';
+        if($this->draft&&($body->getAttribute('data-invoice-number')!=='MOSTRA NO EMESA'||$body->getAttribute('data-fiscal-qr')!=='0'))throw SifException::validation('Invalid draft PDF identity');
         $number = trim($body->getAttribute('data-invoice-number'));
         $type = strtoupper(trim($body->getAttribute('data-invoice-type')));
         if ($number === '' || !in_array($type,
@@ -591,6 +594,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->SetDrawColor(165, 182, 214);
         $pdf->SetLineWidth(0.24);
         $pdf->Line(14, 280, 196, 280);
+        if($this->draft){$pdf->SetFont('Roboto','B',8.5);$pdf->SetTextColor(...self::MUTED);$pdf->SetXY(14,274);$pdf->Cell(182,5,'MOSTRA NO EMESA · DOCUMENT NO FISCAL',0,0,'C');}
 
         // Two adjacent text runs, with precise glyph widths and no
         // tFPDF Cell() cMargin. The 0.8mm gap is between the actual glyphs,

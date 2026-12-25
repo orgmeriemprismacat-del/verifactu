@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-UX-A-2026-12-25-01 — Pestanyes, cobrament contextual i mostra A4
+
+**ACORDADA per Meriem:** proposta A, recuperació contextual, derivació de factura prèvia, comprovacions WEB/PAY, mostra A4 no fiscal i visualització correu/resultat. Cap flag ni canvi de plantilla efectiva. [Decisió i límits](./DEC-INTRA-FACTURA-MANUAL-UX-A-2026-12-25-01.md). QA hosting NV.
+
 ## 2026-12-25 · DEC-INTRA-CONSULTA-V12-CERCA-2026-12-25-01 — Cerca i província de Consulta alumne
 
 **ACORDADA per Meriem:** retirar capçalera duplicada, colors #486aa9/#f0f8ff, header de cerca com Generar factures, Telèfon bàsic i Nom avançat, catàleg WEB de província i correcció de dependències. Mode transitori, cap flag; 12 suites Node i contractes PHP WASM no-DB PASS; hosting NV. [Decisió i evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-25-consulta-alumne-cerca-provincia-transport.md).

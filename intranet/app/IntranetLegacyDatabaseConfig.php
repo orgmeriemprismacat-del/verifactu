@@ -48,12 +48,15 @@ final class IntranetLegacyDatabaseConfig
             foreach (['SIF_LEGACY_DB','SIF_LEGACY_INTRANET_DB','SIF_LEGACY_HISTORY_DB','SIF_DB','WEB_DB'] as $other) {
                 // DEV transitional hosting may expose only one account for web_dev.
                 // Keep the schema binding above and all SIF credential guards intact.
-                if ($mode === 'development' && $settings['name'] === 'web_dev' && $other === 'WEB_DB') {
+                if ($mode === 'development' && $settings['name'] === 'web_dev'
+                    && ($other === 'WEB_DB' || ($other === 'SIF_LEGACY_DB'
+                        && self::sameDevWebDsn((string)getenv('SIF_LEGACY_DB_DSN'),$settings)))) {
                     continue;
                 }
                 $user = getenv($other . '_USER'); $password = getenv($other . '_PASSWORD');
                 if ((is_string($user) && $user !== '' && strcasecmp($user, $settings['user']) === 0)
                     || (is_string($password) && $password !== '' && hash_equals($password, $settings['password']))) {
+                    @error_log('INTRA_LEGACY_DB_COLLISION profile='.$prefix.' other='.$other);
                     self::fail($prefix, 'CREDENTIALS_NOT_SEPARATE');
                 }
             }
@@ -74,6 +77,20 @@ final class IntranetLegacyDatabaseConfig
             if ($otherName === $expected && $otherHost === $settings['host']) self::fail($prefix, 'CAMPUS_AMBIGUOUS');
         }
         return $settings;
+    }
+
+    private static function sameDevWebDsn(string $dsn,array $settings):bool
+    {
+        if (!str_starts_with($dsn,'mysql:')) return false;
+        $parts=[];
+        foreach(explode(';',substr($dsn,6)) as $part){
+            if($part==='')continue;
+            $pair=explode('=',$part,2);
+            if(count($pair)!==2 || isset($parts[strtolower(trim($pair[0]))]))return false;
+            $parts[strtolower(trim($pair[0]))]=trim($pair[1]);
+        }
+        return ($parts['dbname']??null)==='web_dev' && ($parts['host']??null)===$settings['host']
+            && !isset($parts['unix_socket']) && (string)($parts['port']??'3306')===(string)$settings['port'];
     }
 
     private static function privateFile(string $filename): array

@@ -330,3 +330,32 @@
 .manual-invoice #manual-linked-enrollment.manual-linked-active > #manual-enrollment-search-form,
 .manual-invoice #manual-linked-enrollment.manual-linked-active > #manual-enrollment-results-heading,
 .manual-invoice #manual-linked-enrollment.manual-linked-active > #manual-enrollment-results { display:none!important; }
+
+/* Approved manual invoice tabs, independent entry and operational cards. */
+.manual-invoice .manual-tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid #d6dfe8;border-radius:8px;overflow:hidden;background:#fff;margin-bottom:16px}
+.manual-invoice .manual-tabs button{border:0;background:#fff;color:#496baa;font-weight:600;padding:14px;cursor:pointer}
+.manual-invoice .manual-tabs button+button{border-left:1px solid #d6dfe8}
+.manual-invoice .manual-tabs button[aria-pressed=true]{background:#496baa;color:#fff}
+.manual-invoice .manual-tabs button:focus-visible{outline:2px solid #186293;outline-offset:-3px}
+.manual-invoice .manual-independent-access,.manual-invoice .manual-route-card{background:#f4f6fa;border:1px solid #dce4ef;border-radius:8px;padding:16px;margin-top:16px;grid-column:1/-1}
+.manual-invoice .manual-independent-access{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.manual-invoice .manual-independent-access p,.manual-invoice .manual-route-card p{margin:5px 0 10px}
+.manual-invoice .manual-independent-access strong,.manual-invoice .manual-route-card strong{color:#496baa}
+.manual-invoice .manual-recovery{border:1px solid #e5c998;background:#fff8eb;border-radius:8px;padding:14px;margin:12px 0}
+.manual-invoice .manual-recovery>.manual-button{margin:8px 0}
+.manual-invoice #manual-linked-enrollment.manual-linked-active>.manual-independent-access{display:none}
+.manual-invoice .manual-operation-card .manual-conditional-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.manual-invoice #manual-bank-lookup-area{margin:8px 0 14px}
+.manual-invoice #manual-receipt-result{min-height:1.5rem}
+.manual-invoice .manual-mail-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;align-items:start}
+.manual-invoice .manual-email-preview{margin:0;border:1px solid #d6dfe8;border-radius:8px;background:#fff;padding:20px}
+.manual-invoice .manual-mail-brand{color:#496baa;font-size:26px;font-weight:700;border-bottom:1px solid #d6dfe8;padding-bottom:12px}
+.manual-invoice .manual-final-grid span{color:#324963}
+.manual-invoice .manual-paper iframe{border:0;width:100%;height:75vh;min-height:400px;display:block}
+@media(max-width:700px){.manual-invoice .manual-mail-columns,.manual-invoice .manual-operation-card .manual-conditional-fields{grid-template-columns:1fr}.manual-invoice .manual-tabs button{padding:10px 6px}}
+
+.manual-invoice .manual-reference-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:end;margin:12px 0}
+.manual-invoice .manual-reference-row #manual-bank-lookup-area,.manual-invoice .manual-reference-row #manual-receipt-lookup{display:contents}
+.manual-invoice .manual-reference-row #manual-receipt-result{grid-column:1/-1;margin:0}
+.manual-invoice .manual-reference-row #manual-find-receipt{background:#496baa;color:white;min-height:38px;align-self:end}
+@media(max-width:600px){.manual-invoice .manual-reference-row{grid-template-columns:1fr}}

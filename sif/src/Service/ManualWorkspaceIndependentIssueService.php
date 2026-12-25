@@ -113,6 +113,7 @@ final class ManualWorkspaceIndependentIssueService
                     'num_visible'=>$existing['NUM_VISIBLE'],
                     'command_id'=>$commandId,
                     'fiscal_status'=>$existing['ESTAT_AEAT']??null,
+                    'aeat_transmission_enabled'=>getenv('SIF_AEAT_ENABLED')==='0'?false:(getenv('SIF_AEAT_ENABLED')==='1'?true:null),
                     'document_status'=>$this->pdfStatus($sif,$existing['UUID_FACTURA']),
                     'pdf_document_id'=>$this->readyPdfDocumentId($sif,$existing['UUID_FACTURA']),
                     'resguard_status'=>$this->resguardStatus($sif,$commandId,$existing['UUID_FACTURA']),
@@ -175,7 +176,14 @@ final class ManualWorkspaceIndependentIssueService
                 [$modeFlag,'SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED'],
                 static fn(string $flag):bool=>getenv($flag)!=='1'
             ));
+            $draftPdf=null;
+            if(!$blocked&&$mailChoice==='ASK_AFTER_READY'){
+                try{$draftPdf=$this->draftPdf($config,$payload);}
+                catch(\Throwable $error){error_log('SIF_MANUAL_DRAFT_PDF_UNAVAILABLE type='.get_class($error));}
+            }
             return ['ok'=>true,'status'=>$blocked?'BANK_RECEIPT_ALREADY_RECORDED':'SIF_PREVIEW_VALID',
+                'draft_pdf_available'=>$draftPdf!==null,'draft_pdf_base64'=>$draftPdf,
+                'aeat_transmission_enabled'=>getenv('SIF_AEAT_ENABLED')==='0'?false:(getenv('SIF_AEAT_ENABLED')==='1'?true:null),
                 'command_id'=>$commandId,
                 'fingerprint'=>$fingerprint,
                 'total'=>$payload['totals']['total'],
@@ -291,6 +299,7 @@ final class ManualWorkspaceIndependentIssueService
             'num_visible'=>$result['num_visible'],
             'idempotency_reused'=>(bool)($result['idempotency_reused']??false),
             'aeat_status'=>$result['aeat_status']??'PENDING',
+            'aeat_transmission_enabled'=>getenv('SIF_AEAT_ENABLED')==='0'?false:(getenv('SIF_AEAT_ENABLED')==='1'?true:null),
             'document_status'=>$result['document_status']??'PENDING',
             'pdf_status'=>$result['pdf_status']??'PENDING',
             'pdf_document_id'=>$this->readyPdfDocumentId($sif,$result['uuid_factura']),
@@ -359,6 +368,7 @@ final class ManualWorkspaceIndependentIssueService
             'num_visible'=>$result['num_visible'],
             'idempotency_reused'=>(bool)($result['idempotency_reused']??false),
             'aeat_status'=>$result['aeat_status']??'PENDING',
+            'aeat_transmission_enabled'=>getenv('SIF_AEAT_ENABLED')==='0'?false:(getenv('SIF_AEAT_ENABLED')==='1'?true:null),
             'document_status'=>$result['document_status']??'PENDING',
             'pdf_status'=>$result['pdf_status']??'PENDING',
             'pdf_document_id'=>$this->readyPdfDocumentId($sif,$result['uuid_factura']),
@@ -649,6 +659,48 @@ final class ManualWorkspaceIndependentIssueService
         $s->execute([$key]);$r=$s->fetchAll(PDO::FETCH_ASSOC);
         if(count($r)>1)throw SifException::conflict('Manual invoice key has multiple F1');
         return $r[0]??null;
+    }
+
+    /** Request-scoped draft only. No numbering, QR, persistence, archive or fiscal job. */
+    private function draftPdf(array $config,array $payload):string
+    {
+        $docs=$config['documents']??[];
+        if(($docs['pdf_engine']??'tfpdf')!=='tfpdf')throw SifException::unavailable('Branded draft PDF requires canonical tFPDF engine');
+        $issuer=$config['issuer']??[];
+        $name=trim((string)($issuer['name']??''));
+        $nif=trim((string)($issuer['nif']??''));
+        $address=trim((string)getenv('SIF_ISSUER_ADDRESS'));
+        $postal=trim((string)getenv('SIF_ISSUER_POSTAL_CODE'));
+        $city=trim((string)getenv('SIF_ISSUER_CITY'));
+        $province=trim((string)getenv('SIF_ISSUER_PROVINCE'));
+        $country=trim((string)getenv('SIF_ISSUER_COUNTRY'));
+        if($name===''||$nif===''||$address===''||$postal===''||$city===''||$country==='')
+            throw SifException::unavailable('Issuer draft PDF settings incomplete');
+        $e=static fn($value):string=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $b=$payload['billing'];$t=$payload['totals'];
+        $issuerLines=[$name,'NIF: '.$nif,$address,$postal.' '.$city];
+        if($province!==''&&strcasecmp($province,$city)!==0)$issuerLines[]=$province;
+        if(strtoupper($country)!=='ES')$issuerLines[]=$country;
+        $recipient=[$b['name'],$b['nif'],$b['address'],trim($b['cp'].' '.$b['city'].(($b['province']??'')!==''&&strcasecmp($b['province'],$b['city'])!==0?' ('.$b['province'].')':''))];
+        if(strtoupper($b['country']??'ES')!=='ES')$recipient[]=$b['country'];
+        $rows='';
+        foreach($payload['lines'] as $line){
+            $concept=(string)$line['concept'];$detail=trim((string)($line['detail']??''));
+            if($detail!==''&&$detail!==$concept)$concept.="\n".$detail;
+            $rows.='<tr><td>'.nl2br($e($concept)).'</td><td>'.$e($line['quantity']).'</td><td>'.$e($line['unit_price']).'</td><td>'.$e($line['total']).'</td></tr>';
+        }
+        $tax=['Base imposable: '.$t['taxable_base'].' €','Quota IVA: '.$t['iva_import'].' €','Règim IVA: '.$t['iva_regim']];
+        if(($t['exemption_reason']??'')!=='')$tax[]='Exempció: '.$t['exemption_reason'];
+        $html='<html><body data-prisma-fiscal="v2" data-prisma-draft="1" data-invoice-number="MOSTRA NO EMESA" data-invoice-type="F1" data-fiscal-qr="0">'
+            .'<div class="invoice-issuer">'.implode('<br>',array_map($e,$issuerLines)).'</div>'
+            .'<div class="invoice-recipient">'.implode('<br>',array_map($e,$recipient)).'</div>'
+            .'<div class="invoice-dates">Data d’emissió pendent</div>'
+            .'<div class="invoice-tax">'.implode('<br>',array_map($e,$tax)).'</div>'
+            .'<table><tbody>'.$rows.'</tbody></table><strong>Total factura: '.$e($t['total']).' €</strong>'
+            .'<p class="invoice-exemption-law">Previsualització no fiscal. No acredita cap emissió, cobrament o registre AEAT.</p></body></html>';
+        $bytes=PdfEngineFactory::fromConfig($docs)->renderHtml($html);
+        if(!str_starts_with($bytes,'%PDF-')||strlen($bytes)>4500000)throw SifException::unavailable('Draft PDF unavailable');
+        return base64_encode($bytes);
     }
 
     private function existingBankPayment(PDO $db,string $reference):?array
