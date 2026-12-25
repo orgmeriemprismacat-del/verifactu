@@ -14,6 +14,8 @@ check(str_contains($html,'id="anys-dispo" disabled'));
 check(str_contains($html,'id="dni"')&&str_contains($html,'id="cercar-alumne"'));
 check(str_contains($html,'&lt;x&gt;')&&!str_contains($html,'<x>')&&str_contains($html,'A&amp;&quot;B'));
 check(str_contains($html,'Alguns selectors avançats'));
+check(str_contains($html,'class="v12-filter-row"')&&str_contains($html,'class="v12-filter-row cerca-av" style="display:none"'));
+check(substr_count($html,'v12-search-title')===1 && !str_contains($html,'justify-content-center') && !str_contains($html,'boto-blau'));
 $plan=IntranetStudentPersonalEditor::plan('general',42,'TEST-1',['nom'=>['old'=>'Maria','value'=>'Mària'],'cognoms'=>['old'=>'X','value'=>'X']]);
 check($plan['audit']===['nom'=>['old'=>'Maria','value'=>'Mària']]);
 check(str_contains($plan['sql'],'newer.ID IS NULL'));

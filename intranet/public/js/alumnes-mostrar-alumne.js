@@ -138,7 +138,7 @@
         title.className = 'v12-search-title';
         title.textContent = 'Cerca d’alumnes';
         var content = card.querySelector('.card-body');
-        if (content) content.prepend(title);
+        if (content && !card.querySelector(".v12-search-title")) content.prepend(title);
         card.querySelectorAll('.field-wrap').forEach(function (field) {
             var label = field.querySelector('label');
             var custom = field.querySelector('.select[id]');
@@ -177,7 +177,10 @@
         if (footer && search) footer.prepend(search);
         if (footer && clear) footer.append(clear);
         var advanced = card.querySelector('#mostra-cerca-avancada');
-        if (advanced) advanced.setAttribute('aria-expanded', 'false');
+        if (advanced) { advanced.textContent = 'Cerca avançada'; advanced.setAttribute('aria-expanded', 'false'); }
+        if (clear) clear.textContent = 'Elimina filtres';
+        var collapse = card.querySelector('#amaga-cerca-avancada');
+        if (collapse) collapse.textContent = 'Amaga la cerca avançada';
         if (search) search.textContent = 'Cercar';
     }
     function collectFilters() {
@@ -2023,6 +2026,7 @@
     function installHandlers() {
         $('.mainpanel').on('click', '#mostra-cerca-avancada', function () {
             $('#mostrar-alumne .cerca-av').stop(true, true).show();
+            $('#mostrar-alumne .v12-filter-row.cerca-av').css('display','grid');
             $('#mostra-cerca-avancada').attr('aria-expanded','true').hide();
         });
         $('.mainpanel').on('click', '#amaga-cerca-avancada', function () {
