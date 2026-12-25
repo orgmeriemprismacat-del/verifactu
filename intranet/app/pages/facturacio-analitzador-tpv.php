@@ -38,7 +38,7 @@ try {
     <section class="tpv-card" aria-labelledby="tpv-import-title">
         <header class="tpv-heading">
             <h2 id="tpv-import-title">Importar fitxer TPV de Redsys</h2>
-            <p>Comprova si els cobraments i les devolucions de Redsys ja estan registrats. Si falta un cobrament, revisa’l i gestiona’l des de <a href="/facturacio/factures/crear-factura-manual/">Crear factura manual</a>. Aquesta pantalla només consulta dades.</p>
+            <p>Comprova si els cobraments i les devolucions de Redsys ja estan registrats. Si falta un cobrament, revisa’l i gestiona’l des de <a href="/facturacio/factures/crear-factura-manual/">Crear factura manual</a>. L’anàlisi no registra cobraments ni factures.</p>
         </header>
         <div class="tpv-body">
             <form id="tpv-form" method="post" enctype="multipart/form-data">
@@ -95,6 +95,24 @@ try {
             <button type="button" id="tpv-detail-close" class="tpv-icon-action" aria-label="Tancar detalls" title="Tancar detalls">×</button>
         </header>
         <div id="tpv-detail-body" class="tpv-dialog-body"></div>
+    </dialog>
+    <dialog id="tpv-incident-dialog" class="tpv-detail-dialog" aria-labelledby="tpv-incident-title">
+        <header class="tpv-dialog-heading">
+            <h2 id="tpv-incident-title">Comunicar incidència</h2>
+            <button type="button" id="tpv-incident-close" class="tpv-icon-action" aria-label="Tancar incidència" title="Tancar incidència">×</button>
+        </header>
+        <div class="tpv-dialog-body">
+            <p>S'enviarà la informació de l'operació a Suport Informàtic, segons la configuració de correu de l'entorn.</p>
+            <div id="tpv-incident-summary" class="tpv-incident-summary"></div>
+            <form id="tpv-incident-form">
+                <label for="tpv-incident-notes">Observacions (opcional)</label>
+                <textarea id="tpv-incident-notes" class="form-control" rows="4" maxlength="2000" placeholder="Què cal revisar?"></textarea>
+                <p id="tpv-incident-status" role="status" aria-live="polite"></p>
+                <div class="tpv-incident-footer">
+                    <button id="tpv-incident-submit" class="btn btn-primary" type="submit">Enviar incidència</button>
+                </div>
+            </form>
+        </div>
     </dialog>
 </section>
 <?php

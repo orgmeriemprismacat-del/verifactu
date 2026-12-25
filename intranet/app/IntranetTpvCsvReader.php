@@ -80,6 +80,7 @@ final class IntranetTpvCsvReader
         if ($f[9] === '') $reasons[] = 'MISSING_HOLDER';
         return ['record'=>$number, 'status'=>$ignored ? 'IGNORED' : ($reasons ? 'REVIEW' : 'PARSED'), 'reasons'=>$reasons,
             'date'=>$date?->format('Y-m-d'), 'time'=>in_array('INVALID_TIME', $reasons, true) ? null : $f[1], 'type'=>$kind, 'order'=>$f[4], 'source_status'=>$f[5],
+            'terminal'=>$f[2], 'currency'=>$f[7], 'source_date'=>$f[0], 'source_time'=>$f[1], 'source_type'=>$f[3],
             'amount_cents'=>$amount, 'eur_cents'=>$eur, 'returned_cents'=>$returned, 'holder'=>$f[9], 'concept'=>$f[10]];
     }
 }

@@ -104,7 +104,8 @@ function renderSummary() {
 const iconPaths={
  user:'M20 21v-2a7 7 0 0 0-14 0v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
  info:'M12 11v5 M12 7h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
- invoice:'M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-7-7z M13 2v7h7 M12 12v6 M9 15h6'
+ invoice:'M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-7-7z M13 2v7h7 M12 12v6 M9 15h6',
+ flag:'M4 22V3 M4 4c6-5 10 5 16 0v12c-6 5-10-5-16 0'
 };
 function iconAction(label,icon,href,handler) {
  const control=make(href?'a':'button',undefined,'tpv-icon-action');
@@ -118,8 +119,7 @@ function iconAction(label,icon,href,handler) {
 }
 const dialog=el('tpv-detail-dialog');
 el('tpv-detail-close').addEventListener('click',()=>dialog.close());
-function showDetails(r) {
- const content=el('tpv-detail-body');content.replaceChildren();
+function detailLines(r) {
  const reasons=[...(Array.isArray(r.reasons)?r.reasons:[]),r.difference_code].filter(Boolean).map(reason=>differenceLabels[reason]||reason);
  const lines=['Registre CSV: '+(r.record??'—'),'Comanda: '+(r.order??'—'),'Titular: '+(r.holder??'—'),
   'Concepte: '+(r.concept??'—'),'Data i hora: '+[r.date,r.time].filter(Boolean).join(' '),'Import: '+money(r.eur_cents),
@@ -128,9 +128,62 @@ function showDetails(r) {
  if(Number.isInteger(r.sif_movement_count))lines.push('Moviments del tipus al SIF: '+r.sif_movement_count);
  if(reasons.length)lines.push('Motius: '+[...new Set(reasons)].join(', '));
  if(r.resolution_action)lines.push('Indicació: '+r.resolution_action);
- for(const line of lines)content.append(make('p',line));
+ return lines;
+}
+function showDetails(r) {
+ const content=el('tpv-detail-body');content.replaceChildren();
+ for(const line of detailLines(r))content.append(make('p',line));
  dialog.showModal();
 }
+const incidentDialog=el('tpv-incident-dialog'), incidentForm=el('tpv-incident-form');
+const incidentSubmit=el('tpv-incident-submit'), incidentClose=el('tpv-incident-close');
+const incidentNotes=el('tpv-incident-notes'), incidentStatus=el('tpv-incident-status');
+let incidentRow=null, incidentBusy=false;
+const incidentResults=new Map();
+function incidentFeedback(status,ref) {
+ const texts={sent:'Incidència enviada: el servidor de correu l’ha acceptat. Referència: ',
+  review:'No s’ha pogut confirmar l’enviament. No el repeteixis sense revisar la referència: ',
+  blocked:'Correu no enviat: la configuració SMTP de DEV no permet l’enviament. Referència: '};
+ incidentStatus.textContent=(texts[status]||'Enviament no confirmat. Referència: ')+(ref||'—');
+ incidentStatus.dataset.state=status==='sent'?'success':'error';
+ incidentSubmit.disabled=status!=='blocked';
+}
+function showIncident(r) {
+ if(incidentBusy)return;
+ incidentRow=r;
+ const summary=el('tpv-incident-summary');summary.replaceChildren();
+ for(const line of detailLines(r))summary.append(make('p',line));
+ incidentNotes.value='';incidentStatus.textContent='';incidentStatus.dataset.state='';incidentSubmit.disabled=false;
+ const prior=incidentResults.get(r.incident_token);
+ if(prior)incidentFeedback(prior.status,prior.reference);
+ incidentDialog.showModal();
+}
+incidentClose.addEventListener('click',()=>{if(!incidentBusy)incidentDialog.close();});
+incidentDialog.addEventListener('cancel',e=>{if(incidentBusy)e.preventDefault();});
+incidentForm.addEventListener('submit',async e=>{
+ e.preventDefault();if(incidentBusy||!incidentRow||incidentSubmit.disabled)return;
+ incidentBusy=true;incidentSubmit.disabled=true;incidentClose.disabled=true;
+ incidentStatus.textContent='Enviant incidència…';incidentStatus.dataset.state='';
+ const token=incidentRow.incident_token;
+ try{
+  const data=new FormData();data.set('action','REPORT_INCIDENT');data.set('incident_token',token);data.set('observations',incidentNotes.value);
+  const response=await fetch('/ajax/facturacio/analitzadorTPV.php',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrf},body:data});
+  const json=await response.json();
+  if(!response.ok||!json.ok||!['sent','review','blocked'].includes(json.report?.status)){
+   if([401,403,409,422,429].includes(response.status)){
+    incidentStatus.textContent=json.error||'No s’ha pogut comunicar la incidència.';
+    incidentStatus.dataset.state='error';incidentSubmit.disabled=false;return;
+   }
+   throw new Error('Unconfirmed');
+  }
+  if(json.report.status!=='blocked')incidentResults.set(token,json.report);
+  incidentFeedback(json.report.status,json.report.reference);
+ }catch(err){
+  // A retry is safe for the same token: server retains accepted/uncertain state.
+  incidentStatus.textContent='No s’ha pogut confirmar la resposta. Torna a comprovar l’enviament amb el mateix registre.';
+  incidentStatus.dataset.state='error';incidentSubmit.disabled=false;
+ }finally{incidentBusy=false;incidentClose.disabled=false;}
+});
 function render() {
  const query=normalizeSearch(el('tpv-search').value);
  const size=Number(el('tpv-page-size').value), pageSize=[25,50,100].includes(size)?size:25;
@@ -157,6 +210,8 @@ function render() {
     &&r.sif_movement_count===0&&typeof r.manual_handoff==='string'&&/^[a-f0-9]{32}$/.test(r.manual_handoff);
   actions.append(iconAction(eligible?'Crear factura manual':'Crear factura manual: operació no apta o no comprovada','invoice',
     eligible?'/facturacio/factures/crear-factura-manual/#tpv-handoff='+encodeURIComponent(r.manual_handoff):null));
+  const reportable=typeof r.incident_token==='string'&&/^[a-f0-9]{32}$/.test(r.incident_token);
+  actions.append(iconAction('Comunicar incidència','flag',null,reportable?()=>showIncident(r):null));
   action.append(actions);
   tr.append(date,make('td',r.order),make('td',r.type==='AUTHORIZATION'?'Cobrament':r.type==='REFUND'?'Devolució':'Altres'),identity,make('td',money(r.eur_cents)),result,action);
   body.append(tr);
@@ -175,7 +230,7 @@ el('tpv-prev').addEventListener('click',()=>{page--;render();});
 el('tpv-next').addEventListener('click',()=>{page++;render();});
 form.addEventListener('submit',async e=>{
  e.preventDefault(); if(busy)return;
- busy=true;upload.disabled=true;results.hidden=true;rows=[];el('tpv-rows').replaceChildren();setDiagnostic('');setMessage('Comprovant els moviments del fitxer…');
+ busy=true;upload.disabled=true;results.hidden=true;rows=[];incidentResults.clear();el('tpv-rows').replaceChildren();setDiagnostic('');setMessage('Comprovant els moviments del fitxer…');
  try {
   const data=new FormData(form);data.set('action','ANALYZE');
   const response=await fetch('/ajax/facturacio/analitzadorTPV.php',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrf},body:data});

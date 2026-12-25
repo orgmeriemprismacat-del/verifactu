@@ -75,8 +75,8 @@
 }
 
 /* Three compact, accessible actions; no icon font or third-party dependency. */
-#tpv-main .tpv-row-actions { display: flex; flex-wrap: nowrap; gap: .45rem; align-items: center; }
-#tpv-main .tpv-row-actions .tpv-icon-action, #tpv-main .tpv-icon-action { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; flex: 0 0 2.25rem; border: 1px solid #d6e0ef; border-radius: .5rem; color: #496baa; background: #f0f5fc; margin: 0; padding: 0; text-decoration: none; cursor: pointer; }
+#tpv-main .tpv-row-actions { display: flex; flex-wrap: nowrap; gap: .3rem; align-items: center; }
+#tpv-main .tpv-row-actions .tpv-icon-action, #tpv-main .tpv-icon-action { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; flex: 0 0 2rem; border: 1px solid #d6e0ef; border-radius: .5rem; color: #496baa; background: #f0f5fc; margin: 0; padding: 0; text-decoration: none; cursor: pointer; }
 #tpv-main .tpv-icon-action svg { width: 1.25rem; height: 1.25rem; }
 #tpv-main .tpv-icon-action:hover:not(:disabled) { background: #e2ebf9; border-color: #496baa; }
 #tpv-main .tpv-icon-action:focus-visible { outline: 2px solid #496baa; outline-offset: 2px; }
@@ -87,3 +87,11 @@
 #tpv-main .tpv-dialog-heading h2 { font-size: 1.15rem; color: #496baa; margin: 0; }
 #tpv-main .tpv-dialog-body { padding: 1rem 1.2rem; overflow-wrap: anywhere; }
 #tpv-main .tpv-dialog-body p { margin: 0 0 .65rem; }
+
+#tpv-main .tpv-incident-summary { background: #f0f5fc; border: 1px solid #d6e0ef; border-radius: .5rem; padding: .8rem 1rem; margin-bottom: 1rem; max-height: 34vh; overflow: auto; }
+#tpv-main .tpv-incident-summary p { margin: 0 0 .3rem; font-size: .9rem; }
+#tpv-main #tpv-incident-notes { display: block; width: 100%; margin-top: .35rem; resize: vertical; }
+#tpv-main #tpv-incident-status { margin-top: .75rem; }
+#tpv-main #tpv-incident-status[data-state="error"] { color: #a33333; }
+#tpv-main #tpv-incident-status[data-state="success"] { color: #226845; }
+#tpv-main .tpv-incident-footer { display: flex; justify-content: flex-end; }
