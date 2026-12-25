@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FAC044-ACCESS-DIAGNOSTIC-2026-12-25-01 — Diagnòstic de bloqueig FAC044
+
+**ACORDADA expressament per Meriem:** revisar i corregir l'accés a Gestió de devolucions, afegir diagnòstic real i integrar, mode transitori, cap flag activat. ACL exacta en una lectura, diagnòstic segur de sessió/ACL/PAY, preservació del fail-closed, DDL i permisos intactes. [Decisió](./DEC-INTRA-FAC044-ACCESS-DIAGNOSTIC-2026-12-25-01.md) · [Guia DEV](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-FAC044-DIAGNOSTIC-2026-12-25.md). PHP WASM local PASS; causa concreta del hosting i QA/FTP NV.
+
 ## 2026-12-25 · DEC-CUR010-DESAMENT-TRANSITORI-2026-12-25-01 — Connexió de desament preparada
 
 **ACORDADA expressament per Meriem:** completar i integrar el circuit de desament i enviament, mantenint el mode transitori i sense activar cap flag. S'integra la frontera HTTP amb gate OFF i factory privada qualificada pendent; no equival a autorització operativa ni a qualificació dels propietaris. [Decisió i límits](DEC-CUR010-DESAMENT-TRANSITORI-2026-12-25-01.md).

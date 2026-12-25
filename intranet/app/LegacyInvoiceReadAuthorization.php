@@ -23,7 +23,14 @@ final class LegacyInvoiceReadAuthorization
 
         try {
             $connection->connectarBD();
-            if (PendingRefundRoute::matches($page)) $page = PendingRefundRoute::databaseUrl($connection->connexio);
+            if (PendingRefundRoute::matches($page)) {
+                $policy = PendingRefundRoute::databasePolicy($connection->connexio);
+                $view = trim($policy['view']);
+                if ($view === '' || !$user->tePermisVisualitzacio($view)) {
+                    throw new RuntimeException('FAC044_ACL_DENIED', 403);
+                }
+                return;
+            }
             $stmt = $connection->prepare(
                 'SELECT ROLS_VISUALITZAR FROM apartats WHERE URL = ? LIMIT 2'
             );
