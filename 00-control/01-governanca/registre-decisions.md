@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-EDITOR-2026-12-25-01 — Editor de factura manual i diagnòstic de cerca
+
+**ACORDADA per Meriem:** recuperar cobrament i línies segons captures, corregir cerca/recuperació i ajustar previsualització. Autorització FULL read-only separada de les consultes de mètodes; sense gates nous ni activació. PHP WASM i Node PASS offline, navegador/HTTP/MySQL/FTP NV. [Decisió](DEC-INTRA-FACTURA-MANUAL-EDITOR-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-FAC001-DIAGNOSTIC-TAULA-2026-12-25-01 — Incidència SIF i llegibilitat FAC-001
 
 **ACORDADA per Meriem:** retirar «Mode de treball», explicar pas a factura manual i recuperar taula/scroll ps; diagnosticar SIF incomplet sense inferir absència. Ruta PAY-DEV canònica, errors segurs amb referència, amplades i header fix. [Decisió, límits i proves](./DEC-INTRA-FAC001-DIAGNOSTIC-TAULA-2026-12-25-01.md). PHP WASM/Node/SQLite PASS; hosting/visual NV. Cap flag ni desplegament.

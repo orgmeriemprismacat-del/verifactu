@@ -58,6 +58,11 @@ class SifInternalApiClient
     ) {
         $this->url = trim((string) ($url ?? getenv('SIF_INTERNAL_API_URL') ?: ''));
         $this->signedPath = trim((string) ($signedPath ?? getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
+        if($url===null && $this->url==='' && getenv('SIF_ENV')==='development'
+            && getenv('SIF_INTERNAL_QUERY_API_URL')==='https://pay-dev.prisma.cat/api/factures/query.php'
+            && $this->signedPath==='/api/factures/query.php') {
+            $this->url='https://pay-dev.prisma.cat/api/factures/query.php';
+        }
         $this->keyId = trim((string) ($keyId ?? getenv('SIF_INTERNAL_API_KEY_ID') ?: ''));
         $configuredSecret = $secret !== null
             ? $secret
@@ -88,6 +93,12 @@ class SifInternalApiClient
             ?? getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH')
             ?: '/api/students/economics.php'
         ));
+        if($studentEconomicsUrl===null && $this->studentEconomicsUrl==='' && getenv('SIF_ENV')==='development'
+            && $this->url==='https://pay-dev.prisma.cat/api/factures/query.php'
+            && $this->signedPath==='/api/factures/query.php'
+            && $this->studentEconomicsSignedPath==='/api/students/economics.php') {
+            $this->studentEconomicsUrl='https://pay-dev.prisma.cat/api/students/economics.php';
+        }
         $this->cancellationUrl = trim((string) (
             $cancellationUrl
             ?? getenv('SIF_ENROLLMENT_CANCELLATION_API_URL')
@@ -581,6 +592,30 @@ class SifInternalApiClient
      * #2005: positive evidence only, not a balance or a legacy classification.
      * IDs must be obtained by the authenticated server-side WEB search.
      */
+    /** Read-only authorization for the manual workspace; never returns payment evidence. */
+    public function authorizeManualInvoiceDiscovery(string $actorId,array $roles): void
+    {
+        $path='/api/students/economics.php';
+        $url=$this->studentEconomicsUrl;
+        // A missing separate endpoint may use only the configured canonical DEV SIF origin.
+        if($url==='' && $this->url==='https://pay-dev.prisma.cat/api/factures/query.php'
+            && $this->signedPath==='/api/factures/query.php') {
+            $url='https://pay-dev.prisma.cat'.$path;
+        }
+        if(getenv('SIF_ENV')!=='development' || $url!=='https://pay-dev.prisma.cat'.$path
+            || $this->studentEconomicsSignedPath!==$path || $this->keyId==='' || $this->secret==='') {
+            throw new RuntimeException('SIF manual discovery transport unavailable',503);
+        }
+        $response=$this->requestTo($url,$path,$actorId,$roles,['action'=>'manual_invoice_discovery_access']);
+        if(($response['_http_status']??null)===403) {
+            throw new RuntimeException('No tens permís de lectura econòmica del SIF.',403);
+        }
+        if(($response['_http_status']??null)!==200 || ($response['ok']??null)!==true
+            || ($response['coverage']??null)!=='MANUAL_INVOICE_DISCOVERY_ACCESS') {
+            throw new RuntimeException('SIF manual discovery authorization unavailable',503);
+        }
+    }
+
     public function readEnrollmentDirectChargeMethods(
         string $actorId, array $roles, array $enrollmentIds
     ): array {

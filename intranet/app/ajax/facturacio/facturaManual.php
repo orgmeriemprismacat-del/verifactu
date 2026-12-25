@@ -11,7 +11,6 @@ header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 $root=dirname(__DIR__,3);
 $db=null;
 $dispatchStarted=false;
-$bootstrap=true;
 $stage='AJAX_DEPENDENCIES';
 try {
     $diagnostic=$root.'/app/ManualInvoicePageDiagnostic.php';
@@ -36,7 +35,6 @@ try {
     $stage='CSRF';
     ManualInvoiceWorkspaceAccess::assertSameOrigin($_SERVER);
     IntranetMutationCsrf::assertValid(ManualInvoiceWorkspaceAccess::CSRF_SCOPE,$_SERVER);
-    $bootstrap=false;
     $raw=file_get_contents('php://input',false,null,0,65537);
     if (!is_string($raw) || strlen($raw)>65536) {
         throw new InvalidArgumentException('Petició massa gran',413);
@@ -51,6 +49,11 @@ try {
         throw new InvalidArgumentException('La petició ha de ser un objecte JSON',400);
     }
     $action=$input['action']??null;
+    $stage=match($action){
+        'SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SELECT_ENROLLMENT_SCOPE'=>'AJAX_SEARCH_WEB',
+        'LINKED_COLLECTION_RECENT','UC023_WORKSPACE_RECENT','UC004_WORKSPACE_RECENT','SHARED_WORKSPACE_FISCAL_RECENT','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT','HISTORICAL_FISCAL_RECENT','SPECIALIST_WORKSPACE_RECENT'=>'AJAX_SIF_HISTORY',
+        'PREVIEW'=>'AJAX_DRAFT_PREVIEW',default=>'AJAX_OPERATION'
+    };
     if(getenv('SIF_ENV')!=='development') {
         if(in_array($action,['ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CREATE_ENTITY','UPDATE_ENTITY','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
         $scope=match($action){'EXECUTE_UC004_WORKSPACE'=>'UC004','EXECUTE_SHARED_WORKSPACE_FISCAL'=>'SHARED_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT'=>'HISTORICAL_RECEIPT','EXECUTE_HISTORICAL_FISCAL'=>'HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'=>'TPV','LINKED_INVOICE_MAIL_QUEUE'=>'MAIL','UC023_WORKSPACE_POSTCOMMIT_RECOVERY','SHARED_WORKSPACE_RECOVER_PROJECTION'=>'RECOVERY','RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_APPROVE'=>'RECTIFICATION',default=>null};
@@ -566,12 +569,12 @@ try {
                 static fn(int $id):array => (new SifInternalApiClient())->readEnrollmentFamilyHistory(
                     $actor,(array)$identity['roles'],$id
                 ),
-                static function(array $ids) use ($actor,$identity):void {
-                    // Enforces the same FULL economic role as Consulta informació.
-                    // Positive methods are deliberately not used to infer availability.
-                    (new SifInternalApiClient())->readEnrollmentDirectChargeMethods(
-                        $actor,(array)$identity['roles'],$ids
+                static function(array $ids) use ($actor,$identity,&$stage):void {
+                    $stage='AJAX_SIF_DISCOVERY';
+                    (new SifInternalApiClient())->authorizeManualInvoiceDiscovery(
+                        $actor,(array)$identity['roles']
                     );
+                    $stage='AJAX_SEARCH_WEB';
                 },
                 static fn(string $term):array => IntranetAcademicIdentityProjection::searchAliases('dni',$term)
             );
@@ -1115,11 +1118,19 @@ try {
     $code=(int)$error->getCode();
     if(!in_array($code,[400,401,403,404,405,409,413,415,422,503],true)) $code=503;
     http_response_code($code);
-    if($bootstrap && class_exists(ManualInvoicePageDiagnostic::class,false)) {
-        ManualInvoicePageDiagnostic::report($stage,$code,$error);
+    $reference=null;
+    if(class_exists(ManualInvoicePageDiagnostic::class,false)) {
+        $reference=ManualInvoicePageDiagnostic::report($stage,$code,$error);
     } else {
         error_log('INTRA_MANUAL_INVOICE_WORKSPACE '.get_class($error).' '.$code);
     }
+    $unavailable=match($stage){
+        'AJAX_SEARCH_WEB'=>'No es pot completar la consulta d’inscripcions WEB.',
+        'AJAX_SIF_DISCOVERY'=>'No es pot comprovar el permís econòmic amb el SIF.',
+        'AJAX_SIF_HISTORY'=>'No es poden recuperar les operacions del SIF.',
+        'AJAX_DRAFT_PREVIEW'=>'No es pot preparar la previsualització.',
+        default=>'El servei de factura manual no està disponible.'
+    };
     echo json_encode([
         'ok'=>false,
         'status'=>$dispatchStarted?'ISSUE_OUTCOME_UNCERTAIN':'REQUEST_REJECTED',
@@ -1129,7 +1140,7 @@ try {
         'can_repeat_issue'=>false,
         'message'=>$dispatchStarted
             ? 'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.'
-            : ($code>=500?'El servei de factura manual no està disponible':$error->getMessage())
+            : ($code>=500?$unavailable.($reference!==null?' Referència: '.$reference:''):$error->getMessage())
     ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 } finally {
     if($db instanceof ConnexioIntranet){

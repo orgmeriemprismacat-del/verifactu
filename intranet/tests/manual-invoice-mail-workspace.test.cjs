@@ -56,7 +56,8 @@ assert.match(js,/optionalSection\.hidden=!legacyOfferOptional \|\| !!res.primary
 assert.match(js,/bank:value\('receipt_mode'\)==='BANK_DECLARED'/);
 assert.match(js,/date:value\('receipt_mode'\)==='BANK_DECLARED'/);
 assert.match(js,/amount:value\('receipt_mode'\)==='BANK_DECLARED'/);
-assert.match(js,/manual-pdf-qr/);
+assert.match(js,/Esborrany · no emès/);
+assert.doesNotMatch(js,/node\('div',null,'manual-pdf-qr'\)/);
 
 assert.match(js,/callApi\('SEND_OPTIONAL'/);
 assert.match(js,/restoreCurrentManualInvoice/);
@@ -259,7 +260,7 @@ assert.match(builder,/'discount_origin'\]='DESCOMPTE'/);
 assert.match(builder,/\$discountSum>=\$e1Gross/);
 assert.match(read('sif/src/Service/VerifactuFiscalPdfRenderer.php'),/INTRANET\|INDEPENDENT\|/);
 assert.match(html,/data-step-label="4">4 · Correu/);
-assert.match(html,/data-step-label="5">5 · Emissió/);
+assert.match(html,/data-step-label="5">5 · Resultat/);
 assert.match(html,/resguard.gestio@formacio.prisma.cat/);
 assert.match(js,/function renderPrimarySample/);
 assert.match(js,/preview\?\.contact\?\.email/);
