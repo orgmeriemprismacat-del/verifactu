@@ -413,7 +413,7 @@
    them to independent contextual controls or the Bootstrap modal. */
 .consulta-alumne-v12 { padding: clamp(12px, 2vw, 26px); box-sizing:border-box; min-width:0; }
 .consulta-alumne-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 auto 16px; max-width:1160px; padding:14px 22px; background:#154f78; border-radius:10px; color:white; }
-.consulta-alumne-heading h1 { font-size:1.55rem; margin:0; color:white; }
+.consulta-alumne-heading h2 { font-size:1.55rem; margin:0; color:white; }
 .consulta-alumne-heading p { color:#d8f1ff; font-size:.8rem; }
 .consulta-alumne-heading a { color:white; text-decoration:underline; }
 #consulta-alumne-content { max-width:1160px; margin:auto; min-width:0; }
@@ -427,4 +427,9 @@
 #prisma-modal-academic-enrollment .v12-discount-context p { margin:.4rem 0; }
 #prisma-modal-academic-enrollment .v12-sif-context label,
 #prisma-modal-academic-enrollment .v12-discount-context label { position:static; transform:none; }
-@media(max-width:680px) { .consulta-alumne-heading { padding:12px; } .consulta-alumne-heading h1 { font-size:1.25rem; } #consulta-alumne-content #mostrar-alumne { padding:8px; } }
+@media(max-width:680px) { .consulta-alumne-heading { padding:12px; } .consulta-alumne-heading h2 { font-size:1.25rem; } #consulta-alumne-content #mostrar-alumne { padding:8px; } }
+
+/* Shared shell owns sidebar/mainpanel widths; only the V12 content is padded. */
+#consulta-alumne-status, #consulta-alumne-search-warning { max-width:1160px; margin:0 auto 12px; }
+#consulta-alumne-status:empty { display:none; }
+#consulta-alumne-search-warning[hidden] { display:none!important; }

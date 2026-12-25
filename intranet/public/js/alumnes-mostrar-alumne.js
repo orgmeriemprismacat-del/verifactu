@@ -5,11 +5,12 @@
     'use strict';
     var api = '/ajax/alumnes/consulta.php';
     var csrf = $('meta[name="csrf-token-alumne-consulta"]').attr('content') || '';
-    var canEdit = false;
+    var permission = $('meta[name="prisma-student-edit"]').attr('content');
+    var canEdit = permission === '1';
     var currentDni = '';
     var searchLabel = 'RESULTATS DE LA CERCA';
     var currentIds = [];
-    var editPermissionResolved = false;
+    var editPermissionResolved = permission === '1' || permission === '0';
     var pendingCourseChange = null;
 
     function parsePendingCourseChange(hash) {
@@ -1583,6 +1584,7 @@
     }
     function search() {
         if (!navigationAllowed()) return;
+        $('#consulta-alumne-search-warning').prop('hidden', true).text('');
         var filters = collectFilters();
         if (!Object.keys(filters).length) {
             nextNavigation();
@@ -1608,8 +1610,11 @@
                     return;
                 }
                 var ids = response.ids;
+                if (response.identity_aliases_unavailable === true) {
+                    $('#consulta-alumne-search-warning').text('Resultat parcial: no s’han pogut consultar les correccions acadèmiques de DNI o correu. Es mostren només les coincidències històriques.').prop('hidden', false);
+                }
                 if (!ids.length) {
-                    notice('No s’han trobat resultats.', false);
+                    notice(response.identity_aliases_unavailable === true ? 'No s’han trobat coincidències històriques. La cerca corregida no està disponible.' : 'No s’han trobat resultats.', response.identity_aliases_unavailable === true);
                 } else if (ids.length === 1) {
                     showStudent(ids[0], version);
                 } else {
@@ -2105,6 +2110,11 @@
         }).fail(function (xhr) {
             $('#consulta-alumne-content').empty().append($('<p class="alert alert-danger" role="alert"></p>').text(errorMessage(xhr, 'No s’ha pogut carregar el cercador d’alumnes.'))).append($('<button type="button" class="btn btn-outline-primary">Torna-ho a provar</button>').on('click', function () { window.location.reload(); }));
         });
+        if (editPermissionResolved) {
+            enableVisibleEditors();
+            maybeOpenPendingCourseChange();
+            return;
+        }
         $.ajax({
             url: '/ajax/menu.php', method: 'GET',
             data: { action: 'roles_edit', url: '/alumnes/mostrar-alumne/' },
