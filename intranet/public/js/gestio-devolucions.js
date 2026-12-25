@@ -74,6 +74,17 @@ const names = {AUTHORIZED:'Pendent de retornar',IN_PROGRESS:'En tramitació',PAR
 const pictures = ['Wallet','Clock','Info','CircleAlert','Check','History','ClipboardList','Wallet'];
 const seen = new Set();
 function check(ok) { if (!ok) throw new Error('Invalid inbox projection'); }
+// The stored course identity is historical: ANY + CURS + MES (CUR-002).
+// For mass cancellations the case also carries the explicit ANY:MES:CURS key.
+// Never derive an edition from the refund date or the current enrolment.
+function courseEdition(c) {
+    if (typeof c.cancelled_edition==='string' && c.cancelled_edition!=='') {
+        const m=/^(20[0-9]{2}):(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/.exec(c.cancelled_edition);
+        return m && m[0]===c.cancelled_edition ? m[2]+'/'+m[1] : '';
+    }
+    const m=/^([1-9][0-9]{3})[A-Za-z0-9_-]{1,50}(0[1-9]|1[0-2])$/.exec(c.course_code);
+    return m && m[0]===c.course_code ? m[2]+'/'+m[1] : '';
+}
 function project(c) {
     check(groups.has(c.state) && typeof c.case_id==='string' && c.case_id && !seen.has(c.case_id));
     seen.add(c.case_id);
@@ -103,9 +114,10 @@ function project(c) {
     // Never count the same cents in both indicators.
     const undecided = c.state==='REQUESTED' ? r : b-due;
     const value = g===2 ? undecided : g===4 ? f : g===5 ? r : due;
-    const search = [c.student,c.course,c.course_code,c.dni,c.reference,c.cancelled_edition||'',
+    const edition=courseEdition(c);
+    const search = [c.student,c.course,c.course_code,c.dni,c.reference,c.cancelled_edition||'',edition,
         ...c.invoices.map(i=>i.number),...c.charges.map(p=>p.reference)].map(norm);
-    return {...c,projection_status,transfer_projection_status,transferAmountValid,g,due,value,undecided,search};
+    return {...c,edition,projection_status,transfer_projection_status,transferAmountValid,g,due,value,undecided,search};
 }
 const source = JSON.parse($('cases').textContent);
 if (!Array.isArray(source)) return;
@@ -148,7 +160,7 @@ function draw() {
     if(filter!==lastFilter){offset=0;lastFilter=filter;}
     const size=25;
     $('rows').innerHTML=list.slice(offset,offset+size).map(c=>`<tr data-row="${cases.indexOf(c)}"><td><button class="link">${esc(c.student)}</button>
-        <small>${esc(c.course_code)} · ${esc(c.course)}</small><small>${esc(c.reference)} · ${esc(c.origin)}</small></td>
+        <small>${esc(c.course_code)} · ${esc(c.course)}</small><small>Edició: ${esc(c.edition||'No disponible')}</small><small>${esc(c.reference)} · ${esc(c.origin)}</small></td>
         <td>${badge(c)}${c.confirmed_cents>0&&c.g!==4?'<small>'+eur(c.confirmed_cents)+' retornats</small>':''}
         ${c.g<4&&c.g!==2&&c.undecided>0?'<small>'+eur(c.undecided)+' reservats per decidir</small>':''}
         ${c.fiscal_status==='PENDING_REVIEW'?'<small>Revisió fiscal pendent</small>':''}

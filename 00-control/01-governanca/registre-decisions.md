@@ -1,3 +1,9 @@
+## 2026-12-25 · DEC-INTRA-FAC044-EDICIO-LLISTAT-2026-12-25-01 — Edició del curs al llistat de devolucions
+
+**ACORDADA expressament per Meriem** (petició de mostrar l'edició a Expedients oberts). FAC-044/V5: presentar el mes i l'any de l'edició històrica a partir de la clau d'anul·lació o el codi complet ANY+CURS+MES, sense modificar dades ni autoritzar operacions. Mateix renderer als altres filtres; cerca per MM/AAAA i valor no disponible si no és identificable. [Decisió i evidència](DEC-INTRA-FAC044-EDICIO-LLISTAT-2026-12-25-01.md). Complementa DEC-INTRA-2178-V5-2026-12-12-01; no supera cap regla econòmica/fiscal. Controls OFF, QA i desplegament NV.
+
+---
+
 ## 2026-12-21 · DEC-CUR010-INTEGRACIO-2026-12-21-01 — Integració de lectura i interfície CUR-010/CUR-002
 
 **ACORDADA expressament per Meriem:** conciliar la branca CUR-010 amb main i fusionar si és coherent; mode transitori, escriptures bloquejades, sense activació ni desplegament. 402/18 commits divergents, conciliació 3-way, blocatge del mutador legacy i proves PHP 8.5 WASM/Node locals. GO de codi, NO GO operatiu; QA real NV. [Decisió](DEC-CUR010-INTEGRACIO-2026-12-21-01.md).
