@@ -420,10 +420,24 @@ function facts(c){
     ];
     return '<div class="pair">'+parts.filter(([,v])=>v).map(([k,v])=>'<div class="line"><small>'+k+'</small>'+esc(v)+'</div>').join('')+'</div>';
 }
+function pendingCourseChangeLink(c) {
+    if(c.decide!==true || c.state!=='DECISION_REQUIRED' || c.resolution!=='CHANGE_PENDING'
+        || c.origin!=='Anul·lació de curs' || ![0,25].includes(c.change_discount_percent)
+        || !Array.isArray(c.enrollment_ids) || c.enrollment_ids.length!==1
+        || !Number.isSafeInteger(c.enrollment_ids[0]) || c.enrollment_ids[0]<1 || c.enrollment_ids[0]>2147483647
+        || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(c.case_id)
+        || typeof c.dni!=='string' || !/^[a-z0-9./ -]{1,32}$/i.test(c.dni)
+        || !Number.isSafeInteger(c.reserved_cents) || c.reserved_cents<=0
+        || c.authorized_cents!==c.confirmed_cents || c.requested_cents-c.confirmed_cents!==c.reserved_cents
+        || (c.confirmed_cents>0 && c.projection_status!=='ACKNOWLEDGED')) return null;
+    return '/alumnes/mostrar-alumne/#/canvi-devolucio/'+c.case_id+'/'+c.enrollment_ids[0]+'/'+encodeURIComponent(c.dni);
+}
 function bindWorkflow(c) {
     const target=$('workflow');
     if (!editable || c.state==='COMPLETED' || staleCases.has(c.case_id) || !Number.isSafeInteger(c.version)) return;
     const commands=[];
+    const changeLink=pendingCourseChangeLink(c);
+    if(changeLink) commands.push(['open_course_change','Tramitar canvi de curs']);
     const protectedRetention=canDecide(c) && c.retention_preview_only===false && ['Baixa','Anul·lació de curs'].includes(c.origin)
         && Array.isArray(c.enrollment_ids) && c.enrollment_ids.length===1 && Number.isSafeInteger(c.enrollment_ids[0])
         && c.enrollment_ids[0]>0 && Number.isSafeInteger(c.reserved_cents) && c.reserved_cents>0
@@ -471,6 +485,10 @@ function bindWorkflow(c) {
         if(['incident','cancel_return'].includes(action)) button.className='red';
         options.append(button);
         button.onclick=()=>{
+            if(action==='open_course_change') {
+                if(!staleCases.has(c.case_id)) window.location.assign(changeLink);
+                return;
+            }
             if(action==='retain' && !protectedRetention){
                 options.hidden=true;
                 panel.innerHTML='<div class="hint">Només simulació. Els '+eur(c.reserved_cents)+
@@ -548,7 +566,10 @@ function bindWorkflow(c) {
                         headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
                         body:JSON.stringify(command)
                     });
-                    if(response.status===204){location.reload();return;}
+                    if(response.status===204){
+                        if(action==='change_pending') history.replaceState(null,'','#cas/'+c.case_id);
+                        location.reload();return;
+                    }
                     if(response.status===409){
                         feedback.textContent='L’expedient ha canviat o l’acció no està permesa. Actualitza la pàgina.';return;
                     }
