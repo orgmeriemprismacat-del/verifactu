@@ -10,8 +10,8 @@ const academic = read('app/IntranetEnrollmentAcademicReader.php');
 const payments = read('app/IntranetEnrollmentPaymentReader.php');
 new Function(js);
 assert(page.includes('alumnes-mostrar-alumne.css?ver=qa-20261220-11'));
-for (const name of ['consulta-pagament-v3.js', 'alumnes-mostrar-alumne.js'])
-    assert(page.includes(name + '?ver=qa-20261220-11'));
+assert(page.includes('consulta-pagament-v3.js?ver=qa-20261220-11'));
+assert(page.includes('alumnes-mostrar-alumne.js?ver=qa-20261225-course-link'));
 for (const id of ['prisma-academic-course','prisma-academic-enrollment','DATA INSC','GENERAT','CERTIFICAT'])
     assert(academic.includes(id) && (id === 'CERTIFICAT' || js.includes(id)));
 for (const key of ['A_PAGAR','PAGAMENT','FRACCIONAT'])
