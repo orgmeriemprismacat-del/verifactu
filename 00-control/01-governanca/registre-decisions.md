@@ -5108,3 +5108,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-UC004-QUATRE-PASSOS-2026-12-25-01 — Quatre passos i preemplenament fiscal
 
 **ACORDADA expressament per Meriem:** UX de quatre passos, alerta de cerca mínima, dades fiscals preemplenades i línies autoritatives, previsualització només al pas de factura; gate/ACL/contracte V4/flags intactes. Node 13/13, PHP WASM 7/7 i lint PASS, QA DEV NV. [Decisió](./DEC-UC004-QUATRE-PASSOS-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-FAC044-EXEMPLES-SQL-2026-12-25-01 — Mostra de prova SQL
+
+[Decisió](DEC-INTRA-FAC044-EXEMPLES-SQL-2026-12-25-01.md): substituir la font en memòria per 17 casos i 108 registres relacionats en taules aïllades `intra_dev.fac044_qa_*`; SQL de càrrega, revisió i neteja; mateixa UI, sense barrejar ni escriure registres de negoci, flags intactes. QA offline PASS, MySQL/FTP/HTTP NV.

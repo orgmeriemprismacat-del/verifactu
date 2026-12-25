@@ -304,11 +304,11 @@ ob_start();
 ?>
 <div id="refund-workspace">
 <?php if ($fixtureMode): ?>
-<div class="fixture-notice" role="note"><strong>Expedients ficticis · DEV</strong><span>Només revisió visual. Cap dada és real i no es pot confirmar cap operació.</span><a href="/gestio/devolucions/">Tornar als expedients reals</a></div>
+<div class="fixture-notice" role="note"><strong>Expedients ficticis · DEV</strong><span>Dades SQL de prova · cap operació econòmica habilitada.</span><a href="/gestio/devolucions/">Tornar als expedients reals</a></div>
 <?php else: ?>
-<div class="fixture-entry"><a href="/gestio/devolucions/?mostra=1">Veure expedients ficticis de DEV</a></div>
+<div class="fixture-entry"><a href="/gestio/devolucions/?mostra=1">Expedients de prova (SQL)</a></div>
 <?php endif; ?>
-<p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.<?php if ($diagnostic !== ''): ?> Diagnòstic: <?= htmlspecialchars($diagnostic, ENT_QUOTES, 'UTF-8') ?><?php endif; ?></p>
+<p id="status" role="status"><?= $fixtureMode ? 'No s’han pogut carregar les dades de prova. Comprova que has executat l’SQL a intra_dev i que la connexió té permís de lectura.' : 'No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.' ?><?php if ($diagnostic !== ''): ?> Diagnòstic: <?= htmlspecialchars($diagnostic, ENT_QUOTES, 'UTF-8') ?><?php endif; ?></p>
 <div id="inbox" data-fixture="<?= (int)$fixtureMode ?>" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-direct="<?= (int)$direct ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="cards" id="cards"></div>
 <div class="layout"><aside id="menu" aria-label="Estats"></aside>
