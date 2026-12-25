@@ -1158,19 +1158,54 @@ class SifInternalApiClient
     /** FAC-001 signed observation, never the durable reconciliation command. */
     public function inspectTpvFile(string $actorId,array $roles,array $payload): array
     {
+        return self::inspectTpvAtOrigin($this->url,$this->keyId,$this->secret,$this->timeout,$actorId,$roles,$payload);
+    }
+
+    /**
+     * The TPV inspection needs only its fixed DEV destination and the shared
+     * HMAC credentials. Do not initialize unrelated write/query endpoints:
+     * their absent or invalid optional URLs must not disable FAC-001.
+     */
+    public static function inspectTpvFileFromRuntime(string $actorId,array $roles,array $payload): array
+    {
+        $runtime=self::tpvRuntimeConfiguration();
+        if (isset($runtime['_tpv_failure'])) return $runtime;
+        return self::inspectTpvAtOrigin($runtime['url'],$runtime['key_id'],$runtime['secret'],30,$actorId,$roles,$payload);
+    }
+
+    private static function tpvRuntimeConfiguration(): array
+    {
+        if (getenv('SIF_ENV')!=='development') return ['ok'=>false,'_tpv_failure'=>'CLIENT_ENVIRONMENT'];
+        // Explicit origins must still be correct. When no generic query URL
+        // is configured, this DEV-only route has its own canonical origin.
+        $url=trim((string)getenv('SIF_INTERNAL_API_URL'));
+        if ($url==='') $url=trim((string)getenv('SIF_INTERNAL_QUERY_API_URL'));
+        if ($url==='') $url='https://pay-dev.prisma.cat';
+        if (!self::isTpvDevOrigin($url)) return ['ok'=>false,'_tpv_failure'=>'CLIENT_ENVIRONMENT'];
+        $keyId=trim((string)getenv('SIF_INTERNAL_API_KEY_ID'));
+        $secret=(string)getenv('SIF_INTERNAL_API_SECRET');
+        if ($keyId==='' || $secret==='' || preg_match('/[\x00-\x1f\x7f]/',$keyId))
+            return ['ok'=>false,'_tpv_failure'=>'CLIENT_CONFIG'];
+        return ['url'=>$url,'key_id'=>$keyId,'secret'=>$secret];
+    }
+
+    private static function isTpvDevOrigin(string $url): bool
+    {
+        $base=parse_url($url);
+        return is_array($base)
+            && strtolower((string)($base['scheme']??''))==='https'
+            && strtolower((string)($base['host']??''))==='pay-dev.prisma.cat'
+            && (!isset($base['port']) || $base['port']===443)
+            && !isset($base['user']) && !isset($base['pass']) && !isset($base['query']) && !isset($base['fragment']);
+    }
+
+    private static function inspectTpvAtOrigin(string $url,string $keyId,string $secret,int $timeout,string $actorId,array $roles,array $payload): array
+    {
         $path='/api/payments/inspect-tpv.php';
-        $base=parse_url($this->url);
-        // Use the canonical PAY-DEV root, regardless of a legacy query-path
-        // prefix. Never change host, accept credentials or bypass HTTPS.
-        if (getenv('SIF_ENV')!=='development' || !is_array($base)
-            || strtolower((string)($base['scheme']??''))!=='https'
-            || strtolower((string)($base['host']??''))!=='pay-dev.prisma.cat'
-            || (isset($base['port']) && $base['port']!==443)
-            || isset($base['user']) || isset($base['pass']) || isset($base['query']) || isset($base['fragment'])) {
+        if (getenv('SIF_ENV')!=='development' || !self::isTpvDevOrigin($url))
             return ['ok'=>false,'_tpv_failure'=>'CLIENT_ENVIRONMENT'];
-        }
         try {
-            return $this->requestTo('https://pay-dev.prisma.cat'.$path,$path,$actorId,$roles,$payload,true);
+            return self::requestSigned('https://pay-dev.prisma.cat'.$path,$path,$actorId,$roles,$payload,$keyId,$secret,$timeout,true);
         } catch (Throwable $error) {
             // Do not surface transport messages (URLs, headers or secrets).
             return ['ok'=>false,'_tpv_failure'=>'TRANSPORT'];
@@ -1678,12 +1713,33 @@ class SifInternalApiClient
 
     private function requestTo(string $url, string $signedPath, string $actorId, array $roles, array $payload, bool $tpvDiagnostic = false): array
     {
+        return self::requestSigned($url,$signedPath,$actorId,$roles,$payload,$this->keyId,$this->secret,$this->timeout,$tpvDiagnostic);
+    }
+
+    private static function requestSigned(string $url,string $signedPath,string $actorId,array $roles,array $payload,string $keyId,string $secret,int $timeout,bool $tpvDiagnostic = false): array
+    {
+        [$headers,$body]=self::signedEnvelope($signedPath,$actorId,$roles,$payload,$keyId,$secret);
+        [$status, $response] = self::send($url, $headers, $body, $timeout);
+
+        $decoded = json_decode($response, true);
+        if (!is_array($decoded)) {
+            if ($tpvDiagnostic) return ['ok'=>false,'_http_status'=>$status,'_tpv_failure'=>'NON_JSON'];
+            throw new RuntimeException('Invalid SIF internal API response');
+        }
+
+        $decoded['_http_status'] = $status;
+        return $decoded;
+    }
+
+    /** Shared HMAC contract for the configured channels and FAC-001. */
+    private static function signedEnvelope(string $signedPath,string $actorId,array $roles,array $payload,string $keyId,string $secret): array
+    {
         $actorId = trim($actorId);
         if ($actorId === '') {
             throw new InvalidArgumentException('Missing SIF actor id');
         }
 
-        $roles = $this->normalizeRoles($roles);
+        $roles = self::normalizeRoles($roles);
         if ($roles === []) {
             throw new InvalidArgumentException('Missing SIF actor roles');
         }
@@ -1697,7 +1753,7 @@ class SifInternalApiClient
         }
 
         $timestamp = (string) time();
-        $requestId = $this->uuidV4();
+        $requestId = self::uuidV4();
         $canonicalRoles = implode(',', $roles);
         $bodyHash = hash('sha256', $body);
         $canonical = implode("\n", [
@@ -1709,12 +1765,12 @@ class SifInternalApiClient
             $canonicalRoles,
             $bodyHash,
         ]);
-        $signature = hash_hmac('sha256', $canonical, $this->secret);
+        $signature = hash_hmac('sha256', $canonical, $secret);
 
         $headers = [
             'Content-Type: application/json; charset=utf-8',
             'Accept: application/json',
-            'X-SIF-Key-Id: ' . $this->keyId,
+            'X-SIF-Key-Id: ' . $keyId,
             'X-SIF-Timestamp: ' . $timestamp,
             'X-SIF-Request-Id: ' . $requestId,
             'X-SIF-Actor-Id: ' . $actorId,
@@ -1722,19 +1778,10 @@ class SifInternalApiClient
             'X-SIF-Signature: ' . $signature,
         ];
 
-        [$status, $response] = $this->send($url, $headers, $body);
-
-        $decoded = json_decode($response, true);
-        if (!is_array($decoded)) {
-            if ($tpvDiagnostic) return ['ok'=>false,'_http_status'=>$status,'_tpv_failure'=>'NON_JSON'];
-            throw new RuntimeException('Invalid SIF internal API response');
-        }
-
-        $decoded['_http_status'] = $status;
-        return $decoded;
+        return [$headers,$body];
     }
 
-    private function send(string $url, array $headers, string $body): array
+    private static function send(string $url, array $headers, string $body, int $timeout): array
     {
         if (function_exists('curl_init')) {
             $curl = curl_init($url);
@@ -1747,7 +1794,7 @@ class SifInternalApiClient
                 CURLOPT_HTTPHEADER => $headers,
                 CURLOPT_POSTFIELDS => $body,
                 CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => $this->timeout,
+                CURLOPT_TIMEOUT => $timeout,
                 CURLOPT_FOLLOWLOCATION => false,
             ]);
 
@@ -1770,7 +1817,7 @@ class SifInternalApiClient
                 'method' => 'POST',
                 'header' => implode("\r\n", $headers),
                 'content' => $body,
-                'timeout' => $this->timeout,
+                'timeout' => $timeout,
                 'ignore_errors' => true,
                 'follow_location' => 0,
                 'max_redirects' => 0,
@@ -1782,7 +1829,7 @@ class SifInternalApiClient
             throw new RuntimeException('Could not reach SIF internal API');
         }
 
-        return [$this->httpStatus($http_response_header ?? []), $response];
+        return [self::httpStatus($http_response_header ?? []), $response];
     }
 
     private function assertSecureUrl(string $url): void
@@ -1844,7 +1891,7 @@ class SifInternalApiClient
         return rtrim($authority . $prefix, '/') . '/' . ltrim($path, '/');
     }
 
-    private function normalizeRoles(array $roles): array
+    private static function normalizeRoles(array $roles): array
     {
         $normalized = [];
         foreach ($roles as $role) {
@@ -1857,18 +1904,19 @@ class SifInternalApiClient
         return array_keys($normalized);
     }
 
-    private function httpStatus(array $headers): int
+    private static function httpStatus(array $headers): int
     {
+        $status = 0;
         foreach ($headers as $header) {
             if (preg_match('/^HTTP\/\S+\s+(\d{3})\b/', (string) $header, $matches) === 1) {
-                return (int) $matches[1];
+                $status = (int) $matches[1];
             }
         }
 
-        return 0;
+        return $status;
     }
 
-    private function uuidV4(): string
+    private static function uuidV4(): string
     {
         $bytes = random_bytes(16);
         $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);

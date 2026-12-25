@@ -24,7 +24,11 @@ const diagnosticLabels={
  TPV_PAY_INPUT:'El SIF ha rebutjat el format de la consulta.',
  TPV_PAY_DATABASE:'El SIF no pot accedir a la seva base de dades DEV.',
  TPV_PAY_AUTH:'El SIF no ha pogut validar l’autenticació HMAC.',
- TPV_PAY_ROLE:'El teu rol no està autoritzat a consultar el TPV al SIF.',
+ TPV_PAY_AUTH_CONFIG:'Les credencials internes de PAY-DEV no estan configurades.',
+ TPV_PAY_AUTH_JOURNAL:'El SIF no pot registrar la traça tècnica de la petició interna.',
+ TPV_PAY_AUTH_REPLAY:'El SIF ha rebutjat una petició interna repetida.',
+ TPV_PAY_SCHEMA:'Falta una taula o columna necessària a l’esquema DEV del SIF.',
+ TPV_PAY_ROLE:'El teu rol no està autoritzat a consultar el TPV al SIF. Revisa SIF_PAYMENT_RECONCILE_ROLES al runtime de PAY-DEV.',
  TPV_PAY_SNAPSHOT:'El SIF no ha pogut obrir o tancar la consulta de només lectura.',
  TPV_PAY_QUERY:'Error en la consulta de moviments del SIF.',
  TPV_UNAVAILABLE:'No s’ha pogut confirmar la disponibilitat del SIF.'

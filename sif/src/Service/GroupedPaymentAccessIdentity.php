@@ -41,6 +41,24 @@ final class GroupedPaymentAccessIdentity
         return ['source' => $source, 'idpag' => (int)$m[2], 'expires_at' => (int)$m[3]] + ($versioned?['version'=>$version]:[]);
     }
 
+    /** Existing grouped OTP scope includes every member's authoritative WEB
+     * revision, even if a member is no longer active. No payer reassignment. */
+    public static function revisionBoundHash(string $baseHash,array $members):string
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/D',$baseHash)||$members===[])
+            throw new \RuntimeException('PAYMENT_OTP_SCOPE_AMBIGUOUS',409);
+        $revisions=[];
+        foreach ($members as $row) {
+            $id=(int)($row['ID']??0);$revision=$row['ACADEMIC_IDENTITY_REVISION']??null;
+            if ($id<1 || isset($revisions[$id]) || (!is_string($revision)&&!is_int($revision))
+                || !preg_match('/^[1-9][0-9]{0,19}$/D',(string)$revision))
+                throw new \RuntimeException('PAYMENT_OTP_SCOPE_AMBIGUOUS',409);
+            $revisions[$id]=(string)$revision;
+        }
+        ksort($revisions,SORT_NUMERIC);
+        return hash('sha256',$baseHash.'|academic_revision:'.json_encode($revisions,JSON_THROW_ON_ERROR));
+    }
+
     public static function contact(PDO $sif, PDO $legacy, array $claims, bool $assertInvitation = true): array
     {
         $source = $claims['source'];
@@ -62,8 +80,13 @@ final class GroupedPaymentAccessIdentity
         }
         // The scope is *all* rows under the link, not a representative member.
         // Any conflicting type or absent academic activation invalidates it.
+        // Same opt-in revision fence as ordinary CURS. Membership remains
+        // all rows, not just the current paying participants; historical
+        // financial records and the explicitly authorized payer stay intact.
+        $revisionEnabled=AcademicIdentityCheckoutFence::enabled();
+        $revisionColumn=$revisionEnabled?',ACADEMIC_IDENTITY_REVISION':'';
         $stmt = $legacy->prepare(
-            "SELECT ID,TIPUS_INSC,`INSC CURS`,NOM,COGNOMS,DNI,CORREU,A_PAGAR,PAGAMENT
+            "SELECT ID,TIPUS_INSC,`INSC CURS`,NOM,COGNOMS,DNI,CORREU,A_PAGAR,PAGAMENT".$revisionColumn."
              FROM inscripcions WHERE IDPAG=? ORDER BY ID ASC LIMIT 2001"
         );
         $stmt->execute([$idpag]);
@@ -95,6 +118,7 @@ final class GroupedPaymentAccessIdentity
         $anchor = (int)$active[0]['ID'];
         $baseHash = hash('sha256', $source . '|' . $idpag . '|'
             . json_encode($members, JSON_THROW_ON_ERROR));
+        if ($revisionEnabled) $baseHash=self::revisionBoundHash($baseHash,$all);
         if ($source === 'PACK') {
             $first = $active[0];
             $name = trim((string)$first['NOM'] . ' ' . (string)($first['COGNOMS'] ?? ''));

@@ -1050,7 +1050,7 @@
         var form=$('<div></div>');
         var cancel=$('<button type="button" class="btn btn-secondary btn-sm"></button>').text('Tanca la revisió');
         panel.append($('<h3 class="h6"></h3>').text('Revisió de la identitat acadèmica'),
-            $('<p class="small"></p>').text(projection?'Correcció acadèmica només per a aquesta matrícula. Es conserven el DNI fiscal, el correu històric, el pagador i l’IDPAG; no modifica PAY.':'El servidor revisa si es pot corregir aquesta matrícula. No modifica el pagador PAY, les factures o les altres matrícules.'),
+            $('<p class="small"></p>').text(projection?'Correcció acadèmica només per a aquesta matrícula. Es conserven el DNI fiscal, el correu històric, el pagador i l’IDPAG. Aquesta operació no actualitza el compte Moodle ni les autoritzacions PAY/SIF.':'El servidor revisa si es pot corregir aquesta matrícula. No modifica el pagador PAY, les factures o les altres matrícules.'),
             status,form,cancel);
         section.append(panel);
         cancel.on('click',function(){ if(personalContextCurrent(context)&&!personalSaveInFlight) clearPersonalEditor(); });
@@ -1155,7 +1155,7 @@
                         clearPersonalEditor();
                         // Reload from the authoritative server under the new DNI.
                         // Never patch the previous student, list or PAY HTML locally.
-                        showStudent(projection?context.dni:reply.current.dni,undefined,projection?'Identitat acadèmica corregida. Referències històriques preservades.':'Identitat acadèmica corregida.',
+                        showStudent(projection?context.dni:reply.current.dni,undefined,projection?'Identitat acadèmica corregida. Referències històriques preservades; Moodle, PAY i SIF no modificats.':'Identitat acadèmica corregida.',
                             scope==='enrollment'?{id:id,tab:'identity'}:null);
                     }).fail(function(xhr){
                         if(!current())return;

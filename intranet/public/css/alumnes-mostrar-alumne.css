@@ -412,7 +412,7 @@
    Keep the floating-label rules used by the original search; do not leak
    them to independent contextual controls or the Bootstrap modal. */
 .consulta-alumne-v12 { padding: clamp(12px, 2vw, 26px); box-sizing:border-box; min-width:0; }
-.consulta-alumne-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 auto 16px; max-width:1160px; padding:14px 22px; background:#154f78; border-radius:10px; color:white; }
+.consulta-alumne-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 auto 16px; max-width:1160px; padding:14px 22px; background:#496baa; border-radius:10px; color:white; }
 .consulta-alumne-heading h2 { font-size:1.55rem; margin:0; color:white; }
 .consulta-alumne-heading p { color:#d8f1ff; font-size:.8rem; }
 .consulta-alumne-heading a { color:white; text-decoration:underline; }

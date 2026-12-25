@@ -149,6 +149,11 @@ final class ManualWorkspaceIndependentIssueService
             // this bank reference must never silently become a new invoice.
             $payment=$paid ? $this->existingBankPayment($sif,$receipt['reference']) : null;
             $blocked=$paid && $existing===null && $payment!==null;
+            $modeFlag=$paid?'SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED':'SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED';
+            $blockingFlags=array_values(array_filter(
+                [$modeFlag,'SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED'],
+                static fn(string $flag):bool=>getenv($flag)!=='1'
+            ));
             return ['ok'=>true,'status'=>$blocked?'BANK_RECEIPT_ALREADY_RECORDED':'SIF_PREVIEW_VALID',
                 'command_id'=>$commandId,
                 'fingerprint'=>$fingerprint,
@@ -160,6 +165,7 @@ final class ManualWorkspaceIndependentIssueService
                     $paid?'SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED'
                          :'SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED'
                 )==='1',
+                'blocking_flags'=>$blockingFlags,
                 'requires_human_bank_check'=>$paid,
                 'receipt_mode'=>$paid?'BANK_DECLARED':'NONE',
                 'already_issued'=>$existing!==null,

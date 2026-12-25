@@ -1,0 +1,16 @@
+# DEC-INTRA-CONSULTA-OWNERS-2026-12-25-01
+
+Estat: petició acordada (Meriem, 25/12/2026); implementació incremental PARCIAL. No GO operatiu; PENDENT VALIDACIÓ FISCAL.
+
+## Abast i contractes
+- Es preserva l'arquitectura existent FAC044/UC006, sense nou ledger: reserva pròpia íntegra des de baixa ordinària, origen tancat, destí individual pendent sense ingressos/reserves, identitat acadèmica exacta, titularitat de cada arrel i consentiment vigent independent. El propietari fa servir el mateix writer de lots, dues connexions/lease compartit, CAS de l'expedient i PREPARE/ACK existent. El segell nou de baixa és diferent del d'anul·lació massiva i conserva digest/ref d'aprovació.
+- Rutes HMAC internes `preview_reserved_withdrawal_transfer` (només REVIEW, rollback) i `confirm_reserved_withdrawal_transfer` (digest exacte de preview, aprovació fiscal/operativa signada i revalidada, retorn PROJECTION_PENDING). Recuperació i tancament els originals. L'HTTP no accepta imports, lots, titular, signatura ni claus. Requereix els gates FAC044 i barrera compartida ja existents, ACL de gestió i decisió, i configuració privada no escrita pel procés.
+- Provisió no feta: `sif/private/config/fac044-withdrawal-transfer-owner.php` read-only, retorna només `providers` (composició canònica de protecció, aprovació de rebut, `CourseDestinationConsent` i si escau font comptable), `approval_directory` i `approval_public_key`. Aprovació independent: fitxer `<scope_sha256>.json` de custòdia privada no writable, envelope JSON amb payload/signature base64; payload JSON schema FAC044_WITHDRAWAL_APPROVAL_V1, case_id, actor_id, scope_sha256, approval_ref, fiscal_resolved=true, requires_invoice_scope=false, valid_from i valid_until UTC amb microsegons; verificació OpenSSL SHA256. No es genera cap aprovació al procés. La producció independent de l'aprovació i la UI de selecció/confirmació encara s'han de connectar i qualificar. No activar ni crear flags.
+- PAY: sota SIF_PAYMENT_ACADEMIC_REVISION_ENABLED existent, el fingerprint OTP PACK/GRUP inclou revisions acadèmiques de totes les matrícules agrupades, sense canviar contacte responsable ni fiscal. L'edició acadèmica existent explicita que no modifica Moodle, PAY o SIF. Encara no és un escriptor real per a comptes Moodle, identitat acadèmica compartida o noves autoritzacions PAY/SIF. No inferir un consentiment, canviar un pagador o reescriure factures. Alternatives rebutjades: copiar la PR antiga sencera, escriptura de perfil compartit, nou ledger, emetre aprovació automàtica.
+- CSS Consulta alumne: #154f78 -> #496baa; shell comú i navegació preservats; cache bust.
+
+## Evidència
+PHP WASM TOKEN_PARSE i contracte `reserved-withdrawal-owner-no-db.php` PASS; handoff cancel·lació (42 checks) i runtime owner PASS; 11 scripts Node PASS. El test SQLite de transferència existent no finalitza per information_schema.VIEWS tant a baseline com a candidat; no acredita transferència real. Prova completa de revisió checkout no executada (dependències WEB locals parcials). OpenSSL en custòdia, MySQL8, HTTP, concurrència, UI, fiscalitat, Moodle/PAY/SIF reals i desplegament NV.
+
+## Pendents
+Romanents parcials per lot, multiàmbits fiscals, PACK/GRUP/USOC/REGAL, connexió UI i provisioning d'autoritats i escriptors reals d'identitat Moodle/PAY/SIF. No es dona per tancada #2208/#2210.

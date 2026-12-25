@@ -42,11 +42,18 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             throw SifException::validation('Invalid independent operation reference');
         }
         $receipt=$draft['receipt'];
-        if (array_keys($receipt)!==['mode','bank','reference','date','amount']
+        if (!in_array(array_keys($receipt),[['mode','bank','reference','date','amount'],['mode','bank','reference','date','amount','notes']],true)
             || !in_array($receipt['mode']??null,['BANK_DECLARED','NONE'],true)) {
             throw SifException::conflict('Independent manual invoice supports reviewed bank transfer or unpaid F1 only');
         }
         $paid=$receipt['mode']==='BANK_DECLARED';
+        $notes=$receipt['notes']??'';
+        if(is_string($notes))$notes=str_replace("\r\n","\n",$notes);
+        if(!is_string($notes)||strlen($notes)>500||trim($notes)!==$notes
+            ||preg_match('//u',$notes)!==1||preg_match('/[\x00-\x09\x0b-\x1f\x7f<>]/',$notes)===1
+            ||(!$paid&&$notes!=='')) {
+            throw SifException::validation('Invalid internal payment notes');
+        }
         $businessZone=new \DateTimeZone('Europe/Madrid');
         $today=new \DateTimeImmutable('today',$businessZone);
         $operationDate=$operation['date'];
@@ -256,6 +263,7 @@ final class ManualWorkspaceIndependentInvoiceBuilder
                 // from this single canonical reference up to 120 chars.
                 'allocation_type'=>'INVOICE_PAYMENT',
             ];
+            if($notes!=='')$payload['payment']['notes']=$notes;
         }
         // Independent unpaid F1 has no payment block and no academic
         // INSCRIPCIO relation. Its separate SIF service will record
@@ -303,10 +311,26 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             'name'=>(string)$c['NOM'],'surname'=>(string)$c['COGNOMS'],
             'email'=>strtolower((string)$c['CORREU'])
         ];
-        if ($trusted!==$contact
-            || filter_var($trusted['email'],FILTER_VALIDATE_EMAIL)===false) {
-            throw SifException::conflict('Invoice contact changed since confirmed preview');
+        if ($trusted!==$contact) {
+            // Additional contacts belong to the exact entity, never to a shared legacy group.
+            $email=$contact['email']??null;
+            if(!is_string($email)||filter_var($email,FILTER_VALIDATE_EMAIL)===false)
+                throw SifException::conflict('Invoice contact changed since confirmed preview');
+            try {
+                $extra=$db->prepare('SELECT NOM,COGNOMS,CORREU FROM intra_manual_invoice_entity_contact '
+                    .'WHERE ID_ENTITAT=? AND CORREU=? LIMIT 2');
+                $extra->execute([$id,$email]);$matches=$extra->fetchAll(PDO::FETCH_ASSOC);
+            } catch (\Throwable $error) {
+                throw SifException::conflict('Additional saved contact is unavailable');
+            }
+            if(count($matches)!==1)throw SifException::conflict('Invoice contact not saved for selected entity');
+            $row=$matches[0];
+            $candidate=['name'=>(string)$row['NOM'],'surname'=>(string)$row['COGNOMS'],'email'=>(string)$row['CORREU']];
+            if($candidate!==$contact)throw SifException::conflict('Invoice contact changed since confirmed preview');
+            $trusted=$candidate;
         }
+        if(filter_var($trusted['email'],FILTER_VALIDATE_EMAIL)===false)
+            throw SifException::conflict('Invoice contact email invalid');
         if($expected['id_type']!=='NIF' || $expected['country']!=='ES') {
             throw SifException::conflict('Foreign ID needs dedicated UC087 fiscal issuance');
         }

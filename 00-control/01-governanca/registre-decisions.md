@@ -2,6 +2,14 @@
 
 **Petició expressa de Meriem:** recuperar la qualitat visual original i unificar amb l'estil nou comú. CSS confinat, capçaleres blaves, cerca ampla, taules i dades agrupades; ACL, contracte fiscal i gates intactes. Node 9/9 i lint PHP WASM PASS; QA visual DEV/HTTP/MySQL/FTP NV. [Decisió](./DEC-UC004-UX-PARITAT-2026-12-25-01.md).
 
+## 2026-12-25 · DEC-INTRA-FAC001-RUNTIME-INSPECTION-2026-12-25-01 — Aïllament de la consulta TPV
+
+**ACORDADA per Meriem:** corregir bloquejos de codi d'accés al SIF, transitori sense flags. Consulta DEV independent de la inicialització de les altres URLs; HMAC i replay provats amb autenticador real/SQLite, diagnòstic auth/journal/schema, HTTP final. [Decisió i evidència](./DEC-INTRA-FAC001-RUNTIME-INSPECTION-2026-12-25-01.md). Hosting/MySQL/HTTP NV; cap desplegament.
+
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-CONTACTES-2026-12-25-01 — Observacions i responsables de factura manual
+
+**ACORDADA per Meriem:** observacions de cobrament bancari nou a NOTES canònic, contactes complementaris per entitat sense substituir principal, recuperació i diagnòstic de gates; cap flag. PHP WASM i Node PASS sense BD, migració DEV/grants/HTTP/FTP/visual NV. [Decisió](./DEC-INTRA-FACTURA-MANUAL-CONTACTES-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-FAC001-UX-OPERATIVA-2026-12-25-01 — Analitzador TPV orientat a Secretaria
 
 **ACORDADA per Meriem:** simplificar estètica i filtres per a usuaris no tècnics. Resultat operatiu únic, sis targetes, set columnes, detalls tècnics desplegables, cobertura incompleta separada d'absència. [Decisió i proves](./DEC-INTRA-FAC001-UX-OPERATIVA-2026-12-25-01.md). Node PASS (DOM sintètic); visual/HTTP/MySQL/PHP NV; cap flag ni desplegament.
@@ -5033,3 +5041,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-SHELL-COMU-2026-12-25-01 — Regla transversal de disseny i navegació INTRANET
 
 **ACORDADA expressament per Meriem:** shell comú, hamburguesa circular i títol, sidebar inicialment ocult segons ACL, sessió i logout, fons gris clar complet, sense breadcrumbs/avisos redundants; CSS interior encapsulat i alertes operatives intactes. Aplicar a totes les pantalles noves i redissenyades, mantenint diferenciació d'entorns. Primera aplicació FAC044 / #2290; Node PASS offline, PHP lint/visual/HTTP/BD/FTP NV, sense flags ni desplegament. [Decisió](DEC-INTRA-SHELL-COMU-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-OWNERS-2026-12-25-01 — Traspàs reservat ordinari i identitat vinculada
+
+**ACORDADA per Meriem:** completar propietaris reals i substituir #154f78 per #496baa, main transitori, cap flag activat. Increment PARCIAL: propietari natiu FAC044 de traspàs íntegre de baixa ordinària, PREPARE/ACK, evidència i signatura fiscal privada, ruta HMAC interna; revisió d'identitat PAY PACK/GRUP vinculada a revisions WEB sota gate existent. No s'actualitzen comptes Moodle ni titularitats fiscals; segueixen pendents escriptors d'identitat vinculada i casos parcials/multiàmbit/especialistes. PENDENT VALIDACIÓ FISCAL. Node, contractes PHP WASM i regressió handoff/runtime PASS; MySQL/HTTP/visual i provisioning NV. [Decisió](DEC-INTRA-CONSULTA-OWNERS-2026-12-25-01.md).

@@ -13,6 +13,10 @@ $cases=[
     [['_tpv_failure'=>'CLIENT_CONFIG'],'TPV_CLIENT_CONFIG'],
     [['_tpv_failure'=>'CLIENT_ENVIRONMENT'],'TPV_CLIENT_ENVIRONMENT'],
     [['_http_status'=>503,'diagnostic_code'=>'TPV_PAY_QUERY','diagnostic_ref'=>'0123456789abcdef','error'=>'private-secret'], 'TPV_PAY_QUERY'],
+    [['_http_status'=>503,'diagnostic_code'=>'TPV_PAY_AUTH_CONFIG'],'TPV_PAY_AUTH_CONFIG'],
+    [['_http_status'=>503,'diagnostic_code'=>'TPV_PAY_AUTH_JOURNAL'],'TPV_PAY_AUTH_JOURNAL'],
+    [['_http_status'=>409,'diagnostic_code'=>'TPV_PAY_AUTH_REPLAY'],'TPV_PAY_AUTH_REPLAY'],
+    [['_http_status'=>503,'diagnostic_code'=>'TPV_PAY_SCHEMA'],'TPV_PAY_SCHEMA'],
     [['_http_status'=>503,'diagnostic_code'=>'UNTRUSTED_BODY','diagnostic_ref'=>'private-secret'],'TPV_UPSTREAM'],
 ];
 foreach($cases as [$reply,$expected]){

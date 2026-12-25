@@ -52,7 +52,6 @@ try {
   <div class="manual-invoice-heading">
     <p>Selecciona l’operació, prepara la factura i revisa les dades abans d’emetre.</p>
   </div>
-  <p class="manual-alert" role="status"><strong>Mode transitori (<?= htmlspecialchars((string)getenv('SIF_ENV'),ENT_QUOTES,'UTF-8') ?>):</strong> l'emissió fiscal i el correu continuen protegits fins a completar la validació SIF. L'alta i edició d'entitats requereix el seu permís, la migració i l'escriptor dedicat.</p>
   <nav class="manual-steps" id="manual-positive-steps" aria-label="Passos de la factura">
     <span data-step-label="1" aria-current="step">1 · Cerca i selecció</span>
     <span data-step-label="2">2 · Operació i factura</span>
@@ -178,6 +177,9 @@ try {
           <div id="manual-receipt-result" class="manual-receipt-result" role="status" aria-live="polite"></div>
         </div>
         <details id="manual-reference-help"><summary>On trobo la referència?</summary><p class="manual-note">Consulta l’identificador del moviment al justificant bancari o al registre SIF. No utilitzis un número inventat.</p></details>
+        <label id="manual-receipt-notes-field">Observacions del cobrament (opcional)
+          <textarea name="receipt_notes" rows="3" maxlength="500" placeholder="Anotació interna del moviment"></textarea>
+        </label>
         <p class="manual-note" id="manual-receipt-help">Les transferències s’han de comprovar al banc abans d’emetre la factura.</p>
       </div>
 
@@ -215,12 +217,26 @@ try {
       </div>
       <div class="manual-subsection">
         <h4>Responsable d’aquesta factura</h4>
+        <div id="manual-contact-selector" hidden>
+          <div class="manual-inline manual-contact-selection">
+            <label for="manual-responsible">Selecciona un responsable desat
+              <select id="manual-responsible"></select>
+            </label>
+            <button type="button" class="manual-button" id="manual-add-contact" aria-label="Afegir responsable" disabled>+</button>
+          </div>
+          <p id="manual-contact-availability" class="manual-note" role="status"></p>
+        </div>
         <div class="manual-grid">
           <label>Nom <input name="contact_name" maxlength="150"></label>
           <label>Cognoms <input name="contact_surname" maxlength="150"></label>
           <label class="manual-full-row">Correu del responsable <input name="contact_email" type="email" maxlength="150"></label>
         </div>
-        <p class="manual-note">Pots confirmar les dades exclusivament per a aquesta factura, o desar l'alta/edició permanent de la fitxa quan el manteniment d'entitats està autoritzat.</p>
+        <div id="manual-contact-add-actions" class="manual-inline" hidden>
+          <button type="button" id="manual-save-contact" class="manual-button">Desar responsable</button>
+          <button type="button" id="manual-cancel-contact" class="manual-button manual-outline">Cancel·lar</button>
+        </div>
+        <p class="manual-note">El responsable és el contacte del correu de la factura, no el destinatari fiscal. Per emetre cal acreditar-lo a la fitxa de l’entitat.</p>
+        <p id="manual-entity-gate" class="manual-note" <?= getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED')==='1'?'hidden':'' ?>>El manteniment permanent requereix INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED i els permisos de l’escriptor dedicat.</p>
         <button type="button" id="manual-save-entity" class="manual-button manual-outline" <?= (getenv('SIF_ENV')==='development'&&getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1') ? '' : 'disabled' ?>>Desar dades a la fitxa d'entitat</button>
         <button type="button" id="manual-check-entity" class="manual-button manual-outline" hidden>Comprovar l'última alta/edició</button>
         <p id="manual-save-entity-status" class="manual-note" role="status"></p>
