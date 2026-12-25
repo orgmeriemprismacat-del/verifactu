@@ -43,12 +43,12 @@ final class ManualWorkspaceInvoiceMail
     public static function directDrafts(array $prepared):array
     {
         $p=$prepared['payload'];
-        $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total']);
+        $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura','v2');
         $out=[];
         foreach (['CONTACT','GESTIO'] as $destination) {
             if(!isset($drafts[$destination]))continue;
             $d=$drafts[$destination];
-            $out[$destination]=['to'=>$d['to'],'subject'=>$d['subject'],'text'=>$d['text'],
+            $out[$destination]=['to'=>$d['to'],'subject'=>$d['subject'],'text'=>$d['text'],'html'=>$d['html'],
                 'attachment'=>'factura.pdf','copy'=>$drafts['copy'],'fingerprint'=>$d['fingerprint']];
         }
         $out['NONE']=['fingerprint'=>hash('sha256','UC004_NO_MAIL|'.$prepared['fingerprint'])];
@@ -68,7 +68,25 @@ final class ManualWorkspaceInvoiceMail
         }
         if(!self::directEnabled())throw SifException::unavailable('UC004 mail delivery disabled; choose no mail to issue only');
         $p=$prepared['payload'];
-        return self::confirmSelection(['billing'=>$p['billing'],'lines'=>$p['lines'],'total'=>$p['totals']['total']],$choice);
+        return self::confirmDirectSelection($p,$choice);
+    }
+
+    /** Recover previously reviewed v1 choices without changing their durable digest. */
+    private static function confirmDirectSelection(array $p,array $choice):array
+    {
+        $preview=['billing'=>$p['billing'],'lines'=>$p['lines'],'total'=>$p['totals']['total']];
+        foreach(['v2','v1'] as $version){
+            $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura',$version);
+            if(hash_equals($drafts[$choice['destination']]['fingerprint']??'', $choice['fingerprint']))
+                return self::confirmSelection($preview,$choice,'Factura',$version);
+        }
+        throw SifException::conflict('Original invoice mail preview changed');
+    }
+
+    private static function directVersion(array $p,array $choice):string
+    {
+        $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura','v2');
+        return hash_equals($drafts[$choice['destination']]['fingerprint']??'', $choice['fingerprint'])?'v2':'v1';
     }
 
     /** In the issuer's transaction, after fiscal acceptance and ALTA. SMTP
@@ -106,11 +124,11 @@ final class ManualWorkspaceInvoiceMail
             if(!self::directEnabled())throw SifException::unavailable('UC004 mail delivery disabled');
             $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$uuid);
             $payload=$f['payload'];
-            $verified=self::confirmSelection(['billing'=>$payload['billing'],'lines'=>$payload['lines'],'total'=>$payload['totals']['total']],
-                ['destination'=>$destination,'fingerprint'=>$choice['fingerprint']]);
+            $verified=self::confirmDirectSelection($payload,['destination'=>$destination,'fingerprint'=>$choice['fingerprint']]);
             if(!self::sameSelection($verified,$choice))throw SifException::conflict('UC004 frozen mail preview changed');
-            $primary=$repo->enqueue($db,self::identity($f,self::render($f,$destination),$destination,$uuid,$mode));
-            $copy=$repo->enqueue($db,self::identity($f,self::render($f,'COPY'),'COPY',$uuid,$mode));
+            $version=self::directVersion($payload,$choice);
+            $primary=$repo->enqueue($db,self::identity($f,self::render($f,$destination,$version),$destination,$uuid,$mode,$version));
+            $copy=$repo->enqueue($db,self::identity($f,self::render($f,'COPY',$version),'COPY',$uuid,$mode,$version));
             if(($primary['idempotency_reused']??null)!==false||($copy['idempotency_reused']??null)!==false)
                 throw SifException::conflict('Existing fiscal delivery reservation');
         }
@@ -165,7 +183,7 @@ final class ManualWorkspaceInvoiceMail
     }
 
     /** Same exact template for preview and SMTP; no payment fact asserted. */
-    public static function render(array $frozen,string $destination):array
+    public static function render(array $frozen,string $destination,string $version='v1'):array
     {
         $invoice=$frozen['invoice'];$payload=$frozen['payload'];
         if(($invoice['invoice_status']??null)!=='ISSUED'||!self::uuid($invoice['uuid_factura']??null)
@@ -173,7 +191,7 @@ final class ManualWorkspaceInvoiceMail
             ||!is_string($frozen['record']['hash']??null)||!preg_match('/^[a-f0-9]{64}$/D',$frozen['record']['hash']))
             throw SifException::conflict('Immutable issued invoice is required');
         $type=str_starts_with((string)$invoice['type'],'R')?'Factura rectificativa':'Factura';
-        return self::compose($payload,$type,$invoice['num_visible'],$destination);
+        return self::compose($payload,$type,$invoice['num_visible'],$destination,$version);
     }
 
     /** Dates are descriptive, not the fiscal operation date. Freeze only
@@ -209,14 +227,14 @@ final class ManualWorkspaceInvoiceMail
 
     /** Preview the same template before a fiscal number exists. No notice
      * is reserved and no invented number can be sent by this method. */
-    public static function draftPreviews(array $billing,array $lines,string $total,string $type='Factura'):array
+    public static function draftPreviews(array $billing,array $lines,string $total,string $type='Factura',string $version='v1'):array
     {
         if(!in_array($type,['Factura','Factura rectificativa'],true))throw SifException::validation('Invalid draft mail type');
         $p=['billing'=>$billing,'lines'=>$lines,'totals'=>['total'=>$total]];
-        $gestio=self::compose($p,$type,'Pendent d’emissió','GESTIO');
+        $gestio=self::compose($p,$type,'Pendent d’emissió','GESTIO',$version);
         $out=['GESTIO'=>$gestio+['fingerprint'=>self::messageHash($gestio)],'copy'=>self::ARCHIVE];
         if($gestio['contact_available']){
-            $contact=self::compose($p,$type,'Pendent d’emissió','CONTACT');
+            $contact=self::compose($p,$type,'Pendent d’emissió','CONTACT',$version);
             $out['CONTACT']=$contact+['fingerprint'=>self::messageHash($contact)];
         }
         return $out;
@@ -224,13 +242,13 @@ final class ManualWorkspaceInvoiceMail
 
     /** Match the exact previously displayed template (including recipient and
      * dates). Only a destination enum and digest cross the browser boundary. */
-    public static function confirmSelection(array $preview,mixed $choice,string $type='Factura'):array
+    public static function confirmSelection(array $preview,mixed $choice,string $type='Factura',string $version='v1'):array
     {
         if(!is_array($choice)||array_keys($choice)!==['destination','fingerprint']
             ||!in_array($choice['destination'],['GESTIO','CONTACT'],true)
             ||!is_string($choice['fingerprint'])||!preg_match('/^[a-f0-9]{64}$/D',$choice['fingerprint']))
             throw SifException::validation('Choose the invoice mail destination before issue');
-        $drafts=self::draftPreviews($preview['billing'],self::previewLines($preview['lines'],$preview['product']??[]),$preview['total'],$type);
+        $drafts=self::draftPreviews($preview['billing'],self::previewLines($preview['lines'],$preview['product']??[]),$preview['total'],$type,$version);
         $selected=$drafts[$choice['destination']]??null;
         if(!is_array($selected)||!hash_equals($selected['fingerprint'],$choice['fingerprint']))
             throw SifException::conflict('Original invoice mail preview changed');
@@ -322,7 +340,7 @@ final class ManualWorkspaceInvoiceMail
         }catch(\Throwable){error_log('MANUAL_LINKED_MAIL_RESERVATION_REQUIRES_RECOVERY');}
     }
 
-    private static function compose(array $payload,string $type,string $number,string $destination):array
+    private static function compose(array $payload,string $type,string $number,string $destination,string $version='v1'):array
     {
         $rawEmail=(string)($payload['billing']['email']??'');$email=strtolower(trim($rawEmail));
         $contact=!strpbrk($rawEmail,"\r\n\0")&&filter_var($email,FILTER_VALIDATE_EMAIL)!==false&&strlen($email)<=180&&!strpbrk($email,"\r\n\0")
@@ -344,14 +362,19 @@ final class ManualWorkspaceInvoiceMail
                 $text.='Dates del curs: '.$format($period[1]).' – '.$format($period[2])."\n";
             }
         }
+        if($version==='v2'){
+            if($type!=='Factura')throw SifException::conflict('Before-payment template requires ordinary invoice');
+            return BeforePaymentInvoiceMailTemplate::compose($payload,$number,$to,$contact,$email);
+        }
+        if($version!=='v1')throw SifException::conflict('Unknown invoice mail template');
         $text.="Adjunt: factura.pdf\nPrisMa";
         $html='<p>'.nl2br(htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')).'</p>';
         return ['to'=>$to,'subject'=>$subject,'text'=>$text,'html'=>$html,'contact_available'=>$contact,'contact_email'=>$contact?$email:null];
     }
-    private static function identity(array $frozen,array $rendered,string $destination,string $command,string $mode):array
+    private static function identity(array $frozen,array $rendered,string $destination,string $command,string $mode,string $version='v1'):array
     {
         $invoice=$frozen['invoice']['uuid_factura'];$copy=$destination==='COPY';$key='MANUAL_LINKED_MAIL|'.$invoice.'|'.($copy?'COPY':'PRIMARY');
-        return ['idempotency_key'=>$key,'template_code'=>$mode==='UC004_DIRECT'?($copy?self::DIRECT_COPY:self::DIRECT_PRIMARY):($copy?self::COPY:self::PRIMARY),'template_version'=>'v1',
+        return ['idempotency_key'=>$key,'template_code'=>$mode==='UC004_DIRECT'?($copy?self::DIRECT_COPY:self::DIRECT_PRIMARY):($copy?self::COPY:self::PRIMARY),'template_version'=>$version,
             'recipient_type'=>$copy?'GESTIO_RESGUARD':($destination==='GESTIO'?'GESTIO':'FISCAL_CONTACT'),
             'recipient_hash'=>hash('sha256',$rendered['to']),
             'payload'=>['invoice_uuid'=>$invoice,'command_id'=>$command,'mode'=>$mode,'destination'=>$destination,
@@ -408,7 +431,7 @@ final class ManualWorkspaceInvoiceMail
     {
         $direct=in_array($row['TEMPLATE_CODE']??null,[self::DIRECT_PRIMARY,self::DIRECT_COPY],true);
         if(!($direct?self::directDeliveryEnabled():(ManualLinkedRuntime::suffix()!==null?TransitionalCronEnvironment::mailReady('MANUAL'):self::enabled()))||!in_array($row['TEMPLATE_CODE']??null,[self::PRIMARY,self::COPY,self::DIRECT_PRIMARY,self::DIRECT_COPY],true)
-            ||($row['TEMPLATE_VERSION']??null)!=='v1'||!in_array($row['STATUS']??null,['PENDING','SENDING'],true))
+            ||!in_array($row['TEMPLATE_VERSION']??null,$direct?['v1','v2']:['v1'],true)||!in_array($row['STATUS']??null,['PENDING','SENDING'],true))
             throw SifException::conflict('Linked invoice delivery is disabled or not trusted');
         $p=json_decode((string)($row['PAYLOAD_JSON']??''),true,32,JSON_THROW_ON_ERROR);
         if(!is_array($p)||!self::uuid($p['invoice_uuid']??null)||!self::uuid($p['command_id']??null))
@@ -419,8 +442,8 @@ final class ManualWorkspaceInvoiceMail
         if(getenv('SIF_ENV')!=='development' && (($f['payload']['fiscal_qr_enabled']??null)!==false
             || ($f['payload']['aeat_send_enabled_at_issue']??null)!==false))
             throw SifException::conflict('Original direct invoice is not transitional');
-        $r=self::render($f,$p['destination']);
-        $m=self::identity($f,$r,$p['destination'],$p['command_id'],$p['mode']);
+        $r=self::render($f,$p['destination'],$row['TEMPLATE_VERSION']);
+        $m=self::identity($f,$r,$p['destination'],$p['command_id'],$p['mode'],$row['TEMPLATE_VERSION']);
         foreach(['idempotency_key','template_code','template_version','recipient_type','recipient_hash','uuid_factura','uuid_payment','correlation_id'] as $k)
             if(($row[strtoupper($k)]??null)!==$m[$k])throw SifException::conflict('Linked invoice delivery identity differs');
         $expected=$m['payload'];ksort($expected);ksort($p);
