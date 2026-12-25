@@ -57,10 +57,12 @@ final class IntranetEnrollmentRefundSummary
         $web = new ConnexioWeb();
         $web->connectarBD();
         try {
-            $stmt = $web->prepareIndependent('SELECT ID FROM inscripcions WHERE DNI = ?');
+            // Keep the indexed equality and additionally require the exact document
+            // used by FAC044; a legacy collation may equate different identities.
+            $stmt = $web->prepareIndependent('SELECT ID FROM inscripcions WHERE DNI = ? AND BINARY DNI = BINARY ?');
             if (!$stmt instanceof mysqli_stmt) throw new RuntimeException();
             try {
-                if (!$stmt->bind_param('s', $dni) || !$stmt->execute() || !$stmt->bind_result($id)) {
+                if (!$stmt->bind_param('ss', $dni, $dni) || !$stmt->execute() || !$stmt->bind_result($id)) {
                     throw new RuntimeException();
                 }
                 $ids = [];
