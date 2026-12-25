@@ -9,8 +9,7 @@ if (!SifInvoiceBeforePaymentAccess::devEnabled()) {
     return;
 }
 
-$root = dirname(__DIR__, 3);
-chdir($root);
+chdir(dirname(__DIR__, 3));
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, max-age=0');
@@ -22,7 +21,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
 }
 
 ob_start();
-require_once $root . '/app/inc/comprovarSessio.php';
+require_once dirname(__DIR__, 2) . '/inc/comprovarSessio.php';
 ob_end_clean();
 
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
@@ -31,14 +30,14 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
     return;
 }
 
-require_once $root . '/app/SifUc004IssueRequestValidator.php';
-require_once $root . '/app/SifUc004IssueCommand.php';
-require_once $root . '/app/SifInternalApiClient.php';
+require_once dirname(__DIR__, 2) . '/SifUc004IssueRequestValidator.php';
+require_once dirname(__DIR__, 2) . '/SifUc004IssueCommand.php';
+require_once dirname(__DIR__, 2) . '/SifInternalApiClient.php';
 
 $user = null;
 
 try {
-    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+    require_once dirname(__DIR__, 2) . '/LegacyInvoiceMutationAuthorization.php';
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
     $user = SifInvoiceBeforePaymentAccess::devUser(true);
     $actor = SifInvoiceBeforePaymentAccess::devActor($user);
@@ -62,10 +61,10 @@ try {
     // Dedicated contact-only use of the existing manual entity writer; never
     // submit fiscal data or create an entity through this path.
     if (in_array($payload['action'] ?? null, ['contact_detail','contact_save'], true)) {
-        require_once $root . '/app/ManualInvoiceWorkspaceAccess.php';
-        require_once $root . '/app/ManualInvoiceEntityWriterConnection.php';
-        require_once $root . '/app/ManualInvoiceEntityWriter.php';
-        require_once $root . '/app/ManualInvoiceEntitySessionJournal.php';
+        require_once dirname(__DIR__, 2) . '/ManualInvoiceWorkspaceAccess.php';
+        require_once dirname(__DIR__, 2) . '/ManualInvoiceEntityWriterConnection.php';
+        require_once dirname(__DIR__, 2) . '/ManualInvoiceEntityWriter.php';
+        require_once dirname(__DIR__, 2) . '/ManualInvoiceEntitySessionJournal.php';
         $identity = ManualInvoiceWorkspaceAccess::open(true);
         $actorId = (string) $identity['actor_id'];
         if ($actorId !== $actor['actor_id']) throw new RuntimeException('Identitat inconsistent',403);

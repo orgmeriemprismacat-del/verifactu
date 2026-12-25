@@ -55,6 +55,12 @@ Els comunicats especialitzats requereixen prova d'atribució econòmica al desti
 
 `MailSMTPComvive` torna a exposar `prepareEnvelope`, `qaEnvelope` i `sendQaEnvelope` amb la signatura compartida, conservant `MailConfig` i els controls QA. Proves locals PHP WASM: envelope signat i redirecció QA sense SMTP, handoff de comunicats (inclòs tercer) i fixtures dels quatre ports PASS. No s’ha fet cap enviament ni validació de transport real.
 
+### Interfície de desament real (DEV)
+
+Eliminat el mode local de simulació. Els estats són botons només si el servidor autoritza el runtime privat; el botó de desament fa el POST de confirmació real (l'impacte és consulta opcional). La capçalera de resultats té layout propi, taula responsive, icones i desament centrat. Quan falta un propietari especialitzat, el constructor de root nou falla abans d'assignar-lo i d'executar baixes ordinàries: no hi ha una baixa parcial per manca d'instal·lació d'un port. Les arrels existents es recuperen amb la seva referència, no es migren. El missatge de resultat ho distingeix de l'efecte incert. El transport existent envia exclusivament a SIF_DEV_SMTP_TEST_RECIPIENT si ja està habilitat; QA no és ACK del destinatari natural. Cap flag, migració o desplegament.
+
+Els quatre ports econòmics/acadèmics continuen pendents d'implementació nativa completa; no s'han substituït per un executor ordinari ni per una simulació.
+
 
 ## Increment · repartiment protegit i reús del saldo residual
 

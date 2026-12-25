@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-UC004-SHELL-2026-12-25-01 — Cinc endpoints i shell UC004
+
+**ACORDADA expressament per Meriem:** corregir inclusions després del bootstrap de sessió, migrar a shell compartit, adaptar modals i estils, integrar main en transitori sense activar flags. Node 8/8 PASS i PHP WASM lint PASS; QA HTTP/MySQL/FTP NV. [Decisió i proves](./DEC-UC004-SHELL-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-FAC001-SIF-CONSULTA-UNICA-2026-12-25-01 — FAC-001 consulta econòmica única
 
 **ACORDADA per Meriem:** consulta de SIF i GESTIÓ amb Analitzar fitxer, sense botó ni comandament RECONCILE a FAC-001. **SUPERADA** la separació anterior de FAC-001; UC-086 durable independent intacta. HMAC/rol i ACL READ, snapshot de consulta DEV i classificació sense absències falses. Cap flag, DDL, escriptura fiscal/econòmica ni desplegament. [Decisió, contracte i proves](./DEC-INTRA-FAC001-SIF-CONSULTA-UNICA-2026-12-25-01.md). PHP WASM/Node/SQLite fixture PASS; MySQL/HTTP/FTP NV.
