@@ -1,16 +1,19 @@
 <?php
 declare(strict_types=1);
 
-/** FAC044 visual QA only. No DB, API, fiscal identifiers or side effects. */
+/** Persisted DEV-only QA projections. Never reads or writes operational SIF tables. */
 final class PendingRefundDevExamples
 {
-    /** No new feature switch: explicit GET opt-in after the existing DEV gate and ACL. */
+    private const BATCH = 'FAC044-20261225';
+    private const PREFIX = 'DEV-TEST-FAC044-20261225-';
+    private const CHILDREN = ['lot','event','invoice','charge','settlement','transfer'];
+
     public static function requested(): bool
     {
         return ($_GET['mostra'] ?? null) === '1';
     }
 
-    public static function cases(): array
+    private static function assertScope(): void
     {
         if (getenv('SIF_ENV') !== 'development'
             || !in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)
@@ -18,75 +21,122 @@ final class PendingRefundDevExamples
             || getenv('INTRA_PENDING_REFUNDS_DEV') !== '1' || !self::requested()) {
             throw new RuntimeException('DEV_EXAMPLES_NOT_AVAILABLE', 403);
         }
-        $today = new DateTimeImmutable('today', new DateTimeZone('Europe/Madrid'));
-        $date = static fn(int $age): string => $today->modify('-'.$age.' days')->format('Y-m-d');
-        // Amounts in cents. These are presentation projections, never persisted ledgers.
-        $scenarios = [
-            ['AUTHORIZED','Anul·lació de curs',6000,6000,0,6000,12,'Retorn total autoritzat',9000,'REFUND_AUTHORIZED'],
-            ['IN_PROGRESS','Baixa',8500,8500,0,8500,8,'Retorn per transferència en tramitació',8500,'REFUND_AUTHORIZED'],
-            ['PARTIAL','Pagament duplicat',12000,12000,4000,8000,5,'Primer retorn parcial acreditat',12000,'REFUND_AUTHORIZED'],
-            ['DECISION_REQUIRED','Anul·lació de curs',9500,0,0,9500,16,'Reserva íntegra pendent de decidir',9500,''],
-            ['REVIEW','Excés',3500,3500,0,3500,23,'Incidència de titularitat del beneficiari',10000,'REFUND_AUTHORIZED'],
-            ['COMPLETED','Baixa',7500,7500,7500,0,4,'Retorn total completat i conciliat',7500,'REFUND_AUTHORIZED'],
-            ['CANCELLED','Anul·lació de curs',6500,0,0,0,31,'Conservació dels diners acordada',6500,'RETAINED'],
-            ['REQUESTED','Reducció de preu',2500,0,0,0,2,'Petició pendent d’autorització',10000,''],
-            ['FISCAL_REVIEW','Consulta alumne',0,0,0,0,19,'Revisió fiscal sense retorn autoritzat',8000,''],
-            ['ENTITLEMENT_REVIEW','Anul·lació de curs',0,0,0,0,11,'Dret REGAL consumit pendent de decisió',9000,''],
-            ['DECISION_REQUIRED','Anul·lació de curs',11000,0,0,11000,7,'Canvi de curs amb oferta exclusiva pendent',11000,'CHANGE_PENDING'],
-            ['DECISION_REQUIRED','Baixa',14000,5000,5000,9000,13,'Primer tram retornat i romanent reservat',14000,'PARTIAL_REFUND_AUTHORIZED'],
-            ['COMPLETED','Pagament duplicat',4500,4500,4500,0,1,'Retorn acreditat; projecció WEB pendent',4500,'REFUND_AUTHORIZED'],
-            ['AUTHORIZED','Excés',10000,3000,0,10000,6,'Retorn parcial autoritzat i resta per decidir',12000,'PARTIAL_REFUND_AUTHORIZED'],
-            ['REVIEW','Canvi de curs',12000,0,0,2000,3,'Traspàs acreditat pendent de tancar; conserva romanent',12000,'TRANSFER_PROJECTION_PENDING'],
-            ['CANCELLED','Canvi de curs',10000,0,0,0,20,'Traspàs complet conciliat',10000,'TRANSFERRED'],
-            ['PARTIAL','Baixa',9000,9000,2500,6500,9,'Retorn parcial amb projecció WEB pendent de revisió',9000,'REFUND_AUTHORIZED'],
-        ];
-        $courses = ['Educació emocional (prova)','Atenció a la diversitat (prova)','Recursos d’aula (prova)','Convivència a l’aula (prova)'];
-        $cases = [];
-        foreach ($scenarios as $index => [$state,$origin,$r,$a,$f,$b,$age,$reason,$paid,$resolution]) {
-            $n = $index+1;
-            $code = sprintf('%03d',$n);
-            $reference = 'DEV-FAC044-'.$code;
-            $original = 'FICTICI-F-'.$code;
-            $history = [
-                ['date'=>$date($age),'actor'=>'Operador de prova','event'=>'Expedient fictici incorporat per a revisió visual','action'=>'decision','version'=>1],
-            ];
-            $invoices = [['number'=>$original,'type'=>'F1 · Exemple','related'=>'','cents'=>$paid]];
-            if ($a>0) {
-                $invoices[] = ['number'=>'FICTICI-R-'.$code,'type'=>'Rectificativa · Exemple','related'=>$original,'cents'=>-$a];
-                $history[] = ['date'=>$date(max(0,$age-1)),'actor'=>'Operador de prova','event'=>'Autorització fictícia del retorn','action'=>'authorize','version'=>2];
+    }
+
+    /** Existing read-only connection enforces intra_dev. Caller checked session and FAC044 READ. */
+    public static function cases(): array
+    {
+        self::assertScope();
+        require_once __DIR__.'/ConnexioIntranet.php';
+        $reader = new ConnexioIntranet();
+        try {
+            $reader->connectarBD();
+            $rows = self::read($reader, 'SELECT case_id,payload FROM intra_dev.fac044_qa_case WHERE batch_id=? ORDER BY case_id LIMIT 101');
+            $children=[];
+            foreach (self::CHILDREN as $kind) {
+                // All identifiers come only from the fixed constant, never from HTTP.
+                $children[$kind]=self::read($reader, 'SELECT t.case_id,t.payload FROM intra_dev.fac044_qa_'.$kind
+                    .' t JOIN intra_dev.fac044_qa_case c ON c.case_id=t.case_id WHERE c.batch_id=? ORDER BY t.case_id,t.ordinal LIMIT 1001');
             }
-            if ($f>0) {
-                $history[] = ['date'=>$date(max(0,$age-2)),'actor'=>'Operador de prova',
-                    'event'=>'Retorn fictici; cap moviment bancari','action'=>$state==='COMPLETED'?'COMPLETED':'PARTIAL','version'=>3,
-                    'projection_status'=>$n===13?'PENDING':($n===17?'REVIEW':'ACKNOWLEDGED')];
-            }
-            $history[] = ['date'=>$date(max(0,$age-3)),'actor'=>'Operador de prova','event'=>$reason,'action'=>'note','version'=>4];
-            $case = [
-                // Deliberately not valid UUIDs, DNI/NIE, invoice numbers or DS_ORDER.
-                'case_id'=>$reference,'reference'=>$reference,'student'=>'Alumne de prova '.$code,'dni'=>'DNI-FICTICI-'.$code,
-                'course'=>$courses[$index%count($courses)],'course_code'=>'2026DEV-QA'.$code.'12','origin'=>$origin,
-                'state'=>$state,'age_days'=>$age,'version'=>4,'reason'=>$reason,'notes'=>'Dades sintètiques de DEV, sense efectes econòmics.',
-                'requested_cents'=>$r,'authorized_cents'=>$a,'confirmed_cents'=>$f,'reserved_cents'=>$b,
-                'resolution'=>$resolution,'manage'=>true,'decide'=>true,'can_resolve'=>true,
-                'retention_preview_only'=>true,'protected_split_available'=>false,'enrollment_ids'=>[],
-                'decision_lots'=>$b>0?[['enrollment'=>'FICTICI-'.$code,'short'=>'PROVA-'.$code,'cents'=>$b]]:[],
-                'fiscal_status'=>$state==='FISCAL_REVIEW'?'PENDING_REVIEW':($state==='ENTITLEMENT_REVIEW'?'ENTITLEMENT_PENDING':'NOT_REQUIRED'),
-                'net_coverage_cents'=>$paid-$a,'payer'=>'Titular de prova '.$code,'beneficiary'=>'Beneficiari de prova '.$code,
-                'requester'=>'Secretaria de prova','invoices'=>$invoices,'history'=>$history,
-                'charges'=>[['reference'=>'COBRAMENT-FICTICI-'.$code,'method'=>$n%2===0?'Transferència':'Redsys','owner'=>'Titular de prova','cents'=>$paid,'date'=>$date($age+5)]],
-            ];
-            if ($origin==='Anul·lació de curs') $case['cancelled_edition']='2026:12:DEV-QA'.$code;
-            if ($origin==='Baixa') $case['cancellation_date']=$date($age);
-            if ($state==='ENTITLEMENT_REVIEW') $case['specialist_role']='REGAL · titularitat fictícia';
-            if ($f>0) $case['projection_status']=$n===13?'PENDING':($n===17?'REVIEW':'ACKNOWLEDGED');
-            if ($resolution==='CHANGE_PENDING') $case['change_discount_percent']=25;
-            if ($resolution==='RETAINED') $case['kept_at_origin_cents']=$r;
-            if (in_array($resolution,['TRANSFER_PROJECTION_PENDING','TRANSFERRED'],true)) {
-                $case['transferred_cents']=$r-$b;
-                $case['transfer_projection_status']='ACKNOWLEDGED';
-            }
-            $cases[]=$case;
+            return self::project($rows,$children);
+        } finally {
+            $reader->desconectarBD();
         }
-        return $cases;
+    }
+
+    private static function read(ConnexioIntranet $reader,string $sql): array
+    {
+        $q=$reader->prepare($sql);
+        try {
+            $batch=self::BATCH;
+            $q->bind_param('s',$batch);
+            $q->execute();
+            $q->store_result();
+            $q->bind_result($id,$payload);
+            $out=[];
+            while ($q->fetch()) $out[]=['case_id'=>$id,'payload'=>$payload];
+            return $out;
+        } finally {
+            $reader->closeStmt();
+        }
+    }
+
+    /** Pure projection for SQL acceptance tests. No trusted operational IDs or grants. */
+    public static function project(array $rows,array $children): array
+    {
+        if (count($rows)>100) throw new RuntimeException('DEV_EXAMPLES_TOO_MANY');
+        $grouped=[];
+        foreach (self::CHILDREN as $kind) {
+            $parts=$children[$kind]??null;
+            if (!is_array($parts)||count($parts)>1000) throw new RuntimeException('DEV_EXAMPLES_RELATIONS_INVALID');
+            foreach ($parts as $part) {
+                $id=self::id($part['case_id']??null);
+                $grouped[$id][$kind][]=self::payload($part['payload']??null);
+            }
+        }
+        $out=[];$seen=[];
+        foreach ($rows as $row) {
+            $id=self::id($row['case_id']??null);
+            if (isset($seen[$id])) throw new RuntimeException('DEV_EXAMPLES_DUPLICATE');
+            $seen[$id]=true;
+            $raw=self::payload($row['payload']??null);
+            // Whitelist the presentation metadata. Never trust a SQL row to enable a real permission or deep link.
+            $fields=['reference','student','dni','course','course_code','origin','state','age_days','version',
+                'reason','notes','requested_cents','authorized_cents','reserved_cents','resolution','fiscal_status',
+                'net_coverage_cents','payer','beneficiary','requester','cancelled_edition','cancellation_date',
+                'specialist_role','change_discount_percent','kept_at_origin_cents'];
+            $c=array_intersect_key($raw,array_flip($fields));
+            $c['case_id']=$id;$c['reference']=$id;
+            $c['enrollment_ids']=[];
+            // These booleans only expose local example forms. The controller emits no CSRF and rejects all writes.
+            $c['manage']=true;$c['decide']=true;$c['can_resolve']=true;
+            $c['retention_preview_only']=true;$c['protected_split_available']=false;
+            $parts=$grouped[$id]??[];
+            unset($grouped[$id]);
+            $c['decision_lots']=$parts['lot']??[];$c['history']=$parts['event']??[];
+            $c['invoices']=$parts['invoice']??[];$c['charges']=$parts['charge']??[];
+            $settlements=$parts['settlement']??[];
+            $transfers=$parts['transfer']??[];
+            if (count($settlements)>1||count($transfers)>1) throw new RuntimeException('DEV_EXAMPLES_SETTLEMENT_INVALID');
+            $c['confirmed_cents']=0;
+            if ($settlements!==[]) {
+                $c['confirmed_cents']=self::amount($settlements[0]['cents']??null);
+                $c['projection_status']=self::status($settlements[0]['projection_status']??null);
+            }
+            if ($transfers!==[]) {
+                $c['transferred_cents']=self::amount($transfers[0]['cents']??null);
+                $c['transfer_projection_status']=self::status($transfers[0]['projection_status']??null);
+            }
+            $reserved=0;
+            foreach ($c['decision_lots'] as $lot) $reserved+=self::amount($lot['cents']??null);
+            if ($reserved!==self::amount($c['reserved_cents']??null)) throw new RuntimeException('DEV_EXAMPLES_RESERVE_MISMATCH');
+            $out[]=$c;
+        }
+        if ($grouped!==[]) throw new RuntimeException('DEV_EXAMPLES_ORPHAN');
+        return $out;
+    }
+
+    private static function id(mixed $id): string
+    {
+        if (!is_string($id)||preg_match('/^'.self::PREFIX.'[0-9]{3}$/D',$id)!==1)
+            throw new RuntimeException('DEV_EXAMPLES_ID_INVALID');
+        return $id;
+    }
+    private static function payload(mixed $value): array
+    {
+        if (!is_string($value)||strlen($value)>32768) throw new RuntimeException('DEV_EXAMPLES_PAYLOAD_INVALID');
+        $json=json_decode($value,true,16,JSON_THROW_ON_ERROR);
+        if (!is_array($json)||array_is_list($json)) throw new RuntimeException('DEV_EXAMPLES_PAYLOAD_INVALID');
+        return $json;
+    }
+    private static function amount(mixed $value): int
+    {
+        if (!is_int($value)||$value<0||$value>999999999999) throw new RuntimeException('DEV_EXAMPLES_AMOUNT_INVALID');
+        return $value;
+    }
+    private static function status(mixed $value): string
+    {
+        if (!in_array($value,['ACKNOWLEDGED','PENDING','REVIEW'],true)) throw new RuntimeException('DEV_EXAMPLES_STATUS_INVALID');
+        return $value;
     }
 }
