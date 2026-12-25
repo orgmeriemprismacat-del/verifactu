@@ -22,7 +22,6 @@ final class CourseStatusExecutionBridge
             || getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1'
             // Mirror the existing DEV fence prerequisites without loading SIF
             // or evaluating the private owner file during a page render.
-            || getenv('SIF_MANUAL_LINKED_DEV_RELEASE_ENABLED')!=='1'
             || getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
             || getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1') return null;
         $expected=getenv('INTRA_COURSE_STATUS_FACTORY_SHA256');

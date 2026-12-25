@@ -63,6 +63,16 @@ class ConnexioBBDDSTMT {
       /* Obrim la connexió */
       $this->transactionActive = false;
       $this->transactionThreadId = null;
+      if (TransitionalDedicatedWebWriter::requested()) {
+         if ($this->writerProfile === null) {
+            TransitionalLegacyWriterGuard::assertWebConfig((string)$this->nomBD,(string)$this->servidor,(string)$this->nomUsuari);
+         } else {
+            $expected=TransitionalDedicatedWebWriter::settings($this->writerProfile,$this->writerBase);
+            if ($this->nomBD!==$expected['name'] || $this->servidor!==$expected['host']
+                || $this->nomUsuari!==$expected['user'] || $this->password!==$expected['password']
+                || $this->port!==$expected['port']) throw new RuntimeException('Dedicated WEB configuration changed',503);
+         }
+      }
       $this->connexio = new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD, $this->port);
 
       /* Comprovem la connexió */
@@ -94,7 +104,10 @@ class ConnexioBBDDSTMT {
          if ($this->verifiedWriter !== $this->connexio || $this->verifiedWriterThread !== (int)$this->connexio->thread_id)
             throw new RuntimeException('Dedicated WEB session changed',503);
          TransitionalDedicatedWebWriter::assertPrepared($sentenciaSQL,$this->writerProfile);
-      } else TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
+      } else {
+         TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
+         TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
+      }
       $this->sentencia =$this->connexio->prepare($sentenciaSQL);
       return $this->sentencia;
    }

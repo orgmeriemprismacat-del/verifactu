@@ -4922,3 +4922,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-SIF-DEV-TRES-FLAGS-2026-12-25-01
 
 **ACORDADA expressament:** completar la frontera DEV i integrar codi amb flags OFF. Decisió i límits [DEC-SIF-DEV-TRES-FLAGS-2026-12-25-01](DEC-SIF-DEV-TRES-FLAGS-2026-12-25-01.md); [dossier](../../documentacio/07-operacio-i-desplegaments/DEV-TRES-FLAGS-TRANSVERSALS-2026-12-25.md). Sense autorització operativa: drenatge, grants, propietaris i QA física pendents.
+
+## 2026-12-25 · DEC-CUR010-FAC044-NATIVE-2026-12-25-01
+
+**ACORDADA** la integració exclusiva de codi per corregir escriptors i connectar propietaris CUR-010/FAC-044, mode transitori i cap flag activat. Increment parcial: handoff FAC044 natiu de baixa ordinària acreditada sense diners ni factura, desvinculació del master manual, revalidació connectors WEB/INTRA/PAY. Especialistes econòmics, retenció, reutilització positiva i verificació física pendents. [Decisió i evidència](DEC-CUR010-FAC044-NATIVE-2026-12-25-01.md). NO GO operatiu.

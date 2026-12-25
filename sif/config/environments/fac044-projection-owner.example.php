@@ -5,6 +5,9 @@ declare(strict_types=1);
 // Target: sif/private/config/fac044-projection-owner.php (read-only to PAY).
 // The shared #1986 owner must provision the independently verified coverage
 // implementation in the SAME private directory. No default/true callback.
+// This native configuration also exposes the CUR010 committed zero-payment
+// handoff. Positive/shared commercial approvals and retention are NOT
+// supplied by this template; a verified specialist owner remains required.
 $path=__DIR__.'/transitional-writer-coverage.php';
 if (!is_file($path) || is_link($path) || (fileperms($path)&0022)!==0
     || is_writable(__DIR__) || is_writable($path)) {
