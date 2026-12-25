@@ -27,18 +27,9 @@ $check = static function(bool $condition, string $label) use (&$checks): void {
 };
 
 try {
-    // Intranet must NEVER be able to import the separate Moodle PORTAL key.
+    // A foreign portal secret is ignored, never imported, without blocking INTRA.
     file_put_contents($file, "SIF_ENV=\"development\"\n"
-        . "UC107_RECOVERY_PORTAL_HMAC_SECRET=\"" . str_repeat('p', 48) . "\"\n");
-    try {
-        IntranetRuntimeEnvironment::load($file);
-        throw new LogicException('UC107 INTRA INI: unauthorized portal key was accepted');
-    } catch (RuntimeException $error) {
-        $check($error->getMessage() === 'INTRA_RUNTIME_KEYS_INVALID_OR_DUPLICATED',
-            'Moodle portal secret must not be allowlisted in Intranet');
-    }
-
-    file_put_contents($file, "SIF_ENV=\"development\"\n"
+        . "UC107_RECOVERY_PORTAL_HMAC_SECRET=\"" . str_repeat('p', 48) . "\"\n"
         . "UC107_CONFIRMATION_RECOVERY_ENABLED=\"1\"\n"
         . "UC107_CONFIRMATION_RECOVERY_STAFF_ROLES=\"1,2,8,78\"\n"
         . "UC107_RECOVERY_SECRETARY_HMAC_SECRET=\"" . str_repeat('s', 48) . "\"\n"

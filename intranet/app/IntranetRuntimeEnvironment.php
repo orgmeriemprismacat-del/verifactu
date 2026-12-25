@@ -168,12 +168,16 @@ final class IntranetRuntimeEnvironment
         // Flat INI only; PHP's last-key-wins behavior must not mask duplicate keys.
         $seen = [];
         $quotedValues = [];
+        $allowed = array_fill_keys(self::allowedKeys(), true);
         foreach (preg_split('/\r\n|\n|\r/', $contents) as $line) {
             $line = trim($line);
             if ($line === '' || str_starts_with($line, ';')) continue;
-            if (preg_match('/^([A-Z][A-Z0-9_]*)\s*=/', $line, $match) !== 1
-                || !in_array($match[1], self::allowedKeys(), true) || isset($seen[$match[1]])) {
-                throw new RuntimeException('INTRA_RUNTIME_KEYS_INVALID_OR_DUPLICATED', 503);
+            if (preg_match('/^([A-Z][A-Z0-9_]*)\s*=/', $line, $match) !== 1) {
+                throw new RuntimeException('INTRA_RUNTIME_INI_INVALID', 503);
+            }
+            if (isset($seen[$match[1]])) {
+                @error_log('INTRA_RUNTIME_DUPLICATE_KEY name=' . substr($match[1], 0, 128));
+                throw new RuntimeException('INTRA_RUNTIME_KEYS_DUPLICATED', 503);
             }
             $seen[$match[1]] = true;
             // PHP's INI parser can tolerate an unterminated quote. Reject it
@@ -210,7 +214,7 @@ final class IntranetRuntimeEnvironment
         } catch (Throwable $ignored) {
             throw new RuntimeException('INTRA_RUNTIME_INI_INVALID', 503);
         }
-        if (!is_array($values) || count($values) !== count($seen)) {
+        if (!is_array($values) || array_diff_key($seen, $values) !== [] || array_diff_key($values, $seen) !== []) {
             throw new RuntimeException('INTRA_RUNTIME_INI_INVALID', 503);
         }
         foreach ($quotedValues as $name => $value) $values[$name] = $value;
@@ -219,14 +223,28 @@ final class IntranetRuntimeEnvironment
                 throw new RuntimeException('INTRA_RUNTIME_VALUE_INVALID', 503);
             }
         }
-        if (!isset($values['SIF_ENV']) || (!in_array($values['SIF_ENV'], ['development', 'test', 'preproduction'], true)
-            && !($values['SIF_ENV']==='production'&&getenv('SIF_ENV')==='production'))) {
+        if (!isset($values['SIF_ENV']) || $values['SIF_ENV'] === '') {
+            @error_log('INTRA_RUNTIME_REQUIRED_KEY_MISSING name=SIF_ENV');
+            throw new RuntimeException('INTRA_RUNTIME_REQUIRED_KEY_MISSING', 503);
+        }
+        if (!in_array($values['SIF_ENV'], ['development', 'test', 'preproduction'], true)
+            && !($values['SIF_ENV']==='production'&&getenv('SIF_ENV')==='production')) {
             throw new RuntimeException('INTRA_RUNTIME_DEV_FILE_REQUIRED', 503);
         }
         $existingMode = getenv('SIF_ENV');
         if ($existingMode !== false && $existingMode !== $values['SIF_ENV']) {
             throw new RuntimeException('INTRA_RUNTIME_ENVIRONMENT_CONFLICT', 503);
         }
+        // All lines must still be valid and unique, but extra keys never become
+        // process variables. Keep the existing allowlist and every feature gate.
+        $unknown = array_diff_key($values, $allowed);
+        foreach (array_slice(array_keys($unknown), 0, 20) as $name) {
+            @error_log('INTRA_RUNTIME_UNKNOWN_KEY_IGNORED name=' . substr($name, 0, 128));
+        }
+        if (count($unknown) > 20) {
+            @error_log('INTRA_RUNTIME_UNKNOWN_KEYS_ADDITIONAL count=' . (count($unknown) - 20));
+        }
+        $values = array_intersect_key($values, $allowed);
         // Validate everything before the first putenv. Never print or log values.
         $installed = [];
         try {
