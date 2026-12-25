@@ -4,6 +4,10 @@
 final class IntranetNavigationRoutes
 {
     private const ROUTES = [
+        '/gestio/devolucions/' => 'gestio-devolucions.php',
+        '/alumnes/mostrar-alumne/' => 'alumnes-mostrar-alumne.php',
+        '/alumnes/factura/' => 'alumnes-factura.php',
+        '/facturacio/factures/crear-factura-manual/' => 'facturacio-crear-factura-manual.php',
         '/facturacio/analitzador-tpv/' => 'facturacio-analitzador-tpv.php',
         '/facturacio/morosos/' => 'facturacio-control-morosos.php',
         '/dades/nombre-alumnes/' => 'dades-nombre-alumnes.php',
@@ -42,9 +46,12 @@ final class IntranetNavigationRoutes
 
     public static function href(string $route, string $root): ?string
     {
+        // Menu discovery must not enable an operational gate.
+        if ($route === '/gestio/devolucions/' && getenv('INTRA_PENDING_REFUNDS_DEV') !== '1') return null;
         $target = self::ROUTES[$route] ?? null;
         if ($target === null) return null;
         $file = $root . "/public/" . $target;
-        return is_file($file) && !is_link($file) ? $route : null;
+        $private = $root . "/app/pages/" . $target;
+        return is_file($file) && !is_link($file) && is_file($private) && !is_link($private) ? $route : null;
     }
 }
