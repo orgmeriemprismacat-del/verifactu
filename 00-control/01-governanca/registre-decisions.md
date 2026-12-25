@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-CONSULTA-V12-CERCA-2026-12-25-01 — Cerca i província de Consulta alumne
+
+**ACORDADA per Meriem:** retirar capçalera duplicada, colors #486aa9/#f0f8ff, header de cerca com Generar factures, Telèfon bàsic i Nom avançat, catàleg WEB de província i correcció de dependències. Mode transitori, cap flag; 12 suites Node i contractes PHP WASM no-DB PASS; hosting NV. [Decisió i evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-25-consulta-alumne-cerca-provincia-transport.md).
+
 ## 2026-12-25 · DEC-INTRA-FAC001-PARITAT-AVIS-SMTP-2026-12-25-01 — Analitzador TPV: paritat, avís i SMTP QA
 
 **Petició de Meriem:** vuit correccions visuals i funcionals. Capçalera UC004, filtres amples, icones lliures, detalls agrupats; cobrament SIF confirmat amb assignació completa però callback no validat es mostra registrat amb avís, no absència ni discrepància d'import. Handoff segur mantingut. SUPERADA PARCIALMENT la barrera legacy d'incidències per política QA exclusiva amb mateix runtime gate, sense activar cap flag; SMTP general intacte. PHP WASM/Node/SQLite PASS offline; visual/HTTP/MySQL/SMTP/FTP NV. [Decisió](./DEC-INTRA-FAC001-PARITAT-AVIS-SMTP-2026-12-25-01.md).

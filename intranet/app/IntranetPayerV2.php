@@ -5,7 +5,7 @@ require_once __DIR__.'/PayerV2Template.php';
 require_once __DIR__.'/IntranetPayerDirectory.php';
 require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
 require_once __DIR__.'/IntranetEnrollmentPaymentReader.php';
-require_once __DIR__.'/LegacyConnexioWeb.php';
+require_once __DIR__.'/ConnexioWeb.php';
 require_once __DIR__.'/SifInternalApiClient.php';
 
 final class IntranetPayerV2
@@ -14,7 +14,7 @@ final class IntranetPayerV2
     {
         $conn->connectarBD();
         try {
-            $stmt=$conn->prepare($sql);
+            $stmt=$conn instanceof ConnexioWeb?$conn->prepareIndependent($sql):$conn->prepare($sql);
             if (!$stmt || !$stmt->bind_param($types,...$args) || !$stmt->execute()) throw new RuntimeException();
             try {
                 $meta=$stmt->result_metadata();
@@ -117,7 +117,7 @@ final class IntranetPayerV2
         }
         IntranetPaymentLinkAuthorization::assertSameOrigin();
         IntranetPaymentLinkAuthorization::assertCanWrite($user);
-        $rows=self::rows(new LegacyConnexioWeb(),"SELECT i.IDPAG,i.A_PAGAR,i.PAGAMENT,i.FACTURA_RELACIONADA,c.NOM_CURS
+        $rows=self::rows(new ConnexioWeb(),"SELECT i.IDPAG,i.A_PAGAR,i.PAGAMENT,i.FACTURA_RELACIONADA,c.NOM_CURS
             FROM inscripcions i JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
             WHERE i.ID=? AND BINARY i.DNI=BINARY ? AND i.TIPUS_INSC='I' AND i.`INSC CURS`='1'
             AND NOT EXISTS(SELECT 1 FROM inscripcions x WHERE x.IDPAG=i.IDPAG AND x.ID<>i.ID) LIMIT 2",'is',[$id,$dni]);

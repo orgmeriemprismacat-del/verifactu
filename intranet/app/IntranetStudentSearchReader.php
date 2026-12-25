@@ -91,7 +91,7 @@ final class IntranetStudentSearchReader
         $esc=static fn(string $v):string=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         $field=static function(string $id,string $label,?array $options=null,bool $disabled=false) use($esc):string {
             $html='<div class="field-wrap v12-native-field"><label for="'.$esc($id).'">'.$esc($label).'</label>';
-            if ($options===null && !$disabled) return $html.'<input type="'.($id==='data-baixa'?'date':'text').'" class="form-control" id="'.$esc($id).'"></div>';
+            if ($options===null && !$disabled) return $html.'<input type="'.($id==='data-baixa'?'date':($id==='tel'?'tel':'text')).'" class="form-control" id="'.$esc($id).'"></div>';
             $html.='<select class="form-select v12-native-filter" id="'.$esc($id).'"'.($disabled?' disabled':'').'><option value="">'.($disabled?'No disponible':'Qualsevol').'</option>';
             foreach ($options??[] as $option) $html.='<option value="'.$esc($option).'">'.$esc($option).'</option>';
             return $html.'</select></div>';
@@ -102,10 +102,10 @@ final class IntranetStudentSearchReader
             return $html.'</div>';
         };
         $select=static fn(string $id,string $label):string=>$field($id,$label,$data['options'][$id]??[],in_array($id,$data['unavailable'],true));
-        $html='<div id="mostrar-alumne" class="v12-search-card"><div class="card-body"><h3 class="v12-search-title">Cerca d’alumnes</h3>';
+        $html='<div id="mostrar-alumne" class="v12-search-card"><h3 class="v12-search-title">Cerca d’alumnes</h3><div class="card-body">';
         if ($data['unavailable']!==[]) $html.='<p role="status" class="alert alert-warning">Alguns selectors avançats no estan disponibles. Pots fer la cerca amb els altres camps; els resultats no es simulen.</p>';
-        $html.=$row([$field('dni','NIF/NIE'),$field('email','Email'),$field('nom','Nom'),$field('cog','Cognoms')]);
-        $html.=$row([$field('poblacio','Població'),$field('tel','Telèfon'),$field('perfil','Perfil'),$field('titol','Titulació')],true);
+        $html.=$row([$field('dni','NIF/NIE'),$field('email','Email'),$field('cog','Cognoms'),$field('tel','Telèfon')]);
+        $html.=$row([$field('poblacio','Població'),$field('nom','Nom'),$field('perfil','Perfil'),$field('titol','Titulació')],true);
         $html.=$row([$select('anys-dispo','Any'),$select('mesos-dispo','Mes'),$select('cursos-dispo','Curs'),$field('cert','Certificat')],true);
         $html.=$row([$select('inscrit','Inscrit'),$select('com-ha-pagat','Com ha pagat'),$field('reclamat','Reclamat'),$field('obs-pag','Observacions pagament')],true);
         $html.=$row([$field('obs','Observacions'),$field('comentaris','Comentaris'),$field('data-baixa','Data baixa'),$select('perenne','Inscrit aula oberta')],true);

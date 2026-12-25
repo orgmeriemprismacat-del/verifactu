@@ -12,19 +12,13 @@ final class IntranetStudentListReader
         if ($size < 1 || $size > self::BATCH_SIZE) {
             throw new InvalidArgumentException('Mida del lot invàlida');
         }
-        $parts = [];
-        for ($position = 0; $position < $size; ++$position) {
-            // Only a locally generated ordinal is interpolated; all DNI are bound.
-            // Match the WEB schema's DNI collation, including case insensitivity.
-            $parts[] = 'SELECT ' . $position
-                . ' AS pos, CONVERT(? USING latin1) COLLATE latin1_spanish_ci AS dni';
-        }
-        return 'SELECT requested.pos, i.NOM, i.COGNOMS FROM ('
-            . implode(' UNION ALL ', $parts) . ') AS requested '
-            . 'LEFT JOIN inscripcions i ON i.ID = ('
-            . 'SELECT e.ID FROM inscripcions e WHERE e.DNI = requested.dni '
-            . 'ORDER BY e.DATA_INSC ASC, e.ID ASC LIMIT 1) '
-            . 'ORDER BY requested.pos';
+        // A bound IN predicate inherits the WEB column collation. Do not
+        // force latin1_spanish_ci onto installations migrated to utf8mb4.
+        // Exact bytes are checked for the canonical returned DNI below.
+        return 'SELECT e.DNI,e.NOM,e.COGNOMS FROM inscripcions e WHERE e.DNI IN ('
+            . implode(',',array_fill(0,$size,'?')) . ') AND e.ID = ('
+            . 'SELECT i.ID FROM inscripcions i WHERE i.DNI=e.DNI AND BINARY i.DNI=BINARY e.DNI '
+            . 'ORDER BY i.DATA_INSC ASC,i.ID ASC LIMIT 1)';
     }
 
     /** @return array<int,array{0:string,1:string,2:string}> */
@@ -36,30 +30,31 @@ final class IntranetStudentListReader
         $results = [];
         try {
             foreach (array_chunk($ids, self::BATCH_SIZE) as $batch) {
-                $stmt = $web->prepare(self::queryForBatch(count($batch)));
-                if (!$stmt instanceof mysqli_stmt) {
-                    throw new RuntimeException('No es pot preparar el llistat d’alumnes', 503);
-                }
+                $stmt = $web->prepareIndependent(self::queryForBatch(count($batch)));
                 try {
                     if (!$stmt->bind_param(str_repeat('s', count($batch)), ...$batch)
-                        || !$stmt->execute()
-                        || !$stmt->bind_result($position, $nom, $cog)) {
+                        || !$stmt->execute() || !$stmt->store_result()
+                        || !$stmt->bind_result($document, $nom, $cog)) {
                         throw new RuntimeException('No es pot consultar el llistat d’alumnes', 503);
                     }
+                    $byDocument = [];
                     $seen = 0;
                     while (($fetched = $stmt->fetch()) === true) {
-                        if ((int) $position !== $seen || !array_key_exists($seen, $batch)) {
-                            throw new RuntimeException('Resultat de llistat incoherent', 503);
-                        }
-                        // A missing enrollment has NULL names, never the prior row's names.
-                        $results[] = [(string) $batch[$seen], (string) ($nom ?? ''), (string) ($cog ?? '')];
                         ++$seen;
+                        $key='dni:'.(string)$document;
+                        if (isset($byDocument[$key])) throw new RuntimeException('Resultat de llistat incoherent',503);
+                        $byDocument[$key]=[(string)$document,(string)($nom??''),(string)($cog??'')];
                     }
-                    if ($fetched === false || $seen !== count($batch)) {
+                    if ($fetched === false || $seen!==(int)$stmt->num_rows) {
                         throw new RuntimeException('Llistat d’alumnes incomplet', 503);
                     }
+                    foreach ($batch as $dni) {
+                        // Never select the name of a different document that
+                        // compares equal under the database collation.
+                        $results[]=$byDocument['dni:'.(string)$dni]??[(string)$dni,'',''];
+                    }
                 } finally {
-                    $web->closeStmt();
+                    $stmt->close();
                 }
             }
         } finally {

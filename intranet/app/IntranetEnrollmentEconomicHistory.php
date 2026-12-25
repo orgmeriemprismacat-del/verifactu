@@ -14,19 +14,13 @@ final class IntranetEnrollmentEconomicHistory
             ||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1') {
             throw new RuntimeException('Consulta de moviments SIF no habilitada.',503);
         }
-        $url=parse_url(trim((string)getenv('SIF_STUDENT_ECONOMIC_API_URL')));
-        $path=(string)(getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH')?:'/api/students/economics.php');
-        if (!is_array($url)||($url['scheme']??null)!=='https'||($url['host']??null)!=='pay-dev.prisma.cat'
-            ||($url['path']??null)!=='/api/students/economics.php'||$path!=='/api/students/economics.php'
-            ||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])
-            ||(isset($url['port'])&&$url['port']!==443)) {
-            throw new RuntimeException('Transport de consulta SIF no disponible.',503);
-        }
         self::assertEnrollment($id,$dni);
         require_once __DIR__.'/SifAuthenticatedActor.php';
         require_once __DIR__.'/SifInternalApiClient.php';
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-        $response=(new SifInternalApiClient())->viewStudentEconomics($actor,$roles,$id);
+        $client=new SifInternalApiClient();
+        $client->assertDevStudentEconomicsTransport();
+        $response=$client->viewStudentEconomics($actor,$roles,$id);
         if (($response['_http_status']??null)!==200) {
             $status=(int)($response['_http_status']??503);
             throw new RuntimeException('No es pot consultar l’historial SIF.',in_array($status,[401,403,404,409],true)?$status:503);

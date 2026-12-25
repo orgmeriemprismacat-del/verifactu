@@ -169,8 +169,8 @@ final class IntranetAcademicIdentityProjection
     {
         if (!self::readable() || !in_array($field,['dni','email'],true)) return [];
         return self::read(static function(mysqli $db) use($field,$value):array {
-            $column=$field==='dni'?'p.ACADEMIC_DNI':'p.ACADEMIC_EMAIL COLLATE utf8mb4_unicode_ci';
-            $rows=self::rows($db,self::projectedSql($db)." WHERE $column LIKE ? LIMIT 2001",'s',['%'.$value.'%']);
+            $predicate=$field==='dni'?'p.ACADEMIC_DNI LIKE ?':'LOWER(p.ACADEMIC_EMAIL) LIKE LOWER(?)';
+            $rows=self::rows($db,self::projectedSql($db)." WHERE $predicate LIMIT 2001",'s',['%'.$value.'%']);
             if (count($rows)>2000) throw new RuntimeException('Acota la cerca de correccions acadèmiques',413);
             $ids=[];
             foreach ($rows as $row) {
