@@ -5017,3 +5017,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-CONSULTA-V12-CSS-2026-12-25-01 — Cerca V12 i navegació comuna
 
 **ACORDADA per Meriem:** mantenir sidebar i hamburguesa del shell; contingut interior segons V12. Cerca nativa sense classes centrades legacy, layout responsive, fons uniforme, cache bust. 11 suites Node i un contracte PHP WASM sense BD PASS; navegador no disponible, DEV/MySQL/HTTP NV. Propietaris econòmics i d'identitat #2208/#2210 encara pendents; cap flag activat. [Decisió](DEC-INTRA-CONSULTA-V12-CSS-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-SHELL-COMU-2026-12-25-01 — Regla transversal de disseny i navegació INTRANET
+
+**ACORDADA expressament per Meriem:** shell comú, hamburguesa circular i títol, sidebar inicialment ocult segons ACL, sessió i logout, fons gris clar complet, sense breadcrumbs/avisos redundants; CSS interior encapsulat i alertes operatives intactes. Aplicar a totes les pantalles noves i redissenyades, mantenint diferenciació d'entorns. Primera aplicació FAC044 / #2290; Node PASS offline, PHP lint/visual/HTTP/BD/FTP NV, sense flags ni desplegament. [Decisió](DEC-INTRA-SHELL-COMU-2026-12-25-01.md).
