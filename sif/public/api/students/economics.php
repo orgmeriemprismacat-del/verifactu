@@ -167,6 +167,29 @@ try {
         return;
     }
 
+    if (($payload['action'] ?? null) === 'manual_invoice_specialists') {
+        if (($config['env'] ?? null) !== 'development') {
+            \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sifDb,$actor,'UC004',false);
+        }
+        $queryConfig=$config['student_economics']??[];
+        (new InternalStudentEconomicScopeResolver((array)($queryConfig['full_read_roles']??[]),
+            (array)($queryConfig['minimal_read_roles']??[])))->resolveFull($actor);
+        if(count($payload)!==2||!is_array($payload['candidates']??null))
+            throw SifException::validation('Invalid specialist search');
+        try {
+            $items=(new \Prisma\Sif\Repository\ManualInvoiceSpecialistReader())->read(
+                ConnectionFactory::makeLegacy($config),$sifDb,$payload['candidates']);
+        } catch (\InvalidArgumentException) {
+            throw SifException::validation('Invalid specialist search');
+        } catch (\Throwable $error) {
+            error_log('SIF_MANUAL_SPECIALIST_READ_FAIL class='.get_class($error));
+            JsonResponse::send(['ok'=>false,'error'=>'Specialist evidence requires review'],409);
+            return;
+        }
+        JsonResponse::send(['ok'=>true,'coverage'=>'MANUAL_INVOICE_SPECIALISTS','items'=>$items]);
+        return;
+    }
+
     // Manual invoice: original commercial evidence, never authority to
     // register a payment, assign funds or create a fiscal document.
     if (($payload['action'] ?? null) === 'manual_invoice_original_pricing') {

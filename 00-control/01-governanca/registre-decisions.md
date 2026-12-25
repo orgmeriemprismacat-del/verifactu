@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-ESPECIALISTES-2026-12-25-01 — Cerca positiva i lectura especialista
+
+**ACORDADA expressament per Meriem:** completar cerca positiva per número i REGALA, àmbits REGAL i USOC, integrar main en transitori sense activar flags. UC007 i UUID original, REGALA exacte sense enviar codi, USOC entitat diferenciada; FULL i lectura especialitzada; el terminal econòmic natiu especialista no queda habilitat. [Decisió i evidència](./DEC-INTRA-FACTURA-MANUAL-ESPECIALISTES-2026-12-25-01.md). PHP WASM/Node/SQLite PASS; MySQL/HTTP/FTP NV.
+
 ## 2026-12-25 · DEC-INTRA-COMMON-BROWSER-AUTH-2026-12-25-01 — Autenticació DEV comuna d'Inici i apartats
 
 **ACORDADA expressament per Meriem:** autenticació comuna, correcció del cwd/session storage i col·lisió de variables, 28 AJAX de comunicats i context de lectura, UC130 canònic; integrar main en transitori, cap flag. PHP WASM 24 + UC007 19 + FAC044 16 comprovacions PASS; ACL i intake PASS; hosting/HTTP/MySQL NV. Pins de release no aprovats ni canviats. [Decisió i evidència](./DEC-INTRA-COMMON-BROWSER-AUTH-2026-12-25-01.md).

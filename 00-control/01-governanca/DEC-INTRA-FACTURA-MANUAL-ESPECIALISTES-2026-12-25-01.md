@@ -1,0 +1,16 @@
+# DEC-INTRA-FACTURA-MANUAL-ESPECIALISTES-2026-12-25-01 — Cerca positiva, REGALA i finançament USOC
+
+**ACORDADA expressament per Meriem, 25/12/2026**: completar els criteris i àmbits pendents de la maqueta V10, integrar main, mode transitori, cap flag. Font: [V10](https://chatgpt.com/space/page_6b21c3056378819192b3d41cb96db9d9) i DEC-INTRA-FACTURA-MANUAL-V10-2026-12-25-01.
+
+## Implementat
+- Número fiscal exacte per UC007 amb lectura de relacions directes de l'original emès. Factures no aptes, sense relacions o rectificades es consulten, no es reemeten. Per factura abans de pagar, només candidats de les inscripcions relacionades (família completa i ACL FULL); selecció lligada a UUID fiscal original. El terminal només admet transferència sobre factura existent si el pla canònic assigna exclusivament a l'UUID; cap F1 nova/TPV ni ruta d'assignació històrica des d'aquesta selecció.
+- Referència REGALA exacta (CODI del WEB, comparació binària, no cercar amb LIKE); el codi no viatja al SIF ni surt a la resposta. El número fiscal també localitza una compra REGAL per relació directa. No s'afegeixen cerques àmplies per comprador no tipat (REG-002) ni URL amb codi. 
+- USOC: cerca amb criteris acadèmics per MODEL ENTITY_FINANCING, descompte 4 validat; entitat USOC explícita; es conserva AFFILIATE_DISCOUNT en el circuit ordinari. No es confon deute estudiant i entitat. Candidats especialistes no passen pel selector genèric CURS/PACK/GRUP ni pel seu emissor, inclosos REGAL bescanviat i l'entitat finançada USOC.
+- Endpoint signat, FULL, DEV, existents ACL VIEW+EDIT, CSRF, HMAC i manifest PAY. Projecció de compra REGAL amb import original i estat comercial; obligació USOC via usoc_financing_case i relació USOC_ENTITY. Si hi ha factura emesa inequívoca amb import corresponent, saldo de pagaments confirmats per lector canònic; si manca evidència, import cobrat i pendent indeterminats, mai zero inventat. Factures relacionades visibles via UC007. Lectura sense comandes ni canvis.
+- Resultats especialistes visibles i desplegables. Es conserva el propietari de negoci; no es connecta ManualGiftInvoiceService/UC019 com a atall a l'emissió sense contracte de transacció/autorització i conciliació de pagaments.
+
+## Límits i següent pas
+Aquesta PR completa la **cerca i consulta** dels àmbits al workspace DEV, no acredita que el terminal natiu REGAL/USOC estigui operatiu per emetre o registrar diners. REG-014 i AL-022: manca connectar el terminal especialista autoritzat amb confirmació, atomicitat, recuperació, gates, previsualització fiscal i correu. La cerca per número permet cobrar per transferència via circuit existent quan aquest admet exactament la mateixa factura; cobrament històric/TPV exigeix circuit canònic normal, no s'ha relaxat. Els imports pendents sense evidència es mostren «Per confirmar». No s'activen flags, es conserva mode transitori, cap simulador nou, cap DDL/FTP.
+
+## Evidència
+PHP 8.5 WASM lint dels PHP, Node syntax; fixtures manual-invoice-specialist-search-no-db i manual-invoice-enrollment-search-no-db PASS; SIF manual-invoice-specialist-reader-no-db PASS amb SQLite (REGAL abans de cobrament, factura existent, USOC entitat amb import parcial, pendent no confirmat, afiliat exclòs). QA MySQL físic, HTTP, ACL, TPV, SMTP, visual i desplegament NV. No modificar cap secret. 

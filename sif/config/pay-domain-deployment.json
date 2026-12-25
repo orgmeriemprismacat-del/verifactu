@@ -538,6 +538,7 @@
     "src/Repository/EnrollmentDirectChargeMethodReader.php",
     "src/Repository/EnrollmentFamilyHistoryEvidenceReader.php",
     "src/Repository/ManualInvoiceOriginalPricingReader.php",
+    "src/Repository/ManualInvoiceSpecialistReader.php",
     "src/Repository/ManualLinkedSettlementReader.php",
     "src/Service/ManualLinkedSettlementPolicy.php",
     "src/Service/PendingRefundRegistration.php",

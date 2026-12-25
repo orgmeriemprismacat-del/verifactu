@@ -1032,7 +1032,7 @@
   });
   const criteriaLabels={NAME:['Nom','Nom de l’alumne'],SURNAME:['Cognoms','Cognoms de l’alumne'],
     DNI:['DNI / NIE','Document identificatiu'],SCHOOL:['Escola / entitat','Raó social o CIF'],
-    IDPAG:['IDPAG','Identificador de pagament'],PHONE:['Telèfon','Número de telèfon'],EMAIL:['Correu electrònic','Correu electrònic complet']};
+    IDPAG:['IDPAG','Identificador de pagament'],PHONE:['Telèfon','Número de telèfon'],EMAIL:['Correu electrònic','Correu electrònic complet'],INVOICE:['Número de factura','Número fiscal exacte'],REGALA:['Referència REGALA','Referència exacta de la targeta']};
   enrollmentCriterion.addEventListener('change',()=>{
     clearEnrollmentSearch();
     const [label,placeholder]=criteriaLabels[enrollmentCriterion.value]||criteriaLabels.NAME;
@@ -1046,7 +1046,7 @@
     const box=node('div',null,'manual-enrollment-totals');
     for(const [caption,key] of [['Preu net','net'],['Cobrat','paid'],['Pendent de pagar','pending']]){
       const cell=node('div',null,key==='pending'?'pending':'');
-      cell.append(node('span',caption),node('strong',String(scope[key])+' €'));box.append(cell);
+      cell.append(node('span',caption),node('strong',scope[key]==null?'Per confirmar':String(scope[key])+' €'));box.append(cell);
     }
     return box;
   }
@@ -1055,6 +1055,7 @@
       const selected=el.dataset.scopeKey===selectedScopeKey;
       el.classList.toggle('selected',selected);
       const btn=el.querySelector('.manual-select-scope');
+      if(!btn)return;
       btn.textContent=selected?'Seleccionada':'Seleccionar';
       btn.setAttribute('aria-pressed',String(selected));
     });
@@ -1579,6 +1580,7 @@
     const select=node('select');
     for(const [key,label] of [['NONE','Factura pendent de cobrament'],['EXISTING','Associar un pagament existent'],
       ['TRANSFER','Registrar una transferència efectuada'],['TPV','Registrar un cobrament per TPV']]){
+      if(scope.invoice_lookup_uuid&&key!=='TRANSFER')continue;
       if(scope.historical_search===true&&key!=='EXISTING'&&key!=='TPV')continue;
       const option=node('option',scope.historical_search===true&&key==='TPV'?'Consultar un cobrament TPV existent':label);option.value=key;select.append(option);
     }
@@ -1612,7 +1614,7 @@
       date.required=m==='TRANSFER';amount.required=m==='TRANSFER';date.value='';amount.value=scope.pending;
     }
     select.addEventListener('change',sync);controls.addEventListener('input',reset);sync();
-    if (suggestedTpvOrder) {
+    if (suggestedTpvOrder&&!scope.invoice_lookup_uuid) {
       const useOrder = node('button','Utilitzar DS_ORDER suggerit: '+suggestedTpvOrder,'manual-button manual-outline');
       useOrder.type='button';
       useOrder.addEventListener('click',()=>{
@@ -1797,6 +1799,25 @@
     });
     enrollmentDetail.append(panel);
   }
+  function existingInvoiceCard(inv){
+    const row=node('div',null,'manual-enrollment-member');
+    if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(inv.uuid_factura))return row;
+    const link=node('a',inv.number+' · '+(inv.type||''));link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(inv.uuid_factura);
+    link.target='_blank';link.rel='noopener noreferrer';
+    row.append(link,node('p',[inv.invoice_status,inv.payment_status,inv.total==null?null:inv.total+' €'].filter(Boolean).join(' · ')),
+      node('p','Factura existent: no emetre una segona factura positiva.','manual-note'));
+    return row;
+  }
+  function specialistCard(item){
+    const card=node('article',null,'manual-enrollment-card');
+    if(!['REGAL','USOC'].includes(item.kind)||item.can_issue_invoice!==false||item.can_register_payment!==false)return card;
+    card.append(node('h4',item.kind==='REGAL'?'REGALA · '+item.subject:item.subject),node('p',item.title),projectedTotals(item));
+    const details=node('details');details.append(node('summary','Consultar operació i factures relacionades'));
+    const labels={FISCAL_BALANCE:'Saldo de la factura fiscal confirmada',AWAITING_PAYMENT_EVIDENCE:'Compra pendent de verificar el cobrament',PENDING_ENTITY_INVOICE:'Obligació USOC pendent de factura d’entitat',REVIEW:'Cal revisar les evidències del propietari especialista'};
+    details.append(node('p',labels[item.state]||labels.REVIEW),node('p','El circuit especialista conserva l’autoritat sobre l’emissió i el cobrament. No utilitzar la factura de CURS per a aquesta operació.','manual-note'));
+    for(const inv of item.invoices||[])details.append(existingInvoiceCard(inv));
+    card.append(details);return card;
+  }
   function showScopeDetail(scope,chosen){
     enrollmentDetail.replaceChildren();enrollmentDetail.hidden=false;
     setWorkflowStage(chosen?2:1);
@@ -1901,10 +1922,14 @@
           ||typeof data.search_id!=='string')throw new Error('No es pot confirmar el resultat.');
       enrollmentSearchId=data.search_id;
       const heading=document.getElementById('manual-enrollment-results-heading');
-      heading.textContent=historicalSearch?'Operacions amb cobraments existents':'Operacions pendents de pagar';
+      heading.textContent=criterion==='INVOICE'?'Factura localitzada i operacions vinculades':criterion==='REGALA'?'Operació REGALA':historicalSearch?'Operacions amb cobraments existents':'Operacions pendents de pagar';
       heading.hidden=false;
       enrollmentStatus.textContent=data.scopes.length+(historicalSearch?' compres amb cobraments registrats.':' compres amb pendent de pagar.')
         +(data.requires_review?' '+data.requires_review+' àmbits requereixen conciliació abans de mostrar-ne el detall.':'');
+      if(data.specialists?.length)enrollmentStatus.textContent+=' '+data.specialists.length+' operacions de propietari especialista.';
+      if(data.specialist_unavailable)enrollmentStatus.textContent+=' No s’ha pogut verificar la cerca REGAL/USOC.';
+      for(const inv of data.invoices||[])enrollmentList.append(existingInvoiceCard(inv));
+      for(const item of data.specialists||[])enrollmentList.append(specialistCard(item));
       for(const scope of data.scopes){
         if(scope.can_issue_invoice!==false||scope.can_register_payment!==false||!Array.isArray(scope.courses))continue;
         const card=node('article',null,'manual-enrollment-card');card.dataset.scopeKey=scope.key;

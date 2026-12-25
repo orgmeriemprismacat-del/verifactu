@@ -112,6 +112,8 @@ try {
             <option value="IDPAG">IDPAG</option>
             <option value="PHONE">Telèfon</option>
             <option value="EMAIL">Correu electrònic</option>
+            <option value="INVOICE">Número de factura abans de pagar</option>
+            <option value="REGALA">Referència REGALA</option>
           </select>
         </label>
         <label><span id="manual-enrollment-term-label">Nom</span>
