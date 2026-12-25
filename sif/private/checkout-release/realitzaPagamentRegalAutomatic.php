@@ -15,6 +15,13 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 		exit('Callback legacy de regal retirat. El pagament es processa pel SIF.');
 	}
 
+    require_once PrismaWebLayout::path('inc/TransitionalLegacyWriterGuard.php');
+    if (TransitionalLegacyWriterGuard::requested()) {
+        // Do not ACK or recreate the original order before the legacy drain.
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('Callback legacy de regal pendent de reconciliació.');
+    }
 	require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 	include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
 	include PrismaWebLayout::path('inc/apiRedsys.php');

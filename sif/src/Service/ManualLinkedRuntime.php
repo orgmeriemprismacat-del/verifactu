@@ -34,8 +34,7 @@ final class ManualLinkedRuntime
     /** Request bit closes the legacy channels even before qualification. */
     public static function fenceRequested():bool
     {return getenv('SIF_ENV')==='development'
-        ? getenv('SIF_MANUAL_LINKED_DEV_RELEASE_ENABLED')==='1'
-            && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1'
+        ? getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1'
         : self::flag('PAYMENT_PROJECTION_FENCE')||self::flag('PAYMENT_PROJECTION_FENCE_QUALIFIED');}
     public static function assertCoherentFence():void
     {
@@ -44,8 +43,7 @@ final class ManualLinkedRuntime
     public static function fenceEnabled():bool
     {
         if (getenv('SIF_ENV')==='development') {
-            return getenv('SIF_MANUAL_LINKED_DEV_RELEASE_ENABLED')==='1'
-                && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1'
+            return getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1'
                 && getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')==='1'
                 && getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')==='1'
                 && TransitionalCronEnvironment::runtimeTransitional();

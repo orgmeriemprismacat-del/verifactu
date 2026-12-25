@@ -12,7 +12,7 @@ $hash=hash_file('sha256',$root.'/sif/config/TransitionalDedicatedWebWriter.php')
 foreach(['web/app/inc/TransitionalDedicatedWebWriter.php','intranet/app/TransitionalDedicatedWebWriter.php'] as $path)
     check($hash===hash_file('sha256',$root.'/'.$path),'Mirrors diverged');
 $lines=file($root.'/sif/database/permissions/transitional-dedicated-web-writers.sql.example',FILE_IGNORE_NEW_LINES);
-foreach(['PRE'=>'web_pre','PROD'=>'gestio'] as $env=>$schema){
+foreach(['DEV'=>'web_dev','PRE'=>'web_pre','PROD'=>'gestio'] as $env=>$schema){
     foreach(TransitionalDedicatedWebWriter::profiles() as $profile){
         $needle="'<".$env.'_'.$profile.">'@'<host>'";
         $grants=['GRANT USAGE ON *.* TO '.$needle];
@@ -28,8 +28,8 @@ foreach(['PRE'=>'web_pre','PROD'=>'gestio'] as $env=>$schema){
             denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants(array_merge($grants,['GRANT UPDATE (LAST_IDPAG) ON `'.$schema.'`.`idpag_sequence` TO '.$needle]),$schema,$profile),'legacy allocator');
         }
         if($profile==='ENROLLMENT')denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants(array_merge($grants,['GRANT UPDATE (PAGAMENT) ON `'.$schema.'`.`inscripcions` TO '.$needle]),$schema,$profile),'payment');
-        if($env==='PRE'){
-            $literal=array_map(static fn($s)=>str_replace('web\\_pre','web_pre',$s),$grants);
+        if($env!=='PROD'){
+            $literal=array_map(static fn($s)=>str_replace(str_replace('_','\\_',$schema),$schema,$s),$grants);
             TransitionalDedicatedWebWriter::assertGrants($literal,$schema,$profile,true);
             denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants($literal,$schema,$profile,false),'wildcard schema');
         }
@@ -49,4 +49,4 @@ putenv('SIF_TRANSITIONAL_ENROLLMENT_PRE_PASSWORD=fake-new');
 check(TransitionalDedicatedWebWriter::settings('ENROLLMENT',$base)['user']==='isolated','dedicated config');
 putenv('SIF_TRANSITIONAL_WEB_ALLOCATOR_PRE_USER=isolated');
 denied(static fn()=>TransitionalDedicatedWebWriter::settings('ENROLLMENT',$base),'shared writer');
-echo "PASS: 28 PRE/PROD profiles, negative grants, mirrors, gate and credentials\n";
+echo "PASS: 42 DEV/PRE/PROD profiles, negative grants, mirrors, gate and credentials\n";

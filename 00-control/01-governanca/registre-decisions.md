@@ -4913,3 +4913,8 @@ Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contrac
 ## 2026-12-25 · DEC-INTRA-ACCESSIBILITAT-2026-12-25-01 — revisió transversal amb mode transitori
 
 Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'accessibilitat dels apartats programats, mantenint mode transitori i sense activar cap flag. Correcció tècnica sota DEC-INTRA-PUBLIC-2026-11-04-01 i DEC-INTRA-INVENTARI-2026-11-27-01. En resposta al dubte sobre la URL FAC044 sota Facturació, compatibilitat HTTP entre les dues adreces amb resolució de **la mateixa única fila real**; si manca o és ambigua, denegació. No és un acord de canviar ACL, concedir rols, activar gates, canviar fiscalitat, migrar BD ni executar/desplegar. Es descarten duplicar una fila d'ACL o unir rols. [Inventari tècnic i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-ACCESSIBILITAT-2026-12-25.md). Integració de #2249 acreditada; verificació física pendent.
+
+
+## 2026-12-25 · DEC-SIF-DEV-TRES-FLAGS-2026-12-25-01
+
+**ACORDADA expressament:** completar la frontera DEV i integrar codi amb flags OFF. Decisió i límits [DEC-SIF-DEV-TRES-FLAGS-2026-12-25-01](DEC-SIF-DEV-TRES-FLAGS-2026-12-25-01.md); [dossier](../../documentacio/07-operacio-i-desplegaments/DEV-TRES-FLAGS-TRANSVERSALS-2026-12-25.md). Sense autorització operativa: drenatge, grants, propietaris i QA física pendents.

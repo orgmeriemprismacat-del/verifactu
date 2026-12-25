@@ -233,6 +233,10 @@ reject(fn()=>$recover($identity,$gate));
 check($balances()===['35.00','0.00'] && $ackCount()===0 && $db->locksEmpty());
 $web->exec("UPDATE inscripcions SET PAGAMENT='100.00' WHERE ID=42");
 // Gate ON refuses a one-shot owner on the original pending operation.
+putenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED=1');
+putenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1');
+putenv('SIF_AEAT_ENABLED=0');
+putenv('SIF_FISCAL_QR_ENABLED=0');
 putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=1');
 $ordinaryCalls=0;
 $ordinary=static function(Closure $checkpoint)use(&$ordinaryCalls):array {

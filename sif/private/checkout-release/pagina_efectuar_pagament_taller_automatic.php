@@ -14,7 +14,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 // No production initiation may use this unsecured legacy callback.
 // This temporary route can only be exercised against the Redsys sandbox.
-if (getenv('SIF_REDSYS_TALLER_SANDBOX_ONLY') !== '1'
+require_once PrismaWebLayout::path('inc/TransitionalLegacyWriterGuard.php');
+if (TransitionalLegacyWriterGuard::requested()
+    || getenv('SIF_REDSYS_TALLER_SANDBOX_ONLY') !== '1'
     || trim((string) getenv('REDSYS_GATEWAY_URL')) !== CourseRedsysGatewayGuard::TEST_URL
     || strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST'))) !== 'sis-t.redsys.es') {
     http_response_code(503);

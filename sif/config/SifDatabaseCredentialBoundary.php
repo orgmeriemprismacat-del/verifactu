@@ -100,9 +100,10 @@ final class SifDatabaseCredentialBoundary
                 }
             }
             $suffix=match($environment){'preproduction'=>'PRE','production'=>'PROD',default=>null};
-            if($suffix!==null&&(getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')==='1'
-                ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')==='1')
-                && in_array($user,$seenUsers,true))throw new RuntimeException('SIF_DB_USER_REUSED_ACROSS_DATABASES');
+            $requested=$environment==='development'?getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1'
+                : $suffix!==null&&(getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')==='1'
+                    ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')==='1');
+            if($requested && in_array(strtolower($user),array_map('strtolower',$seenUsers),true))throw new RuntimeException('SIF_DB_USER_REUSED_ACROSS_DATABASES');
             $seenUsers[]=$user;
             $seenPasswords[] = $password;
         }
