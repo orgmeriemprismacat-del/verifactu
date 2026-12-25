@@ -27,7 +27,7 @@ function render() {
  const legacyFilter = el('tpv-legacy-filter').value;
  const counts = Object.fromEntries(Object.keys(legacyLabels).map(k=>[k,0]));
  for (const r of rows) counts[legacyStatus(r)]++;
- el('tpv-legacy-counts').textContent = 'WEB històric (total del fitxer): ' + Object.entries(counts).map(([k,n])=>`${legacyLabels[k]}: ${n}`).join(' · ');
+ el('tpv-legacy-counts').textContent = 'GESTIÓ històrica (total del fitxer): ' + Object.entries(counts).map(([k,n])=>`${legacyLabels[k]}: ${n}`).join(' · ');
  const filter = el('tpv-filter').value;
  const filtered = rows.filter(r => (!filter || r.status === filter) && (!legacyFilter || legacyStatus(r) === legacyFilter));
  const pages = Math.max(1,Math.ceil(filtered.length/100)); page = Math.max(0,Math.min(page,pages-1));
@@ -53,7 +53,7 @@ function render() {
    const note = document.createElement('small'); note.className = 'd-block';
    note.textContent = 'Selecciona la matrícula i comprova el TPV amb DS_ORDER: ' + r.order;
    action.append(note);
-  } else if (['REVIEW','IGNORED'].includes(r.status)) { action.textContent = '—'; } else if (r.type === 'AUTHORIZATION' && r.legacy_status !== 'NOT_FOUND' && r.status !== 'MATCHED') { action.textContent = 'Revisar WEB abans de facturar'; } else if (r.type === 'REFUND' && r.status !== 'MATCHED') { action.textContent = 'Circuit de devolucions'; }
+  } else if (['REVIEW','IGNORED'].includes(r.status)) { action.textContent = '—'; } else if (r.type === 'AUTHORIZATION' && r.legacy_status !== 'NOT_FOUND' && r.status !== 'MATCHED') { action.textContent = 'Revisar GESTIÓ abans de facturar'; } else if (r.type === 'REFUND' && r.status !== 'MATCHED') { action.textContent = 'Circuit de devolucions'; }
   tr.append(action); body.append(tr);
  }
  if (!filtered.length) {

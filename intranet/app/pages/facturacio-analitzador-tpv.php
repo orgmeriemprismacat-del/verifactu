@@ -31,7 +31,7 @@ try {
             <h2 id="tpv-import-title" class="title">Importar fitxer TPV de Redsys</h2>
         </header>
         <div class="card-body">
-            <p>Selecciona el CSV d'operacions exportat de Redsys per identificar els moviments i les coincidències al WEB històric.</p>
+            <p>Selecciona el CSV d'operacions exportat de Redsys per identificar els moviments i les coincidències a GESTIÓ històrica.</p>
             <form id="tpv-form" method="post" enctype="multipart/form-data">
                 <div class="tpv-field">
                     <label for="tpv-csv">Fitxer CSV Redsys</label>
@@ -62,7 +62,7 @@ try {
                     </select>
                 </div>
                 <div class="tpv-field">
-                    <label for="tpv-legacy-filter">WEB històric</label>
+                    <label for="tpv-legacy-filter">GESTIÓ històrica</label>
                     <select id="tpv-legacy-filter" class="form-select">
                         <option value="">Tots</option><option value="ORDER_CANDIDATE">Coincidència per comanda</option><option value="HOLDER_CANDIDATE">Possible coincidència per titular</option><option value="AMOUNT_CONFLICT">Import discrepant</option><option value="AMBIGUOUS">Diverses coincidències</option><option value="NOT_FOUND">No localitzat</option><option value="NOT_CHECKED">No consultat</option>
                     </select>
@@ -72,7 +72,7 @@ try {
                 <table class="table table-striped table-hover tpv-table">
                     <caption class="visually-hidden">Moviments analitzats del fitxer CSV</caption>
                     <thead><tr>
-                        <th scope="col">Registre</th><th scope="col">Data i hora</th><th scope="col">Comanda</th><th scope="col">Tipus</th><th scope="col">Titular</th><th scope="col">Concepte</th><th scope="col">Import EUR</th><th scope="col">Estat SIF / lectura</th><th scope="col">WEB històric</th><th scope="col">Motius</th><th scope="col">Acció</th>
+                        <th scope="col">Registre</th><th scope="col">Data i hora</th><th scope="col">Comanda</th><th scope="col">Tipus</th><th scope="col">Titular</th><th scope="col">Concepte</th><th scope="col">Import EUR</th><th scope="col">Estat SIF / lectura</th><th scope="col">GESTIÓ històrica</th><th scope="col">Motius</th><th scope="col">Acció</th>
                     </tr></thead>
                     <tbody id="tpv-rows"></tbody>
                 </table>
