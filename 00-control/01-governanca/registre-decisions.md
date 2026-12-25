@@ -5142,3 +5142,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-UC004-MAIL-PAY-2026-12-25-01 — Plantilla UC004 i PAY per factura
 
 [Abast parcial i política pendent de confirmar](./DEC-INTRA-UC004-MAIL-PAY-2026-12-25-01.md). Nova plantilla v2 directa amb compatibilitat v1; terminal TPV i revocació per cobertura pendents, gates intactes.
+
+
+## 2026-12-25 · DEC-INTRA-FAC044-REUTILITZAR-CATALEG-DEV-2026-12-25-01
+
+**ACORDADA expressament per Meriem:** reutilitzar cursos i tarifes existents del WEB DEV; només matrícules fictícies i reserva d'IDPAG. Supera la creació de catàleg fictici de #2323. [Decisió](./DEC-INTRA-FAC044-REUTILITZAR-CATALEG-DEV-2026-12-25-01.md). Sense flags ni canvi runtime. MySQL/HTTP/FTP NV.
