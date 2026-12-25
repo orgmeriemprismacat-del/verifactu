@@ -231,6 +231,18 @@ final class IntranetPublicBoundary
         return null;
     }
 
+    /** Load only the operator's approved private configuration. No defaults,
+     * no role grant, and no business gate is evaluated by this method. */
+    private static function prepareRuntime(): void
+    {
+        require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
+        IntranetRuntimeEnvironment::load();
+        if (in_array($_SERVER['HTTP_HOST'] ?? '', self::HOSTS, true)
+            && getenv('SIF_ENV') !== false && getenv('SIF_ENV') !== 'development') {
+            throw new RuntimeException('INTRA_RUNTIME_ENVIRONMENT_CONFLICT', 503);
+        }
+    }
+
     public static function enforce(string $gatewayFile): void
     {
         if (PHP_SAPI === 'cli') return;
@@ -244,6 +256,24 @@ final class IntranetPublicBoundary
             header('Content-Type: text/plain; charset=utf-8');
             header('Cache-Control: no-store');
             exit('INTRANET_RUNTIME_UNAVAILABLE');
+        }
+        // Several private controllers check a gate before their session
+        // bootstrap. Load the INI after the public boundary but before any
+        // controller, including AJAX that has no separate runtime loader.
+        try {
+            self::prepareRuntime();
+        } catch (Throwable $error) {
+            $ref = bin2hex(random_bytes(8));
+            // Runtime rejects malformed/private paths. Log no path, key value,
+            // query, payload, or exception message from an unknown exception.
+            $code = $error instanceof RuntimeException
+                && preg_match('/^INTRA_RUNTIME_[A-Z_]{1,60}$/D', $error->getMessage()) === 1
+                ? $error->getMessage() : 'INTRA_RUNTIME_DEPENDENCY_UNAVAILABLE';
+            error_log('INTRA_GATEWAY_RUNTIME ref=' . $ref . ' code=' . $code);
+            http_response_code(503);
+            header('Content-Type: text/plain; charset=utf-8');
+            header('Cache-Control: no-store');
+            exit('INTRANET_RUNTIME_UNAVAILABLE · ' . $ref);
         }
         header('Cache-Control: private, no-store, max-age=0');
         header('X-Content-Type-Options: nosniff');

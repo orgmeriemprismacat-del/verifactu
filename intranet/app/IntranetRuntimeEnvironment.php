@@ -416,6 +416,13 @@ final class IntranetRuntimeEnvironment
         }
         $candidate = is_string($explicit) ? $explicit
             : dirname(__DIR__) . '/private/config/runtime-secrets.ini';
+        // The DEV login interprets host-configured relative paths from public/.
+        // Gateways and legacy includes may subsequently chdir into app/root.
+        // Keep the explicit method argument's contract for tests/tools.
+        if ($file === null && is_string($explicit) && !str_starts_with($candidate, '/')
+            && in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)) {
+            $candidate = dirname(__DIR__) . '/public/' . $candidate;
+        }
         // Revalidate replacements made by FTP/another process, including symlinks.
         // A cached private realpath must not authorize a now-public target.
         clearstatcache(true);
@@ -427,7 +434,7 @@ final class IntranetRuntimeEnvironment
         if ($path === false || !is_readable($path)) {
             throw new RuntimeException('INTRA_RUNTIME_PRIVATE_FILE_UNREADABLE', 503);
         }
-        $roots = [realpath(__DIR__)];
+        $roots = [realpath(__DIR__), realpath(dirname(__DIR__) . '/public')];
         $documentRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
         if (is_string($documentRoot) && $documentRoot !== '') {
             $root = realpath($documentRoot);

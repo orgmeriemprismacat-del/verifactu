@@ -37,8 +37,8 @@ final class IntranetIdentityEnvironment
         }
         foreach ([
             'inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
-            '../LegacyInvoiceReadContext.php' => 'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
-            '../SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
+            'LegacyInvoiceReadContext.php' => 'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
+            'SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
         ] as $path => $variable) {
             $pin = getenv($variable);
             $bytes = @file_get_contents(__DIR__ . '/' . $path);

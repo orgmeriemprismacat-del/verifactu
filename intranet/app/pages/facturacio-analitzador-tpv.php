@@ -3,19 +3,28 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $level = ob_get_level();
+$sectionPhase = 'DEPENDENCIES';
 header('Cache-Control: private, no-store, max-age=0');
 try {
+    require_once $root.'/IntranetSectionLoadDiagnostic.php';
+    $sectionPhase = 'METHOD';
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');
         throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
     }
+    $sectionPhase = 'DEPENDENCIES';
     require_once $root.'/IntranetSectionAccess.php';
     require_once $root.'/IntranetMutationCsrf.php';
     require_once $root.'/IntranetDevHome.php';
     require_once $root.'/IntranetDevAccess.php';
-    require_once $root.'/inc/comprovarSessio.php';
+    $sectionPhase = 'SESSION';
+    require $root.'/inc/comprovarSessio.php';
+    if (($configOk ?? false) !== true) throw new RuntimeException('INTRANET_SESSION_REVALIDATION',
+        ($intraSessionFailureStatus ?? 503) === 401 ? 401 : 503);
+    $sectionPhase = 'ACL';
     $route = '/facturacio/analitzador-tpv/';
     $user = IntranetSectionAccess::authorize((bool)($configOk ?? false), $route);
+    $sectionPhase = 'RENDER';
     $csrf = IntranetMutationCsrf::token('analitzador_tpv');
     $logoutCsrf = $_SESSION['dev_csrf'] ?? null;
     if (!is_string($logoutCsrf) || $logoutCsrf === '') {
@@ -113,6 +122,11 @@ try {
     IntranetDevAccess::renderTpvAnalyzerPortal($shell);
 } catch (Throwable $e) {
     while (ob_get_level() > $level) ob_end_clean();
+    if (class_exists(IntranetSectionLoadDiagnostic::class, false)) {
+        IntranetSectionLoadDiagnostic::respond(IntranetSectionLoadDiagnostic::describe(
+            __FILE__, $sectionPhase, $e, $intraSessionFailureStatus ?? null,
+            $intraSessionStage ?? null, $intraSessionError ?? null));
+    }
     $code = (int) $e->getCode();
     http_response_code(in_array($code, [401,403,405], true) ? $code : 503);
     header('Content-Type: text/plain; charset=utf-8');
