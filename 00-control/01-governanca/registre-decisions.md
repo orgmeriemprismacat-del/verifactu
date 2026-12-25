@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-CUR010-DESAMENT-TRANSITORI-2026-12-25-01 — Connexió de desament preparada
+
+**ACORDADA expressament per Meriem:** completar i integrar el circuit de desament i enviament, mantenint el mode transitori i sense activar cap flag. S'integra la frontera HTTP amb gate OFF i factory privada qualificada pendent; no equival a autorització operativa ni a qualificació dels propietaris. [Decisió i límits](DEC-CUR010-DESAMENT-TRANSITORI-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-DEV-RELEASE-2026-12-25-01 — Admissió opt-in DEV de factura manual vinculada
 
 **ACORDADA expressament per Meriem:** resoldre els bloquejos de release DEV i integrar amb main, mode transitori, sense activar cap flag. Porta mestra PAY absent/OFF, dependències i ACL/HMAC/cobertura/fence preservats, entrada Passar pagaments amb ACL pròpia cap al workspace canònic, escriptors antics bloquejats. SUPERADA PARCIALMENT la porta 503 incondicional de l'entrada i terminals vinculats DEV; PRE/PROD i normes fiscals no es modifiquen. Proves Node estàtiques PASS; PHP/QA físics NV. [Decisió](DEC-INTRA-DEV-RELEASE-2026-12-25-01.md) · [Guia per runtime](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-RELEASE-FLAGS-2026-12-25.md).

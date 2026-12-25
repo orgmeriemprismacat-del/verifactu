@@ -81,6 +81,8 @@ try {
         $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
         LegacyInvoiceReadAuthorization::assertCanView($user, '/cursos/previ-inici-cursos/estat-cursos/');
         require_once $app . '/CourseStatusPreviewBridge.php';
+        require_once $app . '/CourseStatusExecutionBridge.php';
+        $confirmationAuthorized = CourseStatusExecutionBridge::canRender($user);
         $previewCsrf = null;
         if (CourseStatusPreviewBridge::available()) {
             require_once $app . '/IntranetMutationCsrf.php';
@@ -93,7 +95,7 @@ try {
         }
         require_once $app . '/Intranet.php';
         header('Content-Type: text/html; charset=utf-8');
-        echo Intranet::mostrarEstatCursosDev($previewCsrf);
+        echo Intranet::mostrarEstatCursosDev($previewCsrf, $confirmationAuthorized);
         exit;
     }
     Uc001ReadChannelGate::assertReady('SIF_UC001_INVOICE_PAGE_ENABLED');
