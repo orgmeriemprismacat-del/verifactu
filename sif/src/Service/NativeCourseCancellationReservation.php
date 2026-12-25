@@ -45,17 +45,17 @@ final class NativeCourseCancellationReservation
             LIMIT 2 FOR UPDATE",[$uuid]);
         $settlements=self::rows($db,'SELECT registration_id FROM pending_refund_settlement
             WHERE case_id=? ORDER BY registration_id LIMIT 101 FOR UPDATE',[$uuid]);
-        $splits=self::rows($db,"SELECT version FROM pending_refund_event
-            WHERE case_id=? AND action_name='split' LIMIT 1 FOR UPDATE",[$uuid]);
-        self::require($splits===[] && count($lots)<=200 && count($initial)===1 && count($links)<=1 && count($settlements)<=100);
+        $splits=self::rows($db,"SELECT version,actor_id,action_name,reason,allocation_json FROM pending_refund_event
+            WHERE case_id=? AND action_name='split' LIMIT 2 FOR UPDATE",[$uuid]);
+        self::require(count($splits)<=1 && count($lots)<=200 && count($initial)===1 && count($links)<=1 && count($settlements)<=100);
         return self::build($committed,$event,$edition,$enrollment,$actor,$rows[0],$lots,$initial[0],
-            $links[0]??null,array_column($settlements,'registration_id'));
+            $links[0]??null,array_column($settlements,'registration_id'),$splits[0]??null);
     }
 
     /** Pure adapter: caller must have locked the original case and verified
      * the original operational/academic trace. Never accepts browser fields. */
     public static function build(array $committed,string $event,string $edition,int $enrollment,string $actor,
-        array $row,array $lots,array $initial,?array $link,array $settlements):array
+        array $row,array $lots,array $initial,?array $link,array $settlements,?array $split=null):array
     {
         $case=$committed['case']??[];$decision=$committed['decision']??[];$result=$committed['result']??[];
         $uuid=$result['reservation_id']??null;
@@ -76,7 +76,7 @@ final class NativeCourseCancellationReservation
         $reserved=self::number($row['reserved_cents']??null);
         $refund=self::number($decision['refund']??null);$hold=self::number($decision['hold']??null);
         self::require($reserved>0 && $requested===$refund+$hold && $requested+$keep===$paid
-            && $confirmed+$reserved===$requested && ($choice==='REVIEW'?$hold===$paid&&$refund===0&&$keep===0:
+            && ($split!==null || $confirmed+$reserved===$requested) && ($choice==='REVIEW'?$hold===$paid&&$refund===0&&$keep===0:
             $hold===0&&($choice==='REFUND_TOTAL'?$keep===0:$keep>0))
             && ($confirmed===0?$settlements===[]:$settlements!==[]));
         $parts=[];$raw=[];
@@ -88,8 +88,22 @@ final class NativeCourseCancellationReservation
             if ($n>0) $parts[$id]=['enrollment_id'=>$enrollment,'cents'=>$n];
         }
         ksort($raw,SORT_STRING);ksort($parts,SORT_STRING);
-        self::require(array_sum($raw)===$reserved && $parts!==[] && ($confirmed!==0
-            || (!in_array(0,$raw,true) && hash_equals((string)($decision['parts_hash']??''),hash('sha256',json_encode($raw,JSON_THROW_ON_ERROR))))));
+        self::require(array_sum($raw)===$reserved && $parts!==[]);
+        if ($split!==null) {
+            $scope=PendingRefundCases::decodeRetentionEvent($uuid,$split);
+            $before=$scope['before'];$after=$scope['after'];
+            ksort($before,SORT_STRING);ksort($after,SORT_STRING);
+            self::require($choice==='REVIEW' && $keep===0 && $scope['action']==='split'
+                && $scope['enrollment_id']===$enrollment && $scope['retained_cents']>0
+                && array_sum($before)===$requested && array_sum($after)===$confirmed+$reserved
+                && $scope['event_version']<=self::number($row['version']??null)
+                && hash_equals((string)($decision['parts_hash']??''),hash('sha256',json_encode($before,JSON_THROW_ON_ERROR))));
+            foreach ($raw as $id=>$n) self::require(array_key_exists($id,$after) && $n<=$after[$id]);
+            if ($confirmed===0) foreach ($after as $id=>$n) self::require(($raw[$id]??0)===$n);
+        } else {
+            self::require($confirmed!==0 || (!in_array(0,$raw,true)
+                && hash_equals((string)($decision['parts_hash']??''),hash('sha256',json_encode($raw,JSON_THROW_ON_ERROR)))));
+        }
         $display=json_decode((string)($row['display_json']??''),true,16,JSON_THROW_ON_ERROR);
         self::require(is_array($display) && ($display['reference']??null)===$case['REQUEST_ID']
             && ($display['origin']??null)==='Baixa' && ($display['enrollment_ids']??null)===[$enrollment]);
@@ -109,6 +123,7 @@ final class NativeCourseCancellationReservation
         }
         $reuse=['case_id'=>$uuid,'baixa_event'=>$uuid,'version'=>$version,
             'original_reservation'=>['request_id'=>$case['REQUEST_ID'],'decision_hash'=>$case['DECISION_HASH']]];
+        if ($split!==null) {self::require($scope['event_version']<=$version);$reuse['split_version']=$scope['event_version'];}
         if ($settlements!==[]) $reuse['settlements']=$settlements;
         if ($keep>0) $reuse['retention']=$reuse['original_reservation'];
         $handoff=array_intersect_key($committed,array_flip(['manifest','child_key','baixa_request',

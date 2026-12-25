@@ -123,3 +123,10 @@ rejects(fn()=> $owner->reconcileCourseCancellationChild($s,$identity,$cur010)); 
 rejects(fn()=> $owner->reconcileCourseCancellationChild($s,['actor_id'=>'current','roles'=>['FAC044_READ']],$cur010));
 check($f->acquisitions===$before);
 echo "PASS FAC044 runtime owner gate, route grant, exact event, protected retention and lease cleanup (synthetic)\n";
+
+$split=array_replace($decision,['action'=>'split_protected','selected'=>[3500,0]]);
+check(Owner::protectedDispositionCommand($split)===[$cmd['case_id'],3,'Gestió',$decision['reason'],'split',[3500,0]]);
+foreach ([[],[0,0],[-1],[1.5],[999999999999,1],['3500']] as $bad)
+    rejects(fn()=>Owner::protectedDispositionCommand(array_replace($split,['selected'=>$bad])));
+rejects(fn()=>Owner::retentionCommand($split));
+echo "PASS FAC044 protected split request validation (synthetic)\n";

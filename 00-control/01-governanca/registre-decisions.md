@@ -2,6 +2,10 @@
 
 **ACORDADA expressament per Meriem:** recuperar interacció de la maqueta, integrar main, mode transitori, cap flag. Cerca per correu exacte, selecció i passos comuns, controls de cobrament i previsualització vinculada/rectificativa, correcció ownership del statement de lectura; gates intactes. [Decisió, límits i proves](./DEC-INTRA-FACTURA-MANUAL-V10-2026-12-25-01.md). Node i PHP 8.5 WASM fixture PASS; render/HTTP/MySQL/FTP NV.
 
+## 2026-12-25 · DEC-UC004-SHELL-2026-12-25-01 — Cinc endpoints i shell UC004
+
+**ACORDADA expressament per Meriem:** corregir inclusions després del bootstrap de sessió, migrar a shell compartit, adaptar modals i estils, integrar main en transitori sense activar flags. Node 8/8 PASS i PHP WASM lint PASS; QA HTTP/MySQL/FTP NV. [Decisió i proves](./DEC-UC004-SHELL-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-FAC001-SIF-CONSULTA-UNICA-2026-12-25-01 — FAC-001 consulta econòmica única
 
 **ACORDADA per Meriem:** consulta de SIF i GESTIÓ amb Analitzar fitxer, sense botó ni comandament RECONCILE a FAC-001. **SUPERADA** la separació anterior de FAC-001; UC-086 durable independent intacta. HMAC/rol i ACL READ, snapshot de consulta DEV i classificació sense absències falses. Cap flag, DDL, escriptura fiscal/econòmica ni desplegament. [Decisió, contracte i proves](./DEC-INTRA-FAC001-SIF-CONSULTA-UNICA-2026-12-25-01.md). PHP WASM/Node/SQLite fixture PASS; MySQL/HTTP/FTP NV.
@@ -4966,3 +4970,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-CONSULTA-V12-SHELL-2026-12-25-01 — Shell comú i cerca DEV
 
 **ACORDADA per Meriem:** correcció del menú i consulta V12, integració mode transitori sense activar flags. Lector base independent, fallada del journal acadèmic opcional explícita, diagnòstic SQL correlacionat. 8 suites Node PASS; MySQL/PHP/HTTP/visual i desplegament NV. [Decisió](DEC-INTRA-CONSULTA-V12-SHELL-2026-12-25-01.md) · [Dossier](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-25-consulta-alumne-v12-shell-cerca.md). NO GO operatiu.
+
+
+## 2026-12-25 · DEC-CUR010-FAC044-SPLIT-2026-12-25-01 — Reserva protegida i escriptors concurrents
+
+**ACORDADA per Meriem:** completar propietaris PACK/GRUP/USOC/REGAL, retenció/repartiment i escriptors; main transitori, sense activar cap flag. Increment PARCIAL: propietari natiu amb dos lectors privats independents, endpoint i UI de split protegit, reutilització CUR010 de split segellat, dos escriptors amb barrera. Els quatre productors especialistes reals, provisió independent, qualificació externa i QA continuen pendents. [Decisió i evidència](DEC-CUR010-FAC044-SPLIT-2026-12-25-01.md). PHP WASM i node offline PASS; MySQL/HTTP/desplegament NV.

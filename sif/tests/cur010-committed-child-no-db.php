@@ -108,3 +108,27 @@ check($partial['approval']['released_cents']===4000 && $partial['approval']['reu
     && $partial['approval']['reuse']['original_reservation']['decision_hash']===$paidCase['DECISION_HASH'],
     'partial residual carries exact settlement and original decision for receiver verification');
 check(rejects(fn()=>$build($paidCommitted,$settled,[array_replace($lots[0],['reserved_cents'=>'4000'])])),'missing settlement rejected');
+
+$Cases=Prisma\Sif\Service\PendingRefundCases::class;
+$reason='Acord acreditat: RET-1 · Justificació: acord comprovat';
+$scope=$Cases::retentionScope($case['UUID_CASE'],1,'operator','split',$reason,42,[$lot=>5000],[$lot=>3000]);
+$allocation=$Cases::splitDecisionEvidence($lots,[3000],5000);
+$sealed=$Cases::sealRetentionAllocation($scope,$allocation);
+$split=['version'=>'2','actor_id'=>'operator','action_name'=>'split','reason'=>$reason.' · Retorn: 30.00 EUR · Conservat: 20.00 EUR',
+    'allocation_json'=>json_encode($sealed,JSON_THROW_ON_ERROR)];
+$splitRow=array_replace($original,['version'=>'2','state'=>'AUTHORIZED','reserved_cents'=>'3000','authorized_cents'=>'3000']);
+$splitLots=[array_replace($lots[0],['reserved_cents'=>'3000'])];
+$splitBuild=static fn(array $r,array $l,array $e,?array $link=null,array $settlements=[])=>$reservation::build(
+    $paidCommitted,$event,'2027:01:ACO',42,'operator',$r,$l,$initial,$link,$settlements,$e);
+$splitApproval=$splitBuild($splitRow,$splitLots,$split);
+check($splitApproval['approval']['released_cents']===3000 && $splitApproval['approval']['reuse']['split_version']===2,
+    'reuse sealed authorized slice, not retained funds');
+check($splitBuild(array_replace($splitRow,['version'=>'3']),$splitLots,$split,array_replace($link,['version'=>'3']))===$splitApproval,
+    'sealed split replay stable after link');
+check(rejects(fn()=>$splitBuild($splitRow,$splitLots,array_replace($split,['allocation_json'=>json_encode($allocation)]))),'unsealed split rejected');
+check(rejects(fn()=>$splitBuild($splitRow,[array_replace($splitLots[0],['lot_uuid'=>$event])],$split)),'different lot rejected');
+check(rejects(fn()=>$splitBuild($splitRow,$splitLots,array_replace($split,['actor_id'=>'other']))),'forged event rejected');
+check($splitBuild(array_replace($splitRow,['version'=>'3','state'=>'PARTIAL','reserved_cents'=>'2000','confirmed_cents'=>'1000']),
+    [array_replace($splitLots[0],['reserved_cents'=>'2000'])],$split,null,[str_repeat('c',64)])['approval']['released_cents']===2000,
+    'sealed split with exact prior settlement reference');
+echo "PASS CUR010 sealed reservation split adapter (synthetic)\n";

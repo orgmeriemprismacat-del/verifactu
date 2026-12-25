@@ -56,3 +56,18 @@ foreach ([[],array_replace($full,['requested_cents'=>9999]),array_replace($full,
 $bad=$full;$bad['lots'][0]['authorized_cents']=1;$bad['lots'][0]['retained_cents']=5999;
 reject(fn()=>Cases::decodeRetentionEvent($id,array_replace($fullEvent,['allocation_json'=>json_encode($bad)])));++$count;
 echo "PASS FAC044 retention event anchors: $count scenarios\n";
+
+$owner=Prisma\Sif\Service\NativeProtectedRefundProjectionOwner::class;
+$fence=Prisma\Sif\Service\SharedTransitionalProjectionFence::class;
+$provider=Prisma\Sif\Service\PendingRefundRetentionEvidenceProvider::class;
+$base=['legacy_db'=>['user'=>'reader']];
+$private=['web_writer'=>['dsn'=>'mysql:dbname=web_dev','user'=>'writer','password'=>'fake-test'], 'all_channel_coverage'=>static fn()=>false];
+check(!($fence::fromPrivateConfiguration($base,$private) instanceof $provider));
+check($fence::fromPrivateConfiguration($base,$private+['retention_protection'=>static fn()=>[], 'retention_receipt_approval'=>static fn()=>false]) instanceof $provider);
+$source=['enrollment_id'=>42,'idpag'=>12,'state'=>'X'];
+$proof=['enrollment_id'=>42,'idpag'=>12,'state'=>'X','basis'=>'VERIFIED_RETENTION_DECISION','approved'=>true,
+    'evidence_ref'=>'A-1','retention_scope_hash'=>$scope['scope_hash'],'protected_cents'=>6500];
+check($owner::validateProof($source,$scope,$proof)===$proof);
+foreach (['protected_cents'=>6499,'idpag'=>13,'approved'=>false,'retention_scope_hash'=>str_repeat('a',64)] as $key=>$value)
+    reject(fn()=>$owner::validateProof($source,$scope,array_replace($proof,[$key=>$value])));
+echo "PASS FAC044 native protected proof binding (synthetic)\n";
