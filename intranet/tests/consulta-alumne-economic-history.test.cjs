@@ -68,7 +68,7 @@ assert(api.includes("$hasExactFields($input, ['id','dni'])"));
 assert(api.includes('IntranetEnrollmentEconomicHistory::read($user,$positiveId'));
 assert(server.includes("'projection']??null)!=='FULL'")&&server.includes("['DNI']??null)!==$dni"));
 assert(server.includes('SIF_UC042_ECONOMIC_UI_ENABLED')&&server.includes('SIF_STUDENT_ECONOMIC_READ_ENABLED'));
-assert(server.includes('pay-dev.prisma.cat') && server.includes('WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2'));
+assert(server.includes('assertDevStudentEconomicsTransport()') && read('app/SifInternalApiClient.php').includes("!=='pay-dev.prisma.cat'") && server.includes('WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2'));
 assert.equal((server.match(/self::assertEnrollment\(\$id,\$dni\);/g)||[]).length,2,'scope rechecked before and after signed read');
 assert(!/\b(?:INSERT INTO|UPDATE |DELETE FROM|fund_balances|credit_balances|active_credit|invoice_outstanding_total)/.test(server));
 assert(source.includes('payment.append(history.panel)')&&source.includes('history.load()'));

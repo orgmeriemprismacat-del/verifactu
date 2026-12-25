@@ -188,6 +188,15 @@ class SifInternalApiClient
         $path = '/api/payment-access/contact.php';
         $url = $this->urlWithPath($this->url, $path, $this->signedPath);
         $this->assertSecureUrl($url);
+        if (getenv('SIF_ENV')==='development') {
+            $target=parse_url($url);
+            if (!is_array($target) || ($target['scheme']??null)!=='https'
+                || ($target['host']??null)!=='pay-dev.prisma.cat' || ($target['path']??null)!==$path
+                || isset($target['user']) || isset($target['pass']) || isset($target['query']) || isset($target['fragment'])
+                || (isset($target['port']) && $target['port']!==443)) {
+                throw new RuntimeException('Transport PAY DEV no disponible.',503);
+            }
+        }
         return $this->requestTo($url, $path, $actorId, $roles, $request);
     }
 
@@ -560,6 +569,21 @@ class SifInternalApiClient
         return $this->requestTo($url,$path,$actorId,$roles,$request);
     }
 
+    /** The DEV history adapter validates the resolved endpoint, including the
+     * canonical DEV fallback configured by this client, not a second raw INI check. */
+    public function assertDevStudentEconomicsTransport(): void
+    {
+        $url=parse_url($this->studentEconomicsUrl);
+        if (getenv('SIF_ENV')!=='development' || !is_array($url)
+            || ($url['scheme']??null)!=='https' || ($url['host']??null)!=='pay-dev.prisma.cat'
+            || ($url['path']??null)!=='/api/students/economics.php'
+            || $this->studentEconomicsSignedPath!=='/api/students/economics.php'
+            || isset($url['user']) || isset($url['pass']) || isset($url['query']) || isset($url['fragment'])
+            || (isset($url['port']) && $url['port']!==443)) {
+            throw new RuntimeException('Transport de consulta SIF no disponible.',503);
+        }
+    }
+
     public function viewStudentEconomics(
         string $actorId,
         array $roles,
@@ -680,15 +704,7 @@ class SifInternalApiClient
         foreach ($ids??[] as $id) {
             if (!is_int($id)||$id<=0||$id>2147483647) throw new InvalidArgumentException('Invalid enrollment id',422);
         }
-        $url=parse_url($this->studentEconomicsUrl);
-        if (getenv('SIF_ENV')!=='development' || !is_array($url)
-            || ($url['scheme']??'')!=='https'||($url['host']??'')!=='pay-dev.prisma.cat'
-            || ($url['path']??'')!=='/api/students/economics.php'
-            || $this->studentEconomicsSignedPath!=='/api/students/economics.php'
-            || isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])
-            || (isset($url['port'])&&$url['port']!==443)) {
-            throw new RuntimeException('SIF payment method transport unavailable',503);
-        }
+        $this->assertDevStudentEconomicsTransport();
         $response=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
             $actorId,$roles,['action'=>'payment_method_search','method'=>$method,'after'=>$after,'enrollment_ids'=>$ids]);
         if (($response['_http_status']??null)===403) throw new RuntimeException('Sense permís de consulta econòmica',403);

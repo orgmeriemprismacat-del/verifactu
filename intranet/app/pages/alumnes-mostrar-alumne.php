@@ -52,12 +52,6 @@ try {
     ob_start();
 ?>
 <section class="consulta-alumne-v12">
-    <header class="consulta-alumne-heading">
-        <div><p class="v12-breadcrumb mb-1">PrisMa / Intranet DEV / Alumnes</p><h2>Consulta alumne</h2></div>
-<?php if ($uc116DiscountSummaryAuthorized): ?>
-        <a href="/alumnes-descomptes-historics.php" rel="nofollow">Històric de descomptes</a>
-<?php endif; ?>
-    </header>
     <p id="consulta-alumne-status" role="status" aria-live="polite" class="small mt-3"></p>
     <p id="consulta-alumne-search-warning" role="status" class="alert alert-warning" hidden></p>
     <div id="consulta-alumne-content"><p role="status">Carregant el cercador d’alumnes…</p></div>
@@ -160,7 +154,7 @@ try {
 		<link rel="stylesheet" href="/css/table-responsive.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261225-v12-screenshot-transfer-fiscal-romanents"/>
+		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261225-v12-cerca-provincia"/>
 		<script src="/js/general_v5.js?ver=qa-20261225-shell"></script>
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=2008-v4">
         <script src="/js/baixa-curs.js?v=2008-4"></script>
@@ -168,7 +162,7 @@ try {
         <script src="/js/alumnes-canvi-curs.js?ver=9.5"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261220-11"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261225-v12-screenshot-linked-campus-manual"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261225-v12-cerca-provincia"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261220-11"></script>

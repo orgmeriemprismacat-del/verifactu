@@ -187,14 +187,14 @@ check(source.listReader.includes('BATCH_SIZE = 200') &&
     source.listReader.includes('array_chunk($ids, self::BATCH_SIZE)') &&
     source.listReader.includes("str_repeat('s', count($batch)), ...$batch"),
     'Bound document identifiers fetched in bounded batches');
-check(source.listReader.includes('LEFT JOIN inscripcions') &&
-    source.listReader.includes('ORDER BY e.DATA_INSC ASC, e.ID ASC LIMIT 1') &&
-    source.listReader.includes("(string) ($nom ?? ''), (string) ($cog ?? '')"),
+check(source.listReader.includes('e.DNI IN (') &&
+    source.listReader.includes('ORDER BY i.DATA_INSC ASC,i.ID ASC LIMIT 1') &&
+    source.listReader.includes("(string)($nom??''),(string)($cog??'')"),
     'Original earliest enrollment, stable tie and blank names for a missing DNI');
-check(source.listReader.includes('COLLATE latin1_spanish_ci') &&
-    source.listReader.includes('$seen !== count($batch)') &&
-    source.listReader.includes('(int) $position !== $seen'),
-    'DNI collation and ordinal validation protect correct identity mapping');
+check(source.listReader.includes('BINARY i.DNI=BINARY e.DNI') &&
+    source.listReader.includes('$seen!==(int)$stmt->num_rows') &&
+    source.listReader.includes('$byDocument[\'dni:\'.(string)$dni]'),
+    'Exact identity mapping and complete fetch protect correct identity mapping');
 check(source.endpoint.includes('mostrarInformacioUsuari_Alumnes'), 'Original student view reused');
 const studentStart = source.legacy.indexOf('public function mostrarInformacioUsuari_Alumnes(');
 const studentEnd = source.legacy.indexOf('private function __mostrarDadesPersonals_resultatCerca(', studentStart);

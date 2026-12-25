@@ -5960,10 +5960,21 @@ class Intranet
 	public function mostrarInformacioUsuari_Alumnes($dni, $cercaPer) {
 		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoInscDni"] ) ) {
-			$stmt->bind_param("s", $dni);
-			$stmt->execute();
-			$stmt->store_result();
+        $profileSql = $this->consultesBD_Web["buscarInfoInscDni"];
+        if ($this->consultaAlumneReadOnly) {
+            $profileSql = str_replace('WHERE DNI = ?', 'WHERE DNI = ? AND BINARY DNI = BINARY ?', $profileSql);
+        }
+        if ($stmt=$conWeb->prepare($profileSql)) {
+            if ($this->consultaAlumneReadOnly) {
+                $stmt->bind_param("ss", $dni, $dni);
+            } else {
+                $stmt->bind_param("s", $dni);
+            }
+            if (!$stmt->execute() || !$stmt->store_result()) {
+                $conWeb->closeStmt();
+                $conWeb->desconectarBD();
+                throw new RuntimeException('No es pot recuperar la fitxa de l’alumne',503);
+            }
 			if ($stmt->num_rows() !== 1) {
 				$conWeb->closeStmt();
 				$conWeb->desconectarBD();
@@ -5981,14 +5992,25 @@ class Intranet
 			throw new Exception('',4013);
 		}
 
-		$exMoros = $this->comprovaAlumnaEsMoros( $dni );
-		$moros = '';
+		$province = null;
+        if ($this->consultaAlumneReadOnly) {
+            require_once __DIR__.'/IntranetStudentProvince.php';
+            $province = IntranetStudentProvince::forProfile($conWeb,(int)$idInsc,(string)$dni,
+                $cp===null?null:(string)$cp,$poblacio===null?null:(string)$poblacio);
+        }
+        $conWeb->desconectarBD();
+        $moros = '';
+        try { $exMoros = $this->comprovaAlumnaEsMoros($dni); }
+        catch (Throwable $error) {
+            if (!$this->consultaAlumneReadOnly) throw $error;
+            $exMoros = false;
+            $moros = $this->consultaAlumneReadFailure('MOROS','Estat de morositat no disponible.',$error);
+        }
 
 		if ( $exMoros ) {
 			$moros = "<div id='moros' class='d-flex flex-column justify-content-center
 			align-items-center badge text-center bg-danger mb-3 py-3 fs-5'>DEUTOR</div>";
 		}
-		$conWeb->desconectarBD();
 
 		$mostrar = "
 			<div class='d-flex flex-column justify-content-center align-items-center
@@ -5999,34 +6021,34 @@ class Intranet
 			<div class='card-body px-0'>
 				<div id='dades-personals' class='d-flex flex-column
 				justify-content-center align-items-center my-2'>
-				".$this->__mostrarDadesPersonals_resultatCerca($idInsc, $nom, $cognoms, $correu, $dni, $adreca, $cp, $poblacio, $perfil, $titulacio, $telefon)."
+				".$this->__mostrarDadesPersonals_resultatCerca($idInsc, $nom, $cognoms, $correu, $dni, $adreca, $cp, $poblacio, $perfil, $titulacio, $telefon, $province)."
 				</div>
 				".$moros."
 				<div id='tots-cursos' class='regCursos flex-column
 				justify-content-center align-items-center my-2' style='display: none'>
-				".$this->__mostrarTotsCursos_resultatCerca($dni)."
+				".$this->consultaAlumneReadSection('TOTS','Totes les inscripcions',fn()=> $this->__mostrarTotsCursos_resultatCerca($dni))."
 				</div>
 				<div id='cursos-pendents' class='regCursos d-flex flex-column
 				justify-content-center align-items-center my-2'>
-				".$this->__mostrarCursosPendents_resultatCerca($dni)."
+				".$this->consultaAlumneReadSection('PENDENTS','Inscripcions pendents de començar',fn()=> $this->__mostrarCursosPendents_resultatCerca($dni))."
 				</div>
 				<div id='cursos-actius' class='regCursos d-flex flex-column
 				justify-content-center align-items-center my-2'>
-				".$this->__mostrarCursosActius_resultatCerca($dni)."
+				".$this->consultaAlumneReadSection('ACTIUS','Inscripcions actives',fn()=> $this->__mostrarCursosActius_resultatCerca($dni))."
 				</div>
 				<div id='cursos-acabats' class='regCursos d-flex flex-column
 				justify-content-center align-items-center my-2'>
-				".$this->__mostrarCursosAcabats_resultatCerca($dni)."
+				".$this->consultaAlumneReadSection('ACABATS','Inscripcions acabades',fn()=> $this->__mostrarCursosAcabats_resultatCerca($dni))."
 				</div>
 				<div id='cursos-congelats' class='regCursos d-flex flex-column
 				justify-content-center align-items-center my-2'>
-				".$this->__mostrarCursosCongelats_resultatCerca($dni)."
+				".$this->consultaAlumneReadSection('CONGELATS','Matrícules congelades',fn()=> $this->__mostrarCursosCongelats_resultatCerca($dni))."
 				</div>
 				<div id='observacions-generals' class='d-flex flex-column
 				justify-content-center align-items-center my-2'>
-				".$this->mostrarObservacionsGenerals_resultatCerca($dni)."
+				".$this->consultaAlumneReadSection('NOTES','Observacions generals',fn()=> $this->mostrarObservacionsGenerals_resultatCerca($dni))."
 				</div>
-				".$this->__modalConsultaInformacio_resultatCerca()."
+				".($this->consultaAlumneReadOnly ? '' : $this->__modalConsultaInformacio_resultatCerca())."
 				".$this->__modalCanviCurs_resultatCerca()."
 				".$this->__mostrarModalConfirmacioCanvi()."
 				".$this->__modalDonarBaixa_resultatCerca()."
@@ -6037,13 +6059,29 @@ class Intranet
 		return $mostrar;
 	}
 
+    /** Optional WEB sections cannot erase verified profile data or claim an empty result. */
+    private function consultaAlumneReadFailure(string $stage, string $message, Throwable $error): string {
+        error_log('INTRA_DEV_STUDENT_SECTION_UNAVAILABLE stage='.$stage.' class='.get_class($error)
+            .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
+        return "<p class='alert alert-warning w-100' role='status'>".$this->__escapeHtmlValue($message)."</p>";
+    }
+
+    private function consultaAlumneReadSection(string $stage,string $label,callable $read): string {
+        if (!$this->consultaAlumneReadOnly) return $read();
+        try { return $read(); }
+        catch (Throwable $error) {
+            return "<p class='titol-apartat'>".$this->__escapeHtmlValue($label)."</p>"
+                .$this->consultaAlumneReadFailure($stage,'No s’ha pogut consultar aquest apartat.',$error);
+        }
+    }
+
 	/**
    * @brief Mostra la informació de l'usuari corresponent a la ultima inscripció del dni
    * @return Mostra les dades personals $nom, $cognoms, $correu, $dni, $adreca,
 	* 			 $cp, $poblacio, $perfil, $titulacio, $telefon de l'usuari en un bloc.
    */
 	private function __mostrarDadesPersonals_resultatCerca($idInsc, $nom, $cognoms, $correu,
-	$dni, $adreca, $cp, $poblacio, $perfil, $titulacio, $telefon) {
+	$dni, $adreca, $cp, $poblacio, $perfil, $titulacio, $telefon, $province = null) {
 		$mostrar = "<div class='d-flex align-items-center justify-content-center w-100
 		position-relative pt-2 pb-3'>
 			<p class='titol-apartat d-flex p-0 m-0'>Dades personals
@@ -6065,6 +6103,7 @@ class Intranet
 			".$this->__mostrarInput(1,"","ADREÇA", "active", "adreca-cercat", "no-edit", $this->__escapeHtmlValue($adreca))."
 			".$this->__mostrarInput(1,"","CODI POSTAL", "active", "codipostal-cercat", "no-edit", $this->__escapeHtmlValue($cp))."
 			".$this->__mostrarInput(1,"","POBLACIÓ", "active", "poblacio-cercat", "no-edit", $this->__escapeHtmlValue($poblacio))."
+			".($province===null?'':$this->__mostrarInput(1,"","PROVÍNCIA","active","provincia-cercat","no-edit",$this->__escapeHtmlValue($province)))."
 			".$this->__mostrarInput(1,"","TREBALLA A", "active", "perfil-cercat", "no-edit", $this->__escapeHtmlValue($perfil))."
 			".$this->__mostrarInput(1,"","TITULACIÓ", "active", "titulacio-cercat", "no-edit", $this->__escapeHtmlValue($titulacio))."
 			</div>
@@ -6719,7 +6758,7 @@ class Intranet
 		<td id='tipus-".$idCercat."' class='d-none'>".$tipusI."</td>
 
 		</tr>";
-		$mostrar .= $this->__mostrarModalConsulta("infoPag".$tipus, 1, 1, '', '');
+		if (!$this->consultaAlumneReadOnly) $mostrar .= $this->__mostrarModalConsulta("infoPag".$tipus, 1, 1, '', '');
 
 		if ($conWeb !== null) $conWeb->desconectarBD();
 		return $mostrar;
