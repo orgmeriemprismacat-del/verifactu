@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-V10-2026-12-25-01 — Paritat de factura manual V10
+
+**ACORDADA expressament per Meriem:** recuperar interacció de la maqueta, integrar main, mode transitori, cap flag. Cerca per correu exacte, selecció i passos comuns, controls de cobrament i previsualització vinculada/rectificativa, correcció ownership del statement de lectura; gates intactes. [Decisió, límits i proves](./DEC-INTRA-FACTURA-MANUAL-V10-2026-12-25-01.md). Node i PHP 8.5 WASM fixture PASS; render/HTTP/MySQL/FTP NV.
+
 ## 2026-12-25 · DEC-UC004-SHELL-2026-12-25-01 — Cinc endpoints i shell UC004
 
 **ACORDADA expressament per Meriem:** corregir inclusions després del bootstrap de sessió, migrar a shell compartit, adaptar modals i estils, integrar main en transitori sense activar flags. Node 8/8 PASS i PHP WASM lint PASS; QA HTTP/MySQL/FTP NV. [Decisió i proves](./DEC-UC004-SHELL-2026-12-25-01.md).
