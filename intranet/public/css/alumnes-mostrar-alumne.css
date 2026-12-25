@@ -412,10 +412,10 @@
    Keep the floating-label rules used by the original search; do not leak
    them to independent contextual controls or the Bootstrap modal. */
 .consulta-alumne-v12 { padding: clamp(12px, 2vw, 26px); box-sizing:border-box; min-width:0; }
-.consulta-alumne-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 auto 16px; max-width:1160px; padding:14px 22px; background:#496baa; border-radius:10px; color:white; }
-.consulta-alumne-heading h2 { font-size:1.55rem; margin:0; color:white; }
-.consulta-alumne-heading p { color:#d8f1ff; font-size:.8rem; }
-.consulta-alumne-heading a { color:white; text-decoration:underline; }
+
+
+
+
 #consulta-alumne-content { max-width:1160px; margin:auto; min-width:0; }
 #consulta-alumne-content #mostrar-alumne { border:1px solid #d6e0e9; border-radius:9px; background:white; padding:12px 16px; }
 #consulta-alumne-content #resultats-cerca { background:transparent; border:0; box-shadow:none; margin-top:1rem!important; }
@@ -427,7 +427,7 @@
 #prisma-modal-academic-enrollment .v12-discount-context p { margin:.4rem 0; }
 #prisma-modal-academic-enrollment .v12-sif-context label,
 #prisma-modal-academic-enrollment .v12-discount-context label { position:static; transform:none; }
-@media(max-width:680px) { .consulta-alumne-heading { padding:12px; } .consulta-alumne-heading h2 { font-size:1.25rem; } #consulta-alumne-content #mostrar-alumne { padding:8px; } }
+@media(max-width:680px) {   #consulta-alumne-content #mostrar-alumne { padding:8px; } }
 
 /* Shared shell owns sidebar/mainpanel widths; only the V12 content is padded. */
 #consulta-alumne-status, #consulta-alumne-search-warning { max-width:1160px; margin:0 auto 12px; }
@@ -443,7 +443,7 @@
     color:var(--v12-text); font:14px/1.45 "Open Sans",Arial,sans-serif;
 }
 .consulta-alumne-v12 { background:var(--v12-bg); }
-.consulta-alumne-heading h2 { font-size:22px; font-weight:700; line-height:1.3; }
+
 #consulta-alumne-content #mostrar-alumne {
     padding:15px 20px; box-shadow:0 2px 3px #264e6e06; margin:14px 0!important;
 }
@@ -647,10 +647,8 @@ body[data-consulta-alumne-shell="1"] #content-page {
 body[data-consulta-alumne-shell="1"] .consulta-alumne-v12 {
     background:transparent; padding:clamp(8px,1.4vw,16px);
 }
-.consulta-alumne-heading { margin-bottom:14px; }
-.consulta-alumne-heading .v12-breadcrumb {
-    text-transform:uppercase; font-weight:700; font-size:11px; letter-spacing:.6px;
-}
+
+
 body[data-consulta-alumne-shell="1"] #consulta-alumne-content #mostrar-alumne {
     padding:16px 20px 24px; text-align:left!important; margin:0 0 14px!important;
 }
@@ -678,3 +676,5 @@ body[data-consulta-alumne-shell="1"] #mostrar-alumne .v12-search-actions #cercar
 }
 @media(max-width:900px) { #mostrar-alumne .v12-filter-row { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:520px) { #mostrar-alumne .v12-filter-row { grid-template-columns:1fr; } }
+
+.consulta-alumne-actions{display:flex;justify-content:flex-end;max-width:1160px;margin:0 auto 12px}.consulta-alumne-actions a{color:#496baa;font-weight:600}

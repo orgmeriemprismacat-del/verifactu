@@ -1,8 +1,4 @@
 /* FAC044 uses the shared INTRA shell. Page-local styles must never affect its sidebar or header. */
-body.refund-portal{background:#edf2f6}
-body.refund-portal .contingut,body.refund-portal .mainpanel{background:#edf2f6;min-height:100vh}
-body.refund-portal .sidebar:not(.active){transform:translateX(-100%)}
-body.refund-portal .sidebar:not(.active)~.mainpanel{width:100%}
 #refund-workspace{width:min(1160px,100%);margin:0 auto 30px;font:14px/1.5 "Open Sans",Arial,sans-serif;color:#314761}
 #refund-workspace .card{flex-direction:row}
 #refund-workspace .row{margin:0}

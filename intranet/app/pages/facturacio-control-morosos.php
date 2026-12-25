@@ -18,7 +18,7 @@ try {
     ob_start();
 ?>
 <section id="uc012-defaulters" class="card card-blau mt-4 w-100" data-csrf="<?= $e($csrf) ?>" data-write="<?= $canWrite?'1':'0' ?>" data-payment="<?= getenv('SIF_CLAIM_PAYMENT_UI_ENABLED')==='1'?'1':'0' ?>">
-    <header class="card-header text-center"><h2 class="title py-3 mb-0">Control de morosos</h2></header>
+    <header class="card-header text-center"><h2 class="title py-3 mb-0">Expedients pendents</h2></header>
     <div class="card-body">
         <nav class="morosos-nav" aria-label="Tipus de morositat">
             <?php foreach (Uc012DefaulterReadModel::LABELS as $key=>$label): ?><a href="#morosos-<?= $e($key) ?>"><?= $e($label) ?></a><?php endforeach; ?>

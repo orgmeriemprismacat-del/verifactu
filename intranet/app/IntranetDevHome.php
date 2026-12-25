@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/LegacyMenuRoleVisibility.php';
 require_once __DIR__ . '/IntranetNavigationRoutes.php';
+require_once __DIR__ . '/PendingRefundRoute.php';
 require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
 require_once __DIR__ . '/IntranetHomeTopic.php';
 require_once __DIR__ . '/IntranetProfileImages.php';
@@ -303,6 +304,33 @@ final class IntranetDevHome
             $route = $authorizedPage['route'] ?? null;
             $content = $authorizedPage['content'] ?? null;
             $pageTitles = [
+                '/alumnes/genera-entitat/' => 'Genera/edita entitats',
+                '/comunicats/a-punt-comencar/' => 'Comunicat · A punt de començar',
+                '/comunicats/ia/' => 'Comunicat · IA',
+                '/comunicats/tancament-curs/' => 'Comunicat · Tancament de curs',
+                '/comunicats/obertura-aules/' => 'Comunicat · Presentació Secretaria',
+                '/comunicats/certificat/' => 'Comunicat · Certificat',
+                '/comunicats/aules-obertes/' => 'Comunicat · Aules obertes',
+                '/comunicats/servei-atencio/' => 'Comunicat · Servei d\'atenció',
+                '/cursos/fi-cursos/correu-comunicat-certificat/' => 'Certificats',
+                '/cursos/fi-cursos/canviar-forums-debat-simple/' => 'Canviar forums debat simple',
+                '/cursos/cursos-oberts/' => 'Cursos oberts',
+                '/cursos/inici-cursos/foto-perfil/' => 'Foto perfil',
+                '/cursos/fi-cursos/curs-superat-no-superat-curs-aula/' => 'Curs superat no superat curs aula',
+                '/cursos/fi-cursos/pujar-gtaf/' => 'Pujar gtaf',
+                '/cursos/fi-cursos/pujar-aules-obertes/' => 'Pujar aules obertes',
+                '/cursos/afegir-edicions/' => 'Afegir / modificar edicions',
+                '/cursos/inici-cursos/comprovar-correus-diferents/' => 'Comprovar correus diferents',
+                '/cursos/inici-cursos/generar-fitxer-pujada-alumnes/' => 'Generar fitxer pujada alumnes',
+                '/cursos/ultimes-tasques/fer-informes-fiss/' => 'Fer informes FISS',
+                '/cursos/cursos-nous/' => 'Cursos nous',
+                '/cursos/ultimes-tasques/curs-superat/' => 'Curs superat',
+                '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents/' => 'Avís cursos pendents',
+                '/cursos/ultimes-tasques/bloquejar-cursos/' => 'Bloquejar cursos',
+                '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents-tots/' => 'Avís cursos pendents (tots)',
+                '/tutors/confirmacio-tutoritzacio/' => 'Confirmació de tutorització',
+                '/tutors/proposta-tutoritzacio/' => 'Proposta de tutorització',
+                '/regals-gestio.php' => 'Gestió de targetes regal',
                 '/cursos/ultimes-tasques/fer-informes-educacio/' => 'Fer informes Educació',
                 '/cursos/fi-cursos/curs-superat-no-superat/' => 'Curs superat / no superat',
                 PendingRefundRoute::FACTURACIO => 'Gestió de devolucions',
@@ -310,7 +338,7 @@ final class IntranetDevHome
                 '/facturacio/analitzador-tpv/' => 'Analitzador TPV',
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
                 '/curs/mostrar-curs/' => 'Consulta del curs',
-                '/cursos/previ-inici-cursos/estat-cursos/' => 'Gestió de cursos / Previ Inici Cursos / Estat dels cursos',
+                '/cursos/previ-inici-cursos/estat-cursos/' => 'Estat dels cursos',
                 '/cursos/previ-inici-cursos/duplicats/' => 'Duplicats',
                 '/facturacio/factures/crear-factura-manual/' => 'Crear factura manual',
                 '/alumnes/genera-factura-abans-pagar/' => 'Generar factura abans de pagar',
@@ -385,14 +413,15 @@ final class IntranetDevHome
                 . ' title="Notificacions" aria-label="Notificacions"><i class="material-icons" aria-hidden="true">notifications</i>'
                 . '<span data-notificacions-badge hidden></span></a>';
         }
-        $open = ($authorizedPage['sidebarInitiallyOpen'] ?? $user->getMenuExt()) ? ' active' : '';
-        return '<div class="contingut"><aside class="sidebar' . $open . ' h-100 position-fixed bg-white" aria-label="Menú de la intranet">'
+        $workspace = $authorizedPage !== null || $accessManagerContent !== null || $view === 'notificacions';
+        $open = !$workspace && $user->getMenuExt() ? ' active' : '';
+        return '<div class="contingut' . ($workspace ? ' intra-workspace' : '') . '"><aside id="dev-sidebar" class="sidebar' . $open . ' h-100 position-fixed bg-white" aria-label="Menú de la intranet"' . ($workspace ? ' inert aria-hidden="true"' : '') . '>'
             . '<div class="sidebar-background position-absolute h-100 w-100"></div><div class="sidebar-wrapper position-relative pb-5 ps">'
             . '<div class="user pb-3 mt-2 mb-4 position-relative"><a class="brand" href="/">PrisMa <small>INTRANET · DEV</small></a>'
             . '<a class="profile-link" href="/perfil/mostra-perfil/">' . self::avatar($profile['IMG_PERFIL'], $name ?: $username) . '<span class="sidebar-normal">' . self::e($name ?: $username) . '</span></a></div>'
             . '<ul class="nav">' . self::tree($sections, 0, 0,
                 is_string($authorizedPage['route'] ?? null) ? $authorizedPage['route'] : null) . '</ul></div></aside>'
-            . '<main class="mainpanel h-100 position-relative float-end ps"><header class="page-heading"><button id="dev-menu-toggle" class="btn-menu" aria-label="Obre o tanca el menú" aria-expanded="' . ($open ? 'true' : 'false') . '"><i class="material-icons" aria-hidden="true">menu</i></button>'
+            . '<main class="mainpanel h-100 position-relative float-end ps"><header class="page-heading"><button id="dev-menu-toggle" type="button" class="btn-menu" aria-controls="dev-sidebar" aria-label="Obre o tanca el menú" aria-expanded="' . ($open ? 'true' : 'false') . '"><i class="material-icons" aria-hidden="true">menu</i></button>'
             . '<h1>' . self::e($title) . '</h1>' . $notificationsShortcut . '<span class="session-state">Sessió iniciada</span><a href="/perfil/mostra-perfil/" class="account-link">' . self::e($name ?: $username) . '</a>'
             . '<form method="post" action="/">' . $csrf . '<input type="hidden" name="action" value="logout"><button class="logout-button" aria-label="Tancar sessió"><i class="material-icons" aria-hidden="true">logout</i><span>Tancar sessió</span></button></form></header>'
             . '<div id="content-page" class="px-3 py-2">' . $body . '</div></main></div>';
