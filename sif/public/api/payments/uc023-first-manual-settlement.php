@@ -2,8 +2,7 @@
 declare(strict_types=1);
 
 // UC-023 single canonical first-F1/CHARGE terminal dispatch, PRIVATE HMAC.
-// Do not remove this unconditional 503 before the joint UC-002/023/047/058
-// HTTP/MySQL/concurrency/fiscal approval and explicit release authorization.
+// DEV uses explicit transitional operation flags; PRE/PROD keep their independently qualified linked-workspace gates.
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
@@ -14,7 +13,6 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
-use Prisma\Sif\Service\Uc023FirstManualSettlementDispatcher;
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     JsonResponse::send(['ok'=>false,'error'=>'Method not allowed'], 405);
@@ -56,16 +54,7 @@ try {
             $config,$actor,$request),200);
         return;
     }
-    if (!is_array($request)
-        || array_keys($request)!==['action','uuid_review']
-        || ($request['action']??null)!=='ISSUE_FIRST_MANUAL_F1'
-        || !is_string($request['uuid_review'])) {
-        throw SifException::validation('UC023 settlement accepts only one persisted reviewed receipt UUID');
-    }
-    $result=(new Uc023FirstManualSettlementDispatcher())->execute(
-        $sif,$actor,$request['uuid_review'],$config
-    );
-    JsonResponse::send($result,200);
+    throw SifException::validation('Unsupported linked manual command');
 } catch (\Throwable $error) {
     // A fiscal COMMIT can succeed even when its ACK was lost. The UI must
     // reconcile original SIF keys, not generate a different instruction.

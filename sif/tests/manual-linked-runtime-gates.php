@@ -44,3 +44,29 @@ verify(Runtime::action('LINKED_INVOICE_MAIL_QUEUE')===['MAIL',true],'mail route'
 verify(Runtime::action('SHARED_WORKSPACE_RECOVER_PROJECTION')===['RECOVERY',true],'recovery route');
 putenv('SIF_ENV=development');verify(!Runtime::readEnabled()&&!Runtime::writeEnabled('UC004'),'DEV not promoted');
 echo "Action allowlist and DEV isolation: PASS\n";
+$dev=['env'=>'development','aeat'=>['send_enabled'=>false],'documents'=>['fiscal_qr_enabled'=>false]];
+$baseFlags=['SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV','SIF_REDSYS_COURSE_CUTOVER_ENABLED','SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED','SIF_MANUAL_LINKED_DEV_RELEASE_ENABLED'];
+foreach($baseFlags as $flag)putenv($flag.'=0');
+putenv('SIF_MANUAL_UC004_WORKSPACE_WRITE_ENABLED=1');
+putenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED=1');
+verify(!Runtime::writeEnabled('UC004',$dev),'existing UC004 flags cannot release by themselves');
+foreach($baseFlags as $flag)putenv($flag.'=1');
+verify(Runtime::writeEnabled('UC004',$dev),'explicit qualified DEV UC004');
+verify(!Runtime::writeEnabled('UC023',$dev),'distinct DEV UC023 scope');
+verify(!Runtime::active(null,true),'DEV flags never authenticate actor');
+foreach($baseFlags as $flag){
+    putenv($flag.'=0');verify(!Runtime::writeEnabled('UC004',$dev),'each DEV prerequisite mandatory '.$flag);
+    putenv($flag.'=1');
+}
+foreach(['SIF_AEAT_ENABLED','SIF_FISCAL_QR_ENABLED'] as $flag){
+    putenv($flag.'=1');verify(!Runtime::writeEnabled('UC004',$dev),'fiscal flag on denies');
+    putenv($flag);verify(!Runtime::writeEnabled('UC004',$dev),'implicit fiscal pause denies');
+    putenv($flag.'=0');
+}
+verify(!Runtime::writeEnabled('UC004',array_replace($dev,['env'=>'production'])),'DEV physical configuration mismatch');
+verify(!Runtime::writeEnabled('INVALID',$dev),'unknown scope');
+putenv('INTRA_MANUAL_UC004_WORKSPACE_DEV_ENABLED=1');
+verify(\ManualLinkedRuntime::devWriteEnabled('UC004'),'INTRA DEV local mirror');
+putenv('INTRA_MANUAL_UC004_WORKSPACE_DEV_ENABLED=0');
+verify(!\ManualLinkedRuntime::devWriteEnabled('UC004'),'INTRA disabled by its own flag');
+echo "DEV release matrix: PASS\n";

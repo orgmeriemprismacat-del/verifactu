@@ -19721,11 +19721,11 @@ class Intranet
 	* @return Mostra l'estructura de la pàgina '/intranet/cursos/mostrar-curs/'.
 	*/
 	/** CUR-010: entry point from the explicit allowlist in mostrarMain.php. */
-	public static function mostrarEstatCursosDev(?string $previewCsrf = null): string {
-		return self::__mostrarPage_Cursos_PreviInici_MostrarEstatCursos($previewCsrf);
+	public static function mostrarEstatCursosDev(?string $previewCsrf = null, bool $confirmationAuthorized = false): string {
+		return self::__mostrarPage_Cursos_PreviInici_MostrarEstatCursos($previewCsrf, $confirmationAuthorized);
 	}
 
-	private static function __mostrarPage_Cursos_PreviInici_MostrarEstatCursos(?string $previewCsrf = null): string {
+	private static function __mostrarPage_Cursos_PreviInici_MostrarEstatCursos(?string $previewCsrf = null, bool $confirmationAuthorized = false): string {
 		require_once __DIR__ . '/CourseStatusReader.php';
 		require_once __DIR__ . '/CourseStatusView.php';
 		require_once __DIR__ . '/ConnexioWeb.php';
@@ -19735,7 +19735,7 @@ class Intranet
 		$web = new ConnexioWeb();
 		try {
 			$web->connectarBD();
-			return CourseStatusView::render(CourseStatusReader::options($web), $previewCsrf);
+			return CourseStatusView::render(CourseStatusReader::options($web), $previewCsrf, $confirmationAuthorized);
 		} finally {
 			$web->desconectarBD();
 		}
@@ -32421,9 +32421,7 @@ class Intranet
     public static function studentCountCompare(string $year, string $month): array
     {
         return self::studentCountWithWeb(static function (mysqli $web) use ($year, $month): array {
-            // Existing operator-owned private Moodle config; never fall back to another DB.
-            $config = dirname(__DIR__) . '/private/config/parametres-connexio-moodle.php';
-            if (!is_file($config) || is_link($config)) throw new RuntimeException('STUDENT_COUNT_MOODLE_NOT_CONFIGURED', 503);
+            // The common connector resolves the private environment or compatible legacy file.
             require_once __DIR__ . '/ConnexioMoodle.php';
             $moodle = new ConnexioMoodle();
             try {

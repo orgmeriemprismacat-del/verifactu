@@ -21,6 +21,31 @@ final class ManualLinkedRuntime
         if(getenv('SIF_ENV')!=='development'&&!self::readEnabled())throw new RuntimeException('Terminal no disponible',503);
         return TransitionalBusinessRuntime::payHost();
     }
+    public static function devWriteEnabled(string $scope):bool
+    {
+        if (getenv('SIF_ENV')!=='development'
+            || getenv('SIF_AEAT_ENABLED')!=='0'||getenv('SIF_FISCAL_QR_ENABLED')!=='0'
+            || getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1'
+            || getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
+            || getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1') return false;
+        $flag=match($scope){
+            'UC004'=>'INTRA_MANUAL_UC004_WORKSPACE_DEV_ENABLED',
+            'UC023','LATER'=>'INTRA_MANUAL_LINKED_UC023_DEV_ENABLED',
+            'COLLECTION','HISTORICAL_RECEIPT'=>'INTRA_MANUAL_LINKED_COLLECTION_DEV_ENABLED',
+            'SHARED_COLLECTION','SHARED_FISCAL'=>'INTRA_MANUAL_SHARED_WORKSPACE_WRITE_ENABLED',
+            'HISTORICAL_FISCAL'=>'INTRA_MANUAL_HISTORICAL_FISCAL_DEV_ENABLED',
+            'RECTIFICATION'=>'INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED',
+            'TPV'=>'INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED',
+            'MAIL'=>'INTRA_MANUAL_LINKED_INVOICE_MAIL_ENABLED',
+            'RECOVERY'=>'INTRA_MANUAL_UC023_POSTCOMMIT_RECOVERY_DEV_ENABLED',
+            default=>null,
+        };
+        return $flag!==null && getenv($flag)==='1'
+            && ($scope!=='UC004'||getenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED')==='1');
+    }
     public static function assertWrite(string $scope):void
-    {if(getenv('SIF_ENV')!=='development'&&!self::writeEnabled($scope))throw new RuntimeException('Operació vinculada no activada',503);}
+    {
+        if (!(getenv('SIF_ENV')==='development'?self::devWriteEnabled($scope):self::writeEnabled($scope)))
+            throw new RuntimeException('Operació vinculada no activada',503);
+    }
 }

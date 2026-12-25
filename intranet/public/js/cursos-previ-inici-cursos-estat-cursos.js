@@ -217,8 +217,8 @@
         }
     };
     const confirmProposals = async () => {
-        // The current public view never advertises this capability; the
-        // server's HTTP confirmation is independently fenced to 503.
+        // Server-rendered readiness is advisory only. Every POST still
+        // reauthorizes and checks the private execution bridge.
         if (!canConfirm() || saving || saveButton()?.disabled || !edition || !proposals.size) return;
         const csrf = root.querySelector('#course-status-preview-csrf')?.value;
         const [any,mes] = JSON.parse(edition);
@@ -325,7 +325,7 @@
             for (const control of body.querySelectorAll('button,input,select,textarea,fieldset')) control.disabled = true;
             for (const link of body.querySelectorAll('a[href]')) link.removeAttribute('href');
             impact = {code, edition, from:change.from, fingerprint:result.fingerprint};
-            message.textContent = 'Impacte consultat de ' + code + '. Cap operació executada; desament bloquejat.';
+            message.textContent = 'Impacte consultat de ' + code + '. Cap operació executada.' + (canConfirm() ? '' : ' Desament bloquejat.');
         } catch (error) {
             if (impactRequest !== controller || error.name === 'AbortError') return;
             impact = null; body.replaceChildren();
@@ -428,6 +428,7 @@
     const search = async () => {
         const form = root.querySelector('#course-status-search');
         const result = root.querySelector('#resultats-cerca');
+        const panel = root.querySelector('#course-status-results');
         const status = root.querySelector('#course-status-loading');
         if (saving || !form || !result || !status || !form.reportValidity()) return;
         active?.abort();
@@ -437,13 +438,15 @@
         const data = new FormData(form);
         const requestedEdition = JSON.stringify([data.get('any'), data.get('mes')]);
         if (edition !== requestedEdition) {
+            const previousEdition = edition;
             edition = requestedEdition;
             proposals.clear();
             showPreview();
-            notice('Edició nova: no es conserven les propostes de l’edició anterior.');
+            notice(previousEdition ? 'Edició nova: no es conserven les propostes de l’edició anterior.' : '');
         }
         rows = new Map();
         result.replaceChildren();
+        if (panel && !canConfirm()) panel.hidden = true;
         result.setAttribute('aria-busy','true');
         status.textContent = 'Carregant cursos…';
         try {
@@ -471,10 +474,16 @@
                 const link=document.createElement('a');
                 link.href='/curs/mostrar-curs/?'+new URLSearchParams({any,mes,curs:code});
                 link.target='_blank';link.rel='noopener noreferrer';
-                link.textContent='Informació';link.setAttribute('aria-label','Consultar curs '+code);
+                link.className='course-status-info';
+                link.title='Informació del curs '+code;
+                link.setAttribute('aria-label','Consultar curs '+code+' (nova pestanya)');
+                const icon=document.createElement('i');
+                icon.className='material-icons';icon.setAttribute('aria-hidden','true');icon.textContent='info';
+                link.append(icon);
                 info.replaceWith(link);
             }
             bindRows(result);
+            if (panel) panel.hidden = false;
             status.textContent = '';
         } catch (error) {
             if (active !== controller || error.name === 'AbortError') return;
@@ -542,6 +551,8 @@
         notice('S’han descartat les propostes locals en canviar l’edició.');
         const result = root.querySelector('#resultats-cerca');
         result?.replaceChildren(); result?.removeAttribute('aria-busy');
+        const panel = root.querySelector('#course-status-results');
+        if (panel && !canConfirm()) panel.hidden = true;
         const status = root.querySelector('#course-status-loading');
         if (status) status.textContent = 'Prem Cerca per actualitzar els resultats.';
     });

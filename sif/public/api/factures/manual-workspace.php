@@ -37,8 +37,10 @@ try {
         && \Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER)) && !(\Prisma\Sif\Service\ManualLinkedRuntime::readEnabled($config)&&\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))) {
         throw SifException::unavailable('Manual invoice workspace release disabled');
     }
+    if ($dev && !\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))
+        throw SifException::unavailable('Manual workspace requires PAY DEV HTTPS');
     $sif=ConnectionFactory::make($config);
-    if(!$dev) \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($sif,'sif');
+    \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($sif,'sif');
     $api=$config['internal_api']??[];
     $actor=(new InternalApiAuthenticator(
         $sif,new InternalApiRequestRepository(),
@@ -60,6 +62,14 @@ try {
             \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sif,$actor,$route[0],$route[1]);
         } elseif (!in_array($action,['UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT'],true)) {
             throw SifException::unavailable('Manual workspace terminal disabled');
+        }
+    } else {
+        $action=$payload['action']??null;
+        $route=is_string($action)?\Prisma\Sif\Service\ManualLinkedRuntime::action($action):null;
+        if ($route!==null && $route[1]) {
+            if (in_array($action,['CONFIRM_WORKSPACE_UC004','CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL'],true))
+                throw SifException::unavailable('Use the canonical linked terminal');
+            \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sif,$actor,$route[0],true);
         }
     }
     $withMailDraft=static function(array $result):array{

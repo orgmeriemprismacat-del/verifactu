@@ -8,6 +8,7 @@ use Prisma\Sif\Exception\SifException;
  * canonical UC005/UC074 permissions, fiscal source or classification. */
 final class ManualWorkspaceRectificationGate
 {
+    // Legacy compile-time release remains OFF; explicit environment admission is in ManualLinkedRuntime.
     public const TERMINAL_RELEASED=false;
     public static function enabled(array $config):bool
     {return ((self::TERMINAL_RELEASED&&($config['env']??null)==='development'&&getenv('SIF_ENV')==='development')||ManualLinkedRuntime::writeEnabled('RECTIFICATION',$config))

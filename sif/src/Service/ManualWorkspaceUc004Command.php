@@ -12,6 +12,7 @@ use Prisma\Sif\Repository\InvoiceBeforePaymentFiscalConfirmationRepository;
  * receipt, bank reference, or simulated service date is ever generated. */
 final class ManualWorkspaceUc004Command
 {
+    // Legacy compile-time release remains OFF; explicit environment admission is in ManualLinkedRuntime.
     public const TERMINAL_RELEASED = false;
 
     public static function enabled(array $config):bool
@@ -120,7 +121,7 @@ final class ManualWorkspaceUc004Command
             'candidate'=>['action'=>'CONFIRM_WORKSPACE_UC004','command_id'=>$cmd,'anchor'=>$anchor,'billing'=>$billing,'fingerprint'=>$prepared['fingerprint']]];
     }
 
-    /** Terminal consumer behind the original hard 503 and independent source gate.
+    /** Terminal consumer behind signed, operation-specific admission.
      * MySQL/HTTP acceptance remains required before release.
      * All actual invoice, sequence, coverage and PDF writes belong to UC004. */
     public function confirm(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing,

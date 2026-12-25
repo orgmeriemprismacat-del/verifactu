@@ -15,17 +15,17 @@ $gate=$read('src/Service/ManualFirstFractionTrustedReceiptGate.php');
 $issuer=$read('src/Service/ManualFirstFractionApprovedSettlement.php');
 $manifest=json_decode($read('config/pay-domain-deployment.json'),true,512,JSON_THROW_ON_ERROR);
 $proposal=$read('src/Service/Uc023FiscalApprovalProposal.php');
-$at503=strpos($http,'http_response_code(503);');
-$atReturn=strpos($http,"return;\n\nrequire dirname(__DIR__,3) . '/src/autoload.php';");
-$atAuth=strpos($http,'InternalApiAuthenticator');
-$atDispatch=strpos($http,'Uc023FirstManualSettlementDispatcher');
+$atGate=strpos($http,"ManualLinkedRuntime::writeEnabled('UC023'");
+$atAuth=strpos($http,'->authenticate(');
+$atAdmission=strpos($http,'ManualLinkedRuntime::begin(');
+$atDispatch=strpos($http,'->execute(');
 $checks=[
- 'endpoint is hard 503 before SIF authentication or dispatch'=>
-    $at503!==false && $atReturn!==false && $atAuth!==false &&
-    $atDispatch!==false && $at503<$atReturn && $atReturn<$atAuth,
- 'only an original reviewed UUID is accepted'=>
-    str_contains($http,"array_keys($request)!==['action','uuid_review']")
-    && str_contains($http,"'ISSUE_FIRST_MANUAL_F1'"),
+ 'endpoint checks explicit operation before HMAC and current workspace ACL before dispatch'=>
+    $atGate!==false && $atAuth!==false && $atAdmission!==false && $atDispatch!==false
+    && $atGate<$atAuth && $atAuth<$atAdmission && $atAdmission<$atDispatch,
+ 'only the canonical first and later workspace actions are accepted'=>
+    str_contains($http,"['CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL']")
+    && !str_contains($http,"'ISSUE_FIRST_MANUAL_F1'"),
  'separate fiscal and bank flags still OFF by default'=>
     str_contains($service,"getenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED') !== '1'")
     && str_contains($service,"getenv('SIF_UC023_HUMAN_BANK_REVIEW_SETTLEMENT_ENABLED') !== '1'"),

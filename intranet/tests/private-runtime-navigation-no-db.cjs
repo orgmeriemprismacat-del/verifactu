@@ -17,7 +17,8 @@ for (const name of ['IntranetProva.php','LegacyConnexioWeb.php','Date.php','Text
 for (const name of ['InvoiceFiscalCaseAccess.php','InvoiceTreatmentReviewRuntime.php','RefundRegistrationAccess.php','Uc001HistoricalDocumentRuntime.php','InvoiceTreatmentWorkflowRuntime.php']) {
     assert.doesNotMatch(read('app/'+name), /dirname\(__DIR__\)\s*\.\s*'\/'\s*\.\s*\$file/, name);
 }
-assert.match(read('app/LegacyConnexioWeb.php'), /private\/config\/parametres-connexio-web\.php/);
+assert.match(read('app/LegacyConnexioWeb.php'), /IntranetLegacyDatabaseConfig::read\('WEB'\)/);
+assert.match(read('app/IntranetLegacyDatabaseConfig.php'), /parametres-connexio-web\.php/);
 assert.match(read('app/InvoiceTreatmentWorkflowRuntime.php'), /file_get_contents\(__DIR__\s*\.\s*'\/LegacyInvoiceReadContext\.php'\)/);
 assert.match(read('app/SifIncidentSyncApplication.php'), /__DIR__ \. '\/SifInternalApiClient\.php'/);
 const routes=read('app/IntranetNavigationRoutes.php');
@@ -49,7 +50,8 @@ assert(writeAuth.includes('PendingRefundRoute::databaseUrl($db->connexio)'));
 assert(writeAuth.includes("$acl->assertUsernameRoute($actor,$route,'READ')"));
 assert(writeAuth.includes("$acl->assertUsernameRoute($actor,$route,'WRITE')"));
 assert(read('app/NotificationAudienceResolver.php').includes('PendingRefundRoute::databaseUrl($db)'));
-assert(routes.includes("if ($route === '/alumnes/pagaments/') return null;"));
+assert(routes.includes("if ($route === '/alumnes/pagaments/') {"));
+assert(routes.includes("if (!Uc002PaymentAccess::devEntryEnabled()) return null;"));
 assert(!read('app/ajax/menu.php').includes("$file = $intranetRoot . '/public' . $route"));
 const direct=routes.split('private const DIRECT_PAGES = [')[1].split('];')[0];
 for(const [,target] of direct.matchAll(/'([^']+\.php)'/g)){

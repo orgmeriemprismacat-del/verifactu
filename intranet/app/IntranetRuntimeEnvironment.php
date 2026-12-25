@@ -6,6 +6,11 @@ final class IntranetRuntimeEnvironment
 {
     private static ?string $loadedPath = null;
 
+    /** Separate complete connection bundles; a process override must not mix INI credentials. */
+    private const LEGACY_CONNECTION_PREFIXES = [
+        'INTRA_LEGACY_WEB_DB', 'INTRA_LEGACY_MOODLE_DB', 'INTRA_LEGACY_MOODLE_OLD_DB',
+    ];
+
     /** @return list<string> */
     private static function allowedKeys(): array
     {
@@ -22,6 +27,12 @@ final class IntranetRuntimeEnvironment
         }
         foreach (['SIF_LEGACY_INTRANET_DB', 'SIF_LEGACY_DB', 'SIF_LEGACY_HISTORY_DB'] as $prefix) {
             foreach (['DSN', 'USER', 'PASSWORD'] as $suffix) $keys[] = $prefix . '_' . $suffix;
+        }
+        foreach (self::LEGACY_CONNECTION_PREFIXES as $prefix) {
+            foreach (['HOST','NAME','USER','PASSWORD','PORT'] as $suffix) $keys[] = $prefix . '_' . $suffix;
+        }
+        foreach (['CURRENT','OLD'] as $campus) {
+            foreach (['PRE','PROD','TEST'] as $environment) $keys[] = 'INTRA_MOODLE_' . $campus . '_' . $environment . '_DATABASE';
         }
         // Explicit opt-in configuration for the already guarded discount
         // endpoints. These values may only be supplied by the private file or
@@ -55,6 +66,7 @@ final class IntranetRuntimeEnvironment
         // operator-owned private configuration; it does not enable a feature.
         foreach ([
             'INTRANET_ALLOWED_ORIGINS',
+            'INTRA_COURSE_STATUS_EXECUTION_DEV', 'INTRA_COURSE_STATUS_FACTORY_SHA256',
             'INTRA_COURSE_OUTCOME_WRITE_ENABLED', 'INTRA_COURSE_OUTCOME_WRITE_DSN',
             'INTRA_COURSE_OUTCOME_WRITE_USER', 'INTRA_COURSE_OUTCOME_WRITE_PASSWORD',
             'INTRA_GIFT_CARD_RECOVERY_ENABLED',
@@ -511,6 +523,15 @@ final class IntranetRuntimeEnvironment
             @error_log('INTRA_RUNTIME_UNKNOWN_KEYS_ADDITIONAL count=' . (count($unknown) - 20));
         }
         $values = array_intersect_key($values, $allowed);
+        // Process configuration wins as a whole bundle. A partial override remains
+        // incomplete and fails only when its legacy connector is requested.
+        foreach (self::LEGACY_CONNECTION_PREFIXES as $prefix) {
+            $bundle = array_map(static fn(string $suffix): string => $prefix . '_' . $suffix,
+                ['HOST','NAME','USER','PASSWORD','PORT']);
+            if (array_filter($bundle, static fn(string $key): bool => getenv($key) !== false) !== []) {
+                foreach ($bundle as $key) unset($values[$key]);
+            }
+        }
         // Validate everything before the first putenv. Never print or log values.
         $installed = [];
         try {
