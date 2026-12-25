@@ -161,6 +161,80 @@ final class PendingRefundRuntimeOwner
         return [$sif,$web];
     }
 
+    /** Strict internal commands; no amount, lot, owner, or approval supplied by a client. */
+    public static function withdrawalTransferCommand(array $cmd): array
+    {
+        $preview=($cmd['action']??null)==='preview_reserved_withdrawal_transfer';
+        if ((!$preview && ($cmd['action']??null)!=='confirm_reserved_withdrawal_transfer')
+            || count($cmd)!==($preview?6:7)
+            || !CourseReceiptOwnershipJournal::uuid($cmd['case_id']??null)
+            || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>=4294967294
+            || !is_int($cmd['origin']??null) || !is_int($cmd['destination']??null)
+            || min($cmd['origin'],$cmd['destination'])<1 || max($cmd['origin'],$cmd['destination'])>2147483647
+            || $cmd['origin']===$cmd['destination'] || !is_string($cmd['name']??null)
+            || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200
+            || (!$preview && !CourseReceiptOwnershipJournal::sha($cmd['scope_sha256']??null)))
+            throw new \DomainException('Invalid FAC044 withdrawal transfer command');
+        return [$preview,$cmd['case_id'],$cmd['version'],$cmd['origin'],$cmd['destination'],$cmd['name'],$cmd['scope_sha256']??null];
+    }
+
+    /** Existing shared fence and ledger/projector, no second economic writer.
+     * The private owner config must provision current receipt and consent
+     * readers plus an independent fiscal signing key and read-only custody. */
+    public function withdrawalTransfer(PDO $sif,array $identity,array $cmd):array
+    {
+        self::assertRouteGrant($identity);
+        if (getenv('SIF_ENV')!=='development' || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
+            throw new \DomainException('FAC044 withdrawal transfer unavailable');
+        [$preview,$case,$version,$origin,$destination,$name,$digest]=self::withdrawalTransferCommand($cmd);
+        $actor=$identity['actor_id']??null;
+        if (!CourseReceiptOwnershipJournal::actor($actor)) throw new \DomainException('FAC044 actor unavailable');
+        $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/config');
+        $path=$dir.'/fac044-withdrawal-transfer-owner.php';
+        if (!is_file($path)||is_link($path)||is_writable($dir)||is_writable($path)||(fileperms($path)&0022)!==0)
+            throw new \LogicException('FAC044 withdrawal owner not provisioned');
+        $config=(static fn(string $file)=>require $file)($path);
+        if (!is_array($config)||count($config)!==3 || !is_array($config['providers']??null)
+            || !is_string($config['approval_directory']??null)||!is_string($config['approval_public_key']??null)
+            || !($config['providers']['destination_consent_service']??null) instanceof CourseDestinationConsent
+            || !($config['providers']['ownership_receipt_approval']??null) instanceof \Closure
+            || isset($config['providers']['ownership_course_change']) || isset($config['providers']['ownership_receipt_only']))
+            throw new \LogicException('FAC044 independent transfer evidence unavailable');
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $attempted=false;
+        try {
+            if (!$sif->beginTransaction()||!$web->beginTransaction()) throw new \RuntimeException('FAC044 transaction unavailable');
+            $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
+            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids);
+            if (!$this->acquire($sif,$web,$baseline,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
+            // Deterministic UUID binds the same case version even across requests.
+            $h=hash('sha256','FAC044|DIRECT|'.$case.'|'.$version);
+            $operation=substr($h,0,8).'-'.substr($h,8,4).'-5'.substr($h,13,3).'-a'.substr($h,17,3).'-'.substr($h,20,12);
+            $context=['uuid_operation'=>$operation,'source_idpag'=>$baseline[$origin]['idpag'],
+                'destination_idpag'=>$baseline[$destination]['idpag']];
+            $identity['effective_role']='FAC044_WRITE';
+            $audit=(new PaymentAuditContextFactory())->build($this->base,$identity,[],'REALLOCATE','INTRANET','FAC044_RESERVED_TRANSFER');
+            $writer=new EnrollmentFundTransferService(new \Prisma\Sif\Database\TransactionRunner($sif),
+                new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator()),
+                new EnrollmentFundTransferPayloadBuilder());
+            $result=(new PendingRefundCases($sif))->transferReservedWithdrawal($web,$case,$origin,$version,$actor,$name,
+                $destination,$context,CourseTermsFundEvidence::commercialEvidence($web,$config['providers']),$this->fence,
+                static function(PDO $s,PDO $w,array $scope)use($config,$digest):array {
+                    if ($digest!==TransitionalCourseChangeEventBinding::digest($scope))
+                        throw new \DomainException('FAC044 preview changed');
+                    return ReservedWithdrawalApproval::read($s,$w,$scope,$config['approval_directory'],$config['approval_public_key']);
+                },$writer,$audit,$preview);
+            if ($preview) return ['ok'=>true]+$result; // finally rolls back the read-only preview.
+            if (!$sif->inTransaction()||!$sif->commit()||$sif->inTransaction())
+                throw new \RuntimeException('FAC044 transfer commit uncertain; recover original case');
+            return ['ok'=>true,'status'=>'PROJECTION_PENDING','case_id'=>$case,'version'=>$result['version']];
+        } finally { $this->finish($sif,$web,$attempted); }
+    }
+
     /** Called after HMAC, route and economic-role verification. The existing
      * canonical bridge validates the case ACL and exact UC028 approval. */
     public function registration(PDO $sif,array $config,array $identity,array $cmd): array
