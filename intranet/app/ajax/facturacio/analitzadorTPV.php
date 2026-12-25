@@ -25,10 +25,15 @@ try {
         }
         $parsed = IntranetTpvCsvReader::read($file['tmp_name']);
         require_once $root.'/IntranetTpvLegacyReader.php';
-        if (!$connexioWeb instanceof ConnexioWeb) throw new RuntimeException('Consulta WEB no disponible', 503);
-        $legacy = new IntranetTpvLegacyReader($connexioWeb);
         if (count($parsed['rows']) > 5000) throw new InvalidArgumentException('Màxim 5.000 registres per consulta històrica.', 422);
-         $historical = $legacy->findMany($parsed['rows']);
+        // The session bootstrap closes its WEB reader before returning.
+        $webReader = new ConnexioWeb();
+        try {
+            $webReader->connectarBD();
+            $historical = (new IntranetTpvLegacyReader($webReader))->findMany($parsed['rows']);
+        } finally {
+            $webReader->desconectarBD();
+        }
         foreach ($parsed['rows'] as $i => &$row) {
             $row = array_replace($row, $historical[$i]);
         }

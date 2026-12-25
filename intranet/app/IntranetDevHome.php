@@ -306,6 +306,7 @@ final class IntranetDevHome
                 '/cursos/ultimes-tasques/fer-informes-educacio/' => 'Fer informes Educació',
                 '/cursos/fi-cursos/curs-superat-no-superat/' => 'Curs superat / no superat',
                 '/facturacio/morosos/' => 'Control de morosos',
+                '/facturacio/analitzador-tpv/' => 'Analitzador TPV',
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
                 '/curs/mostrar-curs/' => 'Consulta del curs',
                 '/cursos/previ-inici-cursos/estat-cursos/' => 'Estat dels cursos',
