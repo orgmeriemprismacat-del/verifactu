@@ -15,13 +15,14 @@
     let impactRequest = null;
     const impacts = new Map(); // fingerprint per selected cancellation, never shared across editions
     let saving = false;
+    let reading = false;
     const uncertain = new Map(); // No automatic repeat after ambiguous results.
     const saveButton = () => root.querySelector('#guardar-canvis-envia');
     const canConfirm = () => saveButton()?.dataset.courseStatusConfirmReady === '1';
     const operationKey = code => edition + ':' + code;
     const updateSaveButton = () => {
         const button = saveButton();
-        if (button) button.disabled = !canConfirm() || saving || proposals.size === 0 || !edition
+        if (button) button.disabled = !canConfirm() || saving || reading || proposals.size === 0 || !edition
             || [...proposals.keys()].some(code => uncertain.has(operationKey(code)));
     };
     const count = v => Number.isSafeInteger(v) && v >= 0;
@@ -126,7 +127,7 @@
         if (status==='OWNER_RESULT_UNKNOWN') body.append(element('p','course-summary-warning','El darrer pas té un resultat incert; conserva la referència original. El resum mostra els darrers rebuts verificats.'));
         const actions=element('div','course-summary-actions');
         if (retry && canConfirm()) {
-            const button=element('button','boto-blau','Recuperar anul·lació original');
+            const button=element('button','course-status-button','Recuperar anul·lació original');
             button.type='button';button.addEventListener('click',()=>retry(button));actions.append(button);
         }
         const close=element('button','course-summary-action','Tancar resum');
@@ -380,7 +381,7 @@
             const action = document.createElement('td');
             if (change.to === '0' && ['1','P'].includes(change.from)) {
                 const button = document.createElement('button');
-                button.type = 'button'; button.className = 'boto-blau';
+                button.type = 'button'; button.className = 'course-status-button';
                 button.dataset.courseImpactCode = code; button.textContent = 'Consultar impacte';
                 button.disabled = !root.querySelector('#course-status-preview-csrf');
                 action.append(button);
@@ -451,9 +452,35 @@
             headers: {'Accept': 'text/html'}
         });
         if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) {
-            throw new Error('COURSE_STATUS_UNAVAILABLE');
+            const detail = await response.json().catch(() => null);
+            const ref = typeof detail?.reference === 'string' && /^[a-f0-9]{16}$/.test(detail.reference) ? detail.reference : '';
+            const error = new Error(response.status === 401 ? 'La sessió ha caducat. Torna a iniciar sessió.' :
+                response.status === 403 ? 'No tens autorització per consultar aquesta informació.' :
+                response.status === 422 ? 'Revisa l’any i el mes seleccionats.' :
+                'No s’han pogut carregar els cursos. Torna a provar la cerca.');
+            error.reference = ref;
+            error.publicMessage = error.message;
+            throw error;
         }
         return response.text();
+    };
+    const setSearchFeedback = (message, tone = 'neutral') => {
+        const status = root.querySelector('#course-status-loading');
+        const feedback = root.querySelector('#course-status-feedback');
+        if (status) status.textContent = message;
+        if (feedback) {
+            feedback.hidden = !message;
+            feedback.dataset.tone = tone;
+        }
+    };
+    const prepareResults = (any, mes) => {
+        const heading = root.querySelector('#course-status-fallback-heading');
+        if (heading) {
+            heading.hidden = false;
+            heading.querySelector('h2').textContent = any && mes ? 'Resultats de la cerca ' + mes + '/' + any : 'Resultats de la cerca';
+        }
+        const actions = root.querySelector('#course-status-actions');
+        if (actions) actions.hidden = !root.querySelector('#course-status-operation-rows')?.children.length;
     };
     const search = async () => {
         const form = root.querySelector('#course-status-search');
@@ -476,15 +503,18 @@
         }
         rows = new Map();
         result.replaceChildren();
-        if (panel) panel.hidden = !root.querySelector('#course-status-operation-rows')?.children.length;
+        if (panel) panel.hidden = false;
+        prepareResults(data.get('any'), data.get('mes'));
+        reading = true; updateSaveButton();
         result.setAttribute('aria-busy','true');
-        status.textContent = 'Carregant cursos…';
+        setSearchFeedback('Carregant cursos…', 'loading');
         try {
             const html = await fetchHtml('/ajax/cursos/buscarCursos.php', {
                 any: data.get('any'), mes: data.get('mes'), orderBy: order, asc
             }, controller.signal);
             if (active !== controller) return;
             result.innerHTML = html;
+            if (!result.querySelector('.course-status-result-header') || !result.querySelector('table')) throw new Error('La resposta de la consulta no és vàlida. Torna a provar la cerca.');
             // Keep the original sortable headers, make them keyboard accessible.
             for (const header of result.querySelectorAll('th.sorting')) {
                 const key = header.id.replace(/^th-/, '');
@@ -514,14 +544,18 @@
             }
             bindRows(result);
             if (panel) panel.hidden = false;
-            status.textContent = '';
+            root.querySelector('#course-status-fallback-heading').hidden = true;
+            const actions = root.querySelector('#course-status-actions');
+            if (actions) actions.hidden = false;
+            setSearchFeedback('');
         } catch (error) {
             if (active !== controller || error.name === 'AbortError') return;
             proposals.clear(); rows = new Map(); showPreview();
             notice('No es poden mantenir propostes sense verificar la lectura actual.');
-            status.textContent = 'No s’han pogut carregar els cursos. Torna a provar la cerca.';
+            result.replaceChildren();
+            setSearchFeedback((error.publicMessage || 'No s’han pogut carregar els cursos. Torna a provar la cerca.') + (error.reference ? ' Referència: ' + error.reference : ''), 'error');
         } finally {
-            if (active === controller) result.removeAttribute('aria-busy');
+            if (active === controller) { result.removeAttribute('aria-busy'); reading = false; updateSaveButton(); }
         }
     };
     root.addEventListener('submit', event => {
@@ -571,15 +605,16 @@
     root.addEventListener('change', event => {
         if (saving) return;
         if (!event.target.matches('#course-status-search select')) return;
-        active?.abort(); active = null;
+        active?.abort(); active = null; reading = false;
         clearImpact(); proposals.clear(); rows = new Map(); edition = null; showPreview();
         notice('S’han descartat els canvis en canviar l’edició.');
         const result = root.querySelector('#resultats-cerca');
         result?.replaceChildren(); result?.removeAttribute('aria-busy');
         const panel = root.querySelector('#course-status-results');
-        if (panel) panel.hidden = true;
-        const status = root.querySelector('#course-status-loading');
-        if (status) status.textContent = 'Prem Cerca per actualitzar els resultats.';
+        if (panel) panel.hidden = false;
+        const form = root.querySelector('#course-status-search');
+        prepareResults(form?.elements.any.value, form?.elements.mes.value);
+        setSearchFeedback('Prem Cerca per actualitzar els resultats.');
     });
     (async () => {
         try {
@@ -588,7 +623,7 @@
             if (!form) throw new Error('COURSE_STATUS_INVALID_VIEW');
             if (form.elements.any.value && form.elements.mes.value) search();
         } catch {
-            root.textContent = 'No s’ha pogut carregar l’apartat. Recarrega la pàgina o comprova els permisos.';
+            root.replaceChildren(element('p','course-status-init-error','No s’ha pogut carregar l’apartat. Recarrega la pàgina o comprova els permisos.'));
         } finally {
             root.removeAttribute('aria-busy');
         }
