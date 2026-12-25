@@ -9,20 +9,25 @@ use Prisma\Sif\Exception\SifException;
 final class IndependentBuilderFakeStatement extends \PDOStatement
 {
     public function __construct(private string $sql) {}
+    private array $params=[];
     public function execute(?array $params=null):bool
     {
         if (!str_contains($this->sql,'FROM entitats e LEFT JOIN')
-            && !str_contains($this->sql,'FROM entitats_resp')) {
+            && !str_contains($this->sql,'FROM entitats_resp')
+            && !str_contains($this->sql,'FROM intra_manual_invoice_entity_contact')) {
             throw new RuntimeException('Unexpected query in builder pure test');
         }
         if (($params[0]??null)!==42) {
             throw new RuntimeException('Builder selected an unexpected entity');
         }
+        $this->params=$params??[];
         return true;
     }
     public function fetchAll(int $mode=\PDO::FETCH_DEFAULT, mixed ...$args):array
     {
         if ($mode!==\PDO::FETCH_ASSOC)throw new RuntimeException('Unexpected mode');
+        if(str_contains($this->sql,'FROM intra_manual_invoice_entity_contact'))return
+            $this->params===[42,'other@example.org']?[['NOM'=>'Altra','COGNOMS'=>'Persona','CORREU'=>'other@example.org']]:[];
         if (str_contains($this->sql,'FROM entitats_resp')) {
             return [['NOM'=>'Responsable','COGNOMS'=>'Prova',
                 'CORREU'=>'test@example.org']];
@@ -180,4 +185,19 @@ $courseInitial=(new ReflectionMethod(\Prisma\Sif\Service\InvoiceService::class,
 proveBuilder(!array_key_exists('bank',$courseInitial),
     'other invoice families preserve their existing payment payload hash');
 
+$extra=$advance;
+$extra['contact']=['name'=>'Altra','surname'=>'Persona','email'=>'other@example.org'];
+$extra['receipt']['notes']="Observació interna\r\nSegona línia";
+$extraPayload=$builder->build($db,$extra,$command);
+proveBuilder($extraPayload['billing']['email']==='other@example.org','entity-scoped additional responsible');
+proveBuilder($extraPayload['payment']['notes']==="Observació interna\nSegona línia",'notes canonical');
+$mapped=(new ReflectionMethod(\Prisma\Sif\Service\InvoiceService::class,'buildInitialPaymentPayload'))
+    ->invoke($issuer,$extraPayload,'22222222-2222-4222-8222-222222222222');
+proveBuilder($mapped['notes']===$extraPayload['payment']['notes'],'canonical CHARGE notes passed');
+$bad=$extra;$bad['contact']['name']='Impostor';
+builderBlocked(static fn()=> $builder->build($db,$bad,$command),'reject altered additional contact');
+$bad=$extra;$bad['receipt']['notes']=str_repeat('x',501);
+builderBlocked(static fn()=> $builder->build($db,$bad,$command),'reject excessive notes');
+$bad=$draft;$bad['receipt']['notes']='No receipt';
+builderBlocked(static fn()=> $builder->build($db,$bad,$command),'reject notes on unpaid invoice');
 echo "Independent F1 builder with fake recipient SQL: PASS\n";

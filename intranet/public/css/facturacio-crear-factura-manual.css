@@ -263,3 +263,11 @@
 .manual-invoice .manual-linked-collection { background:#f7fafc; border:1px solid #d6e0e9; padding:16px; border-radius:8px; }
 .manual-invoice .manual-linked-collection > form > .manual-grid { grid-column:1/-1; }
 .manual-invoice .manual-linked-collection > form > button { justify-self:start; }
+
+.manual-invoice .manual-contact-selection { display:flex; flex-wrap:nowrap; align-items:end; gap:7px; }
+.manual-invoice .manual-contact-selection label { flex:1; min-width:0; }
+.manual-invoice #manual-add-contact { flex:0 0 auto; min-width:34px; font-size:17px; }
+.manual-invoice #manual-contact-add-actions { margin:10px 0; }
+.manual-invoice #manual-receipt-notes-field { margin:12px 0; }
+.manual-invoice #manual-receipt-notes-field textarea { width:100%; min-height:66px; padding:8px; border:1px solid #ccd9e3; border-radius:5px; font:inherit; resize:vertical; }
+.manual-invoice .manual-internal-notes { white-space:pre-wrap; overflow-wrap:anywhere; }

@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-CONTACTES-2026-12-25-01 — Observacions i responsables de factura manual
+
+**ACORDADA per Meriem:** observacions de cobrament bancari nou a NOTES canònic, contactes complementaris per entitat sense substituir principal, recuperació i diagnòstic de gates; cap flag. PHP WASM i Node PASS sense BD, migració DEV/grants/HTTP/FTP/visual NV. [Decisió](./DEC-INTRA-FACTURA-MANUAL-CONTACTES-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-FAC001-UX-OPERATIVA-2026-12-25-01 — Analitzador TPV orientat a Secretaria
 
 **ACORDADA per Meriem:** simplificar estètica i filtres per a usuaris no tècnics. Resultat operatiu únic, sis targetes, set columnes, detalls tècnics desplegables, cobertura incompleta separada d'absència. [Decisió i proves](./DEC-INTRA-FAC001-UX-OPERATIVA-2026-12-25-01.md). Node PASS (DOM sintètic); visual/HTTP/MySQL/PHP NV; cap flag ni desplegament.

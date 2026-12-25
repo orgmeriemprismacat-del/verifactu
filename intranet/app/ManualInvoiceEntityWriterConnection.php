@@ -4,7 +4,7 @@ declare(strict_types=1);
 /** Restricted, private, DEV-only writer. Never use ConnexioIntranet SELECT credentials. */
 final class ManualInvoiceEntityWriterConnection
 {
-    public static function open(): PDO
+    public static function open(bool $additional=false): PDO
     {
         require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
         IntranetRuntimeEnvironment::load();
@@ -55,6 +55,13 @@ final class ManualInvoiceEntityWriterConnection
         if (count($rows)!==4 || count(array_filter($rows,static fn($engine):bool =>
             strtoupper((string)$engine)!=='INNODB'))!==0) {
             throw new RuntimeException('Taules d’entitats/auditoria sense transaccions',503);
+        }
+        if($additional) {
+            $check=$db->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() "
+                ."AND TABLE_NAME='intra_manual_invoice_entity_contact'")->fetchColumn();
+            if(strtoupper((string)$check)!=='INNODB')
+                throw new RuntimeException('Migració de responsables complementaris no aplicada',503);
+            $db->query('SELECT ID_ENTITAT FROM intra_manual_invoice_entity_contact LIMIT 0');
         }
         return $db;
     }

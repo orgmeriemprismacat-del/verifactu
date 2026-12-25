@@ -158,4 +158,13 @@ $selected=$payload;
 $selected['draft']['send_preference']='arbitrary@example.org';
 invalid(static fn()=>ManualInvoiceDraftPreview::build($selected),'reject arbitrary mail address');
 
+$withNotes=$transfer;
+$withNotes['draft']['receipt']['notes']="Avís intern\r\nSegona línia";
+check(ManualInvoiceDraftPreview::build($withNotes)['receipt']['notes']==="Avís intern\nSegona línia",'internal payment notes normalized');
+$badNotes=$withNotes;$badNotes['draft']['receipt']['notes']=str_repeat('x',501);
+invalid(static fn()=>ManualInvoiceDraftPreview::build($badNotes),'note length');
+$badNotes=$withNotes;$badNotes['draft']['receipt']['notes']="No\x00";
+invalid(static fn()=>ManualInvoiceDraftPreview::build($badNotes),'note control');
+$badNotes=$payload;$badNotes['draft']['receipt']['notes']='No movement';
+invalid(static fn()=>ManualInvoiceDraftPreview::build($badNotes),'no notes without movement');
 echo "manual invoice preview: policy checks PASS\n";

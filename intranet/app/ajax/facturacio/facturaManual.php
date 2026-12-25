@@ -55,7 +55,7 @@ try {
         'PREVIEW'=>'AJAX_DRAFT_PREVIEW',default=>'AJAX_OPERATION'
     };
     if(getenv('SIF_ENV')!=='development') {
-        if(in_array($action,['ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CREATE_ENTITY','UPDATE_ENTITY','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
+        if(in_array($action,['ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
         $scope=match($action){'EXECUTE_UC004_WORKSPACE'=>'UC004','EXECUTE_SHARED_WORKSPACE_FISCAL'=>'SHARED_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT'=>'HISTORICAL_RECEIPT','EXECUTE_HISTORICAL_FISCAL'=>'HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'=>'TPV','LINKED_INVOICE_MAIL_QUEUE'=>'MAIL','UC023_WORKSPACE_POSTCOMMIT_RECOVERY','SHARED_WORKSPACE_RECOVER_PROJECTION'=>'RECOVERY','RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_APPROVE'=>'RECTIFICATION',default=>null};
         if($scope!==null)ManualLinkedRuntime::assertWrite($scope);
     }
@@ -486,6 +486,24 @@ try {
         $current=ManualInvoiceEntitySessionJournal::current($_SESSION,$actorId);
         if($current===null) {
             $response=['ok'=>true,'status'=>'NONE'];
+        } elseif($current['state']==='COMPLETED') {
+            // Preserve lost-ACK recovery without opening the disabled writer.
+            // Session completion already follows the durable actor-bound audit.
+            $db=new ConnexioIntranet();$db->connectarBD();
+            $saved=(new ManualInvoiceEntityReadModel())->detail($db,$current['entity_id']);
+            if(!is_string($current['revision'])||!hash_equals($current['revision'],$saved['revision']))
+                throw new RuntimeException('La fitxa ha canviat després de la comanda; cal revisió humana.',409);
+            if(isset($current['contact_hash'])){
+                $matches=0;
+                foreach($saved['contacts']??[] as $c){
+                    if(($c['primary']??true)!==false)continue;
+                    unset($c['primary']);
+                    if(hash_equals($current['contact_hash'],ManualInvoiceEntitySnapshot::contactHash($c)))$matches++;
+                }
+                if($matches!==1)throw new RuntimeException('El responsable desat no consta a la fitxa actual.',409);
+            }
+            $response=['ok'=>true,'status'=>'ENTITY_RECOVERED','command_id'=>$current['command_id'],
+                'entity_id'=>$saved['entity_id'],'revision'=>$saved['revision'],'can_create_duplicate'=>false];
         } else {
             // Read the actor-bound durable audit; never infer non-commit from
             // an absent record, an HTTP timeout or a browser reload.
@@ -888,10 +906,17 @@ try {
         }
         $response=['ok'=>true,'status'=>'DRAFT_PREVIEW_ONLY','preview'=>$draft,
             'issued'=>false,'payment_registered'=>false,'pdf_generated'=>false];
-    } elseif ($action==='CREATE_ENTITY' || $action==='UPDATE_ENTITY') {
+    } elseif (in_array($action,['CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT'],true)) {
         require_once $root.'/app/ManualInvoiceEntityWriterConnection.php';
         require_once $root.'/app/ManualInvoiceEntityWriter.php';
-        $writerDb=ManualInvoiceEntityWriterConnection::open();
+        $adding=$action==='ADD_ENTITY_CONTACT';
+        $writerDb=ManualInvoiceEntityWriterConnection::open($adding);
+        if($adding){
+            if(!is_array($input['contact']??null)||($input['billing']??null)!==[]
+                ||!is_int($input['entity_id']??null)||!is_string($input['expected_revision']??null))
+                throw new InvalidArgumentException('Dades del responsable incompletes',422);
+            ManualInvoiceEntitySnapshot::contact($input['contact']);
+        }
         $actorId=(string)$identity['actor_id'];
         ManualInvoiceEntitySessionJournal::reserve($_SESSION,$actorId,$input);
         $saved=(new ManualInvoiceEntityWriter())->save($writerDb,$input,$actorId);
@@ -936,6 +961,8 @@ try {
             (string)$identity['actor_id'],(array)$identity['roles'],
             ['action'=>'PREVIEW','command_id'=>$input['command_id'],'draft'=>$input['draft']]
         );
+        if(($result['_http_status']??null)===200&&($result['status']??null)==='BANK_RECEIPT_ALREADY_RECORDED')
+            throw new RuntimeException('Aquest cobrament ja consta al SIF; cal conciliar-lo, no emetre una segona factura.',409);
         if(($result['_http_status']??null)!==200
             || ($result['ok']??null)!==true
             || ($result['status']??null)!=='SIF_PREVIEW_VALID'
@@ -943,7 +970,17 @@ try {
             || ($result['total']??null)!==$local['totals']['total']
             || !is_string($result['fingerprint']??null)
             || preg_match('/^[a-f0-9]{64}$/D',$result['fingerprint'])!==1) {
-            throw new RuntimeException('Previsualització del SIF no autoritzada o pendent de conciliació',409);
+            $reason=match($result['error']??null){
+                'Save the entity in Intranet before issuing its invoice'=>'Cal seleccionar i desar l’entitat fiscal abans de validar amb el SIF.',
+                'Invoice fiscal identity differs from confirmed saved entity'=>'Les dades fiscals no coincideixen amb la fitxa desada.',
+                'Invoice contact changed since confirmed preview','Invoice contact not saved for selected entity'=>'Selecciona un responsable desat d’aquesta entitat i torna a previsualitzar.',
+                'Additional saved contact is unavailable'=>'No es pot llegir el responsable complementari al SIF; comprova migració i permís SELECT.',
+                'Mixed tax regimes require separate fiscal qualification'=>'Règims fiscals mixtos no qualificats: SIF_MANUAL_INVOICE_MIXED_TAX_DEV_ENABLED està desactivat.',
+                'Non-educational tax requires separate fiscal qualification'=>'IVA no educatiu no qualificat: SIF_MANUAL_INVOICE_NONEDUCATIONAL_TAX_DEV_ENABLED està desactivat.',
+                'Transfer receipt differs from invoice total; installments require their dedicated SIF coverage'=>'L’import del cobrament difereix del total. Cal el circuit de conciliació/fraccionament.',
+                default=>'Previsualització del SIF no autoritzada o pendent de conciliació'
+            };
+            throw new RuntimeException($reason,409);
         }
         if(($result['eligible_for_issue']??null)===true){
             ManualInvoiceIssueSessionJournal::preview(
@@ -957,6 +994,11 @@ try {
         $response=['ok'=>true,'status'=>'SIF_PREVIEW_VALID',
             'fingerprint'=>$result['fingerprint'],'total'=>$result['total'],
             'eligible_for_issue'=>$result['eligible_for_issue']===true,
+            'blocking_flags'=>array_values(array_intersect(
+                is_array($result['blocking_flags']??null)?$result['blocking_flags']:[],
+                ['SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED','SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED',
+                 'SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED']
+            )),
             'already_issued'=>$result['already_issued']??false,
             'receipt_mode'=>$result['receipt_mode']??null,
             'requires_human_bank_check'=>$result['requires_human_bank_check']??null,

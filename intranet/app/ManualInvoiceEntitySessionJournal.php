@@ -42,7 +42,7 @@ final class ManualInvoiceEntitySessionJournal
             }
         }
         $session[self::KEY] = [
-            'actor' => $actor, 'command_id' => $id,
+            'actor' => $actor, 'command_id' => $id, 'action'=>$request['action'],
             'request_sha256' => $hash, 'at' => time(),
             'state' => 'DISPATCHED',
         ];
@@ -94,6 +94,7 @@ final class ManualInvoiceEntitySessionJournal
         if ($entry['state'] === 'COMPLETED') {
             $out['entity_id'] = $entry['entity_id'] ?? null;
             $out['revision'] = $entry['revision'] ?? null;
+            if(isset($entry['contact_hash']))$out['contact_hash']=$entry['contact_hash'];
         }
         return $out;
     }
@@ -110,6 +111,13 @@ final class ManualInvoiceEntitySessionJournal
             || preg_match('/^[0-9a-f]{64}$/D', $result['revision']) !== 1) {
             throw new RuntimeException('No es pot acreditar el resultat d’entitat', 409);
         }
+        if(($session[self::KEY]['action']??null)==='ADD_ENTITY_CONTACT'&&!isset($result['contact_hash']))
+            throw new RuntimeException('Falta l’acreditació del responsable desat',409);
+        if(array_key_exists('contact_hash',$result)){
+            if(!is_string($result['contact_hash'])||preg_match('/^[a-f0-9]{64}$/D',$result['contact_hash'])!==1)
+                throw new RuntimeException('Hash del responsable invàlid',409);
+            $session[self::KEY]['contact_hash']=$result['contact_hash'];
+        }else unset($session[self::KEY]['contact_hash']);
         $session[self::KEY]['entity_id'] = $result['entity_id'];
         $session[self::KEY]['revision'] = $result['revision'];
         $session[self::KEY]['state'] = 'COMPLETED';
@@ -129,7 +137,7 @@ final class ManualInvoiceEntitySessionJournal
         $allowed = ['action','command_id','entity_id','expected_revision','billing','contact'];
         if (array_diff(array_keys($request), $allowed) !== []
             || array_diff($allowed, array_keys($request)) !== []
-            || !in_array($request['action'], ['CREATE_ENTITY','UPDATE_ENTITY'], true)
+            || !in_array($request['action'], ['CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT'], true)
             || !is_string($request['command_id'])
             || preg_match(
                 '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di',
