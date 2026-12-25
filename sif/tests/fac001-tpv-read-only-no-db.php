@@ -61,5 +61,14 @@ same($project([$base],array_replace($reply,['items'=>[]]))['rows'][0]['status'],
 same($project([$base],array_replace($reply,['mutation_performed'=>true]))['rows'][0]['status'],'SIF_UNAVAILABLE','mutation response rejected');
 same($project([array_replace($base,['legacy_status'=>'NOT_FOUND'])],array_replace($reply,['items'=>[$status([$p],[$n],[$e],$a)]]))['rows'][0]['status'],'MATCHED','SIF sufficient, no historical movement required');
 same($project([array_replace($base,['legacy_status'=>'AMOUNT_CONFLICT'])],array_replace($reply,['items'=>[$status([$p],[$n],[$e],$a)]]))['rows'][0]['status'],'CONFLICT','cross-source amount conflict');
+$unconfirmed=array_replace($reply,['items'=>[$status([$p],[],[],$a)]]);
+$warning=$project([$base],$unconfirmed)['rows'][0];
+same($warning['status'],'REGISTERED_EVIDENCE_PENDING','historic registered vs missing callback');
+same($warning['sif_status'],'REGISTERED_EVIDENCE_PENDING','SIF warning not discrepancy');
+same($warning['difference_code'],'SIF_CHARGE_WITH_UNCONFIRMED_SOURCE','retain evidence warning');
+same($project([array_replace($base,['legacy_status'=>'NOT_FOUND'])],$unconfirmed)['rows'][0]['status'],'REGISTERED_EVIDENCE_PENDING','registered SIF even without legacy');
+same($project([array_replace($base,['legacy_status'=>'AMOUNT_CONFLICT'])],$unconfirmed)['rows'][0]['status'],'CONFLICT','actual historical conflict is not hidden');
+same($project([$base],array_replace($reply,['items'=>[$status([array_replace($p,['IMPORT'=>'49.99'])],[],[],$a)]]))['rows'][0]['status'],'CONFLICT','actual amount mismatch retained');
+
 same($project([array_replace($base,['status'=>'IGNORED'])],null)['rows'][0]['status'],'IGNORED','denials not analyzed');
 echo "PASS FAC001 read-only movement classification and source projection\n";

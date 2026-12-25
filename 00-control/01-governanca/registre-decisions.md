@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FAC001-PARITAT-AVIS-SMTP-2026-12-25-01 — Analitzador TPV: paritat, avís i SMTP QA
+
+**Petició de Meriem:** vuit correccions visuals i funcionals. Capçalera UC004, filtres amples, icones lliures, detalls agrupats; cobrament SIF confirmat amb assignació completa però callback no validat es mostra registrat amb avís, no absència ni discrepància d'import. Handoff segur mantingut. SUPERADA PARCIALMENT la barrera legacy d'incidències per política QA exclusiva amb mateix runtime gate, sense activar cap flag; SMTP general intacte. PHP WASM/Node/SQLite PASS offline; visual/HTTP/MySQL/SMTP/FTP NV. [Decisió](./DEC-INTRA-FAC001-PARITAT-AVIS-SMTP-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-2023-IDENTITAT-MOODLE-LEGACY-2026-12-25-01 — Preservar arquitectura Moodle original
 
 **ACORDADA per Meriem:** retirar el plugin candidat #2310 i mantenir els dos connectors legacy per lectura. Els editors originals només escriuen WEB; la discrepància del campus es resol separadament. PENDING es conserva fins a la verificació del compte i confirmació explícita de l'operador; no acreditar invalidació automàtica de sessions/MUC. MyISAM READ, PAY, immutabilitat i gates intactes. [Decisió](DEC-INTRA-2023-IDENTITAT-MOODLE-LEGACY-2026-12-25-01.md). QA física NV; cap flag activat.

@@ -38,9 +38,9 @@ try {
     <section class="tpv-card" aria-labelledby="tpv-import-title">
         <header class="tpv-heading">
             <h2 id="tpv-import-title">Importar fitxer TPV de Redsys</h2>
-            <p>Comprova si els cobraments i les devolucions de Redsys ja estan registrats. Si falta un cobrament, revisa’l i gestiona’l des de <a href="/facturacio/factures/crear-factura-manual/">Crear factura manual</a>. L’anàlisi no registra cobraments ni factures.</p>
         </header>
         <div class="tpv-body">
+            <p class="tpv-intro">Comprova si els cobraments i les devolucions de Redsys ja estan registrats. Si falta un cobrament, revisa’l i gestiona’l des de <a href="/facturacio/factures/crear-factura-manual/">Crear factura manual</a>. L’anàlisi no registra cobraments ni factures.</p>
             <form id="tpv-form" method="post" enctype="multipart/form-data">
                 <div class="tpv-field">
                     <label for="tpv-csv">Fitxer CSV de Redsys</label>
@@ -56,9 +56,9 @@ try {
     <section id="tpv-results" class="tpv-card" hidden aria-labelledby="tpv-results-title">
         <header class="tpv-heading">
             <h2 id="tpv-results-title">Resultats de l’anàlisi</h2>
-            <p>Selecciona un resultat per filtrar les operacions. Les operacions no comprovades no es consideren pendents de registrar.</p>
         </header>
         <div class="tpv-body">
+            <p class="tpv-intro">Selecciona un resultat per filtrar les operacions. Les operacions no comprovades no es consideren pendents de registrar.</p>
             <div id="tpv-counts" class="tpv-summary" role="group" aria-label="Filtrar pel resultat de l’anàlisi"></div>
             <div class="tpv-filters">
                 <div class="tpv-field">
@@ -67,6 +67,7 @@ try {
                 </div>
                 <button id="tpv-reset" type="button" class="btn btn-outline-secondary">Netejar filtres</button>
             </div>
+            <p id="tpv-invoice-hint" class="tpv-muted" role="status"></p>
             <div id="tpv-table-wrap" class="ps tpv-table-wrap" tabindex="0" role="region" aria-label="Moviments del TPV">
                 <table class="tpv-table">
                     <caption class="tpv-sr-only">Moviments analitzats del fitxer CSV</caption>
@@ -102,7 +103,7 @@ try {
             <button type="button" id="tpv-incident-close" class="tpv-icon-action" aria-label="Tancar incidència" title="Tancar incidència">×</button>
         </header>
         <div class="tpv-dialog-body">
-            <p>S'enviarà la informació de l'operació a Suport Informàtic, segons la configuració de correu de l'entorn.</p>
+            <p>Revisa el moviment i afegeix les observacions que calgui. A DEV el correu s’envia a la bústia de proves configurada per a Suport Informàtic.</p>
             <div id="tpv-incident-summary" class="tpv-incident-summary"></div>
             <form id="tpv-incident-form">
                 <label for="tpv-incident-notes">Observacions (opcional)</label>

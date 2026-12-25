@@ -160,6 +160,39 @@ final class MailConfig {
         return $count > 0;
     }
 
+    /**
+     * FAC-001 only: the explicitly approved manual internal incident channel
+     * uses the existing runtime notification QA gate, not the disabled legacy
+     * bulk-mail test constants. Never enables the generic send() method.
+     */
+    public static function tpvIncidentQaRecipient(): ?string {
+        if (getenv('SIF_ENV') !== 'development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') return null;
+        $qa = trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+        return in_array(self::domain($qa), ['prisma.cat','formacio.prisma.cat'], true) ? $qa : null;
+    }
+
+    /** Single QA recipient, only Comvive authenticated TLS, no attachments,
+     * no arbitrary subject or other recipients. Generic send gates unchanged. */
+    public static function sendTpvIncidentQa($mailer, string $qa): string {
+        $current = self::tpvIncidentQaRecipient();
+        if ($current === null || !hash_equals($current,$qa)) return 'blocked';
+        try {
+            $to=$mailer->getToAddresses();
+            if (count($to)!==1 || !isset($to[0][0]) || strcasecmp($to[0][0],$qa)!==0
+                || $mailer->getCcAddresses()!==[] || $mailer->getBccAddresses()!==[]
+                || $mailer->getAttachments()!==[]
+                || $mailer->Host!==self::COMVIVE_HOST || $mailer->SMTPAuth!==true
+                || $mailer->SMTPSecure!=='tls' || (int)$mailer->Port!==self::PORT
+                || self::domain($mailer->Username)!=='formacio.prisma.cat'
+                || strcasecmp($mailer->From,$mailer->Username)!==0
+                || !preg_match('/^\[DEV QA\] Incidència Analitzador TPV · [a-f0-9]{16}$/D',$mailer->Subject))
+                return 'blocked';
+        } catch (Throwable $e) { return 'blocked'; }
+        try {
+            return $mailer->send() ? 'sent' : 'review';
+        } catch (Throwable $e) { return 'review'; }
+    }
+
     public static function send($mailer) {
         try {
             if (self::testMode()) {
@@ -180,3 +213,4 @@ final class MailConfig {
         }
     }
 }
+

@@ -6,7 +6,7 @@ const form = el('tpv-form'), message = el('tpv-message'), results = el('tpv-resu
 let rows = [], page = 0, busy = false, activeFilter = '';
 let summaryButtons = [];
 const upload = form.querySelector("button");
-const labels = {REVIEW:'Per revisar', IGNORED:'Ignorat', AUTHORIZATION:'Autorització', REFUND:'Devolució', MATCHED:'Correcte al SIF', HISTORICAL:'Històric (GESTIÓ)', PENDING:'Pendent', CONFLICT:'Discrepància', MISSING_SOURCE:'No registrat', DUPLICATE:'Duplicat', SIF_UNAVAILABLE:'SIF no consultat', INCOMPLETE:'Consulta incompleta'};
+const labels = {REGISTERED_EVIDENCE_PENDING:'Registrat · evidència TPV pendent',REVIEW:'Per revisar', IGNORED:'Ignorat', AUTHORIZATION:'Autorització', REFUND:'Devolució', MATCHED:'Correcte al SIF', HISTORICAL:'Històric (GESTIÓ)', PENDING:'Pendent', CONFLICT:'Discrepància', MISSING_SOURCE:'No registrat', DUPLICATE:'Duplicat', SIF_UNAVAILABLE:'SIF no consultat', INCOMPLETE:'Consulta incompleta'};
 const sifLabels={...labels,MISSING_SOURCE:'Moviment no localitzat'};
 const diagnosticLabels={
  TPV_CLIENT_CONFIG:'Configuració de connexió interna al SIF incompleta o no vàlida.',
@@ -54,7 +54,7 @@ const differenceLabels={
  NO_SIF_MOVEMENT:'No hi ha moviment corresponent al SIF', SIF_METHOD_MISMATCH:'Mètode de pagament discrepant',
  SIF_MOVEMENT_NOT_CONFIRMED:'Moviment SIF no confirmat', SIF_INVALID_ALLOCATION:'Assignació fiscal no vàlida',
  SIF_ALLOCATION_AMOUNT_MISMATCH:'Assignacions a factures inexistents o amb import discrepant',
- SIF_CHARGE_WITH_UNCONFIRMED_SOURCE:'Cobrament registrat però notificació no confirmada',
+ SIF_CHARGE_WITH_UNCONFIRMED_SOURCE:'Cobrament confirmat i assignat a factures; falta una notificació Redsys validada',
  SIF_INSPECTION_UNAVAILABLE:'No s’ha pogut consultar el SIF'
 };
 const legacyLabels = {ORDER_CANDIDATE:'Coincidència per comanda',HOLDER_CANDIDATE:'Possible coincidència per titular',AMOUNT_CONFLICT:'Import discrepant',AMBIGUOUS:'Diverses coincidències',NOT_FOUND:'No localitzat',NOT_CHECKED:'No consultat'};
@@ -62,13 +62,14 @@ const money = v => Number.isInteger(v) ? (v/100).toLocaleString('ca-ES',{style:'
 const groups = {'':'Totes les operacions',REGISTERED:'Registrats',MISSING:'No registrats',REVIEW:'Per revisar',UNCHECKED:'No comprovats',IGNORED:'Ignorats'};
 const rowLabels = {REGISTERED:'Registrat',MISSING:'No registrat',REVIEW:'Per revisar',UNCHECKED:'No comprovat',IGNORED:'Ignorat'};
 function bucket(r) {
- if (['MATCHED','HISTORICAL'].includes(r.status)) return 'REGISTERED';
+ if (['MATCHED','HISTORICAL','REGISTERED_EVIDENCE_PENDING'].includes(r.status)) return 'REGISTERED';
  if (r.status==='MISSING_SOURCE') return 'MISSING';
  if (['SIF_UNAVAILABLE','INCOMPLETE'].includes(r.status)) return 'UNCHECKED';
  if (r.status==='IGNORED') return 'IGNORED';
  return 'REVIEW';
 }
 const explanations = {
+ REGISTERED_EVIDENCE_PENDING:'Cobrament registrat i assignat a factures. Notificació TPV no validada.',
  MATCHED:'El moviment ja consta registrat.', HISTORICAL:'El moviment ja consta registrat.',
  MISSING_SOURCE:'No s’ha trobat cap registre corresponent.', PENDING:'El moviment està pendent de confirmar.',
  CONFLICT:'Les dades no coincideixen o la coincidència és dubtosa.', DUPLICATE:'Hi ha més d’una coincidència o una operació repetida.',
@@ -109,7 +110,7 @@ const iconPaths={
 };
 function iconAction(label,icon,href,handler) {
  const control=make(href?'a':'button',undefined,'tpv-icon-action');
- control.title=label;control.setAttribute('aria-label',label);
+ control.title=label;control.dataset.icon=icon;control.setAttribute('aria-label',label);
  if(href){control.href=href;control.target='_blank';control.rel='noopener noreferrer';}
  else {control.type='button'; if(handler)control.addEventListener('click',handler);else control.disabled=true;}
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -119,20 +120,52 @@ function iconAction(label,icon,href,handler) {
 }
 const dialog=el('tpv-detail-dialog');
 el('tpv-detail-close').addEventListener('click',()=>dialog.close());
-function detailLines(r) {
+function manualEligible(r) {
+ return r.type==='AUTHORIZATION'&&r.status==='MISSING_SOURCE'&&r.legacy_status==='NOT_FOUND'
+    &&r.sif_movement_count===0&&typeof r.manual_handoff==='string'&&/^[a-f0-9]{32}$/.test(r.manual_handoff);
+}
+function invoiceReason(r) {
+ if(manualEligible(r))return 'Obrir Factura manual amb les dades del cobrament.';
+ if(r.type!=='AUTHORIZATION'||r.status==='IGNORED')return 'No és un cobrament autoritzat.';
+ if(Number.isInteger(r.sif_movement_count)&&r.sif_movement_count>0)return 'El cobrament ja consta al SIF; no s’ha de duplicar.';
+ if(r.legacy_status==='ORDER_CANDIDATE')return 'El cobrament consta a GESTIÓ històrica.';
+ if(['INCOMPLETE','SIF_UNAVAILABLE'].includes(r.status))return 'Cal completar la comprovació.';
+ if(r.status==='PENDING')return 'Hi ha un cobrament o evidència pendent de processar.';
+ if(r.status==='MISSING_SOURCE')return 'No es pot identificar inequívocament el cobrament.';
+ return 'Cal revisar les coincidències abans de crear una factura.';
+}
+function detailSection(parent,title,fields) {
+ const section=make('section',undefined,'tpv-detail-section');
+ section.append(make('h3',title));
+ const grid=make('dl',undefined,'tpv-detail-grid');
+ for(const [label,value,wide] of fields) {
+  const field=make('div',undefined,'tpv-detail-field'+(wide?' tpv-detail-field-wide':''));
+  field.append(make('dt',label),make('dd',value===null||value===undefined||value===''?'—':String(value)));
+  grid.append(field);
+ }
+ section.append(grid);parent.append(section);
+}
+function renderDetails(content,r,includeInvoice) {
+ content.replaceChildren();
+ const outcome=make('div',undefined,'tpv-detail-result');outcome.dataset.status=bucket(r);
+ outcome.append(make('strong',labels[r.status]||r.status||'—'),make('p',explanations[r.status]||'Cal revisar aquesta operació.'));
+ content.append(outcome);
+ detailSection(content,'Dades del moviment',[
+  ['Comanda',r.order],['Import',money(r.eur_cents)],['Titular / DNI-NIE',r.holder],
+  ['Data i hora',[r.source_date||r.date,r.source_time||r.time].filter(Boolean).join(' ')],
+  ['Tipus',labels[r.type]||r.source_type||r.type],['Registre CSV',r.record],
+  ['Concepte',r.concept,true]
+ ]);
+ const checks=[['SIF',sifLabels[r.sif_status]||'No consultat'],['GESTIÓ històrica',legacyLabels[r.legacy_status]||'No consultat']];
+ if(Number.isInteger(r.sif_movement_count))checks.push(['Moviments SIF',r.sif_movement_count]);
  const reasons=[...(Array.isArray(r.reasons)?r.reasons:[]),r.difference_code].filter(Boolean).map(reason=>differenceLabels[reason]||reason);
- const lines=['Registre CSV: '+(r.record??'—'),'Comanda: '+(r.order??'—'),'Titular: '+(r.holder??'—'),
-  'Concepte: '+(r.concept??'—'),'Data i hora: '+[r.date,r.time].filter(Boolean).join(' '),'Import: '+money(r.eur_cents),
-  'Resultat: '+(labels[r.status]||r.status||'—'),'SIF: '+(sifLabels[r.sif_status]||'No consultat'),
-  'GESTIÓ històrica: '+(legacyLabels[r.legacy_status]||'No consultat')];
- if(Number.isInteger(r.sif_movement_count))lines.push('Moviments del tipus al SIF: '+r.sif_movement_count);
- if(reasons.length)lines.push('Motius: '+[...new Set(reasons)].join(', '));
- if(r.resolution_action)lines.push('Indicació: '+r.resolution_action);
- return lines;
+ if(reasons.length)checks.push(['Motius',[...new Set(reasons)].join(', '),true]);
+ if(includeInvoice)checks.push(['Factura manual',invoiceReason(r),true]);
+ if(r.resolution_action)checks.push(['Indicació',r.resolution_action,true]);
+ detailSection(content,'Comprovacions',checks);
 }
 function showDetails(r) {
- const content=el('tpv-detail-body');content.replaceChildren();
- for(const line of detailLines(r))content.append(make('p',line));
+ renderDetails(el('tpv-detail-body'),r,true);
  dialog.showModal();
 }
 const incidentDialog=el('tpv-incident-dialog'), incidentForm=el('tpv-incident-form');
@@ -140,22 +173,22 @@ const incidentSubmit=el('tpv-incident-submit'), incidentClose=el('tpv-incident-c
 const incidentNotes=el('tpv-incident-notes'), incidentStatus=el('tpv-incident-status');
 let incidentRow=null, incidentBusy=false;
 const incidentResults=new Map();
-function incidentFeedback(status,ref) {
- const texts={sent:'Incidència enviada: el servidor de correu l’ha acceptat. Referència: ',
+function incidentFeedback(status,ref,code) {
+ const diagnostics={SMTP_RUNTIME_DISABLED:'El correu de notificacions DEV està desactivat (SIF_NOTIFICATION_SMTP_ENABLED).',SMTP_QA_RECIPIENT:'Falta una bústia de proves interna vàlida (SIF_DEV_SMTP_TEST_RECIPIENT).',SMTP_PROFILE:'No s’ha pogut llegir el perfil SMTP de Secretaria.',SMTP_TRANSPORT:'El perfil SMTP no permet el transport Comvive autenticat.',SMTP_LIBRARY:'PHPMailer no està disponible.',SMTP_POLICY:'La política de destinataris o transport ha rebutjat el correu.',SMTP_UNCERTAIN:'Resposta SMTP no confirmada.'};
+ const texts={sent:'Incidència enviada a la bústia de proves: el servidor de correu l’ha acceptat. Referència: ',
   review:'No s’ha pogut confirmar l’enviament. No el repeteixis sense revisar la referència: ',
   blocked:'Correu no enviat: la configuració SMTP de DEV no permet l’enviament. Referència: '};
- incidentStatus.textContent=(texts[status]||'Enviament no confirmat. Referència: ')+(ref||'—');
+ incidentStatus.textContent=(status==='blocked'&&diagnostics[code]?'Correu no enviat: '+diagnostics[code]+' Referència: ':texts[status]||'Enviament no confirmat. Referència: ')+(ref||'—');
  incidentStatus.dataset.state=status==='sent'?'success':'error';
  incidentSubmit.disabled=status!=='blocked';
 }
 function showIncident(r) {
  if(incidentBusy)return;
  incidentRow=r;
- const summary=el('tpv-incident-summary');summary.replaceChildren();
- for(const line of detailLines(r))summary.append(make('p',line));
+ renderDetails(el('tpv-incident-summary'),r,false);
  incidentNotes.value='';incidentStatus.textContent='';incidentStatus.dataset.state='';incidentSubmit.disabled=false;
  const prior=incidentResults.get(r.incident_token);
- if(prior)incidentFeedback(prior.status,prior.reference);
+ if(prior)incidentFeedback(prior.status,prior.reference,prior.diagnostic_code);
  incidentDialog.showModal();
 }
 incidentClose.addEventListener('click',()=>{if(!incidentBusy)incidentDialog.close();});
@@ -177,7 +210,7 @@ incidentForm.addEventListener('submit',async e=>{
    throw new Error('Unconfirmed');
   }
   if(json.report.status!=='blocked')incidentResults.set(token,json.report);
-  incidentFeedback(json.report.status,json.report.reference);
+  incidentFeedback(json.report.status,json.report.reference,json.report.diagnostic_code);
  }catch(err){
   // A retry is safe for the same token: server retains accepted/uncertain state.
   incidentStatus.textContent='No s’ha pogut confirmar la resposta. Torna a comprovar l’enviament amb el mateix registre.';
@@ -190,6 +223,8 @@ function render() {
  for (const {box,status} of summaryButtons) box.setAttribute('aria-pressed',String(status===activeFilter));
  const filtered=rows.filter(r=>(!activeFilter||bucket(r)===activeFilter)
   && (!query||[r.order,r.holder,r.concept].some(value=>normalizeSearch(value).includes(query))));
+ const eligibleCount=rows.filter(manualEligible).length;
+ el('tpv-invoice-hint').textContent=eligibleCount?eligibleCount+' cobrament(s) no registrat(s) amb accés a Factura manual.':'Cap cobrament apte per a Factura manual en aquest fitxer. Els registres existents o pendents de revisar no es tornen a facturar.';
  const pages=Math.max(1,Math.ceil(filtered.length/pageSize)); page=Math.max(0,Math.min(page,pages-1));
  const body=el('tpv-rows'); body.replaceChildren();
  for (const r of filtered.slice(page*pageSize,(page+1)*pageSize)) {
@@ -200,15 +235,14 @@ function render() {
   let displayConcept=concept;
   if (holder && concept.includes('|') && normalizeSearch(concept.split('|')[0])===normalizeSearch(holder)) displayConcept=concept.slice(concept.indexOf('|')+1).trim();
   identity.append(make('strong',holder||'—')); if(displayConcept) identity.append(make('div',displayConcept));
-  const group=bucket(r), tag=make('span',rowLabels[group],'tpv-status'); tag.dataset.status=group;
+  const group=bucket(r), tag=make('span',r.status==='REGISTERED_EVIDENCE_PENDING'?'Registrat · avís':rowLabels[group],'tpv-status'); tag.dataset.status=group;
   result.append(tag,make('small',r.status==='IGNORED' && r.reasons?.includes('NOT_AUTHORIZED')?'Operació no autoritzada.':explanations[r.status]||'Cal revisar aquesta operació.'));
   const actions=make('div',undefined,'tpv-row-actions');
   const student=/^[A-Za-z0-9 .\/-]{3,30}$/.test(holder)?'/alumnes/mostrar-alumne/#/'+encodeURIComponent(holder):null;
   actions.append(iconAction(student?'Consultar alumne':'Consultar alumne: titular no identificat','user',student));
   actions.append(iconAction('Consultar detalls','info',null,()=>showDetails(r)));
-  const eligible=r.type==='AUTHORIZATION'&&r.status==='MISSING_SOURCE'&&r.legacy_status==='NOT_FOUND'
-    &&r.sif_movement_count===0&&typeof r.manual_handoff==='string'&&/^[a-f0-9]{32}$/.test(r.manual_handoff);
-  actions.append(iconAction(eligible?'Crear factura manual':'Crear factura manual: operació no apta o no comprovada','invoice',
+  const eligible=manualEligible(r);
+  actions.append(iconAction(eligible?'Crear factura manual':'Crear factura manual: '+invoiceReason(r),'invoice',
     eligible?'/facturacio/factures/crear-factura-manual/#tpv-handoff='+encodeURIComponent(r.manual_handoff):null));
   const reportable=typeof r.incident_token==='string'&&/^[a-f0-9]{32}$/.test(r.incident_token);
   actions.append(iconAction('Comunicar incidència','flag',null,reportable?()=>showIncident(r):null));

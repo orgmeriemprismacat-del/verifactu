@@ -10,3 +10,6 @@ FAC-001: quarta icona de bandera en tots els registres, també HISTORICAL (GESTI
 - Sense DDL, conciliació, canvis SIF, emissors, imports o gates. Es descarten destinatari arbitrari, enviament automàtic de tots els històrics, PII en URL/log, mail() directe o bypass de MailConfig.
 
 **DOCUMENTAT/IMPLEMENTAT:** aquesta PR, inventari FAC-001, helper IntranetTpvIncident, parser, AJAX, pàgina/JS/CSS. **PROVAT:** lint PHP WASM 8.5, prova PHP sense BD d'elegibilitat de tots els estats, actor/TTL/escapat/dedup/estats, Node shell i regressió handoff. No prova de lliurament SMTP: transport injectat per proves; cap enviament real. **VERIFICAT/DESPLEGAT:** NV, HTTP/MySQL/SMTP/visual/FTP pendents; no GO operatiu amb gates OFF.
+
+
+**SUPERADA PARCIALMENT PER [DEC-INTRA-FAC001-PARITAT-AVIS-SMTP-2026-12-25-01](./DEC-INTRA-FAC001-PARITAT-AVIS-SMTP-2026-12-25-01.md)** pel que fa a les constants de test SMTP legacy en aquest únic circuit aprovat de comunicació manual a QA. Els controls de destinatari, entorn, runtime notification gate, transport privat i no activació de flags, inclosa la resta de la política global de correu, continuen vigents.
