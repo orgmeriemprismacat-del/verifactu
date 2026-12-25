@@ -305,6 +305,7 @@ final class IntranetDevHome
             $pageTitles = [
                 '/cursos/ultimes-tasques/fer-informes-educacio/' => 'Fer informes Educació',
                 '/cursos/fi-cursos/curs-superat-no-superat/' => 'Curs superat / no superat',
+                PendingRefundRoute::FACTURACIO => 'Gestió de devolucions',
                 '/facturacio/morosos/' => 'Control de morosos',
                 '/facturacio/analitzador-tpv/' => 'Analitzador TPV',
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
@@ -321,6 +322,17 @@ final class IntranetDevHome
             ];
             $permissionRoute = $route === '/alumnes/validar-descomptes-alternatiu/'
                 ? '/alumnes/validar-descomptes/' : $route;
+            if ($route === PendingRefundRoute::FACTURACIO) {
+                // The controller already checked FAC044 ACL and uniqueness. Match the actual
+                // visible catalog row, including installations retaining the legacy URL.
+                $visibleRefundRoutes = array_values(array_map(
+                    static fn(array $s): string => (string) $s['URL'],
+                    array_filter($sections, static fn(array $s): bool =>
+                        PendingRefundRoute::matches((string) $s['URL']) && empty($s['structural_only']))
+                ));
+                $permissionRoute = PendingRefundRoute::unique($visibleRefundRoutes);
+                $authorizedPage['route'] = $permissionRoute;
+            }
             if (!is_string($route) || !isset($pageTitles[$route])
                 || !is_string($content)
                 || !array_filter($sections, static fn(array $s): bool => $s['URL'] === $permissionRoute && empty($s['structural_only']))) {
@@ -373,7 +385,7 @@ final class IntranetDevHome
                 . ' title="Notificacions" aria-label="Notificacions"><i class="material-icons" aria-hidden="true">notifications</i>'
                 . '<span data-notificacions-badge hidden></span></a>';
         }
-        $open = $user->getMenuExt() ? ' active' : '';
+        $open = ($authorizedPage['sidebarInitiallyOpen'] ?? $user->getMenuExt()) ? ' active' : '';
         return '<div class="contingut"><aside class="sidebar' . $open . ' h-100 position-fixed bg-white" aria-label="Menú de la intranet">'
             . '<div class="sidebar-background position-absolute h-100 w-100"></div><div class="sidebar-wrapper position-relative pb-5 ps">'
             . '<div class="user pb-3 mt-2 mb-4 position-relative"><a class="brand" href="/">PrisMa <small>INTRANET · DEV</small></a>'

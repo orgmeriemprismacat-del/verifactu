@@ -19,6 +19,10 @@ de la responsable en aquesta tasca (11/10/2026).
 
 Consultar [l'inventari viu de la intranet de gestió](00-control/03-inventaris/inventari-funcional-intranet.md) abans de treballar en qualsevol funcionalitat original o nova d'INTRANET, també si la PR és d'un altre canal però l'afecta. Identificar els IDs estables i **actualitzar les files afectades a la mateixa PR** amb estat de desenvolupament, codi/PR/issue, ruta/ACL/gates, evidència i següent pas; si no hi ha impacte funcional, justificar-ho a la descripció. Mantenir separats QA i DEV/PRE/PROD; mai inferir validació de presència a main, proves simulades o merge. Si QA o desplegament es comproven després, actualitzar amb PR documental i evidència. No retirar gates ni modificar funcionalitats originals per fer quadrar l'inventari. [Decisió DEC-INTRA-INVENTARI-2026-11-27-01](00-control/01-governanca/DEC-INTRA-INVENTARI-2026-11-27-01.md).
 
+## Regla transversal d'estil INTRANET (25/12/2026)
+
+Tots els apartats nous o redissenyats de la intranet de gestió han de seguir el [shell comú aprovat per Meriem](00-control/01-governanca/DEC-INTRA-SHELL-COMU-2026-12-25-01.md): reutilitzar `IntranetDevHome` / `IntranetDevAccess`, capçalera compacta amb hamburguesa circular i títol, menú real segons permisos inicialment ocult i accessible, sessió i tancament, fons gris clar a tota la pantalla, CSS interior encapsulat. No duplicar breadcrumbs/capçaleres ni mostrar bandes de mode transitori redundants; preservar avisos operatius, diagnòstics, controls, ACL, gates i diferències de login/sidebar per entorn. No activar flags. Aplicar-ho en cada intervenció nova; no donar per adaptades pantalles no revisades.
+
 ## Codi
 
 - WEB: `web/`.

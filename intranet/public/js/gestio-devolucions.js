@@ -720,7 +720,8 @@ for(const origin of new Set(cases.map(c=>c.origin))){
 $('q').oninput=draw;
 $('sort').onchange=$('originFilter').onchange=draw;
 draw();
-$('status').textContent=editable?'Mode transitori · Accions segons els permisos de cada expedient.':'Mode transitori · Només consulta.';
+$('status').textContent='';
+$('status').hidden=true;
 if(editable && $('inbox').dataset.direct==='1'){
     const box=document.createElement('details');
     box.className='panel';
@@ -877,7 +878,10 @@ function openLinkedCase(){
     if(!match) return;
     const c=cases.find(row=>row.case_id===match[1]);
     if(c) openCase(c);
-    else $('status').textContent='Expedient no disponible amb els permisos actuals.';
+    else {
+        $('status').textContent='Expedient no disponible amb els permisos actuals.';
+        $('status').hidden=false;
+    }
 }
 openLinkedCase();
 window.addEventListener('hashchange',openLinkedCase);

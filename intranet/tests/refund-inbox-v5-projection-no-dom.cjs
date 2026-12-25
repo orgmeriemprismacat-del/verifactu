@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const source=fs.readFileSync(__dirname+'/../public/js/gestio-devolucions.js','utf8');
 const item={case_id:'1',reference:'DEV-001',student:'Alumna',dni:'12345678Z',course:'Curs',course_code:'2026CUR-10112',
  origin:'Baixa',age_days:3,decide:true,requested_cents:10000,authorized_cents:4000,confirmed_cents:1000,reserved_cents:5500,state:'REVIEW',
- invoices:[],history:[],charges:[{reference:'TPV-91',method:'Redsys',owner:'Titular',cents:10000}]};
+ invoices:[{number:'F-2026/001',type:'F1',cents:10000}],history:[],charges:[{reference:'TPV-91',method:'Redsys',owner:'Titular',cents:10000}]};
 const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'DECISION_REQUIRED',authorized_cents:0,confirmed_cents:0,reserved_cents:10000},
  {...item,case_id:'3',reference:'DEV-003',state:'COMPLETED',projection_status:'ACKNOWLEDGED',authorized_cents:10000,confirmed_cents:10000,reserved_cents:0},
  {...item,case_id:'4',reference:'DEV-004',state:'REQUESTED',authorized_cents:0,confirmed_cents:0,reserved_cents:0},
@@ -59,6 +59,10 @@ dom.q.value='12/2026';draw();
 assert.equal(dom.count.textContent,'10 de 10');
 dom.q.value='02/2025';draw();
 assert.equal(dom.count.textContent,'0 de 10');
+for (const term of ['12345678z','2026CUR-10112','Alumna','Curs','F-2026/001','TPV-91']) {
+ dom.q.value=term;draw();assert.equal(dom.count.textContent,'10 de 10',term);
+}
+dom.q.value='DEV-002';draw();assert.equal(dom.count.textContent,'1 de 10');
 dom.q.value='';draw();
 assert.ok(cases[0].search.includes('122026'));
 assert.equal(courseEdition({course_code:'2025CUR-10102'}),'02/2025');
