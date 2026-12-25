@@ -9,6 +9,30 @@
     var currentDni = '';
     var searchLabel = 'RESULTATS DE LA CERCA';
     var currentIds = [];
+    var editPermissionResolved = false;
+    var pendingCourseChange = null;
+
+    function parsePendingCourseChange(hash) {
+        var m = /^#\/canvi-devolucio\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\/([1-9][0-9]{0,9})\/([^/]+)$/.exec(hash);
+        if (!m || Number(m[2]) > 2147483647) return null;
+        try {
+            var dni = decodeURIComponent(m[3]);
+            if (!/^[a-z0-9./ -]{1,32}$/i.test(dni)) return null;
+            return {caseId:m[1], id:m[2], dni:dni};
+        } catch (_) { return null; }
+    }
+
+    function maybeOpenPendingCourseChange() {
+        var link = pendingCourseChange;
+        if (!link || !link.loaded || !editPermissionResolved) return;
+        pendingCourseChange = null;
+        if (link.version !== navigationVersion || link.dni !== currentDni) return;
+        if (!canEdit) {
+            notice('No tens permís per tramitar el canvi de curs.', true);
+            return;
+        }
+        openCourseChangeContext(link.id, link.caseId);
+    }
 
     var basicFields = {
         dni: '#mostrar-alumne #dni',
@@ -1265,7 +1289,7 @@
     }
     // #2007: reuse the shared academic modal and its navigation/abort lifecycle.
     // Only server evidence is displayed. The old mutation handlers are absent.
-    function openCourseChangeContext(id) {
+    function openCourseChangeContext(id, refundCaseId) {
         if (!canEdit || !currentDni || mutationBusy() || personalEditor) return;
         if (noteMutationInFlight || String($('#consulta-alumne-note-text').val() || '').trim()) {
             notice('Desa o cancel·la l’observació general abans de continuar.', true);
@@ -1390,11 +1414,14 @@
         $body.text('Carregant les dades del canvi…');
         academicDetailActive = true;
         window.bootstrap.Modal.getOrCreateInstance($modal[0]).show();
-        academicDetailRequest = read('course_change_context', {id:id, dni:dni})
+        var contextPayload = {id:id, dni:dni};
+        if (refundCaseId) contextPayload.refund_case_id = refundCaseId;
+        academicDetailRequest = read('course_change_context', contextPayload)
             .done(function (data) {
                 if (!current()) return;
                 if (!data || data.status !== 'NOT_AUTHORIZED' || !data.source ||
-                    String(data.source.id) !== id || !Array.isArray(data.catalog)) {
+                    String(data.source.id) !== id || !Array.isArray(data.catalog) ||
+                    (refundCaseId && data.source.pending_refund_case?.case_id !== refundCaseId)) {
                     $body.text('No s’ha pogut verificar el context del canvi.');
                     return;
                 }
@@ -1405,6 +1432,7 @@
                     window.PrismaCourseChange.mount($body[0], data, current, function (target, draft) {
                         cancelPending(academicDetailRequest);
                         var payload = {id:id, dni:dni, target:target};
+                        if (refundCaseId) payload.refund_case_id = refundCaseId;
                         if (draft) payload.draft = draft;
                         academicDetailRequest = read(draft ? 'course_change_preview' : 'course_change_target', payload);
                         return academicDetailRequest;
@@ -1426,6 +1454,7 @@
     }
     function nextNavigation() {
         navigationVersion += 1;
+        pendingCourseChange = null;
         refreshOnClose = false;
         $(document).trigger('prisma:alumne:invalidated');
         clearPersonalEditor();
@@ -1471,6 +1500,9 @@
         var version = expectedVersion === undefined ? nextNavigation() : expectedVersion;
         if (version !== navigationVersion) return;
         currentDni = selectedDni;
+        if (resume && resume.courseChange) {
+            pendingCourseChange = $.extend({}, resume.courseChange, {version:version, loaded:false});
+        }
         cancelPending(notesRequest);
         clearStudentView();
         clearSelectedHash();
@@ -1494,11 +1526,16 @@
                 if (successMessage && resume && $('#resultats-cerca').find('.cns-academic-enrollment').filter(function () {
                     return this.id === 'info-academic-' + resume.id;
                 }).length) openAcademicDetail(resume.id, false, resume.tab);
+                if (pendingCourseChange && pendingCourseChange.version === version) {
+                    pendingCourseChange.loaded = true;
+                    maybeOpenPendingCourseChange();
+                }
                 if (window.location.hash !== '#/' + encodeURIComponent(selectedDni)) {
                     history.replaceState(null, '', '#/' + encodeURIComponent(selectedDni));
                 }
             }).fail(function (xhr, status) {
                 if (status === 'abort' || version !== navigationVersion) return;
+                pendingCourseChange = null;
                 notice(errorMessage(xhr, 'No es pot carregar la fitxa de l’alumne.'), true);
             });
     }
@@ -2015,6 +2052,17 @@
         request('page').done(function (html) {
             $('.mainpanel').html(html);
             var hash = window.location.hash;
+            if (hash.indexOf('#/canvi-devolucio/') === 0) {
+                var link = parsePendingCourseChange(hash);
+                if (!link) {
+                    clearSelectedHash();
+                    notice('L’enllaç del canvi pendent no és vàlid.', true);
+                    return;
+                }
+                $('#mostrar-alumne #dni').val(link.dni);
+                showStudent(link.dni, undefined, undefined, {courseChange:link});
+                return;
+            }
             var match = /^#\/([^/]+)$/.exec(hash);
             if (match) {
                 try {
@@ -2035,10 +2083,14 @@
             dataType: 'text'
         }).done(function (roles) {
             canEdit = !!String(roles || '').trim();
+            editPermissionResolved = true;
             enableVisibleEditors();
+            maybeOpenPendingCourseChange();
         }).fail(function () {
             canEdit = false;
+            editPermissionResolved = true;
             enableVisibleEditors();
+            maybeOpenPendingCourseChange();
         });
     });
 }(jQuery));

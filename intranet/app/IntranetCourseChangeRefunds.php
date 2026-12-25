@@ -34,6 +34,20 @@ final class IntranetCourseChangeRefunds
         return $rows;
     }
 
+    /** Exact ACL-filtered pending case, not an authorization to use its funds. */
+    public static function pendingCase(array $view, int $id, string $caseId): ?array
+    {
+        if (($view['enabled']??false)!==true || !is_array($view['items']??null)
+            || !array_is_list($view['items'])) return null;
+        $matches=[];
+        foreach ($view['items'] as $item) {
+            if (($item['id']??null)===$id && ($item['case_id']??null)===$caseId) {
+                $matches[]=$item['pending_change']??null;
+            }
+        }
+        return count($matches)===1 && is_array($matches[0]) ? $matches[0] : null;
+    }
+
     public static function needsReview(?array $rows): bool
     {
         foreach ($rows??[] as $r) {

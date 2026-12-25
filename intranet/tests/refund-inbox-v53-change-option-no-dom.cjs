@@ -7,7 +7,7 @@ const source=fs.readFileSync(__dirname+'/../public/js/gestio-devolucions.js','ut
 const item={case_id:'11111111-1111-4111-8111-111111111111',version:3,
     state:'DECISION_REQUIRED',origin:'Anul·lació de curs',g:2,manage:true,decide:true,
     confirmed_cents:0,reserved_cents:6500,authorized_cents:0};
-let nodes,requests;
+let nodes,requests,navigations;
 class Element {
     constructor(){this.children=[];this.dataset={};this.value='';this.disabled=false;}
     append(...children){this.children.push(...children);}
@@ -16,17 +16,19 @@ class Element {
         for(const m of html.matchAll(/id="([^"]+)"/g))nodes[m[1]]=new Element();
     }
 }
-const reset=()=>{nodes={workflow:new Element()};requests=[];};
+const reset=()=>{nodes={workflow:new Element()};requests=[];navigations=[];};
 const context={
     document:{getElementById:id=>nodes[id],createElement:()=>new Element()},
     editable:true,staleCases:new Set(),token:'test',
+    window:{location:{assign:url=>navigations.push(url)}},
+    location:{reload:()=>navigations.push('reload')},history:{replaceState:(_a,_b,hash)=>navigations.push(hash)},
     eur:v=>String(v),beginCaseRequest:()=>({}),endCaseRequest:()=>{},
     fetch:async(url,params)=>{requests.push({url,params});return {status:409};},
 };
 const code='const $=id=>document.getElementById(id);'+
     source.slice(source.indexOf('const canDecide ='),source.indexOf('function choice('))+
     source.slice(source.indexOf('const changeOptionLabel ='),source.indexOf('const canSettle='))+
-    source.slice(source.indexOf('function bindWorkflow('),source.indexOf('function openCase('))+
+    source.slice(source.indexOf('function pendingCourseChangeLink('),source.indexOf('function openCase('))+
     ';globalThis.run=bindWorkflow;globalThis.label=changeOptionLabel;';
 vm.runInNewContext(code,context);
 const buttons=()=>nodes.workflow.children[0]?.children??[];
@@ -48,6 +50,20 @@ const command=name=>buttons().find(b=>b.dataset.command===name);
  reset();context.run(pending);
  assert.deepEqual(buttons().map(b=>b.dataset.command),['change_pending','note']);
  assert.match(context.label(pending),/25%/);
+ const linked={...pending,dni:'12345678Z',enrollment_ids:[42],requested_cents:6500};
+ reset();context.run(linked);
+ assert.equal(buttons()[0].textContent,'Tramitar canvi de curs');
+ command('open_course_change').onclick();
+ assert.deepEqual(navigations,['/alumnes/mostrar-alumne/#/canvi-devolucio/'+item.case_id+'/42/12345678Z']);
+ assert.equal(requests.length,0);
+ for(const patch of [{decide:false},{resolution:'DECISION_PENDING'},{origin:'Baixa'},{enrollment_ids:[42,43]},
+     {enrollment_ids:[0]},{change_discount_percent:undefined},{reserved_cents:0},{case_id:'bad'},
+     {confirmed_cents:1000,authorized_cents:1000,requested_cents:7500,projection_status:'PENDING'}]) {
+     reset();context.run({...linked,...patch});assert.equal(command('open_course_change'),undefined);
+ }
+ reset();context.run({...linked,confirmed_cents:1000,authorized_cents:1000,requested_cents:7500,projection_status:'ACKNOWLEDGED'});
+ assert.ok(command('open_course_change'));
+ reset();context.run(pending);
  command('change_pending').onclick();
  assert.equal(nodes.changeDiscount.value,'25');
  nodes.changeDiscount.value='0';nodes.changeDiscount.onchange();

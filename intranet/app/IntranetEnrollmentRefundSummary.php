@@ -12,7 +12,7 @@ final class IntranetEnrollmentRefundSummary
         'COMPLETED' => 'Retorn completat', 'CANCELLED' => 'Tancat sense nou retorn',
     ];
 
-    public static function read(Usuari $user, string $actor, string $dni): array
+    public static function read(Usuari $user, string $actor, string $dni, bool $detail = false): array
     {
         $seen = $_SESSION['dev_seen_at'] ?? null;
         if (getenv('INTRA_PENDING_REFUNDS_DEV') !== '1' || !is_file(__DIR__.'/PendingRefundInbox.php')
@@ -29,8 +29,8 @@ final class IntranetEnrollmentRefundSummary
             require_once __DIR__.'/LegacyConnexioWeb.php';
             $ids = self::enrollments($dni);
             $cases = $ids === [] ? [] :
-                PendingRefundInbox::dispatch($actor, ['FAC044_READ'], ['action' => 'list'])['cases'];
-            return ['enabled' => true, 'items' => self::project($cases, $ids, $dni)];
+                PendingRefundInbox::dispatch($actor, ['FAC044_READ'], ['action' => 'list', 'view' => $detail ? 'detail' : 'summary'])['cases'];
+            return ['enabled' => true, 'items' => self::project($cases, $ids, $dni, $detail)];
         } catch (Throwable $e) {
             error_log('INTRA_REFUND_SUMMARY_UNAVAILABLE class=' . get_class($e));
             return ['enabled' => true, 'items' => null];
@@ -60,7 +60,7 @@ final class IntranetEnrollmentRefundSummary
         }
     }
 
-    public static function project(array $cases, array $ids, string $dni): array
+    public static function project(array $cases, array $ids, string $dni, bool $detail = false): array
     {
         if (!array_is_list($cases) || $dni === '') throw new UnexpectedValueException();
         $items = [];
@@ -148,6 +148,27 @@ final class IntranetEnrollmentRefundSummary
                     'confirmed' => $individual ? $confirmed : null,
                 ];
                 if ($transfer) $item['transferred']=$transferred;
+                // Only the explicit course-change entry requests this bounded
+                // detail. Never return payment lots or the rest of the history.
+                if ($detail && $individual && $item['case_id']!==null && ($case['decide']??false)===true
+                    && $state==='DECISION_REQUIRED' && ($case['origin']??null)==='Anul·lació de curs'
+                    && ($case['resolution']??null)==='CHANGE_PENDING'
+                    && in_array($case['change_discount_percent']??null,[0,25],true)
+                    && $reserved>0 && $authorized===$confirmed && $requested-$confirmed===$reserved
+                    && ($confirmed===0 || $projection==='ACKNOWLEDGED')) {
+                    $decision=null;
+                    foreach ($case['history']??[] as $event) {
+                        if (($event['action']??null)==='change_pending' && is_string($event['event']??null)) {
+                            $decision=$event['event'];
+                            break;
+                        }
+                    }
+                    $item['pending_change']=[
+                        'case_id'=>$item['case_id'], 'reference'=>$item['reference'],
+                        'reserved_cents'=>$reserved, 'discount_percent'=>$case['change_discount_percent'],
+                        'decision'=>$decision,
+                    ];
+                }
                 $items[]=$item;
             }
         }
