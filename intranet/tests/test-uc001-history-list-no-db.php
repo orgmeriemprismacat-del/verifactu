@@ -5,7 +5,7 @@ declare(strict_types=1);
 // No DB driver, network, production credentials, fiscal issue or PDF is used.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(1); }
 if (!defined('MYSQLI_ASSOC')) define('MYSQLI_ASSOC', 1);
-$source = dirname(__DIR__) . '/Uc001LegacyInvoiceLookup.php';
+$source = dirname(__DIR__) . '/app/Uc001LegacyInvoiceLookup.php';
 $tmp = sys_get_temp_dir() . '/uc001-historic-list-' . bin2hex(random_bytes(8));
 if (!mkdir($tmp, 0700)) throw new RuntimeException('Cannot prepare isolated test');
 $fake = <<<'PHP'
@@ -17,6 +17,8 @@ class FakeLegacySelect {
     public function desconectarBD(): void {}
     public function prepare(string $sql): FakeLegacyStatement {
         if (preg_match('/^\s*SELECT\b/i', $sql) !== 1) throw new RuntimeException('Write not allowed');
+        if (str_contains($sql, 'FROM factures') && !($this instanceof ConnexioGestio)) throw new RuntimeException('Wrong owner: GESTIO');
+        if (str_contains($sql, 'FROM inscripcions') && !($this instanceof ConnexioWeb)) throw new RuntimeException('Wrong owner: WEB');
         return new FakeLegacyStatement($sql);
     }
 }

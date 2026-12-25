@@ -56,8 +56,18 @@ abstract class InvoiceReadDatabaseConnection
 
     private function openReadConnection(string $host, string $user, string $password, string $database, int $port): void
     {
-        $this->connexio = IntranetMysqliConnection::open($host, $user, $password, $database, $port, 'utf8mb4');
+        $connection = IntranetMysqliConnection::open($host, $user, $password, $database, $port, 'utf8mb4');
+        try {
+            $this->initializeReadConnection($connection, $database);
+            $this->connexio = $connection;
+        } catch (Throwable $error) {
+            try { $connection->close(); } catch (Throwable) {}
+            throw $error;
+        }
     }
+
+    /** Optional profile-specific checks before the connection becomes visible. */
+    protected function initializeReadConnection(mysqli $connection, string $database): void {}
 
     /** Caller owns the returned statement; use for nested read-only queries. */
     public function prepareIndependent(string $sql): mysqli_stmt

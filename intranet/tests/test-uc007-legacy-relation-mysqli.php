@@ -53,7 +53,7 @@ final class Uc007LegacyStatement
     }
 }
 
-final class ConnexioWeb
+class ConnexioWeb
 {
     public static array $data = ['factures' => [], 'inscripcions' => []];
     public static bool $failExecute = false;
@@ -77,12 +77,17 @@ final class ConnexioWeb
         $table = str_contains($sql, 'FROM factures') ? 'factures'
             : (str_contains($sql, 'FROM inscripcions') ? 'inscripcions' : '');
         if ($table === '') throw new RuntimeException('Unexpected table', 500);
+        if (($table === 'factures') !== ($this instanceof ConnexioGestio)) {
+            throw new RuntimeException('Read attempted on wrong database owner', 500);
+        }
         self::$lastTable = $table;
         return new Uc007LegacyStatement($table);
     }
     public function closeStmt(): void { self::$closed++; }
     public function desconectarBD(): void {}
 }
+
+final class ConnexioGestio extends ConnexioWeb {}
 
 require_once dirname(__DIR__) . '/SifLegacyInvoiceMutationGuard.php';
 
