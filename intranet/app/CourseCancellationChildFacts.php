@@ -125,6 +125,12 @@ final class CourseCancellationChildFacts
                 $handoff=$case===null && ($phase===null || ($phase==='PREPARING' && $progress['source_current']===true))?'NOT_STARTED':
                     ($case!==null && in_array($phase,['READY','REVIEW','APPLYING','ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true)?'VERIFIED':'UNKNOWN');
                 $facts[$id]=$c+['pay'=>$pay,'handoff'=>$handoff,'academic'=>$progress['row']['state']==='0'?'NOT_STARTED':'UNKNOWN','reservation'=>'UNKNOWN'];
+                if (is_array($prior) && ($prior['enrollment_id']??null)===$id && ($prior['child_key']??null)===$c['child_key']
+                    && in_array($prior['specialist']??null,['PACK','GRUP','USOC','REGAL','AMBIGUOUS_COMMERCIAL_OWNER',
+                        'SHARED_RECEIPT_REVIEW','CERTIFICATE_REVIEW','UNVERIFIED_COMMERCIAL_OWNER'],true)) {
+                    $facts[$id]['specialist']=$prior['specialist'];
+                    $facts[$id]['pay']='UNKNOWN';
+                }
             }
         }
         if ($fence()!==true) throw new DomainException('CUR010 child reader fence lost');

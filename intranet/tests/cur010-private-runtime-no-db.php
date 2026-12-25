@@ -11,3 +11,20 @@ foreach (['IntranetCourseStateCommand::authorize','CourseCancellationPayFacts::r
 $bridge=file_get_contents(__DIR__.'/../app/CourseStatusPreviewBridge.php');
 if (str_contains($bridge,'CourseStatusRuntime')) throw new RuntimeException('public gate activated');
 echo "PASS ordinary PAY eligibility and private runtime composition (source contract, no MySQL or SMTP)\n";
+
+foreach ([
+ ['TIPUS_INSC'=>'P','members'=>'2','expected'=>'PACK'],
+ ['TIPUS_INSC'=>'G','members'=>'4','expected'=>'GRUP'],
+ ['TIPUS_DESC'=>'4','expected'=>'USOC'],
+ ['TIPUS_INSC'=>'R','expected'=>'REGAL'],
+ ['gifts'=>'1','expected'=>'REGAL'],
+ ['TIPUS_INSC'=>'P','TIPUS_DESC'=>'4','expected'=>'AMBIGUOUS_COMMERCIAL_OWNER'],
+ ['members'=>'2','expected'=>'SHARED_RECEIPT_REVIEW'],
+ ['GENERAT'=>'1','expected'=>'CERTIFICATE_REVIEW']
+] as $fixture) {
+    $expected=$fixture['expected'];unset($fixture['expected']);
+    if (CourseCancellationPayFacts::specialist(array_replace($good,$fixture))!==$expected)
+        throw new RuntimeException('Incorrect specialist owner '.$expected);
+}
+if (CourseCancellationPayFacts::specialist($good)!==null) throw new RuntimeException('Ordinary case incorrectly held');
+echo "PASS 9 specialist classification scenarios (no authorization, no writes)\n";

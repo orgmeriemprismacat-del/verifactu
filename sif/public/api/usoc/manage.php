@@ -290,15 +290,25 @@ try {
                 ->confirm($db,ConnectionFactory::makeLegacy($config),$requestId,(string)$actor['actor_id'])]);
         } else {
             if (!is_array($payload['input'] ?? null)) throw SifException::validation('Missing USOC execution input');
-            // Revalidate the real WEB handoff/quote at first execution. A
-            // COMPLETED replay remains independent from WEB availability.
-            if ($execution['state'] === 'REQUESTED' && ($execution['phase'] ?? '') === 'LEGACY_COMPLETED') {
-                (new \Prisma\Sif\Service\UsocCourseChangeLegacyHandoffService(new UsocLifecycleExecutionRepository(new UuidGenerator())))
-                    ->confirm($db,ConnectionFactory::makeLegacy($config),$requestId,(string)$actor['actor_id']);
-            }
-            JsonResponse::send(['ok'=>true,'execution'=>\Prisma\Sif\Service\UsocCourseChangeServiceFactory::create($db,$config,true)
-                ->execute($db,$execution['id_insc'],$execution['idpag'],$requestId,(string)$actor['actor_id'],(array)$actor['roles'],
-                    positiveInt($payload['destination_id_insc'] ?? null,'Invalid USOC destination inscription'),$payload['input'],$courseChangeAudit,$courseChangeAttempt)]);
+            $destinationId=positiveInt($payload['destination_id_insc']??null,'Invalid USOC destination inscription');
+            $execute=static function()use($db,$config,$execution,$requestId,$actor,$destinationId,$payload,$courseChangeAudit,$courseChangeAttempt):array {
+                // Revalidate the actual WEB handoff under the continuous
+                // source/destination fence. COMPLETED replay is read only.
+                if ($execution['state']==='REQUESTED' && ($execution['phase']??'')==='LEGACY_COMPLETED') {
+                    (new \Prisma\Sif\Service\UsocCourseChangeLegacyHandoffService(new UsocLifecycleExecutionRepository(new UuidGenerator())))
+                        ->confirm($db,ConnectionFactory::makeLegacy($config),$requestId,(string)$actor['actor_id']);
+                }
+                return \Prisma\Sif\Service\UsocCourseChangeServiceFactory::create($db,$config,true)
+                    ->execute($db,$execution['id_insc'],$execution['idpag'],$requestId,(string)$actor['actor_id'],(array)$actor['roles'],
+                        $destinationId,$payload['input'],$courseChangeAudit,$courseChangeAttempt);
+            };
+            if ($execution['state']!=='COMPLETED' && getenv('SIF_ENV')==='development'
+                && \Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested()) {
+                $web=ConnectionFactory::makeLegacy($config);
+                $result=\Prisma\Sif\Service\CourseCancellationIngressFence::withStagedCourseChange(
+                    $db,$web,(int)$execution['id_insc'],$destinationId,$execute);
+            } else $result=$execute();
+            JsonResponse::send(['ok'=>true,'execution'=>$result]);
         }
         return;
     }
@@ -655,20 +665,23 @@ try {
             return;
         }
 
-        JsonResponse::send([
-            'ok' => true,
-            'execution' => $service->execute(
-                $db,
-                $idInsc,
-                $idpag,
-                requiredRequestId($payload['request_id'] ?? null),
-                (string) ($actor['actor_id'] ?? ''),
-                (array) ($actor['roles'] ?? []),
-                $input,
-                $cancellationAudit,
-                $cancellationAttempt
-            ),
-        ]);
+        $execute=static fn():array=>$service->execute(
+            $db,$idInsc,$idpag,requiredRequestId($payload['request_id']??null),
+            (string)($actor['actor_id']??''),(array)($actor['roles']??[]),$input,$cancellationAudit,$cancellationAttempt
+        );
+        $execution=$execute;
+        if (getenv('SIF_ENV')==='development' && \Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested()) {
+            // A terminal replay is validated again by the canonical owner;
+            // it does not initiate fiscal or academic effects on a closed row.
+            $prior=(new UsocLifecycleExecutionRepository(new UuidGenerator()))
+                ->findByRequestId($db,requiredRequestId($payload['request_id']??null));
+            if (($prior['STATE']??null)!=='COMPLETED') {
+                $web=ConnectionFactory::makeLegacy($config);
+                $execution=static fn():array=>\Prisma\Sif\Service\CourseCancellationIngressFence::withCurrentEnrollment(
+                    $db,$web,$idInsc,$idpag,$execute);
+            }
+        }
+        JsonResponse::send(['ok'=>true,'execution'=>$execution()]);
         return;
     }
 

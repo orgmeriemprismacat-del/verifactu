@@ -142,6 +142,13 @@ final class CourseCancellationBatchPlan
         foreach ($known as $id=>$child) {
             $r=$facts['children'][$id]??null;
             if ($r===null) {$held[]=self::action('OWNER_LOOKUP_CHILD',$id);continue;}
+            if (in_array($r['specialist']??null,['PACK','GRUP','USOC','REGAL','AMBIGUOUS_COMMERCIAL_OWNER',
+                'SHARED_RECEIPT_REVIEW','CERTIFICATE_REVIEW','UNVERIFIED_COMMERCIAL_OWNER'],true)) {
+                // Explicit review is not an executable owner step, nor a
+                // reason to invent a per-participant allocation.
+                $held[]=self::action('SPECIALIST_REVIEW_REQUIRED',$id)+['owner'=>$r['specialist']];
+                continue;
+            }
             $pay=$r['pay']??null;
             $handoff=$r['handoff']??null;
             $academic=$r['academic']??null;
