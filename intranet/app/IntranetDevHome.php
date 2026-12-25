@@ -50,8 +50,8 @@ final class IntranetDevHome
 
     private static function link(array $a): ?string
     {
-        if ($a['URL'] === '/gestio/devolucions/') {
-            return IntranetNavigationRoutes::href('/gestio/devolucions/', dirname(__DIR__));
+        if (in_array($a['URL'], ['/gestio/devolucions/', '/facturacio/gestio-devolucions/'], true)) {
+            return IntranetNavigationRoutes::href((string)$a['URL'], dirname(__DIR__));
         }
         if ($a['URL'] === '/alumnes/genera-factura-abans-pagar/') {
             require_once __DIR__ . '/SifInvoiceBeforePaymentAccess.php';
@@ -123,13 +123,21 @@ final class IntranetDevHome
                             . '<span class="sidebar-normal">Calendari</span></a></li>' . $children;
                     }
                 }
+                if (empty($a['structural_only']) && IntranetNavigationRoutes::isKnown((string)$a['URL'])) {
+                    $ownPage = self::link($a);
+                    if ($ownPage !== null) {
+                        $children = '<li class="nav-item"><a class="nav-link" href="' . self::e($ownPage) . '"'
+                            . ($activeRoute === (string)$a['URL'] ? ' aria-current="page"' : '') . '>'
+                            . '<span class="sidebar-normal">Obrir apartat</span></a></li>' . $children;
+                    }
+                }
                 $expanded = $activeRoute !== null && str_contains($children, 'aria-current="page"');
                 $html .= '<li class="nav-item"><details class="nav-group"' . ($expanded ? ' open' : '') . '><summary class="nav-link">' . $label . '<span class="caret"></span></summary><ul class="nav">' . $children . '</ul></details></li>';
             } else {
                 $href = self::link($a);
                 $current = $activeRoute !== null && (string) $a['URL'] === $activeRoute;
                 $html .= '<li class="nav-item">' . ($href !== null ? '<a class="nav-link" href="' . self::e($href) . '"' . ($current ? ' aria-current="page"' : '') . '>' . $label . '</a>'
-                    : '<span class="nav-link pending-route" aria-disabled="true" title="' . self::e($a['URL'] === '/gestio/devolucions/' ? 'Gestió de devolucions: accés no habilitat o fitxers no disponibles' : 'Pantalla pendent de desplegar a DEV') . '">' . $label . '</span>') . '</li>';
+                    : '<span class="nav-link pending-route" aria-disabled="true" title="' . self::e(in_array($a['URL'], ['/gestio/devolucions/', '/facturacio/gestio-devolucions/'], true) ? 'Gestió de devolucions: accés no habilitat o fitxers no disponibles' : 'Pantalla pendent de desplegar a DEV') . '">' . $label . '</span>') . '</li>';
             }
         }
         return $html;
@@ -260,14 +268,14 @@ final class IntranetDevHome
                 $sections[] = $groups[0];
             }
         }
-        $visibleIds = array_column($sections, 'ID');
+        $visibleParents = [];
+        foreach ($sections as $section) $visibleParents[(int)$section['ID']] = (int)$section['ID_NIVELL_PARE'];
         foreach ($sections as &$section) {
             // An authorized child must remain reachable even if its grouping
             // label has no permission. This grants no access to that parent.
             if (($section['URL'] === '/alumnes/validar-descomptes/'
-                    || $section['URL'] === '/gestio/devolucions/'
-                    || IntranetNavigationRoutes::href((string)$section['URL'], dirname(__DIR__)) !== null)
-                && !in_array($section['ID_NIVELL_PARE'], $visibleIds)) {
+                    || IntranetNavigationRoutes::isKnown((string)$section['URL']))
+                && !IntranetNavigationRoutes::reachesRoot((int)$section['ID_NIVELL_PARE'], $visibleParents, 8)) {
                 $section['ID_NIVELL_PARE'] = 0;
             }
         }

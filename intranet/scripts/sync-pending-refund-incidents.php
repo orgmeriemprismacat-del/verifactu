@@ -70,7 +70,7 @@ try {
                     IntranetRbacAuthorization::assertLabMode();
                     $rbac=new IntranetRbacAuthorization($db);
                     try {
-                        $rbac->assertUsernameRoute($username,'/gestio/devolucions/','READ');
+                        $rbac->assertUsernameRoute($username,$rbac->pendingRefundRoute(),'READ');
                         $rbac->assertUsernameRoute($username,'/notificacions/','READ');
                     } catch (RuntimeException $e) {
                         // Revoked or unauthorized reader: skip that reader, not

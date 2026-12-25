@@ -30,6 +30,8 @@ $discountRoutes = ['/alumnes/validar-descomptes/', '/alumnes/validar-descomptes-
 try {
     require_once $intranetRoot . '/app/IntranetRuntimeEnvironment.php';
     require_once $intranetRoot . '/app/IntranetNavigationRoutes.php';
+    require_once $intranetRoot . '/app/IntranetAccessManagerRoute.php';
+    require_once $intranetRoot . '/app/IntranetAccessManagerPolicy.php';
     IntranetRuntimeEnvironment::load();
     require $intranetRoot . '/app/inc/comprovarSessio.php';
     if (!($configOk ?? false)) $deny(401);
@@ -118,6 +120,23 @@ try {
             echo implode('|', array_values(array_intersect(explode('|', (string) $editRoles), $roles)));
             return;
         }
+        // Use the same owner + actual SUPERADMIN catalog check as IntranetDevHome.
+        // This is navigation only, not a role grant or an EDIT hint.
+        $showProtectedMenu = false;
+        $navRoles = $roles;
+        if (IntranetAccessManagerPolicy::isOwner($username)) {
+            $stmt = $db->prepare('SELECT ID FROM rols WHERE UPPER(ROL)=? LIMIT 2');
+            $roleName = IntranetAccessManagerPolicy::ROLE;
+            $stmt->bind_param('s', $roleName);
+            $stmt->execute(); $stmt->store_result();
+            $stmt->bind_result($adminId);
+            if ($stmt->num_rows === 1 && $stmt->fetch()
+                && IntranetAccessManagerPolicy::allowed($username, (array)$user->getRols(), (int)$adminId)) {
+                $showProtectedMenu = true;
+                $navRoles[] = (string)$adminId;
+            }
+            $db->closeStmt();
+        }
         $stmt = $db->prepare('SELECT ID, ICONA, NOM, NIVELL, URL, ID_NIVELL_PARE, ROLS_VISUALITZAR '
             . 'FROM apartats ORDER BY ORDRE, ID LIMIT 501');
         $stmt->execute();
@@ -132,7 +151,8 @@ try {
             // A separate database row must never become an alternate permission source.
             if ((string)$url === '/alumnes/validar-descomptes-alternatiu/') continue;
             $catalog[(int) $id] = $entry;
-            $visibleRoles = in_array((string) $url, $discountRoutes, true) ? $discountRoles : $roles;
+            if (IntranetAccessManagerRoute::isProtected((string)$url) && !$showProtectedMenu) continue;
+            $visibleRoles = in_array((string) $url, $discountRoutes, true) ? $discountRoles : $navRoles;
             if (array_intersect(array_map('trim', explode('|', (string) $visibility)), $visibleRoles) === []) continue;
             if ((string)$url === '/notificacions/'
                 && !filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) continue;
@@ -145,28 +165,31 @@ try {
             if (count($dades) === 1 && count($historic) === 1 && $historic[0]['parent'] === $dades[0]['id']) {
                 // Only grouping labels are added. Their pages keep their own ACL.
                 foreach ([$dades[0], $historic[0]] as $group) {
-                    if (!isset($items[$group['id']])) $items[$group['id']] = $group;
+                    if (!isset($items[$group['id']])) {
+                        $group['structural_only'] = true;
+                        $items[$group['id']] = $group;
+                    }
                 }
             }
         }
+        $visibleParents = [];
+        foreach ($items as $entry) $visibleParents[$entry['id']] = $entry['parent'];
         foreach ($items as &$entry) {
             if (($entry['url'] === '/alumnes/validar-descomptes/'
-                || $entry['url'] === '/gestio/devolucions/'
-                || IntranetNavigationRoutes::href($entry['url'], $intranetRoot) !== null)
-                && !isset($items[$entry['parent']])) {
+                || IntranetNavigationRoutes::isKnown($entry['url']))
+                && !IntranetNavigationRoutes::reachesRoot($entry['parent'], $visibleParents, 4)) {
                 $entry['parent'] = 0;
             }
         }
         unset($entry);
         $href = static function (string $route) use ($intranetRoot): ?string {
-            if ($route === '/gestio/devolucions/') {
+            if (in_array($route, ['/gestio/devolucions/', '/facturacio/gestio-devolucions/'], true)) {
                 return IntranetNavigationRoutes::href($route, $intranetRoot);
             }
             $known = [
                 '/home/' => '/',
                 '/notificacions/' => '/notificacions/',
                 '/perfil/mostra-perfil/' => '/perfil/mostra-perfil/',
-                '/alumnes/pagaments/' => '/alumnes/pagaments/',
                 '/alumnes/validar-descomptes/' => '/alumnes/validar-descomptes/',
                 '/dades/historic/validacio-descomptes/' => '/dades/historic/validacio-descomptes/',
             ];
@@ -175,11 +198,7 @@ try {
                 return SifInvoiceBeforePaymentAccess::devEnabled() ? '/alumnes/genera-factura-abans-pagar/' : null;
             }
             if (isset($known[$route])) return $known[$route];
-            $shared = IntranetNavigationRoutes::href($route, $intranetRoot);
-            if ($shared !== null) return $shared;
-            if (preg_match('~^/[a-z0-9-]+\.php$~iD', $route) !== 1) return null;
-            $file = $intranetRoot . '/public' . $route;
-            return is_file($file) && !is_link($file) ? $route : null;
+            return IntranetNavigationRoutes::href($route, $intranetRoot);
         };
         $selected = $_GET['url'] ?? '';
         $selected = is_string($selected) && strlen($selected) <= 200
@@ -203,6 +222,13 @@ try {
                 $n = $count++;
                 $out .= '<li class="nav-item' . $active . '" data-nitem="' . $n . '">';
                 if ($children !== '') {
+                    if (empty($entry['structural_only']) && IntranetNavigationRoutes::isKnown($entry['url'])) {
+                        $ownPage = $href($entry['url']);
+                        if ($ownPage !== null) {
+                            $children = '<li class="nav-item"><a class="nav-link" href="' . $esc($ownPage)
+                                . '"><span class="sidebar-normal">Obrir apartat</span></a></li>' . $children;
+                        }
+                    }
                     $id = 'item' . $entry['id'];
                     $out .= '<a class="nav-link collapsed" ' . $toggle . '="collapse" href="#' . $id
                         . '" aria-expanded="false">' . $glyph . '<p>' . $esc($entry['name']) . '</p><b class="caret"></b></a>'
@@ -212,7 +238,7 @@ try {
                     if ($link !== null) $out .= '<a class="nav-link" href="' . $esc($link) . '">' . $glyph
                         . '<span class="sidebar-normal">' . $esc($entry['name']) . '</span></a>';
                     else $out .= '<span class="nav-link pending-route" aria-disabled="true" title="'
-                        . $esc($entry['url'] === '/gestio/devolucions/' ? 'Gestió de devolucions: accés no habilitat o fitxers no disponibles' : 'Pantalla pendent a DEV') . '">'
+                        . $esc(in_array($entry['url'], ['/gestio/devolucions/', '/facturacio/gestio-devolucions/'], true) ? 'Gestió de devolucions: accés no habilitat o fitxers no disponibles' : 'Pantalla pendent a DEV') . '">'
                         . $glyph . '<span class="sidebar-normal">' . $esc($entry['name']) . '</span></span>';
                 }
                 $out .= '</li>';

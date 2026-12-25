@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-$root = dirname(__DIR__, 2);
+$root = dirname(__DIR__);
 require_once $root.'/IntranetSectionAccess.php';
 require_once $root.'/IntranetMutationCsrf.php';
 require_once $root.'/IntranetTpvCsvReader.php';
