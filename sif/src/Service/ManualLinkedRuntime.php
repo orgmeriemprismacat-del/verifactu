@@ -11,7 +11,7 @@ use Prisma\Sif\Exception\SifException;
 final class ManualLinkedRuntime
 {
     private const SCOPES=['UC004','UC023','LATER','COLLECTION','SHARED_COLLECTION','SHARED_FISCAL',
-        'HISTORICAL_RECEIPT','HISTORICAL_FISCAL','TPV','RECTIFICATION','MAIL','RECOVERY'];
+        'HISTORICAL_RECEIPT','HISTORICAL_FISCAL','TPV','RECTIFICATION','MAIL','RECOVERY','SPECIALIST'];
     private static ?string $scope=null;
     private static bool $write=false;
 
@@ -76,6 +76,7 @@ final class ManualLinkedRuntime
             'HISTORICAL_FISCAL'=>['SIF_MANUAL_HISTORICAL_FISCAL_DEV_ENABLED'],
             'TPV'=>['SIF_MANUAL_TPV_QUEUE_RECOVERY_ENABLED'],
             'RECTIFICATION'=>['SIF_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED'],
+            'SPECIALIST'=>['SIF_MANUAL_SPECIALIST_WORKSPACE_WRITE_ENABLED'],
             'MAIL'=>['SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED'],
             'RECOVERY'=>[],
             default=>null,
@@ -89,7 +90,7 @@ final class ManualLinkedRuntime
     public static function writeEnabled(string $scope,?array $config=null):bool
     {
         if (getenv('SIF_ENV')==='development') return self::devWriteEnabled($scope,$config);
-        return in_array($scope,self::SCOPES,true) && self::readEnabled($config)
+        return $scope!=='SPECIALIST' && in_array($scope,self::SCOPES,true) && self::readEnabled($config)
             && self::flag('MANUAL_'.($scope==='UC004'?'UC004_WRITE':$scope)) && self::fenceEnabled();
     }
     public static function active(?string $scope=null,bool $write=false):bool
@@ -124,6 +125,8 @@ final class ManualLinkedRuntime
             'CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT'=>['HISTORICAL_RECEIPT',true],
             'HISTORICAL_FISCAL_PREVIEW','HISTORICAL_FISCAL_STATUS','HISTORICAL_FISCAL_RECENT'=>['HISTORICAL_FISCAL',false],
             'CONFIRM_HISTORICAL_FISCAL'=>['HISTORICAL_FISCAL',true],
+            'CONFIRM_SPECIALIST_WORKSPACE'=>['SPECIALIST',true],
+            'SPECIALIST_WORKSPACE_ORDER_ENQUEUE'=>['TPV',true],
             'TPV_WORKSPACE_INSPECT'=>['TPV',false],'TPV_WORKSPACE_ENQUEUE'=>['TPV',true],
             'LINKED_INVOICE_MAIL_PREVIEW'=>['MAIL',false],'LINKED_INVOICE_MAIL_QUEUE'=>['MAIL',true],
             'UC023_WORKSPACE_POSTCOMMIT_RECOVERY','SHARED_WORKSPACE_RECOVER_PROJECTION'=>['RECOVERY',true],

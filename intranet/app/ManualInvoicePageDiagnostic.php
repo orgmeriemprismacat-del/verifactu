@@ -16,6 +16,7 @@ final class ManualInvoicePageDiagnostic
         'ENTITY_READ_DEPENDENCY' => 'app/ManualInvoiceEntityReadModel.php',
         'DRAFT_DEPENDENCY' => 'app/ManualInvoiceDraftPreview.php',
         'SPECIALIST_READ_DEPENDENCY' => 'app/ManualInvoiceSpecialistSearch.php',
+        'SPECIALIST_SESSION_DEPENDENCY' => 'app/ManualWorkspaceSpecialistSession.php',
         'ISSUE_JOURNAL_DEPENDENCY' => 'app/ManualInvoiceIssueSessionJournal.php',
         'ENTITY_JOURNAL_DEPENDENCY' => 'app/ManualInvoiceEntitySessionJournal.php',
     ];

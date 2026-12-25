@@ -61,7 +61,54 @@ try {
     if(in_array($action,['ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE','EXECUTE_SHARED_WORKSPACE_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT','EXECUTE_HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'],true)
         &&ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor)!==null)
         throw new RuntimeException('Recupera primer la rectificativa enviada.',409);
-    if(in_array($action,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE'],true)){
+    require_once $root.'/app/ManualWorkspaceSpecialistSession.php';
+    $specialistActions=['SPECIALIST_WORKSPACE_PREVIEW','SPECIALIST_WORKSPACE_ORDER','SPECIALIST_WORKSPACE_ORDER_ENQUEUE','SPECIALIST_WORKSPACE_STATUS','SPECIALIST_WORKSPACE_RECENT','EXECUTE_SPECIALIST_WORKSPACE'];
+    $moneyActions=['ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE','EXECUTE_SHARED_WORKSPACE_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT','EXECUTE_HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE','RECTIFICATION_WORKSPACE_CONFIRM'];
+    if(in_array($action,$moneyActions,true)&&ManualWorkspaceSpecialistSession::pending($_SESSION,$rectActor)!==null)
+        throw new RuntimeException('Recupera primer la comanda especialista enviada.',409);
+    if(in_array($action,$specialistActions,true)){
+        if(getenv('SIF_ENV')!=='development')throw new RuntimeException('Terminal especialista no disponible',503);
+        require_once $root.'/app/SifInternalApiClient.php';
+        $client=new SifInternalApiClient();$roles=(array)$identity['roles'];
+        $call=static function(array $request)use($client,$rectActor,$roles):array{
+            $r=$client->manualInvoiceWorkspace($rectActor,$roles,$request);
+            if(($r['_http_status']??null)!==200||($r['ok']??null)!==true)throw new RuntimeException('El SIF no pot verificar l’operació especialista.',409);
+            unset($r['_http_status']);return $r;
+        };
+        if($action==='SPECIALIST_WORKSPACE_RECENT'&&array_keys($input)===['action']){
+            $response=$call($input);$response['pending_command']=ManualWorkspaceSpecialistSession::pending($_SESSION,$rectActor);
+            foreach($response['commands']??[] as $command)ManualWorkspaceSpecialistSession::reconcile($_SESSION,$rectActor,$command);
+        }elseif($action==='SPECIALIST_WORKSPACE_STATUS'&&array_keys($input)===['action','command_id']&&is_string($input['command_id'])){
+            $response=$call($input);ManualWorkspaceSpecialistSession::reconcile($_SESSION,$rectActor,$response);
+        }elseif($action==='EXECUTE_SPECIALIST_WORKSPACE'&&array_keys($input)===['action','command_id','delivery']&&is_string($input['command_id'])){
+            require_once $root.'/app/ManualLinkedCollectionSession.php';
+            require_once $root.'/app/ManualWorkspaceUc023Session.php';
+            if(getenv('INTRA_MANUAL_SPECIALIST_WORKSPACE_WRITE_ENABLED')!=='1')throw new RuntimeException('Terminal especialista desactivat',503);
+            if(ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor)!==null||ManualLinkedCollectionSession::pending($_SESSION,$rectActor)!==null
+                ||ManualWorkspaceUc023Session::pending($_SESSION,$rectActor)!==null||(ManualInvoiceIssueSessionJournal::current($_SESSION,$rectActor)['state']??null)==='DISPATCHED')
+                throw new RuntimeException('Recupera primer l’operació econòmica enviada.',409);
+            $request=ManualWorkspaceSpecialistSession::reserve($_SESSION,$rectActor,$input['command_id'],$input['delivery']);
+            if(!session_write_close())throw new RuntimeException('No es pot reservar la comanda especialista',503);
+            $dispatchStarted=true;$response=$call($request);
+            if(session_status()===PHP_SESSION_NONE&&!session_start())throw new RuntimeException('Sessió no recuperable',503);
+            ManualWorkspaceSpecialistSession::reconcile($_SESSION,$rectActor,$response);
+        }else{
+            $keys=$action==='SPECIALIST_WORKSPACE_PREVIEW'?['action','search_id','kind','id','operation','billing','collection']:($action==='SPECIALIST_WORKSPACE_ORDER_ENQUEUE'?['action','search_id','kind','id','order','fingerprint']:['action','search_id','kind','id','order']);
+            if(!in_array($action,['SPECIALIST_WORKSPACE_PREVIEW','SPECIALIST_WORKSPACE_ORDER','SPECIALIST_WORKSPACE_ORDER_ENQUEUE'],true)||array_keys($input)!==$keys
+                ||!is_string($input['search_id'])||!is_string($input['kind'])||!is_int($input['id']))
+                throw new InvalidArgumentException('Petició especialista no vàlida',422);
+            ManualWorkspaceSpecialistSession::resolve($_SESSION,$rectActor,$input['search_id'],$input['kind'],$input['id']);
+            if($action==='SPECIALIST_WORKSPACE_ORDER_ENQUEUE'&&(getenv('INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')!=='1'
+                ||ManualWorkspaceSpecialistSession::pending($_SESSION,$rectActor)!==null))
+                throw new RuntimeException('Recuperació de cua especialista desactivada o pendent.',503);
+            $request=$input;unset($request['search_id']);$response=$call($request);
+            if($action==='SPECIALIST_WORKSPACE_ORDER'&&getenv('INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')!=='1')$response['execution_available']=false;
+            if($action==='SPECIALIST_WORKSPACE_PREVIEW'){
+                if(getenv('INTRA_MANUAL_SPECIALIST_WORKSPACE_WRITE_ENABLED')!=='1')$response['execution_available']=false;
+                $response['command_id']=ManualWorkspaceSpecialistSession::preview($_SESSION,$rectActor,$request,$response);
+            }
+        }
+    }else if(in_array($action,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE'],true)){
         require_once $root.'/app/SifInternalApiClient.php';
         $queue=$action==='LINKED_INVOICE_MAIL_QUEUE';
         if(array_keys($input)!==($queue?['action','mode','command_id','uuid_factura','destination','fingerprint']:
@@ -564,6 +611,7 @@ try {
                     $specialists=[];$specialistUnavailable=true;
                 }
                 $searchId=ManualInvoiceEnrollmentSelection::remember($_SESSION,$actor,$read['scopes']);
+                ManualWorkspaceSpecialistSession::remember($_SESSION,$actor,$searchId,$specialists);
                 // Only list summaries; member detail requires a second exact,
                 // session-bound selection and complete scope revalidation.
                 $summaries=array_map(static function(array $scope):array {
