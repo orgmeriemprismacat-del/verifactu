@@ -506,7 +506,9 @@ try {
     }
     if (in_array($action, ['course_change_context','course_change_target','course_change_preview'], true)) {
         // #2007: editor-only preparatory reads. No legacy mutation or SIF command.
+        $stage = 'COURSE_CHANGE_ACL';
         IntranetStudentConsultationAccess::requireEditPermission($user);
+        $stage = 'COURSE_CHANGE_INPUT';
         $preview = $action === 'course_change_preview';
         $input = $body($preview ? 16000 : 3000);
         $expected = $preview ? ['id','dni','target','draft'] : ($action === 'course_change_target' ? ['id','dni','target'] : ['id','dni']);
@@ -524,8 +526,11 @@ try {
         }
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
+        $stage = 'COURSE_CHANGE_READER';
         require_once $root . '/app/IntranetTransitionalCourseChangeReader.php';
-        $result = IntranetTransitionalCourseChangeReader::read($id, $dni, $input['target'] ?? null);
+        $result = IntranetTransitionalCourseChangeReader::read($id, $dni, $input['target'] ?? null, null,
+            static function (string $checkpoint) use (&$stage): void { $stage = $checkpoint; });
+        $stage = 'COURSE_CHANGE_ECONOMIC_EVIDENCE';
         require_once $root . '/app/IntranetCourseChangeEconomicEvidence.php';
         $result['source']['economic_evidence'] = IntranetCourseChangeEconomicEvidence::read($user, $id, $dni);
         require_once $root . '/app/IntranetCourseChangeRefunds.php';
@@ -533,8 +538,10 @@ try {
         if (is_string($webPaid) && preg_match('/^0+(?:[.]0+)?$/D',$webPaid)) {
             $result['source']['charge_check']=IntranetCourseChangeEconomicEvidence::direct($user,$id);
         }
+        $stage = 'COURSE_CHANGE_TERMS';
         require_once $root . '/app/IntranetCourseChangeTerms.php';
         IntranetCourseChangeTerms::attach($user,$result['source'],$dni);
+        $stage = 'COURSE_CHANGE_REFUNDS';
         if ($linkedCase) {
             require_once $root . '/app/IntranetEnrollmentRefundSummary.php';
             $view=IntranetEnrollmentRefundSummary::read($user,$actor,$dni,true);
@@ -563,6 +570,7 @@ try {
             }
         }
         if ($action !== 'course_change_context') {
+            $stage = 'COURSE_CHANGE_REVISION';
             $result['review_version'] = IntranetCourseChangeRefunds::revision($result);
         }
         if ($preview) {
@@ -576,13 +584,16 @@ try {
                 throw new RuntimeException('Cal actualitzar la matrícula i revisar les devolucions',409);
             }
             unset($input['draft']['version']);
+            $stage = 'COURSE_CHANGE_PREVIEW';
             require_once $root . '/app/IntranetCourseChangePreview.php';
             $result['review'] = IntranetCourseChangePreview::make($result, $input['draft'], $dni);
         }
         if ($action === 'course_change_target' || $preview) {
+            $stage = 'COURSE_CHANGE_PAY_PREFLIGHT';
             require_once $root . '/app/IntranetEqualPriceCourseChange.php';
             $result['equal_price_review'] = IntranetEqualPriceCourseChange::inspect($user, $result, $dni);
         }
+        $stage = 'COURSE_CHANGE_RESPONSE';
         $renderJson($result);
         return;
     }
