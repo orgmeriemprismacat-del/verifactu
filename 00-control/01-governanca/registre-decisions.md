@@ -5138,3 +5138,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-UC004-LINIA-AGRUPADA-2026-12-25-01 — Una línia fiscal agrupada
 
 **ACORDADA expressament per Meriem:** nom del curs, detall automàtic «Realitzat per:» amb text addicional, sense convocatòria; una línia total, relacions i imports individuals congelats, contracte signat V5 i cobrament ordinari per capacitat individual. Supera desglossament fiscal #2315 sense reescriure factures anteriors. Proves locals PASS, QA DEV/fiscal pendent, flags intactes. [Decisió](./DEC-UC004-LINIA-AGRUPADA-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-UC004-MAIL-PAY-2026-12-25-01 — Plantilla UC004 i PAY per factura
+
+[Abast parcial i política pendent de confirmar](./DEC-INTRA-UC004-MAIL-PAY-2026-12-25-01.md). Nova plantilla v2 directa amb compatibilitat v1; terminal TPV i revocació per cobertura pendents, gates intactes.
