@@ -96,11 +96,14 @@ try {
             ||!is_array($payload['billing']??null)||!is_array($payload['collection']??null)
             ||($action==='CONFIRM_SPECIALIST_WORKSPACE'&&(!is_string($payload['command_id'])||!is_string($payload['fingerprint']))))
             throw SifException::validation('Invalid specialist command');
-        JsonResponse::send($action==='CONFIRM_SPECIALIST_WORKSPACE'?$service->execute($sif,$web,$config,$actor,$payload):
-            $service->preview($sif,$web,$config,$actor,$payload));return;
+        $result=$action==='CONFIRM_SPECIALIST_WORKSPACE'?$service->execute($sif,$web,$config,$actor,$payload):
+            $service->preview($sif,$web,$config,$actor,$payload);
+        if($action==='SPECIALIST_WORKSPACE_PREVIEW'&&$payload['operation']==='ISSUE')
+            $result+=\Prisma\Sif\Service\ManualWorkspaceDraftPdf::fields($config,$result);
+        JsonResponse::send($result);return;
     }
-    $withMailDraft=static function(array $result):array{
-        return $result+['mail_previews'=>\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(
+    $withMailDraft=static function(array $result)use($config):array{
+        return $result+\Prisma\Sif\Service\ManualWorkspaceDraftPdf::fields($config,$result)+['mail_previews'=>\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(
             $result['billing'],$result['lines'],$result['total'])];
     };
     if(in_array($payload['action']??null,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE'],true)){

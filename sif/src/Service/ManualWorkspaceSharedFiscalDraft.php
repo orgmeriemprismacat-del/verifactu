@@ -300,7 +300,7 @@ final class ManualWorkspaceSharedFiscalDraft
             throw SifException::conflict('Shared original purchase changed during preview');
         $preview=['ok'=>true,'status'=>'SHARED_WORKSPACE_FISCAL_PREVIEW','scope'=>$historical===null?$scope:$obs['scope'],'simulation'=>true,
             'creates_invoice'=>false,'creates_payment'=>false,'execution_available'=>false,
-            'billing'=>$recipient,'lines'=>$draft['lines'],'total'=>$draft['total'],
+            'billing'=>$recipient,'lines'=>$draft['lines'],'total'=>$draft['total'],'totals'=>$canonical['totals'],
             'recipient_compatible'=>$compatible,
             'collection_amount'=>$obs['plan']['collection_amount']??null,'prior_allocations'=>$obs['plan']['invoice_allocations'],
             'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$canonical,$draft['shares'],$obs,$pricing,$snapshot,$frozen])];

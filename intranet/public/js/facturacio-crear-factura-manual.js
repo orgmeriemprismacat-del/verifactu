@@ -1459,6 +1459,20 @@
   function fiscalPaper(data,title,total){
     const paper=node('article',null,'manual-paper manual-linked-paper');
     paper.setAttribute('aria-label','Previsualització fiscal no emesa');
+    if(Object.hasOwn(data,'draft_pdf_available')){
+      try{
+        if(data.draft_pdf_available!==true||typeof data.draft_pdf_base64!=='string'||data.draft_pdf_base64.length>6000000)throw new Error('Unavailable');
+        const raw=atob(data.draft_pdf_base64);
+        if(!raw.startsWith('%PDF-'))throw new Error('Invalid PDF');
+        const url=URL.createObjectURL(new Blob([Uint8Array.from(raw,c=>c.charCodeAt(0))],{type:'application/pdf'}));
+        const frame=node('iframe');frame.title='Mostra A4 de '+title+', no emesa';frame.src=url;
+        const link=node('a','Obrir PDF de mostra en una pestanya nova','manual-button manual-outline');link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+        paper.append(node('p','Mostra A4 del renderitzador SIF. No s’ha emès cap factura.','manual-note'),frame,link);
+        const observer=new MutationObserver(()=>{if(!paper.isConnected){observer.disconnect();URL.revokeObjectURL(url);}});
+        observer.observe(root,{childList:true,subtree:true});
+        return paper;
+      }catch(error){paper.append(node('p','Mostra HTML orientativa: el PDF del SIF no està disponible.','manual-alert'));}
+    }
     const head=node('header',null,'manual-pdf-header');
     const brand=node('div',null,'manual-pdf-brand'),logo=node('img');
     logo.alt='PrisMa';logo.addEventListener('error',()=>logo.replaceWith(node('strong','PrisMa')),{once:true});logo.src='/assets/img/prisma-fiscal-preview.png';
@@ -1489,11 +1503,11 @@
     table.append(body);paper.append(table);
     const totals=node('dl',null,'manual-totals manual-pdf-totals');
     if(data.totals?.discount&&data.totals.discount!=='0.00'){
-      appendDefinition(totals,'Preu original',euroText(data.totals.gross));
+      appendDefinition(totals,'Preu original',euroText(data.totals.gross??data.totals.import_base));
       appendDefinition(totals,'Descomptes','−'+euroText(data.totals.discount));
     }
     if(data.totals?.taxable_base!=null)appendDefinition(totals,'Base',euroText(data.totals.taxable_base));
-    if(data.totals?.iva_amount!=null)appendDefinition(totals,'IVA',euroText(data.totals.iva_amount));
+    if((data.totals?.iva_amount??data.totals?.iva_import)!=null)appendDefinition(totals,'IVA',euroText(data.totals.iva_amount??data.totals.iva_import));
     appendDefinition(totals,'Total factura',euroText(total));paper.append(totals);
     if((data.lines||[]).some(x=>x.tax==='EXEMPT_E1'))paper.append(
       node('p','Classificació proposada: formació exempta E1, art. 20.Uno.9 LIVA. Pendent de validació fiscal.','manual-pdf-legal'));

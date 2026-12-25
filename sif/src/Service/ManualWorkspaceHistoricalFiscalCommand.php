@@ -181,7 +181,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
             throw SifException::conflict('Historical receipt changed during fiscal preparation');
         $preview=['ok'=>true,'status'=>'HISTORICAL_FISCAL_PREVIEW','scope'=>$scope,'simulation'=>true,
             'creates_invoice'=>false,'creates_payment'=>false,'tpv_handoff'=>$handoff!==null,'execution_available'=>self::enabled($config)&&($handoff===null||ManualHistoricalTpvHandoff::enabled($config)),
-            'billing'=>$payload['billing'],'lines'=>$payload['lines'],'total'=>$ev['new_amount'],
+            'billing'=>$payload['billing'],'lines'=>$payload['lines'],'total'=>$ev['new_amount'],'totals'=>$payload['totals'],
             'historical_routing'=>['original_amount'=>$payment['IMPORT'],'already_assigned_amount'=>ManualLinkedSettlementPolicy::money(array_sum($ev['family']['allocated'][$payment['UUID_PAYMENT']]??[])),'existing_amount'=>ManualLinkedSettlementPolicy::money(array_sum($ev['route']['prior_delta'])),'new_amount'=>$ev['new_amount']],
             'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$ev,$payload,$source])];
         return ['preview'=>$preview,'payload'=>$payload,'evidence'=>$ev,'source'=>$source,'fiscal_scope'=>$fiscalScope];

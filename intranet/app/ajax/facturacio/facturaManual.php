@@ -163,6 +163,7 @@ try {
             $command=ManualWorkspaceRectificationSession::prepare($_SESSION,$rectActor,$uuid,$context,$preview);
             return ['ok'=>true,'status'=>'RECTIFICATION_FISCAL_PREVIEW','uuid_factura'=>$uuid,
                 'billing'=>$preview['billing'],'totals'=>$preview['totals'],'lines'=>$preview['lines'],
+                'draft_pdf_available'=>$preview['draft_pdf_available']??false,'draft_pdf_base64'=>$preview['draft_pdf_base64']??null,
                 'fiscal_effect'=>$preview['fiscal_effect']??null,'execution_command'=>$command,'mail_previews'=>$preview['mail_previews']??null];
         };
         if($action==='RECTIFICATION_WORKSPACE_RECOVER'){
@@ -205,6 +206,7 @@ try {
                 $r=$call(['action'=>'propose_recipient_correction','uuid_factura'=>$uuid,'billing'=>$input['billing'],'facts'=>$input['facts']]);
                 $response=['ok'=>true,'status'=>'RECTIFICATION_RECIPIENT_PREVIEW','uuid_factura'=>$uuid,
                     'billing'=>$r['billing'],'totals'=>$r['totals'],'lines'=>$r['lines']??[],'mail_previews'=>$r['mail_previews']??null,
+                    'draft_pdf_available'=>$r['draft_pdf_available']??false,'draft_pdf_base64'=>$r['draft_pdf_base64']??null,
                     'proposal_uuid'=>($r['state']??null)==='PROPOSED'&&getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')==='1'
                         ?$r['proposal_uuid']:null];
             }else{
@@ -706,6 +708,7 @@ try {
                     $command=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
                         ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$result):null;
                     $response=['ok'=>true,'status'=>$action,'billing'=>$result['billing'],'lines'=>$result['lines'],'total'=>$result['total'],
+                        'totals'=>$result['totals']??null,'draft_pdf_available'=>$result['draft_pdf_available']??false,'draft_pdf_base64'=>$result['draft_pdf_base64']??null,
                         'tpv_handoff'=>$historicalFiscal&&($result['tpv_handoff']??false)===true,'mail_previews'=>$result['mail_previews']??null,'historical_routing'=>$historicalFiscal?($result['historical_routing']??null):null,'execution_command'=>$command,
                         'recipient_compatible'=>$historicalFiscal?true:($result['recipient_compatible']??false),
                         'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,$historicalFiscal?'HISTORICAL_FISCAL':'SHARED_FISCAL'),'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
@@ -735,7 +738,8 @@ try {
                     ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$result):null;
                 // Return only fiscal preview, not the command body/fingerprint.
                 $response=['ok'=>true,'status'=>$expectedStatus,'billing'=>$result['billing'],
-                    'product'=>$result['product'],'lines'=>$result['lines'],'total'=>$result['total'],'mail_previews'=>$result['mail_previews']??null,
+                    'product'=>$result['product'],'lines'=>$result['lines'],'total'=>$result['total'],
+                    'totals'=>$result['totals']??null,'draft_pdf_available'=>$result['draft_pdf_available']??false,'draft_pdf_base64'=>$result['draft_pdf_base64']??null,'mail_previews'=>$result['mail_previews']??null,
                     'execution_command'=>$command,'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,$noPayment?'UC004':'UC023'),
                     'simulation'=>true,'creates_invoice'=>false,'creates_payment'=>false];
                 }
