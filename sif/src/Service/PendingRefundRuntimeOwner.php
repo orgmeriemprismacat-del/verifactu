@@ -161,12 +161,12 @@ final class PendingRefundRuntimeOwner
         return [$sif,$web];
     }
 
-    /** Strict internal commands; no amount, lot, owner, or approval supplied by a client. */
+    /** Strict internal commands; only explicit per-lot cent selection, never an owner or approval supplied by a client. */
     public static function withdrawalTransferCommand(array $cmd): array
     {
         $preview=($cmd['action']??null)==='preview_reserved_withdrawal_transfer';
         if ((!$preview && ($cmd['action']??null)!=='confirm_reserved_withdrawal_transfer')
-            || count($cmd)!==($preview?6:7)
+            || count($cmd)!==($preview?6:7)+(array_key_exists('selection',$cmd)?1:0)
             || !CourseReceiptOwnershipJournal::uuid($cmd['case_id']??null)
             || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>=4294967294
             || !is_int($cmd['origin']??null) || !is_int($cmd['destination']??null)
@@ -175,7 +175,14 @@ final class PendingRefundRuntimeOwner
             || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200
             || (!$preview && !CourseReceiptOwnershipJournal::sha($cmd['scope_sha256']??null)))
             throw new \DomainException('Invalid FAC044 withdrawal transfer command');
-        return [$preview,$cmd['case_id'],$cmd['version'],$cmd['origin'],$cmd['destination'],$cmd['name'],$cmd['scope_sha256']??null];
+        $selection=$cmd['selection']??null;
+        if (array_key_exists('selection',$cmd)) {
+            if (!is_array($selection)||!array_is_list($selection)||$selection===[]||count($selection)>100)
+                throw new \DomainException('Invalid withdrawal selection');
+            foreach ($selection as $n) if (!is_int($n)||$n<0||$n>999999999999) throw new \DomainException('Invalid withdrawal selection');
+            if (array_sum($selection)<=0 || array_sum($selection)>999999999999) throw new \DomainException('Invalid withdrawal amount');
+        }
+        return [$preview,$cmd['case_id'],$cmd['version'],$cmd['origin'],$cmd['destination'],$cmd['name'],$cmd['scope_sha256']??null,$selection];
     }
 
     /** Existing shared fence and ledger/projector, no second economic writer.
@@ -189,7 +196,7 @@ final class PendingRefundRuntimeOwner
             || getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
             || getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
             throw new \DomainException('FAC044 withdrawal transfer unavailable');
-        [$preview,$case,$version,$origin,$destination,$name,$digest]=self::withdrawalTransferCommand($cmd);
+        [$preview,$case,$version,$origin,$destination,$name,$digest,$selection]=self::withdrawalTransferCommand($cmd);
         $actor=$identity['actor_id']??null;
         if (!CourseReceiptOwnershipJournal::actor($actor)) throw new \DomainException('FAC044 actor unavailable');
         $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/config');
@@ -227,7 +234,7 @@ final class PendingRefundRuntimeOwner
                     if ($digest!==null && $digest!==TransitionalCourseChangeEventBinding::digest($scope))
                         throw new \DomainException('FAC044 preview changed');
                     return ReservedWithdrawalApproval::read($s,$w,$scope,$config['approval_directory'],$config['approval_public_key']);
-                },$writer,$audit,$preview);
+                },$writer,$audit,$preview,$selection);
             if ($preview) return ['ok'=>true]+$result; // finally rolls back the read-only preview.
             if (!$sif->inTransaction()||!$sif->commit()||$sif->inTransaction())
                 throw new \RuntimeException('FAC044 transfer commit uncertain; recover original case');

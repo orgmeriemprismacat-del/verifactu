@@ -264,6 +264,12 @@
     // The server selects WEB candidates and FAC044 calculates the actual
     // disposition. Never derive an amount from the student table or retry a
     // monetary command after an uncertain response.
+    function withdrawalInputCents(value,cap) {
+        var match=/^(0|[1-9][0-9]{0,9})(?:[,.]([0-9]{1,2}))?$/.exec(String(value).trim());
+        if(!match) return null;
+        var n=Number(match[1])*100+Number((match[2]||'').padEnd(2,'0'));
+        return Number.isSafeInteger(n)&&n>=0&&n<=cap?n:null;
+    }
     function renderWithdrawalTransfer(card,item) {
         if (!canEdit || !Number.isSafeInteger(item.withdrawal_transfer_version) ||
             item.withdrawal_transfer_version<1 || !Number.isSafeInteger(item.reserved) || item.reserved<=0) return;
@@ -285,7 +291,9 @@
             status.text('Consultant matrícules de destinació…');
             read('withdrawal_transfer_options',payload()).done(function(reply){
                 if (!current()) return;
-                if (!reply || reply.ok!==true || !Array.isArray(reply.destinations) ||
+                if (!reply || reply.ok!==true || !Array.isArray(reply.destinations) || !Array.isArray(reply.lots) || reply.lots.length<1 || reply.lots.length>100 ||
+                    !reply.lots.every(function(l){return l&&typeof l.reference==='string'&&/^[a-f0-9]{8}$/.test(l.reference)&&Number.isSafeInteger(l.cents)&&l.cents>0;}) ||
+                    reply.lots.reduce(function(n,l){return n+l.cents;},0)!==item.reserved ||
                     !reply.destinations.every(function(d){return d&&typeof d.id==='string'&&/^[1-9][0-9]{0,9}$/.test(d.id)&&
                         Number(d.id)<=2147483647&&d.id!==id&&typeof d.label==='string';})) {
                     status.text('No s’ha pogut verificar la llista de destinacions.');return;
@@ -298,33 +306,57 @@
                 var label=$('<label class="d-block mb-2"></label>').text('Matrícula de destinació').append(select);
                 var check=$('<button type="button" class="btn btn-outline-primary btn-sm me-2" disabled>Revisa el traspàs</button>');
                 var confirm=$('<button type="button" class="btn btn-primary btn-sm" disabled>Confirma el traspàs</button>');
-                inputs.append(label,check,confirm);
-                select.on('change',function(){review=null;confirm.prop('disabled',true);check.prop('disabled',!select.val());status.text('Cal revisar la destinació seleccionada.');});
+                var lots=$('<fieldset class="mb-2"></fieldset>').append($('<legend class="small fw-bold"></legend>').text('Imports a traspassar per cobrament'));
+                var fields=[];
+                reply.lots.forEach(function(l,i){
+                    var entry=$('<label class="d-block mb-2"></label>').text('Cobrament '+l.reference+' · Reservat '+money(l.cents));
+                    var field=$('<input type="text" inputmode="decimal" class="form-control form-control-sm" autocomplete="off">')
+                        .attr('aria-label','Import a traspassar del cobrament '+l.reference).val((l.cents/100).toFixed(2).replace('.',','));
+                    fields.push(field);lots.append(entry.append(field));
+                });
+                function selection(){
+                    var values=fields.map(function(f,i){return withdrawalInputCents(f.val(),reply.lots[i].cents);});
+                    return values.some(function(n){return n===null;})||!values.some(function(n){return n>0;})?null:values;
+                }
+                function lockFields(disabled){fields.forEach(function(f){f.prop('disabled',disabled);});}
+                function invalidate(){
+                    review=null;confirm.prop('disabled',true);var selected=selection();
+                    check.prop('disabled',!select.val()||!selected);
+                    if(!selected)status.text('Indica imports vàlids, sense superar cada reserva.');
+                    else {var amount=selected.reduce(function(n,v){return n+v;},0);
+                        status.text('A traspassar: '+money(amount)+' · Romanent reservat: '+money(item.reserved-amount)+'. Cal revisar.');}
+                }
+                inputs.append(label,lots,check,confirm);
+                select.on('change',invalidate);fields.forEach(function(f){f.on('input',invalidate);});
                 check.on('click',function(){
-                    if (!current()||inFlight||mutationBusy()||!select.val()) return;
-                    review=null;inFlight=true;select.prop('disabled',true);check.prop('disabled',true);confirm.prop('disabled',true);
-                    var command=payload();command.destination=String(select.val());status.text('Verificant reserva, titularitat i consentiment…');
+                    var chosen=selection();
+                    if (!current()||inFlight||mutationBusy()||!select.val()||!chosen) return;
+                    review=null;inFlight=true;select.prop('disabled',true);lockFields(true);check.prop('disabled',true);confirm.prop('disabled',true);
+                    var command=payload();command.destination=String(select.val());command.selection=chosen;
+                    var requested=chosen.reduce(function(n,v){return n+v;},0);
+                    status.text('Verificant reserva, titularitat i consentiment…');
                     read('withdrawal_transfer_preview',command).done(function(r){
                         if (!current()) return;
                         if (!r||r.ok!==true||r.status!=='REVIEW'||r.case_id!==item.case_id||r.version!==item.withdrawal_transfer_version||
                             r.origin!==Number(id)||r.destination!==Number(command.destination)||!Number.isSafeInteger(r.amount_cents)||
-                            r.amount_cents<=0||r.amount_cents!==item.reserved||typeof r.approval_ready!=='boolean'||
+                            r.amount_cents<=0||r.amount_cents!==requested||r.remaining_cents!==item.reserved-requested||!Number.isSafeInteger(r.receipt_count)||r.receipt_count<1||r.receipt_count>chosen.length||
+                            !Number.isSafeInteger(r.source_invoice_count)||r.source_invoice_count<1||r.source_invoice_count>chosen.length||typeof r.approval_ready!=='boolean'||
                             typeof r.scope_sha256!=='string'||!/^[a-f0-9]{64}$/.test(r.scope_sha256)) {
                             status.text('La revisió no és verificable. Torna a consultar l’expedient.');return;
                         }
                         if (r.approval_ready) {
-                            review={destination:command.destination,digest:r.scope_sha256,amount:r.amount_cents};
-                            status.text('Traspàs íntegre verificat: '+money(r.amount_cents)+'. Romanent de la reserva: '+money(0)+'.');
+                            review={destination:command.destination,digest:r.scope_sha256,amount:r.amount_cents,selection:chosen.slice()};
+                            status.text('Traspàs '+(r.remaining_cents>0?'parcial':'íntegre')+' verificat: '+money(r.amount_cents)+'. Romanent reservat: '+money(r.remaining_cents)+'. Cobraments d’origen: '+r.receipt_count+' · Factures d’origen: '+r.source_invoice_count+'.');
                             confirm.prop('disabled',false);
-                        } else status.text('Import revisat: '+money(r.amount_cents)+'. Falta l’aprovació independent; encara no es pot confirmar.');
+                        } else status.text('Import revisat: '+money(r.amount_cents)+' · Factures d’origen: '+r.source_invoice_count+'. Falta l’aprovació independent; encara no es pot confirmar.');
                     }).fail(function(){if(current())status.text('No s’ha pogut acreditar el traspàs. No s’ha modificat cap import.');})
-                    .always(function(){inFlight=false;if(current()){select.prop('disabled',false);check.prop('disabled',false);}});
+                    .always(function(){inFlight=false;if(current()){select.prop('disabled',false);lockFields(false);check.prop('disabled',false);}});
                 });
                 confirm.on('click',function(){
-                    if (!current()||inFlight||mutationBusy()||!review||String(select.val())!==review.destination) return;
+                    if (!current()||inFlight||mutationBusy()||!review||String(select.val())!==review.destination||JSON.stringify(selection())!==JSON.stringify(review.selection)) return;
                     if (!window.confirm('Confirma el traspàs de '+money(review.amount)+' a la matrícula seleccionada?')) return;
-                    var command=payload();command.destination=review.destination;command.scope_sha256=review.digest;review=null;
-                    inFlight=true;select.prop('disabled',true);check.prop('disabled',true);confirm.prop('disabled',true);open.prop('disabled',true);
+                    var command=payload();command.destination=review.destination;command.scope_sha256=review.digest;command.selection=review.selection;review=null;
+                    inFlight=true;select.prop('disabled',true);lockFields(true);check.prop('disabled',true);confirm.prop('disabled',true);open.prop('disabled',true);
                     status.text('Registrant el traspàs…');
                     trackModalMutation(write('withdrawal_transfer_confirm',command)).done(function(r){
                         if (!current()) return;

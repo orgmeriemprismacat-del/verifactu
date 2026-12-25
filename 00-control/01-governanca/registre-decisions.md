@@ -5055,3 +5055,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-SHELL-AUDITORIA-2026-12-25-01 — Adopció transversal del shell
 
 [Decisió i matriu de 94 controladors](DEC-INTRA-SHELL-AUDITORIA-2026-12-25-01.md). Petició expressa de Meriem: shell compartit i 26 adaptadors DEV, REGAL GET, correcció de Consulta alumne/FAC044/morosos, sense canviar ACL, modes, gates o flags. Proves offline i lint; QA visual/HTTP/BD NV. Documents autònoms pendents explícits.
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-TRANSFER-PARCIAL-2026-12-25-01 — Traspàs parcial amb romanent FAC044
+
+**ACORDADA per Meriem:** completar parcials/multifactura, integrar V12 i escriptors Moodle/PAY/SIF, mode transitori, cap flag activat. Increment PARCIAL: selecció explícita per lot, execució real nativa sota aprovació privada sense reassignació fiscal, conservació de romanents i confirmació ACK per tram; V12 i V5. Casos de múltiples rebuts/factures d'origen amb aprovació de no reassignació; propietari de reassignació multifactura i escriptors d'identitat vinculada pendents. QA MySQL/HTTP i configuració privada NV. [Decisió](DEC-INTRA-CONSULTA-TRANSFER-PARCIAL-2026-12-25-01.md).

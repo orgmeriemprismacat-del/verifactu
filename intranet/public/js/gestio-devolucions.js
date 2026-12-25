@@ -97,9 +97,10 @@ function project(c) {
     check([r,a,f,b,c.age_days].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=999999999999));
     // Missing or invalid acknowledgement is a review, not a closed case.
     const projection_status=f>0?(Object.hasOwn(projectionLabels,c.projection_status)?c.projection_status:'REVIEW'):undefined;
-    const transfer=['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution);
-    const transferAmountValid=transfer && Number.isSafeInteger(c.transferred_cents) &&
-        c.transferred_cents>0 && c.transferred_cents===r-f && a===f && !b;
+    const transfer=Object.hasOwn(c,'transferred_cents')||['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution);
+    const transferAmountValid=transfer && Number.isSafeInteger(c.transferred_cents) && c.transferred_cents>0 &&
+        c.transferred_cents+f+b===r &&
+        (c.resolution==='TRANSFERRED'?a===f&&!b:c.resolution==='TRANSFER_PROJECTION_PENDING'?a===f&&c.state==='REVIEW':a-f<=b);
     const transfer_projection_status=transfer?(transferAmountValid && Object.hasOwn(projectionLabels,c.transfer_projection_status)?
         c.transfer_projection_status:'REVIEW'):undefined;
     const g=transfer && (c.resolution==='TRANSFER_PROJECTION_PENDING'||transfer_projection_status!=='ACKNOWLEDGED')
@@ -130,6 +131,7 @@ const amountFor = (c,i) => i===2 ? c.undecided : i===7 ? c.due : i===6 ? c.due+c
 const sum = (list,i) => list.reduce((n,c)=>n+amountFor(c,i),0);
 // A new economic decision after a settled tranche requires the shared WEB ACK.
 const canDecide = c => c.decide===true && c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING' &&
+    (!Object.hasOwn(c,'transferred_cents')||c.transfer_projection_status==='ACKNOWLEDGED') &&
     (c.confirmed_cents===0 || c.projection_status==='ACKNOWLEDGED');
 function choice(i,card) {
     const list=group(i);
@@ -438,7 +440,7 @@ function bindWorkflow(c) {
     const commands=[];
     const changeLink=pendingCourseChangeLink(c);
     if(changeLink) commands.push(['open_course_change','Tramitar canvi de curs']);
-    const protectedRetention=canDecide(c) && c.retention_preview_only===false && ['Baixa','Anul·lació de curs'].includes(c.origin)
+    const protectedRetention=canDecide(c) && !Object.hasOwn(c,'transferred_cents') && c.retention_preview_only===false && ['Baixa','Anul·lació de curs'].includes(c.origin)
         && Array.isArray(c.enrollment_ids) && c.enrollment_ids.length===1 && Number.isSafeInteger(c.enrollment_ids[0])
         && c.enrollment_ids[0]>0 && Number.isSafeInteger(c.reserved_cents) && c.reserved_cents>0
         && c.authorized_cents===c.confirmed_cents && c.requested_cents-c.confirmed_cents===c.reserved_cents;
@@ -446,7 +448,7 @@ function bindWorkflow(c) {
         if (c.state==='AUTHORIZED') commands.push(['start','Marcar en tramitació']);
         if (c.g<2) commands.push(['incident','Indicar un problema']);
         if (c.decide===true && ['AUTHORIZED','IN_PROGRESS','PARTIAL'].includes(c.state)
-            && c.authorized_cents>c.confirmed_cents && c.reserved_cents===c.requested_cents-c.confirmed_cents
+            && c.authorized_cents>c.confirmed_cents && c.reserved_cents===c.requested_cents-c.confirmed_cents-(c.transferred_cents||0)
             && (c.confirmed_cents===0||c.projection_status==='ACKNOWLEDGED'))
             commands.push(['cancel_return','Cancelar retorn']);
         if (c.state==='REVIEW' && c.can_resolve===true) commands.push(['resolve','Resoldre la incidència']);
@@ -454,7 +456,7 @@ function bindWorkflow(c) {
     if (canDecide(c)) {
         // The server explicitly advertises a provisioned protection owner.
         // Old payloads and controls OFF may only consult the simulation.
-        if(c.reserved_cents>0)
+        if(c.reserved_cents>0&&!Object.hasOwn(c,'transferred_cents'))
             commands.push(['retain',protectedRetention?'Conservar els diners':'Consultar la conservació dels diners']);
         commands.push(['authorize','Autoritzar el retorn pendent']);
         if(c.origin==='Anul·lació de curs') commands.push(['change_pending','Marcar canvi de curs pendent']);
@@ -474,7 +476,7 @@ function bindWorkflow(c) {
         commands.length=0;
         if(c.manage===true && c.resolution==='TRANSFER_PROJECTION_PENDING' &&
             c.transfer_projection_status==='ACKNOWLEDGED')
-            commands.push(['confirm_transfer','Tancar traspàs conciliat']);
+            commands.push(['confirm_transfer',c.reserved_cents>0?'Confirmar traspàs i mantenir romanent reservat':'Tancar traspàs conciliat']);
     }
     if (!commands.length) return;
     const options=document.createElement('div');
@@ -511,7 +513,7 @@ function bindWorkflow(c) {
                 change_pending:'Es mantindrà l’expedient obert i la reserva intacta. El canvi s’ha de confirmar i conciliar al nou circuit de Consulta alumne. No es reactiva la matrícula ni es traspassa cap import ara.',
                 note:'L’observació es desarà a l’historial intern.',
                 start:'El retorn quedarà en tramitació i l’import continuarà reservat.',
-                confirm_transfer:'Es comprovarà que el traspàs original i la projecció WEB estiguin conciliats. Només es tancarà l’expedient: no es farà cap altre moviment de diners.'
+                confirm_transfer:'Es comprovarà que el traspàs original i la projecció WEB estiguin conciliats. Si queda un romanent, l’expedient continuarà pendent de decidir. No es farà cap altre moviment de diners.'
             };
             const needsAgreement=['Anul·lació de curs','Baixa'].includes(c.origin)&&['retain','split_protected'].includes(action);
             panel.innerHTML='<div class="hint">'+messages[action]+'</div>'+
@@ -624,7 +626,7 @@ function openCase(c) {
         <div><small>Retornat</small><b>${eur(c.confirmed_cents)}</b></div>
         <div><small>${c.resolution==='CHANGE_PENDING'?'Reservat per al canvi':['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution)?'Traspassat':c.g===2?'Per decidir':c.g===5?'Import resolt':'Per retornar'}</small><b>${['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution)?(c.transferAmountValid?eur(c.transferred_cents):'Revisió'):eur(c.g===2||c.g===5?c.value:c.due)}</b></div></div>
         ${c.g<4&&c.g!==2&&c.undecided>0?'<p class="hint">'+eur(c.undecided)+' addicionals reservats per decidir. No són un retorn autoritzat.</p>':''}
-        <div data-panel><div id="workflow"></div>${c.state==='COMPLETED'&&c.g!==4?'<p class="hint">No hi ha cap import pendent de retornar. L’expedient es tancarà quan totes les projeccions WEB estiguin confirmades. No registris un altre retorn.</p>':''}${c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'?'<p class="hint">El tram autoritzat ja està acreditat. Cal confirmar la projecció WEB abans de decidir sobre la resta reservada.</p>':''}${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel nou circuit de canvi de curs de Consulta alumne; no es pot tancar des d’aquesta pantalla.</p>':''}${c.resolution==='TRANSFER_PROJECTION_PENDING'?'<p class="hint">Traspàs registrat sense nou retorn. '+(c.transfer_projection_status==='ACKNOWLEDGED'?'La projecció WEB està confirmada; es pot tancar l’expedient.':(c.transfer_projection_status==='PENDING'&&editable&&$('inbox').dataset.transferRecovery==='1'&&c.manage?'Pots recuperar la projecció del traspàs des de l’historial, sense repetir el moviment.':'Cal verificar la projecció WEB abans de tancar l’expedient.'))+'</p>':''}${facts(c)}${payment(c)}</div>
+        <div data-panel><div id="workflow"></div>${c.state==='COMPLETED'&&c.g!==4?'<p class="hint">No hi ha cap import pendent de retornar. L’expedient es tancarà quan totes les projeccions WEB estiguin confirmades. No registris un altre retorn.</p>':''}${c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'?'<p class="hint">El tram autoritzat ja està acreditat. Cal confirmar la projecció WEB abans de decidir sobre la resta reservada.</p>':''}${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel nou circuit de canvi de curs de Consulta alumne; no es pot tancar des d’aquesta pantalla.</p>':''}${c.resolution==='TRANSFER_PROJECTION_PENDING'?'<p class="hint">Traspàs registrat sense nou retorn. '+(c.transfer_projection_status==='ACKNOWLEDGED'?(c.reserved_cents>0?'La projecció WEB està confirmada; confirma el moviment i mantén el romanent reservat.':'La projecció WEB està confirmada; es pot tancar l’expedient.'):(c.transfer_projection_status==='PENDING'&&editable&&$('inbox').dataset.transferRecovery==='1'&&c.manage?'Pots recuperar la projecció del traspàs des de l’historial, sense repetir el moviment.':'Cal verificar la projecció WEB abans de tancar l’expedient.'))+'</p>':''}${c.transferAmountValid&&c.reserved_cents>0?'<p class="hint">Traspassat: '+eur(c.transferred_cents)+' · Romanent reservat: '+eur(c.reserved_cents)+'</p>':''}${facts(c)}${payment(c)}</div>
         <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div>${c.fiscal_status==='PENDING_REVIEW'?'<p class="hint">Cal revisar els documents al circuit fiscal autoritzat. Aquesta pantalla no emet rectificatives.</p>':''}<table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
         <div data-panel hidden>${recoverGap}${log||'Sense anotacions visibles'}</div></div>
         <footer id="bar">No es poden registrar moviments bancaris des d’aquesta pantalla.${canSettle(c)?'<button id="reviewReturn" class="primary right" disabled>Comprovar el justificant</button>':''}</footer>`;
