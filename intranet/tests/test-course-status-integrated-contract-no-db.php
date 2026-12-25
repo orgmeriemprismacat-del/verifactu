@@ -15,7 +15,7 @@ require_once $root.'/app/CourseStatusReader.php';
 require_once $root.'/app/CourseStatusView.php';
 $view = CourseStatusView::render(['anys'=>[2026],'mesos'=>['12'],'proxima_edicio'=>['any'=>2026,'mes'=>'12']]);
 cur010Check(str_contains($view,'id="course-status-search"') && str_contains($view,'value="12" selected'),'Options/view contract');
-cur010Check(str_contains($view,'id="guardar-canvis-envia" type="button" class="boto-blau" disabled'),'Mutation fence');
+cur010Check(str_contains($view,'id="guardar-canvis-envia" type="button" class="course-status-button" disabled'),'Mutation fence');
 $js=cur010File('public/js/cursos-previ-inici-cursos-estat-cursos.js');
 cur010Check(str_contains($js,'/ajax/mostrarMain.php') && str_contains($js,'/ajax/cursos/buscarCursos.php'),'Original AJAX circuit');
 cur010Check(str_contains($js,'preview_cancellation') && str_contains($js,"action:'confirm'") && str_contains($js,'if (!canConfirm() || saving || saveButton()?.disabled') && !str_contains($js,'https://intranet.prisma.cat'),'Guarded confirm only, no legacy mutation or production call');

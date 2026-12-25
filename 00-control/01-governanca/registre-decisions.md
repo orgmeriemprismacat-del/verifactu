@@ -5113,3 +5113,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-FAC044-EXEMPLES-SQL-2026-12-25-01 — Mostra de prova SQL
 
 [Decisió](DEC-INTRA-FAC044-EXEMPLES-SQL-2026-12-25-01.md): substituir la font en memòria per 17 casos i 108 registres relacionats en taules aïllades `intra_dev.fac044_qa_*`; SQL de càrrega, revisió i neteja; mateixa UI, sense barrejar ni escriure registres de negoci, flags intactes. QA offline PASS, MySQL/FTP/HTTP NV.
+
+## 2026-12-25 · DEC-CUR010-LECTURA-ESTIL-2026-12-25-01
+
+**ACORDADA per Meriem:** recuperar paritat funcional/visual de la intranet original i el patró de les pantalles adaptades; es corregeix incompatibilitat WITH/SELECT-only del cens #2308 i es mantenen ACL, flags, mode transitori i desament real sense simulació. [Decisió i evidència](DEC-CUR010-LECTURA-ESTIL-2026-12-25-01.md). Proves PHP/Node i fixture SQL locals PASS; QA visual i MySQL/HTTP, migracions i desplegament NV. NO GO operatiu.

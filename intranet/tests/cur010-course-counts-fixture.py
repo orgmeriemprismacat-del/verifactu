@@ -5,7 +5,7 @@ import re
 import sqlite3
 
 source = (Path(__file__).parent / "../app/CourseStatusReader.php").read_text()
-sql = source.split("return <<<'SQL'\n", 1)[1].split("\nSQL;", 1)[0]
+sql = source.split("$sql = <<<'SQL'\n", 1)[1].split("\nSQL;", 1)[0]
 # SQLite BINARY comparison is its default, and IS supplies null-safe equality.
 sql = re.sub(r"\bBINARY\s+", "", sql).replace("<=>", "IS")
 db = sqlite3.connect(":memory:")
@@ -31,7 +31,13 @@ INSERT INTO inscripcions VALUES
 INSERT INTO regal VALUES ('GOOD',4,'F'),('DUP',7,'F'),('DUP',999,'F'),('LINK',10,'F'),
 ('MULTI',11,'F'),('OTHER',11,'F');
 """)
-rows = db.execute(sql, (2027, "01")).fetchall()
+rows = db.execute(sql, (2027, "01", 2027, "01")).fetchall()
 assert rows == [("ACO","Test","1",5,3,2,2,4),("PROJ","Zero","P",0,0,0,0,0)], rows
-assert db.execute(sql,(2027,"02")).fetchall()==[("ACO","Other","1",1,1,0,1,0)]
+assert db.execute(sql,(2027,"02",2027,"02")).fetchall()==[("ACO","Other","1",1,1,0,1,0)]
 print("CUR010 census fixture: valid/invalid gifts, shared codes, entity & USOC counts, zero courses, period PASS")
+
+# Test legacy schema without the optional column, using the same fixed substitution as PHP.
+legacy = sql.replace("i.USOC_PAYMENT_MODEL", "NULL AS USOC_PAYMENT_MODEL")
+db.execute("ALTER TABLE inscripcions DROP COLUMN USOC_PAYMENT_MODEL")
+assert db.execute(legacy, (2027,"01",2027,"01")).fetchall() == [("ACO","Test","1",5,3,2,1,4),("PROJ","Zero","P",0,0,0,0,0)]
+print("CUR010 legacy WEB schema without optional USOC role PASS")

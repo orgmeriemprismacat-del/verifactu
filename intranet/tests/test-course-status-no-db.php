@@ -42,12 +42,14 @@ check(str_contains($entityHtml,"<td>1</td><td>1</td><td>1 D&#039;ENTITAT</td>"),
 check(!str_contains($entityHtml,'<th>USOC</th>'),'no USOC-specific column');
 check(str_contains($giftHtml,'no implica liquidació completa ni conciliació SIF'),'general projection disclaimer');
 $sql = CourseStatusReader::sql();
-check(substr_count($sql,'?') === 2,'prepared period only');
+check(substr_count($sql,'?') === 4,'prepared period only');
 check(str_contains($sql,'PAGAMENT > 0 AND A_PAGAR > 0'),'legacy paid partial');
 check(str_contains($sql,'g.USAT=i.ID') && str_contains($sql,'g.FACT_REL <=> i.FACTURA_RELACIONADA'),'gift authority guard');
 check(str_contains($sql,'i.A_PAGAR=0') && str_contains($sql,'COUNT(*) FROM regal g WHERE BINARY g.CODI=BINARY i.pag_observacions)=1') && str_contains($sql,'COUNT(*) FROM regal g WHERE g.USAT=i.ID)=1'),'gift eligibility uniqueness and zero amount');
 check(str_contains($sql,"LIKE '%CURS REGAL%'") && str_contains($sql,'gift_candidate=1 AND valid_gift=1'),'only valid gifts in the common census');
 check(str_contains($sql,"TRIM(COALESCE(ENTITAT,''))<>''") && str_contains($sql,"USOC_PAYMENT_MODEL='ENTITY_FINANCING'"),'entity and USOC financing enrollment');
 $gift['regals_revisio']=2;check(str_contains(CourseStatusReader::render([$gift],2026,'01','codi',1),'2 regals en revisió'),'unverified gifts visibly separate');
+check(preg_match('/^\s*SELECT\b/i',$sql)===1, 'actual read connection admits SELECT only');
+check(str_contains(CourseStatusReader::sql(false),'NULL AS USOC_PAYMENT_MODEL') && !str_contains(CourseStatusReader::sql(false),'i.USOC_PAYMENT_MODEL'),'legacy WEB can read before optional USOC migration');
 check(!preg_match('/\b(UPDATE|DELETE|INSERT|REPLACE)\b/i',$sql),'read only');
 echo "CUR-010 no-db checks OK\n";
