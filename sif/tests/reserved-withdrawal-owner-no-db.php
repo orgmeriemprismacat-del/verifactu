@@ -13,6 +13,13 @@ $display=['origin'=>'Baixa','enrollment_ids'=>[42],'resolution'=>'DECISION_PENDI
 $row=['case_id'=>$id,'version'=>3,'state'=>'DECISION_REQUIRED','requested_cents'=>5000,'reserved_cents'=>5000,
     'authorized_cents'=>0,'confirmed_cents'=>0,'display_json'=>json_encode($display,JSON_THROW_ON_ERROR)];
 $lots=[['enrollment_id'=>42,'lot_uuid'=>$lot,'reserved_cents'=>5000]];
+$candidate=$display+['case_id'=>$id,'reference'=>'test','dni'=>'TEST','version'=>3,
+    'state'=>'DECISION_REQUIRED','requested_cents'=>5000,'reserved_cents'=>5000,'authorized_cents'=>0,'confirmed_cents'=>0,
+    'withdrawal_transfer_candidate'=>true];
+check(Cases::canPreviewWithdrawalTransfer($candidate));
+check(Cases::enrollmentSummary($candidate)['withdrawal_transfer_version']===3);
+foreach (['withdrawal_transfer_candidate'=>false,'origin'=>'Anul·lació de curs','reserved_cents'=>4999,'authorized_cents'=>1,'version'=>0] as $k=>$v)
+    check(!isset(Cases::enrollmentSummary(array_replace($candidate,[$k=>$v]))['withdrawal_transfer_version']));
 check(Cases::directReservedScope($row,$lots,$id,3,42)['own']===[$lot=>5000]);
 foreach (['reserved_cents'=>4999,'confirmed_cents'=>1,'authorized_cents'=>1,'state'=>'REVIEW','version'=>2] as $k=>$v)
     reject(fn()=>Cases::directReservedScope(array_replace($row,[$k=>$v]),$lots,$id,3,42));

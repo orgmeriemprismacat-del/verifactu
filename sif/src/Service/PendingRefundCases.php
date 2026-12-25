@@ -330,8 +330,17 @@ final class PendingRefundCases
         if ($preview) {
             self::requireValid($directCase!==null);
             $checkpoint();
+            $ready=false;
+            try {
+                self::assertReservedTransferApproval($scope,$readExecutionApproval($this->db,$web,$scope));
+                $ready=true;
+            } catch (\DomainException|\LogicException|\Prisma\Sif\Exception\SifException|\JsonException $unavailable) {
+                // Missing/revoked approval is a valid review, never a write grant.
+            }
+            $checkpoint();
             return ['status'=>'REVIEW','case_id'=>$id,'version'=>$version,'origin'=>$origin,'destination'=>$destination,
-                'amount_cents'=>array_sum($own),'scope_sha256'=>TransitionalCourseChangeEventBinding::digest($scope)];
+                'amount_cents'=>array_sum($own),'scope_sha256'=>TransitionalCourseChangeEventBinding::digest($scope),
+                'approval_ready'=>$ready];
         }
         $approved=$readExecutionApproval($this->db,$web,$scope);
         $checkpoint();
@@ -3073,6 +3082,21 @@ final class PendingRefundCases
     }
 
     /** #2179 and #2112 need aggregate amounts and links, never payment details or history. */
+    /** Candidate only, not title, consent, amount availability or fiscal approval. */
+    public static function canPreviewWithdrawalTransfer(array $case):bool
+    {
+        return ($case['origin']??null)==='Baixa' && ($case['state']??null)==='DECISION_REQUIRED'
+            && ($case['resolution']??'DECISION_PENDING')==='DECISION_PENDING'
+            && !array_key_exists('change_discount_percent',$case) && !array_key_exists('transferred_cents',$case)
+            && !array_key_exists('destination_enrollment_id',$case)
+            && is_array($case['enrollment_ids']??null) && array_is_list($case['enrollment_ids'])
+            && count($case['enrollment_ids'])===1 && is_int($case['enrollment_ids'][0]) && $case['enrollment_ids'][0]>0
+            && is_int($case['reserved_cents']??null) && $case['reserved_cents']>0
+            && ($case['requested_cents']??null)===$case['reserved_cents']
+            && ($case['authorized_cents']??null)===0 && ($case['confirmed_cents']??null)===0
+            && is_int($case['version']??null) && $case['version']>0 && $case['version']<4294967294;
+    }
+
     public static function enrollmentSummary(array $case): array
     {
         $summary=array_intersect_key($case,array_flip(['case_id','reference','dni','state','enrollment_ids',
@@ -3096,6 +3120,8 @@ final class PendingRefundCases
             $summary['transferred_cents']=is_int($n) && $n>0 && $n<=999999999999
                 && $summary['transfer_projection_status']!=='REVIEW'?$n:null;
         }
+        if (($case['withdrawal_transfer_candidate']??false)===true && self::canPreviewWithdrawalTransfer($case))
+            $summary['withdrawal_transfer_version']=$case['version'];
         return $summary;
     }
 
@@ -3205,6 +3231,8 @@ final class PendingRefundCases
                 }
             }
             if ($summary) {
+                $c['withdrawal_transfer_candidate']=((int)$r['can_manage']===1 && (int)$r['can_decide']===1
+                    && self::canPreviewWithdrawalTransfer($c));
                 $c=self::enrollmentSummary($c);
             } else {
                 $c['manage']=(bool)$r['can_manage'];

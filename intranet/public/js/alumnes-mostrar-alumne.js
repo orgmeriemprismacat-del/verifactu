@@ -99,7 +99,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            dataType: ['search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -261,6 +261,86 @@
         if (button.length) button.trigger('click');
     }
 
+    // The server selects WEB candidates and FAC044 calculates the actual
+    // disposition. Never derive an amount from the student table or retry a
+    // monetary command after an uncertain response.
+    function renderWithdrawalTransfer(card,item) {
+        if (!canEdit || !Number.isSafeInteger(item.withdrawal_transfer_version) ||
+            item.withdrawal_transfer_version<1 || !Number.isSafeInteger(item.reserved) || item.reserved<=0) return;
+        var id=String(item.id), student=currentDni, version=academicDetailVersion, navVersion=navigationVersion;
+        var box=$('<section class="v12-withdrawal-transfer mt-2"></section>').appendTo(card);
+        var open=$('<button type="button" class="btn btn-outline-primary btn-sm">Prepara traspàs de diners</button>').appendTo(box);
+        var status=$('<p class="small mt-2 mb-1" role="status" aria-live="polite"></p>').appendTo(box);
+        var inputs=$('<div class="v12-transfer-controls"></div>').appendTo(box);
+        var inFlight=false, review=null;
+        function current() {
+            return academicDetailActive && currentDni===student && String(academicEnrollmentId)===id &&
+                academicDetailVersion===version && navigationVersion===navVersion && box[0].isConnected;
+        }
+        function payload() {return {dni:student,id:id,case_id:item.case_id,version:item.withdrawal_transfer_version};}
+        function money(cents) {return (cents/100).toLocaleString('ca-ES',{style:'currency',currency:'EUR'});}
+        open.on('click',function(){
+            if (!current() || mutationBusy() || inFlight) return;
+            inFlight=true;open.prop('disabled',true);inputs.empty();review=null;
+            status.text('Consultant matrícules de destinació…');
+            read('withdrawal_transfer_options',payload()).done(function(reply){
+                if (!current()) return;
+                if (!reply || reply.ok!==true || !Array.isArray(reply.destinations) ||
+                    !reply.destinations.every(function(d){return d&&typeof d.id==='string'&&/^[1-9][0-9]{0,9}$/.test(d.id)&&
+                        Number(d.id)<=2147483647&&d.id!==id&&typeof d.label==='string';})) {
+                    status.text('No s’ha pogut verificar la llista de destinacions.');return;
+                }
+                if (!reply.destinations.length) {status.text('No hi ha cap matrícula pendent compatible amb aquest traspàs.');return;}
+                status.text('Selecciona una matrícula. La titularitat i l’import es verificaran al SIF.');
+                var select=$('<select class="form-select form-select-sm" aria-label="Matrícula de destinació"></select>')
+                    .append($('<option value="">Selecciona la matrícula de destinació</option>'));
+                reply.destinations.forEach(function(d){select.append($('<option></option>').val(d.id).text(d.label));});
+                var label=$('<label class="d-block mb-2"></label>').text('Matrícula de destinació').append(select);
+                var check=$('<button type="button" class="btn btn-outline-primary btn-sm me-2" disabled>Revisa el traspàs</button>');
+                var confirm=$('<button type="button" class="btn btn-primary btn-sm" disabled>Confirma el traspàs</button>');
+                inputs.append(label,check,confirm);
+                select.on('change',function(){review=null;confirm.prop('disabled',true);check.prop('disabled',!select.val());status.text('Cal revisar la destinació seleccionada.');});
+                check.on('click',function(){
+                    if (!current()||inFlight||mutationBusy()||!select.val()) return;
+                    review=null;inFlight=true;select.prop('disabled',true);check.prop('disabled',true);confirm.prop('disabled',true);
+                    var command=payload();command.destination=String(select.val());status.text('Verificant reserva, titularitat i consentiment…');
+                    read('withdrawal_transfer_preview',command).done(function(r){
+                        if (!current()) return;
+                        if (!r||r.ok!==true||r.status!=='REVIEW'||r.case_id!==item.case_id||r.version!==item.withdrawal_transfer_version||
+                            r.origin!==Number(id)||r.destination!==Number(command.destination)||!Number.isSafeInteger(r.amount_cents)||
+                            r.amount_cents<=0||r.amount_cents!==item.reserved||typeof r.approval_ready!=='boolean'||
+                            typeof r.scope_sha256!=='string'||!/^[a-f0-9]{64}$/.test(r.scope_sha256)) {
+                            status.text('La revisió no és verificable. Torna a consultar l’expedient.');return;
+                        }
+                        if (r.approval_ready) {
+                            review={destination:command.destination,digest:r.scope_sha256,amount:r.amount_cents};
+                            status.text('Traspàs íntegre verificat: '+money(r.amount_cents)+'. Romanent de la reserva: '+money(0)+'.');
+                            confirm.prop('disabled',false);
+                        } else status.text('Import revisat: '+money(r.amount_cents)+'. Falta l’aprovació independent; encara no es pot confirmar.');
+                    }).fail(function(){if(current())status.text('No s’ha pogut acreditar el traspàs. No s’ha modificat cap import.');})
+                    .always(function(){inFlight=false;if(current()){select.prop('disabled',false);check.prop('disabled',false);}});
+                });
+                confirm.on('click',function(){
+                    if (!current()||inFlight||mutationBusy()||!review||String(select.val())!==review.destination) return;
+                    if (!window.confirm('Confirma el traspàs de '+money(review.amount)+' a la matrícula seleccionada?')) return;
+                    var command=payload();command.destination=review.destination;command.scope_sha256=review.digest;review=null;
+                    inFlight=true;select.prop('disabled',true);check.prop('disabled',true);confirm.prop('disabled',true);open.prop('disabled',true);
+                    status.text('Registrant el traspàs…');
+                    trackModalMutation(write('withdrawal_transfer_confirm',command)).done(function(r){
+                        if (!current()) return;
+                        if (r&&r.ok===true&&r.status==='PROJECTION_PENDING'&&r.case_id===item.case_id&&r.version===item.withdrawal_transfer_version+1) {
+                            var view=box.closest('.v3-money');
+                            $('<p role="status" class="alert alert-info"></p>').text('Traspàs registrat al SIF. Projecció WEB pendent; recupera l’expedient original a Gestió de devolucions.').prependTo(view);
+                            reloadRefunds();
+                        } else status.text('Resultat no confirmat. Consulta l’expedient original abans de cap altra operació.');
+                    }).fail(function(){if(current())status.text('Resultat no confirmat. Actualitza l’expedient original; no repeteixis el traspàs.');})
+                    .always(function(){inFlight=false;}); // no automatic retry
+                });
+            }).fail(function(){if(current())status.text('Traspàs no disponible. Revisa els permisos o la connexió amb SIF.');})
+            .always(function(){inFlight=false;if(current())open.prop('disabled',false);});
+        });
+    }
+
     function decorateStudent() {
         decorateProfileSections();
         var root = $('#resultats-cerca');
@@ -398,6 +478,7 @@
                     });
                 }
                 if (typeof item.case_id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(item.case_id)) {
+                    if (Number.isSafeInteger(item.withdrawal_transfer_version) && panel.closest('.v3-money').length) renderWithdrawalTransfer(card,item);
                     $('<a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener noreferrer"></a>')
                         .attr('href', '/gestio/devolucions/#cas/' + item.case_id)
                         .attr('title', 'Obre l’expedient en una altra pestanya')
@@ -620,6 +701,7 @@
             renderRefunds();
             back.trigger('focus');
             back.on('click', function () {
+                if (modalMutationInFlight) return;
                 if (direct) { closeAcademicDetail(); return; }
                 payment.append(history.panel);
                 view.remove();
