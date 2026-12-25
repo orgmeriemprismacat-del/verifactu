@@ -90,6 +90,16 @@ final class IntranetTpvInspection
                 $r['difference_code']='SIF_INSPECTION_UNAVAILABLE';
                 continue;
             }
+            // This precise SIF reason is emitted only after one exact confirmed
+            // REDSYS charge and valid full invoice allocations. A missing
+            // validated callback is an evidence warning, not absent funds.
+            if ($r['status']==='CONFLICT' && $r['difference_code']==='SIF_CHARGE_WITH_UNCONFIRMED_SOURCE'
+                && ($r['type']??null)==='AUTHORIZATION' && $r['sif_movement_count']===1) {
+                $r['sif_status']='REGISTERED_EVIDENCE_PENDING';
+                if (!in_array($legacy,['AMOUNT_CONFLICT','AMBIGUOUS','HOLDER_CANDIDATE'],true))
+                    $r['status']='REGISTERED_EVIDENCE_PENDING';
+                continue;
+            }
             if ($r['status']==='MISSING_SOURCE') {
                 if (!$historyAvailable || $legacy==='NOT_CHECKED') {
                     $r['status']='INCOMPLETE';

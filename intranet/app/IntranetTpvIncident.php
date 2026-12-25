@@ -62,11 +62,17 @@ final class IntranetTpvIncident
         $item['reference']=$ref;
         $item['state']='review';
         $mail=self::message($batch,$item['row'],$actor,trim($notes),$ref,$now);
-        try { $state=$deliver($mail); } catch (Throwable $e) { $state='review'; }
+        try { $delivery=$deliver($mail); } catch (Throwable $e) { $delivery='review'; }
+        $state=is_array($delivery)?($delivery['status']??'review'):$delivery;
+        $code=is_array($delivery)?($delivery['code']??null):null;
+        $allowed=['SMTP_RUNTIME_DISABLED','SMTP_QA_RECIPIENT','SMTP_PROFILE','SMTP_TRANSPORT','SMTP_LIBRARY','SMTP_POLICY','SMTP_UNCERTAIN'];
+        $code=in_array($code,$allowed,true)?$code:null;
         if ($state==='blocked') $item['state']='ready'; // no SMTP call was made
         elseif ($state==='sent') $item['state']='sent';
-        error_log('INTRA_TPV_INCIDENT ref='.$ref.' status='.($state==='blocked'?'blocked':$item['state']));
-        return ['status'=>$state==='blocked'?'blocked':$item['state'],'reference'=>$ref];
+        error_log('INTRA_TPV_INCIDENT ref='.$ref.' status='.($state==='blocked'?'blocked':$item['state']).' code='.($code??'-'));
+        $response=['status'=>$state==='blocked'?'blocked':$item['state'],'reference'=>$ref];
+        if ($code!==null) $response['diagnostic_code']=$code;
+        return $response;
     }
 
     private static function message(array $batch,array $r,string $actor,string $notes,string $ref,int $now): array
@@ -92,39 +98,46 @@ final class IntranetTpvIncident
         return ['recipient'=>self::SUPPORT,'subject'=>'Incidència Analitzador TPV · '.$ref,'html'=>$html.'</table>'];
     }
 
-    /** DEV keeps the existing QA and MailConfig gates; no alternate transport.
-     * Returning blocked means no SMTP attempt, review means outcome uncertain. */
-    public static function deliver(array $message): string
+    /** The dedicated, manually requested internal QA channel keeps the
+     * existing runtime gate and never calls the generic legacy sender. */
+    public static function deliver(array $message): array
     {
         require_once __DIR__.'/MailConfig.php';
-        $env=getenv('SIF_ENV');
-        $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
-        if ($env!=='development'||getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
-            ||!MailConfig::TEST_SEND_ENABLED||!in_array(MailConfig::domain($qa),['prisma.cat','formacio.prisma.cat'],true)
-            ||!in_array(strtolower($qa),array_map(static fn($v)=>strtolower(trim($v)),MailConfig::TEST_RECIPIENTS),true))
-            return 'blocked';
+        $blocked=static fn(string $code):array=>['status'=>'blocked','code'=>$code];
+        if (getenv('SIF_ENV')!=='development'||getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1')
+            return $blocked('SMTP_RUNTIME_DISABLED');
+        $qa=MailConfig::tpvIncidentQaRecipient();
+        if ($qa===null) return $blocked('SMTP_QA_RECIPIENT');
+        if (($message['recipient']??null)!==self::SUPPORT) return $blocked('SMTP_POLICY');
         // Same private Secretariat credential source used by Intranet::getAuthSMTP_Secretaria.
-        require_once __DIR__.'/LegacyConnexioWeb.php';
-        require_once __DIR__.'/IntranetPrivateDependencies.php';
         try {
+            require_once __DIR__.'/LegacyConnexioWeb.php';
             $db=new LegacyConnexioWeb();
             $db->connectarBD();
             try {
                 $stmt=$db->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)');
                 $key='autentificacioSecretaria';
-                if (!$stmt||!$stmt->bind_param('s',$key)||!$stmt->execute()||!$stmt->bind_result($raw)||$stmt->fetch()!==true) return 'blocked';
+                if (!$stmt||!$stmt->bind_param('s',$key)||!$stmt->execute()||!$stmt->bind_result($raw)||$stmt->fetch()!==true) return $blocked('SMTP_PROFILE');
                 $auth=explode('|',(string)$raw,3);
-                if ($stmt->fetch()!==null||count($auth)!==3||trim($auth[2])==='') return 'blocked';
+                if ($stmt->fetch()!==null||count($auth)!==3||trim($auth[2])==='') return $blocked('SMTP_PROFILE');
             } finally { $db->closeStmt(); $db->desconectarBD(); }
+        } catch (Throwable $e) { return $blocked('SMTP_PROFILE'); }
+        try {
+            require_once __DIR__.'/IntranetPrivateDependencies.php';
             $mailer=IntranetPrivateDependencies::newMailer();
+        } catch (Throwable $e) { return $blocked('SMTP_LIBRARY'); }
+        try {
             $mailer->CharSet='UTF-8';
             $mailer->Timeout=15;
             $from=trim($auth[0]); $name=trim($auth[2]);
-            if (!MailConfig::configure($mailer,$from,$auth[1],$from)
-                ||!$mailer->setFrom($from,$name)||!$mailer->addAddress($qa,'QA PrisMa')) return 'blocked';
+            if (MailConfig::domain($from)!=='formacio.prisma.cat'
+                ||!MailConfig::configure($mailer,$from,$auth[1],$from)
+                ||!$mailer->setFrom($from,$name)||!$mailer->addAddress($qa,'QA PrisMa'))
+                return $blocked('SMTP_TRANSPORT');
             $mailer->Subject='[DEV QA] '.$message['subject'];
             $mailer->msgHTML($message['html']);
-        } catch (Throwable $e) { return 'blocked'; }
-        return MailConfig::send($mailer)?'sent':'review';
+        } catch (Throwable $e) { return $blocked('SMTP_TRANSPORT'); }
+        $state=MailConfig::sendTpvIncidentQa($mailer,$qa);
+        return ['status'=>$state,'code'=>match($state){'blocked'=>'SMTP_POLICY','review'=>'SMTP_UNCERTAIN',default=>null}];
     }
 }
