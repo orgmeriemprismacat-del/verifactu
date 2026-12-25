@@ -46,7 +46,7 @@ final class IntranetTpvLegacyReader
         $parts=[]; $params=[];
         foreach ($chunk as $i=>$r) {
             // Integer index generated locally; all source values bound.
-            $where=$fallback?"num_comanda IS NULL AND import = ? AND cif = ?":"num_comanda = ?";
+            $where=$fallback?"(num_comanda IS NULL OR num_comanda = 0) AND import = ? AND cif = ?":"num_comanda = ?";
             $parts[]="SELECT * FROM (SELECT ".(int)$i." AS row_index, id, import, data_pagament FROM factures WHERE tipus = ? AND $where".($fallback?" AND data_pagament >= ? AND data_pagament < ?":"")." LIMIT 2) AS q".(int)$i;
             array_push($params,$r['type'],...($fallback?[$r['decimal'],$r['holder'],$r['day'],$r['end']]:[$r['order']]));
         }
