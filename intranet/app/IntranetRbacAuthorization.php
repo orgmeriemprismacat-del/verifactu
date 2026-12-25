@@ -159,6 +159,13 @@ final class IntranetRbacAuthorization
         return $roles;
     }
 
+    /** FAC044 aliases resolve against the very same normalized connection. */
+    public function pendingRefundRoute(): string
+    {
+        require_once __DIR__ . '/PendingRefundRoute.php';
+        return PendingRefundRoute::databaseUrl($this->db);
+    }
+
     public function assertUsernameRoute(string $username, string $route, string $permission): void
     {
         self::permission($permission);

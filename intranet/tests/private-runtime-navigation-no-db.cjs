@@ -36,6 +36,28 @@ for(const menu of ['app/IntranetDevHome.php','app/ajax/menu.php']){
     assert(source.includes('ID_NIVELL_PARE')||source.includes("entry['parent']"),menu);
 }
 assert(routes.includes("getenv('INTRA_PENDING_REFUNDS_DEV') !== '1'"));
+assert(routes.includes("'/facturacio/gestio-devolucions/' => 'gestio-devolucions.php'"));
+const routePolicy=read('app/PendingRefundRoute.php');
+assert(routePolicy.includes('FAC044_ROUTE_MISSING_OR_AMBIGUOUS'));
+assert(routePolicy.includes('count($routes) !== 1'));
+assert(routePolicy.includes('BINARY URL IN (BINARY ?, BINARY ?) LIMIT 2'));
+const readAuth=read('app/LegacyInvoiceReadAuthorization.php');
+assert(readAuth.includes('PendingRefundRoute::databaseUrl($connection->connexio)'));
+assert(readAuth.includes('$reader->pendingRefundRoute()'));
+const writeAuth=read('app/PendingRefundInbox.php');
+assert(writeAuth.includes('PendingRefundRoute::databaseUrl($db->connexio)'));
+assert(writeAuth.includes("$acl->assertUsernameRoute($actor,$route,'READ')"));
+assert(writeAuth.includes("$acl->assertUsernameRoute($actor,$route,'WRITE')"));
+assert(read('app/NotificationAudienceResolver.php').includes('PendingRefundRoute::databaseUrl($db)'));
+assert(routes.includes("if ($route === '/alumnes/pagaments/') return null;"));
+assert(!read('app/ajax/menu.php').includes("$file = $intranetRoot . '/public' . $route"));
+const direct=routes.split('private const DIRECT_PAGES = [')[1].split('];')[0];
+for(const [,target] of direct.matchAll(/'([^']+\.php)'/g)){
+    assert(exists('public/'+target),target);
+    assert(exists('app/pages/'+target),target);
+}
+assert(!direct.includes("'alumnes-recuperacio-pagaments-v1.php'"));
+assert(!direct.includes("'alumnes-pagaments-compartits.php'"));
 const refunds=read('app/pages/gestio-devolucions.php');
 assert(refunds.includes("getenv('INTRA_PENDING_REFUNDS_DEV') !== '1'"));
 assert(refunds.includes("LegacyInvoiceReadAuthorization::assertCanView($user, '/gestio/devolucions/');"));
