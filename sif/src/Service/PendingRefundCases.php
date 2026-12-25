@@ -28,6 +28,7 @@ final class PendingRefundCases
         'transfer_pending' => 'Traspàs registrat',
         'transfer_confirmed' => 'Traspàs conciliat i expedient resolt',
         'fiscal_review' => 'Revisió fiscal pendent',
+        'entitlement_review' => 'Dret REGAL pendent de decidir',
     ];
 
     public function __construct(private PDO $db)
@@ -753,6 +754,79 @@ final class PendingRefundCases
         return $this->reserveDirect($a['case_id'],$key,$actor,$name,$display,$a['lots'],$a['grants'],true,$commercialEvidence);
     }
 
+    /** Both zero and positive native cases occupy the original course
+     * cancellation permanently, even after an independent resolution. */
+    private function assertNoSpecialistOrigin(int $enrollment,string $edition):void
+    {
+        $prior=$this->query("SELECT case_id FROM pending_refund_case
+            WHERE JSON_UNQUOTE(JSON_EXTRACT(display_json,'$.cancelled_edition'))=?
+            AND JSON_CONTAINS(JSON_EXTRACT(display_json,'$.enrollment_ids'),?)
+            AND JSON_EXTRACT(display_json,'$.specialist_role') IS NOT NULL
+            LIMIT 1 FOR UPDATE",[$edition,json_encode($enrollment,JSON_THROW_ON_ERROR)])->fetchColumn();
+        self::requireValid($prior===false);
+    }
+
+    /** CUR010 native specialist receiver. The caller has independently reconciled
+     * the graph, root, academic journal, payer evidence and full current snapshot.
+     * Each role gets its own origin, exact lots, grants and initial decision event.
+     * No partial commit: caller rolls back every partition on any failure. */
+    public function reserveSpecialistCourseCancellation(array $binding,array $partitions,string $name,
+        callable $snapshot):array
+    {
+        $this->transactionRequired();
+        self::requireValid(getenv('SIF_ENV')==='development'
+            && getenv('SIF_PENDING_REFUNDS_DEV')==='1' && getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1'
+            && getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')==='1');
+        $id=$binding['enrollment_id'];$actor=$binding['actor'];$edition=$binding['edition_id'];
+        (new Locks())->lockInscription($this->db,$id);
+        $base=CourseCancellationPendingDecision::originKey($edition,$id,$binding['event_uuid']);
+        // Never reinterpret an older ordinary or external hold as a new one.
+        self::requireValid($this->linkedCancellation($id,$base)===null
+            && $this->query('SELECT case_id FROM pending_refund_case WHERE origin_key=? FOR UPDATE',
+                [hash('sha256',$base,true)])->fetchColumn()===false
+            && $this->reservations($id)===[]);
+        $this->assertNoSpecialistOrigin($id,$edition);
+        (new TransitionalEnrollmentPaymentProjection())->assertNoPending($this->db,[$id]);
+        $parts=CourseCancellationSpecialistFac044::validatePartitions($binding,$partitions);
+        $out=[];
+        foreach ($parts as $role=>$part) {
+            $key=CourseCancellationSpecialistFac044::originKey($binding,$role);
+            // Even a closed case or zero-money entitlement occupies the origin.
+            self::requireValid($this->query('SELECT case_id FROM pending_refund_case WHERE origin_key=? FOR UPDATE',
+                [hash('sha256',$key,true)])->fetchColumn()===false);
+            $case=(new UuidGenerator())->generate();
+            $display=$part['display'];
+            $display['origin']='Anul·lació de curs';$display['cancelled_edition']=$edition;
+            $display['specialist_role']=$role==='REGAL'?'REGAL':($role==='STUDENT'?'ALUMNE':($role==='ENTITY'?'ENTITAT':$binding['owner']));
+            $display['reason']='CURS ANUL·LAT · Pendent de decidir';
+            $display['fiscal_status']=$role==='REGAL'?'ENTITLEMENT_PENDING':($part['invoice_ids']===[]?'NOT_REQUIRED':'PENDING_REVIEW');
+            unset($display['kept_at_origin_cents'],$display['destination_enrollment_id']);
+            $amount=array_sum($part['lots']);
+            $lots=[];
+            foreach ($part['lots'] as $lot=>$cents) $lots[$lot]=['enrollment_id'=>$id,'cents'=>$cents];
+            $entitlement=$role==='REGAL';
+            $kind=$entitlement?'ENTITLEMENT_REVIEW':($amount>0?'DECISION_REQUIRED':($part['invoice_ids']!==[]?'FISCAL_REVIEW':'NO_CASE'));
+            if ($kind==='NO_CASE') {$out[$role]=['case_id'=>null,'cents'=>0,'kind'=>$kind];continue;}
+            if ($amount>0) {
+                // Same physical root occupancy and availability guard as the
+                // direct writer; no reattribution, protection release or refund.
+                $written=$this->reserve($case,$key,$actor,$name,$display,$lots,$part['grants'],true,
+                    function(PDO $db,int $enrollment)use($snapshot,$part,$id):array{
+                        self::requireValid($db===$this->db && $enrollment===$id);
+                        $source=$snapshot($db,$enrollment);
+                        $this->assertNewProducerReceiptCase($enrollment,$part['lots'],$source);
+                        return $source;
+                    });
+            } else {
+                $written=$this->reserveInternal($case,$key,$actor,$name,$display,[],$part['grants'],true,
+                    static fn()=>throw new \LogicException('No monetary reservation'),$id,null,null,$entitlement);
+            }
+            self::requireValid($written===$case);
+            $out[$role]=['case_id'=>$case,'cents'=>$amount,'kind'=>$kind];
+        }
+        return $out;
+    }
+
     /** Existing FAC044 event journal is the durable origin association.
      * Only the internal writer can attach structured allocation metadata to
      * a note. Include closed cases; no reliance on a still-positive hold.
@@ -1206,7 +1280,7 @@ final class PendingRefundCases
             && is_string($display['cancelled_edition']??null) && trim($display['cancelled_edition'])!==''
             && mb_strlen($display['cancelled_edition'])<=160
             && is_string($display['reason']??null) && trim($display['reason'])!==''
-            && in_array($display['fiscal_status']??null,['PENDING_REVIEW','NOT_REQUIRED'],true);
+            && in_array($display['fiscal_status']??null,['PENDING_REVIEW','NOT_REQUIRED','ENTITLEMENT_PENDING'],true);
     }
 
     /** true = reserve for review, false = authorized, null = no refund case. */
@@ -1435,7 +1509,7 @@ final class PendingRefundCases
     }
 
     private function reserveInternal(string $id,string $originKey,string $actor,string $name,
-        array $display,array $lots,array $grants,bool $decision,callable $snapshot,?int $fiscalEnrollment,?array $directEvidence,?array $directAttestation=null):string
+        array $display,array $lots,array $grants,bool $decision,callable $snapshot,?int $fiscalEnrollment,?array $directEvidence,?array $directAttestation=null,bool $entitlementOnly=false):string
     {
         $this->transactionRequired();
         self::requireValid(str_starts_with($originKey,'DIRECT_REFUND:')===($directEvidence!==null));
@@ -1443,7 +1517,8 @@ final class PendingRefundCases
         self::requireValid($originKey !== '' && $actor !== '' && trim($name) !== '' && $grants !== []
             && ($fiscalOnly ? ($fiscalEnrollment>0 && $lots===[] && $decision
                 && ($display['origin']??null)==='Anul·lació de curs'
-                && ($display['fiscal_status']??null)==='PENDING_REVIEW' && !empty($display['invoices']))
+                && ($entitlementOnly ? (($display['specialist_role']??null)==='REGAL' && $display['invoices']===[] && $display['charges']===[])
+                    : (($display['fiscal_status']??null)==='PENDING_REVIEW' && !empty($display['invoices']))))
                 : $lots!==[]));
         if (($display['origin']??null)==='Anul·lació de curs') {
             self::requireValid($decision && self::validCourseCancellationDisplay($display));
@@ -1460,7 +1535,7 @@ final class PendingRefundCases
         if (isset($display['kept_at_origin_cents'])) self::requireValid(is_int($display['kept_at_origin_cents'])
             && $display['kept_at_origin_cents']>=0 && $display['kept_at_origin_cents']<=999999999999);
         if (isset($display['net_coverage_cents'])) self::requireValid(is_int($display['net_coverage_cents']));
-        $display = array_intersect_key($display, array_flip(['reference','student','dni','course','course_code','origin','invoices','charges','session_label','requester','reason','notes','payer','beneficiary','net_coverage_cents','kept_at_origin_cents','destination_enrollment_id','cancelled_edition','cancellation_date','fiscal_status']));
+        $display = array_intersect_key($display, array_flip(['reference','student','dni','course','course_code','origin','invoices','charges','session_label','requester','reason','notes','payer','beneficiary','net_coverage_cents','kept_at_origin_cents','destination_enrollment_id','cancelled_edition','cancellation_date','fiscal_status','specialist_role']));
         foreach (['charges'=>['reference','owner','method','cents','date'],'invoices'=>['number','type','related','cents']] as $group=>$keys) {
             foreach ($display[$group] as $idx=>$row) {
                 self::requireValid(is_array($row) && is_int($row['cents']??null));
@@ -1481,7 +1556,7 @@ final class PendingRefundCases
         }
         if ($fiscalOnly) $byEnrollment[$fiscalEnrollment]=[];
         $display['enrollment_ids']=array_keys($byEnrollment);
-        $state = $fiscalOnly ? 'FISCAL_REVIEW' : ($decision ? 'DECISION_REQUIRED' : 'AUTHORIZED');
+        $state = $entitlementOnly?'ENTITLEMENT_REVIEW':($fiscalOnly ? 'FISCAL_REVIEW' : ($decision ? 'DECISION_REQUIRED' : 'AUTHORIZED'));
         $authorized = $decision ? 0 : $amount;
         Policy::totals([['case_id'=>$id,'state'=>$state,'requested_cents'=>$amount,
             'authorized_cents'=>$authorized,'confirmed_cents'=>0,'reserved_cents'=>$amount]]);
@@ -1538,7 +1613,7 @@ final class PendingRefundCases
         }
         $eventEvidence=$directEvidence??[];
         if ($directAttestation!==null) $eventEvidence['source_attestation']=$directAttestation;
-        $this->event($id,1,$actor,$name,$fiscalOnly?'fiscal_review':($decision?'decision':'authorized'),
+        $this->event($id,1,$actor,$name,$entitlementOnly?'entitlement_review':($fiscalOnly?'fiscal_review':($decision?'decision':'authorized')),
             $directEvidence!==null?$display['reason']:'',$eventEvidence);
         return $id;
     }
@@ -1548,7 +1623,7 @@ final class PendingRefundCases
         $this->query('INSERT INTO pending_refund_event(case_id,version,actor_id,actor_name,action_name,reason,allocation_json)
             VALUES(?,?,?,?,?,?,?)',[$id,$version,$actor,$name,$action,$reason,$allocation===[]?null:json_encode($allocation,JSON_THROW_ON_ERROR)]);
         $paid=in_array($action,['PARTIAL','COMPLETED'],true);
-        $initial=$version===1 && in_array($action,['decision','authorized','fiscal_review'],true);
+        $initial=$version===1 && in_array($action,['decision','authorized','fiscal_review','entitlement_review'],true);
         $resolution=$version>=2 && $action==='resolve';
         $transfer=$version>=2 && in_array($action,['transfer_pending','transfer_confirmed'],true);
         if ($action==='incident' || $paid || $initial || $resolution || $transfer) {
@@ -1595,7 +1670,7 @@ final class PendingRefundCases
             $state==='DECISION_REQUIRED' && $confirmed===0 && $action==='retain' => 'CANCELLED',
             $state==='DECISION_REQUIRED' && $confirmed===0 && $action==='split' => 'AUTHORIZED',
             $state==='DECISION_REQUIRED' && in_array($action,['authorize','authorize_partial'],true) => $confirmed>0?'PARTIAL':'AUTHORIZED',
-            $action==='note' && in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL','DECISION_REQUIRED','FISCAL_REVIEW'],true) => $state,
+            $action==='note' && in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL','DECISION_REQUIRED','FISCAL_REVIEW','ENTITLEMENT_REVIEW'],true) => $state,
             default => throw new \DomainException('Invalid transition'),
         };
     }

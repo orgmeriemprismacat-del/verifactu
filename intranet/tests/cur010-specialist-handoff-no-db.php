@@ -24,8 +24,9 @@ check(CourseCancellationSpecialistBridge::missingOwners($m,null)===['GRUP','PACK
 $ordinary=['children'=>[['commercial_owner'=>'ORDINARY']]];
 check(CourseCancellationSpecialistBridge::missingOwners($ordinary,null)===[],'ordinary roster available without specialist registry');
 check(CourseCancellationSpecialistBridge::missingOwners(['children'=>[[],['commercial_owner'=>'CERTIFICATE_REVIEW']]],$unconfigured)===['REVIEW'],'unknown ownership and certificate require review before fresh root');
-$port=new class implements CourseCancellationSpecialistPort {
+$port=new class implements CourseCancellationSpecialistReservationPort {
     public function owner():string{return 'PACK';}
+    public function readReservationApproval(PDO $sif,PDO $web,array $binding,array $native,Closure $assertFence):array{throw new LogicException('not expected');}
     public function read(PDO $sif,PDO $web,array $binding,Closure $assertFence):array{throw new LogicException('not expected');}
     public function step(PDO $sif,PDO $web,array $binding,string $phase,string $proofHash,Closure $assertFence):void{throw new LogicException('not expected');}
 };

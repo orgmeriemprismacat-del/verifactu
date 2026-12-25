@@ -41,7 +41,7 @@ final class PendingRefundIncidentNotice
             "SELECT e.case_id,e.version,e.created_at,e.action_name
              FROM pending_refund_event e JOIN pending_refund_case c ON e.case_id=c.case_id
              WHERE e.case_id=? AND e.version=? AND ".($initial
-                ?"e.action_name IN ('decision','authorized','fiscal_review')":($transfer
+                ?"e.action_name IN ('decision','authorized','fiscal_review','entitlement_review')":($transfer
                     ?"e.action_name IN ('transfer_pending','transfer_confirmed')":"e.action_name='resolve'")),[$id,$version])
             :($paid?RefundRegistrationSql::one($db,
             "SELECT e.case_id,e.version,e.created_at,e.actor_name,e.reason,e.action_name,c.display_json,s.cents

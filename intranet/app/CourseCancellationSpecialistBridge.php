@@ -5,9 +5,11 @@ require_once __DIR__.'/CourseCancellationCommercialOwner.php';
 use Prisma\Sif\Repository\EditionCancellationManifestRepository as Roots;
 use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Repository\GiftRedemptionEvidenceReader;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Service\CourseCancellationOperationSummary;
 use Prisma\Sif\Service\CourseCancellationSpecialistLease;
+use Prisma\Sif\Service\CourseCancellationSpecialistFac044;
 
 /**
  * Private native owner contract. A provider must read its own durable
@@ -23,8 +25,15 @@ interface CourseCancellationSpecialistPort
     public function step(PDO $sif,PDO $web,array $binding,string $phase,string $proofHash,Closure $assertFence):void;
 }
 
-/** Binds native specialist work to the original persisted CUR010 child.
- * No new financial journal, permission, algorithm, or receipt writer. */
+/** The same native authority provides the durable economic approval under
+ * the supplied transactions. FAC044 independently reconciles the receipts,
+ * writes the disjoint holds and persists the original child ACK. */
+interface CourseCancellationSpecialistReservationPort extends CourseCancellationSpecialistPort
+{
+    public function readReservationApproval(PDO $sif,PDO $web,array $binding,array $native,Closure $assertFence):array;
+}
+
+/** Binds native specialist work to the original persisted CUR010 child. */
 final class CourseCancellationSpecialistBridge
 {
     public const OWNERS=['PACK','GRUP','USOC','REGAL'];
@@ -51,7 +60,8 @@ final class CourseCancellationSpecialistBridge
             if (!is_string($owner) || !in_array($owner,self::OWNERS,true)) {
                 $missing['REVIEW']=true;continue;
             }
-            if ($registry===null || !isset($registry->owners[$owner])) $missing[$owner]=true;
+            if ($registry===null || !isset($registry->owners[$owner])
+                || !$registry->owners[$owner] instanceof CourseCancellationSpecialistReservationPort) $missing[$owner]=true;
         }
         $result=array_keys($missing);sort($result,SORT_STRING);
         return $result;
@@ -136,6 +146,10 @@ final class CourseCancellationSpecialistBridge
     public static function completed(array $b,array $child,array $native,array $ack,array $row):array
     {
         $n=self::validateNative($b,$native);$p=$ack['proof']??null;$academic=$n['academic']??null;
+        $set=isset($p['specialist_cases'])?Roots::specialistCases($b['owner'],$p['specialist_cases']):null;
+        if ($set!==null && (($p['specialist_owner']??null)!==$b['owner'] || $set['case_id']!==$p['case_id']
+            || $set['released_cents']!==$p['released_cents'] || $set['reservation']!==$p['reservation']))
+            throw new DomainException('CUR010 specialist case set differs');
         if (($child['enrollment_id']??null)!==$b['enrollment_id'] || ($child['child_key']??null)!==$b['child_key']
             || ($child['commercial_owner']??null)!==$b['owner'] || $n['phase']!=='ACKNOWLEDGED' || !is_array($p) || !self::ref($ack['uuid']??null)
             || ($p['event_uuid']??null)!==$b['event_uuid'] || ($p['manifest_digest']??null)!==$b['manifest_digest']
@@ -146,7 +160,7 @@ final class CourseCancellationSpecialistBridge
             || ($n['case_id']??null)!==$p['case_id'] || !is_int($p['released_cents']??null) || $p['released_cents']<0
             || ($n['released_cents']??null)!==$p['released_cents'] || ($p['case_id']===null && $p['released_cents']!==0)
             || ($p['case_id']!==null && (!is_string($p['case_id']) || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$p['case_id'])))
-            || ($p['reservation']??null)!==($p['case_id']===null?'NO_CASE_VERIFIED':($p['released_cents']===0?'FISCAL_ONLY':'RESERVED'))
+            || ($p['reservation']??null)!==($set['reservation']??($p['case_id']===null?'NO_CASE_VERIFIED':($p['released_cents']===0?'FISCAL_ONLY':'RESERVED')))
             || ($row['state']??null)!=='X' || ($row['PERENNE']??null)!=='X' || ($row['QUI_BAIXA']??null)!==$b['actor']
             || ($row['MOTIU_BAIXA']??null)!=='CURS ANUL·LAT' || !is_array($academic)
             || !in_array($academic['legacy_status']??null,['CANCELLED','ALREADY_CANCELLED'],true)
@@ -160,7 +174,7 @@ final class CourseCancellationSpecialistBridge
                 || $n['paid_cents']!==null || ($n['payment_method_label']??null)!==''))
             || ($n['economic_snapshot_confirmed']??null)!==true)
             throw new DomainException('CUR010 specialist terminal evidence differs');
-        return $child+['specialist_owner'=>$b['owner'],'pay'=>'VERIFIED','handoff'=>'VERIFIED','academic'=>'COMMITTED',
+        return $child+($set===null?[]:['reservation_cases'=>$set['cases']])+['specialist_owner'=>$b['owner'],'pay'=>'VERIFIED','handoff'=>'VERIFIED','academic'=>'COMMITTED',
             'reservation'=>$p['reservation'],'reservation_case_id'=>$p['case_id'],'initial_reserved_cents'=>$p['released_cents'],
             'terminal_evidence'=>['individual_notice_excluded'=>true,'baixa_request'=>$b['baixa_request'],
                 'baixa_decision_hash'=>$n['decision_hash'],'uuid_academic_event'=>$n['uuid_academic_event'],'fac044_evidence_ref'=>$ack['uuid']],
@@ -175,7 +189,7 @@ final class CourseCancellationSpecialistBridge
     {
         $this->guard($fence);$b=self::binding($m,$child);$port=$this->owners[$b['owner']]??null;
         $review=$child+['specialist'=>$b['owner'],'pay'=>'UNKNOWN','handoff'=>'UNKNOWN','academic'=>'UNKNOWN','reservation'=>'UNKNOWN'];
-        if ($port===null) return $review;
+        if (!$port instanceof CourseCancellationSpecialistReservationPort) return $review;
         $row=self::webRow($web,$b);
         $n=self::validateNative($b,$port->read($sif,$web,$b,$fence));
         $this->guard($fence);
@@ -196,11 +210,42 @@ final class CourseCancellationSpecialistBridge
                     $sif,'NOTIFY|ENROLLMENT_CANCELLATION|'.$b['baixa_request'])!==null)
                 throw new DomainException('CUR010 specialist original academic or notice journal differs');
         }
+        // Native FAC044 commits the child ACK itself. A provider whose
+        // economic/academic journals remain FAC044_READY can recover it,
+        // but only from the actual canonical receipt, never its response.
+        if ($n['phase']==='FAC044_READY' && isset($ack['proof']['specialist_cases'])) {
+            $p=$ack['proof'];$n['phase']='ACKNOWLEDGED';$n['fac044_evidence_ref']=$ack['uuid'];
+            $n['case_id']=$p['case_id'];$n['released_cents']=$p['released_cents'];
+        }
         if ($n['phase']==='ACKNOWLEDGED') {
             if ($ack===null) return $review;
             $facts=self::completed($b,$child,$n,$ack,$row);
+            if ($b['owner']==='REGAL' && isset($ack['proof']['specialist_cases'])) {
+                $q=$web->prepare('SELECT g.ID,g.USAT,LOWER(SHA2(TRIM(g.CODI),256)) AS code_hash FROM regal g
+                    WHERE g.USAT=? ORDER BY g.ID LIMIT 2');
+                $q->execute([$b['enrollment_id']]);$g=$q->fetchAll(PDO::FETCH_ASSOC);
+                if (count($g)!==1 || (int)$g[0]['ID']!==$ack['proof']['gift_id']
+                    || hash('sha256',json_encode($g[0],JSON_THROW_ON_ERROR))!==$ack['proof']['gift_binding_hash']
+                    || (new GiftRedemptionEvidenceReader())->read($web,$sif,$b['enrollment_id'],$ack['proof']['gift_id'])!==GiftRedemptionEvidenceReader::VERIFIED)
+                    throw new DomainException('CUR010 original REGAL right changed');
+            }
 
-            if ($facts['reservation_case_id']!==null) {
+            if (isset($facts['reservation_cases'])) {
+                $facts['case_decisions']=[];
+                foreach ($facts['reservation_cases'] as $role=>$case) {
+                    if ($case['case_id']===null) continue;
+                    $q=$sif->prepare('SELECT c.display_json,c.origin_key,c.state FROM pending_refund_case c
+                        JOIN pending_refund_access a ON a.case_id=c.case_id WHERE c.case_id=? AND a.actor_id=?');
+                    $q->execute([$case['case_id'],$b['actor']]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+                    $d=count($rows)===1?json_decode($rows[0]['display_json'],true,16,JSON_THROW_ON_ERROR):null;
+                    if (($d['enrollment_ids']??null)!==[$b['enrollment_id']] || ($d['cancelled_edition']??null)!==$b['edition_id']
+                        || $rows[0]['origin_key']!==hash('sha256',CourseCancellationSpecialistFac044::originKey($b,$role),true))
+                        throw new DomainException('CUR010 specialist partition unavailable');
+                    $facts['case_decisions'][$role]=in_array($case['kind'],['ENTITLEMENT_REVIEW','FISCAL_REVIEW'],true)
+                        ?($rows[0]['state']===$case['kind'])
+                        :CourseCancellationOperationSummary::decisionPending($sif,$b['actor'],$b['enrollment_id'],$case['case_id']);
+                }
+            } elseif ($facts['reservation_case_id']!==null) {
                 // Check the actual FAC044 case and its visibility, not a
                 // provider's case ID. The original ACK fixes the initial
                 // amount even if later independent decisions consume it.
@@ -211,7 +256,7 @@ final class CourseCancellationSpecialistBridge
                 if (($display['enrollment_ids']??null)!==[$b['enrollment_id']])
                     throw new DomainException('CUR010 specialist FAC044 case scope differs');
             }
-            if ($facts['reservation']==='RESERVED') $facts['decision_pending']=CourseCancellationOperationSummary::decisionPending(
+            if (!isset($facts['reservation_cases']) && $facts['reservation']==='RESERVED') $facts['decision_pending']=CourseCancellationOperationSummary::decisionPending(
                 $sif,$b['actor'],$b['enrollment_id'],$facts['reservation_case_id']);
             if (self::webRow($web,$b)!==$row) throw new DomainException('CUR010 specialist WEB changed during readback');
             $this->guard($fence);return $facts;
@@ -236,7 +281,19 @@ final class CourseCancellationSpecialistBridge
                 || ($action['proof_hash']??null)!==($facts['specialist_proof_hash']??null)
                 || !in_array($action['phase']??null,self::PHASES,true))
                 throw new DomainException('CUR010 specialist phase changed');
-            $this->owners[$b['owner']]->step($sif,$web,$b,$action['phase'],$action['proof_hash'],$wholeFence);
+            $port=$this->owners[$b['owner']];
+            if ($action['phase']==='FAC044_READY') {
+                if (!$port instanceof CourseCancellationSpecialistReservationPort)
+                    throw new DomainException('CUR010 specialist FAC044 approval owner unavailable');
+                $native=self::validateNative($b,$port->read($sif,$web,$b,$wholeFence));
+                if ($native['phase']!=='FAC044_READY' || $native['proof_hash']!==$action['proof_hash'])
+                    throw new DomainException('CUR010 specialist approval changed');
+                CourseCancellationSpecialistFac044::execute($sif,$web,$b,$scope,$native,$port->readReservationApproval(...),$wholeFence);
+            } else {
+                if (!$port instanceof CourseCancellationSpecialistReservationPort)
+                    throw new DomainException('CUR010 specialist reservation owner unavailable');
+                $port->step($sif,$web,$b,$action['phase'],$action['proof_hash'],$wholeFence);
+            }
             $this->guard($wholeFence);
             if ($sif->inTransaction() || $web->inTransaction()) throw new DomainException('CUR010 specialist owner left transaction open');
             // Coordinator reads the canonical outcome again. No effect response
