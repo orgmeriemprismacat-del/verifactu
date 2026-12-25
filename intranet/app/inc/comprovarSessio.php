@@ -2,6 +2,10 @@
 
 // Prepared DEV/TEST session bootstrap for the explicitly gated read channel.
 $configOk = false;
+// Fixed, non-sensitive stage for callers; never include credentials or SQL.
+$intraSessionStage = 'SESSION_START';
+$intraSessionFailureStatus = 503;
+$intraSessionError = null;
 $connexioWeb = null;
 $connexioIntra = null;
 
@@ -23,6 +27,7 @@ try {
         if (!session_start()) return;
     }
 
+    $intraSessionStage = 'SESSION_DEPENDENCIES';
     $root = dirname(__DIR__);
     if (getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
         require_once $root . '/IntranetRbacAuthorization.php';
@@ -36,6 +41,8 @@ try {
         require_once $file;
     }
 
+    $intraSessionStage = 'SESSION_PRINCIPAL';
+    $intraSessionFailureStatus = 401;
     $sessionValue = $_SESSION['usuari'] ?? null;
     if (is_string($sessionValue) && strlen($sessionValue) <= 65536) {
         $sessionUser = @unserialize($sessionValue, [
@@ -60,19 +67,25 @@ try {
         return;
     }
 
+    $intraSessionFailureStatus = 503;
+    $intraSessionStage = 'SESSION_WEB_CONNECTION';
     $connexioWeb = new ConnexioWeb();
     $connexioWeb->connectarBD();
+    $intraSessionStage = 'SESSION_WEB_KEY_QUERY';
     $keyType = 'keyEncriptar';
     $query = $connexioWeb->prepare(
         'SELECT VALOR FROM params WHERE TIPUS = ? AND DATAI <= CURRENT_TIMESTAMP '
         . 'AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)'
     );
     $query->bind_param('s', $keyType);
-    $query->execute();
-    $query->store_result();
+    if ($query->execute() === false || $query->store_result() === false) {
+        return;
+    }
+    $intraSessionStage = 'SESSION_WEB_KEY_CARDINALITY';
     if ($query->num_rows !== 1) {
         return;
     }
+    $intraSessionStage = 'SESSION_WEB_KEY_VALUE';
     $query->bind_result($encryptionKey);
     if (!$query->fetch() || !is_string($encryptionKey) || $encryptionKey === '') {
         return;
@@ -81,17 +94,23 @@ try {
     $connexioWeb->desconectarBD();
     $connexioWeb = null;
 
+    $intraSessionStage = 'SESSION_INTRA_CONNECTION';
     $connexioIntra = new ConnexioIntranet();
     $connexioIntra->connectarBD();
+    $intraSessionStage = 'SESSION_INTRA_USER_QUERY';
     $query = $connexioIntra->prepare(
         'SELECT PASSWORD, ROLS, MENU_EXT FROM usuaris WHERE USUARI = ?'
     );
     $query->bind_param('s', $username);
-    $query->execute();
-    $query->store_result();
+    if ($query->execute() === false || $query->store_result() === false) {
+        return;
+    }
+    $intraSessionStage = 'SESSION_INTRA_USER_CARDINALITY';
+    $intraSessionFailureStatus = 401;
     if ($query->num_rows !== 1) {
         return;
     }
+    $intraSessionStage = 'SESSION_INTRA_USER_FETCH';
     $query->bind_result($storedCredential, $currentRoles, $menuExt);
     if (!$query->fetch()) {
         return;
@@ -100,6 +119,7 @@ try {
     // The inspected login stores this exact DB container in the session.
     // Bind it to the current row, including IV; credential rotation invalidates
     // the session. This does not migrate or certify the legacy cipher format.
+    $intraSessionStage = 'SESSION_CREDENTIAL_MATCH';
     if (!is_string($storedCredential) || !hash_equals($storedCredential, $sessionCredential)) {
         return;
     }
@@ -127,12 +147,15 @@ try {
         return is_string($plaintext) && $plaintext !== '' ? $plaintext : null;
     };
 
+    $intraSessionStage = 'SESSION_CREDENTIAL_INTEGRITY';
     $storedPlain = $decryptLegacy($storedCredential, $encryptionKey);
     $sessionPlain = $decryptLegacy($sessionCredential, $encryptionKey);
     if ($storedPlain === null || $sessionPlain === null || !hash_equals($storedPlain, $sessionPlain)) {
         return;
     }
 
+    $intraSessionStage = 'SESSION_ROLES_REFRESH';
+    $intraSessionFailureStatus = 503;
     // Only update the serialized user after the credentials and current DB row match.
     if (getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
         require_once $root . '/IntranetRbacAuthorization.php';
@@ -144,9 +167,12 @@ try {
     $sessionUser->setMenuExt($menuExt);
     $_SESSION['usuari'] = serialize($sessionUser);
     $configOk = true;
+    $intraSessionStage = 'SESSION_OK';
+    $intraSessionFailureStatus = 200;
 } catch (Throwable $exception) {
     // Fail closed; never return a usable session after an exception.
     $configOk = false;
+    $intraSessionError = $exception;
 } finally {
     if ($connexioIntra !== null) {
         try { $connexioIntra->closeStmt(); } catch (Throwable $ignored) {}

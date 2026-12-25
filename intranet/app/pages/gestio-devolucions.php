@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+// Diagnostics are bounded below; PHP paths and traces must never reach the browser.
+ini_set('display_errors', '0');
 header('Cache-Control: private, no-store');
 header('Referrer-Policy: no-referrer');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
@@ -21,10 +23,14 @@ if (!$post && ($_SERVER['REQUEST_METHOD']??'')!=='GET') {
     http_response_code(405);
     exit;
 }
-require_once dirname(__DIR__) . '/SifAuthenticatedActor.php';
-require_once dirname(__DIR__) . '/LegacyInvoiceReadAuthorization.php';
-require_once dirname(__DIR__) . '/PendingRefundInbox.php';
+require_once dirname(__DIR__) . '/PendingRefundDiagnostic.php';
+$stage = 'DEPENDENCIES';
+$bootstrapError = null;
 try {
+    require_once dirname(__DIR__) . '/SifAuthenticatedActor.php';
+    require_once dirname(__DIR__) . '/LegacyInvoiceReadAuthorization.php';
+    require_once dirname(__DIR__) . '/PendingRefundInbox.php';
+    $stage = 'SESSION_BOOTSTRAP';
     $configOk = false;
     $level = ob_get_level();
     ob_start();
@@ -33,14 +39,30 @@ try {
     } finally {
         while (ob_get_level() > $level) ob_end_clean();
     }
-    $seen = $_SESSION['dev_seen_at'] ?? null;
-    if (!$configOk || session_status() !== PHP_SESSION_ACTIVE || !is_int($seen)
-        || $seen > time() || time() - $seen > 1800) {
+    if (!$configOk) {
+        $stage = $intraSessionStage ?? 'SESSION_BOOTSTRAP';
+        $bootstrapError = $intraSessionError ?? null;
+        throw new RuntimeException('Session required', ($intraSessionFailureStatus ?? 401) === 503 ? 503 : 401);
+    }
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        $stage = 'SESSION_INACTIVE';
         throw new RuntimeException('Session required', 401);
     }
+    $seen = $_SESSION['dev_seen_at'] ?? null;
+    if (!is_int($seen) || $seen > time()) {
+        $stage = 'SESSION_TIMESTAMP';
+        throw new RuntimeException('Session required', 401);
+    }
+    if (time() - $seen > 1800) {
+        $stage = 'SESSION_EXPIRED';
+        throw new RuntimeException('Session required', 401);
+    }
+    $stage = 'SESSION_ACTOR';
     $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
     [$actor,$roles] = SifAuthenticatedActor::fromUser($user);
-    LegacyInvoiceReadAuthorization::assertCanView($user, '/gestio/devolucions/');
+    $stage = 'ACL';
+    LegacyInvoiceReadAuthorization::assertCanView($user, PendingRefundRoute::FACTURACIO);
+    $stage = 'PAGE_CONFIGURATION';
     require_once dirname(__DIR__).'/Uc007InvoiceEntryPageTag.php';
     $invoiceEntry=Uc007InvoiceEntryPageTag::render()!=='';
     $write=PendingRefundInbox::writable($actor,$roles);
@@ -55,6 +77,7 @@ try {
     $register=$reconcile && getenv('INTRA_PENDING_REFUNDS_REGISTER_DEV')==='1';
     $intake=$write && RefundRegistrationClient::canImportEvidence($actor);
     $csrf='';
+    $stage = 'MUTATION_AUTHORIZATION';
     if ($post) {
         if (!$write) throw new RuntimeException('Forbidden',403);
         IntranetPaymentLinkAuthorization::assertSameOrigin();
@@ -68,12 +91,17 @@ try {
     } elseif ($write) {
         $csrf=IntranetMutationCsrf::token('pending_refund_cases');
     }
+    $stage = 'SESSION_CLOSE';
     $_SESSION['dev_seen_at'] = time();
     session_write_close();
 } catch (Throwable $e) {
-    http_response_code(in_array($e->getCode(), [401,403], true) ? $e->getCode() : 503);
-    exit('Accés no disponible');
+    $status = in_array($e->getCode(), [401,403], true) ? $e->getCode() : 503;
+    http_response_code($status);
+    header('Content-Type: text/plain; charset=utf-8');
+    $diagnostic = PendingRefundDiagnostic::report($stage, $status, $bootstrapError ?? $e);
+    exit('Accés no disponible. Diagnòstic: '.$diagnostic);
 }
+$diagnostic = '';
 try {
     if ($post && isset($_FILES['proof'])) {
         if (!$reconcile) throw new RuntimeException('Disabled',403);
@@ -267,7 +295,9 @@ try {
         http_response_code(204);
         exit;
     }
+    $stage = 'QUEUE';
     $cases=PendingRefundInbox::dispatch($actor,['FAC044_READ'],['action'=>'list','view'=>'detail'])['cases']??null;
+    $stage = 'QUEUE_PAYLOAD';
     if (!is_array($cases)||!array_is_list($cases)) throw new RuntimeException();
     if (!$retention) {
         foreach ($cases as &$case) $case['retention_preview_only']=true;
@@ -275,8 +305,13 @@ try {
     }
     $payload=json_encode($cases,JSON_THROW_ON_ERROR|JSON_HEX_TAG|JSON_HEX_AMP);
 } catch (Throwable $e) {
-    http_response_code(in_array($e->getCode(),[403,409],true)?$e->getCode():503);
-    if ($post) exit;
+    $status = in_array($e->getCode(),[403,409],true)?$e->getCode():503;
+    http_response_code($status);
+    if ($post) {
+        PendingRefundDiagnostic::report('COMMAND', $status, $e);
+        exit;
+    }
+    $diagnostic = PendingRefundDiagnostic::report($stage, $status, $e);
     $payload='null';
 }
 ?>
@@ -289,7 +324,7 @@ try {
 </head><body>
 <main><header><div><small>PrisMa　 /　 Intranet DEV　 /　 Gestió</small><h1>Gestió de devolucions</h1></div>
 <a href="/">Tornar a la intranet</a></header>
-<p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.</p>
+<p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.<?php if ($diagnostic !== ''): ?> Diagnòstic: <?= htmlspecialchars($diagnostic, ENT_QUOTES, 'UTF-8') ?><?php endif; ?></p>
 <div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-direct="<?= (int)$direct ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="cards" id="cards"></div>
 <div class="layout"><aside id="menu" aria-label="Estats"></aside>

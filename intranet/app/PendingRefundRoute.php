@@ -23,7 +23,21 @@ final class PendingRefundRoute
 
     public static function databaseUrl(mysqli $db): string
     {
-        $stmt = $db->prepare('SELECT URL FROM apartats WHERE BINARY URL IN (BINARY ?, BINARY ?) LIMIT 2');
+        return self::lookup($db, false, false)['url'];
+    }
+
+    /** Fetch the canonical row and both ACLs in the same exact, bounded SELECT. */
+    public static function databasePolicy(mysqli $db, bool $includeEdit = false): array
+    {
+        return self::lookup($db, true, $includeEdit);
+    }
+
+    private static function lookup(mysqli $db, bool $includeView, bool $includeEdit): array
+    {
+        // Keep the READ path compatible with column-level read grants.
+        $columns = $includeEdit ? 'URL, ROLS_VISUALITZAR, ROLS_EDITAR'
+            : ($includeView ? 'URL, ROLS_VISUALITZAR' : 'URL');
+        $stmt = $db->prepare('SELECT '.$columns.' FROM apartats WHERE BINARY URL IN (BINARY ?, BINARY ?) LIMIT 2');
         if (!$stmt) throw new RuntimeException('FAC044_ROUTE_LOOKUP_UNAVAILABLE', 503);
         $legacy = self::LEGACY; $facturacio = self::FACTURACIO;
         try {
@@ -31,13 +45,20 @@ final class PendingRefundRoute
             if (!$stmt->execute() || !$stmt->store_result()) {
                 throw new RuntimeException('FAC044_ROUTE_LOOKUP_UNAVAILABLE', 503);
             }
-            $stmt->bind_result($url);
-            $routes = [];
-            while ($stmt->fetch() === true) $routes[] = $url;
+            $view = $edit = '';
+            if ($includeEdit) $stmt->bind_result($url, $view, $edit);
+            elseif ($includeView) $stmt->bind_result($url, $view);
+            else $stmt->bind_result($url);
+            $rows = [];
+            while ($stmt->fetch() === true) {
+                $rows[] = ['url' => $url, 'view' => (string) $view, 'edit' => (string) $edit];
+            }
+            $routes = array_column($rows, 'url');
             if (count($routes) !== $stmt->num_rows) {
                 throw new RuntimeException('FAC044_ROUTE_LOOKUP_UNAVAILABLE', 503);
             }
-            return self::unique($routes);
+            self::unique($routes);
+            return $rows[0];
         } finally {
             $stmt->close();
         }

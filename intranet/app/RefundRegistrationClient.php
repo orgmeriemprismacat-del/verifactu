@@ -167,10 +167,12 @@ final class RefundRegistrationClient
             || !is_string($bytes) || strlen($bytes) > self::MAX_RESPONSE_BYTES) {
             throw new RuntimeException('Refund transport unavailable', 502);
         }
+        $invalidResponse = $path === '/api/payments/pending-refunds.php'
+            ? 'FAC044_SIF_HTTP_'.$status.'_INVALID_RESPONSE' : 'Invalid canonical refund response';
         try { $decoded = json_decode($bytes, true, 64, JSON_THROW_ON_ERROR); }
-        catch (JsonException) { throw new RuntimeException('Invalid canonical refund response', 502); }
+        catch (JsonException) { throw new RuntimeException($invalidResponse, 502); }
         if (!is_array($decoded) || array_is_list($decoded)) {
-            throw new RuntimeException('Invalid canonical refund response', 502);
+            throw new RuntimeException($invalidResponse, 502);
         }
         $decoded['_http_status'] = $status;
         return $decoded;
