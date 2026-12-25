@@ -7,6 +7,7 @@ require_once __DIR__.'/CourseCancellationQaDelivery.php';
 
 use Prisma\Sif\Repository\EditionCancellationManifestRepository as Roots;
 use Prisma\Sif\Service\CourseCancellationIngressFence;
+use Prisma\Sif\Service\ManualLinkedRuntime;
 
 /** Private server-owned composition. The execution bridge remains OFF until
  * a qualified private factory is provisioned. No credential comes from HTTP. */
@@ -42,7 +43,7 @@ final class CourseStatusRuntime
     {
         [$actual]=SifAuthenticatedActor::fromUser($this->operator);
         if ($actual!==$actor) throw new DomainException('CUR010 operator differs',403);
-        if (getenv('SIF_ENV')!=='development' || $this->sif===$this->web) throw new RuntimeException('CUR010 runtime scope unavailable',503);
+        if (getenv('SIF_ENV')!=='development' || $this->sif===$this->web || !ManualLinkedRuntime::fenceEnabled()) throw new RuntimeException('CUR010 runtime scope unavailable',503);
         foreach ([[$this->sif,'sif_dev'],[$this->web,'web_dev']] as [$db,$schema]) {
             if ($db->inTransaction() || $db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
                 || $db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION

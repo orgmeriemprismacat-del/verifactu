@@ -51,7 +51,7 @@ final class IntranetCourseStateManager
         ?Closure $assertReady=null,?IntranetCourseCancellationPort $cancellation=null):self
     {
         $delivery=static function(PDO $db,array $command,array $notices)
-            use($intranet,$operator,$readPayment,$resolvePaymentLink,$qaTransport):array {
+            use($intranet,$operator,$readPayment,$resolvePaymentLink,$qaTransport,$assertReady):array {
             require_once __DIR__.'/Cur010ActivationNoticeSnapshot.php';
             require_once __DIR__.'/MailSMTPComvive.php';
             $prepare=static function(array $message) use($qaTransport):string {
@@ -62,7 +62,7 @@ final class IntranetCourseStateManager
             return Cur010ActivationNoticeSnapshot::deliverAfterCommit($db,$command,$notices,
                 $intranet,$operator,'development',$readPayment,
                 $resolvePaymentLink??static fn()=>throw new DomainException('CUR010_PAY_UNAVAILABLE'),
-                $prepare);
+                $prepare,$assertReady);
         };
         return new self($web,$delivery,$assertReady,$cancellation);
     }
@@ -201,6 +201,8 @@ final class IntranetCourseStateManager
             if (($result['changed']??null)!==true || !is_int($result['notices']??null)
                 || $result['notices']!==count($notices) || $this->state($edition)!==$command['to'])
                 self::fail('Canvi acadèmic no acreditat',409);
+            if ($this->assertReady!==null && ($this->assertReady)($this->web,$command+['request_id'=>$requestId])!==true)
+                self::fail('Bloqueig acadèmic perdut abans del commit',503);
             if (!$this->web->inTransaction() || !$this->web->commit()) self::fail('Commit no acreditat',503);
         } catch (Throwable $e) {
             if ($this->web->inTransaction()) $this->web->rollBack();

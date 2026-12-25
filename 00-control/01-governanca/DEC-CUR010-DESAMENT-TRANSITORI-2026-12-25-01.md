@@ -9,3 +9,5 @@
 **Motiu:** connectar de manera segura la UI i el controlador amb els serveis privats ja integrats, sense saltar els controls de concurrència. Alternatives descartades: restaurar l'SQL/SMTP legacy; invocar un runtime amb closures de readiness fictícies; activar el gate per defecte; fer que el navegador decideixi l'autorització.
 
 **Estat:** implementat el handoff de codi; propietari real de composició i prova all-channel pendents, NO GO operatiu. Vegeu [dossier](../../intranet/docs/course-status-execution-bridge-20261225.md).
+
+**Continuació tècnica (25/12):** plantilla versionada del propietari privat i composició concreta amb el mutex SIF canònic, sense crear cap flag ni modificar secrets. Revalidació del fence en staging, commit i comunicacions postcommit; les sessions s'han de provisionar pel propietari co-localitzat després de qualificar grants i totes les entrades. La plantilla no és una credencial SIF de la Intranet pública ni un GO. Es preserva l'exclusió dels especialistes que encara no tenen handoff verificat.
