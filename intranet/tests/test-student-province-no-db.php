@@ -15,4 +15,7 @@ $check(IntranetStudentProvince::label(['Barcelona','Girona'])==='No acreditada')
 $check(str_contains(IntranetStudentProvince::SQL,'JOIN provincies p ON p.id=a.id_provincia'));
 $check(str_contains(IntranetStudentProvince::SQL,'a.codi_postal=? AND a.poblacio=?'));
 $check(str_contains(IntranetStudentProvince::SQL,'b.CP=? AND b.POBLE=?'));
+$check(str_contains(IntranetStudentProvince::POSTAL_SQL,'a.codi_postal=?'));
+$check(str_contains(IntranetStudentProvince::POSTAL_SQL,'b.CP=? AND b.POBLE=?'));
+$check(str_contains(IntranetStudentProvince::POSTAL_SQL,'SELECT DISTINCT p.provincia'));
 echo "STUDENT_PROVINCE: $checks PASS (no database)\n";

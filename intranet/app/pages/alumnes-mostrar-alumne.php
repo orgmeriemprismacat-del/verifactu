@@ -90,8 +90,11 @@ try {
         <meta name="prisma-refund-summary" content="1">
 <?php endif; ?>
 <?php require_once dirname(__DIR__, 2) . '/app/Uc007InvoiceEntryPageTag.php'; ?>
-<?php if (Uc007InvoiceEntryPageTag::enabled()): ?>
+<?php if (Uc007InvoiceEntryPageTag::pageReady()): ?>
         <meta name="prisma-uc007-invoice-entry" content="1">
+<?php endif; ?>
+<?php if (Uc007InvoiceEntryPageTag::documentReady()): ?>
+        <meta name="prisma-uc080-fiscal-pdf" content="1">
 <?php endif; ?>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <meta name="csrf-token-uc116-discount-summary" content="<?php echo htmlspecialchars($csrfUc116DiscountSummary, ENT_QUOTES, 'UTF-8'); ?>">
@@ -154,15 +157,15 @@ try {
 		<link rel="stylesheet" href="/css/table-responsive.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261225-v12-cerca-provincia"/>
 		<script src="/js/general_v5.js?ver=qa-20261225-shell"></script>
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=2008-v4">
         <script src="/js/baixa-curs.js?v=2008-4"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=9-html"/>
-        <script src="/js/alumnes-canvi-curs.js?ver=9.5"></script>
+        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261225-v12-cerca-provincia-layout-fix"/>
+        <script src="/js/alumnes-canvi-curs.js?ver=9.6"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261220-11"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261225-v12-campus-independent"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261225-v12-layout-fix"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261220-11"></script>
@@ -173,7 +176,7 @@ try {
 <?php } ?>
 
 <?php if (getenv('SIF_NOVICE_PROMOTION_UI_ENABLED') === '1') { ?>
-		<script src="/js/alumnes-mostrar-alumne-uc111.js?ver=1.1"></script>
+		<script src="/js/alumnes-mostrar-alumne-uc111.js?ver=1.2"></script>
 <?php } ?>
         <!-- The retired legacy modal must not recreate a non-versioned PAY invitation. The scoped payment reader exposes the existing authorized OTP entry. -->
 <?php if ($uc116DiscountSummaryAuthorized): ?>

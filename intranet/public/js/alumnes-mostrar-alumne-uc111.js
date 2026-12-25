@@ -113,6 +113,8 @@
 
 	function loadPromotion(dniUser) {
 		if (!dniUser || !$('#resultats-cerca').is(':visible')) return;
+		invalidate();
+		var version = generation;
 
 		$('#promocio-docent-novell').remove();
 		$('#resultats-cerca').append(
@@ -126,7 +128,8 @@
 			method: 'POST',
 			data: { dni: dniUser, csrfToken: csrfToken() },
 			dataType: 'json',
-			global: false
+			global: false,
+			timeout: 15000
 		}).done(function (res) {
 			if (version !== generation) return;
 			if (!res || res.ok !== true) {

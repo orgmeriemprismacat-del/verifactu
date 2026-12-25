@@ -9,9 +9,10 @@ declare(strict_types=1);
  */
 final class Uc001InvoicePageCutoverGate
 {
-    // UC007 query/selection completion, preserving the canonical PDF-only guard.
-    // This pin does not supply the separate environment release approval.
-    public const INVOICE_JS_BLOB = '1e76bf117b086e248a9b384dee3f0ea72a2945d1';
+    // Current main UC007 asset includes the separately gated UC004 invoice link.
+    // Inventory pin only: the new source still needs the explicit external
+    // approval and session/context pins. Never set or derive those values here.
+    public const INVOICE_JS_BLOB = '101e159bac21e9f6a14d3d632522d93e94ae9dba';
 
     private const REQUIRED_FLAGS = [
         'SIF_UC001_INVOICE_PAGE_ENABLED',

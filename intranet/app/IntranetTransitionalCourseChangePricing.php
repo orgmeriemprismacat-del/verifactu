@@ -43,7 +43,7 @@ final class IntranetTransitionalCourseChangePricing
         return (int) $parts[1] * 100 + (int) str_pad($parts[2] ?? '', 2, '0');
     }
 
-    private static function fee(LegacyConnexioWeb $web, array $source): int
+    private static function fee(ConnexioWeb|LegacyConnexioWeb $web, array $source): int
     {
         $hours = self::one($web, 'SELECT HORES FROM curs WHERE ANY = ? AND MES = ? AND CURS = ? LIMIT 2',
             'iss', $source['year'], $source['month'], $source['course']);
@@ -62,7 +62,7 @@ final class IntranetTransitionalCourseChangePricing
         }
     }
 
-    public static function read(LegacyConnexioWeb $db, array $source, array $target,
+    public static function read(ConnexioWeb|LegacyConnexioWeb $db, array $source, array $target,
         string $dni, mixed $enrolledAt, bool $youthCard): array
     {
         $review = ['status' => 'REVIEW', 'reason' => 'UNRESOLVED_COMMERCIAL_EVIDENCE'];
