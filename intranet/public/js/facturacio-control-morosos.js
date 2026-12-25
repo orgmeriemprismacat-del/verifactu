@@ -116,7 +116,7 @@
         batchControls(section);
     }
     function mark(section,row,input) {
-        if (busy) return;
+        if (busy||loading) return;
         const state=batches.get(section);
         if (input.checked) state.selected.set(String(row.id),{id:String(row.id),category:row.category});
         else state.selected.delete(String(row.id));
@@ -124,8 +124,8 @@
     }
     function appendBatchResult(section,phase,item,snap) {
         const li=document.createElement('li');
-        const label=phase==='Verificació'?(item.reason==='ELIGIBLE'?'Elegible':item.reason==='EXISTING_PENDING'?'Cua existent; es revalida abans del lliurament':explanations[item.reason]||item.reason)
-            :phase==='Preparació'?(item.reason==='QUEUED'?'A la cua SIF (no enviada)':item.reason==='NOT_QUEUED'?'No consta una nova cua':item.reason)
+        const label=phase==='Verificació'?(item.reason==='ELIGIBLE'?'Elegible':item.reason==='EXISTING_PENDING'?'Cua existent; es revalida abans del lliurament':explanations[item.reason]||'Cal revisar el resultat')
+            :phase==='Preparació'?(item.reason==='QUEUED'?'A la cua SIF (no enviada)':item.reason==='NOT_QUEUED'?'No consta una nova cua':'Cal revisar el resultat')
             :noticeStatus(item.reason);
         li.textContent='ID '+item.id+' · '+phase+': '+label+
             (item.uuid?' · Notificació '+item.uuid:'')+(item.copy_status?' · '+noticeStatus(item.copy_status):'')+
@@ -266,8 +266,10 @@
                 !/^[a-f0-9]{64}$/.test(data.fingerprint)) throw Error('Resposta SIF no verificable');
             active={id:row.id,category:row.category,fingerprint:data.fingerprint};
             summary.textContent='Inscripció '+row.id+' · Deute comercial: '+money(data.pending)+' · Pendent de factura: '+money(data.fiscal_pending)
-                +' · Expedient: '+(data.case_state||'no obert')+' · '+(explanations[data.reason]||data.reason)
-                +(data.next_action_at?' · Següent acció: '+data.next_action_at:'');
+                +' · Expedient: '+(({OPEN:'Obert',CLOSED:'Tancat',CANCELLED:'Cancel·lat'})[data.case_state]||(data.case_state?'Cal revisar':'No obert'))+' · '+(explanations[data.reason]||'Cal revisar el resultat')
+                +(data.last_notice_at?' · Última reclamació verificada: '+date(data.last_notice_at):'')
+                +(data.next_action_at?' · Següent acció: '+date(data.next_action_at):'')
+                +(data.invoice_uuid?' · Factura vinculada: '+data.invoice_uuid:'');
             get('morosos-shared-route').href=/^[a-f0-9-]{36}$/.test(data.shared_invoice_uuid||'')
                 ? '/alumnes-pagaments-compartits.php?uuid_factura='+encodeURIComponent(data.shared_invoice_uuid)
                 : '/alumnes-pagaments-compartits.php';
@@ -328,7 +330,7 @@
         COPY_CONTENT_CHANGED_REVIEW:'No es pot reproduir exactament el missatge original.',
         COPY_MISSING_REVIEW:'Avís anterior sense evidència d’arxiu; cal revisió.',
         COPY_REVIEW_REQUIRED:'Còpia pendent de revisió.'
-    })[value] || value;
+    })[value] || 'Estat no confirmat; cal revisar.';
     async function deliver(mode,uuid,target) {
         if (busy||loading||!uuid||!window.confirm(['send_qa','copy_send_qa'].includes(mode)?'Confirmes el lliurament exclusiu a QA?':'Confirmes aquesta verificació sense enviar?')) return;
         busy=true; syncBusy();
