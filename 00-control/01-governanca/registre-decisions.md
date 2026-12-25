@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FAC001-DIAGNOSTIC-TAULA-2026-12-25-01 — Incidència SIF i llegibilitat FAC-001
+
+**ACORDADA per Meriem:** retirar «Mode de treball», explicar pas a factura manual i recuperar taula/scroll ps; diagnosticar SIF incomplet sense inferir absència. Ruta PAY-DEV canònica, errors segurs amb referència, amplades i header fix. [Decisió, límits i proves](./DEC-INTRA-FAC001-DIAGNOSTIC-TAULA-2026-12-25-01.md). PHP WASM/Node/SQLite PASS; hosting/visual NV. Cap flag ni desplegament.
+
 ## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-TERMINALS-2026-12-25-01 — Terminals especialistes de factura manual
 
 **ACORDADA expressament per Meriem:** connectar terminals REGAL i USOC, previsualització fiscal, correu i recuperació, integrar main en mode transitori sense activar flags. USOC entitat connectada a propietaris natius sota gates OFF; REGAL previsualització i recuperació de tasca TPV original qualificada. Transferència directa REGAL i rearmament de cua USOC pendents; QA física NV. [Decisió i proves](./DEC-INTRA-FACTURA-MANUAL-TERMINALS-2026-12-25-01.md).

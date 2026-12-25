@@ -54,7 +54,8 @@ try {
             require_once $root.'/SifInternalApiClient.php';
             $reply=(new SifInternalApiClient(timeout:30))->inspectTpvFile($actor,$roles,$payload);
         } catch (Throwable $error) {
-            error_log('INTRA_TPV_SIF_INSPECTION_UNAVAILABLE class='.get_class($error));
+            error_log('INTRA_TPV_SIF_CLIENT_INIT_FAIL class='.get_class($error));
+            $reply=['ok'=>false,'_tpv_failure'=>'CLIENT_CONFIG'];
         }
     }
     $result=IntranetTpvInspection::project($parsed['rows'],$reply,$historyAvailable);
