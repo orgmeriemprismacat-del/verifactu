@@ -22,8 +22,21 @@ final class CourseStatusPrivateFactory
         // normal handlers. No arbitrary callbacks or mail transport injected.
         require_once __DIR__.'/Intranet.php';
         $intranet=new Intranet(serialize($operator));
+        if ($specialists===null) {
+            require_once __DIR__.'/CourseCancellationNativeProducer.php';
+            require_once __DIR__.'/PendingRefundInbox.php';
+            [$actor,$roles]=SifAuthenticatedActor::fromUser($operator);
+            if (CourseCancellationNativeProducer::installed($sif,$web) && PendingRefundInbox::writable($actor,$roles)
+                && getenv('SIF_PENDING_REFUNDS_DEV')==='1' && getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1'
+                && getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')==='1') {
+                $specialists=new CourseCancellationSpecialistBridge(array_map(
+                    static fn(string $owner)=>new CourseCancellationNativeProducer($owner,$actor,$roles),
+                    CourseCancellationSpecialistBridge::OWNERS));
+            }
+        }
         $lease=new CourseStatusEditionLease($sif,$web);
         return new CourseStatusRuntime($sif,$web,$intranet,$operator,new SifInternalApiClient(),
             $lease->withLease(...),$lease->assertHeld(...),null,$specialists);
     }
 }
+
