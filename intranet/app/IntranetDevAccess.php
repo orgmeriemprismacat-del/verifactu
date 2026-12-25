@@ -95,9 +95,28 @@ final class IntranetDevAccess
         return $scope;
     }
 
+    // PHP's files handler resolves relative paths against the current directory.
+    // The public login and private legacy gateways must use the same directory.
+    private static function pinSessionStorage(): void
+    {
+        if (ini_get('session.save_handler') !== 'files') return;
+        $configured = (string) ini_get('session.save_path');
+        $separator = strrpos($configured, ';');
+        $prefix = $separator === false ? '' : substr($configured, 0, $separator + 1);
+        $path = $separator === false ? $configured : substr($configured, $separator + 1);
+        if ($path === '' || str_starts_with($path, '/')) return;
+        $absolute = realpath(dirname(__DIR__) . '/public/' . $path);
+        if ($absolute === false || !is_dir($absolute)
+            || ini_set('session.save_path', $prefix . $absolute) === false
+            || ini_get('session.save_path') !== $prefix . $absolute) {
+            throw new RuntimeException('DEV_ACCESS_SESSION_STORAGE_UNAVAILABLE');
+        }
+    }
+
     private static function session(): void
     {
         if (session_status() !== PHP_SESSION_NONE) throw new RuntimeException('DEV_ACCESS_SESSION_ALREADY_STARTED');
+        self::pinSessionStorage();
         ini_set('session.use_strict_mode', '1');ini_set('session.use_only_cookies', '1');
         session_name('PRISMA_INTRA_DEV_SESSION');
         session_set_cookie_params(['lifetime' => 0, 'path' => self::BASE_PATH, 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);
@@ -125,12 +144,12 @@ final class IntranetDevAccess
     }
 
     /**
-     * The same current-identity authority for home and FAC044. The login's
+     * The same current-identity authority for all DEV browser routes. The login's
      * session is never recreated from an HTTP identity or a role supplied by the
      * browser. An expired, absent, malformed or revoked principal fails closed.
      * The only credential verifier remains the reviewed common bootstrap.
      */
-    private static function currentSession(array $scope, string &$stage, int &$status, ?Throwable &$bootstrapError): ?array
+    private static function currentIdentity(array $scope, string &$stage, int &$status): ?array
     {
         $status = 401;
         $stage = 'SESSION_INACTIVE';
@@ -164,6 +183,30 @@ final class IntranetDevAccess
             $operatorName = trim((string) $firstName . ' ' . (string) $lastName);
         } finally { $probe->desconectarBD(); }
 
+        return ['username' => $name, 'operator_name' => $operatorName];
+    }
+
+    /** Called only by the common bootstrap, never by browser parameters. */
+    public static function prepareBrowserSession(string &$stage, int &$status): ?array
+    {
+        $stage = 'SESSION_SCOPE';
+        $status = 503;
+        if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)
+            || (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on','1'], true)
+                && (string) ($_SERVER['SERVER_PORT'] ?? '') !== '443')) {
+            $status = 401;
+            return null;
+        }
+        $scope = self::scope();
+        $stage = 'SESSION_START';
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+        if (session_status() === PHP_SESSION_NONE) self::session();
+        return self::currentIdentity($scope, $stage, $status);
+    }
+
+    /** Home and FAC044 consume exactly the same bootstrap as other pages. */
+    private static function currentSession(array $scope, string &$stage, int &$status, ?Throwable &$bootstrapError): ?array
+    {
         $stage = 'SESSION_BOOTSTRAP';
         $configOk = false;
         $level = ob_get_level();
@@ -183,7 +226,7 @@ final class IntranetDevAccess
         require_once __DIR__ . '/SifAuthenticatedActor.php';
         $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
         $status = 200;
-        return ['user' => $user, 'operator_name' => $operatorName];
+        return ['user' => $user, 'operator_name' => $intraSessionDevIdentity['operator_name']];
     }
 
     /** FAC044 uses the identical private scope, cookie and current-session

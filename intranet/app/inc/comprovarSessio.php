@@ -10,31 +10,29 @@ $connexioWeb = null;
 $connexioIntra = null;
 
 try {
-    if (session_status() === PHP_SESSION_NONE) {
+    // DEV uses the exact home identity, cookie and storage; other hosts retain
+    // their existing reviewed authentication and environment gates.
+    $intraSessionDevIdentity = null;
+    if (in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)) {
+        require_once dirname(__DIR__) . '/IntranetDevAccess.php';
+        $intraSessionDevIdentity = IntranetDevAccess::prepareBrowserSession($intraSessionStage, $intraSessionFailureStatus);
+        if ($intraSessionDevIdentity === null) return;
+    } elseif (session_status() === PHP_SESSION_NONE) {
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
         ini_set('session.cookie_httponly', '1');
-        // The dedicated DEV host uses a host-only, secure, isolated session
-        // cookie for the login, all private pages and public AJAX gateways.
-        $host = $_SERVER['HTTP_HOST'] ?? '';
-        if (in_array($host, ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)) {
-            session_name('PRISMA_INTRA_DEV_SESSION');
-            session_set_cookie_params([
-                'lifetime' => 0, 'path' => '/',
-                'secure' => true, 'httponly' => true, 'samesite' => 'Strict',
-            ]);
-        }
         if (!session_start()) return;
     }
 
     $intraSessionStage = 'SESSION_DEPENDENCIES';
-    $root = dirname(__DIR__);
+    $intraSessionFailureStatus = 503;
+    $intraSessionAppRoot = dirname(__DIR__);
     if (getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
-        require_once $root . '/IntranetRbacAuthorization.php';
+        require_once $intraSessionAppRoot . '/IntranetRbacAuthorization.php';
         IntranetRbacAuthorization::assertLabMode();
     }
     foreach (['ConnexioIntranet.php', 'ConnexioWeb.php', 'Text.php', 'Usuari.php'] as $dependency) {
-        $file = $root . '/' . $dependency;
+        $file = $intraSessionAppRoot . '/' . $dependency;
         if (!is_file($file)) {
             return;
         }
@@ -63,7 +61,8 @@ try {
     }
     $username = trim((string) $usernameValue->get());
     $sessionCredential = (string) $passwordValue->get();
-    if ($username === '' || $sessionCredential === '') {
+    if ($username === '' || $sessionCredential === ''
+        || ($intraSessionDevIdentity !== null && $username !== $intraSessionDevIdentity['username'])) {
         return;
     }
 
@@ -158,7 +157,7 @@ try {
     $intraSessionFailureStatus = 503;
     // Only update the serialized user after the credentials and current DB row match.
     if (getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
-        require_once $root . '/IntranetRbacAuthorization.php';
+        require_once $intraSessionAppRoot . '/IntranetRbacAuthorization.php';
         if (!$connexioIntra->connexio instanceof mysqli) return;
         $reader = new IntranetRbacAuthorization($connexioIntra->connexio);
         $currentRoles = implode('|', $reader->rolesForUsername($username));
@@ -166,6 +165,7 @@ try {
     $sessionUser->replaceRols(is_string($currentRoles) ? $currentRoles : '');
     $sessionUser->setMenuExt($menuExt);
     $_SESSION['usuari'] = serialize($sessionUser);
+    if ($intraSessionDevIdentity !== null) $_SESSION['dev_seen_at'] = time();
     $configOk = true;
     $intraSessionStage = 'SESSION_OK';
     $intraSessionFailureStatus = 200;

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/Domain.php';
-require_once dirname(__DIR__) . '/IntranetMutationCsrf.php';
+require_once dirname(__DIR__) . '/app/IntranetMutationCsrf.php';
 
 /** Server-only composition root. No credentials, role IDs or request factories. */
 final class Uc130HttpBootstrap
@@ -13,7 +13,7 @@ final class Uc130HttpBootstrap
     {
         if (self::$identity !== null) return self::$identity;
         $configOk = false;
-        require dirname(__DIR__) . '/inc/comprovarSessio.php';
+        require dirname(__DIR__) . '/app/inc/comprovarSessio.php';
         if (!$configOk || !isset($_SESSION['usuari'])) {
             throw new RuntimeException('UC130_SESSION_REQUIRED', 401);
         }
