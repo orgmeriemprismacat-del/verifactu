@@ -27,39 +27,16 @@ require_once dirname(__DIR__) . '/PendingRefundDiagnostic.php';
 $stage = 'DEPENDENCIES';
 $bootstrapError = null;
 try {
-    require_once dirname(__DIR__) . '/SifAuthenticatedActor.php';
+    require_once dirname(__DIR__) . '/IntranetDevAccess.php';
+    // Establish the login-owned session before loading any business dependency.
+    $authenticated = IntranetDevAccess::authenticatePendingRefundPage($stage, $bootstrapError);
+    $user = $authenticated['user'];
+    $operatorName = $authenticated['operator_name'];
+    $stage = 'SESSION_ACTOR';
+    [$actor,$roles] = SifAuthenticatedActor::fromUser($user);
+    $stage = 'DEPENDENCIES';
     require_once dirname(__DIR__) . '/LegacyInvoiceReadAuthorization.php';
     require_once dirname(__DIR__) . '/PendingRefundInbox.php';
-    $stage = 'SESSION_BOOTSTRAP';
-    $configOk = false;
-    $level = ob_get_level();
-    ob_start();
-    try {
-        require dirname(__DIR__) . '/inc/comprovarSessio.php';
-    } finally {
-        while (ob_get_level() > $level) ob_end_clean();
-    }
-    if (!$configOk) {
-        $stage = $intraSessionStage ?? 'SESSION_BOOTSTRAP';
-        $bootstrapError = $intraSessionError ?? null;
-        throw new RuntimeException('Session required', ($intraSessionFailureStatus ?? 401) === 503 ? 503 : 401);
-    }
-    if (session_status() !== PHP_SESSION_ACTIVE) {
-        $stage = 'SESSION_INACTIVE';
-        throw new RuntimeException('Session required', 401);
-    }
-    $seen = $_SESSION['dev_seen_at'] ?? null;
-    if (!is_int($seen) || $seen > time()) {
-        $stage = 'SESSION_TIMESTAMP';
-        throw new RuntimeException('Session required', 401);
-    }
-    if (time() - $seen > 1800) {
-        $stage = 'SESSION_EXPIRED';
-        throw new RuntimeException('Session required', 401);
-    }
-    $stage = 'SESSION_ACTOR';
-    $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
-    [$actor,$roles] = SifAuthenticatedActor::fromUser($user);
     $stage = 'ACL';
     LegacyInvoiceReadAuthorization::assertCanView($user, PendingRefundRoute::FACTURACIO);
     $stage = 'PAGE_CONFIGURATION';
@@ -86,7 +63,7 @@ try {
             $_SESSION['fac044_review_key']??=bin2hex(random_bytes(32));
             $receiptKey=$_SESSION['fac044_review_key'];
         }
-        $name=trim(($user->getNom()?->get()??'').' '.($user->getCognom()?->get()??''));
+        $name=$operatorName; // The current, allowlisted identity row, never a browser name.
         if ($name==='') throw new RuntimeException('Missing operator',403);
     } elseif ($write) {
         $csrf=IntranetMutationCsrf::token('pending_refund_cases');
