@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-CONNECTIONS-VENDOR-2026-12-25-01 — Connexions MySQL i dependències Google/PHPMailer
+
+**ACORDADA expressament per Meriem:** auditar connexions i dependències, corregir codi, main en transitori, cap flag. MySQLi amb validació/charset/cleanup, grups secrets atòmics, PDO i UC130 sense contrasenyes buides, loader privat i renovació OAuth. 14 comprovacions noves offline i regressions PASS; hosting/MySQL/OAuth/SMTP/HTTP NV. [Decisió i evidència](./DEC-INTRA-CONNECTIONS-VENDOR-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-GATEWAY-RUNTIME-LOAD-2026-12-25-01 — Runtime abans dels gates i diagnòstic de càrrega
 
 **ACORDADA expressament per Meriem:** auditar i corregir bloquejos de càrrega d’apartats, integrar main, mode transitori i cap flag. Gateway carrega INI privat després de validar frontera; fitxer relatiu estable, pins d’identitat canònics, dependències UC130 i diagnòstic en 27 pantalles. PHP WASM i fixtures PASS: 94 gateways de pàgina, 176 AJAX, 96 variants de ruta, 14 proves runtime/diagnòstic, 8 pins, regressions de sessió i allowlist. HTTP/MySQL/FTP NV. [Decisió i evidència](./DEC-INTRA-GATEWAY-RUNTIME-LOAD-2026-12-25-01.md).

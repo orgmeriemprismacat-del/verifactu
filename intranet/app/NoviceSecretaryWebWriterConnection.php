@@ -50,11 +50,9 @@ final class NoviceSecretaryWebWriterConnection
     public static function open(): mysqli
     {
         $s = self::settings();
-        $db = new mysqli($s['host'], $s['user'], $s['password'], $s['database'], $s['port']);
+        require_once __DIR__ . '/IntranetMysqliConnection.php';
+        $db = IntranetMysqliConnection::open($s['host'], $s['user'], $s['password'], $s['database'], $s['port'], 'utf8mb4');
         try {
-            if ($db->connect_errno || !$db->set_charset('utf8mb4')) {
-                throw new RuntimeException('UC111_WEB_WRITER_CONNECTION_FAILED', 503);
-            }
             $identity = $db->query('SELECT DATABASE()');
             if ($identity === false || ($identity->fetch_row()[0] ?? null) !== $s['database']) {
                 throw new RuntimeException('UC111_WEB_WRITER_IDENTITY_MISMATCH', 503);

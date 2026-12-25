@@ -47,8 +47,8 @@ class MailMigration {
     private static function credentials() {
         static $auth = null;
         if ($auth !== null) return $auth;
-        require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
-        $db = new ConnexioBBDDSTMT();
+        require_once __DIR__ . '/ConnexioWeb.php';
+        $db = new ConnexioWeb();
         $db->connectarBD();
         try {
             $stmt = $db->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)');

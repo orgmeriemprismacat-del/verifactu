@@ -14,10 +14,11 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
 $connect = static function (string $prefix): PDO {
     $dsn = getenv($prefix . '_DSN');
     $user = getenv($prefix . '_USER');
-    if (!is_string($dsn) || !str_starts_with($dsn, 'mysql:') || !is_string($user) || $user === '') {
+    $password = getenv($prefix . '_PASSWORD');
+    if (!is_string($dsn) || !str_starts_with($dsn, 'mysql:') || !is_string($user) || $user === '' || !is_string($password) || $password === '') {
         throw new RuntimeException('UC130_DATABASE_UNAVAILABLE', 503);
     }
-    return new PDO($dsn, $user, getenv($prefix . '_PASSWORD') ?: '', [
+    return new PDO($dsn, $user, $password, [
         PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES=>false,
     ]);
 };

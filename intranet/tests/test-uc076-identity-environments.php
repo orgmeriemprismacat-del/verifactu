@@ -10,6 +10,7 @@ final class IdentityFixture {
     public static string $key = 'synthetic-identity-key';
 }
 class mysqli {
+    public int $connect_errno = 0;
     public function __construct(public string $host, public string $user, public string $password, public string $database, public int $port) {
         IdentityFixture::$connections[] = [$host, $database, $port];
     }

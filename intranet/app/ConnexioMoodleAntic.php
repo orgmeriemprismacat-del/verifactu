@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/IntranetLegacyDatabaseConfig.php';
+require_once __DIR__ . '/IntranetMysqliConnection.php';
 /**
 * @class ConnexioMoodle
 * @brief Contó tota la informació relacionada amb la connexió a la base de dades Intranet
@@ -39,14 +40,9 @@ class ConnexioMoodleAntic {
    public function connectarBD()
    {
       /* Obrim la connexió */
-      $this->connexio = new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD, $this->port);
+      $this->desconectarBD();
+      $this->connexio = IntranetMysqliConnection::open($this->servidor, $this->nomUsuari, $this->password, $this->nomBD, $this->port, 'utf8');
 
-      /* Comprovem la connexió */
-      if (mysqli_connect_errno()) {
-         throw new Exception("No es pot connectar: " . mysqli_connect_error());
-      }
-
-      $this->connexio->set_charset("utf8");
    }
 
    /*
@@ -86,7 +82,11 @@ class ConnexioMoodleAntic {
    */
    function closeStmt()
    {
-      $this->sentencia->close();
+      if ($this->sentencia) {
+         $statement = $this->sentencia;
+         $this->sentencia = null;
+         $statement->close();
+      }
    }
 
    /*
@@ -95,7 +95,12 @@ class ConnexioMoodleAntic {
    */
    function desconectarBD()
    {
-      $this->connexio->close();
+      $this->sentencia = null;
+      if ($this->connexio) {
+         $connection = $this->connexio;
+         $this->connexio = null;
+         $connection->close();
+      }
    }
 }
 ?>
