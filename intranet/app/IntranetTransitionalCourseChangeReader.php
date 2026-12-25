@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/ConnexioWeb.php';
 
 /**
  * #2007: private, read-only evidence for the transitional course-change modal.
@@ -46,9 +47,9 @@ final class IntranetTransitionalCourseChangeReader
         return [(int) $year, $month, $course];
     }
 
-    private static function prepare(LegacyConnexioWeb $db, string $sql): mysqli_stmt
+    private static function prepare(ConnexioWeb|LegacyConnexioWeb $db, string $sql): mysqli_stmt
     {
-        $stmt = $db->prepare($sql);
+        $stmt = $db instanceof ConnexioWeb ? $db->prepareIndependent($sql) : $db->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) {
             throw new RuntimeException('Consulta de canvi no disponible', 503);
         }
@@ -76,7 +77,7 @@ final class IntranetTransitionalCourseChangeReader
             $requested = self::edition($target['year'], $target['month'], $target['course']);
         }
 
-        $db = $transaction ?? new LegacyConnexioWeb();
+        $db = $transaction ?? new ConnexioWeb();
         if ($transaction === null) $db->connectarBD();
         try {
             $stmt = self::prepare($db, self::SOURCE_SQL);
@@ -211,7 +212,13 @@ final class IntranetTransitionalCourseChangeReader
                 $stmt->close();
             }
             if ($transaction === null) {
-                $result['target']['tutor'] = IntranetTransitionalCourseChangeContext::tutor($db,$result['target'],null);
+                try {
+                    $result['target']['tutor'] = IntranetTransitionalCourseChangeContext::tutor($db,$result['target'],null);
+                } catch (Throwable $error) {
+                    error_log('INTRA_COURSE_CHANGE_TARGET_TUTOR_UNAVAILABLE class='.get_class($error));
+                    $result['target']['tutor'] = null;
+                    $result['target']['tutor_status'] = 'UNAVAILABLE';
+                }
             }
             require_once __DIR__ . '/IntranetTransitionalCourseChangePricing.php';
             $result['commercial_preview'] = IntranetTransitionalCourseChangePricing::read(
@@ -225,7 +232,7 @@ final class IntranetTransitionalCourseChangeReader
         }
     }
 
-    private static function catalog(LegacyConnexioWeb $db, array $source): array
+    private static function catalog(ConnexioWeb|LegacyConnexioWeb $db, array $source): array
     {
         $year = (int) (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('Y');
         $stmt = self::prepare($db, self::CATALOG_SQL);

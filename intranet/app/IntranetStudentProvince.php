@@ -12,6 +12,14 @@ final class IntranetStudentProvince
         WHERE a.codi_postal=? AND a.poblacio=?
         AND EXISTS (SELECT 1 FROM poblacions b WHERE b.CP=? AND b.POBLE=?)
         LIMIT 2';
+    // The historic catalog can spell a district/locality differently. Only
+    // use its postcode mapping if the active WEB catalog verifies the full
+    // postcode + locality pair and the historic postcode has one province.
+    public const POSTAL_SQL = 'SELECT DISTINCT p.provincia FROM poblacions_antic a
+        JOIN provincies p ON p.id=a.id_provincia
+        WHERE a.codi_postal=?
+        AND EXISTS (SELECT 1 FROM poblacions b WHERE b.CP=? AND b.POBLE=?)
+        LIMIT 2';
 
     public static function eligible(?string $country, ?string $postal, ?string $city): bool
     {
@@ -31,20 +39,29 @@ final class IntranetStudentProvince
     {
         if (!self::eligible($country,$postal,$city)) return 'No acreditada';
         try {
-            $stmt=$web->prepareIndependent(self::SQL);
-            try {
-                if (!$stmt->bind_param('ssss',$postal,$city,$postal,$city) || !$stmt->execute()
-                    || !$stmt->store_result() || !$stmt->bind_result($province)) throw new RuntimeException('Lectura de província no disponible',503);
-                $matches=[];
-                while (($status=$stmt->fetch())===true) $matches[]=$province;
-                if ($status===false || count($matches)!==(int)$stmt->num_rows) throw new RuntimeException('Lectura de província incompleta',503);
-                return self::label($matches);
-            } finally { $stmt->close(); }
+            $matches=self::matches($web,self::SQL,'ssss',$postal,$city,$postal,$city);
+            if ($matches===[]) $matches=self::matches($web,self::POSTAL_SQL,'sss',$postal,$postal,$city);
+            return self::label($matches);
         } catch (Throwable $e) {
             error_log('INTRA_STUDENT_PROVINCE_UNAVAILABLE class='.get_class($e)
                 .($e instanceof mysqli_sql_exception?' mysql_errno='.(int)$e->getCode().' sqlstate='.$e->getSqlState():''));
             return 'Catàleg de províncies no disponible';
         }
+    }
+
+    private static function matches(ConnexioWeb $web,string $query,string $types,string ...$args): array
+    {
+        $stmt=$web->prepareIndependent($query);
+        try {
+            if (!$stmt->bind_param($types,...$args) || !$stmt->execute()
+                || !$stmt->store_result() || !$stmt->bind_result($province))
+                throw new RuntimeException('Lectura de província no disponible',503);
+            $matches=[];
+            while (($status=$stmt->fetch())===true) $matches[]=$province;
+            if ($status===false || count($matches)!==(int)$stmt->num_rows)
+                throw new RuntimeException('Lectura de província incompleta',503);
+            return $matches;
+        } finally { $stmt->close(); }
     }
 
     /** The profile's last enrollment is authoritative; no lookup by DNI alone.

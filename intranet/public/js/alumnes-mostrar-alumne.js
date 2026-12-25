@@ -244,6 +244,9 @@
                 .attr('aria-controls', target).text(spec[1]);
             title.contents().filter(function () { return this.nodeType === 3; }).remove();
             title.prepend(button);
+            if (spec[0] === 'dades-personals') {
+                button.after($('<span class="v12-profile-subtitle"></span>').text('Última matrícula'));
+            }
             button.on('click', function () {
                 var expanded = button.attr('aria-expanded') === 'true';
                 if (expanded && ((spec[0] === 'dades-personals' && personalEditor && personalEditor.scope === 'general') ||
@@ -390,7 +393,7 @@
 
     function decorateStudent() {
         decorateProfileSections();
-        var root = $('#resultats-cerca');
+        var root = $('#resultats-cerca').removeClass('card-blau');
         var all = root.find('#tots-cursos table').children('tbody').children('tr').length;
         if (all) root.find('#mostra-tots-registres').attr({'data-v3-count':all,'aria-controls':'tots-cursos','aria-expanded':'false'}).text('Mostra tots els registres (' + all + ')');
         root.find('.regCursos').each(function () {
@@ -435,7 +438,7 @@
                 // The canonical UC007 reader can also resolve SIF-only documents.
                 var invoice = actions.find('.cns-factura, .cns-factura-hide').first();
                 if (invoice.length && /^factura-[1-9][0-9]{0,9}$/.test(invoice.attr('id') || '')) {
-                    var invoiceEnabled = $('meta[name="prisma-uc007-invoice-entry"]').length === 1;
+                    var invoiceEnabled = $('meta[name="prisma-uc007-invoice-entry"], meta[name="prisma-economic-history"]').length > 0;
                     var invoiceButton = $('<button type="button" class="btn p-0 cns-factura material-icons">receipt_long</button>')
                         .attr({id:invoice.attr('id'), title:invoiceEnabled ? 'Consulta factures de la matrícula' : 'Consulta de factures no habilitada',
                             'aria-label':'Consulta factures de la matrícula'}).prop('disabled', !invoiceEnabled);
@@ -600,13 +603,14 @@
 
     // Server-projected history. Never associate by IDPAG, sum payments or
     // use an invoice remainder as enrollment debt in the browser.
-    function economicHistoryPanel(payment) {
+    function economicHistoryPanel(payment, invoicesOnly) {
         var id = academicEnrollmentId, student = currentDni, version = academicDetailVersion;
         var panel = $('<section class="v3-economic-history w-100 text-start my-3"></section>').appendTo(payment);
-        var title = $('<h3 class="h6 mb-1">Pagaments i historial de gestions SIF</h3>').appendTo(panel);
+        var title = $('<h3 class="h6 mb-1"></h3>').text(invoicesOnly ? 'Factures de la matrícula' : 'Pagaments i historial de gestions SIF').appendTo(panel);
         var status = $('<p class="small mb-2" role="status"></p>').appendTo(panel);
         var content = $('<div class="v3-history-content"></div>').appendTo(panel);
-        var button = $('<button type="button" class="btn btn-outline-primary btn-sm">Consulta les gestions SIF</button>').insertAfter(title);
+        var button = $(invoicesOnly ? '<button type="button" class="btn btn-outline-primary btn-sm">Consulta factures</button>' :
+            '<button type="button" class="btn btn-outline-primary btn-sm">Consulta les gestions SIF</button>').insertAfter(title);
         var loaded = false, busy = false;
         function current() {
             return academicDetailActive && version === academicDetailVersion && academicEnrollmentId === id &&
@@ -641,10 +645,48 @@
                 var state = row.scope === 'document' ?
                     'Pendent documental SIF: ' + amount(row.pending,'EUR') + ' (no és el deute de la matrícula)' :
                     row.scope === 'review' ? 'Import en revisió; no acreditat' : 'Import no atribuïble individualment';
-                docs.append($('<li></li>').text([text(row.date),text(row.reference),text(row.state),
-                    text(row.payment_state),state].filter(Boolean).join(' · ')));
+                var item = $('<li></li>').text([text(row.date),text(row.reference),text(row.state),
+                    text(row.payment_state),state].filter(Boolean).join(' · '));
+                if (invoicesOnly && $('meta[name="prisma-uc080-fiscal-pdf"]').length &&
+                    Array.isArray(row.pdf_ids)) {
+                    row.pdf_ids.filter(function (pdf) {
+                        return Number.isInteger(pdf) && pdf > 0 && pdf <= 2147483647;
+                    }).forEach(function (pdf) {
+                        var pdfButton = $('<button type="button" class="btn btn-outline-primary btn-sm ms-2">Descarrega PDF</button>');
+                        pdfButton.on('click', function () {
+                            if (!current() || pdfButton.prop('disabled')) return;
+                            pdfButton.prop('disabled', true);
+                            window.fetch('/ajax/alumnes/sifDocument.php', {
+                                method: 'POST', credentials: 'same-origin',
+                                headers: {'Content-Type': 'application/json; charset=utf-8'},
+                                body: JSON.stringify({document_id:pdf})
+                            }).then(function (response) {
+                                if (!response.ok || !/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type') || ''))
+                                    throw new Error('PDF no disponible o sense permís de descàrrega.');
+                                return response.blob();
+                            }).then(function (blob) {
+                                if (!current()) return;
+                                var url = window.URL.createObjectURL(blob);
+                                var link = document.createElement('a');
+                                link.href = url; link.download = 'factura-' + pdf + '.pdf';
+                                document.body.appendChild(link); link.click(); link.remove();
+                                window.setTimeout(function () { window.URL.revokeObjectURL(url); }, 15000);
+                            }).catch(function () {
+                                if (current()) status.text('No s’ha pogut descarregar el PDF autoritzat.');
+                            }).finally(function () {
+                                if (current()) pdfButton.prop('disabled', false);
+                            });
+                        });
+                        item.append(pdfButton);
+                    });
+                }
+                docs.append(item);
             });
             if (!result.documents.length) docs.append('<li>No consten documents vinculats a la resposta.</li>');
+            if (invoicesOnly) {
+                status.text('Consulta contextual SIF. Els imports pertanyen als documents, no al saldo de la matrícula.');
+                return true;
+            }
             var payments = section('Pagaments i devolucions relacionats');
             result.payments.forEach(function (row) {
                 var item = $('<li></li>').text([text(row.date),text(row.type),text(row.method),
@@ -699,7 +741,7 @@
             }).always(function () {
                 if (economicRequest === req) economicRequest = null;
                 busy = false;
-                if (current()) button.prop('disabled',false).text('Actualitza les gestions SIF');
+                if (current()) button.prop('disabled',false).text(invoicesOnly ? 'Actualitza les factures' : 'Actualitza les gestions SIF');
             });
         }
         if (!$('meta[name="prisma-economic-history"]').length) {
@@ -751,7 +793,9 @@
                 var match = /^info-academic-([1-9][0-9]{0,9})$/.exec(this.id || '');
                 if (!match || Number(match[1]) > 2147483647 || seen.has(match[1])) return;
                 seen.add(match[1]);
-                var course = $(this).closest('tr').children('td').eq(5).text().trim();
+                var courseCell = $(this).closest('tr').children('td').eq(5).clone();
+                courseCell.find('.v12-enrollment-note').remove();
+                var course = courseCell.text().trim();
                 var otherId = match[1];
                 var button = $('<button type="button" class="btn btn-outline-primary btn-sm"></button>')
                     .text(course || 'Matrícula ' + otherId).attr('aria-label','Consulta matrícula ' + otherId + ' · ' + course)
@@ -2100,6 +2144,7 @@
         }
         certificateInstanceVersion += 1;
         certificate = {id: id, type: '', kind: kind, dni:currentDni, navigation:navigationVersion, ready:false};
+        $modal.find('.modal-title').attr('id','modalConsultaCertificatTitle').text('Consulta certificat');
         var options = kind === 'INSCRIT'
             ? [['INSCRIT', 'Cursant el curs']]
             : [['DIGITAL', 'Digital'], ['PAPER', 'Paper'], ['SOBRE', 'Sobre']];
@@ -2375,11 +2420,31 @@
                 notice('Identificador de matrícula invàlid.', true);
                 return;
             }
-            if (!$('meta[name="prisma-uc007-invoice-entry"]').length) {
-                notice('La consulta directa de factures de la matrícula no està habilitada.', true);
+            if ($('meta[name="prisma-uc007-invoice-entry"]').length) {
+                window.location.assign('/alumnes/factura/#/enrollment/' + match[1]);
                 return;
             }
-            window.location.assign('/alumnes/factura/#/enrollment/' + match[1]);
+            if ($('meta[name="prisma-economic-history"]').attr('content') !== '1') {
+                notice('No hi ha cap canal de consulta de factures autoritzat en aquest entorn.', true);
+                return;
+            }
+            // The complete invoice page is gated independently. Reuse the
+            // existing scoped SIF reader rather than opening a 503 JSON page.
+            var modal = academicModal();
+            if (!currentDni || !modal.length || !window.bootstrap || !window.bootstrap.Modal) {
+                notice('La consulta de factures no està disponible.', true);
+                return;
+            }
+            invalidateAcademicDetail();
+            academicEnrollmentId = match[1];
+            academicDetailActive = true;
+            $('#prisma-academic-context').text('Matrícula ' + match[1]);
+            $('#prisma-academic-title').text('Consulta factures');
+            var body = modal.find('.modal-body').empty();
+            body.append($('<p class="small text-muted"></p>').text(
+                'Consulta de documents vinculats. El visor complet de factures encara requereix l’autorització de la seva ruta.'));
+            window.bootstrap.Modal.getOrCreateInstance(modal[0]).show();
+            economicHistoryPanel(body, true).load();
         });
         $('.mainpanel').on('click', '#resultats-cerca .cns-certificat, #resultats-cerca .cns-certificat-inscrit', function () {
             if (!navigationAllowed()) return;

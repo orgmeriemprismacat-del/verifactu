@@ -34,7 +34,7 @@ final class IntranetEnrollmentPaymentReader
                 static fn (string $method): array =>
                     $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id]));
             require_once __DIR__ . '/Uc007InvoiceEntryPageTag.php';
-            $invoiceEntry = Uc007InvoiceEntryPageTag::enabled();
+            $invoiceEntry = Uc007InvoiceEntryPageTag::pageReady();
 
             // Revalidate the selected academic enrollment AFTER the SIF read;
             // never read the whole IDPAG family or use a client-supplied IDPAG.

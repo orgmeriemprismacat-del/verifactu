@@ -8,9 +8,9 @@ declare(strict_types=1);
  */
 final class IntranetTransitionalCourseChangeContext
 {
-    private static function prepare(LegacyConnexioWeb $db, string $sql): mysqli_stmt
+    private static function prepare(ConnexioWeb|LegacyConnexioWeb $db, string $sql): mysqli_stmt
     {
-        $stmt = $db->prepare($sql);
+        $stmt = $db instanceof ConnexioWeb ? $db->prepareIndependent($sql) : $db->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) {
             throw new RuntimeException('Context original no disponible', 503);
         }
@@ -18,7 +18,7 @@ final class IntranetTransitionalCourseChangeContext
     }
 
     /** Never pick the first tutor from several destination classrooms. */
-    public static function tutor(LegacyConnexioWeb $db, array $edition, ?string $group): ?string
+    public static function tutor(ConnexioWeb|LegacyConnexioWeb $db, array $edition, ?string $group): ?string
     {
         $stmt = self::prepare($db, "SELECT DISTINCT h.DNI_TUTOR, p.NOM, p.COGNOMS
             FROM curs c JOIN aula a ON a.ID_AULA=c.ID_AULA
@@ -35,10 +35,17 @@ final class IntranetTransitionalCourseChangeContext
         } finally { $stmt->close(); }
     }
 
-    public static function read(LegacyConnexioWeb $db, array $source, string $dni, ?string $invoice): array
+    public static function read(ConnexioWeb|LegacyConnexioWeb $db, array $source, string $dni, ?string $invoice): array
     {
         $days = null;
-        $info = ['tutor'=>self::tutor($db,$source,$source['group'])];
+        $info = ['tutor'=>null];
+        try {
+            $info['tutor'] = self::tutor($db,$source,$source['group']);
+        } catch (Throwable $error) {
+            if (!$db instanceof ConnexioWeb) throw $error;
+            error_log('INTRA_COURSE_CHANGE_TUTOR_UNAVAILABLE class='.get_class($error));
+            $info['tutor_status'] = 'UNAVAILABLE';
+        }
         $stmt = self::prepare($db, "SELECT DATEDIFF(CURRENT_DATE, c.DATAI), DATEDIFF(i.DATA_BAIXA, c.DATAI), c.NOM_CURS, c.DATAI, c.DATAF, c.HORES
             FROM inscripcions i INNER JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
             WHERE i.ID=? AND BINARY i.DNI=BINARY ? LIMIT 2");

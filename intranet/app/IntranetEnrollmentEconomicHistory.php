@@ -131,7 +131,21 @@ final class IntranetEnrollmentEconomicHistory
                 &&($invoice['is_historical']??null)===false
                 &&($invoice['estat_factura']??null)==='ISSUED';
             if ($only&&$ordinary) $exclusive[$uuid]=true;
+            // Only already-returned PDF metadata from this exact linked
+            // document. Delivery still requires UC080's independent ACL,
+            // integrity and read-channel checks; no XML, QR or storage path.
+            $pdfIds=[];
+            foreach (is_array($view['documents']??null)?$view['documents']:[] as $document) {
+                if (!is_array($document)) continue;
+                $type=$document['TIPUS']??$document['tipus']??null;
+                $state=$document['ESTAT']??$document['estat']??null;
+                if (!is_string($type)||strtoupper($type)!=='PDF'
+                    ||!is_string($state)||strtoupper($state)!=='READY') continue;
+                $pdfId=self::id($document['ID']??$document['id']??null);
+                if ($pdfId!==null) $pdfIds[$pdfId]=$pdfId;
+            }
             $documents[$uuid]=[
+                'pdf_ids'=>array_values($pdfIds),
                 'reference'=>self::text($invoice['num_visible']??null)??'Factura SIF',
                 'date'=>self::text($invoice['data_emissio']??null),
                 'state'=>self::text($invoice['estat_factura']??null),

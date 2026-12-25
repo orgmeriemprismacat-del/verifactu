@@ -22,7 +22,7 @@ final class IntranetCourseChangeProgress
         return $rows[0]['phase']==='COMPLETE' ? 'CANCELLED' : 'CANCELLATION';
     }
 
-    public static function read(LegacyConnexioWeb $web,int $id,string $dni): ?string
+    public static function read(ConnexioWeb|LegacyConnexioWeb $web,int $id,string $dni): ?string
     {
         $db=$web->connexio;
         try {
