@@ -24,15 +24,17 @@ try {
             throw new InvalidArgumentException('Fitxer CSV no vàlid.', 422);
         }
         $parsed = IntranetTpvCsvReader::read($file['tmp_name']);
+        require_once $root.'/ConnexioGestio.php';
         require_once $root.'/IntranetTpvLegacyReader.php';
         if (count($parsed['rows']) > 5000) throw new InvalidArgumentException('Màxim 5.000 registres per consulta històrica.', 422);
-        // The session bootstrap closes its WEB reader before returning.
-        $webReader = new ConnexioWeb();
+        // Historical factures belong to GESTIO, never to the session WEB reader.
+        // Use the independently configured read-only history connection; no fallback.
+        $historyReader = new ConnexioGestio();
         try {
-            $webReader->connectarBD();
-            $historical = (new IntranetTpvLegacyReader($webReader))->findMany($parsed['rows']);
+            $historyReader->connectarBD();
+            $historical = (new IntranetTpvLegacyReader($historyReader))->findMany($parsed['rows']);
         } finally {
-            $webReader->desconectarBD();
+            $historyReader->desconectarBD();
         }
         foreach ($parsed['rows'] as $i => &$row) {
             $row = array_replace($row, $historical[$i]);
