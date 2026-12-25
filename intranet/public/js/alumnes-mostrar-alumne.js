@@ -202,18 +202,18 @@
     function decorateStudent() {
         decorateProfileSections();
         var root = $('#resultats-cerca');
-        var all = root.find('#tots-cursos table').first().children('tbody').children('tr').length;
+        var all = root.find('#tots-cursos table').children('tbody').children('tr').length;
         if (all) root.find('#mostra-tots-registres').attr({'data-v3-count':all,'aria-controls':'tots-cursos','aria-expanded':'false'}).text('Mostra tots els registres (' + all + ')');
         root.find('.regCursos').each(function () {
             var group = $(this), title = group.children('.titol-apartat').first();
-            var table = group.find('table').first();
+            var table = group.find('table');
             if (!title.length || !table.length || group.hasClass('v3-group')) return;
             var rows = table.children('tbody').children('tr');
             if (!rows.length) return;
-            var block = title.next();
-            if (!block.length || !block.is(table) && !block.has(table).length) return;
+            var block = title.nextAll().filter(function () { return $(this).is('table') || $(this).find('table').length > 0; });
+            if (!block.length) return;
             var panelId = 'v3-group-' + group.attr('id');
-            block.wrap($('<div class="v3-rows"></div>').attr('id', panelId));
+            block.wrapAll($('<div class="v3-rows"></div>').attr('id', panelId));
             group.addClass('v3-group');
             var button = $('<button type="button" class="v3-fold" aria-expanded="true"></button>')
                 .attr('aria-controls', panelId).text(title.text().trim())
@@ -226,12 +226,15 @@
             });
             rows.each(function () {
                 var cells = $(this).children('td');
-                if (cells.length !== 7) return;
+                // The original row also contains a hidden eighth cell with the WEB type.
+                // Identify the action cell by the canonical scoped info control.
+                var info = cells.find('.cns-academic-enrollment').first();
+                if (cells.length < 7 || !info.length) return;
+                var actions = info.closest('td');
                 var state = cells.eq(4).children('span').first();
                 var colors = {'INSCRIT':'green','NO INSCRIT':'grey','BAIXA':'red','CANVI':'purple','DUPLICAT':'grey','MORÒS':'red'};
                 var key = state.text().trim().toUpperCase();
                 if (Object.prototype.hasOwnProperty.call(colors, key)) state.addClass('v3-state v3-' + colors[key]);
-                var info = cells.last().find('.cns-academic-enrollment').first();
                 var enrollmentId = String(info.attr('id') || '').replace(/^info-academic-/, '');
                 if (info.length && /^info-academic-[1-9][0-9]{0,9}$/.test(info.attr('id'))) {
                     $('<button type="button" class="btn material-icons v3-wallet p-0 ms-2" title="Gestió de diners · Consulta" aria-label="Gestió de diners">account_balance_wallet</button>')
@@ -241,7 +244,7 @@
                 }
                 // The old icon was disabled by a missing WEB invoice reference.
                 // The canonical UC007 reader can also resolve SIF-only documents.
-                var invoice = cells.last().find('.cns-factura, .cns-factura-hide').first();
+                var invoice = actions.find('.cns-factura, .cns-factura-hide').first();
                 if (invoice.length && /^factura-[1-9][0-9]{0,9}$/.test(invoice.attr('id') || '')) {
                     var invoiceEnabled = $('meta[name="prisma-uc007-invoice-entry"]').length === 1;
                     var invoiceButton = $('<button type="button" class="btn p-0 cns-factura material-icons">receipt_long</button>')
@@ -249,7 +252,7 @@
                             'aria-label':'Consulta factures de la matrícula'}).prop('disabled', !invoiceEnabled);
                     invoice.replaceWith(invoiceButton);
                 }
-                cells.last().addClass('v3-actions').find('[title]').each(function () {
+                actions.addClass('v3-actions').find('[title]').each(function () {
                     if (!this.hasAttribute('aria-label')) $(this).attr('aria-label', this.title);
                 });
             });
@@ -263,10 +266,13 @@
         root.find('.v3-refund-badge').remove();
         var panels = $('.v3-refund-panel').empty();
         if (!refundSummary) {
-            if ($('meta[name="prisma-refund-summary"]').length) panels.text('Consultant els expedients de devolució…');
+            panels.text($('meta[name="prisma-refund-summary"]').length ? 'Consultant els expedients de devolució…' : 'Consulta d’expedients de devolució no habilitada en aquest entorn.');
             return;
         }
-        if (refundSummary.enabled !== true) return;
+        if (refundSummary.enabled !== true) {
+            panels.text('Consulta d’expedients de devolució no habilitada en aquest entorn.');
+            return;
+        }
         var items = refundSummary.items;
         if (Array.isArray(items)) {
             root.find('.cns-academic-enrollment').each(function () {
@@ -465,13 +471,10 @@
         return {panel:panel, load:function () { if (!loaded) load(); }};
     }
 
-    // One Bootstrap shell, two views. The existing scoped reader must succeed first.
+    // One Bootstrap shell, two views. Independent scoped SIF/FAC044 readers
+    // remain usable even when the WEB payment projection is unavailable.
     function moneyView(body, nav, payment, direct) {
-        if (!payment.find('#prisma-payment-field-pagament').length) {
-            payment.append('<div class="v3-refund-panel w-100 text-start small" role="status"></div>');
-            renderRefunds();
-            return;
-        }
+        var paymentAvailable = payment.find('#prisma-payment-field-pagament').length === 1;
         var id = academicEnrollmentId;
         var history = economicHistoryPanel(payment);
         var opener = $('<button type="button" class="btn btn-outline-success v3-wallet">Gestió de diners</button>');
@@ -492,12 +495,14 @@
             nav.add(payment).addClass('v3-off');
             $('#prisma-academic-title').text('Gestió de diners');
             view.append(back, $('<h3 class="h6 mt-3"></h3>').text(body.find('#prisma-academic-course .titol-apartat').first().text()),
-                payment.children('.v3-summary').clone(), payment.children('.v3-refund-panel').clone(true),
+                payment.children('.v3-summary').clone(), $('<div class="v3-refund-panel w-100 text-start small" role="status"></div>'),
+                paymentAvailable ? '' : $('<p class="alert alert-warning">La situació WEB de pagament no està disponible. Les consultes SIF i dels expedients són independents.</p>'),
                 $('<p class="small"></p>').text('Consulta de la matrícula ' + id + '. Els imports WEB no acrediten disponibilitat. L’absència d’avisos no descarta reserves.'),
                 editing ? $('<p class="small">Edició pendent a Pagament. Els imports mostrats són els desats.</p>') : '',
                 payment.find('.alert-warning, a[href^="/alumnes/factura/"]').not('.v3-proposal *').clone(),
                 history.panel);
             body.append(view).scrollTop(0);
+            renderRefunds();
             back.trigger('focus');
             back.on('click', function () {
                 if (direct) { closeAcademicDetail(); return; }
@@ -1214,7 +1219,7 @@
         // Restore the original WEB classification before any fresh evidence
         // request; a failure or changed relation must not leave a verified badge.
         if (kindOnly) {
-            var $priorKind = $('#enrollment-kind-' + id);
+            var $priorKind = $('#resultats-cerca .prisma-enrollment-kind[id="enrollment-kind-' + id + '"]');
             var priorTitle = $priorKind.attr('data-gift-original-title');
             if (priorTitle) {
                 var wasIndividual = $priorKind.attr('data-gift-original-individual') === '1';
@@ -1289,7 +1294,7 @@
                     var verifiedGift = $body.find('.prisma-gift-consumed-verified').length === 1;
                     var webOnlyGift = $body.find('.prisma-gift-web-only').length === 1;
                     if (verifiedGift !== webOnlyGift) {
-                        var $kind = $('#enrollment-kind-' + id);
+                        var $kind = $('#resultats-cerca .prisma-enrollment-kind[id="enrollment-kind-' + id + '"]');
                         $kind.attr('data-gift-original-title', $kind.attr('title') || 'Tipus WEB pendent de contrast');
                         $kind.attr('data-gift-original-individual', $kind.hasClass('lightBlue') ? '1' : '0');
                         var giftTitle = verifiedGift ? 'Inscripció REGAL verificada al SIF'

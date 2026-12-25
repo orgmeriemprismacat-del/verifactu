@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/IntranetAcademicIdentityProjection.php';
+require_once __DIR__.'/ConnexioWeb.php';
 
 /**
  * Academic certificates from the original Intranet.php template.
@@ -45,7 +46,7 @@ final class IntranetAcademicCertificateService
     }
 
     /** One fresh academic read; journal updates use MyISAM-safe compare-and-swap. */
-    private static function enrollment(LegacyConnexioWeb $db, int $id, string $dni): array
+    private static function enrollment(ConnexioWeb|LegacyConnexioWeb $db, int $id, string $dni): array
     {
         $row=self::legacyEnrollment($db,$id,$dni);
         if (IntranetAcademicIdentityProjection::readable()) {
@@ -57,7 +58,7 @@ final class IntranetAcademicCertificateService
         return $row;
     }
 
-    private static function legacyEnrollment(LegacyConnexioWeb $db, int $id, string $dni): array
+    private static function legacyEnrollment(ConnexioWeb|LegacyConnexioWeb $db, int $id, string $dni): array
     {
         $sql = 'SELECT i.DNI, i.`INSC CURS`, i.CERTIFICAT, i.GENERAT, '
             . 'i.A_PAGAR, i.PAGAMENT, i.`OBS CERT`, c.ESTAT, '
@@ -68,7 +69,7 @@ final class IntranetAcademicCertificateService
             . 'FROM inscripcions i INNER JOIN curs c '
             . 'ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS '
             . 'WHERE i.ID=? AND BINARY i.DNI=BINARY ? LIMIT 2';
-        $stmt = $db->prepare($sql);
+        $stmt = $db instanceof ConnexioWeb ? $db->prepareIndependent($sql) : $db->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura acadèmica no disponible', 503);
         try {
             $stmt->bind_param('is', $id, $dni);
@@ -124,7 +125,7 @@ final class IntranetAcademicCertificateService
 
     public static function assertEligible(int $id, string $type, string $dni): array
     {
-        $db = new LegacyConnexioWeb();
+        $db = new ConnexioWeb();
         $db->connectarBD();
         try {
             if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) throw new RuntimeException('Lectura acadèmica no disponible',503);

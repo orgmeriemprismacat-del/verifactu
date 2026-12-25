@@ -4979,3 +4979,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-CUR010-FAC044-SPLIT-2026-12-25-01 — Reserva protegida i escriptors concurrents
 
 **ACORDADA per Meriem:** completar propietaris PACK/GRUP/USOC/REGAL, retenció/repartiment i escriptors; main transitori, sense activar cap flag. Increment PARCIAL: propietari natiu amb dos lectors privats independents, endpoint i UI de split protegit, reutilització CUR010 de split segellat, dos escriptors amb barrera. Els quatre productors especialistes reals, provisió independent, qualificació externa i QA continuen pendents. [Decisió i evidència](DEC-CUR010-FAC044-SPLIT-2026-12-25-01.md). PHP WASM i node offline PASS; MySQL/HTTP/desplegament NV.
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-V12-PARITAT-2026-12-25-01 — Paritat Consulta alumne
+
+**ACORDADA per Meriem:** completar original/V12 i integrar main transitori sense activar flags. Correcció d'accions sobre vuit columnes, lectura parcial diners, runtime Moodle i certificats segregats. Increment PARCIAL (9 suites Node PASS; DOM/PHP/MySQL/HTTP NV); #2208/#2210 no fusionades en bloc. [Decisió](DEC-INTRA-CONSULTA-V12-PARITAT-2026-12-25-01.md). NO GO operatiu.
