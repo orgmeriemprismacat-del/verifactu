@@ -28,6 +28,13 @@ foreach ([
 check(Uc012DefaulterReadModel::nextNotice('2026-01-01 10:00:00')==='2026-01-31 10:00:00','30 day legacy window');
 check(Uc012DefaulterReadModel::nextNotice('')===null,'missing date');
 check(Uc012DefaulterReadModel::nextNotice('2026-02-31')===null,'invalid calendar date');
+check(Uc012DefaulterReadModel::nextNotice('2026-01-01 25:00:00')===null,'invalid time');
+$displayNow=new DateTimeImmutable('2026-01-31 09:59:59',new DateTimeZone('Europe/Madrid'));
+check(Uc012DefaulterReadModel::claimWindow('2026-01-01 10:00:00',$displayNow)===['state'=>'WAIT','days'=>1],'one second remaining rounds up');
+check(Uc012DefaulterReadModel::claimWindow('2026-01-01 10:00:00',$displayNow->modify('+1 second'))===['state'=>'DUE'],'exact threshold');
+check(Uc012DefaulterReadModel::claimWindow(null,$displayNow)===['state'=>'NO_DATE'],'missing date distinct');
+check(Uc012DefaulterReadModel::claimWindow('2026-02-01',$displayNow)===['state'=>'REVIEW'],'future date');
+check(Uc012DefaulterReadModel::claimWindow('2026-02-31',$displayNow)===['state'=>'REVIEW'],'invalid date');
 $tz=new DateTimeZone('Europe/Madrid');
 $policy=new DebtClaimPolicy();
 $last=new DateTimeImmutable('2026-01-01 10:00:00',$tz);

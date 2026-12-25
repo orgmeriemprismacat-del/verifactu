@@ -16,7 +16,8 @@
     const batchApi=window.Uc012DefaulterBatch;
     const batches=new Map(sections.map(s=>[s,{selected:new Map(),verified:[],prepared:[]}]));
     let noticeId = null;
-    let active = null, busy = false, generation = 0, selection = 0;
+    let active = null, detailRow = null, busy = false, loading = false, generation = 0, selection = 0;
+    let filters={search:'',sort:get('morosos-sort').value};
     async function request(body) {
         const res = await fetch('/ajax/facturacio/uc012Morosos.php', {
             method:'POST', credentials:'same-origin', cache:'no-store',
@@ -39,37 +40,83 @@
         td.textContent = value == null || value === '' ? '—' : String(value);
         tr.append(td); return td;
     }
-    function money(value) { return value == null ? '—' : String(value) + ' €'; }
+    function money(value) {
+        if (value == null || !/^-?\d+(?:\.\d+)?$/.test(String(value))) return '—';
+        const [units, fraction='']=String(value).split('.');
+        return units.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+fraction.padEnd(2,'0')+' €';
+    }
+    function date(value) {
+        const match=/^(\d{4})-(\d{2})-(\d{2})(?:\s|$)/.exec(String(value||''));
+        return match && match[1]!=='0000' && match[2]!=='00' && match[3]!=='00' ? match[3]+'/'+match[2]+'/'+match[1] : '—';
+    }
+    function claimLabel(window) {
+        if (window?.state==='DUE') return ['due','Termini complert'];
+        if (window?.state==='WAIT') return ['wait','Falten '+window.days+' dies'];
+        if (window?.state==='NO_DATE') return ['review','Sense data'];
+        return ['review','Cal revisar'];
+    }
+    function chip(td,kind,label) {
+        const span=document.createElement('span'); span.className='morosos-chip morosos-'+kind;
+        span.textContent=label; td.append(span); return span;
+    }
+    function openDetail(row) {
+        if (busy||loading) return;
+        closeDetail(); detailRow=row;
+        const contact=row.legacy_contact;
+        const payer=({ENTITY:'Entitat o empresa',GROUP:'Responsable del grup',PACK:'Pack',INDIVIDUAL:'Individual'})[row.payer_type]||'Per revisar';
+        const values=[
+            ['Alumne',[row.name,row.surname].filter(Boolean).join(' ')],['DNI',row.dni],['Correu',row.email],
+            ['Edició',[row.year,row.month,row.course].join(' / ')],['Inscripció',row.id],['IDPAG',row.idpag],
+            ['Tipus de pagador',payer],['Empresa / CIF',[contact?.company,row.entity].filter(Boolean).join(' · ')],
+            ['Contacte registrat',[contact?.name,contact?.surname,contact?.email].filter(Boolean).join(' · ')],
+            ['Certificat',row.certificate ? 'Amb certificat' : 'Sense certificat'],['Import total',money(row.due)],
+            ['Import pagat',money(row.paid)],['Pendent',money(row.pending)],['Última reclamació',date(row.last_notice)],
+            ['Data orientativa següent',date(row.next_legacy_notice)],['Reclamat',row.claim_notes],['Observacions de pagament',row.payment_notes]
+        ];
+        const facts=get('morosos-row-detail'); facts.replaceChildren();
+        for (const [label,value] of values) {
+            const dt=document.createElement('dt'),dd=document.createElement('dd');
+            dt.textContent=label; dd.textContent=value==null||value===''?'—':String(value); facts.append(dt,dd);
+        }
+        summary.textContent=''; outcome.textContent=''; get('morosos-verify-one').disabled=false;
+        get('morosos-shared-route').href='/alumnes-pagaments-compartits.php';
+        detail.showModal(); get('morosos-detail-title').focus();
+    }
     function closeDetail() {
-        active = null; noticeId = null; notice.hidden=true; selection++; detail.hidden = true; prepare.disabled = true; form.hidden = true; form.reset();
+        active = null; detailRow=null; noticeId = null; notice.hidden=true; selection++; if(detail.open) detail.close(); prepare.disabled = true; form.hidden = true; form.reset();
     }
     function batchControls(section) {
         const panel=section.querySelector('.morosos-batch');
         if (!panel) return;
         const state=batches.get(section);
         const checked=section.querySelectorAll('input.morosos-batch-row');
-        for (const input of checked) input.disabled=busy||!batchApi;
-        panel.querySelector('.morosos-batch-select').disabled=busy||!batchApi||!checked.length;
-        panel.querySelector('.morosos-batch-clear').disabled=busy||!state.selected.size;
-        panel.querySelector('.morosos-batch-verify').disabled=busy||!batchApi||!state.selected.size;
-        panel.querySelector('.morosos-batch-prepare').disabled=busy||!state.verified.some(row=>row.reason==='ELIGIBLE');
+        for (const input of checked) input.disabled=busy||loading||!batchApi;
+        panel.querySelector('.morosos-batch-select').disabled=busy||loading||!batchApi||![...checked].some(input=>input.dataset.due==='1');
+        panel.querySelector('.morosos-batch-clear').disabled=busy||loading||!state.selected.size;
+        panel.querySelector('.morosos-batch-verify').disabled=busy||loading||!batchApi||!state.selected.size;
+        panel.querySelector('.morosos-batch-prepare').disabled=busy||loading||!state.verified.some(row=>row.reason==='ELIGIBLE');
         const delivery=panel.querySelector('.morosos-batch-deliver');
-        if (delivery) delivery.disabled=busy||!state.prepared.some(row=>['QUEUED','EXISTING_PENDING'].includes(row.reason));
+        if (delivery) delivery.disabled=busy||loading||!state.prepared.some(row=>['QUEUED','EXISTING_PENDING'].includes(row.reason));
     }
     function clearBatch(section) {
         const state=batches.get(section);
         state.selected.clear(); state.verified=[]; state.prepared=[];
+        section.querySelector('.morosos-batch-summary')?.replaceChildren();
+        section.querySelector('.morosos-batch-results')?.replaceChildren();
         batchControls(section);
     }
     function invalidateBatch(section) {
         const state=batches.get(section);
         state.verified=[]; state.prepared=[];
+        for(const flag of section.querySelectorAll('.morosos-claim-control .morosos-chip')) {
+            flag.className='morosos-chip morosos-'+flag.dataset.kind; flag.textContent=flag.dataset.label;
+        }
         const summary=section.querySelector('.morosos-batch-summary');
         if (summary) summary.textContent=state.selected.size+' seleccionades · cal verificar la selecció.';
         batchControls(section);
     }
     function mark(section,row,input) {
-        if (busy) return;
+        if (busy||loading) return;
         const state=batches.get(section);
         if (input.checked) state.selected.set(String(row.id),{id:String(row.id),category:row.category});
         else state.selected.delete(String(row.id));
@@ -77,13 +124,23 @@
     }
     function appendBatchResult(section,phase,item,snap) {
         const li=document.createElement('li');
-        const label=phase==='Verificació'?(item.reason==='ELIGIBLE'?'Elegible':item.reason==='EXISTING_PENDING'?'Cua existent; es revalida abans del lliurament':explanations[item.reason]||item.reason)
-            :phase==='Preparació'?(item.reason==='QUEUED'?'A la cua SIF (no enviada)':item.reason==='NOT_QUEUED'?'No consta una nova cua':item.reason)
+        const label=phase==='Verificació'?(item.reason==='ELIGIBLE'?'Elegible':item.reason==='EXISTING_PENDING'?'Cua existent; es revalida abans del lliurament':explanations[item.reason]||'Cal revisar el resultat')
+            :phase==='Preparació'?(item.reason==='QUEUED'?'A la cua SIF (no enviada)':item.reason==='NOT_QUEUED'?'No consta una nova cua':'Cal revisar el resultat')
             :noticeStatus(item.reason);
         li.textContent='ID '+item.id+' · '+phase+': '+label+
             (item.uuid?' · Notificació '+item.uuid:'')+(item.copy_status?' · '+noticeStatus(item.copy_status):'')+
             (item.state==='ambiguous'?' · Resultat no confirmat; revisió necessària.':'');
         section.querySelector('.morosos-batch-results').append(li);
+        const row=[...section.querySelectorAll('tr[data-inscription]')].find(tr=>tr.dataset.inscription===String(item.id));
+        const flag=row?.querySelector('.morosos-claim-control .morosos-chip');
+        if(flag) {
+            const queued=['QUEUED','EXISTING_PENDING'].includes(item.reason);
+            const qa=item.reason==='QA_ACCEPTED_PROJECTED';
+            const good=phase==='Verificació'&&item.reason==='ELIGIBLE';
+            const kind=queued||qa?'info':good?'due':'review';
+            flag.className='morosos-chip morosos-'+kind;
+            flag.textContent=queued?'Preparada (no enviada)':qa?'Acceptada a QA':good?'Verificada':'Cal revisar resultat';
+        }
         section.querySelector('.morosos-batch-summary').textContent=phase+': '+snap.settled+'/'+snap.total+
             ' · Confirmades '+snap.confirmed.length+' · No elegibles/rebutjades '+snap.rejected.length+' · A revisar '+snap.ambiguous.length;
     }
@@ -91,7 +148,7 @@
         for (const section of sections) batchControls(section);
     }
     async function batchAction(section,phase) {
-        if (busy||!batchApi||root.dataset.write!=='1') return;
+        if (busy||loading||!batchApi||root.dataset.write!=='1') return;
         const state=batches.get(section);
         if (phase==='Verificació'&&!state.selected.size) return;
         if (phase==='Preparació'&&(!state.verified.some(row=>row.reason==='ELIGIBLE')||
@@ -120,58 +177,72 @@
     function render(section, data) {
         const tbody = section.querySelector('tbody');
         tbody.replaceChildren();
+        pages.set(section.dataset.category,data.page);
         for (const row of data.rows) {
             const tr = document.createElement('tr');
-            cell(tr, [row.year,row.month,row.course,'ID '+row.id].join(' · '));
-            cell(tr, [row.name,row.surname,row.dni,row.email].filter(Boolean).join(' · '));
-            const contact = row.legacy_contact;
-            cell(tr, [row.payer_type,row.entity,contact?.company,contact?.name,contact?.surname,contact?.email,
-                row.enrollment_type === 'G' || row.enrollment_type === 'P' ? 'IDPAG '+row.idpag : '',
-                row.payer_type !== 'INDIVIDUAL' && !contact ? 'Responsable no acreditat' : ''].filter(Boolean).join(' · '));
-            cell(tr,row.certificate == null || row.certificate === '' ? 'Sense certificat' : 'Amb certificat');
-            cell(tr,money(row.due)); cell(tr,money(row.paid)); cell(tr,money(row.pending));
-            cell(tr,[row.last_notice || 'Sense data', row.next_legacy_notice ? 'A partir de '+row.next_legacy_notice : 'Revisió necessària'].join(' · '));
-            cell(tr,[row.claim_notes,row.payment_notes].filter(Boolean).join(' · '));
-            const td = cell(tr,''); td.textContent='';
-            const btn = document.createElement('button'); btn.type='button'; btn.className='btn btn-outline-primary btn-sm';
-            btn.textContent='Verificar al SIF'; btn.addEventListener('click',()=>preview(row)); td.append(btn);
+            cell(tr,row.year); cell(tr,row.month); cell(tr,row.course);
+            const name=cell(tr,''); name.textContent='';
+            const btn=document.createElement('button'); btn.type='button'; btn.className='morosos-person';
+            btn.textContent=row.name||'—'; btn.title='Veure detall de la inscripció';
+            btn.addEventListener('click',()=>openDetail(row)); name.append(btn);
+            cell(tr,row.surname);
+            const pending=cell(tr,''); pending.textContent=''; chip(pending,'pending',money(row.pending));
+            cell(tr,row.claim_notes).className='morosos-note';
+            cell(tr,date(row.last_notice)).className='morosos-date';
+            cell(tr,row.payment_notes).className='morosos-note';
+            const pick=cell(tr,''); pick.textContent='';
+            const [kind,label]=claimLabel(row.claim_window);
+            const control=document.createElement('label'); control.className='morosos-claim-control';
             if (section.querySelector('.morosos-batch')) {
-                const pick=cell(tr,''); pick.textContent='';
                 const input=document.createElement('input'); input.type='checkbox'; input.className='morosos-batch-row';
+                input.dataset.due=row.claim_window?.state==='DUE'?'1':'0';
                 input.setAttribute('aria-label','Selecciona reclamació de la inscripció '+row.id);
-                input.addEventListener('change',()=>mark(section,row,input)); pick.append(input);
+                input.addEventListener('change',()=>mark(section,row,input)); control.append(input);
             }
+            const indicator=chip(control,kind,label); indicator.dataset.kind=kind; indicator.dataset.label=label;
+            tr.dataset.inscription=String(row.id); pick.append(control);
             tbody.append(tr);
         }
-        section.querySelector('.morosos-count').textContent = data.rows.length ? 'Pàgina '+pages.get(section.dataset.category)+' · '+data.rows.length+' registres' : 'No hi ha resultats.';
-        section.querySelector('.morosos-prev').disabled = pages.get(section.dataset.category) === 1;
+        section.querySelector('.morosos-count').textContent=data.total ? 'S’han trobat '+data.total+' resultats' : 'No hi ha resultats';
+        section.querySelector('.morosos-total').textContent='Pendent: '+money(data.total_pending);
+        section.querySelector('.morosos-page').textContent=data.total ? ((data.page-1)*50+1)+'–'+((data.page-1)*50+data.rows.length)+' de '+data.total : '';
+        section.querySelector('.morosos-prev').disabled = data.page === 1;
         section.querySelector('.morosos-next').disabled = !data.has_more;
         batchControls(section);
         const entities = section.querySelector('.morosos-entities');
         if (entities) {
             entities.replaceChildren();
             for (const entity of data.entities) {
-                const tr=document.createElement('tr'); cell(tr,entity.entity); cell(tr,entity.enrollments); cell(tr,money(entity.pending)); entities.append(tr);
+                const tr=document.createElement('tr'); cell(tr,entity.company); cell(tr,entity.entity); cell(tr,entity.enrollments);
+                cell(tr,money(entity.pending)); entities.append(tr);
             }
         }
     }
     async function list(section, epoch) {
         const category=section.dataset.category;
         section.querySelector('.morosos-count').textContent='Carregant…';
+        section.querySelector('.morosos-total').textContent='';
+        section.querySelector('.morosos-page').textContent='';
         section.querySelector('tbody').replaceChildren();
         clearBatch(section);
         section.querySelector('.morosos-prev').disabled=true; section.querySelector('.morosos-next').disabled=true;
         const entities=section.querySelector('.morosos-entities'); if (entities) entities.replaceChildren();
         try {
-            const data=await request({action:'list',category,search:get('morosos-search').value,sort:get('morosos-sort').value,page:pages.get(category)});
+            const data=await request({action:'list',category,...filters,page:pages.get(category)});
             if (generation === epoch) render(section,data);
-        } catch(e) { if (generation===epoch) section.querySelector('.morosos-count').textContent=e.message; }
+            return true;
+        } catch(e) {
+            if (generation===epoch) section.querySelector('.morosos-count').textContent='No s’ha pogut carregar la llista. Torna a provar la cerca.';
+            return false;
+        }
     }
-    async function refresh() {
-        if (busy) return;
-        closeDetail(); const epoch=++generation; status.textContent='Actualitzant llistes…';
-        await Promise.all(sections.map(s=>list(s,epoch)));
-        if (generation===epoch) status.textContent='Consulta completada. Revisa el resultat de cada llista.';
+    async function refresh(target=sections) {
+        if (busy||loading) return;
+        closeDetail(); const epoch=++generation; loading=true; syncBusy(); status.textContent='Actualitzant llistes…';
+        try {
+            const results=await Promise.all(target.map(s=>list(s,epoch)));
+            if (generation===epoch) status.textContent=results.every(Boolean)?'':'Consulta incompleta. Revisa les llistes amb error.';
+        } finally { loading=false; syncBusy(); }
     }
     const explanations={
         SHARED_SCOPE_REVIEW:'Àmbit compartit no verificat: revisa el pagador, l’enllaç vigent i els saldos al circuit de pagaments compartits.',
@@ -184,9 +255,9 @@
         REPEAT_WINDOW_REACHED:'Termini de reiteració assolit.'
     };
     async function preview(row) {
-        if (busy) return;
-        closeDetail(); const token=++selection;
-        detail.hidden=false; get('morosos-detail-title').focus();
+        if (busy||loading||!row||!detail.open) return;
+        active=null; noticeId=null; notice.hidden=true; prepare.disabled=true; form.hidden=true; form.reset();
+        const token=++selection; get('morosos-verify-one').disabled=true;
         summary.textContent='Verificant inscripció '+row.id+'…'; outcome.textContent='';
         try {
             const data=await request({action:'preview',id:row.id,category:row.category});
@@ -194,9 +265,11 @@
             if (data.status!=='PREVIEW'||String(data.id)!==String(row.id)||data.category!==row.category||
                 !/^[a-f0-9]{64}$/.test(data.fingerprint)) throw Error('Resposta SIF no verificable');
             active={id:row.id,category:row.category,fingerprint:data.fingerprint};
-            summary.textContent='Inscripció '+row.id+' · WEB: '+money(data.pending)+' pendent · SIF factura: '+money(data.fiscal_pending)
-                +' · Expedient: '+(data.case_state||'no obert')+' · '+(explanations[data.reason]||data.reason)
-                +(data.next_action_at?' · Següent acció: '+data.next_action_at:'');
+            summary.textContent='Inscripció '+row.id+' · Deute comercial: '+money(data.pending)+' · Pendent de factura: '+money(data.fiscal_pending)
+                +' · Expedient: '+(({OPEN:'Obert',CLOSED:'Tancat',CANCELLED:'Cancel·lat'})[data.case_state]||(data.case_state?'Cal revisar':'No obert'))+' · '+(explanations[data.reason]||'Cal revisar el resultat')
+                +(data.last_notice_at?' · Última reclamació verificada: '+date(data.last_notice_at):'')
+                +(data.next_action_at?' · Següent acció: '+date(data.next_action_at):'')
+                +(data.invoice_uuid?' · Factura vinculada: '+data.invoice_uuid:'');
             get('morosos-shared-route').href=/^[a-f0-9-]{36}$/.test(data.shared_invoice_uuid||'')
                 ? '/alumnes-pagaments-compartits.php?uuid_factura='+encodeURIComponent(data.shared_invoice_uuid)
                 : '/alumnes-pagaments-compartits.php';
@@ -207,13 +280,13 @@
             }
             notice.hidden=root.dataset.write!=='1'||data.notification?.status!=='PENDING'||!noticeId;
             prepare.disabled=root.dataset.write!=='1'||!batchApi||data.can_prepare!==true;
-            form.hidden=root.dataset.write!=='1'||data.can_register!==true;
+            form.hidden=root.dataset.write!=='1'||root.dataset.payment!=='1'||data.can_register!==true;
         } catch(e) {
-            if (token===selection) summary.textContent=e.message+' El saldo WEB no acredita el saldo fiscal.';
-        }
+            if (token===selection) summary.textContent='No s’ha pogut verificar la reclamació. El deute comercial continua visible; no es pot preparar cap reclamació.';
+        } finally { if(token===selection) get('morosos-verify-one').disabled=false; }
     }
     async function mutate(action,extra={}) {
-        if (busy||!active||(action==='prepare'&&!batchApi)) return;
+        if (busy||loading||!active||(action==='prepare'&&!batchApi)) return;
         const snapshot=active; busy=true; syncBusy(); prepare.disabled=true;
         form.querySelector('button').disabled=true;
         outcome.textContent='Pendent de confirmació SIF…';
@@ -232,7 +305,9 @@
         finally {
             busy=false; syncBusy(); active=null; form.reset(); form.hidden=true; form.querySelector('button').disabled=false;
             // Do not automatically replay mutations. Refresh visible balances only.
-            const epoch=++generation; await Promise.all(sections.map(s=>list(s,epoch)));
+            const epoch=++generation; loading=true; syncBusy();
+            try {const results=await Promise.all(sections.map(s=>list(s,epoch))); status.textContent=results.every(Boolean)?'':'Consulta incompleta. Revisa les llistes amb error.';}
+            finally {loading=false; syncBusy();}
         }
     }
     const noticeStatus = value => ({
@@ -255,9 +330,9 @@
         COPY_CONTENT_CHANGED_REVIEW:'No es pot reproduir exactament el missatge original.',
         COPY_MISSING_REVIEW:'Avís anterior sense evidència d’arxiu; cal revisió.',
         COPY_REVIEW_REQUIRED:'Còpia pendent de revisió.'
-    })[value] || value;
+    })[value] || 'Estat no confirmat; cal revisar.';
     async function deliver(mode,uuid,target) {
-        if (busy||!uuid||!window.confirm(['send_qa','copy_send_qa'].includes(mode)?'Confirmes el lliurament exclusiu a QA?':'Confirmes aquesta verificació sense enviar?')) return;
+        if (busy||loading||!uuid||!window.confirm(['send_qa','copy_send_qa'].includes(mode)?'Confirmes el lliurament exclusiu a QA?':'Confirmes aquesta verificació sense enviar?')) return;
         busy=true; syncBusy();
         try {
             const result=await request({action:'deliver',uuid_notification:uuid,mode,confirmed:true});
@@ -277,7 +352,7 @@
     get('morosos-copy-send')?.addEventListener('click',()=>deliver('copy_send_qa',get('morosos-notice-ref').value.trim(),get('morosos-reconcile-result')));
     get('morosos-reconcile')?.addEventListener('submit',async e=>{
         e.preventDefault();
-        if (busy || !window.confirm('Confirma que el cobrament ja existeix i vols recuperar-lo, sense cap moviment nou.')) return;
+        if (busy || loading || !window.confirm('Confirma que el cobrament ja existeix i vols recuperar-lo, sense cap moviment nou.')) return;
         busy=true; syncBusy();
         const result=get('morosos-reconcile-result');
         try {
@@ -287,9 +362,30 @@
         } catch(err) { result.textContent=err.message; }
         finally { busy=false; syncBusy(); }
     });
-    get('morosos-filters').addEventListener('submit',e=>{e.preventDefault(); if(busy)return; sections.forEach(s=>pages.set(s.dataset.category,1)); refresh();});
+    get('morosos-close').addEventListener('click',()=>{if(!busy)closeDetail();});
+    detail.addEventListener('cancel',e=>{e.preventDefault();if(!busy)closeDetail();});
+    get('morosos-verify-one').addEventListener('click',()=>preview(detailRow));
+    function applyFilters() {
+        if(busy||loading)return;
+        filters={search:get('morosos-search').value,sort:get('morosos-sort').value};
+        for(const section of sections) {
+            pages.set(section.dataset.category,1);
+            for(const button of section.querySelectorAll('.morosos-sort-column')) {
+                const dir=filters.sort===button.dataset.sort?'ascending':filters.sort===button.dataset.reverse?'descending':'none';
+                button.closest('th').setAttribute('aria-sort',dir);
+                button.querySelector('span').textContent=dir==='ascending'?'↑':dir==='descending'?'↓':'↕';
+            }
+        }
+        refresh();
+    }
+    get('morosos-filters').addEventListener('submit',e=>{e.preventDefault();applyFilters();});
+    for(const button of root.querySelectorAll('.morosos-sort-column')) button.addEventListener('click',()=>{
+        if(busy||loading)return;
+        get('morosos-sort').value=filters.sort===button.dataset.sort?button.dataset.reverse:button.dataset.sort;
+        applyFilters();
+    });
     for (const s of sections) for (const [selector,delta] of [['.morosos-prev',-1],['.morosos-next',1]]) {
-        s.querySelector(selector).addEventListener('click',()=>{if(busy)return;pages.set(s.dataset.category,Math.max(1,pages.get(s.dataset.category)+delta));refresh();});
+        s.querySelector(selector).addEventListener('click',()=>{if(busy||loading)return;pages.set(s.dataset.category,Math.max(1,pages.get(s.dataset.category)+delta));refresh([s]);});
     }
     for (const section of sections) {
         const panel=section.querySelector('.morosos-batch');
@@ -297,7 +393,7 @@
         const changeAll=checked=>{
             if(busy)return;
             for (const input of section.querySelectorAll('input.morosos-batch-row')) {
-                input.checked=checked; input.dispatchEvent(new Event('change'));
+                input.checked=checked&&input.dataset.due==='1'; input.dispatchEvent(new Event('change'));
             }
         };
         panel.querySelector('.morosos-batch-select').addEventListener('click',()=>changeAll(true));

@@ -77,4 +77,12 @@ assert.ok(read('intranet/app/IntranetDevAccess.php').includes('/js/uc012-claim-b
 assert.ok(api.includes('retry_pre_send')&&ajax.includes('retry_pre_send')&&worker.includes('NotificationPreSendRetryService'));
 assert.ok(worker.includes("|| $row['STATUS']!=='FAILED'")&&worker.includes("'UC012_DEFAULTER_PRE_SEND_REVIEW'"));
 assert.ok(ajax.includes("'uuid_notification'=>$out['uuid_notification']??null"));
+assert.ok(readModel.includes('COUNT(*) AS total')&&readModel.includes('total_pending')&&readModel.includes('LIMIT 50 OFFSET ?'));
+assert.ok(readModel.includes('MYSQLI_TRANS_START_READ_ONLY')&&readModel.includes('REPEATABLE READ'));
+assert.ok(readModel.includes('claimWindow')&&readModel.includes('given_name_desc')&&readModel.includes('RAO LIKE'));
+assert.ok(page.includes('morosos-total')&&page.includes('morosos-sort-column')&&page.includes('morosos-row-detail'));
+assert.ok(page.includes('Obs. pagament')&&page.includes('Data reclamat')&&!page.includes('Entitat / pagador legacy'));
+assert.ok(browser.includes('data.total_pending')&&browser.includes('data.total')&&browser.includes('claimLabel'));
+assert.ok(browser.includes('Consulta incompleta')&&browser.includes('detail.showModal()')&&browser.includes("input.dataset.due==='1'"));
+assert.ok(browser.includes("root.dataset.payment!=='1'")&&browser.includes('Preparada (no enviada)'));
 console.log('FAC-028 static contract PASS (no PHP runtime, DB or SMTP)');

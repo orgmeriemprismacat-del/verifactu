@@ -42,6 +42,8 @@ final class Uc012DefaulterReadModel
         $order = match ($sort) {
             'course' => 'CURS, `ANY` DESC, MES DESC, ID',
             'course_desc' => 'CURS DESC, `ANY` DESC, MES DESC, ID',
+            'given_name' => 'NOM, COGNOMS, ID',
+            'given_name_desc' => 'NOM DESC, COGNOMS DESC, ID',
             'name' => 'COGNOMS, NOM, ID',
             'name_desc' => 'COGNOMS DESC, NOM DESC, ID',
             'pending' => 'A_PAGAR-PAGAMENT DESC, ID',
@@ -55,24 +57,49 @@ final class Uc012DefaulterReadModel
             default => throw new InvalidArgumentException('Ordenació no vàlida', 422),
         };
         if (strlen($search) > 160 || $page < 1 || $page > 10000) throw new InvalidArgumentException('Filtre no vàlid', 422);
-        $search = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($search)) . '%';
+        $term = trim($search);
+        $search = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term) . '%';
         $base = " FROM inscripcions WHERE A_PAGAR-PAGAMENT > 0 AND `INSC CURS` = 'M' AND ($where)
             AND (CAST(ID AS CHAR) LIKE ? ESCAPE '!' OR CURS LIKE ? ESCAPE '!' OR
-            CONCAT_WS(' ',NOM,COGNOMS,DNI,CORREU,ENTITAT) LIKE ? ESCAPE '!')";
+            CONCAT_WS(' ',NOM,COGNOMS,DNI,CORREU,ENTITAT) LIKE ? ESCAPE '!'";
+        $types = 'sss';
+        $params = [$search,$search,$search];
         $web = new ConnexioWeb();
         $intra = new ConnexioIntranet();
         try {
             $web->connectarBD();
-            $intra->connectarBD();
+            if ($category === 'DEFAULTER_ENTITY') {
+                $intra->connectarBD();
+                // Search the actual company name as well as the CIF, without joining across databases.
+                if ($term !== '') {
+                    $matched = self::rows($intra, "SELECT DISTINCT CIF AS entity FROM entitats WHERE RAO LIKE ? ESCAPE '!'", 's', [$search]);
+                    $ids = array_column($matched, 'entity');
+                    if ($ids !== []) {
+                        $base .= ' OR ENTITAT IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+                        $types .= str_repeat('s', count($ids));
+                        $params = array_merge($params, $ids);
+                    }
+                }
+            }
+            $base .= ')';
+            // Count, amount and page use the exact same original commercial-debt predicate.
+            // A read-only snapshot keeps them together while payments are projected concurrently.
+            if (!$web->connexio->query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+                || !$web->connexio->begin_transaction(MYSQLI_TRANS_START_READ_ONLY | MYSQLI_TRANS_START_WITH_CONSISTENT_SNAPSHOT)) {
+                throw new RuntimeException('Consulta no disponible', 503);
+            }
+            $totals = self::rows($web, 'SELECT COUNT(*) AS total, COALESCE(SUM(A_PAGAR-PAGAMENT),0) AS total_pending' . $base, $types, $params)[0];
+            $total = (int) $totals['total'];
+            $page = min($page, max(1, (int) ceil($total / 50)));
             $rows = self::rows($web, 'SELECT ID AS id, `ANY` AS year, MES AS month, CURS AS course,
                 NOM AS name, COGNOMS AS surname, DNI AS dni, CORREU AS email, TIPUS_INSC AS enrollment_type,
                 IDPAG AS idpag, ENTITAT AS entity, CERTIFICAT AS certificate,
                 A_PAGAR AS due, PAGAMENT AS paid, A_PAGAR-PAGAMENT AS pending,
                 data_reclamacio AS last_notice, reclamat AS claim_notes, pag_observacions AS payment_notes'
-                . $base . " ORDER BY $order LIMIT 51 OFFSET ?", 'sssi', [$search,$search,$search,($page-1)*50]);
-            $more = count($rows) > 50;
-            $rows = array_slice($rows, 0, 50);
-            $entityCache = $groupCache = [];
+                . $base . " ORDER BY $order LIMIT 50 OFFSET ?", $types . 'i', [...$params,($page-1)*50]);
+            $more = $page * 50 < $total;
+            $entityCache = $groupCache = $companyCache = [];
+            $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
             foreach ($rows as &$row) {
                 $entity = (string) $row['entity'];
                 $idpag = (int) $row['idpag'];
@@ -97,13 +124,24 @@ final class Uc012DefaulterReadModel
                 $row['legacy_contact'] = count($matches) === 1 ? $matches[0] : null;
                 $row['category'] = self::category($row);
                 $row['next_legacy_notice'] = self::nextNotice($row['last_notice']);
+                $row['claim_window'] = self::claimWindow($row['last_notice'], $now);
+                // Keep anomalous historical amounts visible, but never mark them eligible.
+                if ((float)$row['due'] < 0 || (float)$row['paid'] < 0) $row['claim_window'] = ['state'=>'REVIEW'];
             }
             unset($row);
             // Original entity summary, not a sum of the paginated rows and not a fiscal balance.
             $entities = $category === 'DEFAULTER_ENTITY' ? self::rows($web,
                 'SELECT ENTITAT AS entity, SUM(A_PAGAR-PAGAMENT) AS pending, COUNT(*) AS enrollments'
-                . $base . ' GROUP BY ENTITAT ORDER BY ENTITAT', 'sss', [$search,$search,$search]) : [];
-            return ['rows'=>$rows, 'has_more'=>$more, 'entities'=>$entities];
+                . $base . ' GROUP BY ENTITAT ORDER BY ENTITAT', $types, $params) : [];
+            if (!$web->connexio->commit()) throw new RuntimeException('Consulta no disponible', 503);
+            foreach ($entities as &$item) {
+                $names = $companyCache[$item['entity']] ??= self::rows($intra,
+                    "SELECT DISTINCT RAO AS company FROM entitats WHERE CIF=? AND RAO IS NOT NULL AND RAO<>'' LIMIT 2", 's', [$item['entity']]);
+                $item['company'] = count($names) === 1 ? $names[0]['company'] : null;
+            }
+            unset($item);
+            return ['rows'=>$rows, 'has_more'=>$more, 'page'=>$page, 'total'=>$total,
+                'total_pending'=>(string)$totals['total_pending'], 'entities'=>$entities];
         } finally { $web->desconectarBD(); $intra->desconectarBD(); }
     }
 
@@ -113,8 +151,24 @@ final class Uc012DefaulterReadModel
         if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?)?$/D', $value)) return null;
         try {
             $date = new DateTimeImmutable($value, new DateTimeZone('Europe/Madrid'));
-            if ($date->format('Y-m-d') !== substr($value,0,10)) return null;
+            if ($date->format('Y-m-d') !== substr($value,0,10)
+                || (strlen($value)>=19 && $date->format('Y-m-d H:i:s')!==substr($value,0,19))) return null;
             return $date->modify('+30 days')->format('Y-m-d H:i:s');
         } catch (Throwable) { return null; }
+    }
+    /** Display-only 30-day rule from the original screen. SIF decides actual eligibility. */
+    public static function claimWindow(mixed $value, DateTimeImmutable $now): array
+    {
+        if ($value === null || $value === '') return ['state'=>'NO_DATE'];
+        $next = self::nextNotice($value);
+        if ($next === null) return ['state'=>'REVIEW'];
+        $tz = new DateTimeZone('Europe/Madrid');
+        $now = $now->setTimezone($tz);
+        $last = new DateTimeImmutable($value, $tz);
+        if ($last > $now) return ['state'=>'REVIEW'];
+        $deadline = $last->modify('+30 days');
+        if ($now >= $deadline) return ['state'=>'DUE'];
+        $diff = $now->diff($deadline);
+        return ['state'=>'WAIT', 'days'=>$diff->days + (($diff->h || $diff->i || $diff->s || $diff->f) ? 1 : 0)];
     }
 }
