@@ -239,6 +239,11 @@
             if (spec[0] === 'dades-personals') {
                 var name = [content.find('#nom-cercat').text().trim(), content.find('#cognoms-cercat').text().trim()].filter(Boolean).join(' ');
                 if (name) content.prepend($('<h3 class="v12-profile-name"></h3>').text(name));
+                // Preserve original nodes/IDs for the bounded edit adapter.
+                ['nom-cercat','cognoms-cercat','TIPUS_DOCUMENT','dni-cercat','PAIS_EMISSOR_DOCUMENT','email-cercat','telefon-cercat','adreca-cercat','codipostal-cercat','poblacio-cercat','provincia-cercat','PAIS_DOMICILI','perfil-cercat','titulacio-cercat'].forEach(function(key,i){
+                    var field=content.find('[data-profile-field="'+key+'"], #'+key).closest('.field-wrap');
+                    if(field.length===1)field.css('order',i+1);
+                });
             }
             var button = $('<button type="button" class="v3-fold v3-profile-fold" aria-expanded="true"></button>')
                 .attr('aria-controls', target).text(spec[1]);
@@ -775,7 +780,7 @@
                 .text(direct ? 'Tornar a Consulta alumne' : 'Tornar a Pagament');
             nav.add(payment).addClass('v3-off');
             $('#prisma-academic-title').text('Gestió de diners');
-            view.append(back, $('<h3 class="h6 mt-3"></h3>').text(body.find('#prisma-academic-course .titol-apartat').first().text()),
+            view.append($('<div class="v12-money-top"></div>').append($('<h3></h3>').text(body.find('#prisma-academic-course .titol-apartat').first().text()),back),
                 payment.children('.v3-summary').clone(),
                 $('<h3 class="v12-money-heading"></h3>').text('Devolucions i expedients'),
                 $('<div class="v3-refund-panel w-100 text-start small" role="status"></div>'),
@@ -784,6 +789,17 @@
                 editing ? $('<p class="small">Edició pendent a Pagament. Els imports mostrats són els desats.</p>') : '',
                 payment.find('.alert-warning, a[href^="/alumnes/factura/"]').not('.v3-proposal *').clone(),
                 history.panel);
+            // V12 action cards are navigation to real scoped panels, not new operations.
+            var choices=$('<section class="v12-money-choices"></section>');
+            var linksToPanels=$('<div class="v12-money-choice-grid"></div>').appendTo(choices);
+            choices.prepend($('<h3 class="v12-money-heading"></h3>').text('Què vols fer?'));
+            [['Consulta devolucions i traspassos',view.find('.v3-refund-panel').first()],
+             ['Consulta l’històric de moviments',history.panel]].forEach(function(spec){
+                linksToPanels.append($('<button type="button" class="btn btn-outline-primary"></button>').text(spec[0]).on('click',function(){
+                    if(spec[1].length && spec[1][0].isConnected)spec[1][0].scrollIntoView({block:'start'});
+                }));
+            });
+            choices.insertAfter(view.children('.v12-money-top'));
             // Other rows are authorized student consultations, not evidence
             // of a common fund owner, available credit or transfer eligibility.
             var other = $('<section class="v12-other-enrollments"></section>');
@@ -794,7 +810,7 @@
                 if (!match || Number(match[1]) > 2147483647 || seen.has(match[1])) return;
                 seen.add(match[1]);
                 var courseCell = $(this).closest('tr').children('td').eq(5).clone();
-                courseCell.find('.v12-enrollment-note').remove();
+                courseCell.find('.v12-enrollment-note, .badge').remove();
                 var course = courseCell.text().trim();
                 var otherId = match[1];
                 var button = $('<button type="button" class="btn btn-outline-primary btn-sm"></button>')
@@ -2046,7 +2062,7 @@
             enableVisibleEditors();
         }).fail(function (xhr, status) {
             if (status === 'abort' || version !== navigationVersion) return;
-            notice(errorMessage(xhr, 'No s’han pogut actualitzar les observacions.'), true);
+            $('#observacions-generals').empty().append($('<p class="titol-apartat"></p>').text('Observacions generals'), $('<p class="alert alert-warning w-100" role="status"></p>').text(errorMessage(xhr, 'No s’han pogut actualitzar les observacions.')).append(' ', $('<button type="button" class="btn btn-outline-primary btn-sm v12-retry-notes"></button>').text('Torna-ho a provar')));
         });
     }
     function createNoteEditor() {
@@ -2306,6 +2322,7 @@
                 (count ? ' (' + count + ')' : ''));
         });
         $('.mainpanel').on('click', '#observacions-generals .afegir-observacio', createNoteEditor);
+        $('.mainpanel').on('click', '#observacions-generals .v12-retry-notes', loadNotes);
         $('.mainpanel').on('click', '#consulta-alumne-note-cancel', function () {
             if (!noteMutationInFlight) $('#consulta-alumne-note-editor').remove();
         });
