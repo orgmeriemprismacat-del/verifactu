@@ -138,9 +138,9 @@ function choice(i,card) {
     const list=group(i);
     const value=eur(sum(list,i));
     const title=card ? (i===7?'Pendent de retornar':'Pendent de decidir') : labels[i];
-    return '<button data-page="'+i+'" aria-pressed="'+(page===i)+'" class="state'+i+(card?' card':'')+
+    return '<button data-page="'+i+'" aria-pressed="'+(page===i)+'" class="state'+i+(card?' refund-summary-card':'')+
         (page===i?' active':'')+'"><span class="icon">'+glyph[pictures[i]]+'</span><div>'+title+
-        (card?'<b>'+value+'</b><small>'+list.length+' expedients · '+(i===7?'Inclou tramitació i incidències':'Inclou reserves per decidir')+'</small>':'<small>'+value+'</small>')+
+        (card?'<b>'+value+'</b><small>'+list.length+(list.length===1?' expedient · ':' expedients · ')+(i===7?'Inclou tramitació i incidències':'Inclou reserves per decidir')+'</small>':'<small>'+value+'</small>')+
         '</div>'+(card?'':'<b>'+list.length+'</b>')+'</button>';
 }
 const changeOptionLabel = c => c.change_discount_percent===25?'Oferta exclusiva (25%)':
@@ -163,7 +163,7 @@ function draw() {
     if(filter!==lastFilter){offset=0;lastFilter=filter;}
     const size=25;
     $('rows').innerHTML=list.slice(offset,offset+size).map(c=>`<tr data-row="${cases.indexOf(c)}"><td><button class="link">${esc(c.student)}</button>
-        <small>${esc(c.course_code)} · ${esc(c.course)}</small><small>Edició: ${esc(c.edition||'No disponible')}</small><small>${esc(c.reference)} · ${esc(c.origin)}</small></td>
+        <small>${esc(c.course_code===c.course || !c.course ? c.course_code : !c.course_code ? c.course : c.course+' · '+c.course_code)}</small><small>Edició: ${esc(c.edition||'No disponible')}</small><small>${esc(c.reference)} · ${esc(c.origin)}</small></td>
         <td>${badge(c)}${c.confirmed_cents>0&&c.g!==4?'<small>'+eur(c.confirmed_cents)+' retornats</small>':''}
         ${c.g<4&&c.g!==2&&c.undecided>0?'<small>'+eur(c.undecided)+' reservats per decidir</small>':''}
         ${c.fiscal_status==='PENDING_REVIEW'?'<small>Revisió fiscal pendent</small>':''}
@@ -727,7 +727,7 @@ $('status').textContent='';
 $('status').hidden=true;
 if(editable && $('inbox').dataset.direct==='1'){
     const box=document.createElement('details');
-    box.className='panel';
+    box.className='refund-tool';
     box.innerHTML='<summary>Incorporar petició acreditada</summary>'+
         '<p>Per a un excés, reducció de preu o pagament duplicat ja acreditat. Si el cobrament té un expedient, se’n revisarà l’original.</p>'+
         '<label>Identificador de la petició<input type="text" maxlength="36" autocomplete="off" aria-label="Identificador de la petició acreditada"></label>'+
@@ -735,7 +735,8 @@ if(editable && $('inbox').dataset.direct==='1'){
         '<div class="hint"><button type="button" data-intake-list>Consultar peticions acreditades</button>'+
         '<p data-intake-list-status role="status"></p><ul data-intake-requests></ul>'+
         '<button type="button" data-intake-more hidden>Més peticions</button></div>';
-    $('inbox').before(box);
+    $('refund-advanced-tools').append(box);
+    $('refund-advanced').hidden=false;
     const input=box.querySelector('input'),submit=box.querySelector('button'),status=box.querySelector('p[role]');
     const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
     const valid=()=>uuid.test(input.value.trim());
@@ -844,12 +845,13 @@ if(editable && $('inbox').dataset.direct==='1'){
 }
 if(editable && $('inbox').dataset.intake==='1'){
     const box=document.createElement('details');
-    box.className='panel';
+    box.className='refund-tool';
     box.innerHTML='<summary>Importar una prova signada</summary>'+
         '<p>Selecciona el JSON de la prova ja preparada al servidor privat. Només se n’enviarà l’identificador. Aquesta acció no registra cap devolució.</p>'+
         '<input type="file" accept=".json" aria-label="Prova signada preparada">'+
         '<button type="button" disabled>Verificar i importar</button><p class="hint" role="status"></p>';
-    $('inbox').before(box);
+    $('refund-advanced-tools').append(box);
+    $('refund-advanced').hidden=false;
     const input=box.querySelector('input'), submit=box.querySelector('button'), status=box.querySelector('p[role]');
     const selected=()=>/^([a-f0-9]{64})\.json$/.exec(input.files[0]?.name||'')?.[1];
     input.onchange=()=>{

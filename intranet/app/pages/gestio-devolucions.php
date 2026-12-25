@@ -301,14 +301,16 @@ ob_start();
 <div id="refund-workspace">
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.<?php if ($diagnostic !== ''): ?> Diagnòstic: <?= htmlspecialchars($diagnostic, ENT_QUOTES, 'UTF-8') ?><?php endif; ?></p>
 <div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-direct="<?= (int)$direct ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
-<div class="cards" id="cards"></div>
-<div class="layout"><aside id="menu" aria-label="Estats"></aside>
+<div class="refund-summary" id="cards"></div>
+<div class="refund-layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>
 <nav><input type="search" id="q" placeholder="DNI, codi de curs, alumne, curs, expedient o factura" aria-label="Cerca">
 <select id="originFilter" aria-label="Origen"><option value="">Tots els orígens</option><option>Baixa</option><option>Anul·lació de curs</option><option>Canvi de curs</option><option>Excés</option><option>Reducció de preu</option><option>Pagament duplicat</option><option>Consulta alumne</option></select>
 <select id="sort" aria-label="Ordenació"><option>Més antics</option><option>Més recents</option><option>Import més alt</option></select></nav>
 <table><thead><tr><th>Alumne i curs</th><th>Estat</th><th>Antiguitat</th><th id="amount">Import</th></tr></thead><tbody id="rows"></tbody></table>
-<footer id="foot"></footer></article></div></div>
+<footer id="foot"></footer></article></div>
+<details id="refund-advanced" hidden><summary>Gestió avançada</summary><div id="refund-advanced-tools"></div></details>
+</div>
 <dialog id="modal" aria-labelledby="title"><header><div><h1 id="title"></h1></div><button id="close" class="right" aria-label="Tancar">✕</button></header><div id="detail"></div></dialog>
 <script type="application/json" id="cases"><?= $payload ?></script>
 </div>
