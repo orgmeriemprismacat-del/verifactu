@@ -25,3 +25,15 @@ copia el directori de 5.700 fitxers de `original/` en bloc.
 
 **NO-GO desplegament fins a revisió de secrets, proveïdors,
 PHP 8.4, autenticació i proves de regressió.**
+
+## Actualització 25/12/2026 · dependències canòniques
+
+`LegacyConnexioWeb.php` cerca exclusivament `private/config/parametres-connexio-web.php`.
+És la configuració privada del compte legacy d'escriptura; no emprar el DSN ni
+les credencials de consulta de `ConnexioWeb` com a substitució. Si manca,
+retorna `INTRANET_LEGACY_WEB_CONFIG_UNAVAILABLE` (503). Mantenir els guards i els
+comptes dedicats vigents. `Mail.php` i `MailSMTP.php` comparteixen ara l'autoload
+privat de PHPMailer amb els altres adaptadors. `MailMigration.php` encara té
+una dependència externa no localitzada (`ConnexioBBDD_PreparedStatment.php`);
+no s'ha detectat cap consumidor PHP actiu a `app/` i no es pot reconstruir sense
+la font original. No desplegar secrets ni llibreries des de Git.

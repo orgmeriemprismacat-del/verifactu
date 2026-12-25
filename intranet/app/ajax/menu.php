@@ -150,19 +150,22 @@ try {
             }
         }
         foreach ($items as &$entry) {
-            if ($entry['url'] === '/alumnes/validar-descomptes/' && !isset($items[$entry['parent']])) {
+            if (($entry['url'] === '/alumnes/validar-descomptes/'
+                || $entry['url'] === '/gestio/devolucions/'
+                || IntranetNavigationRoutes::href($entry['url'], $intranetRoot) !== null)
+                && !isset($items[$entry['parent']])) {
                 $entry['parent'] = 0;
             }
         }
         unset($entry);
         $href = static function (string $route) use ($intranetRoot): ?string {
+            if ($route === '/gestio/devolucions/') {
+                return IntranetNavigationRoutes::href($route, $intranetRoot);
+            }
             $known = [
                 '/home/' => '/',
                 '/notificacions/' => '/notificacions/',
                 '/perfil/mostra-perfil/' => '/perfil/mostra-perfil/',
-                '/alumnes/mostrar-alumne/' => '/alumnes/mostrar-alumne/',
-                '/alumnes/factura/' => '/alumnes/factura/',
-                '/facturacio/factures/crear-factura-manual/' => '/facturacio/factures/crear-factura-manual/',
                 '/alumnes/pagaments/' => '/alumnes/pagaments/',
                 '/alumnes/validar-descomptes/' => '/alumnes/validar-descomptes/',
                 '/dades/historic/validacio-descomptes/' => '/dades/historic/validacio-descomptes/',
@@ -208,7 +211,8 @@ try {
                     $link = $href($entry['url']);
                     if ($link !== null) $out .= '<a class="nav-link" href="' . $esc($link) . '">' . $glyph
                         . '<span class="sidebar-normal">' . $esc($entry['name']) . '</span></a>';
-                    else $out .= '<span class="nav-link pending-route" aria-disabled="true" title="Pantalla pendent a DEV">'
+                    else $out .= '<span class="nav-link pending-route" aria-disabled="true" title="'
+                        . $esc($entry['url'] === '/gestio/devolucions/' ? 'Gestió de devolucions: accés no habilitat o fitxers no disponibles' : 'Pantalla pendent a DEV') . '">'
                         . $glyph . '<span class="sidebar-normal">' . $esc($entry['name']) . '</span></span>';
                 }
                 $out .= '</li>';

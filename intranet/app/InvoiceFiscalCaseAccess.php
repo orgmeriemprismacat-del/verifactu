@@ -41,7 +41,7 @@ final class InvoiceFiscalCaseAccess
         }
         if ($connectionFactory === null) {
             if (!class_exists('ConnexioIntranet', false)) {
-                $path = dirname(__DIR__) . '/ConnexioIntranet.php';
+                $path = __DIR__ . '/ConnexioIntranet.php';
                 if (!is_file($path)) throw new RuntimeException('Fiscal permission dependency unavailable', 503);
                 require_once $path;
             }
@@ -99,8 +99,8 @@ final class InvoiceFiscalCaseAccess
     private static function dependencies(): void
     {
         foreach (['IntranetMutationCsrf.php', 'InvoiceFiscalCaseClient.php', 'InvoiceFiscalCaseRequest.php'] as $file) {
-            if (!is_file(dirname(__DIR__) . '/' . $file)) throw new RuntimeException('Fiscal workflow dependency unavailable', 503);
-            require_once dirname(__DIR__) . '/' . $file;
+            if (!is_file(__DIR__ . '/' . $file)) throw new RuntimeException('Fiscal workflow dependency unavailable', 503);
+            require_once __DIR__ . '/' . $file;
         }
     }
 }

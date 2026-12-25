@@ -15,10 +15,10 @@ final class Uc001HistoricalDocumentRuntime
             'LegacyInvoiceMutationAuthorization.php', 'SifInternalApiClient.php',
             'SifInternalDocumentClient.php', 'Uc001HistoricalDocumentReader.php',
             'Uc001HistoricalFullReadGate.php'] as $file) {
-            if (!is_file(dirname(__DIR__) . '/' . $file)) {
+            if (!is_file(__DIR__ . '/' . $file)) {
                 throw new RuntimeException('Historical reader dependency unavailable', 503);
             }
-            require_once dirname(__DIR__) . '/' . $file;
+            require_once __DIR__ . '/' . $file;
         }
         Uc001ReadChannelGate::assertReady('SIF_UC007_QUERY_ENABLED');
         Uc001ReadChannelGate::assertReady('SIF_UC080_DOCUMENT_ENABLED');

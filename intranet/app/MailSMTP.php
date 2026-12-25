@@ -21,7 +21,7 @@ class MailSMTP {
    public function __construct($username, $password, $nomFrom, $correuFrom, $nomReply, $correuReply, $nomTo, $correuTo, $subject, $missatge, $qui, $departament) {
       date_default_timezone_set('Europe/Madrid');
 
-      require_once __DIR__ . '/PHPMailerAutoload.php';
+      require_once dirname(__DIR__) . '/private/vendor/PHPMailerAutoload.php';
       require_once __DIR__ . '/MailConfig.php';
       $this->mailer = new PHPMailer;
       $this->mailer->CharSet = 'UTF-8';

@@ -171,7 +171,7 @@ class Mail {
    public function sendMessage() {
       try {
          require_once __DIR__ . '/MailConfig.php';
-         require_once __DIR__ . '/PHPMailerAutoload.php';
+         require_once dirname(__DIR__) . '/private/vendor/PHPMailerAutoload.php';
          $reply = $this->correuReply;
          $identity = MailConfig::nativeIdentity($this->correuFrom, $reply);
          if ($identity === false) return false;

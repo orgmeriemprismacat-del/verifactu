@@ -61,7 +61,7 @@ final class SifIncidentSyncApplication
         $recipients = NotificationAudienceResolver::usersAllowedByApartat($db);
 
         // Runtime legacy component already present in intranet actual, not in this overlay.
-        $clientPath = dirname(__DIR__) . '/SifInternalApiClient.php';
+        $clientPath = __DIR__ . '/SifInternalApiClient.php';
         if (!is_file($clientPath)) {
             throw new RuntimeException('SIF signed client missing from intranet runtime');
         }

@@ -27,7 +27,12 @@ class LegacyConnexioWeb {
 
    public function __construct(?string $profile = null)
    {
-      require dirname(__DIR__) . '/parametres-connexio-web.php'; //Fitxer que conté el user, password, server, dbname
+      // Keep the legacy writer credentials private and separate from the read-only DSN.
+      $config = dirname(__DIR__) . '/private/config/parametres-connexio-web.php';
+      if (!is_file($config) || !is_readable($config) || is_link($config)) {
+         throw new RuntimeException('INTRANET_LEGACY_WEB_CONFIG_UNAVAILABLE', 503);
+      }
+      require $config;
 
       $this->writerBase = ['host'=>$servidor,'name'=>$bbdd,'user'=>$usuari,'password'=>$pw];
       $this->writerProfile = $profile;

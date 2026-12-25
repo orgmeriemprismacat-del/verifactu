@@ -51,7 +51,7 @@ final class IntranetDevHome
     private static function link(array $a): ?string
     {
         if ($a['URL'] === '/gestio/devolucions/') {
-            return getenv('INTRA_PENDING_REFUNDS_DEV') === '1' ? '/gestio/devolucions/' : null;
+            return IntranetNavigationRoutes::href('/gestio/devolucions/', dirname(__DIR__));
         }
         if ($a['URL'] === '/alumnes/genera-factura-abans-pagar/') {
             require_once __DIR__ . '/SifInvoiceBeforePaymentAccess.php';
@@ -129,7 +129,7 @@ final class IntranetDevHome
                 $href = self::link($a);
                 $current = $activeRoute !== null && (string) $a['URL'] === $activeRoute;
                 $html .= '<li class="nav-item">' . ($href !== null ? '<a class="nav-link" href="' . self::e($href) . '"' . ($current ? ' aria-current="page"' : '') . '>' . $label . '</a>'
-                    : '<span class="nav-link pending-route" aria-disabled="true" title="Pantalla pendent de desplegar a DEV">' . $label . '</span>') . '</li>';
+                    : '<span class="nav-link pending-route" aria-disabled="true" title="' . self::e($a['URL'] === '/gestio/devolucions/' ? 'Gestió de devolucions: accés no habilitat o fitxers no disponibles' : 'Pantalla pendent de desplegar a DEV') . '">' . $label . '</span>') . '</li>';
             }
         }
         return $html;
@@ -264,7 +264,9 @@ final class IntranetDevHome
         foreach ($sections as &$section) {
             // An authorized child must remain reachable even if its grouping
             // label has no permission. This grants no access to that parent.
-            if ($section['URL'] === '/alumnes/validar-descomptes/'
+            if (($section['URL'] === '/alumnes/validar-descomptes/'
+                    || $section['URL'] === '/gestio/devolucions/'
+                    || IntranetNavigationRoutes::href((string)$section['URL'], dirname(__DIR__)) !== null)
                 && !in_array($section['ID_NIVELL_PARE'], $visibleIds)) {
                 $section['ID_NIVELL_PARE'] = 0;
             }
