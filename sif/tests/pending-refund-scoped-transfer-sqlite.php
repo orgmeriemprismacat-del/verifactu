@@ -90,5 +90,7 @@ $db->prepare("INSERT INTO pending_refund_event VALUES (?,4,'transfer_pending',?)
 ck(Projection::plan('TRANSFER',$method->invoke($projector,$db,'TRANSFER',$projection['movements'],null,null,true),$baseline)===$projection);
 $db->prepare('UPDATE enrollment_fund_movement SET DESTINATION_UUID_FACTURA=? WHERE UUID_MOVEMENT=?')->execute([u(99),$projection['movements'][0]]);
 reject(fn()=> $method->invoke($projector,$db,'TRANSFER',$projection['movements'],null,null,true));
+$db->exec('UPDATE enrollment_fund_movement SET SOURCE_UUID_FACTURA=NULL,DESTINATION_UUID_FACTURA=NULL');
+reject(fn()=> $method->invoke($projector,$db,'TRANSFER',$projection['movements'],null,null,true));
 $db->rollBack();
 echo "PASS signed multifactura partition, distinct preview digest, sealed scoped movement SQL and projection recovery; altered scope rejected (SQLite fixture)\n";

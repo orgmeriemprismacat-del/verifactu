@@ -418,7 +418,8 @@ final class TransitionalEnrollmentPaymentProjection
                     ))
                 ||($kind==='REFUND'&&($m['UUID_PAYMENT']!==($refund['uuid_payment']??null)||$m['ID_INSC_DESTI']!==null)))
                 throw new \DomainException('REVIEW: incompatible projection movement');
-            if ($kind==='TRANSFER' && ($m['SOURCE_UUID_FACTURA']!==null || $m['DESTINATION_UUID_FACTURA']!==null)) {
+            if ($kind==='TRANSFER' && ($m['SOURCE_UUID_FACTURA']!==null || $m['DESTINATION_UUID_FACTURA']!==null
+                || str_starts_with((string)($m['IDEMPOTENCY_KEY']??''),'UC006|MULTISCOPE|'))) {
                 if ($scopeChildren===null) {
                     if ($scoped===null && $recoverScope) {
                         $rows=self::rows($db,"SELECT case_id,version,allocation_json FROM pending_refund_event
