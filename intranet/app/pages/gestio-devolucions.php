@@ -285,7 +285,7 @@ try {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gestió de devolucions · Intranet DEV</title>
 <link rel="stylesheet" href="/css/gestio-devolucions.css">
-<script defer src="/js/gestio-devolucions.js"></script>
+<script defer src="/js/gestio-devolucions.js?v=20261225-course-link"></script>
 </head><body>
 <main><header><div><small>PrisMa　 /　 Intranet DEV　 /　 Gestió</small><h1>Gestió de devolucions</h1></div>
 <a href="/">Tornar a la intranet</a></header>
