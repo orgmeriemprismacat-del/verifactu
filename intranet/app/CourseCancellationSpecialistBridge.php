@@ -38,6 +38,24 @@ final class CourseCancellationSpecialistBridge
         }
     }
 
+    /** Refuse a new mixed cancellation before a durable root is allocated
+     * when a required provider is not installed. Existing roots remain
+     * recoverable using the original identity; no automatic migration. */
+    public static function missingOwners(array $manifest,?self $registry):array
+    {
+        $missing=[];
+        foreach ($manifest['children'] as $child) {
+            $owner=$child['commercial_owner']??null;
+            if ($owner==='ORDINARY') continue;
+            if (!is_string($owner) || !in_array($owner,self::OWNERS,true)) {
+                $missing['REVIEW']=true;continue;
+            }
+            if ($registry===null || !isset($registry->owners[$owner])) $missing[$owner]=true;
+        }
+        $result=array_keys($missing);sort($result,SORT_STRING);
+        return $result;
+    }
+
     /** Freeze owner with the original child; never auto-adopt an older root. */
     public static function binding(array $m,array $child):array
     {

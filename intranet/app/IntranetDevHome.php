@@ -313,6 +313,7 @@ final class IntranetDevHome
                 '/cursos/previ-inici-cursos/duplicats/' => 'Duplicats',
                 '/facturacio/factures/crear-factura-manual/' => 'Crear factura manual',
                 '/alumnes/genera-factura-abans-pagar/' => 'Generar factura abans de pagar',
+                '/alumnes/mostrar-alumne/' => 'Consulta alumne',
                 '/alumnes/validar-descomptes/' => 'Validar descomptes',
                 '/alumnes/validar-descomptes-alternatiu/' => 'Validar descomptes · alternativa',
                 '/dades/historic/validacio-descomptes/' => 'Històric de validació de descomptes',

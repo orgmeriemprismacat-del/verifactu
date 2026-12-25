@@ -1,16 +1,35 @@
 <?php
+declare(strict_types=1);
 header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 
-require dirname(__DIR__) . '/inc/comprovarSessio.php';
-
-if (!$configOk) {
-	?>
-	<script>window.location.href = "/"</script>
-	<?php
-}
-else {
+$app = dirname(__DIR__);
+$stage = 'SESSION';
+$level = ob_get_level();
+try {
+    require_once $app . '/IntranetRuntimeEnvironment.php';
+    IntranetRuntimeEnvironment::load();
+    require_once $app . '/IntranetStudentConsultationAccess.php';
+    require_once $app . '/IntranetDevHome.php';
+    require $app . '/inc/comprovarSessio.php';
+    if (!$configOk) throw new RuntimeException('Sessió no disponible', $intraSessionFailureStatus ?? 401);
+    if (getenv('SIF_ENV') !== 'development') throw new RuntimeException('Canal no disponible',404);
+    $stage = 'ACL';
+    require_once $app . '/SifAuthenticatedActor.php';
+    $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
+    LegacyInvoiceReadAuthorization::assertCanView($user, IntranetStudentConsultationAccess::ROUTE);
+    $logoutCsrf = $_SESSION['dev_csrf'] ?? '';
+    if (!is_string($logoutCsrf) || $logoutCsrf === '') throw new RuntimeException('Sessió incompleta',401);
+    $csrfLogoutField = '<input type="hidden" name="csrf" value="' . htmlspecialchars($logoutCsrf, ENT_QUOTES, 'UTF-8') . '">';
+    $canEditPage = false;
+    try {
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        $canEditPage = true;
+    } catch (Throwable $error) {
+        // A missing WRITE policy must not prevent the independently authorized READ.
+        if ($error->getCode() !== 403) error_log('INTRA_DEV_STUDENT_EDIT_POLICY_UNAVAILABLE class='.get_class($error));
+    }
 	if (empty($_SESSION['csrf_alumnes_lifecycle'])) {
 		$_SESSION['csrf_alumnes_lifecycle'] = bin2hex(random_bytes(32));
 	}
@@ -29,14 +48,38 @@ else {
         // An unrelated reader of Consulta alumne must not inherit the
         // sensitive discount-metadata capability from a page permission.
     }
+    $stage = 'SHELL_RENDER';
+    ob_start();
 ?>
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<section class="consulta-alumne-v12">
+    <header class="consulta-alumne-heading">
+        <div><p class="mb-1">Alumnes</p><h2>Consulta alumne</h2></div>
+<?php if ($uc116DiscountSummaryAuthorized): ?>
+        <a href="/alumnes-descomptes-historics.php" rel="nofollow">Històric de descomptes</a>
+<?php endif; ?>
+    </header>
+    <p id="consulta-alumne-status" role="status" aria-live="polite" class="small mt-3"></p>
+    <p id="consulta-alumne-search-warning" role="status" class="alert alert-warning" hidden></p>
+    <div id="consulta-alumne-content"><p role="status">Carregant el cercador d’alumnes…</p></div>
+</section>
+<?php
+    $content = (string) ob_get_clean();
+    $reader = new ConnexioIntranet();
+    try {
+        $reader->connectarBD();
+        $shell = IntranetDevHome::render($reader, $user, '', $csrfLogoutField, null,
+            ['route'=>IntranetStudentConsultationAccess::ROUTE,'content'=>$content]);
+    } finally { $reader->desconectarBD(); }
+    $stage = 'DOCUMENT';
+?>
+<!doctype html>
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
 		<meta charset="utf-8">
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="csrf-token-alumnes-lifecycle" content="<?php echo htmlspecialchars($csrfAlumnesLifecycle, ENT_QUOTES, 'UTF-8'); ?>">
+		<meta name="prisma-student-edit" content="<?= $canEditPage ? '1' : '0' ?>">
 		<meta name="csrf-token-alumne-consulta" content="<?php echo htmlspecialchars($csrfConsultaAlumne, ENT_QUOTES, 'UTF-8'); ?>">
 <?php if (getenv('SIF_ENV')==='development' && getenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED')==='1'): ?>
         <meta name="prisma-identity-projection-read" content="1">
@@ -73,8 +116,16 @@ else {
 		<!-- Bootstrap CSS -->
 		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
 		<!-- CSS General -->
-		<link rel="stylesheet" href="/css/general.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/assets/css/general.min.css"/>
 		<link rel="stylesheet" href="/assets/css/general_v5.min.css?ver=1.0"/>
+        <link rel="stylesheet" href="/assets/css/inici.min.css"/>
+        <link rel="stylesheet" href="/css/intra-dev-access.css"/>
+        <link rel="stylesheet" href="/css/intra-environments.css"/>
+        <script defer src="/js/intra-dev-shell.js"></script>
+<?php if (filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)): ?>
+        <link rel="stylesheet" href="/css/notificacions.css">
+        <script defer src="/js/notificacions.js"></script>
+<?php endif; ?>
 
 		<!-- jQuery-->
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
@@ -85,19 +136,8 @@ else {
 		<!-- Fontawesome -->
 		<script src="https://kit.fontawesome.com/4c5c8acff3.js" crossorigin="anonymous"></script>
 	</head>
-	<body>
-        <div class="contingut">
-            <div class="sidebar h-100 position-fixed bg-white"></div>
-            <main class="mainpanel h-100 position-relative float-end ps consulta-alumne-v12">
-                <header class="consulta-alumne-heading">
-                    <div><p class="mb-1">Alumnes</p><h1>Consulta alumne</h1></div>
-<?php if ($uc116DiscountSummaryAuthorized): ?>
-                    <a href="/alumnes-descomptes-historics.php" rel="nofollow">Històric de descomptes</a>
-<?php endif; ?>
-                </header>
-                <div id="consulta-alumne-content"><p role="status">Carregant el cercador d’alumnes…</p></div>
-            </main>
-        </div>
+	<body class="portal-page intra-theme--dev" data-consulta-alumne-shell="1">
+        <?= $shell ?>
         <!-- Separate read-only modal: no legacy UC002/UC106 payment hooks. -->
         <div class="modal modal-info" id="prisma-modal-academic-enrollment" tabindex="-1"
              aria-labelledby="prisma-academic-title" aria-hidden="true">
@@ -119,15 +159,15 @@ else {
 		<link rel="stylesheet" href="/css/table-responsive.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261225-v12-context"/>
-		<script src="/js/general_v5.js?ver=1.0"></script>
+		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261225-v12-shell"/>
+		<script src="/js/general_v5.js?ver=qa-20261225-shell"></script>
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=2008-1">
         <script src="/js/baixa-curs.js?v=2008-4"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=9"/>
         <script src="/js/alumnes-canvi-curs.js?ver=9.5"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261220-11"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261225-v12-context"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261225-v12-shell"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261220-11"></script>
@@ -146,5 +186,13 @@ else {
 <?php endif; ?>
 	</body>
 </html>
-<?php } ?>
-
+<?php
+} catch (Throwable $error) {
+    while (ob_get_level() > $level) ob_end_clean();
+    $status = in_array($error->getCode(), [401,403,404], true) ? $error->getCode() : 503;
+    $reference = bin2hex(random_bytes(8));
+    error_log('INTRA_DEV_STUDENT_CONSULTATION_PAGE stage='.$stage.' ref='.$reference.' status='.$status.' class='.get_class($error));
+    require_once $app . '/IntranetErrorPage.php';
+    IntranetErrorPage::render($status, 'consulta-alumne', $reference);
+}
+?>

@@ -27,6 +27,7 @@ final class IntranetErrorPage
             'course-detail' => 'Consulta del curs',
             'access-manager' => 'Gestionar accessos',
             'manual-invoice' => 'Crear factura manual',
+            'consulta-alumne' => 'Consulta alumne',
             default => 'Intranet',
         };
         [$message, $action] = match ($status) {

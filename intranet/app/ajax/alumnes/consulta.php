@@ -59,6 +59,7 @@ $body = static function (int $maxBytes = 16384): array {
     return $data;
 };
 
+$stage = 'REQUEST';
 try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
@@ -76,12 +77,15 @@ try {
         throw new RuntimeException('Operació no admesa', 405);
     }
     $write = $method === 'POST' && in_array($action, $postActions, true);
+    $stage = 'SESSION_ACL';
     [$user, $actor] = IntranetStudentConsultationAccess::open($write);
+    $stage = 'CSRF';
     if ($method === 'POST' && in_array($action, $postReadActions, true)) {
         // Read-only POST: CSRF yes, but do NOT require WRITE authorization.
         require_once $root . '/app/IntranetMutationCsrf.php';
         IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
     }
+    $stage = 'ACTION';
     if (in_array($action, ['identity_fields','identity_preview','identity_save','identity_projection_fields','identity_projection_preview','identity_projection_save'],true)) {
         IntranetStudentConsultationAccess::requireEditPermission($user);
         require_once $root.'/app/IntranetStudentIdentityEditor.php';
@@ -134,6 +138,7 @@ try {
     require_once $root . '/app/Date.php';
     require_once $root . '/app/ConnexioMoodle.php';
     require_once $root . '/app/ConnexioMoodleAntic.php';
+    $stage = 'RENDERER';
     $intranet = new Intranet(serialize($user), !$write);
     $intranet->setUrl(IntranetStudentConsultationAccess::ROUTE);
     if ($write) {
@@ -288,6 +293,7 @@ try {
         return;
     }
     if ($action === 'search') {
+        $stage = 'FILTERS';
         header('Content-Type: application/json; charset=utf-8');
         $input = $body(6000);
         if (!$hasExactFields($input, ['filters'])) {
@@ -324,14 +330,26 @@ try {
         }
         if ($activeFilters === []) throw new RuntimeException('Indica algun criteri de cerca', 422);
         $ids = null;
+        $aliasUnavailable = false;
         $paymentMethod = $activeFilters['com-ha-pagat'] ?? null;
         foreach ($activeFilters as $field => $value) {
             if ($field === 'com-ha-pagat') continue;
             $sqlKey = $originalFilters[$field];
+            $stage = 'WEB_SEARCH_' . strtoupper(str_replace('-', '_', $field));
             $values = array_values(array_unique(array_filter(
                 explode('|', $intranet->searUserByParam($sqlKey, $value)),
                 static fn (string $item): bool => $item !== '')));
-            $values = array_values(array_unique(array_merge($values,IntranetAcademicIdentityProjection::searchAliases($field,$value))));
+            $stage = 'ACADEMIC_ALIAS_SEARCH';
+            try {
+                $values = array_values(array_unique(array_merge($values,IntranetAcademicIdentityProjection::searchAliases($field,$value))));
+            } catch (mysqli_sql_exception $aliasError) {
+                // Optional corrected identity journal must not take down the
+                // historical student search. Explicitly mark the result partial;
+                // never claim that a corrected identity was absent.
+                $aliasUnavailable = true;
+                error_log('INTRA_DEV_STUDENT_ALIAS_SEARCH_UNAVAILABLE mysql_errno='.(int)$aliasError->getCode()
+                    .' sqlstate='.$aliasError->getSqlState());
+            }
             $ids = $ids === null ? $values : array_values(array_intersect($ids,$values));
             if ($ids === []) break;
         }
@@ -339,10 +357,11 @@ try {
         // last solely to reduce the server-side candidate batch.
         if ($paymentMethod !== null && $ids !== []) {
             require_once $root . '/app/IntranetStudentPaymentMethodFilter.php';
+            $stage = 'SIF_PAYMENT_METHOD';
             $ids = IntranetStudentPaymentMethodFilter::read($user,$paymentMethod,$ids);
         }
         if (count($ids ?? []) > 2000) throw new RuntimeException('Acota la cerca a menys de 2.000 alumnes', 413);
-        $renderJson(['ok' => true, 'ids' => $ids ?? []]);
+        $renderJson(['ok' => true, 'ids' => $ids ?? [], 'identity_aliases_unavailable' => $aliasUnavailable]);
         return;
     }
     if ($action === 'list') {
@@ -364,6 +383,7 @@ try {
             || !is_int($asc) || !in_array($asc, [0, 1], true)) {
             throw new RuntimeException('Ordre invàlid', 422);
         }
+        $stage = 'WEB_LIST';
         $html = $intranet->mostrarTaulaUsuaris_Alumnes(
             json_encode($ids, JSON_THROW_ON_ERROR), $order, $asc
         );
@@ -378,7 +398,9 @@ try {
         }
         $dni = $studentId($input['dni']);
         $label = $readString($input['cercaPer'], 400);
+        $stage = 'WEB_STUDENT';
         $html = $intranet->mostrarInformacioUsuari_Alumnes($dni, $label);
+        $stage = 'SANITIZE_STUDENT';
         $html = IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
         if (IntranetAcademicIdentityProjection::readable()) {
             try { $html .= IntranetAcademicIdentityProjection::profileSummaries($dni); }
@@ -584,10 +606,13 @@ try {
     }
 } catch (Throwable $error) {
     $status = (int) $error->getCode();
-    if (!in_array($status, [401, 403, 404, 405, 409, 413, 415, 422, 503], true)) $status = 503;
+    if ($error instanceof mysqli_sql_exception || !in_array($status, [401, 403, 404, 405, 409, 413, 415, 422, 503], true)) $status = 503;
     error_log('INTRA_DEV_STUDENT_CONSULTATION_FAIL action='
         . (is_string($action ?? null) ? preg_replace('/[^a-z_]/', '', $action) : 'unknown')
-        . ' class=' . get_class($error) . ' status=' . $status);
-    $fail($status, $status >= 500 ? 'Consulta d’alumne temporalment no disponible' : $error->getMessage());
+        . ' stage=' . $stage . ' class=' . get_class($error) . ' status=' . $status
+        . ' reference=' . ($reference = bin2hex(random_bytes(8)))
+        . ($error instanceof mysqli_sql_exception ? ' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState() : ''));
+    // SQL errors may contain private values; expose only a correlation reference.
+    $fail($status, $status >= 500 ? 'Consulta d’alumne temporalment no disponible. Referència: '.$reference : $error->getMessage());
 }
 

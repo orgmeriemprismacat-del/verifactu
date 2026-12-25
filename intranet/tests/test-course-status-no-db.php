@@ -23,7 +23,7 @@ check(CourseStatusReader::sortRows([],'codi',1) === [],'empty');
 $body = CourseStatusReader::render($rows,2026,'01','estat',0);
 check(str_contains($body,'2 REGALS') && str_contains($body,'1 REGAL)'),'gift plural independent');
 check(substr_count($body,'infoCurs') === 3,'info icon both directions');
-check(str_contains($body,"<h2 class='title course-status-result-title'>RESULTATS DE LA CERCA 01/2026</h2>"),'visible semantic heading');
+check(str_contains($body,"<h2 class='course-status-result-title'>RESULTATS DE LA CERCA 01/2026</h2>"),'visible semantic heading');
 check(str_contains($body,'course-status-table-scroll') && str_contains($body,'table-bordered'),'responsive table wrapper');
 check(substr_count($body,"class='sorting") === 3,'sortable original columns');
 check(!str_contains($body,'<script>') && str_contains($body,'&lt;script&gt;'),'escaping');
