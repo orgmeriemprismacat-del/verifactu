@@ -4966,3 +4966,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-CONSULTA-V12-SHELL-2026-12-25-01 — Shell comú i cerca DEV
 
 **ACORDADA per Meriem:** correcció del menú i consulta V12, integració mode transitori sense activar flags. Lector base independent, fallada del journal acadèmic opcional explícita, diagnòstic SQL correlacionat. 8 suites Node PASS; MySQL/PHP/HTTP/visual i desplegament NV. [Decisió](DEC-INTRA-CONSULTA-V12-SHELL-2026-12-25-01.md) · [Dossier](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-25-consulta-alumne-v12-shell-cerca.md). NO GO operatiu.
+
+
+## 2026-12-25 · DEC-CUR010-FAC044-SPLIT-2026-12-25-01 — Reserva protegida i escriptors concurrents
+
+**ACORDADA per Meriem:** completar propietaris PACK/GRUP/USOC/REGAL, retenció/repartiment i escriptors; main transitori, sense activar cap flag. Increment PARCIAL: propietari natiu amb dos lectors privats independents, endpoint i UI de split protegit, reutilització CUR010 de split segellat, dos escriptors amb barrera. Els quatre productors especialistes reals, provisió independent, qualificació externa i QA continuen pendents. [Decisió i evidència](DEC-CUR010-FAC044-SPLIT-2026-12-25-01.md). PHP WASM i node offline PASS; MySQL/HTTP/desplegament NV.

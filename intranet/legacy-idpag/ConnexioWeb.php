@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__).'/app/TransitionalLegacyWriterGuard.php';
 /**
 * @class ConnexioWeb
 * @brief Contó tota la informació relacionada amb la connexió a la base de dades Intranet
@@ -13,6 +14,13 @@ class ConnexioWeb {
    public $connexio; /**< string La connexio a la base de dades. Ex: $connexio = mysqli_connect('localhost',$usuari,$pw,$bbdd);  */
    public $sentencia; /**< string La consultat a la base de dades. Ex: $result_dates = mysqli_query ($connexio, "SELECT XXX");  */
 
+   private static function assertLegacyAvailable()
+   {
+      if (TransitionalLegacyWriterGuard::requested()) {
+         throw new RuntimeException('Legacy IDPAG connector unavailable under the shared writer fence',503);
+      }
+   }
+
    /*********************************** FUNCIONS CONSTRUCTORS /***********************************/
    /*
    * @brief Constructor de la classe
@@ -20,6 +28,7 @@ class ConnexioWeb {
    */
    public function __construct()
    {
+      self::assertLegacyAvailable();
       require __DIR__ . '/parametres-connexio-web.php'; //Fitxer que conté el user, password, server, dbname
 
       $this->servidor=$servidor;
@@ -35,6 +44,7 @@ class ConnexioWeb {
    */
    public function connectarBD()
    {
+      self::assertLegacyAvailable();
       /* Obrim la connexió */
       $this->connexio = new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD);
 
@@ -53,6 +63,7 @@ class ConnexioWeb {
    */
    function consultarBD($sentenciaSQL)
    {
+      self::assertLegacyAvailable();
       $this->sentencia =$this->connexio->prepare($sentenciaSQL);
       return $this->sentencia;
    }
@@ -64,6 +75,7 @@ class ConnexioWeb {
    */
    function prepare($sentenciaSQL)
    {
+      self::assertLegacyAvailable();
       $this->sentencia = $this->connexio->prepare($sentenciaSQL);
       return $this->sentencia;
    }
@@ -83,6 +95,7 @@ class ConnexioWeb {
    */
    function reserveIdPag($timeoutSeconds = 10)
    {
+      self::assertLegacyAvailable();
       $db = new mysqli($this->servidor, $this->nomUsuari, $this->password, $this->nomBD);
       if ($db->connect_errno) {
          throw new Exception('No es pot obrir la connexio WEB per reservar IDPAG');

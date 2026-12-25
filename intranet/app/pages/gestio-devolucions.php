@@ -240,16 +240,19 @@ try {
             echo $bytes;
             exit;
         }
-        if (($cmd['action']??null)==='retain_protected') {
+        if (in_array($cmd['action']??null,['retain_protected','split_protected'],true)) {
+            $split=$cmd['action']==='split_protected';
             if (!$retention || count($cmd)!==5
                 || !is_string($cmd['case_id']??null) || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$cmd['case_id'])
                 || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295
                 || !is_string($cmd['reason']??null) || trim($cmd['reason'])==='' || mb_strlen($cmd['reason'])>850
-                || ($cmd['selected']??null)!==[]) throw new RuntimeException('Retention unavailable',403);
+                || !is_array($cmd['selected']??null) || !array_is_list($cmd['selected']) || count($cmd['selected'])>100
+                || (!$split && $cmd['selected']!==[]) || ($split && $cmd['selected']===[])) throw new RuntimeException('Retention unavailable',403);
+            foreach ($cmd['selected'] as $cents) if (!is_int($cents)||$cents<0||$cents>999999999999) throw new RuntimeException('Invalid split',409);
             $result=PendingRefundInbox::dispatch($actor,['FAC044_READ','FAC044_WRITE'],
                 ['name'=>$name,'case_id'=>$cmd['case_id'],'version'=>$cmd['version'],
-                    'action'=>'retain_protected','reason'=>$cmd['reason'],'selected'=>[]]);
-            if (!in_array($result['status']??null,['RETAINED','REUSED'],true))
+                    'action'=>$cmd['action'],'reason'=>$cmd['reason'],'selected'=>$cmd['selected']]);
+            if (!in_array($result['status']??null,[$split?'SPLIT':'RETAINED','REUSED'],true))
                 throw new RuntimeException('Retention unconfirmed',503);
             http_response_code(204);
             exit;
@@ -277,7 +280,7 @@ try {
     $stage = 'QUEUE_PAYLOAD';
     if (!is_array($cases)||!array_is_list($cases)) throw new RuntimeException();
     if (!$retention) {
-        foreach ($cases as &$case) $case['retention_preview_only']=true;
+        foreach ($cases as &$case) {$case['retention_preview_only']=true; $case['protected_split_available']=false;}
         unset($case);
     }
     $payload=json_encode($cases,JSON_THROW_ON_ERROR|JSON_HEX_TAG|JSON_HEX_AMP);
@@ -297,7 +300,7 @@ try {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gestió de devolucions · Intranet DEV</title>
 <link rel="stylesheet" href="/css/gestio-devolucions.css">
-<script defer src="/js/gestio-devolucions.js?v=20261225-course-link"></script>
+<script defer src="/js/gestio-devolucions.js?v=20261225-protected-split"></script>
 </head><body>
 <main><header><div><small>PrisMa　 /　 Intranet DEV　 /　 Gestió</small><h1>Gestió de devolucions</h1></div>
 <a href="/">Tornar a la intranet</a></header>

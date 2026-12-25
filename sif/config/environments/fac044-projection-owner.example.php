@@ -14,6 +14,13 @@ declare(strict_types=1);
 // They must independently re-read current protection and receipt authority
 // for the exact cancelled enrollment, event and actor under the same lease.
 // This template does not manufacture those approvals or specialist rights.
+// To enable the existing guarded retain/split capability, the private return
+// array may also include BOTH independently maintained proof readers:
+// retention_protection(PDO $sif, PDO $web, array $source, array $scope): array
+// retention_receipt_approval(PDO $sif, PDO $web, array $receiptScope): bool
+// They are NOT supplied by this example. The exact durable agreement,
+// protection and receipt authority must already be approved and current.
+// No application-generated approval, default true callback or new flag.
 $path=__DIR__.'/transitional-writer-coverage.php';
 if (!is_file($path) || is_link($path) || (fileperms($path)&0022)!==0
     || is_writable(__DIR__) || is_writable($path)) {

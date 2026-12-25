@@ -455,7 +455,7 @@ final class PendingRefundRuntimeOwner
             || !$this->fence instanceof PendingRefundRetentionEvidenceProvider) {
             throw new \DomainException('FAC044 protected retention unavailable');
         }
-        [$id,$version,$name,$reason]=self::retentionCommand($cmd);
+        [$id,$version,$name,$reason,$action,$selected]=self::protectedDispositionCommand($cmd);
         $actor=$identity['actor_id']??null;
         if (!is_string($actor) || trim($actor)==='') throw new \DomainException('FAC044 decision actor required');
         self::strict($sif);
@@ -475,7 +475,7 @@ final class PendingRefundRuntimeOwner
                 || !$sif->inTransaction() || !$web->inTransaction())
                 throw new \RuntimeException('FAC044 retention transaction unavailable');
             $queue=new PendingRefundCases($sif);
-            $queue->transitionWithProtectedRetention($web,$actor,$name,$id,$version,'retain',$reason,[],
+            $queue->transitionWithProtectedRetention($web,$actor,$name,$id,$version,$action,$reason,$selected,
                 function(PDO $s,PDO $w,array $row,array $scope)use($sif,$web,&$attempted,&$baseline,&$decision,&$source,&$proof,$held):array {
                     if ($s!==$sif || $w!==$web || !$s->inTransaction() || !$w->inTransaction()
                         || $attempted || ($row['enrollment_id']??null)!==($scope['enrollment_id']??null))
@@ -512,7 +512,7 @@ final class PendingRefundRuntimeOwner
             if (!$sif->inTransaction() || !$sif->commit() || $sif->inTransaction())
                 throw new \RuntimeException('FAC044 retention commit uncertain; review original case');
             $held();
-            return ['ok'=>true,'status'=>'RETAINED'];
+            return ['ok'=>true,'status'=>$action==='split'?'SPLIT':'RETAINED'];
         } finally {
             $this->finish($sif,$web,$attempted);
         }
@@ -554,14 +554,31 @@ final class PendingRefundRuntimeOwner
      * Amounts, lots, beneficiary, evidence object and actor never come from UI. */
     public static function retentionCommand(array $cmd):array
     {
-        if (count($cmd)!==6 || ($cmd['action']??null)!=='retain_protected'
+        $parsed=self::protectedDispositionCommand($cmd);
+        if ($parsed[4]!=='retain') throw new \DomainException('Invalid FAC044 retention command');
+        return array_slice($parsed,0,4);
+    }
+
+    public static function protectedDispositionCommand(array $cmd):array
+    {
+        if (count($cmd)!==6 || !in_array($cmd['action']??null,['retain_protected','split_protected'],true)
             || !is_string($cmd['case_id']??null) || !CourseReceiptOwnershipJournal::uuid($cmd['case_id'])
             || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295
             || !is_string($cmd['name']??null) || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200
             || !is_string($cmd['reason']??null) || trim($cmd['reason'])==='' || mb_strlen($cmd['reason'])>850
             || !PendingRefundCases::hasAgreementReference(trim($cmd['reason']))
-            || ($cmd['selected']??null)!==[]) throw new \DomainException('Invalid FAC044 retention command');
-        return [$cmd['case_id'],$cmd['version'],$cmd['name'],$cmd['reason']];
+            || !is_array($cmd['selected']??null) || !array_is_list($cmd['selected'])
+            || count($cmd['selected'])>100) throw new \DomainException('Invalid FAC044 retention command');
+        $split=$cmd['action']==='split_protected';
+        if (!$split && $cmd['selected']!==[]) throw new \DomainException('Invalid FAC044 retention command');
+        $total=0;
+        foreach ($cmd['selected'] as $cents) {
+            if (!is_int($cents)||$cents<0||$cents>999999999999-$total)
+                throw new \DomainException('Invalid FAC044 split selection');
+            $total+=$cents;
+        }
+        if ($split && $total<=0) throw new \DomainException('FAC044 split selection required');
+        return [$cmd['case_id'],$cmd['version'],$cmd['name'],$cmd['reason'],$split?'split':'retain',$cmd['selected']];
     }
 
     /** Both the existing receipt-link command and gap reconciliation use
