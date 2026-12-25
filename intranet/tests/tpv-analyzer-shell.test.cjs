@@ -84,7 +84,7 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
     Object.assign(rows[1],{status:'MISSING_SOURCE',sif_status:'MISSING_SOURCE',sif_movement_count:0,legacy_status:'NOT_FOUND',holder:'12345678X',concept:'Formació avançada',manual_handoff:'0123456789abcdef0123456789abcdef'});
     Object.assign(rows[2],{status:'MISSING_SOURCE',sif_status:'MISSING_SOURCE',sif_movement_count:0,legacy_status:'NOT_FOUND',holder:'X1234567L',type:'REFUND'});
     Object.assign(rows[3],{status:'CONFLICT',legacy_status:'AMOUNT_CONFLICT'});
-    Object.assign(rows[4],{status:'CONFLICT',sif_status:'MISSING_SOURCE',sif_movement_count:0,legacy_status:'HOLDER_CANDIDATE'});
+    Object.assign(rows[4],{status:'POSSIBLE_MATCH',sif_status:'MISSING_SOURCE',sif_movement_count:0,legacy_status:'HOLDER_CANDIDATE'});
     Object.assign(rows[5],{status:'HISTORICAL',sif_status:'MISSING_SOURCE'});
     Object.assign(rows[6],{status:'PENDING'});
     Object.assign(rows[7],{status:'SIF_UNAVAILABLE',legacy_status:'ORDER_CANDIDATE'});
@@ -117,8 +117,8 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
     assert.equal(elements['tpv-results'].hidden,false);
     assert.equal(elements['tpv-reconcile'],undefined);
     const cards=elements['tpv-counts'].children;
-    assert.equal(cards.length,6);
-    assert.deepEqual(cards.map(b=>[b.dataset.status,b.children[0].textContent]),[['','101'],['REGISTERED','90'],['MISSING','2'],['REVIEW','6'],['UNCHECKED','2'],['IGNORED','1']]);
+    assert.equal(cards.length,7);
+    assert.deepEqual(cards.map(b=>[b.dataset.status,b.children[0].textContent]),[['','101'],['REGISTERED','89'],['LEGACY_ONLY','1'],['MISSING','2'],['REVIEW','6'],['UNCHECKED','2'],['IGNORED','1']]);
     assert.equal(elements['tpv-rows'].children.length,25);
     assert.match(elements['tpv-page'].textContent,/1–25 de 101/);
     const action = i=>elements['tpv-rows'].children[i].children[6];
@@ -137,7 +137,7 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
     assert.equal(icons(5)[0].href,'/alumnes/mostrar-alumne/#/PROVA');
     icons(5)[3].fire('click');
     assert.equal(elements['tpv-incident-dialog'].open,true);
-    assert.ok(treeText(elements['tpv-incident-summary']).includes('Històric (GESTIÓ)'));
+    assert.ok(treeText(elements['tpv-incident-summary']).includes('Només a GESTIÓ'));
     elements['tpv-incident-notes'].value='Revisar històric';
     await elements['tpv-incident-form'].fire('submit');
     assert.match(elements['tpv-incident-status'].textContent,/Correu no enviat/);
@@ -168,7 +168,7 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
         assert.equal(elements['tpv-rows'].children[0].children[1].textContent,'00000002');
     }
     elements['tpv-reset'].fire('click');
-    for (const [status,count] of [['REGISTERED',90],['MISSING',2],['REVIEW',6],['UNCHECKED',2],['IGNORED',1]]) {
+    for (const [status,count] of [['REGISTERED',89],['LEGACY_ONLY',1],['MISSING',2],['REVIEW',6],['UNCHECKED',2],['IGNORED',1]]) {
         const card=cards.find(b=>b.dataset.status===status); card.fire('click');
         assert.equal(card.attributes['aria-pressed'],'true');
         assert.equal(elements['tpv-rows'].children.length,count);

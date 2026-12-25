@@ -6,7 +6,7 @@ const form = el('tpv-form'), message = el('tpv-message'), results = el('tpv-resu
 let rows = [], page = 0, busy = false, activeFilter = '';
 let summaryButtons = [];
 const upload = form.querySelector("button");
-const labels = {REGISTERED_EVIDENCE_PENDING:'Registrat · evidència TPV pendent',REVIEW:'Per revisar', IGNORED:'Ignorat', AUTHORIZATION:'Autorització', REFUND:'Devolució', MATCHED:'Correcte al SIF', HISTORICAL:'Històric (GESTIÓ)', PENDING:'Pendent', CONFLICT:'Discrepància', MISSING_SOURCE:'No registrat', DUPLICATE:'Duplicat', SIF_UNAVAILABLE:'SIF no consultat', INCOMPLETE:'Consulta incompleta'};
+const labels = {REGISTERED_EVIDENCE_PENDING:'Registrat · evidència TPV pendent',REVIEW:'Per revisar', IGNORED:'Ignorat', AUTHORIZATION:'Autorització', REFUND:'Devolució', MATCHED:'Registrat al SIF', HISTORICAL:'Només a GESTIÓ', POSSIBLE_MATCH:'Possible coincidència', PENDING:'Pendent', CONFLICT:'Discrepància', MISSING_SOURCE:'No registrat', DUPLICATE:'Duplicat', SIF_UNAVAILABLE:'SIF no consultat', INCOMPLETE:'Consulta incompleta'};
 const sifLabels={...labels,MISSING_SOURCE:'Moviment no localitzat'};
 const diagnosticLabels={
  TPV_CLIENT_CONFIG:'Configuració de connexió interna al SIF incompleta o no vàlida.',
@@ -55,14 +55,16 @@ const differenceLabels={
  SIF_MOVEMENT_NOT_CONFIRMED:'Moviment SIF no confirmat', SIF_INVALID_ALLOCATION:'Assignació fiscal no vàlida',
  SIF_ALLOCATION_AMOUNT_MISMATCH:'Assignacions a factures inexistents o amb import discrepant',
  SIF_CHARGE_WITH_UNCONFIRMED_SOURCE:'Cobrament confirmat i assignat a factures; falta una notificació Redsys validada',
+ SIF_HISTORICAL_NO_TPV_EVIDENCE:'Cobrament importat de la migració històrica; no disposa d’evidència TPV original',
  SIF_INSPECTION_UNAVAILABLE:'No s’ha pogut consultar el SIF'
 };
 const legacyLabels = {ORDER_CANDIDATE:'Coincidència per comanda',HOLDER_CANDIDATE:'Possible coincidència per titular',AMOUNT_CONFLICT:'Import discrepant',AMBIGUOUS:'Diverses coincidències',NOT_FOUND:'No localitzat',NOT_CHECKED:'No consultat'};
 const money = v => Number.isInteger(v) ? (v/100).toLocaleString('ca-ES',{style:'currency',currency:'EUR'}) : '—';
-const groups = {'':'Totes les operacions',REGISTERED:'Registrats',MISSING:'No registrats',REVIEW:'Per revisar',UNCHECKED:'No comprovats',IGNORED:'Ignorats'};
-const rowLabels = {REGISTERED:'Registrat',MISSING:'No registrat',REVIEW:'Per revisar',UNCHECKED:'No comprovat',IGNORED:'Ignorat'};
+const groups = {'':'Totes les operacions',REGISTERED:'Registrats al SIF',LEGACY_ONLY:'Només a GESTIÓ',MISSING:'No registrats',REVIEW:'Per revisar',UNCHECKED:'No comprovats',IGNORED:'Ignorats'};
+const rowLabels = {REGISTERED:'Registrat',LEGACY_ONLY:'Només a GESTIÓ',MISSING:'No registrat',REVIEW:'Per revisar',UNCHECKED:'No comprovat',IGNORED:'Ignorat'};
 function bucket(r) {
- if (['MATCHED','HISTORICAL','REGISTERED_EVIDENCE_PENDING'].includes(r.status)) return 'REGISTERED';
+ if (['MATCHED','REGISTERED_EVIDENCE_PENDING'].includes(r.status)) return 'REGISTERED';
+ if (r.status==='HISTORICAL') return 'LEGACY_ONLY';
  if (r.status==='MISSING_SOURCE') return 'MISSING';
  if (['SIF_UNAVAILABLE','INCOMPLETE'].includes(r.status)) return 'UNCHECKED';
  if (r.status==='IGNORED') return 'IGNORED';
@@ -70,7 +72,8 @@ function bucket(r) {
 }
 const explanations = {
  REGISTERED_EVIDENCE_PENDING:'Cobrament registrat i assignat a factures. Notificació TPV no validada.',
- MATCHED:'El moviment ja consta registrat.', HISTORICAL:'El moviment ja consta registrat.',
+ MATCHED:'El moviment ja consta registrat al SIF.', HISTORICAL:'Consta a GESTIÓ històrica; no s’ha localitzat al SIF.',
+ POSSIBLE_MATCH:'Possible coincidència a GESTIÓ per titular, import i data; sense coincidència al SIF.',
  MISSING_SOURCE:'No s’ha trobat cap registre corresponent.', PENDING:'El moviment està pendent de confirmar.',
  CONFLICT:'Les dades no coincideixen o la coincidència és dubtosa.', DUPLICATE:'Hi ha més d’una coincidència o una operació repetida.',
  SIF_UNAVAILABLE:'No s’ha pogut completar la comprovació.', INCOMPLETE:'Falta informació per completar la comprovació.',
@@ -147,7 +150,7 @@ function detailSection(parent,title,fields) {
 }
 function renderDetails(content,r,includeInvoice) {
  content.replaceChildren();
- const outcome=make('div',undefined,'tpv-detail-result');outcome.dataset.status=bucket(r);
+ const outcome=make('div',undefined,'tpv-detail-result');outcome.dataset.status=r.status==='POSSIBLE_MATCH'?'POSSIBLE_MATCH':bucket(r);
  outcome.append(make('strong',labels[r.status]||r.status||'—'),make('p',explanations[r.status]||'Cal revisar aquesta operació.'));
  content.append(outcome);
  detailSection(content,'Dades del moviment',[
@@ -166,7 +169,7 @@ function renderDetails(content,r,includeInvoice) {
 }
 function showDetails(r) {
  renderDetails(el('tpv-detail-body'),r,true);
- dialog.showModal();
+ dialog.showModal();dialog.scrollTop=0;
 }
 const incidentDialog=el('tpv-incident-dialog'), incidentForm=el('tpv-incident-form');
 const incidentSubmit=el('tpv-incident-submit'), incidentClose=el('tpv-incident-close');
@@ -189,7 +192,7 @@ function showIncident(r) {
  incidentNotes.value='';incidentStatus.textContent='';incidentStatus.dataset.state='';incidentSubmit.disabled=false;
  const prior=incidentResults.get(r.incident_token);
  if(prior)incidentFeedback(prior.status,prior.reference,prior.diagnostic_code);
- incidentDialog.showModal();
+ incidentDialog.showModal();incidentDialog.scrollTop=0;
 }
 incidentClose.addEventListener('click',()=>{if(!incidentBusy)incidentDialog.close();});
 incidentDialog.addEventListener('cancel',e=>{if(incidentBusy)e.preventDefault();});
@@ -235,7 +238,7 @@ function render() {
   let displayConcept=concept;
   if (holder && concept.includes('|') && normalizeSearch(concept.split('|')[0])===normalizeSearch(holder)) displayConcept=concept.slice(concept.indexOf('|')+1).trim();
   identity.append(make('strong',holder||'—')); if(displayConcept) identity.append(make('div',displayConcept));
-  const group=bucket(r), tag=make('span',r.status==='REGISTERED_EVIDENCE_PENDING'?'Registrat · avís':rowLabels[group],'tpv-status'); tag.dataset.status=group;
+  const group=bucket(r), tag=make('span',r.status==='REGISTERED_EVIDENCE_PENDING'?'Registrat · avís':r.status==='POSSIBLE_MATCH'?'Possible coincidència':rowLabels[group],'tpv-status'); tag.dataset.status=r.status==='POSSIBLE_MATCH'?'POSSIBLE_MATCH':group;
   result.append(tag,make('small',r.status==='IGNORED' && r.reasons?.includes('NOT_AUTHORIZED')?'Operació no autoritzada.':explanations[r.status]||'Cal revisar aquesta operació.'));
   const actions=make('div',undefined,'tpv-row-actions');
   const student=/^[A-Za-z0-9 .\/-]{3,30}$/.test(holder)?'/alumnes/mostrar-alumne/#/'+encodeURIComponent(holder):null;

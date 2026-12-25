@@ -13,3 +13,5 @@ FAC-001: quarta icona de bandera en tots els registres, també HISTORICAL (GESTI
 
 
 **SUPERADA PARCIALMENT PER [DEC-INTRA-FAC001-PARITAT-AVIS-SMTP-2026-12-25-01](./DEC-INTRA-FAC001-PARITAT-AVIS-SMTP-2026-12-25-01.md)** pel que fa a les constants de test SMTP legacy en aquest únic circuit aprovat de comunicació manual a QA. Els controls de destinatari, entorn, runtime notification gate, transport privat i no activació de flags, inclosa la resta de la política global de correu, continuen vigents.
+
+**SUPERADA PARCIALMENT PER [DEC-INTRA-FAC001-HISTORIC-INCIDENCIES-2026-12-26-01](./DEC-INTRA-FAC001-HISTORIC-INCIDENCIES-2026-12-26-01.md)** pel que fa a caducitat independent de 15 minuts. La resta de controls continua vigent.

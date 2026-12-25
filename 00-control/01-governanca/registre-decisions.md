@@ -1,3 +1,7 @@
+## 2026-12-26 · DEC-INTRA-FAC001-HISTORIC-INCIDENCIES-2026-12-26-01 — Històrics TPV i incidències
+
+**ACORDADA per Meriem:** diferenciar migració acreditada, només GESTIÓ i coincidència probable; modals adaptables i referències vigents a la sessió/anàlisi, mantenir SMTP i flags. [Decisió i evidència](./DEC-INTRA-FAC001-HISTORIC-INCIDENCIES-2026-12-26-01.md). Tests locals PASS; hosting NV.
+
 ## 2026-12-25 · DEC-INTRA-GESTIO-PRE-PROD-2026-12-25-01 — Connexió històrica GESTIÓ a PRE i PROD
 
 **ACORDADA expressament per Meriem:** completar codi GESTIÓ PRE/PROD i integrar main en mode transitori, cap flag. PROD `gestio.factures` confirmat pel catàleg; PRE selector privat del destí aïllat, encara no acreditat físicament. Lectura independent, esquema real, sessió read-only, relació històrica UC007 a GESTIÓ, WEB inscripcions intacte. 61 proves noves offline i regressions PASS. Sense desplegament, migracions ni aprovació de pins. [Decisió i runtime](./DEC-INTRA-GESTIO-PRE-PROD-2026-12-25-01.md).

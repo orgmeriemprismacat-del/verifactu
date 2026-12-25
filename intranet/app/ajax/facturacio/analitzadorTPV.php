@@ -25,12 +25,13 @@ try {
         echo json_encode(['ok'=>true,'report'=>$report],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
         return;
     }
-    // Retire stale two-step session state; reject the former mutation action.
+    // Reject unknown actions without discarding the active analysis.
+    if (($_POST['action']??'')!=='ANALYZE')
+        throw new InvalidArgumentException('Acció no vàlida.',422);
+    // Only a new analysis invalidates previous references.
     unset($_SESSION['tpv_analysis']);
     IntranetTpvManualHandoff::clear($_SESSION);
     IntranetTpvIncident::clear($_SESSION);
-    if (($_SERVER['REQUEST_METHOD']??'')!=='POST' || ($_POST['action']??'')!=='ANALYZE')
-        throw new InvalidArgumentException('Acció no vàlida.',422);
     $file=$_FILES['csv']??null;
     if (!is_array($file)||($file['error']??null)!==UPLOAD_ERR_OK||!is_string($file['tmp_name']??null)||!is_uploaded_file($file['tmp_name']))
         throw new InvalidArgumentException('Fitxer CSV no vàlid.',422);

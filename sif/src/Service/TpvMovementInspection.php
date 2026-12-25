@@ -65,7 +65,7 @@ final class TpvMovementInspection
     public function inspect(\PDO $db,array $rows): array
     {
         $orders=array_column($rows,'ds_order');
-        $payments=self::grouped($db,'SELECT UUID_PAYMENT,TIPUS_MOVIMENT,METODE,IMPORT,DATA_MOVIMENT,DS_ORDER,ESTAT FROM payment_transaction WHERE DS_ORDER','DS_ORDER',$orders);
+        $payments=self::grouped($db,'SELECT UUID_PAYMENT,TIPUS_MOVIMENT,METODE,IMPORT,DATA_MOVIMENT,DS_ORDER,ESTAT,SOURCE_CHANNEL FROM payment_transaction WHERE DS_ORDER','DS_ORDER',$orders);
         $notifications=self::grouped($db,'SELECT DS_ORDER,IMPORT,RESPONSE_CODE,STATUS,SIGNATURE_VALID,PAYLOAD_HASH FROM redsys_notifications WHERE DS_ORDER','DS_ORDER',$orders);
         $signed=self::grouped($db,'SELECT DS_ORDER,PAYLOAD_HASH,IMPORT,RESPONSE_CODE,STATUS FROM redsys_signed_callback_evidence WHERE DS_ORDER','DS_ORDER',$orders);
         $ids=[];
@@ -152,8 +152,15 @@ final class TpvMovementInspection
             $sum+=$c;
         }
         if (!$links || $sum!==$amount) return $result('CONFLICT','SIF_ALLOCATION_AMOUNT_MISMATCH');
-        // A registered movement with missing/unfinished charge evidence is
-        // visible as registered, but not declared fully verified.
+        // Historic provenance is explicit on the payment, not inferred from
+        // the date or an old invoice. An imported charge need not have an
+        // original signed callback. Never suppress contradictory or existing
+        // unfinished evidence, even for an imported payment.
+        if ($charge && ($p['SOURCE_CHANNEL']??null)==='MIGRATION'
+            && $notification===null && $evidence===null)
+            return $result('MATCHED','SIF_HISTORICAL_NO_TPV_EVIDENCE');
+        // A new/unknown-origin registered movement with missing/unfinished
+        // charge evidence stays visible as registered, pending verification.
         if ($charge && ($notification===null || ($notification['STATUS']??null)!=='VALIDATED'))
             return $result('CONFLICT','SIF_CHARGE_WITH_UNCONFIRMED_SOURCE');
         return $result('MATCHED',null);
