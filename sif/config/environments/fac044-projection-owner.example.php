@@ -6,8 +6,14 @@ declare(strict_types=1);
 // The shared #1986 owner must provision the independently verified coverage
 // implementation in the SAME private directory. No default/true callback.
 // This native configuration also exposes the CUR010 committed zero-payment
-// handoff. Positive/shared commercial approvals and retention are NOT
-// supplied by this template; a verified specialist owner remains required.
+// handoff. For native reuse of a positive ordinary UC006 reservation, the
+// private owner may additionally supply BOTH closures below in its return
+// array (no default or permissive callback):
+// course_cancellation_protection(PDO $sif, PDO $web, array $source, string $event, string $actor): array
+// course_cancellation_receipt_approval(PDO $sif, PDO $web, array $proof, string $event, string $actor): bool
+// They must independently re-read current protection and receipt authority
+// for the exact cancelled enrollment, event and actor under the same lease.
+// This template does not manufacture those approvals or specialist rights.
 $path=__DIR__.'/transitional-writer-coverage.php';
 if (!is_file($path) || is_link($path) || (fileperms($path)&0022)!==0
     || is_writable(__DIR__) || is_writable($path)) {
