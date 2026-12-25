@@ -12,11 +12,11 @@ final class IntranetErrorPage
 {
     private static function status(int $status): int
     {
-        return in_array($status, [401, 403, 404, 405, 429, 503], true) ? $status : 503;
+        return in_array($status, [401, 403, 404, 405, 422, 429, 503], true) ? $status : 503;
     }
 
     /** Pure view builder to allow tests without a session or HTTP server. */
-    public static function markup(int $status, string $section = ''): string
+    public static function markup(int $status, string $section = '', string $reference = ''): string
     {
         $status = self::status($status);
         $sectionName = match ($section) {
@@ -26,6 +26,7 @@ final class IntranetErrorPage
             'course-status' => 'Estat dels cursos',
             'course-detail' => 'Consulta del curs',
             'access-manager' => 'Gestionar accessos',
+            'manual-invoice' => 'Crear factura manual',
             default => 'Intranet',
         };
         [$message, $action] = match ($status) {
@@ -43,6 +44,10 @@ final class IntranetErrorPage
             ],
             405 => [
                 'Acció no permesa des d’aquest enllaç. Torna a la intranet i prova-ho des de l’apartat corresponent.',
+                'Tornar a la intranet',
+            ],
+            422 => [
+                'L’enllaç conté paràmetres no admesos. Torna a obrir l’apartat des del menú.',
                 'Tornar a la intranet',
             ],
             429 => [
@@ -82,6 +87,8 @@ final class IntranetErrorPage
             . '<div class="card-body">'
             . '<p class="intra-error-message" role="alert">' . $e($message) . '</p>'
             . '<p class="intra-error-section">Apartat: ' . $e($sectionName) . '</p>'
+            . (preg_match('/^[a-f0-9]{16}$/D', $reference) === 1
+                ? '<p class="intra-error-section">Referència: ' . $e($reference) . '</p>' : '')
             . '<a class="button intra-error-action" href="/">' . $e($action) . '</a>'
             . '<p class="intra-error-help">Si necessites ajuda, contacta amb '
             . ($section === 'access-manager' ? 'suport informàtic (suport.informatic@prisma.cat)' : 'secretaria')
@@ -90,7 +97,7 @@ final class IntranetErrorPage
     }
 
     /** Emits one self-contained HTML page without redirecting or changing auth state. */
-    public static function render(int $status, string $section = ''): void
+    public static function render(int $status, string $section = '', string $reference = ''): void
     {
         $status = self::status($status);
         http_response_code($status);
@@ -101,6 +108,6 @@ final class IntranetErrorPage
         header('Referrer-Policy: no-referrer');
         header('X-Frame-Options: DENY');
         header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'none'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
-        echo self::markup($status, $section);
+        echo self::markup($status, $section, $reference);
     }
 }

@@ -9,23 +9,34 @@ header('Referrer-Policy: no-referrer');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 
 $root=dirname(__DIR__,3);
-require_once $root.'/app/ManualInvoiceWorkspaceAccess.php';
-require_once $root.'/app/IntranetMutationCsrf.php';
-require_once $root.'/app/ManualInvoiceEntityReadModel.php';
-require_once $root.'/app/ManualInvoiceDraftPreview.php';
-require_once $root.'/app/ManualInvoiceIssueSessionJournal.php';
-require_once $root.'/app/ManualInvoiceEntitySessionJournal.php';
-
 $db=null;
 $dispatchStarted=false;
+$bootstrap=true;
+$stage='AJAX_DEPENDENCIES';
 try {
+    $diagnostic=$root.'/app/ManualInvoicePageDiagnostic.php';
+    if(!is_file($diagnostic)||!is_readable($diagnostic)||is_link($diagnostic)) {
+        throw new RuntimeException('Diagnòstic de factura manual no disponible',503);
+    }
+    require_once $diagnostic;
+    ManualInvoicePageDiagnostic::assertDependencies($root,$stage,ManualInvoicePageDiagnostic::AJAX_FILES);
+    $stage='AJAX_DEPENDENCIES';
+    require_once $root.'/app/ManualInvoiceWorkspaceAccess.php';
+    require_once $root.'/app/IntranetMutationCsrf.php';
+    require_once $root.'/app/ManualInvoiceEntityReadModel.php';
+    require_once $root.'/app/ManualInvoiceDraftPreview.php';
+    require_once $root.'/app/ManualInvoiceIssueSessionJournal.php';
+    require_once $root.'/app/ManualInvoiceEntitySessionJournal.php';
+    $stage='REQUEST';
     if (($_SERVER['REQUEST_METHOD']??'')!=='POST') {
         header('Allow: POST');
         throw new RuntimeException('Només POST és admès',405);
     }
-    $identity=ManualInvoiceWorkspaceAccess::open(true);
+    $identity=ManualInvoiceWorkspaceAccess::open(true,$stage);
+    $stage='CSRF';
     ManualInvoiceWorkspaceAccess::assertSameOrigin($_SERVER);
     IntranetMutationCsrf::assertValid(ManualInvoiceWorkspaceAccess::CSRF_SCOPE,$_SERVER);
+    $bootstrap=false;
     $raw=file_get_contents('php://input',false,null,0,65537);
     if (!is_string($raw) || strlen($raw)>65536) {
         throw new InvalidArgumentException('Petició massa gran',413);
@@ -1014,7 +1025,11 @@ try {
     $code=(int)$error->getCode();
     if(!in_array($code,[400,401,403,404,405,409,413,415,422,503],true)) $code=503;
     http_response_code($code);
-    error_log('INTRA_MANUAL_INVOICE_WORKSPACE '.get_class($error).' '.$code);
+    if($bootstrap && class_exists(ManualInvoicePageDiagnostic::class,false)) {
+        ManualInvoicePageDiagnostic::report($stage,$code,$error);
+    } else {
+        error_log('INTRA_MANUAL_INVOICE_WORKSPACE '.get_class($error).' '.$code);
+    }
     echo json_encode([
         'ok'=>false,
         'status'=>$dispatchStarted?'ISSUE_OUTCOME_UNCERTAIN':'REQUEST_REJECTED',
