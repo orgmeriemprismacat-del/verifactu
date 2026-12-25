@@ -292,11 +292,12 @@ try {
         ->handle($sif,$intra,$config,$actor,$payload);
     JsonResponse::send($result,200);
 } catch (SifException $error) {
+    error_log('SIF_MANUAL_WORKSPACE_FAILURE http='.(int)$error->getCode().' type='.get_class($error));
     JsonResponse::fromThrowable($error);
 } catch (\Throwable $error) {
     // Never expose DB/table names, credentials, private paths or native
     // exception messages from a financial API, even to signed callers.
-    error_log('SIF_MANUAL_WORKSPACE_ERROR ' . get_class($error));
+    error_log('SIF_MANUAL_WORKSPACE_ERROR ' . get_class($error).' mysql_errno='.(int)($error instanceof \PDOException?($error->errorInfo[1]??0):0));
     JsonResponse::send(['ok'=>false,'error'=>'Manual invoice service unavailable'],500);
 }
 

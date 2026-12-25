@@ -52,7 +52,7 @@ try {
     $stage=match($action){
         'SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF','SELECT_ENROLLMENT_SCOPE'=>'AJAX_SEARCH_WEB',
         'LINKED_COLLECTION_RECENT','UC023_WORKSPACE_RECENT','UC004_WORKSPACE_RECENT','SHARED_WORKSPACE_FISCAL_RECENT','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT','HISTORICAL_FISCAL_RECENT','SPECIALIST_WORKSPACE_RECENT'=>'AJAX_SIF_HISTORY',
-        'PREVIEW'=>'AJAX_DRAFT_PREVIEW','CHECK_BANK_REFERENCE','LOOKUP_RECEIPT'=>'AJAX_RECEIPT_LOOKUP',default=>'AJAX_OPERATION'
+        'PREVIEW'=>'AJAX_DRAFT_PREVIEW','SEARCH_RECTIFICATION_ORIGINALS'=>'AJAX_RECTIFICATION_SEARCH','CHECK_BANK_REFERENCE','LOOKUP_RECEIPT'=>'AJAX_RECEIPT_LOOKUP',default=>'AJAX_OPERATION'
     };
     if(getenv('SIF_ENV')!=='development') {
         if(in_array($action,['ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CHECK_BANK_REFERENCE','CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
@@ -617,7 +617,22 @@ try {
                 $historical=$action==='SEARCH_HISTORICAL_ENROLLMENTS';
                 $read=$reader->search($criterion,$term,$criterion==='INVOICE'?false:$historical,
                     $invoice['uuid']===null?[]:$invoice['ids']);
+                $historicalLimited=false;
                 if($handoff!==null)$read=IntranetTpvManualHandoff::mergeSearches($read,$reader->search('DNI',$term,true));
+                elseif(!$historical&&$criterion!=='INVOICE'&&$criterion!=='REGALA'){
+                    try {
+                        $paid=$reader->search($criterion,$term,true);
+                        $keys=array_fill_keys(array_column($read['scopes'],'key'),true);
+                        foreach($paid['scopes'] as $candidate)if(!isset($keys[$candidate['key']])){
+                            if(count($read['scopes'])>=50){$historicalLimited=true;break;}
+                            $read['scopes'][]=$candidate;$keys[$candidate['key']]=true;
+                        }
+                        $read['requires_review']+=$paid['requires_review'];
+                    } catch(InvalidArgumentException $error) {
+                        if($error->getCode()!==422)throw $error;
+                        $historicalLimited=true;
+                    }
+                }
                 if($criterion==='INVOICE'){
                     foreach($read['scopes'] as &$candidate)$candidate['invoice_lookup_uuid']=$invoice['uuid'];
                     unset($candidate);
@@ -655,6 +670,7 @@ try {
                 },$read['scopes']);
                 $response=['ok'=>true,'status'=>'ENROLLMENT_CANDIDATES_READ_ONLY',
                     'search_id'=>$searchId,'scopes'=>$summaries,'requires_review'=>$read['requires_review'],
+                    'historical_search_limited'=>$historicalLimited,
                     'invoices'=>$invoice['invoices'],'specialists'=>$specialists,'specialist_unavailable'=>$specialistUnavailable];
                 if($handoff!==null){
                     $response['tpv_handoff']=$handoff;
@@ -949,7 +965,10 @@ try {
         if(($result['_http_status']??null)!==200||($result['ok']??null)!==true
             ||($result['status']??null)!=='BANK_REFERENCE_CHECK'||($result['no_fiscal_write']??null)!==true
             ||!in_array($result['position']??null,['FOUND','NOT_FOUND','REVIEW_REQUIRED'],true))
-            throw new RuntimeException('No es pot comprovar la referència bancària al SIF',503);
+            {
+                error_log('INTRA_MANUAL_SIF_REPLY action=CHECK_BANK_REFERENCE http='.(int)($result['_http_status']??0));
+                throw new RuntimeException('No es pot comprovar la referència bancària al SIF',503);
+            }
         $response=['ok'=>true,'status'=>'BANK_REFERENCE_CHECK','position'=>$result['position'],'no_fiscal_write'=>true];
     } elseif ($action==='LOOKUP_RECEIPT') {
         if (array_keys($input)!==['action','command_id','entity_id','term']
@@ -999,6 +1018,7 @@ try {
             || ($result['total']??null)!==$local['totals']['total']
             || !is_string($result['fingerprint']??null)
             || preg_match('/^[a-f0-9]{64}$/D',$result['fingerprint'])!==1) {
+            error_log('INTRA_MANUAL_SIF_REPLY action=PREVIEW http='.(int)($result['_http_status']??0));
             $reason=match($result['error']??null){
                 'Save the entity in Intranet before issuing its invoice'=>'Cal seleccionar i desar l’entitat fiscal abans de validar amb el SIF.',
                 'Invoice fiscal identity differs from confirmed saved entity'=>'Les dades fiscals no coincideixen amb la fitxa desada.',
@@ -1008,7 +1028,7 @@ try {
                 'Mixed tax regimes require separate fiscal qualification'=>'Règims fiscals mixtos no qualificats: SIF_MANUAL_INVOICE_MIXED_TAX_DEV_ENABLED està desactivat.',
                 'Non-educational tax requires separate fiscal qualification'=>'IVA no educatiu no qualificat: SIF_MANUAL_INVOICE_NONEDUCATIONAL_TAX_DEV_ENABLED està desactivat.',
                 'Transfer receipt differs from invoice total; installments require their dedicated SIF coverage'=>'L’import del cobrament difereix del total. Cal el circuit de conciliació/fraccionament.',
-                default=>'Previsualització del SIF no autoritzada o pendent de conciliació'
+                default=>match((int)($result['_http_status']??0)){401=>'El SIF no ha reconegut l’autenticació interna.',403=>'El SIF no autoritza la previsualització amb els permisos actuals.',404=>'La ruta de previsualització no està desplegada al PAY.',500,503=>'El servei fiscal no ha pogut validar la proposta.',default=>'Previsualització del SIF no autoritzada o pendent de conciliació'}
             };
             throw new RuntimeException($reason,409);
         }
@@ -1033,6 +1053,9 @@ try {
             'receipt_mode'=>$result['receipt_mode']??null,
             'requires_human_bank_check'=>$result['requires_human_bank_check']??null,
             'command_id'=>strtolower($input['command_id']),
+            'draft_pdf_base64'=>is_string($result['draft_pdf_base64']??null)&&strlen($result['draft_pdf_base64'])<=6000000?$result['draft_pdf_base64']:null,
+            'draft_pdf_available'=>($result['draft_pdf_available']??false)===true,
+            'aeat_transmission_enabled'=>is_bool($result['aeat_transmission_enabled']??null)?$result['aeat_transmission_enabled']:null,
             'fiscal_write_performed'=>false];
     } elseif ($action==='ISSUE') {
         require_once $root.'/app/ManualLinkedCollectionSession.php';
@@ -1107,6 +1130,7 @@ try {
             'document_status'=>$result['document_status']??'PENDING',
             'pdf_document_id'=>$result['pdf_document_id']??null,
             'aeat_status'=>$result['aeat_status']??'PENDING',
+            'aeat_transmission_enabled'=>is_bool($result['aeat_transmission_enabled']??null)?$result['aeat_transmission_enabled']:null,
             'idempotency_reused'=>$result['idempotency_reused']??false,
             'resguard_status'=>$result['resguard_status']??null,
             'primary_mail'=>$result['primary_mail']??null,
@@ -1148,7 +1172,8 @@ try {
             'receipt_mode'=>$result['receipt_mode']??null,
             'payment_status'=>$result['payment_status']??null,
             'economic_position'=>$result['economic_position']??null,
-            'aeat_status'=>$result['fiscal_status']??null];
+            'aeat_status'=>$result['fiscal_status']??null,
+            'aeat_transmission_enabled'=>is_bool($result['aeat_transmission_enabled']??null)?$result['aeat_transmission_enabled']:null];
     } elseif ($action==='SEND_OPTIONAL') {
         if (array_keys($input)!==['action','command_id','destination']
             || !is_string($input['command_id'])
@@ -1199,6 +1224,7 @@ try {
     $unavailable=match($stage){
         'AJAX_SEARCH_WEB_CONFIG'=>'La connexió de lectura WEB necessita revisar-ne la configuració i la separació de comptes.',
         'AJAX_RECEIPT_LOOKUP'=>'No es pot consultar el cobrament al SIF.',
+        'AJAX_RECTIFICATION_SEARCH'=>'No es pot consultar la factura original al SIF.',
         'AJAX_SEARCH_WEB'=>'No es pot completar la consulta d’inscripcions WEB.',
         'AJAX_SIF_DISCOVERY'=>'No es pot comprovar el permís econòmic amb el SIF.',
         'AJAX_SIF_HISTORY'=>'No es poden recuperar les operacions del SIF.',
@@ -1214,7 +1240,7 @@ try {
         'can_repeat_issue'=>false,
         'message'=>$dispatchStarted
             ? 'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.'
-            : ($code>=500?$unavailable.($reference!==null?' Referència: '.$reference:''):$error->getMessage())
+            : ($code>=500?$unavailable.($reference!==null?' Referència: '.$reference:''):$error->getMessage().(($action??null)==='PREVIEW_SIF'&&$reference!==null?' Referència: '.$reference:''))
     ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 } finally {
     if($db instanceof ConnexioIntranet){

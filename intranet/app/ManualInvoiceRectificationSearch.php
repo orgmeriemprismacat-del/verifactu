@@ -29,7 +29,10 @@ final class ManualInvoiceRectificationSearch
             ||!is_array($result['results']??null)||!array_is_list($result['results'])
             ||count($result['results'])>50||($result['count']??null)!==count($result['results'])
             ||!is_bool($result['has_more']??null))
-            throw new RuntimeException('Consulta de factures no disponible',503);
+            {
+                error_log('INTRA_MANUAL_SIF_REPLY action=RECTIFICATION_SEARCH http='.(int)($result['_http_status']??0));
+                throw new RuntimeException('Consulta de factures no disponible',503);
+            }
         $items=[];$seen=[];
         foreach($result['results'] as $r){
             $uuid=$r['uuid_factura']??null;
