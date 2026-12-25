@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/CourseCancellationPreview.php';
 require_once __DIR__ . '/CourseCancellationNextEditions.php';
 require_once __DIR__ . '/CourseCancellationNoticeHandoff.php';
+require_once __DIR__ . '/CourseCancellationCommercialOwner.php';
 
 /** Candidate WEB read port. Inject DEV SELECT-only PDO, never legacy write credentials.
  * Does not call SIF, resolve fiscal coverage, revoke PAY or send mail. */
@@ -57,11 +58,12 @@ final class CourseCancellationImpactReader
             $future=[]; $futureStatus='REVIEW';
         }
         $enrollments = [];
-        foreach ($this->read('SELECT ID, `INSC CURS` AS state, A_PAGAR, PAGAMENT, FACTURA_RELACIONADA, IDPAG FROM inscripcions WHERE `ANY`=? AND MES=? AND CURS=? ORDER BY ID', $key) as $row) {
+        foreach ($this->read('SELECT i.ID, i.`INSC CURS` AS state, i.A_PAGAR, i.PAGAMENT, i.FACTURA_RELACIONADA, i.IDPAG, i.TIPUS_INSC, i.TIPUS_DESC, i.USOC_PAYMENT_MODEL, i.GENERAT, (SELECT COUNT(*) FROM inscripcions o WHERE o.IDPAG=i.IDPAG) AS members, (SELECT COUNT(*) FROM regal g WHERE g.USAT=i.ID) AS gifts FROM inscripcions i WHERE i.`ANY`=? AND i.MES=? AND i.CURS=? ORDER BY i.ID', $key) as $row) {
             $enrollments[] = ['id'=>(int)$row['ID'], 'state'=>(string)$row['state'],
                 'web_paid_cents'=>self::cents($row['PAGAMENT']), 'web_due_cents'=>self::cents($row['A_PAGAR']),
                 'invoice_hint'=>!in_array(trim((string)$row['FACTURA_RELACIONADA']),['','0'],true),
-                'payment_link_hint'=>!in_array(trim((string)$row['IDPAG']),['','0'],true)];
+                'payment_link_hint'=>!in_array(trim((string)$row['IDPAG']),['','0'],true),
+                'commercial_owner'=>in_array((string)$row['GENERAT'],['1','2'],true)?'CERTIFICATE_REVIEW':(CourseCancellationCommercialOwner::specialist($row)??'ORDINARY')];
         }
         return ['edition'=>['key'=>implode(':',$key),'state'=>(string)$ed[0]['ESTAT'],
             'start'=>(string)$ed[0]['DATAI'],'end'=>(string)$ed[0]['DATAF']],

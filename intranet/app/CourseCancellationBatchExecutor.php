@@ -170,6 +170,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
                 // Independent children can progress even if a different
                 // child has no new evidence. Never repeat an action locally.
                 $k=$action.':'.($possible['enrollment_id']??'-');
+                if ($action==='OWNER_ADVANCE_SPECIALIST') $k.=':'.($possible['phase']??'UNKNOWN');
                 if ($this->canonicalChildStep!==null && $action==='OWNER_RECONCILE_CHILD')
                     $k.=(($facts['children'][$possible['enrollment_id']]['academic']??null)==='COMMITTED'?':FAC044':':UC006');
                 if ($action==='OWNER_RECOVER_NOTICES') $k.=':'.hash('sha256',json_encode($facts['messages']??[],JSON_THROW_ON_ERROR));

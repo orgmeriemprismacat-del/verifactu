@@ -449,7 +449,10 @@ final class CourseStatusCommunicationPlanner
                     throw new InvalidArgumentException('Payment snapshot belongs to another enrollment');
                 }
                 $paymentLinkScope = null;
-                $paid = self::money($a, 'paid_cents');
+                $neutral=$to==='ANUL·LAT' && ($a['recipient_money_scope']??null)==='THIRD_PARTY_REVIEW';
+                if ($neutral && (!array_key_exists('paid_cents',$a) || $a['paid_cents']!==null || ($a['payment_method_label']??null)!==''))
+                    throw new InvalidArgumentException('Third-party payment details are not authorized for this recipient');
+                $paid = $neutral?0:self::money($a, 'paid_cents');
                 $method = $paid > 0 ? ' (' . self::h(self::field($a, 'payment_method_label')) . ')' : '';
                 $requires = ['TRANSITION_COMMITTED', 'ECONOMIC_SNAPSHOT_CONFIRMED', 'CONTENT_APPROVED'];
                 if ($to === 'ANUL·LAT') {
@@ -461,6 +464,14 @@ final class CourseStatusCommunicationPlanner
                         throw new InvalidArgumentException('Missing next dates');
                     }
                     $dates = array_map(static fn(string $d): string => self::h($d), $dates);
+                    if ($neutral) {
+                        // Do not reuse the "unpaid" or "you paid" template:
+                        // neither a gift recipient nor another participant
+                        // necessarily owns the attributed commercial funds.
+                        $html="<p>Benvolgut/da $name,</p><p>T'informem que hem anul·lat l'edició del mes $monthText del curs <strong style='color: #496baa'>$course</strong> que començava $startEmphasis.</p>";
+                        if ($dates!==[]) $html.='<p>Altres edicions disponibles: '.implode(', ',$dates).'.</p>';
+                        $html.="<p>Si t'interessa una altra edició o necessites informació sobre la inscripció, posa't en contacte amb Secretaria. La gestió econòmica, si escau, es farà amb la persona o entitat titular corresponent.</p><p>Atentament,</p>";
+                    } else {
                     $html = (new Template())->getTemplate_Secretaria_AnularCurs_Alumne($dates, $paid / 100);
                     $html = strtr($html, [
                         '[NOM_ALUMNE]' => $name, '[COG_ALUMNE]' => $surname,
@@ -470,6 +481,7 @@ final class CourseStatusCommunicationPlanner
                         '[TITOL]' => $course, '[EDICIO_MES]' => $monthText,
                         '[MES]' => $month, '[ANY]' => $year,
                     ]);
+                    }
                 } else {
                     $due = self::money($a, 'outstanding_cents');
                     $total = self::money($a, 'total_cents');
