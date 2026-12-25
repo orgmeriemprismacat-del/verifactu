@@ -161,10 +161,10 @@ else {
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=2008-1">
         <script src="/js/baixa-curs.js?v=2008-4"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=9"/>
-        <script src="/js/alumnes-canvi-curs.js?ver=9.4"></script>
+        <script src="/js/alumnes-canvi-curs.js?ver=9.5"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261220-11"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261220-11"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261225-course-link"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261220-11"></script>
