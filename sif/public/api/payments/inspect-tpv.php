@@ -31,12 +31,13 @@ try {
     $db=ConnectionFactory::make($config);
     if ($db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
         throw SifException::unavailable('TPV inspection database mismatch');
-    $stage='AUTH';
+    $stage='AUTH_CONFIG';
     $internal=$config['internal_api']??[];
-    $actor=(new InternalApiAuthenticator($db,new InternalApiRequestRepository(),
+    $authenticator=new InternalApiAuthenticator($db,new InternalApiRequestRepository(),
         (string)($internal['key_id']??''),(string)($internal['secret']??''),
-        (int)($internal['max_clock_skew_seconds']??300)))
-        ->authenticate($_SERVER,$raw,'POST','/api/payments/inspect-tpv.php');
+        (int)($internal['max_clock_skew_seconds']??300));
+    $stage='AUTH';
+    $actor=$authenticator->authenticate($_SERVER,$raw,'POST','/api/payments/inspect-tpv.php');
     $stage='ROLE';
     $allowed=array_filter(array_map(static fn($v)=>strtoupper(trim((string)$v)),(array)($config['payments']['reconcile_roles']??[])));
     if (!$allowed || !array_intersect($allowed,$actor['roles']))
@@ -65,8 +66,15 @@ try {
     if ($status<400 || $status>599) $status=503;
     $sqlState=$error instanceof \PDOException && preg_match('/^[A-Z0-9]{5}$/D',(string)$error->getCode())
         ? (string)$error->getCode() : '-';
-    error_log('SIF_TPV_INSPECTION_FAIL ref='.$reference.' stage='.$stage.' http='.$status
+    // Keep an authentication rejection separate from an unavailable replay journal.
+    // No failure bypasses HMAC or the durable claim.
+    $diagnosticStage=$stage;
+    if ($stage==='AUTH' && ($error instanceof \PDOException || $status===503)) $diagnosticStage='AUTH_JOURNAL';
+    elseif ($stage==='AUTH' && $status===409) $diagnosticStage='AUTH_REPLAY';
+    if (in_array($stage,['QUERY','AUTH'],true) && in_array($sqlState,['42S02','42S22'],true))
+        $diagnosticStage='SCHEMA';
+    error_log('SIF_TPV_INSPECTION_FAIL ref='.$reference.' stage='.$stage.' diagnostic='.$diagnosticStage.' http='.$status
         .' class='.get_class($error).' sqlstate='.$sqlState);
     JsonResponse::send(['ok'=>false,'error'=>'TPV inspection unavailable',
-        'diagnostic_code'=>'TPV_PAY_'.$stage,'diagnostic_ref'=>$reference],$status);
+        'diagnostic_code'=>'TPV_PAY_'.$diagnosticStage,'diagnostic_ref'=>$reference],$status);
 }

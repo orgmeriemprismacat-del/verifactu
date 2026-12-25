@@ -39,7 +39,7 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
     assert.match(read('app/ConnexioWeb.php'),/return 'web_dev'/);
     assert.doesNotMatch(php,/GESTIÓ històrica|tpv-legacy-filter|tpv-legacy-counts|tpv-filter"/);
     assert.doesNotMatch(ajax,/INTRA_TPV_RECONCILE_DEV_ENABLED|IntranetSectionAccess::WRITE|reconcileTpvFile/);
-    assert.match(ajax,/->inspectTpvFile\(\$actor,\$roles,\$payload\)/);
+    assert.match(ajax,/SifInternalApiClient::inspectTpvFileFromRuntime\(\$actor,\$roles,\$payload\)/);
     assert.doesNotMatch(php,/id="tpv-reconcile"|Conciliar amb SIF/);
     const client=read('app/SifInternalApiClient.php');
     assert.match(client,/function inspectTpvFile[\s\S]*?\/api\/payments\/inspect-tpv\.php/);

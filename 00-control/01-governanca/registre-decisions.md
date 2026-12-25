@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FAC001-RUNTIME-INSPECTION-2026-12-25-01 — Aïllament de la consulta TPV
+
+**ACORDADA per Meriem:** corregir bloquejos de codi d'accés al SIF, transitori sense flags. Consulta DEV independent de la inicialització de les altres URLs; HMAC i replay provats amb autenticador real/SQLite, diagnòstic auth/journal/schema, HTTP final. [Decisió i evidència](./DEC-INTRA-FAC001-RUNTIME-INSPECTION-2026-12-25-01.md). Hosting/MySQL/HTTP NV; cap desplegament.
+
 ## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-CONTACTES-2026-12-25-01 — Observacions i responsables de factura manual
 
 **ACORDADA per Meriem:** observacions de cobrament bancari nou a NOTES canònic, contactes complementaris per entitat sense substituir principal, recuperació i diagnòstic de gates; cap flag. PHP WASM i Node PASS sense BD, migració DEV/grants/HTTP/FTP/visual NV. [Decisió](./DEC-INTRA-FACTURA-MANUAL-CONTACTES-2026-12-25-01.md).

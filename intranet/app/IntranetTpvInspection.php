@@ -25,7 +25,8 @@ final class IntranetTpvInspection
         $reported=$reply['diagnostic_code']??null;
         $failure=$reply['_tpv_failure']??null;
         $remoteCodes=['TPV_PAY_CONFIG','TPV_PAY_ENVIRONMENT','TPV_PAY_INPUT','TPV_PAY_DATABASE',
-            'TPV_PAY_AUTH','TPV_PAY_ROLE','TPV_PAY_SNAPSHOT','TPV_PAY_QUERY'];
+            'TPV_PAY_AUTH','TPV_PAY_AUTH_CONFIG','TPV_PAY_AUTH_JOURNAL','TPV_PAY_AUTH_REPLAY',
+            'TPV_PAY_ROLE','TPV_PAY_SNAPSHOT','TPV_PAY_QUERY','TPV_PAY_SCHEMA'];
         if ($http!==null && $http>=400 && in_array($reported,$remoteCodes,true)) $code=$reported;
         elseif ($failure==='CLIENT_ENVIRONMENT') $code='TPV_CLIENT_ENVIRONMENT';
         elseif ($failure==='CLIENT_CONFIG') $code='TPV_CLIENT_CONFIG';
