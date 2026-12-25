@@ -4873,3 +4873,7 @@ Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contrac
 ## 2026-12-25 · DEC-INTRA-RUNTIME-EXTRA-KEYS-2026-12-25-01
 
 **ACORDADA expressament** per Meriem: ignorar claus privades addicionals sense importar-les, conservar gates i mode transitori, i distingir diagnòstics d'accés DEV sense valors sensibles. [Contracte i límits](DEC-INTRA-RUNTIME-EXTRA-KEYS-2026-12-25-01.md). ACC-001, codi i regressions candidates; PHP/hosting NV, cap activació ni desplegament.
+
+## 2026-12-25 · DEC-INTRA-FAC044-CANCEL-RETURN-2026-12-25-01 — Cancelar retorn i tornar a pendent de decidir
+
+**ACORDADA expressament per Meriem (25/12/2026):** afegir «Cancelar retorn» al costat d'«Indicar un problema» de Gestió de devolucions, tornar el retorn a pendent de decidir i respectar la rectificativa ja emesa. Abast FAC-044/UC028, mode transitori. [Contracte i límits](DEC-INTRA-FAC044-CANCEL-RETURN-2026-12-25-01.md). No anul·lar la factura, repetir el retorn ni alliberar reserves. Controls existents, sense activació ni desplegament.
