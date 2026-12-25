@@ -67,7 +67,9 @@ final class PendingRefundRuntimeOwner
             && is_int($case['confirmed_cents']??null) && $case['confirmed_cents']>=0
             && ($case['authorized_cents']??null)===$case['confirmed_cents']
             && is_int($case['requested_cents']??null)
-            && $case['requested_cents']-$case['confirmed_cents']===$case['reserved_cents']
+            && (!array_key_exists('transferred_cents',$case) || (is_int($case['transferred_cents']) && $case['transferred_cents']>0
+                && ($case['transfer_projection_status']??null)==='ACKNOWLEDGED'))
+            && $case['requested_cents']-$case['confirmed_cents']-($case['transferred_cents']??0)===$case['reserved_cents']
             && ($case['confirmed_cents']===0 || ($case['projection_status']??null)==='ACKNOWLEDGED');
     }
 
@@ -231,9 +233,10 @@ final class PendingRefundRuntimeOwner
             $result=(new PendingRefundCases($sif))->transferReservedWithdrawal($web,$case,$origin,$version,$actor,$name,
                 $destination,$context,CourseTermsFundEvidence::commercialEvidence($web,$config['providers']),$this->fence,
                 static function(PDO $s,PDO $w,array $scope)use($config,$digest):array {
-                    if ($digest!==null && $digest!==TransitionalCourseChangeEventBinding::digest($scope))
+                    $approval=ReservedWithdrawalApproval::read($s,$w,$scope,$config['approval_directory'],$config['approval_public_key']);
+                    if ($digest!==null && $digest!==ReservedWithdrawalApproval::token($scope,$approval))
                         throw new \DomainException('FAC044 preview changed');
-                    return ReservedWithdrawalApproval::read($s,$w,$scope,$config['approval_directory'],$config['approval_public_key']);
+                    return $approval;
                 },$writer,$audit,$preview,$selection);
             if ($preview) return ['ok'=>true]+$result; // finally rolls back the read-only preview.
             if (!$sif->inTransaction()||!$sif->commit()||$sif->inTransaction())

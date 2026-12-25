@@ -70,3 +70,29 @@ check($partial['schema']==='FAC044_WITHDRAWAL_PARTIAL_TRANSFER_V1' && \Prisma\Si
 $bad=$partial;$bad['reservation']['after'][$lot]=3501;
 reject(fn()=>\Prisma\Sif\Service\PendingRefundReservedTransferProof::decode($bad));
 echo "PASS withdrawal scope, strict preview/confirm, independent approval binding and grouped identity revision (no DB)\n";
+$remainingDisplay=['origin'=>'Baixa','resolution'=>'RETAINED','transferred_cents'=>1500,'destination_enrollment_id'=>43];
+$remainingRow=['requested_cents'=>5000,'authorized_cents'=>0,'confirmed_cents'=>0,'reserved_cents'=>0,'state'=>'CANCELLED'];
+$reason='Acord acreditat: agreement-1 · Justificació: conservar romanent';
+$scope=Cases::retentionScope($id,5,'actor','retain',$reason,42,[$lot=>3500],[$lot=>0]);
+$sealed=Cases::sealRetentionAllocation($scope,[]);
+$decoded=Cases::decodeRetentionEvent($id,['version'=>6,'actor_id'=>'actor','action_name'=>'retain','reason'=>$reason,
+    'allocation_json'=>json_encode($sealed,JSON_THROW_ON_ERROR)]);
+Cases::assertTransferredRetention($remainingRow,$remainingDisplay,$decoded,$partial);
+reject(fn()=>Cases::assertTransferredRetention(array_replace($remainingRow,['requested_cents'=>3500]),$remainingDisplay,$decoded,$partial));
+reject(fn()=>Cases::assertTransferredRetention($remainingRow,array_replace($remainingDisplay,['resolution'=>'DECISION_PENDING']),$decoded,$partial));
+reject(fn()=>Cases::assertTransferredRetention($remainingRow,$remainingDisplay,array_replace($decoded,['before'=>[$lot2=>3500]]),$partial));
+reject(fn()=>Cases::assertTransferredRetention($remainingRow,$remainingDisplay,array_replace($decoded,['event_version'=>5]),$partial));
+$split=Cases::splitDecisionEvidence([['enrollment_id'=>42,'lot_uuid'=>$lot,'reserved_cents'=>3500],
+    ['enrollment_id'=>42,'lot_uuid'=>$lot2,'reserved_cents'=>0]],[1000,0],3500);
+$splitScope=Cases::retentionScope($id,5,'actor','split',$reason,42,[$lot=>3500],[$lot=>1000]);
+$splitSeal=Cases::sealRetentionAllocation($splitScope,$split);
+check(Cases::splitReplaySelection($splitSeal)===[1000,0]);
+$splitDec=Cases::decodeRetentionEvent($id,['version'=>6,'actor_id'=>'actor','action_name'=>'split',
+    'reason'=>$reason.' · Retorn: 10.00 EUR · Conservat: 25.00 EUR','allocation_json'=>json_encode($splitSeal,JSON_THROW_ON_ERROR)]);
+Cases::assertTransferredRetention(array_replace($remainingRow,['state'=>'AUTHORIZED','authorized_cents'=>1000,'reserved_cents'=>1000]),
+    array_replace($remainingDisplay,['resolution'=>'PARTIAL_REFUND_AUTHORIZED']),$splitDec,$partial);
+reject(fn()=>Cases::splitDecisionEvidence([['enrollment_id'=>42,'lot_uuid'=>$lot,'reserved_cents'=>3500],
+    ['enrollment_id'=>42,'lot_uuid'=>$lot2,'reserved_cents'=>0]],[1000,1],3500));
+check(Owner::canOfferRetention(array_replace($candidate,['decide'=>true,'transferred_cents'=>1500,'reserved_cents'=>3500,'transfer_projection_status'=>'ACKNOWLEDGED'])));
+check(!Owner::canOfferRetention(array_replace($candidate,['decide'=>true,'transferred_cents'=>1500,'reserved_cents'=>3500,'transfer_projection_status'=>'PENDING'])));
+echo "PASS retained remainder and split, zero exhausted lots, original total and ACK gate\n";

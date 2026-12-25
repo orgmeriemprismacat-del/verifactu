@@ -5067,3 +5067,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-CONSULTA-TRANSFER-PARCIAL-2026-12-25-01 — Traspàs parcial amb romanent FAC044
 
 **ACORDADA per Meriem:** completar parcials/multifactura, integrar V12 i escriptors Moodle/PAY/SIF, mode transitori, cap flag activat. Increment PARCIAL: selecció explícita per lot, execució real nativa sota aprovació privada sense reassignació fiscal, conservació de romanents i confirmació ACK per tram; V12 i V5. Casos de múltiples rebuts/factures d'origen amb aprovació de no reassignació; propietari de reassignació multifactura i escriptors d'identitat vinculada pendents. QA MySQL/HTTP i configuració privada NV. [Decisió](DEC-INTRA-CONSULTA-TRANSFER-PARCIAL-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-TRANSFER-MULTIFACTURA-2026-12-25-01 — Reassignació multifactura i disposició del romanent
+
+**ACORDADA per Meriem:** integració de codi en main transitori, sense activar flags. Increment PARCIAL: propietari de baixa ordinària amb aprovació fiscal privada exacta per lot i parella de factures, journal de decisió/manifest i verificació de recuperació; conservació/split protegits sobre romanent post-ACK i V12/V5. No modifica documents emesos. Identitat vinculada #2208 pendent; PENDENT VALIDACIÓ FISCAL, QA MySQL/HTTP/visual i provisioning NV. [Decisió](DEC-INTRA-CONSULTA-TRANSFER-MULTIFACTURA-2026-12-25-01.md).

@@ -98,8 +98,9 @@ function project(c) {
     // Missing or invalid acknowledgement is a review, not a closed case.
     const projection_status=f>0?(Object.hasOwn(projectionLabels,c.projection_status)?c.projection_status:'REVIEW'):undefined;
     const transfer=Object.hasOwn(c,'transferred_cents')||['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution);
-    const transferAmountValid=transfer && Number.isSafeInteger(c.transferred_cents) && c.transferred_cents>0 &&
-        c.transferred_cents+f+b===r &&
+    const retained=c.retained_decision_cents??0;
+    const transferAmountValid=transfer && Number.isSafeInteger(retained) && retained>=0 && Number.isSafeInteger(c.transferred_cents) && c.transferred_cents>0 &&
+        c.transferred_cents+f+b+retained===r &&
         (c.resolution==='TRANSFERRED'?a===f&&!b:c.resolution==='TRANSFER_PROJECTION_PENDING'?a===f&&c.state==='REVIEW':a-f<=b);
     const transfer_projection_status=transfer?(transferAmountValid && Object.hasOwn(projectionLabels,c.transfer_projection_status)?
         c.transfer_projection_status:'REVIEW'):undefined;
@@ -440,10 +441,10 @@ function bindWorkflow(c) {
     const commands=[];
     const changeLink=pendingCourseChangeLink(c);
     if(changeLink) commands.push(['open_course_change','Tramitar canvi de curs']);
-    const protectedRetention=canDecide(c) && !Object.hasOwn(c,'transferred_cents') && c.retention_preview_only===false && ['Baixa','Anul·lació de curs'].includes(c.origin)
+    const protectedRetention=canDecide(c) && c.retention_preview_only===false && ['Baixa','Anul·lació de curs'].includes(c.origin)
         && Array.isArray(c.enrollment_ids) && c.enrollment_ids.length===1 && Number.isSafeInteger(c.enrollment_ids[0])
         && c.enrollment_ids[0]>0 && Number.isSafeInteger(c.reserved_cents) && c.reserved_cents>0
-        && c.authorized_cents===c.confirmed_cents && c.requested_cents-c.confirmed_cents===c.reserved_cents;
+        && c.authorized_cents===c.confirmed_cents && c.requested_cents-c.confirmed_cents-(c.transferred_cents||0)===c.reserved_cents;
     if (c.manage===true) {
         if (c.state==='AUTHORIZED') commands.push(['start','Marcar en tramitació']);
         if (c.g<2) commands.push(['incident','Indicar un problema']);
@@ -456,7 +457,7 @@ function bindWorkflow(c) {
     if (canDecide(c)) {
         // The server explicitly advertises a provisioned protection owner.
         // Old payloads and controls OFF may only consult the simulation.
-        if(c.reserved_cents>0&&!Object.hasOwn(c,'transferred_cents'))
+        if(c.reserved_cents>0)
             commands.push(['retain',protectedRetention?'Conservar els diners':'Consultar la conservació dels diners']);
         commands.push(['authorize','Autoritzar el retorn pendent']);
         if(c.origin==='Anul·lació de curs') commands.push(['change_pending','Marcar canvi de curs pendent']);

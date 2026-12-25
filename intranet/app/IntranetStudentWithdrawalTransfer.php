@@ -133,11 +133,12 @@ final class IntranetStudentWithdrawalTransfer
                 ||($result['amount_cents']??null)!==$amount||($result['remaining_cents']??null)!==$remaining
                 ||!is_int($result['receipt_count']??null)||$result['receipt_count']<1||$result['receipt_count']>count($selection)
                 ||!is_int($result['source_invoice_count']??null)||$result['source_invoice_count']<1||$result['source_invoice_count']>count($selection)
+                || (isset($result['invoice_scope_count']) && (!is_int($result['invoice_scope_count'])||$result['invoice_scope_count']<0||$result['invoice_scope_count']>count($selection)))
                 ||!is_string($result['scope_sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$result['scope_sha256'])
                 ||!is_bool($result['approval_ready']??null))
                 throw new RuntimeException('Resposta de revisió no verificable',503);
             if ($result['approval_ready']) $_SESSION['fac044_withdrawal_preview']=['key'=>$key,'digest'=>$result['scope_sha256'],'expires'=>time()+300];
-            return array_intersect_key($result,array_flip(['ok','status','case_id','version','origin','destination','amount_cents','remaining_cents','receipt_count','source_invoice_count','scope_sha256','approval_ready']));
+            return array_intersect_key($result,array_flip(['ok','status','case_id','version','origin','destination','amount_cents','remaining_cents','receipt_count','source_invoice_count','invoice_scope_count','scope_sha256','approval_ready']));
         }
         if (($result['status']??null)!=='PROJECTION_PENDING'||($result['case_id']??null)!==$input['case_id']
             ||($result['version']??null)!==$input['version']+1)

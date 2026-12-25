@@ -112,13 +112,14 @@ final class IntranetEnrollmentRefundSummary
             // with transfer fields fail closed instead of showing closure.
             $transfer=array_key_exists('transfer_resolution',$case)
                 || array_key_exists('transfer_projection_status',$case);
-            $transferred=null;
+            $transferred=null;$retained=null;
             if ($transfer) {
                 $resolution=$case['transfer_resolution']??null;
                 $status=$case['transfer_projection_status']??null;
                 $n=$case['transferred_cents']??null;
                 $terminal=$confirmed>0?'COMPLETED':'CANCELLED';
-                $valid=$individual && is_int($n) && $n>0 && $n+$confirmed+$reserved===$requested
+                $kept=$case['retained_cents']??0;
+                $valid=$individual && is_int($kept) && $kept>=0 && is_int($n) && $n>0 && $n+$confirmed+$reserved+$kept===$requested
                     && in_array($status,['PENDING','ACKNOWLEDGED'],true)
                     && (($resolution==='TRANSFER_PROJECTION_PENDING' && $state==='REVIEW' && $authorized===$confirmed)
                         || ($resolution==='TRANSFERRED' && $state===$terminal && $reserved===0 && $authorized===$confirmed)
@@ -127,6 +128,7 @@ final class IntranetEnrollmentRefundSummary
                 $label='Traspàs pendent de revisió';
                 if ($valid) {
                     $transferred=$n;
+                    if ($kept>0) $retained=$kept;
                     $amount=number_format($n/100,2,',','.') . ' €';
                     if ($confirmed>0 && $projection!=='ACKNOWLEDGED') {
                         $label='Traspàs registrat · Retorn anterior pendent de conciliació';
@@ -166,6 +168,7 @@ final class IntranetEnrollmentRefundSummary
                     'confirmed' => $individual ? $confirmed : null,
                 ];
                 if ($transfer) $item['transferred']=$transferred;
+                if ($retained!==null) $item['retained']=$retained;
                 if ($individual && $state==='DECISION_REQUIRED' && $item['case_id']!==null
                     && is_int($case['withdrawal_transfer_version']??null) && $case['withdrawal_transfer_version']>0
                     && $reserved>0 && $requested===$reserved+($transferred??0) && $authorized===0 && $confirmed===0)

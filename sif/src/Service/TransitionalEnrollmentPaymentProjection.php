@@ -265,6 +265,15 @@ final class TransitionalEnrollmentPaymentProjection
         return $this->prepare($db,'TRANSFER',$movementIds,$baseline,$audit,null,$replay);
     }
 
+    /** Only FAC044's owning transaction, after the signed approval and
+     * sealed scoped writes. No generic transfer gets scoped authorization. */
+    public function prepareReservedScopedTransfer(PDO $db,array $proof,array $audit):array
+    {
+        $p=PendingRefundReservedTransferProof::decode($proof);
+        if (!isset($p['invoice_scope'])) throw new \DomainException('REVIEW: missing FAC044 fiscal scope');
+        return $this->prepare($db,'TRANSFER',$p['projection']['movements'],$p['baseline'],$audit,null,false,$p);
+    }
+
     /** #2180/#2181 handoff. Require the exact completed, settled return.
      * Baseline is a durable pre-return proof, never inferred from current WEB.
      * Trusted producer must explicitly attest this exact owning PDO. */
@@ -331,13 +340,13 @@ final class TransitionalEnrollmentPaymentProjection
         return $expected;
     }
 
-    private function prepare(PDO $db,string $kind,array $moves,array $baseline,array $audit,?array $refund,bool $replay):array
+    private function prepare(PDO $db,string $kind,array $moves,array $baseline,array $audit,?array $refund,bool $replay,?array $scoped=null):array
     {
         self::transaction($db);
         $ids=array_keys($baseline);
         foreach ($ids as $id) if (!self::id($id)) throw new \DomainException('Invalid baseline enrollment');
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
-        $plan=self::plan($kind,$this->effects($db,$kind,$moves,$refund),$baseline,$refund['case_id']??null);
+        $plan=self::plan($kind,$this->effects($db,$kind,$moves,$refund,$scoped),$baseline,$refund['case_id']??null);
         $existing=$this->load($db,$plan['operation']);
         if ($existing!==null) {
             if ($existing['plan']!==$plan) throw new \DomainException('REVIEW: changed projection intent');
@@ -392,10 +401,10 @@ final class TransitionalEnrollmentPaymentProjection
         }
     }
 
-    private function effects(PDO $db,string $kind,array $moves,?array $refund):array
+    private function effects(PDO $db,string $kind,array $moves,?array $refund,?array $scoped=null,bool $recoverScope=false):array
     {
         if ($moves===[]||count($moves)>256) throw new \DomainException('REVIEW: invalid movement set');
-        $out=[];
+        $out=[];$scopeChildren=null;$scopedCount=0;
         foreach ($moves as $uuid) {
             if (!self::uuid($uuid)) throw new \DomainException('REVIEW: invalid movement UUID');
             $rows=self::rows($db,"SELECT m.* FROM enrollment_fund_movement m WHERE m.UUID_MOVEMENT=?
@@ -406,11 +415,42 @@ final class TransitionalEnrollmentPaymentProjection
             if ($m['CURRENCY']!=='EUR'||($m['UUID_CREDIT']??null)!==null
                 ||$m['MOVEMENT_TYPE']!==($kind==='TRANSFER'?'INTERNAL_TRANSFER':'REFUND_EXIT')
                 ||($kind==='TRANSFER'&&(!array_key_exists('SOURCE_UUID_FACTURA',$m)||!array_key_exists('DESTINATION_UUID_FACTURA',$m)
-                    ||$m['SOURCE_UUID_FACTURA']!==null||$m['DESTINATION_UUID_FACTURA']!==null))
+                    ))
                 ||($kind==='REFUND'&&($m['UUID_PAYMENT']!==($refund['uuid_payment']??null)||$m['ID_INSC_DESTI']!==null)))
                 throw new \DomainException('REVIEW: incompatible projection movement');
+            if ($kind==='TRANSFER' && ($m['SOURCE_UUID_FACTURA']!==null || $m['DESTINATION_UUID_FACTURA']!==null)) {
+                if ($scopeChildren===null) {
+                    if ($scoped===null && $recoverScope) {
+                        $rows=self::rows($db,"SELECT case_id,version,allocation_json FROM pending_refund_event
+                            WHERE action_name='transfer_pending'
+                            AND JSON_UNQUOTE(JSON_EXTRACT(allocation_json,'$.uuid_operation'))=? LIMIT 2 FOR UPDATE",[$m['UUID_OPERATION']]);
+                        if (count($rows)!==1) throw new \DomainException('REVIEW: missing original FAC044 scoped transfer');
+                        $scoped=PendingRefundReservedTransferProof::decode(json_decode($rows[0]['allocation_json'],true,16,JSON_THROW_ON_ERROR));
+                        if ($scoped['case_id']!==$rows[0]['case_id']||$scoped['case_version']+1!==(int)$rows[0]['version'])
+                            throw new \DomainException('REVIEW: mismatched FAC044 scoped transfer');
+                    }
+                    if ($scoped===null||!isset($scoped['invoice_scope'])||$scoped['projection']['movements']!==$moves)
+                        throw new \DomainException('REVIEW: incompatible scoped projection movement');
+                    [$original]=PendingRefundScopedTransfer::decode($scoped,$scoped['invoice_scope']);
+                    $scopeChildren=PendingRefundScopedTransfer::verify($db,$scoped,$original,true);
+                }
+                $child=$scopeChildren[$uuid]??null;
+                if ($child===null) throw new \DomainException('REVIEW: missing scoped movement');
+                $edges=self::rows($db,"SELECT UUID_SOURCE_MOVEMENT,IMPORT FROM enrollment_fund_movement_provenance
+                    WHERE UUID_MOVEMENT=? AND RELATION_TYPE='CONSUMES' ORDER BY ID LIMIT 257 FOR UPDATE",[$uuid]);
+                $consumed=[];
+                foreach ($edges as $edge) {
+                    $lot=$edge['UUID_SOURCE_MOVEMENT'];
+                    if (isset($consumed[$lot])) throw new \DomainException('REVIEW: duplicate scoped consumption');
+                    $consumed[$lot]=self::cents($edge['IMPORT']);
+                }
+                TransitionalEnrollmentInvoiceScopePlan::assertPersistedChild($child,$m,$consumed);++$scopedCount;
+            } elseif ($kind==='TRANSFER' && ($scoped!==null||$scopeChildren!==null)) {
+                throw new \DomainException('REVIEW: mixed scoped and unscoped projection');
+            }
             $out[]=['movement_uuid'=>$uuid,'origin'=>$o,'destination'=>$kind==='TRANSFER'?(int)$m['ID_INSC_DESTI']:null,'cents'=>$n];
         }
+        if ($scopeChildren!==null && (count($scopeChildren)!==count($out)||$scopedCount!==count($out))) throw new \DomainException('REVIEW: incomplete scoped projection');
         if ($kind==='REFUND') self::assertRefundEffectScope($refund??[],$out);
         return $out;
     }
@@ -602,7 +642,7 @@ final class TransitionalEnrollmentPaymentProjection
                 if ($verifiedIds!==$p['movements'])
                     throw new \DomainException('REVIEW: settled movement set changed');
             }
-            if (self::plan($p['kind'],$this->effects($sif,$p['kind'],$p['movements'],$proof),
+            if (self::plan($p['kind'],$this->effects($sif,$p['kind'],$p['movements'],$proof,null,true),
                 $base,$p['refund_case_id'])!==$p)
                 throw new \DomainException('REVIEW: persisted monetary effect changed');
             $this->assertLedger($sif,$p);
