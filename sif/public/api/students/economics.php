@@ -63,6 +63,24 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    // Manual invoice discovery needs FULL authorization, not a payment-table scan.
+    // No fiscal evidence, financial data, writes or feature activation here.
+    if (($payload['action'] ?? null) === 'manual_invoice_discovery_access') {
+        if (($config['env'] ?? null) !== 'development') {
+            throw SifException::forbidden('Manual invoice discovery is DEV only');
+        }
+        if (array_keys($payload) !== ['action']) {
+            throw SifException::validation('Invalid manual discovery authorization');
+        }
+        $queryConfig=$config['student_economics'] ?? [];
+        (new InternalStudentEconomicScopeResolver(
+            (array)($queryConfig['full_read_roles']??[]),
+            (array)($queryConfig['minimal_read_roles']??[])
+        ))->resolveFull($actor);
+        JsonResponse::send(['ok'=>true,'coverage'=>'MANUAL_INVOICE_DISCOVERY_ACCESS']);
+        return;
+    }
+
     // #2005: a deliberately narrow, DEV-only batch of positive evidence.
     // Reuse the same signed path, replay protection and server-side economic
     // role resolver. MINIMAL projections must not disclose payment methods.
