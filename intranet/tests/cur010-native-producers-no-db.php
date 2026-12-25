@@ -26,3 +26,11 @@ ok(str_contains($producer,'EnrollmentCancellationRuntime::withdrawal')&&str_cont
 ok(str_contains($sql,"IS_USED_LOCK(CONCAT('intra-cancel-2008:',OLD.ID))=CONNECTION_ID()")
     &&str_contains($sql,'BINARY operation_id=BINARY barrier')&&str_contains($sql,'OLD.PAGAMENT <=> NEW.PAGAMENT'),'trigger binds root, WEB lease and unchanged money');
 ok(!str_contains($producer,'SET PAGAMENT')&&!str_contains($producer,'SET A_PAGAR')&&!str_contains($producer,'putenv('),'producer does not mutate money or flags');
+
+$frozen=['members'=>[1=>['price_cents'=>5000,'payment_cents'=>5000]],'owner'=>'PACK'];
+$current=$frozen;$current['members'][1]['payment_cents']=3000;
+ok(!CourseCancellationNativeProducer::sameCommercialScope($frozen,$current,false),'unacknowledged approval rejects changed money');
+ok(CourseCancellationNativeProducer::sameCommercialScope($frozen,$current,true),'exact ACK tolerates later money decision on same family');
+$current['members'][1]['price_cents']=3000;
+ok(!CourseCancellationNativeProducer::sameCommercialScope($frozen,$current,true),'ACK never tolerates repricing');
+ok(CourseCancellationCommercialOwner::specialist(['TIPUS_INSC'=>'I','OBSERVACIONS'=>'CURS REGAL','gifts'=>0])==='UNVERIFIED_COMMERCIAL_OWNER','unlinked gift marker never ordinary');

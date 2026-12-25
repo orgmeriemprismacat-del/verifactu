@@ -32,9 +32,11 @@ try {
     http_response_code($status);
     // Never return SQL, credentials, personal data or raw exception messages.
     $specialistUnavailable=$status===409 && $e instanceof DomainException && $e->getMessage()==='CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE';
-    echo json_encode(['status'=>$specialistUnavailable?'SPECIALIST_EXECUTOR_UNAVAILABLE':match($status) {
+    $childUnavailable=$status===409 && $e instanceof DomainException && $e->getMessage()==='CUR010_CHILD_OWNER_UNAVAILABLE';
+    error_log('CUR010_COMMAND_FAILED code='.$status.' class='.get_class($e));
+    echo json_encode(['status'=>$specialistUnavailable?'SPECIALIST_EXECUTOR_UNAVAILABLE':($childUnavailable?'CHILD_OWNER_UNAVAILABLE':match($status) {
         401=>'SESSION_REQUIRED',403=>'ACCESS_DENIED',409=>'STALE_OR_UNAVAILABLE_EDITION',
         405=>'METHOD_NOT_ALLOWED',413=>'BODY_TOO_LARGE',415=>'JSON_REQUIRED',
         422=>'INVALID_REQUEST',default=>'PREVIEW_UNAVAILABLE_OR_EXECUTION_BLOCKED',
-    },'execution_allowed'=>false],JSON_THROW_ON_ERROR);
+    }),'execution_allowed'=>false],JSON_THROW_ON_ERROR);
 }

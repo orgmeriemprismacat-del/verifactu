@@ -18,16 +18,41 @@ final class CourseStatusReader
         return [(int)$year, $month, $order, (int)$asc];
     }
 
-    /** Single snapshot of the five existing WEB queries. Preserve main's gift eligibility guard. */
+    /** One consistent WEB census; unverified gift hints are never counted as paid or eligible. */
     public static function sql(): string
     {
         return <<<'SQL'
-SELECT c.CURS, c.NOM_CURS, c.ESTAT,
-       (SELECT count(*) FROM inscripcions WHERE inscripcions.`ANY` = c.`ANY` AND inscripcions.MES = c.MES AND inscripcions.CURS = c.CURS AND (`INSC CURS`='0' OR `INSC CURS`='1') AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))),
-       (SELECT count(*) FROM inscripcions WHERE inscripcions.`ANY` = c.`ANY` AND inscripcions.MES = c.MES AND inscripcions.CURS = c.CURS AND PAGAMENT > 0 AND A_PAGAR > 0 AND (`INSC CURS`='0' OR `INSC CURS`='1')),
-       (SELECT COUNT(ID) FROM inscripcions WHERE ( OBSERVACIONS LIKE '%CURS REGAL%' OR TIPUS_INSC = 'R' ) AND ( `INSC CURS` = '1' OR `INSC CURS` = '0' ) AND inscripcions.`ANY` = c.`ANY` AND inscripcions.MES = c.MES AND inscripcions.CURS = c.CURS),
-       (SELECT COUNT(ID) FROM inscripcions WHERE ENTITAT NOT LIKE '' and ENTITAT IS NOT NULL AND ( `INSC CURS` = '1' OR `INSC CURS` = '0' ) AND inscripcions.`ANY` = c.`ANY` AND inscripcions.MES = c.MES AND inscripcions.CURS = c.CURS)
-FROM curs c WHERE c.`ANY` = ? AND c.MES = ? ORDER BY c.CURS ASC
+WITH requested_period AS (SELECT ? AS edition_year, ? AS edition_month),
+active_enrollments AS (
+    SELECT i.ID,i.CURS,i.TIPUS_INSC,i.A_PAGAR,i.PAGAMENT,i.ENTITAT,i.USOC_PAYMENT_MODEL,
+           CASE WHEN UPPER(COALESCE(i.TIPUS_INSC,''))='R'
+                  OR UPPER(COALESCE(i.OBSERVACIONS,'')) LIKE '%CURS REGAL%'
+                  OR EXISTS (SELECT 1 FROM regal g WHERE g.USAT=i.ID)
+                THEN 1 ELSE 0 END AS gift_candidate,
+           CASE WHEN i.A_PAGAR=0 AND COALESCE(i.pag_observacions,'')<>''
+                  AND (SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI=BINARY i.pag_observacions)=1
+                  AND (SELECT COUNT(*) FROM regal g WHERE g.USAT=i.ID)=1
+                  AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI=BINARY i.pag_observacions
+                      AND g.USAT=i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA)
+                THEN 1 ELSE 0 END AS valid_gift
+    FROM inscripcions i JOIN requested_period p ON i.`ANY`=p.edition_year AND i.MES=p.edition_month
+    WHERE i.`INSC CURS` IN ('0','1')
+),
+counts AS (
+    SELECT CURS,
+           SUM(CASE WHEN gift_candidate=0 OR valid_gift=1 THEN 1 ELSE 0 END) AS registered,
+           SUM(CASE WHEN gift_candidate=0 AND PAGAMENT > 0 AND A_PAGAR > 0 THEN 1 ELSE 0 END) AS paid,
+           SUM(CASE WHEN gift_candidate=1 AND valid_gift=1 THEN 1 ELSE 0 END) AS gifts,
+           SUM(CASE WHEN (gift_candidate=0 OR valid_gift=1) AND
+                     (TRIM(COALESCE(ENTITAT,''))<>'' OR USOC_PAYMENT_MODEL='ENTITY_FINANCING')
+                THEN 1 ELSE 0 END) AS entities,
+           SUM(CASE WHEN gift_candidate=1 AND valid_gift=0 THEN 1 ELSE 0 END) AS gift_review
+    FROM active_enrollments GROUP BY CURS
+)
+SELECT c.CURS,c.NOM_CURS,c.ESTAT,COALESCE(n.registered,0),COALESCE(n.paid,0),
+       COALESCE(n.gifts,0),COALESCE(n.entities,0),COALESCE(n.gift_review,0)
+FROM curs c JOIN requested_period p ON c.`ANY`=p.edition_year AND c.MES=p.edition_month
+LEFT JOIN counts n ON n.CURS=c.CURS ORDER BY c.CURS ASC
 SQL;
     }
 
@@ -59,7 +84,7 @@ SQL;
         try {
             $stmt = $web->prepare(self::sql());
             if (!$stmt->bind_param('is', $year, $month) || !$stmt->execute() || !$stmt->store_result()
-                || !$stmt->bind_result($code, $title, $state, $registered, $paid, $gifts, $entities)) {
+                || !$stmt->bind_result($code, $title, $state, $registered, $paid, $gifts, $entities, $giftReview)) {
                 throw new RuntimeException('COURSE_STATUS_READ_FAILED', 503);
             }
             $rows = [];
@@ -68,7 +93,7 @@ SQL;
                 $rows[] = ['codi'=>(string)$code, 'titol'=>(string)$title,
                     'estat'=>(string)$state, 'estat_label'=>self::stateLabel((string)$state),
                     'inscrits'=>(int)$registered, 'pagats'=>(int)$paid,
-                    'regals'=>(int)$gifts, 'entitats'=>(int)$entities];
+                    'regals'=>(int)$gifts, 'entitats'=>(int)$entities, 'regals_revisio'=>(int)$giftReview];
             }
             if ($stmt->errno !== 0 || count($rows) !== $stmt->num_rows) {
                 throw new RuntimeException('COURSE_STATUS_READ_INCOMPLETE', 503);
@@ -124,7 +149,7 @@ SQL;
     {
         $e = static fn(mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $html = "<header class='course-status-result-header'><h2 class='course-status-result-title'>RESULTATS DE LA CERCA ".$e($month)."/".$e($year)."</h2></header>"
-            ."<div class='course-status-result-body'><p class='course-status-source small'>Recompte operatiu WEB (mode transitori). PAGATS: matrícula amb pagament projectat positiu i preu positiu; no implica liquidació completa ni conciliació SIF.</p>"
+            ."<div class='course-status-result-body'><p class='course-status-source small'>Recompte WEB transitori. Pagats: matrícules amb algun cobrament projectat (no implica liquidació completa ni conciliació SIF). Regals: només drets amb vinculació WEB acreditada.</p>"
             ."<div class='table-responsive course-status-table-scroll' tabindex='0' role='region' aria-label='Taula d’estat dels cursos'><table class='table table-striped table-bordered table-hover table-order text-center align-middle'><thead><tr>";
         foreach (['codi'=>'CURS','titol'=>'TÍTOL','inscrits'=>'INSCRITS','pagats'=>'PAGATS','altres'=>'ALTRES','estat'=>'ESTAT','accio'=>'ACCIÓ'] as $key=>$label) {
             $attr = in_array($key, ['codi','titol','estat'], true)
@@ -137,9 +162,11 @@ SQL;
             $code = $e($row['codi']);
             $gifts = $row['regals'] > 0 ? ' (+ '.$row['regals'].' REGAL'.($row['regals'] > 1 ? 'S' : '').')' : '';
             $entities = $row['entitats'] > 0 ? $row['entitats']." D'ENTITAT".($row['entitats'] > 1 ? 'S' : '') : '0';
+            $giftReview = (int)($row['regals_revisio']??0);
+            $review = $giftReview > 0 ? "<small class='course-status-gift-review'>".$giftReview." regal".($giftReview===1?'':'s')." en revisió</small>" : '';
             $color = match ($row['estat']) {'P'=>'lightOrange','0'=>'lightRed','1'=>'lightGreen','T'=>'lightPurple',default=>''};
             $html .= ($row['pagats'] < 5 ? "<tr class='text-danger'>" : "<tr>")
-                ."<td>".$code."</td><td>".$e($row['titol'])."</td><td>".$row['inscrits']."</td><td>".$row['pagats'].$e($gifts)."</td><td>".$e($entities)."</td>"
+                ."<td>".$code."</td><td>".$e($row['titol'])."</td><td>".$row['inscrits']."</td><td>".$row['pagats'].$e($gifts).$review."</td><td>".$e($entities)."</td>"
                 ."<td><span id='estat-".$e($year)."-".$e($month)."-".$code."' class='".$color."'>".$e($row['estat_label'])."</span></td>"
                 ."<td><i id='cns-info-".$code."' class='infoCurs material-icons'>info</i></td></tr>";
         }

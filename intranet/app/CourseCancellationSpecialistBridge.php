@@ -109,7 +109,7 @@ final class CourseCancellationSpecialistBridge
     private static function webRow(PDO $web,array $b):array
     {
         [$y,$m,$c]=explode(':',$b['edition_id'],3);
-        $q=$web->prepare("SELECT i.ID,i.IDPAG,i.TIPUS_INSC,i.TIPUS_DESC,i.USOC_PAYMENT_MODEL,i.GENERAT,i.CORREU,
+        $q=$web->prepare("SELECT i.ID,i.IDPAG,i.TIPUS_INSC,i.TIPUS_DESC,i.USOC_PAYMENT_MODEL,i.GENERAT,i.CORREU,i.OBSERVACIONS,
             i.`INSC CURS` AS state,i.PERENNE,i.QUI_BAIXA,i.MOTIU_BAIXA,
             (SELECT COUNT(*) FROM inscripcions o WHERE o.IDPAG=i.IDPAG) AS members,
             (SELECT COUNT(*) FROM regal g WHERE g.USAT=i.ID) AS gifts

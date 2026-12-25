@@ -78,12 +78,34 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
                 return (new EditionCancellationManifestRepository())->withRoot($this->sif,$requestId,$scope['edition_id'],$scope['actor'],
                     $command['from'],$fingerprint,
                     function(string $uuid)use($command,$requestId):array {
-                        $candidate=CourseCancellationBatchPlan::freezeConfirmed($command,$requestId,$uuid,$this->previewSource($command));
+                        $source=$this->previewSource($command);
+                        $candidate=CourseCancellationBatchPlan::freezeConfirmed($command,$requestId,$uuid,$source);
                         // Only the fresh-root builder: don't strand an edition
                         // with ordinary children already withdrawn and a missing
                         // specialist. The admission fence cleans proven orphans.
                         if (CourseCancellationSpecialistBridge::missingOwners($candidate['manifest'],$this->specialists)!==[])
                             throw new DomainException('CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE',409);
+                        // Ordinary UC006 also needs its native FAC044 owner.
+                        // Refuse a fresh root before any academic write if
+                        // the original actor lacks either circuit.
+                        $ordinary=array_filter($candidate['manifest']['children'],
+                            static fn(array $child):bool=>($child['commercial_owner']??'ORDINARY')==='ORDINARY');
+                        if ($ordinary!==[]) {
+                            require_once __DIR__.'/IntranetCancellationCommand.php';
+                            require_once __DIR__.'/PendingRefundInbox.php';
+                            [$actor,$roles]=SifAuthenticatedActor::fromUser($this->operator);
+                            if (!IntranetCancellationCommand::enabled() || !PendingRefundInbox::writable($actor,$roles)
+                                || getenv('SIF_PENDING_REFUNDS_DEV')!=='1' || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
+                                || getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
+                                throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
+                            // The paid UC006 gate is independent. A paid
+                            // child must not strand the rest of the roster.
+                            $byId=array_column($source['enrollments'],null,'id');
+                            foreach ($ordinary as $child) {
+                                if (($byId[$child['enrollment_id']]['web_paid_cents']??0)>0 && getenv('INTRA_CANCELLATION_2008_PAID')!=='1')
+                                    throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
+                            }
+                        }
                         return $candidate;
                     },
                     fn(PDO $db,string $edition,string $request):bool=>$db===$this->sif && $edition===$scope['edition_id']

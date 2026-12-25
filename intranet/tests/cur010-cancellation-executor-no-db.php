@@ -95,3 +95,12 @@ foreach (['PACK','GRUP','USOC','REGAL'] as $kind) {
     $check(array_column($special->steps,'enrollment_id')===[2]);
 }
 echo "PASS 4 specialist cases never dispatch unsafe individual cancellation and do not starve other children\n";
+
+$owner->f=$initial;
+$owner->f['children'][1]['academic']='COMMITTED';$owner->f['children'][1]['reservation']='NO_CASE_VERIFIED';
+$owner->f['edition_commit']='COMMITTED';$owner->f['notifications']='STAGED';$owner->f['messages']=['student'=>'QA','archive'=>'QA'];$owner->steps=[];
+$qa=$run->confirm($command,$id,'');
+$check($qa['status']==='ACADEMIC_COMPLETED_TEST_NOTICES' && $qa['http_status']===200 && $qa['communications']==='STAGED' && $owner->steps===[]);
+$check(!CourseCancellationBatchExecutor::allTestDelivered(array_replace($owner->f,['messages'=>['student'=>'QA','archive'=>'PENDING']])));
+$check(!CourseCancellationBatchExecutor::allTestDelivered(array_replace($owner->f,['messages'=>['student'=>'ACCEPTED','archive'=>'QA']])));
+echo "PASS QA is a completed test transport, not a natural ACK\n";

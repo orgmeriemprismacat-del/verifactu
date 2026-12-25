@@ -13,7 +13,7 @@
     let rows = new Map();
     let edition = null;
     let impactRequest = null;
-    let impact = null;
+    const impacts = new Map(); // fingerprint per selected cancellation, never shared across editions
     let saving = false;
     const uncertain = new Map(); // No automatic repeat after ambiguous results.
     const saveButton = () => root.querySelector('#guardar-canvis-envia');
@@ -34,9 +34,9 @@
             !count(a.enrollments_total) || !count(a.enrollments_withdrawn) || a.enrollments_withdrawn>a.enrollments_total ||
             !count(m.reserved_enrollments) || m.reserved_enrollments>a.enrollments_withdrawn ||
             !count(m.children_to_review) || m.children_to_review>a.enrollments_total ||
-            (m.linked_cases!==null && (!count(m.linked_cases) || m.linked_cases>a.enrollments_withdrawn)) ||
+            (m.linked_cases!==null && (!count(m.linked_cases) || m.linked_cases>a.enrollments_withdrawn*100)) ||
             (m.initial_reserved_cents!==null && !count(m.initial_reserved_cents)) ||
-            (m.pending_decision_cases!=null && (!count(m.pending_decision_cases) || m.pending_decision_cases>m.reserved_enrollments)) ||
+            (m.pending_decision_cases!=null && (!count(m.pending_decision_cases) || (m.linked_cases!==null && m.pending_decision_cases>m.linked_cases))) ||
             !['ACKNOWLEDGED','STAGED','NOT_STARTED','UNKNOWN'].includes(c.state)) return false;
         if (c.groups===null) return true;
         return !!c.groups && ['students','tutors','archives','internal'].every(g=>
@@ -99,9 +99,9 @@
         if (m.pending_decision_cases==null) {
             body.append(summaryLine('Estat actual de la decisió econòmica','No acreditat','warn'));
         } else if (m.pending_decision_cases>0) {
-            body.append(summaryLine(m.pending_decision_cases+' expedients amb diners per decidir','Pendent de decidir','neutral'));
+            body.append(summaryLine(m.pending_decision_cases+' expedients per decidir','Pendent de decidir','neutral'));
         } else {
-            body.append(summaryLine('Cap expedient amb diners pendents de decidir','Sense decisions pendents','neutral'));
+            body.append(summaryLine('Cap expedient pendent de decidir','Sense decisions pendents','neutral'));
         }
         if(m.children_to_review>0) body.append(summaryLine(m.children_to_review+' matrícules amb evidència econòmica pendent','En revisió','warn'));
         if(m.linked_cases===null || m.linked_cases>0 || m.children_to_review>0) {
@@ -122,7 +122,7 @@
             body.append(element('p','course-summary-warning','Baixes especialitzades pendents'+
                 (owners.length?': '+owners.join(', '):'')+'. No s’ha acreditat la baixa ni la decisió econòmica d’aquests casos.'));
         }
-        if (testDelivered) body.append(element('p','course-summary-warning','Correus enviats a l’adreça de test; no equivalen a l’acceptació dels destinataris reals. Conserva la referència de l’operació.'));
+        if (testDelivered) body.append(element('p','course-summary-warning','Correus enviats a l’adreça de test; no equivalen a l’acceptació dels destinataris reals. Conserva la referència de l’operació; el test no allibera el circuit d’ACK real.'));
         if (status==='OWNER_RESULT_UNKNOWN') body.append(element('p','course-summary-warning','El darrer pas té un resultat incert; conserva la referència original. El resum mostra els darrers rebuts verificats.'));
         const actions=element('div','course-summary-actions');
         if (retry && canConfirm()) {
@@ -175,6 +175,13 @@
                     c.accepted+' acceptades, '+c.qa+' enviades al correu de test, '+c.not_sent+' no enviades, '+c.review+' en revisió.'};
             return {done:false, text:'Acadèmic: canvi confirmat. Comunicacions: resultat incomplet; no repetir.'};
         }
+        if (change.to === '0' && result?.status==='ACADEMIC_COMPLETED_TEST_NOTICES' &&
+            result.request_id===requestId && result.academic==='COMMITTED' && result.communications==='STAGED' &&
+            result.economic==='SEPARATE_DECISIONS' && count(result.children_total) &&
+            result.children_verified===result.children_total && result.notice_counts &&
+            count(result.notice_counts.qa) && result.notice_counts.qa>0 &&
+            ['accepted','pending','review'].every(k=>result.notice_counts[k]===0))
+            return {done:true,text:'Anul·lació desada. Comunicats enviats exclusivament a test; no equival a ACK real.'};
         if (change.to === '0' && result?.status === 'ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE' &&
             result.academic === 'COMMITTED' && result.economic === 'SEPARATE_DECISIONS' &&
             result.communications === 'ACKNOWLEDGED' && result.request_id === requestId)
@@ -194,6 +201,8 @@
                 ' matrícules conciliades. Economia: decisions separades. Comunicacions: '+mail+counts+
                 '. Conserva la referència original; no generis una anul·lació nova.'};
         }
+        if (result?.status === 'CHILD_OWNER_UNAVAILABLE')
+            return {done:false,text:'No s’ha iniciat l’anul·lació: el circuit de baixa o Gestió de devolucions no està autoritzat a DEV. No s’ha modificat cap matrícula.'};
         if (result?.status === 'SPECIALIST_EXECUTOR_UNAVAILABLE')
             return {done:false,text:'No s’ha iniciat l’anul·lació: falta un executor especialitzat o una classificació acreditada. No s’han donat de baixa les matrícules.'};
         if (result?.status === 'STALE_EDITION' || result?.status === 'ALREADY_TARGET')
@@ -248,7 +257,7 @@
         button?.setAttribute('aria-busy','true');
         active?.abort();
         impactRequest?.abort();
-        const frozenImpact = impact;
+        const frozenImpacts = new Map(impacts);
         root.querySelector('#course-status-operation-rows')?.replaceChildren();
         const controls = [...root.querySelectorAll('button,input,select')].filter(el=>el!==button);
         const states = controls.map(el=>el.disabled);
@@ -257,6 +266,7 @@
             for (const [code,change] of batch) {
                 const requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
                 const key = operationKey(code);
+                const frozenImpact = frozenImpacts.get(code);
                 const fingerprint = change.to === '0' && frozenImpact?.code===code &&
                     frozenImpact.edition===edition && frozenImpact.from===change.from ? frozenImpact.fingerprint : null;
                 uncertain.set(key,requestId);
@@ -272,13 +282,12 @@
                     if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('unverified');
                     const result=await response.json();
                     const description=describeResult(result,change,requestId);
-                    const blockedBeforeRoot=response.status===409 && result.status==='SPECIALIST_EXECUTOR_UNAVAILABLE';
+                    const blockedBeforeRoot=response.status===409 && ['SPECIALIST_EXECUTOR_UNAVAILABLE','CHILD_OWNER_UNAVAILABLE'].includes(result.status);
                     operationResult(code,description.text+' Referència: '+requestId,blockedBeforeRoot || (response.ok && description.done)?null:retry,result,original);
                     // No new root or enrollment effects: don't show a false
                     // recovery button. Keep the operation reference for inspection.
-                    if (blockedBeforeRoot) {proposals.delete(code); break;}
+                    if (blockedBeforeRoot) {uncertain.delete(key); proposals.delete(code); break;}
                     if (!response.ok || !description.done) {
-                        if (change.to === '0' && result.request_id === requestId && result.status === 'OWNER_ACK_PENDING') continue;
                         break;
                     }
                     uncertain.delete(key); proposals.delete(code);
@@ -295,7 +304,7 @@
         }
     };
     const clearImpact = () => {
-        impactRequest?.abort(); impactRequest = null; impact = null;
+        impactRequest?.abort(); impactRequest = null;
         const panel = root.querySelector('#course-status-impact');
         const body = root.querySelector('#course-status-impact-body');
         const message = root.querySelector('#course-status-impact-message');
@@ -316,7 +325,7 @@
         if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,50}$/.test(code)) {
             clearImpact(); panel.hidden = false; message.textContent = 'Identitat d’edició no compatible amb el lector d’impacte.'; return;
         }
-        clearImpact();
+        clearImpact(); impacts.delete(code);
         const controller = new AbortController();
         impactRequest = controller;
         panel.hidden = false; message.textContent = 'Consultant l’impacte de ' + code + '…';
@@ -343,11 +352,11 @@
             // Keep the entire fragment inert even if the owner view changes later.
             for (const control of body.querySelectorAll('button,input,select,textarea,fieldset')) control.disabled = true;
             for (const link of body.querySelectorAll('a[href]')) link.removeAttribute('href');
-            impact = {code, edition, from:change.from, fingerprint:result.fingerprint};
-            message.textContent = 'Impacte consultat de ' + code + '. Impacte consultiu; pots desar els canvis amb el botó de la taula.' + (canConfirm() ? '' : ' Desament bloquejat.');
+            impacts.set(code,{code, edition, from:change.from, fingerprint:result.fingerprint});
+            message.textContent = 'Impacte consultat de ' + code + '. El botó Desa canvis i envia executa el circuit real.' + (canConfirm() ? '' : ' Desament bloquejat.');
         } catch (error) {
             if (impactRequest !== controller || error.name === 'AbortError') return;
-            impact = null; body.replaceChildren();
+            impacts.delete(code); body.replaceChildren();
             message.textContent = error.message || 'Previsualització no disponible.';
         }
     };
@@ -428,11 +437,11 @@
             }
         }
         rows = next;
-        if (invalid) notice('S’han descartat propostes perquè el curs o l’estat original ha canviat.');
+        if (invalid) notice('S’han descartat canvis seleccionats perquè el curs o l’estat original ha canviat.');
         paintStates();
     };
     const resetProposals = message => {
-        clearImpact(); proposals.clear();
+        clearImpact(); impacts.clear(); proposals.clear();
         paintStates();
         notice(message);
     };
@@ -455,7 +464,7 @@
         active?.abort();
         const controller = new AbortController();
         active = controller;
-        clearImpact();
+        clearImpact(); impacts.clear();
         const data = new FormData(form);
         const requestedEdition = JSON.stringify([data.get('any'), data.get('mes')]);
         if (edition !== requestedEdition) {
@@ -545,7 +554,7 @@
             const code = stateButton.dataset.courseStateCode;
             const row = rows.get(code);
             if (!row || uncertain.has(operationKey(code)) || !cycle.includes(row.from)) return;
-            clearImpact();
+            clearImpact(); impacts.delete(code);
             const current = proposals.get(code)?.to ?? row.from;
             const to = cycle[(cycle.indexOf(current) + 1) % cycle.length];
             if (to === row.from) proposals.delete(code);
