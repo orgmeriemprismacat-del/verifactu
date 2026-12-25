@@ -253,11 +253,16 @@ final class HistoricalPaymentAccess
         $scope = self::scope($rows, $route);
         if ($nativeSource !== null && $scope['source'] !== $nativeSource) throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         self::assertCanonicalGates($scope['source'], $nativeSource !== null);
+        if ($nativeSource === 'CURS') {
+            (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($this->sif, $scope['id_insc'], $idpag);
+        }
         self::assertPending($rows);
         if ($scope['source'] === 'CURS') {
             // A historical/native unversioned invitation cannot inherit a cp2
             // admission from a different tab, even for the current contact.
-            (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($this->sif, $scope['id_insc'], $idpag);
+            if ($nativeSource !== 'CURS') {
+                (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($this->sif, $scope['id_insc'], $idpag);
+            }
             if (CoursePayerEvents::latest($this->sif, $idpag, 'LINK') !== null)
                 throw new RuntimeException('HISTORICAL_INVITATION_SUPERSEDED');
         }
