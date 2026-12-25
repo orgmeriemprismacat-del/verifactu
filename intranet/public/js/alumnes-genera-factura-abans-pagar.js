@@ -38,14 +38,56 @@ var requestMain = $.ajax({
     url: path + "mostrarMain.php",
     method: "GET",
     data: { url: urlPagina },
-    dataType: "html"
+    dataType: "html",
+    timeout: 30000
 });
 
-requestMain.done(function(message) {
-    $('.mainpanel').html(message);
+// The initial response is the only one that cannot depend on the modal
+// infrastructure contained in the response itself. Never inject raw errors,
+// login HTML or exception messages.
+function showUc004InitialLoadError(xhr, textStatus) {
+    const status = Number(xhr && xhr.status) || 0;
+    const candidate = xhr && typeof xhr.getResponseHeader === 'function'
+        ? xhr.getResponseHeader('X-UC004-Reference') : '';
+    const reference = /^[a-f0-9]{16}$/.test(candidate || '') ? candidate : '';
+    const message = status === 401 ? 'La sessió ha caducat. Torna a iniciar sessió.'
+        : status === 403 ? 'No tens autorització per obrir aquest apartat.'
+        : status === 503 ? 'El servei de factura abans de pagar no està disponible temporalment.'
+        : textStatus === 'timeout' ? 'El servidor no ha respost dins del temps previst.'
+        : 'No s’ha pogut carregar el formulari de factura abans de pagar.';
+    const heading = $('<div>').addClass('breadcrump d-flex align-items-center pb-2 border-bottom');
+    heading.append($('<button>').attr({type:'button','aria-label':'Obre/tanca el menú'})
+        .addClass('btn-menu d-flex text-white border-0 background-prisma align-items-center justify-content-center mr-3 rounded-circle')
+        .append($('<i>').addClass('material-icons').attr('aria-hidden','true').text('more_vert')),
+        $('<h1>').text('Alumnes / Generar factura abans de pagar'));
+    const alert = $('<div>').addClass('alert alert-danger mt-3').attr('role','alert')
+        .append($('<h2>').addClass('h5').text('No es pot obrir l’apartat' + (status ? ' · HTTP ' + status : '')),
+            $('<p>').text(message));
+    if (reference) alert.append($('<p>').text('Referència: ' + reference));
+    alert.append($('<a>').addClass('btn btn-outline-danger')
+        .attr('href', status === 401 ? '/' : urlPagina)
+        .text(status === 401 ? 'Inicia sessió' : 'Recarrega'));
+    $('.mainpanel').empty().append($('<div>').addClass('p-3').append(heading, alert));
+}
 
-    setupUc004Workspace();
-    initializeSecureUc004();
+requestMain.done(function(message) {
+    try {
+        const fragment = $('<div>').append($.parseHTML(message, document, false));
+        // A 200 containing a login or incomplete/old response is not a workspace.
+        const required = ['content-page', 'genera-factura-pas-1', 'genera-factura-pas-2',
+            'genera-factura-pas-3', 'dni', 'cercar-alumne', 'entitat-dispo',
+            'modalLoading', 'modalErrors', 'modalSuccess'];
+        if (!required.every(id => fragment.find('#' + id).length === 1)) {
+            showUc004InitialLoadError(null, 'invalid_view');
+            return;
+        }
+        $('.mainpanel').empty().append(fragment.contents());
+        setupUc004Workspace();
+        initializeSecureUc004();
+    } catch (error) {
+        showUc004InitialLoadError(null, 'invalid_view');
+        return;
+    }
 
     $(window).click(function() {
         $('.select .select-list').hide();
@@ -325,13 +367,8 @@ requestMain.done(function(message) {
     });
 });
 
-requestMain.fail(function(jqXHR, textStatus, errorThrown) {
-    errorFunction(
-        jqXHR,
-        textStatus,
-        errorThrown,
-        "Hi ha hagut un error en el request Main: "
-    );
+requestMain.fail(function(jqXHR, textStatus) {
+    showUc004InitialLoadError(jqXHR, textStatus);
 });
 
 function uc004SetStep(step) {

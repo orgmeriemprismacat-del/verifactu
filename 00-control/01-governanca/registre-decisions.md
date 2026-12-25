@@ -4934,3 +4934,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-CUR010-FAC044-RESERVA-2026-12-25-01
 
 **ACORDADA** integració exclusiva de codi, mode transitori i cap flag activat. Increment parcial: reutilització nativa de reserva ordinària acreditada, revalidació del hash dels lots originals i ACK UC028, protecció directa de taules comercials i candidata respGrups. Especialistes econòmics, split posterior, escriptors externs i QA física pendents. [Decisió](DEC-CUR010-FAC044-RESERVA-2026-12-25-01.md). NO GO operatiu.
+
+## 2026-12-25 · DEC-UC004-INITIAL-VIEW-503-2026-12-25-01 — Renderitzat inicial i diagnòstic UC004
+
+**ACORDADA per Meriem:** vista inicial sense monòlit legacy, diagnòstic segur correlacionat i error al panell; integració a main autoritzada, mode transitori i gates/ACL/flags intactes. [Decisió i evidència](DEC-UC004-INITIAL-VIEW-503-2026-12-25-01.md). Node 9/9 PASS; PHP i HTTP/hosting NV, cap desplegament.

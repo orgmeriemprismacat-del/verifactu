@@ -8,6 +8,78 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
 $root = dirname(__DIR__, 2);
+// UC004 has its own read-only view. Do not load UC001 or the legacy monolith
+// for this route, even when the response is an error.
+if (($_GET['url'] ?? null) === '/alumnes/genera-factura-abans-pagar/') {
+    $stage = 'METHOD';
+    $level = ob_get_level();
+    ob_start();
+    try {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+            header('Allow: GET');
+            throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
+        }
+        $stage = 'ROUTE';
+        if (array_keys($_GET) !== ['url']) throw new RuntimeException('INVALID_ROUTE', 422);
+        $stage = 'DEV_GATE';
+        require_once $root . '/app/SifInvoiceBeforePaymentAccess.php';
+        if (!SifInvoiceBeforePaymentAccess::devEnabled()) throw new RuntimeException('UC004_DEV_FLAG_OFF', 503);
+        $stage = 'ORIGIN';
+        require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+        LegacyInvoiceMutationAuthorization::assertSameOrigin();
+        $stage = 'SESSION';
+        require $root . '/app/inc/comprovarSessio.php';
+        if (!($configOk ?? false) || session_status() !== PHP_SESSION_ACTIVE) {
+            // The session bootstrap records a controlled stage and distinguishes
+            // an unavailable backend from a genuinely absent/invalid session.
+            if (isset($intraSessionStage) && is_string($intraSessionStage)
+                && preg_match('/^SESSION_[A-Z_]{1,48}$/D', $intraSessionStage) === 1) {
+                $stage = $intraSessionStage;
+            }
+            $sessionStatus = ($intraSessionFailureStatus ?? 401) === 503 ? 503 : 401;
+            throw new RuntimeException('SESSION_REQUIRED', $sessionStatus,
+                ($intraSessionError ?? null) instanceof Throwable ? $intraSessionError : null);
+        }
+        $stage = 'ACL_READ';
+        SifInvoiceBeforePaymentAccess::devUser();
+        session_write_close();
+        $stage = 'RENDER';
+        require_once $root . '/app/Uc004InvoiceBeforePaymentPageView.php';
+        $html = Uc004InvoiceBeforePaymentPageView::render();
+        while (ob_get_level() > $level) ob_end_clean();
+        header('Content-Type: text/html; charset=utf-8');
+        echo $html;
+    } catch (Throwable $error) {
+        while (ob_get_level() > $level) ob_end_clean();
+        $code = (int) $error->getCode();
+        $status = in_array($code, [401, 403, 405, 422, 503], true) ? $code : 503;
+        $reference = bin2hex(random_bytes(8));
+        $cause = $error->getPrevious() ?? $error;
+        // Never log arbitrary messages, stacks, credentials, DNI, URLs or SQL.
+        $kind = $cause instanceof Error ? 'PHP_ERROR'
+            : ($cause instanceof mysqli_sql_exception ? 'DB_ERROR' : 'EXCEPTION');
+        $reason = in_array($cause->getMessage(), [
+            'UC004_DEV_FLAG_OFF', 'SESSION_REQUIRED', 'METHOD_NOT_ALLOWED', 'INVALID_ROUTE',
+            'INTRA_LEGACY_DB_CREDENTIALS_NOT_SEPARATE', 'INTRA_LEGACY_DB_INCOMPLETE',
+            'INTRA_LEGACY_DB_INVALID', 'INTRA_LEGACY_DB_ENVIRONMENT',
+            'INTRA_LEGACY_DB_PRIVATE_CONFIG_UNAVAILABLE', 'INTRA_LEGACY_DB_PRIVATE_CONFIG_INVALID',
+        ], true) ? $cause->getMessage() : 'UNSPECIFIED';
+        error_log("INTRA_UC004_INITIAL_VIEW_FAIL ref={$reference} stage={$stage} http={$status} kind={$kind} reason={$reason}");
+        http_response_code($status);
+        header('Content-Type: text/html; charset=utf-8');
+        header('X-UC004-Reference: ' . $reference);
+        // Preserve the existing error notification hook when it is available.
+        try {
+            require_once $root . '/app/inc/missatgesError.php';
+            missatgeError($status);
+        } catch (Throwable $ignored) {
+            echo '<div role="alert">No es pot carregar Generar factura abans de pagar.</div>';
+        }
+        echo '<p class="text-centrat">Referència: ' . $reference . '</p>';
+    }
+    exit;
+}
+
 require_once $root . '/app/Uc001ReadChannelGate.php';
 require_once $root . '/app/Uc001InvoicePageView.php';
 require_once $root . '/app/SifInvoiceReadContext.php';
@@ -15,22 +87,6 @@ require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/app/inc/missatgesError.php';
 
 try {
-    if (($_GET['url'] ?? null) === '/alumnes/genera-factura-abans-pagar/') {
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
-        if (array_keys($_GET) !== ['url']) throw new RuntimeException('INVALID_ROUTE', 422);
-        require_once $root . '/app/SifInvoiceBeforePaymentAccess.php';
-        if (!SifInvoiceBeforePaymentAccess::devEnabled()) throw new RuntimeException('UC004_DEV_FLAG_OFF', 503);
-        LegacyInvoiceMutationAuthorization::assertSameOrigin();
-        require $root . '/app/inc/comprovarSessio.php';
-        if (!($configOk ?? false)) throw new RuntimeException('SESSION_REQUIRED', 401);
-        $user = SifInvoiceBeforePaymentAccess::devUser();
-        require_once $root . '/app/Intranet.php';
-        $intranet = new Intranet(serialize($user));
-        session_write_close();
-        header('Content-Type: text/html; charset=utf-8');
-        echo $intranet->mostrarFacturaAbansPagarDev();
-        exit;
-    }
     // CUR-002: independent READ ACL, no generic legacy dispatch.
     if (($_GET['url']??null)==='/curs/mostrar-curs/') {
         if (($_SERVER['REQUEST_METHOD']??'')!=='GET') {
