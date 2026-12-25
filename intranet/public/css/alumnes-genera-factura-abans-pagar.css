@@ -112,3 +112,9 @@
     #uc004-workspace .uc004-search{align-items:stretch;flex-direction:column}
     #uc004-workspace .uc004-footer-actions .uc004-button{width:100%}
 }
+
+/* Search feedback occupies a reserved line immediately below the results.
+   The other asynchronous operations use an unobtrusive fixed status. */
+#uc004-workspace .uc004-search-status{min-height:22px;line-height:22px;font-size:13px;color:var(--uc004-primary);text-align:left}
+#uc004-workspace #modalLoading{position:fixed;right:24px;bottom:20px;z-index:1050;max-width:calc(100vw - 48px);margin:0;box-shadow:0 2px 10px #223a5c26}
+@media(max-width:600px){#uc004-workspace #modalLoading{right:12px;bottom:12px;max-width:calc(100vw - 24px)}}
