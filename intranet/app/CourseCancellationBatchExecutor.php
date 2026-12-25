@@ -103,7 +103,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
         }
         if (($row['handoff']??null)!=='VERIFIED') throw new DomainException('CUR010 handoff unverified',409);
         if (($row['academic']??null)==='COMMITTED') {
-            if (!in_array($row['reservation']??null,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)) $fac044();
+            if (!in_array($row['reservation']??null,['RESERVED','FISCAL_ONLY','ENTITLEMENT_ONLY','NO_CASE_VERIFIED'],true)) $fac044();
             return true;
         }
         $status=$baixa('resume',null);
@@ -195,7 +195,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
         $completed=0;
         foreach ($facts['children']??[] as $child)
             if (($child['academic']??null)==='COMMITTED'
-                && in_array($child['reservation']??null,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)) $completed++;
+                && in_array($child['reservation']??null,['RESERVED','FISCAL_ONLY','ENTITLEMENT_ONLY','NO_CASE_VERIFIED'],true)) $completed++;
         $notices=['accepted'=>0,'qa'=>0,'pending'=>0,'review'=>0];
         foreach ($facts['messages']??[] as $message) {
             $key=match($message){'ACCEPTED'=>'accepted','QA'=>'qa','PENDING'=>'pending',default=>'review'};

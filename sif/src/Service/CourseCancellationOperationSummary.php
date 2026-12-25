@@ -19,6 +19,24 @@ final class CourseCancellationOperationSummary
                 || ($row['child_key']??null)!==$c['child_key'] || ($row['academic']??null)!=='COMMITTED') {$review++;continue;}
             $academic++;
             $kind=$row['reservation']??null;
+            if (isset($row['reservation_cases'])) {
+                try {
+                    $set=\Prisma\Sif\Repository\EditionCancellationManifestRepository::specialistCases($row['specialist_owner'],$row['reservation_cases']);
+                    if ($set['reservation']!==$kind || $set['released_cents']!==($row['initial_reserved_cents']??null))
+                        throw new \DomainException('case set differs');
+                    if ($kind==='RESERVED') $reserved++;
+                    foreach ($set['cases'] as $role=>$part) {
+                        $case=$part['case_id'];if ($case===null) continue;
+                        if (isset($cases[$case])) {$casesKnown=false;$amountKnown=false;continue;}
+                        $cases[$case]=true;
+                        if ($part['cents']>9007199254740991-$amount) $amountKnown=false;
+                        else $amount+=$part['cents'];
+                        $decision=$row['case_decisions'][$role]??null;
+                        if (!is_bool($decision)) $pendingKnown=false;elseif ($decision) $pending++;
+                    }
+                } catch (\Throwable) {$review++;}
+                continue;
+            }
             if ($kind==='NO_CASE_VERIFIED') continue;
             if (!in_array($kind,['RESERVED','FISCAL_ONLY'],true)) {$review++;continue;}
             $case=$row['reservation_case_id']??null;
@@ -94,7 +112,7 @@ final class CourseCancellationOperationSummary
             if (!is_string($state)) return null;
             $p=\Prisma\Sif\Domain\PendingRefundCasePolicy::project($state,...$n);
             return match($state) {
-                'DECISION_REQUIRED'=>true,
+                'DECISION_REQUIRED','ENTITLEMENT_REVIEW'=>true,
                 'AUTHORIZED','IN_PROGRESS','PARTIAL'=>$p['reserved_cents']>$p['pending_cents'],
                 'COMPLETED','CANCELLED'=>false,
                 default=>null,

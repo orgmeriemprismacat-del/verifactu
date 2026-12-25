@@ -161,7 +161,7 @@ final class CourseCancellationBatchPlan
             if ($frozen!==null && $frozen!=='ORDINARY'
                 && (!in_array($frozen,['PACK','GRUP','USOC','REGAL'],true) || ($r['specialist_owner']??null)!==$frozen
                     || ($r['academic']??null)!=='COMMITTED' || ($r['pay']??null)!=='VERIFIED' || ($r['handoff']??null)!=='VERIFIED'
-                    || !in_array($r['reservation']??null,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)
+                    || !in_array($r['reservation']??null,['RESERVED','FISCAL_ONLY','ENTITLEMENT_ONLY','NO_CASE_VERIFIED'],true)
                     || !is_array($r['terminal_evidence']??null))) {
                 $held[]=self::action('SPECIALIST_REVIEW_REQUIRED',$id)+['owner'=>$frozen];continue;
             }
@@ -181,7 +181,7 @@ final class CourseCancellationBatchPlan
                 $held[]=self::action($handoff==='NOT_STARTED' && !$laterPhase?'OWNER_PREPARE_CANONICAL_HANDOFF':'OWNER_RECOVER_HANDOFF',$id);
                 continue;
             }
-            if ($academic!=='COMMITTED' || !in_array($reserve,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)) {
+            if ($academic!=='COMMITTED' || !in_array($reserve,['RESERVED','FISCAL_ONLY','ENTITLEMENT_ONLY','NO_CASE_VERIFIED'],true)) {
                 // In particular, X/ALREADY_TARGET is never a durable ACK.
                 $held[]=self::action('OWNER_RECONCILE_CHILD',$id);continue;
             }

@@ -77,3 +77,16 @@ FAC044 accepta la comanda split_protected a través del mateix runtime i permiso
 The specialist bridge now takes the entire physical IDPAG commercial family under the edition and cross-channel WEB leases for every native write phase. The original root is borrowed; sibling edition locks are NOWAIT and the original graph and prices/payment projections are rechecked before and after the provider. Unresolved PAY intentions, callbacks without a receipt and ambiguous REGAL linkage block execution. This is a prerequisite, not a financial or academic completion receipt.
 
 **Still open:** native producers for exact FAC-044 holds (including separate USOC ownership and non-monetary REGAL pending review), independently authorized academic writers and their receipt-based ACK/readback. Do not configure a fake provider or consider these locks an implementation of the four executors. No flag changes, no simulation, no schema execution.
+
+
+### FAC044: reserves especialistes després de l'ACK acadèmic (25/12/2026)
+
+El receptor privat `CourseCancellationSpecialistFac044` comprova l'arrel CUR010, el fill congelat, el comprovant acadèmic canònic correlacionat amb la baixa, la fila WEB tancada pel mateix actor, l'exclusió del comunicat individual i el lease de la família comercial. Requereix la decisió durable `PENDING_DECISION` del port natiu, les titularitats acreditades i les autoritzacions FAC044 actuals. No rep imports del navegador.
+
+- PACK/GRUP: reconciliació del CHARGE complet, inclosos germans, per les fonts UC090 de cobertura i titularitat compartida. Reserva només lots residuals exactes de la matrícula anul·lada, separats per titular acreditat. Sense reatribució ni canvi de preu.
+- USOC: separació STUDENT/ENTITY per les factures del cas de finançament natiu, contrast dels cobraments nets amb lots reals, PAGAMENT de l'alumne i titularitats diferents. El descompte d'afiliat conserva un sol rol. Si no es pot acreditar l'atribució, es denega, no es pressuposa saldo de l'entitat.
+- REGAL: expedient FAC044 `ENTITLEMENT_REVIEW` de zero cèntims per al dret consumit verificat, visible com a pendent de decidir, sense autorització de retorn ni reactivació. L'estat és VARCHAR en l'esquema FAC044 existent; no cal DDL.
+- Cada expedient té origen immutable per titular/rol, reserva i event inicial propis. Tots els expedients i l'ACK especialitzat es persisteixen en la mateixa transacció SIF. L'ACK conserva el conjunt de casos; recuperació llegeix els casos exactes i l'ACL, no reexecuta una reserva. La UI i el resum compten els dos expedients USOC i distingeixen REGAL sense import.
+- Quan manca evidència, existeix una reserva anterior que cal conciliar, o hi ha un lot d'ascendència no directa, el receptor continua en revisió; no reassigna ni inventa lots. El productor ha de proveir la seva aprovació persistent amb la nova interfície `CourseCancellationSpecialistReservationPort` i el registre d'escriptors econòmics/acadèmics previs. El factory per defecte segueix sense aquests quatre productors; no es declara disponible una anul·lació especialitzada completa només pel fet que el receptor FAC044 estigui implementat.
+
+Proves locals PHP WASM de particions/ACK, política i resum + lint PHP i JS; no MySQL/HTTP/Moodle/SMTP reals, cap flag activat, cap simulació d'usuari, cap migració ni desplegament.

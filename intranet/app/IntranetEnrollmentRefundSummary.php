@@ -10,6 +10,7 @@ final class IntranetEnrollmentRefundSummary
         'PARTIAL' => 'Retorn parcial', 'DECISION_REQUIRED' => 'Pendent de decidir',
         'REQUESTED' => 'Pendent d’autorització', 'REVIEW' => 'Incidència',
         'FISCAL_REVIEW' => 'Revisió fiscal pendent',
+        'ENTITLEMENT_REVIEW' => 'REGAL · Pendent de decidir',
         'COMPLETED' => 'Retorn completat', 'CANCELLED' => 'Tancat sense nou retorn',
     ];
 
