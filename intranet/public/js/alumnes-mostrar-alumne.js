@@ -270,17 +270,25 @@
         var n=Number(match[1])*100+Number((match[2]||'').padEnd(2,'0'));
         return Number.isSafeInteger(n)&&n>=0&&n<=cap?n:null;
     }
-    function renderWithdrawalTransfer(card,item) {
-        if (!canEdit || !Number.isSafeInteger(item.withdrawal_transfer_version) ||
-            item.withdrawal_transfer_version<1 || !Number.isSafeInteger(item.reserved) || item.reserved<=0) return;
+    function withdrawalSourceEligible(item) {
+        return !!item && Number.isSafeInteger(item.id) && item.id>0 && item.id<=2147483647 &&
+            typeof item.case_id==='string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(item.case_id) &&
+            Number.isSafeInteger(item.withdrawal_transfer_version) && item.withdrawal_transfer_version>0 &&
+            Number.isSafeInteger(item.reserved) && item.reserved>0;
+    }
+    function renderWithdrawalTransfer(card,item,fixedDestination) {
+        if (!canEdit || !withdrawalSourceEligible(item)) return;
         var id=String(item.id), student=currentDni, version=academicDetailVersion, navVersion=navigationVersion;
+        var viewId=String(academicEnrollmentId);
+        if (fixedDestination ? fixedDestination!==viewId || fixedDestination===id : viewId!==id) return;
         var box=$('<section class="v12-withdrawal-transfer mt-2"></section>').appendTo(card);
-        var open=$('<button type="button" class="btn btn-outline-primary btn-sm">Prepara traspàs de diners</button>').appendTo(box);
+        var open=$('<button type="button" class="btn btn-outline-primary btn-sm"></button>')
+            .text(fixedDestination?'Prepara traspàs a aquesta matrícula':'Prepara traspàs de diners').appendTo(box);
         var status=$('<p class="small mt-2 mb-1" role="status" aria-live="polite"></p>').appendTo(box);
         var inputs=$('<div class="v12-transfer-controls"></div>').appendTo(box);
         var inFlight=false, review=null;
         function current() {
-            return academicDetailActive && currentDni===student && String(academicEnrollmentId)===id &&
+            return academicDetailActive && currentDni===student && String(academicEnrollmentId)===viewId &&
                 academicDetailVersion===version && navigationVersion===navVersion && box[0].isConnected;
         }
         function payload() {return {dni:student,id:id,case_id:item.case_id,version:item.withdrawal_transfer_version};}
@@ -298,11 +306,16 @@
                         Number(d.id)<=2147483647&&d.id!==id&&typeof d.label==='string';})) {
                     status.text('No s’ha pogut verificar la llista de destinacions.');return;
                 }
-                if (!reply.destinations.length) {status.text('No hi ha cap matrícula pendent compatible amb aquest traspàs.');return;}
-                status.text('Selecciona una matrícula. La titularitat i l’import es verificaran al SIF.');
+                var destinations=fixedDestination?reply.destinations.filter(function(d){return d.id===fixedDestination;}):reply.destinations;
+                if (!destinations.length) {
+                    status.text(fixedDestination?'Aquesta matrícula no és una destinació compatible amb la reserva.':'No hi ha cap matrícula pendent compatible amb aquest traspàs.');return;
+                }
+                status.text('La titularitat i l’import es verificaran al SIF.');
                 var select=$('<select class="form-select form-select-sm" aria-label="Matrícula de destinació"></select>')
                     .append($('<option value="">Selecciona la matrícula de destinació</option>'));
-                reply.destinations.forEach(function(d){select.append($('<option></option>').val(d.id).text(d.label));});
+                destinations.forEach(function(d){select.append($('<option></option>').val(d.id).text(d.label));});
+                if(fixedDestination) select.val(fixedDestination).prop('disabled',true);
+                function destination(){var chosen=String(select.val()||'');return fixedDestination&&chosen!==fixedDestination?'':chosen;}
                 var label=$('<label class="d-block mb-2"></label>').text('Matrícula de destinació').append(select);
                 var check=$('<button type="button" class="btn btn-outline-primary btn-sm me-2" disabled>Revisa el traspàs</button>');
                 var confirm=$('<button type="button" class="btn btn-primary btn-sm" disabled>Confirma el traspàs</button>');
@@ -321,18 +334,19 @@
                 function lockFields(disabled){fields.forEach(function(f){f.prop('disabled',disabled);});}
                 function invalidate(){
                     review=null;confirm.prop('disabled',true);var selected=selection();
-                    check.prop('disabled',!select.val()||!selected);
+                    check.prop('disabled',!destination()||!selected);
                     if(!selected)status.text('Indica imports vàlids, sense superar cada reserva.');
                     else {var amount=selected.reduce(function(n,v){return n+v;},0);
                         status.text('A traspassar: '+money(amount)+' · Romanent reservat: '+money(item.reserved-amount)+'. Cal revisar.');}
                 }
                 inputs.append(label,lots,check,confirm);
+                if(fixedDestination) invalidate();
                 select.on('change',invalidate);fields.forEach(function(f){f.on('input',invalidate);});
                 check.on('click',function(){
                     var chosen=selection();
-                    if (!current()||inFlight||mutationBusy()||!select.val()||!chosen) return;
+                    if (!current()||inFlight||mutationBusy()||!destination()||!chosen) return;
                     review=null;inFlight=true;select.prop('disabled',true);lockFields(true);check.prop('disabled',true);confirm.prop('disabled',true);
-                    var command=payload();command.destination=String(select.val());command.selection=chosen;
+                    var command=payload();command.destination=destination();command.selection=chosen;
                     var requested=chosen.reduce(function(n,v){return n+v;},0);
                     status.text('Verificant reserva, titularitat i consentiment…');
                     read('withdrawal_transfer_preview',command).done(function(r){
@@ -351,10 +365,10 @@
                             confirm.prop('disabled',false);
                         } else status.text('Import revisat: '+money(r.amount_cents)+' · Factures d’origen: '+r.source_invoice_count+'. Falta l’aprovació independent; encara no es pot confirmar.');
                     }).fail(function(){if(current())status.text('No s’ha pogut acreditar el traspàs. No s’ha modificat cap import.');})
-                    .always(function(){inFlight=false;if(current()){select.prop('disabled',false);lockFields(false);check.prop('disabled',false);}});
+                    .always(function(){inFlight=false;if(current()){select.prop('disabled',!!fixedDestination);lockFields(false);check.prop('disabled',false);}});
                 });
                 confirm.on('click',function(){
-                    if (!current()||inFlight||mutationBusy()||!review||String(select.val())!==review.destination||JSON.stringify(selection())!==JSON.stringify(review.selection)) return;
+                    if (!current()||inFlight||mutationBusy()||!review||destination()!==review.destination||JSON.stringify(selection())!==JSON.stringify(review.selection)) return;
                     if (!window.confirm('Confirma el traspàs de '+money(review.amount)+' a la matrícula seleccionada?')) return;
                     var command=payload();command.destination=review.destination;command.scope_sha256=review.digest;command.selection=review.selection;review=null;
                     inFlight=true;select.prop('disabled',true);lockFields(true);check.prop('disabled',true);confirm.prop('disabled',true);open.prop('disabled',true);
@@ -460,6 +474,26 @@
 
     // One scoped summary per student. Full history and decisions remain in the canonical FAC044 case.
     var refundSummary = null, refundRequest = null;
+    // V12: incoming transfer is the same FAC044 operation with an explicit
+    // source case and this enrollment as a fixed destination; not a new balance.
+    function incomingWithdrawalSources(items,destination) {
+        if (!Array.isArray(items) || !/^[1-9][0-9]{0,9}$/.test(destination) || Number(destination)>2147483647) return [];
+        return items.filter(function(item){return withdrawalSourceEligible(item) && String(item.id)!==destination;});
+    }
+    function renderIncomingWithdrawal(panel,items) {
+        if (!canEdit || !panel.closest('.v3-money').length) return;
+        var destination=String(academicEnrollmentId);
+        var sources=incomingWithdrawalSources(items,destination);
+        if (!sources.length) return;
+        var section=$('<section class="v12-other-enrollments mt-3"></section>').appendTo(panel);
+        section.append($('<h3 class="v12-money-heading"></h3>').text('Utilitzar diners d’una altra inscripció'),
+            $('<p class="small"></p>').text('Selecciona un expedient d’origen. Només es poden revisar reserves d’expedients pendents de decidir; no són saldo disponible.'));
+        sources.forEach(function(item){
+            var card=$('<article class="v12-refund-case"></article>').appendTo(section);
+            card.append($('<p class="mb-1"></p>').text('Matrícula '+item.id+' · '+item.reference+' · '+item.label));
+            renderWithdrawalTransfer(card,item,destination);
+        });
+    }
     function renderRefunds() {
         var root = $('#resultats-cerca');
         root.find('.v3-refund-badge').remove();
@@ -519,6 +553,7 @@
                         .text(item.open ? 'Gestiona l’expedient' : 'Consulta l’expedient').appendTo(card);
                 }
             });
+            renderIncomingWithdrawal(panel,items);
             if (related && related.length) panel.append('<p class="mb-1">Conservar diners, decidir un retorn o un traspàs sobre una reserva: obre l’expedient per consultar les opcions autoritzades. Una autorització no és un retorn efectuat.</p>');
             panel.append('<a href="/gestio/devolucions/" target="_blank" rel="noopener noreferrer">Obre Gestió de devolucions en una altra pestanya</a> ',
                 $('<button type="button" class="btn btn-link btn-sm">Actualitza</button>').on('click', loadRefunds));
