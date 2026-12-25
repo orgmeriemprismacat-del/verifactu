@@ -1,5 +1,7 @@
 # DEC-INTRA-2023-IDENTITAT-MOODLE-LEGACY-2026-12-25-01
 
+> **SUPERADA PARCIALMENT PER [DEC-INTRA-2023-MOODLE-INDEPENDENT-PAY-2026-12-25-01](DEC-INTRA-2023-MOODLE-INDEPENDENT-PAY-2026-12-25-01.md)**: no es requereix cap revisió manual del campus, ni coincidència de correu, ni bloqueig PAY per Moodle. Es manté la retirada del plugin. La resta és històric.
+
 **ACORDADA (arquitectura):** Meriem, 25/12/2026: «doncs revisa com ho feia la intranet original i adapta la implementació mantenint l'arquitectura existent. elimina la carpeta moodle si no és necessària i integra-ho amb el main, mantenint el mode transitori i sense activar cap flag.»
 
 Abast #2208/#2306/#2310, AL-002/003/025, UC-2023 i UC-1764/1765. **SUPERADA** la necessitat del plugin local/prismaidentity de [DEC-INTRA-2023-IDENTITAT-CAMPUS-REMOT-MYISAM-2026-12-25-01](DEC-INTRA-2023-IDENTITAT-CAMPUS-REMOT-MYISAM-2026-12-25-01.md). Es conserva la part MyISAM READ, la projecció acadèmica, el segell causal, els locks, els gates, la revocació PAY i la immutabilitat fiscal/històrica.

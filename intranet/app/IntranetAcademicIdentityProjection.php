@@ -155,18 +155,8 @@ final class IntranetAcademicIdentityProjection
         } catch (Throwable $error) {
             error_log('INTRA_ACADEMIC_LINKED_OWNER_UNAVAILABLE class='.get_class($error));
         }
-        $pending=false;$pendingUnknown=false;$pendingCampus=null;
-        if ($linkedAvailable) {
-            try {
-                $event=IntranetLinkedAcademicIdentityWriter::pending(self::writer(true),$id);
-                $pending=$event!==null;
-                $pendingCampus=$event['body']['moodle']['campus']??null;
-            }
-            catch (Throwable $e) {$pendingUnknown=true;}
-        }
         return $row+['ok'=>true,'scope'=>$scope,'mode'=>'ACADEMIC_PROJECTION','can_save'=>false,
-            'limits'=>['dni'=>30,'correu'=>254],'document_editable'=>true,'linked_available'=>$linkedAvailable,
-            'linked_pending'=>$pending,'linked_pending_unknown'=>$pendingUnknown,'linked_pending_campus'=>$pendingCampus];
+            'limits'=>['dni'=>30,'correu'=>254],'document_editable'=>true,'linked_available'=>$linkedAvailable];
     }
 
     public static function searchAliases(string $field,string $value): array
@@ -201,7 +191,7 @@ final class IntranetAcademicIdentityProjection
             throw new RuntimeException('Connexió acadèmica dedicada no disponible',503);
         if ($linked) {
             foreach (['INTRA_ACADEMIC_PROJECTION_DEV_USER','INTRA_ACADEMIC_IDENTITY_DEV_USER','INTRA_LEGACY_WEB_DB_USER',
-                'INTRA_LEGACY_MOODLE_DB_USER','INTRA_LEGACY_MOODLE_OLD_DB_USER','SIF_DB_USER','WEB_DB_USER'] as $name) {
+                'SIF_DB_USER','WEB_DB_USER'] as $name) {
                 if ($user===getenv($name)) throw new RuntimeException('Cal un compte vinculat dedicat.',503);
             }
         }
@@ -229,10 +219,9 @@ final class IntranetAcademicIdentityProjection
         return $expires>=$now && $expires<=$now+300 && hash_equals(self::ticket($command,$expires,$key),$ticket);
     }
 
-    public static function run(string $scope,int $id,string $dni,array $expected,array $proposed,string $reason,string $actor,?string $ticket=null,bool $linked=false,bool $resume=false): array
+    public static function run(string $scope,int $id,string $dni,array $expected,array $proposed,string $reason,string $actor,?string $ticket=null,bool $linked=false): array
     {
-        if (!$resume) IntranetStudentIdentityEditor::assertReason($reason);
-        if ($resume&&!$linked) self::conflict();
+        IntranetStudentIdentityEditor::assertReason($reason);
         if (!in_array($scope,['general','enrollment'],true)||$id<1||$actor===''||strlen($actor)>150)
             throw new RuntimeException('Àmbit acadèmic invàlid',422);
         $key=getenv('INTRA_ACADEMIC_PROJECTION_AUDIT_KEY');
@@ -286,13 +275,6 @@ final class IntranetAcademicIdentityProjection
             }
             $source=self::query($db,'SELECT '.$sourceSql.' FROM inscripcions i WHERE i.ID=?'.$share,[$id])->fetch(PDO::FETCH_ASSOC);
             if (!is_array($source)||$source['DNI']!==$dni||!is_string($source['ANCHOR_SHA256'])) self::conflict();
-            if ($resume) {
-                IntranetLinkedAcademicIdentityWriter::finish($db,$id,$source,$discovery,$actor);
-                if ($manualTransaction) {$db->exec('COMMIT');$manualTransaction=false;}
-                elseif (!$db->commit()) throw new RuntimeException('Resultat vinculat no confirmat',503);
-                return ['ok'=>true,'id'=>(string)$id,'scope'=>$scope,'mode'=>'ACADEMIC_PROJECTION',
-                    'historical_dni'=>$dni,'linked_committed'=>true];
-            }
             // The general profile edits exactly the latest enrollment, never its entire group.
             if ($scope==='general' && self::query($db,'SELECT i.ID FROM inscripcions i WHERE i.DNI=? ORDER BY i.DATA_INSC DESC,i.ID DESC LIMIT 1'.$share,[$dni])->fetchColumn()!==(string)$id) self::conflict();
             if (self::query($db,'SELECT i.ID FROM inscripcions i WHERE i.DNI=? AND BINARY i.DNI<>BINARY ? LIMIT 1'.$share,[$dni,$dni])->fetchColumn()!==false) self::conflict();
@@ -309,7 +291,7 @@ final class IntranetAcademicIdentityProjection
             if ($linked) {
                 $plan=IntranetLinkedAcademicIdentityWriter::prepare($db,$id,$source,$change,$revision,$discovery);
                 $command[]=['linked'=>true,'binding'=>$plan['binding']];
-                $response+=['linked_effects'=>['moodle_accounts'=>$plan['moodle_accounts'],'moodle_members'=>$plan['moodle_members']],
+                $response+=['linked_effects'=>['pay_recipient_changes'=>$plan['pay_recipient_changes']],
                     'pay_contact'=>$plan['pay_contact']];
             }
             if ($ticket===null) {
@@ -329,14 +311,12 @@ final class IntranetAcademicIdentityProjection
             if ($linked) {
                 $confirmed=IntranetLinkedAcademicIdentityWriter::commit($db,$id,$source,$change,$revision+1,$actor,$plan);
                 $response['linked_committed']=$confirmed;
-                $response['linked_pending']=!$confirmed;
             }
             if ($manualTransaction) {
                 $db->exec('COMMIT');
                 $manualTransaction=false;
             } elseif (!$db->commit()) throw new RuntimeException('Resultat acadèmic no confirmat',503);
             $result=$response+['saved'=>true,'current'=>$change,'revision'=>$revision+1];
-            // Pending campus work is manual; no automatic resume or acknowledgement.
             return $result;
         } finally {
             // Non-persistent connection is abandoned even if cleanup fails.
@@ -351,11 +331,6 @@ final class IntranetAcademicIdentityProjection
             }
             try { self::query($db,'SELECT RELEASE_LOCK(?)',[self::LOCK]); } catch (Throwable $ignored) {}
         }
-    }
-
-    public static function resume(int $id,string $dni,string $actor):array
-    {
-        return self::run('enrollment',$id,$dni,[],[],'',$actor,null,true,true);
     }
 
     /** Keep historical navigation identifiers and financial HTML intact. */
