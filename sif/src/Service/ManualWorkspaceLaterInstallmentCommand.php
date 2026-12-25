@@ -11,6 +11,7 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
  * guess whether a lost fiscal COMMIT succeeded. Release remains source OFF. */
 final class ManualWorkspaceLaterInstallmentCommand
 {
+    // Legacy compile-time release remains OFF; explicit environment admission is in ManualLinkedRuntime.
     public const TERMINAL_RELEASED=false;
 
     public static function enabled(array $config):bool

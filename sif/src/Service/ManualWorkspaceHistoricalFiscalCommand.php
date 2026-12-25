@@ -24,6 +24,7 @@ use Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository as Share
  * even after a lost connection. No WEB money projection is performed. */
 final class ManualWorkspaceHistoricalFiscalCommand
 {
+    // Legacy compile-time release remains OFF; explicit environment admission is in ManualLinkedRuntime.
     public const TERMINAL_RELEASED=false;
     public const RESOURCE='MANUAL_HISTORICAL_FISCAL_COMMAND';
 

@@ -21,6 +21,7 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
  * This terminal remains unreleased in transitional mode. */
 final class ManualWorkspaceSharedFiscalCommand
 {
+    // Legacy compile-time release remains OFF; explicit environment admission is in ManualLinkedRuntime.
     public const TERMINAL_RELEASED=false;
     private const RESOURCE='MANUAL_SHARED_FISCAL_COMMAND';
 

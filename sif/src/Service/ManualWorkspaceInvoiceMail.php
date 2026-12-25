@@ -13,6 +13,7 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
  * mandatory archive are durable sibling notices, keyed by immutable invoice. */
 final class ManualWorkspaceInvoiceMail
 {
+    // Legacy compile-time release remains OFF; explicit environment admission is in ManualLinkedRuntime.
     public const TERMINAL_RELEASED=false;
     public const PRIMARY='MANUAL_LINKED_INVOICE_PRIMARY';
     public const COPY='MANUAL_LINKED_INVOICE_COPY';

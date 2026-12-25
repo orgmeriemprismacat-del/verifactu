@@ -13,14 +13,14 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 
 /**
  * Staged orchestration of the already implemented UC023 canonical owners.
- * Terminal HTTP remains hard-503 pending joint release authorization.
+ * Terminal HTTP is scoped by ManualLinkedRuntime; no direct legacy release.
  * A fiscal approval and review are durable preparatory facts, not money.
  * Once any stage has been dispatched only the original command is recoverable.
  */
 final class ManualWorkspaceUc023Command
 {
-    // The existing UC023 terminal endpoint still has an unconditional 503.
-    // Release requires a reviewed source change, never just environment flags.
+    // No implicit legacy terminal release. The signed workspace uses ManualLinkedRuntime admission.
+    // Legacy compile-time release remains OFF; explicit environment admission is in ManualLinkedRuntime.
     public const TERMINAL_RELEASED=false;
     private const FLAGS=['SIF_MANUAL_LINKED_UC023_DEV_ENABLED',
         'SIF_UC023_FISCAL_APPROVAL_PREVIEW_ENABLED','SIF_UC023_FISCAL_APPROVAL_WRITE_ENABLED',

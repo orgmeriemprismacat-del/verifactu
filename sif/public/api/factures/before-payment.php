@@ -97,8 +97,10 @@ try {
             throw SifException::unavailable('Only linked UC004 command allowed');
         \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sifDb,$actor,'UC004',true);
     } elseif (($payload['action']??null)==='CONFIRM_WORKSPACE_UC004') {
-        JsonResponse::send(['ok'=>false,'status'=>'UNAVAILABLE','code'=>'UC004_V3_V4_ONLY'],503);
-        return;
+        \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sifDb,$actor,'UC004',true);
+    } elseif (!$uc004Enabled) {
+        // A linked DEV operation flag must never enable the direct UC004 route.
+        throw SifException::unavailable('Direct UC004 transitional release disabled');
     }
     if (($payload['action']??null)!=='CONFIRM_WORKSPACE_UC004') {
         InvoiceBeforePaymentHttpInputValidator::assertRawJsonSelectionArray($rawBody);
@@ -147,7 +149,7 @@ try {
         new InvoiceBeforePaymentDocumentQueueService(new TransactionRunner($sifDb),new DocumentJobRepository(),
             (string) ($documentsConfig['generator_version'] ?? ''))
     );
-    // Manual workspace remains blocked by its own release boundary above.
+    // The linked workspace must pass its separate signed admission above.
     if (($payload['action']??null)==='CONFIRM_WORKSPACE_UC004') {
         if(array_keys($payload)!==['action','command_id','anchor','billing','fingerprint','confirmed','delivery']
             ||!is_int($payload['anchor'])||!is_array($payload['billing'])||!is_string($payload['fingerprint'])

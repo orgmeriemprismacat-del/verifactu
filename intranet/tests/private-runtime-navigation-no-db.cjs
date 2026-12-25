@@ -49,7 +49,8 @@ assert(writeAuth.includes('PendingRefundRoute::databaseUrl($db->connexio)'));
 assert(writeAuth.includes("$acl->assertUsernameRoute($actor,$route,'READ')"));
 assert(writeAuth.includes("$acl->assertUsernameRoute($actor,$route,'WRITE')"));
 assert(read('app/NotificationAudienceResolver.php').includes('PendingRefundRoute::databaseUrl($db)'));
-assert(routes.includes("if ($route === '/alumnes/pagaments/') return null;"));
+assert(routes.includes("if ($route === '/alumnes/pagaments/') {"));
+assert(routes.includes("if (!Uc002PaymentAccess::devEntryEnabled()) return null;"));
 assert(!read('app/ajax/menu.php').includes("$file = $intranetRoot . '/public' . $route"));
 const direct=routes.split('private const DIRECT_PAGES = [')[1].split('];')[0];
 for(const [,target] of direct.matchAll(/'([^']+\.php)'/g)){
