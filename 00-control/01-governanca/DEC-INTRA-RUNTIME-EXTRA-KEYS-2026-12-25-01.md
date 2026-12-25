@@ -18,3 +18,5 @@ Complementa DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02 i DEC-ENV-CODI-UNIC-MA
 - DOCUMENTAT i IMPLEMENTAT a la candidata; verificar integració per SHA/PR.
 - VERIFICAT AL HOSTING / DESPLEGAT: NV. No es coneix el fitxer efectiu de DEV ni s'ha confirmat la causa concreta.
 - Després de transferir els dos fitxers APP revisats a l'arrel privada d'INTRA DEV per FTPS, provar primer GET de login i després sessió/gestió; si falla, consultar codi JSON i log PHP privat. No activar flags; no mostrar logs o secrets al navegador. Si s'utilitza el comprovador temporal, els seus pins de fitxers requereixen reconciliació explícita; no eliminar la verificació.
+
+**SUPERADA PARCIALMENT PER [DEC-INTRA-RUNTIME-ALLOWLIST-2026-12-25-01](DEC-INTRA-RUNTIME-ALLOWLIST-2026-12-25-01.md)** exclusivament pel que fa als noms exactes addicionals de consumidors revisats. No canvien la tolerància d'extras desconegudes, exclusions de secrets aliens, ni els controls de seguretat i diagnòstic.

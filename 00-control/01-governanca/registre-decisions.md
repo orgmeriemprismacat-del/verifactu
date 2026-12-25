@@ -4873,3 +4873,7 @@ Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contrac
 ## 2026-12-25 · DEC-INTRA-RUNTIME-EXTRA-KEYS-2026-12-25-01
 
 **ACORDADA expressament** per Meriem: ignorar claus privades addicionals sense importar-les, conservar gates i mode transitori, i distingir diagnòstics d'accés DEV sense valors sensibles. [Contracte i límits](DEC-INTRA-RUNTIME-EXTRA-KEYS-2026-12-25-01.md). ACC-001, codi i regressions candidates; PHP/hosting NV, cap activació ni desplegament.
+
+## 2026-12-25 · DEC-INTRA-RUNTIME-ALLOWLIST-2026-12-25-01
+
+**ACORDADA expressament** per Meriem: reconciliar els consumidors INTRA amb 249 noms exactes nous i plantilla inert de configuració; preserva mode transitori, cap valor real o flag activat. [Decisió i evidència](DEC-INTRA-RUNTIME-ALLOWLIST-2026-12-25-01.md). SUPERADA PARCIALMENT només l'allowlist de DEC-INTRA-RUNTIME-EXTRA-KEYS-2026-12-25-01; resta vigent la seva política de desconegudes i diagnòstic. ACC-001, PHP/hosting NV, NO-GO operatiu.
