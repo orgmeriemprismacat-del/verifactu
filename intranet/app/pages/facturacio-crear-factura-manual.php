@@ -50,31 +50,38 @@ try {
     ?>
 <section id="manual-invoice-workspace" class="manual-invoice" data-api="/ajax/facturacio/facturaManual.php" data-csrf="<?= $csrf ?>" data-entity-write-enabled="<?= (getenv('SIF_ENV')==='development'&&getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1') ? '1':'0' ?>">
   <div class="manual-invoice-heading">
-    <p class="manual-eyebrow">FACTURACIÓ · SIF PRISMA</p>
-    <h2>Crear factura manual</h2>
-    <p>Cerca el destinatari fiscal, introdueix els conceptes i revisa la proposta abans d'emetre.</p>
+    <p>Selecciona l’operació, prepara la factura i revisa les dades abans d’emetre.</p>
   </div>
   <p class="manual-alert" role="status"><strong>Mode transitori (<?= htmlspecialchars((string)getenv('SIF_ENV'),ENT_QUOTES,'UTF-8') ?>):</strong> l'emissió fiscal i el correu continuen protegits fins a completar la validació SIF. L'alta i edició d'entitats requereix el seu permís, la migració i l'escriptor dedicat.</p>
-  <div class="manual-subsection" id="manual-invoice-type-panel">
-    <label>Tipus de factura
+  <nav class="manual-steps" id="manual-positive-steps" aria-label="Passos de la factura">
+    <span data-step-label="1" aria-current="step">1 · Cerca i selecció</span>
+    <span data-step-label="2">2 · Operació i factura</span>
+    <span data-step-label="3">3 · Revisió</span>
+    <span data-step-label="4">4 · Correu</span>
+    <span data-step-label="5">5 · Resultat</span>
+  </nav>
+  <section class="manual-panel manual-location" id="manual-invoice-type-panel">
+    <h3>Localitzar l’operació</h3>
+    <label class="manual-type-choice">Què vols fer?
       <select id="manual-invoice-type" disabled>
-        <option value="POSITIVE">Factura positiva</option>
+        <option value="POSITIVE">Factura positiva (ordinària)</option>
         <option value="RECTIFICATION">Factura rectificativa</option>
       </select>
     </label>
-    <label id="manual-origin-label">Origen de la factura
+    <label id="manual-origin-label" hidden>Origen de la factura
       <select id="manual-origin" disabled>
         <option value="LINKED">Vinculada a una inscripció, pack o grup</option>
         <option value="INDEPENDENT">Factura independent</option>
       </select>
     </label>
+    <button type="button" class="manual-button manual-outline" id="manual-return-search" hidden disabled>← Tornar a la cerca</button>
     <button type="button" class="manual-button manual-outline" id="manual-recover-current" hidden>Recuperar l’operació anterior</button>
-  </div>
+  </section>
   <section class="manual-panel" id="manual-rectification-entry" hidden>
     <h3>Cercar la factura original</h3>
     <p>Selecciona la factura que cal rectificar. Consulta de factures aplicarà el permís i les comprovacions del circuit de rectificació existent.</p>
     <form id="manual-original-invoice-search">
-      <div class="manual-grid">
+      <div class="manual-grid manual-enrollment-search">
         <label>Cercar per
           <select id="manual-original-criterion">
             <option value="factNum">Número de factura</option>
@@ -85,15 +92,15 @@ try {
         <label id="manual-original-search-label">Número de factura
           <input id="manual-original-term" type="search" maxlength="80" required>
         </label>
+        <button type="submit" class="manual-button" id="manual-original-search-btn">Cercar factura</button>
       </div>
-      <button type="submit" class="manual-button" id="manual-original-search-btn">Cercar factura</button>
     </form>
     <p id="manual-original-status" class="manual-note" role="status" aria-live="polite"></p>
     <div id="manual-original-results" aria-label="Factures trobades"></div>
-    <p class="manual-note">Accés al circuit UC-005 existent. En mode transitori la rectificació integrada en aquest assistent encara està pendent; no es generarà una nova factura positiva.</p>
+    <p class="manual-note">La rectificació utilitza el circuit UC-005 i la classificació fiscal de l’original. No registra cap cobrament ni devolució.</p>
   </section>
   <section class="manual-panel" id="manual-linked-enrollment" hidden>
-    <h3>Cercar inscripcions pendents</h3>
+    <h3>Cercar inscripcions o cobraments</h3>
     <form id="manual-enrollment-search-form">
       <div class="manual-grid manual-enrollment-search">
         <label>Cercar per
@@ -104,17 +111,22 @@ try {
             <option value="SCHOOL">Escola / entitat</option>
             <option value="IDPAG">IDPAG</option>
             <option value="PHONE">Telèfon</option>
+            <option value="EMAIL">Correu electrònic</option>
           </select>
         </label>
         <label><span id="manual-enrollment-term-label">Nom</span>
           <input id="manual-enrollment-term" type="search" maxlength="80" placeholder="Nom de l’alumne" required>
         </label>
         <button type="submit" class="manual-button" id="manual-enrollment-search-btn">Cercar pendents</button>
+      </div>
+      <div class="manual-inline manual-search-actions">
         <button type="submit" class="manual-button manual-outline" id="manual-historical-search-btn">Cercar cobraments existents</button>
+        <button type="button" class="manual-button manual-outline" id="manual-independent-entry" disabled>+ Crear factura sense associar-la a cap inscripció</button>
       </div>
     </form>
     <p id="manual-enrollment-status" class="manual-note" role="status" aria-live="polite"></p>
-    <div id="manual-enrollment-results" aria-label="Inscripcions pendents"></div>
+    <h4 id="manual-enrollment-results-heading" hidden>Operacions pendents de pagar</h4>
+    <div id="manual-enrollment-results" aria-labelledby="manual-enrollment-results-heading"></div>
     <section id="manual-enrollment-detail" class="manual-subsection" hidden aria-live="polite"></section>
     <section class="manual-subsection">
       <div class="manual-between">
@@ -125,13 +137,6 @@ try {
     </section>
     <p class="manual-note">Els imports són la projecció WEB del mode transitori. La selecció no autoritza una factura ni el registre de diners; cal contrastar la cobertura fiscal i el cobrament amb el SIF.</p>
   </section>
-  <nav class="manual-steps" id="manual-positive-steps" aria-label="Passos de la factura" hidden>
-    <span data-step-label="1" aria-current="step">1 · Destinatari</span>
-    <span data-step-label="2">2 · Conceptes i cobrament</span>
-    <span data-step-label="3">3 · Revisió</span>
-    <span data-step-label="4">4 · Correu</span>
-    <span data-step-label="5">5 · Emissió</span>
-  </nav>
   <form id="manual-invoice-form" novalidate hidden>
     <section class="manual-panel" data-step="1">
       <h3>Destinatari fiscal</h3>
@@ -203,7 +208,7 @@ try {
       <div class="manual-subsection">
         <h4>Situació del cobrament</h4>
         <div class="manual-grid">
-          <label>Estat del cobrament
+          <label id="manual-receipt-mode-label">Estat del cobrament
             <select name="receipt_mode">
               <option value="BANK_DECLARED">Registrar un pagament efectuat · transferència</option>
               <option value="SIF_EXISTING">Associar un pagament existent</option>
@@ -249,7 +254,7 @@ try {
     </section>
 
     <section class="manual-panel" data-step="5" hidden>
-      <h3>Emissió de la factura</h3>
+      <h3>Emissió i resultat de la factura</h3>
       <p class="manual-note">Confirma les dades i genera la factura. El SIF processarà el PDF i el registre AEAT, cadascun amb el seu estat.</p>
       <details class="manual-issue-sample"><summary>Veure de nou la mostra de la factura</summary><div id="manual-issue-preview" class="manual-paper manual-issue-preview"></div></details>
       <p id="manual-sif-availability" class="manual-alert"><strong>Emissió condicionada:</strong> el SIF ha de confirmar l’entitat, el cobrament i l’absència de duplicats. CURS, PACK i GRUP conserven el seu circuit fiscal especialitzat.</p>

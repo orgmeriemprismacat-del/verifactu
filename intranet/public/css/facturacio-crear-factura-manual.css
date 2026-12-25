@@ -57,7 +57,7 @@
 .manual-final-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; }
 .manual-final-grid div { border:1px solid #d7dfea; border-radius:8px; padding:14px; background:#f8faff; display:flex; flex-direction:column; gap:8px; }
 .manual-final-grid span { color:#a54848; }
-[hidden] { display:none !important; }
+.manual-invoice [hidden] { display:none !important; }
 @media (max-width: 1050px) { .manual-line { grid-template-columns: repeat(3,1fr); } }
 @media (max-width: 700px) {
   .manual-steps { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -163,3 +163,42 @@
 .manual-enrollment-original-lines{border:1px solid #d5d9de;border-radius:.35rem;overflow:hidden}
 .manual-original-line{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:.65rem .8rem;border-bottom:1px solid #e0e3e7}
 .manual-original-line:last-child{border-bottom:0}.manual-original-line strong{white-space:nowrap}.manual-original-total{margin-top:.25rem;background:#f4f5f6}
+
+/* V10: same shell, only the invoice workspace owns these layout rules. */
+.manual-invoice { max-width:1180px; margin:24px auto 48px; color:#314761; }
+.manual-invoice-heading { margin:0 0 12px; }
+.manual-invoice-heading p { color:#314761; }
+.manual-invoice > .manual-alert { background:#fff8ee; border-color:#e4cba3; color:#765326; font-size:13px; padding:10px 14px; }
+.manual-invoice .manual-steps { border:none; border-radius:0; gap:8px; background:transparent; margin:0 0 16px; }
+.manual-invoice .manual-steps span { background:#e4ebf1; border:1px solid #d6e0e9; border-radius:7px; color:#314761; padding:11px 6px; }
+.manual-invoice .manual-steps span.completed { background:#dcebf1; border-color:#bad5e2; color:#20597e; }
+.manual-invoice .manual-steps span[aria-current=step] { background:#186293; border-color:#186293; color:#fff; }
+.manual-invoice .manual-panel { border-color:#d6e0e9; border-radius:9px; padding:20px; margin-bottom:12px; }
+.manual-invoice .manual-panel h3,.manual-invoice .manual-panel h4,.manual-invoice .manual-panel h5 { color:#20597e; }
+.manual-invoice .manual-location { display:flex; flex-wrap:wrap; align-items:end; gap:10px 16px; }
+.manual-invoice .manual-location h3 { flex-basis:100%; margin:0; }
+.manual-invoice .manual-type-choice { flex:0 1 370px; min-width:min(100%,240px); }
+.manual-invoice .manual-button { background:#186293; border-color:#186293; }
+.manual-invoice .manual-button:hover:not(:disabled) { background:#114b72; }
+.manual-invoice .manual-outline { background:#fff; color:#186293; border-color:#a9bfcd; }
+.manual-invoice .manual-outline:hover:not(:disabled) { background:#edf2f6; color:#20597e; }
+.manual-invoice .manual-button:disabled { background:#e4e8ef; border-color:#d3dbe6; color:#68778a; }
+.manual-invoice .manual-search-actions { border-top:1px solid #d6e0e9; padding-top:12px; margin-top:14px; }
+.manual-invoice .manual-search-actions button { flex:0 1 auto; }
+.manual-invoice #manual-enrollment-results-heading { margin-top:18px; }
+.manual-invoice .manual-payment-choices { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:8px; border:0; padding:0; margin:0; min-width:0; }
+.manual-invoice .manual-payment-choices legend { color:#314761; font-weight:700; font-size:13px; padding:0 0 8px; }
+.manual-invoice .manual-payment-choice { flex:1 1 190px; flex-direction:row; align-items:center; gap:8px; padding:10px; border:1px solid #d6e0e9; background:#fff; border-radius:7px; cursor:pointer; }
+.manual-invoice .manual-payment-choice:has(input:checked) { border-color:#186293; background:#edf4fa; }
+.manual-invoice .manual-payment-choice input[type=radio] { appearance:auto; width:auto; min-height:0; margin:0; accent-color:#186293; }
+.manual-invoice .manual-linked-paper { min-height:0; margin:14px auto; }
+.manual-invoice .manual-linked-paper h5 { margin:14px 0 4px; font-size:13px; }
+.manual-invoice .manual-email-preview { overflow-wrap:anywhere; }
+.manual-invoice .manual-email-preview pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:700px){
+ .manual-invoice { margin:14px auto 32px; padding:0 9px; }
+ .manual-invoice .manual-panel { padding:15px; }
+ .manual-invoice .manual-steps { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+ .manual-invoice .manual-search-actions button { flex:1 1 100%; }
+ .manual-invoice .manual-enrollment-totals div { padding:6px; overflow-wrap:anywhere; }
+}

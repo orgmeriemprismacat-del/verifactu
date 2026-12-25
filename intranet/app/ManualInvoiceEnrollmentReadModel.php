@@ -50,6 +50,11 @@ final class ManualInvoiceEnrollmentReadModel
             $types=str_repeat('s',count($params));
         } elseif ($criterion==='IDPAG') {
             $where='i.IDPAG=?';$types='i';$params=[(int)$term];
+        } elseif ($criterion==='EMAIL') {
+            // Email is exact (no LIKE or wildcard); GRUP also matches its responsible.
+            $where="(i.CORREU = ? OR (i.TIPUS_INSC='G' AND i.IDPAG>0 AND EXISTS
+                (SELECT 1 FROM respGrups r WHERE r.IDPAG=i.IDPAG AND r.CORREU = ?)))";
+            $types='ss';$params=[$term,$term];
         } else {
             // Match the Consultation predicates (prefix for DNI as in
             // Passar pagaments); also match the original GRUP responsible.
@@ -236,14 +241,17 @@ final class ManualInvoiceEnrollmentReadModel
     }
     public static function validateSearch(mixed $criterion,mixed $raw):array
     {
-        if(!in_array($criterion,['NAME','SURNAME','DNI','PHONE','IDPAG','SCHOOL'],true)
+        if(!in_array($criterion,['NAME','SURNAME','DNI','PHONE','IDPAG','SCHOOL','EMAIL'],true)
             ||!is_string($raw)||strlen($raw)>80||trim($raw)!==$raw
-            ||preg_match('//u',$raw)!==1||preg_match('/[\x00-\x1f\x7f%_\\\\]/',$raw)===1)
+            ||preg_match('//u',$raw)!==1||preg_match('/[\x00-\x1f\x7f]/',$raw)===1
+            ||($criterion!=='EMAIL' && preg_match('/[%_\\\\]/',$raw)===1))
             throw new InvalidArgumentException('Criteri o text de cerca no vàlid',422);
         if($criterion==='IDPAG') {
             try{self::id($raw);}catch(RuntimeException $error){throw new InvalidArgumentException('IDPAG de cerca no vàlid',422);}
         }
         elseif(mb_strlen($raw,'UTF-8')<2)throw new InvalidArgumentException('Introdueix com a mínim dos caràcters',422);
+        if($criterion==='EMAIL' && filter_var($raw,FILTER_VALIDATE_EMAIL)===false)
+            throw new InvalidArgumentException('Correu de cerca no vàlid',422);
         if($criterion==='PHONE'&&!preg_match('/^[0-9+ ().-]{4,32}$/D',$raw))
             throw new InvalidArgumentException('Telèfon de cerca no vàlid',422);
         return [$criterion,$raw];
@@ -272,7 +280,10 @@ final class ManualInvoiceEnrollmentReadModel
     /** mysqli adapter compatible with the existing readers on Comvive. */
     public static function rows(object $db,string $sql,string $types,array $params):array
     {
-        $stmt=$db->prepare($sql);
+        // The managed read adapter otherwise retains a closed statement and
+        // closes it again on its next prepare/disconnect (e.g. school lookup).
+        $stmt=$db instanceof InvoiceReadDatabaseConnection
+            ? $db->prepareIndependent($sql) : $db->prepare($sql);
         if(!$stmt instanceof mysqli_stmt)throw new RuntimeException('Consulta WEB/INTRA no disponible',503);
         try {
             if(!$stmt->bind_param($types,...$params)||!$stmt->execute()||!$stmt->store_result())

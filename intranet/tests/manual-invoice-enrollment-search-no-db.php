@@ -51,6 +51,14 @@ foreach(['NAME'=>['Mos','%Mos%'],'SURNAME'=>['Pro','%Pro%'],'DNI'=>['TEST','TEST
     check($result['scopes'][0]['can_issue_invoice']===false&&$result['scopes'][0]['can_register_payment']===false,'discovery not authority');
 }
 check($entityQueries[0][2]===['Escola%','Escola'],'school uses CIF');
+foreach([false,true] as $historical){
+    $queries=[];
+    $reader->search('EMAIL','qa_user@example.invalid',$historical);
+    check($queries[0][1]==='ss'&&$queries[0][2]===['qa_user@example.invalid','qa_user@example.invalid'],'email bound exactly');
+    check(str_contains($queries[0][0],'i.CORREU = ?')&&str_contains($queries[0][0],'r.CORREU = ?'),'email matches student and GRUP responsible');
+    check(str_contains($queries[0][0],$historical?'i.PAGAMENT>0':'i.A_PAGAR>i.PAGAMENT'),'email uses correct monetary filter');
+}
+reject(fn()=>$reader->search('EMAIL','not-an-email'),'invalid email');
 foreach([['INVALID','Mostra'],['NAME','a'],['NAME','a%'],['NAME','a_'],['NAME','a\\b'],
     ['PHONE','abcd'],['IDPAG','101 OR 1=1'],['IDPAG','2147483648']] as [$criterion,$term])
     reject(fn()=>$reader->search($criterion,$term),'invalid '.$criterion);
