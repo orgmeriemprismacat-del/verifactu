@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-ACCESS-2026-12-25-01 — Càrrega i diagnòstic factura manual
+
+**ACORDADA expressament per Meriem:** corregir la pantalla i integrar amb main, mode transitori i sense activar cap flag. Revalidació 401/503, preflight de fitxers i diagnòstic segur per fases amb referència, HTML DEV i JSON bootstrap; ACL VIEW+EDIT, HMAC, CSRF i gates inalterats. [Decisió i límits](./DEC-INTRA-FACTURA-MANUAL-ACCESS-2026-12-25-01.md) · [Guia](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-FACTURA-MANUAL-DIAGNOSTIC-2026-12-25.md). Node estàtic PASS; PHP/HTTP/MySQL/FTP NV; causa original de hosting pendent.
+
 ## 2026-12-25 · DEC-INTRA-FAC001-UX-PARITAT-2026-12-25-01 — UX i paritat de l'analitzador TPV
 
 **ACORDADA expressament per Meriem:** millores d'ús, comparació amb original i integració main en transitori, cap flag. Paginació 25/50/100, filtres i cerca, incidències, enllaços de consulta, fallback històric NULL/0, diagnòstic SIF explícit i gates inalterats. [Decisió i límits](./DEC-INTRA-FAC001-UX-PARITAT-2026-12-25-01.md). Node PASS; PHP/MySQL/HTTP/visual NV. Cap desplegament.

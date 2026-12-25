@@ -14,45 +14,62 @@ final class ManualInvoiceWorkspaceAccess
     public const ROUTE = '/facturacio/factures/crear-factura-manual/';
     public const CSRF_SCOPE = 'manual_invoice_workspace';
 
-    public static function open(bool $edit = false): array
+    public static function open(bool $edit = false, ?string &$stage = null): array
     {
+        $stage = 'RUNTIME';
         IntranetRuntimeEnvironment::load();
+        $stage = 'HOST';
         $host=ManualLinkedRuntime::intraHost();
         $dev=getenv('SIF_ENV')==='development';
         if ((!$dev&&!ManualLinkedRuntime::readEnabled()) || !in_array($_SERVER['HTTP_HOST']??'',[$host,$host.':443'],true)
             || (!$dev&&!in_array(strtolower((string)($_SERVER['HTTPS']??'')),['on','1'],true)&&(string)($_SERVER['SERVER_PORT']??'')!=='443'))
             throw new RuntimeException('Terminal vinculat no disponible',404);
 
+        $stage = 'SESSION_BOOTSTRAP';
         $root = dirname(__DIR__);
         if (!@chdir($root)) throw new RuntimeException('Arrel Intranet indisponible', 503);
         $level = ob_get_level();
         $configOk = false;
+        $intraSessionStage = 'SESSION_BOOTSTRAP';
+        $intraSessionFailureStatus = 503;
+        $intraSessionError = null;
+        $sessionFile = $root . '/app/inc/comprovarSessio.php';
+        if (!is_file($sessionFile) || !is_readable($sessionFile) || is_link($sessionFile)) {
+            throw new RuntimeException('Bootstrap de sessió no disponible', 503);
+        }
         ob_start();
         try {
-            require $root . '/app/inc/comprovarSessio.php';
+            require $sessionFile;
         } catch (Throwable $error) {
             throw new RuntimeException('No es pot validar la sessió', 503, $error);
         } finally {
             while (ob_get_level() > $level) ob_end_clean();
         }
         if ($configOk !== true || session_status() !== PHP_SESSION_ACTIVE) {
-            throw new RuntimeException('Sessió no autoritzada', 401);
+            $stage = $intraSessionStage;
+            $status = $intraSessionFailureStatus === 401 || $configOk === true ? 401 : 503;
+            throw new RuntimeException($status === 401 ? 'Sessió no autoritzada' : 'No es pot validar la sessió',
+                $status, $intraSessionError instanceof Throwable ? $intraSessionError : null);
         }
 
+        $stage = 'SESSION_TIMESTAMP';
         $seen = $dev?($_SESSION['dev_seen_at']??null):($_SESSION['manual_workspace_seen_at']??time());
         if (!is_int($seen) || $seen > time() || time() - $seen > 1800) {
             throw new RuntimeException('La sessió ha caducat', 401);
         }
 
+        $stage = 'SESSION_ACTOR';
         $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
         [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
         if (!is_array($roles) || $roles === []) {
             throw new RuntimeException('Sense rols vigents', 403);
         }
 
+        $stage = 'ACL_CONNECTION';
         $reader = new ConnexioIntranet();
         try {
             $reader->connectarBD();
+            $stage = 'ACL_QUERY';
             $stmt = $reader->prepare(
                 'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats '
                 . 'WHERE BINARY URL = BINARY ? LIMIT 2'
@@ -62,12 +79,15 @@ final class ManualInvoiceWorkspaceAccess
                 || !$stmt->execute() || !$stmt->store_result()) {
                 throw new RuntimeException('Permisos d’apartat no disponibles', 503);
             }
+            $stage = 'ACL_CARDINALITY';
             if ($stmt->num_rows !== 1) {
                 throw new RuntimeException('Apartat absent o duplicat', 403);
             }
+            $stage = 'ACL_RESULT';
             if (!$stmt->bind_result($view, $write) || !$stmt->fetch()) {
                 throw new RuntimeException('No es poden consultar els permisos', 503);
             }
+            $stage = 'ACL_ROLES';
             $canView = self::hasRole($roles, (string) $view);
             $canEdit = $canView && self::hasRole($roles, (string) $write);
             if (!$canView || ($edit && !$canEdit)) {

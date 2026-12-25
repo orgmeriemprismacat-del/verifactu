@@ -7,26 +7,45 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 $root = dirname(__DIR__, 2);
 $level = ob_get_level();
+$stage = 'REQUEST';
 try {
+    $stage = 'PAGE_DEPENDENCIES';
+    $diagnostic = $root . '/app/ManualInvoicePageDiagnostic.php';
+    if (!is_file($diagnostic) || !is_readable($diagnostic) || is_link($diagnostic)) {
+        throw new RuntimeException('Diagnòstic de factura manual no disponible', 503);
+    }
+    require_once $diagnostic;
+    $stage = 'REQUEST';
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');
         throw new RuntimeException('Mètode no permès',405);
     }
     if ($_GET !== []) throw new InvalidArgumentException('No s’admeten paràmetres a la URL',422);
+    $stage = 'PAGE_DEPENDENCIES';
+    ManualInvoicePageDiagnostic::assertDependencies($root, $stage, ManualInvoicePageDiagnostic::PAGE_FILES);
     require_once $root . '/app/ManualInvoiceWorkspaceAccess.php';
     require_once $root . '/app/IntranetMutationCsrf.php';
     require_once $root . '/app/IntranetDevHome.php';
     require_once $root . '/app/IntranetDevAccess.php';
 
-    $identity = ManualInvoiceWorkspaceAccess::open(true);
+    $identity = ManualInvoiceWorkspaceAccess::open(true, $stage);
+    $stage = 'CSRF';
     $user = $identity['user'];
     $csrf = htmlspecialchars(
         IntranetMutationCsrf::token(ManualInvoiceWorkspaceAccess::CSRF_SCOPE),
         ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
     );
+    $stage = 'LOGOUT_CSRF';
     $logoutCsrf = htmlspecialchars((string) ($_SESSION['dev_csrf'] ?? ''), ENT_QUOTES, 'UTF-8');
     if ($logoutCsrf==='') throw new RuntimeException('Sessió incompleta',401);
 
+    // Verify the exact deployed resources before returning a non-functional form.
+    ManualInvoicePageDiagnostic::assertDependencies($root, $stage, ManualInvoicePageDiagnostic::FORM_FILES);
+    ManualInvoicePageDiagnostic::assertDependencies($root, $stage, ManualInvoicePageDiagnostic::AJAX_FILES);
+    if (filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+        ManualInvoicePageDiagnostic::assertDependencies($root, $stage, ManualInvoicePageDiagnostic::NOTIFICATION_FILES);
+    }
+    $stage = 'FORM';
     ob_start();
     ?>
 <section id="manual-invoice-workspace" class="manual-invoice" data-api="/ajax/facturacio/facturaManual.php" data-csrf="<?= $csrf ?>" data-entity-write-enabled="<?= (getenv('SIF_ENV')==='development'&&getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1') ? '1':'0' ?>">
@@ -290,9 +309,11 @@ try {
 </section>
     <?php
     $content=(string)ob_get_clean();
+    $stage = 'SHELL_CONNECTION';
     $reader=new ConnexioIntranet();
     try {
         $reader->connectarBD();
+        $stage = 'SHELL_RENDER';
         $shell=IntranetDevHome::render(
             $reader,$user,'',
             '<input type="hidden" name="csrf" value="' . $logoutCsrf . '">',
@@ -302,14 +323,35 @@ try {
         try { $reader->closeStmt(); } catch (Throwable) {}
         $reader->desconectarBD();
     }
+    $stage = 'PORTAL_RENDER';
     IntranetDevAccess::renderManualInvoicePortal($shell);
 } catch (Throwable $error) {
     while (ob_get_level()>$level) ob_end_clean();
-    $code=(int)$error->getCode();
-    http_response_code(in_array($code,[401,403,404,405,422],true)?$code:503);
+    $code = (int) $error->getCode();
+    $status = in_array($code, [401,403,404,405,422], true) ? $code : 503;
+    $reference = '';
+    if (class_exists(ManualInvoicePageDiagnostic::class, false)) {
+        $reference = ManualInvoicePageDiagnostic::report($stage, $status, $error);
+    } else {
+        error_log('INTRA_MANUAL_PAGE stage=PAGE_DIAGNOSTIC_UNAVAILABLE http='.$status);
+    }
+    // DEV's shared presentation is deliberately not used to label PRE/PROD.
+    $errorView = $root . '/app/IntranetErrorPage.php';
+    if (in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)
+        && is_file($errorView) && is_readable($errorView) && !is_link($errorView)) {
+        try {
+            require_once $errorView;
+            IntranetErrorPage::render($status, 'manual-invoice', $reference);
+            return;
+        } catch (Throwable) {
+            error_log('INTRA_MANUAL_PAGE stage=ERROR_VIEW_UNAVAILABLE http='.$status);
+        }
+    }
+    http_response_code($status);
     header('Content-Type: text/plain; charset=utf-8');
-    echo $code===401 ? 'La sessió ha caducat o no està iniciada. Torna a entrar a la intranet.'
-        : ($code===403 ? 'No tens permís per crear factures manuals.'
-        : 'La pantalla de factura manual no està disponible.');
+    echo ($status === 401 ? 'La sessió ha caducat o no està iniciada. Torna a entrar a la intranet.'
+        : ($status === 403 ? 'No tens permís per crear factures manuals.'
+        : 'La pantalla de factura manual no està disponible.'))
+        . ($reference !== '' ? ' Referència: '.$reference : '');
 }
 
