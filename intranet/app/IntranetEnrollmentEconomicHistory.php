@@ -38,11 +38,11 @@ final class IntranetEnrollmentEconomicHistory
 
     private static function assertEnrollment(int $id,string $dni): void
     {
-        require_once __DIR__.'/LegacyConnexioWeb.php';
-        $web=new LegacyConnexioWeb();
+        require_once __DIR__.'/ConnexioWeb.php';
+        $web=new ConnexioWeb();
         $web->connectarBD();
         try {
-            $stmt=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2');
+            $stmt=$web->prepareIndependent('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2');
             if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Consulta WEB no disponible.',503);
             try {
                 if (!$stmt->bind_param('is',$id,$dni)||!$stmt->execute()||!$stmt->store_result()) {

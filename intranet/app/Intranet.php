@@ -2,6 +2,7 @@
 require_once __DIR__ . '/IntranetPrivateFilePaths.php';
 require_once __DIR__ . '/IntranetProva.php';
 require_once __DIR__ . '/LegacyConnexioWeb.php';
+require_once __DIR__ . '/ConnexioWeb.php';
 
 /**
 	* @class Intranet
@@ -9,6 +10,7 @@ require_once __DIR__ . '/LegacyConnexioWeb.php';
 */
 class Intranet
 {
+	private bool $consultaAlumneReadOnly = false;
 	private $usuari;
 	private $url;
 	private $qui;
@@ -29,7 +31,8 @@ class Intranet
    * @brief Constructor de la classe.
    * @return Crees un Usuari buit
    */
-	public function __construct($usuari) {
+	public function __construct($usuari, bool $consultaAlumneReadOnly = false) {
+		$this->consultaAlumneReadOnly = $consultaAlumneReadOnly;
 		$this->usuari 	= unserialize($usuari);
 		$this->url 		= null;
 		$this->googleClient 		= null;
@@ -1375,6 +1378,11 @@ class Intranet
 		return $rolsPerfil;
 	}
 
+	/** Only the authenticated Consulta alumne read adapter opts in; other callers and all writers remain unchanged. */
+	private function consultaAlumneWebConnection(): ConnexioWeb|LegacyConnexioWeb {
+		return $this->consultaAlumneReadOnly ? new ConnexioWeb() : new LegacyConnexioWeb();
+	}
+
 	/*********************************** FUNCIONS MOSTRAR ***********************************/
 	/**
    * @brief Mostra l'estructura de la pàgina principal que pertoca a la url.
@@ -1578,7 +1586,9 @@ class Intranet
 		}
 		$mostrar .= $this->__mostrarModalmodalObservacions();
 
-		$conWeb = new LegacyConnexioWeb();
+		// Contact data is not part of this AJAX fragment; avoid an unrelated WEB query.
+		if ($this->consultaAlumneReadOnly && $this->url->get() === '/alumnes/mostrar-alumne/') return $mostrar;
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web['buscarDadesContacte'] ) ) {
@@ -4294,7 +4304,7 @@ class Intranet
    * @return Mostra un text dels anys disponibles de la taula cursos on cada any esta separat del següent amb un |
    */
 	public function buscarAnysDisponibles() {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		$anysCURS = [];
@@ -4368,7 +4378,7 @@ class Intranet
    * @return Mostra un text dels mesos disponibles de la taula cursos on cada any esta separat del següent amb un |
    */
 	public function buscarMesosDisponibles() {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		$mesosCURS = [];
@@ -4477,7 +4487,7 @@ class Intranet
    * @return Mostra un text dels cursos disponibles de la taula cursos on cada any esta separat del següent amb un |
    */
 	public function buscarCursosDisponibles() {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		$cursosCURS = [];
@@ -4552,7 +4562,7 @@ class Intranet
    * @return Mostra un text de les diferents opcions disponibles a INSC CURS d'inscripcions on cada opció esta separada del següent amb un |
    */
 	public function buscarOpcionsInscrits() {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		$cursos = '';
 
@@ -4581,7 +4591,11 @@ class Intranet
    * @return Mostra un text de les diferents opcions disponibles a FORMA PAGAMENT de factures on cada opció esta separada del següent amb un |
    */
 	public function buscarOpcionsComHaPagat() {
-		$conWeb = new LegacyConnexioWeb();
+		if ($this->consultaAlumneReadOnly) {
+			require_once __DIR__ . '/IntranetStudentPaymentMethodFilter.php';
+			return implode('|', IntranetStudentPaymentMethodFilter::OPTIONS);
+		}
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		$cursos = '';
 
@@ -4610,7 +4624,7 @@ class Intranet
    * @return Mostra un text de les diferents opcions disponibles a PERENNE d'inscripcions on cada opció esta separada del següent amb un |
    */
 	public function buscarOpcionsInscritsAulaOberta() {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		$cursos = '';
 
@@ -5681,7 +5695,7 @@ class Intranet
 	public function searUserByParam( $function, $param) {
 		$dniDefinitius = '';
 
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		$likeParam = "%".$param."%";
@@ -5944,7 +5958,7 @@ class Intranet
 	*			és $cercaPer.
    */
 	public function mostrarInformacioUsuari_Alumnes($dni, $cercaPer) {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoInscDni"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6099,7 +6113,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarTotsRegistres"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6175,7 +6189,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["bucarCursosPendents"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6248,7 +6262,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["bucarCursosActius"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6321,7 +6335,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["bucarCursosAcabats"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6396,7 +6410,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["bucarCursosCongelats"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6479,8 +6493,13 @@ class Intranet
 	*/
 	private function __mostrarFilaResultatCerca($tipus, $id, $tipusI, $any, $mes, $curs, $aula,
 	$generat, $certificat, $titol, $estat, $pendent, $pagat, $idPag, $inscrit, $factura, $usuari) {
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
+		// Invoice status belongs to UC007 (SIF + authorized historical reader).
+		// The legacy invoice table is not a dependency of the student read view.
+		$conWeb = null;
+		if (!$this->consultaAlumneReadOnly) {
+			$conWeb = $this->consultaAlumneWebConnection();
+			$conWeb->connectarBD();
+		}
 		$mostrar = '';
 		if ( $inscrit == "1" )
 			$textInscrit = "<span class='text-success'>INSCRIT</span>";
@@ -6498,7 +6517,7 @@ class Intranet
 			$textInscrit = "<span class='text-success'>".$inscrit."</span>";
 
 		$facturaGenerada = false;
-		if ($factura!=null and $factura!='') {
+		if ($conWeb !== null && ($factura!=null and $factura!='')) {
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoFacturaGener"] ) ) {
 				$stmt->bind_param("d", $factura);
 				$stmt->execute();
@@ -6702,7 +6721,7 @@ class Intranet
 		</tr>";
 		$mostrar .= $this->__mostrarModalConsulta("infoPag".$tipus, 1, 1, '', '');
 
-		$conWeb->desconectarBD();
+		if ($conWeb !== null) $conWeb->desconectarBD();
 		return $mostrar;
 	}
 
@@ -6740,7 +6759,7 @@ class Intranet
 		Si existeix alguna coservació, es mostra els valors en una taula.
 		Si no existeix, indica que "No n'hi ha cap"
 		*/
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarObsGeneral"] ) ) {
@@ -39066,7 +39085,7 @@ class Intranet
 	* és a dir, en algun registre té un M i no és ninguna entitat.
 	*/
 	public function comprovaAlumnaEsMoros( $dni ) {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsExMoros"] ) ) {

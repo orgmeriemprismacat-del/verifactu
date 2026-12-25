@@ -63,16 +63,22 @@ abstract class InvoiceReadDatabaseConnection
         }
     }
 
-    public function prepare(string $sql): mysqli_stmt
+    /** Caller owns the returned statement; use for nested read-only queries. */
+    public function prepareIndependent(string $sql): mysqli_stmt
     {
         if ($this->connexio === null || preg_match('/^\s*SELECT\b/i', $sql) !== 1
             || preg_match('/;|\b(?:INTO|OUTFILE|DUMPFILE|FOR\s+UPDATE|GET_LOCK|RELEASE_LOCK|LOAD_FILE|SLEEP)\b/i', $sql) === 1) {
             throw new RuntimeException('Nomes es permet consulta en aquesta connexio', 503);
         }
-        $this->closeStmt();
         $statement = $this->connexio->prepare($sql);
         if ($statement === false) throw new RuntimeException('Consulta de lectura no disponible', 503);
-        return $this->statement = $statement;
+        return $statement;
+    }
+
+    public function prepare(string $sql): mysqli_stmt
+    {
+        $this->closeStmt();
+        return $this->statement = $this->prepareIndependent($sql);
     }
 
     public function consultarBD(string $sql): mysqli_stmt { return $this->prepare($sql); }

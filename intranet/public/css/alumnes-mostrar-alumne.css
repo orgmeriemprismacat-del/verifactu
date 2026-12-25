@@ -407,3 +407,24 @@
 .prisma-identity-preview-editor label { font-weight:600; }
 .prisma-identity-preview-editor input { font-weight:400; margin-top:.25rem; }
 .prisma-identity-preview-open { margin:.5rem 0; }
+
+/* V12: a single content column within the responsive intranet mainpanel.
+   Keep the floating-label rules used by the original search; do not leak
+   them to independent contextual controls or the Bootstrap modal. */
+.consulta-alumne-v12 { padding: clamp(12px, 2vw, 26px); box-sizing:border-box; min-width:0; }
+.consulta-alumne-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 auto 16px; max-width:1160px; padding:14px 22px; background:#154f78; border-radius:10px; color:white; }
+.consulta-alumne-heading h1 { font-size:1.55rem; margin:0; color:white; }
+.consulta-alumne-heading p { color:#d8f1ff; font-size:.8rem; }
+.consulta-alumne-heading a { color:white; text-decoration:underline; }
+#consulta-alumne-content { max-width:1160px; margin:auto; min-width:0; }
+#consulta-alumne-content #mostrar-alumne { border:1px solid #d6e0e9; border-radius:9px; background:white; padding:12px 16px; }
+#consulta-alumne-content #resultats-cerca { background:transparent; border:0; box-shadow:none; margin-top:1rem!important; }
+#resultats-cerca .v3-actions { white-space:normal; }
+#resultats-cerca .v3-actions button { min-width:31px; min-height:32px; border-radius:6px; }
+#resultats-cerca .v3-actions button:disabled { opacity:.3; }
+#prisma-modal-academic-enrollment .v12-discount-context,
+#prisma-modal-academic-enrollment .v12-sif-context { margin:.75rem 0; background:#f7fafc; overflow-wrap:anywhere; }
+#prisma-modal-academic-enrollment .v12-discount-context p { margin:.4rem 0; }
+#prisma-modal-academic-enrollment .v12-sif-context label,
+#prisma-modal-academic-enrollment .v12-discount-context label { position:static; transform:none; }
+@media(max-width:680px) { .consulta-alumne-heading { padding:12px; } .consulta-alumne-heading h1 { font-size:1.25rem; } #consulta-alumne-content #mostrar-alumne { padding:8px; } }

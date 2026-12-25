@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/ConnexioWeb.php';
 
 /** Read-only batch adapter for the legacy student list. No SIF access. */
 final class IntranetStudentListReader
@@ -30,7 +31,7 @@ final class IntranetStudentListReader
     public static function read(array $ids): array
     {
         if ($ids === []) return [];
-        $web = new LegacyConnexioWeb();
+        $web = new ConnexioWeb();
         $web->connectarBD();
         $results = [];
         try {

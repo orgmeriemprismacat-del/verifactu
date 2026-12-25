@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/ConnexioWeb.php';
 
 /**
  * Bounded non-fiscal enrollment editor. The original form updated all fields
@@ -174,13 +175,13 @@ final class IntranetStudentPersonalEditor
     public static function snapshot(string $scope, int $id, string $dni): array
     {
         $fields = self::fields($scope);
-        $db = new LegacyConnexioWeb();
+        $db = new ConnexioWeb();
         $db->connectarBD();
         try {
             if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) {
                 throw new RuntimeException('Edició no disponible',503);
             }
-            $stmt = $db->prepare(self::snapshotSql($scope));
+            $stmt = $db->prepareIndependent(self::snapshotSql($scope));
             if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Edició no disponible', 503);
             try {
                 if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()) {

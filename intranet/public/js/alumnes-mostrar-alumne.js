@@ -238,6 +238,16 @@
                             if (Number(enrollmentId) <= 2147483647 && navigationAllowed()) openAcademicDetail(enrollmentId, false, 'money');
                         });
                 }
+                // The old icon was disabled by a missing WEB invoice reference.
+                // The canonical UC007 reader can also resolve SIF-only documents.
+                var invoice = cells.last().find('.cns-factura, .cns-factura-hide').first();
+                if (invoice.length && /^factura-[1-9][0-9]{0,9}$/.test(invoice.attr('id') || '')) {
+                    var invoiceEnabled = $('meta[name="prisma-uc007-invoice-entry"]').length === 1;
+                    var invoiceButton = $('<button type="button" class="btn p-0 cns-factura material-icons">receipt_long</button>')
+                        .attr({id:invoice.attr('id'), title:invoiceEnabled ? 'Consulta factures de la matrícula' : 'Consulta de factures no habilitada',
+                            'aria-label':'Consulta factures de la matrícula'}).prop('disabled', !invoiceEnabled);
+                    invoice.replaceWith(invoiceButton);
+                }
                 cells.last().addClass('v3-actions').find('[title]').each(function () {
                     if (!this.hasAttribute('aria-label')) $(this).attr('aria-label', this.title);
                 });
@@ -1225,7 +1235,23 @@
                     navigation !== navigationVersion || currentDni !== dni) return;
                 $body.html(html);
                 showKindNavigation($body);
-                if (!kindOnly && !cancellationOnly) academicTabs($body, initial);
+                if (!kindOnly && !cancellationOnly) {
+                    academicTabs($body, initial);
+                    var current = function () {
+                        return academicDetailActive && version === academicDetailVersion &&
+                            navigation === navigationVersion && currentDni === dni && String(academicEnrollmentId) === String(id);
+                    };
+                    var paymentContext = $body.find('#prisma-academic-payment, #prisma-academic-payment-pending');
+                    var enrollmentContext = $body.find('#prisma-academic-enrollment');
+                    if (paymentContext.length === 1 && window.Uc002LegacyModalReadOnly &&
+                        typeof window.Uc002LegacyModalReadOnly.mountContext === 'function') {
+                        window.Uc002LegacyModalReadOnly.mountContext(paymentContext[0], id, current);
+                    }
+                    if (enrollmentContext.length === 1 && window.PrismaDiscountSummary &&
+                        typeof window.PrismaDiscountSummary.mountContext === 'function') {
+                        window.PrismaDiscountSummary.mountContext(enrollmentContext[0], id, current);
+                    }
+                }
                 showReceipt($body);
                 // #2007: the original row can hide the change icon after withdrawal.
                 // Reuse the same authenticated context reader from Información.
@@ -1976,7 +2002,7 @@
                 notice('Identificador de matrícula invàlid.', true);
                 return;
             }
-            if (!$('#uc007-invoice-entry').length) {
+            if (!$('meta[name="prisma-uc007-invoice-entry"]').length) {
                 notice('La consulta directa de factures de la matrícula no està habilitada.', true);
                 return;
             }
@@ -2050,7 +2076,9 @@
     $(function () {
         installHandlers();
         request('page').done(function (html) {
-            $('.mainpanel').html(html);
+            var host = $('#consulta-alumne-content');
+            if (host.length !== 1) return;
+            host.html(html);
             var hash = window.location.hash;
             if (hash.indexOf('#/canvi-devolucio/') === 0) {
                 var link = parsePendingCourseChange(hash);
@@ -2075,7 +2103,7 @@
                 }
             }
         }).fail(function (xhr) {
-            notice(errorMessage(xhr, 'No s’ha pogut carregar el cercador d’alumnes.'), true);
+            $('#consulta-alumne-content').empty().append($('<p class="alert alert-danger" role="alert"></p>').text(errorMessage(xhr, 'No s’ha pogut carregar el cercador d’alumnes.'))).append($('<button type="button" class="btn btn-outline-primary">Torna-ho a provar</button>').on('click', function () { window.location.reload(); }));
         });
         $.ajax({
             url: '/ajax/menu.php', method: 'GET',

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/ConnexioWeb.php';
 
 /** #2006. Project only cases granted by #2181 and linked to this WEB student. */
 final class IntranetEnrollmentRefundSummary
@@ -26,7 +27,7 @@ final class IntranetEnrollmentRefundSummary
         }
         try {
             require_once __DIR__.'/PendingRefundInbox.php';
-            require_once __DIR__.'/LegacyConnexioWeb.php';
+            require_once __DIR__.'/ConnexioWeb.php';
             $ids = self::enrollments($dni);
             $cases = $ids === [] ? [] :
                 PendingRefundInbox::dispatch($actor, ['FAC044_READ'], ['action' => 'list', 'view' => $detail ? 'detail' : 'summary'])['cases'];
@@ -39,10 +40,10 @@ final class IntranetEnrollmentRefundSummary
 
     private static function enrollments(string $dni): array
     {
-        $web = new LegacyConnexioWeb();
+        $web = new ConnexioWeb();
         $web->connectarBD();
         try {
-            $stmt = $web->prepare('SELECT ID FROM inscripcions WHERE DNI = ?');
+            $stmt = $web->prepareIndependent('SELECT ID FROM inscripcions WHERE DNI = ?');
             if (!$stmt instanceof mysqli_stmt) throw new RuntimeException();
             try {
                 if (!$stmt->bind_param('s', $dni) || !$stmt->execute() || !$stmt->bind_result($id)) {

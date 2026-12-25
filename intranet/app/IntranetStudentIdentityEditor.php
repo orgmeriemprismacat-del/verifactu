@@ -147,8 +147,8 @@ final class IntranetStudentIdentityEditor
     {
         self::assertPreviewEnabled();
         self::scope($scope);
-        require_once __DIR__.'/LegacyConnexioWeb.php';
-        $legacy = new LegacyConnexioWeb();
+        require_once __DIR__.'/ConnexioWeb.php';
+        $legacy = new ConnexioWeb();
         $legacy->connectarBD();
         try {
             $db = $legacy->connexio;

@@ -1,18 +1,19 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/ConnexioWeb.php';
 
 /** #2005: resolve payment-search IDs to academic DNI using bounded WEB reads. */
 final class IntranetStudentPaymentMethodFilter
 {
     public const OPTIONS = ['TPV','Caixa','BBVA','Transferència','Manual','Compensació'];
 
-    private static function rows(mysqli $db, string $column, array $values): array
+    private static function rows(ConnexioWeb $db, string $column, array $values): array
     {
         if ($values === []) return [];
         if (!in_array($column,['ID','DNI'],true) || count($values)>500)
             throw new RuntimeException('Lot de consulta invàlid',503);
         $marks = implode(',',array_fill(0,count($values),'?'));
-        $stmt = $db->prepare('SELECT ID,DNI FROM inscripcions WHERE ' . $column
+        $stmt = $db->prepareIndependent('SELECT ID,DNI FROM inscripcions WHERE ' . $column
             . ' IN (' . $marks . ') ORDER BY ID');
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Consulta WEB no disponible',503);
         try {
@@ -36,11 +37,10 @@ final class IntranetStudentPaymentMethodFilter
         require_once __DIR__ . '/SifInternalApiClient.php';
         [$actor,$roles] = SifAuthenticatedActor::fromUser($user);
         $client = new SifInternalApiClient();
-        $connection = new LegacyConnexioWeb();
+        $connection = new ConnexioWeb();
         $connection->connectarBD();
         try {
-            $db = $connection->connexio;
-            if (!$db instanceof mysqli) throw new RuntimeException('Consulta WEB no disponible',503);
+            $db = $connection;
             $result = [];
             if ($candidates !== null) {
                 // All other filters are already intersected by DNI. Do not

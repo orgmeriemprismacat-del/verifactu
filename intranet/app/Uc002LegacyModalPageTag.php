@@ -34,7 +34,7 @@ final class Uc002LegacyModalPageTag
         return '<meta name="csrf-token-uc002-legacy-modal" content="'
             . htmlspecialchars($token, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
             . '">' . "\n"
-            . '<script defer src="/js/uc002-legacy-modal-consumer.js?ver=uc002-read-v1"></script>'
+            . '<script defer src="/js/uc002-legacy-modal-consumer.js?ver=uc002-v12-context"></script>'
             . $notesTag;
     }
 }
