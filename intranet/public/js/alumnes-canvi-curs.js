@@ -175,6 +175,17 @@
             s=source;
             from.textContent=''; historyBox.textContent='';
             origin(from,s);
+            if (s.pending_refund_case) {
+                const c=s.pending_refund_case;
+                const linked=block(from,'cc-paper','Canvi pendent · Gestió de devolucions');
+                grid(linked,[['Expedient',c.reference],['Import reservat (no disponible)',money(c.reserved_cents)],
+                    ['Opció acordada',c.discount_percent===25?'Oferta exclusiva (25%)':'Canvi normal']]);
+                if(c.decision) linked.append(E('p','',c.decision));
+                if(c.discount_percent===25) linked.append(E('p','alert alert-info','Oferta acordada: la comparació orientativa no aplica encara aquest descompte.'));
+                const back=E('a','btn btn-outline-primary btn-sm','Tornar a l’expedient');
+                back.href='/gestio/devolucions/#cas/'+c.case_id;
+                linked.append(back);
+            }
             if(s.payment_attribution==='UNAVAILABLE') from.append(E('p','alert alert-warning','No s’han pogut contrastar les formes de pagament. Imports orientatius.'));
             if(s.payment_attribution==='REVIEW') from.append(E('p','alert alert-warning','Cal revisar a quina inscripció correspon el cobrament.'));
             if(['DIRECT_CHARGE','ATTRIBUTED_PAYMENT'].includes(s.charge_check)) from.append(E('p','alert alert-warning','El SIF registra un cobrament i la inscripció indica 0,00 € pagats. Revisa els cobraments abans de continuar.'));
