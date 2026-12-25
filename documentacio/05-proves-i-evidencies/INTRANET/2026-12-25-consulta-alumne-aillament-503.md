@@ -1,0 +1,15 @@
+# Consulta alumne DEV — revisió residual de 503 (25/12/2026)
+
+Petició de Meriem: revisar i corregir bloquejos de codi residuals, mode transitori i cap flag activat. Continuació de #2314; no canvia el negoci, les ACL, l'autoritat de les dades ni les escriptures.
+
+## Correccions
+
+- Després de la cerca s'executava sempre el constructor del renderitzador legacy complet, inclosos els endpoints acadèmics/econòmics independents i els escriptors acotats. Ara només la fitxa i les notes legacy el carreguen quan cal; el llistat renderitza les mateixes columnes, ordre i accions directament amb escapament HTML. Les dependències de notes d'escriptura continuen dins les accions autoritzades.
+- La projecció acadèmica ja no força la càrrega dels escriptors ni dels connectors Moodle per llegir un àlies o una fitxa. Errors opcionals de la projecció deixen un avís parcial; límits, 401/403/413/422 no es degraden en èxit. Conflictes de font no acrediten un àlies. L'edició i els gates de propietari no es modifiquen.
+- La validació UTF-8 no depèn de mbstring: PCRE compta codepoints, conserva els límits de bytes i caràcters i rebutja UTF-8 invàlid.
+- Si falla exclusivament la renderització de la fitxa (DOM absent, fragment massa gran o error de dependència), es prova un lector WEB natiu amb DNI binari i darrera matrícula, dades personals i llistat de matrícules acotat, relectura de la fitxa; la vista parcial és explícita i no genera accions d'escriptura, pagaments, certificats, falses notes ni fals estat deutor. No retorna HTML legacy sense sanejar ni converteix errors 4xx d'àmbit/ACL en fitxes. No s'oculta una fallada del WEB principal.
+- A Consulta informació, els catàlegs i lectures complementàries (curs/jornada, tutors, perfils, recompte, pagament) s'aïllen de la lectura obligatòria de matrícula, amb avís dels blocs que no s'han verificat. No es reconstrueixen dades financeres ni es mostra una jornada si ha fallat la consulta de curs. La recuperació de baixa pendent només afegeix el control si se'n verifica l'estat i no pot produir una resposta HTML+JSON mixta.
+- La sessió, l'ACL de READ/WRITE, CSRF, HMAC, l'escapament, els flags i la separació de connexions es mantenen. No s'han alterat configuracions de DEV ni desplegat.
+
+## Evidència
+12 suites Node seleccionades PASS (casos de navegador no executats), parse PHP WASM dels cinc fitxers PHP PASS, 12 comprovacions PHP de renderització nativa i 24 de contracte de lot SQL PASS sense BD. La suite estàtica històrica completa de seguretat no s'ha executat en la còpia parcial. SQL MySQL, extensions i permisos reals, navegador autenticat i HTTP DEV/PRE/PROD NV. Cal repetir una cerca que retorni un únic alumne, una amb diversos, obrir la fitxa i Consulta informació. Si persisteix el 503, correlacionar el log INTRA_DEV_STUDENT_CONSULTATION_FAIL amb la referència de la resposta; si apareix la vista parcial, revisar INTRA_DEV_STUDENT_PROFILE_RECOVERY i els stages de bloc. No es pot identificar el motiu del 503 real sense el log corresponent. No hi ha nou flag.

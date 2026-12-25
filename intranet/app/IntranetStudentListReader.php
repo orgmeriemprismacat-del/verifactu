@@ -21,6 +21,28 @@ final class IntranetStudentListReader
             . 'ORDER BY i.DATA_INSC ASC,i.ID ASC LIMIT 1)';
     }
 
+    /** Native escaped markup; does not need the legacy renderer or DOM parser. */
+    public static function render(array $rows,string $order,int $asc): string
+    {
+        $columns=['dni'=>0,'nom'=>1,'cog'=>2];
+        if (!isset($columns[$order]) || !in_array($asc,[0,1],true)) throw new InvalidArgumentException('Ordre invàlid',422);
+        $column=$columns[$order];
+        usort($rows,static fn(array $a,array $b):int=>($a[$column]<=>$b[$column]) ?: strcmp($a[0],$b[0]));
+        if ($asc===0) $rows=array_reverse($rows);
+        $esc=static fn(string $v):string=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $html='<table class="table table-striped table-hover table-order text-center"><thead><tr>';
+        foreach (['dni'=>'DNI','nom'=>'NOM','cog'=>'COGNOMS'] as $key=>$label) {
+            $class='sorting'.($key===$order?($asc===1?' asc':' desc'):'');
+            $html.='<th id="th-'.$key.'" class="'.$class.'">'.$label.'</th>';
+        }
+        $html.='<th></th></tr></thead><tbody>';
+        foreach ($rows as [$dni,$nom,$cog]) {
+            $html.='<tr><td>'.$esc($dni).'</td><td>'.$esc($nom).'</td><td>'.$esc($cog)
+                .'</td><td><button type="button" class="boto-blau seleccionar" id="'.$esc($dni).'">Selecciona</button></td></tr>';
+        }
+        return $html.'</tbody></table>';
+    }
+
     /** @return array<int,array{0:string,1:string,2:string}> */
     public static function read(array $ids): array
     {

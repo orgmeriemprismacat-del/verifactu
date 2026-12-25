@@ -8,7 +8,7 @@ for(const retired of ['uc116-discount-direct-form','uc1120-discount-document-for
 assert(js.includes("host.html(html)") && js.includes("Uc002LegacyModalReadOnly.mountContext(paymentContext[0], id, current)") &&
     js.includes("PrismaDiscountSummary.mountContext(enrollmentContext[0], id, current)"));
 const endpoint=read('app/ajax/alumnes/consulta.php');
-assert(endpoint.includes('new Intranet(serialize($user), !$write)'));
+assert(endpoint.includes('new Intranet(serialize($user), true)'));
 assert(endpoint.includes('new LegacyConnexioWeb()') && endpoint.includes('INSERT INTO aobservacions'));
 const readDb=read('app/InvoiceReadDatabaseConnection.php');
 assert(readDb.includes('prepareIndependent') && readDb.includes('FOR\\s+UPDATE|GET_LOCK'));

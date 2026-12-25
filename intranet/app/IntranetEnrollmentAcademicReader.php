@@ -83,32 +83,42 @@ final class IntranetEnrollmentAcademicReader
         $web->connectarBD();
         try {
             $fields = IntranetConsultaInformacioFields::class;
-            $columns = self::rows($web,$fields::OPTIONAL_COLUMNS_SQL,'s',['inscripcions']);
+            $warnings=[];
+            $optional=static function(string $stage,callable $read) use (&$warnings):mixed {
+                try { return $read(); }
+                catch (Throwable $error) {
+                    error_log('INTRA_DEV_STUDENT_ACADEMIC_OPTIONAL_UNAVAILABLE stage='.$stage.' class='.get_class($error)
+                        .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
+                    $warnings[]=$stage;
+                    return null;
+                }
+            };
+            $columns = $optional('CAMPS_COMPLEMENTARIS',fn()=>self::rows($web,$fields::OPTIONAL_COLUMNS_SQL,'s',['inscripcions']))??[];
             $enrollmentSql = $fields::enrollmentSql(array_column($columns,'COLUMN_NAME'));
             $enrollments = self::rows($web, $enrollmentSql, 'is', [$id, $dni]);
             if (count($enrollments) !== 1) throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
             $e = $enrollments[0];
             $province = IntranetStudentProvince::read($web,$e['PAIS_DOMICILI']??null,$e['Codi_Postal']??null,$e['Poblacio']??null);
             $code = $e['ANY'] . $e['CURS'] . $e['MES'];
-            $courses = self::rows($web, $fields::COURSE_SQL, 'ssiss',
-                [$e['Grup'], $code, (int)$e['ANY'], $e['MES'], $e['CURS']]);
+            $courses = $optional('CURS',fn()=>self::rows($web, $fields::COURSE_SQL, 'ssiss',
+                [$e['Grup'], $code, (int)$e['ANY'], $e['MES'], $e['CURS']]));
             $course = [];
-            if (count($courses) === 1) {
+            if (is_array($courses) && count($courses) === 1) {
                 $course = $courses[0] + ['SOURCE'=>'curs'];
                 if ($course['ROOM'] !== null && $course['ROOM'] === $e['Grup']) {
-                    $course['TUTORS'] = $fields::tutorNames(self::rows($web, $fields::TUTOR_SQL, 'ss', [$code,$e['Grup']]));
+                    $course['TUTORS'] = $fields::tutorNames($optional('TUTORS',fn()=>self::rows($web, $fields::TUTOR_SQL, 'ss', [$code,$e['Grup']]))??[]);
                 }
             } elseif ($courses === []) {
-                $journals = self::rows($web, $fields::JOURNAL_SQL, 'iss', [(int)$e['ANY'],$e['MES'],$e['CURS']]);
+                $journals = $optional('JORNADA',fn()=>self::rows($web, $fields::JOURNAL_SQL, 'iss', [(int)$e['ANY'],$e['MES'],$e['CURS']]))??[];
                 if (count($journals) === 1) $course = $journals[0] + ['SOURCE'=>'jornades'];
             }
             $profiles = $course === [] || empty($course['GTAF']) || empty($course['CURS_ESCOLAR'])
-                ? [] : self::rows($web, self::PROFILE_SQL, 'sss', [$e['CURS'],$course['CURS_ESCOLAR'],$course['GTAF']]);
+                ? [] : ($optional('PERFILS',fn()=> self::rows($web, self::PROFILE_SQL, 'sss', [$e['CURS'],$course['CURS_ESCOLAR'],$course['GTAF']]))??[]);
             // Keep the original 0/1 count, scoped to the selected group.
-            $counts = self::rows($web, self::COUNT_SQL, 'isss', [(int)$e['ANY'],$e['MES'],$e['CURS'],$e['Grup']]);
+            $counts = $optional('RECOMPTE',fn()=>self::rows($web, self::COUNT_SQL, 'isss', [(int)$e['ANY'],$e['MES'],$e['CURS'],$e['Grup']]))??[];
             $identityVerified = self::campusIdentityVerified($web,$e,$dni);
             $campus = self::readCampus($code . $e['Grup'], $identityVerified ? ($e['MOODLE_USERNAME'] ?? null) : null);
-            $paymentHtml = $payment === null ? null : $payment($id, $dni);
+            $paymentHtml = $payment === null ? null : $optional('PAGAMENT',fn()=> $payment($id, $dni));
             // Follow-up belongs to the COURSE+USER, not the latest profile or another enrollment.
             $followup='No consta seguiment acreditat per a aquest curs i usuari.';
             if (IntranetEnrollmentCourseNavigation::positiveId($e['MOODLE_USERNAME']??null)!==null
@@ -126,7 +136,9 @@ final class IntranetEnrollmentAcademicReader
             $campus=$fields::restrictCampus($campus,$identityStillVerified);
             if (!$identityStillVerified && IntranetEnrollmentCourseNavigation::positiveId($e['MOODLE_USERNAME']??null)!==null)
                 $followup='Seguiment acadèmic no atribuïble amb seguretat al curs i usuari.';
-            return self::render($e+['PROVINCIA_DOMICILI'=>$province,'SEGUIMENT_ACADEMIC'=>$followup,'HUMAN_NOTES_AVAILABLE'=>in_array('OBSERVACIONS_HUMANES',array_column($columns,'COLUMN_NAME'),true)],$course,$profiles,$counts[0]['TOTAL']??null,$campus,$paymentHtml);
+            $html=self::render($e+['PROVINCIA_DOMICILI'=>$province,'SEGUIMENT_ACADEMIC'=>$followup,'HUMAN_NOTES_AVAILABLE'=>in_array('OBSERVACIONS_HUMANES',array_column($columns,'COLUMN_NAME'),true)],$course,$profiles,$counts[0]['TOTAL']??null,$campus,$paymentHtml);
+            if ($warnings!==[]) $html='<p role="status" class="alert alert-warning">Consulta parcial: alguns camps complementaris no s’han pogut verificar ('.htmlspecialchars(implode(', ',$warnings),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').').</p>'.$html;
+            return $html;
         } finally {
             if ($web->connexio instanceof mysqli) $web->desconectarBD();
         }
