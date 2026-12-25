@@ -11,8 +11,7 @@ if (!SifInvoiceBeforePaymentAccess::devEnabled()) {
 
 // UC-004 P06: read-only inscription search protected by the same edit role as
 // invoice preview/confirmation. Historical original/ and codi-drive/ stay intact.
-$root = dirname(__DIR__, 3);
-chdir($root);
+chdir(dirname(__DIR__, 3));
 
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
@@ -27,7 +26,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'GET') {
 }
 
 ob_start();
-require_once $root . '/app/inc/comprovarSessio.php';
+require_once dirname(__DIR__, 2) . '/inc/comprovarSessio.php';
 ob_end_clean();
 
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
@@ -36,13 +35,13 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
     return;
 }
 
-require_once $root . '/app/SifUc004InscriptionSearchInput.php';
-require_once $root . '/app/SifUc004InscriptionSearchHtml.php';
+require_once dirname(__DIR__, 2) . '/SifUc004InscriptionSearchInput.php';
+require_once dirname(__DIR__, 2) . '/SifUc004InscriptionSearchHtml.php';
 
 $user = null;
 $connection = null;
 try {
-    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+    require_once dirname(__DIR__, 2) . '/LegacyInvoiceMutationAuthorization.php';
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
     $user = SifInvoiceBeforePaymentAccess::devUser(true);
 

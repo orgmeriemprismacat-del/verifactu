@@ -9,8 +9,7 @@ if (!SifInvoiceBeforePaymentAccess::devEnabled()) {
     return;
 }
 
-$root = dirname(__DIR__, 3);
-chdir($root);
+chdir(dirname(__DIR__, 3));
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -24,7 +23,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
 }
 
 ob_start();
-require_once $root . '/app/inc/comprovarSessio.php';
+require_once dirname(__DIR__, 2) . '/inc/comprovarSessio.php';
 ob_end_clean();
 
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
@@ -34,13 +33,13 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
     return;
 }
 
-require_once $root . '/app/SifUc004DocumentClient.php';
-require_once $root . '/app/SifUc004DocumentResponseGuard.php';
+require_once dirname(__DIR__, 2) . '/SifUc004DocumentClient.php';
+require_once dirname(__DIR__, 2) . '/SifUc004DocumentResponseGuard.php';
 
 $user = null;
 
 try {
-    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+    require_once dirname(__DIR__, 2) . '/LegacyInvoiceMutationAuthorization.php';
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
     $user = SifInvoiceBeforePaymentAccess::devUser(true);
     $actor = SifInvoiceBeforePaymentAccess::devActor($user);

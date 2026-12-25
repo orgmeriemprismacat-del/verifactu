@@ -1,5 +1,9 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Shell nou i cinc endpoints · 25/12/2026
+
+[DEC-UC004-SHELL-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-SHELL-2026-12-25-01.md): corregides totes les inclusions post-sessió; shell compartit, alertes i modals natius, selector d’entitat i assets locals. Node 8/8 i lint PHP WASM PASS; QA DEV/FTP pendent, cap flag activat.
+
 ## Càrrega inicial i 503 · 25/12/2026
 
 **Seguiment #2265:** log DEV amb stage RENDER i hook fallback; el bootstrap compartit sobreescrivia `$root` i generava `app/app/`. Includes UC004 ancorats al directori del controlador, fases de diagnòstic diferenciades; Node 10/10 PASS offline, prova PHP preparada NV, retest DEV pendent. Increment FTP només `app/ajax/mostrarMain.php` si la vista privada anterior ja hi és.
