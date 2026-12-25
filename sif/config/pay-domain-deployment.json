@@ -557,6 +557,7 @@
     "src/Service/ManualHistoricalReceiptFamily.php",
     "src/Service/ManualWorkspaceHistoricalFiscalCommand.php",
     "src/Service/ManualWorkspaceTpvRecovery.php",
+    "src/Service/ManualWorkspaceSpecialistCommand.php",
     "src/Service/ManualWorkspaceInvoiceMail.php",
     "src/Service/ManualWorkspaceRectificationGate.php",
     "src/Service/ManualWorkspaceUc023Command.php",

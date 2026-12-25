@@ -72,6 +72,33 @@ try {
             \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sif,$actor,$route[0],true);
         }
     }
+    if(in_array($action,['SPECIALIST_WORKSPACE_PREVIEW','CONFIRM_SPECIALIST_WORKSPACE','SPECIALIST_WORKSPACE_ORDER','SPECIALIST_WORKSPACE_ORDER_ENQUEUE','SPECIALIST_WORKSPACE_STATUS','SPECIALIST_WORKSPACE_RECENT'],true)){
+        if(!$dev)throw SifException::unavailable('Specialist workspace not released outside DEV');
+        $service=new \Prisma\Sif\Service\ManualWorkspaceSpecialistCommand();
+        if($action==='SPECIALIST_WORKSPACE_STATUS'&&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])){
+            JsonResponse::send($service->status($sif,$config,$actor,$payload['command_id']));return;
+        }
+        if($action==='SPECIALIST_WORKSPACE_RECENT'&&array_keys($payload)===['action']){
+            JsonResponse::send(['ok'=>true,'status'=>$action,'commands'=>$service->recent($sif,$config,$actor)]);return;
+        }
+        if(!in_array($payload['kind']??null,['REGAL','USOC'],true)||!is_int($payload['id']??null)||$payload['id']<1)
+            throw SifException::validation('Invalid specialist scope');
+        $web=ConnectionFactory::makeLegacy($config);
+        if($action==='SPECIALIST_WORKSPACE_ORDER'&&array_keys($payload)===['action','kind','id','order']&&is_string($payload['order'])){
+            JsonResponse::send($service->order($sif,$web,$config,$actor,$payload['kind'],$payload['id'],$payload['order']));return;
+        }
+        if($action==='SPECIALIST_WORKSPACE_ORDER_ENQUEUE'&&array_keys($payload)===['action','kind','id','order','fingerprint']&&is_string($payload['order'])&&is_string($payload['fingerprint'])){
+            JsonResponse::send($service->enqueueOrder($sif,$web,$config,$actor,$payload['kind'],$payload['id'],$payload['order'],$payload['fingerprint']));return;
+        }
+        $keys=['action','kind','id','operation','billing','collection'];
+        if($action==='CONFIRM_SPECIALIST_WORKSPACE')$keys=array_merge($keys,['command_id','fingerprint','delivery','confirmed']);
+        if(array_keys($payload)!==$keys||!in_array($payload['operation']??null,['ISSUE','COLLECT'],true)
+            ||!is_array($payload['billing']??null)||!is_array($payload['collection']??null)
+            ||($action==='CONFIRM_SPECIALIST_WORKSPACE'&&(!is_string($payload['command_id'])||!is_string($payload['fingerprint']))))
+            throw SifException::validation('Invalid specialist command');
+        JsonResponse::send($action==='CONFIRM_SPECIALIST_WORKSPACE'?$service->execute($sif,$web,$config,$actor,$payload):
+            $service->preview($sif,$web,$config,$actor,$payload));return;
+    }
     $withMailDraft=static function(array $result):array{
         return $result+['mail_previews'=>\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(
             $result['billing'],$result['lines'],$result['total'])];
