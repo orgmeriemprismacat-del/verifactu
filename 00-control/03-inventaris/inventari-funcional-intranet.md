@@ -358,3 +358,6 @@ El recompte és de files agrupades de treball, **no** una mesura percentual de c
 
 
 **Seguiment Consulta alumne V12 (25/12/2026):** cercador natiu sense classes legacy centrades, fons uniforme i sidebar/hamburguesa del shell comú conservats. Contractes Node/PHP WASM PASS; visual DEV/HTTP/MySQL NV. Sense canvi d'estat funcional dels propietaris #2208/#2210, ni flags. [Decisió](../01-governanca/DEC-INTRA-CONSULTA-V12-CSS-2026-12-25-01.md).
+
+
+> **25/12/2026 · FAC-009/FAC-021:** preflight SIF intern del cobrament per factura UC004 nova, simple o agrupada, amb capacitat per matrícula i detecció conservadora d'intents TPV. No és operatiu al PAY ni a Consulta factures: terminal, revocació automàtica, quota USOC finançada i gestió d'enllaços pendents. Prova pura PHP WASM PASS; SQL MySQL i concurrència NV. Cap flag ni GO.

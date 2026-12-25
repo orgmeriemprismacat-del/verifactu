@@ -5158,3 +5158,6 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 — Revocació selectiva per cobertura
 
 **ACORDADA expressament per Meriem.** [Decisió i estat](./DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md). Quota USOC independent, avís de revocació confirmada amb referència, contracte pur; terminal i gestió operativa pendents. Cap flag.
+
+
+**Seguiment tècnic · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01:** preflight intern de l'àmbit de cobrament (origins UC004 nous, una o diverses matrícules, capacitat fiscal individual i conciliació WEB/SIF, intents Redsys). USOC finançat requereix propietari específic; no es revoca ni publica cap enllaç. Terminal TPV, liquidació, projecció, gestió i verificació de concurrència pendents; mode transitori i flags intactes. [Decisió](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md).

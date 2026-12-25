@@ -20,3 +20,8 @@ Implementada la mostra per revocacions ja persistides, en invitació individual 
 - Implementat: avís derivat del registre de revocacions existent, contracte pur de decisió per capacitat atribuïble i verificació de transició, manifest del renderer.
 - Pendent: terminal TPV per factura amb assignacions múltiples, prova de quota USOC, aplicació automàtica de la política sota els locks compartits, exclusió d'intents Redsys i accions de gestió de l'enllaç. No s'ha escrit cap revocació addicional ni s'ha obert el TPV. El contracte pur no és autorització econòmica.
 - Proves: PHP WASM lint i nou contracte pur PASS, regressió source-block PDO 19/19 PASS. HTTP/visual/SMTP/MySQL i TPV hosting NV. Cap flag, desplegament o DDL.
+
+
+## Seguiment tècnic — preflight de cobrament per factura
+
+`InvoicePaymentLinkScope` recupera l'acceptació fiscal UC004 agrupada (també la variant nova d'una sola matrícula, sense ampliar els altres consumidors), reclama els locks de matrícula per ordre, revalida els imports i lots SIF i la identitat/pendent WEB, rebutja imports amb moviments aliens i detecta intents sense cobrament i cua conciliats. Només s'accepta afiliació USOC ordinària explícita i validada; qualsevol quota de finançament USOC necessita autoritat específica i no es revoca. No hi ha encara bloqueig de tots els escriptors WEB per tota la transacció; la lectura no és autorització ni emet token. Els intents cancel·lats o denegats requereixen reconciliació conservadora; manca integrar la prova de retirada bancària. El resultat mai autoritza substitució. Cap endpoint nou, callback o escriptura de revocacions; gestió d'enllaç, cobrament TPV i projecció pendents. Prova pura i lint PHP WASM PASS; SQL MySQL, HTTP, Redsys i concurrència NV. No s'activa cap flag.

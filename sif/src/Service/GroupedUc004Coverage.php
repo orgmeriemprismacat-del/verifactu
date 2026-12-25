@@ -84,7 +84,7 @@ final class GroupedUc004Coverage
      * degrade to assigning the full invoice total to a single enrollment.
      * Lock all relevant records if the invoking receipt owns a transaction.
      */
-    public static function readAll(PDO $db,string $uuid,bool $locked,bool $historical=false):array
+    public static function readAll(PDO $db,string $uuid,bool $locked,bool $historical=false,bool $allowSingle=false):array
     {
         if($locked&&!$db->inTransaction())throw SifException::conflict('Grouped coverage requires owning transaction');
         $suffix=$locked?' FOR UPDATE':'';
@@ -103,7 +103,7 @@ final class GroupedUc004Coverage
             ||self::cents($f['TOTAL'])!==self::cents($p['totals']['total']??null))
             throw SifException::conflict('Grouped acceptance differs from invoice');
         $map=self::validate($p);
-        if($map===null||count($map)<2)throw SifException::conflict('No grouped UC004 member proof');
+        if($map===null||(!$allowSingle&&count($map)<2))throw SifException::conflict('No grouped UC004 member proof');
         if(count(self::rows($db,"SELECT AFTER_HASH FROM sif_audit_event WHERE RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=?
             AND ACTION='CONFIRM_FISCAL_SNAPSHOT' AND RESULT='SUCCEEDED' AND AFTER_HASH=?".$suffix,[$uuid,$hash],1))!==1
             ||count(self::rows($db,"SELECT UUID_FACTURA FROM factura_registres WHERE UUID_FACTURA=? AND TIPUS_REGISTRE='ALTA'".$suffix,[$uuid],1))!==1
@@ -111,7 +111,8 @@ final class GroupedUc004Coverage
             throw SifException::conflict('Grouped fiscal evidence requires reconciliation');
         $line=self::rows($db,'SELECT ID,ORDRE,SOURCE_TYPE,SOURCE_ID,CONCEPTE,DETALL,TOTAL FROM factura_linia WHERE UUID_FACTURA=?'.$suffix,[$uuid],1)[0]??null;
         $approved=$p['lines'][0];
-        if(!$line||(int)$line['ID']<=0||(int)$line['ORDRE']!==1||$line['SOURCE_TYPE']!=='CURS'||$line['SOURCE_ID']!==null
+        if(!$line||(int)$line['ID']<=0||(int)$line['ORDRE']!==1||$line['SOURCE_TYPE']!==$approved['source_type']
+            ||(string)($line['SOURCE_ID']??'')!==(string)($approved['source_id']??'')
             ||$line['CONCEPTE']!==$approved['concept']||$line['DETALL']!==$approved['detail']
             ||self::cents($line['TOTAL'])!==self::cents($approved['total']))
             throw SifException::conflict('Grouped persisted line differs from acceptance');
@@ -266,7 +267,7 @@ final class GroupedUc004Coverage
                 ||(string)$r['ID_FACTURA_LINIA']!==(string)$line['ID']
                 ||(string)($r['IDPAG']??'')!==(string)($map[$id]['idpag']??''))
                 throw SifException::conflict('Invalid grouped fiscal line relation');
-            $bound[$id]=array_replace($line,['TOTAL'=>$map[$id]['amount'],'IDPAG'=>$map[$id]['idpag'],'SHARED_UC004'=>true]);
+            $bound[$id]=array_replace($line,['TOTAL'=>$map[$id]['amount'],'IDPAG'=>$map[$id]['idpag'],'SHARED_UC004'=>count($map)>1]);
         }
         ksort($bound,SORT_NUMERIC);
         if(array_keys($bound)!==array_keys($map)||count($seen)!==count($map))throw SifException::conflict('Incomplete grouped coverage');
