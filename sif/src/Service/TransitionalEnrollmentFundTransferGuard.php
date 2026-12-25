@@ -406,6 +406,31 @@ final class TransitionalEnrollmentFundTransferGuard
             'audit_event_uuid'=>$initial['event_uuid'],'manifest_sha256'=>$initial['sha256']];
     }
 
+    /** Read-only multi-scope recovery. Reuse the canonical per-group owner
+     * and compare exact original seals under the same SIF transaction. */
+    public function verifyDurableMultiScopeInTransaction(PDO $db,array $original):array
+    {
+        if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning SIF transaction required for multi-scope verification');
+        $contracts=TransitionalEnrollmentMultiInvoiceScopePlan::contracts($original);
+        $payload=$original['manifest']['payload'];
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$payload['id_insc_origin'],$payload['id_insc_destination']]);
+        $keys=array_keys($contracts);sort($keys,SORT_STRING);
+        if ($this->existingBatchKeys($db,TransitionalEnrollmentMultiInvoiceScopePlan::prefix($payload['idempotency_key']))!==$keys)
+            throw new \DomainException('REVIEW: incomplete or extra multi-scope anchors');
+        $seals=[];
+        foreach ($original['manifest']['groups'] as $key=>$group) {
+            $proof=$this->verifyDurableScopedBatchInTransaction($db,$key);
+            $seal=TransitionalEnrollmentInvoiceScopeJournal::load($db,$key,true);
+            if ($seal===null||$proof['audit_event_uuid']!==$seal['event_uuid']
+                ||$proof['manifest_sha256']!==$seal['sha256']
+                ||$proof['movement_uuids']!==$seal['manifest']['movement_uuids'])
+                throw new \DomainException('REVIEW: scope seal changed');
+            $seals[$key]=$seal;
+        }
+        return TransitionalEnrollmentMultiInvoiceScopePlan::verifySeals($original,$seals);
+    }
+
     /** Deterministic manifest: changed roots, parts or payload cannot reuse a batch key. */
     public static function batchChildren(array $payload,array $parts,array $rootsByLot):array
     {

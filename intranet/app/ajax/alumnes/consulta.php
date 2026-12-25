@@ -134,6 +134,92 @@ try {
         $renderJson(IntranetEnrollmentRefundSummary::read($user, $actor, $studentId($input['dni'])));
         return;
     }
+    if ($action === 'page' || $action === 'search') {
+        require_once $root.'/app/IntranetStudentSearchReader.php';
+    }
+    if ($action === 'page') {
+        $stage = 'WEB_SEARCH_CATALOG';
+        header('Content-Type: text/html; charset=utf-8');
+        echo IntranetStudentSearchReader::render(IntranetStudentSearchReader::catalog());
+        return;
+    }
+    if ($action === 'search') {
+        $stage = 'FILTERS';
+        header('Content-Type: application/json; charset=utf-8');
+        $input = $body(6000);
+        if (!$hasExactFields($input, ['filters'])) {
+            throw new RuntimeException('Filtres invàlids', 422);
+        }
+        $filters = $input['filters'];
+        if (!is_array($filters) || array_is_list($filters)) {
+            throw new RuntimeException('Filtres invàlids', 422);
+        }
+        // The original search predicates and their AND/intersection semantics.
+        // The isolated WEB reader uses the same fixed columns and LIKE semantics.
+        $originalFilters = [
+            'dni' => 'buscaDNIDni', 'email' => 'buscaDNICorreu',
+            'nom' => 'buscaDNINom', 'cog' => 'buscaDNICog',
+            'tel' => 'buscaDNITel', 'any' => 'buscaDNIAny',
+            'mes' => 'buscaDNIMes', 'curs' => 'buscaDNICurs',
+            'inscrit' => 'buscaDNIInsc', 'cert' => 'buscaDNICert',
+            'poblacio' => 'buscaDNIPobl', 'perfil' => 'buscaDNIPerf',
+            'titol' => 'buscaDNITitol', 'com-ha-pagat' => 'buscaDNIComPag',
+            'obs-pag' => 'buscaDNIObsPag', 'reclamat' => 'buscaDNIRec',
+            'obs' => 'buscaDNIObs', 'comentaris' => 'buscaDNIComent',
+            'data-baixa' => 'buscaDNIDatBaix', 'perenne' => 'buscaDNIPerenne',
+        ];
+        if (array_diff(array_keys($filters), array_keys($originalFilters)) !== []) {
+            throw new RuntimeException('Filtre desconegut', 422);
+        }
+        // Validate every supplied filter, even if an earlier intersection
+        // would be empty. The result limit applies to the final intersection.
+        $activeFilters = [];
+        foreach ($originalFilters as $field => $sqlKey) {
+            if (!array_key_exists($field, $filters)) continue;
+            $value = $readString($filters[$field], 100);
+            if ($value !== '') $activeFilters[$field] = $value;
+        }
+        if ($activeFilters === []) throw new RuntimeException('Indica algun criteri de cerca', 422);
+        $ids = null;
+        $aliasUnavailable = false;
+        $paymentMethod = $activeFilters['com-ha-pagat'] ?? null;
+        $web = new ConnexioWeb();
+        try {
+            if (array_diff_key($activeFilters,['com-ha-pagat'=>true])!==[]) {
+                $stage = 'WEB_SEARCH_CONNECT';
+                $web->connectarBD();
+            }
+            foreach ($activeFilters as $field => $value) {
+                if ($field === 'com-ha-pagat') continue;
+                $stage = 'WEB_SEARCH_' . strtoupper(str_replace('-', '_', $field));
+                $values = IntranetStudentSearchReader::matching($web,$field,$value);
+                $stage = 'ACADEMIC_ALIAS_SEARCH';
+                try {
+                    $values = array_values(array_unique(array_merge($values,IntranetAcademicIdentityProjection::searchAliases($field,$value))));
+                } catch (Throwable $aliasError) {
+                    if (!$aliasError instanceof mysqli_sql_exception && $aliasError->getCode()!==503) throw $aliasError;
+                    // Optional corrected identity journal must not take down the
+                    // historical student search. Explicitly mark the result partial;
+                    // never claim that a corrected identity was absent.
+                    $aliasUnavailable = true;
+                    error_log('INTRA_DEV_STUDENT_ALIAS_SEARCH_UNAVAILABLE class='.get_class($aliasError)
+                        .($aliasError instanceof mysqli_sql_exception?' mysql_errno='.(int)$aliasError->getCode().' sqlstate='.$aliasError->getSqlState():''));
+                }
+                $ids = $ids === null ? $values : array_values(array_intersect($ids,$values));
+                if ($ids === []) break;
+            }
+        } finally { $web->desconectarBD(); }
+        // Other predicates remain independent per DNI; payment is applied
+        // last solely to reduce the server-side candidate batch.
+        if ($paymentMethod !== null && $ids !== []) {
+            require_once $root . '/app/IntranetStudentPaymentMethodFilter.php';
+            $stage = 'SIF_PAYMENT_METHOD';
+            $ids = IntranetStudentPaymentMethodFilter::read($user,$paymentMethod,$ids);
+        }
+        if (count($ids ?? []) > 2000) throw new RuntimeException('Acota la cerca a menys de 2.000 alumnes', 413);
+        $renderJson(['ok' => true, 'ids' => $ids ?? [], 'identity_aliases_unavailable' => $aliasUnavailable]);
+        return;
+    }
     require_once $root . '/app/Intranet.php';
     require_once $root . '/app/Date.php';
     require_once $root . '/app/ConnexioMoodle.php';
@@ -210,6 +296,9 @@ try {
             }
             if ($auditedEnrollment) {
                 IntranetConsultaInformacioEdit::save($actor,$id,$dni,$input['changes'],$input['edit_token']);
+            } elseif ($input['scope']==='general' && getenv('INTRA_CONSULTA_INFO_EDIT_DEV')==='1') {
+                require_once $root.'/app/IntranetStudentEditAudit.php';
+                IntranetStudentEditAudit::save($actor,'general',$id,$dni,$input['changes']);
             } elseif ($input['scope']==='payment' && (getenv('INTRA_PAYMENT_AUDIT_DEV')==='1'
                 || getenv('INTRA_COURSE_TERMS_DEV')==='1')) {
                 require_once $root.'/app/IntranetPaymentNoteAudit.php';
@@ -287,83 +376,6 @@ try {
     }
 
     header('Content-Type: text/html; charset=utf-8');
-    if ($action === 'page') {
-        $html = $intranet->mostrarPage($user);
-        echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'page');
-        return;
-    }
-    if ($action === 'search') {
-        $stage = 'FILTERS';
-        header('Content-Type: application/json; charset=utf-8');
-        $input = $body(6000);
-        if (!$hasExactFields($input, ['filters'])) {
-            throw new RuntimeException('Filtres invàlids', 422);
-        }
-        $filters = $input['filters'];
-        if (!is_array($filters) || array_is_list($filters)) {
-            throw new RuntimeException('Filtres invàlids', 422);
-        }
-        // The original search predicates and their AND/intersection semantics.
-        // No new student-search SQL and no invoices or payment mutations.
-        $originalFilters = [
-            'dni' => 'buscaDNIDni', 'email' => 'buscaDNICorreu',
-            'nom' => 'buscaDNINom', 'cog' => 'buscaDNICog',
-            'tel' => 'buscaDNITel', 'any' => 'buscaDNIAny',
-            'mes' => 'buscaDNIMes', 'curs' => 'buscaDNICurs',
-            'inscrit' => 'buscaDNIInsc', 'cert' => 'buscaDNICert',
-            'poblacio' => 'buscaDNIPobl', 'perfil' => 'buscaDNIPerf',
-            'titol' => 'buscaDNITitol', 'com-ha-pagat' => 'buscaDNIComPag',
-            'obs-pag' => 'buscaDNIObsPag', 'reclamat' => 'buscaDNIRec',
-            'obs' => 'buscaDNIObs', 'comentaris' => 'buscaDNIComent',
-            'data-baixa' => 'buscaDNIDatBaix', 'perenne' => 'buscaDNIPerenne',
-        ];
-        if (array_diff(array_keys($filters), array_keys($originalFilters)) !== []) {
-            throw new RuntimeException('Filtre desconegut', 422);
-        }
-        // Validate every supplied filter, even if an earlier intersection
-        // would be empty. The result limit applies to the final intersection.
-        $activeFilters = [];
-        foreach ($originalFilters as $field => $sqlKey) {
-            if (!array_key_exists($field, $filters)) continue;
-            $value = $readString($filters[$field], 100);
-            if ($value !== '') $activeFilters[$field] = $value;
-        }
-        if ($activeFilters === []) throw new RuntimeException('Indica algun criteri de cerca', 422);
-        $ids = null;
-        $aliasUnavailable = false;
-        $paymentMethod = $activeFilters['com-ha-pagat'] ?? null;
-        foreach ($activeFilters as $field => $value) {
-            if ($field === 'com-ha-pagat') continue;
-            $sqlKey = $originalFilters[$field];
-            $stage = 'WEB_SEARCH_' . strtoupper(str_replace('-', '_', $field));
-            $values = array_values(array_unique(array_filter(
-                explode('|', $intranet->searUserByParam($sqlKey, $value)),
-                static fn (string $item): bool => $item !== '')));
-            $stage = 'ACADEMIC_ALIAS_SEARCH';
-            try {
-                $values = array_values(array_unique(array_merge($values,IntranetAcademicIdentityProjection::searchAliases($field,$value))));
-            } catch (mysqli_sql_exception $aliasError) {
-                // Optional corrected identity journal must not take down the
-                // historical student search. Explicitly mark the result partial;
-                // never claim that a corrected identity was absent.
-                $aliasUnavailable = true;
-                error_log('INTRA_DEV_STUDENT_ALIAS_SEARCH_UNAVAILABLE mysql_errno='.(int)$aliasError->getCode()
-                    .' sqlstate='.$aliasError->getSqlState());
-            }
-            $ids = $ids === null ? $values : array_values(array_intersect($ids,$values));
-            if ($ids === []) break;
-        }
-        // Other predicates remain independent per DNI; payment is applied
-        // last solely to reduce the server-side candidate batch.
-        if ($paymentMethod !== null && $ids !== []) {
-            require_once $root . '/app/IntranetStudentPaymentMethodFilter.php';
-            $stage = 'SIF_PAYMENT_METHOD';
-            $ids = IntranetStudentPaymentMethodFilter::read($user,$paymentMethod,$ids);
-        }
-        if (count($ids ?? []) > 2000) throw new RuntimeException('Acota la cerca a menys de 2.000 alumnes', 413);
-        $renderJson(['ok' => true, 'ids' => $ids ?? [], 'identity_aliases_unavailable' => $aliasUnavailable]);
-        return;
-    }
     if ($action === 'list') {
         // Read-only POST avoids the Apache request-line limit for up to 2,000
         // documents and keeps all searched DNI out of URL access logs.

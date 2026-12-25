@@ -23,11 +23,12 @@ final class IntranetMysqliConnection
             $stage = 'CHARSET';
             if (!$connection->set_charset($charset)) throw new RuntimeException('CHARSET');
             return $connection;
-        } catch (Throwable) {
+        } catch (Throwable $failure) {
             if ($connection instanceof mysqli) {
                 try { $connection->close(); } catch (Throwable) {}
             }
-            error_log('INTRA_MYSQL_' . $stage . '_FAILED');
+            error_log('INTRA_MYSQL_' . $stage . '_FAILED'
+                . ($failure instanceof mysqli_sql_exception ? ' mysql_errno='.(int)$failure->getCode().' sqlstate='.$failure->getSqlState() : ''));
             throw new RuntimeException('INTRA_MYSQL_' . $stage . '_FAILED', 503);
         }
     }

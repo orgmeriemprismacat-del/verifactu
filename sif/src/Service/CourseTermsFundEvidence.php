@@ -64,6 +64,11 @@ final class CourseTermsFundEvidence
             $providers['destination_consent']=$providers['destination_consent_service']->provider();
         }
         $canonical=array_key_exists('ownership_receipt_approval',$providers);
+        // Independent, server-composed accounting authority. Never interpret
+        // a generic/provider callback or the student's payer declaration as
+        // approval of a bank transfer or migrated receipt.
+        $accountingConfigured=array_key_exists('ownership_accounting_receipt_approval',$providers);
+        if ($accountingConfigured&&(!$canonical||!($providers['ownership_accounting_receipt_approval'] instanceof \Closure))) return null;
         $split=$canonical||array_key_exists('ownership_receipt',$providers)
             ||array_key_exists('destination_consent',$providers);
         if (!$split) return ($providers['ownership']??null) instanceof \Closure
@@ -75,7 +80,8 @@ final class CourseTermsFundEvidence
             // never silently replace a caller's other evidence source.
             if (array_key_exists('ownership_receipt',$providers)
                 ||!($providers['ownership_receipt_approval']??null) instanceof \Closure) return null;
-            $receipt=self::verifiedReceiptReader($providers['ownership_receipt_approval'],!$receiptOnly&&!$courseChange);
+            $receipt=self::verifiedReceiptReader($providers['ownership_receipt_approval'],!$receiptOnly&&!$courseChange,
+                $providers['ownership_accounting_receipt_approval']??null);
         } else {
             if (!($providers['ownership_receipt']??null) instanceof \Closure) return null;
             $receipt=$providers['ownership_receipt'];
@@ -152,9 +158,10 @@ final class CourseTermsFundEvidence
      * owner reference (no alias inference). No default approval.
      * Direct individual roots only; transferred or historical roots REVIEW.
      */
-    public static function verifiedReceiptReader(\Closure $approvalCurrent,bool $includePrivate=false):\Closure
+    public static function verifiedReceiptReader(\Closure $approvalCurrent,bool $includePrivate=false,
+        ?\Closure $accountingApprovalCurrent=null):\Closure
     {
-        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source) use ($approvalCurrent,$includePrivate):array {
+        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source) use ($approvalCurrent,$includePrivate,$accountingApprovalCurrent):array {
             self::assertOwnershipScope($sif,$web);
             if ($lot!==($root['root_movement_uuid']??null)
                 || ($root['root_enrollment_id']??null)!==($source['enrollment_id']??null)
@@ -163,6 +170,16 @@ final class CourseTermsFundEvidence
                 || !is_string($root['uuid_payment']??null)
                 || !is_int($root['remaining_cents']??null)||$root['remaining_cents']<=0) return [];
             try {
+                if ($accountingApprovalCurrent!==null) {
+                    $accounting=AccountingReceiptOwnership::read($sif,$web,$lot,$root,$source,$accountingApprovalCurrent);
+                    // null alone means another rail. An absent, revoked or
+                    // unverified accounting certificate returns []: do NOT fall
+                    // through to the unrelated TPV identity authority.
+                    if ($accounting!==null) {
+                        if (!$includePrivate) unset($accounting['_private_receipt']);
+                        return $accounting;
+                    }
+                }
                 $read=(new LateDiscountVerifiedReceiptPayerReader())
                     ->inspect($sif,$root['uuid_payment'],$source['enrollment_id'],true);
                 $owner=$read['economic_owner']??null;

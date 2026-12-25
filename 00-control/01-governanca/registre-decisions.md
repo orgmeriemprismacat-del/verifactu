@@ -5003,3 +5003,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-CONSULTA-CINC-HTML-2026-12-25-01 — Referència visual Consulta alumne i modals
 
 **ACORDADA per Meriem:** seguir els cinc HTML lliurats i completar les diferències sobre l'aplicació real, main transitori i flags intactes. Selects natius, sis controls, pestanyes/camps, expedients per cas i altres matrícules en lectura. 10 suites Node PASS; visual/PHP/MySQL/HTTP NV, #2208/#2210 continuen pendents. [Decisió](DEC-INTRA-CONSULTA-CINC-HTML-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-2208-2210-READ-2026-12-25-01 — Reconciliació incremental #2208/#2210 i cerca 503
+
+**ACORDADA per Meriem:** completar PRs i corregir 503, main transitori, cap flag activat. Increment parcial: cerca/selector WEB independent, audit general sota gate existent, font comptable amb aprovació privada independent i verificació multifactura REVIEW. 11 Node, PHP WASM contractes PASS; Sodium positiu/QA MySQL/HTTP/visual i propietaris/evidència fiscal NV. [Decisió](DEC-INTRA-CONSULTA-2208-2210-READ-2026-12-25-01.md). NO GO operatiu.
