@@ -855,7 +855,7 @@ final class FiscalCorrectionClassifier
             if (!$fiscalChanged) throw SifException::conflict('UC074_CONTACT_ONLY');
             // A transitional workspace may display the canonical fiscal
             // proposal without recording a classification or an approval.
-            if($previewOnly)return ['ok'=>true,'state'=>'SIMULATION','classification'=>$classification,
+            if($previewOnly)return ['ok'=>true,'state'=>'SIMULATION','classification'=>$classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
                 'billing'=>$payload['billing'],'totals'=>$payload['totals'],'lines'=>$payload['lines'],'facts'=>trim($facts)];
             $expires = time() + 900;
             $event = $this->auditEvents->append($db, [
@@ -871,7 +871,7 @@ final class FiscalCorrectionClassifier
                     'expires_at' => $expires, 'facts' => trim($facts)],
             ]);
             return ['ok' => true, 'state' => 'PROPOSED', 'proposal_uuid' => $event,
-                'expires_at' => $expires, 'classification' => $classification,
+                'expires_at' => $expires, 'classification' => $classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
                 'totals' => $payload['totals'], 'billing' => $payload['billing'], 'lines'=>$payload['lines'], 'facts' => trim($facts)];
         });
     }

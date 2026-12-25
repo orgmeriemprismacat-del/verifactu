@@ -140,6 +140,7 @@ try {
             $proposal=$classifier->proposeRecipientCorrection($fiscalActor,$uuid,$payload['billing'],$payload['facts'],$workspace&&!$workspaceWrite);
             if($workspace){
                 $mail=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::rectificationMailPreview($proposal,['billing'=>$payload['billing']]);
+                $proposal+=\Prisma\Sif\Service\ManualWorkspaceDraftPdf::rectificationFields($config,$proposal);
                 $proposal['mail_previews']=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews($mail['billing'],$mail['lines'],$mail['total'],'Factura rectificativa');
             }
             JsonResponse::send($proposal);
@@ -323,6 +324,7 @@ try {
         $result=$commands->preview($actor,$uuidFactura,$correction,$classification,$context);
         if($workspace){
             $mail=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::rectificationMailPreview($result,$correction);
+            $result+=\Prisma\Sif\Service\ManualWorkspaceDraftPdf::rectificationFields($config,$result);
             $result+=['workspace_execution_available'=>$workspaceWrite,
                 'mail_previews'=>\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(
                     $mail['billing'],$mail['lines'],$mail['total'],'Factura rectificativa')];

@@ -133,7 +133,7 @@ final class ManualWorkspaceUc023Command
         return [['ok'=>true,'status'=>'UC023_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
             'creates_payment'=>false,'execution_available'=>(self::TERMINAL_RELEASED||ManualLinkedRuntime::writeEnabled('UC023',$config))&&self::enabled($config)
                 &&($producer===null||getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED')==='1'),'scope'=>$scope,'billing'=>$snapshot['billing'],
-            'product'=>$snapshot['product'],'lines'=>ManualWorkspaceInvoiceMail::previewLines($draft['lines'],$snapshot['product']),'total'=>$draft['totals']['total'],
+            'product'=>$snapshot['product'],'lines'=>ManualWorkspaceInvoiceMail::previewLines($draft['lines'],$snapshot['product']),'total'=>$draft['totals']['total'],'totals'=>ManualWorkspaceDraftPdf::courseTotals($draft,$snapshot['tax']??[]),
             'command_id'=>$command,'fingerprint'=>$fingerprint,
             'candidate'=>['action'=>'CONFIRM_WORKSPACE_FIRST_MANUAL','command_id'=>$command,'anchor'=>$anchor,
                 'collection'=>$collection,'billing'=>$billing,'fingerprint'=>$fingerprint,

@@ -117,7 +117,7 @@ final class ManualWorkspaceUc004Command
         return ['ok'=>true,'status'=>'UC004_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
             'creates_payment'=>false,'execution_available'=>self::enabled($config),'scope'=>$scope,'billing'=>$p['billing'],
             'product'=>['concept'=>$p['lines'][0]['concept']], 'lines'=>$p['lines'],
-            'total'=>$p['totals']['total'],'fingerprint'=>$prepared['fingerprint'],'command_id'=>$cmd,
+            'total'=>$p['totals']['total'],'totals'=>$p['totals'],'fingerprint'=>$prepared['fingerprint'],'command_id'=>$cmd,
             'candidate'=>['action'=>'CONFIRM_WORKSPACE_UC004','command_id'=>$cmd,'anchor'=>$anchor,'billing'=>$billing,'fingerprint'=>$prepared['fingerprint']]];
     }
 

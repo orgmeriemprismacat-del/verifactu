@@ -110,7 +110,7 @@ final class ManualWorkspaceSpecialistCommand
         if($operation==='ISSUE')$payload=(new InvoicePayloadValidator())->validate($payload);
         if(self::scope($db,$web,$kind,$id)!==$scope)throw SifException::conflict('Specialist scope changed');
         $preview=['ok'=>true,'status'=>'SPECIALIST_FISCAL_PREVIEW','kind'=>$kind,'id'=>$id,'operation'=>$operation,
-            'billing'=>$payload['billing'],'lines'=>$payload['lines'],'total'=>$payload['totals']['total'],
+            'billing'=>$payload['billing'],'lines'=>$payload['lines'],'total'=>$payload['totals']['total'],'totals'=>$payload['totals'],
             'collection_amount'=>$operation==='COLLECT'||$kind==='REGAL'?$input['amount']:null,
             'uuid_factura'=>$frozen['invoice']['uuid_factura']??null,'execution_available'=>$kind==='USOC'&&self::canWrite($cfg,$actor,$operation),
             'creates_invoice'=>false,'creates_payment'=>false];

@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-PDF-V2-2026-12-25-01 — Mostra A4 vinculada i rectificativa
+
+**ACORDADA per Meriem:** motor PDF compartit, tipus i imports de la proposta fiscal, identificació de mostra no emesa; recuperació de l'origen del correu sense tocar la plantilla. Mode transitori, cap flag. [Decisió i evidència](./DEC-INTRA-FACTURA-MANUAL-PDF-V2-2026-12-25-01.md). Hosting NV.
+
 ## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-UX-A-2026-12-25-01 — Pestanyes, cobrament contextual i mostra A4
 
 **ACORDADA per Meriem:** proposta A, recuperació contextual, derivació de factura prèvia, comprovacions WEB/PAY, mostra A4 no fiscal i visualització correu/resultat. Cap flag ni canvi de plantilla efectiva. [Decisió i límits](./DEC-INTRA-FACTURA-MANUAL-UX-A-2026-12-25-01.md). QA hosting NV.
