@@ -364,3 +364,5 @@ El recompte és de files agrupades de treball, **no** una mesura percentual de c
 
 
 > **25/12/2026 · FAC-009/FAC-028/FAC-037/FAC-044:** [DEC-UC004-RECTIFICACIO-MEMBRES-2026-12-25-01](../01-governanca/DEC-UC004-RECTIFICACIO-MEMBRES-2026-12-25-01.md). Rectificatives I/S d'UC004 agrupada amb atribució de membre i consum de prova en baixes i devolucions. Codi candidat: selector UI, cobrament posterior i proves físiques pendents; no GO, cap flag.
+
+> **25/12/2026 · FAC-009/FAC-013/FAC-021:** terminal candidat de cobrament per factura UC004 nova simple/agrupada, bloqueig original per cobertura íntegra, gestió i reenviament des de Consulta de factures; vegeu [DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01](../01-governanca/DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md). Quota finançada USOC i cobertures parcials no autoritzades. Sense flags ni migració executada; validació real pendent.

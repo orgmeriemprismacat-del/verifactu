@@ -256,6 +256,24 @@ class SifInternalApiClient
         return $this->requestTo($url,$path,$actorId,$roles,$request);
     }
 
+    /** Fixed DEV-only invoice payment-link management endpoint. */
+    public function manageInvoicePaymentLink(string $actorId, array $roles, array $request): array
+    {
+        $path='/api/invoice-payment/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $parts=parse_url($url);
+        if (getenv('SIF_ENV')!=='development' || !is_array($parts)
+            || ($parts['scheme']??null)!=='https'
+            || ($parts['host']??null)!=='pay-dev.prisma.cat'
+            || (isset($parts['port']) && $parts['port']!==443)
+            || ($parts['path']??null)!==$path
+            || isset($parts['query']) || isset($parts['fragment']) || isset($parts['user']) || isset($parts['pass'])) {
+            throw new RuntimeException('Invoice payment link endpoint is unavailable',503);
+        }
+        return $this->requestTo($url,$path,$actorId,$roles,$request);
+    }
+
     public function manageGroupSchoolPayer(string $actorId, array $roles, array $request): array
     {
         $path = trim((string) (getenv('SIF_INTERNAL_GROUP_SCHOOL_ADMIN_SIGNED_PATH')

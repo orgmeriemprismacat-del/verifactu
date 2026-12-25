@@ -1,0 +1,181 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
+
+/** Invoice-scoped payment authority. No browser amount, recipient or IDPAG
+ * is trusted. Only canonical fully covered ordinary UC004 members enter.
+ * Entity-funded USOC is NOT reclassified into the ordinary student scope. */
+final class InvoicePaymentLinkService
+{
+    public const SOURCE='INVOICE_COLLECTION';
+    public const PATH='/api/invoice-payment/checkout.php';
+    public static function money(int $c):string {return GroupedUc004Coverage::money($c);}
+
+    public function manage(PDO $db,PDO $web,string $invoice,string $action,int $expectedVersion,string $actor,?string $command=null):array
+    {
+        InvoicePaymentLinkRuntime::assertAdmission($db,$web);
+        self::uuid($invoice);
+        if(!in_array($action,['READ','PUBLISH','ROTATE','REVOKE','RESEND'],true)||$expectedVersion<0||$actor===''||strlen($actor)>120)
+            throw SifException::validation('Invalid invoice link command');
+        if($action==='REVOKE')return $this->revoke($db,$invoice,$expectedVersion,$actor);
+        if($action==='READ'){
+            $row=self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=?',[$invoice]);
+            // No bearer token returned without revalidating the coverage and state.
+            if($row&&in_array($row['STATE'],['PENDING','SETTLED'],true))return self::view($row,$invoice,false)+['eligible'=>false];
+        }
+        try{return $this->underScope($db,$web,$invoice,function(array $scope,callable $checkpoint)use($db,$invoice,$action,$expectedVersion,$actor,$command):array{
+            $row=self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+            if($action==='READ') {
+                $usable=$row&&$row['STATE']==='ACTIVE'&&self::current($row)&&$scope['replacement_preflight_ready'];
+                if($usable){self::assertOriginalBlocks($db,$scope);self::assertScope($row,$scope);}
+                return self::view($row,$invoice,(bool)$usable)+['eligible'=>(bool)$scope['replacement_preflight_ready']];
+            }
+            $version=(int)($row['VERSION_NO']??0);
+            if($version!==$expectedVersion)throw SifException::conflict('Payment link changed; reload');
+            if($row&&in_array($row['STATE'],['PENDING','SETTLED'],true))throw SifException::conflict('An existing bank authorization must be reconciled');
+            InvoicePaymentReservationGuard::assertAvailable($db,$invoice);
+            if($action==='RESEND'){
+                if(!$row||$row['STATE']!=='ACTIVE'||!self::current($row)||!$scope['replacement_preflight_ready']||!is_string($command))throw SifException::conflict('No active invoice link to send');
+                self::assertScope($row,$scope);self::assertOriginalBlocks($db,$scope);
+                return self::view($row,$invoice,true)+['mail'=>(new InvoicePaymentLinkMail())->queue($db,$row,$command)];
+            }
+            if(!$scope['replacement_preflight_ready']||($action==='PUBLISH'&&$row!==null)||($action==='ROTATE'&&$row===null))
+                throw SifException::conflict('Invoice not eligible for payment link publication');
+            // A replacement is made durable and old paths are blocked in ONE
+            // transaction. No attempt is cancelled or retired on mere expiry.
+            $snapshot=self::canonical($scope);$next=$version+1;
+            $expires=(new \DateTimeImmutable('now',new \DateTimeZone('UTC')))->modify('+30 days')->format('Y-m-d H:i:s');
+            if($row===null){
+                self::execute($db,"INSERT INTO invoice_payment_link (UUID_FACTURA,PUBLIC_ID,VERSION_NO,STATE,SCOPE_JSON,EXPIRES_AT,ACTOR_ID) VALUES (?,?,1,'ACTIVE',?,?,?)",[$invoice,bin2hex(random_bytes(16)),self::json($snapshot),$expires,$actor],1);
+            }else{
+                self::execute($db,"UPDATE invoice_payment_link SET VERSION_NO=?,STATE='ACTIVE',SCOPE_JSON=?,EXPIRES_AT=?,ACTOR_ID=? WHERE UUID_FACTURA=? AND VERSION_NO=?",[$next,self::json($snapshot),$expires,$actor,$invoice,$version],1);
+            }
+            foreach($scope['members'] as $member){
+                if($member['pending_cents']===0)continue;
+                $decision=InvoicePaymentLinkCoveragePolicy::decide($member['pending_cents'],$member['pending_cents'],true,$member['bank_review_required']);
+                if($decision['action']!=='REVOKE')throw SifException::conflict('Original link scope not fully covered');
+                $blocks=self::rows($db,"SELECT SOURCE_TYPE,REASON_CODE FROM payment_link_source_block WHERE SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=? AND IDPAG=? FOR UPDATE",[(string)$member['id_insc'],$member['idpag']]);
+                if($blocks!==[]){
+                    if(!$row||count($blocks)!==1||$blocks[0]['SOURCE_TYPE']!=='CURS'||$blocks[0]['REASON_CODE']!=='INVOICE_COVERAGE')throw SifException::conflict('Original link has another cancellation owner');
+                }else{
+                    self::execute($db,"INSERT INTO payment_link_source_block (SOURCE_TYPE,SOURCE_ID,IDPAG,REASON_CODE,ACTOR_ID) VALUES ('CURS',?,?,'INVOICE_COVERAGE',?)",[(string)$member['id_insc'],$member['idpag'],$actor],1);
+                }
+            }
+            self::event($db,$invoice,$next,$action,$actor);
+            return self::view(self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=?',[$invoice]),$invoice,true);
+        });}catch(SifException $e){if($action==='READ'&&$e->getCode()===409)return self::view($row??null,$invoice,false)+['review_required'=>true,'eligible'=>false];throw $e;}
+    }
+
+    private function revoke(PDO $db,string $invoice,int $version,string $actor):array
+    {
+        if($db->inTransaction()||!$db->beginTransaction())throw SifException::unavailable('Invoice custody unavailable');
+        try{
+            InvoicePaymentReservationGuard::assertAvailable($db,$invoice);
+            $row=self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+            if(!$row||$row['STATE']!=='ACTIVE'||(int)$row['VERSION_NO']!==$version)throw SifException::conflict('No matching active invoice link');
+            self::execute($db,"UPDATE invoice_payment_link SET STATE='REVOKED',VERSION_NO=VERSION_NO+1,ACTOR_ID=? WHERE UUID_FACTURA=? AND VERSION_NO=?",[$actor,$invoice,$version],1);
+            self::event($db,$invoice,$version+1,'REVOKE',$actor);
+            $result=self::view(self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=?',[$invoice]),$invoice,false);
+            if(!$db->commit())throw SifException::unavailable('Invoice link commit uncertain');return $result;
+        }finally{if($db->inTransaction())$db->rollBack();}
+    }
+
+    /** Postcommit automatic UC004 publication. Existing links are preserved;
+     * failures never pretend the previously committed fiscal invoice failed. */
+    public function publishAfterIssue(PDO $db,PDO $web,string $invoice,string $actor):array
+    {
+        $existing=self::one($db,'SELECT VERSION_NO,STATE FROM invoice_payment_link WHERE UUID_FACTURA=?',[$invoice]);
+        if($existing)return ['state'=>$existing['STATE'],'version'=>(int)$existing['VERSION_NO']];
+        $result=$this->manage($db,$web,$invoice,'PUBLISH',0,$actor);
+        unset($result['url']);return $result;
+    }
+
+    public function checkout(PDO $db,PDO $web,string $token,bool $start):array
+    {
+        InvoicePaymentLinkRuntime::assertAdmission($db,$web);
+        $identity=InvoicePaymentLinkToken::verify($token,InvoicePaymentLinkRuntime::key());
+        $initial=self::one($db,'SELECT UUID_FACTURA FROM invoice_payment_link WHERE PUBLIC_ID=?',[$identity['public_id']]);
+        if(!$initial)throw SifException::notFound('Invoice link unavailable');
+        $invoice=$initial['UUID_FACTURA'];
+        return $this->underScope($db,$web,$invoice,function(array $scope,callable $checkpoint)use($db,$invoice,$identity,$start):array{
+            $row=self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+            if(!$row||$row['PUBLIC_ID']!==$identity['public_id']||(int)$row['VERSION_NO']!==$identity['version']||$row['STATE']!=='ACTIVE'||!self::current($row))
+                throw SifException::conflict('Invoice link no longer active');
+            if(!$scope['replacement_preflight_ready'])throw SifException::conflict('Invoice balance needs reconciliation');
+            self::assertScope($row,$scope);self::assertOriginalBlocks($db,$scope);
+            InvoicePaymentReservationGuard::assertAvailable($db,$invoice);
+            $f=self::one($db,'SELECT NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+            $amount=self::money($scope['pending_cents']);
+            $result=['invoice_number'=>$f['NUM_VISIBLE'],'amount'=>$amount];
+            if(!$start)return $result;
+            $merchant=InvoicePaymentLinkRuntime::merchant();
+            $order=(new RedsysDsOrderGenerator())->generate();
+            $snap=['invoice_collection'=>self::canonical($scope),'link_version'=>(int)$row['VERSION_NO'],'public_id'=>$row['PUBLIC_ID']];
+            // Only this owner is allowed to insert this source. Generic intent
+            // endpoints reject the source; all member locks are already held.
+            $intent=(new RedsysPaymentIntentRepository())->insert($db,[
+                'uuid_intent'=>(new UuidGenerator())->generate(),'ds_order'=>$order,'idpag'=>null,'source_type'=>self::SOURCE,'source_id'=>$invoice,
+                'expected_amount'=>$amount,'currency'=>'EUR','terminal'=>$merchant['terminal'],'snapshot_json'=>self::json($snap),'status'=>'PENDING',
+                'created_by'=>'INVOICE_LINK','expires_at'=>(new \DateTimeImmutable('now',new \DateTimeZone('UTC')))->modify('+30 minutes')->format('Y-m-d H:i:s'),
+            ]);
+            if($intent['ds_order']!==$order)throw SifException::conflict('Invoice bank reservation not created');
+            self::execute($db,"UPDATE invoice_payment_link SET STATE='PENDING',DS_ORDER=? WHERE UUID_FACTURA=? AND STATE='ACTIVE' AND VERSION_NO=?",[$order,$invoice,$identity['version']],1);
+            self::event($db,$invoice,$identity['version'],'START','INVOICE_LINK');
+            return $result+['ds_order'=>$order,'terminal'=>$merchant['terminal']];
+        });
+    }
+
+    public function underScope(PDO $db,PDO $web,string $invoice,callable $run):array
+    {
+        self::uuid($invoice);
+        $members=GroupedUc004Coverage::readAll($db,$invoice,false,false,true);
+        if(isset(reset($members)['ORIGINAL_TOTAL']))throw SifException::conflict('Corrected invoice requires dedicated collection route');
+        return TransitionalProjectionIngress::runOrdinaryScope($db,$web,array_keys($members),function(callable $checkpoint)use($db,$web,$invoice,$members,$run):array{
+            if(!InvoicePaymentLinkRuntime::enabled()||!$db->beginTransaction())throw SifException::unavailable('Invoice custody unavailable');
+            try{
+                $scope=(new InvoicePaymentLinkScope())->readLocked($db,$web,$invoice);
+                SensitiveDiscountPaymentFence::lockAndAssertIds($db,array_keys($members));
+                if(array_column($scope['members'],'id_insc')!==array_keys($members))throw SifException::conflict('Invoice member set changed');
+                $result=$run($scope,$checkpoint);$checkpoint();
+                if(!$db->commit())throw SifException::unavailable('Invoice custody commit uncertain');
+                return $result;
+            }finally{if($db->inTransaction())$db->rollBack();}
+        });
+    }
+    public static function canonical(array $scope):array
+    {
+        $members=[];foreach($scope['members'] as $m)$members[]=['id_insc'=>$m['id_insc'],'idpag'=>$m['idpag'],'line_id'=>$m['line_id'],'pending_cents'=>$m['pending_cents']];
+        return ['uuid_factura'=>$scope['uuid_factura'],'pending_cents'=>$scope['pending_cents'],'members'=>$members];
+    }
+    public static function assertScope(array $row,array $scope):void
+    {
+        $old=json_decode($row['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR);
+        if((new PayloadIdempotencyValidator())->calculateHash($old)!==(new PayloadIdempotencyValidator())->calculateHash(self::canonical($scope)))
+            throw SifException::conflict('Invoice balance changed; regenerate after reconciliation');
+    }
+    private static function assertOriginalBlocks(PDO $db,array $scope):void
+    {
+        foreach($scope['members'] as $m){if($m['pending_cents']===0)continue;
+            $rows=self::rows($db,"SELECT SOURCE_TYPE,REASON_CODE FROM payment_link_source_block WHERE SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=? AND IDPAG=? FOR UPDATE",[(string)$m['id_insc'],$m['idpag']]);
+            if(count($rows)!==1||$rows[0]['SOURCE_TYPE']!=='CURS'||$rows[0]['REASON_CODE']!=='INVOICE_COVERAGE')throw SifException::conflict('Original link exclusion changed');
+        }
+    }
+    private static function current(array $row):bool{return strtotime($row['EXPIRES_AT'].' UTC')>time();}
+    private static function view(?array $row,string $invoice,bool $url):array
+    {
+        $result=['uuid_factura'=>$invoice,'state'=>$row['STATE']??'NOT_CREATED','version'=>(int)($row['VERSION_NO']??0),'expires_at'=>$row['EXPIRES_AT']??null,'ds_order'=>$row['DS_ORDER']??null,'uuid_payment'=>$row['UUID_PAYMENT']??null,'url'=>null];
+        if($url&&$row){$result['url']='https://pay-dev.prisma.cat'.self::PATH.'#'.InvoicePaymentLinkToken::sign($row['PUBLIC_ID'],(int)$row['VERSION_NO'],InvoicePaymentLinkRuntime::key());}
+        return $result;
+    }
+    public static function event(PDO $db,string $invoice,int $version,string $action,string $actor):void{self::execute($db,'INSERT INTO invoice_payment_link_event (UUID_FACTURA,VERSION_NO,ACTION_CODE,ACTOR_ID) VALUES (?,?,?,?)',[$invoice,$version,$action,$actor],1);}
+    public static function execute(PDO $db,string $sql,array $args,int $affected):void{$q=$db->prepare($sql);if(!$q||!$q->execute($args)||$q->rowCount()!==$affected)throw SifException::conflict('Invoice custody write unavailable');}
+    public static function rows(PDO $db,string $sql,array $args):array{$q=$db->prepare($sql);if(!$q||!$q->execute($args))throw SifException::unavailable('Invoice custody read unavailable');try{return $q->fetchAll(PDO::FETCH_ASSOC);}finally{$q->closeCursor();}}
+    public static function one(PDO $db,string $sql,array $args):?array{$r=self::rows($db,$sql,$args);if(count($r)>1)throw SifException::conflict('Invoice custody ambiguous');return $r[0]??null;}
+    public static function json(array $v):string{return json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
+    private static function uuid(string $id):void{if(!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$id))throw SifException::validation('Invalid invoice UUID');}
+}

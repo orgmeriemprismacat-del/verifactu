@@ -1,0 +1,91 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Service;
+use PDO;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
+use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
+
+/** Signed bank receipt -> one existing F1 payment + exact per-member lots.
+ * No invoice issue, no AEAT submission, no generic Redsys fallback. */
+final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
+{
+    public function __construct(private PDO $web,private PaymentService $payments,private PaymentEnrollmentFundAllocationService $funds,private RedsysNotificationRepository $notifications){}
+    public function sourceType():string{return InvoicePaymentLinkService::SOURCE;}
+    public function issueFromIntentSnapshot(PDO $db,string $order,array $snapshot):array
+    {
+        // Turning publication off must not prevent consuming an already
+        // reserved signed charge. The underlying cross-channel fence remains required.
+        if(getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled())throw SifException::unavailable('Invoice settlement fence disabled');
+        TransitionalBusinessRuntime::assertDatabase($db,'sif');TransitionalBusinessRuntime::assertDatabase($this->web,'web');
+        $scope=$snapshot['invoice_collection']??null;
+        $invoice=$scope['uuid_factura']??null;
+        if(!is_array($scope)||!is_string($invoice)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$invoice)||!preg_match('/^[0-9]{12}$/D',$order))throw SifException::conflict('Invalid invoice collection evidence');
+        $plan=self::plan($scope);$ids=array_column($scope['members'],'id_insc');
+        // Admit the process-local exception only for an already validated bank order.
+        $prior=(new RedsysPaymentIntentRepository())->findByDsOrder($db,$order);
+        $signed=$this->notifications->findByDsOrder($db,$order);
+        if(!$prior||$prior['SOURCE_TYPE']!==$this->sourceType()||$prior['SOURCE_ID']!==$invoice||!$signed||$signed['STATUS']!=='VALIDATED'||(int)$signed['SIGNATURE_VALID']!==1)throw SifException::conflict('Unverified invoice collection order');
+        return InvoicePaymentReservationGuard::duringVerifiedSettlement($db,$invoice,$order,fn()=>TransitionalProjectionIngress::runOrdinaryScope($db,$this->web,$ids,function(callable $checkpoint)use($db,$order,$snapshot,$scope,$invoice,$plan,$ids):array{
+            if(!$db->beginTransaction())throw SifException::unavailable('Invoice settlement unavailable');
+            try{
+                foreach($ids as $id)(new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
+                $f=InvoicePaymentLinkService::one($db,'SELECT UUID_FACTURA,NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+                $link=InvoicePaymentLinkService::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+                $intent=(new RedsysPaymentIntentRepository())->findByDsOrder($db,$order,true);
+                $note=$this->notifications->findByDsOrder($db,$order,true);
+                $amount=InvoicePaymentLinkService::money($scope['pending_cents']);
+                $hash=new PayloadIdempotencyValidator();
+                if(!$f||!$link||!$intent||!$note||$link['DS_ORDER']!==$order||!in_array($link['STATE'],['PENDING','SETTLED'],true)
+                    ||$link['PUBLIC_ID']!==($snapshot['public_id']??null)||(int)$link['VERSION_NO']!==($snapshot['link_version']??null)
+                    ||$hash->calculateHash(json_decode($link['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR))!==$hash->calculateHash($scope)
+                    ||$intent['SOURCE_TYPE']!==$this->sourceType()||$intent['SOURCE_ID']!==$invoice||$intent['IDPAG']!==null
+                    ||$intent['CURRENCY']!=='EUR'||$intent['EXPECTED_AMOUNT']!==$amount||$intent['STATUS']!=='PENDING'
+                    ||$hash->calculateHash(json_decode($intent['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR))!==$hash->calculateHash($snapshot)
+                    ||$note['STATUS']!=='VALIDATED'||(int)$note['SIGNATURE_VALID']!==1||$note['IDPAG']!==null||$note['IMPORT']!==$amount
+                    ||(string)$note['TERMINAL']!==(string)$intent['TERMINAL']||(string)$note['CURRENCY_CODE']!=='978')
+                    throw SifException::conflict('Invoice collection does not match signed bank evidence');
+                if($link['STATE']==='PENDING'){
+                    $current=(new InvoicePaymentLinkScope())->readLocked($db,$this->web,$invoice);
+                    if(!$current['replacement_preflight_ready'])throw SifException::conflict('Invoice collection requires reconciliation');
+                    InvoicePaymentLinkService::assertScope($link,$current);
+                }
+                $date=(new ConfirmedRedsysReceiptDate())->fromNotification($note)??(string)($note['CREATED_AT']??'');
+                if($date==='')throw SifException::conflict('Missing signed receipt date');
+                $payload=['idempotency_key'=>'PAYMENT|REDSYS|INVOICE:'.$order,'movement_type'=>'CHARGE','method'=>'REDSYS','source_channel'=>'REDSYS',
+                    'amount'=>$amount,'movement_date'=>$date,'provider_ref'=>$order,'ds_order'=>$order,'idpag'=>null,
+                    'allocations'=>[['uuid_factura'=>$invoice,'amount'=>$amount,'allocation_type'=>'INVOICE_PAYMENT']], 'enrollment_allocations'=>$plan];
+                if($link['STATE']==='SETTLED'){
+                    $receipt=InvoicePaymentLinkService::one($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER=? AND BINARY DS_ORDER=BINARY ? AND ESTAT=\'CONFIRMED\' AND TIPUS_MOVIMENT=\'CHARGE\' AND IMPORT=?',[$order,$order,$amount]);
+                    if(!$receipt||$receipt['UUID_PAYMENT']!==$link['UUID_PAYMENT'])throw SifException::conflict('Invoice collection replay lacks its original receipt');
+                }
+                $result=$this->payments->registerPaymentInTransaction($db,$payload,function(PDO $tx,array $command,array $created)use($plan,$amount):void{
+                    $allocated=$this->funds->allocate($tx,$command,$created,true);
+                    if(($allocated['count']??0)!==count($plan)||($allocated['amount']??null)!==$amount)throw SifException::conflict('Invoice member allocation failed');
+                    (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($tx,$created['uuid_payment']);
+                });
+                $payment=$result['uuid_payment'];
+                if($link['STATE']==='PENDING'){
+                    if(($result['idempotency_reused']??null)!==false)throw SifException::conflict('Existing receipt without invoice link custody');
+                    InvoicePaymentLinkService::execute($db,"UPDATE invoice_payment_link SET STATE='SETTLED',UUID_PAYMENT=? WHERE UUID_FACTURA=? AND STATE='PENDING' AND DS_ORDER=?",[$payment,$invoice,$order],1);
+                    InvoicePaymentLinkService::event($db,$invoice,(int)$link['VERSION_NO'],'SETTLE','REDSYS_WORKER');
+                }elseif($payment!==$link['UUID_PAYMENT']||($result['idempotency_reused']??null)!==true)throw SifException::conflict('Invoice settlement replay changed');
+                $checkpoint();if(!$db->commit())throw SifException::unavailable('Invoice payment commit uncertain');
+                return $result+['uuid_factura'=>$invoice,'num_visible'=>$f['NUM_VISIBLE'],'no_new_invoice'=>true,'invoice_allocations'=>$payload['allocations'], 'invoice_collection_idpags'=>array_column($scope['members'],'idpag','id_insc')];
+            }finally{if($db->inTransaction())$db->rollBack();}
+        }));
+    }
+    public static function plan(array $scope):array
+    {
+        $total=$scope['pending_cents']??null;$members=$scope['members']??null;$invoice=$scope['uuid_factura']??null;
+        if(!is_int($total)||$total<=0||$total>999999999999||!is_array($members)||!array_is_list($members)||count($members)<1||count($members)>200||!is_string($invoice))throw SifException::conflict('Invalid frozen invoice collection plan');
+        $sum=0;$plan=[];$last=0;$idpags=[];
+        foreach($members as $m){$id=$m['id_insc']??null;$idpag=$m['idpag']??null;$pending=$m['pending_cents']??null;
+            if(!is_int($id)||$id<=$last||!is_int($idpag)||$idpag<1||isset($idpags[$idpag])||!is_int($pending)||$pending<0||$pending>$total-$sum||!is_int($m['line_id']??null)||$m['line_id']<1)throw SifException::conflict('Invalid frozen invoice member');
+            $last=$id;$idpags[$idpag]=true;$sum+=$pending;
+            if($pending>0)$plan[]=['uuid_factura'=>$invoice,'id_insc'=>$id,'amount'=>InvoicePaymentLinkService::money($pending)];
+        }
+        if($sum!==$total)throw SifException::conflict('Invoice amount not conserved');return $plan;
+    }
+}

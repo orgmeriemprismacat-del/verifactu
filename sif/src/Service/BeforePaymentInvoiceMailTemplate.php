@@ -13,7 +13,7 @@ final class BeforePaymentInvoiceMailTemplate
         ['BBVA', 'ES04 0182 5117 00 0201534816', 'ASSOCIACIO PER AL DESENVOLOPAMENT INFANTIL I FAMILIAR PRISMA'],
     ];
 
-    public static function compose(array $payload,string $number,string $to,bool $contact,string $email):array
+    public static function compose(array $payload,string $number,string $to,bool $contact,string $email,bool $invoiceLink=false):array
     {
         $esc=static fn(string $s):string=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         $money=static fn(string $s):string=>str_replace('.',',',$s).' €';
@@ -37,7 +37,7 @@ final class BeforePaymentInvoiceMailTemplate
         $text.="Import total de la factura: ".$total."\n\n";
         $html.='<p><strong>Import total de la factura: '.$esc($total).'</strong></p>';
         $condition='Si queda algun import pendent de pagament, comprova el saldo amb Gestió abans de fer un nou pagament.';
-        $card='Pagament amb targeta: el pagament directe d’aquesta factura des de PAY encara no està disponible. Contacta amb Gestió; no utilitzis un altre enllaç sense confirmar la cobertura.';
+        $card=$invoiceLink?'Pagament amb targeta: utilitza només l’enllaç específic de la factura, que rebràs en un correu separat si està disponible. En cas contrari, contacta amb Gestió.':'Pagament amb targeta: el pagament directe d’aquesta factura des de PAY encara no està disponible. Contacta amb Gestió; no utilitzis un altre enllaç sense confirmar la cobertura.';
         $transfer='Transferència o ingrés bancari: indica el concepte «Factura '.$number.'» i utilitza un dels comptes següents.';
         $text.=$condition."\n\n".$card."\n\n".$transfer."\n";
         $html.='<p>'.$esc($condition).'</p><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px;border:1px solid #e0e6ec;border-radius:10px">'
