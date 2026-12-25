@@ -90,12 +90,17 @@ try {
         $decision = (new GroupSchoolAdministrativeDecision())->fromRequest(
             $data['decision'], (string) $actor['actor_id']
         );
-        $result = $data['action'] === 'preview'
-            ? (new GroupSchoolTakeoverPreviewService())->inspect(
-                $db, $data['uuid_operation'], $data['idpag'], $decision)
-            : (new GroupSchoolPayerTakeoverCommitService())->commit(
-                $db, $data['uuid_operation'], $data['idpag'], $decision,
-                is_string($data['expected_snapshot_sha256']) ? $data['expected_snapshot_sha256'] : '');
+        if ($data['action']==='preview') {
+            $result=(new GroupSchoolTakeoverPreviewService())->inspect($db,$data['uuid_operation'],$data['idpag'],$decision);
+        } else {
+            $commit=static fn():array=>(new GroupSchoolPayerTakeoverCommitService())->commit(
+                $db,$data['uuid_operation'],$data['idpag'],$decision,
+                is_string($data['expected_snapshot_sha256'])?$data['expected_snapshot_sha256']:'');
+            if (getenv('SIF_ENV')==='development' && \Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested()) {
+                $web=ConnectionFactory::makeLegacy($config);
+                $result=\Prisma\Sif\Service\CourseCancellationIngressFence::withIdpag($db,$web,$data['idpag'],$commit);
+            } else $result=$commit();
+        }
     }
     JsonResponse::send(['ok' => true, 'result' => $result]);
 } catch (Throwable $error) {

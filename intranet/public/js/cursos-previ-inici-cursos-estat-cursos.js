@@ -67,7 +67,7 @@
         return summaryLine(label+' · '+details.join(' · '),counts.accepted===total?'Acceptats':
             counts.qa===total?'QA (no real)':counts.review?'En revisió':'Pendents',counts.accepted===total?'good':counts.review?'warn':'neutral');
     };
-    const cancellationSummary = (code, summary, original, status, retry) => {
+    const cancellationSummary = (code, summary, original, status, retry, pending) => {
         const {academic:a,money:m,communications:c}=summary;
         const done=a.edition_commit==='COMMITTED';
         const card=element('article','course-cancellation-summary');
@@ -110,6 +110,16 @@
         body.append(element('h4','course-summary-heading','Comunicacions'),
             noticeLine('Avisos a alumnes',c.groups?.students,c.state),noticeLine('Avisos a tutors',c.groups?.tutors,c.state),
             noticeLine('Resguards de Secretaria',c.groups?.archives,c.state),noticeLine('Altres avisos interns',c.groups?.internal,c.state));
+        if (status==='SPECIALIST_REVIEW_REQUIRED') {
+            const names={PACK:'PACK',GRUP:'GRUP',USOC:'USOC',REGAL:'REGAL',
+                AMBIGUOUS_COMMERCIAL_OWNER:'titularitat ambigua',SHARED_RECEIPT_REVIEW:'rebut compartit',
+                CERTIFICATE_REVIEW:'certificat',UNVERIFIED_COMMERCIAL_OWNER:'titularitat no acreditada'};
+            const owners=[...new Set((Array.isArray(pending)?pending:[])
+                .filter(p=>p?.action==='SPECIALIST_REVIEW_REQUIRED' && Object.hasOwn(names,p.owner))
+                .map(p=>names[p.owner]))];
+            body.append(element('p','course-summary-warning','Baixes especialitzades pendents'+
+                (owners.length?': '+owners.join(', '):'')+'. No s’ha acreditat la baixa ni la decisió econòmica d’aquests casos.'));
+        }
         if (status==='OWNER_RESULT_UNKNOWN') body.append(element('p','course-summary-warning','El darrer pas té un resultat incert; conserva la referència original. El resum mostra els darrers rebuts verificats.'));
         const actions=element('div','course-summary-actions');
         if (retry && canConfirm()) {
@@ -135,7 +145,7 @@
         if (validSummary(result?.summary,original)) {
             row.className='course-summary-item';
             row.dataset.operationId=original.request_id;
-            row.append(cancellationSummary(code,result.summary,original,result.status,retry));
+            row.append(cancellationSummary(code,result.summary,original,result.status,retry,result.pending));
             const existing=[...list.children].find(r=>r.dataset.operationId===original.request_id);
             if(existing) {existing.replaceWith(row);return;}
         } else {

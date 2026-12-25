@@ -4,6 +4,7 @@ require_once __DIR__.'/IntranetCourseStateCommand.php';
 require_once __DIR__.'/CourseCancellationDurableOwner.php';
 require_once __DIR__.'/CourseCancellationPayFacts.php';
 require_once __DIR__.'/CourseCancellationQaDelivery.php';
+require_once __DIR__.'/CourseCancellationWebAdmissionFence.php';
 
 use Prisma\Sif\Repository\EditionCancellationManifestRepository as Roots;
 use Prisma\Sif\Service\CourseCancellationIngressFence;
@@ -54,8 +55,18 @@ final class CourseStatusRuntime
         $e=$p['edition'];
         $scope=['edition_id'=>$e['any'].':'.$e['mes'].':'.$e['curs'],'request_id'=>$p['request_id']??null,'actor'=>$actor];
         $assert=$this->assertEditionLease;$sif=$this->sif;$web=$this->web;
+        $withLease=$this->withEditionLease;
+        if ($p['to']==='ANUL·LAT' && $p['action']!=='preview_cancellation') {
+            $admission=new CourseCancellationWebAdmissionFence($sif,$web,$scope,$assert);
+            $ownerLease=$withLease;$ownerAssert=$assert;
+            $resumeOnly=$p['action']==='resume_cancellation';
+            $withLease=static function(PDO $s, PDO $w,array $bound,Closure $run)use($ownerLease,$admission,$resumeOnly):array {
+                return $ownerLease($s,$w,$bound,static fn():array=>$admission->run($run,$resumeOnly));
+            };
+            $assert=static fn(PDO $s,PDO $w,array $bound):bool=>$ownerAssert($s,$w,$bound)===true && $admission->held();
+        }
         $owner=new CourseCancellationDurableOwner($sif,$web,$this->intranet,$this->operator,
-            $this->withEditionLease,$assert,
+            $withLease,$assert,
             static fn(PDO $s, PDO $w,array $m):array=>CourseCancellationPayFacts::read($s,$w,$m,$assert),
             static function(array $m,array $action,array $facts):void {
                 // A missing PAY fact is recovered only by fresh readback,

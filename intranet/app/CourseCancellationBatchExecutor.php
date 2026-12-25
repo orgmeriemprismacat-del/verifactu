@@ -161,9 +161,10 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
                     'economic'=>'SEPARATE_DECISIONS','request_id'=>$manifest['operation_id'],'http_status'=>200,
                     'summary'=>CourseCancellationOperationSummary::fromFacts($manifest,$facts)];
             $candidates=$plan['action']==='CHILDREN_PENDING'?$plan['pending']:[$plan];
-            $candidate=null;$key=null;
+            $candidate=null;$key=null;$specialist=false;
             foreach ($candidates as $possible) {
                 $action=$possible['action']??'REVIEW';
+                if ($action==='SPECIALIST_REVIEW_REQUIRED') {$specialist=true;continue;}
                 if (!str_starts_with($action,'OWNER_'))
                     return self::progress($manifest,$facts,$action);
                 // Independent children can progress even if a different
@@ -175,7 +176,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
                 if (!isset($seen[$k])) {$candidate=$possible;$key=$k;break;}
             }
             if ($candidate===null)
-                return self::progress($manifest,$facts,'OWNER_ACK_PENDING',$candidates);
+                return self::progress($manifest,$facts,$specialist?'SPECIALIST_REVIEW_REQUIRED':'OWNER_ACK_PENDING',$candidates);
             $seen[$key]=true;
             try {
                 if ($this->canonicalChildStep===null || ($this->canonicalChildStep)($manifest,$candidate,$facts)!==true)

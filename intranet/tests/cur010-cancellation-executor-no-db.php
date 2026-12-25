@@ -62,11 +62,12 @@ $source['enrollments'][]=['id'=>2,'state'=>'0','web_paid_cents'=>0,'web_due_cent
 $m2=CourseCancellationBatchPlan::freeze($id,'11111111-2222-3333-4444-555555555555','secretaria',$source);
 $multi=new class($m2) implements CourseCancellationBatchOwner {
     public array $steps=[];private array $facts;
-    public function __construct(private array $m) {
+    public function __construct(private array $m, ?string $specialist=null) {
         $this->facts=['manifest_digest'=>$m['digest'],'event_uuid'=>$m['event_uuid'],'operation_id'=>$m['operation_id'],
             'owner_protocol_verified'=>true,'edition_fence'=>'VERIFIED','roster_verified'=>true,
             'children'=>[1=>$m['children'][0]+['pay'=>'UNKNOWN'],2=>$m['children'][1]+['pay'=>'VERIFIED','handoff'=>'VERIFIED','academic'=>'NOT_STARTED','reservation'=>'NOT_STARTED']],
             'edition_commit'=>'NOT_STARTED','notifications'=>'NOT_STARTED'];
+        if ($specialist!==null) $this->facts['children'][1]['specialist']=$specialist;
     }
     public function previewSource(array $command):array {throw new LogicException();}
     public function withOperation(array $command,string $requestId,string $fingerprint,Closure $run):array {return $run($this->m);}
@@ -85,3 +86,12 @@ $check($result['status']==='OWNER_ACK_PENDING' && $result['request_id']===$id &&
 $check(array_column($multi->steps,'enrollment_id')===[1,2]);
 echo "PASS independent children and durable progress\n";
 echo "PASS coordinator progression, lost ACK, replay and owner rejection (fake owner)\n";
+
+foreach (['PACK','GRUP','USOC','REGAL'] as $kind) {
+    $special=new ($multi::class)($m2,$kind);
+    $result=(new CourseCancellationBatchExecutor($special))->confirm($command,$id,'');
+    $check($result['status']==='SPECIALIST_REVIEW_REQUIRED' && $result['children_verified']===1
+        && $result['academic']==='NOT_STARTED' && $result['pending'][0]['owner']===$kind);
+    $check(array_column($special->steps,'enrollment_id')===[2]);
+}
+echo "PASS 4 specialist cases never dispatch unsafe individual cancellation and do not starve other children\n";

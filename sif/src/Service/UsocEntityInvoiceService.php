@@ -32,6 +32,12 @@ final class UsocEntityInvoiceService
         $this->assertExplicitEntityInput($input);
         $idpag = $this->positiveInt($input['idpag'], 'Invalid USOC IDPAG');
         $inscriptionId = $this->positiveInt($input['id_insc'], 'Invalid USOC inscription ID');
+        return CourseCancellationIngressFence::withCurrentEnrollment($sifDb,$legacyDb,$inscriptionId,$idpag,
+            fn():array=>$this->issueOwned($sifDb,$legacyDb,$input,$inscriptionId,$idpag));
+    }
+
+    private function issueOwned(\PDO $sifDb,\PDO $legacyDb,array $input,int $inscriptionId,int $idpag):array
+    {
         $studentAmount = $this->positiveMoney($input['student_amount'], 'Invalid USOC student amount');
         $entityAmount = $this->positiveMoney($input['amount'], 'Invalid USOC entity amount');
 

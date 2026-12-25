@@ -333,6 +333,25 @@ final class CourseCancellationIngressFence
         });
     }
 
+    /** Existing native lifecycle writer: derive the edition and IDPAG from
+     * the physical WEB row, never from browser course fields. Complete
+     * owner call runs inside the existing SIF edition and enrollment lock.
+     * With the DEV fence OFF keep the prior native behavior. */
+    public static function withCurrentEnrollment(PDO $sif,PDO $web,int $id,?int $expectedIdpag,callable $run):mixed
+    {
+        if (getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceRequested()) return $run();
+        ManualLinkedRuntime::assertCoherentFence();
+        self::authority($web,ManualLinkedRuntime::schema('web'));
+        if ($sif===$web || $id<1 || $web->inTransaction()) throw SifException::conflict('CUR010 invalid native enrollment');
+        $rows=self::query($web,'SELECT ID,IDPAG,`ANY`,MES,CURS FROM inscripcions WHERE ID=? LIMIT 2',[$id])->fetchAll(PDO::FETCH_ASSOC);
+        $row=$rows[0]??null;
+        $idpag=(int)($row['IDPAG']??0);
+        if (count($rows)!==1 || (string)($row['ID']??'')!==(string)$id || $idpag<1
+            || (string)$idpag!==(string)$row['IDPAG'] || ($expectedIdpag!==null && $expectedIdpag!==$idpag))
+            throw SifException::conflict('CUR010 original native enrollment identity changed');
+        return self::withEnrollment($sif,$web,$id,$idpag,$row,$run);
+    }
+
     /** Hold the edition lock through the existing owner's intent/settlement.
      * expected is from the trusted owner context (never request data). */
     public static function withEnrollment(PDO $sif,PDO $web,int $id,int $idpag,array $expected,callable $run,bool $allowWithdrawn=false):mixed

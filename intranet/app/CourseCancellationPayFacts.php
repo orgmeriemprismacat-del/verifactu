@@ -18,6 +18,24 @@ final class CourseCancellationPayFacts
         return $q;
     }
 
+    /** Separate native owners; a shared IDPAG never proves a participant's
+     * allocated receipts and a gift beneficiary is not its fiscal payer. */
+    public static function specialist(array $row):?string
+    {
+        $type=$row['TIPUS_INSC']??null;
+        $matches=[];
+        if ($type==='P') $matches[]='PACK';
+        if ($type==='G') $matches[]='GRUP';
+        if (($row['TIPUS_DESC']??null)!==null && (int)$row['TIPUS_DESC']===4
+            || trim((string)($row['USOC_PAYMENT_MODEL']??''))!=='') $matches[]='USOC';
+        if ($type==='R' || (int)($row['gifts']??0)>0) $matches[]='REGAL';
+        if (count($matches)>1) return 'AMBIGUOUS_COMMERCIAL_OWNER';
+        if ($matches!==[]) return $matches[0];
+        if ((int)($row['members']??0)>1) return 'SHARED_RECEIPT_REVIEW';
+        if (in_array((string)($row['GENERAT']??''),['1','2'],true)) return 'CERTIFICATE_REVIEW';
+        return self::supported($row)?null:'UNVERIFIED_COMMERCIAL_OWNER';
+    }
+
     public static function supported(array $row):bool
     {
         $idpag=(int)($row['IDPAG']??0);
@@ -49,7 +67,10 @@ final class CourseCancellationPayFacts
             $p=IntranetCancellationCommand::readBatchProgress($web,$binding,$id,$m['actor']);$row=$p['row'];
             if (($p['job']['phase']??null)==='COMPLETE') continue; // native child receipt proves the completed PAY revocation
             if ($finalizationRead) throw new DomainException('CUR010 incomplete child during WEB finalization');
-            if (!self::supported($row)) continue; // specialist owner, never infer eligibility
+            if (!self::supported($row)) {
+                $children[$id]['specialist']=self::specialist($row);
+                continue; // specialist owner, never infer eligibility
+            }
             if ($row['state']==='0' && !$p['source_current']) continue;
             $idpag=(int)$row['IDPAG'];
             $link=(new PaymentLinkSourceBlockService())->preview($sif,$web,['source_type'=>'CURS','source_id'=>(string)$id,'idpag'=>$idpag]);
