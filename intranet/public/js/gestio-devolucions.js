@@ -419,6 +419,10 @@ function bindWorkflow(c) {
     if (c.manage===true) {
         if (c.state==='AUTHORIZED') commands.push(['start','Marcar en tramitació']);
         if (c.g<2) commands.push(['incident','Indicar un problema']);
+        if (c.decide===true && ['AUTHORIZED','IN_PROGRESS','PARTIAL'].includes(c.state)
+            && c.authorized_cents>c.confirmed_cents && c.reserved_cents===c.requested_cents-c.confirmed_cents
+            && (c.confirmed_cents===0||c.projection_status==='ACKNOWLEDGED'))
+            commands.push(['cancel_return','Cancelar retorn']);
         if (c.state==='REVIEW' && c.can_resolve===true) commands.push(['resolve','Resoldre la incidència']);
     }
     if (canDecide(c)) {
@@ -452,7 +456,7 @@ function bindWorkflow(c) {
         const button=document.createElement('button');
         button.textContent=label;
         button.dataset.command=action;
-        if(action==='incident') button.className='red';
+        if(['incident','cancel_return'].includes(action)) button.className='red';
         options.append(button);
         button.onclick=()=>{
             if(action==='retain' && !protectedRetention){
@@ -465,6 +469,7 @@ function bindWorkflow(c) {
             }
             const messages={
                 incident:'Es manté la reserva. Es deixaran pendents els avisos a secretaria@prisma.cat, gestio@prisma.cat i suport.informatic@prisma.cat.',
+                cancel_return:'Confirma que el retorn pendent encara no s’ha efectuat. Tornarà a Pendent de decidir amb la reserva intacta. Es conservaran la factura rectificativa ja emesa i els retorns acreditats. No es farà cap moviment de diners.',
                 resolve:'La reserva continua vigent. Comprova que el retorn no s’hagi fet abans de tornar-lo a tramitar.',
                 retain:'La reserva només es reduirà si es verifica una protecció econòmica independent per tota la resta i l’acord acreditat. Els diners continuaran vinculats a la inscripció d’origen. No es farà cap moviment bancari.',
                 authorize:'S’autoritzarà el retorn de '+eur(c.reserved_cents)+'. No es farà cap moviment bancari.',
