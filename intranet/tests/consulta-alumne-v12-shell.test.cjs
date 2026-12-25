@@ -12,7 +12,7 @@ assert(general.includes("if (!document.getElementById('dev-menu-toggle')) {\nvar
 assert(client.includes("var permission = $('meta[name=\"prisma-student-edit\"]')"));
 assert(endpoint.indexOf("IntranetStudentConsultationAccess::open($write)")<endpoint.indexOf("WEB_SEARCH_"));
 assert(endpoint.includes("IntranetMutationCsrf::assertValid"));
-assert(endpoint.includes("catch (Throwable $aliasError)") && endpoint.includes("$aliasError->getCode()!==503") && endpoint.includes("identity_aliases_unavailable"));
+assert(endpoint.includes("catch (Throwable $aliasError)") && endpoint.includes("in_array($aliasError->getCode(),[401,403,413,422],true)") && endpoint.includes("identity_aliases_unavailable"));
 assert(endpoint.indexOf("WEB_SEARCH_")<endpoint.indexOf("ACADEMIC_ALIAS_SEARCH"));
 assert(endpoint.includes("mysql_errno=") && endpoint.includes("getSqlState()") && endpoint.includes("reference="));
 assert(client.includes("response.identity_aliases_unavailable === true") && client.includes("Resultat parcial"));

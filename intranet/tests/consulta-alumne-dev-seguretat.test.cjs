@@ -175,7 +175,7 @@ check(source.endpoint.includes("($method === 'GET' && !in_array($action, $getAct
 check(source.endpoint.includes("($method === 'POST' && !in_array($action, array_merge($postReadActions, $postActions), true))"),
     'POST/GET separation supports only approved read and write actions');
 check(source.endpoint.includes('searUserByParam($sqlKey, $value)'), 'Original search predicates reused');
-check(source.endpoint.includes('mostrarTaulaUsuaris_Alumnes'), 'Original student chooser reused');
+check(source.endpoint.includes('IntranetStudentListReader::render(IntranetStudentListReader::read($ids),$order,$asc)'), 'Native escaped student chooser reused');
 const originalListStart = source.legacy.indexOf('public function mostrarTaulaUsuaris_Alumnes(');
 const originalListEnd = source.legacy.indexOf('public function mostrarTaulaUsuaris2_Alumnes(', originalListStart);
 const originalList = source.legacy.slice(originalListStart, originalListEnd);
