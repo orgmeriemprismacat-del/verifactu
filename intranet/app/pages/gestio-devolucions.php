@@ -40,9 +40,12 @@ try {
     $stage = 'ACL';
     LegacyInvoiceReadAuthorization::assertCanView($user, PendingRefundRoute::FACTURACIO);
     $stage = 'PAGE_CONFIGURATION';
+    require_once dirname(__DIR__).'/PendingRefundDevExamples.php';
+    $fixtureMode=PendingRefundDevExamples::requested();
+    if ($fixtureMode && $post) throw new RuntimeException('DEV_EXAMPLES_READ_ONLY',403);
     require_once dirname(__DIR__).'/Uc007InvoiceEntryPageTag.php';
-    $invoiceEntry=Uc007InvoiceEntryPageTag::render()!=='';
-    $write=PendingRefundInbox::writable($actor,$roles);
+    $invoiceEntry=!$fixtureMode && Uc007InvoiceEntryPageTag::render()!=='';
+    $write=!$fixtureMode && PendingRefundInbox::writable($actor,$roles);
     $retention=$write && getenv('INTRA_PENDING_REFUNDS_RETENTION_DEV')==='1';
     $reconcile=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
         && getenv('SIF_REFUND_REGISTRATION_UI_ENABLED')==='1';
@@ -278,7 +281,8 @@ try {
         exit;
     }
     $stage = 'QUEUE';
-    $cases=PendingRefundInbox::dispatch($actor,['FAC044_READ'],['action'=>'list','view'=>'detail'])['cases']??null;
+    $cases=$fixtureMode ? PendingRefundDevExamples::cases()
+        : (PendingRefundInbox::dispatch($actor,['FAC044_READ'],['action'=>'list','view'=>'detail'])['cases']??null);
     $stage = 'QUEUE_PAYLOAD';
     if (!is_array($cases)||!array_is_list($cases)) throw new RuntimeException();
     if (!$retention) {
@@ -299,8 +303,13 @@ try {
 ob_start();
 ?>
 <div id="refund-workspace">
+<?php if ($fixtureMode): ?>
+<div class="fixture-notice" role="note"><strong>Expedients ficticis · DEV</strong><span>Només revisió visual. Cap dada és real i no es pot confirmar cap operació.</span><a href="/gestio/devolucions/">Tornar als expedients reals</a></div>
+<?php else: ?>
+<div class="fixture-entry"><a href="/gestio/devolucions/?mostra=1">Veure expedients ficticis de DEV</a></div>
+<?php endif; ?>
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.<?php if ($diagnostic !== ''): ?> Diagnòstic: <?= htmlspecialchars($diagnostic, ENT_QUOTES, 'UTF-8') ?><?php endif; ?></p>
-<div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-direct="<?= (int)$direct ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
+<div id="inbox" data-fixture="<?= (int)$fixtureMode ?>" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-direct="<?= (int)$direct ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="cards" id="cards"></div>
 <div class="layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>
@@ -330,7 +339,7 @@ try {
         try { $reader->closeStmt(); } catch (Throwable) {}
         $reader->desconectarBD();
     }
-    IntranetDevAccess::renderPendingRefundPortal($shell);
+    IntranetDevAccess::renderPendingRefundPortal($shell, $fixtureMode);
 } catch (Throwable $e) {
     $status = in_array($e->getCode(), [401, 403], true) ? $e->getCode() : 503;
     http_response_code($status);

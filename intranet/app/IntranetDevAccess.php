@@ -254,7 +254,7 @@ final class IntranetDevAccess
         return '<input type="hidden" name="csrf" value="' . self::escape($_SESSION['dev_csrf']) . '">';
     }
     private static function escape(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, ?array $discountPage = null, bool $notificationPage = false, bool $studentCountPage = false, bool $duplicatesPage = false, bool $courseOutcomePage = false, bool $educationReports = false, bool $courseStatusPage = false, bool $courseDetailPage = false, bool $manualInvoicePage = false, bool $defaulters = false, bool $tpvAnalyzer = false, bool $uc004Page = false, bool $pendingRefundPage = false): never
+    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, ?array $discountPage = null, bool $notificationPage = false, bool $studentCountPage = false, bool $duplicatesPage = false, bool $courseOutcomePage = false, bool $educationReports = false, bool $courseStatusPage = false, bool $courseDetailPage = false, bool $manualInvoicePage = false, bool $defaulters = false, bool $tpvAnalyzer = false, bool $uc004Page = false, bool $pendingRefundPage = false, bool $pendingRefundFixture = false): never
     {
         header('Content-Type: text/html; charset=utf-8');
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
@@ -262,7 +262,7 @@ final class IntranetDevAccess
         $generalCssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/general.min.css'), 0, 12);
         $homeCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/home-topics.css'), 0, 12) : '';
         $profileCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/perfil-info.css'), 0, 12) : '';
-        $notificationsEnabled = $portal
+        $notificationsEnabled = $portal && !$pendingRefundFixture
             && filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
         // The existing login CSP denies fetch by default. Only authenticated
         // portal pages with the notification flag may call the same-origin inbox.
@@ -452,13 +452,13 @@ final class IntranetDevAccess
         self::page($body, portal: true, tpvAnalyzer: true);
     }
 
-    public static function renderPendingRefundPortal(string $body): never
+    public static function renderPendingRefundPortal(string $body, bool $fixture = false): never
     {
         header('Cache-Control: private, no-store, max-age=0');
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: no-referrer');
-        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
-        self::page($body, portal: true, pendingRefundPage: true);
+        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src ".($fixture ? "'none'" : "'self'")."; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        self::page($body, portal: true, pendingRefundPage: true, pendingRefundFixture: $fixture);
     }
 
     public static function renderUc004Portal(string $body): never

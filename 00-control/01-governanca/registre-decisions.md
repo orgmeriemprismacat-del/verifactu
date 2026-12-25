@@ -5083,3 +5083,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-2023-IDENTITAT-VINCULADA-2026-12-25-01 — Correcció acadèmica explícita vinculada
 
 **ACORDADA per Meriem:** escriptors reals Moodle, PAY i SIF, integració transitoria sense activar flags. Candidata DEV de primari únic InnoDB: correu Moodle inequívoc amb CAS, revocació OTP PAY, revisió d'accés vinculada i auditoria SIF transaccionals; identitat fiscal i pagador immutable. Manté la correcció local separada. Límit: sense propietari de campus remot ni acreditació de caches/sessions Moodle; MyISAM vinculat i conflictes es bloquegen, no simulacions. Proves de contracte PHP i 11 suites Node PASS; MySQL/HTTP/campus, grants i desplegament NV. [Decisió](DEC-INTRA-2023-IDENTITAT-VINCULADA-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-FAC044-EXEMPLES-DEV-2026-12-25-01 — Expedients ficticis FAC044
+
+[Decisió](DEC-INTRA-FAC044-EXEMPLES-DEV-2026-12-25-01.md): mostra GET DEV explícita i separada amb 17 projeccions sintètiques, sense escriptures, SIF, Redsys, correus, flags o dades reals. Proves offline PASS; HTTP/visual/desplegament NV.
