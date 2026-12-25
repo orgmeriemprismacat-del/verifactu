@@ -14,7 +14,7 @@ final class AdmissionStmt extends PDOStatement {
     public function rowCount():int {return $this->changed;}
 }
 final class AdmissionDb extends PDO {
-    public bool $tx=false;public ?string $marker=null;public ?string $root=null;public bool $otherRoot=false;public bool $ready=true;
+    public bool $tx=false;public ?string $marker=null;public ?string $root=null;public bool $otherRoot=false;public bool $ready=true;public bool $giftReady=true;
     public int $writes=0;private ?string $before=null;
     public function __construct(public string $schema) {}
     public function getAttribute(int $attr):mixed {return PDO::ERRMODE_EXCEPTION;}
@@ -23,7 +23,7 @@ final class AdmissionDb extends PDO {
     public function commit():bool {$this->tx=false;return true;}
     public function rollBack():bool {$this->marker=$this->before;$this->tx=false;return true;}
     public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false {
-        $s=new AdmissionStmt(fn()=>[[[$query==='SELECT cur010_admission_guard_ready()'?(int)$this->ready:$this->schema]],0]);$s->execute();return $s;
+        $s=new AdmissionStmt(fn()=>[[[$query==='SELECT (cur010_admission_guard_ready() AND cur010_gift_admission_guard_ready())'?(int)($this->ready&&$this->giftReady):$this->schema]],0]);$s->execute();return $s;
     }
     public function prepare(string $query,array $options=[]):PDOStatement|false {
         return new AdmissionStmt(function(array $args)use($query):array {
@@ -50,7 +50,10 @@ $make=static fn()=>new CourseCancellationWebAdmissionFence($s,$w,$scope,$lease);
 $w->ready=false;
 try{$make()->run(fn()=>[],false);throw new LogicException('expected rejection');}
 catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'missing qualified WEB trigger set denies before marker');}
-$w->ready=true;
+$w->ready=true;$w->giftReady=false;
+try{$make()->run(fn()=>[],false);throw new LogicException('expected rejection');}
+catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'missing linked gift trigger set denies before marker');}
+$w->giftReady=true;
 $guard=$make();
 $result=$guard->run(function()use($guard,$w,$scope){
     verify($guard->held()&&$w->marker===$scope['request_id']&&!$w->tx,'marker committed before census/root');

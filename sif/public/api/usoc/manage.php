@@ -171,7 +171,7 @@ try {
         );
 
         if ($action !== 'register_entity_payment') {
-            $result = $gateway->run($auditContext, function (\PDO $db) use ($action, $actor, $readRoles, $manageRoles, $payload, $cases): array {
+            $operation = function (\PDO $db) use ($action, $actor, $readRoles, $manageRoles, $payload, $cases): array {
                 assertUsocRole($actor, $action === 'view' ? array_merge($readRoles, $manageRoles) : $manageRoles,
                     $action === 'view' ? 'read' : 'manage');
                 $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid USOC inscription ID');
@@ -185,10 +185,27 @@ try {
                     $result['capabilities'] = ['read' => true, 'manage' => actorHasUsocRole($actor, $manageRoles)];
                 }
                 return $result;
-            });
-            if ($action === 'reconcile') {
-                $result += \Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)
-                    ->afterCommit($db, $result['case']);
+            };
+            // Reconciliation changes case status and can trigger a promotion
+            // postcommit. Both must stay inside the enrollment/edition fence,
+            // acquired before the audited transaction opens.
+            if ($action === 'reconcile' && getenv('SIF_ENV')==='development'
+                && \Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested()) {
+                $attempt=$gateway->begin($auditContext);
+                try {
+                    assertUsocRole($actor,$manageRoles,'manage');
+                    $id=positiveInt($payload['id_insc']??null,'Invalid USOC inscription ID');
+                    $idpag=positiveInt($payload['idpag']??null,'Invalid USOC IDPAG');
+                    $web=ConnectionFactory::makeLegacy($config);
+                    $result=\Prisma\Sif\Service\CourseCancellationIngressFence::withCurrentEnrollment($db,$web,$id,$idpag,
+                        static function()use($gateway,$attempt,$operation,$db,$config):array {
+                            $result=$gateway->runStarted($attempt,$operation);
+                            return $result+\Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)->afterCommit($db,$result['case']);
+                        });
+                } catch (\Throwable $e) {$attempt->fail($e);throw $e;}
+            } else {
+                $result=$gateway->run($auditContext,$operation);
+                if ($action==='reconcile') $result+=\Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)->afterCommit($db,$result['case']);
             }
         } else {
             // Begin before authorization/input validation, then consume this
@@ -281,13 +298,34 @@ try {
             $total = (new UsocCourseChangeTargetResolver())->resolve($pricing)['target_student_total'];
             $marker = $payload['reservation_marker'] ?? null;
             if (!is_string($marker)) throw SifException::validation('Missing USOC reservation marker');
-            $sendCourseChange(['ok'=>true,'binding'=>(new \Prisma\Sif\Service\UsocCourseChangeDestinationBindingService(new UsocLifecycleExecutionRepository(new UuidGenerator())))
-                ->bind($db,$requestId,$execution['id_insc'],$execution['idpag'],
-                    positiveInt($payload['destination_id_insc'] ?? null,'Invalid USOC destination inscription'),
-                    positiveInt($payload['destination_idpag'] ?? null,'Invalid USOC destination IDPAG'),$marker,$total)]);
+            $destinationId=positiveInt($payload['destination_id_insc']??null,'Invalid USOC destination inscription');
+            $destinationIdpag=positiveInt($payload['destination_idpag']??null,'Invalid USOC destination IDPAG');
+            $bind=static function(?array $scope=null)use($db,$requestId,$execution,$destinationId,$destinationIdpag,$marker,$total):array {
+                if ($scope!==null && (($scope[(int)$execution['id_insc']]['idpag']??null)!==(int)$execution['idpag']
+                    || ($scope[$destinationId]['idpag']??null)!==$destinationIdpag))
+                    throw SifException::conflict('USOC bound IDPAG differs from native WEB scope');
+                return (new \Prisma\Sif\Service\UsocCourseChangeDestinationBindingService(new UsocLifecycleExecutionRepository(new UuidGenerator())))
+                    ->bind($db,$requestId,$execution['id_insc'],$execution['idpag'],$destinationId,$destinationIdpag,$marker,$total);
+            };
+            $result=$bind;
+            if ($execution['state']!=='COMPLETED' && getenv('SIF_ENV')==='development'
+                && \Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested()) {
+                $web=ConnectionFactory::makeLegacy($config);
+                $result=static fn():array=>\Prisma\Sif\Service\CourseCancellationIngressFence::withStagedCourseChange(
+                    $db,$web,(int)$execution['id_insc'],$destinationId,$bind,true);
+            }
+            $sendCourseChange(['ok'=>true,'binding'=>$result()]);
         } elseif ($action === 'confirm_course_change_legacy_handoff') {
-            $sendCourseChange(['ok'=>true,'handoff'=>(new \Prisma\Sif\Service\UsocCourseChangeLegacyHandoffService(new UsocLifecycleExecutionRepository(new UuidGenerator())))
-                ->confirm($db,ConnectionFactory::makeLegacy($config),$requestId,(string)$actor['actor_id'])]);
+            $web=ConnectionFactory::makeLegacy($config);
+            $confirm=static fn():array=>(new \Prisma\Sif\Service\UsocCourseChangeLegacyHandoffService(new UsocLifecycleExecutionRepository(new UuidGenerator())))
+                ->confirm($db,$web,$requestId,(string)$actor['actor_id']);
+            if ($execution['state']!=='COMPLETED' && getenv('SIF_ENV')==='development'
+                && \Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested()) {
+                $destinationId=positiveInt($execution['result']['destination_id_insc']??null,'Missing USOC bound destination');
+                $result=\Prisma\Sif\Service\CourseCancellationIngressFence::withStagedCourseChange(
+                    $db,$web,(int)$execution['id_insc'],$destinationId,$confirm,true);
+            } else $result=$confirm();
+            $sendCourseChange(['ok'=>true,'handoff'=>$result]);
         } else {
             if (!is_array($payload['input'] ?? null)) throw SifException::validation('Missing USOC execution input');
             $destinationId=positiveInt($payload['destination_id_insc']??null,'Invalid USOC destination inscription');
@@ -306,7 +344,7 @@ try {
                 && \Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested()) {
                 $web=ConnectionFactory::makeLegacy($config);
                 $result=\Prisma\Sif\Service\CourseCancellationIngressFence::withStagedCourseChange(
-                    $db,$web,(int)$execution['id_insc'],$destinationId,$execute);
+                    $db,$web,(int)$execution['id_insc'],$destinationId,$execute,true);
             } else $result=$execute();
             JsonResponse::send(['ok'=>true,'execution'=>$result]);
         }
@@ -337,11 +375,12 @@ try {
             if (!is_string($payload['expected_pricing_fingerprint'] ?? null)) {
                 throw SifException::validation('Missing USOC preview pricing fingerprint');
             }
-            $sendCourseChange($commands->prepare(
-                $web, $intranet, $idInsc, $idpag,
-                requiredRequestId($payload['request_id'] ?? null), (string) $actor['actor_id'],
-                (array) $actor['roles'], $target, $payload['expected_pricing_fingerprint']
-            ));
+            $prepare=static fn():array=>$commands->prepare(
+                $web,$intranet,$idInsc,$idpag,
+                requiredRequestId($payload['request_id']??null),(string)$actor['actor_id'],
+                (array)$actor['roles'],$target,$payload['expected_pricing_fingerprint']);
+            $sendCourseChange(\Prisma\Sif\Service\CourseCancellationIngressFence::withCurrentEnrollment(
+                $db,$web,$idInsc,$idpag,$prepare));
         }
         return;
     }
@@ -441,14 +480,15 @@ try {
         \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($writerDb,'web');
         JsonResponse::send([
             'ok' => true,
-            'decision' => $secretary->decide(
+            'decision' => \Prisma\Sif\Service\CourseCancellationIngressFence::withPendingEnrollment(
+                $db,$legacyDb,$idInsc,static fn():array=>$secretary->decide(
                 $db, $legacyDb, $writerDb,
                 requiredRequestId($payload['request_id'] ?? null),
                 $idInsc,
                 desiredValidDesc($payload['desired_valid_desc'] ?? null),
                 (string) ($actor['actor_id'] ?? ''),
                 $discountSectionAuthorization->currentRoles()
-            ),
+            )),
         ]);
         return;
     }
@@ -459,17 +499,19 @@ try {
             new UsocValidationDecisionRepository(new UuidGenerator())
         );
 
+        $idInsc=positiveInt($payload['id_insc']??null,'Invalid USOC inscription ID');
         JsonResponse::send([
             'ok' => true,
-            'decision' => $service->begin(
+            'decision' => \Prisma\Sif\Service\CourseCancellationIngressFence::withPendingEnrollment(
+                $db,$legacyDb,$idInsc,static fn():array=>$service->begin(
                 $db,
                 $legacyDb,
                 requiredRequestId($payload['request_id'] ?? null),
-                positiveInt($payload['id_insc'] ?? null, 'Invalid USOC inscription ID'),
+                $idInsc,
                 desiredValidDesc($payload['desired_valid_desc'] ?? null),
                 (string) ($actor['actor_id'] ?? ''),
                 (array) ($actor['roles'] ?? [])
-            ),
+            )),
         ]);
         return;
     }
@@ -480,15 +522,16 @@ try {
             new UsocValidationDecisionRepository(new UuidGenerator())
         );
 
-        JsonResponse::send([
-            'ok' => true,
-            'decision' => $service->complete(
-                $db,
-                $legacyDb,
-                requiredRequestId($payload['request_id'] ?? null),
-                (string) ($actor['actor_id'] ?? '')
-            ),
-        ]);
+        $requestId=requiredRequestId($payload['request_id']??null);
+        $actorId=(string)($actor['actor_id']??'');
+        $complete=static fn():array=>$service->complete($db,$legacyDb,$requestId,$actorId);
+        if(getenv('SIF_ENV')==='development' && \Prisma\Sif\Service\ManualLinkedRuntime::fenceRequested()) {
+            $prior=(new UsocValidationDecisionRepository(new UuidGenerator()))->findByRequestId($db,$requestId);
+            if($prior===null || (string)$prior['ACTOR_ID']!==$actorId)
+                throw SifException::conflict('USOC validation decision not found for actor');
+            $result=\Prisma\Sif\Service\CourseCancellationIngressFence::withPendingEnrollment($db,$legacyDb,(int)$prior['ID_INSC'],$complete);
+        } else $result=$complete();
+        JsonResponse::send(['ok'=>true,'decision'=>$result]);
         return;
     }
 
