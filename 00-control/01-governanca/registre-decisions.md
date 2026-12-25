@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-UC004-UX-PARITAT-2026-12-25-01 — Paritat visual UC004
+
+**Petició expressa de Meriem:** recuperar la qualitat visual original i unificar amb l'estil nou comú. CSS confinat, capçaleres blaves, cerca ampla, taules i dades agrupades; ACL, contracte fiscal i gates intactes. Node 9/9 i lint PHP WASM PASS; QA visual DEV/HTTP/MySQL/FTP NV. [Decisió](./DEC-UC004-UX-PARITAT-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-FAC001-RUNTIME-INSPECTION-2026-12-25-01 — Aïllament de la consulta TPV
 
 **ACORDADA per Meriem:** corregir bloquejos de codi d'accés al SIF, transitori sense flags. Consulta DEV independent de la inicialització de les altres URLs; HMAC i replay provats amb autenticador real/SQLite, diagnòstic auth/journal/schema, HTTP final. [Decisió i evidència](./DEC-INTRA-FAC001-RUNTIME-INSPECTION-2026-12-25-01.md). Hosting/MySQL/HTTP NV; cap desplegament.

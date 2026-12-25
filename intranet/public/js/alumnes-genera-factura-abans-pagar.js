@@ -303,6 +303,7 @@ $(function() {
 
 function uc004SetStep(step) {
     for (let i=1;i<=3;i++) $('#genera-factura-pas-'+i).prop('hidden', i !== step);
+    $('#uc004-feedback').prop('hidden', true);
     $('#uc004-steps span').removeAttr('aria-current');
     $('#uc004-steps [data-step="'+step+'"]').attr('aria-current','step');
 }
@@ -315,11 +316,10 @@ function setupUc004Workspace() {
     });
     content.prepend(nav);
     uc004SetStep(1);
-    $('#genera-factura-pas-1,#genera-factura-pas-2,#genera-factura-pas-3').addClass('uc004-panel');
     const panel=$('<section>').attr('id','uc004-contact-panel').addClass('uc004-subsection');
     panel.append($('<h3>').text('Persona responsable de l’entitat'),
         $('<p>').addClass('uc004-note').text('Contacte per a les comunicacions. El destinatari fiscal continua sent l’entitat.'));
-    const grid=$('<div>').addClass('uc004-grid');
+    const grid=$('<div>').addClass('uc004-grid uc004-contact-grid');
     [['name','Nom','text'],['surname','Cognoms','text'],['email','Correu electrònic','email']].forEach(([key,label,type])=>{
         grid.append($('<label>').text(label).append($('<input>').attr({id:'uc004-contact-'+key,type, maxlength:150, required:true}).prop('disabled',true)));
     });
@@ -330,7 +330,7 @@ function setupUc004Workspace() {
         $('<button>').attr({type:'button',id:'uc004-contact-recover'}).addClass('uc004-button uc004-outline').text('Comprova el desament').prop('disabled',true)));
     panel.append($('<p>').attr({id:'uc004-contact-status',role:'status','aria-live':'polite'}).addClass('uc004-note').text('Selecciona una entitat.'));
     const entity=$('#entitat-dispo').closest('.apartat');
-    if(entity.length) entity.after(panel); else $('#genera-factura-pas-2 .card-body').prepend(panel);
+    if(entity.length) entity.after(panel); else $('#genera-factura-pas-2 .uc004-body').prepend(panel);
     panel.on('input','input',function(){
         uc004ContactDirty=JSON.stringify(uc004ContactValues())!==JSON.stringify(uc004ContactOriginal);
         invalidateUc004Preview();
@@ -535,59 +535,12 @@ function uc004ElectronicFlag() {
 }
 
 function setUc004AuthoritativeFields() {
-    if ($('#uc004-e-fact').length === 0) {
-        var electronic = $('<label>').addClass('d-block mt-3').attr('for', 'uc004-e-fact');
-        electronic.append($('<input>').attr({id: 'uc004-e-fact', type: 'checkbox'})
-            .addClass('mr-2').prop('checked', false));
-        electronic.append($('<span>').text('Es farà factura electrònica?'));
-        $('#genera-factura-pas-2 .card-body').append(electronic);
-    }
-    // Keep the editable declaration outside the preview that is invalidated
-    // on every input. Never fill it from another entity or a student's address.
-    if ($('#uc069-billing-province').length === 0) {
-        var declaration = $('<div>').addClass('form-group mt-3');
-        declaration.append($('<label>').attr('for', 'uc069-billing-province')
-            .text('Província fiscal de l’entitat (declarada per l’operador)'));
-        declaration.append($('<input>').attr({
-            id: 'uc069-billing-province', type: 'text',
-            minlength: 2, maxlength: 100, autocomplete: 'off'
-        }).addClass('form-control'));
-        declaration.append($('<small>').text(
-            'Indica la província fiscal i revisa una nova previsualització abans de confirmar.'
-        ));
-        $('#genera-factura-pas-2 .card-body').append(declaration);
-    }
-    if ($('#uc069-billing-country').length === 0) {
-        var recipientFields = $('<div>').addClass('form-group mt-3');
-        recipientFields.append($('<label>').attr('for', 'uc069-billing-country')
-            .text('País fiscal de l’entitat (codi de dues lletres; ES per defecte)'));
-        recipientFields.append($('<input>').attr({id: 'uc069-billing-country', type: 'text', maxlength: 2})
-            .val('ES').addClass('form-control'));
-        recipientFields.append($('<label>').attr('for', 'uc069-billing-id-type').text('Tipus d’identificació fiscal'));
-        var documentType = $('<select>').attr('id', 'uc069-billing-id-type').addClass('form-control');
-        documentType.append($('<option>').attr('value', '').text('Selecciona el tipus de document'));
-        documentType.append($('<option>').attr('value', 'NIF').text('NIF espanyol'));
-        ['02', '03', '04', '05', '06'].forEach(function(code) {
-            documentType.append($('<option>').attr('value', code).text('Identificació AEAT ' + code + ' · pendent d’habilitació fiscal'));
-        });
-        recipientFields.append(documentType.val('NIF'));
-        recipientFields.append($('<label>').attr('for', 'uc069-billing-id-country')
-            .text('País del document estranger (no és el país del domicili)'));
-        recipientFields.append($('<input>').attr({id: 'uc069-billing-id-country', type: 'text', maxlength: 2})
-            .addClass('form-control'));
-        recipientFields.append($('<label>').attr('for', 'uc069-billing-document')
-            .text('Número de document fiscal (opcional, només si cal corregir-lo en aquesta factura)'));
-        recipientFields.append($('<input>').attr({
-            id: 'uc069-billing-document', type: 'text',
-            maxlength: 20, autocomplete: 'off', spellcheck: false
-        }).addClass('form-control'));
-        recipientFields.append($('<small>').text(
-            'La correcció és exclusiva d’aquesta factura; obliga a revisar una nova previsualització signada.'
-        ));
-        recipientFields.append($('<small>').text(
-            'El país fiscal i el document de l’entitat són independents. Els identificadors estrangers resten pendents de validació fiscal.'
-        ));
-        $('#genera-factura-pas-2 .card-body').append(recipientFields);
+    // Fiscal fields are rendered once in the static workspace; never infer or
+    // fill fiscal identity from a student or another entity.
+    const fiscalIds = ['uc004-e-fact','uc069-billing-province','uc069-billing-country',
+        'uc069-billing-id-type','uc069-billing-id-country','uc069-billing-document'];
+    if (!fiscalIds.every(id => $('#uc004-workspace #' + id).length === 1)) {
+        throw new Error('UC004 fiscal fields missing');
     }
     $('#concepte1').prop('readonly', true).attr('aria-readonly', 'true');
     $('#preu').prop('readonly', true).attr('aria-readonly', 'true');
@@ -643,7 +596,7 @@ function addSelectedInscription(button) {
     } else {
         var thead = button.parent().parent().parent().prev().html();
         $('#insc-rel-fact-rel').html(
-            "<table class='table table-hover table-striped table-hover text-center'>"
+            "<table class='uc004-inscription-table'>"
             + "<thead>" + thead + "</thead><tbody>" + row + "</tbody></table>"
         );
     }
@@ -662,7 +615,7 @@ function removeSelectedInscription(button) {
 
     if ($('#insc-rel-fact-rel table tbody tr').length === 0) {
         $('#insc-rel-fact-rel').html(
-            "<p>No hi ha inscripcions relacionades amb la factura a generar.</p>"
+            "<p class=\'uc004-empty\'>Encara no has afegit cap inscripció.</p>"
         );
     }
 
@@ -826,31 +779,31 @@ function renderUc004Preview(response) {
         wrapper = $('<div>')
             .attr('id', 'uc004-sif-preview-info')
             .addClass('uc004-paper');
-        $('#genera-factura-pas-2 .card-body').append(wrapper);
+        $('#genera-factura-pas-2 .uc004-body').append(wrapper);
     }
 
     wrapper.empty();
-    wrapper.append($('<h3>').text('Previsualització de la factura'));
-    wrapper.append($('<p>').addClass('uc004-note').text('Esborrany sense número fiscal.'));
-    wrapper.append($('<div>').text('Factura abans de pagar · Factura electrònica: ' + (response.e_fact === 1 ? 'Sí' : 'No')));
-    wrapper.append($('<div>').text(
-        'Receptor fiscal: ' + String(billing.name || '') + ' · ' + String(billing.nif || '')
+    const previewHead = $('<header>').addClass('uc004-preview-head').append(
+        $('<div>').append($('<h3>').text('Previsualització de la factura'),
+            $('<p>').addClass('uc004-note').text('Esborrany sense número fiscal.')),
+        $('<span>').addClass('uc004-preview-state').text('Abans de cobrar')
+    );
+    wrapper.append(previewHead);
+    const identity = $('<div>').addClass('uc004-preview-identity');
+    identity.append($('<section>').append(
+        $('<h4>').text('Receptor fiscal'),
+        $('<strong>').text(String(billing.name || '')),
+        $('<div>').text(String(billing.nif || '')),
+        $('<div>').text(String(billing.address || '') + ', ' + String(billing.cp || '') + ' ' + String(billing.city || '')),
+        $('<div>').text(String(billing.province || '') + ' · ' + String(billing.country || ''))
+    ), $('<section>').append(
+        $('<h4>').text('Dades de la factura'),
+        $('<div>').text('Factura electrònica: ' + (response.e_fact === 1 ? 'Sí' : 'No')),
+        $('<div>').text('Inscripcions: ' + String((response.selection || {}).count || idsInsc.length) + ' · Línies: ' + String(lines.length)),
+        $('<div>').text('Contacte de lliurament (no és el receptor): ' + String(billing.email || 'No indicat')),
+        $('<div>').text('Règim IVA: ' + String(totals.iva_regim || '') + (totals.exemption_reason ? ' · Exempció: ' + String(totals.exemption_reason) : ''))
     ));
-    wrapper.append($('<div>').text(
-        'Domicili fiscal: ' + String(billing.address || '') + ', '
-        + String(billing.cp || '') + ' ' + String(billing.city || '')
-        + ' · ' + String(billing.province || '') + ' · ' + String(billing.country || '')
-    ));
-    wrapper.append($('<div>').text(
-        'Contacte de lliurament (no és el receptor): ' + String(billing.email || 'No indicat')
-    ));
-    wrapper.append($('<div>').text(
-        'Inscripcions: ' + String((response.selection || {}).count || idsInsc.length)
-        + ' · Línies: ' + String(lines.length)
-        + ' · Total: ' + String(totals.total || '') + ' €'
-        + ' · Règim IVA: ' + String(totals.iva_regim || '')
-        + (totals.exemption_reason ? ' · Exempció: ' + String(totals.exemption_reason) : '')
-    ));
+    wrapper.append(identity);
     var fiscalLines = $('<table>').addClass('uc004-lines');
     fiscalLines.append($('<thead>').append($('<tr>').append($('<th>').text('Concepte'),$('<th>').text('Import'))));
     var lineBody=$('<tbody>');
@@ -899,7 +852,7 @@ function renderUc004Preview(response) {
     wrapper.append($('<div>').text(
         'Versió de la previsualització: ' + uc004Fingerprint.substring(0, 16) + '…'
     ));
-    var consent = $('<label>').addClass('d-block mt-3');
+    var consent = $('<label>').addClass('uc004-check uc004-confirmation');
     consent.append(
         $('<input>').attr({
             type: 'checkbox',
@@ -915,8 +868,8 @@ function renderUc004Preview(response) {
 }
 
 function renderUc004IssuedInvoice(response) {
-    var body = $('#genera-factura-pas-3 .card-body');
-    var footer = $('#genera-factura-pas-3 .card-footer');
+    var body = $('#genera-factura-pas-3 .uc004-body');
+    var footer = $('#genera-factura-pas-3 .uc004-footer');
 
     body.empty();
     footer.empty().hide();
@@ -930,7 +883,7 @@ function renderUc004IssuedInvoice(response) {
             )
     );
 
-    var list = $('<dl>').addClass('row');
+    var list = $('<dl>').addClass('uc004-issued-grid');
     appendUc004Definition(list, 'Número', response.num_visible || '');
     appendUc004Definition(list, 'UUID', response.uuid_factura || '');
     appendUc004Definition(list, 'Reutilitzada', response.idempotency_reused ? 'Sí' : 'No');
@@ -1220,8 +1173,7 @@ function appendUc004Definition(list, label, value) {
         return;
     }
 
-    list.append($('<dt>').addClass('col-sm-4').text(label));
-    list.append($('<dd>').addClass('col-sm-8').text(String(value)));
+    list.append($('<div>').append($('<dt>').text(label), $('<dd>').text(String(value))));
 }
 
 function secureUc004Request(payload) {

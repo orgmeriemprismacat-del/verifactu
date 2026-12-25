@@ -12,8 +12,8 @@ final class SifUc004InscriptionSearchHtml
             return '<p class="text-muted">No s’han trobat inscripcions disponibles.</p>';
         }
 
-        $output = '<div class="d-flex flex-column flex-sm-row align-items-center justify-content-center w-100">'
-            . '<table class="table table-hover table-striped text-center">'
+        $output = '<div class="uc004-results-inner">'
+            . '<table class="uc004-inscription-table">'
             . '<thead><tr>'
             . '<th>ANY</th><th>MES</th><th>CURS</th><th>INSCRIT</th>'
             . '<th>NOM</th><th>COGNOMS</th><th>DNI</th><th>A PAGAR</th>'
@@ -52,7 +52,7 @@ final class SifUc004InscriptionSearchHtml
                 . '<td>' . self::escape($row['idpag'] ?? '') . '</td>'
                 . '<td><i id="add-insc-' . $id . '" '
                 . 'class="material-icons add-inscripcio" '
-                . 'role="button" tabindex="0">add_circle</i></td></tr>';
+                . 'role="button" tabindex="0" aria-label="Afegeix la inscripció">add_circle</i></td></tr>';
         }
 
         return $output . '</tbody></table></div>';
