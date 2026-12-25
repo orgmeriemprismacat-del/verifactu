@@ -171,20 +171,20 @@ final class CourseCancellationIngressFence
      * is permitted; X and cancelled editions remain reserved for CUR010.
      * The owner must bind these identities to its independent approval.
      * This is not the mass-cancellation alternative-course owner. */
-    public static function withStagedCourseChange(PDO $sif,PDO $web,int $origin,int $destination,callable $run):mixed
+    public static function withStagedCourseChange(PDO $sif,PDO $web,int $origin,int $destination,callable $run,bool $allowUsocM=false):mixed
     {
         ManualLinkedRuntime::assertCoherentFence();
         if (getenv('SIF_ENV')!=='development'&&!ManualLinkedRuntime::fenceEnabled()) return $run([]);
         self::authority($web,ManualLinkedRuntime::schema('web'));
         if ($sif===$web || $web->inTransaction() || $origin<1 || $destination<1 || $origin===$destination)
             throw SifException::conflict('CUR010 invalid staged course change scope');
-        $load=static function()use($web,$origin,$destination):array {
+        $load=static function()use($web,$origin,$destination,$allowUsocM):array {
             $result=[];
             foreach ([$origin,$destination] as $id) {
                 $rows=self::query($web,'SELECT ID, IDPAG, `ANY`, MES, CURS, `INSC CURS` AS state FROM inscripcions WHERE ID=?',[$id])
                     ->fetchAll(PDO::FETCH_ASSOC);
                 if (count($rows)!==1 || (string)$rows[0]['ID']!==(string)$id
-                    || (int)$rows[0]['IDPAG']<1 || !in_array($rows[0]['state']??null,['0','1','C'],true))
+                    || (int)$rows[0]['IDPAG']<1 || !in_array($rows[0]['state']??null,$allowUsocM&&$id===$origin?['0','1','C','M']:['0','1','C'],true))
                     throw SifException::conflict('CUR010 staged course change identity unavailable');
                 $r=$rows[0];
                 $result[$id]=['idpag'=>(int)$r['IDPAG'],'edition'=>[(int)$r['ANY'],(string)$r['MES'],(string)$r['CURS']],
@@ -350,6 +350,35 @@ final class CourseCancellationIngressFence
             || (string)$idpag!==(string)$row['IDPAG'] || ($expectedIdpag!==null && $expectedIdpag!==$idpag))
             throw SifException::conflict('CUR010 original native enrollment identity changed');
         return self::withEnrollment($sif,$web,$id,$idpag,$row,$run);
+    }
+
+    /** Secretary validation can precede the assignment of IDPAG. Guard the
+     * exact enrollment and edition without inventing a receipt identifier.
+     * Enforce the identical edition and WEB lifecycle locks as paid writers. */
+    public static function withPendingEnrollment(PDO $sif,PDO $web,int $id,callable $run):mixed
+    {
+        if (getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceRequested()) return $run();
+        ManualLinkedRuntime::assertCoherentFence();
+        self::authority($web,ManualLinkedRuntime::schema('web'));
+        if ($sif===$web || $id<1 || $web->inTransaction()) throw SifException::conflict('CUR010 invalid pending enrollment');
+        $read=static function()use($web,$id):array {
+            $rows=self::query($web,'SELECT ID,IDPAG,`ANY`,MES,CURS,`INSC CURS` AS state FROM inscripcions WHERE ID=? LIMIT 2',[$id])
+                ->fetchAll(PDO::FETCH_ASSOC);
+            if(count($rows)!==1 || (string)$rows[0]['ID']!==(string)$id || ($rows[0]['state']??null)==='X')
+                throw SifException::conflict('CUR010 pending enrollment identity changed');
+            return $rows[0];
+        };
+        $before=$read();
+        $scope=(string)$before['ANY'].':'.(string)$before['MES'].':'.(string)$before['CURS'];
+        return self::withEditions($sif,[$scope],static function()use($web,$id,$scope,$read,$before,$run){
+            $lease=ManualLinkedRuntime::fenceEnabled()?CrossChannelEnrollmentLease::acquire($web,[$id]):null;
+            try {
+                if($read()!==$before) throw SifException::conflict('CUR010 pending enrollment changed under lease');
+                self::assertEditionNotCancelled($web,$scope);
+                $lease?->checkpoint();
+                return $run();
+            } finally {self::releaseWeb($lease);}
+        });
     }
 
     /** Hold the edition lock through the existing owner's intent/settlement.

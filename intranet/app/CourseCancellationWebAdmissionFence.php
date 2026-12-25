@@ -73,11 +73,18 @@ final class CourseCancellationWebAdmissionFence
         }
     }
 
+    private function qualified():bool
+    {
+        try {
+            return (string)$this->web->query('SELECT (cur010_admission_guard_ready() AND cur010_gift_admission_guard_ready())')->fetchColumn()==='1';
+        } catch (Throwable) {return false;}
+    }
+
     public function held():bool
     {
         try {
             return $this->active && $this->leaseHeld()
-                && (string)$this->web->query('SELECT cur010_admission_guard_ready()')->fetchColumn()==='1'
+                && $this->qualified()
                 && $this->marker(false)===$this->scope['request_id'];
         } catch (Throwable) {return false;}
     }
@@ -91,7 +98,7 @@ final class CourseCancellationWebAdmissionFence
             throw new DomainException('CUR010 WEB admission unavailable',503);
         // A marker without the qualified trigger set is not a fence. The
         // definer's read-only probe avoids granting TRIGGER to the PHP owner.
-        if ((string)$this->web->query('SELECT cur010_admission_guard_ready()')->fetchColumn()!=='1')
+        if (!$this->qualified())
             throw new DomainException('CUR010 WEB admission triggers unavailable',503);
         $exists=$this->rootExists();
         if (!$exists) {
