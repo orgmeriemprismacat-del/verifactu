@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FAC001-UX-PARITAT-2026-12-25-01 — UX i paritat de l'analitzador TPV
+
+**ACORDADA expressament per Meriem:** millores d'ús, comparació amb original i integració main en transitori, cap flag. Paginació 25/50/100, filtres i cerca, incidències, enllaços de consulta, fallback històric NULL/0, diagnòstic SIF explícit i gates inalterats. [Decisió i límits](./DEC-INTRA-FAC001-UX-PARITAT-2026-12-25-01.md). Node PASS; PHP/MySQL/HTTP/visual NV. Cap desplegament.
+
 ## 2026-12-25 · DEC-INTRA-FAC001-GESTIO-2026-12-25-01 — Connexió històrica TPV a GESTIÓ
 
 **ACORDADA expressament per Meriem:** corregir i integrar FAC-001 perquè utilitzi `ConnexioGestio` sobre `gestio_dev.factures`, confirmada per inventari de les sis columnes. Només la lectura pròpia de l’analitzador, sense fallback WEB ni mutacions, ACL/CSRF i gate de conciliació intactes. Etiquetes GESTIÓ històrica; contracte JSON intacte. [Decisió i runtime](./DEC-INTRA-FAC001-GESTIO-2026-12-25-01.md). Node estàtic/simulat PASS; PHP/MySQL/HTTP/FTP NV. Mode transitori, cap activació.
