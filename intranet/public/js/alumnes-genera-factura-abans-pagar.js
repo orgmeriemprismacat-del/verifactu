@@ -29,6 +29,7 @@ const UC004_DOCUMENT_POLL_DELAY_MS = 5000;
 
 let tePermisEdicio = false;
 let uc004Requests = 0;
+let uc004SearchPending = false;
 function mostrarModalLoading() { $('#modalLoading').prop('hidden', false); }
 function amagarLoadingModal() { $('#modalLoading').prop('hidden', true); }
 function uc004Dialog(id) {
@@ -65,7 +66,7 @@ $(function() {
         disableUc004Mutation('No s’ha pogut carregar el formulari. Recarrega la pàgina.');
         return;
     }
-    const ownRequest = settings => /^\/ajax\/alumnes\/(?:sifFacturaAbansPagar(?:Token|Entitats|Document)?|mostrarInformacioInscripcio_generaFactura)\.php(?:\?|$)/.test(settings.url);
+    const ownRequest = settings => /^\/ajax\/alumnes\/sifFacturaAbansPagar(?:Token|Entitats|Document)?\.php(?:\?|$)/.test(settings.url);
     $(document).on('ajaxSend.uc004', function(event, xhr, settings) {
         if (ownRequest(settings)) { uc004Requests++; mostrarModalLoading(); }
     }).on('ajaxComplete.uc004', function(event, xhr, settings) {
@@ -99,29 +100,40 @@ $(function() {
     $('#dni').on('keydown', function(event) { if (event.key === 'Enter') { event.preventDefault(); $('#cercar-alumne').trigger('click'); } });
 
     $('#cercar-alumne').on('click', function() {
-        if (!tePermisEdicio) return;
-        var dni = $('#dni').val().trim();
+        if (!tePermisEdicio || uc004SearchPending) return;
+        var dni = $('#dni').val().trim().toUpperCase();
 
         if (dni === '') {
             showUc004Error("Omple el NIF/NIE per poder fer la cerca.");
             return;
         }
 
+        if (!/^[A-Z0-9.\-]{3,32}$/.test(dni)) {
+            $('#uc004-search-status').text('Introdueix com a mínim 3 caràcters vàlids del NIF/NIE.');
+            return;
+        }
+        uc004SearchPending = true;
+        $('#cercar-alumne').prop('disabled', true);
+        $('#resultats-cerca').attr('aria-busy', 'true').prop('inert', true);
+        $('#uc004-search-status').text('Processant la consulta…');
         $.ajax({
             url: path + "alumnes/mostrarInformacioInscripcio_generaFactura.php",
             method: "GET",
             data: { dni: dni },
-            dataType: "html"
+            dataType: "html",
+            timeout: 30000
         }).done(function(res) {
-            $('#resultats-cerca').off();
-            $('#insc-rel-fact-rel').off();
-
-            if (String(res).toLowerCase().includes("error")) {
+            const result = $($.parseHTML(String(res), document, false)).filter(function() { return this.nodeType === 1; });
+            if (result.length !== 1 || !(result.is('p.text-muted') || (result.is('div.uc004-results-inner') && result.find('table.uc004-inscription-table').length === 1))) {
                 showUc004Error("Hi ha hagut un error a l'hora de mostrar la informació de la inscripció.");
                 return;
             }
 
-            $('#resultats-cerca').html(res).show();
+            $('#resultats-cerca').off().empty().append(result).show();
+            $('#insc-rel-fact-rel').off();
+            // Repeated or overlapping prefix searches must not offer a selected ID twice.
+            selectedInscriptionIds().forEach(id => $('#resultats-cerca #add-insc-' + id)
+                .addClass('no-disponible').removeClass('add-inscripcio').attr('aria-disabled', 'true'));
 
             $('#resultats-cerca').on('keydown', '.add-inscripcio', function(event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $(this).trigger('click'); } });
             $('#resultats-cerca').on('click', '.add-inscripcio', function() {
@@ -139,6 +151,11 @@ $(function() {
                 errorThrown,
                 "Hi ha hagut algun error a l'hora de fer la consulta: "
             );
+        }).always(function() {
+            uc004SearchPending = false;
+            $('#cercar-alumne').prop('disabled', !tePermisEdicio);
+            $('#resultats-cerca').attr('aria-busy', 'false').prop('inert', false);
+            $('#uc004-search-status').text('');
         });
     });
 
@@ -568,6 +585,8 @@ function addSelectedInscription(button) {
         return;
     }
 
+    if (selectedInscriptionIds().includes(Number(idInsc))) return;
+
     var element = button.parent();
     var cells = "";
 
@@ -601,7 +620,7 @@ function addSelectedInscription(button) {
         );
     }
 
-    button.addClass('no-disponible').removeClass('add-inscripcio');
+    button.addClass('no-disponible').removeClass('add-inscripcio').attr('aria-disabled', 'true');
     invalidateUc004Preview();
 
     uc004Feedback('La inscripció s’ha afegit correctament.');
@@ -622,7 +641,7 @@ function removeSelectedInscription(button) {
     if (/^\d+$/.test(idInsc)) {
         $('#add-insc-' + idInsc)
             .addClass('add-inscripcio')
-            .removeClass('no-disponible');
+            .removeClass('no-disponible').removeAttr('aria-disabled');
     }
 
     idsInsc = selectedInscriptionIds();

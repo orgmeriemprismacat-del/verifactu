@@ -22,10 +22,11 @@ final class Uc004InvoiceBeforePaymentPageView
         <header class='uc004-panel-heading'><h2>Cerca les inscripcions</h2></header>
         <div class='uc004-body'>
             <p class='uc004-search-help'>Busca les <strong>inscripcions relacionades amb la factura</strong> pel <strong>NIF/NIE</strong> i afegeix-les amb el botó + de l’última columna.</p>
-            <div class='uc004-search'><div class='uc004-field'><label for='dni'>NIF/NIE</label><input type='text' class='form-control' id='dni' name='dni' autocomplete='off' placeholder='Introdueix el NIF o NIE'/></div>
+            <div class='uc004-search'><div class='uc004-field'><label for='dni'>NIF/NIE</label><input type='text' class='form-control' id='dni' name='dni' autocomplete='off' placeholder='Introdueix el NIF/NIE o els primers 3 caràcters'/></div>
                 <button id='cercar-alumne' type='button' class='uc004-button' disabled>Cerca</button>
             </div>
-            <div id='resultats-cerca' class='uc004-table-wrap uc004-results' tabindex='0' aria-label='Resultats de la cerca'></div>
+            <div id='resultats-cerca' class='uc004-table-wrap uc004-results' tabindex='0' aria-label='Resultats de la cerca' aria-busy='false'></div>
+            <div id='uc004-search-status' class='uc004-search-status' role='status' aria-live='polite'></div>
         </div>
         <div class='uc004-footer uc004-selection'>
             <h3>Inscripcions relacionades amb la factura</h3>

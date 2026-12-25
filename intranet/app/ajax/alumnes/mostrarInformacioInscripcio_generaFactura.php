@@ -45,9 +45,10 @@ try {
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
     $user = SifInvoiceBeforePaymentAccess::devUser(true);
 
-    $dni = SifUc004InscriptionSearchInput::normalize($_GET['dni'] ?? null);
+    $dniPattern = SifUc004InscriptionSearchInput::prefixPattern($_GET['dni'] ?? null);
 
-    // Use the legacy query's prepared SELECT, but escape all dynamic fields
+    // Use a literal, validated prefix with a bound parameter; preserve the
+    // legacy selection constraints and escape all dynamic fields
     // instead of calling Intranet's HTML-concatenation XSS sink.
     $connection = new ConnexioWeb();
     $connection->connectarBD();
@@ -59,15 +60,15 @@ try {
          FROM inscripcions AS i
          INNER JOIN curs AS c
            ON i.ANY = c.ANY AND i.MES = c.MES AND i.CURS = c.CURS
-         WHERE i.DNI = ?
+         WHERE i.DNI LIKE ?
            AND (i.FACTURA_RELACIONADA IS NULL OR i.FACTURA_RELACIONADA = \'\' OR i.FACTURA_RELACIONADA = \'0\')
-         ORDER BY i.DATA_INSC DESC
+         ORDER BY i.DATA_INSC DESC, i.ID DESC
          LIMIT 500'
     );
     if (!$stmt) {
         throw new RuntimeException('Could not prepare UC-004 inscription query', 503);
     }
-    $stmt->bind_param('s', $dni);
+    $stmt->bind_param('s', $dniPattern);
     if (!$stmt->execute()) {
         throw new RuntimeException('Could not execute UC-004 inscription query', 503);
     }

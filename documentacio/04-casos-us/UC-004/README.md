@@ -1,5 +1,9 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Cerca parcial i càrrega estable · 25/12/2026
+
+[DEC-UC004-CERCA-PREFIX-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-CERCA-PREFIX-2026-12-25-01.md): prefix literal validat (3–32), SELECT preparat, mateix filtre de cobertura; indicador sota els resultats sense moure el bloc. Node 11/11, PHP WASM 12/12 i lint PASS; QA amb dades DEV pendent.
+
 ## Paritat visual amb l’original · 25/12/2026
 
 [DEC-UC004-UX-PARITAT-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-UX-PARITAT-2026-12-25-01.md): shell nou conservat; classes específiques independents de la portada, capçalera blava, cerca ampla, llistes i formulari agrupat, previsualització estructurada. Node 9/9 i lint PHP WASM PASS; QA visual i operativa DEV pendent.

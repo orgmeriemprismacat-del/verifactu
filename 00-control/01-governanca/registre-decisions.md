@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-UC004-CERCA-PREFIX-2026-12-25-01 — Cerca UC004 per prefix i càrrega estable
+
+**Petició de Meriem:** recuperar resultats amb cerca parcial i evitar desplaçar el formulari mentre cerca. SELECT preparat amb prefix literal validat, filtre fiscal/ACL/gates intactes; indicador local reservat. Node 11/11, PHP WASM 12/12 i lint PASS; QA DEV/FTP NV. [Decisió](./DEC-UC004-CERCA-PREFIX-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-UC004-UX-PARITAT-2026-12-25-01 — Paritat visual UC004
 
 **Petició expressa de Meriem:** recuperar la qualitat visual original i unificar amb l'estil nou comú. CSS confinat, capçaleres blaves, cerca ampla, taules i dades agrupades; ACL, contracte fiscal i gates intactes. Node 9/9 i lint PHP WASM PASS; QA visual DEV/HTTP/MySQL/FTP NV. [Decisió](./DEC-UC004-UX-PARITAT-2026-12-25-01.md).

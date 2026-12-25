@@ -100,4 +100,27 @@ test('workspace separates homepage cards, fiscal fields and scoped tables',()=>{
     assert.match(js,/uc004-inscription-table/);
     assert.match(js,/confirmed_fiscal_snapshot: true/);
 });
+test('search accepts a validated literal prefix and preserves fiscal coverage filter',()=>{
+    const source = read('app/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php');
+    const input = read('app/SifUc004InscriptionSearchInput.php');
+    assert.match(source,/WHERE i\.DNI LIKE \?/);
+    assert.match(source,/\$stmt->bind_param\('s', \$dniPattern\)/);
+    assert.match(source,/::prefixPattern\(\$_GET\['dni'\]/);
+    assert.match(source,/FACTURA_RELACIONADA IS NULL OR i\.FACTURA_RELACIONADA/);
+    assert.match(source,/LIMIT 500/);
+    assert.match(input,/return self::normalize\(\$raw\) \. '%';/);
+});
+test('search loading stays in the reserved results line, not in global status',()=>{
+    const css = read('public/css/alumnes-genera-factura-abans-pagar.css');
+    assert.match(view,/id='resultats-cerca'[^>]*><\/div>\s*<div id='uc004-search-status'/);
+    assert.match(css,/\.uc004-search-status\{min-height:22px/);
+    assert.match(css,/#modalLoading\{position:fixed/);
+    const handler = js.slice(js.indexOf("$('#cercar-alumne').on('click'"),js.indexOf("$('#genera-factura-pas-1').on('click'"));
+    assert.match(handler,/uc004SearchPending = true/);
+    assert.match(handler,/\$\('#uc004-search-status'\)\.text\('Processant la consulta…'\)/);
+    assert.match(handler,/\.always\(function\(\) \{[\s\S]*?uc004SearchPending = false[\s\S]*?\$\('#uc004-search-status'\)\.text\(''\)/);
+    assert.doesNotMatch(js.match(/const ownRequest[^;]+/)[0],/mostrarInformacioInscripcio/);
+    assert.match(handler,/selectedInscriptionIds\(\)\.forEach/);
+    assert.doesNotMatch(handler,/includes\("error"\)/);
+});
 console.log(count+' UC004 initial-view checks passed (offline; no PHP/DB/HTTP).');

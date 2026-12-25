@@ -6,6 +6,12 @@
  */
 final class SifUc004InscriptionSearchInput
 {
+    /** Build the bound LIKE prefix only after validating the literal input. */
+    public static function prefixPattern(mixed $raw): string
+    {
+        return self::normalize($raw) . '%';
+    }
+
     public static function normalize(mixed $raw): string
     {
         if (!is_string($raw)) {
