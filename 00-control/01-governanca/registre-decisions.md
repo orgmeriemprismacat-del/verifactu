@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FAC001-FACTURA-MANUAL-HANDOFF-2026-12-25-01 — Accions per moviment i factura manual
+
+**ACORDADA per Meriem:** tres icones, detalls i traspàs de context de cobrament i matrícula candidata amb sessió i ACL; només absència confirmada a ambdues fonts, evidència fiscal i gates intactes. PHP WASM/Node PASS offline, QA HTTP/MySQL/visual i desplegament NV. [Decisió](./DEC-INTRA-FAC001-FACTURA-MANUAL-HANDOFF-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-UC004-CERCA-PREFIX-2026-12-25-01 — Cerca UC004 per prefix i càrrega estable
 
 **Petició de Meriem:** recuperar resultats amb cerca parcial i evitar desplaçar el formulari mentre cerca. SELECT preparat amb prefix literal validat, filtre fiscal/ACL/gates intactes; indicador local reservat. Node 11/11, PHP WASM 12/12 i lint PASS; QA DEV/FTP NV. [Decisió](./DEC-UC004-CERCA-PREFIX-2026-12-25-01.md).

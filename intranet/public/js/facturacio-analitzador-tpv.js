@@ -101,20 +101,35 @@ function renderSummary() {
   summaryButtons.push({box,status});
  }
 }
-function addLink(action, href, label) {
- const link=make('a',label); link.href=href; link.target='_blank'; link.rel='noopener noreferrer'; action.append(link);
+const iconPaths={
+ user:'M20 21v-2a7 7 0 0 0-14 0v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
+ info:'M12 11v5 M12 7h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
+ invoice:'M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-7-7z M13 2v7h7 M12 12v6 M9 15h6'
+};
+function iconAction(label,icon,href,handler) {
+ const control=make(href?'a':'button',undefined,'tpv-icon-action');
+ control.title=label;control.setAttribute('aria-label',label);
+ if(href){control.href=href;control.target='_blank';control.rel='noopener noreferrer';}
+ else {control.type='button'; if(handler)control.addEventListener('click',handler);else control.disabled=true;}
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ for(const [key,value] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(key,value);
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',iconPaths[icon]);svg.append(path);control.append(svg);
+ return control;
 }
-function details(r) {
- const detail=make('details'); detail.append(make('summary','Detalls'));
+const dialog=el('tpv-detail-dialog');
+el('tpv-detail-close').addEventListener('click',()=>dialog.close());
+function showDetails(r) {
+ const content=el('tpv-detail-body');content.replaceChildren();
  const reasons=[...(Array.isArray(r.reasons)?r.reasons:[]),r.difference_code].filter(Boolean).map(reason=>differenceLabels[reason]||reason);
- const lines=['Registre CSV: '+(r.record??'—'),'Resultat: '+(labels[r.status]||r.status||'—'),
-  'SIF: '+(sifLabels[r.sif_status]||'No consultat'),
+ const lines=['Registre CSV: '+(r.record??'—'),'Comanda: '+(r.order??'—'),'Titular: '+(r.holder??'—'),
+  'Concepte: '+(r.concept??'—'),'Data i hora: '+[r.date,r.time].filter(Boolean).join(' '),'Import: '+money(r.eur_cents),
+  'Resultat: '+(labels[r.status]||r.status||'—'),'SIF: '+(sifLabels[r.sif_status]||'No consultat'),
   'GESTIÓ històrica: '+(legacyLabels[r.legacy_status]||'No consultat')];
- if (Number.isInteger(r.sif_movement_count)) lines.push('Moviments del tipus al SIF: '+r.sif_movement_count);
- if (reasons.length) lines.push('Motius: '+[...new Set(reasons)].join(', '));
- if (r.resolution_action) lines.push('Indicació: '+r.resolution_action);
- for (const line of lines) detail.append(make('p',line));
- return detail;
+ if(Number.isInteger(r.sif_movement_count))lines.push('Moviments del tipus al SIF: '+r.sif_movement_count);
+ if(reasons.length)lines.push('Motius: '+[...new Set(reasons)].join(', '));
+ if(r.resolution_action)lines.push('Indicació: '+r.resolution_action);
+ for(const line of lines)content.append(make('p',line));
+ dialog.showModal();
 }
 function render() {
  const query=normalizeSearch(el('tpv-search').value);
@@ -134,18 +149,15 @@ function render() {
   identity.append(make('strong',holder||'—')); if(displayConcept) identity.append(make('div',displayConcept));
   const group=bucket(r), tag=make('span',rowLabels[group],'tpv-status'); tag.dataset.status=group;
   result.append(tag,make('small',r.status==='IGNORED' && r.reasons?.includes('NOT_AUTHORIZED')?'Operació no autoritzada.':explanations[r.status]||'Cal revisar aquesta operació.'));
-  const needsReview=!['REGISTERED','IGNORED'].includes(group);
-  if (needsReview && r.status!=='REVIEW' && /^[A-Za-z0-9 .\/-]{3,30}$/.test(holder)) {
-    if (r.type==='AUTHORIZATION') addLink(action,'/alumnes/mostrar-alumne/#/'+encodeURIComponent(holder),'Consultar alumne');
-    else if (r.type==='REFUND') addLink(action,'/alumnes/factura/#/dni/'+encodeURIComponent(holder),'Consultar factures');
-  }
-  if (r.type==='AUTHORIZATION' && r.legacy_status==='NOT_FOUND' && r.status==='MISSING_SOURCE' && r.sif_movement_count===0 && typeof r.order==='string' && /^[A-Za-z0-9]{1,32}$/.test(r.order)) {
-    addLink(action,'/facturacio/factures/crear-factura-manual/#tpv='+encodeURIComponent(r.order),'Revisar a Crear factura manual');
-    action.append(make('small','Comprova la matrícula abans de registrar.'));
-  } else if (needsReview && group==='UNCHECKED') action.append(make('small','Reintenta l’anàlisi abans de registrar.'));
-  else if (needsReview && r.type==='REFUND') action.append(make('small','Revisa la devolució.'));
-  else if (needsReview && r.type==='AUTHORIZATION') action.append(make('small','Revisa abans de facturar.'));
-  action.append(details(r));
+  const actions=make('div',undefined,'tpv-row-actions');
+  const student=/^[A-Za-z0-9 .\/-]{3,30}$/.test(holder)?'/alumnes/mostrar-alumne/#/'+encodeURIComponent(holder):null;
+  actions.append(iconAction(student?'Consultar alumne':'Consultar alumne: titular no identificat','user',student));
+  actions.append(iconAction('Consultar detalls','info',null,()=>showDetails(r)));
+  const eligible=r.type==='AUTHORIZATION'&&r.status==='MISSING_SOURCE'&&r.legacy_status==='NOT_FOUND'
+    &&r.sif_movement_count===0&&typeof r.manual_handoff==='string'&&/^[a-f0-9]{32}$/.test(r.manual_handoff);
+  actions.append(iconAction(eligible?'Crear factura manual':'Crear factura manual: operació no apta o no comprovada','invoice',
+    eligible?'/facturacio/factures/crear-factura-manual/#tpv-handoff='+encodeURIComponent(r.manual_handoff):null));
+  action.append(actions);
   tr.append(date,make('td',r.order),make('td',r.type==='AUTHORIZATION'?'Cobrament':r.type==='REFUND'?'Devolució':'Altres'),identity,make('td',money(r.eur_cents)),result,action);
   body.append(tr);
  }

@@ -89,6 +89,13 @@ try {
             </div>
         </div>
     </section>
+    <dialog id="tpv-detail-dialog" class="tpv-detail-dialog" aria-labelledby="tpv-detail-title">
+        <header class="tpv-dialog-heading">
+            <h2 id="tpv-detail-title">Detalls de l’operació</h2>
+            <button type="button" id="tpv-detail-close" class="tpv-icon-action" aria-label="Tancar detalls" title="Tancar detalls">×</button>
+        </header>
+        <div id="tpv-detail-body" class="tpv-dialog-body"></div>
+    </dialog>
 </section>
 <?php
     $content = (string) ob_get_clean();

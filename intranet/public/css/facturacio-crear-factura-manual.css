@@ -271,3 +271,7 @@
 .manual-invoice #manual-receipt-notes-field { margin:12px 0; }
 .manual-invoice #manual-receipt-notes-field textarea { width:100%; min-height:66px; padding:8px; border:1px solid #ccd9e3; border-radius:5px; font:inherit; resize:vertical; }
 .manual-invoice .manual-internal-notes { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+#manual-invoice-workspace .manual-tpv-handoff { margin: 0 0 1rem; padding: 1rem; border: 1px solid #d5e0f0; border-left: 4px solid #496baa; border-radius: .5rem; background: #f0f5fc; color: #263647; overflow-wrap: anywhere; }
+#manual-invoice-workspace .manual-tpv-handoff strong { color: #496baa; }
+#manual-invoice-workspace .manual-tpv-handoff p { margin: .35rem 0 0; }
