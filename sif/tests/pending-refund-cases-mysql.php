@@ -101,6 +101,26 @@ try {
     reject044($keep);
     reject044($unpaid);
     $db->exec('ROLLBACK TO SAVEPOINT no_case_fixture');
+    // Cancel only the unpaid authorization; retain the exact reservation and audit.
+    $db->exec('SAVEPOINT cancel_return_fixture');
+    expect044($create('BAIXA:10001234:fixture-event')===$id);
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'cancel_return','fixture'));
+    $q->transition($actor,'Fixture',$id,1,'authorize_partial','fixture',[3500]);
+    $q->transition($actor,'Fixture',$id,2,'start','');
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,3,'cancel_return',''));
+    reject044(fn()=>$q->transition($actor.'-other','Other',$id,3,'cancel_return','fixture'));
+    $q->transition($actor,'Fixture',$id,3,'cancel_return','fixture');
+    $q->transition($actor,'Fixture',$id,3,'cancel_return','fixture'); // exact replay
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,3,'cancel_return','different reason'));
+    $cancelled=$q->inbox($actor)[0];
+    expect044($cancelled['state']==='DECISION_REQUIRED' && $cancelled['authorized_cents']===0
+        && $cancelled['confirmed_cents']===0 && $cancelled['reserved_cents']===10000
+        && $cancelled['version']===4 && $q->reservations(10001234)===[$lot=>10000]);
+    expect044(PendingRefundCases::authorizedCaps($db,$cancelled,[10001234=>[$lot=>10000]])===[10001234=>[$lot=>0]]);
+    $q->transition($actor,'Fixture',$id,4,'authorize','fixture reauthorization');
+    expect044($q->inbox($actor)[0]['authorized_cents']===10000 && $q->reservations(10001234)===[$lot=>10000]);
+    $db->exec('ROLLBACK TO SAVEPOINT cancel_return_fixture');
+    $db->exec('RELEASE SAVEPOINT cancel_return_fixture');
     // Synthetic durable link only: verify discovery/replay and lower-level
     // bypass denial against actual MySQL, without claiming a real snapshot.
     $db->exec('SAVEPOINT alias_replay_fixture');
