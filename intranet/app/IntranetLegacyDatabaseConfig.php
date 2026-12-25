@@ -46,6 +46,11 @@ final class IntranetLegacyDatabaseConfig
                 && preg_match('/^sif_legacy_test(?:_[a-z0-9_]+)?$/D', $settings['name']) === 1;
             if (($expected === null || $settings['name'] !== $expected) && !$test) self::fail($prefix, 'ENVIRONMENT');
             foreach (['SIF_LEGACY_DB','SIF_LEGACY_INTRANET_DB','SIF_LEGACY_HISTORY_DB','SIF_DB','WEB_DB'] as $other) {
+                // DEV transitional hosting may expose only one account for web_dev.
+                // Keep the schema binding above and all SIF credential guards intact.
+                if ($mode === 'development' && $settings['name'] === 'web_dev' && $other === 'WEB_DB') {
+                    continue;
+                }
                 $user = getenv($other . '_USER'); $password = getenv($other . '_PASSWORD');
                 if ((is_string($user) && $user !== '' && strcasecmp($user, $settings['user']) === 0)
                     || (is_string($password) && $password !== '' && hash_equals($password, $settings['password']))) {
