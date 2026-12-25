@@ -224,7 +224,7 @@ final class PendingRefundRuntimeOwner
             $result=(new PendingRefundCases($sif))->transferReservedWithdrawal($web,$case,$origin,$version,$actor,$name,
                 $destination,$context,CourseTermsFundEvidence::commercialEvidence($web,$config['providers']),$this->fence,
                 static function(PDO $s,PDO $w,array $scope)use($config,$digest):array {
-                    if ($digest!==TransitionalCourseChangeEventBinding::digest($scope))
+                    if ($digest!==null && $digest!==TransitionalCourseChangeEventBinding::digest($scope))
                         throw new \DomainException('FAC044 preview changed');
                     return ReservedWithdrawalApproval::read($s,$w,$scope,$config['approval_directory'],$config['approval_public_key']);
                 },$writer,$audit,$preview);

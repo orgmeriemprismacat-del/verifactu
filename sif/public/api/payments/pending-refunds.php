@@ -179,7 +179,7 @@ try {
             unset($case);
         }
     }
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
         throw new RuntimeException('FAC044 commit uncertain; reconcile original action');
     }
     // Never expose internal operation/registration discovery in history recovery.

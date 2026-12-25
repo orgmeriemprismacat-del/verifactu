@@ -32,7 +32,20 @@ final class IntranetEnrollmentRefundSummary
             $ids = self::enrollments($dni);
             $cases = $ids === [] ? [] :
                 PendingRefundInbox::dispatch($actor, ['FAC044_READ'], ['action' => 'list', 'view' => $detail ? 'detail' : 'summary'])['cases'];
-            return ['enabled' => true, 'items' => self::project($cases, $ids, $dni, $detail)];
+            $items=self::project($cases,$ids,$dni,$detail);
+            // The SIF case grant is necessary but never substitutes for the
+            // current INTRA FAC044 write policy.
+            $writable=false;
+            if (array_filter($items, static fn(array $item): bool => isset($item['withdrawal_transfer_version']))) {
+                try {
+                    require_once __DIR__.'/SifAuthenticatedActor.php';
+                    [, $roles]=SifAuthenticatedActor::fromUser($user);
+                    $writable=PendingRefundInbox::writable($actor,$roles);
+                } catch (Throwable) { /* Read access must survive unavailable write authorization. */ }
+            }
+            if (!$writable) foreach ($items as &$item) unset($item['withdrawal_transfer_version']);
+            unset($item);
+            return ['enabled'=>true,'items'=>$items];
         } catch (Throwable $e) {
             error_log('INTRA_REFUND_SUMMARY_UNAVAILABLE class=' . get_class($e));
             return ['enabled' => true, 'items' => null];
@@ -150,6 +163,10 @@ final class IntranetEnrollmentRefundSummary
                     'confirmed' => $individual ? $confirmed : null,
                 ];
                 if ($transfer) $item['transferred']=$transferred;
+                if ($individual && $state==='DECISION_REQUIRED' && $item['case_id']!==null
+                    && is_int($case['withdrawal_transfer_version']??null) && $case['withdrawal_transfer_version']>0
+                    && $reserved>0 && $requested===$reserved && $authorized===0 && $confirmed===0)
+                    $item['withdrawal_transfer_version']=$case['withdrawal_transfer_version'];
                 // Only the explicit course-change entry requests this bounded
                 // detail. Never return payment lots or the rest of the history.
                 if ($detail && $individual && $item['case_id']!==null && ($case['decide']??false)===true

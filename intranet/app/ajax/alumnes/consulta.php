@@ -64,8 +64,8 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context'];
-    $postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview'];
+    $postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'withdrawal_transfer_confirm'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -125,6 +125,11 @@ try {
         if (!$hasExactFields($input, ['id','dni'])) throw new RuntimeException('Consulta invàlida',422);
         require_once $root.'/app/IntranetEnrollmentEconomicHistory.php';
         $renderJson(IntranetEnrollmentEconomicHistory::read($user,$positiveId($input['id']),$studentId($input['dni'])));
+        return;
+    }
+    if (in_array($action,['withdrawal_transfer_options','withdrawal_transfer_preview','withdrawal_transfer_confirm'],true)) {
+        require_once $root.'/app/IntranetStudentWithdrawalTransfer.php';
+        $renderJson(IntranetStudentWithdrawalTransfer::run($user,$action,$body(1800)));
         return;
     }
     if ($action === 'refund_summary') {
