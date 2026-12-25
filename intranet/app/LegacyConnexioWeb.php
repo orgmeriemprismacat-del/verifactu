@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/IntranetLegacyDatabaseConfig.php';
 require_once __DIR__ . '/TransitionalLegacyWriterGuard.php';
 require_once __DIR__ . '/TransitionalDedicatedWebWriter.php';
 /**
@@ -9,6 +10,7 @@ class LegacyConnexioWeb {
    public $servidor; /**< string Nom de la maquina on es troba la BD, generalment es localhost */
    public $nomBD; /**< string Nom de la BD  */
    public $nomUsuari; /**< string Nom del usuari autoritzat a entrar a la BD  */
+   public $port;
    public $password; /**< string Contrasenyaa de l'usuari */
    public $numRows; /**< string Numero files de la consulta */
 
@@ -27,19 +29,15 @@ class LegacyConnexioWeb {
 
    public function __construct(?string $profile = null)
    {
-      // Keep the legacy writer credentials private and separate from the read-only DSN.
-      $config = dirname(__DIR__) . '/private/config/parametres-connexio-web.php';
-      if (!is_file($config) || !is_readable($config) || is_link($config)) {
-         throw new RuntimeException('INTRANET_LEGACY_WEB_CONFIG_UNAVAILABLE', 503);
-      }
-      require $config;
-
-      $this->writerBase = ['host'=>$servidor,'name'=>$bbdd,'user'=>$usuari,'password'=>$pw];
+      // Independent legacy writer configuration, with private file compatibility.
+      $this->writerBase = IntranetLegacyDatabaseConfig::read('WEB');
+      ['host'=>$servidor,'name'=>$bbdd,'user'=>$usuari,'password'=>$pw,'port'=>$port] = $this->writerBase;
       $this->writerProfile = $profile;
       if ($profile !== null) {
          $settings = TransitionalDedicatedWebWriter::settings($profile,$this->writerBase);
          $usuari=$settings['user']; $pw=$settings['password'];
       }
+      $this->port=$port;
       $this->servidor=$servidor;
       $this->nomBD=$bbdd;
       $this->nomUsuari=$usuari;
@@ -55,7 +53,7 @@ class LegacyConnexioWeb {
    public function connectarBD()
    {
       /* Obrim la connexió */
-      $this->connexio = new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD);
+      $this->connexio = new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD, $this->port);
 
       /* Comprovem la connexió */
       if (mysqli_connect_errno()) {
@@ -123,9 +121,9 @@ class LegacyConnexioWeb {
       if (TransitionalDedicatedWebWriter::requested()) {
          if ($this->writerProfile === null) throw new RuntimeException('IDPAG requires an authorized writer',503);
          $allocator = TransitionalDedicatedWebWriter::settings('INTRA_ALLOCATOR',$this->writerBase);
-         $db = new mysqli($allocator['host'],$allocator['user'],$allocator['password'],$allocator['name'],3306);
+         $db = new mysqli($allocator['host'],$allocator['user'],$allocator['password'],$allocator['name'],$allocator['port']);
       } else {
-         $db = new mysqli($this->servidor, $this->nomUsuari, $this->password, $this->nomBD);
+         $db = new mysqli($this->servidor, $this->nomUsuari, $this->password, $this->nomBD, $this->port);
       }
       if ($db->connect_errno) {
          throw new Exception('No es pot obrir la connexio WEB per reservar IDPAG');

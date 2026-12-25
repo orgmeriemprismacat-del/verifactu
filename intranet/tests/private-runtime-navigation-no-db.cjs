@@ -17,7 +17,8 @@ for (const name of ['IntranetProva.php','LegacyConnexioWeb.php','Date.php','Text
 for (const name of ['InvoiceFiscalCaseAccess.php','InvoiceTreatmentReviewRuntime.php','RefundRegistrationAccess.php','Uc001HistoricalDocumentRuntime.php','InvoiceTreatmentWorkflowRuntime.php']) {
     assert.doesNotMatch(read('app/'+name), /dirname\(__DIR__\)\s*\.\s*'\/'\s*\.\s*\$file/, name);
 }
-assert.match(read('app/LegacyConnexioWeb.php'), /private\/config\/parametres-connexio-web\.php/);
+assert.match(read('app/LegacyConnexioWeb.php'), /IntranetLegacyDatabaseConfig::read\('WEB'\)/);
+assert.match(read('app/IntranetLegacyDatabaseConfig.php'), /parametres-connexio-web\.php/);
 assert.match(read('app/InvoiceTreatmentWorkflowRuntime.php'), /file_get_contents\(__DIR__\s*\.\s*'\/LegacyInvoiceReadContext\.php'\)/);
 assert.match(read('app/SifIncidentSyncApplication.php'), /__DIR__ \. '\/SifInternalApiClient\.php'/);
 const routes=read('app/IntranetNavigationRoutes.php');

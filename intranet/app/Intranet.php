@@ -32421,9 +32421,7 @@ class Intranet
     public static function studentCountCompare(string $year, string $month): array
     {
         return self::studentCountWithWeb(static function (mysqli $web) use ($year, $month): array {
-            // Existing operator-owned private Moodle config; never fall back to another DB.
-            $config = dirname(__DIR__) . '/private/config/parametres-connexio-moodle.php';
-            if (!is_file($config) || is_link($config)) throw new RuntimeException('STUDENT_COUNT_MOODLE_NOT_CONFIGURED', 503);
+            // The common connector resolves the private environment or compatible legacy file.
             require_once __DIR__ . '/ConnexioMoodle.php';
             $moodle = new ConnexioMoodle();
             try {
