@@ -145,7 +145,7 @@ final class IntranetAcademicIdentityProjection
         if (!in_array($scope,['general','enrollment'],true)) throw new RuntimeException('Àmbit invàlid',422);
         $row=self::enrollment($id,$dni);
         if ($scope==='general') self::read(static function(mysqli $db) use($dni,$id):void {
-            $latest=self::rows($db,'SELECT ID FROM inscripcions WHERE DNI=? ORDER BY DATA_INSC DESC,ID DESC LIMIT 1','s',[$dni]);
+            $latest=self::rows($db,'SELECT ID FROM inscripcions WHERE DNI=? AND BINARY DNI=BINARY ? ORDER BY DATA_INSC DESC,ID DESC LIMIT 1','ss',[$dni,$dni]);
             if (($latest[0]['ID']??null)!==(string)$id) self::conflict();
         });
         $linkedAvailable=false;
@@ -276,7 +276,7 @@ final class IntranetAcademicIdentityProjection
             $source=self::query($db,'SELECT '.$sourceSql.' FROM inscripcions i WHERE i.ID=?'.$share,[$id])->fetch(PDO::FETCH_ASSOC);
             if (!is_array($source)||$source['DNI']!==$dni||!is_string($source['ANCHOR_SHA256'])) self::conflict();
             // The general profile edits exactly the latest enrollment, never its entire group.
-            if ($scope==='general' && self::query($db,'SELECT i.ID FROM inscripcions i WHERE i.DNI=? ORDER BY i.DATA_INSC DESC,i.ID DESC LIMIT 1'.$share,[$dni])->fetchColumn()!==(string)$id) self::conflict();
+            if ($scope==='general' && self::query($db,'SELECT i.ID FROM inscripcions i WHERE i.DNI=? AND BINARY i.DNI=BINARY ? ORDER BY i.DATA_INSC DESC,i.ID DESC LIMIT 1'.$share,[$dni,$dni])->fetchColumn()!==(string)$id) self::conflict();
             if (self::query($db,'SELECT i.ID FROM inscripcions i WHERE i.DNI=? AND BINARY i.DNI<>BINARY ? LIMIT 1'.$share,[$dni,$dni])->fetchColumn()!==false) self::conflict();
             $history=self::query($db,'SELECT p.* FROM '.self::TABLE.' p WHERE p.ENROLLMENT_ID=? ORDER BY p.REVISION DESC LIMIT 1'.$share,[$id])->fetch(PDO::FETCH_ASSOC)?:null;
             $current=self::current($source,$history);
@@ -348,11 +348,26 @@ final class IntranetAcademicIdentityProjection
         return '<section class="prisma-academic-identity-summary alert alert-warning w-100" role="status">No s’ha pogut verificar la identitat acadèmica corregida. Es mostren les referències històriques. Revisa la incidència abans d’emetre certificats.</section>';
     }
 
+    /** An ambiguous historical anchor never invalidates other verified corrections. */
+    private static function summarizeRows(array $rows): string
+    {
+        $html=''; $conflicts=0;
+        foreach ($rows as $row) {
+            try { $html.=self::summary(self::effective($row)); }
+            catch (RuntimeException $error) {
+                if ($error->getCode()!==409) throw $error;
+                $conflicts++;
+            }
+        }
+        if ($conflicts>0) $html.=self::summaryUnavailable();
+        return $html;
+    }
+
     public static function profileSummaries(string $dni): string
     {
         return self::read(static function(mysqli $db) use($dni):string {
             $rows=self::rows($db,self::projectedSql($db).' WHERE BINARY i.DNI=BINARY ? AND p.REVISION IS NOT NULL ORDER BY i.DATA_INSC DESC,i.ID DESC','s',[$dni]);
-            return implode('',array_map(static fn(array $row):string=>self::summary(self::effective($row)),$rows));
+            return self::summarizeRows($rows);
         });
     }
 }

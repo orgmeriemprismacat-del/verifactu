@@ -133,7 +133,7 @@ final class IntranetPayerV2
             if ($pending===0) throw new RuntimeException('No hi ha cap import pendent.',409);
             return ['entities'=>self::directory(trim($in['query']))];
         }
-        $client=new SifInternalApiClient();
+        $client=SifInternalApiClient::forStudentConsultation('PAYER');
         $send=static function(array $command) use ($client,$actor,$roles,$id): array {
             $res=$client->managePaymentAccessContact($actor,$roles,['id_insc'=>$id]+$command);
             if (($res['_http_status']??0)!==200 || ($res['ok']??false)!==true || !is_array($res['result']??null)) {

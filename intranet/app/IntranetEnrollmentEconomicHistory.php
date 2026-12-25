@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 final class IntranetEnrollmentEconomicHistory
 {
-    public static function read(Usuari $user,int $id,string $dni): array
+    public static function read(Usuari $user,int $id,string $dni,bool $invoicesOnly=false): array
     {
         if (getenv('SIF_ENV')!=='development'
             ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'
@@ -18,14 +18,14 @@ final class IntranetEnrollmentEconomicHistory
         require_once __DIR__.'/SifAuthenticatedActor.php';
         require_once __DIR__.'/SifInternalApiClient.php';
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-        $client=new SifInternalApiClient();
+        $client=SifInternalApiClient::forStudentConsultation();
         $client->assertDevStudentEconomicsTransport();
         $response=$client->viewStudentEconomics($actor,$roles,$id);
         if (($response['_http_status']??null)!==200) {
             $status=(int)($response['_http_status']??503);
             throw new RuntimeException('No es pot consultar l’historial SIF.',in_array($status,[401,403,404,409],true)?$status:503);
         }
-        $projection=self::project($response,$id,$dni);
+        $projection=self::project($response,$id,$dni,$invoicesOnly);
         self::assertEnrollment($id,$dni);
         return $projection;
     }
@@ -89,7 +89,7 @@ final class IntranetEnrollmentEconomicHistory
             && self::id($row['SOURCE_ID']??null)===$id;
     }
 
-    public static function project(array $response,int $id,string $dni): array
+    public static function project(array $response,int $id,string $dni,bool $invoicesOnly=false): array
     {
         if ($id<1||$dni===''||($response['ok']??null)!==true||($response['read_only']??null)!==true
             ||($response['projection']??null)!=='FULL'
@@ -137,6 +137,8 @@ final class IntranetEnrollmentEconomicHistory
             $pdfIds=[];
             foreach (is_array($view['documents']??null)?$view['documents']:[] as $document) {
                 if (!is_array($document)) continue;
+                $documentInvoice=$document['UUID_FACTURA']??$document['uuid_factura']??null;
+                if ($documentInvoice!==null && self::uuid($documentInvoice)!==$uuid) continue;
                 $type=$document['TIPUS']??$document['tipus']??null;
                 $state=$document['ESTAT']??$document['estat']??null;
                 if (!is_string($type)||strtoupper($type)!=='PDF'
@@ -154,6 +156,8 @@ final class IntranetEnrollmentEconomicHistory
                 'pending'=>null,
             ];
         }
+        if ($invoicesOnly) return ['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_DOCUMENTS',
+            'documents'=>array_values($documents),'movements'=>[],'payments'=>[],'actions'=>[]];
         $moves=[]; $moveIds=[]; $relatedPayments=[];
         $rawMoves=self::rows($response['fund_movements']??null);
         foreach ($rawMoves as $row) {

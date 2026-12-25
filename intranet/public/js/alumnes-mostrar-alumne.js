@@ -99,7 +99,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            dataType: ['search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -634,7 +634,7 @@
         function render(result) {
             // Validate envelope and row shape; missing/incompatible data is not zero.
             if (!result || result.ok !== true || result.id !== Number(id) ||
-                result.coverage !== 'SELECTED_DOCUMENTS_AND_MOVEMENTS' ||
+                result.coverage !== (invoicesOnly?'SELECTED_DOCUMENTS':'SELECTED_DOCUMENTS_AND_MOVEMENTS') ||
                 !['documents','movements','payments','actions'].every(function (key) {
                     return Array.isArray(result[key]) && result[key].every(function (row) {
                         return row && typeof row === 'object' && !Array.isArray(row);
@@ -647,7 +647,7 @@
             content.empty();
             var docs = section('Factures vinculades');
             result.documents.forEach(function (row) {
-                var state = row.scope === 'document' ?
+                var state = invoicesOnly ? 'Import atribuïble no consultat en aquesta vista' : row.scope === 'document' ?
                     'Pendent documental SIF: ' + amount(row.pending,'EUR') + ' (no és el deute de la matrícula)' :
                     row.scope === 'review' ? 'Import en revisió; no acreditat' : 'Import no atribuïble individualment';
                 var item = $('<li></li>').text([text(row.date),text(row.reference),text(row.state),
@@ -731,8 +731,8 @@
             busy = true;
             button.prop('disabled', true);
             content.empty();
-            status.text('Consultant els pagaments i gestions de la matrícula…');
-            var req = read('economic_history',{id:id,dni:student});
+            status.text(invoicesOnly?'Consultant les factures vinculades…':'Consultant els pagaments i gestions de la matrícula…');
+            var req = read(invoicesOnly?'enrollment_invoices':'economic_history',{id:id,dni:student});
             economicRequest = req;
             function unavailable() {
                 if (current() && economicRequest === req) status.text('No s’ha pogut acreditar l’historial SIF. Torna-ho a provar.');
@@ -1659,12 +1659,29 @@
                     };
                     var campus=$body.find('[data-campus-fingerprint]');
                     if (campus.length===1) {
-                        campusRequest=read('enrollment_campus',{id:id,dni:dni,fingerprint:campus.attr('data-campus-fingerprint')})
-                            .done(function (links) {
-                                if (current()) campus.html(links);
-                            }).fail(function () {
-                                if (current()) campus.find('[role="status"]').text('No s’han pogut verificar els accessos de Moodle. Les dades de pagament continuen disponibles.');
+                        function loadCampus() {
+                            if (!current()) return;
+                            campus.find('.v12-retry-campus').remove();
+                            var req=read('enrollment_campus',{id:id,dni:dni,fingerprint:campus.attr('data-campus-fingerprint')});
+                            campusRequest=req;
+                            function retry() {
+                                if (!current() || campusRequest!==req) return;
+                                $('<button type="button" class="btn btn-outline-primary btn-sm v12-retry-campus mt-2">Torna a consultar Moodle</button>')
+                                    .one('click',loadCampus).appendTo(campus);
+                            }
+                            req.done(function (links) {
+                                if (!current() || campusRequest!==req) return;
+                                campus.html(links);
+                                if (campus.find('[data-campus-retry]').length) retry();
+                            }).fail(function (_, reason) {
+                                if (!current() || campusRequest!==req || reason==='abort') return;
+                                campus.find('[role="status"]').text('No s’han pogut verificar els accessos de Moodle. Les dades de la matrícula continuen disponibles.');
+                                retry();
+                            }).always(function () {
+                                if (campusRequest===req) campusRequest=null;
                             });
+                        }
+                        loadCampus();
                     }
                     var paymentContext = $body.find('#prisma-academic-payment, #prisma-academic-payment-pending');
                     var enrollmentContext = $body.find('#prisma-academic-enrollment');

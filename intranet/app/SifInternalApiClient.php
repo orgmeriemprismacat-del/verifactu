@@ -10,29 +10,88 @@ class SifInternalApiClient
     public const UC004_MAIL_CONTEXT_VERSION = 4;
     public const UC004_GROUPED_CONTEXT_VERSION = 5;
     private const UC004_E_FACT_CONTRACT_VERSION = 'UC004-V3';
-    private string $url;
-    private string $signedPath;
-    private string $keyId;
-    private string $secret;
-    private string $courseChangeUrl;
-    private string $courseChangeSignedPath;
-    private string $courseChangeManageUrl;
-    private string $courseChangeManageSignedPath;
-    private string $rectificationUrl;
-    private string $rectificationSignedPath;
-    private string $studentEconomicsUrl;
-    private string $studentEconomicsSignedPath;
-    private string $cancellationUrl;
-    private string $cancellationSignedPath;
-    private string $paymentUrl;
-    private string $paymentSignedPath;
-    private string $paymentReconciliationUrl;
-    private string $paymentReconciliationSignedPath;
-    private string $creditApplyUrl;
-    private string $creditApplySignedPath;
-    private string $invoiceIssueUrl;
-    private string $invoiceIssueSignedPath;
+    private string $url = '';
+    private string $signedPath = '';
+    private string $keyId = '';
+    private string $secret = '';
+    private string $courseChangeUrl = '';
+    private string $courseChangeSignedPath = '';
+    private string $courseChangeManageUrl = '';
+    private string $courseChangeManageSignedPath = '';
+    private string $rectificationUrl = '';
+    private string $rectificationSignedPath = '';
+    private string $studentEconomicsUrl = '';
+    private string $studentEconomicsSignedPath = '';
+    private string $cancellationUrl = '';
+    private string $cancellationSignedPath = '';
+    private string $paymentUrl = '';
+    private string $paymentSignedPath = '';
+    private string $paymentReconciliationUrl = '';
+    private string $paymentReconciliationSignedPath = '';
+    private string $creditApplyUrl = '';
+    private string $creditApplySignedPath = '';
+    private string $invoiceIssueUrl = '';
+    private string $invoiceIssueSignedPath = '';
     private int $timeout;
+    private ?string $devScope = null;
+
+    /** Isolate the canonical DEV consultation channels from unrelated writers.
+     * Other environments retain the existing transport configuration contract. */
+    public static function forStudentConsultation(string $scope = 'STUDENT_READ'): self
+    {
+        if (!in_array($scope,['STUDENT_READ','PAYER','TERMS'],true)) {
+            throw new InvalidArgumentException('Invalid consultation transport scope');
+        }
+        return getenv('SIF_ENV')==='development' ? new self(devScope:$scope) : new self();
+    }
+
+    private function configureDevScope(string $scope,int $timeout): void
+    {
+        if (getenv('SIF_ENV')!=='development' || !in_array($scope,['STUDENT_READ','PAYER','TERMS'],true))
+            throw new RuntimeException('Transport de consulta no disponible',503);
+        $host='https://pay-dev.prisma.cat';
+        $query='/api/factures/query.php';
+        $economics='/api/students/economics.php';
+        $canonicalQuery=in_array(getenv('SIF_INTERNAL_API_URL'),[false,'',$host.$query],true)
+            && in_array(getenv('SIF_INTERNAL_QUERY_API_URL'),[false,'',$host.$query],true)
+            && in_array(getenv('SIF_INTERNAL_API_SIGNED_PATH'),[false,'',$query],true);
+        $explicit=getenv('SIF_STUDENT_ECONOMIC_API_URL');
+        if ($scope==='PAYER') {
+            if (!$canonicalQuery) throw new RuntimeException('Transport PAY DEV no disponible',503);
+        } elseif ((!in_array($explicit,[false,'',$host.$economics],true))
+            || (($explicit===false||$explicit==='')&&!$canonicalQuery)
+            || !in_array(getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH'),[false,'',$economics],true)) {
+            throw new RuntimeException('Transport de consulta SIF no disponible',503);
+        }
+        $this->keyId=trim((string)getenv('SIF_INTERNAL_API_KEY_ID'));
+        $this->secret=(string)getenv('SIF_INTERNAL_API_SECRET');
+        if ($this->keyId===''||$this->secret==='') throw new RuntimeException('Transport de consulta no configurat',503);
+        $this->timeout=max(1,min(30,$timeout));
+        $this->url=$host.$query;
+        $this->signedPath=$query;
+        if ($scope!=='PAYER') {
+            $this->studentEconomicsUrl=$host.$economics;
+            $this->studentEconomicsSignedPath=$economics;
+        }
+        $this->devScope=$scope;
+    }
+
+    private function assertScopedRequest(string $url,string $path,array $payload): void
+    {
+        if ($this->devScope===null) return;
+        $expected=match($this->devScope) {
+            'STUDENT_READ'=>'/api/students/economics.php',
+            'PAYER'=>'/api/payment-access/contact.php',
+            'TERMS'=>'/api/students/course-terms.php',
+        };
+        if ($path!==$expected||$url!=='https://pay-dev.prisma.cat'.$expected
+            || ($this->devScope==='STUDENT_READ' &&
+                !(array_key_exists('action',$payload)
+                    ? in_array($payload['action'],['payment_method_search','direct_charge_methods','enrollment_family_history','gift_redemption_evidence'],true)
+                    : isset($payload['id_insc']) && array_diff(array_keys($payload),['id_insc','correlation_id'])===[]))) {
+            throw new RuntimeException('Operació fora de l’àmbit de consulta',403);
+        }
+    }
 
     public function __construct(
         ?string $url = null,
@@ -55,8 +114,10 @@ class SifInternalApiClient
         ?string $creditApplyUrl = null,
         ?string $creditApplySignedPath = null,
         ?string $invoiceIssueUrl = null,
-        ?string $invoiceIssueSignedPath = null
+        ?string $invoiceIssueSignedPath = null,
+        ?string $devScope = null
     ) {
+        if ($devScope!==null) { $this->configureDevScope($devScope,$timeout); return; }
         $this->url = trim((string) ($url ?? getenv('SIF_INTERNAL_API_URL') ?: ''));
         $this->signedPath = trim((string) ($signedPath ?? getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
         if($url===null && $this->url==='' && getenv('SIF_ENV')==='development'
@@ -1762,6 +1823,7 @@ class SifInternalApiClient
 
     private function requestTo(string $url, string $signedPath, string $actorId, array $roles, array $payload, bool $tpvDiagnostic = false): array
     {
+        $this->assertScopedRequest($url,$signedPath,$payload);
         return self::requestSigned($url,$signedPath,$actorId,$roles,$payload,$this->keyId,$this->secret,$this->timeout,$tpvDiagnostic);
     }
 

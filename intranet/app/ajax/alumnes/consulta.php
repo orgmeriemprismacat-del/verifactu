@@ -65,7 +65,7 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'enrollment_campus'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'enrollment_campus'];
     $postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'withdrawal_transfer_confirm'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
@@ -139,11 +139,11 @@ try {
             : IntranetStudentIdentityEditor::snapshot($input['scope'],$id,$dni));
         return;
     }
-    if ($action === 'economic_history') {
+    if (in_array($action,['economic_history','enrollment_invoices'],true)) {
         $input = $body(1000);
         if (!$hasExactFields($input, ['id','dni'])) throw new RuntimeException('Consulta invàlida',422);
         require_once $root.'/app/IntranetEnrollmentEconomicHistory.php';
-        $renderJson(IntranetEnrollmentEconomicHistory::read($user,$positiveId($input['id']),$studentId($input['dni'])));
+        $renderJson(IntranetEnrollmentEconomicHistory::read($user,$positiveId($input['id']),$studentId($input['dni']),$action==='enrollment_invoices'));
         return;
     }
     if (in_array($action,['withdrawal_transfer_options','withdrawal_transfer_preview','withdrawal_transfer_confirm'],true)) {
@@ -269,7 +269,7 @@ try {
             IntranetStudentPersonalEditor::snapshot('payment',$id,$dni);
             IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
             [$signedActor,$roles]=SifAuthenticatedActor::fromUser($user);
-            $result=(new SifInternalApiClient())->courseTerms($signedActor,$roles,$id,$dni,
+            $result=(SifInternalApiClient::forStudentConsultation('TERMS'))->courseTerms($signedActor,$roles,$id,$dni,
                 $input['command'],$input['ticket']??null);
             $renderJson(['ok'=>true,'result'=>$result]);
             return;
@@ -496,11 +496,11 @@ try {
         echo IntranetEnrollmentKindReader::read($id, $dni, static function (int $enrollment, ?int $gift) use ($user, $root): string {
             require_once $root . '/app/SifInternalApiClient.php';
             [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
-            return (new SifInternalApiClient())->readGiftRedemptionEvidence($actorId, $roles, $enrollment, $gift);
+            return SifInternalApiClient::forStudentConsultation()->readGiftRedemptionEvidence($actorId, $roles, $enrollment, $gift);
         }, static function (int $enrollment) use ($user, $root): array {
             require_once $root . '/app/SifInternalApiClient.php';
             [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
-            return (new SifInternalApiClient())->readEnrollmentFamilyHistory($actorId,$roles,$enrollment);
+            return SifInternalApiClient::forStudentConsultation()->readEnrollmentFamilyHistory($actorId,$roles,$enrollment);
         });
         return;
     }

@@ -117,14 +117,21 @@ final class IntranetStudentWithdrawalTransfer
         // Consume a short-lived, session-bound REVIEW before sending a write.
         // On unknown response never retry automatically; query the original case.
         $key=hash('sha256',json_encode([$actor,$input['dni'],$input['case_id'],$input['version'],$input['id'],$input['destination'],$selection],JSON_THROW_ON_ERROR));
+        $caseKey=hash('sha256',json_encode([$actor,$input['case_id']],JSON_THROW_ON_ERROR));
+        // Independent cases can be reviewed in separate modal/browser tabs, but
+        // a new review for the same case supersedes its earlier approval.
+        $tickets=is_array($_SESSION['fac044_withdrawal_previews']??null)?$_SESSION['fac044_withdrawal_previews']:[];
+        $tickets=array_filter($tickets,static fn($t):bool=>is_array($t)&&is_int($t['expires']??null)&&$t['expires']>=time());
+        unset($_SESSION['fac044_withdrawal_preview']);
+        $ticket=$tickets[$caseKey]??null;
+        unset($tickets[$caseKey]);
+        $_SESSION['fac044_withdrawal_previews']=$tickets;
         if (!$preview) {
-            $ticket=$_SESSION['fac044_withdrawal_preview']??null;
-            unset($_SESSION['fac044_withdrawal_preview']);
             if (!is_array($ticket)||($ticket['key']??null)!==$key||($ticket['digest']??null)!==$input['scope_sha256']
                 ||!is_int($ticket['expires']??null)||$ticket['expires']<time())
                 throw new RuntimeException('Torna a revisar el traspàs abans de confirmar.',409);
             $cmd['scope_sha256']=$input['scope_sha256'];
-        } else unset($_SESSION['fac044_withdrawal_preview']);
+        }
         $result=PendingRefundInbox::dispatch($actor,$grants,$cmd);
         if ($preview) {
             if (($result['status']??null)!=='REVIEW'||($result['case_id']??null)!==$input['case_id']
@@ -137,7 +144,10 @@ final class IntranetStudentWithdrawalTransfer
                 ||!is_string($result['scope_sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$result['scope_sha256'])
                 ||!is_bool($result['approval_ready']??null))
                 throw new RuntimeException('Resposta de revisió no verificable',503);
-            if ($result['approval_ready']) $_SESSION['fac044_withdrawal_preview']=['key'=>$key,'digest'=>$result['scope_sha256'],'expires'=>time()+300];
+            if ($result['approval_ready']) {
+                $tickets[$caseKey]=['key'=>$key,'digest'=>$result['scope_sha256'],'expires'=>time()+300];
+                $_SESSION['fac044_withdrawal_previews']=array_slice($tickets,-16,null,true);
+            }
             return array_intersect_key($result,array_flip(['ok','status','case_id','version','origin','destination','amount_cents','remaining_cents','receipt_count','source_invoice_count','invoice_scope_count','scope_sha256','approval_ready']));
         }
         if (($result['status']??null)!=='PROJECTION_PENDING'||($result['case_id']??null)!==$input['case_id']
