@@ -4,10 +4,10 @@
 /* ############################     RESPONSIVE     ############################ */
 
 /* Quan es carrega la pàgina, s'ajusta l'estil per la mida de la pantalla. */
-windowResize();
+if (!document.getElementById('dev-menu-toggle')) windowResize();
 
 /* Quan es redimensiona la pàgina, s'ajusta l'estil per la mida de la pantalla. */
-$(window).resize(windowResize);
+$(window).resize(function () { if (!document.getElementById('dev-menu-toggle')) windowResize(); });
 
 /* Ajusta estil. Quan l'amplada de la pantala >= 991, el sidebar es
 manté visible. Quan l'amplada de la pantalla < 991, el sidebar s'oculta */
@@ -44,6 +44,7 @@ $('body').on('blur', '.form-control', function() {
 
 /* ############################    REQUEST MENÚ    ############################ */
 /* Es busca l'estructura del menu lateral*/
+if (!document.getElementById('dev-menu-toggle')) {
 var requestMenu = $.ajax({
 	url: "/ajax/menu.php?action=shell",
 	method: "GET",
@@ -317,6 +318,10 @@ requestMenu.done(function( message ) {
 requestMenu.fail(function( jqXHR, textStatus, errorThrown ) {
 	errorFunction( jqXHR, textStatus, errorThrown, "Hi ha hagut un error en el request SideBar: " );
 });
+
+} else {
+    tePermisEdicio = $('meta[name="prisma-student-edit"]').attr('content') === '1';
+}
 
 /* ############################ FUNCIONS DE MODALS  ############################ */
 

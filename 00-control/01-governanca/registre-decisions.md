@@ -5050,3 +5050,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-CONSULTA-TRANSFER-UI-2026-12-25-01 — Gestió de diners, connexió FAC044 ordinària
 
 **ACORDADA per Meriem:** completar traspassos parcials/multifactura, interfície i identitats Moodle/PAY/SIF, integrar en mode transitori i no activar flags. Increment PARCIAL: selector WEB i revisió/confirmació de la reserva íntegra de baixa ordinària mitjançant propietari FAC044, ACL, CSRF, aprovació privada i tiquet de sessió; correcció del doble commit HTTP. Sense escriptura alternativa, fiscalitat nova ni activacions. Parcials/multifactura i escriptors vinculats pendents; QA MySQL/HTTP/visual i provisioning NV. [Decisió](DEC-INTRA-CONSULTA-TRANSFER-UI-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-SHELL-AUDITORIA-2026-12-25-01 — Adopció transversal del shell
+
+[Decisió i matriu de 94 controladors](DEC-INTRA-SHELL-AUDITORIA-2026-12-25-01.md). Petició expressa de Meriem: shell compartit i 26 adaptadors DEV, REGAL GET, correcció de Consulta alumne/FAC044/morosos, sense canviar ACL, modes, gates o flags. Proves offline i lint; QA visual/HTTP/BD NV. Documents autònoms pendents explícits.

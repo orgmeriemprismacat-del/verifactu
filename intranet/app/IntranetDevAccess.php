@@ -299,7 +299,7 @@ final class IntranetDevAccess
             . (($accessManager || $paymentLinkAdmin) ? '<link rel="stylesheet" href="/css/forms.min.css?v=' . $managerFormsVersion . '">' : '')
             . ($accessManager ? '<link rel="stylesheet" href="/css/gestionar-accessos.css?v=' . $managerCssVersion . '">' : '')
             . ($notificationsEnabled ? '<link rel="stylesheet" href="/css/notificacions.css?v=' . $notificationsCssVersion . '">' : '')
-            . '<script defer src="/js/intra-dev-shell.js"></script>'
+            . '<script defer src="/js/intra-dev-shell.js?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/intra-dev-shell.js'), 0, 12) . '"></script>'
             . ($notificationsEnabled ? '<script defer src="/js/notificacions.js?v=' . $notificationsJsVersion . '"></script>' : '')
             . ($accessManager ? '<script defer src="/js/gestionar-accessos.js?v=' . $managerJsVersion . '"></script>' : '')
             . ($paymentLinkAdmin ? '<link rel="stylesheet" href="/css/sif-payment-link-admin.css?v=' . $paymentCssVersion . '">' : '')

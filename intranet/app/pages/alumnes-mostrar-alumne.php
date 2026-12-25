@@ -52,12 +52,11 @@ try {
     ob_start();
 ?>
 <section class="consulta-alumne-v12">
-    <header class="consulta-alumne-heading">
-        <div><p class="v12-breadcrumb mb-1">PrisMa / Intranet DEV / Alumnes</p><h2>Consulta alumne</h2></div>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
+    <div class="consulta-alumne-actions">
         <a href="/alumnes-descomptes-historics.php" rel="nofollow">Històric de descomptes</a>
+    </div>
 <?php endif; ?>
-    </header>
     <p id="consulta-alumne-status" role="status" aria-live="polite" class="small mt-3"></p>
     <p id="consulta-alumne-search-warning" role="status" class="alert alert-warning" hidden></p>
     <div id="consulta-alumne-content"><p role="status">Carregant el cercador d’alumnes…</p></div>
@@ -119,9 +118,9 @@ try {
 		<link rel="stylesheet" href="/assets/css/general.min.css"/>
 		<link rel="stylesheet" href="/assets/css/general_v5.min.css?ver=1.0"/>
         <link rel="stylesheet" href="/assets/css/inici.min.css"/>
-        <link rel="stylesheet" href="/css/intra-dev-access.css"/>
+        <link rel="stylesheet" href="/css/intra-dev-access.css?v=<?= substr((string) hash_file('sha256', dirname(__DIR__,2) . '/public/css/intra-dev-access.css'), 0, 12) ?>"/>
         <link rel="stylesheet" href="/css/intra-environments.css"/>
-        <script defer src="/js/intra-dev-shell.js"></script>
+        <script defer src="/js/intra-dev-shell.js?v=<?= substr((string) hash_file('sha256', dirname(__DIR__,2) . '/public/js/intra-dev-shell.js'), 0, 12) ?>"></script>
 <?php if (filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)): ?>
         <link rel="stylesheet" href="/css/notificacions.css">
         <script defer src="/js/notificacions.js"></script>

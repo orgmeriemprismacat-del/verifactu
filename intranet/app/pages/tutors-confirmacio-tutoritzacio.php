@@ -28,8 +28,19 @@ try {
     $sectionPhase = 'RENDER';
     $intranet = new Intranet(serialize($user));
     $intranet->setUrl($route);
-    $pageContent = '<div class="p-3"><button type="button" class="btn-menu btn btn-primary" aria-label="Obre/tanca el menú">☰</button></div><div id="content-page" class="px-3 py-2">' . $intranet->mostrarPage($user) . '</div>';
-    $pageContent = str_replace('https://intranet.prisma.cat/', '/', $pageContent);
+    $fragment = str_replace('https://intranet.prisma.cat/', '/', $intranet->mostrarPage($user));
+    require_once dirname(__DIR__) . '/IntranetDevSectionLayout.php';
+    $sectionShell = IntranetDevSectionLayout::render($user, $route, '' . $fragment);
+    $sectionCanEdit = false;
+    if ($sectionShell !== null) {
+        try {
+            IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route, IntranetSectionAccess::WRITE);
+            $sectionCanEdit = true;
+        } catch (Throwable $editError) {
+            if ($editError->getCode() !== 403) error_log('INTRA_SECTION_EDIT_POLICY_UNAVAILABLE class=' . get_class($editError));
+        }
+    }
+    $pageContent = '<div class="p-3"><button type="button" class="btn-menu btn btn-primary" aria-label="Obre/tanca el menú">☰</button></div><div id="content-page" class="px-3 py-2">' . $fragment . '</div>';
     $_SESSION['intranet'] = serialize($intranet);
     while (ob_get_level() > $sectionBufferLevel) ob_end_flush();
 } catch (Throwable $error) {
@@ -50,13 +61,18 @@ try {
         <meta name="tutors-csrf" content="<?php echo htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8'); ?>">
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
+        <?php if ($sectionShell !== null): ?><meta name="prisma-student-edit" content="<?= $sectionCanEdit ? '1' : '0' ?>"><?php endif; ?>
 
 		<title>Confirmació de tutorització | Intranet</title>
 
 		<!-- Bootstrap CSS -->
 		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
 		<!-- CSS General -->
-		<link rel="stylesheet" href="/css/general.min.css?ver=1.0"/>
+		<?php if ($sectionShell !== null): ?>
+        <?= IntranetDevSectionLayout::assets() ?>
+        <?php else: ?>
+        <link rel="stylesheet" href="/css/general.min.css?ver=1.0"/>
+        <?php endif; ?>
 
 		<!-- jQuery-->
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
@@ -68,11 +84,13 @@ try {
 		<script src="https://kit.fontawesome.com/4c5c8acff3.js"></script>
 
 	</head>
-	<body>
-		<div class="contingut">
+	<body<?= $sectionShell !== null ? ' class="portal-page intra-theme--dev"' : '' ?>>
+		<?php if ($sectionShell !== null): echo $sectionShell; else: ?>
+        <div class="contingut">
 			<div class="sidebar h-100 position-fixed bg-white"></div>
 			<div class="mainpanel h-100 position-relative float-end ps"><?php echo $pageContent; ?></div>
 		</div>
+        <?php endif; ?>
 		<link rel="stylesheet" href="/css/forms.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/table.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
