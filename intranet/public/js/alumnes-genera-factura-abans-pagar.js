@@ -10,6 +10,7 @@ let uc004CsrfToken = '';
 let uc004Fingerprint = '';
 let uc004PreviewGeneration = 0;
 let uc004PreviewObservations = '';
+let uc004PreviewAdditionalDetail = '';
 let uc004PreviewProvince = '';
 let uc004PreviewRecipient = '';
 let uc004Preview = null;
@@ -194,12 +195,12 @@ $(function() {
         $('#uc069-billing-document').val('');
         invalidateUc004Preview();
     });
-    $('#observacions, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country, #uc069-billing-document').on('input', function() {
+    $('#observacions, #uc004-additional-detail, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country, #uc069-billing-document').on('input', function() {
         invalidateUc004Preview();
         clearUc004PreviewFields();
         if (uc004Step === 3 && !uc004ConfirmPending) $('#continue-pas-4').prop('disabled', false);
     });
-    $('#observacions, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country, #uc069-billing-document').on('change blur', function() {
+    $('#observacions, #uc004-additional-detail, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country, #uc069-billing-document').on('change blur', function() {
         if (uc004EntityId > 0 && selectedInscriptionIds().length > 0) {
             refreshUc004Preview(true);
         } else {
@@ -266,6 +267,7 @@ $(function() {
             return;
         }
         var observations = $('#observacions').val().trim();
+        var additionalDetail = $('#uc004-additional-detail').val().trim();
         var province = uc069DeclaredProvince();
         var electronicFlag = uc004ElectronicFlag();
 
@@ -273,6 +275,7 @@ $(function() {
             uc004Fingerprint === ''
             || uc004Preview === null
             || observations !== uc004PreviewObservations
+            || additionalDetail !== uc004PreviewAdditionalDetail
             || province !== uc004PreviewProvince
             || electronicFlag !== uc004PreviewElectronicFlag
             || JSON.stringify(uc069RecipientFields()) !== uc004PreviewRecipient
@@ -293,7 +296,7 @@ $(function() {
             return;
         }
         uc004ConfirmPending = true;
-        $('#continue-pas-4, #back-pas-2, #observacions, #uc004-e-fact').prop('disabled', true);
+        $('#continue-pas-4, #back-pas-2, #observacions, #uc004-additional-detail, #uc004-e-fact').prop('disabled', true);
         secureUc004Request(Object.assign({
             action: 'confirm',
             mail_review: true,
@@ -303,7 +306,8 @@ $(function() {
             entity_id: uc004EntityId,
             expected_fingerprint: uc004Fingerprint,
             e_fact: electronicFlag,
-            observations: observations
+            observations: observations,
+            additional_detail: additionalDetail
         }, uc069RecipientFields(), province === '' ? {} : { billing_province: province })).done(function(response) {
             if (!response || response.ok !== true) {
                 showUc004Error(
@@ -314,7 +318,7 @@ $(function() {
                 return;
             }
 
-            if (response.contract_version !== 'UC004-V4' || response.e_fact !== electronicFlag || response.emesa_abans_cobrament !== 1) {
+            if (response.contract_version !== 'UC004-V5' || response.e_fact !== electronicFlag || response.emesa_abans_cobrament !== 1) {
                 invalidateUc004Preview();
                 showUc004Error('Resposta d’emissió no conciliada. Revisa la factura existent abans de reintentar.');
                 return;
@@ -351,7 +355,7 @@ $(function() {
             showUc004Error(message);
         }).always(function() {
             uc004ConfirmPending = false;
-            if (uc004Step === 3) $('#continue-pas-4, #back-pas-2, #observacions, #uc004-e-fact').prop('disabled', false);
+            if (uc004Step === 3) $('#continue-pas-4, #back-pas-2, #observacions, #uc004-additional-detail, #uc004-e-fact').prop('disabled', false);
         });
     });
 });
@@ -753,6 +757,7 @@ function refreshUc004Preview(requireReviewAgain) {
     }
 
     var observations = $('#observacions').val().trim();
+        var additionalDetail = $('#uc004-additional-detail').val().trim();
     var requestIds = idsInsc.slice();
     var requestEntityId = uc004EntityId;
     var requestProvince = uc069DeclaredProvince();
@@ -773,7 +778,8 @@ function refreshUc004Preview(requireReviewAgain) {
         inscription_ids: requestIds,
         entity_id: requestEntityId,
         e_fact: requestElectronicFlag,
-        observations: observations
+        observations: observations,
+            additional_detail: additionalDetail
     }, requestRecipient, requestProvince === '' ? {} : { billing_province: requestProvince })).done(function(response) {
         if (requestGeneration !== uc004PreviewGeneration
             || requestEntityId !== uc004EntityId
@@ -781,6 +787,7 @@ function refreshUc004Preview(requireReviewAgain) {
             || requestElectronicFlag !== uc004ElectronicFlag()
             || JSON.stringify(requestRecipient) !== JSON.stringify(uc069RecipientFields())
             || observations !== $('#observacions').val().trim()
+            || additionalDetail !== $('#uc004-additional-detail').val().trim()
             || JSON.stringify(requestIds) !== JSON.stringify(selectedInscriptionIds())) {
             return;
         }
@@ -801,10 +808,15 @@ function refreshUc004Preview(requireReviewAgain) {
         var returnedEntityId = Number((response.billing || {}).entity_id || 0);
         if (JSON.stringify(returnedIds) !== JSON.stringify(requestIds)
             || returnedEntityId !== requestEntityId
-            || response.contract_version !== 'UC004-V4'
+            || response.contract_version !== 'UC004-V5'
             || response.emesa_abans_cobrament !== 1
             || response.e_fact !== requestElectronicFlag
             || String((response.billing || {}).country || '') !== requestRecipient.billing_country
+            || (response.context || {}).line_schema !== 'UC004_GROUPED_COURSE_V1'
+            || (response.context || {}).additional_detail !== additionalDetail
+            || !Array.isArray(response.lines) || response.lines.length !== 1
+            || response.lines[0].concept !== (response.context || {}).course_title
+            || response.lines[0].detail !== (response.context || {}).participant_detail + (additionalDetail ? '\n' + additionalDetail : '')
             || (response.context || {}).billing_country_source !== 'OPERATOR_DECLARED'
             || (requestRecipient.billing_id_type !== undefined
                 && (response.billing || {}).id_type !== requestRecipient.billing_id_type)
@@ -826,6 +838,7 @@ function refreshUc004Preview(requireReviewAgain) {
         uc004Preview = response;
         uc004Fingerprint = String(response.fingerprint || '');
         uc004PreviewObservations = observations;
+        uc004PreviewAdditionalDetail = additionalDetail;
         uc004PreviewProvince = requestProvince;
         uc004PreviewElectronicFlag = requestElectronicFlag;
         uc004PreviewRecipient = JSON.stringify(requestRecipient);
@@ -878,7 +891,8 @@ function renderUc004Preview(response) {
     var billing = response.billing || {};
     var lines = response.lines || [];
 
-    setUc004FieldValue('#concepte1', context.legacy_concept1 || '');
+    setUc004FieldValue('#concepte1', lines[0]?.concept || '');
+    setUc004FieldValue('#uc004-participant-detail', context.participant_detail || '');
     setUc004FieldValue('#preu', totals.total ? String(totals.total) + ' €' : '');
 
     if (!uc004ContactRevision && !uc004ContactBusy && !uc004ContactPending) {
@@ -1317,6 +1331,7 @@ function invalidateUc004Preview() {
     uc004PreviewGeneration++;
     uc004Fingerprint = '';
     uc004PreviewObservations = '';
+    uc004PreviewAdditionalDetail = '';
     uc004PreviewProvince = '';
     uc004PreviewRecipient = '';
     uc004PreviewElectronicFlag = null;
@@ -1327,6 +1342,7 @@ function invalidateUc004Preview() {
 
 function clearUc004PreviewFields() {
     setUc004FieldValue('#concepte1', '');
+    setUc004FieldValue('#uc004-participant-detail', '');
     setUc004FieldValue('#preu', '');
 }
 

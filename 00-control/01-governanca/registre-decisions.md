@@ -5130,3 +5130,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-25 · DEC-INTRA-FAC044-SIF-DEV-2026-12-25-01
 
 **ACORDADA per Meriem:** retirar mostra alternativa #2309/#2316 i taules QA intra_dev; SQL manuals sobre taules reals SIF DEV sense flags ni devolucions. [Decisió](./DEC-INTRA-FAC044-SIF-DEV-2026-12-25-01.md) · [SQL i límits](../../sif/database/dev-fixtures/fac044/README.md). Node i lint PASS; MySQL/HTTP/FTP NV. Els casos de conciliació absent són negatius, no completen el flux fiscal.
+
+## 2026-12-25 · DEC-UC004-LINIA-AGRUPADA-2026-12-25-01 — Una línia fiscal agrupada
+
+**ACORDADA expressament per Meriem:** nom del curs, detall automàtic «Realitzat per:» amb text addicional, sense convocatòria; una línia total, relacions i imports individuals congelats, contracte signat V5 i cobrament ordinari per capacitat individual. Supera desglossament fiscal #2315 sense reescriure factures anteriors. Proves locals PASS, QA DEV/fiscal pendent, flags intactes. [Decisió](./DEC-UC004-LINIA-AGRUPADA-2026-12-25-01.md).

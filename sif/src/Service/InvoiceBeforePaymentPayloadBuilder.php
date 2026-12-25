@@ -33,6 +33,7 @@ final class InvoiceBeforePaymentPayloadBuilder
         $payload['relations'] = $this->originRelations($input);
         $payload = $this->applyUc004ExemptionClassification($payload);
         unset($payload['payment']);
+        if (isset($payload['uc004_context']['line_schema'])) GroupedUc004Coverage::validate($payload);
 
         return $payload;
     }

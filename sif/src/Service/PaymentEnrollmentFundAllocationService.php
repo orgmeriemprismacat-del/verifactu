@@ -145,6 +145,7 @@ final class PaymentEnrollmentFundAllocationService
                     }
                 }
             }
+            $item['shared_uc004'] = ($line['SHARED_UC004'] ?? null) === true;
             $item['invoice_line_id'] = (int) ($line['ID'] ?? 0);
             $item['line_total_cents'] = $this->cents($line['TOTAL'] ?? null);
             if ($item['invoice_line_id'] <= 0
@@ -191,6 +192,7 @@ final class PaymentEnrollmentFundAllocationService
                 $item['invoice_line_id'],
                 true
             ) as $movement) {
+                if ($item['shared_uc004'] && !GroupedUc004Coverage::belongsToMember($movement,$item['id_insc'])) continue;
                 $movementCents = $this->cents($movement['IMPORT'] ?? null);
                 $alreadyFundedCents +=
                     strtoupper(trim((string) ($movement['MOVEMENT_TYPE'] ?? '')))

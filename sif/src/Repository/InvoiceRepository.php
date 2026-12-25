@@ -277,6 +277,8 @@ final class InvoiceRepository
         );
 
         $lineIdsBySource = [];
+        $groupedOrigins = isset($payload['uc004_context']['line_schema'])
+            ? \Prisma\Sif\Service\GroupedUc004Coverage::validate($payload) : null;
         // Explicit NET manifest is opt-in for the new installment graph.
         // Never silently materialize every commercial line for its gross
         // positive fiscal total (or, worse, the whole invoice total).
@@ -329,6 +331,11 @@ final class InvoiceRepository
                 $lineIdsBySource[$sourceKey][] = $invoiceLineId;
             }
 
+            if ($groupedOrigins !== null) {
+                foreach (array_keys($groupedOrigins) as $memberId) {
+                    $lineIdsBySource['INSCRIPCIO|' . $memberId] = [$invoiceLineId];
+                }
+            }
             $uuidOperationLine = trim((string) ($line['uuid_operation_line'] ?? ''));
             if ($sharedLinks !== null) {
                 if (isset($sharedLinks[$index])) {

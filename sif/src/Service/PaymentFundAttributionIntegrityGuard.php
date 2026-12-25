@@ -59,6 +59,7 @@ final class PaymentFundAttributionIntegrityGuard
         $actual = [];
         $seen = []; $logical = [];
         $lots = 0;
+        $grouped = [];$groupedPaid=[];
         foreach ($movements->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             $uuid = trim((string) ($row['UUID_FACTURA'] ?? ''));
             $idLine = (int) ($row['ID_FACTURA_LINIA'] ?? 0);
@@ -92,6 +93,13 @@ final class PaymentFundAttributionIntegrityGuard
             $invoiceLine = $line->fetch(\PDO::FETCH_ASSOC);
             if (!is_array($invoiceLine) || (string) $invoiceLine['UUID_FACTURA'] !== $uuid) {
                 throw SifException::conflict('Fund lot points to an unrelated invoice line');
+            }
+            if (($invoiceLine['SOURCE_TYPE']??null)==='CURS' && ($invoiceLine['SOURCE_ID']??null)===null) {
+                $grouped[$uuid] ??= GroupedUc004Coverage::readAll($db,$uuid,true);
+                $member=$grouped[$uuid][$idInsc]??null;
+                $groupedPaid[$uuid][$idInsc]=($groupedPaid[$uuid][$idInsc]??0)+$amount;
+                if(!$member||(int)$member['ID']!==$idLine||$groupedPaid[$uuid][$idInsc]>$this->cents($member['TOTAL']))
+                    throw SifException::conflict('Grouped member fund attribution exceeds frozen capacity');
             }
             if (strtoupper((string) ($invoiceLine['SOURCE_TYPE'] ?? '')) !== 'INSCRIPCIO'
                 || (int) ($invoiceLine['SOURCE_ID'] ?? 0) !== $idInsc) {

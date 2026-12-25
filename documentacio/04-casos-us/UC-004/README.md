@@ -153,3 +153,7 @@ La #822 ja està fusionada; la UI i l'API documental específiques existeixen a 
 ### 25/12/2026 · Circuit de quatre passos (revisió Meriem)
 
 [DEC-UC004-QUATRE-PASSOS-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-QUATRE-PASSOS-2026-12-25-01.md): Inscripcions → Dades fiscals → Dades de la factura → Factura emesa. El responsable i la fitxa fiscal es carreguen abans de demanar preview V4; proposta CP només revisable, no domicili verificat. Curs i participants del resum autoritatiu, desglossament per matrícula i imports SIF, observacions automàtiques i marca abans del cobrament. Identificadors amb nom funcional, confirmació fiscal sense canvis. Target DEV canònic si falta URL explícita; mai PRE/PROD. Proves offline Node 13/13, PHP WASM 7/7 i lint PASS. QA HTTP/BD/PAY/FTP pendent; no s'activa cap flag.
+
+### 25/12/2026 · Línia fiscal agrupada (UC004-V5)
+
+[DEC-UC004-LINIA-AGRUPADA-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-LINIA-AGRUPADA-2026-12-25-01.md): una línia amb el nom del curs, «Realitzat per:» i tots els participants; detall addicional editable, sense convocatòria. Quantitat 1, total net de les matrícules. Un ORIGIN per matrícula enllaçat a la línia, `uc004_amount` en la relació congelada i verificable UC069. Cobrament i projecció ordinaris limitats per matrícula; contractes V1–V4 i factures històriques preservats. No habilita terminal especialista ni rectificacions complexes; QA real i validació fiscal pendents. Cap flag activat.
