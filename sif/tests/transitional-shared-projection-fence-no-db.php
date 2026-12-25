@@ -60,6 +60,9 @@ $fence=new Fence([],[],static function(PDO $a,PDO $b,array $scope)use(&$coverage
     check($s===$a && $w===$b);++$calls;return $coverage;
 });
 check(!$fence->acquire($s,$w,$baseline) && $calls===0);
+putenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED=1');
+putenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1');
+putenv('SIF_AEAT_ENABLED=0');putenv('SIF_FISCAL_QR_ENABLED=0');
 putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=1');
 $private=['web_writer'=>['dsn'=>'mysql:dbname=web_dev','user'=>'projector','password'=>'fixture'],
     'all_channel_coverage'=>static fn()=>false];

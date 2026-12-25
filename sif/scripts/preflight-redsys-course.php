@@ -46,7 +46,7 @@ $cutoverPhase = match (true) {
 };
 
 $checks = [
-    'environment_is_test_or_preproduction' => in_array($env, ['test', 'preproduction'], true),
+    'environment_is_test_or_preproduction' => in_array($env, ['development', 'test', 'preproduction'], true),
     'internal_api_mbstring_available' => function_exists('mb_strlen'),
     'redsys_openssl_available' => function_exists('openssl_encrypt'),
     'redsys_merchant_key_configured' => $sifMerchantKey !== '',

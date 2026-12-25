@@ -21,6 +21,7 @@ final class TransitionalWebGrantBoundary
             'perfil','titulacio','certificat','generat','obs cert','comentaris','observacions','insc_mailing',
             'correu_pendent_inici','correu_pendent_inici_gen','correu_info_certificat','enviat_correu_confirmacio',
             'correu_curs_superat','grup','reclamat','data_reclamacio'],'idpag_sequence'=>['last_idpag']],
+        'shared_projection'=>['inscripcions'=>['pagament']],
         'payment_projection'=>['inscripcions'=>['pagament','data pag','insc curs']],
         'usoc_secretary'=>['inscripcions'=>['valid_desc','tipus_desc','a_pagar','usoc_payment_model','entitat']],
         'redsys_projection'=>['inscripcions'=>['pagament','data pag','insc curs','observacions']],
@@ -49,8 +50,8 @@ final class TransitionalWebGrantBoundary
     /** Pure comparison: no connection, grant execution or credential use. */
     public static function assertGrants(array $grants,string $schema,string $profile,bool $literalSchemas=false):void
     {
-        if(!array_key_exists($profile,self::PROFILES)||!in_array($schema,['web_pre','gestio','intra_pre','intranet_prisma'],true)
-            ||($profile!=='reader'&&!in_array($schema,['web_pre','gestio'],true))||$grants===[])
+        if(!array_key_exists($profile,self::PROFILES)||!in_array($schema,['web_dev','intra_dev','web_pre','gestio','intra_pre','intranet_prisma'],true)
+            ||($profile!=='reader'&&!in_array($schema,['web_dev','web_pre','gestio'],true))||$grants===[])
             throw new \DomainException('Unknown grant profile');
         $expected=self::PROFILES[$profile];$actual=[];$read=false;
         foreach($grants as $grant){

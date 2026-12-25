@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Legacy SQL tripwire, not a MySQL parser or a privilege boundary.
- * Only active when PRE/PROD requests the common fence. Canonical services
+ * Only active when DEV/PRE/PROD requests the common fence. Canonical services
  * must use independent, least-privilege connections, never a bypass argument.
  * Keep the WEB and INTRANET copies byte-identical.
  */
@@ -20,6 +20,7 @@ final class TransitionalLegacyWriterGuard
         'reclamat','data_reclamacio'];
     public static function requested(): bool
     {
+        if(getenv('SIF_ENV')==='development')return getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1';
         $suffix=match(getenv('SIF_ENV')){'preproduction'=>'PRE','production'=>'PROD',default=>null};
         return $suffix!==null && (getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')==='1'
             ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')==='1');
@@ -27,7 +28,7 @@ final class TransitionalLegacyWriterGuard
     public static function assertWebConfig(string $db,string $host,string $user):void
     {
         if(!self::requested())return;
-        $expected=getenv('SIF_ENV')==='preproduction'?'web_pre':'gestio';
+        $expected=match(getenv('SIF_ENV')){'development'=>'web_dev','preproduction'=>'web_pre','production'=>'gestio',default=>null};
         if($db!==$expected||trim($host)===''||str_starts_with(strtolower($host),'p:')
             ||trim($user)==='')self::blocked();
         foreach(['SIF_LEGACY_DB_USER','SIF_DB_USER','SIF_UC002_WEB_WRITER_USER',
@@ -44,7 +45,7 @@ final class TransitionalLegacyWriterGuard
         if(!$r)self::blocked();
         try{$row=$r->fetch_row();}
         finally{$r->free();}
-        if(($row[0]??null)!==(getenv('SIF_ENV')==='preproduction'?'web_pre':'gestio'))self::blocked();
+        if(($row[0]??null)!==(match(getenv('SIF_ENV')){'development'=>'web_dev','preproduction'=>'web_pre','production'=>'gestio',default=>null}))self::blocked();
         require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
         TransitionalDedicatedWebWriter::assertMysqli($db,'LEGACY_SHARED');
     }

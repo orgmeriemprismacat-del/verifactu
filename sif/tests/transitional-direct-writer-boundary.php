@@ -36,7 +36,13 @@ foreach(['preproduction'=>'PRE','production'=>'PROD'] as $env=>$suffix){
         "UPDATE inscripcions SET OBSERVACIONS='text, PAGAMENT; no mutation' WHERE ID=?"] as $sql)
         TransitionalLegacyWriterGuard::assertSql($sql);
 }
-putenv('SIF_ENV=development');verify(!TransitionalLegacyWriterGuard::requested(),'DEV isolation');
+putenv('SIF_ENV=development');verify(!TransitionalLegacyWriterGuard::requested(),'DEV OFF isolation');
+putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=1');
+verify(TransitionalLegacyWriterGuard::requested(),'DEV closes legacy independently of manual');
+TransitionalLegacyWriterGuard::assertWebConfig('web_dev','localhost','legacy_test');
+reject(fn()=>TransitionalLegacyWriterGuard::assertWebConfig('web_pre','localhost','legacy_test'));
+reject(fn()=>TransitionalLegacyWriterGuard::assertSql('UPDATE inscripcions SET PAGAMENT=? WHERE ID=?'));
+TransitionalLegacyWriterGuard::assertSql('SELECT ID FROM inscripcions');
 $usage='GRANT USAGE ON *.* TO `x`@`localhost`';
 $pre='GRANT SELECT ON `web\\_pre`.* TO `x`@`localhost`';
 $prod='GRANT SELECT ON `gestio`.* TO `x`@`localhost`';

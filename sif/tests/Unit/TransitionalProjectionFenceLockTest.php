@@ -52,6 +52,8 @@ final class TransitionalProjectionFenceLockTest
     {
         $env=getenv('SIF_ENV');$flag=getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV');
         $name='SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV';
+        $prerequisites=['SIF_REDSYS_COURSE_CUTOVER_ENABLED'=>'1','SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED'=>'1','SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0'];
+        $previous=[];foreach($prerequisites as $key=>$value){$previous[$key]=getenv($key);putenv($key.'='.$value);}
         [, $rows]=self::fixture();
         $pay=static fn(PDO $db)=>\Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforeIntent($db,
             ['source_type'=>'CURS','source_id'=>17,'idpag'=>11]);
@@ -89,6 +91,7 @@ final class TransitionalProjectionFenceLockTest
         } finally {
             putenv($env===false?'SIF_ENV':'SIF_ENV='.$env);
             putenv($flag===false?$name:$name.'='.$flag);
+            foreach($previous as $key=>$value)putenv($value===false?$key:$key.'='.$value);
         }
     }
 
@@ -125,6 +128,10 @@ final class ProjectionFenceLockPdo extends PDO
         return $attribute===PDO::ATTR_DRIVER_NAME?'mysql':PDO::ERRMODE_EXCEPTION;
     }
 
+    public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false {
+        $stmt=$this->prepare($query);$stmt->execute();return $stmt;
+    }
+
     public function prepare(string $query,array $options=[]):PDOStatement|false
     {
         return new ProjectionFenceLockStatement(function(array $args) use ($query):array {
@@ -132,6 +139,7 @@ final class ProjectionFenceLockPdo extends PDO
             if ($query==='SELECT DATABASE()') return [['value'=>'sif_dev']];
             if ($query==='SELECT CONNECTION_ID()') return [['value'=>'17']];
             if ($query==='SELECT IS_USED_LOCK(?)') return [['value'=>null]];
+            if (str_contains($query,"e.RESOURCE_TYPE='UC023_WORKSPACE_COMMAND'")||str_contains($query,"e.RESOURCE_TYPE='UC004_WORKSPACE_COMMAND'")) return [];
             if (str_contains($query,'FROM commercial_operation')) return [];
             if (str_contains($query,'FROM fact_rels')) return [];
             if (str_contains($query,'FROM factura_linia')) return [['SOURCE_ID'=>'18'],['SOURCE_ID'=>'17']];
@@ -166,5 +174,6 @@ final class ProjectionFenceLockStatement extends PDOStatement
         $values=array_values($this->rows[0]??[]);
         return array_key_exists($column,$values)?$values[$column]:false;
     }
+    public function closeCursor():bool{return true;}
     public function errorCode():?string {return '00000';}
 }

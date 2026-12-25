@@ -26,3 +26,7 @@ Per als wrappers de WEB i INTRA: `SIF_TRANSITIONAL_<PERFIL>_<PRE|PROD>_USER/PASS
 - Les rutes genèriques de `Intranet.php`, els mutadors dinàmics i els comptes antics de WEB/PAY/Intranet encara requereixen inventari complet i prova de revocació; no s'han de passar a un perfil dedicat per evitar el tripwire. La sessió compartida també acredita els grants reals mitjançant LEGACY_SHARED (només lectura + subconjunt acadèmic); no es poden reusar els comptes antics amb permisos amplis sota la frontera. Els circuits només DEV segueixen limitats (per exemple CourseOutcomeWriter i correcció d'identitat); les variants UC006/USOC amb gate de DEV/TEST/PRE no queden obertes a PROD per aquesta feina.
 - Les concessions exactes són el contracte del codi revisat, no una acreditació de l'esquema real. Cal revisar els noms de taula/columna i els motors en PRE i PROD, executar l'auditor per credencial, proves de DML negatiu (sobre còpia aïllada), alta/replay/rollback i les carreres creuades. Revisar també qualsevol worker separat de lliurament d'outbox abans d'autoritzar-li UPDATE.
 - Sense BD real ni desplegament en aquesta revisió. No qualificar ni activar la frontera, AEAT, QR, SMTP, TPV o crons. 
+
+
+## DEV (25/12/2026)
+Els perfils anteriors també tenen variant DEV (`web_dev`) i credencials `SIF_TRANSITIONAL_<PERFIL>_DEV_USER/PASSWORD`, sota la tríada i AEAT/QR 0. No es qualifiquen per defecte. [Guia DEV](../../../documentacio/07-operacio-i-desplegaments/DEV-TRES-FLAGS-TRANSVERSALS-2026-12-25.md).

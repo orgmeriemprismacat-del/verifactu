@@ -47,3 +47,20 @@
 -- GRANT UPDATE (`VALID_DESC`, `TIPUS_DESC`, `A_PAGAR`, `USOC_PAYMENT_MODEL`, `ENTITAT`) ON `web_pre`.`inscripcions` TO '<PRE_UC019_WRITER>'@'<host>';
 -- GRANT SELECT ON `gestio`.* TO '<PROD_UC019_WRITER>'@'<host>';
 -- GRANT UPDATE (`VALID_DESC`, `TIPUS_DESC`, `A_PAGAR`, `USOC_PAYMENT_MODEL`, `ENTITAT`) ON `gestio`.`inscripcions` TO '<PROD_UC019_WRITER>'@'<host>';
+
+-- DEV; same isolation; only separate shared projection writer may UPDATE PAGAMENT.
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_PAY_WEB_READER>'@'<host>';
+-- GRANT SELECT ON `intra\_dev`.* TO '<DEV_PAY_INTRA_READER>'@'<host>';
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_UC002_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`, `DATA PAG`, `INSC CURS`) ON `web_dev`.`inscripcions` TO '<DEV_UC002_WRITER>'@'<host>';
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_REDSYS_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`, `DATA PAG`, `INSC CURS`, `OBSERVACIONS`) ON `web_dev`.`inscripcions` TO '<DEV_REDSYS_WRITER>'@'<host>';
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_CLAIM_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`, `DATA PAG`, `INSC CURS`, `OBSERVACIONS`) ON `web_dev`.`inscripcions` TO '<DEV_CLAIM_WRITER>'@'<host>';
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_UC047_WRITER>'@'<host>';
+-- GRANT UPDATE (`FACTURA_RELACIONADA`, `OBSERVACIONS`) ON `web_dev`.`inscripcions` TO '<DEV_UC047_WRITER>'@'<host>';
+-- GRANT UPDATE (`OBSERVACIONS`) ON `web_dev`.`regal` TO '<DEV_UC047_WRITER>'@'<host>';
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_UC019_WRITER>'@'<host>';
+-- GRANT UPDATE (`VALID_DESC`, `TIPUS_DESC`, `A_PAGAR`, `USOC_PAYMENT_MODEL`, `ENTITAT`) ON `web_dev`.`inscripcions` TO '<DEV_UC019_WRITER>'@'<host>';
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_SHARED_PROJECTION_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`) ON `web_dev`.`inscripcions` TO '<DEV_SHARED_PROJECTION_WRITER>'@'<host>';

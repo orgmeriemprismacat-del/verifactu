@@ -59,7 +59,9 @@ class SharedTransitionalProjectionFence implements PendingRefundRuntimeFence
             if (empty($this->writer['dsn']) || empty($this->writer['user']) || empty($this->writer['password'])
                 || ($this->writer['user']??null)===($config['legacy_db']['user']??null))
                 throw new \LogicException('Dedicated WEB projection writer required');
+            ConnectionFactory::assertDedicatedWebWriter($config,$this->writer);
             $config['legacy_db']=$this->writer;
+            $config['legacy_db_profile']='shared_projection';
         }
         require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
         \SifDatabaseCredentialBoundary::assertSafe($config);

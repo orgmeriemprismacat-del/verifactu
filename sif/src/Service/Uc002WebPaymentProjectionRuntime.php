@@ -127,7 +127,8 @@ final class Uc002WebPaymentProjectionRuntime
         // Do not silently upgrade the existing SELECT-only WEB reader account.
         if ($writer['user'] === ($config['legacy_db']['user'] ?? null)) throw SifException::conflict('UC002 WEB writer must use a dedicated account');
         if (($config['env']??null)==='production' && !preg_match('/(?:^mysql:|;)dbname=gestio(?:;|$)/D',$writer['dsn'])) throw SifException::conflict('Production WEB writer target mismatch');
-        if(in_array($config['env']??null,['preproduction','production'],true)&&ManualLinkedRuntime::fenceEnabled()){
+        ManualLinkedRuntime::assertCoherentFence();
+        if(ManualLinkedRuntime::fenceEnabled()){
             ConnectionFactory::assertDedicatedWebWriter($config,$writer);
             $config['legacy_db_profile']='payment_projection';
         }

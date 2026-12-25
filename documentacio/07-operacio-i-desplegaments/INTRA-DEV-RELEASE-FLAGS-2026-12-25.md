@@ -102,3 +102,6 @@ FAC044 lectura: INTRA `INTRA_PENDING_REFUNDS_DEV=1`; PAY `SIF_PENDING_REFUNDS_DE
 ## 8. Preflight i evidència
 
 Verificar exactament host/BD, ACL ambdós apartats, SIF/WEB/intra aïllats, secrets HMAC, migracions i escriptors dedicats, inventari Redsys i retencions, no existència de journals pendents, locks/fence amb comptes i connexions físiques. Provar cada operació amb dades controlades, PDF sense QR, absència de remissió, recuperació amb mateix UUID i notificacions QA. Les mostres OFF no s'han modificat a ON. 5 scripts Node estàtics PASS; PHP i MySQL8/HTTP físics NV. No donar per GO un 200 de lectura ni la presència de codi. Els flags no desbloquegen un cas que falla validació de negoci.
+
+
+Actualització de codi: [tall CURS i fence transversal DEV](DEV-TRES-FLAGS-TRANSVERSALS-2026-12-25.md). La frontera ja no depèn del master manual; qualificació física i drenatge encara obligatoris, cap activació.

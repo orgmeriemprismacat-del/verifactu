@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** PRE/PROD dedicated WEB writer boundary. No flags are defined or set here.
+/** DEV/PRE/PROD dedicated WEB writer boundary. No flags are defined or set here.
  *  Mirror verbatim in WEB, INTRANET and SIF. Database grants, not SQL text,
  *  constrain raw mysqli/PDO calls, including transaction-local helpers.
  */
@@ -53,24 +53,29 @@ final class TransitionalDedicatedWebWriter
     public static function requested(): bool
     {
         $suffix=self::suffix();
+        if($suffix==='DEV')return getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1';
         return $suffix!==null && (getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')==='1'
             ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')==='1');
     }
     public static function profiles(): array { return array_keys(self::PROFILES); }
     private static function suffix(): ?string
-    { return match(getenv('SIF_ENV')){'preproduction'=>'PRE','production'=>'PROD',default=>null}; }
+    { return match(getenv('SIF_ENV')){'development'=>'DEV','preproduction'=>'PRE','production'=>'PROD',default=>null}; }
     private static function deny(): never
     { throw new RuntimeException('Dedicated WEB writer unavailable or privileges not verified',503); }
     private static function qualify(string $profile): void
     {
         $suffix=self::suffix();
-        if(!isset(self::PROFILES[$profile])||$suffix===null
-            ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')!=='1'
-            ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')!=='1'
+        $qualified=$suffix==='DEV'
+            ? getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1'
+                && getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')==='1'
+                && getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')==='1'
+            : $suffix!==null && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')==='1'
+                && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')==='1';
+        if(!isset(self::PROFILES[$profile])||!$qualified
             ||getenv('SIF_AEAT_ENABLED')!=='0'||getenv('SIF_FISCAL_QR_ENABLED')!=='0')self::deny();
     }
     private static function schema(): string
-    { return self::suffix()==='PRE'?'web_pre':'gestio'; }
+    { return match(self::suffix()){'DEV'=>'web_dev','PRE'=>'web_pre','PROD'=>'gestio',default=>''}; }
     public static function settings(string $profile,array $base): array
     {
         if(!self::requested())return $base;
@@ -98,7 +103,7 @@ final class TransitionalDedicatedWebWriter
         foreach($existing as $other=>$prefix)if($other!==$profile)$prefixes[]=$prefix;
         foreach(array_keys(self::PROFILES) as $other) {
             if($other!==$profile)$prefixes[]='SIF_TRANSITIONAL_'.$other.'_'.self::suffix();
-            $prefixes[]='SIF_TRANSITIONAL_'.$other.'_'.(self::suffix()==='PRE'?'PROD':'PRE');
+            foreach(['DEV','PRE','PROD'] as $target)if($target!==self::suffix())$prefixes[]='SIF_TRANSITIONAL_'.$other.'_'.$target;
         }
         foreach($prefixes as $prefix){
             $u=getenv($prefix.'_USER');$p=getenv($prefix.'_PASSWORD');
@@ -138,7 +143,7 @@ final class TransitionalDedicatedWebWriter
      */
     public static function assertGrants(array $grants,string $schema,string $profile,bool $literal=false): void
     {
-        if(!isset(self::PROFILES[$profile])||!in_array($schema,['web_pre','gestio'],true)||!$grants)self::deny();
+        if(!isset(self::PROFILES[$profile])||!in_array($schema,['web_dev','web_pre','gestio'],true)||!$grants)self::deny();
         $expected=self::PROFILES[$profile];$actual=[];$read=false;
         foreach($grants as $grant){
             if(!is_string($grant)||preg_match('/\bWITH\s+(?:GRANT|ADMIN)\s+OPTION\b/i',$grant)
