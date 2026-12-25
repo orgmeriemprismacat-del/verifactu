@@ -1,6 +1,6 @@
 /* FAC044 uses the shared INTRA shell. Page-local styles must never affect its sidebar or header. */
-#refund-workspace{width:min(1160px,100%);margin:0 auto 30px;font:14px/1.5 "Open Sans",Arial,sans-serif;color:#314761}
-#refund-workspace .card{flex-direction:row}
+#refund-workspace{width:100%;min-width:0;margin:0 0 24px;font-family:inherit;font-size:14px;line-height:1.5;color:#314761}
+#refund-workspace .refund-summary-card{flex-direction:row;margin:0;width:100%;min-width:0;min-height:110px}
 #refund-workspace .row{margin:0}
 #refund-workspace .row>*{width:auto;max-width:100%;padding:0}
 #refund-workspace [hidden]{display:none!important}
@@ -14,7 +14,7 @@
 #refund-workspace dialog #actions{scroll-margin-top:85px}
 #refund-workspace #editor{background:white;padding:13px;border-radius:8px}
 #refund-workspace #editor input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
-#refund-workspace #q{width:100%;flex-basis:100%}
+#refund-workspace #q{width:auto;flex:1 1 280px;min-width:0}
 #refund-workspace #detail button{white-space:normal}
 #refund-workspace *{box-sizing:border-box}
 #refund-workspace header,#refund-workspace section,#refund-workspace .row,#refund-workspace nav,#refund-workspace footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -33,14 +33,14 @@
 #refund-workspace .right{margin-left:auto}
 #refund-workspace .primary,#refund-workspace .primary:hover{background:#08666a;color:white;border-color:transparent}
 #refund-workspace .link{background:none;border:none;color:#11666d;padding:5px}
-#refund-workspace .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
-#refund-workspace .card,#refund-workspace article,#refund-workspace aside{background:white;border:1px solid #dce5e9;border-radius:13px;box-shadow:0 3px 8px #233f5005}
-#refund-workspace .card{padding:18px 22px;text-align:left;display:flex;align-items:center;gap:16px}
-#refund-workspace .card b{font-size:30px;display:block;color:var(--c);letter-spacing:-1px}
-#refund-workspace .card small{font-weight:400}
+#refund-workspace .refund-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:16px;margin:8px 0 16px}
+#refund-workspace .refund-summary-card,#refund-workspace article,#refund-workspace aside{background:white;border:1px solid #dce5e9;border-radius:13px;box-shadow:0 3px 8px #233f5005}
+#refund-workspace .refund-summary-card{padding:18px 22px;text-align:left;display:flex;align-items:center;gap:16px}
+#refund-workspace .refund-summary-card b{font-size:30px;display:block;color:var(--c);letter-spacing:-1px}
+#refund-workspace .refund-summary-card small{font-weight:400}
 #refund-workspace .icon{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--bg);color:var(--c);flex:none}
 #refund-workspace svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#refund-workspace .layout{display:grid;grid-template-columns:268px minmax(0,1fr);gap:18px;align-items:start}
+#refund-workspace .refund-layout{display:grid;grid-template-columns:268px minmax(0,1fr);gap:16px;align-items:start}
 #refund-workspace aside{padding:8px}
 #refund-workspace aside button{display:flex;width:100%;text-align:left;align-items:center;gap:10px;border:1px solid transparent;padding:12px 9px;margin:2px 0}
 #refund-workspace aside button.active,#refund-workspace aside button:hover{background:var(--bg);color:var(--c)}
@@ -74,16 +74,16 @@
 #refund-workspace .line{padding:9px 0;border-bottom:1px solid #dee7ea}
 #refund-workspace #msg{color:#08666a;font-weight:bold}
  @media(max-width:950px){
-#refund-workspace .layout{grid-template-columns:1fr}
+#refund-workspace .refund-layout{grid-template-columns:1fr}
 #refund-workspace aside{display:flex;overflow:auto}
 #refund-workspace aside button{min-width:max-content}
 #refund-workspace aside hr{display:none}
 }
 @media(max-width:650px){
-#refund-workspace .cards{gap:7px}
-#refund-workspace .card{padding:10px;font-size:13px}
-#refund-workspace .card b{font-size:23px}
-#refund-workspace .card .icon,#refund-workspace header span,#refund-workspace th{display:none}
+#refund-workspace .refund-summary{grid-template-columns:1fr;gap:10px}
+#refund-workspace .refund-summary-card{padding:10px;font-size:13px}
+#refund-workspace .refund-summary-card b{font-size:23px}
+#refund-workspace .refund-summary-card .icon,#refund-workspace header span,#refund-workspace th{display:none}
 #refund-workspace td{display:block;padding:3px 14px!important;border:none}
 #refund-workspace tr{display:grid;grid-template-columns:1fr auto;padding:10px 0;border-bottom:1px solid #dee7ea}
 #refund-workspace td:first-child{grid-column:1/-1}
@@ -91,7 +91,8 @@
 #refund-workspace .stats{grid-template-columns:1fr 1fr}
 #refund-workspace h1{font-size:23px}
 #refund-workspace #detail{padding:14px}
-#refund-workspace nav select{width:46%}
+#refund-workspace nav select{width:calc(50% - 4px)}
+#refund-workspace #q{width:100%;flex-basis:100%}
 }
 #refund-workspace dialog#modal{width:min(1120px,97vw);max-width:98vw;height:min(890px,95vh);max-height:96vh;overflow:hidden;border-radius:14px}
 #refund-workspace #modal[open],#refund-workspace #detail{display:flex;flex-direction:column}
@@ -154,11 +155,11 @@
 #refund-workspace header small,#refund-workspace #modal header small{font:bold 11px/1.5 Arial;color:#d8f1ff;letter-spacing:.65px;text-transform:uppercase}
 #refund-workspace h1{font-size:22px;letter-spacing:0}
 #refund-workspace button,#refund-workspace input,#refund-workspace select,#refund-workspace textarea{border-radius:6px;border-color:#c9dce8;padding:8px 11px}
-#refund-workspace button,#refund-workspace .link,#refund-workspace #modal .drop button{color:#1e6093}
+#refund-workspace button,#refund-workspace .link,#refund-workspace #modal .drop button{color:var(--blauPrisma,#496baa)}
 #refund-workspace button:hover{background:#eff7ff}
-#refund-workspace #modal header{background:#145680;padding:14px 25px}
+#refund-workspace #modal header{background:var(--blauPrisma,#496baa);padding:14px 25px}
 #refund-workspace #modal header button{background:white;color:#185684}
-#refund-workspace #modal h2,#refund-workspace #modal h3,#refund-workspace h2{color:#185684}
+#refund-workspace #modal h2,#refund-workspace #modal h3,#refund-workspace h2{color:#314761}
 #refund-workspace h2{font-size:18px}
 #refund-workspace #modal .primary{background:#186293;color:white}
 #refund-workspace #modal .red{color:#ae3541}
@@ -176,9 +177,9 @@
 #refund-workspace #modal .cols{gap:26px}
 #refund-workspace #modal #bar{background:#f2f7f9}
 #refund-workspace #modal #inside{padding:16px 26px}
-#refund-workspace .card,#refund-workspace article,#refund-workspace aside{border-radius:9px;border-color:#d6e0e9;box-shadow:0 2px 3px #264e6e06}
-#refund-workspace .card{color:#20597e}
-#refund-workspace .card b{font-size:26px}
+#refund-workspace .refund-summary-card,#refund-workspace article,#refund-workspace aside{border-radius:9px;border-color:#d6e0e9;box-shadow:0 2px 3px #264e6e06}
+#refund-workspace .refund-summary-card{color:#20597e}
+#refund-workspace .refund-summary-card b{font-size:26px}
 #refund-workspace .icon{border-radius:8px}
 #refund-workspace aside button{color:#314761}
 #refund-workspace aside .active{box-shadow:inset 3px 0 var(--c)}
@@ -195,7 +196,7 @@
 
 @media(max-width:650px){
 #refund-workspace #modal header,#refund-workspace #modal #inside{padding:12px}
-#refund-workspace .card b{font-size:20px}
+#refund-workspace .refund-summary-card b{font-size:20px}
 #refund-workspace #modal #tabs{flex-wrap:wrap}
 #refund-workspace #modal #tabs button{font-size:12px;padding:5px}
 #refund-workspace #modal #tabs svg{display:none}
@@ -217,3 +218,31 @@
 #refund-workspace #rows .link{padding:0;text-align:left}
 #refund-workspace #modal .choose button[aria-pressed=true]{background:#e5f1fc;color:#195589;border-color:#267ab0}
 #refund-workspace #bar button:disabled{opacity:.65;cursor:not-allowed}
+
+
+/* Shared workspace owns the page heading, background and gutters. Only the
+   workflow-specific controls are styled here; never reuse the global .card
+   (its first-of-type margin is intentional on legacy form screens). */
+#refund-workspace .refund-summary-card[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+#refund-workspace .refund-summary-card small{line-height:1.4}
+#refund-workspace .refund-layout>article{min-width:0}
+#refund-workspace .refund-layout>article>section{padding:14px 18px 10px}
+#refund-workspace #heading{font-weight:600}
+#refund-workspace #menu button{min-height:58px}
+#refund-workspace #rows tr[data-row]{cursor:pointer}
+#refund-workspace #rows tr[data-row]:hover,#refund-workspace #rows tr:focus-within{background:#eef4fa}
+#refund-workspace #rows td{vertical-align:middle}
+#refund-workspace #rows .link{font-weight:600;white-space:normal;overflow-wrap:anywhere}
+#refund-workspace #refund-advanced{margin:16px 0 0;padding:0 16px;border:1px solid #d6e0e9;border-radius:9px;background:#fff}
+#refund-workspace #refund-advanced>summary{color:var(--blauPrisma,#496baa);padding:12px 0}
+#refund-workspace .refund-tool{border-top:1px solid #e1eaec;padding:0 0 12px}
+#refund-workspace .refund-tool summary{color:#314761}
+#refund-workspace .refund-tool input[type=file]{max-width:100%}
+#refund-workspace .refund-tool ul{padding-left:20px;overflow-wrap:anywhere}
+#refund-workspace .refund-tool button{white-space:normal}
+@media(max-width:650px){
+  #refund-workspace .refund-summary-card{min-height:84px}
+  #refund-workspace .refund-summary-card .icon{display:inline-grid;width:34px;height:34px}
+  #refund-workspace .refund-layout>article>section{padding:12px}
+  #refund-workspace .refund-tool input[type=file]{width:100%}
+}
