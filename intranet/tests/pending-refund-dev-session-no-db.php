@@ -28,6 +28,7 @@ class FixtureStatement {
             str_contains($this->sql,'SELECT ID,USUARI,NOM,COGNOMS') => $this->bound === 'meriem_developer'
                 ? [[FixtureState::$id,'meriem_developer','Nom','Fixture']] : [],
             str_contains($this->sql,'SELECT VALOR FROM params') => $this->bound === 'keyEncriptar' ? [[FixtureState::$key]] : [],
+            str_contains($this->sql,'SELECT ROLS_VISUALITZAR FROM apartats') => $this->bound === '/alumnes/factura/' ? [['78']] : [],
             str_contains($this->sql,'SELECT PASSWORD, ROLS, MENU_EXT') => $this->bound === 'meriem_developer'
                 ? [[FixtureState::$credential,FixtureState::$roles,'menu']] : [],
             default => throw new RuntimeException('Unexpected fixture SQL'),
@@ -51,6 +52,13 @@ class InvoiceReadDatabaseConnection {
 class ConnexioIntranet extends InvoiceReadDatabaseConnection {}
 class ConnexioWeb extends InvoiceReadDatabaseConnection {}
 class IntranetRuntimeEnvironment { public static function load(): bool { return true; } }
+// Rendering itself is out of scope; exercise actual context and actual ACL
+// against a view stub that records the authenticated serialized principal.
+class Intranet {
+    public string $route = '';
+    public function __construct(public string $principal) {}
+    public function setUrl(string $route): void { $this->route=$route; }
+}
 
 $source = dirname(__DIR__);
 $root = sys_get_temp_dir().'/fac044-dev-session-'.bin2hex(random_bytes(6));
@@ -60,10 +68,10 @@ $check = static function (bool $ok, string $label) use (&$checks): void {
     if (!$ok) throw new RuntimeException($label);
     ++$checks;
 };
-$fixtureFiles=['IntranetDevAccess.php','IntranetDevAllowedAccount.php','SifAuthenticatedActor.php','Text.php','Usuari.php','inc/comprovarSessio.php'];
+$fixtureFiles=['IntranetDevAccess.php','IntranetDevAllowedAccount.php','SifAuthenticatedActor.php','Text.php','Usuari.php','inc/comprovarSessio.php','LegacyInvoiceReadContext.php','LegacyInvoiceReadAuthorization.php','PendingRefundRoute.php'];
 foreach (['app/inc','public/sessions','private/config'] as $directory) mkdir($root.'/'.$directory,0700,true);
 foreach ($fixtureFiles as $file) copy($source.'/app/'.$file,$root.'/app/'.$file);
-foreach (['ConnexioIntranet.php','ConnexioWeb.php','IntranetRuntimeEnvironment.php'] as $file) file_put_contents($root.'/app/'.$file,"<?php\n");
+foreach (['ConnexioIntranet.php','ConnexioWeb.php','IntranetRuntimeEnvironment.php','Intranet.php'] as $file) file_put_contents($root.'/app/'.$file,"<?php\n");
 file_put_contents($root.'/public/index.php',"<?php\n");
 file_put_contents($root.'/public/gestio-devolucions.php',"<?php\n");
 $scope = ['format'=>'PRISMA_INTRA_DEV_ACCESS_V2','account_id'=>17,'username'=>'meriem_developer',
@@ -108,13 +116,39 @@ try {
     $check($home['operator_name']==='Nom Fixture','operator name comes from current row');
     session_write_close();
 
-    // Reproduce the old gateway's private-root working directory. With a
-    // relative save_path, strict mode cannot recover the public session there.
+    // A generic legacy gateway changes cwd before authentication. Resolve the
+    // same relative configuration again as a fresh PHP request would.
     mkdir($root.'/sessions',0700);
     chdir($root);
     session_id($id);
-    $start->invoke(null);
-    $check(!isset($_SESSION['usuari']) && session_id()!==$id, 'old private cwd loses the public session');
+    ini_set('session.save_path','sessions');
+    $_SERVER['SCRIPT_FILENAME']=$root.'/public/index.php';
+    $_SERVER['REQUEST_URI']='/comunicats/servei-atencio/';
+    FixtureState::$roles='8|78';
+    $general = static function () use ($root): array {
+        $callerRoot = $root;
+        require $root.'/app/inc/comprovarSessio.php';
+        if ($root !== $callerRoot) throw new RuntimeException('Session bootstrap changed caller root');
+        return [$configOk,$intraSessionStage,$intraSessionFailureStatus,$intraSessionDevIdentity];
+    };
+    [$ok,$generalStage,$generalStatus,$identity]=$general();
+    $check($ok && $generalStage==='SESSION_OK' && $generalStatus===200 && session_id()===$id, 'private cwd opens the home session');
+    $check(session_save_path()===$root.'/public/sessions', 'relative storage is pinned to the login directory');
+    $live=unserialize($_SESSION['usuari'],['allowed_classes'=>['Usuari','Text']]);
+    $check($live->getRols()===['8','78'] && $identity['operator_name']==='Nom Fixture', 'generic route uses live roles and verified identity');
+    $check(!isset($_SESSION['intranet']), 'legacy view object is not an authentication prerequisite');
+    require $root.'/app/LegacyInvoiceReadContext.php';
+    [$reader,$context]=LegacyInvoiceReadContext::open();
+    $check($reader->getRols()===['8','78'] && $context->route==='/alumnes/factura/', 'direct legacy read rebuilt after actual ACL');
+    $check($context->principal===$_SESSION['usuari'], 'legacy read context has the current principal');
+    FixtureState::$roles='8';
+    try {
+        LegacyInvoiceReadContext::open();
+        $check(false,'legacy ACL cannot be bypassed');
+    } catch (RuntimeException $denied) {
+        $check($denied->getCode()===403,'direct legacy read denies revoked route role');
+    }
+    FixtureState::$roles='78';
     session_write_close();
     chdir($root.'/public');
 
@@ -129,6 +163,10 @@ try {
     $check(session_id()===$id && $fac['user']->getRols()===['78'],'FAC044 opens same session and refreshed roles');
     $check($fac['operator_name']==='Nom Fixture','FAC044 mutation operator verified without browser data');
     $check(session_name()==='PRISMA_INTRA_DEV_SESSION','one canonical session cookie');
+    $_SERVER['HTTPS']='off'; $_SERVER['SERVER_PORT']='80';
+    [$ok,$generalStage,$generalStatus]=$general();
+    $check(!$ok && $generalStatus===401 && $generalStage==='SESSION_SCOPE','generic route fails closed without HTTPS');
+    $_SERVER['HTTPS']='on'; $_SERVER['SERVER_PORT']='443';
 
     // Exercise denials via the exact common method, before business ACL/PAY.
     $deny = static function (string $expected, int $expectedStatus) use ($validate,$scope,$check): void {

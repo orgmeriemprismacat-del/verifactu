@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-COMMON-BROWSER-AUTH-2026-12-25-01 — Autenticació DEV comuna d'Inici i apartats
+
+**ACORDADA expressament per Meriem:** autenticació comuna, correcció del cwd/session storage i col·lisió de variables, 28 AJAX de comunicats i context de lectura, UC130 canònic; integrar main en transitori, cap flag. PHP WASM 24 + UC007 19 + FAC044 16 comprovacions PASS; ACL i intake PASS; hosting/HTTP/MySQL NV. Pins de release no aprovats ni canviats. [Decisió i evidència](./DEC-INTRA-COMMON-BROWSER-AUTH-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-V10-2026-12-25-01 — Paritat de factura manual V10
 
 **ACORDADA expressament per Meriem:** recuperar interacció de la maqueta, integrar main, mode transitori, cap flag. Cerca per correu exacte, selecció i passos comuns, controls de cobrament i previsualització vinculada/rectificativa, correcció ownership del statement de lectura; gates intactes. [Decisió, límits i proves](./DEC-INTRA-FACTURA-MANUAL-V10-2026-12-25-01.md). Node i PHP 8.5 WASM fixture PASS; render/HTTP/MySQL/FTP NV.
