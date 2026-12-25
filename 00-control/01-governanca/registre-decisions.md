@@ -1,3 +1,9 @@
+## 2026-12-25 · DEC-INTRA-DEV-RELEASE-2026-12-25-01 — Admissió opt-in DEV de factura manual vinculada
+
+**ACORDADA expressament per Meriem:** resoldre els bloquejos de release DEV i integrar amb main, mode transitori, sense activar cap flag. Porta mestra PAY absent/OFF, dependències i ACL/HMAC/cobertura/fence preservats, entrada Passar pagaments amb ACL pròpia cap al workspace canònic, escriptors antics bloquejats. SUPERADA PARCIALMENT la porta 503 incondicional de l'entrada i terminals vinculats DEV; PRE/PROD i normes fiscals no es modifiquen. Proves Node estàtiques PASS; PHP/QA físics NV. [Decisió](DEC-INTRA-DEV-RELEASE-2026-12-25-01.md) · [Guia per runtime](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-RELEASE-FLAGS-2026-12-25.md).
+
+---
+
 ## 2026-12-25 · DEC-INTRA-FAC044-EDICIO-LLISTAT-2026-12-25-01 — Edició del curs al llistat de devolucions
 
 **ACORDADA expressament per Meriem** (petició de mostrar l'edició a Expedients oberts). FAC-044/V5: presentar el mes i l'any de l'edició històrica a partir de la clau d'anul·lació o el codi complet ANY+CURS+MES, sense modificar dades ni autoritzar operacions. Mateix renderer als altres filtres; cerca per MM/AAAA i valor no disponible si no és identificable. [Decisió i evidència](DEC-INTRA-FAC044-EDICIO-LLISTAT-2026-12-25-01.md). Complementa DEC-INTRA-2178-V5-2026-12-12-01; no supera cap regla econòmica/fiscal. Controls OFF, QA i desplegament NV.

@@ -11,19 +11,20 @@ $read=static function(string $p)use($root):string {
 };
 $intra=$read('intranet/app/ajax/alumnes/uc023FirstManualSettlement.php');
 $pay=$read('sif/public/api/payments/uc023-first-manual-settlement.php');
-$client=$read('intranet/SifInternalApiClient.php');
-$session=$read('intranet/Uc023FirstManualSettlementSessionJournal.php');
-$page=$read('intranet/alumnes-pagaments.php');
+$client=$read('intranet/app/SifInternalApiClient.php');
+$session=$read('intranet/app/Uc023FirstManualSettlementSessionJournal.php');
+$page=$read('intranet/app/pages/alumnes-pagaments.php');
 $js=$read('intranet/public/js/uc023-first-manual-settlement.js');
 $checks=[
  'Intranet terminal hard-503 before session and money'=>
     strpos($intra,'http_response_code(503);')!==false
     && strpos($intra,'http_response_code(503);')<
-        strpos($intra,"require_once $root.'/Uc002PaymentAccess.php';"),
- 'PAY terminal hard-503 before HMAC/fiscal'=>
-    strpos($pay,'http_response_code(503);')!==false
-    && strpos($pay,'http_response_code(503);')<
-        strpos($pay,"require dirname(__DIR__,3) . '/src/autoload.php';"),
+        strpos($intra,"require_once \$root.'/app/Uc002PaymentAccess.php';"),
+ 'PAY terminal requires explicit operation, HMAC and live workspace ACL'=>
+    strpos($pay,"ManualLinkedRuntime::writeEnabled('UC023'")!==false
+    && strpos($pay,"ManualLinkedRuntime::writeEnabled('UC023'")<strpos($pay,'->authenticate(')
+    && strpos($pay,'->authenticate(')<strpos($pay,'ManualLinkedRuntime::begin(')
+    && strpos($pay,'ManualLinkedRuntime::begin(')<strpos($pay,'->execute('),
  'Intranet always checks editor role, CSRF and origin'=>
     str_contains($intra,'Uc002PaymentAccess::open(true)')
     && str_contains($intra,'IntranetMutationCsrf::assertValid')
@@ -41,12 +42,13 @@ $checks=[
     && strpos($intra,'session_write_close()')<
         strpos($intra,'->settleUc023FirstManual('),
  'ambiguous commit is never declared to have failed'=>
-    str_contains($intra,"'payment_registered'=>$attempted?null:false")
+    str_contains($intra,"'payment_registered'=>\$attempted?null:false")
     && str_contains($intra,"'retry_payment'=>false")
     && str_contains($js,'attempted=true;'),
- 'page retains 503 and connects terminal only behind it'=>
-    str_contains($page,'http_response_code(503);')
-    && str_contains($page,'uc023-first-manual-settlement.js'),
+ 'page gated and links only to canonical manual workspace'=>
+    str_contains($page,'Uc002PaymentAccess::devEntryEnabled()')
+    && strpos($page,'Uc002PaymentAccess::open(true)')<strpos($page,'Location: /facturacio/factures/crear-factura-manual/')
+    && !str_contains($page,'uc023-first-manual-settlement.js'),
 ];
 foreach ($checks as $name=>$ok) {
     if (!$ok) {fwrite(STDERR,'FAIL '.$name.PHP_EOL);exit(1);}

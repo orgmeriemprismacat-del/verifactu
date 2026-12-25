@@ -23,7 +23,7 @@ final class ManualLinkedCollectionCommand
 
     public static function enabled(array $config):bool
     {
-        return ((($config['env']??null)==='development'&&getenv('SIF_ENV')==='development'&&getenv('SIF_MANUAL_LINKED_COLLECTION_DEV_ENABLED')==='1')||ManualLinkedRuntime::writeEnabled('COLLECTION',$config))
+        return ManualLinkedRuntime::writeEnabled('COLLECTION',$config)
             &&getenv('SIF_UC002_ORDINARY_CORE_ENABLED')==='1'
             &&SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled();
     }

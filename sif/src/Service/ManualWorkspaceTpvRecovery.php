@@ -17,6 +17,7 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
  * CHARGE, fiscal payload, callback signature, or queue lease is fabricated. */
 final class ManualWorkspaceTpvRecovery
 {
+    // Legacy compile-time release remains OFF; explicit environment admission is in ManualLinkedRuntime.
     public const TERMINAL_RELEASED=false;
 
     private static function authorize(PDO $db,array $config,array $actor,bool $write):void

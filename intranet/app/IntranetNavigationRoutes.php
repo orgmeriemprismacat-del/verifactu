@@ -176,7 +176,10 @@ final class IntranetNavigationRoutes
         // use the same controller and unique ACL catalog row.
         if (in_array($route, ['/gestio/devolucions/', '/facturacio/gestio-devolucions/'], true)
             && getenv('INTRA_PENDING_REFUNDS_DEV') !== '1') return null;
-        if ($route === '/alumnes/pagaments/') return null; // unconditional release fence
+        if ($route === '/alumnes/pagaments/') {
+            require_once __DIR__.'/Uc002PaymentAccess.php';
+            if (!Uc002PaymentAccess::devEntryEnabled()) return null;
+        }
         if ($route === '/alumnes/genera-factura-abans-pagar/') {
             require_once __DIR__ . '/SifInvoiceBeforePaymentAccess.php';
             if (!SifInvoiceBeforePaymentAccess::devEnabled()) return null;

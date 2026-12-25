@@ -27,7 +27,9 @@ assert(handoff.indexOf('->assertPersisted(')<handoff.indexOf('->beforeCommit('))
 assert(handoff.indexOf('->beforeCommit(')<handoff.indexOf('if (!$db->commit())'));
 assert.match(writer,/UC023 later event cannot use first issuer path/);
 assert.match(writer,/\$workspaceGuard->assertPayload\(/);
-assert(terminal.indexOf('http_response_code(503)')<terminal.indexOf('CONFIRM_WORKSPACE_LATER_MANUAL'));
+assert(terminal.indexOf("ManualLinkedRuntime::writeEnabled('LATER'")>=0);
+assert(terminal.indexOf("ManualLinkedRuntime::writeEnabled('LATER'")<terminal.indexOf('->authenticate('));
+assert(terminal.indexOf('ManualLinkedRuntime::begin(')<terminal.indexOf('->execute('));
 assert(u4.indexOf('->reserve($sif')<u4.indexOf('->issueBeforePayment('));
 assert.match(u4,/CONFIRM_FISCAL_SNAPSHOT/);
 assert.match(u4,/BINARY a.ACTOR_ID=BINARY/);

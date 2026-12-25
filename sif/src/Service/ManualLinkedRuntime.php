@@ -7,7 +7,7 @@ use PDO;
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Exception\SifException;
 
-/** Isolated, opt-in PRE/PROD workspace admission. No configuration is enabled here. */
+/** Isolated, opt-in linked workspace admission. DEV has separate existing operation flags; PRE/PROD keep their qualified scopes. */
 final class ManualLinkedRuntime
 {
     private const SCOPES=['UC004','UC023','LATER','COLLECTION','SHARED_COLLECTION','SHARED_FISCAL',
@@ -33,26 +33,74 @@ final class ManualLinkedRuntime
     }
     /** Request bit closes the legacy channels even before qualification. */
     public static function fenceRequested():bool
-    {return self::flag('PAYMENT_PROJECTION_FENCE')||self::flag('PAYMENT_PROJECTION_FENCE_QUALIFIED');}
+    {return getenv('SIF_ENV')==='development'
+        ? getenv('SIF_MANUAL_LINKED_DEV_RELEASE_ENABLED')==='1'
+            && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1'
+        : self::flag('PAYMENT_PROJECTION_FENCE')||self::flag('PAYMENT_PROJECTION_FENCE_QUALIFIED');}
     public static function assertCoherentFence():void
     {
         if(self::fenceRequested()&&!self::fenceEnabled())throw SifException::unavailable('Cross-channel fence not qualified; retry original operation');
     }
     public static function fenceEnabled():bool
     {
+        if (getenv('SIF_ENV')==='development') {
+            return getenv('SIF_MANUAL_LINKED_DEV_RELEASE_ENABLED')==='1'
+                && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1'
+                && getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')==='1'
+                && getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')==='1'
+                && TransitionalCronEnvironment::runtimeTransitional();
+        }
         return self::flag('PAYMENT_PROJECTION_FENCE') && self::flag('PAYMENT_PROJECTION_FENCE_QUALIFIED')
             && TransitionalCronEnvironment::runtimeTransitional();
     }
+    /**
+     * DEV release candidate: no flag is set by code. Require the explicit
+     * transitional fiscal pause and the real cross-channel fence prerequisites.
+     * The per-command services still check their own roles, evidence and gates.
+     */
+    public static function devWriteEnabled(string $scope,?array $config=null):bool
+    {
+        if (getenv('SIF_ENV')!=='development'
+            || getenv('SIF_MANUAL_LINKED_DEV_RELEASE_ENABLED')!=='1'
+            || !self::fenceEnabled()
+            || ($config!==null && (($config['env']??null)!=='development'
+                || ($config['aeat']['send_enabled']??null)!==false
+                || ($config['documents']['fiscal_qr_enabled']??null)!==false))) return false;
+        $flags=match($scope) {
+            'UC004'=>['SIF_MANUAL_UC004_WORKSPACE_WRITE_ENABLED','SIF_UC004_TRANSITIONAL_DEV_ENABLED'],
+            'UC023','LATER'=>array_merge(['SIF_MANUAL_LINKED_UC023_DEV_ENABLED','SIF_UC023_FISCAL_APPROVAL_PREVIEW_ENABLED',
+                'SIF_UC023_FISCAL_APPROVAL_WRITE_ENABLED','SIF_UC023_HUMAN_BANK_REVIEW_ENABLED',
+                'SIF_UC023_HUMAN_BANK_REVIEW_SETTLEMENT_ENABLED','SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED'],
+                $scope==='LATER'?['SIF_UC023_LATER_MANUAL_ATOMIC_ENABLED','SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED']:[]),
+            'COLLECTION'=>['SIF_MANUAL_LINKED_COLLECTION_DEV_ENABLED','SIF_UC002_ORDINARY_CORE_ENABLED'],
+            'SHARED_COLLECTION','SHARED_FISCAL'=>['SIF_MANUAL_SHARED_WORKSPACE_WRITE_ENABLED','SIF_MANUAL_SHARED_RECEIPT_ENABLED'],
+            'HISTORICAL_RECEIPT'=>['SIF_MANUAL_LINKED_COLLECTION_DEV_ENABLED'],
+            'HISTORICAL_FISCAL'=>['SIF_MANUAL_HISTORICAL_FISCAL_DEV_ENABLED'],
+            'TPV'=>['SIF_MANUAL_TPV_QUEUE_RECOVERY_ENABLED'],
+            'RECTIFICATION'=>['SIF_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED'],
+            'MAIL'=>['SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED'],
+            'RECOVERY'=>[],
+            default=>null,
+        };
+        if ($flags===null) return false;
+        if ($scope==='RECOVERY') return getenv('SIF_UC023_WORKSPACE_POSTCOMMIT_RECOVERY_ENABLED')==='1'
+            || getenv('SIF_MANUAL_SHARED_WORKSPACE_PROJECTION_ENABLED')==='1';
+        foreach($flags as $flag) if(getenv($flag)!=='1') return false;
+        return true;
+    }
     public static function writeEnabled(string $scope,?array $config=null):bool
     {
+        if (getenv('SIF_ENV')==='development') return self::devWriteEnabled($scope,$config);
         return in_array($scope,self::SCOPES,true) && self::readEnabled($config)
             && self::flag('MANUAL_'.($scope==='UC004'?'UC004_WRITE':$scope)) && self::fenceEnabled();
     }
     public static function active(?string $scope=null,bool $write=false):bool
     {
         return self::$scope!==null && ($scope===null || self::$scope===$scope)
-            && (!$write || self::$write) && self::readEnabled()
-            && (!$write || self::writeEnabled(self::$scope));
+            && (!$write || self::$write)
+            && (getenv('SIF_ENV')==='development'
+                ? self::$write && self::devWriteEnabled(self::$scope)
+                : self::readEnabled() && (!$write || self::writeEnabled(self::$scope)));
     }
     public static function schema(string $kind):string
     { return TransitionalBusinessRuntime::schema($kind); }
@@ -88,8 +136,10 @@ final class ManualLinkedRuntime
     /** Must be called only after verification of the signed internal request. */
     public static function begin(array $config,PDO $sif,array $actor,string $scope,bool $write):void
     {
+        $dev=getenv('SIF_ENV')==='development';
         if (self::$scope!==null || !in_array($scope,self::SCOPES,true)
-            || !self::readEnabled($config) || !TransitionalBusinessRuntime::payRequest($_SERVER)
+            || ($dev ? (!$write || !self::devWriteEnabled($scope,$config)) : !self::readEnabled($config))
+            || !TransitionalBusinessRuntime::payRequest($_SERVER)
             || ($write && !self::writeEnabled($scope,$config)))
             throw SifException::unavailable('Manual linked runtime disabled');
         TransitionalBusinessRuntime::assertDatabase($sif,'sif');

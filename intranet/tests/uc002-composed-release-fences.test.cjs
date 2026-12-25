@@ -13,7 +13,6 @@ const oldGets = [
   'intranet/app/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php'
 ];
 const disabled = [
-  'intranet/app/pages/alumnes-pagaments.php',
   'intranet/app/ajax/alumnes/efectuarPagament.php',
   'intranet/app/ajax/alumnes/uc002ModalConsulta.php',
   'intranet/app/ajax/alumnes/uc002ObservacionsPagament.php',
@@ -24,6 +23,11 @@ const disabled = [
 ];
 
 let count = 0;
+const entry=file('intranet/app/pages/alumnes-pagaments.php');
+assert(entry.indexOf('Uc002PaymentAccess::devEntryEnabled()')<entry.indexOf('Uc002PaymentAccess::open(true)'));
+assert(entry.indexOf('Uc002PaymentAccess::open(true)')<entry.indexOf('Location: /facturacio/factures/crear-factura-manual/'));
+assert.doesNotMatch(entry,/registerPayment|issueInvoice|efectuarPagament|applyCredit/);
+count++;
 for (const p of oldGets) {
   const text = file(p);
   assert.match(text, /http_response_code\(\s*410\s*\)/, p);
@@ -41,7 +45,7 @@ for (const p of disabled) {
   count++;
 }
 const page = file('intranet/app/pages/alumnes-mostrar-alumne.php');
-assert.match(page, /src="\/intranet-dev\/js\/alumnes-mostrar-alumne\.js\?ver=2\.1"/);
+assert.match(page, /src="\/js\/alumnes-mostrar-alumne\.js\?ver=[^"]+"/);
 assert.ok(page.indexOf('uc002-legacy-modal-guard.js') < page.indexOf('Uc002LegacyModalPageTag::render()'));
 assert.match(page, /SIF_UC002_LEGACY_MODAL_READ_ENABLED/);
 count++;

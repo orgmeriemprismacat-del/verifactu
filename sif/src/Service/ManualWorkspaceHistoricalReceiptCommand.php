@@ -16,6 +16,7 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
  * This is not a new receipt, new fiscal issue, or free-credit allocation. */
 final class ManualWorkspaceHistoricalReceiptCommand
 {
+    // Legacy compile-time release remains OFF; explicit environment admission is in ManualLinkedRuntime.
     public const TERMINAL_RELEASED=false;
     public const RESOURCE='MANUAL_HISTORICAL_RECEIPT_ALLOCATION';
 

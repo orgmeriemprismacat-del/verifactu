@@ -19,6 +19,7 @@ use Prisma\Sif\Repository\PaymentRepository;
  * Canonical shared receipt service remains sole writer of the CHARGE/lots. */
 final class ManualWorkspaceSharedCollection
 {
+    // Legacy compile-time release remains OFF; explicit environment admission is in ManualLinkedRuntime.
     public const TERMINAL_RELEASED=false;
     public const REASON='MANUAL_SHARED_WORKSPACE_COLLECTION';
     public const PREFIX='INTRANET|SHARED|COMMAND:';
