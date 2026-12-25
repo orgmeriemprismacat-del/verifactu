@@ -153,7 +153,7 @@ try {
         require_once $app . '/CourseStatusExecutionBridge.php';
         $confirmationAuthorized = CourseStatusExecutionBridge::canRender($user);
         $previewCsrf = null;
-        if (CourseStatusPreviewBridge::available()) {
+        if ($confirmationAuthorized || CourseStatusPreviewBridge::available()) {
             require_once $app . '/IntranetMutationCsrf.php';
             $previewCsrf = IntranetMutationCsrf::token('course_state');
         }
