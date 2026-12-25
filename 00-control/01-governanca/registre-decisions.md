@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FAC044-SHARED-SESSION-2026-12-25-01 — Autenticació FAC044 comuna amb Inici DEV
+
+**ACORDADA expressament per Meriem:** corregir autenticació de Gestió de devolucions després de confirmar Inici funcional i cookie DEV existent, integrar main, mode transitori, cap flag. Cwd public/ com Inici, mateix scope/validació de compte i credencial, ACL/CSRF/HMAC/gates intactes; nom operador de la fila acreditada. [Decisió i proves](./DEC-INTRA-FAC044-SHARED-SESSION-2026-12-25-01.md). PHP WASM fixture 17 comprovacions PASS; QA del hosting NV.
+
 ## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-ACCESS-2026-12-25-01 — Càrrega i diagnòstic factura manual
 
 **ACORDADA expressament per Meriem:** corregir la pantalla i integrar amb main, mode transitori i sense activar cap flag. Revalidació 401/503, preflight de fitxers i diagnòstic segur per fases amb referència, HTML DEV i JSON bootstrap; ACL VIEW+EDIT, HMAC, CSRF i gates inalterats. [Decisió i límits](./DEC-INTRA-FACTURA-MANUAL-ACCESS-2026-12-25-01.md) · [Guia](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-FACTURA-MANUAL-DIAGNOSTIC-2026-12-25.md). Node estàtic PASS; PHP/HTTP/MySQL/FTP NV; causa original de hosting pendent.

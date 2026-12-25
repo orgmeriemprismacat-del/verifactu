@@ -25,6 +25,8 @@ final class IntranetDevAccess
                 self::BASE_PATH . 'notificacions', self::BASE_PATH . 'notificacions/'],
             'setup' => [self::BASE_PATH . 'preparar-acces-dev.php'],
             'avatar' => [self::BASE_PATH . 'foto-perfil.php'],
+            'pending-refunds' => ['/gestio/devolucions/', '/gestio/devolucions',
+                '/facturacio/gestio-devolucions/', '/facturacio/gestio-devolucions'],
             default => [],
         };
         if (!is_string($path) || !in_array($path, $allowed, true)) {
@@ -120,6 +122,88 @@ final class IntranetDevAccess
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /**
+     * The same current-identity authority for home and FAC044. The login's
+     * session is never recreated from an HTTP identity or a role supplied by the
+     * browser. An expired, absent, malformed or revoked principal fails closed.
+     * The only credential verifier remains the reviewed common bootstrap.
+     */
+    private static function currentSession(array $scope, string &$stage, int &$status, ?Throwable &$bootstrapError): ?array
+    {
+        $status = 401;
+        $stage = 'SESSION_INACTIVE';
+        if (session_status() !== PHP_SESSION_ACTIVE || session_name() !== 'PRISMA_INTRA_DEV_SESSION') return null;
+        $stage = 'SESSION_PRINCIPAL_MISSING';
+        if (!isset($_SESSION['usuari'])) return null;
+        $stage = 'SESSION_TIMESTAMP';
+        $seen = $_SESSION['dev_seen_at'] ?? null;
+        if (!is_int($seen) || $seen <= 0 || $seen > time()) return null;
+        $stage = 'SESSION_EXPIRED';
+        if (time() - $seen > 1800) return null;
+        $stage = 'SESSION_PRINCIPAL_INVALID';
+        $name = self::sessionActorName();
+        if ($name === null) return null;
+        $stage = 'SESSION_ACCOUNT_NOT_ALLOWED';
+        $expectedId = IntranetDevAllowedAccount::expectedId($scope, $name);
+        if ($expectedId === null) return null;
+
+        $stage = 'SESSION_ACCOUNT_LOOKUP';
+        $status = 503;
+        $probe = self::intra($scope);
+        try {
+            $q = $probe->prepare('SELECT ID,USUARI,NOM,COGNOMS FROM usuaris WHERE USUARI=?');
+            $q->bind_param('s', $name);
+            if (!$q->execute() || !$q->store_result()) return null;
+            $stage = 'SESSION_ACCOUNT_MISMATCH';
+            $status = 401;
+            if ($q->num_rows !== 1) return null;
+            $q->bind_result($id, $actualUsername, $firstName, $lastName);
+            if (!$q->fetch() || (int) $id !== $expectedId || $actualUsername !== $name) return null;
+            $operatorName = trim((string) $firstName . ' ' . (string) $lastName);
+        } finally { $probe->desconectarBD(); }
+
+        $stage = 'SESSION_BOOTSTRAP';
+        $configOk = false;
+        $level = ob_get_level();
+        ob_start();
+        try {
+            require __DIR__ . '/inc/comprovarSessio.php';
+        } finally {
+            while (ob_get_level() > $level) ob_end_clean();
+        }
+        if (!$configOk) {
+            $stage = $intraSessionStage ?? 'SESSION_BOOTSTRAP';
+            $status = ($intraSessionFailureStatus ?? 401) === 503 ? 503 : 401;
+            $bootstrapError = $intraSessionError ?? null;
+            return null;
+        }
+        $stage = 'SESSION_ACTOR';
+        require_once __DIR__ . '/SifAuthenticatedActor.php';
+        $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
+        $status = 200;
+        return ['user' => $user, 'operator_name' => $operatorName];
+    }
+
+    /** FAC044 uses the identical private scope, cookie and current-session
+     * validation as the DEV home. Business ACL/CSRF are checked by the caller. */
+    public static function authenticatePendingRefundPage(string &$stage, ?Throwable &$bootstrapError): array
+    {
+        $stage = 'SESSION_SCOPE';
+        self::assertDevLocation('pending-refunds');
+        if (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on','1'], true)
+            && (string) ($_SERVER['SERVER_PORT'] ?? '') !== '443') {
+            throw new RuntimeException('DEV_ACCESS_HTTPS_REQUIRED', 403);
+        }
+        $scope = self::scope();
+        $stage = 'SESSION_START';
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+        self::session();
+        $status = 401;
+        $authenticated = self::currentSession($scope, $stage, $status, $bootstrapError);
+        if ($authenticated === null) throw new RuntimeException('Session required', $status);
+        return $authenticated;
     }
 
     private static function csrfField(): string
@@ -520,29 +604,12 @@ final class IntranetDevAccess
             }
             http_response_code(401);$error = '<p class="error">No s’ha pogut iniciar la sessió amb aquestes credencials.</p>';
         }
-        $configOk = false;
-        if (isset($_SESSION['usuari']) && time() - (int) ($_SESSION['dev_seen_at'] ?? 0) <= 1800) {
-            $name = self::sessionActorName();
-            $expectedId = is_string($name)
-                ? IntranetDevAllowedAccount::expectedId($scope, $name) : null;
-            $selected = false;
-            if ($expectedId !== null) {
-                $probe = self::intra($scope);
-                try {
-                    $q = $probe->prepare('SELECT ID,USUARI FROM usuaris WHERE USUARI=?');
-                    $q->bind_param('s', $name);$q->execute();$q->store_result();
-                    if ($q->num_rows === 1) {
-                        $q->bind_result($id, $actualUsername);$q->fetch();
-                        $selected = (int) $id === $expectedId && $actualUsername === $name;
-                    }
-                } finally { $probe->desconectarBD(); }
-            }
-            // The existing bootstrap binds the exact current credential and
-            // reloads roles/menu on every request. No second RBAC authority.
-            if ($selected) require __DIR__ . '/inc/comprovarSessio.php';
-        }
-        if ($configOk) {
-            $_SESSION['dev_seen_at'] = time();$user = unserialize($_SESSION['usuari'], ['allowed_classes' => [Usuari::class, Text::class]]);
+        $stage = 'SESSION_PRINCIPAL';
+        $status = 401;
+        $bootstrapError = null;
+        $authenticated = self::currentSession($scope, $stage, $status, $bootstrapError);
+        if ($authenticated !== null) {
+            $_SESSION['dev_seen_at'] = time();$user = $authenticated['user'];
             $roles = [];$reader = self::intra($scope);
             try {
                 foreach ($user->getRols() as $id) {
