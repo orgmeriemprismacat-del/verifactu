@@ -64,6 +64,8 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
         addEventListener(event,fn) { this.handlers[event]=fn; }
         querySelector() { return button; }
         fire(event) { return this.handlers[event]({preventDefault(){}}); }
+        showModal() { this.open=true; }
+        close() { this.open=false; }
     }
     const ids = [...php.matchAll(/id="(tpv-[\w-]+)"/g)].map(m=>m[1]);
     const elements = Object.fromEntries(ids.map(id=>[id,new Element()]));
@@ -74,7 +76,7 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
     class FormDataDouble { constructor() { this.data={}; } set(k,v) { this.data[k]=v; } }
     const row = i => ({record:i,date:'2026-12-24',time:'10:00',order:String(i).padStart(8,'0'),type:'AUTHORIZATION',holder:'PROVA',concept:'<b>literal</b>',eur_cents:1234,status:i===101?'REVIEW':'MATCHED',sif_status:i===101?null:'MATCHED',sif_movement_count:i===101?null:1,legacy_status:i===101?'NOT_CHECKED':'ORDER_CANDIDATE',reasons:[]});
     const rows = Array.from({length:101},(_,i)=>row(i+1));
-    Object.assign(rows[1],{status:'MISSING_SOURCE',sif_status:'MISSING_SOURCE',sif_movement_count:0,legacy_status:'NOT_FOUND',holder:'12345678X',concept:'Formació avançada'});
+    Object.assign(rows[1],{status:'MISSING_SOURCE',sif_status:'MISSING_SOURCE',sif_movement_count:0,legacy_status:'NOT_FOUND',holder:'12345678X',concept:'Formació avançada',manual_handoff:'0123456789abcdef0123456789abcdef'});
     Object.assign(rows[2],{status:'MISSING_SOURCE',sif_status:'MISSING_SOURCE',sif_movement_count:0,legacy_status:'NOT_FOUND',holder:'X1234567L',type:'REFUND'});
     Object.assign(rows[3],{status:'CONFLICT',legacy_status:'AMOUNT_CONFLICT'});
     Object.assign(rows[4],{status:'CONFLICT',sif_status:'MISSING_SOURCE',sif_movement_count:0,legacy_status:'HOLDER_CANDIDATE'});
@@ -87,7 +89,7 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
     Object.assign(rows[11],{status:'FUTURE_UNKNOWN'});
     elements['tpv-page-size'].value='25';
     let calls=0, available=true;
-    const context={document:{getElementById:id=>elements[id],createElement:()=>new Element()},
+    const context={document:{getElementById:id=>elements[id],createElement:()=>new Element(),createElementNS:()=>new Element()},
         FormData:FormDataDouble,window:{confirm:()=>true},
         fetch:async (url,options)=>{
             calls++;
@@ -107,12 +109,18 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
     assert.equal(elements['tpv-rows'].children.length,25);
     assert.match(elements['tpv-page'].textContent,/1–25 de 101/);
     const action = i=>elements['tpv-rows'].children[i].children[6];
-    assert.equal(action(1).children[0].href,'/alumnes/mostrar-alumne/#/12345678X');
-    assert.equal(action(2).children[0].href,'/alumnes/factura/#/dni/X1234567L');
-    assert.equal(action(1).children[1].href,'/facturacio/factures/crear-factura-manual/#tpv=00000002');
-    assert.equal(action(5).children.length,1);
-    assert.equal(action(9).children.length,1);
-    assert.match(action(7).children.at(-1).children[3].textContent,/SIF:/);
+    const icons=i=>action(i).children[0].children;
+    assert.equal(icons(1).length,3);
+    assert.equal(icons(1)[0].href,'/alumnes/mostrar-alumne/#/12345678X');
+    assert.equal(icons(2)[0].href,'/alumnes/mostrar-alumne/#/X1234567L');
+    assert.equal(icons(1)[2].href,'/facturacio/factures/crear-factura-manual/#tpv-handoff=0123456789abcdef0123456789abcdef');
+    for(const i of [0,2,3,5,7,9,10])assert.equal(icons(i)[2].disabled,true);
+    assert.equal(icons(5)[0].href,'/alumnes/mostrar-alumne/#/PROVA');
+    icons(7)[1].fire('click');
+    assert.equal(elements['tpv-detail-dialog'].open,true);
+    assert.ok(elements['tpv-detail-body'].children.some(n=>n.textContent.startsWith('SIF:')));
+    elements['tpv-detail-close'].fire('click');
+    assert.equal(elements['tpv-detail-dialog'].open,false);
     assert.equal(elements['tpv-rows'].children[0].children[3].children[1].textContent,'<b>literal</b>');
     elements['tpv-next'].fire('click');
     assert.match(elements['tpv-page'].textContent,/26–50 de 101/);
@@ -145,7 +153,8 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
     assert.doesNotMatch(elements['tpv-message'].textContent,/SIF|TPV_PAY_QUERY/);
     assert.equal(elements['tpv-diagnostic'].hidden,false);
     assert.match(elements['tpv-diagnostic-text'].textContent,/TPV_PAY_QUERY · HTTP 503 · Ref. 0123456789abcdef · PAY fedcba9876543210/);
-    assert.ok(!action(1).children.some(n=>n.href?.includes('crear-factura-manual')));
+    assert.equal(icons(1)[2].disabled,true);
+    assert.equal(icons(1)[2].href,undefined);
     assert.equal(calls,2);
     console.log('PASS FAC-001: unified operational filters, read-only analysis, safe actions, pagination, incomplete coverage');
 })().catch(error=>{console.error(error);process.exitCode=1;});

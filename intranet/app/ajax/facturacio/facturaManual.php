@@ -50,7 +50,7 @@ try {
     }
     $action=$input['action']??null;
     $stage=match($action){
-        'SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SELECT_ENROLLMENT_SCOPE'=>'AJAX_SEARCH_WEB',
+        'SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF','SELECT_ENROLLMENT_SCOPE'=>'AJAX_SEARCH_WEB',
         'LINKED_COLLECTION_RECENT','UC023_WORKSPACE_RECENT','UC004_WORKSPACE_RECENT','SHARED_WORKSPACE_FISCAL_RECENT','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT','HISTORICAL_FISCAL_RECENT','SPECIALIST_WORKSPACE_RECENT'=>'AJAX_SIF_HISTORY',
         'PREVIEW'=>'AJAX_DRAFT_PREVIEW',default=>'AJAX_OPERATION'
     };
@@ -540,7 +540,7 @@ try {
         $response=['ok'=>true,'status'=>'RECTIFICATION_ORIGINALS_READ_ONLY']
             +ManualInvoiceRectificationSearch::project($result);
         ManualWorkspaceRectificationSession::search($_SESSION,$rectActor,$response['items']);
-    } elseif (in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS'],true) || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || $action==='TPV_WORKSPACE_ENQUEUE' || in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','HISTORICAL_FISCAL_PREVIEW'],true)) {
+    } elseif (in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF'],true) || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || $action==='TPV_WORKSPACE_ENQUEUE' || in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','HISTORICAL_FISCAL_PREVIEW'],true)) {
         require_once $root.'/app/ManualInvoiceEnrollmentReadModel.php';
         require_once $root.'/app/ManualInvoiceSpecialistSearch.php';
         require_once $root.'/app/ManualInvoiceRectificationSearch.php';
@@ -549,11 +549,20 @@ try {
         require_once $root.'/app/SifInternalApiClient.php';
         require_once $root.'/app/IntranetAcademicIdentityProjection.php';
         $actor=(string)$identity['actor_id'];
-        if(in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS'],true)) {
+        $handoff=null;
+        if($action==='SEARCH_TPV_HANDOFF'){
+            if(getenv('SIF_ENV')!=='development'||array_keys($input)!==['action','handoff'])
+                throw new InvalidArgumentException('Referència TPV no vàlida',422);
+            require_once $root.'/app/IntranetSectionAccess.php';
+            require_once $root.'/app/IntranetTpvManualHandoff.php';
+            IntranetSectionAccess::authorize(true,'/facturacio/analitzador-tpv/');
+            $handoff=IntranetTpvManualHandoff::resolve($_SESSION,$actor,$input['handoff']);
+        }
+        if(in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF'],true)) {
             ManualInvoiceEnrollmentSelection::clear($_SESSION);
-            if(array_keys($input)!==['action','criterion','term'])
+            if($handoff===null&&array_keys($input)!==['action','criterion','term'])
                 throw new InvalidArgumentException('Cerca d’inscripcions no vàlida',422);
-            ManualInvoiceEnrollmentReadModel::validateSearch($input['criterion'],$input['term']);
+            ManualInvoiceEnrollmentReadModel::validateSearch($handoff!==null?'DNI':$input['criterion'],$handoff['holder']??$input['term']);
         } else {
             if(array_keys($input)!==match($action){
                 'TPV_WORKSPACE_ENQUEUE'=>['action','search_id','scope_key','collection','fingerprint'],
@@ -596,8 +605,8 @@ try {
                 },
                 static fn(string $term):array => IntranetAcademicIdentityProjection::searchAliases('dni',$term)
             );
-            if(in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS'],true)) {
-                $criterion=$input['criterion'];$term=$input['term'];
+            if(in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF'],true)) {
+                $criterion=$handoff!==null?'DNI':$input['criterion'];$term=$handoff['holder']??$input['term'];
                 $client=new SifInternalApiClient();$roles=(array)$identity['roles'];
                 $invoice=['invoices'=>[],'ids'=>[],'gifts'=>[],'uuid'=>null];
                 if($criterion==='INVOICE')$invoice=ManualInvoiceSpecialistSearch::exactInvoice($term,
@@ -606,6 +615,7 @@ try {
                 $historical=$action==='SEARCH_HISTORICAL_ENROLLMENTS';
                 $read=$reader->search($criterion,$term,$criterion==='INVOICE'?false:$historical,
                     $invoice['uuid']===null?[]:$invoice['ids']);
+                if($handoff!==null)$read=IntranetTpvManualHandoff::mergeSearches($read,$reader->search('DNI',$term,true));
                 if($criterion==='INVOICE'){
                     foreach($read['scopes'] as &$candidate)$candidate['invoice_lookup_uuid']=$invoice['uuid'];
                     unset($candidate);
@@ -621,7 +631,7 @@ try {
                                 ||!in_array(['kind'=>$item['kind']??null,'id'=>$item['id']??null],$candidates,true))
                                 throw new RuntimeException('Resposta especialista no confirmada',409);
                             // Unknown amounts remain reviewable, never marked paid/unpaid.
-                            if($item['pending']!==null&&($historical?$item['paid']==='0.00':$item['pending']==='0.00')&&$criterion!=='INVOICE'&&$criterion!=='REGALA')continue;
+                            if($handoff===null&&$item['pending']!==null&&($historical?$item['paid']==='0.00':$item['pending']==='0.00')&&$criterion!=='INVOICE'&&$criterion!=='REGALA')continue;
                             $source=$item['kind']==='REGAL'?'REGAL':'INSCRIPCIO';
                             $visible=$client->searchInvoices($actor,$roles,['source_type'=>$source,'source_ids'=>[$item['id']]],50);
                             $item['invoices']=ManualInvoiceRectificationSearch::project($visible)['items'];
@@ -644,6 +654,10 @@ try {
                 $response=['ok'=>true,'status'=>'ENROLLMENT_CANDIDATES_READ_ONLY',
                     'search_id'=>$searchId,'scopes'=>$summaries,'requires_review'=>$read['requires_review'],
                     'invoices'=>$invoice['invoices'],'specialists'=>$specialists,'specialist_unavailable'=>$specialistUnavailable];
+                if($handoff!==null){
+                    $response['tpv_handoff']=$handoff;
+                    $response['suggested_scope_key']=IntranetTpvManualHandoff::suggest($handoff,$read,$specialistUnavailable||$specialists!==[]);
+                }
             } elseif(in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','HISTORICAL_FISCAL_PREVIEW'],true)) {
                 require_once $root.'/app/ManualLinkedCollectionSession.php';
                 require_once $root.'/app/ManualWorkspaceUc023Session.php';

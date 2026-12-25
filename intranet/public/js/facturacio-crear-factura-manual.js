@@ -5,8 +5,11 @@
   const form = document.getElementById('manual-invoice-form');
   // Referència orientativa de l’analitzador: mai acredita un cobrament.
   const tpvMatch = /^#tpv=([A-Za-z0-9]{1,32})$/.exec(window.location.hash);
-  const suggestedTpvOrder = tpvMatch && !/^0+$/.test(tpvMatch[1]) ? tpvMatch[1] : null;
-  if (tpvMatch) history.replaceState(history.state, '', location.pathname + location.search);
+  const tpvHandoffMatch=/^#tpv-handoff=([a-f0-9]{32})$/.exec(window.location.hash);
+  const tpvHandoffToken=tpvHandoffMatch?.[1]||null;
+  let tpvHandoff=null, tpvHandoffHint=null;
+  let suggestedTpvOrder = tpvMatch && !/^0+$/.test(tpvMatch[1]) ? tpvMatch[1] : null;
+  if (tpvMatch||tpvHandoffMatch) history.replaceState(history.state, '', location.pathname + location.search);
   if (suggestedTpvOrder) {
     const hint = document.createElement('p');
     hint.className = 'manual-note';
@@ -1729,7 +1732,11 @@
       date.required=m==='TRANSFER';amount.required=m==='TRANSFER';date.value='';amount.value=scope.pending;
     }
     select.addEventListener('change',sync);controls.addEventListener('input',reset);sync();
-    if (suggestedTpvOrder&&!scope.invoice_lookup_uuid) {
+    if(tpvHandoff&&!scope.invoice_lookup_uuid&&Array.from(select.options).some(option=>option.value==='TPV')){
+      select.value='TPV';sync();reference.value=tpvHandoff.order;
+      const imported=node('p','CSV Redsys: '+tpvHandoff.date+' · '+tpvHandoff.amount+' € · TPV. Cal verificar el cobrament amb la comanda original.','manual-note');
+      controls.insertBefore(imported,confirm);
+    } else if (suggestedTpvOrder&&!scope.invoice_lookup_uuid) {
       const useOrder = node('button','Utilitzar DS_ORDER suggerit: '+suggestedTpvOrder,'manual-button manual-outline');
       useOrder.type='button';
       useOrder.addEventListener('click',()=>{
@@ -1955,7 +1962,7 @@
     function input(parent,label,type='text',value=''){
       const l=node('label',label),f=node('input');f.type=type;f.value=value;l.append(f);parent.append(l);return f;
     }
-    const orderBox=node('div',null,'manual-subsection'),order=input(orderBox,'Número de comanda TPV');
+    const orderBox=node('div',null,'manual-subsection'),order=input(orderBox,'Número de comanda TPV','text',tpvHandoff?.order||'');
     const orderButton=node('button','Consultar comanda original','manual-button manual-outline'),orderResult=node('div');
     orderButton.type='button';orderBox.append(orderButton,orderResult);details.append(orderBox);
     orderButton.addEventListener('click',async()=>{
@@ -2110,7 +2117,7 @@
     }
     else enrollmentDetail.append(node('p','Conceptes originals: no hi ha composició comercial acreditada. La proposta fiscal requereix comprovació del SIF.','manual-note'));
   }
-  async function selectEnrollment(key,chosen){
+  async function selectEnrollment(key,chosen,suggested=false){
     if(linked.hidden||issueRecoveryPending||issueDispatched||!enrollmentSearchId)return;
     const generation=enrollmentGeneration,detailGeneration=++enrollmentDetailGeneration,searchId=enrollmentSearchId;
     selectedScopeKey=null;refreshScopeHighlight();enrollmentDetail.hidden=true;
@@ -2122,32 +2129,49 @@
           ||data.scope.can_issue_invoice!==false||data.scope.can_register_payment!==false
           ||!Array.isArray(data.scope.members)||!data.scope.members.length)throw new Error('Àmbit no confirmat.');
       selectedScopeKey=chosen?key:null;refreshScopeHighlight();showScopeDetail(data.scope,chosen);
-      enrollmentStatus.textContent=chosen?'S’ha seleccionat una única compra.':'Detall de la compra consultat.';
+      enrollmentStatus.textContent=suggested?'Candidat seleccionat per titular i curs. Comprova l’edició i la comanda original.':chosen?'S’ha seleccionat una única compra.':'Detall de la compra consultat.';
     }catch(error){
       if(generation===enrollmentGeneration&&detailGeneration===enrollmentDetailGeneration&&!linked.hidden){
         enrollmentStatus.textContent=error.message;enrollmentDetail.hidden=true;
       }
     }
   }
-  document.getElementById('manual-enrollment-search-form').addEventListener('submit',async e=>{
-    e.preventDefault();
+  async function searchEnrollments(historicalSearch=false,handoffToken=null){
+    if(!handoffToken&&tpvHandoff){
+      tpvHandoff=null;suggestedTpvOrder=null;tpvHandoffHint?.remove();tpvHandoffHint=null;
+    }
     if(linked.hidden||issueRecoveryPending||issueDispatched)return;
     const criterion=enrollmentCriterion.value,term=enrollmentTerm.value.trim();
-    const historicalSearch=e.submitter?.id==='manual-historical-search-btn';
     clearEnrollmentSearch();
-    if(!term){enrollmentStatus.textContent='Introdueix el criteri de cerca.';return;}
+    if(!term&&!handoffToken){enrollmentStatus.textContent='Introdueix el criteri de cerca.';return;}
     const generation=enrollmentGeneration;
-    enrollmentSearchButton.disabled=true;document.getElementById('manual-historical-search-btn').disabled=true;enrollmentStatus.textContent=historicalSearch?'Cercant cobraments existents…':'Cercant inscripcions pendents…';
+    enrollmentSearchButton.disabled=true;document.getElementById('manual-historical-search-btn').disabled=true;enrollmentStatus.textContent=handoffToken?'Cercant la inscripció del cobrament TPV…':historicalSearch?'Cercant cobraments existents…':'Cercant inscripcions pendents…';
     try{
-      const data=await callApi(historicalSearch?'SEARCH_HISTORICAL_ENROLLMENTS':'SEARCH_ENROLLMENTS',{criterion,term});
+      const data=handoffToken?await callApi('SEARCH_TPV_HANDOFF',{handoff:handoffToken}):await callApi(historicalSearch?'SEARCH_HISTORICAL_ENROLLMENTS':'SEARCH_ENROLLMENTS',{criterion,term});
       if(generation!==enrollmentGeneration||linked.hidden)return;
       if(data.status!=='ENROLLMENT_CANDIDATES_READ_ONLY'||!Array.isArray(data.scopes)
           ||typeof data.search_id!=='string')throw new Error('No es pot confirmar el resultat.');
+      if(handoffToken){
+        const h=data.tpv_handoff;
+        if(!h||typeof h.holder!=='string'||typeof h.concept!=='string'||typeof h.order!=='string'
+          ||! /^[A-Za-z0-9]{1,32}$/.test(h.order)||! /^\d+\.\d{2}$/.test(h.amount)||! /^\d{4}-\d{2}-\d{2}$/.test(h.date)||h.method!=='TPV')
+          throw new Error('No s’ha pogut recuperar el context TPV.');
+        tpvHandoff=h;suggestedTpvOrder=h.order;
+        enrollmentCriterion.value='DNI';enrollmentTerm.value=h.holder;
+        document.getElementById('manual-enrollment-term-label').textContent='DNI / NIE';
+        enrollmentTerm.placeholder='Document identificatiu';enrollmentTerm.inputMode='text';
+        tpvHandoffHint=node('div',null,'manual-tpv-handoff');
+        tpvHandoffHint.append(node('strong','Cobrament del fitxer Redsys · TPV'),
+          node('p',h.order+' · '+h.date+' · '+h.amount+' €'),
+          node('p',h.holder+' · '+h.concept),
+          node('p','Dades del CSV, pendents de verificar al SIF. No acrediten un cobrament ni autoritzen a facturar.','manual-note'));
+        linked.prepend(tpvHandoffHint);
+      }
       enrollmentSearchId=data.search_id;
       const heading=document.getElementById('manual-enrollment-results-heading');
-      heading.textContent=criterion==='INVOICE'?'Factura localitzada i operacions vinculades':criterion==='REGALA'?'Operació REGALA':historicalSearch?'Operacions amb cobraments existents':'Operacions pendents de pagar';
+      heading.textContent=handoffToken?'Inscripcions candidates del cobrament TPV':criterion==='INVOICE'?'Factura localitzada i operacions vinculades':criterion==='REGALA'?'Operació REGALA':historicalSearch?'Operacions amb cobraments existents':'Operacions pendents de pagar';
       heading.hidden=false;
-      enrollmentStatus.textContent=data.scopes.length+(historicalSearch?' compres amb cobraments registrats.':' compres amb pendent de pagar.')
+      enrollmentStatus.textContent=data.scopes.length+(handoffToken?' compres candidates. Selecciona la que correspon al cobrament.':historicalSearch?' compres amb cobraments registrats.':' compres amb pendent de pagar.')
         +(data.requires_review?' '+data.requires_review+' àmbits requereixen conciliació abans de mostrar-ne el detall.':'');
       if(data.specialists?.length)enrollmentStatus.textContent+=' '+data.specialists.length+' operacions de propietari especialista.';
       if(data.specialist_unavailable)enrollmentStatus.textContent+=' No s’ha pogut verificar la cerca REGAL/USOC.';
@@ -2168,11 +2192,15 @@
         actions.append(choose,info);head.append(text,actions);
         card.append(head,projectedTotals(scope));enrollmentList.append(card);
       }
+      if(handoffToken&&typeof data.suggested_scope_key==='string'&&data.scopes.some(scope=>scope.key===data.suggested_scope_key))await selectEnrollment(data.suggested_scope_key,true,true);
     }catch(error){
       if(generation===enrollmentGeneration&&!linked.hidden)enrollmentStatus.textContent=error.message;
     }finally{
       if(generation===enrollmentGeneration){enrollmentSearchButton.disabled=false;document.getElementById('manual-historical-search-btn').disabled=false;}
     }
+  }
+  document.getElementById('manual-enrollment-search-form').addEventListener('submit',e=>{
+    e.preventDefault();searchEnrollments(e.submitter?.id==='manual-historical-search-btn');
   });
   function showManualRectificationResult(target,data,original,active){
     if(!active())return;
@@ -2410,7 +2438,11 @@
   syncServiceDate();
   showStep(1);
   syncOrigin();
-  restoreCurrentManualInvoice();
+  restoreCurrentManualInvoice().then(()=>{
+    if(!tpvHandoffToken)return;
+    if(issueRecoveryPending||issueDispatched){alertMessage('Recupera primer l’operació anterior. Després torna a obrir l’enllaç del TPV.');return;}
+    invoiceType.value='POSITIVE';switchOrigin('LINKED');searchEnrollments(false,tpvHandoffToken);
+  });
   recoverEntityFromAudit();
 })();
 

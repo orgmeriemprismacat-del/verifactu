@@ -5,6 +5,7 @@ require_once $root.'/IntranetSectionAccess.php';
 require_once $root.'/IntranetMutationCsrf.php';
 require_once $root.'/IntranetTpvCsvReader.php';
 require_once $root.'/IntranetTpvInspection.php';
+require_once $root.'/IntranetTpvManualHandoff.php';
 require_once $root.'/inc/comprovarSessio.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store');
@@ -16,6 +17,7 @@ try {
     [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
     // Retire stale two-step session state; reject the former mutation action.
     unset($_SESSION['tpv_analysis']);
+    IntranetTpvManualHandoff::clear($_SESSION);
     if (($_SERVER['REQUEST_METHOD']??'')!=='POST' || ($_POST['action']??'')!=='ANALYZE')
         throw new InvalidArgumentException('Acció no vàlida.',422);
     $file=$_FILES['csv']??null;
@@ -59,6 +61,7 @@ try {
         }
     }
     $result=IntranetTpvInspection::project($parsed['rows'],$reply,$historyAvailable);
+    IntranetTpvManualHandoff::remember($_SESSION,$actor,$result);
     echo json_encode(['ok'=>true,'result'=>$result],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
     $status=(int)$e->getCode();
