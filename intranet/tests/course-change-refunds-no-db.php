@@ -31,3 +31,12 @@ foreach ([
 foreach (['CANCELLATION','CANCELLED','PAY_PENDING','MOODLE_PENDING','COMPLETE','REVIEW'] as $phase)
     verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote(['change_progress'=>$phase]+$withdrawn,[$decision])===null);
 verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote(['state'=>'M']+$withdrawn,[$decision])===null);
+$caseId='11111111-1111-4111-8111-111111111111';
+$metadata=['case_id'=>$caseId,'reference'=>'R1','reserved_cents'=>500,'discount_percent'=>0,'decision'=>null];
+$linked=array_replace($one,['case_id'=>$caseId,'pending_change'=>$metadata]);
+$linkedView=['enabled'=>true,'items'=>[$linked]];
+verifyRefund2007(IntranetCourseChangeRefunds::pendingCase($linkedView,7,$caseId)===$metadata);
+verifyRefund2007(IntranetCourseChangeRefunds::pendingCase($linkedView,8,$caseId)===null);
+verifyRefund2007(IntranetCourseChangeRefunds::pendingCase($linkedView,7,'other')===null);
+verifyRefund2007(IntranetCourseChangeRefunds::pendingCase(['enabled'=>false]+$linkedView,7,$caseId)===null);
+verifyRefund2007(IntranetCourseChangeRefunds::pendingCase(['enabled'=>true,'items'=>[$linked,$linked]],7,$caseId)===null);
