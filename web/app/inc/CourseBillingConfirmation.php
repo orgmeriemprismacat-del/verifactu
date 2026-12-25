@@ -444,7 +444,7 @@ final class CourseBillingConfirmation
         if (!is_array($proof) || count($proof)!==3
             || ($proof['enrollment_id']??null)!==(int)$approved['enrollment_id']
             || ($proof['idpag']??null)!==(int)$approved['idpag']
-            || !is_string($proof['revision']??null) || preg_match('/^[1-9][0-9]{0,19}$/D',$proof['revision'])!==1) {
+            || !is_string($proof['revision']??null) || preg_match('/^(?:[1-9][0-9]{0,19}|l1:[a-f0-9]{64})$/D',$proof['revision'])!==1) {
             throw new RuntimeException('BILLING_CONFIRMATION_IDENTITY_MISMATCH');
         }
         return $proof;

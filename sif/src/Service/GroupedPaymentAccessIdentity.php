@@ -51,7 +51,7 @@ final class GroupedPaymentAccessIdentity
         foreach ($members as $row) {
             $id=(int)($row['ID']??0);$revision=$row['ACADEMIC_IDENTITY_REVISION']??null;
             if ($id<1 || isset($revisions[$id]) || (!is_string($revision)&&!is_int($revision))
-                || !preg_match('/^[1-9][0-9]{0,19}$/D',(string)$revision))
+                || !LinkedAcademicIdentity::validRevision((string)$revision))
                 throw new \RuntimeException('PAYMENT_OTP_SCOPE_AMBIGUOUS',409);
             $revisions[$id]=(string)$revision;
         }
@@ -118,7 +118,14 @@ final class GroupedPaymentAccessIdentity
         $anchor = (int)$active[0]['ID'];
         $baseHash = hash('sha256', $source . '|' . $idpag . '|'
             . json_encode($members, JSON_THROW_ON_ERROR));
-        if ($revisionEnabled) $baseHash=self::revisionBoundHash($baseHash,$all);
+        if ($revisionEnabled) {
+            $revisions=[];
+            foreach ($all as $row) $revisions[(int)$row['ID']]=(string)($row['ACADEMIC_IDENTITY_REVISION']??'');
+            $resolved=LinkedAcademicIdentity::resolveMany($sif,$legacy,$idpag,$revisions,$source);
+            foreach ($all as &$row) $row['ACADEMIC_IDENTITY_REVISION']=$resolved[(int)$row['ID']]['revision'];
+            unset($row);
+            $baseHash=self::revisionBoundHash($baseHash,$all);
+        }
         if ($source === 'PACK') {
             $first = $active[0];
             $name = trim((string)$first['NOM'] . ' ' . (string)($first['COGNOMS'] ?? ''));

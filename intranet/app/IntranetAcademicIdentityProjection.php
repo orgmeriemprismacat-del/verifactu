@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/IntranetStudentIdentityEditor.php';
 require_once __DIR__.'/IntranetStudentIdentityWriter.php';
+require_once __DIR__.'/IntranetLinkedAcademicIdentityWriter.php';
 
 /** #2023: academic-only append journal. The historical WEB row is never modified. */
 final class IntranetAcademicIdentityProjection
@@ -150,7 +151,7 @@ final class IntranetAcademicIdentityProjection
             if (($latest[0]['ID']??null)!==(string)$id) self::conflict();
         });
         return $row+['ok'=>true,'scope'=>$scope,'mode'=>'ACADEMIC_PROJECTION','can_save'=>false,
-            'limits'=>['dni'=>30,'correu'=>254],'document_editable'=>true];
+            'limits'=>['dni'=>30,'correu'=>254],'document_editable'=>true,'linked_available'=>IntranetLinkedAcademicIdentityWriter::available()];
     }
 
     public static function searchAliases(string $field,string $value): array
@@ -174,14 +175,21 @@ final class IntranetAcademicIdentityProjection
         $stmt=$db->prepare($sql); $stmt->execute($args); return $stmt;
     }
 
-    private static function writer(): PDO
+    private static function writer(bool $linked=false): PDO
     {
         if (!self::writable()) throw new RuntimeException('Correcció acadèmica no disponible',503);
-        $dsn=getenv('INTRA_ACADEMIC_PROJECTION_DEV_DSN');
-        $user=getenv('INTRA_ACADEMIC_PROJECTION_DEV_USER');
-        $password=getenv('INTRA_ACADEMIC_PROJECTION_DEV_PASSWORD');
+        $prefix=$linked?'INTRA_ACADEMIC_LINKED_DEV_':'INTRA_ACADEMIC_PROJECTION_DEV_';
+        $dsn=getenv($prefix.'DSN');
+        $user=getenv($prefix.'USER');
+        $password=getenv($prefix.'PASSWORD');
         if (!is_string($dsn)||!str_starts_with($dsn,'mysql:')||!is_string($user)||$user===''||!is_string($password)||$password==='')
             throw new RuntimeException('Connexió acadèmica dedicada no disponible',503);
+        if ($linked) {
+            foreach (['INTRA_ACADEMIC_PROJECTION_DEV_USER','INTRA_ACADEMIC_IDENTITY_DEV_USER','INTRA_LEGACY_WEB_DB_USER',
+                'INTRA_LEGACY_MOODLE_DB_USER','INTRA_LEGACY_MOODLE_OLD_DB_USER','SIF_DB_USER','WEB_DB_USER'] as $name) {
+                if ($user===getenv($name)) throw new RuntimeException('Cal un compte vinculat dedicat.',503);
+            }
+        }
         $db=new PDO($dsn,$user,$password,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_PERSISTENT=>false,PDO::ATTR_STRINGIFY_FETCHES=>true,PDO::ATTR_TIMEOUT=>3]);
         if ($db->query('SELECT DATABASE()')->fetchColumn()!=='web_dev') throw new RuntimeException('Esquema acadèmic no disponible',503);
@@ -205,17 +213,18 @@ final class IntranetAcademicIdentityProjection
         return $expires>=$now && $expires<=$now+300 && hash_equals(self::ticket($command,$expires,$key),$ticket);
     }
 
-    public static function run(string $scope,int $id,string $dni,array $expected,array $proposed,string $reason,string $actor,?string $ticket=null): array
+    public static function run(string $scope,int $id,string $dni,array $expected,array $proposed,string $reason,string $actor,?string $ticket=null,bool $linked=false): array
     {
         IntranetStudentIdentityEditor::assertReason($reason);
         if (!in_array($scope,['general','enrollment'],true)||$id<1||$actor===''||strlen($actor)>150)
             throw new RuntimeException('Àmbit acadèmic invàlid',422);
         $key=getenv('INTRA_ACADEMIC_PROJECTION_AUDIT_KEY');
         if (!is_string($key)||strlen($key)<32) throw new RuntimeException('Auditoria acadèmica no disponible',503);
-        $db=self::writer();
+        $db=self::writer($linked);
         if ((int)self::query($db,'SELECT GET_LOCK(?,3)',[self::LOCK])->fetchColumn()!==1) self::conflict();
         $tableLocked=false;
         $manualTransaction=false;
+        $linkedLocks=[];
         try {
             $engines=[];
             foreach (['inscripcions',self::TABLE] as $table) {
@@ -223,6 +232,14 @@ final class IntranetAcademicIdentityProjection
             }
             if ($engines[self::TABLE]!=='InnoDB'||!in_array($engines['inscripcions'],['InnoDB','MyISAM'],true))
                 throw new RuntimeException('Autoritat transaccional acadèmica no disponible',503);
+            if ($linked) {
+                if ($engines['inscripcions']!=='InnoDB') throw new RuntimeException('La identitat vinculada requereix WEB InnoDB.',409);
+                $discovery=IntranetLinkedAcademicIdentityWriter::lockPlan($db,$id);
+                foreach ($discovery['locks'] as $name) {
+                    if ((int)self::query($db,'SELECT GET_LOCK(?,3)',[$name])->fetchColumn()!==1) self::conflict();
+                    $linkedLocks[]=$name;
+                }
+            }
             $sourceSql=self::sourceColumns(self::query($db,self::COLUMN_SQL)->fetchAll(PDO::FETCH_COLUMN))['select'];
             $share=' FOR SHARE';
             if ($engines['inscripcions']==='MyISAM') {
@@ -259,6 +276,12 @@ final class IntranetAcademicIdentityProjection
             if ($revision>=2147483647) self::conflict();
             $command=[$scope,$id,$dni,$source['ANCHOR_SHA256'],$revision,$actor,$current,$change,$reason];
             $response=['ok'=>true,'id'=>(string)$id,'scope'=>$scope,'mode'=>'ACADEMIC_PROJECTION','historical_dni'=>$dni];
+            if ($linked) {
+                $plan=IntranetLinkedAcademicIdentityWriter::prepare($db,$id,$source,$change,$revision,$discovery);
+                $command[]=['linked'=>true,'binding'=>$plan['binding']];
+                $response+=['linked_effects'=>['moodle_accounts'=>$plan['moodle_accounts'],'moodle_members'=>$plan['moodle_members']],
+                    'pay_contact'=>$plan['pay_contact']];
+            }
             if ($ticket===null) {
                 // Finally rolls back either lock mode; preview never inserts.
                 return $response+['can_save'=>true,'ticket'=>self::ticket($command,time()+300,$key),'proposed'=>$change,'blockers'=>[]];
@@ -273,6 +296,10 @@ final class IntranetAcademicIdentityProjection
             if (!is_array($after)||self::current($source,$after)!==$change||$after['ACTOR_ID']!==$actor
                 ||$after['SCOPE_NAME']!==$scope||$after['CHANGE_REASON']!==$reason)
                 throw new RuntimeException('No es pot verificar l’auditoria acadèmica',503);
+            if ($linked) {
+                IntranetLinkedAcademicIdentityWriter::commit($db,$id,$source,$change,$revision+1,$actor,$plan);
+                $response['linked_committed']=true;
+            }
             if ($manualTransaction) {
                 $db->exec('COMMIT');
                 $manualTransaction=false;
@@ -285,6 +312,9 @@ final class IntranetAcademicIdentityProjection
             if ($manualTransaction) $db->exec('ROLLBACK');
             elseif ($db->inTransaction()) $db->rollBack();
             if ($tableLocked) $db->exec('UNLOCK TABLES');
+            foreach (array_reverse($linkedLocks) as $name) {
+                try { self::query($db,'SELECT RELEASE_LOCK(?)',[$name]); } catch (Throwable $ignored) {}
+            }
             try { self::query($db,'SELECT RELEASE_LOCK(?)',[self::LOCK]); } catch (Throwable $ignored) {}
         }
     }

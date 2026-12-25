@@ -1166,7 +1166,7 @@
         var form=$('<div></div>');
         var cancel=$('<button type="button" class="btn btn-secondary btn-sm"></button>').text('Tanca la revisió');
         panel.append($('<h3 class="h6"></h3>').text('Revisió de la identitat acadèmica'),
-            $('<p class="small"></p>').text(projection?'Correcció acadèmica només per a aquesta matrícula. Es conserven el DNI fiscal, el correu històric, el pagador i l’IDPAG. Aquesta operació no actualitza el compte Moodle ni les autoritzacions PAY/SIF.':'El servidor revisa si es pot corregir aquesta matrícula. No modifica el pagador PAY, les factures o les altres matrícules.'),
+            $('<p class="small"></p>').text(projection?'Correcció acadèmica només per a aquesta matrícula. Es conserven el DNI fiscal, el correu històric, el pagador i l’IDPAG. Per defecte no s’actualitza Moodle ni PAY/SIF. Si està disponible, pots revisar la correcció vinculada per separat.':'El servidor revisa si es pot corregir aquesta matrícula. No modifica el pagador PAY, les factures o les altres matrícules.'),
             status,form,cancel);
         section.append(panel);
         cancel.on('click',function(){ if(personalContextCurrent(context)&&!personalSaveInFlight) clearPersonalEditor(); });
@@ -1194,6 +1194,11 @@
                     typeInput=field('Tipus (DNI, NIE, PASSAPORT, DOC_ID_ESTRANGER, ALTRE_ACREDITATIU)',expected.document_type,32,false);
                     countryInput=field('País emissor (codi de dues lletres)',expected.issuer_country,2,false);
                 }
+                var linked=$('<input type="checkbox" class="form-check-input me-2">');
+                if(projection&&result.linked_available===true){
+                    form.append($('<label class="form-check-label d-block mb-3"></label>').append(linked,
+                        document.createTextNode('Aplica també la correcció vinculada a Moodle, PAY i SIF')));
+                }
                 var reason=field('Motiu de la correcció', '',255,false);
                 var check=$('<button type="button" class="btn btn-outline-primary btn-sm mb-3"></button>').text('Comprova la proposta');
                 var save=$('<button type="button" class="btn btn-primary btn-sm mb-3 ms-2"></button>').text('Desa la correcció').hide();
@@ -1203,7 +1208,7 @@
                 function invalidateReview(){
                     approved=null;save.hide();reviewed.hide().empty();
                 }
-                form.find('input').on('input',invalidateReview);
+                form.find('input').on('input change',invalidateReview);
                 report('Comprova la proposta per saber si aquesta matrícula admet el desament.');
                 check.on('click',function(){
                     if(!current()||check.prop('disabled')||personalSaveInFlight||context.conflict)return;
@@ -1215,7 +1220,8 @@
                         proposal.issuer_country=String(countryInput.val()||'') || (expected.issuer_country===''?'':null);
                     }
                     var command={scope:scope,id:id,dni:context.dni,expected:expected,proposed:proposal,reason:String(reason.val()||'')};
-                    check.prop('disabled',true);form.find('input').prop('readonly',true);
+                    if(projection&&linked.is(':checked'))command.linked=true;
+                    check.prop('disabled',true);linked.prop('disabled',true);form.find('input').prop('readonly',true);
                     report('Comprovant la proposta al servidor…');
                     personalReadRequest=read(actionPrefix+'preview',command)
                         .done(function(reply){
@@ -1229,15 +1235,22 @@
                                     (reply.proposed.correu!==null&&typeof reply.proposed.correu!=='string')){
                                     report('La confirmació del servidor és incompleta.');return;
                                 }
-                                approved={command:$.extend({},command,{ticket:reply.ticket}),current:reply.proposed};
+                                if(command.linked&&(!reply.linked_effects||!Number.isInteger(reply.linked_effects.moodle_accounts)
+                                    ||!Number.isInteger(reply.linked_effects.moodle_members))){
+                                    report('No es pot acreditar l’abast vinculat.');return;
+                                }
+                                approved={command:$.extend({},command,{ticket:reply.ticket}),current:reply.proposed,effects:reply.linked_effects};
                                 reviewed.text('Document: '+reply.proposed.dni+' · Correu: '+(reply.proposed.correu||'—')).show();
                                 save.show();
                                 var payContactText={
                                     AUTHORIZED:' El contacte pagador autoritzat no canvia. Haurà de tornar a verificar-se a PAY.',
                                     ACADEMIC:' Caldrà tornar a verificar l’accés PAY i revisar les dades fiscals.',
                                     REVOKED:' L’accés PAY continua revocat; la correcció no el reactiva.',
+                                    SHARED:' El pagador compartit no canvia; cal tornar a verificar l’accés PAY.',
                                     NONE:''
                                 };
+                                if(command.linked)reviewed.append(document.createTextNode(' · Moodle: '+reply.linked_effects.moodle_accounts+
+                                    ' compte(s), '+reply.linked_effects.moodle_members+' matrícula(es) vinculades. SIF: auditoria acadèmica, sense reescriure factures.'));
                                 report('Proposta validada pel servidor. Confirma la correcció; caduca en cinc minuts.'
                                     +(Object.prototype.hasOwnProperty.call(payContactText,reply.pay_contact)
                                         ?payContactText[reply.pay_contact]:(reply.requires_pay_otp===true?payContactText.ACADEMIC:'')));
@@ -1250,19 +1263,21 @@
                                 PAY_I_AUDITORIA_PENDENTS:'Coordinació PAY i auditoria durable pendents.'};
                             report('Proposta revisada. No s’ha desat cap canvi. '+reply.blockers.map(function(b){return labels[b]||'Revisió addicional necessària.';}).join(' '));
                         }).fail(function(xhr,state){if(state!=='abort')report(errorMessage(xhr,'No s’ha pogut revisar la identitat.'));})
-                        .always(function(){if(current()&&!personalSaveInFlight){check.prop('disabled',false);form.find('input').prop('readonly',false);}});
+                        .always(function(){if(current()&&!personalSaveInFlight){check.prop('disabled',false);linked.prop('disabled',false);form.find('input').prop('readonly',false);}});
                 });
                 save.on('click',function(){
                     if(!current()||!approved||personalSaveInFlight||context.conflict)return;
-                    if(!window.confirm('Confirma que vols corregir només aquesta matrícula amb els valors revisats.'))return;
+                    if(!window.confirm(approved.command.linked
+                        ?'Confirma la correcció vinculada, inclòs el compte Moodle si escau, la revocació de verificacions PAY anteriors i l’auditoria SIF. Es preserven les factures i el pagador.'
+                        :'Confirma que vols corregir només aquesta matrícula amb els valors revisats.'))return;
                     var operation=approved;
                     // Do not resend a mutation if the transport result is uncertain.
                     invalidateReview();personalSaveInFlight=true;
-                    form.find('input').prop('readonly',true);check.add(save).add(cancel).prop('disabled',true);
+                    form.find('input').prop('readonly',true);linked.prop('disabled',true);check.add(save).add(cancel).prop('disabled',true);
                     report('Desant i verificant la correcció…');
                     write(actionPrefix+'save',operation.command).done(function(reply){
                         if(!current())return;
-                        if(!reply||reply.ok!==true||reply.saved!==true||reply.id!==id||reply.scope!==scope||
+                        if(!reply||reply.ok!==true||reply.saved!==true||reply.id!==id||reply.scope!==scope||(operation.command.linked&&reply.linked_committed!==true)||
                             (projection&&(reply.mode!=='ACADEMIC_PROJECTION'||reply.historical_dni!==context.dni||!reply.current||reply.current.document_type!==operation.current.document_type||reply.current.issuer_country!==operation.current.issuer_country))||!reply.current||reply.current.dni!==operation.current.dni||reply.current.correu!==operation.current.correu){
                             context.conflict=true;
                             report('Resultat no confirmat. Tanca la revisió i torna a cercar els documents antic i corregit.');
@@ -1271,7 +1286,7 @@
                         clearPersonalEditor();
                         // Reload from the authoritative server under the new DNI.
                         // Never patch the previous student, list or PAY HTML locally.
-                        showStudent(projection?context.dni:reply.current.dni,undefined,projection?'Identitat acadèmica corregida. Referències històriques preservades; Moodle, PAY i SIF no modificats.':'Identitat acadèmica corregida.',
+                        showStudent(projection?context.dni:reply.current.dni,undefined,projection?(operation.command.linked?'Correcció vinculada registrada. Referències històriques i fiscals preservades.':'Identitat acadèmica corregida. Referències històriques preservades; Moodle, PAY i SIF no modificats.'):'Identitat acadèmica corregida.',
                             scope==='enrollment'?{id:id,tab:'identity'}:null);
                     }).fail(function(xhr){
                         if(!current())return;
