@@ -8,3 +8,5 @@
 - Alternatives descartades: relaxar HMAC/rol, suposar incidència de pagament quan manca SIF, afegir un plugin de scroll o un flag. No hi ha canvi de flags, secrets, DDL, dades, endpoint UC086 ni escriptors.
 
 **Validació:** PASS PHP WASM lint, test de diagnòstics i origen denegat, proves FAC001 de classificació i SQL SQLite fixture, Node shell/JS amb DOM sintètic i comprovacions estructurals CSS/ps. Chromium local no disposa del binari real; prova visual i MySQL/HTTP del hosting pendents. Desplegar PAY primer (inspect-tpv.php), INTRA després (fitxers productius de la PR). Si persisteix l'alerta, recollir codi HTTP, referències i logs; no activar flags com a remei.
+
+**Actualització 25/12/2026:** la presentació amb filtres tècnics separats o taula de dotze columnes queda SUPERADA PER [DEC-INTRA-FAC001-UX-OPERATIVA-2026-12-25-01](./DEC-INTRA-FAC001-UX-OPERATIVA-2026-12-25-01.md). Es mantenen la resta de decisions vigents, tenint en compte la inspecció de només lectura posterior.

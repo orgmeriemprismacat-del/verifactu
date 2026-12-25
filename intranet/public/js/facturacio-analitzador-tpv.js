@@ -3,7 +3,7 @@
 const el = id => document.getElementById(id);
 const csrf = el('tpv-main').dataset.csrf;
 const form = el('tpv-form'), message = el('tpv-message'), results = el('tpv-results');
-let rows = [], page = 0, busy = false, reviewOnly = false;
+let rows = [], page = 0, busy = false, activeFilter = '';
 let summaryButtons = [];
 const upload = form.querySelector("button");
 const labels = {REVIEW:'Per revisar', IGNORED:'Ignorat', AUTHORIZATION:'Autorització', REFUND:'Devolució', MATCHED:'Correcte al SIF', HISTORICAL:'Històric (GESTIÓ)', PENDING:'Pendent', CONFLICT:'Discrepància', MISSING_SOURCE:'No registrat', DUPLICATE:'Duplicat', SIF_UNAVAILABLE:'SIF no consultat', INCOMPLETE:'Consulta incompleta'};
@@ -55,116 +55,121 @@ const differenceLabels={
 };
 const legacyLabels = {ORDER_CANDIDATE:'Coincidència per comanda',HOLDER_CANDIDATE:'Possible coincidència per titular',AMOUNT_CONFLICT:'Import discrepant',AMBIGUOUS:'Diverses coincidències',NOT_FOUND:'No localitzat',NOT_CHECKED:'No consultat'};
 const money = v => Number.isInteger(v) ? (v/100).toLocaleString('ca-ES',{style:'currency',currency:'EUR'}) : '—';
-const legacyStatus = r => Object.hasOwn(legacyLabels,r.legacy_status) ? r.legacy_status : 'NOT_CHECKED';
+const groups = {'':'Totes les operacions',REGISTERED:'Registrats',MISSING:'No registrats',REVIEW:'Per revisar',UNCHECKED:'No comprovats',IGNORED:'Ignorats'};
+const rowLabels = {REGISTERED:'Registrat',MISSING:'No registrat',REVIEW:'Per revisar',UNCHECKED:'No comprovat',IGNORED:'Ignorat'};
+function bucket(r) {
+ if (['MATCHED','HISTORICAL'].includes(r.status)) return 'REGISTERED';
+ if (r.status==='MISSING_SOURCE') return 'MISSING';
+ if (['SIF_UNAVAILABLE','INCOMPLETE'].includes(r.status)) return 'UNCHECKED';
+ if (r.status==='IGNORED') return 'IGNORED';
+ return 'REVIEW';
+}
+const explanations = {
+ MATCHED:'El moviment ja consta registrat.', HISTORICAL:'El moviment ja consta registrat.',
+ MISSING_SOURCE:'No s’ha trobat cap registre corresponent.', PENDING:'El moviment està pendent de confirmar.',
+ CONFLICT:'Les dades no coincideixen o la coincidència és dubtosa.', DUPLICATE:'Hi ha més d’una coincidència o una operació repetida.',
+ SIF_UNAVAILABLE:'No s’ha pogut completar la comprovació.', INCOMPLETE:'Falta informació per completar la comprovació.',
+ REVIEW:'Cal revisar les dades del fitxer.', IGNORED:'Operació que no requereix registre.'
+};
 function setMessage(text, state = 'info') {
  message.textContent = text; message.dataset.state = state;
 }
+function setDiagnostic(text) {
+ el('tpv-diagnostic-text').textContent=text;
+ el('tpv-diagnostic').hidden=!text;
+ el('tpv-diagnostic').open=false;
+}
 const normalizeSearch = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-const needsReview = r => !['MATCHED','HISTORICAL','IGNORED'].includes(r.status);
-function resetFilters() {
- reviewOnly=false; el('tpv-filter').value=''; el('tpv-legacy-filter').value=''; el('tpv-search').value=''; page=0;
+function resetFilters() { activeFilter=''; el('tpv-search').value=''; page=0; }
+function make(tag, value, className) {
+ const node=document.createElement(tag); if (className) node.className=className;
+ if (value!==undefined) node.textContent=value??'—'; return node;
 }
-function selectSummary(group,status) {
- if (group==='all') resetFilters();
- else {
-  reviewOnly=false;
-  el('tpv-filter').value=group==='sif'?status:'';
-  el('tpv-legacy-filter').value=group==='legacy'?status:'';
-  page=0;
- }
- render();
-}
-function renderSummary(statuses) {
+function renderSummary() {
  summaryButtons=[];
- const summary=el('tpv-counts'), legacy=el('tpv-legacy-counts');
- summary.replaceChildren(); legacy.replaceChildren();
- function add(container,group,status,label,count) {
-  const box=document.createElement('button'); box.type='button'; box.className='tpv-stat'; box.dataset.status=status;
-  const value=document.createElement('strong'); value.textContent=String(count);
-  const title=document.createElement('span'); title.textContent=label;
-  box.append(value,title); container.append(box);
-  box.addEventListener('click',()=>selectSummary(group,status));
-  summaryButtons.push({box,group,status});
+ const summary=el('tpv-counts'); summary.replaceChildren();
+ const counts=Object.fromEntries(Object.keys(groups).map(key=>[key,0]));
+ counts['']=rows.length; for (const row of rows) counts[bucket(row)]++;
+ for (const [status,label] of Object.entries(groups)) {
+  const box=make('button',undefined,'tpv-stat'); box.type='button'; box.dataset.status=status;
+  box.append(make('strong',String(counts[status])),make('span',label)); summary.append(box);
+  box.addEventListener('click',()=>{activeFilter=status;page=0;render();});
+  summaryButtons.push({box,status});
  }
- add(summary,'all','','Total',rows.length);
- for (const status of statuses) add(summary,'sif',status,labels[status],rows.filter(r=>r.status===status).length);
- for (const status of Object.keys(legacyLabels)) add(legacy,'legacy',status,legacyLabels[status],rows.filter(r=>legacyStatus(r)===status).length);
+}
+function addLink(action, href, label) {
+ const link=make('a',label); link.href=href; link.target='_blank'; link.rel='noopener noreferrer'; action.append(link);
+}
+function details(r) {
+ const detail=make('details'); detail.append(make('summary','Detalls'));
+ const reasons=[...(Array.isArray(r.reasons)?r.reasons:[]),r.difference_code].filter(Boolean).map(reason=>differenceLabels[reason]||reason);
+ const lines=['Registre CSV: '+(r.record??'—'),'Resultat: '+(labels[r.status]||r.status||'—'),
+  'SIF: '+(sifLabels[r.sif_status]||'No consultat'),
+  'GESTIÓ històrica: '+(legacyLabels[r.legacy_status]||'No consultat')];
+ if (Number.isInteger(r.sif_movement_count)) lines.push('Moviments del tipus al SIF: '+r.sif_movement_count);
+ if (reasons.length) lines.push('Motius: '+[...new Set(reasons)].join(', '));
+ if (r.resolution_action) lines.push('Indicació: '+r.resolution_action);
+ for (const line of lines) detail.append(make('p',line));
+ return detail;
 }
 function render() {
- const legacyFilter=el('tpv-legacy-filter').value, filter=el('tpv-filter').value;
  const query=normalizeSearch(el('tpv-search').value);
  const size=Number(el('tpv-page-size').value), pageSize=[25,50,100].includes(size)?size:25;
- for (const {box,group,status} of summaryButtons) {
-  const active=!reviewOnly && (group==='all'?!filter&&!legacyFilter&&!query:group==='sif'?filter===status&&!legacyFilter:legacyFilter===status&&!filter);
-  box.setAttribute('aria-pressed',String(active));
- }
- el('tpv-review').setAttribute('aria-pressed',String(reviewOnly));
- const filtered=rows.filter(r=>(!filter||r.status===filter) && (!legacyFilter||legacyStatus(r)===legacyFilter)
-  && (!reviewOnly||needsReview(r)) && (!query||[r.order,r.holder,r.concept].some(value=>normalizeSearch(value).includes(query))));
+ for (const {box,status} of summaryButtons) box.setAttribute('aria-pressed',String(status===activeFilter));
+ const filtered=rows.filter(r=>(!activeFilter||bucket(r)===activeFilter)
+  && (!query||[r.order,r.holder,r.concept].some(value=>normalizeSearch(value).includes(query))));
  const pages=Math.max(1,Math.ceil(filtered.length/pageSize)); page=Math.max(0,Math.min(page,pages-1));
- const body = el('tpv-rows'); body.replaceChildren();
+ const body=el('tpv-rows'); body.replaceChildren();
  for (const r of filtered.slice(page*pageSize,(page+1)*pageSize)) {
-  const tr = document.createElement('tr');
-  const values = [r.record,[r.date,r.time].filter(Boolean).join(" "),r.order,labels[r.type] || r.type,r.holder,r.concept,money(r.eur_cents),labels[r.status] || r.status,sifLabels[r.sif_status] || 'No consultat',legacyLabels[r.legacy_status] || 'No consultat',[...(r.reasons || []).map(reason=>differenceLabels[reason]||reason),differenceLabels[r.difference_code]||r.difference_code,r.resolution_action].filter(Boolean).join(', ')];
-  values.forEach((value,i)=>{
-   const td = document.createElement('td');
-   if (i===7 || i===8 || i===9) {
-    const tag=document.createElement('span'); tag.className='tpv-status'; tag.dataset.status=i===7?r.status:i===8?r.sif_status||'NOT_CHECKED':legacyStatus(r);
-    tag.textContent=value??'—'; td.append(tag);
-    if (i===8 && Number.isInteger(r.sif_movement_count)) {const count=document.createElement('small');count.className='d-block';count.textContent=r.sif_movement_count+' moviment(s) del tipus al SIF';td.append(count);}
-   } else { td.textContent=value??'—'; }
-   tr.append(td);
-  });
-  const action = document.createElement('td');
+  const tr=make('tr'), date=make('td'), identity=make('td'), result=make('td'), action=make('td');
+  date.append(make('span',r.date||'—')); if (r.time) date.append(make('small',r.time));
   const holder=typeof r.holder==='string'?r.holder.trim():'';
-  if (needsReview(r) && !['REVIEW','IGNORED'].includes(r.status) && /^[A-Za-z0-9 .\/-]{3,30}$/.test(holder)) {
-   const link=document.createElement('a');
-   if (r.type==='AUTHORIZATION') { link.href='/alumnes/mostrar-alumne/#/'+encodeURIComponent(holder); link.textContent='Consultar alumne'; }
-   else if (r.type==='REFUND') { link.href='/alumnes/factura/#/dni/'+encodeURIComponent(holder); link.textContent='Consultar factures'; }
-   if (link.href) { link.target='_blank'; link.rel='noopener noreferrer'; action.append(link); }
+  const concept=typeof r.concept==='string'?r.concept:'';
+  let displayConcept=concept;
+  if (holder && concept.includes('|') && normalizeSearch(concept.split('|')[0])===normalizeSearch(holder)) displayConcept=concept.slice(concept.indexOf('|')+1).trim();
+  identity.append(make('strong',holder||'—')); if(displayConcept) identity.append(make('div',displayConcept));
+  const group=bucket(r), tag=make('span',rowLabels[group],'tpv-status'); tag.dataset.status=group;
+  result.append(tag,make('small',r.status==='IGNORED' && r.reasons?.includes('NOT_AUTHORIZED')?'Operació no autoritzada.':explanations[r.status]||'Cal revisar aquesta operació.'));
+  const needsReview=!['REGISTERED','IGNORED'].includes(group);
+  if (needsReview && r.status!=='REVIEW' && /^[A-Za-z0-9 .\/-]{3,30}$/.test(holder)) {
+    if (r.type==='AUTHORIZATION') addLink(action,'/alumnes/mostrar-alumne/#/'+encodeURIComponent(holder),'Consultar alumne');
+    else if (r.type==='REFUND') addLink(action,'/alumnes/factura/#/dni/'+encodeURIComponent(holder),'Consultar factures');
   }
-  if (r.type === 'AUTHORIZATION' && r.legacy_status === 'NOT_FOUND' && r.status==='MISSING_SOURCE' && r.sif_movement_count===0 && typeof r.order === 'string' && /^[A-Za-z0-9]{1,32}$/.test(r.order)) {
-   const link = document.createElement('a');
-   link.href = '/facturacio/factures/crear-factura-manual/#tpv=' + encodeURIComponent(r.order);
-   link.target = '_blank'; link.rel = 'noopener noreferrer';
-   link.textContent = 'Revisar a Crear factura manual';
-   action.append(link);
-   const note = document.createElement('small'); note.className = 'd-block';
-   note.textContent = 'Selecciona la matrícula i comprova el TPV amb DS_ORDER: ' + r.order;
-   action.append(note);
-  } else if (['REVIEW','IGNORED'].includes(r.status)) { action.textContent = '—'; } else if (needsReview(r) && r.type === 'AUTHORIZATION' && r.legacy_status !== 'NOT_FOUND') { const note=document.createElement('small'); note.textContent='Revisar abans de facturar'; action.append(note); } else if (needsReview(r) && r.type === 'REFUND') { const note=document.createElement('small'); note.textContent='Circuit de devolucions'; action.append(note); }
-  tr.append(action); body.append(tr);
+  if (r.type==='AUTHORIZATION' && r.legacy_status==='NOT_FOUND' && r.status==='MISSING_SOURCE' && r.sif_movement_count===0 && typeof r.order==='string' && /^[A-Za-z0-9]{1,32}$/.test(r.order)) {
+    addLink(action,'/facturacio/factures/crear-factura-manual/#tpv='+encodeURIComponent(r.order),'Revisar a Crear factura manual');
+    action.append(make('small','Comprova la matrícula abans de registrar.'));
+  } else if (needsReview && group==='UNCHECKED') action.append(make('small','Reintenta l’anàlisi abans de registrar.'));
+  else if (needsReview && r.type==='REFUND') action.append(make('small','Revisa la devolució.'));
+  else if (needsReview && r.type==='AUTHORIZATION') action.append(make('small','Revisa abans de facturar.'));
+  action.append(details(r));
+  tr.append(date,make('td',r.order),make('td',r.type==='AUTHORIZATION'?'Cobrament':r.type==='REFUND'?'Devolució':'Altres'),identity,make('td',money(r.eur_cents)),result,action);
+  body.append(tr);
  }
  if (!filtered.length) {
-  const tr=document.createElement('tr'), td=document.createElement('td');
-  td.colSpan=12; td.textContent='No hi ha registres que coincideixin amb els filtres.'; tr.append(td); body.append(tr);
+  const tr=make('tr'), td=make('td','No hi ha operacions que coincideixin amb els filtres.'); td.colSpan=7;tr.append(td);body.append(tr);
  }
- el('tpv-page').textContent = `${filtered.length?page*pageSize+1:0}–${Math.min((page+1)*pageSize,filtered.length)} de ${filtered.length} · Pàgina ${page+1} / ${pages}`;
- el('tpv-prev').disabled = page===0; el('tpv-next').disabled = page+1>=pages;
+ el('tpv-page').textContent=`${filtered.length?page*pageSize+1:0}–${Math.min((page+1)*pageSize,filtered.length)} de ${filtered.length} · Pàgina ${page+1} / ${pages}`;
+ el('tpv-prev').disabled=page===0; el('tpv-next').disabled=page+1>=pages;
+ el('tpv-table-wrap').scrollTop=0;
 }
 el('tpv-search').addEventListener('input',()=>{page=0;render();});
 el('tpv-page-size').addEventListener('change',()=>{page=0;render();});
-el('tpv-review').addEventListener('click',()=>{reviewOnly=!reviewOnly;el('tpv-filter').value='';el('tpv-legacy-filter').value='';page=0;render();});
 el('tpv-reset').addEventListener('click',()=>{resetFilters();render();});
-el('tpv-filter').addEventListener('change',()=>{reviewOnly=false;page=0;render();});
-el('tpv-legacy-filter').addEventListener('change',()=>{reviewOnly=false;page=0;render();});
-el('tpv-prev').addEventListener('click',()=>{page--;render();el('tpv-table-wrap').scrollTop=0;});
-el('tpv-next').addEventListener('click',()=>{page++;render();el('tpv-table-wrap').scrollTop=0;});
+el('tpv-prev').addEventListener('click',()=>{page--;render();});
+el('tpv-next').addEventListener('click',()=>{page++;render();});
 form.addEventListener('submit',async e=>{
  e.preventDefault(); if(busy)return;
- busy=true; upload.disabled=true; results.hidden=true; rows=[]; el('tpv-rows').replaceChildren(); setMessage('Comprovant els moviments al SIF i a GESTIÓ…');
+ busy=true;upload.disabled=true;results.hidden=true;rows=[];el('tpv-rows').replaceChildren();setDiagnostic('');setMessage('Comprovant els moviments del fitxer…');
  try {
-  const data=new FormData(form); data.set('action','ANALYZE');
+  const data=new FormData(form);data.set('action','ANALYZE');
   const response=await fetch('/ajax/facturacio/analitzadorTPV.php',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrf},body:data});
-  const json=await response.json(); if(!response.ok || !json.ok || !Array.isArray(json.result?.rows)) throw new Error(json.error || 'No s’ha pogut analitzar el fitxer.');
-  rows=json.result.rows; resetFilters();
-  renderSummary(['MATCHED','HISTORICAL','MISSING_SOURCE','PENDING','CONFLICT','DUPLICATE','SIF_UNAVAILABLE','INCOMPLETE','REVIEW','IGNORED']);
-  render(); results.hidden=false; el('tpv-table-wrap').scrollTop=0; el('tpv-table-wrap').scrollLeft=0;
-  const missing=[];
-  if(json.result.sif_available!==true) missing.push('SIF');
-  if(json.result.history_available!==true) missing.push('GESTIÓ');
-  if(missing.length) setMessage('Consulta incompleta: '+missing.join(' i ')+' no disponible. No es pot confirmar l’absència dels moviments.'+diagnosticText(json.result.sif_diagnostic),'error');
-  else setMessage('Comprovació completada al SIF i a GESTIÓ. No s’ha registrat cap moviment ni factura.');
- } catch(err) {setMessage(err.message || 'Error de connexió.', 'error');} finally {busy=false;upload.disabled=false;}
+  const json=await response.json();if(!response.ok||!json.ok||!Array.isArray(json.result?.rows)) throw new Error(json.error||'No s’ha pogut analitzar el fitxer.');
+  rows=json.result.rows;resetFilters();renderSummary();render();results.hidden=false;el('tpv-table-wrap').scrollLeft=0;
+  if(json.result.sif_available!==true||json.result.history_available!==true) {
+    setMessage('No hem pogut completar la comprovació de tots els moviments. Reintenta l’anàlisi; no registris operacions no comprovades.','error');
+    const diagnostic=[json.result.sif_available!==true?'SIF no disponible.'+diagnosticText(json.result.sif_diagnostic):'',json.result.history_available!==true?'GESTIÓ històrica no disponible.':''].filter(Boolean).join(' ');
+    setDiagnostic(diagnostic);
+  } else setMessage('Anàlisi completada. No s’ha registrat cap moviment ni factura.');
+ } catch(err) {setMessage('No s’ha pogut analitzar el fitxer. Comprova el fitxer i torna-ho a provar.','error');setDiagnostic(err.message||'Error de connexió.');} finally {busy=false;upload.disabled=false;}
 });
 })();

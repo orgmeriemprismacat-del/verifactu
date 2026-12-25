@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FAC001-UX-OPERATIVA-2026-12-25-01 — Analitzador TPV orientat a Secretaria
+
+**ACORDADA per Meriem:** simplificar estètica i filtres per a usuaris no tècnics. Resultat operatiu únic, sis targetes, set columnes, detalls tècnics desplegables, cobertura incompleta separada d'absència. [Decisió i proves](./DEC-INTRA-FAC001-UX-OPERATIVA-2026-12-25-01.md). Node PASS (DOM sintètic); visual/HTTP/MySQL/PHP NV; cap flag ni desplegament.
+
 ## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-EDITOR-2026-12-25-01 — Editor de factura manual i diagnòstic de cerca
 
 **ACORDADA per Meriem:** recuperar cobrament i línies segons captures, corregir cerca/recuperació i ajustar previsualització. Autorització FULL read-only separada de les consultes de mètodes; sense gates nous ni activació. PHP WASM i Node PASS offline, navegador/HTTP/MySQL/FTP NV. [Decisió](DEC-INTRA-FACTURA-MANUAL-EDITOR-2026-12-25-01.md).
