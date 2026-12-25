@@ -1,5 +1,7 @@
 # DEC-INTRA-FAC044-EXEMPLES-DEV-2026-12-25-01 — Expedients ficticis de revisió visual
 
+**SUPERADA PER [DEC-INTRA-FAC044-SIF-DEV-2026-12-25-01](DEC-INTRA-FAC044-SIF-DEV-2026-12-25-01.md)**: Meriem demana eliminar la vista alternativa i les taules QA d'intra_dev; només ruta FAC044 i taules reals SIF DEV. Històric conservat.
+
 **25/12/2026 · Aprovada per Meriem:** crear expedients ficticis de diferents estats per revisar la gestió de devolucions a DEV, sense retorns reals ni activar cap flag.
 
 ## Implementació i abast

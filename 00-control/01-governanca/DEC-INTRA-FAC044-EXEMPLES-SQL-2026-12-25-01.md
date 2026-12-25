@@ -1,5 +1,7 @@
 # DEC-INTRA-FAC044-EXEMPLES-SQL-2026-12-25-01 — Persistència SQL de la mostra DEV
 
+**SUPERADA PER [DEC-INTRA-FAC044-SIF-DEV-2026-12-25-01](DEC-INTRA-FAC044-SIF-DEV-2026-12-25-01.md)**: Meriem demana eliminar la vista alternativa i les taules QA d'intra_dev; només ruta FAC044 i taules reals SIF DEV. Històric conservat.
+
 **25/12/2026 · Meriem demana explícitament els SQL per crear els expedients ficticis relacionats i adaptar la mateixa pantalla de gestió.** Supera exclusivament la font en memòria de [DEC-INTRA-FAC044-EXEMPLES-DEV-2026-12-25-01](DEC-INTRA-FAC044-EXEMPLES-DEV-2026-12-25-01.md). La resta de garanties es mantenen.
 
 - Es creen set taules SQL relacionades `intra_dev.fac044_qa_*`: casos, lots, esdeveniments, documents, cobraments, retorns i traspassos de prova. FK ON DELETE CASCADE només entre taules de prova; 17 casos, 108 registres relacionats; identificadors no UUID i no matrícules reals. Càrrega/verificació/neteja a [intranet/database/dev-fixtures/fac044](../../intranet/database/dev-fixtures/fac044/README.md).
