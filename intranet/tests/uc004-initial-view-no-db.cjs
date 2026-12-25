@@ -16,7 +16,7 @@ const ids = ['content-page','genera-factura-pas-1','genera-factura-pas-2','gener
     'entitat-dispo','concepte1','preu','observacions','modalConsultaFactura','modalLoading','modalErrors','modalSuccess'];
 test('initial view preserves all existing DOM hooks exactly once',()=>{
     for(const id of ids) assert.equal(view.split("id='"+id+"'").length-1,1,id);
-    assert.match(view, /id='entitat-dispo'[\s\S]*?<ul class='select-list[^>]+><\/ul>/);
+    assert.match(view, /<select id='entitat-dispo'/);
     assert.match(view, /id='concepte1' readonly/);
     assert.doesNotMatch(view,/\b(?:new Intranet|new Connexio|new LegacyConnexio|require_once|SELECT |INSERT |UPDATE )/);
     assert.doesNotMatch(view,/https:\/\/intranet\.prisma\.cat/);
@@ -42,35 +42,49 @@ test('UC004 paths survive the real session bootstrap assigning its own $root',()
     assert.match(route,/UC004_VIEW_CLASS_UNAVAILABLE/);
     assert.match(route,/PHP_PARSE_ERROR/);
 });
-test('initial HTML has visible fallback and revised asset cache key',()=>{
-    assert.match(page,/role="status">Carregant/);
-    assert.match(page,/alumnes-genera-factura-abans-pagar\.js\?ver=20261225-uc004-initial-view/);
-    assert.match(page,/SifInvoiceBeforePaymentAccess::devEnabled\(\)/);
-    assert.match(page,/SifInvoiceBeforePaymentAccess::devUser\(\)/);
+test('new shell authenticates before renderer; no legacy shell',()=>{
+    for(const key of ['::devEnabled()', 'comprovarSessio.php', '::devUser()', 'IntranetDevHome::render(', '::renderUc004Portal(']) assert.ok(page.includes(key),key);
+    assert.ok(page.indexOf('::devUser()') < page.indexOf('IntranetDevHome::render('));
+    assert.doesNotMatch(page,/general\.js|sidebar|https:\/\//);
+    assert.match(read('app/IntranetDevHome.php'), /'\/alumnes\/genera-factura-abans-pagar\/' => 'Generar factura abans de pagar'/);
 });
-test('initial AJAX timeout, shape validation and independent failure callback',()=>{
+test('all five endpoints anchor includes independently of session root',()=>{
+    for(const name of ['sifFacturaAbansPagarToken','sifFacturaAbansPagarEntitats','mostrarInformacioInscripcio_generaFactura','sifFacturaAbansPagar','sifFacturaAbansPagarDocument']){
+        const source = read('app/ajax/alumnes/'+name+'.php');
+        assert.doesNotMatch(source,/\$root\s*\./,name);
+        assert.match(source,/dirname\(__DIR__, 2\) \. '\/inc\/comprovarSessio\.php'/);
+        assert.match(source,/::devEnabled\(\)/);
+        assert.match(source,/::assertSameOrigin\(\)/);
+    }
+});
+test('dedicated portal assets and same-origin referrer under strict policy',()=>{
+    const access = read('app/IntranetDevAccess.php');
+    const portal = access.slice(access.indexOf('public static function renderUc004Portal'));
+    assert.match(portal,/Referrer-Policy: same-origin/);
+    assert.match(portal,/script-src 'self'; connect-src 'self'/);
+    assert.match(access,/jquery-3\.6\.1\.min\.js/);
+    assert.match(access,/alumnes-genera-factura-abans-pagar\.js\?v=/);
+    assert.ok(access.indexOf('jquery-3.6.1.min.js') < access.indexOf('alumnes-genera-factura-abans-pagar.js?v='));
+});
+test('direct render and native dialogs without legacy globals or image assets',()=>{
+    assert.doesNotMatch(js,/requestMain|\.mainpanel|mostrarMain\.php|fadeIn|fadeOut/);
+    assert.match(js,/dialog\.showModal\(\)/);
+    assert.match(view,/<dialog id='modalErrors'/);
+    assert.match(view,/<dialog id='modalSuccess'/);
+    assert.doesNotMatch(view,/\/img\/|style=/);
+    assert.match(view,/id='cercar-alumne'[^>]+disabled/);
+    assert.match(js,/Array\.isArray\(entities\.entities\)/);
+    assert.match(js,/populateUc004Entities\(entities\.entities\);\s*uc004CsrfToken[\s\S]*?tePermisEdicio = true/);
     assert.match(js,/timeout: 30000/);
-    assert.match(js,/fragment\.find\('#' \+ id\)\.length === 1/);
-    assert.match(js,/showUc004InitialLoadError\(null, 'invalid_view'\)/);
-    assert.match(js,/requestMain\.fail\(function\(jqXHR, textStatus\) \{\s*showUc004InitialLoadError\(jqXHR, textStatus\);/);
 });
-// Execute the actual error renderer with a tiny DOM/jQuery double. It records
-// only text and attributes, so any use of HTML or the unavailable modal fails.
-const renderer = js.slice(js.indexOf('function showUc004InitialLoadError'),js.indexOf('requestMain.done(function(message)'));
-function render(status,reference,textStatus='error'){
-    function el(){return { children:[], attrs:{}, textValue:'',
-        addClass(){return this}, attr(key,value){if(typeof key==='object')Object.assign(this.attrs,key);else this.attrs[key]=value;return this},
-        append(...items){this.children.push(...items);return this}, text(value){this.textValue=value;return this},
-        empty(){this.children=[];return this}
-    };}
-    const main=el();const $=selector=>selector==='.mainpanel'?main:el();
-    const context={$,urlPagina:'/alumnes/genera-factura-abans-pagar/',xhr:{status,getResponseHeader:()=>reference},textStatus};
-    vm.runInNewContext(renderer+'\nshowUc004InitialLoadError(xhr,textStatus);',context);
-    return JSON.stringify(main);
-}
-test('503 shows actionable message and safe reference',()=>{const out=render(503,'0123456789abcdef');assert.match(out,/HTTP 503/);assert.match(out,/0123456789abcdef/);assert.match(out,/Recarrega/);});
-test('401 links to login',()=>{const out=render(401,'');assert.match(out,/Inicia sessió/);assert.match(out,/"href":"\/"/);});
-test('403 preserves denial',()=>assert.match(render(403,''),/No tens autorització/));
-test('timeout visible',()=>assert.match(render(0,'','timeout'),/temps previst/));
-test('invalid diagnostic reference never inserted',()=>assert.doesNotMatch(render(503,'<script>SECRET</script>'),/SECRET|script/));
+test('safe init failure distinguishes auth, HTTP and timeout',()=>{
+    const renderer = js.slice(js.indexOf('function uc004RequestFailure'),js.indexOf('function uc004Feedback'));
+    const ctx = {};
+    vm.runInNewContext(renderer+'\nthis.failure=uc004RequestFailure;',ctx);
+    assert.match(ctx.failure({status:401},'error'),/sessió ha caducat/);
+    assert.match(ctx.failure({status:403},'error'),/No tens autorització/);
+    assert.match(ctx.failure({status:503,responseText:'SECRET'},'error'),/HTTP 503/);
+    assert.doesNotMatch(ctx.failure({status:503,responseText:'SECRET'},'error'),/SECRET/);
+    assert.match(ctx.failure({status:0},'timeout'),/temps previst/);
+});
 console.log(count+' UC004 initial-view checks passed (offline; no PHP/DB/HTTP).');

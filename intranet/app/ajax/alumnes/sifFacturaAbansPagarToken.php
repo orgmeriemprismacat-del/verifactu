@@ -9,8 +9,7 @@ if (!SifInvoiceBeforePaymentAccess::devEnabled()) {
     return;
 }
 
-$root = dirname(__DIR__, 3);
-chdir($root);
+chdir(dirname(__DIR__, 3));
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, max-age=0');
@@ -22,7 +21,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'GET') {
 }
 
 ob_start();
-require_once $root . '/app/inc/comprovarSessio.php';
+require_once dirname(__DIR__, 2) . '/inc/comprovarSessio.php';
 ob_end_clean();
 
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
@@ -35,7 +34,7 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
 $user = null;
 
 try {
-    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+    require_once dirname(__DIR__, 2) . '/LegacyInvoiceMutationAuthorization.php';
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
     $user = SifInvoiceBeforePaymentAccess::devUser(true);
     $token = SifInvoiceBeforePaymentAccess::csrfToken();

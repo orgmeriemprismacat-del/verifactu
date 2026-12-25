@@ -27,141 +27,79 @@ let uc004DocumentDownloadController = null;
 const UC004_DOCUMENT_POLL_MAX_ATTEMPTS = 24;
 const UC004_DOCUMENT_POLL_DELAY_MS = 5000;
 
-/* El loading global es conserva per coherència amb la resta de la intranet. */
-$(document).bind("ajaxSend", function(){
-    mostrarModalLoading();
-}).bind("ajaxComplete", function(){
-    amagarLoadingModal();
-});
-
-var requestMain = $.ajax({
-    url: path + "mostrarMain.php",
-    method: "GET",
-    data: { url: urlPagina },
-    dataType: "html",
-    timeout: 30000
-});
-
-// The initial response is the only one that cannot depend on the modal
-// infrastructure contained in the response itself. Never inject raw errors,
-// login HTML or exception messages.
-function showUc004InitialLoadError(xhr, textStatus) {
-    const status = Number(xhr && xhr.status) || 0;
-    const candidate = xhr && typeof xhr.getResponseHeader === 'function'
-        ? xhr.getResponseHeader('X-UC004-Reference') : '';
-    const reference = /^[a-f0-9]{16}$/.test(candidate || '') ? candidate : '';
-    const message = status === 401 ? 'La sessió ha caducat. Torna a iniciar sessió.'
-        : status === 403 ? 'No tens autorització per obrir aquest apartat.'
-        : status === 503 ? 'El servei de factura abans de pagar no està disponible temporalment.'
-        : textStatus === 'timeout' ? 'El servidor no ha respost dins del temps previst.'
-        : 'No s’ha pogut carregar el formulari de factura abans de pagar.';
-    const heading = $('<div>').addClass('breadcrump d-flex align-items-center pb-2 border-bottom');
-    heading.append($('<button>').attr({type:'button','aria-label':'Obre/tanca el menú'})
-        .addClass('btn-menu d-flex text-white border-0 background-prisma align-items-center justify-content-center mr-3 rounded-circle')
-        .append($('<i>').addClass('material-icons').attr('aria-hidden','true').text('more_vert')),
-        $('<h1>').text('Alumnes / Generar factura abans de pagar'));
-    const alert = $('<div>').addClass('alert alert-danger mt-3').attr('role','alert')
-        .append($('<h2>').addClass('h5').text('No es pot obrir l’apartat' + (status ? ' · HTTP ' + status : '')),
-            $('<p>').text(message));
-    if (reference) alert.append($('<p>').text('Referència: ' + reference));
-    alert.append($('<a>').addClass('btn btn-outline-danger')
-        .attr('href', status === 401 ? '/' : urlPagina)
-        .text(status === 401 ? 'Inicia sessió' : 'Recarrega'));
-    $('.mainpanel').empty().append($('<div>').addClass('p-3').append(heading, alert));
+let tePermisEdicio = false;
+let uc004Requests = 0;
+function mostrarModalLoading() { $('#modalLoading').prop('hidden', false); }
+function amagarLoadingModal() { $('#modalLoading').prop('hidden', true); }
+function uc004Dialog(id) {
+    const dialog = document.getElementById(id);
+    if (!dialog || dialog.open) return;
+    document.querySelectorAll('#uc004-workspace dialog[open]').forEach(other => other.close());
+    dialog.showModal();
 }
+function afegirHeaderModalError(message) { $('#modalErrors .modal-title').text(message); }
+function afegirTextModalError(message) { $('#modalErrors .modal-body').text(message); }
+function mostrarModalError() { uc004Dialog('modalErrors'); }
+function afegirHeaderModalSuccess(message) { $('#modalSuccess .modal-title').text(message); }
+function afegirTextModalSuccess(message) { $('#modalSuccess .modal-body').text(message); }
+function mostrarModalSuccess() { uc004Dialog('modalSuccess'); }
+function mostrarModalNoTensPermisos() { showUc004Error('No tens permisos d’edició per aquesta operació.'); }
+function errorFunction(xhr, textStatus, errorThrown, prefix) {
+    showUc004Error(prefix + uc004RequestFailure(xhr, textStatus));
+}
+function uc004RequestFailure(xhr, textStatus) {
+    const status = Number(xhr && xhr.status) || 0;
+    return status === 401 ? 'La sessió ha caducat. Torna a iniciar sessió.'
+        : status === 403 ? 'No tens autorització per aquesta operació.'
+        : textStatus === 'timeout' ? 'El servidor no ha respost dins del temps previst.'
+        : 'No s’ha pogut completar la consulta' + (status ? ' (HTTP ' + status + ').' : '.');
+}
+function uc004Feedback(message) { $('#uc004-feedback').text(message).prop('hidden', false); }
 
-requestMain.done(function(message) {
+$(function() {
+    const workspace = $('#uc004-workspace');
+    if (workspace.length !== 1) return;
+    const required = ['genera-factura-pas-1','genera-factura-pas-2','genera-factura-pas-3',
+        'dni','cercar-alumne','entitat-dispo','modalLoading','modalErrors','modalSuccess'];
+    if (!required.every(id => workspace.find('#' + id).length === 1)) {
+        disableUc004Mutation('No s’ha pogut carregar el formulari. Recarrega la pàgina.');
+        return;
+    }
+    const ownRequest = settings => /^\/ajax\/alumnes\/(?:sifFacturaAbansPagar(?:Token|Entitats|Document)?|mostrarInformacioInscripcio_generaFactura)\.php(?:\?|$)/.test(settings.url);
+    $(document).on('ajaxSend.uc004', function(event, xhr, settings) {
+        if (ownRequest(settings)) { uc004Requests++; mostrarModalLoading(); }
+    }).on('ajaxComplete.uc004', function(event, xhr, settings) {
+        if (ownRequest(settings) && --uc004Requests <= 0) { uc004Requests = 0; amagarLoadingModal(); }
+    });
     try {
-        const fragment = $('<div>').append($.parseHTML(message, document, false));
-        // A 200 containing a login or incomplete/old response is not a workspace.
-        const required = ['content-page', 'genera-factura-pas-1', 'genera-factura-pas-2',
-            'genera-factura-pas-3', 'dni', 'cercar-alumne', 'entitat-dispo',
-            'modalLoading', 'modalErrors', 'modalSuccess'];
-        if (!required.every(id => fragment.find('#' + id).length === 1)) {
-            showUc004InitialLoadError(null, 'invalid_view');
-            return;
-        }
-        $('.mainpanel').empty().append(fragment.contents());
         setupUc004Workspace();
         initializeSecureUc004();
     } catch (error) {
-        showUc004InitialLoadError(null, 'invalid_view');
+        disableUc004Mutation('No s’ha pogut preparar el formulari. Recarrega la pàgina.');
         return;
     }
 
-    $(window).click(function() {
-        $('.select .select-list').hide();
-        $('.select').find("i").removeClass("fa-angle-up").addClass("fa-angle-down");
-    });
-
-    $('#content-page').on('focus', '.form-control', function() {
-        $(this).parent().removeClass('element-cercat-marcat');
-    });
-
-    $('#content-page').on('blur', '.form-control', function() {
-        if ($(this).val().trim() === '') {
-            $(this).removeClass('element-cercat-marcat');
-        } else {
-            $(this).addClass('element-cercat-marcat');
-        }
-    });
-
-    $("#content-page .select").click(function(e) {
-        e.stopPropagation();
-        var list = $(this).find("ul");
-        var triangle = $(this).find("i");
-        e.preventDefault();
-        list.toggle();
-
-        if (list.is(":hidden")) {
-            triangle.removeClass("fa-angle-up").addClass("fa-angle-down");
-        } else {
-            triangle.removeClass("fa-angle-down").addClass("fa-angle-up");
-        }
-    });
-
-    $("#content-page .select").on("click", "li", function(e) {
-        if ($(this).closest('#entitat-dispo').length && (uc004ContactPending || uc004ContactBusy || uc004ContactDirty)) {
-            e.preventDefault(); e.stopPropagation();
+    $('#entitat-dispo').on('change', function() {
+        if (uc004ContactPending || uc004ContactBusy || uc004ContactDirty) {
+            $(this).val(uc004EntityId ? String(uc004EntityId) : '');
             showUc004Error('Desa o descarta els canvis del responsable abans de canviar d’entitat.');
             return;
         }
-        var text = $(this).text();
-        var element = $(this).parent().prev();
-        var list = $(this).closest("ul");
-        var triangle = $(this).parent().next();
-
-        e.preventDefault();
-        e.stopPropagation();
-
-        element.text(text);
-        list.hide();
-        triangle.removeClass("fa-angle-up").addClass("fa-angle-down");
-        $(this).parent().parent().prev().addClass('active');
-
-        if ($(this).parent().parent().attr('id') === 'entitat-dispo') {
-            $('#uc069-billing-province').val('');
-            $('#uc069-billing-country').val('ES');
-            $('#uc069-billing-id-type').val('NIF');
-            $('#uc069-billing-id-country').val('');
-            $('#uc069-billing-document').val('');
-            uc004EntityId = parseInt($(this).attr('data-entity-id'), 10) || 0;
-            invalidateUc004Preview();
-            loadUc004Contact();
-
-            if (uc004EntityId > 0 && selectedInscriptionIds().length > 0) {
-                refreshUc004Preview(false);
-            }
-        }
+        $('#uc069-billing-province').val('');
+        $('#uc069-billing-country').val('ES');
+        $('#uc069-billing-id-type').val('NIF');
+        $('#uc069-billing-id-country').val('');
+        $('#uc069-billing-document').val('');
+        uc004EntityId = parseInt($(this).val(), 10) || 0;
+        invalidateUc004Preview();
+        loadUc004Contact();
+        if (uc004EntityId > 0 && selectedInscriptionIds().length > 0) refreshUc004Preview(false);
     });
 
-    $("#genera-factura-pas-1").keyup(function(evObject) {
-        if (evObject.keyCode === 13) {
-            $('#cercar-alumne').click();
-        }
-    });
+    $('#dni').on('keydown', function(event) { if (event.key === 'Enter') { event.preventDefault(); $('#cercar-alumne').trigger('click'); } });
 
     $('#cercar-alumne').on('click', function() {
+        if (!tePermisEdicio) return;
         var dni = $('#dni').val().trim();
 
         if (dni === '') {
@@ -185,10 +123,12 @@ requestMain.done(function(message) {
 
             $('#resultats-cerca').html(res).show();
 
+            $('#resultats-cerca').on('keydown', '.add-inscripcio', function(event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $(this).trigger('click'); } });
             $('#resultats-cerca').on('click', '.add-inscripcio', function() {
                 addSelectedInscription($(this));
             });
 
+            $('#insc-rel-fact-rel').on('keydown', '.remove-inscripcio', function(event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $(this).trigger('click'); } });
             $('#insc-rel-fact-rel').on('click', '.remove-inscripcio', function() {
                 removeSelectedInscription($(this));
             });
@@ -218,10 +158,7 @@ requestMain.done(function(message) {
         invalidateUc004Preview();
         clearUc004PreviewFields();
 
-        $('#genera-factura-pas-1').fadeOut('fast', function() {
-            $('#genera-factura-pas-2').fadeIn('fast');
-            uc004SetStep(2);
-        });
+        uc004SetStep(2);
     });
 
     $('#uc069-billing-country').on('input change', function() {
@@ -332,10 +269,7 @@ requestMain.done(function(message) {
             }
             renderUc004IssuedInvoice(response);
             startUc004DocumentTracking(String(response.uuid_factura || ''));
-            $('#genera-factura-pas-2').fadeOut('fast', function() {
-                $('#genera-factura-pas-3').fadeIn('fast');
-                uc004SetStep(3);
-            });
+            uc004SetStep(3);
 
             afegirHeaderModalSuccess("Factura SIF creada!");
             afegirTextModalSuccess(
@@ -367,17 +301,14 @@ requestMain.done(function(message) {
     });
 });
 
-requestMain.fail(function(jqXHR, textStatus) {
-    showUc004InitialLoadError(jqXHR, textStatus);
-});
-
 function uc004SetStep(step) {
+    for (let i=1;i<=3;i++) $('#genera-factura-pas-'+i).prop('hidden', i !== step);
     $('#uc004-steps span').removeAttr('aria-current');
     $('#uc004-steps [data-step="'+step+'"]').attr('aria-current','step');
 }
 
 function setupUc004Workspace() {
-    const content=$('#content-page').addClass('uc004-workspace');
+    const content=$('#uc004-workspace');
     const nav=$('<nav>').attr({id:'uc004-steps','aria-label':'Passos de la factura'});
     ['Inscripcions','Dades i previsualització','Factura emesa'].forEach((label,index)=>{
         nav.append($('<span>').attr('data-step',index+1).text((index+1)+' · '+label));
@@ -428,7 +359,7 @@ function updateUc004ContactControls(){
         .text(uc004ContactPending?'Reintenta la mateixa comanda':'Desa el responsable a l’entitat');
     $('#uc004-contact-recover').prop('disabled',!uc004ContactPending || uc004ContactBusy);
     $('#uc004-contact-discard').prop('disabled',!available || !uc004ContactDirty || uc004ContactBusy || !!uc004ContactPending);
-    $('#continue-pas-3').prop('disabled',uc004ContactBusy || uc004ContactDirty || !!uc004ContactPending);
+    $('#continue-pas-3').prop('disabled',!tePermisEdicio || uc004ContactBusy || uc004ContactDirty || !!uc004ContactPending);
 }
 function applyUc004Contact(response){
     if(response.entity_id!==uc004EntityId || !/^[a-f0-9]{64}$/.test(String(response.revision||''))) throw new Error('Revisió de l’entitat no vàlida');
@@ -553,47 +484,32 @@ function renderUc004MailPreview(response, wrapper){
 
 function initializeSecureUc004() {
     setUc004AuthoritativeFields();
-
-    var tokenRequest = $.ajax({
-        url: path + "alumnes/sifFacturaAbansPagarToken.php",
-        method: "GET",
-        dataType: "json",
-        cache: false
+    const tokenRequest = $.ajax({
+        url: path + 'alumnes/sifFacturaAbansPagarToken.php', method: 'GET',
+        dataType: 'json', cache: false, timeout: 30000
     });
-
-    var entitiesRequest = $.ajax({
-        url: path + "alumnes/sifFacturaAbansPagarEntitats.php",
-        method: "GET",
-        dataType: "json",
-        cache: false
+    const entitiesRequest = $.ajax({
+        url: path + 'alumnes/sifFacturaAbansPagarEntitats.php', method: 'GET',
+        dataType: 'json', cache: false, timeout: 30000
     });
-
     $.when(tokenRequest, entitiesRequest).done(function(tokenResult, entitiesResult) {
-        var tokenResponse = tokenResult[0];
-        var entitiesResponse = entitiesResult[0];
-
-        if (!tokenResponse || tokenResponse.ok !== true || !tokenResponse.csrf_token) {
-            disableUc004Mutation("No s'ha pogut iniciar la protecció CSRF.");
+        const token = tokenResult[0], entities = entitiesResult[0];
+        if (!token || token.ok !== true || !/^[a-f0-9]{64}$/.test(String(token.csrf_token || ''))) {
+            disableUc004Mutation('No s’ha pogut iniciar la protecció CSRF.');
             return;
         }
-
-        uc004CsrfToken = String(tokenResponse.csrf_token);
-        // Server issues a token only after exact READ and EDIT checks.
+        if (!entities || entities.ok !== true || !Array.isArray(entities.entities)) {
+            disableUc004Mutation('No s’han pogut carregar les entitats autoritzades.');
+            return;
+        }
+        populateUc004Entities(entities.entities);
+        uc004CsrfToken = String(token.csrf_token);
         tePermisEdicio = true;
-
-        if (!entitiesResponse || entitiesResponse.ok !== true) {
-            disableUc004Mutation("No s'han pogut carregar les entitats autoritzades.");
-            return;
-        }
-
-        populateUc004Entities(entitiesResponse.entities || []);
-    }).fail(function(jqXHR) {
-        if (jqXHR.status === 401 || jqXHR.status === 403) {
-            disableUc004Mutation("No tens permisos d'edició per aquesta operació.");
-            return;
-        }
-
-        disableUc004Mutation("No s'ha pogut inicialitzar el circuit segur de factura.");
+        $('#cercar-alumne, #continue-pas-2, #continue-pas-3').prop('disabled', false);
+        $('#uc004-init-status').prop('hidden', true);
+    }).fail(function(xhr, textStatus) {
+        const endpoint = xhr === tokenRequest ? 'Protecció CSRF' : 'Entitats autoritzades';
+        disableUc004Mutation(endpoint + ': ' + uc004RequestFailure(xhr, textStatus));
     });
 }
 
@@ -678,27 +594,13 @@ function setUc004AuthoritativeFields() {
 }
 
 function populateUc004Entities(entities) {
-    var list = $('#entitat-dispo .select-list');
-    list.empty();
-
+    const select = $('#entitat-dispo').empty().append($('<option>').val('').text('Selecciona una entitat'));
     entities.forEach(function(entity) {
-        var id = parseInt(entity.id, 10);
-        if (!Number.isInteger(id) || id <= 0) {
-            return;
-        }
-
-        $('<li>')
-            .addClass('border-bottom')
-            .attr('data-entity-id', id)
-            .append(
-                $('<a>')
-                    .attr('href', '#')
-                    .text(entity.label || entity.name || ('Entitat ' + id))
-            )
-            .appendTo(list);
+        const id = Number(entity.id);
+        if (!Number.isInteger(id) || id <= 0) return;
+        select.append($('<option>').val(String(id)).text(entity.label || entity.name || ('Entitat ' + id)));
     });
-
-    $('#entitat-dispo .element-selected').text('');
+    select.val('');
     uc004EntityId = 0;
     invalidateUc004Preview();
 }
@@ -734,7 +636,7 @@ function addSelectedInscription(button) {
 
     var row = "<tr>" + cells
         + "<td><i id='remove-insc-" + idInsc
-        + "' class='material-icons remove-inscripcio'>remove_circle</i></td></tr>";
+        + "' class='material-icons remove-inscripcio' role='button' tabindex='0' aria-label='Treu la inscripció'>remove_circle</i></td></tr>";
 
     if ($('#insc-rel-fact-rel').html().includes("table")) {
         $('#insc-rel-fact-rel table tbody').append(row);
@@ -749,12 +651,7 @@ function addSelectedInscription(button) {
     button.addClass('no-disponible').removeClass('add-inscripcio');
     invalidateUc004Preview();
 
-    afegirHeaderModalSuccess("Afegit!");
-    afegirTextModalSuccess("La inscripció s'ha afegit correctament.");
-    mostrarModalSuccess();
-    setTimeout(function() {
-        amagarModalSuccess();
-    }, 1000);
+    uc004Feedback('La inscripció s’ha afegit correctament.');
 }
 
 function removeSelectedInscription(button) {
@@ -889,11 +786,9 @@ function refreshUc004Preview(requireReviewAgain) {
         renderUc004Preview(response);
 
         if (requireReviewAgain) {
-            afegirHeaderModalSuccess("Preview actualitzat");
-            afegirTextModalSuccess(
+            uc004Feedback(
                 "Les dades s'han reconstruït des del servidor. Revisa-les i torna a prémer «Genera factura»."
             );
-            mostrarModalSuccess();
         }
     }).fail(function(jqXHR) {
         if (requestGeneration !== uc004PreviewGeneration) {
@@ -1382,8 +1277,11 @@ function setUc004FieldValue(selector, value) {
 }
 
 function disableUc004Mutation(message) {
-    $('#continue-pas-2, #continue-pas-3').prop('disabled', true).addClass('no-disponible');
-    showUc004Error(message);
+    tePermisEdicio = false;
+    uc004CsrfToken = '';
+    $('#cercar-alumne, #continue-pas-2, #continue-pas-3').prop('disabled', true);
+    $('#uc004-init-status').removeClass('alert-info').addClass('alert-danger').attr('role','alert').text(message).prop('hidden', false)
+        .append(' ', $('<a>').attr('href', urlPagina).text('Recarrega'));
 }
 
 function showUc004Error(message) {
