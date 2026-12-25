@@ -24,9 +24,14 @@ final class EnrollmentCancellationRuntime
 
     public static function academic(): EnrollmentCancellationAcademicService
     {
-        $withdrawal = null;
         $web = self::connection('WEB');
-        return new EnrollmentCancellationAcademicService($web, static function (string $course, string $user) use (&$withdrawal, $web): array {
+        return new EnrollmentCancellationAcademicService($web,self::withdrawal($web));
+    }
+
+    public static function withdrawal(PDO $web): Closure
+    {
+        $withdrawal = null;
+        return static function (string $course, string $user) use (&$withdrawal, $web): array {
             if ($withdrawal === null) {
                 $current = self::connection('MOODLE'); $previous = self::connection('MOODLE_PREVIOUS');
                 $seen = [];
@@ -38,7 +43,7 @@ final class EnrollmentCancellationRuntime
                 $withdrawal = new UsocMoodleCourseWithdrawal($current, $previous);
             }
             return $withdrawal->withdraw($course, $user);
-        });
+        };
     }
 
     private static function connection(string $name): PDO
@@ -79,3 +84,4 @@ final class EnrollmentCancellationRuntime
         } catch (PDOException $error) { throw new RuntimeException('No es pot connectar a la base acadèmica', 503, $error); }
     }
 }
+

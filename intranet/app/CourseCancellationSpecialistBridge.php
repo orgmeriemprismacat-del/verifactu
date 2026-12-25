@@ -264,7 +264,7 @@ final class CourseCancellationSpecialistBridge
         // Once ACK exists, anything other than verified readback is review.
         // Never start academic/economic effects during finalizer reads.
         if ($ack!==null || $web->inTransaction() || $n['phase']==='REVIEW') return $review;
-        if (($n['phase']==='FAC044_READY')!==($row['state']==='X')) return $review;
+        if (($n['phase']==='FAC044_READY' || ($n['phase']==='ACADEMIC_READY' && ($n['academic_web_committed']??false)===true))!==($row['state']==='X')) return $review;
         if (self::webRow($web,$b)!==$row) throw new DomainException('CUR010 specialist WEB changed during readback');
         $this->guard($fence);
         return $review+['specialist_phase'=>$n['phase'],'specialist_proof_hash'=>$n['proof_hash']];
@@ -301,3 +301,4 @@ final class CourseCancellationSpecialistBridge
         });
     }
 }
+

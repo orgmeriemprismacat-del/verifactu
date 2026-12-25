@@ -106,6 +106,94 @@ final class CourseCancellationSpecialistFac044
         return ['owner_key'=>hash('sha256',$owner['type'].'|'.$owner['ref']),'certificate_fingerprint'=>$owner['certificate_fingerprint']];
     }
 
+
+    /** Producer and receiver share the physical receipt reader, but the
+     * receiver independently validates every frozen lot and document again.
+     * No inference of a payer from WEB student or fiscal address. */
+    public static function nativePlan(PDO $sif,PDO $web,array $b,array $scope,array $person):array
+    {
+        self::need($sif->inTransaction() && $web->inTransaction());
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+        $id=$b['enrollment_id'];$member=$scope['members'][$id];$paid=$member['payment_cents'];
+        $course=self::rows($web,'SELECT NOM_CURS FROM curs WHERE `ANY`=? AND MES=? AND CURS=? FOR SHARE',
+            [$person['ANY'],$person['MES'],$person['CURS']]);
+        self::need(count($course)===1 && trim((string)$course[0]['NOM_CURS'])!=='' 
+            && trim((string)$person['DNI'])!=='' && trim($person['NOM'].' '.$person['COGNOMS'])!=='');
+        $display=['student'=>trim($person['NOM'].' '.$person['COGNOMS']),'dni'=>$person['DNI'],
+            'course'=>$course[0]['NOM_CURS'],'course_code'=>$person['CURS'],'enrollment_ids'=>[$id]];
+        $part=static fn():array=>['lots'=>[],'invoice_ids'=>[],'display'=>$display,
+            'grants'=>[['actor_id'=>$b['actor'],'manage'=>true,'decide'=>true]]];
+        $parts=[];$roleNet=[];$roleInvoices=[];$proofs=[];$invoiceRoles=[];$owners=[];
+        if ($b['owner']==='USOC') {
+            $parts['STUDENT']=$part();
+            if ($member['usoc_model']==='ENTITY_FINANCING') {
+                $cases=new UsocFinancingCaseRepository(new UuidGenerator());
+                $case=$cases->findByInscriptionAndIdpag($sif,$id,$scope['idpag'],true);
+                $guard=(new UsocLifecycleGuardService($cases))->check($sif,$id,$scope['idpag'],'cancellation');
+                self::need(is_array($case) && ($guard['case']['UUID_CASE']??null)===$case['UUID_CASE']);
+                $parts['ENTITY']=$part();
+                foreach (['STUDENT'=>'student','ENTITY'=>'entity'] as $role=>$key) {
+                    $payer=$guard['payer_snapshot'][$key];$doc=$payer['invoice_uuid'];
+                    self::need($doc===null || (CourseReceiptOwnershipJournal::uuid($doc)&&!isset($roleInvoices[$doc])));
+                    if ($doc!==null) $roleInvoices[$doc]=$role;
+                    $roleNet[$role]=DecimalAmount::cents($payer['net_paid']);
+                    self::need($roleNet[$role]>=0);
+                }
+                self::need($roleNet['STUDENT']===$paid);$paid+=$roleNet['ENTITY'];
+            }
+        } elseif ($b['owner']==='REGAL') {
+            self::need($paid===0 && (new GiftRedemptionEvidenceReader())->read($web,$sif,$id,$scope['gift_id'])
+                ===GiftRedemptionEvidenceReader::VERIFIED);
+            $parts['REGAL']=$part();
+        }
+        $reader=new TransitionalEnrollmentFundSnapshot();
+        $docs=$reader->inspectInvoiceReceipts($sif,$id);
+        $snapshot=$reader->read($sif,$id,static function(PDO $db,int $enrollment,array $roots,?int $destination)
+            use($sif,$web,$b,$scope,$part,$paid,$roleInvoices,&$parts,&$proofs,&$invoiceRoles,&$owners):array {
+            self::need($destination===null && $enrollment===$b['enrollment_id']);
+            $verified=[];
+            foreach ($roots as $lot=>$root) {
+                self::need($b['owner']!=='REGAL');
+                $proof=self::receiptOwner($sif,$web,$scope,$lot,$root);
+                $doc=$root['uuid_factura'];
+                $role=match($b['owner']){
+                    'PACK','GRUP'=>'OWNER-'.$proof['owner_key'],
+                    'USOC'=>$roleInvoices!==[]?($roleInvoices[$doc]??null):'STUDENT',
+                    default=>null};
+                self::need($role!==null && (!isset($invoiceRoles[$doc]) || $invoiceRoles[$doc]===$role)
+                    && (!isset($owners[$role]) || $owners[$role]===$proof['owner_key']));
+                $owners[$role]=$proof['owner_key'];$invoiceRoles[$doc]=$role;
+                $parts[$role]??=$part();$parts[$role]['lots'][$lot]=$root['remaining_cents'];
+                $proofs[$lot]=$proof;$verified[$lot]=true;
+            }
+            return ['web_cents'=>$paid,'protected_cents'=>0,'verified_lots'=>$verified];
+        });
+        self::need($snapshot['ledger_cents']===$paid && $snapshot['owner_verified']===true && $snapshot['receipts_verified']===true);
+        foreach ($docs as $doc) {
+            $uuid=$doc['uuid_factura'];
+            self::need($b['owner']!=='REGAL');
+            $role=$invoiceRoles[$uuid]??$roleInvoices[$uuid]??null;
+            if ($role===null) {
+                // A document without a remaining attributed lot must not
+                // be called unpaid if its receipt or fiscal history is ambiguous.
+                self::need($doc['status']==='BEFORE_PAYMENT_NO_CONFIRMED_CHARGE'
+                    && ($b['owner']!=='USOC' || $member['usoc_model']==='AFFILIATE_DISCOUNT'));
+                $role=$b['owner']==='USOC'?'STUDENT':'UNPAID';
+            }
+            self::need($doc['status']===(isset($invoiceRoles[$uuid])?'ATTRIBUTED_CHARGE':'BEFORE_PAYMENT_NO_CONFIRMED_CHARGE'));
+            $parts[$role]??=$part();$parts[$role]['invoice_ids'][]=$uuid;
+        }
+        $seen=[];foreach ($parts as $role=>$p) foreach ($p['invoice_ids'] as $doc) $seen[$doc]=$role;
+        foreach ($invoiceRoles+$roleInvoices as $doc=>$role) self::need(($seen[$doc]??null)===$role);
+        if ($roleNet!==[]) {
+            self::need(count(array_unique($owners))===count($owners));
+            foreach ($roleNet as $role=>$amount) self::need(array_sum($parts[$role]['lots'])===$amount);
+        }
+        if ($parts===[]) $parts['UNPAID']=$part();
+        ksort($proofs,SORT_STRING);
+        return ['partitions'=>self::validatePartitions($b,$parts),'receipt_proofs'=>$proofs];
+    }
+
     private static function academic(PDO $sif,PDO $web,array $b,array $n):array
     {
         $rows=self::rows($web,"SELECT ID,IDPAG,`INSC CURS` AS state,PERENNE,QUI_BAIXA,MOTIU_BAIXA
@@ -266,3 +354,4 @@ final class CourseCancellationSpecialistFac044
         }
     }
 }
+

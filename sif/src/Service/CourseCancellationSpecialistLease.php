@@ -102,7 +102,7 @@ final class CourseCancellationSpecialistLease
             'gift_binding_hash'=>$gift===null?null:hash('sha256',json_encode($gifts[0],JSON_THROW_ON_ERROR))];
     }
 
-    private static function load(PDO $web,array $binding):array
+    public static function load(PDO $web,array $binding):array
     {
         $id=self::number($binding['enrollment_id']??null);
         $lock=$web->inTransaction()?' FOR SHARE':'';
@@ -220,3 +220,4 @@ final class CourseCancellationSpecialistLease
         }
     }
 }
+
