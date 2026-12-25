@@ -14,3 +14,5 @@
 ## Evidència i límits
 
 PASS Node: sintaxi JS i tpv-analyzer-shell.test.cjs, incloent lectura GESTIÓ, fallback SQL estàtic, paginació, cerca, filtres, incidències, enllaços, gate OFF i conciliació simulada de totes les files malgrat filtres. QA real de PHP/MySQL/HTTP/visual i CSV Redsys real pendent de l'entorn; no és autorització de release.
+
+**Actualització 25/12/2026:** la presentació amb filtres tècnics separats o taula de dotze columnes queda SUPERADA PER [DEC-INTRA-FAC001-UX-OPERATIVA-2026-12-25-01](./DEC-INTRA-FAC001-UX-OPERATIVA-2026-12-25-01.md). Es mantenen la resta de decisions vigents, tenint en compte la inspecció de només lectura posterior.

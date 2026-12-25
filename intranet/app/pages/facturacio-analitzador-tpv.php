@@ -35,64 +35,47 @@ try {
     ob_start();
 ?>
 <section id="tpv-main" data-csrf="<?= $e($csrf) ?>" class="tpv-workspace">
-    <section class="card card-blau tpv-card" aria-labelledby="tpv-import-title">
-        <header class="card-header">
-            <h2 id="tpv-import-title" class="title">Importar fitxer TPV de Redsys</h2>
+    <section class="tpv-card" aria-labelledby="tpv-import-title">
+        <header class="tpv-heading">
+            <h2 id="tpv-import-title">Importar fitxer TPV de Redsys</h2>
+            <p>Comprova si els cobraments i les devolucions de Redsys ja estan registrats. Si falta un cobrament, revisa’l i gestiona’l des de <a href="/facturacio/factures/crear-factura-manual/">Crear factura manual</a>. Aquesta pantalla només consulta dades.</p>
         </header>
-        <div class="card-body">
-            <p>Importa el CSV de Redsys per detectar cobraments i devolucions que no consten al SIF ni a GESTIÓ històrica, o que presenten discrepàncies. Els cobraments pendents de registrar es gestionen després des de <a href="/facturacio/factures/crear-factura-manual/">Crear factura manual</a>, prèvia comprovació. L’analitzador no registra cap moviment.</p>
+        <div class="tpv-body">
             <form id="tpv-form" method="post" enctype="multipart/form-data">
                 <div class="tpv-field">
-                    <label for="tpv-csv">Fitxer CSV Redsys</label>
+                    <label for="tpv-csv">Fitxer CSV de Redsys</label>
                     <input class="form-control" id="tpv-csv" name="csv" type="file" accept=".csv,text/csv" required aria-describedby="tpv-file-help">
-                    <small id="tpv-file-help">Màxim 5.000 registres per consulta.</small>
+                    <small id="tpv-file-help">Fins a 5.000 operacions per consulta.</small>
                 </div>
                 <button class="btn btn-primary" type="submit">Analitzar fitxer</button>
             </form>
             <p id="tpv-message" role="status" aria-live="polite"></p>
+            <details id="tpv-diagnostic" hidden><summary>Detalls tècnics de la consulta</summary><p id="tpv-diagnostic-text"></p></details>
         </div>
     </section>
-    <section id="tpv-results" class="card card-blau tpv-card" hidden aria-labelledby="tpv-results-title">
-        <header class="card-header">
-            <h2 id="tpv-results-title" class="title">Resultats de l’anàlisi</h2>
+    <section id="tpv-results" class="tpv-card" hidden aria-labelledby="tpv-results-title">
+        <header class="tpv-heading">
+            <h2 id="tpv-results-title">Resultats de l’anàlisi</h2>
+            <p>Selecciona un resultat per filtrar les operacions. Les operacions no comprovades no es consideren pendents de registrar.</p>
         </header>
-        <div class="card-body">
-            <p class="tpv-summary-label">Resultat de l’anàlisi · recomptes del fitxer</p>
-            <div id="tpv-counts" class="tpv-summary" aria-label="Filtrar pel resultat de l’anàlisi"></div>
-            <p class="tpv-summary-label">GESTIÓ històrica · recomptes del fitxer</p>
-            <div id="tpv-legacy-counts" class="tpv-summary" aria-label="Filtrar per estat històric"></div>
-            <div class="tpv-review-actions">
-                <button id="tpv-review" type="button" class="btn btn-outline-primary" aria-pressed="false">Incidències per revisar</button>
-                <button id="tpv-reset" type="button" class="btn btn-outline-secondary">Netejar filtres</button>
-            </div>
+        <div class="tpv-body">
+            <div id="tpv-counts" class="tpv-summary" role="group" aria-label="Filtrar pel resultat de l’anàlisi"></div>
             <div class="tpv-filters">
                 <div class="tpv-field">
-                    <label for="tpv-search">Cercar comanda, DNI/NIE o concepte</label>
-                    <input id="tpv-search" type="search" class="form-control" autocomplete="off" placeholder="Comanda, titular o concepte">
+                    <label for="tpv-search">Cercar operacions</label>
+                    <input id="tpv-search" type="search" class="form-control" autocomplete="off" placeholder="Comanda, DNI/NIE o concepte">
                 </div>
-                <div class="tpv-field">
-                    <label for="tpv-filter">Resultat de l’anàlisi</label>
-                    <select id="tpv-filter" class="form-select">
-                        <option value="">Tots</option><option value="MATCHED">Correctes al SIF</option><option value="HISTORICAL">Històrics</option><option value="MISSING_SOURCE">No registrats</option><option value="PENDING">Pendents</option><option value="CONFLICT">Discrepàncies</option><option value="DUPLICATE">Duplicats</option><option value="SIF_UNAVAILABLE">SIF no consultat</option><option value="INCOMPLETE">Consulta incompleta</option><option value="REVIEW">Per revisar</option><option value="IGNORED">Ignorats</option>
-                    </select>
-                </div>
-                <div class="tpv-field">
-                    <label for="tpv-legacy-filter">GESTIÓ històrica</label>
-                    <select id="tpv-legacy-filter" class="form-select">
-                        <option value="">Tots</option><option value="ORDER_CANDIDATE">Coincidència per comanda</option><option value="HOLDER_CANDIDATE">Possible coincidència per titular</option><option value="AMOUNT_CONFLICT">Import discrepant</option><option value="AMBIGUOUS">Diverses coincidències</option><option value="NOT_FOUND">No localitzat</option><option value="NOT_CHECKED">No consultat</option>
-                    </select>
-                </div>
+                <button id="tpv-reset" type="button" class="btn btn-outline-secondary">Netejar filtres</button>
             </div>
             <div id="tpv-table-wrap" class="ps tpv-table-wrap" tabindex="0" role="region" aria-label="Moviments del TPV">
-                <table class="table table-striped table-hover tpv-table">
-                    <caption class="visually-hidden">Moviments analitzats del fitxer CSV</caption>
+                <table class="tpv-table">
+                    <caption class="tpv-sr-only">Moviments analitzats del fitxer CSV</caption>
                     <colgroup>
-                        <col class="tpv-col-record"><col class="tpv-col-date"><col class="tpv-col-order"><col class="tpv-col-type">
-                        <col class="tpv-col-holder"><col class="tpv-col-concept"><col class="tpv-col-amount"><col class="tpv-col-result">
-                        <col class="tpv-col-sif"><col class="tpv-col-history"><col class="tpv-col-reason"><col class="tpv-col-action">
+                        <col class="tpv-col-date"><col class="tpv-col-order"><col class="tpv-col-type">
+                        <col class="tpv-col-concept"><col class="tpv-col-amount"><col class="tpv-col-result"><col class="tpv-col-action">
                     </colgroup>
                     <thead><tr>
-                        <th scope="col">Registre</th><th scope="col">Data i hora</th><th scope="col">Comanda</th><th scope="col">Tipus</th><th scope="col">Titular</th><th scope="col">Concepte</th><th scope="col">Import EUR</th><th scope="col">Resultat</th><th scope="col">SIF</th><th scope="col">GESTIÓ històrica</th><th scope="col">Motius</th><th scope="col">Acció</th>
+                        <th scope="col">Data i hora</th><th scope="col">Comanda</th><th scope="col">Tipus</th><th scope="col">Titular i concepte</th><th scope="col">Import</th><th scope="col">Resultat</th><th scope="col">Accions</th>
                     </tr></thead>
                     <tbody id="tpv-rows"></tbody>
                 </table>
