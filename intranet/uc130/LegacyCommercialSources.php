@@ -10,7 +10,7 @@ use PDO;
 use RuntimeException;
 use Throwable;
 
-require_once __DIR__ . '/../Uc130CommercialEditPolicy.php';
+require_once __DIR__ . '/../app/Uc130CommercialEditPolicy.php';
 
 /**
  * Read-only adapters for the audited INTRA/WEB/SIF schemas. Connections may be

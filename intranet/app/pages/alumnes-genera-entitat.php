@@ -1,17 +1,28 @@
 <?php
 // Pàgina privada: ruta fixa i autorització de lectura abans de renderitzar.
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/Intranet.php';
-require_once dirname(__DIR__) . '/Date.php';
-require_once dirname(__DIR__) . '/IntranetSectionAccess.php';
-require_once dirname(__DIR__) . '/IntranetMutationCsrf.php';
-require_once dirname(__DIR__) . '/inc/comprovarSessio.php';
+$sectionBufferLevel = ob_get_level();
+$sectionPhase = 'DEPENDENCIES';
+ob_start();
 try {
+    require_once dirname(__DIR__) . '/IntranetSectionLoadDiagnostic.php';
+    $sectionPhase = 'METHOD';
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');
         throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
     }
+    $sectionPhase = 'DEPENDENCIES';
+    require_once dirname(__DIR__) . '/Intranet.php';
+    require_once dirname(__DIR__) . '/Date.php';
+    require_once dirname(__DIR__) . '/IntranetSectionAccess.php';
+    require_once dirname(__DIR__) . '/IntranetMutationCsrf.php';
+    $sectionPhase = 'SESSION';
+    require dirname(__DIR__) . '/inc/comprovarSessio.php';
+    if (($configOk ?? false) !== true) {
+        throw new RuntimeException('INTRANET_SESSION_REVALIDATION', ($intraSessionFailureStatus ?? 503) === 401 ? 401 : 503);
+    }
     $route = '/alumnes/genera-entitat/';
+    $sectionPhase = 'ACL';
     $user = IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route);
      $canEdit = false;
     try { IntranetSectionAccess::authorize((bool) ($configOk ?? false), $route, IntranetSectionAccess::WRITE); $canEdit = true; } catch (RuntimeException $e) { if ($e->getCode() !== 403) throw $e; }
@@ -19,14 +30,21 @@ try {
     IntranetRuntimeEnvironment::load();
     $saveEnabled = $canEdit && (getenv('SIF_ENV') === 'development' && getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1' && getenv('INTRA_INDEPENDENT_ENTITY_WRITE_DEV_ENABLED') === '1');
     $csrf = IntranetMutationCsrf::token('entitats_independent');
+    $sectionPhase = 'RENDER';
     $intranet = new Intranet(serialize($user));
     $intranet->setUrl($route);
     $pageContent = '<div class="p-3"><button type="button" class="btn-menu btn btn-primary" aria-label="Obre/tanca el menú">☰</button></div><div id="content-page" class="px-3 py-2">' . $intranet->mostrarPage($user) . '</div>';
     $pageContent = str_replace('https://intranet.prisma.cat/', '/', $pageContent);
     $_SESSION['intranet'] = serialize($intranet);
+    while (ob_get_level() > $sectionBufferLevel) ob_end_flush();
 } catch (Throwable $error) {
-    $status = in_array($error->getCode(), [401, 403, 405], true) ? $error->getCode() : 503;
-    http_response_code($status);
+    while (ob_get_level() > $sectionBufferLevel) ob_end_clean();
+    if (class_exists(IntranetSectionLoadDiagnostic::class, false)) {
+        IntranetSectionLoadDiagnostic::respond(IntranetSectionLoadDiagnostic::describe(
+            __FILE__, $sectionPhase, $error, $intraSessionFailureStatus ?? null,
+            $intraSessionStage ?? null, $intraSessionError ?? null));
+    }
+    http_response_code(503);
     exit('No s’ha pogut carregar l’apartat.');
 }
 ?>

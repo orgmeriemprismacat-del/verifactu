@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-GATEWAY-RUNTIME-LOAD-2026-12-25-01 — Runtime abans dels gates i diagnòstic de càrrega
+
+**ACORDADA expressament per Meriem:** auditar i corregir bloquejos de càrrega d’apartats, integrar main, mode transitori i cap flag. Gateway carrega INI privat després de validar frontera; fitxer relatiu estable, pins d’identitat canònics, dependències UC130 i diagnòstic en 27 pantalles. PHP WASM i fixtures PASS: 94 gateways de pàgina, 176 AJAX, 96 variants de ruta, 14 proves runtime/diagnòstic, 8 pins, regressions de sessió i allowlist. HTTP/MySQL/FTP NV. [Decisió i evidència](./DEC-INTRA-GATEWAY-RUNTIME-LOAD-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-ESPECIALISTES-2026-12-25-01 — Cerca positiva i lectura especialista
 
 **ACORDADA expressament per Meriem:** completar cerca positiva per número i REGALA, àmbits REGAL i USOC, integrar main en transitori sense activar flags. UC007 i UUID original, REGALA exacte sense enviar codi, USOC entitat diferenciada; FULL i lectura especialitzada; el terminal econòmic natiu especialista no queda habilitat. [Decisió i evidència](./DEC-INTRA-FACTURA-MANUAL-ESPECIALISTES-2026-12-25-01.md). PHP WASM/Node/SQLite PASS; MySQL/HTTP/FTP NV.
