@@ -17,6 +17,7 @@ final class PendingRefundCases
     private const EVENTS = [
         'start' => 'En tramitació',
         'incident' => 'Incidència comunicada',
+        'cancel_return' => 'Retorn cancel·lat · pendent de decidir',
         'resolve' => 'Incidència resolta',
         'retain' => 'Diners conservats',
         'authorize' => 'Retorn autoritzat',
@@ -1542,6 +1543,7 @@ final class PendingRefundCases
         return match (true) {
             $state==='AUTHORIZED' && $action==='start' => 'IN_PROGRESS',
             in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL'],true) && $action==='incident' => 'REVIEW',
+            in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL'],true) && $action==='cancel_return' => 'DECISION_REQUIRED',
             $state==='REVIEW' && $action==='resolve' => $confirmed > 0 ? 'PARTIAL' : 'IN_PROGRESS',
             $state==='DECISION_REQUIRED' && $confirmed===0 && in_array($action,['change_pending'],true) => 'DECISION_REQUIRED',
             $state==='DECISION_REQUIRED' && $confirmed===0 && $action==='retain' => 'CANCELLED',
@@ -1922,7 +1924,7 @@ final class PendingRefundCases
             && mb_strlen($reason)<=1000 && (in_array($action,['start','change_pending'],true)||$reason!==''));
         self::requireValid($action==='change_pending'||$changeDiscount===null);
         $changeAllocation=$action==='change_pending'?self::pendingChangeAllocation($changeDiscount):null;
-        $decision=in_array($action,['retain','authorize','authorize_partial','split','change_pending'],true);
+        $decision=in_array($action,['retain','authorize','authorize_partial','split','change_pending','cancel_return'],true);
         $lockedIds=($decision||$action==='resolve')?$this->lockEnrollments($id):[];
         $r = $this->query('SELECT c.*,a.can_manage,a.can_decide FROM pending_refund_case c
             JOIN pending_refund_access a ON a.case_id=c.case_id WHERE c.case_id=? AND a.actor_id=? FOR UPDATE',
@@ -1940,6 +1942,7 @@ final class PendingRefundCases
                 .' · Conservat: '.RefundRegistrationSourceResolver::amount(max(0,(int)($r['requested_cents']??0)-array_sum($selected))).' EUR';
         }
         self::requireValid($r && (int)$r[$decision?'can_decide':'can_manage']===1);
+        if ($action==='cancel_return') self::requireValid((int)$r['can_manage']===1);
         if ((int)$r['version']!==$version) {
             $prior = $this->query('SELECT version,actor_id,action_name,reason,allocation_json FROM pending_refund_event WHERE case_id=? AND version=?',
                 [$id,$version+1])->fetch(PDO::FETCH_ASSOC);
@@ -1980,6 +1983,10 @@ final class PendingRefundCases
                 'change_pending'=>'CHANGE_PENDING','retain'=>'RETAINED','split'=>'PARTIAL_REFUND_AUTHORIZED',
                 'authorize'=>'REFUND_AUTHORIZED','authorize_partial'=>'PARTIAL_REFUND_AUTHORIZED',default=>'DECISION_PENDING',
             };
+        }
+        if ($action==='cancel_return') {
+            self::requireValid(!in_array($display['resolution']??null,['TRANSFER_PROJECTION_PENDING','TRANSFERRED','RETAINED'],true));
+            $display['resolution']='DECISION_PENDING';
         }
         $confirmed = (int)$r['confirmed_cents'];
         $reserved = (int)$r['reserved_cents'];
@@ -2025,7 +2032,15 @@ final class PendingRefundCases
                 self::authorizedCaps($this->db,$r,$held);
             }
             $target=$caps;
-            if ($action==='split') {
+            if ($action==='cancel_return') {
+                // No money or fiscal movement: revoke only the unpaid authorization.
+                // Do not cancel a committed UC028 return awaiting reconciliation.
+                self::requireValid($authorized>$confirmed && $this->unlinkedRegistrationCandidates($id,$actor)===[]);
+                $held=[];
+                foreach ($locked as $i=>$lot) $held[(int)$lot['enrollment_id']][$lot['lot_uuid']]=$caps[$i];
+                self::authorizedCaps($this->db,$r,$held);
+                $authorized=$confirmed;
+            } elseif ($action==='split') {
                 $plan=self::splitPlan($caps,$selected);
                 $target=$selected;
                 $authorized=$reserved=$plan['authorized'];
@@ -2070,7 +2085,7 @@ final class PendingRefundCases
             $expectedLots=[];
             foreach ($locked as $i=>$lot) {
                 $enrollment=(int)$lot['enrollment_id'];
-                $this->reduceOwnLot($id,$enrollment,$lot['lot_uuid'],$caps[$i],$target[$i]);
+                if ($action!=='cancel_return') $this->reduceOwnLot($id,$enrollment,$lot['lot_uuid'],$caps[$i],$target[$i]);
                 $expectedLots[]=[$enrollment,$lot['lot_uuid'],$target[$i]];
             }
         }
@@ -2094,7 +2109,7 @@ final class PendingRefundCases
             self::requireValid($after && $after['state']===$state && (int)$after['requested_cents']===$amount
                 && (int)$after['authorized_cents']===$authorized && (int)$after['confirmed_cents']===$confirmed
                 && (int)$after['reserved_cents']===$reserved && (int)$after['version']===$version+1);
-            if (in_array($action,['authorize','authorize_partial'],true)) {
+            if (in_array($action,['authorize','authorize_partial','cancel_return'],true)) {
                 $held=[];
                 foreach ($actual as [$enrollment,$uuid,$n]) $held[$enrollment][$uuid]=$n;
                 self::authorizedCaps($this->db,$after+['case_id'=>$id],$held);
@@ -2112,11 +2127,23 @@ final class PendingRefundCases
         if (!$db->inTransaction()) throw new \LogicException('Locked authorization required');
         $pending=self::persistedCents($case['authorized_cents'])-self::persistedCents($case['confirmed_cents']);
         $q=$db->prepare("SELECT action_name,allocation_json FROM pending_refund_event
-            WHERE case_id=? AND version<=? AND action_name IN ('authorize_partial','authorize','split','authorized')
+            WHERE case_id=? AND version<=? AND action_name IN ('authorize_partial','authorize','split','authorized','cancel_return')
             ORDER BY version DESC LIMIT 1 FOR UPDATE");
         $q->execute([$case['case_id'],$case['version']]);
         $event=$q->fetch(PDO::FETCH_ASSOC);
         $proof=null;
+        if ($event && $event['action_name']==='cancel_return') {
+            // The immutable cancellation supersedes the older authorization.
+            // All held lots are still reserved, but none may be refunded.
+            self::requireValid($pending===0 && ($case['state']??null)==='DECISION_REQUIRED');
+            $caps=[];$sum=0;
+            foreach ($held as $enrollment=>$lots) foreach ($lots as $uuid=>$n) {
+                self::requireValid(is_int($n) && $n>=0);
+                $caps[$enrollment][$uuid]=0;$sum+=$n;
+            }
+            self::requireValid($sum===self::persistedCents($case['reserved_cents']));
+            return $caps;
+        }
         if ($event && $event['action_name']==='authorize_partial') {
             $proof=json_decode($event['allocation_json'],true,16,JSON_THROW_ON_ERROR);
             Policy::partialAuthorizationSelection($proof);
