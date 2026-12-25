@@ -176,7 +176,8 @@ final class SifLegacyInvoiceMutationGuard
     {
         return $this->legacyRelation(
             'SELECT factura_relacionada FROM factures WHERE ID = ? LIMIT 1',
-            $invoiceId
+            $invoiceId,
+            true
         );
     }
 
@@ -190,9 +191,17 @@ final class SifLegacyInvoiceMutationGuard
         );
     }
 
-    private function legacyRelation(string $sql, int $id): ?int
+    private function legacyRelation(string $sql, int $id, bool $historical = false): ?int
     {
-        $connection = new ConnexioWeb();
+        // Invoice rows belong to historical GESTIO; enrollment rows to WEB.
+        // Never interpret an unavailable historical source as no SIF coverage.
+        if ($historical) {
+            if (!class_exists('ConnexioGestio', false)) require_once __DIR__ . '/ConnexioGestio.php';
+            $connection = new ConnexioGestio();
+        } else {
+            if (!class_exists('ConnexioWeb', false)) require_once __DIR__ . '/ConnexioWeb.php';
+            $connection = new ConnexioWeb();
+        }
 
         try {
             $connection->connectarBD();

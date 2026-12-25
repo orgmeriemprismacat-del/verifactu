@@ -25,6 +25,7 @@ final class IntranetRuntimeEnvironment
         foreach (['USOC','NOVICE','DISCOUNT','DISCOUNT_PROJECTION','DISCOUNT_INTAKE','DISCOUNT_PAYMENT','MANUAL_UC004','MANUAL_WORKSPACE','MANUAL_UC023','MANUAL_LATER','MANUAL_COLLECTION','MANUAL_SHARED_COLLECTION','MANUAL_SHARED_FISCAL','MANUAL_HISTORICAL_RECEIPT','MANUAL_HISTORICAL_FISCAL','MANUAL_TPV','MANUAL_RECTIFICATION','MANUAL_MAIL','MANUAL_RECOVERY','PAYMENT_PROJECTION_FENCE','PAYMENT_PROJECTION_FENCE_QUALIFIED','MANUAL_UC004_WRITE'] as $scope) {
             foreach (['PRE','PROD'] as $target) $keys[]='SIF_TRANSITIONAL_'.$scope.'_'.$target.'_ENABLED';
         }
+        $keys[] = 'SIF_LEGACY_HISTORY_DB_PRE_DATABASE'; // Explicit non-flag PRE historical schema binding.
         foreach (['SIF_LEGACY_INTRANET_DB', 'SIF_LEGACY_DB', 'SIF_LEGACY_HISTORY_DB'] as $prefix) {
             foreach (['DSN', 'USER', 'PASSWORD'] as $suffix) $keys[] = $prefix . '_' . $suffix;
         }
@@ -563,7 +564,9 @@ final class IntranetRuntimeEnvironment
             if (!str_ends_with($key, '_DSN')) continue;
             $prefix = substr($key, 0, -4);
             if (isset($allowed[$prefix . '_USER'], $allowed[$prefix . '_PASSWORD'])) {
-                $bundles[] = [$key, $prefix . '_USER', $prefix . '_PASSWORD'];
+                $bundle = [$key, $prefix . '_USER', $prefix . '_PASSWORD'];
+                if ($prefix === 'SIF_LEGACY_HISTORY_DB') $bundle[] = 'SIF_LEGACY_HISTORY_DB_PRE_DATABASE';
+                $bundles[] = $bundle;
             }
         }
         foreach ($bundles as $bundle) {

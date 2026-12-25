@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-GESTIO-PRE-PROD-2026-12-25-01 — Connexió històrica GESTIÓ a PRE i PROD
+
+**ACORDADA expressament per Meriem:** completar codi GESTIÓ PRE/PROD i integrar main en mode transitori, cap flag. PROD `gestio.factures` confirmat pel catàleg; PRE selector privat del destí aïllat, encara no acreditat físicament. Lectura independent, esquema real, sessió read-only, relació històrica UC007 a GESTIÓ, WEB inscripcions intacte. 61 proves noves offline i regressions PASS. Sense desplegament, migracions ni aprovació de pins. [Decisió i runtime](./DEC-INTRA-GESTIO-PRE-PROD-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-MOODLE-DEPENDENCIA-OPCIONAL-2026-12-25-01 — Moodle només quan és necessari acadèmicament
 
 **ACORDADA per Meriem:** consulta de campus independent de la fitxa econòmica; connexió USOC a demanda per retirada real, mantenint controls i flags. [Decisió](./DEC-INTRA-MOODLE-DEPENDENCIA-OPCIONAL-2026-12-25-01.md). Node parcial PASS; QA física NV.
