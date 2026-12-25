@@ -80,7 +80,17 @@ final class IntranetTransitionalCourseChangeReader
         $db = $transaction ?? new ConnexioWeb();
         if ($transaction === null) $db->connectarBD();
         try {
-            $stmt = self::prepare($db, self::SOURCE_SQL);
+            $giftVerified=true;
+            try {
+                $stmt = self::prepare($db, self::SOURCE_SQL);
+            } catch (mysqli_sql_exception $error) {
+                // Initial read only: an absent or inaccessible gift relation
+                // is unknown, never evidence of an individual purchase.
+                if ($requested!==null || $transaction!==null || !in_array((int)$error->getCode(),[1054,1142,1146],true)) throw $error;
+                $giftVerified=false;
+                $stmt=self::prepare($db,str_replace('EXISTS(SELECT 1 FROM regal r WHERE r.USAT = i.ID)','NULL',self::SOURCE_SQL));
+                error_log('INTRA_COURSE_CHANGE_GIFT_UNAVAILABLE mysql_errno='.(int)$error->getCode());
+            }
             try {
                 if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()) {
                     throw new RuntimeException('Consulta de canvi no disponible', 503);
@@ -110,7 +120,7 @@ final class IntranetTransitionalCourseChangeReader
                     'state' => (string) $state,
                     'idpag_present' => (int) $idpag > 0,
                     'shared_idpag' => (bool) $shared,
-                    'gift_relation' => (bool) $gift,
+                    'gift_relation' => $giftVerified ? (bool) $gift : null,
                     'academic_review' => [
                         'course_access' => match ((string) $state) {
                             'M', '1' => 'CHECK_MOODLE',
@@ -145,9 +155,17 @@ final class IntranetTransitionalCourseChangeReader
             }
 
             require_once __DIR__ . '/IntranetTransitionalCourseChangeContext.php';
-            $source['original_context'] += IntranetTransitionalCourseChangeContext::read(
-                $db, $source, $dni, $relatedInvoice === null ? null : (string) $relatedInvoice
-            );
+            try {
+                $source['original_context'] += IntranetTransitionalCourseChangeContext::read(
+                    $db, $source, $dni, $relatedInvoice === null ? null : (string) $relatedInvoice
+                );
+            } catch (Throwable $error) {
+                if ($requested!==null || $transaction!==null) throw $error;
+                error_log('INTRA_COURSE_CHANGE_HISTORY_UNAVAILABLE class='.get_class($error)
+                    .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
+                $source['original_context'] += ['history_status'=>'UNAVAILABLE','history'=>[]];
+                $source['context_unavailable']=true;
+            }
             if ($transaction === null) {
                 require_once __DIR__.'/IntranetCourseChangeProgress.php';
                 $source['change_progress']=IntranetCourseChangeProgress::read($db,$id,$dni);
@@ -166,7 +184,13 @@ final class IntranetTransitionalCourseChangeReader
                 ],
             ];
             if ($requested === null) {
-                $result['catalog'] = self::catalog($db, $sourceEdition);
+                try { $result['catalog'] = self::catalog($db, $sourceEdition); }
+                catch (Throwable $error) {
+                    if ($transaction!==null) throw $error;
+                    error_log('INTRA_COURSE_CHANGE_CATALOG_UNAVAILABLE class='.get_class($error));
+                    $result['catalog']=[];
+                    $result['source']['catalog_unavailable']=true;
+                }
                 return $result;
             }
             if ($requested[0] < (int) (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('Y')) {

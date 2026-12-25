@@ -64,7 +64,7 @@
         const box=block(parent,'cc-from','Inscripció d’origen');
         grid(box,[['Curs',c.title||s.course,'wide'],['Convocatòria',edition(s)],['Durada',c.hours?c.hours+' h':'—'],
             ['Dates',dates(c),'wide'],['Data d’inscripció',date(c.enrolled_at)],['Dies de curs',c.days_elapsed,'days'],
-            ['Tutor/a',c.tutor||'Pendent d’assignar'],['Grup',s.group],['Certificat',c.certificate_present?'Registrat':'Sense certificat'],
+            ['Tutor/a',c.tutor||(c.tutor_status==='UNAVAILABLE'||s.context_unavailable?'No disponible':'Pendent d’assignar')],['Grup',s.group],['Certificat',c.certificate_present?'Registrat':'Sense certificat'],
             ['Pagament',w.split===null?'Per revisar':w.split?'Fraccionat · '+(w.fraction||'—'):'Únic'],
             ['A pagar',money(price),'price'],['Pagat',money(paid),'paid'],['Pendent',money(price===null||paid===null?null:price-paid),'due'],
             ['Estat',({'0':'Pendent d’alta','1':'Alta',M:'Alta',C:'Canvi',X:'Baixa'})[s.state]||s.state],
@@ -75,7 +75,7 @@
     }
     function history(parent,c) {
         const entries=c.history||[];
-        const card=fold(parent,'Històric de canvis i baixes · '+entries.length,entries.length>0);
+        const card=fold(parent,'Històric de canvis i baixes'+(c.history_status==='UNAVAILABLE'?' · No disponible':' · '+entries.length),entries.length>0);
         if(c.history_status!=='LEGACY_MATCH_ONLY') card.append(E('p','','Històric incomplet o sense vinculació verificada.'));
         entries.forEach(e=>grid(card,[['Any i mes',e.year+' · '+e.month],['Inscripció',date(e.enrolled_at)],
             ['Dies',e.days],['Pagat',money(cents(e.paid_projection))],['Data pagament',date(e.payment_date)],
@@ -206,7 +206,9 @@
             };
             const withdrawn=s.state==='X';
             const quote=withdrawn && s.withdrawn_quote?.status==='RESERVED_REVIEW';
-            const locked=(!!s.change_progress && s.change_progress!=='UNAVAILABLE') || (withdrawn&&!quote);
+            const contextUnavailable=s.gift_relation===null || s.context_unavailable===true || s.catalog_unavailable===true;
+            if(contextUnavailable) from.append(E('p','alert alert-warning','No s’han pogut verificar totes les dades d’origen o el catàleg. Consulta disponible; no es pot preparar el canvi.'));
+            const locked=contextUnavailable || (!!s.change_progress && s.change_progress!=='UNAVAILABLE') || (withdrawn&&!quote);
             if(withdrawn) from.append(E('p','alert alert-warning',quote?
                 'Inscripció donada de baixa. Comparació de tarifes sense reactivar-la ni repetir la baixa. Cal verificar l’origen i autoritzar el traspàs a Gestió de devolucions.':
                 'Inscripció donada de baixa sense expedient individual verificable per preparar el canvi.'));

@@ -346,7 +346,7 @@ try {
                 $stmt = $db->prepare(
                     'INSERT INTO aobservacions (dni, observacio, data, qui) '
                     . 'SELECT DNI, ?, CURRENT_DATE, ? FROM inscripcions '
-                    . 'WHERE DNI = ? LIMIT 1'
+                    . 'WHERE BINARY DNI = BINARY ? LIMIT 1'
                 );
                 if (!$stmt instanceof mysqli_stmt) {
                     throw new RuntimeException('No es pot preparar l’observació', 503);
@@ -377,7 +377,7 @@ try {
             try {
                 $stmt = $db->prepare(
                     'UPDATE aobservacions SET VISIBLE = 0 '
-                    . 'WHERE ID = ? AND DNI = ? AND VISIBLE = 1'
+                    . 'WHERE ID = ? AND BINARY DNI = BINARY ? AND VISIBLE = 1'
                 );
                 if (!$stmt instanceof mysqli_stmt) {
                     throw new RuntimeException('No es pot preparar l’ocultació', 503);
@@ -437,6 +437,8 @@ try {
             $html = $intranet->mostrarInformacioUsuari_Alumnes($dni, $label);
             $stage = 'SANITIZE_STUDENT';
             $html = IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
+            require_once $root.'/app/IntranetStudentProfileDetails.php';
+            $html = IntranetStudentProfileDetails::enrich($html,$dni);
         } catch (Throwable $profileError) {
             // Only recover from unavailable rendering/dependencies. Do not
             // turn an explicit 4xx or authorization failure into a profile.
@@ -450,7 +452,8 @@ try {
         if ($projectionReadable) {
             try { $loadProjection(); $html .= IntranetAcademicIdentityProjection::profileSummaries($dni); }
             catch (Throwable $error) {
-                error_log('INTRA_ACADEMIC_PROJECTION_PROFILE_UNAVAILABLE class='.get_class($error));
+                error_log('INTRA_ACADEMIC_PROJECTION_PROFILE_UNAVAILABLE class='.get_class($error)
+                    .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
                 $html .= '<section class="prisma-academic-identity-summary alert alert-warning w-100" role="status">No s’ha pogut verificar la identitat acadèmica corregida. Es mostren les referències històriques. Revisa la incidència abans d’emetre certificats.</section>';
             }
         }
@@ -665,10 +668,8 @@ try {
         }
         $dni = $studentId($input['dni']);
         $stage='WEB_NOTES';
-        $intranet=$legacyRenderer();
-        echo IntranetStudentConsultationAccess::readOnlyHtml(
-            $intranet->mostrarObservacionsGenerals_resultatCerca($dni), 'notes'
-        );
+        require_once $root.'/app/IntranetStudentNotesReader.php';
+        echo IntranetStudentNotesReader::read($dni);
         return;
     }
 } catch (Throwable $error) {

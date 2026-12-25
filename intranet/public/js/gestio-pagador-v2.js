@@ -234,7 +234,11 @@
             title.append($('<h2 class="h5"></h2>').text('Gestionar pagador'),back);
             const nav=$('<nav class="v3-tabs"></nav>').appendTo(view);
             const status=$('<p role="status" class="small my-2"></p>').appendTo(view);
-            const form=$('<div class="row g-3"></div>').appendTo(view);
+            const enrollment=$('<section class="v12-payer-context"></section>').appendTo(view);
+            enrollment.append($('<h3></h3>').text('Resum de la matrícula'),$('<p></p>').text(context.course));
+            const figures=$('<div class="v12-payer-figures"></div>').appendTo(enrollment);
+            line(figures,'Pagat',eur(context.paid)); line(figures,'Pendent',eur(context.pending));
+            const form=$('<div class="row g-3 v12-payer-form"></div>').appendTo(view);
             const left=$('<div class="col-md-8"></div>').appendTo(form);
             const right=$('<aside class="col-md-4"></aside>').appendTo(form);
             const impact=$('<div class="border rounded p-3 bg-light"></div>').appendTo(right);
@@ -317,6 +321,7 @@
                 });
             }
             query.on('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search();}});
+            heading('Entitat pagadora');
             left.append($('<div class="input-group"></div>').append(query,button('Cercar',search),
                 button('Nova entitat',()=>{results.val('');populate({});changed();})),results);
             heading('Responsable que rebrà l’enllaç');
@@ -375,6 +380,7 @@
             function update() {
                 const p=values(false);
                 impact.empty();
+                impact.append($('<h3></h3>').text('Què canviarà?'));
                 line(impact,'Matrícula',context.course);
                 line(impact,'Ja cobrat · es conserva la titularitat original',eur(context.paid));
                 line(impact,'Pendent',eur(context.pending));
