@@ -40,7 +40,7 @@ try {
             <h2 id="tpv-import-title" class="title">Importar fitxer TPV de Redsys</h2>
         </header>
         <div class="card-body">
-            <p>Selecciona el CSV d'operacions exportat de Redsys per comprovar si cada moviment consta al SIF o a GESTIÓ històrica.</p>
+            <p>Importa el CSV de Redsys per detectar cobraments i devolucions que no consten al SIF ni a GESTIÓ històrica, o que presenten discrepàncies. Els cobraments pendents de registrar es gestionen després des de <a href="/facturacio/factures/crear-factura-manual/">Crear factura manual</a>, prèvia comprovació. L’analitzador no registra cap moviment.</p>
             <form id="tpv-form" method="post" enctype="multipart/form-data">
                 <div class="tpv-field">
                     <label for="tpv-csv">Fitxer CSV Redsys</label>
@@ -52,10 +52,6 @@ try {
             <p id="tpv-message" role="status" aria-live="polite"></p>
         </div>
     </section>
-    <div class="tpv-notice">
-        <strong>Mode de treball</strong>
-        <span>L’anàlisi consulta el SIF i GESTIÓ històrica en un únic pas. No registra cobraments ni factures.</span>
-    </div>
     <section id="tpv-results" class="card card-blau tpv-card" hidden aria-labelledby="tpv-results-title">
         <header class="card-header">
             <h2 id="tpv-results-title" class="title">Resultats de l’anàlisi</h2>
@@ -87,9 +83,14 @@ try {
                     </select>
                 </div>
             </div>
-            <div id="tpv-table-wrap" class="table-responsive tpv-table-wrap" tabindex="0" role="region" aria-label="Moviments del TPV">
+            <div id="tpv-table-wrap" class="ps tpv-table-wrap" tabindex="0" role="region" aria-label="Moviments del TPV">
                 <table class="table table-striped table-hover tpv-table">
                     <caption class="visually-hidden">Moviments analitzats del fitxer CSV</caption>
+                    <colgroup>
+                        <col class="tpv-col-record"><col class="tpv-col-date"><col class="tpv-col-order"><col class="tpv-col-type">
+                        <col class="tpv-col-holder"><col class="tpv-col-concept"><col class="tpv-col-amount"><col class="tpv-col-result">
+                        <col class="tpv-col-sif"><col class="tpv-col-history"><col class="tpv-col-reason"><col class="tpv-col-action">
+                    </colgroup>
                     <thead><tr>
                         <th scope="col">Registre</th><th scope="col">Data i hora</th><th scope="col">Comanda</th><th scope="col">Tipus</th><th scope="col">Titular</th><th scope="col">Concepte</th><th scope="col">Import EUR</th><th scope="col">Resultat</th><th scope="col">SIF</th><th scope="col">GESTIÓ històrica</th><th scope="col">Motius</th><th scope="col">Acció</th>
                     </tr></thead>

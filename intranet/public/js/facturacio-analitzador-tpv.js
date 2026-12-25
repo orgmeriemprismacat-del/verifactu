@@ -8,7 +8,40 @@ let summaryButtons = [];
 const upload = form.querySelector("button");
 const labels = {REVIEW:'Per revisar', IGNORED:'Ignorat', AUTHORIZATION:'Autorització', REFUND:'Devolució', MATCHED:'Correcte al SIF', HISTORICAL:'Històric (GESTIÓ)', PENDING:'Pendent', CONFLICT:'Discrepància', MISSING_SOURCE:'No registrat', DUPLICATE:'Duplicat', SIF_UNAVAILABLE:'SIF no consultat', INCOMPLETE:'Consulta incompleta'};
 const sifLabels={...labels,MISSING_SOURCE:'Moviment no localitzat'};
+const diagnosticLabels={
+ TPV_CLIENT_CONFIG:'Configuració de connexió interna al SIF incompleta o no vàlida.',
+ TPV_CLIENT_ENVIRONMENT:'La connexió interna no correspon a PAY-DEV.',
+ TPV_TRANSPORT:'No s’ha pogut connectar amb PAY-DEV (xarxa, TLS o temps d’espera).',
+ TPV_ENDPOINT:'L’endpoint de consulta TPV no és accessible: revisa el desplegament a PAY-DEV.',
+ TPV_AUTH:'PAY-DEV ha rebutjat l’autenticació HMAC.',
+ TPV_ROLE_OR_ENVIRONMENT:'PAY-DEV ha denegat els permisos o l’entorn.',
+ TPV_REDIRECT:'La ruta de consulta PAY-DEV retorna una redirecció inesperada.',
+ TPV_UPSTREAM:'PAY-DEV ha retornat un error de servidor.',
+ TPV_NON_JSON:'PAY-DEV no ha retornat una resposta JSON vàlida.',
+ TPV_CONTRACT:'La resposta del SIF és incompleta o incompatible.',
+ TPV_PAY_CONFIG:'Error de configuració del SIF.',
+ TPV_PAY_ENVIRONMENT:'L’entorn de PAY no correspon a DEV.',
+ TPV_PAY_INPUT:'El SIF ha rebutjat el format de la consulta.',
+ TPV_PAY_DATABASE:'El SIF no pot accedir a la seva base de dades DEV.',
+ TPV_PAY_AUTH:'El SIF no ha pogut validar l’autenticació HMAC.',
+ TPV_PAY_ROLE:'El teu rol no està autoritzat a consultar el TPV al SIF.',
+ TPV_PAY_SNAPSHOT:'El SIF no ha pogut obrir o tancar la consulta de només lectura.',
+ TPV_PAY_QUERY:'Error en la consulta de moviments del SIF.',
+ TPV_UNAVAILABLE:'No s’ha pogut confirmar la disponibilitat del SIF.'
+};
+function diagnosticText(d) {
+ if (!d || typeof d!=='object' || !Object.hasOwn(diagnosticLabels,d.code)) return '';
+ const parts=[diagnosticLabels[d.code],d.code];
+ if (Number.isInteger(d.http_status)) parts.push('HTTP '+d.http_status);
+ if (typeof d.reference==='string' && /^[a-f0-9]{16}$/.test(d.reference)) parts.push('Ref. '+d.reference);
+ if (typeof d.pay_reference==='string' && /^[a-f0-9]{16}$/.test(d.pay_reference)) parts.push('PAY '+d.pay_reference);
+ return ' '+parts.join(' · ')+'.';
+}
 const differenceLabels={
+ NOT_AUTHORIZED:'Operació no autoritzada', UNKNOWN_STATUS:'Estat Redsys desconegut', UNKNOWN_TYPE:'Tipus d’operació desconegut',
+ COLUMN_COUNT:'Nombre de columnes incorrecte', INVALID_ORDER:'Número de comanda no vàlid', INVALID_AMOUNT:'Import no vàlid',
+ INVALID_EUR:'Import EUR no vàlid', INVALID_RETURNED:'Import retornat no vàlid', INVALID_DATE:'Data no vàlida',
+ INVALID_TIME:'Hora no vàlida', MISSING_HOLDER:'Titular no indicat',
  DUPLICATE_CSV_MOVEMENT:'Operació repetida al CSV', MULTIPLE_SIF_MOVEMENTS:'Diversos moviments SIF compatibles amb la comanda',
  SIF_AMOUNT_OR_DATE_MISMATCH:'L’import o la data no coincideix amb el SIF', SIF_MOVEMENT_TYPE_MISMATCH:'Tipus de moviment discrepant',
  SIF_ORDER_CASE_MISMATCH:'Comanda SIF amb format discrepant', AMBIGUOUS_REDSYS_EVIDENCE:'Evidències Redsys ambigües',
@@ -72,7 +105,7 @@ function render() {
  const body = el('tpv-rows'); body.replaceChildren();
  for (const r of filtered.slice(page*pageSize,(page+1)*pageSize)) {
   const tr = document.createElement('tr');
-  const values = [r.record,[r.date,r.time].filter(Boolean).join(" "),r.order,labels[r.type] || r.type,r.holder,r.concept,money(r.eur_cents),labels[r.status] || r.status,sifLabels[r.sif_status] || 'No consultat',legacyLabels[r.legacy_status] || 'No consultat',[...(r.reasons || []),differenceLabels[r.difference_code]||r.difference_code,r.resolution_action].filter(Boolean).join(', ')];
+  const values = [r.record,[r.date,r.time].filter(Boolean).join(" "),r.order,labels[r.type] || r.type,r.holder,r.concept,money(r.eur_cents),labels[r.status] || r.status,sifLabels[r.sif_status] || 'No consultat',legacyLabels[r.legacy_status] || 'No consultat',[...(r.reasons || []).map(reason=>differenceLabels[reason]||reason),differenceLabels[r.difference_code]||r.difference_code,r.resolution_action].filter(Boolean).join(', ')];
   values.forEach((value,i)=>{
    const td = document.createElement('td');
    if (i===7 || i===8 || i===9) {
@@ -126,11 +159,11 @@ form.addEventListener('submit',async e=>{
   const json=await response.json(); if(!response.ok || !json.ok || !Array.isArray(json.result?.rows)) throw new Error(json.error || 'No s’ha pogut analitzar el fitxer.');
   rows=json.result.rows; resetFilters();
   renderSummary(['MATCHED','HISTORICAL','MISSING_SOURCE','PENDING','CONFLICT','DUPLICATE','SIF_UNAVAILABLE','INCOMPLETE','REVIEW','IGNORED']);
-  render(); results.hidden=false;
+  render(); results.hidden=false; el('tpv-table-wrap').scrollTop=0; el('tpv-table-wrap').scrollLeft=0;
   const missing=[];
   if(json.result.sif_available!==true) missing.push('SIF');
   if(json.result.history_available!==true) missing.push('GESTIÓ');
-  if(missing.length) setMessage('Consulta incompleta: '+missing.join(' i ')+' no disponible. No es pot confirmar l’absència dels moviments. Reintenta l’anàlisi.','error');
+  if(missing.length) setMessage('Consulta incompleta: '+missing.join(' i ')+' no disponible. No es pot confirmar l’absència dels moviments.'+diagnosticText(json.result.sif_diagnostic),'error');
   else setMessage('Comprovació completada al SIF i a GESTIÓ. No s’ha registrat cap moviment ni factura.');
  } catch(err) {setMessage(err.message || 'Error de connexió.', 'error');} finally {busy=false;upload.disabled=false;}
 });
