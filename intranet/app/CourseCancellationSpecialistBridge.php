@@ -7,6 +7,7 @@ use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Service\CourseCancellationOperationSummary;
+use Prisma\Sif\Service\CourseCancellationSpecialistLease;
 
 /**
  * Private native owner contract. A provider must read its own durable
@@ -228,16 +229,18 @@ final class CourseCancellationSpecialistBridge
     {
         $this->guard($fence);$b=self::binding($m,$child);
         if ($sif->inTransaction() || $web->inTransaction()) throw new DomainException('CUR010 specialist execution transaction unavailable');
-        $facts=$this->facts($sif,$web,$m,$child,$fence);
-        if (($action['owner']??null)!==$b['owner'] || ($action['enrollment_id']??null)!==$b['enrollment_id']
-            || ($action['phase']??null)!==($facts['specialist_phase']??null)
-            || ($action['proof_hash']??null)!==($facts['specialist_proof_hash']??null)
-            || !in_array($action['phase']??null,self::PHASES,true))
-            throw new DomainException('CUR010 specialist phase changed');
-        $this->owners[$b['owner']]->step($sif,$web,$b,$action['phase'],$action['proof_hash'],$fence);
-        $this->guard($fence);
-        if ($sif->inTransaction() || $web->inTransaction()) throw new DomainException('CUR010 specialist owner left transaction open');
-        // Coordinator reads the canonical outcome again. No effect response
-        // is ever converted to terminal or repeated after unknown outcome.
+        CourseCancellationSpecialistLease::run($sif,$web,$b,$fence,function(Closure $wholeFence,array $scope)use($sif,$web,$m,$child,$action,$b):void {
+            $facts=$this->facts($sif,$web,$m,$child,$wholeFence);
+            if (($action['owner']??null)!==$b['owner'] || ($action['enrollment_id']??null)!==$b['enrollment_id']
+                || ($action['phase']??null)!==($facts['specialist_phase']??null)
+                || ($action['proof_hash']??null)!==($facts['specialist_proof_hash']??null)
+                || !in_array($action['phase']??null,self::PHASES,true))
+                throw new DomainException('CUR010 specialist phase changed');
+            $this->owners[$b['owner']]->step($sif,$web,$b,$action['phase'],$action['proof_hash'],$wholeFence);
+            $this->guard($wholeFence);
+            if ($sif->inTransaction() || $web->inTransaction()) throw new DomainException('CUR010 specialist owner left transaction open');
+            // Coordinator reads the canonical outcome again. No effect response
+            // is ever converted to terminal or repeated after unknown outcome.
+        });
     }
 }

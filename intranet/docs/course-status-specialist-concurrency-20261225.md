@@ -65,3 +65,15 @@ Els quatre ports econòmics/acadèmics continuen pendents d'implementació nativ
 ## Increment · repartiment protegit i reús del saldo residual
 
 FAC044 accepta la comanda split_protected a través del mateix runtime i permisos de retenció. El propietari natiu només exposa capacitat amb les dues closures privades independents provisionades; revalida el scope i import exacte, lease i drets dels rebuts. No s'infereix protecció de la referència d'acord introduïda. L'autorització sense conservació segueix mantenint el romanent pendent. CUR010 només reutilitza split segellat de la reserva UC006 REVIEW amb el hash original reconstituït, i el receptor revalida els efectes UC028 i la protecció actual abans de l'enllaç. No crea una nova reserva. El connector legacy-idpag queda denegat quan es demana la barrera; l'escriptor CERTIFICAT de CourseOutcome bloqueja l'edició dins la mateixa transacció. Les proves locals PHP WASM i node --check són PASS; no s'han executat SQL, proves MySQL/HTTP/SMTP/Moodle ni desplegat. Els quatre ports especialistes reals i la qualificació d'escriptors externs segueixen pendents.
+
+
+## Business decision confirmed by PrisMa (25/12/2026)
+
+- PACK: preserve original prices of the remaining courses; amounts attributable to the cancelled course are held pending decision in FAC-044.
+- GRUP: preserve original prices of the remaining participants; only the cancelled participant's attributed funds enter FAC-044 pending decision.
+- USOC: keep student and entity ownership separate in FAC-044, both pending decision; no automatic refund. Affiliate discount must not be mistaken for entity financing.
+- REGAL: the consumed right stays pending decision; no automatic refund, reinstatement or second redemption.
+
+The specialist bridge now takes the entire physical IDPAG commercial family under the edition and cross-channel WEB leases for every native write phase. The original root is borrowed; sibling edition locks are NOWAIT and the original graph and prices/payment projections are rechecked before and after the provider. Unresolved PAY intentions, callbacks without a receipt and ambiguous REGAL linkage block execution. This is a prerequisite, not a financial or academic completion receipt.
+
+**Still open:** native producers for exact FAC-044 holds (including separate USOC ownership and non-monetary REGAL pending review), independently authorized academic writers and their receipt-based ACK/readback. Do not configure a fake provider or consider these locks an implementation of the four executors. No flag changes, no simulation, no schema execution.
