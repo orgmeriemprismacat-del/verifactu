@@ -28,33 +28,22 @@ $final='12345678-1234-4123-a123-123456789013';
 $insert=$db->prepare('INSERT INTO sif_dev.sif_audit_event(UUID_EVENT,RESOURCE_TYPE,RESOURCE_ID,ACTION,RESULT,ACTOR_ID,CAUSATION_ID,AFTER_HASH,CHANGESET_JSON)
  VALUES (?,?,?,?,?,?,?,?,?)');
 $web=new PDO('sqlite::memory:');
-verifyPending(IntranetLinkedAcademicIdentityWriter::pending($db)===null,'empty journal');
+verifyPending(Linked::resolveMany($db,$web,123,[18=>'1'],'CURS')[18]['revision']==='1','empty journal leaves unrelated scope alone');
 $insert->execute([$pending,'ACADEMIC_IDENTITY_LINKED','17','LINKED_IDENTITY_PENDING','PENDING','secretary',null,$hash,$json]);
-verifyPending(IntranetLinkedAcademicIdentityWriter::pending($db,17)['uuid']===$pending,'durable pending UUID');
-verifyPending(IntranetLinkedAcademicIdentityWriter::pending($db,18)===null,'pending unrelated enrollment not disclosed');
-deniedPending(fn()=>Linked::resolveMany($db,$web,123,[17=>'1'],'CURS'));
-deniedPending(fn()=>Linked::resolveMany($db,$web,123,[18=>'1'],'CURS')); // changed membership, same order
+$stored=$db->query("SELECT UUID_EVENT,ACTION,RESULT,RESOURCE_ID,AFTER_HASH,CHANGESET_JSON FROM sif_dev.sif_audit_event WHERE ID=1")->fetch(PDO::FETCH_ASSOC);
+verifyPending(Linked::decode($stored,17,123,'CURS')===$body,'historic pending has locally committed projection');
+verifyPending(Linked::resolveMany($db,$web,123,[18=>'1'],'CURS')[18]['revision']==='1','old campus scope no longer blocks other members');
 verifyPending(Linked::resolveMany($db,$web,124,[18=>'1'],'CURS')[18]['revision']==='1','unrelated PAY remains available');
-$insert->execute([$final,'ACADEMIC_IDENTITY_LINKED','17','LINKED_IDENTITY_COMMITTED','SUCCESS','secretary','wrong',$hash,$json]);
-verifyPending(IntranetLinkedAcademicIdentityWriter::pending($db,17)!==null,'unrelated seal cannot close');
-deniedPending(fn()=>Linked::resolveMany($db,$web,123,[18=>'1'],'CURS'));
-$db->prepare('UPDATE sif_dev.sif_audit_event SET CAUSATION_ID=? WHERE UUID_EVENT=?')->execute([$pending,$final]); // fixture only
-verifyPending(IntranetLinkedAcademicIdentityWriter::pending($db,17)===null,'exact native receipt seal closes pending');
-verifyPending(Linked::resolveMany($db,$web,123,[18=>'1'],'CURS')[18]['revision']==='1','scope released after matching seal');
+deniedPending(fn()=>Linked::decode($stored,17,124,'CURS'));
+deniedPending(fn()=>Linked::decode(array_replace($stored,['AFTER_HASH'=>str_repeat('c',64)]),17,123,'CURS'));
+$new=$body;unset($new['moodle']);$new['pay_revision_basis']=['uuid'=>$pending,'sha256'=>$hash];$new['pay_recipient_changes']=false;
+$newCanonical=json_encode($new,JSON_THROW_ON_ERROR);
+$newHash=hash('sha256',$newCanonical);
+$insert->execute([$final,'ACADEMIC_IDENTITY_LINKED','17','LINKED_IDENTITY_COMMITTED','SUCCESS','secretary',$pending,$newHash,json_encode(['canonical_json'=>$newCanonical],JSON_THROW_ON_ERROR)]);
+$next=$db->query("SELECT UUID_EVENT,ACTION,RESULT,RESOURCE_ID,AFTER_HASH,CHANGESET_JSON FROM sif_dev.sif_audit_event WHERE ID=2")->fetch(PDO::FETCH_ASSOC);
+verifyPending(Linked::decode($next,17,123,'CURS')===$new,'new audit seal has no campus condition');
+verifyPending(Linked::revisionForManifest('1',$next,$new)===Linked::token('1',$stored),'new audit-only seal retains prior proof');
 $locks=IntranetLinkedAcademicIdentityWriter::physicalTables(['source'=>'CURS']);
 verifyPending(str_contains($locks,'inscripcions READ')&&!str_contains($locks,'inscripcions WRITE'),'MyISAM source strictly read locked');
-verifyPending(str_contains($locks,'sif_dev.sif_audit_event AS a WRITE')&&str_contains($locks,'sif_dev.sif_audit_event AS b WRITE'),'all aliases explicitly locked');
-$account=['id'=>'42','username'=>'stable','email'=>'old@example.invalid','auth'=>'manual','deleted'=>'0','suspended'=>'0',
- 'mnethostid'=>'1','timemodified'=>'10','idnumber'=>'stable-id','local_host'=>'1'];
-$proof=IntranetMoodleIdentityOwner::fingerprint($account);
-verifyPending($proof===hash('sha256',json_encode($account,JSON_THROW_ON_ERROR)),'native account fingerprint interoperable');
-verifyPending($proof!==IntranetMoodleIdentityOwner::fingerprint(array_replace($account,['email'=>'new@example.invalid'])),'CAS detects changed account');
-$after=array_replace($account,['email'=>'new@example.invalid','timemodified'=>'11']);
-$expected=['method'=>'LEGACY_MANUAL_V1','site'=>'campus','account_id'=>'42','identity_fingerprint'=>IntranetMoodleIdentityOwner::identityFingerprint($account)];
-$inspection=['site'=>'campus','accounts'=>[$after],'duplicates'=>['42']];
-verifyPending(IntranetMoodleIdentityOwner::verified($inspection,$expected,'new@example.invalid'),'native UI readback matches stable account');
-verifyPending(!IntranetMoodleIdentityOwner::verified($inspection,$expected,'old@example.invalid'),'incorrect email rejected');
-verifyPending(!IntranetMoodleIdentityOwner::verified(array_replace($inspection,['site'=>'other']),$expected,'new@example.invalid'),'wrong campus rejected');
-verifyPending(!IntranetMoodleIdentityOwner::verified($inspection,array_replace($expected,['method'=>'PLUGIN']),'new@example.invalid'),'old pending contract cannot be falsely closed');
-verifyPending(!IntranetMoodleIdentityOwner::verified(array_replace($inspection,['accounts'=>[array_replace($after,['username'=>'other'])]]),$expected,'new@example.invalid'),'changed account rejected');
-echo "PASS SQLite pending scope, causal completion, manual account readback and MyISAM lock contract\n";
+verifyPending(str_contains($locks,'sif_dev.sif_audit_event WRITE')&&!str_contains($locks,' AS a WRITE'),'obsolete pending aliases removed');
+echo "PASS SQLite legacy pending selection, sealed local identity and independent PAY scope\n";

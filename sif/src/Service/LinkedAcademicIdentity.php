@@ -25,15 +25,21 @@ final class LinkedAcademicIdentity
     {
         $json=json_decode($event['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
         $canonical=$json['canonical_json']??null;
-        self::check(($event['RESULT']??null)==='SUCCESS'&&(string)($event['RESOURCE_ID']??'')===(string)$id
+        self::check((string)($event['RESOURCE_ID']??'')===(string)$id
             && is_string($canonical)&&hash('sha256',$canonical)===($event['AFTER_HASH']??null)
             && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',(string)($event['UUID_EVENT']??''))===1);
         $m=json_decode($canonical,true,16,JSON_THROW_ON_ERROR);
+        // Historical PENDING was written only after the local projection and PAY
+        // revocations committed. The removed campus condition has no PAY effect.
+        self::check((($event['RESULT']??null)==='SUCCESS'&&($event['ACTION']??'LINKED_IDENTITY_COMMITTED')==='LINKED_IDENTITY_COMMITTED')
+            ||(($event['RESULT']??null)==='PENDING'&&($event['ACTION']??null)==='LINKED_IDENTITY_PENDING'
+                &&is_array($m['moodle']??null)&&!array_key_exists('pay_revision_basis',$m)));
         self::check(($m['schema']??null)==='LINKED_ACADEMIC_IDENTITY_V1'
             && ($m['enrollment_id']??null)===$id&&($m['idpag']??null)===$idpag&&($m['source']??null)===$source
             && is_int($m['projection_revision']??null)&&$m['projection_revision']>0
             && preg_match('/^[a-f0-9]{64}$/D',(string)($m['anchor_sha256']??''))===1
             && preg_match('/^[a-f0-9]{64}$/D',(string)($m['identity_sha256']??''))===1);
+        self::revisionForManifest('1',$event,$m); // validate basis before use
         return $m;
     }
 
@@ -41,6 +47,22 @@ final class LinkedAcademicIdentity
     {
         self::check(preg_match('/^[1-9][0-9]{0,19}$/D',$base)===1);
         return 'l1:'.hash('sha256',json_encode([$base,$event['UUID_EVENT'],$event['AFTER_HASH']],JSON_THROW_ON_ERROR));
+    }
+
+    /** Preserve prior authorization proof when an audit-only revision changes no PAY recipient. */
+    public static function revisionForManifest(string $base,array $event,array $manifest):string
+    {
+        self::check(preg_match('/^[1-9][0-9]{0,19}$/D',$base)===1);
+        $basis=array_key_exists('pay_revision_basis',$manifest)?$manifest['pay_revision_basis']:'SELF';
+        if (array_key_exists('pay_revision_basis',$manifest)) {
+            self::check(is_bool($manifest['pay_recipient_changes']??null)&&($basis==='SELF')===$manifest['pay_recipient_changes']);
+        }
+        if ($basis===null) return $base;
+        if ($basis==='SELF') return self::token($base,$event);
+        self::check(is_array($basis)&&count($basis)===2
+            &&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',(string)($basis['uuid']??''))===1
+            &&preg_match('/^[a-f0-9]{64}$/D',(string)($basis['sha256']??''))===1);
+        return self::token($base,['UUID_EVENT'=>$basis['uuid'],'AFTER_HASH'=>$basis['sha256']]);
     }
 
     private static function project(PDO $web,array $event,int $id,int $idpag,string $base,string $source):array
@@ -62,7 +84,7 @@ final class LinkedAcademicIdentity
             && (string)$r['HISTORICAL_IDPAG']===(string)$idpag&&$r['DNI']===$r['HISTORICAL_DNI']&&$r['CORREU']===$r['HISTORICAL_EMAIL']
             && $r['ANCHOR_NOW']===$r['ANCHOR_SHA256']&&$r['ANCHOR_SHA256']===$m['anchor_sha256']
             && hash('sha256',json_encode([$r['ACADEMIC_DNI'],$r['ACADEMIC_EMAIL'],$r['DOCUMENT_TYPE'],$r['ISSUER_COUNTRY']],JSON_THROW_ON_ERROR))===$m['identity_sha256']);
-        return ['revision'=>self::token($base,$event),'email'=>$r['ACADEMIC_EMAIL'],'linked'=>true];
+        return ['revision'=>self::revisionForManifest($base,$event,$m),'email'=>$r['ACADEMIC_EMAIL'],'linked'=>true];
     }
 
     /** Fetch all latest seals in one query, with bounded membership. */
@@ -74,21 +96,11 @@ final class LinkedAcademicIdentity
             self::check(is_int($id)&&$id>0&&is_string($base)&&preg_match('/^[1-9][0-9]{0,19}$/D',$base)===1);
             $out[$id]=['revision'=>$base,'email'=>null,'linked'=>false];
         }
-        // Pending ownership also binds the original payment scope, even if
-        // legacy membership has changed since the pending event was created.
-        $pending=$sif->prepare("SELECT 1 FROM sif_audit_event a
-            WHERE a.RESOURCE_TYPE='ACADEMIC_IDENTITY_LINKED' AND a.ACTION='LINKED_IDENTITY_PENDING'
-              AND a.RESULT='PENDING'
-              AND JSON_UNQUOTE(JSON_EXTRACT(JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.canonical_json')),'$.idpag'))=?
-              AND NOT EXISTS (SELECT 1 FROM sif_audit_event b WHERE b.RESOURCE_TYPE=a.RESOURCE_TYPE
-                AND b.RESOURCE_ID=a.RESOURCE_ID AND b.CAUSATION_ID=a.UUID_EVENT
-                AND b.ACTION='LINKED_IDENTITY_COMMITTED' AND b.RESULT='SUCCESS')
-              LIMIT 1");
-        $pending->execute([(string)$idpag]);
-        self::check($pending->fetchColumn()===false);
+        // No campus-wide or IDPAG-wide pending fence. Historical pending seals
+        // are evaluated only for current members and verified against WEB below.
         $ids=array_map('strval',array_keys($members));
         $in=implode(',',array_fill(0,count($ids),'?'));
-        $q=$sif->prepare("SELECT e.UUID_EVENT,e.RESULT,e.RESOURCE_ID,e.AFTER_HASH,e.CHANGESET_JSON
+        $q=$sif->prepare("SELECT e.UUID_EVENT,e.ACTION,e.RESULT,e.RESOURCE_ID,e.AFTER_HASH,e.CHANGESET_JSON
             FROM sif_audit_event e JOIN (SELECT RESOURCE_ID,MAX(ID) AS latest_id FROM sif_audit_event
                 WHERE RESOURCE_TYPE='ACADEMIC_IDENTITY_LINKED' AND ACTION IN ('LINKED_IDENTITY_PENDING','LINKED_IDENTITY_COMMITTED')
                 AND RESOURCE_ID IN ($in) GROUP BY RESOURCE_ID) latest ON e.ID=latest.latest_id");
@@ -96,7 +108,6 @@ final class LinkedAcademicIdentity
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $event) {
             $id=(int)$event['RESOURCE_ID'];
             self::check(isset($members[$id])&&!$out[$id]['linked']);
-            self::check(($event['RESULT']??null)==='SUCCESS'); // no checkout while native Moodle receipt is pending
             $out[$id]=self::project($web,$event,$id,$idpag,$members[$id],$source);
         }
         return $out;

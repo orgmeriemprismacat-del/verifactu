@@ -66,7 +66,7 @@ try {
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
     $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview'];
-    $postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'identity_projection_resume', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'withdrawal_transfer_confirm'];
+    $postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'withdrawal_transfer_confirm'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -100,15 +100,6 @@ try {
         return $intranet;
     };
 
-    if ($action==='identity_projection_resume') {
-        $loadProjection();
-        IntranetStudentConsultationAccess::requireEditPermission($user);
-        $input=$body(1000);
-        if (!$hasExactFields($input,['id','dni','campus_reviewed']) || $input['campus_reviewed']!==true)
-            throw new RuntimeException('Confirma la revisió manual del campus Moodle i les sessions.',422);
-        $renderJson(IntranetAcademicIdentityProjection::resume($positiveId($input['id']),$studentId($input['dni']),$actor));
-        return;
-    }
     if (in_array($action, ['identity_fields','identity_preview','identity_save','identity_projection_fields','identity_projection_preview','identity_projection_save'],true)) {
         IntranetStudentConsultationAccess::requireEditPermission($user);
         require_once $root.'/app/IntranetStudentIdentityEditor.php';

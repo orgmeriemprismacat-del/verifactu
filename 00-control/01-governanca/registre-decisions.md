@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-2023-MOODLE-INDEPENDENT-PAY-2026-12-25-01 — Moodle independent del circuit econòmic i fiscal
+
+**ACORDADA per Meriem:** correu Moodle independent; retirar revisió manual, dependència i bloqueig PAY de campus. Només canvi del destinatari efectiu CURS sense pagador autoritzat rota l'autenticació vinculada. PACK/GRUP i pagador explícit preservats; segells anteriors PENDING validen projecció local sense requisit campus, no es ressusciten OTP invalidats. Sense flags ni desplegament; QA física NV. [Decisió](DEC-INTRA-2023-MOODLE-INDEPENDENT-PAY-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-PDF-V2-2026-12-25-01 — Mostra A4 vinculada i rectificativa
 
 **ACORDADA per Meriem:** motor PDF compartit, tipus i imports de la proposta fiscal, identificació de mostra no emesa; recuperació de l'origen del correu sense tocar la plantilla. Mode transitori, cap flag. [Decisió i evidència](./DEC-INTRA-FACTURA-MANUAL-PDF-V2-2026-12-25-01.md). Hosting NV.
