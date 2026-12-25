@@ -202,7 +202,7 @@ final class Cur010ActivationNoticeSnapshot
      */
     public static function deliverAfterCommit(PDO $web,array $command,array $notices,
         object $intranet,object $operator,string $environment,
-        ?callable $readPayment,callable $resolvePaymentLink,callable $deliverEnvelope): array
+        ?callable $readPayment,callable $resolvePaymentLink,callable $deliverEnvelope,?callable $assertEditionFence=null): array
     {
         require_once __DIR__.'/CourseStatusCommunicationPlanner.php';
         if ($web->inTransaction()) throw new LogicException('CUR010_POSTCOMMIT_REQUIRED');
@@ -217,34 +217,37 @@ final class Cur010ActivationNoticeSnapshot
         $target=isset($states[$command['to']??''])?(string)$states[$command['to']]:null;
         $origin=isset($states[$command['from']??''])?(string)$states[$command['from']]:null;
         $edition=$command['edition']??[];
-        $matches=static function(PDO $db,array $intent) use($command,$target,$origin,$edition):bool {
-            return $db->inTransaction()
+        $checkpoint=static function()use($web,$command,$assertEditionFence):bool {
+            return $assertEditionFence===null || $assertEditionFence($web,$command)===true;
+        };
+        $matches=static function(PDO $db,array $intent) use($command,$target,$origin,$edition,$checkpoint):bool {
+            return $db->inTransaction() && $checkpoint()
                 && in_array($target,['1','P'],true) && $origin!==null && $origin!==$target
                 && ($intent['event_id']??null)===($command['request_id']??null)
                 && ($intent['target_state']??null)===$target && ($intent['previous_state']??null)===$origin
                 && [(string)($intent['year']??''),$intent['month']??null,$intent['course']??null]
                     ===[$edition['any']??null,$edition['mes']??null,$edition['curs']??null];
         };
-        $readCurrent=static function(array $intent) use($web,$matches):array {
-            if ($web->inTransaction() || !$web->beginTransaction()) throw new LogicException('CUR010_READ_REQUIRED');
+        $readCurrent=static function(array $intent) use($web,$matches,$checkpoint):array {
+            if (!$checkpoint() || $web->inTransaction() || !$web->beginTransaction()) throw new LogicException('CUR010_READ_REQUIRED');
             try {
                 $read=self::read($web,$intent,$matches);
-                if (!$web->commit()) throw new RuntimeException('CUR010_READ_FAILED');
+                if (!$checkpoint() || !$web->commit()) throw new RuntimeException('CUR010_READ_FAILED');
                 return $read;
             } catch (Throwable $e) {
                 if ($web->inTransaction()) $web->rollBack();
                 throw $e;
             }
         };
-        $applyAck=static function(array $intent,array $read) use($web,$matches):string {
-            if ($web->inTransaction() || !$web->beginTransaction()) throw new LogicException('CUR010_ACK_REQUIRED');
+        $applyAck=static function(array $intent,array $read) use($web,$matches,$checkpoint):string {
+            if (!$checkpoint() || $web->inTransaction() || !$web->beginTransaction()) throw new LogicException('CUR010_ACK_REQUIRED');
             try {
                 $result=Cur010ActivationPendingEffects::stageAcceptedNotice($web,$intent,
                     static function(PDO $tx,array $i) use($read,$matches):bool {
                         // Re-read the same recipient before updating an original flag.
                         return self::read($tx,$i,$matches)===$read;
                     });
-                if (!$web->commit()) throw new RuntimeException('CUR010_ACK_FAILED');
+                if (!$checkpoint() || !$web->commit()) throw new RuntimeException('CUR010_ACK_FAILED');
                 return $result;
             } catch (Throwable $e) {
                 if ($web->inTransaction()) $web->rollBack();
@@ -274,7 +277,7 @@ final class Cur010ActivationNoticeSnapshot
                 foreach ($plan['messages'] as $message) {
                     // Short fresh WEB read, released before PAY/SMTP. No claim
                     // of a durable ABA fence or automatic replay after a crash.
-                    if ($readCurrent($intent)!==$read) { $statuses[]='review'; break; }
+                    if ($readCurrent($intent)!==$read || !$checkpoint()) { $statuses[]='review'; break; }
                     try {
                         $status=$deliverEnvelope($message);
                         if (!in_array($status,['accepted','qa','review','not_sent'],true)

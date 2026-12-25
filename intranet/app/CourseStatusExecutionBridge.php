@@ -19,7 +19,12 @@ final class CourseStatusExecutionBridge
             || getenv('INTRA_COURSE_STATUS_EXECUTION_DEV')!=='1'
             || getenv('SIF_AEAT_ENABLED')!=='0'
             || getenv('SIF_FISCAL_QR_ENABLED')!=='0'
-            || getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1') return null;
+            || getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1'
+            // Mirror the existing DEV fence prerequisites without loading SIF
+            // or evaluating the private owner file during a page render.
+            || getenv('SIF_MANUAL_LINKED_DEV_RELEASE_ENABLED')!=='1'
+            || getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
+            || getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1') return null;
         $expected=getenv('INTRA_COURSE_STATUS_FACTORY_SHA256');
         if (!is_string($expected)||!preg_match('/^[a-f0-9]{64}$/D',$expected)) return null;
         $base=dirname(__DIR__).'/private/config';
