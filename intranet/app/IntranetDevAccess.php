@@ -82,7 +82,10 @@ final class IntranetDevAccess
         // Do not hash executable files or assets on every DEV HTTP request:
         // legitimate FTPS deployments would otherwise lock out the operator.
         // Keep the 48-file integrity audit CLI-only and advisory.
-        if (!IntranetRuntimeEnvironment::load() || getenv('SIF_ENV') !== 'development'
+        if (!IntranetRuntimeEnvironment::load()) {
+            throw new RuntimeException('INTRA_RUNTIME_PRIVATE_FILE_MISSING', 503);
+        }
+        if (getenv('SIF_ENV') !== 'development'
             || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) throw new RuntimeException('DEV_ACCESS_ENVIRONMENT_NOT_PREPARED');
         if (!IntranetDevAllowedAccount::validSecondaryConfig($scope)) {
             throw new RuntimeException('DEV_ACCESS_SECONDARY_IDENTITY_INVALID');
@@ -342,11 +345,65 @@ final class IntranetDevAccess
         return $html;
     }
 
+    /** DEV login diagnostics: only fixed identifiers; never log DSNs, values or exception text. */
+    private static function connectLoginReader(InvoiceReadDatabaseConnection $reader, string $prefix): void
+    {
+        $missing = [];
+        foreach (['DSN', 'USER', 'PASSWORD'] as $suffix) {
+            $name = $prefix . '_' . $suffix;
+            $value = getenv($name);
+            if ($value === false || $value === '') $missing[] = $name;
+        }
+        if ($missing !== []) {
+            @error_log('INTRA_DEV_DATABASE_REQUIRED_KEYS_MISSING names=' . implode(',', $missing));
+            throw new RuntimeException('DEV_ACCESS_DATABASE_CONFIGURATION_INCOMPLETE', 503);
+        }
+        try {
+            $reader->connectarBD();
+        } catch (Throwable $error) {
+            $reason = match ($error->getMessage()) {
+                'Connexio de lectura no preparada per aquest entorn',
+                'DSN de lectura invalid',
+                'Opcio de connexio de lectura no admesa',
+                'Connexio de lectura fora de la frontera autoritzada' => 'CONFIGURATION_INVALID',
+                default => 'CONNECTION_FAILED',
+            };
+            @error_log('INTRA_DEV_DATABASE_' . $reason . ' prefix=' . $prefix);
+            throw new RuntimeException('DEV_ACCESS_DATABASE_' . $reason, 503, $error);
+        }
+    }
+
+    /** Map only loader-owned, fixed diagnostic codes; unknown exceptions remain redacted. */
+    private static function accessErrorCode(Throwable $error, string $stage): string
+    {
+        $message = $error->getMessage();
+        $runtimeCodes = [
+            'INTRA_RUNTIME_PRIVATE_PATH_INVALID', 'INTRA_RUNTIME_PRIVATE_FILE_MISSING',
+            'INTRA_RUNTIME_PRIVATE_FILE_UNREADABLE', 'INTRA_RUNTIME_WEBROOT_UNKNOWN',
+            'INTRA_RUNTIME_FILE_MUST_BE_PRIVATE', 'INTRA_RUNTIME_PATH_CHANGED',
+            'INTRA_RUNTIME_LOAD_UNAVAILABLE', 'INTRA_RUNTIME_KEYS_DUPLICATED',
+            'INTRA_RUNTIME_INI_INVALID', 'INTRA_RUNTIME_VALUE_INVALID',
+            'INTRA_RUNTIME_REQUIRED_KEY_MISSING', 'INTRA_RUNTIME_DEV_FILE_REQUIRED',
+            'INTRA_RUNTIME_ENVIRONMENT_CONFLICT', 'INTRA_RUNTIME_EXPORT_FAILED',
+        ];
+        if (in_array($message, $runtimeCodes, true)) {
+            @error_log('INTRA_DEV_ACCESS_FAILURE stage=' . $stage . ' code=' . $message);
+            return 'DEV_ACCESS_' . substr($message, strlen('INTRA_'));
+        }
+        if (preg_match('/^DEV_(?:ACCESS|ACCOUNT)_[A-Z0-9_]+$/D', $message) === 1) {
+            @error_log('INTRA_DEV_ACCESS_FAILURE stage=' . $stage . ' code=' . $message);
+            return $message;
+        }
+        // Never expose or log a raw Throwable message (SQL, credentials, paths).
+        @error_log('INTRA_DEV_ACCESS_FAILURE stage=' . $stage . ' code=UNCLASSIFIED');
+        return 'DEV_ACCESS_CONFIGURATION_OR_CONNECTION_FAILED';
+    }
+
     private static function webKey(): string
     {
         require_once __DIR__ . '/ConnexioWeb.php';$reader = new ConnexioWeb();
         try {
-            $reader->connectarBD();
+            self::connectLoginReader($reader, 'SIF_LEGACY_DB');
             $q = $reader->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)');
             $type = 'keyEncriptar';$q->bind_param('s', $type);$q->execute();$q->store_result();
             if ($q->num_rows !== 1) throw new RuntimeException('DEV_ACCESS_SESSION_KEY_NOT_UNIQUE');
@@ -371,7 +428,7 @@ final class IntranetDevAccess
     {
         require_once __DIR__ . '/ConnexioIntranet.php';$reader = new ConnexioIntranet();
         try {
-            $reader->connectarBD();$q = $reader->prepare('SELECT DATABASE(),@@server_uuid');$q->execute();$q->bind_result($database, $uuid);$q->fetch();
+            self::connectLoginReader($reader, 'SIF_LEGACY_INTRANET_DB');$q = $reader->prepare('SELECT DATABASE(),@@server_uuid');$q->execute();$q->bind_result($database, $uuid);$q->fetch();
             if ($database !== 'intra_dev' || $uuid !== $scope['server_uuid']) throw new RuntimeException('DEV_ACCESS_DATABASE_IDENTITY_MISMATCH');
             $reader->closeStmt();return $reader;
         } catch (Throwable $e) { $reader->desconectarBD();throw $e; }
@@ -498,6 +555,7 @@ final class IntranetDevAccess
     {
         header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');header('Referrer-Policy: same-origin');
         header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        $stage = 'request';
         try {
             self::assertDevLocation($setup ? 'setup' : 'login');
             if (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on','1'], true) && (string) ($_SERVER['SERVER_PORT'] ?? '') !== '443') self::fail('DEV_ACCESS_HTTPS_REQUIRED', 426);
@@ -509,16 +567,19 @@ final class IntranetDevAccess
                 $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
                 if ($origin !== null && !in_array($origin, ['https://intranet-dev.prisma.cat','https://intranet-dev.prisma.cat:443'], true)) self::fail('DEV_ACCESS_ORIGIN_REJECTED', 403);
             }
-            $scope = self::scope();mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);self::session();
+            $stage = 'scope';
+            $scope = self::scope();
+            $stage = 'session';
+            mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);self::session();
             if ($method === 'POST') {
                 $csrf = $_POST['csrf'] ?? null;
                 if (!is_string($csrf) || !hash_equals($_SESSION['dev_csrf'], $csrf)) self::fail('DEV_ACCESS_CSRF_REQUIRED', 403);
             }
+            $stage = $setup ? 'setup' : 'login';
             if ($setup) self::setup($scope);
             self::login($scope);
         } catch (Throwable $error) {
-            $code = $error->getMessage();
-            if (preg_match('/^DEV_(?:ACCESS|ACCOUNT)_[A-Z0-9_]+$/D', $code) !== 1) $code = 'DEV_ACCESS_CONFIGURATION_OR_CONNECTION_FAILED';
+            $code = self::accessErrorCode($error, $stage);
             self::fail($code, in_array($error->getCode(), [400,403,404], true) ? $error->getCode() : 503);
         }
     }
