@@ -43,7 +43,19 @@ else {
 	<body>
 		<div class="contingut">
 			<div class="sidebar h-100 position-fixed bg-white"></div>
-			<div class="mainpanel h-100 position-relative float-right ps"></div>
+			<div class="mainpanel h-100 position-relative float-right ps">
+                <div class="p-3">
+                    <div class="breadcrump d-flex align-items-center pb-2 border-bottom">
+                        <button type="button" class="btn-menu d-flex text-white border-0 background-prisma align-items-center justify-content-center mr-3 rounded-circle" aria-label="Obre/tanca el menú"><i class="material-icons" aria-hidden="true">more_vert</i></button>
+                        <h1>Alumnes / Generar factura abans de pagar</h1>
+                    </div>
+                    <div class="card card-blau mt-3"><div class="card-body">
+                        <p role="status">Carregant el formulari de factura abans de pagar…</p>
+                        <p>Si no apareix, recarrega la pàgina.</p>
+                        <a class="btn btn-outline-primary" href="/alumnes/genera-factura-abans-pagar/">Recarrega</a>
+                    </div></div>
+                </div>
+            </div>
 		</div>
 		<link rel="stylesheet" href="/css/forms.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/table.css?ver=1.0"/>
@@ -51,7 +63,7 @@ else {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alumnes-genera-factura-abans-pagar.css?ver=20261224-uc004-contact"/>
 		<script src="/js/general.js?ver=1.0"></script>
-		<script src="/js/alumnes-genera-factura-abans-pagar.js?ver=20261224-uc004-contact"></script>
+		<script src="/js/alumnes-genera-factura-abans-pagar.js?ver=20261225-uc004-initial-view"></script>
 
 	</body>
 </html>

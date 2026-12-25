@@ -1,5 +1,9 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Càrrega inicial i 503 · 25/12/2026
+
+[DEC-UC004-INITIAL-VIEW-503-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-INITIAL-VIEW-503-2026-12-25-01.md): correcció del render inicial sense Intranet.php, diagnòstic segur `INTRA_UC004_INITIAL_VIEW_FAIL` i panell d'error visible. 9 Node PASS offline, PHP/hosting NV; cap canvi de flags, permisos ni emissor. #2234 ja fusionada (GitHub; no acredita QA). FTP dels quatre fitxers runtime pendent.
+
 ## Confirmació del correu · 24/12/2026
 
 [DEC-UC004-CORREU-EMISSIO-2026-12-24-04](../../../00-control/01-governanca/DEC-UC004-CORREU-EMISSIO-2026-12-24-04.md): UC004-V4 permet seleccionar responsable, gestió o sense correu, revisar i confirmar amb l'emissió; reserva atòmica i worker DEV dedicat, PDF verificat. La previsualització continua sense efectes. QA ajornat, sense activació ni desplegament.
