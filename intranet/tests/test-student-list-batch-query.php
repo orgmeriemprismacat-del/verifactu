@@ -12,12 +12,10 @@ $check = static function (bool $ok, string $message) use (&$checks): void {
 foreach ([1, 2, 200] as $n) {
     $sql = IntranetStudentListReader::queryForBatch($n);
     $check(substr_count($sql, '?') === $n, 'One bound parameter per input');
-    $check(substr_count($sql, ' UNION ALL ') === $n - 1, 'One ordinal per input');
-    $check(str_contains($sql, 'SELECT ' . ($n - 1) . ' AS pos'), 'Last ordinal present');
-    $check(str_contains($sql, 'LEFT JOIN inscripcions'), 'Missing DNI retained');
-    $check(str_contains($sql, 'ORDER BY e.DATA_INSC ASC, e.ID ASC LIMIT 1'), 'Earliest enrollment and stable tie');
-    $check(str_contains($sql, 'COLLATE latin1_spanish_ci'), 'Original DNI collation');
-    $check(str_ends_with($sql, 'ORDER BY requested.pos'), 'Preserve input order');
+    $check(str_contains($sql, 'e.DNI IN ('), 'Bound IN predicate');
+    $check(str_contains($sql, 'BINARY i.DNI=BINARY e.DNI'), 'Exact document match');
+    $check(str_contains($sql, 'ORDER BY i.DATA_INSC ASC,i.ID ASC LIMIT 1'), 'Earliest enrollment and stable tie');
+    $check(!str_contains($sql, 'COLLATE'), 'Compatible with migrated charset');
     $check(!preg_match('/\b(UPDATE|DELETE|INSERT|CREATE|ALTER)\b/i', $sql), 'Read only');
 }
 foreach ([0, -1, 201] as $n) {

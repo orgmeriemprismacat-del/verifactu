@@ -38,11 +38,11 @@
     var basicFields = {
         dni: '#mostrar-alumne #dni',
         email: '#mostrar-alumne #email',
-        nom: '#mostrar-alumne #nom',
-        cog: '#mostrar-alumne #cog'
+        cog: '#mostrar-alumne #cog',
+        tel: '#mostrar-alumne #tel'
     };
     var advancedFields = {
-        tel: '#mostrar-alumne #tel',
+        nom: '#mostrar-alumne #nom',
         cert: '#mostrar-alumne #cert',
         poblacio: '#mostrar-alumne #poblacio',
         perfil: '#mostrar-alumne #perfil',

@@ -28,6 +28,7 @@ assert.equal(label.htmlFor,'cursos-dispo');
 assert.equal(date.type,'date');
 assert.equal(email.inputMode,'email');
 assert.equal(content.children.length,1);
+assert(!page.includes('Històric de descomptes'));
 assert.equal(search.textContent,'Cercar');
 assert.equal(search.type,'button');
 assert.equal(advanced.attrs['aria-expanded'],'false');
@@ -36,8 +37,8 @@ assert(js.includes("var groups = []") && js.includes("groups.forEach(function (g
 assert(js.includes('v12-action-strip') && js.includes('workspace_premium'));
 assert(js.includes('v12-refund-grid') && js.includes("'/gestio/devolucions/#cas/' + item.case_id"));
 assert(!js.includes('Disponible per utilitzar'), 'do not invent credit availability from WEB');
-assert(page.includes('prisma-academic-context') && page.includes('v12-screenshot'));
-for(const token of ['#edf2f6','#145680','#186293','#fff3dd','v12-field-grid','v12-action-strip','v12-native-filter']) assert((css+js).includes(token),token);
+assert(page.includes('prisma-academic-context') && page.includes('v12-cerca-provincia'));
+for(const token of ['#edf2f6','#145680','#486aa9','#f0f8ff','#fff3dd','v12-field-grid','v12-action-strip','v12-native-filter']) assert((css+js).includes(token),token);
 for(const file of ['public/css/baixa-curs.css','public/css/alumnes-canvi-curs.css']) assert(read(file).includes('#prisma-modal-academic-enrollment'));
 assert(page.includes('IntranetDevHome::render') && page.includes('intra-dev-shell.js'));
 assert(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))') && css.includes('text-align:left!important'));

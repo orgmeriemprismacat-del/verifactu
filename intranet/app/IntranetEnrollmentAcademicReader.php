@@ -4,6 +4,7 @@ require_once __DIR__ . '/ConnexioWeb.php';
 
 require_once __DIR__ . '/IntranetEnrollmentCourseNavigation.php';
 require_once __DIR__ . '/IntranetConsultaInformacioFields.php';
+require_once __DIR__ . '/IntranetStudentProvince.php';
 
 /**
  * Academic-only part of the original enrollment information modal.
@@ -87,6 +88,7 @@ final class IntranetEnrollmentAcademicReader
             $enrollments = self::rows($web, $enrollmentSql, 'is', [$id, $dni]);
             if (count($enrollments) !== 1) throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
             $e = $enrollments[0];
+            $province = IntranetStudentProvince::read($web,$e['PAIS_DOMICILI']??null,$e['Codi_Postal']??null,$e['Poblacio']??null);
             $code = $e['ANY'] . $e['CURS'] . $e['MES'];
             $courses = self::rows($web, $fields::COURSE_SQL, 'ssiss',
                 [$e['Grup'], $code, (int)$e['ANY'], $e['MES'], $e['CURS']]);
@@ -124,7 +126,7 @@ final class IntranetEnrollmentAcademicReader
             $campus=$fields::restrictCampus($campus,$identityStillVerified);
             if (!$identityStillVerified && IntranetEnrollmentCourseNavigation::positiveId($e['MOODLE_USERNAME']??null)!==null)
                 $followup='Seguiment acadèmic no atribuïble amb seguretat al curs i usuari.';
-            return self::render($e+['SEGUIMENT_ACADEMIC'=>$followup,'HUMAN_NOTES_AVAILABLE'=>in_array('OBSERVACIONS_HUMANES',array_column($columns,'COLUMN_NAME'),true)],$course,$profiles,$counts[0]['TOTAL']??null,$campus,$paymentHtml);
+            return self::render($e+['PROVINCIA_DOMICILI'=>$province,'SEGUIMENT_ACADEMIC'=>$followup,'HUMAN_NOTES_AVAILABLE'=>in_array('OBSERVACIONS_HUMANES',array_column($columns,'COLUMN_NAME'),true)],$course,$profiles,$counts[0]['TOTAL']??null,$campus,$paymentHtml);
         } finally {
             if ($web->connexio instanceof mysqli) $web->desconectarBD();
         }
@@ -268,6 +270,7 @@ final class IntranetEnrollmentAcademicReader
         // ConnexioMoodle owns environment-specific runtime configuration.
         // An absent legacy config file must not veto an authorized runtime reader.
         try {
+            require_once __DIR__ . '/ConnexioMoodle.php';
             $moodle = new ConnexioMoodle();
             try {
                 $moodle->connectarBD();
@@ -296,7 +299,8 @@ final class IntranetEnrollmentAcademicReader
             }
         } catch (Throwable $error) {
             // Do not leak IDs, connection details, SQL or exception messages.
-            error_log('INTRA_DEV_ACADEMIC_CAMPUS_READ_UNAVAILABLE');
+            error_log('INTRA_DEV_ACADEMIC_CAMPUS_READ_UNAVAILABLE class='.get_class($error)
+                .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
             return ['status' => 'unavailable'];
         }
     }
@@ -338,7 +342,7 @@ final class IntranetEnrollmentAcademicReader
             'NOM' => 'NOM', 'COGNOMS' => 'COGNOMS', 'TIPUS DE DOCUMENT' => 'TIPUS_DOCUMENT', 'DNI' => 'DNI',
             'PAÍS EMISSOR DEL DOCUMENT' => 'PAIS_EMISSOR_DOCUMENT', 'E-MAIL' => 'CORREU',
             'TELÈFON' => 'TELEFON', 'ADREÇA' => 'ADRECA', 'CODI POSTAL' => 'Codi_Postal',
-            'POBLACIÓ' => 'Poblacio', 'PROVÍNCIA' => 'PROVINCIA_NO_ACREDITADA', 'PAÍS DEL DOMICILI' => 'PAIS_DOMICILI', 'TREBALLA A' => 'PERFIL', 'TITULACIÓ' => 'Titulacio',
+            'POBLACIÓ' => 'Poblacio', 'PROVÍNCIA' => 'PROVINCIA_DOMICILI', 'PAÍS DEL DOMICILI' => 'PAIS_DOMICILI', 'TREBALLA A' => 'PERFIL', 'TITULACIÓ' => 'Titulacio',
             'DATA INSC' => 'DATA_INSC', 'INSCRIPCIÓ' => 'INSCRIT', 'AULA OBERTA' => 'PERENNE',
             'INSC MAILING' => 'INSC_MAILING', 'CERTIFICAT' => 'CERTIFICAT',
             'OBS. CERTIFICAT' => 'OBS_CERT', 'GENERAT' => 'GENERAT', 'OBSERVACIONS' => 'OBSERVACIONS',
@@ -348,7 +352,7 @@ final class IntranetEnrollmentAcademicReader
         ];
         $values = [];
         foreach ($fields as $label => $key) {
-            $values[$label] = $key==='PROVINCIA_NO_ACREDITADA' ? 'No consta una font pròpia de la matrícula' : (in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
+            $values[$label] = $key==='PROVINCIA_DOMICILI' ? ($e[$key]??'No acreditada') : (in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
                 ? IntranetConsultaInformacioFields::dateLabel($e[$key] ?? null) : (in_array($key,['INSCRIT','PERENNE','INSC_MAILING','GENERAT','CERTIFICAT'],true)
                     ? IntranetConsultaInformacioFields::label($key,$e[$key]??null)
                     : (in_array($key,['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','PAIS_DOMICILI'],true)

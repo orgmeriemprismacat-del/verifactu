@@ -11,11 +11,20 @@ final class IntranetEnrollmentPaymentReader
     public const SQL = 'SELECT A_PAGAR, PAGAMENT, `DATA PAG` AS DATA_PAG, IDPAG,
         pag_observacions AS PAG_OBSERVACIONS, FRACCIONAT, FRACCIO,
         FACTURA_RELACIONADA, data_reclamacio AS DATA_RECLAMACIO, reclamat AS RECLAMAT, TIPUS_INSC
-        FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
+        FROM inscripcions WHERE ID = ? AND BINARY DNI = BINARY ? LIMIT 2';
 
     public static function read(int $id, string $dni, Usuari $user, ?callable $onProjection = null): string
     {
         try {
+            $scope=new ConnexioWeb();
+            try {
+                $scope->connectarBD();
+                $check=$scope->prepareIndependent('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2');
+                try {
+                    if (!$check->bind_param('is',$id,$dni) || !$check->execute() || !$check->store_result()
+                        || $check->num_rows!==1) throw new RuntimeException('Àmbit de matrícula WEB no disponible',409);
+                } finally { $check->close(); }
+            } finally { $scope->desconectarBD(); }
             // Reuse #2005's stronger attribution and historical document
             // checks instead of duplicating them or inferring from invoices.
             require_once __DIR__ . '/SifInternalApiClient.php';

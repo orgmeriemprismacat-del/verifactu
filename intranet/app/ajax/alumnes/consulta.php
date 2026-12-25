@@ -239,8 +239,11 @@ try {
     }
     require_once $root . '/app/Intranet.php';
     require_once $root . '/app/Date.php';
-    require_once $root . '/app/ConnexioMoodle.php';
-    require_once $root . '/app/ConnexioMoodleAntic.php';
+    // Ordinary WEB profile/list/notes do not require campus connectors.
+    if (!in_array($action, ['list','student','notes'], true)) {
+        require_once $root . '/app/ConnexioMoodle.php';
+        require_once $root . '/app/ConnexioMoodleAntic.php';
+    }
     $stage = 'RENDERER';
     $intranet = new Intranet(serialize($user), !$write);
     $intranet->setUrl(IntranetStudentConsultationAccess::ROUTE);
@@ -416,6 +419,7 @@ try {
         $html = $intranet->mostrarTaulaUsuaris_Alumnes(
             json_encode($ids, JSON_THROW_ON_ERROR), $order, $asc
         );
+        $stage = 'SANITIZE_LIST';
         echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'list');
         if (IntranetAcademicIdentityProjection::readable()) echo '<p class="small text-muted">El DNI del llistat és la referència històrica. Consulta la identitat acadèmica corregida a la fitxa.</p>';
         return;
