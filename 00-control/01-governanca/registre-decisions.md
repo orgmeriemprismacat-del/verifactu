@@ -4865,3 +4865,7 @@ Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contrac
 
 ### DEC-SIF-ESCRIPTORS-LEGACY-GRANTS-PRE-PROD-2026-12-25-01
 - [Decisió expressa, inventari i límits](./DEC-SIF-ESCRIPTORS-LEGACY-GRANTS-PRE-PROD-2026-12-25-01.md): frontera SQL llegat, separació de comptes, plantilles de grants i comprovació readonly. NO-GO operacional; no desplegament ni activació.
+
+## 2026-12-25 · DEC-SIF-ESCRIPTORS-DEDICATS-2026-12-25-01
+
+**ACORDADA expressament:** aïllament dels escriptors i comptes dedicats, transitori sense activar flags. [Decisió](DEC-SIF-ESCRIPTORS-DEDICATS-2026-12-25-01.md). Preparació de codi i permisos, QA real i concessió NV.

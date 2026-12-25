@@ -34,6 +34,9 @@ final class DiscountEvidenceWebWriterConnection
             TransitionalBusinessRuntime::assertDatabase($pdo,'web');
         }
         $pdo->exec('SET NAMES utf8mb4');
-        return $pdo;
+        require_once dirname(__DIR__,2).'/config/TransitionalDedicatedWebWriter.php';
+            \TransitionalDedicatedWebWriter::assertIndependent($user,$password,'DISCOUNT_DOCUMENTARY');
+            \TransitionalDedicatedWebWriter::assertPdo($pdo,'DISCOUNT_DOCUMENTARY');
+            return $pdo;
     }
 }

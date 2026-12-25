@@ -149,7 +149,7 @@ final class Uc106EnrollmentAttemptJournal implements Uc106EnrollmentAttemptJourn
     private function withConnection(callable $work): mixed
     {
         require_once PrismaWebLayout::path('inc/WebDatabaseConfig.php');
-        $config = WebDatabaseConfig::read();
+        $config = WebDatabaseConfig::readDedicated('ENROLLMENT_JOURNAL');
         // Do not inherit a pooled session or a caller's transaction.
         if ($config['name'] !== $this->database || str_starts_with($config['host'], 'p:')) {
             throw new RuntimeException('UC106_JOURNAL_DATABASE_MISMATCH');
@@ -160,6 +160,7 @@ final class Uc106EnrollmentAttemptJournal implements Uc106EnrollmentAttemptJourn
             if ($db->connect_errno || !$db->set_charset('utf8mb4') || !$db->autocommit(true)) {
                 throw new RuntimeException('UC106_JOURNAL_CONNECTION_FAILED');
             }
+            TransitionalDedicatedWebWriter::assertMysqli($db,'ENROLLMENT_JOURNAL');
             $stmt = $db->prepare(
                 "SELECT ENGINE FROM information_schema.TABLES
                  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='course_enrollment_attempt_journal'"

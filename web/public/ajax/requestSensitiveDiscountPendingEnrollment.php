@@ -37,7 +37,7 @@ try {
     $uc020bStage = 'WEB_DB_CONFIG';
     require_once PrismaWebLayout::path('inc/WebDatabaseConfig.php');
     require_once PrismaWebLayout::path('inc/UC020bPendingEnrollmentWriter.php');
-    $config = WebDatabaseConfig::read();
+    $config = WebDatabaseConfig::readDedicated('SENSITIVE_ENROLLMENT');
     if ($config['name'] !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
         throw new RuntimeException('UC020B_PENDING_DB_BINDING_INVALID',503);
     }
@@ -49,6 +49,7 @@ try {
         PDO::ATTR_EMULATE_PREPARES=>false,
         PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,
     ]);
+    TransitionalDedicatedWebWriter::assertPdo($db,'SENSITIVE_ENROLLMENT');
     $uc020bStage = 'PENDING_WRITER';
     $result = UC020bPendingEnrollmentWriter::fromEnvironment($db)->submit($_POST);
     $uc020bStage = 'RECEIPT_CHECK';

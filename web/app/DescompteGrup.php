@@ -1851,7 +1851,7 @@ class DescompteGrup {
 			$codiCurs, $any, $edicio, $datesRealitzacio,
 			$this->preus[$i][2], $tipusInsc, $comentaris, $mailing
 		);
-		$connexio = new ConnexioBBDDSTMT();
+		$connexio = new ConnexioBBDDSTMT('ENROLLMENT');
 		$connexio->connectarBD();
 		// UC-118: cal garantir InnoDB tant per l'alta com per les files
 		// comercials bloquejades amb SELECT ... FOR UPDATE. Sense aixo,

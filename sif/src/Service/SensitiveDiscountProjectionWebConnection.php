@@ -44,6 +44,9 @@ final class SensitiveDiscountProjectionWebConnection
             || $db->inTransaction()) {
             throw SifException::unavailable('UC020b writer is not bound to transactional WEB DEV.');
         }
-        return $db;
+        require_once dirname(__DIR__,2).'/config/TransitionalDedicatedWebWriter.php';
+            \TransitionalDedicatedWebWriter::assertIndependent($config['user'],$config['password'],'DISCOUNT_SENSITIVE');
+            \TransitionalDedicatedWebWriter::assertPdo($db,'DISCOUNT_SENSITIVE');
+            return $db;
     }
 }

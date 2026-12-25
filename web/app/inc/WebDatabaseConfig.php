@@ -5,6 +5,12 @@ require_once __DIR__ . '/TransitionalLegacyWriterGuard.php';
 /** Code-only WEB/PAY legacy connection configuration; never reads production credential files. */
 final class WebDatabaseConfig
 {
+    public static function readDedicated(string $profile): array
+    {
+        require_once __DIR__ . '/TransitionalDedicatedWebWriter.php';
+        return TransitionalDedicatedWebWriter::settings($profile,self::read());
+    }
+
     public static function read(): array
     {
         $environment = strtolower(trim((string) getenv('SIF_ENV')));

@@ -107,7 +107,7 @@ try {
 	$textCodiCurs = new Text($_POST['codiCurs']);
 	$textTitolCurs = new Text($_POST['titolCurs']);
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('ENROLLMENT');
 	$connexio->connectarBD();
 	// Reject an incompletely migrated WEB schema before any UC107 lock,
 	// IDPAG reservation, outgoing mail or enrollment transaction.
