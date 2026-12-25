@@ -52,10 +52,10 @@ try {
     $stage=match($action){
         'SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF','SELECT_ENROLLMENT_SCOPE'=>'AJAX_SEARCH_WEB',
         'LINKED_COLLECTION_RECENT','UC023_WORKSPACE_RECENT','UC004_WORKSPACE_RECENT','SHARED_WORKSPACE_FISCAL_RECENT','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT','HISTORICAL_FISCAL_RECENT','SPECIALIST_WORKSPACE_RECENT'=>'AJAX_SIF_HISTORY',
-        'PREVIEW'=>'AJAX_DRAFT_PREVIEW',default=>'AJAX_OPERATION'
+        'PREVIEW'=>'AJAX_DRAFT_PREVIEW','CHECK_BANK_REFERENCE','LOOKUP_RECEIPT'=>'AJAX_RECEIPT_LOOKUP',default=>'AJAX_OPERATION'
     };
     if(getenv('SIF_ENV')!=='development') {
-        if(in_array($action,['ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
+        if(in_array($action,['ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CHECK_BANK_REFERENCE','CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
         $scope=match($action){'EXECUTE_UC004_WORKSPACE'=>'UC004','EXECUTE_SHARED_WORKSPACE_FISCAL'=>'SHARED_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT'=>'HISTORICAL_RECEIPT','EXECUTE_HISTORICAL_FISCAL'=>'HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'=>'TPV','LINKED_INVOICE_MAIL_QUEUE'=>'MAIL','UC023_WORKSPACE_POSTCOMMIT_RECOVERY','SHARED_WORKSPACE_RECOVER_PROJECTION'=>'RECOVERY','RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_APPROVE'=>'RECTIFICATION',default=>null};
         if($scope!==null)ManualLinkedRuntime::assertWrite($scope);
     }
@@ -584,7 +584,9 @@ try {
                     &&($input['collection']['mode']??null)==='TPV'))
                 throw new RuntimeException('La cerca històrica només permet cobraments existents.',409);
         }
-        $web=new LegacyConnexioWeb();$web->connectarBD();
+        $stage='AJAX_SEARCH_WEB_CONFIG';
+        $web=new LegacyConnexioWeb();
+        $stage='AJAX_SEARCH_WEB';$web->connectarBD();
         try {
             $reader=new ManualInvoiceEnrollmentReadModel(
                 static fn(string $sql,string $types,array $params):array =>
@@ -936,6 +938,19 @@ try {
         $saved=(new ManualInvoiceEntityWriter())->save($writerDb,$input,$actorId);
         ManualInvoiceEntitySessionJournal::complete($_SESSION,$actorId,$input,$saved);
         $response=['ok'=>true]+$saved;
+    } elseif ($action==='CHECK_BANK_REFERENCE') {
+        if(array_keys($input)!==['action','term']||!is_string($input['term'])
+            ||trim($input['term'])!==$input['term']||$input['term']===''||strlen($input['term'])>120
+            ||preg_match('//u',$input['term'])!==1||preg_match('/[\x00-\x1f\x7f]/',$input['term'])!==0)
+            throw new InvalidArgumentException('Referència bancària no vàlida',422);
+        require_once $root.'/app/SifInternalApiClient.php';
+        $result=(new SifInternalApiClient())->manualInvoiceWorkspace(
+            (string)$identity['actor_id'],(array)$identity['roles'],$input);
+        if(($result['_http_status']??null)!==200||($result['ok']??null)!==true
+            ||($result['status']??null)!=='BANK_REFERENCE_CHECK'||($result['no_fiscal_write']??null)!==true
+            ||!in_array($result['position']??null,['FOUND','NOT_FOUND','REVIEW_REQUIRED'],true))
+            throw new RuntimeException('No es pot comprovar la referència bancària al SIF',503);
+        $response=['ok'=>true,'status'=>'BANK_REFERENCE_CHECK','position'=>$result['position'],'no_fiscal_write'=>true];
     } elseif ($action==='LOOKUP_RECEIPT') {
         if (array_keys($input)!==['action','command_id','entity_id','term']
             || !is_string($input['command_id']) || !is_int($input['entity_id'])
@@ -987,6 +1002,7 @@ try {
             $reason=match($result['error']??null){
                 'Save the entity in Intranet before issuing its invoice'=>'Cal seleccionar i desar l’entitat fiscal abans de validar amb el SIF.',
                 'Invoice fiscal identity differs from confirmed saved entity'=>'Les dades fiscals no coincideixen amb la fitxa desada.',
+                'Unpaid independent F1 requires completed service date and no payment declaration'=>'L’esborrany és vàlid, però el circuit fiscal independent pendent requereix confirmar la data real del servei abans d’emetre.',
                 'Invoice contact changed since confirmed preview','Invoice contact not saved for selected entity'=>'Selecciona un responsable desat d’aquesta entitat i torna a previsualitzar.',
                 'Additional saved contact is unavailable'=>'No es pot llegir el responsable complementari al SIF; comprova migració i permís SELECT.',
                 'Mixed tax regimes require separate fiscal qualification'=>'Règims fiscals mixtos no qualificats: SIF_MANUAL_INVOICE_MIXED_TAX_DEV_ENABLED està desactivat.',
@@ -1181,6 +1197,8 @@ try {
         error_log('INTRA_MANUAL_INVOICE_WORKSPACE '.get_class($error).' '.$code);
     }
     $unavailable=match($stage){
+        'AJAX_SEARCH_WEB_CONFIG'=>'La connexió de lectura WEB necessita revisar-ne la configuració i la separació de comptes.',
+        'AJAX_RECEIPT_LOOKUP'=>'No es pot consultar el cobrament al SIF.',
         'AJAX_SEARCH_WEB'=>'No es pot completar la consulta d’inscripcions WEB.',
         'AJAX_SIF_DISCOVERY'=>'No es pot comprovar el permís econòmic amb el SIF.',
         'AJAX_SIF_HISTORY'=>'No es poden recuperar les operacions del SIF.',

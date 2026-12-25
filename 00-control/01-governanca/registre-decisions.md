@@ -1,3 +1,7 @@
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-SIS-PASSOS-2026-12-25-01 — Separació del cobrament i factura, comprovació bancària i previsualització
+
+**ACORDADA per Meriem:** sis passos, comprovació exacta de banc read-only, previsualització PrisMa, diagnòstic WEB de comptes separats i transport DEV canònic. Sense canvi fiscal, flags ni desplegament. PHP WASM i Node PASS offline; hosting NV. [Decisió](./DEC-INTRA-FACTURA-MANUAL-SIS-PASSOS-2026-12-25-01.md).
+
 ## 2026-12-25 · DEC-INTRA-FAC001-FACTURA-MANUAL-HANDOFF-2026-12-25-01 — Accions per moviment i factura manual
 
 **ACORDADA per Meriem:** tres icones, detalls i traspàs de context de cobrament i matrícula candidata amb sessió i ACL; només absència confirmada a ambdues fonts, evidència fiscal i gates intactes. PHP WASM/Node PASS offline, QA HTTP/MySQL/visual i desplegament NV. [Decisió](./DEC-INTRA-FAC001-FACTURA-MANUAL-HANDOFF-2026-12-25-01.md).

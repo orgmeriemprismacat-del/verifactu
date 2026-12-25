@@ -42,7 +42,9 @@ check(ManualInvoiceWorkspaceAccess::hasRole(['3','5'],'2|5'),'granted ACL');
 
 $noService=$payload;
 $noService['draft']['operation']['completed']=false;
-invalid(static fn()=>ManualInvoiceDraftPreview::build($noService),'unpaid service not completed');
+$noService['draft']['operation']['date']='';
+$draftOnly=ManualInvoiceDraftPreview::build($noService);
+if($draftOnly['operation']['completed']!==false||$draftOnly['operation']['date']!==''||$draftOnly['status']!=='DRAFT_PREVIEW_ONLY')throw new RuntimeException('Unperformed service must remain draft-only');
 $noDate=$payload;
 $noDate['draft']['operation']['date']='';
 invalid(static fn()=>ManualInvoiceDraftPreview::build($noDate),'unpaid operation date mandatory');

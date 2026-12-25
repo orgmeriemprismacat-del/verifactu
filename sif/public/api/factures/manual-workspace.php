@@ -280,6 +280,11 @@ try {
             $config,$actor,$payload['anchor'],$payload['collection'],$payload['billing'])),200);
         return;
     }
+    if (($payload['action']??null)==='CHECK_BANK_REFERENCE') {
+        if(!$dev)throw SifException::unavailable('Manual bank reference check is DEV-only');
+        JsonResponse::send((new ManualWorkspaceIndependentIssueService())->checkBankReference($sif,$config,$actor,$payload),200);
+        return;
+    }
     // The legacy INTRA connection has read privileges only. Neither it nor
     // this HTTP route may write the entity record.
     $intra=ConnectionFactory::makeLegacyIntranet($config);

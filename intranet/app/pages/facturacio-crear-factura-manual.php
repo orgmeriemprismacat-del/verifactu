@@ -54,10 +54,11 @@ try {
   </div>
   <nav class="manual-steps" id="manual-positive-steps" aria-label="Passos de la factura">
     <span data-step-label="1" aria-current="step">1 · Cerca i selecció</span>
-    <span data-step-label="2">2 · Operació i factura</span>
-    <span data-step-label="3">3 · Revisió</span>
-    <span data-step-label="4">4 · Correu</span>
-    <span data-step-label="5">5 · Resultat</span>
+    <span data-step-label="2">2 · Operació i cobrament</span>
+    <span data-step-label="3">3 · Factura</span>
+    <span data-step-label="4">4 · Revisió</span>
+    <span data-step-label="5">5 · Correu</span>
+    <span data-step-label="6">6 · Resultat</span>
   </nav>
   <section class="manual-panel manual-location" id="manual-invoice-type-panel">
     <h3>Localitzar l’operació</h3>
@@ -73,7 +74,6 @@ try {
         <option value="INDEPENDENT">Factura independent</option>
       </select>
     </label>
-    <button type="button" class="manual-button manual-outline" id="manual-return-search" hidden disabled>← Tornar a la cerca</button>
     <button type="button" class="manual-button manual-outline" id="manual-recover-current" hidden>Recuperar l’operació anterior</button>
   </section>
   <section class="manual-panel" id="manual-rectification-entry" hidden>
@@ -140,21 +140,18 @@ try {
     <p class="manual-note">Els imports són la projecció WEB del mode transitori. La selecció no autoritza una factura ni el registre de diners; cal contrastar la cobertura fiscal i el cobrament amb el SIF.</p>
   </section>
   <form id="manual-invoice-form" novalidate hidden>
-    <div class="manual-editor-grid" data-step="2" hidden>
+    <div data-step="2" hidden>
     <section class="manual-panel manual-editor-card manual-operation-card">
-      <h3>Operació seleccionada</h3>
-      <p class="manual-operation-name"><strong>Factura independent</strong><small>Sense matrícula vinculada.</small></p>
+      <h3>Operació i cobrament</h3>
+      <p class="manual-note">Factura independent, sense inscripció vinculada.</p>
       <div class="manual-grid">
         <input type="hidden" name="operation_kind" value="INDEPENDENT">
-        <label>Descripció de l'operació facturada
-          <input name="operation_reference" maxlength="80" required placeholder="Ex.: Formació al professorat del centre">
-        </label>
         <label id="manual-service-date-field" hidden>Data en què s'ha prestat el servei
           <input name="operation_date" type="date">
         </label>
       </div>
       <label class="manual-check"><input name="service_completed" type="checkbox"> El servei ja s'ha realitzat</label>
-      <p class="manual-note">Si la factura és pendent de cobrament, cal que el servei ja s'hagi realitzat i indicar-ne la data.</p>
+      <p class="manual-note">Pots preparar la proposta sense confirmar el servei. L’emissió independent pendent conserva la validació fiscal actual.</p>
       <div class="manual-subsection">
         <div class="manual-grid">
           <label id="manual-receipt-mode-label">Estat del cobrament
@@ -172,10 +169,10 @@ try {
           <label id="manual-reference-field"><span id="manual-reference-label">Referència de la transferència</span><input name="receipt_reference" maxlength="120"></label>
           <label id="manual-date-field">Data del cobrament <input name="receipt_date" type="date"></label>
         </div>
-        <div id="manual-receipt-lookup" hidden>
+        <div id="manual-bank-lookup-area"><div id="manual-receipt-lookup" hidden>
           <button type="button" class="manual-button manual-outline" id="manual-find-receipt">Comprovar si ja consta</button>
           <div id="manual-receipt-result" class="manual-receipt-result" role="status" aria-live="polite"></div>
-        </div>
+        </div></div>
         <details id="manual-reference-help"><summary>On trobo la referència?</summary><p class="manual-note">Consulta l’identificador del moviment al justificant bancari o al registre SIF. No utilitzis un número inventat.</p></details>
         <label id="manual-receipt-notes-field">Observacions del cobrament (opcional)
           <textarea name="receipt_notes" rows="3" maxlength="500" placeholder="Anotació interna del moviment"></textarea>
@@ -185,6 +182,8 @@ try {
 
       <div id="manual-operation-summary" class="manual-editor-totals" aria-live="polite"></div>
     </section>
+    </div>
+    <div class="manual-editor-grid" data-step="3" hidden>
     <section class="manual-panel manual-editor-card manual-billing-card">
       <h3>Dades fiscals</h3>
       <div class="manual-search">
@@ -213,8 +212,9 @@ try {
           <option value="05">Certificat de residència (05)</option>
           <option value="06">Altre document (06)</option>
         </select></label>
-        <label>País emissor del document (quan correspongui) <input name="id_country" maxlength="2" placeholder="FR"></label>
+        <label>País emissor del document <input name="id_country" maxlength="2" value="ES" readonly></label>
       </div>
+      <div id="manual-existing-receipt-area" hidden></div>
       <div class="manual-subsection">
         <h4>Responsable d’aquesta factura</h4>
         <div id="manual-contact-selector" hidden>
@@ -251,7 +251,7 @@ try {
     </section>
     </div>
 
-    <section class="manual-panel" data-step="3" hidden>
+    <section class="manual-panel" data-step="4" hidden>
       <h3>Previsualització abans d'emetre</h3>
       <div id="manual-preview-status" role="status" class="manual-note">Revisa els conceptes i confirma les dades.</div>
       <article id="manual-preview" class="manual-paper" aria-label="Mostra del PDF sense número fiscal"></article>
@@ -260,7 +260,7 @@ try {
       <label class="manual-check"><input id="manual-confirm-draft" type="checkbox" required> He revisat expressament el destinatari fiscal, les línies i la classificació proposada. Aquesta confirmació no autoritza encara l'emissió SIF.</label>
     </section>
 
-    <section class="manual-panel" data-step="4" hidden>
+    <section class="manual-panel" data-step="5" hidden>
       <h3>Enviament de la factura</h3>
       <label>On vols enviar la factura?
         <select id="manual-mail-destination" required>
@@ -274,7 +274,7 @@ try {
       <p class="manual-note">El número i el PDF definitius s’incorporaran després de l’emissió. Els enviaments només es processen quan el PDF fiscal està preparat.</p>
     </section>
 
-    <section class="manual-panel" data-step="5" hidden>
+    <section class="manual-panel" data-step="6" hidden>
       <h3>Emissió i resultat de la factura</h3>
       <p class="manual-note">Confirma les dades i genera la factura. El SIF processarà el PDF i el registre AEAT, cadascun amb el seu estat.</p>
       <details class="manual-issue-sample"><summary>Veure de nou la mostra de la factura</summary><div id="manual-issue-preview" class="manual-paper manual-issue-preview"></div></details>
@@ -327,6 +327,7 @@ try {
     </section>
 
     <div class="manual-actions">
+    <button type="button" class="manual-button manual-outline" id="manual-return-search" hidden disabled>← Tornar a la cerca</button>
       <button type="button" id="manual-back" class="manual-button manual-outline" hidden>Anterior</button>
       <button type="button" id="manual-next" class="manual-button">Continuar</button>
     </div>

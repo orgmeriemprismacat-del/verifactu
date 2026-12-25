@@ -24,6 +24,27 @@ use Prisma\Sif\Domain\StrictMoneyCents;
  */
 final class ManualWorkspaceIndependentIssueService
 {
+    /** Read-only exact bank reference check: no recipient, ownership, amounts or reusable payment ID. */
+    public function checkBankReference(PDO $sif,array $config,array $actor,array $request):array
+    {
+        if(getenv('SIF_ENV')!=='development'||($config['env']??null)!=='development'
+            ||$sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
+            throw SifException::unavailable('Manual bank reference check is DEV-only');
+        (new InternalInvoiceIssueScopeResolver((array)($config['invoice_issue']['write_roles']??[])))->resolve($actor);
+        if(array_keys($request)!==['action','term']||$request['action']!=='CHECK_BANK_REFERENCE'
+            ||!is_string($request['term'])||trim($request['term'])!==$request['term']
+            ||$request['term']===''||strlen($request['term'])>120||preg_match('//u',$request['term'])!==1
+            ||preg_match('/[\x00-\x1f\x7f]/',$request['term'])!==0)
+            throw SifException::validation('Invalid bank reference search');
+        try {
+            $position=$this->existingBankPayment($sif,$request['term'])===null?'NOT_FOUND':'FOUND';
+        } catch(SifException $error) {
+            if($error->getCode()!==409)throw $error;
+            $position='REVIEW_REQUIRED';
+        }
+        return ['ok'=>true,'status'=>'BANK_REFERENCE_CHECK','position'=>$position,'no_fiscal_write'=>true];
+    }
+
     public function handle(PDO $sif, PDO $intranet, array $config, array $actor, array $request): array
     {
         $env=(string)(getenv('SIF_ENV')?:'');

@@ -26,12 +26,6 @@ final class ManualInvoiceDraftPreview
         $operation = self::operation($draft['operation']);
         $receipt = self::receipt($draft['receipt']);
         $contact = self::contact($draft['contact']);
-        if ($operation['kind']==='INDEPENDENT' && $receipt['mode']==='NONE'
-            && (!$operation['completed'] || $operation['date']==='')) {
-            throw new InvalidArgumentException(
-                'Per emetre la factura pendent cal acreditar que el servei ja s’ha realitzat i la seva data',422
-            );
-        }
         $entityId = $draft['entity_id'] ?? null;
         if ($entityId !== null
             && (!is_int($entityId) || $entityId < 1 || $entityId > 2147483647)) {
@@ -126,6 +120,9 @@ final class ManualInvoiceDraftPreview
             'Aquesta és una previsualització d’Intranet, no un document fiscal ni una factura emesa.',
             'Els imports, el destinatari, la cobertura i el pagament encara s’han de verificar al SIF.',
         ];
+        if ($operation['kind']==='INDEPENDENT' && $receipt['mode']==='NONE' && !$operation['completed']) {
+            $warnings[] = 'Esborrany sense cobrament ni servei confirmat. L’emissió fiscal independent continua condicionada a la política SIF vigent.';
+        }
         if (!$homogeneous) {
             $warnings[] = 'Diferents règims fiscals: cal validació del desglossament abans de l’emissió.';
         }
