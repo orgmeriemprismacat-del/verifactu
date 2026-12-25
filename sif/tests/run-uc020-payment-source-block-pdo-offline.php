@@ -21,6 +21,7 @@ namespace Prisma\Sif\Service {
 namespace {
 require __DIR__ . '/../src/Exception/SifException.php';
 require __DIR__ . '/../src/Service/PaymentLinkSourceBlockGuard.php';
+require __DIR__ . '/../src/Service/PaymentLinkRevocationNotice.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\PaymentLinkSourceBlockGuard;

@@ -32,7 +32,7 @@ final class PaymentLinkSourceBlockGuard
         }
         try {
             $stmt = $db->prepare(
-                "SELECT 1 FROM payment_link_source_block
+                "SELECT ID FROM payment_link_source_block
                  WHERE SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE')
                    AND SOURCE_ID = ? AND IDPAG = ?
                  LIMIT 1"
@@ -40,7 +40,8 @@ final class PaymentLinkSourceBlockGuard
             if ($stmt === false || $stmt->execute([(string) $idInsc, $idpag]) !== true) {
                 throw SifException::unavailable('Course payment source-block lookup unavailable');
             }
-            if ($stmt->fetchColumn() === false) {
+            $blockId = $stmt->fetchColumn();
+            if ($blockId === false) {
                 // An absent revocation is safe only after a successful read.
                 // SQLSTATE NULL/unknown is not evidence that the link is usable.
                 if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
@@ -51,8 +52,6 @@ final class PaymentLinkSourceBlockGuard
         } catch (\PDOException $exception) {
             throw SifException::unavailable('Course payment source-block lookup unavailable');
         }
-        throw SifException::conflict(
-            'This course payment link has been revoked; use an expressly reauthorized link'
-        );
+        throw PaymentLinkRevocationNotice::denied((string) $blockId);
     }
 }

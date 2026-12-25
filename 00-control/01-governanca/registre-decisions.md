@@ -5154,3 +5154,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 ## 2026-12-25 · DEC-UC004-COBRAMENT-RECTIFICACIO-2026-12-25-01 — Cobraments i rectificació agrupada UC004
 **ACORDADA per Meriem:** completar revisió del circuit agrupat, mode transitori, flags intactes. [Seguiment implementat parcialment](./DEC-UC004-COBRAMENT-RECTIFICACIO-2026-12-25-01.md): cobertura de membre, CURS/terminal vinculat i comprovacions de devolució, rectificació total negativa inequívoca; parcial/substitució i baixes especialistes pendents, NO GO fiscal ni QA física.
+
+## 2026-12-25 · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 — Revocació selectiva per cobertura
+
+**ACORDADA expressament per Meriem.** [Decisió i estat](./DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md). Quota USOC independent, avís de revocació confirmada amb referència, contracte pur; terminal i gestió operativa pendents. Cap flag.

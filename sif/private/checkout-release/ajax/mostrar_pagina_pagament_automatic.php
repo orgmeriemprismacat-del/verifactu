@@ -131,7 +131,7 @@ try {
 	// Select the payment product only when the durable IDPAG has one
 	// academic source across all states. PACK/GRUP use different routes.
 	// Never select an arbitrary eligible sibling or cast IDPAG to double.
-	$cnsInsc = "SELECT TIPUS_INSC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1'
+	$cnsInsc = "SELECT ID,TIPUS_INSC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1'
 			OR (`INSC CURS`='M' AND (TIPUS_INSC <> 'T' OR TIPUS_INSC IS NULL)))
 		AND NOT EXISTS (SELECT 1 FROM inscripcions other
 						WHERE other.IDPAG = inscripcions.IDPAG
@@ -145,9 +145,21 @@ try {
 		$connexio->closeStmt();
 		throw new RuntimeException('PAYMENT_ENROLLMENT_NOT_UNIQUE', 409);
 	}
-	$stmt->bind_result($tipusInsc);
+	$stmt->bind_result($scopeEnrollmentId,$tipusInsc);
 	$stmt->fetch();
 	$connexio->closeStmt();
+
+    // Only verified signed handoffs may disclose a confirmed cancellation.
+    // The historical CBC path remains deliberately indistinguishable before OTP.
+    if ($tipusInsc !== 'T' && isset($GLOBALS['prisma_payment_revocation_notice'])
+        && (str_starts_with($accessToken, 'v1.') || UsocPaymentHandoffToken::matches($accessToken))) {
+        $notice = ($GLOBALS['prisma_payment_revocation_notice'])((int)$scopeEnrollmentId,(int)$originalIdPag);
+        if ($notice !== null) {
+            $connexio->desconectarBD();
+            echo $notice;
+            return;
+        }
+    }
 
 	$stage = 'PAYMENT_RENDER';
 	if ( $tipusInsc == 'T' ) {

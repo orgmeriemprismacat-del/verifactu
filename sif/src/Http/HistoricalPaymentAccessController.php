@@ -5,6 +5,7 @@ namespace Prisma\Sif\Http;
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\HistoricalPaymentAccess;
+use Prisma\Sif\Service\PaymentLinkRevocationNotice;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -129,6 +130,23 @@ final class HistoricalPaymentAccessController
             if (PayBrowserPrivacy::TOKEN_ROUTES[$old['prefix']] !== $endpoint)
                 throw new RuntimeException('HISTORICAL_VIEW_INVALID');
             header('Content-Type: text/html; charset=utf-8');
+            // Only a signed native individual invitation may disclose its own
+            // cancellation. A legacy CBC locator remains a constant OTP surface.
+            if ($old['prefix'] === 'pagament' && HistoricalPaymentAccess::nativeShape($old['prefix'], $old['token'])) {
+                try {
+                    HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__, 2) . '/public');
+                    $config = require dirname(__DIR__, 2) . '/config/sif.php';
+                    $service = new HistoricalPaymentAccess(ConnectionFactory::makeLegacy($config), ConnectionFactory::make($config), $config);
+                    $service->resolve($old['prefix'], $old['token']);
+                } catch (Throwable $error) {
+                    $reference = PaymentLinkRevocationNotice::reference($error);
+                    if ($reference !== null) {
+                        echo PaymentLinkRevocationNotice::html($reference);
+                        return true;
+                    }
+                    // Ordinary errors are still handled by the existing OTP action.
+                }
+            }
             // Same component IDs/classes and shared OTP JS as the ordinary PAY page.
             echo '<h1>Pagament</h1><section class="prisma-pay-otp" data-prisma-historical-access="1" aria-labelledby="prisma-pay-access-heading">'
                 . '<h3 id="prisma-pay-access-heading">Verificació de l’accés</h3>'

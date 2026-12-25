@@ -513,6 +513,21 @@ chdir(dirname($file));
 try {
     // Only PHP checkout routes need the scoped WEB DB bridge; static assets do not.
     \Prisma\Sif\Http\PayCheckoutWebDatabaseEnvironment::apply();
+    if ($route['file']==='ajax/mostrar_pagina_pagament_automatic.php'
+        && in_array(getenv('SIF_ENV'), ['development', 'test'], true)) {
+        $GLOBALS['prisma_payment_revocation_notice']=static function(int $id,int $idpag):?string {
+            $config=require dirname(__DIR__).'/config/sif.php';
+            $db=\Prisma\Sif\Database\ConnectionFactory::make($config);
+            try {
+                (new \Prisma\Sif\Service\PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($db,$id,$idpag);
+                return null;
+            } catch (Throwable $error) {
+                $reference=\Prisma\Sif\Service\PaymentLinkRevocationNotice::reference($error);
+                if ($reference===null) throw $error;
+                return \Prisma\Sif\Service\PaymentLinkRevocationNotice::html($reference);
+            }
+        };
+    }
     if ($route['file']==='ajax/mostrar_pagina_pagament_automatic.php' && getenv('SIF_ENV')==='development') {
         $GLOBALS['prisma_payer_admit']=static function(int $order,string $token):void {
             $config=require dirname(__DIR__).'/config/sif.php';
