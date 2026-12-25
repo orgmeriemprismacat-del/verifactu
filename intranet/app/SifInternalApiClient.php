@@ -740,6 +740,25 @@ class SifInternalApiClient
         return $reply;
     }
 
+    public function readManualInvoiceSpecialists(string $actorId,array $roles,array $candidates):array
+    {
+        require_once __DIR__.'/ManualLinkedRuntime.php';
+        $url=parse_url($this->studentEconomicsUrl);
+        if(count($candidates)>100||getenv('SIF_ENV')!=='development'
+            ||!is_array($url)||($url['scheme']??'')!=='https'||($url['host']??'')!==ManualLinkedRuntime::payHost()
+            ||($url['path']??'')!=='/api/students/economics.php'
+            ||$this->studentEconomicsSignedPath!=='/api/students/economics.php'
+            ||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])
+            ||(isset($url['port'])&&$url['port']!==443))
+            throw new RuntimeException('SIF specialist observation unavailable',503);
+        $reply=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,$actorId,$roles,
+            ['action'=>'manual_invoice_specialists','candidates'=>$candidates]);
+        if(($reply['_http_status']??null)!==200||($reply['ok']??null)!==true
+            ||($reply['coverage']??null)!=='MANUAL_INVOICE_SPECIALISTS'||!is_array($reply['items']??null)||count($reply['items'])>count($candidates))
+            throw new RuntimeException('Specialist evidence unavailable',503);
+        return $reply['items'];
+    }
+
     /** Linked collection simulation only, through the FULL SIF read boundary. */
     public function previewManualLinkedSettlement(string $actorId,array $roles,int $anchor,array $collection):array
     {

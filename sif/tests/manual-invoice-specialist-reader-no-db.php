@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../src/Repository/ManualInvoiceSpecialistReader.php';
+require_once __DIR__.'/../src/Domain/DecimalAmount.php';
+require_once __DIR__.'/../src/Service/ConfirmedInvoicePaymentBalanceReader.php';
+require_once __DIR__.'/../src/Exception/SifException.php';
+use Prisma\Sif\Repository\ManualInvoiceSpecialistReader;
+function check(bool $ok):void{if(!$ok)throw new RuntimeException('check failed');}
+$web=new PDO('sqlite::memory:');$db=new PDO('sqlite::memory:');
+$web->sqliteCreateFunction('CONCAT',static fn(...$args)=>implode('',$args));
+$web->exec("CREATE TABLE regal(ID INT,NOMC TEXT,NOM_CURS TEXT,IMPORT TEXT,FACT_REL INT,USAT INT);
+INSERT INTO regal VALUES(35,'Comprador prova','Curs prova','100.00',0,0);
+CREATE TABLE inscripcions(ID INT,IDPAG INT,NOM TEXT,COGNOMS TEXT,TIPUS_DESC INT,VALID_DESC INT,USOC_PAYMENT_MODEL TEXT,ENTITAT TEXT,`ANY` TEXT,MES TEXT,CURS TEXT,`INSC CURS` TEXT);
+INSERT INTO inscripcions VALUES(21,101,'Alumne','Prova',4,1,'ENTITY_FINANCING','USOC','2026','12','1','1'),(22,102,'Afiliat','Prova',4,1,'AFFILIATE_DISCOUNT','USOC','2026','12','1','1');
+CREATE TABLE curs(ID_CURS TEXT,NOM_CURS TEXT);INSERT INTO curs VALUES('2026121','Formació prova')");
+$db->exec("CREATE TABLE factura(UUID_FACTURA TEXT,TOTAL TEXT,ESTAT_FACTURA TEXT,TIPUS_FACTURA TEXT);
+CREATE TABLE fact_rels(ID INT,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID INT,RELATION_TYPE TEXT);
+CREATE TABLE commercial_operation(SOURCE_TYPE TEXT,SOURCE_ID TEXT,OPERATION_TYPE TEXT,STATUS TEXT,NET_AMOUNT TEXT,UUID_FACTURA TEXT,UUID_PAYMENT TEXT,UUID_INTENT TEXT);
+INSERT INTO commercial_operation VALUES('REGAL','35','GIFT_PURCHASE','READY_FOR_PAYMENT','100.00',NULL,NULL,NULL);
+CREATE TABLE usoc_financing_case(ID_INSC INT,IDPAG INT,ENTITY_AMOUNT TEXT,UUID_ENTITY_INVOICE TEXT,ENTITY_PAYMENT_STATUS TEXT,STUDENT_PAYMENT_STATUS TEXT,STATUS TEXT);
+INSERT INTO usoc_financing_case VALUES(21,101,'110.00',NULL,'PENDING','PAID','PENDING_ENTITY_INVOICE');
+CREATE TABLE payment_allocation(ID INT,UUID_FACTURA TEXT,UUID_PAYMENT TEXT,IMPORT_ASSIGNAT TEXT);
+CREATE TABLE payment_transaction(UUID_PAYMENT TEXT,ESTAT TEXT,TIPUS_MOVIMENT TEXT)");
+$reader=new ManualInvoiceSpecialistReader();
+$candidates=[['kind'=>'REGAL','id'=>35],['kind'=>'USOC','id'=>21],['kind'=>'USOC','id'=>22]];
+$r=$reader->read($web,$db,$candidates);
+check(count($r)===2&&$r[0]['state']==='AWAITING_PAYMENT_EVIDENCE'&&$r[0]['paid']===null&&$r[0]['pending']===null);
+check($r[1]['state']==='PENDING_ENTITY_INVOICE'&&$r[1]['net']==='110.00'&&$r[1]['paid']===null);
+$db->exec("INSERT INTO factura VALUES('g','100.00','ISSUED','F1'),('u','110.00','ISSUED','F1');
+INSERT INTO fact_rels VALUES(1,'g','REGAL',35,'ORIGIN'),(2,'u','INSCRIPCIO',21,'USOC_ENTITY');
+UPDATE usoc_financing_case SET UUID_ENTITY_INVOICE='u',STATUS='ENTITY_INVOICED';
+INSERT INTO payment_transaction VALUES('p','CONFIRMED','CHARGE'),('q','PENDING','CHARGE');
+INSERT INTO payment_allocation VALUES(1,'g','p','100.00'),(2,'u','p','30.00'),(3,'u','q','80.00')");
+$r=$reader->read($web,$db,$candidates);
+check($r[0]['paid']==='100.00'&&$r[0]['pending']==='0.00');
+check($r[1]['paid']==='30.00'&&$r[1]['pending']==='80.00');
+foreach($r as $v)check($v['can_issue_invoice']===false&&$v['can_register_payment']===false);
+echo "Manual specialist reader SQLite: PASS\n";

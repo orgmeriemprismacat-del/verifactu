@@ -474,6 +474,8 @@ try {
         ManualWorkspaceRectificationSession::search($_SESSION,$rectActor,$response['items']);
     } elseif (in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS'],true) || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || $action==='TPV_WORKSPACE_ENQUEUE' || in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','HISTORICAL_FISCAL_PREVIEW'],true)) {
         require_once $root.'/app/ManualInvoiceEnrollmentReadModel.php';
+        require_once $root.'/app/ManualInvoiceSpecialistSearch.php';
+        require_once $root.'/app/ManualInvoiceRectificationSearch.php';
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
         require_once $root.'/app/LegacyConnexioWeb.php';
         require_once $root.'/app/SifInternalApiClient.php';
@@ -496,6 +498,9 @@ try {
             $selection=ManualInvoiceEnrollmentSelection::resolve(
                 $_SESSION,$actor,$input['search_id'],$input['scope_key']
             );
+            if(isset($selection['invoice_lookup_uuid'])&&$action!=='SELECT_ENROLLMENT_SCOPE'
+                &&($action!=='PREVIEW_LINKED_SETTLEMENT'||($input['collection']['mode']??null)!=='TRANSFER'))
+                throw new RuntimeException('La cerca per número només admet cobrar la factura original',409);
             if(($selection['historical_search']??false)===true&&$action!=='SELECT_ENROLLMENT_SCOPE'
                 &&($input['collection']['mode']??null)!=='EXISTING'
                 &&!(in_array($action,['PREVIEW_LINKED_SETTLEMENT','TPV_WORKSPACE_ENQUEUE'],true)
@@ -524,7 +529,40 @@ try {
                 static fn(string $term):array => IntranetAcademicIdentityProjection::searchAliases('dni',$term)
             );
             if(in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS'],true)) {
-                $read=$reader->search($input['criterion'],$input['term'],$action==='SEARCH_HISTORICAL_ENROLLMENTS');
+                $criterion=$input['criterion'];$term=$input['term'];
+                $client=new SifInternalApiClient();$roles=(array)$identity['roles'];
+                $invoice=['invoices'=>[],'ids'=>[],'gifts'=>[],'uuid'=>null];
+                if($criterion==='INVOICE')$invoice=ManualInvoiceSpecialistSearch::exactInvoice($term,
+                    static fn(array $criteria):array=>$client->searchInvoices($actor,$roles,$criteria,50),
+                    static fn(string $uuid):array=>$client->viewInvoice($actor,$roles,$uuid));
+                $historical=$action==='SEARCH_HISTORICAL_ENROLLMENTS';
+                $read=$reader->search($criterion,$term,$criterion==='INVOICE'?false:$historical,
+                    $invoice['uuid']===null?[]:$invoice['ids']);
+                if($criterion==='INVOICE'){
+                    foreach($read['scopes'] as &$candidate)$candidate['invoice_lookup_uuid']=$invoice['uuid'];
+                    unset($candidate);
+                }
+                $specialists=[];$specialistUnavailable=false;
+                try {
+                    $candidates=ManualInvoiceSpecialistSearch::candidates($criterion,$term,
+                        static fn(string $sql,string $types,array $params):array=>ManualInvoiceEnrollmentReadModel::rows($web,$sql,$types,$params),$invoice);
+                    if($candidates!==[]){
+                        $list=$client->readManualInvoiceSpecialists($actor,$roles,$candidates);
+                        foreach($list as $item){
+                            if(($item['can_issue_invoice']??null)!==false||($item['can_register_payment']??null)!==false
+                                ||!in_array(['kind'=>$item['kind']??null,'id'=>$item['id']??null],$candidates,true))
+                                throw new RuntimeException('Resposta especialista no confirmada',409);
+                            // Unknown amounts remain reviewable, never marked paid/unpaid.
+                            if($item['pending']!==null&&($historical?$item['paid']==='0.00':$item['pending']==='0.00')&&$criterion!=='INVOICE'&&$criterion!=='REGALA')continue;
+                            $source=$item['kind']==='REGAL'?'REGAL':'INSCRIPCIO';
+                            $visible=$client->searchInvoices($actor,$roles,['source_type'=>$source,'source_ids'=>[$item['id']]],50);
+                            $item['invoices']=ManualInvoiceRectificationSearch::project($visible)['items'];
+                            $specialists[]=$item;
+                        }
+                    }
+                } catch (Throwable $error) {
+                    $specialists=[];$specialistUnavailable=true;
+                }
                 $searchId=ManualInvoiceEnrollmentSelection::remember($_SESSION,$actor,$read['scopes']);
                 // Only list summaries; member detail requires a second exact,
                 // session-bound selection and complete scope revalidation.
@@ -535,7 +573,8 @@ try {
                     return $scope;
                 },$read['scopes']);
                 $response=['ok'=>true,'status'=>'ENROLLMENT_CANDIDATES_READ_ONLY',
-                    'search_id'=>$searchId,'scopes'=>$summaries,'requires_review'=>$read['requires_review']];
+                    'search_id'=>$searchId,'scopes'=>$summaries,'requires_review'=>$read['requires_review'],
+                    'invoices'=>$invoice['invoices'],'specialists'=>$specialists,'specialist_unavailable'=>$specialistUnavailable];
             } elseif(in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','HISTORICAL_FISCAL_PREVIEW'],true)) {
                 require_once $root.'/app/ManualLinkedCollectionSession.php';
                 require_once $root.'/app/ManualWorkspaceUc023Session.php';
@@ -633,6 +672,8 @@ try {
                 $scope=$reader->select($selection);
                 $result=(new SifInternalApiClient())->previewManualLinkedSettlement(
                     $actor,(array)$identity['roles'],$scope['root_id'],$input['collection']);
+                if(isset($selection['invoice_lookup_uuid']))
+                    ManualInvoiceSpecialistSearch::assertExistingInvoicePlan($selection['invoice_lookup_uuid'],$result['plan']??[]);
                 // A shared transfer needs the actual declared payer only if
                 // all receipt money can cover existing invoices. Do not infer
                 // payer ownership from the fiscal recipient.
@@ -762,6 +803,7 @@ try {
                 // Recheck the selection after external fiscal reads. This is
                 // still a read projection, not a transactional fiscal snapshot.
                 $reader->select($selection);
+                if(isset($selection['invoice_lookup_uuid']))$scope['invoice_lookup_uuid']=$selection['invoice_lookup_uuid'];
                 unset($scope['fingerprint'],$scope['root_id']);
                 $response=['ok'=>true,'status'=>'ENROLLMENT_SCOPE_READ_ONLY','scope'=>$scope];
             }

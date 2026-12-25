@@ -15,6 +15,7 @@ final class ManualInvoicePageDiagnostic
         'CSRF_DEPENDENCY' => 'app/IntranetMutationCsrf.php',
         'ENTITY_READ_DEPENDENCY' => 'app/ManualInvoiceEntityReadModel.php',
         'DRAFT_DEPENDENCY' => 'app/ManualInvoiceDraftPreview.php',
+        'SPECIALIST_READ_DEPENDENCY' => 'app/ManualInvoiceSpecialistSearch.php',
         'ISSUE_JOURNAL_DEPENDENCY' => 'app/ManualInvoiceIssueSessionJournal.php',
         'ENTITY_JOURNAL_DEPENDENCY' => 'app/ManualInvoiceEntitySessionJournal.php',
     ];

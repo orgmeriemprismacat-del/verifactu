@@ -20,6 +20,11 @@ final class ManualInvoiceEnrollmentSelection
                 ||preg_match('/^[a-f0-9]{64}$/D',$scope['fingerprint'])!==1)
                 throw new RuntimeException('Candidats d’inscripció ambigus',409);
             $map[$key]=['key'=>$key,'root_id'=>$scope['root_id'],'fingerprint'=>$scope['fingerprint']]+(($scope['historical_search']??false)===true?['historical_search'=>true]:[]);
+            if(isset($scope['invoice_lookup_uuid'])){
+                if(!is_string($scope['invoice_lookup_uuid'])||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$scope['invoice_lookup_uuid']))
+                    throw new RuntimeException('Número fiscal no verificat',409);
+                $map[$key]['invoice_lookup_uuid']=$scope['invoice_lookup_uuid'];
+            }
         }
         $session[self::SLOT]=['actor'=>$actor,'search'=>$search,'at'=>time(),'scopes'=>$map];
         return $search;
