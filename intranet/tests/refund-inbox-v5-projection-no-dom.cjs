@@ -54,7 +54,16 @@ assert.equal(canDecide({...cases[6],projection_status:'ACKNOWLEDGED',decide:fals
 assert.ok(cases[0].search.includes('tpv91'));
 assert.equal(cases[0].edition,'12/2026');
 draw();
+assert.ok(dom.cards.innerHTML.includes('refund-summary-card'));
+assert.ok(!dom.cards.innerHTML.includes(' card'));
 assert.ok(dom.rows.innerHTML.includes('<small>Edició: 12/2026</small>'));
+const originalCourse=cases[0].course;
+cases[0].course=cases[0].course_code;
+draw();
+assert.ok(dom.rows.innerHTML.includes('<small>'+cases[0].course_code+'</small>'));
+assert.ok(!dom.rows.innerHTML.includes(cases[0].course_code+' · '+cases[0].course_code));
+cases[0].course=originalCourse;
+draw();
 dom.q.value='12/2026';draw();
 assert.equal(dom.count.textContent,'10 de 10');
 dom.q.value='02/2025';draw();
@@ -87,3 +96,19 @@ assert.equal(close.disabled,false);
 assert.equal(activeRequest,null);
 })()`,context);
 console.log('PASS FAC044 independent indicators, original reference and modal request guard');
+
+// Presentation contract: avoid shared legacy card margins; optional intake
+// stays below the inbox, hidden by default and guarded by the same ACL flags.
+const html=fs.readFileSync(__dirname+'/../app/pages/gestio-devolucions.php','utf8');
+const css=fs.readFileSync(__dirname+'/../public/css/gestio-devolucions.css','utf8');
+assert.match(html,/<div class="refund-summary" id="cards">/);
+assert.match(html,/<details id="refund-advanced" hidden>/);
+assert.ok(html.indexOf('id="refund-advanced"')>html.indexOf('id="rows"'));
+assert.match(css,/#refund-workspace\{width:100%;/);
+assert.match(css,/\.refund-summary-card\{[^}]*margin:0;/);
+assert.doesNotMatch(css,/#refund-workspace[^{}]*\.card\b/);
+assert.match(source,/if\(editable && \$\('inbox'\)\.dataset\.direct==='1'\)/);
+assert.match(source,/if\(editable && \$\('inbox'\)\.dataset\.intake==='1'\)/);
+assert.equal(source.split("$('refund-advanced-tools').append(box);").length,3);
+assert.doesNotMatch(source,/\$\('inbox'\)\.before\(box\)/);
+console.log('PASS FAC044 shared workspace, scoped summary cards and gated advanced actions');
