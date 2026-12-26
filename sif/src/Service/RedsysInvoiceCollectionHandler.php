@@ -67,7 +67,7 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
                 if($date==='')throw SifException::conflict('Missing signed receipt date');
                 $payload=['idempotency_key'=>'PAYMENT|REDSYS|INVOICE:'.$order,'movement_type'=>'CHARGE','method'=>'REDSYS','source_channel'=>'REDSYS',
                     'amount'=>$amount,'movement_date'=>$date,'provider_ref'=>$order,'ds_order'=>$order,'idpag'=>$shared?$scope['shared_idpag']:null,
-                    'allocations'=>[['uuid_factura'=>$invoice,'amount'=>$amount,'allocation_type'=>'INVOICE_PAYMENT']], 'enrollment_allocations'=>($entity||$shared)?[]:$plan];
+                    'allocations'=>$shared?array_map(static fn(array $a)=>$a+['allocation_type'=>'INVOICE_PAYMENT'],$native['route']['invoice_allocations']):[['uuid_factura'=>$invoice,'amount'=>$amount,'allocation_type'=>'INVOICE_PAYMENT']], 'enrollment_allocations'=>($entity||$shared)?[]:$plan];
                 if($link['STATE']==='SETTLED'){
                     $receipt=InvoicePaymentLinkService::one($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER=? AND BINARY DS_ORDER=BINARY ? AND ESTAT=\'CONFIRMED\' AND TIPUS_MOVIMENT=\'CHARGE\' AND IMPORT=?',[$order,$order,$amount]);
                     if(!$receipt||$receipt['UUID_PAYMENT']!==$link['UUID_PAYMENT'])throw SifException::conflict('Invoice collection replay lacks its original receipt');
@@ -127,6 +127,10 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
             }
         }
         if($sum!==$total)throw SifException::conflict('Invoice amount not conserved');
+        if(array_key_exists('shared_invoices',$scope)||array_key_exists('shared_lines',$scope)){
+            if(!$shared)throw SifException::conflict('Foreign shared coverage graph');
+            return SharedInvoicePaymentLinkScope::multiPlan($scope);
+        }
         if(!$shared&&isset($scope['kind'])&&($scope['kind']!==UsocEntityInvoiceLinkScope::KIND||count($plan)!==1||!is_string($scope['case_uuid']??null)||!is_string($scope['student_invoice']??null)||$scope['student_invoice']===$invoice))throw SifException::conflict('Invalid USOC entity plan');
         return $plan;
     }

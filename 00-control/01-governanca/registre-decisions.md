@@ -5267,4 +5267,6 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 - 26/12/2026 · [Romanent PACK/GRUP acreditat i REGAL fraccionat manual](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): una F1 nativa, lots i rebuts previs verificats; F1 REGAL amb primer ingrés parcial i dret atòmic a la totalitat. Cap flag, QA física NV; multi-F1, rectificatives especialistes, USOC alumne parcial i històric complex pendents.
 
+- 26/12/2026 · [Cobrament PAY PACK/GRUP multi-F1 íntegre](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): arrel compartida única, assignacions nadiues per F1/línia, titularitat i rebuts previs acreditats, reserva de la família, consulta i correu. QA offline PASS, física NV; altres terminals pendents, cap flag ni GO.
+
 - 26/12/2026 · [DEC-INTRA-FAC044-CUSTODY-PROJECTION-2026-12-26-01](./DEC-INTRA-FAC044-CUSTODY-PROJECTION-2026-12-26-01.md): romanent CURS després de retorn acreditat i projecció WEB zero→saldo amb PREPARE/ACK compartits, consumidor i quarantena UC071 condicionada a ACK. Increment parcial, flags OFF, QA física NV.

@@ -50,4 +50,39 @@ foreach(['PACK','GRUP'] as $kind){
  $bad=$frozen;$bad['shared_prior_receipts']=[$receipt,$receipt];reject(fn()=>Handler::plan($bad));
  $bad=$frozen;$bad['members'][0]['shared_paid_before_cents']=-1;reject(fn()=>Handler::plan($bad));
 }
+$other='cccccccc-dddd-eeee-ffff-000000000000';
+foreach(['PACK','GRUP'] as $kind){
+ $multi=[
+  ['id_insc'=>11,'idpag'=>701,'line_id'=>15,'pending_cents'=>2000,'shared_paid_before_cents'=>3000,'bank_review_required'=>false],
+  ['id_insc'=>12,'idpag'=>701,'line_id'=>16,'pending_cents'=>8000,'shared_paid_before_cents'=>2000,'bank_review_required'=>false],
+ ];
+ $issued=[
+  ['uuid_factura'=>$invoice,'issue_order'=>5,'covered_amount'=>'60.00','allocated_before'=>'50.00','recipient_key'=>'NIF:12345678Z'],
+  ['uuid_factura'=>$other,'issue_order'=>9,'covered_amount'=>'90.00','allocated_before'=>'0.00','recipient_key'=>'NIF:12345678Z'],
+ ];
+ $lines=[];
+ foreach([[$invoice,15,11,'40.00','30.00'],[$invoice,16,12,'20.00','20.00'],[$other,17,11,'10.00','0.00'],[$other,18,12,'80.00','0.00']] as [$doc,$line,$id,$net,$paid]){
+  $lines[]=['uuid_factura'=>$doc,'invoice_line_id'=>$line,'id_insc'=>$id,'total'=>$net,'line_total'=>$net,'paid_before'=>$paid];
+ }
+ $scope=Scope::summarize($invoice,$multi)+['kind'=>$kind,'uuid_operation'=>$operation,'shared_idpag'=>701,'recipient_key'=>'NIF:12345678Z','issue_order'=>5,'shared_prior_receipts'=>[$receipt],'shared_invoices'=>$issued,'shared_lines'=>$lines];
+ $frozen=Link::canonical($scope);
+ $plan=Handler::plan($frozen);check(count($plan)===3);
+ $native=Shared::settlement($frozen,Payer::classify('12345678Z'),'123456789012');
+ check($native['route']['new_invoice_amount']===null);
+ check($native['route']['invoice_allocations']===[['uuid_factura'=>$invoice,'amount'=>'10.00'],['uuid_factura'=>$other,'amount'=>'90.00']]);
+ $dist=(new SharedReceiptDistributionCoordinator())->verifyDistribution($native['route'],$native['coverage'],$native['attributions'],$native['payer']);
+ check($dist['payment_amount']==='100.00'&&count($dist['attributions'])===3);
+ $alloc=[['UUID_FACTURA'=>$invoice,'IMPORT_ASSIGNAT'=>'10.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT'],['UUID_FACTURA'=>$other,'IMPORT_ASSIGNAT'=>'90.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']];
+ check(\Prisma\Sif\Service\InvoicePaymentReservationGuard::matchesMultiAllocation($plan,$alloc));
+ check(!\Prisma\Sif\Service\InvoicePaymentReservationGuard::matchesMultiAllocation($plan,[$alloc[1]]));
+ $badAlloc=$alloc;$badAlloc[0]['IMPORT_ASSIGNAT']='9.00';check(!\Prisma\Sif\Service\InvoicePaymentReservationGuard::matchesMultiAllocation($plan,$badAlloc));
+ Shared::assertReceiptAllocations($alloc,[$invoice,$other],'100.00');
+ reject(fn()=>Shared::assertReceiptAllocations($alloc,[$invoice],'100.00'));
+ reject(fn()=>Shared::assertReceiptAllocations($badAlloc,[$invoice,$other],'100.00'));
+ $bad=$frozen;$bad['shared_lines'][2]['invoice_line_id']=15;reject(fn()=>Handler::plan($bad));
+ $bad=$frozen;$bad['shared_lines'][2]['id_insc']=12;reject(fn()=>Handler::plan($bad));
+ $bad=$frozen;$bad['shared_invoices'][1]['recipient_key']='NIF:99999999R';reject(fn()=>Handler::plan($bad));
+ $bad=$frozen;array_pop($bad['shared_lines']);reject(fn()=>Handler::plan($bad));
+ $bad=$frozen;$bad['shared_lines'][2]['paid_before']='11.00';reject(fn()=>Handler::plan($bad));
+}
 echo "Shared invoice collection native owner and payer conservation: PASS\n";
