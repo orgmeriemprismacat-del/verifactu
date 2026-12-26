@@ -39,6 +39,9 @@ final class PendingRefundCases
         'quarantine_review' => 'Rebut en quarantena · revisió de custòdia',
         'unallocated_assigned' => 'Cobrament assignat · disposició econòmica pendent de verificar',
         'usoc_entity_review' => 'Quota de l’entitat USOC · revisió independent',
+        'usoc_entity_decision' => 'Decisió de retorn de la quota de l’entitat',
+        'usoc_entity_fiscal' => 'Resolució fiscal de la quota de l’entitat',
+        'usoc_entity_return' => 'Retorn acreditat al compte de l’entitat',
     ];
 
     public function __construct(private PDO $db)
@@ -3969,7 +3972,9 @@ final class PendingRefundCases
             // Recompute from the canonical journals even for the minimal read projection.
             unset($c['projection_status']);
             $projections=[];
-            if ($c['confirmed_cents']>0) {
+            if ($c['confirmed_cents']>0 && ($c['usoc_entity_account']??false)===true) {
+                $c['projection_status']=UsocEntityPendingRefund::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents']);
+            } elseif ($c['confirmed_cents']>0) {
                 [$c['projection_status'],$projections]=$this->caseProjection($r['case_id'],$c['version'],$c['confirmed_cents'],false);
             }
             unset($c['transfer_projection_status'],$c['retained_decision_cents']);

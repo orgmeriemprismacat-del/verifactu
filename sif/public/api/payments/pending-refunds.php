@@ -49,6 +49,10 @@ try {
         http_response_code(403);
         exit;
     }
+    if (\Prisma\Sif\Service\UsocEntityPendingRefund::handles($cmd['action']??null)) {
+        JsonResponse::send((new \Prisma\Sif\Service\UsocEntityPendingRefund($db,$base))->handle($identity,$cmd),200);
+        return;
+    }
     $registration=in_array($cmd['action']??null,['preview_registration','confirm_registration'],true);
     $transferRecovery=($cmd['action']??null)==='recover_transfer_projection';
     $recover=in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)||$transferRecovery;
@@ -168,6 +172,12 @@ try {
     } else {
         $summary=($cmd['view']??'')==='summary';
         $result=['ok'=>true]+$service->page($actor,$cmd['after']??'',$summary);
+        if (!$summary && \Prisma\Sif\Service\UsocEntityPendingRefund::available($base)) {
+            foreach ($result['cases'] as &$case) {
+                if (($case['usoc_entity_account']??false)===true) $case['entity_terminal_available']=true;
+            }
+            unset($case);
+        }
         if (!$summary && PendingRefundRuntimeOwner::retentionAvailable($base)) {
             foreach ($result['cases'] as &$case) {
                 if (PendingRefundRuntimeOwner::canOfferRetention($case)) {

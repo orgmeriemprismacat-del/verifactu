@@ -111,6 +111,42 @@ final class UsocEntityRefundOwner
             'entries'=>$entries,'document'=>$frozen];
     }
 
+    /** Only the FAC044 invoice-account terminal may supply a verified receipt.
+     * The caller commits the exact case journal in this same transaction. */
+    public static function registerVerified(PDO $db,int $id,string $invoice,array $evidence,string $caseId):array
+    {
+        $account=self::lockedAccount($db,$id,$invoice);
+        $amount=UsocEntityPendingRefund::receiptAmount($account,$evidence);
+        self::need(self::$active===null && $amount>0 && $amount<=$account['available_cents']);
+        $writer=new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),
+            new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator()));
+        self::$active=[$db,$invoice];
+        try {
+            $result=$writer->registerPaymentInTransaction($db,[
+                'idempotency_key'=>'FAC044|USOC|'.hash('sha256',$caseId.'|'.$evidence['evidence_id']),
+                'movement_type'=>'REFUND','method'=>$evidence['method'],'source_channel'=>'INTRANET',
+                'amount'=>$evidence['amount'],'movement_date'=>$evidence['settled_at'],
+                'provider_ref'=>$evidence['external_refund_id'],'reference'=>$evidence['reference'],'bank'=>$evidence['bank'],
+                'allocations'=>[['uuid_factura'=>$invoice,'amount'=>$evidence['amount'],'allocation_type'=>'INVOICE_REFUND']],
+                'notes'=>'FAC044 USOC entity verified external refund',
+            ]);
+        } finally {self::$active=null;}
+        self::need(($result['ok']??false)===true&&!($result['idempotency_reused']??true)
+            &&self::lockedAvailable($db,$id,$invoice)===$account['available_cents']-$amount);
+        $uuid=$result['uuid_payment'];
+        $payment=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
+        self::need(is_array($payment)&&$payment['PROVIDER_REF']===$evidence['external_refund_id']
+            &&$payment['REFERENCIA_BANCARIA']===$evidence['reference']&&$payment['BANK_NAME']===$evidence['bank']
+            &&$payment['DATA_MOVIMENT']===$evidence['settled_at']&&$payment['METODE']===$evidence['method']);
+        foreach ([['PROVIDER_REF|'.$evidence['external_refund_id']],
+            ['BANK_REFERENCE|'.$evidence['reference'],'BANK_REF|'.$evidence['reference']]] as $keys) {
+            $rows=InvoicePaymentLinkService::rows($db,'SELECT UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY IN ('.implode(',',array_fill(0,count($keys),'?')).') FOR UPDATE',$keys);
+            self::need($rows!==[]);
+            foreach($rows as $row)self::need($row['UUID_PAYMENT']===$uuid);
+        }
+        return $result;
+    }
+
     public static function register(PDO $db,ManualRefundService $writer,int $id,string $invoice,array $input):array
     {
         foreach(['source_enrollment_id','id_insc_origin','id_insc_origen'] as $key)self::need(!array_key_exists($key,$input));
@@ -118,6 +154,7 @@ final class UsocEntityRefundOwner
             &&is_string($input['reference']??null)&&trim($input['reference'])!=='');
         $run=static function(PDO $tx)use($writer,$id,$invoice,$input):array{
             $available=self::lockedAvailable($tx,$id,$invoice);
+            self::need(InvoicePaymentLinkService::rows($tx,'SELECT case_id FROM pending_refund_case WHERE origin_key=? FOR UPDATE',[hash('sha256','UC013|ENTITY|'.$invoice,true)])===[]);
             $amount=DecimalAmount::cents($input['amount']);
             self::need($amount>0&&$amount<=$available);
             self::need(self::$active===null);
