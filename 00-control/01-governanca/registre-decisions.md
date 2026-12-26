@@ -5189,3 +5189,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 **Seguiment tècnic · DEC-INTRA-CONSULTA-V12-CINC-HTML-2026-12-26-01:** Meriem sol·licita reparar la suite de seguretat i revisar els escriptors externs, sense activar cap flag. S'aïlla a l'origen PAY/SIF la lectura documental exacta per matrícula, amb audit i permisos FULL; es conserva l'evidència parcial d'identitat, no es revifa el correu històric en PAY davant una correcció buida i es vincula la selecció FAC044 als lots vigents. No es canvien els propietaris de Moodle ni s'autoritza cap mutació de producció. [Evidència i límits](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-26-consulta-alumne-seguretat-documents-propietaris.md).
 
 - **26/12/2026 · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (ampliació expressa)**: [terminal USOC entitat separat, recuperació i prova de cobertura parcial](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md). Codi candidat DEV sense activar cap flag; romanent UC014 i retirada caducada sense prova bancària pendents.
+
+
+## 2026-12-26 · DEC-INTRA-FAC044-AUTOMATIC-INTAKE-2026-12-26-01 — Incorporació automàtica de FAC044
+
+**ACORDADA expressament per Meriem.** [Decisió v1.0](./DEC-INTRA-FAC044-AUTOMATIC-INTAKE-2026-12-26-01.md). Retirada d'alta manual #2213/#2332, consumidor privat de peticions amb fonts independents, gates i ACL intactes. Productors comercials d'acreditació i QA física pendents; no GO, cap flag.
