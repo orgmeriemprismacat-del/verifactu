@@ -5205,3 +5205,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-26 · DEC-INTRA-FAC044-SIGNED-RECEIPT-REVIEW-2026-12-26-01
 
 **Acord exprés de Meriem:** completar productors i UC071 en mode transitori, cap flag. [Diagnòstic incremental i límits](./DEC-INTRA-FAC044-SIGNED-RECEIPT-REVIEW-2026-12-26-01.md): classificació d'incidències Redsys amb custòdia, operació exacta i cobrament canònic; excés tipat CURS. Sense reserva d'import no assignat. UC071 handoff existent, draft #2221 i especialistes fora CUR010 no tancats; QA física i validació fiscal pendents, NO GO.
+
+- **26/12/2026 · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (ampliació expressa)**: [romanent CURS simple seqüencial i conciliació externa UC112](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md). Codi candidat, sense activar flag; agrupades/rectificades/especials i validació física pendents.

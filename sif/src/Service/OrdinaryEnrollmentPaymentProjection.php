@@ -195,7 +195,11 @@ final class OrdinaryEnrollmentPaymentProjection
                 if($expectedKey!==$fiscal['IDEMPOTENCY_KEY'])throw SifException::conflict('UC004 payment identity changed');
             }
             $due = self::cents($net['TOTAL']);
-            if ($due !== self::cents($row['A_PAGAR'] ?? null)) throw SifException::conflict('WEB contract differs from immutable fiscal net');
+            if ($due !== self::cents($row['A_PAGAR'] ?? null)){
+                $partial=PartialInvoiceLinkRemainder::settled($db,$invoice,$id,self::id($row['IDPAG']),false);
+                if(!$partial||$partial['covered']!==$due||$partial['contract']!==self::cents($row['A_PAGAR']??null))
+                    throw SifException::conflict('WEB contract differs from immutable fiscal net');
+            }
             if ($grouped!==[] && (string)($net['IDPAG']??'')!==(string)$row['IDPAG']) throw SifException::conflict('Grouped UC004 IDPAG changed');
             $anchors[self::id($net['ID'])][$id] = true;
             $targets[$id] = ['paid' => 0, 'due' => $due, 'date' => null];
