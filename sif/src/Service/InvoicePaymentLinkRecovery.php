@@ -97,6 +97,11 @@ final class InvoicePaymentLinkRecovery
                     ||(new PayloadIdempotencyValidator())->calculateHash($snapshot['invoice_collection']??[])!==(new PayloadIdempotencyValidator())->calculateHash($frozen)
                     ||$intent['EXPECTED_AMOUNT']!==InvoicePaymentLinkService::money($frozen['pending_cents'])
                     ||$intent['TERMINAL']!==InvoicePaymentLinkRuntime::merchant()['terminal'])throw SifException::conflict('Pending invoice order changed');
+                $document=InvoicePaymentLinkService::documentForScope($db,$frozen);
+                if($document!==$invoice){
+                    $f=InvoicePaymentLinkService::one($db,'SELECT NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$document]);
+                    if(!$f)throw SifException::conflict('Replacement invoice unavailable');
+                }
                 foreach([
                     ['SELECT ID FROM redsys_notifications WHERE DS_ORDER=? FOR UPDATE',[$order]],
                     ['SELECT DS_ORDER FROM redsys_signed_callback_evidence WHERE DS_ORDER=? FOR UPDATE',[$order]],

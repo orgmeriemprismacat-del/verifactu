@@ -51,6 +51,17 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
                     if(!$current['replacement_preflight_ready'])throw SifException::conflict('Invoice collection requires reconciliation');
                     InvoicePaymentLinkService::assertScope($link,$current);
                 }
+                if($link['STATE']==='PENDING'){
+                    $document=InvoicePaymentLinkService::documentForScope($db,$scope);
+                }else{
+                    // Replay reports the document originally reserved, never
+                    // moves the receipt to a newer replacement.
+                    $document=$scope['fiscal_document']??$invoice;
+                }
+                if($document!==$invoice){
+                    $f=InvoicePaymentLinkService::one($db,'SELECT UUID_FACTURA,NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$document]);
+                    if(!$f)throw SifException::conflict('Replacement fiscal document unavailable');
+                }
                 $date=(new ConfirmedRedsysReceiptDate())->fromNotification($note)??(string)($note['CREATED_AT']??'');
                 if($date==='')throw SifException::conflict('Missing signed receipt date');
                 $payload=['idempotency_key'=>'PAYMENT|REDSYS|INVOICE:'.$order,'movement_type'=>'CHARGE','method'=>'REDSYS','source_channel'=>'REDSYS',
@@ -79,7 +90,7 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
                     InvoicePaymentLinkService::event($db,$invoice,(int)$link['VERSION_NO'],'SETTLE','REDSYS_WORKER');
                 }elseif($payment!==$link['UUID_PAYMENT']||($result['idempotency_reused']??null)!==true)throw SifException::conflict('Invoice settlement replay changed');
                 $checkpoint();if(!$db->commit())throw SifException::unavailable('Invoice payment commit uncertain');
-                return $result+['uuid_factura'=>$invoice,'num_visible'=>$f['NUM_VISIBLE'],'no_new_invoice'=>true,'invoice_allocations'=>$payload['allocations'], 'invoice_collection_idpags'=>array_column($scope['members'],'idpag','id_insc'),'invoice_collection_kind'=>$entity?UsocEntityInvoiceLinkScope::KIND:'ORDINARY'];
+                return $result+['uuid_factura'=>$invoice,'num_visible'=>$f['NUM_VISIBLE'],'fiscal_document'=>$document,'no_new_invoice'=>true,'invoice_allocations'=>$payload['allocations'], 'invoice_collection_idpags'=>array_column($scope['members'],'idpag','id_insc'),'invoice_collection_kind'=>$entity?UsocEntityInvoiceLinkScope::KIND:'ORDINARY'];
             }finally{if($db->inTransaction())$db->rollBack();}
         }));
     }

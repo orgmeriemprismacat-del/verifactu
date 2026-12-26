@@ -278,6 +278,21 @@ final class SharedInstallmentCommercialCoverageRepository
                 throw SifException::conflict('Orphan immutable fiscal line materialization');
             }
         }
+        // A historical full binding is not an ordinary new receipt. Verify
+        // all paid member lots through the existing shared owner before
+        // opening another bank order, and compare the immutable family sum.
+        if($lock&&getenv('SIF_ENV')==='development'&&$this->cents($fiscal['paid_before'])>0
+            &&HistoricalFundFiscalLinkRepository::source($db)!=='enrollment_fund_movement'){
+            $q=$db->prepare("SELECT m.UUID_PAYMENT FROM enrollment_fund_movement m
+                JOIN historical_fund_fiscal_link h ON h.UUID_MOVEMENT=m.UUID_MOVEMENT
+                WHERE m.UUID_OPERATION=? ORDER BY m.UUID_PAYMENT LIMIT 1 FOR UPDATE");
+            $q->execute([$uuidOperation]);$receipt=$q->fetchColumn();
+            if($receipt!==false){
+                $targets=(new \Prisma\Sif\Service\SharedReceiptLegacyProjectionService())->readDebtFamily($db,$uuidOperation,(string)$receipt,$fiscal['source_type'],$idpag);
+                if(array_sum(array_column($targets,'paid'))!==$this->cents($fiscal['paid_before']))
+                    throw SifException::conflict('Historical shared member totals differ from fiscal allocation');
+            }
+        }
         return ['fiscal' => $fiscal, 'recipient_key' => $recipientKey, 'lines' => $commercial,
             'recipient_identity'=>$identity,'recipient_binding'=>$binding];
     }

@@ -220,6 +220,10 @@ final class SharedReceiptLegacyProjectionService
                 'movement_type' => (string) $row['PAYMENT_TYPE'],
             ];
         }
+        // Full historical links keep the original movement UUID, therefore
+        // the existing PACK/GRUP ownership and commercial-line checks still
+        // apply. Split attribution remains a distinct owner problem.
+        $fundSource=getenv('SIF_ENV')==='development'?\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($sifDb):'enrollment_fund_movement';
         $lotStmt = $sifDb->prepare(
             'SELECT fm.UUID_PAYMENT, fm.UUID_FACTURA, fm.ID_FACTURA_LINIA,
                     fm.ID_INSC_DESTI, fm.IMPORT, fm.MOVEMENT_TYPE,
@@ -228,7 +232,7 @@ final class SharedReceiptLegacyProjectionService
                     fl.SOURCE_TYPE AS FISCAL_SOURCE_TYPE,
                     fl.SOURCE_ID AS FISCAL_SOURCE_ID,
                     col.UUID_OPERATION AS LINE_OPERATION, l.LINK_TYPE
-             FROM enrollment_fund_movement fm
+             FROM '.$fundSource.' fm
              LEFT JOIN shared_receipt_fund_ownership own
                ON own.UUID_MOVEMENT = fm.UUID_MOVEMENT
               AND own.UUID_PAYMENT = fm.UUID_PAYMENT
@@ -395,3 +399,4 @@ final class SharedReceiptLegacyProjectionService
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

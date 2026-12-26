@@ -13,11 +13,13 @@ final class InvoicePaymentLinkMail
     public function queue(PDO $db,array $link,string $command):array
     {
         if(!self::enabled()||!$db->inTransaction()||$link['STATE']!=='ACTIVE'||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$command))throw SifException::unavailable('Invoice payment mail disabled or invalid');
-        $invoice=$link['UUID_FACTURA'];$f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);
+        $invoice=$link['UUID_FACTURA'];$scope=json_decode($link['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $document=InvoicePaymentLinkService::documentForScope($db,$scope);
+        $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$document);
         $to=ManualWorkspaceInvoiceMail::render($f,'CONTACT')['to'];
         $key='UC004_LINK_MAIL|'.$invoice.'|'.$link['VERSION_NO'].'|'.$command;
         return (new NotificationOutboxRepository(new UuidGenerator()))->enqueue($db,['idempotency_key'=>$key,'template_code'=>self::CODE,'template_version'=>'v1',
-            'recipient_type'=>'FISCAL_CONTACT','recipient_hash'=>hash('sha256',$to),'payload'=>['invoice_uuid'=>$invoice,'version'=>(int)$link['VERSION_NO'],'command'=>$command,'fiscal_hash'=>$f['record']['hash']],
+            'recipient_type'=>'FISCAL_CONTACT','recipient_hash'=>hash('sha256',$to),'payload'=>['invoice_uuid'=>$invoice,'version'=>(int)$link['VERSION_NO'],'command'=>$command,'fiscal_hash'=>$f['record']['hash']]+($document!==$invoice?['fiscal_document'=>$document]:[]),
             'uuid_factura'=>$invoice,'uuid_payment'=>null,'correlation_id'=>$key]);
     }
     public function prepare(PDO $db,PDO $web,array $row):array
@@ -26,10 +28,11 @@ final class InvoicePaymentLinkMail
         $p=json_decode($row['PAYLOAD_JSON'],true,32,JSON_THROW_ON_ERROR);
         if(!is_array($p)||!is_string($p['invoice_uuid']??null)||!is_int($p['version']??null)||!is_string($p['command']??null))throw SifException::conflict('Invalid invoice link mail identity');
         $invoice=$p['invoice_uuid'];$key='UC004_LINK_MAIL|'.$invoice.'|'.$p['version'].'|'.$p['command'];
-        $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);$to=ManualWorkspaceInvoiceMail::render($f,'CONTACT')['to'];
+        $document=$p['fiscal_document']??$invoice;
+        $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$document);$to=ManualWorkspaceInvoiceMail::render($f,'CONTACT')['to'];
         if($row['UUID_FACTURA']!==$invoice||$row['UUID_PAYMENT']!==null||$row['IDEMPOTENCY_KEY']!==$key||$row['CORRELATION_ID']!==$key||$row['RECIPIENT_TYPE']!=='FISCAL_CONTACT'||!hash_equals($row['RECIPIENT_HASH'],hash('sha256',$to))||$p['fiscal_hash']!==$f['record']['hash'])throw SifException::conflict('Invoice link mail differs from fiscal contact');
         $link=(new InvoicePaymentLinkService())->manage($db,$web,$invoice,'READ',0,'MAIL_WORKER');
-        if($link['version']!==$p['version']||$link['state']!=='ACTIVE'||!is_string($link['url']??null))throw SifException::conflict('Invoice payment invitation no longer active');
+        if(($link['fiscal_document']??$invoice)!==$document||$link['version']!==$p['version']||$link['state']!=='ACTIVE'||!is_string($link['url']??null))throw SifException::conflict('Invoice payment invitation no longer active');
         $number=$f['invoice']['num_visible'];$url=$link['url'];
         $text="Bon dia,\n\nPots pagar amb targeta l’import pendent de la factura $number mitjançant aquest enllaç segur:\n$url\n\nSi ja has fet una transferència, contacta amb Gestió abans de pagar de nou.\n\n".OriginalPaymentMailTemplate::corporateSignatureText();
         $esc=static fn(string $s)=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
