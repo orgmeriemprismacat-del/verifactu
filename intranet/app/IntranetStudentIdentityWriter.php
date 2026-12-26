@@ -195,7 +195,12 @@ final class IntranetStudentIdentityWriter
             ['intra_dev','uc130_membership','source_system=\'WEB\' AND enrollment_id=?',[$id]],
         ];
         if ($documentChange) {
-            $checks[]=['web_dev','aobservacions','dni IN (?,?)',$docs];
+            // The same WEB identity lock also protects the DEV GESTIO notes writer.
+            // A GESTIO read error fails closed; do not treat it as an empty journal.
+            require_once __DIR__.'/IntranetStudentNotesReader.php';
+            if (IntranetStudentNotesReader::hasHistoricalReferences($docs[0],$docs[1])) {
+                throw new RuntimeException('La identitat té observacions històriques; cal una projecció acadèmica.',409);
+            }
             $checks[]=['web_dev','promocions','DNI IN (?,?)',$docs];
             $checks[]=['web_dev','factures','cif IN (?,?)',$docs];
             $checks[]=['sif_dev','credit_balance','HOLDER_NIF_CIF IN (?,?)',$docs];
