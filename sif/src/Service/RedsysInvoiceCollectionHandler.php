@@ -22,12 +22,12 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
         $scope=$snapshot['invoice_collection']??null;
         $invoice=$scope['uuid_factura']??null;
         if(!is_array($scope)||!is_string($invoice)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$invoice)||!preg_match('/^[0-9]{12}$/D',$order))throw SifException::conflict('Invalid invoice collection evidence');
-        $plan=self::plan($scope);$ids=array_column($scope['members'],'id_insc');
+        $plan=self::plan($scope);$entity=($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND;$ids=array_column($scope['members'],'id_insc');
         // Admit the process-local exception only for an already validated bank order.
         $prior=(new RedsysPaymentIntentRepository())->findByDsOrder($db,$order);
         $signed=$this->notifications->findByDsOrder($db,$order);
         if(!$prior||$prior['SOURCE_TYPE']!==$this->sourceType()||$prior['SOURCE_ID']!==$invoice||!$signed||$signed['STATUS']!=='VALIDATED'||(int)$signed['SIGNATURE_VALID']!==1)throw SifException::conflict('Unverified invoice collection order');
-        return InvoicePaymentReservationGuard::duringVerifiedSettlement($db,$invoice,$order,fn()=>TransitionalProjectionIngress::runOrdinaryScope($db,$this->web,$ids,function(callable $checkpoint)use($db,$order,$snapshot,$scope,$invoice,$plan,$ids):array{
+        return InvoicePaymentReservationGuard::duringVerifiedSettlement($db,$invoice,$order,fn()=>TransitionalProjectionIngress::runOrdinaryScope($db,$this->web,$ids,function(callable $checkpoint)use($db,$order,$snapshot,$scope,$invoice,$plan,$ids,$entity):array{
             if(!$db->beginTransaction())throw SifException::unavailable('Invoice settlement unavailable');
             try{
                 foreach($ids as $id)(new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
@@ -55,12 +55,19 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
                 if($date==='')throw SifException::conflict('Missing signed receipt date');
                 $payload=['idempotency_key'=>'PAYMENT|REDSYS|INVOICE:'.$order,'movement_type'=>'CHARGE','method'=>'REDSYS','source_channel'=>'REDSYS',
                     'amount'=>$amount,'movement_date'=>$date,'provider_ref'=>$order,'ds_order'=>$order,'idpag'=>null,
-                    'allocations'=>[['uuid_factura'=>$invoice,'amount'=>$amount,'allocation_type'=>'INVOICE_PAYMENT']], 'enrollment_allocations'=>$plan];
+                    'allocations'=>[['uuid_factura'=>$invoice,'amount'=>$amount,'allocation_type'=>'INVOICE_PAYMENT']], 'enrollment_allocations'=>$entity?[]:$plan];
                 if($link['STATE']==='SETTLED'){
                     $receipt=InvoicePaymentLinkService::one($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER=? AND BINARY DS_ORDER=BINARY ? AND ESTAT=\'CONFIRMED\' AND TIPUS_MOVIMENT=\'CHARGE\' AND IMPORT=?',[$order,$order,$amount]);
                     if(!$receipt||$receipt['UUID_PAYMENT']!==$link['UUID_PAYMENT'])throw SifException::conflict('Invoice collection replay lacks its original receipt');
                 }
-                $result=$this->payments->registerPaymentInTransaction($db,$payload,function(PDO $tx,array $command,array $created)use($plan,$amount):void{
+                $result=$this->payments->registerPaymentInTransaction($db,$payload,function(PDO $tx,array $command,array $created)use($plan,$amount,$entity,$scope):void{
+                    if($entity){
+                        $member=$scope['members'][0];
+                        $case=(new UsocCaseReconciler(new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new \Prisma\Sif\Domain\UuidGenerator())))->reconcile($tx,$member['id_insc'],$member['idpag']);
+                        if(InvoicePaymentLinkService::rows($tx,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? FOR UPDATE',[$created['uuid_payment']]))throw SifException::conflict('USOC entity payment must not fund student enrollment');
+                        if(($case['UUID_CASE']??null)!==$scope['case_uuid']||($case['STATUS']??null)!=='FINANCING_RECONCILED')throw SifException::conflict('USOC entity settlement did not reconcile');
+                        return;
+                    }
                     $allocated=$this->funds->allocate($tx,$command,$created,true);
                     if(($allocated['count']??0)!==count($plan)||($allocated['amount']??null)!==$amount)throw SifException::conflict('Invoice member allocation failed');
                     (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($tx,$created['uuid_payment']);
@@ -72,7 +79,7 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
                     InvoicePaymentLinkService::event($db,$invoice,(int)$link['VERSION_NO'],'SETTLE','REDSYS_WORKER');
                 }elseif($payment!==$link['UUID_PAYMENT']||($result['idempotency_reused']??null)!==true)throw SifException::conflict('Invoice settlement replay changed');
                 $checkpoint();if(!$db->commit())throw SifException::unavailable('Invoice payment commit uncertain');
-                return $result+['uuid_factura'=>$invoice,'num_visible'=>$f['NUM_VISIBLE'],'no_new_invoice'=>true,'invoice_allocations'=>$payload['allocations'], 'invoice_collection_idpags'=>array_column($scope['members'],'idpag','id_insc')];
+                return $result+['uuid_factura'=>$invoice,'num_visible'=>$f['NUM_VISIBLE'],'no_new_invoice'=>true,'invoice_allocations'=>$payload['allocations'], 'invoice_collection_idpags'=>array_column($scope['members'],'idpag','id_insc'),'invoice_collection_kind'=>$entity?UsocEntityInvoiceLinkScope::KIND:'ORDINARY'];
             }finally{if($db->inTransaction())$db->rollBack();}
         }));
     }
@@ -86,6 +93,8 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
             $last=$id;$idpags[$idpag]=true;$sum+=$pending;
             if($pending>0)$plan[]=['uuid_factura'=>$invoice,'id_insc'=>$id,'amount'=>InvoicePaymentLinkService::money($pending)];
         }
-        if($sum!==$total)throw SifException::conflict('Invoice amount not conserved');return $plan;
+        if($sum!==$total)throw SifException::conflict('Invoice amount not conserved');
+        if(isset($scope['kind'])&&($scope['kind']!==UsocEntityInvoiceLinkScope::KIND||count($plan)!==1||!is_string($scope['case_uuid']??null)||!is_string($scope['student_invoice']??null)||$scope['student_invoice']===$invoice))throw SifException::conflict('Invalid USOC entity plan');
+        return $plan;
     }
 }

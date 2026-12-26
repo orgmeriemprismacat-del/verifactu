@@ -1282,7 +1282,8 @@ function mostrarModalPrevisualitzaFactura(id) {
 function uc004BindInvoiceLinkPanel(res, context) {
     var cfg = window.sifInvoicePaymentLinkConfig || {};
     var invoice = res.invoice || {};
-    if (!cfg.enabled || invoice.tipus_factura !== 'F1' || uc007InvoiceKinds(invoice).beforePayment !== true ||
+    var entity = Array.isArray(res.resolved_relations) && res.resolved_relations.some(function(rel){return rel.RELATION_TYPE === 'USOC_ENTITY';});
+    if (!cfg.enabled || invoice.tipus_factura !== 'F1' || (!entity && uc007InvoiceKinds(invoice).beforePayment !== true) ||
         !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(invoice.uuid_factura || '')) return;
     var panel = $('<section class="panel panel-default" style="margin-top:20px">');
     panel.append($('<div class="panel-heading" style="color:#fff;background:#496baa">').text('Enllaç de pagament de la factura'));
@@ -1307,8 +1308,10 @@ function uc004BindInvoiceLinkPanel(res, context) {
             (r.mail ? ' · Sol·licitud de correu registrada; pendent de confirmació.' : ''));
         actions.empty();
         button('Actualitzar estat', function(){request('READ');});
+        if(r.state==='PENDING'&&r.denial_candidate)button('Recuperar comanda denegada',function(){if(confirm('Verificar la denegació bancària i retirar la comanda original?'))request('RECOVER');},true);
+        if(r.recovered)info.text('Comanda denegada retirada amb evidència bancària. Actualitza l’estat per regenerar l’enllaç.');
         if (r.state === 'NOT_CREATED' && r.eligible) button('Generar enllaç', function(){
-            if(confirm('Es substituiran els enllaços originals íntegrament coberts per la factura. Continuar?')) request('PUBLISH');
+            if(confirm(entity?'Es crearà un enllaç exclusiu per a la quota de l’entitat, sense modificar el de l’alumne. Continuar?':'Es substituiran els enllaços originals íntegrament coberts per la factura. Continuar?')) request('PUBLISH');
         }, true);
         if (r.state === 'ACTIVE' || r.state === 'REVOKED') {
             if (r.eligible) button('Regenerar enllaç', function(){
@@ -1328,7 +1331,7 @@ function uc004BindInvoiceLinkPanel(res, context) {
                 if(confirm('Enviar l’enllaç al destinatari fiscal confirmat?')) request('RESEND');
             });
         }
-        if(r.state==='NOT_CREATED'&&!r.eligible) info.text('Aquesta factura no té una cobertura econòmica apta per substituir els enllaços originals.');
+        if(r.state==='NOT_CREATED'&&!r.eligible) info.text(r.partial_coverage ? 'Cobertura parcial: queden '+(r.uncovered_cents/100).toLocaleString('ca-ES',{style:'currency',currency:'EUR'})+' fora de la factura. Cal revisar el circuit d’emissió del romanent abans de substituir l’enllaç.' : 'Aquesta factura no disposa d’una cobertura econòmica apta per generar un enllaç.');
     }
     function request(action) {
         if(busy||!live())return;
