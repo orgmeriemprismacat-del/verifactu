@@ -68,7 +68,7 @@ final class ManualHistoricalReceiptFamily
                 $types[$p][$f]=$a['TIPUS_ASSIGNACIO'];$allocated[$p][$f]=($allocated[$p][$f]??0)+$n;$invoiceAllocated[$f]=($invoiceAllocated[$f]??0)+$n;
             }
         }
-        foreach($allocated as $p=>$rows)foreach($rows as $f=>$n)if(($linked[$p][$f]['cents']??null)!==$n)
+        foreach($allocated as $p=>$rows)foreach($rows as $f=>$n)if(($linked[$p][$f]['cents']??0)<$n)
             throw SifException::conflict('Original allocation differs from original fiscal lots');
         $coverage=[];$total=0;
         foreach($invoices as $f=>$invoice){
@@ -105,7 +105,12 @@ final class ManualHistoricalReceiptFamily
         }
         if(count(array_unique($order))!==count($order))throw SifException::conflict('Ambiguous historical fiscal ALTA order');
         $bindings=[];$uncovered=[];$split=false;$enlarge=false;$priorDelta=[];
-        foreach($linked as $f=>$l)if(!isset($existing[$f]))$priorDelta[$f]=$l['cents'];
+        foreach($linked as $f=>$l){
+            $allocated=$existing[$f]??0;
+            if($allocated>$l['cents'])throw SifException::conflict('Original assignment exceeds linked historical funds');
+            $missing=$l['cents']-$allocated;
+            if($missing>0)$priorDelta[$f]=$missing;
+        }
         foreach($family['unlinked'][$payment]??[] as $lot){
             $left=Money::cents($lot['amount']);$count=0;
             foreach($ids as $id){

@@ -220,13 +220,16 @@ final class SharedReceiptLegacyProjectionService
                 'movement_type' => (string) $row['PAYMENT_TYPE'],
             ];
         }
-        // Full historical links keep the original movement UUID, therefore
-        // the existing PACK/GRUP ownership and commercial-line checks still
-        // apply. Split attribution remains a distinct owner problem.
-        $fundSource=getenv('SIF_ENV')==='development'?\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($sifDb):'enrollment_fund_movement';
+        // A historical slice preserves its original immutable movement and
+        // owner. Read the fiscal attribution view in DEV; never use slices
+        // as a new economic balance or create another CHARGE.
+        $fundSource=getenv('SIF_ENV')==='development'?\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::fiscalSource($sifDb):'enrollment_fund_movement';
+        $sliceColumns=$fundSource==='enrollment_fund_movement_fiscal_attribution'
+            ?'fm.FISCAL_SLICE_ID, fm.ORIGINAL_AMOUNT,'
+            :'NULL AS FISCAL_SLICE_ID, NULL AS ORIGINAL_AMOUNT,';
         $lotStmt = $sifDb->prepare(
             'SELECT fm.UUID_PAYMENT, fm.UUID_FACTURA, fm.ID_FACTURA_LINIA,
-                    fm.ID_INSC_DESTI, fm.IMPORT, fm.MOVEMENT_TYPE,
+                    fm.ID_INSC_DESTI, fm.IMPORT, fm.MOVEMENT_TYPE, '.$sliceColumns.'
                     own.UUID_MOVEMENT AS OWNER_EVIDENCE,
                     own.SOURCE_TYPE AS OWNER_SOURCE_TYPE,
                     fl.SOURCE_TYPE AS FISCAL_SOURCE_TYPE,
@@ -257,6 +260,8 @@ final class SharedReceiptLegacyProjectionService
                 'amount' => (string) $row['IMPORT'],
                 'movement_type' => (string) $row['MOVEMENT_TYPE'],
                 'owner_evidence' => (string) ($row['OWNER_EVIDENCE'] ?? ''),
+                'fiscal_slice_id' => $row['FISCAL_SLICE_ID'] ?? null,
+                'original_amount' => $row['ORIGINAL_AMOUNT'] ?? null,
                 'owner_source_type' => (string) ($row['OWNER_SOURCE_TYPE'] ?? ''),
                 'fiscal_source_type' => (string) ($row['FISCAL_SOURCE_TYPE'] ?? ''),
                 'fiscal_source_id' => $row['FISCAL_SOURCE_ID'] ?? null,

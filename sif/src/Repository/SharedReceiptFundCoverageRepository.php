@@ -30,6 +30,23 @@ final class SharedReceiptFundCoverageRepository
             throw SifException::conflict('Shared fund coverage requires transaction and invoice routing');
         }
 
+        $fundSource=HistoricalFundFiscalLinkRepository::fiscalSource($db);
+        if($fundSource==='enrollment_fund_movement_fiscal_attribution'){
+            // Lock physical money, not the derived UNION view. The append-only
+            // attribution owner uses the very same original movement lock.
+            $raw=$db->prepare('SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_OPERATION=? ORDER BY UUID_MOVEMENT FOR UPDATE');
+            $raw->execute([$uuidOperation]);$raw->fetchAll(\PDO::FETCH_COLUMN);
+            $bound=$db->prepare('SELECT m.UUID_PAYMENT FROM historical_fund_fiscal_slice h JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=h.UUID_MOVEMENT WHERE m.UUID_OPERATION=? LIMIT 1');
+            $bound->execute([$uuidOperation]);$receipt=$bound->fetchColumn();
+            if($receipt!==false){
+                $q=$db->prepare('SELECT SOURCE_TYPE,SOURCE_ID FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE');
+                $q->execute([$uuidOperation]);$op=$q->fetch(\PDO::FETCH_ASSOC);
+                if(!$op||!preg_match('/^IDPAG:([1-9][0-9]*)(?:\|PACK:.+)?$/D',$op['SOURCE_ID'],$m)
+                    ||!in_array($op['SOURCE_TYPE'],['PACK_PAYMENT','GRUP_INVOICE'],true))
+                    throw SifException::conflict('Historic shared commercial identity unavailable');
+                (new \Prisma\Sif\Service\SharedReceiptLegacyProjectionService())->readDebtFamily($db,$uuidOperation,(string)$receipt,$op['SOURCE_TYPE']==='PACK_PAYMENT'?'PACK':'GRUP',(int)$m[1]);
+            }
+        }
         $rows = [];
         $byInvoice = [];
         $seenInvoices = [];
@@ -56,17 +73,18 @@ final class SharedReceiptFundCoverageRepository
                 throw SifException::conflict('Shared invoice has no immutable commercial line links');
             }
 
-            $fundStmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
+            $sliceColumn=$fundSource==='enrollment_fund_movement_fiscal_attribution'?'fm.FISCAL_SLICE_ID':'NULL AS FISCAL_SLICE_ID';
+            $fundStmt = $db->prepare(
                 'SELECT fm.ID_FACTURA_LINIA, fm.ID_INSC_DESTI, fm.IMPORT,
-                        fm.MOVEMENT_TYPE, pt.ESTAT, pt.TIPUS_MOVIMENT,
+                        fm.MOVEMENT_TYPE, pt.ESTAT, pt.TIPUS_MOVIMENT, fm.UUID_OPERATION, '.$sliceColumn.',
                         own.UUID_MOVEMENT AS VERIFIED_OWNERSHIP
-                 FROM enrollment_fund_movement fm
+                 FROM '.$fundSource.' fm
                  JOIN payment_transaction pt ON pt.UUID_PAYMENT = fm.UUID_PAYMENT
                  LEFT JOIN shared_receipt_fund_ownership own
                    ON own.UUID_MOVEMENT = fm.UUID_MOVEMENT
                   AND own.UUID_PAYMENT = fm.UUID_PAYMENT
                  WHERE fm.UUID_FACTURA = ?
-                 ORDER BY fm.ID FOR UPDATE'
+                 ORDER BY fm.ID, fm.ID_FACTURA_LINIA'.($fundSource==='enrollment_fund_movement_fiscal_attribution'?'':' FOR UPDATE')
             );
             $fundStmt->execute([$invoice]);
             $funds = [];
@@ -74,7 +92,8 @@ final class SharedReceiptFundCoverageRepository
                 if ((string) $lot['MOVEMENT_TYPE'] !== 'EXTERNAL_ALLOCATION'
                     || (string) $lot['ESTAT'] !== 'CONFIRMED'
                     || (string) $lot['TIPUS_MOVIMENT'] !== 'CHARGE'
-                    || trim((string) ($lot['VERIFIED_OWNERSHIP'] ?? '')) === '') {
+                    || trim((string) ($lot['VERIFIED_OWNERSHIP'] ?? '')) === ''
+                    || (($lot['FISCAL_SLICE_ID']??null)!==null&&($lot['UUID_OPERATION']??null)!==$uuidOperation)) {
                     throw SifException::conflict('Historic refund/transfer/unverified fund requires review');
                 }
                 $key = (int) $lot['ID_FACTURA_LINIA'];
