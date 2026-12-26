@@ -52,7 +52,6 @@ final class PartialInvoiceLinkRemainder
         if(array_keys($members)!==array_column($scope['members'],'id_insc')||!$m||(int)$m['IDPAG']!==$idpag
             ||(int)$m['ID']!==$member['line_id']||$m['TOTAL']!==InvoicePaymentLinkService::money($a['covered'])
             ||$memberPaid[$id]!==$a['covered']
-            ||($m['FISCAL_DOCUMENT']??$invoice)!==$invoice
             ||(isset($m['ORIGINAL_TOTAL'])&&$m['ORIGINAL_TOTAL']!==$m['TOTAL']))
             throw SifException::conflict('Partial fiscal capacity changed');
         $receipt=InvoicePaymentLinkService::one($db,"SELECT p.UUID_PAYMENT,i.SNAPSHOT_JSON
@@ -74,17 +73,35 @@ final class PartialInvoiceLinkRemainder
         if($requireProcessed&&!InvoicePaymentLinkService::one($db,"SELECT q.UUID_INTENT FROM redsys_callback_queue q JOIN redsys_payment_intent i ON i.UUID_INTENT=q.UUID_INTENT
             WHERE i.DS_ORDER=? AND q.STATUS='PROCESSED' AND q.UUID_PAYMENT=? AND q.UUID_FACTURA=?".$suffix,
             [$row['DS_ORDER'],$row['UUID_PAYMENT'],$invoice]))throw SifException::conflict('Wait for covered invoice projection');
-        $corrections=[];
+        $corrections=[];$effective=$invoice;
         if(isset($m['ORIGINAL_TOTAL'])){
             $original=GroupedUc004Coverage::readAll($db,$invoice,$db->inTransaction(),true,true);
             $state=GroupedUc004Coverage::correctionState($db,$invoice,$original,$db->inTransaction());
-            foreach($state['history'] as $uuid=>$proof){
-                if($proof['mode']!=='DIFERENCIES'||$proof['before'][$id]!==$proof['after'][$id])
-                    throw SifException::conflict('Corrected residual member requires reconciliation');
-                $corrections[]=$uuid;
-            }
+            $corrections=self::unchangedCorrectionChain($state['history'],$id,$m['ORIGINAL_TOTAL'],$invoice,$m['FISCAL_DOCUMENT']);
+            $effective=$m['FISCAL_DOCUMENT'];
         }
-        return $a+['corrections'=>$corrections,'invoice'=>$invoice,'payment'=>$row['UUID_PAYMENT'],'idpag'=>$idpag,'member_pending'=>$member['pending_cents'],'grouped'=>count($members)>1];
+        return $a+['corrections'=>$corrections,'invoice'=>$invoice,'effective_document'=>$effective,'payment'=>$row['UUID_PAYMENT'],'idpag'=>$idpag,'member_pending'=>$member['pending_cents'],'grouped'=>count($members)>1];
+    }
+
+    /** The fiscal replacement does not move cash or recreate a member debt.
+     * The grouped reader already verified each signed ALTA and UC069 confirmation.
+     * Accept only an unchanged member through the entire chronological history. */
+    public static function unchangedCorrectionChain(array $history,int $id,string $original,string $root,string $effective):array
+    {
+        $document=$root;$corrections=[];$terminal=false;
+        if($history===[])throw SifException::conflict('Missing corrected fiscal history');
+        foreach($history as $uuid=>$proof){
+            if($terminal||!is_string($uuid)||$uuid===$root
+                ||($proof['schema']??null)!=='UC004_MEMBER_CORRECTION_V1'
+                ||($proof['original']??null)!==$root
+                ||!in_array($proof['mode']??null,['DIFERENCIES','SUBSTITUCIO'],true)
+                ||($proof['before'][$id]??null)!==$original||($proof['after'][$id]??null)!==$original)
+                throw SifException::conflict('Corrected residual member requires reconciliation');
+            $corrections[]=$uuid;
+            if($proof['mode']==='SUBSTITUCIO'){$terminal=true;$document=$uuid;}
+        }
+        if($effective!==$document)throw SifException::conflict('Corrected residual fiscal identity changed');
+        return $corrections;
     }
 
     public static function assertReceiptLots(array $plan,array $members,array $lots):void
@@ -167,6 +184,11 @@ final class PartialInvoiceLinkRemainder
         if($intent['EXPECTED_AMOUNT']!==$p['amount']||($payload['totals']['total']??null)!==$p['amount']
             ||($f['payment']['before_payment_invoice_uuid']??null)!==null||($payload['course_receipt_existing_allocations']??[])!==[])
             throw SifException::conflict('Residual issuance does not match frozen native receipt');
+        if($a['effective_document']!==$a['invoice']) {
+            // Validate the effective recipient again inside atomic issuance.
+            // Neither the old recipient nor a new payer can override it.
+            (new CourseInstallmentBillingContinuityGuard())->check($db,$id,$idpag,$payload['billing']??[]);
+        }
         return $a;
     }
 }

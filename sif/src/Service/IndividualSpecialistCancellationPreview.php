@@ -80,6 +80,14 @@ final class IndividualSpecialistCancellationPreview
                         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,[$id]);
                         if((new PendingRefundCases($sif))->reservations($id)!==[])
                             throw SifException::conflict('Existing refund reservation requires review');
+                        // ENTITY_FINANCING has its own fiscal allocation ledger.
+                        // It must never be treated as an enrollment receipt lot.
+                        if($binding['owner']==='USOC'&&$scope['members'][$id]['usoc_model']==='ENTITY_FINANCING'){
+                            $quotas=UsocIndividualWithdrawalQuotas::read($sif,$id,$scope['idpag'],$scope['members'][$id]['payment_cents']);
+                            if(!$current())throw SifException::conflict('Specialist commercial scope changed');
+                            return ['ok'=>true,'read_only'=>true,'owner'=>'USOC','partitions'=>[],
+                                'quotas'=>$quotas,'separate_entity_refund_review'=>true];
+                        }
                         $plan=CourseCancellationSpecialistFac044::nativePlan($sif,$web,$binding,$scope,$person);
                         if(!$current())throw SifException::conflict('Specialist commercial scope changed');
                         return ['ok'=>true,'read_only'=>true,'owner'=>$binding['owner'],'partitions'=>self::summarize($plan)];

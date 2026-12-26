@@ -557,7 +557,8 @@ final class IntranetCancellationCommand
                 self::ensure(($reply['_http_status']??null)===200&&($reply['ok']??false)===true
                     &&($reply['read_only']??false)===true&&in_array($reply['owner']??null,['PACK','GRUP','USOC'],true)
                     &&is_array($reply['partitions']??null),'Cal revisar els titulars i els cobraments del circuit especialitzat.');
-                return ['ok'=>true,'phase'=>'SPECIALIST_REVIEW','owner'=>$reply['owner'],'partitions'=>$reply['partitions']];
+                return ['ok'=>true,'phase'=>'SPECIALIST_REVIEW','owner'=>$reply['owner'],'partitions'=>$reply['partitions'],
+                    'quotas'=>is_array($reply['quotas']??null)?$reply['quotas']:[]];
             }
             $projection=null;
             IntranetEnrollmentPaymentReader::read($id,$dni,$user,static function(array $p) use (&$projection):void {

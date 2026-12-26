@@ -226,6 +226,18 @@
                             +part.receipt_lots+' lots · '+part.documents+' documents fiscals a revisar';
                         result.append(line);
                     }
+                    if (Array.isArray(reply.quotas)) for (const quota of reply.quotas) {
+                        if (!['ALUMNE','ENTITAT'].includes(quota.payer_role)
+                            || !['total_cents','paid_cents','pending_cents'].every(key=>Number.isSafeInteger(quota[key])&&quota[key]>=0)
+                            || quota.paid_cents+quota.pending_cents!==quota.total_cents
+                            || typeof quota.invoice_issued!=='boolean'||quota.refund_authorized!==false) continue;
+                        const line=document.createElement('p');
+                        line.textContent=(quota.payer_role==='ALUMNE'?'Quota de l’alumne':'Quota de l’entitat USOC')
+                            +' · '+(quota.total_cents/100).toFixed(2)+' € · Cobrat: '+(quota.paid_cents/100).toFixed(2)
+                            +' € · Pendent: '+(quota.pending_cents/100).toFixed(2)+' €'
+                            +(quota.invoice_issued?'':' · Factura no emesa')+' · Sense autorització de devolució';
+                        result.append(line);
+                    }
                     result.append(' Pendent d’autorització del propietari econòmic i de vinculació a Gestió de devolucions.');
                     return;
                 }
