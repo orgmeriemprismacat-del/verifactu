@@ -310,6 +310,14 @@ final class IntranetCancellationCommand
                 [$row['ID'],$row['usuari'],$row['DNI']])!==null];
     }
 
+    /** Snapshot for the private specialist owner. Same WEB tutoring, archive
+     * and student suppression rules as the ordinary flow. */
+    public static function specialistNoticeContext(PDO $db,array $person,Usuari $user):array
+    {
+        $notices=self::notices($db,$person);
+        return ['notices'=>$notices,'mail'=>self::mailContext($db,$person,$user,$notices)];
+    }
+
     private static function phase(PDO $db,string $request,string $phase): void
     {
         $db->prepare('UPDATE '.self::TABLE.' SET phase=? WHERE request_id=?')->execute([$phase,$request]);

@@ -43,7 +43,7 @@ try {
         'from_name'=>getenv('SIF_SMTP_FROM_NAME')?:'PrisMa','dev_test_recipient'=>getenv('SIF_DEV_SMTP_TEST_RECIPIENT')
     ]):null;
     $worker=new CancellationQaWorker(new NotificationOutboxDeliveryService(new UuidGenerator()),
-        static fn(array $row)=>IntranetCancellationQaMail::prepare($web,$row),$transport);
+        static fn(array $row)=>IntranetCancellationQaMail::prepare($web,$row,$db),$transport);
     if ($batch) {
         $summary=$worker->processPending($db,(int)$argv[2]);
         echo json_encode($summary,JSON_THROW_ON_ERROR).PHP_EOL;

@@ -13,12 +13,16 @@ final class IntranetCancellationQaMail
         if (!$valid) throw new RuntimeException('Avís de baixa pendent de verificació',409);
     }
 
-    public static function prepare(PDO $web,array $row): array
+    public static function prepare(PDO $web,array $row,?PDO $sif=null): array
     {
         self::ensure(getenv('SIF_ENV')==='development' && getenv('INTRA_CANCELLATION_2008_QA')==='1'
             && ($row['STATUS']??null)==='PENDING' && ($row['TEMPLATE_VERSION']??null)==='v1');
         $payload=json_decode($row['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
         $request=$payload['request_id']??'';
+        if(is_string($request)&&str_starts_with($request,'SPECIALIST-')){
+            self::ensure($sif!==null);
+            return self::specialist($web,$sif,$row,$payload);
+        }
         $id=$payload['enrollment_id']??null;
         self::ensure(is_int($id) && $id>0 && is_string($request) && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$request)===1
             && ($row['CORRELATION_ID']??null)==='CANCELLATION|'.$request);
@@ -76,6 +80,32 @@ final class IntranetCancellationQaMail
         };
         self::ensure(($row['RECIPIENT_TYPE']??null)===$type && hash_equals($expected,$row['RECIPIENT_HASH']??''));
         $mail=IntranetCancellationModal::message($e,$paid,$choice,$refund,$tutor);
+        return ['target'=>$target,'subject'=>$mail['subject'],'html'=>$mail['body'].$mail['signature']];
+    }
+
+    private static function specialist(PDO $web,PDO $sif,array $row,array $payload):array
+    {
+        self::ensure($sif!==$web&&getenv('INTRA_CANCELLATION_2008_PAID')==='1');
+        $id=$payload['enrollment_id']??null;
+        self::ensure(is_int($id)&&$id>0);
+        $q=$sif->prepare('SELECT approval_hash,approval_json,ack_json FROM individual_specialist_cancellation WHERE enrollment_id=? LIMIT 2');
+        $q->execute([$id]);$jobs=$q->fetchAll(PDO::FETCH_ASSOC);
+        self::ensure(count($jobs)===1&&is_string($jobs[0]['ack_json'])&&$jobs[0]['ack_json']!=='');
+        $a=json_decode($jobs[0]['approval_json'],true,64,JSON_THROW_ON_ERROR);
+        $messages=\Prisma\Sif\Service\IndividualSpecialistCancellationNotices::messages($a,$jobs[0]['approval_hash']);
+        $target=$payload['destination']??'';$m=$messages[$target]??null;
+        self::ensure(is_array($m)&&$payload==$m['payload']);
+        foreach(['idempotency_key','template_code','template_version','recipient_type','recipient_hash','correlation_id'] as $field)
+            self::ensure(($row[strtoupper($field)]??null)===$m[$field]);
+        $q=$web->prepare("SELECT NOM,COGNOMS,CORREU,Grup,QUI_BAIXA,MOTIU_BAIXA FROM inscripcions WHERE ID=? AND `INSC CURS`='X' LIMIT 2");
+        $q->execute([$id]);$people=$q->fetchAll(PDO::FETCH_ASSOC);
+        self::ensure(count($people)===1&&$people[0]['QUI_BAIXA']===$a['binding']['actor']
+            &&$people[0]['MOTIU_BAIXA']===$a['intent']['reason']);
+        $e=$a['notice']['mail'];$person=$people[0];
+        self::ensure(($e['student_hash']??null)===hash('sha256',json_encode([$person['NOM'],$person['COGNOMS'],
+            $person['CORREU'],$person['Grup']],JSON_THROW_ON_ERROR)));
+        foreach(['NOM','COGNOMS','CORREU','Grup'] as $field)$e[$field]=$person[$field];
+        $mail=IntranetCancellationModal::specialistMessage($e,in_array($target,['TUTOR','RESGUARD_TUTOR'],true));
         return ['target'=>$target,'subject'=>$mail['subject'],'html'=>$mail['body'].$mail['signature']];
     }
 }

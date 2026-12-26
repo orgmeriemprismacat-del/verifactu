@@ -94,6 +94,7 @@ function project(c) {
     for (const h of c.history) check([h.date,h.actor,h.event].every(v=>typeof v==='string'));
     for (const p of c.charges) check([p.reference,p.method,p.owner].every(v=>typeof v==='string') && Number.isSafeInteger(p.cents) && p.cents>0);
     const {requested_cents:r,authorized_cents:a,confirmed_cents:f,reserved_cents:b}=c;
+    if(c.usoc_entity_account===true) check(['REVIEW','FISCAL_REVIEW'].includes(c.state)&&a===0&&f===0&&b===0&&c.manage===false&&c.decide===false);
     if(c.unallocated_receipt===true) check(((c.state==='REVIEW' && r>0) || (c.state==='FISCAL_REVIEW' && r===0 && c.allocation_status==='QUARANTINE_REVIEW') || (c.state==='CANCELLED' && r===0 && ['HANDED_OFF','CUSTODY_RESOLVED'].includes(c.allocation_status))) && a===0 && f===0 && b===0 && c.manage===false && c.decide===false);
     check([r,a,f,b,c.age_days].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=999999999999));
     // Missing or invalid acknowledgement is a review, not a closed case.
@@ -148,7 +149,7 @@ const changeOptionLabel = c => c.change_discount_percent===25?'Oferta exclusiva 
     c.change_discount_percent===0?'Canvi normal':'Opció encara no registrada';
 const canSettle=c=>c.state!=='COMPLETED' && c.g<2 && c.due>0 &&
     (c.confirmed_cents===0 || c.projection_status==='ACKNOWLEDGED');
-const badge = c => '<span class="tag state'+c.g+'">'+(c.unallocated_receipt===true?(c.allocation_status==='QUARANTINE_REVIEW'?'Rebut en quarantena':c.allocation_status==='CUSTODY_RESOLVED'?'Conciliació acreditada':c.allocation_status==='HANDED_OFF'?'Derivat al circuit econòmic':c.allocation_status==='ASSIGNED_REVIEW'?'Assignat · revisió':'Sense assignar'):c.resolution==='CHANGE_PENDING'?'Canvi de curs pendent':c.resolution==='TRANSFER_PROJECTION_PENDING'?'Traspàs pendent de tancar':c.resolution==='TRANSFERRED'?(c.transfer_projection_status==='ACKNOWLEDGED'?'Traspàs conciliat':'Traspàs pendent de revisar'):c.state==='COMPLETED'&&c.g!==4?'Retorn registrat':names[c.state])+'</span>';
+const badge = c => '<span class="tag state'+c.g+'">'+(c.usoc_entity_account===true?'Quota entitat USOC · revisió':c.unallocated_receipt===true?(c.allocation_status==='QUARANTINE_REVIEW'?'Rebut en quarantena':c.allocation_status==='CUSTODY_RESOLVED'?'Conciliació acreditada':c.allocation_status==='HANDED_OFF'?'Derivat al circuit econòmic':c.allocation_status==='ASSIGNED_REVIEW'?'Assignat · revisió':'Sense assignar'):c.resolution==='CHANGE_PENDING'?'Canvi de curs pendent':c.resolution==='TRANSFER_PROJECTION_PENDING'?'Traspàs pendent de tancar':c.resolution==='TRANSFERRED'?(c.transfer_projection_status==='ACKNOWLEDGED'?'Traspàs conciliat':'Traspàs pendent de revisar'):c.state==='COMPLETED'&&c.g!==4?'Retorn registrat':names[c.state])+'</span>';
 function draw() {
     $('cards').innerHTML=choice(7,true)+choice(2,true);
     $('menu').innerHTML=[6,0,1,2,3,4,5].map(i=>(i===4?'<hr>':'')+choice(i,false)).join('');
@@ -217,6 +218,7 @@ function payment(c) {
     const context='<h3>Cobrament original</h3>'+(charges||'Atribució pendent de revisió')+
         '<div class="hint">Import reservat · '+eur(c.reserved_cents)+'</div>'+
         (c.undecided>0&&c.state!=='REQUESTED'?'<div class="hint">Pendent de decidir · '+eur(c.undecided)+' (es manté reservat)</div>':'');
+    if(c.usoc_entity_account===true) return context+'<p class="hint">Compte fiscal de l’entitat USOC, independent de la matrícula. L’import no és saldo ni reserva de l’alumne i no hi ha cap devolució autoritzada des d’aquest expedient.</p>';
     if(c.unallocated_receipt===true) return context+(c.allocation_status==='QUARANTINE_REVIEW'?'<p class="hint">El rebut està en quarantena. No acredita cap import disponible ni permet una devolució.</p>':c.allocation_status==='CUSTODY_RESOLVED'?'<p class="hint">Conciliació acreditada per les fonts independents. No s’ha executat cap retorn des d’aquest expedient.</p>':c.allocation_status==='HANDED_OFF'?'<p class="hint">Revisió de custòdia derivada al propietari econòmic. No s’ha executat cap retorn des d’aquest expedient.</p>':c.allocation_status==='ASSIGNED_REVIEW'?'<p class="hint">Assignació confirmada a SIF. Queda pendent verificar la disposició econòmica; aquest expedient no autoritza cap retorn.</p>':'<p class="hint">El banc ha acreditat el cobrament, però SIF encara no l’ha assignat. No hi ha cap import autoritzat o disponible per retornar. Cal conciliar-ne la titularitat i l’aplicació fiscal.</p>');
     if (!canSettle(c) || !charges) return context+
         (c.state==='PARTIAL' && c.projection_status!=='ACKNOWLEDGED'

@@ -229,6 +229,19 @@ final class UsocCancellationExecutionService
             $this->stableKey($requestId, 'PREFLIGHT', 'FUNDS')
         );
 
+        // Fail closed on independent entity attribution BEFORE any payer R
+        // or REFUND can commit. The final handoff rechecks the locked account.
+        if (UsocEntityRefundOwner::selected()&&getenv('SIF_PENDING_REFUNDS_DEV')==='1'
+            &&getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1'&&getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')==='1'
+            &&($request['entity']['economic_action']==='DEFER_REFUND'||$request['entity']['fiscal_action']==='DEFER_FISCAL')) {
+            $payer=$this->payerPlan($plan,'entity');
+            (new \Prisma\Sif\Database\TransactionRunner($db))->run(static function(\PDO $tx)use($idInsc,$idpag,$payer):void{
+                $account=UsocEntityRefundOwner::lockedAccount($tx,$idInsc,(string)$payer['invoice_uuid']);
+                if($account['idpag']!==$idpag||$account['available_cents']!==\Prisma\Sif\Domain\DecimalAmount::cents($payer['max_refundable']))
+                    throw SifException::conflict('USOC deferred entity account differs from its plan');
+            });
+        }
+
         if ($existing === null) {
             // Persist the request only after BOTH independent preflights pass.
             // The repository locks the unique USOC financing case row and
@@ -411,6 +424,14 @@ final class UsocCancellationExecutionService
                 );
             }
 
+            // Deferred entity money is an independent invoice account.
+            // Never project it into the enrolled student's FAC044 lot ledger.
+            if (UsocEntityRefundOwner::selected()&&getenv('SIF_PENDING_REFUNDS_DEV')==='1'
+                &&getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1'&&getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')==='1') {
+                $case=(new PendingRefundCases($db))->recordDeferredUsocEntity($idInsc,$idpag,$requestId,$actorId,
+                    $payerResults['entity'],$request['entity']);
+                if($case!==null)$result['entity_pending_refund_case']=$case;
+            }
             $this->executions->complete($db, $requestId, $result);
             $db->commit();
         } catch (\Throwable $exception) {

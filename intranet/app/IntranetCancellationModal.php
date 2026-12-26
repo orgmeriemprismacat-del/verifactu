@@ -72,6 +72,19 @@ final class IntranetCancellationModal
         return ['subject'=>$subject,'body'=>strtr($body,$fields),'signature'=>$signature];
     }
 
+    /** A specialist case may involve another payer or a fiscal review. The
+     * student and internal copy must not imply a sum or promise a refund. */
+    public static function specialistMessage(array $e,bool $tutor):array
+    {
+        if($tutor)return self::message($e,null,'REVIEW',null,true);
+        [$fields,$signature]=self::mailFields($e,null);
+        $subject='Baixa de curs · '.trim(($e['NOM']??'').' '.($e['COGNOMS']??''));
+        if(preg_match('/[\\x00-\\x1f\\x7f]/',$subject))throw new RuntimeException('Missatge no vàlid');
+        $body=strtr('<p>Hem tramitat la baixa de [NOM_ALUMNE] [COG_ALUMNE] del curs <b>[TITOL]</b> (aula [AULA]).</p>'
+            .'<p>Si hi ha algun tràmit econòmic o fiscal pendent, es revisarà separadament. Aquest correu no confirma cap devolució.</p>',$fields);
+        return ['subject'=>$subject,'body'=>$body,'signature'=>$signature];
+    }
+
     private static function previews(array $e, ?int $paid, array $choices): string
     {
         [$fields,$signature]=self::mailFields($e,$paid);
