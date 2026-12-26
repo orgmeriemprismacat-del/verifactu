@@ -1283,10 +1283,11 @@ function uc004BindInvoiceLinkPanel(res, context) {
     var cfg = window.sifInvoicePaymentLinkConfig || {};
     var invoice = res.invoice || {};
     var entity = Array.isArray(res.resolved_relations) && res.resolved_relations.some(function(rel){return rel.RELATION_TYPE === 'USOC_ENTITY';});
+    var gift = Array.isArray(res.resolved_relations) && res.resolved_relations.some(function(rel){return rel.SOURCE_TYPE === 'REGAL';});
     var replacement = Array.isArray(res.rectifications) && res.rectifications.some(function(rect){
         return rect.UUID_FACTURA_RECTIFICATIVA === invoice.uuid_factura && rect.MODE_RECTIFICACIO === 'SUBSTITUCIO';
     });
-    if (!cfg.enabled || (!replacement && (invoice.tipus_factura !== 'F1' || (!entity && uc007InvoiceKinds(invoice).beforePayment !== true))) ||
+    if (!cfg.enabled || (!replacement && (invoice.tipus_factura !== 'F1' || (!entity && !gift && uc007InvoiceKinds(invoice).beforePayment !== true))) ||
         !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(invoice.uuid_factura || '')) return;
     var panel = $('<section class="panel panel-default" style="margin-top:20px">');
     panel.append($('<div class="panel-heading" style="color:#fff;background:#496baa">').text('Enllaç de pagament de la factura'));
@@ -1317,7 +1318,7 @@ function uc004BindInvoiceLinkPanel(res, context) {
         if(r.state==='PENDING'&&r.denial_candidate)button('Recuperar comanda denegada',function(){if(confirm('Verificar la denegació bancària i retirar la comanda original?'))request('RECOVER');},true);
         if(r.recovered)info.text('Comanda denegada retirada amb evidència bancària. Actualitza l’estat per regenerar l’enllaç.');
         if (r.state === 'NOT_CREATED' && r.eligible) button('Generar enllaç', function(){
-            if(confirm(entity?'Es crearà un enllaç exclusiu per a la quota de l’entitat, sense modificar el de l’alumne. Continuar?':r.partial_coverage?'Primer es cobrarà aquesta factura i, una vegada conciliada, l’enllaç original podrà cobrar només el romanent. Continuar?':r.shared_invoice_count>1?'Es generarà un únic enllaç per al saldo de totes les factures de l’operació. Se substituirà l’enllaç original compartit. Continuar?':'Es substituiran els enllaços originals íntegrament coberts per la factura. Continuar?')) request('PUBLISH');
+            if(confirm(gift?'Es generarà un enllaç per al saldo pendent del regal, sense emetre una nova factura. Continuar?':entity?'Es crearà un enllaç exclusiu per a la quota de l’entitat, sense modificar el de l’alumne. Continuar?':r.partial_coverage?'Primer es cobrarà aquesta factura i, una vegada conciliada, l’enllaç original podrà cobrar només el romanent. Continuar?':r.shared_invoice_count>1?'Es generarà un únic enllaç per al saldo de totes les factures de l’operació. Se substituirà l’enllaç original compartit. Continuar?':'Es substituiran els enllaços originals íntegrament coberts per la factura. Continuar?')) request('PUBLISH');
         }, true);
         if (r.state === 'ACTIVE' || r.state === 'REVOKED') {
             if (r.eligible) button('Regenerar enllaç', function(){

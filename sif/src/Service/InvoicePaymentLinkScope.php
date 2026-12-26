@@ -27,6 +27,8 @@ final class InvoicePaymentLinkScope
             || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $invoice)) {
             throw SifException::conflict('Invoice collection needs a separate WEB reader and owning SIF transaction');
         }
+        $gift=GiftInvoiceLinkScope::discover($sif,$invoice);
+        if($gift!==null)return GiftInvoiceLinkScope::readLocked($sif,$web,$invoice,$gift);
         $case=UsocEntityInvoiceLinkScope::discover($sif,$invoice);
         if($case!==null)return UsocEntityInvoiceLinkScope::readLocked($sif,$web,$invoice,$case);
         $shared=SharedInvoicePaymentLinkScope::discover($sif,$invoice);

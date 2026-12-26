@@ -77,6 +77,16 @@ foreach(['PACK','GRUP'] as $kind){
  check(!\Prisma\Sif\Service\InvoicePaymentReservationGuard::matchesMultiAllocation($plan,[$alloc[1]]));
  $badAlloc=$alloc;$badAlloc[0]['IMPORT_ASSIGNAT']='9.00';check(!\Prisma\Sif\Service\InvoicePaymentReservationGuard::matchesMultiAllocation($plan,$badAlloc));
  Shared::assertReceiptAllocations($alloc,[$invoice,$other],'100.00');
+ $family=['kind'=>$kind,'idpag'=>701,'member_ids'=>[11,12]];
+ $prior=['UUID_PAYMENT'=>'55555555-6666-7777-8888-999999999999','IMPORT'=>'100.00'];
+ $lots=[];
+ foreach($native['attributions'] as $x)$lots[]=['UUID_PAYMENT'=>$prior['UUID_PAYMENT'],'UUID_FACTURA'=>$x['uuid_factura'],'ID_FACTURA_LINIA'=>$x['invoice_line_id'],'ID_INSC_DESTI'=>$x['id_insc'],'UUID_OPERATION'=>$operation,'MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','IMPORT'=>$x['amount']];
+ $proof=\Prisma\Sif\Service\HistoricalSharedInvoiceLinkEvidence::scope($family,['invoice_collection'=>$frozen],[$invoice=>[],$other=>[]]);
+ \Prisma\Sif\Service\HistoricalSharedInvoiceLinkEvidence::assertLots($proof,$prior,$lots,$alloc);
+ reject(fn()=>\Prisma\Sif\Service\HistoricalSharedInvoiceLinkEvidence::scope($family,['invoice_collection'=>$frozen],[$invoice=>[]]));
+ reject(fn()=>\Prisma\Sif\Service\HistoricalSharedInvoiceLinkEvidence::assertLots($proof,$prior,array_slice($lots,1),$alloc));
+ $badLots=$lots;$badLots[0]['UUID_OPERATION']=$other;reject(fn()=>\Prisma\Sif\Service\HistoricalSharedInvoiceLinkEvidence::assertLots($proof,$prior,$badLots,$alloc));
+ reject(fn()=>\Prisma\Sif\Service\HistoricalSharedInvoiceLinkEvidence::assertLots($proof,$prior,$lots,$badAlloc));
  reject(fn()=>Shared::assertReceiptAllocations($alloc,[$invoice],'100.00'));
  reject(fn()=>Shared::assertReceiptAllocations($badAlloc,[$invoice,$other],'100.00'));
  $bad=$frozen;$bad['shared_lines'][2]['invoice_line_id']=15;reject(fn()=>Handler::plan($bad));

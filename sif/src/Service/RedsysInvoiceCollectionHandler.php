@@ -22,6 +22,7 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
         $scope=$snapshot['invoice_collection']??null;
         $invoice=$scope['uuid_factura']??null;
         if(!is_array($scope)||!is_string($invoice)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$invoice)||!preg_match('/^[0-9]{12}$/D',$order))throw SifException::conflict('Invalid invoice collection evidence');
+        if(($scope['kind']??null)===GiftInvoiceLinkScope::KIND)return GiftInvoiceLinkScope::settle($db,$this->web,$this->payments,$order,$snapshot);
         $plan=self::plan($scope);$shared=SharedInvoicePaymentLinkScope::isShared($scope);$native=$shared?SharedInvoicePaymentLinkScope::settlement($scope,$snapshot['shared_declared_payer']??null,$order):null;$entity=($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND;$ids=array_column($scope['members'],'id_insc');
         // Admit the process-local exception only for an already validated bank order.
         $prior=(new RedsysPaymentIntentRepository())->findByDsOrder($db,$order);
@@ -101,6 +102,7 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
     }
     public static function plan(array $scope):array
     {
+        if(($scope['kind']??null)===GiftInvoiceLinkScope::KIND)return GiftInvoiceLinkScope::plan($scope);
         $total=$scope['pending_cents']??null;$members=$scope['members']??null;$invoice=$scope['uuid_factura']??null;
         if(!is_int($total)||$total<=0||$total>999999999999||!is_array($members)||!array_is_list($members)||count($members)<1||count($members)>200||!is_string($invoice))throw SifException::conflict('Invalid frozen invoice collection plan');
         $sum=0;$plan=[];$last=0;$idpags=[];$lineIds=[];$paid=0;$shared=SharedInvoicePaymentLinkScope::isShared($scope);

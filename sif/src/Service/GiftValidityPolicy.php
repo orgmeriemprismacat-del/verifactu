@@ -78,24 +78,35 @@ final class GiftValidityPolicy
             FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
             WHERE a.UUID_FACTURA=? ORDER BY p.UUID_PAYMENT LIMIT 201".($db->inTransaction()?' FOR UPDATE':''));
         if(!$q||!$q->execute([$invoice]))throw SifException::unavailable('Gift installment evidence unavailable');
-        return self::manualInstallmentPlan($total,$q->fetchAll(\PDO::FETCH_ASSOC));
+        $rows=$q->fetchAll(\PDO::FETCH_ASSOC);$verified=[];
+        foreach($rows as $row)if($row['METODE']==='REDSYS'){
+            GiftInvoiceLinkScope::assertSettledCard($db,$invoice,$row);
+            $verified[$row['UUID_PAYMENT']]=$row['DS_ORDER'];
+        }
+        return self::manualInstallmentPlan($total,$rows,$verified);
     }
 
-    public static function manualInstallmentPlan(string $total,array $rows):array
+    public static function manualInstallmentPlan(string $total,array $rows,array $verifiedCards=[]):array
     {
         $cap=ManualLinkedSettlementPolicy::cents($total);$sum=0;$seen=[];$refs=[];$last=null;
         if($cap<=0||count($rows)>200)throw SifException::conflict('Invalid gift installment scope');
         foreach($rows as $row){
             $uuid=$row['UUID_PAYMENT']??null;$date=$row['DATA_MOVIMENT']??null;$reference=$row['REFERENCIA_BANCARIA']??null;
             $n=ManualLinkedSettlementPolicy::cents($row['IMPORT']??null);
+            $card=($row['METODE']??null)==='REDSYS';
+            $order=$row['DS_ORDER']??null;
+            $original=$card?($row['SOURCE_CHANNEL']??null)==='REDSYS'&&is_string($order)&&preg_match('/^[0-9]{12}$/D',$order)
+                &&is_string($uuid)&&($verifiedCards[$uuid]??null)===$order
+                :($row['METODE']??null)==='TRANSFERENCIA'&&($row['SOURCE_CHANNEL']??null)==='INTRANET'&&$order===null&&is_string($reference)&&trim($reference)!=='';
+            $receiptKey=$card?'CARD:'.$order:'TRANSFER:'.$reference;
             if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)||isset($seen[$uuid])
-                ||($row['ESTAT']??null)!=='CONFIRMED'||($row['TIPUS_MOVIMENT']??null)!=='CHARGE'||($row['METODE']??null)!=='TRANSFERENCIA'
-                ||($row['SOURCE_CHANNEL']??null)!=='INTRANET'||($row['DS_ORDER']??null)!==null||($row['IDPAG']??null)!==null||!is_string($reference)||trim($reference)===''||isset($refs[$reference])
+                ||($row['ESTAT']??null)!=='CONFIRMED'||($row['TIPUS_MOVIMENT']??null)!=='CHARGE'||!$original
+                ||($row['IDPAG']??null)!==null||isset($refs[$receiptKey])
                 ||(int)($row['ALLOCATION_COUNT']??0)!==1||($row['TIPUS_ASSIGNACIO']??null)!=='INVOICE_PAYMENT'
                 ||$row['IMPORT_ASSIGNAT']!==$row['IMPORT']||$n<=0||$sum+$n>$cap)
-                throw SifException::conflict('Gift installments require distinct fully assigned original transfers');
+                throw SifException::conflict('Gift installments require distinct fully assigned original receipts');
             self::expiryFromMovement($date); // validate real Madrid wall-clock date even for a partial
-            $seen[$uuid]=true;$refs[$reference]=true;$sum+=$n;
+            $seen[$uuid]=true;$refs[$receiptKey]=true;$sum+=$n;
             if($last===null||strcmp($date,$last)>0)$last=$date;
         }
         $ids=array_keys($seen);sort($ids,SORT_STRING);
