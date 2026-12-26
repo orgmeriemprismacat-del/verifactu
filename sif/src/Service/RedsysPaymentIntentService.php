@@ -457,6 +457,7 @@ final class RedsysPaymentIntentService
         try{
             SensitiveDiscountPaymentFence::beforeIntent($db,[
                 'source_type'=>$sourceType,'source_id'=>$sourceId,'idpag'=>$idpag,'snapshot'=>$snapshot]);
+            if(in_array($sourceType,['PACK','GRUP'],true))(new PaymentLinkSourceBlockGuard())->assertSharedLinkUsable($db,$idpag??0,$snapshot);
             if(in_array(getenv('SIF_ENV'),['development','dev'],true)&&in_array($sourceType,['CURS','USOC_ALUMNE'],true)){
                 (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,(int)$sourceId);
                 Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($db,(int)$sourceId);

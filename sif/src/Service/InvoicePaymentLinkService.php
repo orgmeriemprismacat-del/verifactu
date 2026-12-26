@@ -68,7 +68,8 @@ final class InvoicePaymentLinkService
             }else{
                 self::execute($db,"UPDATE invoice_payment_link SET VERSION_NO=?,STATE='ACTIVE',SCOPE_JSON=?,EXPIRES_AT=?,ACTOR_ID=? WHERE UUID_FACTURA=? AND VERSION_NO=?",[$next,self::json($snapshot),$expires,$actor,$invoice,$version],1);
             }
-            foreach(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND?[]:$scope['members'] as $member){
+            if(SharedInvoicePaymentLinkScope::isShared($scope))SharedInvoicePaymentLinkScope::blockOriginal($db,$scope,$row!==null,$actor);
+            foreach((($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND||SharedInvoicePaymentLinkScope::isShared($scope))?[]:$scope['members'] as $member){
                 if($member['pending_cents']===0)continue;
                 $decision=InvoicePaymentLinkCoveragePolicy::decide($member['original_pending_cents']??$member['pending_cents'],$member['pending_cents'],true,$member['bank_review_required']);
                 if(!in_array($decision['action'],['REVOKE','RESTRICT'],true))throw SifException::conflict('Original link scope not fully covered');
@@ -109,7 +110,7 @@ final class InvoicePaymentLinkService
         unset($result['url']);return $result;
     }
 
-    public function checkout(PDO $db,PDO $web,string $token,bool $start):array
+    public function checkout(PDO $db,PDO $web,string $token,bool $start,?string $payerDocument=null):array
     {
         InvoicePaymentLinkRuntime::assertAdmission($db,$web);
         $identity=InvoicePaymentLinkToken::verify($token,InvoicePaymentLinkRuntime::key());
@@ -117,7 +118,7 @@ final class InvoicePaymentLinkService
         if(!$initial)throw SifException::notFound('Invoice link unavailable');
         $invoice=$initial['UUID_FACTURA'];
         if($initial['STATE']==='PENDING')return InvoicePaymentLinkRecovery::resume($db,$invoice,$identity,$start);
-        return $this->underScope($db,$web,$invoice,function(array $scope,callable $checkpoint)use($db,$invoice,$identity,$start):array{
+        return $this->underScope($db,$web,$invoice,function(array $scope,callable $checkpoint)use($db,$invoice,$identity,$start,$payerDocument):array{
             $row=self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
             if(!$row||$row['PUBLIC_ID']!==$identity['public_id']||(int)$row['VERSION_NO']!==$identity['version']||$row['STATE']!=='ACTIVE'||!self::current($row))
                 throw SifException::conflict('Invoice link no longer active');
@@ -127,11 +128,13 @@ final class InvoicePaymentLinkService
             $f=self::one($db,'SELECT NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$scope['fiscal_document']??$invoice]);
             if(!$f)throw SifException::conflict('Fiscal document unavailable');
             $amount=self::money($scope['pending_cents']);
-            $result=['invoice_number'=>$f['NUM_VISIBLE'],'amount'=>$amount];
+            $shared=SharedInvoicePaymentLinkScope::isShared($scope);
+            $result=['invoice_number'=>$f['NUM_VISIBLE'],'amount'=>$amount,'payer_required'=>$shared];
             if(!$start)return $result;
             $merchant=InvoicePaymentLinkRuntime::merchant();
             $order=(new RedsysDsOrderGenerator())->generate();
             $snap=['invoice_collection'=>self::canonical($scope),'link_version'=>(int)$row['VERSION_NO'],'public_id'=>$row['PUBLIC_ID']];
+            if($shared)$snap['shared_declared_payer']=SharedDeclaredPayerIdentityPolicy::classify($payerDocument??'');
             // Only this owner is allowed to insert this source. Generic intent
             // endpoints reject the source; all member locks are already held.
             $intent=(new RedsysPaymentIntentRepository())->insert($db,[
@@ -150,14 +153,15 @@ final class InvoicePaymentLinkService
     {
         self::uuid($invoice);
         $case=UsocEntityInvoiceLinkScope::discover($db,$invoice);
-        $members=$case!==null?[(int)$case['ID_INSC']=>[]]:GroupedUc004Coverage::readAll($db,$invoice,false,false,true);
+        $shared=$case===null?SharedInvoicePaymentLinkScope::discover($db,$invoice):null;
+        $members=$case!==null?[(int)$case['ID_INSC']=>[]]:($shared!==null?array_fill_keys($shared['ids'],[]):GroupedUc004Coverage::readAll($db,$invoice,false,false,true));
         // The monetary root stays stable. readLocked verifies the effective document after locks.
-        return TransitionalProjectionIngress::runOrdinaryScope($db,$web,array_keys($members),function(callable $checkpoint)use($db,$web,$invoice,$members,$run,$case):array{
+        return TransitionalProjectionIngress::runOrdinaryScope($db,$web,array_keys($members),function(callable $checkpoint)use($db,$web,$invoice,$members,$run,$case,$shared):array{
             if(!InvoicePaymentLinkRuntime::enabled()||!$db->beginTransaction())throw SifException::unavailable('Invoice custody unavailable');
             try{
                 $scope=(new InvoicePaymentLinkScope())->readLocked($db,$web,$invoice);
                 SensitiveDiscountPaymentFence::lockAndAssertIds($db,array_keys($members));
-                if(array_column($scope['members'],'id_insc')!==array_keys($members)||(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND)!==($case!==null))throw SifException::conflict('Invoice member set changed');
+                if(array_column($scope['members'],'id_insc')!==array_keys($members)||(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND)!==($case!==null)||SharedInvoicePaymentLinkScope::isShared($scope)!==($shared!==null))throw SifException::conflict('Invoice member set changed');
                 $result=$run($scope,$checkpoint);$checkpoint();
                 if(!$db->commit())throw SifException::unavailable('Invoice custody commit uncertain');
                 return $result;
@@ -179,6 +183,7 @@ final class InvoicePaymentLinkService
         if(!empty($scope['historical_lots'])){$history=$scope['historical_lots'];ksort($history,SORT_STRING);$canonical['historical_lots']=$history;}
         if(isset($scope['fiscal_document'])){self::uuid($scope['fiscal_document']);if($scope['fiscal_document']!==$scope['uuid_factura'])$canonical['fiscal_document']=$scope['fiscal_document'];}
         if(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND)$canonical+=['kind'=>$scope['kind'],'case_uuid'=>$scope['case_uuid'],'student_invoice'=>$scope['student_invoice']];
+        if(SharedInvoicePaymentLinkScope::isShared($scope))$canonical+=array_intersect_key($scope,array_flip(['kind','uuid_operation','shared_idpag','recipient_key','issue_order']));
         return $canonical;
     }
     public static function assertScope(array $row,array $scope):void
@@ -190,6 +195,7 @@ final class InvoicePaymentLinkService
     private static function assertOriginalBlocks(PDO $db,array $scope):void
     {
         if(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND)return;
+        if(SharedInvoicePaymentLinkScope::isShared($scope)){SharedInvoicePaymentLinkScope::assertBlocked($db,$scope);return;}
         foreach($scope['members'] as $m){if($m['pending_cents']===0)continue;
             $rows=self::rows($db,"SELECT SOURCE_TYPE,REASON_CODE FROM payment_link_source_block WHERE SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=? AND IDPAG=? FOR UPDATE",[(string)$m['id_insc'],$m['idpag']]);
             if(isset($m['original_pending_cents'])){if($rows!==[])throw SifException::conflict('Residual original link blocked');continue;}

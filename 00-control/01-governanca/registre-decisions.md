@@ -5260,3 +5260,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 - 26/12/2026 · [Actualització DEC-INTRA-FACTURA-MANUAL-TERMINALS-2026-12-25-01](./DEC-INTRA-FACTURA-MANUAL-TERMINALS-2026-12-25-01.md): ACK de factura i cobrament USOC entitat dins els propietaris, reconciliació separada; substitueix només el checkpoint postcommit antic per als nous comandaments. Proves pures PASS, QA física NV i flags intactes.
 
 - 26/12/2026 · [DEC-INTRA-FAC044-REMAINDER-MASS-SCOPE-2026-12-26-01](./DEC-INTRA-FAC044-REMAINDER-MASS-SCOPE-2026-12-26-01.md): aplicació fiscal del saldo residual REGAL després de retorns acreditats i executor privat de reserva per anul·lació UC071 multiàmbit amb segells i ACK. Increment parcial, resta matrícula, especialistes i UC071 ordinari/connexió pública. OFF, QA física NV.
+
+- 26/12/2026 · [Terminal compartit PACK/GRUP i caducitat REGAL](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): F1 íntegra sense diners ni TPV previs, revocació IDPAG i lots natius; dret REGAL fraccionat a partir del pagament íntegre (implementació parcial REGAL pendent). Cap flag, migració o GO.
