@@ -29,7 +29,8 @@ final class UsocEntityRefundOwner
     {
         if(!self::selected()||strtoupper((string)($payload['movement_type']??''))!=='REFUND')return;
         foreach($payload['allocations']??[] as $part){
-            $uuid=$part['uuid_factura']??null;if(!is_string($uuid)||$uuid==='')continue;
+            $uuid=$part['uuid_factura']??null;if(!is_string($uuid)||trim($uuid)==='')continue;
+            $uuid=trim($uuid);
             $case=(new UsocFinancingCaseRepository(new UuidGenerator()))->findByEntityInvoice($db,$uuid);
             $related=InvoicePaymentLinkService::rows($db,"SELECT SOURCE_ID FROM fact_rels WHERE UUID_FACTURA=? AND RELATION_TYPE='USOC_ENTITY' LIMIT 1",[$uuid]);
             if($case===null&&$related===[])continue;
@@ -57,10 +58,11 @@ final class UsocEntityRefundOwner
             $cents=DecimalAmount::cents($entry['IMPORT_ASSIGNAT']??'');
             self::need(is_string($uuid)&&$uuid!==''&&!isset($seen[$uuid])
                 &&($entry['ESTAT']??null)==='CONFIRMED'
+                &&array_key_exists('IDPAG',$entry)&&$entry['IDPAG']===null
                 &&(int)($entry['ALLOCATION_COUNT']??0)===1&&(int)($entry['FUND_COUNT']??-1)===0
                 &&$cents>0&&$cents===DecimalAmount::cents($entry['IMPORT']??''));
             $seen[$uuid]=true;
-            if($kind==='CHARGE'&&in_array($type,['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true)){
+            if($kind==='CHARGE'&&$type==='INVOICE_PAYMENT'){
                 self::need($charged<=999999999999-$cents);$charged+=$cents;
             }elseif($kind==='REFUND'&&$type==='INVOICE_REFUND'){
                 self::need($refunded<=999999999999-$cents);$refunded+=$cents;
@@ -91,7 +93,7 @@ final class UsocEntityRefundOwner
         // Any historical enrollment source or consumer for this invoice is
         // a reconciliation case, even if its net balance happens to be zero.
         self::need(InvoicePaymentLinkService::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$invoice])===[]);
-        $entries=InvoicePaymentLinkService::rows($db,"SELECT p.UUID_PAYMENT,p.ESTAT,p.TIPUS_MOVIMENT,p.IMPORT,
+        $entries=InvoicePaymentLinkService::rows($db,"SELECT p.UUID_PAYMENT,p.ESTAT,p.TIPUS_MOVIMENT,p.IMPORT,p.IDPAG,
             a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,
             (SELECT COUNT(*) FROM payment_allocation b WHERE b.UUID_PAYMENT=p.UUID_PAYMENT) AS ALLOCATION_COUNT,
             (SELECT COUNT(*) FROM enrollment_fund_movement m WHERE m.UUID_PAYMENT=p.UUID_PAYMENT) AS FUND_COUNT
