@@ -46,7 +46,7 @@ final class InvoicePaymentLinkRecovery
                     throw SifException::conflict('Pending invoice authorization changed');
                 $snapshot=json_decode($intent['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
                 if(($snapshot['public_id']??null)!==$link['PUBLIC_ID']||($snapshot['link_version']??null)!==$version
-                    ||$intent['EXPECTED_AMOUNT']!==InvoicePaymentLinkService::money($snapshot['invoice_collection']['pending_cents']??0)
+                    ||$intent['EXPECTED_AMOUNT']!==InvoicePaymentLinkService::expectedAmount($snapshot)
                     ||(new PayloadIdempotencyValidator())->calculateHash($snapshot['invoice_collection']??[])!==(new PayloadIdempotencyValidator())->calculateHash(json_decode($link['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR)))
                     throw SifException::conflict('Invoice order custody differs');
                 if($external!==null){
@@ -74,7 +74,7 @@ final class InvoicePaymentLinkRecovery
     /** Reopen the already reserved order, never create a second DS_ORDER.
      * A signed envelope (including error/review) closes this browser path.
      * There is no release for an expired order without verified bank proof. */
-    public static function resume(PDO $db,string $invoice,array $identity,bool $start):array
+    public static function resume(PDO $db,string $invoice,array $identity,bool $start,?string $giftAmount=null):array
     {
         $row=InvoicePaymentLinkService::one($db,'SELECT DS_ORDER FROM invoice_payment_link WHERE UUID_FACTURA=? AND STATE=\'PENDING\'',[$invoice]);
         $order=$row['DS_ORDER']??null;
@@ -95,8 +95,11 @@ final class InvoicePaymentLinkRecovery
                 $frozen=json_decode($link['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR);
                 if(($snapshot['public_id']??null)!==$link['PUBLIC_ID']||($snapshot['link_version']??null)!==$identity['version']
                     ||(new PayloadIdempotencyValidator())->calculateHash($snapshot['invoice_collection']??[])!==(new PayloadIdempotencyValidator())->calculateHash($frozen)
-                    ||$intent['EXPECTED_AMOUNT']!==InvoicePaymentLinkService::money($frozen['pending_cents'])
+                    ||$intent['EXPECTED_AMOUNT']!==InvoicePaymentLinkService::expectedAmount($snapshot)
                     ||$intent['TERMINAL']!==InvoicePaymentLinkRuntime::merchant()['terminal'])throw SifException::conflict('Pending invoice order changed');
+                if($giftAmount!==null&&(($frozen['kind']??null)!==GiftInvoiceLinkScope::KIND
+                    ||InvoicePaymentLinkService::money(GiftInvoiceLinkScope::requestedCents($frozen,$giftAmount))!==$intent['EXPECTED_AMOUNT']))
+                    throw SifException::conflict('Original reserved payment amount differs');
                 $document=InvoicePaymentLinkService::documentForScope($db,$frozen);
                 if($document!==$invoice){
                     $f=InvoicePaymentLinkService::one($db,'SELECT NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$document]);
