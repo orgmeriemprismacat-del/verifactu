@@ -75,6 +75,7 @@ final class RedsysUnallocatedReceiptOwner
               AND EXISTS(SELECT 1 FROM redsys_signed_callback_evidence e WHERE BINARY e.DS_ORDER=BINARY n.DS_ORDER
                 AND BINARY e.PAYLOAD_HASH=BINARY n.PAYLOAD_HASH AND e.STATUS='CAPTURED')
               AND ((q.STATUS='INCIDENT' AND (c.case_id IS NULL OR (c.state='REVIEW' AND (c.version=1 OR JSON_UNQUOTE(JSON_EXTRACT(c.display_json,'$.allocation_status'))='CUSTODY_OPEN'))))
+                OR (q.STATUS='INCIDENT' AND c.state='FISCAL_REVIEW' AND JSON_UNQUOTE(JSON_EXTRACT(c.display_json,'$.allocation_status'))='CUSTODY_ENROLLMENT_PROJECTION_PENDING')
                 OR (q.STATUS='PROCESSED' AND c.version IN (1,2) AND c.state='REVIEW'))
             ORDER BY q.ID LIMIT 101",[$after]);
         $more=count($rows)>100;$rows=array_slice($rows,0,100);

@@ -72,7 +72,7 @@ final class RedsysReceiptDisposition
         $decision=$b['decision']??null;
         $payment=$b['uuid_payment']??null;$amount=$b['amount_cents']??null;
         $hash=$b['receipt_sha256']??null;$assignment=$c['assignment_sha256']??null;
-        self::need(in_array($decision,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE','FULL_RETURN_UNALLOCATED','CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF','CUSTODY_ASSIGN_GIFT_INVOICE','CUSTODY_ASSIGN_GIFT_REMAINDER','CUSTODY_ASSIGN_ENROLLMENT_INVOICE'],true)
+        self::need(in_array($decision,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE','FULL_RETURN_UNALLOCATED','CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF','CUSTODY_ASSIGN_GIFT_INVOICE','CUSTODY_ASSIGN_GIFT_REMAINDER','CUSTODY_ASSIGN_ENROLLMENT_INVOICE','CUSTODY_ASSIGN_ENROLLMENT_REMAINDER'],true)
             && ($c['decision']??null)===$decision && ($c['uuid_payment']??null)===$payment
             && ($c['amount_cents']??null)===$amount&&($c['receipt_sha256']??null)===$hash
             && is_bool($c['no_refund_due']??null)
@@ -88,7 +88,7 @@ final class RedsysReceiptDisposition
                 && CourseReceiptOwnershipJournal::uuid($c['invoice_uuid']??null));
             $result+=['bank_balance_cents'=>$amount,'invoice_uuid'=>$c['invoice_uuid']];
         }
-        elseif ($decision==='CUSTODY_ASSIGN_GIFT_REMAINDER') {
+        elseif (in_array($decision,['CUSTODY_ASSIGN_GIFT_REMAINDER','CUSTODY_ASSIGN_ENROLLMENT_REMAINDER'],true)) {
             $balance=$b['bank_balance_cents']??null;$returned=$b['return_cents']??null;$returnsHash=$b['returns_sha256']??null;
             self::need(CourseReceiptOwnershipJournal::uuid($payment)&&CourseReceiptOwnershipJournal::sha($hash)
                 && CourseReceiptOwnershipJournal::sha($assignment)&&$amount>0&&$c['no_refund_due']===true
@@ -379,6 +379,22 @@ final class RedsysReceiptDisposition
             if (count($r)!==1) return false;
             $r=$r[0];$d=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
             $e=json_decode($r['allocation_json']??'null',true,16,JSON_THROW_ON_ERROR);
+            // The quarantine fence can acknowledge an attributed receipt
+            // only after the actual root and (if needed) causal WEB ACK.
+            // This does not certify the payer or authorize UC071's transfer.
+            if($r['action_name']==='custody_enrollment_assigned'){
+                $signed=$e['disposition']??null;
+                if($r['case_id']!==$id['case_id']||$r['state']!=='CANCELLED'
+                    ||(int)$r['requested_cents']!==0||(int)$r['authorized_cents']!==0
+                    ||(int)$r['confirmed_cents']!==0||(int)$r['reserved_cents']!==0
+                    ||($d['unallocated_receipt']??false)!==true||($d['allocation_status']??null)!=='CUSTODY_ENROLLMENT_ASSIGNED'
+                    ||($d['quarantine_fingerprint']??null)!==$fp||($e['previous']['custody_fingerprint']??null)!==$fp
+                    ||($d['custody_balance_cents']??null)!==0||($e['ds_order']??null)!==$order||!is_array($signed)
+                    ||self::rows($db,'SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$id['case_id']])!==[])return false;
+                foreach(['bank_sha256','commercial_sha256','source_sha256','pair_sha256'] as $k)
+                    if(!CourseReceiptOwnershipJournal::sha($signed[$k]??null))return false;
+                return RedsysCustodyEnrollmentAssignment::verifyFinal($db,$order,$e);
+            }
             if ($r['case_id']!==$id['case_id']||$r['state']!=='CANCELLED'
                 || (int)$r['requested_cents']!==0||(int)$r['authorized_cents']!==0||(int)$r['confirmed_cents']!==0||(int)$r['reserved_cents']!==0
                 || ($d['unallocated_receipt']??false)!==true

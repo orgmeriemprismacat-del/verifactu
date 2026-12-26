@@ -131,3 +131,44 @@ foreach(['paid_before'=>'1.00','contract_total'=>'71.00','before_payment_invoice
     $bad=$snapshot;$bad['payment'][$k]=$v;reject(fn()=>E::scope($intent,$bad));
 }
 echo "PASS CURS custody assignment; exact signed identity and first fraction only\n";
+
+$enrollRemBank=array_replace($remBank,['decision'=>'CUSTODY_ASSIGN_ENROLLMENT_REMAINDER']);
+$enrollRemCommercial=array_replace($remCommercial,['decision'=>'CUSTODY_ASSIGN_ENROLLMENT_REMAINDER']);
+$enrollRem=D::validateFacts($enrollRemBank,$enrollRemCommercial);
+E::assertAssignment($oldR,$enrollRem);
+reject(fn()=>E::assertAssignment($old,$enrollRem));
+reject(fn()=>E::assertAssignment($changed,$enrollRem));
+reject(fn()=>D::validateFacts($enrollRemBank,array_replace($enrollRemCommercial,['bank_balance_cents'=>7200])));
+echo "PASS CURS residual after exact original bank return history\n";
+require dirname(__DIR__).'/src/Service/TransitionalEnrollmentPaymentProjection.php';
+use Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection as P;
+$case=\Prisma\Sif\Service\RedsysUnallocatedReceiptOwner::identity('1234A')['case_id'];
+$root='30000000-0000-4000-8000-000000000003';
+$effect=['movement_uuid'=>$root,'origin'=>null,'destination'=>123,'cents'=>5200];
+$base=[123=>['idpag'=>456,'before_cents'=>0]];
+$projection=P::plan('CUSTODY_CHARGE',[$effect],$base,$case);
+check($projection['custody_case_id']===$case&&$projection['refund_case_id']===null);
+check(P::normalizeStored($projection)===$projection&&P::recoveryDisposition($projection,[123=>0])==='APPLY'
+    &&P::recoveryDisposition($projection,[123=>5200])==='ALREADY_APPLIED');
+reject(fn()=>P::recoveryDisposition($projection,[123=>7200]));
+reject(fn()=>P::plan('CUSTODY_CHARGE',[$effect],[123=>['idpag'=>456,'before_cents'=>1]],$case));
+reject(fn()=>P::plan('CUSTODY_CHARGE',[array_replace($effect,['origin'=>456])],$base,$case));
+reject(fn()=>P::normalizeStored(array_replace($projection,['custody_case_id'=>'20000000-0000-4000-8000-000000000001'])));
+$oldAccount=['schema'=>'FAC044_CUSTODY_ENROLLMENT_ACCOUNT_V1','web'=>['paid_cents'=>0,'state'=>'M','paid_date'=>null]];
+$ordered=$oldAccount;ksort($ordered['web']);
+check(E::accountDigest($oldAccount)===E::accountDigest($ordered));
+check(E::accountDigest($oldAccount)===\Prisma\Sif\Service\RedsysCustodyGiftAssignment::digest($oldAccount));
+echo "PASS custody projection canonical absolute target and idempotent retry; altered scope and legacy JSON ordering\n";
+$prepId='30000000-0000-4000-8000-000000000004';$ackId='30000000-0000-4000-8000-000000000005';
+$prepareRow=['UUID_EVENT'=>$prepId,'RESOURCE_TYPE'=>'TRANSITIONAL_FUND_PROJECTION','RESOURCE_ID'=>'123',
+    'CORRELATION_ID'=>$projection['operation'],'ACTION'=>'FUND_PROJECTION_PREPARED','RESULT'=>'PENDING','CAUSATION_ID'=>null,
+    'BEFORE_HASH'=>null,'AFTER_HASH'=>$projection['sha256'],'CHANGESET_JSON'=>json_encode($projection,JSON_THROW_ON_ERROR)];
+$ackRow=array_replace($prepareRow,['UUID_EVENT'=>$ackId,'ACTION'=>'FUND_PROJECTION_ACK','RESULT'=>'APPLIED','CAUSATION_ID'=>$prepId]);
+check(P::decodeJournal($projection['operation'],[$prepareRow])['acknowledged']===false);
+check(P::decodeJournal($projection['operation'],[$prepareRow,$ackRow])['acknowledged']===true);
+reject(fn()=>P::decodeJournal($projection['operation'],[$prepareRow,array_replace($ackRow,['CAUSATION_ID'=>$root])]));
+reject(fn()=>P::decodeJournal($projection['operation'],[$prepareRow,$ackRow,$ackRow]));
+$oldTransfer=P::plan('TRANSFER',[['movement_uuid'=>$root,'origin'=>123,'destination'=>124,'cents'=>100]],
+    [123=>['idpag'=>456,'before_cents'=>500],124=>['idpag'=>457,'before_cents'=>0]]);
+check(!isset($oldTransfer['custody_case_id'])&&P::normalizeStored($oldTransfer)===$oldTransfer);
+echo "PASS custody causal PREPARE/ACK, replay and unchanged legacy transfer journal\n";
