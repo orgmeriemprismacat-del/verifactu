@@ -699,12 +699,13 @@ final class PendingRefundRuntimeOwner
             throw new \DomainException('FAC044 original recovery scope differs');
         foreach ($baseline as $id=>$scope) {
             $row=$rows[$id];
-            if (!is_int($id) || $id<1 || !is_array($scope) || count($scope)!==2
+            if (!is_int($id) || $id<1 || !is_array($scope) || count($scope)!==(isset($scope['shared_family'])?3:2)
                 || !is_int($scope['idpag']??null) || $scope['idpag']<1
                 || !is_int($scope['before_cents']??null) || $scope['before_cents']<0
                 || ($row['enrollment_id']??null)!==$id
                 || ($row['idpag']??null)!==$scope['idpag']
-                || ($row['payment_cents']??null)!==$scope['before_cents'])
+                || ($row['payment_cents']??null)!==$scope['before_cents']
+                || ($row['shared_family']??null)!==($scope['shared_family']??null))
                 throw new \DomainException('FAC044 original WEB baseline changed');
         }
     }
@@ -739,14 +740,22 @@ final class PendingRefundRuntimeOwner
                     throw new \RuntimeException('FAC044 reconciliation transaction lost');
                 PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
                 $rows=[];
-                foreach ($baseline as $enrollment=>$row)
-                    $rows[$enrollment]=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$enrollment);
+                foreach ($baseline as $enrollment=>$row){
+                    if(isset($row['shared_family'])){
+                        $f=RefundRegistrationSharedFamily::web($web,$enrollment,$row['idpag'],$row['shared_family']);
+                        CourseCancellationSpecialistLease::assertIdlePay($sif,$f);
+                        $rows[$enrollment]=['enrollment_id'=>$enrollment,'idpag'=>$f['idpag'],
+                            'payment_cents'=>$f['members'][$enrollment]['payment_cents'],'shared_family'=>$row['shared_family']];
+                    }else $rows[$enrollment]=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$enrollment);
+                }
                 self::assertGapBaseline($baseline,$rows);
             };
             $before=function(array $baseline)use($sif,$web,&$attempted,&$scope,$read):bool {
                 $read($baseline);
                 $scope=$baseline;
                 if (!$this->acquire($sif,$web,$scope,$attempted)) return false;
+                if(array_filter($scope,static fn(array $r):bool=>isset($r['shared_family'])))
+                    RefundRegistrationSharedFamily::assertLocks($sif,$web,$scope);
                 $read($scope);
                 return $this->fence->held($sif,$web,$scope)===true;
             };

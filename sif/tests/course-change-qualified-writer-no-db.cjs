@@ -44,4 +44,6 @@ for(const file of ['IntranetCourseChangeCommand','IntranetPaidCourseChangePrepar
 assert.ok(read('intranet/app/IntranetCourseChangeUnpaidNoticeRuntime.php').includes("assertPdo($db,'COURSE_CHANGE_INTRA')"));
 const funds=read('sif/src/Service/TransitionalCourseChangeFunds.php');
 for(const s of ['invoice_scope_proposal','invoice_scope','TransitionalCourseChangeScopedTransfer::execute','TransitionalCourseChangeScopedTransfer::replay']) assert.ok(funds.includes(s));
+const binding=read('sif/src/Service/TransitionalCourseChangeEventBinding.php');
+for(const s of ['TransitionalCourseChangeFiscalHandoff::facts','TransitionalCourseChangeFiscalHandoff::record','TransitionalCourseChangeFiscalHandoff::verify','TransitionalCourseChangeFiscalResolution::envelope','manual_fiscal_resolution','management_fee_breakdown','native handoff requires canonical invoice scope']) assert.ok(binding.includes(s),s);
 console.log('PASS qualified DEV UC071 writer mirrors, exact grants, dedicated routes and distinct fiscal scopes (static, no DB)');

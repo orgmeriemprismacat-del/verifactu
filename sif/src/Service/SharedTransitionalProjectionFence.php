@@ -92,20 +92,22 @@ class SharedTransitionalProjectionFence implements PendingRefundRuntimeFence
         if (array_key_exists('schema',$scope)) {
             if (TransitionalEnrollmentPaymentProjection::normalizeStored($scope)!==$scope)
                 throw new \DomainException('Noncanonical projection scope');
-            return array_column($scope['rows'],'enrollment_id');
+            return array_filter($scope['rows'],static fn(array $r):bool=>isset($r['shared_family']))
+                ?RefundRegistrationSharedFamily::lockIds($scope['rows'],true):array_column($scope['rows'],'enrollment_id');
         }
         if ($scope===[] || count($scope)>200) throw new \DomainException('Missing projection baseline');
         $idpags=[];$ids=[];
         foreach ($scope as $id=>$row) {
             TransitionalProjectionIngress::lockName(is_int($id)?$id:0);
-            if (!is_array($row) || count($row)!==2 || !is_int($row['idpag']??null)
+            if (!is_array($row) || count($row)!==(isset($row['shared_family'])?3:2) || !is_int($row['idpag']??null)
                 || $row['idpag']<1 || $row['idpag']>2147483647 || isset($idpags[$row['idpag']])
                 || !is_int($row['before_cents']??null) || $row['before_cents']<0 || $row['before_cents']>999999999999)
                 throw new \DomainException('Invalid projection baseline');
             $idpags[$row['idpag']]=true;$ids[]=$id;
         }
         sort($ids,SORT_NUMERIC);
-        return $ids;
+        return array_filter($scope,static fn(array $r):bool=>isset($r['shared_family']))
+            ?RefundRegistrationSharedFamily::lockIds($scope):$ids;
     }
 
     final public function acquire(PDO $sif,PDO $web,array $scope):bool
@@ -141,6 +143,14 @@ class SharedTransitionalProjectionFence implements PendingRefundRuntimeFence
             || $sif!==$this->sif || $web!==$this->web || $scope!==$this->scope) return false;
         try {
             $tx=[$sif->inTransaction(),$web->inTransaction()];
+            if($tx===[true,true]){
+                $rows=isset($scope['schema'])?$scope['rows']:$scope;
+                foreach($rows as $id=>$row)if(isset($row['shared_family'])){
+                    $member=$row['enrollment_id']??$id;
+                    $family=RefundRegistrationSharedFamily::web($web,$member,$row['idpag'],$row['shared_family']);
+                    CourseCancellationSpecialistLease::assertIdlePay($sif,$family);
+                }
+            }
             if (!$this->nativeHeld($sif,$web,$tx[0]||$tx[1])
                 || ($this->coverage)($sif,$web,$scope)!==true
                 || [$sif->inTransaction(),$web->inTransaction()]!==$tx

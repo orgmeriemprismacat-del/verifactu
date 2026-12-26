@@ -786,3 +786,8 @@ Base main `701b6d852db3ebe11b0cf8d8933207684e347827`; #2181 @99b37d6, #2182 @9bd
 ## 26/12/2026 · Reserva especialista PACK/GRUP i atribució CURS amb graf preexistent
 
 [DEC-INTRA-FAC044-SPECIALIST-CUSTODY-GRAPH-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-SPECIALIST-CUSTODY-GRAPH-2026-12-26-01.md). Derivació canònica d'excés/duplicat processat amb doble acreditació i reserva per membre; sense reemborsar. F1 pròpia amb descomptes explícits i arrels històriques acreditades sense consum. 14 grups PHP sense BD PASS, lint PASS. Cap flag/cron/migració, MySQL8/HTTP NV. NO GO global: terminal fiscal i registre monetari especialitzat, grafs multi-F1/consumits, UC071 amb nous documents i proves reals pendents.
+
+
+## 26/12/2026 · Projecció monetària compartida i handoff fiscal UC071
+
+[DEC-INTRA-FAC044-SHARED-REFUND-FISCAL-HANDOFF-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-SHARED-REFUND-FISCAL-HANDOFF-2026-12-26-01.md). PACK/GRUP: roster Redsys exacte, lease i recuperació complets per retorn d'un membre. UC071: parella de documents ja emesos, rectificativa total per diferències i F1 nova amb acreditació fiscal. 11 lint i 3 grups purs PASS, MySQL8/HTTP NV. Pendent terminals restants, saldos multi-F1 i consumits, emissió automàtica UC071 i proves físiques. Cap flag/cron/migració; NO GO global.

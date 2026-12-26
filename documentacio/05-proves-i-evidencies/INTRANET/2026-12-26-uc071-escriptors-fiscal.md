@@ -23,3 +23,7 @@ Decisió: DEC-SIF-ESCRIPTORS-DEDICATS-2026-12-25-01.
 ## Barrera de publicació operativa
 
 Pendent proveir i verificar els propietaris de runtime privats, permisos DB reals (sense aplicar-los des de la PR) i la prova de bloqueig dels canals. La via de múltiples factures existents no acredita per si sola l'emissió i rectificació simultània de múltiples documents amb noves despeses. Aquest supòsit s'ha de mantenir tancat fins a disposar del contracte fiscal i les proves d'execució corresponents. No s'ha habilitat cap flag, enviat correu real, desplegat, ni aplicat migracions ni grants. No s'ha signat cap evidència fictícia.
+
+## Conciliació addicional #2387
+
+Main `814d37eff73342f535a2064cec5ef1d061cfed88` incorpora l'enllaç fiscal natiu FAC044: rectificativa i F1 de reemplaçament ja emeses per propietaris autoritzats, amb verificació/registre de l'efecte. Es conserva el handoff natiu exclusivament amb abast canònic de factures, separat de la proposta manual UC071 amb les seves evidències i despeses. També es conserva la projecció de retorn de família PACK/GRUP tal com l'ha integrada main. No s'infereix l'emissió automàtica ni es suplanta el productor d'aprovació.

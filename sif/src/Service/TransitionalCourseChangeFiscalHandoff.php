@@ -1,0 +1,124 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Domain\DecimalAmount;
+use Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository;
+
+/** Admit an independently issued full difference rectification and new F1
+ * into UC071. Fiscal issuance is owned by UC074/UC005/issueInvoice, never
+ * repeated by the monetary transfer or its recovery. */
+final class TransitionalCourseChangeFiscalHandoff
+{
+    private static function need(bool $ok):void
+    {if(!$ok)throw new \DomainException('REVIEW: UC071 committed fiscal handoff differs');}
+
+    public static function envelope(array $a):array
+    {
+        $d=$a['fiscal_documents']??null;
+        self::need(($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'&&($a['requires_invoice_scope']??null)===true
+            &&is_array($d)&&count($d)===4&&is_int($a['amounts']['price']??null)&&$a['amounts']['price']>0);
+        foreach(['original_invoice_uuid','rectification_invoice_uuid','replacement_invoice_uuid','classification_event_uuid'] as $k)
+            self::need(CourseReceiptOwnershipJournal::uuid($d[$k]??null));
+        self::need(count(array_unique(array_values($d)))===4);
+        foreach(TransitionalCourseChangeScopedTransfer::scope($a) as $m)
+            self::need($m['source_invoice']===$d['original_invoice_uuid']&&$m['destination_invoice']===$d['replacement_invoice_uuid']);
+        ksort($d,SORT_STRING);
+        return $d;
+    }
+
+    private static function one(PDO $db,string $sql,array $args):array
+    {
+        $rows=RefundRegistrationSql::rows($db,$sql,$args);
+        self::need(count($rows)===1);
+        return $rows[0];
+    }
+
+    private static function document(PDO $db,string $id):array
+    {
+        $r=self::one($db,'SELECT UUID_FACTURA,TIPUS_FACTURA,ESTAT_FACTURA,TOTAL,BILLING_NIF_CIF,NUM_VISIBLE
+            FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$id]);
+        $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$id);
+        self::need(CourseReceiptOwnershipJournal::sha($f['record']['hash']??null)
+            &&is_string($r['NUM_VISIBLE'])&&$r['NUM_VISIBLE']!=='');
+        return $r+['snapshot_hash'=>$f['record']['hash']];
+    }
+
+    private static function source(PDO $db,string $invoice,int $id):void
+    {
+        $r=RefundRegistrationSql::rows($db,"SELECT SOURCE_TYPE,SOURCE_ID FROM fact_rels
+            WHERE UUID_FACTURA=? AND RELATION_TYPE='ORIGIN' LIMIT 2 FOR UPDATE",[$invoice]);
+        self::need(count($r)===1&&$r[0]['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$r[0]['SOURCE_ID']===(string)$id);
+    }
+
+    public static function facts(PDO $db,array $d,int $origin,int $target,int $price):array
+    {
+        self::need($db->inTransaction()&&getenv('SIF_ENV')==='development');
+        $o=$d['original_invoice_uuid'];$r=$d['rectification_invoice_uuid'];$n=$d['replacement_invoice_uuid'];$c=$d['classification_event_uuid'];
+        $original=self::document($db,$o);$rect=self::document($db,$r);$replacement=self::document($db,$n);
+        $holder=static fn(array $x):string=>strtoupper((string)preg_replace('/[\s.\-]+/','',trim((string)$x['BILLING_NIF_CIF'])));
+        self::need($original['TIPUS_FACTURA']==='F1'&&$original['ESTAT_FACTURA']==='RECTIFIED'
+            &&str_starts_with($rect['TIPUS_FACTURA'],'R')&&$rect['ESTAT_FACTURA']==='ISSUED'
+            &&$replacement['TIPUS_FACTURA']==='F1'&&$replacement['ESTAT_FACTURA']==='ISSUED'
+            &&$holder($original)!==''&&$holder($original)===$holder($rect)&&$holder($original)===$holder($replacement)
+            &&DecimalAmount::cents($original['TOTAL'])>0&&DecimalAmount::cents($rect['TOTAL'])===-DecimalAmount::cents($original['TOTAL'])
+            &&DecimalAmount::cents($replacement['TOTAL'])===$price);
+        self::source($db,$o,$origin);self::source($db,$n,$target);
+        $link=self::one($db,'SELECT UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO FROM factura_rectificacio
+            WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 2 FOR UPDATE',[$o]);
+        self::need($link['UUID_FACTURA_RECTIFICATIVA']===$r&&$link['MODE_RECTIFICACIO']==='I');
+        self::need(RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
+            WHERE UUID_FACTURA_RECTIFICADA IN (?,?) LIMIT 1 FOR UPDATE',[$r,$n])===[]);
+        $classification=self::one($db,"SELECT REASON_CODE,CHANGESET_JSON FROM sif_audit_event WHERE UUID_EVENT=?
+            AND ACTION='FISCAL_CORRECTION_CLASSIFIED' AND RESULT='SUCCEEDED' AND RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? FOR UPDATE",[$c,$o]);
+        $v=json_decode($classification['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $reason=$classification['REASON_CODE'];$payload=$v['classification']??null;
+        self::need(is_array($payload));
+        $fp=$v['correction_fingerprint']??$payload['correction_fingerprint']??null;
+        self::need(is_string($reason)&&$reason!==''&&($payload['reason_code']??null)===$reason
+            &&($payload['source_uc']??null)==='UC-74'&&($payload['decision']??null)==='RECTIFICATION'
+            &&CourseReceiptOwnershipJournal::sha($fp));
+        $audit=null;
+        foreach(RefundRegistrationSql::rows($db,"SELECT UUID_EVENT,CHANGESET_JSON FROM sif_audit_event
+            WHERE ACTION='RECTIFICATION_CONFIRM' AND RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=?
+            AND RESULT IN ('SUCCEEDED','REUSED') AND REASON_CODE=? ORDER BY ID LIMIT 101 FOR UPDATE",[$r,$reason]) as $row){
+            $x=json_decode($row['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR)['classification']??[];
+            if(($x['decision_event_uuid']??null)===$c&&($x['correction_fingerprint']??null)===$fp){$audit=$row['UUID_EVENT'];break;}
+        }
+        self::need(CourseReceiptOwnershipJournal::uuid($audit));
+        $op=self::one($db,"SELECT UUID_OPERATIONAL_EVENT FROM operational_event WHERE OPERATION_TYPE='RECTIFICATION'
+            AND UUID_FACTURA=? AND STATUS IN ('COMMITTED','REUSED') AND REASON_CODE=? ORDER BY ID LIMIT 1 FOR UPDATE",[$r,$reason]);
+        self::need(CourseReceiptOwnershipJournal::uuid($op['UUID_OPERATIONAL_EVENT']));
+        return ['classification_event_uuid'=>$c,'rectification_audit_event_uuid'=>$audit,
+            'rectification_operational_event_uuid'=>$op['UUID_OPERATIONAL_EVENT'],'original_invoice_uuid'=>$o,
+            'rectification_invoice_uuid'=>$r,'replacement_invoice_uuid'=>$n,'fiscal_action'=>'RECTIFY_AND_REISSUE',
+            'documents_sha256'=>TransitionalCourseChangeEventBinding::digest([$original,$rect,$replacement,$link])];
+    }
+
+    public static function record(PDO $db,string $event,array $facts):void
+    {
+        // A native fiscal effect is single-use across UC071 events.
+        self::need(RefundRegistrationSql::rows($db,'SELECT UUID_EVENT FROM course_change_fiscal_effect
+            WHERE UUID_FACTURA_RECTIFICATIVA=? OR UUID_FACTURA_REEMESA=? LIMIT 1 FOR UPDATE',
+            [$facts['rectification_invoice_uuid'],$facts['replacement_invoice_uuid']])===[]);
+        RefundRegistrationSql::execute($db,'INSERT INTO course_change_fiscal_effect
+            (UUID_EVENT,CLASSIFICATION_EVENT_UUID,RECTIFICATION_AUDIT_EVENT_UUID,RECTIFICATION_OPERATIONAL_EVENT_UUID,
+             UUID_FACTURA_ORIGINAL,UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_REEMESA,STATUS) VALUES (?,?,?,?,?,?,?,?)',
+            [$event,$facts['classification_event_uuid'],$facts['rectification_audit_event_uuid'],$facts['rectification_operational_event_uuid'],
+             $facts['original_invoice_uuid'],$facts['rectification_invoice_uuid'],$facts['replacement_invoice_uuid'],'VERIFIED']);
+    }
+
+    public static function verify(PDO $db,string $event,array $sealed,int $origin,int $target,int $price):void
+    {
+        $d=array_intersect_key($sealed,array_flip(['original_invoice_uuid','rectification_invoice_uuid','replacement_invoice_uuid','classification_event_uuid']));
+        self::need(TransitionalCourseChangeEventBinding::digest(self::facts($db,$d,$origin,$target,$price))
+            ===TransitionalCourseChangeEventBinding::digest($sealed));
+        $row=self::one($db,'SELECT CLASSIFICATION_EVENT_UUID,RECTIFICATION_AUDIT_EVENT_UUID,RECTIFICATION_OPERATIONAL_EVENT_UUID,
+            UUID_FACTURA_ORIGINAL,UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_REEMESA,STATUS FROM course_change_fiscal_effect
+            WHERE UUID_EVENT=? FOR UPDATE',[$event]);
+        self::need(array_values($row)===[$sealed['classification_event_uuid'],$sealed['rectification_audit_event_uuid'],
+            $sealed['rectification_operational_event_uuid'],$sealed['original_invoice_uuid'],$sealed['rectification_invoice_uuid'],
+            $sealed['replacement_invoice_uuid'],'VERIFIED']);
+    }
+}

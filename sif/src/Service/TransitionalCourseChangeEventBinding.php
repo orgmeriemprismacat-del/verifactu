@@ -97,11 +97,15 @@ final class TransitionalCourseChangeEventBinding
         }
         self::locked($sif,$web);
         $parent=$repo->latestForEnrollment($sif,$origin);
+        $fiscal=$approval['fiscal_action'];$facts=null;
+        if($fiscal==='RECTIFY_AND_REISSUE')$facts=TransitionalCourseChangeFiscalHandoff::facts($sif,
+            TransitionalCourseChangeFiscalHandoff::envelope($approval),$origin,$destination,$approval['amounts']['price']);
         $sp='course2007_event_'.bin2hex(random_bytes(8));
         if ($sif->exec('SAVEPOINT '.$sp)===false) throw new \RuntimeException('Event savepoint unavailable');
         try {
             $decision=['mode'=>'TRANSITIONAL_2007','approval_sha256'=>$digest,'target_enrollment_id'=>$destination,
-                'uuid_operation'=>$approval['uuid_operation'],'fiscal_action'=>'NONE'];
+                'uuid_operation'=>$approval['uuid_operation'],'fiscal_action'=>$fiscal];
+            if($facts!==null){$decision['fiscal_documents']=$facts;$decision['fiscal_target_cents']=$approval['amounts']['price'];}
             if (isset($approval['invoice_scope'])) $decision['invoice_scope']='UC071_EXISTING_INVOICE_SCOPE_V1';
             // Keep the manual effect's actual immutable references in the
             // transitional decision, not a second definitive fiscal effect.
@@ -113,7 +117,7 @@ final class TransitionalCourseChangeEventBinding
                 'idempotency_key'=>$key,'source_enrollment_id'=>$origin,'parent_uuid_event'=>$parent['UUID_EVENT']??null,
                 'source_course'=>$sourceCourse,'target_course'=>$targetCourse,'preview_fingerprint'=>$digest,
                 'preview'=>['mode'=>'TRANSITIONAL_2007','approval_sha256'=>$digest],
-                'decision'=>$decision,'economic_action'=>'TRANSITIONAL_FUNDS','fiscal_action'=>'NONE',
+                'decision'=>$decision,'economic_action'=>'TRANSITIONAL_FUNDS','fiscal_action'=>$fiscal,
                 'status'=>'ECONOMIC_PENDING','actor_id'=>$actor,'actor_role'=>$approval['actor_role'],
                 'correlation_id'=>'UC071|TRANSITIONAL|'.substr($digest,0,40),'reason'=>'TRANSITIONAL_2007',
             ]);
@@ -121,6 +125,7 @@ final class TransitionalCourseChangeEventBinding
             if ($created['idempotency_reused']!==false)
                 throw new \DomainException('REVIEW: unexpected event reuse');
             $repo->bindTransitionalTarget($sif,$event,$destination);
+            if($facts!==null)TransitionalCourseChangeFiscalHandoff::record($sif,$event,$facts);
             $repo->appendPhase($sif,$event,'CONFIRMATION','SUCCEEDED',['approval_sha256'=>$digest],$actor);
             $repo->appendPhase($sif,$event,'EVENT','COMMITTED',['target_enrollment_id'=>$destination],$actor);
             self::assertLocked($sif,$approval+['event'=>$event],$event,$actor,$origin,$destination);
@@ -149,8 +154,12 @@ final class TransitionalCourseChangeEventBinding
         $row=$repo->findByUuid($sif,$event,true);
         self::assertRow($row,$approval,$event,$actor,$origin,$destination,$academicHandoff,$academicAck,$completed);
         // No definitive planned effects may coexist with the transitional writer.
-        if ($repo->movements($sif,$event)!==[]||$repo->fiscalEffect($sif,$event)!==null)
+        if ($repo->movements($sif,$event)!==[]||($approval['fiscal_action']==='NONE'&&$repo->fiscalEffect($sif,$event)!==null))
             throw new \DomainException('REVIEW: definitive economic plan present');
+        if($approval['fiscal_action']==='RECTIFY_AND_REISSUE'){
+            $decision=json_decode($row['DECISION_JSON'],true,32,JSON_THROW_ON_ERROR);
+            TransitionalCourseChangeFiscalHandoff::verify($sif,$event,$decision['fiscal_documents'],$origin,$destination,$decision['fiscal_target_cents']);
+        }
         $phases=$repo->phases($sif,$event);
         $expected=[['CONFIRMATION','SUCCEEDED',['approval_sha256'=>self::digest($approval)]],
             ['EVENT','COMMITTED',['target_enrollment_id'=>$destination]]];
@@ -248,7 +257,7 @@ final class TransitionalCourseChangeEventBinding
             ||($row['UUID_EVENT']??null)!==$event||($row['ACTOR_ID']??null)!==$actor
             ||!in_array($row['STATUS']??null,$completed&&$academicHandoff&&$academicAck?['COMMUNICATION_PENDING','COMPLETED']:
                 ($academicHandoff?($academicAck?['ACADEMIC_PENDING','COMMUNICATION_PENDING']:['ECONOMIC_PENDING','ACADEMIC_PENDING']):['ECONOMIC_PENDING']),true)
-            ||($row['ECONOMIC_ACTION']??null)!=='TRANSITIONAL_FUNDS'||($row['FISCAL_ACTION']??null)!=='NONE'
+            ||($row['ECONOMIC_ACTION']??null)!=='TRANSITIONAL_FUNDS'||($row['FISCAL_ACTION']??null)!==$approval['fiscal_action']
             ||(string)($row['SOURCE_ENROLLMENT_ID']??'')!==(string)$origin
             ||(string)($row['TARGET_ENROLLMENT_ID']??'')!==(string)$destination
             ||($row['IDEMPOTENCY_KEY']??null)!==($approval['operation_key']??null)
@@ -263,9 +272,15 @@ final class TransitionalCourseChangeEventBinding
             ||($decision['target_enrollment_id']??null)!==$destination
             ||($decision['uuid_operation']??null)!==($approval['uuid_operation']??null)
             ||($decision['invoice_scope']??null)!==(isset($approval['invoice_scope'])?'UC071_EXISTING_INVOICE_SCOPE_V1':null)
-            ||($decision['fiscal_action']??null)!=='NONE'
+            ||($decision['fiscal_action']??null)!==$approval['fiscal_action']
             ||($row['PREVIEW_FINGERPRINT']??null)!==$digest)
             throw new \DomainException('REVIEW: durable course change approval changed');
+        if($approval['fiscal_action']==='RECTIFY_AND_REISSUE'){
+            $d=TransitionalCourseChangeFiscalHandoff::envelope($approval);
+            if(($decision['fiscal_target_cents']??null)!==$approval['amounts']['price']||!is_array($decision['fiscal_documents']??null))
+                throw new \DomainException('REVIEW: missing fiscal handoff');
+            foreach($d as $k=>$v)if(($decision['fiscal_documents'][$k]??null)!==$v)throw new \DomainException('REVIEW: fiscal scope differs');
+        } elseif(isset($decision['fiscal_documents'])||isset($decision['fiscal_target_cents']))throw new \DomainException('REVIEW: unexpected fiscal handoff');
         $manual=TransitionalCourseChangeFiscalResolution::envelope($approval);
         $stored=$decision['manual_fiscal_resolution']??null;
         if (is_array($stored)) ksort($stored,SORT_STRING);
@@ -284,7 +299,7 @@ final class TransitionalCourseChangeEventBinding
     private static function assertFiscalEnvelope(array $a):void
     {
         if (($a['approved']??null)!==true||($a['fiscal_resolved']??null)!==true
-            ||!is_bool($a['requires_invoice_scope']??null)||($a['fiscal_action']??null)!=='NONE'
+            ||!is_bool($a['requires_invoice_scope']??null)||!in_array($a['fiscal_action']??null,['NONE','RECTIFY_AND_REISSUE'],true)
             ||!is_string($a['fiscal_evidence_ref']??null)||trim($a['fiscal_evidence_ref'])===''
             ||strlen($a['fiscal_evidence_ref'])>160||!is_string($a['actor_role']??null)
             ||trim($a['actor_role'])===''||strlen($a['actor_role'])>100)
@@ -295,6 +310,10 @@ final class TransitionalCourseChangeEventBinding
             ||(!$a['requires_invoice_scope']&&($manualScope||$existingScope)))
             throw new \DomainException('REVIEW: mixed or missing invoice scope approval');
         if ($existingScope) TransitionalCourseChangeScopedTransfer::scope($a);
+        if ($a['fiscal_action']==='RECTIFY_AND_REISSUE') {
+            if (!$existingScope||$manualScope) throw new \DomainException('REVIEW: native handoff requires canonical invoice scope');
+            TransitionalCourseChangeFiscalHandoff::envelope($a);
+        } elseif (array_key_exists('fiscal_documents',$a)) throw new \DomainException('REVIEW: unexpected fiscal handoff');
         TransitionalCourseChangeFiscalResolution::envelope($a);
     }
 

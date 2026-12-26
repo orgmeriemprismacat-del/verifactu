@@ -176,6 +176,7 @@ final class RefundRegistrationWorkflow
         }
         $plan = $this->sources->plan($case['evidence']);
         $rows = RefundRegistrationProjectionBaseline::normalize($stored, $plan['parts']);
+        if(array_filter($rows,static fn(array $r):bool=>isset($r['shared_family'])))RefundRegistrationSharedFamily::assertStored($this->db,$plan['parts'],$rows);
         $expected = [];
         foreach ($plan['parts'] as $part) {
             $id = $part['source_enrollment_id'];
