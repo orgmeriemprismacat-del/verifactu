@@ -4,6 +4,22 @@ namespace Prisma\Sif\Exception;
 
 final class SifException extends \RuntimeException
 {
+    private ?array $courseExcess = null;
+
+    public static function courseExcess(int $idInsc, int $idpag, int $receipt, int $confirmed, int $contract): self
+    {
+        $error = self::conflict('Redsys course payment exceeds the real SIF contract balance');
+        $error->courseExcess = ['id_insc'=>$idInsc, 'idpag'=>$idpag,
+            'receipt_cents'=>$receipt, 'confirmed_cents'=>$confirmed, 'contract_cents'=>$contract,
+            'excess_cents'=>$confirmed+$receipt-$contract];
+        return $error;
+    }
+
+    public function courseExcessEvidence(): ?array
+    {
+        return $this->courseExcess;
+    }
+
     public static function validation(string $message): self
     {
         return new self($message, 422);
