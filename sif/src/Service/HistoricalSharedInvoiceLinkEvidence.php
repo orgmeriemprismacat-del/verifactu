@@ -22,6 +22,38 @@ final class HistoricalSharedInvoiceLinkEvidence
         return $s;
     }
 
+    /** Only an original, single-enrollment ordinary link qualifies. Its
+     * NULL IDPAG is intentional; the frozen plan provides the ownership. */
+    public static function ordinaryScope(array $family,array $snapshot,array $invoices):array
+    {
+        $s=$snapshot['invoice_collection']??null;
+        if(!is_array($s)||array_key_exists('kind',$s)||$family['kind']!=='CURS'
+            ||count($family['member_ids'])!==1||!is_array($s['members']??null)||!array_is_list($s['members'])||count($s['members'])!==1
+            ||!isset($invoices[$s['uuid_factura']??''])
+            ||($s['fiscal_document']??$s['uuid_factura'])!==$s['uuid_factura']
+            ||($s['members'][0]['idpag']??null)!==$family['idpag']
+            ||($s['members'][0]['id_insc']??null)!==$family['member_ids'][0])
+            throw SifException::conflict('Earlier ordinary link belongs to another fiscal family');
+        RedsysInvoiceCollectionHandler::plan($s);
+        return $s;
+    }
+
+    public static function assertOrdinaryLots(array $s,array $receipt,array $lots,array $alloc):void
+    {
+        $plan=RedsysInvoiceCollectionHandler::plan($s);
+        $m=$s['members'][0];$p=$receipt['UUID_PAYMENT'];$order=$receipt['DS_ORDER'];
+        $owned=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']===$p));
+        $lot=$owned[0]??[];
+        if($receipt['IDPAG']!==null||$receipt['SOURCE_CHANNEL']!=='REDSYS'
+            ||$receipt['IDEMPOTENCY_KEY']!=='PAYMENT|REDSYS|INVOICE:'.$order
+            ||!InvoicePaymentReservationGuard::matchesMultiAllocation($plan,$alloc)
+            ||count($owned)!==1||($lot['UUID_FACTURA']??null)!==$s['uuid_factura']
+            ||(int)($lot['ID_FACTURA_LINIA']??0)!==$m['line_id']||(int)($lot['ID_INSC_DESTI']??0)!==$m['id_insc']
+            ||($lot['FISCAL_SLICE_ID']??null)!==null||($lot['MOVEMENT_TYPE']??null)!=='EXTERNAL_ALLOCATION'
+            ||($lot['IMPORT']??null)!==$receipt['IMPORT'])
+            throw SifException::conflict('Earlier ordinary link original lot differs');
+    }
+
     /** Per-line, per-member proof, not a sum per IDPAG. */
     public static function assertLots(array $s,array $receipt,array $lots,array $alloc):void
     {
@@ -52,12 +84,15 @@ final class HistoricalSharedInvoiceLinkEvidence
     public static function terminal(PDO $db,array $family,array $intent,array $invoices,array $payments,array $lots,array $allocations):array
     {
         $snapshot=json_decode($intent['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
-        $s=self::scope($family,$snapshot,$invoices);
+        $ordinary=$family['kind']==='CURS';
+        $s=$ordinary?self::ordinaryScope($family,$snapshot,$invoices):self::scope($family,$snapshot,$invoices);
         $order=$intent['DS_ORDER'];
         if($intent['SOURCE_TYPE']!==InvoicePaymentLinkService::SOURCE||$intent['SOURCE_ID']!==$s['uuid_factura']
             ||$intent['IDPAG']!==null||$intent['CURRENCY']!=='EUR'||$intent['EXPECTED_AMOUNT']!==InvoicePaymentLinkService::money($s['pending_cents']))
             throw SifException::conflict('Earlier shared invoice link intent differs');
         if($intent['STATUS']==='CANCELLED'){
+            // Ordinary retired attempts need their own complete retirement proof.
+            if($ordinary)throw SifException::conflict('Earlier ordinary retired link requires reconciliation');
             InvoicePaymentLinkRecovery::assertRetired($db,$intent);
             return ['retired'=>true,'uuid_operation'=>$s['uuid_operation'],'uuid_intent'=>$intent['UUID_INTENT']];
         }
@@ -70,7 +105,7 @@ final class HistoricalSharedInvoiceLinkEvidence
         if(!$link||!$job||!$p||$link['STATE']!=='SETTLED'||$link['DS_ORDER']!==$order||$link['PUBLIC_ID']!==($snapshot['public_id']??null)
             ||(int)$link['VERSION_NO']!==($snapshot['link_version']??null)||$hash->calculateHash($s)!==$hash->calculateHash(json_decode($link['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR))
             ||$job['STATUS']!=='PROCESSED'||$job['UUID_PAYMENT']!==$p['UUID_PAYMENT']||$job['UUID_FACTURA']!==$s['uuid_factura']
-            ||$p['METODE']!=='REDSYS'||$p['DS_ORDER']!==$order||(int)$p['IDPAG']!==$s['shared_idpag']||$p['IMPORT']!==$intent['EXPECTED_AMOUNT'])
+            ||$p['METODE']!=='REDSYS'||$p['DS_ORDER']!==$order||($ordinary?$p['IDPAG']!==null:(int)$p['IDPAG']!==$s['shared_idpag'])||$p['IMPORT']!==$intent['EXPECTED_AMOUNT'])
             throw SifException::conflict('Earlier shared invoice link is not terminal');
         $note=InvoicePaymentLinkService::one($db,'SELECT * FROM redsys_notifications WHERE ID=?'.$suffix,[$job['NOTIFICATION_ID']]);
         $signed=InvoicePaymentLinkService::one($db,'SELECT DS_ORDER FROM redsys_signed_callback_evidence WHERE BINARY DS_ORDER=BINARY ?'.$suffix,[$order]);
@@ -79,6 +114,18 @@ final class HistoricalSharedInvoiceLinkEvidence
             ||(string)$note['TERMINAL']!==(string)$intent['TERMINAL']||(string)$note['CURRENCY_CODE']!=='978')
             throw SifException::conflict('Earlier shared invoice link signed proof differs');
         (new RedsysSignedCallbackEvidenceRepository())->assertWorkerMaySettle($db,$order);
+        if($ordinary){
+            self::assertOrdinaryLots($s,$p,$lots,$allocations[$p['UUID_PAYMENT']]??[]);
+            $nativeLots=InvoicePaymentLinkService::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=?'.$suffix,[$p['UUID_PAYMENT']]);
+            self::assertOrdinaryLots($s,$p,$nativeLots,$allocations[$p['UUID_PAYMENT']]??[]);
+            $m=$s['members'][0];
+            if($nativeLots[0]['IDEMPOTENCY_KEY']!=='FUND|PAYMENT:'.$p['UUID_PAYMENT'].'|INV:'.$s['uuid_factura'].'|INSC:'.$m['id_insc'])
+                throw SifException::conflict('Earlier ordinary link lot origin differs');
+            $date=(new ConfirmedRedsysReceiptDate())->fromNotification($note)??(string)($note['CREATED_AT']??'');
+            if($date===''||substr($p['DATA_MOVIMENT'],0,19)!==substr($date,0,19))
+                throw SifException::conflict('Earlier ordinary link date differs');
+            return ['retired'=>false,'uuid_operation'=>null,'uuid_intent'=>$intent['UUID_INTENT'],'uuid_payment'=>$p['UUID_PAYMENT']];
+        }
         self::assertLots($s,$p,$lots,$allocations[$p['UUID_PAYMENT']]??[]);
         $native=SharedInvoicePaymentLinkScope::settlement($s,$snapshot['shared_declared_payer']??null,$order);
         $payer=$native['payer'];
@@ -92,3 +139,4 @@ final class HistoricalSharedInvoiceLinkEvidence
         return ['retired'=>false,'uuid_operation'=>$s['uuid_operation'],'uuid_intent'=>$intent['UUID_INTENT'],'uuid_payment'=>$p['UUID_PAYMENT']];
     }
 }
+

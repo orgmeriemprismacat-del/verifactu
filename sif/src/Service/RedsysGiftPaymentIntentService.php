@@ -177,11 +177,9 @@ final class RedsysGiftPaymentIntentService
                     );
                 }
 
-                if(isset($snapshot['gift_first_charge'])){
-                    $history=SignedDeniedGiftIntentRetirement::history($sifDb,$giftId,true);
-                    if(count($history)>1||($history!==[]&&$pending===[]))
-                        throw SifException::conflict('REGAL initial installment has prior bank history');
-                }
+                // A first installment may follow earlier attempts ONLY through
+                // the same native signed-denial retirement and assertPrior path
+                // below. Expiry alone never authorizes another bank order.
                 $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
                 $expiresAt = null;
                 $retirementCheckoutEvidence = null;
@@ -456,4 +454,3 @@ final class RedsysGiftPaymentIntentService
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
-

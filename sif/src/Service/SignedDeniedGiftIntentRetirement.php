@@ -114,8 +114,16 @@ final class SignedDeniedGiftIntentRetirement
 
     private function verifyRetired(\PDO $db,array $intent,int $giftId,string $operation): void
     {
-        self::frozenGift($intent,$giftId,$operation);
         self::assertOrderLock($db,(string)$intent['DS_ORDER']);
+        $this->assertRetiredEvidence($db,$intent,$giftId,$operation);
+    }
+
+    /** Evidence-only read under the caller's row locks. It cannot retire,
+     * reopen or authorize another original bank order. */
+    public function assertRetiredEvidence(\PDO $db,array $intent,int $giftId,string $operation): void
+    {
+        if(!$db->inTransaction())throw SifException::conflict('REGAL retirement requires locked evidence');
+        self::frozenGift($intent,$giftId,$operation);
         if(($intent['STATUS']??null)!=='CANCELLED') throw SifException::conflict('REGAL has another unresolved bank intent');
         $r=self::rows($db,'SELECT * FROM redsys_verified_intent_retirement WHERE UUID_INTENT=? FOR UPDATE',[$intent['UUID_INTENT']]);
         $p=$r[0]??[];
