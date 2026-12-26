@@ -45,11 +45,11 @@ try {
     if (!$db->beginTransaction()) throw new RuntimeException('Candidate read unavailable');
     try {$page=Owner::candidates($db,$after);}
     finally {if (!$db->inTransaction() || !$db->rollBack()) throw new RuntimeException('Candidate cleanup uncertain');}
-    $counts=['READY'=>0,'CREATED'=>0,'REUSED'=>0,'REVIEW'=>0,'ASSIGNMENT_READY'=>0,'ASSIGNMENT_RECORDED'=>0,'WAITING_DISPOSITION'=>0,'DISPOSITION_READY'=>0,'DISPOSITION_LINKED'=>0,'ENROLLMENT_DISPOSITION_READY'=>0];
+    $counts=['READY'=>0,'CREATED'=>0,'REUSED'=>0,'REVIEW'=>0,'ASSIGNMENT_READY'=>0,'ASSIGNMENT_RECORDED'=>0,'WAITING_DISPOSITION'=>0,'DISPOSITION_READY'=>0,'DISPOSITION_LINKED'=>0,'ENROLLMENT_DISPOSITION_READY'=>0,'ENROLLMENT_PROJECTION_PENDING'=>0];
     $owner=new Owner();$web=null;
     foreach ($page['rows'] as $row) {
         try {$out=$owner->process($db,(int)$row['ID'],$row['DS_ORDER'],$grants,$apply);
-            if ($out==='ENROLLMENT_DISPOSITION_READY'&&$apply&&ManualLinkedRuntime::fenceEnabled()) {
+            if (in_array($out,['ENROLLMENT_DISPOSITION_READY','ENROLLMENT_PROJECTION_PENDING'],true)&&$apply&&ManualLinkedRuntime::fenceEnabled()) {
                 // The intake owner has released its SIF transaction and order lock.
                 // Reopen with the separate physical WEB writer and the complete leases.
                 $web??=ConnectionFactory::makeLegacy(Uc002WebPaymentProjectionRuntime::writerConfig($config));

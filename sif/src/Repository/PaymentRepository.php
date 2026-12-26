@@ -312,7 +312,13 @@ final class PaymentRepository
             'currency'=>'EUR','correlation_id'=>$a['intent_uuid'],'notes'=>'FAC044 accredited custody enrollment assignment',
         ]);
         if($root['idempotency_reused'])throw SifException::conflict('Unexpected existing custody root');
-        (new \Prisma\Sif\Service\PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$a['payment_uuid']);
+        $receipt=$this->findByIdempotencyKey($db,'FAC044|CUSTODY_BALANCE|CHARGE|'.$owner->order(),true);
+        if(!is_array($receipt)||$receipt['UUID_PAYMENT']!==$a['payment_uuid'])
+            throw SifException::conflict('Original custody receipt changed');
+        if($receipt['IMPORT']===$a['amount'])
+            (new \Prisma\Sif\Service\PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$a['payment_uuid']);
+        // Residual: the typed owner's signed return journal and exact root
+        // are verified inside the same case transaction, not as a gross charge.
         $this->refreshInvoicePaymentStatus($db,$a['invoice_uuid']);
         return $root['uuid_movement'];
     }

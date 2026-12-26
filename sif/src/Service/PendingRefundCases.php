@@ -32,6 +32,7 @@ final class PendingRefundCases
         'unallocated_review' => 'Cobrament bancari sense assignar · revisió pendent',
         'unallocated_disposition' => 'Derivació al propietari econòmic acreditada',
         'custody_balance' => 'Saldo bancari en custòdia conciliat',
+        'custody_enrollment_projection_pending' => 'Assignació de custòdia · projecció WEB pendent',
         'custody_enrollment_assigned' => 'Cobrament en custòdia aplicat a matrícula i factura',
         'custody_gift_assigned' => 'Cobrament en custòdia aplicat a factura REGAL',
         'custody_balance_settled' => 'Saldo de custòdia retornat íntegrament',
@@ -2015,14 +2016,18 @@ final class PendingRefundCases
             [hash('sha256',$id['origin_key'],true)])->fetch(PDO::FETCH_ASSOC);
         if (!$r) return null;
         $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
-        if (!in_array($display['allocation_status']??null,['CUSTODY_OPEN','CUSTODY_BALANCE_SETTLED','CUSTODY_GIFT_ASSIGNED','CUSTODY_ENROLLMENT_ASSIGNED'],true)) return null;
+        if (!in_array($display['allocation_status']??null,['CUSTODY_OPEN','CUSTODY_BALANCE_SETTLED','CUSTODY_GIFT_ASSIGNED','CUSTODY_ENROLLMENT_ASSIGNED','CUSTODY_ENROLLMENT_PROJECTION_PENDING'],true)) return null;
         self::requireValid($r['case_id']===$id['case_id']);
         $e=$this->query('SELECT action_name,allocation_json FROM pending_refund_event WHERE case_id=? AND version=?',
             [$r['case_id'],$r['version']])->fetch(PDO::FETCH_ASSOC);
+        if ($display['allocation_status']==='CUSTODY_ENROLLMENT_PROJECTION_PENDING') {
+            RedsysCustodyEnrollmentAssignment::projectionProof($this->db,$r['case_id']);
+            return 'ENROLLMENT_PROJECTION_PENDING';
+        }
         if ($display['allocation_status']==='CUSTODY_ENROLLMENT_ASSIGNED') {
             self::requireValid(is_array($e)&&$e['action_name']==='custody_enrollment_assigned'&&$r['state']==='CANCELLED'
                 &&(int)$r['requested_cents']===0&&(int)$r['authorized_cents']===0&&(int)$r['reserved_cents']===0
-                &&(int)$r['confirmed_cents']===0&&RedsysCustodyEnrollmentAssignment::verify($this->db,$order,
+                &&(int)$r['confirmed_cents']===0&&RedsysCustodyEnrollmentAssignment::verifyFinal($this->db,$order,
                     json_decode($e['allocation_json'],true,32,JSON_THROW_ON_ERROR)));
             return 'REUSED';
         }
@@ -2045,7 +2050,7 @@ final class PendingRefundCases
         $ctx=RedsysCustodyBalance::existingContext($this->db,$order);
         if($ctx!==null){
             $signed=RedsysReceiptDisposition::published($order,$ctx['fingerprint']);
-            if(($signed['decision']??null)==='CUSTODY_ASSIGN_ENROLLMENT_INVOICE'){
+            if(in_array($signed['decision']??null,['CUSTODY_ASSIGN_ENROLLMENT_INVOICE','CUSTODY_ASSIGN_ENROLLMENT_REMAINDER'],true)){
                 RedsysCustodyEnrollmentAssignment::assertAssignment($previous,$signed);
                 return 'ENROLLMENT_DISPOSITION_READY';
             }
@@ -2097,7 +2102,7 @@ final class PendingRefundCases
         $old=json_decode($e['allocation_json'],true,32,JSON_THROW_ON_ERROR);
         if(($display['allocation_status']??null)==='CUSTODY_ENROLLMENT_ASSIGNED'){
             self::requireValid($e['action_name']==='custody_enrollment_assigned'&&$r['state']==='CANCELLED'
-                &&(int)$r['requested_cents']===0&&RedsysCustodyEnrollmentAssignment::verify($this->db,$order,$old));
+                &&(int)$r['requested_cents']===0&&RedsysCustodyEnrollmentAssignment::verifyFinal($this->db,$order,$old));
             return ['status'=>'REUSED','case_id'=>$r['case_id']];
         }
         self::requireValid(($display['allocation_status']??null)==='CUSTODY_OPEN'&&$r['state']==='REVIEW'
@@ -2109,18 +2114,50 @@ final class PendingRefundCases
         $repo=new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator());
         $event=$owner->event($repo->appendCustodyEnrollmentAllocation($this->db,$owner));
         self::requireValid(RedsysCustodyEnrollmentAssignment::verify($this->db,$order,$event));
-        $display['allocation_status']='CUSTODY_ENROLLMENT_ASSIGNED';
+        $needsProjection=$event['account']['web']['paid_cents']===0;
+        $display['allocation_status']=$needsProjection?'CUSTODY_ENROLLMENT_PROJECTION_PENDING':'CUSTODY_ENROLLMENT_ASSIGNED';
         $display['fiscal_status']='ACCOUNTED';$display['custody_balance_cents']=0;
         $display['custody_invoice_uuid']=$event['account']['invoice_uuid'];
-        $display['reason']='Cobrament original aplicat a la matrícula i factura prèvia. Saldo WEB ja conciliat.';
-        $version=(int)$r['version']+1;
-        Policy::project('CANCELLED',0,0,0,0);
-        $update=$this->query("UPDATE pending_refund_case SET display_json=?,state='CANCELLED',requested_cents=0,version=? WHERE case_id=? AND version=?",
-            [json_encode($display,JSON_THROW_ON_ERROR),$version,$r['case_id'],$version-1]);
+        $display['reason']=$needsProjection?'Cobrament original assignat. Projecció WEB pendent de confirmació.':
+            'Cobrament original aplicat a la matrícula i factura prèvia. Saldo WEB ja conciliat.';
+        $version=(int)$r['version']+1;$state=$needsProjection?'FISCAL_REVIEW':'CANCELLED';
+        Policy::project($state,0,0,0,0);
+        $update=$this->query("UPDATE pending_refund_case SET display_json=?,state=?,requested_cents=0,version=? WHERE case_id=? AND version=?",
+            [json_encode($display,JSON_THROW_ON_ERROR),$state,$version,$r['case_id'],$version-1]);
         self::requireValid($update->rowCount()===1);
-        $this->event($r['case_id'],$version,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','custody_enrollment_assigned',
+        $this->event($r['case_id'],$version,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària',
+            $needsProjection?'custody_enrollment_projection_pending':'custody_enrollment_assigned',
             'Assignació fiscal i arrel de fons de la matrícula; sense nou cobrament ni retorn.',$event);
+        if($needsProjection){
+            (new TransitionalEnrollmentPaymentProjection())->prepareCustodyCharge($this->db,$r['case_id']);
+            return ['status'=>'ENROLLMENT_PROJECTION_PENDING','case_id'=>$r['case_id']];
+        }
         return ['status'=>'DISPOSITION_LINKED','case_id'=>$r['case_id']];
+    }
+
+    /** Only the matching causal ACK can close a custody projection case. */
+    public function ackCustodyEnrollment(string $order,string $operation):void
+    {
+        $this->transactionRequired();
+        $case=RedsysUnallocatedReceiptOwner::identity($order)['case_id'];
+        $proof=RedsysCustodyEnrollmentAssignment::projectionProof($this->db,$case);
+        $state=(new TransitionalEnrollmentPaymentProjection())->load($this->db,$operation);
+        $event=$proof['event'];$a=$event['account'];
+        $expected=TransitionalEnrollmentPaymentProjection::plan('CUSTODY_CHARGE',[
+            ['movement_uuid'=>$event['root_uuid'],'origin'=>null,'destination'=>$a['id'],'cents'=>$a['amount_cents']]],
+            [$a['id']=>['idpag'=>$a['idpag'],'before_cents'=>0]],$case);
+        self::requireValid($state!==null&&$state['acknowledged']===true&&$state['plan']===$expected);
+        $r=$this->query('SELECT * FROM pending_refund_case WHERE case_id=? FOR UPDATE',[$case])->fetch(PDO::FETCH_ASSOC);
+        $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
+        self::requireValid($r['state']==='FISCAL_REVIEW'&&($display['allocation_status']??null)==='CUSTODY_ENROLLMENT_PROJECTION_PENDING');
+        $display['allocation_status']='CUSTODY_ENROLLMENT_ASSIGNED';
+        $display['reason']='Cobrament original assignat; projecció WEB confirmada.';
+        $version=(int)$r['version']+1;
+        $update=$this->query("UPDATE pending_refund_case SET display_json=?,state='CANCELLED',version=? WHERE case_id=? AND version=?",
+            [json_encode($display,JSON_THROW_ON_ERROR),$version,$case,$version-1]);
+        self::requireValid($update->rowCount()===1);
+        $this->event($case,$version,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','custody_enrollment_assigned',
+            'Projecció WEB confirmada pel journal original.', $event+['projection_operation'=>$operation]);
     }
 
     private function recordCustodyBalance(array $r,array $display,RedsysCustodyBalance $owner,bool $apply):string

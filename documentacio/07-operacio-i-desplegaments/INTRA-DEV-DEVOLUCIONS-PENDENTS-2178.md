@@ -766,3 +766,8 @@ Base main `701b6d852db3ebe11b0cf8d8933207684e347827`; #2181 @99b37d6, #2182 @9bd
 ## 26/12/2026 · Custòdia CURS i factura prèvia
 
 [DEC-INTRA-FAC044-ENROLLMENT-CUSTODY-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-ENROLLMENT-CUSTODY-2026-12-26-01.md). Primer cobrament complet o fracció sense retorn, WEB ja conciliat, F1 prèvia i arrel nativa exactes. Consumidors existents deriven només disposició signada i reobren amb leases. Proves pures PASS, MySQL8/HTTP NV. Flags i crons intactes. NO GO global: WEB no projectat, saldos nets retornats, titular monetari, especialistes i UC071 ordinari pendents.
+
+
+## 26/12/2026 · Custòdia CURS amb projecció WEB i retorn parcial acreditat
+
+[DEC-INTRA-FAC044-CUSTODY-PROJECTION-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-PROJECTION-2026-12-26-01.md). Romanent exacte sobre F1 prèvia, arrel nativa i projecció absoluta de zero amb PREPARE/ACK. Recuperació pel consumidor original, CAS amb data/estat i tancament condicionat a ACK causal. Control UC071 de quarantena reconeix només atribució completada. 11 grups pur PASS; MySQL8/HTTP NV. Flags i crons intactes; resta titularitat, casos multiàmbit i terminals especialistes no canònics. NO GO global.
