@@ -5264,3 +5264,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 - 26/12/2026 · [Terminal compartit PACK/GRUP i caducitat REGAL](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): F1 íntegra sense diners ni TPV previs, revocació IDPAG i lots natius; dret REGAL fraccionat a partir del pagament íntegre (implementació parcial REGAL pendent). Cap flag, migració o GO.
 
 - 26/12/2026 · [DEC-INTRA-FAC044-ENROLLMENT-CUSTODY-2026-12-26-01](./DEC-INTRA-FAC044-ENROLLMENT-CUSTODY-2026-12-26-01.md): propietari privat signat de custòdia CURS cap a F1 prèvia i arrel nativa amb WEB ja conciliat, primer cobrament o fracció, consumidor connectat. Codi incremental; no GO, flags OFF, QA física NV.
+
+- 26/12/2026 · [Romanent PACK/GRUP acreditat i REGAL fraccionat manual](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): una F1 nativa, lots i rebuts previs verificats; F1 REGAL amb primer ingrés parcial i dret atòmic a la totalitat. Cap flag, QA física NV; multi-F1, rectificatives especialistes, USOC alumne parcial i històric complex pendents.

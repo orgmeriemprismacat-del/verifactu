@@ -103,12 +103,28 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
     {
         $total=$scope['pending_cents']??null;$members=$scope['members']??null;$invoice=$scope['uuid_factura']??null;
         if(!is_int($total)||$total<=0||$total>999999999999||!is_array($members)||!array_is_list($members)||count($members)<1||count($members)>200||!is_string($invoice))throw SifException::conflict('Invalid frozen invoice collection plan');
-        $sum=0;$plan=[];$last=0;$idpags=[];$lineIds=[];$shared=SharedInvoicePaymentLinkScope::isShared($scope);
+        $sum=0;$plan=[];$last=0;$idpags=[];$lineIds=[];$paid=0;$shared=SharedInvoicePaymentLinkScope::isShared($scope);
         if($shared&&(!is_int($scope['shared_idpag']??null)||$scope['shared_idpag']<1||count($members)<2||!is_int($scope['issue_order']??null)||$scope['issue_order']<1||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',(string)($scope['uuid_operation']??''))||!preg_match('/^NIF:[A-Z0-9]{1,30}$/D',(string)($scope['recipient_key']??''))))throw SifException::conflict('Invalid shared frozen invoice scope');
         foreach($members as $m){$id=$m['id_insc']??null;$idpag=$m['idpag']??null;$pending=$m['pending_cents']??null;
-            if(!is_int($id)||$id<=$last||!is_int($idpag)||$idpag<1||(!$shared&&isset($idpags[$idpag]))||($shared&&($idpag!==$scope['shared_idpag']||$pending===0))||!is_int($pending)||$pending<0||$pending>$total-$sum||!is_int($m['line_id']??null)||$m['line_id']<1||($shared&&isset($lineIds[$m['line_id']])))throw SifException::conflict('Invalid frozen invoice member');
+            if(!is_int($id)||$id<=$last||!is_int($idpag)||$idpag<1||(!$shared&&isset($idpags[$idpag]))||($shared&&$idpag!==$scope['shared_idpag'])||!is_int($pending)||$pending<0||$pending>$total-$sum||!is_int($m['line_id']??null)||$m['line_id']<1||($shared&&isset($lineIds[$m['line_id']])))throw SifException::conflict('Invalid frozen invoice member');
+            if($shared){
+                $before=$m['shared_paid_before_cents']??0;
+                if(!is_int($before)||$before<0||$before>999999999999-$total-$paid||($pending===0&&$before===0))
+                    throw SifException::conflict('Invalid frozen shared prior member funds');
+                $paid+=$before;
+            }
             $last=$id;$lineIds[$m['line_id']]=true;$idpags[$idpag]=true;$sum+=$pending;
             if($pending>0)$plan[]=['uuid_factura'=>$invoice,'id_insc'=>$id,'amount'=>InvoicePaymentLinkService::money($pending)];
+        }
+        if($shared){
+            $prior=$scope['shared_prior_receipts']??[];
+            if(!is_array($prior)||!array_is_list($prior)||count($prior)>200||($paid>0)!==($prior!==[]))
+                throw SifException::conflict('Missing shared original receipt identities');
+            $lastReceipt='';foreach($prior as $uuid){
+                if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)||strcmp($uuid,$lastReceipt)<=0)
+                    throw SifException::conflict('Invalid shared original receipt identities');
+                $lastReceipt=$uuid;
+            }
         }
         if($sum!==$total)throw SifException::conflict('Invoice amount not conserved');
         if(!$shared&&isset($scope['kind'])&&($scope['kind']!==UsocEntityInvoiceLinkScope::KIND||count($plan)!==1||!is_string($scope['case_uuid']??null)||!is_string($scope['student_invoice']??null)||$scope['student_invoice']===$invoice))throw SifException::conflict('Invalid USOC entity plan');

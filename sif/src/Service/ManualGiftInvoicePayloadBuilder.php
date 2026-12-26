@@ -13,7 +13,7 @@ final class ManualGiftInvoicePayloadBuilder
         $this->giftPayloads = $giftPayloads ?? new LegacyGiftInvoicePayloadBuilder();
     }
 
-    public function buildFromSnapshot(array $snapshot, array $input): array
+    public function buildFromSnapshot(array $snapshot, array $input, bool $specialistInstallments = false): array
     {
         $gift = $this->requiredArray($snapshot, 'gift');
         $giftId = $this->giftId($gift);
@@ -39,7 +39,15 @@ final class ManualGiftInvoicePayloadBuilder
             $snapshot['confirmed_billing'] = CourseBillingConfirmationPolicy::normalizeBilling($confirmation['billing']);
         }
         $payload = $this->giftPayloads->build($snapshot);
-        $this->assertAmountMatchesInvoiceTotal($amount, $payload);
+        if ($specialistInstallments && $amount !== $this->amount($payload['totals']['total'] ?? null)) {
+            if ($method !== 'TRANSFERENCIA' || $reference === null || !in_array($bank, ['BBVA','CAIXA'], true)
+                || !isset($input['manual_billing_confirmation'])
+                || ManualLinkedSettlementPolicy::cents($amount) >= ManualLinkedSettlementPolicy::cents($payload['totals']['total'])) {
+                throw SifException::validation('Partial gift requires an exact specialist transfer below the original total');
+            }
+        } else {
+            $this->assertAmountMatchesInvoiceTotal($amount, $payload);
+        }
 
         $payload['idempotency_key'] = $invoiceKey;
         $payload['source_channel'] = 'INTRANET';

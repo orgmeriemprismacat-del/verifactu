@@ -67,6 +67,42 @@ final class GiftValidityPolicy
         return self::expiryFromMovement($rows[0]['DATA_MOVIMENT']??null, $verifiedReceiptDate);
     }
 
+    /** Existing gift F1, fully funded by distinct manually verified transfers.
+     * The last real movement date, not the last registration or first payment,
+     * is the completion date. Do not allow a mixed or partially allocated lot. */
+    public static function manualInstallmentEvidence(\PDO $db,string $invoice,string $total):array
+    {
+        $q=$db->prepare("SELECT p.UUID_PAYMENT,p.DATA_MOVIMENT,p.IMPORT,p.METODE,p.SOURCE_CHANNEL,p.ESTAT,p.TIPUS_MOVIMENT,p.DS_ORDER,
+            p.REFERENCIA_BANCARIA,p.IDPAG,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,
+            (SELECT COUNT(*) FROM payment_allocation b WHERE b.UUID_PAYMENT=p.UUID_PAYMENT) AS ALLOCATION_COUNT
+            FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
+            WHERE a.UUID_FACTURA=? ORDER BY p.UUID_PAYMENT LIMIT 201".($db->inTransaction()?' FOR UPDATE':''));
+        if(!$q||!$q->execute([$invoice]))throw SifException::unavailable('Gift installment evidence unavailable');
+        return self::manualInstallmentPlan($total,$q->fetchAll(\PDO::FETCH_ASSOC));
+    }
+
+    public static function manualInstallmentPlan(string $total,array $rows):array
+    {
+        $cap=ManualLinkedSettlementPolicy::cents($total);$sum=0;$seen=[];$refs=[];$last=null;
+        if($cap<=0||count($rows)>200)throw SifException::conflict('Invalid gift installment scope');
+        foreach($rows as $row){
+            $uuid=$row['UUID_PAYMENT']??null;$date=$row['DATA_MOVIMENT']??null;$reference=$row['REFERENCIA_BANCARIA']??null;
+            $n=ManualLinkedSettlementPolicy::cents($row['IMPORT']??null);
+            if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)||isset($seen[$uuid])
+                ||($row['ESTAT']??null)!=='CONFIRMED'||($row['TIPUS_MOVIMENT']??null)!=='CHARGE'||($row['METODE']??null)!=='TRANSFERENCIA'
+                ||($row['SOURCE_CHANNEL']??null)!=='INTRANET'||($row['DS_ORDER']??null)!==null||($row['IDPAG']??null)!==null||!is_string($reference)||trim($reference)===''||isset($refs[$reference])
+                ||(int)($row['ALLOCATION_COUNT']??0)!==1||($row['TIPUS_ASSIGNACIO']??null)!=='INVOICE_PAYMENT'
+                ||$row['IMPORT_ASSIGNAT']!==$row['IMPORT']||$n<=0||$sum+$n>$cap)
+                throw SifException::conflict('Gift installments require distinct fully assigned original transfers');
+            self::expiryFromMovement($date); // validate real Madrid wall-clock date even for a partial
+            $seen[$uuid]=true;$refs[$reference]=true;$sum+=$n;
+            if($last===null||strcmp($date,$last)>0)$last=$date;
+        }
+        $ids=array_keys($seen);sort($ids,SORT_STRING);
+        return ['paid'=>ManualLinkedSettlementPolicy::money($sum),'pending'=>ManualLinkedSettlementPolicy::money($cap-$sum),
+            'receipt_ids'=>$ids,'expires_at'=>$sum===$cap?self::expiryFromMovement($last):null];
+    }
+
     public static function isUnavailable(mixed $expiry, ?\DateTimeImmutable $now = null): bool
     {
         if (!is_string($expiry) || !preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?$/D',$expiry)) return true;

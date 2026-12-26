@@ -42,7 +42,7 @@ final class ManualWorkspaceSpecialistCommand
     }
     private static function canWrite(array $cfg,array $actor,string $operation,string $kind='USOC'):bool
     {
-        if($kind==='REGAL')return $operation==='ISSUE'&&ManualLinkedRuntime::devWriteEnabled('SPECIALIST',$cfg)
+        if($kind==='REGAL')return in_array($operation,['ISSUE','COLLECT'],true)&&ManualLinkedRuntime::devWriteEnabled('SPECIALIST',$cfg)
             &&self::roles($actor,(array)($cfg['invoice_issue']['write_roles']??[]))
             &&self::roles($actor,(array)($cfg['payments']['reconcile_roles']??[]));
         return ManualLinkedRuntime::devWriteEnabled('SPECIALIST',$cfg)
@@ -77,6 +77,36 @@ final class ManualWorkspaceSpecialistCommand
             throw SifException::conflict('Original gift commercial line differs');
         return ['uuid'=>$op['UUID_OPERATION'],'line_uuid'=>$line['UUID_LINE']];
     }
+    /** Existing full fiscal gift coverage, not a new gift or a second F1.
+     * Pending rights, original bank attempts and adjustments remain fenced. */
+    private static function giftCollectOwner(PDO $db,int $id,string $invoice,string $net,array $gift,bool $locked=false):array
+    {
+        $suffix=$locked?' FOR UPDATE':'';
+        if(SignedDeniedGiftIntentRetirement::history($db,$id,$locked)!==[])
+            throw SifException::conflict('Original gift bank history requires reconciliation');
+        $op=self::one($db,"SELECT UUID_OPERATION,UUID_FACTURA,UUID_PAYMENT,UUID_INTENT,STATUS,NET_AMOUNT,CURRENCY,IDEMPOTENCY_KEY,PRICE_SNAPSHOT_JSON
+            FROM commercial_operation WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? AND OPERATION_TYPE='GIFT_PURCHASE' LIMIT 2".$suffix,[(string)$id]);
+        if(!$op||$op['UUID_FACTURA']!==$invoice||$op['STATUS']!=='INVOICED'||$op['NET_AMOUNT']!==$net||$op['CURRENCY']!=='EUR'
+            ||$op['IDEMPOTENCY_KEY']!=='GIFT|PURCHASE|REGAL:'.$id||$op['UUID_PAYMENT']!==null||$op['UUID_INTENT']!==null
+            ||self::rows($db,'SELECT UUID_ENTITLEMENT FROM commercial_entitlement WHERE ORIGIN_UUID_OPERATION=? LIMIT 1'.$suffix,[$op['UUID_OPERATION']]))
+            throw SifException::conflict('Gift invoice has no unpaid original commercial owner');
+        $price=json_decode($op['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        if(($price['legacy_gift_id']??null)!==$id||($price['face_value']??null)!==$net
+            ||($price['gift_code_hash']??null)!==hash('sha256',(string)($gift['CODI']??''))
+            ||trim((string)($gift['CODI']??''))===''||($price['legacy_course_code']??null)!==(strtoupper(trim((string)($gift['CCURS']??'GIFT')))?:'GIFT'))
+            throw SifException::conflict('Original gift price or code differs');
+        $f=self::one($db,'SELECT TOTAL,TIPUS_FACTURA,TIPUS_SERIE,ESTAT_FACTURA FROM factura WHERE UUID_FACTURA=?'.$suffix,[$invoice]);
+        if(!$f||$f['TOTAL']!==$net||$f['TIPUS_FACTURA']!=='F1'||$f['TIPUS_SERIE']!=='A'||$f['ESTAT_FACTURA']!=='ISSUED'
+            ||self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1'.$suffix,[$invoice]))
+            throw SifException::conflict('Gift invoice has changed');
+        $lines=self::rows($db,"SELECT fl.UUID_FACTURA,l.LINKED_AMOUNT FROM commercial_operation_line col
+            JOIN operation_line_invoice_link l ON l.UUID_LINE=col.UUID_LINE JOIN factura_linia fl ON fl.ID=l.FACTURA_LINE_ID
+            WHERE col.UUID_OPERATION=? AND l.LINK_TYPE='MATERIALISED_AS'".$suffix,[$op['UUID_OPERATION']]);
+        if(count($lines)!==1||$lines[0]['UUID_FACTURA']!==$invoice||$lines[0]['LINKED_AMOUNT']!==$net)
+            throw SifException::conflict('Gift original fiscal line unavailable');
+        return ['uuid'=>$op['UUID_OPERATION'],'balance'=>GiftValidityPolicy::manualInstallmentEvidence($db,$invoice,$net)];
+    }
+
     private static function case(PDO $db,int $id):array
     {
         $r=self::one($db,'SELECT * FROM usoc_financing_case WHERE ID_INSC=? LIMIT 2',[$id]);
@@ -104,7 +134,7 @@ final class ManualWorkspaceSpecialistCommand
         self::authorize($db,$cfg,$actor);
         $scope=self::scope($db,$web,$kind,$id);
         $case=$kind==='USOC'?self::case($db,$id):null;
-        $input=[];$frozen=null;
+        $input=[];$frozen=null;$giftCollection=null;
         if($operation==='ISSUE'){
             $billing=CourseBillingConfirmationPolicy::normalizeBilling($billing);
             if($kind==='REGAL'){
@@ -113,7 +143,7 @@ final class ManualWorkspaceSpecialistCommand
                 $snapshot=(new LegacyGiftSnapshotRepository())->loadById($web,$id,true);
                 $owner=self::giftOwner($db,$id,$scope['net']);
                 if($owner!==null)$snapshot['operation']=$owner;
-                $payload=(new ManualGiftInvoicePayloadBuilder())->buildFromSnapshot($snapshot,$input);
+                $payload=(new ManualGiftInvoicePayloadBuilder())->buildFromSnapshot($snapshot,$input,true);
             }else{
                 if($scope['state']!=='PENDING_ENTITY_INVOICE'||$collection!==['mode'=>'NONE']||($billing['country']??null)!=='ES'
                     ||($billing['id_type']??'NIF')!=='NIF')throw SifException::conflict('USOC entity invoice requires original financing and domestic fiscal recipient');
@@ -131,6 +161,13 @@ final class ManualWorkspaceSpecialistCommand
                 throw SifException::conflict('Transfer exceeds original debt');
             $frozen=self::invoice($db,$kind,$id,$case);
             $payload=$frozen['payload'];
+            if($kind==='REGAL'){
+                $snapshot=(new LegacyGiftSnapshotRepository())->loadById($web,$id,true);
+                if(!empty($snapshot['gift']['USAT']))throw SifException::conflict('Gift has already been used');
+                $giftCollection=self::giftCollectOwner($db,$id,$frozen['invoice']['uuid_factura'],$scope['net'],$snapshot['gift']);
+                if($giftCollection['balance']['pending']!==$scope['pending'])
+                    throw SifException::conflict('Gift prior collection differs from original ledger');
+            }
         }else throw SifException::validation('Unknown specialist operation');
         if($operation==='ISSUE')$payload=(new InvoicePayloadValidator())->validate($payload);
         if(self::scope($db,$web,$kind,$id)!==$scope)throw SifException::conflict('Specialist scope changed');
@@ -139,9 +176,9 @@ final class ManualWorkspaceSpecialistCommand
             'collection_amount'=>$operation==='COLLECT'||$kind==='REGAL'?$input['amount']:null,
             'uuid_factura'=>$frozen['invoice']['uuid_factura']??null,'execution_available'=>self::canWrite($cfg,$actor,$operation,$kind),
             'creates_invoice'=>false,'creates_payment'=>false];
-        $preview['fingerprint']=hash('sha256',json_encode([$scope,$input,$payload,$frozen['record']['hash']??null,$kind==='REGAL'&&$operation==='ISSUE'?hash('sha256',json_encode($snapshot,JSON_THROW_ON_ERROR)):null],JSON_THROW_ON_ERROR));
+        $preview['fingerprint']=hash('sha256',json_encode([$scope,$input,$payload,$frozen['record']['hash']??null,$kind==='REGAL'?hash('sha256',json_encode($snapshot,JSON_THROW_ON_ERROR)):null,...($giftCollection!==null?[$giftCollection]:[])],JSON_THROW_ON_ERROR));
         if($operation==='ISSUE')$preview['mail_previews']=ManualWorkspaceInvoiceMail::draftPreviews($preview['billing'],$preview['lines'],$preview['total']);
-        return ['preview'=>$preview,'input'=>$input,'payload'=>$payload,'scope'=>$scope,'gift_snapshot'=>$kind==='REGAL'&&$operation==='ISSUE'?$snapshot:null];
+        return ['preview'=>$preview,'input'=>$input,'payload'=>$payload,'scope'=>$scope,'gift_snapshot'=>$kind==='REGAL'?$snapshot:null,'gift_collection'=>$giftCollection];
     }
     public function preview(PDO $db,PDO $web,array $cfg,array $actor,array $r):array
     {
@@ -329,7 +366,7 @@ final class ManualWorkspaceSpecialistCommand
                 if($repo->findByExternalReceipt($db,['reference'=>$input['reference']])!==null)
                     throw SifException::conflict('Original bank reference already registered; recover receipt');
             }
-            if($kind==='REGAL'){
+            if($kind==='REGAL'&&$operation==='ISSUE'){
                 // A manual purchase may have no staged checkout yet. Stage
                 // only after explicit confirmation and under the bank lock;
                 // this transaction creates no fiscal document or money.
@@ -346,15 +383,50 @@ final class ManualWorkspaceSpecialistCommand
                 });
                 $snapshot['operation']=$owner;
                 $x['gift_snapshot']=$snapshot;
-                $x['payload']=(new InvoicePayloadValidator())->validate((new ManualGiftInvoicePayloadBuilder())->buildFromSnapshot($snapshot,$input));
+                $x['payload']=(new InvoicePayloadValidator())->validate((new ManualGiftInvoicePayloadBuilder())->buildFromSnapshot($snapshot,$input,true));
             }
             $journal=['anchor'=>$anchor,'kind'=>$kind,'operation'=>$operation,'delivery'=>$delivery,'invoice_key'=>$x['payload']['idempotency_key']??null,
                 'invoice'=>$p['uuid_factura'],'amount'=>$operation==='ISSUE'?$p['total']:$p['collection_amount']];
+            if($kind==='REGAL'&&$operation==='ISSUE'&&$p['collection_amount']!==$p['total'])$journal['first_installment']=$p['collection_amount'];
             $events=new SifAuditEventRepository(new UuidGenerator());
             $events->append($db,self::audit($actor,$id,$p['fingerprint'],'DISPATCH','REQUESTED',$journal));
             $runner=new TransactionRunner($db);$cases=new UsocFinancingCaseRepository(new UuidGenerator());
             $payments=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());
-            if($kind==='REGAL'){
+            if($kind==='REGAL'&&$operation==='COLLECT'){
+                $command=(new ManualPaymentPayloadBuilder())->forExistingInvoice($p['uuid_factura'],$input);
+                $ctx=(new PaymentAuditContextFactory())->build($cfg,$actor,['idempotency_key'=>$command['idempotency_key'],'correlation_id'=>$id],'CREATE','INTRANET','UC017_REGAL_INSTALLMENT');
+                $gateway=new PaymentActionGateway($db,$runner,new PaymentActionEventRepository(new UuidGenerator()));
+                $attempt=$gateway->begin($ctx);
+                $gateway->runStarted($attempt,function(PDO $tx)use($web,$x,$anchor,$p,$actor,$id,$events,$command,$runner,$payments):array{
+                    SignedDeniedGiftIntentRetirement::assertSourceLock($tx,$anchor);
+                    $snapshot=(new LegacyGiftSnapshotRepository())->loadById($web,$anchor,true);
+                    if($snapshot['gift']!==$x['gift_snapshot']['gift']||!empty($snapshot['gift']['USAT'])
+                        ||self::giftCollectOwner($tx,$anchor,$p['uuid_factura'],$x['scope']['net'],$snapshot['gift'],true)!==$x['gift_collection'])
+                        throw SifException::conflict('Gift receipt scope changed');
+                    $registered=(new PaymentService($runner,new PaymentPayloadValidator(),$payments))->registerPaymentInTransaction($tx,$command);
+                    if(!self::uuid($registered['uuid_payment']??null)||($registered['idempotency_reused']??null)!==false)
+                        throw SifException::conflict('Original gift transfer already registered');
+                    $balance=GiftValidityPolicy::manualInstallmentEvidence($tx,$p['uuid_factura'],$x['scope']['net']);
+                    $before=ManualLinkedSettlementPolicy::cents($x['gift_collection']['balance']['paid']);
+                    if(ManualLinkedSettlementPolicy::cents($balance['paid'])!==$before+ManualLinkedSettlementPolicy::cents($p['collection_amount']))
+                        throw SifException::conflict('Gift installment ledger changed');
+                    $ent=null;
+                    if($balance['pending']==='0.00'){
+                        $ent=(new GiftEntitlementIssuerService(new UuidGenerator(),new \Prisma\Sif\Repository\CommercialEntitlementRepository(new UuidGenerator())))
+                            ->issue($tx,$snapshot['gift'],['uuid_factura'=>$p['uuid_factura'],'uuid_payment'=>$registered['uuid_payment']],
+                                'MANUAL-'.hash('sha256',$command['idempotency_key']),'INTRANET',$actor['actor_id'],true,true);
+                        if($ent['uuid_operation']!==$x['gift_collection']['uuid']||$ent['expires_at']!==$balance['expires_at'])
+                            throw SifException::conflict('Gift completion entitlement differs from original scope');
+                    }
+                    $events->append($tx,self::audit($actor,$id,$p['fingerprint'],'COMPLETE','SUCCEEDED',[
+                        'uuid_factura'=>$p['uuid_factura'],'uuid_payment'=>$registered['uuid_payment'],'uuid_operation'=>$x['gift_collection']['uuid'],
+                        'uuid_entitlement'=>$ent['uuid_entitlement']??null,'gift_balance'=>$balance]));
+                    return $registered;
+                });
+                $done=$this->status($db,$cfg,$actor,$id);
+                if($done['status']!=='SPECIALIST_COMMITTED')throw SifException::conflict('Gift receipt outcome requires original command recovery');
+                return self::giftSummaryEnabled($cfg,$actor)?$this->projectGiftSummary($db,$web,$cfg,$actor,$id,$done):$done;
+            }elseif($kind==='REGAL'){
                 // The fiscal issue, unique original receipt, operation link,
                 // gift entitlement and command ACK share one COMMIT.
                 $snapshot=$x['gift_snapshot'];$payload=$x['payload'];
@@ -368,9 +440,23 @@ final class ManualWorkspaceSpecialistCommand
                         ||SignedDeniedGiftIntentRetirement::history($tx,$anchor,true)!==[]
                         ||!self::uuid($created['uuid_payment']??null)||($created['idempotency_reused']??null)!==false)
                         throw SifException::conflict('Original gift or receipt changed');
-                    $op=self::one($tx,'SELECT UUID_FACTURA,UUID_PAYMENT,UUID_INTENT FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',[$snapshot['operation']['uuid']]);
+                    $op=self::one($tx,'SELECT UUID_FACTURA,UUID_PAYMENT,UUID_INTENT,STATUS FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',[$snapshot['operation']['uuid']]);
                     if(!$op||$op['UUID_FACTURA']!==$created['uuid_factura']||$op['UUID_PAYMENT']!==null||$op['UUID_INTENT']!==null)
                         throw SifException::conflict('Gift invoice not bound to staged purchase');
+                    if($p['collection_amount']!==$p['total']){
+                        if($op['STATUS']==='READY_FOR_PAYMENT'){
+                            $change=$tx->prepare("UPDATE commercial_operation SET STATUS='INVOICED',UPDATED_AT=CURRENT_TIMESTAMP WHERE UUID_OPERATION=? AND UUID_FACTURA=? AND STATUS='READY_FOR_PAYMENT' AND UUID_PAYMENT IS NULL AND UUID_INTENT IS NULL");
+                            if(!$change||!$change->execute([$snapshot['operation']['uuid'],$created['uuid_factura']])||$change->rowCount()!==1)
+                                throw SifException::conflict('Original gift pending fiscal state changed');
+                        }
+                        $owner=self::giftCollectOwner($tx,$anchor,$created['uuid_factura'],$p['total'],$current['gift'],true);
+                        if($owner['uuid']!==$snapshot['operation']['uuid']||$owner['balance']['paid']!==$p['collection_amount']||$owner['balance']['receipt_ids']!==[$created['uuid_payment']]||$owner['balance']['expires_at']!==null)
+                            throw SifException::conflict('First gift installment not bound to the original fiscal owner');
+                        $events->append($tx,self::audit($actor,$id,$p['fingerprint'],'COMPLETE','SUCCEEDED',[
+                            'uuid_factura'=>$created['uuid_factura'],'uuid_payment'=>$created['uuid_payment'],'uuid_operation'=>$owner['uuid'],
+                            'uuid_entitlement'=>null,'gift_balance'=>$owner['balance']]));
+                        return;
+                    }
                     $ent=(new GiftEntitlementIssuerService(new UuidGenerator(),new \Prisma\Sif\Repository\CommercialEntitlementRepository(new UuidGenerator())))
                         ->issue($tx,$snapshot['gift'],$created,'MANUAL-'.hash('sha256',$payload['idempotency_key']),'INTRANET',$actor['actor_id'],true);
                     if($ent['uuid_operation']!==$snapshot['operation']['uuid']||!self::uuid($ent['uuid_entitlement']??null))
@@ -451,7 +537,7 @@ final class ManualWorkspaceSpecialistCommand
     }
     private function projectGiftSummary(PDO $db,PDO $web,array $cfg,array $actor,string $id,array $done):array
     {
-        if(($done['status']??null)!=='SPECIALIST_COMMITTED'||($done['kind']??null)!=='REGAL'||($done['operation']??null)!=='ISSUE'
+        if(($done['status']??null)!=='SPECIALIST_COMMITTED'||($done['kind']??null)!=='REGAL'||!in_array($done['operation']??null,['ISSUE','COLLECT'],true)
             ||!self::giftSummaryEnabled($cfg,$actor)||!ManualLinkedRuntime::active('SPECIALIST',true))
             throw SifException::unavailable('Gift summary recovery unavailable');
         if(($done['web_projection_status']??null)==='PROJECTED')return $done;
@@ -468,7 +554,7 @@ final class ManualWorkspaceSpecialistCommand
     public function recoverGiftSummary(PDO $db,PDO $web,array $cfg,array $actor,string $id):array
     {
         $done=$this->status($db,$cfg,$actor,$id);
-        if(($done['status']??null)!=='SPECIALIST_COMMITTED'||($done['kind']??null)!=='REGAL'||($done['operation']??null)!=='ISSUE'
+        if(($done['status']??null)!=='SPECIALIST_COMMITTED'||($done['kind']??null)!=='REGAL'||!in_array($done['operation']??null,['ISSUE','COLLECT'],true)
             ||!self::giftSummaryEnabled($cfg,$actor)||!ManualLinkedRuntime::active('SPECIALIST',true))
             throw SifException::unavailable('Gift summary recovery unavailable');
         $dispatch=self::journal($db,$actor,$id,'DISPATCH','REQUESTED');
@@ -490,7 +576,18 @@ final class ManualWorkspaceSpecialistCommand
         $done=json_decode($c['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
         if(!self::uuid($done['uuid_factura']??null))return $unknown;
         $kind=$j['kind']??'USOC';
-        if($kind==='REGAL'){
+        if($kind==='REGAL'&&($j['operation']==='COLLECT'||isset($j['first_installment']))){
+            if(!self::uuid($done['uuid_operation']??null)||!self::uuid($done['uuid_payment']??null)||!is_array($done['gift_balance']??null))return $unknown;
+            $gift=self::one($db,"SELECT UUID_FACTURA,NET_AMOUNT,UUID_PAYMENT FROM commercial_operation WHERE UUID_OPERATION=? AND SOURCE_TYPE='REGAL' AND SOURCE_ID=? LIMIT 2",[$done['uuid_operation'],(string)$j['anchor']]);
+            if(!$gift||$gift['UUID_FACTURA']!==$done['uuid_factura'])return $unknown;
+            try{$balance=GiftValidityPolicy::manualInstallmentEvidence($db,$done['uuid_factura'],$gift['NET_AMOUNT']);}catch(\Throwable){return $unknown;}
+            if(!in_array($done['uuid_payment'],$balance['receipt_ids'],true)||array_diff($done['gift_balance']['receipt_ids']??[],$balance['receipt_ids']))return $unknown;
+            if(isset($j['first_installment'])&&($done['gift_balance']['paid']!==$j['first_installment']||$done['gift_balance']['pending']==='0.00'))return $unknown;
+            if($done['gift_balance']['pending']==='0.00'){
+                $e=self::one($db,'SELECT UUID_ENTITLEMENT,EXPIRES_AT FROM commercial_entitlement WHERE ORIGIN_UUID_OPERATION=? LIMIT 2',[$done['uuid_operation']]);
+                if(!$e||$e['UUID_ENTITLEMENT']!==($done['uuid_entitlement']??null)||$e['EXPIRES_AT']!==$done['gift_balance']['expires_at']||$gift['UUID_PAYMENT']!==$done['uuid_payment'])return $unknown;
+            }elseif(($done['uuid_entitlement']??null)!==null)return $unknown;
+        }elseif($kind==='REGAL'){
             if($j['operation']!=='ISSUE'||!self::uuid($done['uuid_payment']??null)||!self::uuid($done['uuid_operation']??null)||!self::uuid($done['uuid_entitlement']??null))return $unknown;
             $gift=self::one($db,"SELECT o.UUID_OPERATION,o.UUID_FACTURA,o.UUID_PAYMENT,o.NET_AMOUNT,e.UUID_ENTITLEMENT,e.FACE_VALUE
                 FROM commercial_operation o JOIN commercial_entitlement e ON e.ORIGIN_UUID_OPERATION=o.UUID_OPERATION
@@ -507,6 +604,10 @@ final class ManualWorkspaceSpecialistCommand
         if($j['operation']==='ISSUE'){
             $row=self::one($db,'SELECT IDEMPOTENCY_KEY,TOTAL,CREATED_BY FROM factura WHERE UUID_FACTURA=? LIMIT 2',[$done['uuid_factura']]);
             if(!$row||$row['IDEMPOTENCY_KEY']!==$j['invoice_key']||$row['TOTAL']!==$j['amount']||$row['CREATED_BY']!==$actor['actor_id'])return $unknown;
+            if(isset($j['first_installment'])){
+                $receipt=self::one($db,"SELECT IMPORT FROM payment_transaction WHERE UUID_PAYMENT=? AND ESTAT='CONFIRMED' AND TIPUS_MOVIMENT='CHARGE'",[$done['uuid_payment']]);
+                if(!$receipt||$receipt['IMPORT']!==$j['first_installment'])return $unknown;
+            }
         }else{
             if($j['operation']!=='COLLECT'||$j['invoice']!==$done['uuid_factura']||!self::uuid($done['uuid_payment']??null))return $unknown;
             $p=self::one($db,"SELECT p.IMPORT,a.IMPORT_ASSIGNAT FROM payment_transaction p JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT
@@ -526,6 +627,7 @@ final class ManualWorkspaceSpecialistCommand
         return ['ok'=>true,'status'=>'SPECIALIST_COMMITTED','command_id'=>$id,'can_repeat'=>false,'kind'=>$kind,'operation'=>$j['operation'],
             'uuid_factura'=>$done['uuid_factura'],'uuid_payment'=>$done['uuid_payment'],'num_visible'=>$f['invoice']['num_visible'],
             'total'=>$j['amount'],'reconciliation_pending'=>$done['reconciliation_pending']??false]
+            +($kind==='REGAL'&&($j['operation']==='COLLECT'||isset($j['first_installment']))?['gift_balance'=>$balance]:[])
             +($kind==='REGAL'?['web_projection_status'=>self::giftSummaryVerified($db,$done['uuid_factura'],$done['uuid_payment'],$j['anchor'])?'PROJECTED':'PENDING',
                 'postcommit_recovery_available'=>self::giftSummaryEnabled($cfg,$actor)]:[]);
     }
