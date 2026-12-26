@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const w=read('intranet/app/IntranetStudentIdentityWriter.php');
+const notes=read('intranet/app/IntranetStudentNotesReader.php');
 const e=read('intranet/app/ajax/alumnes/consulta.php');
 const ui=read('intranet/public/js/alumnes-mostrar-alumne.js');
 const otp=read('sif/src/Service/PaymentAccessOtpService.php');
@@ -16,7 +17,9 @@ assert(w.includes("!self::zero($row[$column] ?? null)")&&w.includes("'PAGAMENT',
 assert(w.includes("AND IDPAG=?")&&w.includes('BINARY DNI=BINARY ?')&&w.includes('ACADEMIC_IDENTITY_REVISION=?'));
 assert((w.match(/UPDATE inscripcions SET/g)||[]).length===1&&w.includes('UPDATE inscripcions SET DNI=?, CORREU=?'));
 assert(w.includes('FOR SHARE')&&w.includes("!== 'InnoDB'")&&w.includes("'intra_dev','uc130_membership'"));
-for(const name of ['payment_access_contact','payment_access_audit','payment_access_challenge','course_payer_event','course_payer_v2','fact_rels','factura_linia','commercial_operation','course_change_event','enrollment_payment_flow_lock','recent_titulat','regal','promocions','aobservacions'])assert(w.includes(name));
+for(const name of ['payment_access_contact','payment_access_audit','payment_access_challenge','course_payer_event','course_payer_v2','fact_rels','factura_linia','commercial_operation','course_change_event','enrollment_payment_flow_lock','recent_titulat','regal','promocions'])assert(w.includes(name));
+assert(w.includes('IntranetStudentNotesReader::hasHistoricalReferences($docs[0],$docs[1])')&&notes.includes('new ConnexioGestio()')&&notes.includes('SELECT ID FROM aobservacions WHERE DNI IN (?,?) LIMIT 1'));
+assert(w.includes("[new ConnexioWeb(),'web_dev']")&&w.includes('prisma:academic-identity-projection')&&notes.includes('prisma:academic-identity-projection'));
 assert(w.indexOf('$payer=self::assertNoReferences($db,$id,$row,$change)')<w.indexOf('UPDATE inscripcions SET'));
 assert(w.indexOf('self::ticketMatches($ticket,$revision,$command,time())')<w.indexOf('UPDATE inscripcions SET'));
 assert(w.includes('REVISION_OK')&&w.indexOf('INSERT INTO academic_identity_correction_audit')<w.indexOf('$db->commit()'));
@@ -24,7 +27,7 @@ assert(w.includes('if ($db->inTransaction()) $db->rollBack()')&&w.includes('hash
 assert(e.includes("'personal_save', 'identity_save'")&&e.indexOf('IntranetStudentConsultationAccess::open($write)')<e.indexOf('IntranetStudentIdentityWriter::run('));
 assert(e.includes("if ($save) $fields[] = 'ticket'")&&e.includes('$actor,$input[\'ticket\']'));
 assert(ui.includes('invalidateReview();personalSaveInFlight=true')&&ui.includes("write(actionPrefix+'save',operation.command)")&&ui.includes('showStudent(projection?context.dni:reply.current.dni'));
-assert(ui.includes('form.find(\'input\').on(\'input\',invalidateReview)')&&ui.includes('context.conflict=true'));
+assert(ui.includes('form.find(\'input\').on(\'input change\',invalidateReview)')&&ui.includes('context.conflict=true'));
 assert(otp.includes("getenv('SIF_ENV') === 'development'")&&otp.includes("SIF_PAYMENT_ACADEMIC_REVISION_ENABLED"));
 assert((otp.match(/!self::academicRevisionMatches\(\$fresh, \$contact\)/g)||[]).length===3);
 assert(otp.includes('self::otpMac($uuid, $otp, $contact)')&&otp.includes('self::otpMac((string)$row[\'UUID_CHALLENGE\'], $code, $contact)'));

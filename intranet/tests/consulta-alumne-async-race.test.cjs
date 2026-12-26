@@ -454,11 +454,21 @@ assert.equal(beforeInscrit + 2, pending.length);
         downloads.push({url, options, resolve, reject});
     });
     const downloadButton = '#modalConsultaCertificat .download-certificat';
+    const journalKey='#modalConsultaCertificat .prisma-certificate-journal';
+    const verifiedLegacyPreview = request => {
+        values.set(journalKey+':data-academic-revision','0');
+        values.set(journalKey+':data-academic-context','a'.repeat(64));
+        request.resolve('<div>VERIFIED LEGACY PREVIEW</div>');
+    };
     // No PDF or OBS CERT mutation before a current successful preview.
     click(downloadButton);
     await Promise.resolve();
     assert.equal(downloads.length,0,'download unavailable while preview is pending');
-    pending.at(-1).resolve('<div>READY DIGITAL</div>');
+    pending.at(-1).resolve('<div>UNBOUND LEGACY PREVIEW</div>');
+    click(downloadButton); await Promise.resolve();
+    assert.equal(downloads.length,0,'legacy context is mandatory even with no projection flag');
+    click('#modalConsultaCertificat .boto-certificat', {dataTipus:'DIGITAL'});
+    verifiedLegacyPreview(pending.at(-1));
     click(downloadButton);
     click(downloadButton);
     await Promise.resolve();
@@ -467,7 +477,7 @@ assert.equal(beforeInscrit + 2, pending.length);
     assert.equal(downloads[0].options.method, 'POST');
     assert.equal(downloads[0].options.headers['X-CSRF-Token'], 'a'.repeat(64));
     assert.deepEqual(JSON.parse(downloads[0].options.body),
-        {id_insc: '3000037', tipus: 'DIGITAL', dni: 'DNI-Z'});
+        {id_insc: '3000037', tipus: 'DIGITAL', dni: 'DNI-Z',projection_revision:0,projection_context:'a'.repeat(64)});
     const beforeBlockedNavigation=pending.length;
     click('#modalConsultaCertificat .boto-certificat', {dataTipus: 'PAPER'});
     click(certSelector, 'certificat-3000042');
@@ -488,7 +498,7 @@ assert.equal(beforeInscrit + 2, pending.length);
     click(downloadButton);
     await Promise.resolve();
     assert.equal(downloads.length,1,'new format must also finish preview');
-    switched.resolve('<div>NEW PAPER</div>');
+    verifiedLegacyPreview(switched);
     click(downloadButton);
     await Promise.resolve();
     assert.equal(downloads.length,2,'PDF enabled only after new preview success');
@@ -498,16 +508,17 @@ assert.equal(beforeInscrit + 2, pending.length);
     const refreshedJournal=pending.at(-1);
     assert.equal(refreshedJournal.name,'preview','successful PDF reloads the same certification journal');
     assert.deepEqual(JSON.parse(refreshedJournal.options.data),{id_insc:'3000037',tipus:'PAPER',dni:'DNI-Z'});
-    refreshedJournal.resolve('<div>UPDATED OBS CERT</div>');
+    verifiedLegacyPreview(refreshedJournal);
     click(certSelector,'certificat-3000042');
     const newCertificate=pending.at(-1);
-    newCertificate.resolve('<div>NEW CERTIFICATE</div>');
+    verifiedLegacyPreview(newCertificate);
     assert.equal(getStatus(),'','new certificate has no old status');
 
     // When the projection read gate is present a preview must provide both
     // authoritative revision and exact context before the download can run.
     values.set('meta[name="prisma-identity-projection-read"]:length',1);
-    const journalKey='#modalConsultaCertificat .prisma-certificate-journal';
+    values.delete(journalKey+':data-academic-context');
+    values.delete(journalKey+':data-academic-revision');
     click('#modalConsultaCertificat .boto-certificat', {dataTipus:'PAPER'});
     pending.at(-1).resolve('<div>INCOMPLETE PROJECTION PREVIEW</div>');
     click(downloadButton); await Promise.resolve();

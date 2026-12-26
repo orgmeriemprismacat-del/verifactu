@@ -40,13 +40,13 @@ final class IntranetStudentNotesReader
         }
     }
 
-    public static function read(string $dni): string
+    public static function read(string $dni,bool $editable=true): string
     {
-        return self::withStudent($dni,static function() use($dni):string {
+        return self::withStudent($dni,static function() use($dni,$editable):string {
             $gestio=new ConnexioGestio();
             try {
                 $gestio->connectarBD();
-                return self::render(IntranetStudentIdentityEditor::rows($gestio->connexio,self::SQL,'ss',[$dni,$dni]));
+                return self::render(IntranetStudentIdentityEditor::rows($gestio->connexio,self::SQL,'ss',[$dni,$dni]),$editable);
             } finally { $gestio->desconectarBD(); }
         });
     }
@@ -64,16 +64,16 @@ final class IntranetStudentNotesReader
             return IntranetStudentIdentityEditor::rows($db,'SELECT ID FROM aobservacions WHERE DNI IN (?,?) LIMIT 1','ss',[$old,$new])!==[];
         } finally { $gestio->desconectarBD(); }
     }
-    public static function render(array $rows): string
+    public static function render(array $rows,bool $editable=true): string
     {
         $esc=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-        $html='<p class="titol-apartat d-flex">Observacions generals <button type="button" class="btn btn-outline-primary btn-sm afegir-observacio ms-auto" style="display:none">Afegeix observació</button></p><div class="v12-note-list w-100">';
+        $html='<p class="titol-apartat d-flex">Observacions generals '.($editable?'<button type="button" class="btn btn-outline-primary btn-sm afegir-observacio ms-auto" style="display:none">Afegeix observació</button>':'').'</p><div class="v12-note-list w-100">';
         if (count($rows)>1000) return $html.'<p role="status">Històric massa extens. Cal revisar les observacions.</p></div>';
         if (!$rows) return $html.'<p class="text-muted">No n’hi ha cap.</p></div>';
         foreach ($rows as $row) {
             $id=(string)$row['ID'];
             if (!ctype_digit($id) || (int)$id<1 || (int)$id>2147483647) throw new RuntimeException('Observació no vàlida',503);
-            $html.='<div class="v12-note-row"><div><strong>'.$esc($row['qui']).'</strong><small>'.$esc($row['data']).'</small></div><p>'.$esc($row['observacio']).'</p><button type="button" id="amagar-'.$id.'" class="btn btn-outline-secondary btn-sm amagar-observacio" style="display:none">Amaga</button></div>';
+            $html.='<div class="v12-note-row"><div><strong>'.$esc($row['qui']).'</strong><small>'.$esc($row['data']).'</small></div><p>'.$esc($row['observacio']) .'</p>'.($editable?'<button type="button" id="amagar-'.$id.'" class="btn btn-outline-secondary btn-sm amagar-observacio" style="display:none">Amaga</button>':'').'</div>';
         }
         return $html.'</div>';
     }

@@ -70,7 +70,10 @@ final class IntranetStudentIdentityWriter
         }
         require_once __DIR__.'/LegacyConnexioWeb.php';
         require_once __DIR__.'/ConnexioIntranet.php';
-        foreach ([[new LegacyConnexioWeb(),'web_dev'],[new ConnexioIntranet(),'intra_dev']] as [$reader,$schema]) {
+        require_once __DIR__.'/ConnexioWeb.php';
+        // The prepared WEB reader also owns the notes identity lock; every
+        // identity writer must prove that it shares that exact primary.
+        foreach ([[new LegacyConnexioWeb(),'web_dev'],[new ConnexioWeb(),'web_dev'],[new ConnexioIntranet(),'intra_dev']] as [$reader,$schema]) {
             try {
                 $reader->connectarBD();
                 if (!$reader->connexio instanceof mysqli) throw new RuntimeException('Autoritat de lectura no disponible',503);

@@ -27,4 +27,7 @@ assert(!w.includes('DELETE FROM') && !w.includes('UPDATE inscripcions'));
 assert(id.includes('IntranetStudentNotesReader::hasHistoricalReferences($docs[0],$docs[1])'));
 assert(!id.includes("['web_dev','aobservacions'"));
 assert(id.includes('prisma:academic-identity-projection'));
-console.log('GESTIO student notes: 23 static contracts PASS');
+assert(id.includes("[new ConnexioWeb(),'web_dev']")&&id.includes("[new LegacyConnexioWeb(),'web_dev']"));
+assert(r.includes('read(string $dni,bool $editable=true)')&&r.includes("use($dni,$editable)")&&r.includes("[$dni,$dni]),$editable)"));
+assert(r.includes('render(array $rows,bool $editable=true)')&&r.includes("($editable?'<button"));
+console.log('GESTIO student notes: 26 static contracts PASS');
