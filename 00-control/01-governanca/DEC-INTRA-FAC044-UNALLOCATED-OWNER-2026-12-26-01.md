@@ -18,3 +18,5 @@ Aquesta fase automatitza la custòdia, diagnòstic, expedient i seguiment d'assi
 ## Proves
 
 PHP WASM lint dels sis PHP runtime/prova, prova pura FAC044 dels cinc canals i replays, 45 assertions Policy, 72 UC071 PAY gate, Node sintaxi, prova de projecció d'incidències i regressió V5 PASS. SQL MySQL 8, permisos/locks físics, HMAC, cron, HTTP/visual i fiscalitat NV. Cap DDL, flag, devolució, cobrament o desplegament real. Aquest increment no modifica les decisions aprovades de titularitat ni l'autoritat SIF.
+
+Proves addicionals SQLite de la projecció real page/detail/summary i paginació FAC044: PASS, inclòs cas amb concessió erròniament ampliada que conserva els controls desactivats. No equival a executar el receptor MySQL ni els locks de conciliació.
