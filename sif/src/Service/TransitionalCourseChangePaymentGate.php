@@ -84,6 +84,7 @@ final class TransitionalCourseChangePaymentGate
         self::assertOriginalBlock($q->fetchAll(PDO::FETCH_ASSOC),$origin,$o['idpag'],$actor);
         $repo=new RedsysPaymentIntentRepository();
         foreach ([$o,$d] as $row) {
+            RedsysUnallocatedReceiptOwner::assertNoUnallocatedCourseCapture($sif,$row['enrollment_id'],$row['idpag']);
             foreach (['CURS','USOC_ALUMNE'] as $type) {
                 if ($repo->findUnnotifiedBySource($sif,$type,(string)$row['enrollment_id'],true,null,true)!==[]
                     || $repo->findUnnotifiedByIdpag($sif,$type,$row['idpag'],true,true)!==[])

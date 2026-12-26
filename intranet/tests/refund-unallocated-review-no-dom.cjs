@@ -1,0 +1,23 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync(__dirname+'/../public/js/gestio-devolucions.js','utf8');
+const caseBase={case_id:'1',reference:'1234A',student:'Titular pendent d’acreditar',dni:'',course:'Pack',
+ course_code:'PACK 42',origin:'Cobrament sense assignar',age_days:1,manage:false,decide:false,unallocated_receipt:true,
+ requested_cents:7200,authorized_cents:0,confirmed_cents:0,reserved_cents:0,state:'REVIEW',
+ invoices:[],history:[],charges:[{reference:'1234A',method:'REDSYS',owner:'Titular pendent d’acreditar',cents:7200}]};
+const cases=[caseBase,{...caseBase,case_id:'2',reference:'1234B',allocation_status:'ASSIGNED_REVIEW'},
+ {...caseBase,unallocated_receipt:false,case_id:'3',state:'AUTHORIZED',authorized_cents:7200,reserved_cents:7200,manage:true}];
+const dom={cases:{textContent:JSON.stringify(cases)}};
+const context={document:{getElementById:id=>dom[id]},assert,glyph:{}};
+const select=source.slice(source.indexOf("const $ ="),source.indexOf('function choice('));
+const settlement=source.slice(source.indexOf('const canSettle='),source.indexOf('function draw('));
+vm.runInNewContext("(()=>{"+select+settlement+`
+assert.equal(group(3).length,2);
+assert.equal(group(6).length,3);
+assert.equal(sum(group(6),6),7200);
+assert.equal(sum(group(7),7),7200);
+assert.equal(sum(group(2),2),0);
+for(const c of cases.slice(0,2)) {assert.equal(c.due,0);assert.equal(c.undecided,0);assert.equal(canSettle(c),false);assert.equal(canDecide(c),false);}
+assert.ok(badge(cases[0]).includes('Sense assignar'));
+assert.ok(badge(cases[1]).includes('Assignat · revisió'));
+})()`,context);
+console.log('PASS unauthorised custody receipts remain in incidents, excluded from both balances');

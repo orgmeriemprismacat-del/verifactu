@@ -29,6 +29,8 @@ final class PendingRefundCases
         'transfer_confirmed' => 'Traspàs conciliat',
         'fiscal_review' => 'Revisió fiscal pendent',
         'entitlement_review' => 'Dret REGAL pendent de decidir',
+        'unallocated_review' => 'Cobrament bancari sense assignar · revisió pendent',
+        'unallocated_assigned' => 'Cobrament assignat · disposició econòmica pendent de verificar',
     ];
 
     public function __construct(private PDO $db)
@@ -1811,6 +1813,83 @@ final class PendingRefundCases
         return $id;
     }
 
+    /** The private Redsys owner supplies only a re-readable bank identity.
+     * This is a REVIEW case, not an authorized refund. No lot or payment.
+     * Caller holds the exact bank order lock and owns commit/rollback. */
+    public function recordUnallocatedReceiptReview(array $proof,array $roster,bool $apply):string
+    {
+        $this->transactionRequired();
+        $order=$proof['ds_order']??null;
+        self::requireValid(is_string($order));
+        $ids=RedsysUnallocatedReceiptOwner::identity($order);
+        $q=$this->query('SELECT ID FROM redsys_callback_queue WHERE UUID_JOB=? LIMIT 2 FOR UPDATE',[$proof['uuid_job']??null])->fetchAll(PDO::FETCH_COLUMN);
+        self::requireValid(count($q)===1 && RedsysUnallocatedReceiptOwner::lockedProof($this->db,(int)$q[0],$order)===$proof);
+        $grants=RedsysUnallocatedReceiptOwner::roster($roster);
+        $id=$ids['case_id'];$key=hash('sha256',$ids['origin_key'],true);
+        $display=RedsysUnallocatedReceiptOwner::display($proof);
+        $amount=$proof['bank_cents'];
+        Policy::project('REVIEW',$amount,0,0,0);
+        $hash=hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR),true);
+        $current=$this->query('SELECT case_id,input_hash,state,requested_cents,authorized_cents,confirmed_cents,reserved_cents,display_json FROM pending_refund_case WHERE origin_key=? FOR UPDATE',[$key])->fetch(PDO::FETCH_ASSOC);
+        if ($current) {
+            // No second case and no silent restoration of changed ACL grants.
+            self::requireValid($current['case_id']===$id && hash_equals($current['input_hash'],$hash)
+                && $current['state']==='REVIEW' && (int)$current['requested_cents']===$amount
+                && (int)$current['authorized_cents']===0 && (int)$current['confirmed_cents']===0 && (int)$current['reserved_cents']===0
+                && (json_decode($current['display_json'],true,16,JSON_THROW_ON_ERROR)['unallocated_receipt']??false)===true);
+            return 'REUSED';
+        }
+        if (!$apply) return 'READY';
+        $this->query('INSERT INTO pending_refund_case
+            (case_id,origin_key,input_hash,display_json,state,requested_cents,authorized_cents,confirmed_cents,reserved_cents)
+            VALUES (?,?,?,?,?,?,?,?,?)',[$id,$key,$hash,json_encode($display,JSON_THROW_ON_ERROR),'REVIEW',$amount,0,0,0]);
+        foreach ($grants as $actor) {
+            $this->query('INSERT INTO pending_refund_access(case_id,actor_id,can_manage,can_decide) VALUES(?,?,0,0)',[$id,$actor]);
+        }
+        // Not the generic incident action: it must never enable resolve/start.
+        // No outbox, money, fiscal document or WEB projection.
+        $this->event($id,1,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','unallocated_review',
+            'Rebut acreditat; encara no assignat ni disponible per retornar.',$proof);
+        return 'CREATED';
+    }
+
+    /** Reconcile an existing custody case with the actual processed CHARGE.
+     * Never mark a duplicate or excess as resolved merely because the money
+     * is now assigned; the monetary owner must independently decide. */
+    public function recordUnallocatedReceiptAssigned(int $job,string $order,bool $apply):string
+    {
+        $this->transactionRequired();
+        $proof=RedsysUnallocatedReceiptOwner::lockedAssignedProof($this->db,$job,$order);
+        $ids=RedsysUnallocatedReceiptOwner::identity($order);
+        $key=hash('sha256',$ids['origin_key'],true);
+        $id=$ids['case_id'];
+        $r=$this->query('SELECT * FROM pending_refund_case WHERE origin_key=? FOR UPDATE',[$key])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid(is_array($r) && $r['case_id']===$id && $r['state']==='REVIEW'
+            && hash_equals($r['input_hash'],hash('sha256',json_encode($proof['original'],JSON_THROW_ON_ERROR),true))
+            && (int)$r['requested_cents']===$proof['original']['bank_cents']
+            && (int)$r['authorized_cents']===0 && (int)$r['confirmed_cents']===0 && (int)$r['reserved_cents']===0);
+        $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
+        self::requireValid(($display['unallocated_receipt']??false)===true && $display['enrollment_ids']===[]);
+        if ((int)$r['version']===2) {
+            $e=$this->query('SELECT action_name,allocation_json FROM pending_refund_event WHERE case_id=? AND version=2',[$id])->fetch(PDO::FETCH_ASSOC);
+            self::requireValid($e && $e['action_name']==='unallocated_assigned'
+                && ($display['allocation_status']??null)==='ASSIGNED_REVIEW'
+                && RedsysUnallocatedReceiptOwner::sameAssignmentProof(json_decode($e['allocation_json'],true,16,JSON_THROW_ON_ERROR),$proof));
+            return 'REUSED';
+        }
+        self::requireValid((int)$r['version']===1 && $this->query('SELECT action_name FROM pending_refund_event WHERE case_id=? AND version=1',[$id])->fetchColumn()==='unallocated_review'
+            && $this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn()===false);
+        if (!$apply) return 'ASSIGNMENT_READY';
+        $display['allocation_status']='ASSIGNED_REVIEW';
+        $display['reason']='Cobrament assignat íntegrament a SIF; pendent de verificar la disposició econòmica.';
+        $update=$this->query('UPDATE pending_refund_case SET display_json=?,version=2 WHERE case_id=? AND version=1',
+            [json_encode($display,JSON_THROW_ON_ERROR),$id]);
+        self::requireValid($update->rowCount()===1);
+        $this->event($id,2,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','unallocated_assigned',
+            'Assignació confirmada. No acredita ni executa cap devolució.',$proof);
+        return 'ASSIGNMENT_RECORDED';
+    }
+
     private function event(string $id,int $version,string $actor,string $name,string $action,string $reason,array $allocation=[]): void
     {
         $this->query('INSERT INTO pending_refund_event(case_id,version,actor_id,actor_name,action_name,reason,allocation_json)
@@ -2329,6 +2408,7 @@ final class PendingRefundCases
             return;
         }
         $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
+        self::requireValid(($display['unallocated_receipt']??false)!==true);
         $courseCancellation=($display['origin']??null)==='Anul·lació de curs';
         $changePending=($display['resolution']??null)==='CHANGE_PENDING';
         if ($action==='change_pending') {
@@ -3361,7 +3441,8 @@ final class PendingRefundCases
         self::requireValid($after==='' || preg_match('/^[a-f0-9-]{36}$/D',$after)===1);
         $rows = $this->query('SELECT c.*,a.can_manage,a.can_decide,DATEDIFF(CURRENT_DATE,c.created_at) age_days
             FROM pending_refund_case c JOIN pending_refund_access a ON a.case_id=c.case_id
-            WHERE a.actor_id=? AND c.case_id>? ORDER BY c.case_id LIMIT 51',[$actor,$after])->fetchAll(PDO::FETCH_ASSOC);
+            WHERE a.actor_id=? AND c.case_id>?'.($summary?" AND JSON_EXTRACT(c.display_json,'$.unallocated_receipt') IS NULL":'').'
+            ORDER BY c.case_id LIMIT 51',[$actor,$after])->fetchAll(PDO::FETCH_ASSOC);
         $more=count($rows)>50;
         if ($more) array_pop($rows);
         $bytes=0;
@@ -3410,8 +3491,8 @@ final class PendingRefundCases
                 }
                 $c=self::enrollmentSummary($c);
             } else {
-                $c['manage']=(bool)$r['can_manage'];
-                $c['decide']=(bool)$r['can_decide'];
+                $c['manage']=($c['unallocated_receipt']??false)!==true && (bool)$r['can_manage'];
+                $c['decide']=($c['unallocated_receipt']??false)!==true && (bool)$r['can_decide'];
                 // Preview unless the HTTP composition confirms a provisioned owner.
                 $c['retention_preview_only']=true;
                 $c['history']=[];

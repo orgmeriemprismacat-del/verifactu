@@ -84,7 +84,7 @@ final class RedsysUnallocatedReceiptReview
         }
     }
 
-    private static function receiptSql(): string
+    public static function receiptSql(): string
     {
         return "SELECT i.UUID_INTENT,i.DS_ORDER,i.SOURCE_TYPE,i.SOURCE_ID,i.IDPAG,
             i.EXPECTED_AMOUNT,i.CURRENCY,i.TERMINAL,i.SNAPSHOT_JSON,

@@ -5217,3 +5217,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 **Seguiment tècnic · DEC-INTRA-CONSULTA-V12-CINC-HTML-2026-12-26-01:** Meriem demana nova revisió d’original i cinc HTML mantenint transició. Es recupera l’ordenació natural original i es tanca la regressió de concurrència de les observacions amb consulta explícita si el resultat és incert. No es canvien el propietari GESTIÓ, l’ACL ni els gates. [Regressió V12 26/12/2026](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-26-consulta-alumne-observacions-ordre.md).
 
 - **26/12/2026 · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (ampliació expressa)**: [romanent UC004 per membre, cobraments previs i diferències acreditades](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md). Codi candidat DEV sense flags; topologies especialistes i validació física pendents.
+
+
+## 2026-12-26 · DEC-INTRA-FAC044-UNALLOCATED-OWNER-2026-12-26-01
+
+**Acord exprés de Meriem:** propietari de conciliació, especialistes i UC071 en mode transitori, cap flag. [Implementació incremental](./DEC-INTRA-FAC044-UNALLOCATED-OWNER-2026-12-26-01.md): propietari privat de custòdia, expedient REVIEW real sense lot/retorn, seguiment assignació i cron candidat, cinc canals; nova comprovació UC071 abans del traspàs. Pendent disposició monetària/fiscal de rebuts no assignats i productors familiars, #2221; QA física NV, NO GO.

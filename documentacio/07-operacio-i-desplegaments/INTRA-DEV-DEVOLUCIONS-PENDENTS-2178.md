@@ -726,3 +726,8 @@ Base main `701b6d852db3ebe11b0cf8d8933207684e347827`; #2181 @99b37d6, #2182 @9bd
 ### 26/12/2026 · Rebuts bancaris no assignats
 
 [DEC-INTRA-FAC044-SIGNED-RECEIPT-REVIEW-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-SIGNED-RECEIPT-REVIEW-2026-12-26-01.md): diagnòstic incremental del worker amb custòdia i operació exactes; conserva la incidència, no crea expedient ni reserva. Gate de conciliació DEV existent no activat. Excedent CURS, duplicat exacte de cinc canals; productor fiscal i familiar encara pendents. UC071 reserva prèvia ja present, draft separat. PHP WASM PASS offline; MySQL/HTTP NV. NO GO operatiu.
+
+
+### 26/12/2026 · Propietari de conciliació dels rebuts no assignats
+
+[DEC-INTRA-FAC044-UNALLOCATED-OWNER-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-UNALLOCATED-OWNER-2026-12-26-01.md). Expedient de revisió canònic SIF, no autorització ni reserva; un per ordre i custòdia, CURS/PACK/GRUP/USOC_ALUMNE/REGAL. Quan l'ordre passa a PROCESSED i l'assignació íntegra és verificable, s'anota el mateix cas; es manté pendent de disposició. Cron privat candidat `scripts/cron/devolucions-conciliar-cobraments.php` OFF/no programat, roster privat encara no provisionat. UC071 comprova captura no assignada. NO GO operatiu i fiscal, PHP/Node offline PASS; MySQL/HTTP NV.
