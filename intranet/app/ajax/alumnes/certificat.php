@@ -36,9 +36,8 @@ try {
     if (!is_string($raw) || strlen($raw) > 4096) throw new RuntimeException('Petició massa gran', 413);
     try { $data = json_decode($raw, true, 6, JSON_THROW_ON_ERROR); }
     catch (JsonException $error) { throw new RuntimeException('JSON invàlid', 422, $error); }
-    // JSON object key order is not meaningful; require the three exact keys
-    // without accepting missing or additional fields.
-    $revisionRequired=$action==='download' && IntranetAcademicIdentityProjection::readable();
+    // Require the reviewed context for every download, also with projection off.
+    $revisionRequired=$action==='download';
     if (!is_array($data) || array_is_list($data) || count($data) !== ($revisionRequired?5:3)
         || ($revisionRequired && (!isset($data['projection_revision']) || !is_int($data['projection_revision']) || $data['projection_revision']<0
             || !is_string($data['projection_context']??null) || preg_match('/^[a-f0-9]{64}$/D',$data['projection_context'])!==1))
@@ -71,9 +70,7 @@ try {
     // Render fully before changing the academic record. No path is ever
     // returned to the browser and no legacy GET unlink/temporary file exists.
     $expected = IntranetAcademicCertificateService::assertEligible($id, $type, $dni);
-    if ($revisionRequired && (($expected['projection_revision']??null)!==$data['projection_revision']
-        || !hash_equals(IntranetAcademicCertificateService::previewContext($id,$type,$expected),$data['projection_context'])))
-        throw new RuntimeException('La identitat acadèmica ha canviat. Torna a previsualitzar el certificat.',409);
+    IntranetAcademicCertificateService::assertPreviewContext($id,$type,$expected,$data['projection_revision'],$data['projection_context']);
     $bytes = IntranetAcademicCertificateService::pdf($intranet, $id, $type, $dni, $expected);
     IntranetAcademicCertificateService::recordDownload($id, $type, $dni, $expected);
     header('Content-Type: application/pdf');
