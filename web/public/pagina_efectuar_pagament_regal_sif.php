@@ -90,8 +90,15 @@ try {
 
     // The SIF service is the source of truth for order/amount and owns
     // deduplication. Never derive a new DS_ORDER or fiscal snapshot in PAY.
+    $requestedAmount=$trusted['amount'];
+    if (isset($_POST['gift_charge_amount']) && !(is_array($verified) && ($verified['source']??null)==='PAY_ACCESS_FRESH_ENROLLMENT')) {
+        $raw=$_POST['gift_charge_amount'];
+        if(!is_string($raw)||!preg_match('/^(0|[1-9][0-9]{0,8})(?:[.,]([0-9]{1,2}))?$/D',$raw,$parts))
+            throw new RuntimeException('GIFT_SIF_CHARGE_INVALID');
+        $requestedAmount=$parts[1].'.'.str_pad($parts[2]??'',2,'0');
+    }
     $intent = (new SifRedsysGiftIntentClient())->create(
-        $giftId, $trusted['amount'], $terminal, $confirmation
+        $giftId, $requestedAmount, $terminal, $confirmation
     );
     $order = (string) ($intent['ds_order'] ?? '');
     $amount = $intent['amount'] ?? null;
@@ -99,7 +106,7 @@ try {
     // defense in depth after the signed client's own identity checks.
     if (!is_string($amount)
         || !preg_match('/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D', $amount)
-        || !hash_equals($trusted['amount'], $amount)
+        || !hash_equals($requestedAmount, $amount)
         || !preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order)) {
         throw new RuntimeException('GIFT_SIF_ORDER_INVALID');
     }

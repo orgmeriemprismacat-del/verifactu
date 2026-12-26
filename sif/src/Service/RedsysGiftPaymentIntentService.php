@@ -111,6 +111,10 @@ final class RedsysGiftPaymentIntentService
                 throw SifException::conflict('Gift ID does not match authoritative legacy snapshot');
             }
             $amount = $this->money($gift['IMPORT'] ?? null, 'gift.IMPORT');
+            $snapshot=GiftFirstCardInstallment::freeze($snapshot,$input['charge_amount']??null,
+                $authenticatedCheckout!==null&&GiftFirstCardInstallment::enabled());
+            $chargeAmount=isset($snapshot['gift_first_charge'])?GiftFirstCardInstallment::amount($snapshot):$amount;
+            if(isset($snapshot['gift_first_charge']))InvoicePaymentLinkRuntime::assertAdmission($sifDb,$legacyDb);
             $confirmation = null;
             if (array_key_exists('billing_confirmation', $input)) {
                 $confirmation = GiftBillingConfirmationPolicy::normalize(
@@ -173,6 +177,11 @@ final class RedsysGiftPaymentIntentService
                     );
                 }
 
+                if(isset($snapshot['gift_first_charge'])){
+                    $history=SignedDeniedGiftIntentRetirement::history($sifDb,$giftId,true);
+                    if(count($history)>1||($history!==[]&&$pending===[]))
+                        throw SifException::conflict('REGAL initial installment has prior bank history');
+                }
                 $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
                 $expiresAt = null;
                 $retirementCheckoutEvidence = null;
@@ -215,7 +224,7 @@ final class RedsysGiftPaymentIntentService
                 }
                 if ($pending !== []) {
                     $frozen = json_decode((string) ($pending[0]['SNAPSHOT_JSON'] ?? ''), true);
-                    if (!is_array($frozen) || !is_array($frozen['gift'] ?? null)) {
+                    if (!is_array($frozen) || !is_array($frozen['gift'] ?? null) || GiftFirstCardInstallment::amount($frozen)!==$chargeAmount) {
                         throw SifException::conflict('Pending gift intent snapshot is unavailable');
                     }
                     // Old orders must retain their exact committed shape. They
@@ -335,7 +344,7 @@ final class RedsysGiftPaymentIntentService
                     'idpag' => null,
                     'source_type' => 'REGAL',
                     'source_id' => (string) $giftId,
-                    'expected_amount' => $amount,
+                    'expected_amount' => $chargeAmount,
                     'currency' => 'EUR',
                     'terminal' => $terminal,
                     'snapshot' => $snapshot,
@@ -357,7 +366,7 @@ final class RedsysGiftPaymentIntentService
                     'uuid_operation' => (string) $staged['uuid_operation'],
                     'uuid_operation_line' => (string) $staged['uuid_operation_line'],
                     'gift_id' => $giftId,
-                    'amount' => $amount,
+                    'amount' => $chargeAmount,
                     'currency' => 'EUR',
                     'terminal' => $terminal,
                 ];
@@ -447,3 +456,4 @@ final class RedsysGiftPaymentIntentService
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

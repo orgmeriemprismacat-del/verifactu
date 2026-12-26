@@ -8,7 +8,7 @@ require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 final class PayGiftStatusClient
 {
     private const PATH = '/api/redsys/gift-status.php';
-    private const STATES = ['PENDING', 'PROCESSING', 'CONFIRMED', 'REJECTED', 'REVIEW', 'CANCELLED'];
+    private const STATES = ['PENDING', 'PROCESSING', 'CONFIRMED', 'PARTIAL_CONFIRMED', 'REJECTED', 'REVIEW', 'CANCELLED'];
     private readonly Closure $transport;
 
     /** Optional transport is only a dependency seam for offline tests. */
@@ -64,7 +64,7 @@ final class PayGiftStatusClient
             || !in_array($payment['status'] ?? null, self::STATES, true)) {
             throw new RuntimeException('STATUS_RESPONSE_INVALID', 502);
         }
-        if ($payment['status'] === 'CONFIRMED') {
+        if (in_array($payment['status'], ['CONFIRMED','PARTIAL_CONFIRMED'], true)) {
             foreach (['uuid_payment', 'uuid_factura'] as $field) {
                 if (!is_string($payment[$field] ?? null)
                     || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $payment[$field])) {

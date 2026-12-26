@@ -87,9 +87,10 @@ final class GiftEntitlementIssuerService
                 [$operationKey]
             );
 
-            if ($manualInstallmentCompletion && ($operation === null || ($operation['STATUS'] ?? null) !== 'INVOICED' || ($operation['UUID_FACTURA'] ?? null) !== $uuidInvoice || ($operation['UUID_PAYMENT'] ?? null) !== null || ($operation['UUID_INTENT'] ?? null) !== null)) {
+            if ($manualInstallmentCompletion && ($operation === null || ($operation['STATUS'] ?? null) !== 'INVOICED' || ($operation['UUID_FACTURA'] ?? null) !== $uuidInvoice || ($operation['UUID_PAYMENT'] ?? null) !== null)) {
                 throw SifException::conflict('Original installment purchase owner required');
             }
+            if($manualInstallmentCompletion)GiftFirstCardInstallment::assertOriginalHistory($db,$giftId,$uuidInvoice,$operation['UUID_INTENT'],true);
             $operationReused = $operation !== null;
             if ($operation === null) {
                 $uuidOperation = $this->uuids->generate();
@@ -489,3 +490,4 @@ final class GiftEntitlementIssuerService
         return $amount;
     }
 }
+

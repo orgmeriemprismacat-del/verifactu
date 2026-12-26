@@ -96,10 +96,22 @@ final class RedsysGiftPaymentStatusService
                 return $this->result($dsOrder, $giftId, 'REVIEW', $queueStatus, null, null);
             }
 
+            $snapshot=json_decode((string)($intent['SNAPSHOT_JSON']??''),true);
+            $state='CONFIRMED';
+            if(isset($snapshot['gift_first_charge'])){
+                try{
+                    $row=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=?',[$uuidPayment]);
+                    if(!$row)throw SifException::conflict('REGAL first receipt missing');
+                    GiftFirstCardInstallment::assertReceipt($db,$uuidFactura,$row,$intent);
+                    $state='PARTIAL_CONFIRMED';
+                }catch(\Throwable $e){
+                    return $this->result($dsOrder,$giftId,'REVIEW',$queueStatus,null,null);
+                }
+            }
             return $this->result(
                 $dsOrder,
                 $giftId,
-                'CONFIRMED',
+                $state,
                 $queueStatus,
                 $uuidFactura,
                 $uuidPayment
@@ -244,3 +256,4 @@ final class RedsysGiftPaymentStatusService
         return $value === '' ? null : $value;
     }
 }
+
