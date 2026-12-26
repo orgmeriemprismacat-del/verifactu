@@ -107,3 +107,27 @@ reject(fn()=>\Prisma\Sif\Service\RedsysCustodyGiftAssignment::assertAssignment($
 $reordered=$oldR;ksort($reordered['returns'][0]);
 check(\Prisma\Sif\Service\RedsysCustodyGiftAssignment::returnsDigest($reordered)===$rem['returns_sha256']);
 echo "PASS exact REGAL custody remainder after signed original returns; changed return journal rejected\n";
+
+require dirname(__DIR__).'/src/Service/RedsysCustodyEnrollmentAssignment.php';
+use Prisma\Sif\Service\RedsysCustodyEnrollmentAssignment as E;
+$enrollBank=array_replace($giftBank,['decision'=>'CUSTODY_ASSIGN_ENROLLMENT_INVOICE']);
+$enrollCommercial=array_replace($giftCommercial,['decision'=>'CUSTODY_ASSIGN_ENROLLMENT_INVOICE']);
+$enroll=D::validateFacts($enrollBank,$enrollCommercial);
+E::assertAssignment($old,$enroll);
+foreach(['bank_balance_cents'=>7199,'invoice_uuid'=>'x','no_refund_due'=>false,'assignment_sha256'=>null] as $k=>$v)
+    reject(fn()=>D::validateFacts($enrollBank,array_replace($enrollCommercial,[$k=>$v])));
+reject(fn()=>E::assertAssignment($oldR,$enroll));
+reject(fn()=>E::assertAssignment($old,$gift));
+$intent=['UUID_INTENT'=>'30000000-0000-4000-8000-000000000001','SOURCE_TYPE'=>'CURS','SOURCE_ID'=>'123','IDPAG'=>'456',
+    'CURRENCY'=>'EUR','EXPECTED_AMOUNT'=>'72.00'];
+$snapshot=['inscription'=>['ID'=>123,'IDPAG'=>456,'A_PAGAR'=>'100.00','ANY'=>'2027','MES'=>'01','CURS'=>'LING'],
+    'payment'=>['idpag'=>456,'amount'=>'72.00','paid_before'=>'0.00','contract_total'=>'100.00',
+        'before_payment_invoice_uuid'=>$enroll['invoice_uuid']],'confirmed_billing'=>['name'=>'QA']];
+$scope=E::scope($intent,$snapshot);
+check($scope['amount_cents']===7200&&$scope['contract_cents']===10000&&$scope['id']===123&&$scope['idpag']===456);
+foreach(['SOURCE_TYPE'=>'PACK','SOURCE_ID'=>'124','IDPAG'=>'457','EXPECTED_AMOUNT'=>'71.00','CURRENCY'=>'USD'] as $k=>$v)
+    reject(fn()=>E::scope(array_replace($intent,[$k=>$v]),$snapshot));
+foreach(['paid_before'=>'1.00','contract_total'=>'71.00','before_payment_invoice_uuid'=>null,'idpag'=>457] as $k=>$v){
+    $bad=$snapshot;$bad['payment'][$k]=$v;reject(fn()=>E::scope($intent,$bad));
+}
+echo "PASS CURS custody assignment; exact signed identity and first fraction only\n";

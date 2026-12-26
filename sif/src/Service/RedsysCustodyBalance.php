@@ -107,7 +107,7 @@ final class RedsysCustodyBalance
         RedsysUnallocatedReturn::assertNoFiscalHandoff($db,$order);
     }
 
-    private static function assertRecorded(PDO $db,string $order,array $event,?array $assigned=null):void
+    private static function assertRecorded(PDO $db,string $order,array $event,?array $assigned=null,?array $root=null):void
     {
         self::need(($event['schema']??null)==='FAC044_CUSTODY_BALANCE_V1'&&($event['ds_order']??null)===$order
             && ($event['decision']??null)==='CUSTODY_BALANCE_UNALLOCATED');
@@ -130,7 +130,11 @@ final class RedsysCustodyBalance
                 && $row['ESTAT']==='CONFIRMED'&&$row['IMPORT']===$p['amount']&&$row['IDPAG']===null&&$row['DATA_MOVIMENT']===$p['movement_date']
                 && (int)$row['PAYLOAD_HASH_VERSION']===2&&hash_equals($row['PAYLOAD_HASH'],(new PayloadIdempotencyValidator())->calculateHash($p))
                 && self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? LIMIT 2 FOR UPDATE',[$uuid])===($k==='charge'&&$assigned!==null?[$assigned]:[])
-                && self::rows($db,'SELECT ID FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 1 FOR UPDATE',[$uuid])===[]);
+                && ($k==='charge'&&$root!==null
+                    ?self::rows($db,"SELECT UUID_MOVEMENT,UUID_FACTURA,CAST(ID_FACTURA_LINIA AS CHAR) AS ID_FACTURA_LINIA,
+                        CAST(ID_INSC_DESTI AS CHAR) AS ID_INSC_DESTI,IMPORT,ID_INSC_ORIGEN,UUID_CREDIT,REVERSES_UUID_MOVEMENT,CURRENCY
+                        FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION' LIMIT 2 FOR UPDATE",[$uuid])===[$root+['ID_INSC_ORIGEN'=>null,'UUID_CREDIT'=>null,'REVERSES_UUID_MOVEMENT'=>null,'CURRENCY'=>'EUR']]
+                    :self::rows($db,'SELECT ID FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 1 FOR UPDATE',[$uuid])===[]));
         }
         // A crash cannot leave an extra movement hidden outside the versioned journal.
         $rows=self::rows($db,"SELECT UUID_PAYMENT FROM payment_transaction WHERE IDEMPOTENCY_KEY=? OR IDEMPOTENCY_KEY LIKE ?
@@ -155,12 +159,12 @@ final class RedsysCustodyBalance
             'receipt_sha256','amount_cents','capture_date','returns','return_cents','bank_balance_cents','custody_fingerprint','payments']))];
     }
 
-    public static function verify(PDO $db,string $order,array $event,bool $requireClosed=false,?array $assigned=null):bool
+    public static function verify(PDO $db,string $order,array $event,bool $requireClosed=false,?array $assigned=null,?array $root=null):bool
     {
         try {
             self::need($db->inTransaction());[$proof,$fp]=self::current($db,$order);
             self::need($fp===($event['custody_fingerprint']??null)&&(!$requireClosed||($event['bank_balance_cents']??null)===0));
-            self::selected($proof,$event);self::assertRecorded($db,$order,$event,$assigned);return true;
+            self::selected($proof,$event);self::assertRecorded($db,$order,$event,$assigned,$root);return true;
         } catch (\DomainException|\JsonException|\Prisma\Sif\Exception\SifException) {return false;}
     }
 
