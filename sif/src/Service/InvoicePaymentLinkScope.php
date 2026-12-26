@@ -99,7 +99,12 @@ final class InvoicePaymentLinkScope
         if ((int)($member['ID']??0)<1 || $net<=0 || $covered<=0 || $covered>$net || $paid<0 || $paid>$covered
             || $paid!==self::cents($web['PAGAMENT']??null)) throw SifException::conflict('WEB and fiscal member balances differ');
         $scope=['id_insc'=>$id,'idpag'=>(int)$idpag,'line_id'=>(int)($member['ID']??0),'pending_cents'=>$covered-$paid];
-        if($net!==$covered)$scope['original_pending_cents']=$net-$paid;
+        if($net!==$covered){
+            $scope['original_pending_cents']=$net-$paid;
+            // Initial sequential owner supports a single ordinary course, no
+            // pre-existing receipts or special discount payment lanes.
+            $scope['residual_supported']=$paid===0&&!in_array((int)$discount,[1,4],true)&&$model==='';
+        }
         return $scope;
     }
 
@@ -115,12 +120,12 @@ final class InvoicePaymentLinkScope
             $original=$row['original_pending_cents']??$pending;
             if(!is_int($original)||$original<$pending||$original-$pending>999999999999-$uncovered)throw SifException::conflict('Invalid residual original scope');
             $partial=$partial||$original>$pending;$uncovered+=$original-$pending;
-            // No replacement terminal is authorized by this preflight.
+            // Preflight itself is never authorization; publication revalidates the scope.
             $result[]=$row+['current_action'=>InvoicePaymentLinkCoveragePolicy::decide($original,$pending,false,$row['bank_review_required'])['action']];
         }
         if (!$rows) throw SifException::conflict('Missing invoice collection scope');
         return ['uuid_factura'=>$invoice,'pending_cents'=>$total,'members'=>$result,
-            'bank_review_required'=>$review,'replacement_preflight_ready'=>$total>0&&!$review&&!$partial,'replacement_authorized'=>false,'partial_coverage'=>$partial,'uncovered_cents'=>$uncovered];
+            'bank_review_required'=>$review,'replacement_preflight_ready'=>$total>0&&!$review&&(!$partial||(count($rows)===1&&($rows[0]['residual_supported']??false)===true)),'replacement_authorized'=>false,'partial_coverage'=>$partial,'uncovered_cents'=>$uncovered];
     }
 
     private static function cents(mixed $v): int

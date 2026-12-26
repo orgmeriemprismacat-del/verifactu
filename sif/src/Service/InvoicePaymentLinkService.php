@@ -29,7 +29,8 @@ final class InvoicePaymentLinkService
             // No bearer token returned without revalidating the coverage and state.
             if($row&&in_array($row['STATE'],['PENDING','SETTLED'],true)){
                 $status=$row['STATE']==='PENDING'?self::one($db,'SELECT STATUS,RESPONSE_CODE,SIGNATURE_VALID FROM redsys_notifications WHERE DS_ORDER=?',[$row['DS_ORDER']]):null;
-                return self::view($row,$invoice,false)+['eligible'=>false,'denial_candidate'=>$status&&$status['STATUS']==='ERROR'&&(int)$status['SIGNATURE_VALID']===1&&CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry((string)$status['RESPONSE_CODE'])];
+                $intent=$row['STATE']==='PENDING'?self::one($db,'SELECT EXPIRES_AT FROM redsys_payment_intent WHERE DS_ORDER=?',[$row['DS_ORDER']]):null;
+                return self::view($row,$invoice,false)+['eligible'=>false,'expired_without_response'=>$intent!==null&&$status===null&&!InvoicePaymentLinkRecovery::beforeDeadline($intent['EXPIRES_AT']),'denial_candidate'=>$status&&$status['STATUS']==='ERROR'&&(int)$status['SIGNATURE_VALID']===1&&CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry((string)$status['RESPONSE_CODE'])];
             }
         }
         try{return $this->underScope($db,$web,$invoice,function(array $scope,callable $checkpoint)use($db,$invoice,$action,$expectedVersion,$actor,$command):array{
@@ -61,9 +62,10 @@ final class InvoicePaymentLinkService
             }
             foreach(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND?[]:$scope['members'] as $member){
                 if($member['pending_cents']===0)continue;
-                $decision=InvoicePaymentLinkCoveragePolicy::decide($member['pending_cents'],$member['pending_cents'],true,$member['bank_review_required']);
-                if($decision['action']!=='REVOKE')throw SifException::conflict('Original link scope not fully covered');
+                $decision=InvoicePaymentLinkCoveragePolicy::decide($member['original_pending_cents']??$member['pending_cents'],$member['pending_cents'],true,$member['bank_review_required']);
+                if(!in_array($decision['action'],['REVOKE','RESTRICT'],true))throw SifException::conflict('Original link scope not fully covered');
                 $blocks=self::rows($db,"SELECT SOURCE_TYPE,REASON_CODE FROM payment_link_source_block WHERE SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=? AND IDPAG=? FOR UPDATE",[(string)$member['id_insc'],$member['idpag']]);
+                if($decision['action']==='RESTRICT'){if($blocks!==[])throw SifException::conflict('Residual original link is blocked by another owner');continue;}
                 if($blocks!==[]){
                     if(!$row||count($blocks)!==1||$blocks[0]['SOURCE_TYPE']!=='CURS'||$blocks[0]['REASON_CODE']!=='INVOICE_COVERAGE')throw SifException::conflict('Original link has another cancellation owner');
                 }else{
@@ -156,6 +158,7 @@ final class InvoicePaymentLinkService
     public static function canonical(array $scope):array
     {
         $members=[];foreach($scope['members'] as $m)$members[]=['id_insc'=>$m['id_insc'],'idpag'=>$m['idpag'],'line_id'=>$m['line_id'],'pending_cents'=>$m['pending_cents']];
+        foreach($scope['members'] as $i=>$m)if(isset($m['original_pending_cents']))$members[$i]['original_pending_cents']=$m['original_pending_cents'];
         $canonical=['uuid_factura'=>$scope['uuid_factura'],'pending_cents'=>$scope['pending_cents'],'members'=>$members];
         if(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND)$canonical+=['kind'=>$scope['kind'],'case_uuid'=>$scope['case_uuid'],'student_invoice'=>$scope['student_invoice']];
         return $canonical;
@@ -171,6 +174,7 @@ final class InvoicePaymentLinkService
         if(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND)return;
         foreach($scope['members'] as $m){if($m['pending_cents']===0)continue;
             $rows=self::rows($db,"SELECT SOURCE_TYPE,REASON_CODE FROM payment_link_source_block WHERE SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=? AND IDPAG=? FOR UPDATE",[(string)$m['id_insc'],$m['idpag']]);
+            if(isset($m['original_pending_cents'])){if($rows!==[])throw SifException::conflict('Residual original link blocked');continue;}
             if(count($rows)!==1||$rows[0]['SOURCE_TYPE']!=='CURS'||$rows[0]['REASON_CODE']!=='INVOICE_COVERAGE')throw SifException::conflict('Original link exclusion changed');
         }
     }
@@ -178,7 +182,10 @@ final class InvoicePaymentLinkService
     private static function view(?array $row,string $invoice,bool $url):array
     {
         $result=['uuid_factura'=>$invoice,'state'=>$row['STATE']??'NOT_CREATED','version'=>(int)($row['VERSION_NO']??0),'expires_at'=>$row['EXPIRES_AT']??null,'ds_order'=>$row['DS_ORDER']??null,'uuid_payment'=>$row['UUID_PAYMENT']??null,'url'=>null];
-        if($row){$snapshot=json_decode($row['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR);$result['kind']=$snapshot['kind']??'ORDINARY';}
+        if($row){$snapshot=json_decode($row['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR);$result['kind']=$snapshot['kind']??'ORDINARY';
+            $m=$snapshot['members'][0]??[];$residual=PartialInvoiceLinkRemainder::amounts($snapshot,$m['id_insc']??0,$m['idpag']??0);
+            if($residual!==null)$result+=['partial_coverage'=>true,'uncovered_cents'=>$residual['remainder']];
+        }
         if($url&&$row){$result['url']='https://pay-dev.prisma.cat'.self::PATH.'#'.InvoicePaymentLinkToken::sign($row['PUBLIC_ID'],(int)$row['VERSION_NO'],InvoicePaymentLinkRuntime::key());}
         return $result;
     }

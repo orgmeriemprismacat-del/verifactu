@@ -172,7 +172,10 @@ final class CourseLegacyPaymentSyncService
             // Read AFTER obtaining the WEB row lock. The sum deliberately
             // includes refunds and compensation: MAX(old, new) would break
             // legitimate adjustments. Never use browser/PAGAMENT as source.
-            if ($uc130Snapshot === null) {
+            $partialTotal=PartialInvoiceLinkRemainder::projectedTotal($sifDb,$idInsc,$idpag,$uuidFactura,$contractTotalCents);
+            if($partialTotal!==null){
+                $confirmedCents=$partialTotal;
+            } elseif ($uc130Snapshot === null) {
                 $stmt = $sifDb->prepare(
                     "SELECT COALESCE(SUM(CASE
                         WHEN TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION') THEN IMPORT

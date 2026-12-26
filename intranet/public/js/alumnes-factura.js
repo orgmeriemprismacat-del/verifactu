@@ -1305,13 +1305,15 @@ function uc004BindInvoiceLinkPanel(res, context) {
             (r.expires_at && r.state === 'ACTIVE' ? ' · Caducitat UTC: ' + r.expires_at : '') +
             (r.ds_order ? ' · Referència: ' + r.ds_order : '') +
             (r.review_required ? ' · Cal revisar la cobertura econòmica.' : '') +
+            (r.expired_without_response ? ' · Comanda caducada sense resposta: cal verificació bancària al panell privat de recuperació de pagaments.' : '') +
+            (r.partial_coverage && r.eligible || r.partial_coverage && r.state==='SETTLED' ? ' · Romanent fora de factura: '+(r.uncovered_cents/100).toLocaleString('ca-ES',{style:'currency',currency:'EUR'})+'. L’enllaç original el podrà cobrar després de confirmar i conciliar aquesta factura.' : '') +
             (r.mail ? ' · Sol·licitud de correu registrada; pendent de confirmació.' : ''));
         actions.empty();
         button('Actualitzar estat', function(){request('READ');});
         if(r.state==='PENDING'&&r.denial_candidate)button('Recuperar comanda denegada',function(){if(confirm('Verificar la denegació bancària i retirar la comanda original?'))request('RECOVER');},true);
         if(r.recovered)info.text('Comanda denegada retirada amb evidència bancària. Actualitza l’estat per regenerar l’enllaç.');
         if (r.state === 'NOT_CREATED' && r.eligible) button('Generar enllaç', function(){
-            if(confirm(entity?'Es crearà un enllaç exclusiu per a la quota de l’entitat, sense modificar el de l’alumne. Continuar?':'Es substituiran els enllaços originals íntegrament coberts per la factura. Continuar?')) request('PUBLISH');
+            if(confirm(entity?'Es crearà un enllaç exclusiu per a la quota de l’entitat, sense modificar el de l’alumne. Continuar?':r.partial_coverage?'Primer es cobrarà aquesta factura i, una vegada conciliada, l’enllaç original podrà cobrar només el romanent. Continuar?':'Es substituiran els enllaços originals íntegrament coberts per la factura. Continuar?')) request('PUBLISH');
         }, true);
         if (r.state === 'ACTIVE' || r.state === 'REVOKED') {
             if (r.eligible) button('Regenerar enllaç', function(){
