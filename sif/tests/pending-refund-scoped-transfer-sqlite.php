@@ -18,6 +18,7 @@ final class ScopedFixture extends PDO {
         return parent::prepare(str_replace(' FOR UPDATE','',$sql),$options);
     }
 }
+foreach ([false,true] as $mass) {
 $db=new ScopedFixture('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 @$db->sqliteCreateFunction('JSON_UNQUOTE',static fn($v)=>$v,1);
 $db->exec('CREATE TABLE enrollment_fund_movement(UUID_MOVEMENT TEXT PRIMARY KEY,IDEMPOTENCY_KEY TEXT UNIQUE,MOVEMENT_TYPE TEXT,ORDRE INTEGER,
@@ -30,14 +31,20 @@ $db->exec('CREATE TABLE pending_refund_event(case_id TEXT,version INTEGER,action
 $db->beginTransaction();
 $id=u(1);$operation=u(2);$a=u(3);$b=u(4);$s1=u(5);$s2=u(6);$t1=u(7);$t2=u(8);
 $parts=[$a=>1000,$b=>1500];$roots=[$a=>$a,$b=>$b];$mapping=[$a=>$t1,$b=>$t2];
-$key='FAC044|DIRECT|'.$id.'|3';
-$scope=['case_id'=>$id,'actor_id'=>'actor','edition'=>null,'cancellation_event'=>null,'parts'=>$parts,'roots'=>$roots,
+$key=$mass?'UC071|CANCEL|'.$id:'FAC044|DIRECT|'.$id.'|3';
+$scope=['case_id'=>$id,'actor_id'=>'actor','edition'=>$mass?'2026:12:CURS':null,'cancellation_event'=>$mass?u(100):null,'parts'=>$parts,'roots'=>$roots,
     'origin'=>42,'destination'=>43,'operation_key'=>$key,'context'=>['uuid_operation'=>$operation]];
-$record=['schema'=>'FAC044_WITHDRAWAL_SCOPED_APPROVAL_V1','case_id'=>$id,'actor_id'=>'actor','scope_sha256'=>Binding::digest($scope),
+$record=['schema'=>$mass?'FAC044_COURSE_CANCELLATION_SCOPED_APPROVAL_V1':'FAC044_WITHDRAWAL_SCOPED_APPROVAL_V1','case_id'=>$id,'actor_id'=>'actor','scope_sha256'=>Binding::digest($scope),
     'approval_ref'=>'approval-1','fiscal_resolved'=>true,'requires_invoice_scope'=>true,
     'valid_from'=>'2026-12-25 10:00:00.000000','valid_until'=>'2026-12-25 11:00:00.000000','destinations'=>$mapping];
 $approved=Approval::bind($record,$scope,'2026-12-25 10:30:00.000000');
 Cases::assertReservedTransferApproval($scope,$approved);
+if ($mass) {
+    reject(fn()=>Cases::assertReservedTransferApproval($scope,array_replace($approved,['schema'=>'FAC044_RESERVED_TRANSFER_EXECUTION_V2'])));
+    reject(fn()=>Approval::bind(array_replace($record,['schema'=>'FAC044_WITHDRAWAL_SCOPED_APPROVAL_V1']),$scope,'2026-12-25 10:30:00.000000'));
+    $wrong=array_replace($scope,['cancellation_event'=>u(101)]);
+    reject(fn()=>Approval::bind($record,$wrong,'2026-12-25 10:30:00.000000'));
+} else reject(fn()=>Approval::bind(array_replace($record,['schema'=>'FAC044_COURSE_CANCELLATION_SCOPED_APPROVAL_V1']),$scope,'2026-12-25 10:30:00.000000'));
 reject(fn()=>Approval::bind(array_replace($record,['destinations'=>[$a=>$t1]]),$scope,'2026-12-25 10:30:00.000000'));
 $swap=Approval::bind(array_replace($record,['destinations'=>[$a=>$t2,$b=>$t1]]),$scope,'2026-12-25 10:30:00.000000');
 ck(Approval::token($scope,$approved)!==Approval::token($scope,$swap));
@@ -77,9 +84,14 @@ foreach (Multi::contracts($original) as $groupKey=>$contract) {
 $baseline=[42=>['idpag'=>73,'before_cents'=>5500],43=>['idpag'=>74,'before_cents'=>0]];
 $projection=Projection::plan('TRANSFER',$effects,$baseline);
 $seal=['manifest_json'=>json_encode($original,JSON_THROW_ON_ERROR),'decision_event_uuid'=>$decision,'decision_sha256'=>$approved['decision_sha256']];
-$proof=Proof::allocation($id,3,42,43,$operation,$parts,$roots,$baseline,$projection,true,
-    ['scope_sha256'=>$record['scope_sha256'],'approval_ref'=>'approval-1'],
-    ['prior_transferred_cents'=>0,'before'=>[$a=>4000,$b=>1500],'after'=>[$a=>3000]],$seal);
+$proof=Proof::allocation($id,3,42,43,$operation,$parts,$roots,$baseline,$projection,!$mass,
+    ['scope_sha256'=>$record['scope_sha256'],'approval_ref'=>'approval-1']+($mass?['operation_key'=>$key]:[]),
+    $mass?null:['prior_transferred_cents'=>0,'before'=>[$a=>4000,$b=>1500],'after'=>[$a=>3000]],$seal);
+ck(Proof::isCourseCancellation($proof)===$mass);
+if ($mass) {
+    $changed=$proof;$changed['approval']['operation_key']='UC071|OTHER';
+    reject(fn()=>Proof::decode($changed));
+}
 ck(Proof::decode($proof)===$proof);
 $reordered=$proof;$reordered['invoice_scope']=array_reverse($seal,true);ck(Proof::decode($reordered)===$proof);
 ck(count(Scoped::verify($db,$proof,$original,true))===2);
@@ -93,4 +105,5 @@ reject(fn()=> $method->invoke($projector,$db,'TRANSFER',$projection['movements']
 $db->exec('UPDATE enrollment_fund_movement SET SOURCE_UUID_FACTURA=NULL,DESTINATION_UUID_FACTURA=NULL');
 reject(fn()=> $method->invoke($projector,$db,'TRANSFER',$projection['movements'],null,null,true));
 $db->rollBack();
-echo "PASS signed multifactura partition, distinct preview digest, sealed scoped movement SQL and projection recovery; altered scope rejected (SQLite fixture)\n";
+echo "PASS ".($mass?"course cancellation":"withdrawal")." signed multifactura partition, sealed movements and projection recovery; altered scope rejected (SQLite fixture)\n";
+}

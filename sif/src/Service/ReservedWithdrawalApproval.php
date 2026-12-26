@@ -12,12 +12,14 @@ final class ReservedWithdrawalApproval
     public static function bind(array $record,array $scope,string $now):array
     {
         $digest=TransitionalCourseChangeEventBinding::digest($scope);
-        $scoped=($record['schema']??null)==='FAC044_WITHDRAWAL_SCOPED_APPROVAL_V1';
+        $mass=($record['schema']??null)==='FAC044_COURSE_CANCELLATION_SCOPED_APPROVAL_V1';
+        $scoped=$mass||($record['schema']??null)==='FAC044_WITHDRAWAL_SCOPED_APPROVAL_V1';
         if (count($record)!==($scoped?10:9) || (!$scoped && ($record['schema']??null)!=='FAC044_WITHDRAWAL_APPROVAL_V1')
             || ($record['case_id']??null)!==($scope['case_id']??null)
             || ($record['actor_id']??null)!==($scope['actor_id']??null)
             || ($record['scope_sha256']??null)!==$digest
-            || ($scope['edition']??null)!==null || ($scope['cancellation_event']??null)!==null
+            || ($mass?(!self::validScopedOrigin($scope)||($scope['edition']??null)===null):
+                (($scope['edition']??null)!==null||($scope['cancellation_event']??null)!==null))
             || ($record['fiscal_resolved']??null)!==true || ($record['requires_invoice_scope']??null)!==$scoped
             || !is_string($record['approval_ref']??null) || trim($record['approval_ref'])==='' || strlen($record['approval_ref'])>160
             || !CourseReceiptOwnershipJournal::date($record['valid_from']??null)
@@ -26,7 +28,7 @@ final class ReservedWithdrawalApproval
             || $record['valid_from']>$now || $record['valid_until']<=$now
             || $record['valid_from']>=$record['valid_until'])
             throw new \DomainException('FAC044 independent approval missing or stale');
-        $result=['schema'=>$scoped?'FAC044_RESERVED_TRANSFER_EXECUTION_V2':'FAC044_RESERVED_TRANSFER_EXECUTION_V1',
+        $result=['schema'=>$mass?'FAC044_COURSE_CANCELLATION_SCOPED_EXECUTION_V1':($scoped?'FAC044_RESERVED_TRANSFER_EXECUTION_V2':'FAC044_RESERVED_TRANSFER_EXECUTION_V1'),
             'approved'=>true,'fiscal_resolved'=>true,'requires_invoice_scope'=>$scoped,
             'scope'=>$scope,'approval_ref'=>$record['approval_ref'],'executable'=>true];
         if ($scoped) {
@@ -34,6 +36,18 @@ final class ReservedWithdrawalApproval
             $result+=['destinations'=>$destinations,'decision_sha256'=>TransitionalCourseChangeEventBinding::digest($record)];
         }
         return $result;
+    }
+
+    /** The mass cancellation scope is independently signed, not a direct
+     * withdrawal approval relabeled by the caller. */
+    public static function validScopedOrigin(array $scope):bool
+    {
+        $edition=$scope['edition']??null;$event=$scope['cancellation_event']??null;
+        if ($edition===null&&$event===null) return true;
+        return is_string($edition)&&preg_match('/^[0-9]{4}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',$edition)===1
+            && CourseReceiptOwnershipJournal::uuid($event)
+            && CourseReceiptOwnershipJournal::uuid($scope['case_id']??null)
+            && is_string($scope['operation_key']??null)&&$scope['operation_key']!=='';
     }
 
     public static function destinations(array $scope,mixed $destinations):array

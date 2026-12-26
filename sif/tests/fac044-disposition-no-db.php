@@ -92,3 +92,18 @@ foreach (['return_cents'=>1,'returns'=>[['provider_ref'=>'R-1','cents'=>1]],'ban
     reject(fn()=>\Prisma\Sif\Service\RedsysCustodyGiftAssignment::assertGross(array_replace($old,[$k=>$v]),$gift));
 reject(fn()=>\Prisma\Sif\Service\RedsysCustodyGiftAssignment::assertGross($old,array_replace($gift,['receipt_sha256'=>str_repeat('f',64)])));
 echo "PASS strict full custody gift allocation; no partial balance or changed receipt\n";
+
+$oldR=$f2+['payments'=>['charge'=>$gift['uuid_payment'],'return'=> '20000000-0000-4000-8000-000000000002']];
+$remBank=array_replace($giftBank,['decision'=>'CUSTODY_ASSIGN_GIFT_REMAINDER','bank_balance_cents'=>5200,
+    'return_cents'=>2000,'returns_sha256'=>\Prisma\Sif\Service\RedsysCustodyGiftAssignment::returnsDigest($oldR)]);
+$remCommercial=$remBank+['assignment_sha256'=>str_repeat('d',64),'no_refund_due'=>true,'invoice_uuid'=>$giftCommercial['invoice_uuid']];
+$rem=D::validateFacts($remBank,$remCommercial);
+\Prisma\Sif\Service\RedsysCustodyGiftAssignment::assertAssignment($oldR,$rem);
+foreach (['return_cents'=>1999,'bank_balance_cents'=>7200,'returns_sha256'=>str_repeat('a',64)] as $k=>$v)
+    reject(fn()=>D::validateFacts($remBank,array_replace($remCommercial,[$k=>$v])));
+$changed=$oldR;$changed['returns'][0]['provider_ref']='OTHER';
+reject(fn()=>\Prisma\Sif\Service\RedsysCustodyGiftAssignment::assertAssignment($changed,$rem));
+reject(fn()=>\Prisma\Sif\Service\RedsysCustodyGiftAssignment::assertAssignment($old,$rem));
+$reordered=$oldR;ksort($reordered['returns'][0]);
+check(\Prisma\Sif\Service\RedsysCustodyGiftAssignment::returnsDigest($reordered)===$rem['returns_sha256']);
+echo "PASS exact REGAL custody remainder after signed original returns; changed return journal rejected\n";
