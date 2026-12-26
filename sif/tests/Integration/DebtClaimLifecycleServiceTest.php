@@ -127,15 +127,28 @@ final class DebtClaimLifecycleServiceTest
             fn () => $service->prepareNotice($actor, [
                 'source_type' => 'LEGACY_INSCRIPTION',
                 'source_id' => '43',
-                'stage' => 'FINAL',
+                'stage' => 'COURSE_END',
                 'idempotency_key' => 'UC012-NOTICE-43-001',
-                'reason_code' => 'FINAL_PAYMENT_CLAIM',
+                'reason_code' => 'COURSE_END_PAYMENT_CLAIM',
                 'extension_active' => false,
-                'course_end_at' => '2020-01-01 00:00:00',
+                'course_end_at' => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s'),
+                'course_end_claimed' => false,
                 'enrollment_state' => '1',
                 'pending_amount' => '50.00',
             ])
         );
+    }
+
+    public function testGenericNoticeCannotBypassFinalAcademicExecution(): void
+    {
+        $db=TestDatabase::fresh();
+        $service=$this->service($db);
+        Assert::throws(SifException::class,fn()=>$service->prepareNotice($this->actor(),[
+            'source_type'=>'LEGACY_INSCRIPTION','source_id'=>'12345','stage'=>'FINAL',
+            'idempotency_key'=>'UC012-FINAL-12345','course_end_at'=>'2020-01-01',
+            'enrollment_state'=>'1','pending_amount'=>'50.00','extension_active'=>false,
+        ]),409);
+        Assert::same(0,(int)$db->query("SELECT COUNT(*) FROM debt_claim_case WHERE SOURCE_ID='12345'")->fetchColumn());
     }
 
     public function testFailedLegacyMutationMovesCaseToReviewAndPreventsAutomaticReplay(): void
@@ -147,11 +160,12 @@ final class DebtClaimLifecycleServiceTest
         $first = $service->prepareNotice($actor, [
             'source_type' => 'LEGACY_INSCRIPTION',
             'source_id' => '44',
-            'stage' => 'FINAL',
-            'idempotency_key' => 'UC012-NOTICE-44-FINAL-001',
-            'reason_code' => 'FINAL_PAYMENT_CLAIM',
+            'stage' => 'COURSE_END',
+            'idempotency_key' => 'UC012-NOTICE-44-COURSE-END-001',
+            'reason_code' => 'COURSE_END_PAYMENT_CLAIM',
             'extension_active' => false,
-            'course_end_at' => '2020-01-01 00:00:00',
+            'course_end_at' => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s'),
+            'course_end_claimed' => false,
             'enrollment_state' => '1',
             'pending_amount' => '50.00',
         ]);
@@ -170,11 +184,12 @@ final class DebtClaimLifecycleServiceTest
         $newAttempt = $service->prepareNotice($actor, [
             'source_type' => 'LEGACY_INSCRIPTION',
             'source_id' => '44',
-            'stage' => 'FINAL',
-            'idempotency_key' => 'UC012-NOTICE-44-FINAL-002',
-            'reason_code' => 'FINAL_PAYMENT_CLAIM',
+            'stage' => 'COURSE_END',
+            'idempotency_key' => 'UC012-NOTICE-44-COURSE-END-002',
+            'reason_code' => 'COURSE_END_PAYMENT_CLAIM',
             'extension_active' => false,
-            'course_end_at' => '2020-01-01 00:00:00',
+            'course_end_at' => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s'),
+            'course_end_claimed' => false,
             'enrollment_state' => '1',
             'pending_amount' => '50.00',
         ]);
@@ -215,18 +230,19 @@ final class DebtClaimLifecycleServiceTest
         $final = $service->prepareNotice($actor, [
             'source_type' => 'LEGACY_INSCRIPTION',
             'source_id' => '441',
-            'stage' => 'FINAL',
-            'idempotency_key' => 'UC012-NOTICE-441-FINAL-001',
-            'reason_code' => 'FINAL_PAYMENT_CLAIM',
+            'stage' => 'COURSE_END',
+            'idempotency_key' => 'UC012-NOTICE-441-COURSE-END-001',
+            'reason_code' => 'COURSE_END_PAYMENT_CLAIM',
             'extension_active' => false,
-            'course_end_at' => '2020-01-01 00:00:00',
+            'course_end_at' => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s'),
+            'course_end_claimed' => false,
             'enrollment_state' => '1',
             'pending_amount' => '50.00',
         ]);
 
         Assert::same(true, $final['allowed']);
         Assert::same(true, $final['should_execute']);
-        Assert::same('FINAL', $final['case']['current_stage']);
+        Assert::same('COURSE_END', $final['case']['current_stage']);
 
         $row = $db->query(
             "SELECT CURRENT_STAGE, REASON_CODE, POLICY_VERSION
@@ -235,8 +251,8 @@ final class DebtClaimLifecycleServiceTest
                AND SOURCE_ID = '441'"
         )->fetch(\PDO::FETCH_ASSOC);
 
-        Assert::same('FINAL', $row['CURRENT_STAGE']);
-        Assert::same('FINAL_PAYMENT_CLAIM', $row['REASON_CODE']);
+        Assert::same('COURSE_END', $row['CURRENT_STAGE']);
+        Assert::same('COURSE_END_PAYMENT_CLAIM', $row['REASON_CODE']);
         Assert::same('UC012-TEST-V1', $row['POLICY_VERSION']);
     }
 
@@ -327,11 +343,12 @@ final class DebtClaimLifecycleServiceTest
         $notice = $service->prepareNotice($actor, [
             'source_type' => 'LEGACY_INSCRIPTION',
             'source_id' => '47',
-            'stage' => 'FINAL',
-            'idempotency_key' => 'UC012-NOTICE-47-FINAL-001',
-            'reason_code' => 'FINAL_PAYMENT_CLAIM',
+            'stage' => 'COURSE_END',
+            'idempotency_key' => 'UC012-NOTICE-47-COURSE-END-001',
+            'reason_code' => 'COURSE_END_PAYMENT_CLAIM',
             'extension_active' => false,
-            'course_end_at' => '2020-01-01 00:00:00',
+            'course_end_at' => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s'),
+            'course_end_claimed' => false,
             'enrollment_state' => '1',
             'pending_amount' => '50.00',
         ]);
@@ -453,11 +470,12 @@ final class DebtClaimLifecycleServiceTest
         $notice = $service->prepareNotice($actor, [
             'source_type' => 'LEGACY_INSCRIPTION',
             'source_id' => '57',
-            'stage' => 'FINAL',
-            'idempotency_key' => 'UC012-NOTICE-57-FINAL-001',
-            'reason_code' => 'FINAL_PAYMENT_CLAIM',
+            'stage' => 'COURSE_END',
+            'idempotency_key' => 'UC012-NOTICE-57-COURSE-END-001',
+            'reason_code' => 'COURSE_END_PAYMENT_CLAIM',
             'extension_active' => false,
-            'course_end_at' => '2020-01-01 00:00:00',
+            'course_end_at' => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s'),
+            'course_end_claimed' => false,
             'enrollment_state' => '1',
             'pending_amount' => '50.00',
         ]);

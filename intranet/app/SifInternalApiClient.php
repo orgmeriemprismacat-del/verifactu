@@ -262,6 +262,27 @@ class SifInternalApiClient
         return $this->requestTo($url, $path, $actorId, $roles, $request);
     }
 
+    /** UC012 delivery of an already committed reminder, behind the existing
+     * internal signed route. The caller must supply the fixed server-side
+     * stage and session user; no recipient, amount or URL is accepted. */
+    public function deliverDebtClaimReminder($user,$intranet,string $stage,string $uuid,bool $sendQa=false): array
+    {
+        if (!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)) {
+            throw new InvalidArgumentException('Invalid UC012 notification UUID');
+        }
+        require_once __DIR__.'/ClaimLegacyMutationGuard.php';
+        require_once __DIR__.'/SifAuthenticatedActor.php';
+        if (!in_array($stage,['FIRST','COURSE_END'],true)) throw new InvalidArgumentException('Invalid UC012 reminder stage');
+        ClaimLegacyMutationGuard::assertAllowed($user,$intranet,$stage);
+        [$actorId,$roles]=SifAuthenticatedActor::fromUser($user);
+        $path='/api/debt-claims/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'action'=>'deliver_reminder','stage'=>$stage,'uuid_notification'=>$uuid,'mode'=>$sendQa?'send_qa':'dry_run'
+        ]);
+    }
+
     /** Signed DEV read-only route, separate from contact administration. */
     public function readCurrentCoursePayerInvitation(string $actorId,array $roles,array $request): array
     {
@@ -1515,6 +1536,53 @@ class SifInternalApiClient
             $roles,
             $payload
         );
+    }
+
+    /** FAC-027: no browser-selected stage, endpoint, actor or financial data. */
+    public function viewFinalDebtClaimHistory(string $actorId, array $roles, int $id): array
+    {
+        if ($id < 1) throw new InvalidArgumentException('Invalid inscription', 422);
+        $path = '/api/debt-claims/manage.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action'=>'view_final_history','source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,
+        ]);
+    }
+
+    /** Only the fixed FINAL actions from the authenticated FAC027 adapter. */
+    public function finalDebtClaimCommand(string $actorId,array $roles,int $id,string $action,
+        ?string $ticket=null,?array $moodle=null,?string $cancellationRequest=null): array
+    {
+        if($id<1||!in_array($action,['preview_final','preview_final_cancellation','review_shared_final_cancellation','execute_final','queue_final','bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true)
+            ||(in_array($action,['preview_final','preview_final_cancellation','review_shared_final_cancellation'],true)?($ticket!==null||$moodle!==null):(!is_string($ticket)||preg_match('/^[a-f0-9]{64}$/D',$ticket)!==1))
+            ||(($action==='queue_final')!==($moodle!==null))
+            || (in_array($action,['bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true) !== (is_string($cancellationRequest)&&preg_match('/^CANCEL-[a-f0-9]{32}$/D',$cancellationRequest)===1))
+            || ($cancellationRequest!==null && !in_array($action,['bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true))) throw new InvalidArgumentException('Invalid FINAL command',422);
+        $path='/api/debt-claims/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $payload=['action'=>$action,'source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id];
+        if($ticket!==null) $payload['ticket']=$ticket;
+        if($moodle!==null) $payload['moodle']=$moodle;
+        if($cancellationRequest!==null) $payload['cancellation_request']=$cancellationRequest;
+        return $this->requestTo($url,$path,$actorId,$roles,$payload);
+    }
+
+    /** Only receipt inspection/reconciliation, or an explicit DEV QA handoff. */
+    public function inspectFinalDebtClaimDelivery(string $actorId,array $roles,int $id,string $uuid,bool $reconcile,bool $sendQa=false): array
+    {
+        if($sendQa&&($reconcile||getenv('SIF_ENV')!=='development'||getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'))
+            throw new RuntimeException('FINAL QA delivery unavailable',503);
+        if($id<1||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$uuid)!==1)
+            throw new InvalidArgumentException('Invalid FINAL delivery identity',422);
+        $path='/api/debt-claims/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'action'=>'deliver_final','source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,
+            'uuid_notification'=>$uuid,'mode'=>$sendQa?'send_qa':($reconcile?'reconcile':'dry_run')
+        ]);
     }
 
     /** Read the original CUR010 child using the existing signed UC006

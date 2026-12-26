@@ -253,6 +253,20 @@ final class GroupedPaymentInvitationPolicy
         });
     }
 
+    /** Read only an already-authorized invitation from a caller that owns
+     * the same group mutex. Never rotate or recover an expired bearer. */
+    public static function readLocked(PDO $sif,PDO $web,string $source,int $idpag): array
+    {
+        $environment=getenv('SIF_ENV');
+        if(!GroupedPaymentAccessOtpService::enabled()||getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')!=='1'
+            ||$environment!=='development'||!$sif->inTransaction()||!$web->inTransaction()
+            ||$sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+            ||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
+            ||(int)self::query($sif,'SELECT IS_USED_LOCK(?) = CONNECTION_ID()',[self::lockName($source,$idpag)])->fetchColumn()!==1)
+            throw new RuntimeException('GROUPED_INVITATION_COMMAND_INVALID',403);
+        return self::describe($sif,$web,$source,$idpag,self::current($sif,$source,$idpag));
+    }
+
     /** Read-only use of a previously issued current invitation under the
      * caller's grouped OTP lock. No journal mutation or TTL extension. */
     public static function currentNoticeUrl(PDO $sif,PDO $web,string $source,int $idpag,?array $event): string
