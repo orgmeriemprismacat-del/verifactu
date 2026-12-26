@@ -5273,4 +5273,6 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 - 26/12/2026 — [REGAL romanent TPV i antecedents històrics PACK/GRUP](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): mateixa F1 i dret en completar total, custòdia signada, antecedents de TPV compartit acreditats per línia. USOC alumne parcial i rectificatives especialistes pendents; cap flag i QA física NV.
 
+- 26/12/2026 — [REGAL fraccions TPV consecutives](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): import exacte dins del saldo, rotació sobre la F1 després d'ACK, dret únicament amb saldo zero. 7 suites sense BD PASS; QA física NV i cap flag. Primera fracció exclusivament TPV i altres especialistes pendents.
+
 - 26/12/2026 · [DEC-INTRA-FAC044-UC071-ORDINARY-SCOPE-2026-12-26-01](./DEC-INTRA-FAC044-UC071-ORDINARY-SCOPE-2026-12-26-01.md): executor privat UC071 ordinari amb mapping independent de documents existents, segell multiàmbit i projecció compartida; reserva excedent atòmica. Increment parcial, saldos preexistents i terminals especialistes pendents, NO GO i flags OFF.

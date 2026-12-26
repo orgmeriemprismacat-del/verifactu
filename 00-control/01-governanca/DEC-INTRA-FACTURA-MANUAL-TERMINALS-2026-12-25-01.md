@@ -27,3 +27,5 @@
  
 
 - 26/12/2026 — [Ampliació REGAL romanent TPV i antecedents històrics](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md). Primera transferència parcial + cobrament TPV únic del romanent de la F1, dret quan el total s'acredita; evidència terminal de cobraments compartits previs. USOC alumne parcial, rectificatives especialistes i altres grafs històrics complexos pendents. Cap flag ni GO.
+
+- 26/12/2026 — [REGAL fraccions TPV consecutives](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): la mateixa F1 parcial, import limitat al saldo, rotació després d'ACK i caducitat al pagament íntegre. Primera fracció TPV sense F1, USOC alumne parcial, rectificatives especialistes i altres grafs històrics pendents. Cap flag ni GO.

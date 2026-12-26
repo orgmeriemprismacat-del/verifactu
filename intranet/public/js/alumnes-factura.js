@@ -1308,6 +1308,7 @@ function uc004BindInvoiceLinkPanel(res, context) {
         info.text((states[r.state] || 'Estat desconegut') +
             (r.expires_at && r.state === 'ACTIVE' ? ' · Caducitat UTC: ' + r.expires_at : '') +
             (r.ds_order ? ' · Referència: ' + r.ds_order : '') +
+            (gift && r.eligible && Number.isInteger(r.gift_pending_cents) ? ' · Saldo pendent: '+(r.gift_pending_cents/100).toLocaleString('ca-ES',{style:'currency',currency:'EUR'}) : '') +
             (r.shared_invoice_count > 1 ? ' · Cobrament conjunt de '+r.shared_invoice_count+' factures de la mateixa operació comercial.' : '') +
             (r.review_required ? ' · Cal revisar la cobertura econòmica o regenerar l’enllaç si ha canviat el document fiscal.' : '') +
             (r.expired_without_response ? ' · Comanda caducada sense resposta: cal verificació bancària al panell privat de recuperació de pagaments.' : '') +
@@ -1320,6 +1321,9 @@ function uc004BindInvoiceLinkPanel(res, context) {
         if (r.state === 'NOT_CREATED' && r.eligible) button('Generar enllaç', function(){
             if(confirm(gift?'Es generarà un enllaç per al saldo pendent del regal, sense emetre una nova factura. Continuar?':entity?'Es crearà un enllaç exclusiu per a la quota de l’entitat, sense modificar el de l’alumne. Continuar?':r.partial_coverage?'Primer es cobrarà aquesta factura i, una vegada conciliada, l’enllaç original podrà cobrar només el romanent. Continuar?':r.shared_invoice_count>1?'Es generarà un únic enllaç per al saldo de totes les factures de l’operació. Se substituirà l’enllaç original compartit. Continuar?':'Es substituiran els enllaços originals íntegrament coberts per la factura. Continuar?')) request('PUBLISH');
         }, true);
+        if (gift && r.state === 'SETTLED' && r.eligible) button('Generar enllaç del saldo pendent',function(){
+            if(confirm('Generar un nou enllaç per al saldo pendent del mateix regal? El cobrament anterior es conserva.'))request('ROTATE');
+        },true);
         if (r.state === 'ACTIVE' || r.state === 'REVOKED') {
             if (r.eligible) button('Regenerar enllaç', function(){
                 if(confirm('L’enllaç anterior deixarà de funcionar. Els enllaços originals no es reactivaran. Continuar?')) request('ROTATE');
