@@ -109,6 +109,27 @@ final class IntranetPayerV2
         return $out;
     }
 
+    /** Session receipt recovery remains exact even when the enrollment state changes. */
+    public static function confirmationTicket(mixed $saved,string $actor,string $dni,mixed $ticket):array
+    {
+        if (!is_array($saved)||!is_array($saved['command']??null)||($saved['actor']??null)!==$actor
+            || ($saved['command']['scope_dni']??null)!==hash('sha256',$dni)
+            || !is_string($ticket)||!preg_match('/^[a-f0-9]{32}$/D',$ticket)
+            || !is_string($saved['ticket']??null)||!hash_equals($saved['ticket'],$ticket)
+            || ($saved['command']['request']??null)!==$ticket
+            || !in_array($saved['command']['action']??null,['SET','WITHDRAW_ACCESS'],true)
+            || !is_int($saved['expires']??null)||!is_string($saved['scope']??null)) {
+            throw new RuntimeException('Revisa de nou la proposta.',409);
+        }
+        return $saved;
+    }
+
+    private static function confirmedResult(array $saved,array $result):array
+    {
+        if (($result['payer_receipt']??null)!==$saved['ticket']) throw new RuntimeException('Falta el resguard.',503);
+        return ['saved'=>true,'queued'=>$saved['command']['profile']['send']??false,'receipt'=>$saved['ticket']];
+    }
+
     public static function dispatch(Usuari $user,int $id,string $dni,array $in): array
     {
         if (getenv('SIF_ENV')!=='development'||getenv('INTRA_PAYER_V2_DEV')!=='1'
@@ -117,24 +138,12 @@ final class IntranetPayerV2
         }
         IntranetPaymentLinkAuthorization::assertSameOrigin();
         IntranetPaymentLinkAuthorization::assertCanWrite($user);
-        $rows=self::rows(new ConnexioWeb(),"SELECT i.IDPAG,i.A_PAGAR,i.PAGAMENT,i.FACTURA_RELACIONADA,c.NOM_CURS
-            FROM inscripcions i JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
-            WHERE i.ID=? AND BINARY i.DNI=BINARY ? AND i.TIPUS_INSC='I' AND i.`INSC CURS`='1'
-            AND NOT EXISTS(SELECT 1 FROM inscripcions x WHERE x.IDPAG=i.IDPAG AND x.ID<>i.ID) LIMIT 2",'is',[$id,$dni]);
-        if (count($rows)!==1 || (int)$rows[0]['IDPAG']<=0) throw new RuntimeException('Matrícula no disponible.',409);
-        $row=$rows[0];
-        $paid=self::cents($row['PAGAMENT']);
-        $pending=max(0,self::cents($row['A_PAGAR'])-$paid);
         [$actor]=SifAuthenticatedActor::fromUser($user);
         $roles=IntranetPaymentLinkAuthorization::signedRolesFor($user);
         $op=$in['op']??'';
-        if ($op==='search' && is_string($in['query']??null)) {
-            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
-            if ($pending===0) throw new RuntimeException('No hi ha cap import pendent.',409);
-            return ['entities'=>self::directory(trim($in['query']))];
-        }
-        $client=SifInternalApiClient::forStudentConsultation('PAYER');
-        $send=static function(array $command) use ($client,$actor,$roles,$id): array {
+        $client=null;
+        $send=static function(array $command) use (&$client,$actor,$roles,$id): array {
+            $client??=SifInternalApiClient::forStudentConsultation('PAYER');
             $res=$client->managePaymentAccessContact($actor,$roles,['id_insc'=>$id]+$command);
             if (($res['_http_status']??0)!==200 || ($res['ok']??false)!==true || !is_array($res['result']??null)) {
                 throw new RuntimeException(in_array($command['action'],['READ','READ_LINK','READ_RECEIPT'],true)
@@ -143,30 +152,42 @@ final class IntranetPayerV2
             }
             return $res['result'];
         };
+        // An existing receipt is an actor- and exact-command-bound READ.
+        // Query it before the mutable WEB eligibility/read so a later
+        // cancellation, correction or DB outage cannot hide an acknowledged operation.
+        $saved=null;
+        if ($op==='confirm') {
+            $saved=self::confirmationTicket($_SESSION['payer_v2'][$id]??null,$actor,$dni,$in['ticket']??null);
+            $result=$send(['action'=>'READ_RECEIPT','command'=>['id_insc'=>$id]+$saved['command']]);
+            if (($result['found']??null)===true) return self::confirmedResult($saved,$result);
+            if (($result['found']??null)!==false) throw new RuntimeException('Falta el resguard.',503);
+        }
+        $rows=self::rows(new ConnexioWeb(),"SELECT i.IDPAG,i.A_PAGAR,i.PAGAMENT,i.FACTURA_RELACIONADA,c.NOM_CURS
+            FROM inscripcions i JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
+            WHERE i.ID=? AND BINARY i.DNI=BINARY ? AND i.TIPUS_INSC='I' AND i.`INSC CURS`='1'
+            AND NOT EXISTS(SELECT 1 FROM inscripcions x WHERE x.IDPAG=i.IDPAG AND x.ID<>i.ID) LIMIT 2",'is',[$id,$dni]);
+        if (count($rows)!==1 || (int)$rows[0]['IDPAG']<=0) throw new RuntimeException('Matrícula no disponible.',409);
+        $row=$rows[0];
+        $paid=self::cents($row['PAGAMENT']);
+        $pending=max(0,self::cents($row['A_PAGAR'])-$paid);
+        if ($op==='search' && is_string($in['query']??null)) {
+            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+            if ($pending===0) throw new RuntimeException('No hi ha cap import pendent.',409);
+            return ['entities'=>self::directory(trim($in['query']))];
+        }
         $scope=hash('sha256',json_encode([$actor,$id,$dni,$row],JSON_THROW_ON_ERROR));
         if ($op==='confirm') {
-            $saved=$_SESSION['payer_v2'][$id]??null;
-            if (!$saved || ($saved['actor']??null)!==$actor
-                || ($saved['command']['scope_dni']??null)!==hash('sha256',$dni)
-                || !is_string($in['ticket']??null) || !hash_equals($saved['ticket'],$in['ticket'])) {
+            // Receipt absence never grants authorization. Revalidate the exact
+            // original scope, eligibility, expiry, ACL and directory before a write.
+            if ($saved['expires']<time() || !hash_equals($scope,$saved['scope'])
+                || ($pending===0 && $saved['command']['action']!=='WITHDRAW_ACCESS'))
                 throw new RuntimeException('Revisa de nou la proposta.',409);
+            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+            if ($saved['command']['action']==='SET') {
+                $profile=$saved['command']['profile'];
+                self::bindDirectory($profile,$profile['revision']??null);
             }
-            // Receipt-only recovery is safe even if WEB changed or the
-            // proposal expired. Absence of a receipt is NOT permission to write.
-            $result=$send(['action'=>'READ_RECEIPT','command'=>['id_insc'=>$id]+$saved['command']]);
-            if (($result['found']??null)===false) {
-                if ($saved['expires']<time() || !hash_equals($scope,$saved['scope'])
-                    || ($pending===0 && $saved['command']['action']!=='WITHDRAW_ACCESS'))
-                    throw new RuntimeException('Revisa de nou la proposta.',409);
-                IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
-                if ($saved['command']['action']==='SET') {
-                    $profile=$saved['command']['profile'];
-                    self::bindDirectory($profile,$profile['revision']??null);
-                }
-                $result=$send($saved['command']);
-            } elseif (($result['found']??null)!==true) throw new RuntimeException('Falta el resguard.',503);
-            if (($result['payer_receipt']??null)!==$saved['ticket']) throw new RuntimeException('Falta el resguard.',503);
-            return ['saved'=>true,'queued'=>$saved['command']['profile']['send']??false,'receipt'=>$saved['ticket']];
+            return self::confirmedResult($saved,$send($saved['command']));
         }
         IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
         $current=$send(['action'=>'READ','payer_v2'=>true]);

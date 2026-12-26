@@ -372,3 +372,5 @@ El recompte és de files agrupades de treball, **no** una mesura percentual de c
 > **26/12/2026 · AL-022/FAC-009/FAC-013/FAC-021:** [ampliació del terminal de factura](../01-governanca/DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md), mateix gate DEV, ACL/CSRF, migració addicional pendent; terminal del romanent i prova de retirada sense callback encara pendents.
 
 > **26/12/2026 · FAC-009/FAC-013/FAC-021:** [romanent CURS simple i conciliació externa](../01-governanca/DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md). Mateixa ACL/gates; cap activació. Proves sense BD i lint PASS; MySQL/Redsys/HTTP/projecció efectiva NV.
+
+**Seguiment AL-012/021/025 i FAC-044 (26/12/2026):** [Baixa, Pagador i Gestió de diners V12](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-26-consulta-alumne-baixa-pagador-diners.md). Validació de proposta i imports, resguard SIF independent de l'elegibilitat mutable WEB i cinc accessos contextuals als propietaris econòmics existents. No es modifica l'estat de QA física ni dels gates DEV/PRE/PROD.

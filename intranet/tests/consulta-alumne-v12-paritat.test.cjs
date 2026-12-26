@@ -31,7 +31,7 @@ if (!process.env.PRISMA_JQUERY || !process.env.PRISMA_CHROMIUM) {
             await page.setContent('<meta name="prisma-uc007-invoice-entry"><div id="resultats-cerca"><button id="mostra-tots-registres"></button><div class="regCursos" id="tots-cursos"><p class="titol-apartat">Registres</p>'+table(42)+table(43)+'</div></div><div id="prisma-academic-title"></div><div id="body"><nav></nav><div id="prisma-academic-course"><p class="titol-apartat">Curs</p></div><div id="payment"><p class="titol-apartat">Pagament</p></div></div>');
             await page.addScriptTag({path:process.env.PRISMA_JQUERY});
             await page.addScriptTag({content:`var calls=[], academicEnrollmentId='42', personalEditor=null, personalSaveInFlight=false;
-            function decorateProfileSections(){} function navigationAllowed(){return true;}
+            function mutationBusy(){return false;} function decorateProfileSections(){} function navigationAllowed(){return true;}
             function openAcademicDetail(...a){calls.push(a);} function closeAcademicDetail(){calls.push('close');}
             function economicHistoryPanel(payment){return {panel:$('<section id="history"></section>').appendTo(payment),load:()=>calls.push('history')};}
             function renderRefunds(){ $('.v3-refund-panel').text('Expedient verificat'); }
@@ -49,6 +49,7 @@ if (!process.env.PRISMA_JQUERY || !process.env.PRISMA_CHROMIUM) {
             assert.equal(await page.locator('.v3-money').count(),1);
             assert.equal(await page.locator('.v3-money .v3-refund-panel').textContent(),'Expedient verificat');
             assert.equal(await page.locator('.v3-money #history').count(),1);
+            assert.equal(await page.locator('[data-wallet-action]').count(),6);
             assert.match(await page.locator('.v3-money .alert-warning').textContent(),/WEB de pagament no està disponible/);
             await page.getByText('Tornar a Consulta alumne',{exact:true}).click();
             assert.deepEqual(await page.evaluate(()=>calls.slice(1)),['history','close']);

@@ -9,7 +9,10 @@ assert(js.includes("host.html(html)") && js.includes("Uc002LegacyModalReadOnly.m
     js.includes("PrismaDiscountSummary.mountContext(enrollmentContext[0], id, current)"));
 const endpoint=read('app/ajax/alumnes/consulta.php');
 assert(endpoint.includes('new Intranet(serialize($user), true)'));
-assert(endpoint.includes('new LegacyConnexioWeb()') && endpoint.includes('INSERT INTO aobservacions'));
+const notesWriter=read('app/IntranetStudentNotesWriter.php');
+assert(endpoint.includes('IntranetStudentNotesWriter::add(') && endpoint.includes('IntranetStudentNotesWriter::hide('));
+assert(!endpoint.includes('INSERT INTO aobservacions') && !endpoint.includes('UPDATE aobservacions'));
+assert(notesWriter.includes('INSERT INTO aobservacions') && notesWriter.includes('UPDATE aobservacions') && notesWriter.includes('INTRA_STUDENT_NOTES_WRITE_DSN') && notesWriter.includes('gestio_dev') && notesWriter.includes('IntranetStudentNotesReader::withStudent'));
 const readDb=read('app/InvoiceReadDatabaseConnection.php');
 assert(readDb.includes('prepareIndependent') && readDb.includes('FOR\\s+UPDATE|GET_LOCK'));
 for(const file of ['IntranetStudentListReader','IntranetEnrollmentAcademicReader','IntranetEnrollmentKindReader','IntranetEnrollmentPaymentReader','IntranetEnrollmentEconomicHistory','IntranetEnrollmentRefundSummary','IntranetStudentPaymentMethodFilter'])

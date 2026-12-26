@@ -493,7 +493,7 @@
         var destination=String(academicEnrollmentId);
         var sources=incomingWithdrawalSources(items,destination);
         if (!sources.length) return;
-        var section=$('<section class="v12-other-enrollments mt-3"></section>').appendTo(panel);
+        var section=$('<section class="v12-other-enrollments v12-incoming-transfer mt-3"></section>').appendTo(panel);
         section.append($('<h3 class="v12-money-heading"></h3>').text('Utilitzar diners d’una altra inscripció'),
             $('<p class="small"></p>').text('Selecciona un expedient d’origen. Només es poden revisar reserves d’expedients pendents de decidir; no són saldo disponible.'));
         sources.forEach(function(item){
@@ -536,7 +536,7 @@
             if (related && !related.length) panel.append('<p>Cap expedient visible per a aquesta matrícula. Això no acredita disponibilitat de diners.</p>');
             if (!related) panel.append('<p>No s’han pogut consultar els expedients.</p>');
             else related.forEach(function (item) {
-                var card = $('<article class="v12-refund-case"></article>').appendTo(panel);
+                var card = $('<article class="v12-refund-case v12-related-case"></article>').appendTo(panel);
                 var heading = $('<p class="mb-1"></p>').appendTo(card);
                 heading.append($('<strong></strong>').text(item.reference), document.createTextNode(' · ' + item.label));
                 if (item.reserved === null) {
@@ -564,7 +564,7 @@
             renderIncomingWithdrawal(panel,items);
             if (related && related.length) panel.append('<p class="mb-1">Conservar diners, decidir un retorn o un traspàs sobre una reserva: obre l’expedient per consultar les opcions autoritzades. Una autorització no és un retorn efectuat.</p>');
             panel.append('<a href="/gestio/devolucions/" target="_blank" rel="noopener noreferrer">Obre Gestió de devolucions en una altra pestanya</a> ',
-                $('<button type="button" class="btn btn-link btn-sm">Actualitza</button>').on('click', loadRefunds));
+                $('<button type="button" class="btn btn-link btn-sm">Actualitza</button>').on('click', function(){if (!mutationBusy()) loadRefunds();}));
         });
     }
     function loadRefunds() {
@@ -769,7 +769,7 @@
         renderRefunds();
         opener.on('click', function () {
             var editing = personalEditor && personalEditor.scope === 'payment' && !personalEditor.reminderOnly && !personalEditor.termsUncertain && personalContextCurrent(personalEditor);
-            if ((personalEditor && !editing) || personalSaveInFlight || body.find('.v3-money').length) {
+            if (mutationBusy() || (personalEditor && !editing) || personalSaveInFlight || body.find('.v3-money').length) {
                 personalStatus('Desa o cancel·la l’edició abans de continuar.', true);
                 return;
             }
@@ -793,10 +793,26 @@
             var choices=$('<section class="v12-money-choices"></section>');
             var linksToPanels=$('<div class="v12-money-choice-grid"></div>').appendTo(choices);
             choices.prepend($('<h3 class="v12-money-heading"></h3>').text('Què vols fer?'));
-            [['Consulta devolucions i traspassos',view.find('.v3-refund-panel').first()],
-             ['Consulta l’històric de moviments',history.panel]].forEach(function(spec){
-                linksToPanels.append($('<button type="button" class="btn btn-outline-primary"></button>').text(spec[0]).on('click',function(){
-                    if(spec[1].length && spec[1][0].isConnected)spec[1][0].scrollIntoView({block:'start'});
+            var choiceStatus=$('<p class="small mb-1" role="status" aria-live="polite"></p>').appendTo(choices);
+            [['Conservar els diners','KEEP'],['Traspassar diners a una altra inscripció','OUT'],
+             ['Utilitzar diners d’una altra inscripció','IN'],['Sol·licitar una devolució','REFUND'],
+             ['Decidir-ho més endavant','REVIEW'],['Consulta l’històric de moviments','HISTORY']].forEach(function(spec){
+                linksToPanels.append($('<button type="button" class="btn btn-outline-primary"></button>').text(spec[0]).attr('data-wallet-action',spec[1]).on('click',function(){
+                    if (mutationBusy() || !view[0].isConnected) return;
+                    var panel=view.find('.v3-refund-panel').first(), target=panel;
+                    choiceStatus.empty();
+                    if(spec[1]==='HISTORY') target=history.panel;
+                    else if(spec[1]==='OUT' || spec[1]==='IN') {
+                        var transfer=panel.find(spec[1]==='OUT'?'.v12-related-case .v12-withdrawal-transfer':'.v12-incoming-transfer').first();
+                        if(transfer.length) target=transfer;
+                        else choiceStatus.text('No hi ha cap expedient compatible verificat per a aquest traspàs. Consulta l’estat dels expedients.');
+                    } else {
+                        choiceStatus.text('Consulta les opcions autoritzades de l’expedient relacionat. Aquesta acció no crea ni modifica cap reserva, devolució o acord.');
+                    }
+                    if(target.length && target[0].isConnected) {
+                        target.attr('tabindex','-1').trigger('focus');
+                        target[0].scrollIntoView({block:'start'});
+                    }
                 }));
             });
             choices.insertAfter(view.children('.v12-money-top'));

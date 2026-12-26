@@ -118,8 +118,13 @@
                     if (current()) { submit.prop('disabled',false); cancel.prop('disabled',uncertain); }
                 });
             },true).hide();
+            const reconsult=button('Consulta novament sense reenviar',()=>{
+                if (!current() || busy || !uncertain) return;
+                if (root.confirm('Consultar l’estat actual no repeteix la retirada. Vols sortir de la recuperació del resguard?')) api.refresh(false,true);
+            }).hide();
             function failed() {
                 uncertain=true;
+                reconsult.show();
                 submit.text('Recuperar la mateixa retirada');
                 status.text('Resultat incert. Recupera el mateix resguard sense repetir la retirada.');
             }
@@ -138,7 +143,7 @@
                   .always(()=>{busy=false;if(current()){check.prop('disabled',false);cancel.prop('disabled',false);reason.prop('disabled',!!ticket);}});
             });
             // Keep the main editor from overwriting the same session ticket.
-            const form=$('<div class="border rounded p-2 mt-2"></div>').append(reason,check,submit,cancel,status).hide();
+            const form=$('<div class="border rounded p-2 mt-2"></div>').append(reason,check,submit,cancel,reconsult,status).hide();
             box.append(start,form);
             return ()=>busy || !!ticket || uncertain;
         }
