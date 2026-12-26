@@ -295,6 +295,28 @@ final class PaymentRepository
         $this->refreshInvoicePaymentStatus($db,$allocation['uuid_factura']);
     }
 
+    /** Preserve the original bank CHARGE and append only the signed
+     * enrollment allocation and native immutable fund root. */
+    public function appendCustodyEnrollmentAllocation(\PDO $db,\Prisma\Sif\Service\RedsysCustodyEnrollmentAssignment $owner):string
+    {
+        $a=$owner->command($db);
+        $allocation=['uuid_factura'=>$a['invoice_uuid'],'amount'=>$a['amount'],'allocation_type'=>'INVOICE_PAYMENT'];
+        $payload=['movement_type'=>'CHARGE','idpag'=>$a['idpag'],'allocations'=>[$allocation]];
+        \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$payload);
+        \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$payload);
+        $this->assertAllocationsWithinOutstanding($db,$payload);
+        $this->createAllocation($db,$a['payment_uuid'],$allocation);
+        $root=(new EnrollmentFundMovementRepository(new UuidGenerator()))->insertOrReuseExternalAllocation($db,[
+            'idempotency_key'=>'FAC044|CUSTODY_ENROLLMENT|'.$a['payment_uuid'],'order'=>1,'uuid_payment'=>$a['payment_uuid'],
+            'uuid_factura'=>$a['invoice_uuid'],'invoice_line_id'=>$a['line_id'],'id_insc'=>$a['id'],'amount'=>$a['amount'],
+            'currency'=>'EUR','correlation_id'=>$a['intent_uuid'],'notes'=>'FAC044 accredited custody enrollment assignment',
+        ]);
+        if($root['idempotency_reused'])throw SifException::conflict('Unexpected existing custody root');
+        (new \Prisma\Sif\Service\PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$a['payment_uuid']);
+        $this->refreshInvoicePaymentStatus($db,$a['invoice_uuid']);
+        return $root['uuid_movement'];
+    }
+
     private function createAllocation(\PDO $db, string $uuidPayment, array $allocation): void
     {
         $db->prepare(

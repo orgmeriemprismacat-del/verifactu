@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Service\RedsysCustodyEnrollmentAssignment;
+use Prisma\Sif\Service\ManualLinkedRuntime;
+use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
 use Prisma\Sif\Service\RefundRegistrationEvidenceSource;
 use Prisma\Sif\Service\RedsysUnallocatedReceiptOwner as Owner;
 
@@ -42,10 +45,17 @@ try {
     if (!$db->beginTransaction()) throw new RuntimeException('Candidate read unavailable');
     try {$page=Owner::candidates($db,$after);}
     finally {if (!$db->inTransaction() || !$db->rollBack()) throw new RuntimeException('Candidate cleanup uncertain');}
-    $counts=['READY'=>0,'CREATED'=>0,'REUSED'=>0,'REVIEW'=>0,'ASSIGNMENT_READY'=>0,'ASSIGNMENT_RECORDED'=>0,'WAITING_DISPOSITION'=>0,'DISPOSITION_READY'=>0,'DISPOSITION_LINKED'=>0];
-    $owner=new Owner();
+    $counts=['READY'=>0,'CREATED'=>0,'REUSED'=>0,'REVIEW'=>0,'ASSIGNMENT_READY'=>0,'ASSIGNMENT_RECORDED'=>0,'WAITING_DISPOSITION'=>0,'DISPOSITION_READY'=>0,'DISPOSITION_LINKED'=>0,'ENROLLMENT_DISPOSITION_READY'=>0];
+    $owner=new Owner();$web=null;
     foreach ($page['rows'] as $row) {
-        try {$out=$owner->process($db,(int)$row['ID'],$row['DS_ORDER'],$grants,$apply);++$counts[$out];}
+        try {$out=$owner->process($db,(int)$row['ID'],$row['DS_ORDER'],$grants,$apply);
+            if ($out==='ENROLLMENT_DISPOSITION_READY'&&$apply&&ManualLinkedRuntime::fenceEnabled()) {
+                // The intake owner has released its SIF transaction and order lock.
+                // Reopen with the separate physical WEB writer and the complete leases.
+                $web??=ConnectionFactory::makeLegacy(Uc002WebPaymentProjectionRuntime::writerConfig($config));
+                $out=RedsysCustodyEnrollmentAssignment::run($db,$web,$row['DS_ORDER'],true)['status'];
+            }
+            ++$counts[$out];}
         catch (DomainException) {++$counts['REVIEW'];}
     }
     if ($cursor!==null) {
