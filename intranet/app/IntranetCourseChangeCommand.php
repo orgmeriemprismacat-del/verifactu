@@ -330,14 +330,16 @@ final class IntranetCourseChangeCommand
     public static function projection(string $actor,int $id,string $dni):array
     {
         $off=['enabled'=>false,'status'=>'UNAVAILABLE','can_resume'=>false];
-        if (!self::enabled()) return $off;
+        if (getenv('SIF_ENV')!=='development') return $off+['availability_code'=>'ENVIRONMENT_NOT_SUPPORTED'];
+        if (!self::enabled()) return $off+['availability_code'=>'CONFIRMATION_DISABLED'];
+        try { $web=self::connect(); }
+        catch (Throwable) { return $off+['availability_code'=>'WRITER_OR_JOURNAL_UNAVAILABLE']; }
         try {
-            $web=self::connect();
-            try {
-                $db=$web->connexio;
-                return self::publicState($db,self::source($db,$id,$dni),self::existing($db,$id),$actor);
-            } finally { $web->desconectarBD(); }
-        } catch (Throwable) { return $off; }
+            $db=$web->connexio;
+            return self::publicState($db,self::source($db,$id,$dni),self::existing($db,$id),$actor)
+                +['execution_provider_present'=>is_file(dirname(__DIR__).'/private/course-change-runtime.php')];
+        } catch (Throwable) { return $off+['availability_code'=>'REQUEST_STATE_UNAVAILABLE']; }
+        finally { $web->desconectarBD(); }
     }
 
     /** Explicit confirmation persists only the reviewed operator intent. It

@@ -73,4 +73,12 @@ assert(gateway.includes('if (!$linkedCase)'));
 assert(source.includes("confirmation?.enabled===true&&confirmation.status==='NONE'&&confirmation.can_confirm===true"));
 assert(source.includes('confirmation=r.confirmation||null'));
 assert(read('app/IntranetRuntimeEnvironment.php').includes("'INTRA_COURSE_CHANGE_2007_DEV'"));
+const commandOwner=read('app/IntranetCourseChangeCommand.php');
+for(const code of ['ENVIRONMENT_NOT_SUPPORTED','CONFIRMATION_DISABLED','WRITER_OR_JOURNAL_UNAVAILABLE','REQUEST_STATE_UNAVAILABLE']){
+    assert(commandOwner.includes("'"+code+"'"));
+    assert(source.includes(code+':'));
+}
+assert(commandOwner.includes("'execution_provider_present'=>is_file("));
+assert(source.includes('confirmation.execution_provider_present===false'));
+assert(source.includes('Cal verificar les evidències econòmiques i de devolució abans de confirmar.'));
 console.log(`PASS ${reviewed} V9 review partitions, original fields, correlation reference and read/confirm diagnostics (no browser/DB)`);

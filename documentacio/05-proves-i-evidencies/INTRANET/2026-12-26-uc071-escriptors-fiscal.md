@@ -27,3 +27,7 @@ Pendent proveir i verificar els propietaris de runtime privats, permisos DB real
 ## Conciliació addicional #2387
 
 Main `814d37eff73342f535a2064cec5ef1d061cfed88` incorpora l'enllaç fiscal natiu FAC044: rectificativa i F1 de reemplaçament ja emeses per propietaris autoritzats, amb verificació/registre de l'efecte. Es conserva el handoff natiu exclusivament amb abast canònic de factures, separat de la proposta manual UC071 amb les seves evidències i despeses. També es conserva la projecció de retorn de família PACK/GRUP tal com l'ha integrada main. No s'infereix l'emissió automàtica ni es suplanta el productor d'aprovació.
+
+## Diagnòstic de confirmació
+
+La pantalla V9 diferencia l'entorn no admès, la confirmació deshabilitada, el diari/compte autoritzat no verificable i l'estat de sol·licitud no verificable. Si es pot registrar la intenció però falta el proveïdor d'execució privat, ho indica abans de confirmar, sense afirmar que el canvi s'hagi fet. No exposa dades de configuració o errors interns. El botó només s'habilita amb la mateixa autorització de servidor anterior.

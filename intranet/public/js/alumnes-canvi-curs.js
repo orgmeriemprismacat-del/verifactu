@@ -722,10 +722,22 @@
                     const feedback=E('p','cc-status');feedback.setAttribute('role','status');
                     const target={year:String(t.year),month:t.month,course:t.course};
                     review.append(E('p','','La confirmació desa la sol·licitud. Els efectes econòmics i acadèmics requereixen comprovacions del servidor.'));
+                    if(confirmation.execution_provider_present===false) review.append(E('p','alert alert-warning','El proveïdor d’execució encara no està configurat. Es desarà la sol·licitud, però el canvi no es podrà executar fins que estigui disponible.'));
                     if(a.fee>0) review.append(E('p','alert alert-warning','Les despeses estan desglossades en la sol·licitud. L’execució queda pendent de validar-ne la cobertura fiscal.'));
                     const confirm=button(review,'Confirma el canvi',()=>submitCommand('confirm',{target,draft:d},confirm,feedback),true);
                     review.append(feedback);
-                } else button(review,'Confirma el canvi · Pendent de validació',null,true).disabled=true;
+                } else {
+                    const reasons={
+                        ENVIRONMENT_NOT_SUPPORTED:'La confirmació transitòria només està disponible en l’entorn DEV.',
+                        CONFIRMATION_DISABLED:'La confirmació transitòria no està habilitada en aquest entorn.',
+                        WRITER_OR_JOURNAL_UNAVAILABLE:'No es pot verificar la connexió autoritzada o el diari del canvi. Consulta el suport abans de repetir-ho.',
+                        REQUEST_STATE_UNAVAILABLE:'No es pot verificar l’estat de la sol·licitud original. Reobre el modal abans de continuar.'
+                    };
+                    const why=reasons[confirmation?.availability_code]||
+                        (confirmation?.enabled===true&&confirmation?.can_confirm===false?'Cal verificar les evidències econòmiques i de devolució abans de confirmar.':'La confirmació del canvi encara no està disponible.');
+                    review.append(E('p','alert alert-warning',why));
+                    button(review,'Confirma el canvi · Pendent de validació',null,true).disabled=true;
+                }
                 editor.hidden=true;review.hidden=false;body.scrollTop=0;
             });
         }
