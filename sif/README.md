@@ -87,3 +87,7 @@ Per cada UC cal distingir:
 ## Producció
 
 Un preflight tècnic verd o una suite verda **no autoritzen per si sols producció**. Cal mantenir separats els checks tècnics, l'evidència de preproducció, la configuració real, la seguretat, la restauració i la decisió formal d'activació.
+
+### Revisió de rebuts Redsys en quarantena (FAC044 DEV, OFF)
+
+Amb els mateixos gates i cens privat de revisió de custòdia: `php scripts/reconcile-fac044-quarantine.php --preview [DS_ORDER]`, `--apply [DS_ORDER]` o `--cron`. Wrapper privat `scripts/cron/devolucions-conciliar-quarantena.php`. Cada ordre s'avalua sota el lock Redsys; no s'allibera la quarantena, no es crea cap cobrament, factura o reserva. No programar fins a autorització i QA. El consumidor de rebuts assignats només deriva custòdia a un cas directe monetari real amb prova independent; els casos ambigus continuen en revisió.

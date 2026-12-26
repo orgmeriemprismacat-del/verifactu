@@ -731,3 +731,8 @@ Base main `701b6d852db3ebe11b0cf8d8933207684e347827`; #2181 @99b37d6, #2182 @9bd
 ### 26/12/2026 · Propietari de conciliació dels rebuts no assignats
 
 [DEC-INTRA-FAC044-UNALLOCATED-OWNER-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-UNALLOCATED-OWNER-2026-12-26-01.md). Expedient de revisió canònic SIF, no autorització ni reserva; un per ordre i custòdia, CURS/PACK/GRUP/USOC_ALUMNE/REGAL. Quan l'ordre passa a PROCESSED i l'assignació íntegra és verificable, s'anota el mateix cas; es manté pendent de disposició. Cron privat candidat `scripts/cron/devolucions-conciliar-cobraments.php` OFF/no programat, roster privat encara no provisionat. UC071 comprova captura no assignada. NO GO operatiu i fiscal, PHP/Node offline PASS; MySQL/HTTP NV.
+
+
+## 26/12/2026 · Quarantena i derivació de custòdia
+
+[DEC-INTRA-FAC044-QUARANTINE-DISPOSITION-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-QUARANTINE-DISPOSITION-2026-12-26-01.md). Custòdia REVIEW_REQUIRED, cas no monetari únic i cron privat OFF, derivació al cas directe monetari atestat sense efectuar cap moviment; bloqueig UC071 addicional per notificació IDPAG. Proves de sintaxi, prova pura i Node PASS. Especialistes monetaris multicanal i UC071 ampliat/fiscalitat continuen pendents; QA física NV, NO GO.

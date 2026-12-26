@@ -42,7 +42,7 @@ try {
     if (!$db->beginTransaction()) throw new RuntimeException('Candidate read unavailable');
     try {$page=Owner::candidates($db,$after);}
     finally {if (!$db->inTransaction() || !$db->rollBack()) throw new RuntimeException('Candidate cleanup uncertain');}
-    $counts=['READY'=>0,'CREATED'=>0,'REUSED'=>0,'REVIEW'=>0,'ASSIGNMENT_READY'=>0,'ASSIGNMENT_RECORDED'=>0];
+    $counts=['READY'=>0,'CREATED'=>0,'REUSED'=>0,'REVIEW'=>0,'ASSIGNMENT_READY'=>0,'ASSIGNMENT_RECORDED'=>0,'WAITING_DISPOSITION'=>0,'DISPOSITION_READY'=>0,'DISPOSITION_LINKED'=>0];
     $owner=new Owner();
     foreach ($page['rows'] as $row) {
         try {$out=$owner->process($db,(int)$row['ID'],$row['DS_ORDER'],$grants,$apply);++$counts[$out];}

@@ -30,6 +30,8 @@ final class PendingRefundCases
         'fiscal_review' => 'Revisió fiscal pendent',
         'entitlement_review' => 'Dret REGAL pendent de decidir',
         'unallocated_review' => 'Cobrament bancari sense assignar · revisió pendent',
+        'unallocated_disposition' => 'Derivació al propietari econòmic acreditada',
+        'quarantine_review' => 'Rebut en quarantena · revisió de custòdia',
         'unallocated_assigned' => 'Cobrament assignat · disposició econòmica pendent de verificar',
     ];
 
@@ -1875,7 +1877,7 @@ final class PendingRefundCases
             self::requireValid($e && $e['action_name']==='unallocated_assigned'
                 && ($display['allocation_status']??null)==='ASSIGNED_REVIEW'
                 && RedsysUnallocatedReceiptOwner::sameAssignmentProof(json_decode($e['allocation_json'],true,16,JSON_THROW_ON_ERROR),$proof));
-            return 'REUSED';
+            return $this->linkUnallocatedDisposition($r,$display,$proof,$apply);
         }
         self::requireValid((int)$r['version']===1 && $this->query('SELECT action_name FROM pending_refund_event WHERE case_id=? AND version=1',[$id])->fetchColumn()==='unallocated_review'
             && $this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn()===false);
@@ -1888,6 +1890,103 @@ final class PendingRefundCases
         $this->event($id,2,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','unallocated_assigned',
             'Assignació confirmada. No acredita ni executa cap devolució.',$proof);
         return 'ASSIGNMENT_RECORDED';
+    }
+
+    /** Only hand off to an independently attested real FAC044 monetary case.
+     * Full multi-payer/line disposition requires a specialist proof and is
+     * deliberately left open rather than guessing a partial owner. */
+    private function linkUnallocatedDisposition(array $r,array $display,array $proof,bool $apply):string
+    {
+        $payment=$proof['uuid_payment'];$gross=$proof['original']['bank_cents'];
+        $matches=$this->query("SELECT c.*,e.allocation_json FROM pending_refund_event e
+            JOIN pending_refund_case c ON c.case_id=e.case_id
+            WHERE e.version=1 AND e.action_name='decision'
+            AND JSON_UNQUOTE(JSON_EXTRACT(e.allocation_json,'$.schema'))='FAC044_DIRECT_REQUEST_V1'
+            AND BINARY JSON_UNQUOTE(JSON_EXTRACT(e.allocation_json,'$.uuid_payment'))=BINARY ?
+            LIMIT 2 FOR UPDATE",[$payment])->fetchAll(PDO::FETCH_ASSOC);
+        if (count($matches)!==1) return 'WAITING_DISPOSITION';
+        $m=$matches[0];$e=json_decode($m['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+        $a=$e['source_attestation']??[];
+        $enrollment=$e['enrollment_id']??null;
+        $amount=$e['requested_cents']??null;
+        if (!is_int($enrollment)||$enrollment<=0||!is_int($amount)||$amount<=0||$amount>$gross
+            || ($e['case_id']??null)!==$m['case_id'] || ($e['uuid_payment']??null)!==$payment
+            || !CourseReceiptOwnershipJournal::uuid($e['uuid_factura']??null)
+            || !is_int($e['line_id']??null)||$e['line_id']<=0
+            || !CourseReceiptOwnershipJournal::sha($a['request_sha256']??null)
+            || !CourseReceiptOwnershipJournal::sha($a['ownership_sha256']??null)
+            || !hash_equals($m['origin_key'],hash('sha256',PendingRefundDirectRequest::originKey($enrollment,$payment),true))
+            || (int)$m['requested_cents']!==$amount
+            || !in_array($m['state'],['DECISION_REQUIRED','AUTHORIZED','IN_PROGRESS','PARTIAL','REVIEW','COMPLETED'],true)
+            || (int)$m['reserved_cents']+(int)$m['confirmed_cents']<=0) return 'WAITING_DISPOSITION';
+        // All attributable roots, including spent ones, must belong to this
+        // exact enrollment and fiscal line. A shared receipt is not a direct case.
+        $roots=(new EnrollmentFundMovementRepository(new UuidGenerator()))
+            ->findLogicalExternalAllocationsForPayment($this->db,$payment,true);
+        $lots=$this->query('SELECT lot_uuid,enrollment_id FROM pending_refund_lot WHERE case_id=? FOR UPDATE',[$m['case_id']])->fetchAll(PDO::FETCH_ASSOC);
+        if ($roots===[]||$lots===[]||count($roots)>200||count($lots)>200) return 'WAITING_DISPOSITION';
+        $ids=[];$total=0;
+        foreach ($roots as $root) {
+            if (($root['UUID_PAYMENT']??null)!==$payment || ($root['MOVEMENT_TYPE']??null)!=='EXTERNAL_ALLOCATION'
+                || ($root['CURRENCY']??null)!=='EUR'||(int)($root['ID_INSC_DESTI']??0)!==$enrollment
+                || ($root['UUID_FACTURA']??null)!==$e['uuid_factura']||(int)($root['ID_FACTURA_LINIA']??0)!==$e['line_id']
+                || !CourseReceiptOwnershipJournal::uuid($root['UUID_MOVEMENT']??null)
+                || isset($ids[$root['UUID_MOVEMENT']])||!preg_match('/^[0-9]{1,10}\.[0-9]{2}$/D',(string)($root['IMPORT']??''))) return 'WAITING_DISPOSITION';
+            $ids[$root['UUID_MOVEMENT']]=true;$total+=(int)str_replace('.','',$root['IMPORT']);
+        }
+        if ($total!==$gross) return 'WAITING_DISPOSITION';
+        foreach ($lots as $lot) if (!isset($ids[$lot['lot_uuid']])||(int)$lot['enrollment_id']!==$enrollment) return 'WAITING_DISPOSITION';
+        self::requireValid($this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$r['case_id']])->fetchColumn()===false);
+        if (!$apply) return 'DISPOSITION_READY';
+        Policy::project('CANCELLED',0,0,0,0);
+        $display['allocation_status']='HANDED_OFF';
+        $display['reason']='Revisió de custòdia derivada al propietari econòmic acreditat. No és una devolució executada.';
+        $display['bank_cents_snapshot']=$gross;
+        $update=$this->query("UPDATE pending_refund_case SET display_json=?,state='CANCELLED',requested_cents=0,version=3 WHERE case_id=? AND version=2",
+            [json_encode($display,JSON_THROW_ON_ERROR),$r['case_id']]);
+        self::requireValid($update->rowCount()===1);
+        $this->event($r['case_id'],3,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','unallocated_disposition',
+            'Derivació acreditada; cap moviment econòmic executat.', ['schema'=>'FAC044_CUSTODY_HANDOFF_V1','uuid_payment'=>$payment,
+                'monetary_case_id'=>$m['case_id'],'source_attestation'=>$a,'bank_cents'=>$gross]);
+        return 'DISPOSITION_LINKED';
+    }
+
+    /** Same custody case identity, even when previously classified as valid.
+     * A later quarantine escalates review; it cannot change any money case. */
+    public function recordQuarantinedReceiptReview(string $order,array $roster,bool $apply):string
+    {
+        $this->transactionRequired();
+        $proof=RedsysQuarantinedReceiptOwner::lockedProof($this->db,$order);
+        $grants=RedsysUnallocatedReceiptOwner::roster($roster);
+        $ids=RedsysUnallocatedReceiptOwner::identity($order);
+        $id=$ids['case_id'];$key=hash('sha256',$ids['origin_key'],true);
+        $display=RedsysQuarantinedReceiptOwner::display($proof);
+        Policy::project('FISCAL_REVIEW',0,0,0,0);
+        $r=$this->query('SELECT * FROM pending_refund_case WHERE origin_key=? FOR UPDATE',[$key])->fetch(PDO::FETCH_ASSOC);
+        $version=1;
+        if ($r) {
+            $old=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
+            self::requireValid($r['case_id']===$id && ($old['unallocated_receipt']??false)===true
+                && ($old['enrollment_ids']??null)===[] && in_array($r['state'],['REVIEW','FISCAL_REVIEW','CANCELLED'],true)
+                && (int)$r['authorized_cents']===0 && (int)$r['confirmed_cents']===0 && (int)$r['reserved_cents']===0
+                && $this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn()===false);
+            if ($r['state']==='FISCAL_REVIEW' && ($old['quarantine_fingerprint']??null)===$display['quarantine_fingerprint']) return 'REUSED';
+            $version=(int)$r['version']+1;
+        }
+        if (!$apply) return 'READY';
+        if ($r) {
+            $update=$this->query("UPDATE pending_refund_case SET display_json=?,state='FISCAL_REVIEW',requested_cents=0,version=? WHERE case_id=? AND version=?",
+                [json_encode($display,JSON_THROW_ON_ERROR),$version,$id,$version-1]);
+            self::requireValid($update->rowCount()===1);
+        } else {
+            $this->query('INSERT INTO pending_refund_case
+                (case_id,origin_key,input_hash,display_json,state,requested_cents,authorized_cents,confirmed_cents,reserved_cents)
+                VALUES (?,?,?,?,?,?,?,?,?)',[$id,$key,hex2bin($display['quarantine_fingerprint']),json_encode($display,JSON_THROW_ON_ERROR),'FISCAL_REVIEW',0,0,0,0]);
+            foreach ($grants as $actor) $this->query('INSERT INTO pending_refund_access(case_id,actor_id,can_manage,can_decide) VALUES(?,?,0,0)',[$id,$actor]);
+        }
+        $this->event($id,$version,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','quarantine_review',
+            'Custòdia en quarantena; cap import disponible per retornar.',$proof);
+        return $r?'UPDATED':'CREATED';
     }
 
     private function event(string $id,int $version,string $actor,string $name,string $action,string $reason,array $allocation=[]): void
