@@ -2114,6 +2114,8 @@
         if (certificate.kind !== 'INSCRIT' && type === 'INSCRIT') return;
         certificate.type = type;
         certificate.ready = false;
+        delete certificate.projectionRevision;
+        delete certificate.projectionContext;
         syncCertificateDownload();
         certificateModal().find('.boto-certificat')
             .toggleClass('marcat', false)
@@ -2140,16 +2142,14 @@
                 certificateStatus('No s’ha rebut una previsualització vàlida.',true); return;
             }
             certificateModal().find('#prisma-certificate-preview').html(html);
-            if ($('meta[name="prisma-identity-projection-read"]').length) {
-                var journal=certificateModal().find('.prisma-certificate-journal');
-                var revision=journal.attr('data-academic-revision');
-                var projectionContext=journal.attr('data-academic-context');
-                if (!/^(0|[1-9][0-9]{0,9})$/.test(String(revision)) || Number(revision)>2147483647 || !/^[a-f0-9]{64}$/.test(String(projectionContext))) {
-                    certificateStatus('No es pot verificar la revisió acadèmica del certificat.',true);return;
-                }
-                certificate.projectionRevision=Number(revision);
-                certificate.projectionContext=projectionContext;
+            var journal=certificateModal().find('.prisma-certificate-journal');
+            var revision=journal.attr('data-academic-revision');
+            var projectionContext=journal.attr('data-academic-context');
+            if (!/^(0|[1-9][0-9]{0,9})$/.test(String(revision)) || Number(revision)>2147483647 || !/^[a-f0-9]{64}$/.test(String(projectionContext)) || journal.length!==1) {
+                certificateStatus('No es pot verificar la previsualització del certificat. Torna a seleccionar el format.',true);return;
             }
+            certificate.projectionRevision=Number(revision);
+            certificate.projectionContext=projectionContext;
             certificate.ready = true;
             syncCertificateDownload();
             certificateStatus('', false);
@@ -2231,14 +2231,15 @@
                     'X-CSRF-Token': csrf,
                     'Content-Type': 'application/json; charset=utf-8'
                 },
-                body: JSON.stringify($.extend({id_insc: String(id), tipus: type, dni:context.dni},
-                    context.projectionRevision===undefined?{}:{projection_revision:context.projectionRevision,projection_context:context.projectionContext}))
+                body: JSON.stringify({id_insc: String(id), tipus: type, dni:context.dni,
+                    projection_revision:context.projectionRevision,projection_context:context.projectionContext})
             });
         }).then(function (response) {
             if (!response.ok || !String(response.headers.get('Content-Type') || '')
                 .toLowerCase().startsWith('application/pdf')) {
                 throw new Error(response.status === 403
                     ? 'No tens permisos o el certificat no està disponible.'
+                    : response.status === 409 ? 'Les dades del certificat han canviat.'
                     : 'No s’ha pogut generar o registrar la descàrrega del certificat.');
             }
             return response.blob();

@@ -35,11 +35,13 @@ final class IntranetCourseChangeMoodle
         if (!$expected || $expected !== $legacy->nomBD || !preg_match('/(?:^|_)dev(?:_|$)/i', $expected)) throw new RuntimeException('Moodle DEV sense verificar', 503);
         $legacy->connectarBD();
         $db = $legacy->connexio;
-        $engines = $db->query("SELECT COUNT(*) FROM information_schema.tables
-            WHERE table_schema=DATABASE() AND table_name IN ('mdl_user_enrolments','mdl_role_assignments')
-            AND ENGINE='InnoDB'")->fetch_row();
-        if ((int) $engines[0] !== 2) throw new RuntimeException('Moodle sense transaccions', 503);
-        return $db;
+        try {
+            $engines = $db->query("SELECT COUNT(*) FROM information_schema.tables
+                WHERE table_schema=DATABASE() AND table_name IN ('mdl_user_enrolments','mdl_role_assignments')
+                AND ENGINE='InnoDB'")->fetch_row();
+            if ((int) ($engines[0]??0) !== 2) throw new RuntimeException('Moodle sense transaccions', 503);
+            return $db;
+        } catch (Throwable $e) { $db->close(); throw $e; }
     }
 
     private function lookup(mysqli $db, string $room, string $user, bool $lock): ?array
@@ -84,11 +86,24 @@ final class IntranetCourseChangeMoodle
         return $plan;
     }
 
-    /** Existing executor plus independent post-commit readback. On an
-     * acknowledged replay no deletion is allowed, even if access reappeared.
-     * The paid owner supplies the exact durable plan and the private user.
-     */
-    public function finishVerified(array $plan,string $user,bool $acknowledged):array
+    /** MySQL drivers and persisted JSON can represent the same positive ID
+     * as string or int. Compare exact canonical IDs, not PHP transport types. */
+    public static function sameMembership(array $current,array $expected): bool
+    {
+        $fields=['membership','assignment','student','course','enrol','shortname','component','deleted'];
+        foreach ([$current,$expected] as $entry) {
+            if (count($entry)!==count($fields)||array_diff($fields,array_keys($entry))) return false;
+            foreach (['membership','assignment','student','course'] as $field)
+                if ((!is_int($entry[$field])&&!is_string($entry[$field]))
+                    || !preg_match('/^[1-9][0-9]{0,18}$/D',(string)$entry[$field])) return false;
+            if ($entry['enrol']!=='manual'||$entry['shortname']!=='student'||$entry['component']!==''
+                || !in_array($entry['deleted'],[0,'0'],true)) return false;
+        }
+        foreach ($fields as $field) if ((string)$current[$field] !== (string)$expected[$field]) return false;
+        return true;
+    }
+
+    private static function assertPlan(array $plan,string $user):void
     {
         if (getenv('SIF_ENV')!=='development') throw new RuntimeException('Entorn incorrecte',403);
         if (!array_is_list($plan)||count($plan)>2||($plan!==[]&&trim($user)===''))
@@ -99,17 +114,18 @@ final class IntranetCourseChangeMoodle
                 ||!in_array($entry[0],['CURRENT','OLD'],true)||!is_string($entry[1])||trim($entry[1])===''
                 ||isset($seen[$entry[1]])||!is_array($entry[2]))
                 throw new RuntimeException('Pla Moodle ambigu',409);
-            foreach (['membership','assignment','student','course'] as $field) {
-                if (!is_int($entry[2][$field]??null)&&!is_string($entry[2][$field]??null))
-                    throw new RuntimeException('Identitat Moodle invàlida',409);
-                if (!preg_match('/^[1-9][0-9]{0,18}$/D',(string)$entry[2][$field]))
-                    throw new RuntimeException('Identitat Moodle invàlida',409);
-            }
-            if (($entry[2]['enrol']??null)!=='manual'||($entry[2]['shortname']??null)!=='student'
-                ||($entry[2]['component']??null)!==''||(string)($entry[2]['deleted']??'')!=='0')
-                throw new RuntimeException('Matrícula Moodle no admissible',409);
+            if (!self::sameMembership($entry[2],$entry[2])) throw new RuntimeException('Matrícula Moodle no admissible',409);
             $seen[$entry[1]]=true;
         }
+    }
+
+    /** Existing executor plus independent post-commit readback. On an
+     * acknowledged replay no deletion is allowed, even if access reappeared.
+     * The paid owner supplies the exact durable plan and the private user.
+     */
+    public function finishVerified(array $plan,string $user,bool $acknowledged):array
+    {
+        self::assertPlan($plan,$user);
         if (!$acknowledged) $this->finish($plan,$user);
         $confirmed=[];
         foreach ($plan as [$campus,$room,$expected]) {
@@ -137,6 +153,7 @@ final class IntranetCourseChangeMoodle
 
     public function finish(array $plan, string $user): void
     {
+        self::assertPlan($plan,$user);
         foreach ($plan as [$campus, $room, $expected]) {
             $db = $this->connect($campus);
             try {
@@ -150,9 +167,7 @@ final class IntranetCourseChangeMoodle
                         [$expected['membership'], $expected['assignment']])->fetch_row();
                     if ((int) $left[0] !== 0) throw new RuntimeException('Baixa Moodle parcial', 409);
                 } else {
-                    ksort($current);
-                    ksort($expected);
-                    if ($current !== $expected) throw new RuntimeException('Matrícula Moodle modificada', 409);
+                    if (!self::sameMembership($current,$expected)) throw new RuntimeException('Matrícula Moodle modificada', 409);
                     foreach (['mdl_user_enrolments'=>'membership','mdl_role_assignments'=>'assignment'] as $table=>$field) {
                         $db->execute_query("DELETE FROM $table WHERE id=? AND userid=?", [$current[$field],$current['student']]);
                         if ($db->affected_rows !== 1 || $db->warning_count) throw new RuntimeException('Conflicte Moodle', 409);
