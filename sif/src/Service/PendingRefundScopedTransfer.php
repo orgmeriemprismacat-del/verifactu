@@ -22,6 +22,16 @@ final class PendingRefundScopedTransfer
         $plan=TransitionalEnrollmentMultiInvoiceScopePlan::prepare($payload,$parts,
             $approval['destinations'],$source['receipt_attributions_by_lot']);
         self::assertPlanApproval($plan,$approval);
+        self::assertDestinationCoverage($db,$plan);
+        return $plan;
+    }
+
+    /** Shared existing-document coverage for independently authorized owners. */
+    public static function assertDestinationCoverage(PDO $db,array $plan):void
+    {
+        if (!$db->inTransaction()) throw new \LogicException('Scoped coverage requires owning transaction');
+        TransitionalEnrollmentMultiInvoiceScopePlan::contracts($plan);
+        $payload=$plan['manifest']['payload'];
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
         $targetTotals=[];
         foreach ($plan['manifest']['groups'] as $group) {
@@ -43,7 +53,6 @@ final class PendingRefundScopedTransfer
             self::check($diagnostic['document_line_status']==='DIRECT_DOCUMENT_NET'
                 && $diagnostic['document_line_net_cents']>=$cents);
         }
-        return $plan;
     }
 
     public static function assertPlanApproval(array $plan,array $approval):void
@@ -73,8 +82,6 @@ final class PendingRefundScopedTransfer
     {
         if (!$db->inTransaction()) throw new \LogicException('Scoped transfer requires owning transaction');
         self::assertPlanApproval($plan,$approval);
-        $contracts=TransitionalEnrollmentMultiInvoiceScopePlan::contracts($plan);
-        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
         $journal=new SifAuditEventRepository();
         $guard=new TransitionalEnrollmentFundTransferGuard($writer,$snapshot);
         $key=$plan['manifest']['payload']['idempotency_key'];
@@ -85,6 +92,18 @@ final class PendingRefundScopedTransfer
             'correlation_id'=>TransitionalEnrollmentInvoiceScopeJournal::correlation($key),
             'action'=>'FAC044_SCOPED_APPROVAL_VERIFIED','result'=>'SUCCESS','before_hash'=>null,
             'after_hash'=>TransitionalCourseChangeEventBinding::digest($decisionBody),'changeset'=>$decisionBody]+$audit);
+        return self::writeSealed($db,$plan,$guard,$decision,$approval['decision_sha256'],$audit);
+    }
+
+    /** Internal shared writer. The owning transaction must establish the
+     * independent authorization, FLOW, exact availability and savepoint first. */
+    public static function writeSealed(PDO $db,array $plan,TransitionalEnrollmentFundTransferGuard $guard,
+        string $decision,string $decisionSha,array $audit):array
+    {
+        if (!$db->inTransaction()) throw new \LogicException('Scoped transfer requires owning transaction');
+        $contracts=TransitionalEnrollmentMultiInvoiceScopePlan::contracts($plan);
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        $journal=new SifAuditEventRepository();
         $moves=[];$dest=[];$roots=[];
         foreach ($contracts as $groupKey=>$contract) {
             foreach ($contract['children'] as $childKey=>$child) {
@@ -103,13 +122,13 @@ final class PendingRefundScopedTransfer
             $g=$plan['manifest']['groups'][$groupKey];
             $verified=$guard->verifyScopedBatchInTransaction($db,$g['proposal'],$g['payload']);
             $journal->append($db,TransitionalEnrollmentInvoiceScopeJournal::auditCandidate($g['proposal'],$g['payload'],
-                $verified,$decision,$approval['decision_sha256'])+$audit);
+                $verified,$decision,$decisionSha)+$audit);
         }
         $verified=$guard->verifyDurableMultiScopeInTransaction($db,$plan);
         self::check($verified['movement_uuids']===$moves && $verified['decision_event_uuid']===$decision
-            && $verified['decision_sha256']===$approval['decision_sha256']);
+            && $verified['decision_sha256']===$decisionSha);
         return [$moves,$dest,$roots,['manifest_json'=>json_encode($plan,JSON_THROW_ON_ERROR),
-            'decision_event_uuid'=>$decision,'decision_sha256'=>$approval['decision_sha256']]];
+            'decision_event_uuid'=>$decision,'decision_sha256'=>$decisionSha]];
     }
 
     /** Validate exact immutable manifest and lot partition, independent of JSON

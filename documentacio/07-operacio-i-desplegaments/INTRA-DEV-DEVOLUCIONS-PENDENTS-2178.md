@@ -771,3 +771,8 @@ Base main `701b6d852db3ebe11b0cf8d8933207684e347827`; #2181 @99b37d6, #2182 @9bd
 ## 26/12/2026 · Custòdia CURS amb projecció WEB i retorn parcial acreditat
 
 [DEC-INTRA-FAC044-CUSTODY-PROJECTION-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-PROJECTION-2026-12-26-01.md). Romanent exacte sobre F1 prèvia, arrel nativa i projecció absoluta de zero amb PREPARE/ACK. Recuperació pel consumidor original, CAS amb data/estat i tancament condicionat a ACK causal. Control UC071 de quarantena reconeix només atribució completada. 11 grups pur PASS; MySQL8/HTTP NV. Flags i crons intactes; resta titularitat, casos multiàmbit i terminals especialistes no canònics. NO GO global.
+
+
+## 26/12/2026 · UC071 ordinari multiàmbit amb documents existents
+
+[DEC-INTRA-FAC044-UC071-ORDINARY-SCOPE-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-UC071-ORDINARY-SCOPE-2026-12-26-01.md). Executor privat, mapping original independent, segells i PREPARE/ACK, control de disponibilitat i reserva de l'excedent atòmics. 261 assercions pures i 7 lint PASS. Cap flag ni cron canviat. No QA MySQL8/HTTP. NO GO global: resta atribució amb saldo preexistent, especialistes i aprovacions/connexió pública que requereixen nous efectes fiscals.

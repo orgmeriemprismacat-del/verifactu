@@ -80,7 +80,7 @@ final class TransitionalCourseChangeFunds
             || ($a['origin']??null)!==$origin || ($a['destination']??null)!==$destination
             || ($a['origin_kind']??null)!=='COURSE_CHANGE'
             || ($a['approved']??null)!==true || ($a['fiscal_resolved']??null)!==true
-            || ($a['requires_invoice_scope']??null)!==false
+            || !is_bool($a['requires_invoice_scope']??null)
             || !is_array($a['amounts']??null) || !is_array($a['parts']??null)
             || !is_array($a['roots']??null) || !is_array($a['baseline']??null)
             || !is_string($a['operation_key']??null) || trim($a['operation_key'])!==$a['operation_key']
@@ -88,6 +88,12 @@ final class TransitionalCourseChangeFunds
             || preg_match('/[\x00-\x1f\x7f]/',$a['operation_key'])
             || !self::uuid($a['uuid_operation']??null)) {
             throw new \DomainException('REVIEW: missing approved course change handoff');
+        }
+        if ($a['requires_invoice_scope']) {
+            if (!is_array($a['invoice_scope']??null)) throw new \DomainException('REVIEW: missing invoice scope approval');
+            TransitionalCourseChangeScopedTransfer::scope($a);
+        } elseif (array_key_exists('invoice_scope',$a)) {
+            throw new \DomainException('REVIEW: unexpected invoice scope approval');
         }
         $amounts=$a['amounts'];
         // FAC044 owns the split; legacy consent is not a monetary input.
@@ -197,8 +203,14 @@ final class TransitionalCourseChangeFunds
             ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation']??null]);
         $p=self::approvedTransfer($a,$event,$actor,$origin,$destination);
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
-        if ($repo->findByIdempotencyKey($sif,$p['input']['idempotency_key'],true)!==null)
+        if (TransitionalCourseChangeScopedTransfer::hasAnchor($sif,$p['input']['idempotency_key'],$a['requires_invoice_scope']))
             throw new \DomainException('REVIEW: recover original transfer intent, do not repeat debit');
+        if ($a['requires_invoice_scope']) {
+            // The ordinary owner owns the entire transaction. Enforce an
+            // atomic local boundary also for direct private handoff callers.
+            return self::scopedSavepoint($sif,fn()=>TransitionalCourseChangeScopedTransfer::execute(
+                $sif,$web,$p,$a,$commercialEvidence,self::ownershipContext($a,$origin,$destination),$this->guard,$audit));
+        }
         return $this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
             $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
             self::ownershipContext($a,$origin,$destination));
@@ -232,7 +244,7 @@ final class TransitionalCourseChangeFunds
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         if ($p['reserve_parts']===[]) throw new \DomainException('REVIEW: use ordinary transfer');
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
-        if ($repo->findByIdempotencyKey($sif,$p['input']['idempotency_key'],true)!==null)
+        if (TransitionalCourseChangeScopedTransfer::hasAnchor($sif,$p['input']['idempotency_key'],$a['requires_invoice_scope']))
             throw new \DomainException('REVIEW: recover original transfer intent, do not reserve again');
         $projection=new TransitionalEnrollmentPaymentProjection();
         if ($projection->capturePreEffectBaseline($sif,$web,[$origin,$destination])!=$p['baseline'])
@@ -250,7 +262,9 @@ final class TransitionalCourseChangeFunds
             $current=$queue->reservations($origin); ksort($current,SORT_STRING);
             if ($case!==$a['case_id'] || $current!==$p['reserve_parts'])
                 throw new \DomainException('REVIEW: surplus reservation differs');
-            $result=$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
+            $result=$a['requires_invoice_scope']?TransitionalCourseChangeScopedTransfer::execute(
+                $sif,$web,$p,$a,$commercialEvidence,self::ownershipContext($a,$origin,$destination),$this->guard,$audit):
+                $this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
                 $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
             self::ownershipContext($a,$origin,$destination));
             if (($result['idempotency_reused']??null)!==false)
@@ -304,11 +318,12 @@ final class TransitionalCourseChangeFunds
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
         // Under the existing FLOW locks, absence is not permission to retry
         // the debit. An uncertain commit requires reconciliation by its owner.
-        if ($repo->findByIdempotencyKey($sif,$p['input']['idempotency_key'],true)===null)
+        if (!TransitionalCourseChangeScopedTransfer::hasAnchor($sif,$p['input']['idempotency_key'],$a['requires_invoice_scope']))
             throw new \DomainException('REVIEW: original committed transfer missing');
         // The shared replay verifies the exact immutable batch/CONSUMES and
         // requires its existing PREPARE. It does not backfill or create holds.
-        $result=$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
+        $result=$a['requires_invoice_scope']?TransitionalCourseChangeScopedTransfer::replay($sif,$p,$a,$audit):
+                $this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
             $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
             self::ownershipContext($a,$origin,$destination)+['original_approval'=>$a,
                 'academic_handoff'=>$academicHandoff,'academic_ack'=>$academicAck]);
@@ -614,6 +629,28 @@ final class TransitionalCourseChangeFunds
         return TransitionalCourseChangeEventBinding::digest([
             'source'=>$source,'availability'=>$view,'held'=>$held,
         ]);
+    }
+
+    private static function scopedSavepoint(PDO $db,callable $work):array
+    {
+        $sp='uc071_scope_'.bin2hex(random_bytes(8));
+        if ($db->exec('SAVEPOINT '.$sp)===false) throw new \RuntimeException('Scope savepoint unavailable');
+        try {
+            $result=$work();
+            if ($db->exec('RELEASE SAVEPOINT '.$sp)===false) throw new \RuntimeException('Scope savepoint release failed');
+            return $result;
+        } catch (\Throwable $e) {
+            try {
+                if (!$db->inTransaction()||$db->exec('ROLLBACK TO SAVEPOINT '.$sp)===false
+                    ||$db->exec('RELEASE SAVEPOINT '.$sp)===false||!$db->inTransaction())
+                    throw new \RuntimeException('Scope rollback uncertain');
+            } catch (\Throwable $cleanup) {
+                $failure=new \Prisma\Sif\Exception\OwningTransactionRollbackRequired($e,$cleanup);
+                \Prisma\Sif\Database\TransactionRollbackState::mark($db,$failure);
+                throw $failure;
+            }
+            throw $e;
+        }
     }
 
     private static function locked(PDO $sif, PDO $web): void
