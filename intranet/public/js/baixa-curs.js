@@ -7,6 +7,16 @@
         return cents > 0 && cents < paid ? cents : null;
     }
     const euro = n => (n/100).toLocaleString('ca-ES', {minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+    function fiscalCents(value) {
+        if (typeof value !== 'string' && typeof value !== 'number') return null;
+        const m=/^(-?)(0|[1-9][0-9]{0,9})(?:[.,]([0-9]{1,2}))?$/.exec(String(value));
+        return m ? (m[1] ? -1 : 1)*(Number(m[2])*100+Number((m[3]||'').padEnd(2,'0'))) : null;
+    }
+    function validProposal(reply) {
+        return reply?.ok===true && reply.phase==='REVIEW' && ['PROPOSED','PREVIEW_ONLY'].includes(reply.proposal_state)
+            && typeof reply.number==='string' && !!reply.number.trim()
+            && (reply.total==null || fiscalCents(reply.total)!==null);
+    }
     function showReview(result, review) {
         const labels = {
             OWNER:'Cal verificar el titular dels diners.',
@@ -30,14 +40,18 @@
             .filter(([key]) => Number.isSafeInteger(review[key]) && review[key]>0)
             .map(([key,label]) => euro(review[key])+' '+label);
         if (split.length) add('Proposta · '+split.join(' · '));
-        for (const doc of review.documents) {
-            add((doc.role==='ROOT'?'Factura ':'Rectificativa ')+doc.number+' · '+euro(Math.round(Number(doc.total)*100)));
+        for (const doc of Array.isArray(review.documents)?review.documents:[]) {
+            if (!doc || typeof doc.number!=='string') continue;
+            const cents=fiscalCents(doc.total);
+            add((doc.role==='ROOT'?'Factura ':'Rectificativa ')+doc.number+' · '+(cents===null?'Import no acreditat':euro(cents)));
         }
-        for (const issue of review.issues) if (Object.hasOwn(labels,issue)) add(labels[issue]);
+        for (const issue of Array.isArray(review.issues)?review.issues:[]) if (Object.hasOwn(labels,issue)) add(labels[issue]);
         if (list.childElementCount) result.append(list);
     }
     function decisionMessage(draft) {
-        if (!draft || !Number.isSafeInteger(draft.paid) || draft.paid < 0) return null;
+        if (!draft || !Number.isSafeInteger(draft.paid) || draft.paid < 0 || !Number.isSafeInteger(draft.refund) || !Number.isSafeInteger(draft.keep) || !Number.isSafeInteger(draft.hold)
+            || draft.refund<0 || draft.keep<0 || draft.hold<0 || draft.refund+draft.keep+draft.hold!==draft.paid
+            || draft.hold!==(draft.choice==='REVIEW'?draft.paid:0) || draft.keep!==(draft.choice==='REVIEW'?0:draft.paid-draft.refund)) return null;
         if (draft.paid===0) return draft.choice==='NO_PAYMENT' && draft.refund===0
             ? 'Sense cobrament ni devolució. La baixa no extingeix el deute acreditat.' : null;
         const {paid,refund,choice} = draft;
@@ -113,14 +127,15 @@
         }
         function groupedProposal(review) {
             const scope=review.grouped_rectification;
-            if (!scope) return;
+            const currentAmount=fiscalCents(scope?.current_amount);
+            if (currentAmount===null || currentAmount<=0) return;
             const form=document.createElement('section');
             form.dataset.groupedRectification='';
             form.className='border rounded p-3 mt-2';
             const title=document.createElement('h3');title.className='h6';
             title.textContent='Proposta de rectificativa agrupada';
             const hint=document.createElement('p');
-            hint.textContent='Import fiscal vigent de la matrícula: '+euro(Math.round(Number(scope.current_amount)*100))+'. No tramita la baixa ni la devolució.';
+            hint.textContent='Import fiscal vigent de la matrícula: '+euro(currentAmount)+'. No tramita la baixa ni la devolució.';
             const field=(label,control)=>{
                 const wrap=document.createElement('label');wrap.className='d-block mb-2';
                 control.className='form-control';wrap.append(label,control);form.append(wrap);return control;
@@ -140,22 +155,37 @@
             button.textContent='Genera proposta';const feedback=document.createElement('p');feedback.setAttribute('role','status');
             form.append(button,feedback);result.append(form);
             button.addEventListener('click',()=>{
-                if(busy)return;
+                if(busy || !root.isConnected || !form.isConnected)return;
                 const m=/^(\d{1,10})(?:[.,](\d{1,2}))?$/.exec(final.value.trim());
                 const cents=m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):null;
-                if(cents===null||cents>=Math.round(Number(scope.current_amount)*100)||!type.value||facts.value.trim().length<12){
+                if(cents===null||cents>=currentAmount||!type.value||facts.value.trim().length<12){
                     feedback.textContent='Indica un import final inferior al vigent, el tipus i una justificació fiscal.';return;
                 }
-                busy=true;button.disabled=true;feedback.textContent='Preparant proposta…';
+                busy=true;
+                const controls=[fields,prepare,resume,final,mode,type,facts,button].filter(Boolean);
+                const previous=controls.map(control=>control.disabled);
+                controls.forEach(control=>control.disabled=true);
+                feedback.textContent='Preparant proposta…';
+                const restoreControls=()=>{
+                    busy=false;
+                    controls.forEach((control,i)=>control.disabled=previous[i]);
+                    update();
+                };
                 const request=send('propose_rectification',{final_amount:(cents/100).toFixed(2),mode:mode.value,type:type.value,facts:facts.value.trim()});
-                if(!request){busy=false;button.disabled=false;return;}
+                if(!request){restoreControls();return;}
+                let validated=false;
                 request.done(reply=>{
+                    validated=validProposal(reply);
+                    if(!validated) {
+                        feedback.textContent='Resposta fiscal no confirmada. Recupera la preparació i revisa la factura original abans de repetir.';
+                        return;
+                    }
                     feedback.textContent=reply.proposal_state==='PROPOSED'
                         ? 'Proposta desada. Recupera-la des de Facturació > Factura manual, seleccionant la factura '+reply.number+'.'
                         : 'Proposta previsualitzada; el mode transitori no permet desar-la. Factura '+reply.number+'.';
-                    if(reply.total!==null && reply.total!==undefined)feedback.append(' Import document: '+euro(Math.round(Number(reply.total)*100))+'.');
-                }).fail(xhr=>{feedback.textContent=xhr.responseJSON?.message||'No s’ha pogut validar la proposta.';})
-                    .always(()=>{busy=false;button.disabled=false;});
+                    if(reply.total!=null)feedback.append(' Import document: '+euro(fiscalCents(reply.total))+'.');
+                }).fail(xhr=>{feedback.textContent=(xhr.responseJSON?.message||'No s’ha pogut validar la proposta.')+' Recupera la preparació abans de repetir.';})
+                    .always(()=>{restoreControls();if(!validated)button.disabled=true;});
             });
         }
         function submit(action,payload) {
@@ -179,13 +209,18 @@
             ticket = null;
             result.textContent = 'Comprovant la baixa…';
             request.done(reply => {
-                if (reply.draft && reply.draft.paid !== Number(root.dataset.paid)) {
+                if (reply?.ok!==true || !['PREPARING','READY','REVIEW','APPROVED','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING','COMPLETE'].includes(reply.phase)) {
+                    result.textContent='Resposta no confirmada. Recupera la preparació abans de repetir.';
+                    if (action==='confirm') { fields.dataset.locked='1'; if(prepare)prepare.hidden=true; }
+                    return;
+                }
+                if (reply.draft && (root.dataset.paid==='' || reply.draft.paid !== Number(root.dataset.paid))) {
                     result.textContent = 'Import modificat. Torna a obrir la inscripció.';
                     return;
                 }
                 if (reply.draft) {
                     const choice = reply.draft.choice;
-                    const validChoice = reply.draft.paid === 0 ? choice === 'NO_PAYMENT' && reply.draft.refund === 0
+                    const validChoice = reply.draft.paid === 0 ? decisionMessage(reply.draft)!==null
                         : Array.from(root.querySelectorAll('input[name=prisma-baixa]')).some(el => el.value === choice)
                             && decisionMessage(reply.draft) !== null;
                     if (!validChoice || typeof reply.draft.reason !== 'string' || !reply.draft.reason.trim() || typeof reply.draft.notes !== 'string'
@@ -204,7 +239,7 @@
                     if (prepare) prepare.hidden = true;
                 }
                 const economic = decisionMessage(reply.draft);
-                if ((ready || retry) && reply.ticket && (reply.draft || finalizing) && (reply.phase !== 'APPROVED' || economic)) {
+                if ((ready || retry) && typeof reply.ticket==='string' && /^[a-f0-9]{64}$/.test(reply.ticket) && (economic || finalizing) && (reply.phase!=='READY' || reply.draft?.paid===0)) {
                     ticket = reply.ticket;
                     context = {phase:reply.phase,draft:reply.draft || null,retry};
                     confirm.hidden = false;
@@ -244,6 +279,7 @@
             });
         }
         if (prepare) prepare.addEventListener('click',() => {
+            if (root.dataset.paid==='' || !Number.isSafeInteger(Number(root.dataset.paid)) || Number(root.dataset.paid)<0) {result.textContent='Pagament no acreditat. Torna a consultar la matrícula.';return;}
             if (!reason.value.trim()) { reason.focus(); result.textContent='Indica el motiu de baixa.'; return; }
             if (partial && !partial.reportValidity()) return;
             if (notes.required && !notes.value.trim()) {
