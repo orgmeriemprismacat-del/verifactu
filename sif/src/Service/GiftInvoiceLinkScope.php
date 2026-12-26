@@ -93,21 +93,80 @@ final class GiftInvoiceLinkScope
         return [['uuid_factura'=>$invoice,'amount'=>InvoicePaymentLinkService::money($pending),'allocation_type'=>'INVOICE_PAYMENT']];
     }
 
+    /** Browser may choose only a positive exact-cent amount within the
+     * server-side frozen balance. Old snapshots continue to pay the whole remainder. */
+    public static function requestedCents(array $scope,?string $amount):int
+    {
+        self::plan($scope);
+        if($amount===null)return $scope['pending_cents'];
+        try{$c=ManualLinkedSettlementPolicy::cents($amount);}catch(\DomainException){
+            throw SifException::validation('Invalid gift installment amount');
+        }
+        if($c<=0||$c>$scope['pending_cents'])throw SifException::validation('Gift installment exceeds remaining balance');
+        return $c;
+    }
+
+    public static function chargePlan(array $snapshot):array
+    {
+        $scope=$snapshot['invoice_collection']??[];
+        $plan=self::plan($scope);
+        $c=$snapshot['gift_charge_cents']??$scope['pending_cents'];
+        if(!is_int($c)||$c<=0||$c>$scope['pending_cents'])throw SifException::conflict('Invalid frozen gift charge');
+        $plan[0]['amount']=InvoicePaymentLinkService::money($c);
+        return $plan;
+    }
+
+    /** Rotation is allowed only after durable receipt and complete callback ACK.
+     * The old version is retained in the append-only event and signed intent. */
+    public static function assertPriorVersion(PDO $db,array $link,array $intent,array $snapshot,array $receipt):void
+    {
+        $version=$snapshot['link_version']??null;
+        if(!is_int($version)||$version<1||$version>(int)$link['VERSION_NO']||$link['PUBLIC_ID']!==($snapshot['public_id']??null)
+            ||$intent['SOURCE_ID']!==$link['UUID_FACTURA']||in_array($receipt['UUID_PAYMENT'],$snapshot['invoice_collection']['gift_receipt_ids']??[],true))
+            throw SifException::conflict('Gift previous link identity differs');
+        $suffix=$db->inTransaction()?' FOR UPDATE':'';
+        $events=InvoicePaymentLinkService::rows($db,"SELECT ACTION_CODE,ACTOR_ID FROM invoice_payment_link_event WHERE UUID_FACTURA=? AND VERSION_NO=? AND ACTION_CODE IN ('START','SETTLE') ORDER BY ID".$suffix,[$link['UUID_FACTURA'],$version]);
+        $job=InvoicePaymentLinkService::one($db,'SELECT STATUS,UUID_PAYMENT,UUID_FACTURA,NOTIFICATION_ID FROM redsys_callback_queue WHERE UUID_INTENT=?'.$suffix,[$intent['UUID_INTENT']]);
+        $note=InvoicePaymentLinkService::one($db,'SELECT ID FROM redsys_notifications WHERE BINARY DS_ORDER=BINARY ?'.$suffix,[$intent['DS_ORDER']]);
+        self::assertVersionProof($events,$job,$note,$link['UUID_FACTURA'],$receipt['UUID_PAYMENT']);
+    }
+
+    public static function assertVersionProof(array $events,?array $job,?array $note,string $invoice,string $receipt):void
+    {
+        if($events!==[['ACTION_CODE'=>'START','ACTOR_ID'=>'INVOICE_LINK'],['ACTION_CODE'=>'SETTLE','ACTOR_ID'=>'REDSYS_WORKER']]
+            ||!$job||!$note||($job['STATUS']??null)!=='PROCESSED'||($job['UUID_PAYMENT']??null)!==$receipt
+            ||($job['UUID_FACTURA']??null)!==$invoice||!isset($job['NOTIFICATION_ID'],$note['ID'])||(string)$job['NOTIFICATION_ID']!==(string)$note['ID'])
+            throw SifException::conflict('Previous gift card receipt has not been fully reconciled');
+    }
+
+    public static function assertRotatable(PDO $db,array $link,array $scope):void
+    {
+        if(($scope['kind']??null)!==self::KIND||$scope['pending_cents']<=0||$link['STATE']!=='SETTLED')
+            throw SifException::conflict('Gift link has no remaining balance');
+        $i=(new RedsysPaymentIntentRepository())->findByDsOrder($db,$link['DS_ORDER'],true);
+        $p=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$link['UUID_PAYMENT']]);
+        if(!$i||!$p||!in_array($p['UUID_PAYMENT'],$scope['gift_receipt_ids'],true))
+            throw SifException::conflict('Gift previous receipt not in remaining scope');
+        $snapshot=json_decode($i['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        self::assertSettledCard($db,$link['UUID_FACTURA'],$p);
+        self::assertPriorVersion($db,$link,$i,$snapshot,$p);
+    }
+
     /** Exact signed receipt and its durable custody. No reconstructed bank
      * date or coercion of a full original REGAL intent into an installment. */
-    private static function signed(PDO $db,array $intent,string $order,string $invoice,array $snapshot, array $link):array
+    private static function signed(PDO $db,array $intent,string $order,string $invoice,array $snapshot, array $link,bool $archived=false):array
     {
-        $s=$snapshot['invoice_collection']??[];self::plan($s);
+        $s=$snapshot['invoice_collection']??[];$plan=self::chargePlan($snapshot);
         $hash=new PayloadIdempotencyValidator();
         $note=InvoicePaymentLinkService::one($db,'SELECT * FROM redsys_notifications WHERE BINARY DS_ORDER=BINARY ? FOR UPDATE',[$order]);
         $proof=InvoicePaymentLinkService::one($db,'SELECT DS_ORDER FROM redsys_signed_callback_evidence WHERE BINARY DS_ORDER=BINARY ? FOR UPDATE',[$order]);
         if(!$proof||!$note||$s['uuid_factura']!==$invoice||$intent['SOURCE_TYPE']!==InvoicePaymentLinkService::SOURCE
             ||$intent['SOURCE_ID']!==$invoice||$intent['DS_ORDER']!==$order||$intent['IDPAG']!==null||$intent['CURRENCY']!=='EUR'
-            ||$intent['STATUS']!=='PENDING'||$intent['EXPECTED_AMOUNT']!==InvoicePaymentLinkService::money($s['pending_cents'])
-            ||$link['UUID_FACTURA']!==$invoice||$link['DS_ORDER']!==$order||!in_array($link['STATE'],['PENDING','SETTLED'],true)
-            ||$link['PUBLIC_ID']!==($snapshot['public_id']??null)||(int)$link['VERSION_NO']!==($snapshot['link_version']??null)
+            ||$intent['STATUS']!=='PENDING'||$intent['EXPECTED_AMOUNT']!==$plan[0]['amount']
+            ||$link['UUID_FACTURA']!==$invoice||$link['PUBLIC_ID']!==($snapshot['public_id']??null)
+            ||(!$archived&&($link['DS_ORDER']!==$order||!in_array($link['STATE'],['PENDING','SETTLED'],true)||(int)$link['VERSION_NO']!==($snapshot['link_version']??null)))
             ||$hash->calculateHash($snapshot)!==$hash->calculateHash(json_decode($intent['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR))
-            ||$hash->calculateHash($s)!==$hash->calculateHash(json_decode($link['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR))
+            ||(!$archived&&$hash->calculateHash($s)!==$hash->calculateHash(json_decode($link['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR)))
             ||$note['STATUS']!=='VALIDATED'||(int)$note['SIGNATURE_VALID']!==1||$note['IDPAG']!==null
             ||$note['IMPORT']!==$intent['EXPECTED_AMOUNT']||(string)$note['TERMINAL']!==(string)$intent['TERMINAL']||(string)$note['CURRENCY_CODE']!=='978')
             throw SifException::conflict('Gift installment signed evidence differs');
@@ -123,17 +182,21 @@ final class GiftInvoiceLinkScope
         if(!is_string($order)||!preg_match('/^[0-9]{12}$/D',$order))throw SifException::conflict('Gift card receipt order invalid');
         $link=InvoicePaymentLinkService::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=?',[$invoice]);
         $i=(new RedsysPaymentIntentRepository())->findByDsOrder($db,$order);
-        if(!$link||!$i||$link['STATE']!=='SETTLED'||$link['UUID_PAYMENT']!==$row['UUID_PAYMENT'])
+        if(!$link||!$i)
             throw SifException::conflict('Gift card receipt is not owned by its settled invoice link');
         $s=json_decode($i['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
-        $proof=self::signed($db,$i,$order,$invoice,$s,$link);
+        $archived=is_int($s['link_version']??null)&&$s['link_version']<(int)$link['VERSION_NO'];
+        if($archived)self::assertPriorVersion($db,$link,$i,$s,$row);
+        elseif($link['STATE']!=='SETTLED'||$link['UUID_PAYMENT']!==$row['UUID_PAYMENT'])
+            throw SifException::conflict('Gift card receipt not linked to settled version');
+        $proof=self::signed($db,$i,$order,$invoice,$s,$link,$archived);
         if($proof['date']!==substr($row['DATA_MOVIMENT'],0,19)||$proof['amount']!==$row['IMPORT'])
             throw SifException::conflict('Gift card receipt date or amount differs');
     }
 
     public static function settle(PDO $db,PDO $web,PaymentService $payments,string $order,array $snapshot):array
     {
-        $scope=$snapshot['invoice_collection'];$alloc=self::plan($scope);$invoice=$scope['uuid_factura'];$id=$scope['gift_id'];
+        $scope=$snapshot['invoice_collection'];$alloc=self::chargePlan($snapshot);$invoice=$scope['uuid_factura'];$id=$scope['gift_id'];
         return self::locked($db,$id,fn()=>InvoicePaymentReservationGuard::duringVerifiedSettlement($db,$invoice,$order,function()use($db,$web,$payments,$order,$snapshot,$scope,$alloc,$invoice,$id):array{
             if(!$db->beginTransaction())throw SifException::unavailable('Gift receipt transaction unavailable');
             try{
@@ -141,6 +204,20 @@ final class GiftInvoiceLinkScope
                 $link=InvoicePaymentLinkService::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
                 $i=(new RedsysPaymentIntentRepository())->findByDsOrder($db,$order,true);
                 if(!$f||!$link||!$i)throw SifException::conflict('Gift card receipt owner missing');
+                // A previously reconciled version may be recovered without
+                // attempting another payment or touching a newer reservation.
+                if(is_int($snapshot['link_version']??null)&&$snapshot['link_version']<(int)$link['VERSION_NO']){
+                    $prior=InvoicePaymentLinkService::one($db,"SELECT * FROM payment_transaction WHERE BINARY DS_ORDER=BINARY ? AND ESTAT='CONFIRMED' AND TIPUS_MOVIMENT='CHARGE' AND METODE='REDSYS' FOR UPDATE",[$order]);
+                    if(!$prior)throw SifException::conflict('Previous gift receipt missing');
+                    self::assertSettledCard($db,$invoice,$prior);
+                    self::signed($db,$i,$order,$invoice,$snapshot,$link,true);
+                    $a=InvoicePaymentLinkService::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$prior['UUID_PAYMENT']]);
+                    if(!InvoicePaymentReservationGuard::matchesMultiAllocation($alloc,$a)||$prior['IDPAG']!==null)
+                        throw SifException::conflict('Previous gift receipt allocation differs');
+                    SignedDeniedGiftIntentRetirement::assertSourceLock($db,$id);
+                    if(!$db->commit())throw SifException::unavailable('Gift receipt replay uncertain');
+                    return ['ok'=>true,'idempotency_reused'=>true,'uuid_payment'=>$prior['UUID_PAYMENT'],'uuid_factura'=>$invoice,'num_visible'=>$f['NUM_VISIBLE'],'no_new_invoice'=>true,'invoice_collection_idpags'=>[],'invoice_collection_kind'=>self::KIND,'invoice_allocations'=>$alloc];
+                }
                 $proof=self::signed($db,$i,$order,$invoice,$snapshot,$link);
                 if($link['STATE']==='PENDING'){
                     $current=self::readLocked($db,$web,$invoice,$id);
@@ -159,20 +236,21 @@ final class GiftInvoiceLinkScope
                     InvoicePaymentLinkService::execute($db,"UPDATE invoice_payment_link SET STATE='SETTLED',UUID_PAYMENT=? WHERE UUID_FACTURA=? AND STATE='PENDING' AND DS_ORDER=?",[$payment,$invoice,$order],1);
                     InvoicePaymentLinkService::event($db,$invoice,(int)$link['VERSION_NO'],'SETTLE','REDSYS_WORKER');
                     $balance=GiftValidityPolicy::manualInstallmentEvidence($db,$invoice,$scope['gift_total']);
-                    if($balance['pending']!=='0.00'||array_diff($scope['gift_receipt_ids'],$balance['receipt_ids'])||count($balance['receipt_ids'])!==count($scope['gift_receipt_ids'])+1)
+                    if(ManualLinkedSettlementPolicy::cents($balance['pending'])!==$scope['pending_cents']-ManualLinkedSettlementPolicy::cents($proof['amount'])||array_diff($scope['gift_receipt_ids'],$balance['receipt_ids'])||count($balance['receipt_ids'])!==count($scope['gift_receipt_ids'])+1)
                         throw SifException::conflict('Gift completion receipt set differs');
-                    $ent=(new GiftEntitlementIssuerService(new UuidGenerator(),new CommercialEntitlementRepository(new UuidGenerator())))
+                    $ent=null;
+                    if($balance['pending']==='0.00')$ent=(new GiftEntitlementIssuerService(new UuidGenerator(),new CommercialEntitlementRepository(new UuidGenerator())))
                         ->issue($db,$gift,['uuid_factura'=>$invoice,'uuid_payment'=>$payment],$order,'REDSYS','redsys-gift-balance',true,true,true);
                     $fresh=self::gift($web,$id);
                     if($fresh['CODI']!==$gift['CODI']||$fresh['IMPORT']!==$gift['IMPORT']||$fresh['CCURS']!==$gift['CCURS'])
                         throw SifException::conflict('Gift WEB identity changed before commit');
-                    if($ent['uuid_operation']!==$scope['uuid_operation']||$ent['expires_at']!==$balance['expires_at'])
+                    if($ent!==null&&($ent['uuid_operation']!==$scope['uuid_operation']||$ent['expires_at']!==$balance['expires_at']))
                         throw SifException::conflict('Gift completion right differs');
                 }else{
                     if($payment!==$link['UUID_PAYMENT']||($created['idempotency_reused']??null)!==true)throw SifException::conflict('Gift receipt replay differs');
                     $balance=GiftValidityPolicy::manualInstallmentEvidence($db,$invoice,$scope['gift_total']);
                     $ent=InvoicePaymentLinkService::one($db,'SELECT UUID_ENTITLEMENT,EXPIRES_AT FROM commercial_entitlement WHERE ORIGIN_UUID_OPERATION=? FOR UPDATE',[$scope['uuid_operation']]);
-                    if(!$ent||$balance['pending']!=='0.00'||$ent['EXPIRES_AT']!==$balance['expires_at'])throw SifException::conflict('Gift receipt replay lacks original right');
+                    if(($balance['pending']==='0.00'&&(!$ent||$ent['EXPIRES_AT']!==$balance['expires_at']))||($balance['pending']!=='0.00'&&$ent))throw SifException::conflict('Gift receipt replay lacks original right');
                 }
                 SignedDeniedGiftIntentRetirement::assertSourceLock($db,$id);
                 if(!$db->commit())throw SifException::unavailable('Gift receipt commit uncertain');
