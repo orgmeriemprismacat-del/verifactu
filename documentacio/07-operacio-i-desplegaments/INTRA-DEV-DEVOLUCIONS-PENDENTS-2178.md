@@ -717,3 +717,7 @@ Base main `701b6d852db3ebe11b0cf8d8933207684e347827`; #2181 @99b37d6, #2182 @9bd
 ## 26/12/2026 — Incorporació automàtica de peticions
 
 [DEC-INTRA-FAC044-AUTOMATIC-INTAKE-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-AUTOMATIC-INTAKE-2026-12-26-01.md) substitueix el pas manual de la UI, no la verificació ni la decisió econòmica. La cua de peticions acreditades és consumida per `intranet/scripts/sync-pending-refund-intake.php` amb actor tècnic dedicat real i permisos vigents. No es crea cap compte o permís, no s'activa cap flag ni cron. Les proves pures no acrediten la publicació automàtica de fonts comercials: aquesta connexió, la programació privada i la QA física continuen pendents. L'import de prova signada de retorn no és una entrada manual de peticions i continua separat.
+
+
+## 26/12/2026 — Productor natiu UC090 i cron FAC044
+[Decisió](../../00-control/01-governanca/DEC-INTRA-FAC044-NATIVE-PRODUCERS-2026-12-26-01.md) i [runbook privat](FAC044-PRODUCTORS-CRON-DEV-2026-12-26.md). S'afegeix la descoberta i exportació de reduccions individuals acreditades, reproducció per cada signant privat i àlies DEV del consumidor amb lock. Cap activació, DDL o devolució. Pendents els excessos/duplicats encara no comptabilitzats, productors especialistes fora de CUR010 i continuïtat UC071; proves físiques NV.
