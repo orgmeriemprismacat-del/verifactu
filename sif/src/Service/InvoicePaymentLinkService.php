@@ -46,7 +46,7 @@ final class InvoicePaymentLinkService
                         return array_replace(self::view($row,$invoice,false),['eligible'=>true,'review_required'=>true,'fiscal_document'=>$scope['fiscal_document']??$invoice]);
                     }
                 }
-                return array_replace(self::view($row,$invoice,(bool)$usable),['eligible'=>(bool)$scope['replacement_preflight_ready'],'kind'=>$scope['kind']??'ORDINARY','partial_coverage'=>$scope['partial_coverage']??false,'uncovered_cents'=>$scope['uncovered_cents']??0,'fiscal_document'=>$scope['fiscal_document']??$invoice]);
+                return array_replace(self::view($row,$invoice,(bool)$usable),['eligible'=>(bool)$scope['replacement_preflight_ready'],'kind'=>$scope['kind']??'ORDINARY','shared_invoice_count'=>count($scope['shared_invoices']??[]),'partial_coverage'=>$scope['partial_coverage']??false,'uncovered_cents'=>$scope['uncovered_cents']??0,'fiscal_document'=>$scope['fiscal_document']??$invoice]);
             }
             $version=(int)($row['VERSION_NO']??0);
             if($version!==$expectedVersion)throw SifException::conflict('Payment link changed; reload');
@@ -104,6 +104,7 @@ final class InvoicePaymentLinkService
      * failures never pretend the previously committed fiscal invoice failed. */
     public function publishAfterIssue(PDO $db,PDO $web,string $invoice,string $actor):array
     {
+        $invoice=self::collectionRoot($db,$invoice);
         $existing=self::one($db,'SELECT VERSION_NO,STATE FROM invoice_payment_link WHERE UUID_FACTURA=?',[$invoice]);
         if($existing)return ['state'=>$existing['STATE'],'version'=>(int)$existing['VERSION_NO']];
         $result=$this->manage($db,$web,$invoice,'PUBLISH',0,$actor);
@@ -129,7 +130,8 @@ final class InvoicePaymentLinkService
             if(!$f)throw SifException::conflict('Fiscal document unavailable');
             $amount=self::money($scope['pending_cents']);
             $shared=SharedInvoicePaymentLinkScope::isShared($scope);
-            $result=['invoice_number'=>$f['NUM_VISIBLE'],'amount'=>$amount,'payer_required'=>$shared];
+            $numbers=self::payableNumbers($db,$scope,$f['NUM_VISIBLE']);
+            $result=['invoice_number'=>implode(', ',$numbers),'invoice_numbers'=>$numbers,'amount'=>$amount,'payer_required'=>$shared];
             if(!$start)return $result;
             $merchant=InvoicePaymentLinkRuntime::merchant();
             $order=(new RedsysDsOrderGenerator())->generate();
@@ -184,7 +186,7 @@ final class InvoicePaymentLinkService
         if(isset($scope['fiscal_document'])){self::uuid($scope['fiscal_document']);if($scope['fiscal_document']!==$scope['uuid_factura'])$canonical['fiscal_document']=$scope['fiscal_document'];}
         if(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND)$canonical+=['kind'=>$scope['kind'],'case_uuid'=>$scope['case_uuid'],'student_invoice'=>$scope['student_invoice']];
         if(SharedInvoicePaymentLinkScope::isShared($scope)){
-            $canonical+=array_intersect_key($scope,array_flip(['kind','uuid_operation','shared_idpag','recipient_key','issue_order','shared_prior_receipts']));
+            $canonical+=array_intersect_key($scope,array_flip(['kind','uuid_operation','shared_idpag','recipient_key','issue_order','shared_prior_receipts','shared_invoices','shared_lines']));
             foreach($scope['members'] as $i=>$m)if(isset($m['shared_paid_before_cents']))$canonical['members'][$i]['shared_paid_before_cents']=$m['shared_paid_before_cents'];
         }
         return $canonical;
@@ -209,7 +211,7 @@ final class InvoicePaymentLinkService
     private static function view(?array $row,string $invoice,bool $url):array
     {
         $result=['uuid_factura'=>$invoice,'state'=>$row['STATE']??'NOT_CREATED','version'=>(int)($row['VERSION_NO']??0),'expires_at'=>$row['EXPIRES_AT']??null,'ds_order'=>$row['DS_ORDER']??null,'uuid_payment'=>$row['UUID_PAYMENT']??null,'url'=>null];
-        if($row){$snapshot=json_decode($row['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR);$result['fiscal_document']=$snapshot['fiscal_document']??$invoice;$result['kind']=$snapshot['kind']??'ORDINARY';
+        if($row){$snapshot=json_decode($row['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR);if(isset($snapshot['shared_invoices']))$result['shared_invoice_count']=count($snapshot['shared_invoices']);$result['fiscal_document']=$snapshot['fiscal_document']??$invoice;$result['kind']=$snapshot['kind']??'ORDINARY';
             $uncovered=0;foreach($snapshot['members']??[] as $m){$residual=PartialInvoiceLinkRemainder::amounts($snapshot,$m['id_insc']??0,$m['idpag']??0);$uncovered+=$residual['remainder']??0;}
             if($uncovered>0)$result+=['partial_coverage'=>true,'uncovered_cents'=>$uncovered];
         }
@@ -222,7 +224,10 @@ final class InvoicePaymentLinkService
     {
         self::uuid($document);
         $rel=self::one($db,"SELECT UUID_FACTURA_RECTIFICADA,MODE_RECTIFICACIO FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=?",[$document]);
-        if(!$rel)return $document;
+        if(!$rel){
+            $shared=SharedInvoicePaymentLinkScope::discover($db,$document);
+            return $shared===null?$document:SharedInvoicePaymentLinkScope::root($db,$document,$shared);
+        }
         $root=$rel['UUID_FACTURA_RECTIFICADA'];
         if($rel['MODE_RECTIFICACIO']!=='SUBSTITUCIO'||!GroupedUc004Coverage::isShared($db,$root,$db->inTransaction())
             ||GroupedUc004Coverage::effectiveDocument($db,$root,$db->inTransaction())!==$document)
@@ -237,6 +242,24 @@ final class InvoicePaymentLinkService
         if(GroupedUc004Coverage::effectiveDocument($db,$root,$db->inTransaction())!==$document)
             throw SifException::conflict('Invoice document changed; regenerate link');
         return $document;
+    }
+
+    /** Display only the payable documents from the frozen family; their
+     * numbers are fetched from SIF, never the browser. */
+    public static function payableNumbers(PDO $db,array $scope,string $fallback):array
+    {
+        if(!isset($scope['shared_invoices']))return [$fallback];
+        RedsysInvoiceCollectionHandler::plan($scope);
+        $numbers=[];
+        foreach($scope['shared_invoices'] as $entry){
+            $row=self::one($db,'SELECT NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? AND ESTAT_FACTURA=\'ISSUED\' AND TIPUS_FACTURA=\'F1\'' . ($db->inTransaction()?' FOR UPDATE':''),[$entry['uuid_factura']]);
+            if(!is_string($row['NUM_VISIBLE']??null)||GroupedUc004Coverage::effectiveDocument($db,$entry['uuid_factura'],$db->inTransaction())!==$entry['uuid_factura']
+                ||self::one($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1',[$entry['uuid_factura']]))
+                throw SifException::conflict('Shared payment document changed');
+            if($entry['covered_amount']!==$entry['allocated_before'])$numbers[]=$row['NUM_VISIBLE'];
+        }
+        if(!$numbers)throw SifException::conflict('Missing payable shared document');
+        return $numbers;
     }
 
     public static function event(PDO $db,string $invoice,int $version,string $action,string $actor):void{self::execute($db,'INSERT INTO invoice_payment_link_event (UUID_FACTURA,VERSION_NO,ACTION_CODE,ACTOR_ID) VALUES (?,?,?,?)',[$invoice,$version,$action,$actor],1);}

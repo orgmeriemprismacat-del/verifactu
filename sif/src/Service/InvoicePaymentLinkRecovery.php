@@ -109,7 +109,8 @@ final class InvoicePaymentLinkRecovery
                     ['SELECT UUID_INTENT FROM redsys_callback_queue WHERE UUID_INTENT=? FOR UPDATE',[$intent['UUID_INTENT']]],
                     ['SELECT RECEIPT_KEY FROM payment_external_receipt_claim WHERE RECEIPT_KEY=? FOR UPDATE',['DS_ORDER|'.$order]],
                 ] as [$sql,$args])if(InvoicePaymentLinkService::rows($db,$sql,$args))throw SifException::conflict('Bank outcome requires reconciliation');
-                $result=['invoice_number'=>$f['NUM_VISIBLE'],'amount'=>$intent['EXPECTED_AMOUNT'],'resumed'=>true];
+                $numbers=InvoicePaymentLinkService::payableNumbers($db,$frozen,$f['NUM_VISIBLE']);
+                $result=['invoice_number'=>implode(', ',$numbers),'invoice_numbers'=>$numbers,'amount'=>$intent['EXPECTED_AMOUNT'],'resumed'=>true];
                 if($start)$result+=['ds_order'=>$order,'terminal'=>$intent['TERMINAL']];
                 if(!$db->commit())throw SifException::unavailable('Pending recovery read uncertain');
                 return $result;
