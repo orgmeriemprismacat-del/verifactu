@@ -117,8 +117,10 @@ final class CourseBeforePaymentCollectionGuard
                 throw SifException::conflict('Grouped prior invoice does not match member contract and confirmed funds');
             return $uuid;
         }
-        if($this->cents($invoice['TOTAL'])!==$contractCents)
+        if($this->cents($invoice['TOTAL'])!==$contractCents){
+            if(PartialInvoiceLinkRemainder::forClaim($db,$idInsc,$requestedCents,$contractCents,$paidCents)!==null)return null;
             throw SifException::conflict('Course prior invoice does not cover the contract');
+        }
 
         // A multi-enrolment/grup invoice must be routed by its shared-payment
         // service, never by the single-enrolment CURS worker.

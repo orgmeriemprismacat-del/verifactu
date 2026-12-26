@@ -464,7 +464,9 @@ try {
     }
     if (in_array($action, ['course_change_context','course_change_target','course_change_preview'], true)) {
         // #2007: editor-only preparatory reads. No legacy mutation or SIF command.
+        $stage = 'COURSE_CHANGE_ACL';
         IntranetStudentConsultationAccess::requireEditPermission($user);
+        $stage = 'COURSE_CHANGE_INPUT';
         $preview = $action === 'course_change_preview';
         $input = $body($preview ? 16000 : 3000);
         $expected = $preview ? ['id','dni','target','draft'] : ($action === 'course_change_target' ? ['id','dni','target'] : ['id','dni']);
@@ -482,8 +484,11 @@ try {
         }
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
+        $stage = 'COURSE_CHANGE_READER';
         require_once $root . '/app/IntranetTransitionalCourseChangeReader.php';
-        $result = IntranetTransitionalCourseChangeReader::read($id, $dni, $input['target'] ?? null);
+        $result = IntranetTransitionalCourseChangeReader::read($id, $dni, $input['target'] ?? null, null,
+            static function (string $checkpoint) use (&$stage): void { $stage = $checkpoint; });
+        $stage = 'COURSE_CHANGE_ECONOMIC_EVIDENCE';
         require_once $root . '/app/IntranetCourseChangeEconomicEvidence.php';
         $result['source']['economic_evidence'] = IntranetCourseChangeEconomicEvidence::read($user, $id, $dni);
         require_once $root . '/app/IntranetCourseChangeRefunds.php';
@@ -491,8 +496,10 @@ try {
         if (is_string($webPaid) && preg_match('/^0+(?:[.]0+)?$/D',$webPaid)) {
             $result['source']['charge_check']=IntranetCourseChangeEconomicEvidence::direct($user,$id);
         }
+        $stage = 'COURSE_CHANGE_TERMS';
         require_once $root . '/app/IntranetCourseChangeTerms.php';
         IntranetCourseChangeTerms::attach($user,$result['source'],$dni);
+        $stage = 'COURSE_CHANGE_REFUNDS';
         if ($linkedCase) {
             require_once $root . '/app/IntranetEnrollmentRefundSummary.php';
             $view=IntranetEnrollmentRefundSummary::read($user,$actor,$dni,true);
@@ -521,6 +528,7 @@ try {
             }
         }
         if ($action !== 'course_change_context') {
+            $stage = 'COURSE_CHANGE_REVISION';
             $result['review_version'] = IntranetCourseChangeRefunds::revision($result);
         }
         if ($preview) {
@@ -534,13 +542,16 @@ try {
                 throw new RuntimeException('Cal actualitzar la matrícula i revisar les devolucions',409);
             }
             unset($input['draft']['version']);
+            $stage = 'COURSE_CHANGE_PREVIEW';
             require_once $root . '/app/IntranetCourseChangePreview.php';
             $result['review'] = IntranetCourseChangePreview::make($result, $input['draft'], $dni);
         }
         if ($action === 'course_change_target' || $preview) {
+            $stage = 'COURSE_CHANGE_PAY_PREFLIGHT';
             require_once $root . '/app/IntranetEqualPriceCourseChange.php';
             $result['equal_price_review'] = IntranetEqualPriceCourseChange::inspect($user, $result, $dni);
         }
+        $stage = 'COURSE_CHANGE_RESPONSE';
         $renderJson($result);
         return;
     }
@@ -633,10 +644,31 @@ try {
 } catch (Throwable $error) {
     $status = (int) $error->getCode();
     if ($error instanceof mysqli_sql_exception || !in_array($status, [401, 403, 404, 405, 409, 413, 415, 422, 503], true)) $status = 503;
+    // For UC071, distinguish PHP runtime/deployment errors without logging the
+    // raw message, trace, full path, SQL or values from the student's record.
+    $courseChangeDiagnostic = '';
+    if (in_array($action ?? null, ['course_change_context','course_change_target','course_change_preview'], true)
+        && $error instanceof Error) {
+        $safeFile = basename($error->getFile());
+        if (preg_match('/^[A-Za-z0-9_.-]{1,100}[.]php$/D', $safeFile) !== 1) $safeFile = 'unknown';
+        $description = $error->getMessage();
+        $kind = match (true) {
+            str_starts_with($description,'Call to undefined method ') => 'MISSING_METHOD',
+            str_starts_with($description,'Call to undefined function ') => 'MISSING_FUNCTION',
+            preg_match('/^(?:Class|Interface|Trait) .+ not found$/D', $description) === 1 => 'MISSING_TYPE',
+            str_starts_with($description,'Failed opening required ') => 'REQUIRE_FAILED',
+            str_starts_with($description,'Undefined constant ') => 'MISSING_CONSTANT',
+            $error instanceof TypeError => 'TYPE_ERROR',
+            $error instanceof ParseError => 'PARSE_ERROR',
+            default => 'OTHER_PHP_ERROR',
+        };
+        $courseChangeDiagnostic = ' php_kind='.$kind.' php_site='.$safeFile.':'.$error->getLine();
+    }
     error_log('INTRA_DEV_STUDENT_CONSULTATION_FAIL action='
         . (is_string($action ?? null) ? preg_replace('/[^a-z_]/', '', $action) : 'unknown')
         . ' stage=' . $stage . ' class=' . get_class($error) . ' status=' . $status
         . ' reference=' . ($reference = bin2hex(random_bytes(8)))
+        . $courseChangeDiagnostic
         . ($error instanceof mysqli_sql_exception ? ' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState() : ''));
     // SQL errors may contain private values; expose only a correlation reference.
     $fail($status, $status >= 500 ? 'Consulta d’alumne temporalment no disponible. Referència: '.$reference : $error->getMessage());

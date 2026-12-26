@@ -59,19 +59,50 @@
         const r=E('div','cc-line '+cls);
         r.append(E('span','',label),E('b','',value)); parent.append(r);
     }
+    function originTariff(w) {
+        // WEB stores the code and validation, not a fully described historical
+        // tariff. Do not infer the original discount from today’s catalogue.
+        if(w.discount_type==null||w.discount_type==='') return 'No verificada';
+        if(w.discount_type==='0') return 'Sense descompte registrat';
+        const status=w.discount_status==='1'?'validat':w.discount_status==='0'?'pendent de validar':'estat no verificat';
+        return 'Descompte '+w.discount_type+' · '+status;
+    }
     function origin(parent,s) {
         const c=s.original_context, w=s.legacy_projection, price=cents(w.a_pagar), paid=cents(w.pagament);
-        const box=block(parent,'cc-from','Inscripció d’origen');
-        grid(box,[['Curs',c.title||s.course,'wide'],['Convocatòria',edition(s)],['Durada',c.hours?c.hours+' h':'—'],
-            ['Dates',dates(c),'wide'],['Data d’inscripció',date(c.enrolled_at)],['Dies de curs',c.days_elapsed,'days'],
-            ['Tutor/a',c.tutor||(c.tutor_status==='UNAVAILABLE'||s.context_unavailable?'No disponible':'Pendent d’assignar')],['Grup',s.group],['Certificat',c.certificate_present?'Registrat':'Sense certificat'],
-            ['Pagament',w.split===null?'Per revisar':w.split?'Fraccionat · '+(w.fraction||'—'):'Únic'],
-            ['A pagar',money(price),'price'],['Pagat',money(paid),'paid'],['Pendent',money(price===null||paid===null?null:price-paid),'due'],
-            ['Estat',({'0':'Pendent d’alta','1':'Alta',M:'Alta',C:'Canvi',X:'Baixa'})[s.state]||s.state],
-            ['Observacions',c.observations,'wide'],['Motiu de baixa',c.cancellation_reason||'No consta','wide']]);
+        const box=block(parent,'cc-from');
+        const header=block(box,'cc-card-heading');
+        header.append(E('h3','','Inscripció d’origen'),E('span','cc-state',({'0':'Pendent d’alta','1':'Alta',M:'Alta',C:'Canvi',X:'Baixa'})[s.state]||s.state));
+        grid(box,[['Curs',c.title||s.course,'wide'],['Codi',s.course],['Mes i any',(months[Number(s.month)-1]||s.month)+' '+s.year],['Durada',c.hours?c.hours+' h':'—'],
+            ['Inici i final',dates(c),'wide'],['Data d’inscripció',date(c.enrolled_at)],['Dies de curs',c.days_elapsed,'days'],
+            ['Tutor/a',c.tutor||(c.tutor_status==='UNAVAILABLE'||s.context_unavailable?'No disponible':'Pendent d’assignar')]]);
+        const access=s.academic_review||{};
+        let moodle=access.course_access==='CHECK_MOODLE'?'Cal verificar l’accés al curs':access.course_access==='NO_COURSE_WITHDRAWAL'?'Sense baixa de curs prevista':'No verificat';
+        if(access.open_classroom===true) moodle+=' · Aula oberta registrada';
+        const academic=block(box,'cc-subsection');
+        grid(academic,[['Moodle',moodle,'wide'],['Grup',s.group],['Certificat',c.certificate_present===true?'Registrat':c.certificate_present===false?'Sense certificat':'No verificat'],
+            ['Pagament',w.split===null?'Per revisar':w.split?'Fraccionat · '+(w.fraction||'—'):'Únic']]);
+        const payment=block(box,'cc-subsection cc-cash');
+        grid(payment,[['Tarifa aplicada',originTariff(w),'wide'],['A pagar',money(price),'price'],['Pagat',money(paid),'paid'],['Pendent',money(price===null||paid===null?null:Math.max(0,price-paid)),'due']]);
+        if(price!==null&&paid!==null&&paid>price) row(payment,'Excés segons WEB',money(paid-price));
+        const notes=block(box,'cc-subsection');
+        grid(notes,[['Observacions',c.observations,'wide'],['Motiu de baixa',c.cancellation_reason||'No consta','wide']]);
         if(c.legacy_debtor_alert) box.append(E('p','alert alert-danger','Deute pendent. Cal regularitzar-lo abans del canvi.'));
         if(c.certificate_present) box.append(E('p','alert alert-warning','Revisa el certificat registrat.'));
         if(s.shared_idpag||s.gift_relation||s.kind!=='I') box.append(E('p','alert alert-warning','Compra vinculada. Cal revisar el conjunt.'));
+    }
+    // Presentation only; these figures describe the requested treatment,
+    // not a movement, a reservation already created or a fiscal authorization.
+    function reviewAmounts(a) {
+        const excess=Math.max(0,-a.due);
+        const held=a.treatment==='decisio-pendent'?excess:a.refund;
+        return {destinationPaid:a.paid-held, pending:Math.max(0,a.due),
+            originPending:held, destinationExcess:excess-held};
+    }
+    function failureReference(xhr) {
+        if(xhr?.status!==503) return '';
+        const message=xhr.responseJSON?.message;
+        const ref=typeof message==='string'?/Referència: ([0-9a-f]{16})$/i.exec(message):null;
+        return ref?' Referència: '+ref[1]:'';
     }
     function history(parent,c) {
         const entries=c.history||[];
@@ -165,7 +196,10 @@
         review.hidden=true;
         const from=block(editor,'');
         editor.append(E('div','cc-arrow','⇅'));
-        const destination=block(editor,'cc-to','Nova inscripció');
+        const destination=block(editor,'cc-to');
+        const destinationHeader=block(destination,'cc-card-heading');
+        const relation=E('span','cc-state','');
+        destinationHeader.append(E('h3','','Nova inscripció'),relation);
         const selectors=block(destination,'cc-select');
         const year=field(selectors,'Any','select'), month=field(selectors,'Mes','select'), course=field(selectors,'Curs de destí','select');
         const targetInfo=block(destination,''), historyBox=block(editor,'');
@@ -266,7 +300,7 @@
         }
         function invalidate() {
             version++; preparing=false; t=p=preflight=snapshot=null;
-            targetInfo.textContent=''; retry.hidden=true; msg.textContent='';
+            targetInfo.textContent=''; relation.textContent=''; retry.hidden=true; msg.textContent='';
             resetPrices(); calculate();
         }
         const years=()=>catalog.filter(x=>String(x.year)===year.value);
@@ -291,7 +325,7 @@
                 preparing=false;
                 calculate();
                 retry.hidden=false;
-                msg.textContent='No s’ha pogut verificar el canvi. Revisa els camps o torna a consultar el destí.';
+                msg.textContent='No s’ha pogut verificar el canvi. Revisa els camps o torna a consultar el destí.'+failureReference(xhr);
                 if(draft && xhr && xhr.status===409) {
                     invalidate();
                     retry.hidden=false;
@@ -314,7 +348,8 @@
             request(null,r=>{
                 snapshot=r.review_version; refreshSource(r.source); t=r.target; p=r.commercial_preview; preflight=r.equal_price_review;
                 targetInfo.textContent='';
-                grid(targetInfo,[['Dates',dates(t),'wide'],['Durada',t.hours?t.hours+' h':'—'],['Tutor/a',t.tutor||'Pendent d’assignar']]);
+                relation.textContent=r.edition_relation==='SAME_COURSE_CODE_OTHER_EDITION'?'Canvi de convocatòria':'Canvi de curs';
+                grid(targetInfo,[['Inici i final',dates(t),'wide'],['Codi',t.course],['Durada',t.hours?t.hours+' h':'—'],['Tutor/a',t.tutor||(t.tutor_status==='UNAVAILABLE'?'No disponible':'Pendent d’assignar')]]);
                 calculate();
             });
         }
@@ -421,8 +456,11 @@
                 compare('Convocatòria',edition(s)+' · '+dates(c),edition(t)+' · '+dates(t));
                 compare('A pagar',money(p.origin_price_cents),money(a.price)+' · '+(a.adjustment?'Ajust manual · '+d.why:rules[p.rule]));
                 if(a.fee) {compare('Despeses',money(0),money(a.fee));compare('Total',money(p.origin_price_cents),money(a.price+a.fee));}
-                compare('Pagat',money(a.paid),money(a.paid));
-                compare('Pendent',money(p.origin_price_cents-a.paid),(a.due<0?'Excés · ':'')+money(Math.abs(a.due)));
+                const provisional=reviewAmounts(a);
+                compare('Pagat',money(a.paid),money(provisional.destinationPaid)+' · previsió');
+                compare('Pendent de pagament',money(Math.max(0,p.origin_price_cents-a.paid)),money(provisional.pending));
+                if(provisional.originPending) compare('Import pendent de tractament a l’origen',money(provisional.originPending),'No inclòs en el traspàs previst');
+                if(provisional.destinationExcess) compare('Excés vinculat al destí (previsió)','—',money(provisional.destinationExcess));
                 if(a.due<0 && !Array.isArray(s.refunds)) review.append(E('p','alert alert-warning','Devolucions sense verificar. Aquest esborrany no acredita cap reserva ni sol·licitud.'));
                 row(review,kinds[d.kind],d.reason);
                 if(d.notes)row(review,'Observacions',d.notes);

@@ -61,7 +61,7 @@ final class IntranetTransitionalCourseChangeReader
      * source and target are read separately: they are not a locked snapshot.
      * Even a zero-paid individual enrollment remains NOT_AUTHORIZED.
      */
-    public static function read(int $id, string $dni, ?array $target = null, ?LegacyConnexioWeb $transaction = null): array
+    public static function read(int $id, string $dni, ?array $target = null, ?LegacyConnexioWeb $transaction = null, ?callable $markStage = null): array
     {
         if ($id < 1 || $id > 2147483647
             || preg_match('~^[a-z0-9./ -]{1,32}$~iD', $dni) !== 1
@@ -77,9 +77,14 @@ final class IntranetTransitionalCourseChangeReader
             $requested = self::edition($target['year'], $target['month'], $target['course']);
         }
 
+        // Optional diagnostic checkpoint for the read-only Consulta gateway.
+        // Values are static labels; never include IDs, SQL or payment data.
+        $markStage ??= static function (string $stage): void {};
+        $markStage('COURSE_CHANGE_WEB_CONNECT');
         $db = $transaction ?? new ConnexioWeb();
         if ($transaction === null) $db->connectarBD();
         try {
+            $markStage('COURSE_CHANGE_SOURCE_PREPARE');
             $giftVerified=true;
             try {
                 $stmt = self::prepare($db, self::SOURCE_SQL);
@@ -92,6 +97,7 @@ final class IntranetTransitionalCourseChangeReader
                 error_log('INTRA_COURSE_CHANGE_GIFT_UNAVAILABLE mysql_errno='.(int)$error->getCode());
             }
             try {
+                $markStage('COURSE_CHANGE_SOURCE_READ');
                 if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()) {
                     throw new RuntimeException('Consulta de canvi no disponible', 503);
                 }
@@ -109,6 +115,7 @@ final class IntranetTransitionalCourseChangeReader
                 if ((int) $sourceId !== $id || (string) $sourceDni !== $dni) {
                     throw new RuntimeException('Matrícula no trobada', 404);
                 }
+                $markStage('COURSE_CHANGE_SOURCE_PROJECT');
                 $sourceEdition = self::edition($year, $month, $course);
                 $source = [
                     'id' => $id,
@@ -154,6 +161,7 @@ final class IntranetTransitionalCourseChangeReader
                 $stmt->close();
             }
 
+            $markStage('COURSE_CHANGE_CONTEXT');
             require_once __DIR__ . '/IntranetTransitionalCourseChangeContext.php';
             try {
                 $source['original_context'] += IntranetTransitionalCourseChangeContext::read(
@@ -167,6 +175,7 @@ final class IntranetTransitionalCourseChangeReader
                 $source['context_unavailable']=true;
             }
             if ($transaction === null) {
+                $markStage('COURSE_CHANGE_PROGRESS');
                 require_once __DIR__.'/IntranetCourseChangeProgress.php';
                 $source['change_progress']=IntranetCourseChangeProgress::read($db,$id,$dni);
             }
@@ -184,6 +193,7 @@ final class IntranetTransitionalCourseChangeReader
                 ],
             ];
             if ($requested === null) {
+                $markStage('COURSE_CHANGE_CATALOG');
                 try { $result['catalog'] = self::catalog($db, $sourceEdition); }
                 catch (Throwable $error) {
                     if ($transaction!==null) throw $error;
@@ -203,6 +213,7 @@ final class IntranetTransitionalCourseChangeReader
                 throw new RuntimeException('Has escollit la mateixa edició', 409);
             }
             [$targetYear, $targetMonth, $targetCourse] = $requested;
+            $markStage('COURSE_CHANGE_TARGET');
             $stmt = self::prepare($db, self::TARGET_SQL);
             try {
                 if (!$stmt->bind_param('iss', $targetYear, $targetMonth, $targetCourse)
@@ -244,6 +255,7 @@ final class IntranetTransitionalCourseChangeReader
                     $result['target']['tutor_status'] = 'UNAVAILABLE';
                 }
             }
+            $markStage('COURSE_CHANGE_PRICING');
             require_once __DIR__ . '/IntranetTransitionalCourseChangePricing.php';
             $result['commercial_preview'] = IntranetTransitionalCourseChangePricing::read(
                 $db, $source, $result['target'], $dni, $enrolledAt, (bool) $youthCard
