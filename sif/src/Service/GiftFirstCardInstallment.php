@@ -90,14 +90,47 @@ final class GiftFirstCardInstallment
         }
     }
 
+    /** Partition the historical bank attempts by their exact commercial
+     * pointer. A CANCELLED row is only a candidate, never proof of non-payment. */
+    public static function partitionHistory(array $history,?string $intent):array
+    {
+        if($intent===null&&$history===[])return ['current'=>null,'retired'=>[]];
+        if($intent===null)throw SifException::conflict('REGAL original intent missing');
+        $current=null;$retired=[];$seen=[];
+        foreach($history as $row){
+            $uuid=$row['UUID_INTENT']??null;
+            if(!is_string($uuid)||isset($seen[$uuid]))throw SifException::conflict('REGAL bank history ambiguous');
+            $seen[$uuid]=true;
+            if($uuid===$intent){
+                if(($row['STATUS']??null)!=='PENDING')throw SifException::conflict('REGAL original receipt not settleable');
+                $current=$row;
+            }else{
+                if(($row['STATUS']??null)!=='CANCELLED')throw SifException::conflict('REGAL prior intent unresolved');
+                $retired[]=$row;
+            }
+        }
+        if($current===null)throw SifException::conflict('REGAL original intent missing');
+        return ['current'=>$current,'retired'=>$retired];
+    }
+
     public static function assertOriginalHistory(PDO $db,int $id,string $invoice,?string $intent,bool $locked): void
     {
-        $history=SignedDeniedGiftIntentRetirement::history($db,$id,$locked);
-        if($intent===null&&$history===[])return;
-        if(count($history)!==1||$history[0]['UUID_INTENT']!==$intent)
-            throw SifException::conflict('REGAL original bank history requires reconciliation');
-        $row=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE BINARY DS_ORDER=BINARY ?'.($locked?' FOR UPDATE':''),[$history[0]['DS_ORDER']]);
-        if(!$row)throw SifException::conflict('REGAL original receipt not recorded');
-        self::assertReceipt($db,$invoice,$row,$history[0]);
+        $own=!$db->inTransaction();
+        if($locked&&$own)throw SifException::conflict('REGAL original history must be locked');
+        if($own&&!$db->beginTransaction())throw SifException::unavailable('REGAL history read unavailable');
+        try{
+            // Lock all the original intents and bank evidence even on preview,
+            // then release the read transaction; execution repeats the proof.
+            $h=self::partitionHistory(SignedDeniedGiftIntentRetirement::history($db,$id,true),$intent);
+            if($h['current']===null)return;
+            $current=$h['current'];
+            $snapshot=json_decode($current['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+            $operation=$snapshot['operation']['uuid']??null;
+            if(!is_string($operation)||$operation==='')throw SifException::conflict('REGAL purchase owner missing');
+            foreach($h['retired'] as $r)(new SignedDeniedGiftIntentRetirement())->assertRetiredEvidence($db,$r,$id,$operation);
+            $row=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE BINARY DS_ORDER=BINARY ? FOR UPDATE',[$current['DS_ORDER']]);
+            if(!$row)throw SifException::conflict('REGAL original receipt not recorded');
+            self::assertReceipt($db,$invoice,$row,$current);
+        }finally{if($own&&$db->inTransaction())$db->rollBack();}
     }
 }
