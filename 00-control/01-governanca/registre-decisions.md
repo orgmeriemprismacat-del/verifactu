@@ -5231,3 +5231,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 - 2026-12-26 · FAC-009/FAC-013/FAC-021/AL-022 · Continuïtat del cobrament UC004 per substitució amb document efectiu i lots històrics íntegres acreditats; comprovació propietaris PACK/GRUP i quota USOC entitat. Abast i exclusions a `DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md`. Mode transitori, cap flag activat.
 
 - 2026-12-26 · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (ampliació) · Deltas d'assignació històrica i fragments acreditats en cobrament natiu PACK/GRUP. Abast, exclusions i proves a la decisió UC004. Cap flag ni migració aplicada.
+
+
+## 2026-12-26 · DEC-INTRA-FAC044-INDEPENDENT-DISPOSITION-2026-12-26-01
+
+**Acord exprés de Meriem:** completar els quatre pendents en transició, cap flag. [Disposició independent](./DEC-INTRA-FAC044-INDEPENDENT-DISPOSITION-2026-12-26-01.md): recepció de dues fonts signades, revisió terminal NO_CAPTURE o ACCOUNTED_NO_REFUND_DUE, cinc canals, graf fiscal complet i fence UC071 revalidable. Resta aplicació de nous moviments, especialistes monetaris fora CUR010 i UC071 ampliat. NO GO operatiu.
