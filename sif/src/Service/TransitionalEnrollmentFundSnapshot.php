@@ -318,6 +318,17 @@ final class TransitionalEnrollmentFundSnapshot
         return $beforePayment?'BEFORE_PAYMENT_NO_CONFIRMED_CHARGE':'REVIEW_NO_CONFIRMED_CHARGE';
     }
 
+    /** Private owner postcondition: exact locked ledger residual by lot.
+     * No ownership attestation, WEB value, wallet or debit authorization. */
+    public function lockedGrossLotResidual(PDO $db,int $enrollment):array
+    {
+        if (getenv('SIF_ENV')!=='development'||!$db->inTransaction()||$enrollment<=0
+            ||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning DEV ledger transaction required');
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$enrollment]);
+        return $this->reconcileEnrollment($db,new EnrollmentFundMovementRepository(new UuidGenerator()),$enrollment)['lots'];
+    }
+
     /** Read-only complete monetary reconciliation for a current or ancestral
      * enrollment. Does not follow its other receipt trees or certify ownership.
      * Dynamic ancestor row locks require real MySQL deadlock/rollback testing. */

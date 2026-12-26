@@ -48,12 +48,14 @@ assert.equal(failureReference({status:503,responseJSON:{message:'Error. Referèn
 assert.equal(failureReference({status:503,responseJSON:{message:'Referència: 0123456789abcdef <private>'}}),'');
 assert.equal(failureReference({status:409,responseJSON:{message:'Referència: 0123456789abcdef'}}),'');
 assert.equal(failureReference(), '');
-const gateway=read('app/ajax/alumnes/consulta.php'), reader=read('app/IntranetTransitionalCourseChangeReader.php');
+const gateway=read('app/ajax/alumnes/consulta.php'), reader=read('app/IntranetTransitionalCourseChangeReader.php'), review=read('app/IntranetCourseChangeReview.php');
 for(const stage of ['WEB_CONNECT','SOURCE_PREPARE','SOURCE_READ','SOURCE_PROJECT','CONTEXT','PROGRESS','CATALOG','TARGET','PRICING'])
     assert(reader.includes(`$markStage('COURSE_CHANGE_${stage}')`));
-for(const stage of ['ACL','INPUT','READER','ECONOMIC_EVIDENCE','TERMS','REFUNDS','REVISION','PREVIEW','PAY_PREFLIGHT','RESPONSE'])
+for(const stage of ['ACL','INPUT'])
     assert(gateway.includes(`$stage = 'COURSE_CHANGE_${stage}'`));
-assert(gateway.includes('use (&$stage): void { $stage = $checkpoint; }'));
+for(const stage of ['READER','ECONOMIC_EVIDENCE','TERMS','REFUNDS','REVISION','PREVIEW','PAY_PREFLIGHT','RESPONSE'])
+    assert(review.includes(`$markStage('COURSE_CHANGE_${stage}')`));
+assert(gateway.includes('use (&$stage): void { $stage=$checkpoint; }'));
 assert(gateway.includes('stage=\' . $stage'));
 const diagnostic=gateway.slice(gateway.indexOf("$courseChangeDiagnostic = '';"),gateway.indexOf("error_log('INTRA_DEV_STUDENT_CONSULTATION_FAIL"));
 for(const kind of ['MISSING_METHOD','MISSING_FUNCTION','MISSING_TYPE','REQUIRE_FAILED','MISSING_CONSTANT','TYPE_ERROR','PARSE_ERROR','OTHER_PHP_ERROR']) assert(diagnostic.includes(`'${kind}'`));
@@ -65,5 +67,18 @@ const log=gateway.slice(gateway.indexOf("error_log('INTRA_DEV_STUDENT_CONSULTATI
 assert(log.includes('. $courseChangeDiagnostic') && !log.slice(0,log.indexOf('$fail(')).includes('getMessage()'));
 assert(gateway.includes("$status >= 500 ? 'Consulta d’alumne temporalment no disponible. Referència: '"));
 assert(source.includes("button(review,'Confirma el canvi · Pendent de validació',null,true).disabled=true"));
-assert(!gateway.includes("'course_change_command'"));
-console.log(`PASS ${reviewed} V9 review partitions, original fields, correlation reference and read-only diagnostics (no browser/DB)`);
+assert(gateway.includes("'course_change_command'"));
+assert(gateway.includes('IntranetCourseChangeCommand::canConfirmEvidence($result)'));
+assert(gateway.includes('if (!$linkedCase)'));
+assert(source.includes("confirmation?.enabled===true&&confirmation.status==='NONE'&&confirmation.can_confirm===true"));
+assert(source.includes('confirmation=r.confirmation||null'));
+assert(read('app/IntranetRuntimeEnvironment.php').includes("'INTRA_COURSE_CHANGE_2007_DEV'"));
+const commandOwner=read('app/IntranetCourseChangeCommand.php');
+for(const code of ['ENVIRONMENT_NOT_SUPPORTED','CONFIRMATION_DISABLED','WRITER_OR_JOURNAL_UNAVAILABLE','REQUEST_STATE_UNAVAILABLE']){
+    assert(commandOwner.includes("'"+code+"'"));
+    assert(source.includes(code+':'));
+}
+assert(commandOwner.includes("'execution_provider_present'=>is_file("));
+assert(source.includes('confirmation.execution_provider_present===false'));
+assert(source.includes('Cal verificar les evidències econòmiques i de devolució abans de confirmar.'));
+console.log(`PASS ${reviewed} V9 review partitions, original fields, correlation reference and read/confirm diagnostics (no browser/DB)`);

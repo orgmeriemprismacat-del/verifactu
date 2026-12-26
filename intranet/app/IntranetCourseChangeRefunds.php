@@ -50,8 +50,14 @@ final class IntranetCourseChangeRefunds
 
     public static function needsReview(?array $rows): bool
     {
-        foreach ($rows??[] as $r) {
-            if ($r['open'] || $r['reserved']!==0 || $r['confirmed']!==0) return true;
+        // An unavailable or unauthorized FAC044 read is not an empty
+        // result. Only the canonical reader's verified empty/closed rows
+        // permit ordinary UC071 confirmation.
+        if ($rows === null || !array_is_list($rows)) return true;
+        foreach ($rows as $r) {
+            if (!is_array($r) || ($r['open']??null)!==false
+                || ($r['reserved']??null)!==0 || ($r['confirmed']??null)!==0
+                || !is_int($r['authorized']??null) || $r['authorized']<0) return true;
         }
         return false;
     }

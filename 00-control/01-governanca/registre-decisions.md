@@ -5286,3 +5286,52 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 - 26/12/2026 — [REGAL fresh i reintents signats; antecedent CURS UC004](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): primera fracció després de verificació fresh o retirada signada, antecedent natiu ordinari d'IDPAG nul amb lot/ACK exactes. Increment parcial, QA física NV i cap flag; USOC alumne parcial i rectificatives especialistes pendents.
 
 - 26/12/2026 · [DEC-INTRA-FAC044-SHARED-REFUND-FISCAL-HANDOFF-2026-12-26-01](./DEC-INTRA-FAC044-SHARED-REFUND-FISCAL-HANDOFF-2026-12-26-01.md): projecció UC028 PACK/GRUP per membre amb roster i bloqueig de família; handoff privat UC071 de parella fiscal ja emesa amb UC074/UC005. Increment parcial, QA física NV, flags intactes, NO GO global.
+
+## 2026-12-19 · DEC-INTRA-CANVI-OWNER-CONTRACTS-20261219 — Contractes propietaris UC071/FAC044
+
+**ACORDADA expressament per Meriem:** ampliació tècnica mínima dels serveis propietaris #1986 i V5 per a l'àmbit fiscal explícit i consum atòmic de la reserva pròpia de canvi procedent d'anul·lació. Mantenir IDPAG, titularitat, lots arrel, traçabilitat i absència de saldo o consentiment addicional. No autoritza cap nova regla fiscal ni desplegament. [Decisió](DEC-INTRA-CANVI-OWNER-CONTRACTS-20261219.md) · [PR #2205](https://github.com/orgmeriemprismacat-del/verifactu/pull/2205). Candidata parcial; PHP/MySQL/HTTP NV, NO GO.
+
+## 2026-12-20 · DEC-INTRA-CANVI-PAY-20261220 — Reconeixement del traspàs UC071 en PAY
+
+**ACORDADA expressament per Meriem** («si fes si es el que tocaria»): connectar prova propietària del canvi transitori als controls PAY/Redsys, cobertura prèvia, fraccions i projecció WEB, sense alterar motor de diners, V5, IDPAG, titularitat ni crear saldos. Un rebut original de 80 € en un destí de 100 € deixa 20 € pendents, no 100 €. Únic reconeixement de l'àmbit verificat, cap nova regla fiscal ni claim fictici. [Decisió](DEC-INTRA-CANVI-PAY-20261220.md) · [PR #2205](https://github.com/orgmeriemprismacat-del/verifactu/pull/2205). Candidata DEV DRAFT, PHP/MySQL/HTTP NV, no merge/desplegament/flags.
+
+## 2026-12-20 · DEC-INTRA-CANVI-DESPESES-20261220 — Acumulació de les despeses de gestió en canvis successius
+
+**ACORDADA expressament per Meriem** («Acumular les despeses de gestió quan un mateix alumne fa diversos canvis de curs»; «Anul·lacions massives → d'acord» a la delimitació Estat de cursos). En la mateixa cadena de matrícules: preu nou + despesa històrica acreditada + despesa nova; restar només diners pagats acreditats. No tornar a cobrar una despesa ja pagada ni barrejar matricules independents. [Decisió i límits](DEC-INTRA-CANVI-DESPESES-20261220.md) · [PR #2205](https://github.com/orgmeriemprismacat-del/verifactu/pull/2205). Candidata: càlcul, revisió i intent amb imports separats; 85+108 casos JS PASS, prova PHP/BD/DOM NV. Execució amb despesa i emissió/rectificació nova no operatives encara; PENDENT VALIDACIÓ FISCAL. Sense migració, merge, desplegament o flags.
+
+## 2026-12-21 · DEC-INTRA-CANVI-COBRAMENT-DESPESES-20261221 — Curs primer i despeses dins el pendent
+
+**ACORDADA expressament per Meriem** («elsdiners ess mantenen pel curs i despres que es pagui el que queda inclos les despes de gestio»). [Decisió, exemples, alternatives i límits](DEC-INTRA-CANVI-DESPESES-20261220.md#21122026--dec-intra-canvi-cobrament-despeses-20261221--curs-primer-despeses-dins-el-pendent) · [PR #2205](https://github.com/orgmeriemprismacat-del/verifactu/pull/2205). SUPERADA PER aquesta decisió la cobertura prèvia obligatòria de despeses en nous casos parcials. V2 candidata DEV amb prova signada i F1 completa; recuperació V1 intacta. PENDENT VALIDACIÓ FISCAL; PHP/BD/PAY NV; sense merge, flags o desplegament. Ratificació de Meriem 21/12: rectificativa de la factura anterior quan existeix i nova factura amb les despeses separades; sense factura anterior, cap rectificativa fictícia. [Aclariment i límits pendents](DEC-INTRA-CANVI-DESPESES-20261220.md#ratificació-de-la-regla-de-factures--21122026) · [#2221](https://github.com/orgmeriemprismacat-del/verifactu/pull/2221).
+
+**Seguiment tècnic 21/12 · #2221 (DEC-INTRA-CANVI-CURS-SENSE-CONSENTIMENT-20261218 i DEC-INTRA-CANVI-OWNER-CONTRACTS-20261219):** IMPLEMENTAT en candidata el receptor UC071 de titularitat per lots de traspàs successiu, recuperant l'arrel física amb l'IDPAG original i verificant cobertura/certificat canònics sota els locks del snapshot. La nova empremta vincula l'amo, lot residual, matrícula i IDPAG actuals; no s'accepta una aprovació antiga d'un altre lot ni s'afirma consentiment. No introdueix una regla nova ni altera el motor de diners, la devolució V5 o el tractament fiscal. Alternatives descartades: inferir propietari per DNI o import, re-etiquetar traspàs com cobrament, reutilitzar signatures de l'origen. [Evidència i límits](../../documentacio/05-proves-i-evidencies/UC071-RECONCILIACIO-2026-12-21.md). PHP/BD/QA DEV NV; NO GO operatiu.
+
+## 2026-12-22 · DEC-INTRA-CANVI-INTEGRACIO-2221-2026-12-22-01 — Integració condicionada de la PR UC071
+
+**ACORDADA expressament per Meriem el 22/12/2026:** «Sí, autoritzo fusionar-la a main quan estigui completada» ([PR #2221](https://github.com/orgmeriemprismacat-del/verifactu/pull/2221)). Autoritza la fusió de codi quan s'hagi completat el circuit de canvi de curs; supera únicament la prohibició anterior de merge a main sota aquesta condició. La reconciliació de main dins la branca candidata és prèvia. No autoritza fusionar una implementació incompleta, desplegar, executar migracions reals, activar flags ni canviar a mode definitiu. Es mantenen IDPAG, titularitat/procedència dels diners, V5, motor compartit, Template.php i absència de moneder/saldos disponibles i consentiment addicional. Motiu: reunir els canvis amb el main actual i permetre la posterior validació funcional DEV per la responsable. Alternatives descartades: fusió immediata amb pendents o sobreescriptura dels nous circuits de facturació manual. Evidència i estat: [dossier UC071](../../documentacio/05-proves-i-evidencies/UC071-RECONCILIACIO-2026-12-21.md). **PENDENT de completitud funcional; no autoritza una fusió anticipada.**
+
+**Seguiment tècnic 22/12 · DEC-INTRA-CANVI-INTEGRACIO-2221-2026-12-22-01:** conciliació del HEAD CUR010 de main `88f586b04f26`, preservant exclusió d'edicions, lease UC071, recuperació i IDPAG. L'owner fiscal impagat també comprova l'àmbit d'edició original sota el mateix ordre de locks. No és una nova regla funcional, ni una autorització de reobrir anul·lacions. Es preserven les plantilles originals de main, es renoven les empremtes del release UC071. [Evidència i NV](../../documentacio/05-proves-i-evidencies/UC071-RECONCILIACIO-2026-12-21.md). Pendent completitud fiscal; no fusió anticipada.
+
+### 22/12/2026 · Evidència tècnica UC071 — adaptació UC004 (PR #2221)
+
+No és una nova decisió fiscal ni un GO: es manté el criteri de rectificativa
+quan hi ha factura prèvia i nova F1 amb el curs i les despeses acumulades
+desglossats. La proposta del destí staged es deriva de la reserva i les
+dades comercials verificades. La classificació fiscal de la línia de
+despeses no es pressuposa: cal política fiscal aprovada explícitament,
+compatible amb la família UC004 vigent; sense ella, REVIEW. Es mantenen
+les portes d'emissió i rectificació (hard-503, TERMINAL_RELEASED=false).
+No s'ha configurat cap política ni activat cap flag; no s'incorpora cap
+consentiment addicional de l'alumne. Validació fiscal i DEV pendents.
+
+### 22/12/2026 · Evidència tècnica UC071 — ajust comercial revisat
+
+Es materialitza la petició persistent del modal V9 i el criteri
+d'ajust justificat ja existent: tarifa acreditada, import final i
+ajust es concilien i preserven separadament de les despeses
+acumulades, sense canviar el règim fiscal o crear consentiment.
+S'admet la línia antiga amb descompte intern només al document
+d'origen, sota verificació de l'evidència fiscal canònica. No és
+una nova decisió fiscal ni un GO; els emissors i controls OFF
+es mantenen. [Evidència i límits #2221](../../documentacio/05-proves-i-evidencies/UC071-RECONCILIACIO-2026-12-21.md).
+
+**Seguiment tècnic · DEC-SIF-ESCRIPTORS-DEDICATS-2026-12-25-01 / DEC-INTRA-CANVI-INTEGRACIO-2221-2026-12-22-01, 26/12:** perfils UC071 INTRA i SIF DEV restringits a alta/estat/diari/avisos, CHECK GRANTS, allocator i projector de diners separats, sense ampliar PRE/PROD. Conciliació amb el nou contracte d'àmbit de factures de main, mantenint separat l'àmbit de rectificativa/despeses signat. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-26-uc071-escriptors-fiscal.md). No s'apliquen permisos, flags, migracions ni desplegaments.

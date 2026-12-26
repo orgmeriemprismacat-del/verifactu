@@ -17,7 +17,9 @@ final class TransitionalCourseChangePaymentGate
     /** Use the independent receipt ownership contract from #2179.
      * Do not substitute payer profile, DNI, OTP or the preview for ownership.
      * The protection provider belongs to the independently approved obligation
-     * owner; this adapter cannot release the old commercial obligation.
+     * owner. No generic release; only the exact independently bound
+     * replacing course event may earmark the verified obligation inside
+     * its own atomic transfer/reservation, as a private operation scope.
      */
     public static function commercialEvidence(PDO $web,array $providers,?\Closure $authorizedCourseChange=null, ?array $courseChangeContext=null, ?\Closure $reviewScope=null):TransitionalEnrollmentCommercialEvidence
     {
@@ -38,18 +40,30 @@ final class TransitionalCourseChangePaymentGate
         if (($courseChangeContext!==null) !== ($authorizedCourseChange!==null)
             || ($reviewScope!==null && $authorizedCourseChange!==null))
             throw new \LogicException('Incompatible course change evidence scope');
-        if ($authorizedCourseChange!==null || $reviewScope!==null) {
-            unset($providers['ownership_receipt_only']);
-            $providers['ownership_course_change']=true;
-            if (!is_callable([CourseTermsFundEvidence::class,'commercialEvidence']))
-                throw new \LogicException('Course change evidence composition unavailable');
-            return CourseTermsFundEvidence::commercialEvidence($web,$providers,$authorizedCourseChange,$courseChangeContext,$reviewScope);
-        }
-        unset($providers['ownership_course_change']);
-        $providers['ownership_receipt_only']=true;
-        $ownership=CourseTermsFundEvidence::ownershipProvider($providers);
-        if (!$ownership instanceof \Closure) throw new \LogicException('Ownership evidence unavailable');
-        return new TransitionalEnrollmentCommercialEvidence($web,$providers['protection'],$ownership);
+        // Keep the shared typed adapter and its protection/event checks.
+        // UC071 alone may rebind a canonical physical receipt to the exact
+        // inherited lot returned by the snapshot. Other owners, including
+        // FAC044 and legacy consent-bound compositions, remain unchanged.
+        CourseReceiptOwnershipJournal::assertEvidenceWebConnection($web);
+        $wrap=static function(?\Closure $producer):?\Closure {
+            if ($producer===null) return null;
+            return static function(PDO $sif,PDO $legacy,array $source,array $target)use($producer):mixed {
+                CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$legacy);
+                try {return $producer($sif,$legacy,$source,$target);}
+                finally {CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$legacy);}
+            };
+        };
+        $protection=$providers['protection'];
+        return new TransitionalEnrollmentCommercialEvidence($web,
+            static function(PDO $sif,PDO $legacy,array $source)use($protection):array {
+                CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$legacy);
+                try {$result=$protection($sif,$legacy,$source);}
+                finally {CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$legacy);}
+                return is_array($result)?$result:[];
+            },
+            TransitionalCourseChangeReceiptEvidence::ownership($providers['ownership_receipt_approval'],
+                $authorizedCourseChange!==null||$reviewScope!==null),
+            $wrap($authorizedCourseChange),$courseChangeContext,$wrap($reviewScope));
     }
 
     /** Recheck existing persisted original link block and unsettled orders
@@ -101,7 +115,16 @@ final class TransitionalCourseChangePaymentGate
         $scope=self::scope($approval,$newEffect);
         $proof=$allChannelProof($sif,$web,$scope);
         self::locked($sif,$web);
-        self::assertChannelProof($scope,$proof);
+        $q=$web->prepare('SELECT paid_stage FROM intra_course_change_2007 WHERE source_id=? AND target_id=? FOR UPDATE');
+        if (!$q->execute([$origin,$destination])) throw new \RuntimeException('Original staging evidence unavailable');
+        $rows=$q->fetchAll(PDO::FETCH_COLUMN);
+        if (count($rows)!==1) throw new \DomainException('REVIEW: original staging evidence missing');
+        $stage=json_decode((string)$rows[0],true,16,JSON_THROW_ON_ERROR);
+        if (!is_array($stage)||($stage['schema']??null)!=='UC071_STAGE_PROOF_V1'
+            ||($stage['destination_idpag']??null)!==$scope['destination_idpag']
+            ||($approval['academic']['stage_sha256']??null)!==TransitionalCourseChangeEventBinding::digest($stage))
+            throw new \DomainException('REVIEW: original staging evidence differs');
+        self::assertChannelProof($scope,$proof,$stage['evidence_ref']??'');
     }
 
     public static function assertOriginalBlock(array $rows,int $origin,int $idpag,string $actor):void
@@ -125,11 +148,12 @@ final class TransitionalCourseChangePaymentGate
             'new_effect'=>$newEffect];
     }
 
-    public static function assertChannelProof(array $scope,mixed $proof):void
+    public static function assertChannelProof(array $scope,mixed $proof,?string $originalLease=null):void
     {
         if (!is_array($proof)||($proof['scope']??null)!==$scope
             || !is_string($proof['evidence_ref']??null)||trim($proof['evidence_ref'])===''
-            ||strlen($proof['evidence_ref'])>160)
+            ||strlen($proof['evidence_ref'])>160
+            ||($originalLease!==null&&!hash_equals($originalLease,$proof['evidence_ref'])))
             throw new \DomainException('REVIEW: independent all-channel evidence missing or changed');
         foreach (['destination_staged','destination_checkout_blocked','origin_sessions_safe',
             'destination_sessions_safe','bank_outcomes_reconciled','manual_and_bank_writers_excluded',

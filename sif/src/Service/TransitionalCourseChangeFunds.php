@@ -5,6 +5,8 @@ namespace Prisma\Sif\Service;
 
 use PDO;
 
+require_once __DIR__.'/TransitionalCourseChangeFiscalResolution.php';
+
 /**
  * #2007 private consumer of FAC044 and #1986. No route, new ledger,
  * fiscal writer or WEB money update. Only the trusted course-change owner
@@ -16,6 +18,40 @@ use PDO;
 final class TransitionalCourseChangeFunds
 {
     public function __construct(private TransitionalEnrollmentFundTransferGuard $guard) {}
+
+    /** A scoped projection is UC071 only when its original operation anchor,
+     * immutable invoice-scope seal and business decision all agree. Other
+     * transfers continue through the existing FAC044 recovery owner.
+     * This reader never creates a movement or authorizes a transfer. */
+    public static function verifiedProjectionScope(PDO $db,array $moves):?array
+    {
+        if (getenv('SIF_ENV')!=='development'||!$db->inTransaction()) return null;
+        if ($moves===[]||count($moves)>256||count(array_unique($moves))!==count($moves))
+            throw new \DomainException('REVIEW: invalid UC071 projection movement set');
+        foreach ($moves as $uuid) if (!self::uuid($uuid))
+            throw new \DomainException('REVIEW: invalid UC071 projection movement');
+        $q=$db->prepare("SELECT IDEMPOTENCY_KEY FROM enrollment_fund_movement WHERE UUID_MOVEMENT IN ("
+            .implode(',',array_fill(0,count($moves),'?')).") AND IDEMPOTENCY_KEY LIKE 'cc2007:%' LIMIT 2 FOR UPDATE");
+        $q->execute($moves);$keys=$q->fetchAll(PDO::FETCH_COLUMN);
+        if ($keys===[]) return null;
+        if (count($keys)!==1||!preg_match('/^cc2007:[a-f0-9]{48}$/D',(string)$keys[0]))
+            throw new \DomainException('REVIEW: ambiguous UC071 projection anchor');
+        $key=$keys[0];
+        $verified=TransitionalEnrollmentFundTransferGuard::verifyDurableScopedBatchInTransaction($db,$key);
+        $actual=$verified['movement_uuids'];sort($actual,SORT_STRING);sort($moves,SORT_STRING);
+        if ($actual!==$moves) throw new \DomainException('REVIEW: UC071 scoped projection movement set differs');
+        $seal=TransitionalEnrollmentInvoiceScopeJournal::load($db,$key,true);
+        $body=$seal['manifest'];
+        $row=(new \Prisma\Sif\Repository\CourseChangeRepository(new \Prisma\Sif\Domain\UuidGenerator()))
+            ->findByIdempotencyKey($db,$key,true);
+        $decision=json_decode((string)($row['DECISION_JSON']??''),true,16,JSON_THROW_ON_ERROR);
+        if (($row['UUID_EVENT']??null)!==$body['decision_event_uuid']
+            ||($row['ECONOMIC_ACTION']??null)!=='TRANSITIONAL_FUNDS'
+            ||($decision['mode']??null)!=='TRANSITIONAL_2007'
+            ||($decision['approval_sha256']??null)!==$body['decision_sha256'])
+            throw new \DomainException('REVIEW: UC071 scoped projection event differs');
+        return $actual;
+    }
 
     /** Private orchestration contract: call only after durable event and PAY validation. */
     public static function ordinaryOwnershipPolicy(PDO $sif,PDO $web,int $origin,int $destination,array $a,\Closure $allChannelProof):\Closure
@@ -37,9 +73,10 @@ final class TransitionalCourseChangeFunds
                 || $a['event']===$a['uuid_operation'] || !is_string($a['actor']??null)
                 || ($a['approved']??null)!==true || ($a['origin_kind']??null)!=='COURSE_CHANGE') return null;
             TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$a['event'],$a['actor'],$origin,$destination);
-            TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination);
+            TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination,true);
             TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
-            return ['operation'=>'COURSE_CHANGE','authorized'=>true]+self::ownershipContext($a,$origin,$destination);
+            return ['operation'=>'COURSE_CHANGE','authorized'=>true,'replace_original_obligation'=>true]
+                +self::ownershipContext($a,$origin,$destination);
         };
     }
 
@@ -75,8 +112,25 @@ final class TransitionalCourseChangeFunds
      */
     public static function approvedPartition(array $a,string $event,string $actor,int $origin,int $destination): array
     {
+        if (($a['event']??null)!==$event || !self::uuid($event)) {
+            throw new \DomainException('REVIEW: missing approved course change event');
+        }
+        return self::partition($a,$actor,$origin,$destination);
+    }
+
+    /** Pure preflight, before an event exists. Does not authorize a writer. */
+    public static function unregisteredPartition(array $a,string $actor,int $origin,int $destination):array
+    {
+        if (array_key_exists('event',$a)) {
+            throw new \DomainException('REVIEW: event must be assigned by repository');
+        }
+        return self::partition($a,$actor,$origin,$destination);
+    }
+
+    private static function partition(array $a,string $actor,int $origin,int $destination):array
+    {
         if ($origin<1 || $destination<1 || $origin===$destination || trim($actor)===''
-            || ($a['event']??null)!==$event || !self::uuid($event) || ($a['actor']??null)!==$actor
+            || ($a['actor']??null)!==$actor
             || ($a['origin']??null)!==$origin || ($a['destination']??null)!==$destination
             || ($a['origin_kind']??null)!=='COURSE_CHANGE'
             || ($a['approved']??null)!==true || ($a['fiscal_resolved']??null)!==true
@@ -89,18 +143,21 @@ final class TransitionalCourseChangeFunds
             || !self::uuid($a['uuid_operation']??null)) {
             throw new \DomainException('REVIEW: missing approved course change handoff');
         }
-        if ($a['requires_invoice_scope']) {
-            if (!is_array($a['invoice_scope']??null)) throw new \DomainException('REVIEW: missing invoice scope approval');
-            TransitionalCourseChangeScopedTransfer::scope($a);
-        } elseif (array_key_exists('invoice_scope',$a)) {
-            throw new \DomainException('REVIEW: unexpected invoice scope approval');
-        }
+        $manualScope=array_key_exists('invoice_scope_proposal',$a);
+        $existingScope=array_key_exists('invoice_scope',$a);
+        if (($a['requires_invoice_scope']&&$manualScope===$existingScope)
+            ||(!$a['requires_invoice_scope']&&($manualScope||$existingScope)))
+            throw new \DomainException('REVIEW: mixed or missing invoice scope approval');
+        if ($existingScope) TransitionalCourseChangeScopedTransfer::scope($a);
         $amounts=$a['amounts'];
         // FAC044 owns the split; legacy consent is not a monetary input.
         $split=PendingRefundCourseChange::split($amounts);
-        // Management fees require their own authorized allocation and scope.
-        if ($amounts['fee']!==0 || $amounts['paid']<=0 || $amounts['price']<=0) {
-            throw new \DomainException('REVIEW: fee or unsupported amount');
+        // Only an independently resolved fee-bearing replacement may use
+        // this invoice-level transfer, including an outstanding obligation
+        // with separately evidenced course and management fee components.
+        TransitionalCourseChangeFiscalResolution::feePlan($a);
+        if ($amounts['paid']<=0 || $amounts['price']<=0) {
+            throw new \DomainException('REVIEW: unsupported amount');
         }
         $parts=$a['parts']; $roots=$a['roots']; $baseline=$a['baseline'];
         $reserve=array_key_exists('reserve_parts',$a)?$a['reserve_parts']:[];
@@ -139,12 +196,62 @@ final class TransitionalCourseChangeFunds
             throw new \DomainException('REVIEW: missing FAC044 reservation identity');
         }
         ksort($reserve,SORT_STRING);
-        return ['input'=>[
+        $p=['input'=>[
             'source_enrollment_id'=>$origin,'target_enrollment_id'=>$destination,
             'idempotency_key'=>$a['operation_key'],'uuid_operation'=>$a['uuid_operation'],
             'amount'=>intdiv($total,100).'.'.str_pad((string)($total%100),2,'0',STR_PAD_LEFT),
         ],'parts'=>$parts,'roots'=>$roots,'baseline'=>$baseline,'reserve_parts'=>$reserve,
             'decision'=>$split['decision']];
+        if ($manualScope) {
+            // The scope is part of BOTH independent SIF signatures and the
+            // event digest, not a document identifier supplied by the UI.
+            $proposal=$a['invoice_scope_proposal']??null;
+            if (!is_array($proposal)||$total>$amounts['price']+$amounts['fee']||($a['fiscal_action']??null)!=='NONE')
+                throw new \DomainException('REVIEW: missing resolved invoice scope or excess beyond issued destination price');
+            $contract=TransitionalEnrollmentInvoiceScopePlan::writerContract($proposal,
+                (new EnrollmentFundTransferPayloadBuilder())->build($p['input']));
+            $actual=[];$actualRoots=[];
+            foreach ($contract['children'] as $child) foreach ($child['parts'] as $lot=>$n) {
+                $actual[$lot]=$n;$actualRoots[$lot]=$child['root'];
+            }
+            ksort($actualRoots,SORT_STRING);ksort($roots,SORT_STRING);
+            TransitionalEnrollmentFundTransferGuard::assertSamePlan($parts,$actual);
+            if ($roots!==$actualRoots) throw new \DomainException('REVIEW: scoped receipt roots differ');
+            // Where a transfer and a return share a receipt, the manifest
+            // must attest its whole pre-effect remaining amount, not merely
+            // the selected debit. Reserved-only lots are checked under lock.
+            foreach ($proposal['manifest']['lots'] as $lot=>$entry) {
+                if ($entry['remaining_cents']!==$parts[$lot]+($reserve[$lot]??0))
+                    throw new \DomainException('REVIEW: scoped receipt partition leaves an unapproved residual');
+            }
+            $p['invoice_scope_proposal']=$proposal;
+            $p['invoice_destination_coverage']=self::invoiceCoverage($a,$p);
+        } elseif (array_key_exists('invoice_scope_proposal',$a)||array_key_exists('invoice_coverage_mode',$a)) {
+            throw new \DomainException('REVIEW: unexpected invoice scope');
+        }
+        return $p;
+    }
+
+    /** For an already issued replacement of receipts invoiced on payment,
+     * V9 distinguishes the amount paid from the commercial course price.
+     * Default existing approvals continue requiring full-price coverage.
+     * An explicit independently signed RECEIVED_ONLY mode may cover just
+     * the transferred receipt; the rest is not considered already invoiced.
+     * The owner checks actual invoice flags/lines before any movement.
+     */
+    public static function invoiceCoverage(array $approval,array $partition):array
+    {
+        $mode=array_key_exists('invoice_coverage_mode',$approval)?$approval['invoice_coverage_mode']:'FULL_OBLIGATION';
+        $price=$approval['amounts']['price']??null;
+        $feePlan=TransitionalCourseChangeFiscalResolution::feePlan($approval);
+        if ($feePlan!==null) $price=$feePlan['total'];
+        $m=$partition['invoice_scope_proposal']['manifest']??[];
+        $transferred=$m['amount_cents']??null;$reserve=$partition['reserve_parts']??null;
+        if (!is_string($mode)||!in_array($mode,['FULL_OBLIGATION','RECEIVED_ONLY'],true)
+            ||!is_int($price)||!is_int($transferred)||$price<=0||$transferred<=0||$transferred>$price
+            ||!is_array($reserve)||($mode==='RECEIVED_ONLY'&&($transferred>=$price||$reserve!==[])))
+            throw new \DomainException('REVIEW: invalid original invoice coverage');
+        return ['mode'=>$mode,'destination_line_cents'=>$mode==='RECEIVED_ONLY'?$transferred:$price];
     }
 
     /** Compare both allocations against the same locked gross lot set.
@@ -177,6 +284,33 @@ final class TransitionalCourseChangeFunds
             throw new \DomainException('REVIEW: unallocated receipt lot');
     }
 
+    /** Only the already approved source invoice may retain a scoped
+     * return. Every residual cent remains attributed to its original lot;
+     * FAC044 will independently validate any eventual refund/fiscal action.
+     * This is a structural check of real locked receipt evidence, not a
+     * decision to rectify/reissue an invoice or authorize a refund payment.
+     */
+    public static function assertScopedSurplusAttribution(array $partition,array $source):void
+    {
+        $reserve=$partition['reserve_parts'];
+        if ($reserve===[]) return;
+        $proposal=$partition['invoice_scope_proposal']??null;
+        $invoice=$proposal['manifest']['source_invoice']??null;
+        $attributions=$source['receipt_attributions_by_lot']??null;
+        if (!self::uuid($invoice)||!is_array($attributions))
+            throw new \DomainException('REVIEW: missing scoped surplus receipt evidence');
+        foreach ($reserve as $lot=>$n) {
+            $a=$attributions[$lot]??null;
+            if (!is_array($a)||($a['current_invoice_uuid']??null)!==$invoice
+                ||($a['remaining_cents']??null)!==$n+($partition['parts'][$lot]??0)
+                ||!self::uuid($a['root_movement_uuid']??null)
+                ||!self::uuid($a['uuid_payment']??null)||!self::uuid($a['uuid_factura']??null)
+                ||!is_int($a['line_id']??null)||$a['line_id']<=0
+                ||!is_int($a['root_enrollment_id']??null)||$a['root_enrollment_id']<=0)
+                throw new \DomainException('REVIEW: surplus receipt outside original invoice scope');
+        }
+    }
+
     /** Execute the existing unscoped batch writer and PREPARE in the same SIF
      * transaction. The original durable baseline is required even on replay;
      * #2182 rechecks it against locked WEB for a new debit. No commit here.
@@ -200,11 +334,14 @@ final class TransitionalCourseChangeFunds
         // Scope the exception to the already validated event and locked pair.
         $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
             self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a,$allChannelProof),
-            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation']??null]);
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation']??null,'replace_original_obligation'=>true]);
         $p=self::approvedTransfer($a,$event,$actor,$origin,$destination);
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
-        if (TransitionalCourseChangeScopedTransfer::hasAnchor($sif,$p['input']['idempotency_key'],$a['requires_invoice_scope']))
+        if (TransitionalCourseChangeScopedTransfer::hasAnchor($sif,$p['input']['idempotency_key'],isset($a['invoice_scope'])))
             throw new \DomainException('REVIEW: recover original transfer intent, do not repeat debit');
+        if (isset($p['invoice_scope_proposal']))
+            return $this->guard->transferScopedBatchAndPrepareProjectionInTransaction($sif,$web,$a,
+                $p['baseline'],$audit,$commercialEvidence,self::ownershipContext($a,$origin,$destination));
         if ($a['requires_invoice_scope']) {
             // The ordinary owner owns the entire transaction. Enforce an
             // atomic local boundary also for direct private handoff callers.
@@ -240,11 +377,11 @@ final class TransitionalCourseChangeFunds
         // Scope the exception to the already validated event and locked pair.
         $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
             self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a,$allChannelProof),
-            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation']??null]);
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation']??null,'replace_original_obligation'=>true]);
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         if ($p['reserve_parts']===[]) throw new \DomainException('REVIEW: use ordinary transfer');
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
-        if (TransitionalCourseChangeScopedTransfer::hasAnchor($sif,$p['input']['idempotency_key'],$a['requires_invoice_scope']))
+        if (TransitionalCourseChangeScopedTransfer::hasAnchor($sif,$p['input']['idempotency_key'],isset($a['invoice_scope'])))
             throw new \DomainException('REVIEW: recover original transfer intent, do not reserve again');
         $projection=new TransitionalEnrollmentPaymentProjection();
         if ($projection->capturePreEffectBaseline($sif,$web,[$origin,$destination])!=$p['baseline'])
@@ -254,6 +391,7 @@ final class TransitionalCourseChangeFunds
         $held=$queue->reservations($origin);
         $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination,'COURSE_CHANGE');
         self::assertSurplusPartition($p,$source,PendingRefundCases::availabilityForLots($source,$held));
+        if (isset($p['invoice_scope_proposal'])) self::assertScopedSurplusAttribution($p,$source);
         self::locked($sif,$web);
         $sp='course2007_surplus_'.bin2hex(random_bytes(8));
         if ($sif->exec('SAVEPOINT '.$sp)===false) throw new \RuntimeException('Course change savepoint unavailable');
@@ -262,11 +400,14 @@ final class TransitionalCourseChangeFunds
             $current=$queue->reservations($origin); ksort($current,SORT_STRING);
             if ($case!==$a['case_id'] || $current!==$p['reserve_parts'])
                 throw new \DomainException('REVIEW: surplus reservation differs');
-            $result=$a['requires_invoice_scope']?TransitionalCourseChangeScopedTransfer::execute(
-                $sif,$web,$p,$a,$commercialEvidence,self::ownershipContext($a,$origin,$destination),$this->guard,$audit):
-                $this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
-                $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
-            self::ownershipContext($a,$origin,$destination));
+            $context=self::ownershipContext($a,$origin,$destination);
+            $result=isset($p['invoice_scope_proposal'])
+                ?$this->guard->transferScopedBatchAndPrepareProjectionInTransaction($sif,$web,$a,
+                    $p['baseline'],$audit,$commercialEvidence,$context)
+                :($a['requires_invoice_scope']?TransitionalCourseChangeScopedTransfer::execute(
+                    $sif,$web,$p,$a,$commercialEvidence,$context,$this->guard,$audit)
+                :$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
+                    $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,$context));
             if (($result['idempotency_reused']??null)!==false)
                 throw new \DomainException('REVIEW: unexpected monetary replay');
             $current=$queue->reservations($origin); ksort($current,SORT_STRING);
@@ -318,15 +459,18 @@ final class TransitionalCourseChangeFunds
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
         // Under the existing FLOW locks, absence is not permission to retry
         // the debit. An uncertain commit requires reconciliation by its owner.
-        if (!TransitionalCourseChangeScopedTransfer::hasAnchor($sif,$p['input']['idempotency_key'],$a['requires_invoice_scope']))
+        if (!TransitionalCourseChangeScopedTransfer::hasAnchor($sif,$p['input']['idempotency_key'],isset($a['invoice_scope'])))
             throw new \DomainException('REVIEW: original committed transfer missing');
         // The shared replay verifies the exact immutable batch/CONSUMES and
         // requires its existing PREPARE. It does not backfill or create holds.
-        $result=$a['requires_invoice_scope']?TransitionalCourseChangeScopedTransfer::replay($sif,$p,$a,$audit):
-                $this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
-            $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
-            self::ownershipContext($a,$origin,$destination)+['original_approval'=>$a,
-                'academic_handoff'=>$academicHandoff,'academic_ack'=>$academicAck]);
+        $context=self::ownershipContext($a,$origin,$destination)+['original_approval'=>$a,
+            'academic_handoff'=>$academicHandoff,'academic_ack'=>$academicAck];
+        $result=isset($p['invoice_scope_proposal'])
+            ?$this->guard->transferScopedBatchAndPrepareProjectionInTransaction($sif,$web,$a,
+                $p['baseline'],$audit,$commercialEvidence,$context,true)
+            :($a['requires_invoice_scope']?TransitionalCourseChangeScopedTransfer::replay($sif,$p,$a,$audit)
+            :$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
+                $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,$context));
         if (($result['idempotency_reused']??null)!==true || !is_array($result['projection']??null))
             throw new \DomainException('REVIEW: expected committed monetary replay');
         $plan=self::assertRecoveryPlan($p,$result['projection']);
@@ -370,7 +514,7 @@ final class TransitionalCourseChangeFunds
      * independently before finalizing the course change.
      */
     public static function recoverCommittedProjection(PDO $sif,PDO $web,array $verified,
-        array $audit,callable $readApproved,\Closure $allChannelProof):array
+        array $audit,callable $readApproved,\Closure $allChannelProof,PendingRefundRuntimeFence $lease):array
     {
         if (getenv('SIF_ENV')!=='development' || $sif===$web || $sif->inTransaction()
             || $web->inTransaction() || !in_array($verified['status']??null,
@@ -392,7 +536,7 @@ final class TransitionalCourseChangeFunds
         if (!array_key_exists('surplus_case_id',$verified))
             throw new \DomainException('REVIEW: missing original surplus identity');
         $case=$verified['surplus_case_id'];
-        $result=$projector->recover($sif,$web,$plan['operation'],$audit,
+        $result=TransitionalCourseChangeProjectionLease::run($sif,$web,$lease,$plan,
             static function(PDO $s, PDO $w,array $lockedPlan) use ($plan,$scope,$readApproved,$allChannelProof,$case):bool {
                 if ($lockedPlan!==$plan) return false;
                 $a=$readApproved($s,$w,$scope['event'],$scope['actor']);
@@ -409,7 +553,8 @@ final class TransitionalCourseChangeFunds
                 if ($originalCase!==$case)
                     throw new \DomainException('REVIEW: original surplus identity changed during recovery');
                 return true;
-            });
+            },static fn(\Closure $acquire,\Closure $held):array=>$projector->recover(
+                $sif,$web,$plan['operation'],$audit,$acquire,null,$held));
         if (($result['status']??null)!=='ACKNOWLEDGED' || ($result['operation']??null)!==$plan['operation'])
             throw new \DomainException('REVIEW: monetary ACK not verified');
         return ['status'=>'MONETARY_ACKNOWLEDGED','operation'=>$plan['operation'],
@@ -458,6 +603,14 @@ final class TransitionalCourseChangeFunds
     public static function massCancellationPlan(PDO $sif, PDO $web, int $origin, int $destination,
         string $edition, string $event, int $version, string $actor, callable $readApprovedSelection,
         array $evidenceProviders): array
+    {
+        return self::massCancellationHandoff($sif,$web,$origin,$destination,$edition,$event,$version,
+            $actor,$readApprovedSelection,$evidenceProviders)['plan'];
+    }
+
+    private static function massCancellationHandoff(PDO $sif, PDO $web, int $origin, int $destination,
+        string $edition, string $event, int $version, string $actor, callable $readApprovedSelection,
+        array $evidenceProviders):array
     {
         self::locked($sif,$web);
         if ($origin<1 || $destination<1 || $origin===$destination || $version<1
@@ -541,8 +694,233 @@ final class TransitionalCourseChangeFunds
             $projector->capturePreEffectBaseline($sif,$web,$ids),$queue->reservations($destination));
         if (self::lockedMassAcademicIdentity($web,$rows,$origin,$destination)!==$academic)
             throw new \DomainException('REVIEW: cancellation academic identity changed during evidence');
-        return TransitionalMassCancellationFundPlan::resolution($edition,$origin,$event,$handoff['case'],$version,
+        $plan=TransitionalMassCancellationFundPlan::resolution($edition,$origin,$event,$handoff['case'],$version,
             $source,$view,$held,$handoff['own'],'TRANSFER',$selection['selected'],$destination,$selection['retention_agreed']);
+        return compact('plan','scope','handoff','source','held','rows','selection');
+    }
+
+    /** Bind the independent UC071 execution evidence to the current FAC044
+     * contract. A review plan, an option selection or an unsigned DTO cannot
+     * authorize consumption of a reserve. FAC044 recomputes the entire scope. */
+    public static function massExecutionScope(array $a,string $key,string $actor):array
+    {
+        $scope=$a['fac044_execution']['scope']??null;
+        $origin=$a['origin']??null;$destination=$a['destination']??null;
+        $producer=$a['mass_producer_sha256']??null;
+        if (!is_array($scope)||!is_int($origin)||!is_int($destination)||$origin<1||$destination<1||$origin===$destination
+            ||preg_match('/^cc2007:[a-f0-9]{48}$/D',$key)!==1||trim($actor)===''
+            ||($a['operation_key']??null)!==$key||($a['actor']??null)!==$actor
+            ||($a['origin_kind']??null)!=='COURSE_CHANGE'||($a['approved']??null)!==true
+            ||($a['fiscal_resolved']??null)!==true||($a['fiscal_action']??null)!=='NONE'
+            ||($a['requires_invoice_scope']??null)!==false||array_key_exists('invoice_scope_proposal',$a)
+            ||!is_string($a['fiscal_evidence_ref']??null)||trim($a['fiscal_evidence_ref'])===''
+            ||strlen($a['fiscal_evidence_ref'])>160||($a['fee_cents']??null)!==0
+            ||!self::uuid($a['uuid_operation']??null)||!is_string($a['actor_name']??null)||trim($a['actor_name'])===''
+            ||!is_string($producer)||preg_match('/^[a-f0-9]{64}$/D',$producer)!==1
+            ||($scope['origin']??null)!==$origin||($scope['destination']??null)!==$destination
+            ||($scope['actor_id']??null)!==$actor||($scope['operation_key']??null)!==$key
+            ||!self::uuid($scope['case_id']??null)||!self::uuid($scope['cancellation_event']??null)
+            ||$scope['cancellation_event']===$a['uuid_operation']||!is_int($scope['case_version']??null)
+            ||$scope['case_version']<1||$scope['case_version']>=4294967295
+            ||!is_string($scope['edition']??null)||trim($scope['edition'])===''
+            ||!is_array($scope['parts']??null)||$scope['parts']===[]||!is_array($scope['roots']??null)
+            ||!is_array($scope['baseline']??null))
+            throw new \DomainException('REVIEW: missing signed FAC044 execution scope');
+        $fields=['case_id','case_version','actor_id','edition','cancellation_event','origin','destination',
+            'operation_key','context','baseline','money_rows','parts','roots','academic_sha256','change_discount_percent','economic_sha256'];
+        if (count($scope)!==count($fields)||array_diff($fields,array_keys($scope))!==[]
+            ||!is_array($scope['context'])||!is_array($scope['money_rows'])
+            ||!in_array($scope['change_discount_percent'],[0,25],true)
+            ||!is_string($scope['academic_sha256'])||preg_match('/^[a-f0-9]{64}$/D',$scope['academic_sha256'])!==1
+            ||!is_string($scope['economic_sha256'])||preg_match('/^[a-f0-9]{64}$/D',$scope['economic_sha256'])!==1
+            ||count($scope['baseline'])!==2||count($scope['money_rows'])!==2
+            ||count($scope['parts'])>100||array_diff_key($scope['parts'],$scope['roots'])!==[]
+            ||array_diff_key($scope['roots'],$scope['parts'])!==[])
+            throw new \DomainException('REVIEW: incomplete FAC044 execution scope');
+        $sum=0;
+        foreach ($scope['parts'] as $lot=>$cents) {
+            if (!self::uuid($lot)||!self::uuid($scope['roots'][$lot])||!is_int($cents)||$cents<=0||$cents>999999999999-$sum)
+                throw new \DomainException('REVIEW: invalid cancellation lot allocation');
+            $sum+=$cents;
+        }
+        foreach ([$origin,$destination] as $id) {
+            $baseline=$scope['baseline'][$id]??null;$row=$scope['money_rows'][$id]??null;
+            if (!is_array($baseline)||count($baseline)!==2||!is_array($row)||count($row)!==5
+                ||($row['enrollment_id']??null)!==$id||($row['idpag']??null)!==($baseline['idpag']??null)
+                ||!is_int($baseline['before_cents']??null)||($row['payment_cents']??null)!==$baseline['before_cents']
+                ||($id===$origin&&(!in_array($row['state']??null,['X','C'],true)||$baseline['before_cents']<$sum))
+                ||($id===$destination&&(($row['state']??null)!=='0'||$baseline['before_cents']!==0
+                    ||!is_int($row['price_cents']??null)||$row['price_cents']<$sum)))
+                throw new \DomainException('REVIEW: cancellation baseline or commercial identity differs');
+        }
+        $from=$scope['baseline'][$origin]['idpag']??null;$to=$scope['baseline'][$destination]['idpag']??null;
+        if (!is_int($from)||$from<1||!is_int($to)||$to<1||$from===$to)
+            throw new \DomainException('REVIEW: invalid cancellation IDPAG');
+        // Stable independent reference: no digest of a document containing itself.
+        $context=['uuid_event'=>$scope['cancellation_event'],'uuid_operation'=>$a['uuid_operation'],
+            'authorization_ref'=>'uc071-mass:'.hash('sha256',$key."\n".$producer),
+            'source_enrollment_id'=>$origin,'destination_enrollment_id'=>$destination,
+            'source_idpag'=>$from,'destination_idpag'=>$to];
+        if (TransitionalCourseChangeEventBinding::digest($context)!==
+            TransitionalCourseChangeEventBinding::digest($scope['context']??[]))
+            throw new \DomainException('REVIEW: cancellation context differs');
+        PendingRefundCases::assertReservedTransferApproval($scope,$a['fac044_execution']);
+        return $scope;
+    }
+
+    private static function massChannelScope(array $scope,array $a,bool $new):array
+    {
+        return ['event'=>$scope['cancellation_event'],'actor'=>$scope['actor_id'],
+            'origin'=>$scope['origin'],'destination'=>$scope['destination'],
+            'origin_idpag'=>$scope['baseline'][$scope['origin']]['idpag'],
+            'destination_idpag'=>$scope['baseline'][$scope['destination']]['idpag'],
+            'approval_sha256'=>TransitionalCourseChangeEventBinding::digest($a),'new_effect'=>$new];
+    }
+
+    /** FAC044 owns the atomic movement, PREPARE and reduction of the entire
+     * own reserve. Caller must already hold the independent runtime lease. */
+    public function transferMassCancellationApproved(PDO $sif,PDO $web,int $origin,int $destination,
+        string $edition,string $cancellationEvent,int $version,string $actor,string $operationKey,
+        array $evidenceProviders,array $audit,\Closure $allChannelProof,
+        PendingRefundRuntimeFence $lease,EnrollmentFundTransferService $writer):array
+    {
+        self::locked($sif,$web);
+        if (($audit['actor_id']??null)!==$actor) throw new \DomainException('REVIEW: cancellation actor differs');
+        self::assertMassMutexes($sif,$web,$origin,$destination);
+        return TransitionalCourseChangeOriginalApproval::withCurrent($operationKey,$actor,
+            static function(\Closure $read)use($sif,$web,$origin,$destination,$edition,$cancellationEvent,$version,
+                $actor,$operationKey,$evidenceProviders,$audit,$allChannelProof,$lease,$writer):array {
+                $a=$read($sif,$web,$operationKey,$actor);$digest=TransitionalCourseChangeEventBinding::digest($a);
+                $scope=self::massExecutionScope($a,$operationKey,$actor);
+                if ($scope['origin']!==$origin||$scope['destination']!==$destination||$scope['edition']!==$edition
+                    ||$scope['cancellation_event']!==$cancellationEvent||$scope['case_version']!==$version)
+                    throw new \DomainException('REVIEW: cancellation request differs from signed scope');
+                $queue=new PendingRefundCases($sif);
+                $handoff=$queue->lockedCourseCancellation($edition,$origin,$cancellationEvent,$version,$actor,true);
+                $producerScope=['event'=>$cancellationEvent,'edition'=>$edition,'origin'=>$origin,'case_id'=>$scope['case_id']];
+                $readProducer=$evidenceProviders['cancellation_approval']??null;
+                if (!$readProducer instanceof \Closure||$handoff['case']['case_id']!==$scope['case_id']
+                    ||TransitionalCourseChangeEventBinding::digest($handoff['own'])!==
+                        TransitionalCourseChangeEventBinding::digest($scope['parts']))
+                    throw new \DomainException('REVIEW: original cancellation reserve differs');
+                $fence=static function()use($sif,$web,$read,$operationKey,$actor,$digest,$scope,$allChannelProof,$a,
+                    $readProducer,$producerScope,$handoff,$origin,$edition):void {
+                    if (TransitionalCourseChangeEventBinding::digest($read($sif,$web,$operationKey,$actor))!==$digest
+                        ||TransitionalMassCourseChangeSelection::producerApprovalDigest($producerScope,$handoff['own'],
+                            $readProducer($sif,$origin,$edition))!==$a['mass_producer_sha256'])
+                        throw new \DomainException('REVIEW: cancellation authority changed');
+                    self::assertMassPaymentFence($sif,$web,self::massChannelScope($scope,$a,true),$allChannelProof);
+                };
+                $fence();
+                $owner=static function(PDO $s,PDO $w,array $source,array $target)use($sif,$web,$scope,$origin,$destination,$fence):?array {
+                    if ($s!==$sif||$w!==$web
+                        ||TransitionalCourseChangeEventBinding::digest($source)!==TransitionalCourseChangeEventBinding::digest($scope['money_rows'][$origin])
+                        ||TransitionalCourseChangeEventBinding::digest($target)!==TransitionalCourseChangeEventBinding::digest($scope['money_rows'][$destination])) return null;
+                    $fence();
+                    return ['operation'=>'COURSE_CHANGE','authorized'=>true]+$scope['context'];
+                };
+                $commercial=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,$owner,
+                    ['uuid_event'=>$cancellationEvent,'uuid_operation'=>$a['uuid_operation']]);
+                $execution=static function(PDO $s,PDO $w,array $actual)use($sif,$web,$a,$fence):array {
+                    if ($s!==$sif||$w!==$web) throw new \DomainException('REVIEW: cancellation sessions changed');
+                    $fence();
+                    PendingRefundCases::assertReservedTransferApproval($actual,$a['fac044_execution']);
+                    return $a['fac044_execution'];
+                };
+                return $queue->transferReservedCourseCancellation($web,$edition,$origin,$cancellationEvent,
+                    $version,$actor,$a['actor_name'],$destination,$operationKey,$scope['context'],
+                    $commercial,$lease,$execution,$writer,$audit);
+            });
+    }
+
+    private static function assertMassRecoveryProof(array $proof,array $scope,array $a):void
+    {
+        $proof=PendingRefundReservedTransferProof::decode($proof);
+        foreach (['case_id','case_version','origin','destination','parts','roots','baseline'] as $field)
+            if (TransitionalCourseChangeEventBinding::digest([$proof[$field]])!==
+                TransitionalCourseChangeEventBinding::digest([$scope[$field]]))
+                throw new \DomainException('REVIEW: cancellation committed proof differs');
+        if ($proof['uuid_operation']!==$a['uuid_operation'])
+            throw new \DomainException('REVIEW: cancellation operation differs');
+    }
+
+    /** Recovery delegates to FAC044 with its original case ACL and route
+     * identity; no new movement or synthetic approval. Case closure remains
+     * the FAC044 owner action after canonical ACK. */
+    public static function recoverMassCancellationProjection(PDO $sif,PDO $web,string $operationKey,string $actor,
+        array $identity,array $config,\Closure $allChannelProof,PendingRefundRuntimeFence $lease):array
+    {
+        if (getenv('SIF_ENV')!=='development'||$sif===$web||$sif->inTransaction()||$web->inTransaction()
+            ||($identity['actor_id']??null)!==$actor)
+            throw new \LogicException('Fresh DEV recovery connections required');
+        PendingRefundRuntimeOwner::assertRouteGrant($identity);
+        return TransitionalCourseChangeOriginalApproval::withCurrent($operationKey,$actor,
+            static function(\Closure $read)use($sif,$web,$operationKey,$actor,$identity,$config,$allChannelProof,$lease):array {
+                try {
+                    if (!$sif->beginTransaction()||!$web->beginTransaction())
+                        throw new \RuntimeException('Cancellation recovery inspection unavailable');
+                    $a=$read($sif,$web,$operationKey,$actor);
+                    $scope=self::massExecutionScope($a,$operationKey,$actor);
+                    $queue=new PendingRefundCases($sif);
+                    $case=$scope['case_id'];$version=$scope['case_version']+1;
+                    $result=$queue->transferRecoveryContext($actor,$case,$version,false);
+                    self::assertMassRecoveryProof($result['proof'],$scope,$a);
+                } finally {
+                    if ($web->inTransaction()) $web->rollBack();
+                    if ($sif->inTransaction()) $sif->rollBack();
+                }
+                $digest=TransitionalCourseChangeEventBinding::digest($a);
+                $manifest=$result['proof']['projection'];
+                $ack=TransitionalCourseChangeProjectionLease::run($sif,$web,$lease,$manifest,
+                    static function(PDO $s,PDO $w,array $plan)use($sif,$web,$read,$operationKey,$actor,$digest,$scope,
+                        $queue,$case,$version,$a,$allChannelProof):bool {
+                        if ($s!==$sif||$w!==$web||TransitionalCourseChangeEventBinding::digest($read($s,$w,$operationKey,$actor))!==$digest)
+                            return false;
+                        $current=$queue->transferRecoveryContext($actor,$case,$version,true);
+                        self::assertMassRecoveryProof($current['proof'],$scope,$a);
+                        if ($current['status']!=='PENDING'||$current['proof']['projection']!==$plan) return false;
+                        self::assertMassPaymentFence($s,$w,self::massChannelScope($scope,$a,false),$allChannelProof,false);
+                        return true;
+                    },static fn(\Closure $acquire,\Closure $held):array=>PendingRefundCases::recoverReservedTransfer(
+                        $sif,$web,$case,$version,$identity,$config,$acquire,$held));
+                if (($ack['status']??null)!=='ACKNOWLEDGED') throw new \DomainException('REVIEW: cancellation ACK unavailable');
+                return ['status'=>'MONETARY_ACKNOWLEDGED'];
+            });
+    }
+
+    private static function assertMassMutexes(PDO $sif,PDO $web,int $origin,int $destination):void
+    {
+        self::locked($sif,$web);
+        foreach (TransitionalCourseChangeOwner::lockPlan($origin,$destination) as [$kind,$name]) {
+            $db=$kind==='sif'?$sif:$web;
+            $q=$db->prepare('SELECT COALESCE(IS_USED_LOCK(?) = CONNECTION_ID(),0)');
+            if (!$q->execute([$name])||(int)$q->fetchColumn()!==1)
+                throw new \DomainException('REVIEW: missing cancellation transfer mutex');
+        }
+    }
+
+    private static function assertMassPaymentFence(PDO $sif,PDO $web,array $scope,\Closure $proof,bool $requireOwnerMutexes=true):void
+    {
+        $q=$sif->prepare("SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,REASON_CODE,ACTOR_ID FROM payment_link_source_block
+            WHERE SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND (SOURCE_ID=? OR IDPAG=?) LIMIT 3 FOR UPDATE");
+        $q->execute([(string)$scope['origin'],$scope['origin_idpag']]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1||$rows[0]['SOURCE_TYPE']!=='CURS'||(string)$rows[0]['SOURCE_ID']!==(string)$scope['origin']
+            ||(string)$rows[0]['IDPAG']!==(string)$scope['origin_idpag']||$rows[0]['REASON_CODE']!=='WITHDRAWAL'
+            ||trim((string)$rows[0]['ACTOR_ID'])==='')
+            throw new \DomainException('REVIEW: original cancellation PAY revocation missing');
+        $repo=new \Prisma\Sif\Repository\RedsysPaymentIntentRepository();
+        foreach (['origin','destination'] as $side) foreach (['CURS','USOC_ALUMNE'] as $type) {
+            if ($repo->findUnnotifiedBySource($sif,$type,(string)$scope[$side],true,null,true)!==[]
+                ||$repo->findUnnotifiedByIdpag($sif,$type,$scope[$side.'_idpag'],true,true)!==[])
+                throw new \DomainException('REVIEW: unresolved cancellation payment order');
+        }
+        $q=$sif->prepare("SELECT UUID_INTENT FROM redsys_payment_intent
+            WHERE (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=?) OR IDPAG=? LIMIT 1 FOR UPDATE");
+        $q->execute([(string)$scope['destination'],$scope['destination_idpag']]);
+        if ($q->fetchColumn()!==false) throw new \DomainException('REVIEW: cancellation destination checkout exists');
+        TransitionalCourseChangePaymentGate::assertChannelProof($scope,$proof($sif,$web,$scope));
+        if ($requireOwnerMutexes) self::assertMassMutexes($sif,$web,$scope['origin'],$scope['destination']);
+        else self::locked($sif,$web);
     }
 
     /** Bind actual WEB editions and student under the existing locks.

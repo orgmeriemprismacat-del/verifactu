@@ -8,6 +8,8 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\CourseCommercialReceiptScope;
 use Prisma\Sif\Service\CourseReceiptFiscalRecipientGuard;
 use Prisma\Sif\Service\ConfirmedReceiptInvoiceRoutingPolicy;
+use Prisma\Sif\Service\TransitionalCourseChangeCollectionEvidence;
+use Prisma\Sif\Service\RedsysCourseSifBalanceGuard;
 
 /**
  * UC-023: guarded opt-in course fractional invoice coverage, not a payment ledger.
@@ -100,6 +102,8 @@ final class CommercialCourseInvoiceCoverageRepository
             || trim((string) ($relations[0]['ds_order'] ?? '')) !== $dsOrder) {
             throw SifException::conflict('Redsys callback is not a verified matching approved receipt');
         }
+
+        $courseChange = TransitionalCourseChangeCollectionEvidence::forCollection($db, $enrollmentId, (int) $idpag);
 
         $lines = $payload['lines'] ?? [];
         if (!is_array($lines) || $lines === [] || count($lines) > 21) {
@@ -204,6 +208,7 @@ final class CommercialCourseInvoiceCoverageRepository
         // ledger; it is not retroactively inserted as a native fiscal fraction.
         // Its independently proven amount participates in the same cap.
         $residual=\Prisma\Sif\Service\PartialInvoiceLinkRemainder::forIssue($db,$payload);
+        if ($residual!==null&&$courseChange!==null) throw SifException::conflict('Mixed UC071 and partial invoice link coverage');
         if($residual!==null){
             $root=$residual['invoice'];
             if(isset($covered[$root]))throw SifException::conflict('Duplicate prior partial invoice authority');
@@ -218,10 +223,18 @@ final class CommercialCourseInvoiceCoverageRepository
         // full/manual company invoices, rectified invoices and unknown history.
         $actualStmt = $db->prepare(
             'SELECT r.UUID_FACTURA, f.TIPUS_FACTURA, f.TOTAL,
-                    f.BILLING_NIF_CIF, f.ESTAT_FACTURA,
+                    f.BILLING_NIF_CIF, f.ESTAT_FACTURA, f.TIPUS_SERIE, f.EMESA_ABANS_COBRAMENT,
                     (SELECT MIN(FISCAL_ORDER) FROM factura_registres fr
                      WHERE fr.UUID_FACTURA = f.UUID_FACTURA) AS ISSUE_ORDER,
-                    x.UUID_FACTURA_RECTIFICATIVA
+                    x.UUID_FACTURA_RECTIFICATIVA,
+                    EXISTS(SELECT 1 FROM factura_rectificacio y
+                           WHERE y.UUID_FACTURA_RECTIFICADA=f.UUID_FACTURA
+                              OR y.UUID_FACTURA_RECTIFICATIVA=f.UUID_FACTURA) AS HAS_RECTIFICATION,
+                    EXISTS(SELECT 1 FROM fact_rels other_rel
+                           WHERE other_rel.UUID_FACTURA=f.UUID_FACTURA
+                             AND (other_rel.SOURCE_TYPE<>\'INSCRIPCIO\'
+                               OR other_rel.SOURCE_ID<>r.SOURCE_ID
+                               OR other_rel.RELATION_TYPE<>\'ORIGIN\')) AS HAS_OTHER_RELATIONS
              FROM fact_rels r
              INNER JOIN factura f ON f.UUID_FACTURA = r.UUID_FACTURA
              LEFT JOIN factura_rectificacio x
@@ -254,6 +267,17 @@ final class CommercialCourseInvoiceCoverageRepository
                     'covered_amount'=>$this->money($residual['covered']),'allocated_before'=>$this->money($residual['covered'])];
                 continue;
             }
+            // Do not backfill or write a synthetic claim. Only the exact
+            // existing receipt-only invoice read from UC071's durable scope
+            // can contribute its already-issued coverage on this read.
+            if (!isset($covered[$uuid])
+                && TransitionalCourseChangeCollectionEvidence::receiptOnlyExistingCoverage($courseChange, $row)
+                && empty($row['UUID_FACTURA_RECTIFICATIVA'])
+                && trim((string)$row['BILLING_NIF_CIF']) !== '') {
+                $covered[$uuid] = $this->cents($row['TOTAL']);
+                $coveredBilling[$uuid] = trim((string)$row['BILLING_NIF_CIF']);
+                $totalCovered += $covered[$uuid];
+            }
             if (($row['TIPUS_FACTURA'] ?? null) !== 'F1'
                 || ($row['ESTAT_FACTURA'] ?? null) !== 'ISSUED'
                 || !empty($row['UUID_FACTURA_RECTIFICATIVA'])
@@ -266,7 +290,10 @@ final class CommercialCourseInvoiceCoverageRepository
                 FROM payment_allocation pa JOIN payment_transaction p ON p.UUID_PAYMENT=pa.UUID_PAYMENT
                 WHERE pa.UUID_FACTURA=? AND p.ESTAT='CONFIRMED' AND p.TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION')");
             $paidStmt->execute([$uuid]);
-            $paid = $this->cents((string) $paidStmt->fetchColumn());
+            $paid = TransitionalCourseChangeCollectionEvidence::invoicePaid(
+                $courseChange, $uuid, $this->cents((string) $paidStmt->fetchColumn()),
+                $this->cents($row['TOTAL'])
+            );
             $paidBefore += $paid;
             $routingCoverage[] = [
                 'uuid_factura'=>$uuid, 'issue_order'=>(int) $row['ISSUE_ORDER'],
@@ -276,6 +303,20 @@ final class CommercialCourseInvoiceCoverageRepository
         }
         if (count($seenActual) !== count($covered)) {
             throw SifException::conflict('Coverage ledger contains invoices without canonical enrollment relation');
+        }
+
+        if ($courseChange !== null) {
+            if (!isset($seenActual[$courseChange['invoice_uuid']])) {
+                throw SifException::conflict('UC071 destination invoice missing at atomic issuance');
+            }
+            // Revalidate the actual direct receipts and exact verified
+            // transfer under the same fiscal write transaction. No historic
+            // receipt can count twice or be represented as legacy opening.
+            $verified = (new RedsysCourseSifBalanceGuard())->reconcile(
+                $db, $enrollmentId, (int)$idpag, $paidBefore, $contractTotal, null, false);
+            if ($verified['paid_cents'] !== $paidBefore || $verified['historical_opening_unmigrated']) {
+                throw SifException::conflict('UC071 atomic receipt coverage differs');
+            }
         }
 
         foreach ($sourceOperations as $operationRow) {

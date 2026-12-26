@@ -429,7 +429,7 @@ final class TransitionalEnrollmentPaymentProjection
     private function effects(PDO $db,string $kind,array $moves,?array $refund,?array $scoped=null,bool $recoverScope=false):array
     {
         if ($moves===[]||count($moves)>256) throw new \DomainException('REVIEW: invalid movement set');
-        $out=[];$scopeChildren=null;$scopedCount=0;
+        $out=[];$scopeChildren=null;$scopedCount=0;$uc071Scope=null;$uc071Checked=false;
         foreach ($moves as $uuid) {
             if (!self::uuid($uuid)) throw new \DomainException('REVIEW: invalid movement UUID');
             $rows=self::rows($db,"SELECT m.* FROM enrollment_fund_movement m WHERE m.UUID_MOVEMENT=?
@@ -462,6 +462,18 @@ final class TransitionalEnrollmentPaymentProjection
                 if ($scopeChildren===null && $scoped===null) {
                     $scopeChildren=TransitionalCourseChangeScopedTransfer::children($db,$m['UUID_OPERATION'],$moves);
                 }
+                if ($scoped===null&&!$uc071Checked&&$scopeChildren===null) {
+                    $uc071Checked=true;
+                    $uc071Scope=TransitionalCourseChangeFunds::verifiedProjectionScope($db,$moves);
+                }
+                if ($uc071Scope!==null) {
+                    if ($m['SOURCE_UUID_FACTURA']===null||$m['DESTINATION_UUID_FACTURA']===null
+                        ||!in_array($uuid,$uc071Scope,true))
+                        throw new \DomainException('REVIEW: mixed UC071 projection');
+                    ++$scopedCount;
+                    $out[]=['movement_uuid'=>$uuid,'origin'=>$o,'destination'=>(int)$m['ID_INSC_DESTI'],'cents'=>$n];
+                    continue;
+                }
                 if ($scopeChildren===null) {
                     if ($scoped===null && $recoverScope) {
                         $rows=self::rows($db,"SELECT case_id,version,allocation_json FROM pending_refund_event
@@ -488,12 +500,14 @@ final class TransitionalEnrollmentPaymentProjection
                     $consumed[$lot]=self::cents($edge['IMPORT']);
                 }
                 TransitionalEnrollmentInvoiceScopePlan::assertPersistedChild($child,$m,$consumed);++$scopedCount;
-            } elseif ($kind==='TRANSFER' && ($scoped!==null||$scopeChildren!==null)) {
+            } elseif ($kind==='TRANSFER' && ($scoped!==null||$scopeChildren!==null||$uc071Scope!==null)) {
                 throw new \DomainException('REVIEW: mixed scoped and unscoped projection');
             }
             $out[]=['movement_uuid'=>$uuid,'origin'=>$o,'destination'=>$kind==='TRANSFER'?(int)$m['ID_INSC_DESTI']:null,'cents'=>$n];
         }
         if ($scopeChildren!==null && (count($scopeChildren)!==count($out)||$scopedCount!==count($out))) throw new \DomainException('REVIEW: incomplete scoped projection');
+        if ($uc071Scope!==null&&(count($uc071Scope)!==count($out)||$scopedCount!==count($out)))
+            throw new \DomainException('REVIEW: incomplete UC071 scoped projection');
         if ($kind==='REFUND') self::assertRefundEffectScope($refund??[],$out);
         return $out;
     }

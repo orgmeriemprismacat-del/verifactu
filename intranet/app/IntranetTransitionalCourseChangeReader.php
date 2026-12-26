@@ -143,7 +143,7 @@ final class IntranetTransitionalCourseChangeReader
                         'observations' => $observations === null ? null : (string) $observations,
                         'cancellation_reason' => $cancellationReason === null ? null : (string) $cancellationReason,
                         // Presence only: a legacy certificate value can be a private filename.
-                        'certificate_present' => $certificate !== null && (string) $certificate !== '',
+                        'certificate_present' => $certificate !== null && !in_array((string)$certificate,['','0'],true),
                         'legacy_debtor_alert' => (bool) $debtor,
                     ],
                     'legacy_projection' => [

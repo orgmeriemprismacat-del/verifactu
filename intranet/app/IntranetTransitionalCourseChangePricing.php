@@ -73,6 +73,18 @@ final class IntranetTransitionalCourseChangePricing
             $projection = $source['legacy_projection'];
             $oldPrice = self::cents($projection['a_pagar']);
             $paid = self::cents($projection['pagament']);
+            require_once __DIR__.'/IntranetCourseChangeFeeHistory.php';
+            try {
+                $history=IntranetCourseChangeFeeHistory::read($db->connexio,$source['id'],$dni,$oldPrice);
+            } catch (JsonException) {
+                return ['status'=>'REVIEW','reason'=>'UNRESOLVED_FEE_HISTORY'];
+            } catch (RuntimeException $error) {
+                if ($error->getCode()!==409) throw $error;
+                return ['status'=>'REVIEW','reason'=>'UNRESOLVED_FEE_HISTORY'];
+            }
+            $previousFee=$history['cents'];
+            if ($previousFee>$oldPrice) return ['status'=>'REVIEW','reason'=>'UNRESOLVED_FEE_HISTORY'];
+            $oldCoursePrice=$oldPrice-$previousFee;
             $type = $projection['discount_type'];
             $valid = $projection['discount_status'];
             $priceId = $target['price_reference'];
@@ -85,14 +97,14 @@ final class IntranetTransitionalCourseChangePricing
             if (in_array((int) $type, [4,5,6,7,8], true) && $valid !== '1') return $review;
             $course = $target['course'];
             $month = $target['month'];
-            $oldDecimal = intdiv($oldPrice, 100) . '.' . str_pad((string) ($oldPrice % 100), 2, '0', STR_PAD_LEFT);
+            $oldDecimal = intdiv($oldCoursePrice, 100) . '.' . str_pad((string) ($oldCoursePrice % 100), 2, '0', STR_PAD_LEFT);
             $promotion = self::one($db, 'SELECT ID FROM descomptes WHERE TIPUS >= 10 AND CURS = ?
                 AND MES = ? AND DATAI <= ? AND (? <= DATAF OR DATAF IS NULL) AND PREU = ? LIMIT 1',
                 'sssss', $course, $month, $enrolledAt, $enrolledAt, $oldDecimal);
             $amount = null;
             $rule = '';
             if ($promotion !== null) {
-                $amount = $oldPrice;
+                $amount = $oldCoursePrice;
                 $rule = 'HISTORICAL_PROMOTION_MATCH';
             } elseif (in_array((int) $type, [4,5,6,7,8], true)) {
                 $discount = self::one($db, "SELECT PREU FROM descomptes WHERE TIPUS = ? AND ID_PREU = ?
@@ -148,8 +160,12 @@ final class IntranetTransitionalCourseChangePricing
                 'price_difference_cents' => $amount - $oldPrice,
                 'origin_management_fee_cents' => $fee,
                 'projected_difference_without_fee_cents' => $amount - $paid,
-                'projected_difference_with_fee_cents' => $fee === null ? null : $amount + $fee - $paid,
-            ];
+                'projected_difference_with_fee_cents' => $fee === null ? null : $amount + $previousFee + $fee - $paid,
+            ]+($previousFee===0?[]:[
+                'origin_course_price_cents'=>$oldCoursePrice,
+                'origin_accumulated_fee_cents'=>$previousFee,
+                'origin_fee_history_sha256'=>$history['digest'],
+            ]);
         } catch (RuntimeException $error) {
             if ($error->getCode() !== 409) throw $error;
             return $review;

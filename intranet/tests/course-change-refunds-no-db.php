@@ -9,6 +9,11 @@ verifyRefund2007(count($rows)===1 && !isset($rows[0]['case_id']) && IntranetCour
 verifyRefund2007(IntranetCourseChangeRefunds::project(['enabled'=>false]+$view,7)===null);
 verifyRefund2007(IntranetCourseChangeRefunds::project(['items'=>null]+$view,7)===null);
 verifyRefund2007(IntranetCourseChangeRefunds::project($view,9)===[]);
+verifyRefund2007(IntranetCourseChangeRefunds::needsReview(null));
+verifyRefund2007(!IntranetCourseChangeRefunds::needsReview([]));
+verifyRefund2007(IntranetCourseChangeRefunds::needsReview([[]]));
+verifyRefund2007(IntranetCourseChangeRefunds::needsReview(['invalid']));
+verifyRefund2007(IntranetCourseChangeRefunds::needsReview([['open'=>false,'reserved'=>0,'confirmed'=>0,'authorized'=>null]]));
 $closed=['open'=>false,'reserved'=>0]+$one;
 verifyRefund2007(!IntranetCourseChangeRefunds::needsReview([$closed]));
 verifyRefund2007(IntranetCourseChangeRefunds::needsReview([['confirmed'=>200]+$closed]));
