@@ -1,52 +1,238 @@
-/* FAC-028 — visual language of the original PrisMa tables, scoped to this screen. */
-#uc012-defaulters { --morosos-blue: #496baa; --morosos-border: #dce2ed; text-align: left; }
-#uc012-defaulters .card-header { background: var(--morosos-blue); color: #fff; }
-#uc012-defaulters .card-header .title { color: #fff; font-weight: 700; }
-#uc012-defaulters .card-body { padding: clamp(.75rem, 2vw, 1.5rem); }
-#uc012-defaulters .morosos-nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
-#uc012-defaulters .morosos-nav a { color: var(--morosos-blue); border: 1px solid var(--morosos-border); border-radius: .4rem; padding: .5rem .85rem; text-decoration: none; font-weight: 600; }
-#uc012-defaulters .morosos-nav a:hover { background: #e9edf7; }
-#uc012-defaulters #morosos-filters label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: .3rem; text-align:left; }
-#uc012-defaulters #morosos-filters button { width: 100%; }
-#uc012-defaulters #morosos-status:empty { display: none; }
-#uc012-defaulters .morosos-section { border-top: 1px solid var(--morosos-border); padding-top: 1.25rem; scroll-margin-top: 5rem; }
-#uc012-defaulters .morosos-section h3 { font-weight: 600; color: var(--morosos-blue); text-align: center; margin-bottom: .75rem; }
-#uc012-defaulters .morosos-totals { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: .75rem; margin: .75rem 0 1rem; }
-#uc012-defaulters .morosos-total:not(:empty) { background: #e9edf7; color: #344c78; border-radius: .35rem; padding: .35rem .7rem; }
-#uc012-defaulters .table-responsive { border: 1px solid var(--morosos-border); border-radius: .35rem; }
-#uc012-defaulters .morosos-table { width: 100%; min-width: 930px; margin: 0; font-size: .875rem; line-height: 1.35; text-align: center; table-layout: auto; }
-#uc012-defaulters .morosos-table thead th { background: #e9edf7; color: #202c42; font-weight: 700; vertical-align: middle; padding: .8rem .55rem; white-space: normal; border-bottom: 1px solid var(--morosos-border); }
-#uc012-defaulters .morosos-table td { min-width: 0; vertical-align: middle; padding: .6rem .55rem; border-color: var(--morosos-border); overflow-wrap: normal; }
-#uc012-defaulters .morosos-table td:nth-child(1), #uc012-defaulters .morosos-table td:nth-child(2), #uc012-defaulters .morosos-table td:nth-child(3), #uc012-defaulters .morosos-date { white-space: nowrap; }
-#uc012-defaulters .morosos-table td:nth-child(4), #uc012-defaulters .morosos-table td:nth-child(5) { min-width: 5.5rem; }
-#uc012-defaulters .morosos-note { text-align: left; min-width: 8rem; max-width: 17rem; overflow-wrap: anywhere !important; white-space: pre-line; font-size: .84rem; }
-#uc012-defaulters .morosos-sort-column, #uc012-defaulters .morosos-person { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+/* FAC-028 — common PrisMa workspace, independent of the legacy home cards and tables. */
+#uc012-defaulters {
+    --morosos-blue: #496baa;
+    --morosos-ink: #263647;
+    --morosos-border: #dce3ed;
+    display: grid;
+    gap: 1.25rem;
+    width: 100%;
+    max-width: 1800px;
+    min-width: 0;
+    margin: 1.5rem auto;
+    color: var(--morosos-ink);
+    text-align: left;
+}
+#uc012-defaulters *, #uc012-defaulters *::before, #uc012-defaulters *::after { box-sizing: border-box; }
+#uc012-defaulters [hidden] { display: none !important; }
+#uc012-defaulters .morosos-card {
+    min-width: 0;
+    width: 100%;
+    background: #fff;
+    border: 1px solid var(--morosos-border);
+    border-radius: .85rem;
+    box-shadow: 0 3px 14px #253c580b;
+    overflow: hidden;
+}
+#uc012-defaulters .morosos-heading {
+    padding: 19px 24px;
+    background: linear-gradient(105deg, #496baa, #264987);
+    text-align: center;
+}
+#uc012-defaulters .morosos-heading h2 {
+    margin: 0;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-transform: uppercase;
+}
+#uc012-defaulters .morosos-body { min-width: 0; padding: 1.25rem 1.5rem 1.5rem; text-align: left; }
+#uc012-defaulters .morosos-section { scroll-margin-top: 1rem; }
+#uc012-defaulters .morosos-nav, #uc012-defaulters .morosos-actions, #uc012-defaulters .morosos-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .55rem;
+}
+#uc012-defaulters .morosos-nav { margin: 0 0 1.15rem; }
+#uc012-defaulters .morosos-nav a {
+    padding: .5rem .85rem;
+    border: 1px solid #d6e0ef;
+    border-radius: .45rem;
+    background: #f0f5fc;
+    color: #35588d;
+    font-size: .88rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+#uc012-defaulters .morosos-nav a:hover { background: #e2ebf9; border-color: var(--morosos-blue); }
+#uc012-defaulters .morosos-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; align-items: end; gap: .75rem; }
+#uc012-defaulters .morosos-field { display: flex; flex-direction: column; min-width: 0; gap: .4rem; }
+#uc012-defaulters .morosos-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+#uc012-defaulters label {
+    position: static;
+    transform: none;
+    color: #34465c;
+    font-size: .85rem;
+    font-weight: 600;
+    line-height: 1.35;
+    margin: 0;
+}
+#uc012-defaulters .form-control, #uc012-defaulters .form-select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 2.65rem;
+    margin: 0;
+    padding: .5rem .75rem;
+    border: 1px solid #c5d0df;
+    border-radius: .45rem;
+    color: var(--morosos-ink);
+    background-color: #fff;
+    font: inherit;
+    font-size: .92rem;
+}
+#uc012-defaulters .form-select { padding-right: 2rem; }
+#uc012-defaulters .morosos-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
+    max-width: 100%;
+    margin: 0;
+    padding: .55rem .85rem;
+    border: 1px solid var(--morosos-blue);
+    border-radius: .45rem;
+    font: inherit;
+    font-size: .85rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+    text-transform: none;
+    white-space: normal;
+    cursor: pointer;
+}
+#uc012-defaulters .morosos-primary { color: #fff; background: var(--morosos-blue); }
+#uc012-defaulters .morosos-primary:hover:not(:disabled) { background: #36548e; border-color: #36548e; }
+#uc012-defaulters .morosos-secondary { color: #35588d; background: #fff; border-color: #c5d0df; }
+#uc012-defaulters .morosos-secondary:hover:not(:disabled) { background: #edf3fa; border-color: var(--morosos-blue); }
+#uc012-defaulters .morosos-button:disabled { color: #718094; border-color: #dce3ed; background: #edf1f5; cursor: not-allowed; }
+#uc012-defaulters #morosos-filters .morosos-button { min-height: 2.65rem; }
+#uc012-defaulters .morosos-advanced {
+    margin-top: 1rem;
+    border: 1px solid var(--morosos-border);
+    border-radius: .55rem;
+    background: #f7f9fc;
+    color: #34465c;
+}
+#uc012-defaulters .morosos-advanced > summary { padding: .8rem 1rem; color: #35588d; font-size: .9rem; font-weight: 600; cursor: pointer; }
+#uc012-defaulters .morosos-advanced-body { padding: 0 1rem 1rem; min-width: 0; }
+#uc012-defaulters .morosos-form { display: grid; min-width: 0; gap: .75rem; margin: 0; text-align: left; }
+#uc012-defaulters .morosos-form + .morosos-form { margin-top: 1.1rem; border-top: 1px solid var(--morosos-border); padding-top: 1rem; }
+#uc012-defaulters .morosos-form h3, #uc012-defaulters .morosos-form h4 { margin: 0; color: #36548e; font-size: 1rem; font-weight: 700; }
+#uc012-defaulters .morosos-form p { margin: 0; color: #46586a; font-size: .88rem; line-height: 1.5; text-align: left; }
+#uc012-defaulters .morosos-form > .morosos-button { justify-self: start; }
+#uc012-defaulters .morosos-totals { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 .85rem; }
+#uc012-defaulters .morosos-count { color: #46586a; font-size: .9rem; }
+#uc012-defaulters .morosos-total:not(:empty) { padding: .45rem .7rem; border: 1px solid #d6e0ef; border-radius: .45rem; color: #344c78; background: #edf3fa; font-size: .95rem; font-variant-numeric: tabular-nums; }
+#uc012-defaulters .morosos-table-wrap {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    max-height: min(60vh, 36rem);
+    overflow: auto;
+    border: 1px solid var(--morosos-border);
+    border-radius: .55rem;
+}
+#uc012-defaulters .morosos-table { display: table; width: 100%; min-width: 1120px; max-width: none; table-layout: auto; margin: 0; border-collapse: separate; border-spacing: 0; font-size: .875rem; line-height: 1.4; text-align: left; }
+#uc012-defaulters .morosos-table thead { display: table-header-group; }
+#uc012-defaulters .morosos-table tbody { display: table-row-group; }
+#uc012-defaulters .morosos-table tr { display: table-row; }
+#uc012-defaulters .morosos-table th, #uc012-defaulters .morosos-table td {
+    display: table-cell;
+    padding: .75rem .65rem;
+    vertical-align: middle;
+    white-space: normal;
+    text-align: left;
+    word-break: normal;
+    overflow-wrap: anywhere;
+}
+#uc012-defaulters .morosos-table th { position: sticky; top: 0; z-index: 1; background: #edf2f8; color: #355075; box-shadow: inset 0 -1px #cfdaea; font-size: .83rem; font-weight: 650; }
+#uc012-defaulters .morosos-table td { border-bottom: 1px solid #e7edf3; background: #fff; color: var(--morosos-ink); }
+#uc012-defaulters .morosos-table tbody tr:nth-child(even) td { background: #f9fbfd; }
+#uc012-defaulters .morosos-table tbody tr:hover td { background: #f0f5fb; }
+#uc012-defaulters .morosos-table tbody tr:last-child td { border-bottom: 0; }
+#uc012-defaulters .morosos-table:not(.morosos-entity-table) :is(th,td):nth-child(-n+2), #uc012-defaulters .morosos-table .morosos-date { white-space: nowrap; text-align: center; }
+#uc012-defaulters .morosos-table:not(.morosos-entity-table) :is(th,td):nth-child(6), #uc012-defaulters .morosos-entity-table :is(th,td):last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#uc012-defaulters .morosos-table:not(.morosos-entity-table) td:nth-child(3) { min-width: 5rem; }
+#uc012-defaulters .morosos-table:not(.morosos-entity-table) td:nth-child(4), #uc012-defaulters .morosos-table:not(.morosos-entity-table) td:nth-child(5) { min-width: 5.5rem; }
+#uc012-defaulters .morosos-note { min-width: 8rem; max-width: 16rem; white-space: pre-line !important; font-size: .83rem; }
+#uc012-defaulters .morosos-entity-wrap { margin: 0 .85rem .85rem; width: auto; }
+#uc012-defaulters .morosos-entity-table { min-width: 520px; }
+#uc012-defaulters .morosos-sort-column, #uc012-defaulters .morosos-person { border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; text-transform: none; }
 #uc012-defaulters .morosos-sort-column span { color: var(--morosos-blue); }
-#uc012-defaulters .morosos-person { color: #395789; text-decoration: underline; text-underline-offset: .15em; }
-#uc012-defaulters .morosos-chip { display: inline-block; border-radius: .3rem; padding: .38rem .55rem; white-space: nowrap; font-size: .83rem; font-weight: 700; }
-#uc012-defaulters .morosos-pending { color: #fff; background: #d91e5c; font-variant-numeric: tabular-nums; }
+#uc012-defaulters .morosos-person { color: #35588d; font-weight: 600; text-decoration: underline; text-underline-offset: .15em; overflow-wrap: anywhere; }
+#uc012-defaulters .morosos-chip { display: inline-block; padding: .3rem .5rem; border-radius: .35rem; font-size: .8rem; font-weight: 650; line-height: 1.35; white-space: normal; }
+#uc012-defaulters .morosos-pending { color: #fff; background: #bd2553; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #uc012-defaulters .morosos-due { color: #195b51; background: #cff7ed; }
 #uc012-defaulters .morosos-wait { color: #79500b; background: #fff0cc; }
 #uc012-defaulters .morosos-info { color: #344c78; background: #e9edf7; }
 #uc012-defaulters .morosos-review { color: #a02240; background: #fce4e9; }
-#uc012-defaulters .morosos-claim-control { display: inline-flex; gap: .35rem; align-items: center; justify-content: center; margin: 0; cursor: pointer; }
-#uc012-defaulters .morosos-claim-control input { accent-color: var(--morosos-blue); width: 1rem; height: 1rem; flex-shrink: 0; }
-#uc012-defaulters .morosos-pagination { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; justify-content: flex-end; margin-top:.75rem; }
-#uc012-defaulters .morosos-page { margin-right: auto; color: #596477; font-size: .85rem; }
-#uc012-defaulters .morosos-batch { background: #f7f9fc; text-align:left; }
-#uc012-defaulters .morosos-batch-summary { margin: .5rem 0 0; font-size: .85rem; }
-#uc012-defaulters .morosos-batch-results { max-height: 13rem; overflow: auto; margin: .5rem 0 0; font-size: .82rem; }
-#uc012-defaulters .morosos-batch-results:empty, #uc012-defaulters .morosos-batch-summary:empty { display: none; }
-#uc012-defaulters .morosos-dialog { color: #263248; width: min(94vw, 840px); max-width: 94vw; max-height: 88vh; overflow: auto; border: 1px solid var(--morosos-border); border-radius: .65rem; padding: 1.4rem; text-align: left; box-shadow: 0 12px 45px #18283a40; }
-#uc012-defaulters .morosos-dialog::backdrop { background: #14213d66; }
-#uc012-defaulters .morosos-dialog-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--morosos-border); padding-bottom:.75rem; }
-#uc012-defaulters .morosos-dialog-header h3 { color:var(--morosos-blue); margin:0; font-size:1.2rem; }
-#uc012-defaulters .morosos-detail-grid { display:grid; grid-template-columns: minmax(7rem, 1fr) minmax(0, 2fr); gap:.4rem 1rem; padding:1rem 0; margin:0; font-size:.9rem; }
-#uc012-defaulters .morosos-detail-grid dd { margin:0; overflow-wrap:anywhere; white-space:pre-line; }
-#uc012-defaulters [hidden] { display: none !important; }
-#uc012-defaulters button:focus-visible, #uc012-defaulters a:focus-visible { outline: 2px solid var(--morosos-blue); outline-offset: 3px; }
+#uc012-defaulters .morosos-claim-control, #uc012-defaulters .morosos-confirm { display: inline-flex; gap: .45rem; align-items: center; cursor: pointer; }
+#uc012-defaulters .morosos-claim-control input, #uc012-defaulters .morosos-confirm input { accent-color: var(--morosos-blue); position: static; appearance: auto; width: 1rem; height: 1rem; flex-shrink: 0; margin: 0; }
+#uc012-defaulters .morosos-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .65rem; margin-top: .85rem; }
+#uc012-defaulters .morosos-page { margin-right: auto; color: #59697a; font-size: .85rem; }
+#uc012-defaulters .morosos-batch { background: #f7f9fc; border: 1px solid var(--morosos-border); border-radius: .55rem; margin-top: 1rem; padding: .85rem; text-align: left; }
+#uc012-defaulters .morosos-batch-summary { margin: .65rem 0 0; color: #34465c; font-size: .85rem; overflow-wrap: anywhere; }
+#uc012-defaulters .morosos-batch-results { max-height: 13rem; overflow: auto; margin: .5rem 0 0; padding-inline-start: 1.25rem; font-size: .83rem; overflow-wrap: anywhere; }
+#uc012-defaulters .morosos-batch-results:empty, #uc012-defaulters .morosos-batch-summary:empty,
+#uc012-defaulters :is(#morosos-status,#morosos-reconcile-result,#morosos-summary,#morosos-action-result):empty { display: none; }
+#uc012-defaulters :is(#morosos-status,#morosos-reconcile-result,#morosos-summary,#morosos-action-result):not(:empty) {
+    margin: .75rem 0;
+    padding: .75rem .9rem;
+    border: 1px solid #d6e0ef;
+    border-radius: .45rem;
+    color: #344c78;
+    background: #edf3fa;
+    font-size: .9rem;
+    line-height: 1.5;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+#uc012-defaulters .morosos-dialog {
+    width: min(96vw, 1000px);
+    max-width: none;
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border: 1px solid #c8d3e2;
+    border-radius: .8rem;
+    background: #fff;
+    color: var(--morosos-ink);
+    box-shadow: 0 12px 45px #26364744;
+    text-align: left;
+}
+#uc012-defaulters .morosos-dialog::backdrop { background: #24354b66; }
+#uc012-defaulters .morosos-dialog-header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 1.2rem; background: linear-gradient(105deg, #496baa, #264987); color: #fff; }
+#uc012-defaulters .morosos-dialog-header h3 { margin: 0; color: #fff; font-size: 1.1rem; font-weight: 700; text-align: left; }
+#uc012-defaulters .morosos-dialog-close { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; flex: 0 0 2rem; border: 0; border-radius: .45rem; padding: 0; color: #fff; background: transparent; font-size: 1.5rem; cursor: pointer; }
+#uc012-defaulters .morosos-dialog-close:hover { background: #ffffff22; }
+#uc012-defaulters .morosos-dialog-body { padding: 1.2rem; overflow-wrap: anywhere; }
+#uc012-defaulters .morosos-detail-grid { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(0, 3fr); gap: 0; margin: 0 0 1rem; padding: 0; border: 1px solid var(--morosos-border); border-radius: .5rem; overflow: hidden; font-size: .9rem; }
+#uc012-defaulters .morosos-detail-grid dt, #uc012-defaulters .morosos-detail-grid dd { padding: .55rem .75rem; margin: 0; border-bottom: 1px solid #e7edf3; }
+#uc012-defaulters .morosos-detail-grid dt { color: #536a83; font-weight: 600; background: #f7f9fc; }
+#uc012-defaulters .morosos-detail-grid dd { color: var(--morosos-ink); overflow-wrap: anywhere; white-space: pre-line; }
+#uc012-defaulters .morosos-detail-grid :nth-last-child(-n+2) { border-bottom: 0; }
+#uc012-defaulters .morosos-notice, #uc012-defaulters .morosos-receipt { margin-top: 1rem; }
+#uc012-defaulters .morosos-receipt { padding: 1rem; background: #f7f9fc; border: 1px solid var(--morosos-border); border-radius: .55rem; }
+#uc012-defaulters .morosos-caution { margin: 1rem 0 .75rem; padding: .7rem .85rem; color: #79500b; background: #fff7e2; border-radius: .45rem; font-size: .85rem; line-height: 1.5; text-align: left; }
+#uc012-defaulters .morosos-links a { color: #35588d; text-decoration: underline; font-size: .9rem; font-weight: 600; }
+#uc012-defaulters :is(button,a,input,select,summary,.morosos-table-wrap):focus-visible { outline: 2px solid var(--morosos-blue); outline-offset: 3px; }
+#uc012-defaulters .morosos-dialog-close:focus-visible { outline-color: #fff; }
+@media (max-width: 850px) {
+    #uc012-defaulters .morosos-filters, #uc012-defaulters .morosos-fields { grid-template-columns: 1fr; }
+    #uc012-defaulters .morosos-filters .morosos-button { justify-self: start; }
+}
 @media (max-width: 600px) {
-    #uc012-defaulters .morosos-dialog { padding: .85rem; }
-    #uc012-defaulters .morosos-detail-grid { grid-template-columns: 1fr; gap: .2rem; }
-    #uc012-defaulters .morosos-detail-grid dd { margin-bottom: .5rem; }
+    #uc012-defaulters { margin: 1rem auto; gap: 1rem; }
+    #uc012-defaulters .morosos-heading, #uc012-defaulters .morosos-body, #uc012-defaulters .morosos-dialog-body { padding: 1rem; }
+    #uc012-defaulters .morosos-heading h2 { font-size: .95rem; }
+    #uc012-defaulters .morosos-filters .morosos-button { width: 100%; }
+    #uc012-defaulters .morosos-nav a, #uc012-defaulters .morosos-actions .morosos-button { flex: 1 1 100%; }
+    #uc012-defaulters .morosos-pagination { justify-content: center; }
+    #uc012-defaulters .morosos-page { flex-basis: 100%; text-align: center; margin: 0; }
+    #uc012-defaulters .morosos-detail-grid { grid-template-columns: minmax(0,1fr); }
+    #uc012-defaulters .morosos-detail-grid dt { border-bottom: 0; }
+    #uc012-defaulters .morosos-detail-grid dd { padding-top: .4rem; }
 }
