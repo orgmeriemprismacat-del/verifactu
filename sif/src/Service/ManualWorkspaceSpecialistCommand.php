@@ -388,7 +388,14 @@ final class ManualWorkspaceSpecialistCommand
                 $service=new UsocEntityInvoiceService(new LegacyUsocSnapshotRepository(),new LegacyUsocInvoicePayloadBuilder(),
                     new InvoiceService($runner,new InvoicePayloadValidator(),new FiscalSequenceRepository(),new InvoiceRepository(new UuidGenerator(),new HashCalculator()),new PaymentPayloadValidator(),$payments),
                     new UsocStudentInvoiceLinkRepository(),$cases);
-                $result=$service->issueEntityFromExplicitInput($db,$web,$input+['created_by'=>$actor['actor_id'],'correlation_id'=>$id]);
+                $result=$service->issueEntityFromExplicitInput($db,$web,$input+['created_by'=>$actor['actor_id'],'correlation_id'=>$id],
+                    function(PDO $tx,array $issued,array $case)use($events,$actor,$id,$p,$anchor):void{
+                        if((int)$case['ID_INSC']!==$anchor||$case['UUID_ENTITY_INVOICE']!==$issued['uuid_factura']
+                            ||($case['CORRELATION_ID']??null)!==$id||($issued['idempotency_reused']??null)!==false)
+                            throw SifException::conflict('USOC entity invoice command binding changed');
+                        $events->append($tx,self::audit($actor,$id,$p['fingerprint'],'COMPLETE','SUCCEEDED',[
+                            'uuid_factura'=>$issued['uuid_factura'],'uuid_payment'=>null]));
+                    });
                 $done=['uuid_factura'=>$result['uuid_factura'],'uuid_payment'=>null];
             }else{
                 $ctx=(new PaymentAuditContextFactory())->build($cfg,$actor,[],'CREATE','INTRANET','UC086_USOC_ENTITY');
@@ -398,11 +405,19 @@ final class ManualWorkspaceSpecialistCommand
                     $service=new UsocEntityPaymentService($cases,new ManualPaymentService(new ManualPaymentInvoiceRepository(),new ManualPaymentPayloadBuilder(),
                         new PaymentService($runner,new PaymentPayloadValidator(),$payments)),new UsocCaseReconciler($cases),
                         novicePostcommit:NovicePromotionUsocPostcommit::fromConfig($cfg));
-                    $result=$service->registerFencedEntityInvoice($db,$web,$p['uuid_factura'],$input,$ctx,$attempt);
+                    $result=$service->registerFencedEntityInvoice($db,$web,$p['uuid_factura'],$input,$ctx,$attempt,
+                        function(PDO $tx,array $registered,array $case)use($events,$actor,$id,$p,$anchor):void{
+                            if((int)$case['ID_INSC']!==$anchor||$case['UUID_ENTITY_INVOICE']!==$p['uuid_factura']
+                                ||!self::uuid($registered['uuid_payment']??null)||($registered['idempotency_reused']??null)!==false)
+                                throw SifException::conflict('USOC entity receipt command binding changed');
+                            $events->append($tx,self::audit($actor,$id,$p['fingerprint'],'COMPLETE','SUCCEEDED',[
+                                'uuid_factura'=>$p['uuid_factura'],'uuid_payment'=>$registered['uuid_payment'],
+                                'reconciliation_pending'=>true,'atomic_receipt_ack'=>true]));
+                        });
                 }catch(\Throwable $e){$attempt->fail($e);throw $e;}
                 $done=['uuid_factura'=>$p['uuid_factura'],'uuid_payment'=>$result['uuid_payment'],'reconciliation_pending'=>$result['reconciliation_pending']??true];
             }
-            $events->append($db,self::audit($actor,$id,$p['fingerprint'],'COMPLETE','SUCCEEDED',$done));
+            // Both native USOC owners have already persisted COMPLETE atomically.
             if($operation==='ISSUE')ManualWorkspaceInvoiceMail::continueCommitted($db,$cfg,$actor,'SPECIALIST',$id,$done['uuid_factura']);
             return $this->status($db,$cfg,$actor,$id);
         }finally{self::one($db,'SELECT RELEASE_LOCK(?) AS released',[$lock]);}
@@ -498,11 +513,33 @@ final class ManualWorkspaceSpecialistCommand
                 WHERE p.UUID_PAYMENT=? AND a.UUID_FACTURA=? AND p.ESTAT='CONFIRMED' AND p.TIPUS_MOVIMENT='CHARGE' LIMIT 2",[$done['uuid_payment'],$done['uuid_factura']]);
             if(!$p||$p['IMPORT']!==$j['amount']||$p['IMPORT_ASSIGNAT']!==$j['amount'])return $unknown;
         }
+        // Do not mistake a receipt acknowledgement for a reconciliation ACK.
+        // Query the current native case and both invoice states; no writes or
+        // guessed pointer, even when the response was lost after COMMIT.
+        if($kind==='USOC'&&$j['operation']==='COLLECT'&&($done['atomic_receipt_ack']??false)===true){
+            $state=self::one($db,"SELECT s.ESTAT_COBRAMENT AS STUDENT_STATUS,e.ESTAT_COBRAMENT AS ENTITY_STATUS,
+                s.TOTAL AS STUDENT_TOTAL,e.TOTAL AS ENTITY_TOTAL
+                FROM factura s JOIN factura e ON e.UUID_FACTURA=? WHERE s.UUID_FACTURA=? LIMIT 2",
+                [$case['UUID_ENTITY_INVOICE'],$case['UUID_STUDENT_INVOICE']]);
+            $done['reconciliation_pending']=!self::usocReconciliationMatches($case,$state);
+        }
         return ['ok'=>true,'status'=>'SPECIALIST_COMMITTED','command_id'=>$id,'can_repeat'=>false,'kind'=>$kind,'operation'=>$j['operation'],
             'uuid_factura'=>$done['uuid_factura'],'uuid_payment'=>$done['uuid_payment'],'num_visible'=>$f['invoice']['num_visible'],
             'total'=>$j['amount'],'reconciliation_pending'=>$done['reconciliation_pending']??false]
             +($kind==='REGAL'?['web_projection_status'=>self::giftSummaryVerified($db,$done['uuid_factura'],$done['uuid_payment'],$j['anchor'])?'PROJECTED':'PENDING',
                 'postcommit_recovery_available'=>self::giftSummaryEnabled($cfg,$actor)]:[]);
+    }
+    public static function usocReconciliationMatches(array $case,?array $state):bool
+    {
+        if(!$state||!is_string($case['STUDENT_AMOUNT']??null)||!is_string($case['ENTITY_AMOUNT']??null)
+            ||($state['STUDENT_STATUS']??null)!=='PAID'
+            ||($case['STUDENT_PAYMENT_STATUS']??null)!=='PAID'
+            ||($state['STUDENT_TOTAL']??null)!==($case['STUDENT_AMOUNT']??null)
+            ||($state['ENTITY_TOTAL']??null)!==($case['ENTITY_AMOUNT']??null)
+            ||($state['ENTITY_STATUS']??null)!==($case['ENTITY_PAYMENT_STATUS']??null))return false;
+        $expected=match($state['ENTITY_STATUS']??null){
+            'PARTIAL'=>'ENTITY_PARTIAL','PAID'=>'FINANCING_RECONCILED',default=>null};
+        return $expected!==null&&($case['STATUS']??null)===$expected;
     }
     public function recent(PDO $db,array $cfg,array $actor):array
     {
