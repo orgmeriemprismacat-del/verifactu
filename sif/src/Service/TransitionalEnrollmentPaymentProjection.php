@@ -455,6 +455,9 @@ final class TransitionalEnrollmentPaymentProjection
                 throw new \DomainException('REVIEW: incompatible projection movement');
             if ($kind==='TRANSFER' && ($m['SOURCE_UUID_FACTURA']!==null || $m['DESTINATION_UUID_FACTURA']!==null
                 || str_starts_with((string)($m['IDEMPOTENCY_KEY']??''),'UC006|MULTISCOPE|'))) {
+                if ($scopeChildren===null && $scoped===null) {
+                    $scopeChildren=TransitionalCourseChangeScopedTransfer::children($db,$m['UUID_OPERATION'],$moves);
+                }
                 if ($scopeChildren===null) {
                     if ($scoped===null && $recoverScope) {
                         $rows=self::rows($db,"SELECT case_id,version,allocation_json FROM pending_refund_event

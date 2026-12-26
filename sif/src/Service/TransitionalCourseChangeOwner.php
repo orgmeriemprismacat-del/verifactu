@@ -100,8 +100,8 @@ final class TransitionalCourseChangeOwner
                     throw new \DomainException('REVIEW: original independent approval unavailable');
                 self::assertSessions($db,$web,$sessions,$sessionHeld);
                 $existing=$repo->findByIdempotencyKey($db,$key,true);
-                $anchor=(new EnrollmentFundMovementRepository(new UuidGenerator()))->findByIdempotencyKey($db,$key,true);
-                self::assertDisposition($mode,$existing!==null,$anchor!==null);
+                $anchor=TransitionalCourseChangeScopedTransfer::hasAnchor($db,$key,($a['requires_invoice_scope']??null)===true);
+                self::assertDisposition($mode,$existing!==null,$anchor);
                 if ($contextOnly&&($existing['STATUS']??null)!=='COMMUNICATION_PENDING')
                     throw new \DomainException('REVIEW: committed academic ACK required for communications');
                 if ($mode==='NEW') {

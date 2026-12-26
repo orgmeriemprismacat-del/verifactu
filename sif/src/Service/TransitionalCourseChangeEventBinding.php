@@ -83,6 +83,7 @@ final class TransitionalCourseChangeEventBinding
         try {
             $decision=['mode'=>'TRANSITIONAL_2007','approval_sha256'=>$digest,'target_enrollment_id'=>$destination,
                 'uuid_operation'=>$approval['uuid_operation'],'fiscal_action'=>'NONE'];
+            if ($approval['requires_invoice_scope']) $decision['invoice_scope']='UC071_EXISTING_INVOICE_SCOPE_V1';
             $created=$repo->createOrReuse($sif,[
                 'idempotency_key'=>$key,'source_enrollment_id'=>$origin,'parent_uuid_event'=>$parent['UUID_EVENT']??null,
                 'source_course'=>$sourceCourse,'target_course'=>$targetCourse,'preview_fingerprint'=>$digest,
@@ -212,6 +213,7 @@ final class TransitionalCourseChangeEventBinding
             ||($decision['approval_sha256']??null)!==$digest
             ||($decision['target_enrollment_id']??null)!==$destination
             ||($decision['uuid_operation']??null)!==($approval['uuid_operation']??null)
+            ||($decision['invoice_scope']??null)!==($approval['requires_invoice_scope']?'UC071_EXISTING_INVOICE_SCOPE_V1':null)
             ||($decision['fiscal_action']??null)!=='NONE'
             ||($row['PREVIEW_FINGERPRINT']??null)!==$digest)
             throw new \DomainException('REVIEW: durable course change approval changed');
@@ -222,11 +224,17 @@ final class TransitionalCourseChangeEventBinding
     private static function assertFiscalEnvelope(array $a):void
     {
         if (($a['approved']??null)!==true||($a['fiscal_resolved']??null)!==true
-            ||($a['requires_invoice_scope']??null)!==false||($a['fiscal_action']??null)!=='NONE'
+            ||!is_bool($a['requires_invoice_scope']??null)||($a['fiscal_action']??null)!=='NONE'
             ||!is_string($a['fiscal_evidence_ref']??null)||trim($a['fiscal_evidence_ref'])===''
             ||strlen($a['fiscal_evidence_ref'])>160||!is_string($a['actor_role']??null)
             ||trim($a['actor_role'])===''||strlen($a['actor_role'])>100)
             throw new \DomainException('REVIEW: independent fiscal evidence required');
+        if ($a['requires_invoice_scope']) {
+            if (!is_array($a['invoice_scope']??null)) throw new \DomainException('REVIEW: missing invoice scope approval');
+            TransitionalCourseChangeScopedTransfer::scope($a);
+        } elseif (array_key_exists('invoice_scope',$a)) {
+            throw new \DomainException('REVIEW: unexpected invoice scope approval');
+        }
     }
 
     private static function course(mixed $edition):string
