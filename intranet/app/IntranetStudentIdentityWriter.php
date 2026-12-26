@@ -70,7 +70,10 @@ final class IntranetStudentIdentityWriter
         }
         require_once __DIR__.'/LegacyConnexioWeb.php';
         require_once __DIR__.'/ConnexioIntranet.php';
-        foreach ([[new LegacyConnexioWeb(),'web_dev'],[new ConnexioIntranet(),'intra_dev']] as [$reader,$schema]) {
+        require_once __DIR__.'/ConnexioWeb.php';
+        // The prepared WEB reader also owns the notes identity lock; every
+        // identity writer must prove that it shares that exact primary.
+        foreach ([[new LegacyConnexioWeb(),'web_dev'],[new ConnexioWeb(),'web_dev'],[new ConnexioIntranet(),'intra_dev']] as [$reader,$schema]) {
             try {
                 $reader->connectarBD();
                 if (!$reader->connexio instanceof mysqli) throw new RuntimeException('Autoritat de lectura no disponible',503);
@@ -195,7 +198,12 @@ final class IntranetStudentIdentityWriter
             ['intra_dev','uc130_membership','source_system=\'WEB\' AND enrollment_id=?',[$id]],
         ];
         if ($documentChange) {
-            $checks[]=['web_dev','aobservacions','dni IN (?,?)',$docs];
+            // The same WEB identity lock also protects the DEV GESTIO notes writer.
+            // A GESTIO read error fails closed; do not treat it as an empty journal.
+            require_once __DIR__.'/IntranetStudentNotesReader.php';
+            if (IntranetStudentNotesReader::hasHistoricalReferences($docs[0],$docs[1])) {
+                throw new RuntimeException('La identitat té observacions històriques; cal una projecció acadèmica.',409);
+            }
             $checks[]=['web_dev','promocions','DNI IN (?,?)',$docs];
             $checks[]=['web_dev','factures','cif IN (?,?)',$docs];
             $checks[]=['sif_dev','credit_balance','HOLDER_NIF_CIF IN (?,?)',$docs];

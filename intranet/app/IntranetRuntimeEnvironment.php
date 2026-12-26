@@ -105,6 +105,7 @@ final class IntranetRuntimeEnvironment
             'INTRA_MANUAL_ENTITY_WRITE_DSN',
             'INTRA_MANUAL_ENTITY_WRITE_USER',
             'INTRA_MANUAL_ENTITY_WRITE_PASSWORD',
+            'INTRA_STUDENT_NOTES_WRITE_DSN', 'INTRA_STUDENT_NOTES_WRITE_USER', 'INTRA_STUDENT_NOTES_WRITE_PASSWORD',
         ] as $name) $keys[] = $name;
         foreach ([
             'INTRANET_ACCESS_MANAGER_ENABLED',

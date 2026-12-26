@@ -6793,6 +6793,10 @@ class Intranet
    * @return  Mostra les observacions generals corresponent a la ultima inscripció del dni $dni
    */
 	public function mostrarObservacionsGenerals_resultatCerca($dni) {
+        if ($this->consultaAlumneReadOnly) {
+            require_once __DIR__.'/IntranetStudentNotesReader.php';
+            return IntranetStudentNotesReader::read((string)$dni);
+        }
 		/*
 		Busco les observacions que té la persona amb dni $dni.
 		Si existeix alguna coservació, es mostra els valors en una taula.
