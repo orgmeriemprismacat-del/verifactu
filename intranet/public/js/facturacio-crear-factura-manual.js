@@ -2008,6 +2008,11 @@
       link.target='_blank';link.rel='noopener noreferrer';target.append(link);
       if(data.reconciliation_pending)target.append(node('p','Conciliació de l’expedient USOC pendent. No tornis a registrar el cobrament.','manual-alert'));
       if(data.kind==='REGAL'){
+        if(data.gift_balance){
+          const b=data.gift_balance;
+          target.append(node('p','Cobrat: '+b.paid+' € · Pendent: '+b.pending+' €','manual-note'),
+            node('p',b.pending==='0.00'?'Dret del regal activat en completar el pagament.':'El regal encara no està disponible: la caducitat començarà quan es completi el pagament.','manual-note'));
+        }
         target.append(node('p',data.web_projection_status==='PROJECTED'?'Resum WEB del regal verificat.':'Resum WEB pendent de sincronitzar. La factura i el cobrament ja consten al SIF.','manual-note'));
         if(data.web_projection_status!=='PROJECTED'&&data.postcommit_recovery_available===true){
           const recover=node('button','Recuperar sincronització WEB','manual-button manual-outline');recover.type='button';
@@ -2101,6 +2106,8 @@
         if(r.status!=='SPECIALIST_FISCAL_PREVIEW'||r.kind!==item.kind||r.id!==item.id||r.operation!==operation)throw new Error('Previsualització no verificada.');
         if(operation==='ISSUE')previewBox.append(fiscalPaper(r,'Factura especialista · '+item.kind,r.total));
         else previewBox.append(node('h5','Cobrament sobre factura existent'),node('p','Import a assignar: '+r.collection_amount+' €'),node('p','Destinatari: '+r.billing.name+' · '+r.billing.nif));
+        if(item.kind==='REGAL'&&operation==='ISSUE'&&Number(r.collection_amount)<Number(r.total))
+          previewBox.append(node('p','Primer cobrament: '+r.collection_amount+' €. Es mantindrà el romanent a la factura original; el dret REGAL no s’activarà fins al pagament íntegre.','manual-note'));
         let choice=null;
         if(r.mail_previews?.GESTIO){
           const l=node('label','Destinatari del correu fiscal'),select=node('select'),sample=node('div');

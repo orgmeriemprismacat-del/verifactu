@@ -31,11 +31,14 @@ final class GiftEntitlementIssuerService
         string $dsOrder,
         string $sourceChannel = 'REDSYS',
         string $actorId = 'redsys-gift-worker',
-        bool $inInvoiceTransaction = false
+        bool $inInvoiceTransaction = false,
+        bool $manualInstallmentCompletion = false
     ): array {
         if ($inInvoiceTransaction && ($sourceChannel !== 'INTRANET' || !ManualLinkedRuntime::active('SPECIALIST', true))) {
             throw new \LogicException('Gift invoice transaction requires the specialist runtime.');
         }
+        if ($manualInstallmentCompletion && (!$inInvoiceTransaction || $sourceChannel !== 'INTRANET'))
+            throw SifException::conflict('Gift installment completion requires its owning specialist transaction');
         if ($db->inTransaction() !== $inInvoiceTransaction) {
             throw new \LogicException('Gift entitlement issuance owns its transaction.');
         }
@@ -66,12 +69,21 @@ final class GiftEntitlementIssuerService
         }
 
         try {
+            $installment=null;
+            if($manualInstallmentCompletion){
+                $installment=GiftValidityPolicy::manualInstallmentEvidence($db,$uuidInvoice,$amount);
+                if($installment['pending']!=='0.00'||!in_array($uuidPayment,$installment['receipt_ids'],true)||$installment['expires_at']===null)
+                    throw SifException::conflict('Gift right requires fully confirmed original installments');
+            }
             $operation = $this->one(
                 $db,
                 'SELECT * FROM commercial_operation WHERE IDEMPOTENCY_KEY = ? FOR UPDATE',
                 [$operationKey]
             );
 
+            if ($manualInstallmentCompletion && ($operation === null || ($operation['STATUS'] ?? null) !== 'INVOICED' || ($operation['UUID_FACTURA'] ?? null) !== $uuidInvoice || ($operation['UUID_PAYMENT'] ?? null) !== null || ($operation['UUID_INTENT'] ?? null) !== null)) {
+                throw SifException::conflict('Original installment purchase owner required');
+            }
             $operationReused = $operation !== null;
             if ($operation === null) {
                 $uuidOperation = $this->uuids->generate();
@@ -188,12 +200,12 @@ final class GiftEntitlementIssuerService
                 }
                 // MIGRATION retains its explicit evidence-based backfill
                 // contract. Never infer a legacy expiry from callback arrival.
-                $expiresAt = $legacyRecovery ? null : GiftValidityPolicy::fromCommittedCharge(
+                $expiresAt = $installment!==null?$installment['expires_at']:($legacyRecovery ? null : GiftValidityPolicy::fromCommittedCharge(
                     $db, $uuidPayment, $uuidInvoice, $amount, $verifiedReceiptDate
-                );
-                $validityBasis = $legacyRecovery
+                ));
+                $validityBasis = $installment!==null?'CONFIRMED_INSTALLMENT_COMPLETION':($legacyRecovery
                     ? 'LEGACY_PENDING_RECONCILIATION'
-                    : 'CONFIRMED_CHARGE_MOVEMENT_DATE';
+                    : 'CONFIRMED_CHARGE_MOVEMENT_DATE');
                 $uuidEntitlement = $this->uuids->generate();
                 $ruleSnapshot = json_encode([
                     'source' => 'uc017_gift_purchase',
@@ -203,7 +215,7 @@ final class GiftEntitlementIssuerService
                     'holder_state' => 'UNCLAIMED',
                     'validity_basis' => $validityBasis,
                     'expires_at_utc' => $expiresAt,
-                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+                ] + ($installment !== null ? ['installment_receipt_ids' => $installment['receipt_ids']] : []), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
                 $this->execute(
                     $db,

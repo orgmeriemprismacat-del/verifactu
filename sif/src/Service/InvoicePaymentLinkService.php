@@ -183,7 +183,10 @@ final class InvoicePaymentLinkService
         if(!empty($scope['historical_lots'])){$history=$scope['historical_lots'];ksort($history,SORT_STRING);$canonical['historical_lots']=$history;}
         if(isset($scope['fiscal_document'])){self::uuid($scope['fiscal_document']);if($scope['fiscal_document']!==$scope['uuid_factura'])$canonical['fiscal_document']=$scope['fiscal_document'];}
         if(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND)$canonical+=['kind'=>$scope['kind'],'case_uuid'=>$scope['case_uuid'],'student_invoice'=>$scope['student_invoice']];
-        if(SharedInvoicePaymentLinkScope::isShared($scope))$canonical+=array_intersect_key($scope,array_flip(['kind','uuid_operation','shared_idpag','recipient_key','issue_order']));
+        if(SharedInvoicePaymentLinkScope::isShared($scope)){
+            $canonical+=array_intersect_key($scope,array_flip(['kind','uuid_operation','shared_idpag','recipient_key','issue_order','shared_prior_receipts']));
+            foreach($scope['members'] as $i=>$m)if(isset($m['shared_paid_before_cents']))$canonical['members'][$i]['shared_paid_before_cents']=$m['shared_paid_before_cents'];
+        }
         return $canonical;
     }
     public static function assertScope(array $row,array $scope):void
