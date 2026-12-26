@@ -85,7 +85,7 @@ final class RedsysUnallocatedReturn
             self::need($repo->findByIdempotencyKey($db,$p['idempotency_key'],true)===null);
     }
 
-    private static function assertNoFiscalHandoff(PDO $db,string $order):void
+    public static function assertNoFiscalHandoff(PDO $db,string $order):void
     {
         self::need(self::rows($db,"SELECT q.ID FROM redsys_callback_queue q LEFT JOIN redsys_payment_intent i ON i.UUID_INTENT=q.UUID_INTENT
             LEFT JOIN redsys_notifications n ON n.ID=q.NOTIFICATION_ID

@@ -74,7 +74,7 @@ final class RedsysUnallocatedReceiptOwner
               AND n.STATUS='VALIDATED' AND n.SIGNATURE_VALID=1
               AND EXISTS(SELECT 1 FROM redsys_signed_callback_evidence e WHERE BINARY e.DS_ORDER=BINARY n.DS_ORDER
                 AND BINARY e.PAYLOAD_HASH=BINARY n.PAYLOAD_HASH AND e.STATUS='CAPTURED')
-              AND ((q.STATUS='INCIDENT' AND (c.case_id IS NULL OR (c.state='REVIEW' AND c.version=1)))
+              AND ((q.STATUS='INCIDENT' AND (c.case_id IS NULL OR (c.state='REVIEW' AND (c.version=1 OR JSON_UNQUOTE(JSON_EXTRACT(c.display_json,'$.allocation_status'))='CUSTODY_OPEN'))))
                 OR (q.STATUS='PROCESSED' AND c.version IN (1,2) AND c.state='REVIEW'))
             ORDER BY q.ID LIMIT 101",[$after]);
         $more=count($rows)>100;$rows=array_slice($rows,0,100);
@@ -93,12 +93,16 @@ final class RedsysUnallocatedReceiptOwner
             if (!$db->beginTransaction()) throw new \RuntimeException('FAC044 owner transaction unavailable');
             try {
                 CourseReceiptOwnershipJournal::assertEvidenceSifConnection($db);
-                $rows=self::rows($db,'SELECT STATUS FROM redsys_callback_queue WHERE ID=? FOR UPDATE',[$job]);
+                $rows=self::rows($db,'SELECT q.STATUS FROM redsys_callback_queue q JOIN redsys_notifications n ON n.ID=q.NOTIFICATION_ID
+                    WHERE q.ID=? AND BINARY n.DS_ORDER=BINARY ? FOR UPDATE',[$job,$order]);
                 self::need(count($rows)===1);
-                $case=$rows[0]['STATUS']==='PROCESSED'
+                $cases=new PendingRefundCases($db);
+                $case=$cases->revisitCustodyBalance($order,$apply);
+                $revisit=$case!==null;
+                if (!$revisit) $case=$rows[0]['STATUS']==='PROCESSED'
                     ? (new PendingRefundCases($db))->recordUnallocatedReceiptAssigned($job,$order,$apply)
                     : (new PendingRefundCases($db))->recordUnallocatedReceiptReview(self::lockedProof($db,$job,$order),$grants,$apply);
-                if ($rows[0]['STATUS']==='INCIDENT'&&$case==='REUSED')
+                if (!$revisit&&$rows[0]['STATUS']==='INCIDENT'&&$case==='REUSED')
                     $case=(new PendingRefundCases($db))->resolveUnallocatedFullReturn($job,$order,$apply);
                 if ($apply) {
                     if (!$db->commit()) throw new \RuntimeException('FAC044 owner commit uncertain');
@@ -284,7 +288,10 @@ final class RedsysUnallocatedReceiptOwner
         self::need($id>0&&$idpag>0);
         $rows=self::rows($db,"SELECT e.DS_ORDER FROM redsys_payment_intent i
             JOIN redsys_signed_callback_evidence e ON BINARY e.DS_ORDER=BINARY i.DS_ORDER
-            WHERE ((i.SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND i.SOURCE_ID=?) OR i.IDPAG=?)
+            WHERE ((i.SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND i.SOURCE_ID=?) OR i.IDPAG=?
+              OR (i.SOURCE_TYPE IN ('PACK','GRUP') AND (
+                JSON_CONTAINS(JSON_EXTRACT(i.SNAPSHOT_JSON,'$.items[*].inscription.ID'),CAST(? AS JSON))=1
+                OR JSON_CONTAINS(JSON_EXTRACT(i.SNAPSHOT_JSON,'$.items[*].inscription.ID'),JSON_QUOTE(?))=1)))
               AND e.RESPONSE_CODE REGEXP '^[0-9]{1,4}$' AND CAST(e.RESPONSE_CODE AS UNSIGNED)<=99 AND e.IMPORT>0
               AND NOT EXISTS (SELECT 1 FROM redsys_callback_queue q
                 JOIN redsys_notifications n ON n.ID=q.NOTIFICATION_ID
@@ -295,7 +302,7 @@ final class RedsysUnallocatedReceiptOwner
                 AND e.STATUS='CAPTURED' AND BINARY p.DS_ORDER=BINARY e.DS_ORDER
                 AND p.TIPUS_MOVIMENT='CHARGE' AND p.ESTAT='CONFIRMED' AND p.METODE='REDSYS'
                 AND p.IMPORT=e.IMPORT AND (SELECT SUM(a.IMPORT_ASSIGNAT) FROM payment_allocation a WHERE a.UUID_PAYMENT=p.UUID_PAYMENT)=p.IMPORT)
-              LIMIT 101 FOR UPDATE",[(string)$id,$idpag]);
+              LIMIT 101 FOR UPDATE",[(string)$id,$idpag,(string)$id,(string)$id]);
         self::need(count($rows)<=100);
         foreach (array_unique(array_column($rows,'DS_ORDER')) as $order)
             if (!RedsysReceiptDisposition::resolvedForCourseChange($db,$order))

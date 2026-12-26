@@ -746,3 +746,8 @@ Base main `701b6d852db3ebe11b0cf8d8933207684e347827`; #2181 @99b37d6, #2182 @9bd
 ## 26/12/2026 · Retorn íntegre de custòdia sense assignació
 
 [DEC-INTRA-FAC044-FULL-RETURN-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-FULL-RETURN-2026-12-26-01.md): terminal atòmic de dos moviments reals ja executats pel banc, només amb doble evidència signada, sense saldo, factures ni reserva, consumidor ordinari/quarantena i relectura UC071. Cap flag ni cron activats. Proves offline PASS; QA física NV. No GO; productors monetaris familiars complexos, rebuts amb saldo/retorn parcial/fiscalitat exigible i UC071 multiàmbit pendents.
+
+
+## 26/12/2026 · Saldo en custòdia i derivació múltiple
+
+[DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01.md). Cobrament sense assignar i retorns parcials reals acreditats amb dues fonts, journal monòton, saldo no utilitzable, exclusió de reutilització genèrica; sobreimport en quarantena i duplicat scoped; derivació signada a múltiples reserves natives i fence UC071 de membres. PHP/Node offline PASS. Cap flag ni cron activat. No GO: atribució positiva fiscal, productors sense reserva (REGAL assignat inclòs) i executor UC071 multiàmbit pendents, QA física NV.

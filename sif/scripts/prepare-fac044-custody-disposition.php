@@ -21,7 +21,11 @@ try {
         try {
             $q=$db->prepare("SELECT COUNT(*) FROM redsys_signed_callback_evidence WHERE DS_ORDER=? AND STATUS='REVIEW_REQUIRED'");
             $q->execute([$order]);
-            if ((int)$q->fetchColumn()>0) {
+            $quarantined=(int)$q->fetchColumn()>0;
+            $balance=\Prisma\Sif\Service\RedsysCustodyBalance::existingContext($db,$order);
+            if ($balance!==null) {
+                $fingerprint=$balance['fingerprint'];$evidence=$balance['proof']['evidence'];
+            } elseif ($quarantined) {
                 $proof=Quarantine::lockedProof($db,$order);
                 $fingerprint=Quarantine::display($proof)['quarantine_fingerprint'];
                 $evidence=$proof['evidence'];
@@ -39,18 +43,20 @@ try {
                 $evidence=[['sha256'=>$proof['original']['receipt_sha256'],'reported_cents'=>$proof['original']['bank_cents'],'response'=>'0000','status'=>'CAPTURED']];
                 }
             }
-            $assignments=[];
+            $assignments=[];$handoffs=[];
             foreach ($evidence as $item) {
                 if ((int)$item['response']>99) continue;
                 try {$assignments[]=Disposition::assignment($db,$order,$item['sha256']);}
                 catch (DomainException) {/* Missing canonical assignment is not positive proof. */}
+                try {$handoffs[]=Disposition::specialistHandoff($db,$order,$item['sha256']);}
+                catch (DomainException) {/* No independently attributable active monetary case. */}
             }
             $canCheckNoCapture=false;
             try {Disposition::assertNoCapture($db,$order);$canCheckNoCapture=true;}
             catch (DomainException) {}
             $result=['ds_order'=>$order,'custody_fingerprint'=>$fingerprint,'evidence'=>$evidence,
-                'canonical_assignments'=>$assignments,'no_capture_db_precondition'=>$canCheckNoCapture,
-                'bank_verified'=>false,'commercial_approved'=>false];
+                'canonical_assignments'=>$assignments,'specialist_handoffs'=>$handoffs,'no_capture_db_precondition'=>$canCheckNoCapture,
+                'bank_verified'=>false,'commercial_approved'=>false,'previous_custody_balance'=>$balance['previous']??null];
         } finally {if (!$db->inTransaction()||!$db->rollBack()) throw new RuntimeException('Context cleanup uncertain');}
     } finally {RedsysOrderCriticalSection::release($db,$lock);}
     echo json_encode($result,JSON_THROW_ON_ERROR)."\n";

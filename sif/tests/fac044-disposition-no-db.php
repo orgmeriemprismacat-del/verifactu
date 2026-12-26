@@ -38,3 +38,43 @@ reject(fn()=>\Prisma\Sif\Service\RedsysUnallocatedReturn::payloads('1234A',array
 \Prisma\Sif\Service\RedsysUnallocatedReturn::assertSelectedReceipt(['evidence'=>[['sha256'=>str_repeat('a',64),'response'=>'0000','reported_cents'=>7200]]],$facts);
 reject(fn()=>\Prisma\Sif\Service\RedsysUnallocatedReturn::assertSelectedReceipt(['evidence'=>[['sha256'=>str_repeat('b',64),'response'=>'0000','reported_cents'=>7200]]],$facts));
 echo "PASS signed full custody return pair; reject partial and divergent evidence\n";
+require dirname(__DIR__).'/src/Service/RedsysCustodyBalance.php';
+$bc=['decision'=>'CUSTODY_BALANCE_UNALLOCATED','uuid_payment'=>null,'amount_cents'=>7200,'receipt_sha256'=>str_repeat('a',64),
+    'capture_date'=>'2025-01-01 10:00:00','returns'=>[],'original_payer_returned'=>true,'no_fiscal_document_required'=>true,
+    'custody_only'=>true,'bank_balance_cents'=>7200];
+$cs=$bc+['assignment_sha256'=>null,'no_refund_due'=>false];
+$first=D::validateFacts($bc,$cs);
+check($first['bank_balance_cents']===7200 && $first['return_cents']===0);
+$b2=array_replace($bc,['returns'=>[['provider_ref'=>'R-1','cents'=>2000,'date'=>'2025-01-02 10:00:00']],'bank_balance_cents'=>5200]);
+$f2=D::validateFacts($b2,$b2+['assignment_sha256'=>null,'no_refund_due'=>false]);
+\Prisma\Sif\Service\RedsysCustodyBalance::assertExtension($first,$f2);
+$b3=array_replace($b2,['returns'=>[...$b2['returns'],['provider_ref'=>'R-2','cents'=>5200,'date'=>'2025-01-03 10:00:00']],'bank_balance_cents'=>0]);
+$f3=D::validateFacts($b3,$b3+['assignment_sha256'=>null,'no_refund_due'=>true]);
+\Prisma\Sif\Service\RedsysCustodyBalance::assertExtension($f2,$f3);
+$p2=\Prisma\Sif\Service\RedsysCustodyBalance::payloads('1234A',$f2);$p3=\Prisma\Sif\Service\RedsysCustodyBalance::payloads('1234A',$f3);
+check(count($p2)===2&&count($p3)===3&&array_intersect_key($p3,$p2)===$p2&&$p3['charge']['amount']==='72.00');
+foreach ($p3 as $p) check($p['idpag']===null&&$p['allocations']===[]&&strlen($p['idempotency_key'])<=120);
+reject(fn()=>\Prisma\Sif\Service\RedsysCustodyBalance::assertExtension($f2,$first));
+reject(fn()=>D::validateFacts($b2,$b2+['assignment_sha256'=>null,'no_refund_due'=>true]));
+foreach ([['bank_balance_cents'=>999],['custody_only'=>false],['returns'=>[$b2['returns'][0],$b2['returns'][0]]]] as $change) {
+    $bad=array_replace($b2,$change);reject(fn()=>D::validateFacts($bad,$bad+['assignment_sha256'=>null,'no_refund_due'=>false]));
+}
+echo "PASS monotonic partial custody and exact remainder; no duplicate refs or over-return\n";
+$reordered=$f2;
+ksort($reordered['returns'][0]);
+\Prisma\Sif\Service\RedsysCustodyBalance::assertExtension($reordered,$f3);
+$handoffBank=['decision'=>'ACCOUNTED_SPECIALIST_HANDOFF','uuid_payment'=>'10000000-0000-4000-8000-000000000001',
+    'amount_cents'=>7200,'receipt_sha256'=>str_repeat('a',64)];
+$handoffCommercial=$handoffBank+['assignment_sha256'=>str_repeat('b',64),'no_refund_due'=>false,
+    'remaining_assigned_reviewed'=>true,'handoff_sha256'=>str_repeat('c',64)];
+check(D::validateFacts($handoffBank,$handoffCommercial)['handoff_sha256']===str_repeat('c',64));
+foreach (['remaining_assigned_reviewed'=>false,'handoff_sha256'=>'invalid','no_refund_due'=>true] as $k=>$bad)
+    reject(fn()=>D::validateFacts($handoffBank,array_replace($handoffCommercial,[$k=>$bad])));
+echo "PASS specialist handoff needs separate signed assignment and reservation graph\n";
+require dirname(__DIR__).'/src/Service/RedsysQuarantinedReceiptOwner.php';
+$qp=['evidence'=>[['response'=>'0000','reported_cents'=>8000]]];
+check(\Prisma\Sif\Service\RedsysQuarantinedReceiptOwner::overcaptureCents($qp,7200)===800);
+check(\Prisma\Sif\Service\RedsysQuarantinedReceiptOwner::overcaptureCents($qp,8000)===null);
+$qp['evidence'][]=['response'=>'0000','reported_cents'=>7900];
+check(\Prisma\Sif\Service\RedsysQuarantinedReceiptOwner::overcaptureCents($qp,7200)===null);
+echo "PASS quarantine overcapture is diagnostic only and never chooses contradictory approvals\n";
