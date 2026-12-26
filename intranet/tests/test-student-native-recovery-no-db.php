@@ -22,4 +22,10 @@ $check(str_contains(IntranetStudentProfileRecovery::render($p,null,'Test'),'No s
 $check(str_contains(IntranetStudentProfileRecovery::PROFILE_SQL,'BINARY DNI=BINARY ?'));
 $check(str_contains(IntranetStudentProfileRecovery::ENROLLMENTS_SQL,'BINARY DNI=BINARY ?'));
 $check(str_contains(IntranetStudentProfileRecovery::ENROLLMENTS_SQL,'LIMIT 2001'));
+$notes=IntranetStudentNotesReader::render([['ID'=>1,'qui'=>'Test','data'=>'2026-12-26','observacio'=>'<unsafe>']],false);
+$recovered=IntranetStudentProfileRecovery::render($p+['TIPUS_DOCUMENT'=>'NIE','PAIS_EMISSOR_DOCUMENT'=>'ES','PAIS_DOMICILI'=>'FR'],$e,'Test',$notes);
+$check(str_contains($recovered,'NIE')&&str_contains($recovered,'País emissor')&&str_contains($recovered,'Inscrit [1]'));
+$check(str_contains($recovered,'&lt;unsafe&gt;')&&!str_contains($recovered,'<unsafe>'));
+$check(!str_contains($recovered,'amagar-observacio')&&!str_contains($recovered,'afegir-observacio'));
+$check(str_contains(IntranetStudentProfileRecovery::render($p,null,'Test',$notes),'&lt;unsafe&gt;'));
 echo "STUDENT_NATIVE_RECOVERY: $n PASS (no database)\n";

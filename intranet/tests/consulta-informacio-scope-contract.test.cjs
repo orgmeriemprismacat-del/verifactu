@@ -120,7 +120,10 @@ test('postal #2063 policy mirror matches canonical source and only enrolled moda
   assert.match(postal,/BINARY DNI=BINARY \?/);
   assert.match(postal,/IntranetConsultaInformacioPostalPolicy::validate/);
   assert.match(postal,/BINARY CONVERT/);
-  assert.match(reader,/PROVINCIA_NO_ACREDITADA/);
+  const province=readFileSync(join(app,'IntranetStudentProvince.php'),'utf8');
+  assert.match(mainRead,/IntranetStudentProvince::read\(\$web,\$e\['PAIS_DOMICILI'\]\?\?null,\$e\['Codi_Postal'\]\?\?null,\$e\['Poblacio'\]\?\?null\)/);
+  assert.match(province,/if \(!self::eligible\(\$country,\$postal,\$city\)\) return 'No acreditada'/);
+  assert.match(province,/count\(\$matches\)!==1/);
   const js=readFileSync(join(__dirname,'../public/js/alumnes-mostrar-alumne.js'),'utf8');
   assert.match(js,/scope === 'enrollment' && key === 'pais_domicili' && !!context.editToken/);
 });

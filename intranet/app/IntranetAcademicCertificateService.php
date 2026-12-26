@@ -172,6 +172,16 @@ final class IntranetAcademicCertificateService
         return hash('sha256',json_encode([$id,$type,$expected],JSON_THROW_ON_ERROR));
     }
 
+    /** Reviewed historical context is required even with the projection gate off.
+     * Revision zero denotes the original WEB identity, not an unchecked request. */
+    public static function assertPreviewContext(int $id,string $type,array $expected,int $revision,string $context): void
+    {
+        if ($revision !== ($expected['projection_revision']??0)
+            || !hash_equals(self::previewContext($id,$type,$expected),$context)) {
+            throw new RuntimeException('Les dades del certificat han canviat. Torna a previsualitzar-lo.',409);
+        }
+    }
+
     public static function preview(Intranet $intranet, int $id, string $type, string $dni): string
     {
         $expected = self::assertEligible($id, $type, $dni);
