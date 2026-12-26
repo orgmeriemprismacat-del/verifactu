@@ -185,3 +185,51 @@ $oldTransfer=P::plan('TRANSFER',[['movement_uuid'=>$root,'origin'=>123,'destinat
     [123=>['idpag'=>456,'before_cents'=>500],124=>['idpag'=>457,'before_cents'=>0]]);
 check(!isset($oldTransfer['custody_case_id'])&&P::normalizeStored($oldTransfer)===$oldTransfer);
 echo "PASS custody causal PREPARE/ACK, replay and unchanged legacy transfer journal\n";
+
+require dirname(__DIR__).'/src/Service/RedsysSpecialistExcessReservation.php';
+require dirname(__DIR__).'/src/Domain/DecimalAmount.php';
+$lot='30000000-0000-4000-8000-000000000010';
+$grant=['actor_id'=>'qa-operator','manage'=>true,'decide'=>true];
+$part=['enrollment_id'=>123,'cents'=>800,'paid_cents'=>8000,'protected_cents'=>7200,
+    'owner_key'=>str_repeat('a',64),'certificate_fingerprint'=>str_repeat('b',64)];
+$selection=['lots'=>[$lot=>$part],'grants'=>[$grant]];
+$bank=array_replace($handoffBank,['decision'=>'ACCOUNTED_SPECIALIST_RESERVE','reservation'=>$selection]);
+$commercial=$bank+['assignment_sha256'=>str_repeat('e',64),'no_refund_due'=>false,'remaining_assigned_reviewed'=>true];
+$verified=D::validateFacts($bank,$commercial);
+check($verified['reservation']['lots'][$lot]['cents']===800);
+$S=\Prisma\Sif\Service\RedsysSpecialistExcessReservation::class;
+$S::assertMemberExcess([$part],8000,7200);
+reject(fn()=>$S::assertMemberExcess([$part,$part],8000,7200));
+reject(fn()=>$S::assertMemberExcess([$part],8000,7100));
+reject(fn()=>$S::assertMemberExcess([$part],7900,7200));
+foreach(['cents'=>801,'protected_cents'=>7201,'owner_key'=>'invalid','enrollment_id'=>0] as $k=>$v){
+    $bad=$selection;$bad['lots'][$lot][$k]=$v;
+    reject(fn()=>D::validateFacts(array_replace($bank,['reservation'=>$bad]),array_replace($commercial,['reservation'=>$bad])));
+}
+$bad=$selection;$bad['grants'][0]['decide']=false;
+reject(fn()=>D::validateFacts(array_replace($bank,['reservation'=>$bad]),array_replace($commercial,['reservation'=>$bad])));
+$bad=$selection;$bad['lots'][$lot]['cents']=799;
+reject(fn()=>D::validateFacts($bank,array_replace($commercial,['reservation'=>$bad])));
+echo "PASS signed specialist excess, exact protected price, roster grants, aggregate member cap and divergent attestations\n";
+$line=['ID'=>'17','TOTAL'=>'100.00','DESC_IMPORT'=>'0.00','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'123'];
+$discount=['ID'=>'18','TOTAL'=>'-28.00','DESC_IMPORT'=>'28.00','SOURCE_TYPE'=>null,'SOURCE_ID'=>null];
+check(E::productLine([$line,$discount],123,7200)===17);
+check(E::productLine([$line],123,10000)===17);
+reject(fn()=>E::productLine([$line,$discount],123,7100));
+reject(fn()=>E::productLine([$line,$line],123,20000));
+reject(fn()=>E::productLine([$line,array_replace($discount,['SOURCE_ID'=>'124'])],123,7200));
+reject(fn()=>E::productLine([$line,array_replace($discount,['DESC_IMPORT'=>'27.00'])],123,7200));
+echo "PASS custody F1 with explicit discount lines; correct positive product allocation only\n";
+$one='30000000-0000-4000-8000-000000000011';
+$two='30000000-0000-4000-8000-000000000012';
+$u='30000000-0000-4000-8000-000000000013';
+$inv='30000000-0000-4000-8000-000000000014';
+$raw=[$one=>['IMPORT'=>'12.00'],$two=>['IMPORT'=>'16.00']];
+$logical=[['UUID_MOVEMENT'=>$one,'UUID_PAYMENT'=>$u,'UUID_FACTURA'=>$inv,'ID_FACTURA_LINIA'=>17,
+    'ID_INSC_DESTI'=>123,'MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','CURRENCY'=>'EUR','IMPORT'=>'12.00']];
+$logical[]=array_replace($logical[0],['UUID_MOVEMENT'=>$two,'IMPORT'=>'16.00']);
+check(array_keys(E::priorLogicalGraph($raw,array_reverse($logical),$u,$inv,17,123))===[$one,$two]);
+reject(fn()=>E::priorLogicalGraph($raw,[$logical[0]],$u,$inv,17,123));
+foreach(['UUID_MOVEMENT'=>$one,'ID_INSC_DESTI'=>124,'IMPORT'=>'15.99','ID_FACTURA_LINIA'=>18] as $k=>$v)
+    reject(fn()=>E::priorLogicalGraph($raw,[$logical[0],array_replace($logical[1],[$k=>$v])],$u,$inv,17,123));
+echo "PASS prior historical/direct physical roots exactly conserved with canonical F1 attribution\n";

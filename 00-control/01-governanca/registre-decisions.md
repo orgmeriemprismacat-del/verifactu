@@ -5278,3 +5278,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 - 26/12/2026 · [DEC-INTRA-FAC044-UC071-ORDINARY-SCOPE-2026-12-26-01](./DEC-INTRA-FAC044-UC071-ORDINARY-SCOPE-2026-12-26-01.md): executor privat UC071 ordinari amb mapping independent de documents existents, segell multiàmbit i projecció compartida; reserva excedent atòmica. Increment parcial, saldos preexistents i terminals especialistes pendents, NO GO i flags OFF.
 
 - 26/12/2026 · [DEC-INTRA-FAC044-CUSTODY-PREEXISTING-2026-12-26-01](./DEC-INTRA-FAC044-CUSTODY-PREEXISTING-2026-12-26-01.md): atribució CURS amb fraccions prèvies directes acreditades en mateixa F1, digest de graf i PREPARE/ACK absolut; increment parcial, terminals especialistes pendents, NO GO i flags OFF.
+
+- 26/12/2026 · [DEC-INTRA-FAC044-SPECIALIST-CUSTODY-GRAPH-2026-12-26-01](./DEC-INTRA-FAC044-SPECIALIST-CUSTODY-GRAPH-2026-12-26-01.md): reserva especialitzada PACK/GRUP acreditada de duplicat/excés i atribució CURS F1 amb descomptes i graf històric mateix àmbit; QA física NV, flags OFF, terminal fiscal/multiàmbit nou pendent.

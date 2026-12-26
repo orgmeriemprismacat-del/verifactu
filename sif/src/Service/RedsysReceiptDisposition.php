@@ -72,11 +72,11 @@ final class RedsysReceiptDisposition
         $decision=$b['decision']??null;
         $payment=$b['uuid_payment']??null;$amount=$b['amount_cents']??null;
         $hash=$b['receipt_sha256']??null;$assignment=$c['assignment_sha256']??null;
-        self::need(in_array($decision,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE','FULL_RETURN_UNALLOCATED','CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF','CUSTODY_ASSIGN_GIFT_INVOICE','CUSTODY_ASSIGN_GIFT_REMAINDER','CUSTODY_ASSIGN_ENROLLMENT_INVOICE','CUSTODY_ASSIGN_ENROLLMENT_REMAINDER'],true)
+        self::need(in_array($decision,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE','FULL_RETURN_UNALLOCATED','CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF','ACCOUNTED_SPECIALIST_RESERVE','CUSTODY_ASSIGN_GIFT_INVOICE','CUSTODY_ASSIGN_GIFT_REMAINDER','CUSTODY_ASSIGN_ENROLLMENT_INVOICE','CUSTODY_ASSIGN_ENROLLMENT_REMAINDER'],true)
             && ($c['decision']??null)===$decision && ($c['uuid_payment']??null)===$payment
             && ($c['amount_cents']??null)===$amount&&($c['receipt_sha256']??null)===$hash
             && is_bool($c['no_refund_due']??null)
-            && (in_array($decision,['CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF'],true)||$c['no_refund_due']===true)
+            && (in_array($decision,['CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF','ACCOUNTED_SPECIALIST_RESERVE'],true)||$c['no_refund_due']===true)
             && is_int($amount)&&$amount>=0&&$amount<=999999999999);
         $result=['decision'=>$decision,'uuid_payment'=>$payment,'amount_cents'=>$amount,
             'receipt_sha256'=>$hash,'assignment_sha256'=>$assignment];
@@ -98,6 +98,14 @@ final class RedsysReceiptDisposition
                 && CourseReceiptOwnershipJournal::uuid($c['invoice_uuid']??null));
             $result+=['bank_balance_cents'=>$balance,'return_cents'=>$returned,'returns_sha256'=>$returnsHash,
                 'invoice_uuid'=>$c['invoice_uuid']];
+        }
+        elseif ($decision==='ACCOUNTED_SPECIALIST_RESERVE') {
+            self::need(CourseReceiptOwnershipJournal::uuid($payment)&&CourseReceiptOwnershipJournal::sha($hash)
+                &&CourseReceiptOwnershipJournal::sha($assignment)&&$amount>0&&$c['no_refund_due']===false
+                &&($c['remaining_assigned_reviewed']??null)===true);
+            $reservation=RedsysSpecialistExcessReservation::selection($c['reservation']??null,$amount);
+            self::need(RedsysSpecialistExcessReservation::selection($b['reservation']??null,$amount)===$reservation);
+            $result+=['reservation'=>$reservation,'remaining_assigned_reviewed'=>true];
         }
         elseif ($decision==='ACCOUNTED_SPECIALIST_HANDOFF') {
             self::need(CourseReceiptOwnershipJournal::uuid($payment)&&CourseReceiptOwnershipJournal::sha($hash)
