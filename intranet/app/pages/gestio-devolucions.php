@@ -90,6 +90,17 @@ try {
             throw new RuntimeException('Invalid proof',409);
         }
         $action=$_POST['action']??'';
+        if (in_array($action,['entity_preview_receipt','entity_confirm_receipt'],true)) {
+            if (!$register) throw new RuntimeException('Unavailable',403);
+            $cmd=['action'=>$action,'name'=>$name,'case_id'=>$_POST['case_id']??null,
+                'version'=>filter_var($_POST['version']??null,FILTER_VALIDATE_INT),
+                'digest'=>hash_file('sha256',$file['tmp_name'])];
+            if($action==='entity_confirm_receipt')$cmd['preview_hash']=$_POST['preview_hash']??null;
+            $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode($result,JSON_THROW_ON_ERROR);
+            exit;
+        }
         $new=in_array($action,['preview_registration','confirm_registration'],true);
         $review=in_array($action,['review_receipt','preview_registration'],true);
         if (!($new && $register) && !in_array($action,['review_receipt','link_receipt'],true)) throw new RuntimeException('Invalid action',409);
@@ -141,6 +152,15 @@ try {
     }
     if ($post) {
         $cmd=json_decode(file_get_contents('php://input',false,null,0,8193),true,5,JSON_THROW_ON_ERROR);
+        if (in_array($cmd['action']??null,['entity_decide','entity_confirm_fiscal'],true)) {
+            if (!is_string($cmd['case_id']??null) || !is_int($cmd['version']??null))
+                throw new RuntimeException('Invalid entity command',409);
+            $cmd['name']=$name;
+            $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode($result,JSON_THROW_ON_ERROR);
+            exit;
+        }
         if (($cmd['action']??null)==='import_staged') {
             if (!$intake || count($cmd)!==2 || !is_string($cmd['evidence_id']??null)) {
                 throw new RuntimeException('Unavailable',403);

@@ -1,3 +1,7 @@
+## 2026-12-26 · DEC-INTRA-FAC044-USOC-ENTITY-TERMINAL-2026-12-26 — Terminal de devolució quota USOC entitat
+
+**ACORDADA per Meriem:** decisió econòmica i fiscal separades, UC074/UC005 i rebut UC028 signat, sense saldo d'alumne ni activació de flags. [Decisió i evidència](./DEC-INTRA-FAC044-USOC-ENTITY-TERMINAL-2026-12-26.md). 20 comprovacions locals PASS; QA física NV.
+
 ## 2026-12-26 · DEC-INTRA-AL005-GESTIO-NOTES-2026-12-26-01 — Observacions generals a GESTIÓ
 
 **ACORDADA per Meriem:** `aobservacions` és a `gestio_dev`; corregir el propietari de lectura i escriptura de Consulta alumne DEV. WEB continua acreditant DNI, GESTIÓ conserva notes, escriptor dedicat i ACL/CSRF intactes. La taula de projecció acadèmica absent té DDL manual preexistent; no s'executa ni es canvien flags. [Decisió i preparació](./DEC-INTRA-AL005-GESTIO-NOTES-2026-12-26-01.md). Codi candidat, QA física NV.
