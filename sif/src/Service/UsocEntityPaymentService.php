@@ -26,13 +26,13 @@ final class UsocEntityPaymentService
      * No inference of payer, amount or debt eligibility from WEB. */
     public function registerFencedEntityInvoice(
         \PDO $sifDb, \PDO $web, string $uuidInvoice, array $input,
-        array $auditContext, PaymentActionAttempt $attempt
+        array $auditContext, PaymentActionAttempt $attempt, ?callable $beforeCommit = null
     ): array {
         $case=$this->cases->findByEntityInvoice($sifDb,$uuidInvoice);
         if ($case===null) throw SifException::conflict('Invoice is not linked to a USOC financing case');
         $scope=self::entityScope($case);
         return CourseCancellationIngressFence::withExistingDebt($sifDb,$web,$scope['id'],$scope['idpag'],
-            fn()=> $this->registerAudited($sifDb,$uuidInvoice,$input,$auditContext,$attempt,$scope));
+            fn()=> $this->registerAudited($sifDb,$uuidInvoice,$input,$auditContext,$attempt,$scope,$beforeCommit));
     }
 
     private static function entityScope(array $case):array
@@ -106,7 +106,7 @@ final class UsocEntityPaymentService
     }
 
     private function registerAudited(
-        \PDO $db, string $uuidInvoice, array $input, array $context, ?PaymentActionAttempt $attempt, ?array $frozenScope=null
+        \PDO $db, string $uuidInvoice, array $input, array $context, ?PaymentActionAttempt $attempt, ?array $frozenScope=null, ?callable $beforeCommit=null
     ): array
     {
         $events = $this->paymentEvents ?? new PaymentActionEventRepository(new UuidGenerator());
@@ -114,14 +114,18 @@ final class UsocEntityPaymentService
         $case = null;
         $attempt ??= $gateway->begin(array_merge($context, ['action' => 'CREATE', 'reason_code' => 'UC086_USOC_ENTITY']));
         $payment = $gateway->runStarted($attempt,
-            function (\PDO $db) use ($uuidInvoice, $input, &$case, $frozenScope): array {
+            function (\PDO $db) use ($uuidInvoice, $input, &$case, $frozenScope, $beforeCommit): array {
                 $uuidInvoice = trim($uuidInvoice);
                 if ($uuidInvoice === '') { throw SifException::validation('Missing USOC entity invoice UUID'); }
                 $case = $this->cases->findByEntityInvoice($db, $uuidInvoice, true);
                 if ($case === null) { throw SifException::conflict('Invoice is not linked to a USOC financing case'); }
                 if ($frozenScope!==null && self::entityScope($case)!==$frozenScope)
                     throw SifException::conflict('USOC original entity payment binding changed');
-                return $this->manualPayments->registerByUuidInTransaction($db, $uuidInvoice, $input);
+                $registered=$this->manualPayments->registerByUuidInTransaction($db, $uuidInvoice, $input);
+                // The caller's durable receipt ACK shares the money commit;
+                // reconciliation and notifications remain postcommit phases.
+                if($beforeCommit!==null)$beforeCommit($db,$registered,$case);
+                return $registered;
             });
         // Payment is committed. Reconciliation is a distinct audited phase;
         // its failure cannot roll back or repeat the already confirmed charge.

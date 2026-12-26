@@ -27,13 +27,13 @@ final class UsocEntityInvoiceService
     private UsocFinancingCaseRepository $cases;
     private UsocCommercialStager $commercialStager;
 
-    public function issueEntityFromExplicitInput(\PDO $sifDb, \PDO $legacyDb, array $input): array
+    public function issueEntityFromExplicitInput(\PDO $sifDb, \PDO $legacyDb, array $input, ?callable $beforeCommit = null): array
     {
         $this->assertExplicitEntityInput($input);
         $idpag = $this->positiveInt($input['idpag'], 'Invalid USOC IDPAG');
         $inscriptionId = $this->positiveInt($input['id_insc'], 'Invalid USOC inscription ID');
         $result=CourseCancellationIngressFence::withCurrentEnrollment($sifDb,$legacyDb,$inscriptionId,$idpag,
-            fn():array=>$this->issueOwned($sifDb,$legacyDb,$input,$inscriptionId,$idpag));
+            fn():array=>$this->issueOwned($sifDb,$legacyDb,$input,$inscriptionId,$idpag,$beforeCommit));
         // Fiscal issuance/case binding already committed and the original
         // edition exclusion released. Never report issuance failed if
         // invitation publication is not yet possible.
@@ -44,7 +44,7 @@ final class UsocEntityInvoiceService
         return $result;
     }
 
-    private function issueOwned(\PDO $sifDb,\PDO $legacyDb,array $input,int $inscriptionId,int $idpag):array
+    private function issueOwned(\PDO $sifDb,\PDO $legacyDb,array $input,int $inscriptionId,int $idpag,?callable $beforeCommit):array
     {
         $studentAmount = $this->positiveMoney($input['student_amount'], 'Invalid USOC student amount');
         $entityAmount = $this->positiveMoney($input['amount'], 'Invalid USOC entity amount');
@@ -73,17 +73,23 @@ final class UsocEntityInvoiceService
             $payload,
             $input
         );
-        $result = $this->invoices->issueInvoice($payload);
-        $case = $this->cases->recordEntityInvoice(
-            $sifDb,
-            $inscriptionId,
-            $idpag,
-            (string) $input['student_invoice_uuid'],
-            (string) $result['uuid_factura'],
-            $studentAmount,
-            $entityAmount,
-            (string) ($input['correlation_id'] ?? ('USOC|ID_INSC:' . $inscriptionId))
-        );
+        // Bind the case and the optional authenticated workspace acknowledgement
+        // inside the issuer's transaction, including an exact idempotent replay.
+        // A failed binding must never leave a new unowned fiscal document.
+        $case = null;
+        $result = $this->invoices->issueInvoice($payload,
+            function (\PDO $tx, array $issued) use ($input,$inscriptionId,$idpag,$studentAmount,$entityAmount,$beforeCommit,&$case): void {
+                $this->cases->requireForEntityInvoice($tx,$inscriptionId,$idpag,
+                    (string)$input['student_invoice_uuid'],$studentAmount,$entityAmount);
+                $this->studentInvoices->assertMatches($tx,(string)$input['student_invoice_uuid'],
+                    $inscriptionId,$idpag,$studentAmount);
+                $case = $this->cases->recordEntityInvoice($tx,$inscriptionId,$idpag,
+                    (string)$input['student_invoice_uuid'],(string)$issued['uuid_factura'],
+                    $studentAmount,$entityAmount,
+                    (string)($input['correlation_id'] ?? ('USOC|ID_INSC:' . $inscriptionId)));
+                if($beforeCommit!==null)$beforeCommit($tx,$issued,$case);
+            });
+        if($case===null)throw SifException::conflict('USOC entity invoice has no committed case binding');
         $result['usoc_case'] = $case;
         $result['payment_registered'] = false;
         $result['student_invoice_uuid'] = (string) $input['student_invoice_uuid'];
