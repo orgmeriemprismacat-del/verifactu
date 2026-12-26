@@ -482,20 +482,18 @@ final class UsocCancellationExecutionService
         if ($decision['economic_action'] === 'REFUND') {
             $progress['phase'] = 'ECONOMIC_REQUESTED';
             $this->checkpoint($db, $requestId, $role, $progress);
-            $register = fn (): array => $this->refunds->registerByUuid(
-                $db,
-                $invoiceUuid,
-                [
-                    'idempotency_key' => $this->stableKey($requestId, $role, 'REFUND'),
-                    'amount' => $decision['refund_amount'],
-                    'movement_date' => $decision['refund_movement_date'],
-                    'reference' => $decision['refund_reference'],
-                    'bank' => $decision['refund_bank'],
-                    'notes' => $decision['economic_reason'],
-                    'source_enrollment_id' => $idInsc,
-                    'correlation_id' => $this->stableKey($requestId, $role, 'REFUND'),
-                ]
-            );
+            $refundInput=[
+                'idempotency_key' => $this->stableKey($requestId, $role, 'REFUND'),
+                'amount' => $decision['refund_amount'],
+                'movement_date' => $decision['refund_movement_date'],
+                'reference' => $decision['refund_reference'],
+                'bank' => $decision['refund_bank'],
+                'notes' => $decision['economic_reason'],
+                'correlation_id' => $this->stableKey($requestId, $role, 'REFUND'),
+            ];
+            $register = $role==='entity'&&UsocEntityRefundOwner::selected()
+                ? fn():array=>UsocEntityRefundOwner::register($db,$this->refunds,$idInsc,$invoiceUuid,$refundInput)
+                : fn():array=>$this->refunds->registerByUuid($db,$invoiceUuid,$refundInput+['source_enrollment_id'=>$idInsc]);
             $refund = $auditContext === null ? $register() : (new PaymentActionGateway(
                 $db, new \Prisma\Sif\Database\TransactionRunner($db),
                 new \Prisma\Sif\Repository\PaymentActionEventRepository(new \Prisma\Sif\Domain\UuidGenerator())

@@ -62,8 +62,7 @@ final class UsocCancellationRefundPreflightService
                     'movement_date' => (string) ($decision['refund_movement_date'] ?? ''),
                     'reference' => (string) ($decision['refund_reference'] ?? ''),
                     'bank' => (string) ($decision['refund_bank'] ?? ''),
-                    'source_enrollment_id' => $enrollmentId,
-                ]
+                ] + ($role==='entity'&&UsocEntityRefundOwner::selected()?[]:['source_enrollment_id'=>$enrollmentId])
             );
             (new PaymentPayloadValidator())->validate($rawPayload);
             $dateText = (string) ($decision['refund_movement_date'] ?? '');
@@ -102,6 +101,11 @@ final class UsocCancellationRefundPreflightService
             // Reconcile both payers first. Never confuse the shared ID_INSC
             // balance with funds attributable to each payer's own invoice.
             foreach ($refunds as $role => $refund) {
+                if($role==='entity'&&UsocEntityRefundOwner::selected()){
+                    if(UsocEntityRefundOwner::lockedAvailable($db,$enrollmentId,$refund['uuid_factura'])<$refund['amount'])
+                        throw SifException::conflict('USOC entity refund exceeds independent invoice funds');
+                    continue;
+                }
                 $reconciliation->reconcile(
                     $enrollmentId,
                     [['uuid_factura' => $refund['uuid_factura']]],
@@ -110,6 +114,7 @@ final class UsocCancellationRefundPreflightService
             }
 
             foreach ($refunds as $role => $refund) {
+                if($role==='entity'&&UsocEntityRefundOwner::selected())continue;
                 if ($this->directAvailableCents(
                     $db,
                     $enrollmentId,

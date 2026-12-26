@@ -36,6 +36,7 @@ final class PaymentService
             );
         }
 
+        UsocEntityRefundOwner::assertRoute($db,$payload);
         PaymentSingleRecipientGuard::assertSupportedRequest($payload);
         $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
         $payload['idempotency_key'] = $idempotencyKey;
