@@ -2114,7 +2114,7 @@ final class PendingRefundCases
         $repo=new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator());
         $event=$owner->event($repo->appendCustodyEnrollmentAllocation($this->db,$owner));
         self::requireValid(RedsysCustodyEnrollmentAssignment::verify($this->db,$order,$event));
-        $needsProjection=$event['account']['web']['paid_cents']===0;
+        $needsProjection=$event['account']['web']['paid_cents']===RedsysCustodyEnrollmentAssignment::paidBefore($event['account']);
         $display['allocation_status']=$needsProjection?'CUSTODY_ENROLLMENT_PROJECTION_PENDING':'CUSTODY_ENROLLMENT_ASSIGNED';
         $display['fiscal_status']='ACCOUNTED';$display['custody_balance_cents']=0;
         $display['custody_invoice_uuid']=$event['account']['invoice_uuid'];
@@ -2145,7 +2145,7 @@ final class PendingRefundCases
         $event=$proof['event'];$a=$event['account'];
         $expected=TransitionalEnrollmentPaymentProjection::plan('CUSTODY_CHARGE',[
             ['movement_uuid'=>$event['root_uuid'],'origin'=>null,'destination'=>$a['id'],'cents'=>$a['amount_cents']]],
-            [$a['id']=>['idpag'=>$a['idpag'],'before_cents'=>0]],$case);
+            [$a['id']=>['idpag'=>$a['idpag'],'before_cents'=>RedsysCustodyEnrollmentAssignment::paidBefore($a)]],$case);
         self::requireValid($state!==null&&$state['acknowledged']===true&&$state['plan']===$expected);
         $r=$this->query('SELECT * FROM pending_refund_case WHERE case_id=? FOR UPDATE',[$case])->fetch(PDO::FETCH_ASSOC);
         $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);

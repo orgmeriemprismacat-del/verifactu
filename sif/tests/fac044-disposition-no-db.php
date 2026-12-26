@@ -127,10 +127,14 @@ $scope=E::scope($intent,$snapshot);
 check($scope['amount_cents']===7200&&$scope['contract_cents']===10000&&$scope['id']===123&&$scope['idpag']===456);
 foreach(['SOURCE_TYPE'=>'PACK','SOURCE_ID'=>'124','IDPAG'=>'457','EXPECTED_AMOUNT'=>'71.00','CURRENCY'=>'USD'] as $k=>$v)
     reject(fn()=>E::scope(array_replace($intent,[$k=>$v]),$snapshot));
-foreach(['paid_before'=>'1.00','contract_total'=>'71.00','before_payment_invoice_uuid'=>null,'idpag'=>457] as $k=>$v){
+foreach(['paid_before'=>'29.00','contract_total'=>'71.00','before_payment_invoice_uuid'=>null,'idpag'=>457] as $k=>$v){
     $bad=$snapshot;$bad['payment'][$k]=$v;reject(fn()=>E::scope($intent,$bad));
 }
-echo "PASS CURS custody assignment; exact signed identity and first fraction only\n";
+$prior=$snapshot;$prior['payment']['paid_before']='28.00';
+$priorScope=E::scope($intent,$prior);
+check(E::paidBefore($priorScope)===2800&&E::paidBefore($scope)===0);
+check($priorScope['amount_cents']===7200&&$priorScope['contract_cents']===10000);
+echo "PASS CURS custody assignment; exact intent and preexisting fraction bounded by contract\n";
 
 $enrollRemBank=array_replace($remBank,['decision'=>'CUSTODY_ASSIGN_ENROLLMENT_REMAINDER']);
 $enrollRemCommercial=array_replace($remCommercial,['decision'=>'CUSTODY_ASSIGN_ENROLLMENT_REMAINDER']);
@@ -151,13 +155,22 @@ check($projection['custody_case_id']===$case&&$projection['refund_case_id']===nu
 check(P::normalizeStored($projection)===$projection&&P::recoveryDisposition($projection,[123=>0])==='APPLY'
     &&P::recoveryDisposition($projection,[123=>5200])==='ALREADY_APPLIED');
 reject(fn()=>P::recoveryDisposition($projection,[123=>7200]));
-reject(fn()=>P::plan('CUSTODY_CHARGE',[$effect],[123=>['idpag'=>456,'before_cents'=>1]],$case));
+$priorPlan=P::plan('CUSTODY_CHARGE',[$effect],[123=>['idpag'=>456,'before_cents'=>2800]],$case);
+check($priorPlan['rows']===[['enrollment_id'=>123,'idpag'=>456,'before_cents'=>2800,'after_cents'=>8000]]);
+check(P::normalizeStored($priorPlan)===$priorPlan&&P::recoveryDisposition($priorPlan,[123=>2800])==='APPLY'
+    &&P::recoveryDisposition($priorPlan,[123=>8000])==='ALREADY_APPLIED');
+reject(fn()=>P::recoveryDisposition($priorPlan,[123=>5200]));
+reject(fn()=>P::plan('CUSTODY_CHARGE',[$effect],[123=>['idpag'=>456,'before_cents'=>-1]],$case));
 reject(fn()=>P::plan('CUSTODY_CHARGE',[array_replace($effect,['origin'=>456])],$base,$case));
 reject(fn()=>P::normalizeStored(array_replace($projection,['custody_case_id'=>'20000000-0000-4000-8000-000000000001'])));
 $oldAccount=['schema'=>'FAC044_CUSTODY_ENROLLMENT_ACCOUNT_V1','web'=>['paid_cents'=>0,'state'=>'M','paid_date'=>null]];
 $ordered=$oldAccount;ksort($ordered['web']);
 check(E::accountDigest($oldAccount)===E::accountDigest($ordered));
 check(E::accountDigest($oldAccount)===\Prisma\Sif\Service\RedsysCustodyGiftAssignment::digest($oldAccount));
+$priorAccount=$oldAccount+['paid_before_cents'=>2800,'prior_sha256'=>str_repeat('a',64)];
+$priorAccount['web']['paid_cents']=2800;
+check(E::accountDigest($priorAccount)!==E::accountDigest($oldAccount));
+check(E::accountDigest($priorAccount)!==E::accountDigest(array_replace($priorAccount,['prior_sha256'=>str_repeat('b',64)])));
 echo "PASS custody projection canonical absolute target and idempotent retry; altered scope and legacy JSON ordering\n";
 $prepId='30000000-0000-4000-8000-000000000004';$ackId='30000000-0000-4000-8000-000000000005';
 $prepareRow=['UUID_EVENT'=>$prepId,'RESOURCE_TYPE'=>'TRANSITIONAL_FUND_PROJECTION','RESOURCE_ID'=>'123',

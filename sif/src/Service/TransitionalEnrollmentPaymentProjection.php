@@ -41,7 +41,7 @@ final class TransitionalEnrollmentPaymentProjection
         foreach ($deltas as $id=>$delta) {
             $before=$baseline[$id]['before_cents']??null;$idpag=$baseline[$id]['idpag']??null;
             if (!self::moneyInt($before)||!self::id($idpag)||isset($idpags[$idpag])
-                ||$delta===0||!self::moneyInt($before+$delta)||($kind==='CUSTODY_CHARGE'&&$before!==0))
+                ||$delta===0||!self::moneyInt($before+$delta))
                 throw new \DomainException('REVIEW: invalid or shared WEB baseline');
             $idpags[$idpag]=true;
             $rows[]=['enrollment_id'=>$id,'idpag'=>$idpag,'before_cents'=>$before,'after_cents'=>$before+$delta];
@@ -77,7 +77,7 @@ final class TransitionalEnrollmentPaymentProjection
             $before=$row['before_cents']??null;$after=$row['after_cents']??null;
             if (!self::id($id)||$id<=$last||!self::id($idpag)||isset($idpags[$idpag])
                 ||!self::moneyInt($before)||!self::moneyInt($after)||$before===$after
-                ||($kind==='REFUND'&&$after>$before)||($kind==='CUSTODY_CHARGE'&&($before!==0||$after<=0))) throw new \DomainException('REVIEW: invalid journal row');
+                ||($kind==='REFUND'&&$after>$before)||($kind==='CUSTODY_CHARGE'&&$after<=$before)) throw new \DomainException('REVIEW: invalid journal row');
             $last=$id;$idpags[$idpag]=true;$net+=$after-$before;
             $normalized[]=['enrollment_id'=>$id,'idpag'=>$idpag,'before_cents'=>$before,'after_cents'=>$after];
         }
@@ -286,7 +286,7 @@ final class TransitionalEnrollmentPaymentProjection
         $proof=RedsysCustodyEnrollmentAssignment::projectionProof($db,$case);
         $e=$proof['event'];$a=$e['account'];
         return $this->prepare($db,'CUSTODY_CHARGE',[$e['root_uuid']],
-            [$a['id']=>['idpag'=>$a['idpag'],'before_cents'=>0]],
+            [$a['id']=>['idpag'=>$a['idpag'],'before_cents'=>RedsysCustodyEnrollmentAssignment::paidBefore($a)]],
             RedsysCustodyEnrollmentAssignment::audit($e['ds_order']),$proof,false);
     }
 
@@ -435,14 +435,9 @@ final class TransitionalEnrollmentPaymentProjection
                     ||$m['UUID_CREDIT']!==null||$m['CURRENCY']!=='EUR'||$m['UUID_PAYMENT']!==$a['payment_uuid']
                     ||$m['UUID_FACTURA']!==$a['invoice_uuid']||(int)$m['ID_FACTURA_LINIA']!==$a['line_id']
                     ||(int)$m['ID_INSC_DESTI']!==$a['id']||$n!==$a['amount_cents']
-                    ||($a['web']['paid_cents']??null)!==0)
+                    ||($a['web']['paid_cents']??null)!==RedsysCustodyEnrollmentAssignment::paidBefore($a))
                     throw new \DomainException('REVIEW: custody root differs');
-                // This is the first attributed receipt. A net-zero pair of
-                // unexpected movements is not equivalent to the original root.
-                if(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE
-                    (ID_INSC_ORIGEN=? OR ID_INSC_DESTI=?) AND UUID_MOVEMENT<>? LIMIT 1 FOR UPDATE',
-                    [$a['id'],$a['id'],$uuid])!==[])
-                    throw new \DomainException('REVIEW: custody enrollment ledger changed');
+                RedsysCustodyEnrollmentAssignment::assertPrior($db,$a,$uuid);
                 $out[]=['movement_uuid'=>$uuid,'origin'=>null,'destination'=>$a['id'],'cents'=>$n];
                 continue;
             }
@@ -684,7 +679,7 @@ final class TransitionalEnrollmentPaymentProjection
             if($p['kind']==='CUSTODY_CHARGE'){
                 $proof=RedsysCustodyEnrollmentAssignment::projectionProof($sif,$p['custody_case_id']);
                 $event=$proof['event'];$a=$event['account'];
-                if($p['movements']!==[$event['root_uuid']]||$base!==[$a['id']=>['idpag'=>$a['idpag'],'before_cents'=>0]])
+                if($p['movements']!==[$event['root_uuid']]||$base!==[$a['id']=>['idpag'=>$a['idpag'],'before_cents'=>RedsysCustodyEnrollmentAssignment::paidBefore($a)]])
                     throw new \DomainException('REVIEW: original custody projection scope differs');
                 RedsysCustodyEnrollmentAssignment::assertRecoveryWeb($web,$proof,$p);
             }

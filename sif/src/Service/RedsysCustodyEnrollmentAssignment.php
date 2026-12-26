@@ -63,13 +63,15 @@ final class RedsysCustodyEnrollmentAssignment
         $id=self::id($intent['SOURCE_ID']??null);$idpag=self::id($intent['IDPAG']??null);
         $amount=self::cents($intent['EXPECTED_AMOUNT']??null);
         $contract=self::cents($p['contract_total']??$i['A_PAGAR']??null);
+        $paid=self::cents($p['paid_before']??null);
         self::need(self::id($i['ID']??null)===$id&&self::id($i['IDPAG']??null)===$idpag
             &&self::id($p['idpag']??null)===$idpag&&self::cents($p['amount']??null)===$amount
-            &&self::cents($p['paid_before']??null)===0&&$amount>0&&$amount<=$contract
+            &&$paid>=0&&$amount>0&&$amount<=$contract-$paid
             &&self::cents($i['A_PAGAR']??null)===$contract&&is_array($snapshot['confirmed_billing']??null));
         foreach(['ANY','MES','CURS'] as $k)self::need(is_scalar($i[$k]??null)&&(string)$i[$k]!=='');
         return ['id'=>$id,'idpag'=>$idpag,'amount_cents'=>$amount,'contract_cents'=>$contract,
-            'invoice_uuid'=>$p['before_payment_invoice_uuid'],'edition'=>(string)$i['ANY'].':'.(string)$i['MES'].':'.(string)$i['CURS']];
+            'invoice_uuid'=>$p['before_payment_invoice_uuid'],'edition'=>(string)$i['ANY'].':'.(string)$i['MES'].':'.(string)$i['CURS']]
+            +($paid>0?['paid_before_cents'=>$paid]:[]);
     }
 
     public static function accountDigest(array $a):string
@@ -95,12 +97,12 @@ final class RedsysCustodyEnrollmentAssignment
         $rows=self::rows($web,'SELECT ID,IDPAG,TIPUS_INSC,A_PAGAR,PAGAMENT,DATA_BAIXA,`INSC CURS` AS state,`DATA PAG` AS paid_date,`ANY`,MES,CURS
             FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2 FOR UPDATE',[$scope['idpag']]);
         self::need(count($rows)===1);
-        $r=$rows[0];
+        $r=$rows[0];$paid=self::paidBefore($scope);$target=$paid+$scope['amount_cents'];
         self::need(self::id($r['ID'])===$scope['id']&&self::id($r['IDPAG'])===$scope['idpag']
             &&in_array($r['TIPUS_INSC'],[null,'','I'],true)&&in_array($r['state'],['0','1','M'],true)
             &&in_array((string)$r['DATA_BAIXA'],['','0000-00-00','0000-00-00 00:00:00'],true)
-            &&self::cents($r['A_PAGAR'])===$scope['contract_cents']&&in_array(self::cents($r['PAGAMENT']),[0,$scope['amount_cents']],true)
-            &&(self::cents($r['PAGAMENT'])===0?in_array($r['paid_date'],[null,''],true):($scope['contract_cents']!==$scope['amount_cents']||($r['state']!=='M'&&is_string($r['paid_date'])
+            &&self::cents($r['A_PAGAR'])===$scope['contract_cents']&&in_array(self::cents($r['PAGAMENT']),[$paid,$target],true)
+            &&(self::cents($r['PAGAMENT'])===0?in_array($r['paid_date'],[null,''],true):($scope['contract_cents']!==self::cents($r['PAGAMENT'])||($r['state']!=='M'&&is_string($r['paid_date'])
                 &&preg_match('/^\d{4}-\d{2}-\d{2}/D',$r['paid_date'])===1&&!str_starts_with($r['paid_date'],'0000-'))))
             &&$scope['edition']===(string)$r['ANY'].':'.(string)$r['MES'].':'.(string)$r['CURS']);
         return ['paid_cents'=>self::cents($r['PAGAMENT']),'state'=>$r['state'],'paid_date'=>$r['paid_date']];
@@ -124,7 +126,7 @@ final class RedsysCustodyEnrollmentAssignment
         $invoice=$scope['invoice_uuid'];$id=$scope['id'];$idpag=$scope['idpag'];
         self::need($old['bank_balance_cents']===$scope['amount_cents']);
         $guard=new CourseBeforePaymentCollectionGuard();
-        self::need($guard->resolve($db,$id,$scope['contract_cents'],0,$scope['amount_cents'],$snapshot['confirmed_billing'])===$invoice);
+        self::need($guard->resolve($db,$id,$scope['contract_cents'],self::paidBefore($scope),$scope['amount_cents'],$snapshot['confirmed_billing'])===$invoice);
         $rels=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG,DS_ORDER FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
         self::need(count($rels)===1&&$rels[0]['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$rels[0]['SOURCE_ID']===(string)$id
             &&$rels[0]['RELATION_TYPE']==='ORIGIN'&&(string)$rels[0]['IDPAG']===(string)$idpag&&$rels[0]['DS_ORDER']===null);
@@ -134,11 +136,9 @@ final class RedsysCustodyEnrollmentAssignment
         $line=self::id($lines[0]['ID']);
         foreach([
             ['SELECT 1 FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$invoice]],
-            ['SELECT 1 FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$invoice]],
-            ['SELECT 1 FROM payment_transaction WHERE IDPAG=? LIMIT 1 FOR UPDATE',[$idpag]],
-            ['SELECT 1 FROM enrollment_fund_movement WHERE UUID_FACTURA=? OR ID_INSC_DESTI=? OR ID_INSC_ORIGEN=? LIMIT 1 FOR UPDATE',[$invoice,$id,$id]],
             ["SELECT 1 FROM fact_rels WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? AND UUID_FACTURA<>? LIMIT 1 FOR UPDATE",[$id,$invoice]],
         ] as [$sql,$args])self::need(self::rows($db,$sql,$args)===[]);
+        $prior=self::priorDigest($db,$scope+['line_id'=>$line,'payment_uuid'=>$old['payments']['charge']],null);
         InvoicePaymentReservationGuard::assertAvailable($db,$invoice);
         $frozen=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);
         $fr=$frozen['payload']['relations']??null;
@@ -149,7 +149,79 @@ final class RedsysCustodyEnrollmentAssignment
             &&($fr['DS_ORDER']??null)===null&&self::cents($frozen['payload']['totals']['total']??null)===$scope['contract_cents']);
         return $scope+['schema'=>'FAC044_CUSTODY_ENROLLMENT_ACCOUNT_V1','invoice_hash'=>$frozen['record']['hash'],
             'intent_uuid'=>$intent['UUID_INTENT'],'intent_sha256'=>hash('sha256',$intent['SNAPSHOT_JSON']),
-            'line_id'=>$line,'payment_uuid'=>$old['payments']['charge'],'amount'=>$intent['EXPECTED_AMOUNT'],'web'=>$baseline];
+            'line_id'=>$line,'payment_uuid'=>$old['payments']['charge'],'amount'=>$intent['EXPECTED_AMOUNT'],'web'=>$baseline]
+            +($prior!==null?['prior_sha256'=>$prior]:[]);
+    }
+
+    /** Absent field preserves the original zero-baseline signed contract. */
+    public static function paidBefore(array $scope):int
+    {
+        $paid=$scope['paid_before_cents']??0;
+        self::need(is_int($paid)&&$paid>=0);
+        return $paid;
+    }
+
+    /** Explicit preexisting ordinary CHARGE graph, with one direct allocation
+     * and unconsumed root per receipt on the same enrollment and frozen F1.
+     * Do not turn another receipt, credit, historical lot or net-zero history
+     * into an inferred starting balance. The new custody receipt is excluded
+     * only at its explicitly verified post-effect identities. */
+    private static function priorDigest(PDO $db,array $scope,?string $newRoot):?string
+    {
+        self::need($db->inTransaction());
+        $id=$scope['id'];$invoice=$scope['invoice_uuid'];$line=$scope['line_id'];$idpag=$scope['idpag'];
+        $payment=$scope['payment_uuid'];$expected=self::paidBefore($scope);
+        if ($expected===0) {
+            self::need(self::rows($db,'SELECT 1 FROM payment_allocation WHERE UUID_FACTURA=? AND UUID_PAYMENT<>? LIMIT 1 FOR UPDATE',[$invoice,$payment])===[]
+                &&self::rows($db,'SELECT 1 FROM payment_transaction WHERE IDPAG=? LIMIT 1 FOR UPDATE',[$idpag])===[]
+                &&self::rows($db,'SELECT 1 FROM enrollment_fund_movement WHERE
+                    (UUID_FACTURA=? OR ID_INSC_DESTI=? OR ID_INSC_ORIGEN=?) AND UUID_MOVEMENT<>? LIMIT 1 FOR UPDATE',[$invoice,$id,$id,$newRoot??''])===[]);
+            return null;
+        }
+        $moves=self::rows($db,"SELECT UUID_MOVEMENT,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,
+            ID_INSC_ORIGEN,ID_INSC_DESTI,MOVEMENT_TYPE,IMPORT,CURRENCY,UUID_CREDIT,REVERSES_UUID_MOVEMENT,
+            SOURCE_UUID_FACTURA,DESTINATION_UUID_FACTURA FROM enrollment_fund_movement
+            WHERE (UUID_FACTURA=? OR ID_INSC_ORIGEN=? OR ID_INSC_DESTI=?) AND UUID_MOVEMENT<>?
+            ORDER BY UUID_MOVEMENT LIMIT 257 FOR UPDATE",[$invoice,$id,$id,$newRoot??'']);
+        $allocs=self::rows($db,'SELECT UUID_PAYMENT,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation
+            WHERE UUID_FACTURA=? AND UUID_PAYMENT<>? ORDER BY UUID_PAYMENT,ID LIMIT 257 FOR UPDATE',[$invoice,$payment]);
+        $receipts=self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? AND UUID_PAYMENT<>?
+            ORDER BY UUID_PAYMENT LIMIT 257 FOR UPDATE',[$idpag,$payment]);
+        self::need(count($moves)<=256&&count($moves)===count($allocs)&&count($moves)===count($receipts));
+        $byPay=[];$sum=0;
+        foreach($moves as $m){
+            $uuid=$m['UUID_PAYMENT'];$root=$m['UUID_MOVEMENT'];$n=self::cents($m['IMPORT']);
+            self::need(CourseReceiptOwnershipJournal::uuid($uuid)&&CourseReceiptOwnershipJournal::uuid($root)
+                &&$uuid!==$payment&&!isset($byPay[$uuid])&&$n>0&&$n<=$expected-$sum
+                &&$m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'&&$m['UUID_FACTURA']===$invoice
+                &&(int)$m['ID_FACTURA_LINIA']===$line&&(int)$m['ID_INSC_DESTI']===$id
+                &&$m['ID_INSC_ORIGEN']===null&&$m['UUID_CREDIT']===null&&$m['REVERSES_UUID_MOVEMENT']===null
+                &&$m['SOURCE_UUID_FACTURA']===null&&$m['DESTINATION_UUID_FACTURA']===null&&$m['CURRENCY']==='EUR');
+            $r=self::rows($db,'SELECT UUID_PAYMENT,IDPAG,TIPUS_MOVIMENT,ESTAT,IMPORT,PAYLOAD_HASH
+                FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
+            self::need(count($r)===1&&(int)$r[0]['IDPAG']===$idpag&&$r[0]['TIPUS_MOVIMENT']==='CHARGE'
+                &&$r[0]['ESTAT']==='CONFIRMED'&&self::cents($r[0]['IMPORT'])===$n);
+            $assign=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation
+                WHERE UUID_PAYMENT=? LIMIT 2 FOR UPDATE',[$uuid]);
+            self::need(count($assign)===1&&$assign[0]['UUID_FACTURA']===$invoice
+                &&self::cents($assign[0]['IMPORT_ASSIGNAT'])===$n
+                &&in_array($assign[0]['TIPUS_ASSIGNACIO'],['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true));
+            self::need(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 2 FOR UPDATE',[$uuid])===[['UUID_MOVEMENT'=>$root]]);
+            self::need(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE
+                UUID_SOURCE_MOVEMENT=? OR UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$root,$root])===[]);
+            self::need(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$root])===[]);
+            (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuid);
+            $byPay[$uuid]=['movement'=>$m,'receipt'=>$r[0],'assignment'=>$assign[0]];$sum+=$n;
+        }
+        ksort($byPay,SORT_STRING);
+        self::need($sum===$expected&&array_keys($byPay)===array_column($receipts,'UUID_PAYMENT')
+            &&array_keys($byPay)===array_column($allocs,'UUID_PAYMENT'));
+        return $expected===0?null:hash('sha256',json_encode($byPay,JSON_THROW_ON_ERROR));
+    }
+
+    public static function assertPrior(PDO $db,array $account,string $root):void
+    {
+        self::need(self::priorDigest($db,$account,$root)===($account['prior_sha256']??null));
     }
 
     /** Initial attribution under both locks; any WEB effect is recovered
@@ -238,7 +310,7 @@ final class RedsysCustodyEnrollmentAssignment
         $e=json_decode($r[0]['allocation_json'],true,32,JSON_THROW_ON_ERROR);
         $order=$e['ds_order']??'';
         self::need(is_string($order)&&RedsysUnallocatedReceiptOwner::identity($order)['case_id']===$case
-            &&($e['account']['web']['paid_cents']??null)===0&&self::verify($db,$order,$e));
+            &&($e['account']['web']['paid_cents']??null)===self::paidBefore($e['account'])&&self::verify($db,$order,$e));
         self::need((int)self::rows($db,'SELECT IS_USED_LOCK(?)=CONNECTION_ID() AS owned',
             ['sif:redsys:order:'.substr(hash('sha256',$order),0,40)])[0]['owned']===1);
         [$intent,,$scope]=self::intent($db,$order,true);
@@ -248,6 +320,7 @@ final class RedsysCustodyEnrollmentAssignment
         $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$a['invoice_uuid']);
         self::need($a['invoice_hash']===$f['record']['hash']);
         self::need(self::rows($db,'SELECT 1 FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$a['invoice_uuid']])===[]);
+        self::assertPrior($db,$a,$e['root_uuid']);
         return ['case_id'=>$case,'event'=>$e];
     }
 
@@ -277,7 +350,7 @@ final class RedsysCustodyEnrollmentAssignment
         $projector=new TransitionalEnrollmentPaymentProjection();
         $lease=static fn(PDO $sif,PDO $w,array $plan):bool=>self::recoveryLease($sif,$w,$scope,$order)
             &&($plan['custody_case_id']??null)===$pending['case_id']
-            &&$plan['rows']===[['enrollment_id'=>$scope['id'],'idpag'=>$scope['idpag'],'before_cents'=>0,'after_cents'=>$scope['amount_cents']]];
+            &&$plan['rows']===[['enrollment_id'=>$scope['id'],'idpag'=>$scope['idpag'],'before_cents'=>self::paidBefore($scope),'after_cents'=>self::paidBefore($scope)+$scope['amount_cents']]];
         $recover=$projector->recover($db,$web,$pending['operation'],self::audit($order),$lease,null,$lease);
         self::need(($recover['status']??null)==='ACKNOWLEDGED');
         // A crash after ACK but before closing the case is safe: never book again.
@@ -297,9 +370,9 @@ final class RedsysCustodyEnrollmentAssignment
         CourseReceiptOwnershipJournal::assertEvidenceWebConnection($web);
         $current=self::webBaseline($web,$a);
         $date=$proof['event']['previous']['capture_date'];
-        if($current['paid_cents']===0){ksort($current);ksort($before);self::need($current===$before);return;}
-        self::need($current['paid_cents']===$a['amount_cents']);
-        $full=$a['amount_cents']===$a['contract_cents'];
+        if($current['paid_cents']===self::paidBefore($a)){ksort($current);ksort($before);self::need($current===$before);return;}
+        self::need($current['paid_cents']===self::paidBefore($a)+$a['amount_cents']);
+        $full=$current['paid_cents']===$a['contract_cents'];
         self::need($current['state']===($full&&$before['state']==='M'?'1':$before['state']));
         Uc002WebPaymentDatePostcondition::assert($before['paid_date'],$current['paid_date'],$full,$date);
     }
@@ -308,11 +381,11 @@ final class RedsysCustodyEnrollmentAssignment
     {
         if(!self::verify($db,$order,$event))return false;
         $a=$event['account'];$before=$a['web']['paid_cents']??null;
-        if($before===$a['amount_cents'])return !array_key_exists('projection_operation',$event);
-        if($before!==0)return false;
+        if($before===self::paidBefore($a)+$a['amount_cents'])return !array_key_exists('projection_operation',$event);
+        if($before!==self::paidBefore($a))return false;
         $plan=TransitionalEnrollmentPaymentProjection::plan('CUSTODY_CHARGE',[
             ['movement_uuid'=>$event['root_uuid'],'origin'=>null,'destination'=>$a['id'],'cents'=>$a['amount_cents']]],
-            [$a['id']=>['idpag'=>$a['idpag'],'before_cents'=>0]],RedsysUnallocatedReceiptOwner::identity($order)['case_id']);
+            [$a['id']=>['idpag'=>$a['idpag'],'before_cents'=>self::paidBefore($a)]],RedsysUnallocatedReceiptOwner::identity($order)['case_id']);
         if(($event['projection_operation']??null)!==$plan['operation'])return false;
         $journal=(new TransitionalEnrollmentPaymentProjection())->load($db,$plan['operation']);
         return $journal!==null&&$journal['acknowledged']===true&&$journal['plan']===$plan;
@@ -324,6 +397,11 @@ final class RedsysCustodyEnrollmentAssignment
             ||!is_array($event['account']??null)||!is_array($event['previous']??null)||!is_array($event['disposition']??null)
             ||!CourseReceiptOwnershipJournal::uuid($event['root_uuid']??null))return false;
         $a=$event['account'];$d=$event['disposition'];self::assertAssignment($event['previous'],$d);
+        $paid=self::paidBefore($a);
+        self::need(is_int($a['amount_cents']??null)&&$a['amount_cents']>0
+            &&is_int($a['contract_cents']??null)&&$a['amount_cents']<=$a['contract_cents']-$paid
+            &&in_array($a['web']['paid_cents']??null,[$paid,$paid+$a['amount_cents']],true)
+            &&($paid>0?CourseReceiptOwnershipJournal::sha($a['prior_sha256']??null):!array_key_exists('prior_sha256',$a)));
         if(($d['assignment_sha256']??null)!==self::accountDigest($a)||($d['invoice_uuid']??null)!==($a['invoice_uuid']??null)
             ||($d['uuid_payment']??null)!==($a['payment_uuid']??null)||self::cents($a['amount']??null)!==$d['bank_balance_cents'])return false;
         return RedsysCustodyBalance::verify($db,$order,$event['previous'],false,
