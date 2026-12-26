@@ -61,17 +61,17 @@ final class RedsysQuarantinedReceiptOwner
         return self::currentProof($db,$order);
     }
 
-    public static function currentProof(PDO $db,string $order):array
+    public static function currentProof(PDO $db,string $order,bool $requireQuarantine=true):array
     {
         self::need($db->inTransaction());
         CourseReceiptOwnershipJournal::assertEvidenceSifConnection($db);
         return self::proof($order,self::rows($db,'SELECT DS_ORDER,PAYLOAD_HASH,IMPORT,RESPONSE_CODE,SIGNATURE_VERSION,
-            SIGNED_PAYLOAD_JSON,STATUS FROM redsys_signed_callback_evidence WHERE DS_ORDER=? ORDER BY PAYLOAD_HASH LIMIT 101 FOR UPDATE',[$order]));
+            SIGNED_PAYLOAD_JSON,STATUS FROM redsys_signed_callback_evidence WHERE DS_ORDER=? ORDER BY PAYLOAD_HASH LIMIT 101 FOR UPDATE',[$order]),$requireQuarantine);
     }
 
     /** Preserve every conflicting evidence hash. Never select one of several
      * reported amounts or claim independent verification of a retired key. */
-    public static function proof(string $order,array $rows):array
+    public static function proof(string $order,array $rows,bool $requireQuarantine=true):array
     {
         RedsysUnallocatedReceiptOwner::identity($order);
         self::need(count($rows)>0&&count($rows)<=100);
@@ -97,7 +97,7 @@ final class RedsysQuarantinedReceiptOwner
             $approved=$approved||(int)$response<=99;
             $entries[$hash]=['sha256'=>$hash,'reported_cents'=>(int)str_replace('.','',$amount),'response'=>$response,'status'=>$status];
         }
-        self::need($quarantined);
+        self::need(!$requireQuarantine||$quarantined);
         ksort($entries,SORT_STRING);
         return ['schema'=>'FAC044_QUARANTINE_V1','ds_order'=>$order,'evidence'=>array_values($entries),'reported_cents'=>count($entries)===1&&$approved?reset($entries)['reported_cents']:null];
     }

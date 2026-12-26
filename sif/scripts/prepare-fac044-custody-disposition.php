@@ -26,13 +26,18 @@ try {
                 $fingerprint=Quarantine::display($proof)['quarantine_fingerprint'];
                 $evidence=$proof['evidence'];
             } else {
-                $q=$db->prepare("SELECT q.ID FROM redsys_callback_queue q JOIN redsys_payment_intent i ON i.UUID_INTENT=q.UUID_INTENT
-                    WHERE BINARY i.DS_ORDER=BINARY ? AND q.STATUS='PROCESSED' LIMIT 2 FOR UPDATE");
-                $q->execute([$order]);$rows=$q->fetchAll(PDO::FETCH_COLUMN);
+                $q=$db->prepare("SELECT q.ID,q.STATUS FROM redsys_callback_queue q JOIN redsys_payment_intent i ON i.UUID_INTENT=q.UUID_INTENT
+                    WHERE BINARY i.DS_ORDER=BINARY ? AND q.STATUS IN ('INCIDENT','PROCESSED') LIMIT 2 FOR UPDATE");
+                $q->execute([$order]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
                 if (count($rows)!==1) throw new DomainException('No canonical assigned receipt');
-                $proof=Gate::lockedAssignedProof($db,(int)$rows[0],$order);
+                if ($rows[0]['STATUS']==='INCIDENT') {
+                    $context=\Prisma\Sif\Service\RedsysUnallocatedReturn::context($db,$order,(int)$rows[0]['ID']);
+                    $fingerprint=$context['fingerprint'];$evidence=$context['proof']['evidence'];
+                } else {
+                $proof=Gate::lockedAssignedProof($db,(int)$rows[0]['ID'],$order);
                 $fingerprint=hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR));
                 $evidence=[['sha256'=>$proof['original']['receipt_sha256'],'reported_cents'=>$proof['original']['bank_cents'],'response'=>'0000','status'=>'CAPTURED']];
+                }
             }
             $assignments=[];
             foreach ($evidence as $item) {
