@@ -30,6 +30,12 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
 
         if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'INVOICE_COLLECTION') {
             if (($result['no_new_invoice']??null)!==true||!is_array($result['invoice_collection_idpags']??null))throw SifException::conflict('Missing invoice collection projection scope');
+            if(($result['invoice_collection_kind']??null)===UsocEntityInvoiceLinkScope::KIND){
+                // The entity charge is not a student's enrollment fund or WEB PAGAMENT.
+                $result['legacy_sync_executed']=false;
+                $result['entity_case_reconciled']=true;
+                return $result;
+            }
             $result['legacy_invoice_collection_sync']=(new OrdinaryEnrollmentPaymentProjection())->sync($sifDb,$this->legacyDb,$result['uuid_factura'],$result['invoice_collection_idpags']);
             $result['legacy_sync_executed']=true;
             $this->maybeProjectSummary($sifDb,$result);
@@ -213,7 +219,7 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
         $projectable = is_array($result['legacy_sync'] ?? null)
             || is_array($result['shared_receipt_sync'] ?? null)
             || $source === 'WITHDRAWN_COURSE_DEBT'
-            || $source === 'INVOICE_COLLECTION'
+            || ($source === 'INVOICE_COLLECTION' && ($result['invoice_collection_kind']??null)!==UsocEntityInvoiceLinkScope::KIND)
             || $source === 'USOC_ALUMNE'
             || ($source === 'CURS' && $this->coursePaymentSync !== null);
         if (!$projectable) {

@@ -26,6 +26,8 @@ final class InvoicePaymentLinkScope
             || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $invoice)) {
             throw SifException::conflict('Invoice collection needs a separate WEB reader and owning SIF transaction');
         }
+        $case=UsocEntityInvoiceLinkScope::discover($sif,$invoice);
+        if($case!==null)return UsocEntityInvoiceLinkScope::readLocked($sif,$web,$invoice,$case);
         // Discover immutable origins before taking locks. Revalidate exact
         // membership on the current (locking) SIF read; never trust a form.
         $initial = GroupedUc004Coverage::readAll($sif, $invoice, false, false, true);
@@ -93,26 +95,32 @@ final class InvoicePaymentLinkScope
                 throw SifException::conflict('USOC quota needs independent authoritative coverage');
         }
         $net=self::cents($web['A_PAGAR']??null);
-        if ((int)($member['ID']??0)<1 || $net<=0 || $net!==self::cents($member['TOTAL']??null) || $paid<0 || $paid>$net
+        $covered=self::cents($member['TOTAL']??null);
+        if ((int)($member['ID']??0)<1 || $net<=0 || $covered<=0 || $covered>$net || $paid<0 || $paid>$covered
             || $paid!==self::cents($web['PAGAMENT']??null)) throw SifException::conflict('WEB and fiscal member balances differ');
-        return ['id_insc'=>$id,'idpag'=>(int)$idpag,'line_id'=>(int)($member['ID']??0),'pending_cents'=>$net-$paid];
+        $scope=['id_insc'=>$id,'idpag'=>(int)$idpag,'line_id'=>(int)($member['ID']??0),'pending_cents'=>$covered-$paid];
+        if($net!==$covered)$scope['original_pending_cents']=$net-$paid;
+        return $scope;
     }
 
     public static function summarize(string $invoice, array $rows): array
     {
-        $total=0;$review=false;$seen=[];$result=[];
+        $total=0;$review=false;$seen=[];$result=[];$partial=false;$uncovered=0;
         foreach ($rows as $row) {
             $id=$row['id_insc'];$pending=$row['pending_cents'];
             if (!is_int($id)||$id<1||isset($seen[$id])||!is_int($pending)||$pending<0
                 ||$pending>999999999999-$total||!is_bool($row['bank_review_required']))
                 throw SifException::conflict('Invalid invoice collection member plan');
             $seen[$id]=true;$total+=$pending;$review=$review||$row['bank_review_required'];
+            $original=$row['original_pending_cents']??$pending;
+            if(!is_int($original)||$original<$pending||$original-$pending>999999999999-$uncovered)throw SifException::conflict('Invalid residual original scope');
+            $partial=$partial||$original>$pending;$uncovered+=$original-$pending;
             // No replacement terminal is authorized by this preflight.
-            $result[]=$row+['current_action'=>InvoicePaymentLinkCoveragePolicy::decide($pending,$pending,false,$row['bank_review_required'])['action']];
+            $result[]=$row+['current_action'=>InvoicePaymentLinkCoveragePolicy::decide($original,$pending,false,$row['bank_review_required'])['action']];
         }
         if (!$rows) throw SifException::conflict('Missing invoice collection scope');
         return ['uuid_factura'=>$invoice,'pending_cents'=>$total,'members'=>$result,
-            'bank_review_required'=>$review,'replacement_preflight_ready'=>$total>0&&!$review,'replacement_authorized'=>false];
+            'bank_review_required'=>$review,'replacement_preflight_ready'=>$total>0&&!$review&&!$partial,'replacement_authorized'=>false,'partial_coverage'=>$partial,'uncovered_cents'=>$uncovered];
     }
 
     private static function cents(mixed $v): int
