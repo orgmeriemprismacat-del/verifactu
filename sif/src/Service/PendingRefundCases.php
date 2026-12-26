@@ -1025,6 +1025,59 @@ final class PendingRefundCases
         return $out;
     }
 
+    public function assertIndividualSpecialistReady(int $id):void
+    {
+        $this->transactionRequired();
+        (new Locks())->lockInscription($this->db,$id);
+        self::requireValid($this->reservations($id)===[]);
+        self::requireValid($this->query("SELECT case_id FROM pending_refund_case
+            WHERE JSON_UNQUOTE(JSON_EXTRACT(display_json,'$.origin')) IN ('Baixa','Anul·lació de curs')
+            AND JSON_CONTAINS(JSON_EXTRACT(display_json,'$.enrollment_ids'),?)
+            LIMIT 1 FOR UPDATE",[json_encode($id,JSON_THROW_ON_ERROR)])->fetchColumn()===false);
+    }
+
+    /** Individual withdrawal only; caller holds the complete family lease and
+     * an independently verified WEB academic receipt. Atomic with its SIF ACK. */
+    public function reserveIndividualSpecialistCancellation(array $binding,array $partitions,
+        string $request,string $reason,callable $snapshot):array
+    {
+        $this->transactionRequired();
+        self::requireValid(getenv('SIF_ENV')==='development' && ManualLinkedRuntime::fenceEnabled()
+            && getenv('SIF_PENDING_REFUNDS_DEV')==='1' && getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1'
+            && getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')==='1'
+            && in_array($binding['owner'],['PACK','GRUP','USOC'],true));
+        $id=$binding['enrollment_id'];$actor=$binding['actor'];
+        (new Locks())->lockInscription($this->db,$id);
+        $this->assertIndividualSpecialistReady($id);
+        (new TransitionalEnrollmentPaymentProjection())->assertNoPending($this->db,[$id]);
+        $parts=CourseCancellationSpecialistFac044::validatePartitions($binding,$partitions);
+        $out=[];
+        foreach($parts as $role=>$part){
+            $key=CourseCancellationSpecialistFac044::individualOriginKey($binding,$role);
+            self::requireValid($this->query('SELECT case_id FROM pending_refund_case WHERE origin_key=? FOR UPDATE',
+                [hash('sha256',$key,true)])->fetchColumn()===false);
+            $display=$part['display'];
+            $display['origin']='Baixa';$display['reference']=$request;
+            $display['reason']=$reason.' · Pendent de decidir';
+            $display['specialist_role']=$role==='STUDENT'?'ALUMNE':($role==='ENTITY'?'ENTITAT':$binding['owner']);
+            $display['fiscal_status']=$part['invoice_ids']===[]?'NOT_REQUIRED':'PENDING_REVIEW';
+            $amount=array_sum($part['lots']);
+            if($amount===0&&$part['invoice_ids']===[]){$out[$role]=['case_id'=>null,'cents'=>0];continue;}
+            $case=(new UuidGenerator())->generate();$lots=[];
+            foreach($part['lots'] as $lot=>$cents)$lots[$lot]=['enrollment_id'=>$id,'cents'=>$cents];
+            $written=$this->reserve($case,$key,$actor,$actor,$display,$lots,$part['grants'],true,
+                function(PDO $db,int $enrollment)use($snapshot,$part,$id):array{
+                    self::requireValid($db===$this->db&&$enrollment===$id);
+                    $source=$snapshot($db,$enrollment);
+                    $this->assertNewProducerReceiptCase($enrollment,$part['lots'],$source);
+                    return $source;
+                },$amount===0?$id:null);
+            self::requireValid($written===$case);
+            $out[$role]=['case_id'=>$case,'cents'=>$amount];
+        }
+        return $out;
+    }
+
     /** Existing FAC044 event journal is the durable origin association.
      * Only the internal writer can attach structured allocation metadata to
      * a note. Include closed cases; no reliance on a still-positive hold.
@@ -1714,7 +1767,8 @@ final class PendingRefundCases
         $fiscalOnly=$fiscalEnrollment!==null;
         self::requireValid($originKey !== '' && $actor !== '' && trim($name) !== '' && $grants !== []
             && ($fiscalOnly ? ($fiscalEnrollment>0 && $lots===[] && $decision
-                && ($display['origin']??null)==='Anul·lació de curs'
+                && (($display['origin']??null)==='Anul·lació de curs'
+                    || (!$entitlementOnly && ($display['origin']??null)==='Baixa' && str_starts_with($originKey,'BAIXA_SPECIALIST:')))
                 && ($entitlementOnly ? (($display['specialist_role']??null)==='REGAL' && $display['invoices']===[] && $display['charges']===[])
                     : (($display['fiscal_status']??null)==='PENDING_REVIEW' && !empty($display['invoices']))))
                 : $lots!==[]));
