@@ -130,10 +130,8 @@ final class RedsysCustodyEnrollmentAssignment
         $rels=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG,DS_ORDER FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
         self::need(count($rels)===1&&$rels[0]['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$rels[0]['SOURCE_ID']===(string)$id
             &&$rels[0]['RELATION_TYPE']==='ORIGIN'&&(string)$rels[0]['IDPAG']===(string)$idpag&&$rels[0]['DS_ORDER']===null);
-        $lines=self::rows($db,'SELECT ID,TOTAL,SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
-        self::need(count($lines)===1&&$lines[0]['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$lines[0]['SOURCE_ID']===(string)$id
-            &&self::cents($lines[0]['TOTAL'])===$scope['contract_cents']);
-        $line=self::id($lines[0]['ID']);
+        $lines=self::rows($db,'SELECT ID,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ORDRE FOR UPDATE',[$invoice]);
+        $line=self::productLine($lines,$id,$scope['contract_cents']);
         foreach([
             ['SELECT 1 FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$invoice]],
             ["SELECT 1 FROM fact_rels WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? AND UUID_FACTURA<>? LIMIT 1 FOR UPDATE",[$id,$invoice]],
@@ -153,6 +151,30 @@ final class RedsysCustodyEnrollmentAssignment
             +($prior!==null?['prior_sha256'=>$prior]:[]);
     }
 
+    /** Same explicit discount-line shape as the native prior-invoice guard.
+     * Always allocate to the unique commercial product; never to a discount. */
+    public static function productLine(array $lines,int $id,int $contract):int
+    {
+        self::need(count($lines)>=1&&count($lines)<=21&&$contract>0);
+        $line=null;$total=0;
+        foreach($lines as $r){
+            $raw=$r['TOTAL']??null;
+            self::need(is_string($raw)&&preg_match('/^-?(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$raw)===1);
+            $value=\Prisma\Sif\Domain\DecimalAmount::cents($raw);
+            $type=trim((string)($r['SOURCE_TYPE']??''));
+            $source=trim((string)($r['SOURCE_ID']??''));
+            if($type==='INSCRIPCIO'&&$source===(string)$id){
+                self::need($line===null&&$value>0);
+                $line=self::id($r['ID']);
+            }else{
+                self::need($type===''&&$source===''&&$value<0&&self::cents($r['DESC_IMPORT']??null)===-$value);
+            }
+            $total+=$value;
+        }
+        self::need($line!==null&&$total===$contract);
+        return $line;
+    }
+
     /** Absent field preserves the original zero-baseline signed contract. */
     public static function paidBefore(array $scope):int
     {
@@ -162,8 +184,8 @@ final class RedsysCustodyEnrollmentAssignment
     }
 
     /** Explicit preexisting ordinary CHARGE graph, with one direct allocation
-     * and unconsumed root per receipt on the same enrollment and frozen F1.
-     * Do not turn another receipt, credit, historical lot or net-zero history
+     * and unconsumed, canonically attributed physical roots per receipt on the same enrollment and frozen F1.
+     * Do not turn another receipt, credit, unproved historical lot or net-zero history
      * into an inferred starting balance. The new custody receipt is excluded
      * only at its explicitly verified post-effect identities. */
     private static function priorDigest(PDO $db,array $scope,?string $newRoot):?string
@@ -187,16 +209,26 @@ final class RedsysCustodyEnrollmentAssignment
             WHERE UUID_FACTURA=? AND UUID_PAYMENT<>? ORDER BY UUID_PAYMENT,ID LIMIT 257 FOR UPDATE',[$invoice,$payment]);
         $receipts=self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? AND UUID_PAYMENT<>?
             ORDER BY UUID_PAYMENT LIMIT 257 FOR UPDATE',[$idpag,$payment]);
-        self::need(count($moves)<=256&&count($moves)===count($allocs)&&count($moves)===count($receipts));
-        $byPay=[];$sum=0;
+        self::need(count($moves)<=256&&count($allocs)<=256&&count($receipts)<=256);
+        $groups=[];$byPay=[];$sum=0;
         foreach($moves as $m){
             $uuid=$m['UUID_PAYMENT'];$root=$m['UUID_MOVEMENT'];$n=self::cents($m['IMPORT']);
             self::need(CourseReceiptOwnershipJournal::uuid($uuid)&&CourseReceiptOwnershipJournal::uuid($root)
-                &&$uuid!==$payment&&!isset($byPay[$uuid])&&$n>0&&$n<=$expected-$sum
-                &&$m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'&&$m['UUID_FACTURA']===$invoice
-                &&(int)$m['ID_FACTURA_LINIA']===$line&&(int)$m['ID_INSC_DESTI']===$id
-                &&$m['ID_INSC_ORIGEN']===null&&$m['UUID_CREDIT']===null&&$m['REVERSES_UUID_MOVEMENT']===null
-                &&$m['SOURCE_UUID_FACTURA']===null&&$m['DESTINATION_UUID_FACTURA']===null&&$m['CURRENCY']==='EUR');
+                &&$uuid!==$payment&&!isset($groups[$uuid][$root])&&$n>0&&$n<=$expected-$sum
+                &&$m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'
+                &&(($m['UUID_FACTURA']===null&&$m['ID_FACTURA_LINIA']===null)
+                    ||($m['UUID_FACTURA']===$invoice&&(int)$m['ID_FACTURA_LINIA']===$line))
+                &&(int)$m['ID_INSC_DESTI']===$id&&$m['ID_INSC_ORIGEN']===null&&$m['UUID_CREDIT']===null
+                &&$m['REVERSES_UUID_MOVEMENT']===null&&$m['SOURCE_UUID_FACTURA']===null
+                &&$m['DESTINATION_UUID_FACTURA']===null&&$m['CURRENCY']==='EUR');
+            self::need(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE
+                UUID_SOURCE_MOVEMENT=? OR UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$root,$root])===[]);
+            self::need(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$root])===[]);
+            $groups[$uuid][$root]=$m;$sum+=$n;
+        }
+        foreach($groups as $uuid=>$group){
+            ksort($group,SORT_STRING);
+            $n=array_sum(array_map(static fn(array $m):int=>self::cents($m['IMPORT']),$group));
             $r=self::rows($db,'SELECT UUID_PAYMENT,IDPAG,TIPUS_MOVIMENT,ESTAT,IMPORT,PAYLOAD_HASH
                 FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
             self::need(count($r)===1&&(int)$r[0]['IDPAG']===$idpag&&$r[0]['TIPUS_MOVIMENT']==='CHARGE'
@@ -206,17 +238,43 @@ final class RedsysCustodyEnrollmentAssignment
             self::need(count($assign)===1&&$assign[0]['UUID_FACTURA']===$invoice
                 &&self::cents($assign[0]['IMPORT_ASSIGNAT'])===$n
                 &&in_array($assign[0]['TIPUS_ASSIGNACIO'],['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true));
-            self::need(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 2 FOR UPDATE',[$uuid])===[['UUID_MOVEMENT'=>$root]]);
-            self::need(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE
-                UUID_SOURCE_MOVEMENT=? OR UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$root,$root])===[]);
-            self::need(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$root])===[]);
-            (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuid);
-            $byPay[$uuid]=['movement'=>$m,'receipt'=>$r[0],'assignment'=>$assign[0]];$sum+=$n;
+            $raw=self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT LIMIT 257 FOR UPDATE',[$uuid]);
+            self::need(array_column($raw,'UUID_MOVEMENT')===array_keys($group));
+            $canonical=(new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuid);
+            self::need($canonical['invoice_count']===1&&$canonical['lot_count']===count($group));
+            $m=reset($group);
+            if(count($group)===1&&$m['UUID_FACTURA']===$invoice){
+                // Byte-for-byte compatibility with the previous single-root proof.
+                $byPay[$uuid]=['movement'=>$m,'receipt'=>$r[0],'assignment'=>$assign[0]];
+            }else{
+                $logical=(new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator()))
+                    ->findLogicalExternalAllocationsForPayment($db,$uuid,true);
+                $projection=self::priorLogicalGraph($group,$logical,$uuid,$invoice,$line,$id);
+                $byPay[$uuid]=['movements'=>$group,'logical'=>$projection,'receipt'=>$r[0],'assignment'=>$assign[0]];
+            }
         }
         ksort($byPay,SORT_STRING);
         self::need($sum===$expected&&array_keys($byPay)===array_column($receipts,'UUID_PAYMENT')
             &&array_keys($byPay)===array_column($allocs,'UUID_PAYMENT'));
         return $expected===0?null:hash('sha256',json_encode($byPay,JSON_THROW_ON_ERROR));
+    }
+
+    /** Validate exact physical-to-logical attribution. Synthetic split
+     * lots and consumption remain outside this single-invoice owner. */
+    public static function priorLogicalGraph(array $raw,array $logical,string $payment,string $invoice,int $line,int $id):array
+    {
+        $out=[];
+        foreach($logical as $m){
+            $root=$m['UUID_MOVEMENT']??null;
+            self::need(is_string($root)&&isset($raw[$root])&&!isset($out[$root])
+                &&$m['UUID_PAYMENT']===$payment&&$m['UUID_FACTURA']===$invoice&&(int)$m['ID_FACTURA_LINIA']===$line
+                &&(int)$m['ID_INSC_DESTI']===$id&&$m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'&&$m['CURRENCY']==='EUR'
+                &&self::cents($m['IMPORT'])===self::cents($raw[$root]['IMPORT']));
+            $out[$root]=$m;
+        }
+        ksort($out,SORT_STRING);ksort($raw,SORT_STRING);
+        self::need($out!==[]&&array_keys($out)===array_keys($raw));
+        return $out;
     }
 
     public static function assertPrior(PDO $db,array $account,string $root):void

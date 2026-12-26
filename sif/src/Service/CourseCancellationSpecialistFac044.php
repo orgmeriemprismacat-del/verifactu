@@ -114,6 +114,13 @@ final class CourseCancellationSpecialistFac044
     }
 
 
+    /** Shared private economic owner proof for independently signed excess reservations. */
+    public static function verifiedReceiptOwner(PDO $sif,PDO $web,array $scope,string $lot,array $root):array
+    {
+        self::need($sif->inTransaction()&&$web->inTransaction()&&in_array($scope['owner']??null,['PACK','GRUP'],true));
+        return self::receiptOwner($sif,$web,$scope,$lot,$root);
+    }
+
     /** Producer and receiver share the physical receipt reader, but the
      * receiver independently validates every frozen lot and document again.
      * No inference of a payer from WEB student or fiscal address. */

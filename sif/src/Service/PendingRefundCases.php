@@ -2227,7 +2227,7 @@ final class PendingRefundCases
     /** Reconcile an existing custody case with the actual processed CHARGE.
      * Never mark a duplicate or excess as resolved merely because the money
      * is now assigned; the monetary owner must independently decide. */
-    public function recordUnallocatedReceiptAssigned(int $job,string $order,bool $apply):string
+    public function recordUnallocatedReceiptAssigned(int $job,string $order,bool $apply,?PDO $specialistWeb=null,array $roster=[]):string
     {
         $this->transactionRequired();
         $proof=RedsysUnallocatedReceiptOwner::lockedAssignedProof($this->db,$job,$order);
@@ -2235,6 +2235,25 @@ final class PendingRefundCases
         $key=hash('sha256',$ids['origin_key'],true);
         $id=$ids['case_id'];
         $r=$this->query('SELECT * FROM pending_refund_case WHERE origin_key=? FOR UPDATE',[$key])->fetch(PDO::FETCH_ASSOC);
+        // A committed specialist handoff can be retried after the attestation
+        // expires, without reopening or duplicating the monetary reservation.
+        if (is_array($r)&&$r['case_id']===$id&&$r['state']==='CANCELLED'
+            &&(int)$r['version']===3&&(int)$r['requested_cents']===0
+            &&(int)$r['authorized_cents']===0&&(int)$r['confirmed_cents']===0&&(int)$r['reserved_cents']===0) {
+            $d=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
+            $e=$this->query('SELECT action_name,allocation_json FROM pending_refund_event WHERE case_id=? AND version=3',[$id])->fetch(PDO::FETCH_ASSOC);
+            $j=$e?json_decode($e['allocation_json'],true,32,JSON_THROW_ON_ERROR):[];
+            $fp=hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR));
+            if (($j['decision']??null)==='ACCOUNTED_SPECIALIST_RESERVE') {
+                self::requireValid($e['action_name']==='unallocated_disposition'
+                    &&($j['schema']??null)==='FAC044_SPECIALIST_HANDOFF_V1'&&($j['ds_order']??null)===$order
+                    &&($j['custody_fingerprint']??null)===$fp&&($j['uuid_payment']??null)===$proof['uuid_payment']
+                    &&($d['allocation_status']??null)==='HANDED_OFF'&&($d['quarantine_fingerprint']??null)===$fp
+                    &&($d['unallocated_receipt']??false)===true&&($d['enrollment_ids']??null)===[]
+                    &&$this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn()===false);
+                return 'REUSED';
+            }
+        }
         self::requireValid(is_array($r) && $r['case_id']===$id && $r['state']==='REVIEW'
             && hash_equals($r['input_hash'],hash('sha256',json_encode($proof['original'],JSON_THROW_ON_ERROR),true))
             && (int)$r['requested_cents']===$proof['original']['bank_cents']
@@ -2246,7 +2265,7 @@ final class PendingRefundCases
             self::requireValid($e && $e['action_name']==='unallocated_assigned'
                 && ($display['allocation_status']??null)==='ASSIGNED_REVIEW'
                 && RedsysUnallocatedReceiptOwner::sameAssignmentProof(json_decode($e['allocation_json'],true,16,JSON_THROW_ON_ERROR),$proof));
-            return $this->linkUnallocatedDisposition($r,$display,$proof,$apply);
+            return $this->linkUnallocatedDisposition($r,$display,$proof,$apply,$specialistWeb,$roster);
         }
         self::requireValid((int)$r['version']===1 && $this->query('SELECT action_name FROM pending_refund_event WHERE case_id=? AND version=1',[$id])->fetchColumn()==='unallocated_review'
             && $this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn()===false);
@@ -2264,7 +2283,7 @@ final class PendingRefundCases
     /** Only hand off to an independently attested real FAC044 monetary case.
      * Full multi-payer/line disposition requires a specialist proof and is
      * deliberately left open rather than guessing a partial owner. */
-    private function linkUnallocatedDisposition(array $r,array $display,array $proof,bool $apply):string
+    private function linkUnallocatedDisposition(array $r,array $display,array $proof,bool $apply,?PDO $specialistWeb=null,array $roster=[]):string
     {
         $payment=$proof['uuid_payment'];$gross=$proof['original']['bank_cents'];
         $matches=$this->query("SELECT c.*,e.allocation_json FROM pending_refund_event e
@@ -2277,6 +2296,15 @@ final class PendingRefundCases
             $order=$proof['original']['ds_order'];
             $fingerprint=hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR));
             $signed=RedsysReceiptDisposition::published($order,$fingerprint);
+            if (($signed['decision']??null)==='ACCOUNTED_SPECIALIST_RESERVE') {
+                self::requireValid($matches===[]&&$signed['uuid_payment']===$payment&&$signed['amount_cents']===$gross
+                    &&$signed['receipt_sha256']===$proof['original']['receipt_sha256']
+                    &&in_array($proof['original']['source_type'],['PACK','GRUP'],true)
+                    &&in_array($proof['original']['diagnostic_kind'],['DUPLICATE_REVIEW','EXCESS_REVIEW'],true));
+                if (!$apply||$specialistWeb===null) return 'SPECIALIST_RESERVATION_READY';
+                $handoff=RedsysSpecialistExcessReservation::reserve($this->db,$specialistWeb,$order,$signed,$proof,$roster);
+                return $this->finishSpecialistHandoff($r,$display,$order,$fingerprint,$handoff,true);
+            }
             if (($signed['decision']??null)==='ACCOUNTED_SPECIALIST_HANDOFF') {
                 self::requireValid($signed['uuid_payment']===$payment&&$signed['amount_cents']===$gross
                     && $signed['receipt_sha256']===$proof['original']['receipt_sha256']);
@@ -2334,6 +2362,11 @@ final class PendingRefundCases
     private function recordSpecialistCustodyHandoff(array $r,array $display,string $order,string $fp,array $signed,bool $apply):string
     {
         $proof=RedsysReceiptDisposition::checkSpecialistHandoff($this->db,$order,$signed);
+        return $this->finishSpecialistHandoff($r,$display,$order,$fp,$proof,$apply);
+    }
+
+    private function finishSpecialistHandoff(array $r,array $display,string $order,string $fp,array $proof,bool $apply):string
+    {
         self::requireValid(($display['unallocated_receipt']??false)===true&&($display['enrollment_ids']??null)===[]
             && in_array($r['state'],['REVIEW','FISCAL_REVIEW'],true)
             && (int)$r['authorized_cents']===0&&(int)$r['confirmed_cents']===0&&(int)$r['reserved_cents']===0
