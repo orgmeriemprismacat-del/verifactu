@@ -741,3 +741,8 @@ Base main `701b6d852db3ebe11b0cf8d8933207684e347827`; #2181 @99b37d6, #2182 @9bd
 ## 26/12/2026 · Disposició independent de custòdia
 
 [DEC-INTRA-FAC044-INDEPENDENT-DISPOSITION-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-INDEPENDENT-DISPOSITION-2026-12-26-01.md). Context privat, dues fonts signades, terminal sense retorn pendent, graf fiscal actual inclosos documents rectificats, cinc canals, UC071 revalidació. Cap moviment ni alliberament de quarantena del worker. PASS lint/PHP prova pura de disposició/quarantena/Node. Pendent aplicació fiscal i monetària quan manca CHARGE, productors especialistes monetaris, UC071 ampliat i QA física. NO GO.
+
+
+## 26/12/2026 · Retorn íntegre de custòdia sense assignació
+
+[DEC-INTRA-FAC044-FULL-RETURN-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-FULL-RETURN-2026-12-26-01.md): terminal atòmic de dos moviments reals ja executats pel banc, només amb doble evidència signada, sense saldo, factures ni reserva, consumidor ordinari/quarantena i relectura UC071. Cap flag ni cron activats. Proves offline PASS; QA física NV. No GO; productors monetaris familiars complexos, rebuts amb saldo/retorn parcial/fiscalitat exigible i UC071 multiàmbit pendents.

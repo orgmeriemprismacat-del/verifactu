@@ -72,16 +72,35 @@ final class RedsysReceiptDisposition
         $decision=$b['decision']??null;
         $payment=$b['uuid_payment']??null;$amount=$b['amount_cents']??null;
         $hash=$b['receipt_sha256']??null;$assignment=$c['assignment_sha256']??null;
-        self::need(in_array($decision,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE'],true)
+        self::need(in_array($decision,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE','FULL_RETURN_UNALLOCATED'],true)
             && ($c['decision']??null)===$decision && ($c['uuid_payment']??null)===$payment
             && ($c['amount_cents']??null)===$amount&&($c['receipt_sha256']??null)===$hash
             && ($c['no_refund_due']??null)===true
             && is_int($amount)&&$amount>=0&&$amount<=999999999999);
-        if ($decision==='NO_CAPTURE') self::need($payment===null&&$hash===null&&$assignment===null&&$amount===0);
-        else self::need(CourseReceiptOwnershipJournal::uuid($payment)&&CourseReceiptOwnershipJournal::sha($hash)
-            && CourseReceiptOwnershipJournal::sha($assignment)&&$amount>0);
-        return ['decision'=>$decision,'uuid_payment'=>$payment,'amount_cents'=>$amount,
+        $result=['decision'=>$decision,'uuid_payment'=>$payment,'amount_cents'=>$amount,
             'receipt_sha256'=>$hash,'assignment_sha256'=>$assignment];
+        if ($decision==='NO_CAPTURE') self::need($payment===null&&$hash===null&&$assignment===null&&$amount===0);
+        elseif ($decision==='FULL_RETURN_UNALLOCATED') {
+            self::need($payment===null&&$assignment===null&&CourseReceiptOwnershipJournal::sha($hash)&&$amount>0);
+            foreach (['capture_date','return_date','return_provider_ref','return_cents','original_payer_returned','no_fiscal_document_required'] as $k)
+                self::need(array_key_exists($k,$b)&&array_key_exists($k,$c)&&$b[$k]===$c[$k]);
+            self::need($b['return_cents']===$amount&&$b['original_payer_returned']===true&&$b['no_fiscal_document_required']===true
+                && is_string($b['return_provider_ref'])&&preg_match('/^[A-Za-z0-9._:-]{1,80}$/D',$b['return_provider_ref'])===1
+                && self::validDate($b['capture_date'])&&self::validDate($b['return_date'])&&strcmp($b['capture_date'],$b['return_date'])<=0);
+            foreach (['capture_date','return_date','return_provider_ref','return_cents','original_payer_returned','no_fiscal_document_required'] as $k)
+                $result[$k]=$b[$k];
+        } else self::need(CourseReceiptOwnershipJournal::uuid($payment)&&CourseReceiptOwnershipJournal::sha($hash)
+            && CourseReceiptOwnershipJournal::sha($assignment)&&$amount>0);
+        return $result;
+    }
+
+    private static function validDate(mixed $v):bool
+    {
+        if (!is_string($v)) return false;
+        $zone=new \DateTimeZone(getenv('SIF_BUSINESS_TIMEZONE')?:'Europe/Madrid');
+        $dt=\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$v,$zone);
+        return $dt instanceof \DateTimeImmutable && $dt->format('Y-m-d H:i:s')===$v
+            && $dt<=new \DateTimeImmutable('now',$zone);
     }
 
     /** The files are published by the existing independent owners, not by
@@ -247,7 +266,7 @@ final class RedsysReceiptDisposition
     public static function resolvedForCourseChange(PDO $db,string $order):bool
     {
         try {
-            $proof=RedsysQuarantinedReceiptOwner::currentProof($db,$order);
+            $proof=RedsysQuarantinedReceiptOwner::currentProof($db,$order,false);
             $fp=RedsysQuarantinedReceiptOwner::display($proof)['quarantine_fingerprint'];
             $id=RedsysUnallocatedReceiptOwner::identity($order);
             $r=self::rows($db,"SELECT c.case_id,c.display_json,c.state,c.requested_cents,c.authorized_cents,c.confirmed_cents,c.reserved_cents,
@@ -257,17 +276,23 @@ final class RedsysReceiptDisposition
             if (count($r)!==1) return false;
             $r=$r[0];$d=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
             $e=json_decode($r['allocation_json']??'null',true,16,JSON_THROW_ON_ERROR);
-            if ($r['case_id']!==$id['case_id']||$r['state']!=='CANCELLED'||$r['action_name']!=='custody_disposition'
+            if ($r['case_id']!==$id['case_id']||$r['state']!=='CANCELLED'
                 || (int)$r['requested_cents']!==0||(int)$r['authorized_cents']!==0||(int)$r['confirmed_cents']!==0||(int)$r['reserved_cents']!==0
-                || ($d['unallocated_receipt']??false)!==true||($d['allocation_status']??null)!=='CUSTODY_RESOLVED'
+                || ($d['unallocated_receipt']??false)!==true
                 || ($d['quarantine_fingerprint']??null)!==$fp||($e['custody_fingerprint']??null)!==$fp
-                || ($e['schema']??null)!=='FAC044_CUSTODY_DISPOSITION_EVENT_V1'||($e['ds_order']??null)!==$order
+                || ($e['ds_order']??null)!==$order
                 || !CourseReceiptOwnershipJournal::sha($e['bank_sha256']??null)
                 || !CourseReceiptOwnershipJournal::sha($e['commercial_sha256']??null)
                 || !CourseReceiptOwnershipJournal::sha($e['source_sha256']??null)
                 || !CourseReceiptOwnershipJournal::sha($e['pair_sha256']??null)
-                || !in_array($e['decision']??null,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE'],true)
                 || self::rows($db,'SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$id['case_id']])!==[]) return false;
+            if ($r['action_name']==='custody_returned'&&($d['allocation_status']??null)==='CUSTODY_RETURNED')
+                return ($d['custody_returned_cents']??null)===($e['return_cents']??null)&&RedsysUnallocatedReturn::verifyTerminal($db,$order,$e);
+            if ($r['action_name']!=='custody_disposition'||($d['allocation_status']??null)!=='CUSTODY_RESOLVED'
+                || ($e['schema']??null)!=='FAC044_CUSTODY_DISPOSITION_EVENT_V1'
+                || !in_array($e['decision']??null,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE'],true)) return false;
+            // Keep the prior disposition gate restricted to actual quarantine.
+            RedsysQuarantinedReceiptOwner::currentProof($db,$order);
             self::check($db,$order,$proof,$e);
             return true;
         } catch (\DomainException|\JsonException) {return false;}
@@ -288,6 +313,7 @@ final class RedsysReceiptDisposition
             self::assertNoCapture($db,$order);
             return $disposition;
         }
+        self::need(($disposition['decision']??null)==='ACCOUNTED_NO_REFUND_DUE');
         $matches=array_filter($proof['evidence']??[],static fn(array $e):bool=>
             $e['sha256']===$disposition['receipt_sha256']&&(int)$e['response']<=99&&$e['reported_cents']===$disposition['amount_cents']);
         self::need(count($matches)===1);

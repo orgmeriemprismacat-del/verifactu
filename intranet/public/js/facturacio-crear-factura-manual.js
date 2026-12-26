@@ -2003,10 +2003,21 @@
   function showSpecialistResult(target,data){
     target.replaceChildren();
     if(data.status==='SPECIALIST_COMMITTED'&&data.can_repeat===false&&validFiscalUuid(data.uuid_factura)){
-      target.append(node('h5',data.operation==='ISSUE'?'Factura USOC emesa':'Cobrament USOC registrat'),node('p',data.num_visible+' · '+data.total+' €'));
+      target.append(node('h5',data.operation==='ISSUE'?'Factura '+data.kind+' emesa':'Cobrament '+data.kind+' registrat'),node('p',data.num_visible+' · '+data.total+' €'));
       const link=node('a','Consultar factura original');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(data.uuid_factura);
       link.target='_blank';link.rel='noopener noreferrer';target.append(link);
       if(data.reconciliation_pending)target.append(node('p','Conciliació de l’expedient USOC pendent. No tornis a registrar el cobrament.','manual-alert'));
+      if(data.kind==='REGAL'){
+        target.append(node('p',data.web_projection_status==='PROJECTED'?'Resum WEB del regal verificat.':'Resum WEB pendent de sincronitzar. La factura i el cobrament ja consten al SIF.','manual-note'));
+        if(data.web_projection_status!=='PROJECTED'&&data.postcommit_recovery_available===true){
+          const recover=node('button','Recuperar sincronització WEB','manual-button manual-outline');recover.type='button';
+          recover.addEventListener('click',async()=>{if(recover.disabled)return;recover.disabled=true;
+            try{const r=await callApi('SPECIALIST_WORKSPACE_RECOVER_PROJECTION',{command_id:data.command_id});if(target.isConnected)showSpecialistResult(target,r);}
+            catch(e){if(target.isConnected)target.append(node('p','No s’ha pogut verificar la sincronització. No tornis a registrar el cobrament.','manual-alert'));}
+            finally{recover.disabled=false;}
+          });target.append(recover);
+        }
+      }
       if(data.operation==='ISSUE')appendLinkedInvoiceMail(target,'SPECIALIST',data.command_id,data);
     }else{
       target.append(node('p','Comanda especialista pendent de verificar; no la tornis a enviar.','manual-alert'));

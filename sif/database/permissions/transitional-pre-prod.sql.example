@@ -20,6 +20,8 @@
 -- GRANT SELECT ON `web\_pre`.* TO '<PRE_UC047_WRITER>'@'<host>';
 -- GRANT UPDATE (`FACTURA_RELACIONADA`, `OBSERVACIONS`) ON `web_pre`.`inscripcions` TO '<PRE_UC047_WRITER>'@'<host>';
 -- GRANT UPDATE (`OBSERVACIONS`) ON `web_pre`.`regal` TO '<PRE_UC047_WRITER>'@'<host>';
+-- GRANT INSERT (`UUID_FACTURA`, `SOURCE_TYPE`, `SOURCE_ID`, `VERSION_NO`, `NUM_VISIBLE`, `ESTAT_COBRAMENT`, `SNAPSHOT_HASH`, `PROJECTION_KEY`) ON `web_pre`.`sif_legacy_summary_history` TO '<PRE_UC047_WRITER>'@'<host>';
+-- GRANT INSERT (`UUID_FACTURA`, `SOURCE_TYPE`, `SOURCE_ID`, `VERSION_NO`, `NUM_VISIBLE`, `ESTAT_COBRAMENT`, `SNAPSHOT_HASH`, `PROJECTION_KEY`), UPDATE (`VERSION_NO`, `NUM_VISIBLE`, `ESTAT_COBRAMENT`, `SNAPSHOT_HASH`, `PROJECTION_KEY`, `UPDATED_AT`) ON `web_pre`.`sif_legacy_summary_state` TO '<PRE_UC047_WRITER>'@'<host>';
 
 -- PROD (gestio, intranet_prisma, factures) -- distinct users, secrets, hosts.
 -- GRANT SELECT ON `gestio`.* TO '<PROD_PAY_WEB_READER>'@'<host>';
@@ -33,6 +35,8 @@
 -- GRANT SELECT ON `gestio`.* TO '<PROD_UC047_WRITER>'@'<host>';
 -- GRANT UPDATE (`FACTURA_RELACIONADA`, `OBSERVACIONS`) ON `gestio`.`inscripcions` TO '<PROD_UC047_WRITER>'@'<host>';
 -- GRANT UPDATE (`OBSERVACIONS`) ON `gestio`.`regal` TO '<PROD_UC047_WRITER>'@'<host>';
+-- GRANT INSERT (`UUID_FACTURA`, `SOURCE_TYPE`, `SOURCE_ID`, `VERSION_NO`, `NUM_VISIBLE`, `ESTAT_COBRAMENT`, `SNAPSHOT_HASH`, `PROJECTION_KEY`) ON `gestio`.`sif_legacy_summary_history` TO '<PROD_UC047_WRITER>'@'<host>';
+-- GRANT INSERT (`UUID_FACTURA`, `SOURCE_TYPE`, `SOURCE_ID`, `VERSION_NO`, `NUM_VISIBLE`, `ESTAT_COBRAMENT`, `SNAPSHOT_HASH`, `PROJECTION_KEY`), UPDATE (`VERSION_NO`, `NUM_VISIBLE`, `ESTAT_COBRAMENT`, `SNAPSHOT_HASH`, `PROJECTION_KEY`, `UPDATED_AT`) ON `gestio`.`sif_legacy_summary_state` TO '<PROD_UC047_WRITER>'@'<host>';
 
 -- WEB and INTRANET raw legacy accounts: NEVER grant DML over historic
 -- factures/regal or economic inscripcions columns. Separate academic,
@@ -60,6 +64,8 @@
 -- GRANT SELECT ON `web\_dev`.* TO '<DEV_UC047_WRITER>'@'<host>';
 -- GRANT UPDATE (`FACTURA_RELACIONADA`, `OBSERVACIONS`) ON `web_dev`.`inscripcions` TO '<DEV_UC047_WRITER>'@'<host>';
 -- GRANT UPDATE (`OBSERVACIONS`) ON `web_dev`.`regal` TO '<DEV_UC047_WRITER>'@'<host>';
+-- GRANT INSERT (`UUID_FACTURA`, `SOURCE_TYPE`, `SOURCE_ID`, `VERSION_NO`, `NUM_VISIBLE`, `ESTAT_COBRAMENT`, `SNAPSHOT_HASH`, `PROJECTION_KEY`) ON `web_dev`.`sif_legacy_summary_history` TO '<DEV_UC047_WRITER>'@'<host>';
+-- GRANT INSERT (`UUID_FACTURA`, `SOURCE_TYPE`, `SOURCE_ID`, `VERSION_NO`, `NUM_VISIBLE`, `ESTAT_COBRAMENT`, `SNAPSHOT_HASH`, `PROJECTION_KEY`), UPDATE (`VERSION_NO`, `NUM_VISIBLE`, `ESTAT_COBRAMENT`, `SNAPSHOT_HASH`, `PROJECTION_KEY`, `UPDATED_AT`) ON `web_dev`.`sif_legacy_summary_state` TO '<DEV_UC047_WRITER>'@'<host>';
 -- GRANT SELECT ON `web\_dev`.* TO '<DEV_UC019_WRITER>'@'<host>';
 -- GRANT UPDATE (`VALID_DESC`, `TIPUS_DESC`, `A_PAGAR`, `USOC_PAYMENT_MODEL`, `ENTITAT`) ON `web_dev`.`inscripcions` TO '<DEV_UC019_WRITER>'@'<host>';
 -- GRANT SELECT ON `web\_dev`.* TO '<DEV_SHARED_PROJECTION_WRITER>'@'<host>';
