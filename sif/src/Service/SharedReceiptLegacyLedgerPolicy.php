@@ -65,6 +65,7 @@ final class SharedReceiptLegacyLedgerPolicy
         $actual = [];
         $paidByEnrollment = [];
         $seenLots = [];
+        $originalLots = [];
         foreach ($lots as $row) {
             if (!is_array($row) || ($row['movement_type'] ?? null) !== 'EXTERNAL_ALLOCATION'
                 || !is_string($row['owner_evidence'] ?? null)
@@ -89,6 +90,26 @@ final class SharedReceiptLegacyLedgerPolicy
                 throw SifException::conflict('Duplicated or foreign shared enrollment payment lot');
             }
             $seenLots[$lotKey] = true;
+            $owner=$row['owner_evidence'];
+            $slice=$row['fiscal_slice_id']??null;
+            $original=$row['original_amount']??null;
+            // Each projected fragment must retain the immutable owner UUID,
+            // receipt and enrollment. Verify full conservation across the
+            // operation before publishing even one of its members.
+            if($slice!==null){
+                $owner=$this->uuid($owner);
+                if($slice!==$owner.':'.$line||$original===null)
+                    throw SifException::conflict('Invalid shared historical slice identity');
+                $cap=$this->cents($original);
+                $identity=[$payment,$idInsc,$cap,true];
+                if($cap<$amount||(isset($originalLots[$owner])&&$originalLots[$owner]['identity']!==$identity))
+                    throw SifException::conflict('Shared historical slice changes original lot');
+            }else{
+                $identity=[$payment,$idInsc,$amount,false];
+                if(isset($originalLots[$owner]))
+                    throw SifException::conflict('Duplicated original shared movement');
+            }
+            $originalLots[$owner]=['identity'=>$identity,'sum'=>($originalLots[$owner]['sum']??0)+$amount];
             $actual[$key] = ($actual[$key] ?? 0) + $amount;
             $paidByEnrollment[$idInsc] = ($paidByEnrollment[$idInsc] ?? 0) + $amount;
             if ($paidByEnrollment[$idInsc] > $enrollments[$idInsc]['cap']) {
@@ -96,6 +117,8 @@ final class SharedReceiptLegacyLedgerPolicy
             }
         }
 
+        foreach($originalLots as $lot)if($lot['sum']!==$lot['identity'][2])
+            throw SifException::conflict('Shared fiscal fragments do not conserve original money');
         ksort($actual, SORT_STRING);
         ksort($expected, SORT_STRING);
         if (!isset($receipts[$required]) || $actual !== $expected) {

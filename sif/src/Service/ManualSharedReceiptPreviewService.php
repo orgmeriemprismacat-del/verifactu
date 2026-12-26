@@ -133,11 +133,15 @@ final class ManualSharedReceiptPreviewService
         // Invoice totals alone cannot determine interleaved PACK/GRUP order.
         // Preview is read-only and deliberately rejects incomplete historical
         // lots or any transfer/refund/compensation requiring fiscal-family review.
+        $fundSource=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::fiscalSource($db);
+        $sliceColumns=$fundSource==='enrollment_fund_movement_fiscal_attribution'
+            ?'fm.FISCAL_SLICE_ID, fm.ORIGINAL_AMOUNT,'
+            :'NULL AS FISCAL_SLICE_ID, NULL AS ORIGINAL_AMOUNT,';
         $fundStmt = $db->prepare(
             "SELECT fm.UUID_MOVEMENT, fm.ID_FACTURA_LINIA, fm.ID_INSC_DESTI,
-                    fm.IMPORT, fm.MOVEMENT_TYPE, pt.ESTAT, pt.TIPUS_MOVIMENT,
+                    fm.IMPORT, fm.MOVEMENT_TYPE, pt.ESTAT, pt.TIPUS_MOVIMENT, fm.UUID_PAYMENT, " . $sliceColumns . "
                     own.UUID_MOVEMENT AS OWNERSHIP_MOVEMENT
-             FROM " . \Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db) . " fm
+             FROM " . $fundSource . " fm
              LEFT JOIN payment_transaction pt ON pt.UUID_PAYMENT = fm.UUID_PAYMENT
              LEFT JOIN shared_receipt_fund_ownership own
                ON own.UUID_MOVEMENT = fm.UUID_MOVEMENT
@@ -147,6 +151,7 @@ final class ManualSharedReceiptPreviewService
         );
         $invoices = [];
         $seenMovements = [];
+        $originalLots = [];
         foreach ($invoiceMap as $entry) {
             $total = $this->cents($entry['total']);
             if ($entry['linked_net_cents'] !== $total) {
@@ -171,7 +176,9 @@ final class ManualSharedReceiptPreviewService
                 $lineId = (int) ($lot['ID_FACTURA_LINIA'] ?? 0);
                 $inscriptionId = (int) ($lot['ID_INSC_DESTI'] ?? 0);
                 $key = $entry['uuid_factura'] . '|' . $lineId;
-                if ($movement === '' || isset($seenMovements[$movement])
+                $slice=$lot['FISCAL_SLICE_ID']??null;
+                $identity=$slice??$movement;
+                if ($movement === '' || isset($seenMovements[$identity])
                     || !isset($lineCoverage[$key])
                     || $lineCoverage[$key]['id_insc'] !== $inscriptionId
                     || (string) ($lot['MOVEMENT_TYPE'] ?? '') !== 'EXTERNAL_ALLOCATION'
@@ -182,11 +189,17 @@ final class ManualSharedReceiptPreviewService
                         'Original funds cannot be attributed to enrollment in shared preview'
                     );
                 }
-                $seenMovements[$movement] = true;
+                $seenMovements[$identity] = true;
                 $lotAmount = $this->cents((string) $lot['IMPORT']);
                 if ($lotAmount <= 0) {
                     throw SifException::conflict('Invalid original fund lot amount');
                 }
+                $original=$slice===null?$lotAmount:$this->cents((string)($lot['ORIGINAL_AMOUNT']??''));
+                $signature=[$inscriptionId,$lot['UUID_PAYMENT']??null,$original,$slice!==null];
+                if(($slice!==null&&($slice!==$movement.':'.$lineId||$lotAmount>$original))
+                    ||(isset($originalLots[$movement])&&($slice===null||$originalLots[$movement]['signature']!==$signature)))
+                    throw SifException::conflict('Invalid shared historical fiscal fragment');
+                $originalLots[$movement]=['signature'=>$signature,'sum'=>($originalLots[$movement]['sum']??0)+$lotAmount];
                 $lineCoverage[$key]['paid_cents'] += $lotAmount;
                 if ($lineCoverage[$key]['paid_cents'] > $lineCoverage[$key]['linked_net_cents']) {
                     throw SifException::conflict('Original fund lot exceeds fiscal line net');
@@ -210,6 +223,8 @@ final class ManualSharedReceiptPreviewService
                 ];
             }
         }
+        foreach($originalLots as $lot)if($lot['sum']!==$lot['signature'][2])
+            throw SifException::conflict('Shared historical fragments do not conserve original funds');
         if ($invoices === []) {
             throw SifException::conflict('Shared operation has no pending issued invoices');
         }
