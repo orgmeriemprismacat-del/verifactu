@@ -95,3 +95,6 @@ Amb els mateixos gates i cens privat de revisió de custòdia: `php scripts/reco
 ### Disposició independent de custòdia FAC044 (DEV OFF)
 
 Context de lectura: `php scripts/prepare-fac044-custody-disposition.php DS_ORDER`. Les fonts independents de banc/titularitat i negoci poden publicar una disposició signada, amb fitxers de custòdia privats content-addressed, segons [contracte](../00-control/01-governanca/DEC-INTRA-FAC044-INDEPENDENT-DISPOSITION-2026-12-26-01.md). Els consumidors existents només tanquen custòdia amb la prova exacta i mai aixequen la quarantena del worker. El terminal addicional FULL_RETURN_UNALLOCATED registra exclusivament el parell CHARGE/REFUND ja executat i acreditat, sense saldo o fiscalitat fictícia, sota els gates existents. Vegeu [contracte de retorn íntegre](../00-control/01-governanca/DEC-INTRA-FAC044-FULL-RETURN-2026-12-26-01.md). Sense provisionar autoritats o programar cron.
+
+
+Custòdia amb saldo i retorns parcials: `CUSTODY_BALANCE_UNALLOCATED` (journal acumulat signat, sense saldo utilitzable). Derivació a reserves reals múltiples: `ACCOUNTED_SPECIALIST_HANDOFF`. [Contracte i límits](../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01.md). Context i consumidors existents; gates OFF, cap cron programat ni claus provisionades.

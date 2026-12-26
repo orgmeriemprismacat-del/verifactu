@@ -72,14 +72,30 @@ final class RedsysReceiptDisposition
         $decision=$b['decision']??null;
         $payment=$b['uuid_payment']??null;$amount=$b['amount_cents']??null;
         $hash=$b['receipt_sha256']??null;$assignment=$c['assignment_sha256']??null;
-        self::need(in_array($decision,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE','FULL_RETURN_UNALLOCATED'],true)
+        self::need(in_array($decision,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE','FULL_RETURN_UNALLOCATED','CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF'],true)
             && ($c['decision']??null)===$decision && ($c['uuid_payment']??null)===$payment
             && ($c['amount_cents']??null)===$amount&&($c['receipt_sha256']??null)===$hash
-            && ($c['no_refund_due']??null)===true
+            && is_bool($c['no_refund_due']??null)
+            && (in_array($decision,['CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF'],true)||$c['no_refund_due']===true)
             && is_int($amount)&&$amount>=0&&$amount<=999999999999);
         $result=['decision'=>$decision,'uuid_payment'=>$payment,'amount_cents'=>$amount,
             'receipt_sha256'=>$hash,'assignment_sha256'=>$assignment];
         if ($decision==='NO_CAPTURE') self::need($payment===null&&$hash===null&&$assignment===null&&$amount===0);
+        elseif ($decision==='ACCOUNTED_SPECIALIST_HANDOFF') {
+            self::need(CourseReceiptOwnershipJournal::uuid($payment)&&CourseReceiptOwnershipJournal::sha($hash)
+                && CourseReceiptOwnershipJournal::sha($assignment)&&$amount>0&&$c['no_refund_due']===false
+                && ($c['remaining_assigned_reviewed']??null)===true
+                && CourseReceiptOwnershipJournal::sha($c['handoff_sha256']??null));
+            $result+=['handoff_sha256'=>$c['handoff_sha256'],'remaining_assigned_reviewed'=>true];
+        }
+        elseif ($decision==='CUSTODY_BALANCE_UNALLOCATED') {
+            self::need($payment===null&&$assignment===null&&CourseReceiptOwnershipJournal::sha($hash)&&$amount>0);
+            foreach (['capture_date','returns','original_payer_returned','no_fiscal_document_required','custody_only','bank_balance_cents'] as $k)
+                self::need(array_key_exists($k,$b)&&array_key_exists($k,$c)&&$b[$k]===$c[$k]);
+            $facts=RedsysCustodyBalance::facts($b);
+            self::need($c['no_refund_due']===($facts['bank_balance_cents']===0));
+            $result+=$facts;
+        }
         elseif ($decision==='FULL_RETURN_UNALLOCATED') {
             self::need($payment===null&&$assignment===null&&CourseReceiptOwnershipJournal::sha($hash)&&$amount>0);
             foreach (['capture_date','return_date','return_provider_ref','return_cents','original_payer_returned','no_fiscal_document_required'] as $k)
@@ -94,7 +110,7 @@ final class RedsysReceiptDisposition
         return $result;
     }
 
-    private static function validDate(mixed $v):bool
+    public static function validDate(mixed $v):bool
     {
         if (!is_string($v)) return false;
         $zone=new \DateTimeZone(getenv('SIF_BUSINESS_TIMEZONE')?:'Europe/Madrid');
@@ -142,7 +158,7 @@ final class RedsysReceiptDisposition
      * immutable source. No source-specific fiscal rule is invented. For
      * REGAL there is no beneficiary cash lot: require the actual fiscal
      * relation and no enrollment root. */
-    public static function assignment(PDO $db,string $order,string $hash):array
+    public static function assignment(PDO $db,string $order,string $hash,bool $readHandoff=false):array
     {
         self::need($db->inTransaction()&&CourseReceiptOwnershipJournal::sha($hash));
         $rows=self::rows($db,RedsysUnallocatedReceiptReview::receiptSql().
@@ -219,7 +235,7 @@ final class RedsysReceiptDisposition
         // a family owner's independently reserved original fund lot.
         foreach ($roots as $root) {
             $lot=$root['UUID_MOVEMENT'];
-            self::need(self::rows($db,"SELECT c.case_id FROM pending_refund_lot l JOIN pending_refund_case c ON c.case_id=l.case_id
+            if (!$readHandoff) self::need(self::rows($db,"SELECT c.case_id FROM pending_refund_lot l JOIN pending_refund_case c ON c.case_id=l.case_id
                 WHERE l.lot_uuid=? AND (c.reserved_cents>0 OR c.authorized_cents>c.confirmed_cents) LIMIT 1 FOR UPDATE",[$lot])===[]);
             self::need(self::rows($db,'SELECT UUID_MOVEMENT FROM uc090_family_payer_lot_reservation WHERE UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$lot])===[]);
         }
@@ -227,6 +243,75 @@ final class RedsysReceiptDisposition
         return ['uuid_payment'=>$uuid,'receipt_sha256'=>$hash,'amount_cents'=>$gross,
             'source_type'=>$r['SOURCE_TYPE'],'source_id'=>$r['SOURCE_ID'],'source_scope_sha256'=>$scope,
             'assignment_sha256'=>hash('sha256',json_encode([$scope,$uuid,$hash,$a,$roots,$graph],JSON_THROW_ON_ERROR))];
+    }
+
+    /** A signed commercial authority may acknowledge several existing
+     * monetary owners instead of conflating their fiscal lines/participants.
+     * This is ONLY a read of canonical reservations; not a new authorization. */
+    public static function specialistHandoff(PDO $db,string $order,string $hash):array
+    {
+        $assignment=self::assignment($db,$order,$hash,true);
+        self::need(in_array($assignment['source_type'],['CURS','PACK','GRUP','USOC_ALUMNE'],true));
+        $roots=(new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new UuidGenerator()))
+            ->findLogicalExternalAllocationsForPayment($db,$assignment['uuid_payment'],true);
+        $rootMap=[];$cases=[];$total=0;
+        foreach ($roots as $root) {
+            $lot=$root['UUID_MOVEMENT'];
+            self::need(!isset($rootMap[$lot]));$rootMap[$lot]=$root;
+            $rows=self::rows($db,"SELECT l.case_id,l.enrollment_id,l.reserved_cents
+                FROM pending_refund_lot l JOIN pending_refund_case c ON c.case_id=l.case_id
+                WHERE l.lot_uuid=? AND l.reserved_cents>0 ORDER BY l.case_id LIMIT 101 FOR UPDATE",[$lot]);
+            self::need(count($rows)<=100);$reserved=0;
+            foreach ($rows as $row) {
+                self::need(CourseReceiptOwnershipJournal::uuid($row['case_id'])
+                    && (int)$row['enrollment_id']===(int)$root['ID_INSC_DESTI']
+                    && (int)$row['reserved_cents']>0);
+                $reserved+=(int)$row['reserved_cents'];$cases[$row['case_id']]=true;
+            }
+            self::need($reserved<=self::cents($root['IMPORT']));$total+=$reserved;
+        }
+        self::need($cases!==[]&&count($cases)<=100&&$total>0&&$total<=$assignment['amount_cents']);
+        $journal=[];
+        foreach (array_keys($cases) as $id) {
+            $r=self::rows($db,"SELECT c.case_id,HEX(c.input_hash) AS input_sha,c.state,c.version,
+                c.requested_cents,c.authorized_cents,c.confirmed_cents,c.reserved_cents,c.display_json,
+                e.action_name,SHA2(COALESCE(e.allocation_json,''),256) AS event_hash
+                FROM pending_refund_case c JOIN pending_refund_event e ON e.case_id=c.case_id AND e.version=1
+                WHERE c.case_id=? FOR UPDATE",[$id]);
+            self::need(count($r)===1);$r=$r[0];
+            $view=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
+            self::need(($view['unallocated_receipt']??false)!==true
+                && in_array($r['state'],['DECISION_REQUIRED','AUTHORIZED','IN_PROGRESS','PARTIAL','REVIEW'],true)
+                && in_array($r['action_name'],['decision','authorized'],true)
+                && (int)$r['reserved_cents']>0);
+            \Prisma\Sif\Domain\PendingRefundCasePolicy::project($r['state'],(int)$r['requested_cents'],
+                (int)$r['authorized_cents'],(int)$r['confirmed_cents'],(int)$r['reserved_cents']);
+            $lots=self::rows($db,'SELECT lot_uuid,enrollment_id,reserved_cents FROM pending_refund_lot WHERE case_id=? ORDER BY lot_uuid LIMIT 301 FOR UPDATE',[$id]);
+            self::need($lots!==[]&&count($lots)<=300&&array_sum(array_map('intval',array_column($lots,'reserved_cents')))===(int)$r['reserved_cents']);
+            $parts=[];
+            foreach ($lots as $lot) {
+                if (!isset($rootMap[$lot['lot_uuid']])) continue; // case can own other receipts
+                $root=$rootMap[$lot['lot_uuid']];
+                self::need((int)$lot['enrollment_id']===(int)$root['ID_INSC_DESTI']);
+                if ((int)$lot['reserved_cents']>0) $parts[]=$lot;
+            }
+            self::need($parts!==[]);
+            unset($r['display_json']); // no PII in signable digest or event
+            $journal[$id]=['case'=>$r,'lots'=>$lots,'receipt_parts'=>$parts];
+        }
+        ksort($journal,SORT_STRING);
+        return $assignment+['monetary_case_ids'=>array_keys($journal),'receipt_reserved_cents'=>$total,
+            'handoff_sha256'=>hash('sha256',json_encode([$assignment,$journal],JSON_THROW_ON_ERROR))];
+    }
+
+    public static function checkSpecialistHandoff(PDO $db,string $order,array $disposition):array
+    {
+        self::need(($disposition['decision']??null)==='ACCOUNTED_SPECIALIST_HANDOFF'
+            && ($disposition['remaining_assigned_reviewed']??null)===true);
+        $actual=self::specialistHandoff($db,$order,$disposition['receipt_sha256']);
+        foreach (['uuid_payment','receipt_sha256','amount_cents','assignment_sha256','handoff_sha256'] as $k)
+            self::need($actual[$k]===$disposition[$k]);
+        return $disposition+$actual;
     }
 
     /** Bound the complete connected fiscal family, including substitutions,
@@ -286,6 +371,9 @@ final class RedsysReceiptDisposition
                 || !CourseReceiptOwnershipJournal::sha($e['source_sha256']??null)
                 || !CourseReceiptOwnershipJournal::sha($e['pair_sha256']??null)
                 || self::rows($db,'SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$id['case_id']])!==[]) return false;
+            if ($r['action_name']==='custody_balance_settled'&&($d['allocation_status']??null)==='CUSTODY_BALANCE_SETTLED')
+                return ($d['custody_balance_cents']??null)===0&&($d['custody_returned_cents']??null)===($e['return_cents']??null)
+                    && RedsysCustodyBalance::verify($db,$order,$e,true);
             if ($r['action_name']==='custody_returned'&&($d['allocation_status']??null)==='CUSTODY_RETURNED')
                 return ($d['custody_returned_cents']??null)===($e['return_cents']??null)&&RedsysUnallocatedReturn::verifyTerminal($db,$order,$e);
             if ($r['action_name']!=='custody_disposition'||($d['allocation_status']??null)!=='CUSTODY_RESOLVED'

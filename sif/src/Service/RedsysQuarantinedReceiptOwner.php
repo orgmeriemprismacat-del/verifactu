@@ -40,8 +40,11 @@ final class RedsysQuarantinedReceiptOwner
             if (!$db->beginTransaction()) throw new \RuntimeException('Quarantine transaction unavailable');
             try {
                 $cases=new PendingRefundCases($db);
-                $out=$cases->recordQuarantinedReceiptReview($order,$roster,$apply);
-                if ($out==='REUSED') $out=$cases->resolveQuarantinedReceipt($order,$apply);
+                $out=$cases->revisitCustodyBalance($order,$apply);
+                if ($out===null) {
+                    $out=$cases->recordQuarantinedReceiptReview($order,$roster,$apply);
+                    if ($out==='REUSED') $out=$cases->resolveQuarantinedReceipt($order,$apply);
+                }
                 if ($apply ? !$db->commit() : !$db->rollBack()) throw new \RuntimeException('Quarantine transaction uncertain');
                 return $out;
             } catch (\Throwable $e) {
@@ -100,6 +103,34 @@ final class RedsysQuarantinedReceiptOwner
         self::need(!$requireQuarantine||$quarantined);
         ksort($entries,SORT_STRING);
         return ['schema'=>'FAC044_QUARANTINE_V1','ds_order'=>$order,'evidence'=>array_values($entries),'reported_cents'=>count($entries)===1&&$approved?reset($entries)['reported_cents']:null];
+    }
+
+    /** Diagnostic only: a unique authorized bank capture larger than the
+     * immutable reserved checkout amount. This is not a fiscal excess or an
+     * authorization to refund, and never selects from conflicting approvals. */
+    public static function overcaptureCents(array $proof,int $expected):?int
+    {
+        if ($expected<=0) return null;
+        $approved=array_values(array_filter($proof['evidence']??[],static fn(array $e):bool=>
+            isset($e['response'],$e['reported_cents'])&&ctype_digit((string)$e['response'])&&(int)$e['response']<=99));
+        if (count($approved)!==1||!is_int($approved[0]['reported_cents'])||$approved[0]['reported_cents']<=$expected) return null;
+        return $approved[0]['reported_cents']-$expected;
+    }
+
+    /** Re-read real intent under the existing order lock; preserve the
+     * custody fingerprint unchanged and never use a browser-supplied price. */
+    public static function overcapture(PDO $db,string $order,array $proof):?int
+    {
+        self::need($db->inTransaction()&&($proof['ds_order']??null)===$order);
+        $rows=self::rows($db,"SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,EXPECTED_AMOUNT,SNAPSHOT_JSON
+            FROM redsys_payment_intent WHERE DS_ORDER=? LIMIT 2 FOR UPDATE",[$order]);
+        if (count($rows)!==1) return null;
+        $r=$rows[0];$amount=$r['EXPECTED_AMOUNT'];
+        if (!in_array($r['SOURCE_TYPE'],['CURS','PACK','GRUP','USOC_ALUMNE','REGAL'],true)
+            || !is_string($amount)||preg_match('/^[0-9]{1,10}\.[0-9]{2}$/D',$amount)!==1) return null;
+        try {RedsysUnallocatedReceiptOwner::specialistScope($r);}
+        catch (\DomainException|\JsonException) {return null;}
+        return self::overcaptureCents($proof,(int)str_replace('.','',$amount));
     }
 
     public static function display(array $proof):array

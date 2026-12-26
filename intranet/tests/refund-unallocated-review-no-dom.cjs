@@ -9,14 +9,16 @@ const cases=[caseBase,{...caseBase,case_id:'2',reference:'1234B',allocation_stat
  {...caseBase,case_id:'4',state:'FISCAL_REVIEW',requested_cents:0,allocation_status:'QUARANTINE_REVIEW',charges:[]},
  {...caseBase,case_id:'5',state:'CANCELLED',requested_cents:0,allocation_status:'HANDED_OFF'},
  {...caseBase,case_id:'6',state:'CANCELLED',requested_cents:0,allocation_status:'CUSTODY_RESOLVED'},
- {...caseBase,case_id:'7',state:'CANCELLED',requested_cents:0,allocation_status:'CUSTODY_RETURNED',custody_returned_cents:7200}];
+ {...caseBase,case_id:'7',state:'CANCELLED',requested_cents:0,allocation_status:'CUSTODY_RETURNED',custody_returned_cents:7200},
+ {...caseBase,case_id:'8',state:'REVIEW',requested_cents:5200,allocation_status:'CUSTODY_OPEN',custody_balance_cents:5200,custody_returned_cents:2000},
+ {...caseBase,case_id:'9',state:'CANCELLED',requested_cents:0,allocation_status:'CUSTODY_BALANCE_SETTLED',custody_balance_cents:0,custody_returned_cents:7200}];
 const dom={cases:{textContent:JSON.stringify(cases)}};
 const context={document:{getElementById:id=>dom[id]},assert,glyph:{}};
 const select=source.slice(source.indexOf("const $ ="),source.indexOf('function choice('));
 const settlement=source.slice(source.indexOf('const canSettle='),source.indexOf('function draw('));
 vm.runInNewContext("(()=>{"+select+settlement+`
-assert.equal(group(3).length,3);
-assert.equal(group(6).length,4);
+assert.equal(group(3).length,4);
+assert.equal(group(6).length,5);
 assert.equal(sum(group(6),6),7200);
 assert.equal(sum(group(7),7),7200);
 assert.equal(sum(group(2),2),0);
@@ -30,5 +32,8 @@ assert.ok(badge(cases[5]).includes('Conciliació acreditada'));
 assert.ok(badge(cases[6]).includes('Retorn bancari conciliat'));
 assert.equal(canSettle(cases[6]),false);
 assert.equal(canDecide(cases[6]),false);
+assert.ok(badge(cases[7]).includes('Saldo en custòdia'));
+assert.equal(canSettle(cases[7]),false);assert.equal(canDecide(cases[7]),false);
+assert.ok(badge(cases[8]).includes('Custòdia retornada'));
 })()`,context);
 console.log('PASS unauthorised custody receipts remain in incidents, excluded from both balances');
