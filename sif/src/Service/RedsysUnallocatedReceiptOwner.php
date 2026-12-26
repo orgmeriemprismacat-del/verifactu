@@ -293,15 +293,21 @@ final class RedsysUnallocatedReceiptOwner
                 AND e.STATUS='CAPTURED' AND BINARY p.DS_ORDER=BINARY e.DS_ORDER
                 AND p.TIPUS_MOVIMENT='CHARGE' AND p.ESTAT='CONFIRMED' AND p.METODE='REDSYS'
                 AND p.IMPORT=e.IMPORT AND (SELECT SUM(a.IMPORT_ASSIGNAT) FROM payment_allocation a WHERE a.UUID_PAYMENT=p.UUID_PAYMENT)=p.IMPORT)
-              LIMIT 1 FOR UPDATE",[(string)$id,$idpag]);
-        if ($rows!==[]) throw new \DomainException('REVIEW: unallocated signed bank receipt blocks course change');
+              LIMIT 101 FOR UPDATE",[(string)$id,$idpag]);
+        self::need(count($rows)<=100);
+        foreach (array_unique(array_column($rows,'DS_ORDER')) as $order)
+            if (!RedsysReceiptDisposition::resolvedForCourseChange($db,$order))
+                throw new \DomainException('REVIEW: unallocated signed bank receipt blocks course change');
         // A quarantined receipt may exist without a surviving canonical intent.
         // Match only the persisted notification's IDPAG, never an inferred payer.
         $rows=self::rows($db,"SELECT e.DS_ORDER FROM redsys_notifications n
             JOIN redsys_signed_callback_evidence e ON BINARY n.DS_ORDER=BINARY e.DS_ORDER
             WHERE n.IDPAG=? AND e.STATUS='REVIEW_REQUIRED'
               AND e.RESPONSE_CODE REGEXP '^[0-9]{1,4}$' AND CAST(e.RESPONSE_CODE AS UNSIGNED)<=99 AND e.IMPORT>0
-            LIMIT 1 FOR UPDATE",[$idpag]);
-        if ($rows!==[]) throw new \DomainException('REVIEW: quarantined bank receipt blocks course change');
+            LIMIT 101 FOR UPDATE",[$idpag]);
+        self::need(count($rows)<=100);
+        foreach (array_unique(array_column($rows,'DS_ORDER')) as $order)
+            if (!RedsysReceiptDisposition::resolvedForCourseChange($db,$order))
+                throw new \DomainException('REVIEW: quarantined bank receipt blocks course change');
     }
 }
