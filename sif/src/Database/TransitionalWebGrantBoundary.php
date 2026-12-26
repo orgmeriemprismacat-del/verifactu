@@ -26,7 +26,15 @@ final class TransitionalWebGrantBoundary
         'usoc_secretary'=>['inscripcions'=>['valid_desc','tipus_desc','a_pagar','usoc_payment_model','entitat']],
         'redsys_projection'=>['inscripcions'=>['pagament','data pag','insc curs','observacions']],
         'claim_projection'=>['inscripcions'=>['pagament','data pag','insc curs','observacions']],
-        'invoice_summary'=>['inscripcions'=>['factura_relacionada','observacions'],'regal'=>['observacions']],
+        'invoice_summary'=>['inscripcions'=>['factura_relacionada','observacions'],'regal'=>['observacions'],
+            'sif_legacy_summary_state'=>['version_no','num_visible','estat_cobrament','snapshot_hash','projection_key','updated_at']],
+    ];
+
+    // UC047 owns INSERT into exactly these versioned tables; immutable
+    // history never receives UPDATE or DELETE.
+    private const SUMMARY_INSERT=[
+        'sif_legacy_summary_state'=>['uuid_factura','source_type','source_id','version_no','num_visible','estat_cobrament','snapshot_hash','projection_key'],
+        'sif_legacy_summary_history'=>['uuid_factura','source_type','source_id','version_no','num_visible','estat_cobrament','snapshot_hash','projection_key'],
     ];
 
     public static function assertSession(PDO $db,string $kind,string $profile='reader'):void
@@ -54,6 +62,7 @@ final class TransitionalWebGrantBoundary
             ||($profile!=='reader'&&!in_array($schema,['web_dev','web_pre','gestio'],true))||$grants===[])
             throw new \DomainException('Unknown grant profile');
         $expected=self::PROFILES[$profile];$actual=[];$read=false;
+        $expectedInsert=$profile==='invoice_summary'?self::SUMMARY_INSERT:[];$actualInsert=[];
         foreach($grants as $grant){
             if(!is_string($grant)||preg_match('/\bWITH\s+(?:GRANT|ADMIN)\s+OPTION\b/i',$grant)
                 ||!preg_match('/^GRANT (.+) ON (\*|\x60[^\x60]+\x60)\.(\*|\x60[^\x60]+\x60) TO (.+)$/iD',$grant,$m))
@@ -63,19 +72,27 @@ final class TransitionalWebGrantBoundary
             $escaped=str_replace('_','\\_',$schema);
             if($table==='*'&&!$literalSchemas&&$db!==$escaped)throw new \DomainException('Database wildcard or cross-database grant');
             if($db!==$schema&&$db!==$escaped)throw new \DomainException('Cross-database grant');
-            if(strcasecmp($priv,'SELECT')===0){if($table==='*')$read=true;continue;}
-            if(strcasecmp($priv,'SELECT, UPDATE')===0||$table==='*')
-                throw new \DomainException('Broad write grant');
-            // SHOW GRANTS may combine table SELECT and column UPDATE.
-            if(preg_match('/^SELECT,\s*(.+)$/iD',$priv,$p))$priv=$p[1];
-            if(!preg_match('/^UPDATE\s*\((.+)\)$/iD',$priv,$cols)
-                ||!isset($expected[$table]))throw new \DomainException('Unexpected privilege');
-            foreach(explode(',',$cols[1]) as $column){
-                if(!preg_match('/^\s*(?:\x60([a-zA-Z0-9_ ]+)\x60|([a-zA-Z0-9_]+))\s*$/D',$column,$c))
-                    throw new \DomainException('Unexpected grant column');
-                $name=strtolower($c[1]!==''?$c[1]:($c[2]??''));
-                if(!in_array($name,$expected[$table],true))throw new \DomainException('Unexpected writable column');
-                $actual[$table][$name]=true;
+            // SHOW GRANTS can combine column INSERT and UPDATE on the
+            // same table. Split only outside column parentheses, then
+            // validate each privilege independently.
+            $parts=preg_split('/,\s*(?![^()]*\))/', $priv);
+            foreach($parts as $part){
+                $part=trim($part);
+                if(strcasecmp($part,'SELECT')===0){if($table==='*')$read=true;continue;}
+                if($table==='*'||!preg_match('/^(UPDATE|INSERT)\s*\((.+)\)$/iD',$part,$cols))
+                    throw new \DomainException('Unexpected privilege');
+                $insert=strtoupper($cols[1])==='INSERT';
+                $permitted=$insert?$expectedInsert:$expected;
+                if(!isset($permitted[$table]))throw new \DomainException('Unexpected writable table');
+                foreach(explode(',',$cols[2]) as $column){
+                    if(!preg_match('/^\s*(?:\x60([a-zA-Z0-9_ ]+)\x60|([a-zA-Z0-9_]+))\s*$/D',$column,$c))
+                        throw new \DomainException('Unexpected grant column');
+                    $name=strtolower($c[1]!==''?$c[1]:($c[2]??''));
+                    if(!in_array($name,$permitted[$table],true))
+                        throw new \DomainException('Unexpected writable column');
+                    if($insert)$actualInsert[$table][$name]=true;
+                    else $actual[$table][$name]=true;
+                }
             }
         }
         if(!$read)throw new \DomainException('Schema reader grant missing');
@@ -83,5 +100,8 @@ final class TransitionalWebGrantBoundary
         foreach($expected as $table=>$columns)
             foreach($columns as $column)
                 if(!isset($actual[$table][$column]))throw new \DomainException('Required writer grant missing');
+        foreach($expectedInsert as $table=>$columns)
+            foreach($columns as $column)
+                if(!isset($actualInsert[$table][$column]))throw new \DomainException('Required versioned insert grant missing');
     }
 }

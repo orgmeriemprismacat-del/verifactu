@@ -30,3 +30,7 @@ Per als wrappers de WEB i INTRA: `SIF_TRANSITIONAL_<PERFIL>_<PRE|PROD>_USER/PASS
 
 ## DEV (25/12/2026)
 Els perfils anteriors també tenen variant DEV (`web_dev`) i credencials `SIF_TRANSITIONAL_<PERFIL>_DEV_USER/PASSWORD`, sota la tríada i AEAT/QR 0. No es qualifiquen per defecte. [Guia DEV](../../../documentacio/07-operacio-i-desplegaments/DEV-TRES-FLAGS-TRANSVERSALS-2026-12-25.md).
+
+### UC047: resum versionat
+
+El perfil `invoice_summary` de `TransitionalWebGrantBoundary` conserva SELECT i UPDATE dels camps legacy ja autoritzats. Per al journal WEB versionat necessita també INSERT per columna a `sif_legacy_summary_history` i `sif_legacy_summary_state`, i UPDATE només de VERSION_NO, NUM_VISIBLE, ESTAT_COBRAMENT, SNAPSHOT_HASH, PROJECTION_KEY, UPDATED_AT a `sif_legacy_summary_state`. No UPDATE ni DELETE de la història, ni DML a `FACT_REL`/`USAT`. Vegeu `transitional-pre-prod.sql.example` (DEV/PRE/PROD, exemples comentats). DDL i permisos efectius a verificar a la migració; cap instrucció d'execució automàtica.
