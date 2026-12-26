@@ -84,10 +84,10 @@ final class RedsysUnallocatedReceiptReview
         }
     }
 
-    private static function receiptSql(): string
+    public static function receiptSql(): string
     {
         return "SELECT i.UUID_INTENT,i.DS_ORDER,i.SOURCE_TYPE,i.SOURCE_ID,i.IDPAG,
-            i.EXPECTED_AMOUNT,i.CURRENCY,i.TERMINAL,i.SNAPSHOT_JSON,
+            i.EXPECTED_AMOUNT,i.CURRENCY,i.TERMINAL,i.EXPIRES_AT,i.SNAPSHOT_JSON,
             q.STATUS AS QUEUE_STATUS,q.UUID_PAYMENT,q.NOTIFICATION_ID,
             n.IDPAG AS NOTIFICATION_IDPAG,n.IMPORT,n.RESPONSE_CODE,n.SIGNATURE_VALID,n.STATUS AS NOTIFICATION_STATUS,
             n.PAYLOAD_HASH,e.STATUS AS CUSTODY_STATUS,e.SIGNED_PAYLOAD_JSON,
@@ -145,12 +145,36 @@ final class RedsysUnallocatedReceiptReview
         $y=json_decode((string)$b['SNAPSHOT_JSON'],true);
         // An identical amount or purchase description is never enough:
         // require the SAME durable commercial operation, not two installments.
+        if (!is_array($x)||!is_array($y)) return false;
         $op=$x['operation']['uuid']??null;
         $ex=json_decode($a['SIGNED_PAYLOAD_JSON'],true);
         $ey=json_decode($b['SIGNED_PAYLOAD_JSON'],true);
         return is_string($op) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$op)===1
             && ($y['operation']['uuid']??null)===$op
-            && $x===$y && $ex['merchant_code']===$ey['merchant_code'];
+            && $ex['merchant_code']===$ey['merchant_code']
+            && ($x===$y||self::sameScopedRequest($a,$b,$x,$y));
+    }
+
+    /** Scoped PACK/GRUP retries may renew a checkout timestamp/deadline.
+     * Compare the native validated request identity AND all commercial
+     * allocations/recipient/payer/price data. Never compare only IDPAG or
+     * aggregate amount; distinct installment/request keys are not duplicates. */
+    private static function sameScopedRequest(array $a,array $b,array $x,array $y):bool
+    {
+        if (!array_key_exists('recipient_scoped_protocol',$x)||!array_key_exists('recipient_scoped_protocol',$y)) return false;
+        try {
+            $first=RecipientScopedReceiptContract::fromIntent($a);
+            $second=RecipientScopedReceiptContract::fromIntent($b);
+            foreach (['uuid_operation','request_key','recipient_key','receipt_amount','selected_inscription_ids',
+                'allocations','scope_sha256','billing','declared_payer'] as $k)
+                if ($first[$k]!==$second[$k]) return false;
+            foreach ([$x,$y] as $snapshot) if (!is_array($snapshot['scoped_receipt']??null)) return false;
+            // Only transport timing may differ; all pricing and business state stays exact.
+            unset($x['billing_confirmed_at'],$y['billing_confirmed_at'],
+                $x['scoped_receipt']['expires_at'],$y['scoped_receipt']['expires_at'],
+                $x['scoped_receipt']['requested_expires_at'],$y['scoped_receipt']['requested_expires_at']);
+            return $x===$y;
+        } catch (SifException|\JsonException) {return false;}
     }
 
     public static function settled(array $r,array $p,array $allocation): bool

@@ -208,11 +208,12 @@ final class CommercialCourseInvoiceCoverageRepository
         // ledger; it is not retroactively inserted as a native fiscal fraction.
         // Its independently proven amount participates in the same cap.
         $residual=\Prisma\Sif\Service\PartialInvoiceLinkRemainder::forIssue($db,$payload);
+        if ($residual!==null&&$courseChange!==null) throw SifException::conflict('Mixed UC071 and partial invoice link coverage');
         if($residual!==null){
             $root=$residual['invoice'];
             if(isset($covered[$root]))throw SifException::conflict('Duplicate prior partial invoice authority');
             $old=$db->prepare('SELECT BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
-            $old->execute([$root]);
+            $old->execute([$residual['effective_document']]);
             $coveredBilling[$root]=(string)$old->fetchColumn();
             $covered[$root]=$residual['covered'];
             $totalCovered+=$residual['covered'];
@@ -254,7 +255,18 @@ final class CommercialCourseInvoiceCoverageRepository
             if (isset($seenActual[$uuid])) {
                 continue; // Same invoice can have more than one relationship row.
             }
+            if($residual!==null&&in_array($uuid,$residual['corrections'],true))continue;
             $seenActual[$uuid] = true;
+            if($residual!==null&&$uuid===$residual['invoice']){
+                // The root may be a grouped fiscal document. Its global
+                // TOTAL and allocation sum are not this member's capacity.
+                if($row['TIPUS_FACTURA']!=='F1'||!in_array($row['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)
+                    ||(int)$row['ISSUE_ORDER']<1)throw SifException::conflict('Invalid residual fiscal root');
+                $paidBefore+=$residual['covered'];
+                $routingCoverage[]=['uuid_factura'=>$uuid,'issue_order'=>(int)$row['ISSUE_ORDER'],
+                    'covered_amount'=>$this->money($residual['covered']),'allocated_before'=>$this->money($residual['covered'])];
+                continue;
+            }
             // Do not backfill or write a synthetic claim. Only the exact
             // existing receipt-only invoice read from UC071's durable scope
             // can contribute its already-issued coverage on this read.

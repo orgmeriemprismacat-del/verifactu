@@ -13,7 +13,7 @@ assert(!js.includes('identity_projection_resume')&&!js.includes('linked_pending'
 assert(js.includes('pay_recipient_changes')&&js.includes('el correu de Moodle és independent'));
 assert(page.includes('alumnes-mostrar-alumne.css?ver=qa-20261225-v12-cerca-provincia'));
 assert(page.includes('consulta-pagament-v3.js?ver=qa-20261220-11'));
-assert(page.includes('alumnes-mostrar-alumne.js?ver=qa-20261226-v12-money-actions'));
+assert(page.includes('alumnes-mostrar-alumne.js?ver=qa-20261226-v12-notes-recovery'));
 for (const id of ['prisma-academic-course','prisma-academic-enrollment','DATA INSC','GENERAT','CERTIFICAT'])
     assert(academic.includes(id) && (id === 'CERTIFICAT' || js.includes(id)));
 for (const key of ['A_PAGAR','PAGAMENT','FRACCIONAT'])

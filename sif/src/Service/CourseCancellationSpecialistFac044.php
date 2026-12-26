@@ -33,6 +33,13 @@ final class CourseCancellationSpecialistFac044
         return 'ANUL_CURS_SPECIALIST:'.hash('sha256',json_encode([$b['edition_id'],$b['enrollment_id'],$b['owner'],$role],JSON_THROW_ON_ERROR));
     }
 
+    public static function individualOriginKey(array $b,string $role):string
+    {
+        self::need(is_int($b['enrollment_id']??null)&&$b['enrollment_id']>0
+            &&in_array($b['owner']??null,['PACK','GRUP','USOC'],true)&&$role!=='');
+        return 'BAIXA_SPECIALIST:'.hash('sha256',json_encode([$b['enrollment_id'],$b['owner'],$role],JSON_THROW_ON_ERROR));
+    }
+
     /** Exact disjoint owner/role partitions. A provider cannot make a
      * monetary REGAL case or use a second payer's lot in the same partition. */
     public static function validatePartitions(array $b,array $parts):array
@@ -107,10 +114,17 @@ final class CourseCancellationSpecialistFac044
     }
 
 
+    /** Shared private economic owner proof for independently signed excess reservations. */
+    public static function verifiedReceiptOwner(PDO $sif,PDO $web,array $scope,string $lot,array $root):array
+    {
+        self::need($sif->inTransaction()&&$web->inTransaction()&&in_array($scope['owner']??null,['PACK','GRUP'],true));
+        return self::receiptOwner($sif,$web,$scope,$lot,$root);
+    }
+
     /** Producer and receiver share the physical receipt reader, but the
      * receiver independently validates every frozen lot and document again.
      * No inference of a payer from WEB student or fiscal address. */
-    public static function nativePlan(PDO $sif,PDO $web,array $b,array $scope,array $person):array
+    public static function nativePlan(PDO $sif,PDO $web,array $b,array $scope,array $person,?array &$reservationSnapshot=null):array
     {
         self::need($sif->inTransaction() && $web->inTransaction());
         CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
@@ -191,6 +205,7 @@ final class CourseCancellationSpecialistFac044
         }
         if ($parts===[]) $parts['UNPAID']=$part();
         ksort($proofs,SORT_STRING);
+        $reservationSnapshot=$snapshot;
         return ['partitions'=>self::validatePartitions($b,$parts),'receipt_proofs'=>$proofs];
     }
 

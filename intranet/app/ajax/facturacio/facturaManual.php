@@ -65,7 +65,7 @@ try {
         &&ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor)!==null)
         throw new RuntimeException('Recupera primer la rectificativa enviada.',409);
     require_once $root.'/app/ManualWorkspaceSpecialistSession.php';
-    $specialistActions=['SPECIALIST_WORKSPACE_PREVIEW','SPECIALIST_WORKSPACE_ORDER','SPECIALIST_WORKSPACE_ORDER_ENQUEUE','SPECIALIST_WORKSPACE_STATUS','SPECIALIST_WORKSPACE_RECENT','EXECUTE_SPECIALIST_WORKSPACE'];
+    $specialistActions=['SPECIALIST_WORKSPACE_PREVIEW','SPECIALIST_WORKSPACE_ORDER','SPECIALIST_WORKSPACE_ORDER_ENQUEUE','SPECIALIST_WORKSPACE_STATUS','SPECIALIST_WORKSPACE_RECENT','SPECIALIST_WORKSPACE_RECOVER_PROJECTION','EXECUTE_SPECIALIST_WORKSPACE'];
     $moneyActions=['ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE','EXECUTE_SHARED_WORKSPACE_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT','EXECUTE_HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE','RECTIFICATION_WORKSPACE_CONFIRM'];
     if(in_array($action,$moneyActions,true)&&ManualWorkspaceSpecialistSession::pending($_SESSION,$rectActor)!==null)
         throw new RuntimeException('Recupera primer la comanda especialista enviada.',409);
@@ -82,6 +82,9 @@ try {
             $response=$call($input);$response['pending_command']=ManualWorkspaceSpecialistSession::pending($_SESSION,$rectActor);
             foreach($response['commands']??[] as $command)ManualWorkspaceSpecialistSession::reconcile($_SESSION,$rectActor,$command);
         }elseif($action==='SPECIALIST_WORKSPACE_STATUS'&&array_keys($input)===['action','command_id']&&is_string($input['command_id'])){
+            $response=$call($input);ManualWorkspaceSpecialistSession::reconcile($_SESSION,$rectActor,$response);
+        }elseif($action==='SPECIALIST_WORKSPACE_RECOVER_PROJECTION'&&array_keys($input)===['action','command_id']&&is_string($input['command_id'])){
+            if(getenv('INTRA_MANUAL_SPECIALIST_WORKSPACE_WRITE_ENABLED')!=='1')throw new RuntimeException('Recuperació especialista desactivada',503);
             $response=$call($input);ManualWorkspaceSpecialistSession::reconcile($_SESSION,$rectActor,$response);
         }elseif($action==='EXECUTE_SPECIALIST_WORKSPACE'&&array_keys($input)===['action','command_id','delivery']&&is_string($input['command_id'])){
             require_once $root.'/app/ManualLinkedCollectionSession.php';
@@ -110,6 +113,13 @@ try {
                 if(getenv('INTRA_MANUAL_SPECIALIST_WORKSPACE_WRITE_ENABLED')!=='1')$response['execution_available']=false;
                 $response['command_id']=ManualWorkspaceSpecialistSession::preview($_SESSION,$rectActor,$request,$response);
             }
+        }
+        if(getenv('INTRA_MANUAL_SPECIALIST_WORKSPACE_WRITE_ENABLED')!=='1'){
+            if(isset($response['postcommit_recovery_available']))$response['postcommit_recovery_available']=false;
+            if(isset($response['commands']))foreach($response['commands'] as &$command){
+                if(isset($command['postcommit_recovery_available']))$command['postcommit_recovery_available']=false;
+            }
+            unset($command);
         }
     }else if(in_array($action,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE'],true)){
         require_once $root.'/app/SifInternalApiClient.php';

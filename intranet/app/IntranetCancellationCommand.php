@@ -310,6 +310,14 @@ final class IntranetCancellationCommand
                 [$row['ID'],$row['usuari'],$row['DNI']])!==null];
     }
 
+    /** Snapshot for the private specialist owner. Same WEB tutoring, archive
+     * and student suppression rules as the ordinary flow. */
+    public static function specialistNoticeContext(PDO $db,array $person,Usuari $user):array
+    {
+        $notices=self::notices($db,$person);
+        return ['notices'=>$notices,'mail'=>self::mailContext($db,$person,$user,$notices)];
+    }
+
     private static function phase(PDO $db,string $request,string $phase): void
     {
         $db->prepare('UPDATE '.self::TABLE.' SET phase=? WHERE request_id=?')->execute([$phase,$request]);
@@ -325,10 +333,12 @@ final class IntranetCancellationCommand
         if (!self::enabled()) return false;
         try {
             $db=EnrollmentCancellationRuntime::webForCancellation();
-            return self::one($db,"SELECT enrollment_id FROM ".self::TABLE."
+            if(self::one($db,"SELECT enrollment_id FROM ".self::TABLE."
                 WHERE enrollment_id=? AND BINARY actor=BINARY ? AND phase IN ('BLOCKING_PAY','ACADEMIC','MOODLE_REVIEW')
                 AND JSON_EXTRACT(decision_json,'$.course_cancellation') IS NULL",
-                [$id,$actor])!==null;
+                [$id,$actor])!==null)return true;
+            require_once __DIR__.'/IndividualSpecialistCancellationBridge.php';
+            return IndividualSpecialistCancellationBridge::configured()&&self::one($db,"SELECT ID FROM inscripcions WHERE ID=? AND BINARY QUI_BAIXA=BINARY ? AND `INSC CURS`='X' AND OBSERVACIONS LIKE '%[SIF_UC006:%' AND (TIPUS_INSC IN ('P','G') OR TIPUS_DESC=4) AND COALESCE(USOC_PAYMENT_MODEL,'')<>'ENTITY_FINANCING'",[$id,$actor])!==null;
         } catch (Throwable) { return false; }
     }
 
@@ -486,6 +496,35 @@ final class IntranetCancellationCommand
             && ($action!=='resume' || $payload===[]),'Acció de baixa no vàlida.');
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
         $db=EnrollmentCancellationRuntime::webForCancellation();
+        // The private owner acquires all family locks itself, before the
+        // ordinary owner's single-row WEB lock. Never borrow that lock.
+        if($batch===null&&in_array($action,['prepare','resume','confirm'],true)){
+            $hint=self::one($db,self::SOURCE,[$id,$dni]);
+            if($hint!==null&&(in_array($hint['TIPUS_INSC'],['P','G'],true)||(int)$hint['TIPUS_DESC']===4
+                ||trim((string)$hint['USOC_PAYMENT_MODEL'])!=='')
+                &&self::one($db,'SELECT enrollment_id FROM '.self::TABLE.' WHERE enrollment_id=?',[$id])===null){
+                require_once __DIR__.'/IndividualSpecialistCancellationBridge.php';
+                $specialist=IndividualSpecialistCancellationBridge::run($user,$db,$id,$dni,$action,$payload);
+                if($specialist!==null)return $specialist;
+                if($action==='prepare'){
+                    self::ensure(in_array($hint['state'],['0','1'],true)
+                        && IntranetCancellationModal::cents($hint['PAGAMENT'])!==null
+                        &&($payload['expectedPaid']??null)===IntranetCancellationModal::cents($hint['PAGAMENT']),
+                        'La matrícula o el pagament ha canviat.');
+                    // SIF preview owns the entire family lease. Do not call it
+                    // while the ordinary WEB named lock is held by this session.
+                    $reply=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                        ['action'=>'specialist_preview','id_insc'=>$id]);
+                    self::ensure(($reply['_http_status']??null)===200&&($reply['ok']??false)===true
+                        &&($reply['read_only']??false)===true&&in_array($reply['owner']??null,['PACK','GRUP','USOC'],true)
+                        &&is_array($reply['partitions']??null)&&self::one($db,self::SOURCE,[$id,$dni])===$hint,
+                        'Cal revisar els titulars i els cobraments del circuit especialitzat.');
+                    return ['ok'=>true,'phase'=>'SPECIALIST_REVIEW','owner'=>$reply['owner'],'partitions'=>$reply['partitions'],
+                        'quotas'=>is_array($reply['quotas']??null)?$reply['quotas']:[]];
+                }
+                self::ensure(false,'Recupera la baixa amb el propietari especialitzat.');
+            }
+        }
         $lock='intra-cancel-2008:'.$id;
         self::ensure((int)self::one($db,'SELECT GET_LOCK(?,2) AS acquired',[$lock])['acquired']===1,'Baixa en curs.');
         try {

@@ -9,11 +9,11 @@ function denied(callable $fn,string $label): void {
 }
 $root=dirname(__DIR__,2);
 $hash=hash_file('sha256',$root.'/sif/config/TransitionalDedicatedWebWriter.php');
-foreach(['web/app/inc/TransitionalDedicatedWebWriter.php','intranet/app/TransitionalDedicatedWebWriter.php'] as $path)
+foreach(['web/app/inc/TransitionalDedicatedWebWriter.php','intranet/app/TransitionalDedicatedWebWriter.php','sif/private/checkout-release/inc/TransitionalDedicatedWebWriter.php'] as $path)
     check($hash===hash_file('sha256',$root.'/'.$path),'Mirrors diverged');
 $lines=file($root.'/sif/database/permissions/transitional-dedicated-web-writers.sql.example',FILE_IGNORE_NEW_LINES);
 foreach(['DEV'=>'web_dev','PRE'=>'web_pre','PROD'=>'gestio'] as $env=>$schema){
-    foreach(TransitionalDedicatedWebWriter::profiles() as $profile){
+    foreach(TransitionalDedicatedWebWriter::profiles($env) as $profile){
         $needle="'<".$env.'_'.$profile.">'@'<host>'";
         $grants=['GRANT USAGE ON *.* TO '.$needle];
         foreach($lines as $line)if(str_starts_with($line,'-- GRANT ')&&str_contains($line,$needle))$grants[]=substr($line,3,-1);
@@ -28,6 +28,11 @@ foreach(['DEV'=>'web_dev','PRE'=>'web_pre','PROD'=>'gestio'] as $env=>$schema){
             denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants(array_merge($grants,['GRANT UPDATE (LAST_IDPAG) ON `'.$schema.'`.`idpag_sequence` TO '.$needle]),$schema,$profile),'legacy allocator');
         }
         if($profile==='ENROLLMENT')denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants(array_merge($grants,['GRANT UPDATE (PAGAMENT) ON `'.$schema.'`.`inscripcions` TO '.$needle]),$schema,$profile),'payment');
+        if(str_starts_with($profile,'COURSE_CHANGE_')){
+            foreach(['PAGAMENT','A_PAGAR','IDPAG','FACTURA_RELACIONADA'] as $column)
+                denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants(array_merge($grants,['GRANT UPDATE ('.$column.') ON `'.$schema.'`.`inscripcions` TO '.$needle]),$schema,$profile),'UC071 money/identity UPDATE');
+            denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants($grants,'web_pre',$profile),'UC071 PRE');
+        }
         if($env!=='PROD'){
             $literal=array_map(static fn($s)=>str_replace(str_replace('_','\\_',$schema),$schema,$s),$grants);
             TransitionalDedicatedWebWriter::assertGrants($literal,$schema,$profile,true);
@@ -49,4 +54,17 @@ putenv('SIF_TRANSITIONAL_ENROLLMENT_PRE_PASSWORD=fake-new');
 check(TransitionalDedicatedWebWriter::settings('ENROLLMENT',$base)['user']==='isolated','dedicated config');
 putenv('SIF_TRANSITIONAL_WEB_ALLOCATOR_PRE_USER=isolated');
 denied(static fn()=>TransitionalDedicatedWebWriter::settings('ENROLLMENT',$base),'shared writer');
-echo "PASS: 42 DEV/PRE/PROD profiles, negative grants, mirrors, gate and credentials\n";
+denied(static fn()=>TransitionalDedicatedWebWriter::settings('COURSE_CHANGE_INTRA',$base),'UC071 PRE gate');
+putenv('SIF_ENV=development');
+putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
+$dev=['name'=>'web_dev','host'=>'localhost','user'=>'legacy-dev','password'=>'fake-old-dev'];
+denied(static fn()=>TransitionalDedicatedWebWriter::settings('COURSE_CHANGE_INTRA',$dev),'UC071 no fallback without fence');
+putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=1');
+putenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED=1');
+putenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1');
+putenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER=uc071-intra');
+putenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD=fake-uc071-intra');
+check(TransitionalDedicatedWebWriter::settings('COURSE_CHANGE_INTRA',$dev)['user']==='uc071-intra','UC071 isolated academic writer');
+putenv('SIF_UC071_WEB_WRITE_USER=uc071-intra');
+denied(static fn()=>TransitionalDedicatedWebWriter::settings('COURSE_CHANGE_INTRA',$dev),'UC071 reused SIF credentials');
+echo "PASS: environment-scoped profiles, negative grants, mirrors, gate and credentials\n";

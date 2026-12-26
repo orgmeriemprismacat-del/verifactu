@@ -82,7 +82,7 @@ final class SignedDeniedGiftIntentRetirement
             || (string)($intent['SOURCE_ID']??'')!==(string)$giftId || !is_array($s)
             || (string)($s['gift']['ID']??'')!==(string)$giftId || ($s['operation']['uuid']??null)!==$operation
             || !is_string($s['gift']['CODI']??null) || trim($s['gift']['CODI'])===''
-            || CourseLegacyNoticePolicy::cents($s['gift']['IMPORT']??null)!==CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT']??null)) {
+            || (isset($s['gift_first_charge'])?GiftFirstCardInstallment::amount($s)!==($intent['EXPECTED_AMOUNT']??null):CourseLegacyNoticePolicy::cents($s['gift']['IMPORT']??null)!==CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT']??null))) {
             throw SifException::conflict('REGAL historical intent identity differs');
         }
         return $s;
@@ -114,8 +114,16 @@ final class SignedDeniedGiftIntentRetirement
 
     private function verifyRetired(\PDO $db,array $intent,int $giftId,string $operation): void
     {
-        self::frozenGift($intent,$giftId,$operation);
         self::assertOrderLock($db,(string)$intent['DS_ORDER']);
+        $this->assertRetiredEvidence($db,$intent,$giftId,$operation);
+    }
+
+    /** Evidence-only read under the caller's row locks. It cannot retire,
+     * reopen or authorize another original bank order. */
+    public function assertRetiredEvidence(\PDO $db,array $intent,int $giftId,string $operation): void
+    {
+        if(!$db->inTransaction())throw SifException::conflict('REGAL retirement requires locked evidence');
+        self::frozenGift($intent,$giftId,$operation);
         if(($intent['STATUS']??null)!=='CANCELLED') throw SifException::conflict('REGAL has another unresolved bank intent');
         $r=self::rows($db,'SELECT * FROM redsys_verified_intent_retirement WHERE UUID_INTENT=? FOR UPDATE',[$intent['UUID_INTENT']]);
         $p=$r[0]??[];
@@ -182,7 +190,7 @@ final class SignedDeniedGiftIntentRetirement
             || ($op['SOURCE_TYPE']??null)!=='REGAL' || ($op['OPERATION_TYPE']??null)!=='GIFT_PURCHASE'
             || (string)($op['SOURCE_ID']??'')!==(string)$giftId || ($op['UUID_FACTURA']??null)!==null
             || ($op['UUID_PAYMENT']??null)!==null || ($op['CURRENCY']??null)!=='EUR'
-            || CourseLegacyNoticePolicy::cents($op['NET_AMOUNT']??null)!==CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT']??null)
+            || CourseLegacyNoticePolicy::cents($op['NET_AMOUNT']??null)!==CourseLegacyNoticePolicy::cents($old['gift']['IMPORT']??null)
             || ($old['operation']['line_uuid']??null)!==$staged['uuid_operation_line']) {
             throw SifException::conflict('REGAL original commercial owner not safe to reopen');
         }
@@ -195,7 +203,7 @@ final class SignedDeniedGiftIntentRetirement
             || $lines[0]['PRODUCT_TYPE']!=='REGAL'
             || $lines[0]['PRODUCT_CODE']!==strtoupper(trim((string)$gift['CCURS']))
             || $lines[0]['STATUS']!=='READY_FOR_PAYMENT'
-            || CourseLegacyNoticePolicy::cents($lines[0]['NET_AMOUNT'])!==CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT'])) {
+            || CourseLegacyNoticePolicy::cents($lines[0]['NET_AMOUNT'])!==CourseLegacyNoticePolicy::cents($old['gift']['IMPORT'])) {
             throw SifException::conflict('REGAL original purchase line or owner differs');
         }
         if(self::rows($db,'SELECT UUID_ENTITLEMENT FROM commercial_entitlement WHERE ORIGIN_UUID_OPERATION=? OR CODE_HASH=? LIMIT 1',[$opId,hash('sha256',trim($gift['CODI']))])!==[]) {

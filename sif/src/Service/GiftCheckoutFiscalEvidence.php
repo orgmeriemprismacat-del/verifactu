@@ -34,6 +34,10 @@ final class GiftCheckoutFiscalEvidence
         if (!is_array($input) || (string) ($input['gift_id'] ?? '') !== (string) ($snapshot['gift']['ID'] ?? '')) {
             throw SifException::conflict('REGAL authenticated checkout identity mismatch');
         }
+        if (isset($snapshot['gift_first_charge']) && (!isset($input['charge_amount'])
+            || ManualLinkedSettlementPolicy::cents($input['charge_amount'])!==ManualLinkedSettlementPolicy::cents($snapshot['gift_first_charge']))) {
+            throw SifException::conflict('REGAL signed installment amount differs');
+        }
         $normalized = GiftBillingConfirmationPolicy::normalize($input['billing_confirmation'] ?? null, $snapshot);
         GiftBillingConfirmationPolicy::assertSameFrozen($snapshot, $normalized);
         if (($snapshot['billing_confirmed_at'] ?? null) !== $normalized['confirmed_at']) {
@@ -108,6 +112,7 @@ final class GiftCheckoutFiscalEvidence
             'declared_payer' => $snapshot['declared_payer'],
             'confirmed_gift_scope' => $snapshot['confirmed_gift_scope'],
             'billing_confirmed_at' => $time,
-        ]);
+        ] + (isset($snapshot['gift_first_charge']) ? ['gift_first_charge'=>$snapshot['gift_first_charge']] : []));
     }
 }
+

@@ -60,7 +60,9 @@ final class CourseReceiptCoveragePlanner
                     throw SifException::conflict('Shared commercial invoice requires its owner');
                 $members=GroupedUc004Coverage::readAll($db,$row['UUID_FACTURA'],true);
                 $member=$members[$idInsc]??null;
-                if(!$member||(string)$member['IDPAG']!==(string)$idpag||$this->cents($member['TOTAL'])!==$contractCents)
+                if(!$member||(string)$member['IDPAG']!==(string)$idpag
+                    ||($this->cents($member['TOTAL'])!==$contractCents
+                        &&PartialInvoiceLinkRemainder::forClaim($db,$idInsc,$amountCents,$contractCents,$confirmedCents,$idpag)===null))
                     throw SifException::conflict('Grouped receipt membership or IDPAG changed');
                 $paid=GroupedUc004Coverage::paidByMember($db,$row['UUID_FACTURA'],$members,true);
                 $coverage[]=['uuid_factura'=>(string)$row['UUID_FACTURA'],'issue_order'=>(int)$row['ISSUE_ORDER'],

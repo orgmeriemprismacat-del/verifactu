@@ -4,6 +4,7 @@ declare(strict_types=1);
 require dirname(__DIR__,3).'/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Service\TransitionalCourseChangeWebWriter;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Http\JsonResponse;
@@ -56,11 +57,7 @@ try {
     // The common SIF legacy account is readonly. No fallback to it, UC019
     // credentials, or other writer accounts. Dedicated DEV course-change
     // credentials must be provisioned with the reviewed minimum grants.
-    $webConfig=['db'=>['dsn'=>getenv('SIF_UC071_WEB_WRITE_DSN'),'user'=>getenv('SIF_UC071_WEB_WRITE_USER'),
-        'password'=>getenv('SIF_UC071_WEB_WRITE_PASSWORD')]];
-    foreach ($webConfig['db'] as $value)
-        if (!is_string($value)||$value==='') throw new LogicException('Dedicated WEB DEV writer unavailable');
-    $openWeb=static fn():PDO=>ConnectionFactory::make($webConfig);
+    $openWeb=static fn():PDO=>TransitionalCourseChangeWebWriter::open($config);
     $journal=$openWeb();
     if ($journal->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
         throw new LogicException('WEB DEV required');

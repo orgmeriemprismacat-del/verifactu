@@ -18,20 +18,21 @@ final class TransitionalEnrollmentPaymentProjection
 
     public static function plan(string $kind,array $effects,array $baseline,?string $refundCaseId=null):array
     {
-        if (!in_array($kind,['TRANSFER','REFUND'],true)||$effects===[]||count($effects)>256
+        if (!in_array($kind,['TRANSFER','REFUND','CUSTODY_CHARGE'],true)||$effects===[]||count($effects)>256
             ||$baseline===[]||count($baseline)>200) throw new \DomainException('REVIEW: invalid projection scope');
         if (($kind==='REFUND'&&(!is_string($refundCaseId)||preg_match('/^[a-f0-9]{64}$/D',$refundCaseId)!==1))
-            ||($kind==='TRANSFER'&&$refundCaseId!==null)) throw new \DomainException('REVIEW: missing refund registration identity');
+            ||($kind==='TRANSFER'&&$refundCaseId!==null)
+            ||($kind==='CUSTODY_CHARGE'&&(!self::uuid($refundCaseId)||count($effects)!==1||count($baseline)!==1))) throw new \DomainException('REVIEW: missing refund registration identity');
         $seen=[];$deltas=[];
         foreach ($effects as $e) {
             $uuid=$e['movement_uuid']??null;$o=$e['origin']??null;
             $d=$e['destination']??null;$n=$e['cents']??null;
-            if (!self::uuid($uuid)||isset($seen[$uuid])||!self::id($o)||!is_int($n)
+            if (!self::uuid($uuid)||isset($seen[$uuid])||($kind==='CUSTODY_CHARGE'?$o!==null:!self::id($o))||!is_int($n)
                 ||$n<=0||$n>999999999999
                 ||($kind==='TRANSFER'&&(!self::id($d)||$o===$d))
-                ||($kind==='REFUND'&&$d!==null)) throw new \DomainException('REVIEW: invalid projection movement');
+                ||($kind==='REFUND'&&$d!==null)||($kind==='CUSTODY_CHARGE'&&!self::id($d))) throw new \DomainException('REVIEW: invalid projection movement');
             $seen[$uuid]=true;
-            $deltas[$o]=($deltas[$o]??0)-$n;
+            if ($o!==null) $deltas[$o]=($deltas[$o]??0)-$n;
             if ($d!==null) $deltas[$d]=($deltas[$d]??0)+$n;
         }
         if (array_diff_key($baseline,$deltas)!==[]||array_diff_key($deltas,$baseline)!==[])
@@ -53,7 +54,8 @@ final class TransitionalEnrollmentPaymentProjection
     {
         $body=['schema'=>'FUND1986_WEB_V1','kind'=>$kind,
             'operation'=>hash('sha256',json_encode([$kind,$moves],JSON_THROW_ON_ERROR)),
-            'movements'=>$moves,'rows'=>$rows,'refund_case_id'=>$refundCaseId];
+            'movements'=>$moves,'rows'=>$rows,'refund_case_id'=>$kind==='CUSTODY_CHARGE'?null:$refundCaseId];
+        if($kind==='CUSTODY_CHARGE')$body['custody_case_id']=$refundCaseId;
         return $body+['sha256'=>hash('sha256',json_encode($body,JSON_THROW_ON_ERROR))];
     }
 
@@ -61,7 +63,7 @@ final class TransitionalEnrollmentPaymentProjection
     public static function normalizeStored(array $p):array
     {
         $kind=$p['kind']??null;$moves=$p['movements']??null;$rows=$p['rows']??null;
-        if (($p['schema']??null)!=='FUND1986_WEB_V1'||!in_array($kind,['TRANSFER','REFUND'],true)
+        if (($p['schema']??null)!=='FUND1986_WEB_V1'||!in_array($kind,['TRANSFER','REFUND','CUSTODY_CHARGE'],true)
             ||!is_array($moves)||!array_is_list($moves)||$moves===[]||count($moves)>256
             ||!is_array($rows)||!array_is_list($rows)||$rows===[]||count($rows)>200)
             throw new \DomainException('REVIEW: malformed projection journal');
@@ -75,13 +77,18 @@ final class TransitionalEnrollmentPaymentProjection
             $before=$row['before_cents']??null;$after=$row['after_cents']??null;
             if (!self::id($id)||$id<=$last||!self::id($idpag)||isset($idpags[$idpag])
                 ||!self::moneyInt($before)||!self::moneyInt($after)||$before===$after
-                ||($kind==='REFUND'&&$after>$before)) throw new \DomainException('REVIEW: invalid journal row');
+                ||($kind==='REFUND'&&$after>$before)||($kind==='CUSTODY_CHARGE'&&$after<=$before)) throw new \DomainException('REVIEW: invalid journal row');
             $last=$id;$idpags[$idpag]=true;$net+=$after-$before;
             $normalized[]=['enrollment_id'=>$id,'idpag'=>$idpag,'before_cents'=>$before,'after_cents'=>$after];
         }
-        if (($kind==='TRANSFER'&&$net!==0)||($kind==='REFUND'&&$net>=0))
+        if (($kind==='TRANSFER'&&$net!==0)||($kind==='REFUND'&&$net>=0)||($kind==='CUSTODY_CHARGE'&&($net<=0||count($rows)!==1||count($moves)!==1)))
             throw new \DomainException('REVIEW: journal conservation failed');
         $refundCaseId=$p['refund_case_id']??null;
+        if ($kind==='CUSTODY_CHARGE') {
+            if ($refundCaseId!==null||!self::uuid($p['custody_case_id']??null))
+                throw new \DomainException('REVIEW: invalid custody case identity');
+            $refundCaseId=$p['custody_case_id'];
+        } elseif(array_key_exists('custody_case_id',$p)) throw new \DomainException('REVIEW: unexpected custody identity');
         if (($kind==='REFUND'&&(!is_string($refundCaseId)||preg_match('/^[a-f0-9]{64}$/D',$refundCaseId)!==1))
             ||($kind==='TRANSFER'&&$refundCaseId!==null)) throw new \DomainException('REVIEW: invalid refund registration identity');
         $expected=self::canonical($kind,$moves,$normalized,$refundCaseId);
@@ -274,6 +281,15 @@ final class TransitionalEnrollmentPaymentProjection
         return $this->prepare($db,'TRANSFER',$p['projection']['movements'],$p['baseline'],$audit,null,false,$p);
     }
 
+    public function prepareCustodyCharge(PDO $db,string $case):array
+    {
+        $proof=RedsysCustodyEnrollmentAssignment::projectionProof($db,$case);
+        $e=$proof['event'];$a=$e['account'];
+        return $this->prepare($db,'CUSTODY_CHARGE',[$e['root_uuid']],
+            [$a['id']=>['idpag'=>$a['idpag'],'before_cents'=>RedsysCustodyEnrollmentAssignment::paidBefore($a)]],
+            RedsysCustodyEnrollmentAssignment::audit($e['ds_order']),$proof,false);
+    }
+
     /** #2180/#2181 handoff. Require the exact completed, settled return.
      * Baseline is a durable pre-return proof, never inferred from current WEB.
      * Trusted producer must explicitly attest this exact owning PDO. */
@@ -353,7 +369,7 @@ final class TransitionalEnrollmentPaymentProjection
             return $plan;
         }
         if ($replay) throw new \DomainException('REVIEW: prior transfer has no durable projection intent');
-        $this->assertNoPendingExceptVerifiedRefund($db,$ids,$refund);
+        $this->assertNoPendingExceptVerifiedRefund($db,$ids,$kind==='REFUND'?$refund:null);
         // An ACK on an earlier manifest does not authorize projecting any
         // of its movement UUIDs again as part of a different manifest.
         foreach ($ids as $id) {
@@ -412,6 +428,20 @@ final class TransitionalEnrollmentPaymentProjection
                 WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT) FOR UPDATE",[$uuid]);
             if (count($rows)!==1) throw new \DomainException('REVIEW: missing or reversed movement');
             $m=$rows[0];$o=(int)$m['ID_INSC_ORIGEN'];$n=self::cents($m['IMPORT']);
+            if($kind==='CUSTODY_CHARGE'){
+                $e=$refund['event']??null;$a=$e['account']??null;
+                if(count($moves)!==1||!is_array($a)||($e['root_uuid']??null)!==$uuid
+                    ||$m['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||$m['ID_INSC_ORIGEN']!==null
+                    ||$m['UUID_CREDIT']!==null||$m['CURRENCY']!=='EUR'||$m['UUID_PAYMENT']!==$a['payment_uuid']
+                    ||$m['UUID_FACTURA']!==$a['invoice_uuid']||(int)$m['ID_FACTURA_LINIA']!==$a['line_id']
+                    ||(int)$m['ID_INSC_DESTI']!==$a['id']||$n!==$a['amount_cents']
+                    ||($a['web']['paid_cents']??null)!==RedsysCustodyEnrollmentAssignment::paidBefore($a))
+                    throw new \DomainException('REVIEW: custody root differs');
+                RedsysCustodyEnrollmentAssignment::assertPrior($db,$a,$uuid);
+                $out[]=['movement_uuid'=>$uuid,'origin'=>null,'destination'=>$a['id'],'cents'=>$n];
+                continue;
+            }
+
             if ($m['CURRENCY']!=='EUR'||($m['UUID_CREDIT']??null)!==null
                 ||$m['MOVEMENT_TYPE']!==($kind==='TRANSFER'?'INTERNAL_TRANSFER':'REFUND_EXIT')
                 ||($kind==='TRANSFER'&&(!array_key_exists('SOURCE_UUID_FACTURA',$m)||!array_key_exists('DESTINATION_UUID_FACTURA',$m)
@@ -420,6 +450,9 @@ final class TransitionalEnrollmentPaymentProjection
                 throw new \DomainException('REVIEW: incompatible projection movement');
             if ($kind==='TRANSFER' && ($m['SOURCE_UUID_FACTURA']!==null || $m['DESTINATION_UUID_FACTURA']!==null
                 || str_starts_with((string)($m['IDEMPOTENCY_KEY']??''),'UC006|MULTISCOPE|'))) {
+                if ($scopeChildren===null && $scoped===null) {
+                    $scopeChildren=TransitionalCourseChangeScopedTransfer::children($db,$m['UUID_OPERATION'],$moves);
+                }
                 if ($scoped===null&&!$uc071Checked&&$scopeChildren===null) {
                     $uc071Checked=true;
                     $uc071Scope=TransitionalCourseChangeFunds::verifiedProjectionScope($db,$moves);
@@ -657,8 +690,15 @@ final class TransitionalEnrollmentPaymentProjection
                 if ($verifiedIds!==$p['movements'])
                     throw new \DomainException('REVIEW: settled movement set changed');
             }
+            if($p['kind']==='CUSTODY_CHARGE'){
+                $proof=RedsysCustodyEnrollmentAssignment::projectionProof($sif,$p['custody_case_id']);
+                $event=$proof['event'];$a=$event['account'];
+                if($p['movements']!==[$event['root_uuid']]||$base!==[$a['id']=>['idpag'=>$a['idpag'],'before_cents'=>RedsysCustodyEnrollmentAssignment::paidBefore($a)]])
+                    throw new \DomainException('REVIEW: original custody projection scope differs');
+                RedsysCustodyEnrollmentAssignment::assertRecoveryWeb($web,$proof,$p);
+            }
             if (self::plan($p['kind'],$this->effects($sif,$p['kind'],$p['movements'],$proof,null,true),
-                $base,$p['refund_case_id'])!==$p)
+                $base,$p['custody_case_id']??$p['refund_case_id'])!==$p)
                 throw new \DomainException('REVIEW: persisted monetary effect changed');
             $this->assertLedger($sif,$p);
             if (!$sif->inTransaction()||!$web->inTransaction()
@@ -677,9 +717,18 @@ final class TransitionalEnrollmentPaymentProjection
             foreach ($p['rows'] as $row) {
                 $id=$row['enrollment_id'];
                 if ($action==='APPLY') {
-                    $q=$web->prepare('UPDATE inscripcions SET PAGAMENT=? WHERE ID=? AND IDPAG=? AND PAGAMENT=?');
-                    if (!$q->execute([self::money($row['after_cents']),$id,$row['idpag'],self::money($row['before_cents'])])
-                        ||$q->rowCount()!==1) throw new \DomainException('REVIEW: WEB CAS failed');
+                    if($p['kind']==='CUSTODY_CHARGE'){
+                        $full=$proof['event']['account']['contract_cents']===$row['after_cents'];
+                        $q=$web->prepare("UPDATE inscripcions SET PAGAMENT=?,`DATA PAG`=CASE WHEN ?=1 THEN ? ELSE `DATA PAG` END,
+                            `INSC CURS`=CASE WHEN ?=1 AND `INSC CURS`='M' THEN '1' ELSE `INSC CURS` END
+                            WHERE ID=? AND IDPAG=? AND PAGAMENT=?");
+                        $args=[self::money($row['after_cents']),$full?1:0,$proof['event']['previous']['capture_date'],$full?1:0,
+                            $id,$row['idpag'],self::money($row['before_cents'])];
+                    }else{
+                        $q=$web->prepare('UPDATE inscripcions SET PAGAMENT=? WHERE ID=? AND IDPAG=? AND PAGAMENT=?');
+                        $args=[self::money($row['after_cents']),$id,$row['idpag'],self::money($row['before_cents'])];
+                    }
+                    if (!$q->execute($args)||$q->rowCount()!==1) throw new \DomainException('REVIEW: WEB CAS failed');
                 }
             }
             // Validate the entire target after every CAS, not one row at a
@@ -687,9 +736,10 @@ final class TransitionalEnrollmentPaymentProjection
             foreach ($p['rows'] as $row) {
                 $id=$row['enrollment_id'];
                 $actual=$this->webRow($web,$row);
+                if($p['kind']==='CUSTODY_CHARGE')RedsysCustodyEnrollmentAssignment::assertRecoveryWeb($web,$proof,$p);
                 if (self::cents($actual['PAGAMENT'])!==$row['after_cents']
-                    ||$actual['INSC CURS']!==$current[$id]['INSC CURS']
-                    ||$actual['DATA PAG']!==$current[$id]['DATA PAG']
+                    ||($p['kind']!=='CUSTODY_CHARGE'&&($actual['INSC CURS']!==$current[$id]['INSC CURS']
+                    ||$actual['DATA PAG']!==$current[$id]['DATA PAG']))
                     ||$actual['A_PAGAR']!==$current[$id]['A_PAGAR']
                     ||$actual['TIPUS_INSC']!==$current[$id]['TIPUS_INSC'])
                     throw new \DomainException('REVIEW: WEB postcondition failed');

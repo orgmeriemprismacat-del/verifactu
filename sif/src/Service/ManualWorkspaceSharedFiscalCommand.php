@@ -293,8 +293,15 @@ final class ManualWorkspaceSharedFiscalCommand
             $result=$bank?$gateway->runStarted($attempt,$terminal):$runner->run($terminal);
             return $result;
             },$initial['snapshot']['items']);
+        $link=null;
+        if(!$bank&&InvoicePaymentLinkRuntime::enabled()){
+            try{$link=(new InvoicePaymentLinkService())->publishAfterIssue($db,$web,$result['uuid_factura'],$actor['actor_id']);}
+            catch(\Throwable $e){error_log('Shared invoice link postcommit '.get_class($e));$link=['state'=>'REVIEW_REQUIRED'];}
+        }
         ManualWorkspaceInvoiceMail::continueCommitted($db,$config,$actor,'SHARED_FISCAL',$id,$result['uuid_factura']);
-        return $this->status($db,$config,$actor,$id);
+        $status=$this->status($db,$config,$actor,$id);
+        if($link!==null)$status['invoice_payment_link']=$link;
+        return $status;
     }
 
     public function recent(PDO $db,array $config,array $actor):array

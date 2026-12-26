@@ -39,7 +39,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261226-v12-money-actions"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261226-v12-notes-recovery"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -257,8 +257,9 @@ check(source.client.includes('cancelPending(searchRequest)') && source.client.in
 check(source.client.includes("on('click', '#eliminar-filtres'") && source.client.includes("history.replaceState(null, '', window.location.pathname + window.location.search)"), 'Clearing filters invalidates navigation and URL selection');
 check(source.client.includes('cancelPending(notesRequest)') && source.client.includes('version !== navigationVersion || currentDni !== dni'), 'Old notes cannot render under a different student');
 check(source.client.includes('var noteMutationInFlight = false;') &&
-    source.client.includes('if (noteMutationInFlight || !canEdit) return;') &&
-    source.client.includes('if (!canEdit || noteMutationInFlight) return;'),
+    source.client.includes('return noteMutationInFlight || noteReadPending || noteReadFailed || noteUncertain;') &&
+    source.client.includes('if (noteActionsBlocked() || !canEdit || personalEditor) return;') &&
+    source.client.includes('if (!canEdit || noteActionsBlocked() || personalEditor'),
     'Observation add and hide share a single in-flight mutation guard');
 check((source.client.match(/noteMutationInFlight = false;/g) || []).length >= 3 &&
     (source.client.match(/\.always\(function \(\)/g) || []).length >= 2,

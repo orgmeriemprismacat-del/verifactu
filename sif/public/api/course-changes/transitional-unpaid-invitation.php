@@ -4,6 +4,7 @@ declare(strict_types=1);
 require dirname(__DIR__,3).'/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Service\TransitionalCourseChangeWebWriter;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
@@ -38,11 +39,7 @@ try {
         ||!is_string($p['input_hash']??null)||!preg_match('/^[a-f0-9]{64}$/D',$p['input_hash'])
         ||!is_array($p['payment']??null)||!is_array($p['approval']??null)||!is_string($p['command_connection']??null))
         throw new DomainException('Invalid original request identity');
-    $webConfig=['db'=>['dsn'=>getenv('SIF_UC071_WEB_WRITE_DSN'),'user'=>getenv('SIF_UC071_WEB_WRITE_USER'),
-        'password'=>getenv('SIF_UC071_WEB_WRITE_PASSWORD')]];
-    foreach ($webConfig['db'] as $value)
-        if (!is_string($value)||$value==='') throw new LogicException('Dedicated WEB DEV connection unavailable');
-    $url=TransitionalCourseChangeUnpaidInvitation::resolve(ConnectionFactory::make($config),ConnectionFactory::make($webConfig),
+    $url=TransitionalCourseChangeUnpaidInvitation::resolve(ConnectionFactory::make($config),TransitionalCourseChangeWebWriter::open($config),
         $p,$actor['actor_id'],$config);
     // Private signed server-to-server response, never returned to the modal.
     JsonResponse::send(['ok'=>true,'status'=>'INVITATION_VERIFIED','url'=>$url],200);

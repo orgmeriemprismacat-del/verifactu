@@ -336,14 +336,18 @@ final class RedsysCoursePaymentIntentService
                 'relation_type' => 'ORIGIN',
             ]]);
             if ($specialClaims !== []) {
-                if ($discountType !== 1 || (int) ($inscription['VALID_DESC'] ?? 0) !== 1
-                    || !TransitionalCourseChangeCollectionEvidence::enabled()) {
-                    throw SifException::conflict('Special course checkout with pre-issued invoice requires reconciliation');
+                $affiliate=$discountType===4
+                    &&(int)($inscription['VALID_DESC']??0)===1
+                    &&(new UsocCheckoutModelPolicy())->resolve($context)===UsocCheckoutModelPolicy::AFFILIATE_DISCOUNT
+                    &&PartialInvoiceLinkRemainder::forClaim($sifDb,(int)$inscription['ID'],$requestedCents,$totalCents,$paidCents,$idpag)!==null;
+                if (!$affiliate) {
+                    if ($discountType!==1||(int)($inscription['VALID_DESC']??0)!==1
+                        ||!TransitionalCourseChangeCollectionEvidence::enabled())
+                        throw SifException::conflict('Special course checkout with pre-issued invoice requires reconciliation');
+                    $studentChangeInvoice=TransitionalCourseChangeCollectionEvidence::preissuedStudentClaim(
+                        TransitionalCourseChangeCollectionEvidence::forCollection($sifDb,(int)$inscription['ID'],$idpag),
+                        $specialClaims,(int)$inscription['ID'],$idpag,$paidCents,$totalCents);
                 }
-                $studentChangeInvoice = TransitionalCourseChangeCollectionEvidence::preissuedStudentClaim(
-                    TransitionalCourseChangeCollectionEvidence::forCollection($sifDb,(int)$inscription['ID'],$idpag),
-                    $specialClaims,(int)$inscription['ID'],$idpag,$paidCents,$totalCents
-                );
             }
         }
 
@@ -759,6 +763,7 @@ final class RedsysCoursePaymentIntentService
         if ($allowExistingCourseInvoice && count($claims) === 1) {
             $uuid = trim((string) ($claims[0]['UUID_FACTURA'] ?? ''));
             if ($uuid !== '') {
+                if(PartialInvoiceLinkRemainder::forClaim($sifDb,$sourceId,$requestedCents)!==null)return;
                 $stmt = $sifDb->prepare(
                     "SELECT f.UUID_FACTURA
                      FROM factura f

@@ -46,7 +46,7 @@ final class InvoicePaymentLinkRecovery
                     throw SifException::conflict('Pending invoice authorization changed');
                 $snapshot=json_decode($intent['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
                 if(($snapshot['public_id']??null)!==$link['PUBLIC_ID']||($snapshot['link_version']??null)!==$version
-                    ||$intent['EXPECTED_AMOUNT']!==InvoicePaymentLinkService::money($snapshot['invoice_collection']['pending_cents']??0)
+                    ||$intent['EXPECTED_AMOUNT']!==InvoicePaymentLinkService::expectedAmount($snapshot)
                     ||(new PayloadIdempotencyValidator())->calculateHash($snapshot['invoice_collection']??[])!==(new PayloadIdempotencyValidator())->calculateHash(json_decode($link['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR)))
                     throw SifException::conflict('Invoice order custody differs');
                 if($external!==null){
@@ -74,7 +74,7 @@ final class InvoicePaymentLinkRecovery
     /** Reopen the already reserved order, never create a second DS_ORDER.
      * A signed envelope (including error/review) closes this browser path.
      * There is no release for an expired order without verified bank proof. */
-    public static function resume(PDO $db,string $invoice,array $identity,bool $start):array
+    public static function resume(PDO $db,string $invoice,array $identity,bool $start,?string $giftAmount=null):array
     {
         $row=InvoicePaymentLinkService::one($db,'SELECT DS_ORDER FROM invoice_payment_link WHERE UUID_FACTURA=? AND STATE=\'PENDING\'',[$invoice]);
         $order=$row['DS_ORDER']??null;
@@ -95,8 +95,16 @@ final class InvoicePaymentLinkRecovery
                 $frozen=json_decode($link['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR);
                 if(($snapshot['public_id']??null)!==$link['PUBLIC_ID']||($snapshot['link_version']??null)!==$identity['version']
                     ||(new PayloadIdempotencyValidator())->calculateHash($snapshot['invoice_collection']??[])!==(new PayloadIdempotencyValidator())->calculateHash($frozen)
-                    ||$intent['EXPECTED_AMOUNT']!==InvoicePaymentLinkService::money($frozen['pending_cents'])
+                    ||$intent['EXPECTED_AMOUNT']!==InvoicePaymentLinkService::expectedAmount($snapshot)
                     ||$intent['TERMINAL']!==InvoicePaymentLinkRuntime::merchant()['terminal'])throw SifException::conflict('Pending invoice order changed');
+                if($giftAmount!==null&&(($frozen['kind']??null)!==GiftInvoiceLinkScope::KIND
+                    ||InvoicePaymentLinkService::money(GiftInvoiceLinkScope::requestedCents($frozen,$giftAmount))!==$intent['EXPECTED_AMOUNT']))
+                    throw SifException::conflict('Original reserved payment amount differs');
+                $document=InvoicePaymentLinkService::documentForScope($db,$frozen);
+                if($document!==$invoice){
+                    $f=InvoicePaymentLinkService::one($db,'SELECT NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$document]);
+                    if(!$f)throw SifException::conflict('Replacement invoice unavailable');
+                }
                 foreach([
                     ['SELECT ID FROM redsys_notifications WHERE DS_ORDER=? FOR UPDATE',[$order]],
                     ['SELECT DS_ORDER FROM redsys_signed_callback_evidence WHERE DS_ORDER=? FOR UPDATE',[$order]],
@@ -104,7 +112,8 @@ final class InvoicePaymentLinkRecovery
                     ['SELECT UUID_INTENT FROM redsys_callback_queue WHERE UUID_INTENT=? FOR UPDATE',[$intent['UUID_INTENT']]],
                     ['SELECT RECEIPT_KEY FROM payment_external_receipt_claim WHERE RECEIPT_KEY=? FOR UPDATE',['DS_ORDER|'.$order]],
                 ] as [$sql,$args])if(InvoicePaymentLinkService::rows($db,$sql,$args))throw SifException::conflict('Bank outcome requires reconciliation');
-                $result=['invoice_number'=>$f['NUM_VISIBLE'],'amount'=>$intent['EXPECTED_AMOUNT'],'resumed'=>true];
+                $numbers=InvoicePaymentLinkService::payableNumbers($db,$frozen,$f['NUM_VISIBLE']);
+                $result=['invoice_number'=>implode(', ',$numbers),'invoice_numbers'=>$numbers,'amount'=>$intent['EXPECTED_AMOUNT'],'resumed'=>true];
                 if($start)$result+=['ds_order'=>$order,'terminal'=>$intent['TERMINAL']];
                 if(!$db->commit())throw SifException::unavailable('Pending recovery read uncertain');
                 return $result;

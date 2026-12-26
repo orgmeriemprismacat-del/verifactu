@@ -174,6 +174,8 @@ final class RedsysGroupPaymentIntentService
         }
 
         try {
+            SensitiveDiscountPaymentFence::beforeIntent($sifDb,['source_type'=>'GRUP','idpag'=>$idpag,'snapshot'=>$snapshot]);
+            (new PaymentLinkSourceBlockGuard())->assertSharedLinkUsable($sifDb,$idpag,$snapshot);
             $invoicePayload = $this->commercialStager->stageAndEnrich(
                 $sifDb,
                 $snapshot,

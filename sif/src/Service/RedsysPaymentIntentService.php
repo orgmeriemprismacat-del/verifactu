@@ -457,6 +457,7 @@ final class RedsysPaymentIntentService
         try{
             SensitiveDiscountPaymentFence::beforeIntent($db,[
                 'source_type'=>$sourceType,'source_id'=>$sourceId,'idpag'=>$idpag,'snapshot'=>$snapshot]);
+            if(in_array($sourceType,['PACK','GRUP'],true))(new PaymentLinkSourceBlockGuard())->assertSharedLinkUsable($db,$idpag??0,$snapshot);
             if(in_array(getenv('SIF_ENV'),['development','dev'],true)&&in_array($sourceType,['CURS','USOC_ALUMNE'],true)){
                 (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,(int)$sourceId);
                 Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($db,(int)$sourceId);
@@ -826,7 +827,20 @@ final class RedsysPaymentIntentService
         }
 
         $giftAmount = $gift['IMPORT'] ?? $gift['import'] ?? $gift['amount'] ?? null;
-        if ($this->amount($giftAmount) !== $expectedAmount) {
+        if (array_key_exists('gift_first_charge', $snapshot)) {
+            if (!GiftFirstCardInstallment::enabled() || !$db->inTransaction()
+                || GiftFirstCardInstallment::amount($snapshot) !== $expectedAmount
+                || !is_array($snapshot['fiscal_checkout_evidence'] ?? null)) {
+                throw SifException::conflict('REGAL first installment is not authorized');
+            }
+            SignedDeniedGiftIntentRetirement::assertSourceLock($db,(int)$giftId);
+            GiftCheckoutFiscalEvidence::assertLinked($db,$snapshot,$snapshot['fiscal_checkout_evidence']);
+            $owner=InvoicePaymentLinkService::one($db,"SELECT SOURCE_TYPE,SOURCE_ID,NET_AMOUNT,STATUS,UUID_FACTURA,UUID_PAYMENT FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE",[$snapshot['operation']['uuid']??null]);
+            if(!$owner||$owner['SOURCE_TYPE']!=='REGAL'||$owner['SOURCE_ID']!==(string)$giftId
+                ||$owner['NET_AMOUNT']!==$this->amount($giftAmount)||$owner['UUID_FACTURA']!==null||$owner['UUID_PAYMENT']!==null
+                ||!in_array($owner['STATUS'],['READY_FOR_PAYMENT','INTENT_CREATED'],true))
+                throw SifException::conflict('REGAL first installment commercial owner unavailable');
+        } elseif ($this->amount($giftAmount) !== $expectedAmount) {
             throw SifException::conflict('Redsys gift snapshot amount does not match expected amount');
         }
 
@@ -1045,4 +1059,3 @@ final class RedsysPaymentIntentService
         return $terminal;
     }
 }
-

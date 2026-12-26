@@ -282,6 +282,47 @@ final class PaymentRepository
             throw SifException::conflict('Historical allocation did not persist exactly');
     }
 
+    /** Append the fiscal allocation of a signed original custody charge.
+     * The immutable CHARGE and its receipt claim remain unchanged. */
+    public function appendCustodyGiftAllocation(\PDO $db,\Prisma\Sif\Service\RedsysCustodyGiftAssignment $owner):void
+    {
+        $command=$owner->command($db);
+        $allocation=$command['allocation'];
+        $payload=['movement_type'=>'CHARGE','idpag'=>null,'allocations'=>[$allocation]];
+        \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$payload);
+        $this->assertAllocationsWithinOutstanding($db,$payload);
+        $this->createAllocation($db,$command['uuid_payment'],$allocation);
+        $this->refreshInvoicePaymentStatus($db,$allocation['uuid_factura']);
+    }
+
+    /** Preserve the original bank CHARGE and append only the signed
+     * enrollment allocation and native immutable fund root. */
+    public function appendCustodyEnrollmentAllocation(\PDO $db,\Prisma\Sif\Service\RedsysCustodyEnrollmentAssignment $owner):string
+    {
+        $a=$owner->command($db);
+        $allocation=['uuid_factura'=>$a['invoice_uuid'],'amount'=>$a['amount'],'allocation_type'=>'INVOICE_PAYMENT'];
+        $payload=['movement_type'=>'CHARGE','idpag'=>$a['idpag'],'allocations'=>[$allocation]];
+        \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$payload);
+        \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$payload);
+        $this->assertAllocationsWithinOutstanding($db,$payload);
+        $this->createAllocation($db,$a['payment_uuid'],$allocation);
+        $root=(new EnrollmentFundMovementRepository(new UuidGenerator()))->insertOrReuseExternalAllocation($db,[
+            'idempotency_key'=>'FAC044|CUSTODY_ENROLLMENT|'.$a['payment_uuid'],'order'=>1,'uuid_payment'=>$a['payment_uuid'],
+            'uuid_factura'=>$a['invoice_uuid'],'invoice_line_id'=>$a['line_id'],'id_insc'=>$a['id'],'amount'=>$a['amount'],
+            'currency'=>'EUR','correlation_id'=>$a['intent_uuid'],'notes'=>'FAC044 accredited custody enrollment assignment',
+        ]);
+        if($root['idempotency_reused'])throw SifException::conflict('Unexpected existing custody root');
+        $receipt=$this->findByIdempotencyKey($db,'FAC044|CUSTODY_BALANCE|CHARGE|'.$owner->order(),true);
+        if(!is_array($receipt)||$receipt['UUID_PAYMENT']!==$a['payment_uuid'])
+            throw SifException::conflict('Original custody receipt changed');
+        if($receipt['IMPORT']===$a['amount'])
+            (new \Prisma\Sif\Service\PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$a['payment_uuid']);
+        // Residual: the typed owner's signed return journal and exact root
+        // are verified inside the same case transaction, not as a gross charge.
+        $this->refreshInvoicePaymentStatus($db,$a['invoice_uuid']);
+        return $root['uuid_movement'];
+    }
+
     private function createAllocation(\PDO $db, string $uuidPayment, array $allocation): void
     {
         $db->prepare(

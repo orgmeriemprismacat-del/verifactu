@@ -80,6 +80,7 @@ try {
         'intent' => $service->create($sifDb, $legacyDb, [
             'gift_id' => $payload['gift_id'] ?? null,
             'terminal' => $payload['terminal'] ?? null,
+            'charge_amount' => $payload['charge_amount'] ?? null,
             'billing_confirmation' => $payload['billing_confirmation'],
             'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
         ], [
@@ -92,3 +93,4 @@ try {
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);
 }
+

@@ -163,6 +163,8 @@ final class RedsysPackPaymentIntentService
         }
 
         try {
+            SensitiveDiscountPaymentFence::beforeIntent($db,['source_type'=>'PACK','idpag'=>$idpag,'snapshot'=>$snapshot]);
+            (new PaymentLinkSourceBlockGuard())->assertSharedLinkUsable($db,$idpag,$snapshot);
             $staged = $this->commercialStager->stage(
                 $db,
                 $snapshot,
@@ -280,6 +282,8 @@ final class RedsysPackPaymentIntentService
             $db->beginTransaction();
         }
         try {
+            SensitiveDiscountPaymentFence::beforeIntent($db,['source_type'=>'PACK','idpag'=>$idpag,'snapshot'=>$snapshot]);
+            (new PaymentLinkSourceBlockGuard())->assertSharedLinkUsable($db,$idpag,$snapshot);
             $staged = $this->commercialStager->stage(
                 $db, $snapshot, $idpag, $contractTotal, $createdBy
             );

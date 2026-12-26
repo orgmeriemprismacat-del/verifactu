@@ -1,0 +1,11 @@
+# DEC-INTRA-INDIVIDUAL-SPECIALIST-CANCELLATION-2026-12-26
+
+**Acord exprés:** Meriem, 26/12/2026, demana completar la connexió de baixes individuals amb FAC044, mantenint el mode transitori i sense activar cap flag (continuació de DEC-USOC-ENTITY-REFUND-OWNER-2026-12-26). Estat: ACORDADA quant a l'abast, implementació incremental DEV; NO GO operatiu.
+
+- PACK, GRUP i USOC afiliació: preparació nativa amb propietat acreditada de tots els lots, document fiscal, família i reserva TPV. Confirmació separada; no s'aprova cap devolució ni s'emet rectificativa.
+- El propietari privat manté la lease d'edició i de família, locks FLOW i credencial WEB acadèmica dedicada. Refusa l'alternativa de simular un ACK de CUR010. El journal SIF conserva pla i identitat per recuperar un commit WEB sense duplicar reserva; l'ACK FAC044 i els casos es desen en una sola transacció SIF.
+- S'exigeix expressament la decisió pendent i opció sense avís a l'alumne: la comunicació especialitzada no està implementada; no s'omet de manera silenciosa una notificació seleccionada. No es retira cap dret Moodle que consti compartit amb una altra matrícula.
+- Quota USOC finançada: continua derivada a UC013 i al propietari de factura independent. No es converteix la quota de l'entitat en lot, ni s'inventa un expedient monetari FAC044; falta aquest handoff específic.
+- Configuració privada pendent: el hosting ha de provisionar `intranet/private/config/individual-specialist-runtime.php` fora del DocumentRoot, pin SHA-256 `INTRA_INDIVIDUAL_SPECIALIST_FACTORY_SHA256`, que retorna una Closure (Usuari, PDO WEB dedicat): IndividualSpecialistCancellationExecutor. Ha de carregar l'autoload SIF qualificat i aportar PDO SIF privat del propietari; no s'introdueix cap connector públic ni secret. Requereix la candidata SQL `sif/database/schema-candidates/2026_12_26_individual_specialist_cancellation_dev.sql` i els grants mínims indicats al SQL. No es configura ni s'aplica en aquesta PR.
+- Mantenir ACL de Consulta alumne, CSRF, permisos FAC044 i tots els gates antics. Sense activació, sense DDL executat, sense desplegament.
+- Evidència: lint PHP/JS i contracte estàtic; prova MySQL, recuperació postcommit, família amb intents PAY i gestió posterior del retorn pendents de QA física. Fiscalitat no modificada.

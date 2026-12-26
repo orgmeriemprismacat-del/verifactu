@@ -218,7 +218,7 @@ final class IntranetPaidCourseChangePreparation
             throw new DomainException('REVIEW: invalid preparation request');
         [$user,$actor]=IntranetStudentConsultationAccess::open(true);
         mysqli_report(MYSQLI_REPORT_ERROR|MYSQLI_REPORT_STRICT);
-        $web=new LegacyConnexioWeb();
+        $web=new LegacyConnexioWeb('COURSE_CHANGE_INTRA');
         if ($web->nomBD!=='web_dev') throw new LogicException('WEB DEV required');
         $web->connectarBD();$db=$web->connexio;
         $lock='intra-cancel-2008:'.$id;$held=false;

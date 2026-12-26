@@ -130,8 +130,8 @@ final class TransitionalCourseChangeOwner
                     ||!$lease->held($db,$web,$leaseScope)))
                     throw new \DomainException('REVIEW: shared lease or original approval changed');
                 $existing=$repo->findByIdempotencyKey($db,$key,true);
-                $anchor=(new EnrollmentFundMovementRepository(new UuidGenerator()))->findByIdempotencyKey($db,$key,true);
-                self::assertDisposition($mode,$existing!==null,$anchor!==null);
+                $anchor=TransitionalCourseChangeScopedTransfer::hasAnchor($db,$key,isset($a['invoice_scope']));
+                self::assertDisposition($mode,$existing!==null,$anchor);
                 if ($contextOnly&&($existing['STATUS']??null)!=='COMMUNICATION_PENDING')
                     throw new \DomainException('REVIEW: committed academic ACK required for communications');
                 if ($mode==='NEW') {

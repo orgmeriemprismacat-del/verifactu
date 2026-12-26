@@ -34,7 +34,7 @@ final class IntranetCourseChangeCommand
     private static function connect():LegacyConnexioWeb
     {
         mysqli_report(MYSQLI_REPORT_ERROR|MYSQLI_REPORT_STRICT);
-        $web=new LegacyConnexioWeb();
+        $web=new LegacyConnexioWeb('COURSE_CHANGE_INTRA');
         if ($web->nomBD!=='web_dev') throw new LogicException('WEB DEV required');
         $web->connectarBD();
         try {

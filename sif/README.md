@@ -87,3 +87,14 @@ Per cada UC cal distingir:
 ## Producció
 
 Un preflight tècnic verd o una suite verda **no autoritzen per si sols producció**. Cal mantenir separats els checks tècnics, l'evidència de preproducció, la configuració real, la seguretat, la restauració i la decisió formal d'activació.
+
+### Revisió de rebuts Redsys en quarantena (FAC044 DEV, OFF)
+
+Amb els mateixos gates i cens privat de revisió de custòdia: `php scripts/reconcile-fac044-quarantine.php --preview [DS_ORDER]`, `--apply [DS_ORDER]` o `--cron`. Wrapper privat `scripts/cron/devolucions-conciliar-quarantena.php`. Cada ordre s'avalua sota el lock Redsys; no s'allibera la quarantena, no es crea cap cobrament, factura o reserva. No programar fins a autorització i QA. El consumidor de rebuts assignats només deriva custòdia a un cas directe monetari real amb prova independent; els casos ambigus continuen en revisió.
+
+### Disposició independent de custòdia FAC044 (DEV OFF)
+
+Context de lectura: `php scripts/prepare-fac044-custody-disposition.php DS_ORDER`. Les fonts independents de banc/titularitat i negoci poden publicar una disposició signada, amb fitxers de custòdia privats content-addressed, segons [contracte](../00-control/01-governanca/DEC-INTRA-FAC044-INDEPENDENT-DISPOSITION-2026-12-26-01.md). Els consumidors existents només tanquen custòdia amb la prova exacta i mai aixequen la quarantena del worker. El terminal addicional FULL_RETURN_UNALLOCATED registra exclusivament el parell CHARGE/REFUND ja executat i acreditat, sense saldo o fiscalitat fictícia, sota els gates existents. Vegeu [contracte de retorn íntegre](../00-control/01-governanca/DEC-INTRA-FAC044-FULL-RETURN-2026-12-26-01.md). Sense provisionar autoritats o programar cron.
+
+
+Custòdia amb saldo i retorns parcials: `CUSTODY_BALANCE_UNALLOCATED` (journal acumulat signat, sense saldo utilitzable). Derivació a reserves reals múltiples: `ACCOUNTED_SPECIALIST_HANDOFF`. [Contracte i límits](../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01.md). Context i consumidors existents; gates OFF, cap cron programat ni claus provisionades.

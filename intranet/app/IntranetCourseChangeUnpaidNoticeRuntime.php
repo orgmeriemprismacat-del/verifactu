@@ -13,10 +13,13 @@ final class IntranetCourseChangeUnpaidNoticeRuntime
 
     /** The original legacy host can be a plain hostname or hostname:port.
      * Reject persistent/socket/DSN-like values rather than guessing a server. */
-    public static function dsn(string $host):string
+    public static function dsn(string $host,?int $configuredPort=null):string
     {
         self::check(preg_match('/^([a-zA-Z0-9][a-zA-Z0-9.-]{0,252})(?::([0-9]{1,5}))?$/D',$host,$m)===1);
-        $port=isset($m[2])?(int)$m[2]:null;
+        $embedded=isset($m[2])?(int)$m[2]:null;
+        self::check($configuredPort===null||($configuredPort>0&&$configuredPort<=65535));
+        self::check($embedded===null||$configuredPort===null||$embedded===$configuredPort);
+        $port=$embedded??$configuredPort;
         self::check($port===null||($port>0&&$port<=65535));
         return 'mysql:host='.$m[1].($port===null?'':';port='.$port).';dbname=web_dev;charset=utf8mb4';
     }
@@ -53,9 +56,11 @@ final class IntranetCourseChangeUnpaidNoticeRuntime
             &&is_string($legacy->password)
             &&preg_match('/^[a-f0-9-]{36}$/Di',$server)===1
             &&preg_match('/^[1-9][0-9]{0,19}$/D',$connection)===1);
-        $db=new PDO(self::dsn($legacy->servidor),$legacy->nomUsuari,$legacy->password,[
+        $db=new PDO(self::dsn($legacy->servidor,$legacy->port===null?null:(int)$legacy->port),$legacy->nomUsuari,$legacy->password,[
             PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_PERSISTENT=>false,
             PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+        TransitionalDedicatedWebWriter::assertIndependent($legacy->nomUsuari,$legacy->password,'COURSE_CHANGE_INTRA');
+        TransitionalDedicatedWebWriter::assertPdo($db,'COURSE_CHANGE_INTRA');
         self::assertLock($db,$origin,$server,$connection);
         return $db;
     }

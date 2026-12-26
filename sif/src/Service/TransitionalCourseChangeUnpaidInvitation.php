@@ -42,6 +42,7 @@ final class TransitionalCourseChangeUnpaidInvitation
         $json=$record['json']??null;$signature=$record['signature']??null;
         self::check(count($record)===2&&is_string($json)&&strlen($json)<=65536&&is_string($signature)
             &&str_starts_with($pem,'-----BEGIN PUBLIC KEY-----'));
+        $pem=str_replace('\\n',"\n",$pem);
         $key=@openssl_pkey_get_public($pem);
         self::check($key!==false);
         $details=openssl_pkey_get_details($key);$sig=base64_decode($signature,true);

@@ -1,3 +1,7 @@
+## 2026-12-26 · DEC-INTRA-FAC044-USOC-ENTITY-TERMINAL-2026-12-26 — Terminal de devolució quota USOC entitat
+
+**ACORDADA per Meriem:** decisió econòmica i fiscal separades, UC074/UC005 i rebut UC028 signat, sense saldo d'alumne ni activació de flags. [Decisió i evidència](./DEC-INTRA-FAC044-USOC-ENTITY-TERMINAL-2026-12-26.md). 20 comprovacions locals PASS; QA física NV.
+
 ## 2026-12-26 · DEC-INTRA-AL005-GESTIO-NOTES-2026-12-26-01 — Observacions generals a GESTIÓ
 
 **ACORDADA per Meriem:** `aobservacions` és a `gestio_dev`; corregir el propietari de lectura i escriptura de Consulta alumne DEV. WEB continua acreditant DNI, GESTIÓ conserva notes, escriptor dedicat i ACL/CSRF intactes. La taula de projecció acadèmica absent té DDL manual preexistent; no s'executa ni es canvien flags. [Decisió i preparació](./DEC-INTRA-AL005-GESTIO-NOTES-2026-12-26-01.md). Codi candidat, QA física NV.
@@ -5214,6 +5218,73 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 **Seguiment tècnic · DEC-INTRA-CONSULTA-V12-CINC-HTML-2026-12-26-01:** Meriem demana revisar Baixa, Pagador i Gestió de diners i integrar-ho mantenint el mode transitori. Validació del resguard exacte amb ACL, conservació d'imports i cinc opcions de navegació a expedients i traspassos autoritzats, sense nous escriptors ni gates. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-26-consulta-alumne-baixa-pagador-diners.md).
 
+**Seguiment tècnic · DEC-INTRA-CONSULTA-V12-CINC-HTML-2026-12-26-01:** Meriem demana nova revisió d’original i cinc HTML mantenint transició. Es recupera l’ordenació natural original i es tanca la regressió de concurrència de les observacions amb consulta explícita si el resultat és incert. No es canvien el propietari GESTIÓ, l’ACL ni els gates. [Regressió V12 26/12/2026](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-26-consulta-alumne-observacions-ordre.md).
+
+- **26/12/2026 · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (ampliació expressa)**: [romanent UC004 per membre, cobraments previs i diferències acreditades](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md). Codi candidat DEV sense flags; topologies especialistes i validació física pendents.
+
+
+## 2026-12-26 · DEC-INTRA-FAC044-UNALLOCATED-OWNER-2026-12-26-01
+
+**Acord exprés de Meriem:** propietari de conciliació, especialistes i UC071 en mode transitori, cap flag. [Implementació incremental](./DEC-INTRA-FAC044-UNALLOCATED-OWNER-2026-12-26-01.md): propietari privat de custòdia, expedient REVIEW real sense lot/retorn, seguiment assignació i cron candidat, cinc canals; nova comprovació UC071 abans del traspàs. Pendent disposició monetària/fiscal de rebuts no assignats i productors familiars, #2221; QA física NV, NO GO.
+
+
+## 2026-12-26 · DEC-INTRA-FAC044-QUARANTINE-DISPOSITION-2026-12-26-01
+
+**Acord exprés de Meriem:** completar disposició, quarantena, especialistes i UC071 en mode transitori, cap flag. [Increment i límits](./DEC-INTRA-FAC044-QUARANTINE-DISPOSITION-2026-12-26-01.md). Quarantena només lectura i derivació al propietari directe acreditat; productors monetaris familiars, fiscalitat, resolució positiva i UC071 ampliat pendents. NO GO operatiu.
+
+- 2026-12-26 · FAC-009/FAC-013/FAC-021/AL-022 · Continuïtat del cobrament UC004 per substitució amb document efectiu i lots històrics íntegres acreditats; comprovació propietaris PACK/GRUP i quota USOC entitat. Abast i exclusions a `DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md`. Mode transitori, cap flag activat.
+
+- 2026-12-26 · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (ampliació) · Deltas d'assignació històrica i fragments acreditats en cobrament natiu PACK/GRUP. Abast, exclusions i proves a la decisió UC004. Cap flag ni migració aplicada.
+
+- **26/12/2026 · DEC-USOC-ENTITY-REFUND-OWNER-2026-12-26**: [propietari monetari independent](DEC-USOC-ENTITY-REFUND-OWNER-2026-12-26.md). Petició expressa de Meriem; ABSTENCIÓ d'activació, executor individual FAC044 pendent, QA física NV.
+
+
+## 2026-12-26 · DEC-INTRA-FAC044-INDEPENDENT-DISPOSITION-2026-12-26-01
+
+**Acord exprés de Meriem:** completar els quatre pendents en transició, cap flag. [Disposició independent](./DEC-INTRA-FAC044-INDEPENDENT-DISPOSITION-2026-12-26-01.md): recepció de dues fonts signades, revisió terminal NO_CAPTURE o ACCOUNTED_NO_REFUND_DUE, cinc canals, graf fiscal complet i fence UC071 revalidable. Resta aplicació de nous moviments, especialistes monetaris fora CUR010 i UC071 ampliat. NO GO operatiu.
+
+- **26/12/2026 · DEC-INTRA-INDIVIDUAL-SPECIALIST-CANCELLATION-2026-12-26:** [baixa especialitzada individual](DEC-INTRA-INDIVIDUAL-SPECIALIST-CANCELLATION-2026-12-26.md), acord exprés de Meriem; gates intactes, propietari privat i DDL a provisionar, USOC entitat FAC044 i QA física pendents.
+
+- 26/12/2026 — [DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): candidat d'emissió manual íntegra REGAL amb propietari natiu, cobrament i dret atòmics. Cap flag ni GO; projecció WEB i proves físiques pendents.
+
+- 26/12/2026 · [DEC-INTRA-FAC044-FULL-RETURN-2026-12-26-01](./DEC-INTRA-FAC044-FULL-RETURN-2026-12-26-01.md) · terminal de retorn bancari íntegre ja acreditat, CHARGE/REFUND atòmics i relectura UC071, sense assignació, cap flag. Productors familiars monetaris complexos, rebuts amb saldo / parcial / fiscalitat deguda i UC071 multiàmbit pendents. NO GO operatiu.
+
+- 26/12/2026 — [DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): recuperació de projecció versionada REGAL i de comanda TPV original USOC alumne, perfil UC047 ajustat, gates intactes; proves locals sense BD, QA física pendent.
+
+- **26/12/2026 · DEC-INTRA-SPECIALIST-NOTICES-USOC-FAC044-2026-12-26:** [avisos i derivació independent](DEC-INTRA-SPECIALIST-NOTICES-USOC-FAC044-2026-12-26.md), acord exprés Meriem, gates intactes; terminal FAC044 de quota entitat i QA física pendents.
+
+- 26/12/2026 · [DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01](./DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01.md): saldo de custòdia i retorns parcials acumulats, claims exclusius, derivació multi-reserva, diagnòstic sobreimport/duplicat UC088 i fence membres UC071. Sense cap flag. Resten atribució positiva amb fiscalitat, productors sense reserva real (REGAL assignat) i UC071 executor multiàmbit. QA física NV; NO GO.
+
+- 26/12/2026 · [DEC-INTRA-FAC044-CUSTODY-GIFT-2026-12-26-01](./DEC-INTRA-FAC044-CUSTODY-GIFT-2026-12-26-01.md): aplicació fiscal tipada de CHARGE en custòdia a F1 REGAL pendent, sense lots ni drets nous; increment parcial, resta atribució matrícula, propietaris especialistes i UC071 multiàmbit. OFF, QA física NV.
+
+- 26/12/2026 · [Actualització DEC-INTRA-FACTURA-MANUAL-TERMINALS-2026-12-25-01](./DEC-INTRA-FACTURA-MANUAL-TERMINALS-2026-12-25-01.md): ACK de factura i cobrament USOC entitat dins els propietaris, reconciliació separada; substitueix només el checkpoint postcommit antic per als nous comandaments. Proves pures PASS, QA física NV i flags intactes.
+
+- 26/12/2026 · [DEC-INTRA-FAC044-REMAINDER-MASS-SCOPE-2026-12-26-01](./DEC-INTRA-FAC044-REMAINDER-MASS-SCOPE-2026-12-26-01.md): aplicació fiscal del saldo residual REGAL després de retorns acreditats i executor privat de reserva per anul·lació UC071 multiàmbit amb segells i ACK. Increment parcial, resta matrícula, especialistes i UC071 ordinari/connexió pública. OFF, QA física NV.
+
+- 26/12/2026 · [Terminal compartit PACK/GRUP i caducitat REGAL](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): F1 íntegra sense diners ni TPV previs, revocació IDPAG i lots natius; dret REGAL fraccionat a partir del pagament íntegre (implementació parcial REGAL pendent). Cap flag, migració o GO.
+
+- 26/12/2026 · [DEC-INTRA-FAC044-ENROLLMENT-CUSTODY-2026-12-26-01](./DEC-INTRA-FAC044-ENROLLMENT-CUSTODY-2026-12-26-01.md): propietari privat signat de custòdia CURS cap a F1 prèvia i arrel nativa amb WEB ja conciliat, primer cobrament o fracció, consumidor connectat. Codi incremental; no GO, flags OFF, QA física NV.
+
+- 26/12/2026 · [Romanent PACK/GRUP acreditat i REGAL fraccionat manual](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): una F1 nativa, lots i rebuts previs verificats; F1 REGAL amb primer ingrés parcial i dret atòmic a la totalitat. Cap flag, QA física NV; multi-F1, rectificatives especialistes, USOC alumne parcial i històric complex pendents.
+
+- 26/12/2026 · [Cobrament PAY PACK/GRUP multi-F1 íntegre](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): arrel compartida única, assignacions nadiues per F1/línia, titularitat i rebuts previs acreditats, reserva de la família, consulta i correu. QA offline PASS, física NV; altres terminals pendents, cap flag ni GO.
+
+- 26/12/2026 · [DEC-INTRA-FAC044-CUSTODY-PROJECTION-2026-12-26-01](./DEC-INTRA-FAC044-CUSTODY-PROJECTION-2026-12-26-01.md): romanent CURS després de retorn acreditat i projecció WEB zero→saldo amb PREPARE/ACK compartits, consumidor i quarantena UC071 condicionada a ACK. Increment parcial, flags OFF, QA física NV.
+
+- 26/12/2026 — [REGAL romanent TPV i antecedents històrics PACK/GRUP](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): mateixa F1 i dret en completar total, custòdia signada, antecedents de TPV compartit acreditats per línia. USOC alumne parcial i rectificatives especialistes pendents; cap flag i QA física NV.
+
+- 26/12/2026 — [REGAL fraccions TPV consecutives](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): import exacte dins del saldo, rotació sobre la F1 després d'ACK, dret únicament amb saldo zero. 7 suites sense BD PASS; QA física NV i cap flag. Primera fracció exclusivament TPV i altres especialistes pendents.
+
+- 26/12/2026 · [DEC-INTRA-FAC044-UC071-ORDINARY-SCOPE-2026-12-26-01](./DEC-INTRA-FAC044-UC071-ORDINARY-SCOPE-2026-12-26-01.md): executor privat UC071 ordinari amb mapping independent de documents existents, segell multiàmbit i projecció compartida; reserva excedent atòmica. Increment parcial, saldos preexistents i terminals especialistes pendents, NO GO i flags OFF.
+
+- 26/12/2026 · [DEC-INTRA-FAC044-CUSTODY-PREEXISTING-2026-12-26-01](./DEC-INTRA-FAC044-CUSTODY-PREEXISTING-2026-12-26-01.md): atribució CURS amb fraccions prèvies directes acreditades en mateixa F1, digest de graf i PREPARE/ACK absolut; increment parcial, terminals especialistes pendents, NO GO i flags OFF.
+
+- 26/12/2026 · [DEC-INTRA-FAC044-SPECIALIST-CUSTODY-GRAPH-2026-12-26-01](./DEC-INTRA-FAC044-SPECIALIST-CUSTODY-GRAPH-2026-12-26-01.md): reserva especialitzada PACK/GRUP acreditada de duplicat/excés i atribució CURS F1 amb descomptes i graf històric mateix àmbit; QA física NV, flags OFF, terminal fiscal/multiàmbit nou pendent.
+
+- 26/12/2026 — [REGAL primera fracció TPV](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): F1 íntegra i primer CHARGE parcial en una transacció, import HMAC congelat, romanent després d'ACK, dret i caducitat quan s'ha completat el total. QA física NV i cap flag; els altres especialistes continuen pendents.
+
+- 26/12/2026 — [REGAL fresh i reintents signats; antecedent CURS UC004](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): primera fracció després de verificació fresh o retirada signada, antecedent natiu ordinari d'IDPAG nul amb lot/ACK exactes. Increment parcial, QA física NV i cap flag; USOC alumne parcial i rectificatives especialistes pendents.
+
 ## 2026-12-19 · DEC-INTRA-CANVI-OWNER-CONTRACTS-20261219 — Contractes propietaris UC071/FAC044
 
 **ACORDADA expressament per Meriem:** ampliació tècnica mínima dels serveis propietaris #1986 i V5 per a l'àmbit fiscal explícit i consum atòmic de la reserva pròpia de canvi procedent d'anul·lació. Mantenir IDPAG, titularitat, lots arrel, traçabilitat i absència de saldo o consentiment addicional. No autoritza cap nova regla fiscal ni desplegament. [Decisió](DEC-INTRA-CANVI-OWNER-CONTRACTS-20261219.md) · [PR #2205](https://github.com/orgmeriemprismacat-del/verifactu/pull/2205). Candidata parcial; PHP/MySQL/HTTP NV, NO GO.
@@ -5260,3 +5331,5 @@ S'admet la línia antiga amb descompte intern només al document
 d'origen, sota verificació de l'evidència fiscal canònica. No és
 una nova decisió fiscal ni un GO; els emissors i controls OFF
 es mantenen. [Evidència i límits #2221](../../documentacio/05-proves-i-evidencies/UC071-RECONCILIACIO-2026-12-21.md).
+
+**Seguiment tècnic · DEC-SIF-ESCRIPTORS-DEDICATS-2026-12-25-01 / DEC-INTRA-CANVI-INTEGRACIO-2221-2026-12-22-01, 26/12:** perfils UC071 INTRA i SIF DEV restringits a alta/estat/diari/avisos, CHECK GRANTS, allocator i projector de diners separats, sense ampliar PRE/PROD. Conciliació amb el nou contracte d'àmbit de factures de main, mantenint separat l'àmbit de rectificativa/despeses signat. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-26-uc071-escriptors-fiscal.md). No s'apliquen permisos, flags, migracions ni desplegaments.

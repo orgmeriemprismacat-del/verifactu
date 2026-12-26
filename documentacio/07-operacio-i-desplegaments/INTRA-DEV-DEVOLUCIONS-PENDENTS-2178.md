@@ -726,3 +726,63 @@ Base main `701b6d852db3ebe11b0cf8d8933207684e347827`; #2181 @99b37d6, #2182 @9bd
 ### 26/12/2026 · Rebuts bancaris no assignats
 
 [DEC-INTRA-FAC044-SIGNED-RECEIPT-REVIEW-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-SIGNED-RECEIPT-REVIEW-2026-12-26-01.md): diagnòstic incremental del worker amb custòdia i operació exactes; conserva la incidència, no crea expedient ni reserva. Gate de conciliació DEV existent no activat. Excedent CURS, duplicat exacte de cinc canals; productor fiscal i familiar encara pendents. UC071 reserva prèvia ja present, draft separat. PHP WASM PASS offline; MySQL/HTTP NV. NO GO operatiu.
+
+
+### 26/12/2026 · Propietari de conciliació dels rebuts no assignats
+
+[DEC-INTRA-FAC044-UNALLOCATED-OWNER-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-UNALLOCATED-OWNER-2026-12-26-01.md). Expedient de revisió canònic SIF, no autorització ni reserva; un per ordre i custòdia, CURS/PACK/GRUP/USOC_ALUMNE/REGAL. Quan l'ordre passa a PROCESSED i l'assignació íntegra és verificable, s'anota el mateix cas; es manté pendent de disposició. Cron privat candidat `scripts/cron/devolucions-conciliar-cobraments.php` OFF/no programat, roster privat encara no provisionat. UC071 comprova captura no assignada. NO GO operatiu i fiscal, PHP/Node offline PASS; MySQL/HTTP NV.
+
+
+## 26/12/2026 · Quarantena i derivació de custòdia
+
+[DEC-INTRA-FAC044-QUARANTINE-DISPOSITION-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-QUARANTINE-DISPOSITION-2026-12-26-01.md). Custòdia REVIEW_REQUIRED, cas no monetari únic i cron privat OFF, derivació al cas directe monetari atestat sense efectuar cap moviment; bloqueig UC071 addicional per notificació IDPAG. Proves de sintaxi, prova pura i Node PASS. Especialistes monetaris multicanal i UC071 ampliat/fiscalitat continuen pendents; QA física NV, NO GO.
+
+
+## 26/12/2026 · Disposició independent de custòdia
+
+[DEC-INTRA-FAC044-INDEPENDENT-DISPOSITION-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-INDEPENDENT-DISPOSITION-2026-12-26-01.md). Context privat, dues fonts signades, terminal sense retorn pendent, graf fiscal actual inclosos documents rectificats, cinc canals, UC071 revalidació. Cap moviment ni alliberament de quarantena del worker. PASS lint/PHP prova pura de disposició/quarantena/Node. Pendent aplicació fiscal i monetària quan manca CHARGE, productors especialistes monetaris, UC071 ampliat i QA física. NO GO.
+
+
+## 26/12/2026 · Retorn íntegre de custòdia sense assignació
+
+[DEC-INTRA-FAC044-FULL-RETURN-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-FULL-RETURN-2026-12-26-01.md): terminal atòmic de dos moviments reals ja executats pel banc, només amb doble evidència signada, sense saldo, factures ni reserva, consumidor ordinari/quarantena i relectura UC071. Cap flag ni cron activats. Proves offline PASS; QA física NV. No GO; productors monetaris familiars complexos, rebuts amb saldo/retorn parcial/fiscalitat exigible i UC071 multiàmbit pendents.
+
+
+## 26/12/2026 · Saldo en custòdia i derivació múltiple
+
+[DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01.md). Cobrament sense assignar i retorns parcials reals acreditats amb dues fonts, journal monòton, saldo no utilitzable, exclusió de reutilització genèrica; sobreimport en quarantena i duplicat scoped; derivació signada a múltiples reserves natives i fence UC071 de membres. PHP/Node offline PASS. Cap flag ni cron activat. No GO: atribució positiva fiscal, productors sense reserva (REGAL assignat inclòs) i executor UC071 multiàmbit pendents, QA física NV.
+
+
+## 26/12/2026 · Aplicació fiscal en custòdia REGAL
+
+[DEC-INTRA-FAC044-CUSTODY-GIFT-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-GIFT-2026-12-26-01.md). Terminal restringit a F1 REGAL pendent, CHARGE original sense retorn, doble signatura i compte exacte, sense lot ni nou pagament. Context CLI i relectura. Lint i prova pura PASS; sense BD real. No GO: resta aplicació a matrícula i parcials, terminals especialistes i UC071 multiàmbit. Flags i crons intactes.
+
+
+## 26/12/2026 · Romanent REGAL i anul·lació multiàmbit
+
+[DEC-INTRA-FAC044-REMAINDER-MASS-SCOPE-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-REMAINDER-MASS-SCOPE-2026-12-26-01.md). CUSTODY_ASSIGN_GIFT_REMAINDER signat, CHARGE original i retorns prèviament acreditats; F1 REGAL per saldo exacte. Propietari privat de traspàs reservat per anul·lació: autorització fiscal i mapping per lot, segell i PREPARE/ACK compartits. Es conserva el nou terminal USOC entitat de main. Proves pures/SQLite PASS; no QA física, flags i crons intactes. No GO: atribució matrícula i terminals monetaris sense reserva, UC071 ordinari i connexió pública restants.
+
+
+## 26/12/2026 · Custòdia CURS i factura prèvia
+
+[DEC-INTRA-FAC044-ENROLLMENT-CUSTODY-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-ENROLLMENT-CUSTODY-2026-12-26-01.md). Primer cobrament complet o fracció sense retorn, WEB ja conciliat, F1 prèvia i arrel nativa exactes. Consumidors existents deriven només disposició signada i reobren amb leases. Proves pures PASS, MySQL8/HTTP NV. Flags i crons intactes. NO GO global: WEB no projectat, saldos nets retornats, titular monetari, especialistes i UC071 ordinari pendents.
+
+
+## 26/12/2026 · Custòdia CURS amb projecció WEB i retorn parcial acreditat
+
+[DEC-INTRA-FAC044-CUSTODY-PROJECTION-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-PROJECTION-2026-12-26-01.md). Romanent exacte sobre F1 prèvia, arrel nativa i projecció absoluta de zero amb PREPARE/ACK. Recuperació pel consumidor original, CAS amb data/estat i tancament condicionat a ACK causal. Control UC071 de quarantena reconeix només atribució completada. 11 grups pur PASS; MySQL8/HTTP NV. Flags i crons intactes; resta titularitat, casos multiàmbit i terminals especialistes no canònics. NO GO global.
+
+
+## 26/12/2026 · UC071 ordinari multiàmbit amb documents existents
+
+[DEC-INTRA-FAC044-UC071-ORDINARY-SCOPE-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-UC071-ORDINARY-SCOPE-2026-12-26-01.md). Executor privat, mapping original independent, segells i PREPARE/ACK, control de disponibilitat i reserva de l'excedent atòmics. 261 assercions pures i 7 lint PASS. Cap flag ni cron canviat. No QA MySQL8/HTTP. NO GO global: resta atribució amb saldo preexistent, especialistes i aprovacions/connexió pública que requereixen nous efectes fiscals.
+
+
+## 26/12/2026 · Custòdia CURS amb saldo preexistent
+
+[DEC-INTRA-FAC044-CUSTODY-PREEXISTING-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-PREEXISTING-2026-12-26-01.md). Fraccions prèvies directes de la mateixa F1 verificades individualment, graf signat i projecció absoluta; WEB conciliat no es torna a incrementar. 4 lint i 11 grups purs PASS. MySQL8/HTTP NV, flags i crons intactes. Resta grafs complexos i terminals especialistes sense reserva acreditada. NO GO global.
+
+
+## 26/12/2026 · Reserva especialista PACK/GRUP i atribució CURS amb graf preexistent
+
+[DEC-INTRA-FAC044-SPECIALIST-CUSTODY-GRAPH-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-SPECIALIST-CUSTODY-GRAPH-2026-12-26-01.md). Derivació canònica d'excés/duplicat processat amb doble acreditació i reserva per membre; sense reemborsar. F1 pròpia amb descomptes explícits i arrels històriques acreditades sense consum. 14 grups PHP sense BD PASS, lint PASS. Cap flag/cron/migració, MySQL8/HTTP NV. NO GO global: terminal fiscal i registre monetari especialitzat, grafs multi-F1/consumits, UC071 amb nous documents i proves reals pendents.

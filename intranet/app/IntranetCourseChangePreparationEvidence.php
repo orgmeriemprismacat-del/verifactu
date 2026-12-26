@@ -18,6 +18,7 @@ final class IntranetCourseChangePreparationEvidence
     public static function verify(array $request,string $json,string $signature,string $pem,int $now):array
     {
         self::guard(strlen($json)<=65536&&str_starts_with($pem,'-----BEGIN PUBLIC KEY-----'));
+        $pem=str_replace('\\n',"\n",$pem);
         $key=@openssl_pkey_get_public($pem);
         self::guard($key!==false);
         $details=openssl_pkey_get_details($key);

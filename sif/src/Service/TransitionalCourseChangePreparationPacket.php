@@ -79,6 +79,7 @@ final class TransitionalCourseChangePreparationPacket
         self::check(count($record)===2&&is_string($record['json']??null)&&strlen($record['json'])<=65536
             &&is_string($record['signature']??null)&&strlen($record['signature'])<=16384
             &&str_starts_with($pem,'-----BEGIN PUBLIC KEY-----'));
+        $pem=str_replace('\\n',"\n",$pem);
         $key=@openssl_pkey_get_public($pem);
         self::check($key!==false);
         $details=openssl_pkey_get_details($key);$sig=base64_decode($record['signature'],true);

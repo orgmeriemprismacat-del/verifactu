@@ -184,6 +184,7 @@ final class OrdinaryEnrollmentPaymentProjection
             $lines[$id][] = $line;
         }
         $targets = $anchors = [];
+        $provedPartial=false;
         $total = 0;
         foreach ($web as $id => $row) {
             $net = $workspace?ManualUc004NetCoverage::read($db,$invoice,$id,false)
@@ -199,6 +200,7 @@ final class OrdinaryEnrollmentPaymentProjection
                 $partial=PartialInvoiceLinkRemainder::settled($db,$invoice,$id,self::id($row['IDPAG']),false);
                 if(!$partial||$partial['covered']!==$due||$partial['contract']!==self::cents($row['A_PAGAR']??null))
                     throw SifException::conflict('WEB contract differs from immutable fiscal net');
+                $provedPartial=true;
             }
             if ($grouped!==[] && (string)($net['IDPAG']??'')!==(string)$row['IDPAG']) throw SifException::conflict('Grouped UC004 IDPAG changed');
             $anchors[self::id($net['ID'])][$id] = true;
@@ -228,6 +230,7 @@ final class OrdinaryEnrollmentPaymentProjection
             FROM payment_allocation pa JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
             WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED' ORDER BY pa.UUID_PAYMENT");
         $stmt->execute([$invoice]);
+        $source=InvoicePaymentLinkScope::projectionFundSource($db,$invoice);
         $payments = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $payment) {
             $uuid = self::uuid($payment['UUID_PAYMENT'] ?? null);
@@ -239,17 +242,13 @@ final class OrdinaryEnrollmentPaymentProjection
             // A historical installment/shared/partial CHARGE cannot become
             // a verified ordinary WEB summary through another ordinary ACK.
             if (($payment['TIPUS_MOVIMENT'] ?? null) === 'CHARGE') {
-                Uc002OrdinaryInvoiceChargeScope::assert(
-                    $payment,
-                    self::cents($payment['IMPORT_ASSIGNAT'] ?? null),
-                    self::cents($payment['PAYMENT_TOTAL'] ?? null)
-                );
+                InvoicePaymentLinkScope::assertPriorCharge($payment,$provedPartial||$source!=='enrollment_fund_movement');
             }
             $payments[$uuid] = $payment + ['funded' => 0];
         }
         if ($payments === []) throw SifException::conflict('No confirmed attributed receipt to project');
         $stmt = $db->prepare('SELECT ID, UUID_PAYMENT, ID_FACTURA_LINIA, ID_INSC_ORIGEN, ID_INSC_DESTI, MOVEMENT_TYPE, IMPORT, CURRENCY
-            FROM enrollment_fund_movement WHERE UUID_FACTURA = ? ORDER BY ID');
+            FROM '.$source.' WHERE UUID_FACTURA = ? ORDER BY ID');
         $stmt->execute([$invoice]);
         $seen = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $fund) {
@@ -294,7 +293,12 @@ final class OrdinaryEnrollmentPaymentProjection
                 ||($member['TOTAL']!==$member['ORIGINAL_TOTAL']&&self::cents($row['A_PAGAR'])!==$due)){
                 $targets[$id]=['skip'=>true];continue;
             }
-            if(self::cents($row['A_PAGAR'])!==$due)throw SifException::conflict('Grouped WEB contract changed');
+            if(self::cents($row['A_PAGAR'])!==$due){
+                $residual=PartialInvoiceLinkRemainder::settled($db,$invoice,$id,self::id($row['IDPAG']),false);
+                if(!$residual||$residual['covered']!==$due||$residual['contract']!==self::cents($row['A_PAGAR']))
+                    throw SifException::conflict('Grouped WEB contract changed');
+                $due=$residual['contract'];
+            }
             $other=$db->prepare("SELECT COUNT(*) FROM fact_rels r JOIN factura f ON f.UUID_FACTURA=r.UUID_FACTURA
               WHERE r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=? AND r.UUID_FACTURA NOT IN (?,?) AND f.ESTAT_FACTURA='ISSUED'
               AND f.TIPUS_SERIE<>'R'");
@@ -304,7 +308,8 @@ final class OrdinaryEnrollmentPaymentProjection
               AND NOT EXISTS(SELECT 1 FROM payment_allocation a WHERE a.UUID_PAYMENT=p.UUID_PAYMENT AND a.UUID_FACTURA=?)");
             $foreign->execute([self::id($row['IDPAG']),$invoice]);
             if((string)$foreign->fetchColumn()!=='0')throw SifException::conflict('Other source money requires reconciliation');
-            $date=$db->prepare("SELECT MAX(p.DATA_MOVIMENT) FROM enrollment_fund_movement m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
+            $source=InvoicePaymentLinkScope::projectionFundSource($db,$invoice);
+            $date=$db->prepare("SELECT MAX(p.DATA_MOVIMENT) FROM ".$source." m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
               WHERE m.UUID_FACTURA=? AND m.ID_INSC_DESTI=? AND m.MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION') AND p.ESTAT='CONFIRMED'");
             $date->execute([$invoice,$id]);$last=$date->fetchColumn();
             if($paid[$id]>0&&(!is_string($last)||preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2})?$/D',$last)!==1))

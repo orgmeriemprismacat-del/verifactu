@@ -30,11 +30,22 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
 
         if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'INVOICE_COLLECTION') {
             if (($result['no_new_invoice']??null)!==true||!is_array($result['invoice_collection_idpags']??null))throw SifException::conflict('Missing invoice collection projection scope');
+            if(($result['invoice_collection_kind']??null)===GiftInvoiceLinkScope::KIND){
+                // REGAL has no enrollment balance. UC047 is the sole
+                // postcommit WEB summary owner; never project into PAGAMENT.
+                $result['legacy_sync_executed']=false;
+                $this->maybeProjectSummary($sifDb,$result);
+                return $result;
+            }
             if(($result['invoice_collection_kind']??null)===UsocEntityInvoiceLinkScope::KIND){
                 // The entity charge is not a student's enrollment fund or WEB PAGAMENT.
                 $result['legacy_sync_executed']=false;
                 $result['entity_case_reconciled']=true;
                 return $result;
+            }
+            if(in_array($result['invoice_collection_kind']??null,['PACK','GRUP'],true)){
+                $result['legacy_invoice_collection_sync']=(new SharedReceiptLegacyProjectionService())->sync($sifDb,$this->legacyDb,$result['shared_invoice_collection']);
+                $result['legacy_sync_executed']=true;$this->maybeProjectSummary($sifDb,$result);return $result;
             }
             $result['legacy_invoice_collection_sync']=(new OrdinaryEnrollmentPaymentProjection())->sync($sifDb,$this->legacyDb,$result['uuid_factura'],$result['invoice_collection_idpags']);
             $result['legacy_sync_executed']=true;

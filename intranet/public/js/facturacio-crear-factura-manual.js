@@ -2003,10 +2003,26 @@
   function showSpecialistResult(target,data){
     target.replaceChildren();
     if(data.status==='SPECIALIST_COMMITTED'&&data.can_repeat===false&&validFiscalUuid(data.uuid_factura)){
-      target.append(node('h5',data.operation==='ISSUE'?'Factura USOC emesa':'Cobrament USOC registrat'),node('p',data.num_visible+' · '+data.total+' €'));
+      target.append(node('h5',data.operation==='ISSUE'?'Factura '+data.kind+' emesa':'Cobrament '+data.kind+' registrat'),node('p',data.num_visible+' · '+data.total+' €'));
       const link=node('a','Consultar factura original');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(data.uuid_factura);
       link.target='_blank';link.rel='noopener noreferrer';target.append(link);
       if(data.reconciliation_pending)target.append(node('p','Conciliació de l’expedient USOC pendent. No tornis a registrar el cobrament.','manual-alert'));
+      if(data.kind==='REGAL'){
+        if(data.gift_balance){
+          const b=data.gift_balance;
+          target.append(node('p','Cobrat: '+b.paid+' € · Pendent: '+b.pending+' €','manual-note'),
+            node('p',b.pending==='0.00'?'Dret del regal activat en completar el pagament.':'El regal encara no està disponible: la caducitat començarà quan es completi el pagament.','manual-note'));
+        }
+        target.append(node('p',data.web_projection_status==='PROJECTED'?'Resum WEB del regal verificat.':'Resum WEB pendent de sincronitzar. La factura i el cobrament ja consten al SIF.','manual-note'));
+        if(data.web_projection_status!=='PROJECTED'&&data.postcommit_recovery_available===true){
+          const recover=node('button','Recuperar sincronització WEB','manual-button manual-outline');recover.type='button';
+          recover.addEventListener('click',async()=>{if(recover.disabled)return;recover.disabled=true;
+            try{const r=await callApi('SPECIALIST_WORKSPACE_RECOVER_PROJECTION',{command_id:data.command_id});if(target.isConnected)showSpecialistResult(target,r);}
+            catch(e){if(target.isConnected)target.append(node('p','No s’ha pogut verificar la sincronització. No tornis a registrar el cobrament.','manual-alert'));}
+            finally{recover.disabled=false;}
+          });target.append(recover);
+        }
+      }
       if(data.operation==='ISSUE')appendLinkedInvoiceMail(target,'SPECIALIST',data.command_id,data);
     }else{
       target.append(node('p','Comanda especialista pendent de verificar; no la tornis a enviar.','manual-alert'));
@@ -2090,6 +2106,8 @@
         if(r.status!=='SPECIALIST_FISCAL_PREVIEW'||r.kind!==item.kind||r.id!==item.id||r.operation!==operation)throw new Error('Previsualització no verificada.');
         if(operation==='ISSUE')previewBox.append(fiscalPaper(r,'Factura especialista · '+item.kind,r.total));
         else previewBox.append(node('h5','Cobrament sobre factura existent'),node('p','Import a assignar: '+r.collection_amount+' €'),node('p','Destinatari: '+r.billing.name+' · '+r.billing.nif));
+        if(item.kind==='REGAL'&&operation==='ISSUE'&&Number(r.collection_amount)<Number(r.total))
+          previewBox.append(node('p','Primer cobrament: '+r.collection_amount+' €. Es mantindrà el romanent a la factura original; el dret REGAL no s’activarà fins al pagament íntegre.','manual-note'));
         let choice=null;
         if(r.mail_previews?.GESTIO){
           const l=node('label','Destinatari del correu fiscal'),select=node('select'),sample=node('div');
@@ -2099,7 +2117,7 @@
           l.append(select);previewBox.append(l,sample);
         }
         if(r.execution_available!==true||!validFiscalUuid(r.command_id)){
-          previewBox.append(node('p',item.kind==='REGAL'?'Mode transitori: emissió/cobrament REGAL pendent de qualificació del propietari comercial.':'Mode transitori: terminal USOC desactivat.','manual-note'));return;
+          previewBox.append(node('p',item.kind==='REGAL'?(operation==='ISSUE'?'Mode transitori: emissió REGAL no autoritzada en aquest entorn.':'Mode transitori: cobrament parcial REGAL pendent de conciliació.'):'Mode transitori: terminal USOC desactivat.','manual-note'));return;
         }
         const check=node('input');check.type='checkbox';const label=node('label',transfer?'He comprovat el cobrament bancari original, la referència, la titularitat i l’import.':'Confirmo les dades fiscals i l’obligació de l’entitat.');
         label.prepend(check);const send=node('button',operation==='ISSUE'?'Confirmar emissió':'Confirmar cobrament','manual-button');send.type='button';

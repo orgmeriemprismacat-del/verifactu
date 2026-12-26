@@ -22,9 +22,10 @@ final class IntranetCourseChangePreparationWorker
         $legacy=new LegacyConnexioWeb();
         self::check($legacy->nomBD==='web_dev'&&is_string($legacy->servidor)
             &&is_string($legacy->nomUsuari)&&$legacy->nomUsuari!==''&&is_string($legacy->password));
-        $db=new PDO(IntranetCourseChangeUnpaidNoticeRuntime::dsn($legacy->servidor),$legacy->nomUsuari,$legacy->password,[
+        $db=new PDO(IntranetCourseChangeUnpaidNoticeRuntime::dsn($legacy->servidor,$legacy->port===null?null:(int)$legacy->port),$legacy->nomUsuari,$legacy->password,[
             PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_PERSISTENT=>false,
             PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+        TransitionalDedicatedWebWriter::assertPdo($db,'LEGACY_SHARED');
         self::check($db->query("SELECT DATABASE()='web_dev' AND @@autocommit=1")->fetchColumn()==1);
         return $db;
     }

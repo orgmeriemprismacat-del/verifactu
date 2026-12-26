@@ -113,6 +113,8 @@ final class CourseBeforePaymentCollectionGuard
             $members=GroupedUc004Coverage::readAll($db,$uuid,$db->inTransaction());
             $member=$members[$idInsc]??null;
             $paid=GroupedUc004Coverage::paidByMember($db,$uuid,$members,$db->inTransaction());
+            if($member&&$this->cents($member['TOTAL'])!==$contractCents
+                &&PartialInvoiceLinkRemainder::forClaim($db,$idInsc,$requestedCents,$contractCents,$paidCents)!==null)return null;
             if(!$member||$this->cents($member['TOTAL'])!==$contractCents
                 ||$paid[$idInsc]!==$paidCents||$paidCents+$requestedCents>$contractCents)
                 throw SifException::conflict('Grouped prior invoice does not match member contract and confirmed funds');

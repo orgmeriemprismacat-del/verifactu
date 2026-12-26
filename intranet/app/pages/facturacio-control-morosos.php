@@ -17,97 +17,110 @@ try {
     $e=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     ob_start();
 ?>
-<section id="uc012-defaulters" class="card card-blau mt-4 w-100" data-csrf="<?= $e($csrf) ?>" data-write="<?= $canWrite?'1':'0' ?>" data-payment="<?= getenv('SIF_CLAIM_PAYMENT_UI_ENABLED')==='1'?'1':'0' ?>">
-    <header class="card-header text-center"><h2 class="title py-3 mb-0">Expedients pendents</h2></header>
-    <div class="card-body">
+<section id="uc012-defaulters" class="morosos-workspace" data-csrf="<?= $e($csrf) ?>" data-write="<?= $canWrite?'1':'0' ?>" data-payment="<?= getenv('SIF_CLAIM_PAYMENT_UI_ENABLED')==='1'?'1':'0' ?>">
+    <section class="morosos-card" aria-labelledby="morosos-filters-title">
+        <header class="morosos-heading"><h2 id="morosos-filters-title">Expedients pendents</h2></header>
+        <div class="morosos-body">
         <nav class="morosos-nav" aria-label="Tipus de morositat">
             <?php foreach (Uc012DefaulterReadModel::LABELS as $key=>$label): ?><a href="#morosos-<?= $e($key) ?>"><?= $e($label) ?></a><?php endforeach; ?>
         </nav>
-        <form id="morosos-filters" class="row g-2 align-items-end">
-            <div class="col-md-4"><label for="morosos-search">Cerca alumne, curs, empresa, DNI o inscripció</label><input id="morosos-search" class="form-control" maxlength="160" type="search"></div>
-            <div class="col-md-4"><label for="morosos-sort">Ordena per</label><select id="morosos-sort" class="form-select"><option value="date">Edició (recent)</option><option value="date_asc">Edició (antiga)</option><option value="course">Curs (A–Z)</option><option value="course_desc">Curs (Z–A)</option><option value="given_name">Nom (A–Z)</option><option value="given_name_desc">Nom (Z–A)</option><option value="name">Cognoms i nom (A–Z)</option><option value="name_desc">Cognoms i nom (Z–A)</option><option value="pending">Import pendent (major)</option><option value="pending_asc">Import pendent (menor)</option><option value="last">Data reclamat (antiga)</option><option value="last_desc">Data reclamat (recent)</option><option value="entity">CIF (A–Z)</option><option value="entity_desc">CIF (Z–A)</option></select></div>
-            <div class="col-md-4"><button class="boto-blau px-4 py-2" type="submit">Cerca</button></div>
+        <form id="morosos-filters" class="morosos-filters">
+            <div class="morosos-field"><label for="morosos-search">Cerca alumne, curs, empresa, DNI o inscripció</label><input id="morosos-search" class="form-control" maxlength="160" type="search"></div>
+            <div class="morosos-field"><label for="morosos-sort">Ordena per</label><select id="morosos-sort" class="form-select"><option value="date">Edició (recent)</option><option value="date_asc">Edició (antiga)</option><option value="course">Curs (A–Z)</option><option value="course_desc">Curs (Z–A)</option><option value="given_name">Nom (A–Z)</option><option value="given_name_desc">Nom (Z–A)</option><option value="name">Cognoms i nom (A–Z)</option><option value="name_desc">Cognoms i nom (Z–A)</option><option value="pending">Import pendent (major)</option><option value="pending_asc">Import pendent (menor)</option><option value="last">Data reclamat (antiga)</option><option value="last_desc">Data reclamat (recent)</option><option value="entity">CIF (A–Z)</option><option value="entity_desc">CIF (Z–A)</option></select></div>
+            <button class="morosos-button morosos-primary" type="submit">Cerca</button>
         </form>
         <?php if ($canWrite): ?>
-        <details class="mt-3"><summary>Gestió avançada de reclamacions i cobraments</summary>
+        <details class="morosos-advanced"><summary>Gestió avançada de reclamacions i cobraments</summary>
+            <div class="morosos-advanced-body">
             <?php if (getenv('SIF_CLAIM_PAYMENT_UI_ENABLED')==='1'): ?>
-            <form id="morosos-reconcile" class="mt-2">
+            <form id="morosos-reconcile" class="morosos-form">
+                <h3>Conciliació de cobraments</h3>
                 <p>Recupera una transferència ja registrada al SIF, encara que la inscripció ja no aparegui al llistat. No crea cap cobrament.</p>
-                <div class="row g-2">
-                    <div class="col-md-4"><label for="morosos-reconcile-id">ID inscripció</label><input id="morosos-reconcile-id" type="number" min="1" step="1" required class="form-control"></div>
-                    <div class="col-md-4"><label for="morosos-reconcile-ref">Referència bancària original</label><input id="morosos-reconcile-ref" maxlength="120" required class="form-control"></div>
-                    <div class="col-md-4"><label for="morosos-reconcile-amount">Import original (EUR)</label><input id="morosos-reconcile-amount" inputmode="decimal" pattern="[0-9]+[.,][0-9]{2}" required class="form-control"></div>
+                <div class="morosos-fields">
+                    <div class="morosos-field"><label for="morosos-reconcile-id">ID inscripció</label><input id="morosos-reconcile-id" type="number" min="1" step="1" required class="form-control"></div>
+                    <div class="morosos-field"><label for="morosos-reconcile-ref">Referència bancària original</label><input id="morosos-reconcile-ref" maxlength="120" required class="form-control"></div>
+                    <div class="morosos-field"><label for="morosos-reconcile-amount">Import original (EUR)</label><input id="morosos-reconcile-amount" inputmode="decimal" pattern="[0-9]+[.,][0-9]{2}" required class="form-control"></div>
                 </div>
-                <label for="morosos-reconcile-scope" class="mt-2">Àmbit del rebut</label>
-                <select id="morosos-reconcile-scope" class="form-select"><option value="single">Individual</option><option value="shared">PACK / grup (import total del rebut, WEB ja projectat)</option></select>
-                <button type="submit" class="btn btn-outline-primary mt-2">Conciliar cobrament existent</button>
+                <div class="morosos-field"><label for="morosos-reconcile-scope">Àmbit del rebut</label>
+                <select id="morosos-reconcile-scope" class="form-select"><option value="single">Individual</option><option value="shared">PACK / grup (import total del rebut, WEB ja projectat)</option></select></div>
+                <div class="morosos-actions"><button type="submit" class="morosos-button morosos-secondary">Conciliar cobrament existent</button></div>
             </form>
             <?php endif; ?>
-            <form id="morosos-notice-reconcile" class="mt-3">
+            <form id="morosos-notice-reconcile" class="morosos-form">
+                <h3>Recuperació i verificació d’avisos</h3>
+                <div class="morosos-field">
                 <label for="morosos-notice-ref">UUID de notificació principal (acceptada o fallida abans de SMTP)</label>
-                <input id="morosos-notice-ref" maxlength="36" required class="form-control">
-                <button type="submit" class="btn btn-outline-primary mt-2">Recuperar projecció de l’avís (sense enviar)</button>
-                <button type="button" class="btn btn-outline-primary mt-2" id="morosos-retry-pre-send">Recupera avís fallit abans de SMTP (sense enviar)</button>
-                <button type="button" class="btn btn-outline-primary mt-2" id="morosos-copy-check">Verificar còpia de Gestió</button>
-                <?php if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button type="button" class="btn btn-outline-secondary mt-2" id="morosos-copy-send">Recuperar només la còpia a QA</button><?php endif; ?>
+                <input id="morosos-notice-ref" maxlength="36" required class="form-control"></div>
+                <div class="morosos-actions">
+                <button type="submit" class="morosos-button morosos-secondary">Recuperar projecció de l’avís (sense enviar)</button>
+                <button type="button" class="morosos-button morosos-secondary" id="morosos-retry-pre-send">Recupera avís fallit abans de SMTP (sense enviar)</button>
+                <button type="button" class="morosos-button morosos-secondary" id="morosos-copy-check">Verificar còpia de Gestió</button>
+                <?php if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button type="button" class="morosos-button morosos-secondary" id="morosos-copy-send">Recuperar només la còpia a QA</button><?php endif; ?>
+                </div>
             </form>
             <p id="morosos-reconcile-result" role="status" aria-live="polite"></p>
+            </div>
         </details><?php endif; ?>
         <p id="morosos-status" role="status" aria-live="polite"></p>
+        </div>
+    </section>
         <?php foreach (Uc012DefaulterReadModel::LABELS as $key=>$label): ?>
-        <section class="morosos-section mt-4" id="morosos-<?= $e($key) ?>" data-category="<?= $e($key) ?>">
-            <h3 class="titol-apartat"><?= $e($label) ?></h3>
+        <section class="morosos-card morosos-section" id="morosos-<?= $e($key) ?>" data-category="<?= $e($key) ?>" aria-labelledby="morosos-heading-<?= $e($key) ?>">
+            <header class="morosos-heading"><h2 id="morosos-heading-<?= $e($key) ?>"><?= $e($label) ?></h2></header>
+            <div class="morosos-body">
             <div class="morosos-totals" aria-live="polite"><span class="morosos-count">Carregant…</span><strong class="morosos-total"></strong></div>
-            <div class="table-responsive"><table class="table table-striped table-hover morosos-table"><thead><tr>
+            <div class="morosos-table-wrap" tabindex="0" role="region" aria-labelledby="morosos-heading-<?= $e($key) ?>"><table class="morosos-table"><thead><tr>
                 <th scope="col">Any</th><th scope="col">Mes</th>
                 <th scope="col"><button type="button" class="morosos-sort-column" data-sort="course" data-reverse="course_desc">Curs <span aria-hidden="true">↕</span></button></th>
                 <th scope="col"><button type="button" class="morosos-sort-column" data-sort="given_name" data-reverse="given_name_desc">Nom <span aria-hidden="true">↕</span></button></th>
                 <th scope="col"><button type="button" class="morosos-sort-column" data-sort="name" data-reverse="name_desc">Cognoms <span aria-hidden="true">↕</span></button></th>
                 <th scope="col">Pendent</th><th scope="col">Reclamat</th><th scope="col">Data reclamat</th><th scope="col">Obs. pagament</th><th scope="col">Reclamar</th>
             </tr></thead><tbody></tbody></table></div>
+            <div class="morosos-pagination"><span class="morosos-page"></span><button type="button" class="morosos-prev morosos-button morosos-secondary" disabled>Anterior</button><button type="button" class="morosos-next morosos-button morosos-secondary" disabled>Següent</button></div>
             <?php if ($canWrite): ?>
-            <div class="morosos-batch border rounded p-3 mt-2">
-                <div class="d-flex flex-wrap gap-2 align-items-center">
-                    <button class="btn btn-outline-secondary morosos-batch-select" type="button" disabled>Selecciona terminis complerts</button>
-                    <button class="btn btn-outline-secondary morosos-batch-clear" type="button" disabled>Desmarca totes</button>
-                    <button class="btn btn-outline-primary morosos-batch-verify" type="button" disabled>Verifica selecció</button>
-                    <button class="boto-blau px-3 py-2 morosos-batch-prepare" type="button" disabled>Prepara reclamacions</button>
-                    <?php if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button class="btn btn-outline-secondary morosos-batch-deliver" type="button" disabled>Lliura les reclamacions preparades a QA</button><?php endif; ?>
+            <div class="morosos-batch">
+                <div class="morosos-actions">
+                    <button class="morosos-button morosos-secondary morosos-batch-select" type="button" disabled>Selecciona terminis complerts</button>
+                    <button class="morosos-button morosos-secondary morosos-batch-clear" type="button" disabled>Desmarca totes</button>
+                    <button class="morosos-button morosos-secondary morosos-batch-verify" type="button" disabled>Verifica selecció</button>
+                    <button class="morosos-button morosos-primary morosos-batch-prepare" type="button" disabled>Prepara reclamacions</button>
+                    <?php if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button class="morosos-button morosos-secondary morosos-batch-deliver" type="button" disabled>Lliura les reclamacions preparades a QA</button><?php endif; ?>
                 </div>
                 <p class="morosos-batch-summary" role="status" aria-live="polite"></p>
                 <ul class="morosos-batch-results" aria-label="Resultats de reclamació per inscripció"></ul>
             </div>
             <?php endif; ?>
-            <div class="morosos-pagination"><span class="morosos-page"></span><button type="button" class="morosos-prev btn btn-outline-secondary" disabled>Anterior</button><button type="button" class="morosos-next btn btn-outline-secondary" disabled>Següent</button></div>
-            <?php if ($key==='DEFAULTER_ENTITY'): ?><details class="mt-3"><summary>Resum de deutes per empresa</summary><div class="table-responsive"><table class="table"><thead><tr><th>Empresa</th><th>CIF</th><th>Inscripcions</th><th>Import pendent</th></tr></thead><tbody class="morosos-entities"></tbody></table></div></details><?php endif; ?>
+            <?php if ($key==='DEFAULTER_ENTITY'): ?><details class="morosos-advanced"><summary>Resum de deutes per empresa</summary><div class="morosos-table-wrap morosos-entity-wrap" tabindex="0" role="region" aria-label="Resum de deutes per empresa"><table class="morosos-table morosos-entity-table"><thead><tr><th>Empresa</th><th>CIF</th><th>Inscripcions</th><th>Import pendent</th></tr></thead><tbody class="morosos-entities"></tbody></table></div></details><?php endif; ?>
+            </div>
         </section>
         <?php endforeach; ?>
         <dialog id="morosos-detail" class="morosos-dialog" aria-labelledby="morosos-detail-title">
-            <header class="morosos-dialog-header"><h3 id="morosos-detail-title" tabindex="-1">Detall de la inscripció</h3><button type="button" id="morosos-close" class="btn btn-outline-secondary" aria-label="Tanca el detall">Tanca</button></header>
+            <header class="morosos-dialog-header"><h3 id="morosos-detail-title" tabindex="-1">Detall de la inscripció</h3><button type="button" id="morosos-close" class="morosos-dialog-close" aria-label="Tanca el detall" title="Tanca el detall">×</button></header>
+            <div class="morosos-dialog-body">
             <dl id="morosos-row-detail" class="morosos-detail-grid"></dl>
-            <button type="button" id="morosos-verify-one" class="btn btn-outline-primary">Verificar reclamació i pagaments</button>
+            <button type="button" id="morosos-verify-one" class="morosos-button morosos-secondary">Verificar reclamació i pagaments</button>
             <p id="morosos-summary" role="status" aria-live="polite"></p>
-            <button type="button" id="morosos-prepare" class="boto-blau px-3 py-2" disabled>Preparar reclamació (sense enviar)</button>
-            <div id="morosos-notice" hidden class="mt-3">
-                <button type="button" class="btn btn-outline-primary" id="morosos-dry-run">Verificar lliurament (sense enviar)</button>
-                <?php if ($canWrite && getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button type="button" class="btn btn-outline-secondary" id="morosos-send-qa">Lliurar a bústia QA</button><?php endif; ?>
+            <button type="button" id="morosos-prepare" class="morosos-button morosos-primary" disabled>Preparar reclamació (sense enviar)</button>
+            <div id="morosos-notice" hidden class="morosos-actions morosos-notice">
+                <button type="button" class="morosos-button morosos-secondary" id="morosos-dry-run">Verificar lliurament (sense enviar)</button>
+                <?php if ($canWrite && getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button type="button" class="morosos-button morosos-secondary" id="morosos-send-qa">Lliurar a bústia QA</button><?php endif; ?>
             </div>
-            <form id="morosos-receipt" hidden class="mt-3">
+            <form id="morosos-receipt" hidden class="morosos-form morosos-receipt">
                 <h4>Registrar una transferència ja rebuda</h4>
                 <p>No emet cap factura. Utilitza la referència bancària única del moviment real.</p>
-                <div class="row g-2">
-                    <div class="col-md-4"><label for="morosos-amount">Import ingressat (EUR)</label><input id="morosos-amount" class="form-control" inputmode="decimal" pattern="[0-9]+[.,][0-9]{2}" required></div>
-                    <div class="col-md-4"><label for="morosos-reference">Referència bancària</label><input id="morosos-reference" class="form-control" maxlength="120" required></div>
-                    <div class="col-md-4"><label for="morosos-movement">Data i hora del moviment (Madrid)</label><input type="datetime-local" id="morosos-movement" class="form-control" required></div>
+                <div class="morosos-fields">
+                    <div class="morosos-field"><label for="morosos-amount">Import ingressat (EUR)</label><input id="morosos-amount" class="form-control" inputmode="decimal" pattern="[0-9]+[.,][0-9]{2}" required></div>
+                    <div class="morosos-field"><label for="morosos-reference">Referència bancària</label><input id="morosos-reference" class="form-control" maxlength="120" required></div>
+                    <div class="morosos-field"><label for="morosos-movement">Data i hora del moviment (Madrid)</label><input type="datetime-local" id="morosos-movement" class="form-control" required></div>
                 </div>
-                <label class="d-block mt-2"><input id="morosos-confirm" type="checkbox" required> Confirmo l'ingrés efectiu i la referència original.</label>
-                <button type="submit" class="boto-blau px-3 py-2 mt-2">Registrar cobrament SIF</button>
+                <label class="morosos-confirm"><input id="morosos-confirm" type="checkbox" required> Confirmo l'ingrés efectiu i la referència original.</label>
+                <button type="submit" class="morosos-button morosos-primary">Registrar cobrament SIF</button>
             </form>
             <p id="morosos-action-result" role="status" aria-live="polite"></p>
-            <p>Si el resultat no es pot confirmar, revisa l’expedient i la conciliació abans de repetir. No facis un altre cobrament.</p>
-            <a href="/alumnes/pagaments/">Circuit de pagaments</a> · <a id="morosos-shared-route" href="/alumnes-pagaments-compartits.php">Pagaments compartits</a>
+            <p class="morosos-caution">Si el resultat no es pot confirmar, revisa l’expedient i la conciliació abans de repetir. No facis un altre cobrament.</p>
+            <div class="morosos-links"><a href="/alumnes/pagaments/">Circuit de pagaments</a><a id="morosos-shared-route" href="/alumnes-pagaments-compartits.php">Pagaments compartits</a></div>
+            </div>
         </dialog>
-    </div>
 </section>
 <?php
     $content=(string)ob_get_clean();

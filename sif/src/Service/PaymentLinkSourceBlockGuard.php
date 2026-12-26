@@ -9,6 +9,26 @@ use Prisma\Sif\Exception\SifException;
 /** Checks persisted IDPAG revocations before ANY new course Redsys intent. */
 final class PaymentLinkSourceBlockGuard
 {
+    public function assertSharedLinkUsable(\PDO $db,int $idpag,array $snapshot):void
+    {
+        if($idpag<1)throw SifException::validation('Invalid shared original checkout');
+        if(!in_array(strtolower(trim((string)getenv('SIF_ENV'))),['development','dev','test'],true)
+            &&getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')!=='1')return;
+        if(!$db->inTransaction())throw SifException::conflict('Shared link guard requires owning transaction');
+        $ids=[];
+        foreach($snapshot['items']??[] as $item){
+            $row=$item['inscription']??[];$id=(string)($row['ID']??$row['id']??'');
+            if(!preg_match('/^[1-9][0-9]{0,9}$/D',$id)||(int)$id>2147483647||(string)($row['IDPAG']??$row['idpag']??'')!==(string)$idpag||isset($ids[(int)$id]))
+                throw SifException::conflict('Invalid shared link member scope');
+            $ids[(int)$id]=true;
+        }
+        if($ids===[])throw SifException::conflict('Missing shared link members');
+        $ids=array_keys($ids);sort($ids,SORT_NUMERIC);
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
+        $rows=InvoicePaymentLinkService::rows($db,"SELECT ID FROM payment_link_source_block WHERE SOURCE_TYPE IN ('PACK','GRUP') AND IDPAG=? LIMIT 1 FOR UPDATE",[$idpag]);
+        if($rows!==[])throw PaymentLinkRevocationNotice::denied((string)$rows[0]['ID']);
+    }
+
     public function assertCourseLinkUsable(\PDO $db, int $idInsc, int $idpag): void
     {
         if ($idInsc <= 0 || $idpag <= 0) {

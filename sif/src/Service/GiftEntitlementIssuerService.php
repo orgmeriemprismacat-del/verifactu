@@ -30,9 +30,22 @@ final class GiftEntitlementIssuerService
         array $invoiceResult,
         string $dsOrder,
         string $sourceChannel = 'REDSYS',
-        string $actorId = 'redsys-gift-worker'
+        string $actorId = 'redsys-gift-worker',
+        bool $inInvoiceTransaction = false,
+        bool $manualInstallmentCompletion = false,
+        bool $invoiceLinkCompletion = false
     ): array {
-        if ($db->inTransaction()) {
+        if ($invoiceLinkCompletion && (!$inInvoiceTransaction || !$manualInstallmentCompletion || $sourceChannel!=='REDSYS'
+            || getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceEnabled()
+            || !is_string($invoiceResult['uuid_factura']??null)
+            || !InvoicePaymentReservationGuard::isSettlingInvoice($invoiceResult['uuid_factura'],$dsOrder)))
+            throw SifException::conflict('Gift invoice card completion requires its owning signed settlement');
+        if (!$invoiceLinkCompletion && $inInvoiceTransaction && ($sourceChannel !== 'INTRANET' || !ManualLinkedRuntime::active('SPECIALIST', true))) {
+            throw new \LogicException('Gift invoice transaction requires the specialist runtime.');
+        }
+        if ($manualInstallmentCompletion && !$invoiceLinkCompletion && (!$inInvoiceTransaction || $sourceChannel !== 'INTRANET'))
+            throw SifException::conflict('Gift installment completion requires its owning specialist transaction');
+        if ($db->inTransaction() !== $inInvoiceTransaction) {
             throw new \LogicException('Gift entitlement issuance owns its transaction.');
         }
 
@@ -57,15 +70,27 @@ final class GiftEntitlementIssuerService
         $now = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))
             ->format('Y-m-d H:i:s');
 
-        $db->beginTransaction();
+        if (!$inInvoiceTransaction && !$db->beginTransaction()) {
+            throw SifException::unavailable('Gift entitlement transaction unavailable');
+        }
 
         try {
+            $installment=null;
+            if($manualInstallmentCompletion){
+                $installment=GiftValidityPolicy::manualInstallmentEvidence($db,$uuidInvoice,$amount);
+                if($installment['pending']!=='0.00'||!in_array($uuidPayment,$installment['receipt_ids'],true)||$installment['expires_at']===null)
+                    throw SifException::conflict('Gift right requires fully confirmed original installments');
+            }
             $operation = $this->one(
                 $db,
                 'SELECT * FROM commercial_operation WHERE IDEMPOTENCY_KEY = ? FOR UPDATE',
                 [$operationKey]
             );
 
+            if ($manualInstallmentCompletion && ($operation === null || ($operation['STATUS'] ?? null) !== 'INVOICED' || ($operation['UUID_FACTURA'] ?? null) !== $uuidInvoice || ($operation['UUID_PAYMENT'] ?? null) !== null)) {
+                throw SifException::conflict('Original installment purchase owner required');
+            }
+            if($manualInstallmentCompletion)GiftFirstCardInstallment::assertOriginalHistory($db,$giftId,$uuidInvoice,$operation['UUID_INTENT'],true);
             $operationReused = $operation !== null;
             if ($operation === null) {
                 $uuidOperation = $this->uuids->generate();
@@ -155,7 +180,7 @@ final class GiftEntitlementIssuerService
                 // original issuance contract; unknown validity is not proof.
                 $legacyRecovery = false;
                 $verifiedReceiptDate = null;
-                if ($sourceChannel === 'REDSYS') {
+                if ($sourceChannel === 'REDSYS' && !$invoiceLinkCompletion) {
                     $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())
                         ->findByDsOrder($db, $dsOrder);
                     if ($intent === null) {
@@ -182,12 +207,12 @@ final class GiftEntitlementIssuerService
                 }
                 // MIGRATION retains its explicit evidence-based backfill
                 // contract. Never infer a legacy expiry from callback arrival.
-                $expiresAt = $legacyRecovery ? null : GiftValidityPolicy::fromCommittedCharge(
+                $expiresAt = $installment!==null?$installment['expires_at']:($legacyRecovery ? null : GiftValidityPolicy::fromCommittedCharge(
                     $db, $uuidPayment, $uuidInvoice, $amount, $verifiedReceiptDate
-                );
-                $validityBasis = $legacyRecovery
+                ));
+                $validityBasis = $installment!==null?'CONFIRMED_INSTALLMENT_COMPLETION':($legacyRecovery
                     ? 'LEGACY_PENDING_RECONCILIATION'
-                    : 'CONFIRMED_CHARGE_MOVEMENT_DATE';
+                    : 'CONFIRMED_CHARGE_MOVEMENT_DATE');
                 $uuidEntitlement = $this->uuids->generate();
                 $ruleSnapshot = json_encode([
                     'source' => 'uc017_gift_purchase',
@@ -197,7 +222,7 @@ final class GiftEntitlementIssuerService
                     'holder_state' => 'UNCLAIMED',
                     'validity_basis' => $validityBasis,
                     'expires_at_utc' => $expiresAt,
-                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+                ] + ($installment !== null ? ['installment_receipt_ids' => $installment['receipt_ids']] : []), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
                 $this->execute(
                     $db,
@@ -261,7 +286,9 @@ final class GiftEntitlementIssuerService
                 );
             }
 
-            $db->commit();
+            if (!$inInvoiceTransaction && !$db->commit()) {
+                throw SifException::unavailable('Gift entitlement commit uncertain');
+            }
 
             return [
                 'uuid_operation' => (string) $operation['UUID_OPERATION'],
@@ -274,7 +301,7 @@ final class GiftEntitlementIssuerService
                 'idempotency_reused' => $operationReused || $entitlementReused,
             ];
         } catch (\Throwable $exception) {
-            if ($db->inTransaction()) {
+            if (!$inInvoiceTransaction && $db->inTransaction()) {
                 $db->rollBack();
             }
             throw $exception;
@@ -463,3 +490,4 @@ final class GiftEntitlementIssuerService
         return $amount;
     }
 }
+

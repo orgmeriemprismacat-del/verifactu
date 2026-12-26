@@ -130,6 +130,12 @@ final class TransitionalCourseChangeFiscalResolution
         $scope=$a['requires_invoice_scope']??null;
         $planned=array_key_exists('fiscal_plan',$a);
         $provided=array_key_exists('manual_fiscal_resolution',$a);
+        if (array_key_exists('invoice_scope',$a)) {
+            self::check($scope===true&&$fees===null&&!$planned&&!$provided
+                &&!array_key_exists('invoice_scope_proposal',$a)&&!array_key_exists('invoice_coverage_mode',$a));
+            TransitionalCourseChangeScopedTransfer::scope($a);
+            return null;
+        }
         if ($scope===false) {
             self::check(!$planned&&!$provided);
             return null;

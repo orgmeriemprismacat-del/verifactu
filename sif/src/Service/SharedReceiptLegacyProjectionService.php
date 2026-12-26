@@ -220,15 +220,22 @@ final class SharedReceiptLegacyProjectionService
                 'movement_type' => (string) $row['PAYMENT_TYPE'],
             ];
         }
+        // A historical slice preserves its original immutable movement and
+        // owner. Read the fiscal attribution view in DEV; never use slices
+        // as a new economic balance or create another CHARGE.
+        $fundSource=getenv('SIF_ENV')==='development'?\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::fiscalSource($sifDb):'enrollment_fund_movement';
+        $sliceColumns=$fundSource==='enrollment_fund_movement_fiscal_attribution'
+            ?'fm.FISCAL_SLICE_ID, fm.ORIGINAL_AMOUNT,'
+            :'NULL AS FISCAL_SLICE_ID, NULL AS ORIGINAL_AMOUNT,';
         $lotStmt = $sifDb->prepare(
             'SELECT fm.UUID_PAYMENT, fm.UUID_FACTURA, fm.ID_FACTURA_LINIA,
-                    fm.ID_INSC_DESTI, fm.IMPORT, fm.MOVEMENT_TYPE,
+                    fm.ID_INSC_DESTI, fm.IMPORT, fm.MOVEMENT_TYPE, '.$sliceColumns.'
                     own.UUID_MOVEMENT AS OWNER_EVIDENCE,
                     own.SOURCE_TYPE AS OWNER_SOURCE_TYPE,
                     fl.SOURCE_TYPE AS FISCAL_SOURCE_TYPE,
                     fl.SOURCE_ID AS FISCAL_SOURCE_ID,
                     col.UUID_OPERATION AS LINE_OPERATION, l.LINK_TYPE
-             FROM enrollment_fund_movement fm
+             FROM '.$fundSource.' fm
              LEFT JOIN shared_receipt_fund_ownership own
                ON own.UUID_MOVEMENT = fm.UUID_MOVEMENT
               AND own.UUID_PAYMENT = fm.UUID_PAYMENT
@@ -253,6 +260,8 @@ final class SharedReceiptLegacyProjectionService
                 'amount' => (string) $row['IMPORT'],
                 'movement_type' => (string) $row['MOVEMENT_TYPE'],
                 'owner_evidence' => (string) ($row['OWNER_EVIDENCE'] ?? ''),
+                'fiscal_slice_id' => $row['FISCAL_SLICE_ID'] ?? null,
+                'original_amount' => $row['ORIGINAL_AMOUNT'] ?? null,
                 'owner_source_type' => (string) ($row['OWNER_SOURCE_TYPE'] ?? ''),
                 'fiscal_source_type' => (string) ($row['FISCAL_SOURCE_TYPE'] ?? ''),
                 'fiscal_source_id' => $row['FISCAL_SOURCE_ID'] ?? null,
@@ -395,3 +404,4 @@ final class SharedReceiptLegacyProjectionService
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

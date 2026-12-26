@@ -25,6 +25,47 @@ final class PaymentService
     }
 
 
+    /** Narrow, signed custody terminal: generic payment validation is unchanged.
+     * Caller owns the transaction containing the immutable FAC044 case event. */
+    public function registerFullyReturnedCustodyInTransaction(\PDO $db,RedsysUnallocatedReturn $owner):array
+    {
+        $commands=$owner->commands($db);
+        $savepoint='fac044_returned_custody';
+        $db->exec('SAVEPOINT '.$savepoint);
+        try {
+            $charge=$this->payments->createPayment($db,$commands['charge']);
+            $refund=$this->payments->createPayment($db,$commands['refund']);
+            $event=$owner->eventProof(['charge_uuid'=>$charge['uuid_payment'],'refund_uuid'=>$refund['uuid_payment']]);
+            if (!RedsysUnallocatedReturn::verifyTerminal($db,$event['ds_order'],$event))
+                throw new \DomainException('FAC044 custody pair failed canonical revalidation');
+            $db->exec('RELEASE SAVEPOINT '.$savepoint);
+            return $event;
+        } catch (\Throwable $e) {
+            $this->rollbackCreateAttempt($db,$savepoint);
+            throw $e;
+        }
+    }
+
+    /** Monotonic verified custody journal, never a generic payment endpoint. */
+    public function registerCustodyBalanceInTransaction(\PDO $db,RedsysCustodyBalance $owner):array
+    {
+        $commands=$owner->commands($db);
+        $savepoint='fac044_custody_balance';
+        $db->exec('SAVEPOINT '.$savepoint);
+        try {
+            $ids=$commands['existing'];
+            foreach ($commands['new'] as $k=>$payload) $ids[$k]=$this->payments->createPayment($db,$payload)['uuid_payment'];
+            $event=$owner->eventProof($ids);
+            if (!RedsysCustodyBalance::verify($db,$event['ds_order'],$event))
+                throw new \DomainException('FAC044 custody balance did not persist exactly');
+            $db->exec('RELEASE SAVEPOINT '.$savepoint);
+            return $event;
+        } catch (\Throwable $e) {
+            $this->rollbackCreateAttempt($db,$savepoint);
+            throw $e;
+        }
+    }
+
     public function registerPaymentInTransaction(
         \PDO $db,
         array $payload,
@@ -36,8 +77,10 @@ final class PaymentService
             );
         }
 
+        UsocEntityRefundOwner::assertRoute($db,$payload);
         PaymentSingleRecipientGuard::assertSupportedRequest($payload);
         $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
+        self::assertNotCustodyKey($idempotencyKey);
         $payload['idempotency_key'] = $idempotencyKey;
         SensitiveDiscountPaymentFence::beforePayment($db,$payload);
         $existing = $this->payments->findByIdempotencyKey($db, $idempotencyKey, true);
@@ -136,6 +179,7 @@ final class PaymentService
         array $existing,
         ?callable $afterPersist
     ): array {
+        self::assertNotCustodyKey((string)($existing['IDEMPOTENCY_KEY']??''));
         $savepoint = 'sif_idempotent_reuse_' . bin2hex(random_bytes(8));
         $db->exec('SAVEPOINT ' . $savepoint);
         try {
@@ -182,6 +226,7 @@ final class PaymentService
         array $existing,
         ?callable $afterPersist
     ): array {
+        self::assertNotCustodyKey((string)($existing['IDEMPOTENCY_KEY']??''));
         $savepoint = 'sif_external_reuse_' . bin2hex(random_bytes(8));
         $db->exec('SAVEPOINT ' . $savepoint);
         try {
@@ -221,6 +266,14 @@ final class PaymentService
             }
             throw $exception;
         }
+    }
+
+    /** A custody claim may never be reused by an invoice/WEB post-persist callback. */
+    public static function assertNotCustodyKey(string $key):void
+    {
+        if (str_starts_with(strtoupper($key),'FAC044|CUSTODY_BALANCE|')
+            || str_starts_with(strtoupper($key),'FAC044|CUSTODY_RETURN|'))
+            throw \Prisma\Sif\Exception\SifException::conflict('Payment is owned by FAC044 custody reconciliation');
     }
 
     private function rollbackCreateAttempt(

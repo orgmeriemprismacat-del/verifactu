@@ -48,8 +48,29 @@ final class CancellationQaWorker
               AND o.IDEMPOTENCY_KEY LIKE 'NOTIFY|ENROLLMENT_CANCELLATION|CANCEL-%'
               AND (o.NEXT_ATTEMPT_AT IS NULL OR o.NEXT_ATTEMPT_AT<=?)
             ORDER BY o.NEXT_ATTEMPT_AT,o.UUID_NOTIFICATION LIMIT ".$limit);
-        $q->execute([(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s')]);
+        $now=(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s');
+        $q->execute([$now]);
         $rows = $q->fetchAll(PDO::FETCH_COLUMN);
+        // Existing ordinary notices remain discoverable before the optional
+        // specialist journal migration. No public/test-recipient gate changes.
+        if (is_array($rows)&&count($rows)<$limit&&getenv('INTRA_CANCELLATION_2008_PAID')==='1') {
+            $table=$db->query("SELECT COUNT(*) FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='individual_specialist_cancellation'")->fetchColumn();
+            if ((int)$table===1) {
+                $q=$db->prepare("SELECT o.UUID_NOTIFICATION FROM notification_outbox o
+                    WHERE o.UUID_FACTURA IS NULL AND o.UUID_PAYMENT IS NULL
+                    AND o.STATUS='PENDING' AND o.TEMPLATE_VERSION='v1'
+                    AND o.TEMPLATE_CODE IN ('INTRA_SPECIALIST_BAIXA_TUTOR','INTRA_SPECIALIST_BAIXA_ALUMNE')
+                    AND o.IDEMPOTENCY_KEY LIKE 'NOTIFY|ENROLLMENT_CANCELLATION|SPECIALIST-%'
+                    AND EXISTS (SELECT 1 FROM individual_specialist_cancellation j
+                      WHERE j.enrollment_id=JSON_UNQUOTE(JSON_EXTRACT(o.PAYLOAD_JSON,'$.enrollment_id'))
+                        AND j.ack_json IS NOT NULL
+                        AND CONCAT('CANCELLATION|',JSON_UNQUOTE(JSON_EXTRACT(j.approval_json,'$.request')))=o.CORRELATION_ID)
+                    AND (o.NEXT_ATTEMPT_AT IS NULL OR o.NEXT_ATTEMPT_AT<=?)
+                    ORDER BY o.NEXT_ATTEMPT_AT,o.UUID_NOTIFICATION LIMIT ".($limit-count($rows)));
+                $q->execute([$now]);$rows=array_merge($rows,$q->fetchAll(PDO::FETCH_COLUMN));
+            }
+        }
         if (!is_array($rows) || count($rows)>$limit || count(array_unique($rows))!==count($rows)) {
             throw new \RuntimeException('Cancellation batch selection ambiguous');
         }

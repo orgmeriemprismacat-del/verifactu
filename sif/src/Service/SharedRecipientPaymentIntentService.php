@@ -50,6 +50,8 @@ final class SharedRecipientPaymentIntentService
         $idpag = self::positiveId($input['idpag'] ?? null);
         $actor = self::actor($input['created_by'] ?? 'pay-recipient-checkout');
         return $this->transaction($db, function () use ($db, $type, $idpag, $actor, $authoritativeSnapshot): array {
+            SensitiveDiscountPaymentFence::beforeIntent($db,['source_type'=>$type,'idpag'=>$idpag,'snapshot'=>$authoritativeSnapshot]);
+            (new PaymentLinkSourceBlockGuard())->assertSharedLinkUsable($db,$idpag,$authoritativeSnapshot);
             $snapshot = $this->stager->stage($db, $authoritativeSnapshot, $type, $idpag, $actor);
             $operation = self::operationUuid($snapshot);
             $scope = $this->scopes->lockScope($db, $operation, $idpag);
@@ -114,6 +116,8 @@ final class SharedRecipientPaymentIntentService
             // The complete commercial operation is the shared lock owner.
             // Request replay is checked before comparing the preview with the
             // ledger: this request's own persistent binding changes that ledger.
+            SensitiveDiscountPaymentFence::beforeIntent($db,['source_type'=>$type,'idpag'=>$idpag,'snapshot'=>$authoritativeSnapshot]);
+            (new PaymentLinkSourceBlockGuard())->assertSharedLinkUsable($db,$idpag,$authoritativeSnapshot);
             $snapshot = $this->stager->stage($db, $authoritativeSnapshot, $type, $idpag, $actor);
             $operation = self::operationUuid($snapshot);
             $existing = $this->requests->findByRequestKey($db, $key);

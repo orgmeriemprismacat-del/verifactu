@@ -87,7 +87,7 @@ final class TransitionalCourseChangeEventBinding
         self::assertWebIdentity($sif,$web,$approval,$origin,$destination,true);
         // All scoped replacements must be backed by committed manual
         // UC074/UC005 evidence, not merely two issued invoice UUIDs.
-        if ($approval['requires_invoice_scope']) {
+        if (isset($approval['invoice_scope_proposal'])) {
             $job=$web->prepare('SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE');
             if (!$job->execute([$origin])) throw new \RuntimeException('Prepared fiscal scope unavailable');
             $rows=$job->fetchAll(PDO::FETCH_ASSOC);
@@ -102,6 +102,7 @@ final class TransitionalCourseChangeEventBinding
         try {
             $decision=['mode'=>'TRANSITIONAL_2007','approval_sha256'=>$digest,'target_enrollment_id'=>$destination,
                 'uuid_operation'=>$approval['uuid_operation'],'fiscal_action'=>'NONE'];
+            if (isset($approval['invoice_scope'])) $decision['invoice_scope']='UC071_EXISTING_INVOICE_SCOPE_V1';
             // Keep the manual effect's actual immutable references in the
             // transitional decision, not a second definitive fiscal effect.
             $manual=TransitionalCourseChangeFiscalResolution::envelope($approval);
@@ -261,6 +262,7 @@ final class TransitionalCourseChangeEventBinding
             ||($decision['approval_sha256']??null)!==$digest
             ||($decision['target_enrollment_id']??null)!==$destination
             ||($decision['uuid_operation']??null)!==($approval['uuid_operation']??null)
+            ||($decision['invoice_scope']??null)!==(isset($approval['invoice_scope'])?'UC071_EXISTING_INVOICE_SCOPE_V1':null)
             ||($decision['fiscal_action']??null)!=='NONE'
             ||($row['PREVIEW_FINGERPRINT']??null)!==$digest)
             throw new \DomainException('REVIEW: durable course change approval changed');
@@ -283,12 +285,16 @@ final class TransitionalCourseChangeEventBinding
     {
         if (($a['approved']??null)!==true||($a['fiscal_resolved']??null)!==true
             ||!is_bool($a['requires_invoice_scope']??null)||($a['fiscal_action']??null)!=='NONE'
-            ||($a['requires_invoice_scope']&&!is_array($a['invoice_scope_proposal']??null))
-            ||(!$a['requires_invoice_scope']&&array_key_exists('invoice_scope_proposal',$a))
             ||!is_string($a['fiscal_evidence_ref']??null)||trim($a['fiscal_evidence_ref'])===''
             ||strlen($a['fiscal_evidence_ref'])>160||!is_string($a['actor_role']??null)
             ||trim($a['actor_role'])===''||strlen($a['actor_role'])>100)
             throw new \DomainException('REVIEW: independent fiscal evidence required');
+        $manualScope=array_key_exists('invoice_scope_proposal',$a);
+        $existingScope=array_key_exists('invoice_scope',$a);
+        if (($a['requires_invoice_scope']&&$manualScope===$existingScope)
+            ||(!$a['requires_invoice_scope']&&($manualScope||$existingScope)))
+            throw new \DomainException('REVIEW: mixed or missing invoice scope approval');
+        if ($existingScope) TransitionalCourseChangeScopedTransfer::scope($a);
         TransitionalCourseChangeFiscalResolution::envelope($a);
     }
 

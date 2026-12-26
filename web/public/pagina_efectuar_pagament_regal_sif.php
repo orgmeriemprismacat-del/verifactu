@@ -76,6 +76,41 @@ try {
         );
     }
 
+    $freshPartial = is_array($verified) && ($verified['source'] ?? null) === 'PAY_ACCESS_FRESH_ENROLLMENT'
+        && class_exists(\Prisma\Sif\Service\GiftFirstCardInstallment::class)
+        && \Prisma\Sif\Service\GiftFirstCardInstallment::enabled();
+    if ($freshPartial && !array_key_exists('gift_charge_amount', $_POST)) {
+        $authorization = $_POST['fresh_authorization'] ?? null;
+        if (!is_string($authorization) || !preg_match('/^[a-f0-9]{64}$/D', $authorization)) {
+            throw new RuntimeException('GIFT_FRESH_AUTHORIZATION_INVALID');
+        }
+        // No bank intent yet. The same router revalidates the fresh session
+        // and original purchase on the next POST.
+        header("Content-Security-Policy: default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'");
+        ?>
+        <!doctype html><html lang="ca"><head><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Import del regal · PrisMa</title><style>
+        body{font:16px/1.5 Arial,sans-serif;background:#f5f6f8;color:#20242b;padding:24px}
+        main{max-width:640px;margin:auto;background:#fff;padding:28px;border-radius:10px}
+        label,input{display:block}input{font:inherit;margin:8px 0 16px;padding:8px;max-width:100%}
+        button{font:inherit;background:#496baa;color:white;border:0;padding:12px 20px;border-radius:5px}
+        </style></head><body><main>
+        <h1>Import del pagament</h1>
+        <p>Regal: <?= giftSifEscape($trusted['title']) ?></p>
+        <p>Import total: <strong><?= giftSifEscape($trusted['amount']) ?> €</strong></p>
+        <p>El regal estarà disponible quan s’hagi completat el pagament íntegre.</p>
+        <form method="post" action="<?= giftSifEscape(PrismaPayUrls::url('/regal/efectuarPagamentSif/')) ?>">
+        <input type="hidden" name="giftToken" value="<?= giftSifEscape($token) ?>">
+        <input type="hidden" name="fresh_authorization" value="<?= giftSifEscape($authorization) ?>">
+        <label for="gift-charge-amount">Import a pagar ara (€)</label>
+        <input id="gift-charge-amount" name="gift_charge_amount" type="number" step="0.01" min="0.01" max="<?= giftSifEscape($trusted['amount']) ?>" value="<?= giftSifEscape($trusted['amount']) ?>" required>
+        <button type="submit">Continuar al pagament</button>
+        </form></main></body></html>
+        <?php
+        exit;
+    }
+
     $merchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
     $merchantKey = trim((string) getenv('REDSYS_MERCHANT_KEY'));
     $terminal = trim((string) getenv('REDSYS_TERMINAL'));
@@ -90,8 +125,15 @@ try {
 
     // The SIF service is the source of truth for order/amount and owns
     // deduplication. Never derive a new DS_ORDER or fiscal snapshot in PAY.
+    $requestedAmount=$trusted['amount'];
+    if (array_key_exists('gift_charge_amount', $_POST) && ($freshPartial || !(is_array($verified) && ($verified['source']??null)==='PAY_ACCESS_FRESH_ENROLLMENT'))) {
+        $raw=$_POST['gift_charge_amount'];
+        if(!is_string($raw)||!preg_match('/^(0|[1-9][0-9]{0,8})(?:[.,]([0-9]{1,2}))?$/D',$raw,$parts))
+            throw new RuntimeException('GIFT_SIF_CHARGE_INVALID');
+        $requestedAmount=$parts[1].'.'.str_pad($parts[2]??'',2,'0');
+    }
     $intent = (new SifRedsysGiftIntentClient())->create(
-        $giftId, $trusted['amount'], $terminal, $confirmation
+        $giftId, $requestedAmount, $terminal, $confirmation
     );
     $order = (string) ($intent['ds_order'] ?? '');
     $amount = $intent['amount'] ?? null;
@@ -99,7 +141,7 @@ try {
     // defense in depth after the signed client's own identity checks.
     if (!is_string($amount)
         || !preg_match('/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D', $amount)
-        || !hash_equals($trusted['amount'], $amount)
+        || !hash_equals($requestedAmount, $amount)
         || !preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order)) {
         throw new RuntimeException('GIFT_SIF_ORDER_INVALID');
     }
@@ -156,3 +198,4 @@ button{font:inherit;background:#174b86;color:#fff;border:0;padding:12px 20px;bor
 <button type="submit">Efectuar el pagament amb Redsys</button>
 </form>
 </main></body></html>
+
