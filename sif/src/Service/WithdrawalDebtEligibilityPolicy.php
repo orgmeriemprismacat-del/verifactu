@@ -28,13 +28,13 @@ final class WithdrawalDebtEligibilityPolicy
     public function evaluate(
         array $enrollment, array $invoices, array $lines, array $allocations,
         array $movements, bool $hasWithdrawnSourceBlock, bool $hasCredit,
-        bool $hasUnresolvedIntent
+        bool $hasUnresolvedIntent, bool $activeFinal = false, bool $payableFinal = false
     ): array {
         $id = (int) ($enrollment['ID'] ?? 0);
         $idpag = (int) ($enrollment['IDPAG'] ?? 0);
-        if ($id <= 0 || $idpag <= 0
-            || trim((string) ($enrollment['DATA_BAIXA'] ?? '')) === ''
-            || !$hasWithdrawnSourceBlock
+        if ($id <= 0 || $idpag <= 0 || ($payableFinal && !$activeFinal)
+            || ($activeFinal ? (!in_array($enrollment['INSC CURS'] ?? null,$payableFinal?['1','M']:['1'],true) || $hasWithdrawnSourceBlock)
+                : (trim((string) ($enrollment['DATA_BAIXA'] ?? '')) === '' || !$hasWithdrawnSourceBlock))
             || $hasCredit || $hasUnresolvedIntent
         ) {
             throw SifException::conflict('Original withdrawn-course obligation is not ready for payment authorization');
@@ -45,6 +45,9 @@ final class WithdrawalDebtEligibilityPolicy
         $invoice = $invoices[0];
         $uuid = (string) ($invoice['UUID_FACTURA'] ?? '');
         $total = $this->cents($invoice['TOTAL'] ?? null);
+        if ($activeFinal && $total !== $this->cents($enrollment['A_PAGAR'] ?? null)) {
+            throw SifException::conflict('Active course price does not reconcile with the original invoice');
+        }
         if (!preg_match('/^[0-9a-f-]{36}$/iD', $uuid)
             || (string) ($invoice['TIPUS_SERIE'] ?? '') !== 'A'
             || (string) ($invoice['TIPUS_FACTURA'] ?? '') !== 'F1'
@@ -149,7 +152,9 @@ final class WithdrawalDebtEligibilityPolicy
                 'mes' => (string) ($enrollment['MES'] ?? ''),
                 'curs' => (string) ($enrollment['CURS'] ?? ''),
             ],
-            'withdrawal_recorded_at' => (string) $enrollment['DATA_BAIXA'],
+            // A payable FINAL M keeps the exact original obligation. The
+            // academic suspension timestamp is deliberately not a fiscal fact.
+            'withdrawal_recorded_at' => $payableFinal?'':(string) $enrollment['DATA_BAIXA'],
             'uuid_factura' => $uuid,
             'fiscal_total_cents' => $total,
             'paid_cents' => $paid,
