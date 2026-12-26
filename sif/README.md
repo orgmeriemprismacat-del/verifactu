@@ -91,3 +91,7 @@ Un preflight tècnic verd o una suite verda **no autoritzen per si sols producci
 ### Revisió de rebuts Redsys en quarantena (FAC044 DEV, OFF)
 
 Amb els mateixos gates i cens privat de revisió de custòdia: `php scripts/reconcile-fac044-quarantine.php --preview [DS_ORDER]`, `--apply [DS_ORDER]` o `--cron`. Wrapper privat `scripts/cron/devolucions-conciliar-quarantena.php`. Cada ordre s'avalua sota el lock Redsys; no s'allibera la quarantena, no es crea cap cobrament, factura o reserva. No programar fins a autorització i QA. El consumidor de rebuts assignats només deriva custòdia a un cas directe monetari real amb prova independent; els casos ambigus continuen en revisió.
+
+### Disposició independent de custòdia FAC044 (DEV OFF)
+
+Context de lectura: `php scripts/prepare-fac044-custody-disposition.php DS_ORDER`. Les fonts independents de banc/titularitat i negoci poden publicar una disposició signada, amb fitxers de custòdia privats content-addressed, segons [contracte](../00-control/01-governanca/DEC-INTRA-FAC044-INDEPENDENT-DISPOSITION-2026-12-26-01.md). Els consumidors existents només tanquen custòdia amb la prova exacta, mai creen el cobrament ni aixequen la quarantena del worker. Sense provisionar autoritats o programar cron.
