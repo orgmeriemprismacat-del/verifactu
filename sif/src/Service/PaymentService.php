@@ -25,6 +25,27 @@ final class PaymentService
     }
 
 
+    /** Narrow, signed custody terminal: generic payment validation is unchanged.
+     * Caller owns the transaction containing the immutable FAC044 case event. */
+    public function registerFullyReturnedCustodyInTransaction(\PDO $db,RedsysUnallocatedReturn $owner):array
+    {
+        $commands=$owner->commands($db);
+        $savepoint='fac044_returned_custody';
+        $db->exec('SAVEPOINT '.$savepoint);
+        try {
+            $charge=$this->payments->createPayment($db,$commands['charge']);
+            $refund=$this->payments->createPayment($db,$commands['refund']);
+            $event=$owner->eventProof(['charge_uuid'=>$charge['uuid_payment'],'refund_uuid'=>$refund['uuid_payment']]);
+            if (!RedsysUnallocatedReturn::verifyTerminal($db,$event['ds_order'],$event))
+                throw new \DomainException('FAC044 custody pair failed canonical revalidation');
+            $db->exec('RELEASE SAVEPOINT '.$savepoint);
+            return $event;
+        } catch (\Throwable $e) {
+            $this->rollbackCreateAttempt($db,$savepoint);
+            throw $e;
+        }
+    }
+
     public function registerPaymentInTransaction(
         \PDO $db,
         array $payload,

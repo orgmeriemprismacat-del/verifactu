@@ -74,7 +74,7 @@ final class RedsysUnallocatedReceiptOwner
               AND n.STATUS='VALIDATED' AND n.SIGNATURE_VALID=1
               AND EXISTS(SELECT 1 FROM redsys_signed_callback_evidence e WHERE BINARY e.DS_ORDER=BINARY n.DS_ORDER
                 AND BINARY e.PAYLOAD_HASH=BINARY n.PAYLOAD_HASH AND e.STATUS='CAPTURED')
-              AND ((q.STATUS='INCIDENT' AND c.case_id IS NULL)
+              AND ((q.STATUS='INCIDENT' AND (c.case_id IS NULL OR (c.state='REVIEW' AND c.version=1)))
                 OR (q.STATUS='PROCESSED' AND c.version IN (1,2) AND c.state='REVIEW'))
             ORDER BY q.ID LIMIT 101",[$after]);
         $more=count($rows)>100;$rows=array_slice($rows,0,100);
@@ -98,6 +98,8 @@ final class RedsysUnallocatedReceiptOwner
                 $case=$rows[0]['STATUS']==='PROCESSED'
                     ? (new PendingRefundCases($db))->recordUnallocatedReceiptAssigned($job,$order,$apply)
                     : (new PendingRefundCases($db))->recordUnallocatedReceiptReview(self::lockedProof($db,$job,$order),$grants,$apply);
+                if ($rows[0]['STATUS']==='INCIDENT'&&$case==='REUSED')
+                    $case=(new PendingRefundCases($db))->resolveUnallocatedFullReturn($job,$order,$apply);
                 if ($apply) {
                     if (!$db->commit()) throw new \RuntimeException('FAC044 owner commit uncertain');
                 } elseif (!$db->rollBack()) throw new \RuntimeException('FAC044 owner preview cleanup uncertain');

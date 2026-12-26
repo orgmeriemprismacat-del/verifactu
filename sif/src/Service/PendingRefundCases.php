@@ -31,6 +31,7 @@ final class PendingRefundCases
         'entitlement_review' => 'Dret REGAL pendent de decidir',
         'unallocated_review' => 'Cobrament bancari sense assignar · revisió pendent',
         'unallocated_disposition' => 'Derivació al propietari econòmic acreditada',
+        'custody_returned' => 'Retorn bancari íntegre conciliat',
         'custody_disposition' => 'Conciliació bancària acreditada · sense retorn pendent',
         'quarantine_review' => 'Rebut en quarantena · revisió de custòdia',
         'unallocated_assigned' => 'Cobrament assignat · disposició econòmica pendent de verificar',
@@ -1910,6 +1911,59 @@ final class PendingRefundCases
         return 'CREATED';
     }
 
+    /** A normal incident remains read-only until independent bank and
+     * commercial evidence proves the entire receipt was already returned. */
+    public function resolveUnallocatedFullReturn(int $job,string $order,bool $apply):string
+    {
+        $this->transactionRequired();
+        $proof=RedsysUnallocatedReceiptOwner::lockedProof($this->db,$job,$order);
+        $ids=RedsysUnallocatedReceiptOwner::identity($order);
+        $r=$this->query('SELECT * FROM pending_refund_case WHERE origin_key=? FOR UPDATE',
+            [hash('sha256',$ids['origin_key'],true)])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid(is_array($r)&&$r['case_id']===$ids['case_id']&&$r['state']==='REVIEW'&&(int)$r['version']===1
+            && hash_equals($r['input_hash'],hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR),true))
+            && (int)$r['requested_cents']===$proof['bank_cents']
+            && $this->query('SELECT action_name FROM pending_refund_event WHERE case_id=? AND version=1',[$r['case_id']])->fetchColumn()==='unallocated_review');
+        $owner=RedsysUnallocatedReturn::fromCurrentSource($this->db,$order,$job);
+        if ($owner===null) return 'WAITING_DISPOSITION';
+        return $this->recordFullCustodyReturn($r,json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR),$owner,$apply);
+    }
+
+    private function recordFullCustodyReturn(array $r,array $display,RedsysUnallocatedReturn $owner,bool $apply):string
+    {
+        self::requireValid(($display['unallocated_receipt']??false)===true&&($display['enrollment_ids']??null)===[]
+            && in_array($r['state'],['REVIEW','FISCAL_REVIEW'],true)
+            && (int)$r['authorized_cents']===0&&(int)$r['confirmed_cents']===0&&(int)$r['reserved_cents']===0
+            && $this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$r['case_id']])->fetchColumn()===false);
+        if (!$apply) return 'DISPOSITION_READY';
+        $service=new PaymentService(new \Prisma\Sif\Database\TransactionRunner($this->db),new PaymentPayloadValidator(),
+            new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator()));
+        $event=$service->registerFullyReturnedCustodyInTransaction($this->db,$owner);
+        $display['allocation_status']='CUSTODY_RETURNED';
+        $display['fiscal_status']='NO_FISCAL_DOCUMENT';
+        $display['custody_returned_cents']=$event['return_cents'];
+        $display['quarantine_fingerprint']=$event['custody_fingerprint'];
+        $display['reason']='Retorn bancari íntegre acreditat i registrat; cap saldo disponible.';
+        $version=(int)$r['version']+1;
+        Policy::project('CANCELLED',0,0,0,0);
+        $update=$this->query("UPDATE pending_refund_case SET display_json=?,state='CANCELLED',requested_cents=0,version=? WHERE case_id=? AND version=?",
+            [json_encode($display,JSON_THROW_ON_ERROR),$version,$r['case_id'],$version-1]);
+        self::requireValid($update->rowCount()===1);
+        $this->event($r['case_id'],$version,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','custody_returned',
+            'Retorn ja realitzat pel banc; registre atòmic del cobrament i del retorn acreditats.',$event);
+        return 'DISPOSITION_LINKED';
+    }
+
+    private function verifyReturnedCustody(array $r,array $display,string $order):void
+    {
+        $e=$this->query('SELECT action_name,allocation_json FROM pending_refund_event WHERE case_id=? AND version=?',
+            [$r['case_id'],$r['version']])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid(is_array($e)&&$e['action_name']==='custody_returned');
+        $event=json_decode($e['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+        self::requireValid(($display['custody_returned_cents']??null)===($event['return_cents']??null)
+            && RedsysUnallocatedReturn::verifyTerminal($this->db,$order,$event));
+    }
+
     /** Reconcile an existing custody case with the actual processed CHARGE.
      * Never mark a duplicate or excess as resolved merely because the money
      * is now assigned; the monetary owner must independently decide. */
@@ -2062,6 +2116,10 @@ final class PendingRefundCases
                         [$id,$r['version']])->fetchColumn()==='custody_disposition');
                     return 'REUSED';
                 }
+                if ($r['state']==='CANCELLED' && ($old['allocation_status']??null)==='CUSTODY_RETURNED') {
+                    $this->verifyReturnedCustody($r,$old,$order);
+                    return 'REUSED';
+                }
                 if ($r['state']==='FISCAL_REVIEW') return 'REUSED';
             }
             $version=(int)$r['version']+1;
@@ -2104,9 +2162,18 @@ final class PendingRefundCases
             self::requireValid($this->query('SELECT action_name FROM pending_refund_event WHERE case_id=? AND version=?',[$r['case_id'],$r['version']])->fetchColumn()==='custody_disposition');
             return 'REUSED';
         }
+        if ($r['state']==='CANCELLED'&&($old['allocation_status']??null)==='CUSTODY_RETURNED') {
+            $this->verifyReturnedCustody($r,$old,$order);
+            return 'REUSED';
+        }
         self::requireValid($r['state']==='FISCAL_REVIEW'&&($old['allocation_status']??null)==='QUARANTINE_REVIEW');
         $disposition=RedsysReceiptDisposition::published($order,$fingerprint);
         if ($disposition===null) return 'WAITING_DISPOSITION';
+        if ($disposition['decision']==='FULL_RETURN_UNALLOCATED') {
+            $owner=RedsysUnallocatedReturn::fromCurrentSource($this->db,$order,null);
+            self::requireValid($owner!==null);
+            return $this->recordFullCustodyReturn($r,$display,$owner,$apply);
+        }
         $e=RedsysReceiptDisposition::check($this->db,$order,$proof,$disposition);
         if (!$apply) return 'DISPOSITION_READY';
         $display['allocation_status']='CUSTODY_RESOLVED';
