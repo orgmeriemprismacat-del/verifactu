@@ -5200,3 +5200,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 **ACORDADA expressament per Meriem.** [Decisió v1.0](./DEC-INTRA-FAC044-NATIVE-PRODUCERS-2026-12-26-01.md): font real UC090 individual, exportació per lots, signants independents, cron privat INTRA preparat OFF. CUR010 PACK/GRUP/USOC/REGAL natius revisats; excedents/duplicats sense lot i famílies fora de CUR010 pendents; no GO, cap flag.
 
 **Seguiment tècnic · DEC-INTRA-CONSULTA-V12-CINC-HTML-2026-12-26-01:** Meriem sol·licita continuar la revisió de paritat i escriptors sense activar flags. La previsualització de certificats vincula sempre l'àmbit revisat, també amb revisió històrica 0; la recuperació WEB mostra camps i observacions verificables en només lectura; l'escriptor Moodle valida el pla i normalitza exclusivament tipus de transport dels identificadors. No es canvien regles acadèmiques/fiscals, permisos, propietaris ni dependències de PAY/SIF. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-26-consulta-alumne-context-certificat-recuperacio.md).
+
+
+## 2026-12-26 · DEC-INTRA-FAC044-SIGNED-RECEIPT-REVIEW-2026-12-26-01
+
+**Acord exprés de Meriem:** completar productors i UC071 en mode transitori, cap flag. [Diagnòstic incremental i límits](./DEC-INTRA-FAC044-SIGNED-RECEIPT-REVIEW-2026-12-26-01.md): classificació d'incidències Redsys amb custòdia, operació exacta i cobrament canònic; excés tipat CURS. Sense reserva d'import no assignat. UC071 handoff existent, draft #2221 i especialistes fora CUR010 no tancats; QA física i validació fiscal pendents, NO GO.

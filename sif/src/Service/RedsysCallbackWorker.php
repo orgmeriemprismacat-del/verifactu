@@ -78,6 +78,7 @@ final class RedsysCallbackWorker
         $terminalPersisted = false;
         $lockReleaseFailed = false;
         $transitionFailed = false;
+        $receiptReview = null;
         try {
             $dsOrder = (string) ($job['DS_ORDER'] ?? '');
             $orderLock = RedsysOrderCriticalSection::acquire($db, $dsOrder);
@@ -94,7 +95,24 @@ final class RedsysCallbackWorker
                 // slip between the worker's preflight and invoice settlement.
                 (new RedsysSignedCallbackEvidenceRepository())
                     ->assertWorkerMaySettle($db, $dsOrder);
-                $result = $this->completedWorkerResult($this->processor->process($db, $job));
+                try {
+                    $result = $this->completedWorkerResult($this->processor->process($db, $job));
+                } catch (SifException $failure) {
+                    // Enrich existing incident only; no automatic monetary
+                    // action. Preserve the original failure on unavailable evidence.
+                    if (in_array($failure->getCode(), [409, 422], true)) {
+                        try {
+                            $receiptReview = (new RedsysUnallocatedReceiptReview())->inspect($db, $job, $failure);
+                        } catch (\Throwable $reviewFailure) {
+                            if ($db->inTransaction()) {
+                                $transitionFailed = true;
+                                throw $reviewFailure;
+                            }
+                            $receiptReview = null;
+                        }
+                    }
+                    throw $failure;
+                }
                 try {
                     $result = $this->transition($db, $attempt, $job, 'PROCESSED',
                         ($result['idempotency_reused'] ?? false) === true ? 'REUSED' : 'SUCCEEDED',
@@ -139,8 +157,8 @@ final class RedsysCallbackWorker
 
             if ($functional || $attempts >= $this->maxAttempts) {
                 return $this->transition($db, $attempt, $job, 'INCIDENT', $functional ? 'REJECTED' : 'FAILED',
-                    function () use ($db, $job, $exception, $safeMessage): array {
-                        $incident = $this->moveToIncident($db, $job, $exception, $safeMessage);
+                    function () use ($db, $job, $exception, $safeMessage, $receiptReview): array {
+                        $incident = $this->moveToIncident($db, $job, $exception, $safeMessage, $receiptReview);
                         return ['ok' => false, 'status' => 'INCIDENT',
                             'incident_id' => $incident['incident_id'], 'uuid_incident' => $incident['uuid_incident']];
                     }, $exception);
@@ -201,7 +219,8 @@ final class RedsysCallbackWorker
         \PDO $db,
         array $job,
         \Throwable $exception,
-        string $safeMessage
+        string $safeMessage,
+        ?array $receiptReview
     ): array {
         $ownsTransaction = !$db->inTransaction();
         if ($ownsTransaction) {
@@ -220,7 +239,7 @@ final class RedsysCallbackWorker
                 'source_type' => 'REDSYS_WORKER',
                 'source_id' => (string) ($job['UUID_JOB'] ?? $job['ID']),
                 'type' => 'REDSYS_CALLBACK',
-                'message' => $this->incidentDetails($job, $exception, $safeMessage),
+                'message' => $this->incidentDetails($job, $exception, $safeMessage, $receiptReview),
                 'severity' => 'HIGH',
                 'correlation_id' => (string) ($job['UUID_JOB'] ?? ('REDSYS_QUEUE:' . $job['ID'])),
                 'idempotency_key' => 'REDSYS_CALLBACK|JOB:' . (string) ($job['UUID_JOB'] ?? $job['ID']),
@@ -300,13 +319,14 @@ final class RedsysCallbackWorker
         };
     }
 
-    private function incidentDetails(array $job, \Throwable $exception, string $safeMessage): string
+    private function incidentDetails(array $job, \Throwable $exception, string $safeMessage, ?array $receiptReview): string
     {
         $details = json_encode([
             'ds_order' => $job['DS_ORDER'] ?? null,
             'uuid_job' => $job['UUID_JOB'] ?? null,
             'exception' => $exception::class,
             'message' => $safeMessage,
+            'unallocated_receipt_review' => $receiptReview,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         return $details === false ? $safeMessage : $details;
