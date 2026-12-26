@@ -242,7 +242,18 @@ final class CommercialCourseInvoiceCoverageRepository
             if (isset($seenActual[$uuid])) {
                 continue; // Same invoice can have more than one relationship row.
             }
+            if($residual!==null&&in_array($uuid,$residual['corrections'],true))continue;
             $seenActual[$uuid] = true;
+            if($residual!==null&&$uuid===$residual['invoice']){
+                // The root may be a grouped fiscal document. Its global
+                // TOTAL and allocation sum are not this member's capacity.
+                if($row['TIPUS_FACTURA']!=='F1'||!in_array($row['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)
+                    ||(int)$row['ISSUE_ORDER']<1)throw SifException::conflict('Invalid residual fiscal root');
+                $paidBefore+=$residual['covered'];
+                $routingCoverage[]=['uuid_factura'=>$uuid,'issue_order'=>(int)$row['ISSUE_ORDER'],
+                    'covered_amount'=>$this->money($residual['covered']),'allocated_before'=>$this->money($residual['covered'])];
+                continue;
+            }
             if (($row['TIPUS_FACTURA'] ?? null) !== 'F1'
                 || ($row['ESTAT_FACTURA'] ?? null) !== 'ISSUED'
                 || !empty($row['UUID_FACTURA_RECTIFICATIVA'])

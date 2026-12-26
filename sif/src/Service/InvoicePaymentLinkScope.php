@@ -38,8 +38,9 @@ final class InvoicePaymentLinkScope
         $rows = [];
         $seenIdpags = [];
         foreach ($members as $id => $member) {
-            $row = self::rows($web, 'SELECT ID, IDPAG, TIPUS_INSC, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, DATA_BAIXA, A_PAGAR, PAGAMENT FROM inscripcions WHERE ID=?', [$id], 1)[0] ?? null;
-            if (!$row) throw SifException::conflict('Missing WEB origin for invoice collection');
+            $row = self::rows($web, 'SELECT ID, IDPAG, TIPUS_INSC, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, DATA_BAIXA, A_PAGAR, PAGAMENT, `INSC CURS` FROM inscripcions WHERE ID=?', [$id], 1)[0] ?? null;
+            if (!$row||!in_array($row['INSC CURS']??null,['0','1','M'],true)) throw SifException::conflict('Missing WEB origin for invoice collection');
+            if (($member['FISCAL_DOCUMENT']??$invoice)!==$invoice) throw SifException::conflict('Replacement fiscal document requires its own collection route');
             $scope = self::memberScope($id, $member, $paid[$id], $row);
             if (isset($seenIdpags[$scope['idpag']])) throw SifException::conflict('Shared IDPAG requires a specialized payment scope');
             $seenIdpags[$scope['idpag']] = true;
@@ -67,7 +68,16 @@ final class InvoicePaymentLinkScope
                     AND q.STATUS='PROCESSED' AND i.STATUS='PENDING') LIMIT 1 FOR UPDATE", [$scope['idpag'],(string)$id,$invoice],1)!==[];
             $rows[] = $scope + ['bank_review_required'=>$unresolved];
         }
-        return self::summarize($invoice, $rows);
+        $scope=self::summarize($invoice,$rows);
+        $prior=self::rows($sif,"SELECT a.TIPUS_ASSIGNACIO,a.IMPORT_ASSIGNAT,p.IMPORT AS PAYMENT_TOTAL,p.ESTAT,p.TIPUS_MOVIMENT,
+            (SELECT COUNT(*) FROM payment_allocation b WHERE b.UUID_PAYMENT=p.UUID_PAYMENT) AS PAYMENT_ALLOCATION_COUNT
+            FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
+            WHERE a.UUID_FACTURA=? FOR UPDATE",[$invoice],10000);
+        foreach($prior as $receipt){
+            if($receipt['ESTAT']!=='CONFIRMED'||$receipt['TIPUS_MOVIMENT']!=='CHARGE')throw SifException::conflict('Previous money requires specialist reconciliation');
+            self::assertPriorCharge($receipt,$scope['partial_coverage']||isset(reset($members)['ORIGINAL_TOTAL']));
+        }
+        return $scope;
     }
 
     /** Exact single-original-link scope. ENTITY_FINANCING is never inferred
@@ -99,18 +109,27 @@ final class InvoicePaymentLinkScope
         if ((int)($member['ID']??0)<1 || $net<=0 || $covered<=0 || $covered>$net || $paid<0 || $paid>$covered
             || $paid!==self::cents($web['PAGAMENT']??null)) throw SifException::conflict('WEB and fiscal member balances differ');
         $scope=['id_insc'=>$id,'idpag'=>(int)$idpag,'line_id'=>(int)($member['ID']??0),'pending_cents'=>$covered-$paid];
+        if(isset($member['ORIGINAL_TOTAL'])){
+            $original=self::cents($member['ORIGINAL_TOTAL']);
+            if($original!==$covered&&$net!==$covered)throw SifException::conflict('Corrected member needs reconciled WEB contract');
+            $scope['corrected_net_cents']=$covered;
+            $scope['original_net_cents']=$original;
+        }
         if($net!==$covered){
             $scope['original_pending_cents']=$net-$paid;
-            // Initial sequential owner supports a single ordinary course, no
-            // pre-existing receipts or special discount payment lanes.
-            $scope['residual_supported']=$paid===0&&!in_array((int)$discount,[1,4],true)&&$model==='';
+            // Previous money was reconciled against the member's exact
+            // immutable fund lots by readLocked, never inferred from WEB.
+            $scope['paid_before_cents']=$paid;
+            $scope['residual_supported']=(int)$discount!==1
+                &&($model===''||$model===UsocCheckoutModelPolicy::AFFILIATE_DISCOUNT)
+                &&(!isset($member['ORIGINAL_TOTAL'])||$member['ORIGINAL_TOTAL']===$member['TOTAL']);
         }
         return $scope;
     }
 
     public static function summarize(string $invoice, array $rows): array
     {
-        $total=0;$review=false;$seen=[];$result=[];$partial=false;$uncovered=0;
+        $total=0;$review=false;$seen=[];$result=[];$partial=false;$uncovered=0;$supported=true;
         foreach ($rows as $row) {
             $id=$row['id_insc'];$pending=$row['pending_cents'];
             if (!is_int($id)||$id<1||isset($seen[$id])||!is_int($pending)||$pending<0
@@ -119,13 +138,22 @@ final class InvoicePaymentLinkScope
             $seen[$id]=true;$total+=$pending;$review=$review||$row['bank_review_required'];
             $original=$row['original_pending_cents']??$pending;
             if(!is_int($original)||$original<$pending||$original-$pending>999999999999-$uncovered)throw SifException::conflict('Invalid residual original scope');
+            $supported=$supported&&($original===$pending||($row['residual_supported']??false)===true);
             $partial=$partial||$original>$pending;$uncovered+=$original-$pending;
             // Preflight itself is never authorization; publication revalidates the scope.
             $result[]=$row+['current_action'=>InvoicePaymentLinkCoveragePolicy::decide($original,$pending,false,$row['bank_review_required'])['action']];
         }
         if (!$rows) throw SifException::conflict('Missing invoice collection scope');
         return ['uuid_factura'=>$invoice,'pending_cents'=>$total,'members'=>$result,
-            'bank_review_required'=>$review,'replacement_preflight_ready'=>$total>0&&!$review&&(!$partial||(count($rows)===1&&($rows[0]['residual_supported']??false)===true)),'replacement_authorized'=>false,'partial_coverage'=>$partial,'uncovered_cents'=>$uncovered];
+            'bank_review_required'=>$review,'replacement_preflight_ready'=>$total>0&&!$review&&$supported,'replacement_authorized'=>false,'partial_coverage'=>$partial,'uncovered_cents'=>$uncovered];
+    }
+
+    /** The only extra legacy shape admitted after exact attribution proof:
+     * a complete native installment assigned exclusively to this fiscal root. */
+    public static function assertPriorCharge(array $receipt,bool $allowInstallment):void
+    {
+        if($allowInstallment&&($receipt['TIPUS_ASSIGNACIO']??null)==='INSTALLMENT_PAYMENT')$receipt['TIPUS_ASSIGNACIO']='INVOICE_PAYMENT';
+        Uc002OrdinaryInvoiceChargeScope::assert($receipt,self::cents($receipt['IMPORT_ASSIGNAT']??null),self::cents($receipt['PAYMENT_TOTAL']??null));
     }
 
     private static function cents(mixed $v): int

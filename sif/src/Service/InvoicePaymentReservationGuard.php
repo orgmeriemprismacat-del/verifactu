@@ -11,6 +11,9 @@ use Prisma\Sif\Exception\SifException;
 final class InvoicePaymentReservationGuard
 {
     private static ?array $settling=null;
+    public static function isSettlingInvoice(string $invoice,mixed $order):bool
+    { return is_string($order)&&$order!==''&&self::$settling!==null&&self::$settling[1]===$invoice&&self::$settling[2]===$order; }
+
     public static function duringVerifiedSettlement(PDO $db,string $invoice,string $order,callable $run):array
     {
         if (self::$settling!==null) throw new \LogicException('Nested invoice settlement');

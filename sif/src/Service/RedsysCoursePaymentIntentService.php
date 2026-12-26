@@ -330,7 +330,11 @@ final class RedsysCoursePaymentIntentService
                 'source_id' => (int) $inscription['ID'],
                 'relation_type' => 'ORIGIN',
             ]]) !== []) {
-            throw SifException::conflict('Special course checkout with pre-issued invoice requires reconciliation');
+            $affiliate=(int)($inscription['TIPUS_DESC']??0)===4
+                &&(int)($inscription['VALID_DESC']??0)===1
+                &&(new UsocCheckoutModelPolicy())->resolve($context)===UsocCheckoutModelPolicy::AFFILIATE_DISCOUNT
+                &&PartialInvoiceLinkRemainder::forClaim($sifDb,(int)$inscription['ID'],$requestedCents,$totalCents,$paidCents,$idpag)!==null;
+            if(!$affiliate)throw SifException::conflict('Special course checkout with pre-issued invoice requires reconciliation');
         }
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 4) {
@@ -712,6 +716,7 @@ final class RedsysCoursePaymentIntentService
         if ($allowExistingCourseInvoice && count($claims) === 1) {
             $uuid = trim((string) ($claims[0]['UUID_FACTURA'] ?? ''));
             if ($uuid !== '') {
+                if(PartialInvoiceLinkRemainder::forClaim($sifDb,$sourceId,$requestedCents)!==null)return;
                 $stmt = $sifDb->prepare(
                     "SELECT f.UUID_FACTURA
                      FROM factura f

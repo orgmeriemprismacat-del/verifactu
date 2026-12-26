@@ -142,7 +142,7 @@ final class InvoicePaymentLinkService
         self::uuid($invoice);
         $case=UsocEntityInvoiceLinkScope::discover($db,$invoice);
         $members=$case!==null?[(int)$case['ID_INSC']=>[]]:GroupedUc004Coverage::readAll($db,$invoice,false,false,true);
-        if(isset(reset($members)['ORIGINAL_TOTAL']))throw SifException::conflict('Corrected invoice requires dedicated collection route');
+        foreach($members as $member)if(($member['FISCAL_DOCUMENT']??$invoice)!==$invoice)throw SifException::conflict('Replacement fiscal document requires its own collection route');
         return TransitionalProjectionIngress::runOrdinaryScope($db,$web,array_keys($members),function(callable $checkpoint)use($db,$web,$invoice,$members,$run,$case):array{
             if(!InvoicePaymentLinkRuntime::enabled()||!$db->beginTransaction())throw SifException::unavailable('Invoice custody unavailable');
             try{
@@ -158,7 +158,14 @@ final class InvoicePaymentLinkService
     public static function canonical(array $scope):array
     {
         $members=[];foreach($scope['members'] as $m)$members[]=['id_insc'=>$m['id_insc'],'idpag'=>$m['idpag'],'line_id'=>$m['line_id'],'pending_cents'=>$m['pending_cents']];
-        foreach($scope['members'] as $i=>$m)if(isset($m['original_pending_cents']))$members[$i]['original_pending_cents']=$m['original_pending_cents'];
+        foreach($scope['members'] as $i=>$m)if(isset($m['original_pending_cents'])){
+            $members[$i]['original_pending_cents']=$m['original_pending_cents'];
+            if(($m['paid_before_cents']??0)>0)$members[$i]['paid_before_cents']=$m['paid_before_cents'];
+        }
+        foreach($scope['members'] as $i=>$m)if(isset($m['corrected_net_cents'])){
+            $members[$i]['corrected_net_cents']=$m['corrected_net_cents'];
+            $members[$i]['original_net_cents']=$m['original_net_cents'];
+        }
         $canonical=['uuid_factura'=>$scope['uuid_factura'],'pending_cents'=>$scope['pending_cents'],'members'=>$members];
         if(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND)$canonical+=['kind'=>$scope['kind'],'case_uuid'=>$scope['case_uuid'],'student_invoice'=>$scope['student_invoice']];
         return $canonical;
@@ -183,8 +190,8 @@ final class InvoicePaymentLinkService
     {
         $result=['uuid_factura'=>$invoice,'state'=>$row['STATE']??'NOT_CREATED','version'=>(int)($row['VERSION_NO']??0),'expires_at'=>$row['EXPIRES_AT']??null,'ds_order'=>$row['DS_ORDER']??null,'uuid_payment'=>$row['UUID_PAYMENT']??null,'url'=>null];
         if($row){$snapshot=json_decode($row['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR);$result['kind']=$snapshot['kind']??'ORDINARY';
-            $m=$snapshot['members'][0]??[];$residual=PartialInvoiceLinkRemainder::amounts($snapshot,$m['id_insc']??0,$m['idpag']??0);
-            if($residual!==null)$result+=['partial_coverage'=>true,'uncovered_cents'=>$residual['remainder']];
+            $uncovered=0;foreach($snapshot['members']??[] as $m){$residual=PartialInvoiceLinkRemainder::amounts($snapshot,$m['id_insc']??0,$m['idpag']??0);$uncovered+=$residual['remainder']??0;}
+            if($uncovered>0)$result+=['partial_coverage'=>true,'uncovered_cents'=>$uncovered];
         }
         if($url&&$row){$result['url']='https://pay-dev.prisma.cat'.self::PATH.'#'.InvoicePaymentLinkToken::sign($row['PUBLIC_ID'],(int)$row['VERSION_NO'],InvoicePaymentLinkRuntime::key());}
         return $result;
