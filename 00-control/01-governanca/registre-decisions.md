@@ -5258,3 +5258,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 - 26/12/2026 · [DEC-INTRA-FAC044-CUSTODY-GIFT-2026-12-26-01](./DEC-INTRA-FAC044-CUSTODY-GIFT-2026-12-26-01.md): aplicació fiscal tipada de CHARGE en custòdia a F1 REGAL pendent, sense lots ni drets nous; increment parcial, resta atribució matrícula, propietaris especialistes i UC071 multiàmbit. OFF, QA física NV.
 
 - 26/12/2026 · [Actualització DEC-INTRA-FACTURA-MANUAL-TERMINALS-2026-12-25-01](./DEC-INTRA-FACTURA-MANUAL-TERMINALS-2026-12-25-01.md): ACK de factura i cobrament USOC entitat dins els propietaris, reconciliació separada; substitueix només el checkpoint postcommit antic per als nous comandaments. Proves pures PASS, QA física NV i flags intactes.
+
+- 26/12/2026 · [DEC-INTRA-FAC044-REMAINDER-MASS-SCOPE-2026-12-26-01](./DEC-INTRA-FAC044-REMAINDER-MASS-SCOPE-2026-12-26-01.md): aplicació fiscal del saldo residual REGAL després de retorns acreditats i executor privat de reserva per anul·lació UC071 multiàmbit amb segells i ACK. Increment parcial, resta matrícula, especialistes i UC071 ordinari/connexió pública. OFF, QA física NV.

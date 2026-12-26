@@ -36,6 +36,41 @@ final class RedsysCustodyGiftAssignment
             && ($old['payments']['charge']??null)===$signed['uuid_payment']);
     }
 
+    /** The returned portion was never allocated to this fiscal account.
+     * Preserve every existing refund/claim; only the remaining bank balance
+     * can be attached. A different return sequence requires a new signature. */
+    public static function returnsDigest(array $old):string
+    {
+        $returns=$old['returns']??null;
+        self::need(is_array($returns)&&array_is_list($returns));
+        $canonical=[];$seen=[];$sum=0;
+        foreach ($returns as $r) {
+            self::need(is_array($r)&&is_string($r['provider_ref']??null)&&!isset($seen[$r['provider_ref']])
+                && is_int($r['cents']??null)&&$r['cents']>0&&is_string($r['date']??null));
+            $seen[$r['provider_ref']]=true;$sum+=$r['cents'];
+            $canonical[]=['provider_ref'=>$r['provider_ref'],'cents'=>$r['cents'],'date'=>$r['date']];
+        }
+        self::need($sum===($old['return_cents']??null));
+        return hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR));
+    }
+
+    public static function assertAssignment(array $old,array $signed):void
+    {
+        if (($signed['decision']??null)==='CUSTODY_ASSIGN_GIFT_INVOICE') {
+            self::assertGross($old,$signed);return;
+        }
+        $gross=$old['amount_cents']??null;$balance=$old['bank_balance_cents']??null;
+        self::need(($signed['decision']??null)==='CUSTODY_ASSIGN_GIFT_REMAINDER'
+            &&is_int($gross)&&is_int($balance)&&$balance>0&&$gross>$balance
+            &&($old['return_cents']??null)===$gross-$balance
+            &&($signed['amount_cents']??null)===$gross&&($signed['bank_balance_cents']??null)===$balance
+            &&($signed['return_cents']??null)===$gross-$balance
+            &&($signed['returns_sha256']??null)===self::returnsDigest($old)
+            &&($signed['receipt_sha256']??null)===$old['receipt_sha256']
+            &&CourseReceiptOwnershipJournal::uuid($signed['uuid_payment']??null)
+            &&($old['payments']['charge']??null)===$signed['uuid_payment']);
+    }
+
     private static function account(PDO $db,string $order,array $old,string $invoice):array
     {
         $i=self::rows($db,'SELECT UUID_INTENT,SOURCE_TYPE,SOURCE_ID,IDPAG,EXPECTED_AMOUNT,SNAPSHOT_JSON
@@ -44,7 +79,9 @@ final class RedsysCustodyGiftAssignment
         $intent=$i[0];$scope=RedsysUnallocatedReceiptOwner::specialistScope($intent);
         $snapshot=json_decode($intent['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
         $operation=$snapshot['operation']['uuid']??null;
-        $amount=intdiv($old['amount_cents'],100).'.'.str_pad((string)($old['amount_cents']%100),2,'0',STR_PAD_LEFT);
+        $balance=$old['bank_balance_cents'];
+        self::need(is_int($balance)&&$balance>0);
+        $amount=intdiv($balance,100).'.'.str_pad((string)($balance%100),2,'0',STR_PAD_LEFT);
         self::need(CourseReceiptOwnershipJournal::uuid($operation)&&$intent['EXPECTED_AMOUNT']===$amount);
         $o=self::rows($db,'SELECT UUID_OPERATION,UUID_INTENT,SOURCE_TYPE,SOURCE_ID,OPERATION_TYPE,STATUS,
             CURRENCY,NET_AMOUNT,UUID_FACTURA,UUID_PAYMENT FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',[$operation]);
@@ -82,7 +119,7 @@ final class RedsysCustodyGiftAssignment
         $ctx=RedsysCustodyBalance::existingContext($db,$order);
         if ($ctx===null) return null;
         $old=$ctx['previous'];
-        if (($old['return_cents']??null)!==0||($old['bank_balance_cents']??0)<=0
+        if (($old['bank_balance_cents']??0)<=0
             ||$old['custody_fingerprint']!==$ctx['fingerprint']) return null;
         $i=self::rows($db,"SELECT SNAPSHOT_JSON FROM redsys_payment_intent
             WHERE BINARY DS_ORDER=BINARY ? AND SOURCE_TYPE='REGAL' LIMIT 2 FOR UPDATE",[$order]);
@@ -93,7 +130,8 @@ final class RedsysCustodyGiftAssignment
         $o=self::rows($db,'SELECT UUID_FACTURA FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',[$operation]);
         if (count($o)!==1||!CourseReceiptOwnershipJournal::uuid($o[0]['UUID_FACTURA']??null)) return null;
         $account=self::account($db,$order,$old,$o[0]['UUID_FACTURA']);
-        return $account+['assignment_sha256'=>self::digest($account)];
+        return $account+['assignment_sha256'=>self::digest($account),'bank_balance_cents'=>$old['bank_balance_cents'],
+            'return_cents'=>$old['return_cents'],'returns_sha256'=>self::returnsDigest($old)];
     }
 
     public static function fromCurrentSource(PDO $db,string $order,array $previous):?self
@@ -102,9 +140,9 @@ final class RedsysCustodyGiftAssignment
         $ctx=RedsysCustodyBalance::existingContext($db,$order);
         self::need($ctx!==null&&$ctx['journal']===$previous);
         $signed=RedsysReceiptDisposition::published($order,$ctx['fingerprint']);
-        if ($signed===null||$signed['decision']!=='CUSTODY_ASSIGN_GIFT_INVOICE') return null;
+        if ($signed===null||!in_array($signed['decision'],['CUSTODY_ASSIGN_GIFT_INVOICE','CUSTODY_ASSIGN_GIFT_REMAINDER'],true)) return null;
         self::need(RedsysCustodyBalance::verify($db,$order,$previous));
-        self::assertGross($previous,$signed);
+        self::assertAssignment($previous,$signed);
         $account=self::account($db,$order,$previous,$signed['invoice_uuid']);
         self::need(hash_equals($signed['assignment_sha256'],self::digest($account)));
         return new self($db,$order,$previous,$signed,$account);
@@ -133,8 +171,10 @@ final class RedsysCustodyGiftAssignment
     {
         if (($event['schema']??null)!=='FAC044_CUSTODY_GIFT_ASSIGNMENT_V1'||($event['ds_order']??null)!==$order
             ||!is_array($event['account']??null)||!is_array($event['previous']??null)||!is_array($event['disposition']??null)) return false;
-        $a=$event['account'];$d=$event['disposition'];self::assertGross($event['previous'],$d);
-        if (($d['assignment_sha256']??null)!==self::digest($a)||($d['invoice_uuid']??null)!==($a['invoice_uuid']??null)
+        $a=$event['account'];$d=$event['disposition'];self::assertAssignment($event['previous'],$d);
+        $balance=$event['previous']['bank_balance_cents'];
+        $amount=intdiv($balance,100).'.'.str_pad((string)($balance%100),2,'0',STR_PAD_LEFT);
+        if (($a['amount']??null)!==$amount||($d['assignment_sha256']??null)!==self::digest($a)||($d['invoice_uuid']??null)!==($a['invoice_uuid']??null)
             ||($d['uuid_payment']??null)!==($a['payment_uuid']??null)) return false;
         return RedsysCustodyBalance::verify($db,$order,$event['previous'],false,
             ['UUID_FACTURA'=>$a['invoice_uuid'],'IMPORT_ASSIGNAT'=>$a['amount'],'TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']);

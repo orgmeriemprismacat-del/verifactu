@@ -124,7 +124,9 @@ final class PendingRefundScopedTransfer
         self::check(is_array($plan) && json_encode($plan,JSON_THROW_ON_ERROR)===$seal['manifest_json']);
         $contracts=TransitionalEnrollmentMultiInvoiceScopePlan::contracts($plan);
         $payload=$plan['manifest']['payload'];
-        self::check($payload['idempotency_key']==='FAC044|DIRECT|'.$proof['case_id'].'|'.$proof['case_version']
+        $key=PendingRefundReservedTransferProof::isCourseCancellation($proof)
+            ?($proof['approval']['operation_key']??null):'FAC044|DIRECT|'.$proof['case_id'].'|'.$proof['case_version'];
+        self::check(is_string($key)&&$payload['idempotency_key']===$key
             && $payload['uuid_operation']===$proof['uuid_operation']
             && $payload['id_insc_origin']===$proof['origin'] && $payload['id_insc_destination']===$proof['destination']);
         $parts=[];$roots=[];$children=[];

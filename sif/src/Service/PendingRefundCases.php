@@ -192,10 +192,10 @@ final class PendingRefundCases
     public function transferReservedCourseCancellation(PDO $web,string $edition,int $origin,string $event,
         int $version,string $actor,string $name,int $destination,string $operationKey,array $context,
         TransitionalEnrollmentCommercialEvidence $commercial,PendingRefundRuntimeFence $fence,
-        \Closure $readExecutionApproval,EnrollmentFundTransferService $writer,array $audit):array
+        \Closure $readExecutionApproval,EnrollmentFundTransferService $writer,array $audit,bool $preview=false):array
     {
         return $this->transferReserved($web,$edition,$origin,$event,$version,$actor,$name,$destination,
-            $operationKey,$context,$commercial,$fence,$readExecutionApproval,$writer,$audit);
+            $operationKey,$context,$commercial,$fence,$readExecutionApproval,$writer,$audit,null,$preview);
     }
 
     /** Direct ordinary withdrawal only. This is a private transaction owner,
@@ -379,7 +379,6 @@ final class PendingRefundCases
             'economic_sha256'=>TransitionalCourseChangeFunds::massEconomicDigest($source,$view,$held)];
         if ($reservation!==null) $scope['reservation']=$reservation;
         if ($preview) {
-            self::requireValid($directCase!==null);
             $checkpoint();
             $ready=false;$token=TransitionalCourseChangeEventBinding::digest($scope);$scopedCount=0;
             try {
@@ -448,8 +447,10 @@ final class PendingRefundCases
                     static fn(string $movement):array=>['movement_uuid'=>$movement,'origin'=>$origin,'destination'=>$destination,
                         'cents'=>$expectedDest[$movement]],$movements),$baseline);
             $proof=PendingRefundReservedTransferProof::allocation($id,$version,$origin,$destination,
-                $context['uuid_operation'],$parts,$roots,$baseline,$projection,$directCase!==null,$directCase===null?null:[
-                    'scope_sha256'=>TransitionalCourseChangeEventBinding::digest($scope),'approval_ref'=>$approved['approval_ref']],$reservation,$scopeSeal);
+                $context['uuid_operation'],$parts,$roots,$baseline,$projection,$directCase!==null,
+                $directCase===null&&$scopeSeal===null?null:([
+                    'scope_sha256'=>TransitionalCourseChangeEventBinding::digest($scope),'approval_ref'=>$approved['approval_ref']]
+                    +($directCase===null?['operation_key'=>$operationKey]:[])),$reservation,$scopeSeal);
             if ($scopedPlan!==null) self::requireValid($projector->prepareReservedScopedTransfer($this->db,$proof,$audit)===$projection);
             self::requireValid(PendingRefundReservedTransferProof::verify($this->db,$proof)==='PENDING');
             // Physically reconcile both ledgers after writing; the WEB value
@@ -523,8 +524,9 @@ final class PendingRefundCases
     public static function assertReservedTransferApproval(array $scope,mixed $approval):void
     {
         $scoped=is_array($approval) && ($approval['requires_invoice_scope']??null)===true;
+        $mass=$scoped&&($scope['edition']??null)!==null;
         self::requireValid(is_array($approval) && count($approval)===($scoped?9:7)
-            && ($approval['schema']??null)===($scoped?'FAC044_RESERVED_TRANSFER_EXECUTION_V2':'FAC044_RESERVED_TRANSFER_EXECUTION_V1')
+            && ($approval['schema']??null)===($mass?'FAC044_COURSE_CANCELLATION_SCOPED_EXECUTION_V1':($scoped?'FAC044_RESERVED_TRANSFER_EXECUTION_V2':'FAC044_RESERVED_TRANSFER_EXECUTION_V1'))
             && ($approval['approved']??null)===true && ($approval['fiscal_resolved']??null)===true
             && ($approval['requires_invoice_scope']??null)===$scoped
             && is_array($approval['scope']??null) && count($scope)===count($approval['scope'])
@@ -534,7 +536,7 @@ final class PendingRefundCases
             && strlen($approval['approval_ref'])<=160
             && !array_key_exists('ownership_review_only',$approval)
             && ($approval['executable']??null)===true);
-        if ($scoped) self::requireValid(($scope['edition']??null)===null && ($scope['cancellation_event']??null)===null
+        if ($scoped) self::requireValid(ReservedWithdrawalApproval::validScopedOrigin($scope)
             && CourseReceiptOwnershipJournal::sha($approval['decision_sha256']??null)
             && ReservedWithdrawalApproval::destinations($scope,$approval['destinations']??null)===$approval['destinations']);
     }
@@ -593,7 +595,7 @@ final class PendingRefundCases
         self::requireValid($authorized===$confirmed && $requested-$confirmed===$total+$reserved
             && $reserved===array_sum($remaining)
             && ($display['enrollment_ids']??null)===[$proof['origin']]
-            && ($display['origin']??null)===($proof['schema']==='FAC044_COURSE_CANCELLATION_TRANSFER_V1'?'Anul·lació de curs':'Baixa')
+            && ($display['origin']??null)===(PendingRefundReservedTransferProof::isCourseCancellation($proof)?'Anul·lació de curs':'Baixa')
             && ($display['destination_enrollment_id']??null)===$proof['destination']
             && ($display['transferred_cents']??null)===$total
             && $this->positiveCaseLots($proof['case_id'],$proof['origin'],$locked)===$remaining);

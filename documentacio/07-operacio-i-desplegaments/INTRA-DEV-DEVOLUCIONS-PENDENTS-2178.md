@@ -756,3 +756,8 @@ Base main `701b6d852db3ebe11b0cf8d8933207684e347827`; #2181 @99b37d6, #2182 @9bd
 ## 26/12/2026 · Aplicació fiscal en custòdia REGAL
 
 [DEC-INTRA-FAC044-CUSTODY-GIFT-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-GIFT-2026-12-26-01.md). Terminal restringit a F1 REGAL pendent, CHARGE original sense retorn, doble signatura i compte exacte, sense lot ni nou pagament. Context CLI i relectura. Lint i prova pura PASS; sense BD real. No GO: resta aplicació a matrícula i parcials, terminals especialistes i UC071 multiàmbit. Flags i crons intactes.
+
+
+## 26/12/2026 · Romanent REGAL i anul·lació multiàmbit
+
+[DEC-INTRA-FAC044-REMAINDER-MASS-SCOPE-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-REMAINDER-MASS-SCOPE-2026-12-26-01.md). CUSTODY_ASSIGN_GIFT_REMAINDER signat, CHARGE original i retorns prèviament acreditats; F1 REGAL per saldo exacte. Propietari privat de traspàs reservat per anul·lació: autorització fiscal i mapping per lot, segell i PREPARE/ACK compartits. Es conserva el nou terminal USOC entitat de main. Proves pures/SQLite PASS; no QA física, flags i crons intactes. No GO: atribució matrícula i terminals monetaris sense reserva, UC071 ordinari i connexió pública restants.
