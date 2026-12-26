@@ -17,4 +17,18 @@ $summary=Preview::summarize(['partitions'=>[
 check($summary===[['payer_role'=>'ALUMNE','receipt_cents'=>1000,'receipt_lots'=>1,'documents'=>1],
     ['payer_role'=>'ENTITAT','receipt_cents'=>6500,'receipt_lots'=>1,'documents'=>1]]);
 check(!str_contains(json_encode($summary),'private'));
+$quota=\Prisma\Sif\Service\UsocIndividualWithdrawalQuotas::summarize(1000,1000,6500,4000,true,1000);
+check($quota===[
+    ['payer_role'=>'ALUMNE','total_cents'=>1000,'paid_cents'=>1000,'pending_cents'=>0,'invoice_issued'=>true,'refund_authorized'=>false],
+    ['payer_role'=>'ENTITAT','total_cents'=>6500,'paid_cents'=>4000,'pending_cents'=>2500,'invoice_issued'=>true,'refund_authorized'=>false],
+]);
+$notIssued=\Prisma\Sif\Service\UsocIndividualWithdrawalQuotas::summarize(1000,1000,6500,0,false,1000);
+check($notIssued[1]['pending_cents']===6500&&!$notIssued[1]['invoice_issued']);
+foreach([[1000,1000,6500,4000,true,5000],[1000,1000,6500,6501,true,1000],
+    [1000,1000,6500,1,false,1000],[1000,1001,6500,0,true,1001],
+    [1000,1000,6500,-1,true,1000]] as $args){
+    try{\Prisma\Sif\Service\UsocIndividualWithdrawalQuotas::summarize(...$args);}
+    catch(\Prisma\Sif\Exception\SifException $e){continue;}
+    throw new RuntimeException('Invalid separated quota accepted');
+}
 echo "Specialist individual preview boundary: PASS\n";

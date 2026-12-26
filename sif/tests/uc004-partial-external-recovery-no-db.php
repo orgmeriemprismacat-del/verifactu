@@ -57,4 +57,21 @@ foreach([['bank_final_closed'=>false],['bank_verified_unpaid'=>false],['ds_order
 $candidate=['SOURCE_TYPE'=>'INVOICE_COLLECTION','INTENT_STATUS'=>'PENDING','NOTIFICATION_ID'=>null,'BANK_STATUS'=>null,'EXPIRED_UTC'=>1,'IDPAG'=>null,'SIGNED_ROWS'=>0,'PAYMENT_ROWS'=>0,'QUEUE_ROWS'=>0,'CLAIM_ROWS'=>0,'COURSE_FISCAL_ROWS'=>0,'RETIREMENT_ROWS'=>0];
 check(PrivateRecovery::externalCandidate($candidate));
 foreach(['EXPIRED_UTC'=>0,'SIGNED_ROWS'=>1,'PAYMENT_ROWS'=>1,'QUEUE_ROWS'=>1,'CLAIM_ROWS'=>1,'NOTIFICATION_ID'=>1] as $k=>$v)check(!PrivateRecovery::externalCandidate(array_replace($candidate,[$k=>$v])));
+// A signed substitution is the effective fiscal document, not another
+// cash lot. A reduction in this member is never resurrected as a remainder.
+$diffUuid='11111111-2222-4333-8444-555555555555';
+$subUuid='66666666-7777-4888-8999-aaaaaaaaaaaa';
+$diff=['schema'=>'UC004_MEMBER_CORRECTION_V1','original'=>$uuid,'mode'=>'DIFERENCIES',
+    'before'=>[11=>'40.00',12=>'70.00'],'after'=>[11=>'40.00',12=>'60.00']];
+$sub=['schema'=>'UC004_MEMBER_CORRECTION_V1','original'=>$uuid,'mode'=>'SUBSTITUCIO',
+    'before'=>$diff['after'],'after'=>[11=>'40.00',12=>'0.00']];
+check(Remainder::unchangedCorrectionChain([$diffUuid=>$diff],11,'40.00',$uuid,$uuid)===[$diffUuid]);
+check(Remainder::unchangedCorrectionChain([$diffUuid=>$diff,$subUuid=>$sub],11,'40.00',$uuid,$subUuid)===[$diffUuid,$subUuid]);
+check(Remainder::unchangedCorrectionChain([$subUuid=>array_replace($sub,['before'=>$diff['before']])],11,'40.00',$uuid,$subUuid)===[$subUuid]);
+reject(fn()=>Remainder::unchangedCorrectionChain([$diffUuid=>$diff,$subUuid=>$sub],12,'70.00',$uuid,$subUuid));
+reject(fn()=>Remainder::unchangedCorrectionChain([$diffUuid=>$diff,$subUuid=>$sub],11,'40.00',$uuid,$uuid));
+reject(fn()=>Remainder::unchangedCorrectionChain([$subUuid=>$sub,$diffUuid=>$diff],11,'40.00',$uuid,$subUuid));
+reject(fn()=>Remainder::unchangedCorrectionChain([$subUuid=>array_replace($sub,['original'=>$diffUuid])],11,'40.00',$uuid,$subUuid));
+reject(fn()=>Remainder::unchangedCorrectionChain([$subUuid=>array_replace($sub,['schema'=>'LEGACY_FULL'])],11,'40.00',$uuid,$subUuid));
+reject(fn()=>Remainder::unchangedCorrectionChain([],11,'40.00',$uuid,$uuid));
 echo "UC004 sequential remainder and external bank evidence: PASS\n";

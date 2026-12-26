@@ -208,7 +208,7 @@ final class CommercialCourseInvoiceCoverageRepository
             $root=$residual['invoice'];
             if(isset($covered[$root]))throw SifException::conflict('Duplicate prior partial invoice authority');
             $old=$db->prepare('SELECT BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
-            $old->execute([$root]);
+            $old->execute([$residual['effective_document']]);
             $coveredBilling[$root]=(string)$old->fetchColumn();
             $covered[$root]=$residual['covered'];
             $totalCovered+=$residual['covered'];
