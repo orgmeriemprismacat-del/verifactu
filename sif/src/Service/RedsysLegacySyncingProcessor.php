@@ -36,6 +36,10 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                 $result['entity_case_reconciled']=true;
                 return $result;
             }
+            if(in_array($result['invoice_collection_kind']??null,['PACK','GRUP'],true)){
+                $result['legacy_invoice_collection_sync']=(new SharedReceiptLegacyProjectionService())->sync($sifDb,$this->legacyDb,$result['shared_invoice_collection']);
+                $result['legacy_sync_executed']=true;$this->maybeProjectSummary($sifDb,$result);return $result;
+            }
             $result['legacy_invoice_collection_sync']=(new OrdinaryEnrollmentPaymentProjection())->sync($sifDb,$this->legacyDb,$result['uuid_factura'],$result['invoice_collection_idpags']);
             $result['legacy_sync_executed']=true;
             $this->maybeProjectSummary($sifDb,$result);

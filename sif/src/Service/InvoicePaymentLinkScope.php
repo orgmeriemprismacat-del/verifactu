@@ -29,6 +29,8 @@ final class InvoicePaymentLinkScope
         }
         $case=UsocEntityInvoiceLinkScope::discover($sif,$invoice);
         if($case!==null)return UsocEntityInvoiceLinkScope::readLocked($sif,$web,$invoice,$case);
+        $shared=SharedInvoicePaymentLinkScope::discover($sif,$invoice);
+        if($shared!==null)return SharedInvoicePaymentLinkScope::readLocked($sif,$web,$invoice,$shared);
         // Discover immutable origins before taking locks. Revalidate exact
         // membership on the current (locking) SIF read; never trust a form.
         $initial = GroupedUc004Coverage::readAll($sif, $invoice, false, false, true);
