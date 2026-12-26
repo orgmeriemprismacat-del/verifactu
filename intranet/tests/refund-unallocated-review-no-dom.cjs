@@ -7,7 +7,8 @@ const caseBase={case_id:'1',reference:'1234A',student:'Titular pendent d’acred
 const cases=[caseBase,{...caseBase,case_id:'2',reference:'1234B',allocation_status:'ASSIGNED_REVIEW'},
  {...caseBase,unallocated_receipt:false,case_id:'3',state:'AUTHORIZED',authorized_cents:7200,reserved_cents:7200,manage:true},
  {...caseBase,case_id:'4',state:'FISCAL_REVIEW',requested_cents:0,allocation_status:'QUARANTINE_REVIEW',charges:[]},
- {...caseBase,case_id:'5',state:'CANCELLED',requested_cents:0,allocation_status:'HANDED_OFF'}];
+ {...caseBase,case_id:'5',state:'CANCELLED',requested_cents:0,allocation_status:'HANDED_OFF'},
+ {...caseBase,case_id:'6',state:'CANCELLED',requested_cents:0,allocation_status:'CUSTODY_RESOLVED'}];
 const dom={cases:{textContent:JSON.stringify(cases)}};
 const context={document:{getElementById:id=>dom[id]},assert,glyph:{}};
 const select=source.slice(source.indexOf("const $ ="),source.indexOf('function choice('));
@@ -24,5 +25,6 @@ assert.ok(badge(cases[1]).includes('Assignat · revisió'));
 assert.ok(badge(cases[3]).includes('Rebut en quarantena'));
 assert.ok(badge(cases[4]).includes('Derivat al circuit econòmic'));
 assert.equal(sum(group(5),5),0);
+assert.ok(badge(cases[5]).includes('Conciliació acreditada'));
 })()`,context);
 console.log('PASS unauthorised custody receipts remain in incidents, excluded from both balances');
