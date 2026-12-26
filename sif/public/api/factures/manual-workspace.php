@@ -72,11 +72,14 @@ try {
             \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sif,$actor,$route[0],true);
         }
     }
-    if(in_array($action,['SPECIALIST_WORKSPACE_PREVIEW','CONFIRM_SPECIALIST_WORKSPACE','SPECIALIST_WORKSPACE_ORDER','SPECIALIST_WORKSPACE_ORDER_ENQUEUE','SPECIALIST_WORKSPACE_STATUS','SPECIALIST_WORKSPACE_RECENT'],true)){
+    if(in_array($action,['SPECIALIST_WORKSPACE_PREVIEW','CONFIRM_SPECIALIST_WORKSPACE','SPECIALIST_WORKSPACE_ORDER','SPECIALIST_WORKSPACE_ORDER_ENQUEUE','SPECIALIST_WORKSPACE_STATUS','SPECIALIST_WORKSPACE_RECENT','SPECIALIST_WORKSPACE_RECOVER_PROJECTION'],true)){
         if(!$dev)throw SifException::unavailable('Specialist workspace not released outside DEV');
         $service=new \Prisma\Sif\Service\ManualWorkspaceSpecialistCommand();
         if($action==='SPECIALIST_WORKSPACE_STATUS'&&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])){
             JsonResponse::send($service->status($sif,$config,$actor,$payload['command_id']));return;
+        }
+        if($action==='SPECIALIST_WORKSPACE_RECOVER_PROJECTION'&&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])){
+            JsonResponse::send($service->recoverGiftSummary($sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload['command_id']));return;
         }
         if($action==='SPECIALIST_WORKSPACE_RECENT'&&array_keys($payload)===['action']){
             JsonResponse::send(['ok'=>true,'status'=>$action,'commands'=>$service->recent($sif,$config,$actor)]);return;
