@@ -34,8 +34,9 @@ final class ManualInvoiceSpecialistReader
             if($paid!==null)$state='FISCAL_BALANCE';
         }elseif($rows===[]){
             $op=self::one($db,"SELECT STATUS,NET_AMOUNT,UUID_FACTURA,UUID_PAYMENT,UUID_INTENT FROM commercial_operation WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? AND OPERATION_TYPE='GIFT_PURCHASE' LIMIT 2",[(string)$id]);
-            if($op!==null&&($op['STATUS']??null)==='READY_FOR_PAYMENT'&&self::money($op['NET_AMOUNT'])===$net
-                &&empty($op['UUID_FACTURA'])&&empty($op['UUID_PAYMENT'])&&empty($op['UUID_INTENT'])&&empty($g['FACT_REL'])&&empty($g['USAT']))
+            if(($op===null||(($op['STATUS']??null)==='READY_FOR_PAYMENT'&&self::money($op['NET_AMOUNT'])===$net
+                &&empty($op['UUID_FACTURA'])&&empty($op['UUID_PAYMENT'])&&empty($op['UUID_INTENT'])))&&empty($g['FACT_REL'])&&empty($g['USAT'])
+                &&self::rows($db,"SELECT UUID_INTENT FROM redsys_payment_intent WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? LIMIT 1",[(string)$id])===[])
                 $state='AWAITING_PAYMENT_EVIDENCE'; // Never infer that zero money has arrived.
         }
         if(self::one($web,$sql,[$id])!==$g)throw new \DomainException('Gift changed');

@@ -30,9 +30,13 @@ final class GiftEntitlementIssuerService
         array $invoiceResult,
         string $dsOrder,
         string $sourceChannel = 'REDSYS',
-        string $actorId = 'redsys-gift-worker'
+        string $actorId = 'redsys-gift-worker',
+        bool $inInvoiceTransaction = false
     ): array {
-        if ($db->inTransaction()) {
+        if ($inInvoiceTransaction && ($sourceChannel !== 'INTRANET' || !ManualLinkedRuntime::active('SPECIALIST', true))) {
+            throw new \LogicException('Gift invoice transaction requires the specialist runtime.');
+        }
+        if ($db->inTransaction() !== $inInvoiceTransaction) {
             throw new \LogicException('Gift entitlement issuance owns its transaction.');
         }
 
@@ -57,7 +61,9 @@ final class GiftEntitlementIssuerService
         $now = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))
             ->format('Y-m-d H:i:s');
 
-        $db->beginTransaction();
+        if (!$inInvoiceTransaction && !$db->beginTransaction()) {
+            throw SifException::unavailable('Gift entitlement transaction unavailable');
+        }
 
         try {
             $operation = $this->one(
@@ -261,7 +267,9 @@ final class GiftEntitlementIssuerService
                 );
             }
 
-            $db->commit();
+            if (!$inInvoiceTransaction && !$db->commit()) {
+                throw SifException::unavailable('Gift entitlement commit uncertain');
+            }
 
             return [
                 'uuid_operation' => (string) $operation['UUID_OPERATION'],
@@ -274,7 +282,7 @@ final class GiftEntitlementIssuerService
                 'idempotency_reused' => $operationReused || $entitlementReused,
             ];
         } catch (\Throwable $exception) {
-            if ($db->inTransaction()) {
+            if (!$inInvoiceTransaction && $db->inTransaction()) {
                 $db->rollBack();
             }
             throw $exception;
