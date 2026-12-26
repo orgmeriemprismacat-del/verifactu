@@ -209,9 +209,24 @@
             ticket = null;
             result.textContent = 'Comprovant la baixa…';
             request.done(reply => {
-                if (reply?.ok!==true || !['PREPARING','READY','REVIEW','APPROVED','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING','COMPLETE'].includes(reply.phase)) {
+                if (reply?.ok!==true || !['PREPARING','READY','REVIEW','SPECIALIST_REVIEW','APPROVED','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING','COMPLETE'].includes(reply.phase)) {
                     result.textContent='Resposta no confirmada. Recupera la preparació abans de repetir.';
                     if (action==='confirm') { fields.dataset.locked='1'; if(prepare)prepare.hidden=true; }
+                    return;
+                }
+                if (reply.phase==='SPECIALIST_REVIEW') {
+                    result.textContent='Comprovació especialitzada de '+reply.owner+'. No s’ha desat cap baixa ni reservat diners.';
+                    if (Array.isArray(reply.partitions)) for (const part of reply.partitions) {
+                        if (!['ALUMNE','ENTITAT','TITULAR_ACREDITAT','SENSE_COBRAMENT'].includes(part.payer_role)
+                            || !Number.isSafeInteger(part.receipt_cents) || part.receipt_cents<0
+                            || !Number.isSafeInteger(part.receipt_lots) || part.receipt_lots<0
+                            || !Number.isSafeInteger(part.documents) || part.documents<0) continue;
+                        const line=document.createElement('p');
+                        line.textContent=part.payer_role+' · '+(part.receipt_cents/100).toFixed(2)+' € acreditats · '
+                            +part.receipt_lots+' lots · '+part.documents+' documents fiscals a revisar';
+                        result.append(line);
+                    }
+                    result.append(' Pendent d’autorització del propietari econòmic i de vinculació a Gestió de devolucions.');
                     return;
                 }
                 if (reply.draft && (root.dataset.paid==='' || reply.draft.paid !== Number(root.dataset.paid))) {

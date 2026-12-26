@@ -164,6 +164,17 @@ try {
 
     if ($action !== 'execute') { assertCancellationRole($actor, $manageRoles, 'manage'); }
 
+    if ($action==='specialist_preview') {
+        // Existing signed manage role, no new actor permission or capability.
+        if(count($payload)!==2||!array_key_exists('id_insc',$payload)||!is_int($payload['id_insc'])
+            ||in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true))
+            throw SifException::validation('Invalid specialist withdrawal preview');
+        JsonResponse::send((new \Prisma\Sif\Service\IndividualSpecialistCancellationPreview())->read(
+            $db,ConnectionFactory::makeLegacy($config),
+            positiveCancellationInt($payload['id_insc'],'Invalid inscription ID'),(string)($actor['actor_id']??'')));
+        return;
+    }
+
     if ($action==='propose_grouped_rectification') {
         $keys=['action','request_id','id_insc','final_amount','mode','type','facts','preview_only'];
         if(count($payload)!==count($keys)||array_diff($keys,array_keys($payload))

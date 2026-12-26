@@ -543,6 +543,22 @@ final class IntranetCancellationCommand
                     }
                 }
             }
+            // Individual specialist review uses native SIF receipt owners,
+            // not the ordinary enrollment writer or a CUR010 mass-cancel ACK.
+            if($batch===null&&$job===null&&$action==='prepare'
+                &&(in_array($row['TIPUS_INSC'],['P','G'],true)||(int)$row['TIPUS_DESC']===4
+                    ||trim((string)$row['USOC_PAYMENT_MODEL'])!=='')){
+                self::ensure(in_array($row['state'],['0','1'],true)
+                    && IntranetCancellationModal::cents($row['PAGAMENT'])!==null
+                    && ($payload['expectedPaid']??null)===IntranetCancellationModal::cents($row['PAGAMENT']),
+                    'La matrícula o el pagament ha canviat.');
+                $reply=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                    ['action'=>'specialist_preview','id_insc'=>$id]);
+                self::ensure(($reply['_http_status']??null)===200&&($reply['ok']??false)===true
+                    &&($reply['read_only']??false)===true&&in_array($reply['owner']??null,['PACK','GRUP','USOC'],true)
+                    &&is_array($reply['partitions']??null),'Cal revisar els titulars i els cobraments del circuit especialitzat.');
+                return ['ok'=>true,'phase'=>'SPECIALIST_REVIEW','owner'=>$reply['owner'],'partitions'=>$reply['partitions']];
+            }
             $projection=null;
             IntranetEnrollmentPaymentReader::read($id,$dni,$user,static function(array $p) use (&$projection):void {
                 $projection=$p;
