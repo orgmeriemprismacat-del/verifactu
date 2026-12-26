@@ -89,3 +89,29 @@ check($subMembers[30]['FISCAL_DOCUMENT']==='replacement'&&$subMembers[30]['ID']=
 $redsys=['movement_type'=>'CHARGE','source_channel'=>'REDSYS','method'=>'REDSYS','inscription_id'=>30,'idpag'=>1030,'allocations'=>[['uuid_factura'=>'original','allocation_type'=>'INSTALLMENT_PAYMENT','amount'=>'130.00']]];
 G::assertCorrectedCharge($redsys,'original',$subMembers,[10=>8000,20=>2000,30=>7000],13000);check(true,'Redsys member collection after substitution');
 rejects(fn()=>G::assertCorrectedCharge(array_replace($redsys,['idpag'=>1020]),'original',$subMembers,[10=>8000,20=>2000,30=>7000],13000),'Redsys member identity mismatch');
+
+$docs=[
+ ['uuid'=>'original','identity'=>['issuer_nif'=>'G12345678','number'=>'A1','issue_date'=>'25-12-2026'],'base'=>'450.00'],
+ ['uuid'=>'difference1','identity'=>['issuer_nif'=>'G12345678','number'=>'R1','issue_date'=>'25-12-2026'],'base'=>'-150.00'],
+];
+$base=G::substitutionBase($docs,$proof['after']);
+check($base['original_amounts']['taxable_base']==='300.00','substituted base is signed F1 + I');
+$sub2=G::correctionPlan('original',$proof['after'],[['id_insc'=>10,'final_amount'=>'25.00']],scoped('225.00','SUBSTITUCIO'));
+check($sub2['after'][20]==='0.00'&&$sub2['after'][30]==='200.00','substitution preserves previous cancellations and unaffected members');
+$docs[]=['uuid'=>'difference2','identity'=>['issuer_nif'=>'G12345678','number'=>'R2','issue_date'=>'26-12-2026'],'base'=>'-75.00'];
+check(G::substitutionBase($docs,$second['after'])['original_amounts']['taxable_base']==='225.00','multiple prior differences included');
+rejects(fn()=>G::substitutionBase($docs,$proof['after']),'stale member balances rejected');
+rejects(fn()=>G::substitutionBase([$docs[0],$docs[1],$docs[1]],$second['after']),'duplicate prior difference rejected');
+$foreign=$docs;$foreign[1]['identity']['issuer_nif']='G99999999';
+rejects(fn()=>G::substitutionBase($foreign,$second['after']),'foreign issuer rejected');
+$positive=$docs;$positive[1]['base']='150.00';
+rejects(fn()=>G::substitutionBase($positive,$second['after']),'positive prior correction rejected');
+rejects(fn()=>G::correctionPlan('original',$proof['after'],[['id_insc'=>10,'final_amount'=>'0.00'],['id_insc'=>30,'final_amount'=>'0.00']],scoped('0.00','SUBSTITUCIO')),'zero substitution requires difference');
+check(G::proposalReference('original',$proof['after'],[['id_insc'=>10,'final_amount'=>'25.00']],'SUBSTITUCIO','R1',['difference1'=>$proof])!==G::proposalReference('original',$proof['after'],[['id_insc'=>10,'final_amount'=>'25.00']],'SUBSTITUCIO','R1',[]),'substitution proposal binds prior correction identity');
+
+$mapper=new \Prisma\Sif\Aeat\FiscalMapper();
+$method=new ReflectionMethod($mapper,'rectificationFields');
+$mapped=$method->invoke($mapper,'R1',['mode'=>'SUBSTITUCIO','invoices'=>array_column($base['documents'],'identity'),
+    'original_amounts'=>$base['original_amounts']],['nif'=>'G12345678'],'26-12-2026');
+check($mapped['TipoRectificativa']==='S'&&count($mapped['FacturasRectificadas']['IDFacturaRectificada'])===2
+    &&$mapped['ImporteRectificacion']['BaseRectificada']==='300.00','native AEAT mapping retains original and prior difference references');

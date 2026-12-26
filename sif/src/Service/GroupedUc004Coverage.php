@@ -339,7 +339,7 @@ final class GroupedUc004Coverage
         $mode=$payload['rectification']['mode']??null;
         $t=$payload['totals']??[];$lines=$payload['lines']??[];
         $expected=$mode==='DIFERENCIES'?'-'.self::money($old-$new):self::money($new);
-        if(!in_array($mode,['DIFERENCIES','SUBSTITUCIO'],true)||($mode==='DIFERENCIES'&&$new===$old)
+        if(!in_array($mode,['DIFERENCIES','SUBSTITUCIO'],true)||($mode==='DIFERENCIES'&&$new===$old)||($mode==='SUBSTITUCIO'&&$new===0)
             ||($t['total']??null)!==$expected||($t['taxable_base']??$expected)!==$expected||($t['import_base']??$expected)!==$expected||($t['iva_regim']??null)!=='EXEMPT'
             ||($t['iva_import']??null)!=='0.00'||($t['exemption_reason']??null)!=='E1'
             ||count($lines)!==1||($lines[0]['total']??null)!==$expected
@@ -349,12 +349,96 @@ final class GroupedUc004Coverage
         return ['schema'=>'UC004_MEMBER_CORRECTION_V1','original'=>$uuid,'mode'=>$mode,'before'=>$before,'after'=>$after];
     }
 
+    /** A substitution of a previously reduced family replaces the signed
+     * aggregate of its original and all prior difference ALTA records.
+     * The economic anchor and the primary factura_rectificacio link stay F1. */
+    public static function substitutionBase(array $documents,array $before):array
+    {
+        if(!array_is_list($documents)||count($documents)<2||count($documents)>500)
+            throw SifException::conflict('Invalid grouped substitution base');
+        $seen=[];$identities=[];$base=0;$issuer=null;
+        foreach($documents as $i=>$doc){
+            $uuid=$doc['uuid']??null;$identity=$doc['identity']??null;$value=$doc['base']??null;
+            if(!is_string($uuid)||$uuid===''||isset($seen[$uuid])||!is_array($identity)
+                ||!is_string($identity['issuer_nif']??null)||$identity['issuer_nif']===''
+                ||!is_string($identity['number']??null)||$identity['number']===''
+                ||!is_string($identity['issue_date']??null)||$identity['issue_date']===''
+                ||!is_string($value)||($i===0?str_starts_with($value,'-'):!str_starts_with($value,'-')))
+                throw SifException::conflict('Invalid grouped substitution document');
+            $issuer??=$identity['issuer_nif'];
+            if($issuer!==$identity['issuer_nif']||isset($identities[$identity['number'].'|'.$identity['issue_date']]))
+                throw SifException::conflict('Duplicate or foreign substitution identity');
+            $cents=self::cents($i===0?$value:substr($value,1));
+            if($cents===0)throw SifException::conflict('Zero value in substitution base');
+            $base+=($i===0?$cents:-$cents);
+            $seen[$uuid]=true;$identities[$identity['number'].'|'.$identity['issue_date']]=true;
+        }
+        if($base<=0||$base!==array_sum(array_map([self::class,'cents'],$before)))
+            throw SifException::conflict('Substituted base differs from prior member balances');
+        return ['documents'=>$documents,'original_amounts'=>['taxable_base'=>self::money($base),'iva_import'=>'0.00']];
+    }
+
+    private static function substitutionDocument(PDO $db,string $uuid,string $expected,bool $locked,?array $originalIdentity):array
+    {
+        $rows=self::rows($db,"SELECT f.NUM_VISIBLE,f.DATA_EMISSIO,f.TOTAL,f.ESTAT_FACTURA,f.TIPUS_FACTURA,f.ESTAT_AEAT AS INVOICE_AEAT,a.ESTAT_AEAT AS RECORD_AEAT,
+            a.PAYLOAD_JSON FROM factura f JOIN factura_registres a ON a.UUID_FACTURA=f.UUID_FACTURA AND a.TIPUS_REGISTRE='ALTA'
+            WHERE f.UUID_FACTURA=?".($locked?' FOR UPDATE':''),[$uuid],1);
+        $row=$rows[0]??null;
+        if(!$row||$row['TOTAL']!==$expected||!in_array($row['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)
+            ||$row['INVOICE_AEAT']!==$row['RECORD_AEAT']||in_array($row['RECORD_AEAT'],['REJECTED','NO_VERIFACTU'],true))
+            throw SifException::conflict('Missing substitution ALTA document');
+        $record=json_decode((string)$row['PAYLOAD_JSON'],true,64,JSON_THROW_ON_ERROR);
+        $aeat=$record['aeat']['record']??[];
+        $identity=$aeat['IDFactura']??[];
+        $details=$aeat['Desglose']['DetalleDesglose']??[];
+        $detail=$details[0]??[];
+        if(($record['uuid_factura']??null)!==$uuid||($record['aeat']['type']??null)!=='RegistroAlta'
+            ||($aeat['TipoFactura']??null)!==$row['TIPUS_FACTURA']
+            ||($identity['NumSerieFactura']??null)!==$row['NUM_VISIBLE']
+            ||($identity['FechaExpedicionFactura']??null)!==(new \DateTimeImmutable((string)$row['DATA_EMISSIO']))->format('d-m-Y')
+            ||($aeat['ImporteTotal']??null)!==$expected||count($details)!==1
+            ||($detail['OperacionExenta']??null)!=='E1'||($detail['BaseImponibleOimporteNoSujeto']??null)!==$expected
+            ||($aeat['CuotaTotal']??null)!=='0.00'||isset($detail['CuotaRecargoEquivalencia']))
+            throw SifException::conflict('Substitution requires matching immutable exempt AEAT amounts');
+        if($originalIdentity===null){
+            if($row['TIPUS_FACTURA']!=='F1')throw SifException::conflict('Expected original F1');
+        }elseif(($aeat['TipoRectificativa']??null)!=='I'||$row['ESTAT_FACTURA']!=='ISSUED'
+            ||!self::sameCorrection($aeat['FacturasRectificadas']['IDFacturaRectificada']??null,[$originalIdentity]))
+            throw SifException::conflict('Prior difference does not rectify the original alone');
+        return ['uuid'=>$uuid,'identity'=>['issuer_nif'=>$identity['IDEmisorFactura']??null,'number'=>$identity['NumSerieFactura'],
+            'issue_date'=>$identity['FechaExpedicionFactura']],'base'=>$expected];
+    }
+
+    private static function resolveSubstitutionBase(PDO $db,string $uuid,array $members,array $history,array $before,bool $locked):array
+    {
+        $sum=array_sum(array_map(static fn($r)=>self::cents($r['TOTAL']),$members));
+        $original=self::substitutionDocument($db,$uuid,self::money($sum),$locked,null);
+        $identity=['IDEmisorFactura'=>$original['identity']['issuer_nif'],'NumSerieFactura'=>$original['identity']['number'],
+            'FechaExpedicionFactura'=>$original['identity']['issue_date']];
+        $documents=[$original];
+        foreach($history as $id=>$proof){
+            if(($proof['schema']??null)!=='UC004_MEMBER_CORRECTION_V1'||($proof['mode']??null)!=='DIFERENCIES')
+                throw SifException::conflict('Only confirmed member differences may enter substitution base');
+            self::assertConfirmation($db,$id,$proof,$locked);
+            $delta=array_sum(array_map([self::class,'cents'],$proof['before']))-array_sum(array_map([self::class,'cents'],$proof['after']));
+            $documents[]=self::substitutionDocument($db,$id,'-'.self::money($delta),$locked,$identity);
+        }
+        return self::substitutionBase($documents,$before);
+    }
+
+    private static function withSubstitutionBase(array $payload,array $base):array
+    {
+        $payload['rectification']['invoices']=array_column($base['documents'],'identity');
+        $payload['rectification']['original_amounts']=$base['original_amounts'];
+        return $payload;
+    }
+
     /** Read ALTA-linked corrections in issuance order. Legacy full differences
-     * are terminal, and a substitution may only replace the untouched original. */
+     * are terminal; S is terminal and may replace a verified F1 + I base. */
     public static function correctionState(PDO $db,string $uuid,array $members,bool $locked,?string $replayKey=null):array
     {
         $balances=[];foreach($members as $id=>$row)$balances[$id]=$row['TOTAL'];
-        $history=[];$terminal=false;$replay=null;
+        $history=[];$terminal=false;$replay=null;$replayHistory=[];
         $suffix=$locked?' FOR UPDATE':'';
         $rows=self::rows($db,"SELECT r.UUID_FACTURA_RECTIFICATIVA,r.MODE_RECTIFICACIO,f.IDEMPOTENCY_KEY,
             f.TOTAL,f.ESTAT_FACTURA,f.TIPUS_SERIE,a.PAYLOAD_JSON
@@ -378,16 +462,30 @@ final class GroupedUc004Coverage
             }else{
                 $requested=[];
                 foreach(($proof['after']??[]) as $id=>$amount)$requested[]=['id_insc'=>$id,'final_amount'=>$amount];
-                if(($proof['mode']??null)==='SUBSTITUCIO'&&$history!==[])throw SifException::conflict('Substitution after prior grouped correction requires review');
-                if(!self::sameCorrection(self::correctionPlan($uuid,$balances,$requested,$payload),$proof))
+                $expected=self::correctionPlan($uuid,$balances,$requested,$payload);
+                if(($proof['mode']??null)==='SUBSTITUCIO'&&$history!==[]){
+                    $base=self::resolveSubstitutionBase($db,$uuid,$members,$history,$balances,$locked);
+                    $expected['substitution_base']=$base;
+                    $frozen=$record['fiscal_snapshot']['invoice']['rectification']??[];
+                    $mapped=$record['aeat']['record']??[];
+                    $identities=array_map(static fn($d)=>['IDEmisorFactura'=>$d['identity']['issuer_nif'],'NumSerieFactura'=>$d['identity']['number'],
+                        'FechaExpedicionFactura'=>$d['identity']['issue_date']],$base['documents']);
+                    if(!self::sameCorrection($frozen['invoices']??null,array_column($base['documents'],'identity'))
+                        ||!self::sameCorrection($frozen['original_amounts']??null,$base['original_amounts'])
+                        ||($mapped['TipoRectificativa']??null)!=='S'
+                        ||!self::sameCorrection($mapped['FacturasRectificadas']['IDFacturaRectificada']??null,$identities)
+                        ||!self::sameCorrection($mapped['ImporteRectificacion']??null,['BaseRectificada'=>$base['original_amounts']['taxable_base'],'CuotaRectificada'=>'0.00']))
+                        throw SifException::conflict('Substitution fiscal record differs from signed family base');
+                }
+                if(!self::sameCorrection($expected,$proof))
                     throw SifException::conflict('Grouped correction proof differs from fiscal chain');
             }
+            if($row['IDEMPOTENCY_KEY']===$replayKey){$replay=$proof;$replayHistory=$history;}
             $history[$row['UUID_FACTURA_RECTIFICATIVA']]=$proof;
-            if($row['IDEMPOTENCY_KEY']===$replayKey)$replay=$proof;
             $balances=$proof['after'];
             $terminal=$proof['mode']==='SUBSTITUCIO'||array_sum(array_map([self::class,'cents'],$balances))===0;
         }
-        return ['balances'=>$balances,'history'=>$history,'terminal'=>$terminal,'replay'=>$replay];
+        return ['balances'=>$balances,'history'=>$history,'terminal'=>$terminal,'replay'=>$replay,'replay_history'=>$replayHistory];
     }
 
     public static function prepareRectification(PDO $db,string $uuid,array $payload,array $input,bool $locked):array
@@ -409,19 +507,33 @@ final class GroupedUc004Coverage
         }
         if(!is_array($input['grouped_uc004_members'])||!str_starts_with($payload['idempotency_key']??'','RECTIFICATIVA|REF:'))
             throw SifException::conflict('Scoped grouped correction needs a unique reference');
-        if($replay===null&&($state['terminal']||(($payload['rectification']['mode']??null)==='SUBSTITUCIO'&&$state['history']!==[])))
-            throw SifException::conflict('Grouped correction would overlap a terminal or prior substitution base');
+        if($replay===null&&$state['terminal'])
+            throw SifException::conflict('Grouped correction would overlap a terminal base');
+        $history=$replay!==null?$state['replay_history']:$state['history'];
+        $before=$replay['before']??$state['balances'];
+        $substitution=($payload['rectification']['mode']??null)==='SUBSTITUCIO'&&$history!==[];
+        $base=$substitution?self::resolveSubstitutionBase($db,$uuid,$members,$history,$before,$locked):null;
+        if($substitution&&!str_starts_with((string)($input['reference']??''),'UC004-MEMBER:')
+            &&!isset($payload['grouped_uc004_correction']['substitution_base']))
+            throw SifException::conflict('Substitution after differences requires a family-bound proposal');
         if(str_starts_with((string)($input['reference']??''),'UC004-MEMBER:')){
             $request=$input['grouped_uc004_members'];
             usort($request,static fn($a,$b)=>$a['id_insc']<=>$b['id_insc']);
-            $reference='UC004-MEMBER:'.(new RectificationDecisionFingerprint())->calculate(['uuid'=>$uuid,
-                'before'=>$replay['before']??$state['balances'],'scope'=>$request,'mode'=>$payload['rectification']['mode'],'invoice_type'=>$payload['type']]);
+            $reference=self::proposalReference($uuid,$before,$request,$payload['rectification']['mode'],$payload['type'],$history);
             if(!hash_equals($reference,$input['reference']))throw SifException::conflict('Grouped proposal balance changed');
         }
-        $proof=self::correctionPlan($uuid,$replay['before']??$state['balances'],$input['grouped_uc004_members'],$payload);
+        $proof=self::correctionPlan($uuid,$before,$input['grouped_uc004_members'],$payload);
+        if($base!==null){$proof['substitution_base']=$base;$payload=self::withSubstitutionBase($payload,$base);}
         if($replay!==null&&!self::sameCorrection($replay,$proof))throw SifException::conflict('Grouped correction replay changed');
         $payload['grouped_uc004_correction']=$proof;
         return $payload;
+    }
+
+    public static function proposalReference(string $uuid,array $before,array $scope,string $mode,string $type,array $history):string
+    {
+        $input=['uuid'=>$uuid,'before'=>$before,'scope'=>$scope,'mode'=>$mode,'invoice_type'=>$type];
+        if($mode==='SUBSTITUCIO'&&$history!==[])$input['prior_differences']=$history;
+        return 'UC004-MEMBER:'.(new RectificationDecisionFingerprint())->calculate($input);
     }
 
     public static function assertRectification(PDO $db,string $uuid,array $payload,bool $locked):void

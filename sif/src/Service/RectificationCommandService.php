@@ -363,14 +363,15 @@ final class RectificationCommandService
                 (string) $payload['totals']['total']
             );
         } else {
-            $originalRecordTotal = $originalAeat['record']['ImporteTotal'] ?? null;
+            $familyBase=$payload['grouped_uc004_correction']['substitution_base']['original_amounts']['taxable_base']??null;
+            $originalRecordTotal = $familyBase ?? $originalAeat['record']['ImporteTotal'] ?? null;
             if (is_string($originalRecordTotal) || is_numeric($originalRecordTotal)) {
                 $effectTotal = (new RectificationFiscalEffectCalculator())->effect(
                     'SUBSTITUCIO',
                     (string) $payload['totals']['total'],
                     (string) $originalRecordTotal
                 );
-                $effectSource = 'IMMUTABLE_AEAT_ORIGINAL';
+                $effectSource = $familyBase!==null?'IMMUTABLE_AEAT_FAMILY':'IMMUTABLE_AEAT_ORIGINAL';
             } else {
                 $effectSource = 'IMMUTABLE_ORIGINAL_UNAVAILABLE';
             }
