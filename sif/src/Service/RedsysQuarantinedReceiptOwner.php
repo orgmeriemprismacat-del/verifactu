@@ -39,7 +39,9 @@ final class RedsysQuarantinedReceiptOwner
         try {
             if (!$db->beginTransaction()) throw new \RuntimeException('Quarantine transaction unavailable');
             try {
-                $out=(new PendingRefundCases($db))->recordQuarantinedReceiptReview($order,$roster,$apply);
+                $cases=new PendingRefundCases($db);
+                $out=$cases->recordQuarantinedReceiptReview($order,$roster,$apply);
+                if ($out==='REUSED') $out=$cases->resolveQuarantinedReceipt($order,$apply);
                 if ($apply ? !$db->commit() : !$db->rollBack()) throw new \RuntimeException('Quarantine transaction uncertain');
                 return $out;
             } catch (\Throwable $e) {
@@ -56,6 +58,13 @@ final class RedsysQuarantinedReceiptOwner
         $lock='sif:redsys:order:'.substr(hash('sha256',$order),0,40);
         $q=$db->prepare('SELECT IS_USED_LOCK(?)=CONNECTION_ID()');
         self::need($q->execute([$lock])&&(int)$q->fetchColumn()===1);
+        return self::currentProof($db,$order);
+    }
+
+    public static function currentProof(PDO $db,string $order):array
+    {
+        self::need($db->inTransaction());
+        CourseReceiptOwnershipJournal::assertEvidenceSifConnection($db);
         return self::proof($order,self::rows($db,'SELECT DS_ORDER,PAYLOAD_HASH,IMPORT,RESPONSE_CODE,SIGNATURE_VERSION,
             SIGNED_PAYLOAD_JSON,STATUS FROM redsys_signed_callback_evidence WHERE DS_ORDER=? ORDER BY PAYLOAD_HASH LIMIT 101 FOR UPDATE',[$order]));
     }
