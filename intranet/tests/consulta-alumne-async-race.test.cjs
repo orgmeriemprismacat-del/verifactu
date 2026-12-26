@@ -326,6 +326,7 @@ assert.equal(result(), '<div>E STUDENT</div>');
 
 click('#resultats-cerca .seleccionar', 'DNI-Q');
 pending.at(-1).resolve('<div>Q STUDENT</div>');
+values.set('#consulta-alumne-note-text:val','');
 
 // A second hide click while the first mutation is in flight must not
 // issue a second UPDATE. Completion unlocks the next legitimate action.
@@ -337,9 +338,31 @@ click('#observacions-generals .amagar-observacio', 'amagar-101');
 assert.equal(pending.length, hidePendingCount, 'double-click cannot duplicate a hide request');
 hideFirst.resolve({ok: true});
 click('#observacions-generals .amagar-observacio', 'amagar-102');
-assert.equal(pending.length, hidePendingCount + 2,
-    'after first hide, a new hide request and a notes refresh can proceed');
-pending.at(-1).resolve({ok: true});
+assert.equal(pending.length, hidePendingCount + 1,
+    'a second hide waits for the current notes refresh');
+pending.at(-1).resolve('<div class="v12-note-list w-100">Q NOTES</div>');
+click('#observacions-generals .amagar-observacio', 'amagar-102');
+assert.equal(pending.length,hidePendingCount+2);
+pending.at(-1).resolve({ok:true});
+pending.at(-1).resolve('<div class="v12-note-list w-100">Q NOTES UPDATED</div>');
+// An unconfirmed insert cannot be sent again; explicit read-only recovery unlocks it.
+values.set('#consulta-alumne-note-text:val','Observació incerta');
+click('#consulta-alumne-note-save');
+const lost=pending.at(-1);
+lost.resolve({ok:false});
+const beforeRecovery=pending.length;
+click('#consulta-alumne-note-save');
+assert.equal(pending.length,beforeRecovery);
+click('#observacions-generals .v12-retry-notes');
+assert.equal(pending.at(-1).name,'notes');
+click('#consulta-alumne-note-save');
+assert.equal(pending.length,beforeRecovery+1);
+pending.at(-1).resolve('<div>Unexpected authentication page</div>');
+click('#consulta-alumne-note-save');
+assert.equal(pending.length,beforeRecovery+1,'invalid response cannot unlock the note');
+click('#observacions-generals .v12-retry-notes');
+pending.at(-1).resolve('<div class="v12-note-list w-100">Q VERIFIED NOTES</div>');
+values.set('#consulta-alumne-note-text:val','');
 
 // Resetting filters must invalidate a pending search, not resurrect results.
 values.set('#mostrar-alumne #dni:val', 'DNI-F');

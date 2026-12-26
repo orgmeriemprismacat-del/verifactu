@@ -1076,6 +1076,9 @@
     var viewRequest = null;
     var notesRequest = null;
     var noteMutationInFlight = false;
+    var noteReadPending = false;
+    var noteReadFailed = false;
+    var noteUncertain = false;
     var academicDetailVersion = 0;
     var academicDetailRequest = null;
     var campusRequest = null;
@@ -1105,6 +1108,7 @@
             payer.trigger(closing);
             if (closing.isDefaultPrevented()) return false;
         }
+        if (noteUncertain && !window.confirm('Hi ha una observació amb resultat no confirmat. Vols sortir sense verificar-la?')) return false;
         if (personalEditor || String($('#consulta-alumne-note-text').val() || '').trim()) {
             if (!window.confirm('Descartar els canvis sense desar?')) return false;
             clearPersonalEditor();
@@ -1946,6 +1950,8 @@
         cancelPending(searchRequest);
         cancelPending(viewRequest);
         cancelPending(notesRequest);
+        notesRequest = null;
+        noteReadPending = noteReadFailed = noteUncertain = false;
         return navigationVersion;
     }
     function clearSelectedHash() {
@@ -2083,23 +2089,64 @@
                 notice(errorMessage(xhr, 'No s’ha pogut completar la cerca.'), true);
             });
     }
+    function noteActionsBlocked() {
+        return noteMutationInFlight || noteReadPending || noteReadFailed || noteUncertain;
+    }
+    function syncNoteControls() {
+        var blocked=noteActionsBlocked();
+        $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio, #consulta-alumne-note-save').prop('disabled',blocked);
+        $('#consulta-alumne-note-text').prop('readonly',noteMutationInFlight || noteUncertain);
+        $('#consulta-alumne-note-cancel').prop('disabled',noteMutationInFlight || noteUncertain);
+        $('#observacions-generals .v12-retry-notes').prop('disabled',noteMutationInFlight || noteReadPending);
+    }
+    function uncertainNote(xhr, fallback) {
+        noteUncertain=true;
+        var section=$('#observacions-generals');
+        section.find('.v12-note-recovery').remove();
+        section.append($('<div class="v12-note-recovery alert alert-warning w-100" role="status"></div>')
+            .text(errorMessage(xhr,fallback)+' Revisa l’històric abans de repetir l’acció; podria haver-se registrat.')
+            .append(' ', $('<button type="button" class="btn btn-outline-primary btn-sm v12-retry-notes"></button>').text('Torna a consultar sense reenviar')));
+        notice('Resultat de l’observació no confirmat. Revisa l’històric.',true);
+        syncNoteControls();
+    }
     function loadNotes() {
         var dni = currentDni;
-        if (!dni) return;
+        if (!dni || noteReadPending) return;
         var version = navigationVersion;
-        cancelPending(notesRequest);
-        notesRequest = read('notes', { dni: dni }).done(function (html) {
-            if (version !== navigationVersion || currentDni !== dni) return;
+        noteReadPending=true;
+        syncNoteControls();
+        var request=read('notes', { dni: dni });
+        notesRequest=request;
+        function readFailed(message) {
+            noteReadFailed=true;
+            // Keep the draft and previous journal visible; neither is new proof.
+            var section=$('#observacions-generals');
+            section.find('.v12-note-recovery').remove();
+            section.append($('<div class="v12-note-recovery alert alert-warning w-100" role="status"></div>')
+                .text(message).append(' ', $('<button type="button" class="btn btn-outline-primary btn-sm v12-retry-notes"></button>').text('Torna-ho a provar')));
+        }
+        request.done(function (html) {
+            if (version !== navigationVersion || currentDni !== dni || notesRequest!==request) return;
+            if (typeof html!=='string' || !html.includes('class="v12-note-list w-100"') || (noteUncertain && html.includes('Històric massa extens.'))) {
+                readFailed('No s’ha pogut verificar l’històric complet de les observacions.');
+                return;
+            }
+            noteReadFailed=noteUncertain=false;
             $('#observacions-generals').html(html);
             decorateProfileSections();
             enableVisibleEditors();
         }).fail(function (xhr, status) {
-            if (status === 'abort' || version !== navigationVersion) return;
-            $('#observacions-generals').empty().append($('<p class="titol-apartat"></p>').text('Observacions generals'), $('<p class="alert alert-warning w-100" role="status"></p>').text(errorMessage(xhr, 'No s’han pogut actualitzar les observacions.')).append(' ', $('<button type="button" class="btn btn-outline-primary btn-sm v12-retry-notes"></button>').text('Torna-ho a provar')));
+            if (status === 'abort' || version !== navigationVersion || currentDni!==dni || notesRequest!==request) return;
+            readFailed(errorMessage(xhr, 'No s’han pogut actualitzar les observacions.'));
+        }).always(function () {
+            if(notesRequest!==request || version!==navigationVersion || currentDni!==dni)return;
+            notesRequest=null;
+            noteReadPending=false;
+            syncNoteControls();
         });
     }
     function createNoteEditor() {
-        if (!canEdit || $('#consulta-alumne-note-editor').length) return;
+        if (!canEdit || noteActionsBlocked() || personalEditor || $('#consulta-alumne-note-editor').length) return;
         expandProfileSection('observacions-generals');
         var $editor = $('<div id="consulta-alumne-note-editor" class="w-100 my-2 p-2 border rounded"></div>');
         $editor.append($('<label class="d-block" for="consulta-alumne-note-text"></label>').text('Nova observació general'));
@@ -2356,12 +2403,17 @@
                 (count ? ' (' + count + ')' : ''));
         });
         $('.mainpanel').on('click', '#observacions-generals .afegir-observacio', createNoteEditor);
-        $('.mainpanel').on('click', '#observacions-generals .v12-retry-notes', loadNotes);
+        $('.mainpanel').on('click', '#observacions-generals .v12-retry-notes', function () {
+            if (noteMutationInFlight || noteReadPending) return;
+            if (noteUncertain && String($('#consulta-alumne-note-text').val()||'').trim() &&
+                !window.confirm('La reconsulta no torna a enviar l’observació. Si vols conservar el text, copia’l abans de continuar. Vols consultar l’històric?')) return;
+            loadNotes();
+        });
         $('.mainpanel').on('click', '#consulta-alumne-note-cancel', function () {
-            if (!noteMutationInFlight) $('#consulta-alumne-note-editor').remove();
+            if (!noteMutationInFlight && !noteUncertain) $('#consulta-alumne-note-editor').remove();
         });
         $('.mainpanel').on('click', '#consulta-alumne-note-save', function () {
-            if (noteMutationInFlight || !canEdit) return;
+            if (noteActionsBlocked() || !canEdit || personalEditor) return;
             var note = $('#consulta-alumne-note-text').val().trim();
             if (!note) {
                 notice('Escriu el text de l’observació.', true);
@@ -2370,38 +2422,40 @@
             var dni = currentDni;
             if (!dni) return;
             noteMutationInFlight = true;
-            var $save = $(this).prop('disabled', true);
+            syncNoteControls();
             write('add_note', { dni: dni, observacio: note }).done(function (reply) {
                 if (currentDni !== dni) return;
-                if (!reply || reply.ok !== true) { notice('No s’ha confirmat l’observació.', true); return; }
+                if (!reply || reply.ok !== true) { uncertainNote(null,'No s’ha confirmat l’observació.'); return; }
                 $('#consulta-alumne-note-editor').remove();
                 loadNotes();
                 notice('Observació afegida.', false);
             }).fail(function (xhr) {
                 if (currentDni !== dni) return;
-                notice(errorMessage(xhr, 'No s’ha pogut afegir l’observació.'), true);
+                uncertainNote(xhr,'No s’ha pogut confirmar l’observació.');
             }).always(function () {
                 noteMutationInFlight = false;
-                $save.prop('disabled', false);
+                syncNoteControls();
             });
         });
         $('.mainpanel').on('click', '#observacions-generals .amagar-observacio', function () {
-            if (!canEdit || noteMutationInFlight) return;
+            if (!canEdit || noteActionsBlocked() || personalEditor || String($('#consulta-alumne-note-text').val() || '').trim()) return;
             var id = String($(this).attr('id') || '').replace(/^amagar-/, '');
             if (!/^[1-9][0-9]{0,9}$/.test(id) || !window.confirm('Vols ocultar aquesta observació?')) return;
             var dni = currentDni;
             if (!dni) return;
             noteMutationInFlight = true;
+            syncNoteControls();
             write('hide_note', { id: id, dni: dni }).done(function (reply) {
                 if (currentDni !== dni) return;
-                if (!reply || reply.ok !== true) { notice('No s’ha confirmat que s’hagi ocultat l’observació.', true); return; }
+                if (!reply || reply.ok !== true) { uncertainNote(null,'No s’ha confirmat que s’hagi ocultat l’observació.'); return; }
                 loadNotes();
                 notice('Observació ocultada.', false);
             }).fail(function (xhr) {
                 if (currentDni !== dni) return;
-                notice(errorMessage(xhr, 'No s’ha pogut ocultar l’observació.'), true);
+                uncertainNote(xhr,'No s’ha pogut confirmar l’ocultació.');
             }).always(function () {
                 noteMutationInFlight = false;
+                syncNoteControls();
             });
         });
         $('.mainpanel').on('click', '.prisma-edit-general', function () {

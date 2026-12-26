@@ -27,7 +27,7 @@ final class IntranetStudentListReader
         $columns=['dni'=>0,'nom'=>1,'cog'=>2];
         if (!isset($columns[$order]) || !in_array($asc,[0,1],true)) throw new InvalidArgumentException('Ordre invàlid',422);
         $column=$columns[$order];
-        usort($rows,static fn(array $a,array $b):int=>($a[$column]<=>$b[$column]) ?: strcmp($a[0],$b[0]));
+        usort($rows,static fn(array $a,array $b):int=>strnatcasecmp($a[$column],$b[$column]) ?: strcmp($a[0],$b[0]));
         if ($asc===0) $rows=array_reverse($rows);
         $esc=static fn(string $v):string=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         $html='<table class="table table-striped table-hover table-order text-center"><thead><tr>';

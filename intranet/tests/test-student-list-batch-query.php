@@ -26,4 +26,9 @@ foreach ([0, -1, 201] as $n) {
 $check(count(array_chunk(range(1, 300), IntranetStudentListReader::BATCH_SIZE)) === 2, '300 inputs: two batches');
 $check(count(array_chunk(range(1, 2000), IntranetStudentListReader::BATCH_SIZE)) === 10, '2000 inputs: ten batches');
 $check(IntranetStudentListReader::read([]) === [], 'Empty list requires no database');
-echo 'STUDENT_LIST_BATCH_QUERY: ' . $checks . ' PASS (PHP CLI; SQL generation only, no MySQL)' . PHP_EOL;
+$rows=[['D3','alumne 10','z'],['D2','Alumne 2','z'],['D1','alumne 2','z']];
+$asc=IntranetStudentListReader::render($rows,'nom',1);
+$desc=IntranetStudentListReader::render($rows,'nom',0);
+$check(strpos($asc,'id="D1"')<strpos($asc,'id="D2"') && strpos($asc,'id="D2"')<strpos($asc,'id="D3"'),'Original natural insensitive order and deterministic tie-breaker');
+$check(strpos($desc,'id="D3"')<strpos($desc,'id="D2"') && strpos($desc,'id="D2"')<strpos($desc,'id="D1"'),'Reverse natural order');
+echo 'STUDENT_LIST_BATCH_QUERY: ' . $checks . ' PASS (PHP CLI; SQL generation and rendering, no MySQL)' . PHP_EOL;
