@@ -378,3 +378,5 @@ El recompte és de files agrupades de treball, **no** una mesura percentual de c
 - **FAC-009 / FAC-013 / FAC-021 / AL-022 — 26/12/2026:** romanent UC004 seqüencial per membre, agrupades amb IDPAG diferents, fons previs íntegrament atribuïts i diferències acreditades; afiliació USOC validada. Substitucions, diners no conciliats i topologies especialistes no generalitzades. Codi candidat DEV; proves físiques pendents; cap flag activat.
 
 - FAC-009/FAC-013/FAC-021/AL-022 (2026-12-26): ampliació UC004 a substitució agrupada acreditada i lots històrics íntegres vinculats, validació de continuïtat PACK/GRUP i USOC entitat. No es declara tancat el terminal compartit, REGAL parcial, USOC alumne parcial ni l'atribució històrica encara no acreditada. Vegeu decisió UC004 de 2026-12-25.
+
+- **26/12/2026 · AL-012/AL-022/FAC-044:** [propietari monetari USOC entitat](../01-governanca/DEC-USOC-ENTITY-REFUND-OWNER-2026-12-26.md), connectat a UC013 preflight i execució; no crea lots d'alumne. Executor individual FAC044 i validació física pendents; cap flag activat.

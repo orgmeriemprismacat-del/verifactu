@@ -68,3 +68,7 @@ La substitució agrupada amb prova UC004 pot publicar i recuperar el romanent ma
 ### 2026-12-26 — lots originals dividits i delta d'assignació històrica
 
 Aprovació expressa de Meriem: completar terminals i casos especials, mode transitori, cap flag. En aquesta ampliació els lectors i el propietari de cobrament natiu PACK/GRUP utilitzen la vista fiscal de fragments instal·lada, amb conservació de l'import original, identitat de propietari/rebut/matrícula, límits de línia i bloqueig del moviment físic; la recuperació històrica reconeix una assignació prèvia positiva inferior al lot fiscal acreditat i afegeix només el delta, preservant tipus i rebut originals. No es creen cobraments ni factures per reparar aquesta assignació. La prova no-DB cobreix 15 casos, més suites UC016/UC088. No s'activen flags, no s'apliquen migracions. Resten terminal d'enllaç unificat IDPAG i rectificacions PACK/GRUP, REGAL amb múltiples cobraments, quota alumne USOC parcial, historial sense evidència d'origen o amb disposicions no reconciliades. Pendent validació fiscal dels supòsits especials i MySQL/TPV físic; NO GO operatiu.
+
+### 26/12/2026 — propietari monetari USOC entitat
+
+[Decisió específica](DEC-USOC-ENTITY-REFUND-OWNER-2026-12-26.md): preflight i execució UC013 amb compte independent, cap lot de matrícula. Executor individual FAC044 pendent. Gates preservats, QA física NV.
