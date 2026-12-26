@@ -72,3 +72,8 @@ Aprovació expressa de Meriem: completar terminals i casos especials, mode trans
 ### 26/12/2026 — propietari monetari USOC entitat
 
 [Decisió específica](DEC-USOC-ENTITY-REFUND-OWNER-2026-12-26.md): preflight i execució UC013 amb compte independent, cap lot de matrícula. Executor individual FAC044 pendent. Gates preservats, QA física NV.
+
+## 26/12/2026 — REGAL des de factura manual (candidat DEV)
+
+- Emissió íntegra per transferència confirmada: previsualització sense escriptures, mateix bloqueig nominal de REGAL que el TPV, propietari comercial original o preparació nativa després de la confirmació. La F1, CHARGE, assignació, dret REGAL i ACK es confirmen en una mateixa transacció SIF. Es verifica el dret i el rebut original en recuperar. Sense nova numeració en una recuperació incerta.
+- Mateix gate especialista DEV i permisos d'emissió i conciliació, sense alterar flags. Qualsevol historial TPV, imports parcials, cobertura existent, propietari ambigu o contradicció queda en conciliació. Correu sota gate existent. Projecció WEB FACT_REL i proves físiques MySQL/HTTP/concurrència pendents; no GO.

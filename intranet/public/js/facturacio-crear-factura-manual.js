@@ -2099,7 +2099,7 @@
           l.append(select);previewBox.append(l,sample);
         }
         if(r.execution_available!==true||!validFiscalUuid(r.command_id)){
-          previewBox.append(node('p',item.kind==='REGAL'?'Mode transitori: emissió/cobrament REGAL pendent de qualificació del propietari comercial.':'Mode transitori: terminal USOC desactivat.','manual-note'));return;
+          previewBox.append(node('p',item.kind==='REGAL'?(operation==='ISSUE'?'Mode transitori: emissió REGAL no autoritzada en aquest entorn.':'Mode transitori: cobrament parcial REGAL pendent de conciliació.'):'Mode transitori: terminal USOC desactivat.','manual-note'));return;
         }
         const check=node('input');check.type='checkbox';const label=node('label',transfer?'He comprovat el cobrament bancari original, la referència, la titularitat i l’import.':'Confirmo les dades fiscals i l’obligació de l’entitat.');
         label.prepend(check);const send=node('button',operation==='ISSUE'?'Confirmar emissió':'Confirmar cobrament','manual-button');send.type='button';

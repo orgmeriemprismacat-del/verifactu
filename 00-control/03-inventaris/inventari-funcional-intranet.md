@@ -382,3 +382,5 @@ El recompte és de files agrupades de treball, **no** una mesura percentual de c
 - **26/12/2026 · AL-012/AL-022/FAC-044:** [propietari monetari USOC entitat](../01-governanca/DEC-USOC-ENTITY-REFUND-OWNER-2026-12-26.md), connectat a UC013 preflight i execució; no crea lots d'alumne. Executor individual FAC044 i validació física pendents; cap flag activat.
 
 - **26/12/2026 · AL-012/AL-022/FAC-044:** [executor individual especialista](../01-governanca/DEC-INTRA-INDIVIDUAL-SPECIALIST-CANCELLATION-2026-12-26.md): PACK/GRUP/afiliació USOC, reserva per titular i ACK acadèmic; preparació/confirmació al modal existent. Configuració privada i DDL candidats, notificacions i handoff de quota finançada pendents, QA física NV, flags intactes.
+
+> **26/12/2026 · FAC-036/FAC-013:** emissió manual REGAL íntegra candidata DEV, amb preparació comercial nativa, confirmació F1/CHARGE/dret conjunta i recuperació del comandament; [decisió](../01-governanca/DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md). Parcials, projecció WEB i validació física pendents; cap flag.

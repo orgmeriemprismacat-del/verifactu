@@ -5240,3 +5240,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 **Acord exprés de Meriem:** completar els quatre pendents en transició, cap flag. [Disposició independent](./DEC-INTRA-FAC044-INDEPENDENT-DISPOSITION-2026-12-26-01.md): recepció de dues fonts signades, revisió terminal NO_CAPTURE o ACCOUNTED_NO_REFUND_DUE, cinc canals, graf fiscal complet i fence UC071 revalidable. Resta aplicació de nous moviments, especialistes monetaris fora CUR010 i UC071 ampliat. NO GO operatiu.
 
 - **26/12/2026 · DEC-INTRA-INDIVIDUAL-SPECIALIST-CANCELLATION-2026-12-26:** [baixa especialitzada individual](DEC-INTRA-INDIVIDUAL-SPECIALIST-CANCELLATION-2026-12-26.md), acord exprés de Meriem; gates intactes, propietari privat i DDL a provisionar, USOC entitat FAC044 i QA física pendents.
+
+- 26/12/2026 — [DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): candidat d'emissió manual íntegra REGAL amb propietari natiu, cobrament i dret atòmics. Cap flag ni GO; projecció WEB i proves físiques pendents.
