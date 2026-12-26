@@ -776,3 +776,8 @@ Base main `701b6d852db3ebe11b0cf8d8933207684e347827`; #2181 @99b37d6, #2182 @9bd
 ## 26/12/2026 · UC071 ordinari multiàmbit amb documents existents
 
 [DEC-INTRA-FAC044-UC071-ORDINARY-SCOPE-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-UC071-ORDINARY-SCOPE-2026-12-26-01.md). Executor privat, mapping original independent, segells i PREPARE/ACK, control de disponibilitat i reserva de l'excedent atòmics. 261 assercions pures i 7 lint PASS. Cap flag ni cron canviat. No QA MySQL8/HTTP. NO GO global: resta atribució amb saldo preexistent, especialistes i aprovacions/connexió pública que requereixen nous efectes fiscals.
+
+
+## 26/12/2026 · Custòdia CURS amb saldo preexistent
+
+[DEC-INTRA-FAC044-CUSTODY-PREEXISTING-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-PREEXISTING-2026-12-26-01.md). Fraccions prèvies directes de la mateixa F1 verificades individualment, graf signat i projecció absoluta; WEB conciliat no es torna a incrementar. 4 lint i 11 grups purs PASS. MySQL8/HTTP NV, flags i crons intactes. Resta grafs complexos i terminals especialistes sense reserva acreditada. NO GO global.
