@@ -199,7 +199,24 @@ try {
                 default=>['action','uuid_factura','proposal_uuid']};
             if(array_keys($input)!==$allowed)throw new InvalidArgumentException('Dades rectificatives no vàlides',422);
             $uuid=ManualWorkspaceRectificationSession::selected($_SESSION,$rectActor,$input['uuid_factura']);
-            if($action==='RECTIFICATION_WORKSPACE_OPEN')$response=$present($uuid,$getContext($uuid));
+            if($action==='RECTIFICATION_WORKSPACE_OPEN'){
+                $context=$getContext($uuid);
+                $response=$present($uuid,$context);
+                if(($context['state']??null)==='NONE'||is_array($context['execution']??null)){
+                    // Optional recovery: UC005 readers need not have UC074 rights.
+                    try{
+                        $proposal=$call(['action'=>'proposal_status','uuid_factura'=>$uuid]);
+                        $preview=$proposal['preview']??null;
+                        if(($proposal['state']??null)==='PROPOSED'&&is_array($proposal['cancellation_binding']??null)&&is_array($preview)
+                            &&($proposal['cancellation_binding']['original']??null)===$uuid){
+                            $response=['ok'=>true,'status'=>'RECTIFICATION_RECIPIENT_PREVIEW','uuid_factura'=>$uuid,
+                                'billing'=>$preview['billing'],'totals'=>$preview['totals'],'lines'=>$preview['lines'],
+                                'member_effect'=>$preview['member_effect'],
+                                'proposal_uuid'=>getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')==='1'?$proposal['proposal_uuid']:null];
+                        }
+                    }catch(RuntimeException){}
+                }
+            }
             elseif($action==='RECTIFICATION_WORKSPACE_GROUP_MEMBERS'){
                 $response=$call(['action'=>'grouped_members','uuid_factura'=>$uuid]);
             }elseif($action==='RECTIFICATION_WORKSPACE_GROUPED'){

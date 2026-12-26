@@ -168,7 +168,7 @@ final class IntranetCancellationCommand
                 continue;
             }
             if ($role==='ROOT') ++$roots;
-            if (($doc['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT') $issues[]='SHARED';
+            if (!in_array($doc['enrollment_attribution']??null,['EXCLUSIVE_OR_SINGLE_ENROLLMENT','GROUPED_UC004_MEMBER'],true)) $issues[]='SHARED';
             $documents[]=['role'=>$role,'number'=>$doc['num_visible'],'total'=>$total];
         }
         if (($snapshot['related_invoice_count']??null)!==count($documents)
@@ -177,7 +177,16 @@ final class IntranetCancellationCommand
         if ($roots>1) $issues[]='MULTIPLE';
         if ($documents) $issues[]=count($documents)>$roots?'RECTIFIED':'CLASSIFY';
         if ($paid>0) $issues[]='APPROVAL';
-        return ['documents'=>$documents,'issues'=>array_values(array_unique($issues)),
+        $root=$snapshot['fiscal_roots'][0]??[];
+        $grouped=null;
+        if ($roots===1 && ($snapshot['fund_attribution_review_required']??null)===false
+            && ($snapshot['invoice_before_payment_detected']??null)===true
+            && ($root['enrollment_attribution']??null)==='GROUPED_UC004_MEMBER'
+            && ($root['estat_factura']??null)==='ISSUED'
+            && is_string($root['member_fiscal_net']??null)
+            && preg_match('/^(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$root['member_fiscal_net'])
+            && $root['member_fiscal_net']!=='0.00') $grouped=['current_amount'=>$root['member_fiscal_net']];
+        return ['documents'=>$documents,'issues'=>array_values(array_unique($issues)),'grouped_rectification'=>$grouped,
             'refund'=>$intent['refund'],'keep'=>$intent['keep'],'hold'=>$intent['hold']];
     }
 
@@ -473,7 +482,7 @@ final class IntranetCancellationCommand
         ?array $batch,?Closure $batchGuard): array
     {
         if (!self::enabled()) throw new RuntimeException('Baixa no habilitada',503);
-        self::ensure(in_array($action,['prepare','resume','confirm'],true)
+        self::ensure(in_array($action,['prepare','resume','confirm','propose_rectification'],true)
             && ($action!=='resume' || $payload===[]),'Acció de baixa no vàlida.');
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
         $db=EnrollmentCancellationRuntime::webForCancellation();
@@ -498,6 +507,7 @@ final class IntranetCancellationCommand
                     'La matrícula no pertany al cens original del lot.');
             }
             if ($job && $job['phase']==='COMPLETE' && $row['state']==='X') return ['ok'=>true,'phase'=>'COMPLETE'];
+            if ($action==='propose_rectification') self::ensure($batch===null && $job && $job['phase']==='REVIEW','Cal una revisió de baixa oberta.');
             $recovery=$job && in_array($job['phase'],['ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true);
             // Once the academic ACK is durable, recover notifications without
             // consulting a potentially unavailable payment projection. Paid
@@ -602,6 +612,26 @@ final class IntranetCancellationCommand
                 $digest=$job['input_hash'];
                 self::ensure(is_array($intent));
                 $intent=self::restoreIntent($intent,$digest);
+            }
+            if ($action==='propose_rectification') {
+                self::ensure($batch===null && $job && $job['phase']==='REVIEW' && in_array($row['state'],['0','1'],true) && $paid===$intent['paid'],
+                    'Cal una revisió de baixa oberta.');
+                $keys=['final_amount','mode','type','facts'];
+                self::ensure(count($payload)===count($keys) && !array_diff($keys,array_keys($payload))
+                    && is_string($payload['final_amount']) && preg_match('/^(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$payload['final_amount'])
+                    && in_array($payload['mode'],['DIFERENCIES','SUBSTITUCIO'],true)
+                    && in_array($payload['type'],['R1','R3','R4'],true)
+                    && is_string($payload['facts']) && mb_strlen(trim($payload['facts']))>=12 && mb_strlen($payload['facts'])<=4000,
+                    'Completa les dades i el motiu fiscal de la proposta.');
+                $reply=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                    ['action'=>'propose_grouped_rectification','request_id'=>$job['request_id'],'id_insc'=>$id,
+                     'preview_only'=>getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')!=='1']+$payload);
+                self::ensure(($reply['_http_status']??null)===200 && ($reply['ok']??null)===true
+                    && ($reply['cancellation_request']??null)===$job['request_id']
+                    && in_array($reply['state']??null,['PREVIEW_ONLY','PROPOSED'],true),
+                    'No es pot validar la proposta fiscal. Revisa la baixa i la factura original.');
+                return ['ok'=>true,'phase'=>'REVIEW','proposal_state'=>$reply['state'],
+                    'number'=>$reply['num_visible_rectificada'],'total'=>$reply['totals']['total']??null];
             }
             $ticket=hash('sha256',$request.$digest.($job['source_hash']??$hash));
             $phase=$job['phase']??'PREPARING';

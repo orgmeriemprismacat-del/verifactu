@@ -9,3 +9,5 @@
 - Alternatives descartades: carregar el total F1 original com a deute vigent, moure els lots a la nova R, imputar saldo per FIFO a una matrícula no seleccionada o inferir l'abast d'una rectificativa per l'import.
 - Pendent implementació: productor de proposta de rectificació integrat directament a Baixes; el flux de Baixes consumeix la prova de la rectificativa emesa però no crea automàticament la proposta. Validació fiscal de classificacions i representació documental, QA real de concurrència MySQL, HTTP, DEV/PRE/PROD, desplegament i proves d'integració pendents. No es declara tancament operatiu.
 - Evidència: suite uc004-grouped-lifecycle-no-db.php (38 PASS), sintaxi PHP WASM i Node. Sense canvi d'ACL, flags, migracions, crons ni execució de cobrament/retorn.
+
+**Actualització 2026-12-26:** la proposta directa des de Baixes i el cas S després d'I confirmades es desenvolupen a [DEC-UC004-RECTIFICACIO-BAIXES-S-2026-12-26-01](DEC-UC004-RECTIFICACIO-BAIXES-S-2026-12-26-01.md). Els bloquejos de l'apartat corresponent se substitueixen per aquesta decisió acotada; l'acceptació fiscal i operativa i els gates continuen pendents.

@@ -276,7 +276,7 @@ try {
         }
         if ($action === 'cancellation_command') {
             if (!$hasExactFields($input,['id','dni','action','payload'])
-                || !in_array($input['action'],['prepare','resume','confirm'],true)
+                || !in_array($input['action'],['prepare','resume','confirm','propose_rectification'],true)
                 || !is_array($input['payload']) || ($input['action']==='resume' && $input['payload']!==[])) {
                 throw new RuntimeException('Ordre de baixa invàlida',422);
             }

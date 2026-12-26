@@ -13,3 +13,5 @@ Petició expressa de Meriem: implementar rectificatives parcials i per substituc
 ## Validació i pendents
 
 30 assercions pures PHP WASM (19 existents i 11 noves) i lint; no acrediten SQL ni transaccions MySQL. Mantenir pendent QA DEV amb dues sessions, aprovació real UC074/UC005, cobrament, PDF, baixa pagada i no pagada, UC028/FAC044 i devolució real. Pendent selector de membres a la UI, productor automàtic d'aprovació des de Baixes, successora S/cobrament dels membres restants, múltiples rectificatives per a una mateixa baixa i especialistes PACK/GRUP/USOC. No declarar tancament funcional ni activar gates.
+
+**Actualització 2026-12-26:** la proposta directa des de Baixes i el cas S després d'I confirmades es desenvolupen a [DEC-UC004-RECTIFICACIO-BAIXES-S-2026-12-26-01](DEC-UC004-RECTIFICACIO-BAIXES-S-2026-12-26-01.md). Els bloquejos de l'apartat corresponent se substitueixen per aquesta decisió acotada; l'acceptació fiscal i operativa i els gates continuen pendents.
