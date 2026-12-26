@@ -152,7 +152,7 @@ final class IntranetLinkedAcademicIdentityWriter
         self::engine($db,'sif_dev','sif_audit_event');
         $previous=self::previous($db,$id,$source,$discovery['source']);
         self::check($previous===null||$previous['revision']<$revision+1);
-        $oldEmail=$previous['email']??$source['CORREU'];
+        $oldEmail=$previous===null?$source['CORREU']:$previous['email'];
         $newEmail=$change['correu'];
         $type=$discovery['source'];$order=(int)$raw['IDPAG'];
         $payContact='NONE';$challenges=[];$membersPay=[];$contacts=[];$changesRecipient=false;

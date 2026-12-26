@@ -104,6 +104,18 @@ final class StudentEconomicReadRepository
         ];
     }
 
+    /** No family lookup or optional profile columns are required for an
+     * explicitly selected enrollment's fiscal document reference. */
+    public function findDocumentAnchor(\PDO $legacyDb,int $id):array
+    {
+        if ($id<1||$id>2147483647) throw SifException::validation('Invalid enrollment id');
+        $rows=$this->readIdentityRows($legacyDb,'SELECT ID,DNI FROM inscripcions WHERE ID=? LIMIT 2',[$id]);
+        if (count($rows)!==1||(string)($rows[0]['ID']??'')!==(string)$id
+            ||!is_string($rows[0]['DNI']??null)||trim($rows[0]['DNI'])==='')
+            throw SifException::notFound('Student enrollment not found or ambiguous');
+        return ['ID'=>$id,'DNI'=>$rows[0]['DNI']];
+    }
+
     public function findInvoiceUuidsForEnrollments(\PDO $db, array $enrollmentIds): array
     {
         $ids = $this->positiveInts($enrollmentIds);

@@ -161,18 +161,34 @@ final class IntranetAcademicIdentityProjection
 
     public static function searchAliases(string $field,string $value): array
     {
-        if (!self::readable() || !in_array($field,['dni','email'],true)) return [];
+        $result=self::searchAliasEvidence($field,$value);
+        if ($result['partial']) self::conflict();
+        return $result['ids'];
+    }
+
+    /** Keep verified alias matches when a different historical anchor is stale. */
+    public static function searchAliasEvidence(string $field,string $value):array
+    {
+        if (!self::readable() || !in_array($field,['dni','email'],true)) return ['ids'=>[],'partial'=>false];
         return self::read(static function(mysqli $db) use($field,$value):array {
             $predicate=$field==='dni'?'p.ACADEMIC_DNI LIKE ?':'LOWER(p.ACADEMIC_EMAIL) LIKE LOWER(?)';
             $rows=self::rows($db,self::projectedSql($db)." WHERE $predicate LIMIT 2001",'s',['%'.$value.'%']);
             if (count($rows)>2000) throw new RuntimeException('Acota la cerca de correccions acadèmiques',413);
-            $ids=[];
-            foreach ($rows as $row) {
-                $effective=self::effective($row);
-                $ids[]=$effective['historical_dni'];
-            }
-            return array_values(array_unique($ids));
+            return self::aliasEvidence($rows);
         });
+    }
+
+    private static function aliasEvidence(array $rows):array
+    {
+        $ids=[];$partial=false;
+        foreach ($rows as $row) {
+            try { $ids[]=self::effective($row)['historical_dni']; }
+            catch (RuntimeException $error) {
+                if ($error->getCode()!==409) throw $error;
+                $partial=true;
+            }
+        }
+        return ['ids'=>array_values(array_unique($ids)),'partial'=>$partial];
     }
 
     private static function query(PDO $db,string $sql,array $args=[]): PDOStatement

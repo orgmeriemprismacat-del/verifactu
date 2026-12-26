@@ -55,6 +55,14 @@ for(const stage of ['ACL','INPUT','READER','ECONOMIC_EVIDENCE','TERMS','REFUNDS'
     assert(gateway.includes(`$stage = 'COURSE_CHANGE_${stage}'`));
 assert(gateway.includes('use (&$stage): void { $stage = $checkpoint; }'));
 assert(gateway.includes('stage=\' . $stage'));
+const diagnostic=gateway.slice(gateway.indexOf("$courseChangeDiagnostic = '';"),gateway.indexOf("error_log('INTRA_DEV_STUDENT_CONSULTATION_FAIL"));
+for(const kind of ['MISSING_METHOD','MISSING_FUNCTION','MISSING_TYPE','REQUIRE_FAILED','MISSING_CONSTANT','TYPE_ERROR','PARSE_ERROR','OTHER_PHP_ERROR']) assert(diagnostic.includes(`'${kind}'`));
+assert(diagnostic.includes('basename($error->getFile())'));
+assert(diagnostic.includes("php_kind='.$kind.' php_site='.$safeFile.':'.$error->getLine()"));
+assert(diagnostic.includes('&& $error instanceof Error'));
+assert(!diagnostic.includes('getTrace') && !diagnostic.includes('error_log('));
+const log=gateway.slice(gateway.indexOf("error_log('INTRA_DEV_STUDENT_CONSULTATION_FAIL"));
+assert(log.includes('. $courseChangeDiagnostic') && !log.slice(0,log.indexOf('$fail(')).includes('getMessage()'));
 assert(gateway.includes("$status >= 500 ? 'Consulta d’alumne temporalment no disponible. Referència: '"));
 assert(source.includes("button(review,'Confirma el canvi · Pendent de validació',null,true).disabled=true"));
 assert(!gateway.includes("'course_change_command'"));

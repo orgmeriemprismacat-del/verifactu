@@ -36,6 +36,20 @@ try {
     IntranetEnrollmentEconomicHistory::project($partial,42,'TEST');
     throw new LogicException('Incomplete full history accepted');
 } catch (UnexpectedValueException) {}
+$narrow=$partial;
+$narrow['coverage']='SELECTED_DOCUMENTS';
+$narrow['person']['enrollment_ids']=[42];
+$narrow['invoices']=[$response['invoices'][0]];
+if (IntranetEnrollmentEconomicHistory::project($narrow,42,'TEST',true)['documents'][0]['pdf_ids']!==[11])
+    throw new RuntimeException('Narrow scoped documents rejected');
+foreach ([false,true] as $only) {
+    $invalid=$narrow;
+    if ($only) $invalid['person']['enrollment_ids']=[42,43];
+    try {
+        IntranetEnrollmentEconomicHistory::project($invalid,42,'TEST',$only);
+        throw new LogicException('Invalid narrow scope accepted');
+    } catch (RuntimeException) {}
+}
 if (Uc007InvoiceEntryPageTag::pageReady() || Uc007InvoiceEntryPageTag::documentReady())
     throw new RuntimeException('Test must not run with an approved release channel');
 echo "CONTEXTUAL_INVOICE_PDF: exact linked document, PDF-only metadata, absent channel stays closed PASS\n";

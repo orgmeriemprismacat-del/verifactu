@@ -303,6 +303,13 @@ try {
         return;
     }
 
+    $documentsOnly=($payload['action']??null)==='selected_enrollment_documents';
+    if ($documentsOnly && (($config['env']??null)!=='development'
+        || array_diff(array_keys($payload),['action','id_insc','correlation_id'])!==[]
+        || !is_int($payload['id_insc']??null)||$payload['id_insc']<1||$payload['id_insc']>2147483647
+        || (isset($payload['correlation_id'])&&!is_string($payload['correlation_id'])))) {
+        throw SifException::validation('Invalid selected enrollment documents request');
+    }
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $idInsc = $payload['id_insc'] ?? null;
     if (!is_numeric($idInsc) || (int) $idInsc <= 0) {
@@ -342,7 +349,8 @@ try {
         $gateway->view(
             $actor,
             (int) $idInsc,
-            $correlationId === '' ? null : $correlationId
+            $correlationId === '' ? null : $correlationId,
+            $documentsOnly
         )
     );
 } catch (\Throwable $exception) {

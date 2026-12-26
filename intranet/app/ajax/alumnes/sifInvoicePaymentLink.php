@@ -24,7 +24,7 @@ try{
     $p=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if(!is_array($p)||array_diff(array_keys($p),['uuid_factura','action','version','command'])
         ||!is_string($p['uuid_factura']??null)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$p['uuid_factura'])
-        ||!in_array($p['action']??null,['READ','PUBLISH','ROTATE','REVOKE','RESEND'],true)||!is_int($p['version']??null)||$p['version']<0
+        ||!in_array($p['action']??null,['READ','PUBLISH','ROTATE','REVOKE','RESEND','RECOVER'],true)||!is_int($p['version']??null)||$p['version']<0
         ||($p['action']==='RESEND'&&(!is_string($p['command']??null)||!preg_match('/^[a-f0-9-]{36}$/D',$p['command']))))throw new RuntimeException('Invalid command',422);
     $response=(new SifInternalApiClient())->manageInvoicePaymentLink($actor['actor_id'],$actor['roles'],$p);
     $status=$response['_http_status']??502;

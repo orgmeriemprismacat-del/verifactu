@@ -307,7 +307,7 @@
             status.text('Consultant matrícules de destinació…');
             read('withdrawal_transfer_options',payload()).done(function(reply){
                 if (!current()) return;
-                if (!reply || reply.ok!==true || !Array.isArray(reply.destinations) || !Array.isArray(reply.lots) || reply.lots.length<1 || reply.lots.length>100 ||
+                if (!reply || reply.ok!==true || !Array.isArray(reply.destinations) || typeof reply.lot_fingerprint!=='string' || !/^[a-f0-9]{64}$/.test(reply.lot_fingerprint) || !Array.isArray(reply.lots) || reply.lots.length<1 || reply.lots.length>100 ||
                     !reply.lots.every(function(l){return l&&typeof l.reference==='string'&&/^[a-f0-9]{8}$/.test(l.reference)&&Number.isSafeInteger(l.cents)&&l.cents>0;}) ||
                     reply.lots.reduce(function(n,l){return n+l.cents;},0)!==item.reserved ||
                     !reply.destinations.every(function(d){return d&&typeof d.id==='string'&&/^[1-9][0-9]{0,9}$/.test(d.id)&&
@@ -354,7 +354,7 @@
                     var chosen=selection();
                     if (!current()||inFlight||mutationBusy()||!destination()||!chosen) return;
                     review=null;inFlight=true;select.prop('disabled',true);lockFields(true);check.prop('disabled',true);confirm.prop('disabled',true);
-                    var command=payload();command.destination=destination();command.selection=chosen;
+                    var command=payload();command.destination=destination();command.selection=chosen;command.lot_fingerprint=reply.lot_fingerprint;
                     var requested=chosen.reduce(function(n,v){return n+v;},0);
                     status.text('Verificant reserva, titularitat i consentiment…');
                     read('withdrawal_transfer_preview',command).done(function(r){
@@ -378,7 +378,7 @@
                 confirm.on('click',function(){
                     if (!current()||inFlight||mutationBusy()||!review||destination()!==review.destination||JSON.stringify(selection())!==JSON.stringify(review.selection)) return;
                     if (!window.confirm('Confirma el traspàs de '+money(review.amount)+' a la matrícula seleccionada?')) return;
-                    var command=payload();command.destination=review.destination;command.scope_sha256=review.digest;command.selection=review.selection;review=null;
+                    var command=payload();command.destination=review.destination;command.scope_sha256=review.digest;command.selection=review.selection;command.lot_fingerprint=reply.lot_fingerprint;review=null;
                     inFlight=true;select.prop('disabled',true);lockFields(true);check.prop('disabled',true);confirm.prop('disabled',true);open.prop('disabled',true);
                     status.text('Registrant el traspàs…');
                     trackModalMutation(write('withdrawal_transfer_confirm',command)).done(function(r){
@@ -2053,10 +2053,10 @@
                 }
                 var ids = response.ids;
                 if (response.identity_aliases_unavailable === true) {
-                    $('#consulta-alumne-search-warning').text('Resultat parcial: no s’han pogut consultar les correccions acadèmiques de DNI o correu. Es mostren només les coincidències històriques.').prop('hidden', false);
+                    $('#consulta-alumne-search-warning').text('Resultat parcial: algunes correccions acadèmiques de DNI o correu no s’han pogut verificar. Es mostren les coincidències històriques i les correccions verificades.').prop('hidden', false);
                 }
                 if (!ids.length) {
-                    notice(response.identity_aliases_unavailable === true ? 'No s’han trobat coincidències històriques. La cerca corregida no està disponible.' : 'No s’han trobat resultats.', response.identity_aliases_unavailable === true);
+                    notice(response.identity_aliases_unavailable === true ? 'No s’han trobat coincidències verificades. La cerca de correccions és parcial.' : 'No s’han trobat resultats.', response.identity_aliases_unavailable === true);
                 } else if (ids.length === 1) {
                     showStudent(ids[0], version);
                 } else {

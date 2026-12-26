@@ -93,7 +93,8 @@
         accept.addEventListener('click',()=>{
             if (!panel.hidden && ticket && context && !busy && root.isConnected) submit('confirm',{ticket});
         });
-        function invalidate() {
+        function invalidate(event) {
+            if (event?.target?.closest('[data-grouped-rectification]')) return;
             closeContext();
             context = null;
             ticket = null;
@@ -109,6 +110,53 @@
             root.querySelectorAll('input[name=prisma-baixa]').forEach(el => el.checked = el.value === draft.choice);
             if (partial) partial.value = draft.choice === 'REFUND_PARTIAL' ? (draft.refund/100).toFixed(2) : '';
             update();
+        }
+        function groupedProposal(review) {
+            const scope=review.grouped_rectification;
+            if (!scope) return;
+            const form=document.createElement('section');
+            form.dataset.groupedRectification='';
+            form.className='border rounded p-3 mt-2';
+            const title=document.createElement('h3');title.className='h6';
+            title.textContent='Proposta de rectificativa agrupada';
+            const hint=document.createElement('p');
+            hint.textContent='Import fiscal vigent de la matrícula: '+euro(Math.round(Number(scope.current_amount)*100))+'. No tramita la baixa ni la devolució.';
+            const field=(label,control)=>{
+                const wrap=document.createElement('label');wrap.className='d-block mb-2';
+                control.className='form-control';wrap.append(label,control);form.append(wrap);return control;
+            };
+            const select=(options)=>{
+                const el=document.createElement('select');
+                for(const [value,label] of options){const option=document.createElement('option');option.value=value;option.textContent=label;el.append(option);}
+                return el;
+            };
+            form.append(title,hint);
+            const final=field('Import fiscal final d’aquesta matrícula (€)',document.createElement('input'));
+            final.inputMode='decimal';final.required=true;
+            const mode=field('Modalitat',select([['DIFERENCIES','Per diferències'],['SUBSTITUCIO','Per substitució']]));
+            const type=field('Tipus fiscal',select([['','Selecciona el tipus'],['R1','R1'],['R3','R3'],['R4','R4']]));
+            const facts=field('Justificació fiscal',document.createElement('textarea'));facts.maxLength=4000;
+            const button=document.createElement('button');button.type='button';button.className='btn btn-primary';
+            button.textContent='Genera proposta';const feedback=document.createElement('p');feedback.setAttribute('role','status');
+            form.append(button,feedback);result.append(form);
+            button.addEventListener('click',()=>{
+                if(busy)return;
+                const m=/^(\d{1,10})(?:[.,](\d{1,2}))?$/.exec(final.value.trim());
+                const cents=m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):null;
+                if(cents===null||cents>=Math.round(Number(scope.current_amount)*100)||!type.value||facts.value.trim().length<12){
+                    feedback.textContent='Indica un import final inferior al vigent, el tipus i una justificació fiscal.';return;
+                }
+                busy=true;button.disabled=true;feedback.textContent='Preparant proposta…';
+                const request=send('propose_rectification',{final_amount:(cents/100).toFixed(2),mode:mode.value,type:type.value,facts:facts.value.trim()});
+                if(!request){busy=false;button.disabled=false;return;}
+                request.done(reply=>{
+                    feedback.textContent=reply.proposal_state==='PROPOSED'
+                        ? 'Proposta desada. Recupera-la des de Facturació > Factura manual, seleccionant la factura '+reply.number+'.'
+                        : 'Proposta previsualitzada; el mode transitori no permet desar-la. Factura '+reply.number+'.';
+                    if(reply.total!==null && reply.total!==undefined)feedback.append(' Import document: '+euro(Math.round(Number(reply.total)*100))+'.');
+                }).fail(xhr=>{feedback.textContent=xhr.responseJSON?.message||'No s’ha pogut validar la proposta.';})
+                    .always(()=>{busy=false;button.disabled=false;});
+            });
         }
         function submit(action,payload) {
             if (busy) return;
@@ -177,6 +225,7 @@
                 if (reply.phase==='REVIEW' && reply.review) {
                     if (reply.review_stored === true) result.append(' Dades de l’última comprovació desada; torna a comprovar-les abans de tramitar la baixa.');
                     showReview(result,reply.review);
+                    groupedProposal(reply.review);
                 }
                 else if (reply.phase==='REVIEW' && action==='resume') result.append(' Torna a comprovar la baixa per actualitzar les dades del SIF.');
             }).fail(xhr => {

@@ -137,6 +137,13 @@ final class FiscalCorrectionClassifier
             $fingerprint,
             $context
         ): array {
+            if(isset($context['cancellation_binding'])){
+                $binding=$context['cancellation_binding'];
+                $resolved=$this->cancellationScope($db,$actor,$binding['request_id'],$binding['enrollment_id']);
+                if($resolved['uuid']!==$uuidFactura||!GroupedUc004Coverage::sameCorrection($resolved['binding'],$binding))
+                    throw SifException::conflict('Cancellation proposal scope changed before approval');
+            }
+
             $invoice = $this->invoices->findByUuid($db, $uuidFactura, true);
             if ($invoice === null) {
                 throw SifException::validation('SIF invoice was not found for fiscal classification');
@@ -913,18 +920,24 @@ final class FiscalCorrectionClassifier
             $members=[];
             foreach($old as $id=>$row)$members[]=['id_insc'=>$id,'idpag'=>$row['IDPAG'],'original_amount'=>$row['TOTAL'],
                 'current_amount'=>$state['balances'][$id],'paid'=>GroupedUc004Coverage::money($paid[$id])];
-            return ['ok'=>true,'members'=>$members,'modes'=>$state['terminal']?[]:($state['history']===[]?['DIFERENCIES','SUBSTITUCIO']:['DIFERENCIES'])];
+            return ['ok'=>true,'members'=>$members,'modes'=>$state['terminal']?[]:['DIFERENCIES','SUBSTITUCIO']];
         });
     }
 
     /** The browser selects members and final values; SIF derives the single
      * fiscal line and freezes the exact approval. No money movement here. */
-    public function proposeGroupedCorrection(array $actor,string $uuid,array $scope,string $mode,string $type,string $facts,bool $previewOnly):array
+    public function proposeGroupedCorrection(array $actor,string $uuid,array $scope,string $mode,string $type,string $facts,bool $previewOnly,?array $cancellation=null):array
     {
         $actor=$this->assertActor($actor);
         if(mb_strlen(trim($facts),'UTF-8')<12||mb_strlen($facts,'UTF-8')>4000)
             throw SifException::validation('Document the member correction facts');
-        return $this->transactions->run(function(\PDO $db)use($actor,$uuid,$scope,$mode,$type,$facts,$previewOnly):array{
+        return $this->transactions->run(function(\PDO $db)use($actor,$uuid,$scope,$mode,$type,$facts,$previewOnly,$cancellation):array{
+            $binding=null;
+            if($cancellation!==null){
+                $resolved=$this->cancellationScope($db,$actor,$cancellation['request_id'],$cancellation['id_insc']);
+                $binding=$resolved['binding'];$uuid=$resolved['uuid'];
+                $scope=[['id_insc'=>$binding['enrollment_id'],'final_amount'=>$cancellation['final_amount']]];
+            }
             $invoice=$this->invoices->findByUuid($db,$uuid,true);
             if(!$invoice||!GroupedUc004Coverage::isShared($db,$uuid,true))throw SifException::conflict('Grouped original required');
             $record=$this->originalFiscalRecord($db,$uuid,true);
@@ -932,7 +945,7 @@ final class FiscalCorrectionClassifier
             $this->typeCompatibility->assertCompatible($invoice,$type);
             $original=GroupedUc004Coverage::readAll($db,$uuid,true,true);
             $state=GroupedUc004Coverage::correctionState($db,$uuid,$original,true);
-            if($state['terminal']||($mode==='SUBSTITUCIO'&&$state['history']!==[]))
+            if($state['terminal'])
                 throw SifException::conflict('Grouped correction base already closed');
             $after=$state['balances'];$seen=[];$reduction=0;
             foreach($scope as $row){
@@ -947,7 +960,7 @@ final class FiscalCorrectionClassifier
             $final=array_sum(array_map(static fn($v)=>(int)str_replace('.','',$v),$after));
             $amount=$mode==='DIFERENCIES'?'-'.GroupedUc004Coverage::money($reduction):GroupedUc004Coverage::money($final);
             usort($scope,static fn($a,$b)=>$a['id_insc']<=>$b['id_insc']);
-            $reference='UC004-MEMBER:'.$this->fingerprints->calculate(['uuid'=>$uuid,'before'=>$state['balances'],'scope'=>$scope,'mode'=>$mode,'invoice_type'=>$type]);
+            $reference=GroupedUc004Coverage::proposalReference($uuid,$state['balances'],$scope,$mode,$type,$state['history']);
             $correction=self::normalizeCorrection(['amount'=>$amount,'reason'=>'GROUPED_MEMBER_CORRECTION','reference'=>$reference,'mode'=>$mode,
                 'concept'=>'Rectificació: '.mb_substr((string)reset($original)['CONCEPTE'],0,165,'UTF-8'),'grouped_uc004_members'=>$scope]);
             $classification=$this->classification(['reason_code'=>'GROUPED_MEMBER_CORRECTION','invoice_type'=>$type,'rectification_mode'=>$mode],$correction);
@@ -956,7 +969,17 @@ final class FiscalCorrectionClassifier
             $payload=(new InvoicePayloadValidator())->validate($payload);
             $result=['ok'=>true,'state'=>'PREVIEW_ONLY','classification'=>$classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
                 'billing'=>$payload['billing'],'totals'=>$payload['totals'],'lines'=>$payload['lines'],'facts'=>trim($facts),'member_effect'=>$payload['grouped_uc004_correction']];
+            if($binding!==null)$result['cancellation_request']=$binding['request_id'];
             if($previewOnly)return $result;
+            // Under the cancellation scope lock, reuse an equivalent pending
+            // proposal after a lost response rather than create another event.
+            if($binding!==null){
+                $existing=$this->proposalStatus($actor,$uuid);
+                if(($existing['state']??null)==='PROPOSED'&&($existing['facts']??null)===trim($facts)
+                    &&GroupedUc004Coverage::sameCorrection($existing['cancellation_binding']??null,$binding)
+                    &&GroupedUc004Coverage::sameCorrection($existing['correction']??null,$correction))
+                    return array_replace($result,['state'=>'PROPOSED','proposal_uuid'=>$existing['proposal_uuid'],'expires_at'=>$existing['expires_at']]);
+            }
             $expires=time()+900;
             $event=$this->auditEvents->append($db,[
                 'request_id'=>$actor['request_id'],'correlation_id'=>$actor['request_id'],
@@ -965,10 +988,37 @@ final class FiscalCorrectionClassifier
                 'actor_id'=>$actor['actor_id'],'actor_role'=>$actor['fiscal_correction_role'],'reason_code'=>'GROUPED_MEMBER_CORRECTION',
                 'changeset'=>['proposal_version'=>1,'classification'=>$classification,'correction'=>$correction,
                     'source_fingerprint'=>$this->sourceFingerprints->calculate($invoice,$record),
-                    'correction_fingerprint'=>$this->fingerprints->calculate($correction),'expires_at'=>$expires,'facts'=>trim($facts)],
+                    'correction_fingerprint'=>$this->fingerprints->calculate($correction),'expires_at'=>$expires,'facts'=>trim($facts),
+                    'cancellation_binding'=>$binding,'preview'=>array_intersect_key($result,array_flip(['billing','totals','lines','member_effect','num_visible_rectificada']))],
             ]);
             return array_replace($result,['state'=>'PROPOSED','proposal_uuid'=>$event,'expires_at'=>$expires]);
         });
+    }
+
+    /** Resolve the exact case and member from SIF, never from browser fiscal
+     * identities. Recheck under the same lock at explicit UC074 approval. */
+    private function cancellationScope(\PDO $db,array $actor,string $request,int $id):array
+    {
+        $cases=new \Prisma\Sif\Repository\EnrollmentCancellationCaseRepository(new \Prisma\Sif\Domain\UuidGenerator());
+        $cases->lockTransitionalScope($db,$id,$request);
+        $case=$cases->findByRequestId($db,$request,true);
+        if(!$case||$case['ACTOR_ID']!==$actor['actor_id']||(int)$case['ENROLLMENT_ID']!==$id
+            ||$case['STATE']!=='DECISION_REQUIRED')
+            throw SifException::conflict('Cancellation proposal requires the original open actor-owned review');
+        $stored=json_decode((string)$case['SNAPSHOT_JSON'],true,64,JSON_THROW_ON_ERROR);
+        $reader=new EnrollmentCancellationSnapshotService($db,new \Prisma\Sif\Repository\InvoiceReadRepository(),
+            new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator()));
+        $live=$reader->resolve($id);
+        if(!EnrollmentCancellationPreviewService::sameSnapshot($stored,$live)||($live['fund_attribution_review_required']??null)!==false
+            ||($live['invoice_before_payment_detected']??null)!==true||($live['invoice_count']??null)!==1)
+            throw SifException::conflict('Refresh cancellation review before fiscal proposal');
+        $root=$live['fiscal_roots'][0]??[];
+        if(($root['enrollment_attribution']??null)!=='GROUPED_UC004_MEMBER'||($root['estat_factura']??null)!=='ISSUED'
+            ||!is_string($root['uuid_factura']??null)||($root['member_fiscal_net']??'0.00')==='0.00'
+            ||!is_string($case['SNAPSHOT_HASH']??null))
+            throw SifException::conflict('No outstanding grouped member fiscal scope');
+        return ['uuid'=>$root['uuid_factura'],'binding'=>['request_id'=>$request,'enrollment_id'=>$id,
+            'snapshot_hash'=>$case['SNAPSHOT_HASH'],'original'=>$root['uuid_factura']]];
     }
 
     /** Consume a persisted UC074 approval; never infer fiscal policy from its label. */
@@ -1069,7 +1119,7 @@ final class FiscalCorrectionClassifier
             'reason_code' => $classification['reason_code'], 'invoice_type' => $classification['invoice_type'],
             'rectification_mode' => $classification['rectification_mode'],
         ], ['causation_id' => $proposalUuid, 'expected_source_fingerprint' => $stored['source_fingerprint'],
-            'proposal_expires_at' => $stored['expires_at']]);
+            'proposal_expires_at' => $stored['expires_at'],'cancellation_binding'=>$stored['cancellation_binding']??null]);
         return array_merge($result, ['state' => 'APPROVED', 'proposal_uuid' => $proposalUuid, 'facts' => $stored['facts']]);
     }
 
@@ -1093,6 +1143,8 @@ final class FiscalCorrectionClassifier
         $approval = $stmt->fetch(\PDO::FETCH_ASSOC);
         $base = ['ok' => true, 'proposal_uuid' => $event['UUID_EVENT'], 'expires_at' => $stored['expires_at'],
             'classification' => $stored['classification'], 'correction' => $stored['correction'], 'facts' => $stored['facts']];
+        if(is_array($stored['cancellation_binding']??null))$base['cancellation_binding']=$stored['cancellation_binding'];
+        if(is_array($stored['preview']??null))$base['preview']=$stored['preview'];
         if (is_array($approval)) {
             $changes = json_decode($approval['CHANGESET_JSON'], true, 64, JSON_THROW_ON_ERROR);
             $decisionUuid = $changes['decision_event_uuid'] ?? $approval['UUID_EVENT'];

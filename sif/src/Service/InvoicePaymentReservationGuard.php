@@ -26,14 +26,14 @@ final class InvoicePaymentReservationGuard
     public static function assertEnrollmentAvailable(PDO $db,int $id):void
     {
         if(getenv('SIF_ENV')!=='development')return;
-        $q=$db->prepare("SELECT i.SOURCE_ID,i.DS_ORDER FROM redsys_payment_intent i JOIN fact_rels r ON r.UUID_FACTURA=i.SOURCE_ID
-            WHERE i.SOURCE_TYPE='INVOICE_COLLECTION' AND r.SOURCE_TYPE='INSCRIPCIO' AND r.RELATION_TYPE='ORIGIN' AND r.SOURCE_ID=?
+        $q=$db->prepare("SELECT i.* FROM redsys_payment_intent i JOIN fact_rels r ON r.UUID_FACTURA=i.SOURCE_ID
+            WHERE i.SOURCE_TYPE='INVOICE_COLLECTION' AND r.SOURCE_TYPE='INSCRIPCIO' AND r.RELATION_TYPE IN ('ORIGIN','USOC_ENTITY') AND r.SOURCE_ID=?
             AND NOT EXISTS (SELECT 1 FROM payment_transaction p JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT
               WHERE BINARY p.DS_ORDER=BINARY i.DS_ORDER AND p.ESTAT='CONFIRMED' AND p.TIPUS_MOVIMENT='CHARGE' AND p.IMPORT=i.EXPECTED_AMOUNT
                 AND a.UUID_FACTURA=i.SOURCE_ID AND a.IMPORT_ASSIGNAT=p.IMPORT) FOR UPDATE");
         if(!$q||!$q->execute([(string)$id]))throw SifException::unavailable('Enrollment invoice reservation unavailable');
         try{$rows=$q->fetchAll(PDO::FETCH_ASSOC);}finally{$q->closeCursor();}
-        foreach($rows as $row)if(self::$settling!==[$db,$row['SOURCE_ID'],$row['DS_ORDER']])throw SifException::conflict('Enrollment has an unresolved invoice card authorization');
+        foreach($rows as $row){if($row['STATUS']==='CANCELLED'){InvoicePaymentLinkRecovery::assertRetired($db,$row);continue;}if(self::$settling!==[$db,$row['SOURCE_ID'],$row['DS_ORDER']])throw SifException::conflict('Enrollment has an unresolved invoice card authorization');}
     }
     public static function assertAvailable(PDO $db,string $invoice,?string $order=null):void
     {
@@ -44,12 +44,13 @@ final class InvoicePaymentReservationGuard
         $f=$db->prepare('SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
         if(!$f||!$f->execute([$invoice]))throw SifException::unavailable('Invoice reservation lookup unavailable');
         $exists=$f->fetchColumn();$f->closeCursor();if($exists===false)return;
-        $q=$db->prepare("SELECT i.DS_ORDER FROM redsys_payment_intent i WHERE i.SOURCE_TYPE='INVOICE_COLLECTION' AND i.SOURCE_ID=?
+        $q=$db->prepare("SELECT i.* FROM redsys_payment_intent i WHERE i.SOURCE_TYPE='INVOICE_COLLECTION' AND i.SOURCE_ID=?
             AND NOT EXISTS (SELECT 1 FROM payment_transaction p JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT
               WHERE BINARY p.DS_ORDER=BINARY i.DS_ORDER AND p.ESTAT='CONFIRMED' AND p.TIPUS_MOVIMENT='CHARGE'
                 AND p.IMPORT=i.EXPECTED_AMOUNT AND a.UUID_FACTURA=i.SOURCE_ID AND a.IMPORT_ASSIGNAT=p.IMPORT) FOR UPDATE");
         if(!$q||!$q->execute([$invoice]))throw SifException::unavailable('Invoice reservation lookup unavailable');
-        $rows=$q->fetchAll(PDO::FETCH_COLUMN);$q->closeCursor();
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);$q->closeCursor();
+        $orders=[];foreach($rows as $row){if($row['STATUS']==='CANCELLED'){InvoicePaymentLinkRecovery::assertRetired($db,$row);continue;}$orders[]=$row['DS_ORDER'];}$rows=$orders;
         if(count($rows)===0)return;
         if(count($rows)===1&&is_string($order)&&$rows[0]===$order&&self::$settling===[$db,$invoice,$order])return;
         throw SifException::conflict('Invoice has an unresolved card authorization; reconcile before another movement');
