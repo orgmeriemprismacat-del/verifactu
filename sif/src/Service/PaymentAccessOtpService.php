@@ -250,7 +250,7 @@ final class PaymentAccessOtpService
             }
         }
         $name = trim((string) $insc['NOM'] . ' ' . (string) ($insc['COGNOMS'] ?? ''));
-        $email = strtolower(trim((string) ($linked['email'] ?? $insc['CORREU'] ?? '')));
+        $email = LinkedAcademicIdentity::recipientEmail($linked,$insc['CORREU']??null);
         $document = trim((string) ($insc['DNI'] ?? ''));
         $contact = $this->sif->prepare(
             "SELECT UUID_AUTHORIZATION, PAYER_NAME, PAYER_EMAIL, EMAIL_SHA256

@@ -221,7 +221,9 @@ try {
                 try {
                     if ($projectionReadable && in_array($field,['dni','email'],true)) {
                         $loadProjection();
-                        $values = array_values(array_unique(array_merge($values,IntranetAcademicIdentityProjection::searchAliases($field,$value))));
+                        $evidence=IntranetAcademicIdentityProjection::searchAliasEvidence($field,$value);
+                        $values=array_values(array_unique(array_merge($values,$evidence['ids'])));
+                        $aliasUnavailable=$aliasUnavailable||$evidence['partial'];
                     }
                 } catch (Throwable $aliasError) {
                     if (!$aliasError instanceof mysqli_sql_exception && in_array($aliasError->getCode(),[401,403,413,422],true)) throw $aliasError;

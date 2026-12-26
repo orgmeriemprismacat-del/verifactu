@@ -17,6 +17,7 @@ $root='https://pay-dev.prisma.cat';
 $path='/api/students/economics.php';
 $guard->invoke($read,$root.$path,$path,['id_insc'=>42]);
 $guard->invoke($read,$root.$path,$path,['action'=>'direct_charge_methods']);
+$guard->invoke($read,$root.$path,$path,['action'=>'selected_enrollment_documents','id_insc'=>42]);
 $reject=static function(callable $fn):void {
     try { $fn(); } catch (RuntimeException $e) { if (in_array($e->getCode(),[403,503],true)) return; throw $e; }
     throw new LogicException('Invalid scoped operation allowed');

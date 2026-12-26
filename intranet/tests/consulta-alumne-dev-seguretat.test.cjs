@@ -25,6 +25,9 @@ const source = {
   kindReader: read('app/IntranetEnrollmentKindReader.php'),
   methodFilter: read('app/IntranetStudentPaymentMethodFilter.php'),
   sifClient: read('app/SifInternalApiClient.php'),
+  searchReader: read('app/IntranetStudentSearchReader.php'),
+  notesReader: read('app/IntranetStudentNotesReader.php'),
+  history: read('app/IntranetEnrollmentEconomicHistory.php'),
 };
 let count = 0;
 function check(value, why) {
@@ -35,7 +38,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261226-v12-scoped-reads"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261226-v12-documents-lot-scope"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -174,7 +177,13 @@ check(source.boundary.includes('prisma-edit-general') &&
 check(source.endpoint.includes("($method === 'GET' && !in_array($action, $getActions, true))"), 'GET/POST separation');
 check(source.endpoint.includes("($method === 'POST' && !in_array($action, array_merge($postReadActions, $postActions), true))"),
     'POST/GET separation supports only approved read and write actions');
-check(source.endpoint.includes('searUserByParam($sqlKey, $value)'), 'Original search predicates reused');
+check(source.endpoint.includes('IntranetStudentSearchReader::matching($web,$field,$value)') &&
+    source.searchReader.includes('SELECT DISTINCT `DNI` FROM `inscripcions` WHERE `') &&
+    source.searchReader.includes('LIKE ?') && source.searchReader.includes("self::COLUMNS[$field]") &&
+    source.searchReader.includes("bind_param('s',$term)") &&
+    source.searchReader.includes("self::predicate($field),'%'.$value.'%'") &&
+    source.searchReader.includes('$seen!==(int)$stmt->num_rows'),
+    'Original LIKE predicates use an allowlist, bound values and complete read');
 check(source.endpoint.includes('IntranetStudentListReader::render(IntranetStudentListReader::read($ids),$order,$asc)'), 'Native escaped student chooser reused');
 const originalListStart = source.legacy.indexOf('public function mostrarTaulaUsuaris_Alumnes(');
 const originalListEnd = source.legacy.indexOf('public function mostrarTaulaUsuaris2_Alumnes(', originalListStart);
@@ -213,7 +222,12 @@ check(source.client.includes('version !== academicDetailVersion') &&
     source.client.includes('cancelPending(academicDetailRequest)') &&
     source.client.includes('closeAcademicDetail();'),
     'Academic response cannot populate another student or closed modal');
-check(source.endpoint.includes('mostrarObservacionsGenerals_resultatCerca'), 'Original observations reused');
+check(source.endpoint.includes('IntranetStudentNotesReader::read($dni)') &&
+    source.notesReader.includes('WHERE DNI=? AND BINARY DNI=BINARY ? AND VISIBLE=1') &&
+    source.notesReader.includes('ORDER BY data DESC,ID DESC LIMIT 1001') &&
+    source.notesReader.includes("self::SQL,'ss',[$dni,$dni]") &&
+    source.notesReader.includes("ENT_QUOTES|ENT_SUBSTITUTE") &&
+    source.notesReader.includes('Alumne no trobat'), 'Native visible notes use exact DNI, bounded read and escaping');
 check(!source.client.includes("write('contact'") && !source.client.includes('startContactEdit(') &&
     source.client.includes("var payload = {scope: context.scope, id: context.id, dni: context.dni, changes: changes};") &&
     source.client.includes("if (context.scope === 'enrollment' && context.editToken) payload.edit_token = context.editToken;") &&
@@ -248,9 +262,17 @@ check((source.client.match(/noteMutationInFlight = false;/g) || []).length >= 3 
     (source.client.match(/\.always\(function \(\)/g) || []).length >= 2,
     'Observation locks released when AJAX settles');
 check((source.client.match(/if \(currentDni !== dni\) return;/g) || []).length >= 4, 'Note write completions never refresh another student');
-check(source.client.includes('/alumnes/factura/#/enrollment/') &&
-    source.client.includes("$('#uc007-invoice-entry').length"),
-    'Invoice links preserve enrollment context only when UC007 is enabled');
+const invoiceClick=source.client.slice(source.client.indexOf("on('click', '#resultats-cerca .cns-factura'"),
+    source.client.indexOf("on('click', '#resultats-cerca .cns-certificat"));
+check(invoiceClick.includes("if ($('meta[name=\"prisma-uc007-invoice-entry\"]').length)") &&
+    invoiceClick.includes("window.location.assign('/alumnes/factura/#/enrollment/' + match[1])") &&
+    invoiceClick.includes("if ($('meta[name=\"prisma-economic-history\"]').attr('content') !== '1')") &&
+    invoiceClick.includes("economicHistoryPanel(body, true).load()") &&
+    source.client.includes("read(invoicesOnly?'enrollment_invoices':'economic_history',{id:id,dni:student})") &&
+    source.history.includes("getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'") &&
+    source.history.includes("getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1'") &&
+    source.history.includes('WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2'),
+    'Invoice page gate and isolated read-only fallback both preserve enrollment scope');
 check(source.client.includes('chars.slice(0, 399)') && source.client.includes('chars.length > 400'),
     'Search display label respects the backend Unicode length without truncating filters');
 check(source.endpoint.includes('IntranetStudentPaymentMethodFilter::read($user,$paymentMethod,$ids)') &&

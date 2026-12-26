@@ -13,4 +13,7 @@ $html=$method->invoke(null,[$stale,$row]);
 if (!str_contains($html,'VALID-CORRECTION')||str_contains($html,'UNVERIFIED-CORRECTION')
     ||!str_contains($html,'No s’ha pogut verificar'))
     throw new RuntimeException('Partial projection must preserve only verified corrections');
+$alias=new ReflectionMethod(IntranetAcademicIdentityProjection::class,'aliasEvidence');
+$stale['DNI']='STALE';$evidence=$alias->invoke(null,[$stale,$row]);
+if ($evidence!==['ids'=>['TEST-HISTORY'],'partial'=>true]) throw new RuntimeException('Partial search must retain only verified aliases');
 echo "PARTIAL_ACADEMIC_IDENTITY: verified correction preserved, stale anchor rejected PASS\n";
