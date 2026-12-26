@@ -148,7 +148,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             throw SifException::conflict('Legacy payment balance exceeds reconciled SIF receipts');
         }
         if ($confirmedCents + $amountCents > $contractCents) {
-            throw SifException::conflict('Redsys course payment exceeds the real SIF contract balance');
+            throw SifException::courseExcess($idInsc, $idpag, $amountCents, $confirmedCents, $contractCents);
         }
 
         $collectionGuard = new CourseBeforePaymentCollectionGuard();
