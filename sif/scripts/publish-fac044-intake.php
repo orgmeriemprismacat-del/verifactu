@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 // Private preparation and technical custody only. Do not copy private keys to PAY.
 // prepare < reviewed-input.json   (unsigned output, never publishes)
+// prepare-native-reduction < approval-and-private-grants.json (unsigned)
 // publish <request-uuid> <approved-actor|-> [previous-sha256] < signed-pair.json
 // withdraw <request-uuid> <current-sha256>
 if (PHP_SAPI!=='cli') { http_response_code(404); exit; }
@@ -11,21 +12,74 @@ try {
     require_once dirname(__DIR__).'/config/load-runtime-secrets.php';
     if (getenv('SIF_ENV')!=='development' || getenv('SIF_PENDING_REFUNDS_DIRECT_PUBLISH_DEV')!=='1')
         throw new RuntimeException('Disabled');
-    if (($argv[1]??null)==='prepare' && $argc===2) {
+    // Bulk private export. The stdout contains UNSIGNED evidence, not a cron
+    // log, and must be routed to restricted custody by the source owner.
+    if (($argv[1]??null)==='prepare-native-reductions' && in_array($argc,[2,3],true)) {
+        $raw=stream_get_contents(STDIN,32769);
+        if (!is_string($raw)||strlen($raw)>32768) throw new RuntimeException('Invalid native grant roster');
+        $grants=json_decode($raw,true,5,JSON_THROW_ON_ERROR);
+        if (!is_array($grants)) throw new RuntimeException('Invalid native grant roster');
+        $grants=\Prisma\Sif\Service\PendingRefundIntakePreparation::nativeGrants($grants);
+        $config=require dirname(__DIR__).'/config/sif.php';
+        $sif=\Prisma\Sif\Database\ConnectionFactory::make($config);
+        $web=\Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        if (!$sif->beginTransaction()) throw new RuntimeException('Candidate read unavailable');
+        try {
+            $page=\Prisma\Sif\Service\PendingRefundIntakePreparation::nativeReductionCandidates($sif,$argv[2]??'');
+        } finally {
+            if (!$sif->inTransaction() || !$sif->rollBack()) throw new RuntimeException('Candidate cleanup uncertain');
+        }
+        $out=['drafts'=>[],'review_required'=>0,'next_after'=>$page['next_after']];
+        foreach ($page['approvals'] as $approval) {
+            try {
+                if (!$sif->beginTransaction() || !$web->beginTransaction()) throw new RuntimeException('Preparation unavailable');
+                $out['drafts'][]=\Prisma\Sif\Service\PendingRefundIntakePreparation::prepareNativeReduction($sif,$web,$approval,$grants);
+            } catch (DomainException) {
+                // Ineligible, ambiguous, unverified or specialist: keep in
+                // the originating journal for review, never emit a fake proof.
+                ++$out['review_required'];
+            } finally {
+                $cleanup=null;
+                foreach ([$web,$sif] as $db) {
+                    try {
+                        if ($db->inTransaction() && (!$db->rollBack() || $db->inTransaction()))
+                            throw new RuntimeException('Native preparation cleanup uncertain');
+                    } catch (Throwable $e) {$cleanup??=$e;}
+                }
+                if ($cleanup!==null) throw $cleanup;
+            }
+        }
+        echo json_encode($out,JSON_THROW_ON_ERROR)."\n";exit($out['review_required']>0?1:0);
+    }
+    if (($argv[1]??null)==='list-native-reductions' && in_array($argc,[2,3],true)) {
+        $config=require dirname(__DIR__).'/config/sif.php';
+        $sif=\Prisma\Sif\Database\ConnectionFactory::make($config);
+        if (!$sif->beginTransaction()) throw new RuntimeException('Candidate read unavailable');
+        try {
+            $page=\Prisma\Sif\Service\PendingRefundIntakePreparation::nativeReductionCandidates($sif,$argv[2]??'');
+        } finally {
+            if (!$sif->inTransaction() || !$sif->rollBack()) throw new RuntimeException('Candidate cleanup uncertain');
+        }
+        echo json_encode($page,JSON_THROW_ON_ERROR)."\n";exit(0);
+    }
+    if (in_array($argv[1]??null,['prepare','prepare-native-reduction'],true) && $argc===2) {
+        $native=$argv[1]==='prepare-native-reduction';
         // Private producer only: stdout is an unsigned package for the two
         // independent evidence sources, never an approved publication.
         $bytes=stream_get_contents(STDIN,1048577);
         if (!is_string($bytes)||strlen($bytes)>1048576) throw new RuntimeException('Invalid input');
         $input=json_decode($bytes,true,16,JSON_THROW_ON_ERROR);
-        if (!is_array($input)||count($input)!==2 || !is_array($input['decision']??null)
-            || !is_array($input['protection']??null))
+        if (!is_array($input)||count($input)!==2 || ($native
+            ? (!is_string($input['approval_id']??null)||!is_array($input['grants']??null))
+            : (!is_array($input['decision']??null)||!is_array($input['protection']??null))))
             throw new RuntimeException('Invalid preparation input');
         $config=require dirname(__DIR__).'/config/sif.php';
         $sif=\Prisma\Sif\Database\ConnectionFactory::make($config);
         $web=\Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
         try {
             if (!$sif->beginTransaction() || !$web->beginTransaction()) throw new RuntimeException('Preparation unavailable');
-            $draft=\Prisma\Sif\Service\PendingRefundIntakePreparation::prepare($sif,$web,
+            $draft=$native ? \Prisma\Sif\Service\PendingRefundIntakePreparation::prepareNativeReduction($sif,$web,
+                $input['approval_id'],$input['grants']) : \Prisma\Sif\Service\PendingRefundIntakePreparation::prepare($sif,$web,
                 $input['decision'],$input['protection']);
         } finally {
             // No writer or publication is called; including initial FLOW rows,
