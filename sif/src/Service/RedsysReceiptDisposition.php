@@ -72,7 +72,7 @@ final class RedsysReceiptDisposition
         $decision=$b['decision']??null;
         $payment=$b['uuid_payment']??null;$amount=$b['amount_cents']??null;
         $hash=$b['receipt_sha256']??null;$assignment=$c['assignment_sha256']??null;
-        self::need(in_array($decision,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE','FULL_RETURN_UNALLOCATED','CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF'],true)
+        self::need(in_array($decision,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE','FULL_RETURN_UNALLOCATED','CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF','CUSTODY_ASSIGN_GIFT_INVOICE'],true)
             && ($c['decision']??null)===$decision && ($c['uuid_payment']??null)===$payment
             && ($c['amount_cents']??null)===$amount&&($c['receipt_sha256']??null)===$hash
             && is_bool($c['no_refund_due']??null)
@@ -81,6 +81,13 @@ final class RedsysReceiptDisposition
         $result=['decision'=>$decision,'uuid_payment'=>$payment,'amount_cents'=>$amount,
             'receipt_sha256'=>$hash,'assignment_sha256'=>$assignment];
         if ($decision==='NO_CAPTURE') self::need($payment===null&&$hash===null&&$assignment===null&&$amount===0);
+        elseif ($decision==='CUSTODY_ASSIGN_GIFT_INVOICE') {
+            self::need(CourseReceiptOwnershipJournal::uuid($payment)&&CourseReceiptOwnershipJournal::sha($hash)
+                && CourseReceiptOwnershipJournal::sha($assignment)&&$amount>0&&$c['no_refund_due']===true
+                && ($b['bank_balance_cents']??null)===$amount&&($c['bank_balance_cents']??null)===$amount
+                && CourseReceiptOwnershipJournal::uuid($c['invoice_uuid']??null));
+            $result+=['bank_balance_cents'=>$amount,'invoice_uuid'=>$c['invoice_uuid']];
+        }
         elseif ($decision==='ACCOUNTED_SPECIALIST_HANDOFF') {
             self::need(CourseReceiptOwnershipJournal::uuid($payment)&&CourseReceiptOwnershipJournal::sha($hash)
                 && CourseReceiptOwnershipJournal::sha($assignment)&&$amount>0&&$c['no_refund_due']===false

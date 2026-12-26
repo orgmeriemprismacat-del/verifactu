@@ -372,7 +372,7 @@ final class GiftCardPdfGenerator
       $html_digital = $html;
       $classNomCurs = self::courseTitleSizeClass($varNomCurs);
 
-      $html_digital .= "<div class='regalar-curs ".$estilRegal.(" d-flex
+      $html_digital .= "<div class='regalar-curs ".$estilRegal." d-flex
          flex-column align-items-center justify-content-center position-relative' style=\"
           width: 780px;
           height: 695px;

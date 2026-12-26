@@ -751,3 +751,8 @@ Base main `701b6d852db3ebe11b0cf8d8933207684e347827`; #2181 @99b37d6, #2182 @9bd
 ## 26/12/2026 · Saldo en custòdia i derivació múltiple
 
 [DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01.md). Cobrament sense assignar i retorns parcials reals acreditats amb dues fonts, journal monòton, saldo no utilitzable, exclusió de reutilització genèrica; sobreimport en quarantena i duplicat scoped; derivació signada a múltiples reserves natives i fence UC071 de membres. PHP/Node offline PASS. Cap flag ni cron activat. No GO: atribució positiva fiscal, productors sense reserva (REGAL assignat inclòs) i executor UC071 multiàmbit pendents, QA física NV.
+
+
+## 26/12/2026 · Aplicació fiscal en custòdia REGAL
+
+[DEC-INTRA-FAC044-CUSTODY-GIFT-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-CUSTODY-GIFT-2026-12-26-01.md). Terminal restringit a F1 REGAL pendent, CHARGE original sense retorn, doble signatura i compte exacte, sense lot ni nou pagament. Context CLI i relectura. Lint i prova pura PASS; sense BD real. No GO: resta aplicació a matrícula i parcials, terminals especialistes i UC071 multiàmbit. Flags i crons intactes.

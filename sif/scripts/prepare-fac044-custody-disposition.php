@@ -51,12 +51,17 @@ try {
                 try {$handoffs[]=Disposition::specialistHandoff($db,$order,$item['sha256']);}
                 catch (DomainException) {/* No independently attributable active monetary case. */}
             }
+            $giftAccount=null;
+            if ($balance!==null) {
+                try {$giftAccount=\Prisma\Sif\Service\RedsysCustodyGiftAssignment::preview($db,$order);}
+                catch (DomainException|\Prisma\Sif\Exception\SifException) {/* No eligible fiscal account. */}
+            }
             $canCheckNoCapture=false;
             try {Disposition::assertNoCapture($db,$order);$canCheckNoCapture=true;}
             catch (DomainException) {}
             $result=['ds_order'=>$order,'custody_fingerprint'=>$fingerprint,'evidence'=>$evidence,
                 'canonical_assignments'=>$assignments,'specialist_handoffs'=>$handoffs,'no_capture_db_precondition'=>$canCheckNoCapture,
-                'bank_verified'=>false,'commercial_approved'=>false,'previous_custody_balance'=>$balance['previous']??null];
+                'custody_gift_account'=>$giftAccount,'bank_verified'=>false,'commercial_approved'=>false,'previous_custody_balance'=>$balance['previous']??null];
         } finally {if (!$db->inTransaction()||!$db->rollBack()) throw new RuntimeException('Context cleanup uncertain');}
     } finally {RedsysOrderCriticalSection::release($db,$lock);}
     echo json_encode($result,JSON_THROW_ON_ERROR)."\n";

@@ -1,0 +1,14 @@
+# DEC-INTRA-FAC044-CUSTODY-GIFT-2026-12-26-01
+
+Continuació de DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01.
+Meriem demana completar atribució fiscal, productors especialitzats i UC071 multiàmbit sense activar flags. Aquest increment és parcial i no comporta GO.
+
+## Aplicació fiscal d'un cobrament en custòdia (REGAL, compte sense lots)
+
+El consumidor FAC044 existent, sota els mateixos gates DEV i mutex de DS_ORDER, pot aplicar l'únic CHARGE original en custòdia a una F1 sèrie A ja emesa i íntegrament pendent d'un REGAL. No reemissió de factura, no segon CHARGE, no canvi del hash original ni del claim, cap lot, cap instrucció bancària i cap activació del dret. Es requereixen import brut igual al saldo, cap retorn previ, intenció REGAL congelada amb operació GIFT_PURCHASE INVOICED, operació vinculada exactament a factura i intenció però sense cobrament, relació ORIGIN REGAL exclusiva sense IDPAG ni DS_ORDER, ALTA verificada, cap rectificativa, pagament, lot o reserva TPV concorrents. No es pot assignar a factura rectificada, parcial, d'un altre pagador comercial o d'una matrícula.
+
+El context CLI existent prepare-fac044-custody-disposition.php presenta custody_gift_account (si és elegible) amb assignment_sha256, identificadors i hash ALTA; no autoritza. Nou tipus de disposició CUSTODY_ASSIGN_GIFT_INVOICE dins del sobre signat existent: uuid_payment del CHARGE original, receipt_sha256, amount_cents, bank_balance_cents exactes als dos sobres; commercial invoice_uuid, assignment_sha256 i no_refund_due=true. Es requereix decisió independent, no es dedueix de la captura. El cas anterior, fingerprint i journal es revaliden; PaymentRepository rep una capacitat tipada, afegeix només payment_allocation i recalcula ESTAT_COBRAMENT amb el mètode existent, i el consumidor persisteix el nou event en la mateixa transacció. Repetició de quarantena comprova l'assignació existent, no torna a escriure. El tancament és de custòdia, no de la compra ni del dret REGAL. Els propietaris de REGAL segueixen pendents de completar l'entrega/retorn si correspon. No es valida aquest camí en MySQL real.
+
+## Límits i següent pas
+
+No s'admet encara l'atribució positiva a CURS/PACK/GRUP/USOC_ALUMNE o saldo parcial: exigeix l'arrel fiscal i econòmica original i la projecció WEB exacta. La quota USOC entitat conserva el propietari independent. No es crea una reserva fictícia per REGAL sense lot; segueix pendent el propietari monetari i la connexió a dret/rectificativa. UC071 multiàmbit continua bloquejat fins al terminal que valida i executa els documents d'origen/destí i grups de lots amb un únic journal i ACK; no es relaxa l'autorització. Resta QA MySQL8/HTTP i concurrència real. Correcció separada de sintaxi del PDF REGAL web/mirall privat i SHA256. No s'ha activat cap flag, cron, migració o desplegament; no s'han fet cobraments ni devolucions reals.

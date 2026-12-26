@@ -282,6 +282,19 @@ final class PaymentRepository
             throw SifException::conflict('Historical allocation did not persist exactly');
     }
 
+    /** Append the fiscal allocation of a signed original custody charge.
+     * The immutable CHARGE and its receipt claim remain unchanged. */
+    public function appendCustodyGiftAllocation(\PDO $db,\Prisma\Sif\Service\RedsysCustodyGiftAssignment $owner):void
+    {
+        $command=$owner->command($db);
+        $allocation=$command['allocation'];
+        $payload=['movement_type'=>'CHARGE','idpag'=>null,'allocations'=>[$allocation]];
+        \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$payload);
+        $this->assertAllocationsWithinOutstanding($db,$payload);
+        $this->createAllocation($db,$command['uuid_payment'],$allocation);
+        $this->refreshInvoicePaymentStatus($db,$allocation['uuid_factura']);
+    }
+
     private function createAllocation(\PDO $db, string $uuidPayment, array $allocation): void
     {
         $db->prepare(
