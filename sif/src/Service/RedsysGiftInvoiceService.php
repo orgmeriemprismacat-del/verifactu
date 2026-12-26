@@ -101,6 +101,7 @@ final class RedsysGiftInvoiceService implements RedsysIntentHandler
         // when cutover or previous attempts exist, regardless of retry flag.
         // Old manual recovery without an intent keeps its pre-cutover path.
         if ($intent!==null && (filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED')?:'0',FILTER_VALIDATE_BOOLEAN)
+            || isset(json_decode((string)($intent['SNAPSHOT_JSON']??''),true)['gift_first_charge'])
             || count(SignedDeniedGiftIntentRetirement::history($sifDb,$giftId,false))>1)) {
             if ($sifDb->inTransaction()) throw SifException::conflict('REGAL settlement requires committed source locks');
             $sourceLock='uc017_gift_intent_'.$giftId;
@@ -161,9 +162,38 @@ final class RedsysGiftInvoiceService implements RedsysIntentHandler
         // commercial channels), even when their amounts happen to coincide.
         $snapshot = $this->boundSnapshot($sifDb, $dsOrder, $snapshot, $requireIntent);
         $basePayload = $this->legacyPayloads->build($snapshot);
-        $this->assertMatchingAmount($basePayload, $amount);
+        $partial=isset($snapshot['gift_first_charge']);
+        if($partial){
+            if(getenv('SIF_ENV')!=='development'||!TransitionalCronEnvironment::runtimeTransitional())
+                throw SifException::conflict('REGAL first installment requires transitional DEV settlement');
+            TransitionalBusinessRuntime::assertDatabase($sifDb,'sif');
+            $intent=(new RedsysPaymentIntentRepository())->findByDsOrder($sifDb,$dsOrder);
+            $proof=GiftFirstCardInstallment::signed($sifDb,$intent,$snapshot);
+            if($proof['amount']!==$amount||GiftFirstCardInstallment::amount($snapshot)!==$amount
+                ||$basePayload['totals']['total']!==$snapshot['gift']['IMPORT'])
+                throw SifException::conflict('REGAL first installment fiscal amount differs');
+        }else $this->assertMatchingAmount($basePayload, $amount);
 
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
+        if($partial){
+            $result=$this->invoices->issueInvoice($payload,static function(\PDO $tx,array $created)use($snapshot,$intent):void{
+                $op=InvoicePaymentLinkService::one($tx,'SELECT UUID_FACTURA,UUID_PAYMENT,UUID_INTENT,STATUS FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',[$snapshot['operation']['uuid']]);
+                $row=InvoicePaymentLinkService::one($tx,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$created['uuid_payment']]);
+                if(!$op||!$row||$op['UUID_FACTURA']!==$created['uuid_factura']||$op['UUID_INTENT']!==$intent['UUID_INTENT'])
+                    throw SifException::conflict('REGAL initial installment owner changed');
+                GiftFirstCardInstallment::assertReceipt($tx,$created['uuid_factura'],$row,$intent,false);
+                $allocation=InvoicePaymentLinkService::rows($tx,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$row['UUID_PAYMENT']]);
+                if(count($allocation)!==1||$allocation[0]['UUID_FACTURA']!==$created['uuid_factura']
+                    ||$allocation[0]['IMPORT_ASSIGNAT']!==$row['IMPORT']||$allocation[0]['TIPUS_ASSIGNACIO']!=='INVOICE_PAYMENT')
+                    throw SifException::conflict('REGAL initial installment allocation differs');
+                if(($created['idempotency_reused']??false)===true&&in_array($op['STATUS'],['INVOICED','PAID','COMPLETED'],true))return;
+                if($op['UUID_PAYMENT']!==null||!in_array($op['STATUS'],['INTENT_CREATED','INVOICED'],true))
+                    throw SifException::conflict('REGAL initial installment already finalized');
+                if($op['STATUS']!=='INVOICED')InvoicePaymentLinkService::execute($tx,"UPDATE commercial_operation SET STATUS='INVOICED',UPDATED_AT=CURRENT_TIMESTAMP WHERE UUID_OPERATION=? AND STATUS='INTENT_CREATED' AND UUID_PAYMENT IS NULL",[$snapshot['operation']['uuid']],1);
+            });
+            $result['legacy_sync']=['relations'=>$payload['relations']??[],'estat_cobrament'=>'PARTIAL'];
+            return $result;
+        }
         $result = $this->invoices->issueInvoice($payload);
         $giftEntitlement = $this->giftEntitlements->issue(
             $sifDb,

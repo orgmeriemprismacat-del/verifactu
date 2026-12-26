@@ -91,7 +91,7 @@
             var result = await response.json();
             if (generation !== serial || stopped) return;
             var payment = result && result.ok === true ? result.payment : null;
-            var statuses = ['PENDING', 'PROCESSING', 'CONFIRMED', 'REJECTED', 'REVIEW', 'CANCELLED'];
+            var statuses = ['PENDING', 'PROCESSING', 'CONFIRMED', 'PARTIAL_CONFIRMED', 'REJECTED', 'REVIEW', 'CANCELLED'];
             if (!payment || statuses.indexOf(payment.status) === -1
                 || payment.document_status !== 'NOT_CHECKED') {
                 unavailable(false);
@@ -108,6 +108,10 @@
                 render('CONFIRMED', 'El pagament s’ha registrat correctament',
                     'Hem confirmat el cobrament del teu regal.',
                     'Gràcies per regalar formació amb PrisMa.', false, false);
+            } else if (payment.status === 'PARTIAL_CONFIRMED') {
+                render('PARTIAL_CONFIRMED', 'Cobrament parcial confirmat',
+                    'Hem registrat el teu pagament. El regal encara no està actiu.',
+                    'Contacta amb Secretaria per completar el pagament.', true, false);
             } else if (payment.status === 'REJECTED') {
                 render('REJECTED', 'No s’ha pogut completar aquest pagament',
                     'Aquest intent consta rebutjat. Consulta amb secretaria abans de tornar a pagar.',

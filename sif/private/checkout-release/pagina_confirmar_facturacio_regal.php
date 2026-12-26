@@ -311,7 +311,7 @@ body.billing-checkout{margin:0;background:#f5f6f8;font:16px/1.5 Roboto,Arial,san
     </div>
     <div class="billing-summary">
       <div><span class="billing-summary-label">Regal</span><p class="billing-course"><?= giftBillingEscape($trusted['title'] !== '' ? $trusted['title'] : 'Targeta regal PrisMa') ?></p></div>
-      <div><span class="billing-summary-label">Import a pagar ara</span><div class="billing-price"><?= giftBillingEscape($trusted['amount']) ?> €</div></div>
+      <div><span class="billing-summary-label">Import total del regal</span><div class="billing-price"><?= giftBillingEscape($trusted['amount']) ?> €</div></div>
     </div>
     <div class="billing-content">
 <?php if ($billingError !== null): ?>
@@ -338,6 +338,18 @@ body.billing-checkout{margin:0;background:#f5f6f8;font:16px/1.5 Roboto,Arial,san
         <input type="hidden" name="fresh_authorization" value="<?= giftBillingEscape($freshAuthorization) ?>">
 <?php endif; ?>
         <input type="hidden" name="gift_billing_nonce" value="<?= giftBillingEscape($nonce) ?>">
+<?php if (getenv('SIF_ENV')==='development' && getenv('SIF_INVOICE_PAYMENT_LINK_DEV_ENABLED')==='1'
+    && getenv('SIF_MANUAL_LINKED_DEV_RELEASE_ENABLED')==='1' && getenv('SIF_MANUAL_SPECIALIST_WORKSPACE_WRITE_ENABLED')==='1'
+    && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1' && getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')==='1'
+    && getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')==='1' && getenv('SIF_UC047_WEB_WRITE_ENABLED')==='1'
+    && getenv('SIF_AEAT_ENABLED')==='0' && getenv('SIF_FISCAL_QR_ENABLED')==='0'
+    && empty($freshAuthorization)): ?>
+        <fieldset><legend>Import del cobrament</legend>
+          <label for="gift-charge-amount">Import a pagar ara (€)</label>
+          <input id="gift-charge-amount" name="gift_charge_amount" type="number" step="0.01" min="0.01" max="<?= giftBillingEscape($trusted['amount']) ?>" value="<?= giftBillingEscape($trusted['amount']) ?>" required>
+          <p>Si pagues una part, el regal només estarà disponible quan s’hagi completat el pagament íntegre. Contacta amb Secretaria per liquidar el romanent.</p>
+        </fieldset>
+<?php endif; ?>
         <div class="billing-actions">
           <button class="billing-secondary billing-icon-button" type="submit" formaction="<?= giftBillingEscape(PrismaPayUrls::url('/confirmarFacturacioRegal/')) ?>" name="billing_action" value="edit" formnovalidate>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>Modificar dades fiscals

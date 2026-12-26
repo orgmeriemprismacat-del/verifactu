@@ -347,7 +347,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_regal.php",
-      "sha256": "c6af13e041cfed361bd19c74b03d0031b945ce86977c27c85d78e6988769f72a"
+      "sha256": "2aac06cfb6e893d778c391d0ce43bbb42234f2f483d2db1023a3a6e6b86ae696"
     },
     {
       "path": "pagina_contacte.php",
@@ -403,7 +403,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_regal_sif.php",
-      "sha256": "280a9b2ff2f500c3ac585d9ec10de24e4c0b0a705a4ae2d68f5564d0bb9b0f96"
+      "sha256": "59cd1fb65c8f456315c678e7d2c039cb58870addbb4e59279b443de1cff7c31f"
     },
     {
       "path": "pagina_efectuar_pagament_taller_automatic.php",
@@ -523,7 +523,7 @@
     },
     {
       "path": "respostaOkPagamentRegal.php",
-      "sha256": "2c772509b01c24e17587a77a9cb55fed7a60bd018267ca9fbd721d267fee68bd"
+      "sha256": "d31ab9c34a45515681dac34faa51aa6a8632511ca14ff72fedb2be9ddfcba7d6"
     },
     {
       "path": "respostaPagamentPack.php",
@@ -795,7 +795,7 @@
     },
     {
       "path": "SifRedsysGiftIntentClient.php",
-      "sha256": "1d01eb6eebb8ba5ef8fcac468fc67789de1e32e41aa1e9f93243d87fd3cf09e7"
+      "sha256": "db0fe2c3d9ddb141848772fae69d014f9993322891c1b4d1153f8cc3c0a6f8bc"
     },
     {
       "path": "SifWithdrawnDebtCheckoutClient.php",
@@ -3879,11 +3879,11 @@
     },
     {
       "path": "inc/PayGiftStatusClient.php",
-      "sha256": "488f60eb0f65ec5ecf797bc491a9e7d727fe8bf28d76f808211498763e71996b"
+      "sha256": "ca9f2b754c87ea014d1e531092da23d3205146569f839a913308005522fb60d3"
     },
     {
       "path": "js1619773569/pay-gift-return.js",
-      "sha256": "c88863e032210e4ed0701d533f823fdb529a0518b0ef906f68455e18160f393b"
+      "sha256": "be55f0813f8b6763d7882a663df61ff6fb6173cf0033e773bcfdf7ebaa774814"
     },
     {
       "path": "img/regal/val-regal-estil-1.jpg",

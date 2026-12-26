@@ -80,7 +80,9 @@ final class GiftValidityPolicy
         if(!$q||!$q->execute([$invoice]))throw SifException::unavailable('Gift installment evidence unavailable');
         $rows=$q->fetchAll(\PDO::FETCH_ASSOC);$verified=[];
         foreach($rows as $row)if($row['METODE']==='REDSYS'){
-            GiftInvoiceLinkScope::assertSettledCard($db,$invoice,$row);
+            $intent=(new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($db,$row['DS_ORDER']);
+            if(($intent['SOURCE_TYPE']??null)==='REGAL')GiftFirstCardInstallment::assertReceipt($db,$invoice,$row,$intent);
+            else GiftInvoiceLinkScope::assertSettledCard($db,$invoice,$row);
             $verified[$row['UUID_PAYMENT']]=$row['DS_ORDER'];
         }
         return self::manualInstallmentPlan($total,$rows,$verified);
@@ -95,7 +97,7 @@ final class GiftValidityPolicy
             $n=ManualLinkedSettlementPolicy::cents($row['IMPORT']??null);
             $card=($row['METODE']??null)==='REDSYS';
             $order=$row['DS_ORDER']??null;
-            $original=$card?($row['SOURCE_CHANNEL']??null)==='REDSYS'&&is_string($order)&&preg_match('/^[0-9]{12}$/D',$order)
+            $original=$card?($row['SOURCE_CHANNEL']??null)==='REDSYS'&&is_string($order)&&preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$order)
                 &&is_string($uuid)&&($verifiedCards[$uuid]??null)===$order
                 :($row['METODE']??null)==='TRANSFERENCIA'&&($row['SOURCE_CHANNEL']??null)==='INTRANET'&&$order===null&&is_string($reference)&&trim($reference)!=='';
             $receiptKey=$card?'CARD:'.$order:'TRANSFER:'.$reference;

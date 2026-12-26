@@ -5280,3 +5280,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 - 26/12/2026 · [DEC-INTRA-FAC044-CUSTODY-PREEXISTING-2026-12-26-01](./DEC-INTRA-FAC044-CUSTODY-PREEXISTING-2026-12-26-01.md): atribució CURS amb fraccions prèvies directes acreditades en mateixa F1, digest de graf i PREPARE/ACK absolut; increment parcial, terminals especialistes pendents, NO GO i flags OFF.
 
 - 26/12/2026 · [DEC-INTRA-FAC044-SPECIALIST-CUSTODY-GRAPH-2026-12-26-01](./DEC-INTRA-FAC044-SPECIALIST-CUSTODY-GRAPH-2026-12-26-01.md): reserva especialitzada PACK/GRUP acreditada de duplicat/excés i atribució CURS F1 amb descomptes i graf històric mateix àmbit; QA física NV, flags OFF, terminal fiscal/multiàmbit nou pendent.
+
+- 26/12/2026 — [REGAL primera fracció TPV](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): F1 íntegra i primer CHARGE parcial en una transacció, import HMAC congelat, romanent després d'ACK, dret i caducitat quan s'ha completat el total. QA física NV i cap flag; els altres especialistes continuen pendents.

@@ -82,14 +82,13 @@ final class ManualWorkspaceSpecialistCommand
     public static function giftCollectOwner(PDO $db,int $id,string $invoice,string $net,array $gift,bool $locked=false):array
     {
         $suffix=$locked?' FOR UPDATE':'';
-        if(SignedDeniedGiftIntentRetirement::history($db,$id,$locked)!==[])
-            throw SifException::conflict('Original gift bank history requires reconciliation');
         $op=self::one($db,"SELECT UUID_OPERATION,UUID_FACTURA,UUID_PAYMENT,UUID_INTENT,STATUS,NET_AMOUNT,CURRENCY,IDEMPOTENCY_KEY,PRICE_SNAPSHOT_JSON
             FROM commercial_operation WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? AND OPERATION_TYPE='GIFT_PURCHASE' LIMIT 2".$suffix,[(string)$id]);
         if(!$op||$op['UUID_FACTURA']!==$invoice||$op['STATUS']!=='INVOICED'||$op['NET_AMOUNT']!==$net||$op['CURRENCY']!=='EUR'
-            ||$op['IDEMPOTENCY_KEY']!=='GIFT|PURCHASE|REGAL:'.$id||$op['UUID_PAYMENT']!==null||$op['UUID_INTENT']!==null
+            ||$op['IDEMPOTENCY_KEY']!=='GIFT|PURCHASE|REGAL:'.$id||$op['UUID_PAYMENT']!==null
             ||self::rows($db,'SELECT UUID_ENTITLEMENT FROM commercial_entitlement WHERE ORIGIN_UUID_OPERATION=? LIMIT 1'.$suffix,[$op['UUID_OPERATION']]))
             throw SifException::conflict('Gift invoice has no unpaid original commercial owner');
+        GiftFirstCardInstallment::assertOriginalHistory($db,$id,$invoice,$op['UUID_INTENT'],$locked);
         $price=json_decode($op['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
         if(($price['legacy_gift_id']??null)!==$id||($price['face_value']??null)!==$net
             ||($price['gift_code_hash']??null)!==hash('sha256',(string)($gift['CODI']??''))
@@ -204,8 +203,10 @@ final class ManualWorkspaceSpecialistCommand
             $op=self::one($db,"SELECT UUID_OPERATION,UUID_FACTURA,UUID_PAYMENT,UUID_INTENT,NET_AMOUNT,STATUS FROM commercial_operation
                 WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? AND OPERATION_TYPE='GIFT_PURCHASE' LIMIT 2".($locked?' FOR UPDATE':''),[(string)$id]);
             if(!$op||$op['UUID_INTENT']!==$i['UUID_INTENT']||$op['UUID_FACTURA']!==null||$op['UUID_PAYMENT']!==null
-                ||$op['NET_AMOUNT']!==$i['EXPECTED_AMOUNT']||$op['STATUS']!=='INTENT_CREATED')return $out;
+                ||$op['STATUS']!=='INTENT_CREATED')return $out;
             $snapshot=SignedDeniedGiftIntentRetirement::frozenGift($i,$id,$op['UUID_OPERATION']);
+            if($op['NET_AMOUNT']!==$snapshot['gift']['IMPORT'])return $out;
+            if(isset($snapshot['gift_first_charge']))GiftFirstCardInstallment::signed($db,$i,$snapshot);
             GiftCheckoutFiscalEvidence::confirmationHash($snapshot);
             if(self::rows($db,"SELECT ID FROM fact_rels WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? LIMIT 1",[$id])!==[])return $out;
         }else{

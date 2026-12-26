@@ -28,7 +28,7 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
    <link rel='shortcut icon' type='image/x-icon' href='<?= PrismaPayUrls::webBase() ?>/favicon.ico'/>
 
    <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=2.1"/>
-   <script defer src="/js1619773569/pay-gift-return.js?ver=1"></script>
+   <script defer src="/js1619773569/pay-gift-return.js?ver=2"></script>
 </head>
 <body class="index">
    <header></header>

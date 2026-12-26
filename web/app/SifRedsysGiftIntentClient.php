@@ -51,6 +51,7 @@ final class SifRedsysGiftIntentClient
 
         $body = json_encode([
             'gift_id' => $giftId,
+            'charge_amount' => $requestedAmount,
             'terminal' => $terminal,
             'billing_confirmation' => $billingConfirmation,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
