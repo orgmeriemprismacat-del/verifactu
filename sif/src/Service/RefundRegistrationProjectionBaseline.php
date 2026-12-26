@@ -36,13 +36,14 @@ final class RefundRegistrationProjectionBaseline implements RefundRegistrationBa
         $seen = []; $result = [];
         foreach ($totals as $id => $n) {
             $row = $rows[$id];
-            if (!is_array($row) || count($row) !== 2 || !self::id($row['idpag'] ?? null)
+            if (!is_array($row) || count($row) !== (isset($row['shared_family'])?3:2) || !self::id($row['idpag'] ?? null)
                 || !is_int($row['before_cents'] ?? null) || $row['before_cents'] < $n
                 || $row['before_cents'] > 999999999999 || isset($seen[$row['idpag']])) {
                 throw SifException::conflict('Invalid, insufficient or shared WEB refund baseline');
             }
             $seen[$row['idpag']] = true;
             $result[$id] = ['idpag' => $row['idpag'], 'before_cents' => $row['before_cents']];
+            if(isset($row['shared_family']))$result[$id]['shared_family']=RefundRegistrationSharedFamily::normalize($row['shared_family'],$id);
         }
         return $result;
     }
@@ -65,13 +66,20 @@ final class RefundRegistrationProjectionBaseline implements RefundRegistrationBa
         $projector = new TransitionalEnrollmentPaymentProjection();
         // Shared #1986 helper owns the InnoDB, FLOW, pending projection,
         // individual WEB identity and pre-effect ledger checks.
-        $rows = self::normalize($projector->capturePreEffectBaseline($sif, $this->web, $ids), $parts);
+        $families=[];
+        foreach($ids as $id){
+            $r=RefundRegistrationSql::rows($this->web,'SELECT IDPAG,TIPUS_INSC FROM inscripcions WHERE ID=? FOR UPDATE',[$id]);
+            if(count($r)===1&&in_array($r[0]['TIPUS_INSC'],['P','G'],true))
+                $families[$id]=RefundRegistrationSharedFamily::fromParts($sif,$parts,$id,(int)$r[0]['IDPAG']);
+        }
+        $rows = self::normalize($projector->capturePreEffectBaseline($sif, $this->web, $ids,$families), $parts);
         if (($this->allChannelFence)($sif, $this->web, $rows) !== true
             || !$sif->inTransaction() || !$this->web->inTransaction()) {
             throw SifException::conflict('All-channel pre-refund projection fence unavailable');
         }
+        if($families!==[])RefundRegistrationSharedFamily::assertLocks($sif,$this->web,$rows);
         // Revalidate the shared baseline after the fence; no private duplicate reader.
-        $actual = self::normalize($projector->capturePreEffectBaseline($sif, $this->web, $ids), $parts);
+        $actual = self::normalize($projector->capturePreEffectBaseline($sif, $this->web, $ids,$families), $parts);
         if ($actual !== $rows) throw SifException::conflict('WEB refund baseline changed during capture');
         return $rows;
     }

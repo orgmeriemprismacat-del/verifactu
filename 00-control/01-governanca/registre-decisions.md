@@ -5284,3 +5284,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 - 26/12/2026 — [REGAL primera fracció TPV](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): F1 íntegra i primer CHARGE parcial en una transacció, import HMAC congelat, romanent després d'ACK, dret i caducitat quan s'ha completat el total. QA física NV i cap flag; els altres especialistes continuen pendents.
 
 - 26/12/2026 — [REGAL fresh i reintents signats; antecedent CURS UC004](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): primera fracció després de verificació fresh o retirada signada, antecedent natiu ordinari d'IDPAG nul amb lot/ACK exactes. Increment parcial, QA física NV i cap flag; USOC alumne parcial i rectificatives especialistes pendents.
+
+- 26/12/2026 · [DEC-INTRA-FAC044-SHARED-REFUND-FISCAL-HANDOFF-2026-12-26-01](./DEC-INTRA-FAC044-SHARED-REFUND-FISCAL-HANDOFF-2026-12-26-01.md): projecció UC028 PACK/GRUP per membre amb roster i bloqueig de família; handoff privat UC071 de parella fiscal ja emesa amb UC074/UC005. Increment parcial, QA física NV, flags intactes, NO GO global.

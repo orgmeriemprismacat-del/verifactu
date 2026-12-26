@@ -146,13 +146,23 @@ final class TransitionalCourseChangeScopedTransfer
         $course=(new CourseChangeRepository(new UuidGenerator()))->findByIdempotencyKey($db,$key,true);
         $decision=json_decode((string)($course['DECISION_JSON']??''),true,16,JSON_THROW_ON_ERROR);
         self::check($course!==null&&$course['UUID_EVENT']===$body['course_event']
-            &&$course['ECONOMIC_ACTION']==='TRANSITIONAL_FUNDS'&&$course['FISCAL_ACTION']==='NONE'
+            &&$course['ECONOMIC_ACTION']==='TRANSITIONAL_FUNDS'&&in_array($course['FISCAL_ACTION'],['NONE','RECTIFY_AND_REISSUE'],true)&&($decision['fiscal_action']??null)===$course['FISCAL_ACTION']
             &&(int)$course['SOURCE_ENROLLMENT_ID']===$payload['id_insc_origin']
             &&(int)$course['TARGET_ENROLLMENT_ID']===$payload['id_insc_destination']
             &&($decision['approval_sha256']??null)===$body['approval_sha256']
             &&($decision['uuid_operation']??null)===$operation
             &&($decision['invoice_scope']??null)==='UC071_EXISTING_INVOICE_SCOPE_V1'
             &&self::hasAnchor($db,$key,true));
+        if($course['FISCAL_ACTION']==='RECTIFY_AND_REISSUE'){
+            self::check(is_array($decision['fiscal_documents']??null)&&is_int($decision['fiscal_target_cents']??null));
+            foreach($plan['manifest']['groups'] as $g){
+                $m=$g['proposal']['manifest'];
+                self::check($m['source_invoice']===$decision['fiscal_documents']['original_invoice_uuid']
+                    &&$m['destination_invoice']===$decision['fiscal_documents']['replacement_invoice_uuid']);
+            }
+            TransitionalCourseChangeFiscalHandoff::verify($db,$course['UUID_EVENT'],$decision['fiscal_documents'],
+                $payload['id_insc_origin'],$payload['id_insc_destination'],$decision['fiscal_target_cents']);
+        }
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
         $guard=new TransitionalEnrollmentFundTransferGuard(new EnrollmentFundTransferService(new TransactionRunner($db),$repo,new EnrollmentFundTransferPayloadBuilder()),new TransitionalEnrollmentFundSnapshot());
         $verified=$guard->verifyDurableMultiScopeInTransaction($db,$plan);
