@@ -35,6 +35,7 @@ final class PendingRefundCases
         'custody_disposition' => 'Conciliació bancària acreditada · sense retorn pendent',
         'quarantine_review' => 'Rebut en quarantena · revisió de custòdia',
         'unallocated_assigned' => 'Cobrament assignat · disposició econòmica pendent de verificar',
+        'usoc_entity_review' => 'Quota de l’entitat USOC · revisió independent',
     ];
 
     public function __construct(private PDO $db)
@@ -1077,6 +1078,68 @@ final class PendingRefundCases
             $out[$role]=['case_id'=>$case,'cents'=>$amount];
         }
         return $out;
+    }
+
+    /** UC013 explicitly deferred its entity decision. The invoice account
+     * is not a student's source lot, and this intake is not a refund approval.
+     * Called within the lifecycle completion transaction, with private evidence. */
+    public function recordDeferredUsocEntity(int $id,int $idpag,string $request,string $actor,array $payer,array $decision):?string
+    {
+        $this->transactionRequired();
+        self::requireValid(UsocEntityRefundOwner::selected()&&ManualLinkedRuntime::fenceEnabled()
+            &&getenv('SIF_PENDING_REFUNDS_DEV')==='1'&&getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1'
+            &&getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')==='1'&&$id>0&&$idpag>0&&$actor!==''
+            &&preg_match('/^[A-Za-z0-9._:-]{1,120}$/D',$request)===1);
+        $deferredEconomy=$decision['economic_action']==='DEFER_REFUND';
+        $deferredFiscal=$decision['fiscal_action']==='DEFER_FISCAL';
+        if(!$deferredEconomy&&!$deferredFiscal)return null;
+        $invoice=$payer['invoice_uuid']??null;
+        self::requireValid(is_string($invoice)&&CourseReceiptOwnershipJournal::uuid($invoice));
+        $account=UsocEntityRefundOwner::lockedAccount($this->db,$id,$invoice);
+        self::requireValid($account['idpag']===$idpag&&($payer['payer_role']??null)==='entity');
+        $amount=$deferredEconomy?$account['available_cents']:0;
+        if($amount===0&&!$deferredFiscal)return null;
+        $frozen=$account['document'];$billing=$frozen['payload']['billing'];
+        $name=trim((string)($billing['name']??''));$dni=trim((string)($billing['nif']??$billing['document']??''));
+        self::requireValid($name!==''&&$dni!=='');
+        $concepts=[];
+        foreach($frozen['payload']['lines'] as $line){
+            $concept=trim((string)($line['concept']??''));
+            if($concept!=='')$concepts[$concept]=true;
+        }
+        self::requireValid($concepts!==[]);
+        $charges=[];
+        foreach($account['entries'] as $entry){
+            if($entry['TIPUS_MOVIMENT']!=='CHARGE')continue;
+            $r=$this->query("SELECT DS_ORDER,METODE,DATA_MOVIMENT FROM payment_transaction WHERE UUID_PAYMENT=? AND ESTAT='CONFIRMED' FOR UPDATE",
+                [$entry['UUID_PAYMENT']])->fetch(PDO::FETCH_ASSOC);
+            self::requireValid(is_array($r)&&is_string($r['METODE']));
+            $charges[]=['reference'=>$r['DS_ORDER']?:$entry['UUID_PAYMENT'],'owner'=>'Entitat USOC','method'=>$r['METODE'],
+                'cents'=>\Prisma\Sif\Domain\DecimalAmount::cents($entry['IMPORT_ASSIGNAT']),'date'=>$r['DATA_MOVIMENT']];
+        }
+        // Display the actual payer, not the student or the student's balance.
+        // Exclude from the enrollment summary (no student-side funds).
+        $display=['reference'=>$request,'student'=>$name,'dni'=>$dni,'course'=>implode(' · ',array_keys($concepts)),
+            'course_code'=>'USOC','origin'=>'Baixa','enrollment_ids'=>[],'specialist_role'=>'ENTITAT',
+            'usoc_entity_account'=>true,'reason'=>'Quota de l’entitat · circuit UC013 independent',
+            'fiscal_status'=>$deferredFiscal?'PENDING_REVIEW':'NOT_REQUIRED',
+            'invoices'=>[['number'=>$frozen['invoice']['num_visible'],'type'=>$frozen['invoice']['type'],'related'=>null,'cents'=>$account['total_cents']]],
+            'charges'=>$charges];
+        $proof=['schema'=>'FAC044_USOC_ENTITY_V1','request'=>$request,'enrollment_id'=>$id,'idpag'=>$idpag,
+            'account'=>$account['financing_case'],'invoice_uuid'=>$invoice,'invoice_hash'=>$account['invoice_hash'],
+            'available_cents'=>$account['available_cents'],'deferred_economic'=>$deferredEconomy,'deferred_fiscal'=>$deferredFiscal];
+        $key=hash('sha256','UC013|ENTITY|'.$invoice,true);
+        $hash=hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR),true);
+        $existing=$this->query('SELECT case_id,input_hash FROM pending_refund_case WHERE origin_key=? FOR UPDATE',[$key])->fetch(PDO::FETCH_ASSOC);
+        if($existing){self::requireValid(hash_equals($existing['input_hash'],$hash));return $existing['case_id'];}
+        $case=(new UuidGenerator())->generate();$state=$amount>0?'REVIEW':'FISCAL_REVIEW';
+        Policy::project($state,$amount,0,0,0);
+        $this->query('INSERT INTO pending_refund_case
+            (case_id,origin_key,input_hash,display_json,state,requested_cents,authorized_cents,confirmed_cents,reserved_cents)
+            VALUES (?,?,?,?,?,?,?,?,?)',[$case,$key,$hash,json_encode($display,JSON_THROW_ON_ERROR),$state,$amount,0,0,0]);
+        $this->query('INSERT INTO pending_refund_access(case_id,actor_id,can_manage,can_decide) VALUES(?,?,0,0)',[$case,$actor]);
+        $this->event($case,1,$actor,$actor,'usoc_entity_review','Pendent de resolució pel propietari del compte fiscal de l’entitat.',$proof);
+        return $case;
     }
 
     /** Existing FAC044 event journal is the durable origin association.
@@ -2709,7 +2772,7 @@ final class PendingRefundCases
             return;
         }
         $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
-        self::requireValid(($display['unallocated_receipt']??false)!==true);
+        self::requireValid(($display['unallocated_receipt']??false)!==true && ($display['usoc_entity_account']??false)!==true);
         $courseCancellation=($display['origin']??null)==='Anul·lació de curs';
         $changePending=($display['resolution']??null)==='CHANGE_PENDING';
         if ($action==='change_pending') {
@@ -3742,7 +3805,7 @@ final class PendingRefundCases
         self::requireValid($after==='' || preg_match('/^[a-f0-9-]{36}$/D',$after)===1);
         $rows = $this->query('SELECT c.*,a.can_manage,a.can_decide,DATEDIFF(CURRENT_DATE,c.created_at) age_days
             FROM pending_refund_case c JOIN pending_refund_access a ON a.case_id=c.case_id
-            WHERE a.actor_id=? AND c.case_id>?'.($summary?" AND JSON_EXTRACT(c.display_json,'$.unallocated_receipt') IS NULL":'').'
+            WHERE a.actor_id=? AND c.case_id>?'.($summary?" AND JSON_EXTRACT(c.display_json,'$.unallocated_receipt') IS NULL AND JSON_EXTRACT(c.display_json,'$.usoc_entity_account') IS NULL":'').'
             ORDER BY c.case_id LIMIT 51',[$actor,$after])->fetchAll(PDO::FETCH_ASSOC);
         $more=count($rows)>50;
         if ($more) array_pop($rows);
@@ -3792,8 +3855,8 @@ final class PendingRefundCases
                 }
                 $c=self::enrollmentSummary($c);
             } else {
-                $c['manage']=($c['unallocated_receipt']??false)!==true && (bool)$r['can_manage'];
-                $c['decide']=($c['unallocated_receipt']??false)!==true && (bool)$r['can_decide'];
+                $c['manage']=($c['unallocated_receipt']??false)!==true && ($c['usoc_entity_account']??false)!==true && (bool)$r['can_manage'];
+                $c['decide']=($c['unallocated_receipt']??false)!==true && ($c['usoc_entity_account']??false)!==true && (bool)$r['can_decide'];
                 // Preview unless the HTTP composition confirms a provisioned owner.
                 $c['retention_preview_only']=true;
                 $c['history']=[];

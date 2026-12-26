@@ -74,6 +74,12 @@ final class UsocEntityRefundOwner
 
     public static function lockedAvailable(PDO $db,int $id,string $invoice):int
     {
+        return self::lockedAccount($db,$id,$invoice)['available_cents'];
+    }
+
+    /** Evidence for the independent FAC044 account, not an enrollment lot. */
+    public static function lockedAccount(PDO $db,int $id,string $invoice):array
+    {
         self::need(self::selected()&&ManualLinkedRuntime::fenceEnabled()&&$db->inTransaction()&&$id>0);
         (new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
         $case=(new UsocFinancingCaseRepository(new UuidGenerator()))->findByEntityInvoice($db,$invoice,true);
@@ -99,7 +105,10 @@ final class UsocEntityRefundOwner
             (SELECT COUNT(*) FROM enrollment_fund_movement m WHERE m.UUID_PAYMENT=p.UUID_PAYMENT) AS FUND_COUNT
             FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
             WHERE a.UUID_FACTURA=? ORDER BY a.ID FOR UPDATE",[$invoice]);
-        return self::available(DecimalAmount::cents($header['TOTAL']),$entries);
+        return ['enrollment_id'=>$id,'idpag'=>(int)$case['IDPAG'],'financing_case'=>$case['UUID_CASE'],
+            'invoice_uuid'=>$invoice,'invoice_hash'=>$frozen['record']['hash'],'total_cents'=>DecimalAmount::cents($header['TOTAL']),
+            'available_cents'=>self::available(DecimalAmount::cents($header['TOTAL']),$entries),
+            'entries'=>$entries,'document'=>$frozen];
     }
 
     public static function register(PDO $db,ManualRefundService $writer,int $id,string $invoice,array $input):array

@@ -339,7 +339,7 @@
             let message = retry
                 ? 'Es reprendrà la mateixa operació, sense iniciar una baixa nova.'
                 : 'Es tramitarà la baixa acadèmica i el bloqueig de l’enllaç PAY.';
-            if (phase === 'SPECIALIST_READY') message = 'Es confirmarà només aquesta matrícula i s’obriran els expedients acreditats de Gestió de devolucions. No es retornarà ni rectificarà cap import automàticament. Sense avisos a l’alumne.';
+            if (phase === 'SPECIALIST_READY') message = 'Es confirmarà només aquesta matrícula i s’obriran els expedients acreditats de Gestió de devolucions. No es retornarà ni rectificarà cap import automàticament. Els avisos respectaran la preferència indicada i les regles de tutoria.';
             if (phase === 'FINALIZING') message = 'Només es completarà el registre dels avisos de la baixa ja confirmada. No es repetirà la baixa, la retirada de Moodle ni cap moviment econòmic.';
             if (phase === 'MOODLE_REVIEW') message += ' La baixa WEB ja està registrada; cal completar la retirada de Moodle.';
             if (phase === 'READY') message += ' Sense cobrament ni factura al SIF.';

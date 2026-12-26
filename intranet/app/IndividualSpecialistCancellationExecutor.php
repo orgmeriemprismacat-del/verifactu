@@ -13,6 +13,7 @@ use Prisma\Sif\Service\CourseCancellationSpecialistFac044 as Plan;
 use Prisma\Sif\Service\IndividualSpecialistCancellationPreview as Preview;
 use Prisma\Sif\Service\ManualLinkedRuntime;
 use Prisma\Sif\Service\PendingRefundCases;
+use Prisma\Sif\Service\IndividualSpecialistCancellationNotices;
 use Prisma\Sif\Service\InvoicePaymentReservationGuard;
 use Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection;
 use Prisma\Sif\Domain\UuidGenerator;
@@ -135,13 +136,15 @@ final class IndividualSpecialistCancellationExecutor
                         $paid=$scope['members'][$id]['payment_cents'];
                         self::need(($payload['expectedPaid']??null)===$paid);unset($payload['expectedPaid']);
                         $intent=IntranetCancellationCommand::normalize($payload,$paid);
-                        if($intent['skip']!==true||!in_array($intent['choice'],['REVIEW','NO_PAYMENT'],true))
-                            throw new RuntimeException('Selecciona Decidir més endavant (si hi ha cobrament) i confirma que no s’enviarà avís a l’alumne; les comunicacions especialitzades encara no estan connectades.',409);
+                        if(!in_array($intent['choice'],['REVIEW','NO_PAYMENT'],true))
+                            throw new RuntimeException('Selecciona Decidir més endavant (si hi ha cobrament).',409);
+                        self::need($intent['skip']||filter_var(trim($person['CORREU']),FILTER_VALIDATE_EMAIL)!==false);
+                        $notice=IntranetCancellationCommand::specialistNoticeContext($this->web,$person,$this->user);
                         $this->noSharedAccess($person);
                         $plan=$this->plan($b,$scope,$person);
                         $a=['binding'=>$b,'scope'=>$scope,'identity'=>self::identity($person),'initial_state'=>$person['state'],
                             'perennial'=>$person['PERENNE'],'observations_hash'=>self::digest([(string)$person['OBSERVACIONS']]),
-                            'intent'=>$intent,'request'=>'SPECIALIST-'.bin2hex(random_bytes(16)),'plan'=>$plan];
+                            'intent'=>$intent,'request'=>'SPECIALIST-'.bin2hex(random_bytes(16)),'plan'=>$plan,'notice'=>$notice];
                         $hash=self::digest($a);
                         self::q($this->sif,'INSERT INTO '.self::TABLE.' (enrollment_id,approval_hash,approval_json) VALUES (?,?,?)',
                             [$id,$hash,self::json($a)]);
@@ -156,6 +159,9 @@ final class IndividualSpecialistCancellationExecutor
                             &&self::digest([(string)$person['OBSERVACIONS']])===$a['observations_hash']);
                         $this->noSharedAccess($person);
                     }
+                    self::need(isset($a['notice']));
+                    self::need(IntranetCancellationCommand::specialistNoticeContext($this->web,
+                        array_replace($person,['state'=>$a['initial_state']]),$this->user)===$a['notice']);
                     self::need($this->plan($b,$scope,$person)===$a['plan']&&$current()&&$this->web->rollBack());
                     $guard=function(PDO $web,array $source)use($id,$dni,$a,$current):void{
                         self::need($web===$this->web&&$current());
@@ -182,6 +188,7 @@ final class IndividualSpecialistCancellationExecutor
                         'rule_version'=>'UC006_SPECIALIST_V1','actor_type'=>'INTERNAL_USER','actor_id'=>$b['actor'],
                         'correlation_id'=>'CANCELLATION|'.$a['request'],'reason_code'=>'INDIVIDUAL_WITHDRAWAL',
                         'occurred_at'=>gmdate('Y-m-d H:i:s'),'metadata'=>['approval_hash'=>$hash,'academic'=>$academic,'cases'=>$cases]]);
+                    IndividualSpecialistCancellationNotices::enqueue($this->sif,$a,$hash,$academic);
                     self::need(self::q($this->sif,'UPDATE '.self::TABLE.' SET ack_json=? WHERE enrollment_id=? AND approval_hash=? AND ack_json IS NULL',
                         [self::json($cases),$id,$hash])->rowCount()===1);
                     self::need($current()&&$this->web->rollBack()&&$this->sif->commit());
