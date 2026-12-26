@@ -79,7 +79,7 @@ final class ManualWorkspaceSpecialistCommand
     }
     /** Existing full fiscal gift coverage, not a new gift or a second F1.
      * Pending rights, original bank attempts and adjustments remain fenced. */
-    private static function giftCollectOwner(PDO $db,int $id,string $invoice,string $net,array $gift,bool $locked=false):array
+    public static function giftCollectOwner(PDO $db,int $id,string $invoice,string $net,array $gift,bool $locked=false):array
     {
         $suffix=$locked?' FOR UPDATE':'';
         if(SignedDeniedGiftIntentRetirement::history($db,$id,$locked)!==[])

@@ -32,12 +32,18 @@ final class GiftEntitlementIssuerService
         string $sourceChannel = 'REDSYS',
         string $actorId = 'redsys-gift-worker',
         bool $inInvoiceTransaction = false,
-        bool $manualInstallmentCompletion = false
+        bool $manualInstallmentCompletion = false,
+        bool $invoiceLinkCompletion = false
     ): array {
-        if ($inInvoiceTransaction && ($sourceChannel !== 'INTRANET' || !ManualLinkedRuntime::active('SPECIALIST', true))) {
+        if ($invoiceLinkCompletion && (!$inInvoiceTransaction || !$manualInstallmentCompletion || $sourceChannel!=='REDSYS'
+            || getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceEnabled()
+            || !is_string($invoiceResult['uuid_factura']??null)
+            || !InvoicePaymentReservationGuard::isSettlingInvoice($invoiceResult['uuid_factura'],$dsOrder)))
+            throw SifException::conflict('Gift invoice card completion requires its owning signed settlement');
+        if (!$invoiceLinkCompletion && $inInvoiceTransaction && ($sourceChannel !== 'INTRANET' || !ManualLinkedRuntime::active('SPECIALIST', true))) {
             throw new \LogicException('Gift invoice transaction requires the specialist runtime.');
         }
-        if ($manualInstallmentCompletion && (!$inInvoiceTransaction || $sourceChannel !== 'INTRANET'))
+        if ($manualInstallmentCompletion && !$invoiceLinkCompletion && (!$inInvoiceTransaction || $sourceChannel !== 'INTRANET'))
             throw SifException::conflict('Gift installment completion requires its owning specialist transaction');
         if ($db->inTransaction() !== $inInvoiceTransaction) {
             throw new \LogicException('Gift entitlement issuance owns its transaction.');
@@ -173,7 +179,7 @@ final class GiftEntitlementIssuerService
                 // original issuance contract; unknown validity is not proof.
                 $legacyRecovery = false;
                 $verifiedReceiptDate = null;
-                if ($sourceChannel === 'REDSYS') {
+                if ($sourceChannel === 'REDSYS' && !$invoiceLinkCompletion) {
                     $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())
                         ->findByDsOrder($db, $dsOrder);
                     if ($intent === null) {

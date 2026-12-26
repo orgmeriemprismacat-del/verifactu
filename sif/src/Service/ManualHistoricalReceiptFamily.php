@@ -315,11 +315,24 @@ final class ManualHistoricalReceiptFamily
                 if(count($match)!==1||!isset($invoices[$match[0]['UUID_FACTURA']]))throw SifException::conflict('Unresolved legacy invoice reference');
             }
         }
-        $intents=$q($db,"SELECT * FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID IN ($marks)) ORDER BY UUID_INTENT LIMIT 501".$suffix,[$idpag,...$ids]);
+        $intents=$q($db,"SELECT * FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID IN ($marks))
+            OR (SOURCE_TYPE='INVOICE_COLLECTION' AND JSON_CONTAINS(JSON_EXTRACT(SNAPSHOT_JSON,'$.invoice_collection.members'), JSON_OBJECT('idpag',CAST(? AS UNSIGNED)))=1)
+            ORDER BY UUID_INTENT LIMIT 501".$suffix,[$idpag,...$ids,$idpag]);
         $retirements=[];$handoff=null;foreach($intents as $i){
             // An ACK-only recovery does not claim another attempt or mutate
             // any family money. Other orders remain independently fenced.
             if($ackOnly&&(string)$i['DS_ORDER']!==(string)$payments[$uuid]['DS_ORDER'])continue;
+            if($i['SOURCE_TYPE']===InvoicePaymentLinkService::SOURCE){
+                // This receipt has its own existing terminal; never claim it
+                // as the historical worker handoff. Unproved/other payer
+                // link authorizations remain fail-closed.
+                $proof=HistoricalSharedInvoiceLinkEvidence::terminal($db,$scope,$i,$invoices,$payments,$lots,$allocations);
+                if(!$proof['retired']&&$proof['uuid_payment']===$uuid)
+                    throw SifException::conflict('Selected payment already has a native invoice collection terminal');
+                if($proof['retired'])$retirements[]=['uuid_intent'=>$proof['uuid_intent'],'uuid_operation'=>$proof['uuid_operation'],
+                    'proof_sha256'=>(new PayloadIdempotencyValidator())->calculateHash($i)];
+                continue;
+            }
             if($i['STATUS']==='CANCELLED'){$retirements[]=self::retiredProof($db,$scope,$i,$packId);continue;}
             $jobs=$q($db,'SELECT * FROM redsys_callback_queue WHERE UUID_INTENT=? LIMIT 2'.$suffix,[$i['UUID_INTENT']],1);
             // A confirmed CHARGE may already have been materialised before the

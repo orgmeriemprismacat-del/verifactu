@@ -30,6 +30,13 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
 
         if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'INVOICE_COLLECTION') {
             if (($result['no_new_invoice']??null)!==true||!is_array($result['invoice_collection_idpags']??null))throw SifException::conflict('Missing invoice collection projection scope');
+            if(($result['invoice_collection_kind']??null)===GiftInvoiceLinkScope::KIND){
+                // REGAL has no enrollment balance. UC047 is the sole
+                // postcommit WEB summary owner; never project into PAGAMENT.
+                $result['legacy_sync_executed']=false;
+                $this->maybeProjectSummary($sifDb,$result);
+                return $result;
+            }
             if(($result['invoice_collection_kind']??null)===UsocEntityInvoiceLinkScope::KIND){
                 // The entity charge is not a student's enrollment fund or WEB PAGAMENT.
                 $result['legacy_sync_executed']=false;
