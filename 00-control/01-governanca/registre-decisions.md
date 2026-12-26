@@ -5194,3 +5194,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-26 · DEC-INTRA-FAC044-AUTOMATIC-INTAKE-2026-12-26-01 — Incorporació automàtica de FAC044
 
 **ACORDADA expressament per Meriem.** [Decisió v1.0](./DEC-INTRA-FAC044-AUTOMATIC-INTAKE-2026-12-26-01.md). Retirada d'alta manual #2213/#2332, consumidor privat de peticions amb fonts independents, gates i ACL intactes. Productors comercials d'acreditació i QA física pendents; no GO, cap flag.
+
+
+## 2026-12-26 · DEC-INTRA-FAC044-NATIVE-PRODUCERS-2026-12-26-01 — Productor UC090 i cron FAC044
+**ACORDADA expressament per Meriem.** [Decisió v1.0](./DEC-INTRA-FAC044-NATIVE-PRODUCERS-2026-12-26-01.md): font real UC090 individual, exportació per lots, signants independents, cron privat INTRA preparat OFF. CUR010 PACK/GRUP/USOC/REGAL natius revisats; excedents/duplicats sense lot i famílies fora de CUR010 pendents; no GO, cap flag.
