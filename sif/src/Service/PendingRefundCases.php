@@ -32,6 +32,7 @@ final class PendingRefundCases
         'unallocated_review' => 'Cobrament bancari sense assignar · revisió pendent',
         'unallocated_disposition' => 'Derivació al propietari econòmic acreditada',
         'custody_balance' => 'Saldo bancari en custòdia conciliat',
+        'custody_gift_assigned' => 'Cobrament en custòdia aplicat a factura REGAL',
         'custody_balance_settled' => 'Saldo de custòdia retornat íntegrament',
         'custody_returned' => 'Retorn bancari íntegre conciliat',
         'custody_disposition' => 'Conciliació bancària acreditada · sense retorn pendent',
@@ -2008,10 +2009,17 @@ final class PendingRefundCases
             [hash('sha256',$id['origin_key'],true)])->fetch(PDO::FETCH_ASSOC);
         if (!$r) return null;
         $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
-        if (!in_array($display['allocation_status']??null,['CUSTODY_OPEN','CUSTODY_BALANCE_SETTLED'],true)) return null;
+        if (!in_array($display['allocation_status']??null,['CUSTODY_OPEN','CUSTODY_BALANCE_SETTLED','CUSTODY_GIFT_ASSIGNED'],true)) return null;
         self::requireValid($r['case_id']===$id['case_id']);
         $e=$this->query('SELECT action_name,allocation_json FROM pending_refund_event WHERE case_id=? AND version=?',
             [$r['case_id'],$r['version']])->fetch(PDO::FETCH_ASSOC);
+        if ($display['allocation_status']==='CUSTODY_GIFT_ASSIGNED') {
+            self::requireValid(is_array($e)&&$e['action_name']==='custody_gift_assigned'&&$r['state']==='CANCELLED'
+                && (int)$r['requested_cents']===0&&(int)$r['authorized_cents']===0&&(int)$r['reserved_cents']===0
+                && (int)$r['confirmed_cents']===0&&RedsysCustodyGiftAssignment::verify($this->db,$order,
+                    json_decode($e['allocation_json'],true,32,JSON_THROW_ON_ERROR)));
+            return 'REUSED';
+        }
         self::requireValid(is_array($e)&&in_array($e['action_name'],['custody_balance','custody_balance_settled'],true));
         $previous=json_decode($e['allocation_json'],true,32,JSON_THROW_ON_ERROR);
         self::requireValid(($display['custody_balance_cents']??null)===($previous['bank_balance_cents']??null)
@@ -2019,6 +2027,30 @@ final class PendingRefundCases
             && (int)$r['requested_cents']===$previous['bank_balance_cents']
             && $r['state']===($previous['bank_balance_cents']===0?'CANCELLED':'REVIEW'));
         if ($previous['bank_balance_cents']===0&&RedsysCustodyBalance::verify($this->db,$order,$previous,true)) return 'REUSED';
+        $gift=RedsysCustodyGiftAssignment::fromCurrentSource($this->db,$order,$previous);
+        if ($gift!==null) {
+            self::requireValid($r['state']==='REVIEW'&&(int)$r['authorized_cents']===0
+                && (int)$r['confirmed_cents']===0&&(int)$r['reserved_cents']===0
+                && $this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$r['case_id']])->fetchColumn()===false);
+            if (!$apply) return 'DISPOSITION_READY';
+            $repository=new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator());
+            $repository->appendCustodyGiftAllocation($this->db,$gift);
+            $event=$gift->event();
+            self::requireValid(RedsysCustodyGiftAssignment::verify($this->db,$order,$event));
+            $display['allocation_status']='CUSTODY_GIFT_ASSIGNED';
+            $display['fiscal_status']='ACCOUNTED';
+            $display['custody_balance_cents']=0;
+            $display['custody_invoice_uuid']=$event['account']['invoice_uuid'];
+            $display['reason']='Cobrament original aplicat a la factura del regal. La gestió comercial del dret correspon al propietari de REGAL.';
+            $version=(int)$r['version']+1;
+            Policy::project('CANCELLED',0,0,0,0);
+            $update=$this->query("UPDATE pending_refund_case SET display_json=?,state='CANCELLED',requested_cents=0,version=? WHERE case_id=? AND version=?",
+                [json_encode($display,JSON_THROW_ON_ERROR),$version,$r['case_id'],$version-1]);
+            self::requireValid($update->rowCount()===1);
+            $this->event($r['case_id'],$version,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','custody_gift_assigned',
+                'Aplicació fiscal del cobrament original; sense nou cobrament, retorn ni dret emès.',$event);
+            return 'DISPOSITION_LINKED';
+        }
         $owner=RedsysCustodyBalance::fromCurrentSource($this->db,$order,$previous);
         if ($owner===null) return 'WAITING_DISPOSITION';
         if ($owner->unchanged()) return 'REUSED';

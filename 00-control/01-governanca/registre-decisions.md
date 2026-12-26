@@ -5250,3 +5250,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 - **26/12/2026 · DEC-INTRA-SPECIALIST-NOTICES-USOC-FAC044-2026-12-26:** [avisos i derivació independent](DEC-INTRA-SPECIALIST-NOTICES-USOC-FAC044-2026-12-26.md), acord exprés Meriem, gates intactes; terminal FAC044 de quota entitat i QA física pendents.
 
 - 26/12/2026 · [DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01](./DEC-INTRA-FAC044-CUSTODY-BALANCE-HANDOFF-2026-12-26-01.md): saldo de custòdia i retorns parcials acumulats, claims exclusius, derivació multi-reserva, diagnòstic sobreimport/duplicat UC088 i fence membres UC071. Sense cap flag. Resten atribució positiva amb fiscalitat, productors sense reserva real (REGAL assignat) i UC071 executor multiàmbit. QA física NV; NO GO.
+
+- 26/12/2026 · [DEC-INTRA-FAC044-CUSTODY-GIFT-2026-12-26-01](./DEC-INTRA-FAC044-CUSTODY-GIFT-2026-12-26-01.md): aplicació fiscal tipada de CHARGE en custòdia a F1 REGAL pendent, sense lots ni drets nous; increment parcial, resta atribució matrícula, propietaris especialistes i UC071 multiàmbit. OFF, QA física NV.

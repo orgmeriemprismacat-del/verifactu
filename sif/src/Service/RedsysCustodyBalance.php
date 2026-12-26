@@ -107,7 +107,7 @@ final class RedsysCustodyBalance
         RedsysUnallocatedReturn::assertNoFiscalHandoff($db,$order);
     }
 
-    private static function assertRecorded(PDO $db,string $order,array $event):void
+    private static function assertRecorded(PDO $db,string $order,array $event,?array $assigned=null):void
     {
         self::need(($event['schema']??null)==='FAC044_CUSTODY_BALANCE_V1'&&($event['ds_order']??null)===$order
             && ($event['decision']??null)==='CUSTODY_BALANCE_UNALLOCATED');
@@ -129,7 +129,7 @@ final class RedsysCustodyBalance
                 && $row['TIPUS_MOVIMENT']===$p['movement_type']&&$row['METODE']==='REDSYS'&&$row['SOURCE_CHANNEL']==='RECONCILIATION'
                 && $row['ESTAT']==='CONFIRMED'&&$row['IMPORT']===$p['amount']&&$row['IDPAG']===null&&$row['DATA_MOVIMENT']===$p['movement_date']
                 && (int)$row['PAYLOAD_HASH_VERSION']===2&&hash_equals($row['PAYLOAD_HASH'],(new PayloadIdempotencyValidator())->calculateHash($p))
-                && self::rows($db,'SELECT ID FROM payment_allocation WHERE UUID_PAYMENT=? LIMIT 1 FOR UPDATE',[$uuid])===[]
+                && self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? LIMIT 2 FOR UPDATE',[$uuid])===($k==='charge'&&$assigned!==null?[$assigned]:[])
                 && self::rows($db,'SELECT ID FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 1 FOR UPDATE',[$uuid])===[]);
         }
         // A crash cannot leave an extra movement hidden outside the versioned journal.
@@ -151,16 +151,16 @@ final class RedsysCustodyBalance
         $event=json_decode($rows[0]['allocation_json'],true,32,JSON_THROW_ON_ERROR);
         self::assertRecorded($db,$order,$event);
         [$proof,$fp]=self::current($db,$order);
-        return ['proof'=>$proof,'fingerprint'=>$fp,'previous'=>array_intersect_key($event,array_flip([
-            'receipt_sha256','amount_cents','capture_date','returns','return_cents','bank_balance_cents','custody_fingerprint']))];
+        return ['proof'=>$proof,'fingerprint'=>$fp,'journal'=>$event,'previous'=>array_intersect_key($event,array_flip([
+            'receipt_sha256','amount_cents','capture_date','returns','return_cents','bank_balance_cents','custody_fingerprint','payments']))];
     }
 
-    public static function verify(PDO $db,string $order,array $event,bool $requireClosed=false):bool
+    public static function verify(PDO $db,string $order,array $event,bool $requireClosed=false,?array $assigned=null):bool
     {
         try {
             self::need($db->inTransaction());[$proof,$fp]=self::current($db,$order);
             self::need($fp===($event['custody_fingerprint']??null)&&(!$requireClosed||($event['bank_balance_cents']??null)===0));
-            self::selected($proof,$event);self::assertRecorded($db,$order,$event);return true;
+            self::selected($proof,$event);self::assertRecorded($db,$order,$event,$assigned);return true;
         } catch (\DomainException|\JsonException|\Prisma\Sif\Exception\SifException) {return false;}
     }
 

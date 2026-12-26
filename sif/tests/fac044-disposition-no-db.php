@@ -78,3 +78,17 @@ check(\Prisma\Sif\Service\RedsysQuarantinedReceiptOwner::overcaptureCents($qp,80
 $qp['evidence'][]=['response'=>'0000','reported_cents'=>7900];
 check(\Prisma\Sif\Service\RedsysQuarantinedReceiptOwner::overcaptureCents($qp,7200)===null);
 echo "PASS quarantine overcapture is diagnostic only and never chooses contradictory approvals\n";
+require dirname(__DIR__).'/src/Service/RedsysCustodyGiftAssignment.php';
+$giftBank=array_replace($handoffBank,['decision'=>'CUSTODY_ASSIGN_GIFT_INVOICE','bank_balance_cents'=>7200]);
+$giftCommercial=$giftBank+['assignment_sha256'=>str_repeat('d',64),'no_refund_due'=>true,
+    'invoice_uuid'=>'20000000-0000-4000-8000-000000000001'];
+$gift= D::validateFacts($giftBank,$giftCommercial);
+$old=$first+['payments'=>['charge'=>$gift['uuid_payment']]];
+\Prisma\Sif\Service\RedsysCustodyGiftAssignment::assertGross($old,$gift);
+foreach (['bank_balance_cents'=>7199,'invoice_uuid'=>'x','no_refund_due'=>false] as $k=>$v)
+    reject(fn()=>D::validateFacts($giftBank,array_replace($giftCommercial,[$k=>$v])));
+foreach (['return_cents'=>1,'returns'=>[['provider_ref'=>'R-1','cents'=>1]],'bank_balance_cents'=>7199,
+    'payments'=>['charge'=>'bad']] as $k=>$v)
+    reject(fn()=>\Prisma\Sif\Service\RedsysCustodyGiftAssignment::assertGross(array_replace($old,[$k=>$v]),$gift));
+reject(fn()=>\Prisma\Sif\Service\RedsysCustodyGiftAssignment::assertGross($old,array_replace($gift,['receipt_sha256'=>str_repeat('f',64)])));
+echo "PASS strict full custody gift allocation; no partial balance or changed receipt\n";
