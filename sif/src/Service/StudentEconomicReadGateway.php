@@ -14,16 +14,18 @@ final class StudentEconomicReadGateway
     public function view(
         array $authenticatedActor,
         int $anchorEnrollmentId,
-        ?string $correlationId = null
+        ?string $correlationId = null,
+        bool $documentsOnly = false
     ): array {
-        $actor = $this->scopeResolver->resolve($authenticatedActor);
+        $actor = $documentsOnly ? $this->scopeResolver->resolveFull($authenticatedActor) : $this->scopeResolver->resolve($authenticatedActor);
         $requestId = strtolower(trim((string) ($actor['request_id'] ?? '')));
         $correlationId = trim((string) $correlationId);
         if ($correlationId === '') {
             $correlationId = $requestId;
         }
 
-        return $this->service->view(
+        $method=$documentsOnly?'viewDocuments':'view';
+        return $this->service->{$method}(
             $actor,
             $anchorEnrollmentId,
             [

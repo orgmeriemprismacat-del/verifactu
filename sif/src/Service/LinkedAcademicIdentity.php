@@ -21,6 +21,14 @@ final class LinkedAcademicIdentity
         return is_string($value)&&preg_match('/^(?:[1-9][0-9]{0,19}|l1:[a-f0-9]{64})$/D',$value)===1;
     }
 
+    /** A committed null recipient is not permission to resurrect the
+     * historical WEB address. Explicit authorized payers override separately. */
+    public static function recipientEmail(?array $linked,mixed $historical):string
+    {
+        $value=($linked['linked']??false)===true?($linked['email']??null):$historical;
+        return strtolower(trim((string)$value));
+    }
+
     public static function decode(array $event,int $id,int $idpag,string $source):array
     {
         $json=json_decode($event['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);

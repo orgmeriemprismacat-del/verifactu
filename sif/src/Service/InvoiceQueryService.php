@@ -44,6 +44,51 @@ final class InvoiceQueryService
         return $projected;
     }
 
+    /** Exact selected-enrollment document summary. No payment or fiscal-job
+     * reconstruction; PDF delivery has its own independent authorization. */
+    public function viewEnrollmentDocuments(array $actor,string $uuidFactura,int $id): ?array
+    {
+        if ($id<1) throw SifException::validation('Invalid enrollment id');
+        $criteria=$this->criteriaValidator->validate(['uuid_factura'=>$uuidFactura]);
+        $uuid=$criteria['uuid_factura'];
+        $invoice=$this->invoices->findByUuid($this->db,$uuid);
+        if ($invoice===null) throw SifException::notFound('Invoice not found');
+        $relations=$this->invoices->findRelations($this->db,$uuid);
+        $resolved=$this->invoices->findResolvedRelations($this->db,$uuid);
+        if (!$this->visibility->canView($actor,$invoice,$resolved))
+            throw SifException::forbidden('Invoice access denied');
+        $lines=$this->invoices->findLines($this->db,$uuid);
+        $linked=static fn(array $r):bool=>in_array(strtoupper((string)($r['SOURCE_TYPE']??'')),['INSCRIPCIO','ENROLLMENT'],true)
+            && (string)($r['SOURCE_ID']??'')===(string)$id;
+        if (!array_filter(array_merge($lines,$relations,$resolved),$linked)) return null;
+        $sources=static fn(array $rows):array=>array_map(
+            static fn(array $r):array=>['SOURCE_TYPE'=>$r['SOURCE_TYPE']??null,'SOURCE_ID'=>$r['SOURCE_ID']??null],$rows);
+        $status=strtoupper((string)($invoice['ESTAT_FACTURA']??''));
+        $type=strtoupper((string)($invoice['TIPUS_FACTURA']??''));
+        $series=strtoupper((string)($invoice['TIPUS_SERIE']??''));
+        $documents=[];
+        foreach ($this->invoices->findDocumentMetadata($this->db,$uuid) as $doc) {
+            if (($doc['UUID_FACTURA']??null)!==$uuid||strtoupper((string)($doc['TIPUS']??''))!=='PDF') continue;
+            $documents[]=array_intersect_key($doc,array_flip(['ID','UUID_FACTURA','TIPUS','ESTAT']));
+        }
+        $view=['ok'=>true,'invoice'=>[
+            'uuid_factura'=>$uuid,'num_visible'=>$invoice['NUM_VISIBLE']??null,
+            'data_emissio'=>$invoice['DATA_EMISSIO']??null,'estat_factura'=>$invoice['ESTAT_FACTURA']??null,
+            'estat_cobrament'=>$invoice['ESTAT_COBRAMENT']??null,
+            'is_rectificative'=>$series==='R'||str_starts_with($type,'R'),
+            'is_rectified_original'=>$status==='RECTIFIED',
+            'is_historical'=>$status==='HISTORICAL'||strtoupper((string)($invoice['ESTAT_AEAT']??''))==='NO_VERIFACTU'
+                ||strtoupper((string)($invoice['SOURCE_CHANNEL']??''))==='MIGRACIO',
+            ],'lines'=>$sources($lines),'relations'=>$sources($relations),'resolved_relations'=>$sources($resolved),
+            'documents'=>$documents];
+        $projected=$this->visibility->project($actor,$view);
+        // MINIMAL and denied scopes do not carry relation evidence.
+        if (!isset($projected['invoice'])||!array_filter(array_merge($projected['lines']??[],
+            $projected['relations']??[],$projected['resolved_relations']??[]),$linked))
+            throw SifException::forbidden('Invoice projection is not authorized');
+        return $projected;
+    }
+
     public function search(array $actor, array $criteria, int $limit = 50): array
     {
         $criteria = $this->criteriaValidator->validate($criteria);

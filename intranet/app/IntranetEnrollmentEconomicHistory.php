@@ -20,11 +20,13 @@ final class IntranetEnrollmentEconomicHistory
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
         $client=SifInternalApiClient::forStudentConsultation();
         $client->assertDevStudentEconomicsTransport();
-        $response=$client->viewStudentEconomics($actor,$roles,$id);
+        $response=$invoicesOnly?$client->viewSelectedEnrollmentDocuments($actor,$roles,$id):$client->viewStudentEconomics($actor,$roles,$id);
         if (($response['_http_status']??null)!==200) {
             $status=(int)($response['_http_status']??503);
             throw new RuntimeException('No es pot consultar l’historial SIF.',in_array($status,[401,403,404,409],true)?$status:503);
         }
+        if ($invoicesOnly && ($response['coverage']??null)!=='SELECTED_DOCUMENTS')
+            throw new RuntimeException('Canal documental SIF pendent de desplegament coordinat.',503);
         $projection=self::project($response,$id,$dni,$invoicesOnly);
         self::assertEnrollment($id,$dni);
         return $projection;
@@ -98,6 +100,9 @@ final class IntranetEnrollmentEconomicHistory
             ||!in_array($id,$response['person']['enrollment_ids'],true)) {
             throw new RuntimeException('Consulta econòmica no acreditada.',403);
         }
+        if (($response['coverage']??null)==='SELECTED_DOCUMENTS'
+            && (!$invoicesOnly||$response['person']['enrollment_ids']!==[$id]))
+            throw new RuntimeException('Àmbit documental no acreditat.',403);
         $anchors=array_values(array_filter(self::rows($response['enrollments']??null),
             static fn(array $r):bool=>self::id($r['ID']??null)===$id));
         if (count($anchors)!==1||($anchors[0]['DNI']??null)!==$dni) {

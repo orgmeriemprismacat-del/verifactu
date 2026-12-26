@@ -54,4 +54,7 @@ reject(fn()=>Linked::revisionForManifest('1',$newEvent,['pay_revision_basis'=>['
 ok(IntranetLinkedAcademicIdentityWriter::paySource(['IDPAG'=>'123','TIPUS_INSC'=>'P'])==='PACK','PACK scope');
 ok(IntranetLinkedAcademicIdentityWriter::paySource(['IDPAG'=>'123','TIPUS_INSC'=>'G'])==='GRUP','GRUP scope');
 reject(fn()=>IntranetLinkedAcademicIdentityWriter::paySource(['IDPAG'=>'123','TIPUS_INSC'=>'T']));
+ok(Linked::recipientEmail(null,'OLD@example.invalid')==='old@example.invalid','historical default before a linked correction');
+ok(Linked::recipientEmail(['linked'=>true,'email'=>null],'old@example.invalid')==='','null correction cannot revive historical recipient');
+ok(Linked::recipientEmail(['linked'=>true,'email'=>'NEW@example.invalid'],'old@example.invalid')==='new@example.invalid','committed linked recipient');
 echo "PASS linked academic seal, OTP proofs, group binding and independent payer contacts\n";

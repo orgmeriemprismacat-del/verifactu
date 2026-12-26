@@ -87,7 +87,7 @@ class SifInternalApiClient
         if ($path!==$expected||$url!=='https://pay-dev.prisma.cat'.$expected
             || ($this->devScope==='STUDENT_READ' &&
                 !(array_key_exists('action',$payload)
-                    ? in_array($payload['action'],['payment_method_search','direct_charge_methods','enrollment_family_history','gift_redemption_evidence'],true)
+                    ? in_array($payload['action'],['payment_method_search','direct_charge_methods','enrollment_family_history','gift_redemption_evidence','selected_enrollment_documents'],true)
                     : isset($payload['id_insc']) && array_diff(array_keys($payload),['id_insc','correlation_id'])===[]))) {
             throw new RuntimeException('Operació fora de l’àmbit de consulta',403);
         }
@@ -662,6 +662,14 @@ class SifInternalApiClient
             || (isset($url['port']) && $url['port']!==443)) {
             throw new RuntimeException('Transport de consulta SIF no disponible.',503);
         }
+    }
+
+    public function viewSelectedEnrollmentDocuments(string $actorId,array $roles,int $idInsc):array
+    {
+        $this->assertDevStudentEconomicsTransport();
+        if ($idInsc<1||$idInsc>2147483647) throw new InvalidArgumentException('Invalid enrollment id');
+        return $this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
+            $actorId,$roles,['action'=>'selected_enrollment_documents','id_insc'=>$idInsc]);
     }
 
     public function viewStudentEconomics(
