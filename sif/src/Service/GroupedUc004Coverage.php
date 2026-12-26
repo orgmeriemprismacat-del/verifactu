@@ -202,8 +202,10 @@ final class GroupedUc004Coverage
             if(!is_int($id)||!isset($members[$id])||(string)($payload['idpag']??'')!==(string)$members[$id]['IDPAG'])
                 throw SifException::conflict('Corrected Redsys charge has no member identity');
             $plan[$id]=$requested;
-        }elseif(($payload['source_channel']??null)==='INTRANET'&&in_array($payload['method']??null,['MANUAL','TRANSFERENCIA'],true)
-            &&($allocation['allocation_type']??null)==='INVOICE_PAYMENT'){
+        }elseif(($allocation['allocation_type']??null)==='INVOICE_PAYMENT'&&
+            ((($payload['source_channel']??null)==='INTRANET'&&in_array($payload['method']??null,['MANUAL','TRANSFERENCIA'],true))
+            ||(($payload['source_channel']??null)==='REDSYS'&&($payload['method']??null)==='REDSYS'
+                &&($payload['idpag']??null)===null&&InvoicePaymentReservationGuard::isSettlingInvoice($uuid,$payload['ds_order']??null)))){
             foreach($payload['enrollment_allocations']??[] as $part){
                 $id=$part['inscription_id']??null;
                 if(!is_int($id)||isset($plan[$id])||($part['uuid_factura']??null)!==$uuid)

@@ -128,10 +128,12 @@ final class CourseLegacyPaymentSyncService
                 throw SifException::conflict('Legacy inscription not found during SIF payment sync');
             }
 
+            $contractTotalCents=$this->signedCents($row['A_PAGAR']??0,'legacy contract total');
+            $partialTotal=PartialInvoiceLinkRemainder::projectedTotal($sifDb,$idInsc,$idpag,$uuidFactura,$contractTotalCents);
             // UC-002 staged coexistence guard: when OFF, keep the established
             // course projection SQL and result path byte-identical in behavior.
             // Even an accidentally enabled production flag must not run this path.
-            if (getenv('SIF_UC002_ORDINARY_CORE_ENABLED') === '1'
+            if ($partialTotal===null&&getenv('SIF_UC002_ORDINARY_CORE_ENABLED') === '1'
                 && (in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction'], true)||ManualLinkedRuntime::fenceEnabled())) {
                 // Recheck AFTER the WEB lock, while holding the course mutex.
                 // A manual projector cannot already have published a later value
@@ -172,7 +174,6 @@ final class CourseLegacyPaymentSyncService
             // Read AFTER obtaining the WEB row lock. The sum deliberately
             // includes refunds and compensation: MAX(old, new) would break
             // legitimate adjustments. Never use browser/PAGAMENT as source.
-            $partialTotal=PartialInvoiceLinkRemainder::projectedTotal($sifDb,$idInsc,$idpag,$uuidFactura,$contractTotalCents);
             if($partialTotal!==null){
                 $confirmedCents=$partialTotal;
             } elseif ($uc130Snapshot === null) {
