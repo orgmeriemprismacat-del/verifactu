@@ -73,6 +73,18 @@ final class PartialInvoiceLinkRemainder
         if($requireProcessed&&!InvoicePaymentLinkService::one($db,"SELECT q.UUID_INTENT FROM redsys_callback_queue q JOIN redsys_payment_intent i ON i.UUID_INTENT=q.UUID_INTENT
             WHERE i.DS_ORDER=? AND q.STATUS='PROCESSED' AND q.UUID_PAYMENT=? AND q.UUID_FACTURA=?".$suffix,
             [$row['DS_ORDER'],$row['UUID_PAYMENT'],$invoice]))throw SifException::conflict('Wait for covered invoice projection');
+        if(!empty($scope['historical_lots'])){
+            $source=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db);
+            if($source==='enrollment_fund_movement')throw SifException::conflict('Historical fiscal binding unavailable');
+            foreach($scope['historical_lots'] as $movement=>$proof){
+                $raw=InvoicePaymentLinkService::one($db,'SELECT UUID_MOVEMENT,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_DESTI,IMPORT FROM enrollment_fund_movement WHERE UUID_MOVEMENT=?'.$suffix,[$movement]);
+                $bound=InvoicePaymentLinkService::one($db,'SELECT UUID_MOVEMENT,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_DESTI,IMPORT FROM '.$source.' WHERE UUID_MOVEMENT=?',[$movement]);
+                if(!$raw||$raw['UUID_PAYMENT']!==$proof['payment']||$raw['IMPORT']!==$proof['amount']
+                    ||!isset($members[$proof['id_insc']])||(int)$members[$proof['id_insc']]['ID']!==$proof['line_id'])
+                    throw SifException::conflict('Historic settlement lot changed');
+                InvoicePaymentLinkScope::assertHistoricalLot($raw,$bound,$invoice,$proof['id_insc'],$proof['line_id']);
+            }
+        }
         $corrections=[];$effective=$invoice;
         if(isset($m['ORIGINAL_TOTAL'])){
             $original=GroupedUc004Coverage::readAll($db,$invoice,$db->inTransaction(),true,true);
@@ -80,6 +92,9 @@ final class PartialInvoiceLinkRemainder
             $corrections=self::unchangedCorrectionChain($state['history'],$id,$m['ORIGINAL_TOTAL'],$invoice,$m['FISCAL_DOCUMENT']);
             $effective=$m['FISCAL_DOCUMENT'];
         }
+        $frozenDocument=$scope['fiscal_document']??$invoice;
+        if($frozenDocument!==$invoice&&$frozenDocument!==$effective)
+            throw SifException::conflict('Original settlement document not in verified correction chain');
         return $a+['corrections'=>$corrections,'invoice'=>$invoice,'effective_document'=>$effective,'payment'=>$row['UUID_PAYMENT'],'idpag'=>$idpag,'member_pending'=>$member['pending_cents'],'grouped'=>count($members)>1];
     }
 
@@ -146,12 +161,13 @@ final class PartialInvoiceLinkRemainder
         if($contract!==$a['contract'])throw SifException::conflict('Residual projection contract changed');
         // paidByMember already proves ALL historic root lots, including
         // receipts shared with other members. Never count the whole invoice.
+        $source=InvoicePaymentLinkScope::projectionFundSource($db,$a['invoice']);
         $funds=InvoicePaymentLinkService::rows($db,"SELECT m.UUID_PAYMENT,m.UUID_FACTURA,m.IMPORT,m.MOVEMENT_TYPE,m.CURRENCY,
             p.ESTAT,p.TIPUS_MOVIMENT,p.IDPAG,p.IMPORT AS RECEIPT_AMOUNT,a.IMPORT_ASSIGNAT
-            FROM enrollment_fund_movement m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
+            FROM ".$source." m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
             JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT AND a.UUID_FACTURA=m.UUID_FACTURA
             WHERE (m.ID_INSC_DESTI=? OR m.ID_INSC_ORIGEN=?) AND (m.UUID_FACTURA IS NULL OR m.UUID_FACTURA<>?)",[$id,$id,$a['invoice']]);
-        $all=InvoicePaymentLinkService::rows($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE (ID_INSC_DESTI=? OR ID_INSC_ORIGEN=?) AND (UUID_FACTURA IS NULL OR UUID_FACTURA<>?)",[$id,$id,$a['invoice']]);
+        $all=InvoicePaymentLinkService::rows($db,"SELECT UUID_MOVEMENT FROM ".$source." WHERE (ID_INSC_DESTI=? OR ID_INSC_ORIGEN=?) AND (UUID_FACTURA IS NULL OR UUID_FACTURA<>?)",[$id,$id,$a['invoice']]);
         if(count($funds)!==1||count($all)!==1)throw SifException::conflict('Residual projection requires the exact new receipt lot');
         $f=$funds[0];$expected=InvoicePaymentLinkService::money($a['remainder']);
         if($f['UUID_FACTURA']!==$newInvoice||(int)$f['IDPAG']!==$idpag

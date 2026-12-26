@@ -51,8 +51,12 @@ final class UsocEntityInvoiceLinkScope
             throw SifException::conflict('USOC payer allocation or frozen fiscal evidence differs');
         // Lock the allocation ledger, refuse refunds/compensations/unknown states.
         $paid=0;
-        foreach(InvoicePaymentLinkService::rows($db,'SELECT p.ESTAT,p.TIPUS_MOVIMENT,a.IMPORT_ASSIGNAT FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE a.UUID_FACTURA=? FOR UPDATE',[$invoice]) as $p){
-            if($p['ESTAT']!=='CONFIRMED'||$p['TIPUS_MOVIMENT']!=='CHARGE')throw SifException::conflict('USOC entity balance needs reconciliation');
+        foreach(InvoicePaymentLinkService::rows($db,'SELECT p.UUID_PAYMENT,p.IDPAG,p.IMPORT AS PAYMENT_TOTAL,p.ESTAT,p.TIPUS_MOVIMENT,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,
+            (SELECT COUNT(*) FROM payment_allocation b WHERE b.UUID_PAYMENT=p.UUID_PAYMENT) AS PAYMENT_ALLOCATION_COUNT
+            FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE a.UUID_FACTURA=? FOR UPDATE',[$invoice]) as $p){
+            self::assertEntityPriorReceipt($p);
+            if(InvoicePaymentLinkService::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 1 FOR UPDATE',[$p['UUID_PAYMENT']]))
+                throw SifException::conflict('USOC entity receipt has student fund allocation');
             $paid+=self::cents($p['IMPORT_ASSIGNAT']);
         }
         if($total<=0||$paid<0||$paid>=$total||$headers[$invoice]['ESTAT_COBRAMENT']!==($paid===0?'PENDING':'PARTIAL')||$case['ENTITY_PAYMENT_STATUS']!==$headers[$invoice]['ESTAT_COBRAMENT'])
@@ -61,6 +65,17 @@ final class UsocEntityInvoiceLinkScope
         return $scope+['kind'=>self::KIND,'case_uuid'=>$case['UUID_CASE'],'student_invoice'=>$student];
     }
 
+    /** Prior historical money is attributable only to this payer, never
+     * implicitly mixed with the student obligation by a shared IDPAG. */
+    public static function assertEntityPriorReceipt(array $p):void
+    {
+        if(($p['ESTAT']??null)!=='CONFIRMED'||($p['TIPUS_MOVIMENT']??null)!=='CHARGE'
+            ||($p['IDPAG']??null)!==null||!in_array($p['PAYMENT_ALLOCATION_COUNT']??null,[1,'1'],true)
+            ||($p['TIPUS_ASSIGNACIO']??null)!=='INVOICE_PAYMENT'
+            ||self::cents($p['IMPORT_ASSIGNAT']??null)<=0
+            ||self::cents($p['IMPORT_ASSIGNAT']??null)!==self::cents($p['PAYMENT_TOTAL']??null))
+            throw SifException::conflict('USOC entity receipt requires exclusive fiscal attribution');
+    }
     private static function cents(mixed $v):int
     {
         if(!is_string($v)&&!is_int($v)||!preg_match('/^(0|[1-9][0-9]{0,9})(?:\.([0-9]{1,2}))?$/D',(string)$v,$m))throw SifException::conflict('USOC exact money required');

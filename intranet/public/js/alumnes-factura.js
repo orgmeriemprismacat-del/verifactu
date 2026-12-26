@@ -1283,7 +1283,10 @@ function uc004BindInvoiceLinkPanel(res, context) {
     var cfg = window.sifInvoicePaymentLinkConfig || {};
     var invoice = res.invoice || {};
     var entity = Array.isArray(res.resolved_relations) && res.resolved_relations.some(function(rel){return rel.RELATION_TYPE === 'USOC_ENTITY';});
-    if (!cfg.enabled || invoice.tipus_factura !== 'F1' || (!entity && uc007InvoiceKinds(invoice).beforePayment !== true) ||
+    var replacement = Array.isArray(res.rectifications) && res.rectifications.some(function(rect){
+        return rect.UUID_FACTURA_RECTIFICATIVA === invoice.uuid_factura && rect.MODE_RECTIFICACIO === 'SUBSTITUCIO';
+    });
+    if (!cfg.enabled || (!replacement && (invoice.tipus_factura !== 'F1' || (!entity && uc007InvoiceKinds(invoice).beforePayment !== true))) ||
         !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(invoice.uuid_factura || '')) return;
     var panel = $('<section class="panel panel-default" style="margin-top:20px">');
     panel.append($('<div class="panel-heading" style="color:#fff;background:#496baa">').text('Enllaç de pagament de la factura'));
@@ -1304,7 +1307,7 @@ function uc004BindInvoiceLinkPanel(res, context) {
         info.text((states[r.state] || 'Estat desconegut') +
             (r.expires_at && r.state === 'ACTIVE' ? ' · Caducitat UTC: ' + r.expires_at : '') +
             (r.ds_order ? ' · Referència: ' + r.ds_order : '') +
-            (r.review_required ? ' · Cal revisar la cobertura econòmica.' : '') +
+            (r.review_required ? ' · Cal revisar la cobertura econòmica o regenerar l’enllaç si ha canviat el document fiscal.' : '') +
             (r.expired_without_response ? ' · Comanda caducada sense resposta: cal verificació bancària al panell privat de recuperació de pagaments.' : '') +
             (r.partial_coverage && r.eligible || r.partial_coverage && r.state==='SETTLED' ? ' · Romanent fora de factura: '+(r.uncovered_cents/100).toLocaleString('ca-ES',{style:'currency',currency:'EUR'})+'. L’enllaç original el podrà cobrar després de confirmar i conciliar aquesta factura.' : '') +
             (r.mail ? ' · Sol·licitud de correu registrada; pendent de confirmació.' : ''));

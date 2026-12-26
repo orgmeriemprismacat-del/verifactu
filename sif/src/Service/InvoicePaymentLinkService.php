@@ -20,6 +20,7 @@ final class InvoicePaymentLinkService
     {
         InvoicePaymentLinkRuntime::assertAdmission($db,$web);
         self::uuid($invoice);
+        $invoice=self::collectionRoot($db,$invoice);
         if(!in_array($action,['READ','PUBLISH','ROTATE','REVOKE','RESEND','RECOVER'],true)||$expectedVersion<0||$actor===''||strlen($actor)>120)
             throw SifException::validation('Invalid invoice link command');
         if($action==='RECOVER')return InvoicePaymentLinkRecovery::retire($db,$invoice,$expectedVersion,$actor);
@@ -37,8 +38,15 @@ final class InvoicePaymentLinkService
             $row=self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
             if($action==='READ') {
                 $usable=$row&&$row['STATE']==='ACTIVE'&&self::current($row)&&$scope['replacement_preflight_ready'];
-                if($usable){self::assertOriginalBlocks($db,$scope);self::assertScope($row,$scope);}
-                return self::view($row,$invoice,(bool)$usable)+['eligible'=>(bool)$scope['replacement_preflight_ready'],'kind'=>$scope['kind']??'ORDINARY','partial_coverage'=>$scope['partial_coverage']??false,'uncovered_cents'=>$scope['uncovered_cents']??0];
+                if($usable){
+                    try{self::assertOriginalBlocks($db,$scope);self::assertScope($row,$scope);}
+                    catch(SifException $e){if($e->getCode()!==409)throw $e;
+                        // The old bearer cannot be used after a correction. The
+                        // operator may rotate only against a fresh eligible scope.
+                        return array_replace(self::view($row,$invoice,false),['eligible'=>true,'review_required'=>true,'fiscal_document'=>$scope['fiscal_document']??$invoice]);
+                    }
+                }
+                return array_replace(self::view($row,$invoice,(bool)$usable),['eligible'=>(bool)$scope['replacement_preflight_ready'],'kind'=>$scope['kind']??'ORDINARY','partial_coverage'=>$scope['partial_coverage']??false,'uncovered_cents'=>$scope['uncovered_cents']??0,'fiscal_document'=>$scope['fiscal_document']??$invoice]);
             }
             $version=(int)($row['VERSION_NO']??0);
             if($version!==$expectedVersion)throw SifException::conflict('Payment link changed; reload');
@@ -116,7 +124,8 @@ final class InvoicePaymentLinkService
             if(!$scope['replacement_preflight_ready'])throw SifException::conflict('Invoice balance needs reconciliation');
             self::assertScope($row,$scope);self::assertOriginalBlocks($db,$scope);
             InvoicePaymentReservationGuard::assertAvailable($db,$invoice);
-            $f=self::one($db,'SELECT NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+            $f=self::one($db,'SELECT NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$scope['fiscal_document']??$invoice]);
+            if(!$f)throw SifException::conflict('Fiscal document unavailable');
             $amount=self::money($scope['pending_cents']);
             $result=['invoice_number'=>$f['NUM_VISIBLE'],'amount'=>$amount];
             if(!$start)return $result;
@@ -142,7 +151,7 @@ final class InvoicePaymentLinkService
         self::uuid($invoice);
         $case=UsocEntityInvoiceLinkScope::discover($db,$invoice);
         $members=$case!==null?[(int)$case['ID_INSC']=>[]]:GroupedUc004Coverage::readAll($db,$invoice,false,false,true);
-        foreach($members as $member)if(($member['FISCAL_DOCUMENT']??$invoice)!==$invoice)throw SifException::conflict('Replacement fiscal document requires its own collection route');
+        // The monetary root stays stable. readLocked verifies the effective document after locks.
         return TransitionalProjectionIngress::runOrdinaryScope($db,$web,array_keys($members),function(callable $checkpoint)use($db,$web,$invoice,$members,$run,$case):array{
             if(!InvoicePaymentLinkRuntime::enabled()||!$db->beginTransaction())throw SifException::unavailable('Invoice custody unavailable');
             try{
@@ -167,6 +176,8 @@ final class InvoicePaymentLinkService
             $members[$i]['original_net_cents']=$m['original_net_cents'];
         }
         $canonical=['uuid_factura'=>$scope['uuid_factura'],'pending_cents'=>$scope['pending_cents'],'members'=>$members];
+        if(!empty($scope['historical_lots'])){$history=$scope['historical_lots'];ksort($history,SORT_STRING);$canonical['historical_lots']=$history;}
+        if(isset($scope['fiscal_document'])){self::uuid($scope['fiscal_document']);if($scope['fiscal_document']!==$scope['uuid_factura'])$canonical['fiscal_document']=$scope['fiscal_document'];}
         if(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND)$canonical+=['kind'=>$scope['kind'],'case_uuid'=>$scope['case_uuid'],'student_invoice'=>$scope['student_invoice']];
         return $canonical;
     }
@@ -189,13 +200,36 @@ final class InvoicePaymentLinkService
     private static function view(?array $row,string $invoice,bool $url):array
     {
         $result=['uuid_factura'=>$invoice,'state'=>$row['STATE']??'NOT_CREATED','version'=>(int)($row['VERSION_NO']??0),'expires_at'=>$row['EXPIRES_AT']??null,'ds_order'=>$row['DS_ORDER']??null,'uuid_payment'=>$row['UUID_PAYMENT']??null,'url'=>null];
-        if($row){$snapshot=json_decode($row['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR);$result['kind']=$snapshot['kind']??'ORDINARY';
+        if($row){$snapshot=json_decode($row['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR);$result['fiscal_document']=$snapshot['fiscal_document']??$invoice;$result['kind']=$snapshot['kind']??'ORDINARY';
             $uncovered=0;foreach($snapshot['members']??[] as $m){$residual=PartialInvoiceLinkRemainder::amounts($snapshot,$m['id_insc']??0,$m['idpag']??0);$uncovered+=$residual['remainder']??0;}
             if($uncovered>0)$result+=['partial_coverage'=>true,'uncovered_cents'=>$uncovered];
         }
         if($url&&$row){$result['url']='https://pay-dev.prisma.cat'.self::PATH.'#'.InvoicePaymentLinkToken::sign($row['PUBLIC_ID'],(int)$row['VERSION_NO'],InvoicePaymentLinkRuntime::key());}
         return $result;
     }
+    /** A substitution is a different display document, not a second
+     * independent money owner. Only the exact verified UC004 chain aliases. */
+    public static function collectionRoot(PDO $db,string $document):string
+    {
+        self::uuid($document);
+        $rel=self::one($db,"SELECT UUID_FACTURA_RECTIFICADA,MODE_RECTIFICACIO FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=?",[$document]);
+        if(!$rel)return $document;
+        $root=$rel['UUID_FACTURA_RECTIFICADA'];
+        if($rel['MODE_RECTIFICACIO']!=='SUBSTITUCIO'||!GroupedUc004Coverage::isShared($db,$root,$db->inTransaction())
+            ||GroupedUc004Coverage::effectiveDocument($db,$root,$db->inTransaction())!==$document)
+            throw SifException::conflict('Not an effective grouped substitution document');
+        return $root;
+    }
+    /** Verify the frozen display document on every live use. Old snapshots
+     * keep their old hash; a later correction must invalidate the token. */
+    public static function documentForScope(PDO $db,array $scope):string
+    {
+        $root=$scope['uuid_factura'];$document=$scope['fiscal_document']??$root;
+        if(GroupedUc004Coverage::effectiveDocument($db,$root,$db->inTransaction())!==$document)
+            throw SifException::conflict('Invoice document changed; regenerate link');
+        return $document;
+    }
+
     public static function event(PDO $db,string $invoice,int $version,string $action,string $actor):void{self::execute($db,'INSERT INTO invoice_payment_link_event (UUID_FACTURA,VERSION_NO,ACTION_CODE,ACTOR_ID) VALUES (?,?,?,?)',[$invoice,$version,$action,$actor],1);}
     public static function execute(PDO $db,string $sql,array $args,int $affected):void{$q=$db->prepare($sql);if(!$q||!$q->execute($args)||$q->rowCount()!==$affected)throw SifException::conflict('Invoice custody write unavailable');}
     public static function rows(PDO $db,string $sql,array $args):array{$q=$db->prepare($sql);if(!$q||!$q->execute($args))throw SifException::unavailable('Invoice custody read unavailable');try{return $q->fetchAll(PDO::FETCH_ASSOC);}finally{$q->closeCursor();}}

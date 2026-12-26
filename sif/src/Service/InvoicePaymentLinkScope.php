@@ -6,6 +6,7 @@ namespace Prisma\Sif\Service;
 use PDO;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
+use Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository;
 
 /**
  * Server-side UC004 collection preflight: immutable fiscal origins, exact
@@ -34,25 +35,29 @@ final class InvoicePaymentLinkScope
         foreach (array_keys($initial) as $id) $this->locks->lockInscription($sif, $id);
         $members = GroupedUc004Coverage::readAll($sif, $invoice, true, false, true);
         if ($members !== $initial) throw SifException::conflict('Invoice member scope changed');
+        $document=reset($members)['FISCAL_DOCUMENT']??$invoice;
+        if($document!==$invoice&&!GroupedUc004Coverage::isShared($sif,$invoice,true))throw SifException::conflict('Replacement requires grouped fiscal proof');
         $paid = GroupedUc004Coverage::paidByMember($sif, $invoice, $members, true);
         $rows = [];
         $seenIdpags = [];
+        $history=[];
         foreach ($members as $id => $member) {
             $row = self::rows($web, 'SELECT ID, IDPAG, TIPUS_INSC, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, DATA_BAIXA, A_PAGAR, PAGAMENT, `INSC CURS` FROM inscripcions WHERE ID=?', [$id], 1)[0] ?? null;
             if (!$row||!in_array($row['INSC CURS']??null,['0','1','M'],true)) throw SifException::conflict('Missing WEB origin for invoice collection');
-            if (($member['FISCAL_DOCUMENT']??$invoice)!==$invoice) throw SifException::conflict('Replacement fiscal document requires its own collection route');
+            if (($member['FISCAL_DOCUMENT']??$invoice)!==$document) throw SifException::conflict('Replacement fiscal member document changed');
             $scope = self::memberScope($id, $member, $paid[$id], $row);
             if (isset($seenIdpags[$scope['idpag']])) throw SifException::conflict('Shared IDPAG requires a specialized payment scope');
             $seenIdpags[$scope['idpag']] = true;
             // Detect any foreign receipt/lot and do not infer ownership by
             // amount. Historical refunds and transfers need their own owner.
-            $foreign = self::rows($sif, "SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE
-                (ID_INSC_ORIGEN=? OR ID_INSC_DESTI=?) AND
-                (MOVEMENT_TYPE<>'EXTERNAL_ALLOCATION' OR UUID_FACTURA IS NULL OR UUID_FACTURA<>?) LIMIT 1 FOR UPDATE", [$id,$id,$invoice], 1);
+            // The original immutable movement stays untouched. A historical
+            // pointer may only be supplied by the existing append-only fiscal
+            // attribution owner, for the entire same member lot.
+            $history=array_merge($history,self::memberHistoricalLots($sif,$invoice,$id,(int)$member['ID']));
             $foreignReceipt = self::rows($sif, "SELECT p.UUID_PAYMENT FROM payment_transaction p WHERE p.IDPAG=?
                 AND (p.ESTAT<>'CONFIRMED' OR p.TIPUS_MOVIMENT<>'CHARGE' OR NOT EXISTS
                 (SELECT 1 FROM payment_allocation a WHERE a.UUID_PAYMENT=p.UUID_PAYMENT AND a.UUID_FACTURA=?)) LIMIT 1 FOR UPDATE", [$scope['idpag'],$invoice], 1);
-            if ($foreign || $foreignReceipt) throw SifException::conflict('Invoice member money requires lifecycle reconciliation');
+            if ($foreignReceipt) throw SifException::conflict('Invoice member money requires lifecycle reconciliation');
             // Deliberately conservative: even a denied or cancelled order
             // without a matched confirmed receipt needs bank reconciliation.
             // Neither expiry nor the mere presence of a notification proves
@@ -69,15 +74,69 @@ final class InvoicePaymentLinkScope
             $rows[] = $scope + ['bank_review_required'=>$unresolved];
         }
         $scope=self::summarize($invoice,$rows);
+        if($document!==$invoice)$scope['fiscal_document']=$document;
+        if($history!==[]){ksort($history,SORT_STRING);$scope['historical_lots']=$history;}
         $prior=self::rows($sif,"SELECT a.TIPUS_ASSIGNACIO,a.IMPORT_ASSIGNAT,p.IMPORT AS PAYMENT_TOTAL,p.ESTAT,p.TIPUS_MOVIMENT,
             (SELECT COUNT(*) FROM payment_allocation b WHERE b.UUID_PAYMENT=p.UUID_PAYMENT) AS PAYMENT_ALLOCATION_COUNT
             FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
             WHERE a.UUID_FACTURA=? FOR UPDATE",[$invoice],10000);
         foreach($prior as $receipt){
             if($receipt['ESTAT']!=='CONFIRMED'||$receipt['TIPUS_MOVIMENT']!=='CHARGE')throw SifException::conflict('Previous money requires specialist reconciliation');
-            self::assertPriorCharge($receipt,$scope['partial_coverage']||isset(reset($members)['ORIGINAL_TOTAL']));
+            self::assertPriorCharge($receipt,$scope['partial_coverage']||$history!==[]||isset(reset($members)['ORIGINAL_TOTAL']));
         }
         return $scope;
+    }
+
+    /** Locked immutable funds and append-only FULL fiscal bindings. No
+     * historical money is assigned from an amount or a browser selection. */
+    public static function memberHistoricalLots(PDO $db,string $invoice,int $id,int $line):array
+    {
+        $raw=self::rows($db,"SELECT UUID_MOVEMENT,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_DESTI,ID_INSC_ORIGEN,
+            MOVEMENT_TYPE,IMPORT,CURRENCY,UUID_CREDIT,REVERSES_UUID_MOVEMENT FROM enrollment_fund_movement
+            WHERE (ID_INSC_ORIGEN=? OR ID_INSC_DESTI=?) ORDER BY UUID_MOVEMENT FOR UPDATE",[$id,$id],20000);
+        $source=HistoricalFundFiscalLinkRepository::source($db);$history=[];
+        foreach($raw as $lot){
+            $movement=$lot['UUID_MOVEMENT'];
+            if($lot['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||(int)$lot['ID_INSC_DESTI']!==$id
+                ||$lot['ID_INSC_ORIGEN']!==null||$lot['CURRENCY']!=='EUR'||$lot['UUID_CREDIT']!==null
+                ||$lot['REVERSES_UUID_MOVEMENT']!==null)
+                throw SifException::conflict('Invoice member money requires lifecycle reconciliation');
+            if($lot['UUID_FACTURA']===$invoice&&(int)$lot['ID_FACTURA_LINIA']===$line)continue;
+            if($lot['UUID_FACTURA']!==null||$lot['ID_FACTURA_LINIA']!==null||$source==='enrollment_fund_movement')
+                throw SifException::conflict('Historical receipt requires fiscal attribution');
+            $resolved=self::rows($db,"SELECT UUID_MOVEMENT,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_DESTI,IMPORT
+                FROM ".$source." WHERE UUID_MOVEMENT=?",[$movement],1);
+            $binding=$resolved[0]??null;
+            self::assertHistoricalLot($lot,$binding,$invoice,$id,$line);
+            // Do not admit a consumed or reversed lot, even if its fiscal link
+            // remains present in the append-only view.
+            if(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_SOURCE_MOVEMENT=? OR UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$movement,$movement],1)
+                ||self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$movement],1))
+                throw SifException::conflict('Historical lot already consumed');
+            $history[$movement]=['payment'=>$lot['UUID_PAYMENT'],'id_insc'=>$id,'line_id'=>$line,'amount'=>$lot['IMPORT']];
+        }
+        return $history;
+    }
+    public static function assertHistoricalLot(array $raw,?array $bound,string $invoice,int $id,int $line):void
+    {
+        if(!$bound||$raw['UUID_FACTURA']!==null||$raw['ID_FACTURA_LINIA']!==null
+            ||$bound['UUID_MOVEMENT']!==$raw['UUID_MOVEMENT']||$bound['UUID_PAYMENT']!==$raw['UUID_PAYMENT']
+            ||$bound['UUID_FACTURA']!==$invoice||(int)$bound['ID_FACTURA_LINIA']!==$line
+            ||(int)$bound['ID_INSC_DESTI']!==$id||(int)$raw['ID_INSC_DESTI']!==$id
+            ||$bound['IMPORT']!==$raw['IMPORT']||self::cents($raw['IMPORT'])<=0)
+            throw SifException::conflict('Historical receipt requires exact full fiscal attribution');
+    }
+    /** The historical owner's view is used only for a settled invoice link
+     * that froze prior attributed money. No change to unrelated projectors. */
+    public static function projectionFundSource(PDO $db,string $invoice):string
+    {
+        if(getenv('SIF_ENV')!=='development')return 'enrollment_fund_movement';
+        if(!InvoicePaymentLinkService::one($db,"SELECT UUID_INTENT FROM redsys_payment_intent WHERE SOURCE_TYPE='INVOICE_COLLECTION' AND SOURCE_ID=? LIMIT 1",[$invoice]))
+            return 'enrollment_fund_movement';
+        $row=InvoicePaymentLinkService::one($db,"SELECT SCOPE_JSON FROM invoice_payment_link WHERE UUID_FACTURA=? AND STATE='SETTLED'",[$invoice]);
+        if(!$row)return 'enrollment_fund_movement';
+        $scope=json_decode($row['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR);
+        return empty($scope['historical_lots'])?'enrollment_fund_movement':HistoricalFundFiscalLinkRepository::source($db);
     }
 
     /** Exact single-original-link scope. ENTITY_FINANCING is never inferred
